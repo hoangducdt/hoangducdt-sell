@@ -52,7 +52,8 @@ Item {
         lineWidth: 1.6
         strokeOpacity: root.selected || root.busy || root.accent || root.connected ? 0.7 : 0.4
         color: root.selected || root.busy || root.accent ? Theme.colors.m3primary : root.connected ? Theme.colors.m3tertiary : Theme.colors.m3outline
-        running: root.running
+        // only the planets that matter flow (a full orbit of turning rings costs every frame)
+        running: root.running && (root.selected || root.busy || root.accent || root.connected || root.hovered)
     }
     StyledRect {
         id: disc
