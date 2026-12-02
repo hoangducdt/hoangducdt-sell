@@ -212,3 +212,19 @@ test("cliMode: edits / auto fall back to manual without a working folder", () =>
     assert.equal(A.cliMode("claude-code", "manual", ""), "manual");
     assert.equal(A.cliMode("codex", "auto", ""), "auto");             // (codex: mode not passed on)
 });
+
+test("slimChats: ai.json keeps attachment names, never their contents (R2#8)", () => {
+  const chats = [{ id: "1", title: "t", messages: [
+    { role: "user", text: "hỏi\n\n<file path=\"a.txt\">\nBÍ MẬT\n</file>", shown: "hỏi", files: ["a.txt"], fileData: [{ path: "a.txt", content: "BÍ MẬT" }], images: ["QUJD"] },
+    { role: "user", text: "không đính kèm", shown: "không đính kèm", files: [] },
+    { role: "assistant", text: "đáp", thinking: "x" }] }];
+  const s = A.slimChats(chats);
+  const json = JSON.stringify(s);
+  assert.ok(!json.includes("BÍ MẬT"));
+  assert.equal(s[0].messages[0].text, "hỏi");
+  assert.deepEqual(s[0].messages[0].files, ["a.txt"]);
+  assert.deepEqual(s[0].messages[0].images, []);
+  assert.equal(s[0].messages[1].text, "không đính kèm");
+  assert.equal(s[0].messages[2].text, "đáp");
+  assert.equal(A.slimChats(Array.from({ length: 60 }, (_, i) => ({ id: String(i), title: "", messages: [] }))).length, 50);
+});

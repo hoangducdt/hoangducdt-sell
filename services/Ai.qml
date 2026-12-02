@@ -178,9 +178,8 @@ Singleton {
             const last = (current?.messages ?? []).filter(m => m.role === "user").slice(-1)[0];
             // Resend what the user typed with the same files (contents re-attached, not duplicated).
             if (!last) break;
-            // After a restart file contents are only in `text` (already with context): send that.
-            if ((last.files?.length ?? 0) > 0 && !last.fileData) send(last.text);
-            else send(last.shown || last.text, last.fileData ?? []);
+            // After a restart the file contents are gone (ai.json keeps names only): resend the text.
+            send(last.shown || last.text, last.fileData ?? []);
             break;
         }
         case "copy": {
@@ -334,9 +333,7 @@ Singleton {
     }
     function save(): void {
         if (!loaded) return; // never overwrite history we have not read yet
-        // Don't persist screenshots; keep at most 50 chats.
-        const slim = chats.slice(0, 50).map(c => ({ id: c.id, title: c.title, sessions: c.sessions ?? {}, messages: c.messages.map(m => ({ role: m.role, text: m.text, shown: m.shown ?? "", files: m.files ?? [], thinking: m.thinking ?? "", error: m.error ?? false, images: [] })) }));
-        store.setText(JSON.stringify({ currentId, cwd, chats: slim }));
+        store.setText(JSON.stringify({ currentId, cwd, chats: A.slimChats(chats) }));
     }
 
     // Attachments

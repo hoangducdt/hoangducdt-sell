@@ -34,7 +34,9 @@ Singleton {
     }
 
     Component.onCompleted: {
-        Quickshell.execDetached(["mkdir", "-p", configDir, stateDir, cacheDir]);
+        Quickshell.execDetached(["mkdir", "-p", configDir, cacheDir]);
+        // AI history, clipboard, backups live here: this user only
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && chmod 700 "$1"', "sh", stateDir]);
         if (!Quickshell.env("XDG_RUNTIME_DIR")) Quickshell.execDetached(["mkdir", "-p", "-m", "700", runtimeDir]);
     }
 }
