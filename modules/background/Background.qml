@@ -115,7 +115,7 @@ Scope {
             property int mpvStarts: 0
             function syncMpv(): void {
                 // setpriv --pdeathsig: mpvpaper dies with the shell even on kill -9 (no orphans).
-                const cmd = mpvMode && win.playPath ? ["setpriv", "--pdeathsig", "KILL", "mpvpaper", "-o", W.mpvOptions(win.mpvSocket, Config.get("wallpaper.video.fps", 0)), "-p",
+                const cmd = mpvMode && win.playPath ? ["setpriv", "--pdeathsig", "KILL", "mpvpaper", "-o", W.mpvOptions(win.mpvSocket, win.mpvFps), "-p",
                                        modelData.name, win.playPath] : null;
                 mpvEvent({ type: "want", cmd });
             }
@@ -137,6 +137,9 @@ Scope {
                 report();
             }
             onMpvModeChanged: syncMpv()
+            // the frame-rate cap is an mpv option: a new one restarts mpvpaper with it
+            readonly property int mpvFps: Config.get("wallpaper.video.fps", 0)
+            onMpvFpsChanged: syncMpv()
             function report(): void {
                 Wallpaper.reportPlayback(modelData.name, { path: myPath, play: playPath, mpvMode, mpvUp, running: mpv.running, cmd: mpvState.cmd ? mpvState.cmd[mpvState.cmd.length - 1] : "", wanted: mpvState.wanted ? mpvState.wanted[mpvState.wanted.length - 1] : "", windowVisible: visible, starts: mpvStarts });
             }
