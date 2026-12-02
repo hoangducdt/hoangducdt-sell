@@ -569,7 +569,8 @@ PanelWindow {
                             Layout.fillWidth: false
                             readonly property var m: A.MODES.find(x => x.id === Ai.mode) ?? A.MODES[0]
                             icon: m.icon
-                            text: I18n.tr(m.label)
+                            // edits / auto without a working folder only ask (it would act in the home folder)
+                            text: I18n.tr(m.label) + (Ai.runMode !== Ai.mode ? I18n.tr(" · cần thư mục") : "")
                             active: win.popupKind === "mode" || Ai.mode !== "manual"
                             onClicked: win.togglePopup("mode")
                         }

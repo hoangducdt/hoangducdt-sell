@@ -23,6 +23,8 @@ Singleton {
     // the composer's mode (lib/ai.js MODES) and effort 0–4 (0 = no extra thinking); the effort
     // decides thinking for the API models too (the old think switch counts until it is set)
     readonly property string mode: Config.get("ai.mode", "manual")
+    // what a CLI turn really runs in: Claude Code's edits / auto wait for a working folder (lib/ai.js cliMode)
+    readonly property string runMode: A.cliMode(provider, mode, cwd)
     readonly property var effortSet: Config.get("ai.effort", null)
     // levels of this provider (lib/ai.js EFFORT_LEVELS): Claude Code low…max, Codex minimal…high,
     // API models off…max; the stored index is clamped to the scale
@@ -266,7 +268,7 @@ Singleton {
         streaming = true;
         proc.raw = "";
         proc.provider = provider;
-        const system = A.systemPrompt(allowActions, cwd, systemMode, mode);
+        const system = A.systemPrompt(allowActions, cwd, systemMode, runMode);
         proc.session = "";
         proc.started_ = false;
         proc.finished = false;
@@ -279,7 +281,7 @@ Singleton {
             proc.body = A.cliPrompt(provider, hist, session !== "", system) + imagePaths.map(p => "\n\n[Screenshot attached — read this image file: " + p + "]").join("");
             proc.workingDirectory = cwd || Paths.home;
             proc.cwdUsed = cwd;
-            proc.command = Proc.guarded(["setsid", Quickshell.shellDir + "/scripts/ai-cli.sh"]).concat(A.cliCommand(provider, { model: providerCfg.model || "", session, system: provider === "claude-code" ? system : "", cwd, mode: root.mode, effort: root.effortSet === null ? undefined : root.effort }));
+            proc.command = Proc.guarded(["setsid", Quickshell.shellDir + "/scripts/ai-cli.sh"]).concat(A.cliCommand(provider, { model: providerCfg.model || "", session, system: provider === "claude-code" ? system : "", cwd, mode: root.runMode, effort: root.effortSet === null ? undefined : root.effort }));
         } else {
             const cfg = Object.assign({}, providerCfg, think === null ? {} : { think: think });
             const req = A.buildRequest(provider, cfg, system, hist);

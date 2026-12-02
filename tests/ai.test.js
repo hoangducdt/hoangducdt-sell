@@ -202,3 +202,13 @@ test("attachPath / fetchWeb make a reader per call, counted in readsPending", ()
     }
     assert.doesNotMatch(src, /id: (pathReader|webReader)\b[\s\S]{0,40}property string target/);
 });
+
+// 4.7.5: Claude Code applying edits / acting by itself needs a working folder (else it ran in $HOME)
+test("cliMode: edits / auto fall back to manual without a working folder", () => {
+    assert.equal(A.cliMode("claude-code", "edits", ""), "manual");
+    assert.equal(A.cliMode("claude-code", "auto", ""), "manual");
+    assert.equal(A.cliMode("claude-code", "auto", "/home/u/proj"), "auto");
+    assert.equal(A.cliMode("claude-code", "plan", ""), "plan");
+    assert.equal(A.cliMode("claude-code", "manual", ""), "manual");
+    assert.equal(A.cliMode("codex", "auto", ""), "auto");             // (codex: mode not passed on)
+});
