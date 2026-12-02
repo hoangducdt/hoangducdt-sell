@@ -83,3 +83,4 @@
 - [x] `3.20` Vòng vệ tinh âm thanh: không vẽ vòng trống → `docs/3.20-empty-sound-ring.md`
 - [x] `4.13` qs tốn CPU khi màn hình đứng yên: render loop basic (13,65% → 0,55%) → `docs/4.13-static-screen-spin.md`
 - [x] `4.9` Công tắc niri hiện đúng trạng thái thật (cả cfg người dùng), tắt được (gỡ dòng có hỏi) → `docs/4.9-niri-flags-state.md`
+- [x] `4.14` IPC `config set`: kiểm giá trị trước khi ghi, báo cách truyền JSON một đối số → `docs/4.14-ipc-config-args.md`
