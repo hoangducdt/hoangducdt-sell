@@ -53,11 +53,13 @@ RowLayout {
         // a circular ring (never an ellipse): planets of 52 px, room above/below for day and time
         readonly property real r: Orbit.ringRadius(width, height, 52, 30)
         property real angle: 0
-        NumberAnimation on angle {
-            from: 0; to: Math.PI * 2
-            duration: 120000
-            loops: Animation.Infinite
+        // one turn in 2 minutes (~3°/s): stepped 10 times a second (under a pixel per step) instead of
+        // placing every planet again in JS on each frame (12–15 % CPU while the dashboard was open)
+        Timer {
+            interval: 100
+            repeat: true
             running: root.want && !satHover.hovered && !Theme.performance
+            onTriggered: centre.angle = (centre.angle + Math.PI * 2 * interval / 120000) % (Math.PI * 2)
         }
         HoverHandler { id: satHover }
         WheelHandler {

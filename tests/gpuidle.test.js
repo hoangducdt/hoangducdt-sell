@@ -18,3 +18,12 @@ test("the usage widget refreshes without animating (rings, bars)", () => {
     assert.match(s, /CircularProgress \{[^}]*animated: false/);
     assert.doesNotMatch(s, /Behavior on width/);
 });
+
+test("dashboard orbit: stepped ~10 times a second, not a JS re-placement of every planet each frame", () => {
+    const s = src("modules/dashboard/Overview.qml");
+    assert.doesNotMatch(s, /NumberAnimation on angle/);
+    const m = s.match(/Timer \{[^}]*interval: (\d+)[^}]*centre\.angle/);
+    assert.ok(m, "no stepping Timer");
+    assert.ok(+m[1] >= 80, m[1]);
+    assert.match(m[0], /running: root\.want && !satHover\.hovered && !Theme\.performance/);
+});

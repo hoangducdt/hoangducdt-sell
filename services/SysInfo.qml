@@ -86,7 +86,7 @@ Singleton {
             else gpu = null;                                   // asleep: not woken to be measured
         } else if (probe.amd) {
             amdBusy.reload(); amdUsed.reload(); amdTotal.reload(); if (probe.amdTemp) amdTemp.reload();
-            gpu = Sys.amdGpu(amdBusy.text(), amdUsed.text(), amdTotal.text(), probe.amdTemp ? amdTemp.text() : "");
+            gpu = Sys.smoothGpu(gpu, Sys.amdGpu(amdBusy.text(), amdUsed.text(), amdTotal.text(), probe.amdTemp ? amdTemp.text() : ""));
         }
     }
     // the cards on the PCI bus (display class 0x03…) and whether nvidia-smi is there — once
@@ -155,7 +155,7 @@ Singleton {
         id: nv
         command: ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name", "--format=csv,noheader,nounits"]
         stdout: StdioCollector {
-            onStreamFinished: root.gpu = Sys.nvidia(text.split("\n")[0])
+            onStreamFinished: root.gpu = Sys.smoothGpu(root.gpu, Sys.nvidia(text.split("\n")[0]))
         }
     }
     // the only card (a desktop's): one nvidia-smi printing a line every 2 s while anything shows the GPU
@@ -164,7 +164,7 @@ Singleton {
         running: root.needGpu && Sys.nvidiaStream(root.probe)
         command: Proc.guarded(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name",
                                "--format=csv,noheader,nounits", "-lms", "2000"])
-        stdout: SplitParser { onRead: line => { const g = Sys.nvidia(line); if (g) root.gpu = g; } }
+        stdout: SplitParser { onRead: line => { const g = Sys.nvidia(line); if (g) root.gpu = Sys.smoothGpu(root.gpu, g); } }
     }
     Process {
         id: df

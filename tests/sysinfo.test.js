@@ -139,3 +139,20 @@ test("cpuTempFile: the hwmon file sensors would read (k10temp/coretemp/zenpower;
     assert.equal(S.milliC("57875\n"), 57.875);
     assert.equal(S.milliC(""), -1);
 });
+
+test("smoothGpu: the GPU reading is a moving average (one redrawn frame inside nvidia-smi's short window read as 15–30 %)", () => {
+    const S = require("../lib/sysinfo.js");
+    const g = (u, t) => ({ usage: u, temp: t, memUsed: 1000, memTotal: 12288, name: "X" });
+    // first sample: as it is
+    assert.deepStrictEqual(S.smoothGpu(null, g(0.3, 50)), g(0.3, 50));
+    // spikes 3 % → 31 % → 3 % shown as a gentle rise, not a jump
+    let v = S.smoothGpu(null, g(0.03, 50));
+    v = S.smoothGpu(v, g(0.31, 50));
+    assert.ok(v.usage > 0.03 && v.usage < 0.15, String(v.usage));
+    // a lasting load is reached within a few samples
+    for (let i = 0; i < 6; i++) v = S.smoothGpu(v, g(0.9, 60));
+    assert.ok(v.usage > 0.8, String(v.usage));
+    // only usage is averaged: temperature and memory are the latest values
+    assert.equal(v.temp, 60);
+    assert.equal(S.smoothGpu(v, null), null);
+});
