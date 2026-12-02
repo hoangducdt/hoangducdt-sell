@@ -64,19 +64,23 @@ test("netRate: bytes/s for one interface or auto (sum, no lo/virtual)", () => {
     assert.deepEqual(S.netIfaces(b), ["enp5s0", "wlan0"]);
 });
 
-test("dfAll parses df output for several mounts", () => {
-    const txt = "Mounted on       1B-blocks         Used\n/          1000 250\n/mnt/F     4000 1000\n";
-    const d = S.dfAll(txt);
+// 4.12: one `df -B1 --output=file,size,used -- <paths…>` every 30 s instead of a shell running
+// one df|tail per path. The file column is the path as asked (spaces kept); missing paths give no row.
+test("dfFiles keys usage by the requested path, from one df for every path", () => {
+    const txt = "File          1B-blocks        Used\n/             1000 250\n/mnt/a  b dir  4000 1000\n/home/x       1000 500\n/zero 0 0\n";
+    const d = S.dfFiles(txt);
     assert.deepEqual(d["/"], { total: 1000, used: 250, usage: 0.25 });
-    assert.equal(d["/mnt/F"].usage, 0.25);
+    assert.equal(d["/mnt/a  b dir"].usage, 0.25);
+    assert.equal(d["/home/x"].usage, 0.5);
+    assert.equal(d["/zero"], undefined);
+    assert.equal(d["File"], undefined);
+    assert.deepEqual(S.dfFiles(""), {});
 });
 
-test("dfLines keys usage by the requested path (one df per path)", () => {
-    const txt = "/\t1000 250\n/home/x\t1000 500\n/bad\t\n";
-    const d = S.dfLines(txt);
-    assert.deepEqual(d["/"], { total: 1000, used: 250, usage: 0.25 });
-    assert.equal(d["/home/x"].usage, 0.5);
-    assert.equal(d["/bad"], undefined);
+test("SysInfo runs a single df for every path (no sh loop)", () => {
+    const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/SysInfo.qml"), "utf8");
+    assert.match(qml, /\["df", "-B1", "--output=file,size,used", "--"\]\.concat\(root\.mounts\)/);
+    assert.doesNotMatch(qml, /for m; do/);
 });
 
 test("needsOf: only what the cells show is read (audit R5#5)", () => {

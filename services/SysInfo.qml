@@ -173,12 +173,12 @@ Singleton {
     }
     Process {
         id: df
-        // One df per path so a widget can watch any directory (keyed by the requested path);
-        // a missing path just yields no line.
-        command: ["sh", "-c", 'for m; do r=$(df -B1 --output=size,used -- "$m" 2>/dev/null | tail -n 1) && printf "%s\\t%s\\n" "$m" "$r"; done', "sh"].concat(root.mounts)
+        // One df for every path (a widget can watch any directory: keyed by the path as requested,
+        // the file column); a missing path just yields no row.
+        command: ["df", "-B1", "--output=file,size,used", "--"].concat(root.mounts)
         stdout: StdioCollector {
             onStreamFinished: {
-                const d = Sys.dfLines(text);
+                const d = Sys.dfFiles(text);
                 root.disks = d;
                 if (d["/"]) root.disk = d["/"];
             }
