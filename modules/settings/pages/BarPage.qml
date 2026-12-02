@@ -62,27 +62,27 @@ ColumnLayout {
     }
     StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     // the dock's edge: picking it swaps the bar and the dock
-    EdgePicker { which: "bar"; enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; }
+    EdgePicker { which: "bar"; screen: sc.scope }
     Repeater {
-        model: [{ key: "bar.thickness", icon: "height", title: I18n.tr("Độ dày bar"), from: 20, to: 64, base: Theme.styleBar.height },
-                { key: "bar.iconSize", icon: "format_size", title: I18n.tr("Cỡ icon trên bar"), from: 10, to: 28, base: Theme.styleBar.iconSize }]
+        model: [{ key: "thickness", icon: "height", title: I18n.tr("Độ dày bar"), from: 20, to: 64, base: Theme.styleBar.height },
+                { key: "iconSize", icon: "format_size", title: I18n.tr("Cỡ icon trên bar"), from: 10, to: 28, base: Theme.styleBar.iconSize }]
         SettingRow {
             required property var modelData
-            enabled: !sc.scoped; opacity: enabled ? 1 : 0.4;
-            readonly property var own: Config.get(modelData.key, null)
+            // (on a screen: its own value, else the common one; reset = back to the common value)
+            readonly property var own: sc.get(modelData.key, null)
             icon: modelData.icon; title: modelData.title
             description: own === null ? I18n.tr("Theo style") : I18n.tr("Style: ") + modelData.base + " px"
             RowLayout {
                 spacing: Theme.spacing.small
                 IconButton {
-                    visible: own !== null
+                    visible: sc.scoped ? Config.screenHas("bar", sc.scope, modelData.key) : own !== null
                     icon: "restart_alt"
-                    onClicked: Config.set(modelData.key, null)
+                    onClicked: sc.put(modelData.key, sc.scoped ? undefined : null)
                 }
                 ValueSlider {
                     from: modelData.from; to: modelData.to; stepSize: 1; suffix: " px"
                     value: own ?? modelData.base
-                    onMoved: v => Config.set(modelData.key, Math.round(v))
+                    onMoved: v => sc.put(modelData.key, Math.round(v))
                 }
             }
         }
@@ -186,13 +186,13 @@ ColumnLayout {
 
     Repeater {
         // a vertical bar runs top / middle / bottom
-        model: Theme.barVertical
+        model: Theme.barVerticalFor(sc.scope)
             ? [{ id: "left", label: I18n.tr("Trên") }, { id: "center", label: I18n.tr("Giữa") }, { id: "right", label: I18n.tr("Dưới") }]
             : [{ id: "left", label: I18n.tr("Trái") }, { id: "center", label: I18n.tr("Giữa") }, { id: "right", label: I18n.tr("Phải") }]
         SettingRow {
             id: grp
             required property var modelData
-            icon: Theme.barVertical
+            icon: Theme.barVerticalFor(sc.scope)
                 ? (modelData.id === "left" ? "align_vertical_top" : modelData.id === "center" ? "align_vertical_center" : "align_vertical_bottom")
                 : (modelData.id === "left" ? "align_horizontal_left" : modelData.id === "center" ? "align_horizontal_center" : "align_horizontal_right")
             title: modelData.label

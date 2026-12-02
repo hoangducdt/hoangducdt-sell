@@ -9,8 +9,9 @@ import "../../lib/dock.js" as D
 TilePicker {
     id: root
     property string which: "bar"          // bar | dock
-    readonly property string barEdge: Theme.barEdge
-    readonly property string dockEdge: Theme.dockEdge
+    property string screen: ""            // "" = the common edges, else that screen's own (ScreenScope)
+    readonly property string barEdge: Theme.barEdgeFor(screen)
+    readonly property string dockEdge: Theme.dockEdgeFor(screen)
     readonly property bool dockOn: Config.get("dock.enabled", true)
     readonly property bool barOn: Theme.barOn
 
@@ -51,10 +52,10 @@ TilePicker {
     }
     onPicked: v => {
         // the other one hidden: nothing to swap with
-        if (which === "dock" && !barOn) { Config.set("dock.position", v); return; }
-        if (which === "bar" && !dockOn) { Config.set("bar.position", v); return; }
+        if (which === "dock" && !barOn) { Config.setForScreen("dock", screen, "position", v); return; }
+        if (which === "bar" && !dockOn) { Config.setForScreen("bar", screen, "position", v); return; }
         const p = D.placeEdges(which, v, barEdge, dockEdge);
-        if (p.bar !== barEdge) Config.set("bar.position", p.bar);
-        if (p.dock !== dockEdge || which === "dock") Config.set("dock.position", p.dock);
+        if (p.bar !== barEdge) Config.setForScreen("bar", screen, "position", p.bar);
+        if (p.dock !== dockEdge || which === "dock") Config.setForScreen("dock", screen, "position", p.dock);
     }
 }

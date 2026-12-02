@@ -35,7 +35,7 @@ ColumnLayout {
 
             StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             // the bar's edge: picking it swaps the dock and the bar
-            EdgePicker { which: "dock"; enabled: !dsc.scoped; opacity: enabled ? 1 : 0.4 }
+            EdgePicker { which: "dock"; screen: dsc.scope }
             StyledText { text: I18n.tr("Kiểu dock"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             TilePicker {
                 tileWidth: 170

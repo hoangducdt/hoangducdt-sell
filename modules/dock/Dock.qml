@@ -25,7 +25,7 @@ Variants {
         id: win
 
         required property ShellScreen modelData
-        readonly property string edge: Theme.dockEdge
+        readonly property string edge: Theme.dockEdgeFor(modelData.name)   // this screen's own dock edge
         readonly property bool vert: edge === "left" || edge === "right"
         readonly property bool far: edge === "bottom" || edge === "right"   // hides toward +x/+y
         readonly property bool autoHide: Config.forScreen("dock", modelData.name, "autoHide", true)
