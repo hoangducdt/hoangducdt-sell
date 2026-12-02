@@ -68,8 +68,8 @@ ColumnLayout {
                             Layout.alignment: Qt.AlignTop
                             implicitSize: 28
                             // Notification images (image://…) die with the notification; app icons persist.
-                            source: item.modelData.appIcon ? Quickshell.iconPath(item.modelData.appIcon, true)
-                                  : (item.modelData.image?.startsWith("/") || item.modelData.image?.startsWith("file:") ? item.modelData.image : "")
+                            source: Notifs.iconOf(item.modelData.image?.startsWith("/") || item.modelData.image?.startsWith("file:") ? item.modelData.image : "",
+                                                  item.modelData.appIcon ?? "", item.modelData.desktopEntry ?? "")
                         }
                         ColumnLayout {
                             id: col

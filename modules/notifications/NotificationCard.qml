@@ -14,6 +14,8 @@ StyledRect {
 
     required property Notification modelData
     readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
+    readonly property string appLabel: Notifs.nameOf(modelData.appName, modelData.desktopEntry)
+    readonly property string iconSrc: Notifs.iconOf(modelData.image, modelData.appIcon, modelData.desktopEntry)
     property bool hovered: hover.hovered
 
     implicitWidth: 400
@@ -81,20 +83,22 @@ StyledRect {
                 color: Theme.tint(Theme.colors.m3secondaryContainer)
                 clip: true
 
+                // a picture fills the disc, a theme icon sits in it; none found: the bell
+                readonly property bool picture: root.iconSrc !== "" && !root.iconSrc.startsWith("image://icon/") && !/\/icons\//.test(root.iconSrc)
                 IconImage {
                     anchors.fill: parent
-                    visible: root.modelData.image !== ""
-                    source: root.modelData.image
+                    visible: parent.picture
+                    source: parent.picture ? root.iconSrc : ""
                 }
                 IconImage {
                     anchors.centerIn: parent
                     implicitSize: 24
-                    visible: root.modelData.image === "" && root.modelData.appIcon !== ""
-                    source: Quickshell.iconPath(root.modelData.appIcon, true)
+                    visible: root.iconSrc !== "" && !parent.picture
+                    source: parent.picture ? "" : root.iconSrc
                 }
                 MaterialIcon {
                     anchors.centerIn: parent
-                    visible: root.modelData.image === "" && root.modelData.appIcon === ""
+                    visible: root.iconSrc === ""
                     icon: root.critical ? "release_alert" : "notifications"
                     fallback: "󰂚"
                     color: Theme.colors.m3onSecondaryContainer
@@ -110,12 +114,12 @@ StyledRect {
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: root.modelData.summary || root.modelData.appName
+                        text: root.modelData.summary || root.appLabel
                         font.weight: Font.DemiBold
                         size: "larger"
                     }
                     StyledText {
-                        text: root.modelData.appName
+                        text: root.appLabel
                         size: "small"
                         color: Theme.colors.m3onSurfaceVariant
                     }

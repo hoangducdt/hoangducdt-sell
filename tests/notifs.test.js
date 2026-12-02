@@ -60,3 +60,23 @@ test("positionSpec maps a corner to window anchors and panel edges", () => {
     assert.deepEqual(N.positionSpec("top-center"), { top: true, bottom: false, left: false, right: false, edges: ["top"], from: "top" });
     assert.deepEqual(N.positionSpec("nonsense"), N.positionSpec("top-right"));
 });
+
+// Tester (02/12): portal / Electron notifications come with app_name "" + desktop-entry: no name,
+// grouped as "Hệ thống"; a ".desktop" suffix lost the icon; a missing theme icon showed the
+// purple/black "missing" square instead of the bell.
+test("entryId strips .desktop; displayName falls back to the entry's Name, then the id", () => {
+  assert.equal(N.entryId("org.gnome.Nautilus.desktop"), "org.gnome.Nautilus");
+  assert.equal(N.entryId(" vlc "), "vlc");
+  assert.equal(N.displayName("Firefox", "firefox", "Firefox Web"), "Firefox");
+  assert.equal(N.displayName("", "vlc", "VLC media player"), "VLC media player");
+  assert.equal(N.displayName("  ", "org.gnome.Nautilus.desktop", ""), "org.gnome.Nautilus");
+  assert.equal(N.displayName("", "", ""), "");
+});
+test("iconCandidates: a real image, then icon names in order (app_icon, the entry's icon)", () => {
+  assert.deepEqual(N.iconCandidates("image://icon/org.telegram.desktop", "org.telegram.desktop", "telegram"),
+                   { image: "", names: ["org.telegram.desktop", "telegram"] });
+  assert.deepEqual(N.iconCandidates("image://qsimage/12/3", "firefox", ""), { image: "image://qsimage/12/3", names: ["firefox"] });
+  assert.deepEqual(N.iconCandidates("", "/tmp/a.png", "vlc"), { image: "/tmp/a.png", names: ["vlc"] });
+  assert.deepEqual(N.iconCandidates("", "file:///tmp/a.png", ""), { image: "file:///tmp/a.png", names: [] });
+  assert.deepEqual(N.iconCandidates("", "", ""), { image: "", names: [] });
+});

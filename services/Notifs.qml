@@ -24,6 +24,22 @@ Singleton {
     property var toasts: []
     property var history: []
 
+    // app_name "" (portal, some Electron/Qt apps): the desktop entry's name and icon (lib/notifs.js)
+    function entryOf(desktopEntry: string): var {
+        const id = Nf.entryId(desktopEntry);
+        return id ? (DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id)) : null;
+    }
+    function nameOf(appName: string, desktopEntry: string): string {
+        return Nf.displayName(appName, desktopEntry, entryOf(desktopEntry)?.name ?? "");
+    }
+    // what to draw: a real image, else the first theme icon that exists ("" = the bell)
+    function iconOf(image: string, appIcon: string, desktopEntry: string): string {
+        const c = Nf.iconCandidates(image, appIcon, entryOf(desktopEntry)?.icon ?? "");
+        if (c.image) return c.image;
+        for (const n of c.names) { const p = Quickshell.iconPath(n, true); if (p) return p; }
+        return "";
+    }
+
     function toggleDnd(): void {
         Config.set("notifications.dnd", !dnd);
     }
@@ -60,12 +76,12 @@ Singleton {
         onNotification: n => {
             n.tracked = true;
             const snap = {
-                id: n.id, appName: n.appName, appIcon: n.appIcon, image: n.image,
+                id: n.id, appName: root.nameOf(n.appName, n.desktopEntry), appIcon: n.appIcon, image: n.image, desktopEntry: n.desktopEntry,
                 summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now()
             };
             root.history = [snap].concat(root.history).slice(0, root.maxHistory);
             n.closed.connect(() => root.removeToast(n));
-            const quiet = root.isMuted(n.appName) && n.urgency !== NotificationUrgency.Critical;
+            const quiet = root.isMuted(snap.appName) && n.urgency !== NotificationUrgency.Critical;
             if (!quiet && (!root.dnd || n.urgency === NotificationUrgency.Critical)) {
                 root.toasts = root.toasts.concat([n]);
                 // sound: off entirely, or skipped for low-urgency notifications
