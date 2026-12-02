@@ -88,10 +88,8 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         // faces the way he last moved: right/left; on a vertical bar down/up only while moving
         readonly property var face: Pac.facing(root.ws.vertical, root.backwards, chomp.running)
+        // (turns at once, like the left/right flip: mid-turn angles render the shape speckled)
         rotation: face.rotation
-        Behavior on rotation {
-            Anim { kind: "fastSpatial" }
-        }
         transform: Scale {
             origin.x: pac.width / 2
             xScale: pac.face.flip ? -1 : 1
