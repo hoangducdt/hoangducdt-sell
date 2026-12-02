@@ -216,7 +216,7 @@ ShellRoot {
         target: "shell"
         function reload(): void { Quickshell.reload(false); }
         // Debug: which panel is open (qs -c hoangducdt ipc call shell state)
-        function state(): string { return JSON.stringify({ openPanel: ShellState.openPanel, settingsOpen: ShellState.settingsOpen, syspanelPage: ShellState.syspanelPage }); }
+        function state(): string { return JSON.stringify({ openPanel: ShellState.openPanel, settingsOpen: ShellState.settingsOpen, syspanelPage: ShellState.syspanelPage, openedByHover: ShellState.openedByHover, barHovers: ShellState.barHovers, panelHovers: ShellState.panelHovers }); }
         function syspanel(page: string): void { ShellState.openSyspanel(page); }
         function network(mode: string): void { ShellState.openNetwork(mode); }
         function ai(): void { ShellState.toggle("ai", ""); }
@@ -235,7 +235,13 @@ ShellRoot {
         function settingsPage(label: string): void { ShellState.settingsPage = label; ShellState.settingsOpen = true; }
         function dashboard(): void { ShellState.toggle("dashboard", ""); }
         function quickactions(): void { ShellState.toggle("quickactions", ""); }
-        function toggle(panel: string): void { panel === "syspanel" ? ShellState.openSyspanel("main") : ShellState.toggle(panel, ""); }
+        // ("settings" is not a panel: the Settings drawer has its own flag — as a panel name it left a
+        // phantom openPanel that made the next hover-opened panel count as pinned)
+        function toggle(panel: string): void {
+            if (panel === "settings") ShellState.settingsOpen = !ShellState.settingsOpen;
+            else if (panel === "syspanel") ShellState.openSyspanel("main");
+            else ShellState.toggle(panel, "");
+        }
     }
 
     IpcHandler {
