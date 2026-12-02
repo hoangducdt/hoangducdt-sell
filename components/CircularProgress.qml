@@ -12,6 +12,7 @@ Item {
     property color trackColor: Theme.colors.m3secondaryContainer
     property string label: ""
     property string sublabel: ""
+    property string detail: ""      // a third line (e.g. a temperature), under the sublabel
     property string icon: ""
     // false for a gauge refreshed on a timer: one frame per refresh instead of an animation
     // (each frame of a desktop widget makes niri recompose the whole output)
@@ -58,5 +59,6 @@ Item {
         MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; visible: root.icon !== ""; icon: root.icon; color: root.color; font.pixelSize: Theme.fontSize.larger }
         StyledText { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, root.inner); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: root.label; size: "larger"; font.weight: Font.Bold }
         StyledText { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, root.inner * 0.9); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; visible: text !== ""; text: root.sublabel; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+        StyledText { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, root.inner * 0.9); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; visible: text !== ""; text: root.detail; size: "small"; color: Theme.colors.m3onSurfaceVariant }
     }
 }

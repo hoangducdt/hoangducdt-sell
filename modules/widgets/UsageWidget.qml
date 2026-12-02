@@ -105,7 +105,7 @@ Item {
                 animated: false     // refreshed every 2 s: an animation would redraw the desktop all the time
                 value: Math.max(0, parent.d.v ?? 0); color: parent.d.c ?? Theme.colors.m3primary
                 icon: parent.d.icon ?? ""; label: parent.d.text ?? ""
-                sublabel: parent.d.sub ? parent.d.name + " · " + parent.d.sub : (parent.d.name ?? "")
+                sublabel: parent.d.name ?? ""; detail: parent.d.sub ?? ""   // own line: "CPU · 53°C" was cut off in the ring
             }
         }
     }
@@ -139,7 +139,8 @@ Item {
             spacing: 0
             Item { Layout.fillHeight: true }
             StyledText { Layout.alignment: Qt.AlignHCenter; text: parent.d.text ?? ""; font.pixelSize: 30; font.weight: Font.Bold; color: parent.d.c ?? Theme.colors.m3primary }
-            StyledText { Layout.alignment: Qt.AlignHCenter; text: (parent.d.name ?? "") + (parent.d.sub ? " · " + parent.d.sub : ""); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            StyledText { Layout.alignment: Qt.AlignHCenter; text: parent.d.name ?? ""; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            StyledText { Layout.alignment: Qt.AlignHCenter; visible: text !== ""; text: parent.d.sub ?? ""; size: "small"; color: Theme.colors.m3onSurfaceVariant }
             Item { Layout.fillHeight: true }
         }
     }
