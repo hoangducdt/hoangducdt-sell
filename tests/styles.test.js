@@ -91,3 +91,13 @@ test("withBar: user bar thickness / icon size override the style, clamped; null 
   // scaling still applies on top of the override
   assert.equal(S.scaled(S.withBar(base, { height: 40 }), 1.5).bar.height, 60);
 });
+
+// 4.7 LOW: performance mode speeds animations up (× 0.5) but never slows down a faster choice
+test("animScale: performance caps it at 0.5, a smaller choice stays", () => {
+    const S = require("../lib/styles.js");
+    assert.equal(S.animScale(1.0, false), 1.0);
+    assert.equal(S.animScale(1.0, true), 0.5);
+    assert.equal(S.animScale(0.2, true), 0.2);
+    assert.equal(S.animScale(0, true), 0);
+    assert.equal(S.animScale(undefined, false), 1.0);
+});

@@ -168,7 +168,7 @@ Singleton {
     })
 
     // Motion
-    readonly property real animScale: performance ? 0.5 : Config.get("appearance.animScale", 1.0)
+    readonly property real animScale: Styles.animScale(Config.get("appearance.animScale", 1.0), performance)
     readonly property var curves: style.anim.curves
     function duration(name: string): int {
         return Math.round((style.anim.durations[name] ?? 400) * animScale);
