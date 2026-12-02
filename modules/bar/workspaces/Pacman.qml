@@ -2,9 +2,11 @@ import QtQuick
 import QtQuick.Shapes
 import qs.theme
 import qs.components
+import "../../../lib/pacman.js" as Pac
 
 // Pac-Man moves to the active workspace and chomps; workspaces are pellets
-// (big pellet = has windows, small = empty, red = urgent). On a vertical bar he runs up/down.
+// (big pellet = has windows, small = empty, red = urgent). On a vertical bar he runs up/down,
+// turned that way only while moving (lib/pacman.js facing).
 Item {
     id: root
 
@@ -84,11 +86,15 @@ Item {
         x: root.ws.vertical ? inset : Math.round(along)
         y: root.ws.vertical ? Math.round(along) : inset
         preferredRendererType: Shape.CurveRenderer
-        // faces the way he last moved: right/left, or down/up on a vertical bar
-        rotation: root.ws.vertical ? (root.backwards ? -90 : 90) : 0
+        // faces the way he last moved: right/left; on a vertical bar down/up only while moving
+        readonly property var face: Pac.facing(root.ws.vertical, root.backwards, chomp.running)
+        rotation: face.rotation
+        Behavior on rotation {
+            Anim { kind: "fastSpatial" }
+        }
         transform: Scale {
             origin.x: pac.width / 2
-            xScale: !root.ws.vertical && root.backwards ? -1 : 1
+            xScale: pac.face.flip ? -1 : 1
         }
 
         Behavior on along {
