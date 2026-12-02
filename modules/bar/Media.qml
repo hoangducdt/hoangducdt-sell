@@ -9,11 +9,12 @@ import qs.components
 Item {
     id: root
 
+    property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
     readonly property var player: Media.active
 
     // bar.media.hideWhenIdle: hide while paused · bar.media.showTitle: icon only when false
     readonly property bool shown: !!player && (player.trackTitle ?? "") !== ""
-        && (!Config.get("bar.media.hideWhenIdle", false) || player.isPlaying)
+        && (!Config.forScreen("bar", root.screenName, "media.hideWhenIdle", false) || player.isPlaying)
     visible: shown
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
@@ -32,8 +33,8 @@ Item {
             color: Theme.colors.m3tertiary
         }
         StyledText {
-            visible: Config.get("bar.media.showTitle", true) && !Theme.barVertical
-            Layout.maximumWidth: Config.get("bar.media.maxWidth", 260)
+            visible: Config.forScreen("bar", root.screenName, "media.showTitle", true) && !Theme.barVertical
+            Layout.maximumWidth: Config.forScreen("bar", root.screenName, "media.maxWidth", 260)
             size: "small"
             text: (root.player?.trackTitle ?? "") + (root.player?.trackArtist ? "  •  " + root.player.trackArtist : "")
         }

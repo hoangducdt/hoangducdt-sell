@@ -37,11 +37,11 @@ Scope {
             readonly property int gap: !framed && Theme.bar.floating ? Theme.bar.margin : 0
             // bar.autoHide (frameless styles): slides off the edge, back when the pointer touches
             // the edge or while a panel is open; windows then use the whole screen.
-            readonly property bool autoHide: Config.get("bar.autoHide", false) && !framed
+            readonly property bool autoHide: Config.forScreen("bar", modelData.name, "autoHide", false) && !framed
             property bool revealed: wantShown   // start hidden when auto-hide is on
             readonly property bool wantShown: !autoHide || edgeHover.hovered || ShellState.openPanel !== "" || ShellState.settingsOpen
             onWantShownChanged: { if (wantShown) { hideTimer.stop(); revealed = true; } else hideTimer.restart(); }
-            Timer { id: hideTimer; interval: Config.get("bar.autoHideDelay", 600); onTriggered: win.revealed = win.wantShown }
+            Timer { id: hideTimer; interval: Config.forScreen("bar", modelData.name, "autoHideDelay", 600); onTriggered: win.revealed = win.wantShown }
             HoverHandler { id: edgeHover }
 
             screen: modelData
@@ -159,7 +159,7 @@ Scope {
                     implicitWidth: 1
                     implicitHeight: 1
                     // An auto-hidden bar reserves nothing on its edge.
-                    exclusiveZone: (Config.get("bar.autoHide", false) && !Theme.frameOn && edge === Theme.barEdge ? 0 : Theme.insets[edge])
+                    exclusiveZone: (win.autoHide && edge === Theme.barEdge ? 0 : Theme.insets[edge])
                         + (edge === Theme.dockEdge ? Theme.dockReserve : 0)
                 }
             }

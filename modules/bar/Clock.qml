@@ -12,12 +12,13 @@ import "../../lib/datefmt.js" as D
 Item {
     id: root
 
+    property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
     property string faceOverride: ""       // Settings previews render a specific face
     // vertical bar: every face becomes a stack (hours over minutes, …) in the face's colours
     property bool vertical: Theme.barVertical
-    readonly property string face: faceOverride || Config.get("bar.clock.face", "digital")
-    readonly property bool seconds: Config.get("bar.clock.seconds", false)
-    readonly property bool showDate: Config.get("bar.clock.showDate", true)
+    readonly property string face: faceOverride || Config.forScreen("bar", root.screenName, "clock.face", "digital")
+    readonly property bool seconds: Config.forScreen("bar", root.screenName, "clock.seconds", false)
+    readonly property bool showDate: Config.forScreen("bar", root.screenName, "clock.showDate", true)
     readonly property string time: Theme.fmtTime(clock.date, seconds)
     readonly property string hh: Theme.fmtHour(clock.date)
     readonly property string mm: Qt.formatDateTime(clock.date, "mm")
@@ -26,9 +27,9 @@ Item {
     // names (Monday / Thứ Hai / 星期一) follow the UI language. dateStyleOverride: Settings previews.
     property string dateStyleOverride: ""
     // configs that set their own bar.clock.dateFormat (before date styles existed) keep it
-    readonly property var dpreset: D.preset(dateStyleOverride || Config.get("bar.clock.dateStyle", Config.get("bar.clock.dateFormat", null) ? "custom" : "en"))
+    readonly property var dpreset: D.preset(dateStyleOverride || Config.forScreen("bar", root.screenName, "clock.dateStyle", Config.forScreen("bar", root.screenName, "clock.dateFormat", null) ? "custom" : "en"))
     readonly property string lang: Theme.dateLang
-    readonly property string date: D.fmt(clock.date, dpreset.pattern || Config.get("bar.clock.dateFormat", "ddd, dd/MM"), lang)
+    readonly property string date: D.fmt(clock.date, dpreset.pattern || Config.forScreen("bar", root.screenName, "clock.dateFormat", "ddd, dd/MM"), lang)
     function df(pattern: string): string { return D.fmt(clock.date, pattern, lang); }
 
     readonly property real thick: Theme.bar.height - Theme.padding.normal

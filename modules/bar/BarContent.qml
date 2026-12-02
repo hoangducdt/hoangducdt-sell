@@ -18,7 +18,7 @@ Item {
     // "edge" style: each group hangs from the bar's edge (square outer corners, concave fillets)
     readonly property bool attached: separate && Theme.bar.attached
     readonly property string edge: Theme.barEdge
-    readonly property var groups: Config.get("bar.modules", ({}))
+    readonly property var groups: Config.forScreen("bar", screenName, "modules", ({}))
 
     readonly property var registry: ({
         actions: actionsC, workspaces: workspacesC, focus: focusC, clock: clockC, visualiser: visualiserC, media: mediaC, tray: trayC,
@@ -160,9 +160,9 @@ Item {
     Component { id: actionsC; Actions {} }
     Component { id: workspacesC; Workspaces { screenName: root.screenName } }
     Component { id: focusC; FocusedWindow { screenName: root.screenName } }
-    Component { id: clockC; Clock {} }
-    Component { id: visualiserC; BarVisualiser {} }
-    Component { id: mediaC; Media {} }
+    Component { id: clockC; Clock { screenName: root.screenName } }
+    Component { id: visualiserC; BarVisualiser { screenName: root.screenName } }
+    Component { id: mediaC; Media { screenName: root.screenName } }
     Component { id: trayC; Tray {} }
     Component { id: networkC; Network {} }
     Component { id: bluetoothC; Bluetooth {} }
@@ -171,7 +171,7 @@ Item {
     Component { id: controlC; ControlButton {} }
     Component { id: keyboardC; KeyboardLayout {} }
     Component { id: weatherC; BarWeather {} }
-    Component { id: sysmonC; BarSysmon {} }
+    Component { id: sysmonC; BarSysmon { screenName: root.screenName } }
     Component { id: batteryC; Battery {} }
     Component { id: recordC; RecordIndicator {} }
     Component { id: powerC; PowerButton { screenName: root.screenName } }

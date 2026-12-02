@@ -1,0 +1,60 @@
+// Bar/dock settings: common values plus a screen's own (bar.perScreen.<screen>.<key>, dock.perScreen…)
+const test = require("node:test");
+const assert = require("node:assert");
+const S = require("../lib/screencfg.js");
+
+const data = {
+    bar: { autoHide: false, clock: { face: "digital", seconds: false }, modules: { left: ["a"], center: [], right: [] },
+           position: "top",
+           perScreen: { "DP-3": { autoHide: true, clock: { face: "split" }, modules: { left: [], center: ["clock"], right: [] }, position: "left" } } },
+    dock: { iconSize: 30, pinned: ["kitty"], perScreen: { "DP-1": { iconSize: 48 } } }
+};
+
+test("a screen's own value wins, else the common one, else the fallback", () => {
+    assert.equal(S.get(data, "bar", "DP-3", "autoHide", false), true);
+    assert.equal(S.get(data, "bar", "DP-1", "autoHide", true), false);
+    assert.equal(S.get(data, "bar", "DP-3", "clock.face", "x"), "split");
+    assert.equal(S.get(data, "bar", "DP-3", "clock.seconds", true), false);     // not overridden → common
+    assert.deepStrictEqual(S.get(data, "bar", "DP-3", "modules", {}).center, ["clock"]);
+    assert.equal(S.get(data, "dock", "DP-1", "iconSize", 0), 48);
+    assert.equal(S.get(data, "dock", "", "iconSize", 0), 30);                   // no screen: common
+    assert.equal(S.get(data, "dock", "DP-1", "magnify", 1.7), 1.7);
+});
+
+test("only the keys meant per screen are read per screen (geometry stays common)", () => {
+    assert.ok(!S.perScreen("bar", "position"));
+    assert.equal(S.get(data, "bar", "DP-3", "position", "top"), "top");
+    for (const k of ["modules", "autoHide", "clock.face", "workspaces.face"]) assert.ok(S.perScreen("bar", k), k);
+    for (const k of ["iconSize", "pinned", "autoHide", "style", "opacity"]) assert.ok(S.perScreen("dock", k), k);
+    assert.ok(!S.perScreen("dock", "position"));
+});
+
+test("set / unset a screen's value; clearing the last one leaves no empty objects", () => {
+    let u = {};
+    u = S.set(u, "bar", "DP-3", "clock.face", "split");
+    u = S.set(u, "bar", "DP-3", "autoHide", true);
+    assert.deepStrictEqual(u, { bar: { perScreen: { "DP-3": { clock: { face: "split" }, autoHide: true } } } });
+    assert.ok(S.has(u, "bar", "DP-3", "clock.face"));
+    u = S.set(u, "bar", "DP-3", "clock.face", undefined);
+    assert.ok(!S.has(u, "bar", "DP-3", "clock.face"));
+    assert.deepStrictEqual(u, { bar: { perScreen: { "DP-3": { autoHide: true } } } });
+    u = S.clear(u, "bar", "DP-3");
+    assert.deepStrictEqual(u, {});
+    // no screen: the common value
+    assert.deepStrictEqual(S.set({}, "dock", "", "iconSize", 40), { dock: { iconSize: 40 } });
+    // a key not meant per screen is always written as the common value
+    assert.deepStrictEqual(S.set({}, "bar", "DP-3", "position", "left"), { bar: { position: "left" } });
+});
+
+test("what a screen overrides (for the Settings badge)", () => {
+    assert.deepStrictEqual(S.overrides(data, "bar", "DP-3").sort(), ["autoHide", "clock.face", "modules"]);
+    assert.deepStrictEqual(S.overrides(data, "bar", "DP-1"), []);
+});
+
+test("input is never mutated", () => {
+    const u = { bar: { perScreen: { "DP-3": { autoHide: true } } } };
+    const before = JSON.stringify(u);
+    S.set(u, "bar", "DP-3", "autoHide", false);
+    S.clear(u, "bar", "DP-3");
+    assert.equal(JSON.stringify(u), before);
+});

@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.services
 import "../lib/merge.js" as Merge
 import "../lib/defaults.js" as Defaults
+import "../lib/screencfg.js" as SC
 
 // Config = defaults (lib/defaults.js) deep-merged with ~/.config/hoangducdt/config.json.
 // Hot reloads on file change. A corrupt file keeps the last good data and is never overwritten; the
@@ -37,6 +38,26 @@ Singleton {
         }
         writeTimer.restart();
     }
+    // Bar / dock per screen (lib/screencfg.js): the screen's own value, else the common one.
+    // screen "" = the common value.
+    function forScreen(section: string, screen: string, key: string, fallback: var): var {
+        return SC.get(data, section, screen, key, fallback);
+    }
+    function screenHas(section: string, screen: string, key: string): bool {
+        return SC.has(data, section, screen, key);
+    }
+    function screenOverrides(section: string, screen: string): var {
+        return SC.overrides(data, section, screen);
+    }
+    // value undefined = the screen goes back to the common value for that key
+    function setForScreen(section: string, screen: string, key: string, value: var): void {
+        if (value === undefined) replaceUser(SC.set(user, section, screen, key, undefined));
+        else set(screen && SC.perScreen(section, key) ? section + ".perScreen." + screen + "." + key : section + "." + key, value);
+    }
+    function clearScreen(section: string, screen: string): void {
+        replaceUser(SC.clear(user, section, screen));
+    }
+
     function flush(): void {
         if (!loadedOk || parseError) return;
         writeTimer.stop();

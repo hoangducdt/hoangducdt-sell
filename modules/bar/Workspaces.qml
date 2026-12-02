@@ -13,8 +13,8 @@ Item {
 
     required property string screenName
     property string faceOverride: ""       // Settings previews render a specific face
-    readonly property string face: faceOverride || Config.get("bar.workspaces.face", "pills")
-    readonly property bool showEmpty: Config.get("bar.workspaces.showEmpty", true)
+    readonly property string face: faceOverride || Config.forScreen("bar", root.screenName, "workspaces.face", "pills")
+    readonly property bool showEmpty: Config.forScreen("bar", root.screenName, "workspaces.showEmpty", true)
     // vertical bar: faces run top → bottom (Settings previews force horizontal)
     property bool vertical: Theme.barVertical
     // one workspace cell: as tall as the bar's chips (a smaller cell squeezed the numbers out of
@@ -29,7 +29,7 @@ Item {
     readonly property real length: Math.max(0, list.length * step - gap)
 
     // Shared data for every face. ScriptModel keyed by id keeps delegates alive across niri events.
-    readonly property int maxCount: Config.get("bar.workspaces.count", 0)
+    readonly property int maxCount: Config.forScreen("bar", root.screenName, "workspaces.count", 0)
     readonly property var list: Niri.workspacesFor(screenName).filter(w => showEmpty || w.is_active || Niri.windowsOn(w.id).length > 0)
         .filter((w, i) => maxCount <= 0 || i < maxCount || w.is_active)
     readonly property int activeIndex: list.findIndex(w => w.is_active)

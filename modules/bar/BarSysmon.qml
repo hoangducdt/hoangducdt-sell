@@ -8,7 +8,8 @@ import qs.components
 // CPU / RAM (+ GPU, temperature) in the bar — bar.sysmon.items. Click: dashboard.
 StyledRect {
     id: root
-    readonly property var items: Config.get("bar.sysmon.items", ["cpu", "ram"])
+    property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
+    readonly property var items: Config.forScreen("bar", root.screenName, "sysmon.items", ["cpu", "ram"])
     readonly property bool shown: items.length > 0
     visible: shown
     readonly property bool vertical: Theme.barVertical

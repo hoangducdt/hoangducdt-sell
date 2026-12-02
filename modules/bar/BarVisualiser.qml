@@ -9,8 +9,9 @@ import qs.components
 StyledRect {
     id: root
     // vertical bar: the pill stands up and the waveform is turned to run along it
+    property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
     readonly property bool vertical: Theme.barVertical
-    readonly property real len: Config.get("bar.visualiser.width", 110)
+    readonly property real len: Config.forScreen("bar", root.screenName, "visualiser.width", 110)
     readonly property real thick: Theme.bar.height - Theme.padding.normal
     implicitWidth: vertical ? thick : len
     implicitHeight: vertical ? len : thick
@@ -22,7 +23,7 @@ StyledRect {
         width: root.len - Theme.padding.normal * 2
         height: root.thick - 8
         rotation: root.vertical ? 90 : 0
-        style: Config.get("bar.visualiser.style", "centered")   // centered | bars | wave
+        style: Config.forScreen("bar", root.screenName, "visualiser.style", "centered")   // centered | bars | wave
         bands: 20
         peak: true
         gap: 0.3
