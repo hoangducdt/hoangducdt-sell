@@ -26,7 +26,6 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.7.4` AI: gắn tệp/web lần hai khi lần đầu chưa xong `MEDIUM` → `docs/4.7.4-ai-attach-race.md`
 - [ ] `4.7.5` Claude Code edits/auto bắt buộc thư mục làm việc `MEDIUM` → `docs/4.7.5-claude-workdir.md`
 - [ ] `4.7.6` nmcli parseDevices: externally / VPN / modem `MEDIUM` → `docs/4.7.6-nmcli-devices.md`
 - [ ] `4.7.7` SysInfo AMD: runtime_status + chọn dGPU `MEDIUM` → `docs/4.7.7-sysinfo-amd.md`

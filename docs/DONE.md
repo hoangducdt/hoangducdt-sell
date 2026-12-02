@@ -89,3 +89,4 @@
 - [x] `4.7.1` Video dừng khi màn mờ/tắt; IdleWatch: idle.* có tác dụng (qs giữ timeout lúc tạo) → `docs/4.7.1-idle-dim-video.md`
 - [x] `4.7.2` niri-cfg-write.sh: khoá trước validate, --expect; NiriCfg thử lại khi xung đột → `docs/4.7.2-niri-cfg-write-lock.md`
 - [x] `4.7.3` sddm-install: kiểm lại trên bản sao của root (TOCTOU) → `docs/4.7.3-sddm-toctou.md`
+- [x] `4.7.4` AI: gắn tệp/web mỗi lần một Process → `docs/4.7.4-ai-attach-race.md`
