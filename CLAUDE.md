@@ -4,7 +4,7 @@ Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quic
 
 ## Quy tắc chung — ƯU TIÊN CAO NHẤT
 
-> Khối này **giống hệt** ở 3 repo `hoangducdt-dot` · `hoangducdt-sell` · `MultiToolsAvaloniaUI`: sửa ở một repo thì chép sang hai repo kia trong cùng lượt. Phần riêng của từng dự án nằm sau khối này; chỗ nào phần riêng khắt khe hơn thì theo phần riêng. Mục tiêu: **chất lượng tốt nhất, chi phí (token, thời gian máy) thấp nhất**.
+> Phần riêng của dự án nằm sau khối này; chỗ nào phần riêng khắt khe hơn thì theo phần riêng. Mục tiêu: **chất lượng tốt nhất, chi phí (token, thời gian máy) thấp nhất**.
 
 ### A. Ngân sách phiên (trên mọi quy tắc khác)
 
