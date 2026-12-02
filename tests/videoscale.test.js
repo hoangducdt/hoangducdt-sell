@@ -330,7 +330,10 @@ test("video-scale.sh --check: 0 (and touched) for a fresh cached copy, 1 otherwi
         fs.utimesSync(big, old, old); fs.utimesSync(o1, old, old); fs.utimesSync(o1 + ".jpg", old, old);
         assert.equal(run("--check", big, o1, "320", "180").status, 0);
         assert.ok(Date.now() - fs.statSync(o1).mtimeMs < 60e3);
-        fs.utimesSync(big, new Date(), new Date());                     // source newer → stale
+        // source newer → stale (a few seconds ahead: "now" here and the touch just made can share a
+        // timestamp tick, and then the source is not newer — the test failed now and then)
+        const newer = new Date(Date.now() + 5000);
+        fs.utimesSync(big, newer, newer);
         assert.equal(run("--check", big, o1, "320", "180").status, 1);
     } finally { fs.rmSync(tmp, { recursive: true }); }
 });
