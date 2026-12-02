@@ -19,6 +19,7 @@ cd hoangducdt-sell
 scripts/install.sh --dry-run        # xem các gói cần có
 scripts/link.sh                     # ~/.config/quickshell/hoangducdt → bản checkout này
 scripts/dev-nested.sh               # niri lồng cô lập (D-Bus, config, runtime riêng; tắt máy bị chặn), shell từ repo
+scripts/readme-shots.sh             # chụp lại ảnh README trong niri lồng, thông tin cá nhân thay bằng giá trị trung tính
 ```
 
 `scripts/link.sh` không ghi đè nếu `~/.config/quickshell/hoangducdt` là một thư mục thật. Shell tự

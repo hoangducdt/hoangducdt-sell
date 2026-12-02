@@ -19,6 +19,7 @@ cd hoangducdt-sell
 scripts/install.sh --dry-run        # 查看需要哪些软件包
 scripts/link.sh                     # ~/.config/quickshell/hoangducdt → 当前检出目录
 scripts/dev-nested.sh               # 隔离的嵌套 niri（独立 D-Bus、配置、运行目录；关机被拦截），外壳来自仓库
+scripts/readme-shots.sh             # 在嵌套 niri 中重新截取 README 截图，个人信息替换为中性值
 ```
 
 如果 `~/.config/quickshell/hoangducdt` 是一个真实目录，`scripts/link.sh` 不会覆盖它。文件变化时外壳会自动重新加载；

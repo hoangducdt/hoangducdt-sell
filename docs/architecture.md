@@ -44,6 +44,7 @@ mindmap
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
       lint · gen-settings-index · link
+      dev-nested · readme-shots (ảnh README)
       git-guard hook tác giả commit
     tài nguyên
       assets · templates · sddm · niri/sell.kdl

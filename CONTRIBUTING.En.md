@@ -20,6 +20,7 @@ cd hoangducdt-sell
 scripts/install.sh --dry-run        # see which packages are needed
 scripts/link.sh                     # ~/.config/quickshell/hoangducdt → this checkout
 scripts/dev-nested.sh               # an isolated nested niri (own D-Bus, config, runtime; power-off blocked), shell from the repo
+scripts/readme-shots.sh             # retakes the README screenshots in a nested niri, personal details replaced by neutral ones
 ```
 
 `scripts/link.sh` never overwrites `~/.config/quickshell/hoangducdt` when it is a real directory. The

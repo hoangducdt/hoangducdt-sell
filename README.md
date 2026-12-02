@@ -19,7 +19,7 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
 
 | Dashboard — Media | Trung tâm điều khiển |
 | --- | --- |
-| ![Media](docs/screenshots/dashboard-media.jpg) | ![Control centre](docs/screenshots/control-centre.jpg) |
+| ![Dashboard](docs/screenshots/dashboard.jpg) | ![Control centre](docs/screenshots/control-centre.jpg) |
 | **Settings — Bar** | **Settings — Dock** |
 | ![Bar](docs/screenshots/settings-bar.jpg) | ![Dock](docs/screenshots/settings-dock.jpg) |
 

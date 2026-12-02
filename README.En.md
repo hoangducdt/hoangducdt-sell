@@ -19,7 +19,7 @@ English and 中文.
 
 | Dashboard — Media | Control centre |
 | --- | --- |
-| ![Media](docs/screenshots/dashboard-media.jpg) | ![Control centre](docs/screenshots/control-centre.jpg) |
+| ![Dashboard](docs/screenshots/dashboard.jpg) | ![Control centre](docs/screenshots/control-centre.jpg) |
 | **Settings — Bar** | **Settings — Dock** |
 | ![Bar](docs/screenshots/settings-bar.jpg) | ![Dock](docs/screenshots/settings-dock.jpg) |
 

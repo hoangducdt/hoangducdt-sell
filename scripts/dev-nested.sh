@@ -72,6 +72,10 @@ prefer-no-csd
 hotkey-overlay {
     skip-at-startup
 }
+layer-rule {
+    match namespace="^sell-backdrop\$"
+    place-within-backdrop true
+}
 spawn-at-startup "$D/start.sh"
 EOF2
 niri validate -c "$D/niri.kdl" >/dev/null 2>&1 || { niri validate -c "$D/niri.kdl"; exit 1; }

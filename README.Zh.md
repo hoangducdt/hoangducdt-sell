@@ -18,7 +18,7 @@
 
 | 仪表盘 — 媒体 | 控制中心 |
 | --- | --- |
-| ![Media](docs/screenshots/dashboard-media.jpg) | ![Control centre](docs/screenshots/control-centre.jpg) |
+| ![Dashboard](docs/screenshots/dashboard.jpg) | ![Control centre](docs/screenshots/control-centre.jpg) |
 | **Settings — 状态栏** | **Settings — 程序坞** |
 | ![Bar](docs/screenshots/settings-bar.jpg) | ![Dock](docs/screenshots/settings-dock.jpg) |
 
