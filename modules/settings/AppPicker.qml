@@ -5,9 +5,11 @@ import Quickshell.Widgets
 import qs.theme
 import qs.services
 import qs.components
+import "../../lib/launcher.js" as L
 
 // Pick one of the installed apps (icon, name, description, app-id), filtered as you type; Enter
-// with no match takes the typed text as an app-id. Used by window rules and the dock's pinned apps.
+// takes the only match / an exact app-id, or the typed text as an app-id when nothing matches
+// (lib/launcher.js enterPick). Used by window rules and the dock's pinned apps.
 ColumnLayout {
     id: root
 
@@ -32,7 +34,7 @@ ColumnLayout {
         Layout.fillWidth: true
         boxWidth: 400
         placeholder: I18n.tr("Gõ tên ứng dụng để lọc, hoặc app-id rồi Enter")
-        onCommitted: t => { if (t.trim() && root.matches.length === 0) root.pick(t.trim()); }
+        onCommitted: t => root.pick(L.enterPick(t, root.matches.map(e => root.idOf(e))))
     }
     StyledRect {
         Layout.fillWidth: true

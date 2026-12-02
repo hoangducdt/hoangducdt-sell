@@ -92,3 +92,11 @@ test("terminalOf: the user's general.terminal, else the old launcher.terminal, e
     assert.equal(L.terminalOf({ general: { terminal: 3 } }), "kitty");
     assert.equal(L.terminalOf({ general: { terminal: " alacritty " } }), "alacritty");
 });
+
+test("enterPick: Enter in the app picker takes the one match, an exact app-id, or the typed id when nothing matches", () => {
+  assert.equal(L.enterPick("btop", ["btop"]), "btop");                       // the only match
+  assert.equal(L.enterPick("  Firefox ", ["firefox", "firefox-dev"]), "firefox"); // exact id (case, spaces)
+  assert.equal(L.enterPick("fire", ["firefox", "firefox-dev"]), "");          // ambiguous: keep filtering
+  assert.equal(L.enterPick("my.app", []), "my.app");                          // no match: the typed id
+  assert.equal(L.enterPick("   ", []), "");
+});
