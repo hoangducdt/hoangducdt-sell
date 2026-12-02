@@ -31,6 +31,8 @@ PanelWindow {
     // Target screens: [] = all screens.
     property var targets: []
     property bool monitorsOpen: false
+    // the screen whose widgets "Chỉnh widget" edits: the one picked target, else the picker's screen
+    readonly property string editScreen: targets.length === 1 ? targets[0] : (pinnedOutput || focusedOutput)
     property bool resOpen: false
     // playback resolution of video wallpapers for the target screens ([] = all)
     readonly property var resScreens: targets.length ? Quickshell.screens.filter(sc => targets.indexOf(sc.name) >= 0) : Quickshell.screens
@@ -247,6 +249,12 @@ PanelWindow {
                             enabled: !locked
                             onClicked: ScaledVideos.setChoice(win.targets, modelData)
                         }
+                    }
+                    Rectangle { implicitWidth: 1; implicitHeight: 22; color: Theme.colors.m3outlineVariant }
+                    // the desktop widgets drawn over this wallpaper: straight into their editor
+                    Chip {
+                        text: I18n.tr("Chỉnh widget"); icon: "widgets"
+                        onClicked: { const out = win.editScreen; win.close(); Widgets.startEdit(out); }   // taken before close moves the pin
                     }
                     IconButton {
                         icon: "settings"
