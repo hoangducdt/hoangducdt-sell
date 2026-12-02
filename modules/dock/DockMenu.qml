@@ -48,7 +48,7 @@ PanelWindow {
 
     EdgePanel {
         id: card
-        edges: [Theme.dockEdge]
+        edges: [Theme.dockEdgeFor(ShellState.panelScreen)]   // that screen's own dock edge
         align: "at"
         at: ShellState.dockX
         open: win.open

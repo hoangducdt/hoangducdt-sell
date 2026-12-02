@@ -94,7 +94,7 @@ PanelWindow {
     EdgePanel {
         id: card
         // slides out of the bar's edge, next to the icon
-        edges: [Theme.barEdge]
+        edges: [Theme.barEdgeFor(ShellState.trayScreen)]   // that screen's own bar edge
         align: "at"
         at: ShellState.trayX
         open: root.open && root.ready

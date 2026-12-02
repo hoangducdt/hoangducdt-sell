@@ -17,6 +17,7 @@ PanelWindow {
 
     readonly property bool open: Widgets.editing
     readonly property var scr: Quickshell.screens.find(s => s.name === Widgets.editScreen) ?? null
+    readonly property var ins: Theme.insetsFor(Widgets.editScreen)   // that screen's bar / frame
     readonly property var mine: Widgets.list.filter(w => w.screen === Widgets.editScreen)
     readonly property var sel: Widgets.list.find(w => w.id === Widgets.selected) ?? null
     property bool picker: false
@@ -130,7 +131,7 @@ PanelWindow {
     StyledRect {
         id: toolbar
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Theme.insets.top + 12
+        y: win.ins.top + 12
         implicitWidth: tb.implicitWidth + Theme.padding.large * 2
         implicitHeight: 48
         radius: Theme.rounding.full
@@ -210,9 +211,9 @@ PanelWindow {
         readonly property bool shown: !!win.sel && !win.picker
         visible: x > -width && x < win.width
         width: 360
-        y: Theme.insets.top + 8
-        height: win.height - y - Theme.insets.bottom - 8
-        x: !shown ? (win.side === "left" ? -width - 20 : win.width + 20) : (win.side === "left" ? Theme.insets.left : win.width - width - Theme.insets.right)   // clear of a side bar
+        y: win.ins.top + 8
+        height: win.height - y - win.ins.bottom - 8
+        x: !shown ? (win.side === "left" ? -width - 20 : win.width + 20) : (win.side === "left" ? win.ins.left : win.width - width - win.ins.right)   // clear of a side bar
         Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         topRightRadius: win.side === "left" ? Theme.rounding.large : 0
         bottomRightRadius: win.side === "left" ? Theme.rounding.large : 0
