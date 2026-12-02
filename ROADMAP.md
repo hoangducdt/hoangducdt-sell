@@ -27,7 +27,6 @@
 ## 4. Tối ưu & Kiểm định trước Release
 
 - [ ] `4.7.8` Gộp cửa sổ widget/lớp nền, RSS qs `MEDIUM` → `docs/4.7.8-surfaces-rss.md`
-- [ ] `4.7.9.1` bar.clock.dateStyle fallback `MEDIUM` → `docs/4.7.9.1-clock-datestyle.md`
 - [ ] `4.7.9.2` Gộp general.terminal / launcher.terminal `MEDIUM` → `docs/4.7.9.2-terminal-key.md`
 - [ ] `4.7.9.3` appearance.export.*: tắt gỡ, bật áp ngay `MEDIUM` → `docs/4.7.9.3-theme-export-toggle.md`
 - [ ] `4.7.9.4` Dock chừa chỗ khi bar.screens loại màn `MEDIUM` → `docs/4.7.9.4-dock-reserve.md`

@@ -93,3 +93,4 @@
 - [x] `4.7.5` Claude Code Tự sửa/Tự động cần thư mục làm việc → `docs/4.7.5-claude-workdir.md`
 - [x] `4.7.6` nmcli: externally / modem / VPN → `docs/4.7.6-nmcli-devices.md`
 - [x] `4.7.7` SysInfo AMD: dGPU + runtime_status → `docs/4.7.7-sysinfo-amd.md`
+- [x] `4.7.9.1` bar.clock.dateStyle fallback `MEDIUM` → `docs/4.7.9.1-clock-datestyle.md`
