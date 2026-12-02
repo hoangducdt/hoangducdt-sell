@@ -62,7 +62,7 @@ Singleton {
     }
     function insetsFor(screenName: string): var {
         const own = Edge.bandInsets({ edge: barEdgeFor(screenName), frameOn: frameOn, frameThickness: frame.thickness, barOn: barOn, bar: barFor(screenName) });
-        return Edge.screenInsets(own, Config.get("bar.screens", []), screenName);
+        return Edge.screenInsets(own, Config.screensOf("bar"), screenName);
     }
     // Where drawers attach. With the frame, at its inner edge; without it (floating pill bar),
     // at the real screen edge — the bar floats above the drawer instead.

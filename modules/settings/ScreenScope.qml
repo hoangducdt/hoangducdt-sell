@@ -18,7 +18,7 @@ ColumnLayout {
     readonly property bool scoped: scope !== ""
     readonly property var overrides: scoped ? Config.screenOverrides(section, scope) : []
     // screens the bar/dock is on (section.screens; [] = all)
-    readonly property var onScreens: Config.get(section + ".screens", [])
+    readonly property var onScreens: Config.screensOf(section)
 
     function get(key: string, fallback: var): var { return Config.forScreen(section, scope, key, fallback); }
     function put(key: string, value: var): void { Config.setForScreen(section, scope, key, value); }
@@ -27,7 +27,7 @@ ColumnLayout {
     function shownOn(name: string): bool { return SC.isShownOn(onScreens, name, enabledAll); }
     function setShownOn(name: string, on: bool): void {
         const r = SC.showOn(onScreens, Quickshell.screens.map(s => s.name), name, on, enabledAll);
-        Config.set(section + ".screens", r.screens);
+        Config.setScreens(section, r.screens);
         if (r.enabled !== enabledAll) Config.set(section + ".enabled", r.enabled);
     }
     // the picked screen was unplugged: back to the common settings

@@ -160,3 +160,20 @@ test("set: writes under the monitor's key and moves the old port entry over; cle
     // no ids (not known yet): the port, as before
     assert.deepEqual(S.set({}, "dock", "DP-1", "iconSize", 40).dock.perScreen, { "DP-1": { iconSize: 40 } });
 });
+
+// 4.7.10.3: lists of screens (bar.screens, dock.screens) kept as monitor keys, used as ports
+test("toPorts/toKeys: a list of screens between monitor keys and the ports they are on now", () => {
+    const ids = S.idsFromOutputs(OUTS), id = ids["DP-1"];
+    assert.deepEqual(S.toKeys(["DP-1", "HDMI-A-1"], ids), [id, "HDMI-A-1"]);
+    assert.deepEqual(S.toPorts([id, "HDMI-A-1", "DP-3"], ids), ["DP-1", "HDMI-A-1", "DP-3"]);
+    assert.deepEqual(S.toPorts([id], { "DP-2": id }), ["DP-2"]);            // moved port
+    assert.deepEqual(S.toPorts(["Gone 1 2"], ids), ["Gone 1 2"]);           // not connected: kept
+    assert.deepEqual(S.toPorts(null, ids), []);
+    // perScreen maps (wallpaper.video.resolutionPerScreen): by port
+    assert.deepEqual(S.mapToPorts({ [id]: 1080, "DP-3": 720 }, ids), { "DP-1": 1080, "DP-3": 720 });
+});
+test("mapToPorts: the monitor's entry wins over an old port entry", () => {
+    const ids = S.idsFromOutputs(OUTS), id = ids["DP-1"];
+    assert.deepEqual(S.mapToPorts({ "DP-1": 720, [id]: 1080 }, ids), { "DP-1": 1080 });
+    assert.deepEqual(S.mapToPorts({ [id]: 1080, "DP-1": 720 }, ids), { "DP-1": 1080 });
+});

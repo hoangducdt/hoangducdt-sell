@@ -48,6 +48,11 @@ Singleton {
     // kept under its monitor, so they follow it to another port (lib/screencfg.js screenKey)
     property var screenIds: ({})
     function screenKey(port: string): string { return SC.screenKey(screenIds, port); }
+    // bar.screens / dock.screens as the ports those monitors are on now (saved as monitor keys)
+    function screensOf(section: string): var { return SC.toPorts(get(section + ".screens", []), screenIds); }
+    function setScreens(section: string, ports: var): void { set(section + ".screens", SC.toKeys(ports, screenIds)); }
+    // a { screen → value } map saved by monitor key, read by port
+    function byPort(map: var): var { return SC.mapToPorts(map, screenIds); }
     function screenKeys(ports: var): var { const o = {}; for (const p of ports) o[p] = screenKey(p); return o; }
     Process {
         id: outputsProc

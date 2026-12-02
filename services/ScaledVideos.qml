@@ -19,7 +19,8 @@ Singleton {
     id: root
 
     readonly property var choice: W.resolutionChoice(Config.get("wallpaper.video.resolution", null), Config.get("wallpaper.video.matchScreen", true))
-    readonly property var perScreen: Config.get("wallpaper.video.resolutionPerScreen", ({}))
+    // by port (saved by monitor key: Config.byPort)
+    readonly property var perScreen: Config.byPort(Config.get("wallpaper.video.resolutionPerScreen", ({})))
     // the choice for one screen (its own override, else the global one)
     function choiceFor(screenName: string): var { return W.resolutionFor(screenName, Config.get("wallpaper.video.resolution", null), perScreen, Config.get("wallpaper.video.matchScreen", true)); }
     // the global choice only (Settings' top row: the per-screen rows under it keep their own)
@@ -31,8 +32,9 @@ Singleton {
             Config.set("wallpaper.video.resolutionPerScreen", {});
             return;
         }
-        const p = Object.assign({}, perScreen);
-        for (const n of screens) p[n] = value;
+        // saved by monitor key; an old port entry of the same screen goes
+        const p = Object.assign({}, Config.get("wallpaper.video.resolutionPerScreen", ({})));
+        for (const n of screens) { delete p[n]; p[Config.screenKey(n)] = value; }
         Config.set("wallpaper.video.resolutionPerScreen", p);
     }
     readonly property string dir: Paths.cacheDir + "/wallpaper-scaled"

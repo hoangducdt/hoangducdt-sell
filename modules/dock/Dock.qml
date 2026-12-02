@@ -15,7 +15,7 @@ Variants {
     model: {
         if (!Config.get("dock.enabled", true))
             return [];
-        const only = Config.get("dock.screens", []);
+        const only = Config.screensOf("dock");
         // (none of the chosen screens connected: every screen)
         const names = Edge.allowedScreens(only, Quickshell.screens.map(s => s.name));
         return Quickshell.screens.filter(s => names.indexOf(s.name) >= 0);

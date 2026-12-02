@@ -16,8 +16,8 @@ Scope {
 
     readonly property var allNames: Quickshell.screens.map(s => s.name)
     // (none of the chosen screens connected: every screen — never no bar at all)
-    readonly property var barNames: Edge.allowedScreens(Config.get("bar.screens", []), allNames)
-    readonly property var dockNames: Config.get("dock.enabled", true) ? Edge.allowedScreens(Config.get("dock.screens", []), allNames) : []
+    readonly property var barNames: Edge.allowedScreens(Config.screensOf("bar"), allNames)
+    readonly property var dockNames: Config.get("dock.enabled", true) ? Edge.allowedScreens(Config.screensOf("dock"), allNames) : []
     readonly property var screensModel: Quickshell.screens.filter(s => barNames.indexOf(s.name) >= 0)
     // reserved space also where only the dock is shown
     readonly property var reserveModel: {
