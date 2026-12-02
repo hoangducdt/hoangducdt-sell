@@ -13,7 +13,8 @@ Singleton {
 
     readonly property var stored: Config.get("desktop.widgets", null)
     // each widget's screen as the port its monitor is on now (saved by monitor key, 4.7.10)
-    readonly property var list: Array.isArray(stored) ? W.withScreens(stored, s => Config.portOf(s)) : []
+    // (ids made unique: older builds could save a twin id on another screen; the next save keeps the fix)
+    readonly property var list: Array.isArray(stored) ? W.uniqueIds(W.withScreens(stored, s => Config.portOf(s))) : []
     property var drafts: ({})                  // id → { x, y, w, h }
     property string editScreen: ""             // screen in edit mode ("" = not editing)
     property string selected: ""
@@ -24,7 +25,7 @@ Singleton {
     function rectOf(w: var): var { return drafts[w.id] ?? { x: w.x, y: w.y, w: w.w, h: w.h }; }
     function save(next: var): void { Config.set("desktop.widgets", W.withScreens(next, s => Config.screenKey(s))); }
     function add(type: string, screen: var): void {
-        const nw = W.newWidget(type, screen.name, list.filter(w => w.screen === screen.name), screen.width, screen.height);
+        const nw = W.newWidget(type, screen.name, list, screen.width, screen.height);
         if (!nw) return;
         if (type === "visualiser") {   // starts in the bottom-left corner
             const k = W.snapCorner({ x: 0, y: screen.height, w: nw.w, h: nw.h }, screen.width, screen.height, Theme.insetsFor(screen.name).top);

@@ -32,6 +32,19 @@ test("newWidget: unique id, centred, type defaults", () => {
     assert.equal(W.newWidget("nope", "DP-1", [], 1920, 1080), null);
 });
 
+test("ids are unique across screens: a widget added on another screen, and duplicates already saved (4.5)", () => {
+    // the editor finds the selected widget by id — a twin on the other screen showed its options
+    const fs = require("node:fs"), path = require("node:path");
+    const src = fs.readFileSync(path.join(__dirname, "../services/Widgets.qml"), "utf8");
+    assert.match(src, /W\.newWidget\(type, screen\.name, list,/, "add() must check ids against every screen");
+    const saved = [{ id: "usage-4", screen: "A" }, { id: "clock-1", screen: "A" }, { id: "usage-4", screen: "B" }, { id: "usage-4-2", screen: "B" }];
+    const fixed = W.uniqueIds(saved);
+    assert.deepEqual(fixed.map(w => w.id), ["usage-4", "clock-1", "usage-4-3", "usage-4-2"]);
+    assert.equal(fixed[2].screen, "B");
+    assert.strictEqual(W.uniqueIds(fixed)[0], fixed[0]);   // nothing to fix → same objects
+    assert.deepEqual(W.uniqueIds(fixed), fixed);
+});
+
 test("migrateLegacy turns old desktop clock/weather/visualiser settings into widgets", () => {
     const ws = W.migrateLegacy({ clock: { enabled: true, position: "top-left", face: "minimal" }, weather: { enabled: true }, visualiser: { enabled: true, height: 300, style: "bars" } }, "DP-1", 2560, 1440, 40);
     assert.deepEqual(ws.map(w => w.type), ["clock", "weather", "visualiser"]);
