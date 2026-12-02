@@ -26,7 +26,6 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.7.1` Dừng video nền khi bắt đầu mờ màn (Flip event timeout) `MEDIUM` → `docs/4.7.1-idle-dim-video.md`
 - [ ] `4.7.2` niri-cfg-write.sh: khoá trước khi validate, thêm --expect `MEDIUM` → `docs/4.7.2-niri-cfg-write-lock.md`
 - [ ] `4.7.3` sddm-install.sh: khe TOCTOU symlink `MEDIUM` → `docs/4.7.3-sddm-toctou.md`
 - [ ] `4.7.4` AI: gắn tệp/web lần hai khi lần đầu chưa xong `MEDIUM` → `docs/4.7.4-ai-attach-race.md`
