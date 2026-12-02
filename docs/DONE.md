@@ -104,3 +104,4 @@
 - [x] `3.18.4.5` Dock theo màn + Cài đặt cho phép sửa riêng từng màn → `docs/3.18.4.5-geometry-dock-settings.md`
 - [x] `4.7.8.1` Đo mốc RSS + chi phí mỗi cửa sổ lớp nền `MEDIUM` → `docs/4.7.8.1-rss-baseline.md`
 - [x] `4.7.8.2` Thử gộp widget desktop vào một cửa sổ mỗi màn `MEDIUM` → `docs/4.7.8.2-merge-widgets.md`
+- [x] `3.19` Hẹn giờ tắt máy / khởi động lại / khoá / ngủ → `docs/3.19-power-timer.md`
