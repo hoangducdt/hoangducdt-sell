@@ -48,7 +48,7 @@ Singleton {
     Timer {
         interval: 400
         repeat: true
-        running: root.wanted && root.paths.length > 0
+        running: root.wanted && root.paths.length > 0 && !Idle.screensOff
         triggeredOnStart: true
         onTriggered: {
             const vals = [];

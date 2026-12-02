@@ -108,7 +108,7 @@ Singleton {
 
     Timer {
         interval: 2000
-        running: root.users > 0
+        running: root.users > 0 && !Idle.screensOff   // screens off (idle): nobody sees the gauges
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -166,7 +166,7 @@ Singleton {
     // the only card (a desktop's): one nvidia-smi printing a line every 2 s while anything shows the GPU
     Process {
         id: nvStream
-        running: root.needGpu && Sys.nvidiaStream(root.probe)
+        running: root.needGpu && Sys.nvidiaStream(root.probe) && !Idle.screensOff
         command: Proc.guarded(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name",
                                "--format=csv,noheader,nounits", "-lms", "2000"])
         stdout: SplitParser { onRead: line => { const g = Sys.nvidia(line); if (g) root.nvLast = g; } }
