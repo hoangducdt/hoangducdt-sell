@@ -42,7 +42,24 @@ Singleton {
     // Bar / dock per screen (lib/screencfg.js): the screen's own value, else the common one.
     // screen "" = the common value.
     function forScreen(section: string, screen: string, key: string, fallback: var): var {
-        return SC.get(data, section, screen, key, fallback);
+        return SC.get(data, section, screen, key, fallback, screenIds);
+    }
+    // port → "make model serial" of the connected monitors: a screen's own bar/dock settings are
+    // kept under its monitor, so they follow it to another port (lib/screencfg.js screenKey)
+    property var screenIds: ({})
+    Process {
+        id: outputsProc
+        running: true
+        command: ["niri", "msg", "--json", "outputs"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { root.screenIds = SC.idsFromOutputs(JSON.parse(text)); } catch (e) { /* niri not running: ports, as before */ }
+            }
+        }
+    }
+    Connections {
+        target: Quickshell
+        function onScreensChanged() { outputsProc.running = true; }
     }
     // the terminal the shell opens (general.terminal; the old launcher.terminal still read)
     function terminal(): string {
@@ -50,21 +67,22 @@ Singleton {
     }
     // bar clock date style on a screen, judged from the user config only (lib/screencfg.js)
     function clockDateStyle(screen: string): string {
-        return SC.dateStyle(user, screen);
+        return SC.dateStyle(user, screen, screenIds);
     }
     function screenHas(section: string, screen: string, key: string): bool {
-        return SC.has(data, section, screen, key);
+        return SC.has(data, section, screen, key, screenIds);
     }
     function screenOverrides(section: string, screen: string): var {
-        return SC.overrides(data, section, screen);
+        return SC.overrides(data, section, screen, screenIds);
     }
     // value undefined = the screen goes back to the common value for that key
     function setForScreen(section: string, screen: string, key: string, value: var): void {
-        if (value === undefined) replaceUser(SC.set(user, section, screen, key, undefined));
-        else set(screen && SC.perScreen(section, key) ? section + ".perScreen." + screen + "." + key : section + "." + key, value);
+        // before the first load: queued like set() (under the key known now)
+        if (!loadedOk && value !== undefined) set(screen && SC.perScreen(section, key) ? section + ".perScreen." + SC.screenKey(screenIds, screen) + "." + key : section + "." + key, value);
+        else replaceUser(SC.set(user, section, screen, key, value, screenIds));
     }
     function clearScreen(section: string, screen: string): void {
-        replaceUser(SC.clear(user, section, screen));
+        replaceUser(SC.clear(user, section, screen, screenIds));
     }
 
     function flush(): void {

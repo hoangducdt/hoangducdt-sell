@@ -120,3 +120,43 @@ test("bar modules read the bar of their own screen (no Theme.barVertical / bar.h
         .map(f => path.basename(f));
     assert.deepStrictEqual(bad, []);
 });
+
+// 4.7.10.1 (R3#6/R3#7): a screen's own bar/dock settings follow the monitor, not the port
+const OUTS = { "DP-1": { name: "DP-1", make: "LG Electronics", model: "LG ULTRAWIDE", serial: "0x0001CDF5" },
+               "DP-3": { name: "DP-3", make: "LG Electronics", model: "MP59G", serial: "0x01010101" },
+               "HDMI-A-1": { name: "HDMI-A-1", make: "Unknown", model: "Unknown", serial: "Unknown" } };
+test("idsFromOutputs / screenKey: make model serial; the port when unknown or shared", () => {
+    const ids = S.idsFromOutputs(OUTS);
+    assert.equal(ids["DP-1"], "LG Electronics LG ULTRAWIDE 0x0001CDF5");
+    assert.equal(S.screenKey(ids, "DP-1"), "LG Electronics LG ULTRAWIDE 0x0001CDF5");
+    assert.equal(S.screenKey(ids, "HDMI-A-1"), "HDMI-A-1");
+    assert.equal(S.screenKey(null, "DP-1"), "DP-1");
+    // two identical monitors (same generic serial): each keeps its port
+    const twin = S.idsFromOutputs({ "DP-3": OUTS["DP-3"], "DP-2": Object.assign({}, OUTS["DP-3"], { name: "DP-2" }) });
+    assert.equal(S.screenKey(twin, "DP-3"), "DP-3");
+    assert.equal(S.screenKey(twin, "DP-2"), "DP-2");
+    // a dot in a model can't split the config path
+    assert.equal(S.idsFromOutputs({ X: { name: "X", make: "A", model: "U2.7", serial: "1" } }).X, "A U2_7 1");
+});
+test("get/has: the monitor's key first, the old port key still read", () => {
+    const ids = S.idsFromOutputs(OUTS), id = ids["DP-1"];
+    const old = { bar: { position: "top", perScreen: { "DP-1": { position: "left" } } } };
+    assert.equal(S.get(old, "bar", "DP-1", "position", null, ids), "left");
+    // moved to another port: found by the monitor
+    const moved = { bar: { position: "top", perScreen: { [id]: { position: "right" } } } };
+    assert.equal(S.get(moved, "bar", "DP-2", "position", null, { "DP-2": id }), "right");
+    assert.ok(S.has(moved, "bar", "DP-2", "position", { "DP-2": id }));
+    assert.equal(S.get(moved, "bar", "DP-3", "position", null, ids), "top");
+});
+test("set: writes under the monitor's key and moves the old port entry over; clear removes both", () => {
+    const ids = S.idsFromOutputs(OUTS), id = ids["DP-1"];
+    const old = { bar: { perScreen: { "DP-1": { position: "left", thickness: 30 } } } };
+    const u = S.set(old, "bar", "DP-1", "position", "right", ids);
+    assert.deepEqual(u.bar.perScreen, { [id]: { position: "right", thickness: 30 } });
+    const v = S.set(old, "bar", "DP-1", "position", undefined, ids);
+    assert.deepEqual(v.bar.perScreen, { [id]: { thickness: 30 } });
+    assert.equal((S.clear(old, "bar", "DP-1", ids).bar || {}).perScreen, undefined);
+    assert.deepEqual(S.overrides(u, "bar", "DP-1", ids).sort(), ["position", "thickness"]);
+    // no ids (not known yet): the port, as before
+    assert.deepEqual(S.set({}, "dock", "DP-1", "iconSize", 40).dock.perScreen, { "DP-1": { iconSize: 40 } });
+});
