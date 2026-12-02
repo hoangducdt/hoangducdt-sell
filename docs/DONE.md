@@ -76,3 +76,5 @@
 - [x] `3.18.1` Cài đặt bar riêng từng màn: lõi + bar → `docs/3.18.1-screen-cfg-bar.md`
 - [x] `3.18.2` Cài đặt dock riêng từng màn → `docs/3.18.2-screen-cfg-dock.md`
 - [x] `3.18.3` Trang Cài đặt Bar/Dock: chọn Chung hoặc từng màn → `docs/3.18.3-screen-cfg-settings.md`
+- [x] `4.10` Bớt tải nền lúc rảnh: GPU hiển thị mượt, không tạo tiến trình mỗi 2 s, quỹ đạo dashboard → `docs/4.10-idle-cost.md`
+- [x] `4.11` Panel hình nền: nút Chỉnh widget (commit 8ce3752)
