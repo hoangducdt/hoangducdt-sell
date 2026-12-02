@@ -14,10 +14,14 @@ import "../../lib/edgeshape.js" as Edge
 Scope {
     id: scope
 
-    readonly property var screensModel: {
-        const only = Config.get("bar.screens", []);
-        // (none of the chosen screens connected: every screen — never no bar at all)
-        const names = Edge.allowedScreens(only, Quickshell.screens.map(s => s.name));
+    readonly property var allNames: Quickshell.screens.map(s => s.name)
+    // (none of the chosen screens connected: every screen — never no bar at all)
+    readonly property var barNames: Edge.allowedScreens(Config.get("bar.screens", []), allNames)
+    readonly property var dockNames: Config.get("dock.enabled", true) ? Edge.allowedScreens(Config.get("dock.screens", []), allNames) : []
+    readonly property var screensModel: Quickshell.screens.filter(s => barNames.indexOf(s.name) >= 0)
+    // reserved space also where only the dock is shown
+    readonly property var reserveModel: {
+        const names = Edge.reserveScreens(barNames, dockNames, allNames);
         return Quickshell.screens.filter(s => names.indexOf(s.name) >= 0);
     }
 
@@ -131,9 +135,10 @@ Scope {
         }
     }
 
-    // Reserved space: one window per edge (layer-shell exclusive zones are per edge).
+    // Reserved space: one window per edge (layer-shell exclusive zones are per edge), on every screen
+    // with the bar or the dock.
     Variants {
-        model: scope.screensModel
+        model: scope.reserveModel
 
         Scope {
             id: ex
@@ -158,9 +163,11 @@ Scope {
                     }
                     implicitWidth: 1
                     implicitHeight: 1
-                    // An auto-hidden bar reserves nothing on its edge.
-                    exclusiveZone: (Config.forScreen("bar", ex.modelData.name, "autoHide", false) && !Theme.frameOn && edge === Theme.barEdge ? 0 : Theme.insets[edge])
-                        + (edge === Theme.dockEdge ? Theme.dockReserveFor(ex.modelData.name) : 0)
+                    // (lib/edgeshape.js edgeZone: an auto-hidden bar reserves nothing on its edge)
+                    exclusiveZone: Edge.edgeZone({ edge: edge, barEdge: Theme.barEdge, insets: Theme.insets,
+                        onBar: scope.barNames.indexOf(ex.modelData.name) >= 0, onDock: scope.dockNames.indexOf(ex.modelData.name) >= 0,
+                        barAutoHidden: Config.forScreen("bar", ex.modelData.name, "autoHide", false) && !Theme.frameOn,
+                        dockEdge: Theme.dockEdge, dockReserve: Theme.dockReserveFor(ex.modelData.name) })
                 }
             }
         }

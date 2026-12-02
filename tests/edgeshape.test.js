@@ -142,3 +142,19 @@ test("allowedScreens: the chosen screens, or every screen when none of them is c
     assert.deepEqual(E.allowedScreens(["DP-1"], ["eDP-1"]), ["eDP-1"]);       // unplugged: never no bar at all
     assert.deepEqual(E.allowedScreens([], ["eDP-1", "DP-2"]), ["eDP-1", "DP-2"]);
 });
+
+// 4.7.9.4: the dock's reserved space rode on the bar's per-screen windows, so a screen left out of
+// bar.screens reserved nothing for its dock (windows went under it).
+test("reserve: windows on every screen with a bar or a dock; each part only where it is shown", () => {
+    assert.deepEqual(E.reserveScreens(["DP-1"], ["DP-3"], ["DP-1", "DP-3", "HDMI-A-1"]), ["DP-1", "DP-3"]);
+    assert.deepEqual(E.reserveScreens(["DP-1", "DP-3"], [], ["DP-3", "DP-1"]), ["DP-3", "DP-1"]);
+    const base = { edge: "bottom", barEdge: "top", insets: { top: 40, bottom: 8, left: 8, right: 8 },
+                   barAutoHidden: false, dockEdge: "bottom", dockReserve: 70 };
+    assert.equal(E.edgeZone(Object.assign({}, base, { onBar: true, onDock: true })), 78);
+    assert.equal(E.edgeZone(Object.assign({}, base, { onBar: false, onDock: true })), 70, "dock without the bar");
+    assert.equal(E.edgeZone(Object.assign({}, base, { onBar: true, onDock: false })), 8);
+    assert.equal(E.edgeZone(Object.assign({}, base, { onBar: false, onDock: false })), 0);
+    const top = Object.assign({}, base, { edge: "top", onBar: true, onDock: true });
+    assert.equal(E.edgeZone(top), 40);
+    assert.equal(E.edgeZone(Object.assign({}, top, { barAutoHidden: true })), 0, "an auto-hidden bar reserves nothing on its edge");
+});
