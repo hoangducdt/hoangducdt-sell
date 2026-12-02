@@ -2,6 +2,13 @@
 
 Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quickshell-git`) cho niri 26.04 + kitty, CachyOS. Trả lời người dùng bằng tiếng Việt, ngắn gọn.
 
+## Ngân sách phiên — ƯU TIÊN CAO NHẤT (trên mọi quy tắc khác)
+
+1. **Ngưỡng dừng:** ngữ cảnh đạt **70–80%**, hoặc giới hạn lượt (5 giờ) **≥ 95%**, hoặc giới hạn tuần **≥ 98%** → **dừng ngay** việc đang làm (chỉ làm tiếp bước 2–3 dưới đây). Khi **gần** các ngưỡng này: tuyệt đối không gọi sub-agent làm việc tốn nhiều token (audit, đo dài, quét rộng).
+2. **Trước khi dừng:** cập nhật đầy đủ `ROADMAP.md` + `docs/X.Y-*.md`: việc đã xong / đang làm (làm tới đâu, file nào đang sửa dở) / cần làm tiếp / tiến trình đang chạy (lệnh, PID, file kết quả). Việc dở thì commit kèm ghi chú "đang làm" — không để thay đổi chưa commit.
+3. **Prompt bàn giao:** cuối lượt ghi cho người dùng **một prompt cụ thể** (khối code) để họ `/clear` hoặc mở phiên mới rồi dán vào là làm tiếp không gián đoạn: mục ROADMAP, file docs cần đọc, bước kế tiếp, lệnh kiểm tra, tiến trình đang chạy.
+4. **Tiết kiệm:** việc đơn giản / ít tư duy (đọc-tìm mã, đổi tên, sửa tài liệu, chạy đo theo kịch bản có sẵn, tóm tắt log) giao cho sub-agent với model rẻ hơn (`model: "sonnet"` hoặc `"haiku"`); để dành token cho việc chính (chẩn đoán, thiết kế, sửa lỗi khó).
+
 ## Bắt đầu phiên
 
 - Đọc **`ROADMAP.md`**: làm mục `[ ]` đầu tiên (mức cao trước). Chỉ đọc file `docs/X.Y-*.md` của mục đó và các file nó liệt kê; cần tìm thêm thì tra `docs/architecture.md`, không quét cả repo.
