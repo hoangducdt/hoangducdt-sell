@@ -6,7 +6,7 @@
 #   - `systemctl` giả: poweroff/reboot/suspend/hibernate chỉ ghi log, không tắt máy thật
 # Không gọi link.sh, không đụng ~/.config/quickshell. Gọi IPC / chụp / chuột ảo:
 #   eval "$(scripts/dev-nested.sh --env)"; qs ipc -p "$SELL_REPO/shell.qml" call shell state
-#   grim "$SELL_NESTED/shot.png"; "$SELL_NESTED/vptr" W H m X Y c   (chuột ảo, chỉ vào niri lồng)
+#   grim "$SELL_NESTED/shot.png"; "$SELL_NESTED/vinput" W H m X Y c t "chữ" k ctrl+a   (chuột + phím ảo, chỉ vào niri lồng)
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 rt="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR}"
@@ -42,15 +42,8 @@ exec /usr/bin/systemctl "$@"
 SH
 chmod +x "$D/bin/systemctl"
 
-# chuột ảo (chỉ nói với compositor trong WAYLAND_DISPLAY: niri lồng)
-if [ ! -x "$D/vptr" ] || [ "$repo/dev/vptr.c" -nt "$D/vptr" ]; then
-  if command -v gcc >/dev/null && command -v wayland-scanner >/dev/null; then
-    x="$repo/dev/wlr-virtual-pointer-unstable-v1.xml"
-    wayland-scanner client-header "$x" "$D/wlr-virtual-pointer-unstable-v1.h"
-    wayland-scanner private-code "$x" "$D/wlr-virtual-pointer-unstable-v1.c"
-    gcc -O1 -I"$D" -o "$D/vptr" "$repo/dev/vptr.c" "$D/wlr-virtual-pointer-unstable-v1.c" -lwayland-client || echo "(không build được vptr)" >&2
-  fi
-fi
+# chuột + phím ảo (chỉ nói với compositor trong WAYLAND_DISPLAY: niri lồng); cách dùng ở đầu dev/vinput.c
+"$repo/dev/vinput-build.sh" "$D" >/dev/null || echo "(không build được vinput)" >&2
 
 # inside the nested niri: remember its socket, then qs with the private runtime dir
 cat > "$D/start.sh" <<SH

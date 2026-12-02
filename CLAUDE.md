@@ -61,7 +61,7 @@ Sau mỗi đợt tính năng lớn và trước mỗi lần release: **5 sub-age
 - Dữ liệu: `~/.config/hoangducdt/config.json`, `~/.local/state/hoangducdt/`, `~/.cache/hoangducdt/`.
 - Logic thuần ở `lib/*.js` (chạy cả QML lẫn node), test `node --test tests/`. Lint QML `scripts/lint.sh`. **Mỗi việc xong:** lint + test + ảnh `grim` → commit → nhật ký `docs/X.Y-*.md`, `[x]`, chuyển dòng sang `docs/DONE.md`.
 - Kiểm tra trên máy thật bằng chụp màn hình (`grim`) + IPC: `qs -c hoangducdt ipc call shell state|settingsPage <tên>|settingsSearch <từ>|toggle <panel>`, `config set <khoá> '<json>'`. **Không** gửi phím/chuột giả lập (wtype…) vào phiên thật (trừ khi người dùng cho phép).
-- Cần bấm chuột / thử mà không đụng phiên thật (đang đo, đang dùng): niri lồng cô lập `setsid -f scripts/dev-nested.sh` (D-Bus, config/state/cache, runtime dir riêng; `systemctl` tắt/ngủ bị chặn), rồi `eval "$(scripts/dev-nested.sh --env)"` → `qs ipc -p "$SELL_REPO/shell.qml" call …`, `grim`, chuột ảo `"$SELL_NESTED/vptr" W H m X Y c` (chỉ vào niri lồng). Shell lồng chạy thẳng từ repo, tự nạp lại khi sửa QML.
+- Cần bấm chuột / thử mà không đụng phiên thật (đang đo, đang dùng): niri lồng cô lập `setsid -f scripts/dev-nested.sh` (D-Bus, config/state/cache, runtime dir riêng; `systemctl` tắt/ngủ bị chặn), rồi `eval "$(scripts/dev-nested.sh --env)"` → `qs ipc -p "$SELL_REPO/shell.qml" call …`, `grim`, chuột + phím ảo `"$SELL_NESTED/vinput" W H m X Y c t "chữ" k Return` (chỉ vào niri lồng; lệnh đầy đủ ở đầu `dev/vinput.c`, build riêng `dev/vinput-build.sh`). Shell lồng chạy thẳng từ repo, tự nạp lại khi sửa QML.
 - Sửa trang Settings → chạy `node scripts/gen-settings-index.js` (test báo nếu quên).
 
 ## Riêng dự án: quy tắc
