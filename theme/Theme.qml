@@ -50,6 +50,10 @@ Singleton {
     function barEdgeFor(screenName: string): string {
         return Edge.barEdge(Config.forScreen("bar", screenName, "position", "top"));
     }
+    // A bar panel's edges and slide side on a screen: on that screen's bar edge (lib/edgeshape.js panelPlace)
+    function panelPlaceFor(screenName: string, side: string, fromBar: bool): var {
+        return Edge.panelPlace(barOn ? barEdgeFor(screenName) : "top", side, fromBar);
+    }
     function barVerticalFor(screenName: string): bool {
         const e = barEdgeFor(screenName);
         return e === "left" || e === "right";

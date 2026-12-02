@@ -13,6 +13,8 @@ import qs.components
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 PanelWindow {
     id: win
+    // on this screen's bar edge (a vertical bar: out of its side)
+    readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
     readonly property bool open: ShellState.openPanel === "syspanel"
     readonly property string focusedOutput: Niri.focusedOutput ?? ""
@@ -59,8 +61,8 @@ PanelWindow {
 
     EdgePanel {
         id: card
-        edges: ["top", "right"]
-        from: "right"
+        edges: win.place.edges
+        from: win.place.from
         open: win.open
         padding: 0
         panelWidth: 420

@@ -13,6 +13,8 @@ import qs.components
 // performance, weather.
 PanelWindow {
     id: win
+    // on this screen's bar edge (a vertical bar: out of its side)
+    readonly property var place: Theme.panelPlaceFor(screen.name, "center", true)
 
     readonly property bool open: ShellState.openPanel === "dashboard"
     readonly property string focusedOutput: Niri.focusedOutput ?? ""
@@ -56,7 +58,8 @@ PanelWindow {
 
     EdgePanel {
         id: card
-        edges: ["top"]
+        edges: win.place.edges
+        from: win.place.from
         open: win.open
         padding: 0
         panelWidth: Math.min(width - 80, 1240)

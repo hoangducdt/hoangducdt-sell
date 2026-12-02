@@ -167,3 +167,19 @@ test("bandInsets: bar band on its edge, frame border elsewhere; floating bar add
                      { top: 48, bottom: 0, left: 0, right: 0 });
     assert.deepEqual(E.bandInsets({ edge: "top", frameOn: true, frameThickness: 8, barOn: false, bar }), { top: 8, bottom: 8, left: 8, right: 8 });
 });
+
+test("panelPlace: bar panels sit on the screen's bar edge (top bar unchanged, vertical bars slide out of the bar)", () => {
+  // top bar: as before (system panel top-right sliding from the right, network from the top…)
+  assert.deepEqual(E.panelPlace("top", "end", false), { edges: ["top", "right"], from: "right" });
+  assert.deepEqual(E.panelPlace("top", "end", true), { edges: ["top", "right"], from: "top" });
+  assert.deepEqual(E.panelPlace("top", "start", false), { edges: ["top", "left"], from: "left" });
+  assert.deepEqual(E.panelPlace("top", "center", true), { edges: ["top"], from: "top" });
+  // bottom bar: same corners, on the bottom
+  assert.deepEqual(E.panelPlace("bottom", "end", false), { edges: ["bottom", "right"], from: "right" });
+  // vertical bar: its end is the bottom, its start the top; out of the bar
+  assert.deepEqual(E.panelPlace("left", "end", false), { edges: ["left", "bottom"], from: "left" });
+  assert.deepEqual(E.panelPlace("right", "start", false), { edges: ["right", "top"], from: "right" });
+  assert.deepEqual(E.panelPlace("left", "center", true), { edges: ["left"], from: "left" });
+  // unknown edge → top
+  assert.deepEqual(E.panelPlace("", "end", false), { edges: ["top", "right"], from: "right" });
+});
