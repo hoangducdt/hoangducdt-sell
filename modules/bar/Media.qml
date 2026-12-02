@@ -10,6 +10,7 @@ Item {
     id: root
 
     property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
+    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
     readonly property var player: Media.active
 
     // bar.media.hideWhenIdle: hide while paused · bar.media.showTitle: icon only when false
@@ -29,11 +30,11 @@ Item {
             icon: root.player?.isPlaying ? "pause_circle" : "play_circle"
             fallback: root.player?.isPlaying ? "󰏤" : "󰐊"
             fill: 1
-            font.pixelSize: Theme.bar.iconSize + 2
+            font.pixelSize: root.barS.iconSize + 2
             color: Theme.colors.m3tertiary
         }
         StyledText {
-            visible: Config.forScreen("bar", root.screenName, "media.showTitle", true) && !Theme.barVertical
+            visible: Config.forScreen("bar", root.screenName, "media.showTitle", true) && !Theme.barVerticalFor(root.screenName)
             Layout.maximumWidth: Config.forScreen("bar", root.screenName, "media.maxWidth", 260)
             size: "small"
             text: (root.player?.trackTitle ?? "") + (root.player?.trackArtist ? "  •  " + root.player.trackArtist : "")

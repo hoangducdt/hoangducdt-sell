@@ -13,9 +13,10 @@ Item {
     id: root
 
     property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
+    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
     property string faceOverride: ""       // Settings previews render a specific face
     // vertical bar: every face becomes a stack (hours over minutes, …) in the face's colours
-    property bool vertical: Theme.barVertical
+    property bool vertical: Theme.barVerticalFor(root.screenName)
     readonly property string face: faceOverride || Config.forScreen("bar", root.screenName, "clock.face", "digital")
     readonly property bool seconds: Config.forScreen("bar", root.screenName, "clock.seconds", false)
     readonly property bool showDate: Config.forScreen("bar", root.screenName, "clock.showDate", true)
@@ -32,7 +33,7 @@ Item {
     readonly property string date: D.fmt(clock.date, dpreset.pattern || Config.forScreen("bar", root.screenName, "clock.dateFormat", "ddd, dd/MM"), lang)
     function df(pattern: string): string { return D.fmt(clock.date, pattern, lang); }
 
-    readonly property real thick: Theme.bar.height - Theme.padding.normal
+    readonly property real thick: root.barS.height - Theme.padding.normal
     implicitWidth: vertical ? thick : loader.implicitWidth
     implicitHeight: vertical ? loader.implicitHeight : thick
 
@@ -101,7 +102,7 @@ Item {
         id: defaultC
         RowLayout {
             spacing: Theme.spacing.small
-            MaterialIcon { icon: "schedule"; fallback: "󰥔"; color: Theme.colors.m3primary; font.pixelSize: Theme.bar.iconSize }
+            MaterialIcon { icon: "schedule"; fallback: "󰥔"; color: Theme.colors.m3primary; font.pixelSize: root.barS.iconSize }
             StyledText { text: root.time; font.weight: Font.DemiBold }
             StyledText { text: root.date; color: Theme.colors.m3onSurfaceVariant; size: "small" }
         }

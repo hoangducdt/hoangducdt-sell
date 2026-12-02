@@ -109,3 +109,14 @@ test("geometry keys are per screen: bar position/thickness/iconSize, dock positi
     assert.equal(S.get(d, "bar", "DP-1", "position", "top"), "top");
     assert.equal(S.get(d, "bar", "DP-3", "thickness", null), 30);
 });
+
+// 3.18.4.3: bar modules size / orient themselves by their own bar's screen, not the common values
+test("bar modules read the bar of their own screen (no Theme.barVertical / bar.height / bar.iconSize)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const dir = path.join(__dirname, "../modules/bar");
+    const files = fs.readdirSync(dir).filter(f => f.endsWith(".qml")).map(f => path.join(dir, f))
+        .concat([path.join(__dirname, "../components/BarChip.qml")]);
+    const bad = files.filter(f => /Theme\.(barVertical|barEdge|bar\.(height|iconSize))\b|Theme\.insets\b/.test(fs.readFileSync(f, "utf8")))
+        .map(f => path.basename(f));
+    assert.deepStrictEqual(bad, []);
+});

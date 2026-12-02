@@ -10,6 +10,6 @@ IconButton {
     fallback: "⏻"
     type: "tonal"
     padding: 3
-    iconSize: Theme.bar.iconSize
+    iconSize: Theme.barFor(screenName).iconSize
     onClicked: ShellState.toggle("session", screenName)
 }

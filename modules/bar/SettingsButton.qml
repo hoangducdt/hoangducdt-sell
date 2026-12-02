@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.theme
 import qs.services
 import qs.components
@@ -9,6 +10,6 @@ IconButton {
     fallback: ""
     type: "tonal"
     padding: 3
-    iconSize: Theme.bar.iconSize
+    iconSize: Theme.barFor(QsWindow.window?.screen?.name ?? "").iconSize   // this bar's screen
     onClicked: ShellState.settingsOpen = !ShellState.settingsOpen
 }

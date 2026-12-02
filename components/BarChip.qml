@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.theme
 import qs.services
 
@@ -7,6 +8,9 @@ import qs.services
 // (`active` = primary, otherwise a tonal surface pill).
 StyledRect {
     id: root
+    // the screen of the bar this sits in ("" outside a bar: the common values)
+    readonly property string barScreen: QsWindow.window?.screen?.name ?? ""
+    readonly property var barS: Theme.barFor(root.barScreen)   // this screen's bar sizes (3.18.4)
 
     property string icon
     property string fallback: ""
@@ -14,8 +18,8 @@ StyledRect {
     property bool active: false
     property int maxTextWidth: 140
     // vertical bar: a column (icon over a short label; the label only when it fits the bar)
-    property bool vertical: Theme.barVertical
-    readonly property real thick: Theme.bar.height - Theme.padding.normal
+    property bool vertical: Theme.barVerticalFor(root.barScreen)
+    readonly property real thick: root.barS.height - Theme.padding.normal
     readonly property bool textFits: !vertical || label.implicitWidth <= thick + Theme.padding.small
     signal clicked(var mouse)
 
@@ -39,7 +43,7 @@ StyledRect {
             icon: root.icon
             fallback: root.fallback
             fill: root.active ? 1 : 0
-            font.pixelSize: Theme.bar.iconSize
+            font.pixelSize: root.barS.iconSize
             color: root.active ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface
         }
         StyledText {

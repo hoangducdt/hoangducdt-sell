@@ -10,9 +10,10 @@ StyledRect {
     id: root
     // vertical bar: the pill stands up and the waveform is turned to run along it
     property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
-    readonly property bool vertical: Theme.barVertical
+    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
+    readonly property bool vertical: Theme.barVerticalFor(root.screenName)
     readonly property real len: Config.forScreen("bar", root.screenName, "visualiser.width", 110)
-    readonly property real thick: Theme.bar.height - Theme.padding.normal
+    readonly property real thick: root.barS.height - Theme.padding.normal
     implicitWidth: vertical ? thick : len
     implicitHeight: vertical ? len : thick
     radius: Theme.rounding.full

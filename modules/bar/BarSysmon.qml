@@ -9,11 +9,12 @@ import qs.components
 StyledRect {
     id: root
     property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
+    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
     readonly property var items: Config.forScreen("bar", root.screenName, "sysmon.items", ["cpu", "ram"])
     readonly property bool shown: items.length > 0
     visible: shown
-    readonly property bool vertical: Theme.barVertical
-    readonly property real thick: Theme.bar.height - Theme.padding.normal
+    readonly property bool vertical: Theme.barVerticalFor(root.screenName)
+    readonly property real thick: root.barS.height - Theme.padding.normal
     implicitHeight: vertical ? row.implicitHeight + Theme.padding.normal * 2 : thick
     implicitWidth: vertical ? thick : row.implicitWidth + Theme.padding.normal * 2
     radius: vertical ? width / 2 : Theme.rounding.full
@@ -53,7 +54,7 @@ StyledRect {
                 columns: root.vertical ? 1 : -1
                 rowSpacing: 0
                 columnSpacing: 3
-                MaterialIcon { Layout.alignment: Qt.AlignCenter; icon: parent.modelData.icon; font.pixelSize: Theme.bar.iconSize; color: Theme.colors.m3primary }
+                MaterialIcon { Layout.alignment: Qt.AlignCenter; icon: parent.modelData.icon; font.pixelSize: root.barS.iconSize; color: Theme.colors.m3primary }
                 StyledText {
                     Layout.alignment: Qt.AlignCenter
                     text: parent.modelData.value

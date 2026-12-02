@@ -12,14 +12,15 @@ Item {
     id: root
 
     required property string screenName
+    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
     property string faceOverride: ""       // Settings previews render a specific face
     readonly property string face: faceOverride || Config.forScreen("bar", root.screenName, "workspaces.face", "pills")
     readonly property bool showEmpty: Config.forScreen("bar", root.screenName, "workspaces.showEmpty", true)
     // vertical bar: faces run top → bottom (Settings previews force horizontal)
-    property bool vertical: Theme.barVertical
+    property bool vertical: Theme.barVerticalFor(root.screenName)
     // one workspace cell: as tall as the bar's chips (a smaller cell squeezed the numbers out of
     // their dots — 28 px bar − 2×10 padding left 8 px)
-    readonly property int slot: Math.max(14, Theme.bar.height - Theme.padding.normal)
+    readonly property int slot: Math.max(14, root.barS.height - Theme.padding.normal)
     readonly property real gap: Theme.spacing.small
     readonly property real step: slot + gap
     // text inside a cell, scaled with it

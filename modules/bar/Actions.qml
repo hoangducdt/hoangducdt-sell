@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import QtQuick.Layouts
 import qs.theme
 import qs.services
@@ -7,17 +8,21 @@ import qs.components
 // Left-side shortcut buttons: launcher, quick tools, AI, wallpapers, colour picker.
 // Resting on a button opens its panel (except search and the colour picker).
 GridLayout {
-    flow: Theme.barVertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-    rows: Theme.barVertical ? -1 : 1
-    columns: Theme.barVertical ? 1 : -1
+    id: root
+    // the screen of the bar this sits in
+    readonly property string barScreen: QsWindow.window?.screen?.name ?? ""
+    readonly property real iconPx: Theme.barFor(barScreen).iconSize
+    flow: Theme.barVerticalFor(root.barScreen) ? GridLayout.TopToBottom : GridLayout.LeftToRight
+    rows: Theme.barVerticalFor(root.barScreen) ? -1 : 1
+    columns: Theme.barVerticalFor(root.barScreen) ? 1 : -1
     rowSpacing: 0
     columnSpacing: 0
-    IconButton { icon: "search"; padding: 3; iconSize: Theme.bar.iconSize; onClicked: ShellState.openLauncher("") }
-    IconButton { icon: "construction"; padding: 3; iconSize: Theme.bar.iconSize; onClicked: ShellState.toggle("quickactions", "")
+    IconButton { icon: "search"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.openLauncher("") }
+    IconButton { icon: "construction"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("quickactions", "")
         HoverOpen { isOpen: ShellState.openPanel === "quickactions"; onOpen: ShellState.toggle("quickactions", "") } }
-    IconButton { icon: "smart_toy"; padding: 3; iconSize: Theme.bar.iconSize; onClicked: ShellState.toggle("ai", "")
+    IconButton { icon: "smart_toy"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("ai", "")
         HoverOpen { isOpen: ShellState.openPanel === "ai"; onOpen: ShellState.toggle("ai", "") } }
-    IconButton { icon: "wallpaper"; padding: 3; iconSize: Theme.bar.iconSize; onClicked: ShellState.toggle("wallpaper", "")
+    IconButton { icon: "wallpaper"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("wallpaper", "")
         HoverOpen { isOpen: ShellState.openPanel === "wallpaper"; onOpen: ShellState.toggle("wallpaper", "") } }
-    IconButton { icon: "colorize"; padding: 3; iconSize: Theme.bar.iconSize; onClicked: Screenshot.pickColor() }   // pick a colour → clipboard
+    IconButton { icon: "colorize"; padding: 3; iconSize: root.iconPx; onClicked: Screenshot.pickColor() }   // pick a colour → clipboard
 }

@@ -12,19 +12,20 @@ GridLayout {
 
     readonly property bool shown: SystemTray.items.values.length > 0
     visible: shown
-    flow: Theme.barVertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-    rows: Theme.barVertical ? -1 : 1
-    columns: Theme.barVertical ? 1 : -1
+    flow: Theme.barVerticalFor(root.screenName) ? GridLayout.TopToBottom : GridLayout.LeftToRight
+    rows: Theme.barVerticalFor(root.screenName) ? -1 : 1
+    columns: Theme.barVerticalFor(root.screenName) ? 1 : -1
     rowSpacing: Theme.spacing.small
     columnSpacing: Theme.spacing.small
 
     readonly property string screenName: QsWindow.window?.screen?.name ?? ""
+    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
     readonly property bool onFocusedScreen: screenName === (Niri.focusedOutput ?? "")
     function showMenu(it: Item): void {
         if (!it.modelData.hasMenu) return;
         // the menu attaches to the bar's edge, centred on the icon along it
         const p = it.mapToItem(null, it.width / 2, it.height / 2);
-        ShellState.showTray(it.modelData, Theme.barVertical ? p.y : p.x, root.screenName);
+        ShellState.showTray(it.modelData, Theme.barVerticalFor(root.screenName) ? p.y : p.x, root.screenName);
     }
     Connections {
         target: ShellState
@@ -49,7 +50,7 @@ GridLayout {
             id: trayItem
 
             required property SystemTrayItem modelData
-            implicitWidth: Theme.bar.iconSize + 2
+            implicitWidth: root.barS.iconSize + 2
             implicitHeight: implicitWidth
 
             IconImage {
