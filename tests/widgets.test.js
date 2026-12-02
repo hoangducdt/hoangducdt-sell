@@ -141,3 +141,13 @@ test("snapCorner: a visualiser sticks to the nearest screen corner (below the ba
   assert.deepEqual(W.snapCorner({ x: 1500, y: 700, w: 900, h: 200 }, 2560, 1080, 0), { x: 1660, y: 880, w: 900, h: 200, corner: "bottom-right" });
   assert.equal(W.cornerOf({ x: 0, y: 40, w: 10, h: 10 }, 2560, 1080), "top-left");
 });
+
+// 4.7.10.4 (R3#7): widgets saved by monitor key, used by port
+test("withScreens: maps every widget's screen, leaves the rest", () => {
+    const list = [{ id: "a", type: "clock", screen: "LG A 1", x: 1, options: { s: 1 } }, { id: "b", type: "notes", screen: "DP-3" }];
+    const ports = W.withScreens(list, s => s === "LG A 1" ? "DP-1" : s);
+    assert.deepEqual(ports.map(w => w.screen), ["DP-1", "DP-3"]);
+    assert.deepEqual(ports[0].options, { s: 1 });
+    assert.equal(list[0].screen, "LG A 1");                       // not changed in place
+    assert.deepEqual(W.withScreens(null, s => s), []);
+});

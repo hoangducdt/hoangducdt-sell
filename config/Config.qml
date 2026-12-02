@@ -47,10 +47,14 @@ Singleton {
     // port → "make model serial" of the connected monitors: a screen's own bar/dock settings are
     // kept under its monitor, so they follow it to another port (lib/screencfg.js screenKey)
     property var screenIds: ({})
+    property bool screenIdsReady: false   // first answer in (until then saved keys can't be matched)
     function screenKey(port: string): string { return SC.screenKey(screenIds, port); }
     // bar.screens / dock.screens as the ports those monitors are on now (saved as monitor keys)
     function screensOf(section: string): var { return SC.toPorts(get(section + ".screens", []), screenIds); }
     function setScreens(section: string, ports: var): void { set(section + ".screens", SC.toKeys(ports, screenIds)); }
+    function portsOf(list: var): var { return SC.toPorts(list, screenIds); }
+    function keysOf(ports: var): var { return SC.toKeys(ports, screenIds); }
+    function portOf(entry: string): string { return SC.toPorts([entry], screenIds)[0]; }
     // a { screen → value } map saved by monitor key, read by port
     function byPort(map: var): var { return SC.mapToPorts(map, screenIds); }
     function screenKeys(ports: var): var { const o = {}; for (const p of ports) o[p] = screenKey(p); return o; }
@@ -61,6 +65,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 try { root.screenIds = SC.idsFromOutputs(JSON.parse(text)); } catch (e) { /* niri not running: ports, as before */ }
+                root.screenIdsReady = true;
             }
         }
     }

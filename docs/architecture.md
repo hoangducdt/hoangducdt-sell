@@ -37,7 +37,7 @@ mindmap
     lib/*.js
       logic thuần · test node
       orbit · bolt · battery · proc · locks
-      screencfg bar/dock theo màn (cả vị trí, độ dày)
+      screencfg theo màn: khoá = định danh màn (make model serial)
       nmcli mạng chính · ai MODES
     scripts/
       niri-cfg-write · app-cfg-write
@@ -63,7 +63,8 @@ flowchart TD
     end
     CFG --> C["config/Config.qml"]
     C --> T["theme/Theme.qml"]
-    C -->|"forScreen: chung + riêng từng màn"| M
+    N -->|"niri msg outputs: cổng → định danh màn"| C
+    C -->|"forScreen / screensOf / portOf: chung + riêng từng màn"| M
     N --> S
     SYS --> S
     NET --> S

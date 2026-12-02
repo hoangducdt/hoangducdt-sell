@@ -12,7 +12,8 @@ Singleton {
     id: root
 
     readonly property var stored: Config.get("desktop.widgets", null)
-    readonly property var list: Array.isArray(stored) ? stored : []
+    // each widget's screen as the port its monitor is on now (saved by monitor key, 4.7.10)
+    readonly property var list: Array.isArray(stored) ? W.withScreens(stored, s => Config.portOf(s)) : []
     property var drafts: ({})                  // id → { x, y, w, h }
     property string editScreen: ""             // screen in edit mode ("" = not editing)
     property string selected: ""
@@ -21,7 +22,7 @@ Singleton {
     readonly property var categories: W.CATEGORIES
 
     function rectOf(w: var): var { return drafts[w.id] ?? { x: w.x, y: w.y, w: w.w, h: w.h }; }
-    function save(next: var): void { Config.set("desktop.widgets", next); }
+    function save(next: var): void { Config.set("desktop.widgets", W.withScreens(next, s => Config.screenKey(s))); }
     function add(type: string, screen: var): void {
         const nw = W.newWidget(type, screen.name, list.filter(w => w.screen === screen.name), screen.width, screen.height);
         if (!nw) return;
@@ -59,9 +60,10 @@ Singleton {
 
     // Every screen gets the default widgets (from the old fixed desktop settings) the first time
     // it is seen; screens already initialised are remembered so deleting all widgets sticks.
-    readonly property var initialised: Config.get("desktop.widgetScreens", [])
+    readonly property var initialised: Config.portsOf(Config.get("desktop.widgetScreens", []))
     Timer {
-        running: Config.loadedOk && Quickshell.screens.some(s => root.initialised.indexOf(s.name) < 0)
+        // (once the monitors are known: widgets saved by monitor key would look missing before)
+        running: Config.loadedOk && Config.screenIdsReady && Quickshell.screens.some(s => root.initialised.indexOf(s.name) < 0)
         interval: 800
         onTriggered: {
             const fresh = Quickshell.screens.filter(s => root.initialised.indexOf(s.name) < 0 && !root.list.some(w => w.screen === s.name));
@@ -69,7 +71,7 @@ Singleton {
             let add = [];
             for (const s of fresh) add = add.concat(W.migrateLegacy(desk, s.name, s.width, s.height, 56).map(w => Object.assign(w, { id: w.id + "-" + s.name })));
             if (add.length) root.save(root.list.concat(add));
-            Config.set("desktop.widgetScreens", root.initialised.concat(Quickshell.screens.map(s => s.name).filter(n => root.initialised.indexOf(n) < 0)));
+            Config.set("desktop.widgetScreens", Config.keysOf(root.initialised.concat(Quickshell.screens.map(s => s.name).filter(n => root.initialised.indexOf(n) < 0))));
         }
     }
 }
