@@ -27,7 +27,10 @@ Singleton {
         timeout: Math.max(1, root.screenOff * 60 - root.dimSeconds)
         respectInhibitors: true
     }
+    // dimming or off: the video wallpaper stops first (lib/wallpaper.js videoPaused)
+    readonly property bool blanking: dimming || (offMon.enabled && offMon.isIdle)
     IdleMonitor {
+        id: offMon
         enabled: root.active && root.screenOff > 0
         timeout: Math.max(1, root.screenOff) * 60
         respectInhibitors: true

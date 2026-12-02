@@ -167,3 +167,9 @@ test("4.12.2: no input for N minutes pauses the video whatever the pause mode", 
     assert.equal(W.videoPaused("never", { windows: 0, idle: false }), false);
     assert.deepEqual(W.IDLE_PAUSE_MINUTES, [0, 5, 15, 30]);
 });
+
+test("4.7.1: the video stops as soon as the screens start dimming (before niri powers them off)", () => {
+    const W = require("../lib/wallpaper.js");
+    assert.equal(W.videoPaused("never", { windows: 0, dimming: true }), true);
+    assert.equal(W.videoPaused("never", { windows: 0, dimming: false }), false);
+});
