@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Safely rewrite one niri config file (used by Settings).
-#   niri-cfg-write.sh <file>  < new-content
+#   niri-cfg-write.sh <file> [--expect <md5>]  < new-content
+# - --expect: write only if the file still is what the writer read (md5 of it); else exit 3 and
+#   nothing written — the writer reads again (an edit made meanwhile elsewhere is never lost)
+# - one writer at a time: the lock is held from before the copy is validated until the write
 # - only files inside the niri config dir (symlinks resolved: the dotfiles target is written,
 #   the symlink itself is kept)
 # - validated BEFORE writing, on an isolated copy of the whole config (niri never sees a broken
 #   file); exit 2 + niri's message when invalid
 # - backup to ~/.local/state/hoangducdt/niri-backups/<name>-<time>
 set -euo pipefail
-file="$1"
+file="$1"; expect=""
+[ "${2:-}" = --expect ] && expect="${3:-}"
 cfgdir="${XDG_CONFIG_HOME:-$HOME/.config}/niri"
 abs="$(realpath -s "$file")"
 case "$abs" in "$cfgdir"/*) ;; *) echo "không phải file trong $cfgdir" >&2; exit 1 ;; esac
@@ -16,17 +20,21 @@ target="$(realpath "$file")"
 command -v niri >/dev/null || { echo "không có lệnh niri để kiểm tra" >&2; exit 1; }
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 cat > "$work/new"
+bdir="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/niri-backups"
+mkdir -p "$bdir"
+# one writer of a niri file at a time (Settings pages, the shell's fragments, install.sh): taken
+# before the config is copied and validated, so the check and the write see the same files
+exec 9>"$bdir/.lock"
+flock -w "${NIRI_CFG_LOCK_WAIT:-10}" 9 || { echo "file đang được ghi" >&2; exit 4; }
+if [ -n "$expect" ]; then
+    [ "$(md5sum < "$target" | cut -d' ' -f1)" = "$expect" ] || { echo "conflict: file đã đổi từ lúc đọc" >&2; exit 3; }
+fi
 cp -rL "$cfgdir" "$work/cfg"
 cp "$work/new" "$work/cfg/${abs#"$cfgdir"/}"
 if ! out=$(niri validate -c "$work/cfg/config.kdl" 2>&1); then
     echo "$out" | grep -viE "^\s*$|DEBUG" | tail -3 >&2
     exit 2
 fi
-bdir="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/niri-backups"
-mkdir -p "$bdir"
-# one writer of a niri file at a time (Settings pages, the shell's fragments, install.sh)
-exec 9>"$bdir/.lock"
-flock -w 10 9 || { echo "file đang được ghi" >&2; exit 4; }
 backup="$bdir/$(basename "$target")-$(date +%Y%m%d-%H%M%S)-$$"
 cp -p "$target" "$backup"
 # keep the newest 30 backups of this file

@@ -1,0 +1,48 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process");
+const SCRIPT = path.join(__dirname, "..", "scripts", "niri-cfg-write.sh");
+const md5 = s => require("crypto").createHash("md5").update(s).digest("hex");
+
+// an isolated niri config + a fake `niri` that logs each validate
+function setup() {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-ncw-"));
+    fs.mkdirSync(path.join(d, "cfg/niri/cfg"), { recursive: true });
+    fs.mkdirSync(path.join(d, "bin"));
+    fs.writeFileSync(path.join(d, "cfg/niri/config.kdl"), 'include "cfg/input.kdl"\n');
+    fs.writeFileSync(path.join(d, "cfg/niri/cfg/input.kdl"), "input { }\n");
+    fs.writeFileSync(path.join(d, "bin/niri"), `#!/bin/sh\necho validate >> "${d}/niri.log"\nexit 0\n`, { mode: 0o755 });
+    const env = Object.assign({}, process.env, { XDG_CONFIG_HOME: path.join(d, "cfg"), XDG_STATE_HOME: path.join(d, "state"),
+                                                 PATH: path.join(d, "bin") + ":" + process.env.PATH });
+    const run = (args, input, extra) => cp.spawnSync("bash", [SCRIPT, path.join(d, "cfg/niri/cfg/input.kdl")].concat(args),
+                                                     { input, env: Object.assign({}, env, extra || {}), encoding: "utf8" });
+    return { d, run, file: path.join(d, "cfg/niri/cfg/input.kdl") };
+}
+
+test("--expect: written only when the file is still what the writer read (4.7.2)", () => {
+    const { d, run, file } = setup();
+    try {
+        let r = run(["--expect", md5("something else\n")], "input { touchpad { tap; } }\n");
+        assert.equal(r.status, 3, r.stderr);
+        assert.equal(fs.readFileSync(file, "utf8"), "input { }\n");
+        r = run(["--expect", md5("input { }\n")], "input { touchpad { tap; } }\n");
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(file, "utf8"), "input { touchpad { tap; } }\n");
+        r = run([], "input { }\n");                       // without --expect: as before
+        assert.equal(r.status, 0, r.stderr);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("the lock is taken before the copy is validated (another writer can't slip in between)", () => {
+    const { d, run } = setup();
+    try {
+        const bdir = path.join(d, "state/hoangducdt/niri-backups");
+        fs.mkdirSync(bdir, { recursive: true });
+        const holder = cp.spawn("flock", [path.join(bdir, ".lock"), "sleep", "3"]);
+        cp.spawnSync("sleep", ["0.3"]);
+        const r = run([], "input { }\n", { NIRI_CFG_LOCK_WAIT: "1" });
+        holder.kill();
+        assert.equal(r.status, 4, r.stderr);
+        assert.equal(fs.existsSync(path.join(d, "niri.log")), false);   // validate never ran
+    } finally { fs.rmSync(d, { recursive: true }); }
+});

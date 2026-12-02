@@ -17,6 +17,7 @@ Singleton {
     property string message: ""
     property bool messageOk: false    // last message is a success (message text is translated)
     property bool busy: false
+    property string waitReload: ""     // a write found the file changed: retried once it is read again
 
     function text(key: string): string { return texts[key] ?? ""; }
     function tree(key: string): var { return K.parse(text(key)); }
@@ -43,7 +44,9 @@ Singleton {
             writer.key = job.key;
             writer.content = nt;
             writer.exitedOk = false;
-            writer.command = [Quickshell.shellDir + "/scripts/niri-cfg-write.sh", dir + "/" + files[job.key]];
+            writer.job = job;
+            // --expect: the file must still be what this edit was based on (else exit 3: read again)
+            writer.command = [Quickshell.shellDir + "/scripts/niri-cfg-write.sh", dir + "/" + files[job.key], "--expect", Qt.md5(cur)];
             writer.running = true;
             return;
         }
@@ -52,6 +55,8 @@ Singleton {
     function remove(key: string, path: var): void { edit(key, t => K.remove(t, path)); }
     function add(key: string, parentPath: var, line: string): void { edit(key, t => parentPath.length ? K.add(t, parentPath, line) : t.replace(/\s*$/, "\n") + line + "\n"); }
 
+    // the re-read never reported (unreadable file…): go on rather than stay busy
+    Timer { id: reloadGuard; interval: 3000; onTriggered: if (root.waitReload) { root.waitReload = ""; root.busy = false; root.next(); } }
     // Instantiator (not Repeater): a Singleton is not an Item, a Repeater here creates nothing
     Instantiator {
         id: readers
@@ -62,7 +67,10 @@ Singleton {
             watchChanges: true
             printErrors: false
             onFileChanged: reload()
-            onLoaded: { const t = Object.assign({}, root.texts); t[modelData] = text(); root.texts = t; }
+            onLoaded: {
+                const t = Object.assign({}, root.texts); t[modelData] = text(); root.texts = t;
+                if (root.waitReload === modelData) { root.waitReload = ""; root.busy = false; root.next(); }
+            }
         }
     }
     Process {
@@ -70,16 +78,26 @@ Singleton {
         property string key: ""
         property string content: ""
         property bool exitedOk: false
+        property var job: null
         stdinEnabled: true
         onStarted: { write(content); stdinEnabled = false; }   // EOF → the script reads it all
         stderr: StdioCollector { id: werr }
         onExited: code => {
             exitedOk = true;
             stdinEnabled = true;
+            // changed elsewhere since it was read: read it again, then the same edit once more on that
+            if (code === 3 && !job.retried) {
+                root.queue = [Object.assign({}, job, { retried: true })].concat(root.queue);
+                root.waitReload = key;
+                root.load(key);
+                reloadGuard.restart();
+                return;                     // (busy until it is read: next() runs from onLoaded)
+            }
             if (code === 0) { const t = Object.assign({}, root.texts); t[key] = content; root.texts = t; }
             else root.queue = [];          // later edits were based on the rejected text
             root.messageOk = code === 0;
             root.message = code === 0 ? I18n.tr("Đã lưu ") + root.files[key] + I18n.tr(" (có sao lưu)")
+                         : code === 3 ? I18n.tr("File vừa đổi ở nơi khác, không lưu: mở lại trang để thấy bản mới")
                          : code === 2 ? I18n.tr("niri báo lỗi, không lưu: ") + werr.text.trim().split("\n").slice(-2).join(" ")
                          : I18n.tr("Không ghi được: ") + werr.text.trim();
             root.busy = false;
