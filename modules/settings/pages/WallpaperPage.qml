@@ -120,6 +120,14 @@ ColumnLayout {
             onPicked: v => Config.set("wallpaper.video.pause", v)
         }
     }
+    SettingRow {
+        icon: "bedtime"; title: I18n.tr("Dừng video khi không dùng máy"); description: I18n.tr("Sau bấy nhiêu phút không có thao tác; chạm phím/chuột là chạy lại")
+        Segmented {
+            options: W.IDLE_PAUSE_MINUTES.map(m => ({ value: m, label: m ? m + I18n.tr(" phút") : I18n.tr("Tắt") }))
+            value: Config.get("wallpaper.video.idlePauseMin", 0)
+            onPicked: v => Config.set("wallpaper.video.idlePauseMin", v)
+        }
+    }
     // a 60 fps clip makes niri redraw 60 times a second: a 30 cap saves ~30% (lib/wallpaper.js mpvOptions)
     SettingRow {
         icon: "slow_motion_video"; title: I18n.tr("Số khung hình video nền"); description: I18n.tr("Video 60 fps ở 30 fps nhẹ hơn khoảng 30% CPU (trình phát mpvpaper)")

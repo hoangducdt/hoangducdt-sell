@@ -160,3 +160,10 @@ test("4.12.1: mpvOptions caps the frame rate when asked (30 fps halves mpvpaper 
     assert.doesNotMatch(W.mpvOptions("/s", "abc"), /vf=/);
     assert.match(W.mpvOptions("/s", 24.5), /vf=fps=24( |$)/);    // whole numbers only, no spaces in the option string
 });
+
+test("4.12.2: no input for N minutes pauses the video whatever the pause mode", () => {
+    const W = require("../lib/wallpaper.js");
+    for (const m of ["never", "fullscreen", "windows"]) assert.equal(W.videoPaused(m, { windows: 0, idle: true }), true);
+    assert.equal(W.videoPaused("never", { windows: 0, idle: false }), false);
+    assert.deepEqual(W.IDLE_PAUSE_MINUTES, [0, 5, 15, 30]);
+});

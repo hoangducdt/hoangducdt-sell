@@ -89,7 +89,7 @@ Item {
                 // Save GPU while it isn't wanted (lib/wallpaper.js videoPaused: windows / fullscreen / never)
                 readonly property bool hidden: W.videoPaused(Config.get("wallpaper.video.pause", "windows"), {
                     windows: Niri.activeWindows(root.screenName).length, fullscreen: Niri.fullscreen,
-                    locked: ShellState.locked, performance: Theme.performance })
+                    locked: ShellState.locked, performance: Theme.performance, idle: Idle.videoIdle })
                 autoPlay: !hidden
                 onHiddenChanged: hidden ? pause() : play()
             }

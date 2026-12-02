@@ -88,7 +88,7 @@ Scope {
             readonly property string mpvSocket: Paths.runtimeDir + "/sell-mpv-" + modelData.name + ".sock"
             readonly property bool videoPaused: W.videoPaused(Config.get("wallpaper.video.pause", "windows"), {
                 windows: Niri.activeWindows(modelData.name).length, fullscreen: Niri.fullscreen,
-                locked: ShellState.locked, performance: Theme.performance })
+                locked: ShellState.locked, performance: Theme.performance, idle: Idle.videoIdle })
             function sendPause(): void {
                 if (!mpvMode || !mpv.running) return;
                 pauser.command = ["socat", "-", "UNIX-CONNECT:" + mpvSocket];

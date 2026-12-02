@@ -59,6 +59,17 @@ Singleton {
         onIsIdleChanged: if (isIdle) Quickshell.execDetached(["systemctl", "suspend"])
     }
 
+    // Video wallpaper: paused after wallpaper.video.idlePauseMin minutes without input (0 = off),
+    // so the GPU drops to its idle state; any input plays it again (lib/wallpaper.js videoPaused).
+    readonly property int videoPauseMin: Config.get("wallpaper.video.idlePauseMin", 0)
+    readonly property bool videoIdle: videoMon.enabled && videoMon.isIdle
+    IdleMonitor {
+        id: videoMon
+        enabled: root.videoPauseMin > 0
+        timeout: Math.max(1, root.videoPauseMin) * 60
+        respectInhibitors: true
+    }
+
     // Caffeine: a 1px invisible surface holding an idle inhibitor.
     LazyLoader {
         active: root.caffeine
