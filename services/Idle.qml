@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.config
+import qs.components
 
 // Screen off (and optional suspend) after inactivity. Respects app idle-inhibitors
 // and, optionally, playing media. `caffeine` keeps the screen on manually.
@@ -21,7 +22,7 @@ Singleton {
     // any input cancels it (the idle monitor resets).
     readonly property int dimSeconds: Config.get("idle.dimSeconds", 30)
     readonly property bool dimming: dimMon.isIdle && dimMon.enabled
-    IdleMonitor {
+    IdleWatch {
         id: dimMon
         enabled: root.active && root.screenOff > 0 && root.dimSeconds > 0 && root.screenOff * 60 > root.dimSeconds
         timeout: Math.max(1, root.screenOff * 60 - root.dimSeconds)
@@ -29,7 +30,7 @@ Singleton {
     }
     // dimming or off: the video wallpaper stops first (lib/wallpaper.js videoPaused)
     readonly property bool blanking: dimming || (offMon.enabled && offMon.isIdle)
-    IdleMonitor {
+    IdleWatch {
         id: offMon
         enabled: root.active && root.screenOff > 0
         timeout: Math.max(1, root.screenOff) * 60
@@ -55,7 +56,7 @@ Singleton {
             }
         }
     }
-    IdleMonitor {
+    IdleWatch {
         enabled: root.active && root.suspendAfter > 0
         timeout: Math.max(1, root.suspendAfter) * 60
         respectInhibitors: true
@@ -66,7 +67,7 @@ Singleton {
     // so the GPU drops to its idle state; any input plays it again (lib/wallpaper.js videoPaused).
     readonly property int videoPauseMin: Config.get("wallpaper.video.idlePauseMin", 0)
     readonly property bool videoIdle: videoMon.enabled && videoMon.isIdle
-    IdleMonitor {
+    IdleWatch {
         id: videoMon
         enabled: root.videoPauseMin > 0
         timeout: Math.max(1, root.videoPauseMin) * 60

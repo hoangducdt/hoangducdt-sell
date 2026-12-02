@@ -6,6 +6,7 @@ import Quickshell.Io
 import qs.config
 import qs.theme
 import qs.services
+import qs.components
 import "../../lib/lock.js" as LK
 import "../../lib/logind.js" as G
 import "../../lib/proc.js" as Proc
@@ -119,7 +120,7 @@ Scope {
     }
     // ── locking by itself ──
     // after idle.lockMinutes without input (0 = never)
-    IdleMonitor {
+    IdleWatch {
         // the screen-off rules too: idle on, no caffeine, no media playing (if set), no fullscreen
         enabled: Config.get("idle.lockMinutes", 0) > 0 && !ShellState.locked && Idle.active
         timeout: Math.max(1, Config.get("idle.lockMinutes", 0)) * 60
