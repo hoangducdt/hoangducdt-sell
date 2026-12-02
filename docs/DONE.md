@@ -72,3 +72,4 @@
 - [x] `4.4.19` Lỗi nhỏ còn lại (sell) → `docs/4.4.19-low-fixes.md`
 - [x] `4.4.20` Plymouth/SDDM: rollback và kiểm tra điều kiện → `docs/4.4.20-boot-login-checks.md`
 - [x] `4.6` CONTRIBUTING / SECURITY / README ba thứ tiếng → `docs/4.6-contributing-security.md`
+- [x] `4.8` Commit đứng tên người dùng, cả trên máy đám mây (git-guard) → `docs/4.8-git-guard.md`
