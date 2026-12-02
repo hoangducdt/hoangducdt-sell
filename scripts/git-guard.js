@@ -8,7 +8,7 @@
 //   node scripts/git-guard.js pretool   PreToolUse(Bash): refuse a commit/push under the
 //                                        placeholder, and any hand-set authorship or Claude trailer
 // Allowing the placeholder (only after the person says so): git config hoangducdt.allowClaudeAuthor true
-// The same file lives in hoangducdt-sell and hoangducdt-dot.
+// The same file lives in hoangducdt-sell/scripts, hoangducdt-dot/scripts and MultiToolsAvaloniaUI/tools.
 "use strict";
 const { execFileSync } = require("node:child_process");
 
