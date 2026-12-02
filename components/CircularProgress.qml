@@ -48,10 +48,15 @@ Item {
             }
         }
     }
+    // what fits inside the ring: texts elide to it, and the whole column shrinks to it when a big
+    // appearance.scale makes it taller (it overflowed the arc on small desktop widgets)
+    readonly property real inner: Math.max(1, (width - 2 * thickness) * 0.82)
     Column {
+        id: col
         anchors.centerIn: parent
+        scale: Math.min(1, root.inner / Math.max(1, implicitHeight))
         MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; visible: root.icon !== ""; icon: root.icon; color: root.color; font.pixelSize: Theme.fontSize.larger }
-        StyledText { anchors.horizontalCenter: parent.horizontalCenter; text: root.label; size: "larger"; font.weight: Font.Bold }
-        StyledText { anchors.horizontalCenter: parent.horizontalCenter; visible: text !== ""; text: root.sublabel; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+        StyledText { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, root.inner); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: root.label; size: "larger"; font.weight: Font.Bold }
+        StyledText { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, root.inner * 0.9); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; visible: text !== ""; text: root.sublabel; size: "small"; color: Theme.colors.m3onSurfaceVariant }
     }
 }
