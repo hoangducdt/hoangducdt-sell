@@ -41,3 +41,15 @@ test("wifiDisconnectArgv: every connected Wi-Fi card, none → null", () => {
     assert.equal(N.wifiDisconnectArgv(devs.slice(0, 2)), null);
     assert.equal(N.wifiDisconnectArgv(null), null);
 });
+
+// 4.7 LOW (R3#9): a saved profile named otherwise than its SSID ("Nhà", "Wi-Fi 2") wasn't seen as
+// saved: connect asked for the password again, forget did nothing
+test("parseSavedWifi: profiles (uuid, name) by their real SSID", () => {
+    const N = require("../lib/nmcli.js");
+    const text = "connection.id:Nhà\nconnection.uuid:1111-a\n802-11-wireless.ssid:Home\\:5G\n\nconnection.id:Cafe\nconnection.uuid:2222-b\n802-11-wireless.ssid:Cafe\n\n";
+    const s = N.parseSavedWifi(text);
+    assert.deepEqual(s, [{ id: "Nhà", uuid: "1111-a", ssid: "Home:5G" }, { id: "Cafe", uuid: "2222-b", ssid: "Cafe" }]);
+    assert.equal(N.savedUuid(s, "Home:5G"), "1111-a");
+    assert.equal(N.savedUuid(s, "Nhà"), "");
+    assert.deepEqual(N.parseSavedWifi(""), []);
+});

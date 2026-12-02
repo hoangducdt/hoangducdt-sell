@@ -24,7 +24,8 @@ Singleton {
         listProc.command = ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,BSSID", "device", "wifi", "list", "--rescan", "yes"];
         listProc.running = true;
     }
-    property var known: []             // saved connection profile names
+    property var saved: []             // saved Wi-Fi profiles [{ id, uuid, ssid }] (lib/nmcli.js parseSavedWifi)
+    readonly property var known: saved.map(p => p.ssid)   // the SSIDs that have a saved profile
 
     function connect(ssid: string, password: string): void {
         if (connProc.running) {
@@ -34,9 +35,10 @@ Singleton {
         connecting = ssid;
         lastError = "";
         connWatchdog.restart();
-        if (!password && known.indexOf(ssid) >= 0) {
+        const uuid = Nm.savedUuid(saved, ssid);
+        if (!password && uuid) {
             connProc.password = "";
-            connProc.command = ["nmcli", "-w", "30", "connection", "up", "id", ssid];
+            connProc.command = ["nmcli", "-w", "30", "connection", "up", "uuid", uuid];
             connProc.running = true;
             return;
         }
@@ -47,9 +49,10 @@ Singleton {
     }
     // Delete the saved profile (password included) for a Wi-Fi network.
     function forget(ssid: string): void {
-        if (known.indexOf(ssid) < 0) return;
+        const uuid = Nm.savedUuid(saved, ssid);
+        if (!uuid) return;
         Sounds.play("disconnect");
-        forgetProc.command = ["nmcli", "connection", "delete", "id", ssid];
+        forgetProc.command = ["nmcli", "connection", "delete", "uuid", uuid];
         forgetProc.running = true;
     }
     Process {
@@ -97,9 +100,10 @@ Singleton {
     }
     Process {
         id: knownProc
-        command: ["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"]
+        // the Wi-Fi profiles' uuids, then their names and real SSIDs in one call
+        command: ["sh", "-c", 'u=$(nmcli -t -f UUID,TYPE connection show | sed -n "s/:802-11-wireless$//p"); [ -z "$u" ] || nmcli -t -f connection.id,connection.uuid,802-11-wireless.ssid connection show $u']
         stdout: StdioCollector {
-            onStreamFinished: root.known = text.split("\n").filter(l => /:802-11-wireless$/.test(l)).map(l => Nm.splitTerse(l)[0])
+            onStreamFinished: root.saved = Nm.parseSavedWifi(text)
         }
     }
     Process {
