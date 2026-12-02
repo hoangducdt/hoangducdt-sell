@@ -26,7 +26,6 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.7.2` niri-cfg-write.sh: khoá trước khi validate, thêm --expect `MEDIUM` → `docs/4.7.2-niri-cfg-write-lock.md`
 - [ ] `4.7.3` sddm-install.sh: khe TOCTOU symlink `MEDIUM` → `docs/4.7.3-sddm-toctou.md`
 - [ ] `4.7.4` AI: gắn tệp/web lần hai khi lần đầu chưa xong `MEDIUM` → `docs/4.7.4-ai-attach-race.md`
 - [ ] `4.7.5` Claude Code edits/auto bắt buộc thư mục làm việc `MEDIUM` → `docs/4.7.5-claude-workdir.md`
