@@ -346,41 +346,64 @@ Singleton {
     // context (first 200 KB)
     function attachPath(path: string): void {
         if (!path) return;
-        pathReader.target = path;
-        pathReader.command = ["sh", "-c", 'case "$(printf %s "$1" | tr A-Z a-z)" in *.png|*.jpg|*.jpeg|*.webp|*.gif) [ "$(stat -c %s -- "$1")" -le 10485760 ] || { echo TXT; echo "$2"; exit 0; }; echo IMG; base64 -w0 -- "$1";; *) echo TXT; head -c 204800 -- "$1";; esac', "sh", path, I18n.tr("(ảnh quá 10 MB — không gửi)")];
-        pathReader.running = true;
+        readsPending++;
+        const pr = pathReaderC.createObject(root, { target: path });
+        pr.command = ["sh", "-c", 'case "$(printf %s "$1" | tr A-Z a-z)" in *.png|*.jpg|*.jpeg|*.webp|*.gif) [ "$(stat -c %s -- "$1")" -le 10485760 ] || { echo TXT; echo "$2"; exit 0; }; echo IMG; base64 -w0 -- "$1";; *) echo TXT; head -c 204800 -- "$1";; esac', "sh", path, I18n.tr("(ảnh quá 10 MB — không gửi)")];
+        pr.running = true;
     }
     // A web page as text context: fetched, HTML stripped (python stdlib, no shell parsing of it)
     function fetchWeb(url: string): void {
         url = String(url).trim();
         if (!/^https?:\/\//.test(url)) url = "https://" + url;
-        webReader.target = url;
-        webReader.command = ["python3", "-I", "-c", "import sys,urllib.request,html,re\nr=urllib.request.urlopen(urllib.request.Request(sys.argv[1],headers={'User-Agent':'Mozilla/5.0 sell'}),timeout=20)\nt=r.read(2000000).decode(r.headers.get_content_charset() or 'utf-8','replace')\nt=re.sub(r'(?is)<(script|style|noscript)[^>]*>.*?</\\1>',' ',t)\nt=re.sub(r'(?s)<[^>]+>',' ',t)\nt=html.unescape(re.sub(r'[ \\t]+',' ',t))\nprint(re.sub(r'\\n\\s*\\n+','\\n\\n',t).strip()[:100000])", url];
-        webReader.running = true;
+        readsPending++;
+        const pr = webReaderC.createObject(root, { target: url });
+        pr.command = ["python3", "-I", "-c", "import sys,urllib.request,html,re\nr=urllib.request.urlopen(urllib.request.Request(sys.argv[1],headers={'User-Agent':'Mozilla/5.0 sell'}),timeout=20)\nt=r.read(2000000).decode(r.headers.get_content_charset() or 'utf-8','replace')\nt=re.sub(r'(?is)<(script|style|noscript)[^>]*>.*?</\\1>',' ',t)\nt=re.sub(r'(?s)<[^>]+>',' ',t)\nt=html.unescape(re.sub(r'[ \\t]+',' ',t))\nprint(re.sub(r'\\n\\s*\\n+','\\n\\n',t).strip()[:100000])", url];
+        pr.running = true;
     }
-    Process {
-        id: pathReader
-        property string target: ""
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const nl = text.indexOf("\n");
-                if (nl < 0) return;
-                if (text.startsWith("IMG")) {
-                    const b64 = text.slice(nl + 1).trim();
-                    if (b64.length > 100) { root.pendingImages = root.pendingImages.concat([b64]); root.pendingImagePaths = root.pendingImagePaths.concat([pathReader.target]); }
-                } else if (!root.pendingFiles.some(f => f.path === pathReader.target))
-                    root.pendingFiles = root.pendingFiles.concat([{ path: pathReader.target, content: text.slice(nl + 1) }]);
+    // one reader per attachment (each keeps its own target; a second one never retargets the
+    // first): the result lands when the output is complete, then the reader goes
+    Component {
+        id: pathReaderC
+        Process {
+            id: prd
+            property string target: ""
+            property bool finished: false
+            function finish(): void { if (finished) return; finished = true; root.readDone(); prd.destroy(); }
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    const nl = text.indexOf("\n");
+                    if (nl >= 0 && text.startsWith("IMG")) {
+                        const b64 = text.slice(nl + 1).trim();
+                        if (b64.length > 100) { root.pendingImages = root.pendingImages.concat([b64]); root.pendingImagePaths = root.pendingImagePaths.concat([prd.target]); }
+                    } else if (nl >= 0 && !root.pendingFiles.some(f => f.path === prd.target))
+                        root.pendingFiles = root.pendingFiles.concat([{ path: prd.target, content: text.slice(nl + 1) }]);
+                    prd.finish();
+                }
             }
+            // (output may come after the exit; a process that never started has none: done anyway)
+            onRunningChanged: if (!running) prdLate.restart()
+            property Timer late: Timer { id: prdLate; interval: 2000; onTriggered: prd.finish() }
         }
     }
-    Process {
-        id: webReader
-        property string target: ""
-        stdout: StdioCollector {
-            onStreamFinished: if (text.trim() && !root.pendingFiles.some(f => f.path === webReader.target))
-                root.pendingFiles = root.pendingFiles.concat([{ path: webReader.target, content: text }])
+    Component {
+        id: webReaderC
+        Process {
+            id: wrd
+            property string target: ""
+            property bool finished: false
+            function finish(): void { if (finished) return; finished = true; root.readDone(); wrd.destroy(); }
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    if (text.trim() && !root.pendingFiles.some(f => f.path === wrd.target))
+                        root.pendingFiles = root.pendingFiles.concat([{ path: wrd.target, content: text }]);
+                    wrd.finish();
+                }
+            }
+            stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("[sell] web:", text.trim().split("\n").pop()) }
+            // (output may come after the exit; a process that never started has none: done anyway)
+            onRunningChanged: if (!running) wrdLate.restart()
+            property Timer late: Timer { id: wrdLate; interval: 2000; onTriggered: wrd.finish() }
         }
-        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("[sell] web:", text.trim().split("\n").pop()) }
     }
 
     function attachScreenshot(): void {

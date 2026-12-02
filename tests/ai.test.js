@@ -190,3 +190,15 @@ test("Claude Code's own slash commands: from its init event, plus the interactiv
     assert.equal(list[0].terminal, true);
     assert.deepEqual(A.cliSlashCompletions("/mo", c, ["model"]).map(x => x.cmd), []);
 });
+
+// 4.7.4: one Process per attachment — a second file / page attached while the first is still being
+// read used to retarget the single shared reader (the first was lost or got the second's name)
+test("attachPath / fetchWeb make a reader per call, counted in readsPending", () => {
+    const src = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "Ai.qml"), "utf8");
+    const body = name => src.slice(src.indexOf("function " + name + "("), src.indexOf("\n    }\n", src.indexOf("function " + name + "(")));
+    for (const f of ["attachPath", "fetchWeb"]) {
+        assert.match(body(f), /createObject\(/, f);
+        assert.match(body(f), /readsPending\+\+/, f);
+    }
+    assert.doesNotMatch(src, /id: (pathReader|webReader)\b[\s\S]{0,40}property string target/);
+});
