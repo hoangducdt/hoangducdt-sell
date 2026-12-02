@@ -14,7 +14,9 @@ import "../../lib/barmods.js" as BM
 ColumnLayout {
     id: root
 
-    readonly property var pinned: Config.get("dock.pinned", [])
+    property string screen: ""              // "" = the common list, else that screen's own (lib/screencfg.js)
+    readonly property var pinned: Config.forScreen("dock", screen, "pinned", [])
+    function setPinned(v: var): void { Config.setForScreen("dock", screen, "pinned", v); }
     property string dragId: ""
     property point dragPos: Qt.point(0, 0)
     property int dropSlot: -1
@@ -25,7 +27,7 @@ ColumnLayout {
     function iconOf(id: string): string { return Quickshell.iconPath(entryOf(id)?.icon ?? id, "application-x-executable"); }
     function rects(): var { return flow.children.filter(c => c.appId !== undefined && c.visible).map(c => ({ x: c.x, y: c.y, w: c.width, h: c.height })); }
     function drop(): void {
-        if (dragId && dropSlot >= 0) Config.set("dock.pinned", D.dropPinned(pinned, dragId, dropSlot));
+        if (dragId && dropSlot >= 0) root.setPinned(D.dropPinned(pinned, dragId, dropSlot));
         dragId = ""; dropSlot = -1;
     }
 
@@ -57,7 +59,7 @@ ColumnLayout {
                         MaterialIcon { icon: "drag_indicator"; font.pixelSize: 16; color: Theme.colors.m3onSecondaryContainer }
                         IconImage { implicitSize: 22; source: root.iconOf(chip.modelData) }
                         StyledText { text: root.nameOf(chip.modelData); size: "small"; color: Theme.colors.m3onSecondaryContainer }
-                        IconButton { icon: "close"; padding: 0; onClicked: Config.set("dock.pinned", root.pinned.filter(p => p !== chip.modelData)) }
+                        IconButton { icon: "close"; padding: 0; onClicked: root.setPinned(root.pinned.filter(p => p !== chip.modelData)) }
                     }
                     DragHandler {
                         target: null
@@ -118,6 +120,6 @@ ColumnLayout {
         Layout.fillWidth: true
         title: I18n.tr("Ghim ứng dụng")
         exclude: root.pinned
-        onPicked: id => Config.set("dock.pinned", D.addPinned(root.pinned, id))
+        onPicked: id => root.setPinned(D.addPinned(root.pinned, id))
     }
 }

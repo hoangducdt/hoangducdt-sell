@@ -17,82 +17,83 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
             SectionTitle { text: "Dock" }
+            ScreenScope { id: dsc; section: "dock" }
             SettingRow {
-                icon: "dock_to_bottom"; title: I18n.tr("Hiện dock")
+                enabled: !dsc.scoped; opacity: enabled ? 1 : 0.4; icon: "dock_to_bottom"; title: I18n.tr("Hiện dock")
                 StyledSwitch { checked: Config.get("dock.enabled", true); onToggled: Config.set("dock.enabled", checked) }
             }
             SettingRow {
                 icon: "unfold_less"; title: I18n.tr("Tự ẩn"); description: I18n.tr("Hiện khi đưa chuột chạm mép màn hình; tắt = dock chiếm chỗ cố định")
-                StyledSwitch { checked: Config.get("dock.autoHide", true); onToggled: Config.set("dock.autoHide", checked) }
+                StyledSwitch { checked: dsc.get("autoHide", true); onToggled: dsc.put("autoHide", checked) }
             }
             SettingRow {
                 icon: "photo_size_select_small"; title: I18n.tr("Kích thước icon")
-                ValueSlider { from: 16; to: 72; stepSize: 2; suffix: " px"; value: Config.get("dock.iconSize", 36); onMoved: v => Config.set("dock.iconSize", Math.round(v)) }
+                ValueSlider { from: 16; to: 72; stepSize: 2; suffix: " px"; value: dsc.get("iconSize", 36); onMoved: v => dsc.put("iconSize", Math.round(v)) }
             }
             SectionTitle { text: I18n.tr("Ứng dụng ghim") }
-            PinnedApps { Layout.fillWidth: true }
+            PinnedApps { Layout.fillWidth: true; screen: dsc.scope }
 
             StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             // the bar's edge: picking it swaps the dock and the bar
-            EdgePicker { which: "dock" }
+            EdgePicker { which: "dock"; enabled: !dsc.scoped; opacity: enabled ? 1 : 0.4 }
             StyledText { text: I18n.tr("Kiểu dock"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             TilePicker {
                 tileWidth: 170
                 previewHeight: 80
-                value: Config.get("dock.style", "auto")
+                value: dsc.get("style", "auto")
                 options: [{ value: "auto", label: "Theo theme" }, { value: "floating", label: I18n.tr("Nổi") }, { value: "attached", label: I18n.tr("Dính mép") },
                           { value: "flat", label: I18n.tr("Phẳng") }, { value: "glass", label: I18n.tr("Kính") }, { value: "compact", label: I18n.tr("Gọn") }]
                 preview: DockPreview { kind: parent.optValue; width: parent.availWidth; height: parent.availHeight }
-                onPicked: v => Config.set("dock.style", v)
+                onPicked: v => dsc.put("style", v)
             }
             SettingRow {
                 icon: "auto_awesome_motion"; title: I18n.tr("Tự ẩn thông minh"); description: I18n.tr("Hiện khi workspace trống, ẩn khi có cửa sổ (cần bật Tự ẩn)")
-                StyledSwitch { checked: Config.get("dock.smartHide", false); onToggled: Config.set("dock.smartHide", checked) }
+                StyledSwitch { checked: dsc.get("smartHide", false); onToggled: dsc.put("smartHide", checked) }
             }
             SettingRow {
                 icon: "timer"; title: I18n.tr("Độ trễ khi ẩn")
-                ValueSlider { from: 0; to: 2000; stepSize: 100; suffix: " ms"; value: Config.get("dock.autoHideDelay", 400); onMoved: v => Config.set("dock.autoHideDelay", Math.round(v)) }
+                ValueSlider { from: 0; to: 2000; stepSize: 100; suffix: " ms"; value: dsc.get("autoHideDelay", 400); onMoved: v => dsc.put("autoHideDelay", Math.round(v)) }
             }
             SettingRow {
                 icon: "zoom_in"; title: I18n.tr("Phóng to khi rê chuột"); description: I18n.tr("1 = tắt")
-                ValueSlider { from: 1; to: 2.5; stepSize: 0.05; decimals: 2; suffix: "×"; value: Config.get("dock.magnify", 1.7); onMoved: v => Config.set("dock.magnify", Math.round(v * 100) / 100) }
+                ValueSlider { from: 1; to: 2.5; stepSize: 0.05; decimals: 2; suffix: "×"; value: dsc.get("magnify", 1.7); onMoved: v => dsc.put("magnify", Math.round(v * 100) / 100) }
             }
             SettingRow {
                 icon: "filter_center_focus"; title: I18n.tr("Cửa sổ được tính"); description: I18n.tr("Ứng dụng đang chạy hiện trên dock")
                 Segmented {
                     options: [{ value: "all", label: I18n.tr("Tất cả") }, { value: "output", label: I18n.tr("Màn hình này") }, { value: "workspace", label: I18n.tr("Workspace hiện tại") }]
-                    value: Config.get("dock.scope", "all")
-                    onPicked: v => Config.set("dock.scope", v)
+                    value: dsc.get("scope", "all")
+                    onPicked: v => dsc.put("scope", v)
                 }
             }
             SettingRow {
                 icon: "apps"; title: I18n.tr("Hiện app đang chạy (không ghim)")
-                StyledSwitch { checked: Config.get("dock.showRunning", true); onToggled: Config.set("dock.showRunning", checked) }
+                StyledSwitch { checked: dsc.get("showRunning", true); onToggled: dsc.put("showRunning", checked) }
             }
             SettingRow {
                 icon: "more_horiz"; title: I18n.tr("Chấm chỉ báo app đang chạy")
-                StyledSwitch { checked: Config.get("dock.indicators", true); onToggled: Config.set("dock.indicators", checked) }
+                StyledSwitch { checked: dsc.get("indicators", true); onToggled: dsc.put("indicators", checked) }
             }
             SettingRow {
                 icon: "filter_2"; title: I18n.tr("Số cửa sổ trên icon")
-                StyledSwitch { checked: Config.get("dock.badges", true); onToggled: Config.set("dock.badges", checked) }
+                StyledSwitch { checked: dsc.get("badges", true); onToggled: dsc.put("badges", checked) }
             }
             SettingRow {
                 icon: "rectangle"; title: I18n.tr("Nền dock"); description: I18n.tr("Tắt để chỉ còn icon")
-                StyledSwitch { checked: Config.get("dock.background", true); onToggled: Config.set("dock.background", checked) }
+                StyledSwitch { checked: dsc.get("background", true); onToggled: dsc.put("background", checked) }
             }
             SettingRow {
-                icon: "opacity"; title: I18n.tr("Độ đục của dock"); description: Config.get("dock.opacity", -1) < 0 ? I18n.tr("Đang theo độ trong suốt của theme") : I18n.tr("Tự đặt")
+                icon: "opacity"; title: I18n.tr("Độ đục của dock"); description: dsc.get("opacity", -1) < 0 ? I18n.tr("Đang theo độ trong suốt của theme") : I18n.tr("Tự đặt")
                 ValueSlider {
-                    enabled: Config.get("dock.opacity", -1) >= 0
+                    enabled: dsc.get("opacity", -1) >= 0
                     from: 0.2; to: 1; stepSize: 0.05
-                    value: Config.get("dock.opacity", -1) < 0 ? (Theme.transparency.enabled ? Theme.transparency.base : 1) : Config.get("dock.opacity", 1)
-                    onMoved: v => Config.set("dock.opacity", Math.round(v * 100) / 100)
+                    value: dsc.get("opacity", -1) < 0 ? (Theme.transparency.enabled ? Theme.transparency.base : 1) : dsc.get("opacity", 1)
+                    onMoved: v => dsc.put("opacity", Math.round(v * 100) / 100)
                 }
                 Chip {
                     text: "Theo theme"
-                    selected: Config.get("dock.opacity", -1) < 0
-                    onClicked: Config.set("dock.opacity", Config.get("dock.opacity", -1) < 0 ? (Theme.transparency.enabled ? Theme.transparency.base : 1) : -1)
+                    selected: dsc.get("opacity", -1) < 0
+                    onClicked: dsc.put("opacity", dsc.get("opacity", -1) < 0 ? (Theme.transparency.enabled ? Theme.transparency.base : 1) : -1)
                 }
             }
         }

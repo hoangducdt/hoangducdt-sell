@@ -17,12 +17,12 @@ ColumnLayout {
     readonly property var available: ["actions", "workspaces", "focus", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon"]
         .concat(Battery.present ? ["battery"] : []).concat(["control", "settings", "power"])
     readonly property var names: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay màn hình"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên (CPU/RAM)"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn") })
-    readonly property var groups: Config.get("bar.modules", ({}))
+    readonly property var groups: sc.get("modules", ({}))
 
     function setGroup(side: string, list: var): void {
         const g = Object.assign({ left: [], center: [], right: [] }, groups);
         g[side] = list;
-        Config.set("bar.modules", g);
+        sc.put("modules", g);
     }
     function move(side: string, i: int, d: int): void {
         const l = (groups[side] ?? []).slice();
@@ -35,13 +35,15 @@ ColumnLayout {
     spacing: Theme.spacing.small
 
     SectionTitle { text: "Thanh trạng thái" }
+    ScreenScope { id: sc; section: "bar" }
     SettingRow {
-        icon: "toolbar"; title: I18n.tr("Hiện bar")
+        enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "toolbar"; title: I18n.tr("Hiện bar")
         StyledSwitch { checked: Config.get("bar.enabled", true); onToggled: Config.set("bar.enabled", checked) }
     }
     StyledText { text: I18n.tr("Kiểu giao diện"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     StyledText { text: I18n.tr("Style — hình dáng: bo góc, khoảng cách, bar nổi/dính mép, trong suốt"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
     TilePicker {
+        enabled: !sc.scoped; opacity: enabled ? 1 : 0.4;
         tileWidth: 170
         previewHeight: 96
         value: Styles.canonical(Theme.styleName)
@@ -51,21 +53,22 @@ ColumnLayout {
     }
     SettingRow {
         icon: "visibility_off"; title: I18n.tr("Tự ẩn bar"); description: I18n.tr("Trượt khỏi màn hình, đưa chuột chạm mép để hiện (không áp dụng style Khung)")
-        StyledSwitch { checked: Config.get("bar.autoHide", false); onToggled: Config.set("bar.autoHide", checked) }
+        StyledSwitch { checked: sc.get("autoHide", false); onToggled: sc.put("autoHide", checked) }
     }
     SettingRow {
-        icon: "ads_click"; title: I18n.tr("Rê chuột để mở panel")
+        enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "ads_click"; title: I18n.tr("Rê chuột để mở panel")
         description: I18n.tr("Dừng chuột trên module là mở panel của nó (trừ tìm ứng dụng, lấy màu); rời khỏi module và panel thì tự đóng; bấm vào module để giữ panel mở")
         StyledSwitch { checked: Config.get("bar.hoverOpen", true); onToggled: Config.set("bar.hoverOpen", checked) }
     }
     StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     // the dock's edge: picking it swaps the bar and the dock
-    EdgePicker { which: "bar" }
+    EdgePicker { which: "bar"; enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; }
     Repeater {
         model: [{ key: "bar.thickness", icon: "height", title: I18n.tr("Độ dày bar"), from: 20, to: 64, base: Theme.styleBar.height },
                 { key: "bar.iconSize", icon: "format_size", title: I18n.tr("Cỡ icon trên bar"), from: 10, to: 28, base: Theme.styleBar.iconSize }]
         SettingRow {
             required property var modelData
+            enabled: !sc.scoped; opacity: enabled ? 1 : 0.4;
             readonly property var own: Config.get(modelData.key, null)
             icon: modelData.icon; title: modelData.title
             description: own === null ? I18n.tr("Theo style") : I18n.tr("Style: ") + modelData.base + " px"
@@ -88,70 +91,71 @@ ColumnLayout {
     TilePicker {
         tileWidth: 150
         previewHeight: 40
-        value: Config.get("bar.workspaces.face", "pills")
+        value: sc.get("workspaces.face", "pills")
         options: [{ value: "pills", label: "Pills" }, { value: "sliding", label: I18n.tr("Trượt") }, { value: "numbers", label: I18n.tr("Số") },
                   { value: "dots", label: I18n.tr("Chấm") }, { value: "pacman", label: "Pacman" }, { value: "morph", label: "Morph" }, { value: "trace", label: "Trace" }]
         preview: Workspaces { faceOverride: parent.optValue; vertical: false; screenName: Niri.focusedOutput ?? "" }
-        onPicked: v => Config.set("bar.workspaces.face", v)
+        onPicked: v => sc.put("workspaces.face", v)
     }
     SettingRow {
         icon: "filter_9_plus"; title: I18n.tr("Số workspace hiển thị"); description: I18n.tr("0 = tất cả")
-        ValueSlider { from: 0; to: 10; stepSize: 1; value: Config.get("bar.workspaces.count", 0); onMoved: v => Config.set("bar.workspaces.count", Math.round(v)) }
+        ValueSlider { from: 0; to: 10; stepSize: 1; value: sc.get("workspaces.count", 0); onMoved: v => sc.put("workspaces.count", Math.round(v)) }
     }
     SettingRow {
         icon: "music_note"; title: I18n.tr("Module nhạc: hiện tên bài")
-        StyledSwitch { checked: Config.get("bar.media.showTitle", true); onToggled: Config.set("bar.media.showTitle", checked) }
+        StyledSwitch { checked: sc.get("media.showTitle", true); onToggled: sc.put("media.showTitle", checked) }
     }
     SettingRow {
         icon: "pause_circle"; title: I18n.tr("Module nhạc: ẩn khi tạm dừng")
-        StyledSwitch { checked: Config.get("bar.media.hideWhenIdle", false); onToggled: Config.set("bar.media.hideWhenIdle", checked) }
+        StyledSwitch { checked: sc.get("media.hideWhenIdle", false); onToggled: sc.put("media.hideWhenIdle", checked) }
     }
     SettingRow {
         icon: "visibility"; title: I18n.tr("Hiện workspace trống")
-        StyledSwitch { checked: Config.get("bar.workspaces.showEmpty", true); onToggled: Config.set("bar.workspaces.showEmpty", checked) }
+        StyledSwitch { checked: sc.get("workspaces.showEmpty", true); onToggled: sc.put("workspaces.showEmpty", checked) }
     }
     StyledText { text: I18n.tr("Kiểu đồng hồ"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     TilePicker {
         tileWidth: 200
         previewHeight: 40
-        value: Config.get("bar.clock.face", "digital")
+        value: sc.get("clock.face", "digital")
         options: [{ value: "digital", label: I18n.tr("LCD 7 đoạn") }, { value: "rolling", label: I18n.tr("Số lăn") }, { value: "split", label: I18n.tr("Tách pill") },
                   { value: "material", label: "Material" }, { value: "calendar", label: I18n.tr("Lịch + giờ") }, { value: "default", label: I18n.tr("Mặc định") },
                   { value: "classic", label: I18n.tr("Cổ điển") }, { value: "stacked", label: I18n.tr("Xếp chồng") }, { value: "badge", label: I18n.tr("Huy hiệu") }]
         preview: Clock { faceOverride: parent.optValue; vertical: false; scale: Math.min(1, parent.availWidth / Math.max(1, implicitWidth)) }
-        onPicked: v => Config.set("bar.clock.face", v)
+        onPicked: v => sc.put("clock.face", v)
     }
     StyledText { text: I18n.tr("Kiểu ngày"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     TilePicker {
         tileWidth: 150
         previewHeight: 40
-        value: D.canonical(Config.get("bar.clock.dateStyle", Config.get("bar.clock.dateFormat", null) ? "custom" : "en"))
+        value: D.canonical(sc.get("clock.dateStyle", sc.get("clock.dateFormat", null) ? "custom" : "en"))
         options: D.styles().map(p => ({ value: p.id, label: p.id === "custom" ? I18n.tr("Tự đặt") : p.pattern.replace(/'/g, "") }))
         preview: StyledText {
             readonly property var p: D.preset(parent.optValue)
-            text: Theme.fmtDate(new Date(), p.pattern || Config.get("bar.clock.dateFormat", "ddd, dd/MM"))
+            text: Theme.fmtDate(new Date(), p.pattern || sc.get("clock.dateFormat", "ddd, dd/MM"))
             font.weight: Font.DemiBold
             size: "larger"
             color: Theme.colors.m3onSurface
         }
-        onPicked: v => Config.set("bar.clock.dateStyle", v)
+        onPicked: v => sc.put("clock.dateStyle", v)
     }
     SettingRow {
-        visible: Config.get("bar.clock.dateStyle", "en") === "custom"
+        visible: sc.get("clock.dateStyle", "en") === "custom"
         icon: "edit_calendar"; title: I18n.tr("Ngày tự đặt"); description: I18n.tr("dddd = Thứ Hai · ddd = T2 · EEE = Thứ 2 · dd/MM · MMM = Th11 · 'chữ'")
-        TextBox { boxWidth: 160; text: Config.get("bar.clock.dateFormat", "ddd, dd/MM"); onCommitted: t => Config.set("bar.clock.dateFormat", t || "ddd, dd/MM") }
+        TextBox { boxWidth: 160; text: sc.get("clock.dateFormat", "ddd, dd/MM"); onCommitted: t => sc.put("clock.dateFormat", t || "ddd, dd/MM") }
     }
     SettingRow {
+        enabled: !sc.scoped; opacity: enabled ? 1 : 0.4;
         icon: "timer"; title: I18n.tr("Định dạng giờ"); description: I18n.tr("Áp dụng cho mọi đồng hồ (bar, desktop, dashboard)")
         Segmented { options: [{ value: false, label: I18n.tr("24 giờ") }, { value: true, label: I18n.tr("12 giờ") }]; value: Theme.hour12; onPicked: v => Config.set("time.hour12", v) }
     }
     SettingRow {
         icon: "avg_pace"; title: I18n.tr("Hiện giây")
-        StyledSwitch { checked: Config.get("bar.clock.seconds", false); onToggled: Config.set("bar.clock.seconds", checked) }
+        StyledSwitch { checked: sc.get("clock.seconds", false); onToggled: sc.put("clock.seconds", checked) }
     }
     SettingRow {
         icon: "calendar_today"; title: I18n.tr("Hiện ngày cạnh đồng hồ")
-        StyledSwitch { checked: Config.get("bar.clock.showDate", true); onToggled: Config.set("bar.clock.showDate", checked) }
+        StyledSwitch { checked: sc.get("clock.showDate", true); onToggled: sc.put("clock.showDate", checked) }
     }
     SectionTitle { text: "Module" }
     StyledText { text: I18n.tr("Kéo chip để đổi chỗ hoặc chuyển sang nhóm khác · ✕ để bỏ"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
@@ -175,7 +179,7 @@ ColumnLayout {
         return null;
     }
     function drop(): void {
-        if (dropSlot && dragId) Config.set("bar.modules", BM.moveModule(groups, dragId, dropSlot.side, dropSlot.idx));
+        if (dropSlot && dragId) sc.put("modules", BM.moveModule(groups, dragId, dropSlot.side, dropSlot.idx));
         dragId = "";
         dropSlot = null;
     }

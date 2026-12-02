@@ -69,3 +69,16 @@ test("bar/dock windows read their own screen's values (the reservation window ha
     const dock = fs.readFileSync(path.join(__dirname, "../modules/dock/Dock.qml"), "utf8");
     assert.doesNotMatch(dock, /Config\.get\("dock\.(?!enabled|screens)/);
 });
+
+test("showing the bar/dock on a screen ([] = every screen)", () => {
+    const all = ["DP-1", "DP-3"];
+    assert.deepStrictEqual(S.showOn([], all, "DP-3", false), { screens: ["DP-1"], enabled: true });
+    assert.deepStrictEqual(S.showOn(["DP-1"], all, "DP-3", true), { screens: [], enabled: true });
+    // off on the last screen it was on: turned off, the list kept for when it is turned back on
+    assert.deepStrictEqual(S.showOn(["DP-1"], all, "DP-1", false), { screens: ["DP-1"], enabled: false });
+    // on again while turned off: on that screen only
+    assert.deepStrictEqual(S.showOn(["DP-1"], all, "DP-3", true, false), { screens: ["DP-3"], enabled: true });
+    assert.ok(S.isShownOn([], "DP-3", true));
+    assert.ok(!S.isShownOn(["DP-1"], "DP-3", true));
+    assert.ok(!S.isShownOn([], "DP-1", false));
+});
