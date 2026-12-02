@@ -159,8 +159,8 @@ Scope {
                     implicitWidth: 1
                     implicitHeight: 1
                     // An auto-hidden bar reserves nothing on its edge.
-                    exclusiveZone: (win.autoHide && edge === Theme.barEdge ? 0 : Theme.insets[edge])
-                        + (edge === Theme.dockEdge ? Theme.dockReserve : 0)
+                    exclusiveZone: (Config.forScreen("bar", ex.modelData.name, "autoHide", false) && !Theme.frameOn && edge === Theme.barEdge ? 0 : Theme.insets[edge])
+                        + (edge === Theme.dockEdge ? Theme.dockReserveFor(ex.modelData.name) : 0)
                 }
             }
         }

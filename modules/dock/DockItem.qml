@@ -19,8 +19,9 @@ Item {
     property real pointer: -1                  // pointer along the dock, in the rest layout; -1 = none
     readonly property var entry: DesktopEntries.heuristicLookup(modelData.appId)
     readonly property int count: modelData.windows.length
-    property int size: Config.get("dock.iconSize", 36)
-    property real magnify: Config.get("dock.magnify", 1.7)
+    property string screenName: ""          // the dock's screen (its own settings), "" = common
+    property int size: Config.forScreen("dock", screenName, "iconSize", 36)
+    property real magnify: Config.forScreen("dock", screenName, "magnify", 1.7)
     // Drag a pinned icon along the dock to reorder: `reorder(steps)` on drop (cells moved).
     property real step: cell + 2                // one cell + the row spacing, at rest size
     property bool dragging: false
@@ -91,7 +92,7 @@ Item {
 
     // Window count badge (2+), rides on the icon's top-right corner
     StyledRect {
-        visible: root.count > 1 && Config.get("dock.badges", true)
+        visible: root.count > 1 && Config.forScreen("dock", root.screenName, "badges", true)
         readonly property real d: Math.max(12, Math.min(20, root.size * 0.42))
         width: Math.max(d, badge.implicitWidth + 6)
         height: d
@@ -109,7 +110,7 @@ Item {
 
     // Running indicator: dot (running) / short bar (focused) — dock.indicators
     StyledRect {
-        visible: root.count > 0 && Config.get("dock.indicators", true)
+        visible: root.count > 0 && Config.forScreen("dock", root.screenName, "indicators", true)
         // on the screen-edge side of the icon
         readonly property real l: root.modelData.focused ? 14 : 4
         width: root.vert ? 4 : l

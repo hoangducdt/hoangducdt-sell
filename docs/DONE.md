@@ -74,3 +74,4 @@
 - [x] `4.6` CONTRIBUTING / SECURITY / README ba thứ tiếng → `docs/4.6-contributing-security.md`
 - [x] `4.8` Commit đứng tên người dùng, cả trên máy đám mây (git-guard) → `docs/4.8-git-guard.md`
 - [x] `3.18.1` Cài đặt bar riêng từng màn: lõi + bar → `docs/3.18.1-screen-cfg-bar.md`
+- [x] `3.18.2` Cài đặt dock riêng từng màn → `docs/3.18.2-screen-cfg-dock.md`

@@ -22,7 +22,6 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- [ ] `3.18.2` Cài đặt dock riêng từng màn → `docs/3.18.2-screen-cfg-dock.md`
 - [ ] `3.18.3` Trang Cài đặt Bar/Dock: chọn Chung hoặc từng màn → `docs/3.18.3-screen-cfg-settings.md`
 - [ ] `3.18.4` Vị trí / độ dày bar, dock riêng từng màn → `docs/3.18.4-screen-cfg-geometry.md`
 

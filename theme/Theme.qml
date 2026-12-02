@@ -66,8 +66,11 @@ Singleton {
     // The dock's edge: dock.position, never the bar's edge (lib/dock.js dockEdge)
     readonly property string dockEdge: DockJs.dockEdge(Config.get("dock.position", "bottom"), barEdge, barOn)
     // Extra reservation on the dock's edge for a non-auto-hiding dock (so windows don't go under it).
-    readonly property real dockReserve: Config.get("dock.enabled", true) && !Config.get("dock.autoHide", true)
-        ? Config.get("dock.iconSize", 44) + padding.normal * 2 + 6 + padding.small * 2 : 0
+    // (per screen: its own dock.autoHide / iconSize, lib/screencfg.js)
+    function dockReserveFor(screenName: string): real {
+        return Config.get("dock.enabled", true) && !Config.forScreen("dock", screenName, "autoHide", true)
+            ? Config.forScreen("dock", screenName, "iconSize", 44) + padding.normal * 2 + 6 + padding.small * 2 : 0;
+    }
     readonly property real panelRadius: frameOn ? frame.radius : rounding.extraLarge
 
     // Colours

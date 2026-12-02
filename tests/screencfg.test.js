@@ -58,3 +58,14 @@ test("input is never mutated", () => {
     S.clear(u, "bar", "DP-3");
     assert.equal(JSON.stringify(u), before);
 });
+
+test("bar/dock windows read their own screen's values (the reservation window has no `win` in scope)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const bar = fs.readFileSync(path.join(__dirname, "../modules/bar/Bar.qml"), "utf8");
+    const ex = bar.slice(bar.indexOf("id: ex"));
+    assert.doesNotMatch(ex, /\bwin\./, "the reservation windows are outside the bar window's scope");
+    assert.match(ex, /Config\.forScreen\("bar", ex\.modelData\.name, "autoHide", false\)/);
+    assert.match(ex, /Theme\.dockReserveFor\(ex\.modelData\.name\)/);
+    const dock = fs.readFileSync(path.join(__dirname, "../modules/dock/Dock.qml"), "utf8");
+    assert.doesNotMatch(dock, /Config\.get\("dock\.(?!enabled|screens)/);
+});

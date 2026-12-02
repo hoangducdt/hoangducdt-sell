@@ -18,7 +18,10 @@ PanelWindow {
     readonly property bool open: ShellState.openPanel === "dockmenu" && !!ShellState.dockItem
     readonly property var item: ShellState.dockItem
     readonly property var entry: item ? DesktopEntries.heuristicLookup(item.appId) : null
-    readonly property bool pinned: item ? Config.get("dock.pinned", []).indexOf(item.appId) >= 0 : false
+    // the dock's screen: its own pinned list if it has one, else the common one
+    readonly property string pinScreen: Config.screenHas("dock", ShellState.panelScreen, "pinned") ? ShellState.panelScreen : ""
+    readonly property var pinnedList: Config.forScreen("dock", pinScreen, "pinned", [])
+    readonly property bool pinned: item ? pinnedList.indexOf(item.appId) >= 0 : false
 
     function close(): void { ShellState.close(); }
     function act(fn: var): void { fn(); close(); }
@@ -91,7 +94,7 @@ PanelWindow {
             }
             MenuItem {
                 icon: win.pinned ? "keep_off" : "keep"; label: win.pinned ? I18n.tr("Bỏ ghim khỏi dock") : I18n.tr("Ghim vào dock")
-                onActivated: win.act(() => Config.set("dock.pinned", D.togglePin(Config.get("dock.pinned", []), win.item.appId)))
+                onActivated: win.act(() => Config.setForScreen("dock", win.pinScreen, "pinned", D.togglePin(win.pinnedList, win.item.appId)))
             }
             MenuItem {
                 visible: (win.item?.windows.length ?? 0) > 0
