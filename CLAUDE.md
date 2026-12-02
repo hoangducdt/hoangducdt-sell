@@ -29,7 +29,7 @@ Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quic
 
 ### D. Commit
 
-1. **Xong phần nào commit phần đó** (code + tài liệu + roadmap của phần đó cùng một commit), không dồn đến cuối; cuối lượt không còn thay đổi chưa commit. **Push chỉ khi người dùng bảo.**
+1. **Xong phần nào commit phần đó** (code + tài liệu + roadmap của phần đó cùng một commit), không dồn đến cuối; cuối lượt không còn thay đổi chưa commit. **Push chỉ khi người dùng bảo**, và chỉ sau khi đã chạy trên máy **đủ mọi bước CI** của repo (đọc `.github/workflows/*.yml`: test, lint, shellcheck, markdownlint, build…; thiếu công cụ thì `npx`/cài tạm) và tất cả qua — không đẩy khi chưa kiểm đủ.
 2. **Tác giả là người dùng, không phải Claude:** commit/PR đứng tên danh tính git của máy (`git config user.name/user.email`) nếu đó là người thật. Danh tính là `Claude`, `…@anthropic.com` hoặc trống (máy đám mây): lấy từ **tài khoản GitHub đang liên kết** (`gh api user` hoặc GitHub MCP `get_me`) rồi `git config user.name "<name|login>"` + `git config user.email "<id>+<login>@users.noreply.github.com"` (trong repo); không lấy được thì **hỏi**. **Chỉ** dùng `Claude <noreply@anthropic.com>` khi người dùng cho phép rõ ràng (rồi `git config gitguard.allowClaudeAuthor true`). Hook `.claude/settings.json` → `git-guard.js` tự làm việc này lúc mở phiên và **chặn** commit/push sai tác giả — không lách hook. Không đặt tác giả kiểu khác (`--author`, `-c user.*`, `GIT_AUTHOR_*`), không ghi tên/email cụ thể vào repo; không thêm "Co-Authored-By: Claude", link phiên hay "Generated with Claude" ở commit/PR/comment. PR mở ở trạng thái sẵn sàng.
 
 ### E. Roadmap & tài liệu
