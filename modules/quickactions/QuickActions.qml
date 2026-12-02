@@ -28,6 +28,10 @@ PanelWindow {
     ]
 
     function close(): void { ShellState.close(); }
+    Connections {
+        target: ShellState
+        function onQuickTabChanged() { if (ShellState.quickTab >= 0) { win.tab = ShellState.quickTab; ShellState.quickTab = -1; } }
+    }
     onOpenChanged: if (open) {
         Sounds.play("swoosh");
         if (tab === 0) Qt.callLater(calc.focusInput);

@@ -73,6 +73,8 @@ Singleton {
         openPanel = "dashboard";
     }
 
+    // Quick tools: the tab to show next (IPC powertimer show); the panel resets it to -1
+    property int quickTab: -1
     function toggle(name: string, screenName: string): void {
         if (name === "media") { openDashboard(1); return; }   // the media drawer lives in the dashboard
         if (pinHovered(name)) return;
