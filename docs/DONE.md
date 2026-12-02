@@ -79,3 +79,5 @@
 - [x] `4.10` Bớt tải nền lúc rảnh: GPU hiển thị mượt, không tạo tiến trình mỗi 2 s, quỹ đạo dashboard → `docs/4.10-idle-cost.md`
 - [x] `4.11` Không giải mã video không ai thấy: xem trước màn khoá ẩn, trình phát Qt trước khi dò mpvpaper → `docs/4.11-hidden-video.md`
 - [x] `4.11` Panel hình nền: nút Chỉnh widget (commit 8ce3752)
+- [x] `3.19` Widget Tài nguyên: nhiệt độ CPU hiện ngay → `docs/3.19-usage-cpu-temp.md`
+- [x] `3.20` Vòng vệ tinh âm thanh: không vẽ vòng trống → `docs/3.20-empty-sound-ring.md`

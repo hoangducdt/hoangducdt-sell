@@ -49,3 +49,16 @@ test("linkPoints: a wavy line between two circle edges (not their centres), ends
     assert.ok(pts.some(p => Math.abs(p[1]) > 1));                  // it waves
     assert.equal(O.linkPoints(0, 0, 50, 60, 0, 20, 6, 4, 0, 40).length, 0);   // circles overlap: no line
 });
+
+// A ring is drawn only when something orbits on it: no app playing sound → no empty outer ring.
+test("usedRings: only the rings with planets", () => {
+    const O = require("../lib/orbit.js");
+    assert.deepEqual(O.usedRings([[100, 3], [60, 2]]), [100, 60]);
+    assert.deepEqual(O.usedRings([[100, 0], [60, 2]]), [60]);
+    assert.deepEqual(O.usedRings([[100, 0], [60, 0]]), []);
+});
+
+test("sound orbit draws only used rings", () => {
+    const s = require("node:fs").readFileSync(__dirname + "/../modules/network/NetworkPopup.qml", "utf8");
+    assert.match(s, /model: Orbit\.usedRings\(\[\[audioArea\.rO, win\.appOrbit\.length\], \[audioArea\.rI, win\.devOrbit\.length\]\]\)/);
+});

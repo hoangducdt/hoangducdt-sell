@@ -156,3 +156,17 @@ test("smoothGpu: the GPU reading is a moving average (one redrawn frame inside n
     assert.equal(v.temp, 60);
     assert.equal(S.smoothGpu(v, null), null);
 });
+
+// The usage widget's CPU cell shows the temperature under it: it must ask for it, or the
+// temperature only appeared once something else (the dashboard) had asked.
+test("usageKeys: a CPU cell also asks for the CPU temperature", () => {
+    assert.deepEqual(S.usageKeys(["cpu", "ram"]), ["cpu", "ram", "temp"]);
+    assert.deepEqual(S.usageKeys(["ram", "net"]), ["ram", "net"]);
+    assert.deepEqual(S.usageKeys(["cpu", "temp"]), ["cpu", "temp"]);
+    assert.equal(S.needsOf(S.usageKeys(["cpu"])).temp, true);
+});
+
+test("UsageWidget acquires with usageKeys", () => {
+    const s = require("node:fs").readFileSync(__dirname + "/../modules/widgets/UsageWidget.qml", "utf8");
+    assert.match(s, /SysInfo\.acquire\(Sys\.usageKeys\(cells\)\)/);
+});

@@ -449,7 +449,7 @@ PanelWindow {
             HoverHandler { id: audioHover }
 
             Repeater {
-                model: [audioArea.rO, audioArea.rI]
+                model: Orbit.usedRings([[audioArea.rO, win.appOrbit.length], [audioArea.rI, win.devOrbit.length]])
                 DottedRing { required property real modelData; anchors.centerIn: parent; radius: modelData }
             }
             // wires: to the default devices (active) and to what the slider sets (picked)

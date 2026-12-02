@@ -27,7 +27,7 @@ Item {
     Component.onCompleted: sync()
     Component.onDestruction: if (held) SysInfo.release(held)
     function sync(): void {
-        if (want && !held) held = SysInfo.acquire(cells);
+        if (want && !held) held = SysInfo.acquire(Sys.usageKeys(cells));
         else if (!want && held) { SysInfo.release(held); held = 0; }
     }
 
