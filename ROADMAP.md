@@ -29,4 +29,4 @@
 
 - [ ] `5.0` Đề xuất tính năng (danh sách chờ người dùng chọn) → `docs/5.0-feature-ideas.md`
 - [ ] `4.5` Kiểm thử bằng chuột thật (người dùng) → `docs/4.5-manual-checks.md`
-- [ ] `4.7` Độ bền, bảo mật & hiệu năng: phần LOW còn lại `LOW` → `docs/4.7-hardening.md`
+- [ ] `4.7.11` `/web`: DNS rebinding giữa kiểm và kết nối `LOW` → `docs/4.7.11-web-dns-rebinding.md`

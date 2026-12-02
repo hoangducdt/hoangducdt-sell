@@ -108,3 +108,4 @@
 - [x] `4.12` Bớt đánh thức lúc rảnh: df một lệnh, số cửa sổ lớp nền, CPU tụt bậc sau 14 phút `LOW` → `docs/4.12-idle-wakeups.md`
 - [x] `4.7.8.3` Theo dõi rò rỉ RSS dài hạn: không rò rỉ khi rảnh, tăng theo bậc khi có sự kiện `MEDIUM` → `docs/4.7.8.3-rss-leak.md`
 - [x] `4.7.10` Định danh màn hình (make model serial; trùng → cổng; đọc khoá cổng cũ) `LOW` → `docs/4.7.10-screen-identity.md`
+- [x] `4.7` Độ bền, bảo mật & hiệu năng: phần LOW (R1–R5, giám sát A/C) `LOW` → `docs/4.7-hardening.md`
