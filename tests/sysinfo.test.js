@@ -97,7 +97,7 @@ test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi 
     assert.equal(p.amdTemp, "/sys/bus/pci/devices/0000:03:00.0/hwmon/hwmon3/temp1_input");
     assert.equal(p.nvidia, "/sys/bus/pci/devices/0000:01:00.0");
     assert.equal(p.smi, true);
-    assert.deepEqual(S.gpuProbe(""), { nvidia: "", amd: "", amdTemp: "", smi: false, cards: 0 });
+    assert.deepEqual(S.gpuProbe(""), { nvidia: "", amd: "", amdTemp: "", smi: false, cards: 0, intel: false });
 });
 
 test("nvidiaStream: one long-running nvidia-smi only when the NVIDIA card is the only display card", () => {
@@ -188,4 +188,15 @@ test("4.7.7: AMD — the dGPU (boot_vga 0) over the APU's, its own temperature; 
     assert.match(src, /boot_vga/);
     const amd = src.slice(src.indexOf("} else if (probe.amd) {"), src.indexOf("// the cards on the PCI bus"));
     assert.ok(amd.indexOf("gpuAwake") >= 0 && amd.indexOf("gpuAwake") < amd.indexOf("amdBusy.reload"), "runtime_status checked before gpu_busy_percent is read");
+});
+
+// 4.7 LOW (R3#10): an Intel-only machine showed "needs nvidia-smi" — Intel has no usage figure
+// an unprivileged process can read (the i915/xe PMU needs CAP_PERFMON): say that instead
+test("gpuProbe notes Intel cards; gpuHint says why the GPU gauge is hidden", () => {
+    const p = S.gpuProbe("card\nintel /sys/bus/pci/devices/0000:00:02.0\n");
+    assert.equal(p.intel, true);
+    assert.equal(S.gpuHint(p), "intel");
+    assert.equal(S.gpuHint(S.gpuProbe("card\nnvidia /sys/x\n")), "smi");
+    assert.equal(S.gpuHint(S.gpuProbe("")), "none");
+    assert.equal(S.gpuHint(null), "none");
 });

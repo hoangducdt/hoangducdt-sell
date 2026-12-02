@@ -8,6 +8,7 @@ import qs.services
 import qs.components
 import "../settings"
 import "../../lib/widgets.js" as W
+import "../../lib/sysinfo.js" as Sys
 
 // The options of one desktop widget (its type's schema: toggles, choices / style pictures,
 // sliders, text, the resource widget's rows, network cards…). Shared by the desktop widget
@@ -265,6 +266,7 @@ ColumnLayout {
         wrapMode: Text.Wrap
         size: "small"
         color: Theme.colors.m3onSurfaceVariant
-        text: I18n.tr("Chưa đọc được GPU (cần nvidia-smi) — mục GPU sẽ ẩn.")
+        text: Sys.gpuHint(SysInfo.probe) === "intel" ? I18n.tr("GPU Intel không có số đo cho người dùng thường (cần quyền perfmon) — mục GPU sẽ ẩn.")
+            : I18n.tr("Chưa đọc được GPU (cần nvidia-smi) — mục GPU sẽ ẩn.")
     }
 }
