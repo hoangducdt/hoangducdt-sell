@@ -35,7 +35,7 @@ Singleton {
     function launch(entry: var): void {
         record(entry.id);
         if (entry.runInTerminal && entry.command?.length)
-            Quickshell.execDetached({ command: L.terminalArgv(Config.get("launcher.terminal", "kitty"), entry.command), workingDirectory: entry.workingDirectory || Quickshell.env("HOME") });
+            Quickshell.execDetached({ command: L.terminalArgv(Config.terminal(), entry.command), workingDirectory: entry.workingDirectory || Quickshell.env("HOME") });
         else
             entry.execute();
     }

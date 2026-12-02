@@ -6,6 +6,7 @@ import Quickshell.Bluetooth
 import qs.config
 import "../lib/ai.js" as A
 import "../lib/proc.js" as Proc
+import "../lib/launcher.js" as L
 import "../lib/styles.js" as Styles
 
 // AI chat: providers from config, streaming via curl (scripts/ai-request.sh), chat history in
@@ -59,8 +60,7 @@ Singleton {
     }
     // an interactive-only Claude Code command: in a terminal, in the working folder
     function runInTerminal(cmdLine: string): void {
-        const term = Config.get("general.terminal", "kitty");
-        Quickshell.execDetached([term, "--directory", cwd || Paths.home, "claude", cmdLine]);
+        Quickshell.execDetached({ command: L.terminalArgv(Config.terminal(), ["claude", cmdLine]), workingDirectory: cwd || Paths.home });
     }
     property bool lastTurnUntrusted: false   // the last message carried a web page / uploaded file       // actions run by the mode on their own (MessageView shows them done)
 
@@ -440,7 +440,7 @@ Singleton {
         if (runs[key]?.state === "running") return;
         const dir = cwd || Paths.home;
         if (A.needsTerminal(cmd)) {
-            Quickshell.execDetached({ command: [Config.get("launcher.terminal", "kitty"), "-e", "sh", "-c", 'sh -c "$1"\necho\nprintf "[Enter để đóng] "; read _', "sh", cmd], workingDirectory: dir });
+            Quickshell.execDetached({ command: L.terminalArgv(Config.terminal(), ["sh", "-c", 'sh -c "$1"\necho\nprintf "[Enter để đóng] "; read _', "sh", cmd]), workingDirectory: dir });
             setRun(key, { state: "done", code: 0, out: I18n.tr("(đã mở trong terminal)") });
             return;
         }

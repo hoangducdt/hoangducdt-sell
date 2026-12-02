@@ -79,3 +79,16 @@ test("review: shellJoin quotes arguments safely", () => {
     assert.equal(L.shellJoin(["sh", "-c", "a b"]), "sh -c 'a b'");
     assert.equal(L.shellJoin(["echo", "it's"]), "echo 'it'\\''s'");
 });
+
+// 4.7.9.2: general.terminal and launcher.terminal did the same job → one key (general.terminal);
+// a config that only set the old launcher.terminal keeps its terminal.
+test("terminalOf: the user's general.terminal, else the old launcher.terminal, else kitty", () => {
+    const L = require("../lib/launcher.js");
+    assert.equal(L.terminalOf({}), "kitty");
+    assert.equal(L.terminalOf(null), "kitty");
+    assert.equal(L.terminalOf({ launcher: { terminal: "foot" } }), "foot");
+    assert.equal(L.terminalOf({ general: { terminal: "wezterm" }, launcher: { terminal: "foot" } }), "wezterm");
+    assert.equal(L.terminalOf({ general: { terminal: "  " }, launcher: { terminal: "foot" } }), "foot");
+    assert.equal(L.terminalOf({ general: { terminal: 3 } }), "kitty");
+    assert.equal(L.terminalOf({ general: { terminal: " alacritty " } }), "alacritty");
+});

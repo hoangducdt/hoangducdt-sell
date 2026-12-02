@@ -6,6 +6,7 @@ import qs.services
 import "../lib/merge.js" as Merge
 import "../lib/defaults.js" as Defaults
 import "../lib/screencfg.js" as SC
+import "../lib/launcher.js" as L
 
 // Config = defaults (lib/defaults.js) deep-merged with ~/.config/hoangducdt/config.json.
 // Hot reloads on file change. A corrupt file keeps the last good data and is never overwritten; the
@@ -42,6 +43,10 @@ Singleton {
     // screen "" = the common value.
     function forScreen(section: string, screen: string, key: string, fallback: var): var {
         return SC.get(data, section, screen, key, fallback);
+    }
+    // the terminal the shell opens (general.terminal; the old launcher.terminal still read)
+    function terminal(): string {
+        return L.terminalOf(user);
     }
     // bar clock date style on a screen, judged from the user config only (lib/screencfg.js)
     function clockDateStyle(screen: string): string {

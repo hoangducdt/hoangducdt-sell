@@ -143,8 +143,8 @@ PanelWindow {
         for (const a of Apps.query(term).slice(0, 60)) out.push(appRow(a));
         if (out.length === 0 && term.trim()) {
             out.push(webRows(term.trim())[0]);
-            out.push({ title: I18n.tr("Chạy lệnh: ") + term.trim(), subtitle: I18n.tr("Trong ") + Config.get("launcher.terminal", "kitty"), icon: "terminal",
-                       run: () => Quickshell.execDetached(L.terminalArgv(Config.get("launcher.terminal", "kitty"), ["sh", "-c", term.trim() + "; exec $SHELL"])) });
+            out.push({ title: I18n.tr("Chạy lệnh: ") + term.trim(), subtitle: I18n.tr("Trong ") + Config.terminal(), icon: "terminal",
+                       run: () => Quickshell.execDetached(L.terminalArgv(Config.terminal(), ["sh", "-c", term.trim() + "; exec $SHELL"])) });
         }
         return out;
     }

@@ -54,8 +54,8 @@ ColumnLayout {
 
     SectionTitle { text: "Ứng dụng mặc định" }
     SettingRow {
-        icon: "terminal"; title: "Terminal"; description: I18n.tr("Dùng cho các lệnh mở terminal của shell")
-        TextBox { boxWidth: 200; text: Config.get("general.terminal", "kitty"); onCommitted: t => Config.set("general.terminal", t.trim() || "kitty") }
+        icon: "terminal"; title: "Terminal"; description: I18n.tr("Dùng cho mọi lệnh mở terminal của shell, kể cả launcher")
+        TextBox { boxWidth: 200; text: Config.terminal(); onCommitted: t => Config.set("general.terminal", t.trim() || "kitty") }
     }
     Repeater {
         model: page.kinds

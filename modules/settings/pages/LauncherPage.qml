@@ -32,10 +32,6 @@ ColumnLayout {
             value: Config.get("launcher.defaultView", "all"); onPicked: v => Config.set("launcher.defaultView", v)
         }
     }
-    SettingRow {
-        icon: "terminal"; title: "Terminal"; description: I18n.tr("Chạy ứng dụng Terminal=true và lệnh gõ trong launcher")
-        TextBox { boxWidth: 200; text: Config.get("launcher.terminal", "kitty"); onCommitted: t => Config.set("launcher.terminal", t.trim() || "kitty") }
-    }
 
     StyledText { text: I18n.tr("Tìm trên web (tiền tố ?)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     Flow {
