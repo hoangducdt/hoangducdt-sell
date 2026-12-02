@@ -1,0 +1,66 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const L = require("../lib/syslook.js");
+
+test("parseLook groups, dedupes and sorts; ignores junk", () => {
+    const r = L.parseLook("gtk\tAdwaita\nicon\tPapirus\ncursor\tcapitaine-cursors\ngtk\tadw-gtk3-dark\ngtk\tAdwaita\njunk\nicon\t\n");
+    assert.deepEqual(r.gtk, ["adw-gtk3-dark", "Adwaita"]);   // case-insensitive, "-" before letters
+    assert.deepEqual(r.icon, ["Papirus"]);
+    assert.deepEqual(r.cursor, ["capitaine-cursors"]);
+});
+
+test("font string split/join (gsettings 'Family Size')", () => {
+    assert.deepEqual(L.splitFont("'Adwaita Sans 11'"), { family: "Adwaita Sans", size: 11 });
+    assert.deepEqual(L.splitFont("JetBrainsMono Nerd Font 11"), { family: "JetBrainsMono Nerd Font", size: 11 });
+    assert.deepEqual(L.splitFont("Inter"), { family: "Inter", size: 11 });
+    assert.equal(L.joinFont("Inter", 10.5), "Inter 10.5");
+});
+
+test("unquote gsettings values", () => {
+    assert.equal(L.unquote("'adw-gtk3-dark'\n"), "adw-gtk3-dark");
+    assert.equal(L.unquote("uint32 24"), "24");
+});
+
+test("icon themes: a secondary set makes a wrapper theme inheriting primary, then secondary", () => {
+  assert.equal(L.iconTheme("Papirus", ""), "Papirus");
+  assert.equal(L.iconTheme("Papirus", "Papirus"), "Papirus");
+  assert.equal(L.iconTheme("Papirus", "breeze"), L.ICON_WRAPPER);
+  const t = L.iconIndex("Papirus", "breeze");
+  assert.match(t, /^\[Icon Theme\]\nName=/);
+  assert.match(t, /\nInherits=Papirus,breeze,hicolor\n/);
+});
+
+test("icon samples parse into theme → { name: path }", () => {
+  const s = L.parseSamples("breeze\tfolder\t/usr/share/icons/breeze/places/64/folder.svg\nbreeze\tuser-home\t/x.svg\nbad line\n");
+  assert.deepEqual(s, { breeze: { folder: "/usr/share/icons/breeze/places/64/folder.svg", "user-home": "/x.svg" } });
+});
+
+test("icon wrapper theme: has a Directories entry (GTK ignores a theme without one) and never an empty parent", () => {
+  const t = L.iconIndex("Papirus", "breeze");
+  assert.match(t, /\nDirectories=\S+\n/);
+  assert.match(t, /\n\[\S+\]\nSize=\d+\n/);
+  assert.match(L.iconIndex("", "breeze"), /\nInherits=breeze,hicolor\n/);
+  assert.equal(L.iconTheme("", "breeze"), "breeze");
+});
+
+test("the wrapper theme is not offered as a theme of its own", () => {
+  assert.deepEqual(L.parseLook("icon\tbreeze\nicon\tsell-icons\n").icon, ["breeze"]);
+});
+
+test("sys-look.sh: a theme with only key bindings (gtk-keys.css: Emacs, Default) is not a look", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "sl-"));
+    try {
+        const t = n => path.join(home, ".themes", n, "gtk-3.0");
+        fs.mkdirSync(t("Emacs"), { recursive: true }); fs.writeFileSync(path.join(t("Emacs"), "gtk-keys.css"), "");
+        fs.mkdirSync(t("Nice"), { recursive: true }); fs.writeFileSync(path.join(t("Nice"), "gtk.css"), "");
+        const out = spawnSync("bash", [path.join(__dirname, "../scripts/sys-look.sh")], { encoding: "utf8", env: { ...process.env, HOME: home } }).stdout;
+        assert.match(out, /^gtk\tNice$/m);
+        assert.doesNotMatch(out, /^gtk\tEmacs$/m);
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+test("usableFonts: drops bitmap (.pcf), PostScript symbol/dingbat and icon fonts", () => {
+    assert.deepEqual(L.usableFonts(["Inter", "cursor.pcf", "D050000L", "Material Symbols Rounded", "Noto Color Emoji", "Symbols Nerd Font", "JetBrains Mono", "Inter"]),
+        ["Inter", "JetBrains Mono"]);
+});

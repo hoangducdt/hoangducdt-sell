@@ -1,0 +1,281 @@
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import qs.config
+import qs.theme
+import qs.services
+import "../../lib/wallpaper.js" as W
+
+// Desktop wallpaper per screen with crossfade, plus a blurred copy that niri shows
+// behind workspaces in the overview (layer-rule place-within-backdrop, see niri/sell.kdl).
+Scope {
+    Variants {
+        model: Config.get("wallpaper.enabled", true) ? Quickshell.screens : []
+
+        PanelWindow {
+            id: win
+
+            required property ShellScreen modelData
+            property int top: 0          // index of the visible layer
+            property var pending: null   // layer fading in
+            readonly property var layers: [layerA, layerB]
+
+            // Load into the hidden layer; fade it in once ready, then free the old one.
+            // A missing/broken file never becomes ready, so the old wallpaper stays.
+            function show(path: string): void {
+                fade.stop();
+                // Interrupted crossfade: if the incoming layer is already mostly visible, promote
+                // it to the top layer instead of snapping back to the old wallpaper.
+                if (pending && pending.ready && pending.reveal >= 0.5) {
+                    const old = layers[top];
+                    pending.reveal = 1;
+                    top = layers.indexOf(pending);
+                    pending = null;
+                    old.source = "";
+                }
+                const cur = layers[top];
+                if (path === cur.source) {
+                    if (pending) { pending.reveal = 0; pending.source = ""; pending = null; }
+                    return;
+                }
+                const n = layers[1 - top];
+                cur.z = 0;
+                n.z = 1;
+                n.reveal = 0;
+                n.transition = pickTransition();
+                n.source = path;
+                pending = n;
+                if (n.ready) startFade();
+            }
+            // wallpaper.transitionType: fade | wipe | circle | swipe | blinds | diagonal | clock | random
+            function pickTransition(): string {
+                const kinds = ["fade", "wipe", "circle", "swipe", "blinds", "diagonal", "clock"];
+                const t = Config.get("wallpaper.transitionType", "random");
+                if (t === "random") return first ? "fade" : kinds[Math.floor(Math.random() * kinds.length)];
+                return kinds.indexOf(t) >= 0 ? t : "fade";
+            }
+            property bool first: true
+            function startFade(): void {
+                fade.target = pending;
+                fade.restart();
+            }
+
+            // mpvpaper backend: once the still frame is shown, mpvpaper takes over and this
+            // window hides so the video (drawn by mpvpaper on the background layer) is visible.
+            readonly property string myPath: Wallpaper.currentFor(modelData.name)
+            readonly property bool mpvMode: (W.kind(myPath) ?? "") === "video"
+                && Config.get("wallpaper.video.enabled", true)
+                && Config.get("wallpaper.video.backend", "mpvpaper") === "mpvpaper"
+                && Wallpaper.hasMpvpaper
+            property bool mpvUp: false
+            // the video at this screen's physical resolution (converted once; the original until then)
+            readonly property int pxW: Math.round(modelData.width * (modelData.devicePixelRatio || 1))
+            readonly property int pxH: Math.round(modelData.height * (modelData.devicePixelRatio || 1))
+            // never empty: if the scaled copy can't be resolved, play the original
+            readonly property string playPath: {
+                if ((W.kind(myPath) ?? "") !== "video") return myPath;
+                try { return ScaledVideos.get(myPath, pxW, pxH, modelData.name) || myPath; } catch (e) { return myPath; }
+            }
+
+            // One mpvpaper per screen, driven by the state machine in lib/wallpaper.js (mpvStep):
+            // it converges to exactly the wanted command, never SIGTERMs mpvpaper in its first
+            // moments (it deadlocks there) and SIGKILLs one that doesn't exit.
+            // Pause the video while it can't be seen / isn't wanted (wallpaper.video.pause: windows on
+            // this screen, a fullscreen window, never; always under the lock and in performance mode),
+            // through mpv's IPC socket — a paused mpv costs the GPU nothing.
+            readonly property string mpvSocket: Paths.runtimeDir + "/sell-mpv-" + modelData.name + ".sock"
+            readonly property bool videoPaused: W.videoPaused(Config.get("wallpaper.video.pause", "windows"), {
+                windows: Niri.activeWindows(modelData.name).length, fullscreen: Niri.fullscreen,
+                locked: ShellState.locked, performance: Theme.performance })
+            function sendPause(): void {
+                if (!mpvMode || !mpv.running) return;
+                pauser.command = ["socat", "-", "UNIX-CONNECT:" + mpvSocket];
+                pauser.running = true;
+            }
+            onVideoPausedChanged: sendPause()
+            // mpvpaper's own auto-pause (-p) un-pauses when its surface shows again (after the lock
+            // or a fullscreen window): say our state again once that has happened
+            readonly property string coverKey: ShellState.locked + "/" + Niri.fullscreen
+            onCoverKeyChanged: resendPause.restart()
+            Timer { id: resendPause; interval: 1000; onTriggered: win.sendPause() }
+            // socat lingers ~0.5 s after its input ends; a change meanwhile isn't lost: it is sent
+            // when that one exits
+            property var sentPaused: null
+            Process {
+                id: pauser
+                stdinEnabled: true
+                onStarted: { win.sentPaused = win.videoPaused; write(JSON.stringify({ command: ["set_property", "pause", win.videoPaused] }) + "\n"); stdinEnabled = false; }
+                onExited: { stdinEnabled = true; if (win.sentPaused !== win.videoPaused) win.sendPause(); }
+            }
+            // a fresh mpvpaper starts playing: tell it once its socket is up
+            Timer { id: pauseAfterStart; interval: 1500; onTriggered: win.sendPause() }
+            property var mpvState: W.mpvInit()
+            property int mpvStarts: 0
+            function syncMpv(): void {
+                // setpriv --pdeathsig: mpvpaper dies with the shell even on kill -9 (no orphans).
+                const cmd = mpvMode && win.playPath ? ["setpriv", "--pdeathsig", "KILL", "mpvpaper", "-o", W.mpvOptions(win.mpvSocket), "-p",
+                                       modelData.name, win.playPath] : null;
+                mpvEvent({ type: "want", cmd });
+            }
+            function mpvEvent(ev: var): void {
+                ev.now = Date.now();
+                const r = W.mpvStep(mpvState, ev);
+                mpvState = r.state;
+                for (const a of r.actions) {
+                    if (a.type === "start") {
+                        mpv.command = a.cmd;
+                        mpv.running = true;
+                        pauseAfterStart.restart();
+                        mpvStarts++;
+                    } else if (a.type === "stop") mpv.running = false;
+                    else if (a.type === "kill") { console.warn("mpvpaper did not exit, killing it:", modelData.name); mpv.signal(9); }
+                    else if (a.type === "tick") { mpvTick.interval = Math.max(1, a.ms); mpvTick.restart(); }
+                }
+                updateReveal();
+                report();
+            }
+            onMpvModeChanged: syncMpv()
+            function report(): void {
+                Wallpaper.reportPlayback(modelData.name, { path: myPath, play: playPath, mpvMode, mpvUp, running: mpv.running, cmd: mpvState.cmd ? mpvState.cmd[mpvState.cmd.length - 1] : "", wanted: mpvState.wanted ? mpvState.wanted[mpvState.wanted.length - 1] : "", windowVisible: visible, starts: mpvStarts });
+            }
+            onMpvUpChanged: report()
+            onVisibleChanged: report()
+
+            Process {
+                id: mpv
+                onExited: win.mpvEvent({ type: "exited" })
+                onRunningChanged: win.updateReveal()
+            }
+            Timer { id: mpvTick; onTriggered: win.mpvEvent({ type: "tick" }) }
+            // still frame ⇄ video, derived from the state every time it changes (W.mpvRevealDelay)
+            function updateReveal(): void {
+                const d = W.mpvRevealDelay(mpvState, mpv.running, Date.now());
+                if (d < 0) { mpvReveal.stop(); mpvUp = false; }
+                else if (d === 0) { mpvReveal.stop(); mpvUp = true; }
+                else if (!mpvUp) { mpvReveal.interval = d; mpvReveal.restart(); }
+            }
+            Timer { id: mpvReveal; onTriggered: win.updateReveal() }
+
+            // Hand-over effect (mpvpaper): the still frame fades in over the playing video, starts
+            // a little blurred and comes into focus while mpvpaper starts, then fades out onto
+            // the new video — no dead still frame popping in or out.
+            readonly property bool coverWanted: !(mpvMode && mpvUp)
+            property real cover: 1                       // opacity of the still frame
+            property real focusBlur: 0                   // blur on the still while waiting
+            readonly property int handIn: 280
+            readonly property int handOut: 520
+            onCoverWantedChanged: {
+                coverAnim.stop();
+                coverAnim.to = coverWanted ? 1 : 0;
+                coverAnim.duration = coverWanted ? handIn : handOut;
+                coverAnim.start();
+                if (coverWanted && mpvMode) { focusAnim.stop(); focusBlur = 0.55; focusAnim.start(); }
+            }
+            NumberAnimation { id: coverAnim; target: win; property: "cover"; easing.type: Easing.InOutQuad }
+            NumberAnimation { id: focusAnim; target: win; property: "focusBlur"; to: 0; duration: W.MPV_REVEAL_AFTER + 300; easing.type: Easing.OutCubic }
+
+            visible: coverWanted || cover > 0
+            screen: modelData
+            color: "transparent"
+            WlrLayershell.namespace: "sell-wallpaper"
+            WlrLayershell.layer: WlrLayer.Background
+            exclusionMode: ExclusionMode.Ignore
+            anchors { top: true; bottom: true; left: true; right: true }
+
+            Component.onCompleted: if (myPath) { show(myPath); syncMpv(); }
+            onMyPathChanged: { show(myPath); syncMpv(); }
+            onPlayPathChanged: syncMpv()
+            Component.onDestruction: {
+                // tearing down (reload/exit): SIGKILL — a SIGTERM in mpvpaper's first moments deadlocks it
+                if (mpv.running) mpv.signal(9);
+            }
+
+            NumberAnimation {
+                id: fade
+
+                property: "reveal"
+                to: 1
+                duration: Config.get("wallpaper.transition", 700)
+                easing.type: Easing.InOutQuad
+                onFinished: {
+                    win.first = false;
+                    const old = win.layers[win.top];
+                    win.top = win.layers.indexOf(win.pending);
+                    win.pending = null;
+                    old.source = "";
+                }
+            }
+
+            Item {
+            id: content
+            anchors.fill: parent
+            opacity: win.cover
+            layer.enabled: win.focusBlur > 0.01
+            layer.effect: MultiEffect { blurEnabled: true; blur: win.focusBlur; blurMax: 48 }
+            Rectangle { anchors.fill: parent; color: Theme.colors.m3surface }
+            WallpaperLayer {
+                id: layerA
+                anchors.fill: parent
+                screenPx: Qt.size(win.pxW, win.pxH)
+                screenName: win.modelData.name
+                onReadyChanged: if (ready && win.pending === this) win.startFade()
+            }
+            WallpaperLayer {
+                id: layerB
+                anchors.fill: parent
+                screenPx: Qt.size(win.pxW, win.pxH)
+                screenName: win.modelData.name
+                onReadyChanged: if (ready && win.pending === this) win.startFade()
+            }
+            }
+        }
+    }
+
+    // Overview backdrop (blurred still image; videos use the surface colour)
+    Variants {
+        model: Config.get("wallpaper.enabled", true) && Config.get("wallpaper.backdrop", true) ? Quickshell.screens : []
+
+        PanelWindow {
+            required property ShellScreen modelData
+
+            screen: modelData
+            color: Theme.colors.m3surfaceDim
+            WlrLayershell.namespace: "sell-backdrop"
+            WlrLayershell.layer: WlrLayer.Background
+            exclusionMode: ExclusionMode.Ignore
+            anchors { top: true; bottom: true; left: true; right: true }
+
+            // blurred at a quarter of the screen's size, then scaled up: the blur passes and their
+            // buffers cost 1/16 of a full-screen blur (the result is soft anyway)
+            Item {
+                id: backdropSmall
+                width: parent.width / 4; height: parent.height / 4
+                scale: 4
+                transformOrigin: Item.TopLeft
+            Image {
+                id: backdropImg
+
+                anchors.fill: parent
+                visible: false
+                readonly property string path: Wallpaper.currentFor(modelData.name)
+                source: W.kind(path) === "image" ? W.fileUrl(path) : W.kind(path) === "video" ? Thumbs.get(path) : ""
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                sourceSize: Qt.size(parent.width, parent.height)
+            }
+            MultiEffect {
+                anchors.fill: parent
+                source: backdropImg
+                visible: backdropImg.status === Image.Ready
+                blurEnabled: true
+                blur: 1.0
+                blurMax: 12
+                brightness: -0.15
+                saturation: 0.1
+            }
+            }
+        }
+    }
+}

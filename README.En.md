@@ -1,0 +1,256 @@
+<div align="right">
+  <a href="README.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="README.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="README.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
+# Hoàng Đức Sell
+
+[![CI](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/codeql.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/codeql.yml)
+![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
+
+> A desktop shell for **niri** (Wayland), written in **Quickshell** (plain QML, no C++ plugin). Bar,
+dock, panels that slide out from the screen edge, desktop widgets, a lock screen and an SDDM login
+screen in one style; everything is set up visually in Settings. The interface is in Vietnamese, with
+English and 中文.
+
+![Desktop](docs/screenshots/desktop.jpg)
+
+| Dashboard — Media | Control centre |
+| --- | --- |
+| ![Media](docs/screenshots/dashboard-media.jpg) | ![Control centre](docs/screenshots/control-centre.jpg) |
+| **Settings — Bar** | **Settings — Dock** |
+| ![Bar](docs/screenshots/settings-bar.jpg) | ![Dock](docs/screenshots/settings-dock.jpg) |
+
+## Features
+
+- **Bar**: 6 styles (Floating, Framed, Flat, Glass, Compact, Attached), on any of the 4 edges,
+  auto-hide; modules dragged between groups; hovering a module opens its panel; 7 workspace styles
+  (pills, pacman, morph…).
+- **Dock**: any edge and the same styles as the bar (bar and dock never share an edge — picking the
+  other one's edge swaps them), icons magnify on hover, drag to reorder pinned apps, window counts.
+- **Panels**: dashboard (overview, media with a spinning disc + equalizer ring, lyrics, system
+  equalizer, performance, weather), control centre (brightness, per-app volume, Wi-Fi, Bluetooth,
+  notifications), launcher (apps, calculator, commands, clipboard, emoji), AI chat (Ollama, Claude
+  Code, Codex CLI), wallpaper picker (images and videos), power menu.
+- **Desktop widgets**: clock (several faces), calendar, resources (CPU/GPU/VRAM/RAM/several
+  disks/network — each tile its own style, drag to reorder), weather, music, lyrics, visualiser,
+  notes, timer, photo.
+- **Lock screen + SDDM login screen**: the same widgets as the desktop, arranged in a full-screen
+  editor (drag, resize); image/video background; PAM, locks when idle / before sleep.
+- **System**: displays (position, scale, refresh rate), keyboard/mouse, niri shortcuts (never
+  overriding yours), GTK/icon (main + fallback set)/cursor themes with real previews, fonts,
+  Plymouth, OSD, hot corners + edge midpoints, screenshots/recording, polkit, Bluetooth agent.
+- **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
+  Qt, niri, starship.
+
+## Requirements
+
+- **CachyOS or Arch Linux** (the installer uses `pacman`).
+- **niri 26.04 or newer**.
+- **Quickshell 0.3.2 from the repo** (`sudo pacman -S quickshell`). The shell does **not** run on
+  `quickshell-git` (its API differs): the installer stops when it finds that package — replace it
+  with `sudo pacman -Rdd quickshell-git && sudo pacman -S quickshell`.
+- **paru** for packages outside the official repos (AUR, e.g. the Lotus input method
+  `fcitx5-lotus-bin`). CachyOS: `sudo pacman -S paru`. Without paru those packages are reported as
+  not installed.
+- Package lists: `packages/required.txt` (required) and `packages/optional.txt` (in groups).
+
+## Installation
+
+On CachyOS / Arch with niri already there. To build the **whole system** from CachyOS "No Desktop",
+use [Hoàng Đức Dot](https://github.com/hoangducdt/hoangducdt-dot) instead (a graphical installer that
+installs this shell too).
+
+```sh
+git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducdt-sell
+~/.local/share/hoangducdt-sell/scripts/install.sh --dry-run   # preview, changes nothing
+~/.local/share/hoangducdt-sell/scripts/install.sh
+```
+
+`scripts/install.sh` goes through these steps:
+
+| Step | What it does |
+| --- | --- |
+| Packages | `packages/required.txt` + the chosen groups of `packages/optional.txt`. Repo packages through `pacman`, the rest through `paru` |
+| System helpers | only with the `login` group: copies `sddm-install` and `plymouth-video` into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
+| Link | `~/.config/quickshell/hoangducdt` → the repo; run it with `qs -n -c hoangducdt` |
+| Autostart | writes `~/.config/niri/sell-autostart.kdl`; adds the 6 `include "sell-*.kdl"` lines to `~/.config/niri/config.kdl` (backed up first, checked with `niri validate`, nothing written if it fails) |
+| Services | asks, then enables NetworkManager, bluetooth, power-profiles-daemon (NetworkManager is skipped when the machine uses iwd / systemd-networkd, power-profiles-daemon when tlp / auto-cpufreq is installed) |
+
+Optional groups (`scripts/install.sh --list groups`):
+
+| Group | Contents |
+| --- | --- |
+| `record` | screen recording, screenshot editing (wf-recorder, gpu-screen-recorder, swappy) |
+| `login` | SDDM login screen + Plymouth boot splash in the shell's theme |
+| `voice` | speech to text in the AI tab (whisper.cpp running locally) |
+| `input` | Vietnamese input method fcitx5 + Lotus (AUR, needs paru) |
+| `look` | GTK / cursor themes shared with the shell |
+
+Options of `scripts/install.sh`:
+
+| Option | What it does |
+| --- | --- |
+| `--dry-run` | only prints what it would do |
+| `--yes` | never asks (answers "yes" to every question) |
+| `--groups a,b` / `all` / `none` | picks the optional groups instead of asking for each |
+| `--link-only` | installs no package, only links the shell and makes niri start it |
+| `--no-services` | enables no system service |
+| `--list required` / `groups` / `<group>` | lists packages |
+| `--uninstall` | removes it (see [Uninstall / restore](#uninstall--restore)) |
+
+After installing, log in to niri (or run `qs -n -c hoangducdt` in a running niri session).
+
+- No include to add by hand: the installer has added all 6 fragments `sell-colors.kdl`,
+  `sell-outputs.kdl`, `sell-input.kdl`, `sell-layout.kdl`, `sell-binds.kdl`, `sell-autostart.kdl`.
+  If one is missing, the matching Settings page shows an "Add include" button.
+- Colours: the shell writes `sell-theme.conf` (kitty), `sell.css` (GTK), `sell-colors.kdl` (niri), a
+  Qt palette, and **adds one line** — `include sell-theme.conf` to `kitty.conf`,
+  `@import url("sell.css");` to `gtk.css`, a `STARSHIP_CONFIG` line to `config.fish` — only when that
+  line is not there yet. Every write goes through `scripts/app-cfg-write.sh`, with a backup. Each one
+  can be turned off in Settings (the `appearance.export.*` keys).
+- Login / boot screen: install the `login` group (`scripts/install.sh --groups login`), then
+  Settings → Login → Edit widgets / Apply. The steps that need root run the helpers in
+  `/usr/lib/hoangducdt` through `pkexec` (asks for your password).
+
+## Keybindings
+
+The shell's keys live in `niri/sell.kdl`; the shell generates `~/.config/niri/sell-binds.kdl` from
+it. **Keys you already bound in your niri config are kept** — the shell only takes free keys (or keys
+that start a program that is no longer installed). Settings → Shortcuts lists which keys are used,
+which were skipped and why.
+
+| Key | Action |
+| --- | --- |
+| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard) |
+| Mod+V | Clipboard history |
+| Mod+S | System panel (sound, network…) |
+| Mod+D | Dashboard |
+| Mod+A | Quick actions |
+| Mod+I | AI chat |
+| Mod+, | Settings |
+| Mod+Shift+Return | Wallpaper picker |
+| Mod+Shift+Q | Power menu (lock, log out, shut down…) |
+| Mod+Shift+N | Toggle Do Not Disturb |
+| Mod+Ctrl+R | Reload the shell |
+| Print / Ctrl+Print / Alt+Print | Screenshot of a region / the screen / a window |
+| Mod+Shift+R / Mod+Alt+R | Screen recording (start/stop) / record a region |
+| Alt+Tab / Alt+Shift+Tab | Window switcher (forward / back) |
+| Volume, mic, media, brightness keys | Volume, mute, play/pause, previous/next, brightness (also while locked) |
+
+niri's default config already binds some of the same keys: `Mod+D` (fuzzel), `Mod+V`, `Mod+I`,
+`Mod+,`, `Mod+Shift+R`, `Mod+Ctrl+R`, `Print`, `Ctrl+Print`, `Alt+Print`. Those stay niri's until you
+remove or change the matching line in `~/.config/niri/config.kdl` (`Mod+D` goes to the shell when
+fuzzel is not installed). Lock the screen: `Mod+Alt+L` (also in the power menu,
+or `qs -c hoangducdt ipc call lock lock`).
+
+## Command line (IPC)
+
+```sh
+qs -c hoangducdt ipc show                                  # every command
+qs -c hoangducdt ipc call shell settingsPage "Màn hình"    # open a Settings page (by its Vietnamese name)
+qs -c hoangducdt ipc call lock lock                        # lock the screen
+qs -c hoangducdt ipc call lock edit                        # edit the lock / login screen widgets
+qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
+qs -c hoangducdt ipc call config set bar.position '"left"'
+```
+
+## Configuration and data
+
+| Path | Contents |
+| --- | --- |
+| `~/.config/hoangducdt/config.json` | configuration (reloaded when edited; defaults in `lib/defaults.js`) |
+| `~/.local/state/hoangducdt/` | state (wallpaper, AI history…) |
+| `~/.local/state/hoangducdt/niri-backups/` | backups of `config.kdl` before each change the shell makes |
+| `~/.local/state/hoangducdt/cfg-backups/` | backups of `kitty.conf`, `gtk.css`, `config.fish`, `starship.toml`, the Claude Code config before each change the shell makes |
+| `~/.cache/hoangducdt/` | cache (thumbnails, scaled wallpapers, previews…), safe to delete |
+| `~/.config/niri/sell-*.kdl` | the niri fragments the shell generates |
+
+AI provider API keys are kept in the keyring (Secret Service, `gnome-keyring`), never in
+`config.json`.
+
+## Updating
+
+```sh
+git -C ~/.local/share/hoangducdt-sell pull --ff-only
+~/.local/share/hoangducdt-sell/scripts/install.sh   # when a new version needs more packages; safe to re-run
+```
+
+The shell reloads by itself when its files change. If you installed the `login` group, run
+`scripts/install.sh --groups login` again to refresh the helper copies in `/usr/lib/hoangducdt`.
+
+## Uninstall / restore
+
+```sh
+~/.local/share/hoangducdt-sell/scripts/install.sh --uninstall --dry-run   # preview
+~/.local/share/hoangducdt-sell/scripts/install.sh --uninstall
+```
+
+`--uninstall` removes the `~/.config/quickshell/hoangducdt` link, every `include "sell-*.kdl"` line of
+`config.kdl` (backed up + validated) and the lines the shell added to `kitty.conf`, `gtk.css`,
+`config.fish`. It does **not** remove packages and keeps your data in `~/.config/hoangducdt` and
+`~/.local/state/hoangducdt`. The rest, by hand if you want:
+
+```sh
+# login / boot screen (if applied)
+sudo bash ~/.local/share/hoangducdt-sell/scripts/sddm-install.sh restore
+sudo plymouth-set-default-theme -R bgrt
+# the login group's helpers and polkit action
+sudo rm -r /usr/lib/hoangducdt /usr/share/polkit-1/actions/org.hoangducdt.sell.policy
+# files the shell generated
+rm ~/.config/niri/sell-*.kdl ~/.config/kitty/sell-theme.conf ~/.config/gtk-3.0/sell.css ~/.config/gtk-4.0/sell.css
+```
+
+To get a config file back as it was before the shell changed it, copy the version you want from
+`~/.local/state/hoangducdt/niri-backups/` or `~/.local/state/hoangducdt/cfg-backups/` back in place.
+
+## Troubleshooting
+
+### No bar after logging in
+
+1. Is the shell running: `qs list`. If not, open kitty and run `qs -n -c hoangducdt` to see the
+   errors right in the terminal.
+2. Read the log of the latest run: `qs log -c hoangducdt` (add `-f` to follow it).
+3. The log reports a Qt version mismatch (Quickshell was built against another Qt than the one
+   installed — usually after a partial upgrade): update the whole system, then reinstall quickshell:
+
+   ```sh
+   sudo pacman -Syu
+   sudo pacman -S quickshell
+   ```
+
+4. `quickshell-git` is installed: remove it and use the repo version (see
+   [Requirements](#requirements)).
+5. niri does not start the shell: check that `~/.config/niri/config.kdl` has
+   `include "sell-autostart.kdl"` and that `niri validate` reports no error; if the line is missing,
+   run `scripts/install.sh --link-only`.
+
+### Other
+
+- One of the shell's keys does nothing: that key is bound in your own niri config — see Settings →
+  Shortcuts.
+- A syntax error in `config.json`: the shell sends a notification with the faulty line and shows a
+  red banner in Settings (Open file · Reset to defaults — the broken file is kept as
+  `config.json.broken-<time>`).
+- Restart the shell: `Mod+Ctrl+R`, or `qs kill -c hoangducdt && qs -n -d -c hoangducdt`.
+
+## Development
+
+```sh
+node --test tests/          # pure logic in lib/*.js (runs in both QML and node)
+scripts/lint.sh             # qmllint
+scripts/dev-nested.sh       # a nested niri in a window, with the shell inside
+```
+
+Layout: `shell.qml` (root) · `modules/` (bar, dock, panels, settings, lock, widgets…) · `services/`
+(singletons: audio, network, niri, config…) · `components/` · `lib/` (pure logic, tested) ·
+`sddm/hoangducdt/` (login theme) · `scripts/` · `packages/`. Code map:
+[docs/architecture.md](docs/architecture.md); work in progress: [ROADMAP.md](ROADMAP.md). How to
+contribute: [CONTRIBUTING.En.md](CONTRIBUTING.En.md). Reporting a security issue:
+[SECURITY.En.md](SECURITY.En.md).
+
+## License
+
+AGPL-3.0 — see [LICENSE](LICENSE). Credits: [CREDITS.md](CREDITS.md).

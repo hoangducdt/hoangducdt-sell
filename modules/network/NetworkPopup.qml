@@ -1,0 +1,618 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Widgets
+import Quickshell.Wayland._BackgroundEffect
+import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import "../../lib/orbit.js" as Orbit
+
+// Wi-Fi / Bluetooth / sound popup in an orbit layout:
+// the connected network/device is the core (hold to disconnect), others orbit around it.
+// Sound: the core is the device (or app) whose volume the one slider sets; the inner orbit is the
+// output/input devices (click = show it in the core, hold = make it the default), the outer one the
+// apps playing — the two turn opposite ways.
+PanelWindow {
+    id: win
+
+    readonly property bool open: ShellState.openPanel === "network"
+    readonly property string mode: ShellState.networkMode
+    readonly property bool wifi: mode === "wifi"
+    readonly property bool audio: mode === "audio"
+
+    // ── sound ──
+    readonly property var devNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.name !== "sell_eq_input")
+    PwObjectTracker { objects: win.devNodes }
+    // the output in use: the device the equalizer feeds when it is on, else the default sink
+    readonly property string outName: Equalizer.enabled ? (Equalizer.activeTarget || Equalizer.target) : (Pipewire.defaultAudioSink?.name ?? "")
+    readonly property string inName: Pipewire.defaultAudioSource?.name ?? ""
+    property var selNode: null
+    readonly property var sel: selNode && (win.devNodes.indexOf(selNode) >= 0 || Audio.appStreams.indexOf(selNode) >= 0) ? selNode
+        : (win.devNodes.find(n => n.name === win.outName) ?? Pipewire.defaultAudioSink)
+    function devLabel(n: var): string { return n?.description || n?.nickname || n?.name || ""; }
+    function devIcon(n: var): string {
+        const s = ((n?.name ?? "") + " " + devLabel(n)).toLowerCase();
+        if (!n?.isSink) return "mic";      // (a headset's mic and speaker share one name: the icon tells them apart)
+        if (s.includes("bluez")) return "headphones";
+        if (s.includes("hdmi") || s.includes("displayport")) return "tv";
+        if (s.includes("usb") || s.includes("headset")) return "headphones";
+        return "speaker";
+    }
+    function isDefault(n: var): bool { return n.isSink ? n.name === outName : n.name === inName; }
+    function makeDefault(n: var): void {
+        if (!n.isSink) { Pipewire.preferredDefaultAudioSource = n; return; }
+        if (Equalizer.enabled) Equalizer.retarget(n.name);     // (moved live: playback goes on)
+        else Pipewire.preferredDefaultAudioSink = n;
+    }
+    readonly property bool selIsApp: !!sel && Audio.appStreams.indexOf(sel) >= 0
+    readonly property var selApp: selIsApp ? Audio.streamApp(sel) : null
+    readonly property var devOrbit: devNodes.map(n => ({ key: n.name, node: n }))
+    readonly property var appOrbit: Audio.appStreams.map(n => ({ key: String(n.id), node: n }))
+    readonly property string focusedOutput: Niri.focusedOutput ?? ""
+    // The screen is chosen when the window opens and kept while it is visible: with
+    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
+    property string pinnedOutput: ""
+    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
+    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    readonly property var adapter: Bluetooth.defaultAdapter
+
+    // Core (connected) + orbiting items
+    // the centre: a connected device the user clicked (pickBt), else the first connected one
+    property string pickBt: ""
+    readonly property var connectedDev: (adapter?.devices.values ?? []).find(d => d.connected && d.address === pickBt)
+        ?? (adapter?.devices.values ?? []).find(d => d.connected) ?? null
+    // Wi-Fi tab centre: a connected network the user clicked (pickKey), else the one the Internet uses
+    property string pickKey: ""
+    readonly property string primaryKey: Network.primary ? (Network.primary.type === "ethernet" ? "lan:" + Network.primary.dev : Network.primary.conn) : ""
+    readonly property var centreNet: netBase.find(i => i.key === pickKey && i.connected) ?? netBase.find(i => i.key === primaryKey) ?? null
+    readonly property bool poweredOn: wifi ? Network.wifiEnabled : (adapter?.enabled ?? false)
+    readonly property bool connected: wifi ? !!centreNet : !!connectedDev
+    // hold the centre to disconnect what it shows (a cable too)
+    readonly property bool canDisconnect: wifi ? !!centreNet : !!connectedDev
+    readonly property bool scanning: wifi ? Network.scanning : (adapter?.discovering ?? false)
+    readonly property string coreTitle: wifi
+        ? (centreNet ? centreNet.label : (poweredOn ? I18n.tr("Chưa kết nối") : I18n.tr("Wi-Fi đang tắt")))
+        : (connectedDev ? connectedDev.name : (poweredOn ? I18n.tr("Chưa kết nối") : I18n.tr("Bluetooth đang tắt")))
+    readonly property string coreSub: wifi
+        ? (centreNet ? (centreNet.key === primaryKey ? I18n.tr("Internet · ") : "") + (centreNet.lan ? I18n.tr("mạng dây") : centreNet.sub) : (scanning ? I18n.tr("Đang quét…") : ""))
+        : (connectedDev?.batteryAvailable ? "Pin " + Math.round(connectedDev.battery * 100) + "%" : (scanning ? I18n.tr("Đang quét…") : ""))
+    // Satellites. Wi-Fi tab: every cable (LAN) and every Wi-Fi network — the one the Internet goes
+    // through too (the centre names it; its satellite is wired to it); Bluetooth: every device but
+    // the centre one. `connected`: wired
+    // to the centre and coloured (a cable plugged in, a Wi-Fi joined, a device connected).
+    readonly property var netBase: {
+        {
+            const prim = Network.primary;
+            const lan = Network.devices.filter(d => d.type === "ethernet").map(d => ({
+                key: "lan:" + d.dev, label: d.conn || I18n.tr("Mạng dây"), sub: d === prim ? "Internet" : d.connected ? I18n.tr("đã nối") : d.dev, locked: false,
+                data: d, lan: true, connected: d.connected, icon: "lan" }));
+            const wl = !poweredOn ? [] : Network.networks.slice(0, 11).map(n => ({
+                key: n.ssid, label: n.ssid, sub: n.signal + "%", locked: n.secure, data: n, lan: false,
+                // live from the cards (nmcli monitor), not the scan list — which only changes on a rescan
+                connected: Network.wifiSsid !== "" && n.ssid === Network.wifiSsid,
+                icon: n.signal >= 75 ? "network_wifi" : n.signal >= 50 ? "network_wifi_3_bar" : n.signal >= 25 ? "network_wifi_2_bar" : "network_wifi_1_bar"
+            }));
+            return lan.concat(wl);
+        }
+    }
+    readonly property var orbit: {
+        if (wifi) return netBase.map(it => Object.assign({}, it, { picked: !!centreNet && it.key === centreNet.key }));
+        if (!poweredOn) return [];
+        return (adapter?.devices.values ?? []).filter(d => d !== connectedDev).sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired)).slice(0, 12).map(d => ({
+            key: d.address, label: d.name || d.address, sub: d.connected ? I18n.tr("đã kết nối") : d.paired ? "" : I18n.tr("mới"), locked: false, data: d,
+            connected: d.connected,
+            icon: (d.icon ?? "").includes("audio") || (d.icon ?? "").includes("headset") ? "headphones"
+                : (d.icon ?? "").includes("mouse") ? "mouse" : (d.icon ?? "").includes("keyboard") ? "keyboard"
+                : (d.icon ?? "").includes("phone") ? "smartphone" : "bluetooth"
+        }));
+    }
+    property string askFor: ""     // SSID waiting for a password
+    onAskForChanged: pw.text = ""   // never carry a typed password over to another network
+    property real angle: 0
+
+    function close(): void { ShellState.close(); }
+    function activate(item: var): void {
+        if (wifi) {
+            // a connected one comes to the centre (to see it, or hold to disconnect it)
+            if (item.connected) { pickKey = item.key; return; }
+            if (item.lan) { Network.connectDevice(item.data.dev); return; }
+            if (item.locked && Network.known.indexOf(item.key) < 0) askFor = item.key;
+            else Network.connect(item.key, "");
+        } else {
+            const d = item.data;
+            if (d.connected) { pickBt = d.address; return; }
+            if (d.paired) d.connect(); else d.pair();
+        }
+    }
+    function disconnectCore(): void {
+        if (wifi) {
+            if (centreNet?.lan) Network.disconnectDevice(centreNet.data.dev);
+            else Network.disconnect();
+            pickKey = "";
+        }
+        else if (connectedDev) { Sounds.play("disconnect"); connectedDev.disconnect(); }
+    }
+    function setPower(on: bool): void {
+        if (wifi) Network.setWifi(on);
+        else if (adapter) { Sounds.play(on ? "powerOn" : "powerOff"); adapter.enabled = on; }
+    }
+
+    onOpenChanged: {
+        if (open) { askFor = ""; Sounds.play("swoosh"); if (wifi) Network.scan(); }
+        else if (adapter?.discovering) adapter.discovering = false;
+    }
+    onModeChanged: { askFor = ""; selNode = null; pickKey = ""; pickBt = ""; if (open && wifi) Network.scan(); }
+
+    visible: open || card.shown
+    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
+    color: "transparent"
+    WlrLayershell.namespace: "sell-network"
+    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
+    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
+    Region {
+        id: cardBlur
+        // the panel plus the bar strips merged into it, blurred as one surface
+        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
+        Region { x: card.stripX0; y: 0; width: Math.max(0, card.stripX1 - card.stripX0); height: card.merging ? card.clearTop : 0 }
+    }
+    anchors { top: true; bottom: true; left: true; right: true }
+
+    MouseArea { anchors.fill: parent; onClicked: win.close() }
+    Shortcut { sequence: "Escape"; onActivated: win.askFor ? win.askFor = "" : win.close() }
+
+    // Slow orbit; pauses while hovering the orbit area.
+    NumberAnimation on angle {
+        from: 0
+        to: Math.PI * 2
+        duration: 90000
+        loops: Animation.Infinite
+        running: win.open && !orbitHover.hovered && !audioHover.hovered && !Theme.performance
+    }
+
+    EdgePanel {
+        id: card
+        edges: ["top", "right"]
+        from: "top"
+        open: win.open
+        padding: 0
+        panelWidth: 600
+        panelHeight: Math.min(height, 680)
+
+
+        // Header
+        RowLayout {
+            id: header
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Theme.padding.large
+            spacing: Theme.spacing.small
+
+            Chip { text: "Wi-Fi"; icon: "wifi"; selected: win.wifi; onClicked: ShellState.networkMode = "wifi" }
+            Chip { text: "Bluetooth"; icon: "bluetooth"; selected: win.mode === "bluetooth"; onClicked: ShellState.networkMode = "bluetooth" }
+            Chip { text: I18n.tr("Âm thanh"); icon: "volume_up"; selected: win.audio; onClicked: ShellState.networkMode = "audio" }
+            Item { Layout.fillWidth: true }
+            Chip { visible: win.audio; text: "Equalizer" + (Equalizer.enabled ? " · " + Equalizer.preset : ""); icon: "equalizer"; selected: Equalizer.enabled; onClicked: { win.close(); ShellState.toggle("media", ""); } }
+            IconButton { visible: win.audio; icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsPage = "Âm thanh"; ShellState.settingsOpen = true; } }
+            IconButton {
+                visible: !win.audio
+                icon: win.scanning ? "stop_circle" : "radar"
+                padding: 6
+                enabled: win.poweredOn
+                onClicked: {
+                    if (win.wifi) Network.scan();
+                    else if (win.adapter) win.adapter.discovering = !win.adapter.discovering;
+                }
+            }
+            StyledSwitch { visible: !win.audio; checked: win.poweredOn; onToggled: win.setPower(checked) }
+        }
+
+        // Orbit area
+        Item {
+            id: orbitArea
+            visible: !win.audio
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: header.bottom
+            anchors.bottom: footer.top
+            readonly property real cx: width / 2
+            readonly property real cy: height / 2
+            // two circular rings like the sound tab (planets of 48 px, room below for their names);
+            // the satellites shared out evenly, the inner ring first
+            readonly property real rO: Orbit.ringRadius(width, height, 48, 40)
+            readonly property real rI: rO * 0.6
+            function posOf(i: int): var {
+                const sl = Orbit.ringSlot(i, win.orbit.length);
+                return Orbit.place(cx, cy, sl.ring === 0 ? rI : rO, sl.ring === 0 ? win.angle * 1.3 : -win.angle * 1.1 + 0.4, sl.index, sl.count);
+            }
+
+            HoverHandler { id: orbitHover }
+
+            // the orbits: rings of dots
+            Repeater {
+                model: win.orbit.length > 1 ? [orbitArea.rO, orbitArea.rI] : win.orbit.length === 1 ? [orbitArea.rI] : []
+                DottedRing { required property real modelData; anchors.centerIn: parent; radius: modelData }
+            }
+            // wires from the centre to what is connected (under every circle)
+            OrbitLinks {
+                anchors.fill: parent
+                z: -1
+                cr: core.width / 2
+                running: win.open && !win.audio
+                // the centre's own network: the "picked" colour; other live connections: the "active" one
+                links: win.orbit.map((it, i) => it.connected || it.picked ? Object.assign({ r: 24, picked: it.picked === true }, orbitArea.posOf(i)) : null).filter(x => x)
+            }
+
+            // Scanning pulses
+            Repeater {
+                model: 2
+                Rectangle {
+                    required property int index
+                    anchors.centerIn: core
+                    width: core.width
+                    height: width
+                    radius: width / 2
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Theme.colors.m3primary
+                    opacity: 0
+                    visible: win.scanning
+                    SequentialAnimation on scale {
+                        running: win.scanning && win.open
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: index * 900 }
+                        ParallelAnimation {
+                            NumberAnimation { from: 1; to: 2.1; duration: 1800; easing.type: Easing.OutCubic }
+                        }
+                    }
+                    SequentialAnimation on opacity {
+                        running: win.scanning && win.open
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: index * 900 }
+                        NumberAnimation { from: 0.55; to: 0; duration: 1800; easing.type: Easing.OutCubic }
+                    }
+                }
+            }
+
+            // Orbiting items
+            Repeater {
+                model: ScriptModel { objectProp: "key"; values: win.orbit }
+
+                Planet {
+                    required property var modelData
+                    required property int index
+                    readonly property var p: orbitArea.posOf(index)
+                    x: p.x - width / 2
+                    y: p.y - height / 2
+                    depth: p.depth
+                    size: 48
+                    running: win.open
+                    selected: modelData.picked === true
+                    connected: modelData.connected === true && modelData.picked !== true
+                    icon: modelData.icon
+                    label: modelData.label
+                    sub: modelData.sub
+                    locked: modelData.locked
+                    busy: win.wifi && Network.connecting === modelData.key
+                    onActivated: win.activate(modelData)
+                }
+            }
+
+            // Core
+            Item {
+                id: core
+                anchors.centerIn: parent
+                // bigger while a password is typed in it (room for the field)
+                width: win.askFor !== "" ? 250 : 118
+                height: width
+                z: 5
+                Behavior on width { Anim { kind: "spatial" } }
+
+                property real fill: 0
+
+                // its edge: a flowing, semi-transparent wave instead of a hard border
+                WaveRing {
+                    anchors.centerIn: parent
+                    width: parent.width + 34; height: width
+                    radius: parent.width / 2 + 7
+                    amplitude: win.connected ? 4 : 2
+                    color: win.connected ? Theme.colors.m3primary : Theme.colors.m3outline
+                    running: win.open
+                }
+                StyledRect {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: win.connected ? Theme.colors.m3primaryContainer : Theme.tint(Theme.colors.m3surfaceContainerHighest)
+                }
+                // Hold-to-disconnect fill (radial)
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width
+                    height: width
+                    radius: width / 2
+                    color: Theme.colors.m3error
+                    scale: core.fill
+                    opacity: 0.85
+                }
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: parent.width - 14
+                    spacing: 2
+                    visible: win.askFor === ""
+
+                    MaterialIcon {
+                        Layout.alignment: Qt.AlignHCenter
+                        icon: core.fill > 0 ? "link_off" : win.wifi ? (win.centreNet ? win.centreNet.icon : "wifi_off") : (win.connectedDev ? "bluetooth_connected" : "bluetooth")
+                        fill: 1
+                        font.pixelSize: 40
+                        color: core.fill > 0.5 ? Theme.colors.m3onError : win.connected ? Theme.colors.m3onPrimaryContainer : Theme.colors.m3onSurfaceVariant
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: win.coreTitle
+                        font.weight: Font.DemiBold
+                        color: core.fill > 0.5 ? Theme.colors.m3onError : Theme.colors.m3onSurface
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        visible: text !== ""
+                        text: core.fill > 0 ? I18n.tr("Giữ để ngắt…") : win.coreSub
+                        size: "small"
+                        color: core.fill > 0.5 ? Theme.colors.m3onError : Theme.colors.m3onSurfaceVariant
+                    }
+                }
+
+                // Password entry inside the core
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: parent.width - 56
+                    visible: win.askFor !== ""
+                    spacing: Theme.spacing.normal
+                    StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: win.askFor; size: "small"; font.weight: Font.DemiBold }
+                    StyledRect {
+                        Layout.fillWidth: true
+                        implicitHeight: 42
+                        radius: Theme.rounding.full
+                        color: Theme.colors.m3surface
+                        border.width: 2
+                        border.color: Theme.colors.m3primary
+                        TextInput {
+                            id: pw
+                            anchors.fill: parent
+                            anchors.leftMargin: Theme.padding.normal
+                            anchors.rightMargin: Theme.padding.normal
+                            verticalAlignment: TextInput.AlignVCenter
+                            echoMode: TextInput.Password
+                            color: Theme.colors.m3onSurface
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize.normal
+                            focus: win.askFor !== ""
+                            onAccepted: { Network.connect(win.askFor, text); text = ""; win.askFor = ""; }
+                        }
+                    }
+                    StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: I18n.tr("Enter · Esc huỷ"); size: "small"; color: Theme.colors.m3outline }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: win.canDisconnect && win.askFor === ""
+                    hoverEnabled: true
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onPressed: holdAnim.restart()
+                    onContainsMouseChanged: if (pressed && !containsMouse) { holdAnim.stop(); releaseAnim.restart(); }
+                    onReleased: { holdAnim.stop(); releaseAnim.restart(); }
+                    onCanceled: { holdAnim.stop(); releaseAnim.restart(); }
+                }
+                NumberAnimation {
+                    id: holdAnim
+                    target: core; property: "fill"; to: 1; duration: 900; easing.type: Easing.InQuad
+                    onFinished: { win.disconnectCore(); core.fill = 0; }
+                }
+                NumberAnimation { id: releaseAnim; target: core; property: "fill"; to: 0; duration: 250 }
+            }
+
+            StyledText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                visible: win.poweredOn && win.orbit.length === 0 && !win.scanning
+                text: win.wifi ? I18n.tr("Không thấy mạng nào — bấm quét") : I18n.tr("Không có thiết bị — bấm quét")
+                color: Theme.colors.m3onSurfaceVariant
+                size: "small"
+            }
+        }
+
+        // ── sound: devices (inner orbit) and apps (outer orbit, turning the other way) ──
+        Item {
+            id: audioArea
+            visible: win.audio
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: header.bottom
+            anchors.bottom: volRow.top
+            readonly property real cx: width / 2
+            readonly property real cy: height / 2
+            // two circular rings: devices inside, apps playing outside
+            readonly property real rO: Orbit.ringRadius(width, height, 48, 26)
+            readonly property real rI: rO * 0.61
+
+            HoverHandler { id: audioHover }
+
+            Repeater {
+                model: [audioArea.rO, audioArea.rI]
+                DottedRing { required property real modelData; anchors.centerIn: parent; radius: modelData }
+            }
+            // wires: to the default devices (active) and to what the slider sets (picked)
+            OrbitLinks {
+                anchors.fill: parent
+                z: -1
+                cr: aCore.width / 2
+                running: win.open && win.audio
+                links: win.devOrbit.map((it, i) => win.isDefault(it.node) || win.sel === it.node
+                        ? Object.assign({ r: 24, picked: win.sel === it.node }, Orbit.place(audioArea.cx, audioArea.cy, audioArea.rI, win.angle * 1.3, i, win.devOrbit.length)) : null)
+                    .concat(win.appOrbit.map((it, i) => win.sel === it.node
+                        ? Object.assign({ r: 24, picked: true }, Orbit.place(audioArea.cx, audioArea.cy, audioArea.rO, -win.angle * 1.1 + 0.4, i, win.appOrbit.length)) : null))
+                    .filter(x => x)
+            }
+            // devices
+            Repeater {
+                model: ScriptModel { objectProp: "key"; values: win.audio ? win.devOrbit : [] }
+                Planet {
+                    required property var modelData
+                    required property int index
+                    readonly property var p: Orbit.place(audioArea.cx, audioArea.cy, audioArea.rI, win.angle * 1.3, index, win.devOrbit.length)
+                    x: p.x - width / 2
+                    y: p.y - height / 2
+                    depth: p.depth
+                    size: 48
+                    running: win.open
+                    icon: win.devIcon(modelData.node)
+                    label: win.devLabel(modelData.node)
+                    selected: win.sel === modelData.node
+                    marked: win.isDefault(modelData.node)
+                    connected: win.isDefault(modelData.node)
+                    holdable: true
+                    onActivated: win.selNode = modelData.node
+                    onHeld: { win.makeDefault(modelData.node); win.selNode = modelData.node; }
+                }
+            }
+            // apps playing
+            Repeater {
+                model: ScriptModel { objectProp: "key"; values: win.audio ? win.appOrbit : [] }
+                Planet {
+                    required property var modelData
+                    required property int index
+                    readonly property var app: Audio.streamApp(modelData.node)
+                    readonly property var p: Orbit.place(audioArea.cx, audioArea.cy, audioArea.rO, -win.angle * 1.1 + 0.4, index, win.appOrbit.length)
+                    x: p.x - width / 2
+                    y: p.y - height / 2
+                    depth: p.depth
+                    size: 48
+                    running: win.open
+                    icon: "graphic_eq"
+                    image: app.image
+                    label: app.name
+                    sub: Math.round((modelData.node.audio?.volume ?? 0) * 100) + "%"
+                    selected: win.sel === modelData.node
+                    onActivated: win.selNode = modelData.node
+                }
+            }
+            // the core: what the slider sets
+            Item {
+                id: aCore
+                anchors.centerIn: parent
+                width: 112; height: width
+                z: 5
+                readonly property bool muted: win.sel?.audio?.muted ?? false
+                WaveRing {
+                    anchors.centerIn: parent
+                    width: parent.width + 34; height: width
+                    radius: parent.width / 2 + 7
+                    amplitude: aCore.muted ? 1.5 : 2 + 4 * (win.sel?.audio?.volume ?? 0)
+                    color: aCore.muted ? Theme.colors.m3outline : Theme.colors.m3primary
+                    running: win.open && win.audio
+                }
+                StyledRect {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: aCore.muted ? Theme.tint(Theme.colors.m3surfaceContainerHighest) : Theme.colors.m3primaryContainer
+                }
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: parent.width - 22
+                    spacing: 0
+                    IconImage { Layout.alignment: Qt.AlignHCenter; visible: !!win.selApp?.image; source: win.selApp?.image ?? ""; implicitSize: 30 }
+                    MaterialIcon {
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: !win.selApp?.image
+                        // muted: the off-icon of what it is (mic, app, speaker); else its own icon
+                        icon: aCore.muted ? (win.selIsApp ? "music_off" : !win.sel?.isSink ? "mic_off" : "volume_off") : win.selIsApp ? "graphic_eq" : win.devIcon(win.sel)
+                        fill: 1; font.pixelSize: 30
+                        color: aCore.muted ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3onPrimaryContainer
+                    }
+                    StyledText {
+                        Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
+                        text: win.selIsApp ? (win.selApp?.name ?? "") : win.devLabel(win.sel)
+                        size: "small"; font.weight: Font.DemiBold; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap
+                    }
+                    StyledText {
+                        Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
+                        text: aCore.muted ? I18n.tr("Tắt tiếng") : Math.round((win.sel?.audio?.volume ?? 0) * 100) + "%"
+                        size: "small"; color: Theme.colors.m3onSurfaceVariant
+                    }
+                }
+                // click: mute / unmute what the core shows
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (win.sel?.audio) win.sel.audio.muted = !win.sel.audio.muted
+                }
+            }
+        }
+        // the one volume slider: for what the core shows
+        RowLayout {
+            id: volRow
+            visible: win.audio
+            height: win.audio ? implicitHeight : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: footer.top
+            anchors.leftMargin: Theme.padding.large * 2
+            anchors.rightMargin: Theme.padding.large * 2
+            anchors.bottomMargin: Theme.spacing.small
+            spacing: Theme.spacing.normal
+            // click: mute / unmute what the slider sets; the icon follows it (speaker, mic or app)
+            MaterialIcon {
+                readonly property bool mic: !win.selIsApp && !!win.sel && !win.sel.isSink
+                icon: mic ? (aCore.muted ? "mic_off" : "mic") : win.selIsApp ? (aCore.muted ? "music_off" : "music_note") : (aCore.muted ? "volume_off" : "volume_up")
+                fill: 1
+                color: aCore.muted ? Theme.colors.m3outline : Theme.colors.m3primary
+                font.pixelSize: Theme.fontSize.larger
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (win.sel?.audio) { Sounds.play("click"); win.sel.audio.muted = !win.sel.audio.muted; }
+                }
+            }
+            StyledSlider {
+                Layout.fillWidth: true
+                implicitHeight: 22
+                from: 0; to: 1
+                value: win.sel?.audio?.volume ?? 0
+                onMoved: {
+                    if (!win.sel?.audio) return;
+                    win.sel.audio.muted = false; win.sel.audio.volume = value;
+                    // the level in the OSD at the screen edge too, as every volume slider does
+                    ShellState.osdLevel(win.selIsApp ? "graphic_eq" : win.devIcon(win.sel), win.selApp?.image ?? "", win.selIsApp ? (win.selApp?.name ?? "") : win.devLabel(win.sel), value);
+                }
+            }
+            StyledText { text: Math.round((win.sel?.audio?.volume ?? 0) * 100) + "%"; size: "small"; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight }
+        }
+
+        // Footer
+        StyledText {
+            id: footer
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: Theme.padding.large
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            text: win.audio ? I18n.tr("Bấm thiết bị/ứng dụng để chỉnh âm lượng · giữ thiết bị để dùng làm mặc định · bấm vòng giữa để tắt tiếng")
+                : win.wifi && Network.lastError ? Network.lastError : (win.canDisconnect ? I18n.tr("Bấm mạng/thiết bị đang nối để đưa vào giữa · giữ vòng giữa để ngắt · bấm thẻ khác để kết nối") : I18n.tr("Bấm một thẻ để kết nối"))
+            color: win.wifi && Network.lastError ? Theme.colors.m3error : Theme.colors.m3outline
+            size: "small"
+        }
+    }
+}

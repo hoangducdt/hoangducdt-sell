@@ -1,0 +1,84 @@
+# Kiến trúc — Hoàng Đức Sell
+
+Bản đồ để tìm file: tra sơ đồ này trước, chỉ mở đúng thư mục/file cần thiết (không quét cả repo).
+Repo song song: `../hoangducdt-dot` (bộ cài + dotfiles, cài shell này qua module `20-sell.sh`).
+
+## Sơ đồ 1 — Cấu trúc & module chính
+
+```mermaid
+mindmap
+  root((hoangducdt-sell))
+    shell.qml
+      ShellRoot nạp mọi panel
+      IPC qs ipc call
+    modules/
+      bar · dock · corners
+      dashboard · media · network
+      launcher · switcher · quickactions
+      notifications · osd · tray
+      lock · session · polkit
+      desktop · widgets · wallpaper · background
+      settings/pages
+      ai · syspanel · colorpick
+    services/
+      Niri · Audio · Network · Media
+      Equalizer · Cava · Weather · SysInfo
+      Battery · Brightness · PowerProfile · Locks
+      NiriCfg · AppCfg · AppWire · Fcitx · Notes
+      ShellState · I18n · Sounds · Paths
+    components/
+      Styled* · Chip · IconButton
+      EdgePanel · Planet · WaveRing
+      DottedRing · OrbitLinks
+      Visualiser · VinylDisc · VSlider
+    theme/ + config/
+      Theme.qml màu · cỡ · bo góc
+      Config.qml config.json
+    lib/*.js
+      logic thuần · test node
+      orbit · bolt · battery · proc · locks
+      nmcli mạng chính · ai MODES
+    scripts/
+      niri-cfg-write · app-cfg-write
+      ai-* · voice · sddm · plymouth
+      packages/polkit helper root
+      lint · gen-settings-index · link
+    tài nguyên
+      assets · templates · sddm · niri/sell.kdl
+      packages · tests · docs
+```
+
+## Sơ đồ 2 — Luồng dữ liệu chính
+
+```mermaid
+flowchart TD
+    subgraph IN["Đầu vào"]
+        U["Chuột / phím / IPC qs ipc call"]
+        N["niri: sự kiện workspace, cửa sổ, output"]
+        SYS["Hệ thống: PipeWire, NetworkManager, BlueZ, MPRIS, UPower, logind, fcitx5 D-Bus"]
+        NET["Mạng: thời tiết, lời bài hát, AI"]
+        CFG["~/.config/hoangducdt/config.json"]
+    end
+    CFG --> C["config/Config.qml"]
+    C --> T["theme/Theme.qml"]
+    N --> S
+    SYS --> S
+    NET --> S
+    U --> ST["services/ShellState: panel nào mở, tab nào"]
+    S["services/*.qml singletons"] --> L["lib/*.js: logic thuần, có test"]
+    L --> S
+    S --> M["modules/*: bar, dock, dashboard, network, settings…"]
+    ST --> M
+    T --> M
+    M --> CMP["components/*: khối giao diện dùng chung"]
+    M -->|"Config.set"| C
+    C -->|"ghi"| CFG
+    M -->|"đổi cấu hình niri"| W1["scripts/niri-cfg-write.sh: sao lưu, niri validate, ghi"]
+    M -->|"kitty, fish, starship, Claude"| W2["scripts/app-cfg-write.sh: sao lưu rồi ghi"]
+    M -->|"bộ gõ"| W3["scripts/fcitx-set.py: D-Bus SetConfig"]
+    W1 --> OUT1["~/.config/niri"]
+    W2 --> OUT2["~/.config ứng dụng khác"]
+    W1 & W2 --> BK["~/.local/state/hoangducdt/*-backups (flock, --expect md5)"]
+    M -->|"pkexec helper"| ROOT["/usr/lib/hoangducdt/*: SDDM, Plymouth"]
+    M --> OUT["Đầu ra: layer-shell trên màn hình, âm thanh, thông báo, màn khoá"]
+```

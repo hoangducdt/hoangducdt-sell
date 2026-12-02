@@ -1,0 +1,432 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Widgets
+import Quickshell.Wayland._BackgroundEffect
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import "../../lib/fuzzy.js" as Fz
+import "../../lib/styles.js" as Styles
+import "../../lib/launcher.js" as L
+import "../../lib/wallpaper.js" as W
+
+// Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
+// ";" clipboard · ":" emoji · "?" web search · "/" lists the prefixes.
+// Empty search: views (all / recent / pinned / categories), list or grid, right click = app menu.
+PanelWindow {
+    id: win
+
+    readonly property bool open: ShellState.openPanel === "launcher"
+    readonly property string focusedOutput: Niri.focusedOutput ?? ""
+    // The screen is chosen when the window opens and kept while it is visible: with
+    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
+    property string pinnedOutput: ""
+    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
+    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    readonly property string text: search.text
+    readonly property var pp: L.parsePrefix(text)
+    readonly property string mode: pp.mode
+    readonly property string term: pp.term
+
+    property string view: "all"   // all | recent | pinned | categories (pinned only when something is pinned)
+    property string category: L.CATEGORIES[0].id
+    readonly property bool gridMode: Config.get("launcher.grid", false)
+    readonly property bool browsing: mode === "apps" && text === ""
+    // Grid only for plain app lists (no calculator / web rows mixed in)
+    readonly property bool useGrid: gridMode && mode === "apps" && results.length > 0 && results.every(r => !!r.entry)
+    readonly property int cols: Math.max(3, Math.floor((card.panelWidth - Theme.padding.large * 2) / 112))
+    property int sel: 0
+    property var menuEntry: null       // app whose context menu is open
+    readonly property string engine: Config.get("launcher.webEngine", "google")
+    readonly property var views: [{ id: "all", label: I18n.tr("Tất cả"), icon: "apps" }, { id: "recent", label: I18n.tr("Gần đây"), icon: "history" },
+                                  { id: "pinned", label: I18n.tr("Đã ghim"), icon: "push_pin" }, { id: "categories", label: I18n.tr("Danh mục"), icon: "category" }]
+                                 .filter(v => v.id !== "pinned" || Apps.pinned.length > 0)
+    function startView(): string {
+        const d = Config.get("launcher.defaultView", "all");
+        return views.some(v => v.id === d) ? d : "all";
+    }
+
+    function appRow(a: var): var {
+        return { title: a.name, subtitle: a.comment || a.genericName || "", appIcon: a.icon, entry: a,
+                 pinned: Apps.pinned.indexOf(a.id) >= 0, run: () => Apps.launch(a) };
+    }
+    function webRows(q: string): var {
+        const first = L.ENGINES.find(e => e.id === win.engine) ?? L.ENGINES[0];
+        const order = [first].concat(L.ENGINES.filter(e => e !== first));
+        return order.map(e => ({ title: I18n.tr("Tìm “%1” trên %2").replace("%1", q).replace("%2", e.label), subtitle: L.webUrl(e.id, q), icon: "travel_explore",
+                                 run: () => Qt.openUrlExternally(L.webUrl(e.id, q)) }));
+    }
+
+    readonly property var commands: {
+        const list = [
+            { title: I18n.tr("Chọn hình nền"), subtitle: I18n.tr("Mở carousel hình nền"), icon: "wallpaper", run: () => ShellState.toggle("wallpaper", "") },
+            { title: I18n.tr("Hình nền tiếp theo"), subtitle: I18n.tr("Ngẫu nhiên từ thư viện"), icon: "shuffle", run: () => Wallpaper.next() },
+            { title: Theme.light ? I18n.tr("Chế độ tối") : I18n.tr("Chế độ sáng"), subtitle: I18n.tr("Đổi sáng / tối"), icon: Theme.light ? "dark_mode" : "light_mode",
+              run: () => Config.set("appearance.mode", Theme.light ? "dark" : "light") },
+            { title: Notifs.dnd ? I18n.tr("Tắt Không làm phiền") : I18n.tr("Bật Không làm phiền"), subtitle: I18n.tr("Thông báo"), icon: "do_not_disturb_on", run: () => Notifs.toggleDnd() },
+            { title: I18n.tr("Xoá lịch sử clipboard"), subtitle: "cliphist wipe", icon: "delete_sweep", run: () => Clipboard.wipe() },
+            { title: I18n.tr("Chụp màn hình (vùng)"), subtitle: "niri screenshot", icon: "screenshot_region", run: () => Screenshot.later("region") },
+            { title: I18n.tr("Chụp toàn màn hình"), subtitle: "niri screenshot-screen", icon: "fullscreen", run: () => Screenshot.later("screen") },
+            { title: I18n.tr("Chụp cửa sổ"), subtitle: "niri screenshot-window", icon: "web_asset", run: () => Screenshot.later("window") },
+            { title: I18n.tr("Chỉnh sửa ảnh chụp gần nhất"), subtitle: I18n.tr("satty / swappy nếu có"), icon: "edit", run: () => Screenshot.editLatest() },
+            { title: I18n.tr("Lấy màu trên màn hình"), subtitle: I18n.tr("Copy mã hex"), icon: "colorize", run: () => Screenshot.later("color") },
+            { title: NightLight.enabled ? I18n.tr("Tắt ánh sáng đêm") : I18n.tr("Bật ánh sáng đêm"), subtitle: "wlsunset", icon: "nightlight", run: () => NightLight.toggle() },
+            { title: Idle.caffeine ? I18n.tr("Tắt giữ màn hình sáng") : I18n.tr("Giữ màn hình sáng"), subtitle: I18n.tr("Chặn tắt màn hình"), icon: "coffee", run: () => Idle.caffeine = !Idle.caffeine },
+            { title: I18n.tr("Menu nguồn"), subtitle: I18n.tr("Tắt máy, khởi động lại, ngủ, đăng xuất"), icon: "power_settings_new", run: () => ShellState.toggle("session", "") },
+            { title: I18n.tr("Bảng hệ thống"), subtitle: I18n.tr("Âm lượng, độ sáng, wifi, bluetooth"), icon: "tune", run: () => ShellState.openSyspanel("main") },
+            { title: "Reload shell", subtitle: I18n.tr("Nạp lại cấu hình"), icon: "refresh", run: () => Quickshell.reload(false) }
+        ];
+        for (const s of Styles.names())
+            list.push({ title: "Style: " + s, subtitle: s === Theme.styleName ? I18n.tr("Đang dùng") : I18n.tr("Đổi kiểu giao diện"), icon: "palette",
+                        run: () => Config.set("appearance.style", s) });
+        for (const f of ["default", "classic", "stacked", "badge"])
+            list.push({ title: I18n.tr("Đồng hồ: ") + f, subtitle: I18n.tr("Kiểu đồng hồ trên bar"), icon: "schedule",
+                        run: () => Config.set("bar.clock.face", f) });
+        list.push({ title: I18n.tr("Chat với AI"), subtitle: I18n.tr("Mở trợ lý AI"), icon: "smart_toy", run: () => ShellState.toggle("ai", "") });
+        list.push({ title: "Settings", subtitle: I18n.tr("Cài đặt shell và hệ thống"), icon: "settings", run: () => ShellState.settingsOpen = true });
+        list.push({ title: I18n.tr("Công cụ nhanh"), subtitle: I18n.tr("Máy tính, ghi chú, hẹn giờ, tài nguyên, vẽ"), icon: "construction", run: () => ShellState.toggle("quickactions", "") });
+        list.push({ title: "Dashboard", subtitle: I18n.tr("Media, hiệu năng, thời tiết, lịch"), icon: "dashboard", run: () => ShellState.toggle("dashboard", "") });
+        for (const f of ["pills", "sliding", "numbers", "dots", "pacman", "morph", "trace"])
+            list.push({ title: "Workspace: " + f, subtitle: I18n.tr("Kiểu hiển thị workspace"), icon: "view_week",
+                        run: () => Config.set("bar.workspaces.face", f) });
+        return list;
+    }
+
+    readonly property var results: {
+        if (mode === "providers")
+            return L.PROVIDERS.map(p => ({ title: p.prefix + "   " + I18n.tr(p.label), subtitle: I18n.tr("Enter để dùng tiền tố ") + p.prefix, icon: p.icon, keep: true,
+                                           run: () => { search.text = p.prefix; } }));
+        if (mode === "commands")
+            return Fz.rank(term, commands, c => [c.title, c.subtitle], () => 0);
+        if (mode === "windows")
+            return Fz.rank(term, Niri.windows, w => [w.title ?? "", w.app_id ?? ""], () => 0).slice(0, 50).map(w => ({
+                title: w.title || w.app_id, subtitle: (w.app_id ?? "") + "  ·  workspace " + (Niri.workspaces.find(x => x.id === w.workspace_id)?.idx ?? "?"),
+                appIcon: DesktopEntries.heuristicLookup(w.app_id ?? "")?.icon ?? w.app_id, run: () => Niri.focusWindow(w.id) }));
+        if (mode === "wallpapers")
+            return Fz.rank(term, Wallpaper.files, f => [W.baseName(f), f.split("/").slice(-2, -1)[0] ?? ""], () => 0).slice(0, 40).map(f => ({
+                title: W.baseName(f), subtitle: f, image: W.kind(f) === "video" ? (Thumbs.get(f) || "").replace(/^file:\/\//, "") : f,
+                run: () => Wallpaper.set(f, []) }));
+        if (mode === "web")
+            return term ? webRows(term) : [{ title: I18n.tr("Gõ nội dung cần tìm sau dấu ?"), subtitle: I18n.tr("Mặc định: ") + (L.ENGINES.find(e => e.id === engine)?.label ?? "Google"), icon: "travel_explore", keep: true, run: () => {} }];
+        if (mode === "emoji") {
+            Emoji.ensure();
+            const q = term.trim().toLowerCase();
+            const hits = q ? Emoji.list.filter(e => e[1].includes(q)) : Emoji.list;
+            return hits.slice(0, 60).map(e => ({ title: e[0] + "   " + e[1], subtitle: I18n.tr("Enter để copy"), icon: "mood", run: () => Emoji.copy(e[0]) }));
+        }
+        if (mode === "clipboard") {
+            if (!Clipboard.available)
+                return [{ title: I18n.tr("Chưa cài cliphist"), subtitle: "sudo pacman -S cliphist", icon: "content_paste_off", run: () => {} }];
+            return Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0).slice(0, 50).map(e => {
+                return {
+                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview : "", icon: "content_paste",
+                    image: e.isImage ? Clipboard.imageFile(e) : "", entry: null, run: () => Clipboard.copy(e)
+                };
+            });
+        }
+        // Apps: browsing views when the search is empty
+        if (text === "") {
+            if (view === "recent") return Apps.recent().map(appRow);
+            if (view === "pinned") return Apps.pinnedApps().map(appRow);
+            if (view === "categories") return Apps.inCategory(category).map(appRow);
+            const pins = Apps.pinnedApps();
+            const rest = Apps.list.filter(a => Apps.pinned.indexOf(a.id) < 0).sort((x, y) => x.name.localeCompare(y.name));
+            return pins.concat(rest).map(appRow);
+        }
+        const out = [];
+        if (Calc.result !== "" && Calc.query === text)
+            out.push({ title: Calc.result, subtitle: Calc.expr + I18n.tr("  ·  Enter để copy"), icon: "calculate",
+                       run: () => Quickshell.execDetached(["wl-copy", "--", Calc.result]) });
+        for (const a of Apps.query(term).slice(0, 60)) out.push(appRow(a));
+        if (out.length === 0 && term.trim()) {
+            out.push(webRows(term.trim())[0]);
+            out.push({ title: I18n.tr("Chạy lệnh: ") + term.trim(), subtitle: I18n.tr("Trong ") + Config.get("launcher.terminal", "kitty"), icon: "terminal",
+                       run: () => Quickshell.execDetached(L.terminalArgv(Config.get("launcher.terminal", "kitty"), ["sh", "-c", term.trim() + "; exec $SHELL"])) });
+        }
+        return out;
+    }
+
+    function close(): void {
+        ShellState.close();
+    }
+    function activate(i: int): void {
+        const r = results[i];
+        if (!r) return;
+        if (!r.keep) close();
+        r.run();
+    }
+    function openMenu(i: int): void {
+        const r = results[i];
+        if (r?.entry) { sel = i; menuEntry = r.entry; }
+    }
+    function cycleView(d: int): void {
+        const i = views.findIndex(v => v.id === view);
+        view = views[(i + d + views.length) % views.length].id;
+        sel = 0;
+    }
+    function move(dir: string): void {
+        if (useGrid) sel = L.gridMove(sel, cols, results.length, dir);
+        else if (dir === "down") sel = Math.min(results.length - 1, sel + 1);
+        else if (dir === "up") sel = Math.max(0, sel - 1);
+    }
+
+    onTextChanged: {
+        resetSelection = true;
+        sel = 0;
+        menuEntry = null;
+        Calc.evaluate(mode === "apps" ? text : "");
+    }
+    onViewChanged: { sel = 0; menuEntry = null; }
+    onCategoryChanged: sel = 0
+    onOpenChanged: {
+        if (!open) { menuEntry = null; return; }
+        Sounds.play("swoosh");
+        view = startView();
+        sel = 0;
+        search.text = ShellState.launcherPrefix;
+        ShellState.launcherPrefix = "";
+        Clipboard.refresh();               // (the list also feeds other views' results)
+        Qt.callLater(() => search.field.forceActiveFocus());
+    }
+    onModeChanged: if (mode === "clipboard") Clipboard.refresh()
+    Binding { target: Clipboard; property: "viewing"; value: win.open && win.mode === "clipboard" }
+    property bool resetSelection: true
+    onResultsChanged: Qt.callLater(() => {
+        if (resetSelection) {
+            sel = 0;
+            list.positionViewAtBeginning();
+            grid.positionViewAtBeginning();
+            resetSelection = false;
+        } else if (sel >= results.length) {
+            sel = Math.max(0, results.length - 1);
+        }
+    })
+
+    visible: open || card.shown
+    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
+    color: "transparent"
+    WlrLayershell.namespace: "sell-launcher"
+    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
+    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
+    Region {
+        id: cardBlur
+        // the panel plus the bar strips merged into it, blurred as one surface
+        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
+        Region { x: card.stripX0; y: 0; width: Math.max(0, card.stripX1 - card.stripX0); height: card.merging ? card.clearTop : 0 }
+    }
+    anchors { top: true; bottom: true; left: true; right: true }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: win.close()
+    }
+
+    EdgePanel {
+        id: card
+        edges: [Config.get("launcher.position", "bottom") === "top" ? "top" : "bottom"]
+        open: win.open
+        padding: 0
+        panelWidth: Math.max(480, Math.min(1100, Config.get("launcher.width", 680)))
+        panelHeight: column.implicitHeight + Theme.padding.large * 2
+
+        ColumnLayout {
+            id: column
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Theme.padding.large
+            spacing: Theme.spacing.normal
+
+            SearchField {
+                id: search
+
+                Layout.fillWidth: true
+                implicitHeight: 52
+                placeholder: I18n.tr("Tìm ứng dụng · / xem các tiền tố (> lệnh, # cửa sổ, ~ hình nền, ? web…)")
+
+                field.Keys.onPressed: e => {
+                    const ctrl = e.modifiers & Qt.ControlModifier;
+                    if (e.key === Qt.Key_Escape) { if (win.menuEntry) win.menuEntry = null; else win.close(); e.accepted = true; }
+                    else if (e.key === Qt.Key_Down || (e.key === Qt.Key_J && ctrl)) { win.move("down"); e.accepted = true; }
+                    else if (e.key === Qt.Key_Up || (e.key === Qt.Key_K && ctrl)) { win.move("up"); e.accepted = true; }
+                    else if (win.useGrid && e.key === Qt.Key_Right && search.field.cursorPosition === search.text.length) { win.move("right"); e.accepted = true; }
+                    else if (win.useGrid && e.key === Qt.Key_Left && search.field.cursorPosition === 0) { win.move("left"); e.accepted = true; }
+                    else if (e.key === Qt.Key_Tab && win.browsing) { win.cycleView(1); e.accepted = true; }
+                    else if (e.key === Qt.Key_Backtab && win.browsing) { win.cycleView(-1); e.accepted = true; }
+                    else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && (e.modifiers & Qt.ShiftModifier)) { win.openMenu(win.sel); e.accepted = true; }
+                    else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { win.activate(win.sel); e.accepted = true; }
+                    else if (e.key === Qt.Key_Menu) { win.openMenu(win.sel); e.accepted = true; }
+                    else if (e.key === Qt.Key_Delete && win.mode === "clipboard") {
+                        const r = win.results[win.sel];
+                        if (r?.entry === null && Clipboard.entries) {
+                            const c = Fz.rank(win.term, Clipboard.entries, x => [x.isImage ? "ảnh image " + x.preview : x.preview], () => 0)[win.sel];
+                            if (c) Clipboard.remove(c);
+                        }
+                        e.accepted = true;
+                    }
+                }
+            }
+
+            // Views (empty search) + list/grid toggle
+            RowLayout {
+                visible: win.browsing
+                Layout.fillWidth: true
+                spacing: 4
+                Repeater {
+                    model: win.views
+                    Chip {
+                        required property var modelData
+                        text: I18n.tr(modelData.label)
+                        icon: modelData.icon
+                        selected: win.view === modelData.id
+                        onClicked: win.view = modelData.id
+                    }
+                }
+                Item { Layout.fillWidth: true }
+                IconButton {
+                    icon: win.gridMode ? "view_list" : "grid_view"
+                    padding: 6
+                    onClicked: Config.set("launcher.grid", !win.gridMode)
+                }
+            }
+            Flow {
+                visible: win.browsing && win.view === "categories"
+                Layout.fillWidth: true
+                spacing: 4
+                Repeater {
+                    model: L.CATEGORIES.filter(c => Apps.list.some(a => L.categoryOf(a.categories) === c.id))
+                    Chip {
+                        required property var modelData
+                        text: I18n.tr(modelData.label)
+                        icon: modelData.icon
+                        selected: win.category === modelData.id
+                        onClicked: win.category = modelData.id
+                    }
+                }
+            }
+
+            ListView {
+                id: list
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(contentHeight, 8 * 58)
+                visible: !win.useGrid && count > 0
+                clip: true
+                spacing: 2
+                boundsBehavior: Flickable.StopAtBounds
+                highlightMoveDuration: 0
+                currentIndex: win.sel
+                model: ScriptModel {
+                    values: win.useGrid ? [] : win.results
+                }
+                delegate: ResultItem {
+                    onActivated: i => { win.sel = i; win.activate(i); }
+                    onMenuRequested: i => win.openMenu(i)
+                }
+            }
+
+            GridView {
+                id: grid
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(contentHeight, 4 * cellHeight)
+                visible: win.useGrid && count > 0
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                highlightMoveDuration: 0
+                cellWidth: width / win.cols
+                cellHeight: 108
+                currentIndex: win.sel
+                model: ScriptModel {
+                    values: win.useGrid ? win.results : []
+                }
+                delegate: StyledRect {
+                    id: cell
+                    required property var modelData
+                    required property int index
+                    readonly property bool selected: GridView.isCurrentItem
+                    width: grid.cellWidth - 4
+                    height: grid.cellHeight - 4
+                    radius: Theme.rounding.normal
+                    color: selected ? Theme.tint(Theme.colors.m3secondaryContainer) : "transparent"
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        width: parent.width - 12
+                        spacing: 6
+                        IconImage {
+                            Layout.alignment: Qt.AlignHCenter
+                            implicitSize: 48
+                            source: Quickshell.iconPath(cell.modelData.appIcon ?? "", "application-x-executable")
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            text: cell.modelData.title
+                            size: "small"
+                            elide: Text.ElideRight
+                            maximumLineCount: 2
+                            wrapMode: Text.Wrap
+                            color: cell.selected ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurface
+                        }
+                    }
+                    MaterialIcon { visible: !!cell.modelData.pinned; anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 6; icon: "push_pin"; fill: 1; font.pixelSize: 14; color: Theme.colors.m3primary }
+                    StateLayer { radius: cell.radius; onActivated: { win.sel = cell.index; win.activate(cell.index); } }
+                    MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: win.openMenu(cell.index) }
+                }
+            }
+
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.bottomMargin: Theme.padding.small
+                visible: win.results.length === 0
+                text: win.browsing && win.view === "recent" ? I18n.tr("Chưa mở ứng dụng nào") : win.browsing && win.view === "pinned" ? I18n.tr("Chưa ghim ứng dụng nào (chuột phải vào ứng dụng)") : I18n.tr("Không có kết quả")
+                color: Theme.colors.m3onSurfaceVariant
+            }
+
+            // App menu (right click / Shift+Enter / Menu key)
+            StyledRect {
+                id: appMenu
+                visible: !!win.menuEntry
+                Layout.fillWidth: true
+                implicitHeight: menuCol.implicitHeight + Theme.padding.normal * 2
+                radius: Theme.rounding.normal
+                color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                readonly property var e: win.menuEntry
+                readonly property string dockId: e ? (e.startupClass || e.id) : ""
+                readonly property bool inDock: Config.get("dock.pinned", []).indexOf(dockId) >= 0
+                ColumnLayout {
+                    id: menuCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: Theme.padding.normal
+                    spacing: 2
+                    RowLayout {
+                        spacing: Theme.spacing.small
+                        IconImage { implicitSize: 24; source: Quickshell.iconPath(appMenu.e?.icon ?? "", "application-x-executable") }
+                        StyledText { Layout.fillWidth: true; text: appMenu.e?.name ?? ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        IconButton { icon: "close"; padding: 2; onClicked: win.menuEntry = null }
+                    }
+                    MenuRow { icon: "push_pin"; label: Apps.pinned.indexOf(appMenu.e?.id) >= 0 ? I18n.tr("Bỏ ghim khỏi launcher") : I18n.tr("Ghim vào launcher"); onPicked: { Apps.togglePin(appMenu.e.id); win.menuEntry = null; } }
+                    MenuRow { icon: "dock_to_bottom"; label: appMenu.inDock ? I18n.tr("Bỏ khỏi dock") : I18n.tr("Ghim vào dock"); onPicked: { Config.set("dock.pinned", L.togglePin(Config.get("dock.pinned", []), appMenu.dockId)); win.menuEntry = null; } }
+                    Repeater {
+                        model: appMenu.e?.actions ?? []
+                        MenuRow {
+                            required property var modelData
+                            icon: "arrow_right"
+                            label: modelData.name
+                            onPicked: { const en = appMenu.e; win.close(); Apps.runAction(en, modelData); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,110 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const S = require("../lib/sysinfo.js");
+
+test("cpuUsage from two /proc/stat cpu lines", () => {
+  const a = "cpu  100 0 100 800 0 0 0 0 0 0";
+  const b = "cpu  150 0 150 900 0 0 0 0 0 0";
+  assert.equal(S.cpuUsage(a, b), 0.5);
+  assert.equal(S.cpuUsage("", b), 0);
+  assert.equal(S.cpuUsage(b, b), 0);
+});
+
+test("memory from /proc/meminfo", () => {
+  const m = S.memInfo("MemTotal:       32757956 kB\nMemFree: 1 kB\nMemAvailable:   11804956 kB\n");
+  assert.equal(m.total, 32757956 * 1024);
+  assert.equal(m.used, (32757956 - 11804956) * 1024);
+  assert.ok(Math.abs(m.usage - 0.6396) < 0.001);
+  assert.equal(S.memInfo("").usage, 0);
+});
+
+test("cpu temperature from sensors -j (k10temp Tctl / coretemp Package)", () => {
+  const amd = { "k10temp-pci-00c3": { Adapter: "PCI", Tctl: { temp1_input: 61.5 } } };
+  assert.equal(S.cpuTemp(amd), 61.5);
+  const intel = { "coretemp-isa-0000": { "Package id 0": { temp1_input: 48 } } };
+  assert.equal(S.cpuTemp(intel), 48);
+  assert.equal(S.cpuTemp({}), -1);
+});
+
+test("nvidia-smi csv line", () => {
+  assert.deepEqual(S.nvidia("83, 65, 11742, 12288, NVIDIA GeForce RTX 3060"),
+    { usage: 0.83, temp: 65, memUsed: 11742, memTotal: 12288, name: "NVIDIA GeForce RTX 3060" });
+  assert.equal(S.nvidia("garbage"), null);
+});
+
+test("cava raw ascii line → normalised bars", () => {
+  assert.deepEqual(S.cava("0;500;1000;", 1000), [0, 0.5, 1]);
+  assert.deepEqual(S.cava("", 1000), []);
+});
+
+test("formatBytes", () => {
+  assert.equal(S.formatBytes(1536), "1.5 KiB");
+  assert.equal(S.formatBytes(32757956 * 1024), "31.2 GiB");
+});
+
+test("netDev parses /proc/net/dev per interface", () => {
+    const txt = `Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo: 1000 10 0 0 0 0 0 0 1000 10 0 0 0 0 0 0
+enp5s0: 5000 50 0 0 0 0 0 0 7000 70 0 0 0 0 0 0
+ wlan0: 300 3 0 0 0 0 0 0 400 4 0 0 0 0 0 0`;
+    const d = S.netDev(txt);
+    assert.deepEqual(d.enp5s0, { rx: 5000, tx: 7000 });
+    assert.deepEqual(d.wlan0, { rx: 300, tx: 400 });
+    assert.ok(d.lo);
+});
+
+test("netRate: bytes/s for one interface or auto (sum, no lo/virtual)", () => {
+    const a = { lo: { rx: 0, tx: 0 }, enp5s0: { rx: 1000, tx: 2000 }, wlan0: { rx: 0, tx: 0 }, docker0: { rx: 0, tx: 0 } };
+    const b = { lo: { rx: 9e9, tx: 9e9 }, enp5s0: { rx: 3000, tx: 2500 }, wlan0: { rx: 1000, tx: 0 }, docker0: { rx: 5e9, tx: 0 } };
+    assert.deepEqual(S.netRate(a, b, 2, "enp5s0"), { rx: 1000, tx: 250 });
+    assert.deepEqual(S.netRate(a, b, 2, "auto"), { rx: 1500, tx: 250 });
+    assert.deepEqual(S.netRate(null, b, 2, "auto"), { rx: 0, tx: 0 });
+    assert.deepEqual(S.netRate(a, b, 2, "missing"), { rx: 0, tx: 0 });
+    assert.deepEqual(S.netIfaces(b), ["enp5s0", "wlan0"]);
+});
+
+test("dfAll parses df output for several mounts", () => {
+    const txt = "Mounted on       1B-blocks         Used\n/          1000 250\n/mnt/F     4000 1000\n";
+    const d = S.dfAll(txt);
+    assert.deepEqual(d["/"], { total: 1000, used: 250, usage: 0.25 });
+    assert.equal(d["/mnt/F"].usage, 0.25);
+});
+
+test("dfLines keys usage by the requested path (one df per path)", () => {
+    const txt = "/\t1000 250\n/home/x\t1000 500\n/bad\t\n";
+    const d = S.dfLines(txt);
+    assert.deepEqual(d["/"], { total: 1000, used: 250, usage: 0.25 });
+    assert.equal(d["/home/x"].usage, 0.5);
+    assert.equal(d["/bad"], undefined);
+});
+
+test("needsOf: only what the cells show is read (audit R5#5)", () => {
+    const S = require("../lib/sysinfo.js");
+    assert.deepEqual(S.needsOf(["cpu", "ram"]), { gpu: false, temp: false, disk: false });
+    assert.deepEqual(S.needsOf(["vram", "disk:/mnt/D", "temp"]), { gpu: true, temp: true, disk: true });
+    assert.deepEqual(S.needsOf(null), { gpu: true, temp: true, disk: true });     // everything (the dashboard)
+});
+
+test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi exists", () => {
+    const S = require("../lib/sysinfo.js");
+    const p = S.gpuProbe("amd /sys/bus/pci/devices/0000:03:00.0\namdtemp /sys/bus/pci/devices/0000:03:00.0/hwmon/hwmon3/temp1_input\nnvidia /sys/bus/pci/devices/0000:01:00.0\nsmi\n");
+    assert.equal(p.amd, "/sys/bus/pci/devices/0000:03:00.0");
+    assert.equal(p.amdTemp, "/sys/bus/pci/devices/0000:03:00.0/hwmon/hwmon3/temp1_input");
+    assert.equal(p.nvidia, "/sys/bus/pci/devices/0000:01:00.0");
+    assert.equal(p.smi, true);
+    assert.deepEqual(S.gpuProbe(""), { nvidia: "", amd: "", amdTemp: "", smi: false });
+});
+
+test("amdGpu: busy %, VRAM in MiB, temperature in °C — the same shape as nvidia()", () => {
+    const S = require("../lib/sysinfo.js");
+    assert.deepEqual(S.amdGpu("37\n", String(2 * 1048576 * 1024), String(8 * 1048576 * 1024), "54000\n"), { usage: 0.37, temp: 54, memUsed: 2048, memTotal: 8192, name: "AMD GPU" });
+    assert.equal(S.amdGpu("", "", "", ""), null);
+});
+
+test("an NVIDIA card that sleeps (runtime PM) is not woken to be measured", () => {
+    const S = require("../lib/sysinfo.js");
+    assert.equal(S.gpuAwake("suspended\n"), false);
+    assert.equal(S.gpuAwake("active\n"), true);
+    assert.equal(S.gpuAwake(""), true);          // no runtime PM file: a desktop card, always on
+});

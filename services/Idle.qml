@@ -1,0 +1,80 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.config
+
+// Screen off (and optional suspend) after inactivity. Respects app idle-inhibitors
+// and, optionally, playing media. `caffeine` keeps the screen on manually.
+Singleton {
+    id: root
+
+    property bool caffeine: false
+    readonly property bool mediaPlaying: Media.players.some(p => p.isPlaying)
+    readonly property bool active: Config.get("idle.enabled", true) && !caffeine
+        && !(Config.get("idle.inhibitWhenMedia", true) && mediaPlaying)
+        && !Niri.fullscreen
+    readonly property int screenOff: Config.get("idle.screenOffMinutes", 10)
+    readonly property int suspendAfter: Config.get("idle.suspendMinutes", 0)
+
+    // Dim first: `dimSeconds` before the screens turn off, fade to dark;
+    // any input cancels it (the idle monitor resets).
+    readonly property int dimSeconds: Config.get("idle.dimSeconds", 30)
+    readonly property bool dimming: dimMon.isIdle && dimMon.enabled
+    IdleMonitor {
+        id: dimMon
+        enabled: root.active && root.screenOff > 0 && root.dimSeconds > 0 && root.screenOff * 60 > root.dimSeconds
+        timeout: Math.max(1, root.screenOff * 60 - root.dimSeconds)
+        respectInhibitors: true
+    }
+    IdleMonitor {
+        enabled: root.active && root.screenOff > 0
+        timeout: Math.max(1, root.screenOff) * 60
+        respectInhibitors: true
+        onIsIdleChanged: if (isIdle) Niri.powerOffMonitors()
+    }
+    Variants {
+        model: root.dimming ? Quickshell.screens : []
+        PanelWindow {
+            required property ShellScreen modelData
+            screen: modelData
+            color: "transparent"
+            WlrLayershell.namespace: "sell-dim"
+            WlrLayershell.layer: WlrLayer.Overlay
+            exclusionMode: ExclusionMode.Ignore
+            anchors { top: true; bottom: true; left: true; right: true }
+            mask: Region {}
+            Rectangle {
+                anchors.fill: parent
+                color: "black"
+                opacity: 0
+                NumberAnimation on opacity { to: 0.6; duration: 2500; easing.type: Easing.InOutQuad; running: true }
+            }
+        }
+    }
+    IdleMonitor {
+        enabled: root.active && root.suspendAfter > 0
+        timeout: Math.max(1, root.suspendAfter) * 60
+        respectInhibitors: true
+        onIsIdleChanged: if (isIdle) Quickshell.execDetached(["systemctl", "suspend"])
+    }
+
+    // Caffeine: a 1px invisible surface holding an idle inhibitor.
+    LazyLoader {
+        active: root.caffeine
+        PanelWindow {
+            id: holder
+            implicitWidth: 1
+            implicitHeight: 1
+            color: "transparent"
+            anchors { top: true; left: true }
+            WlrLayershell.layer: WlrLayer.Overlay
+            exclusionMode: ExclusionMode.Ignore
+            mask: Region {}
+            IdleInhibitor {
+                window: holder
+                enabled: true
+            }
+        }
+    }
+}

@@ -1,0 +1,175 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const N = require("../lib/niri.js");
+
+const ws = (id, idx, output, extra) => Object.assign({ id, idx, name: null, output, is_urgent: false, is_active: false, is_focused: false, active_window_id: null }, extra);
+const win = (id, ws_id, extra) => Object.assign({ id, title: "t" + id, app_id: "app" + id, workspace_id: ws_id, is_focused: false, is_floating: false, is_urgent: false }, extra);
+
+function base() {
+  let s = N.create();
+  s = N.apply(s, { WorkspacesChanged: { workspaces: [ws(1, 1, "DP-1", { is_active: true, is_focused: true }), ws(2, 2, "DP-1"), ws(3, 1, "DP-3", { is_active: true })] } });
+  s = N.apply(s, { WindowsChanged: { windows: [win(10, 1, { is_focused: true }), win(11, 3)] } });
+  return s;
+}
+
+test("WorkspacesChanged replaces all workspaces", () => {
+  let s = base();
+  s = N.apply(s, { WorkspacesChanged: { workspaces: [ws(9, 1, "DP-1")] } });
+  assert.deepEqual(s.workspaces.map(w => w.id), [9]);
+});
+
+test("WorkspaceActivated focused: active only on that output, focus global", () => {
+  const s = N.apply(base(), { WorkspaceActivated: { id: 2, focused: true } });
+  const by = id => s.workspaces.find(w => w.id === id);
+  assert.equal(by(2).is_active, true);
+  assert.equal(by(1).is_active, false);
+  assert.equal(by(3).is_active, true); // other output untouched
+  assert.equal(by(2).is_focused, true);
+  assert.equal(by(1).is_focused, false);
+  assert.equal(by(3).is_focused, false);
+});
+
+test("WorkspaceActivated unfocused keeps focus elsewhere", () => {
+  const s = N.apply(base(), { WorkspaceActivated: { id: 2, focused: false } });
+  assert.equal(s.workspaces.find(w => w.id === 1).is_focused, true);
+  assert.equal(s.workspaces.find(w => w.id === 2).is_active, true);
+});
+
+test("WindowOpenedOrChanged adds or updates; focus moves", () => {
+  let s = N.apply(base(), { WindowOpenedOrChanged: { window: win(12, 2, { is_focused: true }) } });
+  assert.equal(s.windows.length, 3);
+  assert.equal(N.focusedWindow(s).id, 12);
+  assert.equal(s.windows.find(w => w.id === 10).is_focused, false);
+  s = N.apply(s, { WindowOpenedOrChanged: { window: win(12, 2, { title: "new", is_focused: true }) } });
+  assert.equal(s.windows.length, 3);
+  assert.equal(N.focusedWindow(s).title, "new");
+});
+
+test("WindowClosed removes window", () => {
+  const s = N.apply(base(), { WindowClosed: { id: 10 } });
+  assert.deepEqual(s.windows.map(w => w.id), [11]);
+  assert.equal(N.focusedWindow(s), null);
+});
+
+test("WindowFocusChanged sets or clears focus", () => {
+  let s = N.apply(base(), { WindowFocusChanged: { id: 11 } });
+  assert.equal(N.focusedWindow(s).id, 11);
+  s = N.apply(s, { WindowFocusChanged: { id: null } });
+  assert.equal(N.focusedWindow(s), null);
+});
+
+test("urgency, active window, keyboard layouts, overview", () => {
+  let s = N.apply(base(), { WorkspaceUrgencyChanged: { id: 2, urgent: true } });
+  assert.equal(s.workspaces.find(w => w.id === 2).is_urgent, true);
+  s = N.apply(s, { WorkspaceActiveWindowChanged: { workspace_id: 1, active_window_id: 10 } });
+  assert.equal(s.workspaces.find(w => w.id === 1).active_window_id, 10);
+  s = N.apply(s, { KeyboardLayoutsChanged: { keyboard_layouts: { names: ["English (US)", "Vietnamese"], current_idx: 0 } } });
+  s = N.apply(s, { KeyboardLayoutSwitched: { idx: 1 } });
+  assert.equal(N.keyboardLayout(s), "Vietnamese");
+  s = N.apply(s, { OverviewOpenedOrClosed: { is_open: true } });
+  assert.equal(s.overviewOpen, true);
+  s = N.apply(s, { WindowUrgencyChanged: { id: 11, urgent: true } });
+  assert.equal(s.windows.find(w => w.id === 11).is_urgent, true);
+});
+
+test("unknown or malformed events leave state unchanged", () => {
+  const s = base();
+  assert.equal(N.apply(s, { SomethingNew: { x: 1 } }), s);
+  assert.equal(N.apply(s, null), s);
+  assert.equal(N.apply(s, { WorkspacesChanged: {} }), s);
+  assert.equal(N.apply(s, { WindowClosed: null }), s);
+});
+
+test("parseLine tolerates garbage", () => {
+  assert.equal(N.parseLine("{bad"), null);
+  assert.equal(N.parseLine(""), null);
+  assert.deepEqual(N.parseLine('{"Ok":1}'), { Ok: 1 });
+});
+
+test("workspacesFor filters by output and sorts by idx", () => {
+  let s = N.apply(N.create(), { WorkspacesChanged: { workspaces: [ws(5, 3, "DP-1"), ws(1, 1, "DP-1"), ws(3, 1, "DP-3"), ws(2, 2, "DP-1")] } });
+  assert.deepEqual(N.workspacesFor(s, "DP-1").map(w => w.id), [1, 2, 5]);
+  assert.deepEqual(N.workspacesFor(s, "DP-3").map(w => w.id), [3]);
+});
+
+test("windowsOn lists windows of a workspace", () => {
+  assert.deepEqual(N.windowsOn(base(), 1).map(w => w.id), [10]);
+});
+
+test("null elements in workspace/window arrays are dropped", () => {
+  let s = N.apply(N.create(), { WorkspacesChanged: { workspaces: [null, ws(1, 1, "DP-1"), 5] } });
+  assert.deepEqual(N.workspacesFor(s, "DP-1").map(w => w.id), [1]);
+  s = N.apply(s, { WindowsChanged: { windows: [null, win(3, 1)] } });
+  assert.deepEqual(s.windows.map(w => w.id), [3]);
+});
+
+test("KeyboardLayoutSwitched without idx keeps previous", () => {
+  let s = N.apply(N.create(), { KeyboardLayoutsChanged: { keyboard_layouts: { names: ["A", "B"], current_idx: 1 } } });
+  s = N.apply(s, { KeyboardLayoutSwitched: {} });
+  assert.equal(N.keyboardLayout(s), "B");
+});
+
+test("WindowLayoutsChanged updates layouts of listed windows", () => {
+  const lay = { tile_size: [1920, 1080] };
+  const s = N.apply(base(), { WindowLayoutsChanged: { changes: [[10, lay], [999, lay]] } });
+  assert.deepEqual(s.windows.find(w => w.id === 10).layout, lay);
+  assert.equal(s.windows.find(w => w.id === 11).layout, undefined);
+});
+
+test("isFullscreen compares tile size to output size", () => {
+  const w = { layout: { tile_size: [1920, 1080] } };
+  assert.equal(N.isFullscreen(w, { width: 1920, height: 1080 }), true);
+  assert.equal(N.isFullscreen({ layout: { tile_size: [1888, 976] } }, { width: 1920, height: 1080 }), false);
+  assert.equal(N.isFullscreen(null, { width: 1, height: 1 }), false);
+  assert.equal(N.isFullscreen(w, null), false);
+});
+
+test("mruWindows: most recently focused first, focused window first, missing timestamps last", () => {
+  const ws = [
+    { id: 1, focus_timestamp: { secs: 10, nanos: 0 } },
+    { id: 2, focus_timestamp: { secs: 30, nanos: 5 } },
+    { id: 3 },
+    { id: 4, focus_timestamp: { secs: 30, nanos: 9 }, is_focused: true }
+  ];
+  assert.deepEqual(N.mruWindows(ws).map(w => w.id), [4, 2, 1, 3]);
+  assert.deepEqual(N.mruWindows([]), []);
+});
+
+test("WindowFocusTimestampChanged updates the window's timestamp", () => {
+  let s = N.apply(N.create(), { WindowsChanged: { windows: [{ id: 7, title: "a" }] } });
+  s = N.apply(s, { WindowFocusTimestampChanged: { id: 7, focus_timestamp: { secs: 5, nanos: 1 } } });
+  assert.deepEqual(s.windows.find(w => w.id === 7).focus_timestamp, { secs: 5, nanos: 1 });
+});
+
+test("activeWindows: windows on an output's active workspace, in column order (floating last)", () => {
+  const s = {
+    workspaces: [{ id: 1, output: "A", is_active: true }, { id: 2, output: "A", is_active: false }, { id: 3, output: "B", is_active: true }],
+    windows: [
+      { id: 5, workspace_id: 1, layout: { pos_in_scrolling_layout: [2, 1] } },
+      { id: 6, workspace_id: 1, layout: { pos_in_scrolling_layout: null } },
+      { id: 7, workspace_id: 1, layout: { pos_in_scrolling_layout: [1, 2] } },
+      { id: 8, workspace_id: 1, layout: { pos_in_scrolling_layout: [1, 1] } },
+      { id: 9, workspace_id: 2 }, { id: 10, workspace_id: 3 }
+    ]
+  };
+  assert.deepEqual(N.activeWindows(s, "A").map(w => w.id), [8, 7, 5, 6]);
+  assert.deepEqual(N.activeWindows(s, "B").map(w => w.id), [10]);
+  assert.deepEqual(N.activeWindows(s, "C"), []);
+});
+
+test("event-stream restart backs off: 1 s, 2 s, 4 s … at most 30 s (audit R5#19)", () => {
+    const N = require("../lib/niri.js");
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 10].map(N.restartDelay), [1000, 2000, 4000, 8000, 16000, 30000, 30000]);
+});
+
+test("panels never move their screen while shown: pinnedOutput is only refreshed on hide (a latch on show looped: audit R1#12)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const bad = [];
+    const walk = d => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (p.endsWith(".qml")) {
+        const s = fs.readFileSync(p, "utf8");
+        if (/onVisibleChanged:\s*pinnedOutput\s*=/.test(s)) bad.push(path.relative(path.join(__dirname, ".."), p));
+        if (/Niri\.workspaces\.find\(w => w\.is_focused\)\?\.output/.test(s)) bad.push(path.relative(path.join(__dirname, ".."), p) + " (use Niri.focusedOutput)");
+    } } };
+    walk(path.join(__dirname, "../modules"));
+    assert.deepEqual(bad, []);
+});

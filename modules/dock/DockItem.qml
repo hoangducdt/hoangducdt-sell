@@ -1,0 +1,183 @@
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Widgets
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import "../../lib/dock.js" as D
+
+// One dock app. Left click: focus (cycles windows) or launch · Middle: new instance · Right: menu.
+// Icons magnify towards the pointer (neighbours grow a little), growing away from the dock's edge.
+Item {
+    id: root
+
+    required property var modelData
+    property string edge: "bottom"             // the dock's screen edge
+    readonly property bool vert: edge === "left" || edge === "right"
+    property real pointer: -1                  // pointer along the dock, in the rest layout; -1 = none
+    readonly property var entry: DesktopEntries.heuristicLookup(modelData.appId)
+    readonly property int count: modelData.windows.length
+    property int size: Config.get("dock.iconSize", 36)
+    property real magnify: Config.get("dock.magnify", 1.7)
+    // Drag a pinned icon along the dock to reorder: `reorder(steps)` on drop (cells moved).
+    property real step: cell + 2                // one cell + the row spacing, at rest size
+    property bool dragging: false
+    property real dragDelta: 0
+    property real pressAt: 0
+    property real shift: 0                      // set by the dock: make room for a dragged icon
+    signal reorder(int steps)
+    signal dragSteps(int steps)                 // live: how many cells the dragged icon has moved
+    onDraggingChanged: if (!dragging) dragSteps(0)   // tells the dock the drag is over
+    z: dragging ? 10 : 0
+    // window coordinate along the dock (the window doesn't move; the icon does while dragged)
+    function along(m: var): real {
+        const g = mouse.mapToItem(null, m.x, m.y);
+        return vert ? g.y : g.x;
+    }
+    readonly property real offset: dragging ? dragDelta : shift
+    property bool animateShift: true            // off once the drop has reordered the icons
+    Behavior on shift { enabled: root.animateShift; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+    transform: Translate { x: root.vert ? 0 : root.offset; y: root.vert ? root.offset : 0 }
+    readonly property real cell: size + 12
+    // Squared-cosine falloff around the pointer: the hovered icon pops, neighbours
+    // fall back to rest quickly. Measured against the rest layout so it doesn't feed back.
+    property real restCenter: 0
+    readonly property real zoom: {
+        if (dragging) return Math.max(1, magnify);   // a held/dragged icon stays big
+        if (pointer < 0 || magnify <= 1) return 1;
+        const d = Math.min(1, Math.abs(pointer - restCenter) / (cell * 1.6));
+        const c = Math.cos(d * Math.PI / 2);
+        return 1 + (magnify - 1) * c * c;
+    }
+    // Focused app at full size, others slightly smaller and dimmer.
+    readonly property real restScale: modelData.focused || count === 0 ? 1 : 0.88
+    // The cell widens with the zoom so neighbours spread apart instead of overlapping.
+    property real len: dragging ? cell : cell * (1 + (zoom - 1) * 0.85)
+    width: vert ? size + 16 : len
+    height: vert ? len : size + 16
+    Behavior on len { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+
+    function launch(): void {
+        if (entry) entry.execute();
+        else Quickshell.execDetached([modelData.appId]);
+    }
+
+    // Focused app: soft highlight behind the icon
+    StyledRect {
+        anchors.centerIn: icon
+        width: icon.width + 8
+        height: width
+        radius: Theme.rounding.normal
+        color: Qt.alpha(Theme.colors.m3primary, 0.18)
+        visible: root.modelData.focused
+    }
+
+    IconImage {
+        id: icon
+        // sits against the dock's edge side and grows away from it
+        x: root.vert ? (root.edge === "left" ? 9 : parent.width - width - 9) : (parent.width - width) / 2
+        y: root.vert ? (parent.height - height) / 2 : (root.edge === "top" ? 9 : parent.height - height - 9)
+        implicitSize: root.size
+        scale: root.zoom * (root.dragging ? 1 : root.restScale)
+        opacity: root.modelData.focused || root.zoom > 1.05 ? 1 : 0.88
+        transformOrigin: ({ bottom: Item.Bottom, top: Item.Top, left: Item.Left, right: Item.Right })[root.edge] ?? Item.Bottom
+        layer.enabled: true
+        layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Qt.rgba(0, 0, 0, 0.45); shadowBlur: 0.6; shadowVerticalOffset: 2 }
+        source: Quickshell.iconPath(root.entry?.icon ?? root.modelData.appId, "application-x-executable")
+        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    }
+
+    // Window count badge (2+), rides on the icon's top-right corner
+    StyledRect {
+        visible: root.count > 1 && Config.get("dock.badges", true)
+        readonly property real d: Math.max(12, Math.min(20, root.size * 0.42))
+        width: Math.max(d, badge.implicitWidth + 6)
+        height: d
+        radius: d / 2
+        // the scaled icon's top-right corner
+        readonly property real vx: icon.x + icon.width * (root.edge === "left" ? 0 : root.edge === "right" ? 1 - icon.scale : (1 - icon.scale) / 2)
+        readonly property real vy: icon.y + icon.height * (root.edge === "top" ? 0 : root.edge === "bottom" ? 1 - icon.scale : (1 - icon.scale) / 2)
+        x: vx + icon.width * icon.scale - width * 0.7
+        y: vy - height * 0.3
+        color: Theme.colors.m3primary
+        border.width: 2
+        border.color: Theme.colors.m3surface
+        StyledText { id: badge; anchors.centerIn: parent; text: root.count; font.pixelSize: parent.d * 0.62; font.weight: Font.Bold; color: Theme.colors.m3onPrimary }
+    }
+
+    // Running indicator: dot (running) / short bar (focused) — dock.indicators
+    StyledRect {
+        visible: root.count > 0 && Config.get("dock.indicators", true)
+        // on the screen-edge side of the icon
+        readonly property real l: root.modelData.focused ? 14 : 4
+        width: root.vert ? 4 : l
+        height: root.vert ? l : 4
+        x: root.vert ? (root.edge === "left" ? 2 : parent.width - width - 2) : (parent.width - width) / 2
+        y: root.vert ? (parent.height - height) / 2 : (root.edge === "top" ? 2 : parent.height - height - 2)
+        radius: 2
+        color: root.modelData.focused ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3onSurface, 0.6)
+        Behavior on width { Anim { kind: "fastSpatial" } }
+        Behavior on height { Anim { kind: "fastSpatial" } }
+    }
+
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+        preventStealing: root.dragging
+        onPressed: m => { root.pressAt = root.along(m); }
+        onPositionChanged: m => {
+            if (!pressed || !root.modelData.pinned || m.buttons !== Qt.LeftButton) return;
+            const d = root.along(m) - root.pressAt;
+            if (!root.dragging && Math.abs(d) > 8) root.dragging = true;
+            if (root.dragging) {
+                root.dragDelta = d;
+                root.dragSteps(Math.round(d / root.step));
+            }
+        }
+        onReleased: {
+            if (!root.dragging) return;
+            const steps = Math.round(root.dragDelta / root.step);
+            root.dragDelta = 0;
+            // the click that ends a drag is not a click
+            Qt.callLater(() => { root.dragging = false; });
+            if (steps !== 0) root.reorder(steps);
+        }
+        // the compositor took the pointer away mid-drag (overview, a hot spot…): drop nothing
+        onCanceled: { root.dragDelta = 0; root.dragging = false; }
+        onClicked: m => {
+            if (root.dragging) return;
+            if (m.button === Qt.RightButton) {
+                // The dock window is centred along its edge: convert to a screen coordinate along it.
+                const p = root.mapToItem(null, root.width / 2, root.height / 2);
+                const w = QsWindow.window;
+                const along = root.vert ? ((w?.screen?.height ?? 0) - (w?.height ?? 0)) / 2 + p.y
+                                        : ((w?.screen?.width ?? 0) - (w?.width ?? 0)) / 2 + p.x;
+                ShellState.showDockMenu(root.modelData, along, w?.screen?.name ?? "");
+            } else if (m.button === Qt.MiddleButton || root.count === 0) {
+                root.launch();
+            } else {
+                const id = D.pickWindow(root.modelData, Niri.focusedWindow?.id ?? -1);
+                if (id !== null) Niri.focusWindow(id);
+            }
+        }
+    }
+
+    // App name beside the (magnified) icon, on the screen's side
+    StyledRect {
+        visible: mouse.containsMouse
+        readonly property real reach: root.size * icon.scale + 9 + 6   // from the edge side
+        x: !root.vert ? (parent.width - width) / 2 : root.edge === "left" ? reach : parent.width - reach - width
+        y: root.vert ? (parent.height - height) / 2 : root.edge === "top" ? reach : parent.height - reach - height
+        width: tip.implicitWidth + Theme.padding.normal * 2
+        height: tip.implicitHeight + Theme.padding.small * 2
+        radius: Theme.rounding.small
+        color: Theme.colors.m3inverseSurface
+        z: 10
+        StyledText { id: tip; anchors.centerIn: parent; text: root.entry?.name ?? root.modelData.appId; size: "small"; color: Theme.colors.m3inverseOnSurface }
+    }
+}

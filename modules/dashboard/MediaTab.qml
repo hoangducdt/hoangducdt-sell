@@ -1,0 +1,115 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Services.Mpris
+import qs.theme
+import qs.services
+import qs.components
+import "../media"
+
+// Dashboard Media tab: on the left the spinning disc ringed by the equaliser, the track and the
+// controls; on the right lyrics or the system equaliser.
+RowLayout {
+    id: root
+
+    property bool active: true
+    readonly property var p: Media.active
+
+    function fmt(s: real): string {
+        if (!isFinite(s) || s < 0) return "0:00";
+        const m = Math.floor(s / 60), x = Math.floor(s % 60);
+        return m + ":" + (x < 10 ? "0" : "") + x;
+    }
+
+    spacing: Theme.spacing.extraLarge
+
+    Timer {
+        running: root.active && (root.p?.isPlaying ?? false)
+        interval: 1000
+        repeat: true
+        onTriggered: root.p?.positionChanged()
+    }
+
+    ColumnLayout {
+        id: leftCol
+        Layout.preferredWidth: 380
+        Layout.maximumWidth: 380
+        Layout.alignment: Qt.AlignTop
+        spacing: Theme.spacing.small
+
+        VinylDisc {
+            Layout.alignment: Qt.AlignHCenter
+            discSize: 200
+            player: root.p
+            active: root.active
+        }
+        StyledText {
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.spacing.small
+            horizontalAlignment: Text.AlignHCenter
+            text: root.p?.trackTitle || I18n.tr("Không phát gì")
+            size: "larger"
+            font.weight: Font.Bold
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+        }
+        StyledText {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            text: [root.p?.trackArtist, root.p?.trackAlbum].filter(s => s).join(" · ")
+            color: Theme.colors.m3onSurfaceVariant
+            elide: Text.ElideRight
+        }
+        StyledText {
+            Layout.fillWidth: true
+            visible: !!root.p
+            horizontalAlignment: Text.AlignHCenter
+            text: "qua " + (root.p?.identity ?? "")
+            size: "small"
+            color: Theme.colors.m3outline
+        }
+        StyledSlider {
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.spacing.small
+            implicitHeight: 14
+            visible: !!root.p
+            from: 0
+            to: Math.max(1, Media.length)
+            value: root.p?.position ?? 0
+            enabled: (root.p?.canSeek ?? false) && Media.length > 0
+            onMoved: if (root.p) root.p.position = value
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: !!root.p
+            StyledText { text: root.fmt(root.p?.position ?? 0); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            Item { Layout.fillWidth: true }
+            StyledText { text: root.fmt(Media.length); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+        }
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: Theme.spacing.small
+            IconButton { icon: "shuffle"; toggled: root.p?.shuffle ?? false; enabled: root.p?.shuffleSupported ?? false; padding: 6; onClicked: root.p.shuffle = !root.p.shuffle }
+            IconButton { icon: "skip_previous"; padding: 6; enabled: root.p?.canGoPrevious ?? false; onClicked: Media.prev() }
+            IconButton { icon: root.p?.isPlaying ? "pause" : "play_arrow"; type: "filled"; padding: 12; enabled: !!root.p; onClicked: Media.playPause() }
+            IconButton { icon: "skip_next"; padding: 6; enabled: root.p?.canGoNext ?? false; onClicked: Media.next() }
+            IconButton {
+                icon: root.p?.loopState === MprisLoopState.Track ? "repeat_one" : "repeat"
+                toggled: (root.p?.loopState ?? MprisLoopState.None) !== MprisLoopState.None
+                enabled: root.p?.loopSupported ?? false
+                padding: 6
+                onClicked: root.p.loopState = root.p.loopState === MprisLoopState.None ? MprisLoopState.Playlist
+                    : root.p.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
+            }
+        }
+    }
+
+    Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.colors.m3outlineVariant }
+
+    MediaExtras {
+        Layout.fillWidth: true
+        Layout.alignment: Qt.AlignTop
+        open: root.active
+        lyricsHeight: leftCol.implicitHeight - 50
+    }
+}

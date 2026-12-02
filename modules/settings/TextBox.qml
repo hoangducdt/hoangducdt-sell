@@ -1,0 +1,42 @@
+import QtQuick
+import qs.theme
+import qs.components
+
+// Single-line input; emits `committed` on Enter or focus loss.
+StyledRect {
+    id: root
+
+    property alias text: input.text
+    property string placeholder: ""
+    property int boxWidth: 220
+    signal committed(string text)
+
+    implicitWidth: boxWidth
+    implicitHeight: 36
+    radius: Theme.rounding.full
+    color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
+    border.width: input.activeFocus ? 2 : 0
+    border.color: Theme.colors.m3primary
+
+    TextInput {
+        id: input
+        anchors.fill: parent
+        anchors.leftMargin: Theme.padding.large
+        anchors.rightMargin: Theme.padding.large
+        verticalAlignment: TextInput.AlignVCenter
+        color: Theme.colors.m3onSurface
+        selectionColor: Theme.colors.m3primary
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontSize.normal
+        clip: true
+        onAccepted: root.committed(text)
+        onActiveFocusChanged: if (!activeFocus) root.committed(text)
+    }
+    StyledText {
+        anchors.fill: parent
+        anchors.leftMargin: Theme.padding.large
+        visible: input.text === "" && !input.activeFocus
+        text: root.placeholder
+        color: Theme.colors.m3outline
+    }
+}

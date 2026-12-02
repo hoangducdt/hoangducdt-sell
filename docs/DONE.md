@@ -1,0 +1,74 @@
+# PROJECT ROADMAP — Hoàng Đức Sell (hoangducdt-sell) — Đã xong
+
+> Việc đã hoàn thành và kiểm thử, chuyển từ `ROADMAP.md` sang (cùng cấu trúc). Không cần đọc khi làm việc mới;
+> nhật ký từng việc nằm trong file `docs/X.Y-*.md` của nó. Việc chưa xong: `../ROADMAP.md`.
+
+---
+
+## 1. Kiến trúc lõi & Cài đặt (Shell / Installer)
+
+- [x] `1.1` Khung shell, Theme, Config, I18n → `docs/1.1-core.md`
+- [x] `1.2` Ghi cấu hình người dùng an toàn → `docs/1.2-safe-writes.md`
+- [x] `1.3` Cài phụ thuộc & liên kết shell → `docs/1.3-install-link.md`
+
+## 2. Niri & Wayland Session
+
+- [x] `2.1` Đồng bộ niri IPC (workspace, cửa sổ, output) → `docs/2.1-niri-ipc.md`
+- [x] `2.2` Fragment niri & các trang Cài đặt niri → `docs/2.2-niri-config.md`
+- [x] `2.3` Màn khoá, idle, phiên, polkit → `docs/2.3-lock-session.md`
+
+## 3. Giao diện Quickshell (Shell UI & Modules)
+
+- [x] `3.1` Bar & module → `docs/3.1-bar.md`
+- [x] `3.2` Dock & ứng dụng ghim → `docs/3.2-dock.md`
+- [x] `3.3` Dashboard: tổng quan/thời tiết, media + EQ, hiệu năng → `docs/3.3-dashboard.md`
+- [x] `3.4` Panel quỹ đạo: Wi-Fi, Bluetooth, Âm thanh → `docs/3.4-orbit-panels.md`
+- [x] `3.5` Thông báo & OSD → `docs/3.5-notifications-osd.md`
+- [x] `3.6` Launcher, switcher, quick actions, AI → `docs/3.6-launcher-ai.md`
+- [x] `3.7` Desktop widgets & hình nền → `docs/3.7-desktop-wallpaper.md`
+- [x] `3.8` Cài đặt (Settings) → `docs/3.8-settings.md`
+- [x] `3.9` SDDM & Plymouth → `docs/3.9-login-boot.md`
+- [x] `3.10` Đồng hồ ở tâm thời tiết theo kiểu đồng hồ widget → `docs/3.10-weather-clock.md`
+- [x] `3.11.1` Wi-Fi/Bluetooth hai vòng như âm thanh, vòng chấm → `docs/3.11.1-orbit-rings.md`
+- [x] `3.11.2` Mạng: LAN là vệ tinh, tâm là mạng đang ra Internet → `docs/3.11.2-orbit-network.md`
+- [x] `3.11.3` Dây sóng có chớp điện nối tâm với thiết bị đã kết nối → `docs/3.11.3-orbit-links.md`
+- [x] `3.11.4` Nhập mật khẩu: tâm phóng to → `docs/3.11.4-orbit-password.md`
+- [x] `3.12` Âm thanh: bấm icon thanh trượt để tắt/bật tiếng, icon theo loa/mic → `docs/3.12-audio-mute-icon.md`
+- [x] `3.13` Module sóng nhạc: không có nguồn vẫn hiện như đang dừng → `docs/3.13-visualiser-idle.md`
+- [x] `3.14` Media: tab mặc định là Equalizer → `docs/3.14-media-default-eq.md`
+- [x] `3.15` Tuỳ chọn pin chỉ hiện trên laptop → `docs/3.15-battery-laptop-only.md`
+- [x] `3.16` Ô chat tab AI theo kiểu Claude Code (VS Code) → `docs/3.16-ai-chat-input.md`
+- [x] `3.17` Panel chớp nền khi vừa mở xong → `docs/3.17-panel-flash.md`
+
+## 4. Tối ưu & Kiểm định trước Release
+
+- [x] `4.1` Tách cấu hình lõi và tuỳ biến cá nhân → `docs/4.1-local-overrides.md`
+- [x] `4.2` README: yêu cầu, phím tắt, cập nhật, gỡ, xử lý sự cố → `docs/4.2-docs-onboarding.md`
+- [x] `4.3` Pre-release Audit — 5 reviewer độc lập → `docs/4.3-pre-release-audit.md`
+- [x] `4.4.1.1` Process chạy dài chết theo shell: helper + màn khoá → `docs/4.4.1.1-pdeathsig-lock.md`
+- [x] `4.4.1.2` Process chạy dài chết theo shell: watcher → `docs/4.4.1.2-pdeathsig-watchers.md`
+- [x] `4.4.1.3` Process chạy dài chết theo shell: còn lại → `docs/4.4.1.3-pdeathsig-rest.md`
+- [x] `4.4.2` Caps/Num Lock không fork → `docs/4.4.2-locks-poll.md`
+- [x] `4.4.3` SysInfo theo nhu cầu, GPU AMD/Intel, không đánh thức dGPU → `docs/4.4.3-sysinfo-demand.md`
+- [x] `4.4.4` Chi phí Visualiser → `docs/4.4.4-visualiser-cost.md`
+- [x] `4.4.5` Không ghi config.json mỗi bước kéo slider → `docs/4.4.5-config-debounce.md`
+- [x] `4.4.6` Khởi động không ghi lại file cấu hình không đổi → `docs/4.4.6-startup-writes.md`
+- [x] `4.4.7` Clipboard: chỉ làm khi mở, dọn cache ảnh → `docs/4.4.7-clipboard-cache.md`
+- [x] `4.4.8` Bớt poll nền: nguồn, mạng → `docs/4.4.8-polling.md`
+- [x] `4.4.9` Component chung chọn màn cho panel; sửa binding loop `screen` → `docs/4.4.9-focused-panel-window.md`
+- [x] `4.4.10` Trình ghi cấu hình: khoá, một hàng đợi, nội dung qua stdin → `docs/4.4.10-cfg-writer-lock.md`
+- [x] `4.4.11` Ghi chú: một nguồn dữ liệu → `docs/4.4.11-notes-singleton.md`
+- [x] `4.4.12` pkexec chỉ chạy helper của root; stage SDDM không symlink → `docs/4.4.12-pkexec-helpers.md`
+- [x] `4.4.13` Bỏ dự phòng /tmp khi thiếu XDG_RUNTIME_DIR → `docs/4.4.13-runtime-dir.md`
+- [x] `4.4.14` config.json lỗi cú pháp phải báo → `docs/4.4.14-config-parse-error.md`
+- [x] `4.4.15.1` install.sh: gói conflict & gói phiên còn thiếu → `docs/4.4.15.1-install-packages.md`
+- [x] `4.4.15.2` install.sh: chưa có config niri, gỡ đủ, không chạy trùng → `docs/4.4.15.2-install-niri.md`
+- [x] `4.4.15.3` install.sh: hỏi trước khi bật dịch vụ, kiểm tra phiên bản → `docs/4.4.15.3-install-services.md`
+- [x] `4.4.16.1` Laptop: module pin & cảnh báo pin yếu → `docs/4.4.16.1-battery.md`
+- [x] `4.4.16.2` Laptop: đèn nền là màn hình thật → `docs/4.4.16.2-backlight.md`
+- [x] `4.4.16.3` Tự tiết kiệm khi chạy pin → `docs/4.4.16.3-battery-saver.md`
+- [x] `4.4.17` Đa màn hình: dự phòng, tên ổn định, widget trong màn → `docs/4.4.17-multi-monitor.md`
+- [x] `4.4.18` Bớt chi phí GPU/RAM của panel và nền → `docs/4.4.18-render-cost.md`
+- [x] `4.4.19` Lỗi nhỏ còn lại (sell) → `docs/4.4.19-low-fixes.md`
+- [x] `4.4.20` Plymouth/SDDM: rollback và kiểm tra điều kiện → `docs/4.4.20-boot-login-checks.md`
+- [x] `4.6` CONTRIBUTING / SECURITY / README ba thứ tiếng → `docs/4.6-contributing-security.md`

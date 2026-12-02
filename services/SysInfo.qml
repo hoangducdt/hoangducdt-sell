@@ -1,0 +1,169 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.config
+import "../lib/sysinfo.js" as Sys
+import "../lib/widgets.js" as W
+
+// CPU / RAM / GPU / temperature / disk. Polls only while something uses it, and only what its
+// users show: acquire(keys) (cell ids, null = everything) returns a token for release(token).
+// GPU: NVIDIA through nvidia-smi only while the card is awake (a laptop's sleeping dGPU stays
+// asleep), AMD from sysfs (no process); disks every 30 s.
+Singleton {
+    id: root
+
+    property var holders: ({})        // token → { gpu, temp, disk }
+    property int nextToken: 1
+    readonly property int users: Object.keys(holders).length
+    readonly property bool needGpu: Object.values(holders).some(n => n.gpu)
+    readonly property bool needTemp: Object.values(holders).some(n => n.temp)
+    readonly property bool needDisk: Object.values(holders).some(n => n.disk)
+    property var probe: null          // lib/sysinfo.js gpuProbe (found once)
+    property int tick: 0
+    property real cpu: 0
+    property real cpuTemp: -1
+    property var mem: ({ total: 0, used: 0, usage: 0 })
+    property var gpu: null
+    property var disk: ({ total: 0, used: 0, usage: 0 })
+    property var cpuHistory: []
+    property string lastCpu: ""
+    // Network: two /proc/net/dev snapshots → rate(iface) in bytes/s
+    property var netPrev: null
+    property var netCur: null
+    property real netPrevAt: 0
+    property real netCurAt: 0
+    readonly property var ifaces: Sys.netIfaces(netCur)
+    function rate(iface: string): var { return Sys.netRate(netPrev, netCur, (netCurAt - netPrevAt) / 1000, iface); }
+    // Last ~2 minutes of /proc/net/dev snapshots ({ t, dev }) for graphs
+    property var netSnaps: []
+    function history(iface: string): var {
+        const out = [];
+        for (let i = 1; i < netSnaps.length; i++)
+            out.push(Sys.netRate(netSnaps[i - 1].dev, netSnaps[i].dev, (netSnaps[i].t - netSnaps[i - 1].t) / 1000, iface));
+        return out;
+    }
+    // Disks: "/" plus every mount a usage widget asks for
+    readonly property var mounts: {
+        const s = ["/"];
+        // desktop widgets and the lock screen's (its layout lives in the login theme options)
+        const lockWs = (LoginTheme.opts?.layout?.widgets ?? []).map(w => ({ type: w.type, options: w.opts }));
+        for (const w of (Config.get("desktop.widgets", []) || []).concat(lockWs))
+            if (w.type === "usage")
+                for (const row of W.usageRows(w.options))
+                    for (const c of row)
+                        if (c.indexOf("disk:") === 0 && s.indexOf(c.slice(5)) < 0) s.push(c.slice(5));
+        return s;
+    }
+    // Data disks to choose from (one per device; read when something starts using SysInfo)
+    property var mountList: []
+    Process {
+        id: mountsProc
+        command: ["findmnt", "-rn", "--real", "-o", "TARGET,SOURCE,FSTYPE,LABEL"]
+        stdout: StdioCollector { onStreamFinished: root.mountList = W.parseMounts(text) }
+    }
+    property var disks: ({})
+
+    function acquire(keys: var): int {
+        const t = nextToken++;
+        const h = Object.assign({}, holders); h[t] = Sys.needsOf(keys ?? null); holders = h;
+        if (users === 1) { mountsProc.running = true; tick = 0; }
+        if (needGpu && !probe && !gpuProbe.running) gpuProbe.running = true;
+        return t;
+    }
+    function release(token: int): void {
+        const h = Object.assign({}, holders); delete h[token]; holders = h;
+        if (users <= 0) { lastCpu = ""; netPrev = null; netCur = null; netSnaps = []; } // next samples start fresh
+        if (!needGpu) gpu = null;
+    }
+    function readGpu(): void {
+        if (!probe) return;
+        if (probe.nvidia && probe.smi) {
+            nvState.reload();
+            if (Sys.gpuAwake(nvState.text())) nv.running = true;
+            else gpu = null;                                   // asleep: not woken to be measured
+        } else if (probe.amd) {
+            amdBusy.reload(); amdUsed.reload(); amdTotal.reload(); if (probe.amdTemp) amdTemp.reload();
+            gpu = Sys.amdGpu(amdBusy.text(), amdUsed.text(), amdTotal.text(), probe.amdTemp ? amdTemp.text() : "");
+        }
+    }
+    // the cards on the PCI bus (display class 0x03…) and whether nvidia-smi is there — once
+    Process {
+        id: gpuProbe
+        command: ["sh", "-c", 'for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) case "$(cat "$d/vendor")" in 0x10de) echo "nvidia $d";; 0x1002) echo "amd $d"; for t in "$d"/hwmon/hwmon*/temp1_input; do [ -e "$t" ] && echo "amdtemp $t"; done;; esac;; esac; done; command -v nvidia-smi >/dev/null && echo smi']
+        stdout: StdioCollector { onStreamFinished: { root.probe = Sys.gpuProbe(text); root.readGpu(); } }
+    }
+    FileView { id: nvState; path: root.probe?.nvidia ? root.probe.nvidia + "/power/runtime_status" : ""; blockLoading: true; printErrors: false }
+    FileView { id: amdBusy; path: root.probe?.amd ? root.probe.amd + "/gpu_busy_percent" : ""; blockLoading: true; printErrors: false }
+    FileView { id: amdUsed; path: root.probe?.amd ? root.probe.amd + "/mem_info_vram_used" : ""; blockLoading: true; printErrors: false }
+    FileView { id: amdTotal; path: root.probe?.amd ? root.probe.amd + "/mem_info_vram_total" : ""; blockLoading: true; printErrors: false }
+    FileView { id: amdTemp; path: root.probe?.amdTemp ?? ""; blockLoading: true; printErrors: false }
+
+    Timer {
+        interval: 2000
+        running: root.users > 0
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            stat.reload();
+            meminfo.reload();
+            netdev.reload();
+            if (root.needTemp) sensors.running = true;
+            if (root.needGpu) root.readGpu();
+            if (root.needDisk && root.tick % 15 === 0) df.running = true;     // every 30 s
+            root.tick++;
+        }
+    }
+
+    FileView {
+        id: stat
+        path: "/proc/stat"
+        onLoaded: {
+            const line = text().split("\n")[0];
+            root.cpu = Sys.cpuUsage(root.lastCpu, line);
+            root.lastCpu = line;
+            root.cpuHistory = root.cpuHistory.concat([root.cpu]).slice(-60);
+        }
+    }
+    FileView {
+        id: meminfo
+        path: "/proc/meminfo"
+        onLoaded: root.mem = Sys.memInfo(text())
+    }
+    Process {
+        id: sensors
+        command: ["sensors", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { root.cpuTemp = Sys.cpuTemp(JSON.parse(text)); } catch (e) {} }
+        }
+    }
+    Process {
+        id: nv
+        command: ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name", "--format=csv,noheader,nounits"]
+        stdout: StdioCollector {
+            onStreamFinished: root.gpu = Sys.nvidia(text.split("\n")[0])
+        }
+    }
+    Process {
+        id: df
+        // One df per path so a widget can watch any directory (keyed by the requested path);
+        // a missing path just yields no line.
+        command: ["sh", "-c", 'for m; do r=$(df -B1 --output=size,used -- "$m" 2>/dev/null | tail -n 1) && printf "%s\\t%s\\n" "$m" "$r"; done', "sh"].concat(root.mounts)
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const d = Sys.dfLines(text);
+                root.disks = d;
+                if (d["/"]) root.disk = d["/"];
+            }
+        }
+    }
+    FileView {
+        id: netdev
+        path: "/proc/net/dev"
+        onLoaded: {
+            root.netPrev = root.netCur; root.netPrevAt = root.netCurAt;
+            root.netCur = Sys.netDev(text()); root.netCurAt = Date.now();
+            root.netSnaps = root.netSnaps.concat([{ t: root.netCurAt, dev: root.netCur }]).slice(-61);
+        }
+    }
+}

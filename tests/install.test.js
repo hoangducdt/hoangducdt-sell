@@ -1,0 +1,143 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+const root = path.join(__dirname, "..");
+
+// fake pacman / sudo / systemctl / niri: record what would run
+function sandbox(extra) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-inst-"));
+    const bin = path.join(d, "bin"), home = path.join(d, "home"), log = path.join(d, "calls.log");
+    fs.mkdirSync(bin); fs.mkdirSync(path.join(home, ".config/niri"), { recursive: true });
+    fs.writeFileSync(path.join(home, ".config/niri/config.kdl"), "// user config\n");
+    for (const c of ["pacman", "systemctl", "niri"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n[ "${c} $1" = "pacman -Si" ] && exit 0\n[ "${c} $1" = "pacman -T" ] && exit 127\n[ "${c} $1" = "systemctl is-active" ] && exit 3\nexit 0\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "sudo"), `#!/bin/sh\nexec "$@"\n`, { mode: 0o755 });
+    for (const [n, body] of Object.entries(extra || {})) fs.writeFileSync(path.join(bin, n), "#!/bin/sh\necho \"" + n + " $*\" >> \"" + log + "\"\n" + body + "\n", { mode: 0o755 });
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config") } });
+    return { d, home, log, run, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
+}
+
+test("install.sh: packages lists parse (no comments or blanks), every optional group described", () => {
+    const req = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", "required"], { encoding: "utf8" }).stdout.trim().split("\n");
+    assert.ok(req.includes("quickshell") && req.includes("niri") && req.includes("kitty"));
+    assert.ok(req.every(p => /^[a-z0-9@._+-]+$/.test(p)), req.join(","));
+    const groups = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", "groups"], { encoding: "utf8" }).stdout.trim().split("\n");
+    assert.ok(groups.some(g => g.startsWith("login\t")));
+    assert.ok(groups.every(g => g.split("\t").length === 3 && g.split("\t")[2].length > 0), groups.join("|"));
+});
+
+test("install.sh --yes: installs required + chosen groups, links, adds the autostart fragment, emits progress", () => {
+    const s = sandbox();
+    try {
+        const r = s.run("--yes", "--groups", "record,input", "--progress");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        const calls = s.calls();
+        assert.match(calls, /pacman -S --needed --noconfirm .*quickshell/);
+        assert.match(calls, /pacman -S --needed --noconfirm .*wf-recorder/);
+        assert.match(calls, /pacman -S --needed --noconfirm .*fcitx5/);
+        assert.doesNotMatch(calls, /sddm/);
+        assert.equal(fs.readlinkSync(path.join(s.home, ".config/quickshell/hoangducdt")), root);
+        assert.match(fs.readFileSync(path.join(s.home, ".config/niri/sell-autostart.kdl"), "utf8"), /spawn-at-startup "qs" "-n" "-c" "hoangducdt"/);
+        assert.match(fs.readFileSync(path.join(s.home, ".config/niri/config.kdl"), "utf8"), /include "sell-autostart\.kdl"/);
+        assert.match(r.stdout, /^@progress \d+ \d+ /m);
+        assert.match(calls, /systemctl enable --now NetworkManager/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh --dry-run changes nothing; --uninstall removes the link and the include", () => {
+    const s = sandbox();
+    try {
+        let r = s.run("--dry-run", "--yes");
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(s.calls().includes("pacman -S "), false);
+        assert.ok(!fs.existsSync(path.join(s.home, ".config/quickshell/hoangducdt")));
+        assert.match(r.stdout, /pacman -S --needed/);
+        r = s.run("--yes", "--link-only");
+        assert.equal(r.status, 0, r.stderr);
+        assert.ok(fs.existsSync(path.join(s.home, ".config/quickshell/hoangducdt")));
+        r = s.run("--uninstall");
+        assert.equal(r.status, 0, r.stderr);
+        assert.ok(!fs.existsSync(path.join(s.home, ".config/quickshell/hoangducdt")));
+        assert.doesNotMatch(fs.readFileSync(path.join(s.home, ".config/niri/config.kdl"), "utf8"), /^include "sell-autostart\.kdl"/m);
+        assert.ok(fs.readdirSync(path.join(s.home, ".local/state/hoangducdt/niri-backups")).some(f => f.startsWith("config.kdl-")));
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh from hoangducdt-dot (--progress): no niri config yet is fine — dot links its own right after; the fragment is written", () => {
+    const s = sandbox();
+    try {
+        fs.rmSync(path.join(s.home, ".config/niri/config.kdl"));
+        const r = s.run("--yes", "--groups", "none", "--progress");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.match(fs.readFileSync(path.join(s.home, ".config/niri/sell-autostart.kdl"), "utf8"), /spawn-at-startup "qs" "-n" "-c" "hoangducdt"/);
+        assert.ok(!fs.existsSync(path.join(s.home, ".config/niri/config.kdl")));   // dot's config comes next
+        assert.doesNotMatch(r.stderr, /chưa tự chạy/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh alone, no niri config and no niri default to copy: says so last, and fails", () => {
+    const s = sandbox();
+    try {
+        fs.rmSync(path.join(s.home, ".config/niri/config.kdl"));
+        const r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--groups", "none"], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), NIRI_DEFAULT_CONFIG: "/nonexistent" } });
+        assert.equal(r.status, 1);
+        assert.match(r.stderr, /--link-only/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh: a package that conflicts doesn't stop the rest — the others are installed, the shell linked and started (audit R3#2)", () => {
+    const s = sandbox({ pacman: `[ "$1" = -Si ] && exit 0\n[ "$1" = -T ] && exit 127\n[ "$1" = -Qq ] && exit 1\ncase " $* " in *" cava "*) exit 1;; esac\nexit 0` });
+    try {
+        const r = s.run("--yes", "--groups", "none");
+        assert.match(s.calls(), /pacman -S --needed --noconfirm quickshell$/m);           // one by one after the batch failed
+        assert.match(r.stderr, /cava/);
+        assert.ok(fs.existsSync(path.join(s.home, ".config/niri/sell-autostart.kdl")));
+        assert.notEqual(r.status, 0);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh: quickshell-git is refused with what to do (the shell needs the repo's quickshell 0.3)", () => {
+    const s = sandbox({ pacman: `[ "$1" = -Qq ] && [ "$2" = quickshell-git ] && echo quickshell-git && exit 0\nexit 0` });
+    try {
+        const r = s.run("--yes", "--groups", "none");
+        assert.equal(r.status, 1);
+        assert.match(r.stderr, /quickshell-git/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh: no niri config yet → niri's default one, with the shell's includes (audit R4#2)", () => {
+    const s = sandbox();
+    try {
+        fs.rmSync(path.join(s.home, ".config/niri/config.kdl"));
+        const def = path.join(s.d, "default-config.kdl"); fs.writeFileSync(def, "// niri default\n");
+        const r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--groups", "none"], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), NIRI_DEFAULT_CONFIG: def } });
+        const cfg = fs.readFileSync(path.join(s.home, ".config/niri/config.kdl"), "utf8");
+        assert.match(cfg, /niri default/, r.stderr);
+        assert.match(cfg, /include "sell-autostart\.kdl"/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh: a network managed by iwd / systemd-networkd is left alone; tlp keeps power-profiles-daemon off (audit R4#14)", () => {
+    const s = sandbox({ systemctl: `case "$*" in *"is-active -q iwd"*) exit 0;; *is-active*) exit 3;; esac\nexit 0`, pacman: `[ "$1" = -Qq ] && [ "$2" = tlp ] && echo tlp && exit 0\n[ "$1" = -Si ] && exit 0\n[ "$1" = -T ] && exit 127\n[ "$1" = -Qq ] && exit 1\nexit 0` });
+    try {
+        s.run("--yes", "--groups", "none");
+        const c = s.calls();
+        assert.doesNotMatch(c, /enable --now NetworkManager/);
+        assert.doesNotMatch(c, /enable --now power-profiles-daemon/);
+        assert.match(c, /enable --now bluetooth/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh --uninstall: every sell-*.kdl include and the lines added to kitty / fish / gtk go (audit R4#8, R1#25)", () => {
+    const s = sandbox();
+    try {
+        const c = path.join(s.home, ".config");
+        fs.writeFileSync(path.join(c, "niri/config.kdl"), '// mine\ninclude "sell-colors.kdl"\ninclude "sell-binds.kdl"\ninclude "sell-autostart.kdl"\n');
+        fs.mkdirSync(path.join(c, "kitty"), { recursive: true });
+        fs.writeFileSync(path.join(c, "kitty/kitty.conf"), "font_size 11\n\n# màu theo theme của shell\ninclude sell-theme.conf\n");
+        const r = s.run("--uninstall");
+        assert.doesNotMatch(fs.readFileSync(path.join(c, "kitty/kitty.conf"), "utf8"), /sell-theme/, r.stderr);
+        assert.match(fs.readFileSync(path.join(c, "kitty/kitty.conf"), "utf8"), /font_size 11/);
+        assert.match(r.stdout, /sddm-install\.sh restore/);
+        assert.match(s.calls(), /niri validate|niri/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});

@@ -1,0 +1,382 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Wayland._BackgroundEffect
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import "../../lib/settingsindex.js" as SI
+import "pages"
+
+// Settings drawer (like the AI panel): slides out of the right screen edge, full height,
+// with a navigation rail.
+PanelWindow {
+    id: win
+
+    property int page: 0
+    readonly property var pages: [
+        { label: "Chung", icon: "settings_suggest", comp: generalC },
+        { label: "Giao diện", icon: "palette", comp: appearanceC },
+        { label: "Ứng dụng & con trỏ", icon: "format_paint", comp: lookC },
+        { label: "Hình nền", icon: "wallpaper", comp: wallpaperC },
+        { label: "Thanh trạng thái", icon: "toolbar", comp: barC },
+        { label: "Dock & màn hình nền", icon: "dock_to_bottom", comp: dockC },
+        { label: "Trình mở ứng dụng", icon: "search", comp: launcherC },
+        { label: "Âm thanh", icon: "volume_up", comp: audioC },
+        { label: "Mạng & Bluetooth", icon: "wifi", comp: networkC },
+        { label: "Màn hình", icon: "monitor", comp: displayC },
+        { label: "Bàn phím & chuột", icon: "keyboard", comp: inputC },
+        { label: "Phím tắt", icon: "keyboard_command_key", comp: keysC },
+        { label: "Cửa sổ", icon: "select_window", comp: windowsC },
+        { label: "Thông báo & Nguồn", icon: "notifications", comp: notifC },
+        { label: "Ứng dụng mặc định", icon: "apps", comp: appsC },
+        { label: "Ngày giờ & khởi động", icon: "event", comp: systemC },
+        { label: "Đăng nhập", icon: "login", comp: loginC },
+        { label: "Trợ lý AI", icon: "smart_toy", comp: aiC },
+        { label: "Công cụ dòng lệnh", icon: "terminal", comp: cliC },
+        { label: "Giới thiệu", icon: "info", comp: aboutC }
+    ]
+
+    // small headers in the navigation rail, before these pages (index → header)
+    readonly property var railGroups: {
+        const g = {}, at = c => pages.findIndex(p => p.comp === c);
+        g[at(appearanceC)] = I18n.tr("Cá nhân hoá");
+        g[at(audioC)] = I18n.tr("Hệ thống");
+        g[at(aiC)] = I18n.tr("Nâng cao");
+        return g;
+    }
+
+    readonly property bool open: ShellState.settingsOpen
+    readonly property string focusedOutput: Niri.focusedOutput ?? ""
+    // The screen is chosen when the window opens and kept while it is visible: with
+    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
+    property string pinnedOutput: ""
+    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
+    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    visible: open || card.shown
+    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
+    color: "transparent"
+    WlrLayershell.namespace: "sell-settings"
+    WlrLayershell.layer: FilePicker.busy ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers); under the windows while a file dialog is open
+    WlrLayershell.keyboardFocus: open && !FilePicker.busy ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
+    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
+    Region {
+        id: cardBlur
+        // the panel plus the bar strips merged into it, blurred as one surface
+        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
+        Region { x: card.stripX0; y: 0; width: Math.max(0, card.stripX1 - card.stripX0); height: card.merging ? card.clearTop : 0 }
+    }
+    anchors { top: true; bottom: true; left: true; right: true }
+    // Settings search
+    readonly property var results: SI.search(search.text, x => I18n.tr(x))
+    property string target: ""          // row title to scroll to after a jump
+    function goTo(r: var): void {
+        const i = pages.findIndex(p => p.label === r.page);
+        if (i < 0) return;
+        target = r.title === r.page ? "" : r.title;
+        revealTries = 0; revealRetry.stop();
+        search.text = "";
+        if (page === i) revealTarget(); else page = i;
+    }
+    // scroll the page to the first item whose title/text is the target, and flash it
+    // (rows of embedded pages appear only after they read their file: try again for a moment)
+    property int revealTries: 0
+    function scrollToHit(hit: var): void {
+        const y = hit.mapToItem(loader.item, 0, 0).y;
+        flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, y - 40));
+    }
+    Timer { id: settle; property var hit: null; interval: 600; onTriggered: if (hit) win.scrollToHit(hit) }
+    Timer { id: revealRetry; interval: 150; onTriggered: win.revealTarget() }
+    // the item titled `want` even when hidden (rows in a closed tab)
+    function findAny(it: var, want: string, wantTr: string): var {
+        for (const c of it?.children ?? []) {
+            if (c.title === want || c.title === wantTr || ((c.text === want || c.text === wantTr) && c.font)) return c;
+            const r = findAny(c, want, wantTr);
+            if (r) return r;
+        }
+        return null;
+    }
+    // open every SettingTabs tab on the way from `item` up to the page; true when one changed
+    function openTabOf(item: var): bool {
+        let changed = false;
+        for (let x = item; x && x !== loader.item; x = x.parent) {
+            const p = x.parent, host = p?.parent;
+            if (host?.isSettingTabs && p === host.stackItem) {
+                const i = host.pageIndex(x);
+                if (host.tabs[i]?.visible === false) return false;      // a hidden tab (e.g. Bộ gõ without fcitx5)
+                if (i >= 0 && host.current !== i) { host.current = i; changed = true; }
+            }
+        }
+        return changed;
+    }
+    function revealTarget(): void {
+        const want = target, wantTr = I18n.tr(target);   // rows show the translated title
+        if (!want || !loader.item) { target = ""; return; }
+        const find = it => {
+            for (const c of it.children ?? []) {
+                if ((c.title === want || c.title === wantTr || ((c.text === want || c.text === wantTr) && c.font)) && c.visible) return c;
+                const r = find(c);
+                if (r) return r;
+            }
+            return null;
+        };
+        const hit = find(loader.item);
+        // not shown: maybe in a tab that isn't open (SettingTabs) — open it, then look again
+        if (!hit && openTabOf(findAny(loader.item, want, wantTr))) { revealRetry.restart(); return; }
+        if (!hit) {
+            if (++revealTries < 15) revealRetry.restart(); else { target = ""; revealTries = 0; }
+            return;
+        }
+        target = ""; revealTries = 0;
+        // a tab's own chip (a section shown as a tab): open that tab
+        for (let x = hit; x && x !== loader.item; x = x.parent) {
+            const host = x.parent?.parent;
+            if (host?.isSettingTabs && x.parent !== host.stackItem && x.index !== undefined) { host.current = x.index; break; }
+        }
+        scrollToHit(hit);
+        settle.hit = hit; settle.restart();    // rows above may still be filling in: scroll again then
+        flash.target = hit;
+        flash.restart();
+    }
+    SequentialAnimation {
+        id: flash
+        property var target: null
+        loops: 2
+        NumberAnimation { target: flash.target; property: "opacity"; to: 0.35; duration: 160 }
+        NumberAnimation { target: flash.target; property: "opacity"; to: 1; duration: 220 }
+    }
+    function jumpToRequested(): void {
+        if (!ShellState.settingsPage) return;
+        // "Page" or "Page › Row title" (IPC: shell settingsPage)
+        const parts = ShellState.settingsPage.split(" › ");
+        ShellState.settingsPage = "";
+        goTo({ page: parts[0], title: parts[1] || parts[0] });
+    }
+    onOpenChanged: {
+        if (open) {
+            jumpToRequested(); Sounds.play("swoosh"); ShellState.close();
+            if (ShellState.settingsQuery) { search.text = ShellState.settingsQuery; ShellState.settingsQuery = ""; }
+        } else search.text = "";
+    }
+    Connections {
+        target: ShellState
+        function onSettingsPageChanged() { if (win.open) win.jumpToRequested(); }
+        function onSettingsQueryChanged() { if (win.open && ShellState.settingsQuery) { search.text = ShellState.settingsQuery; ShellState.settingsQuery = ""; } }
+        // Another drawer opening closes Settings (one drawer at a time).
+        function onOpenPanelChanged() { if (ShellState.openPanel !== "") ShellState.settingsOpen = false; }
+    }
+
+    Shortcut { sequence: "Escape"; enabled: win.open; onActivated: ShellState.settingsOpen = false }
+    MouseArea { anchors.fill: parent; enabled: win.open && !FilePicker.busy; onClicked: ShellState.settingsOpen = false }   // (a file dialog open: never closes)
+
+    EdgePanel {
+        id: card
+        edges: ["top", "right", "bottom"]
+        from: "right"
+        open: win.open
+        padding: 0
+        panelWidth: Math.min(width - 80, 1080)
+        panelHeight: height
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // Navigation rail: same surface as the drawer, separated by a hairline (no pasted-on block)
+        Item {
+            Layout.fillHeight: true
+            Layout.preferredWidth: 250
+            Rectangle {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.topMargin: Theme.padding.extraLarge
+                anchors.bottomMargin: Theme.padding.extraLarge
+                width: 1
+                color: Theme.colors.m3outlineVariant
+                opacity: 0.6
+            }
+
+            // Scrolls when the pages don't fit (short screens).
+            Flickable {
+                id: railFlick
+                anchors.fill: parent
+                anchors.margins: Theme.padding.large
+                contentHeight: railCol.implicitHeight
+                interactive: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
+            ColumnLayout {
+                id: railCol
+                width: railFlick.width
+                spacing: 2
+                StyledText { text: I18n.tr("Cài đặt"); size: "large"; font.weight: Font.Bold; Layout.bottomMargin: Theme.spacing.small; Layout.leftMargin: Theme.padding.normal }
+                // Search every setting (all pages); results replace the page until cleared
+                SearchField {
+                    id: search
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: Theme.spacing.normal
+                    implicitHeight: 40
+                    placeholder: I18n.tr("Tìm cài đặt…")
+                    field.Keys.onPressed: e => {
+                        if (e.key === Qt.Key_Escape && search.text !== "") { search.text = ""; e.accepted = true; }
+                        else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && win.results.length) { win.goTo(win.results[0]); e.accepted = true; }
+                    }
+                }
+                Repeater {
+                    model: win.pages
+                    StyledRect {
+                        required property var modelData
+                        required property int index
+                        readonly property bool sel: win.page === index
+                        readonly property string group: win.railGroups[index] ?? ""
+                        Layout.fillWidth: true
+                        Layout.topMargin: group ? groupLabel.implicitHeight + Theme.spacing.normal : 0
+                        StyledText {
+                            id: groupLabel
+                            visible: parent.group !== ""
+                            anchors.bottom: parent.top; anchors.bottomMargin: 4
+                            x: Theme.padding.large
+                            text: parent.group
+                            size: "small"; font.weight: Font.DemiBold
+                            color: Theme.colors.m3primary
+                        }
+                        implicitHeight: 42
+                        radius: Theme.rounding.full
+                        color: sel ? Theme.tint(Theme.colors.m3secondaryContainer) : "transparent"
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Theme.padding.large
+                            spacing: Theme.spacing.normal
+                            MaterialIcon { icon: parent.parent.modelData.icon; fill: parent.parent.sel ? 1 : 0; font.pixelSize: Theme.fontSize.large; color: parent.parent.sel ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurfaceVariant }
+                            StyledText { Layout.fillWidth: true; text: I18n.tr(parent.parent.modelData.label); font.weight: parent.parent.sel ? Font.DemiBold : Font.Normal; color: parent.parent.sel ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurface }
+                        }
+                        StateLayer { radius: parent.radius; onActivated: { Sounds.play("tick"); win.page = parent.index; } }
+                    }
+                }
+            }
+            }
+        }
+
+        // Search results (while typing)
+        Flickable {
+            id: resFlick
+            visible: search.text.trim() !== ""
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentHeight: resCol.implicitHeight + Theme.padding.extraLarge * 2
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ColumnLayout {
+                id: resCol
+                x: Theme.padding.extraLarge; y: Theme.padding.extraLarge
+                width: resFlick.width - Theme.padding.extraLarge * 2
+                spacing: 4
+                StyledText { text: win.results.length ? win.results.length + I18n.tr(" kết quả cho “") + search.text.trim() + "”" : I18n.tr("Không thấy cài đặt nào khớp"); color: Theme.colors.m3onSurfaceVariant; Layout.bottomMargin: 6 }
+                Repeater {
+                    model: win.results
+                    StyledRect {
+                        id: res
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: rl.implicitHeight + 16
+                        radius: Theme.rounding.normal
+                        color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                        RowLayout {
+                            id: rl
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: 14; anchors.rightMargin: 14
+                            spacing: 12
+                            MaterialIcon { icon: res.modelData.icon; color: Theme.colors.m3primary; font.pixelSize: Theme.fontSize.large }
+                            ColumnLayout {
+                                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 0
+                                StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.title); font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+                                StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.page) + (res.modelData.section ? " › " + I18n.tr(res.modelData.section) : "") + (res.modelData.desc ? " · " + I18n.tr(res.modelData.desc) : ""); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
+                            }
+                            MaterialIcon { icon: "arrow_forward"; color: Theme.colors.m3onSurfaceVariant }
+                        }
+                        StateLayer { radius: res.radius; onActivated: win.goTo(res.modelData) }
+                    }
+                }
+            }
+        }
+
+        // config.json can't be read: nothing changed here is saved until it is fixed
+        StyledRect {
+            visible: Config.parseError
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.padding.extraLarge
+            Layout.rightMargin: Theme.padding.extraLarge
+            Layout.topMargin: Theme.padding.large
+            implicitHeight: errRow.implicitHeight + Theme.padding.normal * 2
+            radius: Theme.rounding.normal
+            color: Theme.colors.m3errorContainer
+            RowLayout {
+                id: errRow
+                anchors.fill: parent
+                anchors.margins: Theme.padding.normal
+                spacing: Theme.spacing.normal
+                MaterialIcon { icon: "error"; fill: 1; color: Theme.colors.m3onErrorContainer }
+                StyledText {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: Theme.colors.m3onErrorContainer
+                    text: I18n.tr("config.json bị lỗi cú pháp — thay đổi ở đây chưa được lưu. Sửa file, hoặc đặt lại mặc định (bản lỗi được giữ lại bên cạnh).") + (Config.errorText ? "\n" + Config.errorText : "")
+                }
+                Chip { text: I18n.tr("Mở file"); icon: "edit_document"; onClicked: Quickshell.execDetached(["xdg-open", Paths.configFile]) }
+                Chip { text: I18n.tr("Đặt lại mặc định"); icon: "restart_alt"; onClicked: Config.resetBroken() }
+            }
+        }
+
+        // Page
+        Flickable {
+            id: flick
+            visible: !resFlick.visible
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentHeight: loader.height + Theme.padding.extraLarge * 2
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Qt.alpha(Theme.colors.m3onSurface, 0.35) } background: null }
+
+            Loader {
+                id: loader
+                x: Theme.padding.extraLarge
+                y: Theme.padding.extraLarge
+                width: flick.width - Theme.padding.extraLarge * 2
+                sourceComponent: win.pages[win.page].comp
+                active: win.visible            // a closed Settings keeps no page (and its processes) alive
+                // the page is exactly as wide as the view (wide children wrap/shrink, never overflow)
+                onLoaded: { flick.contentY = 0; item.width = Qt.binding(() => loader.width); if (win.target) Qt.callLater(win.revealTarget); }
+            }
+        }
+    }
+
+    }
+
+    Component { id: appearanceC; AppearancePage {} }
+    Component { id: wallpaperC; WallpaperPage {} }
+    Component { id: lookC; LookPage {} }
+    Component { id: barC; BarPage {} }
+    Component { id: dockC; DockDesktopPage {} }
+    Component { id: audioC; AudioPage {} }
+    Component { id: networkC; NetworkPage {} }
+    Component { id: displayC; DisplayPage {} }
+    Component { id: inputC; InputPage {} }
+    Component { id: windowsC; WindowsPage {} }
+    Component { id: notifC; NotifPowerPage {} }
+    Component { id: appsC; AppsPage {} }
+    Component { id: launcherC; LauncherPage {} }
+    Component { id: generalC; GeneralPage {} }
+    Component { id: cliC; CliPage {} }
+    Component { id: systemC; SystemPage {} }
+    Component { id: loginC; LoginPage {} }
+    Component { id: aiC; AiPage {} }
+    Component { id: keysC; ShortcutsPage {} }
+    Component { id: aboutC; AboutPage {} }
+}

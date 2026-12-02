@@ -1,0 +1,264 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Wayland._BackgroundEffect
+import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+
+// Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
+PanelWindow {
+    id: win
+
+    readonly property bool open: ShellState.openPanel === "syspanel"
+    readonly property string focusedOutput: Niri.focusedOutput ?? ""
+    // The screen is chosen when the window opens and kept while it is visible: with
+    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
+    property string pinnedOutput: ""
+    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
+    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    property string page: "main" // main (system) | notifs | wifi | bluetooth  (sound: the network popup's tab)
+    function close(): void { ShellState.close(); }
+
+    onOpenChanged: if (open) {
+        // (the sound page moved to the network popup's tab: send it there)
+        if (ShellState.syspanelPage === "audio") { Qt.callLater(() => ShellState.openNetwork("audio")); return; }
+        page = ShellState.syspanelPage || "main";
+        Sounds.play("swoosh");
+    }
+
+    visible: open || card.shown
+    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
+    color: "transparent"
+    WlrLayershell.namespace: "sell-syspanel"
+    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
+    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
+    Region {
+        id: cardBlur
+        // the panel plus the bar strips merged into it, blurred as one surface
+        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
+        Region { x: card.stripX0; y: 0; width: Math.max(0, card.stripX1 - card.stripX0); height: card.merging ? card.clearTop : 0 }
+    }
+    anchors { top: true; bottom: true; left: true; right: true }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: win.close()
+    }
+    Shortcut {
+        sequence: "Escape"
+        onActivated: win.close()
+    }
+
+    EdgePanel {
+        id: card
+        edges: ["top", "right"]
+        from: "right"
+        open: win.open
+        padding: 0
+        panelWidth: 420
+        panelHeight: Math.min(height - 40, content.implicitHeight + Theme.padding.large * 2)
+
+
+        Flickable {
+            anchors.fill: parent
+            anchors.margins: Theme.padding.large
+            contentHeight: content.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
+            ColumnLayout {
+                id: content
+                width: parent.width
+                spacing: Theme.spacing.large
+
+                // Header
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" || win.page === "notifs"
+                    spacing: Theme.spacing.normal
+
+                    Avatar { size: 44 }
+                    ColumnLayout {
+                        spacing: 0
+                        StyledText { text: Paths.displayName; font.weight: Font.DemiBold; size: "larger" }
+                        StyledText { text: Theme.fmtDate(new Date(), "dddd, dd/MM/yyyy"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                    }
+                    Item { Layout.fillWidth: true }   // the three buttons sit on the right edge
+                    IconButton { icon: "screenshot_region"; padding: 6; onClicked: Screenshot.later("region") }
+                    IconButton { icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsOpen = true; } }
+                    IconButton { icon: "power_settings_new"; type: "tonal"; padding: 6; onClicked: ShellState.toggle("session", "") }
+                }
+
+                // Control centre sub-tabs: notifications / system
+                StyledRect {
+                    visible: win.page === "main" || win.page === "notifs"
+                    Layout.fillWidth: true
+                    implicitHeight: 40
+                    radius: Theme.rounding.full
+                    color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        spacing: 4
+                        Repeater {
+                            model: [{ p: "notifs", t: I18n.tr("Thông báo"), i: "notifications" }, { p: "main", t: I18n.tr("Hệ thống"), i: "tune" }]
+                            StyledRect {
+                                id: tabBtn
+                                required property var modelData
+                                readonly property bool sel: win.page === modelData.p
+                                readonly property int badge: modelData.p === "notifs" ? Notifs.history.length : 0
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                radius: Theme.rounding.full
+                                color: sel ? Theme.colors.m3primary : "transparent"
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                RowLayout {
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    MaterialIcon { icon: tabBtn.modelData.i; fill: tabBtn.sel ? 1 : 0; font.pixelSize: 17; color: tabBtn.sel ? Theme.colors.m3onPrimary : Theme.colors.m3onSurfaceVariant }
+                                    StyledText { text: tabBtn.modelData.t; font.weight: Font.DemiBold; color: tabBtn.sel ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface }
+                                    StyledRect {
+                                        visible: tabBtn.badge > 0
+                                        implicitWidth: Math.max(18, cnt.implicitWidth + 8); implicitHeight: 18; radius: 9
+                                        color: tabBtn.sel ? Theme.colors.m3onPrimary : Theme.colors.m3primary
+                                        StyledText { id: cnt; anchors.centerIn: parent; text: tabBtn.badge > 99 ? "99+" : tabBtn.badge; size: "small"; font.weight: Font.Bold; color: tabBtn.sel ? Theme.colors.m3primary : Theme.colors.m3onPrimary }
+                                    }
+                                }
+                                StateLayer { radius: tabBtn.radius; onActivated: { Sounds.play("tick"); win.page = tabBtn.modelData.p; } }
+                            }
+                        }
+                    }
+                }
+
+                // Back header for detail pages
+                RowLayout {
+                    visible: win.page === "wifi" || win.page === "bluetooth"
+                    IconButton { icon: "arrow_back"; padding: 6; onClicked: win.page = "main" }
+                    StyledText { text: I18n.tr("Quay lại"); color: Theme.colors.m3onSurfaceVariant }
+                }
+
+                // System tab: brightness
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && Brightness.displays.length > 0
+                    spacing: Theme.spacing.small
+                    Repeater {
+                        model: Brightness.displays
+                        SliderRow {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            icon: "brightness_6"
+                            label: modelData.model || modelData.output
+                            value: Math.max(0, Brightness.get(modelData.output)) / 100
+                            onMoved: v => Brightness.set(modelData.output, v * 100, true)
+                        }
+                    }
+                }
+
+                // Quick toggles
+                GridLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "main"
+                    columns: 2
+                    columnSpacing: Theme.spacing.small
+                    rowSpacing: Theme.spacing.small
+
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: Network.kind === "ethernet" ? "lan" : "wifi"
+                        label: Network.kind === "ethernet" ? I18n.tr("Mạng dây") : "Wi-Fi"
+                        sublabel: Network.connected ? Network.ssid : (Network.wifiEnabled ? I18n.tr("Chưa kết nối") : I18n.tr("Tắt"))
+                        checked: Network.kind === "ethernet" ? true : Network.wifiEnabled
+                        hasDetails: true
+                        onToggled: Network.kind === "ethernet" ? ShellState.openNetwork("wifi") : Network.setWifi(!Network.wifiEnabled)
+                        onDetails: { win.close(); ShellState.openNetwork("wifi"); }
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        readonly property var adapter: Bluetooth.defaultAdapter
+                        icon: "bluetooth"
+                        label: "Bluetooth"
+                        sublabel: { const n = Bluetooth.devices.values.filter(d => d.connected); return n.length ? n[0].name : (adapter?.enabled ? I18n.tr("Bật") : I18n.tr("Tắt")); }
+                        checked: adapter?.enabled ?? false
+                        hasDetails: true
+                        onToggled: if (adapter) adapter.enabled = !adapter.enabled
+                        onDetails: { win.close(); ShellState.openNetwork("bluetooth"); }
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: "nightlight"
+                        label: I18n.tr("Ánh sáng đêm")
+                        sublabel: NightLight.enabled ? (NightLight.mode === "always" ? I18n.tr("Luôn bật") : I18n.tr("Theo lịch")) : I18n.tr("Tắt")
+                        checked: NightLight.enabled
+                        onToggled: NightLight.toggle()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: "do_not_disturb_on"
+                        label: I18n.tr("Không làm phiền")
+                        checked: Notifs.dnd
+                        onToggled: Notifs.toggleDnd()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: "coffee"
+                        label: I18n.tr("Giữ màn hình sáng")
+                        checked: Idle.caffeine
+                        onToggled: Idle.caffeine = !Idle.caffeine
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: PowerProfile.available
+                        icon: PowerProfile.icon(PowerProfile.current)
+                        label: I18n.tr("Năng lượng")
+                        sublabel: PowerProfile.label(PowerProfile.current)
+                        checked: PowerProfile.current !== "balanced"
+                        onToggled: PowerProfile.cycle()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: Theme.light ? "light_mode" : "dark_mode"
+                        label: Theme.light ? I18n.tr("Chế độ sáng") : I18n.tr("Chế độ tối")
+                        checked: !Theme.light
+                        onToggled: Config.set("appearance.mode", Theme.light ? "dark" : "light")
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: "colorize"
+                        label: I18n.tr("Lấy màu")
+                        onToggled: Screenshot.later("color")
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: Recorder.recording ? "stop_circle" : "screen_record"
+                        label: Recorder.recording ? I18n.tr("Dừng quay") : I18n.tr("Quay màn hình")
+                        sublabel: Recorder.available ? (Recorder.recording ? I18n.tr("Đang quay…") : I18n.tr("Toàn màn hình")) : I18n.tr("Cần wf-recorder")
+                        checked: Recorder.recording
+                        onToggled: { if (!Recorder.available) return; if (!Recorder.recording) ShellState.close(); Recorder.toggle("screen"); }
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Recorder.available && !Recorder.recording
+                        icon: "crop_free"
+                        label: I18n.tr("Quay một vùng")
+                        onToggled: { ShellState.close(); Recorder.toggle("region"); }
+                    }
+                }
+
+
+                NotificationHistory {
+                    Layout.fillWidth: true
+                    visible: win.page === "notifs"
+                }
+            }
+        }
+    }
+}

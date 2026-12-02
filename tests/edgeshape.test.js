@@ -1,0 +1,144 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const E = require("../lib/edgeshape.js");
+
+test("free panel: four convex corners", () => {
+  const p = E.path(100, 50, 10, {});
+  assert.equal((p.match(/A/g) || []).length, 4);
+  assert.match(p, /^M 10 0 /);
+  assert.ok(p.trim().endsWith("Z"));
+  assert.ok(!p.includes("-10"));
+});
+
+test("top-attached panel: concave ears outside the box on the top edge", () => {
+  const p = E.path(100, 50, 10, { top: true });
+  assert.match(p, /^M -10 0 /);          // left ear starts outside
+  assert.match(p, /L 110 0 A 10 10 0 0 0 100 10/); // right ear
+  assert.match(p, /A 10 10 0 0 1 90 50/); // convex bottom-right
+});
+
+test("corner panel (top+right): square top-right, ears on the other ends", () => {
+  const p = E.path(100, 50, 10, { top: true, right: true });
+  assert.match(p, /L 100 0 /);            // square corner
+  assert.match(p, /L 100 60 A 10 10 0 0 0 90 50/); // ear down the right edge
+  assert.match(p, /^M -10 0 /);           // ear along the top edge
+});
+
+test("radius is clamped to half the smallest side", () => {
+  const p = E.path(30, 20, 50, {});
+  assert.match(p, /A 10 10/);
+});
+
+test("frame path draws outer rect and rounded inner hole", () => {
+  const p = E.frame(1000, 600, { top: 40, right: 8, bottom: 8, left: 8 }, 20);
+  assert.match(p, /^M 0 0 L 1000 0 L 1000 600 L 0 600 Z/);
+  assert.match(p, /M 28 40 /);
+  assert.equal((p.match(/A/g) || []).length, 4);
+});
+
+test("screenInsets: framed screens keep insets, others get zero", () => {
+    const ins = { top: 40, bottom: 8, left: 8, right: 8 };
+    assert.deepEqual(E.screenInsets(ins, [], "DP-1"), ins);
+    assert.deepEqual(E.screenInsets(ins, ["DP-1"], "DP-1"), ins);
+    assert.deepEqual(E.screenInsets(ins, ["DP-1"], "DP-3"), { top: 0, bottom: 0, left: 0, right: 0 });
+    assert.deepEqual(E.screenInsets(ins, null, "DP-3"), ins);
+    assert.deepEqual(E.screenInsets(ins, ["DP-1"], ""), ins); // unknown screen: keep frame insets
+});
+
+test("frame without side/bottom border: only corners under the bar are rounded", () => {
+    const p = E.frame(1000, 600, { top: 40, right: 0, bottom: 0, left: 0 }, 20);
+    const arcs = (p.match(/A /g) || []).length;
+    assert.equal(arcs, 2);                 // two corners under the top bar
+    assert.ok(p.includes("L 1000 600"));  // bottom-right corner is square
+    assert.ok(p.includes("L 0 600"));     // bottom-left corner is square
+});
+
+test("screenInsets / screenAllowed accept a single screen name string", () => {
+    const ins = { top: 40, bottom: 0, left: 0, right: 0 };
+    assert.deepEqual(E.screenInsets(ins, "DP-1", "DP-3"), { top: 0, bottom: 0, left: 0, right: 0 });
+    assert.deepEqual(E.screenInsets(ins, "DP-1", "DP-1"), ins);
+    assert.equal(E.screenAllowed("DP-1", "DP-1"), true);
+    assert.equal(E.screenAllowed("DP-1", "P-1"), false);
+    assert.equal(E.screenAllowed([], "X"), true);
+});
+
+test("skylineProfile: union of top-attached spans, max depth, gaps split components", () => {
+    const p = E.skylineProfile([{ x0: 100, x1: 300, d: 40 }, { x0: 200, x1: 400, d: 200 }, { x0: 600, x1: 700, d: 40 }]);
+    assert.deepEqual(p, [
+        [{ x0: 100, x1: 200, d: 40 }, { x0: 200, x1: 400, d: 200 }],
+        [{ x0: 600, x1: 700, d: 40 }]
+    ]);
+    assert.deepEqual(E.skylineProfile([]), []);
+    assert.deepEqual(E.skylineProfile([{ x0: 5, x1: 5, d: 10 }, { x0: 0, x1: 10, d: 0 }]), []);
+});
+
+test("skylinePath: ears flare along the top edge, steps are rounded, one subpath per component", () => {
+    const W = 1000, H = 600;
+    const p = E.skylinePath([{ x0: 100, x1: 300, d: 40 }, { x0: 200, x1: 400, d: 200 }, { x0: 600, x1: 700, d: 40 }], W, H, 20);
+    assert.equal((p.match(/M /g) || []).length, 2);
+    assert.ok(p.startsWith("M 80 0"));             // left ear starts beyond x=100 on the top edge
+    assert.ok(p.includes("Q 400 0 420 0"));          // right ear of the first component flares to x=420
+    assert.ok(p.includes("Q 200 40"));               // concave fillet at the depth step
+    assert.ok(!/NaN/.test(p));
+});
+
+test("skylinePath: attached to the right screen edge → no ear past the edge, flare down the edge", () => {
+    const p = E.skylinePath([{ x0: 600, x1: 1000, d: 300 }], 1000, 600, 20);
+    assert.ok(p.includes("Q 1000 300 1000 320"));   // flare along the right edge below the panel
+    assert.ok(!p.includes("1020"));
+});
+
+test("skylinePath: full-height panel flares along the bottom edge", () => {
+    const p = E.skylinePath([{ x0: 0, x1: 400, d: 600 }], 1000, 600, 20);
+    assert.ok(p.includes("L 420 600 Q 400 600 400 580"));
+});
+
+test("barEdge: unknown positions fall back to top; left/right are vertical", () => {
+  assert.equal(E.barEdge("left"), "left");
+  assert.equal(E.barEdge("right"), "right");
+  assert.equal(E.barEdge("bottom"), "bottom");
+  assert.equal(E.barEdge("nope"), "top");
+  assert.equal(E.barEdge(undefined), "top");
+});
+
+test("barInsets: the band goes on the bar's edge, the frame border on the others", () => {
+  assert.deepEqual(E.barInsets("top", 36, 0), { top: 36, bottom: 0, left: 0, right: 0 });
+  assert.deepEqual(E.barInsets("bottom", 36, 4), { top: 4, bottom: 36, left: 4, right: 4 });
+  assert.deepEqual(E.barInsets("left", 40, 4), { top: 4, bottom: 4, left: 40, right: 4 });
+  assert.deepEqual(E.barInsets("right", 40, 0), { top: 0, bottom: 0, left: 0, right: 40 });
+  assert.deepEqual(E.barInsets("bogus", 30, 0), { top: 30, bottom: 0, left: 0, right: 0 });
+});
+
+test("blurPieces: panel corners square where attached, ears match path()'s concave arcs", () => {
+  // bottom-attached (launcher): bottom corners square, ears flare left/right along the bottom
+  let b = E.blurPieces(200, 100, 20, { bottom: true });
+  assert.deepEqual(b.radii, { tl: 20, tr: 20, br: 0, bl: 0 });
+  assert.deepEqual(b.ears, [
+    { x: 200, y: 80, w: 20, h: 20, cx: 220, cy: 80 },   // BR "h": rect [w,w+r]×[h-r,h], circle at (w+r, h-r)
+    { x: -20, y: 80, w: 20, h: 20, cx: -20, cy: 80 }    // BL "h"
+  ]);
+  // the ear rect touches the path's arc endpoints
+  const p = E.path(200, 100, 20, { bottom: true });
+  assert.match(p, /L 200 80 A 20 20 0 0 0 220 100/);
+  // top+left corner panel (AI): TL square, TR "h" ear to the right, BL "v" ear below
+  b = E.blurPieces(300, 400, 20, { top: true, left: true });
+  assert.deepEqual(b.radii, { tl: 0, tr: 0, br: 20, bl: 0 });
+  assert.deepEqual(b.ears, [
+    { x: 300, y: 0, w: 20, h: 20, cx: 320, cy: 20 },
+    { x: 0, y: 400, w: 20, h: 20, cx: 20, cy: 420 }
+  ]);
+  // free panel: four round corners, no ears; radius clamped to half the size
+  b = E.blurPieces(30, 30, 40, {});
+  assert.deepEqual(b.radii, { tl: 15, tr: 15, br: 15, bl: 15 });
+  assert.deepEqual(b.ears, []);
+  // top+left+bottom (AI full height): left corners square, ears to the right top and bottom
+  b = E.blurPieces(300, 800, 20, { top: true, left: true, bottom: true });
+  assert.deepEqual(b.radii, { tl: 0, tr: 0, br: 0, bl: 0 });
+  assert.equal(b.ears.length, 2);
+});
+
+test("allowedScreens: the chosen screens, or every screen when none of them is connected (audit R3#8)", () => {
+    assert.deepEqual(E.allowedScreens(["DP-1"], ["DP-1", "eDP-1"]), ["DP-1"]);
+    assert.deepEqual(E.allowedScreens(["DP-1"], ["eDP-1"]), ["eDP-1"]);       // unplugged: never no bar at all
+    assert.deepEqual(E.allowedScreens([], ["eDP-1", "DP-2"]), ["eDP-1", "DP-2"]);
+});

@@ -1,0 +1,208 @@
+#!/usr/bin/env bash
+# Cài Hoàng Đức Sell (qs -c hoangducdt) trên CachyOS / Arch:
+#   1. gói bắt buộc (packages/required.txt) + nhóm tuỳ chọn (packages/optional.txt)
+#      — repo chính thức qua pacman; gói không có trong repo qua paru (AUR helper của hệ thống)
+#   2. symlink ~/.config/quickshell/hoangducdt → repo (scripts/link.sh)
+#   3. niri tự chạy shell: ~/.config/niri/sell-autostart.kdl + include (scripts/niri-include.sh:
+#      sao lưu config.kdl, kiểm tra bằng niri validate, hỏng thì trả lại bản cũ)
+#   4. bật dịch vụ (hỏi trước): NetworkManager, bluetooth, power-profiles-daemon — bỏ qua khi máy đã
+#      dùng iwd / systemd-networkd, hay tlp / auto-cpufreq
+#
+#   install.sh [--yes] [--groups a,b|all|none] [--link-only] [--no-services] [--dry-run] [--progress]
+#   install.sh --uninstall          bỏ symlink, mọi include "sell-*.kdl", các dòng đã thêm vào
+#                                   kitty/gtk/fish (không gỡ gói; SDDM/Plymouth: lệnh in ra cuối)
+#   install.sh --list required|groups|<nhóm>
+# --progress: thêm dòng "@progress <bước> <tổng> <mô tả>" cho bộ cài đồ hoạ (hoangducdt-dot).
+set -uo pipefail
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+REQ_MISSING=() NIRI_WARN=""
+YES=0 DRY=0 LINK_ONLY=0 SERVICES=1 PROGRESS=0 SEL_GROUPS="" MODE=install LIST=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --yes|-y) YES=1 ;;
+        --dry-run|-n) DRY=1 ;;
+        --link-only) LINK_ONLY=1 ;;
+        --no-services) SERVICES=0 ;;
+        --progress) PROGRESS=1 ;;
+        --groups) SEL_GROUPS="${2:-}"; shift ;;
+        --uninstall) MODE=uninstall ;;
+        --list) MODE=list; LIST="${2:-}"; shift ;;
+        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        *) echo "install.sh: tuỳ chọn lạ: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+pkgs() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$repo/packages/required.txt" | grep -v '^[[:space:]]*$' | awk '{print $1}'; }
+groups() {
+    # name<TAB>package count<TAB>description
+    awk '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); d=a[2]; gsub(/^[ \t]+|[ \t]+$/,"",d); order[++k]=n; desc[n]=d; cnt[n]=0; next }
+         /^#/ || /^[ \t]*$/ { next } { cnt[n]++ }
+         END { for (i=1;i<=k;i++) printf "%s\t%d\t%s\n", order[i], cnt[order[i]], desc[order[i]] }' "$repo/packages/optional.txt"; }
+group_pkgs() { awk -v g="$1" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt"; }
+
+case "$MODE" in
+list)
+    case "$LIST" in required) pkgs ;; groups) groups ;; *) group_pkgs "$LIST" ;; esac
+    exit 0 ;;
+esac
+
+step=0 total=1
+say() { echo "==> $*"; }
+progress() { step=$((step + 1)); [ "$PROGRESS" = 1 ] && echo "@progress $step $total $*"; say "$*"; }
+run() { if [ "$DRY" = 1 ]; then echo "[dry-run] $*"; else "$@"; fi; }
+ask() { [ "$YES" = 1 ] && return 0; read -r -p "$1 [y/N] " a; [[ "$a" =~ ^[yYcC] ]]; }
+
+# a config's lines (app-cfg-write.sh kind $1, file $2) without the ones matching $3 (ERE), written back only when something changed;
+# the line before a removed one goes too when it is the shell's marker comment
+strip_lines() {
+    local kind="$1" f="$2" re="$3" tmp
+    [ -f "$f" ] && grep -qE "$re" "$f" || return 0
+    tmp="$(mktemp)"
+    awk -v re="$re" '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) { if (l[i] ~ re) continue; if (l[i] ~ /^# màu theo theme của shell/ && i < NR && l[i + 1] ~ re) continue; print l[i] } }' "$f" > "$tmp"
+    if [ "$DRY" = 1 ]; then echo "[dry-run] bỏ dòng của shell khỏi $f"; rm -f "$tmp"; return 0; fi
+    bash "$repo/scripts/app-cfg-write.sh" "$kind" < "$tmp" || echo "Cảnh báo: không sửa được $f" >&2
+    rm -f "$tmp"
+}
+
+if [ "$MODE" = uninstall ]; then
+    say "Bỏ symlink ~/.config/quickshell/hoangducdt"
+    [ -L "$cfg/quickshell/hoangducdt" ] && run rm -f "$cfg/quickshell/hoangducdt"
+    if [ -f "$cfg/niri/config.kdl" ] && grep -q '^[[:space:]]*include "sell-[a-z]*\.kdl"' "$cfg/niri/config.kdl"; then
+        say "Bỏ mọi include sell-*.kdl khỏi niri (sao lưu + kiểm tra hợp lệ)"
+        tmp="$(mktemp)"
+        grep -v '^[[:space:]]*include "sell-[a-z]*\.kdl"' "$cfg/niri/config.kdl" > "$tmp"
+        [ "$DRY" = 1 ] || bash "$repo/scripts/niri-cfg-write.sh" "$cfg/niri/config.kdl" < "$tmp"
+        rm -f "$tmp"
+    fi
+    say "Bỏ các dòng shell đã thêm vào kitty, GTK, fish"
+    strip_lines kitty "$cfg/kitty/kitty.conf" '^include sell-theme\.conf$'
+    strip_lines gtk3 "$cfg/gtk-3.0/gtk.css" '^@import url\("sell\.css"\);$'
+    strip_lines gtk4 "$cfg/gtk-4.0/gtk.css" '^@import url\("sell\.css"\);$'
+    strip_lines fish "$cfg/fish/config.fish" 'STARSHIP_CONFIG .*hoangducdt'
+    say "Xong. Các gói không bị gỡ; dữ liệu giữ ở ~/.config/hoangducdt, ~/.local/state/hoangducdt (bản sao lưu cấu hình: ~/.local/state/hoangducdt/*-backups)."
+    say "Màn hình đăng nhập / khởi động của shell (nếu đã áp dụng): sudo bash $repo/scripts/sddm-install.sh restore ; sudo plymouth-set-default-theme -R bgrt"
+    exit 0
+fi
+
+command -v pacman >/dev/null || { echo "install.sh: cần pacman (CachyOS / Arch)" >&2; exit 1; }
+# the shell is written for the repo's Quickshell 0.3 (quickshell-git changes its API) and niri 26.04+
+if [ "$(pacman -Qq quickshell-git 2>/dev/null)" = quickshell-git ]; then
+    echo "install.sh: máy đang có quickshell-git — shell cần bản quickshell của repo (0.3). Gỡ trước: sudo pacman -Rdd quickshell-git && sudo pacman -S quickshell" >&2
+    exit 1
+fi
+v="$(qs --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -n1)"
+[ -n "$v" ] && [ "$v" != 0.3 ] && echo "Cảnh báo: Quickshell $v — shell được viết cho 0.3; có thể có lỗi." >&2
+v="$(niri --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -n1)"
+[ -n "$v" ] && [ "${v%%.*}" -lt 26 ] 2>/dev/null && echo "Cảnh báo: niri $v — cần 26.04 trở lên." >&2
+
+# which optional groups
+chosen=()
+if [ "$LINK_ONLY" = 0 ]; then
+    case "$SEL_GROUPS" in
+        all) mapfile -t chosen < <(groups | cut -f1) ;;
+        none) ;;
+        "") while IFS=$'\t' read -r g n d; do ask "Cài nhóm '$g' ($d)?" && chosen+=("$g"); done < <(groups) ;;
+        *) IFS=',' read -r -a chosen <<< "$SEL_GROUPS" ;;
+    esac
+fi
+total=$(( (LINK_ONLY ? 0 : 1 + ${#chosen[@]}) + 2 + SERVICES ))
+[[ " ${chosen[*]} " == *" login "* ]] && total=$((total + 1))
+
+# Repo packages via pacman, the rest via paru. A package already satisfied — by itself or by one
+# that provides it (quickshell-git, matugen-bin, tuned-ppd…) — is skipped: --needed alone compares
+# names, and --noconfirm answers "no" to replacing a conflicting one, failing the whole batch. A
+# batch that still fails goes one by one; the ones that don't install are listed (MISSING).
+MISSING=()
+install_pkgs() {
+    local repo_p=() aur_p=() p
+    for p in "$@"; do
+        pacman -T "$p" >/dev/null 2>&1 && continue
+        if pacman -Si "$p" >/dev/null 2>&1; then repo_p+=("$p"); else aur_p+=("$p"); fi
+    done
+    if [ ${#repo_p[@]} -gt 0 ] && ! run sudo pacman -S --needed --noconfirm "${repo_p[@]}"; then
+        for p in "${repo_p[@]}"; do run sudo pacman -S --needed --noconfirm "$p" || MISSING+=("$p"); done
+    fi
+    if [ ${#aur_p[@]} -gt 0 ]; then
+        if ! command -v paru >/dev/null; then
+            echo "Thiếu paru (AUR) cho: ${aur_p[*]} — cài paru trước (CachyOS: sudo pacman -S paru; Arch: https://github.com/Morganamilo/paru#installation)" >&2
+            MISSING+=("${aur_p[@]}")
+        elif ! run paru -S --needed --noconfirm "${aur_p[@]}"; then
+            for p in "${aur_p[@]}"; do run paru -S --needed --noconfirm "$p" || MISSING+=("$p"); done
+        fi
+    fi
+    [ ${#MISSING[@]} -eq 0 ]
+}
+
+if [ "$LINK_ONLY" = 0 ]; then
+    progress "Cài gói bắt buộc"
+    mapfile -t req < <(pkgs)
+    # a required package missing is reported, but the shell is still linked and set to start
+    install_pkgs "${req[@]}" || echo "Lỗi: chưa cài được gói bắt buộc: ${MISSING[*]} (xem lỗi pacman ở trên)" >&2
+    REQ_MISSING=("${MISSING[@]}"); MISSING=()
+    for g in "${chosen[@]}"; do
+        progress "Cài nhóm $g"
+        mapfile -t gp < <(group_pkgs "$g")
+        [ ${#gp[@]} -gt 0 ] || { echo "Nhóm lạ: $g" >&2; continue; }
+        install_pkgs "${gp[@]}" || echo "Cảnh báo: nhóm $g thiếu: ${MISSING[*]}" >&2
+        MISSING=()
+    done
+fi
+
+# login screen / boot splash: their root steps run root-owned copies of the two scripts, through
+# their own polkit action (Settings never runs "pkexec bash" on a file the user can change)
+if [[ " ${chosen[*]} " == *" login "* ]]; then
+    progress "Trợ giúp hệ thống cho màn đăng nhập / khởi động"
+    run sudo install -Dm755 "$repo/scripts/sddm-install.sh" /usr/lib/hoangducdt/sddm-install
+    run sudo install -Dm755 "$repo/scripts/plymouth-video.sh" /usr/lib/hoangducdt/plymouth-video
+    run sudo install -Dm644 "$repo/packages/polkit/org.hoangducdt.sell.policy" /usr/share/polkit-1/actions/org.hoangducdt.sell.policy
+fi
+
+progress "Liên kết cấu hình (qs -c hoangducdt)"
+run bash "$repo/scripts/link.sh" || exit 1
+
+progress "Cho niri tự chạy shell"
+if [ "$DRY" = 1 ]; then echo "[dry-run] ghi $cfg/niri/sell-autostart.kdl + include"
+else
+    # the fragment always (a config linked in later — e.g. by hoangducdt-dot — includes it already);
+    # the include only into a config that exists
+    mkdir -p "$cfg/niri"
+    # (-n: never a second shell when one already runs)
+    printf '// Hoàng Đức Sell (scripts/install.sh): chạy shell khi niri khởi động\nspawn-at-startup "qs" "-n" "-c" "hoangducdt"\n' > "$cfg/niri/sell-autostart.kdl"
+    # niri not started yet on this account: its own default config first (what niri would write
+    # at its first start), so the shell's includes go into it now
+    # (not when hoangducdt-dot runs this — --progress: it links its own config right after)
+    def="${NIRI_DEFAULT_CONFIG:-/usr/share/doc/niri/default-config.kdl}"
+    if [ ! -f "$cfg/niri/config.kdl" ] && [ -f "$def" ] && [ "$PROGRESS" = 0 ]; then
+        say "Chưa có cấu hình niri — dùng cấu hình mặc định của niri"
+        cp "$def" "$cfg/niri/config.kdl"
+    fi
+    if [ -f "$cfg/niri/config.kdl" ]; then
+        bash "$repo/scripts/niri-include.sh" || NIRI_WARN="chưa thêm được include vào config của niri (xem thông báo trên)"
+    elif [ "$PROGRESS" = 0 ]; then
+        NIRI_WARN="không có ~/.config/niri/config.kdl — đăng nhập niri một lần rồi chạy: $repo/scripts/install.sh --link-only"
+    fi
+fi
+
+if [ "$SERVICES" = 1 ]; then
+    progress "Bật dịch vụ hệ thống"
+    svcs=()
+    # another network manager in charge: NetworkManager would fight it (the network can drop)
+    if systemctl is-active -q iwd 2>/dev/null || systemctl is-active -q systemd-networkd 2>/dev/null; then
+        say "Bỏ qua NetworkManager: máy đang dùng iwd / systemd-networkd (panel Wi-Fi của shell cần NetworkManager)"
+    else svcs+=(NetworkManager); fi
+    svcs+=(bluetooth)
+    if [ "$(pacman -Qq tlp 2>/dev/null)" = tlp ] || [ "$(pacman -Qq auto-cpufreq 2>/dev/null)" = auto-cpufreq ]; then
+        say "Bỏ qua power-profiles-daemon: máy đang dùng tlp / auto-cpufreq"
+    else svcs+=(power-profiles-daemon); fi
+    if ask "Bật các dịch vụ: ${svcs[*]}?"; then
+        for s in "${svcs[@]}"; do run sudo systemctl enable --now "$s" || echo "Cảnh báo: không bật được $s" >&2; done
+    fi
+fi
+# what is still to do, last (not lost in pacman's output)
+rc=0
+if [ ${#REQ_MISSING[@]} -gt 0 ]; then echo; echo "!! Chưa cài được: ${REQ_MISSING[*]} — cài tay rồi chạy lại install.sh" >&2; rc=1; fi
+if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! Shell chưa tự chạy cùng niri: $NIRI_WARN" >&2; rc=1; fi
+[ $rc = 0 ] && say "Xong. Đăng nhập niri (hoặc chạy: qs -n -c hoangducdt)."
+exit $rc

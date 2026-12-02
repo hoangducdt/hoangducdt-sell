@@ -1,0 +1,242 @@
+import QtQuick
+import QtQuick.Layouts
+import QtMultimedia
+import Quickshell
+import Quickshell.Widgets
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import "../../lib/wallpaper.js" as W
+import "../../sddm/hoangducdt/layout.js" as LL
+import "../widgets"
+
+// One screen of the lock screen: Settings → Login's background and widgets (the same layout the
+// SDDM theme draws), the password card wired to Lock (ctl).
+Item {
+    id: root
+
+    required property var ctl
+    property bool preview: false
+    property bool interactive: true          // false: a picture (Settings' layout editor)
+    property var layoutOverride: null        // the editor's draft
+    property string screenName: ""
+    signal closePreview()
+
+    readonly property var opts: LoginTheme.opts
+    readonly property var layout: LL.normalize(layoutOverride ?? opts.layout ?? LL.fromLegacy(opts))
+    // bumped whenever a widget moves or resizes (the editor's handles follow)
+    property int geomRev: 0
+    // a widget's box on this surface (scaled), for the editor's handles
+    function rectOf(id: string): rect {
+        for (let i = 0; i < widgetRep.count; i++) {
+            const it = widgetRep.itemAt(i);
+            if (it && it.w.id === id) {
+                const s = it.scale, cx = it.x + it.width / 2, cy = it.y + it.height / 2;
+                return Qt.rect(cx - it.width * s / 2, cy - it.height * s / 2, it.width * s, it.height * s);
+            }
+        }
+        return Qt.rect(0, 0, 0, 0);
+    }
+    readonly property string bgPath: LoginTheme.bgPath(opts.background, screenName)
+    readonly property string bgKind: W.kind(bgPath) ?? ""
+    readonly property string user: Quickshell.env("USER") ?? ""
+
+    focus: interactive
+    Keys.onEscapePressed: if (root.preview) root.closePreview()
+
+    SystemClock { id: clock; precision: SystemClock.Seconds }
+
+    // ── background ──
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.tint(Theme.colors.m3surface, Qt.alpha(Theme.colors.m3primary, 0.14)) }
+            GradientStop { position: 1; color: Theme.colors.m3surface }
+        }
+    }
+    Image {
+        anchors.fill: parent
+        visible: root.bgKind === "image" || root.bgKind === "video"
+        source: root.bgKind === "image" ? W.fileUrl(root.bgPath) : root.bgKind === "video" ? Thumbs.get(root.bgPath) : ""
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+    }
+    // video backgrounds play: the lock screen a copy at the screen's size, Settings' picture a small
+    // preview clip (only while Settings is open); the still above shows until it starts
+    readonly property real dpr: QsWindow.window?.screen?.devicePixelRatio ?? 1
+    readonly property string videoUrl: bgKind !== "video" ? ""
+        // physical pixels, like the wallpaper: the same scaled copy serves both
+        : interactive ? W.fileUrl(ScaledVideos.get(bgPath, Math.round(width * dpr), Math.round(height * dpr), screenName))
+        : PreviewClips.get(bgPath)
+    Loader {
+        anchors.fill: parent
+        active: root.videoUrl !== "" && root.visible && (root.interactive || ShellState.settingsOpen)
+        sourceComponent: Video {
+            source: root.videoUrl
+            fillMode: VideoOutput.PreserveAspectCrop
+            loops: MediaPlayer.Infinite
+            muted: true
+            autoPlay: true
+        }
+    }
+    Rectangle { anchors.fill: parent; color: "black"; opacity: root.opts.background === "color" ? 0 : root.opts.dim }
+
+    // ── widgets (by id: stable while one moves or changes) ──
+    function tint(c: string): color { return c === "accent" ? Theme.colors.m3primary : c === "white" ? "white" : Theme.colors.m3onSurface; }
+    function halign(a: string): int { return a === "left" ? Text.AlignLeft : a === "right" ? Text.AlignRight : Text.AlignHCenter; }
+    readonly property string idsKey: LL.idsKey(layout)
+    Repeater {
+        id: widgetRep
+        model: JSON.parse(root.idsKey)
+        Loader {
+            id: wl
+            required property string modelData
+            readonly property var wd: LL.find(root.layout, modelData) ?? { id: modelData, type: "text", x: 0.5, y: 0.5, scale: 1, opts: {} }
+            readonly property var p: LL.place(wd, root.width, root.height, width, height)
+            x: p.x
+            y: p.y
+            scale: wd.scale ?? 1
+            transformOrigin: Item.Center
+            // a desktop widget: the same view as on the desktop, in its box
+            readonly property bool desk: LL.isDesk(wd.type)
+            onXChanged: root.geomRev++
+            onYChanged: root.geomRev++
+            onWidthChanged: root.geomRev++
+            onHeightChanged: root.geomRev++
+            onScaleChanged: root.geomRev++
+            sourceComponent: desk ? deskC : (({ date: dateC, card: cardC, buttons: buttonsC })[wd.type] ?? null)
+            property var w: wd
+            property var o: wd.opts ?? ({})
+        }
+    }
+
+    // Desktop widgets (clock, calendar, resources, weather, music…): the desktop's own views.
+    // {hello}/{user}/{name} in a text widget are filled in here.
+    Component {
+        id: deskC
+        WidgetBody {
+            readonly property var w: parent ? parent.w : ({})
+            // its own size (the Loader takes it): the widget's box on this screen
+            width: (w.w ?? 0.2) * root.width
+            height: (w.h ?? 0.2) * root.height
+            wd: ({ type: w.type ?? "", opacity: w.opts?.opacity ?? 1,
+                   options: w.type === "text" ? Object.assign({}, w.opts, { text: LL.fillText(w.opts?.text ?? "", { user: root.user, name: root.ctl.realName || root.user, hello: I18n.tr("Xin chào") }) }) : (w.opts ?? {}) })
+            box: ({ w: width, h: height })
+            live: root.visible
+            corner: LL.cornerOf(w)
+        }
+    }
+    Component {
+        id: dateC
+        StyledText {
+            readonly property var o: parent ? parent.o : ({})
+            text: Theme.fmtDate(clock.date, ({ long: "dddd, dd MMMM", short: "dd/MM", weekday: "dddd", full: "dddd, dd MMMM yyyy" })[o.format] ?? "dddd, dd MMMM")
+            font.pixelSize: o.size ?? 26
+            horizontalAlignment: root.halign(o.align)
+            color: root.tint(o.color)
+        }
+    }
+    Component {
+        id: cardC
+        StyledRect {
+            readonly property var o: parent ? parent.o : ({})
+            width: o.width ?? 380
+            height: col.implicitHeight + 48
+            radius: Theme.rounding.extraLarge
+            color: Qt.alpha(Theme.colors.m3surfaceContainer, (o.opacity ?? 85) / 100)
+            border.width: 1
+            border.color: Qt.alpha(Theme.colors.m3outline, 0.35)
+            ColumnLayout {
+                id: col
+                anchors.centerIn: parent
+                width: parent.width - 48
+                spacing: Theme.spacing.normal
+                Avatar { visible: parent.parent.o.avatar !== false; size: 84; Layout.alignment: Qt.AlignHCenter }
+                StyledText { visible: parent.parent.o.name !== false; Layout.alignment: Qt.AlignHCenter; text: root.ctl.realName || root.user; font.pixelSize: 20; font.weight: Font.DemiBold }
+                StyledRect {
+                    Layout.fillWidth: true
+                    implicitHeight: 48
+                    radius: Theme.rounding.full
+                    color: Qt.alpha(Theme.colors.m3surface, 0.7)
+                    border.width: pw.activeFocus ? 2 : 1
+                    border.color: pw.activeFocus ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3outline, 0.6)
+                    TextInput {
+                        id: pw
+                        anchors.fill: parent
+                        anchors.leftMargin: 20
+                        anchors.rightMargin: 56
+                        verticalAlignment: TextInput.AlignVCenter
+                        echoMode: TextInput.Password
+                        passwordCharacter: "•"
+                        color: Theme.colors.m3onSurface
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 18
+                        focus: root.interactive
+                        // stays enabled (disabling drops the focus): submit() ignores input while busy/waiting
+                        enabled: root.interactive
+                        Component.onCompleted: if (root.interactive) forceActiveFocus()
+                        onAccepted: { root.ctl.submit(text); text = ""; }
+                        Keys.onEscapePressed: { if (root.preview) root.closePreview(); else text = ""; }
+                        StyledText {
+                            visible: !pw.text
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.ctl.waitLeft > 0 ? I18n.tr("Thử lại sau ") + root.ctl.waitLeft + " s" : I18n.tr("Mật khẩu")
+                            color: Theme.colors.m3onSurfaceVariant
+                        }
+                    }
+                    IconButton {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        icon: root.ctl.busy ? "hourglass_top" : "arrow_forward"
+                        type: "filled"
+                        padding: 8
+                        onClicked: { root.ctl.submit(pw.text); pw.text = ""; }
+                    }
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: root.ctl.message || (Locks.caps ? I18n.tr("Caps Lock đang bật") : "")
+                    color: root.ctl.messageIsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
+                    size: "small"
+                }
+            }
+        }
+    }
+    Component {
+        id: buttonsC
+        Grid {
+            readonly property var o: parent ? parent.o : ({})
+            columns: o.layout === "column" ? 1 : 99
+            spacing: Theme.spacing.normal
+            Repeater {
+                model: [{ id: "suspend", icon: "bedtime", label: I18n.tr("Ngủ"), on: root.opts.buttons.suspend }, { id: "reboot", icon: "restart_alt", label: I18n.tr("Khởi động lại"), on: root.opts.buttons.reboot },
+                        { id: "poweroff", icon: "power_settings_new", label: I18n.tr("Tắt máy"), on: root.opts.buttons.power }].filter(b => b.on)
+                Row {
+                    required property var modelData
+                    spacing: 8
+                    IconButton {
+                        icon: parent.modelData.icon
+                        type: "tonal"
+                        iconSize: Math.round((parent.parent.o.size ?? 44) * 0.45)
+                        padding: Math.round((parent.parent.o.size ?? 44) * 0.27)
+                        onClicked: if (!root.preview) Session.run(parent.modelData.id)
+                    }
+                    StyledText { visible: parent.parent.o.labels === true; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.label; color: Theme.colors.m3onSurface }
+                }
+            }
+        }
+    }
+
+    // preview window: a visible way out besides Esc
+    IconButton {
+        visible: root.preview && root.interactive
+        anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 24
+        icon: "close"; type: "tonal"; padding: 10
+        onClicked: root.closePreview()
+    }
+}

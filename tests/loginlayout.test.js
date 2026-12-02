@@ -1,0 +1,189 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const L = require("../sddm/hoangducdt/layout.js");
+
+test("fromLegacy: the old card position / clock style become widgets", () => {
+    const c = L.fromLegacy({ position: "center", clock: "large" });
+    const card = c.widgets.find(w => w.type === "card"), clock = c.widgets.find(w => w.type === "clock");
+    assert.equal(card.x, 0.5);
+    assert.ok(clock.y < card.y);
+    assert.equal(clock.style, "large");
+    const l = L.fromLegacy({ position: "left", clock: "stacked" });
+    assert.ok(l.widgets.find(w => w.type === "card").x < 0.5);
+    assert.ok(l.widgets.find(w => w.type === "clock").x > 0.5);
+    assert.ok(!L.fromLegacy({ position: "right", clock: "none" }).widgets.some(w => w.type === "clock"));
+    assert.ok(L.fromLegacy({}).widgets.some(w => w.type === "buttons"));
+});
+
+test("normalize: clamps, drops unknown types, always keeps one login card", () => {
+    const n = L.normalize({ widgets: [{ type: "clock", x: 2, y: -1, scale: 9, style: "weird" }, { type: "nope" }, { type: "card", x: 0.3, y: 0.4 }, { type: "card", x: 0.9, y: 0.9 }] });
+    assert.deepEqual(n.widgets.map(w => w.type), ["clock", "card"]);
+    const ck = n.widgets[0];
+    assert.deepEqual([ck.x, ck.y], [1, 0]);
+    assert.ok(ck.w > 0 && ck.h > 0 && ck.scale === undefined);   // a desktop widget: sized by its box
+    assert.ok(L.normalize({ widgets: [] }).widgets.some(w => w.type === "card"));
+    assert.ok(L.normalize(null).widgets.some(w => w.type === "card"));
+});
+
+test("place: a widget's centre at (x, y) of the screen, kept inside it", () => {
+    assert.deepEqual(L.place({ x: 0.5, y: 0.5 }, 1920, 1080, 400, 200), { x: 760, y: 440 });
+    assert.deepEqual(L.place({ x: 0, y: 1 }, 1920, 1080, 400, 200), { x: 0, y: 880 });
+    assert.deepEqual(L.place({ x: 1, y: 0 }, 1920, 1080, 400, 200), { x: 1520, y: 0 });
+});
+
+test("encode/decode: survives theme.conf (base64, no commas or quotes), any text", () => {
+    const lay = L.setOpt(L.add(L.fromLegacy({ position: "left", clock: "minimal" }), "text"), "text1", "text", "Chào buổi sáng ☀ — 你好");
+    const s = L.encode(lay);
+    assert.match(s, /^[A-Za-z0-9+/=]+$/);
+    assert.deepEqual(L.decode(s), L.normalize(lay));
+    assert.deepEqual(L.decode("garbage!!"), null);
+    assert.deepEqual(L.decode(""), null);
+});
+
+test("addable: widgets that can be added (one each), the card never removable", () => {
+    const lay = L.normalize({ widgets: [{ type: "card", x: 0.5, y: 0.5 }] });
+    assert.deepEqual(L.addable(lay).sort(), ["buttons", "date"].concat(L.DESK).sort());
+    assert.equal(L.removable("card"), false);
+    assert.equal(L.removable("clock"), true);
+    const added = L.add(lay, "date");
+    assert.ok(added.widgets.some(w => w.type === "date"));
+    assert.deepEqual(L.add(added, "date"), added);           // one each
+    assert.deepEqual(L.remove(added, "card"), added);         // the card stays
+    assert.ok(!L.remove(added, "date").widgets.some(w => w.type === "date"));
+});
+
+test("userConf carries the encoded layout; the config merge keeps a saved layout", () => {
+    const S = require("../lib/sddm.js"), M = require("../lib/merge.js"), { DEFAULTS } = require("../lib/defaults.js");
+    const lay = L.fromLegacy({ position: "right", clock: "stacked" });
+    const conf = S.userConf({}, { name: "", kind: "color" }, {}, { layout: L.encode(lay) });
+    const m = /^layout="([^"]*)"$/m.exec(conf);
+    assert.ok(m);
+    assert.deepEqual(L.decode(m[1]), L.normalize(lay));
+    const data = M.deepMerge(DEFAULTS, { sddm: { layout: lay } });
+    assert.deepEqual(S.normalize(M.getPath(data, "sddm", {})).layout, lay);
+    assert.equal(S.normalize(M.getPath(DEFAULTS, "sddm", {})).layout, null);
+});
+
+test("fromLegacy: big clocks bring their date line along as a date widget below them", () => {
+    const l = L.fromLegacy({ position: "center", clock: "large" });
+    const c = l.widgets.find(w => w.type === "clock"), d = l.widgets.find(w => w.type === "date");
+    assert.ok(d && d.y > c.y && d.x === c.x);
+    assert.ok(!L.fromLegacy({ position: "center", clock: "minimal" }).widgets.some(w => w.type === "date"));
+});
+
+test("userConf: the preview flag only when staged for the preview (an applied theme must log in)", () => {
+    const S = require("../lib/sddm.js");
+    assert.match(S.userConf({}, null, {}, { preview: true }), /^preview="true"$/m);
+    assert.match(S.userConf({}, null, {}, {}), /^preview="false"$/m);
+});
+
+test("place: the scaled box stays on screen (items scale around their centre)", () => {
+    // 400×200 at ×2 = 800×400; pushed to the left edge → its centre at 400 → unscaled left 200
+    assert.deepEqual(L.place({ x: 0, y: 0, scale: 2 }, 1920, 1080, 400, 200), { x: 200, y: 100 });
+    assert.deepEqual(L.place({ x: 1, y: 1, scale: 2 }, 1920, 1080, 400, 200), { x: 1320, y: 780 });
+    assert.deepEqual(L.place({ x: 0.5, y: 0.5, scale: 0.5 }, 1920, 1080, 400, 200), { x: 760, y: 440 });
+});
+
+test("typesKey: the widget list as a stable key (only changes when widgets come or go)", () => {
+    const a = L.fromLegacy({ position: "left", clock: "large" });
+    const b = JSON.parse(JSON.stringify(a)); b.widgets[0].x = 0.1;
+    assert.equal(L.typesKey(a), L.typesKey(b));
+    assert.notEqual(L.typesKey(a), L.typesKey(L.add(a, "text")));
+    assert.deepEqual(JSON.parse(L.typesKey(a)), a.widgets.map(w => w.type));
+});
+
+test("v2: widgets have ids and options from the schema; text can repeat; old layouts migrate", () => {
+    const old = { widgets: [{ type: "clock", x: 0.5, y: 0.3, scale: 1, style: "stacked" }, { type: "greeting", x: 0.5, y: 0.2 }, { type: "card", x: 0.5, y: 0.6 }] };
+    const n = L.normalize(old);
+    const ck = n.widgets.find(w => w.type === "clock");
+    assert.equal(ck.id, "clock");
+    assert.equal(ck.opts.style, "stacked");                    // old top-level style kept
+    assert.equal(ck.opts.showDate, false);                     // the date is its own widget here
+    const t = n.widgets.find(w => w.type === "text");
+    assert.ok(t, "greeting became a text widget");
+    assert.match(t.opts.text, /\{user\}/);
+    // options sanitised by kind
+    const s = L.normalize({ widgets: [{ id: "c", type: "card", x: 0.5, y: 0.5, opts: { width: 9999, opacity: -5, avatar: "yes", bogus: 1 } }] });
+    const c = s.widgets[0].opts;
+    assert.equal(c.width, 560); assert.equal(c.opacity, 0); assert.equal(c.avatar, true);
+    assert.ok(!("bogus" in c));
+    // old login-screen clock styles become the desktop ones; an old font size becomes a box
+    const clk = L.normalize({ widgets: [{ type: "clock", opts: { style: "large", size: 110 } }] }).widgets.find(w => w.type === "clock");
+    assert.equal(clk.opts.style, "big");
+    assert.ok(Math.abs(clk.h - 110 * 1.4 / 1080) < 1e-9);
+    // several text widgets, unique ids
+    let l = L.add(L.add(n, "text"), "text");
+    const texts = l.widgets.filter(w => w.type === "text");
+    assert.equal(texts.length, 3);
+    assert.equal(new Set(texts.map(w => w.id)).size, 3);
+    assert.ok(L.addable(l).includes("text"));                  // text is never "used up"
+    // remove / setOpt by id
+    l = L.remove(l, texts[1].id);
+    assert.equal(l.widgets.filter(w => w.type === "text").length, 2);
+    l = L.setOpt(l, "clock", "seconds", true);
+    assert.equal(L.find(l, "clock").opts.seconds, true);
+    assert.equal(L.removable("card"), false);
+    // every schema label is translated
+    const T = require("../lib/i18n.js");
+    for (const t of Object.keys(L.SCHEMA)) for (const f of L.SCHEMA[t].fields) {
+        assert.ok(T.DICT[f.label], "label: " + f.label);
+        for (const ch of f.choices || []) assert.ok(T.DICT[ch.label], "choice: " + ch.label);
+    }
+    for (const t of Object.keys(L.SCHEMA)) assert.ok(T.DICT[L.SCHEMA[t].label], "type: " + L.SCHEMA[t].label);
+});
+
+test("v2: idsKey only changes when widgets come or go; text placeholders", () => {
+    const a = L.normalize(L.fromLegacy({ position: "left", clock: "large" }));
+    const b = L.setOpt(a, "clock", "size", 150);
+    assert.equal(L.idsKey(a), L.idsKey(b));
+    assert.notEqual(L.idsKey(a), L.idsKey(L.add(a, "text")));
+    assert.equal(L.fillText("Xin chào, {user}!", { user: "duc", name: "Hoàng Đức" }), "Xin chào, duc!");
+    assert.equal(L.fillText("{name}", { user: "duc", name: "" }), "duc");
+});
+
+test("place: alignment anchors the box at (x, y) — left edge, centre or right edge", () => {
+    const w = a => ({ x: 0.5, y: 0.5, scale: 1, opts: { align: a } });
+    assert.deepEqual(L.place(w("center"), 1000, 1000, 200, 100), { x: 400, y: 450 });
+    assert.deepEqual(L.place(w("left"), 1000, 1000, 200, 100), { x: 500, y: 450 });
+    assert.deepEqual(L.place(w("right"), 1000, 1000, 200, 100), { x: 300, y: 450 });
+    // scaled ×2 around the centre: the scaled box's left edge sits on the anchor
+    assert.deepEqual(L.place({ x: 0.5, y: 0.5, scale: 2, opts: { align: "left" } }, 1000, 1000, 200, 100), { x: 600, y: 450 });
+    assert.deepEqual(L.place({ x: 1, y: 0.5, opts: { align: "left" } }, 1000, 1000, 200, 100), { x: 800, y: 450 });   // still on screen
+});
+
+test("fillText: {hello} is the localised greeting; the default text uses it", () => {
+    assert.equal(L.fillText("{hello}, {user}", { user: "duc", hello: "Welcome" }), "Welcome, duc");
+    assert.equal(L.normalize({ widgets: [{ type: "text" }] }).widgets[0].opts.text, "{hello}, {user}");
+});
+
+test("more widget types: calendar on both screens; weather and media only on the lock screen", () => {
+  for (const t of ["calendar", "weather", "media", "usage", "lyrics", "visualiser"]) assert.ok(L.TYPES.includes(t), t);
+  const n = L.normalize({ widgets: [{ type: "calendar", x: 0.2, y: 0.3 }, { type: "weather" }, { type: "media" }] });
+  assert.deepEqual(n.widgets.map(w => w.type), ["calendar", "weather", "media", "card"]);
+  for (const t of ["weather", "media", "usage", "lyrics"]) assert.equal(L.lockOnly(t), true, t);
+  for (const t of ["calendar", "clock", "text", "date", "card"]) assert.equal(L.lockOnly(t), false, t);
+  assert.equal(n.widgets[0].opts.nav, false);
+  // resizing: a desktop widget's box, the login card's scale
+  let r = L.resize(n, "calendar", { w: 0.3, h: 0.4 });
+  assert.deepEqual([L.find(r, "calendar").w, L.find(r, "calendar").h], [0.3, 0.4]);
+  r = L.resize(r, L.find(r, "card").id, { scale: 1.5 });
+  assert.equal(L.find(r, "card").scale, 1.5);
+  assert.ok(L.addable({ widgets: [{ id: "card-1", type: "card" }] }).includes("calendar"));
+});
+
+test("the visualiser sits in the nearest screen corner (moved or resized), like on the desktop", () => {
+  let n = L.normalize({ widgets: [{ id: "v", type: "visualiser", x: 0.4, y: 0.7, w: 0.5, h: 0.2 }] });
+  let v = L.find(n, "v");
+  assert.deepEqual([v.x, v.y], [0.25, 0.9]);                 // bottom-left: box flush with the corner
+  n = L.normalize({ widgets: [{ id: "v", type: "visualiser", x: 0.8, y: 0.1, w: 0.3, h: 0.2 }] });
+  v = L.find(n, "v");
+  assert.deepEqual([v.x, v.y].map(a => Math.round(a * 1000) / 1000), [0.85, 0.1]);   // top-right
+  assert.equal(L.cornerOf(v), "top-right");
+});
+
+test("size helpers: a desktop widget's default box; a full-width visualiser stays in its corner row", () => {
+  assert.deepEqual(L.defaultBox("clock"), { w: 420 / 1920, h: 200 / 1080 });
+  const n = L.resize(L.normalize({ widgets: [{ id: "v", type: "visualiser", x: 0.9, y: 0.9, w: 0.3, h: 0.2 }] }), "v", { w: 1 });
+  const v = L.find(n, "v");
+  assert.deepEqual([v.w, v.x, v.y], [1, 0.5, 0.9]);
+});

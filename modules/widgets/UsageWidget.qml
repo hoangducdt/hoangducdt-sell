@@ -1,0 +1,200 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.theme
+import qs.services
+import qs.components
+import "../../lib/sysinfo.js" as Sys
+import "../../lib/widgets.js" as W
+
+// Desktop "Tài nguyên" widget: cells arranged in rows (options.rows, e.g. [["cpu","vram","disk:/mnt/D"],["net"]]).
+// Each cell draws as a ring, a bar or a number (its own look: options.looks, else `layout`);
+// "net" is a down/up speed graph that takes the rest of its row. Holds SysInfo only while shown.
+Item {
+    id: root
+
+    property var rows: [["cpu", "gpu", "ram"]]
+    property string layout: "rings"
+    property var looks: ({})                 // cell id → rings | bars | text
+    property string disk: "/"
+    property string iface: "auto"
+    property bool active: true
+
+    property int held: 0                  // SysInfo token (0 = not held): only the cells shown are read
+    readonly property bool want: visible && active
+    readonly property var cells: rows.reduce((a, r) => a.concat(r), [])
+    onWantChanged: sync()
+    onCellsChanged: if (held) { SysInfo.release(held); held = 0; sync(); }
+    Component.onCompleted: sync()
+    Component.onDestruction: if (held) SysInfo.release(held)
+    function sync(): void {
+        if (want && !held) held = SysInfo.acquire(cells);
+        else if (!want && held) { SysInfo.release(held); held = 0; }
+    }
+
+    function speed(b: real): string { return Sys.formatBytes(Math.round(b)) + "/s"; }
+    readonly property var net: SysInfo.rate(iface)
+    function diskItem(path: string): var {
+        const dk = SysInfo.disks[path] ?? null;
+        const lab = SysInfo.mountList.find(x => x.path === path)?.label ?? "";
+        return { icon: "hard_drive", name: lab ? lab + " (" + path + ")" : path, v: dk?.usage ?? 0, text: dk ? Math.round(dk.usage * 100) + "%" : "—",
+                 sub: dk ? Sys.formatBytes(dk.total - dk.used) + I18n.tr(" trống") : "", c: Theme.colors.m3primary };
+    }
+    function item(m: string): var {
+        if (m.indexOf("disk:") === 0) return diskItem(m.slice(5));
+        switch (m) {
+        case "cpu": return { icon: "memory", name: "CPU", v: SysInfo.cpu, text: Math.round(SysInfo.cpu * 100) + "%", sub: SysInfo.cpuTemp >= 0 ? Math.round(SysInfo.cpuTemp) + "°C" : "", c: Theme.colors.m3primary };
+        case "gpu": return SysInfo.gpu ? { icon: "videogame_asset", name: "GPU", v: SysInfo.gpu.usage, text: Math.round(SysInfo.gpu.usage * 100) + "%", sub: Math.round(SysInfo.gpu.temp) + "°C", c: Theme.colors.m3tertiary } : null;
+        case "ram": return { icon: "memory_alt", name: "RAM", v: SysInfo.mem.usage, text: Math.round(SysInfo.mem.usage * 100) + "%", sub: Sys.formatBytes(SysInfo.mem.used), c: Theme.colors.m3secondary };
+        case "vram": return SysInfo.gpu && SysInfo.gpu.memTotal > 0 ? { icon: "developer_board", name: "VRAM", v: SysInfo.gpu.memUsed / SysInfo.gpu.memTotal,
+            text: Math.round(SysInfo.gpu.memUsed / SysInfo.gpu.memTotal * 100) + "%", sub: Sys.formatBytes(SysInfo.gpu.memUsed * 1048576), c: Theme.colors.m3tertiary } : null;
+        case "net": return { net: true };
+        }
+        return null;
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 10
+        spacing: 8
+        Repeater {
+            model: root.rows
+            RowLayout {
+                id: rowL
+                required property var modelData
+                readonly property var cells: modelData.map(m => ({ id: m, d: root.item(m) })).filter(c => c.d)
+                // rows share the height by what they hold (a ring row needs more than a bar row), and
+                // all grow with the box
+                readonly property bool hasRing: cells.some(c => !c.d.net && W.lookOf({ layout: root.layout, looks: root.looks }, c.id) === "rings")
+                readonly property bool hasNet: cells.some(c => c.d.net)
+                readonly property real weight: hasRing ? 3 : hasNet ? 2.2 : 1.4
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredHeight: weight * 40
+                Layout.minimumHeight: weight * 20
+                spacing: 12
+                Repeater {
+                    model: rowL.cells
+                    Loader {
+                        id: cellL
+                        required property var modelData
+                        readonly property var d: modelData.d
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        // the graph is wider than a ring
+                        Layout.preferredWidth: d.net ? 3 : 1
+                        readonly property string look: W.lookOf({ layout: root.layout, looks: root.looks }, modelData.id)
+                        sourceComponent: d.net ? graphC : look === "bars" ? barC : look === "text" ? numC : ringC
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: ringC
+        Item {
+            readonly property var d: parent?.d ?? ({})
+            CircularProgress {
+                anchors.centerIn: parent
+                width: Math.max(40, Math.min(parent.width, parent.height)); height: width
+                thickness: Math.max(4, width * 0.07)
+                value: Math.max(0, parent.d.v ?? 0); color: parent.d.c ?? Theme.colors.m3primary
+                icon: parent.d.icon ?? ""; label: parent.d.text ?? ""
+                sublabel: parent.d.sub ? parent.d.name + " · " + parent.d.sub : (parent.d.name ?? "")
+            }
+        }
+    }
+    Component {
+        id: barC
+        ColumnLayout {
+            readonly property var d: parent?.d ?? ({})
+            spacing: 4
+            Item { Layout.fillHeight: true }
+            RowLayout {
+                Layout.fillWidth: true
+                MaterialIcon { icon: parent.parent.d.icon ?? ""; color: parent.parent.d.c ?? Theme.colors.m3primary; font.pixelSize: 18 }
+                StyledText { Layout.fillWidth: true; text: parent.parent.d.name ?? ""; size: "small"; elide: Text.ElideRight }
+                StyledText { text: parent.parent.d.text ?? ""; font.weight: Font.Bold; size: "small" }
+            }
+            StyledRect {
+                Layout.fillWidth: true
+                implicitHeight: 8
+                radius: 4
+                color: Theme.colors.m3secondaryContainer
+                StyledRect { width: parent.width * Math.min(1, Math.max(0, parent.parent.d.v ?? 0)); height: parent.height; radius: 4; color: parent.parent.d.c ?? Theme.colors.m3primary
+                    Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } } }
+            }
+            StyledText { visible: text !== ""; text: parent.d.sub ?? ""; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            Item { Layout.fillHeight: true }
+        }
+    }
+    Component {
+        id: numC
+        ColumnLayout {
+            readonly property var d: parent?.d ?? ({})
+            spacing: 0
+            Item { Layout.fillHeight: true }
+            StyledText { Layout.alignment: Qt.AlignHCenter; text: parent.d.text ?? ""; font.pixelSize: 30; font.weight: Font.Bold; color: parent.d.c ?? Theme.colors.m3primary }
+            StyledText { Layout.alignment: Qt.AlignHCenter; text: (parent.d.name ?? "") + (parent.d.sub ? " · " + parent.d.sub : ""); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            Item { Layout.fillHeight: true }
+        }
+    }
+    // Network: down (filled) and up (line) speed over the last ~2 minutes
+    Component {
+        id: graphC
+        Item {
+            id: g
+            readonly property var hist: SysInfo.history(root.iface)
+            readonly property real peak: Math.max(64 * 1024, ...hist.map(h => Math.max(h.rx, h.tx)))
+            StyledRect {
+                anchors.fill: parent
+                radius: Theme.rounding.normal
+                color: Qt.alpha(Theme.colors.m3onSurface, 0.05)
+            }
+            Canvas {
+                id: cv
+                anchors.fill: parent
+                anchors.margins: 6
+                anchors.topMargin: 26
+                readonly property color down: Theme.colors.m3primary
+                readonly property color up: Theme.colors.m3tertiary
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                Connections { target: g; function onHistChanged() { cv.requestPaint(); } }
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.reset();
+                    const d = g.hist, n = 60;
+                    if (d.length < 2) return;
+                    const X = i => width - (d.length - 1 - i) / (n - 1) * width;
+                    const Y = v => height - Math.min(1, v / g.peak) * height;
+                    // download: filled area
+                    ctx.beginPath();
+                    ctx.moveTo(X(0), height);
+                    for (let i = 0; i < d.length; i++) ctx.lineTo(X(i), Y(d[i].rx));
+                    ctx.lineTo(X(d.length - 1), height);
+                    ctx.closePath();
+                    ctx.fillStyle = Qt.rgba(down.r, down.g, down.b, 0.25);
+                    ctx.fill();
+                    ctx.beginPath();
+                    for (let i = 0; i < d.length; i++) i === 0 ? ctx.moveTo(X(i), Y(d[i].rx)) : ctx.lineTo(X(i), Y(d[i].rx));
+                    ctx.strokeStyle = down; ctx.lineWidth = 2; ctx.stroke();
+                    // upload: line
+                    ctx.beginPath();
+                    for (let i = 0; i < d.length; i++) i === 0 ? ctx.moveTo(X(i), Y(d[i].tx)) : ctx.lineTo(X(i), Y(d[i].tx));
+                    ctx.strokeStyle = up; ctx.lineWidth = 1.5; ctx.stroke();
+                }
+            }
+            RowLayout {
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                anchors.margins: 8
+                spacing: 10
+                MaterialIcon { icon: "swap_vert"; font.pixelSize: 16; color: Theme.colors.m3primary }
+                StyledText { text: "↓ " + root.speed(root.net.rx); size: "small"; font.weight: Font.Bold; color: Theme.colors.m3primary }
+                StyledText { text: "↑ " + root.speed(root.net.tx); size: "small"; font.weight: Font.Bold; color: Theme.colors.m3tertiary }
+                Item { Layout.fillWidth: true }
+                StyledText { text: root.iface === "auto" ? I18n.tr("Mạng") : root.iface; size: "small"; color: Theme.colors.m3onSurfaceVariant; elide: Text.ElideRight }
+            }
+        }
+    }
+}

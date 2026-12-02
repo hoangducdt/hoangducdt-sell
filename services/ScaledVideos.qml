@@ -1,0 +1,121 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.config
+import "../lib/wallpaper.js" as W
+
+// Video wallpapers at a chosen resolution (scripts/video-scale.sh). wallpaper.video.resolution:
+// "auto" (the screen's physical size, default) | 720 | 1080 | 1440 | 2160 | "source". A video is
+// converted once to ~/.cache/hoangducdt/wallpaper-scaled/<md5>-<W>x<H>.mp4 so the GPU no longer
+// decodes and downscales 4K every frame; asking for more than the video has plays the original.
+//   get(path, sw, sh, screen)   what to play on that screen (sw×sh px) (the original until the copy is ready)
+//   still(path, sw, sh) the first frame at the screen size ("" until ready): the still frame shown
+//                       while mpvpaper starts, so the hand-over doesn't jump
+//   probe(path)         { w, h } of the video (null until known)
+// Bindings re-evaluate via `revision`.
+Singleton {
+    id: root
+
+    readonly property var choice: W.resolutionChoice(Config.get("wallpaper.video.resolution", null), Config.get("wallpaper.video.matchScreen", true))
+    readonly property var perScreen: Config.get("wallpaper.video.resolutionPerScreen", ({}))
+    // the choice for one screen (its own override, else the global one)
+    function choiceFor(screenName: string): var { return W.resolutionFor(screenName, Config.get("wallpaper.video.resolution", null), perScreen, Config.get("wallpaper.video.matchScreen", true)); }
+    // the global choice only (Settings' top row: the per-screen rows under it keep their own)
+    function setGlobal(value: var): void { Config.set("wallpaper.video.resolution", value === "auto" ? null : value); }
+    // set for some screens ([] = all: the global choice, per-screen overrides cleared — the picker)
+    function setChoice(screens: var, value: var): void {
+        if (!screens || screens.length === 0) {
+            Config.set("wallpaper.video.resolution", value === "auto" ? null : value);
+            Config.set("wallpaper.video.resolutionPerScreen", {});
+            return;
+        }
+        const p = Object.assign({}, perScreen);
+        for (const n of screens) p[n] = value;
+        Config.set("wallpaper.video.resolutionPerScreen", p);
+    }
+    readonly property string dir: Paths.cacheDir + "/wallpaper-scaled"
+    readonly property string script: Qt.resolvedUrl("../scripts/video-scale.sh").toString().replace(/^file:\/\//, "")
+    readonly property var done: ({})       // job key → true (ok) | false (failed)
+    readonly property var info: ({})       // path → { w, h }
+    readonly property var queue: []        // [{ key, kind, path, w, h, out }]
+    property int revision: 0
+    property string working: ""            // the video being converted (settings page)
+
+    function fileFor(path: string, w: int, h: int): string { return dir + "/" + Qt.md5(path) + "-" + w + "x" + h + ".mp4"; }
+    function _want(kind: string, path: string, w: int, h: int, out: string): bool {
+        const key = kind + ":" + out;
+        if (done[key] !== undefined) return done[key];
+        if (!queue.some(j => j.key === key)) {
+            queue.push({ key, kind, path, w, h, out });
+            Qt.callLater(pump);
+        }
+        return false;
+    }
+    function get(path: string, sw: int, sh: int, screenName: string): string {
+        if (revision < 0 || !path) return path;
+        const t = W.scaleTarget(screenName ? choiceFor(screenName) : choice, sw, sh);
+        if (!t) return path;
+        const out = fileFor(path, t.w, t.h);
+        return _want("scale", path, t.w, t.h, out) ? out : path;
+    }
+    function still(path: string, sw: int, sh: int): string {
+        if (revision < 0 || !path || !(sw > 0 && sh > 0)) return "";
+        const out = fileFor(path, sw, sh) + ".jpg";
+        return _want("still", path, sw, sh, out) ? "file://" + out : "";
+    }
+    function probe(path: string): var {
+        if (revision < 0 || !path) return null;
+        if (info[path]) return info[path];
+        _want("probe", path, 0, 0, path);
+        return null;
+    }
+    function pump(): void {
+        if (worker.running || queue.length === 0) return;
+        // prune first, then first frames and probes (quick), then long conversions
+        const pi = queue.findIndex(j => j.kind === "prune");
+        const i = pi >= 0 ? pi : Math.max(0, queue.findIndex(j => j.kind !== "scale"));
+        const j = queue[i];
+        worker.job = j;
+        if (j.kind === "scale") root.working = j.path;
+        worker.command = j.kind === "prune" ? ["bash", script, "--prune", dir, "30"]
+            : j.kind === "probe" ? ["bash", script, "--probe", j.path]
+            : j.kind === "still" ? ["bash", script, "--still", j.path, j.out, String(j.w), String(j.h)]
+            : ["bash", script, j.path, j.out, String(j.w), String(j.h)];
+        worker.running = true;
+    }
+
+    // copies not played for 30 days are dropped (a cache hit refreshes their date) — queued
+    // first, so it never deletes a copy a job has just found
+    Component.onCompleted: { queue.unshift({ key: "prune", kind: "prune", path: "", w: 0, h: 0, out: "" }); Qt.callLater(pump); }
+    // a failed job is retried when the wallpaper changes (e.g. NVENC was busy)
+    Connections {
+        target: Wallpaper
+        function onCurrentChanged() {
+            let any = false;
+            for (const k in root.done) if (root.done[k] === false) { delete root.done[k]; any = true; }
+            if (any) root.revision++;
+        }
+    }
+
+    Process {
+        id: worker
+        property var job: null
+        stdout: StdioCollector { id: out }
+        stderr: StdioCollector { id: err }
+        onExited: code => {
+            const j = job;
+            const i = root.queue.indexOf(j);
+            if (i >= 0) root.queue.splice(i, 1);
+            if (j.kind === "probe") {
+                const m = /^(\d+)x(\d+)/.exec(out.text.trim());
+                if (code === 0 && m) root.info[j.path] = { w: parseInt(m[1], 10), h: parseInt(m[2], 10) };
+            }
+            if (j.kind !== "prune") root.done[j.key] = code === 0;
+            if (code !== 0) console.warn("video-scale", j.kind, "failed:", j.path, err.text.trim());
+            root.revision++;
+            if (j.kind === "scale") root.working = "";
+            root.pump();
+        }
+    }
+}

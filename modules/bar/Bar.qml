@@ -1,0 +1,168 @@
+import QtQuick
+import QtQuick.Shapes
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Wayland._BackgroundEffect
+import qs.config
+import qs.theme
+import qs.services
+import "../../lib/edgeshape.js" as Edge
+
+// One bar per screen. With the screen frame on the window covers the whole
+// screen and draws the frame (bar band + thin border with rounded inner corners); only the bar
+// band takes input. Separate zero-size windows reserve space on each edge.
+Scope {
+    id: scope
+
+    readonly property var screensModel: {
+        const only = Config.get("bar.screens", []);
+        // (none of the chosen screens connected: every screen — never no bar at all)
+        const names = Edge.allowedScreens(only, Quickshell.screens.map(s => s.name));
+        return Quickshell.screens.filter(s => names.indexOf(s.name) >= 0);
+    }
+
+    Variants {
+        model: scope.screensModel
+
+        PanelWindow {
+            id: win
+
+            required property ShellScreen modelData
+            readonly property bool framed: Theme.frameOn
+            // bar.position: the edge the bar sits on; left/right = a vertical bar
+            readonly property string edge: Theme.barEdge
+            readonly property bool vertical: Theme.barVertical
+            readonly property bool atFar: edge === "bottom" || edge === "right"   // slides toward +x/+y to hide
+            readonly property real thick: Theme.bar.height + gap * 2
+            readonly property int gap: !framed && Theme.bar.floating ? Theme.bar.margin : 0
+            // bar.autoHide (frameless styles): slides off the edge, back when the pointer touches
+            // the edge or while a panel is open; windows then use the whole screen.
+            readonly property bool autoHide: Config.get("bar.autoHide", false) && !framed
+            property bool revealed: wantShown   // start hidden when auto-hide is on
+            readonly property bool wantShown: !autoHide || edgeHover.hovered || ShellState.openPanel !== "" || ShellState.settingsOpen
+            onWantShownChanged: { if (wantShown) { hideTimer.stop(); revealed = true; } else hideTimer.restart(); }
+            Timer { id: hideTimer; interval: Config.get("bar.autoHideDelay", 600); onTriggered: win.revealed = win.wantShown }
+            HoverHandler { id: edgeHover }
+
+            screen: modelData
+            visible: Theme.barOn || framed
+            color: "transparent"
+            WlrLayershell.namespace: "sell-bar"
+            // Above the drawers (they grow out from behind the bar); below fullscreen apps.
+            WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Top : WlrLayer.Overlay
+            exclusionMode: ExclusionMode.Ignore
+            anchors {
+                top: win.framed || win.edge !== "bottom"
+                bottom: win.framed || win.edge !== "top"
+                left: win.framed || win.edge !== "right"
+                right: win.framed || win.edge !== "left"
+            }
+            // edge style: room past the band for the fillets that curve the end groups into the
+            // screen's sides (outside the input mask, so clicks pass through)
+            readonly property real extra: Theme.barOn && !framed && Theme.bar.attached && Theme.bar.separatePills ? Theme.rounding.large : 0
+            implicitHeight: framed || vertical ? 0 : thick + extra
+            implicitWidth: framed || !vertical ? 0 : thick + extra
+            mask: Region { item: !Theme.barOn ? null : (win.revealed ? band : edgeStrip) }
+            // 2 px along the bar's edge: touching it brings an auto-hidden bar back
+            Item {
+                id: edgeStrip
+                x: win.edge === "right" ? parent.width - 2 : 0
+                y: win.edge === "bottom" ? parent.height - 2 : 0
+                width: win.vertical ? 2 : parent.width
+                height: win.vertical ? parent.height : 2
+            }
+            // Frosted pills: niri blurs behind each (separate, translucent) group.
+            // only while the bar is shown: the regions don't follow the band sliding away (auto-hide
+            // left a blurred ghost of the pills behind)
+            BackgroundEffect.blurRegion: Theme.barOn && Theme.transparency.enabled && !win.framed && Theme.bar.separatePills && win.revealed && band.y === band.restY && band.x === band.restX ? pillBlur : null
+            Region {
+                id: pillBlur
+                regions: [
+                    Region { item: content.leftGroup.visible && !content.leftGroup.merged ? content.leftGroup : null; radius: Theme.bar.attached ? content.leftGroup.ir : Math.min(content.leftGroup.width, content.leftGroup.height) / 2 },
+                    Region { item: content.centerGroup.visible && !content.centerGroup.merged ? content.centerGroup : null; radius: Theme.bar.attached ? content.centerGroup.ir : Math.min(content.centerGroup.width, content.centerGroup.height) / 2 },
+                    Region { item: content.rightGroup.visible && !content.rightGroup.merged ? content.rightGroup : null; radius: Theme.bar.attached ? content.rightGroup.ir : Math.min(content.rightGroup.width, content.rightGroup.height) / 2 }
+                ]
+            }
+
+            // Frame
+            Shape {
+                visible: win.framed
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    fillColor: Theme.frameColor
+                    strokeWidth: -1
+                    fillRule: ShapePath.OddEvenFill
+                    PathSvg { path: Edge.frame(win.width, win.height, Theme.insets, Theme.panelRadius) }
+                }
+            }
+
+            Item {
+                id: band
+                visible: Theme.barOn
+                readonly property real t: Theme.barOn ? win.thick : 0
+                width: win.vertical ? t : parent.width
+                height: win.vertical ? parent.height : t
+                readonly property real restX: win.edge === "right" ? parent.width - width : 0
+                readonly property real restY: win.edge === "bottom" ? parent.height - height : 0
+                // hidden: slid off its edge by its own thickness
+                readonly property real away: win.revealed ? 0 : (win.atFar ? t : -t)
+                x: restX + (win.vertical ? away : 0)
+                y: restY + (win.vertical ? 0 : away)
+                Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+                BarContent {
+                    id: content
+                    // along the bar: clear the frame's rounded corners
+                    readonly property real endPad: win.gap + (win.framed ? Theme.frame.thickness + 4 : 0)
+                    anchors.fill: parent
+                    anchors.margins: win.gap
+                    anchors.leftMargin: win.vertical ? win.gap : endPad
+                    anchors.rightMargin: win.vertical ? win.gap : endPad
+                    anchors.topMargin: win.vertical ? endPad : win.gap
+                    anchors.bottomMargin: win.vertical ? endPad : win.gap
+                    screenName: win.modelData.name
+                    framed: win.framed
+                    vertical: win.vertical
+                    revealed: win.revealed
+                }
+            }
+        }
+    }
+
+    // Reserved space: one window per edge (layer-shell exclusive zones are per edge).
+    Variants {
+        model: scope.screensModel
+
+        Scope {
+            id: ex
+            required property ShellScreen modelData
+
+            Variants {
+                model: ["top", "bottom", "left", "right"]
+
+                PanelWindow {
+                    required property string modelData
+                    readonly property string edge: modelData
+                    screen: ex.modelData
+                    color: "transparent"
+                    mask: Region {}
+                    WlrLayershell.namespace: "sell-exclusion"
+                    WlrLayershell.layer: WlrLayer.Bottom
+                    anchors {
+                        top: edge !== "bottom"
+                        bottom: edge !== "top"
+                        left: edge !== "right"
+                        right: edge !== "left"
+                    }
+                    implicitWidth: 1
+                    implicitHeight: 1
+                    // An auto-hidden bar reserves nothing on its edge.
+                    exclusiveZone: (Config.get("bar.autoHide", false) && !Theme.frameOn && edge === Theme.barEdge ? 0 : Theme.insets[edge])
+                        + (edge === Theme.dockEdge ? Theme.dockReserve : 0)
+                }
+            }
+        }
+    }
+}

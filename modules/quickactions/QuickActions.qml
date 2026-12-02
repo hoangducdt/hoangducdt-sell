@@ -1,0 +1,101 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Wayland._BackgroundEffect
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import "../dashboard"
+
+// Left drawer with small tools: calculator, notes, timer, system usage, sketch pad.
+PanelWindow {
+    id: win
+
+    readonly property bool open: ShellState.openPanel === "quickactions"
+    readonly property string focusedOutput: Niri.focusedOutput ?? ""
+    // The screen is chosen when the window opens and kept while it is visible: with
+    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
+    property string pinnedOutput: ""
+    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
+    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    property int tab: 0
+    readonly property var tabs: [
+        { label: I18n.tr("Máy tính"), icon: "calculate" }, { label: I18n.tr("Ghi chú"), icon: "sticky_note_2" },
+        { label: I18n.tr("Hẹn giờ"), icon: "timer" }, { label: I18n.tr("Tài nguyên"), icon: "monitoring" }, { label: I18n.tr("Vẽ"), icon: "draw" }
+    ]
+
+    function close(): void { ShellState.close(); }
+    onOpenChanged: if (open) {
+        Sounds.play("swoosh");
+        if (tab === 0) Qt.callLater(calc.focusInput);
+    }
+
+    visible: open || card.shown
+    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
+    color: "transparent"
+    WlrLayershell.namespace: "sell-quickactions"
+    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
+    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
+    Region {
+        id: cardBlur
+        // the panel plus the bar strips merged into it, blurred as one surface
+        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
+        Region { x: card.stripX0; y: 0; width: Math.max(0, card.stripX1 - card.stripX0); height: card.merging ? card.clearTop : 0 }
+    }
+    anchors { top: true; bottom: true; left: true; right: true }
+
+    MouseArea { anchors.fill: parent; onClicked: win.close() }
+    Shortcut { sequence: "Escape"; onActivated: win.close() }
+
+    EdgePanel {
+        id: card
+        edges: ["top", "left"]
+        from: "left"
+        open: win.open
+        padding: 0
+        panelWidth: 460
+        panelHeight: Math.min(height, 620)
+
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: Theme.padding.large
+            spacing: Theme.spacing.large
+
+            // Vertical tab rail
+            ColumnLayout {
+                Layout.alignment: Qt.AlignTop
+                spacing: Theme.spacing.small
+                Repeater {
+                    model: win.tabs
+                    IconButton {
+                        required property var modelData
+                        required property int index
+                        icon: modelData.icon
+                        toggled: win.tab === index
+                        padding: 10
+                        onClicked: win.tab = index
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: Theme.spacing.normal
+                StyledText { text: win.tabs[win.tab].label; size: "large"; font.weight: Font.DemiBold }
+                CalcAction { id: calc; visible: win.tab === 0; Layout.fillWidth: true }
+                NotesAction { visible: win.tab === 1; Layout.fillWidth: true; Layout.fillHeight: true }
+                TimerAction { visible: win.tab === 2; Layout.fillWidth: true }
+                PerfView { visible: win.tab === 3; active: win.open; Layout.fillWidth: true; compact: true }
+                DrawAction { visible: win.tab === 4; Layout.fillWidth: true; Layout.fillHeight: true }
+                Item { visible: win.tab === 0 || win.tab === 2 || win.tab === 3; Layout.fillHeight: true }
+            }
+        }
+    }
+}

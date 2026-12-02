@@ -1,0 +1,31 @@
+# Hoàng Đức Sell — ghi chú cho phiên làm việc
+
+Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quickshell-git`) cho niri 26.04 + kitty, CachyOS. Trả lời người dùng bằng tiếng Việt, ngắn gọn.
+
+## Bắt đầu phiên
+
+- Đọc **`ROADMAP.md`**: làm mục `[ ]` đầu tiên (mức cao trước). Chỉ đọc file `docs/X.Y-*.md` của mục đó và các file nó liệt kê; cần tìm thêm thì tra `docs/architecture.md`, không quét cả repo.
+- Dự án chỉ viết về chính nó: tên các dự án tham khảo chỉ xuất hiện trong `CREDITS.md`.
+
+## Chạy & kiểm tra
+
+- Chạy: `qs -n -c hoangducdt` (symlink `~/.config/quickshell/hoangducdt` → repo, từ `scripts/link.sh`). Phiên thật đang dùng shell này; nếu chưa chạy: `setsid -f qs -c hoangducdt > <scratchpad>/real.log 2>&1`. Shell tự nạp lại khi sửa file QML (`touch shell.qml` để ép); **sửa `lib/*.js` phải khởi động lại hẳn** (`qs -c hoangducdt kill` rồi chạy lại) — Quickshell giữ bản JS cũ qua reload. Xem lỗi trong log đó.
+- Dữ liệu: `~/.config/hoangducdt/config.json`, `~/.local/state/hoangducdt/`, `~/.cache/hoangducdt/`.
+- Logic thuần ở `lib/*.js` (chạy cả QML lẫn node), test `node --test tests/`. Lint QML `scripts/lint.sh`.
+- Kiểm tra trên máy thật chỉ bằng chụp màn hình (`grim`) + IPC: `qs -c hoangducdt ipc call shell state|settingsPage <tên>|settingsSearch <từ>|toggle <panel>`, `config set <khoá> '<json>'`. **Không** gửi phím/chuột giả lập (wtype…) vào phiên thật.
+- Sửa trang Settings → chạy `node scripts/gen-settings-index.js` (test báo nếu quên).
+
+## Bản đồ kiến trúc (`docs/architecture.md`)
+
+- **Tìm tài liệu/file liên quan: tra 2 sơ đồ trong `docs/architecture.md` trước** (mindmap cấu trúc + flowchart luồng dữ liệu), rồi chỉ mở đúng thư mục/file đó — không quét toàn bộ repo (tốn token).
+- **Mỗi khi thêm tính năng mới, đổi cấu trúc thư mục hoặc sửa luồng xử lý chính: cập nhật ngay 2 sơ đồ** trong `docs/architecture.md` (cùng commit với thay đổi). Mindmap tối đa 3 cấp, nhánh ngắn gọn.
+
+## Quy tắc
+
+1. **Test trước, sửa đúng nguyên nhân gốc**: viết test tái hiện (phải thấy fail) rồi mới sửa; không ẩn cảnh báo, không đoán — đọc mã/tài liệu trước.
+2. **Mỗi việc xong**: lint + test + chụp màn hình kiểm tra → **commit** → ghi nhật ký vào `docs/X.Y-*.md`, đánh `[x]` và chuyển dòng của mục từ `ROADMAP.md` sang `docs/DONE.md` (việc mới: thêm mục + file từ `docs/_TEMPLATE.md`). Không để việc dở chưa commit cuối lượt.
+3. **Reviewer = Pre-release Audit 5 sub-agent** (thay cho reviewer đơn lẻ): sau mỗi đợt tính năng lớn và trước mỗi lần release, gọi **5 sub-agent song song, độc lập, chỉ đọc** (Code & Reliability · Security & Privilege · Environment & Compatibility · End-User UX & Docs · Performance & Resource) audit **cả hai** repo hoangducdt-sell/hoangducdt-dot, theo đúng `docs/4.3-pre-release-audit.md` (vai trò, bằng chứng file/dòng + kịch bản + cách sửa, nhãn `[CRITICAL]/[HIGH]/[MEDIUM]/[LOW]`, báo cáo Verdict → chi tiết → Checklist). Mọi `[CRITICAL]/[HIGH]` sửa có test; còn lại sửa hoặc đưa vào ROADMAP.
+4. **Commit**: commit bằng danh tính git của người đang làm việc (`git config user.name` / `user.email` của máy đó) — không tự đặt tác giả (`--author`, `-c user.*`), không ghi tên/email cụ thể vào repo; không thêm "Co-Authored-By: Claude", link phiên hay "Generated with Claude" ở commit/PR/comment. PR mở ở trạng thái sẵn sàng.
+5. **File của người dùng** (nhiều cái là symlink vào `~/dotfiles`): chỉ ghi qua `scripts/niri-cfg-write.sh` (niri, kiểm tra trên bản sao trước khi ghi) và `scripts/app-cfg-write.sh` (Claude/starship/fish/kitty); cả hai sao lưu vào `~/.local/state/hoangducdt/*-backups`. Test dùng cây thư mục cô lập (`cp -rL`), không bao giờ đụng cấu hình thật. Sửa trực tiếp dotfiles phải hỏi trước.
+6. Giao diện lấy giá trị từ `Theme` (`qs.theme`), cấu hình qua `Config.get/set` (`qs.config`), chuỗi hiển thị qua `I18n.tr("…tiếng Việt…")` (`qs.services`). Chọn kiểu/giá trị bằng ô xem trước trực quan, không dùng danh sách thả xuống.
+7. Quickshell 0.3.2: inline `component X:` không dùng được (gốc PanelWindow, và cả file component thường — báo "X is not a type") → tách file riêng; `Repeater` trong Singleton không tạo gì → dùng `Instantiator`; `set`/`unset` không đặt được làm tên signal.

@@ -1,0 +1,133 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const W = require("../lib/wallpaper.js");
+
+test("kind by extension, case-insensitive", () => {
+  assert.equal(W.kind("/a/b.JPG"), "image");
+  assert.equal(W.kind("/a/b.webp"), "image");
+  assert.equal(W.kind("/a/b.Mp4"), "video");
+  assert.equal(W.kind("/a/b.mkv"), "video");
+  assert.equal(W.kind("/a/b.txt"), null);
+  assert.equal(W.kind("/a/noext"), null);
+});
+
+test("filterItems by kind, favorites, recent order", () => {
+  const files = ["/w/a.jpg", "/w/b.mp4", "/w/c.png"];
+  assert.deepEqual(W.filterItems(files, { filter: "images" }), ["/w/a.jpg", "/w/c.png"]);
+  assert.deepEqual(W.filterItems(files, { filter: "videos" }), ["/w/b.mp4"]);
+  assert.deepEqual(W.filterItems(files, { filter: "favorites", favorites: ["/w/c.png"] }), ["/w/c.png"]);
+  assert.deepEqual(W.filterItems(files, { filter: "recent", history: ["/w/c.png", "/gone.jpg", "/w/a.jpg"] }), ["/w/c.png", "/w/a.jpg"]);
+  assert.deepEqual(W.filterItems(files, {}), files);
+});
+
+test("filterItems query ignores case and Vietnamese diacritics, matches file name only", () => {
+  const files = ["/home/Đà Lạt/x.jpg", "/w/Hà Nội phố.jpg", "/w/sea.png"];
+  assert.deepEqual(W.filterItems(files, { query: "ha noi" }), ["/w/Hà Nội phố.jpg"]);
+  assert.deepEqual(W.filterItems(files, { query: "SEA" }), ["/w/sea.png"]);
+  assert.deepEqual(W.filterItems(files, { query: "da lat" }), []);
+});
+
+test("nextRotation does not repeat until the pool is exhausted", () => {
+  const files = ["a", "b", "c"];
+  let shown = [];
+  const seen = new Set();
+  for (let i = 0; i < 3; i++) {
+    const r = W.nextRotation(files, shown, () => 0);
+    assert.ok(!seen.has(r.pick));
+    seen.add(r.pick);
+    shown = r.shown;
+  }
+  const r = W.nextRotation(files, shown, () => 0);
+  assert.notEqual(r.pick, shown[shown.length - 1]); // no immediate repeat on reset
+  assert.deepEqual(r.shown, [r.pick]);
+});
+
+test("nextRotation with empty or single list", () => {
+  assert.equal(W.nextRotation([], [], Math.random).pick, null);
+  assert.equal(W.nextRotation(["only"], ["only"], Math.random).pick, "only");
+});
+
+test("pushHistory moves to front, dedupes, caps", () => {
+  assert.deepEqual(W.pushHistory(["b", "a", "c"], "a", 3), ["a", "b", "c"]);
+  assert.deepEqual(W.pushHistory(["a", "b", "c"], "d", 3), ["d", "a", "b"]);
+});
+
+test("baseName strips dir and extension", () => {
+  assert.equal(W.baseName("/w/Hà Nội.jpg"), "Hà Nội");
+});
+
+test("fileUrl percent-encodes each path segment", () => {
+  assert.equal(W.fileUrl("/w/wall #3.jpg"), "file:///w/wall%20%233.jpg");
+  assert.equal(W.fileUrl("/w/a%20b?.png"), "file:///w/a%2520b%3F.png");
+  assert.equal(W.fileUrl("/w/Hà Nội.jpg"), "file:///w/H%C3%A0%20N%E1%BB%99i.jpg");
+  assert.equal(W.fileUrl(""), "");
+});
+
+test("filterItems can use precomputed folded names", () => {
+  const files = ["/w/Hà Nội.jpg", "/w/sea.png"];
+  const folded = { "/w/Hà Nội.jpg": "ha noi", "/w/sea.png": "sea" };
+  assert.deepEqual(W.filterItems(files, { query: "noi", folded }), ["/w/Hà Nội.jpg"]);
+});
+
+test("colorBucket: dominant saturated hue wins, dull images are gray", () => {
+  assert.equal(W.colorBucket(["#ff0000", "#ee1111", "#202020"]), "red");
+  assert.equal(W.colorBucket(["#ff8800", "#ff9900"]), "orange");
+  assert.equal(W.colorBucket(["#ffee00"]), "yellow");
+  assert.equal(W.colorBucket(["#22cc44", "#11aa33"]), "green");
+  assert.equal(W.colorBucket(["#2266ff", "#0044cc", "#ffffff"]), "blue");
+  assert.equal(W.colorBucket(["#8833ff", "#7722dd"]), "purple");
+  assert.equal(W.colorBucket(["#ff44aa", "#ee3399"]), "pink");
+  assert.equal(W.colorBucket(["#808080", "#101010", "#f0f0f0", "#7a7f80"]), "gray");
+  assert.equal(W.colorBucket([]), "gray");
+  assert.equal(W.colorBucket(["junk"]), "gray");
+});
+
+test("filterItems by colour bucket", () => {
+  const files = ["/w/a.jpg", "/w/b.jpg", "/w/c.mp4"];
+  const colors = { "/w/a.jpg": "red", "/w/c.mp4": "red", "/w/b.jpg": "blue" };
+  assert.deepEqual(W.filterItems(files, { filter: "all", color: "red", colors }), ["/w/a.jpg", "/w/c.mp4"]);
+  assert.deepEqual(W.filterItems(files, { filter: "videos", color: "red", colors }), ["/w/c.mp4"]);
+  assert.deepEqual(W.filterItems(files, { filter: "all", color: "", colors }), files);
+});
+
+test("parseColorLines: tab-separated path and hex samples", () => {
+  const out = W.parseColorLines("/w/a b.jpg\t#FF0000 #EE1111 \n/w/x.jpg\t\nbroken\n");
+  assert.deepEqual(out, { "/w/a b.jpg": "red", "/w/x.jpg": "gray" });
+});
+
+test("per-screen wallpapers: apply to all clears overrides, to some pins the others", () => {
+  const screens = ["DP-1", "DP-3"];
+  let st = { current: "/a.jpg", perScreen: {} };
+  st = W.applyTo(st, "/b.jpg", ["DP-3"], screens);
+  assert.equal(W.currentFor(st, "DP-1"), "/a.jpg");
+  assert.equal(W.currentFor(st, "DP-3"), "/b.jpg");
+  assert.equal(st.current, "/b.jpg");            // colours follow the last applied wallpaper
+  st = W.applyTo(st, "/c.jpg", [], screens);     // all screens
+  assert.deepEqual(st.perScreen, {});
+  assert.equal(W.currentFor(st, "DP-1"), "/c.jpg");
+  assert.equal(W.currentFor({ current: "/x", perScreen: { "HDMI-1": "/y" } }, "DP-9"), "/x");
+});
+
+test("live wallpaper pauses by the chosen rule: never | fullscreen | windows (any window on that screen)", () => {
+  const W2 = require("../lib/wallpaper.js");
+  const s = (windows, fullscreen, extra) => Object.assign({ windows, fullscreen, locked: false, performance: false }, extra || {});
+  assert.equal(W2.videoPaused("never", s(3, true)), false);
+  assert.equal(W2.videoPaused("fullscreen", s(3, false)), false);
+  assert.equal(W2.videoPaused("fullscreen", s(1, true)), true);
+  assert.equal(W2.videoPaused("windows", s(0, false)), false);
+  assert.equal(W2.videoPaused("windows", s(1, false)), true);
+  assert.equal(W2.videoPaused("weird", s(1, false)), true);              // unknown → the default (windows)
+  assert.equal(W2.videoPaused("never", s(0, false, { locked: true })), true);       // under the lock screen
+  assert.equal(W2.videoPaused("never", s(0, false, { performance: true })), true);  // performance mode
+});
+
+test("mpvpaper options: frames at the video's own rate (no display-resample), cheap scaling, an IPC socket", () => {
+  const W2 = require("../lib/wallpaper.js");
+  const o = W2.mpvOptions("/run/user/1000/sell-mpv-DP-1.sock");
+  assert.doesNotMatch(o, /display-resample/);
+  assert.match(o, /\bno-audio\b/);
+  assert.match(o, /\bloop\b/);
+  assert.match(o, /\bhwdec=auto-safe\b/);
+  assert.match(o, /\bprofile=fast\b/);
+  assert.match(o, /input-ipc-server=\/run\/user\/1000\/sell-mpv-DP-1\.sock/);
+});

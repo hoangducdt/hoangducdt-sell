@@ -1,0 +1,175 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
+import Quickshell.Services.Notifications
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+
+StyledRect {
+    id: root
+
+
+    required property Notification modelData
+    readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
+    property bool hovered: hover.hovered
+
+    implicitWidth: 400
+    implicitHeight: content.implicitHeight + Theme.padding.large * 2
+    radius: Theme.rounding.large
+    color: critical ? Theme.colors.m3errorContainer : Theme.tint(Theme.colors.m3surfaceContainerHigh)
+    border.width: Theme.border.width
+    border.color: Qt.alpha(Theme.colors.m3onSurface, Theme.border.opacity)
+
+    // Slide in from the right (transform, since the layout owns x)
+    property bool shownIn: false
+    Component.onCompleted: shownIn = true
+    readonly property string fromSide: Config.get("notifications.position", "top-right").split("-")[1] ?? "right"
+    transform: Translate {
+        x: root.shownIn ? 0 : root.fromSide === "left" ? -root.width - 20 : root.fromSide === "right" ? root.width + 20 : 0
+
+        Behavior on x {
+            Anim { kind: "spatial" }
+        }
+    }
+
+    HoverHandler {
+        id: hover
+    }
+
+    readonly property int lifetime: Notifs.timeoutFor(modelData)
+    Timer {
+        running: root.lifetime > 0 && !root.hovered
+        interval: root.lifetime
+        onTriggered: Notifs.expireToast(root.modelData)
+    }
+    // Right click: dismiss · middle click: dismiss every popup
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: root.modelData.dismiss()
+    }
+    TapHandler {
+        acceptedButtons: Qt.MiddleButton
+        onTapped: Notifs.dismissToasts()
+    }
+
+    TapHandler {
+        onTapped: {
+            const def = root.modelData.actions.find(a => a.identifier === "default");
+            if (def) def.invoke();
+            root.modelData.dismiss();
+        }
+    }
+
+    ColumnLayout {
+        id: content
+
+        anchors.fill: parent
+        anchors.margins: Theme.padding.large
+        spacing: Theme.spacing.small
+
+        RowLayout {
+            spacing: Theme.spacing.normal
+
+            StyledRect {
+                Layout.alignment: Qt.AlignTop
+                implicitWidth: 42
+                implicitHeight: 42
+                radius: Theme.rounding.full
+                color: Theme.tint(Theme.colors.m3secondaryContainer)
+                clip: true
+
+                IconImage {
+                    anchors.fill: parent
+                    visible: root.modelData.image !== ""
+                    source: root.modelData.image
+                }
+                IconImage {
+                    anchors.centerIn: parent
+                    implicitSize: 24
+                    visible: root.modelData.image === "" && root.modelData.appIcon !== ""
+                    source: Quickshell.iconPath(root.modelData.appIcon, true)
+                }
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    visible: root.modelData.image === "" && root.modelData.appIcon === ""
+                    icon: root.critical ? "release_alert" : "notifications"
+                    fallback: "󰂚"
+                    color: Theme.colors.m3onSecondaryContainer
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: root.modelData.summary || root.modelData.appName
+                        font.weight: Font.DemiBold
+                        size: "larger"
+                    }
+                    StyledText {
+                        text: root.modelData.appName
+                        size: "small"
+                        color: Theme.colors.m3onSurfaceVariant
+                    }
+                    IconButton {
+                        icon: "close"
+                        fallback: "󰅖"
+                        padding: 0
+                        onClicked: root.modelData.dismiss()
+                    }
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    // Strip remote images (tracking pixels) from untrusted markup.
+                    text: root.modelData.body.replace(/<img[^>]*>/gi, "")
+                    textFormat: Text.StyledText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 5
+                    color: Theme.colors.m3onSurfaceVariant
+                    onLinkActivated: link => {
+                        if (/^https?:\/\//i.test(link)) Qt.openUrlExternally(link);
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            visible: actionsRepeater.count > 0
+            spacing: Theme.spacing.small
+
+            Repeater {
+                id: actionsRepeater
+
+                model: root.modelData.actions.filter(a => a.identifier !== "default")
+
+                StyledRect {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: actionText.implicitHeight + Theme.padding.normal * 2
+                    radius: Theme.rounding.full
+                    color: Theme.tint(Theme.colors.m3secondaryContainer)
+
+                    StyledText {
+                        id: actionText
+                        anchors.centerIn: parent
+                        text: parent.modelData.text
+                        color: Theme.colors.m3onSecondaryContainer
+                    }
+                    StateLayer {
+                        onActivated: parent.modelData.invoke()
+                    }
+                }
+            }
+        }
+    }
+}

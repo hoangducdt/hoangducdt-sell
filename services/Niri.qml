@@ -1,0 +1,91 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../lib/niri.js" as N
+import "../lib/proc.js" as Proc
+
+// Live niri state from `niri msg --json event-stream`. Logic lives in lib/niri.js.
+Singleton {
+    id: root
+
+    readonly property bool available: !!Quickshell.env("NIRI_SOCKET")
+    property var state: N.create()
+
+    readonly property var workspaces: state.workspaces
+    // the output of the focused workspace ("" before niri answered)
+    readonly property string focusedOutput: workspaces.find(w => w.is_focused)?.output ?? ""
+    readonly property var windows: state.windows
+    readonly property var focusedWindow: N.focusedWindow(state)
+    readonly property string keyboardLayout: N.keyboardLayout(state)
+    readonly property bool overviewOpen: state.overviewOpen
+    // True while the focused window covers its whole output (games, videos…).
+    readonly property bool fullscreen: {
+        const w = focusedWindow;
+        if (!w) return false;
+        const ws = workspaces.find(x => x.id === w.workspace_id);
+        const scr = ws ? Quickshell.screens.find(s => s.name === ws.output) : null;
+        return N.isFullscreen(w, scr);
+    }
+
+    function workspacesFor(output: string): var {
+        return N.workspacesFor(state, output);
+    }
+    function activeWindows(output: string): var {
+        return N.activeWindows(state, output);
+    }
+    function windowsOn(workspaceId: int): var {
+        return N.windowsOn(state, workspaceId);
+    }
+
+    function action(...args): void {
+        Quickshell.execDetached(["niri", "msg", "action", ...args.map(String)]);
+    }
+    // niri's CLI takes a per-output index, so focus the workspace's monitor first.
+    function focusWorkspace(ws: var): void {
+        Quickshell.execDetached(["sh", "-c", 'niri msg action focus-monitor "$1" && niri msg action focus-workspace "$2"', "sh", String(ws.output), String(ws.idx)]);
+    }
+    // dir: "up" | "down", on a specific output.
+    function focusWorkspaceRelative(output: string, dir: string): void {
+        Quickshell.execDetached(["sh", "-c", 'niri msg action focus-monitor "$1" && niri msg action "focus-workspace-$2"', "sh", output, dir === "up" ? "up" : "down"]);
+    }
+    function focusWindow(id: int): void {
+        action("focus-window", "--id", id);
+    }
+    function toggleOverview(): void {
+        action("toggle-overview");
+    }
+    function powerOffMonitors(): void {
+        action("power-off-monitors");
+    }
+    function quit(): void {
+        action("quit", "--skip-confirmation");
+    }
+
+    Process {
+        id: stream
+
+        running: root.available
+        command: Proc.guarded(["niri", "msg", "--json", "event-stream"])
+        stdout: SplitParser {
+            onRead: line => {
+                restart.failures = 0;
+                const ev = N.parseLine(line);
+                if (ev)
+                    root.state = N.apply(root.state, ev);
+            }
+        }
+        onExited: (code, status) => {
+            if (root.available)
+                restart.start();
+        }
+    }
+
+    Timer {
+        id: restart
+
+        property int failures: 0
+        interval: N.restartDelay(failures)
+        onTriggered: { failures++; stream.running = true; }
+    }
+}

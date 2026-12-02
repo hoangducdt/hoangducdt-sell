@@ -1,0 +1,186 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Bluetooth
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import ".."
+
+ColumnLayout {
+    id: page
+
+    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property var devices: adapter?.devices.values ?? []
+    readonly property var paired: devices.filter(d => d.paired || d.bonded)
+    readonly property var others: devices.filter(d => !(d.paired || d.bonded)).sort((a, b) => (b.name ? 1 : 0) - (a.name ? 1 : 0))
+    property string askFor: ""      // SSID waiting for a password
+    property bool startedDiscovery: false
+    property bool showAllWifi: false
+
+    function wifiIcon(s: int): string {
+        return s >= 75 ? "network_wifi" : s >= 50 ? "network_wifi_3_bar" : s >= 25 ? "network_wifi_2_bar" : "network_wifi_1_bar";
+    }
+    function devIcon(d: var): string {
+        const i = d.icon ?? "";
+        return i.includes("audio") || i.includes("headset") || i.includes("headphone") ? "headphones"
+            : i.includes("mouse") ? "mouse" : i.includes("keyboard") ? "keyboard"
+            : i.includes("phone") ? "smartphone" : i.includes("gaming") ? "sports_esports" : "bluetooth";
+    }
+    function toggleDiscovery(): void {
+        if (!adapter) return;
+        adapter.discovering = !adapter.discovering;
+        startedDiscovery = adapter.discovering;
+    }
+
+    spacing: Theme.spacing.small
+    Component.onCompleted: if (Network.wifiEnabled) Network.scan()
+    Component.onDestruction: if (startedDiscovery && adapter?.discovering) adapter.discovering = false
+
+    // ── Wi-Fi ──
+    SectionTitle { text: "Wi-Fi" }
+    SettingRow {
+        icon: Network.icon()
+        title: Network.kind === "ethernet" ? I18n.tr("Có dây: ") + Network.ssid : Network.kind === "wifi" ? Network.ssid : I18n.tr("Chưa kết nối")
+        description: Network.kind === "wifi" ? I18n.tr("Tín hiệu ") + Network.strength + "%" : Network.wifiEnabled ? "" : I18n.tr("Wi-Fi đang tắt")
+        Chip { visible: Network.kind === "wifi"; text: I18n.tr("Ngắt kết nối"); icon: "link_off"; onClicked: Network.disconnect() }
+        StyledSwitch { checked: Network.wifiEnabled; onToggled: Network.setWifi(checked) }
+    }
+    RowLayout {
+        visible: Network.wifiEnabled
+        Layout.fillWidth: true
+        StyledText { Layout.fillWidth: true; text: Network.scanning ? I18n.tr("Đang quét…") : Network.networks.length + I18n.tr(" mạng"); color: Theme.colors.m3onSurfaceVariant }
+        Chip { text: I18n.tr("Quét lại"); icon: "refresh"; onClicked: Network.scan() }
+    }
+    StyledText {
+        visible: Network.lastError !== ""
+        Layout.fillWidth: true
+        text: Network.lastError
+        color: Theme.colors.m3error
+        wrapMode: Text.Wrap
+    }
+    Repeater {
+        model: !Network.wifiEnabled ? [] : page.showAllWifi ? Network.networks : Network.networks.slice(0, 8)
+        ColumnLayout {
+            id: net
+            required property var modelData
+            readonly property bool saved: Network.known.indexOf(modelData.ssid) >= 0
+            readonly property bool busy: Network.connecting === modelData.ssid
+            Layout.fillWidth: true
+            spacing: 2
+            SettingRow {
+                icon: page.wifiIcon(net.modelData.signal)
+                title: net.modelData.ssid
+                description: [net.modelData.active ? I18n.tr("Đang kết nối") : "", net.busy ? I18n.tr("Đang kết nối…") : "", net.saved ? I18n.tr("Đã lưu") : "",
+                              net.modelData.secure ? I18n.tr("Có mật khẩu") : I18n.tr("Mở"), net.modelData.signal + "%"].filter(x => x).join(" · ")
+                MaterialIcon { visible: net.modelData.secure; icon: "lock"; color: Theme.colors.m3onSurfaceVariant }
+                IconButton { visible: net.saved; icon: "delete"; padding: 4; onClicked: Network.forget(net.modelData.ssid) }
+                Chip {
+                    visible: !net.modelData.active && !net.busy
+                    text: I18n.tr("Kết nối")
+                    onClicked: {
+                        if (net.modelData.secure && !net.saved) page.askFor = net.modelData.ssid;
+                        else Network.connect(net.modelData.ssid, "");
+                    }
+                }
+                Chip { visible: net.modelData.active; text: I18n.tr("Ngắt"); onClicked: Network.disconnect() }
+            }
+            RowLayout {
+                visible: page.askFor === net.modelData.ssid
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding.extraLarge
+                StyledRect {
+                    Layout.fillWidth: true
+                    implicitHeight: 40
+                    radius: Theme.rounding.full
+                    color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
+                    TextInput {
+                        id: pw
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.padding.large
+                        anchors.rightMargin: Theme.padding.large
+                        verticalAlignment: TextInput.AlignVCenter
+                        echoMode: TextInput.Password
+                        color: Theme.colors.m3onSurface
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize.normal
+                        onVisibleChanged: { text = ""; if (visible) forceActiveFocus(); }
+                        onAccepted: { Network.connect(net.modelData.ssid, text); text = ""; page.askFor = ""; }
+                    }
+                    StyledText { anchors.fill: parent; anchors.leftMargin: Theme.padding.large; visible: pw.text === ""; text: I18n.tr("Mật khẩu"); color: Theme.colors.m3outline }
+                }
+                Chip { text: I18n.tr("Huỷ"); onClicked: { pw.text = ""; page.askFor = ""; } }
+                Chip { text: I18n.tr("Kết nối"); selected: true; onClicked: { Network.connect(net.modelData.ssid, pw.text); pw.text = ""; page.askFor = ""; } }
+            }
+        }
+    }
+
+    Chip {
+        visible: Network.wifiEnabled && Network.networks.length > 8
+        Layout.alignment: Qt.AlignHCenter
+        text: page.showAllWifi ? I18n.tr("Thu gọn") : I18n.tr("Hiện tất cả (") + Network.networks.length + ")"
+        icon: page.showAllWifi ? "expand_less" : "expand_more"
+        onClicked: page.showAllWifi = !page.showAllWifi
+    }
+
+    // ── Bluetooth ──
+    SectionTitle { text: "Bluetooth" }
+    StyledText { visible: !page.adapter; text: I18n.tr("Không tìm thấy bộ điều hợp Bluetooth"); color: Theme.colors.m3onSurfaceVariant }
+    SettingRow {
+        visible: !!page.adapter
+        icon: page.adapter?.enabled ? "bluetooth" : "bluetooth_disabled"
+        title: page.adapter?.name ?? "Bluetooth"
+        description: page.adapter?.enabled ? I18n.tr("Đang bật") : I18n.tr("Đang tắt")
+        StyledSwitch { checked: page.adapter?.enabled ?? false; onToggled: { Sounds.play(checked ? "powerOn" : "powerOff"); page.adapter.enabled = checked; } }
+    }
+    SettingRow {
+        visible: !!page.adapter?.enabled
+        icon: "visibility"; title: I18n.tr("Cho phép thiết bị khác tìm thấy"); description: I18n.tr("Tự tắt sau ") + Math.round((page.adapter?.discoverableTimeout ?? 180) / 60) + I18n.tr(" phút")
+        StyledSwitch { checked: page.adapter?.discoverable ?? false; onToggled: page.adapter.discoverable = checked }
+    }
+    SettingRow {
+        icon: "key"; title: I18n.tr("Hỏi mã khi ghép đôi"); description: I18n.tr("Agent ghép đôi của shell (passkey / PIN). Tắt nếu dùng agent khác")
+        StyledSwitch { checked: Config.get("bluetooth.agent", true); onToggled: Config.set("bluetooth.agent", checked) }
+    }
+
+    StyledText { visible: page.paired.length > 0; text: I18n.tr("Thiết bị đã ghép"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+    Repeater {
+        model: page.adapter?.enabled ? page.paired : []
+        SettingRow {
+            required property var modelData
+            icon: page.devIcon(modelData)
+            title: modelData.name || modelData.address
+            description: [modelData.connected ? I18n.tr("Đã kết nối") : "", modelData.state === BluetoothDeviceState.Connecting ? I18n.tr("Đang kết nối…") : "",
+                          modelData.batteryAvailable ? "Pin " + Math.round(modelData.battery * 100) + "%" : "",
+                          modelData.trusted ? I18n.tr("Tin cậy") : ""].filter(x => x).join(" · ") || modelData.address
+            IconButton { icon: modelData.trusted ? "verified_user" : "shield"; toggled: modelData.trusted; padding: 4; onClicked: modelData.trusted = !modelData.trusted }
+            IconButton { icon: "delete"; padding: 4; onClicked: { Sounds.play("disconnect"); modelData.forget(); } }
+            Chip {
+                text: modelData.connected ? I18n.tr("Ngắt") : I18n.tr("Kết nối")
+                onClicked: {
+                    if (modelData.connected) { Sounds.play("disconnect"); modelData.disconnect(); }
+                    else modelData.connect();
+                }
+            }
+        }
+    }
+
+    RowLayout {
+        visible: !!page.adapter?.enabled
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.spacing.small
+        StyledText { Layout.fillWidth: true; text: page.adapter?.discovering ? I18n.tr("Đang tìm thiết bị…") : I18n.tr("Thiết bị khác"); font.weight: Font.DemiBold }
+        Chip { text: page.adapter?.discovering ? I18n.tr("Dừng") : I18n.tr("Tìm thiết bị"); icon: page.adapter?.discovering ? "stop" : "search"; onClicked: page.toggleDiscovery() }
+    }
+    Repeater {
+        model: page.adapter?.enabled ? page.others.slice(0, 30) : []
+        SettingRow {
+            required property var modelData
+            icon: page.devIcon(modelData)
+            title: modelData.name || modelData.address
+            description: modelData.pairing ? I18n.tr("Đang ghép đôi…") : modelData.address
+            Chip { visible: modelData.pairing; text: I18n.tr("Huỷ"); onClicked: modelData.cancelPair() }
+            Chip { visible: !modelData.pairing; text: I18n.tr("Ghép đôi"); onClicked: modelData.pair() }
+        }
+    }
+}

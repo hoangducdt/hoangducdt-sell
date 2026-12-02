@@ -1,0 +1,54 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.theme
+import qs.services
+
+// Pill search box. `field` exposes the TextInput (for focus / Keys handling).
+StyledRect {
+    id: root
+
+    property alias text: input.text
+    property alias field: input
+    property string placeholder: I18n.tr("Tìm kiếm…")
+
+    implicitHeight: 44
+    implicitWidth: 320
+    radius: Theme.rounding.full
+    color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: Theme.padding.large
+        anchors.rightMargin: Theme.padding.large
+        spacing: Theme.spacing.normal
+
+        MaterialIcon {
+            icon: "search"
+            fallback: ""
+            color: Theme.colors.m3onSurfaceVariant
+        }
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            TextInput {
+                id: input
+
+                anchors.fill: parent
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.colors.m3onSurface
+                selectionColor: Theme.colors.m3primary
+                selectedTextColor: Theme.colors.m3onPrimary
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize.normal
+                clip: true
+            }
+            StyledText {
+                anchors.fill: parent
+                visible: input.text === ""
+                text: root.placeholder
+                color: Theme.colors.m3outline
+            }
+        }
+    }
+}

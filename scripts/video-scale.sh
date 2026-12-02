@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Video wallpaper at the screen's resolution: a 4K video on a 1080p screen makes the GPU decode
+# and downscale 4K every frame. This makes one copy at exactly <W>x<H> (scaled to cover, then
+# cropped — what panscan showed) and the player uses it instead.
+#   video-scale.sh <src> <out> <W> <H>
+#   video-scale.sh --probe <src>      prints the video's "<w>x<h>"
+#   video-scale.sh --still <src> <out.jpg> <W> <H>   only the first frame (original played as is)
+#   video-scale.sh --prune <dir> <days>   drops copies not used for <days> days (+ stale temp files)
+# Also writes <out>.jpg: the first frame at <W>x<H> — the still shown while mpvpaper starts, so
+# the hand-over to the video doesn't jump.
+# <out> becomes either the scaled copy, or a symlink to <src> when the video isn't more than
+# 10% larger than the screen (upscaling/re-encoding would only cost quality). Cached: nothing is
+# done while <out> exists and <src> isn't newer; a hit refreshes the files' mtime (what --prune
+# goes by: /home is usually mounted noatime, so atime can't tell "in use"). Encoder: NVENC / VAAPI when available, else
+# libx264 (VIDEO_SCALE_ENCODER overrides, tests).
+set -euo pipefail
+
+if [ "${1:-}" = --probe ]; then
+    ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x -- "${2:?src}"
+    exit
+fi
+if [ "${1:-}" = --prune ]; then
+    dir=${2:?dir}; days=${3:?days}
+    [[ "$days" =~ ^[0-9]+$ ]] || { echo "video-scale: bad days" >&2; exit 2; }
+    [ -d "$dir" ] || exit 0
+    find "$dir" -maxdepth 1 \( -type f -o -type l \) -mtime +"$days" -delete
+    find "$dir" -maxdepth 1 -type f -name '*.tmp.*' -mmin +60 -delete
+    exit 0
+fi
+# A killed script takes its encoder with it (else it would keep writing into the cache).
+run() { if command -v setpriv >/dev/null; then setpriv --pdeathsig KILL -- "$@"; else "$@"; fi; }
+mode=scale
+if [ "${1:-}" = --still ]; then mode=still; shift; fi
+src=${1:?src}; out=${2:?out}; W=${3:?W}; H=${4:?H}
+[[ "$W$H" =~ ^[0-9]+$ ]] && [ "$W" -gt 0 ] && [ "$H" -gt 0 ] || { echo "video-scale: bad size" >&2; exit 2; }
+[ -f "$src" ] || { echo "video-scale: not found: $src" >&2; exit 1; }
+jpg="$out.jpg"
+[ "$mode" = still ] && jpg="$out"
+still() {   # first frame of what will play, at the screen size
+    run ffmpeg -nostdin -v error -y -i "$1" -vf "scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H" -frames:v 1 -q:v 3 "$jpg.tmp.jpg" \
+        && mv -f -- "$jpg.tmp.jpg" "$jpg"
+}
+if [ "$mode" = still ]; then
+    if [ -s "$jpg" ] && ! [ "$src" -nt "$jpg" ]; then touch -c -- "$jpg"; exit 0; fi
+    mkdir -p -- "$(dirname "$jpg")"
+    trap 'rm -f -- "$jpg.tmp.jpg"' EXIT
+    still "$src"
+    exit
+fi
+# (a link's -nt follows it to the source itself: the still's date tells when it was made)
+if [ -e "$out" ] && [ -s "$jpg" ] && ! [ "$src" -nt "$out" ] && ! [ "$src" -nt "$jpg" ]; then
+    touch -h -c -- "$out" "$jpg"
+    exit 0
+fi
+mkdir -p -- "$(dirname "$out")"
+# unique: two runs on the same copy (e.g. across a shell reload) never share a temp file
+tmp=$(mktemp -- "$out.tmp.XXXXXX.mp4")
+trap 'rm -f -- "$tmp" "$jpg.tmp.jpg"' EXIT
+
+IFS=x read -r sw sh < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x -- "$src")
+[ -n "${sw:-}" ] && [ -n "${sh:-}" ] || { echo "video-scale: no video stream" >&2; exit 1; }
+# cover scale factor ×1000: max(W/sw, H/sh); only re-encode when it shrinks by more than 10%
+f=$(( W * 1000 / sw )); g=$(( H * 1000 / sh )); [ "$g" -gt "$f" ] && f=$g
+if [ "$f" -ge 900 ]; then
+    rm -f -- "$out"
+    ln -s -- "$src" "$out"
+    still "$src"
+    exit 0
+fi
+rm -f -- "$jpg"    # the copy is being remade: its old still no longer matches
+
+enc=${VIDEO_SCALE_ENCODER:-}
+if [ -z "$enc" ]; then
+    if ffmpeg -hide_banner -v error -f lavfi -i nullsrc=s=256x256:d=0.1 -c:v h264_nvenc -f null - 2>/dev/null; then enc=h264_nvenc
+    elif [ -e /dev/dri/renderD128 ] && ffmpeg -hide_banner -v error -vaapi_device /dev/dri/renderD128 -f lavfi -i nullsrc=s=256x256:d=0.1 -vf format=nv12,hwupload -c:v h264_vaapi -f null - 2>/dev/null; then enc=h264_vaapi
+    else enc=libx264; fi
+fi
+vf="scale=$W:$H:force_original_aspect_ratio=increase:flags=lanczos,crop=$W:$H,setsar=1"
+case "$enc" in
+    h264_nvenc) set -- -vf "$vf,format=yuv420p" -c:v h264_nvenc -preset p5 -rc vbr -cq 21 -b:v 0 ;;
+    h264_vaapi) set -- -vaapi_device /dev/dri/renderD128 -vf "$vf,format=nv12,hwupload" -c:v h264_vaapi -qp 21 ;;
+    *)          set -- -vf "$vf,format=yuv420p" -c:v libx264 -preset faster -crf 20 ;;
+esac
+run nice -n 10 ffmpeg -nostdin -v error -y -i "$src" -an "$@" -movflags +faststart -f mp4 "$tmp"
+mv -f -- "$tmp" "$out"
+still "$out" || echo "video-scale: first frame failed (the copy is fine)" >&2

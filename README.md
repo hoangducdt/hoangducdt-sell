@@ -1,0 +1,247 @@
+<div align="right">
+  <a href="README.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="README.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="README.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
+# Hoàng Đức Sell
+
+[![CI](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/codeql.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/codeql.yml)
+![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
+
+> Desktop shell cho **niri** (Wayland), viết bằng **Quickshell** (QML thuần, không plugin C++). Bar,
+dock, panel trượt ra dính mép màn hình, widget desktop, màn khoá và màn đăng nhập SDDM cùng một
+style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao diện tiếng Việt (kèm English,
+中文).
+
+![Desktop](docs/screenshots/desktop.jpg)
+
+| Dashboard — Media | Trung tâm điều khiển |
+| --- | --- |
+| ![Media](docs/screenshots/dashboard-media.jpg) | ![Control centre](docs/screenshots/control-centre.jpg) |
+| **Settings — Bar** | **Settings — Dock** |
+| ![Bar](docs/screenshots/settings-bar.jpg) | ![Dock](docs/screenshots/settings-dock.jpg) |
+
+## Tính năng
+
+- **Bar**: 6 kiểu (Nổi, Khung, Phẳng, Kính, Gọn, Dính mép), đặt ở 4 cạnh, tự ẩn; module kéo thả
+  giữa các nhóm; rê chuột vào module là mở panel; 7 kiểu workspace (pills, pacman, morph…).
+- **Dock**: 4 cạnh và cùng các kiểu như bar (bar và dock không chung cạnh — chọn cạnh của bên kia là
+  hoán đổi), phóng to icon khi rê, kéo thả để sắp xếp app ghim, đếm cửa sổ.
+- **Panel**: dashboard (tổng quan, media với đĩa nhạc + vòng equalizer, lời bài hát, equalizer hệ
+  thống, hiệu năng, thời tiết), trung tâm điều khiển (độ sáng, âm thanh từng app, Wi-Fi, Bluetooth,
+  thông báo), launcher (ứng dụng, máy tính, lệnh, clipboard, emoji), AI chat (Ollama, Claude Code,
+  Codex CLI), chọn hình nền (ảnh và video), menu nguồn.
+- **Widget desktop**: đồng hồ (nhiều kiểu), lịch, tài nguyên (CPU/GPU/VRAM/RAM/nhiều ổ đĩa/mạng —
+  mỗi ô một kiểu, kéo thả xếp hàng), thời tiết, nhạc, lời bài hát, visualiser, ghi chú, hẹn giờ, ảnh.
+- **Màn khoá + màn đăng nhập SDDM**: dùng chung bộ widget với desktop, chỉnh bằng trình chỉnh toàn
+  màn hình (kéo thả, đổi cỡ); nền ảnh/video; PAM, tự khoá khi rảnh / trước khi ngủ.
+- **Hệ thống**: màn hình (vị trí, tỉ lệ, tần số), bàn phím/chuột, phím tắt niri (không đè phím của
+  bạn), theme GTK/icon (bộ chính + bộ phụ)/con trỏ với ô xem trước thật, phông chữ, Plymouth, OSD,
+  hot corner + điểm giữa cạnh, chụp/quay màn hình, polkit, agent Bluetooth.
+- **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
+  starship.
+
+## Yêu cầu
+
+- **CachyOS hoặc Arch Linux** (bộ cài dùng `pacman`).
+- **niri 26.04 trở lên**.
+- **Quickshell 0.3.2 bản trong repo** (`sudo pacman -S quickshell`). Shell **không** chạy với
+  `quickshell-git` (API khác): bộ cài dừng lại nếu thấy gói đó — gỡ bằng
+  `sudo pacman -Rdd quickshell-git && sudo pacman -S quickshell`.
+- **paru** cho các gói không có trong repo chính thức (AUR, ví dụ bộ gõ Lotus `fcitx5-lotus-bin`).
+  CachyOS: `sudo pacman -S paru`. Thiếu paru thì các gói đó được liệt kê là chưa cài.
+- Danh sách gói: `packages/required.txt` (bắt buộc) và `packages/optional.txt` (theo nhóm).
+
+## Cài đặt
+
+Trên CachyOS / Arch đã có niri. Muốn dựng **cả hệ thống** từ CachyOS "No Desktop" thì dùng repo
+[Hoàng Đức Dot](https://github.com/hoangducdt/hoangducdt-dot) (bộ cài đồ hoạ, cài luôn shell này).
+
+```sh
+git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducdt-sell
+~/.local/share/hoangducdt-sell/scripts/install.sh --dry-run   # xem trước, không đổi gì
+~/.local/share/hoangducdt-sell/scripts/install.sh
+```
+
+`scripts/install.sh` làm lần lượt:
+
+| Bước | Việc làm |
+| --- | --- |
+| Gói | `packages/required.txt` + các nhóm chọn trong `packages/optional.txt`. Gói có trong repo cài qua `pacman`, còn lại qua `paru` |
+| Trợ giúp hệ thống | chỉ với nhóm `login`: chép `sddm-install` và `plymouth-video` vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
+| Liên kết | `~/.config/quickshell/hoangducdt` → repo; chạy bằng `qs -n -c hoangducdt` |
+| Tự chạy | ghi `~/.config/niri/sell-autostart.kdl`; thêm 6 dòng `include "sell-*.kdl"` vào `~/.config/niri/config.kdl` (sao lưu trước, kiểm tra bằng `niri validate`, lỗi thì không ghi) |
+| Dịch vụ | hỏi trước rồi bật NetworkManager, bluetooth, power-profiles-daemon (bỏ qua NetworkManager khi máy dùng iwd / systemd-networkd, bỏ qua power-profiles-daemon khi có tlp / auto-cpufreq) |
+
+Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
+
+| Nhóm | Nội dung |
+| --- | --- |
+| `record` | quay màn hình, chỉnh ảnh chụp (wf-recorder, gpu-screen-recorder, swappy) |
+| `login` | màn đăng nhập SDDM + màn khởi động Plymouth theo theme của shell |
+| `voice` | nói thành chữ trong tab AI (whisper.cpp chạy trên máy) |
+| `input` | bộ gõ tiếng Việt fcitx5 + Lotus (AUR, cần paru) |
+| `look` | theme GTK / con trỏ dùng chung với shell |
+
+Tuỳ chọn của `scripts/install.sh`:
+
+| Tuỳ chọn | Việc làm |
+| --- | --- |
+| `--dry-run` | chỉ in ra những gì sẽ làm |
+| `--yes` | không hỏi (mọi câu hỏi trả lời "có") |
+| `--groups a,b` / `all` / `none` | chọn nhóm tuỳ chọn, không hỏi từng nhóm |
+| `--link-only` | không cài gói, chỉ liên kết và cho niri tự chạy shell |
+| `--no-services` | không bật dịch vụ hệ thống |
+| `--list required` / `groups` / `<nhóm>` | liệt kê gói |
+| `--uninstall` | gỡ (xem [Gỡ / khôi phục](#gỡ--khôi-phục)) |
+
+Sau khi cài, đăng nhập vào niri (hoặc chạy `qs -n -c hoangducdt` trong phiên niri đang mở).
+
+- Không cần thêm include bằng tay: bộ cài đã thêm đủ 6 fragment `sell-colors.kdl`,
+  `sell-outputs.kdl`, `sell-input.kdl`, `sell-layout.kdl`, `sell-binds.kdl`, `sell-autostart.kdl`.
+  Nếu thiếu, trang Settings tương ứng hiện nút "Tự thêm include".
+- Màu: shell tự tạo `sell-theme.conf` (kitty), `sell.css` (GTK), `sell-colors.kdl` (niri), bảng màu
+  Qt, và **thêm một dòng** `include sell-theme.conf` vào `kitty.conf`, `@import url("sell.css");` vào
+  `gtk.css`, dòng `STARSHIP_CONFIG` vào `config.fish` (chỉ khi dòng đó chưa có). Mọi lần ghi đi qua
+  `scripts/app-cfg-write.sh`, có bản sao lưu. Tắt từng mục ở Settings (khoá `appearance.export.*`).
+- Màn đăng nhập / khởi động: cài nhóm `login` (`scripts/install.sh --groups login`), rồi Settings →
+  Đăng nhập → Chỉnh widget / Áp dụng. Bước cần quyền root chạy helper trong `/usr/lib/hoangducdt`
+  qua `pkexec` (hỏi mật khẩu).
+
+## Phím tắt
+
+Phím của shell nằm ở `niri/sell.kdl`; shell tự sinh `~/.config/niri/sell-binds.kdl` từ đó.
+**Phím bạn đã gán trong cấu hình niri được giữ nguyên** — shell chỉ lấy phím còn trống (hoặc phím
+đang chạy một chương trình không còn cài). Settings → Phím tắt liệt kê phím nào đã dùng, phím nào bị
+bỏ qua và vì sao.
+
+| Phím | Việc |
+| --- | --- |
+| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard) |
+| Mod+V | Lịch sử clipboard |
+| Mod+S | Bảng hệ thống (âm thanh, mạng…) |
+| Mod+D | Dashboard |
+| Mod+A | Công cụ nhanh |
+| Mod+I | AI chat |
+| Mod+, | Settings |
+| Mod+Shift+Return | Chọn hình nền |
+| Mod+Shift+Q | Menu nguồn (khoá, đăng xuất, tắt máy…) |
+| Mod+Shift+N | Bật/tắt Không làm phiền |
+| Mod+Ctrl+R | Nạp lại shell |
+| Print / Ctrl+Print / Alt+Print | Chụp vùng / màn hình / cửa sổ |
+| Mod+Shift+R / Mod+Alt+R | Quay màn hình (bắt đầu/dừng) / quay một vùng |
+| Alt+Tab / Alt+Shift+Tab | Chuyển cửa sổ (tới / lùi) |
+| Phím âm lượng, micro, media, độ sáng | Âm lượng, tắt tiếng, phát/tạm dừng, bài trước/sau, độ sáng (cả khi màn hình đang khoá) |
+
+Cấu hình mặc định của niri đã gán sẵn một số phím trùng: `Mod+D` (fuzzel), `Mod+V`, `Mod+I`,
+`Mod+,`, `Mod+Shift+R`, `Mod+Ctrl+R`, `Print`, `Ctrl+Print`, `Alt+Print`. Các phím đó vẫn là của
+niri cho tới khi bạn xoá hoặc đổi dòng tương ứng trong `~/.config/niri/config.kdl` (riêng `Mod+D`
+được nhường cho shell khi fuzzel chưa cài). Khoá màn hình: `Mod+Alt+L` (cũng có trong menu nguồn,
+hoặc `qs -c hoangducdt ipc call lock lock`).
+
+## Điều khiển từ dòng lệnh (IPC)
+
+```sh
+qs -c hoangducdt ipc show                                  # mọi lệnh
+qs -c hoangducdt ipc call shell settingsPage "Màn hình"    # mở một trang Settings
+qs -c hoangducdt ipc call lock lock                        # khoá màn hình
+qs -c hoangducdt ipc call lock edit                        # chỉnh widget màn khoá / đăng nhập
+qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
+qs -c hoangducdt ipc call config set bar.position '"left"'
+```
+
+## Cấu hình và dữ liệu
+
+| Đường dẫn | Nội dung |
+| --- | --- |
+| `~/.config/hoangducdt/config.json` | cấu hình (tự nạp lại khi sửa; giá trị mặc định ở `lib/defaults.js`) |
+| `~/.local/state/hoangducdt/` | trạng thái (hình nền, lịch sử AI…) |
+| `~/.local/state/hoangducdt/niri-backups/` | bản sao lưu `config.kdl` trước mỗi lần shell sửa |
+| `~/.local/state/hoangducdt/cfg-backups/` | bản sao lưu `kitty.conf`, `gtk.css`, `config.fish`, `starship.toml`, cấu hình Claude Code trước mỗi lần shell sửa |
+| `~/.cache/hoangducdt/` | cache (ảnh thu nhỏ, hình nền đã thu nhỏ, bản xem trước…), xoá được |
+| `~/.config/niri/sell-*.kdl` | các fragment niri shell sinh ra |
+
+Khoá API của nhà cung cấp AI được giữ trong keyring (Secret Service, `gnome-keyring`), không nằm
+trong `config.json`.
+
+## Cập nhật
+
+```sh
+git -C ~/.local/share/hoangducdt-sell pull --ff-only
+~/.local/share/hoangducdt-sell/scripts/install.sh   # khi bản mới cần thêm gói; chạy lại an toàn
+```
+
+Shell tự nạp lại khi file thay đổi. Nếu đã cài nhóm `login`, chạy lại
+`scripts/install.sh --groups login` để cập nhật bản sao helper trong `/usr/lib/hoangducdt`.
+
+## Gỡ / khôi phục
+
+```sh
+~/.local/share/hoangducdt-sell/scripts/install.sh --uninstall --dry-run   # xem trước
+~/.local/share/hoangducdt-sell/scripts/install.sh --uninstall
+```
+
+`--uninstall` bỏ symlink `~/.config/quickshell/hoangducdt`, mọi dòng `include "sell-*.kdl"` trong
+`config.kdl` (sao lưu + kiểm tra hợp lệ) và các dòng shell đã thêm vào `kitty.conf`, `gtk.css`,
+`config.fish`. Nó **không** gỡ gói và giữ nguyên dữ liệu ở `~/.config/hoangducdt`,
+`~/.local/state/hoangducdt`. Phần còn lại làm tay nếu muốn:
+
+```sh
+# màn đăng nhập / khởi động (nếu đã áp dụng)
+sudo bash ~/.local/share/hoangducdt-sell/scripts/sddm-install.sh restore
+sudo plymouth-set-default-theme -R bgrt
+# helper và polkit action của nhóm login
+sudo rm -r /usr/lib/hoangducdt /usr/share/polkit-1/actions/org.hoangducdt.sell.policy
+# file shell sinh ra
+rm ~/.config/niri/sell-*.kdl ~/.config/kitty/sell-theme.conf ~/.config/gtk-3.0/sell.css ~/.config/gtk-4.0/sell.css
+```
+
+Muốn lấy lại một file cấu hình như trước khi shell sửa: chép bản cần dùng từ
+`~/.local/state/hoangducdt/niri-backups/` hoặc `~/.local/state/hoangducdt/cfg-backups/` về chỗ cũ.
+
+## Xử lý sự cố
+
+### Không thấy bar sau khi đăng nhập
+
+1. Shell có đang chạy không: `qs list`. Chưa chạy thì mở kitty và chạy `qs -n -c hoangducdt` để
+   thấy lỗi ngay trong terminal.
+2. Xem log của lần chạy gần nhất: `qs log -c hoangducdt` (thêm `-f` để theo dõi).
+3. Log báo lệch phiên bản Qt (Quickshell được build với một bản Qt khác bản đang cài — thường sau
+   khi cập nhật dở dang): cập nhật cả hệ thống rồi cài lại quickshell:
+
+   ```sh
+   sudo pacman -Syu
+   sudo pacman -S quickshell
+   ```
+
+4. Máy đang có `quickshell-git`: gỡ nó, dùng bản trong repo (xem [Yêu cầu](#yêu-cầu)).
+5. niri không tự chạy shell: kiểm tra `~/.config/niri/config.kdl` có `include "sell-autostart.kdl"`
+   và `niri validate` không báo lỗi; nếu không có, chạy `scripts/install.sh --link-only`.
+
+### Khác
+
+- Một phím của shell không hoạt động: phím đó đã được gán trong cấu hình niri của bạn — xem
+  Settings → Phím tắt.
+- Lỗi cú pháp trong `config.json`: shell gửi thông báo kèm dòng lỗi và hiện dải đỏ trong Settings
+  (Mở file · Đặt lại mặc định — bản lỗi được giữ thành `config.json.broken-<thời-gian>`).
+- Khởi động lại shell: `Mod+Ctrl+R`, hoặc `qs kill -c hoangducdt && qs -n -d -c hoangducdt`.
+
+## Phát triển
+
+```sh
+node --test tests/          # logic thuần trong lib/*.js (chạy cả QML lẫn node)
+scripts/lint.sh             # qmllint
+scripts/dev-nested.sh       # niri lồng trong một cửa sổ, shell chạy bên trong
+```
+
+Cấu trúc: `shell.qml` (gốc) · `modules/` (bar, dock, panel, settings, lock, widgets…) ·
+`services/` (singleton: âm thanh, mạng, niri, cấu hình…) · `components/` · `lib/` (logic thuần, có
+test) · `sddm/hoangducdt/` (theme đăng nhập) · `scripts/` · `packages/`. Bản đồ mã:
+[docs/architecture.md](docs/architecture.md); việc đang làm: [ROADMAP.md](ROADMAP.md). Cách đóng
+góp: [CONTRIBUTING.md](CONTRIBUTING.md). Báo lỗi bảo mật: [SECURITY.md](SECURITY.md).
+
+## Giấy phép
+
+AGPL-3.0 — xem [LICENSE](LICENSE). Ghi công: [CREDITS.md](CREDITS.md).

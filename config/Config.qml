@@ -1,0 +1,119 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.services
+import "../lib/merge.js" as Merge
+import "../lib/defaults.js" as Defaults
+
+// Config = defaults (lib/defaults.js) deep-merged with ~/.config/hoangducdt/config.json.
+// Hot reloads on file change. A corrupt file keeps the last good data and is never overwritten; the
+// user is told (a notification, a red strip in Settings) and can open it or start over (the broken
+// file is kept beside it). Writes are gathered (300 ms): a dragged slider writes once, not per step.
+Singleton {
+    id: root
+
+    property var user: ({})
+    readonly property var data: Merge.deepMerge(Defaults.DEFAULTS, user)
+    property bool loadedOk: false
+    property bool parseError: false   // also set on read errors: writes are refused
+    property string errorText: ""     // what is wrong with the file (Settings shows it)
+    property string notifiedFor: ""   // the broken content already notified (not again per reload)
+    property var pendingSets: []      // set() calls made before the first load
+
+    function get(path: string, fallback: var): var {
+        return Merge.getPath(data, path, fallback);
+    }
+
+    function set(path: string, value: var): void {
+        user = Merge.setPath(user, path, value);
+        if (!loadedOk) {
+            pendingSets = pendingSets.concat([[path, value]]);
+            return;
+        }
+        if (parseError) {
+            console.warn("[sell] config.json đang lỗi cú pháp — không ghi đè, thay đổi chỉ áp dụng tạm thời:", path);
+            return;
+        }
+        writeTimer.restart();
+    }
+    function flush(): void {
+        if (!loadedOk || parseError) return;
+        writeTimer.stop();
+        file.setText(JSON.stringify(user, null, 2) + "\n");
+    }
+    Timer { id: writeTimer; interval: 300; onTriggered: root.flush() }
+    Component.onDestruction: if (writeTimer.running) flush()
+
+    // Settings → "start over": the broken file is kept as config.json.broken-<time>, defaults written
+    function resetBroken(): void {
+        backupBroken.command = ["sh", "-c", 'cp -- "$1" "$1.broken-$(date +%Y%m%d-%H%M%S)" && printf "{}\\n" > "$1"', "sh", Paths.configFile];
+        backupBroken.running = true;
+    }
+    Process { id: backupBroken; onExited: file.reload() }
+    Process { id: notifier }
+
+    // Replace the whole user config (presets). Same guards as set().
+    function replaceUser(next: var): void {
+        if (!Merge.isPlainObject(next)) return;
+        user = next;
+        if (!loadedOk || parseError) return;
+        writeTimer.restart();
+    }
+
+    function finishLoad(): void {
+        const wasLoaded = loadedOk;
+        loadedOk = true;
+        if (!wasLoaded && pendingSets.length > 0) {
+            const queued = pendingSets;
+            pendingSets = [];
+            for (const [p, v] of queued)
+                set(p, v);
+        }
+    }
+
+    FileView {
+        id: file
+
+        path: Paths.configFile
+        watchChanges: true
+        printErrors: false
+        atomicWrites: true
+
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(text() || "{}");
+                if (!Merge.isPlainObject(parsed))
+                    throw new Error("root is not an object");
+                // Only replace when content changed, so bindings don't churn on our own writes.
+                if (JSON.stringify(parsed) !== JSON.stringify(root.user))
+                    root.user = parsed;
+                root.parseError = false;
+                root.errorText = "";
+                root.finishLoad();
+            } catch (e) {
+                root.parseError = true;
+                root.errorText = String(e.message ?? e);
+                console.warn("[sell] config.json lỗi, giữ cấu hình trước đó:", e);
+                // once per broken content: the shell keeps running on the last good settings, and
+                // nothing changed in Settings is saved until the file is fixed
+                const sig = String(text().length) + ":" + root.errorText;
+                if (sig !== root.notifiedFor) {
+                    root.notifiedFor = sig;
+                    notifier.command = ["notify-send", "-u", "critical", "-a", "sell", I18n.tr("config.json bị lỗi cú pháp"),
+                        I18n.tr("Thay đổi trong Cài đặt sẽ không được lưu cho tới khi sửa file (%1). Mở Cài đặt để xem.").arg(root.errorText)];
+                    notifier.running = true;
+                }
+            }
+        }
+        onLoadFailed: err => {
+            if (err === FileViewError.FileNotFound) {
+                root.finishLoad();
+            } else {
+                root.parseError = true;
+                console.warn("[sell] không đọc được config.json, tạm không ghi:", err);
+            }
+        }
+    }
+}

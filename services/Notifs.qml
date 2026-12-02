@@ -1,0 +1,83 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Services.Notifications
+import qs.config
+import "../lib/notifs.js" as Nf
+
+// Notification daemon. `toasts` are live popups, `history` keeps plain snapshots.
+// DND hides popups (except critical) but still records history.
+Singleton {
+    id: root
+
+    readonly property bool dnd: Config.get("notifications.dnd", false)
+    readonly property int maxHistory: Config.get("notifications.history", 100)
+    readonly property int defaultTimeout: Config.get("notifications.timeout", 5000)
+    readonly property var timeouts: ({ low: Config.get("notifications.timeoutLow", 3000), normal: defaultTimeout,
+                                       critical: Config.get("notifications.timeoutCritical", 0), respectApp: Config.get("notifications.respectApp", true) })
+    function timeoutFor(n: var): int { return Nf.toastTimeout(n.urgency === NotificationUrgency.Critical ? 2 : n.urgency === NotificationUrgency.Low ? 0 : 1, n.expireTimeout, timeouts); }
+    function dismissToasts(): void { for (const t of toasts.slice()) t.dismiss(); toasts = []; }
+    readonly property var muted: Config.get("notifications.muted", [])
+    readonly property var apps: Nf.knownApps(history, muted)
+    function isMuted(app: string): bool { return Nf.isMuted(app, muted); }
+    function toggleMuted(app: string): void { Config.set("notifications.muted", Nf.toggleMuted(muted, app)); }
+    property var toasts: []
+    property var history: []
+
+    function toggleDnd(): void {
+        Config.set("notifications.dnd", !dnd);
+    }
+    readonly property int maxToasts: Config.get("notifications.maxToasts", 5)
+
+    function removeToast(n: var): void {
+        toasts = toasts.filter(t => t !== n);
+    }
+    // Toast timed out: release the notification (history keeps a snapshot).
+    function expireToast(n: var): void {
+        removeToast(n);
+        n.expire();
+    }
+    function removeHistory(id: int): void {
+        history = history.filter(h => h.id !== id);
+    }
+    function clear(): void {
+        history = [];
+        for (const n of server.trackedNotifications.values.slice())
+            n.dismiss();
+        toasts = [];
+    }
+
+    NotificationServer {
+        id: server
+
+        keepOnReload: false
+        actionsSupported: true
+        bodyMarkupSupported: true
+        bodyHyperlinksSupported: true
+        imageSupported: true
+        persistenceSupported: true
+
+        onNotification: n => {
+            n.tracked = true;
+            const snap = {
+                id: n.id, appName: n.appName, appIcon: n.appIcon, image: n.image,
+                summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now()
+            };
+            root.history = [snap].concat(root.history).slice(0, root.maxHistory);
+            n.closed.connect(() => root.removeToast(n));
+            const quiet = root.isMuted(n.appName) && n.urgency !== NotificationUrgency.Critical;
+            if (!quiet && (!root.dnd || n.urgency === NotificationUrgency.Critical)) {
+                root.toasts = root.toasts.concat([n]);
+                // sound: off entirely, or skipped for low-urgency notifications
+                if (Config.get("notifications.sound", true) && (n.urgency !== NotificationUrgency.Low || Config.get("notifications.soundLow", false)))
+                    Sounds.play("notification");
+                while (root.toasts.length > root.maxToasts) {
+                    const victim = root.toasts.find(t => t.urgency !== NotificationUrgency.Critical) ?? root.toasts[0];
+                    root.expireToast(victim);
+                }
+            } else {
+                n.expire(); // DND / muted app: recorded in history only
+            }
+        }
+    }
+}
