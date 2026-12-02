@@ -97,6 +97,7 @@ Scope {
             anchors.fill: parent
             ctl: root
             preview: true
+            shown: root.previewing
             interactive: !root.layoutEditing
             layoutOverride: editorLoader.item?.draft ?? null
             screenName: previewWin.screen.name

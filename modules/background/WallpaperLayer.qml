@@ -24,7 +24,8 @@ Item {
     readonly property bool videoAllowed: Config.get("wallpaper.video.enabled", true)
     // With the mpvpaper backend the video itself is drawn by mpvpaper; this layer only shows
     // a still frame for the crossfade.
-    readonly property bool qtVideo: kind === "video" && videoAllowed && (Config.get("wallpaper.video.backend", "mpvpaper") === "qt" || !Wallpaper.hasMpvpaper)
+    readonly property bool qtVideo: W.qtVideo({ kind, allowed: videoAllowed, backend: Config.get("wallpaper.video.backend", "mpvpaper"),
+                                                 probed: Wallpaper.mpvProbed, hasMpvpaper: Wallpaper.hasMpvpaper })
     readonly property bool still: kind === "image" || (kind === "video" && !qtVideo)
     // videos: the first frame at the screen size (matches what mpvpaper shows first), else a thumbnail
     readonly property string firstFrame: {

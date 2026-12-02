@@ -15,6 +15,7 @@ Singleton {
     property var files: []
     property var folded: ({}) // path → folded base name, for fast search
     property bool hasMpvpaper: false
+    property bool mpvProbed: false          // the check below has returned
     property string current: ""
     property var favorites: []
     property var history: []
@@ -88,7 +89,7 @@ Singleton {
     Process {
         running: true
         command: ["sh", "-c", "command -v mpvpaper"]
-        onExited: code => root.hasMpvpaper = code === 0
+        onExited: code => { root.hasMpvpaper = code === 0; root.mpvProbed = true; }
     }
 
     Process {

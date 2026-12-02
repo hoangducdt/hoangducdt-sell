@@ -131,3 +131,23 @@ test("mpvpaper options: frames at the video's own rate (no display-resample), ch
   assert.match(o, /\bprofile=fast\b/);
   assert.match(o, /input-ipc-server=\/run\/user\/1000\/sell-mpv-DP-1\.sock/);
 });
+
+// The Qt player draws a video only once we know mpvpaper is missing: before the check returns, every
+// screen started a player on the original file next to mpvpaper's.
+test("qtVideo: not before the mpvpaper check, Qt when it is missing or chosen", () => {
+    const W = require("../lib/wallpaper.js");
+    const o = { kind: "video", allowed: true, backend: "mpvpaper", probed: true, hasMpvpaper: true };
+    assert.equal(W.qtVideo(o), false);
+    assert.equal(W.qtVideo({ ...o, hasMpvpaper: false }), true);
+    assert.equal(W.qtVideo({ ...o, hasMpvpaper: false, probed: false }), false);
+    assert.equal(W.qtVideo({ ...o, backend: "qt" }), true);
+    assert.equal(W.qtVideo({ ...o, backend: "qt", probed: false }), true);
+    assert.equal(W.qtVideo({ ...o, backend: "qt", allowed: false }), false);
+    assert.equal(W.qtVideo({ ...o, backend: "qt", kind: "image" }), false);
+});
+
+test("WallpaperLayer asks qtVideo (with the probe state)", () => {
+    const fs = require("node:fs");
+    const s = fs.readFileSync(__dirname + "/../modules/background/WallpaperLayer.qml", "utf8");
+    assert.match(s, /W\.qtVideo\(\{[^}]*probed: Wallpaper\.mpvProbed/);
+});

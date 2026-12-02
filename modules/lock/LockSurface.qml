@@ -8,6 +8,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../lib/wallpaper.js" as W
+import "../../lib/lock.js" as LK
 import "../../sddm/hoangducdt/layout.js" as LL
 import "../widgets"
 
@@ -19,6 +20,7 @@ Item {
     required property var ctl
     property bool preview: false
     property bool interactive: true          // false: a picture (Settings' layout editor)
+    property bool shown: true                // false: its window is hidden (the preview, closed)
     property var layoutOverride: null        // the editor's draft
     property string screenName: ""
     signal closePreview()
@@ -65,13 +67,14 @@ Item {
     // video backgrounds play: the lock screen a copy at the screen's size, Settings' picture a small
     // preview clip (only while Settings is open); the still above shows until it starts
     readonly property real dpr: QsWindow.window?.screen?.devicePixelRatio ?? 1
-    readonly property string videoUrl: bgKind !== "video" ? ""
+    readonly property string videoPlay: LK.videoPlay({ kind: bgKind, shown: shown && visible, interactive, settingsOpen: ShellState.settingsOpen,
+                                                       w: Math.round(width * dpr), h: Math.round(height * dpr) })
+    readonly property string videoUrl: videoPlay === "scaled" ? W.fileUrl(ScaledVideos.get(bgPath, Math.round(width * dpr), Math.round(height * dpr), screenName))
         // physical pixels, like the wallpaper: the same scaled copy serves both
-        : interactive ? W.fileUrl(ScaledVideos.get(bgPath, Math.round(width * dpr), Math.round(height * dpr), screenName))
-        : PreviewClips.get(bgPath)
+        : videoPlay === "clip" ? PreviewClips.get(bgPath) : ""
     Loader {
         anchors.fill: parent
-        active: root.videoUrl !== "" && root.visible && (root.interactive || ShellState.settingsOpen)
+        active: root.videoUrl !== ""
         sourceComponent: Video {
             source: root.videoUrl
             fillMode: VideoOutput.PreserveAspectCrop
