@@ -26,7 +26,16 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
+- [ ] `4.7.1` Dừng video nền khi bắt đầu mờ màn (Flip event timeout) `MEDIUM` → `docs/4.7.1-idle-dim-video.md`
+- [ ] `4.7.2` niri-cfg-write.sh: khoá trước khi validate, thêm --expect `MEDIUM` → `docs/4.7.2-niri-cfg-write-lock.md`
+- [ ] `4.7.3` sddm-install.sh: khe TOCTOU symlink `MEDIUM` → `docs/4.7.3-sddm-toctou.md`
+- [ ] `4.7.4` AI: gắn tệp/web lần hai khi lần đầu chưa xong `MEDIUM` → `docs/4.7.4-ai-attach-race.md`
+- [ ] `4.7.5` Claude Code edits/auto bắt buộc thư mục làm việc `MEDIUM` → `docs/4.7.5-claude-workdir.md`
+- [ ] `4.7.6` nmcli parseDevices: externally / VPN / modem `MEDIUM` → `docs/4.7.6-nmcli-devices.md`
+- [ ] `4.7.7` SysInfo AMD: runtime_status + chọn dGPU `MEDIUM` → `docs/4.7.7-sysinfo-amd.md`
+- [ ] `4.7.8` Gộp cửa sổ widget/lớp nền, RSS qs `MEDIUM` → `docs/4.7.8-surfaces-rss.md`
+- [ ] `4.7.9` Khoá cấu hình trùng / fallback sai `MEDIUM` → `docs/4.7.9-config-fallbacks.md`
 - [ ] `4.12` Bớt đánh thức lúc rảnh: df một lệnh, số cửa sổ lớp nền, CPU tụt bậc sau 14 phút `LOW` → `docs/4.12-idle-wakeups.md`
 - [ ] `5.0` Đề xuất tính năng (danh sách chờ người dùng chọn) → `docs/5.0-feature-ideas.md`
 - [ ] `4.5` Kiểm thử bằng chuột thật (người dùng) → `docs/4.5-manual-checks.md`
-- [ ] `4.7` Cải thiện độ bền, bảo mật & hiệu năng còn lại `MEDIUM` → `docs/4.7-hardening.md`
+- [ ] `4.7` Độ bền, bảo mật & hiệu năng: phần LOW còn lại `LOW` → `docs/4.7-hardening.md`
