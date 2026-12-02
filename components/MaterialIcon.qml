@@ -12,7 +12,9 @@ StyledText {
     text: Theme.hasMaterialSymbols ? icon : fallback
     font.family: Theme.hasMaterialSymbols ? "Material Symbols Rounded" : Theme.monoFamily
     font.pixelSize: Theme.fontSize.large
-    font.variableAxes: Theme.hasMaterialSymbols ? ({ FILL: fill.toFixed(1), GRAD: grade, opsz: fontInfo.pixelSize, wght: fontInfo.weight }) : ({})
+    // FILL exactly 1 renders broken, patchy contours with Qt's default (distance field) text
+    // rendering (Qt 6.12); 0.99 looks the same and renders clean
+    font.variableAxes: Theme.hasMaterialSymbols ? ({ FILL: Math.min(fill, 0.99).toFixed(2), GRAD: grade, opsz: fontInfo.pixelSize, wght: fontInfo.weight }) : ({})
     horizontalAlignment: Text.AlignHCenter
     elide: Text.ElideNone
 
