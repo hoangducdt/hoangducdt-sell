@@ -95,3 +95,4 @@
 - [x] `4.7.7` SysInfo AMD: dGPU + runtime_status → `docs/4.7.7-sysinfo-amd.md`
 - [x] `4.7.9.1` bar.clock.dateStyle fallback `MEDIUM` → `docs/4.7.9.1-clock-datestyle.md`
 - [x] `4.7.9.2` Gộp general.terminal / launcher.terminal `MEDIUM` → `docs/4.7.9.2-terminal-key.md`
+- [x] `4.7.9.3` appearance.export.*: tắt gỡ, bật áp ngay `MEDIUM` → `docs/4.7.9.3-theme-export-toggle.md`
