@@ -452,7 +452,7 @@ PanelWindow {
                 model: Orbit.usedRings([[audioArea.rO, win.appOrbit.length], [audioArea.rI, win.devOrbit.length]])
                 DottedRing { required property real modelData; anchors.centerIn: parent; radius: modelData }
             }
-            // wires: to the default devices (active) and to what the slider sets (picked)
+            // wires: to the default devices (active), the apps playing and what the slider sets (picked)
             OrbitLinks {
                 anchors.fill: parent
                 z: -1
@@ -460,8 +460,8 @@ PanelWindow {
                 running: win.open && win.audio
                 links: win.devOrbit.map((it, i) => win.isDefault(it.node) || win.sel === it.node
                         ? Object.assign({ r: 24, picked: win.sel === it.node }, Orbit.place(audioArea.cx, audioArea.cy, audioArea.rI, win.angle * 1.3, i, win.devOrbit.length)) : null)
-                    .concat(win.appOrbit.map((it, i) => win.sel === it.node
-                        ? Object.assign({ r: 24, picked: true }, Orbit.place(audioArea.cx, audioArea.cy, audioArea.rO, -win.angle * 1.1 + 0.4, i, win.appOrbit.length)) : null))
+                    .concat(win.appOrbit.map((it, i) => win.sel === it.node || Audio.isPlaying(it.node)
+                        ? Object.assign({ r: 24, picked: win.sel === it.node, color: Theme.colors.m3secondary }, Orbit.place(audioArea.cx, audioArea.cy, audioArea.rO, -win.angle * 1.1 + 0.4, i, win.appOrbit.length)) : null))
                     .filter(x => x)
             }
             // devices
@@ -504,6 +504,11 @@ PanelWindow {
                     label: app.name
                     sub: Math.round((modelData.node.audio?.volume ?? 0) * 100) + "%"
                     selected: win.sel === modelData.node
+                    // playing (a link Active): a wire to the core, the secondary colours (devices: tertiary)
+                    connected: Audio.isPlaying(modelData.node)
+                    connectedColor: Theme.colors.m3secondary
+                    connectedContainer: Theme.colors.m3secondaryContainer
+                    connectedContent: Theme.colors.m3onSecondaryContainer
                     onActivated: win.selNode = modelData.node
                 }
             }

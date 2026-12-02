@@ -23,6 +23,10 @@ Item {
     property bool busy: false
     property bool selected: false         // the one shown in the core
     property bool connected: false        // connected / active (a wire to the core, its own colour)
+    // the colours of `connected` (e.g. apps playing take the secondary ones, devices the tertiary)
+    property color connectedColor: Theme.colors.m3tertiary
+    property color connectedContainer: Theme.colors.m3tertiaryContainer
+    property color connectedContent: Theme.colors.m3onTertiaryContainer
     property bool accent: false           // drawn filled with the primary colour (e.g. "now")
     property bool marked: false           // e.g. the default device (a small check)
     property bool holdable: false
@@ -51,7 +55,7 @@ Item {
         duration: root.busy ? 1800 : 7000
         lineWidth: 1.6
         strokeOpacity: root.selected || root.busy || root.accent || root.connected ? 0.7 : 0.4
-        color: root.selected || root.busy || root.accent ? Theme.colors.m3primary : root.connected ? Theme.colors.m3tertiary : Theme.colors.m3outline
+        color: root.selected || root.busy || root.accent ? Theme.colors.m3primary : root.connected ? root.connectedColor : Theme.colors.m3outline
         // only the planets that matter flow (a full orbit of turning rings costs every frame)
         running: root.running && (root.selected || root.busy || root.accent || root.connected || root.hovered)
     }
@@ -61,7 +65,7 @@ Item {
         radius: width / 2
         color: root.accent ? Theme.colors.m3primary
             : root.selected ? Theme.colors.m3primaryContainer
-            : root.connected ? Theme.colors.m3tertiaryContainer
+            : root.connected ? root.connectedContainer
             : root.hovered ? Theme.tint(Theme.colors.m3secondaryContainer)
             : Theme.tint(Theme.colors.m3surfaceContainerHighest)
         // hold progress: a radial fill
@@ -83,7 +87,7 @@ Item {
                 icon: root.icon
                 fill: 1
                 font.pixelSize: Math.round(root.size * (root.text !== "" ? 0.36 : 0.42))
-                color: root.accent ? Theme.colors.m3onPrimary : root.selected ? Theme.colors.m3onPrimaryContainer : root.connected ? Theme.colors.m3onTertiaryContainer : Theme.colors.m3primary
+                color: root.accent ? Theme.colors.m3onPrimary : root.selected ? Theme.colors.m3onPrimaryContainer : root.connected ? root.connectedContent : Theme.colors.m3primary
             }
             StyledText {
                 Layout.alignment: Qt.AlignHCenter

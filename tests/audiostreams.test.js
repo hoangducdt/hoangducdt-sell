@@ -29,3 +29,13 @@ test("streamInfo: real app names and icon keys, generic names replaced by the pr
     i = A.streamInfo({ "application.name": "mpv", "media.name": "mpv" }, "mpv");
     assert.equal(i.media, "");
 });
+
+test("playing: a stream is playing only while one of its links is Active (paused / corked / idle → no wire)", () => {
+    const ACTIVE = 6;   // PwLinkState.Active
+    assert.equal(A.playing([2, ACTIVE], ACTIVE), true);
+    assert.equal(A.playing([2], ACTIVE), false);          // Init: idle stream (pw-dump: node idle, link init)
+    assert.equal(A.playing([5], ACTIVE), false);          // Paused
+    assert.equal(A.playing([], ACTIVE), false);
+    assert.equal(A.playing(null, ACTIVE), false);
+    assert.equal(A.playing({ length: 1, 0: ACTIVE }, ACTIVE), true);   // a QML list
+});

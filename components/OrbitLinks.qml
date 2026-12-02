@@ -4,7 +4,7 @@ import "../lib/orbit.js" as Orbit
 
 // Wavy lines from the core to the satellites that are connected / active (and the one picked),
 // with a spark of lightning running along each — drawn under the circles (put it first, z below).
-// links: [{ x, y, r, picked }] satellite centres and radii; (cx, cy, cr) the core.
+// links: [{ x, y, r, picked, color? }] satellite centres and radii; (cx, cy, cr) the core.
 Canvas {
     id: root
     property var links: []
@@ -39,7 +39,7 @@ Canvas {
         root.links.forEach((l, i) => {
             const pts = Orbit.linkPoints(root.cx, root.cy, root.cr + 4, l.x, l.y, l.r + 4, 4, 3, root.t * Math.PI * 2, 40);
             if (!pts.length) return;
-            const col = l.picked ? root.pickedColor : root.connectedColor;
+            const col = l.picked ? root.pickedColor : (l.color ?? root.connectedColor);
             const path = (from, to) => { ctx.beginPath(); for (let k = from; k <= to; k++) k === from ? ctx.moveTo(pts[k][0], pts[k][1]) : ctx.lineTo(pts[k][0], pts[k][1]); };
             // the wire
             path(0, pts.length - 1);
