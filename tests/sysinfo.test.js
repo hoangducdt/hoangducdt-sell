@@ -93,7 +93,23 @@ test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi 
     assert.equal(p.amdTemp, "/sys/bus/pci/devices/0000:03:00.0/hwmon/hwmon3/temp1_input");
     assert.equal(p.nvidia, "/sys/bus/pci/devices/0000:01:00.0");
     assert.equal(p.smi, true);
-    assert.deepEqual(S.gpuProbe(""), { nvidia: "", amd: "", amdTemp: "", smi: false });
+    assert.deepEqual(S.gpuProbe(""), { nvidia: "", amd: "", amdTemp: "", smi: false, cards: 0 });
+});
+
+test("nvidiaStream: one long-running nvidia-smi only when the NVIDIA card is the only display card", () => {
+    const S = require("../lib/sysinfo.js");
+    // a desktop: the card drives the screens, never sleeps → one process instead of one per sample
+    assert.equal(S.nvidiaStream(S.gpuProbe("card\nnvidia /sys/x\nsmi\n")), true);
+    // a hybrid laptop: a process holding the dGPU open would keep it awake → one-shot reads when awake
+    assert.equal(S.nvidiaStream(S.gpuProbe("card\ncard\nnvidia /sys/x\nsmi\n")), false);
+    assert.equal(S.nvidiaStream(S.gpuProbe("card\nnvidia /sys/x\n")), false);          // no nvidia-smi
+    assert.equal(S.nvidiaStream(S.gpuProbe("card\namd /sys/y\n")), false);
+    assert.equal(S.nvidiaStream(null), false);
+});
+
+test("the GPU probe script counts every display card (Intel included)", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/SysInfo.qml"), "utf8");
+    assert.match(src, /0x03\*\) echo card;/);
 });
 
 test("amdGpu: busy %, VRAM in MiB, temperature in °C — the same shape as nvidia()", () => {
@@ -107,4 +123,19 @@ test("an NVIDIA card that sleeps (runtime PM) is not woken to be measured", () =
     assert.equal(S.gpuAwake("suspended\n"), false);
     assert.equal(S.gpuAwake("active\n"), true);
     assert.equal(S.gpuAwake(""), true);          // no runtime PM file: a desktop card, always on
+});
+
+test("cpuTempFile: the hwmon file sensors would read (k10temp/coretemp/zenpower; Tctl, Tdie, Package id 0)", () => {
+    const S = require("../lib/sysinfo.js");
+    const lines = [
+        "nvme\tComposite\t/sys/class/hwmon/hwmon0/temp1_input",
+        "k10temp\tTccd1\t/sys/class/hwmon/hwmon3/temp3_input",
+        "k10temp\tTctl\t/sys/class/hwmon/hwmon3/temp1_input"].join("\n");
+    assert.equal(S.cpuTempFile(lines), "/sys/class/hwmon/hwmon3/temp1_input");
+    assert.equal(S.cpuTempFile("coretemp\tCore 0\t/a\ncoretemp\tPackage id 0\t/b\n"), "/b");
+    assert.equal(S.cpuTempFile("zenpower\tTdie\t/z\n"), "/z");
+    assert.equal(S.cpuTempFile("nvme\tComposite\t/n\n"), "");      // none: sensors -j as before
+    assert.equal(S.cpuTempFile(""), "");
+    assert.equal(S.milliC("57875\n"), 57.875);
+    assert.equal(S.milliC(""), -1);
 });

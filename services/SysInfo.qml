@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import "../lib/sysinfo.js" as Sys
 import "../lib/widgets.js" as W
+import "../lib/proc.js" as Proc
 
 // CPU / RAM / GPU / temperature / disk. Polls only while something uses it, and only what its
 // users show: acquire(keys) (cell ids, null = everything) returns a token for release(token).
@@ -78,6 +79,7 @@ Singleton {
     }
     function readGpu(): void {
         if (!probe) return;
+        if (Sys.nvidiaStream(probe)) return;                 // nvStream below keeps `gpu` current
         if (probe.nvidia && probe.smi) {
             nvState.reload();
             if (Sys.gpuAwake(nvState.text())) nv.running = true;
@@ -90,7 +92,7 @@ Singleton {
     // the cards on the PCI bus (display class 0x03…) and whether nvidia-smi is there — once
     Process {
         id: gpuProbe
-        command: ["sh", "-c", 'for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) case "$(cat "$d/vendor")" in 0x10de) echo "nvidia $d";; 0x1002) echo "amd $d"; for t in "$d"/hwmon/hwmon*/temp1_input; do [ -e "$t" ] && echo "amdtemp $t"; done;; esac;; esac; done; command -v nvidia-smi >/dev/null && echo smi']
+        command: ["sh", "-c", 'for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) echo card; case "$(cat "$d/vendor")" in 0x10de) echo "nvidia $d";; 0x1002) echo "amd $d"; for t in "$d"/hwmon/hwmon*/temp1_input; do [ -e "$t" ] && echo "amdtemp $t"; done;; esac;; esac; done; command -v nvidia-smi >/dev/null && echo smi']
         stdout: StdioCollector { onStreamFinished: { root.probe = Sys.gpuProbe(text); root.readGpu(); } }
     }
     FileView { id: nvState; path: root.probe?.nvidia ? root.probe.nvidia + "/power/runtime_status" : ""; blockLoading: true; printErrors: false }
@@ -108,7 +110,11 @@ Singleton {
             stat.reload();
             meminfo.reload();
             netdev.reload();
-            if (root.needTemp) sensors.running = true;
+            if (root.needTemp) {
+                if (root.tempFile === null) { if (!tempProbe.running) tempProbe.running = true; }
+                else if (root.tempFile !== "") { cpuTempFv.reload(); root.cpuTemp = Sys.milliC(cpuTempFv.text()); }
+                else sensors.running = true;                    // no known hwmon file: sensors -j
+            }
             if (root.needGpu) root.readGpu();
             if (root.needDisk && root.tick % 15 === 0) df.running = true;     // every 30 s
             root.tick++;
@@ -130,6 +136,14 @@ Singleton {
         path: "/proc/meminfo"
         onLoaded: root.mem = Sys.memInfo(text())
     }
+    // CPU temperature straight from hwmon (no process per sample); found once
+    property var tempFile: null       // null = not looked yet, "" = none (sensors -j)
+    Process {
+        id: tempProbe
+        command: ["sh", "-c", 'for l in /sys/class/hwmon/hwmon*/temp*_label; do h=${l%/*}; printf "%s\\t%s\\t%s\\n" "$(cat "$h/name")" "$(cat "$l")" "${l%_label}_input"; done 2>/dev/null']
+        stdout: StdioCollector { onStreamFinished: root.tempFile = Sys.cpuTempFile(text) }
+    }
+    FileView { id: cpuTempFv; path: root.tempFile ?? ""; blockLoading: true; printErrors: false }
     Process {
         id: sensors
         command: ["sensors", "-j"]
@@ -143,6 +157,14 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: root.gpu = Sys.nvidia(text.split("\n")[0])
         }
+    }
+    // the only card (a desktop's): one nvidia-smi printing a line every 2 s while anything shows the GPU
+    Process {
+        id: nvStream
+        running: root.needGpu && Sys.nvidiaStream(root.probe)
+        command: Proc.guarded(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name",
+                               "--format=csv,noheader,nounits", "-lms", "2000"])
+        stdout: SplitParser { onRead: line => { const g = Sys.nvidia(line); if (g) root.gpu = g; } }
     }
     Process {
         id: df
