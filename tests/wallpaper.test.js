@@ -173,3 +173,16 @@ test("4.7.1: the video stops as soon as the screens start dimming (before niri p
     assert.equal(W.videoPaused("never", { windows: 0, dimming: true }), true);
     assert.equal(W.videoPaused("never", { windows: 0, dimming: false }), false);
 });
+
+// 4.7.10.2 (R3#7): a screen's own wallpaper follows its monitor (key from Config.screenKey), the
+// old port entry still read
+test("currentFor/applyTo: per-screen wallpaper under the monitor's key", () => {
+  const keys = { "DP-1": "LG A 1", "DP-3": "LG B 2" };
+  const old = { current: "/a.jpg", perScreen: { "DP-3": "/old.jpg" } };
+  assert.equal(W.currentFor(old, "DP-3", keys["DP-3"]), "/old.jpg");
+  const st = W.applyTo(old, "/b.jpg", ["DP-1"], ["DP-1", "DP-3"], keys);
+  assert.deepEqual(st.perScreen, { "LG A 1": "/b.jpg", "LG B 2": "/old.jpg" });
+  // the monitor moved to DP-2: still its wallpaper
+  assert.equal(W.currentFor(st, "DP-2", "LG A 1"), "/b.jpg");
+  assert.equal(W.currentFor(st, "DP-1"), "/b.jpg");   // (no key: current)
+});

@@ -47,6 +47,8 @@ Singleton {
     // port → "make model serial" of the connected monitors: a screen's own bar/dock settings are
     // kept under its monitor, so they follow it to another port (lib/screencfg.js screenKey)
     property var screenIds: ({})
+    function screenKey(port: string): string { return SC.screenKey(screenIds, port); }
+    function screenKeys(ports: var): var { const o = {}; for (const p of ports) o[p] = screenKey(p); return o; }
     Process {
         id: outputsProc
         running: true

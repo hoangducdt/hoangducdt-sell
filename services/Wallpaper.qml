@@ -37,11 +37,12 @@ Singleton {
     // per-screen playback state reported by Background (IPC: wallpaper status)
     property var playback: ({})
     function reportPlayback(screenName: string, st: var): void { const p = Object.assign({}, playback); p[screenName] = st; playback = p; }
-    function currentFor(screenName: string): string { return W.currentFor({ current: current, perScreen: perScreen }, screenName); }
+    function currentFor(screenName: string): string { return W.currentFor({ current: current, perScreen: perScreen }, screenName, Config.screenKey(screenName)); }
     function kindFor(screenName: string): string { return W.kind(currentFor(screenName)) ?? ""; }
     function set(path: string, screens: var): void {
         if (!path || W.kind(path) === null) return;
-        const st = W.applyTo({ current: current, perScreen: perScreen }, path, screens ?? [], Quickshell.screens.map(s => s.name));
+        const names = Quickshell.screens.map(s => s.name);
+        const st = W.applyTo({ current: current, perScreen: perScreen }, path, screens ?? [], names, Config.screenKeys(names));
         perScreen = st.perScreen;
         current = st.current;
         history = W.pushHistory(history, path, 50);
