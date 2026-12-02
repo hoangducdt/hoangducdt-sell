@@ -37,3 +37,11 @@ test("SysInfo: the nvidia-smi stream does not set `gpu` itself", () => {
     assert.match(parser, /root\.nvLast\s*=/);
     assert.match(s, /nvidiaStream\(probe\)\)\s*\{[^}]*gpu = Sys\.smoothGpu\(gpu, nvLast\)/);
 });
+
+// Qt's threaded render loop gives each of the shell's ~26 windows its own render thread; on a
+// still screen (paused video, image wallpaper) they cost qs 13–14 % CPU waiting on the compositor,
+// 4 % with a video playing. The basic loop: 0.6 % in both (measured 02/12, docs/4.13).
+test("shell.qml selects the basic render loop", () => {
+    const s = require("node:fs").readFileSync(__dirname + "/../shell.qml", "utf8");
+    assert.match(s, /^\/\/@ pragma Env QSG_RENDER_LOOP=basic$/m);
+});
