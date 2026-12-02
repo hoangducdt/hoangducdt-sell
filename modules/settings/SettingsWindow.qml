@@ -263,96 +263,105 @@ PanelWindow {
             }
         }
 
-        // Search results (while typing)
-        Flickable {
-            id: resFlick
-            visible: search.text.trim() !== ""
+        // Right side: the config error strip above the page (a column: in the row it sat beside the
+        // page and its unwrapped text took the width)
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            contentHeight: resCol.implicitHeight + Theme.padding.extraLarge * 2
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            ColumnLayout {
-                id: resCol
-                x: Theme.padding.extraLarge; y: Theme.padding.extraLarge
-                width: resFlick.width - Theme.padding.extraLarge * 2
-                spacing: 4
-                StyledText { text: win.results.length ? win.results.length + I18n.tr(" kết quả cho “") + search.text.trim() + "”" : I18n.tr("Không thấy cài đặt nào khớp"); color: Theme.colors.m3onSurfaceVariant; Layout.bottomMargin: 6 }
-                Repeater {
-                    model: win.results
-                    StyledRect {
-                        id: res
-                        required property var modelData
+            spacing: 0
+
+            // config.json can't be read: nothing changed here is saved until it is fixed
+            StyledRect {
+                visible: Config.parseError
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding.extraLarge
+                Layout.rightMargin: Theme.padding.extraLarge
+                Layout.topMargin: Theme.padding.large
+                implicitHeight: errRow.implicitHeight + Theme.padding.normal * 2
+                radius: Theme.rounding.normal
+                color: Theme.colors.m3errorContainer
+                RowLayout {
+                    id: errRow
+                    anchors.fill: parent
+                    anchors.margins: Theme.padding.normal
+                    spacing: Theme.spacing.normal
+                    MaterialIcon { icon: "error"; fill: 1; color: Theme.colors.m3onErrorContainer }
+                    StyledText {
                         Layout.fillWidth: true
-                        implicitHeight: rl.implicitHeight + 16
-                        radius: Theme.rounding.normal
-                        color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
-                        RowLayout {
-                            id: rl
-                            anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: 14; anchors.rightMargin: 14
-                            spacing: 12
-                            MaterialIcon { icon: res.modelData.icon; color: Theme.colors.m3primary; font.pixelSize: Theme.fontSize.large }
-                            ColumnLayout {
-                                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 0
-                                StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.title); font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                                StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.page) + (res.modelData.section ? " › " + I18n.tr(res.modelData.section) : "") + (res.modelData.desc ? " · " + I18n.tr(res.modelData.desc) : ""); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
+                        Layout.preferredWidth: 1      // wraps to the space left, never widens the strip
+                        wrapMode: Text.Wrap
+                        color: Theme.colors.m3onErrorContainer
+                        text: I18n.tr("config.json bị lỗi cú pháp — thay đổi ở đây chưa được lưu. Sửa file, hoặc đặt lại mặc định (bản lỗi được giữ lại bên cạnh).") + (Config.errorText ? "\n" + Config.errorText : "")
+                    }
+                    Chip { text: I18n.tr("Mở file"); icon: "edit_document"; onClicked: Quickshell.execDetached(["xdg-open", Paths.configFile]) }
+                    Chip { text: I18n.tr("Đặt lại mặc định"); icon: "restart_alt"; onClicked: Config.resetBroken() }
+                }
+            }
+
+            // Search results (while typing)
+            Flickable {
+                id: resFlick
+                visible: search.text.trim() !== ""
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentHeight: resCol.implicitHeight + Theme.padding.extraLarge * 2
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ColumnLayout {
+                    id: resCol
+                    x: Theme.padding.extraLarge; y: Theme.padding.extraLarge
+                    width: resFlick.width - Theme.padding.extraLarge * 2
+                    spacing: 4
+                    StyledText { text: win.results.length ? win.results.length + I18n.tr(" kết quả cho “") + search.text.trim() + "”" : I18n.tr("Không thấy cài đặt nào khớp"); color: Theme.colors.m3onSurfaceVariant; Layout.bottomMargin: 6 }
+                    Repeater {
+                        model: win.results
+                        StyledRect {
+                            id: res
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: rl.implicitHeight + 16
+                            radius: Theme.rounding.normal
+                            color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                            RowLayout {
+                                id: rl
+                                anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: 14; anchors.rightMargin: 14
+                                spacing: 12
+                                MaterialIcon { icon: res.modelData.icon; color: Theme.colors.m3primary; font.pixelSize: Theme.fontSize.large }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 0
+                                    StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.title); font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+                                    StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.page) + (res.modelData.section ? " › " + I18n.tr(res.modelData.section) : "") + (res.modelData.desc ? " · " + I18n.tr(res.modelData.desc) : ""); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
+                                }
+                                MaterialIcon { icon: "arrow_forward"; color: Theme.colors.m3onSurfaceVariant }
                             }
-                            MaterialIcon { icon: "arrow_forward"; color: Theme.colors.m3onSurfaceVariant }
+                            StateLayer { radius: res.radius; onActivated: win.goTo(res.modelData) }
                         }
-                        StateLayer { radius: res.radius; onActivated: win.goTo(res.modelData) }
                     }
                 }
             }
-        }
 
-        // config.json can't be read: nothing changed here is saved until it is fixed
-        StyledRect {
-            visible: Config.parseError
-            Layout.fillWidth: true
-            Layout.leftMargin: Theme.padding.extraLarge
-            Layout.rightMargin: Theme.padding.extraLarge
-            Layout.topMargin: Theme.padding.large
-            implicitHeight: errRow.implicitHeight + Theme.padding.normal * 2
-            radius: Theme.rounding.normal
-            color: Theme.colors.m3errorContainer
-            RowLayout {
-                id: errRow
-                anchors.fill: parent
-                anchors.margins: Theme.padding.normal
-                spacing: Theme.spacing.normal
-                MaterialIcon { icon: "error"; fill: 1; color: Theme.colors.m3onErrorContainer }
-                StyledText {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    color: Theme.colors.m3onErrorContainer
-                    text: I18n.tr("config.json bị lỗi cú pháp — thay đổi ở đây chưa được lưu. Sửa file, hoặc đặt lại mặc định (bản lỗi được giữ lại bên cạnh).") + (Config.errorText ? "\n" + Config.errorText : "")
+            // Page
+            Flickable {
+                id: flick
+                visible: !resFlick.visible
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentHeight: loader.height + Theme.padding.extraLarge * 2
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Qt.alpha(Theme.colors.m3onSurface, 0.35) } background: null }
+
+                Loader {
+                    id: loader
+                    x: Theme.padding.extraLarge
+                    y: Theme.padding.extraLarge
+                    width: flick.width - Theme.padding.extraLarge * 2
+                    sourceComponent: win.pages[win.page].comp
+                    active: win.visible            // a closed Settings keeps no page (and its processes) alive
+                    // the page is exactly as wide as the view (wide children wrap/shrink, never overflow)
+                    onLoaded: { flick.contentY = 0; item.width = Qt.binding(() => loader.width); if (win.target) Qt.callLater(win.revealTarget); }
                 }
-                Chip { text: I18n.tr("Mở file"); icon: "edit_document"; onClicked: Quickshell.execDetached(["xdg-open", Paths.configFile]) }
-                Chip { text: I18n.tr("Đặt lại mặc định"); icon: "restart_alt"; onClicked: Config.resetBroken() }
-            }
-        }
-
-        // Page
-        Flickable {
-            id: flick
-            visible: !resFlick.visible
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            contentHeight: loader.height + Theme.padding.extraLarge * 2
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Qt.alpha(Theme.colors.m3onSurface, 0.35) } background: null }
-
-            Loader {
-                id: loader
-                x: Theme.padding.extraLarge
-                y: Theme.padding.extraLarge
-                width: flick.width - Theme.padding.extraLarge * 2
-                sourceComponent: win.pages[win.page].comp
-                active: win.visible            // a closed Settings keeps no page (and its processes) alive
-                // the page is exactly as wide as the view (wide children wrap/shrink, never overflow)
-                onLoaded: { flick.contentY = 0; item.width = Qt.binding(() => loader.width); if (win.target) Qt.callLater(win.revealTarget); }
             }
         }
     }
