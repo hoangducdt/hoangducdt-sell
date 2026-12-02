@@ -170,3 +170,18 @@ test("UsageWidget acquires with usageKeys", () => {
     const s = require("node:fs").readFileSync(__dirname + "/../modules/widgets/UsageWidget.qml", "utf8");
     assert.match(s, /SysInfo\.acquire\(Sys\.usageKeys\(cells\)\)/);
 });
+
+test("4.7.7: AMD — the dGPU (boot_vga 0) over the APU's, its own temperature; asleep → not read", () => {
+    const S = require("../lib/sysinfo.js");
+    const p = S.gpuProbe("card\namd /sys/a 1\namdtemp /sys/a/hwmon/hwmon1/temp1_input\ncard\namd /sys/b 0\namdtemp /sys/b/hwmon/hwmon4/temp1_input\n");
+    assert.equal(p.amd, "/sys/b");
+    assert.equal(p.amdTemp, "/sys/b/hwmon/hwmon4/temp1_input");
+    assert.equal(p.cards, 2);
+    // one card: that one (boot_vga 1 on a desktop's only card)
+    assert.equal(S.gpuProbe("card\namd /sys/a 1\n").amd, "/sys/a");
+    assert.equal(S.gpuProbe("card\namd /sys/a\n").amd, "/sys/a");                 // (old probe line)
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/SysInfo.qml"), "utf8");
+    assert.match(src, /boot_vga/);
+    const amd = src.slice(src.indexOf("} else if (probe.amd) {"), src.indexOf("// the cards on the PCI bus"));
+    assert.ok(amd.indexOf("gpuAwake") >= 0 && amd.indexOf("gpuAwake") < amd.indexOf("amdBusy.reload"), "runtime_status checked before gpu_busy_percent is read");
+});

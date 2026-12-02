@@ -86,6 +86,9 @@ Singleton {
             if (Sys.gpuAwake(nvState.text())) nv.running = true;
             else gpu = null;                                   // asleep: not woken to be measured
         } else if (probe.amd) {
+            // a sleeping card (laptop dGPU) stays asleep: reading gpu_busy_percent would wake it
+            amdState.reload();
+            if (!Sys.gpuAwake(amdState.text())) { gpu = null; return; }
             amdBusy.reload(); amdUsed.reload(); amdTotal.reload(); if (probe.amdTemp) amdTemp.reload();
             gpu = Sys.smoothGpu(gpu, Sys.amdGpu(amdBusy.text(), amdUsed.text(), amdTotal.text(), probe.amdTemp ? amdTemp.text() : ""));
         }
@@ -93,10 +96,11 @@ Singleton {
     // the cards on the PCI bus (display class 0x03…) and whether nvidia-smi is there — once
     Process {
         id: gpuProbe
-        command: ["sh", "-c", 'for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) echo card; case "$(cat "$d/vendor")" in 0x10de) echo "nvidia $d";; 0x1002) echo "amd $d"; for t in "$d"/hwmon/hwmon*/temp1_input; do [ -e "$t" ] && echo "amdtemp $t"; done;; esac;; esac; done; command -v nvidia-smi >/dev/null && echo smi']
+        command: ["sh", "-c", 'for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) echo card; case "$(cat "$d/vendor")" in 0x10de) echo "nvidia $d";; 0x1002) echo "amd $d $(cat "$d/boot_vga" 2>/dev/null)"; for t in "$d"/hwmon/hwmon*/temp1_input; do [ -e "$t" ] && echo "amdtemp $t"; done;; esac;; esac; done; command -v nvidia-smi >/dev/null && echo smi']
         stdout: StdioCollector { onStreamFinished: { root.probe = Sys.gpuProbe(text); root.readGpu(); } }
     }
     FileView { id: nvState; path: root.probe?.nvidia ? root.probe.nvidia + "/power/runtime_status" : ""; blockLoading: true; printErrors: false }
+    FileView { id: amdState; path: root.probe?.amd ? root.probe.amd + "/power/runtime_status" : ""; blockLoading: true; printErrors: false }
     FileView { id: amdBusy; path: root.probe?.amd ? root.probe.amd + "/gpu_busy_percent" : ""; blockLoading: true; printErrors: false }
     FileView { id: amdUsed; path: root.probe?.amd ? root.probe.amd + "/mem_info_vram_used" : ""; blockLoading: true; printErrors: false }
     FileView { id: amdTotal; path: root.probe?.amd ? root.probe.amd + "/mem_info_vram_total" : ""; blockLoading: true; printErrors: false }
