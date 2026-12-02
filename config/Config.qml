@@ -43,6 +43,10 @@ Singleton {
     function forScreen(section: string, screen: string, key: string, fallback: var): var {
         return SC.get(data, section, screen, key, fallback);
     }
+    // bar clock date style on a screen, judged from the user config only (lib/screencfg.js)
+    function clockDateStyle(screen: string): string {
+        return SC.dateStyle(user, screen);
+    }
     function screenHas(section: string, screen: string, key: string): bool {
         return SC.has(data, section, screen, key);
     }

@@ -27,7 +27,7 @@ Item {
     // names (Monday / Thứ Hai / 星期一) follow the UI language. dateStyleOverride: Settings previews.
     property string dateStyleOverride: ""
     // configs that set their own bar.clock.dateFormat (before date styles existed) keep it
-    readonly property var dpreset: D.preset(dateStyleOverride || Config.forScreen("bar", root.screenName, "clock.dateStyle", Config.forScreen("bar", root.screenName, "clock.dateFormat", null) ? "custom" : "en"))
+    readonly property var dpreset: D.preset(dateStyleOverride || Config.clockDateStyle(root.screenName))
     readonly property string lang: Theme.dateLang
     readonly property string date: D.fmt(clock.date, dpreset.pattern || Config.forScreen("bar", root.screenName, "clock.dateFormat", "ddd, dd/MM"), lang)
     function df(pattern: string): string { return D.fmt(clock.date, pattern, lang); }

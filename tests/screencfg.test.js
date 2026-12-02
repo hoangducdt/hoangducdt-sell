@@ -82,3 +82,19 @@ test("showing the bar/dock on a screen ([] = every screen)", () => {
     assert.ok(!S.isShownOn(["DP-1"], "DP-3", true));
     assert.ok(!S.isShownOn([], "DP-1", false));
 });
+
+// 4.7.9.1: the default config carries bar.clock.dateFormat, so judging "custom" from the merged data
+// made every config without a dateStyle custom. Only the user's own config counts.
+test("clock date style: only a dateFormat the user set means custom", () => {
+    const Defaults = require("../lib/defaults.js");
+    assert.ok(Defaults.DEFAULTS.bar.clock.dateFormat, "(why: the defaults carry a dateFormat)");
+    assert.equal(S.dateStyle({}, "DP-1"), "en");
+    assert.equal(S.dateStyle({ bar: { clock: { dateFormat: "dd/MM" } } }, "DP-1"), "custom");
+    assert.equal(S.dateStyle({ bar: { clock: { dateStyle: "iso", dateFormat: "dd/MM" } } }, "DP-1"), "iso");
+    const own = { bar: { clock: { dateStyle: "vi" }, perScreen: { "DP-3": { clock: { dateFormat: "MM" } } } } };
+    assert.equal(S.dateStyle(own, "DP-3"), "vi", "a common style is not overridden by a screen's own pattern");
+    assert.equal(S.dateStyle({ bar: { perScreen: { "DP-3": { clock: { dateFormat: "MM" } } } } }, "DP-3"), "custom");
+    assert.equal(S.dateStyle({ bar: { perScreen: { "DP-3": { clock: { dateFormat: "MM" } } } } }, "DP-1"), "en");
+    assert.equal(S.dateStyle({ bar: { perScreen: { "DP-3": { clock: { dateStyle: "iso" } } } } }, "DP-3"), "iso");
+    assert.equal(S.dateStyle({}, ""), "en");
+});

@@ -128,7 +128,7 @@ ColumnLayout {
     TilePicker {
         tileWidth: 150
         previewHeight: 40
-        value: D.canonical(sc.get("clock.dateStyle", sc.get("clock.dateFormat", null) ? "custom" : "en"))
+        value: D.canonical(Config.clockDateStyle(sc.scope))
         options: D.styles().map(p => ({ value: p.id, label: p.id === "custom" ? I18n.tr("Tự đặt") : p.pattern.replace(/'/g, "") }))
         preview: StyledText {
             readonly property var p: D.preset(parent.optValue)
@@ -140,7 +140,7 @@ ColumnLayout {
         onPicked: v => sc.put("clock.dateStyle", v)
     }
     SettingRow {
-        visible: sc.get("clock.dateStyle", "en") === "custom"
+        visible: D.canonical(Config.clockDateStyle(sc.scope)) === "custom"
         icon: "edit_calendar"; title: I18n.tr("Ngày tự đặt"); description: I18n.tr("dddd = Thứ Hai · ddd = T2 · EEE = Thứ 2 · dd/MM · MMM = Th11 · 'chữ'")
         TextBox { boxWidth: 160; text: sc.get("clock.dateFormat", "ddd, dd/MM"); onCommitted: t => sc.put("clock.dateFormat", t || "ddd, dd/MM") }
     }
