@@ -26,8 +26,9 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.13` qs tốn CPU khi màn hình đứng yên (13–27% khi video dừng) `HIGH` → `docs/4.13-static-screen-spin.md`
+- [ ] `4.14` IPC `config set` cắt JSON có dấu cách (nhận sai giá trị, không báo lỗi khi bị lược) `MEDIUM` → `docs/4.14-ipc-config-args.md`
 - [ ] `4.9` Công tắc niri hiện đúng trạng thái và tắt được `HIGH` → `docs/4.9-niri-flags-state.md`
 - [ ] `4.12` Bớt đánh thức lúc rảnh: SysInfo một nhịp, LED khoá, video nền 30 fps / dừng khi rảnh `MEDIUM` → `docs/4.12-idle-wakeups.md`
+- [ ] `5.0` Đề xuất tính năng (danh sách chờ người dùng chọn) → `docs/5.0-feature-ideas.md`
 - [ ] `4.5` Kiểm thử bằng chuột thật (người dùng) → `docs/4.5-manual-checks.md`
 - [ ] `4.7` Cải thiện độ bền, bảo mật & hiệu năng còn lại `MEDIUM` → `docs/4.7-hardening.md`
