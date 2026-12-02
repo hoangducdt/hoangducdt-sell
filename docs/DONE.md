@@ -91,3 +91,4 @@
 - [x] `4.7.3` sddm-install: kiểm lại trên bản sao của root (TOCTOU) → `docs/4.7.3-sddm-toctou.md`
 - [x] `4.7.4` AI: gắn tệp/web mỗi lần một Process → `docs/4.7.4-ai-attach-race.md`
 - [x] `4.7.5` Claude Code Tự sửa/Tự động cần thư mục làm việc → `docs/4.7.5-claude-workdir.md`
+- [x] `4.7.6` nmcli: externally / modem / VPN → `docs/4.7.6-nmcli-devices.md`

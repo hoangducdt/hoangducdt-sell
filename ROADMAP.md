@@ -26,7 +26,6 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.7.6` nmcli parseDevices: externally / VPN / modem `MEDIUM` → `docs/4.7.6-nmcli-devices.md`
 - [ ] `4.7.7` SysInfo AMD: runtime_status + chọn dGPU `MEDIUM` → `docs/4.7.7-sysinfo-amd.md`
 - [ ] `4.7.8` Gộp cửa sổ widget/lớp nền, RSS qs `MEDIUM` → `docs/4.7.8-surfaces-rss.md`
 - [ ] `4.7.9` Khoá cấu hình trùng / fallback sai `MEDIUM` → `docs/4.7.9-config-fallbacks.md`
