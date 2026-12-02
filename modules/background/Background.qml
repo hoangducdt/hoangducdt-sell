@@ -73,10 +73,12 @@ Scope {
             // the video at this screen's physical resolution (converted once; the original until then)
             readonly property int pxW: Math.round(modelData.width * (modelData.devicePixelRatio || 1))
             readonly property int pxH: Math.round(modelData.height * (modelData.devicePixelRatio || 1))
-            // never empty: if the scaled copy can't be resolved, play the original
+            // the scaled copy (or the original); if it can't be resolved, the original
             readonly property string playPath: {
                 if ((W.kind(myPath) ?? "") !== "video") return myPath;
-                try { return ScaledVideos.get(myPath, pxW, pxH, modelData.name) || myPath; } catch (e) { return myPath; }
+                // "" while ScaledVideos checks its cache: mpvpaper waits (the still stays) instead of
+                // starting on the original and restarting on the copy
+                try { return ScaledVideos.get(myPath, pxW, pxH, modelData.name); } catch (e) { return myPath; }
             }
 
             // One mpvpaper per screen, driven by the state machine in lib/wallpaper.js (mpvStep):

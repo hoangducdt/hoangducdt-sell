@@ -5,6 +5,8 @@
 #   video-scale.sh <src> <out> <W> <H>
 #   video-scale.sh --probe <src>      prints the video's "<w>x<h>"
 #   video-scale.sh --still <src> <out.jpg> <W> <H>   only the first frame (original played as is)
+#   video-scale.sh --check <src> <out> <W> <H>   exit 0 when <out> is cached and fresh (refreshed
+#                       like a hit), 1 otherwise — never converts (the player waits only for this)
 #   video-scale.sh --prune <dir> <days>   drops copies not used for <days> days (+ stale temp files)
 # Also writes <out>.jpg: the first frame at <W>x<H> — the still shown while mpvpaper starts, so
 # the hand-over to the video doesn't jump.
@@ -31,6 +33,7 @@ fi
 run() { if command -v setpriv >/dev/null; then setpriv --pdeathsig KILL -- "$@"; else "$@"; fi; }
 mode=scale
 if [ "${1:-}" = --still ]; then mode=still; shift; fi
+if [ "${1:-}" = --check ]; then mode=check; shift; fi
 src=${1:?src}; out=${2:?out}; W=${3:?W}; H=${4:?H}
 [[ "$W$H" =~ ^[0-9]+$ ]] && [ "$W" -gt 0 ] && [ "$H" -gt 0 ] || { echo "video-scale: bad size" >&2; exit 2; }
 [ -f "$src" ] || { echo "video-scale: not found: $src" >&2; exit 1; }
@@ -52,6 +55,7 @@ if [ -e "$out" ] && [ -s "$jpg" ] && ! [ "$src" -nt "$out" ] && ! [ "$src" -nt "
     touch -h -c -- "$out" "$jpg"
     exit 0
 fi
+[ "$mode" = check ] && exit 1
 mkdir -p -- "$(dirname "$out")"
 # unique: two runs on the same copy (e.g. across a shell reload) never share a temp file
 tmp=$(mktemp -- "$out.tmp.XXXXXX.mp4")

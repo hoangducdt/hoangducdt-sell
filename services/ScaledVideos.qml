@@ -9,7 +9,8 @@ import "../lib/wallpaper.js" as W
 // "auto" (the screen's physical size, default) | 720 | 1080 | 1440 | 2160 | "source". A video is
 // converted once to ~/.cache/hoangducdt/wallpaper-scaled/<md5>-<W>x<H>.mp4 so the GPU no longer
 // decodes and downscales 4K every frame; asking for more than the video has plays the original.
-//   get(path, sw, sh, screen)   what to play on that screen (sw×sh px) (the original until the copy is ready)
+//   get(path, sw, sh, screen)   what to play on that screen (sw×sh px): "" while the quick cache
+//                       check runs, then the copy, or the original until a conversion is done
 //   still(path, sw, sh) the first frame at the screen size ("" until ready): the still frame shown
 //                       while mpvpaper starts, so the hand-over doesn't jump
 //   probe(path)         { w, h } of the video (null until known)
@@ -52,12 +53,20 @@ Singleton {
         }
         return false;
     }
+    // done[] of a job, queueing it when unknown (undefined until it has run)
+    function _state(kind: string, path: string, w: int, h: int, out: string): var {
+        _want(kind, path, w, h, out);
+        return done[kind + ":" + out];
+    }
     function get(path: string, sw: int, sh: int, screenName: string): string {
         if (revision < 0 || !path) return path;
         const t = W.scaleTarget(screenName ? choiceFor(screenName) : choice, sw, sh);
         if (!t) return path;
         const out = fileFor(path, t.w, t.h);
-        return _want("scale", path, t.w, t.h, out) ? out : path;
+        const scaled = done["scale:" + out];
+        const cached = scaled === undefined ? _state("check", path, t.w, t.h, out) : undefined;
+        if (cached === false && scaled === undefined) _want("scale", path, t.w, t.h, out);   // convert; the original meanwhile
+        return W.scaledPick(path, out, cached, scaled);
     }
     function still(path: string, sw: int, sh: int): string {
         if (revision < 0 || !path || !(sw > 0 && sh > 0)) return "";
@@ -80,6 +89,7 @@ Singleton {
         if (j.kind === "scale") root.working = j.path;
         worker.command = j.kind === "prune" ? ["bash", script, "--prune", dir, "30"]
             : j.kind === "probe" ? ["bash", script, "--probe", j.path]
+            : j.kind === "check" ? ["bash", script, "--check", j.path, j.out, String(j.w), String(j.h)]
             : j.kind === "still" ? ["bash", script, "--still", j.path, j.out, String(j.w), String(j.h)]
             : ["bash", script, j.path, j.out, String(j.w), String(j.h)];
         worker.running = true;
@@ -112,7 +122,7 @@ Singleton {
                 if (code === 0 && m) root.info[j.path] = { w: parseInt(m[1], 10), h: parseInt(m[2], 10) };
             }
             if (j.kind !== "prune") root.done[j.key] = code === 0;
-            if (code !== 0) console.warn("video-scale", j.kind, "failed:", j.path, err.text.trim());
+            if (code !== 0 && j.kind !== "check") console.warn("video-scale", j.kind, "failed:", j.path, err.text.trim());
             root.revision++;
             if (j.kind === "scale") root.working = "";
             root.pump();

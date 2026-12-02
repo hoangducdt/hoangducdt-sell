@@ -305,3 +305,32 @@ test("video-scale.sh: killing the script also stops its ffmpeg (no orphan writin
         assert.equal(left, "", "ffmpeg gone after the script was killed");
     } finally { fs.rmSync(tmp, { recursive: true }); }
 });
+
+// 4.7 LOW (giám sát A): mpvpaper started on the original video, then restarted on the scaled
+// copy once the (cached) scale job came back. A quick --check decides first; until it answers
+// nothing plays (the still frame stays).
+test("scaledPick: wait for the cache check, then the copy (cached) or the original (converting)", () => {
+    const W = require("../lib/wallpaper.js");
+    assert.equal(W.scaledPick("/v.mp4", "/c.mp4", undefined, undefined), "");
+    assert.equal(W.scaledPick("/v.mp4", "/c.mp4", true, undefined), "/c.mp4");
+    assert.equal(W.scaledPick("/v.mp4", "/c.mp4", false, undefined), "/v.mp4");
+    assert.equal(W.scaledPick("/v.mp4", "/c.mp4", undefined, true), "/c.mp4");
+    assert.equal(W.scaledPick("/v.mp4", "/c.mp4", false, false), "/v.mp4");
+});
+test("video-scale.sh --check: 0 (and touched) for a fresh cached copy, 1 otherwise, never converts", { skip: !hasFfmpeg }, () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-vs4-"));
+    try {
+        const big = path.join(tmp, "big.mp4");
+        make(big, 640, 360);
+        const o1 = path.join(tmp, "c", "a.mp4");
+        assert.equal(run("--check", big, o1, "320", "180").status, 1);
+        assert.ok(!fs.existsSync(o1));
+        assert.equal(run(big, o1, "320", "180").status, 0);
+        const old = new Date(Date.now() - 40 * 86400e3);
+        fs.utimesSync(big, old, old); fs.utimesSync(o1, old, old); fs.utimesSync(o1 + ".jpg", old, old);
+        assert.equal(run("--check", big, o1, "320", "180").status, 0);
+        assert.ok(Date.now() - fs.statSync(o1).mtimeMs < 60e3);
+        fs.utimesSync(big, new Date(), new Date());                     // source newer → stale
+        assert.equal(run("--check", big, o1, "320", "180").status, 1);
+    } finally { fs.rmSync(tmp, { recursive: true }); }
+});
