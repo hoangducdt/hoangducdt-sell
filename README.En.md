@@ -141,9 +141,9 @@ which were skipped and why.
 | Volume, mic, media, brightness keys | Volume, mute, play/pause, previous/next, brightness (also while locked) |
 
 niri's default config already binds some of the same keys: `Mod+D` (fuzzel), `Mod+V`, `Mod+I`,
-`Mod+,`, `Mod+Shift+R`, `Mod+Ctrl+R`, `Print`, `Ctrl+Print`, `Alt+Print`. Those stay niri's until you
+`Mod+,`, `Mod+Shift+R`, `Mod+Ctrl+R`, `Print`, `Ctrl+Print`, `Alt+Print`, `Mod+Alt+L` (swaylock). Those stay niri's until you
 remove or change the matching line in `~/.config/niri/config.kdl` (`Mod+D` goes to the shell when
-fuzzel is not installed). Lock the screen: `Mod+Alt+L` (also in the power menu,
+fuzzel is not installed). Lock the screen: `Mod+Alt+L` once that swaylock line is gone (always in the power menu,
 or `qs -c hoangducdt ipc call lock lock`).
 
 ## Command line (IPC)

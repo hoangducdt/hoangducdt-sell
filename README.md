@@ -136,9 +136,9 @@ bỏ qua và vì sao.
 | Phím âm lượng, micro, media, độ sáng | Âm lượng, tắt tiếng, phát/tạm dừng, bài trước/sau, độ sáng (cả khi màn hình đang khoá) |
 
 Cấu hình mặc định của niri đã gán sẵn một số phím trùng: `Mod+D` (fuzzel), `Mod+V`, `Mod+I`,
-`Mod+,`, `Mod+Shift+R`, `Mod+Ctrl+R`, `Print`, `Ctrl+Print`, `Alt+Print`. Các phím đó vẫn là của
+`Mod+,`, `Mod+Shift+R`, `Mod+Ctrl+R`, `Print`, `Ctrl+Print`, `Alt+Print`, `Mod+Alt+L` (swaylock). Các phím đó vẫn là của
 niri cho tới khi bạn xoá hoặc đổi dòng tương ứng trong `~/.config/niri/config.kdl` (riêng `Mod+D`
-được nhường cho shell khi fuzzel chưa cài). Khoá màn hình: `Mod+Alt+L` (cũng có trong menu nguồn,
+được nhường cho shell khi fuzzel chưa cài). Khoá màn hình: `Mod+Alt+L` khi bạn đã bỏ dòng swaylock đó (luôn có trong menu nguồn,
 hoặc `qs -c hoangducdt ipc call lock lock`).
 
 ## Điều khiển từ dòng lệnh (IPC)

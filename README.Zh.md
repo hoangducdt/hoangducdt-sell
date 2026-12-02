@@ -130,8 +130,8 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | 音量、麦克风、媒体、亮度键 | 音量、静音、播放/暂停、上一首/下一首、亮度（锁屏时也有效） |
 
 niri 的默认配置已经绑定了其中一些按键：`Mod+D`（fuzzel）、`Mod+V`、`Mod+I`、`Mod+,`、`Mod+Shift+R`、
-`Mod+Ctrl+R`、`Print`、`Ctrl+Print`、`Alt+Print`。在你删除或修改 `~/.config/niri/config.kdl` 中对应的行之前，
-这些按键仍归 niri 所有（未安装 fuzzel 时 `Mod+D` 会让给外壳）。锁屏：`Mod+Alt+L`（电源菜单中也有，
+`Mod+Ctrl+R`、`Print`、`Ctrl+Print`、`Alt+Print`、`Mod+Alt+L`（swaylock）。在你删除或修改 `~/.config/niri/config.kdl` 中对应的行之前，
+这些按键仍归 niri 所有（未安装 fuzzel 时 `Mod+D` 会让给外壳）。锁屏：删除上述 swaylock 那一行后使用 `Mod+Alt+L`（电源菜单中始终有，
 或使用 `qs -c hoangducdt ipc call lock lock`）。
 
 ## 命令行（IPC）
