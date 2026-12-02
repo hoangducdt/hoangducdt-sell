@@ -26,7 +26,6 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.9` Công tắc niri hiện đúng trạng thái và tắt được `HIGH` → `docs/4.9-niri-flags-state.md`
 - [ ] `4.12` Bớt đánh thức lúc rảnh: SysInfo một nhịp, LED khoá, video nền 30 fps / dừng khi rảnh `MEDIUM` → `docs/4.12-idle-wakeups.md`
 - [ ] `4.14` IPC `config set` cắt JSON có dấu cách (nhận sai giá trị, không báo lỗi khi bị lược) `MEDIUM` → `docs/4.14-ipc-config-args.md`
 - [ ] `5.0` Đề xuất tính năng (danh sách chờ người dùng chọn) → `docs/5.0-feature-ideas.md`

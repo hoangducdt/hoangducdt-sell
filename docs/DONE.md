@@ -82,3 +82,4 @@
 - [x] `3.19` Widget Tài nguyên: nhiệt độ CPU hiện ngay → `docs/3.19-usage-cpu-temp.md`
 - [x] `3.20` Vòng vệ tinh âm thanh: không vẽ vòng trống → `docs/3.20-empty-sound-ring.md`
 - [x] `4.13` qs tốn CPU khi màn hình đứng yên: render loop basic (13,65% → 0,55%) → `docs/4.13-static-screen-spin.md`
+- [x] `4.9` Công tắc niri hiện đúng trạng thái thật (cả cfg người dùng), tắt được (gỡ dòng có hỏi) → `docs/4.9-niri-flags-state.md`
