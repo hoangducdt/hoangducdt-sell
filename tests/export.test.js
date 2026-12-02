@@ -121,3 +121,22 @@ test("starshipApply: CRLF files and a commented [palettes.sell] header don't get
     const com = E.starshipApply("a = 1\n[palettes.sell] # mine\nred = \"#000000\"\n", p);
     assert.equal(com.split("[palettes.sell]").length, 2);
 });
+
+// 4.7.9.3: turning an export off left the old colours in force (the include still read our file).
+// Off → our file becomes a neutral one (only a comment): the includes stay valid (niri fails on a
+// missing include) and the app falls back to its own colours. A file never written stays unwritten.
+test("export off: a neutral file per kind, written only over a file that exists and differs", () => {
+    const K = require("../lib/kdl.js");
+    for (const kind of ["kitty", "gtk", "qt", "niri"]) {
+        const n = E.neutral(kind);
+        assert.ok(n.endsWith("\n") && n.trim().length > 0, kind);
+        assert.equal(E.offWrite(n, kind), null, kind + ": already neutral");
+        assert.equal(E.offWrite("", kind), null, kind + ": no file, nothing written");
+        assert.equal(E.offWrite("old colours\n", kind), n, kind);
+    }
+    assert.ok(E.neutral("kitty").split("\n").every(l => l === "" || l.startsWith("#")));
+    assert.ok(/^\/\*[^]*\*\/\n$/.test(E.neutral("gtk")));
+    assert.ok(E.neutral("qt").split("\n").every(l => l === "" || l.startsWith(";")) && !E.neutral("qt").includes("["));
+    assert.equal(K.parse(E.neutral("niri")).length, 0, "niri: no nodes");
+    assert.throws(() => E.neutral("nope"));
+});

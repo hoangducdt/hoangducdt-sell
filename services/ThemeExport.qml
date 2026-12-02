@@ -42,6 +42,9 @@ Singleton {
         }
     }
     onSchemeChanged: regenerate()
+    // an export turned on / off takes effect now, not at the next colour change
+    readonly property string exportSet: JSON.stringify(Config.get("appearance.export", ({})))
+    onExportSetChanged: exportTimer.restart()
     onFromWallpaperChanged: regenerate()
 
     Process {
@@ -88,6 +91,9 @@ Singleton {
                     kittyOut.setText(k);
                     kittyReload.running = true;
                 }
+            } else if (root.neutralise(kittyOut, "kitty")) {
+                root.lastKitty = "";
+                kittyReload.running = true;
             }
             if (Config.get("appearance.export.gtk", true)) {
                 const g = Export.gtk(Theme.colors);
@@ -96,7 +102,7 @@ Singleton {
                     gtk3Out.setText(g);
                     gtk4Out.setText(g);
                 }
-            }
+            } else if (root.neutralise(gtk3Out, "gtk") | root.neutralise(gtk4Out, "gtk")) root.lastGtk = "";
             if (Config.get("appearance.export.qt", true)) {
                 const q = Export.qtct(Theme.colors);
                 if (q !== root.lastQt && (q !== qt5Out.text() || q !== qt6Out.text())) {
@@ -104,15 +110,23 @@ Singleton {
                     qt5Out.setText(q);
                     qt6Out.setText(q);
                 }
-            }
+            } else if (root.neutralise(qt5Out, "qt") | root.neutralise(qt6Out, "qt")) root.lastQt = "";
             if (Config.get("appearance.export.niri", true)) {
                 const n = Export.niri(Theme.colors);
                 if (n !== root.lastNiri && n !== niriOut.text()) {
                     root.lastNiri = n;
                     niriOut.setText(n);
                 }
-            }
+            } else if (root.neutralise(niriOut, "niri")) root.lastNiri = "";
         }
+    }
+
+    // export off: our file → a neutral one (lib/export.js), the user's include lines left as they are
+    function neutralise(view: var, kind: string): bool {
+        const w = Export.offWrite(view.text(), kind);
+        if (w === null) return false;
+        view.setText(w);
+        return true;
     }
 
     AppWire { id: kittyWire; kind: "kitty"; file: Paths.configHome + "/kitty/kitty.conf"; needFile: true; edit: t => Export.kittyInclude(t); onWritten: kittyReload.running = true }
