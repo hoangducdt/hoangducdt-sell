@@ -30,9 +30,8 @@ test("LANGS lists the three languages with native names", () => {
 test("every Vietnamese I18n.tr(\"…\") literal in the QML has a translation", () => {
     const fs = require("fs"), path = require("path");
     const files = [];
-    const walk = d => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
     for (const d of ["modules", "components", "services"]) walk(path.join(__dirname, "..", d));
-    const VN = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
     const missing = [];
     for (const f of files) {
         const s = fs.readFileSync(f, "utf8").split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
@@ -50,7 +49,7 @@ test("no raw Vietnamese display string outside I18n.tr (settings, bar, panels, s
     // not shown in the UI: shell scripts, logs, search keywords, page keys, text sent to the AI / exported chats
     const ALLOW = [/SectionTitle \{ text: "/, /^\s*\{ label: "[^"]*", icon: "[^"]*", comp: /, /console\.warn/, /"ảnh image "/, /settingsPage = "/, /Ai\.send\("Kết quả lệnh/, /"## " \+/, /notify-send "sell AI"/, /\[Enter để đóng\]/, /xdg-user-dir PICTURES/];
     const files = [];
-    const walk = d => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
     for (const d of ["modules", "components", "services"]) walk(path.join(__dirname, "..", d));
     const raw = [];
     for (const f of files) fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => {

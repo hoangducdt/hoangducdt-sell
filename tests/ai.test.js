@@ -228,3 +228,20 @@ test("slimChats: ai.json keeps attachment names, never their contents (R2#8)", (
   assert.equal(s[0].messages[2].text, "đáp");
   assert.equal(A.slimChats(Array.from({ length: 60 }, (_, i) => ({ id: String(i), title: "", messages: [] }))).length, 50);
 });
+
+// CodeQL #1 (ReDoS): `env (\S+=\S*\s+)*` split "a==a" two ways per token → exponential
+test("needsTerminal: no catastrophic backtracking on env assignments", () => {
+  const t = Date.now();
+  assert.equal(A.needsTerminal("env " + "a==a ".repeat(25) + "!"), false);
+  assert.ok(Date.now() - t < 200, "took " + (Date.now() - t) + " ms");
+  assert.equal(A.needsTerminal("env A=1 B==2 sudo pacman -Syu"), true);
+  assert.equal(A.needsTerminal("FOO=1 ls; sudo reboot"), true);
+});
+// CodeQL #4/#5: one pass of tag removal can leave a tag behind ("<scr<script>ipt>")
+test("safeMarkdown: nested / split tags don't survive a single pass", () => {
+  for (const s of ["<scr<script>ipt src=x>", "<im<img>g src=x onerror=1>", "<<img src=a>img src=b>", "!!\\[[x](y)"]) {
+    const out = A.safeMarkdown(s);
+    assert.ok(!/<\s*(img|script|iframe)\b/i.test(out) && !/<[^>]*\bsrc\s*=/i.test(out), s + " → " + out);
+  }
+  assert.equal(A.safeMarkdown("a < b > c and `x<y>`"), "a < b > c and `x<y>`");
+});

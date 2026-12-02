@@ -8,8 +8,8 @@ const fs = require("fs"), path = require("path");
 test("no bare IdleMonitor outside components/IdleWatch.qml", () => {
     const root = path.join(__dirname, "..");
     const bad = [];
-    const walk = d => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f);
-        if (fs.statSync(p).isDirectory()) { if (!/node_modules|\.git/.test(f)) walk(p); }
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name);
+        if (e.isDirectory()) { if (!/node_modules|\.git/.test(e.name)) walk(p); }
         else if (p.endsWith(".qml") && !p.endsWith(path.join("components", "IdleWatch.qml"))
                  && /^\s*IdleMonitor\s*\{/m.test(fs.readFileSync(p, "utf8"))) bad.push(path.relative(root, p)); } };
     for (const d of ["modules", "services", "components", "shell.qml"].map(x => path.join(root, x)))

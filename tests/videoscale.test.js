@@ -295,7 +295,7 @@ test("video-scale.sh: killing the script also stops its ffmpeg (no orphan writin
         const o = path.join(tmp, "o", "a.mp4");
         const p = spawn("bash", [path.join(root, "scripts/video-scale.sh"), src, o, "320", "180"],
             { env: { ...process.env, VIDEO_SCALE_ENCODER: "libx264", PATH: bin + ":" + process.env.PATH } });
-        const ff = () => spawnSync("pgrep", ["-f", "--", "bin/ffmpeg .*" + o.replace(/[.+]/g, "\\$&") + "\\.tmp"], { encoding: "utf8" }).stdout.trim();
+        const ff = () => spawnSync("pgrep", ["-f", "--", "bin/ffmpeg .*" + o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\.tmp"], { encoding: "utf8" }).stdout.trim();
         for (let i = 0; i < 50 && !ff(); i++) await new Promise(res => setTimeout(res, 100));
         assert.ok(ff(), "ffmpeg started");
         p.kill("SIGTERM");

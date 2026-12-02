@@ -90,3 +90,13 @@ animations {
   assert.ok(Math.abs(A.easeAt(1, "cubic-bezier", [0.05, 0.7, 0.1, 1]) - 1) < 1e-6);
   assert.ok(A.easeAt(0.3, "cubic-bezier", [0.05, 0.7, 0.1, 1]) > 0.5);
 });
+
+// CodeQL #2 (ReDoS): "//" lines could be split many ways ("////…" = several "//" runs) → exponential
+test("gapLines: comment detection is linear", () => {
+  const N = require("../lib/nirianim.js");
+  const t = Date.now();
+  assert.deepEqual(N.gapLines("/".repeat(40) + "\nx"), ["/".repeat(40) + "\nx"]);
+  assert.ok(Date.now() - t < 200, "took " + (Date.now() - t) + " ms");
+  assert.deepEqual(N.gapLines("// a\n  // b\n\n"), ["// a", "// b"]);
+  assert.deepEqual(N.gapLines("/-node 1"), ["/-node 1"]);
+});

@@ -165,7 +165,7 @@ test("event-stream restart backs off: 1 s, 2 s, 4 s … at most 30 s (audit R5#1
 test("panels never move their screen while shown: pinnedOutput is only refreshed on hide (a latch on show looped: audit R1#12)", () => {
     const fs = require("node:fs"), path = require("node:path");
     const bad = [];
-    const walk = d => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (p.endsWith(".qml")) {
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml")) {
         const s = fs.readFileSync(p, "utf8");
         if (/onVisibleChanged:\s*pinnedOutput\s*=/.test(s)) bad.push(path.relative(path.join(__dirname, ".."), p));
         if (/Niri\.workspaces\.find\(w => w\.is_focused\)\?\.output/.test(s)) bad.push(path.relative(path.join(__dirname, ".."), p) + " (use Niri.focusedOutput)");

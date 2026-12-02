@@ -1,6 +1,5 @@
 // Greeter strings + clock helper (the theme runs outside the shell, so it carries its own table).
 // Language comes from theme.conf.user "language" (the shell's UI language).
-.pragma library
 
 var STRINGS = {
     vi: { password: "Mật khẩu", login: "Đăng nhập", failed: "Sai mật khẩu, thử lại", capsLock: "Caps Lock đang bật", session: "Phiên", keyboard: "Bàn phím ảo", suspend: "Ngủ", reboot: "Khởi động lại", powerOff: "Tắt máy", user: "Người dùng", hello: "Xin chào", previewOnly: "Xem trước — không đăng nhập thật (Esc hoặc ✕ để đóng)", am: "SA", pm: "CH" },

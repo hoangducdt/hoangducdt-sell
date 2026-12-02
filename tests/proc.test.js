@@ -14,7 +14,7 @@ test("guarded: the command dies with the shell (setpriv --pdeathsig)", () => {
 const LONG = /event-stream|"monitor"|--watch|infinity|"cava"|wlsunset|while :|bluetoothctl|voice-rec\.py|recorder|"setsid"/;
 test("every long-running Process command is guarded", () => {
     const files = [];
-    const walk = d => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
     for (const d of ["services", "modules", "components"]) walk(path.join(root, d));
     const bad = [];
     for (const f of files) {
@@ -29,7 +29,7 @@ test("every long-running Process command is guarded", () => {
 
 test("no session file falls back to a guessable /tmp name (Paths.runtimeDir) (audit R2#12)", () => {
     const bad = [];
-    const walk = d => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (p.endsWith(".qml"))
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml"))
         fs.readFileSync(p, "utf8").split("\n").forEach((l, i) => { if (/\|\|\s*"\/tmp"|"\/tmp\/|XDG_RUNTIME_DIR:-\/tmp/.test(l) && !/^\s*\/\//.test(l)) bad.push(path.relative(root, p) + ":" + (i + 1)); }); } };
     for (const d of ["services", "modules", "components"]) walk(path.join(root, d));
     assert.deepEqual(bad, []);
