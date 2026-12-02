@@ -17,3 +17,17 @@ test("primaryDevice: the card the default route goes through (lowest metric) —
     assert.equal(N.primaryDevice(devs, "").dev, "eth0");            // no route yet: a connected cable first
     assert.equal(N.primaryDevice([], ""), null);
 });
+
+test("4.7.6: 'connected (externally)' counts; VPN / modem kept as kind other; the local network stays primary", () => {
+    const N = require("../lib/nmcli.js");
+    const out = "eth0:ethernet:connected (externally):eth0\nwg0:wireguard:connected:office\nwwan0:gsm:connected:Viettel\ndocker0:bridge:connected (externally):docker0\nwlan0:wifi:connecting (configuring):Nha\n";
+    const d = N.parseDevices(out);
+    assert.deepEqual(d.map(x => [x.dev, x.type, x.connected]), [["eth0", "ethernet", true], ["wg0", "other", true], ["wwan0", "other", true], ["wlan0", "wifi", false]]);
+    assert.equal(d.find(x => x.dev === "wwan0").via, "gsm");
+    // the VPN carries the default route: the panel's centre / the bar still show the cable
+    assert.equal(N.primaryDevice(d, "default dev wg0 proto static metric 50\ndefault via 192.168.1.1 dev eth0 metric 100\n").dev, "eth0");
+    // only a modem up: that is the Internet (was "offline")
+    const m = N.parseDevices("wwan0:gsm:connected:Viettel\nwlan0:wifi:disconnected:\n");
+    assert.equal(N.primaryDevice(m, "default via 10.64.0.1 dev wwan0 metric 700\n").dev, "wwan0");
+    assert.equal(N.primaryDevice(m, "").dev, "wwan0");
+});

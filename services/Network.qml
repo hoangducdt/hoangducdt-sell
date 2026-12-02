@@ -9,7 +9,7 @@ import "../lib/proc.js" as Proc
 Singleton {
     id: root
 
-    property string kind: "none"   // wifi | ethernet | none
+    property string kind: "none"   // wifi | ethernet | other (a modem / VPN, no cable or Wi-Fi up) | none
     property string ssid: ""
     property int strength: 0
     property bool wifiEnabled: true
@@ -129,6 +129,7 @@ Singleton {
 
     function icon(): string {
         if (kind === "ethernet") return "lan";
+        if (kind === "other") return /^(gsm|cdma|wwan|ppp)$/.test(primary?.via ?? "") ? "signal_cellular_alt" : "vpn_key";
         if (kind !== "wifi") return wifiEnabled ? "wifi_off" : "signal_wifi_off";
         if (strength >= 75) return "network_wifi";
         if (strength >= 50) return "network_wifi_3_bar";
@@ -144,7 +145,7 @@ Singleton {
 
     // The cards (ethernet / Wi-Fi) and the default route: the network in the panel's centre is the
     // one the Internet goes through (a cable and a Wi-Fi both up: the lower route metric)
-    property var devices: []           // [{ dev, type, connected, conn }]
+    property var devices: []           // [{ dev, type: ethernet|wifi|other, via (other: nmcli type), connected, conn }]
     property var primary: null         // one of `devices`, or null
     readonly property string wifiSsid: devices.find(d => d.type === "wifi" && d.connected)?.conn ?? ""
     Process {
