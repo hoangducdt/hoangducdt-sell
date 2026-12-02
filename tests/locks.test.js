@@ -18,3 +18,16 @@ test("Locks reads the LEDs in-process: no shell loop (audit R5#3)", () => {
     assert.doesNotMatch(src, /while :/);
     assert.match(src, /running: root\.wanted/);
 });
+
+// The kernel sets the lock LEDs on every keyboard together: one file per key is enough (6 reads
+// every 400 ms were half the shell's debug log).
+test("onePerKey: the first LED of each key", () => {
+    const p = [{ key: "caps", path: "a" }, { key: "num", path: "b" }, { key: "caps", path: "c" }, { key: "num", path: "d" }, { key: "caps", path: "e" }];
+    assert.deepEqual(L.onePerKey(p), [{ key: "caps", path: "a" }, { key: "num", path: "b" }]);
+    assert.deepEqual(L.onePerKey([]), []);
+});
+
+test("Locks reads one LED per key", () => {
+    const s = require("node:fs").readFileSync(__dirname + "/../services/Locks.qml", "utf8");
+    assert.match(s, /L\.onePerKey\(L\.ledPaths\(text\)\)/);
+});

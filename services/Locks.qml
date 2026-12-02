@@ -5,7 +5,8 @@ import Quickshell.Io
 import qs.config
 import "../lib/locks.js" as L
 
-// Caps Lock / Num Lock from the keyboard LEDs (/sys/class/leds/*::capslock, one per keyboard).
+// Caps Lock / Num Lock from the keyboard LEDs (/sys/class/leds/*::capslock: one file per key is
+// read — the kernel lights every keyboard's LEDs together).
 // The LED files are found once (and again when a keyboard comes or goes), then read in-process —
 // no shell loop, no fork per tick. Read only while someone needs it: the OSD's lock-key popup is
 // on, or the lock screen (its Caps Lock hint) is up.
@@ -25,7 +26,7 @@ Singleton {
         id: finder
         running: root.wanted
         command: ["sh", "-c", "for f in /sys/class/leds/*::capslock/brightness /sys/class/leds/*::numlock/brightness; do [ -e \"$f\" ] && echo \"$f\"; done"]
-        stdout: StdioCollector { onStreamFinished: root.paths = L.ledPaths(text) }
+        stdout: StdioCollector { onStreamFinished: root.paths = L.onePerKey(L.ledPaths(text)) }
     }
     Timer {
         interval: 60000

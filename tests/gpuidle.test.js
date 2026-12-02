@@ -27,3 +27,13 @@ test("dashboard orbit: stepped ~10 times a second, not a JS re-placement of ever
     assert.ok(+m[1] >= 80, m[1]);
     assert.match(m[0], /running: root\.want && !satHover\.hovered && !Theme\.performance/);
 });
+
+// nvidia-smi's line and the 2 s Timer came at different moments: two redraws of every window
+// showing the numbers each period. The line is kept aside and applied on the Timer's beat.
+test("SysInfo: the nvidia-smi stream does not set `gpu` itself", () => {
+    const s = require("node:fs").readFileSync(__dirname + "/../services/SysInfo.qml", "utf8");
+    const parser = s.slice(s.indexOf("id: nvStream"), s.indexOf("id: df"));
+    assert.doesNotMatch(parser, /root\.gpu\s*=/);
+    assert.match(parser, /root\.nvLast\s*=/);
+    assert.match(s, /nvidiaStream\(probe\)\)\s*\{[^}]*gpu = Sys\.smoothGpu\(gpu, nvLast\)/);
+});

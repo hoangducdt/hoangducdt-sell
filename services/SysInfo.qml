@@ -26,6 +26,7 @@ Singleton {
     property real cpuTemp: -1
     property var mem: ({ total: 0, used: 0, usage: 0 })
     property var gpu: null
+    property var nvLast: null         // nvStream's latest reading, applied on the Timer's beat (one redraw per period)
     property var disk: ({ total: 0, used: 0, usage: 0 })
     property var cpuHistory: []
     property string lastCpu: ""
@@ -75,11 +76,11 @@ Singleton {
     function release(token: int): void {
         const h = Object.assign({}, holders); delete h[token]; holders = h;
         if (users <= 0) { lastCpu = ""; netPrev = null; netCur = null; netSnaps = []; } // next samples start fresh
-        if (!needGpu) gpu = null;
+        if (!needGpu) { gpu = null; nvLast = null; }
     }
     function readGpu(): void {
         if (!probe) return;
-        if (Sys.nvidiaStream(probe)) return;                 // nvStream below keeps `gpu` current
+        if (Sys.nvidiaStream(probe)) { if (nvLast) { gpu = Sys.smoothGpu(gpu, nvLast); nvLast = null; } return; }  // nvStream below
         if (probe.nvidia && probe.smi) {
             nvState.reload();
             if (Sys.gpuAwake(nvState.text())) nv.running = true;
@@ -164,7 +165,7 @@ Singleton {
         running: root.needGpu && Sys.nvidiaStream(root.probe)
         command: Proc.guarded(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name",
                                "--format=csv,noheader,nounits", "-lms", "2000"])
-        stdout: SplitParser { onRead: line => { const g = Sys.nvidia(line); if (g) root.gpu = Sys.smoothGpu(root.gpu, g); } }
+        stdout: SplitParser { onRead: line => { const g = Sys.nvidia(line); if (g) root.nvLast = g; } }
     }
     Process {
         id: df
