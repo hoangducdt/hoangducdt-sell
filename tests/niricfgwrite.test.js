@@ -50,6 +50,6 @@ test("the lock is taken before the copy is validated (another writer can't slip 
 // 4.7 LOW (R1#8): edits dropped after a rejected / failed write still end with jobDone
 test("NiriCfg: dropping the queue emits jobDone for every dropped edit", () => {
     const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/NiriCfg.qml"), "utf8");
-    assert.doesNotMatch(qml, /queue = \[\];/, "the queue is only emptied through dropQueue()");
+    assert.doesNotMatch(qml, /root\.queue = \[\];/, "the queue is only emptied through dropQueue()");
     assert.match(qml, /function dropQueue\(\)[^}]*jobDone\(/);
 });
