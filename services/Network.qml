@@ -58,8 +58,10 @@ Singleton {
         onExited: { root.refresh(); root.scan(); }
     }
     function disconnect(): void {
+        const argv = Nm.wifiDisconnectArgv(devices);   // the connected Wi-Fi card(s), not the first one listed
+        if (!argv) return;
         Sounds.play("disconnect");
-        Quickshell.execDetached(["sh", "-c", 'nmcli -t -f DEVICE,TYPE device | grep ":wifi$" | cut -d: -f1 | head -1 | xargs -r nmcli device disconnect']);
+        Quickshell.execDetached(argv);
     }
     function disconnectDevice(dev: string): void {
         Sounds.play("disconnect");

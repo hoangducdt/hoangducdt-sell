@@ -31,3 +31,13 @@ test("4.7.6: 'connected (externally)' counts; VPN / modem kept as kind other; th
     assert.equal(N.primaryDevice(m, "default via 10.64.0.1 dev wwan0 metric 700\n").dev, "wwan0");
     assert.equal(N.primaryDevice(m, "").dev, "wwan0");
 });
+
+// 4.7 LOW (R1#9): "disconnect Wi-Fi" took the first Wi-Fi card nmcli listed, not the connected one
+test("wifiDisconnectArgv: every connected Wi-Fi card, none → null", () => {
+    const N = require("../lib/nmcli.js");
+    const devs = [{ dev: "wlan0", type: "wifi", connected: false }, { dev: "enp5s0", type: "ethernet", connected: true },
+                  { dev: "wlan1", type: "wifi", connected: true }];
+    assert.deepEqual(N.wifiDisconnectArgv(devs), ["nmcli", "device", "disconnect", "wlan1"]);
+    assert.equal(N.wifiDisconnectArgv(devs.slice(0, 2)), null);
+    assert.equal(N.wifiDisconnectArgv(null), null);
+});
