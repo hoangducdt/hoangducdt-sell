@@ -85,3 +85,4 @@
 - [x] `4.9` Công tắc niri hiện đúng trạng thái thật (cả cfg người dùng), tắt được (gỡ dòng có hỏi) → `docs/4.9-niri-flags-state.md`
 - [x] `4.14` IPC `config set`: kiểm giá trị trước khi ghi, báo cách truyền JSON một đối số → `docs/4.14-ipc-config-args.md`
 - [x] `4.12.1` Video nền: tuỳ chọn 30 / 24 fps (niri + mpvpaper ~23% → ~16,5% CPU) → `docs/4.12.1-video-fps.md`
+- [x] `4.12.2` Video nền dừng sau N phút không input (GPU P8, 23% → 0,5% CPU) → `docs/4.12.2-video-idle-pause.md`
