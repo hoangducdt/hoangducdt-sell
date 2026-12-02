@@ -120,6 +120,15 @@ ColumnLayout {
             onPicked: v => Config.set("wallpaper.video.pause", v)
         }
     }
+    // a 60 fps clip redraws mpvpaper and niri 60 times a second: 30 is ~half the GPU/CPU
+    SettingRow {
+        icon: "slow_motion_video"; title: I18n.tr("Số khung hình video nền"); description: I18n.tr("30 fps giảm khoảng một nửa tải GPU/CPU của video 60 fps (trình phát mpvpaper)")
+        Segmented {
+            options: [{ value: 0, label: I18n.tr("Gốc") }, { value: 30, label: "30 fps" }, { value: 24, label: "24 fps" }]
+            value: Config.get("wallpaper.video.fps", 0)
+            onPicked: v => Config.set("wallpaper.video.fps", v)
+        }
+    }
     SettingRow {
         id: resRow
         // the current video's real size; options it can't fill (on any screen) are locked

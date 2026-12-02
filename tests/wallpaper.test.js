@@ -151,3 +151,12 @@ test("WallpaperLayer asks qtVideo (with the probe state)", () => {
     const s = fs.readFileSync(__dirname + "/../modules/background/WallpaperLayer.qml", "utf8");
     assert.match(s, /W\.qtVideo\(\{[^}]*probed: Wallpaper\.mpvProbed/);
 });
+
+test("4.12.1: mpvOptions caps the frame rate when asked (30 fps halves mpvpaper + niri redraws)", () => {
+    const W = require("../lib/wallpaper.js");
+    assert.match(W.mpvOptions("/s", 30), /(^| )vf=fps=30( |$)/);
+    assert.doesNotMatch(W.mpvOptions("/s"), /vf=/);
+    assert.doesNotMatch(W.mpvOptions("/s", 0), /vf=/);
+    assert.doesNotMatch(W.mpvOptions("/s", "abc"), /vf=/);
+    assert.match(W.mpvOptions("/s", 24.5), /vf=fps=24( |$)/);    // whole numbers only, no spaces in the option string
+});

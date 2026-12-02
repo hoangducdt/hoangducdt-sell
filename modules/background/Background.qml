@@ -115,7 +115,7 @@ Scope {
             property int mpvStarts: 0
             function syncMpv(): void {
                 // setpriv --pdeathsig: mpvpaper dies with the shell even on kill -9 (no orphans).
-                const cmd = mpvMode && win.playPath ? ["setpriv", "--pdeathsig", "KILL", "mpvpaper", "-o", W.mpvOptions(win.mpvSocket), "-p",
+                const cmd = mpvMode && win.playPath ? ["setpriv", "--pdeathsig", "KILL", "mpvpaper", "-o", W.mpvOptions(win.mpvSocket, Config.get("wallpaper.video.fps", 0)), "-p",
                                        modelData.name, win.playPath] : null;
                 mpvEvent({ type: "want", cmd });
             }
