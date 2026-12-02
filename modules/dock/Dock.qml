@@ -57,12 +57,12 @@ Variants {
         // dock.style: auto | floating | attached | flat | glass | compact (lib/dock.js dockLook)
         readonly property var look: D.dockLook(Config.forScreen("dock", modelData.name, "style", "auto"), Theme.frameOn)
         readonly property bool floatingDock: look.floating
-        readonly property int iconSize: Math.round(Config.forScreen("dock", modelData.name, "iconSize", 36) * look.scale)
+        readonly property int iconSize: Math.round(Config.forScreen("dock", modelData.name, "iconSize", 30) * look.scale)
         readonly property real magnify: Config.forScreen("dock", modelData.name, "magnify", 1.7)
         // Attached dock: a big panel radius on a ~40px-thick dock turns corner + concave ear into
         // one S-shaped blob. Keep both small and proportional to the dock thickness.
         readonly property real r: look.square ? 0 : Math.round(Math.min(Theme.panelRadius, 12, dockT * 0.28))
-        readonly property real dockOpacity: look.opacity >= 0 ? look.opacity : Config.forScreen("dock", modelData.name, "opacity", -1)
+        readonly property real dockOpacity: D.dockOpacity(look, Config.forScreen("dock", modelData.name, "opacity", -1))
         readonly property real inset: Theme.insetsFor(modelData.name)[edge]
         readonly property real gap: floatingDock ? Theme.bar.margin : 0
         // along = the edge's direction, thick = across it

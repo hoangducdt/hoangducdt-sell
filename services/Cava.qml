@@ -13,7 +13,7 @@ Singleton {
 
     property int users: 0
     property var values: []
-    readonly property int bars: Math.max(8, Math.min(256, Config.get("desktop.visualiser.bars", 160)))
+    readonly property int bars: Math.max(8, Math.min(256, Config.get("desktop.visualiser.bars", 220)))
     readonly property bool active: users > 0 && Media.players.some(p => p.isPlaying) && !Niri.fullscreen
     readonly property string configPath: Paths.cacheDir + "/cava.conf"
 

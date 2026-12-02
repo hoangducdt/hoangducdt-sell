@@ -108,3 +108,16 @@ test("addPinned: appends a new app once; empty ids ignored", () => {
   assert.deepEqual(D.addPinned(null, "a"), ["a"]);
   assert.deepEqual(D.addPinned(["a"], ""), ["a"]);
 });
+
+// 4.7 LOW (giám sát C): the space kept for a dock that doesn't hide = the dock as drawn
+// (icon × style scale + item padding 16 + 4) + the floating gap
+test("dockReserve follows the style scale and the floating gap", () => {
+  assert.equal(D.dockReserve(30, D.dockLook("attached", false), 8), 50);
+  assert.equal(D.dockReserve(30, D.dockLook("floating", false), 8), 58);
+  assert.equal(D.dockReserve(30, D.dockLook("compact", false), 8), 24 + 20 + 8);
+});
+test("dockOpacity: the user's dock.opacity wins over the glass style's own", () => {
+  assert.equal(D.dockOpacity(D.dockLook("glass", false), 0.8), 0.8);
+  assert.equal(D.dockOpacity(D.dockLook("glass", false), -1), 0.45);
+  assert.equal(D.dockOpacity(D.dockLook("floating", false), -1), -1);
+});

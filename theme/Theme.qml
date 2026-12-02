@@ -83,7 +83,7 @@ Singleton {
     // (per screen: its own dock.autoHide / iconSize, lib/screencfg.js)
     function dockReserveFor(screenName: string): real {
         return Config.get("dock.enabled", true) && !Config.forScreen("dock", screenName, "autoHide", true)
-            ? Config.forScreen("dock", screenName, "iconSize", 44) + padding.normal * 2 + 6 + padding.small * 2 : 0;
+            ? DockJs.dockReserve(Config.forScreen("dock", screenName, "iconSize", 30), DockJs.dockLook(Config.forScreen("dock", screenName, "style", "auto"), frameOn), bar.margin) : 0;
     }
     readonly property real panelRadius: frameOn ? frame.radius : rounding.extraLarge
 
@@ -95,7 +95,7 @@ Singleton {
         if (colorSource === "preset")
             return Palette.preset(Config.get("appearance.preset", "catppuccin"), mode, userThemes);
         if (colorSource === "custom") {
-            const a = Palette.validHex(Config.get("appearance.customColor", "")) ?? "#7fa9cc";
+            const a = Palette.validHex(Config.get("appearance.customColor", "#7fa9cc")) ?? "#7fa9cc";
             const f = fallback;
             return Palette.fromBase({
                 bg: f.m3surface, fg: f.m3onSurface, accent: a,

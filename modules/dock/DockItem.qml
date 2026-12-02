@@ -20,7 +20,7 @@ Item {
     readonly property var entry: DesktopEntries.heuristicLookup(modelData.appId)
     readonly property int count: modelData.windows.length
     property string screenName: ""          // the dock's screen (its own settings), "" = common
-    property int size: Config.forScreen("dock", screenName, "iconSize", 36)
+    property int size: Config.forScreen("dock", screenName, "iconSize", 30)
     property real magnify: Config.forScreen("dock", screenName, "magnify", 1.7)
     // Drag a pinned icon along the dock to reorder: `reorder(steps)` on drop (cells moved).
     property real step: cell + 2                // one cell + the row spacing, at rest size

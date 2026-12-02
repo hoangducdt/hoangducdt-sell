@@ -167,7 +167,7 @@ ColumnLayout {
                                 TapHandler {
                                     onTapped: {
                                         const u = Object.assign({}, Theme.userThemes); delete u[tcard.modelData];
-                                        if (Config.get("appearance.preset", "") === tcard.modelData) Config.set("appearance.colorSource", "wallpaper");
+                                        if (Config.get("appearance.preset", "catppuccin") === tcard.modelData) Config.set("appearance.colorSource", "wallpaper");
                                         Config.set("appearance.userThemes", u);
                                     }
                                 }
@@ -196,7 +196,7 @@ ColumnLayout {
                 icon: "colorize"; title: I18n.tr("Màu chủ đạo"); description: I18n.tr("Bảng màu được sinh từ màu này")
                 ColorPicker {
                     Layout.preferredWidth: 320
-                    value: Palette.validHex(Config.get("appearance.customColor", "")) ?? "#7fa9cc"
+                    value: Palette.validHex(Config.get("appearance.customColor", "#7fa9cc")) ?? "#7fa9cc"
                     onPicked: hex => customApply.restart()
                     Timer { id: customApply; interval: 300; onTriggered: Config.set("appearance.customColor", parent.value) }
                 }
