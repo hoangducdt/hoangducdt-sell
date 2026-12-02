@@ -30,12 +30,14 @@ test("streamInfo: real app names and icon keys, generic names replaced by the pr
     assert.equal(i.media, "");
 });
 
-test("playing: a stream is playing only while one of its links is Active (paused / corked / idle → no wire)", () => {
-    const ACTIVE = 6;   // PwLinkState.Active
-    assert.equal(A.playing([2, ACTIVE], ACTIVE), true);
-    assert.equal(A.playing([2], ACTIVE), false);          // Init: idle stream (pw-dump: node idle, link init)
-    assert.equal(A.playing([5], ACTIVE), false);          // Paused
-    assert.equal(A.playing([], ACTIVE), false);
-    assert.equal(A.playing(null, ACTIVE), false);
-    assert.equal(A.playing({ length: 1, 0: ACTIVE }, ACTIVE), true);   // a QML list
+test("playingIds: the streams with an Active link group out of them (as on the real machine: pw-play → sink Active, idle quickshell → sink Init)", () => {
+    const ACTIVE = 4;   // PwLinkState.Active (PW_LINK_STATE_ACTIVE)
+    const g = (src, tgt, state) => ({ source: src === null ? null : { id: src }, target: { id: tgt }, state });
+    assert.deepEqual(A.playingIds([g(82, 52, 0), g(88, 52, ACTIVE)], ACTIVE), [88]);
+    assert.deepEqual(A.playingIds([g(88, 52, 3)], ACTIVE), []);              // Paused
+    assert.deepEqual(A.playingIds([g(88, 52, -1)], ACTIVE), []);             // Unlinked (group not tracked)
+    assert.deepEqual(A.playingIds([g(88, 52, ACTIVE), g(88, 60, ACTIVE)], ACTIVE), [88]);   // two sinks, once
+    assert.deepEqual(A.playingIds([g(null, 52, ACTIVE)], ACTIVE), []);      // source gone
+    assert.deepEqual(A.playingIds(null, ACTIVE), []);
+    assert.deepEqual(A.playingIds({ length: 1, 0: g(7, 52, ACTIVE) }, ACTIVE), [7]);   // a QML list
 });

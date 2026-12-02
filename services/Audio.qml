@@ -12,29 +12,12 @@ Singleton {
     readonly property var streams: Pipewire.nodes.values.filter(n => n.audio && n.isStream && n.isSink)
     readonly property var appStreams: streams.filter(n => !AS.streamInfo(n.properties, n.name).hidden)
     PwObjectTracker { objects: root.streams }
-    // the app streams playing now (a link Active; paused / corked / idle ones are left out)
-    Instantiator {
-        id: linkTrackers
-        model: root.appStreams
-        delegate: PwNodeLinkTracker {
-            required property var modelData
-            node: modelData
-            readonly property bool active: {
-                const g = linkGroups ?? [], s = [];
-                for (let i = 0; i < g.length; i++) s.push(g[i]?.state);
-                return AS.playing(s, PwLinkState.Active);
-            }
-        }
-    }
-    readonly property var playingStreams: {
-        const out = [];
-        for (let i = 0; i < linkTrackers.count; i++) {
-            const t = linkTrackers.objectAt(i);
-            if (t?.active) out.push(t.node);
-        }
-        return out;
-    }
-    function isPlaying(n: var): bool { return playingStreams.indexOf(n) >= 0; }
+    // the streams playing now: one of their link groups (stream → device) is Active; paused / corked /
+    // idle ones are left out. (PwNodeLinkTracker on an output stream only sees links *into* it — none.)
+    // The groups' state is only bound while tracked.
+    PwObjectTracker { objects: Pipewire.linkGroups.values }
+    readonly property var playingIds: AS.playingIds(Pipewire.linkGroups.values, PwLinkState.Active)
+    function isPlaying(n: var): bool { return !!n && playingIds.indexOf(n.id) >= 0; }
     // { name, media, image } of a stream: the real app (Chromium/Electron report generic names),
     // its icon from the desktop entry / icon theme ("" = none found)
     function streamApp(n: var): var {
