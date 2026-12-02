@@ -359,7 +359,8 @@ Singleton {
         if (!/^https?:\/\//.test(url)) url = "https://" + url;
         readsPending++;
         const pr = webReaderC.createObject(root, { target: url });
-        pr.command = ["python3", "-I", "-c", "import sys,urllib.request,html,re\nr=urllib.request.urlopen(urllib.request.Request(sys.argv[1],headers={'User-Agent':'Mozilla/5.0 sell'}),timeout=20)\nt=r.read(2000000).decode(r.headers.get_content_charset() or 'utf-8','replace')\nt=re.sub(r'(?is)<(script|style|noscript)[^>]*>.*?</\\1>',' ',t)\nt=re.sub(r'(?s)<[^>]+>',' ',t)\nt=html.unescape(re.sub(r'[ \\t]+',' ',t))\nprint(re.sub(r'\\n\\s*\\n+','\\n\\n',t).strip()[:100000])", url];
+        // public addresses only (scripts/web-read.py: no localhost / LAN, redirects checked too)
+        pr.command = ["python3", "-I", Quickshell.shellDir + "/scripts/web-read.py", url];
         pr.running = true;
     }
     // one reader per attachment (each keeps its own target; a second one never retargets the
