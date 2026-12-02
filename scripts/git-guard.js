@@ -7,12 +7,12 @@
 //                                        Claude how to find it (GitHub get_me) / to ask
 //   node scripts/git-guard.js pretool   PreToolUse(Bash): refuse a commit/push under the
 //                                        placeholder, and any hand-set authorship or Claude trailer
-// Allowing the placeholder (only after the person says so): git config hoangducdt.allowClaudeAuthor true
+// Allowing the placeholder (only after the person says so): git config gitguard.allowClaudeAuthor true
 // The same file lives in hoangducdt-sell and hoangducdt-dot.
 "use strict";
 const { execFileSync } = require("node:child_process");
 
-const ALLOW_KEY = "hoangducdt.allowClaudeAuthor";
+const ALLOW_KEY = "gitguard.allowClaudeAuthor";
 
 function isPlaceholder(name, email) {
     const n = String(name || "").trim(), e = String(email || "").trim();

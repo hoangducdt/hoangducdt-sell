@@ -2,3 +2,6 @@
 node_modules/
 temp/
 __pycache__/
+
+# Ghi chú riêng của máy / người (CLAUDE.md mục C.6)
+CLAUDE.local.md

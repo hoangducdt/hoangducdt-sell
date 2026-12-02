@@ -1,6 +1,6 @@
 # Hoàng Đức Sell — ghi chú cho phiên làm việc
 
-Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quickshell-git`) cho niri 26.04 + kitty, CachyOS. Repo song song: `../hoangducdt-dot` (dotfiles + bộ cài; clone shell từ GitHub, nên bản cài sạch chỉ có những gì đã push). Trả lời người dùng bằng tiếng Việt, ngắn gọn.
+Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quickshell-git`) cho niri 26.04 + kitty, CachyOS. Repo song song: `../hoangducdt-dot` (dotfiles + bộ cài; clone shell từ GitHub, nên bản cài sạch chỉ có những gì đã push). Trả lời bằng ngôn ngữ người dùng đang viết, ngắn gọn.
 
 ## Quy tắc chung — ƯU TIÊN CAO NHẤT
 
@@ -25,11 +25,12 @@ Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quic
 3. Build / lint / test **0 lỗi, 0 cảnh báo mới**; không ẩn cảnh báo (chỉ chặn có lý do ghi kèm khi bắt buộc).
 4. Thấy vấn đề trong phần đang sửa (bug, không an toàn, logic trùng, chưa tối ưu) → sửa luôn cùng lượt; ngoài phạm vi mục đang làm → ghi vào roadmap, không lan sang việc khác.
 5. Kiểm thật: chỉ đọc, hoặc trên bản sao / môi trường cô lập. Cấu hình, dữ liệu thật của người dùng: sao lưu trước khi ghi; sửa trực tiếp phải hỏi trước. Công cụ / harness thử nghiệm đưa vào repo (kèm lệnh trong tài liệu), không để riêng ở thư mục tạm.
+6. **Không cá nhân hóa repo** (người khác fork về thì model không làm sai): đường dẫn dữ liệu, phần cứng, tài khoản, quy trình và sở thích riêng của một người / một máy **không ghi vào tệp được commit** — để trong `CLAUDE.local.md` (đã gitignore, Claude Code tự nạp). Tài liệu dùng tên giữ chỗ (`<WORK>`, `<DATA>`…) định nghĩa trong tệp đó; số đo ghi "máy đo: <cấu hình>", không viết "máy này".
 
 ### D. Commit
 
 1. **Xong phần nào commit phần đó** (code + tài liệu + roadmap của phần đó cùng một commit), không dồn đến cuối; cuối lượt không còn thay đổi chưa commit. **Push chỉ khi người dùng bảo.**
-2. **Tác giả là người dùng, không phải Claude:** commit/PR đứng tên danh tính git của máy (`git config user.name/user.email`) nếu đó là người thật. Danh tính là `Claude`, `…@anthropic.com` hoặc trống (máy đám mây): lấy từ **tài khoản GitHub đang liên kết** (`gh api user` hoặc GitHub MCP `get_me`) rồi `git config user.name "<name|login>"` + `git config user.email "<id>+<login>@users.noreply.github.com"` (trong repo); không lấy được thì **hỏi**. **Chỉ** dùng `Claude <noreply@anthropic.com>` khi người dùng cho phép rõ ràng (rồi `git config hoangducdt.allowClaudeAuthor true`). Hook `.claude/settings.json` → `git-guard.js` tự làm việc này lúc mở phiên và **chặn** commit/push sai tác giả — không lách hook. Không đặt tác giả kiểu khác (`--author`, `-c user.*`, `GIT_AUTHOR_*`), không ghi tên/email cụ thể vào repo; không thêm "Co-Authored-By: Claude", link phiên hay "Generated with Claude" ở commit/PR/comment. PR mở ở trạng thái sẵn sàng.
+2. **Tác giả là người dùng, không phải Claude:** commit/PR đứng tên danh tính git của máy (`git config user.name/user.email`) nếu đó là người thật. Danh tính là `Claude`, `…@anthropic.com` hoặc trống (máy đám mây): lấy từ **tài khoản GitHub đang liên kết** (`gh api user` hoặc GitHub MCP `get_me`) rồi `git config user.name "<name|login>"` + `git config user.email "<id>+<login>@users.noreply.github.com"` (trong repo); không lấy được thì **hỏi**. **Chỉ** dùng `Claude <noreply@anthropic.com>` khi người dùng cho phép rõ ràng (rồi `git config gitguard.allowClaudeAuthor true`). Hook `.claude/settings.json` → `git-guard.js` tự làm việc này lúc mở phiên và **chặn** commit/push sai tác giả — không lách hook. Không đặt tác giả kiểu khác (`--author`, `-c user.*`, `GIT_AUTHOR_*`), không ghi tên/email cụ thể vào repo; không thêm "Co-Authored-By: Claude", link phiên hay "Generated with Claude" ở commit/PR/comment. PR mở ở trạng thái sẵn sàng.
 
 ### E. Roadmap & tài liệu
 
@@ -55,7 +56,7 @@ Sau mỗi đợt tính năng lớn và trước mỗi lần release: **5 sub-age
 
 ## Chạy & kiểm tra
 
-- Chạy: `qs -n -c hoangducdt` (symlink `~/.config/quickshell/hoangducdt` → repo hoặc bản cài `~/.local/share/hoangducdt-sell`; xem `scripts/link.sh`). Phiên thật đang dùng shell này; nếu chưa chạy: `setsid -f qs -c hoangducdt > <scratchpad>/real.log 2>&1`. Shell tự nạp lại khi sửa file QML (`touch shell.qml` để ép); **sửa `lib/*.js` phải khởi động lại hẳn** (`qs -c hoangducdt kill` rồi chạy lại) — Quickshell giữ bản JS cũ qua reload. Xem lỗi trong log đó.
+- Chạy: `qs -n -c hoangducdt` (symlink `~/.config/quickshell/hoangducdt` → repo hoặc bản cài; xem `scripts/link.sh`). Máy có dùng chính shell này làm phiên thật hay không, và quy trình kiểm thật trên máy đó: `CLAUDE.local.md`; không có thì coi như không có phiên thật — chỉ thử trong niri lồng (dưới). Chạy nền: `setsid -f qs -c hoangducdt > <scratchpad>/real.log 2>&1`. Shell tự nạp lại khi sửa file QML (`touch shell.qml` để ép); **sửa `lib/*.js` phải khởi động lại hẳn** (`qs -c hoangducdt kill` rồi chạy lại) — Quickshell giữ bản JS cũ qua reload. Xem lỗi trong log đó.
 - Dữ liệu: `~/.config/hoangducdt/config.json`, `~/.local/state/hoangducdt/`, `~/.cache/hoangducdt/`.
 - Logic thuần ở `lib/*.js` (chạy cả QML lẫn node), test `node --test tests/`. Lint QML `scripts/lint.sh`. **Mỗi việc xong:** lint + test + ảnh `grim` → commit → nhật ký `docs/X.Y-*.md`, `[x]`, chuyển dòng sang `docs/DONE.md`.
 - Kiểm tra trên máy thật bằng chụp màn hình (`grim`) + IPC: `qs -c hoangducdt ipc call shell state|settingsPage <tên>|settingsSearch <từ>|toggle <panel>`, `config set <khoá> '<json>'`. **Không** gửi phím/chuột giả lập (wtype…) vào phiên thật (trừ khi người dùng cho phép).
