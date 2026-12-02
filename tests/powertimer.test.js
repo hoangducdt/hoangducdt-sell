@@ -1,0 +1,50 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const P = require("../lib/powertimer.js");
+
+const T0 = 1_800_000_000_000;
+
+test("plan: an action after N minutes (absolute end time); bad input → null", () => {
+    assert.deepEqual(P.plan("poweroff", 30, T0), { action: "poweroff", endsAt: T0 + 30 * 60e3, total: 30 * 60 });
+    assert.equal(P.plan("format-disk", 5, T0), null);
+    assert.equal(P.plan("reboot", 0, T0), null);
+    assert.equal(P.plan("reboot", -3, T0), null);
+    assert.equal(P.plan("lock", 2000, T0), null);          // > 24 h
+    assert.deepEqual(P.ACTIONS.map(a => a.id), ["poweroff", "reboot", "lock", "suspend"]);
+});
+
+test("step: counts down, warns once 60 s before (not for lock), fires at the end", () => {
+    const s = P.plan("poweroff", 2, T0);
+    let r = P.step(s, T0 + 30e3, false);
+    assert.deepEqual(r, { remaining: 90, warn: false, fire: false });
+    r = P.step(s, T0 + 60e3, false);
+    assert.equal(r.warn, true);
+    assert.equal(P.step(s, T0 + 61e3, true).warn, false);  // already warned
+    r = P.step(s, T0 + 120e3, true);
+    assert.deepEqual(r, { remaining: 0, warn: false, fire: true });
+    assert.equal(P.step(P.plan("lock", 1, T0), T0 + 30e3, false).warn, false);
+    assert.equal(P.step(null, T0, false), null);
+});
+
+test("step: overdue by more than 5 min (suspended, shell off) → missed, not fired", () => {
+    const s = P.plan("reboot", 1, T0);
+    assert.equal(P.step(s, T0 + 60e3 + 4 * 60e3, true).fire, true);
+    const r = P.step(s, T0 + 60e3 + 6 * 60e3, true);
+    assert.equal(r.fire, false);
+    assert.equal(r.missed, true);
+});
+
+test("restore: a saved plan is kept only if well-formed", () => {
+    const s = P.plan("suspend", 10, T0);
+    assert.deepEqual(P.restore(JSON.parse(JSON.stringify(s))), s);
+    assert.equal(P.restore({ action: "rm", endsAt: T0, total: 5 }), null);
+    assert.equal(P.restore({ action: "lock", endsAt: "x", total: 5 }), null);
+    assert.equal(P.restore(null), null);
+});
+
+test("command: what each action runs (lock is the shell's own)", () => {
+    assert.deepEqual(P.command("poweroff"), ["systemctl", "poweroff"]);
+    assert.deepEqual(P.command("reboot"), ["systemctl", "reboot"]);
+    assert.deepEqual(P.command("suspend"), ["systemctl", "suspend"]);
+    assert.equal(P.command("lock"), null);
+});

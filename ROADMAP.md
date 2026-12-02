@@ -22,7 +22,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
+- [ ] `3.19` Hẹn giờ tắt máy / khởi động lại / khoá / ngủ → `docs/3.19-power-timer.md`
 
 ## 4. Tối ưu & Kiểm định trước Release
 

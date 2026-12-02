@@ -14,7 +14,7 @@ mindmap
     modules/
       bar · dock · corners
       dashboard · media · network
-      launcher · switcher · quickactions
+      launcher · switcher · quickactions (hẹn giờ nguồn)
       notifications · osd · tray
       lock · session · polkit
       desktop · widgets · wallpaper · background
@@ -23,7 +23,7 @@ mindmap
     services/
       Niri · Audio · Network · Media
       Equalizer · Cava · Weather · SysInfo
-      Battery · Brightness · PowerProfile · Locks
+      Battery · Brightness · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds · Paths
     components/

@@ -129,6 +129,14 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "powertimer"
+        // set <poweroff|reboot|lock|suspend> <minutes> · cancel · status
+        function set(action: string, minutes: string): string { return PowerTimer.set(action, parseFloat(minutes)) ? "ok" : "bad action or minutes (1…1440)"; }
+        function cancel(): void { PowerTimer.cancel(); }
+        function status(): string { return JSON.stringify({ plan: PowerTimer.plan, remaining: PowerTimer.remaining }); }
+    }
+
+    IpcHandler {
         target: "bootsplash"
         // video boot splash: build frames (no root); installing needs the Settings button (polkit)
         function build(): void { BootSplash.build(); }
