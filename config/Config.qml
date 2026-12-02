@@ -142,6 +142,8 @@ Singleton {
                 root.finishLoad();
             } else {
                 root.parseError = true;
+                root.errorText = err === FileViewError.PermissionDenied ? I18n.tr("Không có quyền đọc config.json")
+                    : err === FileViewError.NotAFile ? I18n.tr("config.json không phải là tệp") : I18n.tr("Không đọc được tệp");
                 console.warn("[sell] không đọc được config.json, tạm không ghi:", err);
             }
         }
