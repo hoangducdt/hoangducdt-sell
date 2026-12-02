@@ -13,3 +13,13 @@ test("wallpaper picker: 'Chỉnh widget' closes the picker and edits the widgets
     // one picked target screen → that one, else the screen the picker is shown on
     assert.match(s, /readonly property string editScreen: targets\.length === 1 \? targets\[0\] : \(pinnedOutput \|\| focusedOutput\)/);
 });
+
+// The usage widget's cells: the Repeater's model is the row's own (stable) list of ids; a model
+// computed from SysInfo's values was a new array every 2 s — every ring, bar and graph was destroyed
+// and built again (qs 9 % CPU on a still screen).
+test("UsageWidget: cells are not rebuilt when the numbers change", () => {
+    const s = require("node:fs").readFileSync(__dirname + "/../modules/widgets/UsageWidget.qml", "utf8");
+    const inner = s.slice(s.indexOf("id: rowL"));
+    assert.match(inner, /Repeater \{\s*model: rowL\.modelData/);
+    assert.doesNotMatch(s, /model: rowL\.cells/);
+});

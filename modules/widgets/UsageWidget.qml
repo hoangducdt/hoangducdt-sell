@@ -72,18 +72,22 @@ Item {
                 Layout.preferredHeight: weight * 40
                 Layout.minimumHeight: weight * 20
                 spacing: 12
+                // the row's own ids (stable): a list built from the numbers was a new model every
+                // refresh, and every cell was destroyed and built again
                 Repeater {
-                    model: rowL.cells
+                    model: rowL.modelData
                     Loader {
                         id: cellL
-                        required property var modelData
-                        readonly property var d: modelData.d
+                        required property var modelData            // the cell's id
+                        readonly property var d: root.item(modelData)
+                        readonly property bool isNet: modelData === "net"
+                        visible: d !== null                         // (a layout skips it: e.g. no GPU)
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         // the graph is wider than a ring
-                        Layout.preferredWidth: d.net ? 3 : 1
-                        readonly property string look: W.lookOf({ layout: root.layout, looks: root.looks }, modelData.id)
-                        sourceComponent: d.net ? graphC : look === "bars" ? barC : look === "text" ? numC : ringC
+                        Layout.preferredWidth: isNet ? 3 : 1
+                        readonly property string look: W.lookOf({ layout: root.layout, looks: root.looks }, modelData)
+                        sourceComponent: isNet ? graphC : look === "bars" ? barC : look === "text" ? numC : ringC
                     }
                 }
             }
