@@ -28,6 +28,8 @@ Singleton {
     property var queue: []
     // every queued edit ends with this: written, rejected, a no-op or a failing edit function
     signal jobDone(string key)
+    // later edits were based on text that was not written: each one still ends (jobDone)
+    function dropQueue(): void { const q = queue; queue = []; for (const j of q) jobDone(j.key); }
     function edit(key: string, fn: var): void {
         queue = queue.concat([{ key, fn }]);
         if (!busy) next();
@@ -94,7 +96,7 @@ Singleton {
                 return;                     // (busy until it is read: next() runs from onLoaded)
             }
             if (code === 0) { const t = Object.assign({}, root.texts); t[key] = content; root.texts = t; }
-            else root.queue = [];          // later edits were based on the rejected text
+            else root.dropQueue();         // later edits were based on the rejected text
             root.messageOk = code === 0;
             root.message = code === 0 ? I18n.tr("Đã lưu ") + root.files[key] + I18n.tr(" (có sao lưu)")
                          : code === 3 ? I18n.tr("File vừa đổi ở nơi khác, không lưu: mở lại trang để thấy bản mới")
@@ -107,7 +109,7 @@ Singleton {
         }
         // a process that never starts emits no `exited`
         onRunningChanged: if (!running && root.busy && !exitedOk) {
-            root.busy = false; root.queue = []; stdinEnabled = true;
+            root.busy = false; root.dropQueue(); stdinEnabled = true;
             root.messageOk = false;
             root.message = I18n.tr("Không chạy được trình ghi cấu hình");
             root.load(key);
