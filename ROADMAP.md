@@ -22,16 +22,9 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- [ ] `3.18.4.1` Lõi: vị trí/độ dày bar, vị trí dock theo màn → `docs/3.18.4.1-geometry-core.md`
-- [ ] `3.18.4.2` Bar, chừa chỗ, góc bo theo màn → `docs/3.18.4.2-geometry-bar.md`
-- [ ] `3.18.4.3` Module bar theo màn (dọc/ngang, cỡ icon) → `docs/3.18.4.3-geometry-modules.md`
-- [ ] `3.18.4.4` Panel/popup canh theo bar của màn đang mở → `docs/3.18.4.4-geometry-panels.md`
-- [ ] `3.18.4.5` Dock theo màn + Cài đặt cho phép sửa riêng từng màn → `docs/3.18.4.5-geometry-dock-settings.md`
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.7.8.1` Đo mốc RSS + chi phí mỗi cửa sổ lớp nền `MEDIUM` → `docs/4.7.8.1-rss-baseline.md`
-- [ ] `4.7.8.2` Thử gộp widget desktop vào một cửa sổ mỗi màn `MEDIUM` → `docs/4.7.8.2-merge-widgets.md`
 - [ ] `4.7.8.3` Theo dõi rò rỉ RSS dài hạn `MEDIUM` → `docs/4.7.8.3-rss-leak.md`
 - [ ] `4.12` Bớt đánh thức lúc rảnh: df một lệnh, số cửa sổ lớp nền, CPU tụt bậc sau 14 phút `LOW` → `docs/4.12-idle-wakeups.md`
 - [ ] `5.0` Đề xuất tính năng (danh sách chờ người dùng chọn) → `docs/5.0-feature-ideas.md`

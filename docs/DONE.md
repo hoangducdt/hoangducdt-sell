@@ -97,3 +97,10 @@
 - [x] `4.7.9.2` Gộp general.terminal / launcher.terminal `MEDIUM` → `docs/4.7.9.2-terminal-key.md`
 - [x] `4.7.9.3` appearance.export.*: tắt gỡ, bật áp ngay `MEDIUM` → `docs/4.7.9.3-theme-export-toggle.md`
 - [x] `4.7.9.4` Dock chừa chỗ khi bar.screens loại màn `MEDIUM` → `docs/4.7.9.4-dock-reserve.md`
+- [x] `3.18.4.1` Lõi: vị trí/độ dày bar, vị trí dock theo màn → `docs/3.18.4.1-geometry-core.md`
+- [x] `3.18.4.2` Bar, chừa chỗ, góc bo theo màn → `docs/3.18.4.2-geometry-bar.md`
+- [x] `3.18.4.3` Module bar theo màn (dọc/ngang, cỡ icon) → `docs/3.18.4.3-geometry-modules.md`
+- [x] `3.18.4.4` Panel/popup canh theo bar của màn đang mở → `docs/3.18.4.4-geometry-panels.md`
+- [x] `3.18.4.5` Dock theo màn + Cài đặt cho phép sửa riêng từng màn → `docs/3.18.4.5-geometry-dock-settings.md`
+- [x] `4.7.8.1` Đo mốc RSS + chi phí mỗi cửa sổ lớp nền `MEDIUM` → `docs/4.7.8.1-rss-baseline.md`
+- [x] `4.7.8.2` Thử gộp widget desktop vào một cửa sổ mỗi màn `MEDIUM` → `docs/4.7.8.2-merge-widgets.md`
