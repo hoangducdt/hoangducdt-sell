@@ -30,6 +30,7 @@ import "modules/settings"
 import "modules/syspanel"
 import "modules/wallpaper"
 import "lib/styles.js" as Styles
+import "lib/ipcset.js" as IpcSet
 
 ShellRoot {
     Component.onCompleted: {
@@ -230,13 +231,12 @@ ShellRoot {
     IpcHandler {
         target: "config"
         // value is JSON, e.g.: qs -c hoangducdt ipc call config set bar.workspaces.face '"pacman"'
+        // (one argument: quote JSON with spaces; a list stays a list — lib/ipcset.js)
         function set(path: string, value: string): string {
-            try {
-                Config.set(path, JSON.parse(value));
-                return "ok";
-            } catch (e) {
-                return "invalid JSON value: " + e;
-            }
+            const r = IpcSet.parseValue(value, Config.get(path, null));
+            if (!r.ok) return r.error;
+            Config.set(path, r.value);
+            return "ok";
         }
         function get(path: string): string { return JSON.stringify(Config.get(path, null)); }
     }
