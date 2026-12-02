@@ -120,12 +120,12 @@ Singleton {
     }
     Process { id: notifCloser }
     function closeErrorNotif(): void {
+        notifiedFor = "";                          // broken again later, even the same way: told again
         if (!errorNotifId) return;
         notifCloser.command = ["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
             "--method", "org.freedesktop.Notifications.CloseNotification", String(errorNotifId)];
         notifCloser.running = true;
         errorNotifId = 0;
-        notifiedFor = "";
     }
 
     // Replace the whole user config (presets). Same guards as set().
