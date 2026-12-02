@@ -13,11 +13,14 @@ Item {
     property string label: ""
     property string sublabel: ""
     property string icon: ""
+    // false for a gauge refreshed on a timer: one frame per refresh instead of an animation
+    // (each frame of a desktop widget makes niri recompose the whole output)
+    property bool animated: true
 
     implicitWidth: 110
     implicitHeight: 110
 
-    Behavior on value { Anim { kind: "standard" } }
+    Behavior on value { enabled: root.animated; Anim { kind: "standard" } }
 
     Shape {
         anchors.fill: parent

@@ -98,6 +98,7 @@ Item {
                 anchors.centerIn: parent
                 width: Math.max(40, Math.min(parent.width, parent.height)); height: width
                 thickness: Math.max(4, width * 0.07)
+                animated: false     // refreshed every 2 s: an animation would redraw the desktop all the time
                 value: Math.max(0, parent.d.v ?? 0); color: parent.d.c ?? Theme.colors.m3primary
                 icon: parent.d.icon ?? ""; label: parent.d.text ?? ""
                 sublabel: parent.d.sub ? parent.d.name + " · " + parent.d.sub : (parent.d.name ?? "")
@@ -121,8 +122,7 @@ Item {
                 implicitHeight: 8
                 radius: 4
                 color: Theme.colors.m3secondaryContainer
-                StyledRect { width: parent.width * Math.min(1, Math.max(0, parent.parent.d.v ?? 0)); height: parent.height; radius: 4; color: parent.parent.d.c ?? Theme.colors.m3primary
-                    Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } } }
+                StyledRect { width: parent.width * Math.min(1, Math.max(0, parent.parent.d.v ?? 0)); height: parent.height; radius: 4; color: parent.parent.d.c ?? Theme.colors.m3primary }
             }
             StyledText { visible: text !== ""; text: parent.d.sub ?? ""; size: "small"; color: Theme.colors.m3onSurfaceVariant }
             Item { Layout.fillHeight: true }
