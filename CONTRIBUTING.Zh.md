@@ -18,7 +18,7 @@ git clone https://github.com/<你的账户>/hoangducdt-sell
 cd hoangducdt-sell
 scripts/install.sh --dry-run        # 查看需要哪些软件包
 scripts/link.sh                     # ~/.config/quickshell/hoangducdt → 当前检出目录
-scripts/dev-nested.sh               # 在窗口中运行嵌套的 niri，外壳在其中运行（Mod = Alt）
+scripts/dev-nested.sh               # 隔离的嵌套 niri（独立 D-Bus、配置、运行目录；关机被拦截），外壳来自仓库
 ```
 
 如果 `~/.config/quickshell/hoangducdt` 是一个真实目录，`scripts/link.sh` 不会覆盖它。文件变化时外壳会自动重新加载；

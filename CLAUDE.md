@@ -19,7 +19,8 @@ Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quic
 - Chạy: `qs -n -c hoangducdt` (symlink `~/.config/quickshell/hoangducdt` → repo, từ `scripts/link.sh`). Phiên thật đang dùng shell này; nếu chưa chạy: `setsid -f qs -c hoangducdt > <scratchpad>/real.log 2>&1`. Shell tự nạp lại khi sửa file QML (`touch shell.qml` để ép); **sửa `lib/*.js` phải khởi động lại hẳn** (`qs -c hoangducdt kill` rồi chạy lại) — Quickshell giữ bản JS cũ qua reload. Xem lỗi trong log đó.
 - Dữ liệu: `~/.config/hoangducdt/config.json`, `~/.local/state/hoangducdt/`, `~/.cache/hoangducdt/`.
 - Logic thuần ở `lib/*.js` (chạy cả QML lẫn node), test `node --test tests/`. Lint QML `scripts/lint.sh`.
-- Kiểm tra trên máy thật chỉ bằng chụp màn hình (`grim`) + IPC: `qs -c hoangducdt ipc call shell state|settingsPage <tên>|settingsSearch <từ>|toggle <panel>`, `config set <khoá> '<json>'`. **Không** gửi phím/chuột giả lập (wtype…) vào phiên thật.
+- Kiểm tra trên máy thật chỉ bằng chụp màn hình (`grim`) + IPC: `qs -c hoangducdt ipc call shell state|settingsPage <tên>|settingsSearch <từ>|toggle <panel>`, `config set <khoá> '<json>'`. **Không** gửi phím/chuột giả lập (wtype…) vào phiên thật (trừ khi người dùng cho phép).
+- Cần bấm chuột / thử mà không đụng phiên thật (đang đo, đang dùng): niri lồng cô lập `setsid -f scripts/dev-nested.sh` (D-Bus, config/state/cache, runtime dir riêng; `systemctl` tắt/ngủ bị chặn), rồi `eval "$(scripts/dev-nested.sh --env)"` → `qs ipc -p "$SELL_REPO/shell.qml" call …`, `grim`, chuột ảo `"$SELL_NESTED/vptr" W H m X Y c` (chỉ vào niri lồng). Shell lồng chạy thẳng từ repo, tự nạp lại khi sửa QML.
 - Sửa trang Settings → chạy `node scripts/gen-settings-index.js` (test báo nếu quên).
 
 ## Bản đồ kiến trúc (`docs/architecture.md`)

@@ -18,7 +18,7 @@ git clone https://github.com/<tài-khoản-của-bạn>/hoangducdt-sell
 cd hoangducdt-sell
 scripts/install.sh --dry-run        # xem các gói cần có
 scripts/link.sh                     # ~/.config/quickshell/hoangducdt → bản checkout này
-scripts/dev-nested.sh               # niri lồng trong một cửa sổ, shell chạy bên trong (Mod = Alt)
+scripts/dev-nested.sh               # niri lồng cô lập (D-Bus, config, runtime riêng; tắt máy bị chặn), shell từ repo
 ```
 
 `scripts/link.sh` không ghi đè nếu `~/.config/quickshell/hoangducdt` là một thư mục thật. Shell tự
