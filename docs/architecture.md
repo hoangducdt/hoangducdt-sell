@@ -32,12 +32,12 @@ mindmap
       DottedRing · OrbitLinks
       Visualiser · VinylDisc · VSlider
     theme/ + config/
-      Theme.qml màu · cỡ · bo góc
+      Theme.qml màu · cỡ · bo góc · cạnh bar/dock theo màn
       Config.qml config.json
     lib/*.js
       logic thuần · test node
       orbit · bolt · battery · proc · locks
-      screencfg bar/dock theo màn
+      screencfg bar/dock theo màn (cả vị trí, độ dày)
       nmcli mạng chính · ai MODES
     scripts/
       niri-cfg-write · app-cfg-write

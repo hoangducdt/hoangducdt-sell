@@ -22,6 +22,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
+- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 
