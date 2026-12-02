@@ -107,3 +107,4 @@
 - [x] `3.19` Hẹn giờ tắt máy / khởi động lại / khoá / ngủ → `docs/3.19-power-timer.md`
 - [x] `4.12` Bớt đánh thức lúc rảnh: df một lệnh, số cửa sổ lớp nền, CPU tụt bậc sau 14 phút `LOW` → `docs/4.12-idle-wakeups.md`
 - [x] `4.7.8.3` Theo dõi rò rỉ RSS dài hạn: không rò rỉ khi rảnh, tăng theo bậc khi có sự kiện `MEDIUM` → `docs/4.7.8.3-rss-leak.md`
+- [x] `4.7.10` Định danh màn hình (make model serial; trùng → cổng; đọc khoá cổng cũ) `LOW` → `docs/4.7.10-screen-identity.md`
