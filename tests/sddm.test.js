@@ -173,6 +173,19 @@ test("sddm-install.sh stage → install → status → restore", () => {
         // install refuses a directory that isn't a staged theme
         r = run("install", tmp, "0");
         assert.notEqual(r.status, 0);
+        // 4.7.3: anything but files and folders (a FIFO here; a link swapped in after a check) is
+        // refused on the root-owned copy, and nothing of it is installed
+        r = run("restore"); assert.equal(r.status, 0, r.stderr);
+        assert.equal(run("stage", stage, "[General]\n", "", "").status, 0);
+        spawnSync("mkfifo", [path.join(stage, "pipe")]);
+        r = run("install", stage, "0");
+        assert.notEqual(r.status, 0);
+        assert.ok(!fs.existsSync(path.join(themes, "hoangducdt")));
+        assert.ok(!fs.existsSync(path.join(themes, ".hoangducdt.new")));
+        fs.rmSync(path.join(stage, "pipe"));
+        const src = fs.readFileSync(path.join(root, "scripts/sddm-install.sh"), "utf8");
+        const inst = src.slice(src.indexOf("install)"), src.indexOf("restore)"));
+        assert.ok(inst.indexOf('cp -rP') < inst.indexOf('find "$tmp"'), "checks run on the copy, after it is made");
 
         r = run("restore");
         assert.equal(r.status, 0, r.stderr);

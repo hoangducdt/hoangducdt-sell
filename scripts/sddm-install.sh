@@ -61,14 +61,22 @@ install)
     [ -L "$dir" ] && die "stage dir is a symlink: $dir"
     is_staged "$dir" || die "not a staged theme: $dir"
     # no link inside: the installed theme would point back at a file the user can still change
-    # (the greeter runs its QML)
-    [ -z "$(find "$dir" -type l -print -quit)" ] || die "symlink inside the stage: $dir"
+    # (the greeter runs its QML) — checked here to fail early, and again on the copy below
+    [ -z "$(find "$dir" ! -type f ! -type d -print -quit)" ] || die "symlink or special file in the stage (only files and folders): $dir"
     # a theme staged for the preview refuses every login: never install one
     grep -q '^preview="\?true' "$dir/theme.conf.user" 2>/dev/null && die "staged for the preview, not for install: $dir"
     mkdir -p -- "$THEMES_DIR" "$CONF_DIR"
     tmp="$THEMES_DIR/.$THEME.new"
     rm -rf -- "$tmp"
     cp -rP -- "$dir" "$tmp"
+    # the checks above ran on the user's folder, which they can still change: the root-owned copy
+    # is what gets installed, so it is checked again — only files and folders (no link swapped in
+    # meanwhile, no FIFO/device), still a staged theme, not one staged for the preview
+    bad() { rm -rf -- "$tmp"; die "$1"; }
+    [ -d "$tmp" ] && ! [ -L "$tmp" ] || bad "stage dir changed while copying: $dir"
+    [ -z "$(find "$tmp" ! -type f ! -type d -print -quit)" ] || bad "symlink or special file in the stage (only files and folders): $dir"
+    is_staged "$tmp" || bad "not a staged theme: $dir"
+    grep -q '^preview="\?true' "$tmp/theme.conf.user" 2>/dev/null && bad "staged for the preview, not for install: $dir"
     chmod -R u=rwX,go=rX -- "$tmp"
     rm -rf -- "${THEMES_DIR:?}/$THEME"
     mv -- "$tmp" "$THEMES_DIR/$THEME"
