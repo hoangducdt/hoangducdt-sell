@@ -17,7 +17,7 @@ Item {
     readonly property bool separate: Theme.bar.separatePills && !framed
     // "edge" style: each group hangs from the bar's edge (square outer corners, concave fillets)
     readonly property bool attached: separate && Theme.bar.attached
-    readonly property string edge: Theme.barEdge
+    readonly property string edge: Theme.barEdgeFor(screenName)
     readonly property var groups: Config.forScreen("bar", screenName, "modules", ({}))
 
     readonly property var registry: ({

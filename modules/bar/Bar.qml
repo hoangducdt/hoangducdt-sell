@@ -34,10 +34,12 @@ Scope {
             required property ShellScreen modelData
             readonly property bool framed: Theme.frameOn
             // bar.position: the edge the bar sits on; left/right = a vertical bar
-            readonly property string edge: Theme.barEdge
-            readonly property bool vertical: Theme.barVertical
+            // (this screen's own bar.position / thickness / iconSize: Theme.*For)
+            readonly property string edge: Theme.barEdgeFor(modelData.name)
+            readonly property bool vertical: Theme.barVerticalFor(modelData.name)
+            readonly property var barS: Theme.barFor(modelData.name)
             readonly property bool atFar: edge === "bottom" || edge === "right"   // slides toward +x/+y to hide
-            readonly property real thick: Theme.bar.height + gap * 2
+            readonly property real thick: barS.height + gap * 2
             readonly property int gap: !framed && Theme.bar.floating ? Theme.bar.margin : 0
             // bar.autoHide (frameless styles): slides off the edge, back when the pointer touches
             // the edge or while a panel is open; windows then use the whole screen.
@@ -97,7 +99,7 @@ Scope {
                     fillColor: Theme.frameColor
                     strokeWidth: -1
                     fillRule: ShapePath.OddEvenFill
-                    PathSvg { path: Edge.frame(win.width, win.height, Theme.insets, Theme.panelRadius) }
+                    PathSvg { path: Edge.frame(win.width, win.height, Theme.insetsFor(win.modelData.name), Theme.panelRadius) }
                 }
             }
 
@@ -164,10 +166,10 @@ Scope {
                     implicitWidth: 1
                     implicitHeight: 1
                     // (lib/edgeshape.js edgeZone: an auto-hidden bar reserves nothing on its edge)
-                    exclusiveZone: Edge.edgeZone({ edge: edge, barEdge: Theme.barEdge, insets: Theme.insets,
+                    exclusiveZone: Edge.edgeZone({ edge: edge, barEdge: Theme.barEdgeFor(ex.modelData.name), insets: Theme.insetsFor(ex.modelData.name),
                         onBar: scope.barNames.indexOf(ex.modelData.name) >= 0, onDock: scope.dockNames.indexOf(ex.modelData.name) >= 0,
                         barAutoHidden: Config.forScreen("bar", ex.modelData.name, "autoHide", false) && !Theme.frameOn,
-                        dockEdge: Theme.dockEdge, dockReserve: Theme.dockReserveFor(ex.modelData.name) })
+                        dockEdge: Theme.dockEdgeFor(ex.modelData.name), dockReserve: Theme.dockReserveFor(ex.modelData.name) })
                 }
             }
         }

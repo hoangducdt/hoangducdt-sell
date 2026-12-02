@@ -60,12 +60,14 @@ Scope {
     }
 
     // Hot spots: the corners (2×2 px) and the middle of each edge (a 120×2 px strip), when an
-    // action is set; an edge midpoint on the bar's or the dock's edge stays off.
-    readonly property var spots: H.active(hot, { barEdge: Theme.barOn ? Theme.barEdge : "",
-        dockEdge: Theme.dockEdge, dockOn: Config.get("dock.enabled", true) })
+    // action is set; an edge midpoint on the screen's own bar or dock edge stays off.
+    function spotsOn(screenName: string): var {
+        return H.active(hot, { barEdge: Theme.barOn ? Theme.barEdgeFor(screenName) : "",
+            dockEdge: Theme.dockEdgeFor(screenName), dockOn: Config.get("dock.enabled", true) });
+    }
     Variants {
         // Not over fullscreen apps (games/video): no accidental triggers, no blocked corner clicks.
-        model: Niri.fullscreen ? [] : Quickshell.screens.map(s => scope.spots.map(p => ({ screen: s, spot: p })))
+        model: Niri.fullscreen ? [] : Quickshell.screens.map(s => scope.spotsOn(s.name).map(p => ({ screen: s, spot: p })))
             .reduce((a, b) => a.concat(b), [])
         PanelWindow {
             id: hc
