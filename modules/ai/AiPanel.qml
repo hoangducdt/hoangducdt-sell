@@ -571,6 +571,7 @@ PanelWindow {
                             icon: m.icon
                             // edits / auto without a working folder only ask (it would act in the home folder)
                             text: I18n.tr(m.label) + (Ai.runMode !== Ai.mode ? I18n.tr(" · cần thư mục") : "")
+                            maxText: Ai.runMode !== Ai.mode ? 200 : 110
                             active: win.popupKind === "mode" || Ai.mode !== "manual"
                             onClicked: win.togglePopup("mode")
                         }
