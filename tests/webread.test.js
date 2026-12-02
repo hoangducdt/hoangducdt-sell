@@ -21,3 +21,30 @@ test("Ai.fetchWeb runs scripts/web-read.py (not an inline urlopen)", () => {
     assert.doesNotMatch(qml, /urllib\.request\.urlopen/);
     assert.match(qml, /web-read\.py/);
 });
+
+// 4.7.11: the address checked must be the address connected to. A name answering a public IP to
+// the check and 127.0.0.1 to the connection (DNS rebinding, TTL 0) must not reach the machine.
+test("web-read connects only to the addresses it checked (DNS rebinding)", () => {
+    const harness = `
+import importlib.util, socket, sys, threading
+spec = importlib.util.spec_from_file_location("wr", sys.argv[1]); wr = importlib.util.module_from_spec(spec); spec.loader.exec_module(wr)
+srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(4); port = srv.getsockname()[1]
+def serve():
+    while True:
+        c, _ = srv.accept(); c.recv(4096); c.sendall(b"HTTP/1.0 200 OK\\r\\nContent-Type: text/plain\\r\\n\\r\\nLOCAL-SECRET"); c.close()
+threading.Thread(target=serve, daemon=True).start()
+real, calls = socket.getaddrinfo, [0]
+def fake(host, *a, **k):
+    if host != "rebind.test": return real(host, *a, **k)
+    calls[0] += 1
+    ip = "93.184.216.34" if calls[0] == 1 else "127.0.0.1"
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port))]
+socket.getaddrinfo = fake
+sys.argv = ["web-read.py", "http://rebind.test:%d/" % port]
+sys.exit(wr.main())
+`;
+    const r = spawnSync("python3", ["-I", "-c", harness, script], { encoding: "utf8", timeout: 15000, env: { ...process.env, http_proxy: "", HTTP_PROXY: "", no_proxy: "*" } });
+    assert.doesNotMatch(r.stdout, /LOCAL-SECRET/, "reached 127.0.0.1 after the check");
+    assert.equal(r.status, 3, r.stderr);
+    assert.match(r.stderr, /blocked/);
+});
