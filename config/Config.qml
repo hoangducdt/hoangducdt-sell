@@ -111,7 +111,22 @@ Singleton {
         backupBroken.running = true;
     }
     Process { id: backupBroken; onExited: file.reload() }
-    Process { id: notifier }
+    // the "config.json is broken" notification (critical: never times out) — its id, to replace it on a
+    // new error and close it once the file reads again (it would stay up, saying a fixed file is broken)
+    property int errorNotifId: 0
+    Process {
+        id: notifier
+        stdout: StdioCollector { onStreamFinished: { const n = parseInt(text); if (n > 0) root.errorNotifId = n; } }
+    }
+    Process { id: notifCloser }
+    function closeErrorNotif(): void {
+        if (!errorNotifId) return;
+        notifCloser.command = ["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+            "--method", "org.freedesktop.Notifications.CloseNotification", String(errorNotifId)];
+        notifCloser.running = true;
+        errorNotifId = 0;
+        notifiedFor = "";
+    }
 
     // Replace the whole user config (presets). Same guards as set().
     function replaceUser(next: var): void {
@@ -151,6 +166,7 @@ Singleton {
                     root.user = parsed;
                 root.parseError = false;
                 root.errorText = "";
+                root.closeErrorNotif();
                 root.finishLoad();
             } catch (e) {
                 root.parseError = true;
@@ -161,7 +177,7 @@ Singleton {
                 const sig = String(text().length) + ":" + root.errorText;
                 if (sig !== root.notifiedFor) {
                     root.notifiedFor = sig;
-                    notifier.command = ["notify-send", "-u", "critical", "-a", "sell", I18n.tr("config.json bị lỗi cú pháp"),
+                    notifier.command = ["notify-send", "-p", "-r", String(root.errorNotifId), "-u", "critical", "-a", "sell", I18n.tr("config.json bị lỗi cú pháp"),
                         I18n.tr("Thay đổi trong Cài đặt sẽ không được lưu cho tới khi sửa file (%1). Mở Cài đặt để xem.").arg(root.errorText)];
                     notifier.running = true;
                 }

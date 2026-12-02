@@ -1,5 +1,6 @@
 // vptr: a virtual pointer for ONE Wayland compositor (the one in WAYLAND_DISPLAY).
 //   vptr W H  cmd...   cmds: m X Y (absolute move)  c [l|r|m] (click)  d X Y (press, drag to, release)
+//                            p / u (press / release left: hold, slow drags with m and w)
 //                            s N (scroll N notches, + = down)  w MS (wait)
 #include <stdio.h>
 #include <stdlib.h>
@@ -46,6 +47,8 @@ int main(int argc, char **argv) {
             zwlr_virtual_pointer_v1_motion_absolute(p, now(), atoi(argv[i+1]), atoi(argv[i+2]), W, H);
             zwlr_virtual_pointer_v1_frame(p); wl_display_roundtrip(dpy); usleep(80000);
             zwlr_virtual_pointer_v1_button(p, now(), 0x110, 0); zwlr_virtual_pointer_v1_frame(p); i += 2;
+        } else if (!strcmp(c, "p") || !strcmp(c, "u")) {
+            zwlr_virtual_pointer_v1_button(p, now(), 0x110, c[0] == 'p'); zwlr_virtual_pointer_v1_frame(p);
         } else if (!strcmp(c, "s") && i + 1 < argc) {
             int n = atoi(argv[++i]);
             zwlr_virtual_pointer_v1_axis_source(p, 0);
