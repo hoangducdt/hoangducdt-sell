@@ -21,12 +21,12 @@ test("a screen's own value wins, else the common one, else the fallback", () => 
     assert.equal(S.get(data, "dock", "DP-1", "magnify", 1.7), 1.7);
 });
 
-test("only the keys meant per screen are read per screen (geometry stays common)", () => {
-    assert.ok(!S.perScreen("bar", "position"));
-    assert.equal(S.get(data, "bar", "DP-3", "position", "top"), "top");
+test("only the keys meant per screen are read per screen (which screens show it stays common)", () => {
+    assert.ok(!S.perScreen("bar", "screens") && !S.perScreen("bar", "enabled"));
+    assert.equal(S.get(data, "bar", "DP-3", "position", "top"), "left");   // geometry per screen since 3.18.4
     for (const k of ["modules", "autoHide", "clock.face", "workspaces.face"]) assert.ok(S.perScreen("bar", k), k);
     for (const k of ["iconSize", "pinned", "autoHide", "style", "opacity"]) assert.ok(S.perScreen("dock", k), k);
-    assert.ok(!S.perScreen("dock", "position"));
+    assert.ok(!S.perScreen("dock", "screens"));
 });
 
 test("set / unset a screen's value; clearing the last one leaves no empty objects", () => {
@@ -43,11 +43,11 @@ test("set / unset a screen's value; clearing the last one leaves no empty object
     // no screen: the common value
     assert.deepStrictEqual(S.set({}, "dock", "", "iconSize", 40), { dock: { iconSize: 40 } });
     // a key not meant per screen is always written as the common value
-    assert.deepStrictEqual(S.set({}, "bar", "DP-3", "position", "left"), { bar: { position: "left" } });
+    assert.deepStrictEqual(S.set({}, "bar", "DP-3", "screens", ["DP-3"]), { bar: { screens: ["DP-3"] } });
 });
 
 test("what a screen overrides (for the Settings badge)", () => {
-    assert.deepStrictEqual(S.overrides(data, "bar", "DP-3").sort(), ["autoHide", "clock.face", "modules"]);
+    assert.deepStrictEqual(S.overrides(data, "bar", "DP-3").sort(), ["autoHide", "clock.face", "modules", "position"]);
     assert.deepStrictEqual(S.overrides(data, "bar", "DP-1"), []);
 });
 
@@ -97,4 +97,15 @@ test("clock date style: only a dateFormat the user set means custom", () => {
     assert.equal(S.dateStyle({ bar: { perScreen: { "DP-3": { clock: { dateFormat: "MM" } } } } }, "DP-1"), "en");
     assert.equal(S.dateStyle({ bar: { perScreen: { "DP-3": { clock: { dateStyle: "iso" } } } } }, "DP-3"), "iso");
     assert.equal(S.dateStyle({}, ""), "en");
+});
+
+// 3.18.4.1: the bar's position / thickness / icon size and the dock's position, per screen
+test("geometry keys are per screen: bar position/thickness/iconSize, dock position", () => {
+    for (const k of ["position", "thickness", "iconSize"]) assert.ok(S.perScreen("bar", k), "bar." + k);
+    assert.ok(S.perScreen("dock", "position"));
+    assert.ok(!S.perScreen("bar", "screens") && !S.perScreen("bar", "enabled"), "which screens show it stays common");
+    const d = { bar: { position: "top", perScreen: { "DP-3": { position: "left", thickness: 30 } } }, dock: { position: "bottom" } };
+    assert.equal(S.get(d, "bar", "DP-3", "position", "top"), "left");
+    assert.equal(S.get(d, "bar", "DP-1", "position", "top"), "top");
+    assert.equal(S.get(d, "bar", "DP-3", "thickness", null), 30);
 });

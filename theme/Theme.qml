@@ -45,13 +45,24 @@ Singleton {
     readonly property bool barVertical: barEdge === "left" || barEdge === "right"
     readonly property bool barTop: barEdge === "top"
     readonly property color frameColor: layer(colors.m3surface, 0)
-    readonly property var insets: {
-        const t = frameOn ? frame.thickness : 0;
-        const band = barOn ? (frameOn ? bar.height : bar.height + (bar.floating ? bar.margin * 2 : 0)) : t;
-        return Edge.barInsets(barEdge, band, t);
+    // (the common values; a screen can set its own bar.position / thickness / iconSize: the *For functions)
+    readonly property var insets: Edge.bandInsets({ edge: barEdge, frameOn: frameOn, frameThickness: frame.thickness, barOn: barOn, bar: bar })
+    function barEdgeFor(screenName: string): string {
+        return Edge.barEdge(Config.forScreen("bar", screenName, "position", "top"));
+    }
+    function barVerticalFor(screenName: string): bool {
+        const e = barEdgeFor(screenName);
+        return e === "left" || e === "right";
+    }
+    // the bar sizes on a screen (its own thickness / icon size, else the common ones)
+    function barFor(screenName: string): var {
+        const h = Config.forScreen("bar", screenName, "thickness", null), i = Config.forScreen("bar", screenName, "iconSize", null);
+        if (h === Config.get("bar.thickness", null) && i === Config.get("bar.iconSize", null)) return bar;
+        return Styles.scaled(Styles.withBar(Styles.resolve(styleName), { height: h, iconSize: i }), uiScale).bar;
     }
     function insetsFor(screenName: string): var {
-        return Edge.screenInsets(insets, Config.get("bar.screens", []), screenName);
+        const own = Edge.bandInsets({ edge: barEdgeFor(screenName), frameOn: frameOn, frameThickness: frame.thickness, barOn: barOn, bar: barFor(screenName) });
+        return Edge.screenInsets(own, Config.get("bar.screens", []), screenName);
     }
     // Where drawers attach. With the frame, at its inner edge; without it (floating pill bar),
     // at the real screen edge — the bar floats above the drawer instead.
@@ -65,6 +76,9 @@ Singleton {
     }
     // The dock's edge: dock.position, never the bar's edge (lib/dock.js dockEdge)
     readonly property string dockEdge: DockJs.dockEdge(Config.get("dock.position", "bottom"), barEdge, barOn)
+    function dockEdgeFor(screenName: string): string {
+        return DockJs.dockEdge(Config.forScreen("dock", screenName, "position", "bottom"), barEdgeFor(screenName), barOn);
+    }
     // Extra reservation on the dock's edge for a non-auto-hiding dock (so windows don't go under it).
     // (per screen: its own dock.autoHide / iconSize, lib/screencfg.js)
     function dockReserveFor(screenName: string): real {

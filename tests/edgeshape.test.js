@@ -158,3 +158,12 @@ test("reserve: windows on every screen with a bar or a dock; each part only wher
     assert.equal(E.edgeZone(top), 40);
     assert.equal(E.edgeZone(Object.assign({}, top, { barAutoHidden: true })), 0, "an auto-hidden bar reserves nothing on its edge");
 });
+
+// 3.18.4.1: the insets of one screen from its own bar edge / bar size (one pure formula)
+test("bandInsets: bar band on its edge, frame border elsewhere; floating bar adds its margins", () => {
+    const bar = { height: 36, floating: false, margin: 6 };
+    assert.deepEqual(E.bandInsets({ edge: "left", frameOn: true, frameThickness: 8, barOn: true, bar }), { top: 8, bottom: 8, left: 36, right: 8 });
+    assert.deepEqual(E.bandInsets({ edge: "top", frameOn: false, frameThickness: 8, barOn: true, bar: Object.assign({}, bar, { floating: true }) }),
+                     { top: 48, bottom: 0, left: 0, right: 0 });
+    assert.deepEqual(E.bandInsets({ edge: "top", frameOn: true, frameThickness: 8, barOn: false, bar }), { top: 8, bottom: 8, left: 8, right: 8 });
+});
