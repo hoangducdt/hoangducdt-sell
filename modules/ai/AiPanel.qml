@@ -171,8 +171,10 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
     color: "transparent"
     WlrLayershell.namespace: "sell-ai"
-    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // a file dialog open (Tải lên từ máy): under the windows and without the keyboard, so the dialog
+    // can be clicked and typed into (it went behind this full-screen layer, keys came here), as Settings
+    WlrLayershell.layer: FilePicker.busy ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+    WlrLayershell.keyboardFocus: open && !FilePicker.busy ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     // Frosted drawer when the theme is translucent (niri blurs behind the panel).
     BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
@@ -184,7 +186,7 @@ PanelWindow {
     }
     anchors { top: true; bottom: true; left: true; right: true }
 
-    MouseArea { anchors.fill: parent; onClicked: win.close() }
+    MouseArea { anchors.fill: parent; enabled: !FilePicker.busy; onClicked: win.close() }   // (a file dialog open: never closes)
     Shortcut { sequence: "Escape"; onActivated: win.popupKind !== "" ? win.popupKind = "" : win.showHistory ? win.showHistory = false : win.close() }
 
     EdgePanel {
