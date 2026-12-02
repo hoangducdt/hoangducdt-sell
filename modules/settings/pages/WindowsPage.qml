@@ -62,7 +62,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "web_asset_off"; title: I18n.tr("Bỏ thanh tiêu đề của app (CSD)"); description: I18n.tr("Yêu cầu app không tự vẽ thanh tiêu đề")
-                StyledSwitch { checked: page.g("preferNoCsd", false); onToggled: page.s("preferNoCsd", checked) }
+                NiriFlagSwitch { key: "layout.preferNoCsd" }
             }
             StyledText {
                 Layout.fillWidth: true

@@ -149,3 +149,61 @@ test("layoutKdl: the shell's file dialogs (zenity) open floating and focused, ov
     const l = N.layoutKdl({});
     assert.match(l, /window-rule \{\s*match app-id="\^zenity\$"\s*open-floating true\s*open-focused true\s*\}/);
 });
+
+// ── 4.9: flags the user's own niri config turns on ──
+const K = require("../lib/kdl.js");
+const USER = `input {
+    keyboard { numlock false; }
+    touchpad {
+        tap // Enable tap-to-click
+        // dwt
+        /-left-handed
+        natural-scroll
+    }
+    focus-follows-mouse max-scroll-amount="0%"
+}
+input { mouse { left-handed; } }
+prefer-no-csd
+`;
+
+test("userFlags reads the flags the user's config sets (comments, slashdash ignored; several blocks)", () => {
+    const f = N.userFlags(USER, K.parse);
+    assert.equal(f["input.touchpad.tap"], true);
+    assert.equal(f["input.touchpad.naturalScroll"], true);
+    assert.equal(f["input.focusFollowsMouse"], true);
+    assert.equal(f["input.mouse.leftHanded"], true);
+    assert.equal(f["layout.preferNoCsd"], true);
+    assert.equal(f["input.keyboard.numlock"], false);       // `numlock false`
+    assert.equal(f["input.touchpad.dwt"], undefined);        // commented out
+    assert.equal(f["input.warpMouseToFocus"], undefined);
+    assert.deepEqual(N.userFlags("", K.parse), {});
+});
+
+test("flagState: shown on when the user's config sets it; locked when niri can't turn it off from sell-*", () => {
+    assert.deepEqual(N.flagState("input.touchpad.tap", undefined, true), { on: true, locked: true });
+    assert.deepEqual(N.flagState("input.touchpad.tap", false, true), { on: true, locked: true });
+    assert.deepEqual(N.flagState("input.touchpad.tap", true, undefined), { on: true, locked: false });
+    assert.deepEqual(N.flagState("input.touchpad.tap", undefined, undefined), { on: false, locked: false });
+    // numlock / prefer-no-csd take `false`: the shell's fragment overrides the user's file
+    assert.deepEqual(N.flagState("layout.preferNoCsd", false, true), { on: false, locked: false });
+    assert.deepEqual(N.flagState("layout.preferNoCsd", undefined, true), { on: true, locked: false });
+    assert.deepEqual(N.flagState("input.keyboard.numlock", true, false), { on: true, locked: false });
+});
+
+test("false is written for the flags niri accepts it on (numlock, prefer-no-csd) only", () => {
+    assert.match(N.inputKdl({ keyboard: { numlock: false } }), /numlock false/);
+    assert.match(N.layoutKdl({ preferNoCsd: false }), /^prefer-no-csd false$/m);
+    assert.equal(N.inputKdl({ touchpad: { tap: false }, focusFollowsMouse: false }), "");
+});
+
+test("stripFlag removes every occurrence of the flag from the user's file, comments elsewhere kept", () => {
+    const two = USER + "input { touchpad { tap; } }\n";
+    const t = N.stripFlag(two, "input.touchpad.tap", K);
+    assert.equal(N.userFlags(t, K.parse)["input.touchpad.tap"], undefined);
+    assert.equal(N.userFlags(t, K.parse)["input.touchpad.naturalScroll"], true);
+    assert.ok(t.includes("// dwt"));
+    assert.ok(!t.includes("Enable tap-to-click"));          // its own line comment goes with it
+    const c = N.stripFlag(USER, "layout.preferNoCsd", K);
+    assert.equal(N.userFlags(c, K.parse)["layout.preferNoCsd"], undefined);
+    assert.equal(N.stripFlag("layout { gaps 4; }\n", "input.touchpad.tap", K), "layout { gaps 4; }\n");
+});

@@ -22,6 +22,22 @@ Singleton {
     readonly property var files: ["sell-input.kdl", "sell-layout.kdl", "sell-colors.kdl", "sell-outputs.kdl", "sell-binds.kdl"]
 
     function set(path: string, value: var): void { Config.set("niri." + path, value); }
+
+    // ── Flags (tap, focus-follows-mouse, prefer-no-csd…): the real state, the user's files included ──
+    // (userKdl: their config as niri reads it, sell-* left out; re-read by checkIncludes())
+    readonly property var userFlags: N.userFlags(userKdl, Kdl.parse)
+    function flag(key: string): var { return N.flagState(key, Config.get("niri." + key, undefined), root.userFlags[key]); }
+    // the user's files (NiriCfg's, editable from Settings) that turn the flag on
+    function flagFiles(key: string): var {
+        return Object.keys(NiriCfg.files).filter(k => N.userFlags(NiriCfg.text(k), Kdl.parse)[key] === true).map(k => NiriCfg.files[k]);
+    }
+    // Remove the flag's lines from those files (niri-cfg-write.sh: validated on a copy, backed up).
+    function stripUserFlag(key: string): void {
+        Config.set("niri." + key, false);
+        for (const k of Object.keys(NiriCfg.files))
+            if (N.userFlags(NiriCfg.text(k), Kdl.parse)[key] === true) NiriCfg.edit(k, t => N.stripFlag(t, key, Kdl));
+    }
+    Connections { target: NiriCfg; function onJobDone(key: string): void { userBindsProc.running = true; } }
     function includeLines(): string { return files.map(f => 'include "' + f + '"').join("\n"); }
     // Copy the include lines — after making sure every referenced fragment exists (a missing
     // included file makes niri reject the whole config).

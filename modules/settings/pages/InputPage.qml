@@ -57,7 +57,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "dialpad"; title: I18n.tr("Bật Num Lock khi khởi động")
-                StyledSwitch { checked: page.g("keyboard.numlock", false); onToggled: page.s("keyboard.numlock", checked) }
+                NiriFlagSwitch { key: "input.keyboard.numlock" }
             }
         }
         ColumnLayout {
@@ -139,19 +139,19 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "swipe_vertical"; title: I18n.tr("Cuộn tự nhiên")
-                StyledSwitch { checked: page.g("mouse.naturalScroll", false); onToggled: page.s("mouse.naturalScroll", checked) }
+                NiriFlagSwitch { key: "input.mouse.naturalScroll" }
             }
             SettingRow {
                 icon: "back_hand"; title: I18n.tr("Chuột tay trái")
-                StyledSwitch { checked: page.g("mouse.leftHanded", false); onToggled: page.s("mouse.leftHanded", checked) }
+                NiriFlagSwitch { key: "input.mouse.leftHanded" }
             }
             SettingRow {
                 icon: "ads_click"; title: I18n.tr("Focus theo con trỏ"); description: I18n.tr("Cửa sổ dưới con trỏ tự được focus")
-                StyledSwitch { checked: page.g("focusFollowsMouse", false); onToggled: page.s("focusFollowsMouse", checked) }
+                NiriFlagSwitch { key: "input.focusFollowsMouse" }
             }
             SettingRow {
                 icon: "near_me"; title: I18n.tr("Đưa con trỏ tới cửa sổ được focus")
-                StyledSwitch { checked: page.g("warpMouseToFocus", false); onToggled: page.s("warpMouseToFocus", checked) }
+                NiriFlagSwitch { key: "input.warpMouseToFocus" }
             }
         }
         ColumnLayout {
@@ -160,15 +160,15 @@ ColumnLayout {
             SectionTitle { text: "Touchpad" }
             SettingRow {
                 icon: "touch_app"; title: I18n.tr("Chạm để click")
-                StyledSwitch { checked: page.g("touchpad.tap", false); onToggled: page.s("touchpad.tap", checked) }
+                NiriFlagSwitch { key: "input.touchpad.tap" }
             }
             SettingRow {
                 icon: "swipe_vertical"; title: I18n.tr("Cuộn tự nhiên")
-                StyledSwitch { checked: page.g("touchpad.naturalScroll", false); onToggled: page.s("touchpad.naturalScroll", checked) }
+                NiriFlagSwitch { key: "input.touchpad.naturalScroll" }
             }
             SettingRow {
                 icon: "keyboard_hide"; title: I18n.tr("Tắt khi đang gõ phím")
-                StyledSwitch { checked: page.g("touchpad.dwt", false); onToggled: page.s("touchpad.dwt", checked) }
+                NiriFlagSwitch { key: "input.touchpad.dwt" }
             }
             SettingRow {
                 icon: "speed"; title: I18n.tr("Tốc độ touchpad")
@@ -179,7 +179,7 @@ ColumnLayout {
                 wrapMode: Text.Wrap
                 size: "small"
                 color: Theme.colors.m3outline
-                text: I18n.tr("Công tắc chỉ bật thêm tính năng; tính năng đã bật sẵn trong config niri gốc của bạn cần tắt ở đó.")
+                text: I18n.tr("Công tắc hiện cả tính năng bật sẵn trong config niri gốc; tắt chúng sẽ hỏi trước khi gỡ dòng khỏi file đó (có sao lưu).")
             }
         }
         ColumnLayout {
