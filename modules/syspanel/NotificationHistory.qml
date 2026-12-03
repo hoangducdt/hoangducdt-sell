@@ -80,9 +80,9 @@ ColumnLayout {
                         anchors.margins: Theme.padding.normal
                         spacing: Theme.spacing.normal
 
-                        IconImage {
+                        NotifIcon {
                             Layout.alignment: Qt.AlignTop
-                            implicitSize: 28
+                            size: 28
                             // Notification images (image://…) die with the notification; app icons persist.
                             source: Notifs.iconOf(item.modelData.image?.startsWith("/") || item.modelData.image?.startsWith("file:") ? item.modelData.image : "",
                                                   item.modelData.appIcon ?? "", item.modelData.desktopEntry ?? "")

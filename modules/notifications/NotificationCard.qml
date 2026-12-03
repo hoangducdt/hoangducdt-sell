@@ -110,34 +110,10 @@ StyledRect {
         RowLayout {
             spacing: Theme.spacing.normal
 
-            StyledRect {
+            NotifIcon {
                 Layout.alignment: Qt.AlignTop
-                implicitWidth: 42
-                implicitHeight: 42
-                radius: Theme.rounding.full
-                color: Theme.tint(Theme.colors.m3secondaryContainer)
-                clip: true
-
-                // a picture fills the disc, a theme icon sits in it; none found: the bell
-                readonly property bool picture: root.iconSrc !== "" && !root.iconSrc.startsWith("image://icon/") && !/\/icons\//.test(root.iconSrc)
-                IconImage {
-                    anchors.fill: parent
-                    visible: parent.picture
-                    source: parent.picture ? root.iconSrc : ""
-                }
-                IconImage {
-                    anchors.centerIn: parent
-                    implicitSize: 24
-                    visible: root.iconSrc !== "" && !parent.picture
-                    source: parent.picture ? "" : root.iconSrc
-                }
-                MaterialIcon {
-                    anchors.centerIn: parent
-                    visible: root.iconSrc === ""
-                    icon: root.critical ? "release_alert" : "notifications"
-                    fallback: "󰂚"
-                    color: Theme.colors.m3onSecondaryContainer
-                }
+                source: root.iconSrc
+                critical: root.critical
             }
 
             ColumnLayout {
