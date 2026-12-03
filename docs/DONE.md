@@ -111,3 +111,4 @@
 - [x] `4.7.10` Định danh màn hình (make model serial; trùng → cổng; đọc khoá cổng cũ) `LOW` → `docs/4.7.10-screen-identity.md`
 - [x] `4.7` Độ bền, bảo mật & hiệu năng: phần LOW (R1–R5, giám sát A/C) `LOW` → `docs/4.7-hardening.md`
 - [x] `4.7.11` `/web`: chỉ nối tới địa chỉ đã kiểm (DNS rebinding) `LOW` → `docs/4.7.11-web-dns-rebinding.md`
+- [x] `4.15` Cài đặt → Giới thiệu: Bảo trì + cửa sổ bo góc mặc định → `docs/4.15-about-maintenance.md`
