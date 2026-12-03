@@ -31,6 +31,7 @@ PanelWindow {
         if (ShellState.syspanelPage === "audio") { Qt.callLater(() => ShellState.openNetwork("audio")); return; }
         page = ShellState.syspanelPage || "main";
         Updates.check(true);   // only when the last check is > 30 min old
+        Airplane.refresh();
         Sounds.play("swoosh");
     }
 
@@ -189,6 +190,15 @@ PanelWindow {
                         hasDetails: true
                         onToggled: if (adapter) adapter.enabled = !adapter.enabled
                         onDetails: { win.close(); ShellState.openNetwork("bluetooth"); }
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Airplane.available
+                        icon: "flight"
+                        label: I18n.tr("Chế độ máy bay")
+                        sublabel: Airplane.state.hard > 0 ? I18n.tr("Bị khoá bằng công tắc") : Airplane.active ? I18n.tr("Bật — tắt mọi sóng") : I18n.tr("Tắt")
+                        checked: Airplane.active
+                        onToggled: Airplane.toggle()
                     }
                     QuickToggle {
                         Layout.fillWidth: true
