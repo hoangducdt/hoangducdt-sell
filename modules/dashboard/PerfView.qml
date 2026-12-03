@@ -153,7 +153,10 @@ ColumnLayout {
                     StyledText { Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight; text: prow.modelData.cpu.toFixed(1) + "%"; font.family: Theme.monoFamily }
                     StyledText { Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: Sys.formatBytes(prow.modelData.mem); color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily }
                     Chip {
-                        visible: !Ps.protectedProc(prow.modelData) && prow.modelData.pid !== procs.shellPid
+                        // hidden but keeping its room: the columns stay aligned
+                        readonly property bool can: !Ps.protectedProc(prow.modelData) && prow.modelData.pid !== procs.shellPid
+                        opacity: can ? 1 : 0
+                        enabled: can
                         icon: prow.forced ? "dangerous" : "close"
                         text: prow.asked ? (prow.forced ? I18n.tr("Bấm lần nữa để buộc dừng") : I18n.tr("Bấm lần nữa để dừng")) : (prow.forced ? I18n.tr("Buộc dừng") : I18n.tr("Dừng"))
                         selected: prow.asked
