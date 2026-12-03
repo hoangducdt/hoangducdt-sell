@@ -66,6 +66,7 @@ PanelWindow {
             { title: I18n.tr("Hình nền tiếp theo"), subtitle: I18n.tr("Ngẫu nhiên từ thư viện"), icon: "shuffle", run: () => Wallpaper.next() },
             { title: Theme.light ? I18n.tr("Chế độ tối") : I18n.tr("Chế độ sáng"), subtitle: I18n.tr("Đổi sáng / tối"), icon: Theme.light ? "dark_mode" : "light_mode",
               run: () => Config.set("appearance.mode", Theme.light ? "dark" : "light") },
+            { title: I18n.tr("Đầu ra âm thanh tiếp theo"), subtitle: Audio.outputLabel, icon: "speaker", run: () => Audio.cycleOutput(1) },
             { title: Notifs.dnd ? I18n.tr("Tắt Không làm phiền") : I18n.tr("Bật Không làm phiền"), subtitle: I18n.tr("Thông báo"), icon: "do_not_disturb_on", run: () => Notifs.toggleDnd() },
             { title: I18n.tr("Xoá lịch sử clipboard"), subtitle: "cliphist wipe", icon: "delete_sweep", run: () => Clipboard.wipe() },
             { title: I18n.tr("Chụp màn hình (vùng)"), subtitle: "niri screenshot", icon: "screenshot_region", run: () => Screenshot.later("region") },

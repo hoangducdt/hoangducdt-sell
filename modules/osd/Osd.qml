@@ -10,6 +10,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../lib/osd.js" as O
+import "../../lib/audiodev.js" as AD
 
 // OSD on the focused screen: volume, mic mute, brightness, Caps/Num Lock, keyboard layout,
 // fcitx5 input method.
@@ -19,11 +20,11 @@ PanelWindow {
 
     property bool shown: false
     property bool armed: false
-    property string kind: "volume"  // volume | mic | brightness | caps | num | layout | im | level
+    property string kind: "volume"  // volume | mic | brightness | caps | num | layout | im | level | output
     property bool lockOn: false
     readonly property bool atTop: Config.get("osd.position", "bottom") === "top"
     // Text-only kinds (no level bar)
-    readonly property bool textKind: ["caps", "num", "layout", "mic", "im"].includes(kind)
+    readonly property bool textKind: ["caps", "num", "layout", "mic", "im", "output"].includes(kind)
     function pop(k: string): void {
         if (!Config.get("osd.enabled", true)) return;
         kind = k;
@@ -85,6 +86,19 @@ PanelWindow {
         function onSinkChanged() {
             win.armed = false;
             arm.restart();
+        }
+    }
+    // The output switched (key, panel, headphones plugged in): name it. Armed once after startup and
+    // not disarmed by the switch itself (that only guards the new sink's volume).
+    property bool outputArmed: false
+    property string lastOutput: ""
+    Timer { interval: 3000; running: Audio.ready; onTriggered: { win.lastOutput = Audio.outputLabel; win.outputArmed = true; } }
+    Connections {
+        target: Audio
+        function onOutputLabelChanged() {
+            const now = Audio.outputLabel;
+            if (AD.outputChanged(win.outputArmed, win.lastOutput, now)) win.pop("output");
+            if (now) win.lastOutput = now;
         }
     }
     Timer {
@@ -174,16 +188,16 @@ PanelWindow {
             }
             MaterialIcon {
                 visible: !(win.kind === "level" && win.levelImage !== "")
-                icon: win.kind === "level" ? win.levelIcon : ({ brightness: "brightness_6", caps: "keyboard_capslock", num: "dialpad", layout: "language", im: "translate",
+                icon: win.kind === "level" ? win.levelIcon : ({ brightness: "brightness_6", caps: "keyboard_capslock", num: "dialpad", layout: "language", im: "translate", output: /bluez|headset|headphone|usb/i.test(Audio.outputName) ? "headphones" : "speaker",
                          mic: Audio.micMuted ? "mic_off" : "mic" })[win.kind] ?? Audio.icon()
-                fill: win.textKind && (win.kind === "layout" || win.kind === "im" || win.lockOn || (win.kind === "mic" && !Audio.micMuted)) ? 1 : 0
+                fill: win.textKind && (win.kind === "layout" || win.kind === "im" || win.kind === "output" || win.lockOn || (win.kind === "mic" && !Audio.micMuted)) ? 1 : 0
                 fallback: Audio.muted ? "󰝟" : "󰕾"
-                color: win.textKind && win.kind !== "layout" && win.kind !== "im" && !(win.kind === "mic" ? !Audio.micMuted : win.lockOn) ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3primary
+                color: win.textKind && win.kind !== "layout" && win.kind !== "im" && win.kind !== "output" && !(win.kind === "mic" ? !Audio.micMuted : win.lockOn) ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3primary
             }
             StyledText {
                 visible: win.textKind
                 Layout.fillWidth: true
-                text: win.kind === "caps" ? "Caps Lock" : win.kind === "num" ? "Num Lock" : win.kind === "mic" ? I18n.tr("Micro") : win.kind === "layout" ? I18n.tr("Bàn phím") : win.kind === "im" ? I18n.tr("Bộ gõ") : ""
+                text: win.kind === "caps" ? "Caps Lock" : win.kind === "num" ? "Num Lock" : win.kind === "mic" ? I18n.tr("Micro") : win.kind === "layout" ? I18n.tr("Bàn phím") : win.kind === "im" ? I18n.tr("Bộ gõ") : win.kind === "output" ? I18n.tr("Đầu ra") : ""
                 font.weight: Font.DemiBold
             }
             StyledRect {
@@ -205,12 +219,15 @@ PanelWindow {
             }
             StyledText {
                 Layout.preferredWidth: win.textKind ? -1 : 40
+                Layout.maximumWidth: 280              // a long device name is cut, not widening the card
+                elide: Text.ElideRight
                 horizontalAlignment: Text.AlignRight
                 color: win.textKind ? Theme.colors.m3primary : Theme.colors.m3onSurface
                 text: win.kind === "caps" || win.kind === "num" ? (win.lockOn ? I18n.tr("Bật") : I18n.tr("Tắt"))
                     : win.kind === "mic" ? (Audio.micMuted ? I18n.tr("Tắt tiếng") : I18n.tr("Bật"))
                     : win.kind === "layout" ? Niri.keyboardLayout
                     : win.kind === "im" ? O.imLabel(win.imNow)
+                    : win.kind === "output" ? Audio.outputLabel
                     : win.kind === "level" ? Math.round(win.levelValue * 100) + "%"
                     : win.kind === "brightness" ? Math.round(Brightness.get(win.brightnessOutput)) + "%"
                     : Audio.muted ? I18n.tr("Tắt") : Math.round(Audio.volume * 100) + "%"

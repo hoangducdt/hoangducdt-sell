@@ -74,6 +74,8 @@ ShellRoot {
         function down(): void { Audio.down(); }
         function mute(): void { Audio.toggleMute(); }
         function micMute(): void { Audio.toggleMicMute(); }
+        function nextOutput(): void { Audio.cycleOutput(1); }
+        function prevOutput(): void { Audio.cycleOutput(-1); }
         function set(percent: int): void { Audio.setVolume(percent / 100); }
     }
 

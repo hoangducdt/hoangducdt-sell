@@ -30,8 +30,7 @@ PanelWindow {
     // ── sound ──
     readonly property var devNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.name !== "sell_eq_input")
     PwObjectTracker { objects: win.devNodes }
-    // the output in use: the device the equalizer feeds when it is on, else the default sink
-    readonly property string outName: Equalizer.enabled ? (Equalizer.activeTarget || Equalizer.target) : (Pipewire.defaultAudioSink?.name ?? "")
+    readonly property string outName: Audio.outputName
     readonly property string inName: Pipewire.defaultAudioSource?.name ?? ""
     property var selNode: null
     readonly property var sel: selNode && (win.devNodes.indexOf(selNode) >= 0 || Audio.appStreams.indexOf(selNode) >= 0) ? selNode
@@ -48,8 +47,7 @@ PanelWindow {
     function isDefault(n: var): bool { return n.isSink ? n.name === outName : n.name === inName; }
     function makeDefault(n: var): void {
         if (!n.isSink) { Pipewire.preferredDefaultAudioSource = n; return; }
-        if (Equalizer.enabled) Equalizer.retarget(n.name);     // (moved live: playback goes on)
-        else Pipewire.preferredDefaultAudioSink = n;
+        Audio.setOutput(n);
     }
     readonly property bool selIsApp: !!sel && Audio.appStreams.indexOf(sel) >= 0
     readonly property var selApp: selIsApp ? Audio.streamApp(sel) : null

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 import "../lib/audiostreams.js" as AS
+import "../lib/audiodev.js" as AD
 
 Singleton {
     id: root
@@ -28,6 +29,20 @@ Singleton {
     }
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
+    // The output in use: the device the equalizer feeds when it is on, else the default sink.
+    readonly property var outputs: Equalizer.realSinks()
+    readonly property string outputName: Equalizer.enabled ? (Equalizer.activeTarget || Equalizer.target) : (sink?.name ?? "")
+    readonly property string outputLabel: AD.label(outputs.find(n => n.name === outputName) ?? (Equalizer.enabled ? null : sink))
+    function setOutput(n: var): void {
+        if (!n) return;
+        if (Equalizer.enabled) Equalizer.retarget(n.name);     // (moved live: playback goes on)
+        else Pipewire.preferredDefaultAudioSink = n;
+    }
+    // to the next / previous output (key, IPC `audio nextOutput`); the OSD names it
+    function cycleOutput(dir: int): void {
+        const name = AD.nextOutput(outputs.map(n => n.name), outputName, dir);
+        setOutput(outputs.find(n => n.name === name) ?? null);
+    }
     readonly property PwNode source: Pipewire.defaultAudioSource
     readonly property bool ready: !!sink?.audio
     readonly property real volume: sink?.audio?.volume ?? 0
