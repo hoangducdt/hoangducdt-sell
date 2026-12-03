@@ -30,7 +30,7 @@ mindmap
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
-      Visualiser · VinylDisc · VSlider
+      Visualiser · VinylDisc · VSlider · SmoothWheel
     theme/ + config/
       Theme.qml màu · cỡ · bo góc · cạnh bar/dock theo màn
       Config.qml config.json

@@ -118,3 +118,4 @@
 - [x] `5.4` Công tắc VPN (2026-12-03) → `docs/5.4-vpn-toggle.md`
 - [x] `5.5` Pin thiết bị ngoại vi (2026-12-03; thiết bị thật chưa kiểm chứng) → `docs/5.5-peripheral-battery.md`
 - [x] `5.6` Vuốt để dọn thông báo popup (2026-12-03) → `docs/5.6-swipe-notifications.md`
+- [x] `5.7` Cuộn chuột có quán tính (2026-12-03) → `docs/5.7-smooth-wheel.md`
