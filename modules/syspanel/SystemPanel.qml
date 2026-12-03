@@ -24,7 +24,11 @@ PanelWindow {
     property string pinnedOutput: ""
     onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
     onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
-    property string page: "main" // main (system) | notifs | wifi | bluetooth  (sound: the network popup's tab)
+    property string page: "main" // main (system) | notifs | wifi | bluetooth | recordings | hotspot  (sound: the network popup's tab)
+    // the hotspot page reads SSID + password only while it is shown (and forgets them after)
+    readonly property bool hotspotPage: open && page === "hotspot"
+    onHotspotPageChanged: if (hotspotPage) Hotspot.load(); else Hotspot.forget()
+    Timer { interval: 5000; repeat: true; running: win.hotspotPage && Hotspot.active; onTriggered: Hotspot.load() }   // client count
     function close(): void { ShellState.close(); }
 
     onOpenChanged: if (open) {
@@ -116,7 +120,7 @@ PanelWindow {
 
                 // Back header for detail pages
                 RowLayout {
-                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings"
+                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings" || win.page === "hotspot"
                     IconButton { icon: "arrow_back"; padding: 6; onClicked: win.page = "main" }
                     StyledText { text: I18n.tr("Quay lại"); color: Theme.colors.m3onSurfaceVariant }
                 }
@@ -258,6 +262,17 @@ PanelWindow {
                     }
                     QuickToggle {
                         Layout.fillWidth: true
+                        visible: Hotspot.available
+                        icon: "wifi_tethering"
+                        label: I18n.tr("Điểm phát Wi-Fi")
+                        sublabel: Hotspot.busy ? I18n.tr("Đang xử lý…") : Hotspot.error ? Hotspot.error : Hotspot.active ? I18n.tr("Đang phát") : I18n.tr("Tắt")
+                        checked: Hotspot.active
+                        hasDetails: true
+                        onToggled: Hotspot.toggle()
+                        onDetails: win.page = "hotspot"
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
                         icon: "nightlight"
                         label: I18n.tr("Ánh sáng đêm")
                         sublabel: NightLight.enabled ? (NightLight.mode === "always" ? I18n.tr("Luôn bật") : I18n.tr("Theo lịch")) : I18n.tr("Tắt")
@@ -337,6 +352,72 @@ PanelWindow {
                     }
                 }
 
+
+                // Wi-Fi hotspot: on / off, name + password (password shown only on demand), clients
+                ColumnLayout {
+                    id: hs
+                    Layout.fillWidth: true
+                    visible: win.page === "hotspot"
+                    spacing: Theme.spacing.small
+                    property bool reveal: false
+                    RowLayout {
+                        Layout.fillWidth: true
+                        StyledText { Layout.fillWidth: true; text: I18n.tr("Điểm phát Wi-Fi"); size: "larger"; font.weight: Font.DemiBold }
+                        StyledSwitch { checked: Hotspot.active; enabled: !Hotspot.busy; onToggled: Hotspot.toggle() }
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Hotspot.active ? I18n.tr("Đang phát · %1 thiết bị đã kết nối").arg(Hotspot.clients)
+                                             : I18n.tr("Chia sẻ kết nối hiện tại qua Wi-Fi (%1). Wi-Fi của máy sẽ rời mạng đang nối.").arg(Hotspot.ifname)
+                        size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
+                    }
+                    Repeater {
+                        model: [{ id: "ssid", label: I18n.tr("Tên mạng (SSID)") }, { id: "pw", label: I18n.tr("Mật khẩu (8–63 ký tự, để trống = giữ nguyên)") }]
+                        ColumnLayout {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: 2
+                            StyledText { text: parent.modelData.label; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                            StyledRect {
+                                Layout.fillWidth: true
+                                implicitHeight: 40
+                                radius: Theme.rounding.normal
+                                color: Theme.colors.m3surfaceContainerHigh
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Theme.padding.normal
+                                    anchors.rightMargin: Theme.padding.small
+                                    TextInput {
+                                        id: hsField
+                                        readonly property bool isPw: parent.parent.parent.modelData.id === "pw"
+                                        Layout.fillWidth: true
+                                        clip: true
+                                        color: Theme.colors.m3onSurface
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSize.normal
+                                        echoMode: isPw && !hs.reveal ? TextInput.Password : TextInput.Normal
+                                        // the saved values fill the fields when the page loads them
+                                        text: isPw ? Hotspot.password : Hotspot.ssid
+                                        onTextChanged: if (isPw) hs.pw = text; else hs.ssid = text
+                                        onAccepted: hs.apply()
+                                    }
+                                    IconButton { visible: hsField.isPw; icon: hs.reveal ? "visibility_off" : "visibility"; padding: 4; onClicked: hs.reveal = !hs.reveal }
+                                }
+                            }
+                        }
+                    }
+                    property string ssid: ""
+                    property string pw: ""
+                    function apply(): void {
+                        if (!Hotspot.save(ssid.trim(), pw === Hotspot.password ? "" : pw)) Hotspot.error = I18n.tr("Tên 1–32 byte; mật khẩu 8–63 ký tự ASCII, không có khoảng trắng ở hai đầu");
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        StyledText { Layout.fillWidth: true; visible: Hotspot.error !== ""; text: Hotspot.error; size: "small"; color: Theme.colors.m3error; wrapMode: Text.Wrap }
+                        Item { Layout.fillWidth: true; visible: Hotspot.error === "" }
+                        Chip { text: I18n.tr("Lưu"); icon: "save"; onClicked: hs.apply() }
+                    }
+                }
 
                 NotificationHistory {
                     Layout.fillWidth: true
