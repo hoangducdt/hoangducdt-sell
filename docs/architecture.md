@@ -25,7 +25,7 @@ mindmap
       Equalizer · Cava · Weather · SysInfo
       Battery · Brightness · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds · Paths · Privacy · Updates · GameMode · Welcome · RecentFiles · Drives · Hotspot · Events (.ics)
+      ShellState · I18n · Sounds · Paths · Privacy · Updates · GameMode · Welcome · RecentFiles · Drives · Hotspot · Events (.ics) · Usage
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing

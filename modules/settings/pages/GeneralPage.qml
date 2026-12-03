@@ -1,10 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 import ".."
+import "../../../lib/usage.js" as U
 
 ColumnLayout {
     id: page
@@ -44,6 +47,69 @@ ColumnLayout {
     SettingRow {
         icon: "update"; title: I18n.tr("Cập nhật mỗi")
         ValueSlider { from: 5; to: 180; stepSize: 5; suffix: I18n.tr(" phút"); value: Config.get("weather.interval", 30); onMoved: v => Config.set("weather.interval", Math.round(v)) }
+    }
+
+    SectionTitle { text: "Thời gian dùng ứng dụng" }
+    SettingRow {
+        icon: "hourglass_top"; title: I18n.tr("Thống kê thời gian dùng ứng dụng")
+        description: I18n.tr("Chỉ lưu tên ứng dụng (app id, không lưu tiêu đề cửa sổ) trên máy này, tệp chỉ bạn đọc được; không tính lúc khoá màn hoặc rời máy 5 phút; không gửi đi đâu")
+        StyledSwitch { checked: Usage.enabled; onToggled: Config.set("usage.enabled", checked) }
+    }
+    SettingRow {
+        visible: Usage.enabled
+        icon: "auto_delete"; title: I18n.tr("Giữ trong")
+        Segmented {
+            options: [{ value: 7, label: I18n.tr("7 ngày") }, { value: 30, label: I18n.tr("30 ngày") }, { value: 90, label: I18n.tr("90 ngày") }]
+            value: Usage.keepDays
+            onPicked: v => Config.set("usage.keepDays", v)
+        }
+        Chip {
+            property bool armed: false
+            text: armed ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá hết")
+            icon: "delete_sweep"
+            selected: armed
+            onClicked: { if (armed) Usage.clear(); armed = !armed; }
+        }
+    }
+    ColumnLayout {
+        id: usageList
+        visible: Usage.enabled
+        Layout.fillWidth: true
+        spacing: 4
+        property int days: 1
+        readonly property var rows: Usage.top(days, 10)
+        Segmented {
+            options: [{ value: 1, label: I18n.tr("Hôm nay") }, { value: 7, label: I18n.tr("7 ngày") }, { value: 30, label: I18n.tr("30 ngày") }]
+            value: usageList.days
+            onPicked: v => usageList.days = v
+        }
+        StyledText { visible: usageList.rows.length === 0; text: I18n.tr("Chưa có số liệu"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+        Repeater {
+            model: usageList.rows
+            RowLayout {
+                id: ur
+                required property var modelData
+                readonly property var entry: DesktopEntries.heuristicLookup(modelData.app)
+                readonly property var t: U.hm(modelData.secs)
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                IconImage { implicitSize: 22; source: Quickshell.iconPath(ur.entry?.icon ?? ur.modelData.app, "application-x-executable") }
+                StyledText { Layout.preferredWidth: 180; text: ur.entry?.name ?? ur.modelData.app; elide: Text.ElideRight }
+                StyledRect {
+                    Layout.fillWidth: true
+                    implicitHeight: 8
+                    radius: 4
+                    color: Theme.colors.m3surfaceContainerHighest
+                    StyledRect { width: parent.width * ur.modelData.share; height: parent.height; radius: 4; color: Theme.colors.m3primary }
+                }
+                StyledText {
+                    Layout.preferredWidth: 90
+                    horizontalAlignment: Text.AlignRight
+                    text: ur.t.h > 0 ? I18n.tr("%1 giờ %2 phút").arg(ur.t.h).arg(ur.t.m) : ur.t.m > 0 ? I18n.tr("%1 phút").arg(ur.t.m) : I18n.tr("< 1 phút")
+                    size: "small"; color: Theme.colors.m3onSurfaceVariant
+                }
+            }
+        }
     }
 
     SectionTitle { text: "Cấu hình đã lưu" }
