@@ -26,7 +26,7 @@ PanelWindow {
     readonly property var tabs: [
         { label: I18n.tr("Máy tính"), icon: "calculate" }, { label: I18n.tr("Ghi chú"), icon: "sticky_note_2" },
         { label: I18n.tr("Hẹn giờ"), icon: "timer" }, { label: I18n.tr("Tài nguyên"), icon: "monitoring" }, { label: I18n.tr("Vẽ"), icon: "draw" },
-        { label: I18n.tr("Hẹn giờ nguồn"), icon: "schedule" }
+        { label: I18n.tr("Hẹn giờ nguồn"), icon: "schedule" }, { label: I18n.tr("Mã QR / mã vạch"), icon: "qr_code_2" }
     ]
 
     function close(): void { ShellState.close(); }
@@ -37,6 +37,7 @@ PanelWindow {
     onOpenChanged: if (open) {
         Sounds.play("swoosh");
         if (tab === 0) Qt.callLater(calc.focusInput);
+        else if (tab === 6) Qt.callLater(code.focusInput);
     }
 
     visible: open || card.shown
@@ -102,7 +103,8 @@ PanelWindow {
                 PerfView { visible: win.tab === 3; active: win.open; Layout.fillWidth: true; compact: true }
                 DrawAction { visible: win.tab === 4; Layout.fillWidth: true; Layout.fillHeight: true }
                 PowerTimerAction { visible: win.tab === 5; Layout.fillWidth: true }
-                Item { visible: win.tab === 0 || win.tab === 2 || win.tab === 3 || win.tab === 5; Layout.fillHeight: true }
+                CodeAction { id: code; visible: win.tab === 6; Layout.fillWidth: true }
+                Item { visible: win.tab === 0 || win.tab === 2 || win.tab === 3 || win.tab === 5 || win.tab === 6; Layout.fillHeight: true }
             }
         }
     }

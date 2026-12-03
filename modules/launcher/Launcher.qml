@@ -95,6 +95,8 @@ PanelWindow {
             list.push({ title: I18n.tr("Nhận dạng chữ trên màn hình (OCR)"), subtitle: I18n.tr("Chọn vùng → copy chữ (tesseract)"), icon: "document_scanner", run: () => Screenshot.later("ocr") });
         list.push({ title: I18n.tr("Chat với AI"), subtitle: I18n.tr("Mở trợ lý AI"), icon: "smart_toy", run: () => ShellState.toggle("ai", "") });
         list.push({ title: "Settings", subtitle: I18n.tr("Cài đặt shell và hệ thống"), icon: "settings", run: () => ShellState.settingsOpen = true });
+        list.push({ title: I18n.tr("Tạo mã QR / mã vạch"), subtitle: I18n.tr("QR, Code 128, EAN-13, Data Matrix, PDF417 (zint)"), icon: "qr_code_2",
+                    run: () => { ShellState.quickTab = 6; ShellState.toggle("quickactions", ""); } });
         list.push({ title: I18n.tr("Công cụ nhanh"), subtitle: I18n.tr("Máy tính, ghi chú, hẹn giờ, tài nguyên, vẽ"), icon: "construction", run: () => ShellState.toggle("quickactions", "") });
         list.push({ title: "Dashboard", subtitle: I18n.tr("Media, hiệu năng, thời tiết, lịch"), icon: "dashboard", run: () => ShellState.toggle("dashboard", "") });
         for (const f of ["pills", "sliding", "numbers", "dots", "pacman", "morph", "trace"])

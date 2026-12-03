@@ -3,6 +3,12 @@
 wf-recorder
 gpu-screen-recorder
 swappy
+## codes | Mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract)
+zint
+zbar
+tesseract
+tesseract-data-eng
+tesseract-data-vie
 ## login | Màn hình đăng nhập SDDM + màn khởi động Plymouth theo theme của shell
 sddm
 qt6-virtualkeyboard
