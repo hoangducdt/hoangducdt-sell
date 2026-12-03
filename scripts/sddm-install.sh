@@ -53,8 +53,22 @@ stage)
 preview)
     dir=${2:?dir}
     is_staged "$dir" || die "not a staged theme: $dir"
-    # never left behind: closes itself after 10 min (also ✕ / Esc in the theme)
-    exec timeout 600 sddm-greeter-qt6 --test-mode --theme "$dir"
+    # never left behind: closes itself after 10 min. ✕ / Esc in the theme: the greeter connects
+    # nothing to Qt.quit(), so the theme logs "sell-preview: close" (the greeter logs to the
+    # journal) and the follower below ends it (no journal: only the 10 min)
+    timeout 600 sddm-greeter-qt6 --test-mode --theme "$dir" & g=$!
+    j=""
+    if command -v journalctl >/dev/null; then
+        exec 3< <(exec journalctl --user -f -n0 -o cat SYSLOG_IDENTIFIER=sddm-greeter-qt6)
+        j=$!
+        { grep -qm1 -F 'sell-preview: close' <&3 && kill "$g" 2>/dev/null; } &
+        exec 3<&-
+    fi
+    # the greeter gone (✕, timeout, Settings stopping this): the follower too (grep then sees EOF)
+    stop() { kill "$g" 2>/dev/null || true; [ -z "$j" ] || kill "$j" 2>/dev/null || true; }
+    trap stop EXIT
+    trap 'exit 143' TERM INT
+    wait "$g" || true
     ;;
 install)
     dir=${2:?dir}; vkb=${3:-0}

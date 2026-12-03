@@ -64,9 +64,12 @@ Rectangle {
     property int sessionIndex: typeof sessionModel !== "undefined" && sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
     property bool busy: false
     property string error: ""
-    // staged for Settings' preview (sddm-greeter --test-mode logs nobody in): ✕ / Esc close it
+    // staged for Settings' preview (sddm-greeter --test-mode logs nobody in): ✕ / Esc close it.
+    // The greeter connects nothing to the engine's quit(): log a marker instead (it goes to the journal) and
+    // sddm-install.sh preview ends the greeter when it sees it.
     readonly property bool previewMode: on("preview", false)
-    Shortcut { sequence: "Escape"; enabled: root.previewMode; onActivated: Qt.quit() }
+    function closePreview() { console.log("sell-preview: close"); }
+    Shortcut { sequence: "Escape"; enabled: root.previewMode; onActivated: root.closePreview() }
 
     color: cSurface
 
@@ -548,6 +551,6 @@ Rectangle {
         width: 44; height: 44; radius: 22
         color: closeArea.containsMouse ? Qt.alpha(root.cContainer, 0.95) : Qt.alpha(root.cContainer, 0.7)
         Text { anchors.centerIn: parent; text: "close"; font.family: root.iconFont; font.pixelSize: 22; color: root.cOnSurface }
-        MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Qt.quit() }
+        MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.closePreview() }
     }
 }

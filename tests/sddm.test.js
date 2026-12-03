@@ -301,3 +301,25 @@ test("privileged steps run root-owned helpers through their own polkit action, n
     assert.match(pol, /org\.freedesktop\.policykit\.exec\.path">\/usr\/lib\/hoangducdt\/plymouth-video</);
     assert.match(fs.readFileSync(path.join(root, "scripts/install.sh"), "utf8"), /install -Dm755 .*\/usr\/lib\/hoangducdt\/sddm-install/);
 });
+
+test("preview: ✕ / Esc close the greeter — the theme logs a marker (sddm-greeter connects nothing to Qt.quit()) and sddm-install.sh preview ends it", () => {
+    const main = fs.readFileSync(path.join(root, "sddm/hoangducdt/Main.qml"), "utf8");
+    assert.doesNotMatch(main, /Qt\.quit\(\)/, "Qt.quit() does nothing in sddm-greeter");
+    assert.match(main, /console\.log\("sell-preview: close"\)/);
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sddm-p-"));
+    const bin = path.join(tmp, "bin"), stage = path.join(tmp, "stage", "hoangducdt");
+    fs.mkdirSync(bin);
+    // a greeter that would run for 30 s; a journal that logs the marker after 0.3 s and then keeps following
+    fs.writeFileSync(path.join(bin, "sddm-greeter-qt6"), "#!/bin/sh\nexec sleep 30\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "journalctl"), "#!/bin/sh\nsleep 0.3; echo 'sell-preview: close'; exec sleep 30\n", { mode: 0o755 });
+    const env = { ...process.env, PATH: bin + ":" + process.env.PATH };
+    try {
+        assert.equal(spawnSync("bash", [path.join(root, "scripts/sddm-install.sh"), "stage", stage, "[General]\n", "", ""], { encoding: "utf8", env }).status, 0);
+        const t0 = Date.now();
+        const r = spawnSync("bash", [path.join(root, "scripts/sddm-install.sh"), "preview", stage], { encoding: "utf8", env, timeout: 10000 });
+        assert.ok(Date.now() - t0 < 5000, "preview still running after the marker (" + (Date.now() - t0) + " ms) " + r.stderr);
+        // nothing left behind (the journal follower included)
+        const left = spawnSync("pgrep", ["-f", bin], { encoding: "utf8" }).stdout.trim();
+        assert.equal(left, "", "left running: " + left);
+    } finally { spawnSync("pkill", ["-f", bin]); fs.rmSync(tmp, { recursive: true }); }
+});
