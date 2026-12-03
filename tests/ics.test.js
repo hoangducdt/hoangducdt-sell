@@ -73,3 +73,14 @@ test("ics: an old daily event still reaches today's window (the cap counts only 
     const c = I.parse(cal("UID:c\r\nSUMMARY:Đếm\r\nDTSTART:20261101T070000\r\nRRULE:FREQ=DAILY;COUNT=35"));
     assert.equal(I.occurrences(c, L(2026, 12, 1), L(2026, 12, 31), 50).length, 5);   // Nov 1 + 34 days = Dec 5
 });
+
+test("ics: calendar folders (~ expanded, junk dropped) and the read command (folders only as $@)", () => {
+    assert.deepEqual(I.expandDirs(["~/.calendars", "/srv/cal", "", "rel/dir", "~/a/../b", 5], "/home/u"), ["/home/u/.calendars", "/srv/cal"]);
+    const a = I.readArgv(["/home/u/.calendars", "/x y"]);
+    assert.equal(a[0], "sh");
+    assert.deepEqual(a.slice(3), ["sh", "/home/u/.calendars", "/x y"]);
+    assert.match(a[2], /find -L "\$d" -maxdepth \d+ -type f -name '\*\.ics' -size -\d+M/);
+    assert.ok(!/\/home\/u/.test(a[2]));
+    assert.match(a[2], /-exec awk 1 \{\} \+/);   // (cat would glue a file without a final newline to the next)
+    assert.deepEqual(require("../lib/defaults.js").DEFAULTS.calendar.paths, ["~/.calendars", "~/.local/share/calendars", "~/.local/share/evolution/calendar"]);
+});

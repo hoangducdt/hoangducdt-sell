@@ -31,7 +31,7 @@ RowLayout {
 
     SystemClock { id: clock; precision: SystemClock.Seconds }
 
-    MonthCalendar { Layout.alignment: Qt.AlignVCenter }
+    MonthCalendar { Layout.alignment: Qt.AlignVCenter; agenda: true }
 
     // Clock + date in a round core (a flowing wave for its edge), the forecast as planets
     // orbiting it: the next 8 slots (every 3 h) from now, "now" accented. The orbit turns slowly
