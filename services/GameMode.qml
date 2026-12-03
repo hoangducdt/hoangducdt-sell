@@ -9,7 +9,7 @@ import "../lib/gamemode.js" as G
 // Game mode, turned on by hand (system panel tile, launcher, IPC `gamemode toggle`): Do not disturb,
 // keep the screen on, the performance power profile, niri's animations off (NiriConf writes them
 // into sell-layout.kdl while `active`). What was there before is kept in
-// ~/.local/state/hoangducdt/gamemode.json: a shell restarted mid-game is still in game mode and
+// ~/.local/state/hoangducdt/gamemode.json (empty = off): a shell restarted mid-game is still in game mode and
 // turning it off puts things back (lib/gamemode.js; what the user changed meanwhile stays).
 Singleton {
     id: root
@@ -35,7 +35,10 @@ Singleton {
         if (!active) return;
         apply(G.leave(state, current()));
         state = null;
-        Quickshell.execDetached(["rm", "-f", store.path]);
+        // emptied through the FileView itself (an empty file = not in game mode): removing it from
+        // outside left the FileView holding the old text, and the next identical setText() was
+        // skipped — the state never reached the disk
+        store.setText("");
     }
 
     FileView {
