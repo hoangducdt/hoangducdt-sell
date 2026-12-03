@@ -30,6 +30,7 @@ PanelWindow {
         // (the sound page moved to the network popup's tab: send it there)
         if (ShellState.syspanelPage === "audio") { Qt.callLater(() => ShellState.openNetwork("audio")); return; }
         page = ShellState.syspanelPage || "main";
+        Updates.check(true);   // only when the last check is > 30 min old
         Sounds.play("swoosh");
     }
 
@@ -231,6 +232,16 @@ PanelWindow {
                         label: Theme.light ? I18n.tr("Chế độ sáng") : I18n.tr("Chế độ tối")
                         checked: !Theme.light
                         onToggled: Config.set("appearance.mode", Theme.light ? "dark" : "light")
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Updates.enabled
+                        icon: "system_update"
+                        label: I18n.tr("Cập nhật")
+                        sublabel: Updates.checking ? I18n.tr("Đang kiểm…") : Updates.failed ? I18n.tr("Không kiểm được") : Updates.count ? I18n.tr("%1 gói").replace("%1", Updates.count) : I18n.tr("Đã mới nhất")
+                        checked: Updates.count > 0
+                        // with updates: upgrade in a terminal (sudo asks there); else: check now
+                        onToggled: { if (Updates.count > 0) { win.close(); Updates.upgrade(I18n.tr("Xong — Enter để đóng cửa sổ này.")); } else { Updates.lastCheck = 0; Updates.check(false); } }
                     }
                     QuickToggle {
                         Layout.fillWidth: true

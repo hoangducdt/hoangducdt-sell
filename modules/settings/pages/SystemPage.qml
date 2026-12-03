@@ -50,6 +50,10 @@ ColumnLayout {
                 color: Theme.colors.m3outline
             }
             SettingRow {
+                icon: "system_update"; title: I18n.tr("Kiểm tra bản cập nhật gói"); description: I18n.tr("checkupdates (+ paru/yay cho AUR) mỗi 6 giờ; chấm nhỏ trên nút điều khiển khi có bản mới")
+                StyledSwitch { checked: Updates.enabled; onToggled: Config.set("updates.check", checked) }
+            }
+            SettingRow {
                 icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")
                 StyledSwitch { checked: SysTime.ntp; onToggled: SysTime.setNtp(checked) }
             }
