@@ -128,7 +128,8 @@ ColumnLayout {
         Timer { id: askReset; interval: 4000; onTriggered: procs.asking = 0 }
         Process { running: true; command: ["sh", "-c", "echo $PPID"]; stdout: StdioCollector { onStreamFinished: procs.shellPid = parseInt(text) || 0 } }
         Process { id: topProc; command: Ps.topArgv(Paths.user); stdout: StdioCollector { onStreamFinished: procs.all = Ps.parse(text) } }
-        Timer { running: procs.want; repeat: true; triggeredOnStart: true; interval: 3000; onTriggered: if (!topProc.running) topProc.running = true }
+        // paused while a stop is being confirmed: the rows (sorted by CPU) must not move under the second click
+        Timer { running: procs.want && procs.asking === 0; repeat: true; triggeredOnStart: true; interval: 3000; onTriggered: if (!topProc.running) topProc.running = true }
         Process { id: killer; onExited: if (procs.want && !topProc.running) topProc.running = true }
 
         StyledText { text: I18n.tr("Tiến trình của bạn"); font.weight: Font.DemiBold; Layout.bottomMargin: 4 }
