@@ -6,11 +6,13 @@ import Quickshell.Widgets
 import Quickshell.Wayland._BackgroundEffect
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
+import Quickshell.Io
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 import "../../lib/orbit.js" as Orbit
+import "../../lib/audiodev.js" as AD
 
 // Wi-Fi / Bluetooth / sound popup in an orbit layout:
 // the connected network/device is the core (hold to disconnect), others orbit around it.
@@ -48,6 +50,27 @@ PanelWindow {
     function makeDefault(n: var): void {
         if (!n.isSink) { Pipewire.preferredDefaultAudioSource = n; return; }
         Audio.setOutput(n);
+    }
+    // the shown device's card profiles (Bluetooth A2DP ↔ headset with mic, HDMI / S/PDIF…): pactl is
+    // read when the sound view opens / another device is shown, and after a switch
+    property var cards: []
+    readonly property var selProfiles: selIsApp || !sel ? AD.profilesFor([], -1, true) : AD.profilesFor(cards, sel.properties?.["device.id"] ?? -1, sel.isSink)
+    readonly property bool cardsWanted: open && audio && !selIsApp
+    onCardsWantedChanged: if (cardsWanted) cardsProc.running = true
+    onSelChanged: if (cardsWanted && !cardsProc.running) cardsProc.running = true
+    Process {
+        id: cardsProc
+        command: AD.CARDS_ARGV
+        stdout: StdioCollector { onStreamFinished: win.cards = AD.parseCards(text) }
+    }
+    Process {
+        id: profileProc
+        onExited: cardsProc.running = true
+    }
+    function setProfile(name: string): void {
+        if (profileProc.running || !selProfiles.card || name === selProfiles.active) return;
+        profileProc.command = AD.setProfileArgv(selProfiles.card, name);
+        profileProc.running = true;
     }
     readonly property bool selIsApp: !!sel && Audio.appStreams.indexOf(sel) >= 0
     readonly property var selApp: selIsApp ? Audio.streamApp(sel) : null
@@ -439,7 +462,7 @@ PanelWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: header.bottom
-            anchors.bottom: volRow.top
+            anchors.bottom: profRow.top
             readonly property real cx: width / 2
             readonly property real cy: height / 2
             // two circular rings: devices inside, apps playing outside
@@ -561,6 +584,36 @@ PanelWindow {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: if (win.sel?.audio) win.sel.audio.muted = !win.sel.audio.muted
+                }
+            }
+        }
+        // the shown device's card profiles, one chip each (the active one filled); scrolls sideways
+        Flickable {
+            id: profRow
+            visible: win.audio && win.selProfiles.list.length > 0
+            height: visible ? 34 : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: volRow.top
+            anchors.leftMargin: Theme.padding.large * 2
+            anchors.rightMargin: Theme.padding.large * 2
+            anchors.bottomMargin: visible ? Theme.spacing.small : 0
+            contentWidth: profChips.implicitWidth
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            Row {
+                id: profChips
+                spacing: Theme.spacing.small
+                Repeater {
+                    model: win.selProfiles.list
+                    Chip {
+                        required property var modelData
+                        text: modelData.label
+                        icon: /headset|hfp|hsp/i.test(modelData.name) ? "headset_mic" : /a2dp/i.test(modelData.name) ? "headphones" : ""
+                        selected: modelData.name === win.selProfiles.active
+                        onClicked: win.setProfile(modelData.name)
+                    }
                 }
             }
         }
