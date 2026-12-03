@@ -8,6 +8,7 @@ import qs.config
 import qs.components
 import ".."
 import "../../../lib/maintenance.js" as Mt
+import "../../../lib/welcome.js" as Wl
 
 ColumnLayout {
     id: page
@@ -65,6 +66,28 @@ ColumnLayout {
                 StyledText { text: "Desktop shell cho niri · Quickshell · AGPL-3.0"; color: Theme.colors.m3onPrimaryContainer }
                 StyledText { text: Quickshell.shellDir; size: "small"; color: Theme.colors.m3onPrimaryContainer }
             }
+        }
+    }
+
+    // "Có gì mới": the shell checkout's own history since the version before the last update
+    // (else the latest changes); not a git checkout → nothing to show
+    property var news: []
+    Process {
+        running: Welcome.ready && Welcome.head !== ""
+        command: Wl.logArgv(Quickshell.shellDir, Welcome.prev)
+        stdout: StdioCollector { onStreamFinished: page.news = Wl.parseLog(text) }
+    }
+    SectionTitle { text: "Có gì mới từ lần cập nhật trước"; visible: page.news.length > 0 && Welcome.prev !== "" }
+    SectionTitle { text: "Thay đổi gần đây"; visible: page.news.length > 0 && Welcome.prev === "" }
+    StyledText { visible: page.news.length > 0; text: I18n.tr("Phiên bản %1").arg(Welcome.head); size: "small"; color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily }
+    Repeater {
+        model: page.news
+        RowLayout {
+            required property var modelData
+            Layout.fillWidth: true
+            spacing: Theme.spacing.normal
+            StyledText { text: modelData.date; size: "small"; color: Theme.colors.m3outline; font.family: Theme.monoFamily }
+            StyledText { Layout.fillWidth: true; text: modelData.subject; size: "small"; wrapMode: Text.Wrap }
         }
     }
 

@@ -1,0 +1,42 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const W = require("../lib/welcome.js");
+
+test("decide: a new machine is greeted once; an existing user gets no greeting when this arrives", () => {
+    assert.equal(W.decide(null, "abc1234", false).show, "welcome");
+    assert.equal(W.decide(null, "abc1234", true).show, "");          // config already there: not new
+    // both record the version, so the next start is quiet
+    assert.deepEqual(W.decide(null, "abc1234", true).state, { seen: "abc1234", prev: "" });
+    assert.equal(W.decide({ seen: "abc1234", prev: "" }, "abc1234", true).show, "");
+    assert.equal(W.decide({ seen: "abc1234", prev: "" }, "abc1234", true).state, null);   // nothing to write
+});
+
+test("decide: another version than last time → 'updated', remembering where it came from", () => {
+    const d = W.decide({ seen: "abc1234", prev: "" }, "def5678", true);
+    assert.equal(d.show, "updated");
+    assert.deepEqual(d.state, { seen: "def5678", prev: "abc1234" });
+    // not a git checkout (a package): no version, nothing to say
+    assert.equal(W.decide({ seen: "abc1234", prev: "" }, "", true).show, "");
+});
+
+test("parseState: junk is 'never seen'; hashes must look like hashes", () => {
+    assert.deepEqual(W.parseState('{"seen":"abc1234","prev":"0f0f0f0"}'), { seen: "abc1234", prev: "0f0f0f0" });
+    assert.equal(W.parseState(""), null);
+    assert.equal(W.parseState("{"), null);
+    assert.deepEqual(W.parseState('{"seen":"abc1234","prev":"--output=/x"}'), { seen: "abc1234", prev: "" });
+    assert.equal(W.parseState('{"seen":"$(rm)"}'), null);
+});
+
+test("logArgv: what changed since the previous version (or the latest ones); argv only, no shell", () => {
+    assert.deepEqual(W.logArgv("/s", "abc1234"), ["git", "-C", "/s", "log", "--no-merges", "--date=short", "--format=%h%x09%ad%x09%s", "-n", "40", "abc1234..HEAD"]);
+    assert.deepEqual(W.logArgv("/s", ""), ["git", "-C", "/s", "log", "--no-merges", "--date=short", "--format=%h%x09%ad%x09%s", "-n", "15"]);
+    assert.deepEqual(W.logArgv("/s", "-p"), W.logArgv("/s", ""));
+});
+
+test("parseLog: hash, date, subject; documentation-only commits are left out", () => {
+    const out = "a1b2c3d\t2026-12-03\t5.12: chọn màu gốc\nb2c3d4e\t2026-12-03\tdocs 5.0: dòng 9\nc3d4e5f\t2026-12-02\tsửa lỗi\tcó tab\n\n";
+    assert.deepEqual(W.parseLog(out), [
+        { hash: "a1b2c3d", date: "2026-12-03", subject: "5.12: chọn màu gốc" },
+        { hash: "c3d4e5f", date: "2026-12-02", subject: "sửa lỗi\tcó tab" }
+    ]);
+});
