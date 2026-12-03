@@ -138,3 +138,5 @@
 - [x] `5.21` Launcher: tệp gần đây (tiền tố `*`) (2026-12-03) → `docs/5.21-recent-files.md`
 - [x] `5.23` Điểm phát Wi-Fi (hotspot) (2026-12-03) → `docs/5.23-hotspot.md`
 - [x] `5.24.1` Đọc lịch `.ics` cục bộ (logic thuần) (2026-12-03) → `docs/5.24.1-ics-parser.md`
+- [x] `5.24.2` Sự kiện lịch `.ics` trên lịch tháng (2026-12-03) → `docs/5.24.2-calendar-events.md`
+- [x] `5.24.3` Cài đặt thư mục lịch `.ics` (2026-12-03) → `docs/5.24.3-calendar-settings.md`
