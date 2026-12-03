@@ -9,6 +9,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../lib/settingsindex.js" as SI
+import "../../lib/collapse.js" as Col
 import "pages"
 
 // Settings drawer (like the AI panel): slides out of the right screen edge, full height,
@@ -40,14 +41,17 @@ PanelWindow {
         { label: "Giới thiệu", icon: "info", comp: aboutC }
     ]
 
-    // small headers in the navigation rail, before these pages (index → header)
+    // small headers in the navigation rail, before these pages (index → { id, label }); a click
+    // folds the group (its pages hide, except the open one), remembered in settings.collapsedGroups
     readonly property var railGroups: {
         const g = {}, at = c => pages.findIndex(p => p.comp === c);
-        g[at(appearanceC)] = I18n.tr("Cá nhân hoá");
-        g[at(audioC)] = I18n.tr("Hệ thống");
-        g[at(aiC)] = I18n.tr("Nâng cao");
+        g[at(appearanceC)] = { id: "personal", label: I18n.tr("Cá nhân hoá") };
+        g[at(audioC)] = { id: "system", label: I18n.tr("Hệ thống") };
+        g[at(aiC)] = { id: "advanced", label: I18n.tr("Nâng cao") };
         return g;
     }
+    readonly property var railStarts: { const o = {}; for (const k in railGroups) o[k] = railGroups[k].id; return o; }
+    readonly property var collapsedGroups: Config.get("settings.collapsedGroups", [])
 
     readonly property bool open: ShellState.settingsOpen
     readonly property string focusedOutput: Niri.focusedOutput ?? ""
@@ -115,6 +119,16 @@ PanelWindow {
         }
         return changed;
     }
+    // unfold the section heading (SectionTitle) that hides `item`; true when one changed
+    function expandSectionOf(item: var): bool {
+        for (let x = item; x && x !== loader.item; x = x.parent) {
+            const kids = x.parent?.children ?? [];
+            let title = null;
+            for (let i = 0; i < kids.length && kids[i] !== x; i++) if (kids[i].isSectionTitle) title = kids[i];
+            if (title?.collapsed) { title.expand(); return true; }
+        }
+        return false;
+    }
     function revealTarget(): void {
         const want = target, wantTr = I18n.tr(target);   // rows show the translated title
         if (!want || !loader.item) { target = ""; return; }
@@ -128,7 +142,8 @@ PanelWindow {
         };
         const hit = find(loader.item);
         // not shown: maybe in a tab that isn't open (SettingTabs) — open it, then look again
-        if (!hit && openTabOf(findAny(loader.item, want, wantTr))) { revealRetry.restart(); return; }
+        const hidden = hit ? null : findAny(loader.item, want, wantTr);
+        if (!hit && (openTabOf(hidden) || expandSectionOf(hidden))) { revealRetry.restart(); return; }
         if (!hit) {
             if (++revealTries < 15) revealRetry.restart(); else { target = ""; revealTries = 0; }
             return;
@@ -232,22 +247,39 @@ PanelWindow {
                 }
                 Repeater {
                     model: win.pages
-                    StyledRect {
+                    ColumnLayout {
+                        id: railItem
                         required property var modelData
                         required property int index
-                        readonly property bool sel: win.page === index
-                        readonly property string group: win.railGroups[index] ?? ""
+                        readonly property var group: win.railGroups[index] ?? null
+                        readonly property bool shown: Col.pageShown(win.railStarts, win.collapsedGroups, index, win.page)
                         Layout.fillWidth: true
-                        Layout.topMargin: group ? groupLabel.implicitHeight + Theme.spacing.normal : 0
-                        StyledText {
-                            id: groupLabel
-                            visible: parent.group !== ""
-                            anchors.bottom: parent.top; anchors.bottomMargin: 4
-                            x: Theme.padding.large
-                            text: parent.group
-                            size: "small"; font.weight: Font.DemiBold
-                            color: Theme.colors.m3primary
+                        spacing: 0
+                        visible: !!group || shown
+                        // group header: click to fold / unfold
+                        StyledRect {
+                            visible: !!railItem.group
+                            Layout.fillWidth: true
+                            Layout.topMargin: Theme.spacing.normal
+                            implicitHeight: 26
+                            radius: Theme.rounding.full
+                            color: "transparent"
+                            readonly property bool folded: !!railItem.group && Col.has(win.collapsedGroups, railItem.group.id)
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Theme.padding.large
+                                anchors.rightMargin: Theme.padding.normal
+                                StyledText { Layout.fillWidth: true; text: railItem.group?.label ?? ""; size: "small"; font.weight: Font.DemiBold; color: Theme.colors.m3primary }
+                                MaterialIcon { icon: parent.parent.folded ? "chevron_right" : "expand_more"; font.pixelSize: Theme.fontSize.large; color: Theme.colors.m3primary }
+                            }
+                            StateLayer { radius: parent.radius; onActivated: Config.set("settings.collapsedGroups", Col.toggle(win.collapsedGroups, railItem.group.id)) }
                         }
+                    StyledRect {
+                        readonly property var modelData: railItem.modelData
+                        readonly property int index: railItem.index
+                        readonly property bool sel: win.page === index
+                        visible: railItem.shown
+                        Layout.fillWidth: true
                         implicitHeight: 42
                         radius: Theme.rounding.full
                         color: sel ? Theme.tint(Theme.colors.m3secondaryContainer) : "transparent"
@@ -259,6 +291,7 @@ PanelWindow {
                             StyledText { Layout.fillWidth: true; text: I18n.tr(parent.parent.modelData.label); font.weight: parent.parent.sel ? Font.DemiBold : Font.Normal; color: parent.parent.sel ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurface }
                         }
                         StateLayer { radius: parent.radius; onActivated: { Sounds.play("tick"); win.page = parent.index; } }
+                    }
                     }
                 }
             }
