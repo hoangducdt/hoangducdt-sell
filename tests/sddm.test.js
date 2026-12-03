@@ -323,3 +323,13 @@ test("preview: ✕ / Esc close the greeter — the theme logs a marker (sddm-gre
         assert.equal(left, "", "left running: " + left);
     } finally { spawnSync("pkill", ["-f", bin]); fs.rmSync(tmp, { recursive: true }); }
 });
+
+test("Settings steps under the windows while the login preview runs (it covered the greeter and its ✕ on its screen), as for a file dialog", () => {
+    const lt = fs.readFileSync(path.join(root, "services/LoginTheme.qml"), "utf8");
+    assert.match(lt, /readonly property bool previewing: greeter\.running/);
+    const sw = fs.readFileSync(path.join(root, "modules/settings/SettingsWindow.qml"), "utf8");
+    assert.match(sw, /readonly property bool yielded: FilePicker\.busy \|\| LoginTheme\.previewing/);
+    assert.match(sw, /WlrLayershell\.layer: win\.yielded \? WlrLayer\.Bottom/);
+    assert.match(sw, /keyboardFocus: open && !win\.yielded/);
+    assert.match(sw, /enabled: win\.open && !win\.yielded/);
+});

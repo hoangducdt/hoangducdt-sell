@@ -60,8 +60,9 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
     color: "transparent"
     WlrLayershell.namespace: "sell-settings"
-    WlrLayershell.layer: FilePicker.busy ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers); under the windows while a file dialog is open
-    WlrLayershell.keyboardFocus: open && !FilePicker.busy ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    readonly property bool yielded: FilePicker.busy || LoginTheme.previewing   // a file dialog / the login preview on top
+    WlrLayershell.layer: win.yielded ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers); under the windows while a file dialog or the login preview is open
+    WlrLayershell.keyboardFocus: open && !win.yielded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     // Frosted drawer when the theme is translucent (niri blurs behind the panel).
     BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
@@ -172,7 +173,7 @@ PanelWindow {
     }
 
     Shortcut { sequence: "Escape"; enabled: win.open; onActivated: ShellState.settingsOpen = false }
-    MouseArea { anchors.fill: parent; enabled: win.open && !FilePicker.busy; onClicked: ShellState.settingsOpen = false }   // (a file dialog open: never closes)
+    MouseArea { anchors.fill: parent; enabled: win.open && !win.yielded; onClicked: ShellState.settingsOpen = false }   // (a file dialog open: never closes)
 
     EdgePanel {
         id: card

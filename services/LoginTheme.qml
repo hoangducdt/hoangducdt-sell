@@ -103,6 +103,7 @@ Singleton {
     }
     // the preview window runs on its own; a second Preview restarts it once the old one exits
     property bool _previewPending: false
+    readonly property bool previewing: greeter.running   // Settings steps under the windows meanwhile
     Process {
         id: greeter
         onRunningChanged: if (!running && root._previewPending) { root._previewPending = false; running = true; }
