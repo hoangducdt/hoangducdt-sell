@@ -42,7 +42,9 @@ ColumnLayout {
                 id: schemes
                 visible: Theme.colorSource === "wallpaper"
                 property var previews: ({})
+                property var sources: []
                 readonly property string src: Wallpaper.current
+                readonly property int index: ThemeExport.sourceIndex
                 translate: false
                 tileWidth: 132
                 previewHeight: 58
@@ -75,24 +77,45 @@ ColumnLayout {
                 onPicked: v => Config.set("appearance.scheme", v)
                 function load(): void {
                     if (!visible || !src || previewProc.running) return;
-                    previewProc.command = ["bash", Quickshell.shellDir + "/scripts/scheme-previews.sh", src, Paths.cacheDir + "/scheme-previews/" + Qt.md5(src) + ".json"];
+                    previewProc.command = ["bash", Quickshell.shellDir + "/scripts/scheme-previews.sh", src, Paths.cacheDir + "/scheme-previews/" + Qt.md5(src) + "-" + index + ".json", String(index)];
                     previewProc.running = true;
                 }
                 // another wallpaper: its own colours (never the previous one's, even if the run fails)
-                onSrcChanged: { previews = ({}); load(); }
+                onSrcChanged: { previews = ({}); sources = []; load(); }
+                onIndexChanged: { previews = ({}); load(); }
                 onVisibleChanged: load()
                 Component.onCompleted: load()
                 Process {
                     id: previewProc
                     property string out: command.length ? command[3] : ""
                     // the wallpaper changed during the run: run again for the new one
-                    onExited: code => { if (code === 0) previewFile.reload(); if (command[2] !== schemes.src) schemes.load(); }
+                    onExited: code => { if (code === 0) previewFile.reload(); if (command[2] !== schemes.src || command[4] !== String(schemes.index)) schemes.load(); }
                 }
                 FileView {
                     id: previewFile
                     path: previewProc.out
                     printErrors: false
-                    onLoaded: { try { const d = JSON.parse(text()); if (d.source === schemes.src) schemes.previews = d.schemes; } catch (e) {} }
+                    onLoaded: { try { const d = JSON.parse(text()); if (d.source === schemes.src && (d.index ?? 0) === schemes.index) { schemes.previews = d.schemes; schemes.sources = d.sources ?? []; } } catch (e) {} }
+                }
+            }
+            // the wallpaper colour the palette starts from (matugen's source colours, most dominant first)
+            RowLayout {
+                visible: Theme.colorSource === "wallpaper" && schemes.sources.length > 1
+                spacing: Theme.spacing.small
+                StyledText { text: I18n.tr("Màu gốc từ hình nền"); color: Theme.colors.m3onSurfaceVariant; Layout.rightMargin: Theme.spacing.small }
+                Repeater {
+                    model: schemes.sources
+                    Rectangle {
+                        required property string modelData
+                        required property int index
+                        readonly property bool chosen: index === schemes.index
+                        implicitWidth: 30; implicitHeight: 30; radius: 15
+                        color: modelData
+                        border.width: chosen ? 3 : 1
+                        border.color: chosen ? Theme.colors.m3onSurface : Qt.alpha(Theme.colors.m3outlineVariant, 0.8)
+                        MaterialIcon { anchors.centerIn: parent; visible: parent.chosen; icon: "check"; font.pixelSize: 16; color: Palette.luminance(parent.modelData) > 0.18 ? "#000000" : "#ffffff" }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Config.set("appearance.sourceIndex", parent.index) }
+                    }
                 }
             }
             // Search + create: theme search and theme editor

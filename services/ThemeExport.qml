@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import qs.theme
 import "../lib/export.js" as Export
+import "../lib/palette.js" as P
 
 // Keeps colours in sync outside the shell:
 //  - wallpaper changes (colorSource = wallpaper) → scripts/gen-colors.sh → colors.json → Theme
@@ -15,6 +16,7 @@ Singleton {
 
     readonly property bool fromWallpaper: Config.get("appearance.colorSource", "wallpaper") === "wallpaper"
     readonly property string scheme: Config.get("appearance.scheme", "scheme-tonal-spot")
+    readonly property int sourceIndex: P.sourceIndex(Config.get("appearance.sourceIndex", 0))
     readonly property string kittyFile: Paths.configHome + "/kitty/sell-theme.conf"
     readonly property string niriFile: Paths.configHome + "/niri/sell-colors.kdl"
     property string lastKitty: ""
@@ -24,7 +26,7 @@ Singleton {
 
     function regenerate(): void {
         if (!fromWallpaper || !Wallpaper.current) return;
-        gen.wanted = [Quickshell.shellDir + "/scripts/gen-colors.sh", Wallpaper.current, scheme, Paths.colorsFile];
+        gen.wanted = [Quickshell.shellDir + "/scripts/gen-colors.sh", Wallpaper.current, scheme, Paths.colorsFile, String(sourceIndex)];
         if (gen.running) gen.running = false; // restarted from onExited
         else gen.startWanted();
     }
@@ -37,11 +39,12 @@ Singleton {
         function onChanged(path) { root.regenerate(); }
         function onStateLoadedChanged() {
             // First run or colours made from another wallpaper → regenerate.
-            if (Wallpaper.stateLoaded && (Theme.scheme?.source ?? "") !== Wallpaper.current)
+            if (Wallpaper.stateLoaded && ((Theme.scheme?.source ?? "") !== Wallpaper.current || (Theme.scheme?.index ?? 0) !== root.sourceIndex))
                 root.regenerate();
         }
     }
     onSchemeChanged: regenerate()
+    onSourceIndexChanged: regenerate()
     // an export turned on / off takes effect now, not at the next colour change
     readonly property string exportSet: JSON.stringify(Config.get("appearance.export", ({})))
     onExportSetChanged: exportTimer.restart()

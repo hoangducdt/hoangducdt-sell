@@ -98,3 +98,10 @@ test("user themes: resolved from config, light falls back to dark, unknown → d
   assert.equal(P3.presetLabel("user-x", users), "X");
   assert.equal(P3.presetSwatch("user-x", "dark", users)[2], "#ff0000");
 });
+
+test("sourceIndex: matugen's source colour index 0..4 (0 = most dominant); anything else is 0", () => {
+    const P = require("../lib/palette.js");
+    assert.equal(P.sourceIndex(2), 2);
+    assert.equal(P.sourceIndex("3"), 3);
+    for (const v of [undefined, null, -1, 5, 1.5, "x", "1; rm -rf /"]) assert.equal(P.sourceIndex(v), 0, String(v));
+});
