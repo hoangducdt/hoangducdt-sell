@@ -127,3 +127,4 @@
 - [x] `5.13` Đổi đơn vị trong launcher + sửa dấu thập phân theo locale (2026-12-03) → `docs/5.13-unit-conversion.md`
 - [x] `5.14` Danh sách tiến trình + dừng có hỏi lại (2026-12-03) → `docs/5.14-process-list.md`
 - [x] `5.8.1` Sửa luật thông báo trong Cài đặt (2026-12-03) → `docs/5.8.1-notification-rules-ui.md`
+- [x] `5.8.2` Tắt tiếng app 1 giờ ngay trong lịch sử thông báo (2026-12-03) → `docs/5.8.2-mute-app-from-history.md`
