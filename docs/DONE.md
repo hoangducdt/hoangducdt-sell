@@ -115,3 +115,4 @@
 - [x] `5.1` Bảng phím tắt dạng lớp phủ, có ô tìm (2026-12-03) → `docs/5.1-cheatsheet.md`
 - [x] `5.2` Chỉ báo mic / camera / chia sẻ màn hình (2026-12-03) → `docs/5.2-privacy-indicator.md`
 - [x] `5.3` Đếm gói chờ cập nhật (2026-12-03) → `docs/5.3-package-updates.md`
+- [x] `5.4` Công tắc VPN (2026-12-03) → `docs/5.4-vpn-toggle.md`
