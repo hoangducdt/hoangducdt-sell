@@ -18,6 +18,9 @@ Singleton {
     function timeoutFor(n: var): int { return Nf.toastTimeout(n.urgency === NotificationUrgency.Critical ? 2 : n.urgency === NotificationUrgency.Low ? 0 : 1, n.expireTimeout, timeouts); }
     function dismissToasts(): void { for (const t of toasts.slice()) t.dismiss(); toasts = []; }
     readonly property var muted: Config.get("notifications.muted", [])
+    // Do not disturb by itself: recording / sharing the screen (default on), fullscreen (default off)
+    readonly property bool autoDnd: Nf.autoDnd({ recording: Recorder.recording || (Privacy.usage?.screen?.length ?? 0) > 0, fullscreen: Niri.fullscreen },
+                                               { dndWhileRecording: Config.get("notifications.dndWhileRecording", true), dndFullscreen: Config.get("notifications.dndFullscreen", false) })
     readonly property var apps: Nf.knownApps(history, muted)
     function isMuted(app: string): bool { return Nf.isMuted(app, muted); }
     function toggleMuted(app: string): void { Config.set("notifications.muted", Nf.toggleMuted(muted, app)); }
@@ -79,10 +82,14 @@ Singleton {
                 id: n.id, appName: root.nameOf(n.appName, n.desktopEntry), appIcon: n.appIcon, image: n.image, desktopEntry: n.desktopEntry,
                 summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now()
             };
+            // rules (notifications.rules), muted apps, Do not disturb (by hand or automatic): lib/notifs.js decide
+            const verdict = Nf.decide({ app: snap.appName, summary: snap.summary, body: snap.body,
+                                        urgency: n.urgency === NotificationUrgency.Critical ? 2 : n.urgency === NotificationUrgency.Low ? 0 : 1 },
+                                      Config.get("notifications.rules", []), Date.now(), { dnd: root.dnd, muted: root.muted, autoDnd: root.autoDnd });
+            if (verdict === "drop") { n.expire(); return; }
             root.history = [snap].concat(root.history).slice(0, root.maxHistory);
             n.closed.connect(() => root.removeToast(n));
-            const quiet = root.isMuted(snap.appName) && n.urgency !== NotificationUrgency.Critical;
-            if (!quiet && (!root.dnd || n.urgency === NotificationUrgency.Critical)) {
+            if (verdict === "show") {
                 root.toasts = root.toasts.concat([n]);
                 // sound: off entirely, or skipped for low-urgency notifications
                 if (Config.get("notifications.sound", true) && (n.urgency !== NotificationUrgency.Low || Config.get("notifications.soundLow", false)))
@@ -92,7 +99,7 @@ Singleton {
                     root.expireToast(victim);
                 }
             } else {
-                n.expire(); // DND / muted app: recorded in history only
+                n.expire(); // DND / muted app / mute rule: recorded in history only
             }
         }
     }

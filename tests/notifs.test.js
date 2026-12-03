@@ -92,3 +92,35 @@ test("swipe: past 40 % of the card's width or a fast flick dismisses; a short sl
     assert.equal(N.swipe(10, 900, 400), "back");       // a twitch is not a flick
     assert.equal(N.swipe(0, 0, 0), "back");
 });
+
+test("decide: rules by app and/or text (case/diacritics ignored), until; critical always shows", () => {
+    const N = require("../lib/notifs.js");
+    const n = (app, summary, body, urgency) => ({ app, summary, body: body || "", urgency: urgency ?? 1 });
+    const ctx = { dnd: false, muted: [], autoDnd: false };
+    assert.equal(N.decide(n("Discord", "Hi"), [], 0, ctx), "show");
+    const rules = [
+        { app: "discord", match: "đang gõ", action: "drop" },
+        { app: "Discord", action: "mute", until: 1000 },
+        { match: "OTP", action: "show" }
+    ];
+    assert.equal(N.decide(n("Discord", "Bob Dang go"), rules, 0, ctx), "drop");
+    assert.equal(N.decide(n("Discord", "Hi"), rules, 500, ctx), "quiet");
+    assert.equal(N.decide(n("Discord", "Hi"), rules, 2000, ctx), "show");       // expired
+    assert.equal(N.decide(n("Bank", "Your otp is 1234"), rules, 0, Object.assign({}, ctx, { dnd: true })), "show");
+    assert.equal(N.decide(n("Mail", "x"), rules, 0, Object.assign({}, ctx, { dnd: true })), "quiet");
+    assert.equal(N.decide(n("Mail", "x"), rules, 0, Object.assign({}, ctx, { autoDnd: true })), "quiet");
+    assert.equal(N.decide(n("Mail", "x"), rules, 0, Object.assign({}, ctx, { muted: ["mail"] })), "quiet");
+    assert.equal(N.decide(n("Discord", "Bob dang go", "", 2), rules, 0, ctx), "show");   // critical
+    // a rule with neither app nor match matches nothing (never silences everything by accident)
+    assert.equal(N.decide(n("Mail", "x"), [{ action: "drop" }], 0, ctx), "show");
+    assert.equal(N.decide(n("Mail", "x"), [{ app: "Mail", action: "bogus" }], 0, ctx), "show");
+});
+
+test("autoDnd: while recording / sharing the screen (default on), in fullscreen (default off)", () => {
+    const N = require("../lib/notifs.js");
+    assert.equal(N.autoDnd({ recording: true }, {}), true);
+    assert.equal(N.autoDnd({ recording: true }, { dndWhileRecording: false }), false);
+    assert.equal(N.autoDnd({ fullscreen: true }, {}), false);
+    assert.equal(N.autoDnd({ fullscreen: true }, { dndFullscreen: true }), true);
+    assert.equal(N.autoDnd({}, { dndFullscreen: true }), false);
+});

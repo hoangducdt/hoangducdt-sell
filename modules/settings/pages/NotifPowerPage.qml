@@ -21,6 +21,14 @@ ColumnLayout {
                 StyledSwitch { checked: Notifs.dnd; onToggled: Notifs.toggleDnd() }
             }
             SettingRow {
+                icon: "screen_record"; title: I18n.tr("Tự Không làm phiền khi quay / chia sẻ màn hình"); description: I18n.tr("Thông báo không lọt vào video hay màn hình đang chia sẻ (vẫn lưu lịch sử)")
+                StyledSwitch { checked: Config.get("notifications.dndWhileRecording", true); onToggled: Config.set("notifications.dndWhileRecording", checked) }
+            }
+            SettingRow {
+                icon: "fullscreen"; title: I18n.tr("Tự Không làm phiền khi toàn màn hình"); description: I18n.tr("Xem phim, chơi game: chỉ thông báo khẩn mới hiện")
+                StyledSwitch { checked: Config.get("notifications.dndFullscreen", false); onToggled: Config.set("notifications.dndFullscreen", checked) }
+            }
+            SettingRow {
                 icon: "picture_in_picture"; title: I18n.tr("Vị trí popup"); description: I18n.tr("Bấm vào góc trên màn hình mẫu")
                 // Mini screen: click a corner / the top or bottom centre
                 StyledRect {
