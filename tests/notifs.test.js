@@ -76,7 +76,7 @@ test("iconCandidates: a real image, then icon names in order (app_icon, the entr
   assert.deepEqual(N.iconCandidates("image://icon/org.telegram.desktop", "org.telegram.desktop", "telegram"),
                    { image: "", names: ["org.telegram.desktop", "telegram"] });
   assert.deepEqual(N.iconCandidates("image://qsimage/12/3", "firefox", ""), { image: "image://qsimage/12/3", names: ["firefox"] });
-  assert.deepEqual(N.iconCandidates("", "/tmp/a.png", "vlc"), { image: "/tmp/a.png", names: ["vlc"] });
+  assert.deepEqual(N.iconCandidates("", "/tmp/a.png", "vlc"), { image: "file:///tmp/a.png", names: ["vlc"] });
   assert.deepEqual(N.iconCandidates("", "file:///tmp/a.png", ""), { image: "file:///tmp/a.png", names: [] });
   assert.deepEqual(N.iconCandidates("", "", ""), { image: "", names: [] });
 });
@@ -164,4 +164,10 @@ test("history: muteRuleFor finds the app's own mute rule (app only, not expired)
     assert.deepEqual(N.toggleMuteFor([], "Spotify", 60, now), [{ app: "Spotify", action: "mute", until: now + 3600000 }]);
     assert.deepEqual(N.toggleMuteFor(rules, "DISCORD", 60, now), rules.slice(0, 2));
     assert.equal(N.toggleMuteFor([], "  ", 60, now), null);
+});
+
+test("iconCandidates: an image-path hint naming a file (image://icon//path, notify-send -i file) is a picture", () => {
+  assert.deepEqual(N.iconCandidates("image://icon//tmp/a%20b.png", "/tmp/a b.png", ""), { image: "file:///tmp/a b.png", names: [] });
+  assert.deepEqual(N.iconCandidates("image://icon/file:///tmp/x.png", "", "app"), { image: "file:///tmp/x.png", names: ["app"] });
+  assert.deepEqual(N.iconCandidates("", "/tmp/y.png", ""), { image: "file:///tmp/y.png", names: [] });
 });

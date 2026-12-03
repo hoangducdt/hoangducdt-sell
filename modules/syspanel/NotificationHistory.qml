@@ -83,8 +83,8 @@ ColumnLayout {
                         NotifIcon {
                             Layout.alignment: Qt.AlignTop
                             size: 28
-                            // Notification images (image://…) die with the notification; app icons persist.
-                            source: Notifs.iconOf(item.modelData.image?.startsWith("/") || item.modelData.image?.startsWith("file:") ? item.modelData.image : "",
+                            // Notification image data (image://qsimage…) dies with the notification; files and icons persist.
+                            source: Notifs.iconOf(item.modelData.image?.startsWith("image://") && !item.modelData.image.startsWith("image://icon/") ? "" : item.modelData.image ?? "",
                                                   item.modelData.appIcon ?? "", item.modelData.desktopEntry ?? "")
                         }
                         ColumnLayout {
