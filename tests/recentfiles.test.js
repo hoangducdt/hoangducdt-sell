@@ -56,3 +56,13 @@ test("launcher: the * prefix lists recent files", () => {
     assert.deepEqual(L.parsePrefix("*report"), { mode: "files", term: "report" });
     assert.ok(L.PROVIDERS.some(p => p.prefix === "*" && p.mode === "files"));
 });
+
+test("recentfiles: launcher ranking keeps newest first on an empty search (boost = time; a 0 boost sorts by name)", () => {
+    const Fz = require("../lib/fuzzy.js");
+    const l = R.parse(xbel, 10);
+    const keys = f => [f.name, f.dir];
+    assert.notDeepEqual(Fz.rank("", l, keys, () => 0).map(f => f.path), l.map(f => f.path));
+    assert.deepEqual(Fz.rank("", l, keys, f => f.time).map(f => f.path), l.map(f => f.path));
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
+    assert.match(src, /Fz\.rank\(term, RecentFiles\.list, f => \[f\.name, f\.dir\], f => f\.time\)/);
+});

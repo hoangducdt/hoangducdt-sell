@@ -120,7 +120,7 @@ PanelWindow {
         if (mode === "web")
             return term ? webRows(term) : [{ title: I18n.tr("Gõ nội dung cần tìm sau dấu ?"), subtitle: I18n.tr("Mặc định: ") + (L.ENGINES.find(e => e.id === engine)?.label ?? "Google"), icon: "travel_explore", keep: true, run: () => {} }];
         if (mode === "files") {
-            const hits = Fz.rank(term, RecentFiles.list, f => [f.name, f.dir], () => 0).slice(0, 50);
+            const hits = Fz.rank(term, RecentFiles.list, f => [f.name, f.dir], f => f.time).slice(0, 50);
             if (hits.length === 0)
                 return [{ title: RecentFiles.list.length ? I18n.tr("Không có kết quả") : I18n.tr("Chưa có tệp nào được mở gần đây"),
                           subtitle: I18n.tr("Danh sách do các ứng dụng ghi (recently-used.xbel)"), icon: "history", keep: true, run: () => {} }];
