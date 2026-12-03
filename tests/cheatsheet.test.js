@@ -29,6 +29,9 @@ test("groupOf sorts binds into shell / window / column / workspace / monitor / a
     assert.equal(g({ action: "move-column-to-monitor-left", body: "move-column-to-monitor-left" }), "Màn hình");
     assert.equal(g({ action: "spawn kitty", body: 'spawn "kitty"' }), "Ứng dụng");
     assert.equal(g({ action: "toggle-overview", body: "toggle-overview" }), "Khác");
+    // media / brightness keys: their own group (after the rest) so the shell's Mod keys come first
+    assert.equal(g({ key: "XF86AudioRaiseVolume", action: "audio up", body: "" }), "Phím đa phương tiện");
+    assert.ok(B.GROUPS.indexOf("Phím đa phương tiện") > B.GROUPS.indexOf("Ứng dụng"));
 });
 
 test("sheetItems: shell binds actually applied + the user's own, grouped in a fixed order", () => {
