@@ -132,3 +132,5 @@
 - [x] `5.16` Chế độ máy bay (2026-12-03) → `docs/5.16-airplane-mode.md`
 - [x] `5.17` Danh sách bản ghi màn hình (2026-12-03) → `docs/5.17-recordings-list.md`
 - [x] `5.18` Quét QR / OCR vùng màn hình (2026-12-03) → `docs/5.18-qr-ocr.md`
+- [x] `5.19.1` Đổi đầu ra âm thanh nhanh + OSD báo thiết bị (2026-12-03) → `docs/5.19.1-output-switch-osd.md`
+- [x] `5.19.2` Chọn profile card âm thanh (BT A2DP/HFP…) trong popup (2026-12-03) → `docs/5.19.2-card-profiles.md`
