@@ -124,3 +124,32 @@ test("autoDnd: while recording / sharing the screen (default on), in fullscreen 
     assert.equal(N.autoDnd({ fullscreen: true }, { dndFullscreen: true }), true);
     assert.equal(N.autoDnd({}, { dndFullscreen: true }), false);
 });
+
+test("rules editor: cleanRules drops invalid and expired rules (input untouched)", () => {
+    const rules = [{ app: "a", action: "mute" }, { action: "drop" }, { app: "b", action: "zap" }, { match: "x", action: "show", until: 100 }, null, { match: "y", action: "drop", until: 500 }];
+    assert.deepEqual(N.cleanRules(rules, 200), [{ app: "a", action: "mute" }, { match: "y", action: "drop", until: 500 }]);
+    assert.equal(rules.length, 6);
+    assert.deepEqual(N.cleanRules("nope", 0), []);
+});
+
+test("rules editor: addRule trims, needs app or text, puts the new rule first, replaces the same app+text, minutes → until", () => {
+    const base = [{ app: "Discord", action: "mute" }, { match: "otp", action: "show" }];
+    assert.equal(N.addRule(base, { app: " ", match: "", action: "mute" }, 0), null);
+    assert.equal(N.addRule(base, { app: "x", action: "zap" }, 0), null);
+    assert.deepEqual(N.addRule(base, { app: " Slack ", match: "", action: "drop" }, 0),
+                     [{ app: "Slack", action: "drop" }, ...base]);
+    // the same app (case ignored) and text: replaced, not one more
+    assert.deepEqual(N.addRule(base, { app: "discord", action: "drop", minutes: 60 }, 1000),
+                     [{ app: "discord", action: "drop", until: 1000 + 3600000 }, { match: "otp", action: "show" }]);
+    assert.deepEqual(N.addRule(base, { match: "Mã OTP", action: "show" }, 0)[0], { match: "Mã OTP", action: "show" });
+    assert.equal(base.length, 2);
+});
+
+test("rules editor: removeRule by its place in the cleaned list; minutesLeft", () => {
+    const rules = [{ app: "old", action: "mute", until: 10 }, { app: "a", action: "mute" }, { app: "b", action: "drop" }];
+    assert.deepEqual(N.removeRule(rules, 0, 50), [{ app: "b", action: "drop" }]);
+    assert.deepEqual(N.removeRule(rules, 9, 50), [{ app: "a", action: "mute" }, { app: "b", action: "drop" }]);
+    assert.equal(N.minutesLeft({ until: 1000 + 90 * 60000 }, 1000), 90);
+    assert.equal(N.minutesLeft({ until: 1000 + 30001 }, 1000), 1);
+    assert.equal(N.minutesLeft({ app: "a" }, 1000), 0);
+});

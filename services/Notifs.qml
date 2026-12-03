@@ -24,6 +24,12 @@ Singleton {
     readonly property var apps: Nf.knownApps(history, muted)
     function isMuted(app: string): bool { return Nf.isMuted(app, muted); }
     function toggleMuted(app: string): void { Config.set("notifications.muted", Nf.toggleMuted(muted, app)); }
+    // rules (lib/notifs.js): saved back cleaned (expired ones go); the newest first
+    readonly property var rules: Config.get("notifications.rules", [])
+    function activeRules(list: var): var { return Nf.cleanRules(list, Date.now()); }
+    function addRule(input: var): bool { const r = Nf.addRule(rules, input, Date.now()); if (!r) return false; Config.set("notifications.rules", r); return true; }
+    function removeRule(index: int): void { Config.set("notifications.rules", Nf.removeRule(rules, index, Date.now())); }
+    function minutesLeft(rule: var): int { return Nf.minutesLeft(rule, Date.now()); }
     property var toasts: []
     property var history: []
 
@@ -85,7 +91,7 @@ Singleton {
             // rules (notifications.rules), muted apps, Do not disturb (by hand or automatic): lib/notifs.js decide
             const verdict = Nf.decide({ app: snap.appName, summary: snap.summary, body: snap.body,
                                         urgency: n.urgency === NotificationUrgency.Critical ? 2 : n.urgency === NotificationUrgency.Low ? 0 : 1 },
-                                      Config.get("notifications.rules", []), Date.now(), { dnd: root.dnd, muted: root.muted, autoDnd: root.autoDnd });
+                                      root.rules, Date.now(), { dnd: root.dnd, muted: root.muted, autoDnd: root.autoDnd });
             if (verdict === "drop") { n.expire(); return; }
             root.history = [snap].concat(root.history).slice(0, root.maxHistory);
             n.closed.connect(() => root.removeToast(n));

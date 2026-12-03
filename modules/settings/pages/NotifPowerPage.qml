@@ -158,6 +158,76 @@ ColumnLayout {
                     onCommitted: t => { if (t.trim() && !Notifs.isMuted(t)) Notifs.toggleMuted(t); text = ""; }
                 }
             }
+
+            // rules (notifications.rules): app and/or text → mute / drop / always show, for a while or always
+            SectionTitle { text: "Luật thông báo" }
+            StyledText {
+                Layout.fillWidth: true
+                text: I18n.tr("Khớp theo tên ứng dụng và/hoặc chữ trong tiêu đề, nội dung (không phân biệt hoa thường, dấu). Luật mới nằm trên cùng và được xét trước.")
+                size: "small"
+                color: Theme.colors.m3onSurfaceVariant
+                wrapMode: Text.Wrap
+            }
+            StyledText {
+                visible: Notifs.rules.length === 0
+                Layout.fillWidth: true
+                text: I18n.tr("Chưa có luật nào.")
+                color: Theme.colors.m3onSurfaceVariant
+            }
+            Repeater {
+                // (re-read when the rules change; the minutes left are as of that moment)
+                model: Notifs.activeRules(Notifs.rules)
+                SettingRow {
+                    required property var modelData
+                    required property int index
+                    readonly property int left: Notifs.minutesLeft(modelData)
+                    icon: modelData.action === "drop" ? "delete_sweep" : modelData.action === "show" ? "notification_important" : "notifications_off"
+                    title: (modelData.app || I18n.tr("Mọi ứng dụng")) + (modelData.match ? " · “" + modelData.match + "”" : "")
+                    description: (modelData.action === "drop" ? I18n.tr("Bỏ hẳn, không lưu lịch sử") : modelData.action === "show" ? I18n.tr("Luôn hiện, kể cả khi Không làm phiền") : I18n.tr("Tắt popup và âm báo, vẫn lưu lịch sử"))
+                                 + (left > 0 ? " · " + (left >= 120 ? I18n.tr("còn %1 giờ").replace("%1", Math.round(left / 60)) : I18n.tr("còn %1 phút").replace("%1", left)) : "")
+                    IconButton { icon: "delete"; onClicked: Notifs.removeRule(index) }
+                }
+            }
+            ColumnLayout {
+                id: newRule
+                property string action: "mute"
+                property int minutes: 0
+                Layout.fillWidth: true
+                spacing: 6
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    TextBox { id: ruleApp; boxWidth: 180; placeholder: I18n.tr("Ứng dụng (tuỳ chọn)") }
+                    TextBox { id: ruleMatch; Layout.fillWidth: true; boxWidth: 180; placeholder: I18n.tr("Chữ trong thông báo (tuỳ chọn)") }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Segmented {
+                        options: [{ value: "mute", label: I18n.tr("Tắt tiếng") }, { value: "drop", label: I18n.tr("Bỏ hẳn") }, { value: "show", label: I18n.tr("Luôn hiện") }]
+                        value: newRule.action; onPicked: v => newRule.action = v
+                    }
+                    Segmented {
+                        options: [{ value: 0, label: I18n.tr("Luôn") }, { value: 60, label: I18n.tr("1 giờ") }, { value: 480, label: I18n.tr("8 giờ") }, { value: 1440, label: I18n.tr("1 ngày") }]
+                        value: newRule.minutes; onPicked: v => newRule.minutes = v
+                    }
+                    Item { Layout.fillWidth: true }
+                    Chip {
+                        text: I18n.tr("Thêm luật"); icon: "add"
+                        onClicked: {
+                            if (!Notifs.addRule({ app: ruleApp.text, match: ruleMatch.text, action: newRule.action, minutes: newRule.minutes })) return;
+                            Sounds.play("tick"); ruleApp.text = ""; ruleMatch.text = "";
+                        }
+                    }
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: !ruleApp.text.trim() && !ruleMatch.text.trim()
+                    text: I18n.tr("Nhập ít nhất tên ứng dụng hoặc chữ cần khớp.")
+                    size: "small"
+                    color: Theme.colors.m3onSurfaceVariant
+                }
+            }
         }
         ColumnLayout {
             Layout.fillWidth: true
