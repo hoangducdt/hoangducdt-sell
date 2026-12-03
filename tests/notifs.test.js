@@ -80,3 +80,15 @@ test("iconCandidates: a real image, then icon names in order (app_icon, the entr
   assert.deepEqual(N.iconCandidates("", "file:///tmp/a.png", ""), { image: "file:///tmp/a.png", names: [] });
   assert.deepEqual(N.iconCandidates("", "", ""), { image: "", names: [] });
 });
+
+test("swipe: past 40 % of the card's width or a fast flick dismisses; a short slow drag springs back", () => {
+    const N = require("../lib/notifs.js");
+    assert.equal(N.swipe(170, 0, 400), "dismiss");     // > 40 %
+    assert.equal(N.swipe(-170, 0, 400), "dismiss");    // either way
+    assert.equal(N.swipe(100, 0, 400), "back");
+    assert.equal(N.swipe(60, 900, 400), "dismiss");    // fast flick
+    assert.equal(N.swipe(-60, -900, 400), "dismiss");
+    assert.equal(N.swipe(60, -900, 400), "back");      // flick against the drag: no
+    assert.equal(N.swipe(10, 900, 400), "back");       // a twitch is not a flick
+    assert.equal(N.swipe(0, 0, 0), "back");
+});

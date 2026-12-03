@@ -7,6 +7,7 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
+import "../../lib/notifs.js" as Nf
 
 StyledRect {
     id: root
@@ -29,13 +30,40 @@ StyledRect {
     property bool shownIn: false
     Component.onCompleted: shownIn = true
     readonly property string fromSide: Config.get("notifications.position", "top-right").split("-")[1] ?? "right"
-    transform: Translate {
-        x: root.shownIn ? 0 : root.fromSide === "left" ? -root.width - 20 : root.fromSide === "right" ? root.width + 20 : 0
+    transform: [
+        Translate {
+            x: root.shownIn ? 0 : root.fromSide === "left" ? -root.width - 20 : root.fromSide === "right" ? root.width + 20 : 0
 
-        Behavior on x {
-            Anim { kind: "spatial" }
+            Behavior on x {
+                Anim { kind: "spatial" }
+            }
+        },
+        // swipe sideways to dismiss (lib/notifs.js swipe): follows the pointer, then flies out or springs back
+        Translate { x: root.dragX }
+    ]
+    property real dragX: 0
+    property bool leaving: false
+    opacity: 1 - Math.min(0.7, Math.abs(dragX) / width)
+    Behavior on dragX {
+        enabled: !swipeDrag.active
+        Anim { kind: "spatial" }
+    }
+    DragHandler {
+        id: swipeDrag
+        target: null
+        yAxis.enabled: false
+        enabled: !root.leaving
+        onTranslationChanged: if (active) root.dragX = translation.x
+        onActiveChanged: {
+            if (active) return;
+            if (Nf.swipe(root.dragX, centroid.velocity.x, root.width) === "dismiss") {
+                root.leaving = true;
+                root.dragX = (root.dragX < 0 ? -1 : 1) * (root.width + 40);
+                leave.start();
+            } else root.dragX = 0;
         }
     }
+    Timer { id: leave; interval: 220; onTriggered: root.modelData.dismiss() }
 
     HoverHandler {
         id: hover
