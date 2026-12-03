@@ -31,7 +31,7 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
   hoán đổi), phóng to icon khi rê, kéo thả để sắp xếp app ghim, đếm cửa sổ.
 - **Panel**: dashboard (tổng quan, media với đĩa nhạc + vòng equalizer, lời bài hát, equalizer hệ
   thống, hiệu năng, thời tiết), trung tâm điều khiển (độ sáng, âm thanh từng app, Wi-Fi, Bluetooth,
-  thông báo), launcher (ứng dụng, máy tính, lệnh, clipboard, emoji), AI chat (Ollama, Claude Code,
+  thông báo), launcher (ứng dụng, máy tính, lệnh, clipboard, emoji, tệp gần đây), AI chat (Ollama, Claude Code,
   Codex CLI), chọn hình nền (ảnh và video), menu nguồn.
 - **Widget desktop**: đồng hồ (nhiều kiểu), lịch, tài nguyên (CPU/GPU/VRAM/RAM/nhiều ổ đĩa/mạng —
   mỗi ô một kiểu, kéo thả xếp hàng), thời tiết, nhạc, lời bài hát, visualiser, ghi chú, hẹn giờ, ảnh.
@@ -119,7 +119,7 @@ bỏ qua và vì sao.
 
 | Phím | Việc |
 | --- | --- |
-| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard) |
+| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard, `*` tệp gần đây) |
 | Mod+V | Lịch sử clipboard |
 | Mod+S | Bảng hệ thống (âm thanh, mạng…) |
 | Mod+D | Dashboard |

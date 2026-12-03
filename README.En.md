@@ -32,7 +32,7 @@ English and 中文.
   other one's edge swaps them), icons magnify on hover, drag to reorder pinned apps, window counts.
 - **Panels**: dashboard (overview, media with a spinning disc + equalizer ring, lyrics, system
   equalizer, performance, weather), control centre (brightness, per-app volume, Wi-Fi, Bluetooth,
-  notifications), launcher (apps, calculator, commands, clipboard, emoji), AI chat (Ollama, Claude
+  notifications), launcher (apps, calculator, commands, clipboard, emoji, recent files), AI chat (Ollama, Claude
   Code, Codex CLI), wallpaper picker (images and videos), power menu.
 - **Desktop widgets**: clock (several faces), calendar, resources (CPU/GPU/VRAM/RAM/several
   disks/network — each tile its own style, drag to reorder), weather, music, lyrics, visualiser,
@@ -124,7 +124,7 @@ which were skipped and why.
 
 | Key | Action |
 | --- | --- |
-| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard) |
+| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard, `*` recent files) |
 | Mod+V | Clipboard history |
 | Mod+S | System panel (sound, network…) |
 | Mod+D | Dashboard |

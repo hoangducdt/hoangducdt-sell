@@ -135,3 +135,4 @@
 - [x] `5.19.1` Đổi đầu ra âm thanh nhanh + OSD báo thiết bị (2026-12-03) → `docs/5.19.1-output-switch-osd.md`
 - [x] `5.19.2` Chọn profile card âm thanh (BT A2DP/HFP…) trong popup (2026-12-03) → `docs/5.19.2-card-profiles.md`
 - [x] `5.20` Màn mờ dần trước khi tự khoá (2026-12-03) → `docs/5.20-dim-before-lock.md`
+- [x] `5.21` Launcher: tệp gần đây (tiền tố `*`) (2026-12-03) → `docs/5.21-recent-files.md`
