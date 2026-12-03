@@ -63,3 +63,10 @@ test("scan: the newest capture stays (niri's notification shows it), earlier one
     assert.deepEqual(fs.readdirSync(d).sort(), ["other.png", "sell-scan-3.png"]);
     fs.rmSync(d, { recursive: true });
 });
+
+test("scan: zbarimg's Latin-1 guess on UTF-8 bytes is undone; real Latin-1 / plain text kept", () => {
+    assert.deepEqual(S.result("qr", 0, "láº§n 2: xin chÃ\u00a0o\n"), { ok: true, text: "lần 2: xin chào" });
+    assert.deepEqual(S.result("qr", 0, "second\nä½\u00a0å¥½\n"), { ok: true, text: "second\n你好" });
+    assert.deepEqual(S.result("qr", 0, "café\n"), { ok: true, text: "café" });    // é alone is not UTF-8
+    assert.deepEqual(S.result("qr", 0, "lần\n"), { ok: true, text: "lần" });      // already decoded
+});
