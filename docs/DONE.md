@@ -120,5 +120,6 @@
 - [x] `5.6` Vuốt để dọn thông báo popup (2026-12-03) → `docs/5.6-swipe-notifications.md`
 - [x] `5.7` Cuộn chuột có quán tính (2026-12-03) → `docs/5.7-smooth-wheel.md`
 - [x] `5.8` Luật thông báo + tự Không làm phiền (2026-12-03) → `docs/5.8-notification-rules.md`
+- [x] `5.9` Chế độ chơi game bật tay (2026-12-03) → `docs/5.9-game-mode.md`
 - [x] `5.10` Chip giữ màn hình sáng trên bar (2026-12-03) → `docs/5.10-caffeine-chip.md`
 - [x] `5.13` Đổi đơn vị trong launcher + sửa dấu thập phân theo locale (2026-12-03) → `docs/5.13-unit-conversion.md`
