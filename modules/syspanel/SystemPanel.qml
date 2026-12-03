@@ -197,6 +197,15 @@ PanelWindow {
                     }
                     QuickToggle {
                         Layout.fillWidth: true
+                        visible: Network.vpns.length > 0
+                        icon: "vpn_lock"
+                        label: "VPN"
+                        sublabel: Network.vpnBusy ? I18n.tr("Đang kết nối…") : Network.vpnError ? Network.vpnError : Network.activeVpn ? Network.activeVpn.name : I18n.tr("Tắt")
+                        checked: !!Network.activeVpn
+                        onToggled: Network.toggleVpn()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
                         icon: "nightlight"
                         label: I18n.tr("Ánh sáng đêm")
                         sublabel: NightLight.enabled ? (NightLight.mode === "always" ? I18n.tr("Luôn bật") : I18n.tr("Theo lịch")) : I18n.tr("Tắt")

@@ -151,15 +151,46 @@ Singleton {
 
     // The cards (ethernet / Wi-Fi) and the default route: the network in the panel's centre is the
     // one the Internet goes through (a cable and a Wi-Fi both up: the lower route metric)
+    // VPN profiles (NetworkManager vpn / wireguard): one tap in the system panel brings them up / down
+    property var vpns: []              // [{ name, uuid, type, active }]
+    readonly property var activeVpn: vpns.find(v => v.active) ?? null
+    property string preferredVpn: ""   // the last one brought up (this session)
+    property var vpnQueue: []
+    property string vpnError: ""       // nmcli's last line when bringing one up / down failed
+    readonly property bool vpnBusy: vpnProc.running
+    function toggleVpn(): void {
+        if (vpnProc.running) return;
+        vpnError = "";
+        if (!activeVpn && vpns.length) preferredVpn = (vpns.find(v => v.uuid === preferredVpn) ?? vpns[0]).uuid;
+        vpnQueue = Nm.vpnToggle(vpns, preferredVpn);
+        runVpnQueue();
+    }
+    function runVpnQueue(): void {
+        if (!vpnQueue.length) { refresh(); return; }
+        vpnProc.command = vpnQueue[0];
+        vpnQueue = vpnQueue.slice(1);
+        vpnProc.running = true;
+    }
+    Process {
+        id: vpnProc
+        stderr: StdioCollector { id: vpnErr }
+        onExited: code => {
+            if (code !== 0) { root.vpnError = vpnErr.text.trim().split("\n").pop() || "nmcli: " + code; root.vpnQueue = []; }
+            root.runVpnQueue();
+        }
+    }
+
     property var devices: []           // [{ dev, type: ethernet|wifi|other, via (other: nmcli type), connected, conn }]
     property var primary: null         // one of `devices`, or null
     readonly property string wifiSsid: devices.find(d => d.type === "wifi" && d.connected)?.conn ?? ""
     Process {
         id: devProc
 
-        command: ["sh", "-c", "nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device; echo @@; ip -o route show default 2>/dev/null"]
+        command: ["sh", "-c", "nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device; echo @@; ip -o route show default 2>/dev/null; echo @@VPN; nmcli -t -f NAME,UUID,TYPE,ACTIVE connection show"]
         stdout: StdioCollector {
             onStreamFinished: {
+                const v = text.indexOf("@@VPN");
+                root.vpns = v >= 0 ? Nm.parseVpns(text.slice(v + 5)) : [];
                 const at = text.indexOf("@@");
                 root.devices = Nm.parseDevices(text.slice(0, Math.max(0, at)));
                 root.primary = Nm.primaryDevice(root.devices, text.slice(at + 2));

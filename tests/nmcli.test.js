@@ -53,3 +53,23 @@ test("parseSavedWifi: profiles (uuid, name) by their real SSID", () => {
     assert.equal(N.savedUuid(s, "Nhà"), "");
     assert.deepEqual(N.parseSavedWifi(""), []);
 });
+
+test("parseVpns: VPN and WireGuard profiles from `nmcli -t -f NAME,UUID,TYPE,ACTIVE connection show`", () => {
+    const N = require("../lib/nmcli.js");
+    const text = "Wired:baad-1:802-3-ethernet:yes\nOffice\\: HQ:aaaa-2:vpn:no\nwg-home:bbbb-3:wireguard:yes\ndocker0:cccc-4:bridge:yes\n";
+    assert.deepEqual(N.parseVpns(text), [
+        { name: "Office: HQ", uuid: "aaaa-2", type: "vpn", active: false },
+        { name: "wg-home", uuid: "bbbb-3", type: "wireguard", active: true }
+    ]);
+    assert.deepEqual(N.parseVpns(""), []);
+});
+
+test("vpnToggle: any up → take them all down; none up → bring up the preferred one (else the first); uuids only", () => {
+    const N = require("../lib/nmcli.js");
+    const vpns = [{ name: "a", uuid: "u1", active: false }, { name: "b", uuid: "u2", active: true }];
+    assert.deepEqual(N.vpnToggle(vpns, ""), [["nmcli", "connection", "down", "uuid", "u2"]]);
+    const off = vpns.map(v => Object.assign({}, v, { active: false }));
+    assert.deepEqual(N.vpnToggle(off, "u2"), [["nmcli", "-w", "30", "connection", "up", "uuid", "u2"]]);
+    assert.deepEqual(N.vpnToggle(off, "gone"), [["nmcli", "-w", "30", "connection", "up", "uuid", "u1"]]);
+    assert.deepEqual(N.vpnToggle([], ""), []);
+});
