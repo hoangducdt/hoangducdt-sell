@@ -21,10 +21,17 @@ StyledRect {
 
     implicitWidth: 400
     implicitHeight: content.implicitHeight + Theme.padding.large * 2
+    // On the drawer's own surface, as the other panels' content (no card of its own); a critical one
+    // keeps its colour; under another toast: a thin line between them
+    property bool divider: false
     radius: Theme.rounding.large
-    color: critical ? Theme.colors.m3errorContainer : Theme.tint(Theme.colors.m3surfaceContainerHigh)
-    border.width: Theme.border.width
-    border.color: Qt.alpha(Theme.colors.m3onSurface, Theme.border.opacity)
+    color: critical ? Theme.colors.m3errorContainer : "transparent"
+    Rectangle {
+        visible: root.divider && !root.critical
+        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: Theme.padding.large; rightMargin: Theme.padding.large }
+        height: 1
+        color: Theme.colors.m3outlineVariant
+    }
 
     // Slide in from the right (transform, since the layout owns x)
     property bool shownIn: false

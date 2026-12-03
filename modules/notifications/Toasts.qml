@@ -65,7 +65,10 @@ PanelWindow {
                 // newest nearest the screen edge it grows from
                 model: win.pos.bottom ? Notifs.toasts : Notifs.toasts.slice().reverse()
 
-                NotificationCard {}
+                NotificationCard {
+                    required property int index
+                    divider: index > 0
+                }
             }
         }
     }
