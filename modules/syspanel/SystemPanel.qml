@@ -166,6 +166,30 @@ PanelWindow {
                     }
                 }
 
+                // Peripherals' batteries (mouse, headset…), only when there are any
+                Flow {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && Battery.peripherals.length > 0
+                    spacing: Theme.spacing.small
+                    Repeater {
+                        model: Battery.peripherals
+                        StyledRect {
+                            required property var modelData
+                            implicitWidth: pr.implicitWidth + Theme.padding.large * 2
+                            implicitHeight: 32
+                            radius: Theme.rounding.full
+                            color: modelData.level <= 0.15 ? Qt.alpha(Theme.colors.m3error, 0.25) : Theme.colors.m3surfaceContainerHigh
+                            Row {
+                                id: pr
+                                anchors.centerIn: parent
+                                spacing: Theme.spacing.small
+                                MaterialIcon { icon: parent.parent.modelData.icon; font.pixelSize: 18; color: Theme.colors.m3onSurface; anchors.verticalCenter: parent.verticalCenter }
+                                StyledText { text: parent.parent.modelData.name + "  " + Math.round(parent.parent.modelData.level * 100) + "%"; size: "small"; color: Theme.colors.m3onSurface; anchors.verticalCenter: parent.verticalCenter }
+                            }
+                        }
+                    }
+                }
+
                 // Quick toggles
                 GridLayout {
                     Layout.fillWidth: true

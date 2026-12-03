@@ -30,3 +30,34 @@ test("eta: minutes / hours, none when unknown", () => {
     assert.equal(B.eta(45 * 60), "45 ph");
     assert.equal(B.eta(2 * 3600 + 5 * 60), "2 g 05 ph");
 });
+
+test("peripherals: mice, keyboards, headsets… with a level; the laptop battery, mains and level-less ones left out", () => {
+    const B = require("../lib/battery.js");
+    const list = B.peripherals([
+        { key: "/m", kind: "Mouse", name: "MX Master", percentage: 0.45 },
+        { key: "/h", kind: "Headset", name: "WH-1000", percentage: 80 },
+        { key: "/b", kind: "Battery", name: "BAT0", percentage: 0.9 },
+        { key: "/ac", kind: "LinePower", name: "AC", percentage: 0 },
+        { key: "/k", kind: "Keyboard", name: "K380", percentage: 0 }
+    ]);
+    assert.deepEqual(list, [
+        { key: "/m", name: "MX Master", icon: "mouse", level: 0.45 },
+        { key: "/h", name: "WH-1000", icon: "headphones", level: 0.8 }
+    ]);
+});
+
+test("peripheralWarn: once per device when it crosses 15 % / 5 %; the first reading never warns", () => {
+    const B = require("../lib/battery.js");
+    let r = B.peripheralWarn({}, [{ key: "/m", name: "Mouse", level: 0.12 }]);
+    assert.deepEqual(r.warn, []);
+    r = B.peripheralWarn(r.next, [{ key: "/m", name: "Mouse", level: 0.2 }]);
+    r = B.peripheralWarn(r.next, [{ key: "/m", name: "Mouse", level: 0.14 }]);
+    assert.deepEqual(r.warn, [{ name: "Mouse", level: 0.14, kind: "low" }]);
+    r = B.peripheralWarn(r.next, [{ key: "/m", name: "Mouse", level: 0.13 }]);
+    assert.deepEqual(r.warn, []);
+    r = B.peripheralWarn(r.next, [{ key: "/m", name: "Mouse", level: 0.04 }]);
+    assert.equal(r.warn[0].kind, "critical");
+    // a device that went away is forgotten (it starts fresh when it comes back)
+    r = B.peripheralWarn(r.next, []);
+    assert.deepEqual(r.next, {});
+});

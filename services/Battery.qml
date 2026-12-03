@@ -30,4 +30,20 @@ Singleton {
         notifier.running = true;
     }
     Process { id: notifier }
+
+    // Peripherals with a battery (mouse, keyboard, headset…: UPower devices) — system panel row, and
+    // the same low / critical warnings once per crossing. Event-driven (UPower D-Bus), no polling.
+    readonly property var peripherals: B.peripherals(UPower.devices.values.filter(d => d.ready && !d.isLaptopBattery).map(d => ({
+        key: d.nativePath, kind: UPowerDeviceType.toString(d.type), name: d.model, percentage: d.percentage
+    })))
+    property var peripheralLevels: ({})
+    onPeripheralsChanged: {
+        const r = B.peripheralWarn(peripheralLevels, peripherals);
+        peripheralLevels = r.next;
+        const w = r.warn[0];
+        if (!w || notifier.running) return;
+        notifier.command = ["notify-send", "-a", "sell", "-u", w.kind === "critical" ? "critical" : "normal", "-i", "battery-caution",
+            I18n.tr("Pin %1 yếu (%2%)").replace("%1", w.name).replace("%2", Math.round(w.level * 100)), I18n.tr("Nên sạc thiết bị này.")];
+        notifier.running = true;
+    }
 }
