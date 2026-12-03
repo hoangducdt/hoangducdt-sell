@@ -12,9 +12,10 @@ import "../../lib/fuzzy.js" as Fz
 import "../../lib/styles.js" as Styles
 import "../../lib/launcher.js" as L
 import "../../lib/wallpaper.js" as W
+import "../../lib/recentfiles.js" as Rf
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
-// ";" clipboard · ":" emoji · "?" web search · "/" lists the prefixes.
+// ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
 // Empty search: views (all / recent / pinned / categories), list or grid, right click = app menu.
 PanelWindow {
     id: win
@@ -118,6 +119,14 @@ PanelWindow {
                 run: () => Wallpaper.set(f, []) }));
         if (mode === "web")
             return term ? webRows(term) : [{ title: I18n.tr("Gõ nội dung cần tìm sau dấu ?"), subtitle: I18n.tr("Mặc định: ") + (L.ENGINES.find(e => e.id === engine)?.label ?? "Google"), icon: "travel_explore", keep: true, run: () => {} }];
+        if (mode === "files") {
+            const hits = Fz.rank(term, RecentFiles.list, f => [f.name, f.dir], () => 0).slice(0, 50);
+            if (hits.length === 0)
+                return [{ title: RecentFiles.list.length ? I18n.tr("Không có kết quả") : I18n.tr("Chưa có tệp nào được mở gần đây"),
+                          subtitle: I18n.tr("Danh sách do các ứng dụng ghi (recently-used.xbel)"), icon: "history", keep: true, run: () => {} }];
+            return hits.map(f => ({ title: f.name, subtitle: f.dir + "  ·  " + Qt.formatDateTime(new Date(f.time), "dd/MM/yyyy hh:mm"),
+                                    icon: Rf.iconFor(f.mime), folder: f.path, run: () => RecentFiles.open(f.path) }));
+        }
         if (mode === "emoji") {
             Emoji.ensure();
             const q = term.trim().toLowerCase();
@@ -195,10 +204,14 @@ PanelWindow {
         sel = 0;
         search.text = ShellState.launcherPrefix;
         ShellState.launcherPrefix = "";
+        if (mode === "files") RecentFiles.ensure();   // (re-read: the mode may not change)
         Clipboard.refresh();               // (the list also feeds other views' results)
         Qt.callLater(() => search.field.forceActiveFocus());
     }
-    onModeChanged: if (mode === "clipboard") Clipboard.refresh()
+    onModeChanged: {
+        if (mode === "clipboard") Clipboard.refresh();
+        else if (mode === "files") RecentFiles.ensure();
+    }
     Binding { target: Clipboard; property: "viewing"; value: win.open && win.mode === "clipboard" }
     property bool resetSelection: true
     onResultsChanged: Qt.callLater(() => {
@@ -267,6 +280,12 @@ PanelWindow {
                     else if (win.useGrid && e.key === Qt.Key_Left && search.field.cursorPosition === 0) { win.move("left"); e.accepted = true; }
                     else if (e.key === Qt.Key_Tab && win.browsing) { win.cycleView(1); e.accepted = true; }
                     else if (e.key === Qt.Key_Backtab && win.browsing) { win.cycleView(-1); e.accepted = true; }
+                    else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && ctrl && win.results[win.sel]?.folder) {
+                        const f = win.results[win.sel].folder;   // recent file: open its folder
+                        win.close();
+                        RecentFiles.openFolder(f);
+                        e.accepted = true;
+                    }
                     else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && (e.modifiers & Qt.ShiftModifier)) { win.openMenu(win.sel); e.accepted = true; }
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { win.activate(win.sel); e.accepted = true; }
                     else if (e.key === Qt.Key_Menu) { win.openMenu(win.sel); e.accepted = true; }
