@@ -35,7 +35,9 @@ ColumnLayout {
         return o.end > o.start ? f(o.start) + "–" + f(o.end) : f(o.start);
     }
     Component.onCompleted: Events.ensure()
-    onVisibleChanged: if (visible) { Events.ensure(); picked = new Date(); }   // (a reopened dashboard shows today)
+    // a view shown again (a panel's window hides without changing `visible`: panels call this)
+    function reopen(): void { Events.ensure(); picked = new Date(); }
+    onVisibleChanged: if (visible) reopen()
 
     spacing: Theme.spacing.small
 
