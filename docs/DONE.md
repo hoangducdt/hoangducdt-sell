@@ -122,4 +122,5 @@
 - [x] `5.8` Luật thông báo + tự Không làm phiền (2026-12-03) → `docs/5.8-notification-rules.md`
 - [x] `5.9` Chế độ chơi game bật tay (2026-12-03) → `docs/5.9-game-mode.md`
 - [x] `5.10` Chip giữ màn hình sáng trên bar (2026-12-03) → `docs/5.10-caffeine-chip.md`
+- [x] `5.12` Chọn màu gốc trong các màu nổi của hình nền (2026-12-03) → `docs/5.12-wallpaper-source-colour.md`
 - [x] `5.13` Đổi đơn vị trong launcher + sửa dấu thập phân theo locale (2026-12-03) → `docs/5.13-unit-conversion.md`
