@@ -87,6 +87,10 @@ PanelWindow {
         for (const f of ["default", "classic", "stacked", "badge"])
             list.push({ title: I18n.tr("Đồng hồ: ") + f, subtitle: I18n.tr("Kiểu đồng hồ trên bar"), icon: "schedule",
                         run: () => Config.set("bar.clock.face", f) });
+        if (Screenshot.canQr)
+            list.push({ title: I18n.tr("Quét mã QR trên màn hình"), subtitle: I18n.tr("Chọn vùng → copy nội dung (zbarimg)"), icon: "qr_code_scanner", run: () => Screenshot.later("qr") });
+        if (Screenshot.canOcr)
+            list.push({ title: I18n.tr("Nhận dạng chữ trên màn hình (OCR)"), subtitle: I18n.tr("Chọn vùng → copy chữ (tesseract)"), icon: "document_scanner", run: () => Screenshot.later("ocr") });
         list.push({ title: I18n.tr("Chat với AI"), subtitle: I18n.tr("Mở trợ lý AI"), icon: "smart_toy", run: () => ShellState.toggle("ai", "") });
         list.push({ title: "Settings", subtitle: I18n.tr("Cài đặt shell và hệ thống"), icon: "settings", run: () => ShellState.settingsOpen = true });
         list.push({ title: I18n.tr("Công cụ nhanh"), subtitle: I18n.tr("Máy tính, ghi chú, hẹn giờ, tài nguyên, vẽ"), icon: "construction", run: () => ShellState.toggle("quickactions", "") });

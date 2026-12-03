@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../lib/scan.js" as Scan
 
 // Uses niri's built-in screenshot tools (saved to its screenshot dir + clipboard).
 Singleton {
@@ -26,6 +27,7 @@ Singleton {
             else if (root.pending === "screen") root.screen();
             else if (root.pending === "window") root.window();
             else if (root.pending === "color") root.pickColor();
+            else if (root.pending === "qr" || root.pending === "ocr") root.scan(root.pending);
             root.pending = "";
         }
     }
@@ -63,6 +65,60 @@ Singleton {
                 if (l.length < 2) { root.pickCb = null; return; }
                 root.frozenScreen = l[0];
                 root.frozen = l[1];
+            }
+        }
+    }
+
+    // QR / OCR on a region (lib/scan.js): niri's region UI saves to our file; its event starts the
+    // reader; the text goes to the clipboard + a notification. Offered only when the tool exists.
+    property bool canQr: false
+    property bool canOcr: false
+    Process {
+        running: true
+        command: Scan.TOOLS_ARGV
+        stdout: StdioCollector {
+            onStreamFinished: { const t = Scan.tools(text); root.canQr = t.qr; root.canOcr = t.ocr; }
+        }
+    }
+    property string scanMode: ""
+    property string scanFile: ""
+    property int scanSeq: 0
+    function scan(mode: string): void {
+        if (mode !== "qr" && mode !== "ocr") return;
+        if (!(mode === "qr" ? canQr : canOcr)) {
+            Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Chưa cài %1").arg(mode === "qr" ? "zbar (zbarimg)" : "tesseract")]);
+            return;
+        }
+        scanMode = mode;
+        scanFile = Scan.capturePath(Paths.runtimeDir, ++scanSeq);
+        scanExpire.restart();
+        Niri.action(...Scan.captureArgv(scanFile));
+    }
+    // Esc in niri's UI sends nothing: forget the request after a while
+    Timer { id: scanExpire; interval: 120000; onTriggered: { root.scanMode = ""; root.scanFile = ""; } }
+    Connections {
+        target: Niri
+        function onScreenshotCaptured(path: string): void {
+            if (!root.scanFile || path !== root.scanFile || reader.running) return;
+            scanExpire.stop();
+            reader.mode = root.scanMode;
+            reader.command = Scan.readArgv(root.scanMode, path);
+            root.scanMode = "";
+            root.scanFile = "";
+            reader.running = true;
+        }
+    }
+    Process {
+        id: reader
+        property string mode: "qr"
+        stdout: StdioCollector { id: readOut }
+        onExited: code => {
+            const r = Scan.result(mode, code, readOut.text);
+            if (r.ok) {
+                Quickshell.execDetached(["wl-copy", "--", r.text]);
+                Quickshell.execDetached(["notify-send", "-a", "sell", mode === "qr" ? I18n.tr("Đã copy nội dung mã QR") : I18n.tr("Đã copy chữ nhận dạng"), Scan.preview(r.text, 200)]);
+            } else {
+                Quickshell.execDetached(["notify-send", "-a", "sell", r.reason === "none" ? (mode === "qr" ? I18n.tr("Không thấy mã QR / mã vạch") : I18n.tr("Không nhận ra chữ nào")) : I18n.tr("Không đọc được ảnh chụp")]);
             }
         }
     }

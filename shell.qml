@@ -123,6 +123,8 @@ ShellRoot {
         function screen(): void { Screenshot.screen(); }
         function window(): void { Screenshot.window(); }
         function color(): void { Screenshot.pickColor(); }
+        function qr(): void { Screenshot.scan("qr"); }
+        function ocr(): void { Screenshot.scan("ocr"); }
     }
 
     IpcHandler {

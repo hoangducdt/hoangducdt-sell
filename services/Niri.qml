@@ -11,6 +11,8 @@ Singleton {
 
     readonly property bool available: !!Quickshell.env("NIRI_SOCKET")
     property var state: N.create()
+    // a screenshot was taken (path "" = only copied to the clipboard)
+    signal screenshotCaptured(string path)
 
     readonly property var workspaces: state.workspaces
     // the output of the focused workspace ("" before niri answered)
@@ -71,8 +73,10 @@ Singleton {
             onRead: line => {
                 restart.failures = 0;
                 const ev = N.parseLine(line);
-                if (ev)
-                    root.state = N.apply(root.state, ev);
+                if (!ev) return;
+                root.state = N.apply(root.state, ev);
+                const shot = N.screenshotPath(ev);
+                if (shot !== null) root.screenshotCaptured(shot);
             }
         }
         onExited: (code, status) => {
