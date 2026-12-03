@@ -26,7 +26,7 @@ test("strings are escaped and numbers clamped", () => {
 });
 
 test("layoutKdl: gaps, rings, radius, csd, column centering", () => {
-    assert.doesNotMatch(N.layoutKdl({}), /layout \{|prefer-no-csd|geometry-corner-radius/);   // (only the dialog rule)
+    assert.doesNotMatch(N.layoutKdl({}), /layout \{|prefer-no-csd/);   // (only the dialog rule and the default radius)
     const l = N.layoutKdl({ gaps: 8, focusRing: { width: 3 }, border: { off: true }, radius: 12, preferNoCsd: true, centerColumn: "on-overflow", defaultWidth: 0.5 });
     assert.ok(l.includes("gaps 8"));
     assert.ok(/focus-ring \{\s*width 3/.test(l));
@@ -206,4 +206,13 @@ test("stripFlag removes every occurrence of the flag from the user's file, comme
     const c = N.stripFlag(USER, "layout.preferNoCsd", K);
     assert.equal(N.userFlags(c, K.parse)["layout.preferNoCsd"], undefined);
     assert.equal(N.stripFlag("layout { gaps 4; }\n", "input.touchpad.tap", K), "layout { gaps 4; }\n");
+});
+
+// windows are rounded by default, like the rest of the shell; 0 in Settings turns it off (written
+// too: the dotfiles' rules.kdl rounds every window, the shell's rule comes after it)
+test("layoutKdl: rounded windows by default (DEFAULT_RADIUS); radius 0 is written to turn it off", () => {
+    assert.ok(N.DEFAULT_RADIUS > 0);
+    assert.match(N.layoutKdl({}), new RegExp(`geometry-corner-radius ${N.DEFAULT_RADIUS}\n    clip-to-geometry true`));
+    assert.match(N.layoutKdl({ radius: 0 }), /geometry-corner-radius 0\n    clip-to-geometry false/);
+    assert.match(N.layoutKdl({ radius: 20 }), /geometry-corner-radius 20/);
 });

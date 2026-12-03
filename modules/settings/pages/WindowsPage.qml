@@ -5,6 +5,7 @@ import qs.theme
 import qs.services
 import qs.components
 import ".."
+import "../../../lib/niriconf.js" as N
 
 // niri window layout → ~/.config/niri/sell-layout.kdl.
 ColumnLayout {
@@ -30,7 +31,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "rounded_corner"; title: I18n.tr("Bo góc cửa sổ")
-                ValueSlider { from: 0; to: 24; stepSize: 1; suffix: " px"; value: page.g("radius", 0); onMoved: v => page.s("radius", Math.round(v)) }
+                ValueSlider { from: 0; to: 24; stepSize: 1; suffix: " px"; value: page.g("radius", N.DEFAULT_RADIUS); onMoved: v => page.s("radius", Math.round(v)) }
             }
             SettingRow {
                 icon: "view_column"; title: I18n.tr("Độ rộng cột mặc định")
