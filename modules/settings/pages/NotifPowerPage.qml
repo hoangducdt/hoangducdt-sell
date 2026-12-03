@@ -180,11 +180,11 @@ ColumnLayout {
                 SettingRow {
                     required property var modelData
                     required property int index
-                    readonly property int left: Notifs.minutesLeft(modelData)
+                    readonly property int minsLeft: Notifs.minutesLeft(modelData)
                     icon: modelData.action === "drop" ? "delete_sweep" : modelData.action === "show" ? "notification_important" : "notifications_off"
                     title: (modelData.app || I18n.tr("Mọi ứng dụng")) + (modelData.match ? " · “" + modelData.match + "”" : "")
                     description: (modelData.action === "drop" ? I18n.tr("Bỏ hẳn, không lưu lịch sử") : modelData.action === "show" ? I18n.tr("Luôn hiện, kể cả khi Không làm phiền") : I18n.tr("Tắt popup và âm báo, vẫn lưu lịch sử"))
-                                 + (left > 0 ? " · " + (left >= 120 ? I18n.tr("còn %1 giờ").replace("%1", Math.round(left / 60)) : I18n.tr("còn %1 phút").replace("%1", left)) : "")
+                                 + (minsLeft > 0 ? " · " + (minsLeft >= 120 ? I18n.tr("còn %1 giờ").replace("%1", Math.round(minsLeft / 60)) : I18n.tr("còn %1 phút").replace("%1", minsLeft)) : "")
                     IconButton { icon: "delete"; onClicked: Notifs.removeRule(index) }
                 }
             }
