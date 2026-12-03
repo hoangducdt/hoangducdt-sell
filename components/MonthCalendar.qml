@@ -35,7 +35,7 @@ ColumnLayout {
         return o.end > o.start ? f(o.start) + "–" + f(o.end) : f(o.start);
     }
     Component.onCompleted: Events.ensure()
-    onVisibleChanged: if (visible) Events.ensure()
+    onVisibleChanged: if (visible) { Events.ensure(); picked = new Date(); }   // (a reopened dashboard shows today)
 
     spacing: Theme.spacing.small
 
@@ -110,8 +110,9 @@ ColumnLayout {
                 required property var modelData
                 Layout.fillWidth: true
                 spacing: Theme.spacing.small
-                Rectangle { Layout.preferredWidth: 3; Layout.fillHeight: true; radius: 1; color: Theme.colors.m3tertiary }
+                Rectangle { Layout.preferredWidth: 3; Layout.preferredHeight: evCol.implicitHeight; radius: 1; color: Theme.colors.m3tertiary }
                 ColumnLayout {
+                    id: evCol
                     Layout.fillWidth: true
                     spacing: 0
                     StyledText { Layout.fillWidth: true; text: parent.parent.modelData.title || I18n.tr("(không tên)"); size: "small"; elide: Text.ElideRight }
