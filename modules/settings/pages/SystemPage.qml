@@ -54,6 +54,10 @@ ColumnLayout {
                 StyledSwitch { checked: Updates.enabled; onToggled: Config.set("updates.check", checked) }
             }
             SettingRow {
+                icon: "usb"; title: I18n.tr("Báo khi cắm ổ USB / thẻ nhớ"); description: I18n.tr("Thông báo có nút Mở; gắn, mở, tháo ổ ở Bảng hệ thống")
+                StyledSwitch { checked: Config.get("drives.notify", true); onToggled: Config.set("drives.notify", checked) }
+            }
+            SettingRow {
                 icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")
                 StyledSwitch { checked: SysTime.ntp; onToggled: SysTime.setNtp(checked) }
             }

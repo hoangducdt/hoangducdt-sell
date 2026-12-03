@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import "../lib/drives.js" as D
 import "../lib/proc.js" as P
 
@@ -74,11 +75,25 @@ Singleton {
         command: D.LIST_ARGV
         stdout: StdioCollector {
             onStreamFinished: {
-                root.volumes = D.parse(text);
+                const next = D.parse(text);
+                const fresh = root.listed ? D.added(root.volumes, next) : [];   // (not the drives present at login)
+                root.volumes = next;
                 root.listed = true;
+                if (fresh.length && !notice.running && Config.get("drives.notify", true)) {
+                    notice.vol = fresh[0];
+                    notice.command = D.noticeArgv(fresh[0], I18n.tr("Hoàng Đức Sell"), I18n.tr("Đã cắm ổ"), I18n.tr("Mở"));
+                    notice.running = true;
+                }
             }
         }
         onExited: if (root.again) { root.again = false; running = true; }
+    }
+
+    // "a drive was plugged in": Open mounts it (if needed) and opens it
+    Process {
+        id: notice
+        property var vol: null
+        stdout: StdioCollector { onStreamFinished: if (text.trim() === "open" && notice.vol) root.open(root.volumes.find(x => x.path === notice.vol.path) ?? notice.vol) }
     }
 
     // a burst of udisks signals (one per interface/partition) → one listing

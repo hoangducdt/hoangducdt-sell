@@ -66,3 +66,16 @@ test("drives: udisks D-Bus lines that mean 'devices or mounts changed'", () => {
     assert.ok(D.isChange("/org/freedesktop/UDisks2/block_devices/sdc1: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.UDisks2.Filesystem', {'MountPoints': <[b'/run/media/u/X']>}, @as [])"));
     assert.ok(!D.isChange("/org/freedesktop/UDisks2/drives/X: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.UDisks2.Drive.Ata', {'SmartUpdated': <uint64 1>}, @as [])"));
 });
+
+test("drives: the 'plugged in' notice — name in the text, one 'open' action, no shell", () => {
+    const a = D.noticeArgv({ path: "/dev/sdc1", disk: "/dev/sdc", name: "PHOTOS", size: 16e9, fstype: "vfat" }, "Sell", "Đã cắm ổ", "Mở");
+    assert.equal(a[0], "notify-send");
+    assert.ok(a.includes("open=Mở"));
+    assert.ok(a.includes("Đã cắm ổ"));
+    assert.ok(a.some(x => /PHOTOS/.test(x)));
+    assert.equal(a[a.indexOf("-a") + 1], "Sell");
+});
+
+test("drives: notify setting defaults to on", () => {
+    assert.equal(require("../lib/defaults.js").DEFAULTS.drives.notify, true);
+});
