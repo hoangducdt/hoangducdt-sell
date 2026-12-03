@@ -129,3 +129,4 @@
 - [x] `5.8.1` Sửa luật thông báo trong Cài đặt (2026-12-03) → `docs/5.8.1-notification-rules-ui.md`
 - [x] `5.8.2` Tắt tiếng app 1 giờ ngay trong lịch sử thông báo (2026-12-03) → `docs/5.8.2-mute-app-from-history.md`
 - [x] `5.15` WallColors nhớ yêu cầu lúc đang chạy (2026-12-03) → `docs/5.15-wallcolors-rerun.md`
+- [x] `5.16` Chế độ máy bay (2026-12-03) → `docs/5.16-airplane-mode.md`
