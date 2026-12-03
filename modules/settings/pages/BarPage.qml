@@ -16,7 +16,7 @@ ColumnLayout {
     // (the battery module only where there is a laptop battery)
     readonly property var available: ["actions", "workspaces", "focus", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon"]
         .concat(Battery.present ? ["battery"] : []).concat(["control", "settings", "power"])
-    readonly property var names: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / dùng mic, camera"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên (CPU/RAM)"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn") })
+    readonly property var names: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên (CPU/RAM)"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn") })
     readonly property var groups: sc.get("modules", ({}))
 
     function setGroup(side: string, list: var): void {
