@@ -25,7 +25,7 @@ mindmap
       Equalizer · Cava · Weather · SysInfo
       Battery · Brightness · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds · Paths
+      ShellState · I18n · Sounds · Paths · Privacy
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
@@ -57,7 +57,7 @@ mindmap
 flowchart TD
     subgraph IN["Đầu vào"]
         U["Chuột / phím / IPC qs ipc call"]
-        N["niri: sự kiện workspace, cửa sổ, output"]
+        N["niri: sự kiện workspace, cửa sổ, output, screencast"]
         SYS["Hệ thống: PipeWire, NetworkManager, BlueZ, MPRIS, UPower, logind, fcitx5 D-Bus"]
         NET["Mạng: thời tiết, lời bài hát, AI"]
         CFG["~/.config/hoangducdt/config.json"]
