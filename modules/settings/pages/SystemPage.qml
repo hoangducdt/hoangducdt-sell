@@ -69,6 +69,29 @@ ColumnLayout {
                     onPicked: v => Config.set("time.hour12", v)
                 }
             }
+            // local calendars (.ics folders): events on the dashboard / desktop calendar
+            SettingRow {
+                icon: "event"; title: I18n.tr("Lịch cục bộ (.ics)")
+                description: I18n.tr("Sự kiện hiện trên lịch ở dashboard và desktop; chỉ đọc tệp, không đồng bộ mạng. Đã đọc: %1 sự kiện").arg(Events.events.length)
+                Chip {
+                    text: I18n.tr("Thêm thư mục"); icon: "create_new_folder"
+                    enabled: !FilePicker.busy
+                    onClicked: FilePicker.pick({ folder: true, start: "~" }, p => {
+                        const list = Config.get("calendar.paths", []);
+                        if (p && list.indexOf(p) < 0) Config.set("calendar.paths", list.concat([p]));
+                    })
+                }
+            }
+            Repeater {
+                model: Config.get("calendar.paths", [])
+                SettingRow {
+                    id: calDir
+                    required property string modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "folder"; title: modelData
+                    IconButton { icon: "close"; padding: 4; onClicked: Config.set("calendar.paths", L.togglePin(Config.get("calendar.paths", []), calDir.modelData)) }
+                }
+            }
         }
         ColumnLayout {
             Layout.fillWidth: true
