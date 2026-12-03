@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.components
+import "../lib/idledim.js" as D
 
 // Screen off (and optional suspend) after inactivity. Respects app idle-inhibitors
 // and, optionally, playing media. `caffeine` keeps the screen on manually.
@@ -18,14 +19,24 @@ Singleton {
     readonly property int screenOff: Config.get("idle.screenOffMinutes", 10)
     readonly property int suspendAfter: Config.get("idle.suspendMinutes", 0)
 
-    // Dim first: `dimSeconds` before the screens turn off, fade to dark;
-    // any input cancels it (the idle monitor resets).
+    // Dim first: `dimSeconds` before the screens turn off — or before the shell locks itself
+    // (idle.lockMinutes, modules/lock/Lock.qml) — fade to dark; any input cancels it (the idle
+    // monitor resets). lib/idledim.js
     readonly property int dimSeconds: Config.get("idle.dimSeconds", 30)
-    readonly property bool dimming: dimMon.isIdle && dimMon.enabled
+    readonly property int lockAfter: Config.get("idle.lockMinutes", 0)
+    readonly property bool dimming: (dimMon.isIdle && dimMon.enabled) || (lockDimMon.isIdle && lockDimMon.enabled)
     IdleWatch {
         id: dimMon
-        enabled: root.active && root.screenOff > 0 && root.dimSeconds > 0 && root.screenOff * 60 > root.dimSeconds
-        timeout: Math.max(1, root.screenOff * 60 - root.dimSeconds)
+        readonly property int at: D.dimAt(root.screenOff, root.dimSeconds)
+        enabled: root.active && at > 0
+        timeout: Math.max(1, at)
+        respectInhibitors: true
+    }
+    IdleWatch {
+        id: lockDimMon
+        readonly property int at: D.dimAt(root.lockAfter, root.dimSeconds)
+        enabled: root.active && !ShellState.locked && at > 0
+        timeout: Math.max(1, at)
         respectInhibitors: true
     }
     // dimming or off: the video wallpaper stops first (lib/wallpaper.js videoPaused)

@@ -238,7 +238,7 @@ ColumnLayout {
                 ValueSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); value: Config.get("idle.screenOffMinutes", 10); onMoved: v => Config.set("idle.screenOffMinutes", Math.round(v)) }
             }
             SettingRow {
-                icon: "brightness_low"; title: I18n.tr("Làm tối trước khi tắt màn hình"); description: I18n.tr("0 = không làm tối")
+                icon: "brightness_low"; title: I18n.tr("Làm tối trước khi tắt màn hình hoặc khoá"); description: I18n.tr("0 = không làm tối")
                 ValueSlider { from: 0; to: 120; stepSize: 5; suffix: " s"; value: Config.get("idle.dimSeconds", 30); onMoved: v => Config.set("idle.dimSeconds", Math.round(v)) }
             }
             SettingRow {
