@@ -53,12 +53,12 @@ ColumnLayout {
             SectionTitle { text: "Viền" }
             SettingRow {
                 icon: "crop_square"; title: I18n.tr("Viền focus (focus ring)")
-                ValueSlider { enabled: !page.g("focusRing.off", false); from: 1; to: 8; stepSize: 1; suffix: " px"; value: page.g("focusRing.width", 4); onMoved: v => page.s("focusRing.width", Math.round(v)) }
+                ValueSlider { enabled: !page.g("focusRing.off", false); from: 1; to: 8; stepSize: 1; suffix: " px"; value: page.g("focusRing.width", N.DEFAULT_RING_WIDTH); onMoved: v => page.s("focusRing.width", Math.round(v)) }
                 StyledSwitch { checked: !page.g("focusRing.off", false); onToggled: page.s("focusRing.off", !checked) }
             }
             SettingRow {
                 icon: "border_outer"; title: I18n.tr("Viền cửa sổ (border)")
-                ValueSlider { enabled: !page.g("border.off", true); from: 1; to: 8; stepSize: 1; suffix: " px"; value: page.g("border.width", 2); onMoved: v => page.s("border.width", Math.round(v)) }
+                ValueSlider { enabled: !page.g("border.off", true); from: 1; to: 8; stepSize: 1; suffix: " px"; value: page.g("border.width", N.DEFAULT_RING_WIDTH); onMoved: v => page.s("border.width", Math.round(v)) }
                 StyledSwitch { checked: !page.g("border.off", true); onToggled: page.s("border.off", !checked) }
             }
             SettingRow {

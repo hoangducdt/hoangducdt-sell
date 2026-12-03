@@ -26,7 +26,7 @@ test("strings are escaped and numbers clamped", () => {
 });
 
 test("layoutKdl: gaps, rings, radius, csd, column centering", () => {
-    assert.doesNotMatch(N.layoutKdl({}), /layout \{|prefer-no-csd/);   // (only the dialog rule and the default radius)
+    assert.doesNotMatch(N.layoutKdl({}), /gaps|prefer-no-csd|border/);   // (the dialog rule, the default radius and ring width)
     const l = N.layoutKdl({ gaps: 8, focusRing: { width: 3 }, border: { off: true }, radius: 12, preferNoCsd: true, centerColumn: "on-overflow", defaultWidth: 0.5 });
     assert.ok(l.includes("gaps 8"));
     assert.ok(/focus-ring \{\s*width 3/.test(l));
@@ -46,7 +46,7 @@ test("cursor theme/size go to a top-level cursor block", () => {
 test("rings: off=false emits `on` so an earlier `off` in the user's config is overridden", () => {
     const l = N.layoutKdl({ border: { off: false, width: 2 }, focusRing: { off: false } });
     assert.ok(/border \{\s*on\s*width 2\s*\}/.test(l));
-    assert.ok(/focus-ring \{\s*on\s*\}/.test(l));
+    assert.ok(/focus-ring \{\s*on\s*width 2\s*\}/.test(l));
 });
 
 test("non-numeric values are skipped, never written as null", () => {
@@ -215,4 +215,14 @@ test("layoutKdl: rounded windows by default (DEFAULT_RADIUS); radius 0 is writte
     assert.match(N.layoutKdl({}), new RegExp(`geometry-corner-radius ${N.DEFAULT_RADIUS}\n    clip-to-geometry true`));
     assert.match(N.layoutKdl({ radius: 0 }), /geometry-corner-radius 0\n    clip-to-geometry false/);
     assert.match(N.layoutKdl({ radius: 20 }), /geometry-corner-radius 20/);
+});
+
+// a thin focus ring by default (niri's own is 4 px: heavy next to the shell's thin outlines)
+test("layoutKdl: focus ring DEFAULT_RING_WIDTH px unless set; border too when switched on", () => {
+    assert.ok(N.DEFAULT_RING_WIDTH > 0 && N.DEFAULT_RING_WIDTH < 4);
+    assert.match(N.layoutKdl({}), new RegExp(`focus-ring \\{\\n        width ${N.DEFAULT_RING_WIDTH}\\n    \\}`));
+    assert.match(N.layoutKdl({ focusRing: { width: 5 } }), /focus-ring \{\n        width 5/);
+    assert.match(N.layoutKdl({ focusRing: { off: true } }), /focus-ring \{\n        off\n    \}/);
+    assert.match(N.layoutKdl({ border: { off: false } }), new RegExp(`border \\{\\n        on\\n        width ${N.DEFAULT_RING_WIDTH}`));
+    assert.doesNotMatch(N.layoutKdl({}), /border \{/);
 });
