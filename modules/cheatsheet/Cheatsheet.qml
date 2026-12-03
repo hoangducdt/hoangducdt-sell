@@ -116,6 +116,7 @@ PanelWindow {
 
                 ListView {
                     id: list
+                    SmoothWheel { view: list }
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true

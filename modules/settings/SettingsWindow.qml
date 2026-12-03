@@ -206,6 +206,7 @@ PanelWindow {
             // Scrolls when the pages don't fit (short screens).
             Flickable {
                 id: railFlick
+                SmoothWheel { view: railFlick }
                 anchors.fill: parent
                 anchors.margins: Theme.padding.large
                 contentHeight: railCol.implicitHeight
@@ -302,6 +303,7 @@ PanelWindow {
             // Search results (while typing)
             Flickable {
                 id: resFlick
+                SmoothWheel { view: resFlick }
                 visible: search.text.trim() !== ""
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -345,6 +347,7 @@ PanelWindow {
             // Page
             Flickable {
                 id: flick
+                SmoothWheel { view: flick }
                 visible: !resFlick.visible
                 Layout.fillWidth: true
                 Layout.fillHeight: true

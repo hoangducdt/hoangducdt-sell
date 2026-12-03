@@ -71,6 +71,8 @@ PanelWindow {
 
 
         Flickable {
+            id: sysFlick
+            SmoothWheel { view: sysFlick }
             anchors.fill: parent
             anchors.margins: Theme.padding.large
             contentHeight: content.implicitHeight

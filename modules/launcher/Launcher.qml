@@ -315,6 +315,7 @@ PanelWindow {
 
             ListView {
                 id: list
+                SmoothWheel { view: list }
 
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(contentHeight, 8 * 58)
