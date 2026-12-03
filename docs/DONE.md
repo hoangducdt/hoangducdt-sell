@@ -140,3 +140,4 @@
 - [x] `5.24.1` Đọc lịch `.ics` cục bộ (logic thuần) (2026-12-03) → `docs/5.24.1-ics-parser.md`
 - [x] `5.24.2` Sự kiện lịch `.ics` trên lịch tháng (2026-12-03) → `docs/5.24.2-calendar-events.md`
 - [x] `5.24.3` Cài đặt thư mục lịch `.ics` (2026-12-03) → `docs/5.24.3-calendar-settings.md`
+- [x] `5.25` Thống kê thời gian dùng ứng dụng (2026-12-03) → `docs/5.25-app-usage.md`
