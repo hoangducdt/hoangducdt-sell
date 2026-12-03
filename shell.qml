@@ -38,7 +38,7 @@ ShellRoot {
         ThemeExport.init();
         Clipboard.refresh();
         // Instantiate background services.
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active];
     }
 
     Background {}
@@ -157,6 +157,12 @@ ShellRoot {
     IpcHandler {
         target: "nightlight"
         function toggle(): void { NightLight.toggle(); }
+    }
+
+    IpcHandler {
+        target: "gamemode"
+        function toggle(): void { GameMode.toggle(); }
+        function status(): string { return JSON.stringify({ active: GameMode.active, state: GameMode.state }); }
     }
 
     IpcHandler {

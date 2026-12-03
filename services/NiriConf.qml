@@ -70,7 +70,7 @@ Singleton {
         onFileChanged: reload()
         onLoaded: { try { root.radiusExclude = R.shapeExcludes(R.parse(text(), Kdl.parse)); } catch (e) { root.radiusExclude = []; } }
     }
-    readonly property string layoutText: N.layoutKdl(Object.assign({ hotCornersOff: true }, layoutCfg, { radiusExclude: radiusExclude }))   // (last: never taken from config/presets) || "// sell: no layout overrides\n"
+    readonly property string layoutText: N.layoutKdl(Object.assign({ hotCornersOff: true }, layoutCfg, { radiusExclude: radiusExclude, animationsOff: GameMode.active }))   // (last: never taken from config/presets) || "// sell: no layout overrides\n"
     property string writtenInput: ""
     property string writtenLayout: ""
     onInputTextChanged: writeLater.restart()

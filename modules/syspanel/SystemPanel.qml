@@ -254,6 +254,14 @@ PanelWindow {
                     }
                     QuickToggle {
                         Layout.fillWidth: true
+                        icon: "sports_esports"
+                        label: I18n.tr("Chơi game")
+                        sublabel: GameMode.active ? I18n.tr("Im lặng, hiệu năng, tắt hiệu ứng") : I18n.tr("Tắt")
+                        checked: GameMode.active
+                        onToggled: GameMode.toggle()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
                         visible: PowerProfile.available
                         icon: PowerProfile.icon(PowerProfile.current)
                         label: I18n.tr("Năng lượng")
