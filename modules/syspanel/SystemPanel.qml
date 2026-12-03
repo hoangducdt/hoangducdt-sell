@@ -163,6 +163,52 @@ PanelWindow {
                     }
                 }
 
+                // Removable drives (USB / SD), only when one is plugged in
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && Drives.volumes.length > 0
+                    spacing: 2
+                    Repeater {
+                        model: Drives.volumes
+                        StyledRect {
+                            id: drv
+                            required property var modelData
+                            readonly property bool working: Drives.busy === modelData.path || Drives.busy === modelData.disk
+                            Layout.fillWidth: true
+                            implicitHeight: 48
+                            radius: Theme.rounding.normal
+                            color: Theme.colors.m3surfaceContainerHigh
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Theme.padding.normal
+                                anchors.rightMargin: Theme.padding.small
+                                spacing: Theme.spacing.small
+                                MaterialIcon { icon: drv.modelData.disk.indexOf("/dev/mmcblk") === 0 ? "sd_card" : "usb"; font.pixelSize: 20; color: Theme.colors.m3primary }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    StyledText { Layout.fillWidth: true; text: drv.modelData.name; elide: Text.ElideRight }
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: drv.working ? I18n.tr("Đang xử lý…")
+                                              : Si.formatBytes(drv.modelData.size) + " · " + drv.modelData.fstype + " · " + (drv.modelData.mount || I18n.tr("chưa gắn"))
+                                        size: "small"; color: Theme.colors.m3onSurfaceVariant; elide: Text.ElideMiddle
+                                    }
+                                }
+                                IconButton { icon: "folder_open"; padding: 6; disabled: drv.working; onClicked: { win.close(); Drives.open(drv.modelData); } }
+                                IconButton { visible: !!drv.modelData.mount; icon: "link_off"; padding: 6; disabled: drv.working; onClicked: Drives.unmount(drv.modelData) }
+                                IconButton { icon: "eject"; padding: 6; disabled: drv.working; onClicked: Drives.eject(drv.modelData) }
+                            }
+                        }
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: Drives.error !== ""
+                        text: Drives.error
+                        size: "small"; color: Theme.colors.m3error; wrapMode: Text.Wrap
+                    }
+                }
+
                 // Quick toggles
                 GridLayout {
                     Layout.fillWidth: true
