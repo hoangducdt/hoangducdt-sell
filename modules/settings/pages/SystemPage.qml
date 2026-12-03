@@ -72,7 +72,7 @@ ColumnLayout {
             // local calendars (.ics folders): events on the dashboard / desktop calendar
             SettingRow {
                 icon: "event"; title: I18n.tr("Lịch cục bộ (.ics)")
-                description: I18n.tr("Sự kiện hiện trên lịch ở dashboard và desktop; chỉ đọc tệp, không đồng bộ mạng. Đã đọc: %1 sự kiện").arg(Events.events.length)
+                description: I18n.tr("Sự kiện hiện trên lịch ở dashboard và desktop; chỉ đọc tệp, không đồng bộ mạng") + " · " + I18n.tr("đã đọc %1 sự kiện").arg(Events.events.length)
                 Chip {
                     text: I18n.tr("Thêm thư mục"); icon: "create_new_folder"
                     enabled: !FilePicker.busy
