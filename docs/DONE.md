@@ -142,3 +142,4 @@
 - [x] `5.24.3` Cài đặt thư mục lịch `.ics` (2026-12-03) → `docs/5.24.3-calendar-settings.md`
 - [x] `5.25` Thống kê thời gian dùng ứng dụng (2026-12-03) → `docs/5.25-app-usage.md`
 - [x] `5.26` Tạo mã QR / mã vạch (Công cụ nhanh) (2026-12-03) → `docs/5.26-qr-barcode.md`
+- [x] `5.27` Cài đặt: thu gọn / mở rộng nhóm thanh bên và mục trong trang (2026-12-03) → `docs/5.27-settings-collapse.md`
