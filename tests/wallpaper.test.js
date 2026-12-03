@@ -186,3 +186,10 @@ test("currentFor/applyTo: per-screen wallpaper under the monitor's key", () => {
   assert.equal(W.currentFor(st, "DP-2", "LG A 1"), "/b.jpg");
   assert.equal(W.currentFor(st, "DP-1"), "/b.jpg");   // (no key: current)
 });
+
+test("wall colours: after a batch — go on when it worked; a failed one is retried once if a request came while it ran", () => {
+    assert.equal(W.colorsNext(0, false), true);
+    assert.equal(W.colorsNext(0, true), true);
+    assert.equal(W.colorsNext(1, false), false);
+    assert.equal(W.colorsNext(1, true), true);
+});

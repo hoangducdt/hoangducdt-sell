@@ -15,8 +15,12 @@ Singleton {
     readonly property bool busy: proc.running
 
     // Start sampling a little after startup, or right away when the picker asks.
+    // asked while a batch runs: remembered, so a failed batch is tried again (lib/wallpaper.js colorsNext)
+    property bool pending: false
     function ensure(): void {
-        if (loaded && !proc.running) startBatch();
+        if (!loaded) return;
+        if (proc.running) pending = true;
+        else startBatch();
     }
 
     function startBatch(): void {
@@ -69,8 +73,10 @@ Singleton {
         }
         onExited: code => {
             stdinEnabled = true;
-            // Continue with the next batch unless the script itself failed.
-            if (code === 0) next.start();
+            // Continue with the next batch unless the script itself failed (then once more when asked meanwhile).
+            const again = W.colorsNext(code, root.pending);
+            root.pending = false;
+            if (again) next.start();
         }
     }
     Timer { id: next; interval: 500; onTriggered: root.startBatch() }
