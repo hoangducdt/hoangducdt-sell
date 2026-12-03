@@ -47,6 +47,22 @@ ColumnLayout {
                     icon: grp.open ? "expand_less" : "expand_more"; padding: 0
                     onClicked: { const e = Object.assign({}, histRoot.expanded); e[grp.modelData.key] = !grp.open; histRoot.expanded = e; }
                 }
+                // mute this app for an hour (a rule: Settings → Notifications → Per app lists it); again = unmute
+                Item {
+                    id: mute
+                    readonly property int idx: Notifs.appMuteRule(grp.modelData.app, Notifs.rules)
+                    readonly property int minsLeft: idx >= 0 ? Notifs.minutesLeft(Notifs.activeRules(Notifs.rules)[idx]) : 0
+                    visible: false
+                }
+                StyledText {
+                    visible: mute.idx >= 0
+                    text: mute.minsLeft > 0 ? I18n.tr("Đã tắt tiếng · còn %1 phút").replace("%1", mute.minsLeft) : I18n.tr("Đã tắt tiếng")
+                    size: "small"; color: Theme.colors.m3onSurfaceVariant
+                }
+                IconButton {
+                    icon: mute.idx >= 0 ? "notifications_paused" : "notifications_off"; toggled: mute.idx >= 0; padding: 0
+                    onClicked: Notifs.toggleMuteFor(grp.modelData.app, 60)
+                }
                 IconButton { icon: "close"; padding: 0; onClicked: { for (const it of grp.modelData.items) Notifs.removeHistory(it.id); } }
             }
             Repeater {

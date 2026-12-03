@@ -153,3 +153,15 @@ test("rules editor: removeRule by its place in the cleaned list; minutesLeft", (
     assert.equal(N.minutesLeft({ until: 1000 + 30001 }, 1000), 1);
     assert.equal(N.minutesLeft({ app: "a" }, 1000), 0);
 });
+
+test("history: muteRuleFor finds the app's own mute rule (app only, not expired); toggleMuteFor adds it for N minutes, or takes it away", () => {
+    const now = 1000;
+    const rules = [{ app: "Slack", match: "x", action: "mute" }, { app: "Discord", action: "drop" }, { app: "discord", action: "mute", until: now + 60000 }];
+    assert.equal(N.muteRuleFor(rules, "Discord", now), 2);
+    assert.equal(N.muteRuleFor(rules, "Slack", now), -1);           // one with text is not "the app muted"
+    assert.equal(N.muteRuleFor(rules, "Discord", now + 60000), -1); // expired
+    // on: first, for 60 minutes; off: just that rule goes
+    assert.deepEqual(N.toggleMuteFor([], "Spotify", 60, now), [{ app: "Spotify", action: "mute", until: now + 3600000 }]);
+    assert.deepEqual(N.toggleMuteFor(rules, "DISCORD", 60, now), rules.slice(0, 2));
+    assert.equal(N.toggleMuteFor([], "  ", 60, now), null);
+});

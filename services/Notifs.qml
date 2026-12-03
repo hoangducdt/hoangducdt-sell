@@ -29,6 +29,9 @@ Singleton {
     function activeRules(list: var): var { return Nf.cleanRules(list, Date.now()); }
     function addRule(input: var): bool { const r = Nf.addRule(rules, input, Date.now()); if (!r) return false; Config.set("notifications.rules", r); return true; }
     function removeRule(index: int): void { Config.set("notifications.rules", Nf.removeRule(rules, index, Date.now())); }
+    // history: the app muted for a while (lib/notifs.js toggleMuteFor) — -1 when not
+    function appMuteRule(app: string, list: var): int { return Nf.muteRuleFor(list, app, Date.now()); }
+    function toggleMuteFor(app: string, minutes: int): void { const r = Nf.toggleMuteFor(rules, app, minutes, Date.now()); if (r) Config.set("notifications.rules", r); }
     function minutesLeft(rule: var): int { return Nf.minutesLeft(rule, Date.now()); }
     property var toasts: []
     property var history: []
