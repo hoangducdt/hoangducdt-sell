@@ -9,6 +9,7 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
+import "../../lib/sysinfo.js" as Si
 
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 PanelWindow {
@@ -115,7 +116,7 @@ PanelWindow {
 
                 // Back header for detail pages
                 RowLayout {
-                    visible: win.page === "wifi" || win.page === "bluetooth"
+                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings"
                     IconButton { icon: "arrow_back"; padding: 6; onClicked: win.page = "main" }
                     StyledText { text: I18n.tr("Quay lại"); color: Theme.colors.m3onSurfaceVariant }
                 }
@@ -278,6 +279,8 @@ PanelWindow {
                         sublabel: Recorder.available ? (Recorder.recording ? I18n.tr("Đang quay…") : I18n.tr("Toàn màn hình")) : I18n.tr("Cần wf-recorder")
                         checked: Recorder.recording
                         onToggled: { if (!Recorder.available) return; if (!Recorder.recording) ShellState.close(); Recorder.toggle("screen"); }
+                        hasDetails: Recorder.available
+                        onDetails: { Recorder.listRecordings(); win.page = "recordings"; }
                     }
                     QuickToggle {
                         Layout.fillWidth: true
@@ -292,6 +295,50 @@ PanelWindow {
                 NotificationHistory {
                     Layout.fillWidth: true
                     visible: win.page === "notifs"
+                }
+
+                // Recordings (the screen recorder's folder), newest first: open one, or the folder
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "recordings"
+                    spacing: Theme.spacing.small
+                    RowLayout {
+                        Layout.fillWidth: true
+                        StyledText { Layout.fillWidth: true; text: I18n.tr("Bản ghi màn hình"); size: "larger"; font.weight: Font.DemiBold }
+                        Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: { win.close(); Quickshell.execDetached(["xdg-open", Recorder.recordingsDir]); } }
+                    }
+                    StyledText {
+                        visible: Recorder.recordings.length === 0
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.topMargin: Theme.spacing.large
+                        text: I18n.tr("Chưa có bản ghi nào")
+                        color: Theme.colors.m3onSurfaceVariant
+                    }
+                    Repeater {
+                        model: Recorder.recordings
+                        StyledRect {
+                            id: recRow
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: 52
+                            radius: Theme.rounding.normal
+                            color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Theme.padding.normal
+                                anchors.rightMargin: Theme.padding.normal
+                                spacing: Theme.spacing.normal
+                                MaterialIcon { icon: "movie"; font.pixelSize: 22; color: Theme.colors.m3primary }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    StyledText { Layout.fillWidth: true; text: recRow.modelData.name; elide: Text.ElideMiddle; font.weight: Font.DemiBold }
+                                    StyledText { text: Qt.formatDateTime(new Date(recRow.modelData.time), "dd/MM/yyyy hh:mm") + " · " + Si.formatBytes(recRow.modelData.size); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                                }
+                            }
+                            StateLayer { radius: recRow.radius; onActivated: { win.close(); Quickshell.execDetached(["xdg-open", recRow.modelData.path]); } }
+                        }
+                    }
                 }
             }
         }

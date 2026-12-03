@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../lib/recordings.js" as Rec
 import "../lib/proc.js" as Proc
 
 // Screen recording with wf-recorder (preferred) or gpu-screen-recorder. Region via slurp.
@@ -35,6 +36,15 @@ Singleton {
         startedAt = Date.now();
         proc.running = true;
     }
+    // the files already recorded (lib/recordings.js), listed when the Quick settings page opens
+    readonly property string recordingsDir: videosDir + "/Recordings"
+    property var recordings: []
+    function listRecordings(): void { if (!lister.running) { lister.command = Rec.listArgv(recordingsDir); lister.running = true; } }
+    Process {
+        id: lister
+        stdout: StdioCollector { onStreamFinished: root.recordings = Rec.parse(text, 30) }
+    }
+
     function stop(): void { if (proc.running) proc.signal(2); }   // SIGINT → clean finalize
     function toggle(mode: string): void { recording ? stop() : start(mode || "screen"); }
 
