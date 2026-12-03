@@ -137,3 +137,4 @@
 - [x] `5.20` Màn mờ dần trước khi tự khoá (2026-12-03) → `docs/5.20-dim-before-lock.md`
 - [x] `5.21` Launcher: tệp gần đây (tiền tố `*`) (2026-12-03) → `docs/5.21-recent-files.md`
 - [x] `5.23` Điểm phát Wi-Fi (hotspot) (2026-12-03) → `docs/5.23-hotspot.md`
+- [x] `5.24.1` Đọc lịch `.ics` cục bộ (logic thuần) (2026-12-03) → `docs/5.24.1-ics-parser.md`
