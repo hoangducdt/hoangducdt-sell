@@ -125,3 +125,4 @@
 - [x] `5.11` Chào lần đầu + Có gì mới sau cập nhật (2026-12-03) → `docs/5.11-welcome-whats-new.md`
 - [x] `5.12` Chọn màu gốc trong các màu nổi của hình nền (2026-12-03) → `docs/5.12-wallpaper-source-colour.md`
 - [x] `5.13` Đổi đơn vị trong launcher + sửa dấu thập phân theo locale (2026-12-03) → `docs/5.13-unit-conversion.md`
+- [x] `5.14` Danh sách tiến trình + dừng có hỏi lại (2026-12-03) → `docs/5.14-process-list.md`
