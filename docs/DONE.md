@@ -71,7 +71,7 @@
 - [x] `4.4.18` Bớt chi phí GPU/RAM của panel và nền → `docs/4.4.18-render-cost.md`
 - [x] `4.4.19` Lỗi nhỏ còn lại (sell) → `docs/4.4.19-low-fixes.md`
 - [x] `4.4.20` Plymouth/SDDM: rollback và kiểm tra điều kiện → `docs/4.4.20-boot-login-checks.md`
-- [x] `4.5` Kiểm thử bằng chuột thật: Cài đặt, 4.13, Lotus, Áp dụng SDDM (laptop, whisper: cần người dùng) → `docs/4.5-manual-checks.md`
+- [x] `4.5` Kiểm thử bằng chuột thật: Cài đặt, 4.13, Lotus, Áp dụng SDDM, giọng nói (laptop: cần người dùng) → `docs/4.5-manual-checks.md`
 - [x] `4.6` CONTRIBUTING / SECURITY / README ba thứ tiếng → `docs/4.6-contributing-security.md`
 - [x] `4.8` Commit đứng tên người dùng, cả trên máy đám mây (git-guard) → `docs/4.8-git-guard.md`
 - [x] `3.18.1` Cài đặt bar riêng từng màn: lõi + bar → `docs/3.18.1-screen-cfg-bar.md`
