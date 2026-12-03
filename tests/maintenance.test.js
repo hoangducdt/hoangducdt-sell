@@ -23,6 +23,10 @@ test("maintenance: the commands run in a terminal that stays open; values are ar
     assert.deepEqual(r.slice(-4), ["/d/install.sh", "--restore", "20261203-101530", "--dry-run"]);
     assert.ok(!M.restoreCmd("kitty", "/d", "20261203-101530", false, "Enter").includes("--dry-run"));
     assert.throws(() => M.restoreCmd("kitty", "/d", "x; rm -rf ~", false, "Enter"));
+    // in the shell's language (the terminal's $LANG may differ); an unknown one is left out
+    assert.deepEqual(M.restoreCmd("kitty", "/d", "20261203-101530", true, "Enter", "vi").slice(-6), ["/d/install.sh", "--lang", "vi", "--restore", "20261203-101530", "--dry-run"]);
+    assert.ok(M.updateCmd("kitty", "/d", "Enter", "zh").includes("zh"));
+    assert.ok(!M.updateCmd("kitty", "/d", "Enter", "fr").includes("--lang"));
 });
 
 test("maintenance: restart goes through niri (the new shell gets the session's environment, outlives this one)", () => {

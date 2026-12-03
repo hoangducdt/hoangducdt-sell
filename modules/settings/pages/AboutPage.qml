@@ -78,7 +78,7 @@ ColumnLayout {
         visible: page.maint.dot !== ""
         icon: "system_update"; title: I18n.tr("Cập nhật")
         description: I18n.tr("Tải bản mới của bộ cài và shell, liên kết lại cấu hình, kiểm tra niri. Mở trong terminal (cần mật khẩu sudo).")
-        Chip { text: I18n.tr("Cập nhật"); icon: "download"; selected: true; onClicked: page.runInTerminal(Mt.updateCmd(Config.terminal(), page.maint.dot, page.closeText)) }
+        Chip { text: I18n.tr("Cập nhật"); icon: "download"; selected: true; onClicked: page.runInTerminal(Mt.updateCmd(Config.terminal(), page.maint.dot, page.closeText, I18n.lang)) }
     }
     SettingRow {
         visible: page.maint.dot === ""
@@ -109,7 +109,7 @@ ColumnLayout {
                 StyledText { text: runRow.modelData.label; font.family: Theme.monoFamily }
                 StyledText { Layout.fillWidth: true; visible: runRow.index === 0; text: I18n.tr("mới nhất"); size: "small"; color: Theme.colors.m3primary }
                 Item { Layout.fillWidth: runRow.index !== 0 }
-                Chip { text: I18n.tr("Xem trước"); icon: "visibility"; onClicked: page.runInTerminal(Mt.restoreCmd(Config.terminal(), page.maint.dot, runRow.modelData.id, true, page.closeText)) }
+                Chip { text: I18n.tr("Xem trước"); icon: "visibility"; onClicked: page.runInTerminal(Mt.restoreCmd(Config.terminal(), page.maint.dot, runRow.modelData.id, true, page.closeText, I18n.lang)) }
                 Chip {
                     readonly property bool asked: page.confirmRun === runRow.modelData.id
                     text: asked ? I18n.tr("Bấm lần nữa để khôi phục") : I18n.tr("Khôi phục")
@@ -118,7 +118,7 @@ ColumnLayout {
                     onClicked: {
                         if (!asked) { page.confirmRun = runRow.modelData.id; return; }
                         page.confirmRun = "";
-                        page.runInTerminal(Mt.restoreCmd(Config.terminal(), page.maint.dot, runRow.modelData.id, false, page.closeText));
+                        page.runInTerminal(Mt.restoreCmd(Config.terminal(), page.maint.dot, runRow.modelData.id, false, page.closeText, I18n.lang));
                     }
                 }
             }
