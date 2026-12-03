@@ -42,7 +42,7 @@ Singleton {
         function start(): void {
             if (!root.expr) return;
             forExpr = root.expr;
-            command = ["qalc", "-t", root.expr];
+            command = C.argv(root.expr);
             running = true;
         }
         onExited: if (forExpr !== root.expr) start()
