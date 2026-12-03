@@ -112,3 +112,4 @@
 - [x] `4.7` Độ bền, bảo mật & hiệu năng: phần LOW (R1–R5, giám sát A/C) `LOW` → `docs/4.7-hardening.md`
 - [x] `4.7.11` `/web`: chỉ nối tới địa chỉ đã kiểm (DNS rebinding) `LOW` → `docs/4.7.11-web-dns-rebinding.md`
 - [x] `4.15` Cài đặt → Giới thiệu: Bảo trì + cửa sổ bo góc mặc định → `docs/4.15-about-maintenance.md`
+- [x] `5.1` Bảng phím tắt dạng lớp phủ, có ô tìm (2026-12-03) → `docs/5.1-cheatsheet.md`

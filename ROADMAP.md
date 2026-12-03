@@ -27,6 +27,5 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `5.1` Bảng phím tắt dạng lớp phủ, có ô tìm → `docs/5.1-cheatsheet.md`
 - [ ] `5.0` Đề xuất tính năng (danh sách chờ người dùng chọn) → `docs/5.0-feature-ideas.md`
 - [ ] `4.13.1` Render loop basic thỉnh thoảng tụt nửa khung khi mở panel `LOW` → `docs/4.13.1-basic-loop-frame-drops.md`

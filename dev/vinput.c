@@ -11,6 +11,8 @@
 //                      Escape, ctrl+a, ctrl+shift+t, super+Tab, alt+F4 (US layout)
 //             t TEXT   type text (ASCII on the US layout; other characters are skipped with a warning)
 //   other:    w MS     wait MS milliseconds
+// Not for niri binds: niri hands virtual-keyboard keys straight to the focused window (Mod+D… never fire);
+// test a bind by calling the IPC it points to.
 // Example: vinput 4480 1080 m 1200 600 c w 300 t "hello" k Return
 // Careful: it acts on the real session in WAYLAND_DISPLAY — point it at a nested compositor for tests
 // that must not touch the user's desktop.
