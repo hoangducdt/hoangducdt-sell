@@ -19,7 +19,7 @@ mindmap
       lock · session · polkit
       desktop · widgets · wallpaper · background
       settings/pages
-      ai · syspanel · colorpick
+      ai · syspanel · colorpick · cheatsheet
     services/
       Niri · Audio · Network · Media
       Equalizer · Cava · Weather · SysInfo

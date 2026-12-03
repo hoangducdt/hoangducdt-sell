@@ -21,6 +21,7 @@ import "modules/network"
 import "modules/osd"
 import "modules/polkit"
 import "modules/bluetooth"
+import "modules/cheatsheet"
 import "modules/tray"
 import "modules/corners"
 import "modules/switcher"
@@ -61,6 +62,7 @@ ShellRoot {
     SystemPanel {}
     NetworkPopup {}
     SessionMenu {}
+    Cheatsheet {}
     PolkitDialog {}
     PairDialog {}
     SettingsWindow {}

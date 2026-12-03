@@ -27,6 +27,11 @@ ColumnLayout {
     spacing: Theme.spacing.small
     Component.onCompleted: NiriConf.checkIncludes()
 
+    Chip {
+        text: I18n.tr("Mở bảng phím tắt (Mod+/)")
+        icon: "keyboard"
+        onClicked: { ShellState.settingsOpen = false; ShellState.toggle("cheatsheet", ""); }
+    }
     SectionTitle { text: "Phím tắt của shell" }
     IncludeHint { file: "sell-binds.kdl" }
     StyledText {

@@ -75,6 +75,7 @@ PanelWindow {
             { title: I18n.tr("Lấy màu trên màn hình"), subtitle: I18n.tr("Copy mã hex"), icon: "colorize", run: () => Screenshot.later("color") },
             { title: NightLight.enabled ? I18n.tr("Tắt ánh sáng đêm") : I18n.tr("Bật ánh sáng đêm"), subtitle: "wlsunset", icon: "nightlight", run: () => NightLight.toggle() },
             { title: Idle.caffeine ? I18n.tr("Tắt giữ màn hình sáng") : I18n.tr("Giữ màn hình sáng"), subtitle: I18n.tr("Chặn tắt màn hình"), icon: "coffee", run: () => Idle.caffeine = !Idle.caffeine },
+            { title: I18n.tr("Bảng phím tắt"), subtitle: I18n.tr("Xem mọi phím tắt, có tìm kiếm (Mod+/)"), icon: "keyboard", run: () => ShellState.toggle("cheatsheet", "") },
             { title: I18n.tr("Menu nguồn"), subtitle: I18n.tr("Tắt máy, khởi động lại, ngủ, đăng xuất"), icon: "power_settings_new", run: () => ShellState.toggle("session", "") },
             { title: I18n.tr("Bảng hệ thống"), subtitle: I18n.tr("Âm lượng, độ sáng, wifi, bluetooth"), icon: "tune", run: () => ShellState.openSyspanel("main") },
             { title: "Reload shell", subtitle: I18n.tr("Nạp lại cấu hình"), icon: "refresh", run: () => Quickshell.reload(false) }
