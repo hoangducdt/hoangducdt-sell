@@ -4,8 +4,10 @@ import Quickshell
 import Quickshell.Io
 import qs.theme
 import qs.services
+import qs.config
 import qs.components
 import ".."
+import "../../../lib/maintenance.js" as Mt
 
 ColumnLayout {
     id: page
@@ -19,6 +21,10 @@ ColumnLayout {
         { cmd: "sensors", why: I18n.tr("Nhiệt độ CPU") }, { cmd: "secret-tool", why: I18n.tr("Lưu API key AI") }, { cmd: "curl", why: "AI chat" }
     ]
     property var found: ({})
+    // Bảo trì: the dotfiles installer (update / restore, run in a terminal) and the shell's restart
+    property var maint: ({ dot: "", runs: [] })
+    property string confirmRun: ""          // a restore asked once: the second click runs it
+    readonly property string closeText: I18n.tr("Xong — Enter để đóng cửa sổ này.")
 
     spacing: Theme.spacing.small
 
@@ -33,6 +39,15 @@ ColumnLayout {
             }
         }
     }
+
+    // where the installer is (its note, else ~/dotfiles) and the install runs that can be undone
+    Process {
+        id: maintProbe
+        running: true
+        command: ["sh", "-c", 'st="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/dot-dir"; d="$(cat "$st" 2>/dev/null)"; [ -x "$d/install.sh" ] || d="$HOME/dotfiles"; [ -x "$d/install.sh" ] && printf "dot\\t%s\\n" "$d"; for r in "$HOME"/.dotfiles-backup/*/manifest.tsv; do [ -f "$r" ] && printf "run\\t%s\\n" "$(basename "$(dirname "$r")")"; done; true']
+        stdout: StdioCollector { onStreamFinished: page.maint = Mt.parse(text) }
+    }
+    function runInTerminal(cmd) { Quickshell.execDetached(cmd); }
 
     StyledRect {
         Layout.fillWidth: true
@@ -49,6 +64,63 @@ ColumnLayout {
                 StyledText { text: I18n.tr("Hoàng Đức Sell"); size: "extraLarge"; font.weight: Font.Black; color: Theme.colors.m3onPrimaryContainer }
                 StyledText { text: "Desktop shell cho niri · Quickshell · AGPL-3.0"; color: Theme.colors.m3onPrimaryContainer }
                 StyledText { text: Quickshell.shellDir; size: "small"; color: Theme.colors.m3onPrimaryContainer }
+            }
+        }
+    }
+
+    SectionTitle { text: "Bảo trì" }
+    SettingRow {
+        icon: "restart_alt"; title: I18n.tr("Khởi động lại shell")
+        description: I18n.tr("Tắt rồi mở lại shell (sau khi cập nhật, hoặc khi shell chạy không bình thường). Cửa sổ của ứng dụng không bị đóng.")
+        Chip { text: I18n.tr("Khởi động lại"); icon: "restart_alt"; onClicked: page.runInTerminal(Mt.restartCmd(Paths.appName)) }
+    }
+    SettingRow {
+        visible: page.maint.dot !== ""
+        icon: "system_update"; title: I18n.tr("Cập nhật")
+        description: I18n.tr("Tải bản mới của bộ cài và shell, liên kết lại cấu hình, kiểm tra niri. Mở trong terminal (cần mật khẩu sudo).")
+        Chip { text: I18n.tr("Cập nhật"); icon: "download"; selected: true; onClicked: page.runInTerminal(Mt.updateCmd(Config.terminal(), page.maint.dot, page.closeText)) }
+    }
+    SettingRow {
+        visible: page.maint.dot === ""
+        icon: "system_update"; title: I18n.tr("Cập nhật")
+        description: I18n.tr("Không tìm thấy bộ cài hoangducdt-dot trên máy: cập nhật shell bằng git pull trong thư mục của shell.")
+    }
+    SettingRow {
+        visible: page.maint.dot !== ""
+        icon: "history"; title: I18n.tr("Khôi phục")
+        description: page.maint.runs.length ? I18n.tr("Hoàn tác một lần cài (mới nhất ở trên). Muốn lùi xa hơn: hoàn tác lần lượt từ mới đến cũ. Gói đã cài vẫn giữ.") : I18n.tr("Chưa có lần cài nào để hoàn tác.")
+    }
+    Repeater {
+        model: page.maint.dot !== "" ? page.maint.runs : []
+        StyledRect {
+            id: runRow
+            required property var modelData
+            required property int index
+            Layout.fillWidth: true
+            implicitHeight: 48
+            radius: Theme.rounding.small
+            color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.padding.normal
+                anchors.rightMargin: Theme.padding.normal
+                spacing: Theme.spacing.small
+                MaterialIcon { icon: "inventory_2"; color: Theme.colors.m3onSurfaceVariant }
+                StyledText { text: runRow.modelData.label; font.family: Theme.monoFamily }
+                StyledText { Layout.fillWidth: true; visible: runRow.index === 0; text: I18n.tr("mới nhất"); size: "small"; color: Theme.colors.m3primary }
+                Item { Layout.fillWidth: runRow.index !== 0 }
+                Chip { text: I18n.tr("Xem trước"); icon: "visibility"; onClicked: page.runInTerminal(Mt.restoreCmd(Config.terminal(), page.maint.dot, runRow.modelData.id, true, page.closeText)) }
+                Chip {
+                    readonly property bool asked: page.confirmRun === runRow.modelData.id
+                    text: asked ? I18n.tr("Bấm lần nữa để khôi phục") : I18n.tr("Khôi phục")
+                    icon: "undo"
+                    selected: asked
+                    onClicked: {
+                        if (!asked) { page.confirmRun = runRow.modelData.id; return; }
+                        page.confirmRun = "";
+                        page.runInTerminal(Mt.restoreCmd(Config.terminal(), page.maint.dot, runRow.modelData.id, false, page.closeText));
+                    }
+                }
             }
         }
     }
