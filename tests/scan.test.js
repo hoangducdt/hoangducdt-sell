@@ -22,13 +22,12 @@ test("scan: the capture goes to our own file in the runtime dir, region UI witho
     assert.equal(S.capturePath("/run/user/1000", 7), "/run/user/1000/sell-scan-7.png");
 });
 
-test("scan: the reader keeps the file an argument (no shell text) and removes it afterwards", () => {
+test("scan: the reader keeps the file an argument (no shell text)", () => {
     for (const mode of ["qr", "ocr"]) {
         const a = S.readArgv(mode, "/run/u/a b'$(x).png");
         assert.equal(a[0], "sh");
         assert.ok(!a[2].includes("a b'$(x)"), "path must not be spliced into the script");
         assert.equal(a[a.length - 1], "/run/u/a b'$(x).png");
-        assert.match(a[2], /rm -f/);
     }
     assert.match(S.readArgv("qr", "/f.png")[2], /zbarimg/);
     assert.match(S.readArgv("ocr", "/f.png")[2], /tesseract/);
@@ -51,4 +50,16 @@ test("scan: tesseract result — form feed and trailing spaces dropped, blank ru
 test("scan: notification preview is one line, cut at max chars", () => {
     assert.equal(S.preview("a\nb", 10), "a ⏎ b");
     assert.equal(S.preview("x".repeat(20), 10), "x".repeat(9) + "…");
+});
+
+test("scan: the newest capture stays (niri's notification shows it), earlier ones are removed", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), cp = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-scan-"));
+    for (const n of [1, 2, 3]) fs.writeFileSync(S.capturePath(d, n), "x");
+    fs.writeFileSync(path.join(d, "other.png"), "x");
+    const a = S.readArgv("qr", S.capturePath(d, 3));
+    const script = a[2].replace(/zbarimg[^;]*;/, "true;");    // no zbarimg needed for the cleanup
+    cp.spawnSync(a[0], [a[1], script].concat(a.slice(3)));
+    assert.deepEqual(fs.readdirSync(d).sort(), ["other.png", "sell-scan-3.png"]);
+    fs.rmSync(d, { recursive: true });
 });
