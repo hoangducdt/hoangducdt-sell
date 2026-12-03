@@ -28,4 +28,6 @@
 ## 4. Tối ưu & Kiểm định trước Release
 
 - [ ] `5.0` Đề xuất tính năng (danh sách chờ người dùng chọn) → `docs/5.0-feature-ideas.md`
+- [ ] `5.22.1` Ổ USB/SD trong Bảng hệ thống — chờ kiểm thật với USB → `docs/5.22.1-removable-drives.md`
+- [ ] `5.22.2` Thông báo khi cắm ổ — chờ kiểm thật với USB → `docs/5.22.2-drive-notice.md`
 - [ ] `4.13.1` Render loop basic thỉnh thoảng tụt nửa khung khi mở panel `LOW` → `docs/4.13.1-basic-loop-frame-drops.md`
