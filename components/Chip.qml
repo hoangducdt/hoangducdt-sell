@@ -10,6 +10,7 @@ StyledRect {
     property string text
     property string icon: ""
     property bool selected: false
+    property int badge: 0          // a count after the text (e.g. notifications); 0 = none
     signal clicked
 
     implicitHeight: 34
@@ -37,6 +38,18 @@ StyledRect {
             text: I18n.tr(root.text)
             color: root.selected ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurfaceVariant
             font.weight: root.selected ? Font.DemiBold : Font.Normal
+        }
+        StyledRect {
+            visible: root.badge > 0
+            implicitWidth: Math.max(18, cnt.implicitWidth + 8); implicitHeight: 18; radius: 9
+            color: root.selected ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3primary
+            StyledText {
+                id: cnt
+                anchors.centerIn: parent
+                text: root.badge > 99 ? "99+" : root.badge
+                size: "small"; font.weight: Font.Bold
+                color: root.selected ? Theme.tint(Theme.colors.m3secondaryContainer) : Theme.colors.m3onPrimary
+            }
         }
     }
 

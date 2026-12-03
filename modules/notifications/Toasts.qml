@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Wayland._BackgroundEffect
 import qs.config
 import qs.theme
 import qs.services
@@ -30,33 +31,25 @@ PanelWindow {
     WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
     exclusionMode: ExclusionMode.Ignore
 
-    // Attached to a corner (or the top/bottom centre) of the screen: notifications.position.
-    // The window is larger by the ear radius so the concave corners have room; only the panel
-    // takes input.
+    // Attached to a corner (or the top/bottom centre) of the screen: notifications.position. A
+    // full-screen window like the other drawers, so the panel joins the bar the same way (frame
+    // ears, or the liquid merge with a floating bar: EdgePanel needs screen coordinates for that);
+    // only the panel takes input.
     readonly property var pos: Nf.positionSpec(Config.get("notifications.position", "top-right"))
-    anchors {
-        top: win.pos.top
-        bottom: win.pos.bottom
-        left: win.pos.left
-        right: win.pos.right
-    }
-    readonly property var insets: Theme.attachFor(screen ? screen.name : "")
-    margins {
-        top: win.pos.top ? insets.top : 0
-        bottom: win.pos.bottom ? insets.bottom : 0
-        left: win.pos.left ? insets.left : 0
-        right: win.pos.right ? insets.right : 0
-    }
-    // room for the concave ears: one side in a corner, both sides when centred on an edge
-    implicitWidth: 400 + Theme.padding.normal * 2 + Theme.panelRadius * (pos.edges.length === 1 ? 2 : 1)
-    implicitHeight: column.implicitHeight + Theme.padding.normal * 2 + Theme.panelRadius + edge.clearTop + edge.clearBottom
+    anchors { top: true; bottom: true; left: true; right: true }
     mask: Region { item: edge.panel }
+    // Frosted like the other drawers when the theme is translucent (niri blurs behind it).
+    BackgroundEffect.blurRegion: edge.shown && Theme.transparency.enabled ? toastBlur : null
+    Region {
+        id: toastBlur
+        Region { regions: [edge.blurShape] }
+        Region { x: edge.stripX0; y: 0; width: Math.max(0, edge.stripX1 - edge.stripX0); height: edge.merging ? edge.clearTop : 0 }
+    }
 
     EdgePanel {
         id: edge
         edges: win.pos.edges
         from: win.pos.from
-        useInsets: false
         open: Notifs.toasts.length > 0
         padding: Theme.padding.normal
         panelWidth: 400 + Theme.padding.normal * 2

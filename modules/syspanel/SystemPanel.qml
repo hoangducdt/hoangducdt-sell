@@ -102,45 +102,14 @@ PanelWindow {
                     IconButton { icon: "power_settings_new"; type: "tonal"; padding: 6; onClicked: ShellState.toggle("session", "") }
                 }
 
-                // Control centre sub-tabs: notifications / system
-                StyledRect {
+                // Control centre sub-tabs: notifications / system (chips, as the network popup's tabs)
+                RowLayout {
                     visible: win.page === "main" || win.page === "notifs"
                     Layout.fillWidth: true
-                    implicitHeight: 40
-                    radius: Theme.rounding.full
-                    color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 4
-                        spacing: 4
-                        Repeater {
-                            model: [{ p: "notifs", t: I18n.tr("Thông báo"), i: "notifications" }, { p: "main", t: I18n.tr("Hệ thống"), i: "tune" }]
-                            StyledRect {
-                                id: tabBtn
-                                required property var modelData
-                                readonly property bool sel: win.page === modelData.p
-                                readonly property int badge: modelData.p === "notifs" ? Notifs.history.length : 0
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                radius: Theme.rounding.full
-                                color: sel ? Theme.colors.m3primary : "transparent"
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                                RowLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    MaterialIcon { icon: tabBtn.modelData.i; fill: tabBtn.sel ? 1 : 0; font.pixelSize: 17; color: tabBtn.sel ? Theme.colors.m3onPrimary : Theme.colors.m3onSurfaceVariant }
-                                    StyledText { text: tabBtn.modelData.t; font.weight: Font.DemiBold; color: tabBtn.sel ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface }
-                                    StyledRect {
-                                        visible: tabBtn.badge > 0
-                                        implicitWidth: Math.max(18, cnt.implicitWidth + 8); implicitHeight: 18; radius: 9
-                                        color: tabBtn.sel ? Theme.colors.m3onPrimary : Theme.colors.m3primary
-                                        StyledText { id: cnt; anchors.centerIn: parent; text: tabBtn.badge > 99 ? "99+" : tabBtn.badge; size: "small"; font.weight: Font.Bold; color: tabBtn.sel ? Theme.colors.m3primary : Theme.colors.m3onPrimary }
-                                    }
-                                }
-                                StateLayer { radius: tabBtn.radius; onActivated: { Sounds.play("tick"); win.page = tabBtn.modelData.p; } }
-                            }
-                        }
-                    }
+                    spacing: Theme.spacing.small
+                    Chip { text: I18n.tr("Thông báo"); icon: "notifications"; badge: Notifs.history.length; selected: win.page === "notifs"; onClicked: win.page = "notifs" }
+                    Chip { text: I18n.tr("Hệ thống"); icon: "tune"; selected: win.page === "main"; onClicked: win.page = "main" }
+                    Item { Layout.fillWidth: true }
                 }
 
                 // Back header for detail pages
