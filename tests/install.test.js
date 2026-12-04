@@ -165,3 +165,16 @@ test("install.sh update (--groups none): root helpers already installed but olde
         assert.doesNotMatch(r.stdout, /Trợ giúp hệ thống/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
+
+test("install.sh --uninstall: the root helpers and the polkit action go too (audit 3 R2#10)", () => {
+    const s = sandbox();
+    const sys = path.join(s.d, "sys"), lib = path.join(sys, "usr/lib/hoangducdt"), pol = path.join(sys, "usr/share/polkit-1/actions");
+    try {
+        fs.mkdirSync(lib, { recursive: true }); fs.mkdirSync(pol, { recursive: true });
+        for (const f of [path.join(lib, "sddm-install"), path.join(lib, "plymouth-video"), path.join(pol, "org.hoangducdt.sell.policy")]) fs.writeFileSync(f, "x");
+        const r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--uninstall"], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), SELL_SYSROOT: sys } });
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.ok(!fs.existsSync(lib), "helpers gone");
+        assert.ok(!fs.existsSync(path.join(pol, "org.hoangducdt.sell.policy")));
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});

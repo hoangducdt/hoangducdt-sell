@@ -81,6 +81,15 @@ if [ "$MODE" = uninstall ]; then
     strip_lines gtk3 "$cfg/gtk-3.0/gtk.css" '^@import url\("sell\.css"\);$'
     strip_lines gtk4 "$cfg/gtk-4.0/gtk.css" '^@import url\("sell\.css"\);$'
     strip_lines fish "$cfg/fish/config.fish" 'STARSHIP_CONFIG .*hoangducdt'
+    # the root helpers and their polkit action: nothing left that pkexec could still run (R2#10)
+    sys="${SELL_SYSROOT:-}"
+    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    for h in "${helpers[@]}"; do
+        [ -e "$h" ] || continue
+        say "Gỡ trợ giúp hệ thống của shell (/usr/lib/hoangducdt, polkit) — cần sudo"
+        run sudo rm -f -- "${helpers[@]}" && run sudo rmdir --ignore-fail-on-non-empty -- "$sys/usr/lib/hoangducdt" 2>/dev/null
+        break
+    done
     say "Xong. Các gói không bị gỡ; dữ liệu giữ ở ~/.config/hoangducdt, ~/.local/state/hoangducdt (bản sao lưu cấu hình: ~/.local/state/hoangducdt/*-backups)."
     say "Màn hình đăng nhập / khởi động của shell (nếu đã áp dụng): sudo bash $repo/scripts/sddm-install.sh restore ; sudo plymouth-set-default-theme -R bgrt"
     exit 0
