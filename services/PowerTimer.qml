@@ -16,6 +16,7 @@ Singleton {
     property bool warned: false
     property bool loaded: false
     readonly property bool active: plan !== null
+    readonly property bool paused: plan?.paused === true
     readonly property var current: plan ? actions.find(a => a.id === plan.action) ?? null : null
 
     function labelOf(id: string): string { const a = actions.find(x => x.id === id); return a ? I18n.tr(a.label) : id; }
@@ -29,6 +30,17 @@ Singleton {
         save();
         notify("normal", I18n.tr("Đã hẹn giờ: ") + labelOf(action), I18n.tr("Sau ") + Countdown.fmt(p.total) + I18n.tr(" — huỷ trong Công cụ nhanh → Hẹn giờ nguồn"));
         return true;
+    }
+    function pause(): void {
+        if (!plan || plan.paused) return;
+        plan = P.pause(plan, Date.now());
+        remaining = plan.left;
+        save();
+    }
+    function resume(): void {
+        if (!plan || !plan.paused) return;
+        plan = P.resume(plan, Date.now());
+        save();
     }
     function cancel(): void {
         if (!plan) return;

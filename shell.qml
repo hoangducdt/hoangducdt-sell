@@ -138,9 +138,11 @@ ShellRoot {
 
     IpcHandler {
         target: "powertimer"
-        // set <poweroff|reboot|lock|suspend> <minutes> · cancel · status · open (the Quick tools tab)
+        // set <poweroff|reboot|lock|suspend> <minutes> · pause · resume · cancel · status · open (the Quick tools tab)
         function set(action: string, minutes: string): string { return PowerTimer.set(action, parseFloat(minutes)) ? "ok" : "bad action or minutes (1…1440)"; }
         function cancel(): void { PowerTimer.cancel(); }
+        function pause(): void { PowerTimer.pause(); }
+        function resume(): void { PowerTimer.resume(); }
         // Quick tools open on the power timer tab
         function open(): void { ShellState.quickPower = true; if (ShellState.openPanel !== "quickactions") ShellState.toggle("quickactions", ""); }
         function status(): string { return JSON.stringify({ plan: PowerTimer.plan, remaining: PowerTimer.remaining }); }

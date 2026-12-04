@@ -65,3 +65,20 @@ test("a plan from minutesUntil fits within MAX_MINUTES", () => {
     const now = new Date(2026, 11, 4, 10, 20, 0).getTime();
     assert.ok(P.plan("poweroff", P.minutesUntil(10 * 60 + 20, now), now));
 });
+
+test("pause keeps the time left; resume moves the end time on; a paused plan never fires", () => {
+    const p = P.plan("poweroff", 10, 0);
+    const q = P.pause(p, 4 * 60 * 1000);
+    assert.equal(q.left, 6 * 60);
+    assert.equal(q.paused, true);
+    const far = P.step(q, 60 * 60 * 1000, false);            // an hour later, still paused
+    assert.deepEqual(far, { remaining: 6 * 60, warn: false, fire: false });
+    const r = P.resume(q, 60 * 60 * 1000);
+    assert.equal(r.paused, undefined);
+    assert.equal(r.endsAt, 60 * 60 * 1000 + 6 * 60 * 1000);
+    assert.equal(r.total, p.total);
+    assert.equal(P.pause(q, 0), q);                          // already paused: unchanged
+    assert.equal(P.resume(p, 0), p);                         // running: unchanged
+    assert.deepEqual(P.restore(JSON.parse(JSON.stringify(q))), q);   // survives a restart paused
+    assert.equal(P.restore({ action: "poweroff", paused: true, left: -1, total: 600 }), null);
+});

@@ -24,15 +24,14 @@ ColumnLayout {
         value: PowerTimer.plan ? PowerTimer.remaining / PowerTimer.plan.total : 0
         icon: PowerTimer.current?.icon ?? "schedule"
         label: Countdown.fmt(PowerTimer.remaining)
-        sublabel: PowerTimer.plan ? PowerTimer.labelOf(PowerTimer.plan.action) : ""
+        sublabel: PowerTimer.plan ? PowerTimer.labelOf(PowerTimer.plan.action) + (PowerTimer.paused ? " · " + I18n.tr("Tạm dừng") : "") : ""
     }
-    Chip {
+    RowLayout {
         visible: PowerTimer.active
         Layout.alignment: Qt.AlignHCenter
-        icon: "close"
-        text: I18n.tr("Huỷ hẹn giờ")
-        selected: true
-        onClicked: PowerTimer.cancel()
+        spacing: Theme.spacing.small
+        IconButton { icon: PowerTimer.paused ? "play_arrow" : "pause"; tooltip: PowerTimer.paused ? I18n.tr("Tiếp tục") : I18n.tr("Tạm dừng"); type: "filled"; padding: 10; onClicked: PowerTimer.paused ? PowerTimer.resume() : PowerTimer.pause() }
+        IconButton { icon: "stop"; tooltip: I18n.tr("Huỷ hẹn giờ"); type: "tonal"; padding: 10; onClicked: PowerTimer.cancel() }
     }
 
     // ── not set: what, then when ──
