@@ -30,8 +30,8 @@ test("maintenance: the commands run in a terminal that stays open; values are ar
 });
 
 test("maintenance: restart goes through niri (the new shell gets the session's environment, outlives this one)", () => {
-    const c = M.restartCmd("hoangducdt");
+    const c = M.restartCmd("hoangducdt", "/opt/sell");
     assert.deepEqual(c.slice(0, 5), ["niri", "msg", "action", "spawn", "--"]);
-    assert.match(c.join(" "), /qs -c "\$1" kill[\s\S]*exec qs -c "\$1"/);
-    assert.equal(c[c.length - 1], "hoangducdt");
+    assert.match(c.join(" "), /qs -c "\$1" kill[\s\S]*exec "\$2" -c "\$1"/);
+    assert.deepEqual(c.slice(-2), ["hoangducdt", "/opt/sell/scripts/run.sh"]);
 });

@@ -116,7 +116,7 @@ ColumnLayout {
     SettingRow {
         icon: "restart_alt"; title: I18n.tr("Khởi động lại shell")
         description: I18n.tr("Tắt rồi mở lại shell (sau khi cập nhật, hoặc khi shell chạy không bình thường). Cửa sổ của ứng dụng không bị đóng.")
-        Chip { text: I18n.tr("Khởi động lại"); icon: "restart_alt"; onClicked: page.runInTerminal(Mt.restartCmd(Paths.appName)) }
+        Chip { text: I18n.tr("Khởi động lại"); icon: "restart_alt"; onClicked: page.runInTerminal(Mt.restartCmd(Paths.appName, Quickshell.shellDir)) }
     }
     SettingRow {
         visible: page.maint.dot !== ""

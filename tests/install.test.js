@@ -36,7 +36,7 @@ test("install.sh --yes: installs required + chosen groups, links, adds the autos
         assert.match(calls, /pacman -S --needed --noconfirm .*fcitx5/);
         assert.doesNotMatch(calls, /sddm/);
         assert.equal(fs.readlinkSync(path.join(s.home, ".config/quickshell/hoangducdt")), root);
-        assert.match(fs.readFileSync(path.join(s.home, ".config/niri/sell-autostart.kdl"), "utf8"), /spawn-at-startup "qs" "-n" "-c" "hoangducdt"/);
+        assert.match(fs.readFileSync(path.join(s.home, ".config/niri/sell-autostart.kdl"), "utf8"), /spawn-at-startup ".*\/\.config\/quickshell\/hoangducdt\/scripts\/run\.sh"/);
         assert.match(fs.readFileSync(path.join(s.home, ".config/niri/config.kdl"), "utf8"), /include "sell-autostart\.kdl"/);
         assert.match(r.stdout, /^@progress \d+ \d+ /m);
         assert.match(calls, /systemctl enable --now NetworkManager/);
@@ -68,7 +68,7 @@ test("install.sh from hoangducdt-dot (--progress): no niri config yet is fine �
         fs.rmSync(path.join(s.home, ".config/niri/config.kdl"));
         const r = s.run("--yes", "--groups", "none", "--progress");
         assert.equal(r.status, 0, r.stderr + r.stdout);
-        assert.match(fs.readFileSync(path.join(s.home, ".config/niri/sell-autostart.kdl"), "utf8"), /spawn-at-startup "qs" "-n" "-c" "hoangducdt"/);
+        assert.match(fs.readFileSync(path.join(s.home, ".config/niri/sell-autostart.kdl"), "utf8"), /spawn-at-startup ".*\/\.config\/quickshell\/hoangducdt\/scripts\/run\.sh"/);
         assert.ok(!fs.existsSync(path.join(s.home, ".config/niri/config.kdl")));   // dot's config comes next
         assert.doesNotMatch(r.stderr, /chưa tự chạy/);
     } finally { fs.rmSync(s.d, { recursive: true }); }

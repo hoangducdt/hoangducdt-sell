@@ -103,7 +103,7 @@ if [ "$LINK_ONLY" = 0 ]; then
     case "$SEL_GROUPS" in
         all) mapfile -t chosen < <(groups | cut -f1) ;;
         none) ;;
-        "") while IFS=$'\t' read -r g n d; do ask "Cài nhóm '$g' ($d)?" && chosen+=("$g"); done < <(groups) ;;
+        "") while IFS=$'\t' read -r g _ d; do ask "Cài nhóm '$g' ($d)?" && chosen+=("$g"); done < <(groups) ;;
         *) IFS=',' read -r -a chosen <<< "$SEL_GROUPS" ;;
     esac
 fi
@@ -183,8 +183,9 @@ else
     # the fragment always (a config linked in later — e.g. by hoangducdt-dot — includes it already);
     # the include only into a config that exists
     mkdir -p "$cfg/niri"
-    # (-n: never a second shell when one already runs)
-    printf '// Hoàng Đức Sell (scripts/install.sh): chạy shell khi niri khởi động\nspawn-at-startup "qs" "-n" "-c" "hoangducdt"\n' > "$cfg/niri/sell-autostart.kdl"
+    # through scripts/run.sh (no GTK in the shell, the icon theme passed — 4.16 M#2), by the config
+    # link (follows the install wherever it is); run.sh adds -n: never a second shell
+    printf '// Hoàng Đức Sell (scripts/install.sh): chạy shell khi niri khởi động\nspawn-at-startup "%s"\n' "$cfg/quickshell/hoangducdt/scripts/run.sh" > "$cfg/niri/sell-autostart.kdl"
     # niri not started yet on this account: its own default config first (what niri would write
     # at its first start), so the shell's includes go into it now
     # (not when hoangducdt-dot runs this — --progress: it links its own config right after)
