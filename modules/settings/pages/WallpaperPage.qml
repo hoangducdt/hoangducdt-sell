@@ -168,10 +168,10 @@ ColumnLayout {
     }
     // a 60 fps clip makes niri redraw 60 times a second: a 30 cap saves ~30% (lib/wallpaper.js mpvOptions)
     SettingRow {
-        icon: "slow_motion_video"; title: I18n.tr("Số khung hình video nền"); description: I18n.tr("Video 60 fps ở 30 fps nhẹ hơn khoảng 30% CPU (trình phát mpvpaper)")
+        icon: "slow_motion_video"; title: I18n.tr("Số khung hình video nền"); description: I18n.tr("30 fps: GPU nhẹ hơn ~40% so với video 60 fps, mắt khó thấy khác (trình phát mpvpaper)")
         Segmented {
             options: [{ value: 0, label: I18n.tr("Gốc") }, { value: 30, label: "30 fps" }, { value: 24, label: "24 fps" }]
-            value: Config.get("wallpaper.video.fps", 0)
+            value: Config.get("wallpaper.video.fps", 30)
             onPicked: v => Config.set("wallpaper.video.fps", v)
         }
     }

@@ -42,6 +42,7 @@ Item {
     property real baseAlpha: 0.9
     property real gap: 0.45               // fraction of each slot left empty between bars
     property real smoothing: 60           // ms
+    property int fps: 30                  // redraws a second at most (0 = every display frame)
     property bool showWhenIdle: false     // keep a flat line visible without audio
     property real idleLevel: 0.04
     property real gamma: 0.6              // < 1 lifts quiet bands so the shape is readable
@@ -65,8 +66,14 @@ Item {
     FrameAnimation {
         // Ticks only while bars are still moving: no per-vsync wakeups when idle.
         running: root.want && !root.settled
+        // redraws at most `fps` a second (cava sends 30): each redraw uploads the whole canvas
+        // and makes niri recompose the screen — at the display's 60–144 Hz it cost ~2× the GPU
+        property var pace: ({ acc: 0 })
         onTriggered: {
-            const next = S.smoothTowards(root.display, root.target, frameTime * 1000, root.smoothing);
+            const p = S.paced(pace, frameTime * 1000, root.fps);
+            pace = p;
+            if (!p.due) return;
+            const next = S.smoothTowards(root.display, root.target, p.dt, root.smoothing);
             let moved = next.length !== root.display.length;
             for (let i = 0; !moved && i < next.length; i++) if (next[i] !== root.display[i]) moved = true;
             if (moved) { root.display = next; canvas.requestPaint(); }

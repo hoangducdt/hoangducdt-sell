@@ -207,3 +207,11 @@ test("wallpaper: fitFor (screen override, else global, default cover) and mpv op
     assert.match(W.mpvOptions("", 0, "contain"), /panscan=0\.0/);
     assert.match(W.mpvOptions("", 0, "blur"), /panscan=0\.0/);
 });
+
+// 5.40: a 60 fps video wallpaper on 2 screens kept the GPU at 34 W (17 W idle); capped at 30 fps
+// 21 W (máy đo: RTX 3060, 2560x1080 + 1920x1080) — the cap is the default
+test("wallpaper: video wallpapers are capped at 30 fps by default", () => {
+    const D = require("../lib/defaults.js");
+    const d = D.DEFAULTS || D.defaults || D;
+    assert.equal(d.wallpaper.video.fps, 30);
+});

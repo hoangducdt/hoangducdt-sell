@@ -69,3 +69,17 @@ test("visBands: never more bars than ~6 px each can show (audit R5#4)", () => {
     assert.equal(S.visBands(48, 220, 1000), 48);
     assert.equal(S.visBands(0, 220, 10), 8);          // at least 8
 });
+
+// 5.40: the visualiser redraws at most `fps` times a second (cava sends 30): every redraw of a
+// screen-wide canvas is a texture upload + a recomposition of the screen
+test("segments: paced lets a frame through once 1/fps has gone by (0 = every frame)", () => {
+    let st = { acc: 0 };
+    const seq = [];
+    for (let i = 0; i < 6; i++) { const r = S.paced(st, 16.7, 30); st = r; seq.push(r.due); }
+    assert.deepEqual(seq, [false, true, false, true, false, true]);
+    assert.equal(S.paced({ acc: 0 }, 16.7, 0).due, true);
+    // the time since the last drawn frame is handed over (smoothing steps by it)
+    const r = S.paced({ acc: 16.7 }, 16.7, 30);
+    assert.ok(Math.abs(r.dt - 33.4) < 1e-9);
+    assert.equal(r.acc, 0);
+});

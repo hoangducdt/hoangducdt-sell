@@ -33,5 +33,4 @@
 - [ ] `5.32` Tooltip cho các nút của shell → `docs/5.32-tooltips.md`
 - [ ] `5.35` Panel AI: nạp/giải phóng model, kéo thả ảnh → `docs/5.35-ai-models-drop.md`
 - [ ] `5.37` Chế độ sáng: tương phản và hiệu ứng → `docs/5.37-light-mode.md`
-- [ ] `5.40` GPU luôn ≥ 30 % → `docs/5.40-gpu-idle.md`
 - [ ] `4.3` Audit trước release (cả hai repo) sau khi xong 5.28–5.40 → `docs/4.3-pre-release-audit.md`

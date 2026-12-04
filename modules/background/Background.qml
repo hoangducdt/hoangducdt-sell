@@ -142,7 +142,7 @@ Scope {
             }
             onMpvModeChanged: syncMpv()
             // the frame-rate cap is an mpv option: a new one restarts mpvpaper with it
-            readonly property int mpvFps: Config.get("wallpaper.video.fps", 0)
+            readonly property int mpvFps: Config.get("wallpaper.video.fps", 30)
             onMpvFpsChanged: syncMpv()
             function report(): void {
                 Wallpaper.reportPlayback(modelData.name, { path: myPath, play: playPath, mpvMode, mpvUp, running: mpv.running, cmd: mpvState.cmd ? mpvState.cmd[mpvState.cmd.length - 1] : "", wanted: mpvState.wanted ? mpvState.wanted[mpvState.wanted.length - 1] : "", windowVisible: visible, starts: mpvStarts });
