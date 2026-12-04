@@ -25,6 +25,24 @@ FREE_FACTOR=${PLYMOUTH_MIN_FREE_FACTOR:-4}      # one copy per initramfs preset 
 die() { local code=$1; shift; echo "plymouth-video: $*" >&2; exit "$code"; }
 frames_in() { find "$1" -maxdepth 1 -name 'frame-*.png' | wc -l; }
 
+# Read a folder the user controls AS THE USER (audit 3 R2#1/R2#2): root following the user's paths
+# could be made to copy any file (a subfolder or file swapped for a symlink mid-copy) and install it
+# world-readable. tar -c runs with the caller's uid; root only unpacks the stream into its own
+# folder (links / special files in it are checked or skipped afterwards). Same function in
+# sddm-install.sh and plymouth-video.sh (standalone root helpers). SELL_TEST_EUID: tests only
+# (pkexec and sudo drop the environment).
+copy_as_caller() {
+    local src=$1 dst=$2 uid gid
+    uid=${PKEXEC_UID:-${SUDO_UID:-$(stat -c %u -- "$src")}}
+    mkdir -p -- "$dst"
+    if [ "${SELL_TEST_EUID:-$(id -u)}" = 0 ] && [ "$uid" != 0 ]; then
+        gid=$(getent passwd "$uid" | cut -d: -f4 || true); gid=${gid:-$(stat -c %g -- "$src")}
+        setpriv --reuid="$uid" --regid="$gid" --clear-groups -- tar -C "$src" -cf - .
+    else
+        tar -C "$src" -cf - .
+    fi | tar -C "$dst" -xf - --no-same-owner --no-same-permissions
+}
+
 case "${1:-}" in
 build)
     video=${2:?video}; dir=${3:?dir}; sec=${4:?seconds}; width=${5:?width}; fps=${6:?fps}; key=${9-}
@@ -59,18 +77,23 @@ install)
     dir=${2:?dir}
     [ -L "$dir" ] && die 1 "build dir is a symlink: $dir"
     [ -f "$dir/$THEME.script" ] && [ -f "$dir/frame-0.png" ] || die 14 "not a built theme: $dir"
-    bytes=$(cat -- "$dir"/frame-*.png "$dir/$THEME.script" | wc -c)
+    mkdir -p -- "$THEMES_DIR"
+    src="$THEMES_DIR/.$THEME.src"
+    rm -rf -- "$src"
+    copy_as_caller "$dir" "$src"
+    trap 'rm -rf -- "$src"' EXIT
+    # (sizes and files from the root-owned copy: only regular files count)
+    bytes=$(find "$src" -maxdepth 1 -type f \( -name 'frame-[0-9]*.png' -o -name "$THEME.script" \) -exec cat -- {} + | wc -c)
     [ "$bytes" -le "$MAX_BYTES" ] || die 12 "frames too big: $bytes bytes"
     if [ -d "$BOOT_DIR" ]; then
         free=$(( $(df -Pk -- "$BOOT_DIR" | awk 'NR==2 {print $4}') * 1024 ))
         [ "$free" -ge $(( bytes * FREE_FACTOR )) ] || die 13 "not enough space in $BOOT_DIR"
     fi
-    mkdir -p -- "$THEMES_DIR"
     tmp="$THEMES_DIR/.$THEME.new"
     rm -rf -- "$tmp"
     mkdir -- "$tmp"
     # only regular frame files + the script; the .plymouth (ImageDir!) is written here, not copied
-    find "$dir" -maxdepth 1 -type f \( -name 'frame-[0-9]*.png' -o -name 'prompt-bg.png' -o -name "$THEME.script" \) -exec cp -- {} "$tmp/" \;
+    find "$src" -maxdepth 1 -type f \( -name 'frame-[0-9]*.png' -o -name 'prompt-bg.png' -o -name "$THEME.script" \) -exec cp -P -- {} "$tmp/" \;
     cat > "$tmp/$THEME.plymouth" <<EOF
 [Plymouth Theme]
 Name=$THEME

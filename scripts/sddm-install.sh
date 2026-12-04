@@ -21,6 +21,24 @@ LIB_CONF_DIR=${SDDM_LIB_CONF_DIR:-/usr/lib/sddm/sddm.conf.d}
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/sddm/$THEME"
 die() { echo "sddm-install: $*" >&2; exit 1; }
 
+# Read a folder the user controls AS THE USER (audit 3 R2#1/R2#2): root following the user's paths
+# could be made to copy any file (a subfolder or file swapped for a symlink mid-copy) and install it
+# world-readable. tar -c runs with the caller's uid; root only unpacks the stream into its own
+# folder (links / special files in it are checked or skipped afterwards). Same function in
+# sddm-install.sh and plymouth-video.sh (standalone root helpers). SELL_TEST_EUID: tests only
+# (pkexec and sudo drop the environment).
+copy_as_caller() {
+    local src=$1 dst=$2 uid gid
+    uid=${PKEXEC_UID:-${SUDO_UID:-$(stat -c %u -- "$src")}}
+    mkdir -p -- "$dst"
+    if [ "${SELL_TEST_EUID:-$(id -u)}" = 0 ] && [ "$uid" != 0 ]; then
+        gid=$(getent passwd "$uid" | cut -d: -f4 || true); gid=${gid:-$(stat -c %g -- "$src")}
+        setpriv --reuid="$uid" --regid="$gid" --clear-groups -- tar -C "$src" -cf - .
+    else
+        tar -C "$src" -cf - .
+    fi | tar -C "$dst" -xf - --no-same-owner --no-same-permissions
+}
+
 is_staged() { [ -f "$1/Main.qml" ] && [ -f "$1/metadata.desktop" ] && grep -q '^MainScript=Main.qml' "$1/metadata.desktop"; }
 
 case "${1:-}" in
@@ -82,7 +100,7 @@ install)
     mkdir -p -- "$THEMES_DIR" "$CONF_DIR"
     tmp="$THEMES_DIR/.$THEME.new"
     rm -rf -- "$tmp"
-    cp -rP -- "$dir" "$tmp"
+    copy_as_caller "$dir" "$tmp"
     # the checks above ran on the user's folder, which they can still change: the root-owned copy
     # is what gets installed, so it is checked again — only files and folders (no link swapped in
     # meanwhile, no FIFO/device), still a staged theme, not one staged for the preview
