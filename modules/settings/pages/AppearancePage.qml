@@ -250,6 +250,7 @@ ColumnLayout {
             FontPicker { mono: true; value: Config.get("appearance.font.mono", "system"); onPicked: f => Config.set("appearance.font.mono", f) }
             SettingRow {
                 icon: "format_size"; title: I18n.tr("Cỡ chữ")
+                description: I18n.tr("Chữ của bar, panel, Cài đặt. Đồng hồ và thời tiết trên desktop co theo khung của chúng — kéo góc widget để đổi cỡ.")
                 ValueSlider { from: 0.8; to: 1.4; stepSize: 0.05; decimals: 2; suffix: "×"; value: Theme.fontScale; onMoved: v => Config.set("appearance.font.scale", Math.round(v * 100) / 100) }
             }
             SettingRow {
