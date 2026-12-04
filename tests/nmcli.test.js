@@ -3,10 +3,10 @@ const assert = require("node:assert/strict");
 
 test("parseDevices: ethernet and Wi-Fi cards with their state and connection (escaped colons kept)", () => {
     const N = require("../lib/nmcli.js");
-    const out = "HoangDuc:ethernet:connected:Wired\ndocker0:bridge:connected (externally):docker0\n8C\\:D9:bt:disconnected:\nwlan0:wifi:connected:Nha\\:Tang2\np2p-dev-wlan0:wifi-p2p:disconnected:\n";
+    const out = "enp3s0:ethernet:connected:Wired\ndocker0:bridge:connected (externally):docker0\n8C\\:D9:bt:disconnected:\nwlan0:wifi:connected:Home\\:5G\np2p-dev-wlan0:wifi-p2p:disconnected:\n";
     assert.deepEqual(N.parseDevices(out), [
-        { dev: "HoangDuc", type: "ethernet", connected: true, conn: "Wired" },
-        { dev: "wlan0", type: "wifi", connected: true, conn: "Nha:Tang2" }]);
+        { dev: "enp3s0", type: "ethernet", connected: true, conn: "Wired" },
+        { dev: "wlan0", type: "wifi", connected: true, conn: "Home:5G" }]);
 });
 
 test("primaryDevice: the card the default route goes through (lowest metric) — that is what the Internet uses", () => {
