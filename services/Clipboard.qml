@@ -44,19 +44,32 @@ Singleton {
         onExited: code => root.available = code === 0
     }
 
+    // the watchers are started again when one dies (compositor reset, wl-clipboard updated, OOM):
+    // else the history stopped silently until the next start (audit 3 R1#11)
     Process {
+        id: textWatch
         running: root.available
         command: Proc.guarded(["wl-paste", "--type", "text", "--watch", "cliphist", "store"])
+        onExited: relaunch.restart()
     }
     Process {
+        id: imageWatch
         running: root.available
         command: Proc.guarded(["wl-paste", "--type", "image", "--watch", "cliphist", "store"])
+        onExited: relaunch.restart()
+    }
+    Timer {
+        id: relaunch
+        interval: 3000
+        onTriggered: if (root.available) for (const p of [textWatch, imageWatch, changeWatch]) if (!p.running) p.running = true
     }
 
     // Refresh the list shortly after every clipboard change (after cliphist stored it).
     Process {
+        id: changeWatch
         running: root.available
         command: Proc.guarded(["wl-paste", "--watch", "echo"])
+        onExited: relaunch.restart()
         stdout: SplitParser {
             onRead: if (root.viewing) refreshLater.restart()
         }
