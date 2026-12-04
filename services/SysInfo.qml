@@ -29,6 +29,7 @@ Singleton {
     property var nvLast: null         // nvStream's latest reading, applied on the Timer's beat (one redraw per period)
     property var disk: ({ total: 0, used: 0, usage: 0 })
     property var cpuHistory: []
+    property var perfHistory: ({})    // source id → [0..1] (lib/sysinfo.js pushHistory, PERF_SOURCES)
     property string lastCpu: ""
     // Network: two /proc/net/dev snapshots → rate(iface) in bytes/s
     property var netPrev: null
@@ -122,6 +123,10 @@ Singleton {
             }
             if (root.needGpu) root.readGpu();
             if (root.needDisk && root.tick % 15 === 0) df.running = true;     // every 30 s
+            // the Performance tab's graph: one sample per source each beat (the last 2 minutes)
+            const g = root.gpu;
+            root.perfHistory = Sys.pushHistory(root.perfHistory, { cpu: root.cpu, ram: root.mem.usage, disk: root.needDisk ? root.disk.usage : null,
+                gpu: g ? g.usage : null, vram: g && g.memTotal > 0 ? g.memUsed / g.memTotal : null }, 60);
             root.tick++;
         }
     }

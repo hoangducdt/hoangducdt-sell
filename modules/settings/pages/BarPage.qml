@@ -9,6 +9,7 @@ import "../../bar"
 import "../../../lib/datefmt.js" as D
 import "../../../lib/barmods.js" as BM
 import "../../../lib/styles.js" as Styles
+import "../../../lib/sysinfo.js" as Sys
 
 ColumnLayout {
     id: page
@@ -288,6 +289,31 @@ ColumnLayout {
             radius: Theme.rounding.full
             color: Theme.colors.m3primary
             StyledText { id: gl; anchors.centerIn: parent; text: page.names[page.dragId] ?? page.dragId; size: "small"; font.weight: Font.Bold; color: Theme.colors.m3onPrimary }
+        }
+    }
+
+    // the dashboard's Performance tab: which gauges / graph lines it shows (lib/sysinfo.js PERF_SOURCES)
+    SectionTitle { text: "Bảng điều khiển · Hiệu năng" }
+    SettingRow {
+        icon: "monitoring"; title: I18n.tr("Nguồn hiển thị trên tab Hiệu năng"); description: I18n.tr("Vòng đo và đường trên đồ thị 2 phút; bấm để bật / tắt")
+    }
+    Flow {
+        Layout.fillWidth: true
+        Layout.leftMargin: Theme.padding.extraLarge
+        spacing: Theme.spacing.small
+        readonly property var on: Sys.perfSources(Config.get("dashboard.perf.sources", undefined))
+        Repeater {
+            model: [{ id: "cpu", label: "CPU", icon: "memory" }, { id: "gpu", label: "GPU", icon: "videogame_asset" }, { id: "ram", label: "RAM", icon: "memory_alt" },
+                    { id: "vram", label: "VRAM", icon: "developer_board" }, { id: "disk", label: I18n.tr("Ổ đĩa /"), icon: "hard_drive" }]
+            Chip {
+                required property var modelData
+                text: modelData.label; icon: modelData.icon
+                selected: parent.on.indexOf(modelData.id) >= 0
+                onClicked: {
+                    const cur = parent.on;
+                    Config.set("dashboard.perf.sources", selected ? cur.filter(x => x !== modelData.id) : cur.concat([modelData.id]));
+                }
+            }
         }
     }
 }

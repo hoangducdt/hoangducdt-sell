@@ -1,13 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
+import qs.config
 import qs.theme
 import qs.services
 import qs.components
 import "../../lib/sysinfo.js" as Sys
 import "../../lib/processes.js" as Ps
 
-// CPU / GPU / RAM / disk rings + CPU history sparkline + the user's busiest processes.
+// CPU / GPU / RAM / VRAM / disk rings (the ones chosen in Settings) + their history + the user's busiest processes.
 // `compact` = rings only.
 ColumnLayout {
     id: root
@@ -29,39 +30,37 @@ ColumnLayout {
 
     spacing: Theme.spacing.large
 
+    // the sources shown (Settings → Bar → Performance tab; lib/sysinfo.js perfSources) and how each looks
+    readonly property var sources: Sys.perfSources(Config.get("dashboard.perf.sources", undefined)).filter(id => (id !== "gpu" && id !== "vram") || !!SysInfo.gpu)
+    readonly property var defs: ({
+        cpu: { icon: "memory", color: Theme.colors.m3primary, name: "CPU", value: SysInfo.cpu,
+               sub: SysInfo.cpuTemp >= 0 ? "CPU · " + Math.round(SysInfo.cpuTemp) + "°C" : "CPU" },
+        gpu: { icon: "videogame_asset", color: Theme.colors.m3tertiary, name: "GPU", value: SysInfo.gpu?.usage ?? 0,
+               sub: "GPU · " + Math.round(SysInfo.gpu?.temp ?? 0) + "°C" },
+        ram: { icon: "memory_alt", color: Theme.colors.m3secondary, name: "RAM", value: SysInfo.mem.usage, sub: "RAM" },
+        vram: { icon: "developer_board", color: Theme.colors.m3inversePrimary, name: "VRAM",
+                value: (SysInfo.gpu?.memTotal ?? 0) > 0 ? SysInfo.gpu.memUsed / SysInfo.gpu.memTotal : 0, sub: "VRAM" },
+        disk: { icon: "hard_drive", color: Theme.colors.m3error, name: I18n.tr("Ổ đĩa /"), value: SysInfo.disk.usage, sub: I18n.tr("Ổ đĩa /") }
+    })
+
     RowLayout {
         Layout.alignment: Qt.AlignHCenter
         spacing: Theme.spacing.extraLarge
         readonly property int ring: root.compact ? 92 : 130
-
-        CircularProgress {
-            implicitWidth: parent.ring; implicitHeight: parent.ring
-            value: SysInfo.cpu; icon: "memory"; label: Math.round(SysInfo.cpu * 100) + "%"
-            sublabel: SysInfo.cpuTemp >= 0 ? "CPU · " + Math.round(SysInfo.cpuTemp) + "°C" : "CPU"
-        }
-        CircularProgress {
-            visible: !!SysInfo.gpu
-            implicitWidth: parent.ring; implicitHeight: parent.ring
-            color: Theme.colors.m3tertiary
-            value: SysInfo.gpu?.usage ?? 0; icon: "videogame_asset"; label: Math.round((SysInfo.gpu?.usage ?? 0) * 100) + "%"
-            sublabel: "GPU · " + Math.round(SysInfo.gpu?.temp ?? 0) + "°C"
-        }
-        CircularProgress {
-            implicitWidth: parent.ring; implicitHeight: parent.ring
-            color: Theme.colors.m3secondary
-            value: SysInfo.mem.usage; icon: "memory_alt"; label: Math.round(SysInfo.mem.usage * 100) + "%"
-            sublabel: "RAM"
-        }
-        CircularProgress {
-            visible: !root.compact
-            implicitWidth: parent.ring; implicitHeight: parent.ring
-            color: Theme.colors.m3error
-            value: SysInfo.disk.usage; icon: "hard_drive"; label: Math.round(SysInfo.disk.usage * 100) + "%"
-            sublabel: I18n.tr("Ổ đĩa /")
+        Repeater {
+            model: root.compact ? root.sources.filter(id => id !== "disk") : root.sources
+            CircularProgress {
+                required property string modelData
+                readonly property var d: root.defs[modelData]
+                implicitWidth: parent.ring; implicitHeight: parent.ring
+                color: d.color
+                value: d.value; icon: d.icon; label: Math.round(d.value * 100) + "%"
+                sublabel: d.sub
+            }
         }
     }
 
-    // Details + sparkline
+    // Details + the history of every shown source (one line each, its ring's colour)
     RowLayout {
         visible: !root.compact
         Layout.fillWidth: true
@@ -74,33 +73,53 @@ ColumnLayout {
             StyledText { text: I18n.tr("Ổ đĩa: ") + Sys.formatBytes(SysInfo.disk.used) + " / " + Sys.formatBytes(SysInfo.disk.total) }
         }
         StyledRect {
+            visible: root.sources.length > 0
             Layout.fillWidth: true
-            Layout.preferredHeight: 90
+            Layout.preferredHeight: 110
             radius: Theme.rounding.normal
             color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+            RowLayout {
+                id: legend
+                anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 6
+                spacing: Theme.spacing.normal
+                StyledText { Layout.fillWidth: true; text: I18n.tr("2 phút qua"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                Repeater {
+                    model: root.sources
+                    Row {
+                        required property string modelData
+                        spacing: 4
+                        Rectangle { width: 10; height: 3; radius: 1.5; anchors.verticalCenter: parent.verticalCenter; color: root.defs[parent.modelData].color }
+                        StyledText { text: root.defs[parent.modelData].name; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                    }
+                }
+            }
             Canvas {
                 id: spark
                 anchors.fill: parent
                 anchors.margins: Theme.padding.normal
-                readonly property var history: SysInfo.cpuHistory
-                readonly property color line: Theme.colors.m3primary
+                anchors.topMargin: legend.height + 10
+                readonly property var history: SysInfo.perfHistory
+                readonly property var shown: root.sources
                 onHistoryChanged: requestPaint()
+                onShownChanged: requestPaint()
                 onPaint: {
                     const ctx = getContext("2d");
                     ctx.reset();
-                    const d = history;
-                    if (d.length < 2) return;
-                    ctx.strokeStyle = line;
                     ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    for (let i = 0; i < d.length; i++) {
-                        const x = i / 59 * width, y = height - d[i] * height;
-                        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                    ctx.lineJoin = "round";
+                    for (const id of shown) {
+                        const d = history[id] || [];
+                        if (d.length < 2) continue;
+                        ctx.strokeStyle = root.defs[id].color;
+                        ctx.beginPath();
+                        for (let i = 0; i < d.length; i++) {
+                            const x = (i + 60 - d.length) / 59 * width, y = height - d[i] * (height - 2) - 1;
+                            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                        }
+                        ctx.stroke();
                     }
-                    ctx.stroke();
                 }
             }
-            StyledText { anchors.top: parent.top; anchors.left: parent.left; anchors.margins: 6; text: I18n.tr("CPU 2 phút qua"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
         }
     }
 
@@ -127,13 +146,32 @@ ColumnLayout {
         }
         Timer { id: askReset; interval: 4000; onTriggered: procs.asking = 0 }
         Process { running: true; command: ["sh", "-c", "echo $PPID"]; stdout: StdioCollector { onStreamFinished: procs.shellPid = parseInt(text) || 0 } }
+        property int cores: 0             // top's %CPU is of one core: shown as a share of the whole machine
+        Process { running: true; command: ["nproc"]; stdout: StdioCollector { onStreamFinished: procs.cores = parseInt(text) || 0 } }
         Process { id: topProc; command: Ps.topArgv(Paths.user); stdout: StdioCollector { onStreamFinished: if (procs.asking === 0) procs.all = Ps.parse(text) } }
         // paused while a stop is being confirmed (a run already going is dropped too): the rows, sorted by
         // CPU, must not move under the second click
         Timer { running: procs.want && procs.asking === 0; repeat: true; triggeredOnStart: true; interval: 3000; onTriggered: if (!topProc.running) topProc.running = true }
         Process { id: killer; onExited: if (procs.want && !topProc.running) topProc.running = true }
 
-        StyledText { text: I18n.tr("Tiến trình của bạn"); font.weight: Font.DemiBold; Layout.bottomMargin: 4 }
+        StyledText { text: I18n.tr("Tiến trình của bạn"); font.weight: Font.DemiBold }
+        StyledText {
+            Layout.fillWidth: true; Layout.bottomMargin: 4; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+            text: I18n.tr("Xếp theo CPU, làm mới mỗi 3 giây. CPU = phần trăm của cả máy (%1 luồng); RAM = bộ nhớ thật tiến trình đang chiếm.").arg(procs.cores || "?")
+        }
+        // column titles, aligned with the rows below
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.padding.normal
+            Layout.rightMargin: Theme.padding.small
+            spacing: Theme.spacing.normal
+            StyledText { Layout.fillWidth: true; text: I18n.tr("Tên"); size: "small"; color: Theme.colors.m3outline }
+            StyledText { Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: "PID"; size: "small"; color: Theme.colors.m3outline }
+            StyledText { Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight; text: "CPU"; size: "small"; color: Theme.colors.m3outline }
+            StyledText { Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: "RAM"; size: "small"; color: Theme.colors.m3outline }
+            Item { Layout.preferredWidth: stopW.implicitWidth; Layout.preferredHeight: 1 }
+            Chip { id: stopW; visible: false; icon: "close"; text: I18n.tr("Dừng") }
+        }
         Repeater {
             model: procs.all.slice(0, 8)
             StyledRect {
@@ -151,8 +189,8 @@ ColumnLayout {
                     anchors.rightMargin: Theme.padding.small
                     spacing: Theme.spacing.normal
                     StyledText { Layout.fillWidth: true; text: prow.modelData.name; elide: Text.ElideRight }
-                    StyledText { text: prow.modelData.pid; size: "small"; color: Theme.colors.m3outline; font.family: Theme.monoFamily }
-                    StyledText { Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight; text: prow.modelData.cpu.toFixed(1) + "%"; font.family: Theme.monoFamily }
+                    StyledText { Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: prow.modelData.pid; size: "small"; color: Theme.colors.m3outline; font.family: Theme.monoFamily }
+                    StyledText { Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight; text: Sys.cpuShare(prow.modelData.cpu, procs.cores).toFixed(1) + "%"; font.family: Theme.monoFamily }
                     StyledText { Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: Sys.formatBytes(prow.modelData.mem); color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily }
                     Chip {
                         // hidden but keeping its room: the columns stay aligned

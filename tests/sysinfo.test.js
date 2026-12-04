@@ -200,3 +200,23 @@ test("gpuProbe notes Intel cards; gpuHint says why the GPU gauge is hidden", () 
     assert.equal(S.gpuHint(S.gpuProbe("")), "none");
     assert.equal(S.gpuHint(null), "none");
 });
+
+// 5.28: the Performance tab — which sources it shows, their history for the graph, process CPU share
+test("sysinfo: perfSources keeps known ids in a fixed order (default cpu gpu ram disk)", () => {
+    assert.deepEqual(S.PERF_SOURCES, ["cpu", "gpu", "ram", "vram", "disk"]);
+    assert.deepEqual(S.perfSources(undefined), ["cpu", "gpu", "ram", "disk"]);
+    assert.deepEqual(S.perfSources(["disk", "x", "cpu", "cpu", 3]), ["cpu", "disk"]);
+    assert.deepEqual(S.perfSources([]), []);
+});
+test("sysinfo: pushHistory appends one sample per source, keeps the last N, missing values skipped", () => {
+    let h = S.pushHistory({}, { cpu: 0.5, gpu: null, ram: 0.25 }, 3);
+    assert.deepEqual(h, { cpu: [0.5], ram: [0.25] });
+    for (let i = 0; i < 4; i++) h = S.pushHistory(h, { cpu: i / 10, ram: 2 }, 3);
+    assert.deepEqual(h.cpu, [0.1, 0.2, 0.3]);
+    assert.deepEqual(h.ram, [1, 1, 1], "clamped to 0..1");
+});
+test("sysinfo: a process's CPU as a share of the whole machine (top gives % of one core)", () => {
+    assert.equal(S.cpuShare(400, 16), 25);
+    assert.equal(S.cpuShare(12.8, 16), 0.8);
+    assert.equal(S.cpuShare(50, 0), 50, "unknown core count: as given");
+});
