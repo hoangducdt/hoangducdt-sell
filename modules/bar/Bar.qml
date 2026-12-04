@@ -55,7 +55,8 @@ Scope {
             color: "transparent"
             WlrLayershell.namespace: "sell-bar"
             // Above the drawers (they grow out from behind the bar); below fullscreen apps.
-            WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Top : WlrLayer.Overlay
+            // (this screen's own fullscreen window, wherever the focus is)
+            WlrLayershell.layer: Niri.fullscreenOn(modelData.name) ? WlrLayer.Top : WlrLayer.Overlay
             exclusionMode: ExclusionMode.Ignore
             anchors {
                 top: win.framed || win.edge !== "bottom"

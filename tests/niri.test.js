@@ -173,3 +173,21 @@ test("panels never move their screen while shown: pinnedOutput is only refreshed
     walk(path.join(__dirname, "../modules"));
     assert.deepEqual(bad, []);
 });
+
+// audit 3 R3#2: a fullscreen video on one screen while the focus is on the other — that screen's bar
+// and corners must still step aside (the focused-window check alone said "not fullscreen").
+test("fullscreenOn: per output, from its active workspace's active window (not the focused one)", () => {
+  const big = { layout: { tile_size: [1920, 1080] } }, small = { layout: { tile_size: [900, 1000] } };
+  const s = {
+    workspaces: [{ id: 1, output: "A", is_active: true, active_window_id: 5 }, { id: 2, output: "A", is_active: false, active_window_id: 9 },
+                 { id: 3, output: "B", is_active: true, is_focused: true, active_window_id: 7 }, { id: 4, output: "C", is_active: true, active_window_id: null }],
+    windows: [Object.assign({ id: 5, workspace_id: 1 }, big), Object.assign({ id: 9, workspace_id: 2 }, big),
+              Object.assign({ id: 7, workspace_id: 3, is_focused: true }, small)]
+  };
+  const scr = { width: 1920, height: 1080 };
+  assert.equal(N.fullscreenOn(s, "A", scr), true);    // video on A, focus on B
+  assert.equal(N.fullscreenOn(s, "B", scr), false);
+  assert.equal(N.fullscreenOn(s, "C", scr), false);   // empty workspace
+  assert.equal(N.fullscreenOn(s, "X", scr), false);   // unknown output
+  assert.equal(N.fullscreenOn(s, "A", null), false);
+});

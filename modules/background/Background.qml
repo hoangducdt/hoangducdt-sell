@@ -91,7 +91,7 @@ Scope {
             // through mpv's IPC socket — a paused mpv costs the GPU nothing.
             readonly property string mpvSocket: Paths.runtimeDir + "/sell-mpv-" + modelData.name + ".sock"
             readonly property bool videoPaused: W.videoPaused(Config.get("wallpaper.video.pause", "windows"), {
-                windows: Niri.activeWindows(modelData.name).length, fullscreen: Niri.fullscreen,
+                windows: Niri.activeWindows(modelData.name).length, fullscreen: Niri.fullscreenOn(modelData.name),
                 locked: ShellState.locked, performance: Theme.performance, idle: Idle.videoIdle, dimming: Idle.blanking })
             function sendPause(): void {
                 if (!mpvMode || !mpv.running) return;
@@ -101,7 +101,7 @@ Scope {
             onVideoPausedChanged: sendPause()
             // mpvpaper's own auto-pause (-p) un-pauses when its surface shows again (after the lock
             // or a fullscreen window): say our state again once that has happened
-            readonly property string coverKey: ShellState.locked + "/" + Niri.fullscreen
+            readonly property string coverKey: ShellState.locked + "/" + Niri.fullscreenOn(modelData.name)
             onCoverKeyChanged: resendPause.restart()
             Timer { id: resendPause; interval: 1000; onTriggered: win.sendPause() }
             // socat lingers ~0.5 s after its input ends; a change meanwhile isn't lost: it is sent

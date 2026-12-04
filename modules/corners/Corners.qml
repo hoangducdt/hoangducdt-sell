@@ -28,7 +28,8 @@ Scope {
 
     // Screen corners
     Variants {
-        model: Config.get("screenCorners.enabled", true) && scope.radius > 0 && !Niri.fullscreen ? Quickshell.screens : []
+        // (per screen: a fullscreen video on one screen hides only that screen's corners)
+        model: Config.get("screenCorners.enabled", true) && scope.radius > 0 ? Quickshell.screens.filter(s => !Niri.fullscreenOn(s.name)) : []
         PanelWindow {
             required property ShellScreen modelData
             screen: modelData
@@ -67,7 +68,7 @@ Scope {
     }
     Variants {
         // Not over fullscreen apps (games/video): no accidental triggers, no blocked corner clicks.
-        model: Niri.fullscreen ? [] : Quickshell.screens.map(s => scope.spotsOn(s.name).map(p => ({ screen: s, spot: p })))
+        model: Quickshell.screens.filter(s => !Niri.fullscreenOn(s.name)).map(s => scope.spotsOn(s.name).map(p => ({ screen: s, spot: p })))
             .reduce((a, b) => a.concat(b), [])
         PanelWindow {
             id: hc

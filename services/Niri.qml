@@ -30,6 +30,12 @@ Singleton {
         return N.isFullscreen(w, scr);
     }
 
+    // Per screen (bar, corners, wallpaper of THAT screen): its own active window covers it, wherever
+    // the focus is (lib/niri.js fullscreenOn).
+    function fullscreenOn(output: string): bool {
+        return N.fullscreenOn(state, output, Quickshell.screens.find(s => s.name === output) ?? null);
+    }
+
     function workspacesFor(output: string): var {
         return N.workspacesFor(state, output);
     }
