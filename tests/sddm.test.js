@@ -299,7 +299,7 @@ test("privileged steps run root-owned helpers through their own polkit action, n
     const pol = fs.readFileSync(path.join(root, "packages/polkit/org.hoangducdt.sell.policy"), "utf8");
     assert.match(pol, /org\.freedesktop\.policykit\.exec\.path">\/usr\/lib\/hoangducdt\/sddm-install</);
     assert.match(pol, /org\.freedesktop\.policykit\.exec\.path">\/usr\/lib\/hoangducdt\/plymouth-video</);
-    assert.match(fs.readFileSync(path.join(root, "scripts/install.sh"), "utf8"), /install -Dm755 .*\/usr\/lib\/hoangducdt\/sddm-install/);
+    assert.match(fs.readFileSync(path.join(root, "scripts/install.sh"), "utf8"), /"scripts\/sddm-install\.sh:\$SYSROOT\/usr\/lib\/hoangducdt\/sddm-install:755"/);
 });
 
 test("preview: ✕ / Esc close the greeter — the theme logs a marker (sddm-greeter connects nothing to Qt.quit()) and sddm-install.sh preview ends it", () => {
