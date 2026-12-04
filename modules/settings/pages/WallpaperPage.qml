@@ -37,6 +37,10 @@ ColumnLayout {
         }
     }
 
+    SettingRow {
+        icon: "wallpaper"; title: I18n.tr("Hiện hình nền"); description: I18n.tr("Tắt: shell không vẽ hình nền (để một trình hình nền khác lo)")
+        StyledSwitch { checked: Config.get("wallpaper.enabled", true); onToggled: Config.set("wallpaper.enabled", checked) }
+    }
     SectionTitle { text: "Thư viện" }
     SettingRow {
         icon: "folder"; title: I18n.tr("Thư mục hình nền"); description: I18n.tr("Mỗi thư mục cách nhau bằng dấu ; (hỗ trợ ~). ") + Wallpaper.files.length + I18n.tr(" tệp")

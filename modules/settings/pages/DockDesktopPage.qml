@@ -28,7 +28,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "photo_size_select_small"; title: I18n.tr("Kích thước icon")
-                ValueSlider { from: 16; to: 72; stepSize: 2; suffix: " px"; value: dsc.get("iconSize", 36); onMoved: v => dsc.put("iconSize", Math.round(v)) }
+                ValueSlider { from: 16; to: 72; stepSize: 2; suffix: " px"; value: dsc.get("iconSize", 30); onMoved: v => dsc.put("iconSize", Math.round(v)) }
             }
             SectionTitle { text: I18n.tr("Ứng dụng ghim") }
             PinnedApps { Layout.fillWidth: true; screen: dsc.scope }
@@ -87,7 +87,7 @@ ColumnLayout {
                 ValueSlider {
                     enabled: dsc.get("opacity", -1) >= 0
                     from: 0.2; to: 1; stepSize: 0.05
-                    value: dsc.get("opacity", -1) < 0 ? (Theme.transparency.enabled ? Theme.transparency.base : 1) : dsc.get("opacity", 1)
+                    value: dsc.get("opacity", -1) < 0 ? (Theme.transparency.enabled ? Theme.transparency.base : 1) : dsc.get("opacity", -1)
                     onMoved: v => dsc.put("opacity", Math.round(v * 100) / 100)
                 }
                 Chip {
