@@ -64,8 +64,8 @@ test("bar/dock windows read their own screen's values (the reservation window ha
     const bar = fs.readFileSync(path.join(__dirname, "../modules/bar/Bar.qml"), "utf8");
     const ex = bar.slice(bar.indexOf("id: ex"));
     assert.doesNotMatch(ex, /\bwin\./, "the reservation windows are outside the bar window's scope");
-    assert.match(ex, /Config\.forScreen\("bar", \(ex\.modelData\?\.name \?\? ""\), "autoHide", false\)/);
-    assert.match(ex, /Theme\.dockReserveFor\(\(ex\.modelData\?\.name \?\? ""\)\)/);
+    assert.match(ex, /Config\.forScreen\("bar", sname, "autoHide", false\)/);
+    assert.match(ex, /Theme\.dockReserveFor\(sname\)/);
     const dock = fs.readFileSync(path.join(__dirname, "../modules/dock/Dock.qml"), "utf8");
     assert.doesNotMatch(dock, /Config\.get\("dock\.(?!enabled|screens)/);
 });

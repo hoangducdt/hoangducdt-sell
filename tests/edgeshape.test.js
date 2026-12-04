@@ -196,3 +196,11 @@ test("edgeshape: fillPlace attaches a tall panel to the opposite edge, full heig
     assert.deepEqual(E.fillPlace({ edges: ["bottom"], from: "bottom" }, 2000, 900, 40).edges, ["bottom", "top"]);
     assert.deepEqual(E.fillPlace({ edges: ["left", "bottom"], from: "left" }, 2000, 900, 40).edges, ["left", "bottom", "top"]);
 });
+
+test("reservedEdges: only the edges that reserve space get a reservation window (8 windows before, 1–2 needed) (audit 3 R5#2)", () => {
+    const E = require("../lib/edgeshape.js");
+    const o = { barEdge: "top", insets: { top: 40, bottom: 0, left: 0, right: 0 }, onBar: true, onDock: true, barAutoHidden: false, dockEdge: "bottom", dockReserve: 60 };
+    assert.deepEqual(E.reservedEdges(o), ["top", "bottom"]);
+    assert.deepEqual(E.reservedEdges(Object.assign({}, o, { onDock: false })), ["top"]);
+    assert.deepEqual(E.reservedEdges(Object.assign({}, o, { barAutoHidden: true, onDock: false })), []);
+});

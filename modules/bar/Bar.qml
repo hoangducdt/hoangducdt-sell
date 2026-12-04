@@ -146,9 +146,15 @@ Scope {
         Scope {
             id: ex
             required property ShellScreen modelData
+            readonly property string sname: modelData?.name ?? ""
+            readonly property var zoneArgs: ({ barEdge: Theme.barEdgeFor(sname), insets: Theme.insetsFor(sname),
+                onBar: scope.barNames.indexOf(sname) >= 0, onDock: scope.dockNames.indexOf(sname) >= 0,
+                barAutoHidden: Config.forScreen("bar", sname, "autoHide", false) && !Theme.frameOn,
+                dockEdge: Theme.dockEdgeFor(sname), dockReserve: Theme.dockReserveFor(sname) })
 
+            // only the edges that reserve space get a window (lib/edgeshape.js reservedEdges)
             Variants {
-                model: ["top", "bottom", "left", "right"]
+                model: Edge.reservedEdges(ex.zoneArgs)
 
                 PanelWindow {
                     required property string modelData
@@ -167,10 +173,7 @@ Scope {
                     implicitWidth: 1
                     implicitHeight: 1
                     // (lib/edgeshape.js edgeZone: an auto-hidden bar reserves nothing on its edge)
-                    exclusiveZone: Edge.edgeZone({ edge: edge, barEdge: Theme.barEdgeFor((ex.modelData?.name ?? "")), insets: Theme.insetsFor((ex.modelData?.name ?? "")),
-                        onBar: scope.barNames.indexOf((ex.modelData?.name ?? "")) >= 0, onDock: scope.dockNames.indexOf((ex.modelData?.name ?? "")) >= 0,
-                        barAutoHidden: Config.forScreen("bar", (ex.modelData?.name ?? ""), "autoHide", false) && !Theme.frameOn,
-                        dockEdge: Theme.dockEdgeFor((ex.modelData?.name ?? "")), dockReserve: Theme.dockReserveFor((ex.modelData?.name ?? "")) })
+                    exclusiveZone: Edge.edgeZone(Object.assign({ edge: edge }, ex.zoneArgs))
                 }
             }
         }
