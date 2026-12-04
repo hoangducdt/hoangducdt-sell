@@ -12,6 +12,7 @@ Scope {
     readonly property bool anyOpen: !ShellState.locked && ((ShellState.openPanel !== "" && ShellState.openPanel !== "switcher") || ShellState.settingsOpen)
     property string openScreen: ""
     onAnyOpenChanged: if (anyOpen) openScreen = Niri.focusedOutput ?? ""
+    Component.onCompleted: if (anyOpen) openScreen = Niri.focusedOutput ?? ""
 
     function closeAll(): void {
         ShellState.close();

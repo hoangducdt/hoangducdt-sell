@@ -15,7 +15,7 @@ mindmap
       bar · dock · corners
       dashboard · media · network
       launcher · switcher · quickactions (hẹn giờ nguồn, mã QR)
-      notifications · osd · tray
+      notifications · osd · tray · outside (bấm màn khác → đóng)
       lock · session · polkit
       desktop · widgets · wallpaper · background
       settings/pages
