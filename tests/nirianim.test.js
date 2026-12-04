@@ -100,3 +100,36 @@ test("gapLines: comment detection is linear", () => {
   assert.deepEqual(N.gapLines("// a\n  // b\n\n"), ["// a", "// b"]);
   assert.deepEqual(N.gapLines("/-node 1"), ["/-node 1"]);
 });
+
+test("effects: picking a style writes a niri custom-shader that parses back to the same style", () => {
+  for (const e of A.EFFECTS) for (const which of ["open", "close"]) {
+    const key = "window-" + which;
+    const m = { off: false, slowdown: null, anims: { [key]: A.effectAnim(e.id, which) }, extra: [] };
+    const t = A.serialize(m);
+    const fn = which === "open" ? "open_color" : "close_color";
+    assert.match(t, new RegExp("custom-shader r#\"[\\s\\S]*vec4 " + fn + "\\(vec3 coords_geo, vec3 size_geo\\)[\\s\\S]*\"#"), e.id + " " + which);
+    assert.ok(!/#\s*$/.test(A.shaderOf(e.id, which).split("\n")[0]), "no raw-string end inside");
+    assert.equal(A.parse(t).anims[key].effect, e.id, e.id + " " + which);
+    assert.deepEqual(A.parse(t), A.parse(A.serialize(A.parse(t))));
+    assert.equal(A.effectOf(A.parse(t).anims[key]), e.id);
+  }
+});
+
+test("effects: GNOME opens from a bottom-centre sliver and closes to 80% from the centre", () => {
+  const o = A.effectFrame("gnome", "open", 0), c = A.effectFrame("gnome", "close", 1);
+  assert.deepEqual([o.sx, o.sy, o.px, o.py, o.op], [0.01, 0.05, 0.5, 1, 0]);
+  assert.deepEqual([c.sx, c.sy, c.px, c.py, c.op], [0.8, 0.8, 0.5, 0.5, 0]);
+  assert.deepEqual(A.effectFrame("gnome", "open", 1), { sx: 1, sy: 1, ty: 0, op: 1, px: 0.5, py: 1 });
+  assert.equal(A.effectAnim("gnome", "open")["duration-ms"], 150);
+  assert.equal(A.effectAnim("gnome", "open").curve, "ease-out-expo");
+});
+
+test("effects: a hand-written custom-shader is kept as it was, and no style is claimed", () => {
+  const t = 'animations {\n    window-open {\n        duration-ms 200\n        curve "linear"\n        custom-shader r"\n            vec4 open_color(vec3 c, vec3 s) { return vec4(1.0); }\n        "\n    }\n}\n';
+  const m = A.parse(t);
+  assert.equal(m.anims["window-open"].effect, undefined);
+  assert.equal(A.effectOf(m.anims["window-open"]), "custom");
+  assert.match(A.serialize(m), /custom-shader r"\n\s+vec4 open_color\(vec3 c, vec3 s\) \{ return vec4\(1\.0\); \}\n\s+"/);
+  assert.equal(A.effectOf(undefined), "niri");
+  assert.equal(A.effectOf({ kind: "easing", "duration-ms": 200, curve: "linear" }), "plain");
+});

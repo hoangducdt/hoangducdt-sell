@@ -41,7 +41,7 @@ StyledRect {
             visible: row.on
             options: [{ value: "spring", label: I18n.tr("Lò xo") }, { value: "easing", label: I18n.tr("Đường cong") }, { value: "off", label: I18n.tr("Tắt") }]
             value: row.mode
-            onPicked: v => { row.changed(v === "off" ? { off: true } : A.defaultOf(v)); preview.play(); }
+            onPicked: v => { row.changed(v === "off" ? { off: true } : Object.assign(A.defaultOf(v), row.value?.effect ? { effect: row.value.effect } : {})); preview.play(); }   // keeps the open/close style
         }
         GridLayout {
             visible: row.mode === "spring"

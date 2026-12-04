@@ -90,7 +90,7 @@ test("labels that lib/*.js hands to the UI are all translated", () => {
 
 test("the labels of the niri schemas Settings draws (window rules, animations, options) are translated", () => {
   const W = require("../lib/winrules.js"), A = require("../lib/nirianim.js"), O = require("../lib/niriopts.js");
-  const items = W.SCHEMA.concat(A.ANIMS, O.LAYOUT, O.MISC, O.INPUT);
+  const items = W.SCHEMA.concat(A.ANIMS, A.EFFECT_SIDES, A.EFFECT_OPTIONS, O.LAYOUT, O.MISC, O.INPUT);
   const miss = new Set();
   for (const i of items) for (const k of ["label", "desc", "group"]) if (i[k] && !T.DICT[i[k]]) miss.add(i[k]);
   assert.deepEqual([...miss], []);

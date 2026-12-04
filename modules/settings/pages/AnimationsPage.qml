@@ -61,6 +61,44 @@ ColumnLayout {
         StyledText { text: I18n.tr("Làm chậm toàn bộ (×)"); Layout.fillWidth: true }
         ValueSlider { from: 0.25; to: 5; stepSize: 0.25; decimals: 2; value: page.model.slowdown ?? 1; onMoved: v => page.edit(page.withKey("slowdown", Math.abs(v - 1) < 0.01 ? null : v)) }
     }
+    // window open / close styles (a niri custom-shader each); close follows open while they match
+    function pickEffect(which: string, id: string): void {
+        const a = Object.assign({}, page.model.anims), key = "window-" + which;
+        const set = (k, w) => { if (id === "niri") delete a[k]; else a[k] = A.effectAnim(id, w); };
+        if (which === "open" && A.effectOf(a["window-close"]) === A.effectOf(a["window-open"])) set("window-close", "close");
+        set(key, which);
+        page.edit(page.withKey("anims", a));
+    }
+    Repeater {
+        model: page.loaded && !page.model.off ? A.EFFECT_SIDES : []
+        ColumnLayout {
+            id: fx
+            required property var modelData
+            readonly property string current: A.effectOf(page.model.anims["window-" + modelData.which])
+            Layout.fillWidth: true
+            spacing: 4
+            StyledText { text: I18n.tr(fx.modelData.label); font.weight: Font.DemiBold }
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr(fx.modelData.desc) + (fx.current === "custom" ? I18n.tr(" — đang dùng shader riêng (giữ nguyên tới khi chọn kiểu khác)") : fx.current === "plain" ? I18n.tr(" — đang chỉnh thời gian riêng, không có shader") : "")
+            }
+            TilePicker {
+                options: A.EFFECT_OPTIONS
+                value: fx.current
+                tileWidth: 128
+                previewHeight: 60
+                preview: Component {
+                    EffectPreview {
+                        effect: parent.optValue
+                        which: fx.modelData.which
+                        playing: parent.optSelected
+                        width: parent.availWidth; height: parent.availHeight
+                    }
+                }
+                onPicked: v => page.pickEffect(fx.modelData.which, v)
+            }
+        }
+    }
     Repeater {
         model: page.loaded && !page.model.off ? A.ANIMS : []
         AnimRow {
