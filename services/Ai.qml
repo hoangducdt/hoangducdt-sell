@@ -575,6 +575,7 @@ Singleton {
                 if (!e && A.isCli(proc.provider)) e = procErr.text.trim().split("\n").slice(-3).join(" ") || I18n.tr("Lỗi gọi AI (mã ") + code + ")";
                 if (!e) e = code === 7 ? I18n.tr("Không kết nối được tới ") + root.provider + " (" + (root.providerCfg.endpoint || "") + ")" : I18n.tr("Lỗi gọi AI (mã ") + code + ")";
             }
+            if (e) e = A.explainError(proc.provider, e, x => I18n.tr(x));   // (what to do, e.g. ollama pull)
             // CLI: keep the session for the next message, or forget it after a failure (a stale
             // resume would fail on every message)
             if (A.isCli(provider)) {

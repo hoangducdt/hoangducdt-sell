@@ -297,3 +297,19 @@ test("modeDesc: per provider — Claude Code's modes say what Claude Code really
     const I = require("../lib/i18n.js");
     for (const m of A.MODES) assert.ok(I.DICT[m.cliDesc], "en/zh for: " + m.cliDesc);
 });
+
+// audit 3 R4#2: Ollama installed and running, but the chosen model never pulled → the raw English
+// API error. The panel now says what to do (the command, or pick another model).
+test("explainError: Ollama's missing model / not running → what to do, in the user's words", () => {
+    const e = A.explainError("ollama", "model 'llama3.2' not found, try pulling it first");
+    assert.match(e, /ollama pull llama3\.2/);
+    assert.match(e, /Cài đặt → Trợ lý AI/);
+    assert.match(A.explainError("ollama", "model \"qwen3:8b\" not found"), /ollama pull qwen3:8b/);
+    assert.match(A.explainError("ollama", "Không kết nối được tới ollama (http://localhost:11434)"), /systemctl enable --now ollama/);
+    assert.equal(A.explainError("anthropic", "model 'x' not found"), "model 'x' not found");
+    assert.equal(A.explainError("ollama", "rate limited"), "rate limited");
+    const tr = s => "<" + s + ">";       // the fixed words go through tr (en/zh), the command and model don't
+    assert.match(A.explainError("ollama", "model 'm' not found", tr), /^<.*>ollama pull m<.*>$/);
+    const I = require("../lib/i18n.js");
+    for (const s of A.EXPLAIN_STRINGS) assert.ok(I.DICT[s], "en/zh for: " + s);
+});
