@@ -95,7 +95,7 @@ PanelWindow {
                 out.push({ group: I18n.tr("Thêm nhà cung cấp"), label: I18n.tr("Nhập API key trong Cài đặt → Trợ lý AI"), icon: "key", settings: true });
             return out;
         }
-        case "mode": return A.MODES.map(m => ({ label: I18n.tr(m.label), hint: I18n.tr(m.desc), icon: m.id === Ai.mode ? "check" : m.icon, mode: m.id }));
+        case "mode": return A.MODES.map(m => ({ label: I18n.tr(m.label), hint: I18n.tr(A.modeDesc(Ai.provider, m.id)), icon: m.id === Ai.mode ? "check" : m.icon, mode: m.id }));
         case "attach": return [
             { label: I18n.tr("Tải lên từ máy"), hint: I18n.tr("ảnh hoặc tệp văn bản"), icon: "upload", act: "upload" },
             { label: I18n.tr("Thêm ngữ cảnh"), hint: I18n.tr("@ tệp trong thư mục làm việc"), icon: "alternate_email", act: "context" },

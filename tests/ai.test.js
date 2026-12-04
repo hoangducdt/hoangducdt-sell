@@ -282,3 +282,18 @@ test("clipImageType: the image type to take from the clipboard (PNG first), or n
     assert.equal(A.clipImageType("image/svg+xml"), "");          // not a raster image a model reads
     assert.equal(A.clipImageType(""), "");
 });
+
+// audit 3 R2#5: with Claude Code the mode is its own --permission-mode — "auto" runs tools (shell
+// commands included) after a background safety check, acceptEdits writes any file; the shell's
+// descriptions ("shell commands always ask") were wrong there.
+test("modeDesc: per provider — Claude Code's modes say what Claude Code really does", () => {
+    const d = id => A.modeDesc("claude-code", id);
+    assert.doesNotMatch(d("auto"), /luôn hỏi/);
+    assert.match(d("auto"), /lệnh shell/);
+    assert.match(d("edits"), /mọi tệp/);
+    assert.match(d("manual"), /từ chối/);
+    assert.equal(A.modeDesc("anthropic", "auto"), A.MODES.find(m => m.id === "auto").desc);
+    assert.equal(A.modeDesc("claude-code", "nope"), "");
+    const I = require("../lib/i18n.js");
+    for (const m of A.MODES) assert.ok(I.DICT[m.cliDesc], "en/zh for: " + m.cliDesc);
+});
