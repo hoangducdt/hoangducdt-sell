@@ -368,3 +368,16 @@ test("video-scale.sh: fit contain / blur keep the whole frame at the screen size
         assert.notEqual(run(src, path.join(tmp, "x.mp4"), "420", "180", "zoom;rm").status, 0);
     } finally { fs.rmSync(tmp, { recursive: true }); }
 });
+
+test("video-scale.sh --prune with a size cap: over it, the least recently used copies go first (audit 3 R5#3)", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-vsp-")), dir = path.join(tmp, "c");
+    try {
+        fs.mkdirSync(dir);
+        const mb = n => Buffer.alloc(n * 1024 * 1024);
+        const now = Date.now() / 1000;
+        ["a", "b", "c", "d", "e"].forEach((n, i) => { const f = path.join(dir, n + ".mp4"); fs.writeFileSync(f, mb(1)); fs.utimesSync(f, now - 3600 * (5 - i), now - 3600 * (5 - i)); });
+        const r = spawnSync("bash", [path.join(__dirname, "../scripts/video-scale.sh"), "--prune", dir, "30", "3"], { encoding: "utf8" });
+        assert.equal(r.status, 0, r.stderr);
+        assert.deepEqual(fs.readdirSync(dir).sort(), ["c.mp4", "d.mp4", "e.mp4"], "the two oldest gone, 3 MB left");
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});

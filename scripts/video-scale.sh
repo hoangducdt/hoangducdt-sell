@@ -24,11 +24,20 @@ if [ "${1:-}" = --probe ]; then
     exit
 fi
 if [ "${1:-}" = --prune ]; then
-    dir=${2:?dir}; days=${3:?days}
-    [[ "$days" =~ ^[0-9]+$ ]] || { echo "video-scale: bad days" >&2; exit 2; }
+    # --prune <dir> <days> [<max MB>]: copies unused for <days>, then — over <max MB> — the least
+    # recently used first (a cache hit refreshes a copy's mtime: the ones playing are the newest)
+    dir=${2:?dir}; days=${3:?days}; cap=${4:-0}
+    [[ "$days$cap" =~ ^[0-9]+$ ]] || { echo "video-scale: bad days / size" >&2; exit 2; }
     [ -d "$dir" ] || exit 0
     find "$dir" -maxdepth 1 \( -type f -o -type l \) -mtime +"$days" -delete
     find "$dir" -maxdepth 1 -type f -name '*.tmp.*' -mmin +60 -delete
+    if [ "$cap" -gt 0 ]; then
+        total=$(find "$dir" -maxdepth 1 -type f ! -name '*.tmp.*' -printf '%s\n' | awk '{ s += $1 } END { print s + 0 }')
+        find "$dir" -maxdepth 1 -type f ! -name '*.tmp.*' -printf '%T@ %s %p\n' | sort -n | while read -r _ size f; do
+            [ "$total" -gt $((cap * 1024 * 1024)) ] || break
+            rm -f -- "$f"; total=$((total - size))
+        done
+    fi
     exit 0
 fi
 # A killed script takes its encoder with it (else it would keep writing into the cache).

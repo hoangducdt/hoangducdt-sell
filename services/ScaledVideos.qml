@@ -102,7 +102,7 @@ Singleton {
         const j = queue[i];
         worker.job = j;
         if (j.kind === "scale") root.working = j.path;
-        worker.command = j.kind === "prune" ? ["bash", script, "--prune", dir, "30"]
+        worker.command = j.kind === "prune" ? ["bash", script, "--prune", dir, "30", "2048"]   // ≤ 2 GB (R5#3)
             : j.kind === "probe" ? ["bash", script, "--probe", j.path]
             : j.kind === "check" ? ["bash", script, "--check", j.path, j.out, String(j.w), String(j.h), j.fit]
             : j.kind === "still" ? ["bash", script, "--still", j.path, j.out, String(j.w), String(j.h), j.fit]
