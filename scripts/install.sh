@@ -108,7 +108,21 @@ if [ "$LINK_ONLY" = 0 ]; then
     esac
 fi
 total=$(( (LINK_ONLY ? 0 : 1 + ${#chosen[@]}) + 2 + SERVICES ))
-[[ " ${chosen[*]} " == *" login "* ]] && total=$((total + 1))
+# the root helpers: installed when the login group is chosen; refreshed on every run (an update
+# runs --groups none) once they are on the machine, so a fix to them reaches it (audit R3#6)
+SYSROOT="${SELL_SYSROOT:-}"   # tests only: an isolated tree instead of /
+HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
+    "scripts/plymouth-video.sh:$SYSROOT/usr/lib/hoangducdt/plymouth-video:755"
+    "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
+helpers_stale() {
+    local h src dst any=0
+    for h in "${HELPERS[@]}"; do IFS=: read -r src dst _ <<< "$h"; [ -e "$dst" ] && any=1; done
+    [ "$any" = 1 ] || return 1
+    for h in "${HELPERS[@]}"; do IFS=: read -r src dst _ <<< "$h"; cmp -s "$repo/$src" "$dst" || return 0; done
+    return 1
+}
+HELPERS_DO=0
+if [[ " ${chosen[*]} " == *" login "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
 
 # Repo packages via pacman, the rest via paru. A package already satisfied — by itself or by one
 # that provides it (quickshell-git, matugen-bin, tuned-ppd…) — is skipped: --needed alone compares
@@ -152,11 +166,12 @@ fi
 
 # login screen / boot splash: their root steps run root-owned copies of the two scripts, through
 # their own polkit action (Settings never runs "pkexec bash" on a file the user can change)
-if [[ " ${chosen[*]} " == *" login "* ]]; then
+if [ "$HELPERS_DO" = 1 ]; then
     progress "Trợ giúp hệ thống cho màn đăng nhập / khởi động"
-    run sudo install -Dm755 "$repo/scripts/sddm-install.sh" /usr/lib/hoangducdt/sddm-install
-    run sudo install -Dm755 "$repo/scripts/plymouth-video.sh" /usr/lib/hoangducdt/plymouth-video
-    run sudo install -Dm644 "$repo/packages/polkit/org.hoangducdt.sell.policy" /usr/share/polkit-1/actions/org.hoangducdt.sell.policy
+    for h in "${HELPERS[@]}"; do
+        IFS=: read -r src dst mode <<< "$h"
+        run sudo install -Dm"$mode" "$repo/$src" "$dst"
+    done
 fi
 
 progress "Liên kết cấu hình (qs -c hoangducdt)"

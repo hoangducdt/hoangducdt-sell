@@ -52,7 +52,8 @@ advisory được công bố sau đó, ghi công bạn nếu bạn muốn.
 - **Root chỉ qua helper thuộc root.** Hai bước cần root (cài theme SDDM, video Plymouth) chạy bản chép
   thuộc root trong `/usr/lib/hoangducdt`, mỗi bước một polkit action (`auth_admin`) gắn với đúng
   đường dẫn đó. Settings không bao giờ chạy `pkexec bash` trên một file người dùng sửa được; `pkexec`
-  bỏ môi trường nên helper luôn dùng đường dẫn hệ thống.
+  bỏ môi trường nên helper luôn dùng đường dẫn hệ thống. Mỗi lần cài lại / cập nhật (`install.sh`, kể cả `--groups none`) chép lại helper khi bản trên máy
+  khác repo, nên bản sửa cho helper tới được máy đã cài.
 - **Ghi cấu hình an toàn.** File của người dùng chỉ ghi qua `scripts/niri-cfg-write.sh` (kiểm tra bằng
   `niri validate` trên bản sao trước khi ghi) và `scripts/app-cfg-write.sh` (kiểm tra cú pháp, chỉ ghi
   khi file vẫn là bản đã đọc, có khoá). Mỗi lần ghi đều sao lưu vào

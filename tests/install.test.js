@@ -141,3 +141,27 @@ test("install.sh --uninstall: every sell-*.kdl include and the lines added to ki
         assert.match(s.calls(), /niri validate|niri/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
+
+test("install.sh update (--groups none): root helpers already installed but older than the repo are installed again; not installed → left alone (audit R3#6)", () => {
+    const s = sandbox();
+    const sys = path.join(s.d, "sys"), lib = path.join(sys, "usr/lib/hoangducdt");
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), SELL_SYSROOT: sys } });
+    try {
+        let r = run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.ok(!fs.existsSync(lib), "never installed → not installed by an update");
+        fs.mkdirSync(lib, { recursive: true });
+        fs.writeFileSync(path.join(lib, "sddm-install"), "#!/bin/sh\n# old\n", { mode: 0o755 });
+        fs.copyFileSync(path.join(root, "scripts/plymouth-video.sh"), path.join(lib, "plymouth-video"));
+        r = run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.equal(fs.readFileSync(path.join(lib, "sddm-install"), "utf8"), fs.readFileSync(path.join(root, "scripts/sddm-install.sh"), "utf8"));
+        assert.equal(fs.statSync(path.join(lib, "sddm-install")).mode & 0o777, 0o755);
+        assert.ok(fs.existsSync(path.join(sys, "usr/share/polkit-1/actions/org.hoangducdt.sell.policy")));
+        // up to date → no sudo install at all
+        fs.writeFileSync(s.log, "");
+        r = run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.doesNotMatch(r.stdout, /Trợ giúp hệ thống/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});

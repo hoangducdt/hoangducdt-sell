@@ -54,7 +54,9 @@ when the fix is on `main`; the advisory is published after that, crediting you i
 - **Root only through root-owned helpers.** The two steps that need root (installing the SDDM theme,
   the Plymouth video) run root-owned copies in `/usr/lib/hoangducdt`, each through its own polkit
   action (`auth_admin`) bound to that exact path. Settings never runs `pkexec bash` on a file the user
-  can change; `pkexec` drops the environment, so the helpers always use the system paths.
+  can change; `pkexec` drops the environment, so the helpers always use the system paths. Every install / update run
+  (`install.sh`, `--groups none` included) copies the helpers again when the installed ones differ from
+  the repo, so a fix to them reaches machines already set up.
 - **Safe config writes.** User files are written only through `scripts/niri-cfg-write.sh` (checked
   with `niri validate` on a copy before writing) and `scripts/app-cfg-write.sh` (syntax-checked,
   written only if the file is still what was read, under a lock). Every write is backed up to

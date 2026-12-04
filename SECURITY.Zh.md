@@ -47,7 +47,8 @@
 
 - **只通过 root 所有的辅助程序获得 root 权限。** 需要 root 的两个步骤（安装 SDDM 主题、Plymouth 视频）运行
   `/usr/lib/hoangducdt` 中属于 root 的副本，每个步骤有各自绑定到该确切路径的 polkit 动作（`auth_admin`）。
-  Settings 从不对用户可修改的文件运行 `pkexec bash`；`pkexec` 会丢弃环境变量，因此辅助程序始终使用系统路径。
+  Settings 从不对用户可修改的文件运行 `pkexec bash`；`pkexec` 会丢弃环境变量，因此辅助程序始终使用系统路径。每次安装 / 更新（`install.sh`，包括 `--groups none`）在已安装的辅助程序与仓库不同时会重新复制，
+  因此对它们的修复能到达已安装的机器。
 - **安全写入配置。** 用户文件只通过 `scripts/niri-cfg-write.sh`（写入前在副本上用 `niri validate` 检查）和
   `scripts/app-cfg-write.sh`（检查语法，仅当文件仍是读取时的内容才写入，并加锁）写入。每次写入都备份到
   `~/.local/state/hoangducdt/*-backups`；符号链接保持不变。
