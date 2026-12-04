@@ -27,6 +27,6 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.16` Sửa lỗi audit lần 3 (9 HIGH: bar bật lại, IPC `[`, toàn màn đa màn, độ sáng cắm màn, TOCTOU sddm/plymouth, git-guard, lọc `<img>`, quyền AI) `HIGH` → `docs/4.16-audit3-fixes.md`
+- [ ] `4.16` Sửa lỗi audit lần 3 — HIGH xong 2026-12-04 (cả 4.16.1), còn MEDIUM/LOW `MEDIUM` → `docs/4.16-audit3-fixes.md`
 - [ ] `5.0` Tính năng mới + yêu cầu 2026-12-04 → `docs/5.0-feature-ideas.md`
 - [ ] `4.3` Audit trước release (cả hai repo) — lần 3 (2026-12-04) `NEEDS FIXES`; chạy lại sau khi xong 4.16 + dot 4.12 → `docs/4.3-pre-release-audit.md`
