@@ -14,7 +14,8 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Tools
-        run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which
+        # (niri, ffmpeg: the KDL / niri validate and Plymouth frame tests are skipped without them — audit 3 R3#13)
+        run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which niri ffmpeg jq
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Tests
         run: node --test tests/
