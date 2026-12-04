@@ -35,6 +35,11 @@ function build() {
                 for (const it of ({ layout: O.LAYOUT, input: O.INPUT })[op[1]] ?? O.MISC) out.push({ page: label, icon, title: it.label, desc: it.desc, section });
                 continue;
             }
+            // the window open/close style pickers (AnimationsPage): drawn from lib/nirianim.js
+            if (/model: .*A\.EFFECT_SIDES/.test(l)) {
+                for (const it of require("../lib/nirianim.js").EFFECT_SIDES) out.push({ page: label, icon, title: it.label, desc: it.desc, section });
+                continue;
+            }
             const st = /SectionTitle \{ text: (?:I18n\.tr\()?"([^"]+)"/.exec(l);
             if (st) { section = st[1]; out.push({ page: label, icon, title: st[1], desc: "", section: "" }); continue; }
             const sub = /StyledText \{ text: (?:I18n\.tr\()?"([^"]+)"\)?; font\.weight: Font\.DemiBold/.exec(l);
