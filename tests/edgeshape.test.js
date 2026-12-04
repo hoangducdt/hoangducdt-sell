@@ -183,3 +183,16 @@ test("panelPlace: bar panels sit on the screen's bar edge (top bar unchanged, ve
   // unknown edge → top
   assert.deepEqual(E.panelPlace("", "end", false), { edges: ["top", "right"], from: "right" });
 });
+
+// 5.36: a bar panel whose content reaches (nearly) the far screen edge attaches to it too
+test("edgeshape: fillPlace attaches a tall panel to the opposite edge, full height", () => {
+    const place = { edges: ["top", "right"], from: "right" };
+    // short content: unchanged, its own height
+    assert.deepEqual(E.fillPlace(place, 500, 1040, 40), { edges: ["top", "right"], from: "right", height: 500, full: false });
+    // within `gap` of the bottom (or more): attached to the bottom, full height
+    assert.deepEqual(E.fillPlace(place, 1001, 1040, 40), { edges: ["top", "right", "bottom"], from: "right", height: 1040, full: true });
+    assert.deepEqual(E.fillPlace(place, 3000, 1040, 40).height, 1040);
+    // a bottom bar's panel attaches to the top; a left bar's to the right
+    assert.deepEqual(E.fillPlace({ edges: ["bottom"], from: "bottom" }, 2000, 900, 40).edges, ["bottom", "top"]);
+    assert.deepEqual(E.fillPlace({ edges: ["left", "bottom"], from: "left" }, 2000, 900, 40).edges, ["left", "bottom", "top"]);
+});

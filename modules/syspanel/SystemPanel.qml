@@ -11,6 +11,7 @@ import qs.services
 import qs.components
 import "../../lib/sysinfo.js" as Si
 import "../../lib/opener.js" as Open
+import "../../lib/edgeshape.js" as Edge
 
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 PanelWindow {
@@ -69,12 +70,14 @@ PanelWindow {
 
     EdgePanel {
         id: card
-        edges: win.place.edges
-        from: win.place.from
+        // content reaching (nearly) the far screen edge: attached there too, full height
+        readonly property var fill: Edge.fillPlace(win.place, content.implicitHeight + Theme.padding.large * 2, height - 40, 24)
+        edges: fill.edges
+        from: fill.from
         open: win.open
         padding: 0
         panelWidth: 420
-        panelHeight: Math.min(height - 40, content.implicitHeight + Theme.padding.large * 2)
+        panelHeight: fill.full ? height : fill.height
 
 
         Flickable {
