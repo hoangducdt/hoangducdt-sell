@@ -30,3 +30,13 @@ test("every step's words have en/zh", () => {
     const I = require("../lib/i18n.js");
     for (const s of N.parse(Object.keys(N.STEPS).join("\n"))) for (const w of [s.title, s.desc]) assert.ok(I.DICT[w], "en/zh for: " + w);
 });
+
+test("quickshell built on another Qt than the one installed → the rebuild step; same Qt / unknown → none (audit 3 R3#7)", () => {
+    const N = require("../lib/nextsteps.js");
+    assert.deepEqual(N.qtMismatch("6.12.0\n", "qt6-base 6.12.1-1\n"), { built: "6.12.0", installed: "6.12.1" });
+    assert.equal(N.qtMismatch("6.12.1\n", "qt6-base 6.12.1-2\n"), null);
+    assert.equal(N.qtMismatch("", "qt6-base 6.12.1-1\n"), null);
+    assert.equal(N.qtMismatch("6.12.0\n", "error: package 'qt6-base' was not found\n"), null);
+    assert.equal(N.parse("quickshell-rebuild\n")[0].title, "Build lại Quickshell");
+    assert.deepEqual(N.command("quickshell-rebuild", { dot: "/d", terminal: "kitty" }).slice(-1), ["/d/scripts/rebuild-quickshell.sh"]);
+});

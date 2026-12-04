@@ -11,8 +11,11 @@ Singleton {
     id: root
 
     property string content: ""
-    readonly property var steps: N.parse(content)
+    // found here too: quickshell built on another Qt (it may crash) — shown while that holds
+    property var qt: null
+    readonly property var steps: N.parse(content + (qt ? "\nquickshell-rebuild" : ""))
     property bool told: false
+    onStepsChanged: if (!told && steps.length) { told = true; later.start(); }
 
     function done(id: string): void {
         content = N.without(content, id);
@@ -25,8 +28,21 @@ Singleton {
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: { root.content = text(); if (!root.told && root.steps.length) { root.told = true; later.start(); } }
+        onLoaded: root.content = text()
         onLoadFailed: root.content = ""
+    }
+    // (the installer may have noted it: dropped once the two match again)
+    Process {
+        id: qtCheck
+        running: true
+        command: ["sh", "-c", "b=$(readlink -f /usr/bin/quickshell) && tr -c '[:print:]' '\\n' < \"$b\" | grep -xE -m1 '6\\.[0-9]+\\.[0-9]+'; echo ---; pacman -Q qt6-base 2>&1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const [built, pkg] = text.split("---\n");
+                root.qt = N.qtMismatch(built, pkg);
+                if (!root.qt && root.content.split("\n").indexOf("quickshell-rebuild") >= 0) root.done("quickshell-rebuild");
+            }
+        }
     }
     Timer { id: later; interval: 6000; onTriggered: notify.running = true }
     Process {
