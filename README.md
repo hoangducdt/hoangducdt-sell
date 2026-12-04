@@ -150,7 +150,7 @@ qs -c hoangducdt ipc call lock lock                        # khoá màn hình
 qs -c hoangducdt ipc call lock edit                        # chỉnh widget màn khoá / đăng nhập
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
-qs -c hoangducdt ipc call config set desktop.widgets "$(jq -c '.desktop.widgets' file.json)"   # JSON một đối số, trong ngoặc
+qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # JSON một đối số; danh sách cần dấu cách đầu (qs tách đối số bắt đầu bằng [)
 ```
 
 ## Cấu hình và dữ liệu

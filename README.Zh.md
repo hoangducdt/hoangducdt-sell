@@ -143,7 +143,7 @@ qs -c hoangducdt ipc call lock lock                        # 锁屏
 qs -c hoangducdt ipc call lock edit                        # 编辑锁屏 / 登录界面的小组件
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
-qs -c hoangducdt ipc call config set desktop.widgets "$(jq -c '.desktop.widgets' file.json)"   # JSON 作为一个带引号的参数
+qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # 一个参数；列表需前导空格（qs 会拆分以 [ 开头的参数）
 ```
 
 ## 配置与数据

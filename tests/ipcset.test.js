@@ -25,3 +25,18 @@ test("a list can't become an object (or the other way), nor a scalar a list", ()
     assert.equal(I.parseValue("[1]", "top").ok, false);
     assert.equal(I.parseValue('{"a":1}', 3).ok, false);
 });
+
+// qs ipc (CLI11) splits an argument that STARTS with "[" into a list → "Too many arguments" before it
+// reaches us (audit 3 R4#3). A leading space keeps it one string; JSON.parse ignores the space.
+test("a list value is shown with a leading space (qs ipc would split '[…'), and parses with it", () => {
+    assert.deepEqual(I.parseValue(" [1, 2]", [0]), { ok: true, value: [1, 2] });
+    const hint = I.parseValue("[1,", []).error;
+    assert.doesNotMatch(hint, /'\[/, "the hint must not suggest '[…' (qs ipc splits it)");
+    assert.match(hint, /' \[/);
+    const fs = require("node:fs"), path = require("node:path");
+    for (const f of ["README.md", "README.En.md", "README.Zh.md"]) {
+        const bad = fs.readFileSync(path.join(__dirname, "..", f), "utf8").split("\n")
+            .filter(l => /ipc call config set \S+ (['"])(\[|\$\()/.test(l));
+        assert.deepEqual(bad, [], f + ": a config set example whose value starts with [ or $( (needs a leading space)");
+    }
+});

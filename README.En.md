@@ -155,7 +155,7 @@ qs -c hoangducdt ipc call lock lock                        # lock the screen
 qs -c hoangducdt ipc call lock edit                        # edit the lock / login screen widgets
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
-qs -c hoangducdt ipc call config set desktop.widgets "$(jq -c '.desktop.widgets' file.json)"   # JSON as one quoted argument
+qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # one argument; a list needs a leading space (qs splits an argument starting with [)
 ```
 
 ## Configuration and data

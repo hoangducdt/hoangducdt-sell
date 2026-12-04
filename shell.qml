@@ -263,7 +263,7 @@ ShellRoot {
     IpcHandler {
         target: "config"
         // value is JSON, e.g.: qs -c hoangducdt ipc call config set bar.workspaces.face '"pacman"'
-        // (one argument: quote JSON with spaces; a list stays a list — lib/ipcset.js)
+        // (one argument: quote JSON with spaces; a list needs a leading space, qs splits "[…" — lib/ipcset.js)
         function set(path: string, value: string): string {
             const r = IpcSet.parseValue(value, Config.get(path, null));
             if (!r.ok) return r.error;
