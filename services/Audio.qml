@@ -32,7 +32,11 @@ Singleton {
     // The output in use: the device the equalizer feeds when it is on, else the default sink.
     readonly property var outputs: Equalizer.realSinks() ?? []
     readonly property string outputName: Equalizer.enabled ? (Equalizer.activeTarget || Equalizer.target) : (sink?.name ?? "")
-    readonly property string outputLabel: AD.label((outputs ?? []).find(n => n.name === outputName) ?? (Equalizer.enabled ? null : sink)) ?? ""
+    // (a string even while the shell is being torn down: the objects it reads go first — R1#8)
+    readonly property string outputLabel: {
+        const l = AD.label((outputs ?? []).find(n => n.name === outputName) ?? (Equalizer.enabled ? null : sink));
+        return typeof l === "string" ? l : "";
+    }
     function setOutput(n: var): void {
         if (!n) return;
         if (Equalizer.enabled) Equalizer.retarget(n.name);     // (moved live: playback goes on)
