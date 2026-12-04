@@ -53,4 +53,8 @@ ColumnLayout {
         StyledText { text: I18n.tr("phút"); color: Theme.colors.m3onSurfaceVariant }
         Chip { text: I18n.tr("Bắt đầu"); selected: true; onClicked: if (parseInt(custom.text) > 0) Countdown.start(parseInt(custom.text) * 60, custom.text + I18n.tr(" phút")) }
     }
+    ClockInput {
+        action: I18n.tr("Bắt đầu")
+        onPicked: (minutes, clock) => Countdown.start(Math.round(minutes * 60), I18n.tr("Đến ") + clock)
+    }
 }

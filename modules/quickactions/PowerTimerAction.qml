@@ -117,4 +117,8 @@ ColumnLayout {
         StyledText { text: I18n.tr("phút"); color: Theme.colors.m3onSurfaceVariant }
         Chip { text: I18n.tr("Hẹn"); selected: true; onClicked: if (parseInt(custom.text) > 0) root.start(parseInt(custom.text)) }
     }
+    ClockInput {
+        visible: !PowerTimer.active
+        onPicked: minutes => root.start(minutes)
+    }
 }

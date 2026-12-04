@@ -23,21 +23,23 @@ PanelWindow {
     onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
     onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
     property int tab: 0
+    property bool power: PowerTimer.active   // the Timer tab: countdown, or the power timer (shut down / sleep…)
     readonly property var tabs: [
         { label: I18n.tr("Máy tính"), icon: "calculate" }, { label: I18n.tr("Ghi chú"), icon: "sticky_note_2" },
         { label: I18n.tr("Hẹn giờ"), icon: "timer" }, { label: I18n.tr("Tài nguyên"), icon: "monitoring" }, { label: I18n.tr("Vẽ"), icon: "draw" },
-        { label: I18n.tr("Hẹn giờ nguồn"), icon: "schedule" }, { label: I18n.tr("Mã QR / mã vạch"), icon: "qr_code_2" }
+        { label: I18n.tr("Mã QR / mã vạch"), icon: "qr_code_2" }
     ]
 
     function close(): void { ShellState.close(); }
     Connections {
         target: ShellState
         function onQuickTabChanged() { if (ShellState.quickTab >= 0) { win.tab = ShellState.quickTab; ShellState.quickTab = -1; } }
+        function onQuickPowerChanged() { if (ShellState.quickPower) { win.tab = 2; win.power = true; ShellState.quickPower = false; } }
     }
     onOpenChanged: if (open) {
         Sounds.play("swoosh");
         if (tab === 0) Qt.callLater(calc.focusInput);
-        else if (tab === 6) Qt.callLater(code.focusInput);
+        else if (tab === 5) Qt.callLater(code.focusInput);
     }
 
     visible: open || card.shown
@@ -99,12 +101,19 @@ PanelWindow {
                 StyledText { text: win.tabs[win.tab].label; size: "large"; font.weight: Font.DemiBold }
                 CalcAction { id: calc; visible: win.tab === 0; Layout.fillWidth: true }
                 NotesAction { visible: win.tab === 1; Layout.fillWidth: true; Layout.fillHeight: true }
-                TimerAction { visible: win.tab === 2; Layout.fillWidth: true }
+                RowLayout {
+                    visible: win.tab === 2
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: Theme.spacing.small
+                    Chip { icon: "timer"; text: I18n.tr("Đếm ngược"); selected: !win.power; onClicked: win.power = false }
+                    Chip { icon: "power_settings_new"; text: I18n.tr("Hẹn giờ nguồn"); selected: win.power; badge: PowerTimer.active ? 1 : 0; onClicked: win.power = true }
+                }
+                TimerAction { visible: win.tab === 2 && !win.power; Layout.fillWidth: true }
+                PowerTimerAction { visible: win.tab === 2 && win.power; Layout.fillWidth: true }
                 PerfView { visible: win.tab === 3; active: win.open; Layout.fillWidth: true; compact: true }
                 DrawAction { visible: win.tab === 4; Layout.fillWidth: true; Layout.fillHeight: true }
-                PowerTimerAction { visible: win.tab === 5; Layout.fillWidth: true }
-                CodeAction { id: code; visible: win.tab === 6; Layout.fillWidth: true }
-                Item { visible: win.tab === 0 || win.tab === 2 || win.tab === 3 || win.tab === 5 || win.tab === 6; Layout.fillHeight: true }
+                CodeAction { id: code; visible: win.tab === 5; Layout.fillWidth: true }
+                Item { visible: win.tab === 0 || win.tab === 2 || win.tab === 3 || win.tab === 5; Layout.fillHeight: true }
             }
         }
     }

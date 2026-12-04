@@ -142,7 +142,7 @@ ShellRoot {
         function set(action: string, minutes: string): string { return PowerTimer.set(action, parseFloat(minutes)) ? "ok" : "bad action or minutes (1…1440)"; }
         function cancel(): void { PowerTimer.cancel(); }
         // Quick tools open on the power timer tab
-        function open(): void { ShellState.quickTab = 5; if (ShellState.openPanel !== "quickactions") ShellState.toggle("quickactions", ""); }
+        function open(): void { ShellState.quickPower = true; if (ShellState.openPanel !== "quickactions") ShellState.toggle("quickactions", ""); }
         function status(): string { return JSON.stringify({ plan: PowerTimer.plan, remaining: PowerTimer.remaining }); }
     }
 

@@ -48,3 +48,20 @@ test("command: what each action runs (lock is the shell's own)", () => {
     assert.deepEqual(P.command("suspend"), ["systemctl", "suspend"]);
     assert.equal(P.command("lock"), null);
 });
+
+test("minutesUntil: a clock time today, or tomorrow once it has passed", () => {
+    const at = (h, m, s) => new Date(2026, 11, 4, h, m, s || 0).getTime();
+    assert.equal(P.minutesUntil(10 * 60 + 20, at(9, 0)), 80);
+    assert.equal(P.minutesUntil(10 * 60 + 20, at(10, 19, 30)), 0.5);
+    assert.equal(P.minutesUntil(10 * 60 + 20, at(10, 20)), 24 * 60);      // now → tomorrow, never 0
+    assert.equal(P.minutesUntil(10 * 60 + 20, at(23, 0)), 11 * 60 + 20);
+    assert.equal(P.minutesUntil(0, at(23, 59)), 1);
+    assert.equal(P.minutesUntil(null, at(9, 0)), null);
+    assert.equal(P.minutesUntil(24 * 60, at(9, 0)), null);
+    assert.equal(P.minutesUntil(-1, at(9, 0)), null);
+});
+
+test("a plan from minutesUntil fits within MAX_MINUTES", () => {
+    const now = new Date(2026, 11, 4, 10, 20, 0).getTime();
+    assert.ok(P.plan("poweroff", P.minutesUntil(10 * 60 + 20, now), now));
+});
