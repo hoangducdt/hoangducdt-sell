@@ -9,6 +9,7 @@ import qs.components
 import ".."
 import "../../../lib/maintenance.js" as Mt
 import "../../../lib/welcome.js" as Wl
+import "../../../lib/nextsteps.js" as Ns
 
 ColumnLayout {
     id: page
@@ -66,6 +67,26 @@ ColumnLayout {
                 StyledText { text: "Desktop shell cho niri · Quickshell · AGPL-3.0"; color: Theme.colors.m3onPrimaryContainer }
                 StyledText { text: Quickshell.shellDir; size: "small"; color: Theme.colors.m3onPrimaryContainer }
             }
+        }
+    }
+
+    // what the installer couldn't do by itself (4.16.1, lib/nextsteps.js): do it / mark it done
+    SectionTitle { text: "Việc còn lại sau khi cài"; visible: NextSteps.steps.length > 0 }
+    StyledText {
+        visible: NextSteps.steps.length > 0
+        Layout.fillWidth: true
+        text: I18n.tr("Bộ cài không tự làm được (cần trình duyệt hoặc bàn phím). Bấm Làm ngay; xong thì bấm Đã xong.")
+        size: "small"; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant
+    }
+    Repeater {
+        model: NextSteps.steps
+        SettingRow {
+            id: stepRow
+            required property var modelData
+            readonly property var argv: Ns.command(modelData.id, { dot: page.maint.dot, terminal: Config.terminal(), closeText: page.closeText })
+            icon: modelData.icon; title: I18n.tr(modelData.title); description: I18n.tr(modelData.desc)
+            Chip { visible: stepRow.argv !== null; text: I18n.tr("Làm ngay"); icon: "play_arrow"; selected: true; onClicked: page.runInTerminal(stepRow.argv) }
+            Chip { text: I18n.tr("Đã xong"); icon: "check"; onClicked: NextSteps.done(stepRow.modelData.id) }
         }
     }
 
