@@ -33,6 +33,7 @@ import "modules/syspanel"
 import "modules/wallpaper"
 import "lib/styles.js" as Styles
 import "lib/ipcset.js" as IpcSet
+import "lib/defaults.js" as Defaults
 
 ShellRoot {
     Component.onCompleted: {
@@ -267,6 +268,8 @@ ShellRoot {
         function set(path: string, value: string): string {
             const r = IpcSet.parseValue(value, Config.get(path, null));
             if (!r.ok) return r.error;
+            const bad = IpcSet.checkKey(path, r.value, Defaults.DEFAULTS);
+            if (bad) return bad;
             Config.set(path, r.value);
             return "ok";
         }

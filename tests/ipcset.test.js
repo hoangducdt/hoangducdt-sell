@@ -40,3 +40,16 @@ test("a list value is shown with a leading space (qs ipc would split '[…'), an
         assert.deepEqual(bad, [], f + ": a config set example whose value starts with [ or $( (needs a leading space)");
     }
 });
+
+test("config set: a key the shell doesn't know, or a value of another kind, is refused; free-form places stay open (audit 3 R4#6)", () => {
+    const S = require("../lib/ipcset.js"), { DEFAULTS } = require("../lib/defaults.js");
+    assert.equal(S.checkKey("bar.position", "left", DEFAULTS), "");
+    assert.match(S.checkKey("bar.positon", "left", DEFAULTS), /unknown setting: bar\.positon/);
+    assert.match(S.checkKey("nonsense", 1, DEFAULTS), /unknown setting/);
+    assert.match(S.checkKey("dock.iconSize", "big", DEFAULTS), /expects a number/);
+    assert.match(S.checkKey("bar.enabled", "yes", DEFAULTS), /expects true \/ false/);
+    assert.equal(S.checkKey("dock.iconSize", null, DEFAULTS), "");                           // reset
+    for (const k of ["wallpaper.fitPerScreen.DP-1", "bar.perScreen.Maker X 1.thickness", "appearance.userThemes.mine", "desktop.widgets", "niri.input.touchpad", "time.hour12", "appearance.transparency", "ai.providers.ollama.model"])
+        assert.equal(S.checkKey(k, k.endsWith("model") ? "m" : 1, DEFAULTS), "", k);
+    assert.match(S.checkKey("bar..x", 1, DEFAULTS), /not a setting path/);
+});
