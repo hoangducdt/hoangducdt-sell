@@ -20,7 +20,7 @@ Singleton {
     readonly property var muted: Config.get("notifications.muted", [])
     // Do not disturb by itself: recording / sharing the screen (default on), fullscreen (default off)
     readonly property bool autoDnd: Nf.autoDnd({ recording: Recorder.recording || (Privacy.usage?.screen?.length ?? 0) > 0, fullscreen: Niri.fullscreen },
-                                               { dndWhileRecording: Config.get("notifications.dndWhileRecording", true), dndFullscreen: Config.get("notifications.dndFullscreen", false) })
+                                               { dndWhileRecording: Config.get("notifications.dndWhileRecording", true), dndFullscreen: Config.get("notifications.dndFullscreen", false) }) ?? false
     readonly property var apps: Nf.knownApps(history, muted)
     function isMuted(app: string): bool { return Nf.isMuted(app, muted); }
     function toggleMuted(app: string): void { Config.set("notifications.muted", Nf.toggleMuted(muted, app)); }

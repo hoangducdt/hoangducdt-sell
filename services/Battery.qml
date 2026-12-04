@@ -24,12 +24,11 @@ Singleton {
         const w = B.warn(lastLevel, level, charging);
         lastLevel = level;
         if (!w) return;
-        notifier.command = ["notify-send", "-a", "sell", "-u", w === "critical" ? "critical" : "normal", "-i", "battery-caution",
+        // (detached: a second warning while the first notify-send still runs is never dropped — R1#16)
+        Quickshell.execDetached(["notify-send", "-a", "sell", "-u", w === "critical" ? "critical" : "normal", "-i", "battery-caution",
             w === "critical" ? I18n.tr("Pin sắp hết (%1%)").arg(Math.round(level * 100)) : I18n.tr("Pin yếu (%1%)").arg(Math.round(level * 100)),
-            w === "critical" ? I18n.tr("Cắm sạc ngay — máy sẽ tự tắt khi hết pin.") : I18n.tr("Nên cắm sạc.")];
-        notifier.running = true;
+            w === "critical" ? I18n.tr("Cắm sạc ngay — máy sẽ tự tắt khi hết pin.") : I18n.tr("Nên cắm sạc.")]);
     }
-    Process { id: notifier }
 
     // Peripherals with a battery (mouse, keyboard, headset…: UPower devices) — system panel row, and
     // the same low / critical warnings once per crossing. Event-driven (UPower D-Bus), no polling.
@@ -41,9 +40,8 @@ Singleton {
         const r = B.peripheralWarn(peripheralLevels, peripherals);
         peripheralLevels = r.next;
         const w = r.warn[0];
-        if (!w || notifier.running) return;
-        notifier.command = ["notify-send", "-a", "sell", "-u", w.kind === "critical" ? "critical" : "normal", "-i", "battery-caution",
-            I18n.tr("Pin %1 yếu (%2%)").replace("%1", w.name).replace("%2", Math.round(w.level * 100)), I18n.tr("Nên sạc thiết bị này.")];
-        notifier.running = true;
+        if (!w) return;
+        Quickshell.execDetached(["notify-send", "-a", "sell", "-u", w.kind === "critical" ? "critical" : "normal", "-i", "battery-caution",
+            I18n.tr("Pin %1 yếu (%2%)").replace("%1", w.name).replace("%2", Math.round(w.level * 100)), I18n.tr("Nên sạc thiết bị này.")]);
     }
 }

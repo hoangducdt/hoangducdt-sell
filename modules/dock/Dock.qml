@@ -25,45 +25,45 @@ Variants {
         id: win
 
         required property ShellScreen modelData
-        readonly property string edge: Theme.dockEdgeFor(modelData.name)   // this screen's own dock edge
+        readonly property string edge: Theme.dockEdgeFor((modelData?.name ?? ""))   // this screen's own dock edge
         readonly property bool vert: edge === "left" || edge === "right"
         readonly property bool far: edge === "bottom" || edge === "right"   // hides toward +x/+y
-        readonly property bool autoHide: Config.forScreen("dock", modelData.name, "autoHide", true)
+        readonly property bool autoHide: Config.forScreen("dock", (modelData?.name ?? ""), "autoHide", true)
         // dock.smartHide: shown while this output's workspace is empty, hidden over windows.
         readonly property bool desktopEmpty: {
-            const ws = Niri.workspaces.find(w => w.output === modelData.name && w.is_active);
+            const ws = Niri.workspaces.find(w => w.output === (modelData?.name ?? "") && w.is_active);
             return !ws || Niri.windowsOn(ws.id).length === 0;
         }
         // A full-height drawer covering a bottom/top dock on this screen: the dock steps aside.
-        readonly property real dockX0: (modelData.width - dockW) / 2
+        readonly property real dockX0: ((modelData?.width ?? 0) - dockW) / 2
         readonly property bool coveredByDrawer: {
             if (vert) return false;
             const d = ShellState.drawerSpans;
-            for (const k in d) if (d[k].screen === modelData.name && d[k].full && d[k].x0 < dockX0 + dockW && d[k].x1 > dockX0) return true;
+            for (const k in d) if (d[k].screen === (modelData?.name ?? "") && d[k].full && d[k].x0 < dockX0 + dockW && d[k].x1 > dockX0) return true;
             return false;
         }
-        readonly property bool wantShown: !coveredByDrawer && (!autoHide || hover.hovered || (Config.forScreen("dock", modelData.name, "smartHide", false) && desktopEmpty) || ShellState.openPanel === "dockmenu")
+        readonly property bool wantShown: !coveredByDrawer && (!autoHide || hover.hovered || (Config.forScreen("dock", (modelData?.name ?? ""), "smartHide", false) && desktopEmpty) || ShellState.openPanel === "dockmenu")
         property bool revealed: wantShown
         onWantShownChanged: { if (wantShown) { hideDelay.stop(); revealed = true; } else hideDelay.restart(); }
-        Timer { id: hideDelay; interval: Config.forScreen("dock", modelData.name, "autoHideDelay", 400); onTriggered: win.revealed = win.wantShown }
+        Timer { id: hideDelay; interval: Config.forScreen("dock", (modelData?.name ?? ""), "autoHideDelay", 400); onTriggered: win.revealed = win.wantShown }
         // this screen's pinned apps (its own list if it has one, else the common one); changes made
         // on this dock go to that same list
-        readonly property var pinned: Config.forScreen("dock", modelData.name, "pinned", [])
-        function setPinned(v: var): void { Config.setForScreen("dock", Config.screenHas("dock", modelData.name, "pinned") ? modelData.name : "", "pinned", v); }
+        readonly property var pinned: Config.forScreen("dock", (modelData?.name ?? ""), "pinned", [])
+        function setPinned(v: var): void { Config.setForScreen("dock", Config.screenHas("dock", (modelData?.name ?? ""), "pinned") ? (modelData?.name ?? "") : "", "pinned", v); }
         readonly property var items: D.buildItems(pinned,
-            D.scopeWindows(Niri.windows, Niri.workspaces, Config.forScreen("dock", modelData.name, "scope", "all"), modelData.name),
-            { showRunning: Config.forScreen("dock", modelData.name, "showRunning", true), installed: id => !!DesktopEntries.heuristicLookup(id) })
-        readonly property bool showBackground: Config.forScreen("dock", modelData.name, "background", true)
+            D.scopeWindows(Niri.windows, Niri.workspaces, Config.forScreen("dock", (modelData?.name ?? ""), "scope", "all"), (modelData?.name ?? "")),
+            { showRunning: Config.forScreen("dock", (modelData?.name ?? ""), "showRunning", true), installed: id => !!DesktopEntries.heuristicLookup(id) })
+        readonly property bool showBackground: Config.forScreen("dock", (modelData?.name ?? ""), "background", true)
         // dock.style: auto | floating | attached | flat | glass | compact (lib/dock.js dockLook)
-        readonly property var look: D.dockLook(Config.forScreen("dock", modelData.name, "style", "auto"), Theme.frameOn)
+        readonly property var look: D.dockLook(Config.forScreen("dock", (modelData?.name ?? ""), "style", "auto"), Theme.frameOn)
         readonly property bool floatingDock: look.floating
-        readonly property int iconSize: Math.round(Config.forScreen("dock", modelData.name, "iconSize", 30) * look.scale)
-        readonly property real magnify: Config.forScreen("dock", modelData.name, "magnify", 1.7)
+        readonly property int iconSize: Math.round(Config.forScreen("dock", (modelData?.name ?? ""), "iconSize", 30) * look.scale)
+        readonly property real magnify: Config.forScreen("dock", (modelData?.name ?? ""), "magnify", 1.7)
         // Attached dock: a big panel radius on a ~40px-thick dock turns corner + concave ear into
         // one S-shaped blob. Keep both small and proportional to the dock thickness.
         readonly property real r: look.square ? 0 : Math.round(Math.min(Theme.panelRadius, 12, dockT * 0.28))
-        readonly property real dockOpacity: D.dockOpacity(look, Config.forScreen("dock", modelData.name, "opacity", -1))
-        readonly property real inset: Theme.insetsFor(modelData.name)[edge]
+        readonly property real dockOpacity: D.dockOpacity(look, Config.forScreen("dock", (modelData?.name ?? ""), "opacity", -1))
+        readonly property real inset: Theme.insetsFor((modelData?.name ?? ""))[edge]
         readonly property real gap: floatingDock ? Theme.bar.margin : 0
         // along = the edge's direction, thick = across it
         readonly property real dockL: (vert ? grid.implicitHeight : grid.implicitWidth) + 12
@@ -103,7 +103,7 @@ Variants {
         }
         // Frosted glass: niri blurs what is behind the dock surface (ext-background-effect).
         // blur only while settled: the region doesn't track the sliding panel
-        BackgroundEffect.blurRegion: Config.forScreen("dock", modelData.name, "blur", true) && win.showBackground && win.revealed && slider.atRest
+        BackgroundEffect.blurRegion: Config.forScreen("dock", (modelData?.name ?? ""), "blur", true) && win.showBackground && win.revealed && slider.atRest
             ? dock.blurShape : null   // the dock as drawn (attached: square edge corners + ears)
 
         // Dock plus everything between it and the screen edge (no hover flicker).
@@ -185,7 +185,7 @@ Variants {
                         DockItem {
                             required property int index
                             edge: win.edge
-                            screenName: win.modelData.name
+                            screenName: (win.modelData?.name ?? "")
                             size: win.iconSize
                             magnify: win.magnify
                             onReorder: steps => win.setPinned(D.movePinned(win.pinned, modelData.appId, index + steps))

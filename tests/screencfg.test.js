@@ -64,8 +64,8 @@ test("bar/dock windows read their own screen's values (the reservation window ha
     const bar = fs.readFileSync(path.join(__dirname, "../modules/bar/Bar.qml"), "utf8");
     const ex = bar.slice(bar.indexOf("id: ex"));
     assert.doesNotMatch(ex, /\bwin\./, "the reservation windows are outside the bar window's scope");
-    assert.match(ex, /Config\.forScreen\("bar", ex\.modelData\.name, "autoHide", false\)/);
-    assert.match(ex, /Theme\.dockReserveFor\(ex\.modelData\.name\)/);
+    assert.match(ex, /Config\.forScreen\("bar", \(ex\.modelData\?\.name \?\? ""\), "autoHide", false\)/);
+    assert.match(ex, /Theme\.dockReserveFor\(\(ex\.modelData\?\.name \?\? ""\)\)/);
     const dock = fs.readFileSync(path.join(__dirname, "../modules/dock/Dock.qml"), "utf8");
     assert.doesNotMatch(dock, /Config\.get\("dock\.(?!enabled|screens)/);
 });
@@ -176,4 +176,13 @@ test("mapToPorts: the monitor's entry wins over an old port entry", () => {
     const ids = S.idsFromOutputs(OUTS), id = ids["DP-1"];
     assert.deepEqual(S.mapToPorts({ "DP-1": 720, [id]: 1080 }, ids), { "DP-1": 1080 });
     assert.deepEqual(S.mapToPorts({ [id]: 1080, "DP-1": 720 }, ids), { "DP-1": 1080 });
+});
+
+test("screen windows read their monitor null-safe (a monitor unplugged: its ShellScreen is null before the window goes) (4.16 M#1, audit 3 R1#8/R1#16)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    for (const f of ["modules/bar/Bar.qml", "modules/dock/Dock.qml", "modules/background/Background.qml"])
+        assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /modelData\.(name|width|height|devicePixelRatio)\b/, f);
+    const bat = fs.readFileSync(path.join(__dirname, "../services/Battery.qml"), "utf8");
+    assert.doesNotMatch(bat, /notifier\.running/, "a warning while another notify-send runs is not dropped");
+    assert.match(fs.readFileSync(path.join(__dirname, "../services/Audio.qml"), "utf8"), /Pipewire\.nodes\.values \?\? \[\]/);
 });

@@ -66,21 +66,21 @@ Scope {
 
             // mpvpaper backend: once the still frame is shown, mpvpaper takes over and this
             // window hides so the video (drawn by mpvpaper on the background layer) is visible.
-            readonly property string myPath: Wallpaper.currentFor(modelData.name)
+            readonly property string myPath: Wallpaper.currentFor((modelData?.name ?? ""))
             readonly property bool mpvMode: (W.kind(myPath) ?? "") === "video"
                 && Config.get("wallpaper.video.enabled", true)
                 && Config.get("wallpaper.video.backend", "mpvpaper") === "mpvpaper"
                 && Wallpaper.hasMpvpaper
             property bool mpvUp: false
             // the video at this screen's physical resolution (converted once; the original until then)
-            readonly property int pxW: Math.round(modelData.width * (modelData.devicePixelRatio || 1))
-            readonly property int pxH: Math.round(modelData.height * (modelData.devicePixelRatio || 1))
+            readonly property int pxW: Math.round((modelData?.width ?? 0) * (modelData?.devicePixelRatio || 1))
+            readonly property int pxH: Math.round((modelData?.height ?? 0) * (modelData?.devicePixelRatio || 1))
             // the scaled copy (or the original); if it can't be resolved, the original
             readonly property string playPath: {
                 if ((W.kind(myPath) ?? "") !== "video") return myPath;
                 // "" while ScaledVideos checks its cache: mpvpaper waits (the still stays) instead of
                 // starting on the original and restarting on the copy
-                try { return ScaledVideos.get(myPath, pxW, pxH, modelData.name); } catch (e) { return myPath; }
+                try { return ScaledVideos.get(myPath, pxW, pxH, (modelData?.name ?? "")); } catch (e) { return myPath; }
             }
 
             // One mpvpaper per screen, driven by the state machine in lib/wallpaper.js (mpvStep):
@@ -89,9 +89,9 @@ Scope {
             // Pause the video while it can't be seen / isn't wanted (wallpaper.video.pause: windows on
             // this screen, a fullscreen window, never; always under the lock and in performance mode),
             // through mpv's IPC socket — a paused mpv costs the GPU nothing.
-            readonly property string mpvSocket: Paths.runtimeDir + "/sell-mpv-" + modelData.name + ".sock"
+            readonly property string mpvSocket: Paths.runtimeDir + "/sell-mpv-" + (modelData?.name ?? "") + ".sock"
             readonly property bool videoPaused: W.videoPaused(Config.get("wallpaper.video.pause", "windows"), {
-                windows: Niri.activeWindows(modelData.name).length, fullscreen: Niri.fullscreenOn(modelData.name),
+                windows: Niri.activeWindows((modelData?.name ?? "")).length, fullscreen: Niri.fullscreenOn((modelData?.name ?? "")),
                 locked: ShellState.locked, performance: Theme.performance, idle: Idle.videoIdle, dimming: Idle.blanking })
             function sendPause(): void {
                 if (!mpvMode || !mpv.running) return;
@@ -101,7 +101,7 @@ Scope {
             onVideoPausedChanged: sendPause()
             // mpvpaper's own auto-pause (-p) un-pauses when its surface shows again (after the lock
             // or a fullscreen window): say our state again once that has happened
-            readonly property string coverKey: ShellState.locked + "/" + Niri.fullscreenOn(modelData.name)
+            readonly property string coverKey: ShellState.locked + "/" + Niri.fullscreenOn((modelData?.name ?? ""))
             onCoverKeyChanged: resendPause.restart()
             Timer { id: resendPause; interval: 1000; onTriggered: win.sendPause() }
             // socat lingers ~0.5 s after its input ends; a change meanwhile isn't lost: it is sent
@@ -119,8 +119,8 @@ Scope {
             property int mpvStarts: 0
             function syncMpv(): void {
                 // setpriv --pdeathsig: mpvpaper dies with the shell even on kill -9 (no orphans).
-                const cmd = mpvMode && win.playPath ? ["setpriv", "--pdeathsig", "KILL", "mpvpaper", "-o", W.mpvOptions(win.mpvSocket, win.mpvFps, ScaledVideos.fitFor(modelData.name)), "-p",
-                                       modelData.name, win.playPath] : null;
+                const cmd = mpvMode && win.playPath ? ["setpriv", "--pdeathsig", "KILL", "mpvpaper", "-o", W.mpvOptions(win.mpvSocket, win.mpvFps, ScaledVideos.fitFor((modelData?.name ?? ""))), "-p",
+                                       (modelData?.name ?? ""), win.playPath] : null;
                 mpvEvent({ type: "want", cmd });
             }
             function mpvEvent(ev: var): void {
@@ -134,7 +134,7 @@ Scope {
                         pauseAfterStart.restart();
                         mpvStarts++;
                     } else if (a.type === "stop") mpv.running = false;
-                    else if (a.type === "kill") { console.warn("mpvpaper did not exit, killing it:", modelData.name); mpv.signal(9); }
+                    else if (a.type === "kill") { console.warn("mpvpaper did not exit, killing it:", (modelData?.name ?? "")); mpv.signal(9); }
                     else if (a.type === "tick") { mpvTick.interval = Math.max(1, a.ms); mpvTick.restart(); }
                 }
                 updateReveal();
@@ -145,7 +145,7 @@ Scope {
             readonly property int mpvFps: Config.get("wallpaper.video.fps", 30)
             onMpvFpsChanged: syncMpv()
             function report(): void {
-                Wallpaper.reportPlayback(modelData.name, { path: myPath, play: playPath, mpvMode, mpvUp, running: mpv.running, cmd: mpvState.cmd ? mpvState.cmd[mpvState.cmd.length - 1] : "", wanted: mpvState.wanted ? mpvState.wanted[mpvState.wanted.length - 1] : "", windowVisible: visible, starts: mpvStarts });
+                Wallpaper.reportPlayback((modelData?.name ?? ""), { path: myPath, play: playPath, mpvMode, mpvUp, running: mpv.running, cmd: mpvState.cmd ? mpvState.cmd[mpvState.cmd.length - 1] : "", wanted: mpvState.wanted ? mpvState.wanted[mpvState.wanted.length - 1] : "", windowVisible: visible, starts: mpvStarts });
             }
             onMpvUpChanged: report()
             onVisibleChanged: report()
@@ -226,14 +226,14 @@ Scope {
                 id: layerA
                 anchors.fill: parent
                 screenPx: Qt.size(win.pxW, win.pxH)
-                screenName: win.modelData.name
+                screenName: (win.modelData?.name ?? "")
                 onReadyChanged: if (ready && win.pending === this) win.startFade()
             }
             WallpaperLayer {
                 id: layerB
                 anchors.fill: parent
                 screenPx: Qt.size(win.pxW, win.pxH)
-                screenName: win.modelData.name
+                screenName: (win.modelData?.name ?? "")
                 onReadyChanged: if (ready && win.pending === this) win.startFade()
             }
             }
@@ -312,7 +312,7 @@ Scope {
 
                 anchors.fill: parent
                 visible: false
-                readonly property string path: Wallpaper.currentFor(modelData.name)
+                readonly property string path: Wallpaper.currentFor((modelData?.name ?? ""))
                 source: W.kind(path) === "image" ? W.fileUrl(path) : W.kind(path) === "video" ? Thumbs.get(path) : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true

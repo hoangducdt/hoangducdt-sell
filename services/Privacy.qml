@@ -13,7 +13,7 @@ Singleton {
     id: root
 
     // a link group's state and its nodes' properties are only live while tracked
-    readonly property var groups: Pipewire.linkGroups.values
+    readonly property var groups: Pipewire.linkGroups.values ?? []
     PwObjectTracker { objects: root.groups }
     PwObjectTracker { objects: root.groups.reduce((a, g) => a.concat([g.source, g.target].filter(n => !!n)), []) }
 
