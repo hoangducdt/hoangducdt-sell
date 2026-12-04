@@ -13,6 +13,7 @@ StyledRect {
     property bool disabled: false
     property int padding: Theme.padding.small
     property alias iconSize: label.font.pixelSize
+    property string tooltip: ""      // shown after a short hover (components/Tooltip.qml)
     signal clicked(var mouse)
 
     implicitWidth: label.implicitHeight + padding * 2
@@ -26,6 +27,7 @@ StyledRect {
     opacity: disabled ? 0.4 : 1
 
     StateLayer {
+        id: hover
         disabled: root.disabled
         color: label.color
         onActivated: m => {
@@ -45,4 +47,6 @@ StyledRect {
             return Theme.colors.m3onSurface;
         }
     }
+
+    Tooltip { target: root; text: root.tooltip; hovered: hover.containsMouse }
 }

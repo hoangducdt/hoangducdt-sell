@@ -10,6 +10,7 @@ StyledRect {
     property alias text: input.text
     property alias field: input
     property string placeholder: I18n.tr("Tìm kiếm…")
+    property string icon: "search"     // "" = none
 
     implicitHeight: 44
     implicitWidth: 320
@@ -23,7 +24,8 @@ StyledRect {
         spacing: Theme.spacing.normal
 
         MaterialIcon {
-            icon: "search"
+            visible: root.icon !== ""
+            icon: root.icon
             fallback: ""
             color: Theme.colors.m3onSurfaceVariant
         }

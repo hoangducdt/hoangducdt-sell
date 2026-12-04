@@ -84,3 +84,34 @@ test("ics: calendar folders (~ expanded, junk dropped) and the read command (fol
     assert.match(a[2], /-exec awk 1 \{\} \+/);   // (cat would glue a file without a final newline to the next)
     assert.deepEqual(require("../lib/defaults.js").DEFAULTS.calendar.paths, ["~/.calendars", "~/.local/share/calendars", "~/.local/share/evolution/calendar"]);
 });
+
+// 5.38: an event added from the calendar → a one-event .ics the reader parses back
+test("ics: newEvent writes an event that parse() reads back (timed, all-day, escaped text)", () => {
+    const day = new Date(2026, 11, 24);
+    let txt = I.newEvent({ title: "Họp; nhóm, A\\B\nx", day: day, from: 620, to: 680, location: "P1" }, "abc-1", Date.UTC(2026, 11, 4, 5, 6, 7));
+    assert.match(txt, /^BEGIN:VCALENDAR\r\n/);
+    assert.match(txt, /\r\nDTSTAMP:20261204T050607Z\r\n/);
+    let ev = I.parse(txt)[0];
+    assert.equal(ev.title, "Họp; nhóm, A\\B\nx");
+    assert.equal(ev.uid, "abc-1");
+    assert.equal(ev.start, new Date(2026, 11, 24, 10, 20).getTime());
+    assert.equal(ev.end, new Date(2026, 11, 24, 11, 20).getTime());
+    assert.equal(ev.location, "P1");
+    ev = I.parse(I.newEvent({ title: "Nghỉ", day: day, from: null }, "u2", 0))[0];
+    assert.equal(ev.allDay, true);
+    assert.equal(ev.start, day.getTime());
+    // no end time: one hour
+    ev = I.parse(I.newEvent({ title: "x", day: day, from: 600 }, "u3", 0))[0];
+    assert.equal(ev.end - ev.start, 3600000);
+    // end before start → one hour too
+    ev = I.parse(I.newEvent({ title: "x", day: day, from: 600, to: 500 }, "u4", 0))[0];
+    assert.equal(ev.end - ev.start, 3600000);
+});
+test("ics: writeArgv only writes a safe file name inside an absolute folder", () => {
+    const a = I.writeArgv("/home/u/.local/share/calendars/sell", "abc-1", "X");
+    assert.equal(a[0], "sh");
+    assert.deepEqual(a.slice(-3), ["/home/u/.local/share/calendars/sell", "abc-1", "X"]);
+    assert.equal(I.writeArgv("rel/dir", "a", "X"), null);
+    assert.equal(I.writeArgv("/a/../b", "a", "X"), null);
+    assert.equal(I.writeArgv("/a", "../x", "X"), null);
+});

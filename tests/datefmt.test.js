@@ -71,3 +71,32 @@ test("AP follows the language (SA/CH, AM/PM, 上午/下午)", () => {
     assert.equal(D.fmt(pm, "h:mm AP", "zh"), "3:07 下午");
     assert.equal(D.fmt(pm, "h:mm ap", "en"), "3:07 pm");
 });
+
+// 5.38: the calendar follows the day over midnight (it kept showing yesterday as "today")
+test("datefmt: dayRoll moves the shown month and picked day along with today, not a day the person chose", () => {
+    const d = (y, m, day) => new Date(y, m, day);
+    // 31 Dec → 1 Jan: the month shown (December, today's) becomes January; picked (= today) follows
+    let r = D.dayRoll(d(2026, 11, 31), d(2027, 0, 1), d(2026, 11, 1), d(2026, 11, 31));
+    assert.equal(r.shown.getFullYear(), 2027); assert.equal(r.shown.getMonth(), 0);
+    assert.equal(r.picked.toDateString(), d(2027, 0, 1).toDateString());
+    // the person browsed to March and picked the 10th: both stay
+    r = D.dayRoll(d(2026, 11, 31), d(2027, 0, 1), d(2027, 2, 1), d(2026, 11, 10));
+    assert.equal(r.shown.getMonth(), 2);
+    assert.equal(r.picked.toDateString(), d(2026, 11, 10).toDateString());
+    // same day: nothing changes (null)
+    assert.equal(D.dayRoll(d(2026, 11, 4), d(2026, 11, 4), d(2026, 11, 1), d(2026, 11, 4)), null);
+});
+
+// 5.38 / 5.30: a time typed by a person → minutes after midnight
+test("datefmt: parseClock reads 24 h, AM/PM, SA/CH and 10h20", () => {
+    assert.equal(D.parseClock("10:20"), 620);
+    assert.equal(D.parseClock("10:20 AM"), 620);
+    assert.equal(D.parseClock("10:20:PM"), 1340);
+    assert.equal(D.parseClock("12:05 am"), 5);
+    assert.equal(D.parseClock("12:05 PM"), 725);
+    assert.equal(D.parseClock("9:05 CH"), 1265);
+    assert.equal(D.parseClock("9h05 sa"), 545);
+    assert.equal(D.parseClock("7"), 420);
+    assert.equal(D.parseClock("23:59"), 1439);
+    for (const bad of ["", "24:00", "10:60", "13:00 PM", "0:10 AM", "abc", "10:2"]) assert.equal(D.parseClock(bad), null, bad);
+});

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.theme
 import qs.services
 import "../lib/datefmt.js" as D
@@ -27,6 +28,15 @@ ColumnLayout {
     function shift(d: int): void { shown = new Date(year, month + d, 1); Events.ensure(); }
     property bool agenda: false
     property date picked: new Date()
+    // today, kept current: the clock ticks once an hour (wall-clock aligned, so midnight and a
+    // resume from suspend are caught); a binding on `new Date()` alone is never evaluated again
+    property date today: new Date()
+    SystemClock { id: hourly; precision: SystemClock.Hours; onDateChanged: root.rollTo(hourly.date) }
+    function rollTo(now: date): void {
+        const r = D.dayRoll(today, now, shown, picked);
+        if (!r) return;
+        today = now; shown = r.shown; picked = r.picked;
+    }
     readonly property var marks: Events.events.length ? Ics.dayKeys(Events.between(cells[0].getTime(), cells[41].getTime() + 86400000)) : ({})
     readonly property var dayEvents: marks[Ics.dayKey(picked.getTime())] ?? []
     function span(o: var): string {
@@ -36,7 +46,7 @@ ColumnLayout {
     }
     Component.onCompleted: Events.ensure()
     // a view shown again (a panel's window hides without changing `visible`: panels call this)
-    function reopen(): void { Events.ensure(); picked = new Date(); }
+    function reopen(): void { Events.ensure(); rollTo(new Date()); picked = today; }
     onVisibleChanged: if (visible) reopen()
 
     spacing: Theme.spacing.small
@@ -45,7 +55,7 @@ ColumnLayout {
         Layout.fillWidth: true
         StyledText { Layout.fillWidth: true; text: root.names.MMMM[root.month] + ", " + root.year; font.weight: Font.DemiBold; size: "larger" }
         IconButton { visible: root.nav; icon: "chevron_left"; padding: 2; onClicked: root.shift(-1) }
-        IconButton { visible: root.nav; icon: "today"; padding: 2; onClicked: root.shown = new Date() }
+        IconButton { visible: root.nav; icon: "today"; padding: 2; onClicked: { root.shown = root.today; root.picked = root.today; } }
         IconButton { visible: root.nav; icon: "chevron_right"; padding: 2; onClicked: root.shift(1) }
     }
     GridLayout {
@@ -60,7 +70,7 @@ ColumnLayout {
             model: root.cells
             StyledRect {
                 required property var modelData
-                readonly property bool today: modelData.toDateString() === new Date().toDateString()
+                readonly property bool today: modelData.toDateString() === root.today.toDateString()
                 readonly property bool inMonth: modelData.getMonth() === root.month
                 readonly property bool marked: !!root.marks[Ics.dayKey(modelData.getTime())] && (inMonth || root.otherMonths)
                 readonly property bool isPicked: root.agenda && modelData.toDateString() === root.picked.toDateString()
@@ -95,17 +105,66 @@ ColumnLayout {
             }
         }
     }
-    // the picked day's events (only once some calendar has events)
+    // the picked day's events, and "add an event" on that day
+    property bool adding: false
+    onPickedChanged: adding = false
+    function save(): void {
+        const t = title.text.trim();
+        if (!t) { title.field.forceActiveFocus(); return; }
+        const from = fromF.text.trim() ? D.parseClock(fromF.text) : null;
+        const to = toF.text.trim() ? D.parseClock(toF.text) : null;
+        if ((fromF.text.trim() && from === null) || (toF.text.trim() && to === null)) { badTime = true; return; }
+        Events.add({ title: t, day: picked, from: from, to: from === null ? null : to, location: "" });
+        adding = false;
+    }
+    property bool badTime: false
     ColumnLayout {
-        visible: root.agenda && Events.events.length > 0
+        visible: root.agenda
         Layout.fillWidth: true
         Layout.maximumWidth: 7 * 34 + 6 * 2
         spacing: 2
-        StyledText {
-            text: root.picked.toDateString() === new Date().toDateString() ? I18n.tr("Hôm nay") : Qt.formatDate(root.picked, "dd/MM/yyyy")
-            size: "small"; font.weight: Font.DemiBold; color: Theme.colors.m3onSurfaceVariant
+        RowLayout {
+            Layout.fillWidth: true
+            StyledText {
+                Layout.fillWidth: true
+                text: root.picked.toDateString() === root.today.toDateString() ? I18n.tr("Hôm nay") : Qt.formatDate(root.picked, "dd/MM/yyyy")
+                size: "small"; font.weight: Font.DemiBold; color: Theme.colors.m3onSurfaceVariant
+            }
+            IconButton {
+                icon: root.adding ? "close" : "add"; padding: 2
+                tooltip: root.adding ? I18n.tr("Huỷ") : I18n.tr("Thêm sự kiện vào ngày này")
+                onClicked: {
+                    root.adding = !root.adding;
+                    if (root.adding) { title.text = ""; fromF.text = ""; toF.text = ""; root.badTime = false; title.field.forceActiveFocus(); }
+                }
+            }
         }
-        StyledText { visible: root.dayEvents.length === 0; text: I18n.tr("Không có sự kiện"); size: "small"; color: Theme.colors.m3outline }
+        // new event: title, optional from / to ("10:20", "10:20 AM"); no time = all day
+        ColumnLayout {
+            visible: root.adding
+            Layout.fillWidth: true
+            spacing: 4
+            SearchField {
+                id: title
+                Layout.fillWidth: true; implicitHeight: 32; icon: "event"
+                placeholder: I18n.tr("Tên sự kiện")
+                field.onAccepted: root.save()
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                SearchField { id: fromF; Layout.fillWidth: true; implicitWidth: 60; implicitHeight: 32; icon: ""; placeholder: I18n.tr("Từ (10:20)"); field.onAccepted: root.save(); onTextChanged: root.badTime = false }
+                SearchField { id: toF; Layout.fillWidth: true; implicitWidth: 60; implicitHeight: 32; icon: ""; placeholder: I18n.tr("Đến"); field.onAccepted: root.save(); onTextChanged: root.badTime = false }
+                IconButton { icon: "check"; padding: 4; tooltip: I18n.tr("Lưu"); onClicked: root.save() }
+            }
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"
+                text: root.badTime ? I18n.tr("Giờ không hợp lệ (vd 10:20, 10:20 AM, 9:05 CH)") : I18n.tr("Bỏ trống giờ = cả ngày")
+                color: root.badTime ? Theme.colors.m3error : Theme.colors.m3outline
+            }
+        }
+        StyledText { visible: Events.error !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: Events.error; size: "small"; color: Theme.colors.m3error }
+        StyledText { visible: root.dayEvents.length === 0 && !root.adding; text: I18n.tr("Không có sự kiện"); size: "small"; color: Theme.colors.m3outline }
         Repeater {
             model: root.dayEvents.slice(0, 6)
             RowLayout {
