@@ -10,6 +10,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../lib/sysinfo.js" as Si
+import "../../lib/opener.js" as Open
 
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 PanelWindow {
@@ -432,7 +433,7 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         StyledText { Layout.fillWidth: true; text: I18n.tr("Bản ghi màn hình"); size: "larger"; font.weight: Font.DemiBold }
-                        Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: { win.close(); Quickshell.execDetached(["xdg-open", Recorder.recordingsDir]); } }
+                        Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: { win.close(); Quickshell.execDetached(Open.dirArgv(Recorder.recordingsDir)); } }
                     }
                     StyledText {
                         visible: Recorder.recordings.length === 0

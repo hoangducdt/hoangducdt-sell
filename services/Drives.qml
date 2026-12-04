@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import "../lib/drives.js" as D
 import "../lib/proc.js" as P
+import "../lib/opener.js" as Open
 
 // Removable drives (USB sticks, SD cards, USB disks). udisks tells us when devices or mount points
 // change (`gdbus monitor` on the system bus: a blocked reader, no polling); each change re-runs
@@ -38,7 +39,7 @@ Singleton {
         if (argv && !act.running) start(v.disk, argv, false);
     }
     function open(v: var): void {
-        if (v.mount) Quickshell.execDetached(["xdg-open", v.mount]);
+        if (v.mount) Quickshell.execDetached(Open.dirArgv(v.mount));
         else mount(v, true);
     }
 
@@ -58,7 +59,7 @@ Singleton {
         onExited: code => {
             if (code === 0) {
                 const at = D.mountedAt(actOut.text);
-                if (act.openAfter && at) Quickshell.execDetached(["xdg-open", at]);
+                if (act.openAfter && at) Quickshell.execDetached(Open.dirArgv(at));
             } else {
                 const k = D.errorKind(actErr.text);
                 root.error = k === "busy" ? I18n.tr("Ổ đang được dùng: đóng các tệp / cửa sổ trên ổ rồi thử lại")
