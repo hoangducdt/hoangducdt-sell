@@ -29,24 +29,33 @@ Loader {
         anchor.gravity: Edges.Bottom
         anchor.adjustment: PopupAdjustment.All
         implicitWidth: bubble.width
-        implicitHeight: bubble.height
+        implicitHeight: bubble.height + 4
         color: "transparent"
         visible: true
         mask: Region {}                // never takes the pointer
 
+        // styled like the shell's chips: a dark tinted pill, thin outline, fades / rises in
         Rectangle {
             id: bubble
-            width: Math.min(label.implicitWidth, 320) + 16
-            height: label.implicitHeight + 10
-            radius: Theme.rounding.small
-            color: Theme.colors.m3inverseSurface
+            width: Math.min(label.implicitWidth, 320) + 24
+            height: label.implicitHeight + 12
+            radius: Theme.rounding.full
+            color: Theme.colors.m3surfaceContainerHigh
+            border.width: 1
+            border.color: Theme.colors.m3outlineVariant
+            opacity: 0
+            y: -4
+            Component.onCompleted: { opacity = 1; y = 0; }
+            Behavior on opacity { Anim { kind: "effects" } }
+            Behavior on y { Anim { kind: "effects" } }
             Text {
                 id: label
-                x: 8; y: 5
+                anchors.centerIn: parent
                 width: Math.min(implicitWidth, 320)
+                horizontalAlignment: Text.AlignHCenter
                 text: root.text
                 wrapMode: Text.Wrap
-                color: Theme.colors.m3inverseOnSurface
+                color: Theme.colors.m3onSurface
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize.small
             }
