@@ -24,7 +24,7 @@ ColumnLayout {
         value: PowerTimer.plan ? PowerTimer.remaining / PowerTimer.plan.total : 0
         icon: PowerTimer.current?.icon ?? "schedule"
         label: Countdown.fmt(PowerTimer.remaining)
-        sublabel: PowerTimer.plan ? PowerTimer.labelOf(PowerTimer.plan.action) + (PowerTimer.paused ? " · " + I18n.tr("Tạm dừng") : "") : ""
+        sublabel: !PowerTimer.plan ? "" : PowerTimer.paused ? I18n.tr("Tạm dừng") : PowerTimer.labelOf(PowerTimer.plan.action)
     }
     RowLayout {
         visible: PowerTimer.active
