@@ -32,15 +32,21 @@ ColumnLayout {
 
     // the sources shown (Settings → Bar → Performance tab; lib/sysinfo.js perfSources) and how each looks
     readonly property var sources: Sys.perfSources(Config.get("dashboard.perf.sources", undefined)).filter(id => (id !== "gpu" && id !== "vram") || !!SysInfo.gpu)
+    // the wallpaper palette is often near-monochrome: rotate the hue of the primary colour so every
+    // source keeps its own clearly different colour (rings, graph lines, legend)
+    function hue(k) {
+        const c = Qt.color(Theme.colors.m3primary);
+        return Qt.hsla((Math.max(0, c.hslHue) + k * 0.2) % 1, Math.max(0.55, c.hslSaturation), c.hslLightness, 1);
+    }
     readonly property var defs: ({
-        cpu: { icon: "memory", color: Theme.colors.m3primary, name: "CPU", value: SysInfo.cpu,
+        cpu: { icon: "memory", color: root.hue(0), name: "CPU", value: SysInfo.cpu,
                sub: SysInfo.cpuTemp >= 0 ? "CPU · " + Math.round(SysInfo.cpuTemp) + "°C" : "CPU" },
-        gpu: { icon: "videogame_asset", color: Theme.colors.m3tertiary, name: "GPU", value: SysInfo.gpu?.usage ?? 0,
+        gpu: { icon: "videogame_asset", color: root.hue(1), name: "GPU", value: SysInfo.gpu?.usage ?? 0,
                sub: "GPU · " + Math.round(SysInfo.gpu?.temp ?? 0) + "°C" },
-        ram: { icon: "memory_alt", color: Theme.colors.m3secondary, name: "RAM", value: SysInfo.mem.usage, sub: "RAM" },
-        vram: { icon: "developer_board", color: Theme.colors.m3inversePrimary, name: "VRAM",
+        ram: { icon: "memory_alt", color: root.hue(2), name: "RAM", value: SysInfo.mem.usage, sub: "RAM" },
+        vram: { icon: "developer_board", color: root.hue(3), name: "VRAM",
                 value: (SysInfo.gpu?.memTotal ?? 0) > 0 ? SysInfo.gpu.memUsed / SysInfo.gpu.memTotal : 0, sub: "VRAM" },
-        disk: { icon: "hard_drive", color: Theme.colors.m3error, name: I18n.tr("Ổ đĩa /"), value: SysInfo.disk.usage, sub: I18n.tr("Ổ đĩa /") }
+        disk: { icon: "hard_drive", color: root.hue(4), name: I18n.tr("Ổ đĩa /"), value: SysInfo.disk.usage, sub: I18n.tr("Ổ đĩa /") }
     })
 
     RowLayout {

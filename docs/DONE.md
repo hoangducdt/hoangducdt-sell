@@ -155,3 +155,4 @@
 - [x] `5.31.2` Cài đặt chọn cách khớp hình nền (2026-12-04) → `docs/5.31.2-wallpaper-fit-settings.md`
 - [x] `5.33` Vòng chờ khi đổi hình nền (2026-12-04) → `docs/5.33-wallpaper-loading.md`
 - [x] `5.40` GPU luôn ≥ 30 %: video nền mặc định 30 fps, visualiser giới hạn 30 lần vẽ/s (2026-12-04) → `docs/5.40-gpu-idle.md`
+- [x] `5.28` Hiệu năng: chọn nguồn, đồ thị nhiều nguồn, tiến trình rõ cột (2026-12-04) → `docs/5.28-perf-sources.md`
