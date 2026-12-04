@@ -63,3 +63,14 @@ test("toKdl: monitors by make / model / serial (a dock renames ports); unplugged
     const k2 = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", port: "DP-1", mode: "2560x1080@60.000", scale: 1 }], 'output "DP-1" {\n    scale 2\n}\n');
     assert.doesNotMatch(k2, /output "DP-1"/);
 });
+
+test("two identical monitors (same make / model / generic serial) → each block under its port, never two blocks with one name (audit 3 R3#8)", () => {
+    const O = require("../lib/outputs.js");
+    const a = { name: "DP-1", make: "Maker", model: "OFFICE24", serial: "0x01010101" }, b = { name: "DP-2", make: "Maker", model: "OFFICE24", serial: "0x01010101" };
+    assert.equal(O.outputId(a, [a, b]), "DP-1");
+    assert.equal(O.outputId(a, [a]), "Maker OFFICE24 0x01010101");
+    const k = O.toKdl([{ name: "Maker OFFICE24 0x01010101", port: "DP-1", scale: 1, x: 0, y: 0 }, { name: "Maker OFFICE24 0x01010101", port: "DP-2", scale: 1, x: 1920, y: 0 }], "");
+    assert.match(k, /output "DP-1" \{[\s\S]*position x=0/);
+    assert.match(k, /output "DP-2" \{[\s\S]*position x=1920/);
+    assert.doesNotMatch(k, /OFFICE24/);
+});

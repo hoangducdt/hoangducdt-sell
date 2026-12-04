@@ -40,7 +40,7 @@ ColumnLayout {
         }
         // saved by make / model / serial (a dock or hub may rename the port), keeping the monitors
         // that aren't connected now as they were
-        kdl.setText(Out.toKdl(all.map(e => Object.assign({}, e, { port: e.name, name: Out.outputId(Object.assign({ name: e.name }, outputs[e.name] ?? {})) })), kdl.text()));
+        kdl.setText(Out.toKdl(all.map(e => Object.assign({}, e, { port: e.name, name: Out.outputId(Object.assign({ name: e.name }, outputs[e.name] ?? {}), Object.keys(outputs).map(p => Object.assign({ name: p }, outputs[p]))) })), kdl.text()));
         edits = {};
         Qt.callLater(() => lister.running = true);
     }
