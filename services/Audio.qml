@@ -30,9 +30,9 @@ Singleton {
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
     // The output in use: the device the equalizer feeds when it is on, else the default sink.
-    readonly property var outputs: Equalizer.realSinks()
+    readonly property var outputs: Equalizer.realSinks() ?? []
     readonly property string outputName: Equalizer.enabled ? (Equalizer.activeTarget || Equalizer.target) : (sink?.name ?? "")
-    readonly property string outputLabel: AD.label(outputs.find(n => n.name === outputName) ?? (Equalizer.enabled ? null : sink)) ?? ""
+    readonly property string outputLabel: AD.label((outputs ?? []).find(n => n.name === outputName) ?? (Equalizer.enabled ? null : sink)) ?? ""
     function setOutput(n: var): void {
         if (!n) return;
         if (Equalizer.enabled) Equalizer.retarget(n.name);     // (moved live: playback goes on)
