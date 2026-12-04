@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Video wallpaper at the screen's resolution: a 4K video on a 1080p screen makes the GPU decode
-# and downscale 4K every frame. This makes one copy at exactly <W>x<H> (scaled to cover, then
-# cropped — what panscan showed) and the player uses it instead.
-#   video-scale.sh <src> <out> <W> <H>
+# and downscale 4K every frame. This makes one copy at exactly <W>x<H> and the player uses it
+# instead. [fit] (wallpaper.fit): cover (default: scaled to cover, then cropped — what panscan
+# showed), contain (the whole frame, black bars), blur (the whole frame, the bars filled with the
+# video itself blurred — baked into the copy, nothing extra per frame).
+#   video-scale.sh <src> <out> <W> <H> [fit]
 #   video-scale.sh --probe <src>      prints the video's "<w>x<h>"
 #   video-scale.sh --still <src> <out.jpg> <W> <H>   only the first frame (original played as is)
 #   video-scale.sh --check <src> <out> <W> <H>   exit 0 when <out> is cached and fresh (refreshed
@@ -34,13 +36,19 @@ run() { if command -v setpriv >/dev/null; then setpriv --pdeathsig KILL -- "$@";
 mode=scale
 if [ "${1:-}" = --still ]; then mode=still; shift; fi
 if [ "${1:-}" = --check ]; then mode=check; shift; fi
-src=${1:?src}; out=${2:?out}; W=${3:?W}; H=${4:?H}
+src=${1:?src}; out=${2:?out}; W=${3:?W}; H=${4:?H}; fit=${5:-cover}
 [[ "$W$H" =~ ^[0-9]+$ ]] && [ "$W" -gt 0 ] && [ "$H" -gt 0 ] || { echo "video-scale: bad size" >&2; exit 2; }
+case "$fit" in
+    cover)   vfit="scale=$W:$H:force_original_aspect_ratio=increase:flags=lanczos,crop=$W:$H" ;;
+    contain) vfit="scale=$W:$H:force_original_aspect_ratio=decrease:flags=lanczos,pad=$W:$H:(ow-iw)/2:(oh-ih)/2:black" ;;
+    blur)    vfit="split[a][b];[a]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,boxblur=24:2,eq=brightness=-0.06[bg];[b]scale=$W:$H:force_original_aspect_ratio=decrease:flags=lanczos[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2" ;;
+    *) echo "video-scale: bad fit" >&2; exit 2 ;;
+esac
 [ -f "$src" ] || { echo "video-scale: not found: $src" >&2; exit 1; }
 jpg="$out.jpg"
 [ "$mode" = still ] && jpg="$out"
 still() {   # first frame of what will play, at the screen size
-    run ffmpeg -nostdin -v error -y -i "$1" -vf "scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H" -frames:v 1 -q:v 3 "$jpg.tmp.jpg" \
+    run ffmpeg -nostdin -v error -y -i "$1" -vf "$vfit" -frames:v 1 -q:v 3 "$jpg.tmp.jpg" \
         && mv -f -- "$jpg.tmp.jpg" "$jpg"
 }
 if [ "$mode" = still ]; then
@@ -63,9 +71,11 @@ trap 'rm -f -- "$tmp" "$jpg.tmp.jpg"' EXIT
 
 IFS=x read -r sw sh < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x -- "$src")
 [ -n "${sw:-}" ] && [ -n "${sh:-}" ] || { echo "video-scale: no video stream" >&2; exit 1; }
-# cover scale factor ×1000: max(W/sw, H/sh); only re-encode when it shrinks by more than 10%
+# cover scale factor ×1000: max(W/sw, H/sh); only re-encode when it shrinks by more than 10%.
+# contain / blur: a link only when the aspect is the screen's (within 1%) — else the frame must be fitted
 f=$(( W * 1000 / sw )); g=$(( H * 1000 / sh )); [ "$g" -gt "$f" ] && f=$g
-if [ "$f" -ge 900 ]; then
+same=$(( (W * sh * 100 / (H * sw) - 100) ))
+if [ "$f" -ge 900 ] && { [ "$fit" = cover ] || [ "${same#-}" -le 1 ]; }; then
     rm -f -- "$out"
     ln -s -- "$src" "$out"
     still "$src"
@@ -79,7 +89,7 @@ if [ -z "$enc" ]; then
     elif [ -e /dev/dri/renderD128 ] && ffmpeg -hide_banner -v error -vaapi_device /dev/dri/renderD128 -f lavfi -i nullsrc=s=256x256:d=0.1 -vf format=nv12,hwupload -c:v h264_vaapi -f null - 2>/dev/null; then enc=h264_vaapi
     else enc=libx264; fi
 fi
-vf="scale=$W:$H:force_original_aspect_ratio=increase:flags=lanczos,crop=$W:$H,setsar=1"
+vf="$vfit,setsar=1"
 case "$enc" in
     h264_nvenc) set -- -vf "$vf,format=yuv420p" -c:v h264_nvenc -preset p5 -rc vbr -cq 21 -b:v 0 ;;
     h264_vaapi) set -- -vaapi_device /dev/dri/renderD128 -vf "$vf,format=nv12,hwupload" -c:v h264_vaapi -qp 21 ;;

@@ -101,6 +101,44 @@ ColumnLayout {
         onPicked: v => Config.set("wallpaper.transitionType", v)
     }
 
+    // a picture of another shape than the screen (a 16:9 video on a 21:9 screen): fill and crop,
+    // or show it whole (lib/wallpaper.js FITS; videos: baked into the scaled copy)
+    SettingRow {
+        icon: "fit_screen"; title: I18n.tr("Khớp hình nền với màn hình")
+        description: I18n.tr("Khi hình/video khác tỉ lệ màn hình (vd video 16:9 trên màn 21:9)")
+    }
+    TilePicker {
+        id: fitTiles
+        readonly property string src: Wallpaper.currentKind === "video" ? Thumbs.get(Wallpaper.current) : Wallpaper.current ? W.fileUrl(Wallpaper.current) : ""
+        // the widest screen's shape (where it matters most)
+        readonly property real aspect: Math.max.apply(null, Quickshell.screens.map(sc => sc.width / Math.max(1, sc.height)).concat([16 / 9]))
+        tileWidth: 170; previewHeight: Math.round(158 / aspect)
+        value: Config.get("wallpaper.fit", "cover")
+        options: [{ value: "cover", label: I18n.tr("Lấp đầy (cắt bớt)") }, { value: "contain", label: I18n.tr("Vừa khung (viền đen)") }, { value: "blur", label: I18n.tr("Vừa khung, nền mờ") }]
+        preview: FitPreview { fit: parent.optValue; source: fitTiles.src; width: parent.availWidth; height: parent.availHeight }
+        onPicked: v => ScaledVideos.setFit([], v)
+    }
+    Repeater {
+        model: Quickshell.screens.length > 1 ? Quickshell.screens : []
+        SettingRow {
+            required property var modelData
+            readonly property string own: ScaledVideos.fitPerScreen[modelData.name] ?? ""
+            Layout.leftMargin: Theme.padding.extraLarge
+            icon: "desktop_windows"; title: modelData.name + (modelData.model ? " · " + modelData.model : "")
+            description: modelData.width + "×" + modelData.height
+            Segmented {
+                value: W.FITS.indexOf(own) >= 0 ? own : "inherit"
+                options: [{ value: "inherit", label: I18n.tr("Theo chung") }, { value: "cover", label: I18n.tr("Lấp đầy") }, { value: "contain", label: I18n.tr("Vừa khung") }, { value: "blur", label: I18n.tr("Nền mờ") }]
+                onPicked: v => {
+                    if (v !== "inherit") { ScaledVideos.setFit([modelData.name], v); return; }
+                    const p = Object.assign({}, Config.get("wallpaper.fitPerScreen", ({})));
+                    delete p[modelData.name]; delete p[Config.screenKey(modelData.name)];
+                    Config.set("wallpaper.fitPerScreen", p);
+                }
+            }
+        }
+    }
+
     SectionTitle { text: "Video" }
     SettingRow {
         icon: "movie"; title: I18n.tr("Hình nền video")

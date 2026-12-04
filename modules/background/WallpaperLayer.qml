@@ -21,6 +21,8 @@ Item {
         try { return ScaledVideos.get(source, screenPx.width, screenPx.height, screenName) || source; } catch (e) { return source; }
     }
     readonly property string kind: W.kind(source) ?? ""
+    // how it fits a screen of another aspect: cover (crop) | contain (bars) | blur (bars = itself, blurred)
+    readonly property string fit: { try { return ScaledVideos.fitFor(screenName); } catch (e) { return "cover"; } }
     readonly property bool videoAllowed: Config.get("wallpaper.video.enabled", true)
     // With the mpvpaper backend the video itself is drawn by mpvpaper; this layer only shows
     // a still frame for the crossfade.
@@ -30,7 +32,7 @@ Item {
     // videos: the first frame at the screen size (matches what mpvpaper shows first), else a thumbnail
     readonly property string firstFrame: {
         if (kind !== "video") return "";
-        try { return ScaledVideos.still(source, screenPx.width, screenPx.height); } catch (e) { return ""; }
+        try { return ScaledVideos.still(source, screenPx.width, screenPx.height, screenName); } catch (e) { return ""; }
     }
     readonly property string stillSource: kind === "image" ? W.fileUrl(source) : kind === "video" ? (firstFrame || Thumbs.get(source)) : ""
     readonly property bool ready: still ? img.status === Image.Ready : (qtVideo ? (videoLoader.item?.hasVideo ?? false) : false)
@@ -58,13 +60,31 @@ Item {
         transition: root.transition
     }
 
+    // "blur" behind a still image: the same picture covering the screen, blurred (a video's first
+    // frame already has it baked in)
+    Image {
+        id: blurSrc
+        anchors.fill: parent
+        visible: false
+        source: root.still && root.fit === "blur" && root.kind === "image" ? root.stillSource : ""
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        sourceSize: Qt.size(root.textureSize.width / 4, root.textureSize.height / 4)
+    }
+    MultiEffect {
+        anchors.fill: parent
+        visible: blurSrc.status === Image.Ready
+        source: blurSrc
+        blurEnabled: true; blur: 1.0; blurMax: 48
+        brightness: -0.06
+    }
     Image {
         id: img
 
         anchors.fill: parent
         visible: root.still
         source: root.still ? root.stillSource : ""
-        fillMode: Image.PreserveAspectCrop
+        fillMode: root.fit === "cover" || root.kind === "video" ? Image.PreserveAspectCrop : Image.PreserveAspectFit
         asynchronous: true
         cache: false
         sourceSize: root.textureSize
@@ -83,7 +103,7 @@ Item {
                 anchors.fill: parent
                 visible: root.qtVideo
                 source: visible ? W.fileUrl(root.playSource) : ""
-                fillMode: VideoOutput.PreserveAspectCrop
+                fillMode: root.fit === "cover" ? VideoOutput.PreserveAspectCrop : VideoOutput.PreserveAspectFit
                 loops: MediaPlayer.Infinite
                 muted: Config.get("wallpaper.video.muted", true)
                 // Save GPU while it isn't wanted (lib/wallpaper.js videoPaused: windows / fullscreen / never)

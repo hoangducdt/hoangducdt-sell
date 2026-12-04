@@ -193,3 +193,17 @@ test("wall colours: after a batch — go on when it worked; a failed one is retr
     assert.equal(W.colorsNext(1, false), false);
     assert.equal(W.colorsNext(1, true), true);
 });
+
+// 5.31.1: how a wallpaper fits a screen of another aspect
+test("wallpaper: fitFor (screen override, else global, default cover) and mpv options by fit", () => {
+    assert.deepEqual(W.FITS, ["cover", "contain", "blur"]);
+    assert.equal(W.fitFor("DP-1", undefined, {}), "cover");
+    assert.equal(W.fitFor("DP-1", "blur", {}), "blur");
+    assert.equal(W.fitFor("DP-1", "blur", { "DP-1": "contain" }), "contain");
+    assert.equal(W.fitFor("DP-3", "nonsense", { "DP-1": "contain" }), "cover");
+    assert.match(W.mpvOptions("", 0, "cover"), /panscan=1\.0/);
+    assert.match(W.mpvOptions("", 0), /panscan=1\.0/);
+    // not cover: never cropped by mpv (the copy already has the screen's size; a linked original letterboxes)
+    assert.match(W.mpvOptions("", 0, "contain"), /panscan=0\.0/);
+    assert.match(W.mpvOptions("", 0, "blur"), /panscan=0\.0/);
+});

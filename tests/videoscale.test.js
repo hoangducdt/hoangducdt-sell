@@ -337,3 +337,34 @@ test("video-scale.sh --check: 0 (and touched) for a fresh cached copy, 1 otherwi
         assert.equal(run("--check", big, o1, "320", "180").status, 1);
     } finally { fs.rmSync(tmp, { recursive: true }); }
 });
+
+// 5.31.1: a 16:9 video on a 21:9 screen: "contain" keeps the whole frame (bars), "blur" fills the
+// bars with the video itself blurred (baked into the copy: nothing extra per frame)
+test("video-scale.sh: fit contain / blur keep the whole frame at the screen size; never a link for another aspect", { skip: !hasFfmpeg }, () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-vs-"));
+    try {
+        const src = path.join(tmp, "v.mp4");
+        // a plain light frame: a black bar is the padding, a light one the blurred video
+        const r0 = spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=0xc0c0c0:size=320x180:rate=10", "-t", "1", "-pix_fmt", "yuv420p", src]);
+        assert.equal(r0.status, 0, String(r0.stderr));
+        // the screen is wider (21:9) and the video smaller: cover would link the original; contain must not
+        for (const fit of ["contain", "blur"]) {
+            const out = path.join(tmp, fit + ".mp4");
+            const r = run(src, out, "420", "180", fit);
+            assert.equal(r.status, 0, r.stderr);
+            assert.ok(!fs.lstatSync(out).isSymbolicLink(), fit);
+            assert.equal(dims(out), "420,180", fit);
+            assert.ok(fs.statSync(out + ".jpg").size > 0, fit + " still");
+        }
+        // contain: the side bars are black; blur: they are not
+        const px = (f, x) => spawnSync("ffmpeg", ["-v", "error", "-i", f, "-vf", `crop=2:2:${x}:90`, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-"]).stdout[0];
+        assert.ok(px(path.join(tmp, "contain.mp4.jpg"), 5) < 20, "contain bar black");
+        assert.ok(px(path.join(tmp, "blur.mp4.jpg"), 5) > 20, "blur bar filled");
+        // same aspect as the screen and not larger: still a link (nothing to fit)
+        const same = path.join(tmp, "same.mp4");
+        assert.equal(run(src, same, "320", "180", "contain").status, 0);
+        assert.ok(fs.lstatSync(same).isSymbolicLink());
+        // unknown fit → refused
+        assert.notEqual(run(src, path.join(tmp, "x.mp4"), "420", "180", "zoom;rm").status, 0);
+    } finally { fs.rmSync(tmp, { recursive: true }); }
+});
