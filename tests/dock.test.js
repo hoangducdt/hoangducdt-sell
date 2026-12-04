@@ -121,3 +121,12 @@ test("dockOpacity: the user's dock.opacity wins over the glass style's own", () 
   assert.equal(D.dockOpacity(D.dockLook("glass", false), -1), 0.45);
   assert.equal(D.dockOpacity(D.dockLook("floating", false), -1), -1);
 });
+
+test("buildItems: a pinned app that isn't installed (no desktop entry) and has no window is left out — never a dead icon (audit 3 R4#11)", () => {
+    const D = require("../lib/dock.js");
+    const it = D.buildItems(["kitty", "firefox"], [], { installed: id => id === "kitty" });
+    assert.deepEqual(it.map(x => x.appId), ["kitty"]);
+    const run = D.buildItems(["firefox"], [{ id: 1, app_id: "firefox" }], { installed: () => false });
+    assert.deepEqual(run.map(x => x.appId), ["firefox"], "running: shown even without an entry");
+    assert.equal(D.buildItems(["x"], []).length, 1, "no check given: as before");
+});

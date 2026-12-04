@@ -5,6 +5,7 @@ qt6-5compat
 qt6-imageformats          # webp, avif…
 qt6-svg
 niri
+pacman-contrib          # checkupdates: the pending-updates count (services/Updates.qml)
 kitty                     # terminal duy nhất (TERMINAL=kitty)
 matugen                   # màu theo hình nền
 cliphist

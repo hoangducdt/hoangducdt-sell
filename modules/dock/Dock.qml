@@ -52,7 +52,7 @@ Variants {
         function setPinned(v: var): void { Config.setForScreen("dock", Config.screenHas("dock", modelData.name, "pinned") ? modelData.name : "", "pinned", v); }
         readonly property var items: D.buildItems(pinned,
             D.scopeWindows(Niri.windows, Niri.workspaces, Config.forScreen("dock", modelData.name, "scope", "all"), modelData.name),
-            { showRunning: Config.forScreen("dock", modelData.name, "showRunning", true) })
+            { showRunning: Config.forScreen("dock", modelData.name, "showRunning", true), installed: id => !!DesktopEntries.heuristicLookup(id) })
         readonly property bool showBackground: Config.forScreen("dock", modelData.name, "background", true)
         // dock.style: auto | floating | attached | flat | glass | compact (lib/dock.js dockLook)
         readonly property var look: D.dockLook(Config.forScreen("dock", modelData.name, "style", "auto"), Theme.frameOn)
