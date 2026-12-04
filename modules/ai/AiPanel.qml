@@ -20,6 +20,9 @@ PanelWindow {
     // The screen is chosen when the window opens and kept while it is visible: with
     // focus-follows-mouse, moving to another monitor must not drag an open panel along.
     property string pinnedOutput: ""
+    // "Keep open" (pin button): the rest of the screen goes to the windows below — click, type and
+    // drag files from a file manager into the panel on a single screen (5.35); off on close
+    property bool kept: false
     onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
     onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
     property bool showHistory: false
@@ -172,7 +175,7 @@ PanelWindow {
         Ai.checkKeys();
         Ai.fetchModels();
         Qt.callLater(() => input.forceActiveFocus());
-    }
+    } else kept = false
 
     visible: open || card.shown
     screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
@@ -181,7 +184,7 @@ PanelWindow {
     // a file dialog open (Tải lên từ máy): under the windows and without the keyboard, so the dialog
     // can be clicked and typed into (it went behind this full-screen layer, keys came here), as Settings
     WlrLayershell.layer: FilePicker.busy ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
-    WlrLayershell.keyboardFocus: open && !FilePicker.busy ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: open && !FilePicker.busy ? (kept ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive) : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     // Frosted drawer when the theme is translucent (niri blurs behind the panel).
     BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
@@ -192,8 +195,11 @@ PanelWindow {
         Region { x: card.stripX0; y: 0; width: Math.max(0, card.stripX1 - card.stripX0); height: card.merging ? card.clearTop : 0 }
     }
     anchors { top: true; bottom: true; left: true; right: true }
+    // kept open: input only over the panel itself
+    mask: kept ? keptMask : null
+    Region { id: keptMask; item: card }
 
-    MouseArea { anchors.fill: parent; enabled: !FilePicker.busy; onClicked: win.close() }   // (a file dialog open: never closes)
+    MouseArea { anchors.fill: parent; enabled: !FilePicker.busy && !win.kept; onClicked: win.close() }   // (a file dialog open: never closes)
     Shortcut { sequence: "Escape"; onActivated: win.popupKind !== "" ? win.popupKind = "" : win.showHistory ? win.showHistory = false : win.close() }
 
     EdgePanel {
@@ -273,6 +279,7 @@ PanelWindow {
                     onClicked: Ai.setLoaded(!Ai.currentLoaded)
                 }
                 Timer { interval: 10000; repeat: true; triggeredOnStart: true; running: win.open && Ai.canLoad; onTriggered: Ai.refreshLoaded() }
+                IconButton { icon: "push_pin"; tooltip: I18n.tr("Giữ mở — dùng được cửa sổ khác (kéo tệp vào đây)"); toggled: win.kept; padding: 6; onClicked: win.kept = !win.kept }
                 IconButton { icon: "history"; tooltip: I18n.tr("Lịch sử trò chuyện"); toggled: win.showHistory; padding: 6; onClicked: win.showHistory = !win.showHistory }
                 IconButton { icon: "add_comment"; tooltip: I18n.tr("Cuộc trò chuyện mới"); padding: 6; onClicked: { Ai.newChat(); win.showHistory = false; input.forceActiveFocus(); } }
                 IconButton { icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsPage = "Trợ lý AI"; ShellState.settingsOpen = true; } }

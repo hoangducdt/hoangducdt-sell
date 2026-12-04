@@ -93,3 +93,12 @@ test("desktop calendar / media widgets without a card draw with the widget's pal
         assert.equal((s.match(/Theme\.colors\./g) || []).length, 0, f + ": every colour through pal");
     }
 });
+
+test("AI panel 'keep open': input only over the panel, keyboard on demand, outside clicks don't close it, off on close (5.35: drag files in on a single screen)", () => {
+    const a = src("modules/ai/AiPanel.qml");
+    assert.match(a, /mask: kept \? keptMask : null/);
+    assert.match(a, /Region \{ id: keptMask; item: card \}/);
+    assert.match(a, /kept \? WlrKeyboardFocus\.OnDemand : WlrKeyboardFocus\.Exclusive/);
+    assert.match(a, /enabled: !FilePicker\.busy && !win\.kept; onClicked: win\.close\(\)/);
+    assert.match(a, /\} else kept = false/);
+});
