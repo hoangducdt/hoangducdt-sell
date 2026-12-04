@@ -105,7 +105,8 @@ Singleton {
             }
         }
     }
-    Component.onCompleted: { checkIncludes(); writeLater.restart(); }
+    Component.onCompleted: { checkIncludes(); writeLater.restart(); bindsTidy.running = true; }
+    Process { id: bindsTidy; command: [Quickshell.shellDir + "/scripts/niri-binds-write.sh", root.dir, "--tidy"] }
 
     // ── The shell's shortcuts (niri/sell.kdl) → sell-binds.kdl ──
     // Keys the user bound themselves stay theirs (only free keys and binds whose program is gone

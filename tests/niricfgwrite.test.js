@@ -109,6 +109,10 @@ test("sell-binds.kdl: written through the writer (backup), 0644, no temp file le
         assert.equal(fs.statSync(f).mode & 0o777, 0o644);
         assert.deepEqual(fs.readdirSync(dir).filter(n => n.startsWith(".sell-binds")), []);
         assert.ok(fs.readdirSync(path.join(d, "state/hoangducdt/niri-backups")).some(n => n.startsWith("sell-binds.kdl-")));
+        fs.writeFileSync(path.join(dir, ".sell-binds.X.kdl"), ""); fs.chmodSync(f, 0o600);
+        assert.equal(cp.spawnSync("bash", [path.join(__dirname, "../scripts/niri-binds-write.sh"), dir, "--tidy"], { env, encoding: "utf8" }).status, 0);
+        assert.deepEqual(fs.readdirSync(dir).filter(n => n.startsWith(".sell-binds")), []);
+        assert.equal(fs.statSync(f).mode & 0o777, 0o644);
         r = w("BAD\n");
         assert.equal(r.status, 1);
         assert.match(fs.readFileSync(f, "utf8"), /Mod\+X/);
