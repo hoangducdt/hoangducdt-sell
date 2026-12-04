@@ -88,3 +88,17 @@ test("review: setValue on a node right before } and CRLF remove", () => {
     const crlf = "a {\r\n  b 1\r\n  c 2\r\n}\r\n";
     assert.equal(K.remove(crlf, ["a", "b"]), "a {\r\n  c 2\r\n}\r\n");
 });
+
+test("KDL as niri reads it: nested block comments, multi-line \"\"\" strings, #\"raw\"# strings with spaces (audit 3 R1#10)", () => {
+    const K = require("../lib/kdl.js");
+    let t = K.parse('/* a /* nested */ still comment */\nreal 1\n');
+    assert.deepEqual(t.map(n => n.name), ["real"]);
+    t = K.parse('a """\n  line one\n  line two\n  """ b\nnext\n');
+    assert.deepEqual(t.map(n => n.name), ["a", "next"]);
+    assert.equal(t[0].args.length, 2);
+    assert.equal(t[0].args[1], "b");
+    t = K.parse('spawn-sh #"echo a b"# x\nnext\n');
+    assert.deepEqual(t[0].args, ['#"echo a b"#', "x"]);
+    t = K.parse('k ##"say "hi" there"## z\n');
+    assert.deepEqual(t[0].args, ['##"say "hi" there"##', "z"]);
+});
