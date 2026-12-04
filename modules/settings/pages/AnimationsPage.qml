@@ -85,13 +85,12 @@ ColumnLayout {
             TilePicker {
                 options: A.EFFECT_OPTIONS
                 value: fx.current
-                tileWidth: 128
-                previewHeight: 60
+                tileWidth: 150
+                previewHeight: 76
                 preview: Component {
                     EffectPreview {
                         effect: parent.optValue
                         which: fx.modelData.which
-                        playing: parent.optSelected
                         width: parent.availWidth; height: parent.availHeight
                     }
                 }
