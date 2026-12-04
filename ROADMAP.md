@@ -28,7 +28,6 @@
 ## 4. Tối ưu & Kiểm định trước Release
 
 - [ ] `5.0` Tính năng mới + yêu cầu 2026-12-04 → `docs/5.0-feature-ideas.md`
-- [ ] `5.32` Tooltip cho các nút của shell → `docs/5.32-tooltips.md`
 - [ ] `5.35` Panel AI: nạp/giải phóng model, kéo thả ảnh → `docs/5.35-ai-models-drop.md`
 - [ ] `5.37` Chế độ sáng: tương phản và hiệu ứng → `docs/5.37-light-mode.md`
 - [ ] `4.3` Audit trước release (cả hai repo) sau khi xong 5.28–5.40 → `docs/4.3-pre-release-audit.md`

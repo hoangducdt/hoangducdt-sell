@@ -157,3 +157,4 @@
 - [x] `5.40` GPU luôn ≥ 30 %: video nền mặc định 30 fps, visualiser giới hạn 30 lần vẽ/s (2026-12-04) → `docs/5.40-gpu-idle.md`
 - [x] `5.28` Hiệu năng: chọn nguồn, đồ thị nhiều nguồn, tiến trình rõ cột (2026-12-04) → `docs/5.28-perf-sources.md`
 - [x] `5.30` Gộp hẹn giờ nguồn vào tab Hẹn giờ + hẹn vào giờ cụ thể (2026-12-04) → `docs/5.30-timer-merge.md`
+- [x] `5.32` Tooltip cho nút biểu tượng (2026-12-04) → `docs/5.32-tooltips.md`
