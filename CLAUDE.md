@@ -45,6 +45,8 @@ Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quic
 
 Sau mỗi đợt tính năng lớn và trước mỗi lần release: **5 sub-agent song song, độc lập, chỉ đọc** (Code & Reliability · Security & Privilege · Environment & Compatibility · End-User UX & Docs · Performance & Resource), theo bảng kiểm của dự án (phần riêng). Mỗi reviewer nộp **bảng phủ tệp**, đi **hết bảng kiểm** của vai trò, **chạy thật chỉ đọc** khi có thể, ≥ 10 giả thuyết đã bác, kiểm hồi quy các mục đã xong; mỗi phát hiện có tệp/dòng + kịch bản + `CONFIRMED`/`PLAUSIBLE` + test cần viết. Thiếu phần nào → `INCOMPLETE`, chạy lại agent đó; `READY` chỉ khi 0 CRITICAL/HIGH và đủ mọi phần. Không sửa repo trong lúc audit. Mọi `CRITICAL`/`HIGH` sửa có test (fail trước); còn lại sửa hoặc đưa vào roadmap. Lỗi lọt audit → thêm dòng kiểm vào bảng kiểm.
 
+**Chọn model / mức suy luận theo độ khó của từng reviewer** (không gọi cả 5 cùng một mức): việc cần suy luận sâu (race, quyền root, injection, logic trạng thái nhiều nguồn) → model mạnh (`model: "opus"`) + `effort: "high"`/`"xhigh"`; việc rộng nhưng theo kịch bản (đối chiếu setting ↔ mã, đo theo bảng, tài liệu ↔ mã) → `"sonnet"` + `"medium"`/`"high"`; việc thuần cơ học (grep, lấy mẫu số đo, liệt kê tệp) → `"haiku"` + `"low"`. Bảng phân công cụ thể nằm ở bảng kiểm của dự án. Chạy lại reviewer `INCOMPLETE` hoặc kiểm lại một `CRITICAL`/`HIGH` còn nghi → cùng mức **hoặc cao hơn**, không hạ.
+
 ## Riêng dự án: bắt đầu phiên
 
 - Chỉ mục: **`ROADMAP.md`** → làm mục `[ ]` đầu tiên (mức cao trước) → `docs/X.Y-*.md` của mục đó (mẫu `docs/_TEMPLATE.md`); đã xong: `docs/DONE.md` (không đọc khi làm việc mới). Tra cứu: `docs/architecture.md`.
