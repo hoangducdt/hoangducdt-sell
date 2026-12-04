@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.config
 import qs.theme
 import qs.services
+import qs.components
 import "../../lib/wallpaper.js" as W
 
 // Desktop wallpaper per screen with crossfade, plus a blurred copy that niri shows
@@ -234,6 +235,50 @@ Scope {
                 screenName: win.modelData.name
                 onReadyChanged: if (ready && win.pending === this) win.startFade()
             }
+            }
+
+            // Loading: a new wallpaper not drawn yet (a video converting to this screen's size,
+            // mpvpaper starting, a large image decoding) — a spinner in the middle so the frozen
+            // frame doesn't look like a hang. Shown only after a short wait (no flash on quick loads).
+            readonly property bool loading: (win.pending !== null && !win.pending.ready)
+                || (win.mpvMode && !win.mpvUp && (win.playPath === "" || ScaledVideos.working === win.myPath || win.mpvState.wanted !== null))
+            onLoadingChanged: if (loading) { loadWait.restart(); giveUp.restart(); } else { loadWait.stop(); giveUp.stop(); spinner.shown = false; }
+            Timer { id: loadWait; interval: 450; onTriggered: spinner.shown = win.loading }
+            // a broken file never becomes ready (the old wallpaper stays): don't spin forever
+            Timer { id: giveUp; interval: 120000; onTriggered: spinner.shown = false }
+            StyledRect {
+                id: spinner
+                property bool shown: false
+                anchors.centerIn: parent
+                width: spinRow.implicitWidth + 32; height: 52
+                radius: Theme.rounding.full
+                color: Qt.alpha(Theme.colors.m3surfaceContainer, 0.85)
+                opacity: shown ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { Anim { kind: "effects" } }
+                Row {
+                    id: spinRow
+                    anchors.centerIn: parent
+                    spacing: 12
+                    Item {
+                        width: 24; height: 24
+                        anchors.verticalCenter: parent.verticalCenter
+                        Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.width: 3; border.color: Qt.alpha(Theme.colors.m3primary, 0.25) }
+                        // a quarter arc turning (only while shown)
+                        Item {
+                            anchors.fill: parent
+                            clip: true
+                            width: 12; height: 12
+                            Rectangle { width: 24; height: 24; radius: 12; color: "transparent"; border.width: 3; border.color: Theme.colors.m3primary }
+                        }
+                        RotationAnimation on rotation { running: spinner.visible; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
+                    }
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: ScaledVideos.working === win.myPath ? I18n.tr("Đang chuẩn bị video cho màn hình này…") : I18n.tr("Đang tải hình nền…")
+                        color: Theme.colors.m3onSurface
+                    }
+                }
             }
         }
     }
