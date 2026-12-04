@@ -100,7 +100,8 @@ install)
     mkdir -p -- "$THEMES_DIR" "$CONF_DIR"
     tmp="$THEMES_DIR/.$THEME.new"
     rm -rf -- "$tmp"
-    copy_as_caller "$dir" "$tmp"
+    # (a copy that fails half-way — the stage changed while read — leaves nothing behind)
+    copy_as_caller "$dir" "$tmp" || { rm -rf -- "$tmp"; die "stage changed while copying: $dir"; }
     # the checks above ran on the user's folder, which they can still change: the root-owned copy
     # is what gets installed, so it is checked again — only files and folders (no link swapped in
     # meanwhile, no FIFO/device), still a staged theme, not one staged for the preview

@@ -80,8 +80,8 @@ install)
     mkdir -p -- "$THEMES_DIR"
     src="$THEMES_DIR/.$THEME.src"
     rm -rf -- "$src"
+    trap 'rm -rf -- "$src"' EXIT   # (before the copy: one that fails half-way is removed too)
     copy_as_caller "$dir" "$src"
-    trap 'rm -rf -- "$src"' EXIT
     # (sizes and files from the root-owned copy: only regular files count)
     bytes=$(find "$src" -maxdepth 1 -type f \( -name 'frame-[0-9]*.png' -o -name "$THEME.script" \) -exec cat -- {} + | wc -c)
     [ "$bytes" -le "$MAX_BYTES" ] || die 12 "frames too big: $bytes bytes"

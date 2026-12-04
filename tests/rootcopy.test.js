@@ -61,3 +61,28 @@ test("plymouth-video.sh install (as root): the build dir is read as the caller; 
         assert.ok(!fs.existsSync(path.join(themes, ".hoangducdt-video.src")));
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test("copy as the caller fails mid-way (tar: file changed as we read it): nothing half-copied is left in the themes folder", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rc-fail-"));
+    const bin = path.join(tmp, "bin");
+    fs.mkdirSync(bin);
+    // the stream gets out, then tar reports an error (what a swap during the read does)
+    fs.writeFileSync(path.join(bin, "setpriv"), `#!/bin/sh\nwhile [ "$1" != "--" ]; do shift; done; shift\n"$@"; exit 1\n`, { mode: 0o755 });
+    const base = { ...process.env, PATH: bin + ":" + process.env.PATH, SELL_TEST_EUID: "0", PKEXEC_UID: "4321" };
+    try {
+        const sthemes = path.join(tmp, "sthemes"), stage = path.join(tmp, "stage", "hoangducdt");
+        fs.mkdirSync(sthemes);
+        const senv = { ...base, SDDM_THEMES_DIR: sthemes, SDDM_CONF_DIR: path.join(tmp, "conf.d") };
+        assert.equal(spawnSync("bash", [path.join(root, "scripts/sddm-install.sh"), "stage", stage, "[General]\n", "", ""], { encoding: "utf8", env: senv }).status, 0);
+        let r = spawnSync("bash", [path.join(root, "scripts/sddm-install.sh"), "install", stage, "0"], { encoding: "utf8", env: senv });
+        assert.notEqual(r.status, 0);
+        assert.deepEqual(fs.readdirSync(sthemes), [], "sddm: " + fs.readdirSync(sthemes).join(","));
+
+        const pthemes = path.join(tmp, "pthemes"), build = path.join(tmp, "b", "hoangducdt-video");
+        fs.mkdirSync(build, { recursive: true }); fs.mkdirSync(pthemes);
+        fs.writeFileSync(path.join(build, "frame-0.png"), "PNG"); fs.writeFileSync(path.join(build, "hoangducdt-video.script"), "//\n");
+        r = spawnSync("bash", [path.join(root, "scripts/plymouth-video.sh"), "install", build], { encoding: "utf8", env: { ...base, PLYMOUTH_THEMES_DIR: pthemes, PLYMOUTH_SET_DEFAULT: "true", PLYMOUTH_BOOT_DIR: path.join(tmp, "boot") } });
+        assert.notEqual(r.status, 0);
+        assert.deepEqual(fs.readdirSync(pthemes), [], "plymouth: " + fs.readdirSync(pthemes).join(","));
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
