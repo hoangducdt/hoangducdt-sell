@@ -24,13 +24,14 @@ mindmap
       Niri · Audio · Network · Media
       Equalizer · Cava · Weather · SysInfo
       Battery · Brightness · PowerProfile · PowerTimer · Locks
-      NiriCfg · AppCfg · AppWire · Fcitx · Notes
+      NiriCfg · AppCfg (chung CfgStore) · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds · Paths · Privacy · Updates · GameMode · Welcome · NextSteps (việc còn lại sau cài) · RecentFiles · Drives · Hotspot · Events (.ics) · Usage
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
       Visualiser · VinylDisc · VSlider · SmoothWheel
+      CfgStore (hàng đợi ghi cấu hình) · RerunProcess
     theme/ + config/
       Theme.qml màu · cỡ · bo góc · cạnh bar/dock theo màn
       Config.qml config.json
