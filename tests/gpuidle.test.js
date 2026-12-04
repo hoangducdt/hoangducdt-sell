@@ -90,6 +90,6 @@ test("desktop calendar / media widgets without a card draw with the widget's pal
     for (const f of ["components/MonthCalendar.qml", "modules/dashboard/MediaCard.qml"]) {
         const s = src(f);
         assert.match(s, /property var pal: Theme\.colors/);
-        assert.equal((s.match(/Theme\.colors\./g) || []).length, 1, f + ": every colour through pal");
+        assert.equal((s.match(/Theme\.colors\./g) || []).length, 0, f + ": every colour through pal");
     }
 });
