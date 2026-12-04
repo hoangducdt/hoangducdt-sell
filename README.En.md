@@ -84,6 +84,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | Group | Contents |
 | --- | --- |
 | `record` | screen recording, screenshot editing (wf-recorder, gpu-screen-recorder, swappy) |
+| `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |
 | `login` | SDDM login screen + Plymouth boot splash in the shell's theme |
 | `voice` | speech to text in the AI tab (whisper.cpp running locally) |
 | `input` | Vietnamese input method fcitx5 + Lotus (AUR, needs paru) |
@@ -134,7 +135,9 @@ which were skipped and why.
 | Mod+Shift+Return | Wallpaper picker |
 | Mod+Shift+Q | Power menu (lock, log out, shut down…) |
 | Mod+Shift+N | Toggle Do Not Disturb |
-| Mod+Ctrl+R | Reload the shell |
+| Mod+Ctrl+R | Reload the shell (QML; after an update restart it fully) |
+| Mod+/ | Shortcut sheet |
+| Mod+Alt+L | Lock the screen |
 | Print / Ctrl+Print / Alt+Print | Screenshot of a region / the screen / a window |
 | Mod+Shift+R / Mod+Alt+R | Screen recording (start/stop) / record a region |
 | Alt+Tab / Alt+Shift+Tab | Window switcher (forward / back) |
@@ -235,7 +238,7 @@ To get a config file back as it was before the shell changed it, copy the versio
 - A syntax error in `config.json`: the shell sends a notification with the faulty line and shows a
   red banner in Settings (Open file · Reset to defaults — the broken file is kept as
   `config.json.broken-<time>`).
-- Restart the shell: `Mod+Ctrl+R`, or `qs kill -c hoangducdt && qs -n -d -c hoangducdt`.
+- Restart the shell: Settings → About → Restart, or `qs kill -c hoangducdt; ~/.config/quickshell/hoangducdt/scripts/run.sh -n -d -c hoangducdt` (`Mod+Ctrl+R` only reloads the QML).
 
 ## Development
 

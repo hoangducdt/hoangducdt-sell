@@ -36,7 +36,19 @@ test("logArgv: what changed since the previous version (or the latest ones); arg
 test("parseLog: hash, date, subject; documentation-only commits are left out", () => {
     const out = "a1b2c3d\t2026-12-03\t5.12: chọn màu gốc\nb2c3d4e\t2026-12-03\tdocs 5.0: dòng 9\nc3d4e5f\t2026-12-02\tsửa lỗi\tcó tab\n\n";
     assert.deepEqual(W.parseLog(out), [
-        { hash: "a1b2c3d", date: "2026-12-03", subject: "5.12: chọn màu gốc" },
-        { hash: "c3d4e5f", date: "2026-12-02", subject: "sửa lỗi\tcó tab" }
+        { hash: "a1b2c3d", date: "2026-12-03", subject: "Chọn màu gốc" },
+        { hash: "c3d4e5f", date: "2026-12-02", subject: "Sửa lỗi\tcó tab" }
     ]);
+});
+
+test("What's new: the work-item codes are taken off, bookkeeping commits left out (audit 3 R4#9)", () => {
+    const W = require("../lib/welcome.js");
+    assert.equal(W.userSubject("4.16.2 R4#6: config set từ chối khoá lạ — test"), "Config set từ chối khoá lạ");
+    assert.equal(W.userSubject("4.16 R3#6: install.sh chép lại helper root"), "Install.sh chép lại helper root");
+    assert.equal(W.userSubject("4.16 R1#4, R1#9: niri-cfg-write bỏ qua symlink hỏng"), "Niri-cfg-write bỏ qua symlink hỏng");
+    assert.equal(W.userSubject("5.37: chữ widget desktop hết răng cưa"), "Chữ widget desktop hết răng cưa");
+    assert.equal(W.userSubject("4.16: làm tiếp từ đây — HIGH xong"), "");
+    assert.equal(W.userSubject("4.16 R5#4: 100 vòng launcher/ai — nhật ký đo"), "");
+    assert.equal(W.userSubject("4.16.2 R1#7: nhật ký"), "");
+    assert.equal(W.userSubject("docs: x"), "");
 });

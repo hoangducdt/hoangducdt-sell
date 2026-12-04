@@ -80,6 +80,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | Nhóm | Nội dung |
 | --- | --- |
 | `record` | quay màn hình, chỉnh ảnh chụp (wf-recorder, gpu-screen-recorder, swappy) |
+| `codes` | mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract) |
 | `login` | màn đăng nhập SDDM + màn khởi động Plymouth theo theme của shell |
 | `voice` | nói thành chữ trong tab AI (whisper.cpp chạy trên máy) |
 | `input` | bộ gõ tiếng Việt fcitx5 + Lotus (AUR, cần paru) |
@@ -129,7 +130,9 @@ bỏ qua và vì sao.
 | Mod+Shift+Return | Chọn hình nền |
 | Mod+Shift+Q | Menu nguồn (khoá, đăng xuất, tắt máy…) |
 | Mod+Shift+N | Bật/tắt Không làm phiền |
-| Mod+Ctrl+R | Nạp lại shell |
+| Mod+Ctrl+R | Nạp lại shell (QML; sau khi cập nhật hãy khởi động lại hẳn) |
+| Mod+/ | Bảng phím tắt |
+| Mod+Alt+L | Khoá màn hình |
 | Print / Ctrl+Print / Alt+Print | Chụp vùng / màn hình / cửa sổ |
 | Mod+Shift+R / Mod+Alt+R | Quay màn hình (bắt đầu/dừng) / quay một vùng |
 | Alt+Tab / Alt+Shift+Tab | Chuyển cửa sổ (tới / lùi) |
@@ -227,7 +230,7 @@ Muốn lấy lại một file cấu hình như trước khi shell sửa: chép b
   Settings → Phím tắt.
 - Lỗi cú pháp trong `config.json`: shell gửi thông báo kèm dòng lỗi và hiện dải đỏ trong Settings
   (Mở file · Đặt lại mặc định — bản lỗi được giữ thành `config.json.broken-<thời-gian>`).
-- Khởi động lại shell: `Mod+Ctrl+R`, hoặc `qs kill -c hoangducdt && qs -n -d -c hoangducdt`.
+- Khởi động lại shell: Cài đặt → Giới thiệu → Khởi động lại, hoặc `qs kill -c hoangducdt; ~/.config/quickshell/hoangducdt/scripts/run.sh -n -d -c hoangducdt` (`Mod+Ctrl+R` chỉ nạp lại QML).
 
 ## Phát triển
 

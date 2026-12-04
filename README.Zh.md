@@ -76,6 +76,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | 组 | 内容 |
 | --- | --- |
 | `record` | 录屏、截图编辑（wf-recorder、gpu-screen-recorder、swappy） |
+| `codes` | 二维码 / 条形码：生成（zint）、扫描二维码并识别截图中的文字（zbar、tesseract） |
 | `login` | 与外壳主题一致的 SDDM 登录界面 + Plymouth 开机画面 |
 | `voice` | AI 标签页中的语音转文字（本机运行 whisper.cpp） |
 | `input` | 越南语输入法 fcitx5 + Lotus（AUR，需要 paru） |
@@ -123,7 +124,9 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Mod+Shift+Return | 壁纸选择 |
 | Mod+Shift+Q | 电源菜单（锁定、注销、关机…） |
 | Mod+Shift+N | 开关勿扰模式 |
-| Mod+Ctrl+R | 重新加载外壳 |
+| Mod+Ctrl+R | 重新加载外壳（QML；更新后请完全重启） |
+| Mod+/ | 快捷键表 |
+| Mod+Alt+L | 锁屏 |
 | Print / Ctrl+Print / Alt+Print | 截取区域 / 整个屏幕 / 窗口 |
 | Mod+Shift+R / Mod+Alt+R | 录屏（开始/停止）/ 录制一个区域 |
 | Alt+Tab / Alt+Shift+Tab | 切换窗口（向前 / 向后） |
@@ -216,7 +219,7 @@ rm ~/.config/niri/sell-*.kdl ~/.config/kitty/sell-theme.conf ~/.config/gtk-3.0/s
 - 外壳的某个按键没有反应：该按键已在你自己的 niri 配置中绑定——见 Settings → 快捷键。
 - `config.json` 有语法错误：外壳会发送带有出错行的通知，并在 Settings 中显示红色横幅（打开文件 · 恢复默认——
   出错的文件会保留为 `config.json.broken-<时间>`）。
-- 重启外壳：`Mod+Ctrl+R`，或 `qs kill -c hoangducdt && qs -n -d -c hoangducdt`。
+- 重启外壳：设置 → 关于 → 重启，或 `qs kill -c hoangducdt; ~/.config/quickshell/hoangducdt/scripts/run.sh -n -d -c hoangducdt`（`Mod+Ctrl+R` 只重新加载 QML）。
 
 ## 开发
 
