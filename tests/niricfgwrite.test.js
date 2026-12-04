@@ -91,3 +91,32 @@ test("writer queue (NiriCfg + AppCfg share components/CfgStore.qml): exit 3 → 
         assert.doesNotMatch(src, /Process \{/, f + ": no writer of its own");
     }
 });
+
+test("sell-binds.kdl: written through the writer (backup), 0644, no temp file left in the niri dir; an invalid fragment keeps the old one (audit 3 R1#7)", () => {
+    const { d } = setup();
+    try {
+        const dir = path.join(d, "cfg/niri"), f = path.join(dir, "sell-binds.kdl");
+        fs.writeFileSync(path.join(dir, "config.kdl"), 'include "cfg/input.kdl"\ninclude "sell-binds.kdl"\n');
+        fs.writeFileSync(f, "binds { }\n", { mode: 0o600 });
+        fs.writeFileSync(path.join(dir, ".sell-binds.OLD123.kdl"), "");            // left by a killed write
+        // a niri that rejects a file holding "BAD"
+        fs.writeFileSync(path.join(d, "bin/niri"), `#!/bin/sh\nwhile [ $# -gt 1 ]; do shift; done; ! grep -q BAD "$1" 2>/dev/null\n`, { mode: 0o755 });
+        const env = Object.assign({}, process.env, { XDG_CONFIG_HOME: path.join(d, "cfg"), XDG_STATE_HOME: path.join(d, "state"), PATH: path.join(d, "bin") + ":" + process.env.PATH });
+        const w = input => cp.spawnSync("bash", [path.join(__dirname, "../scripts/niri-binds-write.sh"), dir], { input, env, encoding: "utf8" });
+        let r = w("binds { Mod+X { spawn \"x\"; } }\n");
+        assert.equal(r.status, 0, r.stderr);
+        assert.match(fs.readFileSync(f, "utf8"), /Mod\+X/);
+        assert.equal(fs.statSync(f).mode & 0o777, 0o644);
+        assert.deepEqual(fs.readdirSync(dir).filter(n => n.startsWith(".sell-binds")), []);
+        assert.ok(fs.readdirSync(path.join(d, "state/hoangducdt/niri-backups")).some(n => n.startsWith("sell-binds.kdl-")));
+        r = w("BAD\n");
+        assert.equal(r.status, 1);
+        assert.match(fs.readFileSync(f, "utf8"), /Mod\+X/);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("NiriConf writes sell-binds.kdl only through niri-binds-write.sh (no temp file in the niri dir) (audit 3 R1#7)", () => {
+    const q = fs.readFileSync(path.join(__dirname, "../services/NiriConf.qml"), "utf8");
+    assert.match(q, /scripts\/niri-binds-write\.sh", root\.dir\]/);
+    assert.doesNotMatch(q, /mktemp "\$1\/\.sell-binds/);
+});

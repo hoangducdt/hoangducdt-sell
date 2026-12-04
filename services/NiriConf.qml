@@ -139,11 +139,11 @@ Singleton {
         onFileChanged: reload()
         onLoaded: root.sellKdl = text()
     }
-    // through a temp file checked by `niri validate` (a bad fragment would make niri reject the
-    // whole config on reload); an invalid one keeps the previous file
+    // checked alone by `niri validate`, then through the config writer (lock, backup); an invalid
+    // one keeps the previous file (scripts/niri-binds-write.sh)
     Process {
         id: bindsWriter
-        command: ["sh", "-c", 't=$(mktemp "$1/.sell-binds.XXXXXX.kdl") || exit 1; cat > "$t"; if niri validate -c "$t" >/dev/null 2>&1; then mv -f "$t" "$1/sell-binds.kdl"; else rm -f "$t"; echo "sell-binds.kdl: niri validate failed, kept the previous file" >&2; exit 1; fi', "sh", root.dir]
+        command: [Quickshell.shellDir + "/scripts/niri-binds-write.sh", root.dir]
         stdinEnabled: true
         onStarted: { write(root.writtenBinds); stdinEnabled = false; }
         // a change that came during the write is written now (no retry after a failure: no loop)
