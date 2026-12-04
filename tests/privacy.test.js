@@ -62,3 +62,10 @@ test("niri reducer keeps the casts: full list, started/changed, stopped", () => 
     s = N.apply(s, { CastStopped: { stream_id: 1 } });
     assert.deepEqual(s.casts.map(c => c.stream_id), [2]);
 });
+
+test("a recording stream without an app name still shows the chip (as an unknown app) (audit 3 R1#12)", () => {
+    const u = P.usage([{ active: true, source: { cls: "Audio/Source" }, target: { cls: "Stream/Input/Audio", props: {} } }], []);
+    assert.deepEqual(u.mic, [P.UNKNOWN]);
+    assert.notEqual(P.summary(u), null);
+    assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/bar/PrivacyIndicator.qml"), "utf8"), /a === "\?" \? I18n\.tr\("ứng dụng không rõ"\)/);
+});

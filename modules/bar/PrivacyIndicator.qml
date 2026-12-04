@@ -10,7 +10,7 @@ BarChip {
     readonly property bool shown: !!s
     visible: shown
     icon: s?.icon ?? "mic"
-    text: !s ? "" : s.apps.length ? s.apps.join(", ") : s.kind === "screen" ? I18n.tr("Đang chia sẻ màn hình") : ""
+    text: !s ? "" : s.apps.length ? s.apps.map(a => a === "?" ? I18n.tr("ứng dụng không rõ") : a).join(", ") : s.kind === "screen" ? I18n.tr("Đang chia sẻ màn hình") : ""
     active: true
     color: s?.kind === "mic" ? Theme.colors.m3tertiary : Theme.colors.m3error
 }
