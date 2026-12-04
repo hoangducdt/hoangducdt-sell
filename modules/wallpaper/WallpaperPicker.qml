@@ -177,6 +177,7 @@ PanelWindow {
                         IconButton {
                             required property var modelData
                             icon: modelData.icon
+                            tooltip: modelData.label ?? ""
                             toggled: win.filter === modelData.id
                             padding: 6
                             onClicked: win.filter = modelData.id
@@ -210,6 +211,7 @@ PanelWindow {
                     IconButton {
                         visible: Quickshell.screens.length > 1
                         icon: "monitor"
+                        tooltip: I18n.tr("Chọn màn hình")
                         toggled: win.monitorsOpen || win.targets.length > 0
                         padding: 6
                         onClicked: win.monitorsOpen = !win.monitorsOpen
@@ -234,6 +236,7 @@ PanelWindow {
                     // Video playback resolution for the chosen screens (all, or the ones picked above)
                     IconButton {
                         icon: "aspect_ratio"
+                        tooltip: I18n.tr("Độ phân giải video")
                         toggled: win.resOpen
                         padding: 6
                         onClicked: win.resOpen = !win.resOpen

@@ -193,6 +193,7 @@ Item {
                         anchors.rightMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
                         icon: root.ctl.busy ? "hourglass_top" : "arrow_forward"
+                        tooltip: I18n.tr("Mở khoá")
                         type: "filled"
                         padding: 8
                         onClicked: { root.ctl.submit(pw.text); pw.text = ""; }

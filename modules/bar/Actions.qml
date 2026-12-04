@@ -17,7 +17,7 @@ GridLayout {
     columns: Theme.barVerticalFor(root.barScreen) ? 1 : -1
     rowSpacing: 0
     columnSpacing: 0
-    IconButton { icon: "search"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.openLauncher("") }
+    IconButton { icon: "search"; tooltip: I18n.tr("Trình khởi chạy"); padding: 3; iconSize: root.iconPx; onClicked: ShellState.openLauncher("") }
     IconButton { icon: "construction"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("quickactions", "")
         HoverOpen { isOpen: ShellState.openPanel === "quickactions"; onOpen: ShellState.toggle("quickactions", "") } }
     IconButton { icon: "smart_toy"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("ai", "")

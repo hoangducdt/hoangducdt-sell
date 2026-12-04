@@ -9,6 +9,7 @@ import qs.components
 IconButton {
     id: btn
     icon: "tune"
+    tooltip: I18n.tr("Bảng hệ thống")
     fallback: ""
     type: ShellState.openPanel === "syspanel" && ["main", "notifs"].includes(ShellState.syspanelPage) ? "filled" : "tonal"
     padding: 3

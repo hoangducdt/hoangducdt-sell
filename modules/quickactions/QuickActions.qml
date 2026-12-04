@@ -87,6 +87,7 @@ PanelWindow {
                         required property var modelData
                         required property int index
                         icon: modelData.icon
+                        tooltip: modelData.label
                         toggled: win.tab === index
                         padding: 10
                         onClicked: win.tab = index

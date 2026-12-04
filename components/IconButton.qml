@@ -1,6 +1,7 @@
 import QtQuick
 import qs.theme
 import qs.services
+import "../lib/tooltips.js" as Tips
 
 // Round icon button. type: "text" (transparent) | "tonal" | "filled"
 StyledRect {
@@ -13,7 +14,8 @@ StyledRect {
     property bool disabled: false
     property int padding: Theme.padding.small
     property alias iconSize: label.font.pixelSize
-    property string tooltip: ""      // shown after a short hover (components/Tooltip.qml)
+    // shown after a short hover (components/Tooltip.qml); default: what this icon usually means (lib/tooltips.js)
+    property string tooltip: Tips.forIcon(label.icon)
     signal clicked(var mouse)
 
     implicitWidth: label.implicitHeight + padding * 2
@@ -48,5 +50,5 @@ StyledRect {
         }
     }
 
-    Tooltip { target: root; text: root.tooltip; hovered: hover.containsMouse }
+    Tooltip { target: root; text: I18n.tr(root.tooltip); hovered: hover.containsMouse }
 }

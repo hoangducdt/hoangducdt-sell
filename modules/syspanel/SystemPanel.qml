@@ -109,7 +109,7 @@ PanelWindow {
                     Item { Layout.fillWidth: true }   // the three buttons sit on the right edge
                     IconButton { icon: "screenshot_region"; padding: 6; onClicked: Screenshot.later("region") }
                     IconButton { icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsOpen = true; } }
-                    IconButton { icon: "power_settings_new"; type: "tonal"; padding: 6; onClicked: ShellState.toggle("session", "") }
+                    IconButton { icon: "power_settings_new"; tooltip: I18n.tr("Tắt máy, khởi động lại, ngủ…"); type: "tonal"; padding: 6; onClicked: ShellState.toggle("session", "") }
                 }
 
                 // Control centre sub-tabs: notifications / system (chips, as the network popup's tabs)
@@ -405,7 +405,7 @@ PanelWindow {
                                         onTextChanged: if (isPw) hs.pw = text; else hs.ssid = text
                                         onAccepted: hs.apply()
                                     }
-                                    IconButton { visible: hsField.isPw; icon: hs.reveal ? "visibility_off" : "visibility"; padding: 4; onClicked: hs.reveal = !hs.reveal }
+                                    IconButton { visible: hsField.isPw; icon: hs.reveal ? "visibility_off" : "visibility"; tooltip: hs.reveal ? I18n.tr("Ẩn mật khẩu") : I18n.tr("Hiện mật khẩu"); padding: 4; onClicked: hs.reveal = !hs.reveal }
                                 }
                             }
                         }

@@ -64,6 +64,7 @@ StyledRect {
         IconButton {
             visible: root.hasDetails
             icon: "chevron_right"
+            tooltip: I18n.tr("Chi tiết")
             padding: 4
             onClicked: root.details()
         }

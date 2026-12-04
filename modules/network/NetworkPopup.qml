@@ -228,6 +228,7 @@ PanelWindow {
             IconButton {
                 visible: !win.audio
                 icon: win.scanning ? "stop_circle" : "radar"
+                tooltip: win.scanning ? I18n.tr("Dừng quét") : I18n.tr("Quét lại")
                 padding: 6
                 enabled: win.poweredOn
                 onClicked: {

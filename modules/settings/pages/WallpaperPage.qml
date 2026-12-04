@@ -43,7 +43,7 @@ ColumnLayout {
         TextBox { id: wdirs; boxWidth: 380; text: Config.get("wallpaper.dirs", []).join("; "); onCommitted: t => Config.set("wallpaper.dirs", t.split(";").map(s => s.trim()).filter(s => s)) }
         // add a folder with the system dialog
         IconButton {
-            icon: "create_new_folder"; type: "tonal"; padding: 6
+            icon: "create_new_folder"; tooltip: I18n.tr("Thêm thư mục"); type: "tonal"; padding: 6
             enabled: !FilePicker.busy
             onClicked: FilePicker.pick({ folder: true, start: "~/Pictures" }, p => {
                 const dirs = Config.get("wallpaper.dirs", []);

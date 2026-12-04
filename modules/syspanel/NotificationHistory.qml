@@ -14,7 +14,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         StyledText { text: I18n.tr("Thông báo"); size: "larger"; font.weight: Font.DemiBold; Layout.fillWidth: true }
-        IconButton { icon: Notifs.dnd ? "notifications_off" : "notifications_active"; toggled: Notifs.dnd; padding: 4; onClicked: Notifs.toggleDnd() }
+        IconButton { icon: Notifs.dnd ? "notifications_off" : "notifications_active"; tooltip: I18n.tr("Không làm phiền"); toggled: Notifs.dnd; padding: 4; onClicked: Notifs.toggleDnd() }
         IconButton { icon: "clear_all"; padding: 4; onClicked: Notifs.clear() }
     }
     StyledText {
@@ -60,7 +60,7 @@ ColumnLayout {
                     size: "small"; color: Theme.colors.m3onSurfaceVariant
                 }
                 IconButton {
-                    icon: mute.idx >= 0 ? "notifications_paused" : "notifications_off"; toggled: mute.idx >= 0; padding: 0
+                    icon: mute.idx >= 0 ? "notifications_paused" : "notifications_off"; tooltip: I18n.tr("Tắt tiếng ứng dụng này 1 giờ"); toggled: mute.idx >= 0; padding: 0
                     onClicked: Notifs.toggleMuteFor(grp.modelData.app, 60)
                 }
                 IconButton { icon: "close"; padding: 0; onClicked: { for (const it of grp.modelData.items) Notifs.removeHistory(it.id); } }

@@ -27,6 +27,7 @@ RowLayout {
     }
     IconButton {
         icon: root.folder ? "folder_open" : "file_open"
+        tooltip: root.folder ? I18n.tr("Chọn thư mục") : I18n.tr("Chọn tệp")
         type: "tonal"
         padding: 6
         enabled: !FilePicker.busy

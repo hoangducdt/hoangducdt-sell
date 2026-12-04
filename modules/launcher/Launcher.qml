@@ -320,6 +320,7 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 IconButton {
                     icon: win.gridMode ? "view_list" : "grid_view"
+                    tooltip: win.gridMode ? I18n.tr("Xem dạng danh sách") : I18n.tr("Xem dạng lưới")
                     padding: 6
                     onClicked: Config.set("launcher.grid", !win.gridMode)
                 }
