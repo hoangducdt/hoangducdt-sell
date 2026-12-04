@@ -28,6 +28,9 @@ Item {
     // the box (min of both ratios); the others fill the box with their own layout.
     readonly property bool fit: ["calendar", "timer", "media", "lyrics", "usage", "weather", "user"].includes(wd.type)
     readonly property real k: fit ? Math.max(0.3, Math.min(r.w / (info.w || r.w), r.h / (info.h || r.h))) : 1
+    // text drawn straight on the wallpaper keeps the dark palette in light mode (Theme.deskColors);
+    // on a card it follows the mode like the rest of the shell
+    readonly property var pal: op("card") === true ? Theme.colors : Theme.deskColors
     opacity: win.wd.opacity ?? 1
     Card { anchors.fill: parent; visible: win.op("card") === true }
     Item {
@@ -45,7 +48,7 @@ Item {
     // Card background used by boxed widgets
     component Card: StyledRect {
     radius: Theme.rounding.large
-    color: Qt.alpha(Theme.colors.m3surface, 0.55)
+    color: Qt.alpha(Theme.colors.m3surface, Theme.light ? 0.85 : 0.55)
     border.width: 1
     border.color: Qt.alpha(Theme.colors.m3onSurface, 0.08)
 }
@@ -74,7 +77,7 @@ Component {
                     text: clk.t()
                     font.pixelSize: (clk.st === "minimal" ? 64 : 120) * clk.k
                     font.weight: clk.st === "minimal" ? Font.Light : Font.Bold
-                    color: Theme.colors.m3primary
+                    color: win.pal.m3primary
                     style: Text.Raised; styleColor: Qt.alpha("#000000", 0.25)
                 }
                 // 12-hour: small AM/PM on the baseline
@@ -85,26 +88,26 @@ Component {
                     text: Theme.ampm(ck.date)
                     font.pixelSize: (clk.st === "minimal" ? 22 : 34) * clk.k
                     font.weight: Font.Bold
-                    color: Theme.colors.m3primary
+                    color: win.pal.m3primary
                 }
             }
             RowLayout {
                 visible: clk.st === "stacked"
                 Layout.alignment: clk.la
                 spacing: 8 * clk.k
-                StyledText { text: Theme.fmtHour(ck.date); font.pixelSize: 120 * clk.k; font.weight: Font.Black; color: Theme.colors.m3primary }
-                StyledText { text: Qt.formatTime(ck.date, "mm"); font.pixelSize: 120 * clk.k; font.weight: Font.Black; color: Theme.colors.m3tertiary }
-                StyledText { visible: clk.sec; text: Qt.formatTime(ck.date, "ss"); font.pixelSize: 60 * clk.k; font.weight: Font.Black; color: Theme.colors.m3secondary }
+                StyledText { text: Theme.fmtHour(ck.date); font.pixelSize: 120 * clk.k; font.weight: Font.Black; color: win.pal.m3primary }
+                StyledText { text: Qt.formatTime(ck.date, "mm"); font.pixelSize: 120 * clk.k; font.weight: Font.Black; color: win.pal.m3tertiary }
+                StyledText { visible: clk.sec; text: Qt.formatTime(ck.date, "ss"); font.pixelSize: 60 * clk.k; font.weight: Font.Black; color: win.pal.m3secondary }
             }
-            SegmentClock { visible: clk.st === "digital"; Layout.alignment: clk.la; text: clk.t(); digitHeight: 96 * clk.k; color: Theme.colors.m3primary }
-            RollingText { visible: clk.st === "rolling"; Layout.alignment: clk.la; text: clk.t(); pixelSize: 96 * clk.k; color: Theme.colors.m3primary }
+            SegmentClock { visible: clk.st === "digital"; Layout.alignment: clk.la; text: clk.t(); digitHeight: 96 * clk.k; color: win.pal.m3primary }
+            RollingText { visible: clk.st === "rolling"; Layout.alignment: clk.la; text: clk.t(); pixelSize: 96 * clk.k; color: win.pal.m3primary }
             StyledText {
                 visible: win.op("showDate") !== false
                 Layout.alignment: clk.la
                 Layout.topMargin: 8 * clk.k
                 text: Theme.fmtDate(ck.date, win.op("dateFormat") || "dddd, dd MMMM")
                 font.pixelSize: 26 * clk.k
-                color: Theme.colors.m3onSurface
+                color: win.pal.m3onSurface
                 style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3)
             }
         }
@@ -121,7 +124,7 @@ Component {
         font.weight: Font.DemiBold
         wrapMode: Text.Wrap
         elide: Text.ElideNone
-        color: Theme.colors.m3onSurface
+        color: win.pal.m3onSurface
         style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3)
         verticalAlignment: Text.AlignVCenter
     }
@@ -131,7 +134,7 @@ Component {
     Item {
         ColumnLayout {
             anchors.centerIn: parent
-            StyledText { Layout.alignment: Qt.AlignHCenter; text: Countdown.total > 0 ? Countdown.fmt(Countdown.remaining) : "00:00"; font.pixelSize: 40; font.weight: Font.Bold; color: Theme.colors.m3primary }
+            StyledText { Layout.alignment: Qt.AlignHCenter; text: Countdown.total > 0 ? Countdown.fmt(Countdown.remaining) : "00:00"; font.pixelSize: 40; font.weight: Font.Bold; color: win.pal.m3primary }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 Repeater {
@@ -159,7 +162,7 @@ Component {
                 id: ta
                 width: parent.width
                 wrapMode: TextEdit.Wrap
-                color: Theme.colors.m3onSurface
+                color: win.pal.m3onSurface
                 font.family: Theme.fontFamily
                 font.pixelSize: win.op("size") ?? 14
                 onTextChanged: Notes.set(text)
@@ -185,12 +188,13 @@ Component {
         gap: 0.22
         baseAlpha: 0.75
         fade: 0.9
-        color: Theme.colors.m3primary
+        color: win.pal.m3primary
     }
 }
 Component {
     id: usageC
     UsageWidget {
+        pal: win.pal
         active: win.live
         rows: W.usageRows(win.wd.options)
         layout: win.op("layout") ?? "rings"
@@ -212,7 +216,7 @@ Component {
         Component.onDestruction: if (held) Weather.release()
         spacing: 14
         // icon | big temperature + sky · place · feels / high-low / humidity
-        MaterialIcon { Layout.alignment: Qt.AlignVCenter; icon: wv.f?.icon ?? "cloud_off"; fill: 1; font.pixelSize: 56; color: Theme.colors.m3primary; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.25) }
+        MaterialIcon { Layout.alignment: Qt.AlignVCenter; icon: wv.f?.icon ?? "cloud_off"; fill: 1; font.pixelSize: 56; color: win.pal.m3primary; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.25) }
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
@@ -220,14 +224,14 @@ Component {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                StyledText { text: wv.f ? wv.f.temp + Weather.unitLabel : (Weather.city ? "…" : I18n.tr("Thời tiết")); font.pixelSize: wv.f ? 40 : 22; font.weight: Font.Bold; color: Theme.colors.m3onSurface; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3) }
+                StyledText { text: wv.f ? wv.f.temp + Weather.unitLabel : (Weather.city ? "…" : I18n.tr("Thời tiết")); font.pixelSize: wv.f ? 40 : 22; font.weight: Font.Bold; color: win.pal.m3onSurface; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3) }
                 StyledText {
                     visible: win.op("label") !== false && !!wv.f
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignBaseline
                     text: I18n.tr(wv.f?.label ?? "")
                     elide: Text.ElideRight
-                    font.pixelSize: 17; font.weight: Font.DemiBold; color: Theme.colors.m3primary; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3)
+                    font.pixelSize: 17; font.weight: Font.DemiBold; color: win.pal.m3primary; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3)
                 }
             }
             StyledText {
@@ -237,14 +241,14 @@ Component {
                 text: !Weather.city ? I18n.tr("Đặt thành phố trong Cài đặt → Chung → Thời tiết")
                     : [win.op("place") !== false ? (Weather.shortPlace || Weather.city) : "",
                        win.op("feels") !== false && wv.f?.feels != null ? I18n.tr("cảm giác ") + wv.f.feels + "°" : ""].filter(x => x).join("  ·  ")
-                font.pixelSize: 15; color: Theme.colors.m3onSurface; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3)
+                font.pixelSize: 15; color: win.pal.m3onSurface; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3)
             }
             StyledText {
                 visible: win.op("details") !== false && !!wv.f
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: wv.f ? ["↑ " + (wv.f.days?.[0]?.max ?? "–") + "°  ↓ " + (wv.f.days?.[0]?.min ?? "–") + "°", wv.f.humidity != null ? I18n.tr("độ ẩm ") + wv.f.humidity + "%" : ""].filter(x => x).join("  ·  ") : ""
-                font.pixelSize: 13; color: Theme.colors.m3onSurfaceVariant; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3)
+                font.pixelSize: 13; color: win.pal.m3onSurfaceVariant; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3)
             }
         }
     }
@@ -255,7 +259,7 @@ Component {
         radius: win.op("radius") ?? 16
         color: "transparent"
         Image { anchors.fill: parent; source: win.op("path") ? "file://" + win.op("path") : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(width * 2, height * 2) }
-        StyledText { visible: !win.op("path"); anchors.centerIn: parent; text: I18n.tr("Chọn ảnh trong chế độ chỉnh widget"); color: Theme.colors.m3onSurfaceVariant }
+        StyledText { visible: !win.op("path"); anchors.centerIn: parent; text: I18n.tr("Chọn ảnh trong chế độ chỉnh widget"); color: win.pal.m3onSurfaceVariant }
     }
 }
 Component {
@@ -270,7 +274,7 @@ Component {
             ColumnLayout {
                 spacing: 2
                 StyledText { text: Paths.home.split("/").pop(); size: "larger"; font.weight: Font.Bold }
-                StyledText { visible: win.op("greeting") !== false; text: (uck.date.getHours() < 11 ? I18n.tr("Chào buổi sáng") : uck.date.getHours() < 18 ? I18n.tr("Chào buổi chiều") : I18n.tr("Chào buổi tối")); color: Theme.colors.m3onSurfaceVariant }
+                StyledText { visible: win.op("greeting") !== false; text: (uck.date.getHours() < 11 ? I18n.tr("Chào buổi sáng") : uck.date.getHours() < 18 ? I18n.tr("Chào buổi chiều") : I18n.tr("Chào buổi tối")); color: win.pal.m3onSurfaceVariant }
             }
         }
     }

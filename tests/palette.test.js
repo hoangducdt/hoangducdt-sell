@@ -105,3 +105,46 @@ test("sourceIndex: matugen's source colour index 0..4 (0 = most dominant); anyth
     assert.equal(P.sourceIndex("3"), 3);
     for (const v of [undefined, null, -1, 5, 1.5, "x", "1; rm -rf /"]) assert.equal(P.sourceIndex(v), 0, String(v));
 });
+
+test("contrast: WCAG ratio (black on white 21, same colour 1)", () => {
+    const P = require("../lib/palette.js");
+    assert.ok(Math.abs(P.contrast("#000000", "#ffffff") - 21) < 0.01);
+    assert.equal(P.contrast("#777777", "#777777"), 1);
+});
+
+test("readable: text roles reach WCAG AA on every surface, for every preset in both modes", () => {
+    const P = require("../lib/palette.js");
+    const surfaces = ["m3surface", "m3surfaceContainerLow", "m3surfaceContainer", "m3surfaceContainerHigh", "m3surfaceContainerHighest"];
+    const palettes = [["default light", P.DEFAULT_LIGHT], ["default dark", P.DEFAULT_DARK],
+        ["washed", P.fromBase({ bg: "#f4eef0", fg: "#8a8085", accent: "#e8b4c0" })]];
+    for (const n of P.presetNames()) for (const m of ["dark", "light"]) palettes.push([n + " " + m, P.preset(n, m, {})]);
+    const bad = [];
+    for (const [name, raw] of palettes) {
+        const p = P.readable(raw);
+        for (const s of surfaces) {
+            if (P.contrast(p.m3onSurface, p[s]) < 4.5) bad.push(name + " onSurface/" + s);
+            if (P.contrast(p.m3onSurfaceVariant, p[s]) < 4.5) bad.push(name + " onSurfaceVariant/" + s);
+            if (P.contrast(p.m3primary, p[s]) < 3) bad.push(name + " primary/" + s);
+            if (P.contrast(p.m3outline, p[s]) < 3) bad.push(name + " outline/" + s);
+        }
+        for (const r of ["Primary", "Secondary", "Tertiary", "Error"]) {
+            if (P.contrast(p["m3on" + r + "Container"], p["m3" + r.toLowerCase() + "Container"]) < 4.5) bad.push(name + " on" + r + "Container");
+            if (P.contrast(p["m3on" + r], p["m3" + r.toLowerCase()]) < 4.5) bad.push(name + " on" + r);
+        }
+    }
+    assert.deepEqual(bad, []);
+});
+
+test("readable keeps a palette that already reads well unchanged, and never touches surfaces", () => {
+    const P = require("../lib/palette.js");
+    const p = P.readable(P.DEFAULT_DARK);
+    assert.equal(p.m3surface, P.DEFAULT_DARK.m3surface);
+    assert.equal(p.m3onSurface, P.DEFAULT_DARK.m3onSurface);
+});
+
+test("glassAlpha: light mode glass is nearly opaque (a dark wallpaper must not show through dark text)", () => {
+    const P = require("../lib/palette.js");
+    assert.equal(P.glassAlpha(0.55, false), 0.55);
+    assert.equal(P.glassAlpha(0.55, true), 0.9);
+    assert.equal(P.glassAlpha(0.95, true), 0.95);
+});

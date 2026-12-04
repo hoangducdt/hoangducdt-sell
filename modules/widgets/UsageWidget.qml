@@ -12,6 +12,8 @@ import "../../lib/widgets.js" as W
 Item {
     id: root
 
+    property var pal: Theme.colors      // WidgetBody passes the desktop palette
+
     property var rows: [["cpu", "gpu", "ram"]]
     property string layout: "rings"
     property var looks: ({})                 // cell id → rings | bars | text
@@ -37,16 +39,16 @@ Item {
         const dk = SysInfo.disks[path] ?? null;
         const lab = SysInfo.mountList.find(x => x.path === path)?.label ?? "";
         return { icon: "hard_drive", name: lab ? lab + " (" + path + ")" : path, v: dk?.usage ?? 0, text: dk ? Math.round(dk.usage * 100) + "%" : "—",
-                 sub: dk ? Sys.formatBytes(dk.total - dk.used) + I18n.tr(" trống") : "", c: Theme.colors.m3primary };
+                 sub: dk ? Sys.formatBytes(dk.total - dk.used) + I18n.tr(" trống") : "", c: root.pal.m3primary };
     }
     function item(m: string): var {
         if (m.indexOf("disk:") === 0) return diskItem(m.slice(5));
         switch (m) {
-        case "cpu": return { icon: "memory", name: "CPU", v: SysInfo.cpu, text: Math.round(SysInfo.cpu * 100) + "%", sub: SysInfo.cpuTemp >= 0 ? Math.round(SysInfo.cpuTemp) + "°C" : "", c: Theme.colors.m3primary };
-        case "gpu": return SysInfo.gpu ? { icon: "videogame_asset", name: "GPU", v: SysInfo.gpu.usage, text: Math.round(SysInfo.gpu.usage * 100) + "%", sub: Math.round(SysInfo.gpu.temp) + "°C", c: Theme.colors.m3tertiary } : null;
-        case "ram": return { icon: "memory_alt", name: "RAM", v: SysInfo.mem.usage, text: Math.round(SysInfo.mem.usage * 100) + "%", sub: Sys.formatBytes(SysInfo.mem.used), c: Theme.colors.m3secondary };
+        case "cpu": return { icon: "memory", name: "CPU", v: SysInfo.cpu, text: Math.round(SysInfo.cpu * 100) + "%", sub: SysInfo.cpuTemp >= 0 ? Math.round(SysInfo.cpuTemp) + "°C" : "", c: root.pal.m3primary };
+        case "gpu": return SysInfo.gpu ? { icon: "videogame_asset", name: "GPU", v: SysInfo.gpu.usage, text: Math.round(SysInfo.gpu.usage * 100) + "%", sub: Math.round(SysInfo.gpu.temp) + "°C", c: root.pal.m3tertiary } : null;
+        case "ram": return { icon: "memory_alt", name: "RAM", v: SysInfo.mem.usage, text: Math.round(SysInfo.mem.usage * 100) + "%", sub: Sys.formatBytes(SysInfo.mem.used), c: root.pal.m3secondary };
         case "vram": return SysInfo.gpu && SysInfo.gpu.memTotal > 0 ? { icon: "developer_board", name: "VRAM", v: SysInfo.gpu.memUsed / SysInfo.gpu.memTotal,
-            text: Math.round(SysInfo.gpu.memUsed / SysInfo.gpu.memTotal * 100) + "%", sub: Sys.formatBytes(SysInfo.gpu.memUsed * 1048576), c: Theme.colors.m3tertiary } : null;
+            text: Math.round(SysInfo.gpu.memUsed / SysInfo.gpu.memTotal * 100) + "%", sub: Sys.formatBytes(SysInfo.gpu.memUsed * 1048576), c: root.pal.m3tertiary } : null;
         case "net": return { net: true };
         }
         return null;
@@ -103,7 +105,7 @@ Item {
                 width: Math.max(40, Math.min(parent.width, parent.height)); height: width
                 thickness: Math.max(4, width * 0.07)
                 animated: false     // refreshed every 2 s: an animation would redraw the desktop all the time
-                value: Math.max(0, parent.d.v ?? 0); color: parent.d.c ?? Theme.colors.m3primary
+                value: Math.max(0, parent.d.v ?? 0); color: parent.d.c ?? root.pal.m3primary
                 icon: parent.d.icon ?? ""; label: parent.d.text ?? ""
                 sublabel: parent.d.name ?? ""; detail: parent.d.sub ?? ""   // own line: "CPU · 53°C" was cut off in the ring
             }
@@ -117,7 +119,7 @@ Item {
             Item { Layout.fillHeight: true }
             RowLayout {
                 Layout.fillWidth: true
-                MaterialIcon { icon: parent.parent.d.icon ?? ""; color: parent.parent.d.c ?? Theme.colors.m3primary; font.pixelSize: 18 }
+                MaterialIcon { icon: parent.parent.d.icon ?? ""; color: parent.parent.d.c ?? root.pal.m3primary; font.pixelSize: 18 }
                 StyledText { Layout.fillWidth: true; text: parent.parent.d.name ?? ""; size: "small"; elide: Text.ElideRight }
                 StyledText { text: parent.parent.d.text ?? ""; font.weight: Font.Bold; size: "small" }
             }
@@ -125,10 +127,10 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 8
                 radius: 4
-                color: Theme.colors.m3secondaryContainer
-                StyledRect { width: parent.width * Math.min(1, Math.max(0, parent.parent.d.v ?? 0)); height: parent.height; radius: 4; color: parent.parent.d.c ?? Theme.colors.m3primary }
+                color: root.pal.m3secondaryContainer
+                StyledRect { width: parent.width * Math.min(1, Math.max(0, parent.parent.d.v ?? 0)); height: parent.height; radius: 4; color: parent.parent.d.c ?? root.pal.m3primary }
             }
-            StyledText { visible: text !== ""; text: parent.d.sub ?? ""; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            StyledText { visible: text !== ""; text: parent.d.sub ?? ""; size: "small"; color: root.pal.m3onSurfaceVariant }
             Item { Layout.fillHeight: true }
         }
     }
@@ -138,9 +140,9 @@ Item {
             readonly property var d: parent?.d ?? ({})
             spacing: 0
             Item { Layout.fillHeight: true }
-            StyledText { Layout.alignment: Qt.AlignHCenter; text: parent.d.text ?? ""; font.pixelSize: 30; font.weight: Font.Bold; color: parent.d.c ?? Theme.colors.m3primary }
-            StyledText { Layout.alignment: Qt.AlignHCenter; text: parent.d.name ?? ""; size: "small"; color: Theme.colors.m3onSurfaceVariant }
-            StyledText { Layout.alignment: Qt.AlignHCenter; visible: text !== ""; text: parent.d.sub ?? ""; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            StyledText { Layout.alignment: Qt.AlignHCenter; text: parent.d.text ?? ""; font.pixelSize: 30; font.weight: Font.Bold; color: parent.d.c ?? root.pal.m3primary }
+            StyledText { Layout.alignment: Qt.AlignHCenter; text: parent.d.name ?? ""; size: "small"; color: root.pal.m3onSurfaceVariant }
+            StyledText { Layout.alignment: Qt.AlignHCenter; visible: text !== ""; text: parent.d.sub ?? ""; size: "small"; color: root.pal.m3onSurfaceVariant }
             Item { Layout.fillHeight: true }
         }
     }
@@ -154,15 +156,15 @@ Item {
             StyledRect {
                 anchors.fill: parent
                 radius: Theme.rounding.normal
-                color: Qt.alpha(Theme.colors.m3onSurface, 0.05)
+                color: Qt.alpha(root.pal.m3onSurface, 0.05)
             }
             Canvas {
                 id: cv
                 anchors.fill: parent
                 anchors.margins: 6
                 anchors.topMargin: 26
-                readonly property color down: Theme.colors.m3primary
-                readonly property color up: Theme.colors.m3tertiary
+                readonly property color down: root.pal.m3primary
+                readonly property color up: root.pal.m3tertiary
                 onWidthChanged: requestPaint()
                 onHeightChanged: requestPaint()
                 Connections { target: g; function onHistChanged() { cv.requestPaint(); } }
@@ -194,11 +196,11 @@ Item {
                 anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
                 anchors.margins: 8
                 spacing: 10
-                MaterialIcon { icon: "swap_vert"; font.pixelSize: 16; color: Theme.colors.m3primary }
-                StyledText { text: "↓ " + root.speed(root.net.rx); size: "small"; font.weight: Font.Bold; color: Theme.colors.m3primary }
-                StyledText { text: "↑ " + root.speed(root.net.tx); size: "small"; font.weight: Font.Bold; color: Theme.colors.m3tertiary }
+                MaterialIcon { icon: "swap_vert"; font.pixelSize: 16; color: root.pal.m3primary }
+                StyledText { text: "↓ " + root.speed(root.net.rx); size: "small"; font.weight: Font.Bold; color: root.pal.m3primary }
+                StyledText { text: "↑ " + root.speed(root.net.tx); size: "small"; font.weight: Font.Bold; color: root.pal.m3tertiary }
                 Item { Layout.fillWidth: true }
-                StyledText { text: root.iface === "auto" ? I18n.tr("Mạng") : root.iface; size: "small"; color: Theme.colors.m3onSurfaceVariant; elide: Text.ElideRight }
+                StyledText { text: root.iface === "auto" ? I18n.tr("Mạng") : root.iface; size: "small"; color: root.pal.m3onSurfaceVariant; elide: Text.ElideRight }
             }
         }
     }

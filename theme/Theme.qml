@@ -95,20 +95,25 @@ Singleton {
     readonly property var userThemes: Config.get("appearance.userThemes", ({}))   // key → { label, dark, light? }
     property var scheme: null
     readonly property var fallback: light ? Palette.DEFAULT_LIGHT : Palette.DEFAULT_DARK
-    readonly property var colors: {
+    // every palette goes through Palette.readable: text roles reach WCAG AA on the surfaces
+    function paletteFor(m: string): var {
+        const fb = m === "light" ? Palette.DEFAULT_LIGHT : Palette.DEFAULT_DARK;
         if (colorSource === "preset")
-            return Palette.preset(Config.get("appearance.preset", "catppuccin"), mode, userThemes);
+            return Palette.readable(Palette.preset(Config.get("appearance.preset", "catppuccin"), m, userThemes));
         if (colorSource === "custom") {
             const a = Palette.validHex(Config.get("appearance.customColor", "#7fa9cc")) ?? "#7fa9cc";
-            const f = fallback;
-            return Palette.fromBase({
-                bg: f.m3surface, fg: f.m3onSurface, accent: a,
-                accent2: Palette.mix(a, f.m3onSurface, 0.35),
-                accent3: Palette.mix(a, f.m3tertiary, 0.5), error: f.m3error
-            });
+            return Palette.readable(Palette.fromBase({
+                bg: fb.m3surface, fg: fb.m3onSurface, accent: a,
+                accent2: Palette.mix(a, fb.m3onSurface, 0.35),
+                accent3: Palette.mix(a, fb.m3tertiary, 0.5), error: fb.m3error
+            }));
         }
-        return Palette.fromScheme(scheme, fallback, mode);
+        return Palette.readable(Palette.fromScheme(scheme, fb, m));
     }
+    readonly property var colors: paletteFor(mode)
+    // desktop widgets sit on the wallpaper, not on a panel: they keep the dark palette (light text
+    // with a shadow) in light mode too — dark text on a dark wallpaper could not be read
+    readonly property var deskColors: light ? paletteFor("dark") : colors
 
     // Transparency
     readonly property var transparency: {
@@ -120,13 +125,14 @@ Singleton {
     function layer(c: color, depth: int): color {
         if (!transparency.enabled)
             return c;
-        return Qt.alpha(c, depth > 0 ? Math.min(1, transparency.base + transparency.layers * depth) : transparency.base);
+        const base = Palette.glassAlpha(transparency.base, light);
+        return Qt.alpha(c, depth > 0 ? Math.min(1, base + transparency.layers * depth) : base);
     }
 
     // Inner surfaces (cards, segmented buttons, inputs) inside translucent panels: see-through
     // too, a bit less than the panel itself, so they read as part of the glass.
     function tint(c: color): color {
-        return transparency.enabled ? Qt.alpha(c, Math.max(0.3, Math.min(0.75, transparency.base - 0.2))) : c;
+        return transparency.enabled ? Qt.alpha(c, light ? 0.85 : Math.max(0.3, Math.min(0.75, transparency.base - 0.2))) : c;
     }
 
     // every date (bar, widgets, dashboard, panels) uses the UI language for day/month names
