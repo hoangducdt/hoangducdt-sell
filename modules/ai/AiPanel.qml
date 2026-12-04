@@ -197,7 +197,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     // kept open: input only over the panel itself
     mask: kept ? keptMask : null
-    Region { id: keptMask; item: card }
+    Region { id: keptMask; item: card.panel }   // (the drawn panel: the EdgePanel itself fills the window)
 
     MouseArea { anchors.fill: parent; enabled: !FilePicker.busy && !win.kept; onClicked: win.close() }   // (a file dialog open: never closes)
     Shortcut { sequence: "Escape"; onActivated: win.popupKind !== "" ? win.popupKind = "" : win.showHistory ? win.showHistory = false : win.close() }
