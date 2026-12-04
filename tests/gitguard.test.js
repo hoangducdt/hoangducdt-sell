@@ -68,3 +68,38 @@ test("both repos carry the same guard and hook settings", () => {
     assert.match(cmds, /git-guard\.js\W+pretool/);
     assert.equal(s.hooks.PreToolUse[0].matcher, "Bash");
 });
+
+// audit 3 R2#3/R3#1: wrappers, subshells, other commit-making subcommands, and the repo a command
+// really writes to (git -C <dir>, cd <dir> && …) — not just the hook's cwd
+test("commits hidden behind wrappers / subshells / other subcommands are seen", () => {
+    for (const c of ["bash -c 'git commit -m x'", 'sh -c "cd /r && git commit -m x"', "env git commit -m x",
+        "(git commit -m x)", "echo $(git commit -m x)", "sudo -u me git commit -m x", "FOO=1 env -u BAR git commit",
+        "timeout 30 git commit -m x", "nohup git commit -m x", "git merge --no-ff topic", "git revert HEAD",
+        "git cherry-pick abc", "git am p.patch", "git pull", "git rebase main", "git tag -a v1 -m x", "git commit-tree t -m x"])
+        assert.ok(G.isCommit(c), c);
+    for (const c of ["git status", "git log --grep commit", "echo git commit is fine later", "git tag -l", "git diff merge"])
+        assert.ok(!G.isCommit(c), c);
+    assert.ok(G.isPush("bash -c 'git push origin main'"));
+    assert.ok(G.isPush("env git -C ../other push"));
+});
+
+test("the target repo: git -C <dir> and cd <dir> before it, relative to cwd", () => {
+    const dirs = c => G.ops(c, "/w/sell").map(o => o.kind + " " + o.dir);
+    assert.deepEqual(dirs("git -C ../dot commit -m x"), ["commit /w/dot"]);
+    assert.deepEqual(dirs("cd ../dot && git add -A && git commit -m x"), ["commit /w/dot"]);
+    assert.deepEqual(dirs("cd /abs/r; git -C sub push"), ["push /abs/r/sub"]);
+    assert.deepEqual(dirs("git commit -m x"), ["commit /w/sell"]);
+    // verdict asks the identity of THAT repo
+    const ids = { "/w/sell": { name: "Hoàng Đức", email: "1+hd@users.noreply.github.com" }, "/w/dot": { name: "Claude", email: "noreply@anthropic.com" } };
+    const idFor = dir => ids[dir] || { name: "", email: "" };
+    assert.equal(G.verdict("git commit -m x", idFor, "/w/sell"), "");
+    assert.match(G.verdict("git -C ../dot commit -m x", idFor, "/w/sell"), /gh api user|get_me/);
+    assert.match(G.verdict("cd ../dot && git commit -m x", idFor, "/w/sell"), /\/w\/dot/);
+});
+
+test("a here-document's body is data (a `cd` or `git commit` written there runs nothing)", () => {
+    const c = "python3 - <<'EOF'\nprint('cd /x && git commit -m y')\nEOF\ngit -C ../dot commit -m z";
+    assert.deepEqual(G.ops(c, "/w/sell").map(o => o.kind + " " + o.dir), ["commit /w/dot"]);
+    assert.deepEqual(G.ops("cat <<EOF > f\ngit commit\nEOF", "/w"), []);
+    assert.deepEqual(G.ops("cat <<-END | git commit -F -\n\tmsg\n\tEND", "/w").map(o => o.kind), ["commit"]);
+});

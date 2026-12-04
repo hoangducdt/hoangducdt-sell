@@ -19,25 +19,86 @@ function isPlaceholder(name, email) {
     return !n || !e || /^claude$/i.test(n) || /@anthropic\.com$/i.test(e);
 }
 
-// The shell commands of a line (split on ; && || | and newlines), each as words without the
-// leading VAR=value assignments
+const path = require("node:path");
+
+// The shell commands of a line as word lists: split on unquoted ; & | newlines ( ) ` and $( ;
+// quotes removed. Every quoted string is ALSO read as a command of its own — `bash -c '…'`,
+// `"$(git …)"`, `xargs sh -c "…"` hide the real command there (audit 3 R2#3).
 function segments(cmd) {
-    return String(cmd || "").split(/\n|;|&&|\|\||\|/).map(s => {
-        const w = s.trim().split(/\s+/).filter(Boolean);
+    const out = [], s = String(cmd || "");
+    let words = [], w = null, q = "", qbuf = "";
+    const endWord = () => { if (w !== null) words.push(w); w = null; };
+    const endSeg = () => { endWord(); if (words.length) out.push(words); words = []; };
+    for (let i = 0; i < s.length; i++) {
+        const c = s[i];
+        if (q) {
+            if (c === q) { if (q === '"' || q === "'") out.push(...segments(qbuf)); q = ""; continue; }
+            if (q === '"' && c === "\\" && i + 1 < s.length) { w += s[++i]; qbuf += s[i]; continue; }
+            w += c; qbuf += c; continue;
+        }
+        if (c === "'" || c === '"') { q = c; qbuf = ""; if (w === null) w = ""; continue; }
+        if (c === "\\" && i + 1 < s.length) { w = (w ?? "") + s[++i]; continue; }
+        // a here-document's body is data, not commands: skip to its end marker
+        const hd = c === "<" && /^<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/.exec(s.slice(i));
+        if (hd) {
+            endSeg();
+            const nl = s.indexOf("\n", i), ends = new RegExp("^\\t*" + hd[2] + "$", "m");
+            out.push(...segments(s.slice(i + hd[0].length, nl < 0 ? s.length : nl)));   // rest of the line: still commands
+            if (nl < 0) { i = s.length; continue; }
+            const m = ends.exec(s.slice(nl + 1));
+            i = m ? nl + 1 + m.index + m[0].length : s.length;
+            continue;
+        }
+        if (c === "$" && s[i + 1] === "(") { endSeg(); i++; continue; }
+        if (/[;&|\n()`]/.test(c)) { endSeg(); continue; }
+        if (/\s/.test(c)) { endWord(); continue; }
+        w = (w ?? "") + c;
+    }
+    endSeg();
+    return out.map(ws => { ws = ws.slice(); while (ws.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(ws[0])) ws.shift(); return ws; });
+}
+// Drop what runs a command for another: env/sudo/nohup/timeout/xargs… with their options
+const WRAP = /^(env|sudo|doas|command|exec|nohup|time|nice|ionice|xargs|stdbuf|timeout|setsid|chronic)$/;
+const WRAP_ARG = /^(-u|-g|-n|-C|-c|-p|-s|-E|-I|-L|-d|--chdir|--user|--group|--adjustment|-k|--kill-after|--signal)$/;
+function unwrap(w) {
+    w = w.slice();
+    for (;;) {
         while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w.shift();
-        return w;
-    });
+        if (!w.length || !WRAP.test(path.basename(w[0]))) return w;
+        const name = path.basename(w.shift());
+        while (w.length && w[0].startsWith("-")) { const o = w.shift(); if (WRAP_ARG.test(o) && w.length) w.shift(); }
+        if (name === "timeout" && w.length && /^[0-9.]+[smhd]?$/.test(w[0])) w.shift();
+    }
 }
-// The git subcommand a segment runs ("" when it is not git)
-function gitSub(w) {
-    if (!w.length || !/(^|\/)git$/.test(w[0])) return "";
-    let i = 1;
-    while (i < w.length && w[i].startsWith("-")) i += /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(w[i]) ? 2 : 1;
-    return w[i] || "";
+
+// Subcommands that make a commit (carry an author) — and push
+const MAKES = /^(commit|merge|revert|cherry-pick|am|rebase|pull|commit-tree|notes)$/;
+// { kind: "commit"|"push", dir } for each git command of a line; dir: the repo it works on
+// (`cd <dir>` earlier in the line, then each `-C <dir>`, resolved against cwd)
+function ops(cmd, cwd) {
+    const res = [];
+    let here = cwd || ".";
+    for (const seg of segments(cmd)) {
+        const w = unwrap(seg);
+        if (!w.length) continue;
+        if (w[0] === "cd") { here = w[1] ? path.resolve(here, w[1]) : here; continue; }
+        if (!/(^|\/)git$/.test(w[0])) continue;
+        let i = 1, dir = here;
+        while (i < w.length && w[i].startsWith("-")) {
+            if (w[i] === "-C" && w[i + 1]) dir = path.resolve(dir, w[i + 1]);
+            else if (w[i] === "--git-dir" && w[i + 1]) dir = path.resolve(dir, w[i + 1]);
+            else if (w[i].startsWith("--git-dir=")) dir = path.resolve(dir, w[i].slice(10));
+            i += /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(w[i]) ? 2 : 1;
+        }
+        const sub = w[i] || "", rest = w.slice(i + 1);
+        if (sub === "push") res.push({ kind: "push", dir });
+        else if (MAKES.test(sub) || (sub === "tag" && rest.some(a => /^-(a|s|m|F|-annotate|-sign|-message)/.test(a))))
+            res.push({ kind: "commit", dir });
+    }
+    return res;
 }
-const runs = (cmd, sub) => segments(cmd).some(w => gitSub(w) === sub);
-const isCommit = cmd => runs(cmd, "commit");
-const isPush = cmd => runs(cmd, "push");
+const isCommit = cmd => ops(cmd).some(o => o.kind === "commit");
+const isPush = cmd => ops(cmd).some(o => o.kind === "push");
 
 // Why a command is refused whoever is configured ("" = fine)
 function forbidden(cmd) {
@@ -59,18 +120,23 @@ const HOW = "Lấy danh tính từ tài khoản GitHub đang liên kết: `gh ap
     "khi đó chạy `git config " + ALLOW_KEY + " true`.";
 
 // PreToolUse decision for one Bash command: "" = let it run, else the reason it is refused.
-// id: { name, email, allow, authors? } — authors = "name <email>" of the commits a push would send
-function verdict(cmd, id) {
+// id: { name, email, allow, authors? } for every repo, or dir → that object for the repo a git
+// command works on (authors = "name <email>" of the commits a push would send); cwd: the hook's
+function verdict(cmd, id, cwd) {
     const f = forbidden(cmd);
     if (f) return f;
-    if (id.allow) return "";
-    if (isCommit(cmd) && isPlaceholder(id.name, id.email))
-        return `Danh tính git đang là "${id.name || "(trống)"} <${id.email || ""}>" — không phải người dùng. ${HOW}`;
-    if (isPush(cmd)) {
-        const bad = (id.authors || []).filter(a => isPlaceholder(a.name, a.email));
-        if (bad.length)
-            return `Có ${bad.length} commit chưa push đứng tên "${bad[0].name} <${bad[0].email}>". ${HOW} ` +
-                "Sau đó sửa tác giả các commit đó (git rebase --exec 'git commit --amend --no-edit --reset-author') rồi mới push.";
+    for (const op of ops(cmd, cwd || ".")) {
+        const me = typeof id === "function" ? id(op.dir, op.kind) : id;
+        if (me.allow) continue;
+        const where = typeof id === "function" ? ` (repo ${op.dir})` : "";
+        if (op.kind === "commit" && isPlaceholder(me.name, me.email))
+            return `Danh tính git${where} đang là "${me.name || "(trống)"} <${me.email || ""}>" — không phải người dùng. ${HOW}`;
+        if (op.kind === "push") {
+            const bad = (me.authors || []).filter(a => isPlaceholder(a.name, a.email));
+            if (bad.length)
+                return `Có ${bad.length} commit chưa push${where} đứng tên "${bad[0].name} <${bad[0].email}>". ${HOW} ` +
+                    "Sau đó sửa tác giả các commit đó (git rebase --exec 'git commit --amend --no-edit --reset-author') rồi mới push.";
+        }
     }
     return "";
 }
@@ -116,9 +182,8 @@ function pretool(input) {
     const cmd = j.tool_input && j.tool_input.command;
     if (!cmd || !/\bgit\b|\bgh\b/.test(cmd)) return 0;
     const cwd = j.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
-    const id = identity(cwd);
-    if (isPush(cmd)) id.authors = unpushed(cwd);
-    const why = verdict(cmd, id);
+    // each git command is judged by the repo it writes to (git -C …, cd … &&), not the cwd
+    const why = verdict(cmd, (dir, kind) => Object.assign(identity(dir), kind === "push" ? { authors: unpushed(dir) } : {}), cwd);
     if (!why) return 0;
     process.stderr.write("[git-guard] " + why + "\n");
     return 2;   // exit 2: Claude Code refuses the tool call and shows Claude the reason
@@ -135,4 +200,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { isPlaceholder, isCommit, isPush, forbidden, verdict, fromGithub };
+module.exports = { isPlaceholder, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub };
