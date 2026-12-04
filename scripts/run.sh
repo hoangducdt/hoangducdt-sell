@@ -9,5 +9,7 @@ QT_QPA_PLATFORMTHEME=generic
 export QT_QPA_PLATFORMTHEME
 t="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")"
 [ -n "$t" ] && { QS_ICON_THEME="$t"; export QS_ICON_THEME; }
+# what dead instances left in the runtime dir (audit 3 R5#5)
+"$(dirname "$0")/qs-prune.sh" 2>/dev/null
 [ $# -gt 0 ] || set -- -n -c hoangducdt
 exec qs "$@"
