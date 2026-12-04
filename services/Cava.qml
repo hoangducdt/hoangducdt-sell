@@ -35,10 +35,24 @@ Singleton {
     Timer { id: retryWrite; interval: 1000; onTriggered: root.writeConfig() }
 
     Process {
-        running: root.active && !root.restarting
+        id: reader
+        running: root.active && !root.restarting && !root.down
         command: Proc.guarded(["cava", "-p", root.configPath])
         stdout: SplitParser {
-            onRead: line => root.values = Sys.cava(line, 1000)
+            onRead: line => { root.values = Sys.cava(line, 1000); root.fails = 0; }
+        }
+        // cava gone while still wanted (crashed, PipeWire restarted, killed): never leave the last
+        // frame frozen on screen; try again after a pause (longer each time it fails at once)
+        onExited: {
+            root.values = [];
+            if (root.active && !root.restarting) {
+                root.down = true;
+                relaunch.interval = Math.min(30000, 1000 * Math.pow(2, root.fails++));
+                relaunch.restart();
+            }
         }
     }
+    property bool down: false
+    property int fails: 0
+    Timer { id: relaunch; onTriggered: root.down = false }
 }

@@ -149,3 +149,4 @@
 - [x] `5.38` Lịch tự sang ngày mới + thêm sự kiện khi bấm ngày (2026-12-04) → `docs/5.38-calendar-today.md`
 - [x] `5.34` Bấm ra ngoài ở màn khác cũng đóng Cài đặt / panel (2026-12-04) → `docs/5.34-settings-click-outside.md`
 - [x] `5.29` Bảng âm thanh lỗi hiển thị (2026-12-04) → `docs/5.29-audio-panel-layout.md`
+- [x] `5.39` Visualiser không về 0 khi hết nguồn phát (2026-12-04) → `docs/5.39-eq-idle-zero.md`
