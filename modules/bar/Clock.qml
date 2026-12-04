@@ -57,123 +57,20 @@ Item {
         ColumnLayout {
             readonly property bool pills: ["split", "material", "badge", "digital", "rolling"].indexOf(root.face) >= 0
             spacing: 3
-            Repeater {
-                model: [
-                    { t: root.hh, c: Theme.colors.m3primary, on: Theme.colors.m3onPrimary, big: true },
-                    { t: root.mm, c: root.face === "material" ? Theme.colors.m3tertiaryContainer : Theme.colors.m3secondaryContainer,
-                      on: root.face === "material" ? Theme.colors.m3onTertiaryContainer : Theme.colors.m3onSecondaryContainer, big: true }
-                ].concat(root.seconds ? [{ t: root.ss, c: Theme.colors.m3surfaceContainerHighest, on: Theme.colors.m3onSurfaceVariant, big: false }] : [])
-                 .concat(Theme.hour12 ? [{ t: Theme.ampm(clock.date), c: Theme.colors.m3tertiaryContainer, on: Theme.colors.m3onTertiaryContainer, big: false }] : [])
-                StyledRect {
-                    required property var modelData
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: root.thick
-                    implicitHeight: vt.implicitHeight + 6
-                    radius: Theme.rounding.normal
-                    color: parent.pills ? modelData.c : "transparent"
-                    StyledText {
-                        id: vt
-                        anchors.centerIn: parent
-                        text: parent.modelData.t
-                        font.pixelSize: parent.modelData.big ? Theme.fontSize.normal : Theme.fontSize.small - 1
-                        font.weight: Font.Bold
-                        font.family: Theme.monoFamily
-                        color: parent.parent.pills ? parent.modelData.on : parent.modelData.big ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
-                    }
-                }
-            }
-            // date: day over month (short)
-            StyledText {
-                visible: root.showDate
-                Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: 2
-                text: Qt.formatDateTime(clock.date, "dd")
-                font.pixelSize: Theme.fontSize.small; font.weight: Font.Bold
-                color: Theme.colors.m3onSurface
-            }
-            StyledText {
-                visible: root.showDate
-                Layout.alignment: Qt.AlignHCenter
-                text: root.df("MMM").toUpperCase()
-                font.pixelSize: Theme.fontSize.small - 3; font.weight: Font.DemiBold
-                color: Theme.colors.m3onSurfaceVariant
-            }
-        }
-    }
-    Component {
-        id: defaultC
-        RowLayout {
-            spacing: Theme.spacing.small
-            MaterialIcon { icon: "schedule"; fallback: "󰥔"; color: Theme.colors.m3primary; font.pixelSize: root.barS.iconSize }
-            StyledText { text: root.time; font.weight: Font.DemiBold }
-            StyledText { text: root.date; color: Theme.colors.m3onSurfaceVariant; size: "small" }
-        }
-    }
-    // LCD-style pill, seven-segment digits.
-    Component {
-        id: digitalC
-        StyledRect {
-            implicitWidth: seg.parent.implicitWidth + Theme.padding.normal * 2
-            implicitHeight: root.thick
-            radius: Theme.rounding.full
-            color: Theme.colors.m3surfaceContainerHighest
-            Row {
-                anchors.centerIn: parent
-                spacing: 4
-                SegmentClock {
-                    id: seg
-                    anchors.verticalCenter: parent.verticalCenter
-                    // 7-segment digits only: the AM/PM marker is drawn as text next to them
-                    text: Theme.fmtTime(clock.date, root.seconds, false)   // the marker is drawn beside
-                    digitHeight: Math.max(10, Math.round(root.thick * 0.78))
-                    color: Theme.colors.m3primary
-                }
-                StyledText {
-                    visible: Theme.hour12
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Theme.ampm(clock.date)
-                    font.pixelSize: Theme.fontSize.small - 1; font.weight: Font.Bold
-                    color: Theme.colors.m3primary
-                }
-            }
-        }
-    }
-    // Odometer digits in a pill + date pill.
-    Component {
-        id: rollingC
-        RowLayout {
-            spacing: Theme.spacing.small
-            StyledRect {
-                implicitWidth: rt.implicitWidth + Theme.padding.large * 2
-                implicitHeight: root.thick
-                radius: Theme.rounding.full
-                color: Theme.colors.m3surfaceContainerHighest
-                RollingText { id: rt; anchors.centerIn: parent; text: root.time; color: Theme.colors.m3primary; stillFrom: root.seconds ? root.time.lastIndexOf(":") + 1 : -1 }
-            }
-            StyledRect {
-                visible: root.showDate
-                implicitWidth: dt.implicitWidth + Theme.padding.large * 2
-                implicitHeight: root.thick
-                radius: Theme.rounding.full
-                color: Theme.colors.m3surfaceContainerHighest
-                StyledText { id: dt; anchors.centerIn: parent; text: root.date; size: "small"; font.weight: Font.DemiBold; color: Theme.colors.m3onSurfaceVariant }
-            }
-        }
-    }
-    // Hours · minutes · (seconds) · day as separate pills.
-    Component {
-        id: splitC
-        RowLayout {
-            spacing: 4
-            Repeater {
-                model: [
+            // (cells kept while their number stays: a fresh array of objects each second made
+            // every pill and its RollingText anew — audit 3 R5#1)
+            readonly property var cells: [
                     { t: root.hh, c: Theme.colors.m3primary, on: Theme.colors.m3onPrimary },
                     { t: root.mm, c: Theme.colors.m3secondaryContainer, on: Theme.colors.m3onSecondaryContainer }
                 ].concat(root.seconds ? [{ t: root.ss, c: Theme.colors.m3surfaceContainerHighest, on: Theme.colors.m3onSurfaceVariant, still: true }] : [])
                  .concat(Theme.hour12 ? [{ t: Theme.ampm(clock.date), c: Theme.colors.m3tertiaryContainer, on: Theme.colors.m3onTertiaryContainer }] : [])
                  .concat(root.showDate ? [{ t: root.date, c: Theme.colors.m3surfaceContainerHighest, on: Theme.colors.m3onSurface }] : [])
+            Repeater {
+                id: pills
+                model: parent.cells.length
                 StyledRect {
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: pills.parent.cells[index]
                     implicitWidth: Math.max(root.thick, st.implicitWidth + Theme.padding.normal * 2)
                     implicitHeight: root.thick
                     radius: Theme.rounding.full

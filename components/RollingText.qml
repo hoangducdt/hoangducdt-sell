@@ -10,16 +10,18 @@ Row {
     property int weight: Font.Bold
     property color color: Theme.colors.m3onSurface
     property string family: Theme.fontFamily
-    // characters from this index on change at once, without rolling (-1: all roll). Seconds: a roll
-    // every second is ~27 frames a second of the whole window (audit 3 R5#1, ~1.3 % CPU on two bars)
+    // characters from this index on change at once, without rolling (-1: all roll): seconds
     property int stillFrom: -1
 
+    // one cell per character, kept while the length stays: each reads its character by index (a
+    // model of characters made every cell — 10 Texts each — anew at every change: ~100 objects a
+    // second per clock with seconds, ~2 % CPU on two bars — audit 3 R5#1)
     Repeater {
-        model: root.text.split("")
+        model: root.text.length
         Item {
             id: cell
-            required property string modelData
             required property int index
+            readonly property string modelData: root.text.charAt(index)
             readonly property bool digit: /[0-9]/.test(modelData)
             width: digit ? probe.advanceWidth : other.implicitWidth
             height: probe.height

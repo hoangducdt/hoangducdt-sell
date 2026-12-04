@@ -69,3 +69,10 @@ test("rolling clocks: the seconds change at once — only hours / minutes roll (
     assert.match(src("modules/widgets/WidgetBody.qml"), /stillFrom: clk\.sec \? text\.lastIndexOf\(":"\) \+ 1 : -1/);
     assert.match(src("modules/widgets/WidgetBody.qml"), /precision: clk\.sec && !Idle\.blanking \? SystemClock\.Seconds/);
 });
+
+test("rolling text / split clock keep their cells across a tick: models are counts, not fresh arrays (each tick rebuilt ~100 objects per clock) (audit 3 R5#1)", () => {
+    const r = src("components/RollingText.qml");
+    assert.match(r, /model: root\.text\.length/);
+    assert.doesNotMatch(r, /split\(""\)/);
+    assert.match(src("modules/bar/Clock.qml"), /model: parent\.cells\.length/);
+});
