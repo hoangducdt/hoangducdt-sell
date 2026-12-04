@@ -3,7 +3,8 @@
 #   - D-Bus phiên riêng (server thông báo, tray… không tranh với shell thật)
 #   - config/state/cache riêng: chép từ bản thật lần đầu (hoặc --fresh); video nền tắt cho nhẹ
 #   - runtime dir riêng (cờ khoá, socket mpv, IPC của qs) — chỉ nối sang PipeWire/Pulse thật
-#   - `systemctl` giả: poweroff/reboot/suspend/hibernate chỉ ghi log, không tắt máy thật
+#   - `systemctl` giả: poweroff/reboot/suspend/hibernate chỉ ghi log, không tắt máy thật;
+#     `systemd-inhibit`, `gdbus --system … login1` giả: không giữ / nghe logind của máy thật
 # Không gọi link.sh, không đụng ~/.config/quickshell. Gọi IPC / chụp / chuột ảo:
 #   eval "$(scripts/dev-nested.sh --env)"; qs ipc -p "$SELL_REPO/shell.qml" call shell state
 #   grim "$SELL_NESTED/shot.png"; "$SELL_NESTED/vinput" W H m X Y c t "chữ" k ctrl+a   (chuột + phím ảo, chỉ vào niri lồng)
@@ -41,6 +42,20 @@ case "$1" in poweroff|reboot|suspend|hibernate|hybrid-sleep|suspend-then-hiberna
 exec /usr/bin/systemctl "$@"
 SH
 chmod +x "$D/bin/systemctl"
+# the real machine's logind is not the nested shell's: no sleep inhibitor held on it, no lock /
+# sleep signals of the real session followed (the nested shell locked with it, delayed real sleep)
+cat > "$D/bin/systemd-inhibit" <<'SH'
+#!/bin/sh
+while [ $# -gt 0 ]; do case "$1" in --*) shift ;; *) break ;; esac; done
+exec "$@"
+SH
+cat > "$D/bin/gdbus" <<'SH'
+#!/bin/sh
+case " $* " in *" --system "*login1*)
+  case "$1" in monitor) exec sleep infinity ;; *) echo "login1: not in the nested session" >&2; exit 1 ;; esac ;; esac
+exec /usr/bin/gdbus "$@"
+SH
+chmod +x "$D/bin/systemd-inhibit" "$D/bin/gdbus"
 
 # chuột + phím ảo (chỉ nói với compositor trong WAYLAND_DISPLAY: niri lồng); cách dùng ở đầu dev/vinput.c
 "$repo/dev/vinput-build.sh" "$D" >/dev/null || echo "(không build được vinput)" >&2
