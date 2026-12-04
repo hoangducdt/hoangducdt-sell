@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.components
 import qs.config
 import qs.theme
 import "../sddm/hoangducdt/layout.js" as LL
@@ -51,7 +52,7 @@ Singleton {
     function set(key: string, value: var): void { Config.set("sddm." + key, value); }
     function setButton(key: string, on: bool): void { Config.set("sddm.buttons." + key, on); }
 
-    function refresh(): void { status.running = true; }
+    function refresh(): void { status.rerun(); }
     function preview(): void { stage("preview"); }
     function apply(): void { stage("apply"); }
     function restore(): void {
@@ -81,7 +82,7 @@ Singleton {
 
     Component.onCompleted: refresh()
 
-    Process {
+    RerunProcess {
         id: status
         command: ["bash", root.script, "status"]
         stdout: StdioCollector {

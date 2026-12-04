@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.components
 
 // Date & time (timedatectl; changes ask for authentication through polkit) and XDG autostart.
 Singleton {
@@ -12,7 +13,7 @@ Singleton {
     property var zones: []
     property var autostart: []          // [{ id, name, enabled, source, exec }]
 
-    function refresh(): void { show.running = true; if (!zones.length) zoneList.running = true; refreshAutostart(); }
+    function refresh(): void { show.rerun(); if (!zones.length) zoneList.running = true; refreshAutostart(); }
     function setTimezone(z: string): void { if (zones.indexOf(z) >= 0) run(["timedatectl", "set-timezone", z]); }
     function setNtp(on: bool): void { run(["timedatectl", "set-ntp", on ? "true" : "false"]); }
     function run(cmd: var): void { act.command = cmd; act.running = true; }
@@ -20,7 +21,7 @@ Singleton {
     function refreshAutostart(): void { asList.running = true; }
     function asCmd(args: var): void { asAct.command = [Quickshell.shellDir + "/scripts/autostart.sh"].concat(args); asAct.running = true; }
 
-    Process {
+    RerunProcess {
         id: show
         command: ["timedatectl", "show", "-p", "Timezone", "-p", "NTP"]
         stdout: StdioCollector {
@@ -37,7 +38,7 @@ Singleton {
         command: ["timedatectl", "list-timezones"]
         stdout: StdioCollector { onStreamFinished: root.zones = text.split("\n").filter(z => z) }
     }
-    Process { id: act; onExited: show.running = true }
+    Process { id: act; onExited: show.rerun() }
     Process {
         id: asList
         command: [Quickshell.shellDir + "/scripts/autostart.sh", "list"]

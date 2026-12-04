@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.components
 import qs.services
 import "../lib/merge.js" as Merge
 import "../lib/defaults.js" as Defaults
@@ -58,7 +59,7 @@ Singleton {
     // a { screen → value } map saved by monitor key, read by port
     function byPort(map: var): var { return SC.mapToPorts(map, screenIds); }
     function screenKeys(ports: var): var { const o = {}; for (const p of ports) o[p] = screenKey(p); return o; }
-    Process {
+    RerunProcess {
         id: outputsProc
         running: true
         command: ["niri", "msg", "--json", "outputs"]
@@ -71,7 +72,7 @@ Singleton {
     }
     Connections {
         target: Quickshell
-        function onScreensChanged() { outputsProc.running = true; }
+        function onScreensChanged() { outputsProc.rerun(); }
     }
     // the terminal the shell opens (general.terminal; the old launcher.terminal still read)
     function terminal(): string {

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.components
 import qs.config
 import "../lib/plymouth.js" as P
 import "../lib/wallpaper.js" as W
@@ -44,7 +45,7 @@ Singleton {
     Process { running: true; command: ["test", "-x", root.helper]; onExited: code => root.helperOk = code === 0 }
 
     function setVideo(key: string, value: var): void { Config.set("bootSplash.video." + key, value); }
-    function refresh(): void { lister.running = true; }
+    function refresh(): void { lister.rerun(); }
     function apply(name: string): void {
         if (busy || name === current) return;
         busy = true;
@@ -137,7 +138,7 @@ Singleton {
         }
     }
 
-    Process {
+    RerunProcess {
         id: lister
         command: ["bash", root.script, "list"]
         stdout: StdioCollector {

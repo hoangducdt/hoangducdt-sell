@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.components
 import "../lib/nmcli.js" as Nm
 import "../lib/proc.js" as Proc
 
@@ -98,7 +99,7 @@ Singleton {
             root.lastError = I18n.tr("Hết thời gian kết nối ") + root.connecting;
         }
     }
-    Process {
+    RerunProcess {
         id: knownProc
         // the Wi-Fi profiles' uuids, then their names and real SSIDs in one call
         command: ["sh", "-c", 'u=$(nmcli -t -f UUID,TYPE connection show | sed -n "s/:802-11-wireless$//p"); [ -z "$u" ] || nmcli -t -f connection.id,connection.uuid,802-11-wireless.ssid connection show $u']
@@ -144,9 +145,9 @@ Singleton {
     }
 
     function refresh(): void {
-        devProc.running = true;
-        radioProc.running = true;
-        if (ShellState.openPanel === "network") knownProc.running = true;     // saved networks: for the panel
+        devProc.rerun();
+        radioProc.rerun();
+        if (ShellState.openPanel === "network") knownProc.rerun();     // saved networks: for the panel
     }
 
     // The cards (ethernet / Wi-Fi) and the default route: the network in the panel's centre is the
@@ -183,7 +184,7 @@ Singleton {
     property var devices: []           // [{ dev, type: ethernet|wifi|other, via (other: nmcli type), connected, conn }]
     property var primary: null         // one of `devices`, or null
     readonly property string wifiSsid: devices.find(d => d.type === "wifi" && d.connected)?.conn ?? ""
-    Process {
+    RerunProcess {
         id: devProc
 
         command: ["sh", "-c", "nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device; echo @@; ip -o route show default 2>/dev/null; echo @@VPN; nmcli -t -f NAME,UUID,TYPE,ACTIVE connection show"]
@@ -196,12 +197,12 @@ Singleton {
                 root.primary = Nm.primaryDevice(root.devices, text.slice(at + 2));
                 root.kind = root.primary ? root.primary.type : "none";
                 root.ssid = root.primary ? root.primary.conn : "";
-                if (root.wifiSsid) wifiProc.running = true;
+                if (root.wifiSsid) wifiProc.rerun();
             }
         }
     }
 
-    Process {
+    RerunProcess {
         id: wifiProc
 
         command: ["nmcli", "-t", "-f", "ACTIVE,SIGNAL", "device", "wifi", "list", "--rescan", "no"]
@@ -213,7 +214,7 @@ Singleton {
         }
     }
 
-    Process {
+    RerunProcess {
         id: radioProc
         command: ["nmcli", "-t", "radio", "wifi"]
         stdout: StdioCollector {
@@ -255,11 +256,11 @@ Singleton {
         interval: 60000
         running: root.wifiSsid !== ""
         repeat: true
-        onTriggered: wifiProc.running = true
+        onTriggered: wifiProc.rerun()
     }
     Component.onCompleted: refresh()
     Connections {
         target: ShellState
-        function onOpenPanelChanged() { if (ShellState.openPanel === "network") knownProc.running = true; }
+        function onOpenPanelChanged() { if (ShellState.openPanel === "network") knownProc.rerun(); }
     }
 }

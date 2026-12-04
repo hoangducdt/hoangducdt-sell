@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.components
 import qs.config
 import "../lib/presets.js" as P
 
@@ -14,7 +15,7 @@ Singleton {
     property var list: []          // [{ name, created, file }]
     property string message: ""    // last result, shown in Settings
 
-    function refresh(): void { lister.running = true; }
+    function refresh(): void { lister.rerun(); }
     // A file name not used by another preset (different names can fold to the same file);
     // saving under the same display name replaces that preset on purpose.
     function freeFile(name: string): string {
@@ -48,7 +49,7 @@ Singleton {
 
     Component.onCompleted: refresh()
 
-    Process {
+    RerunProcess {
         id: lister
         command: ["sh", "-c", 'for f in "$1"/*.json; do [ -f "$f" ] && printf "%s\\t%s\\n" "$f" "$(tr -d "\\n" < "$f")"; done', "sh", root.dir]
         stdout: StdioCollector {
