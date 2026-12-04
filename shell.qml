@@ -16,6 +16,7 @@ import "modules/dock"
 import "modules/widgets"
 import "modules/colorpick"
 import "modules/notifications"
+import "modules/outside"
 import "modules/launcher"
 import "modules/network"
 import "modules/osd"
@@ -66,6 +67,7 @@ ShellRoot {
     PolkitDialog {}
     PairDialog {}
     SettingsWindow {}
+    OutsideClick {}
     Lock { id: lockScreen }
 
     IpcHandler {
