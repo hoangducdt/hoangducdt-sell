@@ -67,7 +67,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | --- | --- |
 | 软件包 | `packages/required.txt` + 在 `packages/optional.txt` 中选择的组。仓库中的软件包用 `pacman` 安装，其余用 `paru` |
 | 系统辅助程序 | 仅在选择 `login` 组时：把 `sddm-install` 和 `plymouth-video` 复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
-| 链接 | `~/.config/quickshell/hoangducdt` → 仓库；用 `qs -n -c hoangducdt` 运行 |
+| 链接 | `~/.config/quickshell/hoangducdt` → 仓库；用 `~/.config/quickshell/hoangducdt/scripts/run.sh` 运行 |
 | 自动启动 | 写入 `~/.config/niri/sell-autostart.kdl`；向 `~/.config/niri/config.kdl` 添加 6 行 `include "sell-*.kdl"`（先备份，用 `niri validate` 检查，失败则不写入） |
 | 服务 | 先询问，再启用 NetworkManager、bluetooth、power-profiles-daemon（机器使用 iwd / systemd-networkd 时跳过 NetworkManager，装有 tlp / auto-cpufreq 时跳过 power-profiles-daemon） |
 
@@ -93,7 +93,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `--list required` / `groups` / `<组>` | 列出软件包 |
 | `--uninstall` | 卸载（见[卸载 / 恢复](#卸载--恢复)） |
 
-安装后登录 niri（或在已运行的 niri 会话中执行 `qs -n -c hoangducdt`）。
+安装后登录 niri（或在已运行的 niri 会话中执行 `~/.config/quickshell/hoangducdt/scripts/run.sh`）。
 
 - 无需手动添加 include：安装程序已加入全部 6 个片段 `sell-colors.kdl`、`sell-outputs.kdl`、`sell-input.kdl`、
   `sell-layout.kdl`、`sell-binds.kdl`、`sell-autostart.kdl`。若缺少某个，对应的 Settings 页面会显示
@@ -197,7 +197,7 @@ rm ~/.config/niri/sell-*.kdl ~/.config/kitty/sell-theme.conf ~/.config/gtk-3.0/s
 
 ### 登录后看不到状态栏
 
-1. 外壳是否在运行：`qs list`。若没有，打开 kitty 运行 `qs -n -c hoangducdt`，直接在终端中查看错误。
+1. 外壳是否在运行：`qs list`。若没有，打开 kitty 运行 `~/.config/quickshell/hoangducdt/scripts/run.sh`，直接在终端中查看错误。
 2. 查看最近一次运行的日志：`qs log -c hoangducdt`（加 `-f` 持续跟踪）。
 3. 日志提示 Qt 版本不匹配（Quickshell 编译时使用的 Qt 与当前安装的不同——通常发生在不完整的更新之后）：
    先更新整个系统，再重新安装 quickshell：

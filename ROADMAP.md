@@ -27,7 +27,7 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.16` Sửa lỗi audit lần 3 — HIGH, MEDIUM xong 2026-12-04 (còn `M#2` crash khi tắt/bật màn dồn dập) `MEDIUM` → `docs/4.16-audit3-fixes.md`
+- [ ] `4.16` Sửa lỗi audit lần 3 — HIGH, MEDIUM xong 2026-12-05 (gồm `M#2` crash khi tắt/bật màn), còn LOW ở 4.16.2 `LOW` → `docs/4.16-audit3-fixes.md`
   - [ ] `4.16.2` LOW của audit lần 3 `LOW` → `docs/4.16.2-audit3-low.md`
 - [ ] `5.0` Tính năng mới + yêu cầu 2026-12-04 → `docs/5.0-feature-ideas.md`
 - [ ] `4.3` Audit trước release (cả hai repo) — lần 3 (2026-12-04) `NEEDS FIXES`; chạy lại sau khi xong 4.16 + dot 4.12 → `docs/4.3-pre-release-audit.md`

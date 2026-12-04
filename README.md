@@ -71,7 +71,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | --- | --- |
 | Gói | `packages/required.txt` + các nhóm chọn trong `packages/optional.txt`. Gói có trong repo cài qua `pacman`, còn lại qua `paru` |
 | Trợ giúp hệ thống | chỉ với nhóm `login`: chép `sddm-install` và `plymouth-video` vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
-| Liên kết | `~/.config/quickshell/hoangducdt` → repo; chạy bằng `qs -n -c hoangducdt` |
+| Liên kết | `~/.config/quickshell/hoangducdt` → repo; chạy bằng `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Tự chạy | ghi `~/.config/niri/sell-autostart.kdl`; thêm 6 dòng `include "sell-*.kdl"` vào `~/.config/niri/config.kdl` (sao lưu trước, kiểm tra bằng `niri validate`, lỗi thì không ghi) |
 | Dịch vụ | hỏi trước rồi bật NetworkManager, bluetooth, power-profiles-daemon (bỏ qua NetworkManager khi máy dùng iwd / systemd-networkd, bỏ qua power-profiles-daemon khi có tlp / auto-cpufreq) |
 
@@ -97,7 +97,7 @@ Tuỳ chọn của `scripts/install.sh`:
 | `--list required` / `groups` / `<nhóm>` | liệt kê gói |
 | `--uninstall` | gỡ (xem [Gỡ / khôi phục](#gỡ--khôi-phục)) |
 
-Sau khi cài, đăng nhập vào niri (hoặc chạy `qs -n -c hoangducdt` trong phiên niri đang mở).
+Sau khi cài, đăng nhập vào niri (hoặc chạy `~/.config/quickshell/hoangducdt/scripts/run.sh` trong phiên niri đang mở).
 
 - Không cần thêm include bằng tay: bộ cài đã thêm đủ 6 fragment `sell-colors.kdl`,
   `sell-outputs.kdl`, `sell-input.kdl`, `sell-layout.kdl`, `sell-binds.kdl`, `sell-autostart.kdl`.
@@ -206,7 +206,7 @@ Muốn lấy lại một file cấu hình như trước khi shell sửa: chép b
 
 ### Không thấy bar sau khi đăng nhập
 
-1. Shell có đang chạy không: `qs list`. Chưa chạy thì mở kitty và chạy `qs -n -c hoangducdt` để
+1. Shell có đang chạy không: `qs list`. Chưa chạy thì mở kitty và chạy `~/.config/quickshell/hoangducdt/scripts/run.sh` để
    thấy lỗi ngay trong terminal.
 2. Xem log của lần chạy gần nhất: `qs log -c hoangducdt` (thêm `-f` để theo dõi).
 3. Log báo lệch phiên bản Qt (Quickshell được build với một bản Qt khác bản đang cài — thường sau

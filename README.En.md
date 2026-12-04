@@ -75,7 +75,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | --- | --- |
 | Packages | `packages/required.txt` + the chosen groups of `packages/optional.txt`. Repo packages through `pacman`, the rest through `paru` |
 | System helpers | only with the `login` group: copies `sddm-install` and `plymouth-video` into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
-| Link | `~/.config/quickshell/hoangducdt` → the repo; run it with `qs -n -c hoangducdt` |
+| Link | `~/.config/quickshell/hoangducdt` → the repo; run it with `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Autostart | writes `~/.config/niri/sell-autostart.kdl`; adds the 6 `include "sell-*.kdl"` lines to `~/.config/niri/config.kdl` (backed up first, checked with `niri validate`, nothing written if it fails) |
 | Services | asks, then enables NetworkManager, bluetooth, power-profiles-daemon (NetworkManager is skipped when the machine uses iwd / systemd-networkd, power-profiles-daemon when tlp / auto-cpufreq is installed) |
 
@@ -101,7 +101,7 @@ Options of `scripts/install.sh`:
 | `--list required` / `groups` / `<group>` | lists packages |
 | `--uninstall` | removes it (see [Uninstall / restore](#uninstall--restore)) |
 
-After installing, log in to niri (or run `qs -n -c hoangducdt` in a running niri session).
+After installing, log in to niri (or run `~/.config/quickshell/hoangducdt/scripts/run.sh` in a running niri session).
 
 - No include to add by hand: the installer has added all 6 fragments `sell-colors.kdl`,
   `sell-outputs.kdl`, `sell-input.kdl`, `sell-layout.kdl`, `sell-binds.kdl`, `sell-autostart.kdl`.
@@ -211,7 +211,7 @@ To get a config file back as it was before the shell changed it, copy the versio
 
 ### No bar after logging in
 
-1. Is the shell running: `qs list`. If not, open kitty and run `qs -n -c hoangducdt` to see the
+1. Is the shell running: `qs list`. If not, open kitty and run `~/.config/quickshell/hoangducdt/scripts/run.sh` to see the
    errors right in the terminal.
 2. Read the log of the latest run: `qs log -c hoangducdt` (add `-f` to follow it).
 3. The log reports a Qt version mismatch (Quickshell was built against another Qt than the one

@@ -1,11 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 import ".."
 import "../../../lib/syslook.js" as LK
+import "../../../lib/maintenance.js" as Mt
 
 // How other apps look: GTK theme, light/dark preference, icons, cursor, fonts.
 ColumnLayout {
@@ -56,6 +58,14 @@ ColumnLayout {
                     .filter(t => t !== "hicolor" && t !== "locolor" && t !== SysLook.iconPrimary).map(t => ({ value: t, label: t })))
                 preview: IconSamples { theme: parent.optValue }
                 onPicked: v => SysLook.setIcons(SysLook.iconPrimary, v)
+            }
+            // the shell's own icons: Quickshell takes the icon theme once, at start (scripts/run.sh)
+            SettingRow {
+                readonly property string started: Quickshell.env("QS_ICON_THEME") ?? ""
+                visible: started !== "" && (SysLook.cur["icon-theme"] ?? started) !== started
+                icon: "restart_alt"; title: I18n.tr("Icon trong shell đổi sau khi khởi động lại shell")
+                description: I18n.tr("Dock, khay hệ thống và trình mở ứng dụng vẫn dùng bộ icon lúc shell khởi động.")
+                Chip { text: I18n.tr("Khởi động lại"); icon: "restart_alt"; onClicked: Quickshell.execDetached(Mt.restartCmd(Paths.appName, Quickshell.shellDir)) }
             }
         }
         ColumnLayout {

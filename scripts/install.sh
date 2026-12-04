@@ -220,5 +220,5 @@ fi
 rc=0
 if [ ${#REQ_MISSING[@]} -gt 0 ]; then echo; echo "!! Chưa cài được: ${REQ_MISSING[*]} — cài tay rồi chạy lại install.sh" >&2; rc=1; fi
 if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! Shell chưa tự chạy cùng niri: $NIRI_WARN" >&2; rc=1; fi
-[ $rc = 0 ] && say "Xong. Đăng nhập niri (hoặc chạy: qs -n -c hoangducdt)."
+[ $rc = 0 ] && say "Xong. Đăng nhập niri (hoặc chạy: $cfg/quickshell/hoangducdt/scripts/run.sh)."
 exit $rc
