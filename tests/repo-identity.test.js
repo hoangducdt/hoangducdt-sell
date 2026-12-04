@@ -17,3 +17,9 @@ test("tracked files carry no private machine identity", { skip: !list && "SELL_P
     assert.ok(r.status === 0 || r.status === 1, r.stderr);
     assert.equal(r.stdout, "", "private identity found:\n" + r.stdout);
 });
+
+test("no log files tracked (a stray pub.log was committed once — audit 3 R1#13)", () => {
+    const r = spawnSync("git", ["-C", root, "ls-files", "*.log"], { encoding: "utf8" });
+    assert.equal(r.stdout, "");
+    assert.match(fs.readFileSync(path.join(root, ".gitignore"), "utf8"), /^\*\.log$/m);
+});
