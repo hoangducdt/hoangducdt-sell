@@ -32,7 +32,13 @@ case "$1" in
   *) exit 0 ;;
 esac
 SH
-chmod +x "$D/bin/getent" "$D/bin/ddcutil"
+# no removable drives in the pictures (a USB stick's label and size are this machine's — R2#16)
+cat > "$D/bin/lsblk" <<'SH'
+#!/bin/sh
+case " $* " in *" -J "*|*" --json "*) echo '{"blockdevices": []}'; exit 0 ;; esac
+exec /usr/bin/lsblk "$@"
+SH
+chmod +x "$D/bin/getent" "$D/bin/ddcutil" "$D/bin/lsblk"
 
 before=$(niri msg --json windows | jq '[.[]|select(.app_id=="niri")|.id]')
 setsid -f "$repo/scripts/dev-nested.sh" >/dev/null 2>&1
@@ -46,7 +52,9 @@ out=$(qs ipc -p "$repo/shell.qml" call wallpaper status | jq -r '.playback|keys[
 
 # config of the nested copy only (written by file: the IPC splits a JSON value with spaces)
 C="$D/config/hoangducdt/config.json"
-w=$(jq -c --arg o "$out" '[.desktop.widgets[]? | select(.type!="visualiser")] | group_by(.screen)[0] // [] | map(.screen=$o)' "$C")
+# (the Usage widget shows only "/": the other drives' labels and sizes are this machine's — R2#16)
+w=$(jq -c --arg o "$out" '[.desktop.widgets[]? | select(.type!="visualiser")] | group_by(.screen)[0] // [] | map(.screen=$o)
+    | map(if .type == "usage" then .options.rows |= (map(map(select((startswith("disk:") | not) or . == "disk:/")) | select(length > 0))) else . end)' "$C")
 jq --argjson w "$w" --arg o "$out" --arg c "$CITY" '.desktop.widgets=$w | .desktop.widgetScreens=[$o] | .weather.city=$c' "$C" > "$C.tmp" && mv "$C.tmp" "$C"
 Q wallpaper set "$wall"
 sleep 10
