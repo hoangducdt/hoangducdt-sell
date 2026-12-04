@@ -48,9 +48,9 @@ test("the lock is taken before the copy is validated (another writer can't slip 
 });
 
 // 4.7 LOW (R1#8): edits dropped after a rejected / failed write still end with jobDone
-test("NiriCfg: dropping the queue emits jobDone for every dropped edit", () => {
-    const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/NiriCfg.qml"), "utf8");
-    assert.doesNotMatch(qml, /root\.queue = \[\];/, "the queue is only emptied through dropQueue()");
+test("NiriCfg / AppCfg (CfgStore): dropping the queue emits jobDone for every dropped edit", () => {
+    const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../components/CfgStore.qml"), "utf8");
+    assert.doesNotMatch(qml, /store\.queue = \[\];/, "the queue is only emptied through dropQueue()");
     assert.match(qml, /function dropQueue\(\)[^}]*jobDone\(/);
 });
 
@@ -74,4 +74,20 @@ test("a write that fails half-way puts the file back from the backup, exit ≠ 0
         assert.notEqual(r.status, 0);
         assert.equal(fs.readFileSync(file, "utf8"), "input { }\n");
     } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("writer queue (NiriCfg + AppCfg share components/CfgStore.qml): exit 3 → read again + the same edit once more; a second 3 → failed (audit 3 R1#6)", () => {
+    const Q = require("../lib/cfgqueue.js");
+    assert.equal(Q.onExit(3, false), "retry");
+    assert.equal(Q.onExit(3, true), "failed");
+    assert.equal(Q.onExit(0, false), "saved");
+    assert.equal(Q.onExit(2, false), "failed");
+    assert.deepEqual(Q.apply({ fn: t => t + "x" }, "a"), { text: "ax" });
+    assert.deepEqual(Q.apply({ fn: t => t }, "a"), { skip: true });
+    assert.match(Q.apply({ fn: () => { throw new Error("bad"); } }, "a").error, /bad/);
+    for (const f of ["services/NiriCfg.qml", "services/AppCfg.qml"]) {
+        const src = fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+        assert.match(src, /CfgStore \{/, f + " uses the shared store");
+        assert.doesNotMatch(src, /Process \{/, f + ": no writer of its own");
+    }
 });
