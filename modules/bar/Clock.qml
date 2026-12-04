@@ -148,7 +148,7 @@ Item {
                 implicitHeight: root.thick
                 radius: Theme.rounding.full
                 color: Theme.colors.m3surfaceContainerHighest
-                RollingText { id: rt; anchors.centerIn: parent; text: root.time; color: Theme.colors.m3primary }
+                RollingText { id: rt; anchors.centerIn: parent; text: root.time; color: Theme.colors.m3primary; stillFrom: root.seconds ? root.time.lastIndexOf(":") + 1 : -1 }
             }
             StyledRect {
                 visible: root.showDate
@@ -169,7 +169,7 @@ Item {
                 model: [
                     { t: root.hh, c: Theme.colors.m3primary, on: Theme.colors.m3onPrimary },
                     { t: root.mm, c: Theme.colors.m3secondaryContainer, on: Theme.colors.m3onSecondaryContainer }
-                ].concat(root.seconds ? [{ t: root.ss, c: Theme.colors.m3surfaceContainerHighest, on: Theme.colors.m3onSurfaceVariant }] : [])
+                ].concat(root.seconds ? [{ t: root.ss, c: Theme.colors.m3surfaceContainerHighest, on: Theme.colors.m3onSurfaceVariant, still: true }] : [])
                  .concat(Theme.hour12 ? [{ t: Theme.ampm(clock.date), c: Theme.colors.m3tertiaryContainer, on: Theme.colors.m3onTertiaryContainer }] : [])
                  .concat(root.showDate ? [{ t: root.date, c: Theme.colors.m3surfaceContainerHighest, on: Theme.colors.m3onSurface }] : [])
                 StyledRect {
@@ -178,7 +178,7 @@ Item {
                     implicitHeight: root.thick
                     radius: Theme.rounding.full
                     color: modelData.c
-                    RollingText { id: st; anchors.centerIn: parent; text: parent.modelData.t; color: parent.modelData.on; pixelSize: Theme.fontSize.normal }
+                    RollingText { id: st; anchors.centerIn: parent; text: parent.modelData.t; color: parent.modelData.on; pixelSize: Theme.fontSize.normal; stillFrom: parent.modelData.still ? 0 : -1 }
                 }
             }
         }

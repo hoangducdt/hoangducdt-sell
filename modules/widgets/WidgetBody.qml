@@ -63,7 +63,8 @@ Component {
         readonly property string al: win.op("align") ?? "left"
         readonly property int la: al === "right" ? Qt.AlignRight : al === "center" ? Qt.AlignHCenter : Qt.AlignLeft
         function t(): string { return Theme.fmtTime(ck.date, sec, false); }
-        SystemClock { id: ck; precision: clk.sec || clk.st === "rolling" ? SystemClock.Seconds : SystemClock.Minutes }
+        // (seconds: not while the screens are dimmed / off — nobody sees them, each one redraws the layer)
+        SystemClock { id: ck; precision: clk.sec && !Idle.blanking ? SystemClock.Seconds : SystemClock.Minutes }
         // Scale against the design size; seconds make the line ~1.5× wider.
         readonly property real k: Math.min(width / (sec ? 600 : 420), height / 200)
         ColumnLayout {
@@ -101,7 +102,7 @@ Component {
                 StyledText { visible: clk.sec; text: Qt.formatTime(ck.date, "ss"); font.pixelSize: 60 * clk.k; font.weight: Font.Black; color: win.pal.m3secondary }
             }
             SegmentClock { visible: clk.st === "digital"; Layout.alignment: clk.la; text: clk.t(); digitHeight: 96 * clk.k; color: win.pal.m3primary }
-            RollingText { visible: clk.st === "rolling"; Layout.alignment: clk.la; text: clk.t(); pixelSize: 96 * clk.k; color: win.pal.m3primary }
+            RollingText { visible: clk.st === "rolling"; Layout.alignment: clk.la; text: clk.t(); pixelSize: 96 * clk.k; color: win.pal.m3primary; stillFrom: clk.sec ? text.lastIndexOf(":") + 1 : -1 }
             StyledText {
                 visible: win.op("showDate") !== false
                 Layout.alignment: clk.la
