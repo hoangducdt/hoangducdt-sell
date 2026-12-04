@@ -13,7 +13,8 @@ Singleton {
     property bool available: false
     property var ddc: []                // [{ output, bus, model }]
     property var panels: []             // laptop backlights: [{ output, bus: -1, model, backlight }]
-    readonly property var displays: panels.concat(ddc)
+    // (only plugged-in screens: an unplugged one's slider goes at once — lib/ddc.js connected)
+    readonly property var displays: Ddc.connected(panels.concat(ddc), Quickshell.screens.map(s => s.name))
     property var values: ({})           // output → percent (0..100)
     property var pending: ({})          // output → percent waiting to be written
     property var busy: ({})             // output → bool
@@ -94,9 +95,25 @@ Singleton {
         }
     }
 
+    // Screens plugged in / out: detect again once they settle (DDC answers a few s after hotplug).
+    // A request while a scan runs is kept (`again`), not dropped.
+    Connections {
+        target: Quickshell
+        function onScreensChanged(): void { rescan.restart(); }
+    }
+    Timer { id: rescan; interval: 3000; onTriggered: root.detect() }
+    property bool again: false
+    function detect(): void {
+        if (detector.running || panelScan.running) { again = true; return; }
+        detector.running = true;
+        panelScan.running = true;
+    }
+
     Process {
+        id: detector
         running: true
         command: ["ddcutil", "detect", "--brief"]
+        onExited: if (!panelScan.running && root.again) { root.again = false; root.detect(); }
         stdout: StdioCollector {
             onStreamFinished: {
                 root.ddc = Ddc.parseDetect(text);
@@ -109,7 +126,9 @@ Singleton {
 
     // laptop panels: their backlight and the internal output niri reports
     Process {
+        id: panelScan
         running: true
+        onExited: if (!detector.running && root.again) { root.again = false; root.detect(); }
         command: ["sh", "-c", 'for d in /sys/class/backlight/*; do [ -r "$d/brightness" ] && echo "${d##*/} $(cat "$d/max_brightness") $(cat "$d/brightness")"; done; echo "@@"; niri msg --json outputs 2>/dev/null']
         stdout: StdioCollector {
             onStreamFinished: {
