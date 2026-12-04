@@ -74,5 +74,11 @@ test("rolling text / split clock keep their cells across a tick: models are coun
     const r = src("components/RollingText.qml");
     assert.match(r, /model: root\.text\.length/);
     assert.doesNotMatch(r, /split\(""\)/);
-    assert.match(src("modules/bar/Clock.qml"), /model: parent\.cells\.length/);
+    assert.match(src("modules/bar/Clock.qml"), /model: split\.cells\.length/);
+});
+
+test("bar clock: every face the Loader can pick is defined in the file", () => {
+    const c = src("modules/bar/Clock.qml");
+    const used = [...c.matchAll(/:\s*(\w+C)\b/g)].map(m => m[1]).filter(x => /^[a-z]/.test(x));
+    for (const id of new Set(used)) assert.match(c, new RegExp(`id: ${id}\\b`), id);
 });
