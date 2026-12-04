@@ -143,3 +143,6 @@
 - [x] `5.25` Thống kê thời gian dùng ứng dụng (2026-12-03) → `docs/5.25-app-usage.md`
 - [x] `5.26` Tạo mã QR / mã vạch (Công cụ nhanh) (2026-12-03) → `docs/5.26-qr-barcode.md`
 - [x] `5.27` Cài đặt: thu gọn / mở rộng nhóm thanh bên và mục trong trang (2026-12-03) → `docs/5.27-settings-collapse.md`
+- [x] `5.22.1` Ổ USB / thẻ nhớ trong Bảng hệ thống (2026-12-04) → `docs/5.22.1-removable-drives.md`
+- [x] `5.22.2` Thông báo khi cắm ổ (2026-12-04) → `docs/5.22.2-drive-notice.md`
+- [x] `4.13.1` Vòng render basic: "tụt nửa khung" là do cách đo; người dùng xác nhận không giật (2026-12-04) → `docs/4.13.1-basic-loop-frame-drops.md`

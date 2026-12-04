@@ -27,7 +27,18 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `5.0` Tính năng mới (còn kiểm USB) → `docs/5.0-feature-ideas.md`
-- [ ] `5.22.1` Ổ USB/SD trong Bảng hệ thống — chờ kiểm thật với USB → `docs/5.22.1-removable-drives.md`
-- [ ] `5.22.2` Thông báo khi cắm ổ — chờ kiểm thật với USB → `docs/5.22.2-drive-notice.md`
-- [ ] `4.13.1` Render loop basic thỉnh thoảng tụt nửa khung khi mở panel `LOW` → `docs/4.13.1-basic-loop-frame-drops.md`
+- [ ] `5.0` Tính năng mới + yêu cầu 2026-12-04 → `docs/5.0-feature-ideas.md`
+- [ ] `5.28` Hiệu năng: chọn nguồn hiển thị, đồ thị nhiều nguồn, tiến trình rõ cột → `docs/5.28-perf-sources.md`
+- [ ] `5.29` Bảng âm thanh lỗi hiển thị → `docs/5.29-audio-panel-layout.md`
+- [ ] `5.30` Gộp hẹn giờ nguồn vào hẹn giờ + hẹn vào giờ cụ thể → `docs/5.30-timer-merge.md`
+- [ ] `5.31` Video nền DP-1 bị cắt trên/dưới → `docs/5.31-wallpaper-crop.md`
+- [ ] `5.32` Tooltip cho các nút của shell → `docs/5.32-tooltips.md`
+- [ ] `5.33` Vòng chờ khi đổi hình nền video → `docs/5.33-wallpaper-loading.md`
+- [ ] `5.34` Cài đặt: bấm ra ngoài ở màn khác cũng đóng → `docs/5.34-settings-click-outside.md`
+- [ ] `5.35` Panel AI: nạp/giải phóng model, kéo thả ảnh → `docs/5.35-ai-models-drop.md`
+- [ ] `5.36` Bảng hệ thống dính mép dưới → `docs/5.36-syspanel-bottom-edge.md`
+- [ ] `5.37` Chế độ sáng: tương phản và hiệu ứng → `docs/5.37-light-mode.md`
+- [ ] `5.38` Lịch không tự sang ngày mới + thêm sự kiện khi bấm ngày → `docs/5.38-calendar-today.md`
+- [ ] `5.39` Equalizer / visualiser không về 0 khi hết nguồn phát → `docs/5.39-eq-idle-zero.md`
+- [ ] `5.40` GPU luôn ≥ 30 % → `docs/5.40-gpu-idle.md`
+- [ ] `4.3` Audit trước release (cả hai repo) sau khi xong 5.28–5.40 → `docs/4.3-pre-release-audit.md`
