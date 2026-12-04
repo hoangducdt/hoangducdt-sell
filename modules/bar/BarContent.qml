@@ -57,7 +57,10 @@ Item {
         Component.onCompleted: Qt.callLater(report)
         Component.onDestruction: Svc.ShellState.setBarGroup(root.screenName + "|" + side, null)
         Behavior on color { ColorAnimation { duration: 180 } }
-        visible: names.length > 0 && row.visibleChildren.length > 0
+        // (not row.visibleChildren: that reads the children's effective visibility, false while the
+        // band is hidden — the group would then never show again; tests/qml-visible-loop.test.js)
+        readonly property int shownCount: { let n = 0; for (let i = 0; i < mods.count; i++) if (mods.itemAt(i)?.want) n++; return n; }
+        visible: names.length > 0 && shownCount > 0
         width: root.vertical ? parent.width : row.implicitWidth + hPadding * 2
         height: root.vertical ? row.implicitHeight + hPadding * 2 : parent.height
         color: root.separate && !merged ? Theme.layer(Theme.colors.m3surface, 0) : "transparent"
@@ -115,13 +118,15 @@ Item {
             columnSpacing: Theme.spacing.normal
 
             Repeater {
+                id: mods
                 model: group.names
 
                 Loader {
                     required property string modelData
+                    readonly property bool want: status === Loader.Ready && (item?.shown ?? true)
                     Layout.alignment: Qt.AlignCenter
                     sourceComponent: root.registry[modelData] ?? null
-                    visible: status === Loader.Ready && (item?.shown ?? true)
+                    visible: want
                 }
             }
         }
