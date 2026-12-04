@@ -273,3 +273,12 @@ test("dropPaths: local files dropped on the panel (file:// URLs) → paths; anyt
     assert.deepEqual(A.dropPaths(["file:///a/%E0%A4%A"]), []);     // broken escape
     assert.deepEqual(A.dropPaths(null), []);
 });
+
+test("clipImageType: the image type to take from the clipboard (PNG first), or none", () => {
+    const A = require("../lib/ai.js");
+    assert.equal(A.clipImageType("text/plain\nimage/jpeg\nimage/png\n"), "image/png");
+    assert.equal(A.clipImageType("image/jpeg\ntext/uri-list"), "image/jpeg");
+    assert.equal(A.clipImageType("text/plain;charset=utf-8\nUTF8_STRING"), "");
+    assert.equal(A.clipImageType("image/svg+xml"), "");          // not a raster image a model reads
+    assert.equal(A.clipImageType(""), "");
+});

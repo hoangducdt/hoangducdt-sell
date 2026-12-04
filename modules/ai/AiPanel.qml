@@ -49,6 +49,13 @@ PanelWindow {
         input.text = "";
     }
 
+    // an attached picture's chip: the file's own name; a screenshot / a pasted image: a short one
+    function attachName(path: var, i: int): string {
+        const n = String(path ?? "").split("/").pop();
+        if (n.startsWith("sell-ai-shot-clip-")) return "clipboard-" + (i + 1) + ".png";
+        if (n === "" || n.startsWith("sell-ai-shot-")) return "screenshot-" + (i + 1) + ".png";
+        return n;
+    }
     // ── Popup state: "" | slash | mention | model | attach | folder | mode ──
     property string popupKind: ""
     property int popupIndex: 0
@@ -136,7 +143,7 @@ PanelWindow {
             else if (it.act === "context") { if (Ai.cwd) input.insert(input.cursorPosition, "@"); else { browse(Paths.home); popupKind = "folder"; } }
             else if (it.act === "web") { input.text = "/web "; input.cursorPosition = input.text.length; }
             else if (it.act === "shot") Ai.attachScreenshot();
-            else if (it.act === "clip") Ai.attachClipboard(t => { if (t) input.insert(input.cursorPosition, "```\n" + t + "\n```\n"); });
+            else if (it.act === "clip") Ai.pasteClipboard(() => Ai.attachClipboard(t => { if (t) input.insert(input.cursorPosition, "```\n" + t + "\n```\n"); }));
             else if (it.act === "file") { if (Ai.cwd) { input.insert(input.cursorPosition, "@"); } else { browse(Paths.home); popupKind = "folder"; } }
             break;
         case "folder": browse(it.dir); popupIndex = 0; break;
@@ -155,7 +162,7 @@ PanelWindow {
             else if (name === "pickCwd") { win.browse(Ai.cwd || Paths.home); win.popupKind = "folder"; }
             else if (name === "history") win.showHistory = true;
             else if (name === "settings") { ShellState.settingsPage = "Trợ lý AI"; ShellState.settingsOpen = true; win.close(); }
-            else if (name === "clip") Ai.attachClipboard(t => { if (t) input.insert(input.cursorPosition, "```\n" + t + "\n```\n"); });
+            else if (name === "clip") Ai.pasteClipboard(() => Ai.attachClipboard(t => { if (t) input.insert(input.cursorPosition, "```\n" + t + "\n```\n"); }));
             else if (name === "help") { input.text = "/"; input.cursorPosition = 1; }
         }
     }
@@ -481,7 +488,7 @@ PanelWindow {
                         visible: Ai.pendingImages.length + Ai.pendingFiles.length > 0
                         spacing: Theme.spacing.small
                         Repeater {
-                            model: Ai.pendingImages.map((_, i) => ({ kind: "image", label: /^sell-ai-shot-|^$/.test(String(Ai.pendingImagePaths[i] ?? "").split("/").pop()) ? "screenshot-" + (i + 1) + ".png" : String(Ai.pendingImagePaths[i]).split("/").pop(), i: i }))
+                            model: Ai.pendingImages.map((_, i) => ({ kind: "image", label: win.attachName(Ai.pendingImagePaths[i], i), i: i }))
                                 .concat(Ai.pendingFiles.map(f => ({ kind: "file", label: f.path, path: f.path })))
                             StyledRect {
                                 required property var modelData
@@ -551,6 +558,12 @@ PanelWindow {
                                     const enter = e.key === Qt.Key_Return || e.key === Qt.Key_Enter;
                                     if (e.key === Qt.Key_Tab || (enter && (win.popupKind !== "slash" || !A.parseSlash(input.text)))) { win.pick(win.popupIndex); e.accepted = true; return; }
                                     if (e.key === Qt.Key_Escape) { win.popupKind = ""; e.accepted = true; return; }
+                                }
+                                // Ctrl+V: an image on the clipboard is attached; text pastes as usual
+                                if (e.matches(StandardKey.Paste)) {
+                                    Ai.pasteClipboard(() => input.paste());
+                                    e.accepted = true;
+                                    return;
                                 }
                                 if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !(e.modifiers & Qt.ShiftModifier)) {
                                     win.sendInput();

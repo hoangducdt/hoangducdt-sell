@@ -341,6 +341,41 @@ Singleton {
         clip.cb = cb;
         clip.running = true;
     }
+    // Paste: an image on the clipboard is attached as a picture; otherwise `noImage()` runs (the
+    // input pastes the text as usual)
+    function pasteClipboard(noImage: var): void {
+        if (clipTypes.running || clipImage.running) return;
+        clipTypes.noImage = noImage;
+        clipTypes.running = true;
+    }
+    Process {
+        id: clipTypes
+        property var noImage: null
+        command: ["wl-paste", "--list-types"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const t = A.clipImageType(text);
+                if (t === "") { if (clipTypes.noImage) clipTypes.noImage(); return; }
+                // PNG as is; other types converted to PNG when ImageMagick is there (the API
+                // providers are told image/png)
+                clipImage.command = ["sh", "-c", 'R=$1; T=$2; k="$R/sell-ai-shot-clip-$(date +%s%N).png"; if [ "$T" = image/png ] || ! command -v magick >/dev/null; then wl-paste --type "$T" > "$k"; else wl-paste --type "$T" | magick - "png:$k"; fi; [ -s "$k" ] && [ "$(stat -c %s -- "$k")" -le 10485760 ] || { rm -f "$k"; exit 1; }; echo "PATH:$k"; base64 -w0 -- "$k"', "sh", Paths.runtimeDir, t];
+                clipImage.running = true;
+            }
+        }
+    }
+    Process {
+        id: clipImage
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const nl = text.indexOf("\n");
+                if (nl < 0 || !text.startsWith("PATH:")) return;
+                const b64 = text.slice(nl + 1).trim();
+                if (b64.length < 100) return;
+                root.pendingImages = root.pendingImages.concat([b64]);
+                root.pendingImagePaths = root.pendingImagePaths.concat([text.slice(5, nl).trim()]);
+            }
+        }
+    }
     // A file from the computer: an image as a picture (like a screenshot), anything else as text
     // context (first 200 KB)
     function attachPath(path: string): void {
