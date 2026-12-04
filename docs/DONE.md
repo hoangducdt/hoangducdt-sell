@@ -159,3 +159,4 @@
 - [x] `5.30` Gộp hẹn giờ nguồn vào tab Hẹn giờ + hẹn vào giờ cụ thể (2026-12-04) → `docs/5.30-timer-merge.md`
 - [x] `5.32` Tooltip cho nút biểu tượng (2026-12-04) → `docs/5.32-tooltips.md`
 - [x] `5.35` Panel AI: nạp/giải phóng model Ollama, kéo thả ảnh/tệp (2026-12-04) → `docs/5.35-ai-models-drop.md`
+- [x] `5.37` Chế độ sáng: tương phản WCAG AA, kính đục, widget desktop (2026-12-04) → `docs/5.37-light-mode.md`
