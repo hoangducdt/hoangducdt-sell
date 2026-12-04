@@ -82,6 +82,7 @@ Item {
             spacing: 0
             IconImage { Layout.alignment: Qt.AlignHCenter; visible: root.image !== ""; source: root.image; implicitSize: Math.round(root.size * 0.46) }
             MaterialIcon {
+                renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
                 Layout.alignment: Qt.AlignHCenter
                 visible: root.image === ""
                 icon: root.icon
@@ -90,6 +91,7 @@ Item {
                 color: root.accent ? Theme.colors.m3onPrimary : root.selected ? Theme.colors.m3onPrimaryContainer : root.connected ? root.connectedContent : Theme.colors.m3primary
             }
             StyledText {
+                renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
                 Layout.alignment: Qt.AlignHCenter
                 visible: root.text !== ""
                 text: root.text
@@ -107,6 +109,7 @@ Item {
         width: 18; height: 18; radius: 9
         color: Theme.colors.m3surfaceContainerHighest
         MaterialIcon {
+            renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
             anchors.centerIn: parent
             icon: root.marked ? "check_circle" : "lock"
             fill: 1
@@ -115,6 +118,7 @@ Item {
         }
     }
     StyledText {
+        renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
         visible: root.topLabel !== ""
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.top
@@ -130,6 +134,7 @@ Item {
         anchors.topMargin: 6
         spacing: 0
         StyledText {
+            renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
             Layout.alignment: Qt.AlignHCenter
             Layout.maximumWidth: 104
             visible: text !== ""
@@ -140,6 +145,7 @@ Item {
             color: Theme.colors.m3onSurface
         }
         StyledText {
+            renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
             Layout.alignment: Qt.AlignHCenter
             visible: root.sub !== ""
             text: root.sub

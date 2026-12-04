@@ -148,3 +148,4 @@
 - [x] `4.13.1` Vòng render basic: "tụt nửa khung" là do cách đo; người dùng xác nhận không giật (2026-12-04) → `docs/4.13.1-basic-loop-frame-drops.md`
 - [x] `5.38` Lịch tự sang ngày mới + thêm sự kiện khi bấm ngày (2026-12-04) → `docs/5.38-calendar-today.md`
 - [x] `5.34` Bấm ra ngoài ở màn khác cũng đóng Cài đặt / panel (2026-12-04) → `docs/5.34-settings-click-outside.md`
+- [x] `5.29` Bảng âm thanh lỗi hiển thị (2026-12-04) → `docs/5.29-audio-panel-layout.md`

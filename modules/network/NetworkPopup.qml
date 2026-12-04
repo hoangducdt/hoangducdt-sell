@@ -587,33 +587,28 @@ PanelWindow {
                 }
             }
         }
-        // the shown device's card profiles, one chip each (the active one filled); scrolls sideways
-        Flickable {
+        // the shown device's card profiles, one chip each (the active one filled); wraps onto more
+        // lines, a long name elided (full name as a tooltip)
+        Flow {
             id: profRow
             visible: win.audio && win.selProfiles.list.length > 0
-            height: visible ? 34 : 0
+            height: visible ? implicitHeight : 0
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: volRow.top
             anchors.leftMargin: Theme.padding.large * 2
             anchors.rightMargin: Theme.padding.large * 2
             anchors.bottomMargin: visible ? Theme.spacing.small : 0
-            contentWidth: profChips.implicitWidth
-            flickableDirection: Flickable.HorizontalFlick
-            boundsBehavior: Flickable.StopAtBounds
-            clip: true
-            Row {
-                id: profChips
-                spacing: Theme.spacing.small
-                Repeater {
-                    model: win.selProfiles.list
-                    Chip {
-                        required property var modelData
-                        text: modelData.label
-                        icon: /headset|hfp|hsp/i.test(modelData.name) ? "headset_mic" : /a2dp/i.test(modelData.name) ? "headphones" : ""
-                        selected: modelData.name === win.selProfiles.active
-                        onClicked: win.setProfile(modelData.name)
-                    }
+            spacing: Theme.spacing.small
+            Repeater {
+                model: win.selProfiles.list
+                Chip {
+                    required property var modelData
+                    maxWidth: profRow.width
+                    text: modelData.label
+                    icon: /headset|hfp|hsp/i.test(modelData.name) ? "headset_mic" : /a2dp/i.test(modelData.name) ? "headphones" : ""
+                    selected: modelData.name === win.selProfiles.active
+                    onClicked: win.setProfile(modelData.name)
                 }
             }
         }

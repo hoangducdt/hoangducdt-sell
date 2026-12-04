@@ -29,7 +29,6 @@
 
 - [ ] `5.0` Tính năng mới + yêu cầu 2026-12-04 → `docs/5.0-feature-ideas.md`
 - [ ] `5.28` Hiệu năng: chọn nguồn hiển thị, đồ thị nhiều nguồn, tiến trình rõ cột → `docs/5.28-perf-sources.md`
-- [ ] `5.29` Bảng âm thanh lỗi hiển thị → `docs/5.29-audio-panel-layout.md`
 - [ ] `5.30` Gộp hẹn giờ nguồn vào hẹn giờ + hẹn vào giờ cụ thể → `docs/5.30-timer-merge.md`
 - [ ] `5.31` Video nền DP-1 bị cắt trên/dưới → `docs/5.31-wallpaper-crop.md`
 - [ ] `5.32` Tooltip cho các nút của shell → `docs/5.32-tooltips.md`

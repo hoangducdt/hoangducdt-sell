@@ -11,10 +11,12 @@ StyledRect {
     property string icon: ""
     property bool selected: false
     property int badge: 0          // a count after the text (e.g. notifications); 0 = none
+    property real maxWidth: Infinity   // longer text is elided (the full text as a tooltip)
+    property string tooltip: ""
     signal clicked
 
     implicitHeight: 34
-    implicitWidth: row.implicitWidth + Theme.padding.large * 2
+    implicitWidth: Math.min(maxWidth, row.implicitWidth + Theme.padding.large * 2)
     radius: Theme.rounding.full
     color: selected ? Theme.tint(Theme.colors.m3secondaryContainer) : "transparent"
     border.width: selected ? 0 : 1
@@ -24,6 +26,7 @@ StyledRect {
         id: row
 
         anchors.centerIn: parent
+        width: Math.min(implicitWidth, root.width - Theme.padding.large * 2)
         spacing: Theme.spacing.small
 
         MaterialIcon {
@@ -34,7 +37,10 @@ StyledRect {
             color: root.selected ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurfaceVariant
         }
         StyledText {
+            id: label
             visible: root.text !== ""
+            Layout.fillWidth: true
+            elide: Text.ElideRight
             text: I18n.tr(root.text)
             color: root.selected ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurfaceVariant
             font.weight: root.selected ? Font.DemiBold : Font.Normal
@@ -54,9 +60,12 @@ StyledRect {
     }
 
     StateLayer {
+        id: hover
         onActivated: {
             Sounds.play("tick");
             root.clicked();
         }
     }
+
+    Tooltip { target: root; text: root.tooltip !== "" ? root.tooltip : label.truncated ? label.text : ""; hovered: hover.containsMouse }
 }
