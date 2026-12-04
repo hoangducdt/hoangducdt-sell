@@ -6,10 +6,11 @@ import qs.services
 // A panel / Settings closes on a click outside it: its own window catches clicks on its screen;
 // this catches them on every OTHER screen (transparent, only while something is open). The open
 // screen is the focused output when it opened (panels pin themselves to it the same way).
+// Not for the AI panel: files are dragged into it from a file manager on another screen.
 Scope {
     id: root
 
-    readonly property bool anyOpen: !ShellState.locked && ((ShellState.openPanel !== "" && ShellState.openPanel !== "switcher") || ShellState.settingsOpen)
+    readonly property bool anyOpen: !ShellState.locked && ((ShellState.openPanel !== "" && ShellState.openPanel !== "switcher" && ShellState.openPanel !== "ai") || ShellState.settingsOpen)
     property string openScreen: ""
     onAnyOpenChanged: if (anyOpen) openScreen = Niri.focusedOutput ?? ""
     Component.onCompleted: if (anyOpen) openScreen = Niri.focusedOutput ?? ""

@@ -481,7 +481,7 @@ PanelWindow {
                         visible: Ai.pendingImages.length + Ai.pendingFiles.length > 0
                         spacing: Theme.spacing.small
                         Repeater {
-                            model: Ai.pendingImages.map((_, i) => ({ kind: "image", label: "screenshot-" + (i + 1) + ".png", i: i }))
+                            model: Ai.pendingImages.map((_, i) => ({ kind: "image", label: /^sell-ai-shot-|^$/.test(String(Ai.pendingImagePaths[i] ?? "").split("/").pop()) ? "screenshot-" + (i + 1) + ".png" : String(Ai.pendingImagePaths[i]).split("/").pop(), i: i }))
                                 .concat(Ai.pendingFiles.map(f => ({ kind: "file", label: f.path, path: f.path })))
                             StyledRect {
                                 required property var modelData
