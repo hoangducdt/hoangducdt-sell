@@ -147,7 +147,7 @@ Scope {
                 const s = G.signal(line, root.mySession);
                 if (s === "lock") ShellState.lock();
                 else if (s === "sleep" && root.lockBeforeSleep) { ShellState.lock(); root.sleepState = G.sleepStep(root.sleepState, "sleep"); sleepFallback.restart(); }
-                else if (s === "wake") root.sleepState = G.sleepStep(root.sleepState, "wake");
+                else if (s === "wake") { root.sleepState = G.sleepStep(root.sleepState, "wake"); ShellState.wokeAt = Date.now(); }
             }
         }
         onExited: { root.sleepState = G.sleepStep(root.sleepState, "restart"); relaunch.restart(); }

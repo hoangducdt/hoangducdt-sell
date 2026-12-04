@@ -7,6 +7,7 @@ Singleton {
     id: root
 
     property string openPanel: ""
+    property double wokeAt: 0          // last resume from suspend (clocks / calendars catch up)
     onOpenPanelChanged: if (openPanel === "") openedByHover = false
 
     // Hover-to-open (bar.hoverOpen): resting on a bar module opens its panel; it closes again

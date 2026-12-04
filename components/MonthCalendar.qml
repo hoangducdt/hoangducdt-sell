@@ -32,6 +32,8 @@ ColumnLayout {
     // resume from suspend are caught); a binding on `new Date()` alone is never evaluated again
     property date today: new Date()
     SystemClock { id: hourly; precision: SystemClock.Hours; onDateChanged: root.rollTo(hourly.date) }
+    // its timer stops while suspended: catch up on resume
+    Connections { target: ShellState; function onWokeAtChanged() { root.rollTo(new Date()); } }
     function rollTo(now: date): void {
         const r = D.dayRoll(today, now, shown, picked);
         if (!r) return;
@@ -153,13 +155,13 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                SearchField { id: fromF; Layout.fillWidth: true; implicitWidth: 60; implicitHeight: 32; icon: ""; placeholder: I18n.tr("Từ (10:20)"); field.onAccepted: root.save(); onTextChanged: root.badTime = false }
+                SearchField { id: fromF; Layout.fillWidth: true; implicitWidth: 60; implicitHeight: 32; icon: ""; placeholder: I18n.tr("Từ"); field.onAccepted: root.save(); onTextChanged: root.badTime = false }
                 SearchField { id: toF; Layout.fillWidth: true; implicitWidth: 60; implicitHeight: 32; icon: ""; placeholder: I18n.tr("Đến"); field.onAccepted: root.save(); onTextChanged: root.badTime = false }
                 IconButton { icon: "check"; padding: 4; tooltip: I18n.tr("Lưu"); onClicked: root.save() }
             }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"
-                text: root.badTime ? I18n.tr("Giờ không hợp lệ (vd 10:20, 10:20 AM, 9:05 CH)") : I18n.tr("Bỏ trống giờ = cả ngày")
+                text: root.badTime ? I18n.tr("Giờ không hợp lệ (vd 10:20, 10:20 AM, 9:05 CH)") : I18n.tr("Giờ: 10:20 hoặc 10:20 AM · bỏ trống = cả ngày")
                 color: root.badTime ? Theme.colors.m3error : Theme.colors.m3outline
             }
         }
