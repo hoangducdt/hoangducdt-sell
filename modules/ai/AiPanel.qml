@@ -199,6 +199,32 @@ PanelWindow {
         panelWidth: Math.max(380, Math.min(width - 80, Config.get("ai.panelWidth", 640)))   // 480 hid the input chips
         panelHeight: height
 
+        // drop images / files from a file manager: attached to the next message like the + menu's
+        DropArea {
+            id: drop
+            anchors.fill: parent
+            z: 10
+            onEntered: d => { if (!d.hasUrls) d.accepted = false; }
+            onDropped: d => {
+                const paths = A.dropPaths(d.urls.map(u => u.toString()));
+                for (const p of paths) Ai.attachPath(p);
+                if (paths.length) { d.acceptProposedAction(); input.forceActiveFocus(); }
+            }
+            StyledRect {
+                anchors.fill: parent
+                visible: drop.containsDrag
+                radius: Theme.rounding.large
+                color: Qt.alpha(Theme.colors.m3primaryContainer, 0.85)
+                border.width: 2
+                border.color: Theme.colors.m3primary
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    MaterialIcon { Layout.alignment: Qt.AlignHCenter; icon: "add_photo_alternate"; font.pixelSize: 48; color: Theme.colors.m3onPrimaryContainer }
+                    StyledText { Layout.alignment: Qt.AlignHCenter; text: I18n.tr("Thả ảnh hoặc tệp để đính kèm"); color: Theme.colors.m3onPrimaryContainer; font.weight: Font.DemiBold }
+                }
+            }
+        }
+
         ColumnLayout {
             anchors.fill: parent
             spacing: Theme.spacing.normal
@@ -221,12 +247,27 @@ PanelWindow {
                         elide: Text.ElideRight
                         text: (A.PROVIDERS[Ai.provider]?.label ?? Ai.provider) + (Ai.model ? " · " + Ai.model : "")
                             + (A.PROVIDERS[Ai.provider]?.needsKey && !Ai.keys[Ai.provider] ? I18n.tr(" · chưa có key") : "")
+                            + (!Ai.canLoad ? "" : Ai.loadError !== "" ? " · " + Ai.loadError
+                               : Ai.loadBusy === "load" ? I18n.tr(" · đang nạp…") : Ai.loadBusy === "unload" ? I18n.tr(" · đang giải phóng…")
+                               : Ai.currentLoaded ? I18n.tr(" · đã nạp") + (Ai.currentLoaded.vram > 0 ? " (" + (Ai.currentLoaded.vram / 1073741824).toFixed(1) + " GiB VRAM)" : "")
+                               : I18n.tr(" · chưa nạp"))
                         size: "small"
-                        color: A.PROVIDERS[Ai.provider]?.needsKey && !Ai.keys[Ai.provider] ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
+                        color: (A.PROVIDERS[Ai.provider]?.needsKey && !Ai.keys[Ai.provider]) || (Ai.canLoad && Ai.loadError !== "") ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                     }
                 }
-                IconButton { icon: "history"; toggled: win.showHistory; padding: 6; onClicked: win.showHistory = !win.showHistory }
-                IconButton { icon: "add_comment"; padding: 6; onClicked: { Ai.newChat(); win.showHistory = false; input.forceActiveFocus(); } }
+                // Ollama: load the model now (no need to send a message first) / free its VRAM
+                IconButton {
+                    visible: Ai.canLoad
+                    icon: Ai.loadBusy !== "" ? "hourglass_top" : Ai.currentLoaded ? "eject" : "memory"
+                    toggled: !!Ai.currentLoaded
+                    disabled: Ai.loadBusy !== "" || !Ai.model
+                    padding: 6
+                    tooltip: Ai.currentLoaded ? I18n.tr("Giải phóng model khỏi bộ nhớ") : I18n.tr("Nạp model vào bộ nhớ")
+                    onClicked: Ai.setLoaded(!Ai.currentLoaded)
+                }
+                Timer { interval: 10000; repeat: true; triggeredOnStart: true; running: win.open && Ai.canLoad; onTriggered: Ai.refreshLoaded() }
+                IconButton { icon: "history"; tooltip: I18n.tr("Lịch sử trò chuyện"); toggled: win.showHistory; padding: 6; onClicked: win.showHistory = !win.showHistory }
+                IconButton { icon: "add_comment"; tooltip: I18n.tr("Cuộc trò chuyện mới"); padding: 6; onClicked: { Ai.newChat(); win.showHistory = false; input.forceActiveFocus(); } }
                 IconButton { icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsPage = "Trợ lý AI"; ShellState.settingsOpen = true; } }
             }
 

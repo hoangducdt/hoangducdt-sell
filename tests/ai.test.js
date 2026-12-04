@@ -245,3 +245,31 @@ test("safeMarkdown: nested / split tags don't survive a single pass", () => {
   }
   assert.equal(A.safeMarkdown("a < b > c and `x<y>`"), "a < b > c and `x<y>`");
 });
+
+test("ollama: load / unload a model without chatting (keep_alive), and which models are loaded", () => {
+    const A = require("../lib/ai.js");
+    const l = A.loadRequest({ model: "qwen3:8b" }, true);
+    assert.equal(l.url, "http://localhost:11434/api/generate");
+    assert.deepEqual(JSON.parse(l.body), { model: "qwen3:8b", keep_alive: "30m" });
+    const u = A.loadRequest({ endpoint: "http://h:1/", model: "qwen3:8b" }, false);
+    assert.equal(u.url, "http://h:1/api/generate");
+    assert.deepEqual(JSON.parse(u.body), { model: "qwen3:8b", keep_alive: 0 });
+    assert.deepEqual(JSON.parse(A.loadRequest({ model: "m", keepAlive: "-1" }, true).body).keep_alive, "-1");
+    assert.equal(A.psRequest({}).url, "http://localhost:11434/api/ps");
+    const ps = JSON.stringify({ models: [{ name: "llama3.2:latest", size_vram: 3e9 }, { model: "qwen3:8b", size_vram: 6e9 }] });
+    assert.deepEqual(A.parseLoaded(ps), [{ name: "llama3.2:latest", vram: 3e9 }, { name: "qwen3:8b", vram: 6e9 }]);
+    assert.deepEqual(A.parseLoaded("not json"), []);
+    assert.equal(A.isLoaded(A.parseLoaded(ps), "llama3.2"), true);       // ":latest" is implied
+    assert.equal(A.isLoaded(A.parseLoaded(ps), "qwen3:8b"), true);
+    assert.equal(A.isLoaded(A.parseLoaded(ps), "qwen3:4b"), false);
+    // a chat keeps the model loaded as long as the Load button would
+    assert.equal(JSON.parse(A.buildRequest("ollama", { model: "m" }, "s", []).body).keep_alive, "30m");
+});
+
+test("dropPaths: local files dropped on the panel (file:// URLs) → paths; anything else is skipped", () => {
+    const A = require("../lib/ai.js");
+    assert.deepEqual(A.dropPaths(["file:///home/u/Ảnh%20chụp.png", "https://x.org/a.png", "file://host/etc/x", "file:///tmp/a.txt"]),
+        ["/home/u/Ảnh chụp.png", "/tmp/a.txt"]);
+    assert.deepEqual(A.dropPaths(["file:///a/%E0%A4%A"]), []);     // broken escape
+    assert.deepEqual(A.dropPaths(null), []);
+});

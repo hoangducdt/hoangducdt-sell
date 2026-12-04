@@ -561,6 +561,40 @@ Singleton {
         onTriggered: root.flushPending()
     }
 
+    // ── Ollama: which models sit in (V)RAM; load / unload the current one without chatting ──
+    property var loadedModels: []          // [{ name, vram }] from /api/ps
+    property string loadBusy: ""           // "load" | "unload" while a request runs
+    property string loadError: ""
+    readonly property bool canLoad: provider === "ollama"
+    readonly property var currentLoaded: loadedModels.find(m => A.isLoaded([m], model)) ?? null
+    function refreshLoaded(): void {
+        if (!canLoad || psProc.running) return;
+        psProc.command = ["curl", "-sS", "-m", "5", A.psRequest(providerCfg).url];
+        psProc.running = true;
+    }
+    function setLoaded(load: bool): void {
+        if (!canLoad || loadProc.running) return;
+        const r = A.loadRequest(Object.assign({}, providerCfg, { model: model }), load);
+        loadBusy = load ? "load" : "unload";
+        loadError = "";
+        loadProc.command = ["curl", "-sS", "-f", "-m", "300", "-H", "Content-Type: application/json", "-d", r.body, r.url];
+        loadProc.running = true;
+    }
+    Process {
+        id: psProc
+        stdout: StdioCollector { onStreamFinished: root.loadedModels = A.parseLoaded(text) }
+        onExited: code => { if (code !== 0) root.loadedModels = []; }
+    }
+    Process {
+        id: loadProc
+        stderr: StdioCollector { id: loadErr }
+        onExited: code => {
+            if (code !== 0) root.loadError = (root.loadBusy === "load" ? I18n.tr("Không nạp được model: ") : I18n.tr("Không giải phóng được model: ")) + (loadErr.text.trim().split("\n").pop() || code);
+            root.loadBusy = "";
+            root.refreshLoaded();
+        }
+    }
+
     Process {
         id: clip
         property var cb: null
