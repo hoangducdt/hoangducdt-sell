@@ -53,3 +53,25 @@ test("NiriCfg: dropping the queue emits jobDone for every dropped edit", () => {
     assert.doesNotMatch(qml, /root\.queue = \[\];/, "the queue is only emptied through dropQueue()");
     assert.match(qml, /function dropQueue\(\)[^}]*jobDone\(/);
 });
+
+test("a broken symlink elsewhere in the niri dir doesn't block writes; validate still runs (audit 3 R1#4)", () => {
+    const { d, run, file } = setup();
+    try {
+        fs.symlinkSync("/nonexistent/old.kdl", path.join(d, "cfg/niri/old.kdl"));
+        const r = run([], "input { touchpad { tap; } }\n");
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(file, "utf8"), "input { touchpad { tap; } }\n");
+        assert.ok(fs.existsSync(path.join(d, "niri.log")), "validated");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("a write that fails half-way puts the file back from the backup, exit ≠ 0 (audit 3 R1#9)", () => {
+    const { d, run, file } = setup();
+    try {
+        // a `cat` that writes half the file then fails (disk full / killed mid-write)
+        fs.writeFileSync(path.join(d, "bin/cat"), '#!/bin/sh\nif [ $# -gt 0 ]; then head -c 5 "$1"; exit 1; fi\nexec /usr/bin/cat\n', { mode: 0o755 });
+        const r = run([], "input { touchpad { tap; } }\n");
+        assert.notEqual(r.status, 0);
+        assert.equal(fs.readFileSync(file, "utf8"), "input { }\n");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});

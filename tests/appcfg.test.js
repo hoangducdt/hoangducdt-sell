@@ -78,3 +78,17 @@ test("AppWire writes through stdin with the content it read (no argv, no lost up
     assert.match(src, /--expect/);
     assert.match(src, /stdinEnabled/);
 });
+
+test("app-cfg-write.sh: a write cut short puts the old content back (audit 3 R1#9)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-acw-"));
+    try {
+        const cfg = path.join(d, "cfg"), bin = path.join(d, "bin"); fs.mkdirSync(path.join(cfg, "kitty"), { recursive: true }); fs.mkdirSync(bin);
+        const f = path.join(cfg, "kitty/kitty.conf"); fs.writeFileSync(f, "font_size 11\n");
+        fs.writeFileSync(path.join(bin, "cat"), '#!/bin/sh\nif [ $# -gt 0 ]; then head -c 3 "$1"; exit 1; fi\nexec /usr/bin/cat\n', { mode: 0o755 });
+        const env = { ...process.env, HOME: d, XDG_CONFIG_HOME: cfg, XDG_STATE_HOME: path.join(d, "state"), PATH: bin + ":" + process.env.PATH };
+        const r = spawnSync("bash", [path.join(__dirname, "../scripts/app-cfg-write.sh"), "kitty"], { encoding: "utf8", env, input: "font_size 14\n" });
+        assert.notEqual(r.status, 0);
+        assert.equal(fs.readFileSync(f, "utf8"), "font_size 11\n");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});

@@ -29,7 +29,10 @@ flock -w "${NIRI_CFG_LOCK_WAIT:-10}" 9 || { echo "file đang được ghi" >&2; 
 if [ -n "$expect" ]; then
     [ "$(md5sum < "$target" | cut -d' ' -f1)" = "$expect" ] || { echo "conflict: file đã đổi từ lúc đọc" >&2; exit 3; }
 fi
-cp -rL "$cfgdir" "$work/cfg"
+# (links followed; a broken one somewhere in the dir is skipped — cp goes on with the rest — and
+# the validate below is what decides: an include that is really missing fails it)
+cp -rL "$cfgdir" "$work/cfg" 2>/dev/null || true
+[ -f "$work/cfg/config.kdl" ] || [ "${abs#"$cfgdir"/}" = config.kdl ] || { echo "không đọc được $cfgdir/config.kdl" >&2; exit 1; }
 cp "$work/new" "$work/cfg/${abs#"$cfgdir"/}"
 if ! out=$(niri validate -c "$work/cfg/config.kdl" 2>&1); then
     echo "$out" | grep -viE "^\s*$|DEBUG" | tail -3 >&2
@@ -39,5 +42,7 @@ backup="$bdir/$(basename "$target")-$(date +%Y%m%d-%H%M%S)-$$"
 cp -p "$target" "$backup"
 # keep the newest 30 backups of this file
 ls -1t -- "$bdir/$(basename "$target")-"* 2>/dev/null | tail -n +31 | while IFS= read -r old; do rm -f -- "$old"; done || true
-cat "$work/new" > "$target"      # in place: keeps the inode, owner and the symlink
+# in place: keeps the inode, owner and the symlink; a write cut short (disk full, killed) puts the
+# backup back
+cat "$work/new" > "$target" || { cp -- "$backup" "$target"; echo "ghi lỗi — đã trả lại bản cũ" >&2; exit 1; }
 echo "ok $backup"

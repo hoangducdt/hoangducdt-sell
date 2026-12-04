@@ -48,5 +48,9 @@ backup="$bdir/$kind-$(date +%Y%m%d-%H%M%S)-$$"
 [ -f "$target" ] && cp -p "$target" "$backup"
 # keep the newest 30 backups of this file
 ls -1t -- "$bdir/$kind-"* 2>/dev/null | tail -n +31 | while IFS= read -r old; do rm -f -- "$old"; done || true
-cat "$new" > "$target"
+# (in place: symlinks kept; a write cut short puts the old content back, or removes a new file)
+if ! cat "$new" > "$target"; then
+    if [ -f "$backup" ]; then cp -- "$backup" "$target"; else rm -f -- "$target"; fi
+    echo "ghi lỗi — đã trả lại bản cũ" >&2; exit 1
+fi
 echo "ok ${backup}"
