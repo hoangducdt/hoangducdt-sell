@@ -151,3 +151,5 @@
 - [x] `5.29` Bảng âm thanh lỗi hiển thị (2026-12-04) → `docs/5.29-audio-panel-layout.md`
 - [x] `5.39` Visualiser không về 0 khi hết nguồn phát (2026-12-04) → `docs/5.39-eq-idle-zero.md`
 - [x] `5.36` Bảng hệ thống nối vào mép dưới khi chạm đáy (2026-12-04) → `docs/5.36-syspanel-bottom-edge.md`
+- [x] `5.31.1` Khớp hình nền với màn khác tỉ lệ (2026-12-04) → `docs/5.31.1-wallpaper-fit.md`
+- [x] `5.31.2` Cài đặt chọn cách khớp hình nền (2026-12-04) → `docs/5.31.2-wallpaper-fit-settings.md`
