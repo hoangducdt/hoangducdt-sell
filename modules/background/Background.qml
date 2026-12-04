@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -264,12 +265,14 @@ Scope {
                         width: 24; height: 24
                         anchors.verticalCenter: parent.verticalCenter
                         Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.width: 3; border.color: Qt.alpha(Theme.colors.m3primary, 0.25) }
-                        // a quarter arc turning (only while shown)
-                        Item {
+                        // an arc turning (only while shown)
+                        Shape {
                             anchors.fill: parent
-                            clip: true
-                            width: 12; height: 12
-                            Rectangle { width: 24; height: 24; radius: 12; color: "transparent"; border.width: 3; border.color: Theme.colors.m3primary }
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                strokeColor: Theme.colors.m3primary; strokeWidth: 3; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                                PathAngleArc { centerX: 12; centerY: 12; radiusX: 10.5; radiusY: 10.5; startAngle: -90; sweepAngle: 110 }
+                            }
                         }
                         RotationAnimation on rotation { running: spinner.visible; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
                     }

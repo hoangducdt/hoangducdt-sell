@@ -153,3 +153,4 @@
 - [x] `5.36` Bảng hệ thống nối vào mép dưới khi chạm đáy (2026-12-04) → `docs/5.36-syspanel-bottom-edge.md`
 - [x] `5.31.1` Khớp hình nền với màn khác tỉ lệ (2026-12-04) → `docs/5.31.1-wallpaper-fit.md`
 - [x] `5.31.2` Cài đặt chọn cách khớp hình nền (2026-12-04) → `docs/5.31.2-wallpaper-fit-settings.md`
+- [x] `5.33` Vòng chờ khi đổi hình nền (2026-12-04) → `docs/5.33-wallpaper-loading.md`

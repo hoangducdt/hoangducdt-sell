@@ -31,7 +31,6 @@
 - [ ] `5.28` Hiệu năng: chọn nguồn hiển thị, đồ thị nhiều nguồn, tiến trình rõ cột → `docs/5.28-perf-sources.md`
 - [ ] `5.30` Gộp hẹn giờ nguồn vào hẹn giờ + hẹn vào giờ cụ thể → `docs/5.30-timer-merge.md`
 - [ ] `5.32` Tooltip cho các nút của shell → `docs/5.32-tooltips.md`
-- [ ] `5.33` Vòng chờ khi đổi hình nền video → `docs/5.33-wallpaper-loading.md`
 - [ ] `5.35` Panel AI: nạp/giải phóng model, kéo thả ảnh → `docs/5.35-ai-models-drop.md`
 - [ ] `5.37` Chế độ sáng: tương phản và hiệu ứng → `docs/5.37-light-mode.md`
 - [ ] `5.40` GPU luôn ≥ 30 % → `docs/5.40-gpu-idle.md`
