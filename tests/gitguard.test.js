@@ -97,6 +97,14 @@ test("the target repo: git -C <dir> and cd <dir> before it, relative to cwd", ()
     assert.match(G.verdict("cd ../dot && git commit -m x", idFor, "/w/sell"), /\/w\/dot/);
 });
 
+test("~ is the home folder; pull --ff-only makes no commit", () => {
+    const home = process.env.HOME;
+    assert.deepEqual(G.ops("git -C ~/r commit -m x", "/w").map(o => o.dir), [home + "/r"]);
+    assert.deepEqual(G.ops("cd ~ && git commit", "/w").map(o => o.dir), [home]);
+    assert.deepEqual(G.ops("git -C ~/r pull -q --ff-only /src main", "/w"), []);
+    assert.ok(G.isCommit("git pull origin main"));
+});
+
 test("a here-document's body is data (a `cd` or `git commit` written there runs nothing)", () => {
     const c = "python3 - <<'EOF'\nprint('cd /x && git commit -m y')\nEOF\ngit -C ../dot commit -m z";
     assert.deepEqual(G.ops(c, "/w/sell").map(o => o.kind + " " + o.dir), ["commit /w/dot"]);

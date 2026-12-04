@@ -171,3 +171,15 @@ test("iconCandidates: an image-path hint naming a file (image://icon//path, noti
   assert.deepEqual(N.iconCandidates("image://icon/file:///tmp/x.png", "", "app"), { image: "file:///tmp/x.png", names: ["app"] });
   assert.deepEqual(N.iconCandidates("", "/tmp/y.png", ""), { image: "file:///tmp/y.png", names: [] });
 });
+
+// audit 3 R2#4: a one-pass `<img…>` strip was beaten by `<im<img>g src=…>` — StyledText then fetched
+// the remote image (the sender learns IP + when it was read). Only a fixed whitelist of tags stays.
+test("safeBody: only plain formatting tags survive; every other '<' is shown as text", () => {
+    for (const evil of ['<im<img>g src="http://h/x.png">', '<img src="http://h/x.png">', '<IMG SRC=http://h/x>',
+        '<<img>img src=x>', '<font color=red><img src=x></font>', '<a href="javascript:x">y</a>', '<a href="http://h" onclick=x>y</a>'])
+        assert.doesNotMatch(N.safeBody(evil), /<(?!\/?(b|i|u|br|p)\s*\/?>|a href="https?:\/\/[^"<>]*">|\/a>)/i, evil);
+    assert.equal(N.safeBody("<b>Hi</b> <i>x</i><br/>"), "<b>Hi</b> <i>x</i><br/>");
+    assert.equal(N.safeBody('<a href="https://ex.org/p?q=1">link</a>'), '<a href="https://ex.org/p?q=1">link</a>');
+    assert.equal(N.safeBody("1 < 2"), "1 &lt; 2");
+    assert.equal(N.safeBody(null), "");
+});

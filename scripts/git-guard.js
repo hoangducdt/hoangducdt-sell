@@ -78,20 +78,23 @@ const MAKES = /^(commit|merge|revert|cherry-pick|am|rebase|pull|commit-tree|note
 function ops(cmd, cwd) {
     const res = [];
     let here = cwd || ".";
+    const home = process.env.HOME || "/";
+    const at = (base, d) => path.resolve(base, d === "~" ? home : d.startsWith("~/") ? path.join(home, d.slice(2)) : d);
     for (const seg of segments(cmd)) {
         const w = unwrap(seg);
         if (!w.length) continue;
-        if (w[0] === "cd") { here = w[1] ? path.resolve(here, w[1]) : here; continue; }
+        if (w[0] === "cd") { here = at(here, w[1] || home); continue; }
         if (!/(^|\/)git$/.test(w[0])) continue;
         let i = 1, dir = here;
         while (i < w.length && w[i].startsWith("-")) {
-            if (w[i] === "-C" && w[i + 1]) dir = path.resolve(dir, w[i + 1]);
-            else if (w[i] === "--git-dir" && w[i + 1]) dir = path.resolve(dir, w[i + 1]);
-            else if (w[i].startsWith("--git-dir=")) dir = path.resolve(dir, w[i].slice(10));
+            if (w[i] === "-C" && w[i + 1]) dir = at(dir, w[i + 1]);
+            else if (w[i] === "--git-dir" && w[i + 1]) dir = at(dir, w[i + 1]);
+            else if (w[i].startsWith("--git-dir=")) dir = at(dir, w[i].slice(10));
             i += /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(w[i]) ? 2 : 1;
         }
         const sub = w[i] || "", rest = w.slice(i + 1);
         if (sub === "push") res.push({ kind: "push", dir });
+        else if (sub === "pull" && rest.includes("--ff-only")) continue;   // fast-forward only: makes no commit
         else if (MAKES.test(sub) || (sub === "tag" && rest.some(a => /^-(a|s|m|F|-annotate|-sign|-message)/.test(a))))
             res.push({ kind: "commit", dir });
     }

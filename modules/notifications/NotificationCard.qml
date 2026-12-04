@@ -144,8 +144,8 @@ StyledRect {
                 StyledText {
                     Layout.fillWidth: true
                     visible: text !== ""
-                    // Strip remote images (tracking pixels) from untrusted markup.
-                    text: root.modelData.body.replace(/<img[^>]*>/gi, "")
+                    // untrusted markup: only plain formatting + http(s) links (no remote images — lib/notifs.js)
+                    text: Nf.safeBody(root.modelData.body)
                     textFormat: Text.StyledText
                     wrapMode: Text.Wrap
                     maximumLineCount: 5
