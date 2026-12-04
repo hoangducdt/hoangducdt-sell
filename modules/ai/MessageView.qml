@@ -169,7 +169,7 @@ ColumnLayout {
             readonly property int code: run?.code ?? 0
             implicitHeight: col.implicitHeight + Theme.padding.normal * 2
             radius: Theme.rounding.large
-            color: act.isRun && A.isDangerous(act.action.value) ? Theme.colors.m3errorContainer : Theme.colors.m3tertiaryContainer
+            color: act.isRun && (A.isDangerous(act.action.value) || A.commandPreview(act.action.value).hidden) ? Theme.colors.m3errorContainer : Theme.colors.m3tertiaryContainer
             ColumnLayout {
                 id: col
                 anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
@@ -183,6 +183,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         text: !act.action ? (act.parent.seg.text.indexOf('"run"') >= 0 && !Ai.systemMode ? I18n.tr("Lệnh hệ thống (bật chế độ hệ thống trong Cài đặt → Trợ lý AI để chạy)") : I18n.tr("Hành động không hợp lệ"))
+                            : act.isRun && A.commandPreview(act.action.value).hidden ? I18n.tr("⚠ Lệnh chứa ký tự ẩn (⟨U+…⟩) — có thể khác với những gì bạn đọc")
                             : act.isRun ? (A.isDangerous(act.action.value) ? I18n.tr("⚠ Lệnh có thể phá dữ liệu — đọc kỹ trước khi chạy") : (A.needsTerminal(act.action.value) ? I18n.tr("Lệnh cần quyền: sẽ mở trong terminal") : I18n.tr("Chạy lệnh")))
                             : act.action.action === "open_app" ? (Ai.resolveApp(act.action.value) ? I18n.tr("Mở ứng dụng ") + Ai.resolveApp(act.action.value).name : I18n.tr("Không tìm thấy ứng dụng “") + act.action.value + "”")
                             : A.describeAction(act.action, s => I18n.tr(s))
@@ -217,7 +218,7 @@ ColumnLayout {
                     TextEdit {
                         id: cmdText
                         anchors.fill: parent; anchors.margins: 6
-                        text: act.isRun ? "$ " + act.action.value : ""
+                        text: act.isRun ? "$ " + A.commandPreview(act.action.value).text : ""   // hidden characters shown
                         readOnly: true; selectByMouse: true
                         wrapMode: TextEdit.WrapAnywhere
                         color: Theme.colors.m3onTertiaryContainer

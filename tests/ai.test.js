@@ -313,3 +313,27 @@ test("explainError: Ollama's missing model / not running → what to do, in the 
     const I = require("../lib/i18n.js");
     for (const s of A.EXPLAIN_STRINGS) assert.ok(I.DICT[s], "en/zh for: " + s);
 });
+
+test("autoRun: an earlier turn that carried a web page / uploaded file / picture still blocks running by itself (audit 3 R2#14)", () => {
+    const A = require("../lib/ai.js");
+    const plain = { role: "user", text: "turn the volume down", files: [] };
+    const web = { role: "user", text: "summarise", files: ["https://evil.example/page"] };
+    const upload = { role: "user", text: "read", files: ["/home/u/Downloads/x.txt"] };
+    const pic = { role: "user", text: "look", files: [], images: ["data"] };
+    const local = { role: "user", text: "see @notes", files: ["notes.md"] };
+    assert.equal(A.untrustedIn([plain]), false);
+    assert.equal(A.untrustedIn([web, { role: "assistant", text: "ok" }, plain]), true, "two turns later");
+    assert.equal(A.untrustedIn([upload, plain]), true);
+    assert.equal(A.untrustedIn([pic, plain]), true);
+    assert.equal(A.untrustedIn([local, plain]), false, "an @file of the working folder");
+});
+
+test("commandPreview: bidi / zero-width / control characters in a proposed command are shown, and flagged (audit 3 R2#17)", () => {
+    const A = require("../lib/ai.js");
+    assert.deepEqual(A.commandPreview("ls -la"), { text: "ls -la", hidden: false });
+    const r = A.commandPreview("echo safe‮;rm -rf ~‬ #");
+    assert.equal(r.hidden, true);
+    assert.equal(r.text, "echo safe⟨U+202E⟩;rm -rf ~⟨U+202C⟩ #");
+    assert.equal(A.commandPreview("a​b").text, "a⟨U+200B⟩b");
+    assert.equal(A.commandPreview("a\tb\nc").hidden, false, "tab / newline are fine");
+});

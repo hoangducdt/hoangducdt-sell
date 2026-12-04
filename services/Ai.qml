@@ -62,7 +62,7 @@ Singleton {
     function runInTerminal(cmdLine: string): void {
         Quickshell.execDetached({ command: L.terminalArgv(Config.terminal(), ["claude", cmdLine]), workingDirectory: cwd || Paths.home });
     }
-    property bool lastTurnUntrusted: false   // the last message carried a web page / uploaded file       // actions run by the mode on their own (MessageView shows them done)
+    property bool lastTurnUntrusted: false   // the request carries a web page / uploaded file / picture (any turn)       // actions run by the mode on their own (MessageView shows them done)
 
     // ── Models of every configured provider (shown in the chat's model picker) ──
     property var models: ({})          // provider → [model ids]
@@ -240,8 +240,6 @@ Singleton {
         text = text.trim();
         if (!text || streaming) return;
         if (files0) pendingFiles = files0;
-        // web pages and uploaded files (absolute paths / URLs, not @files of the working folder)
-        lastTurnUntrusted = pendingFiles.some(f => /^(https?:\/\/|\/)/.test(f.path)) || pendingImages.length > 0;
         if (!current) newChat();
         const images = pendingImages;
         pendingImages = [];
@@ -258,6 +256,9 @@ Singleton {
         // Only the newest message keeps its screenshots (keeps requests small).
         const hist = current.messages.filter(m => !m.error).slice(-Config.get("ai.historyMessages", 20))
             .map((m, i, arr) => i === arr.length - 1 ? m : Object.assign({}, m, { images: [] }));
+        // a web page / an uploaded file / a picture anywhere in what the model reads: nothing runs by
+        // itself this turn (A.untrustedIn — earlier turns count too)
+        lastTurnUntrusted = A.untrustedIn(current.messages.filter(m => !m.error).slice(-Config.get("ai.historyMessages", 20)));
         streamText = "";
         streamThinking = "";
         pendingText = "";
