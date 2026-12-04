@@ -28,6 +28,12 @@ Text {
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontSize[size] ?? Theme.fontSize.normal
     renderType: Text.NativeRendering
+    // inside content drawn at one size and scaled (a desktop widget's `scaledText: true` box):
+    // native glyphs would be resampled into jagged edges, Qt's distance-field text scales cleanly
+    Component.onCompleted: {
+        for (let p = parent; p; p = p.parent)
+            if (p.scaledText === true) { renderType = Text.QtRendering; break; }
+    }
     verticalAlignment: Text.AlignVCenter
     elide: Text.ElideRight
 

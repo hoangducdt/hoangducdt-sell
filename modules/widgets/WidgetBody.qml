@@ -34,6 +34,7 @@ Item {
     opacity: win.wd.opacity ?? 1
     Card { anchors.fill: parent; visible: win.op("card") === true }
     Item {
+        readonly property bool scaledText: true   // StyledText inside switches to Qt rendering (no jagged glyphs)
         width: parent.width / win.k
         height: parent.height / win.k
         scale: win.k
