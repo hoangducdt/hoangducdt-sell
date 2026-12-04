@@ -8,6 +8,9 @@ import qs.components
 // Now playing: cover, title, seek bar, controls. `large` shows a bigger cover + visualiser.
 ColumnLayout {
     id: root
+    // the colours it draws with: the shell's (default), or the desktop widget's — a widget without
+    // a card in light mode keeps the dark palette over the wallpaper (5.37)
+    property var pal: Theme.colors
 
     property bool large: false
     property bool active: true   // false when the hosting panel is closed
@@ -45,7 +48,7 @@ ColumnLayout {
             implicitWidth: root.large ? 200 : 96
             implicitHeight: implicitWidth
             radius: Theme.rounding.large
-            color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
+            color: Theme.tint(root.pal.m3surfaceContainerHighest)
             clip: true
             Image {
                 anchors.fill: parent
@@ -59,17 +62,17 @@ ColumnLayout {
                 visible: !(root.p?.trackArtUrl)
                 icon: "music_note"
                 font.pixelSize: parent.width * 0.4
-                color: Theme.colors.m3onSurfaceVariant
+                color: root.pal.m3onSurfaceVariant
             }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            StyledText { Layout.fillWidth: true; text: root.p?.trackTitle || I18n.tr("Không phát gì"); size: root.large ? "large" : "larger"; font.weight: Font.Bold }
-            StyledText { Layout.fillWidth: true; text: root.p?.trackArtist ?? ""; color: Theme.colors.m3onSurfaceVariant }
-            StyledText { Layout.fillWidth: true; visible: root.large; text: root.p?.trackAlbum ?? ""; size: "small"; color: Theme.colors.m3outline }
-            StyledText { Layout.fillWidth: true; visible: !!root.p; text: "qua " + (root.p?.identity ?? ""); size: "small"; color: Theme.colors.m3outline }
+            StyledText { Layout.fillWidth: true; text: root.p?.trackTitle || I18n.tr("Không phát gì"); size: root.large ? "large" : "larger"; font.weight: Font.Bold; color: root.pal.m3onSurface }
+            StyledText { Layout.fillWidth: true; text: root.p?.trackArtist ?? ""; color: root.pal.m3onSurfaceVariant }
+            StyledText { Layout.fillWidth: true; visible: root.large; text: root.p?.trackAlbum ?? ""; size: "small"; color: root.pal.m3outline }
+            StyledText { Layout.fillWidth: true; visible: !!root.p; text: "qua " + (root.p?.identity ?? ""); size: "small"; color: root.pal.m3outline }
 
             StyledSlider {
                 Layout.fillWidth: true
@@ -85,9 +88,9 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 visible: !!root.p
-                StyledText { text: root.fmt(root.p?.position ?? 0); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                StyledText { text: root.fmt(root.p?.position ?? 0); size: "small"; color: root.pal.m3onSurfaceVariant }
                 Item { Layout.fillWidth: true }
-                StyledText { text: root.fmt(Media.length); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                StyledText { text: root.fmt(Media.length); size: "small"; color: root.pal.m3onSurfaceVariant }
             }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter

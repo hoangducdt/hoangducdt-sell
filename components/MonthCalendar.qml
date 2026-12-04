@@ -10,6 +10,9 @@ import "../lib/ics.js" as Ics
 // calendars (Events, .ics) get a dot; with `agenda`, a click picks a day and its events are listed.
 ColumnLayout {
     id: root
+    // the colours it draws with: the shell's (default), or the desktop widget's — a widget without
+    // a card in light mode keeps the dark palette over the wallpaper (5.37)
+    property var pal: Theme.colors
 
     property date shown: new Date()
     property bool nav: true            // month title arrows
@@ -55,7 +58,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        StyledText { Layout.fillWidth: true; text: root.names.MMMM[root.month] + ", " + root.year; font.weight: Font.DemiBold; size: "larger" }
+        StyledText { Layout.fillWidth: true; text: root.names.MMMM[root.month] + ", " + root.year; font.weight: Font.DemiBold; size: "larger"; color: root.pal.m3onSurface }
         IconButton { visible: root.nav; icon: "chevron_left"; padding: 2; onClicked: root.shift(-1) }
         IconButton { visible: root.nav; icon: "today"; padding: 2; onClicked: { root.shown = root.today; root.picked = root.today; } }
         IconButton { visible: root.nav; icon: "chevron_right"; padding: 2; onClicked: root.shift(1) }
@@ -66,7 +69,7 @@ ColumnLayout {
         columnSpacing: 2
         Repeater {
             model: root.weekdays ? [1, 2, 3, 4, 5, 6, 0].map(i => root.names.ddd[i]) : []
-            StyledText { required property string modelData; Layout.preferredWidth: 34; horizontalAlignment: Text.AlignHCenter; text: modelData; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            StyledText { required property string modelData; Layout.preferredWidth: 34; horizontalAlignment: Text.AlignHCenter; text: modelData; size: "small"; color: root.pal.m3onSurfaceVariant }
         }
         Repeater {
             model: root.cells
@@ -79,16 +82,16 @@ ColumnLayout {
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 30
                 radius: Theme.rounding.full
-                color: today ? Theme.colors.m3primary : "transparent"
+                color: today ? root.pal.m3primary : "transparent"
                 border.width: isPicked && !today ? 1 : 0
-                border.color: Theme.colors.m3primary
+                border.color: root.pal.m3primary
                 Rectangle {
                     visible: parent.marked
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 2
                     width: 4; height: 4; radius: 2
-                    color: parent.today ? Theme.colors.m3onPrimary : Theme.colors.m3tertiary
+                    color: parent.today ? root.pal.m3onPrimary : root.pal.m3tertiary
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -102,7 +105,7 @@ ColumnLayout {
                     visible: parent.inMonth || root.otherMonths
                     size: "small"
                     font.weight: parent.today ? Font.Bold : Font.Normal
-                    color: parent.today ? Theme.colors.m3onPrimary : parent.inMonth ? Theme.colors.m3onSurface : Theme.colors.m3outline
+                    color: parent.today ? root.pal.m3onPrimary : parent.inMonth ? root.pal.m3onSurface : root.pal.m3outline
                 }
             }
         }
@@ -130,7 +133,7 @@ ColumnLayout {
             StyledText {
                 Layout.fillWidth: true
                 text: root.picked.toDateString() === root.today.toDateString() ? I18n.tr("Hôm nay") : Qt.formatDate(root.picked, "dd/MM/yyyy")
-                size: "small"; font.weight: Font.DemiBold; color: Theme.colors.m3onSurfaceVariant
+                size: "small"; font.weight: Font.DemiBold; color: root.pal.m3onSurfaceVariant
             }
             IconButton {
                 icon: root.adding ? "close" : "add"; padding: 2
@@ -162,32 +165,32 @@ ColumnLayout {
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"
                 text: root.badTime ? I18n.tr("Giờ không hợp lệ (vd 10:20, 10:20 AM, 9:05 CH)") : I18n.tr("Giờ: 10:20 hoặc 10:20 AM · bỏ trống = cả ngày")
-                color: root.badTime ? Theme.colors.m3error : Theme.colors.m3outline
+                color: root.badTime ? root.pal.m3error : root.pal.m3outline
             }
         }
-        StyledText { visible: Events.error !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: Events.error; size: "small"; color: Theme.colors.m3error }
-        StyledText { visible: root.dayEvents.length === 0 && !root.adding; text: I18n.tr("Không có sự kiện"); size: "small"; color: Theme.colors.m3outline }
+        StyledText { visible: Events.error !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: Events.error; size: "small"; color: root.pal.m3error }
+        StyledText { visible: root.dayEvents.length === 0 && !root.adding; text: I18n.tr("Không có sự kiện"); size: "small"; color: root.pal.m3outline }
         Repeater {
             model: root.dayEvents.slice(0, 6)
             RowLayout {
                 required property var modelData
                 Layout.fillWidth: true
                 spacing: Theme.spacing.small
-                Rectangle { Layout.preferredWidth: 3; Layout.preferredHeight: evCol.implicitHeight; radius: 1; color: Theme.colors.m3tertiary }
+                Rectangle { Layout.preferredWidth: 3; Layout.preferredHeight: evCol.implicitHeight; radius: 1; color: root.pal.m3tertiary }
                 ColumnLayout {
                     id: evCol
                     Layout.fillWidth: true
                     spacing: 0
-                    StyledText { Layout.fillWidth: true; text: parent.parent.modelData.title || I18n.tr("(không tên)"); size: "small"; elide: Text.ElideRight }
+                    StyledText { Layout.fillWidth: true; text: parent.parent.modelData.title || I18n.tr("(không tên)"); size: "small"; elide: Text.ElideRight; color: root.pal.m3onSurface }
                     StyledText {
                         Layout.fillWidth: true
                         text: root.span(parent.parent.modelData) + (parent.parent.modelData.location ? " · " + parent.parent.modelData.location : "")
-                        size: "small"; color: Theme.colors.m3onSurfaceVariant; elide: Text.ElideRight
+                        size: "small"; color: root.pal.m3onSurfaceVariant; elide: Text.ElideRight
                     }
                 }
             }
         }
-        StyledText { visible: root.dayEvents.length > 6; text: I18n.tr("+%1 sự kiện khác").arg(root.dayEvents.length - 6); size: "small"; color: Theme.colors.m3outline }
+        StyledText { visible: root.dayEvents.length > 6; text: I18n.tr("+%1 sự kiện khác").arg(root.dayEvents.length - 6); size: "small"; color: root.pal.m3outline }
     }
     WheelStepper { onStep: d => root.shift(-d) }
 }

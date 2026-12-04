@@ -82,3 +82,14 @@ test("bar clock: every face the Loader can pick is defined in the file", () => {
     const used = [...c.matchAll(/:\s*(\w+C)\b/g)].map(m => m[1]).filter(x => /^[a-z]/.test(x));
     for (const id of new Set(used)) assert.match(c, new RegExp(`id: ${id}\\b`), id);
 });
+
+test("desktop calendar / media widgets without a card draw with the widget's palette (dark over the wallpaper in light mode) (5.37)", () => {
+    const w = src("modules/widgets/WidgetBody.qml");
+    assert.match(w, /MonthCalendar \{ anchors\.centerIn: parent; pal: win\.pal;/);
+    assert.match(w, /MediaCard \{[^}]*pal: win\.pal \}/);
+    for (const f of ["components/MonthCalendar.qml", "modules/dashboard/MediaCard.qml"]) {
+        const s = src(f);
+        assert.match(s, /property var pal: Theme\.colors/);
+        assert.equal((s.match(/Theme\.colors\./g) || []).length, 1, f + ": every colour through pal");
+    }
+});

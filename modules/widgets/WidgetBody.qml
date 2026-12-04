@@ -115,7 +115,7 @@ Component {
         }
     }
 }
-Component { id: calendarC; Item { MonthCalendar { anchors.centerIn: parent; nav: win.op("nav") !== false; weekdays: win.op("weekdays") !== false; otherMonths: win.op("otherMonths") !== false } } }
+Component { id: calendarC; Item { MonthCalendar { anchors.centerIn: parent; pal: win.pal; nav: win.op("nav") !== false; weekdays: win.op("weekdays") !== false; otherMonths: win.op("otherMonths") !== false } } }
 Component {
     id: textC
     StyledText {
@@ -172,7 +172,7 @@ Component {
         }
     }
 }
-Component { id: mediaC; Item { MediaCard { anchors.fill: parent; anchors.margins: Theme.padding.large; active: win.live } } }
+Component { id: mediaC; Item { MediaCard { anchors.fill: parent; anchors.margins: Theme.padding.large; active: win.live; pal: win.pal } } }
 Component { id: lyricsC; LyricsView { active: win.live; fontSize: win.op("size") ?? 22 } }
 Component {
     id: visC
