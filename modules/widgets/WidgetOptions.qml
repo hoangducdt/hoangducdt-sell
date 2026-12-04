@@ -26,7 +26,7 @@ ColumnLayout {
     property int sysHeld: 0               // SysInfo token (0 = not held)
     readonly property bool wantSys: visible && sel?.type === "usage"
     onWantSysChanged: {
-        if (wantSys && !sysHeld) sysHeld = SysInfo.acquire(null);
+        if (wantSys && !sysHeld) sysHeld = SysInfo.acquire(null, false);
         else if (!wantSys && sysHeld) { SysInfo.release(sysHeld); sysHeld = 0; }
     }
     Component.onDestruction: if (sysHeld) SysInfo.release(sysHeld)

@@ -39,7 +39,9 @@ Item {
 
     SystemClock {
         id: clock
-        precision: root.seconds ? SystemClock.Seconds : SystemClock.Minutes
+        // seconds redraw the whole bar window every second (~2 % CPU on two screens, audit 3 R5#1):
+        // not while nobody sees it (screens dimmed / off, the lock screen over it)
+        precision: root.seconds && !Idle.blanking && !ShellState.locked ? SystemClock.Seconds : SystemClock.Minutes
     }
 
     Loader {

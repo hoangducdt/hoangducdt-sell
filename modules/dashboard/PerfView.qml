@@ -18,7 +18,7 @@ ColumnLayout {
     readonly property bool want: visible && active
     property int held: 0                  // SysInfo token (0 = not held)
     function syncHold(): void {
-        if (want && !held) held = SysInfo.acquire(null);
+        if (want && !held) held = SysInfo.acquire(null, false);
         else if (!want && held) { SysInfo.release(held); held = 0; }
     }
     onWantChanged: syncHold()

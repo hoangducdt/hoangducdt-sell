@@ -9,9 +9,9 @@ const src = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 test("Idle exposes screensOff (the idle screen-off monitor fired)", () => {
   assert.match(src("services/Idle.qml"), /readonly property bool screensOff: offMon\.enabled && offMon\.isIdle/);
 });
-test("SysInfo's 2 s timer and nvidia-smi stream stop while the screens are off", () => {
+test("SysInfo's timer and nvidia-smi stream stop while the screens are off", () => {
   const s = src("services/SysInfo.qml");
-  assert.match(s, /interval: 2000\s+running: root\.users > 0 && !Idle\.screensOff/);
+  assert.match(s, /interval: Sys\.period\(root\.holders\)\s+running: root\.users > 0 && !Idle\.screensOff/);
   assert.match(s, /id: nvStream\s+running: root\.needGpu && Sys\.nvidiaStream\(root\.probe\) && !Idle\.screensOff/);
 });
 test("Locks' LED poll stops while the screens are off", () => {

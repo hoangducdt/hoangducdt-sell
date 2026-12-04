@@ -23,7 +23,7 @@ StyledRect {
     property int held: 0
     function sync(): void {
         if (held) { SysInfo.release(held); held = 0; }
-        if (shown) held = SysInfo.acquire(items);
+        if (shown) held = SysInfo.acquire(items, true);
     }
     onItemsChanged: sync()
     Component.onCompleted: sync()

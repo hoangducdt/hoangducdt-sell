@@ -67,9 +67,10 @@ Singleton {
     }
     property var disks: ({})
 
-    function acquire(keys: var): int {
+    // glance: only glanced at (bar chip, desktop widget) — read every 5 s unless a close user is on
+    function acquire(keys: var, glance: bool): int {
         const t = nextToken++;
-        const h = Object.assign({}, holders); h[t] = Sys.needsOf(keys ?? null); holders = h;
+        const h = Object.assign({}, holders); h[t] = Sys.needsOf(keys ?? null, !!glance); holders = h;
         if (users === 1) { mountsProc.running = true; tick = 0; }
         if (needGpu && !probe && !gpuProbe.running) gpuProbe.running = true;
         return t;
@@ -108,7 +109,7 @@ Singleton {
     FileView { id: amdTemp; path: root.probe?.amdTemp ?? ""; blockLoading: true; printErrors: false }
 
     Timer {
-        interval: 2000
+        interval: Sys.period(root.holders)
         running: root.users > 0 && !Idle.screensOff   // screens off (idle): nobody sees the gauges
         repeat: true
         triggeredOnStart: true

@@ -85,9 +85,9 @@ test("SysInfo runs a single df for every path (no sh loop)", () => {
 
 test("needsOf: only what the cells show is read (audit R5#5)", () => {
     const S = require("../lib/sysinfo.js");
-    assert.deepEqual(S.needsOf(["cpu", "ram"]), { gpu: false, temp: false, disk: false });
-    assert.deepEqual(S.needsOf(["vram", "disk:/mnt/D", "temp"]), { gpu: true, temp: true, disk: true });
-    assert.deepEqual(S.needsOf(null), { gpu: true, temp: true, disk: true });     // everything (the dashboard)
+    assert.deepEqual(S.needsOf(["cpu", "ram"]), { gpu: false, temp: false, disk: false, fast: true });
+    assert.deepEqual(S.needsOf(["vram", "disk:/mnt/D", "temp"]), { gpu: true, temp: true, disk: true, fast: true });
+    assert.deepEqual(S.needsOf(null), { gpu: true, temp: true, disk: true, fast: true });     // everything (the dashboard)
 });
 
 test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi exists", () => {
@@ -172,7 +172,7 @@ test("usageKeys: a CPU cell also asks for the CPU temperature", () => {
 
 test("UsageWidget acquires with usageKeys", () => {
     const s = require("node:fs").readFileSync(__dirname + "/../modules/widgets/UsageWidget.qml", "utf8");
-    assert.match(s, /SysInfo\.acquire\(Sys\.usageKeys\(cells\)\)/);
+    assert.match(s, /SysInfo\.acquire\(Sys\.usageKeys\(cells\), true\)/);
 });
 
 test("4.7.7: AMD — the dGPU (boot_vga 0) over the APU's, its own temperature; asleep → not read", () => {

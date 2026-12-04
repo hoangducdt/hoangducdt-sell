@@ -151,7 +151,7 @@ ColumnLayout {
         Segmented { options: [{ value: false, label: I18n.tr("24 giờ") }, { value: true, label: I18n.tr("12 giờ") }]; value: Theme.hour12; onPicked: v => Config.set("time.hour12", v) }
     }
     SettingRow {
-        icon: "avg_pace"; title: I18n.tr("Hiện giây")
+        icon: "avg_pace"; title: I18n.tr("Hiện giây"); description: I18n.tr("Bar được vẽ lại mỗi giây — tốn thêm khoảng 2 % CPU")
         StyledSwitch { checked: sc.get("clock.seconds", false); onToggled: sc.put("clock.seconds", checked) }
     }
     SettingRow {

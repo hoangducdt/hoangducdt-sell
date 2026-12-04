@@ -45,3 +45,19 @@ test("shell.qml selects the basic render loop", () => {
     const s = require("node:fs").readFileSync(__dirname + "/../shell.qml", "utf8");
     assert.match(s, /^\/\/@ pragma Env QSG_RENDER_LOOP=basic$/m);
 });
+
+test("bar clock: seconds only while someone can see them — not with the screens dimmed / off or locked (audit 3 R5#1)", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/bar/Clock.qml"), "utf8");
+    assert.match(src, /precision: root\.seconds && !Idle\.blanking && !ShellState\.locked \? SystemClock\.Seconds : SystemClock\.Minutes/);
+    assert.equal(require("../lib/defaults.js").DEFAULTS.bar.clock.seconds, false, "off by default (its cost is said in Settings)");
+});
+
+test("system readings: every 2 s while the Performance tab / a widget's settings is open, every 5 s for the bar chip and desktop widgets (audit 3 R5#1)", () => {
+    const S = require("../lib/sysinfo.js");
+    assert.equal(S.period({}), S.GLANCE_MS);
+    assert.equal(S.period({ 1: S.needsOf(["cpu"], true), 2: S.needsOf(null, true) }), 5000);
+    assert.equal(S.period({ 1: S.needsOf(["cpu"], true), 2: S.needsOf(null, false) }), 2000);
+    assert.match(src("modules/widgets/UsageWidget.qml"), /SysInfo\.acquire\([^;]*, true\)/);
+    assert.match(src("modules/bar/BarSysmon.qml"), /SysInfo\.acquire\(items, true\)/);
+    assert.match(src("services/SysInfo.qml"), /interval: Sys\.period\(root\.holders\)/);
+});
