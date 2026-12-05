@@ -1,0 +1,69 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import qs.theme
+import qs.services
+
+// Small bar pill: icon + label. Always filled so neighbouring chips look alike
+// (`active` = primary, otherwise a tonal surface pill).
+StyledRect {
+    id: root
+    // the screen of the bar this sits in ("" outside a bar: the common values)
+    readonly property string barScreen: QsWindow.window?.screen?.name ?? ""
+    readonly property var barS: Theme.barFor(root.barScreen)   // this screen's bar sizes (3.18.4)
+
+    property string icon
+    property string fallback: ""
+    property string text: ""
+    property bool active: false
+    property int maxTextWidth: 140
+    // vertical bar: a column (icon over a short label; the label only when it fits the bar)
+    property bool vertical: Theme.barVerticalFor(root.barScreen)
+    readonly property real thick: root.barS.height - Theme.padding.normal
+    readonly property bool textFits: !vertical || label.implicitWidth <= thick + Theme.padding.small
+    signal clicked(var mouse)
+
+    implicitHeight: vertical ? row.implicitHeight + Theme.padding.normal * 2 : thick
+    implicitWidth: vertical ? thick : row.implicitWidth + Theme.padding.normal * 2
+    radius: vertical ? Math.min(width, height) / 2 : Theme.rounding.full
+    color: active ? Theme.colors.m3primary : Theme.colors.m3surfaceContainerHighest
+
+    GridLayout {
+        id: row
+
+        anchors.centerIn: parent
+        flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
+        rows: root.vertical ? -1 : 1
+        columns: root.vertical ? 1 : -1
+        rowSpacing: 2
+        columnSpacing: Theme.spacing.small
+
+        MaterialIcon {
+            Layout.alignment: Qt.AlignCenter
+            icon: root.icon
+            fallback: root.fallback
+            fill: root.active ? 1 : 0
+            font.pixelSize: root.barS.iconSize
+            color: root.active ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface
+        }
+        StyledText {
+            id: label
+            Layout.alignment: Qt.AlignCenter
+            visible: root.text !== "" && root.textFits
+            Layout.maximumWidth: root.maxTextWidth
+            text: root.text
+            size: "small"
+            font.pixelSize: root.vertical ? Theme.fontSize.small - 1 : Theme.fontSize.small
+            font.weight: Font.DemiBold
+            color: root.active ? Theme.colors.m3onPrimary : Theme.colors.m3onSurfaceVariant
+        }
+    }
+
+    StateLayer {
+        color: root.active ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface
+        onActivated: m => {
+            Sounds.play("click");
+            root.clicked(m);
+        }
+    }
+}

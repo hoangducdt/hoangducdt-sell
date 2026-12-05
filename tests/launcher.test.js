@@ -1,0 +1,102 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const L = require("../lib/launcher.js");
+
+test("categoryOf maps freedesktop categories to launcher groups", () => {
+    assert.equal(L.categoryOf(["GTK", "Network", "WebBrowser"]), "internet");
+    assert.equal(L.categoryOf(["Development", "IDE"]), "dev");
+    assert.equal(L.categoryOf(["AudioVideo", "Player"]), "media");
+    assert.equal(L.categoryOf(["Game"]), "games");
+    assert.equal(L.categoryOf(["Settings", "System"]), "system");
+    assert.equal(L.categoryOf([]), "other");
+    assert.equal(L.categoryOf(undefined), "other");
+    assert.ok(L.CATEGORIES.every(c => c.id && c.label && c.icon));
+});
+
+test("parsePrefix picks the provider and the search term", () => {
+    assert.deepEqual(L.parsePrefix("fire"), { mode: "apps", term: "fire" });
+    assert.deepEqual(L.parsePrefix(">reload"), { mode: "commands", term: "reload" });
+    assert.deepEqual(L.parsePrefix(";abc"), { mode: "clipboard", term: "abc" });
+    assert.deepEqual(L.parsePrefix(":smile"), { mode: "emoji", term: "smile" });
+    assert.deepEqual(L.parsePrefix("#kitty"), { mode: "windows", term: "kitty" });
+    assert.deepEqual(L.parsePrefix("~forest"), { mode: "wallpapers", term: "forest" });
+    assert.deepEqual(L.parsePrefix("?qml layer"), { mode: "web", term: "qml layer" });
+    assert.deepEqual(L.parsePrefix("/"), { mode: "providers", term: "" });
+    assert.deepEqual(L.parsePrefix("/usr/bin"), { mode: "apps", term: "/usr/bin" });
+    assert.ok(L.PROVIDERS.every(p => p.prefix && p.label && p.icon));
+});
+
+test("recordLaunch keeps counts and a de-duplicated recent list", () => {
+    let s = L.normaliseUsage(null);
+    s = L.recordLaunch(s, "a", 1);
+    s = L.recordLaunch(s, "b", 2);
+    s = L.recordLaunch(s, "a", 3);
+    assert.equal(s.counts.a, 2);
+    assert.deepEqual(s.recent, ["a", "b"]);
+    for (let i = 0; i < 40; i++) s = L.recordLaunch(s, "x" + i, 10 + i);
+    assert.equal(s.recent.length, L.MAX_RECENT);
+    assert.equal(s.recent[0], "x39");
+});
+
+test("normaliseUsage migrates the old counts-only file", () => {
+    assert.deepEqual(L.normaliseUsage({ firefox: 3 }), { counts: { firefox: 3 }, recent: [] });
+    assert.deepEqual(L.normaliseUsage({ counts: { a: 1 }, recent: ["a"] }), { counts: { a: 1 }, recent: ["a"] });
+    assert.deepEqual(L.normaliseUsage("junk"), { counts: {}, recent: [] });
+});
+
+test("webUrl encodes the query for each engine; unknown falls back to the first", () => {
+    assert.equal(L.webUrl("duckduckgo", "a b&c"), "https://duckduckgo.com/?q=a%20b%26c");
+    assert.equal(L.webUrl("archwiki", "niri"), "https://wiki.archlinux.org/index.php?search=niri");
+    assert.equal(L.webUrl("nope", "x"), L.webUrl(L.ENGINES[0].id, "x"));
+    assert.ok(L.ENGINES.every(e => e.id && e.label && e.url.includes("%s")));
+});
+
+test("togglePin adds at the end or removes", () => {
+    assert.deepEqual(L.togglePin(["a"], "b"), ["a", "b"]);
+    assert.deepEqual(L.togglePin(["a", "b"], "a"), ["b"]);
+    assert.deepEqual(L.togglePin(undefined, "a"), ["a"]);
+});
+
+test("terminalArgv wraps a command for the chosen terminal", () => {
+    assert.deepEqual(L.terminalArgv("kitty", ["htop"]), ["kitty", "-e", "htop"]);
+    assert.deepEqual(L.terminalArgv("foot", ["nvim", "a b"]), ["foot", "nvim", "a b"]);
+    assert.deepEqual(L.terminalArgv("gnome-terminal", ["top"]), ["gnome-terminal", "--", "top"]);
+    assert.deepEqual(L.terminalArgv("", ["top"]), ["kitty", "-e", "top"]);
+});
+
+test("gridMove navigates a grid with wrap-free clamping", () => {
+    assert.equal(L.gridMove(0, 6, 20, "right"), 1);
+    assert.equal(L.gridMove(5, 6, 20, "right"), 6);
+    assert.equal(L.gridMove(0, 6, 20, "left"), 0);
+    assert.equal(L.gridMove(2, 6, 20, "down"), 8);
+    assert.equal(L.gridMove(17, 6, 20, "down"), 19);
+    assert.equal(L.gridMove(3, 6, 20, "up"), 3);
+    assert.equal(L.gridMove(9, 6, 20, "up"), 3);
+});
+
+test("review: shellJoin quotes arguments safely", () => {
+    assert.equal(L.shellJoin(["code", "--new-window"]), "code --new-window");
+    assert.equal(L.shellJoin(["sh", "-c", "a b"]), "sh -c 'a b'");
+    assert.equal(L.shellJoin(["echo", "it's"]), "echo 'it'\\''s'");
+});
+
+// 4.7.9.2: general.terminal and launcher.terminal did the same job → one key (general.terminal);
+// a config that only set the old launcher.terminal keeps its terminal.
+test("terminalOf: the user's general.terminal, else the old launcher.terminal, else kitty", () => {
+    const L = require("../lib/launcher.js");
+    assert.equal(L.terminalOf({}), "kitty");
+    assert.equal(L.terminalOf(null), "kitty");
+    assert.equal(L.terminalOf({ launcher: { terminal: "foot" } }), "foot");
+    assert.equal(L.terminalOf({ general: { terminal: "wezterm" }, launcher: { terminal: "foot" } }), "wezterm");
+    assert.equal(L.terminalOf({ general: { terminal: "  " }, launcher: { terminal: "foot" } }), "foot");
+    assert.equal(L.terminalOf({ general: { terminal: 3 } }), "kitty");
+    assert.equal(L.terminalOf({ general: { terminal: " alacritty " } }), "alacritty");
+});
+
+test("enterPick: Enter in the app picker takes the one match, an exact app-id, or the typed id when nothing matches", () => {
+  assert.equal(L.enterPick("btop", ["btop"]), "btop");                       // the only match
+  assert.equal(L.enterPick("  Firefox ", ["firefox", "firefox-dev"]), "firefox"); // exact id (case, spaces)
+  assert.equal(L.enterPick("fire", ["firefox", "firefox-dev"]), "");          // ambiguous: keep filtering
+  assert.equal(L.enterPick("my.app", []), "my.app");                          // no match: the typed id
+  assert.equal(L.enterPick("   ", []), "");
+});

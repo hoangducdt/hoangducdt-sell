@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Login screen theme (SDDM) "hoangducdt".
+#   sddm-install.sh stage <dir> <theme.conf.user text> <background file|""> <copied name|"">
+#       (user) copies sddm/hoangducdt into <dir> with the settings + background — what the
+#       greeter will see; also what the preview (--test-mode) runs on.
+#   sddm-install.sh preview <dir>        (user) sddm-greeter-qt6 --test-mode on a staged theme
+#   sddm-install.sh install <dir> <0|1>  (root, via pkexec) copies a staged theme to
+#       /usr/share/sddm/themes/hoangducdt and selects it in /etc/sddm.conf.d/hoangducdt.conf
+#       (1 = also turn on the Qt virtual keyboard input method). Other themes are not touched.
+#   sddm-install.sh restore              (root) removes both → SDDM uses the previous theme again
+#   sddm-install.sh status               SDDM config files in read order + flags (lib/sddm.js parseStatus)
+# SDDM_THEMES_DIR / SDDM_CONF_DIR / SDDM_MAIN_CONF / SDDM_LIB_CONF_DIR override the system
+# paths (tests only; pkexec drops the environment, so the real install always uses them).
+set -euo pipefail
+
+THEME=hoangducdt
+THEMES_DIR=${SDDM_THEMES_DIR:-/usr/share/sddm/themes}
+CONF_DIR=${SDDM_CONF_DIR:-/etc/sddm.conf.d}
+MAIN_CONF=${SDDM_MAIN_CONF:-/etc/sddm.conf}
+LIB_CONF_DIR=${SDDM_LIB_CONF_DIR:-/usr/lib/sddm/sddm.conf.d}
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/sddm/$THEME"
+die() { echo "sddm-install: $*" >&2; exit 1; }
+
+# Read a folder the user controls AS THE USER (audit 3 R2#1/R2#2): root following the user's paths
+# could be made to copy any file (a subfolder or file swapped for a symlink mid-copy) and install it
+# world-readable. tar -c runs with the caller's uid; root only unpacks the stream into its own
+# folder (links / special files in it are checked or skipped afterwards). Same function in
+# sddm-install.sh and plymouth-video.sh (standalone root helpers). SELL_TEST_EUID: tests only
+# (pkexec and sudo drop the environment).
+copy_as_caller() {
+    local src=$1 dst=$2 uid gid
+    uid=${PKEXEC_UID:-${SUDO_UID:-$(stat -c %u -- "$src")}}
+    mkdir -p -- "$dst"
+    if [ "${SELL_TEST_EUID:-$(id -u)}" = 0 ] && [ "$uid" != 0 ]; then
+        gid=$(getent passwd "$uid" | cut -d: -f4 || true); gid=${gid:-$(stat -c %g -- "$src")}
+        setpriv --reuid="$uid" --regid="$gid" --clear-groups -- tar -C "$src" -cf - .
+    else
+        tar -C "$src" -cf - .
+    fi | tar -C "$dst" -xf - --no-same-owner --no-same-permissions
+}
+
+is_staged() { [ -f "$1/Main.qml" ] && [ -f "$1/metadata.desktop" ] && grep -q '^MainScript=Main.qml' "$1/metadata.desktop"; }
+
+case "${1:-}" in
+stage)
+    dir=${2:?dir}; conf=${3-}; bg=${4-}; name=${5-}
+    [ "$(basename "$dir")" = "$THEME" ] || die "stage dir must end in /$THEME"
+    rm -rf -- "$dir"
+    mkdir -p -- "$(dirname "$dir")"
+    cp -r -- "$SRC" "$dir"
+    printf '%s' "$conf" > "$dir/theme.conf.user"
+    if [ -n "$bg" ]; then
+        [ -f "$bg" ] || die "background not found: $bg"
+        case "$name" in background.[A-Za-z0-9]*) ;; *) die "bad background name: $name" ;; esac
+        cp -- "$bg" "$dir/$name"
+    fi
+    # The greeter runs as the sddm user: a font installed only in this user's home is invisible
+    # to it, so the file goes into the theme (Main.qml loads it with a FontLoader).
+    family=$(sed -n 's/^font="\(.*\)"$/\1/p' "$dir/theme.conf.user" | head -n1)
+    if [ -n "$family" ]; then
+        # fc-match always answers with something: copy only when it is the family asked for
+        got=$("${SDDM_FC_MATCH:-fc-match}" -f '%{family}' "$family" 2>/dev/null || true)
+        case ",$got," in *",$family,"*) ff=$("${SDDM_FC_MATCH:-fc-match}" -f '%{file}' "$family" 2>/dev/null || true) ;; *) ff="" ;; esac
+        case "$ff" in
+            "$HOME"/*.ttf|"$HOME"/*.otf|"$HOME"/*.TTF|"$HOME"/*.OTF)
+                ext=${ff##*.}; ext=$(printf '%s' "$ext" | tr 'A-Z' 'a-z')
+                if [ -f "$ff" ] && cp -- "$ff" "$dir/font.$ext"; then printf 'fontFile="font.%s"\n' "$ext" >> "$dir/theme.conf.user"; fi ;;
+        esac
+    fi
+    ;;
+preview)
+    dir=${2:?dir}
+    is_staged "$dir" || die "not a staged theme: $dir"
+    # never left behind: closes itself after 10 min. ✕ / Esc in the theme: the greeter connects
+    # nothing to Qt.quit(), so the theme logs "sell-preview: close" (the greeter logs to the
+    # journal) and the follower below ends it (no journal: only the 10 min)
+    timeout 600 sddm-greeter-qt6 --test-mode --theme "$dir" & g=$!
+    j=""
+    if command -v journalctl >/dev/null; then
+        exec 3< <(exec journalctl --user -f -n0 -o cat SYSLOG_IDENTIFIER=sddm-greeter-qt6)
+        j=$!
+        { grep -qm1 -F 'sell-preview: close' <&3 && kill "$g" 2>/dev/null; } &
+        exec 3<&-
+    fi
+    # the greeter gone (✕, timeout, Settings stopping this): the follower too (grep then sees EOF)
+    stop() { kill "$g" 2>/dev/null || true; [ -z "$j" ] || kill "$j" 2>/dev/null || true; }
+    trap stop EXIT
+    trap 'exit 143' TERM INT
+    wait "$g" || true
+    ;;
+install)
+    dir=${2:?dir}; vkb=${3:-0}
+    [ -L "$dir" ] && die "stage dir is a symlink: $dir"
+    is_staged "$dir" || die "not a staged theme: $dir"
+    # no link inside: the installed theme would point back at a file the user can still change
+    # (the greeter runs its QML) — checked here to fail early, and again on the copy below
+    [ -z "$(find "$dir" ! -type f ! -type d -print -quit)" ] || die "symlink or special file in the stage (only files and folders): $dir"
+    # a theme staged for the preview refuses every login: never install one
+    grep -q '^preview="\?true' "$dir/theme.conf.user" 2>/dev/null && die "staged for the preview, not for install: $dir"
+    mkdir -p -- "$THEMES_DIR" "$CONF_DIR"
+    tmp="$THEMES_DIR/.$THEME.new"
+    rm -rf -- "$tmp"
+    # (a copy that fails half-way — the stage changed while read — leaves nothing behind)
+    copy_as_caller "$dir" "$tmp" || { rm -rf -- "$tmp"; die "stage changed while copying: $dir"; }
+    # the checks above ran on the user's folder, which they can still change: the root-owned copy
+    # is what gets installed, so it is checked again — only files and folders (no link swapped in
+    # meanwhile, no FIFO/device), still a staged theme, not one staged for the preview
+    bad() { rm -rf -- "$tmp"; die "$1"; }
+    [ -d "$tmp" ] && ! [ -L "$tmp" ] || bad "stage dir changed while copying: $dir"
+    [ -z "$(find "$tmp" ! -type f ! -type d -print -quit)" ] || bad "symlink or special file in the stage (only files and folders): $dir"
+    is_staged "$tmp" || bad "not a staged theme: $dir"
+    grep -q '^preview="\?true' "$tmp/theme.conf.user" 2>/dev/null && bad "staged for the preview, not for install: $dir"
+    chmod -R u=rwX,go=rX -- "$tmp"
+    rm -rf -- "${THEMES_DIR:?}/$THEME"
+    mv -- "$tmp" "$THEMES_DIR/$THEME"
+    {
+        echo "# Written by Hoàng Đức Sell (Settings → Login). Delete this file to go back to the previous theme."
+        echo "[Theme]"
+        echo "Current=$THEME"
+        if [ "$vkb" = 1 ]; then printf '\n[General]\nInputMethod=qtvirtualkeyboard\n'; fi
+    } > "$CONF_DIR/$THEME.conf"
+    chmod 644 -- "$CONF_DIR/$THEME.conf"
+    ;;
+restore)
+    rm -f -- "$CONF_DIR/$THEME.conf"
+    rm -rf -- "${THEMES_DIR:?}/$THEME"
+    ;;
+status)
+    # SDDM reads /usr/lib/sddm/sddm.conf.d/*, then /etc/sddm.conf.d/*, then /etc/sddm.conf; last wins.
+    for f in "$LIB_CONF_DIR"/*.conf "$CONF_DIR"/*.conf "$MAIN_CONF"; do
+        [ -f "$f" ] && [ -r "$f" ] || continue
+        printf 'file\t%s\n' "$f"; cat -- "$f"; echo
+    done
+    [ -f "$THEMES_DIR/$THEME/Main.qml" ] && printf 'flag\tinstalled\n'
+    [ -d /usr/lib/qt6/qml/QtQuick/VirtualKeyboard ] && printf 'flag\tvkb\n'
+    true
+    ;;
+*) sed -n '2,13p' "$0"; exit 2 ;;
+esac

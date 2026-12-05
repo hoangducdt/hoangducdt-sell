@@ -1,0 +1,142 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.config
+import "../lib/wallpaper.js" as W
+import "../lib/period.js" as P
+import "../lib/proc.js" as Proc
+
+// Wallpaper library + current selection. State persists in ~/.local/state/hoangducdt/wallpaper.json.
+Singleton {
+    id: root
+
+    // JSON key so `find` only re-runs when the directory list really changes.
+    readonly property string dirsKey: JSON.stringify(Config.get("wallpaper.dirs", []).map(d => d.replace(/^~(?=\/|$)/, Paths.home)))
+    readonly property var dirs: JSON.parse(dirsKey)
+    property var files: []
+    property var folded: ({}) // path → folded base name, for fast search
+    property bool hasMpvpaper: false
+    property bool mpvProbed: false          // the check below has returned
+    property string current: ""
+    property var favorites: []
+    property var history: []
+    property var shown: []
+    property bool stateLoaded: false
+    readonly property string currentKind: W.kind(current) ?? ""
+
+    signal changed(string path)
+
+    // For external callers (IPC): only accept existing files.
+    function trySet(path: string): void {
+        if (!path || W.kind(path) === null) return;
+        checker.command = ["test", "-f", path];
+        checker.target = path;
+        checker.running = true;
+    }
+    // Per-screen overrides ({ screenName: path }); screens without one show `current`.
+    property var perScreen: ({})
+    // per-screen playback state reported by Background (IPC: wallpaper status)
+    property var playback: ({})
+    function reportPlayback(screenName: string, st: var): void { const p = Object.assign({}, playback); p[screenName] = st; playback = p; }
+    function currentFor(screenName: string): string { return W.currentFor({ current: current, perScreen: perScreen }, screenName, Config.screenKey(screenName), Config.screenIds[screenName] ?? ""); }
+    function kindFor(screenName: string): string { return W.kind(currentFor(screenName)) ?? ""; }
+    function set(path: string, screens: var): void {
+        if (!path || W.kind(path) === null) return;
+        const names = Quickshell.screens.map(s => s.name);
+        const st = W.applyTo({ current: current, perScreen: perScreen }, path, screens ?? [], names, Config.screenKeys(names));
+        perScreen = st.perScreen;
+        current = st.current;
+        history = W.pushHistory(history, path, 50);
+        save();
+        changed(path);
+    }
+    function toggleFavorite(path: string): void {
+        favorites = favorites.indexOf(path) >= 0 ? favorites.filter(p => p !== path) : favorites.concat([path]);
+        save();
+    }
+    function isFavorite(path: string): bool {
+        return favorites.indexOf(path) >= 0;
+    }
+    function next(): void {
+        const r = W.nextRotation(files, shown, Math.random);
+        if (!r.pick) return;
+        shown = r.shown;
+        set(r.pick);
+    }
+    function refresh(): void {
+        if (dirs.length === 0) { files = []; return; }
+        const args = ["find", "-L", ...dirs, "-maxdepth", "3", "-type", "f", "("];
+        const exts = W.IMAGE_EXT.concat(W.VIDEO_EXT);
+        exts.forEach((e, i) => {
+            if (i > 0) args.push("-o");
+            args.push("-iname", "*." + e);
+        });
+        args.push(")");
+        lister.command = Proc.run(args);
+        lister.running = true;
+    }
+    function save(): void {
+        if (!stateLoaded) return; // never overwrite favourites/history we haven't read yet
+        stateFile.setText(JSON.stringify({ current, perScreen, favorites, history, shown }, null, 1));
+    }
+
+    onDirsKeyChanged: refresh()
+    Component.onCompleted: refresh()
+
+    Process {
+        id: checker
+        property string target: ""
+        onExited: code => { if (code === 0) root.set(target); }
+    }
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v mpvpaper"]
+        onExited: code => { root.hasMpvpaper = code === 0; root.mpvProbed = true; }
+    }
+
+    Process {
+        id: lister
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const list = text.split("\n").filter(l => l.length > 0).sort((a, b) => a.localeCompare(b));
+                const f = {};
+                for (const p of list) f[p] = W.fold(W.baseName(p));
+                root.folded = f;
+                root.files = list;
+            }
+        }
+    }
+
+    FileView {
+        id: stateFile
+
+        path: Paths.stateDir + "/wallpaper.json"
+        printErrors: false
+        atomicWrites: true
+        onLoaded: {
+            try {
+                const d = JSON.parse(text());
+                root.current = typeof d.current === "string" ? d.current : "";
+                root.perScreen = d.perScreen && typeof d.perScreen === "object" ? d.perScreen : {};
+                root.favorites = Array.isArray(d.favorites) ? d.favorites : [];
+                root.history = Array.isArray(d.history) ? d.history : [];
+                root.shown = Array.isArray(d.shown) ? d.shown : [];
+                root.stateLoaded = true;
+            } catch (e) {
+                // Leave stateLoaded false: don't overwrite a file we couldn't parse.
+                console.warn("[sell] wallpaper.json lỗi, không ghi đè:", e);
+            }
+        }
+        onLoadFailed: root.stateLoaded = true
+    }
+
+    // Auto rotation
+    Timer {
+        running: root.stateLoaded && Config.get("wallpaper.rotate.enabled", false)
+        repeat: true
+        interval: P.periodMs(Config.get("wallpaper.rotate.minutes", 30), 60000, 30, 1, 10080)
+        onTriggered: root.next()
+    }
+}

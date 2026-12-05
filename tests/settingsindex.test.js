@@ -1,0 +1,45 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const I = require("../lib/settingsindex.js");
+const gen = require("../scripts/gen-settings-index.js");
+
+test("committed index is up to date with the settings pages", () => {
+    assert.deepEqual(I.ENTRIES, gen.build(), "run: node scripts/gen-settings-index.js");
+});
+
+test("index covers every page and known rows", () => {
+    const pages = new Set(I.ENTRIES.map(e => e.page));
+    for (const p of ["Chung", "Thanh trạng thái", "Âm thanh", "Thông báo & Nguồn", "Công cụ dòng lệnh", "Trợ lý AI"]) assert.ok(pages.has(p), p);
+    assert.ok(I.ENTRIES.some(e => e.title === "Âm báo" && e.page === "Thông báo & Nguồn"));
+});
+
+test("search ignores diacritics/case, ranks title matches first, matches page names", () => {
+    const r = I.search("am bao");
+    assert.equal(r[0].title, "Âm báo");
+    assert.ok(I.search("TỰ ẨN").some(e => e.title === "Tự ẩn bar"));
+    assert.ok(I.search("launcher").every((e, i, a) => i === 0 || !(a[i - 1].score < e.score)));
+    assert.deepEqual(I.search(""), []);
+});
+
+test("review: search also matches the translated title/desc/page (English UI)", () => {
+    const I = require("../lib/settingsindex.js"), T = require("../lib/i18n.js");
+    const en = s => T.tr(s, "en");
+    const r = I.search("wallpaper", en);
+    assert.ok(r.length > 0, "English word finds settings");
+    assert.ok(r.some(e => e.page === "Hình nền"));
+    assert.ok(I.search("hình nền").length > 0, "Vietnamese still works without tr");
+    assert.ok(I.search("hình nền", en).length > 0, "Vietnamese still works with tr");
+});
+
+test("pages embedded in a page (window rules, animations) are indexed under it", () => {
+    const e = gen.build();
+    assert.ok(e.some(x => x.title === "Quy tắc cửa sổ" && x.page === "Cửa sổ"));
+    assert.ok(e.some(x => x.title === "Tắt mọi hiệu ứng" && x.page === "Cửa sổ" && x.section === "Hiệu ứng"));
+});
+
+test("the visual niri options (layout / misc schema rows) are searchable under their page", () => {
+  const e = gen.build();
+  assert.ok(e.some(x => x.title === "Bóng đổ cửa sổ" && x.page === "Cửa sổ" && x.section === "Bố cục niri: thêm"));
+  assert.ok(e.some(x => x.title === "Biến môi trường" && x.section === "Cấu hình niri: khác"));
+  assert.ok(e.some(x => x.title === "Ẩn con trỏ khi gõ phím" && x.desc === "Hiện lại khi di chuột"));
+});

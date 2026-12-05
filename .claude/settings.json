@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "command -v node >/dev/null 2>&1 || { echo '[git-guard] node not found: commits are not checked' >&2; exit 2; }; node \"$CLAUDE_PROJECT_DIR/scripts/git-guard.js\" session", "timeout": 20 }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "command -v node >/dev/null 2>&1 || { echo '[git-guard] node not found: git-guard cannot check this command' >&2; exit 2; }; node \"$CLAUDE_PROJECT_DIR/scripts/git-guard.js\" pretool", "timeout": 20 }
+        ]
+      }
+    ]
+  }
+}

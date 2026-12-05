@@ -1,0 +1,293 @@
+//@ pragma UseQApplication
+//@ pragma Env QS_NO_RELOAD_POPUP=1
+//@ pragma Env QSG_RENDER_LOOP=basic
+// (niri answers a still surface's frame callback about once a second: with Qt's 100 ms timeout every
+// window went unexposed and redrew each second — audit 4 R5#P1, tests/gpuidle.test.js)
+//@ pragma Env QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=5000
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.config
+import qs.services
+import "modules/ai"
+import "modules/background"
+import "modules/bar"
+import "modules/lock"
+import "modules/dashboard"
+import "modules/desktop"
+import "modules/dock"
+import "modules/widgets"
+import "modules/colorpick"
+import "modules/notifications"
+import "modules/outside"
+import "modules/launcher"
+import "modules/network"
+import "modules/osd"
+import "modules/polkit"
+import "modules/bluetooth"
+import "modules/cheatsheet"
+import "modules/tray"
+import "modules/corners"
+import "modules/switcher"
+import "modules/quickactions"
+import "modules/session"
+import "modules/settings"
+import "modules/syspanel"
+import "modules/wallpaper"
+import "lib/styles.js" as Styles
+import "lib/ipcset.js" as IpcSet
+import "lib/defaults.js" as Defaults
+
+ShellRoot {
+    Component.onCompleted: {
+        ThemeExport.init();
+        Clipboard.refresh();
+        // Instantiate background services.
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed];
+    }
+
+    Background {}
+    WidgetHost {}
+    WidgetEditor {}
+    ColorPickOverlay {}
+    Bar {}
+    Dock {}
+    Toasts {}
+    Osd {}
+    WallpaperPicker {}
+    Launcher {}
+    Dashboard {}
+    TrayDrawer {}
+    Corners {}
+    Switcher { id: switcher }
+    DockMenu {}
+    DesktopMenu {}
+    QuickActions {}
+    AiPanel {}
+    SystemPanel {}
+    NetworkPopup {}
+    SessionMenu {}
+    Cheatsheet {}
+    PolkitDialog {}
+    PairDialog {}
+    SettingsWindow {}
+    OutsideClick {}
+    Lock { id: lockScreen }
+
+    IpcHandler {
+        target: "audio"
+        function up(): void { Audio.up(); }
+        function down(): void { Audio.down(); }
+        function mute(): void { Audio.toggleMute(); }
+        function micMute(): void { Audio.toggleMicMute(); }
+        function nextOutput(): void { Audio.cycleOutput(1); }
+        function prevOutput(): void { Audio.cycleOutput(-1); }
+        function set(percent: int): void { Audio.setVolume(percent / 100); }
+    }
+
+    IpcHandler {
+        target: "media"
+        function playPause(): void { Media.playPause(); }
+        function next(): void { Media.next(); }
+        function prev(): void { Media.prev(); }
+    }
+
+    IpcHandler {
+        target: "wallpaper"
+        function set(path: string): void { Wallpaper.trySet(path); }
+        function next(): void { Wallpaper.next(); }
+        function current(): string { return Wallpaper.current; }
+        // video playback resolution, same path as the picker's chips: screens "DP-1,DP-3" or "" (all); value JSON (null/"auto"/720/…/"source")
+        function resolution(screens: string, value: string): void { ScaledVideos.setChoice(screens ? screens.split(",") : [], JSON.parse(value)); }
+        // debug: per screen the file, what mpvpaper plays, whether it runs, whether the still frame covers it
+        function status(): string { return JSON.stringify({ playback: Wallpaper.playback, scaled: { choice: ScaledVideos.choice, working: ScaledVideos.working, queue: ScaledVideos.queue.length, failed: Object.keys(ScaledVideos.done).filter(k => ScaledVideos.done[k] === false) } }); }
+        function toggle(): void { ShellState.toggle("wallpaper", ""); }
+    }
+
+    IpcHandler {
+        target: "launcher"
+        function toggle(): void { ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher(""); }
+        function open(prefix: string): void { ShellState.openLauncher(prefix); }
+    }
+
+    IpcHandler {
+        target: "clipboard"
+        function toggle(): void { ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher(";"); }
+    }
+
+    IpcHandler {
+        target: "brightness"
+        // Applies to every external monitor (DDC/CI).
+        // The focused screen (a laptop panel's backlight or a DDC monitor); every screen when the
+        // focused one can't be set; brightnessctl as the last resort when nothing was found.
+        function up(): void { Brightness.stepKey(5); }
+        function down(): void { Brightness.stepKey(-5); }
+        function set(percent: int): void { Brightness.setAll(percent); }
+    }
+
+    IpcHandler {
+        target: "screenshot"
+        function region(): void { Screenshot.region(); }
+        function screen(): void { Screenshot.screen(); }
+        function window(): void { Screenshot.window(); }
+        function color(): void { Screenshot.pickColor(); }
+        function qr(): void { Screenshot.scan("qr"); }
+        function ocr(): void { Screenshot.scan("ocr"); }
+    }
+
+    IpcHandler {
+        target: "session"
+        function toggle(): void { ShellState.toggle("session", ""); }
+    }
+
+    IpcHandler {
+        target: "powertimer"
+        // set <poweroff|reboot|lock|suspend> <minutes> · pause · resume · cancel · status · open (the Quick tools tab)
+        function set(action: string, minutes: string): string { return PowerTimer.set(action, parseFloat(minutes)) ? "ok" : "bad action or minutes (1…1440)"; }
+        function cancel(): void { PowerTimer.cancel(); }
+        function pause(): void { PowerTimer.pause(); }
+        function resume(): void { PowerTimer.resume(); }
+        // Quick tools open on the power timer tab
+        function open(): void { ShellState.quickPower = true; if (ShellState.openPanel !== "quickactions") ShellState.toggle("quickactions", ""); }
+        function status(): string { return JSON.stringify({ plan: PowerTimer.plan, remaining: PowerTimer.remaining }); }
+    }
+
+    IpcHandler {
+        target: "bootsplash"
+        // video boot splash: build frames (no root); installing needs the Settings button (polkit)
+        function build(): void { BootSplash.build(); }
+        function status(): string { return JSON.stringify({ current: BootSplash.current, themes: BootSplash.themes.map(t => t.name + ":" + t.frames.length), busy: BootSplash.busy, built: BootSplash.builtFrames.length, mb: BootSplash.builtMB, message: BootSplash.message }); }
+    }
+
+    IpcHandler {
+        target: "login"
+        // SDDM login theme: preview (greeter --test-mode) and status; installing needs the Settings button (polkit)
+        function preview(): void { LoginTheme.preview(); }
+        function status(): string { return JSON.stringify({ current: LoginTheme.current, installed: LoginTheme.installed, ours: LoginTheme.ours, vkb: LoginTheme.vkbAvailable, busy: LoginTheme.busy, message: LoginTheme.message }); }
+    }
+
+    IpcHandler {
+        target: "nightlight"
+        function toggle(): void { NightLight.toggle(); }
+    }
+
+    IpcHandler {
+        target: "gamemode"
+        function toggle(): void { GameMode.toggle(); }
+        function status(): string { return JSON.stringify({ active: GameMode.active, state: GameMode.state }); }
+    }
+
+    IpcHandler {
+        target: "idle"
+        function toggleCaffeine(): void { Idle.caffeine = !Idle.caffeine; }
+    }
+
+    IpcHandler {
+        target: "notifs"
+        function toggleDnd(): void { Notifs.toggleDnd(); }
+        function clear(): void { Notifs.clear(); }
+    }
+
+    IpcHandler {
+        target: "lock"
+        function lock(): void { ShellState.lock(); }
+        // the lock screen in a normal window, without locking (Esc closes)
+        function preview(): void { lockScreen.togglePreview(); }   // (ignored while locked)
+        function edit(): void { lockScreen.editLayout(); }          // the preview with the widget editor
+    }
+
+    IpcHandler {
+        target: "widgets"
+        function edit(): void {
+            const out = Niri.workspaces.find(w => w.is_focused)?.output ?? (Quickshell.screens[0]?.name ?? "");
+            Widgets.editing ? Widgets.stopEdit() : Widgets.startEdit(out);
+        }
+        // select the first widget of a type (while editing): "clock", "visualiser", …
+        function select(type: string): string {
+            const w = Widgets.list.find(x => x.type === type);
+            if (!w) return "none";
+            Widgets.selected = w.id;
+            return w.id;
+        }
+    }
+
+    IpcHandler {
+        target: "switcher"
+        function next(): void { switcher.step(1); }
+        function prev(): void { switcher.step(-1); }
+    }
+
+    IpcHandler {
+        target: "record"
+        function toggle(): void { Recorder.toggle("screen"); }
+        function region(): void { Recorder.toggle("region"); }
+        function stop(): void { Recorder.stop(); }
+    }
+
+    IpcHandler {
+        target: "eq"
+        function toggle(): void { Equalizer.setEnabled(!Equalizer.enabled); }
+        function enable(on: bool): void { Equalizer.setEnabled(on); }
+        function preset(name: string): void { Equalizer.applyPreset(name); }
+        function status(): string { return JSON.stringify({ enabled: Equalizer.enabled, preset: Equalizer.preset, target: Equalizer.target, gains: Equalizer.gains }); }
+    }
+
+    IpcHandler {
+        target: "shell"
+        function reload(): void { Quickshell.reload(false); }
+        // Debug: which panel is open (qs -c hoangducdt ipc call shell state)
+        function state(): string { return JSON.stringify({ openPanel: ShellState.openPanel, settingsOpen: ShellState.settingsOpen, syspanelPage: ShellState.syspanelPage, openedByHover: ShellState.openedByHover, barHovers: ShellState.barHovers, panelHovers: ShellState.panelHovers }); }
+        function syspanel(page: string): void { ShellState.openSyspanel(page); }
+        function network(mode: string): void { ShellState.openNetwork(mode); }
+        function ai(): void { ShellState.toggle("ai", ""); }
+        function voice(): void { Voice.toggle(); }   // start/stop voice input (the AI panel types what you said)
+        // ask the AI panel (current chat, current provider) and show it
+        function aiAsk(text: string): string {
+            if (text.startsWith("/") && Ai.runSlash(text)) return "ok";   // /new, /cwd …
+            if (Ai.streaming) return "busy";
+            if (ShellState.openPanel !== "ai") ShellState.toggle("ai", "");
+            Ai.send(text, undefined);   // (keeps @files the user queued)
+            return "ok";
+        }
+        function trayMenu(index: int): void { ShellState.trayMenuRequested(index); }
+        function settings(): void { ShellState.settingsOpen = !ShellState.settingsOpen; }
+        function settingsSearch(q: string): void { ShellState.settingsQuery = q; ShellState.settingsOpen = true; }
+        function settingsPage(label: string): void { ShellState.settingsPage = label; ShellState.settingsOpen = true; }
+        function dashboard(): void { ShellState.toggle("dashboard", ""); }
+        function quickactions(): void { ShellState.toggle("quickactions", ""); }
+        // ("settings" is not a panel: the Settings drawer has its own flag — as a panel name it left a
+        // phantom openPanel that made the next hover-opened panel count as pinned)
+        function toggle(panel: string): void {
+            if (panel === "settings") ShellState.settingsOpen = !ShellState.settingsOpen;
+            else if (panel === "syspanel") ShellState.openSyspanel("main");
+            else ShellState.toggle(panel, "");
+        }
+    }
+
+    IpcHandler {
+        target: "config"
+        // value is JSON, e.g.: qs -c hoangducdt ipc call config set bar.workspaces.face '"pacman"'
+        // (one argument: quote JSON with spaces; a list needs a leading space, qs splits "[…" — lib/ipcset.js)
+        function set(path: string, value: string): string {
+            const r = IpcSet.parseValue(value, Config.get(path, null));
+            if (!r.ok) return r.error;
+            const bad = IpcSet.checkKey(path, r.value, Defaults.DEFAULTS);
+            if (bad) return bad;
+            Config.set(path, r.value);
+            return "ok";
+        }
+        function get(path: string): string { return JSON.stringify(Config.get(path, null)); }
+    }
+
+    IpcHandler {
+        target: "theme"
+        function setStyle(name: string): string {
+            if (Styles.names().indexOf(name) < 0)
+                return "unknown style; choose: " + Styles.names().join(", ");
+            Config.set("appearance.style", name);
+            return "ok";
+        }
+        function setMode(mode: string): void { Config.set("appearance.mode", mode === "light" ? "light" : "dark"); }
+        function styles(): string { return Styles.names().join(", "); }
+    }
+}

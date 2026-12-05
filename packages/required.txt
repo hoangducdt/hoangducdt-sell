@@ -1,0 +1,52 @@
+# sell — gói bắt buộc (repo CachyOS / Arch chính thức). Một gói mỗi dòng; '#' là chú thích.
+quickshell
+qt6-multimedia            # video nền, âm thanh giao diện
+qt6-5compat
+qt6-imageformats          # webp, avif…
+qt6-svg
+niri
+pacman-contrib          # checkupdates: the pending-updates count (services/Updates.qml)
+diffutils                 # cmp: scripts/install.sh so trợ giúp root với bản trong repo
+kitty                     # terminal duy nhất (TERMINAL=kitty)
+matugen                   # màu theo hình nền
+cliphist
+wl-clipboard
+grim
+slurp
+cava                      # sóng nhạc
+ffmpeg
+ffmpegthumbnailer
+mpvpaper                  # hình nền video
+libqalculate              # máy tính trong launcher
+networkmanager
+iw                        # đếm thiết bị nối vào điểm phát Wi-Fi (lib/hotspot.js)
+bluez                     # dịch vụ Bluetooth
+bluez-utils
+libsecret                 # khoá API (secret-tool)
+gnome-keyring             # nơi giữ khoá API (Secret Service)
+brightnessctl
+ddcutil                   # độ sáng màn hình ngoài
+wlsunset                  # đèn đêm
+libnotify
+power-profiles-daemon
+upower                    # pin, chế độ nguồn
+lm_sensors
+pipewire
+pipewire-pulse            # pactl (ghi âm giọng nói), ứng dụng PulseAudio
+wireplumber               # quản lý thiết bị âm thanh (không có: shell không thấy loa/mic)
+python
+glib2                     # gdbus, gsettings
+fontconfig
+polkit
+xdg-utils
+xdg-user-dirs
+curl
+imagemagick
+ttf-material-symbols-variable
+ttf-jetbrains-mono-nerd
+xdg-desktop-portal-gnome
+xdg-desktop-portal-gtk    # portal Access / Notification
+nautilus                  # hộp chọn tệp của portal
+xwayland-satellite        # ứng dụng X11
+zenity
+socat

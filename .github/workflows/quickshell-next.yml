@@ -1,0 +1,23 @@
+# The shell against the next Quickshell (upstream master, built like Arch's package) — an early warning,
+# not a gate: weekly and by hand only, never on pushes or pull requests (the shell targets the released
+# 0.3.2; a break here becomes a roadmap item). scripts/quickshell-next.sh (the same run in a local
+# container: its header).
+name: Quickshell next
+on:
+  schedule:
+    - cron: "41 4 * * 3"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build Quickshell master, start the shell with it
+        run: SMOKE_LOG=/tmp/smoke.log scripts/quickshell-next.sh
+      - name: Log
+        if: always()
+        run: sed 's/\x1b\[[0-9;]*m//g' /tmp/smoke.log || true

@@ -1,0 +1,266 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.components
+import "../lib/nmcli.js" as Nm
+import "../lib/proc.js" as Proc
+
+// Network state via nmcli. Refreshes on `nmcli monitor` output and every 30s.
+Singleton {
+    id: root
+
+    property string kind: "none"   // wifi | ethernet | other (a modem / VPN, no cable or Wi-Fi up) | none
+    property string ssid: ""
+    property int strength: 0
+    property bool wifiEnabled: true
+    readonly property bool connected: kind !== "none"
+    property var networks: []          // [{ ssid, signal, secure, active }]
+    property bool scanning: false
+    property string connecting: ""
+    property string lastError: ""
+
+    function scan(): void {
+        scanning = true;
+        listProc.command = Proc.run(["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,BSSID", "device", "wifi", "list", "--rescan", "yes"]);
+        listProc.running = true;
+    }
+    property var saved: []             // saved Wi-Fi profiles [{ id, uuid, ssid }] (lib/nmcli.js parseSavedWifi)
+    readonly property var known: saved.map(p => p.ssid)   // the SSIDs that have a saved profile
+
+    function connect(ssid: string, password: string): void {
+        if (connProc.running) {
+            lastError = I18n.tr("Đang kết nối ") + connecting + I18n.tr(", đợi một chút…");
+            return;
+        }
+        connecting = ssid;
+        lastError = "";
+        connWatchdog.restart();
+        const uuid = Nm.savedUuid(saved, ssid);
+        if (!password && uuid) {
+            connProc.password = "";
+            connProc.command = ["nmcli", "-w", "30", "connection", "up", "uuid", uuid];
+            connProc.running = true;
+            return;
+        }
+        // Password goes through stdin (--ask), never argv (visible in ps).
+        connProc.password = password;
+        connProc.command = password ? ["nmcli", "-w", "30", "--ask", "device", "wifi", "connect", ssid] : ["nmcli", "-w", "30", "device", "wifi", "connect", ssid];
+        connProc.running = true;
+    }
+    // Delete the saved profile (password included) for a Wi-Fi network.
+    function forget(ssid: string): void {
+        const uuid = Nm.savedUuid(saved, ssid);
+        if (!uuid) return;
+        Sounds.play("disconnect");
+        forgetProc.command = ["nmcli", "connection", "delete", "uuid", uuid];
+        forgetProc.running = true;
+    }
+    Process {
+        id: forgetProc
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) root.lastError = text.trim().replace(/^Error:\s*/, "") }
+        onExited: { root.refresh(); root.scan(); }
+    }
+    function disconnect(): void {
+        const argv = Nm.wifiDisconnectArgv(devices);   // the connected Wi-Fi card(s), not the first one listed
+        if (!argv) return;
+        Sounds.play("disconnect");
+        Quickshell.execDetached(argv);
+    }
+    function disconnectDevice(dev: string): void {
+        Sounds.play("disconnect");
+        Quickshell.execDetached(["nmcli", "device", "disconnect", dev]);
+    }
+    // bring a card's connection up (a cable plugged in but not connected)
+    function connectDevice(dev: string): void {
+        Sounds.play("connect");
+        Quickshell.execDetached(["nmcli", "device", "connect", dev]);
+    }
+    function setWifi(on: bool): void {
+        Sounds.play(on ? "powerOn" : "powerOff");
+        wifiEnabled = on;
+        Quickshell.execDetached(["nmcli", "radio", "wifi", on ? "on" : "off"]);
+    }
+
+    Process {
+        id: listProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.networks = Nm.parseWifiList(text);
+                root.scanning = false;
+            }
+        }
+    }
+    Timer {
+        id: connWatchdog
+        interval: 40000
+        onTriggered: {
+            connProc.running = false;
+            root.lastError = I18n.tr("Hết thời gian kết nối ") + root.connecting;
+        }
+    }
+    RerunProcess {
+        id: knownProc
+        // the Wi-Fi profiles' uuids, then their names and real SSIDs in one call
+        command: ["sh", "-c", 'u=$(nmcli -t -f UUID,TYPE connection show | sed -n "s/:802-11-wireless$//p"); [ -z "$u" ] || nmcli -t -f connection.id,connection.uuid,802-11-wireless.ssid connection show $u']
+        stdout: StdioCollector {
+            onStreamFinished: root.saved = Nm.parseSavedWifi(text)
+        }
+    }
+    Process {
+        id: connProc
+        property string password: ""
+        stdinEnabled: true
+        onStarted: {
+            if (password) write(password + "\n");
+            password = "";
+            // Close stdin: if NM re-asks after a failed handshake, nmcli gets EOF and exits.
+            stdinEnabled = false;
+        }
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim()) root.lastError = text.trim().replace(/^Error:\s*/, "")
+        }
+        onExited: code => {
+            connProc.password = ""; // also when nmcli failed before onStarted
+            connWatchdog.stop();
+            connProc.stdinEnabled = true;
+            root.connecting = "";
+            if (code === 0) {
+                root.lastError = "";
+                Sounds.play("connect");
+            }
+            root.refresh();
+            root.scan();
+        }
+    }
+
+    function icon(): string {
+        if (kind === "ethernet") return "lan";
+        if (kind === "other") return /^(gsm|cdma|wwan|ppp)$/.test(primary?.via ?? "") ? "signal_cellular_alt" : "vpn_key";
+        if (kind !== "wifi") return wifiEnabled ? "wifi_off" : "signal_wifi_off";
+        if (strength >= 75) return "network_wifi";
+        if (strength >= 50) return "network_wifi_3_bar";
+        if (strength >= 25) return "network_wifi_2_bar";
+        return "network_wifi_1_bar";
+    }
+
+    function refresh(): void {
+        devProc.rerun();
+        radioProc.rerun();
+        if (ShellState.openPanel === "network") knownProc.rerun();     // saved networks: for the panel
+    }
+
+    // The cards (ethernet / Wi-Fi) and the default route: the network in the panel's centre is the
+    // one the Internet goes through (a cable and a Wi-Fi both up: the lower route metric)
+    // VPN profiles (NetworkManager vpn / wireguard): one tap in the system panel brings them up / down
+    property var vpns: []              // [{ name, uuid, type, active }]
+    readonly property var activeVpn: vpns.find(v => v.active) ?? null
+    property string preferredVpn: ""   // the last one brought up (this session)
+    property var vpnQueue: []
+    property string vpnError: ""       // nmcli's last line when bringing one up / down failed
+    readonly property bool vpnBusy: vpnProc.running
+    function toggleVpn(): void {
+        if (vpnProc.running) return;
+        vpnError = "";
+        if (!activeVpn && vpns.length) preferredVpn = (vpns.find(v => v.uuid === preferredVpn) ?? vpns[0]).uuid;
+        vpnQueue = Nm.vpnToggle(vpns, preferredVpn);
+        runVpnQueue();
+    }
+    function runVpnQueue(): void {
+        if (!vpnQueue.length) { refresh(); return; }
+        vpnProc.command = vpnQueue[0];
+        vpnQueue = vpnQueue.slice(1);
+        vpnProc.running = true;
+    }
+    Process {
+        id: vpnProc
+        stderr: StdioCollector { id: vpnErr }
+        onExited: code => {
+            if (code !== 0) { root.vpnError = vpnErr.text.trim().split("\n").pop() || "nmcli: " + code; root.vpnQueue = []; }
+            root.runVpnQueue();
+        }
+    }
+
+    property var devices: []           // [{ dev, type: ethernet|wifi|other, via (other: nmcli type), connected, conn }]
+    property var primary: null         // one of `devices`, or null
+    readonly property string wifiSsid: devices.find(d => d.type === "wifi" && d.connected)?.conn ?? ""
+    RerunProcess {
+        id: devProc
+
+        command: ["sh", "-c", "nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device; echo @@; ip -o route show default 2>/dev/null; echo @@VPN; nmcli -t -f NAME,UUID,TYPE,ACTIVE connection show"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const v = text.indexOf("@@VPN");
+                root.vpns = v >= 0 ? Nm.parseVpns(text.slice(v + 5)) : [];
+                const at = text.indexOf("@@");
+                root.devices = Nm.parseDevices(text.slice(0, Math.max(0, at)));
+                root.primary = Nm.primaryDevice(root.devices, text.slice(at + 2));
+                root.kind = root.primary ? root.primary.type : "none";
+                root.ssid = root.primary ? root.primary.conn : "";
+                if (root.wifiSsid) wifiProc.rerun();
+            }
+        }
+    }
+
+    RerunProcess {
+        id: wifiProc
+
+        command: Proc.run(["nmcli", "-t", "-f", "ACTIVE,SIGNAL", "device", "wifi", "list", "--rescan", "no"])
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const act = text.trim().split("\n").find(l => l.startsWith("yes:"));
+                root.strength = act ? parseInt(act.split(":")[1]) || 0 : 0;
+            }
+        }
+    }
+
+    RerunProcess {
+        id: radioProc
+        command: Proc.run(["nmcli", "-t", "radio", "wifi"])
+        stdout: StdioCollector {
+            onStreamFinished: root.wifiEnabled = text.trim() === "enabled"
+        }
+    }
+
+    Process {
+        id: monitor
+        running: true
+        command: Proc.guarded(["nmcli", "monitor"])
+        stdout: SplitParser {
+            // a monitor that reads is healthy: later exits (NetworkManager restarts, suspend) start
+            // counting from zero again
+            onRead: { debounce.restart(); monitorRestart.failures = 0; }
+        }
+        onExited: if (monitorRestart.failures < 5) monitorRestart.start()
+    }
+    Timer {
+        id: monitorRestart
+        property int failures: 0
+        interval: 5000 * (failures + 1)
+        onTriggered: {
+            failures++;
+            monitor.running = true;
+        }
+    }
+
+    Timer {
+        id: debounce
+
+        interval: 500
+        onTriggered: root.refresh()
+    }
+
+    // nmcli monitor reports every change; the poll is only for the Wi-Fi signal strength (no event
+    // for it), and only while on Wi-Fi
+    Timer {
+        interval: 60000
+        running: root.wifiSsid !== ""
+        repeat: true
+        onTriggered: wifiProc.rerun()
+    }
+    Component.onCompleted: refresh()
+    Connections {
+        target: ShellState
+        function onOpenPanelChanged() { if (ShellState.openPanel === "network") knownProc.rerun(); }
+    }
+}

@@ -1,0 +1,43 @@
+# Tests (node --test: lib/*.js, SDDM layout, scripts with fake system commands), QML lint and
+# shellcheck, on Arch Linux (the system the shell targets).
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Tools
+        # (niri, ffmpeg: the KDL / niri validate and Plymouth frame tests are skipped without them — audit 3 R3#13)
+        run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which niri ffmpeg jq diffutils
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Git may read the checkout
+        # (root in the container, the files the runner's: git refuses a "dubious" repository and the
+        # tests that list files with git ls-files / git grep fail)
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Tests
+        run: node --test tests/
+      - name: QML lint
+        run: scripts/lint.sh
+      - name: Shellcheck (errors)
+        run: shellcheck -S error scripts/*.sh
+  markdown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            /*.md
+            /docs/
+            /.markdownlint-cli2.yaml
+          sparse-checkout-cone-mode: false
+      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25
+        with:
+          globs: "**/*.md"

@@ -1,0 +1,362 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import ".."
+import "../../bar"
+import "../../widgets"
+import "../../../lib/datefmt.js" as D
+import "../../../lib/barmods.js" as BM
+import "../../../lib/styles.js" as Styles
+import "../../../lib/sysinfo.js" as Sys
+
+ColumnLayout {
+    id: page
+
+    // (the battery module only where there is a laptop battery)
+    readonly property var available: ["actions", "workspaces", "focus", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon"]
+        .concat(Battery.present ? ["battery"] : []).concat(["control", "settings", "power"])
+    readonly property var names: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn") })
+    readonly property var groups: sc.get("modules", ({}))
+
+    function setGroup(side: string, list: var): void {
+        const g = Object.assign({ left: [], center: [], right: [] }, groups);
+        g[side] = list;
+        sc.put("modules", g);
+    }
+    function move(side: string, i: int, d: int): void {
+        const l = (groups[side] ?? []).slice();
+        const j = i + d;
+        if (j < 0 || j >= l.length) return;
+        [l[i], l[j]] = [l[j], l[i]];
+        setGroup(side, l);
+    }
+
+    spacing: Theme.spacing.small
+
+    SectionTitle { text: "Thanh trạng thái" }
+    ScreenScope { id: sc; section: "bar" }
+    SettingRow {
+        enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "toolbar"; title: I18n.tr("Hiện bar")
+        StyledSwitch { checked: Config.get("bar.enabled", true); onToggled: Config.set("bar.enabled", checked) }
+    }
+    StyledText { text: I18n.tr("Kiểu giao diện"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+    StyledText { text: I18n.tr("Style — hình dáng: bo góc, khoảng cách, bar nổi/dính mép, trong suốt"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+    TilePicker {
+        enabled: !sc.scoped; opacity: enabled ? 1 : 0.4;
+        tileWidth: 170
+        previewHeight: 96
+        value: Styles.canonical(Theme.styleName)
+        options: Styles.names().map(n => ({ value: n, label: Styles.label(n) }))
+        preview: StylePreview { name: parent.optValue; width: parent.availWidth; height: parent.availHeight }
+        onPicked: v => Config.set("appearance.style", v)
+    }
+    SettingRow {
+        enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "crop_free"; title: I18n.tr("Khung quanh màn hình")
+        description: I18n.tr("Bar và viền bao quanh màn, panel mọc ra từ khung; Theo kiểu = như style đang chọn")
+        Segmented {
+            options: [{ value: null, label: I18n.tr("Theo kiểu") }, { value: true, label: I18n.tr("Bật") }, { value: false, label: I18n.tr("Tắt") }]
+            value: Config.get("appearance.frame", null)
+            onPicked: v => Config.set("appearance.frame", v)
+        }
+    }
+    SettingRow {
+        icon: "visibility_off"; title: I18n.tr("Tự ẩn bar"); description: I18n.tr("Trượt khỏi màn hình, đưa chuột chạm mép để hiện (không áp dụng style Khung)")
+        StyledSwitch { checked: sc.get("autoHide", false); onToggled: sc.put("autoHide", checked) }
+    }
+    SettingRow {
+        enabled: sc.get("autoHide", false); opacity: enabled ? 1 : 0.4; icon: "timer"; title: I18n.tr("Ẩn sau khi chuột rời bar")
+        ValueSlider { from: 0; to: 3000; stepSize: 100; suffix: " ms"; value: sc.get("autoHideDelay", 600); onMoved: v => sc.put("autoHideDelay", Math.round(v)) }
+    }
+    SettingRow {
+        enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "ads_click"; title: I18n.tr("Rê chuột để mở panel")
+        description: I18n.tr("Dừng chuột trên module là mở panel của nó (trừ tìm ứng dụng, lấy màu); rời khỏi module và panel thì tự đóng; bấm vào module để giữ panel mở")
+        StyledSwitch { checked: Config.get("bar.hoverOpen", true); onToggled: Config.set("bar.hoverOpen", checked) }
+    }
+    SettingRow {
+        enabled: !sc.scoped && Config.get("bar.hoverOpen", true); opacity: enabled ? 1 : 0.4; icon: "timer"; title: I18n.tr("Chờ trước khi mở panel")
+        ValueSlider { from: 0; to: 1000; stepSize: 20; suffix: " ms"; value: Config.get("bar.hoverOpenDelay", 220); onMoved: v => Config.set("bar.hoverOpenDelay", Math.round(v)) }
+    }
+    StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+    // the dock's edge: picking it swaps the bar and the dock
+    EdgePicker { which: "bar"; screen: sc.scope }
+    Repeater {
+        model: [{ key: "thickness", icon: "height", title: I18n.tr("Độ dày bar"), from: 20, to: 64, base: Theme.styleBar.height },
+                { key: "iconSize", icon: "format_size", title: I18n.tr("Cỡ icon trên bar"), from: 10, to: 28, base: Theme.styleBar.iconSize }]
+        SettingRow {
+            required property var modelData
+            // (on a screen: its own value, else the common one; reset = back to the common value)
+            readonly property var own: sc.get(modelData.key, null)
+            icon: modelData.icon; title: modelData.title
+            description: own === null ? I18n.tr("Theo style") : I18n.tr("Style: ") + modelData.base + " px"
+            RowLayout {
+                spacing: Theme.spacing.small
+                IconButton {
+                    visible: sc.scoped ? Config.screenHas("bar", sc.scope, modelData.key) : own !== null
+                    icon: "restart_alt"
+                    onClicked: sc.put(modelData.key, sc.scoped ? undefined : null)
+                }
+                ValueSlider {
+                    from: modelData.from; to: modelData.to; stepSize: 1; suffix: " px"
+                    value: own ?? modelData.base
+                    onMoved: v => sc.put(modelData.key, Math.round(v))
+                }
+            }
+        }
+    }
+    StyledText { text: I18n.tr("Kiểu workspace"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+    TilePicker {
+        tileWidth: 150
+        previewHeight: 40
+        value: sc.get("workspaces.face", "pills")
+        options: [{ value: "pills", label: "Pills" }, { value: "sliding", label: I18n.tr("Trượt") }, { value: "numbers", label: I18n.tr("Số") },
+                  { value: "dots", label: I18n.tr("Chấm") }, { value: "pacman", label: "Pacman" }, { value: "morph", label: "Morph" }, { value: "trace", label: "Trace" }]
+        preview: Workspaces { faceOverride: parent.optValue; vertical: false; screenName: Niri.focusedOutput ?? "" }
+        onPicked: v => sc.put("workspaces.face", v)
+    }
+    SettingRow {
+        icon: "filter_9_plus"; title: I18n.tr("Số workspace hiển thị"); description: I18n.tr("0 = tất cả")
+        ValueSlider { from: 0; to: 10; stepSize: 1; value: sc.get("workspaces.count", 0); onMoved: v => sc.put("workspaces.count", Math.round(v)) }
+    }
+    SettingRow {
+        icon: "music_note"; title: I18n.tr("Module nhạc: hiện tên bài")
+        StyledSwitch { checked: sc.get("media.showTitle", true); onToggled: sc.put("media.showTitle", checked) }
+    }
+    SettingRow {
+        enabled: sc.get("media.showTitle", true); opacity: enabled ? 1 : 0.4; icon: "width"; title: I18n.tr("Module nhạc: độ rộng tối đa của tên bài")
+        ValueSlider { from: 80; to: 600; stepSize: 10; suffix: " px"; value: sc.get("media.maxWidth", 260); onMoved: v => sc.put("media.maxWidth", Math.round(v)) }
+    }
+    SettingRow {
+        icon: "pause_circle"; title: I18n.tr("Module nhạc: ẩn khi tạm dừng")
+        StyledSwitch { checked: sc.get("media.hideWhenIdle", false); onToggled: sc.put("media.hideWhenIdle", checked) }
+    }
+    SettingRow {
+        icon: "graphic_eq"; title: I18n.tr("Module sóng nhạc: kiểu")
+        Repeater {
+            model: [{ value: "centered", label: I18n.tr("Đối xứng") }, { value: "bars", label: I18n.tr("Cột") }, { value: "wave", label: I18n.tr("Sóng") }]
+            StyleSwatch {
+                required property var modelData
+                type: "visualiser"; value: modelData.value; label: modelData.label
+                selected: sc.get("visualiser.style", "centered") === modelData.value
+                onClicked: sc.put("visualiser.style", modelData.value)
+            }
+        }
+    }
+    SettingRow {
+        icon: "width"; title: I18n.tr("Module sóng nhạc: độ rộng")
+        ValueSlider { from: 40; to: 400; stepSize: 10; suffix: " px"; value: sc.get("visualiser.width", 110); onMoved: v => sc.put("visualiser.width", Math.round(v)) }
+    }
+    SettingRow {
+        readonly property bool onBar: BM.SIDES.some(sd => (page.groups[sd] ?? []).includes("sysmon"))
+        icon: "monitoring"; title: I18n.tr("Module tài nguyên")
+        description: onBar ? I18n.tr("CPU, GPU, RAM, ổ đĩa… trên bar; không giữ mục nào = ẩn module")
+                           : I18n.tr("Module chưa có trên bar — thêm vào để thấy thay đổi")
+        Chip { visible: !parent.onBar; text: I18n.tr("Thêm vào bar"); icon: "add"; onClicked: page.setGroup("right", (page.groups.right ?? []).concat(["sysmon"])) }
+    }
+    // the desktop "Tài nguyên" widget's editor: one row (the bar shows numbers, in this order)
+    WidgetOptions {
+        Layout.fillWidth: true; Layout.leftMargin: Theme.padding.large
+        asWidget: false; flat: true
+        hideKeys: ["layout", "iface", "card"]
+        sel: ({ id: "bar-sysmon", type: "usage", options: { rows: [Sys.resourceList(sc.get("sysmon.items", ["cpu", "ram"]), ["cpu", "ram"])] } })
+        onRowsSet: rows => sc.put("sysmon.items", rows.reduce((a, r) => a.concat(r), []))
+    }
+    SettingRow {
+        icon: "visibility"; title: I18n.tr("Hiện workspace trống")
+        StyledSwitch { checked: sc.get("workspaces.showEmpty", true); onToggled: sc.put("workspaces.showEmpty", checked) }
+    }
+    StyledText { text: I18n.tr("Kiểu đồng hồ"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+    TilePicker {
+        tileWidth: 200
+        previewHeight: 40
+        value: sc.get("clock.face", "digital")
+        options: [{ value: "digital", label: I18n.tr("LCD 7 đoạn") }, { value: "rolling", label: I18n.tr("Số lăn") }, { value: "split", label: I18n.tr("Tách pill") },
+                  { value: "material", label: "Material" }, { value: "calendar", label: I18n.tr("Lịch + giờ") }, { value: "default", label: I18n.tr("Mặc định") },
+                  { value: "classic", label: I18n.tr("Cổ điển") }, { value: "stacked", label: I18n.tr("Xếp chồng") }, { value: "badge", label: I18n.tr("Huy hiệu") }]
+        preview: Clock { faceOverride: parent.optValue; vertical: false; scale: Math.min(1, parent.availWidth / Math.max(1, implicitWidth)) }
+        onPicked: v => sc.put("clock.face", v)
+    }
+    StyledText { text: I18n.tr("Kiểu ngày"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+    TilePicker {
+        tileWidth: 150
+        previewHeight: 40
+        value: D.canonical(Config.clockDateStyle(sc.scope))
+        options: D.styles().map(p => ({ value: p.id, label: p.id === "custom" ? I18n.tr("Tự đặt") : p.pattern.replace(/'/g, "") }))
+        preview: StyledText {
+            readonly property var p: D.preset(parent.optValue)
+            text: Theme.fmtDate(new Date(), p.pattern || sc.get("clock.dateFormat", "ddd, dd/MM"))
+            font.weight: Font.DemiBold
+            size: "larger"
+            color: Theme.colors.m3onSurface
+        }
+        onPicked: v => sc.put("clock.dateStyle", v)
+    }
+    SettingRow {
+        visible: D.canonical(Config.clockDateStyle(sc.scope)) === "custom"
+        icon: "edit_calendar"; title: I18n.tr("Ngày tự đặt"); description: I18n.tr("dddd = Thứ Hai · ddd = T2 · EEE = Thứ 2 · dd/MM · MMM = Th11 · 'chữ'")
+        TextBox { boxWidth: 160; text: sc.get("clock.dateFormat", "ddd, dd/MM"); onCommitted: t => sc.put("clock.dateFormat", t || "ddd, dd/MM") }
+    }
+    SettingRow {
+        enabled: !sc.scoped; opacity: enabled ? 1 : 0.4;
+        icon: "timer"; title: I18n.tr("Định dạng giờ"); description: I18n.tr("Áp dụng cho mọi đồng hồ (bar, desktop, dashboard)")
+        Segmented { options: [{ value: false, label: I18n.tr("24 giờ") }, { value: true, label: I18n.tr("12 giờ") }]; value: Theme.hour12; onPicked: v => Config.set("time.hour12", v) }
+    }
+    SettingRow {
+        icon: "avg_pace"; title: I18n.tr("Hiện giây"); description: I18n.tr("Bar được vẽ lại mỗi giây — tốn thêm khoảng 2 % CPU")
+        StyledSwitch { checked: sc.get("clock.seconds", false); onToggled: sc.put("clock.seconds", checked) }
+    }
+    SettingRow {
+        icon: "calendar_today"; title: I18n.tr("Hiện ngày cạnh đồng hồ")
+        StyledSwitch { checked: sc.get("clock.showDate", true); onToggled: sc.put("clock.showDate", checked) }
+    }
+    SectionTitle { text: "Module" }
+    StyledText { text: I18n.tr("Kéo chip để đổi chỗ hoặc chuyển sang nhóm khác · ✕ để bỏ"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+
+    // Drag state: the chip being dragged follows the pointer as a ghost; on release it is
+    // inserted into the group/slot under the pointer.
+    property string dragId: ""
+    property point dragPos: Qt.point(0, 0)
+    property var flows: ({})
+    // the slot under the pointer while dragging: { side, idx } (null = outside every group)
+    property var dropSlot: null
+    function chipsOf(f: var): var { return f.children.filter(c => c.modId !== undefined && c.visible); }
+    function slotAt(p: point): var {
+        for (const side of BM.SIDES) {
+            const f = flows[side];
+            if (!f) continue;
+            const q = f.mapFromItem(page, p.x, p.y);
+            if (q.x < -12 || q.y < -12 || q.x > f.width + 12 || q.y > f.height + 12) continue;
+            return { side, idx: BM.insertIndex(chipsOf(f).map(c => ({ x: c.x, y: c.y, w: c.width, h: c.height })), q.x, q.y) };
+        }
+        return null;
+    }
+    function drop(): void {
+        if (dropSlot && dragId) sc.put("modules", BM.moveModule(groups, dragId, dropSlot.side, dropSlot.idx));
+        dragId = "";
+        dropSlot = null;
+    }
+
+    Repeater {
+        // a vertical bar runs top / middle / bottom
+        model: Theme.barVerticalFor(sc.scope)
+            ? [{ id: "left", label: I18n.tr("Trên") }, { id: "center", label: I18n.tr("Giữa") }, { id: "right", label: I18n.tr("Dưới") }]
+            : [{ id: "left", label: I18n.tr("Trái") }, { id: "center", label: I18n.tr("Giữa") }, { id: "right", label: I18n.tr("Phải") }]
+        SettingRow {
+            id: grp
+            required property var modelData
+            icon: Theme.barVerticalFor(sc.scope)
+                ? (modelData.id === "left" ? "align_vertical_top" : modelData.id === "center" ? "align_vertical_center" : "align_vertical_bottom")
+                : (modelData.id === "left" ? "align_horizontal_left" : modelData.id === "center" ? "align_horizontal_center" : "align_horizontal_right")
+            title: modelData.label
+            Flow {
+                id: modFlow
+                Layout.preferredWidth: 560
+                spacing: Theme.spacing.small
+                Component.onCompleted: { const f = Object.assign({}, page.flows); f[grp.modelData.id] = modFlow; page.flows = f; }
+                Repeater {
+                    model: page.groups[grp.modelData.id] ?? []
+                    StyledRect {
+                        id: chip
+                        required property string modelData
+                        readonly property string modId: modelData
+                        readonly property bool dragging: page.dragId === modelData
+                        visible: modelData !== "battery" || Battery.present      // (a desktop has none)
+                        implicitWidth: r.implicitWidth + 20
+                        implicitHeight: 34
+                        radius: Theme.rounding.full
+                        color: Theme.tint(Theme.colors.m3secondaryContainer)
+                        opacity: dragging ? 0.35 : 1
+                        RowLayout {
+                            id: r
+                            anchors.centerIn: parent
+                            spacing: 4
+                            MaterialIcon { icon: "drag_indicator"; font.pixelSize: 16; color: Theme.colors.m3onSecondaryContainer }
+                            StyledText { text: page.names[chip.modelData] ?? chip.modelData; size: "small"; color: Theme.colors.m3onSecondaryContainer }
+                            IconButton { icon: "close"; padding: 0; onClicked: page.setGroup(grp.modelData.id, (page.groups[grp.modelData.id] ?? []).filter(x => x !== chip.modelData)) }
+                        }
+                        DragHandler {
+                            target: null
+                            cursorShape: Qt.ClosedHandCursor
+                            // the page's Flickable must not take the drag over (it did on vertical
+                            // moves, dropping the chip half-way)
+                            grabPermissions: PointerHandler.TakeOverForbidden
+                            onActiveChanged: {
+                                if (active) { page.dragId = chip.modelData; page.dropSlot = null; }
+                                // after `canceled` (emitted right after this): a cancel clears the slot first
+                                else Qt.callLater(page.drop);
+                            }
+                            onCanceled: page.dropSlot = null
+                            onCentroidChanged: if (active) {
+                                page.dragPos = chip.mapToItem(page, centroid.position.x, centroid.position.y);
+                                page.dropSlot = page.slotAt(page.dragPos);
+                            }
+                        }
+                        HoverHandler { cursorShape: Qt.OpenHandCursor }
+                    }
+                }
+                // modules not on the bar yet: one chip each
+                Repeater {
+                    model: page.available.filter(a => !BM.SIDES.some(s => (page.groups[s] ?? []).includes(a)))
+                    Chip {
+                        required property string modelData
+                        text: page.names[modelData] ?? modelData
+                        icon: "add"
+                        onClicked: page.setGroup(grp.modelData.id, (page.groups[grp.modelData.id] ?? []).concat([modelData]))
+                    }
+                }
+            }
+        }
+    }
+
+    // drag overlay: outside the page's layout (parented to the page's parent), drawn over it
+    Item {
+        parent: page.parent
+        z: 100
+        // insertion line where the dragged chip will land (one at a time; outside the layouts)
+        Rectangle {
+            readonly property var f: page.dragId !== "" && page.dropSlot ? page.flows[page.dropSlot.side] : null
+            readonly property var m: f ? BM.dropMarker(page.chipsOf(f).map(c => ({ x: c.x, y: c.y, w: c.width, h: c.height })), page.dropSlot.idx, f.spacing) : null
+            readonly property point at: m ? f.mapToItem(page, m.x, m.y) : Qt.point(0, 0)
+            visible: !!m
+            z: 99
+            x: page.x + at.x - 1.5
+            y: page.y + at.y
+            width: 3
+            height: m ? m.h : 0
+            radius: 1.5
+            color: Theme.colors.m3primary
+        }
+
+        // ghost following the pointer while dragging (outside the layout: parented to the page's parent)
+        StyledRect {
+            visible: page.dragId !== ""
+            z: 100
+            // beside the pointer, not over it: the insertion line under the pointer stays visible
+            x: page.x + page.dragPos.x + 14
+            y: page.y + page.dragPos.y - height - 6
+            opacity: 0.9
+            implicitWidth: gl.implicitWidth + 24
+            implicitHeight: 34
+            radius: Theme.rounding.full
+            color: Theme.colors.m3primary
+            StyledText { id: gl; anchors.centerIn: parent; text: page.names[page.dragId] ?? page.dragId; size: "small"; font.weight: Font.Bold; color: Theme.colors.m3onPrimary }
+        }
+    }
+
+    // the dashboard's Performance tab: which gauges / graph lines it shows (lib/sysinfo.js PERF_SOURCES)
+    SectionTitle { text: "Bảng điều khiển · Hiệu năng" }
+    SettingRow {
+        icon: "monitoring"; title: I18n.tr("Tài nguyên trên tab Hiệu năng")
+        description: I18n.tr("Như widget Tài nguyên trên desktop: kéo chip để xếp hàng và thứ tự, bấm một chip để chọn kiểu hoặc ổ đĩa của nó; đồ thị 2 phút vẽ các mục đã chọn")
+    }
+    WidgetOptions {
+        Layout.fillWidth: true; Layout.leftMargin: Theme.padding.large
+        asWidget: false
+        hideKeys: ["card"]
+        sel: ({ id: "dashboard-perf", type: "usage", options: Sys.perfOptions(Config.get("dashboard.perf", ({}))) })
+        onRowsSet: rows => Config.set("dashboard.perf.rows", rows)
+        onOptionSet: (key, value) => Config.set("dashboard.perf." + key, value)
+    }
+}

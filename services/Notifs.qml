@@ -1,0 +1,115 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Services.Notifications
+import qs.config
+import "../lib/notifs.js" as Nf
+
+// Notification daemon. `toasts` are live popups, `history` keeps plain snapshots.
+// DND hides popups (except critical) but still records history.
+Singleton {
+    id: root
+
+    readonly property bool dnd: Config.get("notifications.dnd", false)
+    readonly property int maxHistory: Config.get("notifications.history", 100)
+    readonly property int defaultTimeout: Config.get("notifications.timeout", 5000)
+    readonly property var timeouts: ({ low: Config.get("notifications.timeoutLow", 3000), normal: defaultTimeout,
+                                       critical: Config.get("notifications.timeoutCritical", 0), respectApp: Config.get("notifications.respectApp", true) })
+    function timeoutFor(n: var): int { return Nf.toastTimeout(n.urgency === NotificationUrgency.Critical ? 2 : n.urgency === NotificationUrgency.Low ? 0 : 1, n.expireTimeout, timeouts); }
+    function dismissToasts(): void { for (const t of toasts.slice()) t.dismiss(); toasts = []; }
+    readonly property var muted: Config.get("notifications.muted", [])
+    // Do not disturb by itself: recording / sharing the screen (default on), fullscreen (default off)
+    readonly property bool autoDnd: Nf.autoDnd({ recording: Recorder.recording || (Privacy.usage?.screen?.length ?? 0) > 0, fullscreen: Niri.fullscreen },
+                                               { dndWhileRecording: Config.get("notifications.dndWhileRecording", true), dndFullscreen: Config.get("notifications.dndFullscreen", false) }) ?? false
+    readonly property var apps: Nf.knownApps(history, muted)
+    function isMuted(app: string): bool { return Nf.isMuted(app, muted); }
+    function toggleMuted(app: string): void { Config.set("notifications.muted", Nf.toggleMuted(muted, app)); }
+    // rules (lib/notifs.js): saved back cleaned (expired ones go); the newest first
+    readonly property var rules: Config.get("notifications.rules", [])
+    function activeRules(list: var): var { return Nf.cleanRules(list, Date.now()); }
+    function addRule(input: var): bool { const r = Nf.addRule(rules, input, Date.now()); if (!r) return false; Config.set("notifications.rules", r); return true; }
+    function removeRule(rule: var): void { Config.set("notifications.rules", Nf.removeRule(rules, rule, Date.now())); }
+    // history: the app muted for a while (lib/notifs.js toggleMuteFor) — -1 when not
+    function appMuteRule(app: string, list: var): int { return Nf.muteRuleFor(list, app, Date.now()); }
+    function toggleMuteFor(app: string, minutes: int): void { const r = Nf.toggleMuteFor(rules, app, minutes, Date.now()); if (r) Config.set("notifications.rules", r); }
+    function minutesLeft(rule: var): int { return Nf.minutesLeft(rule, Date.now()); }
+    property var toasts: []
+    property var history: []
+
+    // app_name "" (portal, some Electron/Qt apps): the desktop entry's name and icon (lib/notifs.js)
+    function entryOf(desktopEntry: string): var {
+        const id = Nf.entryId(desktopEntry);
+        return id ? (DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id)) : null;
+    }
+    function nameOf(appName: string, desktopEntry: string): string {
+        return Nf.displayName(appName, desktopEntry, entryOf(desktopEntry)?.name ?? "");
+    }
+    // what to draw: a real image, else the first theme icon that exists ("" = the bell)
+    function iconOf(image: string, appIcon: string, desktopEntry: string): string {
+        const c = Nf.iconCandidates(image, appIcon, entryOf(desktopEntry)?.icon ?? "");
+        if (c.image) return c.image;
+        for (const n of c.names) { const p = Quickshell.iconPath(n, true); if (p) return p; }
+        return "";
+    }
+
+    function toggleDnd(): void {
+        Config.set("notifications.dnd", !dnd);
+    }
+    readonly property int maxToasts: Config.get("notifications.maxToasts", 5)
+
+    function removeToast(n: var): void {
+        toasts = toasts.filter(t => t !== n);
+    }
+    // Toast timed out: release the notification (history keeps a snapshot).
+    function expireToast(n: var): void {
+        removeToast(n);
+        n.expire();
+    }
+    function removeHistory(id: int): void {
+        history = history.filter(h => h.id !== id);
+    }
+    function clear(): void {
+        history = [];
+        for (const n of server.trackedNotifications.values.slice())
+            n.dismiss();
+        toasts = [];
+    }
+
+    NotificationServer {
+        id: server
+
+        keepOnReload: false
+        actionsSupported: true
+        bodyMarkupSupported: true
+        bodyHyperlinksSupported: true
+        imageSupported: true
+        persistenceSupported: true
+
+        onNotification: n => {
+            n.tracked = true;
+            const snap = {
+                id: n.id, appName: root.nameOf(n.appName, n.desktopEntry), appIcon: n.appIcon, image: n.image, desktopEntry: n.desktopEntry,
+                summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now()
+            };
+            // rules (notifications.rules), muted apps, Do not disturb (by hand or automatic): lib/notifs.js decide
+            const verdict = Nf.decide({ app: snap.appName, summary: snap.summary, body: snap.body,
+                                        urgency: n.urgency === NotificationUrgency.Critical ? 2 : n.urgency === NotificationUrgency.Low ? 0 : 1 },
+                                      root.rules, Date.now(), { dnd: root.dnd, muted: root.muted, autoDnd: root.autoDnd });
+            if (verdict === "drop") { n.expire(); return; }
+            root.history = [snap].concat(root.history).slice(0, root.maxHistory);
+            n.closed.connect(() => root.removeToast(n));
+            if (verdict === "show") {
+                root.toasts = root.toasts.concat([n]);
+                // sound: off entirely, or skipped for low-urgency notifications
+                if (Config.get("notifications.sound", true) && (n.urgency !== NotificationUrgency.Low || Config.get("notifications.soundLow", false)))
+                    Sounds.play("notification");
+                while (root.toasts.length > root.maxToasts) {
+                    const victim = root.toasts.find(t => t.urgency !== NotificationUrgency.Critical) ?? root.toasts[0];
+                    root.expireToast(victim);
+                }
+            } else {
+                n.expire(); // DND / muted app / mute rule: recorded in history only
+            }
+        }
+    }
+}

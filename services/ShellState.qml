@@ -1,0 +1,148 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+
+// Which panel is open (one at a time) and on which screen.
+Singleton {
+    id: root
+
+    property string openPanel: ""
+    property double wokeAt: 0          // last resume from suspend (clocks / calendars catch up)
+    onOpenPanelChanged: if (openPanel === "") openedByHover = false
+
+    // Hover-to-open (bar.hoverOpen): resting on a bar module opens its panel; it closes again
+    // once the pointer has left both the module and the panel. A click on the module keeps it.
+    property bool openedByHover: false
+    property int barHovers: 0          // bar modules under the pointer
+    property int panelHovers: 0        // open panels under the pointer
+    function barHover(on: bool): void { barHovers = Math.max(0, barHovers + (on ? 1 : -1)); }
+    function panelHover(on: bool): void { panelHovers = Math.max(0, panelHovers + (on ? 1 : -1)); }
+    readonly property bool hoverAway: openedByHover && barHovers === 0 && panelHovers === 0
+    onHoverAwayChanged: if (hoverAway) hoverClose.restart(); else hoverClose.stop()
+    Timer { id: hoverClose; interval: 450; onTriggered: if (root.hoverAway) root.close() }
+    // open (never toggle closed) on hover; `isOpen` says whether that panel/page is already up
+    function hoverOpen(isOpen: bool, open: var): void {
+        if (isOpen || locked || settingsOpen) return;
+        const was = openPanel;
+        open();
+        // a panel already up keeps its kind (one pinned by a click stays pinned)
+        if (was === "") openedByHover = openPanel !== "";
+    }
+    // a click on a panel opened by hover keeps it open instead of closing it
+    function pinHovered(name: string): bool {
+        if (openPanel === name && openedByHover) { openedByHover = false; return true; }
+        return false;
+    }
+    property string panelScreen: ""
+    property string launcherPrefix: ""
+    property bool settingsOpen: false
+    property bool locked: false        // the lock screen (modules/lock) is up
+    function lock(): void { close(); locked = true; }
+    property string settingsQuery: ""   // pre-fills the Settings search (IPC shell settingsSearch)
+    property string settingsPage: ""   // label of the page to open (e.g. "Trợ lý AI")
+    property string syspanelPage: ""   // page to open the system panel on
+
+    property string networkMode: "wifi"  // wifi | bluetooth | audio (network popup tab)
+
+    function openNetwork(mode: string): void {
+        if (networkMode === mode && pinHovered("network")) return;
+        if (openPanel === "network" && networkMode === mode) { openPanel = ""; return; }
+        networkMode = mode ?? "wifi";
+        openPanel = "network";
+    }
+
+    function openSyspanel(page: string): void {
+        if (syspanelPage === page && pinHovered("syspanel")) return;
+        if (openPanel === "syspanel" && syspanelPage === page) { openPanel = ""; return; }
+        syspanelPage = page ?? "";
+        openPanel = "";
+        openPanel = "syspanel";
+    } // text the launcher opens with (e.g. ";" for clipboard)
+
+    function openLauncher(prefix: string): void {
+        launcherPrefix = prefix ?? "";
+        openPanel = "launcher";
+    }
+
+    // Dashboard tabs: 0 overview, 1 media (player, lyrics, equaliser), 2 performance, 3 weather.
+    // Each part of the bar's centre opens the tab that holds it.
+    property int dashboardTab: 0
+    function openDashboard(tab: int): void {
+        if (dashboardTab === tab && pinHovered("dashboard")) return;
+        if (openPanel === "dashboard" && dashboardTab === tab) { openPanel = ""; return; }
+        dashboardTab = tab;
+        openPanel = "dashboard";
+    }
+
+    // Quick tools: the tab to show next (IPC powertimer show); the panel resets it to -1
+    property int quickTab: -1
+    property bool quickPower: false   // Quick tools: open on Timer → power timer
+    function toggle(name: string, screenName: string): void {
+        if (name === "media") { openDashboard(1); return; }   // the media drawer lives in the dashboard
+        if (pinHovered(name)) return;
+        if (openPanel === name) {
+            openPanel = "";
+        } else {
+            openPanel = name;
+            panelScreen = screenName ?? "";
+        }
+    }
+    // Tray menu drawer: the hovered/clicked tray item, its x on screen and the screen.
+    property var trayItem: null
+    property real trayX: 0
+    property string trayScreen: ""
+    property bool trayIconHovered: false
+    property real trayOpenedAt: 0
+    function showTray(item: var, x: real, screenName: string): void {
+        if (openPanel !== "tray" || trayItem !== item) trayOpenedAt = Date.now();
+        trayItem = item;
+        trayX = x;
+        trayScreen = screenName;
+        if (openPanel !== "tray") openPanel = "tray";
+    }
+    signal trayMenuRequested(int index)
+    // Settings → Đăng nhập: open the lock preview with its full-screen widget editor
+    signal editLockLayout()
+    // a slider dragged in a panel (brightness, mic, an app's volume): the OSD shows its level
+    signal osdLevel(string icon, string image, string label, real value)
+    property real desktopX: 0
+    // Dock context menu
+    property var dockItem: null
+    property real dockX: 0
+    function showDockMenu(item: var, x: real, screenName: string): void {
+        dockItem = item;
+        dockX = x;
+        panelScreen = screenName;
+        openPanel = "dockmenu";
+    }
+
+    // Liquid merge between open drawers and the floating bar (frameless styles):
+    // bar groups report their x-range, open top drawers report theirs.
+    property var barGroups: ({})      // "screen|side" → { screen, x0, x1 }
+    property var drawerSpans: ({})    // drawer key → { screen, x0, x1 }
+    function setBarGroup(key: string, g: var): void {
+        const cur = barGroups[key];
+        if (g && cur && cur.x0 === g.x0 && cur.x1 === g.x1 && cur.screen === g.screen) return;
+        const m = Object.assign({}, barGroups);
+        if (g) m[key] = g; else delete m[key];
+        barGroups = m;
+    }
+    function setDrawerSpan(key: string, sp: var): void {
+        const cur = drawerSpans[key];
+        if (!sp && !cur) return;
+        if (sp && cur && cur.x0 === sp.x0 && cur.x1 === sp.x1 && cur.screen === sp.screen) return;
+        const m = Object.assign({}, drawerSpans);
+        if (sp) m[key] = sp; else delete m[key];
+        drawerSpans = m;
+    }
+    function groupMerged(screenName: string, x0: real, x1: real): bool {
+        for (const k in drawerSpans) {
+            const d = drawerSpans[k];
+            if (d.screen === screenName && d.x0 < x1 && d.x1 > x0) return true;
+        }
+        return false;
+    }
+    function close(): void {
+        openPanel = "";
+    }
+}

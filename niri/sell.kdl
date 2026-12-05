@@ -1,0 +1,39 @@
+// sell — phím tắt cho niri. Đừng include file này trực tiếp: shell sinh ~/.config/niri/sell-binds.kdl từ nó
+// (bỏ các phím bạn đã tự gán); scripts/install.sh đã thêm include "sell-binds.kdl" vào config niri.
+binds {
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "audio" "up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "audio" "down"; }
+    XF86AudioMute        allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "audio" "mute"; }
+    XF86AudioMicMute     allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "audio" "micMute"; }
+    XF86AudioPlay        allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "media" "playPause"; }
+    XF86AudioNext        allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "media" "next"; }
+    XF86AudioPrev        allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "media" "prev"; }
+    Mod+Space        { spawn "qs" "-c" "hoangducdt" "ipc" "call" "launcher" "toggle"; }
+    Mod+V            { spawn "qs" "-c" "hoangducdt" "ipc" "call" "clipboard" "toggle"; }
+    Mod+Shift+Return { spawn "qs" "-c" "hoangducdt" "ipc" "call" "wallpaper" "toggle"; }
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "brightness" "up"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "brightness" "down"; }
+    Print       { spawn "qs" "-c" "hoangducdt" "ipc" "call" "screenshot" "region"; }
+    Ctrl+Print  { spawn "qs" "-c" "hoangducdt" "ipc" "call" "screenshot" "screen"; }
+    Alt+Print   { spawn "qs" "-c" "hoangducdt" "ipc" "call" "screenshot" "window"; }
+    Alt+Tab       repeat=false { spawn "qs" "-c" "hoangducdt" "ipc" "call" "switcher" "next"; }
+    Alt+Shift+Tab repeat=false { spawn "qs" "-c" "hoangducdt" "ipc" "call" "switcher" "prev"; }
+    Mod+Shift+R { spawn "qs" "-c" "hoangducdt" "ipc" "call" "record" "toggle"; }
+    Mod+Alt+R   { spawn "qs" "-c" "hoangducdt" "ipc" "call" "record" "region"; }
+    Mod+Comma   { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "settings"; }
+    Mod+I       { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "ai"; }
+    Mod+A       { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "quickactions"; }
+    Mod+D       { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "dashboard"; }
+    Mod+S       { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "toggle" "syspanel"; }
+    Mod+Shift+Q { spawn "qs" "-c" "hoangducdt" "ipc" "call" "session" "toggle"; }
+    Mod+Alt+L   allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "lock" "lock"; }
+    Mod+Shift+N { spawn "qs" "-c" "hoangducdt" "ipc" "call" "notifs" "toggleDnd"; }
+    Mod+Slash   { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "toggle" "cheatsheet"; }
+    Mod+Ctrl+R  { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "reload"; }
+}
+
+// Ảnh nền mờ của sell hiển thị phía sau các workspace khi mở overview.
+layer-rule {
+    match namespace="^sell-backdrop$"
+    place-within-backdrop true
+}
