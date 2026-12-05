@@ -40,3 +40,30 @@ test("quickshell built on another Qt than the one installed → the rebuild step
     assert.equal(N.parse("quickshell-rebuild\n")[0].title, "Build lại Quickshell");
     assert.deepEqual(N.command("quickshell-rebuild", { dot: "/d", terminal: "kitty" }).slice(-1), ["/d/scripts/rebuild-quickshell.sh"]);
 });
+
+test("steps are found done by themselves: a fixed check per step, ids from the file never in the script text", () => {
+    const steps = N.parse("onedrive-login\nonedrive-mount\nquickshell-rebuild\n");
+    const a = N.checkArgv(steps);
+    assert.equal(a[0], "sh"); assert.equal(a[1], "-c");
+    assert.match(a[2], /refresh_token[\s\S]*then echo onedrive-login/);
+    assert.match(a[2], /is-enabled --quiet rclone-onedrive\.service; then echo onedrive-mount/);
+    assert.doesNotMatch(a[2], /quickshell-rebuild/, "found by qtMismatch instead");
+    assert.equal(N.checkArgv([{ id: "x; rm -rf ~" }]), null);
+    assert.equal(N.checkArgv(N.parse("quickshell-rebuild")), null);
+    assert.deepEqual(N.doneIds("onedrive-mount\njunk\nquickshell-rebuild\n"), ["onedrive-mount"]);
+});
+
+test("the check really runs: a refresh token under ~/.config/…onedrive… → login done", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "ns-"));
+    try {
+        const a = N.checkArgv(N.parse("onedrive-login"));
+        const run = () => spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, HOME: home } }).stdout;
+        assert.deepEqual(N.doneIds(run()), []);
+        fs.mkdirSync(path.join(home, ".config/onedrive"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".config/onedrive/refresh_token"), "");
+        assert.deepEqual(N.doneIds(run()), [], "an empty token is not a sign-in");
+        fs.writeFileSync(path.join(home, ".config/onedrive/refresh_token"), "tok");
+        assert.deepEqual(N.doneIds(run()), ["onedrive-login"]);
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});

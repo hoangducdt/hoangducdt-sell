@@ -70,23 +70,24 @@ ColumnLayout {
         }
     }
 
-    // what the installer couldn't do by itself (4.16.1, lib/nextsteps.js): do it / mark it done
+    // what the installer couldn't do by itself (4.16.1, lib/nextsteps.js): do it; each one leaves
+    // the list by itself once done (NextSteps.refresh: checked while Settings is open)
     SectionTitle { text: "Việc còn lại sau khi cài"; visible: NextSteps.steps.length > 0 }
     StyledText {
         visible: NextSteps.steps.length > 0
         Layout.fillWidth: true
-        text: I18n.tr("Bộ cài không tự làm được (cần trình duyệt hoặc bàn phím). Bấm Làm ngay; xong thì bấm Đã xong.")
+        text: I18n.tr("Bộ cài không tự làm được (cần trình duyệt hoặc bàn phím). Bấm Làm ngay; làm xong việc nào thì việc đó tự rời danh sách.")
         size: "small"; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant
     }
     Repeater {
         model: NextSteps.steps
+        Component.onCompleted: NextSteps.refresh()
         SettingRow {
             id: stepRow
             required property var modelData
             readonly property var argv: Ns.command(modelData.id, { dot: page.maint.dot, terminal: Config.terminal(), closeText: page.closeText })
             icon: modelData.icon; title: I18n.tr(modelData.title); description: I18n.tr(modelData.desc)
             Chip { visible: stepRow.argv !== null; text: I18n.tr("Làm ngay"); icon: "play_arrow"; selected: true; onClicked: page.runInTerminal(stepRow.argv) }
-            Chip { text: I18n.tr("Đã xong"); icon: "check"; onClicked: NextSteps.done(stepRow.modelData.id) }
         }
     }
 

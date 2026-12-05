@@ -21,6 +21,18 @@ Singleton {
         content = N.without(content, id);
         file.setText(content);
     }
+    // each step is found done by itself (lib/nextsteps.js checkArgv; the Qt one by qtMismatch):
+    // at start, when Settings → About shows them, and every few seconds while Settings is open
+    function refresh(): void {
+        if (!qtCheck.running) qtCheck.running = true;
+        const a = N.checkArgv(steps);
+        if (a && !checks.running) { checks.command = a; checks.running = true; }
+    }
+    Process {
+        id: checks
+        stdout: StdioCollector { onStreamFinished: N.doneIds(text).forEach(id => root.done(id)) }
+    }
+    Timer { interval: 8000; repeat: true; running: ShellState.settingsOpen && root.steps.length > 0; onTriggered: root.refresh() }
 
     FileView {
         id: file
@@ -28,7 +40,7 @@ Singleton {
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.content = text()
+        onLoaded: { root.content = text(); root.refresh(); }
         onLoadFailed: root.content = ""
     }
     // (the installer may have noted it: dropped once the two match again)
