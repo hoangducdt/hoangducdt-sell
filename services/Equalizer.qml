@@ -186,6 +186,7 @@ Singleton {
         id: stateFile
         path: Paths.stateDir + "/eq.json"
         atomicWrites: true
+        printErrors: false       // none yet on a fresh install: the defaults, no warning
         onLoaded: {
             try {
                 const d = JSON.parse(text());

@@ -59,3 +59,9 @@ test("moveArgs: the running EQ's output moves to another device live (no rebuild
     assert.equal(Q.moveArgs(118, "sell_eq_input"), null);      // never onto itself
     assert.equal(Q.moveArgs(undefined, "alsa_output.x"), null);
 });
+
+// a fresh install has no eq.json yet: no warning at every start (seen in the clean-install log)
+test("Equalizer: a missing eq.json is not an error", () => {
+    const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Equalizer.qml"), "utf8");
+    assert.match(q, /path: Paths\.stateDir \+ "\/eq\.json"[\s\S]{0,80}printErrors: false/);
+});
