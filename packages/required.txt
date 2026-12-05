@@ -6,6 +6,7 @@ qt6-imageformats          # webp, avif…
 qt6-svg
 niri
 pacman-contrib          # checkupdates: the pending-updates count (services/Updates.qml)
+diffutils                 # cmp: scripts/install.sh so trợ giúp root với bản trong repo
 kitty                     # terminal duy nhất (TERMINAL=kitty)
 matugen                   # màu theo hình nền
 cliphist
