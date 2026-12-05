@@ -217,6 +217,13 @@ ShellRoot {
         function prev(): void { switcher.step(-1); }
     }
 
+    // keyboard backlight (5.47): the backlight keys in niri/sell.kdl
+    IpcHandler {
+        target: "kbdlight"
+        function up(): void { KbdLight.press(1); }
+        function down(): void { KbdLight.press(-1); }
+    }
+
     IpcHandler {
         target: "record"
         function toggle(): void { Recorder.toggle("screen"); }

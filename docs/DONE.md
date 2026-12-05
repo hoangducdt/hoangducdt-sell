@@ -176,3 +176,4 @@
 - [x] `5.44` Dịch nhanh trong launcher qua AI (`!`, không dùng agent CLI, tin nhắn untrusted) — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.44-quick-translate.md`
 - [x] `5.45` Ô tick trong Ghi chú + Pomodoro trên bộ hẹn giờ — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.45-todos-pomodoro.md`
 - [x] `5.46` Giờ yên lặng: Không làm phiền theo khung giờ mỗi ngày, một timer tới mốc kế tiếp — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.46-quiet-hours.md`
+- [x] `5.47` Đèn nền bàn phím laptop: phím + OSD qua brightnessctl — mã + test, laptop thật chưa kiểm chứng (2026-12-06) → `docs/5.47-kbd-backlight.md`
