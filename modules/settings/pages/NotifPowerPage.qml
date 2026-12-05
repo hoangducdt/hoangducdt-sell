@@ -28,6 +28,18 @@ ColumnLayout {
                 icon: "fullscreen"; title: I18n.tr("Tự Không làm phiền khi toàn màn hình"); description: I18n.tr("Xem phim, chơi game: chỉ thông báo khẩn mới hiện")
                 StyledSwitch { checked: Config.get("notifications.dndFullscreen", false); onToggled: Config.set("notifications.dndFullscreen", checked) }
             }
+            // quiet hours (5.46)
+            SettingRow {
+                icon: "bedtime"; title: I18n.tr("Giờ yên lặng"); description: I18n.tr("Tự Không làm phiền trong khung giờ này mỗi ngày (qua nửa đêm được, vd. 22:00 → 07:00)")
+                StyledSwitch { checked: Notifs.quietCfg.enabled === true; onToggled: Config.set("notifications.quiet.enabled", checked) }
+            }
+            SettingRow {
+                visible: Notifs.quietCfg.enabled === true
+                icon: "schedule"; title: I18n.tr("Từ → đến")
+                TextBox { boxWidth: 90; text: Notifs.quietCfg.from ?? "22:00"; onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("notifications.quiet.from", t); } }
+                StyledText { text: "→" }
+                TextBox { boxWidth: 90; text: Notifs.quietCfg.to ?? "07:00"; onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("notifications.quiet.to", t); } }
+            }
             SettingRow {
                 icon: "picture_in_picture"; title: I18n.tr("Vị trí popup"); description: I18n.tr("Bấm vào góc trên màn hình mẫu")
                 // Mini screen: click a corner / the top or bottom centre
