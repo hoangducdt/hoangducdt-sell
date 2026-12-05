@@ -207,7 +207,8 @@ PanelWindow {
         open: win.open
         padding: 0
         panelWidth: 600
-        panelHeight: Math.min(height, 680)
+        // sound: taller by its profile chips + slider, so its orbits are as large as Wi-Fi's
+        panelHeight: Math.min(height, 680 + (win.audio ? profRow.height + profRow.anchors.bottomMargin + volRow.height + volRow.anchors.bottomMargin : 0))
 
 
         // Header
@@ -467,8 +468,9 @@ PanelWindow {
             readonly property real cx: width / 2
             readonly property real cy: height / 2
             // two circular rings: devices inside, apps playing outside
-            readonly property real rO: Orbit.ringRadius(width, height, 48, 26)
-            readonly property real rI: rO * 0.61
+            // the same rings as Wi-Fi / Bluetooth (the panel grows for the rows below, not the rings)
+            readonly property real rO: Orbit.ringRadius(width, height, 48, 40)
+            readonly property real rI: rO * 0.6
 
             HoverHandler { id: audioHover }
 
