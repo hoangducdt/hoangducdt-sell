@@ -28,5 +28,4 @@
 ## 4. Tối ưu & Kiểm định trước Release
 
 - [ ] `4.3` Audit trước release (cả hai repo, quy tắc) — lần 4 (2026-12-05) `NEEDS FIXES` → đã sửa (`4.19*`, dot `4.14*`) → `docs/4.3-pre-release-audit.md`
-- [ ] `4.22` `HIGH` Sửa lỗi từ đợt khảo sát 2026-12-05 (web-read proxy, preset, Node 22, helper root) → `docs/4.22-survey-fixes.md`
 - [ ] `4.3.1` `HIGH` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`

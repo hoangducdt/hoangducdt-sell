@@ -170,3 +170,4 @@
 - [x] `4.19` Sửa lỗi audit lần 4 — shell CRITICAL/HIGH + việc chung (git-guard, định danh) (2026-12-05; lịch sử git → `4.3.1`) → `docs/4.19-audit4-fixes.md`
 - [x] `4.20` `LOW` Tái cấu trúc sau audit 4: Process lệnh thiếu vẫn kết thúc, gom trùng lặp, ô Settings cho mọi khoá đọc (2026-12-06) → `docs/4.20-audit4-refactors.md`
 - [x] `4.21` `MEDIUM` CI hằng tuần chạy shell với Quickshell master (cage headless) — lần đầu trên GitHub xanh (2026-12-06) → `docs/4.21-ci-quickshell-git.md`
+- [x] `4.22` `HIGH` Sửa lỗi từ đợt khảo sát 2026-12-05: web-read giữ chặn DNS rebinding khi có proxy, preset danh sách cho phép, lệnh test Node 22, helper root chỉ chép tệp thường (2026-12-06) → `docs/4.22-survey-fixes.md`
