@@ -45,3 +45,15 @@ test("sounds: pack and event names (shown in Settings → Âm thanh) are transla
     const { DICT } = require("../lib/i18n.js");
     for (const x of [...S.PACKS, ...S.EVENTS]) assert.ok(DICT[x.label], x.label);
 });
+
+test("sounds: no two packs share a sound (each event has the pack's own timbre)", () => {
+    const crypto = require("node:crypto");
+    for (const e of S.EVENTS) {
+        const seen = new Map();
+        for (const p of S.PACKS) {
+            const h = crypto.createHash("sha1").update(fs.readFileSync(path.join(root, "assets/sounds", p.id, e.file + ".wav"))).digest("hex");
+            assert.ok(!seen.has(h), `${e.file}: ${p.id} = ${seen.get(h)}`);
+            seen.set(h, p.id);
+        }
+    }
+});

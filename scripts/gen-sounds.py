@@ -92,14 +92,14 @@ PACKS = {
 }
 
 
-def pack_sounds(p):
+def pack_sounds(name, p):
     def note(f, dur, amp=0.5, kind="chime", **kw):
         o = dict(partials=p[kind], shape=p.get("shape", "sine"), glide=p.get("glide"), damp=p.get("damp", 1.5),
                  release=p.get("release"))
         o.update(kw)
         return tone(f * p["oct"], dur * p["len"], amp, **o)
     L = p["len"]
-    retro = p.get("shape") == "square"
+    retro = name == "retro"
     return {
         # a short dry tap
         "click": lambda: mix(0.06 * L, (0, note(2400, 0.035, kind="tap", attack=0.001)),
@@ -128,10 +128,29 @@ def pack_sounds(p):
         "power_off": lambda: mix(1.95 * L, (0, note(E6, 1.0, 0.3, glide=None)), (0.1 * L, note(G5, 1.2, 0.3, glide=None)),
                                  (0.2 * L, note(C5, 1.6, 0.35, glide=None)),
                                  (0.1 * L, noise(1.4 * L, 0.2, 2500, 250, seed=4, shape=lambda x: (1 - x) ** 2))),
-        # air: noise swelling and opening up (retro: a pitch sweep)
-        "swoosh": (lambda: mix(0.8, (0, note(300, 0.6, 0.4, kind="tap", glide=0.4, release=1)))) if retro else
-                  (lambda: mix(0.8, (0, noise(0.75, 0.6, 400, 5000, seed=5, shape=lambda x: math.sin(math.pi * x) ** 1.5)))),
+        # a panel opening / closing: each pack its own (soft: air swelling and opening up)
+        "swoosh": SWOOSH[name](note),
     }
+
+
+def _air(dur, amp, c0, c1, seed, power=1.5):
+    return noise(dur, amp, c0, c1, seed=seed, shape=lambda x: math.sin(math.pi * x) ** power)
+
+
+SWOOSH = {
+    "soft": lambda note: lambda: mix(0.8, (0, _air(0.75, 0.6, 400, 5000, 5))),
+    # brighter air with a glassy shimmer sliding up
+    "glass": lambda note: lambda: mix(0.9, (0, _air(0.6, 0.35, 1500, 9000, 6, 2)),
+                                      (0.12, note(E6, 0.55, 0.3, kind="tap", glide=0.6))),
+    # low, short air ending on a soft knock
+    "wood": lambda note: lambda: mix(0.6, (0, _air(0.4, 0.22, 200, 1800, 7, 1.2)),
+                                     (0.3, note(E6, 0.2, 0.45, kind="tap", attack=0.002))),
+    # three bubbles rising
+    "bubble": lambda note: lambda: mix(0.7, (0, note(C5, 0.16, 0.45, kind="tap")), (0.12, note(E5, 0.16, 0.45, kind="tap")),
+                                       (0.24, note(A5, 0.22, 0.5, kind="tap")), (0, _air(0.5, 0.03, 300, 1500, 8))),
+    # 8-bit: a pitch sweep
+    "retro": lambda note: lambda: mix(0.8, (0, note(300, 0.6, 0.4, kind="tap", glide=0.4, release=1))),
+}
 
 
 def main():
@@ -140,7 +159,7 @@ def main():
     for name, p in PACKS.items():
         d = os.path.join(out, name)
         os.makedirs(d, exist_ok=True)
-        for ev, make in pack_sounds(p).items():
+        for ev, make in pack_sounds(name, p).items():
             write(os.path.join(d, ev + ".wav"), make())
             n += 1
     print("wrote", n, "sounds to", os.path.normpath(out))
