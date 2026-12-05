@@ -2,7 +2,7 @@
 # Chụp lại docs/screenshots/*.jpg (ảnh README) trong niri lồng (scripts/dev-nested.sh), không lộ
 # thông tin cá nhân: tên hiển thị "Người dùng" (getent giả), tên màn "Monitor N" (ddcutil giả, chỉ
 # đọc), thành phố thời tiết trung tính, không phát nhạc (tab Media không có bài hát thật).
-#   scripts/readme-shots.sh [hình-nền]    (mặc định: ảnh thien-nhien đầu tiên ≥ 3000 px ngang)
+#   scripts/readme-shots.sh [hình-nền]    (mặc định: ảnh nền tự vẽ — scripts/gen-wallpaper.py)
 # Cửa sổ niri lồng được phóng toàn màn trên màn đang focus của phiên thật: chạy khi màn đó là màn
 # rộng nhất để ảnh có cùng tỉ lệ (ảnh hiện tại: 2560×1080 → thu về 1600 px).
 set -euo pipefail
@@ -12,9 +12,8 @@ D="$SELL_NESTED_DIR"
 CITY="${SHOTS_CITY:-Đà Lạt}"
 wall="${1:-}"
 if [ -z "$wall" ]; then
-  for f in "$HOME"/Pictures/Wallpapers/thien-nhien/*; do
-    w=$(magick identify -format '%w' "$f" 2>/dev/null || echo 0); [ "$w" -ge 3000 ] && { wall="$f"; break; }
-  done
+  # our own painted wallpaper: the README carries no one else's image
+  mkdir -p "$D"; wall="$D/wall.jpg"; python3 "$repo/scripts/gen-wallpaper.py" "$wall" >/dev/null
 fi
 [ -f "$wall" ] || { echo "Không có hình nền: $wall" >&2; exit 1; }
 

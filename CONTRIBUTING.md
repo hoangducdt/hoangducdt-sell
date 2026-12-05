@@ -85,4 +85,4 @@ Sửa một trang Settings thì chạy `node scripts/gen-settings-index.js` (tes
 Câu hỏi, đề xuất và báo lỗi: mở [issue trên GitHub](https://github.com/hoangducdt/hoangducdt-sell/issues).
 Lỗi bảo mật **không** mở issue công khai — xem [SECURITY.md](SECURITY.md).
 
-Khi đóng góp, bạn đồng ý để thay đổi được phát hành theo giấy phép AGPL-3.0 của dự án.
+Khi đóng góp, bạn đồng ý để thay đổi được phát hành theo giấy phép MIT của dự án.

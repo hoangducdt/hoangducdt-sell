@@ -78,4 +78,4 @@ npx markdownlint-cli2 "**/*.md"     # 与 CI 相同（配置：.markdownlint-cli
 问题、建议和错误报告：请提交 [GitHub issue](https://github.com/hoangducdt/hoangducdt-sell/issues)。安全问题**不要**
 发到公开 issue——见 [SECURITY.Zh.md](SECURITY.Zh.md)。
 
-提交贡献即表示你同意改动以本项目的 AGPL-3.0 许可证发布。
+提交贡献即表示你同意改动以本项目的 MIT 许可证发布。

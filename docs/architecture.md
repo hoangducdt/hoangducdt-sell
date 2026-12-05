@@ -45,6 +45,7 @@ mindmap
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
       lint · smoke-headless · quickshell-next – CI tuần · gen-settings-index · link
+      gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – tự tạo âm thanh, nền đăng nhập, ảnh nền README, logo động fastfetch
       dev-nested · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp
       git-guard + .githooks/ – hook tác giả commit
     tài nguyên

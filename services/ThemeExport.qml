@@ -10,7 +10,8 @@ import "../lib/palette.js" as P
 // Keeps colours in sync outside the shell:
 //  - wallpaper changes (colorSource = wallpaper) → scripts/gen-colors.sh → colors.json → Theme
 //  - Theme.colors changes → kitty + niri + GTK + Qt colour files (only rewritten when content changes),
-//    and kitty.conf / gtk.css / starship.toml made to use them (AppWire, through app-cfg-write.sh)
+//    and kitty.conf / gtk.css / starship.toml made to use them (AppWire, through app-cfg-write.sh);
+//    with the kitty colours, fastfetch's animated logos (scripts/gen-fetch-logos.py)
 Singleton {
     id: root
 
@@ -94,6 +95,7 @@ Singleton {
                     kittyOut.setText(k);
                     kittyReload.running = true;
                 }
+                fetchLogos.make();
             } else if (root.neutralise(kittyOut, "kitty")) {
                 root.lastKitty = "";
                 kittyReload.running = true;
@@ -163,6 +165,31 @@ Singleton {
     FileView { id: gtk4Out; path: Paths.configHome + "/gtk-4.0/sell.css"; printErrors: false; blockLoading: true }
     FileView { id: qt5Out; path: Paths.configHome + "/qt5ct/colors/sell.conf"; printErrors: false; blockLoading: true }
     FileView { id: qt6Out; path: Paths.configHome + "/qt6ct/colors/sell.conf"; printErrors: false; blockLoading: true }
+
+    // fastfetch's animated logos in the theme's colours (~/.cache/hoangducdt/fetch-logos/*.gif, picked by
+    // the fish fastfetch function): drawn again only when the colours change (the script checks), at
+    // the lowest priority; a change while drawing → once more after
+    Process {
+        id: fetchLogos
+
+        property var wanted: null
+        function make(): void {
+            const c = Theme.colors;
+            wanted = ["nice", "-n", "19", "python3", "-I", Quickshell.shellDir + "/scripts/gen-fetch-logos.py",
+                      Paths.cacheDir + "/fetch-logos", c.m3primary, c.m3secondary, c.m3tertiary, c.m3surface];
+            if (!running) startWanted();
+        }
+        function startWanted(): void {
+            if (!wanted) return;
+            command = wanted;
+            wanted = null;
+            running = true;
+        }
+        onExited: startWanted()
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim()) console.warn("[sell] fetch logos:", text.trim())
+        }
+    }
 
     // Reload kitty only if its config actually includes our theme file.
     Process {

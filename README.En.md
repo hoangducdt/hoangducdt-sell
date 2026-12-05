@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/codeql.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/codeql.yml)
-![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 > A desktop shell for **niri** (Wayland), written in **Quickshell** (plain QML, no C++ plugin). Bar,
 dock, panels that slide out from the screen edge, desktop widgets, a lock screen and an SDDM login
@@ -259,4 +259,4 @@ contribute: [CONTRIBUTING.En.md](CONTRIBUTING.En.md). Reporting a security issue
 
 ## License
 
-AGPL-3.0 — see [LICENSE](LICENSE). Credits: [CREDITS.md](CREDITS.md).
+MIT — see [LICENSE](LICENSE). Credits: [CREDITS.md](CREDITS.md).

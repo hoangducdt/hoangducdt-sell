@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/codeql.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/codeql.yml)
-![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 > Desktop shell cho **niri** (Wayland), viết bằng **Quickshell** (QML thuần, không plugin C++). Bar,
 dock, panel trượt ra dính mép màn hình, widget desktop, màn khoá và màn đăng nhập SDDM cùng một
@@ -249,4 +249,4 @@ góp: [CONTRIBUTING.md](CONTRIBUTING.md). Báo lỗi bảo mật: [SECURITY.md](
 
 ## Giấy phép
 
-AGPL-3.0 — xem [LICENSE](LICENSE). Ghi công: [CREDITS.md](CREDITS.md).
+MIT — xem [LICENSE](LICENSE). Ghi công: [CREDITS.md](CREDITS.md).

@@ -61,7 +61,7 @@ ColumnLayout {
             ColumnLayout {
                 spacing: 2
                 StyledText { text: I18n.tr("Hoàng Đức Sell"); size: "extraLarge"; font.weight: Font.Black; color: Theme.colors.m3onPrimaryContainer }
-                StyledText { text: I18n.tr("Desktop shell cho niri") + " · Quickshell · AGPL-3.0"; color: Theme.colors.m3onPrimaryContainer }
+                StyledText { text: I18n.tr("Desktop shell cho niri") + " · Quickshell · MIT"; color: Theme.colors.m3onPrimaryContainer }
                 StyledText { text: Quickshell.shellDir; size: "small"; color: Theme.colors.m3onPrimaryContainer }
             }
         }

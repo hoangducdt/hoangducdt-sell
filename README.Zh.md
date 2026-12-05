@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/codeql.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-sell/actions/workflows/codeql.yml)
-![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 > 为 **niri**（Wayland）打造的桌面外壳，使用 **Quickshell** 编写（纯 QML，无 C++ 插件）。状态栏、程序坞、
 从屏幕边缘滑出的面板、桌面小组件、锁屏与 SDDM 登录界面风格统一；一切都可在 Settings 中可视化调整。
@@ -236,4 +236,4 @@ scripts/dev-nested.sh       # 在窗口中运行嵌套的 niri，外壳在其中
 
 ## 许可证
 
-AGPL-3.0——见 [LICENSE](LICENSE)。致谢：[CREDITS.md](CREDITS.md)。
+MIT——见 [LICENSE](LICENSE)。致谢：[CREDITS.md](CREDITS.md)。
