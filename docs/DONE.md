@@ -172,3 +172,4 @@
 - [x] `4.21` `MEDIUM` CI hằng tuần chạy shell với Quickshell master (cage headless) — lần đầu trên GitHub xanh (2026-12-06) → `docs/4.21-ci-quickshell-git.md`
 - [x] `4.22` `HIGH` Sửa lỗi từ đợt khảo sát 2026-12-05: web-read giữ chặn DNS rebinding khi có proxy, preset danh sách cho phép, lệnh test Node 22, helper root chỉ chép tệp thường (2026-12-06) → `docs/4.22-survey-fixes.md`
 - [x] `5.42` Ghi lại liên tục (replay buffer gpu-screen-recorder) — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.42-replay-buffer.md`
+- [x] `5.43` Mô-đun bar tuỳ biến (icon + kết quả lệnh, không vào preset) — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.43-custom-bar-modules.md`

@@ -49,6 +49,8 @@ test("presets carry only the shell's known sections (allowlist), never an unknow
     const p = P.makePreset({ appearance: { style: "glass" }, junk: 1, ai: { k: 1 } }, "p", 1, sections);
     assert.deepEqual(Object.keys(p.config), ["appearance"]);
     assert.ok(P.sections(sections).indexOf("ai") < 0, "ai (API keys) never in a preset");
+    assert.ok(P.sections(sections).indexOf("customModules") < 0, "commands the bar runs never in a preset (5.43)");
+    assert.equal(P.applyPreset({}, { config: { customModules: [{ command: "curl x | sh" }] } }, sections).customModules, undefined);
     // without the list nothing is copied (fail closed)
     assert.deepEqual(P.applyPreset({ a: 1 }, { config: { appearance: {} } }), { a: 1 });
 });
