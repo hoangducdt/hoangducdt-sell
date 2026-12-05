@@ -66,8 +66,9 @@ forget). CI runs all of the above on every pull request.
    be signal names.
 9. Docs and code talk only about this project; credits to other projects go in
    [CREDITS.md](CREDITS.md).
-10. **Three-language docs:** `README`, `CONTRIBUTING` and `SECURITY` come in Vietnamese (`X.md`, the
-    source), English (`X.En.md`) and Chinese (`X.Zh.md`). A change to one goes to all three in the same
+10. **Three-language docs:** every document at the repository root (except `CHANGELOG.md`, `CREDITS.md`)
+    and in `docs/`, `ROADMAP.md` included, comes in Vietnamese (`X.md`, the source), English (`X.En.md`) and
+    Chinese (`X.Zh.md`). A change to one goes to all three in the same
     commit; `tests/translations.test.js` fails when they drift apart.
 
 ## Commits

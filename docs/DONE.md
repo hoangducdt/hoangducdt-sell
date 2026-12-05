@@ -1,3 +1,9 @@
+<div align="right">
+  <a href="DONE.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="DONE.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="DONE.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
 # PROJECT ROADMAP — Hoàng Đức Sell (hoangducdt-sell) — Đã xong
 
 > Việc đã hoàn thành và kiểm thử, chuyển từ `ROADMAP.md` sang (cùng cấu trúc). Không cần đọc khi làm việc mới;

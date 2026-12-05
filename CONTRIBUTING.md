@@ -64,8 +64,8 @@ Sửa một trang Settings thì chạy `node scripts/gen-settings-index.js` (tes
    `Repeater` trong `Singleton` không tạo gì (dùng `Instantiator`); `set`/`unset` không đặt được làm
    tên signal.
 9. Tài liệu và mã chỉ viết về chính dự án; ghi công dự án khác đặt trong [CREDITS.md](CREDITS.md).
-10. **Tài liệu ba bản:** `README`, `CONTRIBUTING`, `SECURITY` có bản tiếng Việt (`X.md`, bản gốc),
-    tiếng Anh (`X.En.md`) và tiếng Trung (`X.Zh.md`). Sửa một bản thì sửa cả ba trong cùng commit;
+10. **Tài liệu ba bản:** mọi tài liệu ở gốc repo (trừ `CHANGELOG.md`, `CREDITS.md`) và trong `docs/`, kể cả
+    `ROADMAP.md`, có bản tiếng Việt (`X.md`, bản gốc), tiếng Anh (`X.En.md`) và tiếng Trung (`X.Zh.md`). Sửa một bản thì sửa cả ba trong cùng commit;
     `tests/translations.test.js` báo khi các bản lệch nhau.
 
 ## Commit
