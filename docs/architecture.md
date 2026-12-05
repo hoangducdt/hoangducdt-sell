@@ -12,7 +12,7 @@ mindmap
       ShellRoot nạp mọi panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar có mô-đun lệnh tuỳ biến
+      bar · dock · corners – bar có mô-đun lệnh tuỳ biến · đồng hồ thế giới
       dashboard · media · network
       launcher – dịch nhanh qua AI · switcher · quickactions – hẹn giờ + giờ nguồn, mã QR
       notifications · osd · tray · outside – bấm màn khác → đóng

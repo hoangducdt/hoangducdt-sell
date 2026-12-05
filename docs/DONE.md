@@ -178,3 +178,4 @@
 - [x] `5.46` Giờ yên lặng: Không làm phiền theo khung giờ mỗi ngày, một timer tới mốc kế tiếp — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.46-quiet-hours.md`
 - [x] `5.47` Đèn nền bàn phím laptop: phím + OSD qua brightnessctl — mã + test, laptop thật chưa kiểm chứng (2026-12-06) → `docs/5.47-kbd-backlight.md`
 - [x] `5.48` Giới hạn sạc pin laptop qua UPower EnableChargeThreshold (không helper root) — mã + test, laptop thật chưa kiểm chứng (2026-12-06) → `docs/5.48-charge-limit.md`
+- [x] `5.49` Đồng hồ thế giới: tooltip đồng hồ bar, múi giờ hỏi tzdata lúc rê chuột — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.49-world-clock.md`

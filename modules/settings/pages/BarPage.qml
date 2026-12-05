@@ -222,6 +222,10 @@ ColumnLayout {
         icon: "calendar_today"; title: I18n.tr("Hiện ngày cạnh đồng hồ")
         StyledSwitch { checked: sc.get("clock.showDate", true); onToggled: sc.put("clock.showDate", checked) }
     }
+    SettingRow {
+        icon: "public"; title: I18n.tr("Đồng hồ thế giới"); description: I18n.tr("Rê chuột lên đồng hồ để xem giờ nơi khác · vd Asia/Tokyo, Europe/London=London")
+        TextBox { boxWidth: 240; text: sc.get("clock.zones", ""); onCommitted: t => sc.put("clock.zones", t.trim()) }
+    }
     SectionTitle { text: "Module" }
     StyledText { text: I18n.tr("Kéo chip để đổi chỗ hoặc chuyển sang nhóm khác · ✕ để bỏ"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
 
