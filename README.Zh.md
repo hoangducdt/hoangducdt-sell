@@ -224,7 +224,7 @@ rm ~/.config/niri/sell-*.kdl ~/.config/kitty/sell-theme.conf ~/.config/gtk-3.0/s
 ## 开发
 
 ```sh
-node --test tests/          # lib/*.js 中的纯逻辑（QML 与 node 均可运行）
+node --test 'tests/*.test.js'  # lib/*.js 中的纯逻辑（QML 与 node 均可运行）
 scripts/lint.sh             # qmllint
 scripts/dev-nested.sh       # 在窗口中运行嵌套的 niri，外壳在其中运行
 ```

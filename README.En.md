@@ -245,7 +245,7 @@ To get a config file back as it was before the shell changed it, copy the versio
 ## Development
 
 ```sh
-node --test tests/          # pure logic in lib/*.js (runs in both QML and node)
+node --test 'tests/*.test.js'  # pure logic in lib/*.js (runs in both QML and node)
 scripts/lint.sh             # qmllint
 scripts/dev-nested.sh       # a nested niri in a window, with the shell inside
 ```

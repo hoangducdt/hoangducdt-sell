@@ -236,7 +236,7 @@ Muốn lấy lại một file cấu hình như trước khi shell sửa: chép b
 ## Phát triển
 
 ```sh
-node --test tests/          # logic thuần trong lib/*.js (chạy cả QML lẫn node)
+node --test 'tests/*.test.js'  # logic thuần trong lib/*.js (chạy cả QML lẫn node)
 scripts/lint.sh             # qmllint
 scripts/dev-nested.sh       # niri lồng trong một cửa sổ, shell chạy bên trong
 ```
