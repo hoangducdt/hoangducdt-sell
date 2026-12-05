@@ -12,8 +12,9 @@ import "../lib/audiostreams.js" as AS
 Singleton {
     id: root
 
-    // a link group's state and its nodes' properties are only live while tracked
-    readonly property var groups: Pipewire.linkGroups.values ?? []
+    // a link group's state and its nodes' properties are only live while tracked — here, by this service
+    // (the list from PwLists: no binding re-runs while the shell stops — 4.17)
+    readonly property var groups: PwLists.linkGroups
     PwObjectTracker { objects: root.groups }
     PwObjectTracker { objects: root.groups.reduce((a, g) => a.concat([g.source, g.target].filter(n => !!n)), []) }
 

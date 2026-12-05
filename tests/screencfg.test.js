@@ -184,5 +184,5 @@ test("screen windows read their monitor null-safe (a monitor unplugged: its Shel
         assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /modelData\.(name|width|height|devicePixelRatio)\b/, f);
     const bat = fs.readFileSync(path.join(__dirname, "../services/Battery.qml"), "utf8");
     assert.doesNotMatch(bat, /notifier\.running/, "a warning while another notify-send runs is not dropped");
-    assert.match(fs.readFileSync(path.join(__dirname, "../services/Audio.qml"), "utf8"), /Pipewire\.nodes\.values \?\? \[\]/);
+    // (Audio's teardown warnings: `?? []` could not help — tests/teardown.test.js, 4.17)
 });

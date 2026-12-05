@@ -10,14 +10,18 @@ Singleton {
 
     // Every app output stream (track them all so their properties load; hidden ones — the
     // shell's own UI sounds, the equalizer's output — are left out where apps are listed).
-    readonly property var streams: (Pipewire.nodes.values ?? []).filter(n => n.audio && n.isStream && n.isSink)
+    // (lists from PwLists, objects read here tracked here: no binding re-runs while the shell stops — 4.17)
+    readonly property var streams: PwLists.nodes.filter(n => n.audio && n.isStream && n.isSink)
     readonly property var appStreams: streams.filter(n => !AS.streamInfo(n.properties, n.name).hidden)
     PwObjectTracker { objects: root.streams }
+    // every device node (outputs' names / descriptions are read below)
+    readonly property var devices: PwLists.nodes.filter(n => n.audio && !n.isStream)
+    PwObjectTracker { objects: root.devices }
     // the streams playing now: one of their link groups (stream → device) is Active; paused / corked /
     // idle ones are left out. (PwNodeLinkTracker on an output stream only sees links *into* it — none.)
     // The groups' state is only bound while tracked.
-    PwObjectTracker { objects: Pipewire.linkGroups.values ?? [] }
-    readonly property var playingIds: AS.playingIds(Pipewire.linkGroups.values ?? [], PwLinkState.Active)
+    PwObjectTracker { objects: PwLists.linkGroups }
+    readonly property var playingIds: AS.playingIds(PwLists.linkGroups, PwLinkState.Active)
     function isPlaying(n: var): bool { return !!n && playingIds.indexOf(n.id) >= 0; }
     // { name, media, image } of a stream: the real app (Chromium/Electron report generic names),
     // its icon from the desktop entry / icon theme ("" = none found)
@@ -32,11 +36,7 @@ Singleton {
     // The output in use: the device the equalizer feeds when it is on, else the default sink.
     readonly property var outputs: Equalizer.realSinks() ?? []
     readonly property string outputName: Equalizer.enabled ? (Equalizer.activeTarget || Equalizer.target) : (sink?.name ?? "")
-    // (a string even while the shell is being torn down: the objects it reads go first — R1#8)
-    readonly property string outputLabel: {
-        const l = AD.label((outputs ?? []).find(n => n.name === outputName) ?? (Equalizer.enabled ? null : sink));
-        return typeof l === "string" ? l : "";
-    }
+    readonly property string outputLabel: AD.label(outputs.find(n => n.name === outputName) ?? (Equalizer.enabled ? null : sink))
     function setOutput(n: var): void {
         if (!n) return;
         if (Equalizer.enabled) Equalizer.retarget(n.name);     // (moved live: playback goes on)

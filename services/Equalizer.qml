@@ -21,11 +21,11 @@ Singleton {
     readonly property var bands: Q.BANDS
     readonly property var presets: Q.PRESET_ORDER
     readonly property bool running: proc.running
-    readonly property var node: Pipewire.nodes.values.find(n => n.name === Q.NODE) ?? null
+    readonly property var node: PwLists.nodes.find(n => n.name === Q.NODE) ?? null
     readonly property string confPath: Paths.cacheDir + "/eq.conf"
 
     function realSinks(): var {
-        return Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream && Q.isHardwareSink(n));
+        return PwLists.nodes.filter(n => n.audio && n.isSink && !n.isStream && Q.isHardwareSink(n));   // (read in bindings: 4.17)
     }
     function bestTarget(): string {
         const sinks = realSinks();

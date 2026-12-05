@@ -27,5 +27,4 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.17` Cảnh báo QML lúc shell tắt `LOW` → `docs/4.17-teardown-warnings.md`
 - [ ] `4.3` Audit trước release (cả hai repo) — lần 3 (2026-12-04) `NEEDS FIXES` → đã sửa hết (4.16 + dot 4.12, 2026-12-05); **chạy lần 4 khi người dùng bảo** → `docs/4.3-pre-release-audit.md`

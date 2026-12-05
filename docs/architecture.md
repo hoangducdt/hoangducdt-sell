@@ -21,7 +21,7 @@ mindmap
       settings/pages
       ai · syspanel · colorpick · cheatsheet
     services/
-      Niri · Audio · Network · Media
+      Niri · Audio · Network · Media · PwLists (danh sách PipeWire chép bằng handler — 4.17)
       Equalizer · Cava · Weather · SysInfo
       Battery · Brightness · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg (chung CfgStore) · AppWire · Fcitx · Notes
