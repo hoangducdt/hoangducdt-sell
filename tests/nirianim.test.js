@@ -115,13 +115,13 @@ test("effects: picking a style writes a niri custom-shader that parses back to t
   }
 });
 
-test("effects: GNOME opens from a bottom-centre sliver and closes to 80% from the centre", () => {
-  const o = A.effectFrame("gnome", "open", 0), c = A.effectFrame("gnome", "close", 1);
+test("effects: rise opens from a bottom-centre sliver and closes to 80% from the centre", () => {
+  const o = A.effectFrame("rise", "open", 0), c = A.effectFrame("rise", "close", 1);
   assert.deepEqual([o.sx, o.sy, o.px, o.py, o.op], [0.01, 0.05, 0.5, 1, 0]);
   assert.deepEqual([c.sx, c.sy, c.px, c.py, c.op], [0.8, 0.8, 0.5, 0.5, 0]);
-  assert.deepEqual(A.effectFrame("gnome", "open", 1), { sx: 1, sy: 1, ty: 0, op: 1, px: 0.5, py: 1 });
-  assert.equal(A.effectAnim("gnome", "open")["duration-ms"], 150);
-  assert.equal(A.effectAnim("gnome", "open").curve, "ease-out-expo");
+  assert.deepEqual(A.effectFrame("rise", "open", 1), { sx: 1, sy: 1, ty: 0, op: 1, px: 0.5, py: 1 });
+  assert.equal(A.effectAnim("rise", "open")["duration-ms"], 150);
+  assert.equal(A.effectAnim("rise", "open").curve, "ease-out-expo");
 });
 
 test("effects: a hand-written custom-shader is kept as it was, and no style is claimed", () => {

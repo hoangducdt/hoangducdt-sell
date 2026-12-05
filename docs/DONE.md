@@ -162,4 +162,4 @@
 - [x] `5.37` Chế độ sáng: tương phản WCAG AA, kính đục, widget desktop (2026-12-04) → `docs/5.37-light-mode.md`
 - [x] `4.16` Sửa lỗi audit lần 3 (shell) — HIGH, MEDIUM, LOW xong 2026-12-05 (+ crash GTK khi tắt/bật màn, CPU rảnh 3 % → 1 %) → `docs/4.16-audit3-fixes.md`, `docs/4.16.2-audit3-low.md`
 - [x] `5.0` Tính năng mới + yêu cầu 2026-12-04 (xong 2026-12-05) → `docs/5.0-feature-ideas.md`
-- [x] `5.41` Kiểu hiệu ứng mở/đóng cửa sổ (GNOME, mờ dần, phóng, trượt, nảy, rèm) qua custom-shader niri (2026-12-05) → `docs/5.41-window-open-close-effects.md`
+- [x] `5.41` Kiểu hiệu ứng mở/đóng cửa sổ (bật từ đáy, mờ dần, phóng, trượt, nảy, rèm) qua custom-shader niri (2026-12-05) → `docs/5.41-window-open-close-effects.md`
