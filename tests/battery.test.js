@@ -61,3 +61,18 @@ test("peripheralWarn: once per device when it crosses 15 % / 5 %; the first read
     r = B.peripheralWarn(r.next, []);
     assert.deepEqual(r.next, {});
 });
+
+// 5.48 charge limit through UPower
+test("charge limit: UPower path from the native path (unsafe → none), busctl argv, the reply read", () => {
+    const B = require("../lib/battery.js");
+    assert.equal(B.upowerPath("BAT0"), "/org/freedesktop/UPower/devices/battery_BAT0");
+    assert.equal(B.upowerPath("../x"), "");
+    assert.equal(B.upowerPath(""), "");
+    assert.deepEqual(B.chargeSetArgv("/p", true).slice(-3), ["EnableChargeThreshold", "b", "true"]);
+    assert.deepEqual(B.chargeReadArgv("/p").slice(0, 4), ["busctl", "--system", "--json=short", "get-property"]);
+    assert.deepEqual(B.parseCharge('{"type":"b","data":true}\n{"type":"b","data":false}\n{"type":"u","data":75}\n{"type":"u","data":80}\n'),
+        { supported: true, enabled: false, start: 75, end: 80 });
+    assert.deepEqual(B.parseCharge('{"type":"b","data":true}\n{"type":"b","data":true}\n{"type":"u","data":4294967295}\n{"type":"u","data":80}\n'),
+        { supported: true, enabled: true, start: null, end: 80 }, "G_MAXUINT = not set");
+    assert.equal(B.parseCharge("Failed to get property"), null, "old UPower without the properties");
+});

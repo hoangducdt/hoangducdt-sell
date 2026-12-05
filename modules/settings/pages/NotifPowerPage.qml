@@ -30,7 +30,7 @@ ColumnLayout {
             }
             // quiet hours (5.46)
             SettingRow {
-                icon: "bedtime"; title: I18n.tr("Giờ yên lặng"); description: I18n.tr("Tự Không làm phiền trong khung giờ này mỗi ngày (qua nửa đêm được, vd. 22:00 → 07:00)")
+                icon: "do_not_disturb_on"; title: I18n.tr("Giờ yên lặng"); description: I18n.tr("Tự Không làm phiền trong khung giờ này mỗi ngày (qua nửa đêm được, vd. 22:00 → 07:00)")
                 StyledSwitch { checked: Notifs.quietCfg.enabled === true; onToggled: Config.set("notifications.quiet.enabled", checked) }
             }
             SettingRow {
@@ -244,6 +244,18 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
             SectionTitle { text: "Nguồn & nghỉ" }
+            // charge limit (5.48): UPower's thresholds (laptop with firmware support); read when shown
+            SettingRow {
+                visible: Battery.present && (Battery.charge?.supported ?? false)
+                Component.onCompleted: Battery.readCharge()
+                icon: "battery_charging_80"; title: I18n.tr("Giới hạn sạc pin")
+                description: (Battery.charge?.end !== null && Battery.charge?.end !== undefined
+                        ? I18n.tr("Dừng sạc ở %1%").arg(Battery.charge.end) + (Battery.charge.start !== null ? I18n.tr(", sạc lại dưới %1%").arg(Battery.charge.start) : "")
+                        : I18n.tr("Ngưỡng do firmware chọn"))
+                    + I18n.tr(" — giữ pin bền khi cắm sạc lâu")
+                    + (Battery.chargeError ? "\n" + Battery.chargeError : "")
+                StyledSwitch { checked: Battery.charge?.enabled ?? false; onToggled: Battery.setChargeLimit(checked) }
+            }
             SettingRow {
                 icon: "desktop_access_disabled"; title: I18n.tr("Tắt màn hình sau"); description: I18n.tr("0 = không tắt")
                 ValueSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); value: Config.get("idle.screenOffMinutes", 10); onMoved: v => Config.set("idle.screenOffMinutes", Math.round(v)) }
