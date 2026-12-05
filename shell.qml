@@ -222,6 +222,7 @@ ShellRoot {
         function toggle(): void { Recorder.toggle("screen"); }
         function region(): void { Recorder.toggle("region"); }
         function stop(): void { Recorder.stop(); }
+        function saveReplay(): void { Recorder.saveReplay(); }   // replay buffer (5.42): the last N seconds → file
     }
 
     IpcHandler {

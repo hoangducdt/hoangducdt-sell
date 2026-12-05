@@ -140,6 +140,7 @@ which were skipped and why.
 | Mod+Alt+L | Lock the screen |
 | Print / Ctrl+Print / Alt+Print | Screenshot of a region / the screen / a window |
 | Mod+Shift+R / Mod+Alt+R | Screen recording (start/stop) / record a region |
+| Mod+Shift+Alt+R | Save the last seconds (replay buffer, Settings → General) |
 | Alt+Tab / Alt+Shift+Tab | Window switcher (forward / back) |
 | Volume, mic, media, brightness keys | Volume, mute, play/pause, previous/next, brightness (also while locked) |
 

@@ -20,6 +20,7 @@ binds {
     Alt+Shift+Tab repeat=false { spawn "qs" "-c" "hoangducdt" "ipc" "call" "switcher" "prev"; }
     Mod+Shift+R { spawn "qs" "-c" "hoangducdt" "ipc" "call" "record" "toggle"; }
     Mod+Alt+R   { spawn "qs" "-c" "hoangducdt" "ipc" "call" "record" "region"; }
+    Mod+Shift+Alt+R { spawn "qs" "-c" "hoangducdt" "ipc" "call" "record" "saveReplay"; }
     Mod+Comma   { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "settings"; }
     Mod+I       { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "ai"; }
     Mod+A       { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "quickactions"; }

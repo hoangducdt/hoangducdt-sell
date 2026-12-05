@@ -22,7 +22,7 @@ mindmap
       ai · syspanel · colorpick · cheatsheet
     services/
       Niri · Audio · Network · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
-      Equalizer · Cava · Weather · SysInfo
+      Equalizer · Cava · Weather · SysInfo · Recorder – quay + ghi lại liên tục (replay)
       Battery · Brightness · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – việc còn lại sau cài · RecentFiles · Drives · Hotspot · Events – .ics · Usage

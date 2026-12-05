@@ -353,6 +353,21 @@ PanelWindow {
                         label: I18n.tr("Quay một vùng")
                         onToggled: { ShellState.close(); Recorder.toggle("region"); }
                     }
+                    // replay buffer (5.42): on = the last N seconds kept in RAM; details = save them now
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Recorder.tool === "gpu-screen-recorder" && !Recorder.recording
+                        icon: "replay"
+                        label: I18n.tr("Ghi lại liên tục")
+                        sublabel: Recorder.replaying ? I18n.tr("Giữ %1 giây vừa qua").arg(Recorder.replaySeconds)
+                                : Recorder.replayEnabled ? I18n.tr("Tạm dừng (khoá màn / chạy pin)") : I18n.tr("Tắt")
+                        checked: Recorder.replayEnabled
+                        onToggled: Config.set("recorder.replay", !Recorder.replayEnabled)
+                        hasDetails: Recorder.replaying
+                        detailsIcon: "save"
+                        detailsTooltip: I18n.tr("Lưu đoạn vừa qua")
+                        onDetails: { ShellState.close(); Recorder.saveReplay(); }
+                    }
                 }
 
 

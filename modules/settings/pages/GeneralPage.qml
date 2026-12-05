@@ -49,6 +49,26 @@ ColumnLayout {
         ValueSlider { from: 5; to: 180; stepSize: 5; suffix: I18n.tr(" phút"); value: Config.get("weather.interval", 30); onMoved: v => Config.set("weather.interval", Math.round(v)) }
     }
 
+    // replay buffer (5.42): gpu-screen-recorder only; saved from Quick settings, the bar chip or IPC
+    SectionTitle { text: "Ghi lại liên tục" }
+    SettingRow {
+        icon: "replay"; title: I18n.tr("Ghi lại liên tục")
+        description: Recorder.tool === "gpu-screen-recorder"
+            ? I18n.tr("Giữ vài giây vừa qua của màn hình trong RAM, chỉ ghi ra tệp khi bạn bấm lưu (bar, Bảng hệ thống hoặc qs ipc call record saveReplay). Tự dừng khi khoá màn hoặc chạy pin; chip trên bar luôn hiện khi đang ghi")
+            : I18n.tr("Cần gpu-screen-recorder (nhóm tuỳ chọn record)")
+        StyledSwitch { enabled: Recorder.tool === "gpu-screen-recorder"; checked: Recorder.replayEnabled; onToggled: Config.set("recorder.replay", checked) }
+    }
+    SettingRow {
+        icon: "timer"; title: I18n.tr("Độ dài đoạn lưu")
+        description: I18n.tr("Khoảng 110 MB RAM mỗi phút")
+        ValueSlider { from: 5; to: 600; stepSize: 5; suffix: I18n.tr(" giây"); value: Recorder.replaySeconds; onMoved: v => Config.set("recorder.replaySeconds", Math.round(v)) }
+    }
+    SettingRow {
+        icon: "volume_up"; title: I18n.tr("Thu cả âm thanh máy phát")
+        description: I18n.tr("Âm thanh từ loa / tai nghe, không bao giờ thu micro")
+        StyledSwitch { checked: Recorder.replayAudio; onToggled: Config.set("recorder.replayAudio", checked) }
+    }
+
     SectionTitle { text: "Thời gian dùng ứng dụng" }
     SettingRow {
         icon: "hourglass_top"; title: I18n.tr("Thống kê thời gian dùng ứng dụng")

@@ -2,10 +2,12 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import "../lib/recordings.js" as Rec
 import "../lib/proc.js" as Proc
 
-// Screen recording with wf-recorder (preferred) or gpu-screen-recorder. Region via slurp.
+// Screen recording with gpu-screen-recorder (preferred: the GPU encoder) or wf-recorder. Region via slurp.
+// Replay buffer (5.42, gsr only): the last N seconds kept in RAM, saved on demand into the same folder.
 // Files go to <Videos folder>/Recordings. A bar indicator shows while recording.
 Singleton {
     id: root
@@ -43,6 +45,58 @@ Singleton {
     Process {
         id: lister
         stdout: StdioCollector { onStreamFinished: root.recordings = Rec.parse(text, 30) }
+    }
+
+    // ── Replay buffer (5.42): runs only while Rec.replayWanted (turned on, gsr, unlocked, on AC, no
+    // normal recording) — a lock, unplugging or a recording stops it, and it comes back by itself.
+    readonly property bool replayEnabled: Config.get("recorder.replay", false)
+    readonly property int replaySeconds: Config.get("recorder.replaySeconds", 30)
+    readonly property bool replayAudio: Config.get("recorder.replayAudio", true)
+    readonly property bool replayWanted: Rec.replayWanted({ enabled: replayEnabled, tool: tool, locked: ShellState.locked, onBattery: Battery.onBattery, recording: proc.running })
+    readonly property bool replaying: replayProc.running
+    onReplayWantedChanged: replayWanted ? startReplay() : stopReplay()
+    // a new length / audio choice: started again with it (what was kept so far is dropped)
+    onReplaySecondsChanged: restartReplay()
+    onReplayAudioChanged: restartReplay()
+    function restartReplay(): void { if (replayProc.running) { root.replayRestart = true; stopReplay(); } }
+    property bool replayRestart: false
+    function startReplay(): void {
+        if (replayProc.running || !replayWanted) return;
+        const argv = Rec.replayArgv({ seconds: replaySeconds, audio: replayAudio, output: "", dir: recordingsDir });
+        // $1 the folder; the rest the argv, whose -w (3rd word) becomes the focused output when niri names one
+        replayProc.command = Proc.guarded(["bash", "-c", 'mkdir -p -- "$1" || exit 1; o=$(' + Proc.FOCUSED_OUTPUT_SH + '); shift; a=("$@"); [ -n "$o" ] && a[2]=$o; exec "${a[@]}"', "bash", recordingsDir].concat(argv));
+        replayProc.running = true;
+    }
+    function stopReplay(): void { if (replayProc.running) replayProc.signal(2); }   // SIGINT: stop, nothing saved
+    property real replaySavedAt: 0
+    function saveReplay(): void {
+        if (!replayProc.running) return;
+        replayProc.signal(10);   // SIGUSR1: write the buffer to Replay_<date>.mp4
+        replaySavedAt = Date.now() - 1000;
+        replayCheck.tries = 0;
+        replayCheck.restart();
+    }
+    Process {
+        id: replayProc
+        onExited: { if (root.replayRestart) { root.replayRestart = false; Qt.callLater(root.startReplay); } }
+    }
+    // the file written: looked up once it is there (gsr writes it in a moment), then a notification
+    Timer {
+        id: replayCheck
+        property int tries: 0
+        interval: 1500
+        onTriggered: { if (!replayFind.running) { replayFind.command = Proc.run(Rec.listArgv(root.recordingsDir)); replayFind.running = true; } }
+    }
+    Process {
+        id: replayFind
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const r = Rec.newestReplay(Rec.parse(text, 0), root.replaySavedAt);
+                if (r) Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Đã lưu đoạn vừa qua"), r.path]);
+                else if (++replayCheck.tries < 4) replayCheck.restart();
+                else Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Không lưu được đoạn vừa qua"), root.recordingsDir]);
+            }
+        }
     }
 
     function stop(): void { if (proc.running) proc.signal(2); }   // SIGINT → clean finalize
