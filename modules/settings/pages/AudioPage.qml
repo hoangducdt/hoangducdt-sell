@@ -7,6 +7,7 @@ import qs.theme
 import qs.services
 import qs.components
 import ".."
+import "../../../lib/sounds.js" as SL
 
 ColumnLayout {
     id: page
@@ -49,6 +50,42 @@ ColumnLayout {
     SettingRow {
         icon: "lyrics"; title: I18n.tr("Lời bài hát"); description: I18n.tr("Tìm lời đồng bộ trên lrclib.net (chỉ gửi tên bài và nghệ sĩ)")
         StyledSwitch { checked: Config.get("media.lyrics", true); onToggled: Config.set("media.lyrics", checked) }
+    }
+
+    SectionTitle { text: "Hiệu ứng âm thanh" }
+    SettingRow {
+        icon: "volume_up"; title: I18n.tr("Âm thanh giao diện"); description: I18n.tr("Tiếng click, bật/tắt, kết nối, thông báo")
+        ValueSlider { from: 0; to: 100; stepSize: 5; decimals: 0; suffix: "%"; value: Config.get("sounds.volume", 0.5) * 100; onMoved: v => Config.set("sounds.volume", Math.round(v) / 100) }
+        StyledSwitch { checked: Config.get("sounds.enabled", true); onToggled: Config.set("sounds.enabled", checked) }
+    }
+    SettingRow {
+        icon: "library_music"; title: I18n.tr("Bộ âm thanh"); description: I18n.tr("Bấm để chọn và nghe thử")
+        ChipPicker {
+            options: SL.PACKS.map(p => ({ value: p.id, label: I18n.tr(p.label), icon: p.icon }))
+            value: Sounds.pack
+            onPicked: v => { Config.set("sounds.pack", v); Sounds.preview("notification", v); }
+        }
+    }
+    Repeater {
+        model: SL.EVENTS
+        SettingRow {
+            required property var modelData
+            readonly property string mine: (Sounds.custom || {})[modelData.id] ?? ""
+            icon: modelData.icon
+            title: I18n.tr(modelData.label)
+            description: Sounds.converting === modelData.id ? I18n.tr("Đang chuyển tệp…")
+                : Sounds.lastError !== "" && Sounds.lastError === mine ? I18n.tr("Không đọc được tệp này")
+                : mine ? SL.baseName(mine) : I18n.tr("Theo bộ âm thanh")
+            IconButton { icon: "play_arrow"; padding: 4; tooltip: I18n.tr("Nghe thử"); onClicked: Sounds.preview(modelData.id, "") }
+            Chip {
+                text: I18n.tr("Tệp riêng"); icon: "folder_open"
+                enabled: !FilePicker.busy && Sounds.converting === ""
+                onClicked: FilePicker.pick({ title: I18n.tr("Chọn tệp âm thanh"), start: mine || "~/Music",
+                                             filters: [I18n.tr("Âm thanh") + " | *.wav *.ogg *.oga *.mp3 *.flac *.opus *.m4a *.aac", I18n.tr("Mọi tệp") + " | *"] },
+                                           p => { if (p) Sounds.setCustom(modelData.id, p); })
+            }
+            IconButton { visible: mine !== ""; icon: "restart_alt"; padding: 4; tooltip: I18n.tr("Về âm của bộ"); onClicked: Sounds.clearCustom(modelData.id) }
+        }
     }
 
     SectionTitle { text: "Đầu vào" }

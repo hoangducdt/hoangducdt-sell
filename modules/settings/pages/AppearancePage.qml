@@ -271,11 +271,6 @@ ColumnLayout {
                 icon: "battery_saver"; title: I18n.tr("Tự bật khi chạy pin"); description: I18n.tr("Laptop rút sạc: chế độ hiệu năng tự bật, cắm sạc lại thì tắt")
                 StyledSwitch { checked: Config.get("general.performanceOnBattery", true); onToggled: Config.set("general.performanceOnBattery", checked) }
             }
-            SettingRow {
-                icon: "volume_up"; title: I18n.tr("Âm thanh giao diện"); description: I18n.tr("Tiếng click, bật/tắt, kết nối, thông báo")
-                ValueSlider { from: 0; to: 100; stepSize: 5; decimals: 0; suffix: "%"; value: Config.get("sounds.volume", 0.5) * 100; onMoved: v => Config.set("sounds.volume", Math.round(v) / 100) }
-                StyledSwitch { checked: Config.get("sounds.enabled", true); onToggled: Config.set("sounds.enabled", checked) }
-            }
         }
     }
 }
