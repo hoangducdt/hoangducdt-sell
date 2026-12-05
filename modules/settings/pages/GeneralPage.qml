@@ -69,6 +69,22 @@ ColumnLayout {
         StyledSwitch { checked: Recorder.replayAudio; onToggled: Config.set("recorder.replayAudio", checked) }
     }
 
+    // Pomodoro (5.45): Quick actions → Timer
+    SectionTitle { text: "Pomodoro" }
+    Repeater {
+        model: [{ k: "focus", icon: "nutrition", t: I18n.tr("Tập trung"), lo: 5, hi: 120 }, { k: "short", icon: "coffee", t: I18n.tr("Nghỉ ngắn"), lo: 1, hi: 30 },
+                { k: "long", icon: "weekend", t: I18n.tr("Nghỉ dài"), lo: 5, hi: 60 }]
+        SettingRow {
+            required property var modelData
+            icon: modelData.icon; title: modelData.t
+            ValueSlider { from: modelData.lo; to: modelData.hi; stepSize: 1; suffix: I18n.tr(" phút"); value: Countdown.pomoCfg[modelData.k]; onMoved: v => Config.set("timer.pomodoro." + modelData.k, Math.round(v)) }
+        }
+    }
+    SettingRow {
+        icon: "repeat"; title: I18n.tr("Nghỉ dài sau mỗi")
+        ValueSlider { from: 2; to: 8; stepSize: 1; suffix: I18n.tr(" lượt"); value: Countdown.pomoCfg.every; onMoved: v => Config.set("timer.pomodoro.every", Math.round(v)) }
+    }
+
     SectionTitle { text: "Thời gian dùng ứng dụng" }
     SettingRow {
         icon: "hourglass_top"; title: I18n.tr("Thống kê thời gian dùng ứng dụng")

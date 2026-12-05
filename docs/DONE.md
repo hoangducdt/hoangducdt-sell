@@ -174,3 +174,4 @@
 - [x] `5.42` Ghi lại liên tục (replay buffer gpu-screen-recorder) — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.42-replay-buffer.md`
 - [x] `5.43` Mô-đun bar tuỳ biến (icon + kết quả lệnh, không vào preset) — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.43-custom-bar-modules.md`
 - [x] `5.44` Dịch nhanh trong launcher qua AI (`!`, không dùng agent CLI, tin nhắn untrusted) — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.44-quick-translate.md`
+- [x] `5.45` Ô tick trong Ghi chú + Pomodoro trên bộ hẹn giờ — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.45-todos-pomodoro.md`
