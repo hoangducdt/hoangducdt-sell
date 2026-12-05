@@ -1,6 +1,12 @@
 # Hoàng Đức Sell — ghi chú cho phiên làm việc
 
-Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quickshell-git`) cho niri 26.04 + kitty, CachyOS. Repo song song: `../hoangducdt-dot` (dotfiles + bộ cài; clone shell từ GitHub, nên bản cài sạch chỉ có những gì đã push). Trả lời bằng ngôn ngữ người dùng đang viết, ngắn gọn.
+Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quickshell-git`) cho niri 26.04 + kitty, CachyOS. Repo song song: `../hoangducdt-dot` (dotfiles + bộ cài; clone shell từ GitHub, nên bản cài sạch chỉ có những gì đã push). Trả lời theo mục **Ngôn ngữ** ngay dưới.
+
+## Ngôn ngữ (Việt · Anh · Trung)
+
+- **Trả lời** bằng ngôn ngữ của chính tin nhắn người dùng: tiếng Việt, tiếng Anh hoặc tiếng Trung (không theo ngôn ngữ của tệp này hay của mã). Một tin nhắn lẫn nhiều thứ tiếng → theo thứ tiếng chiếm phần lớn câu; ngôn ngữ khác ba thứ này → vẫn theo tin nhắn. Ngắn gọn.
+- **Tài liệu ba bản** (`README`, `CONTRIBUTING`, `SECURITY` ở gốc repo): `X.md` tiếng Việt là bản gốc, `X.En.md` tiếng Anh, `X.Zh.md` tiếng Trung; đầu mỗi bản có khối badge chuyển ngôn ngữ trỏ đủ ba. **Mỗi lần sửa một bản, tự sửa cả ba trong cùng commit**, không chờ người dùng nhắc: cùng mục, danh sách, bảng, khối code, liên kết (anchor `#…` dịch theo tiêu đề; liên kết sang tài liệu ba bản khác trỏ đúng ngôn ngữ). Thêm tài liệu cho người dùng ở gốc repo → tạo đủ ba bản. `tests/translations.test.js` báo khi lệch cấu trúc; câu chữ dịch thiếu thì test không bắt được — tự đối chiếu cả ba trước khi commit.
+- **Tài liệu nội bộ một bản tiếng Việt:** `CLAUDE.md`, `ROADMAP.md`, `docs/`, `CHANGELOG.md` (bộ cài), commit message. `CREDITS.md` (shell) chỉ tiếng Anh. Chuỗi giao diện theo quy tắc i18n riêng bên dưới.
 
 ## Quy tắc chung — ƯU TIÊN CAO NHẤT
 
