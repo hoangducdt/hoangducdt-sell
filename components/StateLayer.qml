@@ -10,6 +10,11 @@ MouseArea {
     property color color: Theme.colors.m3onSurface
     property real radius: parent?.radius ?? 0
     signal activated(var mouse)
+    // the pointer is over it: from a HoverHandler, not containsMouse. An item stacked above (a bar
+    // module's HoverOpen) keeps hover events from this MouseArea; containsMouse then turns true
+    // on a press and never back, and the tint / tooltip stayed up.
+    readonly property bool hovered: hh.hovered
+    HoverHandler { id: hh; enabled: !root.disabled }
 
     anchors.fill: parent
     enabled: !disabled
@@ -28,7 +33,7 @@ MouseArea {
         anchors.fill: parent
         radius: root.radius
         color: root.color
-        opacity: root.pressed ? 0.12 : root.containsMouse ? 0.08 : 0
+        opacity: root.pressed ? 0.12 : root.hovered ? 0.08 : 0
 
         Behavior on opacity {
             Anim { kind: "effects" }

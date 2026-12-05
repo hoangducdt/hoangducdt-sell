@@ -1,6 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const B = require("../lib/barmods.js");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const g = { left: ["a", "b"], center: ["c"], right: ["d", "e", "f"] };
 
@@ -44,4 +46,17 @@ test("dropMarker: where the insertion line is drawn for a slot", () => {
     assert.deepEqual(B.dropMarker(r, 1, 6), { x: 107, y: 0, h: 34 });
     assert.deepEqual(B.dropMarker(r, 3, 6), { x: 103, y: 40, h: 34 });  // after the last chip
     assert.deepEqual(B.dropMarker([], 0, 6), { x: 0, y: 0, h: 34 });
+});
+
+// A bar module's HoverOpen was an Item stacked over the module (anchors.fill): it took every hover
+// event from the module's MouseArea, so a press set containsMouse and nothing ever cleared it — the
+// tooltip stayed up for good. Its handler sits on the module; tooltips / tint read a HoverHandler.
+test("hover: HoverOpen does not cover its module; tooltips follow a HoverHandler, not containsMouse", () => {
+    const rd = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    const ho = rd("modules/bar/HoverOpen.qml");
+    assert.doesNotMatch(ho, /^\s*anchors\.fill/m);
+    assert.match(ho, /HoverHandler\s*\{[^}]*parent:\s*root\.parent/);
+    assert.match(rd("components/StateLayer.qml"), /readonly property bool hovered: hh\.hovered[\s\S]*HoverHandler \{ id: hh/);
+    for (const f of ["components/IconButton.qml", "components/Chip.qml"])
+        assert.match(rd(f), /Tooltip \{[^\n]*hovered: hover\.hovered \}/, f);
 });

@@ -50,5 +50,5 @@ StyledRect {
         }
     }
 
-    Tooltip { target: root; text: I18n.tr(root.tooltip); hovered: hover.containsMouse }
+    Tooltip { target: root; text: I18n.tr(root.tooltip); hovered: hover.hovered }
 }

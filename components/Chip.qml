@@ -67,5 +67,5 @@ StyledRect {
         }
     }
 
-    Tooltip { target: root; text: root.tooltip !== "" ? root.tooltip : label.truncated ? label.text : ""; hovered: hover.containsMouse }
+    Tooltip { target: root; text: root.tooltip !== "" ? root.tooltip : label.truncated ? label.text : ""; hovered: hover.hovered }
 }

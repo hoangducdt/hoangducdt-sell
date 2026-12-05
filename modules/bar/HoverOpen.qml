@@ -9,12 +9,15 @@ Item {
     property bool isOpen: false          // the panel this module opens is already up
     signal open()
 
-    anchors.fill: parent
+    // the handler sits on the module itself: an Item stacked over the module (anchors.fill) took
+    // every hover event from the module's own MouseArea / HoverHandlers (no hover tint, no tooltip;
+    // a press then left the tooltip up for good)
     // counted once while hovered; let go when the pointer leaves, the module hides or goes away
     property bool counted: false
     function count(on: bool): void { if (on !== counted) { counted = on; ShellState.barHover(on); } }
     HoverHandler {
         id: hh
+        parent: root.parent
         onHoveredChanged: {
             root.count(hovered && root.visible);
             if (hovered && Config.get("bar.hoverOpen", true)) dwell.restart(); else dwell.stop();
