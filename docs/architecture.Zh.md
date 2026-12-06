@@ -1,0 +1,99 @@
+<div align="right">
+  <a href="architecture.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="architecture.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="architecture.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
+# 架构 — Hoàng Đức Sell
+
+查找文件的地图：先查这些图，只打开需要的目录/文件（不要扫描整个仓库）。
+平行仓库：`../hoangducdt-dot`（安装器 + dotfiles，通过模块 `20-sell.sh` 安装本 shell）。
+
+## 图 1 — 结构与主要模块
+
+```mermaid
+mindmap
+  root((hoangducdt-sell))
+    shell.qml
+      ShellRoot 加载所有 panel
+      IPC qs ipc call
+    modules/
+      bar · dock · corners – bar 有自定义命令模块 · 世界时钟
+      dashboard · media · network
+      launcher – AI 快速翻译 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
+      notifications · osd · tray · outside – 点击其他显示器 → 关闭
+      lock · session · polkit
+      desktop · widgets · wallpaper · background
+      settings/pages
+      ai · syspanel · colorpick · cheatsheet
+    services/
+      Niri · Audio · Network · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
+      Equalizer · Cava · Weather · SysInfo · Recorder – 录制 + 持续录制
+      Battery · Brightness · KbdLight · PowerProfile · PowerTimer · Locks
+      NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
+      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – 安装后剩余事项 · RecentFiles · Drives · Hotspot · Events – .ics · Usage
+    components/
+      Styled* · Chip · IconButton
+      EdgePanel · Planet · WaveRing
+      DottedRing · OrbitLinks
+      Visualiser · VinylDisc · VSlider · SmoothWheel
+      CfgStore – 配置写入队列 · RerunProcess
+    theme/ + config/
+      Theme.qml 颜色 · 尺寸 · 圆角 · 按显示器的 bar/dock 边缘
+      Config.qml config.json
+    lib/*.js
+      纯逻辑 · node 测试
+      orbit · bolt · battery · proc · locks
+      screencfg 按显示器：键 = 显示器标识 – make model serial
+      nmcli 主要网络 · ai MODES
+      sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – 安静时段
+    scripts/
+      niri-cfg-write · app-cfg-write
+      ai-* · voice · sddm · plymouth
+      packages/polkit root 辅助程序
+      lint · smoke-headless · quickshell-next – 每周 CI · gen-settings-index · link
+      gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – 自制音效、登录背景、README 壁纸、fastfetch 动态 logo
+      dev-nested · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图
+      git-guard + .githooks/ – 提交作者 hook
+    资源
+      assets – sounds/<套>/ · logos · templates · sddm · niri/sell.kdl
+      packages · tests · docs
+```
+
+## 图 2 — 主要数据流
+
+```mermaid
+flowchart TD
+    subgraph IN["输入"]
+        U["鼠标 / 按键 / IPC qs ipc call"]
+        N["niri：工作区、窗口、输出、screencast 事件"]
+        SYS["系统：PipeWire, NetworkManager, BlueZ, MPRIS, UPower, logind, fcitx5 D-Bus"]
+        NET["网络：天气、歌词、AI"]
+        CFG["~/.config/hoangducdt/config.json"]
+    end
+    CFG --> C["config/Config.qml"]
+    C --> T["theme/Theme.qml"]
+    N -->|"niri msg outputs：端口 → 显示器标识"| C
+    C -->|"forScreen / screensOf / portOf：通用 + 各显示器独立"| M
+    N --> S
+    SYS --> S
+    NET --> S
+    U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]
+    S["services/*.qml singletons"] --> L["lib/*.js：纯逻辑，有测试"]
+    L --> S
+    S --> M["modules/*：bar, dock, dashboard, network, settings…"]
+    ST --> M
+    T --> M
+    M --> CMP["components/*：共用界面组件"]
+    M -->|"Config.set"| C
+    C -->|"写入"| CFG
+    M -->|"更改 niri 配置"| W1["scripts/niri-cfg-write.sh：备份，niri validate，写入"]
+    M -->|"kitty, fish, starship, Claude"| W2["scripts/app-cfg-write.sh：先备份再写入"]
+    M -->|"输入法"| W3["scripts/fcitx-set.py：D-Bus SetConfig"]
+    W1 --> OUT1["~/.config/niri"]
+    W2 --> OUT2["~/.config 其他应用"]
+    W1 & W2 --> BK["~/.local/state/hoangducdt/*-backups (flock, --expect md5)"]
+    M -->|"pkexec 辅助程序"| ROOT["/usr/lib/hoangducdt/*：SDDM, Plymouth"]
+    M -->|"关于 → 维护：kitty"| DOT["hoangducdt-dot install.sh --update / --restore (dot-dir)"]
+    M --> OUT["输出：屏幕上的 layer-shell、声音、通知、锁屏"]
+```

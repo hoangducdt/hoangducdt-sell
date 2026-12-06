@@ -1,3 +1,9 @@
+<div align="right">
+  <a href="DONE.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="DONE.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="DONE.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
 # PROJECT ROADMAP — Hoàng Đức Sell (hoangducdt-sell) — Đã xong
 
 > Việc đã hoàn thành và kiểm thử, chuyển từ `ROADMAP.md` sang (cùng cấu trúc). Không cần đọc khi làm việc mới;
@@ -179,3 +185,4 @@
 - [x] `5.47` Đèn nền bàn phím laptop: phím + OSD qua brightnessctl — mã + test, laptop thật chưa kiểm chứng (2026-12-06) → `docs/5.47-kbd-backlight.md`
 - [x] `5.48` Giới hạn sạc pin laptop qua UPower EnableChargeThreshold (không helper root) — mã + test, laptop thật chưa kiểm chứng (2026-12-06) → `docs/5.48-charge-limit.md`
 - [x] `5.49` Đồng hồ thế giới: tooltip đồng hồ bar, múi giờ hỏi tzdata lúc rê chuột — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.49-world-clock.md`
+- [x] `4.23` Rule trả lời theo ngôn ngữ tin nhắn + tài liệu ba bản đồng bộ (test `translations`), cả hai repo (2026-12-06) → `docs/4.23-three-languages.md`

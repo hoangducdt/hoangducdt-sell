@@ -58,6 +58,9 @@ npx markdownlint-cli2 "**/*.md"     # 与 CI 相同（配置：.markdownlint-cli
 8. Quickshell 0.3.2：在根为 `PanelWindow` 的文件中不能使用 `component X:`（拆到单独文件）；`Singleton` 中的
    `Repeater` 不会创建任何东西（使用 `Instantiator`）；`set`/`unset` 不能用作信号名。
 9. 文档和代码只描述本项目；对其他项目的致谢放在 [CREDITS.md](CREDITS.md)。
+10. **三语文档：** 仓库根目录（`CHANGELOG.md`、`CREDITS.md` 除外）和 `docs/` 中的所有文档，包括 `ROADMAP.md`，
+    都有越南语（`X.md`，原文）、英语（`X.En.md`）和中文（`X.Zh.md`）三个版本。修改其中一个，就在同一个提交中修改全部三个；三者不一致时
+    `tests/translations.test.js` 会报错。
 
 ## 提交
 
