@@ -41,15 +41,18 @@
   光标主题并带真实预览、字体、Plymouth、OSD、热角 + 边缘中点、截图/录屏 + 持续录制（保存刚才的片段）、polkit、
   蓝牙代理；安静时段（按时间段自动勿扰）；笔记本：键盘背光、电池充电上限。
 - **音效**：5 套内置音效（柔和、水晶、木质、复古、泡泡），可试听，也可为每个事件指定自己的文件。
+- **精简**：设置 → 通用 → 功能 可整体关闭 AI 助手、仪表板、快捷工具、快捷键一览（关闭的部分不会被创建，
+  不占内存）；bar 模块、小组件、dock、OSD…本来就可以逐项开关。
 - **配色**：取自壁纸（matugen）、预设调色板或自选；导出到 kitty、GTK、Qt、niri、starship。
 
 ## 系统要求
 
 - **CachyOS 或 Arch Linux**（安装脚本使用 `pacman`）。
 - **niri 26.04 或更新**。
-- **官方仓库中的 Quickshell 0.3.2**（`sudo pacman -S quickshell`）。外壳**不能**在 `quickshell-git` 上运行
-  （其 API 不同）：安装脚本发现该软件包时会停止——用
-  `sudo pacman -Rdd quickshell-git && sudo pacman -S quickshell` 替换。
+- **官方仓库中的 Quickshell 0.3.2**（`sudo pacman -S quickshell`），或 `quickshell-git`（AUR，Quickshell 的
+  主分支）：外壳每周在这两个版本上检查；git 版本的 API 可能走在前面，出问题时请退回仓库版本
+  （`sudo pacman -Rdd quickshell-git && sudo pacman -S quickshell`）。dotfiles 安装器允许在安装时选择
+  （`QS_BUILD`）。
 - **paru**，用于官方仓库之外的软件包（AUR，例如 Lotus 输入法 `fcitx5-lotus-bin`）。CachyOS：
   `sudo pacman -S paru`。没有 paru 时，这些软件包会被列为未安装。
 - 软件包列表：`packages/required.txt`（必需）和 `packages/optional.txt`（按组）。
@@ -215,7 +218,7 @@ rm ~/.config/niri/sell-*.kdl ~/.config/kitty/sell-theme.conf ~/.config/gtk-3.0/s
    ~/dotfiles/scripts/rebuild-quickshell.sh
    ```
 
-4. 装有 `quickshell-git`：将其卸载，改用仓库版本（见[系统要求](#系统要求)）。
+4. 装有 `quickshell-git` 且更新后外壳出错：退回仓库版本（见[系统要求](#系统要求)）。
 5. niri 没有启动外壳：检查 `~/.config/niri/config.kdl` 中是否有 `include "sell-autostart.kdl"`，且
    `niri validate` 不报错；若缺少该行，运行 `scripts/install.sh --link-only`。
 

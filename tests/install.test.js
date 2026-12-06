@@ -97,12 +97,12 @@ test("install.sh: a package that conflicts doesn't stop the rest — the others 
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-test("install.sh: quickshell-git is refused with what to do (the shell needs the repo's quickshell 0.3)", () => {
+test("install.sh: quickshell-git is accepted (it provides quickshell: kept, never swapped) — 5.51", () => {
     const s = sandbox({ pacman: `[ "$1" = -Qq ] && [ "$2" = quickshell-git ] && echo quickshell-git && exit 0\nexit 0` });
     try {
         const r = s.run("--yes", "--groups", "none");
-        assert.equal(r.status, 1);
-        assert.match(r.stderr, /quickshell-git/);
+        assert.equal(r.status, 0, r.stderr);
+        assert.doesNotMatch(r.stderr, /quickshell-git/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 

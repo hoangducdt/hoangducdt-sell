@@ -11,7 +11,7 @@
 #   install.sh [--yes] [--groups a,b|all|none] [--link-only] [--no-services] [--dry-run] [--progress]
 #   install.sh --uninstall          bỏ symlink, mọi include "sell-*.kdl", các dòng đã thêm vào
 #                                   kitty/gtk/fish (không gỡ gói; SDDM/Plymouth: lệnh in ra cuối)
-#   install.sh --list required|groups|<nhóm>
+#   install.sh --list required|groups|system|<nhóm>   (system: tệp hệ thống bộ cài này ghi)
 # --progress: thêm dòng "@progress <bước> <tổng> <mô tả>" cho bộ cài đồ hoạ (hoangducdt-dot).
 set -uo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -42,9 +42,17 @@ groups() {
          END { for (i=1;i<=k;i++) printf "%s\t%d\t%s\n", order[i], cnt[order[i]], desc[order[i]] }' "$repo/packages/optional.txt"; }
 group_pkgs() { awk -v g="$1" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt"; }
 
+# the root helpers (source:destination:mode) — the only system files this installer writes
+SYSROOT="${SELL_SYSROOT:-}"   # tests only: an isolated tree instead of /
+HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
+    "scripts/plymouth-video.sh:$SYSROOT/usr/lib/hoangducdt/plymouth-video:755"
+    "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
+
 case "$MODE" in
 list)
-    case "$LIST" in required) pkgs ;; groups) groups ;; *) group_pkgs "$LIST" ;; esac
+    # system: the system files it writes, one a line (the system installer lists them before an
+    # install — hoangducdt-dot engine/run.sh --plan)
+    case "$LIST" in required) pkgs ;; groups) groups ;; system) for h in "${HELPERS[@]}"; do IFS=: read -r _ d _ <<< "$h"; echo "$d"; done ;; *) group_pkgs "$LIST" ;; esac
     exit 0 ;;
 esac
 
@@ -104,11 +112,9 @@ if [ "$MODE" = uninstall ]; then
 fi
 
 command -v pacman >/dev/null || { echo "install.sh: cần pacman (CachyOS / Arch)" >&2; exit 1; }
-# the shell is written for the repo's Quickshell 0.3 (quickshell-git changes its API) and niri 26.04+
-if [ "$(pacman -Qq quickshell-git 2>/dev/null)" = quickshell-git ]; then
-    echo "install.sh: máy đang có quickshell-git — shell cần bản quickshell của repo (0.3). Gỡ trước: sudo pacman -Rdd quickshell-git && sudo pacman -S quickshell" >&2
-    exit 1
-fi
+# the shell is written for Quickshell 0.3 — the repo's package or quickshell-git while its main branch
+# is still 0.3 (docs/5.51-quickshell-compat.md; quickshell-git provides "quickshell": kept below) —
+# and niri 26.04+
 v="$(qs --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -n1)"
 [ -n "$v" ] && [ "$v" != 0.3 ] && echo "Cảnh báo: Quickshell $v — shell được viết cho 0.3; có thể có lỗi." >&2
 v="$(niri --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -n1)"
@@ -127,10 +133,6 @@ fi
 total=$(( (LINK_ONLY ? 0 : 1 + ${#chosen[@]}) + 2 + SERVICES ))
 # the root helpers: installed when the login group is chosen; refreshed on every run (an update
 # runs --groups none) once they are on the machine, so a fix to them reaches it (audit R3#6)
-SYSROOT="${SELL_SYSROOT:-}"   # tests only: an isolated tree instead of /
-HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
-    "scripts/plymouth-video.sh:$SYSROOT/usr/lib/hoangducdt/plymouth-video:755"
-    "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
 helpers_stale() {
     local h src dst any=0
     for h in "${HELPERS[@]}"; do IFS=: read -r src dst _ <<< "$h"; [ -e "$dst" ] && any=1; done

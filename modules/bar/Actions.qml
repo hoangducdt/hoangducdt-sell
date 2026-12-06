@@ -4,6 +4,8 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.components
+import qs.config
+import "../../lib/features.js" as Features
 
 // Left-side shortcut buttons: launcher, quick tools, AI, wallpapers, colour picker.
 // Resting on a button opens its panel (except search and the colour picker).
@@ -18,9 +20,9 @@ GridLayout {
     rowSpacing: 0
     columnSpacing: 0
     IconButton { icon: "search"; tooltip: I18n.tr("Trình khởi chạy"); padding: 3; iconSize: root.iconPx; onClicked: ShellState.openLauncher("") }
-    IconButton { icon: "construction"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("quickactions", "")
+    IconButton { icon: "construction"; visible: Features.on(Config.get("features", {}), "quickactions"); padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("quickactions", "")
         HoverOpen { isOpen: ShellState.openPanel === "quickactions"; onOpen: ShellState.toggle("quickactions", "") } }
-    IconButton { icon: "smart_toy"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("ai", "")
+    IconButton { icon: "smart_toy"; visible: Features.on(Config.get("features", {}), "ai"); padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("ai", "")
         HoverOpen { isOpen: ShellState.openPanel === "ai"; onOpen: ShellState.toggle("ai", "") } }
     IconButton { icon: "wallpaper"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("wallpaper", "")
         HoverOpen { isOpen: ShellState.openPanel === "wallpaper"; onOpen: ShellState.toggle("wallpaper", "") } }
