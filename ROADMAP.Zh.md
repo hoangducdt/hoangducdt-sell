@@ -30,7 +30,7 @@
 ## 3. Quickshell 界面（Shell UI 与模块）
 
 - [ ] `5.50` `MEDIUM` 插拔扩展坞时自动应用的显示器配置 → `docs/5.50-display-profiles.md`
-- [ ] `5.51` `MEDIUM` 跟进新的 Quickshell 版本（兼容层），而不是永远固定在 0.3.2 → `docs/5.51-quickshell-compat.md`
+- [ ] `5.51` `MEDIUM` 跟进新的 Quickshell 版本（兼容层），而不是永远固定在 0.3.2 — 进行中：还需两个版本的 CI + 截图 → `docs/5.51-quickshell-compat.md`
 - [ ] `5.52` `LOW` shell 的 AUR 软件包 + 无需 dot 的单独 shell 安装 → `docs/5.52-aur-package.md`
 
 ## 4. 优化与发布前审核

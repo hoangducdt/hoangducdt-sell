@@ -30,7 +30,7 @@
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
 - [ ] `5.50` `MEDIUM` Hồ sơ màn hình tự áp khi cắm/rút dock → `docs/5.50-display-profiles.md`
-- [ ] `5.51` `MEDIUM` Theo được Quickshell mới (lớp tương thích) thay vì ghim mãi 0.3.2 → `docs/5.51-quickshell-compat.md`
+- [ ] `5.51` `MEDIUM` Theo được Quickshell mới (lớp tương thích) thay vì ghim mãi 0.3.2 — đang làm: còn CI hai bản + ảnh → `docs/5.51-quickshell-compat.md`
 - [ ] `5.52` `LOW` Gói AUR cho shell + cài shell riêng không cần dot → `docs/5.52-aur-package.md`
 
 ## 4. Tối ưu & Kiểm định trước Release

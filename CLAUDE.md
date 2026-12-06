@@ -1,6 +1,6 @@
 # Hoàng Đức Sell — ghi chú cho phiên làm việc
 
-Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++, không `quickshell-git`) cho niri 26.04 + kitty, CachyOS. Repo song song: `../hoangducdt-dot` (dotfiles + bộ cài; clone shell từ GitHub, nên bản cài sạch chỉ có những gì đã push). Trả lời theo mục **Ngôn ngữ** ngay dưới.
+Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++; `quickshell-git` được hỗ trợ khi nhánh chính còn cùng API — chỗ khác nhau bọc bằng `//@ if hasVersion(…)`: `docs/5.51-quickshell-compat.md`) cho niri 26.04 + kitty, CachyOS. Repo song song: `../hoangducdt-dot` (dotfiles + bộ cài; clone shell từ GitHub, nên bản cài sạch chỉ có những gì đã push). Trả lời theo mục **Ngôn ngữ** ngay dưới.
 
 ## Ngôn ngữ (Việt · Anh · Trung)
 

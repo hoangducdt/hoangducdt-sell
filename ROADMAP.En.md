@@ -30,7 +30,7 @@
 ## 3. Quickshell UI (Shell UI & Modules)
 
 - [ ] `5.50` `MEDIUM` Display profiles applied automatically when a dock is plugged/unplugged → `docs/5.50-display-profiles.md`
-- [ ] `5.51` `MEDIUM` Follow new Quickshell releases (compatibility layer) instead of pinning 0.3.2 forever → `docs/5.51-quickshell-compat.md`
+- [ ] `5.51` `MEDIUM` Follow new Quickshell releases (compatibility layer) instead of pinning 0.3.2 forever — in progress: both-build CI + screenshots still to do → `docs/5.51-quickshell-compat.md`
 - [ ] `5.52` `LOW` AUR package for the shell + a standalone shell install without dot → `docs/5.52-aur-package.md`
 
 ## 4. Optimization & pre-release verification
