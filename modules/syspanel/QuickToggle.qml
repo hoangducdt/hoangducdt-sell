@@ -13,6 +13,8 @@ StyledRect {
     property string sublabel: ""
     property bool checked: false
     property bool hasDetails: false
+    property string detailsIcon: "chevron_right"   // the side button: details by default, or another action
+    property string detailsTooltip: I18n.tr("Chi tiết")
     signal toggled
     signal details
 
@@ -63,8 +65,8 @@ StyledRect {
         }
         IconButton {
             visible: root.hasDetails
-            icon: "chevron_right"
-            tooltip: I18n.tr("Chi tiết")
+            icon: root.detailsIcon
+            tooltip: root.detailsTooltip
             padding: 4
             onClicked: root.details()
         }

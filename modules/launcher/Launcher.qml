@@ -13,6 +13,8 @@ import "../../lib/styles.js" as Styles
 import "../../lib/launcher.js" as L
 import "../../lib/wallpaper.js" as W
 import "../../lib/recentfiles.js" as Rf
+import "../../lib/translate.js" as Tr
+import "../../lib/ai.js" as A
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
 // ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
@@ -121,6 +123,17 @@ PanelWindow {
                 run: () => Wallpaper.set(f, []) }));
         if (mode === "web")
             return term ? webRows(term) : [{ title: I18n.tr("Gõ nội dung cần tìm sau dấu ?"), subtitle: I18n.tr("Mặc định: ") + (L.ENGINES.find(e => e.id === engine)?.label ?? "Google"), icon: "travel_explore", keep: true, run: () => {} }];
+        if (mode === "translate") {
+            // 5.44: one row; Enter sends it (never while typing) and opens the AI panel
+            const q = Tr.parse(term), where = Tr.target(Ai.provider, Ai.cli);
+            if (!where)
+                return [{ title: I18n.tr("Dịch nhanh cần Ollama hoặc một dịch vụ API"), subtitle: I18n.tr("Agent CLI (Claude Code, Codex) có thể chạy lệnh — đổi nhà cung cấp trong Cài đặt → AI"), icon: "translate", keep: true, run: () => {} }];
+            if (!q.text)
+                return [{ title: I18n.tr("Gõ chữ cần dịch sau dấu ! (mã ngôn ngữ tuỳ chọn: !en, !ja…)"), subtitle: I18n.tr("Không có mã: tiếng Việt → English, còn lại → tiếng Việt"), icon: "translate", keep: true, run: () => {} }];
+            return [{ title: I18n.tr("Dịch sang %1: ").arg(Tr.NAMES[q.to]) + q.text,
+                      subtitle: where === "local" ? I18n.tr("Enter: dịch trên máy này (Ollama)") : I18n.tr("Enter: gửi tới %1 để dịch").arg(A.PROVIDERS[Ai.provider]?.label ?? Ai.provider),
+                      icon: "translate", run: () => { Ai.translate(q.text, q.to); ShellState.toggle("ai", ""); } }];
+        }
         if (mode === "files") {
             const hits = Fz.rank(term, RecentFiles.list, f => [f.name, f.dir], f => f.time).slice(0, 50);
             if (hits.length === 0)

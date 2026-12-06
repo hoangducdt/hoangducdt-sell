@@ -23,7 +23,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
+- [ ] `5.50` `MEDIUM` Hồ sơ màn hình tự áp khi cắm/rút dock → `docs/5.50-display-profiles.md`
 
 ## 4. Tối ưu & Kiểm định trước Release
 

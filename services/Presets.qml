@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.components
 import qs.config
 import "../lib/presets.js" as P
+import "../lib/defaults.js" as D
 
 // Config presets in ~/.config/hoangducdt/presets/*.json ({ name, created, config }); the "ai" section
 // (API keys) is never saved nor overwritten.
@@ -26,7 +27,7 @@ Singleton {
         return f;
     }
     function save(name: string): void {
-        const p = P.makePreset(Config.user, name, Date.now());
+        const p = P.makePreset(Config.user, name, Date.now(), Object.keys(D.DEFAULTS));
         const file = freeFile(p.name);
         writer.command = ["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$1/$3"', "sh", dir, JSON.stringify(p), file];
         writer.after = I18n.tr("Đã lưu preset “") + p.name + "”";
@@ -81,7 +82,7 @@ Singleton {
             onStreamFinished: {
                 let p = null;
                 try { p = JSON.parse(text); } catch (e) {}
-                const next = P.applyPreset(Config.user, p);
+                const next = P.applyPreset(Config.user, p, Object.keys(D.DEFAULTS));
                 if (!next) { root.message = I18n.tr("Tệp không phải preset hợp lệ"); return; }
                 if (reader.mode === "import") {
                     const name = p.name || reader.target.split("/").pop().replace(/\.json$/, "");

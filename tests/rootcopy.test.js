@@ -29,7 +29,7 @@ test("sddm-install.sh install (as root): the stage is read as the caller (setpri
         const r = run("install", stage, "0");
         assert.equal(r.status, 0, r.stderr);
         const log = fs.existsSync(f.log) ? fs.readFileSync(f.log, "utf8") : "";
-        assert.match(log, /--reuid=4321 .*-- tar -C .*hoangducdt -cf - \./, "tar -c runs under setpriv with the caller's uid");
+        assert.match(log, /--reuid=4321 .*-- bash -c .*tar --null --no-recursion -T - -cf - archive .*hoangducdt$/m, "tar -c runs under setpriv with the caller's uid");
         assert.equal(fs.readFileSync(path.join(themes, "hoangducdt", "sub", "a.txt"), "utf8"), "A");
         assert.ok(fs.existsSync(path.join(themes, "hoangducdt", "Main.qml")));
         // a link in the stream (what a mid-copy swap leaves) is still refused on the root-owned copy
@@ -53,7 +53,7 @@ test("plymouth-video.sh install (as root): the build dir is read as the caller; 
         const r = spawnSync("bash", [path.join(root, "scripts/plymouth-video.sh"), "install", stage], { encoding: "utf8", env });
         assert.equal(r.status, 0, r.stderr);
         const log = fs.existsSync(f.log) ? fs.readFileSync(f.log, "utf8") : "";
-        assert.match(log, /--reuid=4321 .*-- tar -C .*hoangducdt-video -cf - \./);
+        assert.match(log, /--reuid=4321 .*-- bash -c .*tar --null --no-recursion -T - -cf - archive .*hoangducdt-video$/m);
         const inst = path.join(themes, "hoangducdt-video");
         assert.equal(fs.readFileSync(path.join(inst, "frame-1.png"), "utf8"), "PNGframe-1.png");
         assert.ok(!fs.existsSync(path.join(inst, "frame-2.png")), "a link is never installed (nor what it points at)");

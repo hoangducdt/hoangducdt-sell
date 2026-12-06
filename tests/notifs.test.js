@@ -195,3 +195,20 @@ test("rules editor: a rule expiring while the page is open never makes delete re
     const m = N.toggleMuteFor([{ app: "X", action: "mute" }, { app: "Y", action: "drop" }], "X", 30, t0);
     assert.deepEqual(m, [{ app: "Y", action: "drop" }]);
 });
+
+// 5.46 quiet hours: Do not disturb by itself between two times of day (overnight too)
+test("quiet hours: inside the window (also across midnight), the next change of state, bad times → off", () => {
+    const N = require("../lib/notifs.js");
+    const at = (h, m) => new Date(2026, 11, 6, h, m, 0, 0);
+    assert.equal(N.quietNow(at(23, 0), "22:00", "07:00"), true);
+    assert.equal(N.quietNow(at(6, 59), "22:00", "07:00"), true);
+    assert.equal(N.quietNow(at(7, 0), "22:00", "07:00"), false, "the end time itself is outside");
+    assert.equal(N.quietNow(at(12, 0), "12:00", "13:30"), true);
+    assert.equal(N.quietNow(at(14, 0), "12:00", "13:30"), false);
+    assert.equal(N.quietNow(at(1, 0), "x", "07:00"), false);
+    assert.equal(N.quietNow(at(1, 0), "07:00", "07:00"), false, "an empty window");
+    assert.equal(N.quietNextMs(at(21, 30), "22:00", "07:00"), 30 * 60000);
+    assert.equal(N.quietNextMs(at(23, 0), "22:00", "07:00"), 8 * 3600000, "across midnight");
+    assert.equal(N.quietNextMs(at(1, 0), "x", "07:00"), 0);
+    assert.equal(N.autoDnd({ quiet: true }, {}), true);
+});

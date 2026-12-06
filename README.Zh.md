@@ -129,6 +129,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Mod+Alt+L | 锁屏 |
 | Print / Ctrl+Print / Alt+Print | 截取区域 / 整个屏幕 / 窗口 |
 | Mod+Shift+R / Mod+Alt+R | 录屏（开始/停止）/ 录制一个区域 |
+| Mod+Shift+Alt+R | 保存刚才的片段（持续录制，设置 → 通用） |
 | Alt+Tab / Alt+Shift+Tab | 切换窗口（向前 / 向后） |
 | 音量、麦克风、媒体、亮度键 | 音量、静音、播放/暂停、上一首/下一首、亮度（锁屏时也有效） |
 
@@ -224,7 +225,7 @@ rm ~/.config/niri/sell-*.kdl ~/.config/kitty/sell-theme.conf ~/.config/gtk-3.0/s
 ## 开发
 
 ```sh
-node --test tests/          # lib/*.js 中的纯逻辑（QML 与 node 均可运行）
+node --test 'tests/*.test.js'  # lib/*.js 中的纯逻辑（QML 与 node 均可运行）
 scripts/lint.sh             # qmllint
 scripts/dev-nested.sh       # 在窗口中运行嵌套的 niri，外壳在其中运行
 ```

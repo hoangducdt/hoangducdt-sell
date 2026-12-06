@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.components
+import "../../lib/pomodoro.js" as Pomo
 
 ColumnLayout {
     spacing: Theme.spacing.large
@@ -22,6 +23,14 @@ ColumnLayout {
         spacing: Theme.spacing.small
         IconButton { visible: Countdown.total > 0; icon: Countdown.running ? "pause" : "play_arrow"; type: "filled"; padding: 10; onClicked: Countdown.running ? Countdown.pause() : Countdown.resume() }
         IconButton { visible: Countdown.total > 0; icon: "stop"; type: "tonal"; padding: 10; onClicked: Countdown.stop() }
+    }
+    // Pomodoro (5.45): focus / short break, a long break every N rounds — minutes in Settings → General
+    Chip {
+        Layout.alignment: Qt.AlignHCenter
+        icon: "nutrition"
+        text: Countdown.pomo ? I18n.tr("Bỏ qua pha này") : I18n.tr("Pomodoro %1 / %2 phút").arg(Countdown.pomoCfg.focus).arg(Countdown.pomoCfg.short)
+        selected: Countdown.pomo !== null
+        onClicked: Countdown.pomo ? Countdown.runPhase(Pomo.next(Countdown.pomo, Countdown.pomoCfg)) : Countdown.startPomodoro()
     }
     GridLayout {
         Layout.alignment: Qt.AlignHCenter

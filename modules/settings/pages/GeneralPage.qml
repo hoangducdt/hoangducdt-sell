@@ -49,6 +49,42 @@ ColumnLayout {
         ValueSlider { from: 5; to: 180; stepSize: 5; suffix: I18n.tr(" phút"); value: Config.get("weather.interval", 30); onMoved: v => Config.set("weather.interval", Math.round(v)) }
     }
 
+    // replay buffer (5.42): gpu-screen-recorder only; saved from Quick settings, the bar chip or IPC
+    SectionTitle { text: "Ghi lại liên tục" }
+    SettingRow {
+        icon: "replay"; title: I18n.tr("Ghi lại liên tục")
+        description: Recorder.tool === "gpu-screen-recorder"
+            ? I18n.tr("Giữ vài giây vừa qua của màn hình trong RAM, chỉ ghi ra tệp khi bạn bấm lưu (bar, Bảng hệ thống hoặc qs ipc call record saveReplay). Tự dừng khi khoá màn hoặc chạy pin; chip trên bar luôn hiện khi đang ghi")
+            : I18n.tr("Cần gpu-screen-recorder (nhóm tuỳ chọn record)")
+        StyledSwitch { enabled: Recorder.tool === "gpu-screen-recorder"; checked: Recorder.replayEnabled; onToggled: Config.set("recorder.replay", checked) }
+    }
+    SettingRow {
+        icon: "timer"; title: I18n.tr("Độ dài đoạn lưu")
+        description: I18n.tr("Khoảng 110 MB RAM mỗi phút")
+        ValueSlider { from: 5; to: 600; stepSize: 5; suffix: I18n.tr(" giây"); value: Recorder.replaySeconds; onMoved: v => Config.set("recorder.replaySeconds", Math.round(v)) }
+    }
+    SettingRow {
+        icon: "volume_up"; title: I18n.tr("Thu cả âm thanh máy phát")
+        description: I18n.tr("Âm thanh từ loa / tai nghe, không bao giờ thu micro")
+        StyledSwitch { checked: Recorder.replayAudio; onToggled: Config.set("recorder.replayAudio", checked) }
+    }
+
+    // Pomodoro (5.45): Quick actions → Timer
+    SectionTitle { text: "Pomodoro" }
+    Repeater {
+        model: [{ k: "focus", icon: "nutrition", t: I18n.tr("Tập trung"), lo: 5, hi: 120 }, { k: "short", icon: "coffee", t: I18n.tr("Nghỉ ngắn"), lo: 1, hi: 30 },
+                { k: "long", icon: "weekend", t: I18n.tr("Nghỉ dài"), lo: 5, hi: 60 }]
+        SettingRow {
+            required property var modelData
+            icon: modelData.icon; title: modelData.t
+            ValueSlider { from: modelData.lo; to: modelData.hi; stepSize: 1; suffix: I18n.tr(" phút"); value: Countdown.pomoCfg[modelData.k]; onMoved: v => Config.set("timer.pomodoro." + modelData.k, Math.round(v)) }
+        }
+    }
+    SettingRow {
+        icon: "repeat"; title: I18n.tr("Nghỉ dài sau mỗi")
+        ValueSlider { from: 2; to: 8; stepSize: 1; suffix: I18n.tr(" lượt"); value: Countdown.pomoCfg.every; onMoved: v => Config.set("timer.pomodoro.every", Math.round(v)) }
+    }
+
     SectionTitle { text: "Thời gian dùng ứng dụng" }
     SettingRow {
         icon: "hourglass_top"; title: I18n.tr("Thống kê thời gian dùng ứng dụng")

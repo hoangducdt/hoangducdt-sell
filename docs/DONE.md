@@ -170,3 +170,12 @@
 - [x] `4.19` Sửa lỗi audit lần 4 — shell CRITICAL/HIGH + việc chung (git-guard, định danh) (2026-12-05; lịch sử git → `4.3.1`) → `docs/4.19-audit4-fixes.md`
 - [x] `4.20` `LOW` Tái cấu trúc sau audit 4: Process lệnh thiếu vẫn kết thúc, gom trùng lặp, ô Settings cho mọi khoá đọc (2026-12-06) → `docs/4.20-audit4-refactors.md`
 - [x] `4.21` `MEDIUM` CI hằng tuần chạy shell với Quickshell master (cage headless) — lần đầu trên GitHub xanh (2026-12-06) → `docs/4.21-ci-quickshell-git.md`
+- [x] `4.22` `HIGH` Sửa lỗi từ đợt khảo sát 2026-12-05: web-read giữ chặn DNS rebinding khi có proxy, preset danh sách cho phép, lệnh test Node 22, helper root chỉ chép tệp thường (2026-12-06) → `docs/4.22-survey-fixes.md`
+- [x] `5.42` Ghi lại liên tục (replay buffer gpu-screen-recorder) — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.42-replay-buffer.md`
+- [x] `5.43` Mô-đun bar tuỳ biến (icon + kết quả lệnh, không vào preset) — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.43-custom-bar-modules.md`
+- [x] `5.44` Dịch nhanh trong launcher qua AI (`!`, không dùng agent CLI, tin nhắn untrusted) — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.44-quick-translate.md`
+- [x] `5.45` Ô tick trong Ghi chú + Pomodoro trên bộ hẹn giờ — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.45-todos-pomodoro.md`
+- [x] `5.46` Giờ yên lặng: Không làm phiền theo khung giờ mỗi ngày, một timer tới mốc kế tiếp — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.46-quiet-hours.md`
+- [x] `5.47` Đèn nền bàn phím laptop: phím + OSD qua brightnessctl — mã + test, laptop thật chưa kiểm chứng (2026-12-06) → `docs/5.47-kbd-backlight.md`
+- [x] `5.48` Giới hạn sạc pin laptop qua UPower EnableChargeThreshold (không helper root) — mã + test, laptop thật chưa kiểm chứng (2026-12-06) → `docs/5.48-charge-limit.md`
+- [x] `5.49` Đồng hồ thế giới: tooltip đồng hồ bar, múi giờ hỏi tzdata lúc rê chuột — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.49-world-clock.md`

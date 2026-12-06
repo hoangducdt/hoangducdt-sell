@@ -31,15 +31,19 @@ frames_in() { find "$1" -maxdepth 1 -name 'frame-*.png' | wc -l; }
 # folder (links / special files in it are checked or skipped afterwards). Same function in
 # sddm-install.sh and plymouth-video.sh (standalone root helpers). SELL_TEST_EUID: tests only
 # (pkexec and sudo drop the environment).
+# only regular files and folders go into the stream (never a link, device or fifo — whatever the
+# tar that unpacks would make of one); names NUL-separated, so any file name is safe (4.22 B5)
+# shellcheck disable=SC2016  # (on purpose: $1 is expanded by the inner bash -c, which gets the folder as $1)
+ARCHIVE_REGULAR='cd -- "$1" && find . -mindepth 1 \( -type f -o -type d \) -printf "%P\0" | tar --null --no-recursion -T - -cf -'
 copy_as_caller() {
     local src=$1 dst=$2 uid gid
     uid=${PKEXEC_UID:-${SUDO_UID:-$(stat -c %u -- "$src")}}
     mkdir -p -- "$dst"
     if [ "${SELL_TEST_EUID:-$(id -u)}" = 0 ] && [ "$uid" != 0 ]; then
         gid=$(getent passwd "$uid" | cut -d: -f4 || true); gid=${gid:-$(stat -c %g -- "$src")}
-        setpriv --reuid="$uid" --regid="$gid" --clear-groups -- tar -C "$src" -cf - .
+        setpriv --reuid="$uid" --regid="$gid" --clear-groups -- bash -c "$ARCHIVE_REGULAR" archive "$src"
     else
-        tar -C "$src" -cf - .
+        bash -c "$ARCHIVE_REGULAR" archive "$src"
     fi | tar -C "$dst" -xf - --no-same-owner --no-same-permissions
 }
 

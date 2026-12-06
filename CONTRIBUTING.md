@@ -29,7 +29,7 @@ IPC (`qs -c hoangducdt ipc show`) và ảnh chụp màn hình.
 ## Kiểm tra
 
 ```sh
-node --test tests/                  # logic thuần (lib/*.js), layout SDDM, script với lệnh hệ thống giả
+node --test 'tests/*.test.js'     # logic thuần (lib/*.js), layout SDDM, script với lệnh hệ thống giả
 scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # shell trong compositor headless (cage), bus riêng: nạp được, không lỗi QML
 scripts/quickshell-next.sh          # như CI "Quickshell next": build Quickshell master trong container rồi chạy smoke (xem đầu tệp)

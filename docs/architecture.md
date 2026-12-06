@@ -12,9 +12,9 @@ mindmap
       ShellRoot nạp mọi panel
       IPC qs ipc call
     modules/
-      bar · dock · corners
+      bar · dock · corners – bar có mô-đun lệnh tuỳ biến · đồng hồ thế giới
       dashboard · media · network
-      launcher · switcher · quickactions – hẹn giờ + giờ nguồn, mã QR
+      launcher – dịch nhanh qua AI · switcher · quickactions – hẹn giờ + giờ nguồn, mã QR
       notifications · osd · tray · outside – bấm màn khác → đóng
       lock · session · polkit
       desktop · widgets · wallpaper · background
@@ -22,8 +22,8 @@ mindmap
       ai · syspanel · colorpick · cheatsheet
     services/
       Niri · Audio · Network · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
-      Equalizer · Cava · Weather · SysInfo
-      Battery · Brightness · PowerProfile · PowerTimer · Locks
+      Equalizer · Cava · Weather · SysInfo · Recorder – quay + ghi lại liên tục
+      Battery · Brightness · KbdLight · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – việc còn lại sau cài · RecentFiles · Drives · Hotspot · Events – .ics · Usage
     components/

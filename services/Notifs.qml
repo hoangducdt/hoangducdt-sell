@@ -19,7 +19,21 @@ Singleton {
     function dismissToasts(): void { for (const t of toasts.slice()) t.dismiss(); toasts = []; }
     readonly property var muted: Config.get("notifications.muted", [])
     // Do not disturb by itself: recording / sharing the screen (default on), fullscreen (default off)
-    readonly property bool autoDnd: Nf.autoDnd({ recording: Recorder.recording || (Privacy.usage?.screen?.length ?? 0) > 0, fullscreen: Niri.fullscreen },
+    // quiet hours (5.46): DND by itself between two times of day — one timer to the next start / end
+    // (at most an hour ahead, so a suspend that slept past it is caught up soon)
+    readonly property var quietCfg: Config.get("notifications.quiet", ({ enabled: false, from: "22:00", to: "07:00" }))
+    property bool quiet: false
+    function updateQuiet(): void {
+        const on = !!quietCfg.enabled, now = new Date();
+        quiet = on && Nf.quietNow(now, quietCfg.from, quietCfg.to);
+        const ms = on ? Nf.quietNextMs(now, quietCfg.from, quietCfg.to) : 0;
+        quietTimer.stop();
+        if (ms > 0) { quietTimer.interval = Math.min(ms + 1000, 3600000); quietTimer.start(); }
+    }
+    onQuietCfgChanged: updateQuiet()
+    Component.onCompleted: updateQuiet()
+    Timer { id: quietTimer; onTriggered: root.updateQuiet() }
+    readonly property bool autoDnd: Nf.autoDnd({ recording: Recorder.recording || (Privacy.usage?.screen?.length ?? 0) > 0, fullscreen: Niri.fullscreen, quiet: root.quiet },
                                                { dndWhileRecording: Config.get("notifications.dndWhileRecording", true), dndFullscreen: Config.get("notifications.dndFullscreen", false) }) ?? false
     readonly property var apps: Nf.knownApps(history, muted)
     function isMuted(app: string): bool { return Nf.isMuted(app, muted); }

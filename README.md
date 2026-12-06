@@ -135,6 +135,7 @@ bỏ qua và vì sao.
 | Mod+Alt+L | Khoá màn hình |
 | Print / Ctrl+Print / Alt+Print | Chụp vùng / màn hình / cửa sổ |
 | Mod+Shift+R / Mod+Alt+R | Quay màn hình (bắt đầu/dừng) / quay một vùng |
+| Mod+Shift+Alt+R | Lưu đoạn vừa qua (ghi lại liên tục, Cài đặt → Chung) |
 | Alt+Tab / Alt+Shift+Tab | Chuyển cửa sổ (tới / lùi) |
 | Phím âm lượng, micro, media, độ sáng | Âm lượng, tắt tiếng, phát/tạm dừng, bài trước/sau, độ sáng (cả khi màn hình đang khoá) |
 
@@ -236,7 +237,7 @@ Muốn lấy lại một file cấu hình như trước khi shell sửa: chép b
 ## Phát triển
 
 ```sh
-node --test tests/          # logic thuần trong lib/*.js (chạy cả QML lẫn node)
+node --test 'tests/*.test.js'  # logic thuần trong lib/*.js (chạy cả QML lẫn node)
 scripts/lint.sh             # qmllint
 scripts/dev-nested.sh       # niri lồng trong một cửa sổ, shell chạy bên trong
 ```

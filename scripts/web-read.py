@@ -71,14 +71,22 @@ class GuardedHTTPS(http.client.HTTPSConnection):
         self._create_connection = guarded_connection
 
 
+def via_proxy(req):
+    """True when ProxyHandler sent this request to a proxy (the proxy connects to the host; the
+    connection made here goes to the proxy, which may well be local). Decided per request, after
+    no_proxy and the scheme were applied: an http:// URL with only https_proxy set, or a host in
+    no_proxy, goes out directly and must stay guarded."""
+    return bool(req._tunnel_host) or req.has_proxy()
+
+
 class GuardedHTTPHandler(urllib.request.HTTPHandler):
     def http_open(self, req):
-        return self.do_open(GuardedHTTP, req)
+        return self.do_open(http.client.HTTPConnection if via_proxy(req) else GuardedHTTP, req)
 
 
 class GuardedHTTPSHandler(urllib.request.HTTPSHandler):
     def https_open(self, req):
-        return self.do_open(GuardedHTTPS, req, context=self._context)
+        return self.do_open(http.client.HTTPSConnection if via_proxy(req) else GuardedHTTPS, req, context=self._context)
 
 
 class Redirects(urllib.request.HTTPRedirectHandler):
@@ -91,11 +99,8 @@ def main():
     url = sys.argv[1]
     try:
         check(url)
-        # through a proxy the proxy connects (the name was checked above); direct: guarded sockets
-        # (no_proxy alone is not a proxy: still guarded)
-        proxied = any(urllib.request.getproxies().get(k) for k in ("http", "https"))
-        handlers = [Redirects] if proxied else [Redirects, GuardedHTTPHandler, GuardedHTTPSHandler]
-        r = urllib.request.build_opener(*handlers).open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 sell"}), timeout=20)
+        # every request (redirects too) is guarded unless that very request goes to a proxy (see via_proxy)
+        r = urllib.request.build_opener(Redirects, GuardedHTTPHandler, GuardedHTTPSHandler).open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 sell"}), timeout=20)
     except Blocked as e:
         print(e, file=sys.stderr)
         return 3
