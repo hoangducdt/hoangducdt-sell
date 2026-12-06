@@ -134,7 +134,9 @@ Item {
                     required property string modelData
                     readonly property bool want: status === Loader.Ready && (item?.shown ?? true)
                     Layout.alignment: Qt.AlignCenter
-                    sourceComponent: root.registry[modelData] ?? null
+                    // custom-… : a user's command module (5.43); its id handed over once loaded
+                    sourceComponent: root.registry[modelData] ?? (modelData.startsWith("custom-") ? customC : null)
+                    onLoaded: if (modelData.startsWith("custom-")) item.modId = modelData
                     visible: want
                 }
             }
@@ -206,4 +208,5 @@ Item {
         }
     }
     Component { id: powerC; PowerButton { screenName: root.screenName } }
+    Component { id: customC; CustomModule {} }
 }

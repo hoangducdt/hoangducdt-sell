@@ -22,7 +22,7 @@ jobs:
         # tests that list files with git ls-files / git grep fail)
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Tests
-        run: node --test tests/
+        run: node --test 'tests/*.test.js'
       - name: QML lint
         run: scripts/lint.sh
       - name: Shellcheck (errors)

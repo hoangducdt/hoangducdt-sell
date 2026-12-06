@@ -176,4 +176,13 @@
 - [x] `4.19` 第 4 轮审计的修复 — shell CRITICAL/HIGH + 共同事项（git-guard、身份）（2026-12-05；git 历史 → `4.3.1`）→ `docs/4.19-audit4-fixes.md`
 - [x] `4.20` `LOW` 第 4 轮审计后的重构：缺少命令的 Process 仍会结束、合并重复代码、为每个可读取的键提供设置项 (2026-12-06) → `docs/4.20-audit4-refactors.md`
 - [x] `4.21` `MEDIUM` 每周 CI 用 Quickshell master 运行 shell（无头 cage）— GitHub 上首次运行通过 (2026-12-06) → `docs/4.21-ci-quickshell-git.md`
-- [x] `4.22` 按消息语言回答的规则 + 三个同步版本的文档（`translations` 测试），两个仓库 (2026-12-06) → `docs/4.22-three-languages.md`
+- [x] `4.22` `HIGH` 修复 2026-12-05 调查中发现的问题：有代理时 web-read 仍保留 DNS rebinding 拦截、允许列表预设、Node 22 测试命令、root helper 仅复制普通文件（2026-12-06）→ `docs/4.22-survey-fixes.md`
+- [x] `5.42` 持续录制（gpu-screen-recorder 回放缓冲）— 代码 + 测试，实际运行未验证（2026-12-06）→ `docs/5.42-replay-buffer.md`
+- [x] `5.43` 自定义 bar 模块（图标 + 命令输出，不在预设中）— 代码 + 测试，实际运行未验证（2026-12-06）→ `docs/5.43-custom-bar-modules.md`
+- [x] `5.44` 启动器中通过 AI 快速翻译（`!`，不使用 CLI agent，消息视为不可信）— 代码 + 测试，实际运行未验证（2026-12-06）→ `docs/5.44-quick-translate.md`
+- [x] `5.45` 笔记中的勾选框 + 计时器上的番茄钟 — 代码 + 测试，实际运行未验证（2026-12-06）→ `docs/5.45-todos-pomodoro.md`
+- [x] `5.46` 安静时段：按每日时间段的勿扰，一个定时器指向下一个时间点 — 代码 + 测试，实际运行未验证（2026-12-06）→ `docs/5.46-quiet-hours.md`
+- [x] `5.47` 笔记本键盘背光：按键 + 通过 brightnessctl 的 OSD — 代码 + 测试，真实笔记本未验证（2026-12-06）→ `docs/5.47-kbd-backlight.md`
+- [x] `5.48` 通过 UPower EnableChargeThreshold 限制笔记本电池充电（无 root helper）— 代码 + 测试，真实笔记本未验证（2026-12-06）→ `docs/5.48-charge-limit.md`
+- [x] `5.49` 世界时钟：bar 时钟提示框，悬停时向 tzdata 查询时区 — 代码 + 测试，实际运行未验证（2026-12-06）→ `docs/5.49-world-clock.md`
+- [x] `4.23` 按消息语言回答的规则 + 三个同步版本的文档（`translations` 测试），两个仓库 (2026-12-06) → `docs/4.23-three-languages.md`

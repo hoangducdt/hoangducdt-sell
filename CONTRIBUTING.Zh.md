@@ -28,7 +28,7 @@ scripts/readme-shots.sh             # 在嵌套 niri 中重新截取 README 截�
 ## 检查
 
 ```sh
-node --test tests/                  # 纯逻辑（lib/*.js）、SDDM 布局、使用假系统命令的脚本
+node --test 'tests/*.test.js'     # 纯逻辑（lib/*.js）、SDDM 布局、使用假系统命令的脚本
 scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # 在无头合成器（cage）中启动外壳，独立总线：能加载、无 QML 错误
 scripts/quickshell-next.sh          # 同 CI「Quickshell next」：在容器中构建 Quickshell master 后运行 smoke（见文件开头）

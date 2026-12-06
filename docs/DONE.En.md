@@ -176,4 +176,13 @@
 - [x] `4.19` Fixes from audit round 4 — shell CRITICAL/HIGH + shared work (git-guard, identity) (2026-12-05; git history → `4.3.1`) → `docs/4.19-audit4-fixes.md`
 - [x] `4.20` `LOW` Restructuring after audit 4: Process with a missing command still finishes, merge duplicates, Settings field for every readable key (2026-12-06) → `docs/4.20-audit4-refactors.md`
 - [x] `4.21` `MEDIUM` Weekly CI running the shell against Quickshell master (headless cage) — first run on GitHub green (2026-12-06) → `docs/4.21-ci-quickshell-git.md`
-- [x] `4.22` Rule to answer in the language of the message + three synchronised doc versions (`translations` test), both repos (2026-12-06) → `docs/4.22-three-languages.md`
+- [x] `4.22` `HIGH` Fixes from the 2026-12-05 survey: web-read keeps the DNS rebinding block when a proxy is set, preset allow list, Node 22 test command, root helper copies regular files only (2026-12-06) → `docs/4.22-survey-fixes.md`
+- [x] `5.42` Continuous recording (gpu-screen-recorder replay buffer) — code + tests, real run not verified (2026-12-06) → `docs/5.42-replay-buffer.md`
+- [x] `5.43` Custom bar modules (icon + command output, not in presets) — code + tests, real run not verified (2026-12-06) → `docs/5.43-custom-bar-modules.md`
+- [x] `5.44` Quick translate in the launcher via AI (`!`, no CLI agent, untrusted messages) — code + tests, real run not verified (2026-12-06) → `docs/5.44-quick-translate.md`
+- [x] `5.45` Checkboxes in Notes + Pomodoro on the timer — code + tests, real run not verified (2026-12-06) → `docs/5.45-todos-pomodoro.md`
+- [x] `5.46` Quiet hours: Do Not Disturb on a daily schedule, one timer to the next boundary — code + tests, real run not verified (2026-12-06) → `docs/5.46-quiet-hours.md`
+- [x] `5.47` Laptop keyboard backlight: keys + OSD via brightnessctl — code + tests, real laptop not verified (2026-12-06) → `docs/5.47-kbd-backlight.md`
+- [x] `5.48` Laptop battery charge limit via UPower EnableChargeThreshold (no root helper) — code + tests, real laptop not verified (2026-12-06) → `docs/5.48-charge-limit.md`
+- [x] `5.49` World clock: bar clock tooltip, time zones queried from tzdata on hover — code + tests, real run not verified (2026-12-06) → `docs/5.49-world-clock.md`
+- [x] `4.23` Rule to answer in the language of the message + three synchronised doc versions (`translations` test), both repos (2026-12-06) → `docs/4.23-three-languages.md`

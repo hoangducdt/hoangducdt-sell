@@ -29,7 +29,7 @@
 
 ## 3. Quickshell 界面（Shell UI 与模块）
 
-- *（无进行中的工作——已完成：`docs/DONE.md`）*
+- [ ] `5.50` `MEDIUM` 插拔扩展坞时自动应用的显示器配置 → `docs/5.50-display-profiles.md`
 
 ## 4. 优化与发布前审核
 

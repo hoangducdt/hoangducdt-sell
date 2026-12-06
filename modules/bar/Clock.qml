@@ -1,11 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 import "../../lib/datefmt.js" as D
+import "../../lib/worldclock.js" as W
+import "../../lib/proc.js" as Proc
 
 // Bar clock. bar.clock.face: digital | rolling | split | material | calendar | default | classic |
 // stacked | badge. bar.clock.seconds / bar.clock.showDate. Click opens the dashboard.
@@ -302,10 +305,35 @@ Item {
     }
 
     MouseArea {
+        id: area
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         enabled: root.faceOverride === ""
+        hoverEnabled: root.zones.length > 0
         onClicked: ShellState.openDashboard(0)
+        // world clock (5.49): the offsets asked for again on every hover — right across DST, no polling
+        onContainsMouseChanged: if (containsMouse && root.zones.length > 0 && !zoneProc.running) {
+            zoneProc.command = Proc.run(W.argv(root.zones));
+            zoneProc.running = true;
+        }
     }
+    // bar.clock.zones: "Asia/Tokyo, Europe/London=London" (lib/worldclock.js)
+    readonly property var zones: W.zones(Config.forScreen("bar", root.screenName, "clock.zones", ""))
+    property string zoneText: ""
+    onZonesChanged: zoneText = ""
+    Process {
+        id: zoneProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const now = new Date(), offs = W.offsets(text, root.zones.length);
+                root.zoneText = root.zones.map((z, i) => {
+                    if (offs[i] === null) return z.label + "  ?";
+                    const d = W.shift(now, offs[i]), dd = W.dayDiff(now, d);
+                    return z.label + "  " + Theme.fmtTime(d, false) + (dd > 0 ? "  +1" : dd < 0 ? "  −1" : "");
+                }).join("\n");
+            }
+        }
+    }
+    Tooltip { target: root; text: root.zoneText; hovered: area.containsMouse && root.zoneText !== "" }
     HoverOpen { isOpen: ShellState.openPanel === "dashboard" && ShellState.dashboardTab === 0; onOpen: ShellState.openDashboard(0) }
 }

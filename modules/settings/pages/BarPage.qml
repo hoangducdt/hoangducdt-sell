@@ -11,14 +11,25 @@ import "../../../lib/datefmt.js" as D
 import "../../../lib/barmods.js" as BM
 import "../../../lib/styles.js" as Styles
 import "../../../lib/sysinfo.js" as Sys
+import "../../../lib/custommods.js" as CM
 
 ColumnLayout {
     id: page
 
     // (the battery module only where there is a laptop battery)
     readonly property var available: ["actions", "workspaces", "focus", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon"]
-        .concat(Battery.present ? ["battery"] : []).concat(["control", "settings", "power"])
-    readonly property var names: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn") })
+        .concat(Battery.present ? ["battery"] : []).concat(["control", "settings", "power"]).concat(page.custom.map(m => m.id))
+    // custom modules (5.43): their own config section, edited below
+    readonly property var custom: CM.normalize(Config.get("customModules", []))
+    function setCustom(list: var): void { Config.set("customModules", CM.normalize(list)); }
+    function editCustom(i: int, key: string, value: var): void {
+        const l = page.custom.map(m => Object.assign({}, m));
+        if (!l[i]) return;
+        l[i][key] = value;
+        page.setCustom(l);
+    }
+    readonly property var names: page.custom.reduce((o, m) => { o[m.id] = (m.label || I18n.tr("Lệnh")) + " · " + m.icon; return o; }, Object.assign({}, page.baseNames))
+    readonly property var baseNames: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn") })
     readonly property var groups: sc.get("modules", ({}))
 
     function setGroup(side: string, list: var): void {
@@ -211,6 +222,10 @@ ColumnLayout {
         icon: "calendar_today"; title: I18n.tr("Hiện ngày cạnh đồng hồ")
         StyledSwitch { checked: sc.get("clock.showDate", true); onToggled: sc.put("clock.showDate", checked) }
     }
+    SettingRow {
+        icon: "public"; title: I18n.tr("Đồng hồ thế giới"); description: I18n.tr("Rê chuột lên đồng hồ để xem giờ nơi khác · vd Asia/Tokyo, Europe/London=London")
+        TextBox { boxWidth: 240; text: sc.get("clock.zones", ""); onCommitted: t => sc.put("clock.zones", t.trim()) }
+    }
     SectionTitle { text: "Module" }
     StyledText { text: I18n.tr("Kéo chip để đổi chỗ hoặc chuyển sang nhóm khác · ✕ để bỏ"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
 
@@ -346,6 +361,66 @@ ColumnLayout {
     }
 
     // the dashboard's Performance tab: which gauges / graph lines it shows (lib/sysinfo.js PERF_SOURCES)
+    // custom modules (5.43): an icon + the first line a command prints; added to the bar above like
+    // any module. Commands run as you; never copied into or out of a preset.
+    SectionTitle { text: "Mô-đun tuỳ biến" }
+    StyledText {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        text: I18n.tr("Một icon và dòng đầu lệnh in ra. Lệnh chạy lúc mở shell và sau mỗi lần bấm; chỉ chạy định kỳ khi bạn đặt chu kỳ; tối đa 10 giây mỗi lần. Không bao giờ nằm trong cấu hình đã lưu (preset)")
+        size: "small"; color: Theme.colors.m3onSurfaceVariant
+    }
+    Repeater {
+        model: page.custom
+        StyledRect {
+            id: cm
+            required property var modelData
+            required property int index
+            Layout.fillWidth: true
+            implicitHeight: cmCol.implicitHeight + 2 * Theme.padding.normal
+            radius: Theme.rounding.normal
+            color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+            ColumnLayout {
+                id: cmCol
+                anchors.fill: parent
+                anchors.margins: Theme.padding.normal
+                spacing: Theme.spacing.small
+                RowLayout {
+                    Layout.fillWidth: true
+                    MaterialIcon { icon: cm.modelData.icon; font.pixelSize: 22; color: Theme.colors.m3primary }
+                    TextBox { boxWidth: 140; placeholder: I18n.tr("Tên icon"); text: cm.modelData.icon; onCommitted: t => page.editCustom(cm.index, "icon", t.trim()) }
+                    TextBox { boxWidth: 160; placeholder: I18n.tr("Nhãn (tuỳ chọn)"); text: cm.modelData.label; onCommitted: t => page.editCustom(cm.index, "label", t) }
+                    Item { Layout.fillWidth: true }
+                    IconButton { icon: "delete"; tooltip: I18n.tr("Xoá"); onClicked: page.setCustom(page.custom.filter((m, i) => i !== cm.index)) }
+                }
+                SettingRow {
+                    icon: "terminal"; title: I18n.tr("Lệnh")
+                    TextBox { boxWidth: 360; placeholder: "sensors | grep -m1 Tctl"; text: cm.modelData.command; onCommitted: t => page.editCustom(cm.index, "command", t) }
+                }
+                SettingRow {
+                    icon: "ads_click"; title: I18n.tr("Lệnh khi bấm (tuỳ chọn)")
+                    TextBox { boxWidth: 360; placeholder: "kitty -e btop"; text: cm.modelData.click; onCommitted: t => page.editCustom(cm.index, "click", t) }
+                }
+                SettingRow {
+                    icon: "schedule"; title: I18n.tr("Chạy lại mỗi")
+                    description: cm.modelData.interval > 0 ? "" : I18n.tr("0 = chỉ lúc mở shell và khi bấm")
+                    enabled: !cm.modelData.stream
+                    ValueSlider { from: 0; to: 3600; stepSize: 5; suffix: I18n.tr(" giây"); value: cm.modelData.interval; onMoved: v => page.editCustom(cm.index, "interval", Math.round(v)) }
+                }
+                SettingRow {
+                    icon: "stream"; title: I18n.tr("Lệnh chạy liên tục")
+                    description: I18n.tr("Mỗi dòng lệnh in ra là chữ mới (vd. một vòng lặp có sleep)")
+                    StyledSwitch { checked: cm.modelData.stream; onToggled: page.editCustom(cm.index, "stream", checked) }
+                }
+            }
+        }
+    }
+    Chip {
+        text: I18n.tr("Thêm mô-đun")
+        icon: "add"
+        onClicked: page.setCustom(page.custom.concat([{ id: CM.newId(page.custom), icon: "terminal", label: "", command: "date +%H:%M", click: "", interval: 60, stream: false }]))
+    }
+
     SectionTitle { text: "Bảng điều khiển · Hiệu năng" }
     SettingRow {
         icon: "monitoring"; title: I18n.tr("Tài nguyên trên tab Hiệu năng")

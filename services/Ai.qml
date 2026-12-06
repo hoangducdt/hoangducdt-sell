@@ -8,6 +8,7 @@ import "../lib/ai.js" as A
 import "../lib/proc.js" as Proc
 import "../lib/launcher.js" as L
 import "../lib/styles.js" as Styles
+import "../lib/translate.js" as Tr
 
 // AI chat: providers from config, streaming via curl (scripts/ai-request.sh), chat history in
 // ~/.local/state/hoangducdt/ai.json (images are not stored), API keys in the keyring (secret-tool).
@@ -180,7 +181,9 @@ Singleton {
             // Resend what the user typed with the same files (contents re-attached, not duplicated).
             if (!last) break;
             // After a restart the file contents are gone (ai.json keeps names only): resend the text.
-            send(last.shown || last.text, last.fileData ?? []);
+            // (a translation: its request again, still untrusted — never the shown line alone, 5.44)
+            if (last.untrusted) send(last.text, [], { untrusted: true, shown: last.shown });
+            else send(last.shown || last.text, last.fileData ?? []);
             break;
         }
         case "copy": {
@@ -237,7 +240,14 @@ Singleton {
         chats = chats.map(c => c.id === id ? fn(Object.assign({}, c, { messages: c.messages.slice() })) : c);
     }
 
-    function send(text: string, files0: var): void {
+    // Quick translation (launcher "!", 5.44): a new chat, the text marked untrusted (nothing runs by
+    // itself, Claude Code only plans); not with a coding-agent CLI (it can run tools)
+    function translate(text: string, to: string): void {
+        if (cli || streaming || !text.trim()) return;
+        newChat();
+        send(Tr.prompt(to, text), null, { untrusted: true, shown: I18n.tr("Dịch sang %1:").arg(Tr.NAMES[to] ?? to) + "\n" + text.trim() });
+    }
+    function send(text: string, files0: var, opts: var): void {
         text = text.trim();
         if (!text || streaming) return;
         if (files0) pendingFiles = files0;
@@ -249,8 +259,8 @@ Singleton {
         const files = pendingFiles;
         pendingFiles = [];
         updateCurrent(c => {
-            if (c.messages.length === 0) c.title = A.title(text);
-            c.messages.push({ role: "user", text: A.withContext(text, files), shown: text, files: files.map(f => f.path), fileData: files, images });
+            if (c.messages.length === 0) c.title = A.title(opts?.shown ?? text);
+            c.messages.push({ role: "user", text: A.withContext(text, files), shown: opts?.shown ?? text, files: files.map(f => f.path), fileData: files, images, untrusted: opts?.untrusted === true });
             return c;
         });
         save(); // persist the question right away

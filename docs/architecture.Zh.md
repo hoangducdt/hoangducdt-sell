@@ -18,9 +18,9 @@ mindmap
       ShellRoot 加载所有 panel
       IPC qs ipc call
     modules/
-      bar · dock · corners
+      bar · dock · corners – bar 有自定义命令模块 · 世界时钟
       dashboard · media · network
-      launcher · switcher · quickactions – 计时器 + 源时间，二维码
+      launcher – AI 快速翻译 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
       notifications · osd · tray · outside – 点击其他显示器 → 关闭
       lock · session · polkit
       desktop · widgets · wallpaper · background
@@ -28,10 +28,10 @@ mindmap
       ai · syspanel · colorpick · cheatsheet
     services/
       Niri · Audio · Network · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
-      Equalizer · Cava · Weather · SysInfo
-      Battery · Brightness · PowerProfile · PowerTimer · Locks
+      Equalizer · Cava · Weather · SysInfo · Recorder – 录制 + 持续录制
+      Battery · Brightness · KbdLight · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – 安装后剩余事项 · RecentFiles · Drives · Hotspot · Events – .ics · Usage
+      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – 安装后剩余事项 · RecentFiles · Drives · Hotspot · Events – .ics · Usage
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
@@ -46,6 +46,7 @@ mindmap
       orbit · bolt · battery · proc · locks
       screencfg 按显示器：键 = 显示器标识 – make model serial
       nmcli 主要网络 · ai MODES
+      sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – 安静时段
     scripts/
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth
@@ -55,7 +56,7 @@ mindmap
       dev-nested · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图
       git-guard + .githooks/ – 提交作者 hook
     资源
-      assets · templates · sddm · niri/sell.kdl
+      assets – sounds/<套>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs
 ```
 

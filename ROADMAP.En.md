@@ -29,7 +29,7 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(no open work — done: `docs/DONE.md`)*
+- [ ] `5.50` `MEDIUM` Display profiles applied automatically when a dock is plugged/unplugged → `docs/5.50-display-profiles.md`
 
 ## 4. Optimization & pre-release verification
 

@@ -18,9 +18,9 @@ mindmap
       ShellRoot loads every panel
       IPC qs ipc call
     modules/
-      bar · dock · corners
+      bar · dock · corners – bar has custom command modules · world clock
       dashboard · media · network
-      launcher · switcher · quickactions – timer + source time, QR code
+      launcher – quick AI translate · switcher · quickactions – timer + Pomodoro + source time, notes with checkboxes, QR code
       notifications · osd · tray · outside – click another monitor → close
       lock · session · polkit
       desktop · widgets · wallpaper · background
@@ -28,10 +28,10 @@ mindmap
       ai · syspanel · colorpick · cheatsheet
     services/
       Niri · Audio · Network · Media · PwLists – PipeWire lists copied by handler — 4.17
-      Equalizer · Cava · Weather · SysInfo
-      Battery · Brightness · PowerProfile · PowerTimer · Locks
+      Equalizer · Cava · Weather · SysInfo · Recorder – recording + continuous capture
+      Battery · Brightness · KbdLight · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – what is left after install · RecentFiles · Drives · Hotspot · Events – .ics · Usage
+      ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – what is left after install · RecentFiles · Drives · Hotspot · Events – .ics · Usage
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
@@ -46,6 +46,7 @@ mindmap
       orbit · bolt · battery · proc · locks
       screencfg per monitor: key = monitor identity – make model serial
       nmcli main network · ai MODES
+      sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – quiet hours
     scripts/
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth
@@ -55,7 +56,7 @@ mindmap
       dev-nested · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots
       git-guard + .githooks/ – commit author hook
     resources
-      assets · templates · sddm · niri/sell.kdl
+      assets – sounds/<set>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs
 ```
 

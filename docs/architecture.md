@@ -18,9 +18,9 @@ mindmap
       ShellRoot nạp mọi panel
       IPC qs ipc call
     modules/
-      bar · dock · corners
+      bar · dock · corners – bar có mô-đun lệnh tuỳ biến · đồng hồ thế giới
       dashboard · media · network
-      launcher · switcher · quickactions – hẹn giờ + giờ nguồn, mã QR
+      launcher – dịch nhanh qua AI · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · osd · tray · outside – bấm màn khác → đóng
       lock · session · polkit
       desktop · widgets · wallpaper · background
@@ -28,10 +28,10 @@ mindmap
       ai · syspanel · colorpick · cheatsheet
     services/
       Niri · Audio · Network · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
-      Equalizer · Cava · Weather · SysInfo
-      Battery · Brightness · PowerProfile · PowerTimer · Locks
+      Equalizer · Cava · Weather · SysInfo · Recorder – quay + ghi lại liên tục
+      Battery · Brightness · KbdLight · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – việc còn lại sau cài · RecentFiles · Drives · Hotspot · Events – .ics · Usage
+      ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – việc còn lại sau cài · RecentFiles · Drives · Hotspot · Events – .ics · Usage
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
@@ -46,6 +46,7 @@ mindmap
       orbit · bolt · battery · proc · locks
       screencfg theo màn: khoá = định danh màn – make model serial
       nmcli mạng chính · ai MODES
+      sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – giờ yên lặng
     scripts/
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth
@@ -55,7 +56,7 @@ mindmap
       dev-nested · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp
       git-guard + .githooks/ – hook tác giả commit
     tài nguyên
-      assets · templates · sddm · niri/sell.kdl
+      assets – sounds/<bộ>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs
 ```
 

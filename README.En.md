@@ -27,13 +27,15 @@ English and 中文.
 
 - **Bar**: 6 styles (Floating, Framed, Flat, Glass, Compact, Attached), on any of the 4 edges,
   auto-hide; modules dragged between groups; hovering a module opens its panel; 7 workspace styles
-  (pills, pacman, morph…).
+  (pills, pacman, morph…); your own modules (an icon + a command's output); hover the clock for
+  other time zones.
 - **Dock**: any edge and the same styles as the bar (bar and dock never share an edge — picking the
   other one's edge swaps them), icons magnify on hover, drag to reorder pinned apps, window counts.
 - **Panels**: dashboard (overview, media with a spinning disc + equalizer ring, lyrics, system
   equalizer, performance, weather), control centre (brightness, per-app volume, Wi-Fi, Bluetooth,
-  notifications), launcher (apps, calculator, commands, clipboard, emoji, recent files), AI chat (Ollama, Claude
-  Code, Codex CLI), wallpaper picker (images and videos), power menu.
+  notifications), launcher (apps, calculator, commands, clipboard, emoji, recent files, quick translate with
+  `!`), AI chat (Ollama, Claude Code, Codex CLI), quick tools (notes with checkboxes, timer + Pomodoro,
+  QR code), wallpaper picker (images and videos), power menu.
 - **Desktop widgets**: clock (several faces), calendar, resources (CPU/GPU/VRAM/RAM/several
   disks/network — each tile its own style, drag to reorder), weather, music, lyrics, visualiser,
   notes, timer, photo.
@@ -41,7 +43,11 @@ English and 中文.
   editor (drag, resize); image/video background; PAM, locks when idle / before sleep.
 - **System**: displays (position, scale, refresh rate), keyboard/mouse, niri shortcuts (never
   overriding yours), GTK/icon (main + fallback set)/cursor themes with real previews, fonts,
-  Plymouth, OSD, hot corners + edge midpoints, screenshots/recording, polkit, Bluetooth agent.
+  Plymouth, OSD, hot corners + edge midpoints, screenshots/recording + replay buffer (save the last
+  seconds), polkit, Bluetooth agent; quiet hours (Do Not Disturb on a schedule); laptops: keyboard
+  backlight, battery charge limit.
+- **Sound effects**: 5 built-in sets (Soft, Glass, Wood, Retro, Bubble) with preview, or your own file
+  for each event.
 - **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
   Qt, niri, starship.
 
@@ -140,6 +146,7 @@ which were skipped and why.
 | Mod+Alt+L | Lock the screen |
 | Print / Ctrl+Print / Alt+Print | Screenshot of a region / the screen / a window |
 | Mod+Shift+R / Mod+Alt+R | Screen recording (start/stop) / record a region |
+| Mod+Shift+Alt+R | Save the last seconds (replay buffer, Settings → General) |
 | Alt+Tab / Alt+Shift+Tab | Window switcher (forward / back) |
 | Volume, mic, media, brightness keys | Volume, mute, play/pause, previous/next, brightness (also while locked) |
 
@@ -245,7 +252,7 @@ To get a config file back as it was before the shell changed it, copy the versio
 ## Development
 
 ```sh
-node --test tests/          # pure logic in lib/*.js (runs in both QML and node)
+node --test 'tests/*.test.js'  # pure logic in lib/*.js (runs in both QML and node)
 scripts/lint.sh             # qmllint
 scripts/dev-nested.sh       # a nested niri in a window, with the shell inside
 ```

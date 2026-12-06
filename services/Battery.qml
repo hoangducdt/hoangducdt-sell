@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import "../lib/battery.js" as B
+import "../lib/proc.js" as Proc
 
 // The laptop battery (UPower's display device): level, charging, time left, and the low (15 %) /
 // critical (5 %) warnings — once per crossing, never while charging. Nothing on a desktop.
@@ -28,6 +29,31 @@ Singleton {
         Quickshell.execDetached(["notify-send", "-a", "sell", "-u", w === "critical" ? "critical" : "normal", "-i", "battery-caution",
             w === "critical" ? I18n.tr("Pin sắp hết (%1%)").arg(Math.round(level * 100)) : I18n.tr("Pin yếu (%1%)").arg(Math.round(level * 100)),
             w === "critical" ? I18n.tr("Cắm sạc ngay — máy sẽ tự tắt khi hết pin.") : I18n.tr("Nên cắm sạc.")]);
+    }
+
+    // Charge limit (5.48, lib/battery.js): UPower's EnableChargeThreshold — read when Settings shows it
+    readonly property string upPath: B.upowerPath(UPower.devices.values.find(d => d.isLaptopBattery && d.isPresent)?.nativePath ?? "")
+    property var charge: null            // { supported, enabled, start, end } or null (no battery / older UPower)
+    property string chargeError: ""
+    function readCharge(): void {
+        if (!upPath || chargeRead.running) return;
+        chargeRead.command = Proc.run(B.chargeReadArgv(upPath));   // (busctl missing: still ends)
+        chargeRead.running = true;
+    }
+    function setChargeLimit(on: bool): void {
+        if (!upPath || chargeSet.running) return;
+        chargeError = "";
+        chargeSet.command = Proc.run(B.chargeSetArgv(upPath, on));
+        chargeSet.running = true;
+    }
+    Process {
+        id: chargeRead
+        stdout: StdioCollector { onStreamFinished: root.charge = B.parseCharge(text) }
+    }
+    Process {
+        id: chargeSet
+        stderr: StdioCollector { onStreamFinished: root.chargeError = text.trim().split("\n")[0] ?? "" }
+        onExited: root.readCharge()
     }
 
     // Peripherals with a battery (mouse, keyboard, headset…: UPower devices) — system panel row, and
