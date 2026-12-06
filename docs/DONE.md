@@ -186,3 +186,4 @@
 - [x] `5.48` Giới hạn sạc pin laptop qua UPower EnableChargeThreshold (không helper root) — mã + test, laptop thật chưa kiểm chứng (2026-12-06) → `docs/5.48-charge-limit.md`
 - [x] `5.49` Đồng hồ thế giới: tooltip đồng hồ bar, múi giờ hỏi tzdata lúc rê chuột — mã + test, chạy thật chưa kiểm chứng (2026-12-06) → `docs/5.49-world-clock.md`
 - [x] `4.23` Rule trả lời theo ngôn ngữ tin nhắn + tài liệu ba bản đồng bộ (test `translations`), cả hai repo (2026-12-06) → `docs/4.23-three-languages.md`
+- [x] `4.24` Shell tự báo khi Quickshell không phải bản 0.3 (Cài đặt → Giới thiệu + thông báo) (2026-12-06) → `docs/4.24-quickshell-version.md`

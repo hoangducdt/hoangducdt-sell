@@ -30,8 +30,11 @@
 ## 3. Quickshell UI (Shell UI & Modules)
 
 - [ ] `5.50` `MEDIUM` Display profiles applied automatically when a dock is plugged/unplugged → `docs/5.50-display-profiles.md`
+- [ ] `5.51` `MEDIUM` Follow new Quickshell releases (compatibility layer) instead of pinning 0.3.2 forever → `docs/5.51-quickshell-compat.md`
+- [ ] `5.52` `LOW` AUR package for the shell + a standalone shell install without dot → `docs/5.52-aur-package.md`
 
 ## 4. Optimization & pre-release verification
 
 - [ ] `4.3` Pre-release audit (both repos, rules) — round 4 (2026-12-05) `NEEDS FIXES` → fixed (`4.19*`, dot `4.14*`) → `docs/4.3-pre-release-audit.md`
-- [ ] `4.3.1` `HIGH` Audit round 5 (after dot `4.15` + `4.21` + `4.20`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
+- [ ] `4.3.1` `HIGH` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
+- *(real check of the community batch on a virtual machine, fallback to a TTY when SDDM fails, screenshots/GIFs + tag + Discussions: `../hoangducdt-dot/ROADMAP.En.md` — `4.22`, `4.23`, `5.9`)*

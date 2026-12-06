@@ -156,7 +156,12 @@ install_pkgs() {
         for p in "${repo_p[@]}"; do run sudo pacman -S --needed --noconfirm "$p" || MISSING+=("$p"); done
     fi
     if [ ${#aur_p[@]} -gt 0 ]; then
-        if ! command -v paru >/dev/null; then
+        if [ -n "${SELL_AUR_CMD:-}" ]; then
+            # under the system installer (hoangducdt-dot): its own AUR build — the PKGBUILD never runs
+            # beside its sudo ticket, and its PKGBUILD review (AUR_REVIEW) applies
+            # shellcheck disable=SC2086  # (a command and its arguments)
+            for p in "${aur_p[@]}"; do run $SELL_AUR_CMD "$p" || MISSING+=("$p"); done
+        elif ! command -v paru >/dev/null; then
             echo "Thiếu paru (AUR) cho: ${aur_p[*]} — cài paru trước (CachyOS: sudo pacman -S paru; Arch: https://github.com/Morganamilo/paru#installation)" >&2
             MISSING+=("${aur_p[@]}")
         elif ! run paru -S --needed --noconfirm "${aur_p[@]}"; then

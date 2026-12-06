@@ -234,3 +234,18 @@ test("install.sh --uninstall: sell includes in cfg/*.kdl go too", () => {
         assert.equal(fs.readFileSync(path.join(c, "cfg/extra.kdl"), "utf8"), "// mine\n");
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
+
+test("install.sh under hoangducdt-dot (SELL_AUR_CMD): AUR packages go through dot's build (never paru -S beside its sudo ticket; its PKGBUILD review applies)", () => {
+    const s = sandbox({ pacman: `[ "$1" = -T ] && exit 127\n[ "$1" = -Si ] && case "$2" in fcitx5-lotus*) exit 1;; esac\nexit 0`, paru: "exit 0", aurcmd: "exit 0" });
+    try {
+        const env = { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), SELL_SYSROOT: path.join(s.d, "sys") };
+        let r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--groups", "input"], { encoding: "utf8", env: { ...env, SELL_AUR_CMD: "aurcmd --x" } });
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.match(s.calls(), /^aurcmd --x fcitx5-lotus\S*$/m);
+        assert.doesNotMatch(s.calls(), /^paru /m);
+        // alone (no dot): paru, as before
+        fs.writeFileSync(s.log, "");
+        spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--groups", "input"], { encoding: "utf8", env });
+        assert.match(s.calls(), /^paru -S --needed --noconfirm .*fcitx5-lotus/m);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});

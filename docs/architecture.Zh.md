@@ -31,7 +31,7 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – 录制 + 持续录制
       Battery · Brightness · KbdLight · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – 安装后剩余事项 · RecentFiles · Drives · Hotspot · Events – .ics · Usage
+      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · Drives · Hotspot · Events – .ics · Usage
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
