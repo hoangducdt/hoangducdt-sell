@@ -186,3 +186,4 @@
 - [x] `5.48` 通过 UPower EnableChargeThreshold 限制笔记本电池充电（无 root helper）— 代码 + 测试，真实笔记本未验证（2026-12-06）→ `docs/5.48-charge-limit.md`
 - [x] `5.49` 世界时钟：bar 时钟提示框，悬停时向 tzdata 查询时区 — 代码 + 测试，实际运行未验证（2026-12-06）→ `docs/5.49-world-clock.md`
 - [x] `4.23` 按消息语言回答的规则 + 三个同步版本的文档（`translations` 测试），两个仓库 (2026-12-06) → `docs/4.23-three-languages.md`
+- [x] `4.24` 当 Quickshell 不是 0.3 版本时，shell 自行警告（设置 → 关于 + 通知）（2026-12-06）→ `docs/4.24-quickshell-version.md`

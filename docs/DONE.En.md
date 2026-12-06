@@ -186,3 +186,4 @@
 - [x] `5.48` Laptop battery charge limit via UPower EnableChargeThreshold (no root helper) — code + tests, real laptop not verified (2026-12-06) → `docs/5.48-charge-limit.md`
 - [x] `5.49` World clock: bar clock tooltip, time zones queried from tzdata on hover — code + tests, real run not verified (2026-12-06) → `docs/5.49-world-clock.md`
 - [x] `4.23` Rule to answer in the language of the message + three synchronised doc versions (`translations` test), both repos (2026-12-06) → `docs/4.23-three-languages.md`
+- [x] `4.24` The shell warns by itself when Quickshell is not the 0.3 release (Settings → About + notification) (2026-12-06) → `docs/4.24-quickshell-version.md`

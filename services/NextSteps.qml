@@ -14,7 +14,9 @@ Singleton {
     property string content: ""
     // found here too: quickshell built on another Qt (it may crash) — shown while that holds
     property var qt: null
-    readonly property var steps: N.parse(content + (qt ? "\nquickshell-rebuild" : ""))
+    // and Quickshell itself not the 0.3 release the shell is written for (its version, else null)
+    property var qsv: null
+    readonly property var steps: N.parse(content + (qt ? "\nquickshell-rebuild" : "") + (qsv ? "\nquickshell-version" : ""))
     property bool told: false
     onStepsChanged: if (!told && steps.length) { told = true; later.start(); }
 
@@ -48,11 +50,13 @@ Singleton {
     Process {
         id: qtCheck
         running: true
-        command: ["sh", "-c", "b=$(readlink -f /usr/bin/quickshell) && tr -c '[:print:]' '\\n' < \"$b\" | grep -xE -m1 '6\\.[0-9]+\\.[0-9]+'; echo ---; pacman -Q qt6-base 2>&1"]
+        command: ["sh", "-c", "b=$(readlink -f /usr/bin/quickshell) && tr -c '[:print:]' '\\n' < \"$b\" | grep -xE -m1 '6\\.[0-9]+\\.[0-9]+'; echo ---; pacman -Q qt6-base 2>&1; echo ---; qs --version 2>/dev/null | head -n1"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const [built, pkg] = text.split("---\n");
+                const [built, pkg, qs] = text.split("---\n");
                 root.qt = N.qtMismatch(built, pkg);
+                root.qsv = N.qsUnsupported(qs);
+                if (root.qsv) console.warn("Quickshell " + root.qsv + ": the shell is written for 0.3.2 (Settings → About)");
                 if (!root.qt && root.content.split("\n").indexOf("quickshell-rebuild") >= 0) root.done("quickshell-rebuild");
             }
         }

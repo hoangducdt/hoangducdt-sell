@@ -30,8 +30,11 @@
 ## 3. Quickshell 界面（Shell UI 与模块）
 
 - [ ] `5.50` `MEDIUM` 插拔扩展坞时自动应用的显示器配置 → `docs/5.50-display-profiles.md`
+- [ ] `5.51` `MEDIUM` 跟进新的 Quickshell 版本（兼容层），而不是永远固定在 0.3.2 → `docs/5.51-quickshell-compat.md`
+- [ ] `5.52` `LOW` shell 的 AUR 软件包 + 无需 dot 的单独 shell 安装 → `docs/5.52-aur-package.md`
 
 ## 4. 优化与发布前审核
 
 - [ ] `4.3` 发布前审计（两个仓库，规则）——第 4 轮（2026-12-05）`NEEDS FIXES` → 已修复（`4.19*`，dot `4.14*`）→ `docs/4.3-pre-release-audit.md`
-- [ ] `4.3.1` `HIGH` 第 5 轮审计（在 dot `4.15` + `4.21` + `4.20` 之后）（历史已重置，`v1.0.0`，2026-12-06）→ `docs/4.3.1-audit5-and-history-reset.md`
+- [ ] `4.3.1` `HIGH` 第 5 轮审计（在 dot `4.15` + `4.21` + `4.20` 之后；包括社区这一批：dot `4.18`–`4.21`，shell `4.24`）（历史已重置，`v1.0.0`，2026-12-06）→ `docs/4.3.1-audit5-and-history-reset.md`
+- *（在虚拟机上真实检查社区这一批改动、SDDM 出错时回退到 TTY、截图/GIF + tag + Discussions：`../hoangducdt-dot/ROADMAP.Zh.md` — `4.22`、`4.23`、`5.9`）*

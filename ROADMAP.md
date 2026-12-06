@@ -30,8 +30,11 @@
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
 - [ ] `5.50` `MEDIUM` Hồ sơ màn hình tự áp khi cắm/rút dock → `docs/5.50-display-profiles.md`
+- [ ] `5.51` `MEDIUM` Theo được Quickshell mới (lớp tương thích) thay vì ghim mãi 0.3.2 → `docs/5.51-quickshell-compat.md`
+- [ ] `5.52` `LOW` Gói AUR cho shell + cài shell riêng không cần dot → `docs/5.52-aur-package.md`
 
 ## 4. Tối ưu & Kiểm định trước Release
 
 - [ ] `4.3` Audit trước release (cả hai repo, quy tắc) — lần 4 (2026-12-05) `NEEDS FIXES` → đã sửa (`4.19*`, dot `4.14*`) → `docs/4.3-pre-release-audit.md`
-- [ ] `4.3.1` `HIGH` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
+- [ ] `4.3.1` `HIGH` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`; gồm cả đợt cộng đồng: dot `4.18`–`4.21`, shell `4.24`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
+- *(kiểm thật đợt cộng đồng trên máy ảo, đường lui TTY khi SDDM lỗi, ảnh/GIF + tag + Discussions: `../hoangducdt-dot/ROADMAP.md` — `4.22`, `4.23`, `5.9`)*

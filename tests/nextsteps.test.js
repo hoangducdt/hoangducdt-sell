@@ -80,3 +80,16 @@ test("quickshell-rebuild: the step and the READMEs tell of the background rebuil
         assert.doesNotMatch(s, /pacman -Syu\n\s*sudo pacman -S quickshell/, f);
     }
 });
+
+test("nextsteps: Quickshell other than 0.3 is a step the shell finds itself (never in the file's checks)", () => {
+    assert.equal(N.qsUnsupported("quickshell 0.3.2, revision abc"), null);
+    assert.equal(N.qsUnsupported("quickshell 0.3.5"), null);
+    assert.equal(N.qsUnsupported("quickshell 0.4.0, revision x"), "0.4.0");
+    assert.equal(N.qsUnsupported("quickshell 1.0.1"), "1.0.1");
+    assert.equal(N.qsUnsupported(""), null, "unknown: no warning");
+    assert.equal(N.qsUnsupported(undefined), null);
+    const st = N.parse("quickshell-version\n");
+    assert.equal(st[0].title, "Quickshell không phải bản 0.3");
+    assert.equal(N.command("quickshell-version", { dot: "/d", terminal: "kitty" }), null, "no command: the text says what to do");
+    assert.equal(N.checkArgv(st), null);
+});
