@@ -48,6 +48,9 @@ English and 中文.
   backlight, battery charge limit.
 - **Sound effects**: 5 built-in sets (Soft, Glass, Wood, Retro, Bubble) with preview, or your own file
   for each event.
+- **Keep it lean**: Settings → General → Features turns off the whole AI assistant, Dashboard, Quick tools and
+  Keyboard shortcuts (what is turned off is not created, so it costs no memory); bar modules, widgets, dock,
+  OSD… can already be switched on/off item by item.
 - **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
   Qt, niri, starship.
 
@@ -55,9 +58,10 @@ English and 中文.
 
 - **CachyOS or Arch Linux** (the installer uses `pacman`).
 - **niri 26.04 or newer**.
-- **Quickshell 0.3.2 from the repo** (`sudo pacman -S quickshell`). The shell does **not** run on
-  `quickshell-git` (its API differs): the installer stops when it finds that package — replace it
-  with `sudo pacman -Rdd quickshell-git && sudo pacman -S quickshell`.
+- **Quickshell 0.3.2 from the repo** (`sudo pacman -S quickshell`), or `quickshell-git` (AUR, Quickshell's
+  main branch): the shell is checked on both builds weekly; the git build may run ahead of the API, and if it
+  breaks, go back to the repo build (`sudo pacman -Rdd quickshell-git && sudo pacman -S quickshell`). The
+  dotfiles installer lets you choose at install time (`QS_BUILD`).
 - **paru** for packages outside the official repos (AUR, e.g. the Lotus input method
   `fcitx5-lotus-bin`). CachyOS: `sudo pacman -S paru`. Without paru those packages are reported as
   not installed.
@@ -234,7 +238,7 @@ To get a config file back as it was before the shell changed it, copy the versio
    ~/dotfiles/scripts/rebuild-quickshell.sh
    ```
 
-4. `quickshell-git` is installed: remove it and use the repo version (see
+4. `quickshell-git` is installed and the shell broke after updating it: go back to the repo version (see
    [Requirements](#requirements)).
 5. niri does not start the shell: check that `~/.config/niri/config.kdl` has
    `include "sell-autostart.kdl"` and that `niri validate` reports no error; if the line is missing,

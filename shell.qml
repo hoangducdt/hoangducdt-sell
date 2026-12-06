@@ -37,6 +37,7 @@ import "modules/wallpaper"
 import "lib/styles.js" as Styles
 import "lib/ipcset.js" as IpcSet
 import "lib/defaults.js" as Defaults
+import "lib/features.js" as Features
 
 ShellRoot {
     Component.onCompleted: {
@@ -56,18 +57,19 @@ ShellRoot {
     Osd {}
     WallpaperPicker {}
     Launcher {}
-    Dashboard {}
+    // big optional parts (lib/features.js): created only while turned on (Settings → Chung → Tính năng)
+    LazyLoader { active: Features.on(Config.get("features", {}), "dashboard"); Dashboard {} }
     TrayDrawer {}
     Corners {}
     Switcher { id: switcher }
     DockMenu {}
     DesktopMenu {}
-    QuickActions {}
-    AiPanel {}
+    LazyLoader { active: Features.on(Config.get("features", {}), "quickactions"); QuickActions {} }
+    LazyLoader { active: Features.on(Config.get("features", {}), "ai"); AiPanel {} }
     SystemPanel {}
     NetworkPopup {}
     SessionMenu {}
-    Cheatsheet {}
+    LazyLoader { active: Features.on(Config.get("features", {}), "cheatsheet"); Cheatsheet {} }
     PolkitDialog {}
     PairDialog {}
     SettingsWindow {}

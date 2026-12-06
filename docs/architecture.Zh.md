@@ -47,6 +47,7 @@ mindmap
       screencfg 按显示器：键 = 显示器标识 – make model serial
       nmcli 主要网络 · ai MODES
       sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – 安静时段
+      features – 整体开关 AI、仪表板、快捷工具、快捷键一览
     scripts/
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth

@@ -47,6 +47,7 @@ mindmap
       screencfg per monitor: key = monitor identity – make model serial
       nmcli main network · ai MODES
       sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – quiet hours
+      features – switch AI, dashboard, quick tools, keyboard shortcuts on/off as a whole
     scripts/
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth

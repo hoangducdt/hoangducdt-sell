@@ -1,6 +1,8 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.config
+import "../lib/features.js" as Features
 
 // Which panel is open (one at a time) and on which screen.
 Singleton {
@@ -68,6 +70,7 @@ Singleton {
     // Each part of the bar's centre opens the tab that holds it.
     property int dashboardTab: 0
     function openDashboard(tab: int): void {
+        if (!Features.panelOn(Config.get("features", {}), "dashboard")) return;   // turned off (lib/features.js)
         if (dashboardTab === tab && pinHovered("dashboard")) return;
         if (openPanel === "dashboard" && dashboardTab === tab) { openPanel = ""; return; }
         dashboardTab = tab;
@@ -78,6 +81,7 @@ Singleton {
     property int quickTab: -1
     property bool quickPower: false   // Quick tools: open on Timer → power timer
     function toggle(name: string, screenName: string): void {
+        if (!Features.panelOn(Config.get("features", {}), name)) return;   // turned off (lib/features.js)
         if (name === "media") { openDashboard(1); return; }   // the media drawer lives in the dashboard
         if (pinHovered(name)) return;
         if (openPanel === name) {

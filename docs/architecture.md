@@ -47,6 +47,7 @@ mindmap
       screencfg theo màn: khoá = định danh màn – make model serial
       nmcli mạng chính · ai MODES
       sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – giờ yên lặng
+      features – bật/tắt nguyên AI, dashboard, công cụ nhanh, bảng phím tắt
     scripts/
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth

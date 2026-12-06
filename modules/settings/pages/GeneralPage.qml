@@ -8,6 +8,7 @@ import qs.services
 import qs.components
 import ".."
 import "../../../lib/usage.js" as U
+import "../../../lib/features.js" as Features
 
 ColumnLayout {
     id: page
@@ -83,6 +84,22 @@ ColumnLayout {
     SettingRow {
         icon: "repeat"; title: I18n.tr("Nghỉ dài sau mỗi")
         ValueSlider { from: 2; to: 8; stepSize: 1; suffix: I18n.tr(" lượt"); value: Countdown.pomoCfg.every; onMoved: v => Config.set("timer.pomodoro.every", Math.round(v)) }
+    }
+
+    // big optional parts turned off whole (lib/features.js): not created at all while off
+    SectionTitle { text: "Tính năng" }
+    StyledText {
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: I18n.tr("Tắt phần không dùng: shell không tạo nó (không cửa sổ, không tiến trình, không tốn bộ nhớ), panel không mở và nút trên bar ẩn đi. Module bar, widget desktop, dock… bật tắt ở trang riêng của chúng.")
+    }
+    Repeater {
+        model: Features.FEATURES
+        SettingRow {
+            required property var modelData
+            icon: modelData.icon; title: I18n.tr(modelData.label)
+            description: I18n.tr(modelData.desc)
+            StyledSwitch { checked: Features.on(Config.get("features", {}), modelData.id); onToggled: Config.set("features." + modelData.id, checked) }
+        }
     }
 
     SectionTitle { text: "Thời gian dùng ứng dụng" }

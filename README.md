@@ -45,6 +45,8 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
   Bluetooth; giờ yên lặng (tự Không làm phiền theo khung giờ); laptop: đèn nền bàn phím, giới hạn sạc pin.
 - **Âm thanh hiệu ứng**: 5 bộ tự tạo (Êm, Pha lê, Gỗ, Retro, Bong bóng) có nghe thử, hoặc tệp riêng cho
   từng sự kiện.
+- **Bớt cho gọn**: Cài đặt → Chung → Tính năng tắt nguyên Trợ lý AI, Bảng điều khiển, Công cụ nhanh, Bảng phím
+  tắt (phần đã tắt không được tạo, không tốn bộ nhớ); module bar, widget, dock, OSD… vốn bật/tắt từng món.
 - **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
   starship.
 
@@ -52,9 +54,10 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
 
 - **CachyOS hoặc Arch Linux** (bộ cài dùng `pacman`).
 - **niri 26.04 trở lên**.
-- **Quickshell 0.3.2 bản trong repo** (`sudo pacman -S quickshell`). Shell **không** chạy với
-  `quickshell-git` (API khác): bộ cài dừng lại nếu thấy gói đó — gỡ bằng
-  `sudo pacman -Rdd quickshell-git && sudo pacman -S quickshell`.
+- **Quickshell 0.3.2 bản trong repo** (`sudo pacman -S quickshell`), hoặc `quickshell-git` (AUR, nhánh chính
+  của Quickshell): shell kiểm tra trên cả hai bản hằng tuần; bản git có thể đi trước API, gặp lỗi thì quay về
+  bản repo (`sudo pacman -Rdd quickshell-git && sudo pacman -S quickshell`). Bộ cài dotfiles cho chọn lúc cài
+  (`QS_BUILD`).
 - **paru** cho các gói không có trong repo chính thức (AUR, ví dụ bộ gõ Lotus `fcitx5-lotus-bin`).
   CachyOS: `sudo pacman -S paru`. Thiếu paru thì các gói đó được liệt kê là chưa cài.
 - Danh sách gói: `packages/required.txt` (bắt buộc) và `packages/optional.txt` (theo nhóm).
@@ -227,7 +230,7 @@ Muốn lấy lại một file cấu hình như trước khi shell sửa: chép b
    ~/dotfiles/scripts/rebuild-quickshell.sh
    ```
 
-4. Máy đang có `quickshell-git`: gỡ nó, dùng bản trong repo (xem [Yêu cầu](#yêu-cầu)).
+4. Máy đang có `quickshell-git` và shell lỗi sau một lần cập nhật nó: quay về bản trong repo (xem [Yêu cầu](#yêu-cầu)).
 5. niri không tự chạy shell: kiểm tra `~/.config/niri/config.kdl` có `include "sell-autostart.kdl"`
    và `niri validate` không báo lỗi; nếu không có, chạy `scripts/install.sh --link-only`.
 
