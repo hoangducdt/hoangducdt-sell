@@ -26,20 +26,25 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
 ## Tính năng
 
 - **Bar**: 6 kiểu (Nổi, Khung, Phẳng, Kính, Gọn, Dính mép), đặt ở 4 cạnh, tự ẩn; module kéo thả
-  giữa các nhóm; rê chuột vào module là mở panel; 7 kiểu workspace (pills, pacman, morph…).
+  giữa các nhóm; rê chuột vào module là mở panel; 7 kiểu workspace (pills, pacman, morph…); mô-đun
+  tự tạo (icon + kết quả một lệnh); rê lên đồng hồ xem giờ các múi khác.
 - **Dock**: 4 cạnh và cùng các kiểu như bar (bar và dock không chung cạnh — chọn cạnh của bên kia là
   hoán đổi), phóng to icon khi rê, kéo thả để sắp xếp app ghim, đếm cửa sổ.
 - **Panel**: dashboard (tổng quan, media với đĩa nhạc + vòng equalizer, lời bài hát, equalizer hệ
   thống, hiệu năng, thời tiết), trung tâm điều khiển (độ sáng, âm thanh từng app, Wi-Fi, Bluetooth,
-  thông báo), launcher (ứng dụng, máy tính, lệnh, clipboard, emoji, tệp gần đây), AI chat (Ollama, Claude Code,
-  Codex CLI), chọn hình nền (ảnh và video), menu nguồn.
+  thông báo), launcher (ứng dụng, máy tính, lệnh, clipboard, emoji, tệp gần đây, dịch nhanh với `!`), AI chat
+  (Ollama, Claude Code, Codex CLI), công cụ nhanh (ghi chú có ô tick, hẹn giờ + Pomodoro, mã QR), chọn
+  hình nền (ảnh và video), menu nguồn.
 - **Widget desktop**: đồng hồ (nhiều kiểu), lịch, tài nguyên (CPU/GPU/VRAM/RAM/nhiều ổ đĩa/mạng —
   mỗi ô một kiểu, kéo thả xếp hàng), thời tiết, nhạc, lời bài hát, visualiser, ghi chú, hẹn giờ, ảnh.
 - **Màn khoá + màn đăng nhập SDDM**: dùng chung bộ widget với desktop, chỉnh bằng trình chỉnh toàn
   màn hình (kéo thả, đổi cỡ); nền ảnh/video; PAM, tự khoá khi rảnh / trước khi ngủ.
 - **Hệ thống**: màn hình (vị trí, tỉ lệ, tần số), bàn phím/chuột, phím tắt niri (không đè phím của
   bạn), theme GTK/icon (bộ chính + bộ phụ)/con trỏ với ô xem trước thật, phông chữ, Plymouth, OSD,
-  hot corner + điểm giữa cạnh, chụp/quay màn hình, polkit, agent Bluetooth.
+  hot corner + điểm giữa cạnh, chụp/quay màn hình + ghi lại liên tục (lưu đoạn vừa qua), polkit, agent
+  Bluetooth; giờ yên lặng (tự Không làm phiền theo khung giờ); laptop: đèn nền bàn phím, giới hạn sạc pin.
+- **Âm thanh hiệu ứng**: 5 bộ tự tạo (Êm, Pha lê, Gỗ, Retro, Bong bóng) có nghe thử, hoặc tệp riêng cho
+  từng sự kiện.
 - **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
   starship.
 
