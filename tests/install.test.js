@@ -1,6 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+// the scripts print in the interface language (scripts/i18n.sh): these checks read the Vietnamese messages,
+// whatever LANG the machine running the tests has
+process.env.DOT_LANG = "vi";
 const root = path.join(__dirname, "..");
 
 // fake pacman / sudo / systemctl / niri: record what would run

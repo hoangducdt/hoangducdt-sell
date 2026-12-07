@@ -191,6 +191,7 @@
 - [x] `4.25` `HIGH` Sửa lỗi audit lần 5 — shell + việc chung (helper root, màn hình, cài từ gói, git-guard/email/PR) → `docs/4.25-audit5-fixes.md`
 - [x] `4.25.1` `MEDIUM` Sửa lỗi audit lần 5 — shell MEDIUM/LOW: git-guard `reference-transaction`, hồ sơ màn hình hai màn giống hệt, ảnh README không lộ ứng dụng/số đo, nhật ký 4.3 tách riêng (2026-12-07) → `docs/4.25.1-audit5-medium-low.md`
 - [x] `4.26` `LOW` Cảnh báo `qt.svg.draw` khi mở launcher: `IconImage` có kích thước ngay lúc tạo, không còn vẽ SVG ≥4096 px (2026-12-07) → `docs/4.26-svg-buffer-warning.md`
+- [x] `4.27` `LOW` Thông báo của `scripts/install.sh` (+ `link.sh`, `niri-include.sh`) theo ngôn ngữ giao diện: `scripts/i18n.sh` + bảng `install-i18n.tsv`, bộ cài dot tiếng Anh/Trung → log tiếng Anh/Trung (2026-12-07) → `docs/4.27-install-sh-i18n.md`
 - [x] `5.53` Bật/tắt nguyên tính năng lớn (AI, Bảng điều khiển, Công cụ nhanh, Bảng phím tắt): tắt = không tạo — số đo chờ audit 5 (2026-12-06) → `docs/5.53-feature-toggles.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`

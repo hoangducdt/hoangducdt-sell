@@ -53,7 +53,7 @@ mindmap
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth
       packages/polkit root helper
-      lint · smoke-headless · quickshell-next – weekly CI · gen-settings-index · link
+      lint · smoke-headless · quickshell-next – weekly CI · gen-settings-index · link · install · i18n – vi/en/zh messages
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – self-made sounds, login background, README wallpaper, animated fastfetch logos
       dev-nested · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots · dev/icon-probe – icons that warn
       git-guard + .githooks/ – commit author hook

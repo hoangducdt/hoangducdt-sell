@@ -17,6 +17,9 @@ set -uo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
 REQ_MISSING=() NIRI_WARN=""
+# messages in the interface language: t <Vietnamese message with %1…> args (scripts/i18n.sh, 4.27)
+# shellcheck source=scripts/i18n.sh
+. "$repo/scripts/i18n.sh"
 YES=0 DRY=0 LINK_ONLY=0 SERVICES=1 PROGRESS=0 SEL_GROUPS="" MODE=install LIST=""
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -29,7 +32,7 @@ while [ $# -gt 0 ]; do
         --uninstall) MODE=uninstall ;;
         --list) MODE=list; LIST="${2:-}"; shift ;;
         -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
-        *) echo "install.sh: tuỳ chọn lạ: $1" >&2; exit 2 ;;
+        *) echo "install.sh: $(t "tuỳ chọn lạ: %1" "$1")" >&2; exit 2 ;;
     esac
     shift
 done
@@ -69,18 +72,18 @@ strip_lines() {
     [ -f "$f" ] && grep -qE "$re" "$f" || return 0
     tmp="$(mktemp)"
     awk -v re="$re" '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) { if (l[i] ~ re) continue; if (l[i] ~ /^# màu theo theme của shell/ && i < NR && l[i + 1] ~ re) continue; print l[i] } }' "$f" > "$tmp"
-    if [ "$DRY" = 1 ]; then echo "[dry-run] bỏ dòng của shell khỏi $f"; rm -f "$tmp"; return 0; fi
-    bash "$repo/scripts/app-cfg-write.sh" "$kind" < "$tmp" || echo "Cảnh báo: không sửa được $f" >&2
+    if [ "$DRY" = 1 ]; then echo "[dry-run] $(t "bỏ dòng của shell khỏi %1" "$f")"; rm -f "$tmp"; return 0; fi
+    bash "$repo/scripts/app-cfg-write.sh" "$kind" < "$tmp" || echo "$(t "Cảnh báo: không sửa được %1" "$f")" >&2
     rm -f "$tmp"
 }
 
 if [ "$MODE" = uninstall ]; then
-    say "Bỏ symlink ~/.config/quickshell/hoangducdt"
+    say "$(t "Bỏ symlink ~/.config/quickshell/hoangducdt")"
     [ -L "$cfg/quickshell/hoangducdt" ] && run rm -f "$cfg/quickshell/hoangducdt"
     # (config.kdl and its cfg/*.kdl: scripts/niri-include.sh counts an include in either — audit 4 R1#L9)
     for f in "$cfg/niri/config.kdl" "$cfg/niri"/cfg/*.kdl; do
         [ -f "$f" ] && grep -q '^[[:space:]]*include "[^"]*sell-[a-z]*\.kdl"' "$f" || continue
-        say "Bỏ include sell-*.kdl khỏi ${f#"$cfg"/} (sao lưu + kiểm tra hợp lệ)"
+        say "$(t "Bỏ include sell-*.kdl khỏi %1 (sao lưu + kiểm tra hợp lệ)" "${f#"$cfg"/}")"
         tmp="$(mktemp)"
         # (with the "// Added by sell" line niri-include.sh wrote above them and the blank line before
         # it: install → uninstall again and again leaves the config as it was — audit 5 R1#9)
@@ -91,7 +94,7 @@ if [ "$MODE" = uninstall ]; then
         [ "$DRY" = 1 ] || bash "$repo/scripts/niri-cfg-write.sh" "$f" < "$tmp"
         rm -f "$tmp"
     done
-    say "Bỏ các dòng shell đã thêm vào kitty, GTK, fish"
+    say "$(t "Bỏ các dòng shell đã thêm vào kitty, GTK, fish")"
     strip_lines kitty "$cfg/kitty/kitty.conf" '^include sell-theme\.conf$'
     strip_lines gtk3 "$cfg/gtk-3.0/gtk.css" '^@import url\("sell\.css"\);$'
     strip_lines gtk4 "$cfg/gtk-4.0/gtk.css" '^@import url\("sell\.css"\);$'
@@ -101,29 +104,29 @@ if [ "$MODE" = uninstall ]; then
     # a file of the user's afterwards — audit 4 R2#15)
     sys="${SELL_SYSROOT:-}"
     if [ -x "$sys/usr/lib/hoangducdt/sddm-install" ] && { [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] || [ -d "$sys/usr/share/sddm/themes/hoangducdt" ]; } \
-        && ask "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)"; then
-        run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "Cảnh báo: không trả lại được màn hình đăng nhập" >&2
+        && ask "$(t "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)")"; then
+        run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
     fi
     helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
     for h in "${helpers[@]}"; do
         [ -e "$h" ] || continue
-        say "Gỡ trợ giúp hệ thống của shell (/usr/lib/hoangducdt, polkit) — cần sudo"
+        say "$(t "Gỡ trợ giúp hệ thống của shell (/usr/lib/hoangducdt, polkit) — cần sudo")"
         run sudo rm -f -- "${helpers[@]}" && run sudo rmdir --ignore-fail-on-non-empty -- "$sys/usr/lib/hoangducdt" 2>/dev/null
         break
     done
-    say "Xong. Các gói không bị gỡ; dữ liệu giữ ở ~/.config/hoangducdt, ~/.local/state/hoangducdt (bản sao lưu cấu hình: ~/.local/state/hoangducdt/*-backups)."
-    if [ "$(plymouth-set-default-theme 2>/dev/null)" = hoangducdt-video ]; then say "Hình khởi động của shell vẫn đang dùng: sudo plymouth-set-default-theme -R bgrt"; fi
+    say "$(t "Xong. Các gói không bị gỡ; dữ liệu giữ ở ~/.config/hoangducdt, ~/.local/state/hoangducdt (bản sao lưu cấu hình: ~/.local/state/hoangducdt/*-backups).")"
+    if [ "$(plymouth-set-default-theme 2>/dev/null)" = hoangducdt-video ]; then say "$(t "Hình khởi động của shell vẫn đang dùng: %1" "sudo plymouth-set-default-theme -R bgrt")"; fi
     exit 0
 fi
 
-command -v pacman >/dev/null || { echo "install.sh: cần pacman (CachyOS / Arch)" >&2; exit 1; }
+command -v pacman >/dev/null || { echo "install.sh: $(t "cần pacman (CachyOS / Arch)")" >&2; exit 1; }
 # the shell is written for Quickshell 0.3 — the repo's package or quickshell-git while its main branch
 # is still 0.3 (docs/5.51-quickshell-compat.md; quickshell-git provides "quickshell": kept below) —
 # and niri 26.04+
 v="$(qs --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -n1)"
-[ -n "$v" ] && [ "$v" != 0.3 ] && echo "Cảnh báo: Quickshell $v — shell được viết cho 0.3; có thể có lỗi." >&2
+[ -n "$v" ] && [ "$v" != 0.3 ] && echo "$(t "Cảnh báo: Quickshell %1 — shell được viết cho 0.3; có thể có lỗi." "$v")" >&2
 v="$(niri --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -n1)"
-[ -n "$v" ] && [ "${v%%.*}" -lt 26 ] 2>/dev/null && echo "Cảnh báo: niri $v — cần 26.04 trở lên." >&2
+[ -n "$v" ] && [ "${v%%.*}" -lt 26 ] 2>/dev/null && echo "$(t "Cảnh báo: niri %1 — cần 26.04 trở lên." "$v")" >&2
 
 # which optional groups
 chosen=()
@@ -131,7 +134,7 @@ if [ "$LINK_ONLY" = 0 ]; then
     case "$SEL_GROUPS" in
         all) mapfile -t chosen < <(groups | cut -f1) ;;
         none) ;;
-        "") while IFS=$'\t' read -r g _ d; do ask "Cài nhóm '$g' ($d)?" && chosen+=("$g"); done < <(groups) ;;
+        "") while IFS=$'\t' read -r g _ d; do ask "$(t "Cài nhóm '%1' (%2)?" "$g" "$d")" && chosen+=("$g"); done < <(groups) ;;
         *) IFS=',' read -r -a chosen <<< "$SEL_GROUPS" ;;
     esac
 fi
@@ -169,7 +172,7 @@ install_pkgs() {
             # shellcheck disable=SC2086  # (a command and its arguments)
             for p in "${aur_p[@]}"; do run $SELL_AUR_CMD "$p" || MISSING+=("$p"); done
         elif ! command -v paru >/dev/null; then
-            echo "Thiếu paru (AUR) cho: ${aur_p[*]} — cài paru trước (CachyOS: sudo pacman -S paru; Arch: https://github.com/Morganamilo/paru#installation)" >&2
+            echo "$(t "Thiếu paru (AUR) cho: %1 — cài paru trước (CachyOS: %2; Arch: %3)" "${aur_p[*]}" "sudo pacman -S paru" "https://github.com/Morganamilo/paru#installation")" >&2
             MISSING+=("${aur_p[@]}")
         else
             # a PKGBUILD runs as the user, in the terminal that just typed the sudo password: drop the
@@ -185,16 +188,16 @@ install_pkgs() {
 }
 
 if [ "$LINK_ONLY" = 0 ]; then
-    progress "Cài gói bắt buộc"
+    progress "$(t "Cài gói bắt buộc")"
     mapfile -t req < <(pkgs)
     # a required package missing is reported, but the shell is still linked and set to start
-    install_pkgs "${req[@]}" || echo "Lỗi: chưa cài được gói bắt buộc: ${MISSING[*]} (xem lỗi pacman ở trên)" >&2
+    install_pkgs "${req[@]}" || echo "$(t "Lỗi: chưa cài được gói bắt buộc: %1 (xem lỗi pacman ở trên)" "${MISSING[*]}")" >&2
     REQ_MISSING=("${MISSING[@]}"); MISSING=()
     for g in "${chosen[@]}"; do
-        progress "Cài nhóm $g"
+        progress "$(t "Cài nhóm %1" "$g")"
         mapfile -t gp < <(group_pkgs "$g")
-        [ ${#gp[@]} -gt 0 ] || { echo "Nhóm lạ: $g" >&2; continue; }
-        install_pkgs "${gp[@]}" || echo "Cảnh báo: nhóm $g thiếu: ${MISSING[*]}" >&2
+        [ ${#gp[@]} -gt 0 ] || { echo "$(t "Nhóm lạ: %1" "$g")" >&2; continue; }
+        install_pkgs "${gp[@]}" || echo "$(t "Cảnh báo: nhóm %1 thiếu: %2" "$g" "${MISSING[*]}")" >&2
         MISSING=()
     done
 fi
@@ -203,18 +206,18 @@ fi
 # their own polkit action (Settings never runs "pkexec bash" on a file the user can change)
 HELPER_FAIL=()
 if [ "$HELPERS_DO" = 1 ]; then
-    progress "Trợ giúp hệ thống cho màn đăng nhập / khởi động"
+    progress "$(t "Trợ giúp hệ thống cho màn đăng nhập / khởi động")"
     for h in "${HELPERS[@]}"; do
         IFS=: read -r src dst mode <<< "$h"
         run sudo install -Dm"$mode" "$repo/$src" "$dst" || HELPER_FAIL+=("$dst")
     done
 fi
 
-progress "Liên kết cấu hình (qs -c hoangducdt)"
+progress "$(t "Liên kết cấu hình (qs -c hoangducdt)")"
 run bash "$repo/scripts/link.sh" || exit 1
 
-progress "Cho niri tự chạy shell"
-if [ "$DRY" = 1 ]; then echo "[dry-run] ghi $cfg/niri/sell-autostart.kdl + include"
+progress "$(t "Cho niri tự chạy shell")"
+if [ "$DRY" = 1 ]; then echo "[dry-run] $(t "ghi %1 + include" "$cfg/niri/sell-autostart.kdl")"
 else
     # the fragment always (a config linked in later — e.g. by hoangducdt-dot — includes it already);
     # the include only into a config that exists
@@ -227,36 +230,36 @@ else
     # (not when hoangducdt-dot runs this — --progress: it links its own config right after)
     def="${NIRI_DEFAULT_CONFIG:-/usr/share/doc/niri/default-config.kdl}"
     if [ ! -f "$cfg/niri/config.kdl" ] && [ -f "$def" ] && [ "$PROGRESS" = 0 ]; then
-        say "Chưa có cấu hình niri — dùng cấu hình mặc định của niri"
+        say "$(t "Chưa có cấu hình niri — dùng cấu hình mặc định của niri")"
         cp "$def" "$cfg/niri/config.kdl"
     fi
     if [ -f "$cfg/niri/config.kdl" ]; then
-        bash "$repo/scripts/niri-include.sh" || NIRI_WARN="chưa thêm được include vào config của niri (xem thông báo trên)"
+        bash "$repo/scripts/niri-include.sh" || NIRI_WARN="$(t "chưa thêm được include vào config của niri (xem thông báo trên)")"
     elif [ "$PROGRESS" = 0 ]; then
-        NIRI_WARN="không có ~/.config/niri/config.kdl — đăng nhập niri một lần rồi chạy: $repo/scripts/install.sh --link-only"
+        NIRI_WARN="$(t "không có ~/.config/niri/config.kdl — đăng nhập niri một lần rồi chạy: %1" "$repo/scripts/install.sh --link-only")"
     fi
 fi
 
 if [ "$SERVICES" = 1 ]; then
-    progress "Bật dịch vụ hệ thống"
+    progress "$(t "Bật dịch vụ hệ thống")"
     svcs=()
     # another network manager in charge: NetworkManager would fight it (the network can drop)
     if systemctl is-active -q iwd 2>/dev/null || systemctl is-active -q systemd-networkd 2>/dev/null; then
-        say "Bỏ qua NetworkManager: máy đang dùng iwd / systemd-networkd (panel Wi-Fi của shell cần NetworkManager)"
+        say "$(t "Bỏ qua NetworkManager: máy đang dùng iwd / systemd-networkd (panel Wi-Fi của shell cần NetworkManager)")"
     else svcs+=(NetworkManager); fi
     svcs+=(bluetooth)
     if [ "$(pacman -Qq tlp 2>/dev/null)" = tlp ] || [ "$(pacman -Qq auto-cpufreq 2>/dev/null)" = auto-cpufreq ]; then
-        say "Bỏ qua power-profiles-daemon: máy đang dùng tlp / auto-cpufreq"
+        say "$(t "Bỏ qua power-profiles-daemon: máy đang dùng tlp / auto-cpufreq")"
     else svcs+=(power-profiles-daemon); fi
-    if ask "Bật các dịch vụ: ${svcs[*]}?"; then
-        for s in "${svcs[@]}"; do run sudo systemctl enable --now "$s" || echo "Cảnh báo: không bật được $s" >&2; done
+    if ask "$(t "Bật các dịch vụ: %1?" "${svcs[*]}")"; then
+        for s in "${svcs[@]}"; do run sudo systemctl enable --now "$s" || echo "$(t "Cảnh báo: không bật được %1" "$s")" >&2; done
     fi
 fi
 # what is still to do, last (not lost in pacman's output)
 rc=0
-if [ ${#REQ_MISSING[@]} -gt 0 ]; then echo; echo "!! Chưa cài được: ${REQ_MISSING[*]} — cài tay rồi chạy lại install.sh" >&2; rc=1; fi
-if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! Shell chưa tự chạy cùng niri: $NIRI_WARN" >&2; rc=1; fi
+if [ ${#REQ_MISSING[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được: %1 — cài tay rồi chạy lại install.sh" "${REQ_MISSING[*]}")" >&2; rc=1; fi
+if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! $(t "Shell chưa tự chạy cùng niri: %1" "$NIRI_WARN")" >&2; rc=1; fi
 # (the login-screen / boot-splash buttons need them — audit 4 R1#M2)
-if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): ${HELPER_FAIL[*]} — chạy lại install.sh" >&2; rc=1; fi
-[ $rc = 0 ] && say "Xong. Đăng nhập niri (hoặc chạy: $cfg/quickshell/hoangducdt/scripts/run.sh)."
+if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): %1 — chạy lại install.sh" "${HELPER_FAIL[*]}")" >&2; rc=1; fi
+[ $rc = 0 ] && say "$(t "Xong. Đăng nhập niri (hoặc chạy: %1)." "$cfg/quickshell/hoangducdt/scripts/run.sh")"
 exit $rc

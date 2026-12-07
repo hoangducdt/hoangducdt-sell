@@ -35,5 +35,4 @@
 
 - [ ] `4.3` Pre-release audit (both repos, rules) — round 5 (2026-12-06/07) `NEEDS FIXES` → fixed (`4.25*`, dot `4.28*`); round 6 when the user says so → `docs/4.3-pre-release-audit.md` (log of the rounds: `docs/4.3.2-audit-log.md`)
 - [ ] `4.3.1` `HIGH` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
-- [ ] `4.27` `LOW` `scripts/install.sh` messages in the interface language → `docs/4.27-install-sh-i18n.md`
 - *(tag + Release + Discussions, after the repos are recreated: `../hoangducdt-dot/ROADMAP.En.md` — `5.9`)*
