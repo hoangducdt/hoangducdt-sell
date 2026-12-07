@@ -65,14 +65,20 @@ Singleton {
         set(r.pick);
     }
     function refresh(): void {
-        if (dirs.length === 0) { files = []; return; }
-        const args = ["find", "-L", ...dirs, "-maxdepth", "3", "-type", "f", "("];
+        // from dirsKey itself: called from onDirsKeyChanged, `dirs` (bound to it) may not be updated yet and
+        // the old directories were listed — a custom wallpaper.dirs showed the default folders' files
+        const ds = JSON.parse(dirsKey);
+        if (ds.length === 0) { files = []; return; }
+        const args = ["find", "-L", ...ds, "-maxdepth", "3", "-type", "f", "("];
         const exts = W.IMAGE_EXT.concat(W.VIDEO_EXT);
         exts.forEach((e, i) => {
             if (i > 0) args.push("-o");
             args.push("-iname", "*." + e);
         });
         args.push(")");
+        // still listing the old directories (at start: the defaults, before config.json is read) → stop that
+        // run and start this one when it exits; its output is dropped (it used to win: the old list stayed)
+        if (lister.running) { lister.queued = Proc.run(args); lister.running = false; return; }
         lister.command = Proc.run(args);
         lister.running = true;
     }
@@ -98,8 +104,12 @@ Singleton {
     Process {
         id: lister
 
+        property var queued: null
+        // (running turns false only after exited: restarting from onExited would be ignored)
+        onRunningChanged: if (!running && queued) { command = queued; queued = null; running = true; }
         stdout: StdioCollector {
             onStreamFinished: {
+                if (lister.queued) return;   // a superseded run
                 const list = text.split("\n").filter(l => l.length > 0).sort((a, b) => a.localeCompare(b));
                 const f = {};
                 for (const p of list) f[p] = W.fold(W.baseName(p));
