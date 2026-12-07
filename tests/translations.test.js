@@ -18,10 +18,25 @@ const TRANSLATION = /\.(En|Zh)\.md$/;
 // another translated document points at the same language (README.En.md → CONTRIBUTING.En.md).
 const target = (href) => (href.startsWith("#") ? "#" : href.replace(/\.(En|Zh)\.md(?=$|#)/, ".md").replace(/#.*/, ""));
 
+// HTML comments left out, read left to right as markdown does (one never closed runs to the end) — a
+// scan, not a regex replace: a replace once can leave "<!--" formed by what it removed (CodeQL
+// js/incomplete-multi-character-sanitization)
+function stripComments(text) {
+  let out = "", i = 0;
+  for (;;) {
+    const s = text.indexOf("<!--", i);
+    if (s < 0) return out + text.slice(i);
+    out += text.slice(i, s);
+    const e = text.indexOf("-->", s + 4);
+    if (e < 0) return out;
+    i = e + 3;
+  }
+}
+
 function shape(text) {
   const out = { headings: [], fences: 0, tableRows: 0, listItems: 0, links: [] };
   let inFence = false;
-  for (const line of text.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+  for (const line of stripComments(text).split("\n")) {
     if (/^\s*```/.test(line)) { inFence = !inFence; out.fences++; continue; }
     if (inFence) continue;
     const h = line.match(/^(#{1,6}) /);
@@ -105,4 +120,11 @@ test("the check catches a translation left behind", () => {
   assert.match(problems("D", { ".md": vi, ".En.md": en.replace("CONTRIBUTING.En.md", "SECURITY.En.md"), ".Zh.md": en }).join(), /links/);
   assert.match(problems("D", { ".md": vi, ".En.md": en }).join(), /D\.Zh\.md is missing/);
   assert.match(problems("D", { ".md": vi, ".En.md": en.replace('href="D.Zh.md"', ""), ".Zh.md": en }).join(), /no link to D\.Zh\.md/);
+});
+
+test("stripComments: comments out left to right; one never closed runs to the end; nothing re-formed is read as one", () => {
+  assert.equal(stripComments("a<!-- x\n# h -->b"), "ab");
+  assert.equal(stripComments("a<!-- open\n# h"), "a");
+  assert.equal(stripComments("<!<!---->--"), "<!--", "the text left, not a comment the scan goes back into");
+  assert.equal(stripComments("<!---->x<!-- y -->z"), "xz");
 });
