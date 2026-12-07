@@ -116,6 +116,20 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 - 登录 / 开机画面：安装 `login` 组（`scripts/install.sh --groups login`），然后 Settings → 登录 →
   编辑小组件 / 应用。需要 root 的步骤通过 `pkexec` 运行 `/usr/lib/hoangducdt` 中的辅助程序（会要求输入密码）。
 
+### 合并到现有的 niri 配置
+
+安装程序不会改动你自己的配置：它只在 `~/.config/niri/config.kdl` 的**末尾**添加 6 行 `include "sell-*.kdl"`
+（先备份，并用 `niri validate` 检查），而 `sell-*.kdl` 文件起初是空的。
+
+- **快捷键：** `sell-binds.kdl` 由 `niri/sell.kdl` 生成，并**跳过你已绑定的按键**，因此不会与你的按键冲突。
+  同一个按键出现在两个 include 文件中时，niri 采用后面那个文件里的；同一个文件内按键重复则 niri 报配置错误。
+- **布局、键盘与鼠标、显示器、颜色：** 只有当你在设置中修改时，外壳才会写入 `sell-layout.kdl`、`sell-input.kdl`、
+  `sell-outputs.kdl`、`sell-colors.kdl`。不要在 `config.kdl` 和 `sell-*.kdl` 文件中设置同一个值：想保留自己的值，
+  就不要在设置中改动该项（或从 `sell-*.kdl` 文件中删除那一行）。
+- **自启动：** `sell-autostart.kdl` 负责启动外壳；如果 `config.kdl` 中已有其他状态栏 / 通知 / 锁屏在自启动，
+  请把它们关掉，避免两个同时运行。
+- 卸载：`scripts/install.sh --uninstall` 会移除这些 include 行（以及随附的注释行）；`config.kdl` 恢复原样。
+
 ### 仅从 AUR 软件包安装外壳（不使用 dot）
 
 软件包 `hoangducdt-sell-git`（跟随 `main` 分支）把外壳放到 `/usr/share/hoangducdt-sell`；必需的软件包是它的依赖，

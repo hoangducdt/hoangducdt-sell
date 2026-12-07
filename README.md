@@ -122,6 +122,21 @@ Sau khi cài, đăng nhập vào niri (hoặc chạy `~/.config/quickshell/hoang
   Đăng nhập → Chỉnh widget / Áp dụng. Bước cần quyền root chạy helper trong `/usr/lib/hoangducdt`
   qua `pkexec` (hỏi mật khẩu).
 
+### Ghép vào cấu hình niri có sẵn
+
+Bộ cài không sửa phần cấu hình của bạn: nó chỉ thêm 6 dòng `include "sell-*.kdl"` ở **cuối** `~/.config/niri/config.kdl`
+(sao lưu trước, kiểm bằng `niri validate`), và các tệp `sell-*.kdl` lúc đầu rỗng.
+
+- **Phím tắt:** `sell-binds.kdl` được sinh từ `niri/sell.kdl` và **bỏ những phím bạn đã tự gán**, nên không
+  trùng với phím của bạn. Một phím có ở hai tệp include thì niri dùng phím ở tệp đứng sau; trùng phím trong
+  cùng một tệp thì niri báo lỗi cấu hình.
+- **Bố cục, bàn phím & chuột, màn hình, màu:** chỉ khi bạn đổi ở Cài đặt, shell mới ghi vào `sell-layout.kdl`,
+  `sell-input.kdl`, `sell-outputs.kdl`, `sell-colors.kdl`. Đừng đặt cùng một giá trị ở cả `config.kdl` và tệp
+  `sell-*.kdl`: muốn giữ giá trị của mình thì không chỉnh mục đó ở Cài đặt (hoặc xoá dòng đó khỏi tệp `sell-*.kdl`).
+- **Tự chạy:** `sell-autostart.kdl` chạy shell; bar / thông báo / khoá màn khác đang tự chạy trong `config.kdl`
+  thì tắt chúng để khỏi chạy hai cái cùng lúc.
+- Gỡ: `scripts/install.sh --uninstall` bỏ các dòng include (và dòng chú thích đi kèm); `config.kdl` về như trước.
+
 ### Chỉ cài shell từ gói AUR (không dùng dot)
 
 Gói `hoangducdt-sell-git` (theo nhánh `main`) đặt shell vào `/usr/share/hoangducdt-sell`, gói bắt buộc là

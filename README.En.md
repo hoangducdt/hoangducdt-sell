@@ -130,6 +130,23 @@ After installing, log in to niri (or run `~/.config/quickshell/hoangducdt/script
   Settings → Login → Edit widgets / Apply. The steps that need root run the helpers in
   `/usr/lib/hoangducdt` through `pkexec` (asks for your password).
 
+### Merging into an existing niri config
+
+The installer does not touch your own config: it only adds 6 `include "sell-*.kdl"` lines at the **end** of
+`~/.config/niri/config.kdl` (backed up first, checked with `niri validate`), and the `sell-*.kdl` files start empty.
+
+- **Key bindings:** `sell-binds.kdl` is generated from `niri/sell.kdl` and **skips the keys you already bound**,
+  so it does not clash with yours. A key that appears in two included files uses the one in the later file; a
+  duplicate key inside a single file makes niri report a config error.
+- **Layout, keyboard & mouse, outputs, colors:** the shell writes to `sell-layout.kdl`, `sell-input.kdl`,
+  `sell-outputs.kdl`, `sell-colors.kdl` only when you change them in Settings. Do not set the same value in both
+  `config.kdl` and a `sell-*.kdl` file: to keep your own value, do not change that section in Settings (or delete
+  that line from the `sell-*.kdl` file).
+- **Autostart:** `sell-autostart.kdl` starts the shell; if another bar / notifications / lock screen already
+  autostarts in `config.kdl`, turn it off so the two do not run at the same time.
+- Uninstall: `scripts/install.sh --uninstall` removes the include lines (and the comment line next to them);
+  `config.kdl` goes back to how it was.
+
 ### Install only the shell from the AUR package (without dot)
 
 The `hoangducdt-sell-git` package (following `main`) puts the shell in `/usr/share/hoangducdt-sell`; the required packages are
