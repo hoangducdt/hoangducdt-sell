@@ -1,0 +1,200 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import ".."
+import "../../../lib/usage.js" as U
+import "../../../lib/features.js" as Features
+
+ColumnLayout {
+    id: page
+    spacing: Theme.spacing.small
+    Component.onCompleted: Presets.refresh()
+
+    SectionTitle { text: "Chung" }
+    StyledText { text: I18n.tr("Ngôn ngữ"); font.weight: Font.DemiBold }
+    TilePicker {
+        tileWidth: 160
+        previewHeight: 44
+        translate: false
+        value: I18n.lang
+        options: I18n.langs.map(l => ({ value: l.id, label: l.label }))
+        preview: StyledText { text: (I18n.langs.find(l => l.id === parent.optValue)?.sample ?? ""); size: "large"; font.weight: Font.Bold; color: Theme.colors.m3onSurface }
+        onPicked: v => Config.set("appearance.language", v)
+    }
+    SettingRow {
+        icon: "zoom_in"; title: I18n.tr("Tỉ lệ giao diện"); description: I18n.tr("Phóng to / thu nhỏ bar, panel, chữ, bo góc (0.75 – 2)")
+        ValueSlider { from: 0.75; to: 2; stepSize: 0.05; decimals: 2; suffix: "×"; value: Config.get("appearance.scale", 1); onMoved: v => Config.set("appearance.scale", Math.round(v * 100) / 100) }
+    }
+    SettingRow {
+        icon: "account_circle"; title: I18n.tr("Ảnh đại diện"); description: I18n.tr("Đường dẫn ảnh (trống = ~/.face)")
+        Avatar { size: 36 }
+        PathBox { boxWidth: 300; filters: [I18n.tr("Ảnh") + " | *.jpg *.jpeg *.png *.webp *.svg *.gif"]; text: Config.get("general.avatar", ""); onCommitted: t => Config.set("general.avatar", t.trim()) }
+    }
+
+    SectionTitle { text: "Thời tiết" }
+    SettingRow {
+        icon: "location_city"; title: I18n.tr("Thành phố"); description: Weather.place ? I18n.tr("Đang dùng: ") + Weather.place : (Weather.error || I18n.tr("Để trống để tắt thời tiết"))
+        TextBox { boxWidth: 260; placeholder: I18n.tr("VD: Hà Nội"); text: Config.get("weather.city", ""); onCommitted: t => Config.set("weather.city", t.trim()) }
+    }
+    SettingRow {
+        icon: "thermostat"; title: I18n.tr("Đơn vị nhiệt độ")
+        Segmented { options: [{ value: "c", label: "°C" }, { value: "f", label: "°F" }]; value: String(Config.get("weather.unit", "c")).toLowerCase(); onPicked: v => Config.set("weather.unit", v) }
+    }
+    SettingRow {
+        icon: "update"; title: I18n.tr("Cập nhật mỗi")
+        ValueSlider { from: 5; to: 180; stepSize: 5; suffix: I18n.tr(" phút"); value: Config.get("weather.interval", 30); onMoved: v => Config.set("weather.interval", Math.round(v)) }
+    }
+
+    // replay buffer (5.42): gpu-screen-recorder only; saved from Quick settings, the bar chip or IPC
+    SectionTitle { text: "Ghi lại liên tục" }
+    SettingRow {
+        icon: "replay"; title: I18n.tr("Ghi lại liên tục")
+        description: Recorder.tool === "gpu-screen-recorder"
+            ? I18n.tr("Giữ vài giây vừa qua của màn hình trong RAM, chỉ ghi ra tệp khi bạn bấm lưu (bar, Bảng hệ thống hoặc qs ipc call record saveReplay). Tự dừng khi khoá màn hoặc chạy pin; chip trên bar luôn hiện khi đang ghi")
+            : I18n.tr("Cần gpu-screen-recorder (nhóm tuỳ chọn record)")
+        StyledSwitch { enabled: Recorder.tool === "gpu-screen-recorder"; checked: Recorder.replayEnabled; onToggled: Config.set("recorder.replay", checked) }
+    }
+    SettingRow {
+        icon: "timer"; title: I18n.tr("Độ dài đoạn lưu")
+        description: I18n.tr("Khoảng 110 MB RAM mỗi phút")
+        ValueSlider { from: 5; to: 600; stepSize: 5; suffix: I18n.tr(" giây"); value: Recorder.replaySeconds; onMoved: v => Config.set("recorder.replaySeconds", Math.round(v)) }
+    }
+    SettingRow {
+        icon: "volume_up"; title: I18n.tr("Thu cả âm thanh máy phát")
+        description: I18n.tr("Âm thanh từ loa / tai nghe, không bao giờ thu micro")
+        StyledSwitch { checked: Recorder.replayAudio; onToggled: Config.set("recorder.replayAudio", checked) }
+    }
+
+    // Pomodoro (5.45): Quick actions → Timer
+    SectionTitle { text: "Pomodoro" }
+    Repeater {
+        model: [{ k: "focus", icon: "nutrition", t: I18n.tr("Tập trung"), lo: 5, hi: 120 }, { k: "short", icon: "coffee", t: I18n.tr("Nghỉ ngắn"), lo: 1, hi: 30 },
+                { k: "long", icon: "weekend", t: I18n.tr("Nghỉ dài"), lo: 5, hi: 60 }]
+        SettingRow {
+            required property var modelData
+            icon: modelData.icon; title: modelData.t
+            ValueSlider { from: modelData.lo; to: modelData.hi; stepSize: 1; suffix: I18n.tr(" phút"); value: Countdown.pomoCfg[modelData.k]; onMoved: v => Config.set("timer.pomodoro." + modelData.k, Math.round(v)) }
+        }
+    }
+    SettingRow {
+        icon: "repeat"; title: I18n.tr("Nghỉ dài sau mỗi")
+        ValueSlider { from: 2; to: 8; stepSize: 1; suffix: I18n.tr(" lượt"); value: Countdown.pomoCfg.every; onMoved: v => Config.set("timer.pomodoro.every", Math.round(v)) }
+    }
+
+    // big optional parts turned off whole (lib/features.js): not created at all while off
+    SectionTitle { text: "Tính năng" }
+    StyledText {
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: I18n.tr("Tắt phần không dùng: shell không tạo nó (không cửa sổ, không tiến trình, không tốn bộ nhớ), panel không mở và nút trên bar ẩn đi. Module bar, widget desktop, dock… bật tắt ở trang riêng của chúng.")
+    }
+    Repeater {
+        model: Features.FEATURES
+        SettingRow {
+            required property var modelData
+            icon: modelData.icon; title: I18n.tr(modelData.label)
+            description: I18n.tr(modelData.desc)
+            StyledSwitch { checked: Features.on(Config.get("features", {}), modelData.id); onToggled: Config.set("features." + modelData.id, checked) }
+        }
+    }
+
+    SectionTitle { text: "Thời gian dùng ứng dụng" }
+    SettingRow {
+        icon: "hourglass_top"; title: I18n.tr("Thống kê thời gian dùng ứng dụng")
+        description: I18n.tr("Chỉ lưu tên ứng dụng (app id, không lưu tiêu đề cửa sổ) trên máy này, tệp chỉ bạn đọc được; không tính lúc khoá màn hoặc rời máy 5 phút; không gửi đi đâu")
+        StyledSwitch { checked: Usage.enabled; onToggled: Config.set("usage.enabled", checked) }
+    }
+    // (still shown with usage off: what was kept can be wiped after turning it off — audit 4 R4#F5)
+    SettingRow {
+        icon: "auto_delete"; title: Usage.enabled ? I18n.tr("Giữ trong") : I18n.tr("Dữ liệu đã lưu")
+        Segmented {
+            visible: Usage.enabled
+            options: [{ value: 7, label: I18n.tr("7 ngày") }, { value: 30, label: I18n.tr("30 ngày") }, { value: 90, label: I18n.tr("90 ngày") }]
+            value: Usage.keepDays
+            onPicked: v => Config.set("usage.keepDays", v)
+        }
+        Chip {
+            property bool armed: false
+            text: armed ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá hết")
+            icon: "delete_sweep"
+            selected: armed
+            onClicked: { if (armed) Usage.clear(); armed = !armed; }
+        }
+    }
+    ColumnLayout {
+        id: usageList
+        visible: Usage.enabled
+        Layout.fillWidth: true
+        spacing: 4
+        property int days: 1
+        readonly property var rows: Usage.top(days, 10)
+        Segmented {
+            options: [{ value: 1, label: I18n.tr("Hôm nay") }, { value: 7, label: I18n.tr("7 ngày") }, { value: 30, label: I18n.tr("30 ngày") }]
+            value: usageList.days
+            onPicked: v => usageList.days = v
+        }
+        StyledText { visible: usageList.rows.length === 0; text: I18n.tr("Chưa có số liệu"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+        Repeater {
+            model: usageList.rows
+            RowLayout {
+                id: ur
+                required property var modelData
+                readonly property var entry: DesktopEntries.heuristicLookup(modelData.app)
+                readonly property var t: U.hm(modelData.secs)
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                IconImage { implicitSize: 22; source: Quickshell.iconPath(ur.entry?.icon ?? ur.modelData.app, "application-x-executable") }
+                StyledText { Layout.preferredWidth: 180; text: ur.entry?.name ?? ur.modelData.app; elide: Text.ElideRight }
+                StyledRect {
+                    Layout.fillWidth: true
+                    implicitHeight: 8
+                    radius: 4
+                    color: Theme.colors.m3surfaceContainerHighest
+                    StyledRect { width: parent.width * ur.modelData.share; height: parent.height; radius: 4; color: Theme.colors.m3primary }
+                }
+                StyledText {
+                    Layout.preferredWidth: 90
+                    horizontalAlignment: Text.AlignRight
+                    text: ur.t.h > 0 ? I18n.tr("%1 giờ %2 phút").arg(ur.t.h).arg(ur.t.m) : ur.t.m > 0 ? I18n.tr("%1 phút").arg(ur.t.m) : I18n.tr("< 1 phút")
+                    size: "small"; color: Theme.colors.m3onSurfaceVariant
+                }
+            }
+        }
+    }
+
+    SectionTitle { text: "Cấu hình đã lưu" }
+    StyledText {
+        Layout.fillWidth: true
+        text: I18n.tr("Lưu toàn bộ cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. API key của AI không được lưu vào preset.")
+        size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
+    }
+    SettingRow {
+        icon: "save"; title: I18n.tr("Lưu cài đặt hiện tại")
+        TextBox { id: pname; boxWidth: 220; placeholder: I18n.tr("Tên preset") }
+        Chip { text: I18n.tr("Lưu"); icon: "save"; selected: true; onClicked: { Presets.save(pname.text || "Preset " + Qt.formatDateTime(new Date(), "dd/MM hh:mm")); pname.text = ""; } }
+    }
+    SettingRow {
+        icon: "file_open"; title: I18n.tr("Nhập từ tệp"); description: I18n.tr("Đường dẫn tới tệp .json đã xuất")
+        PathBox { id: ipath; boxWidth: 300; placeholder: "~/sell-preset.json"; filters: ["Preset | *.json"] }
+        Chip { text: I18n.tr("Nhập"); icon: "download"; onClicked: if (ipath.text.trim()) Presets.importFile(ipath.text.trim()) }
+    }
+    StyledText { visible: Presets.message !== ""; text: Presets.message; color: Theme.colors.m3primary; size: "small" }
+    StyledText { visible: Presets.list.length === 0; text: I18n.tr("Chưa có preset nào."); color: Theme.colors.m3onSurfaceVariant; size: "small" }
+    Repeater {
+        model: Presets.list
+        SettingRow {
+            id: pr
+            required property var modelData
+            icon: "tune"
+            title: modelData.name
+            description: modelData.created ? Qt.formatDateTime(new Date(modelData.created), "dd/MM/yyyy hh:mm") : ""
+            Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; onClicked: Presets.apply(pr.modelData.file) }
+            IconButton { icon: "upload"; padding: 4; onClicked: Presets.exportFile(pr.modelData.file) }
+            IconButton { icon: "delete"; padding: 4; onClicked: Presets.remove(pr.modelData.file) }
+        }
+    }
+}

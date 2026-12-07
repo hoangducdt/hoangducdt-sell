@@ -1,0 +1,491 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Wayland._BackgroundEffect
+import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import "../../lib/sysinfo.js" as Si
+import "../../lib/opener.js" as Open
+import "../../lib/edgeshape.js" as Edge
+
+// Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
+PanelWindow {
+    id: win
+    // on this screen's bar edge (a vertical bar: out of its side)
+    readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
+
+    readonly property bool open: ShellState.openPanel === "syspanel"
+    readonly property string focusedOutput: Niri.focusedOutput ?? ""
+    // The screen is chosen when the window opens and kept while it is visible: with
+    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
+    property string pinnedOutput: ""
+    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
+    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    property string page: "main" // main (system) | notifs | wifi | bluetooth | recordings | hotspot  (sound: the network popup's tab)
+    // the hotspot page reads SSID + password only while it is shown (and forgets them after)
+    readonly property bool hotspotPage: open && page === "hotspot"
+    onHotspotPageChanged: if (hotspotPage) Hotspot.load(); else Hotspot.forget()
+    Timer { interval: 5000; repeat: true; running: win.hotspotPage && Hotspot.active; onTriggered: Hotspot.load() }   // client count
+    function close(): void { ShellState.close(); }
+
+    onOpenChanged: if (open) {
+        // (the sound page moved to the network popup's tab: send it there)
+        if (ShellState.syspanelPage === "audio") { Qt.callLater(() => ShellState.openNetwork("audio")); return; }
+        page = ShellState.syspanelPage || "main";
+        Updates.check(true);   // only when the last check is > 30 min old
+        Airplane.refresh();
+        Sounds.play("swoosh");
+    }
+
+    visible: open || card.shown
+    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
+    color: "transparent"
+    WlrLayershell.namespace: "sell-syspanel"
+    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
+    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
+    Region {
+        id: cardBlur
+        // the panel plus the bar strips merged into it, blurred as one surface
+        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
+    }
+    anchors { top: true; bottom: true; left: true; right: true }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: win.close()
+    }
+    Shortcut {
+        sequence: "Escape"
+        onActivated: win.close()
+    }
+
+    EdgePanel {
+        id: card
+        // content reaching (nearly) the far screen edge: attached there too, full height
+        readonly property var fill: Edge.fillPlace(win.place, content.implicitHeight + Theme.padding.large * 2, height - 40, 24)
+        edges: fill.edges
+        from: fill.from
+        open: win.open
+        padding: 0
+        panelWidth: 420
+        panelHeight: fill.full ? height : fill.height
+
+
+        Flickable {
+            id: sysFlick
+            SmoothWheel { view: sysFlick }
+            anchors.fill: parent
+            anchors.margins: Theme.padding.large
+            contentHeight: content.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
+            ColumnLayout {
+                id: content
+                width: parent.width
+                spacing: Theme.spacing.large
+
+                // Header
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" || win.page === "notifs"
+                    spacing: Theme.spacing.normal
+
+                    Avatar { size: 44 }
+                    ColumnLayout {
+                        spacing: 0
+                        StyledText { text: Paths.displayName; font.weight: Font.DemiBold; size: "larger" }
+                        StyledText { text: Theme.fmtDate(new Date(), "dddd, dd/MM/yyyy"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                    }
+                    Item { Layout.fillWidth: true }   // the three buttons sit on the right edge
+                    IconButton { icon: "screenshot_region"; padding: 6; onClicked: Screenshot.later("region") }
+                    IconButton { icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsOpen = true; } }
+                    IconButton { icon: "power_settings_new"; tooltip: I18n.tr("Tắt máy, khởi động lại, ngủ…"); type: "tonal"; padding: 6; onClicked: ShellState.toggle("session", "") }
+                }
+
+                // Control centre sub-tabs: notifications / system (chips, as the network popup's tabs)
+                RowLayout {
+                    visible: win.page === "main" || win.page === "notifs"
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    Chip { text: I18n.tr("Thông báo"); icon: "notifications"; badge: Notifs.history.length; selected: win.page === "notifs"; onClicked: win.page = "notifs" }
+                    Chip { text: I18n.tr("Hệ thống"); icon: "tune"; selected: win.page === "main"; onClicked: win.page = "main" }
+                    Item { Layout.fillWidth: true }
+                }
+
+                // Back header for detail pages
+                RowLayout {
+                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings" || win.page === "hotspot"
+                    IconButton { icon: "arrow_back"; padding: 6; onClicked: win.page = "main" }
+                    StyledText { text: I18n.tr("Quay lại"); color: Theme.colors.m3onSurfaceVariant }
+                }
+
+                // System tab: brightness
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && Brightness.displays.length > 0
+                    spacing: Theme.spacing.small
+                    Repeater {
+                        model: Brightness.displays
+                        SliderRow {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            icon: "brightness_6"
+                            label: modelData.model || modelData.output
+                            value: Math.max(0, Brightness.get(modelData.output)) / 100
+                            onMoved: v => Brightness.set(modelData.output, v * 100, true)
+                        }
+                    }
+                }
+
+                // Peripherals' batteries (mouse, headset…), only when there are any
+                Flow {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && Battery.peripherals.length > 0
+                    spacing: Theme.spacing.small
+                    Repeater {
+                        model: Battery.peripherals
+                        StyledRect {
+                            required property var modelData
+                            implicitWidth: pr.implicitWidth + Theme.padding.large * 2
+                            implicitHeight: 32
+                            radius: Theme.rounding.full
+                            color: modelData.level <= 0.15 ? Qt.alpha(Theme.colors.m3error, 0.25) : Theme.colors.m3surfaceContainerHigh
+                            Row {
+                                id: pr
+                                anchors.centerIn: parent
+                                spacing: Theme.spacing.small
+                                MaterialIcon { icon: parent.parent.modelData.icon; font.pixelSize: 18; color: Theme.colors.m3onSurface; anchors.verticalCenter: parent.verticalCenter }
+                                StyledText { text: parent.parent.modelData.name + "  " + Math.round(parent.parent.modelData.level * 100) + "%"; size: "small"; color: Theme.colors.m3onSurface; anchors.verticalCenter: parent.verticalCenter }
+                            }
+                        }
+                    }
+                }
+
+                // Removable drives (USB / SD), only when one is plugged in
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && Drives.volumes.length > 0
+                    spacing: 2
+                    Repeater {
+                        model: Drives.volumes
+                        StyledRect {
+                            id: drv
+                            required property var modelData
+                            readonly property bool working: Drives.busy === modelData.path || Drives.busy === modelData.disk
+                            Layout.fillWidth: true
+                            implicitHeight: 48
+                            radius: Theme.rounding.normal
+                            color: Theme.colors.m3surfaceContainerHigh
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Theme.padding.normal
+                                anchors.rightMargin: Theme.padding.small
+                                spacing: Theme.spacing.small
+                                MaterialIcon { icon: drv.modelData.disk.indexOf("/dev/mmcblk") === 0 ? "sd_card" : "usb"; font.pixelSize: 20; color: Theme.colors.m3primary }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    StyledText { Layout.fillWidth: true; text: drv.modelData.name; elide: Text.ElideRight }
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: drv.working ? I18n.tr("Đang xử lý…")
+                                              : Si.formatBytes(drv.modelData.size) + " · " + drv.modelData.fstype + " · " + (drv.modelData.mount || I18n.tr("chưa gắn"))
+                                        size: "small"; color: Theme.colors.m3onSurfaceVariant; elide: Text.ElideMiddle
+                                    }
+                                }
+                                IconButton { icon: "folder_open"; padding: 6; disabled: drv.working; onClicked: { win.close(); Drives.open(drv.modelData); } }
+                                IconButton { visible: !!drv.modelData.mount; icon: "link_off"; padding: 6; disabled: drv.working; onClicked: Drives.unmount(drv.modelData) }
+                                IconButton { icon: "eject"; padding: 6; disabled: drv.working; onClicked: Drives.eject(drv.modelData) }
+                            }
+                        }
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: Drives.error !== ""
+                        text: Drives.error
+                        size: "small"; color: Theme.colors.m3error; wrapMode: Text.Wrap
+                    }
+                }
+
+                // Quick toggles
+                GridLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "main"
+                    columns: 2
+                    columnSpacing: Theme.spacing.small
+                    rowSpacing: Theme.spacing.small
+
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: Network.kind === "ethernet" ? "lan" : "wifi"
+                        label: Network.kind === "ethernet" ? I18n.tr("Mạng dây") : "Wi-Fi"
+                        sublabel: Network.connected ? Network.ssid : (Network.wifiEnabled ? I18n.tr("Chưa kết nối") : I18n.tr("Tắt"))
+                        checked: Network.kind === "ethernet" ? true : Network.wifiEnabled
+                        hasDetails: true
+                        onToggled: Network.kind === "ethernet" ? ShellState.openNetwork("wifi") : Network.setWifi(!Network.wifiEnabled)
+                        onDetails: { win.close(); ShellState.openNetwork("wifi"); }
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        readonly property var adapter: Bluetooth.defaultAdapter
+                        icon: "bluetooth"
+                        label: "Bluetooth"
+                        sublabel: { const n = Bluetooth.devices.values.filter(d => d.connected); return n.length ? n[0].name : (adapter?.enabled ? I18n.tr("Bật") : I18n.tr("Tắt")); }
+                        checked: adapter?.enabled ?? false
+                        hasDetails: true
+                        onToggled: if (adapter) adapter.enabled = !adapter.enabled
+                        onDetails: { win.close(); ShellState.openNetwork("bluetooth"); }
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Airplane.available
+                        icon: "flight"
+                        label: I18n.tr("Chế độ máy bay")
+                        sublabel: Airplane.state.hard > 0 ? I18n.tr("Bị khoá bằng công tắc") : Airplane.active ? I18n.tr("Bật — tắt mọi sóng") : I18n.tr("Tắt")
+                        checked: Airplane.active
+                        onToggled: Airplane.toggle()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Network.vpns.length > 0
+                        icon: "vpn_lock"
+                        label: "VPN"
+                        sublabel: Network.vpnBusy ? I18n.tr("Đang kết nối…") : Network.vpnError ? Network.vpnError : Network.activeVpn ? Network.activeVpn.name : I18n.tr("Tắt")
+                        checked: !!Network.activeVpn
+                        onToggled: Network.toggleVpn()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Hotspot.available
+                        icon: "wifi_tethering"
+                        label: I18n.tr("Điểm phát Wi-Fi")
+                        sublabel: Hotspot.busy ? I18n.tr("Đang xử lý…") : Hotspot.error ? Hotspot.error : Hotspot.active ? I18n.tr("Đang phát") : I18n.tr("Tắt")
+                        checked: Hotspot.active
+                        hasDetails: true
+                        onToggled: Hotspot.toggle()
+                        onDetails: win.page = "hotspot"
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: "nightlight"
+                        label: I18n.tr("Ánh sáng đêm")
+                        sublabel: NightLight.enabled ? (NightLight.mode === "always" ? I18n.tr("Luôn bật") : I18n.tr("Theo lịch")) : I18n.tr("Tắt")
+                        checked: NightLight.enabled
+                        onToggled: NightLight.toggle()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: "do_not_disturb_on"
+                        label: I18n.tr("Không làm phiền")
+                        checked: Notifs.dnd
+                        onToggled: Notifs.toggleDnd()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: "coffee"
+                        label: I18n.tr("Giữ màn hình sáng")
+                        checked: Idle.caffeine
+                        onToggled: Idle.caffeine = !Idle.caffeine
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: "sports_esports"
+                        label: I18n.tr("Chơi game")
+                        sublabel: GameMode.active ? I18n.tr("Im lặng, hiệu năng, tắt hiệu ứng") : I18n.tr("Tắt")
+                        checked: GameMode.active
+                        onToggled: GameMode.toggle()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: PowerProfile.available
+                        icon: PowerProfile.icon(PowerProfile.current)
+                        label: I18n.tr("Năng lượng")
+                        sublabel: PowerProfile.label(PowerProfile.current)
+                        checked: PowerProfile.current !== "balanced"
+                        onToggled: PowerProfile.cycle()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: Theme.light ? "light_mode" : "dark_mode"
+                        label: Theme.light ? I18n.tr("Chế độ sáng") : I18n.tr("Chế độ tối")
+                        checked: !Theme.light
+                        onToggled: Config.set("appearance.mode", Theme.light ? "dark" : "light")
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Updates.enabled
+                        icon: "system_update"
+                        label: I18n.tr("Cập nhật")
+                        sublabel: Updates.checking ? I18n.tr("Đang kiểm…") : Updates.failed ? I18n.tr("Không kiểm được") : Updates.count ? I18n.tr("%1 gói").replace("%1", Updates.count) : I18n.tr("Đã mới nhất")
+                        checked: Updates.count > 0
+                        // with updates: upgrade in a terminal (sudo asks there); else: check now
+                        onToggled: { if (Updates.count > 0) { win.close(); Updates.upgrade(I18n.tr("Xong — Enter để đóng cửa sổ này.")); } else { Updates.lastCheck = 0; Updates.check(false); } }
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: "colorize"
+                        label: I18n.tr("Lấy màu")
+                        onToggled: Screenshot.later("color")
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: Recorder.recording ? "stop_circle" : "screen_record"
+                        label: Recorder.recording ? I18n.tr("Dừng quay") : I18n.tr("Quay màn hình")
+                        sublabel: Recorder.available ? (Recorder.recording ? I18n.tr("Đang quay…") : I18n.tr("Toàn màn hình")) : I18n.tr("Cần wf-recorder")
+                        checked: Recorder.recording
+                        onToggled: { if (!Recorder.available) return; if (!Recorder.recording) ShellState.close(); Recorder.toggle("screen"); }
+                        hasDetails: Recorder.available
+                        onDetails: { Recorder.listRecordings(); win.page = "recordings"; }
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Recorder.available && !Recorder.recording
+                        icon: "crop_free"
+                        label: I18n.tr("Quay một vùng")
+                        onToggled: { ShellState.close(); Recorder.toggle("region"); }
+                    }
+                    // replay buffer (5.42): on = the last N seconds kept in RAM; details = save them now
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Recorder.tool === "gpu-screen-recorder" && !Recorder.recording
+                        icon: "replay"
+                        label: I18n.tr("Ghi lại liên tục")
+                        sublabel: Recorder.replaying ? I18n.tr("Giữ %1 giây vừa qua").arg(Recorder.replaySeconds)
+                                : Recorder.replayEnabled ? I18n.tr("Tạm dừng (khoá màn / chạy pin)") : I18n.tr("Tắt")
+                        checked: Recorder.replayEnabled
+                        onToggled: Config.set("recorder.replay", !Recorder.replayEnabled)
+                        hasDetails: Recorder.replaying
+                        detailsIcon: "save"
+                        detailsTooltip: I18n.tr("Lưu đoạn vừa qua")
+                        onDetails: { ShellState.close(); Recorder.saveReplay(); }
+                    }
+                }
+
+
+                // Wi-Fi hotspot: on / off, name + password (password shown only on demand), clients
+                ColumnLayout {
+                    id: hs
+                    Layout.fillWidth: true
+                    visible: win.page === "hotspot"
+                    spacing: Theme.spacing.small
+                    property bool reveal: false
+                    RowLayout {
+                        Layout.fillWidth: true
+                        StyledText { Layout.fillWidth: true; text: I18n.tr("Điểm phát Wi-Fi"); size: "larger"; font.weight: Font.DemiBold }
+                        StyledSwitch { checked: Hotspot.active; enabled: !Hotspot.busy; onToggled: Hotspot.toggle() }
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Hotspot.active ? I18n.tr("Đang phát · %1 thiết bị đã kết nối").arg(Hotspot.clients)
+                                             : I18n.tr("Chia sẻ kết nối hiện tại qua Wi-Fi (%1). Wi-Fi của máy sẽ rời mạng đang nối.").arg(Hotspot.ifname)
+                        size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
+                    }
+                    Repeater {
+                        model: [{ id: "ssid", label: I18n.tr("Tên mạng (SSID)") }, { id: "pw", label: I18n.tr("Mật khẩu (8–63 ký tự, để trống = giữ nguyên)") }]
+                        ColumnLayout {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: 2
+                            StyledText { text: parent.modelData.label; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                            StyledRect {
+                                Layout.fillWidth: true
+                                implicitHeight: 40
+                                radius: Theme.rounding.normal
+                                color: Theme.colors.m3surfaceContainerHigh
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Theme.padding.normal
+                                    anchors.rightMargin: Theme.padding.small
+                                    TextInput {
+                                        id: hsField
+                                        readonly property bool isPw: parent.parent.parent.modelData.id === "pw"
+                                        Layout.fillWidth: true
+                                        clip: true
+                                        color: Theme.colors.m3onSurface
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSize.normal
+                                        echoMode: isPw && !hs.reveal ? TextInput.Password : TextInput.Normal
+                                        // the saved values fill the fields when the page loads them
+                                        text: isPw ? Hotspot.password : Hotspot.ssid
+                                        onTextChanged: if (isPw) hs.pw = text; else hs.ssid = text
+                                        onAccepted: hs.apply()
+                                    }
+                                    IconButton { visible: hsField.isPw; icon: hs.reveal ? "visibility_off" : "visibility"; tooltip: hs.reveal ? I18n.tr("Ẩn mật khẩu") : I18n.tr("Hiện mật khẩu"); padding: 4; onClicked: hs.reveal = !hs.reveal }
+                                }
+                            }
+                        }
+                    }
+                    property string ssid: ""
+                    property string pw: ""
+                    function apply(): void {
+                        if (!Hotspot.save(ssid.trim(), pw === Hotspot.password ? "" : pw)) Hotspot.error = I18n.tr("Tên 1–32 byte; mật khẩu 8–63 ký tự ASCII, không có khoảng trắng ở hai đầu");
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        StyledText { Layout.fillWidth: true; visible: Hotspot.error !== ""; text: Hotspot.error; size: "small"; color: Theme.colors.m3error; wrapMode: Text.Wrap }
+                        Item { Layout.fillWidth: true; visible: Hotspot.error === "" }
+                        Chip { text: I18n.tr("Lưu"); icon: "save"; onClicked: hs.apply() }
+                    }
+                }
+
+                NotificationHistory {
+                    Layout.fillWidth: true
+                    visible: win.page === "notifs"
+                }
+
+                // Recordings (the screen recorder's folder), newest first: open one, or the folder
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "recordings"
+                    spacing: Theme.spacing.small
+                    RowLayout {
+                        Layout.fillWidth: true
+                        StyledText { Layout.fillWidth: true; text: I18n.tr("Bản ghi màn hình"); size: "larger"; font.weight: Font.DemiBold }
+                        Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: { win.close(); Quickshell.execDetached(Open.dirArgv(Recorder.recordingsDir)); } }
+                    }
+                    StyledText {
+                        visible: Recorder.recordings.length === 0
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.topMargin: Theme.spacing.large
+                        text: I18n.tr("Chưa có bản ghi nào")
+                        color: Theme.colors.m3onSurfaceVariant
+                    }
+                    Repeater {
+                        model: Recorder.recordings
+                        StyledRect {
+                            id: recRow
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: 52
+                            radius: Theme.rounding.normal
+                            color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Theme.padding.normal
+                                anchors.rightMargin: Theme.padding.normal
+                                spacing: Theme.spacing.normal
+                                MaterialIcon { icon: "movie"; font.pixelSize: 22; color: Theme.colors.m3primary }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    StyledText { Layout.fillWidth: true; text: recRow.modelData.name; elide: Text.ElideMiddle; font.weight: Font.DemiBold }
+                                    StyledText { text: Qt.formatDateTime(new Date(recRow.modelData.time), "dd/MM/yyyy hh:mm") + " · " + Si.formatBytes(recRow.modelData.size); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                                }
+                            }
+                            StateLayer { radius: recRow.radius; onActivated: { win.close(); Quickshell.execDetached(["xdg-open", recRow.modelData.path]); } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

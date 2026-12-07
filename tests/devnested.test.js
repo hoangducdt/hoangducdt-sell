@@ -1,0 +1,65 @@
+// audit 4 R3#L3 / R5#P5: the nested niri (scripts/dev-nested.sh) left the real session alone only in
+// part — a lock flag from an earlier run opened it locked, its portals used the real runtime dir (the
+// real document portal failed), and every run left ~8 D-Bus-started processes behind. Checked on a
+// real session (2026-12-05); kept here so the three guards stay.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../scripts/dev-nested.sh"), "utf8");
+
+test("dev-nested: one systemd scope (--stop ends everything), the lock flag cleared, D-Bus on the private runtime dir", () => {
+    assert.match(s, /systemd-run --user --scope [^\n]*--unit="\$UNIT"/);
+    assert.match(s, /--stop\) *\]?|"\$\{1:-\}" = --stop/);
+    assert.match(s, /rm -f -- "\$R\/hoangducdt-locked"/);
+    assert.match(s, /XDG_RUNTIME_DIR="\$R" WAYLAND_DISPLAY="\$rt\/[^"]*" dbus-run-session/);
+});
+
+// audit 4 R1#L7: one matugen failing ended scheme-previews.sh, the others ran on in the background
+test("scheme-previews.sh: its matugen jobs are killed when it ends (and the trap can't fail it under set -e)", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../scripts/scheme-previews.sh"), "utf8");
+    assert.match(s, /trap 'kill "\$\{pids\[@\]\}" 2>\/dev\/null \|\| true; rm -rf "\$tmp"' EXIT/);
+});
+
+// 2026-12-06: --env left NIRI_SOCKET as it was — `niri msg` after eval reached the REAL session's niri
+// (a test shell got spawned into it). It now names the nested niri's socket, or a path that does not
+// exist when the nested niri is not running (niri msg fails instead of driving the real one).
+test("dev-nested --env: NIRI_SOCKET is the nested niri's, never the session's", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const rt = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rt-"));
+    try {
+        const env = { ...process.env, XDG_RUNTIME_DIR: rt, NIRI_SOCKET: "/run/real.sock", SELL_NESTED_DIR: path.join(rt, "d") };
+        const run = () => spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), "--env"], { encoding: "utf8", env }).stdout;
+        let out = run();
+        assert.match(out, /NIRI_SOCKET=\S*hoangducdt-nested\/niri-not-running/, out);
+        fs.mkdirSync(path.join(rt, "hoangducdt-nested")); fs.writeFileSync(path.join(rt, "hoangducdt-nested/niri.wayland-1.42.sock"), "");
+        out = run();
+        assert.match(out, /NIRI_SOCKET=\S*hoangducdt-nested\/niri\.wayland-1\.42\.sock/, out);
+    } finally { fs.rmSync(rt, { recursive: true, force: true }); }
+});
+
+// audit 5 R3#15: `eval "$(dev-nested.sh --env)"` twice put the runtime dir inside itself
+// (…/hoangducdt-nested/hoangducdt-nested); R5#5 + R1#7: --stop left the runtime dir (8.6 MB of
+// sockets and logs) and the `display` file — the next start's "wait for display" passed at once.
+test("dev-nested --env twice gives the same runtime dir; --stop clears display and the runtime dir (audit 5)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const t = fs.mkdtempSync(path.join(os.tmpdir(), "dn-")), rt = path.join(t, "run"), D = path.join(t, "cache");
+    const bin = path.join(t, "bin");
+    fs.mkdirSync(path.join(rt, "hoangducdt-nested"), { recursive: true }); fs.mkdirSync(D); fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, "systemctl"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(D, "display"), "x");
+    fs.writeFileSync(path.join(rt, "hoangducdt-nested", "junk.log"), "y");
+    const run = (env, ...a) => spawnSync("bash", [path.join(__dirname, "..", "scripts/dev-nested.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, SELL_NESTED_DIR: D, ...env } });
+    try {
+        const once = /XDG_RUNTIME_DIR=(\S+)/.exec(run({ XDG_RUNTIME_DIR: rt }, "--env").stdout)[1];
+        const twice = /XDG_RUNTIME_DIR=(\S+)/.exec(run({ XDG_RUNTIME_DIR: once }, "--env").stdout)[1];
+        assert.equal(twice, once);
+        assert.equal(run({ XDG_RUNTIME_DIR: rt }, "--stop").status, 0);
+        assert.ok(!fs.existsSync(path.join(D, "display")), "display file removed");
+        assert.ok(!fs.existsSync(path.join(rt, "hoangducdt-nested")), "runtime dir removed");
+    } finally { fs.rmSync(t, { recursive: true, force: true }); }
+});
+
+test("readme-shots: a failure half-way stops the nested niri and the recorder (audit 5 R1#7)", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "scripts/readme-shots.sh"), "utf8");
+    assert.match(s, /trap '\[ "\$ok" = 1 \] \|\| \{ \[ -z "\$\{rec:-\}" \] \|\| kill "\$rec" 2>\/dev\/null; "\$repo\/scripts\/dev-nested\.sh" --stop; \}' EXIT/);
+    assert.match(s, /\nok=1\n/);
+});

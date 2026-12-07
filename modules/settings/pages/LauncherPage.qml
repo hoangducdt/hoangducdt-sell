@@ -1,0 +1,92 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import ".."
+import "../../../lib/launcher.js" as L
+
+ColumnLayout {
+    spacing: Theme.spacing.small
+
+    SectionTitle { text: "Trình mở ứng dụng" }
+    SettingRow {
+        icon: "vertical_align_bottom"; title: I18n.tr("Vị trí"); description: I18n.tr("Trượt ra từ mép trên hoặc mép dưới màn hình")
+        Segmented { options: [{ value: "top", label: I18n.tr("Trên") }, { value: "bottom", label: I18n.tr("Dưới") }]; value: Config.get("launcher.position", "bottom"); onPicked: v => Config.set("launcher.position", v) }
+    }
+    SettingRow {
+        icon: "width"; title: I18n.tr("Độ rộng")
+        ValueSlider { from: 480; to: 1100; stepSize: 10; suffix: " px"; value: Config.get("launcher.width", 680); onMoved: v => Config.set("launcher.width", Math.round(v)) }
+    }
+    SettingRow {
+        icon: "grid_view"; title: I18n.tr("Dạng hiển thị"); description: I18n.tr("Cũng đổi được bằng nút ở góc phải launcher")
+        Segmented { options: [{ value: false, label: I18n.tr("Danh sách") }, { value: true, label: I18n.tr("Lưới icon") }]; value: Config.get("launcher.grid", false); onPicked: v => Config.set("launcher.grid", v) }
+    }
+    SettingRow {
+        icon: "tab"; title: I18n.tr("Mở ở tab"); description: I18n.tr("Tab hiện khi ô tìm kiếm trống (Tab / Shift+Tab để chuyển)")
+        Segmented {
+            options: [{ value: "all", label: I18n.tr("Tất cả") }, { value: "recent", label: I18n.tr("Gần đây") }, { value: "pinned", label: I18n.tr("Đã ghim") }, { value: "categories", label: I18n.tr("Danh mục") }]
+            value: Config.get("launcher.defaultView", "all"); onPicked: v => Config.set("launcher.defaultView", v)
+        }
+    }
+
+    StyledText { text: I18n.tr("Tìm trên web (tiền tố ?)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+    Flow {
+        Layout.fillWidth: true
+        spacing: 6
+        Repeater {
+            model: L.ENGINES
+            Chip {
+                required property var modelData
+                text: modelData.label
+                icon: "travel_explore"
+                selected: Config.get("launcher.webEngine", "google") === modelData.id
+                onClicked: Config.set("launcher.webEngine", modelData.id)
+            }
+        }
+    }
+
+    SectionTitle { text: "Ứng dụng đã ghim" }
+    StyledText {
+        visible: Apps.pinned.length === 0
+        text: I18n.tr("Chưa có. Chuột phải vào một ứng dụng trong launcher (hoặc Shift+Enter) → Ghim vào launcher.")
+        color: Theme.colors.m3onSurfaceVariant
+        size: "small"
+        wrapMode: Text.Wrap
+        Layout.fillWidth: true
+    }
+    Repeater {
+        model: Apps.pinnedApps()
+        SettingRow {
+            id: pr
+            required property var modelData
+            required property int index
+            title: modelData.name
+            description: modelData.id
+            IconImage { implicitSize: 28; source: Quickshell.iconPath(pr.modelData.icon ?? "", "application-x-executable") }
+            IconButton { icon: "arrow_upward"; padding: 4; enabled: pr.index > 0
+                // swap by id: Apps.pinned may hold ids of uninstalled apps that aren't listed here
+                onClicked: {
+                    const vis = Apps.pinnedApps(), l = Apps.pinned.slice();
+                    const a = l.indexOf(pr.modelData.id), b = l.indexOf(vis[pr.index - 1]?.id);
+                    if (a < 0 || b < 0) return;
+                    [l[a], l[b]] = [l[b], l[a]];
+                    Config.set("launcher.pinned", l);
+                } }
+            IconButton { icon: "close"; padding: 4; onClicked: Apps.togglePin(pr.modelData.id) }
+        }
+    }
+
+    SectionTitle { text: "Tiền tố" }
+    Repeater {
+        model: L.PROVIDERS
+        SettingRow {
+            required property var modelData
+            icon: modelData.icon
+            title: modelData.prefix + "   " + modelData.label
+        }
+    }
+}

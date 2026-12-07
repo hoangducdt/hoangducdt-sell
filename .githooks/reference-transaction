@@ -1,0 +1,10 @@
+#!/bin/sh
+# git-guard (scripts/git-guard.js): commits carry the person's own identity, no Claude trailers.
+# The SessionStart hook (.claude/settings.json) points git at this folder (hooksPath).
+# reference-transaction: every ref update — revert, cherry-pick, am, rebase, update-ref run none of the
+# other hooks. Only the "prepared" step can still refuse, and only a branch / HEAD moving matters.
+[ "$1" = prepared ] || exit 0
+in=$(cat)
+printf '%s\n' "$in" | grep -qE ' (HEAD|refs/heads/[^ ]*)$' || exit 0
+command -v node >/dev/null 2>&1 || { echo "[git-guard] node not found: refused (scripts/git-guard.js)" >&2; exit 1; }
+printf '%s\n' "$in" | exec node "$(git rev-parse --show-toplevel)/scripts/git-guard.js" githook reference-transaction "$@"

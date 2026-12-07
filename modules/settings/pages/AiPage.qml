@@ -1,0 +1,184 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import ".."
+import "../../../lib/ai.js" as A
+
+ColumnLayout {
+    id: page
+
+    readonly property string p: Ai.provider
+    spacing: Theme.spacing.small
+
+    Component.onCompleted: Ai.checkKeys()
+    onPChanged: keyInput.text = ""   // never save a typed key under another provider
+
+    SettingTabs {
+        tabs: [{ label: I18n.tr("Trợ lý AI"), icon: "smart_toy" }, { label: "Claude Code", icon: "terminal" }]
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing.small
+        SectionTitle { text: "Nhà cung cấp" }
+        SettingRow {
+            icon: "hub"; title: "Provider"
+            Segmented {
+                options: Object.keys(A.PROVIDERS).map(k => ({ value: k, label: ({ openai: "OpenAI", anthropic: "Claude", gemini: "Gemini", ollama: "Ollama", "claude-code": "Claude Code", codex: "Codex" })[k] ?? k }))
+                value: page.p
+                onPicked: v => Config.set("ai.provider", v)
+            }
+        }
+        // a coding-agent CLI: no endpoint/key — its own login, tools, and conversation history
+        SettingRow {
+            visible: A.isCli(page.p)
+            icon: "terminal"; title: A.PROVIDERS[page.p].label
+            description: (Ai.cliFound[page.p] ? I18n.tr("Chạy lệnh ") + A.PROVIDERS[page.p].cli + I18n.tr(" trong thư mục làm việc của cuộc trò chuyện, tiếp tục phiên của nó ở mỗi tin nhắn. Đăng nhập bằng chính CLI đó.")
+                                             : I18n.tr("Chưa cài: không thấy lệnh ") + A.PROVIDERS[page.p].cli + I18n.tr(" trong PATH."))
+        }
+        SettingRow {
+            visible: !A.isCli(page.p)
+            icon: "link"; title: "Endpoint"; description: page.p === "openai" ? I18n.tr("Dùng được cho OpenRouter, LM Studio, Groq… (API tương thích OpenAI)") : A.PROVIDERS[page.p].label
+            TextBox { boxWidth: 360; text: Config.get("ai.providers." + page.p + ".endpoint", A.PROVIDERS[page.p].endpoint); onCommitted: t => Config.set("ai.providers." + page.p + ".endpoint", t.trim() || A.PROVIDERS[page.p].endpoint) }
+        }
+        SettingRow {
+            icon: "neurology"; title: "Model"
+            description: A.isCli(page.p) ? I18n.tr("Trống = model mặc định của CLI") : ""
+            TextBox { boxWidth: 260; text: Config.get("ai.providers." + page.p + ".model", A.PROVIDERS[page.p].model); onCommitted: t => Config.set("ai.providers." + page.p + ".model", t.trim() || A.PROVIDERS[page.p].model) }
+        }
+        SettingRow {
+            visible: A.PROVIDERS[page.p].needsKey
+            icon: "key"; title: "API key"
+            description: Ai.keys[page.p] ? I18n.tr("Đã lưu trong keyring (secret-tool). Nhập key mới để thay.") : I18n.tr("Chưa có key. Key được lưu trong keyring, không ghi vào config.")
+            StyledRect {
+                implicitWidth: 300; implicitHeight: 36; radius: Theme.rounding.full
+                color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
+                TextInput {
+                    id: keyInput
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.padding.large
+                    anchors.rightMargin: Theme.padding.large
+                    verticalAlignment: TextInput.AlignVCenter
+                    echoMode: TextInput.Password
+                    color: Theme.colors.m3onSurface
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize.normal
+                    onAccepted: if (text) { Ai.saveKey(page.p, text); text = ""; }
+                }
+            }
+            Chip { text: I18n.tr("Lưu"); selected: true; onClicked: if (keyInput.text) { Ai.saveKey(page.p, keyInput.text); keyInput.text = ""; } }
+        }
+
+        SectionTitle { text: "Quyền" }
+        SettingRow {
+            icon: "bolt"; title: I18n.tr("Cho phép AI đề xuất thao tác hệ thống")
+            description: I18n.tr("Chỉ các thao tác cố định (wifi, bluetooth, âm lượng, hình nền, theme, DND, ánh sáng đêm, mở app). Mỗi lần đều phải bấm xác nhận. Chạy lệnh shell: bật thêm Chế độ hệ thống bên dưới.")
+            StyledSwitch { checked: Ai.allowActions; onToggled: Config.set("ai.allowActions", checked) }
+        }
+        SettingRow {
+            enabled: Ai.allowActions
+            opacity: enabled ? 1 : 0.5
+            icon: "terminal"; title: I18n.tr("Chế độ hệ thống (nâng cao)")
+            description: I18n.tr("AI được đề xuất chạy lệnh shell bất kỳ trong thư mục làm việc. Mỗi lệnh chỉ chạy khi bạn bấm Chạy; lệnh có sudo mở trong terminal để bạn tự nhập mật khẩu; lệnh nguy hiểm được tô đỏ.")
+            StyledSwitch { checked: Config.get("ai.systemMode", false); onToggled: Config.set("ai.systemMode", checked) }
+        }
+        SettingRow {
+            icon: "history"; title: I18n.tr("Số tin nhắn gửi kèm"); description: I18n.tr("Ngữ cảnh gửi cho AI mỗi lần hỏi")
+            ValueSlider { from: 2; to: 50; stepSize: 1; value: Config.get("ai.historyMessages", 20); onMoved: v => Config.set("ai.historyMessages", Math.round(v)) }
+        }
+        SettingRow {
+            enabled: Ai.allowActions; opacity: enabled ? 1 : 0.5
+            icon: "hourglass_bottom"; title: I18n.tr("Giới hạn thời gian một lệnh"); description: I18n.tr("Lệnh AI đề xuất chạy quá lâu thì bị dừng")
+            ValueSlider { from: 10; to: 600; stepSize: 10; suffix: " s"; value: Config.get("ai.commandTimeout", 120); onMoved: v => Config.set("ai.commandTimeout", Math.round(v)) }
+        }
+
+        SettingRow {
+            icon: "width"; title: I18n.tr("Độ rộng panel AI")
+            ValueSlider { from: 380; to: 1000; stepSize: 10; suffix: " px"; value: Config.get("ai.panelWidth", 640); onMoved: v => Config.set("ai.panelWidth", Math.round(v)) }
+        }
+
+        SectionTitle { text: "Giọng nói (nút micro trong chat)" }
+        SettingRow {
+            icon: "record_voice_over"; title: I18n.tr("Nhận giọng nói bằng")
+            description: Voice.engine === "local" ? (Voice.hasWhisper ? I18n.tr("whisper.cpp trên máy (riêng tư, không cần mạng)") : I18n.tr("Chưa cài whisper-cpp: sudo pacman -S whisper-cpp")) : I18n.tr("OpenAI Whisper API (dùng API key OpenAI đã lưu)")
+            Segmented { options: [{ value: "local", label: I18n.tr("Trên máy") }, { value: "openai", label: "OpenAI API" }]; value: Voice.engine; onPicked: v => Config.set("ai.voice.engine", v) }
+        }
+        SettingRow {
+            icon: "translate"; title: I18n.tr("Ngôn ngữ nói")
+            Segmented { options: [{ value: "auto", label: I18n.tr("Tự nhận") }, { value: "vi", label: I18n.tr("Tiếng Việt") }, { value: "en", label: "English" }, { value: "zh", label: "中文" }]; value: Voice.lang; onPicked: v => Config.set("ai.voice.lang", v) }
+        }
+        SettingRow {
+            visible: Voice.engine === "local"
+            icon: "neurology"; title: "Model whisper"
+            description: Voice.state === "downloading" ? I18n.tr("Đang tải…") : Voice.hasModel ? I18n.tr("Đã có: ") + Voice.modelFile.replace(Paths.home, "~") : I18n.tr("Chưa tải (tiny ~75MB · base ~150MB · small ~470MB; small nhận tiếng Việt tốt hơn)")
+            Segmented { options: [{ value: "tiny", label: "tiny" }, { value: "base", label: "base" }, { value: "small", label: "small" }]; value: Voice.modelName; onPicked: v => Config.set("ai.voice.model", v) }
+            Chip { visible: !Voice.hasModel; text: Voice.state === "downloading" ? I18n.tr("Đang tải…") : I18n.tr("Tải model"); icon: "download"; onClicked: Voice.download() }
+        }
+        SettingRow {
+            icon: "send"; title: I18n.tr("Tự gửi sau khi nói xong")
+            StyledSwitch { checked: Config.get("ai.voice.autoSend", false); onToggled: Config.set("ai.voice.autoSend", checked) }
+        }
+        StyledText { visible: Voice.error !== ""; text: Voice.error; color: Theme.colors.m3error; size: "small"; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    }
+
+    // Claude Code: its instructions and permissions in plain words · every settings.json option
+    SettingTabs {
+        tabs: [{ label: I18n.tr("Cài đặt"), icon: "tune" }, { label: "settings.json", icon: "data_object" }]
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            StyledText {
+                visible: AppCfg.message !== ""
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"
+                text: AppCfg.message
+                color: AppCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error
+            }
+            // Global instructions Claude Code reads in every project (user memory)
+            StyledText { text: I18n.tr("Chỉ dẫn chung · ~/.claude/CLAUDE.md"); font.weight: Font.Bold; color: Theme.colors.m3primary }
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr("Claude Code đọc file này ở mọi dự án (luật làm việc, phong cách trả lời, quy ước git…).") + (AppCfg.exists.claudemd ? "" : I18n.tr(" Chưa có file — gõ nội dung rồi bấm Lưu để tạo."))
+            }
+            StyledRect {
+                Layout.fillWidth: true
+                implicitHeight: Math.max(160, Math.min(420, md.implicitHeight + 24))
+                radius: Theme.rounding.normal
+                color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
+                border.width: md.activeFocus ? 2 : 0
+                border.color: Theme.colors.m3primary
+                Flickable {
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    contentHeight: md.implicitHeight
+                    clip: true
+                    TextEdit {
+                        id: md
+                        width: parent.width
+                        text: AppCfg.text("claudemd")
+                        wrapMode: TextEdit.Wrap
+                        selectByMouse: true
+                        color: Theme.colors.m3onSurface
+                        selectionColor: Theme.colors.m3primary
+                        font.family: Theme.monoFamily
+                        font.pixelSize: Theme.fontSize.normal
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                StyledText { Layout.fillWidth: true; visible: md.text !== AppCfg.text("claudemd"); text: I18n.tr("Chưa lưu"); size: "small"; color: Theme.colors.m3tertiary }
+                Chip { text: I18n.tr("Hoàn tác"); icon: "undo"; visible: md.text !== AppCfg.text("claudemd"); onClicked: md.text = AppCfg.text("claudemd") }
+                Chip { text: I18n.tr("Lưu"); icon: "save"; selected: true; enabled: md.text !== AppCfg.text("claudemd"); onClicked: { const t = md.text; AppCfg.edit("claudemd", () => t.endsWith("\n") ? t : t + "\n"); } }
+            }
+            ClaudeSettings { part: "perms" }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            ClaudeSettings { part: "options" }
+        }
+    }
+    }
+}

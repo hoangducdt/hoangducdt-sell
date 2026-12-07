@@ -1,0 +1,22 @@
+name: Feature request / Đề xuất / 功能建议
+description: An idea for the shell (Hoàng Đức Sell).
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English, Tiếng Việt or 中文 are all fine. Check ROADMAP.md first — it may be planned already.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do, and what is in the way now
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: textarea
+    id: alt
+    attributes:
+      label: Alternatives you considered

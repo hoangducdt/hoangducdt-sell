@@ -1,0 +1,287 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import ".."
+import "../../../lib/niriautostart.js" as NA
+import "../../../lib/launcher.js" as L
+import "../../../lib/plymouth.js" as P
+import "../../../lib/timezones.js" as TZ
+
+// Date & time, startup applications.
+ColumnLayout {
+    id: page
+    property string addQuery: ""
+    readonly property var addMatches: addQuery.trim() ? Apps.query(addQuery).slice(0, 6) : []
+
+    spacing: Theme.spacing.small
+    Component.onCompleted: SysTime.refresh()
+
+    // the sections as tabs (one shown at a time)
+    SettingTabs {
+        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }]
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            SectionTitle { text: "Ngày & giờ" }
+            SettingRow {
+                icon: "public"; title: I18n.tr("Múi giờ"); description: I18n.tr("Gõ tên thành phố để đổi (cần nhập mật khẩu)")
+                // the current zone is shown in the box until you type
+                TextBox { id: tzBox; boxWidth: 260; placeholder: TZ.label(SysTime.timezone) }
+            }
+            // the matches, as rows (a ~400-zone drop-down was too long to use)
+            Repeater {
+                model: TZ.search(SysTime.zones, tzBox.text, 6)
+                SettingRow {
+                    required property string modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: modelData === SysTime.timezone ? "check_circle" : "location_on"
+                    title: TZ.label(modelData)
+                    Chip { visible: modelData !== SysTime.timezone; text: I18n.tr("Chọn"); icon: "check"; onClicked: { SysTime.setTimezone(modelData); tzBox.text = ""; } }
+                }
+            }
+            StyledText {
+                visible: tzBox.text.trim() !== "" && TZ.search(SysTime.zones, tzBox.text, 1).length === 0
+                Layout.leftMargin: Theme.padding.extraLarge
+                text: I18n.tr("Không thấy múi giờ nào khớp")
+                color: Theme.colors.m3outline
+            }
+            SettingRow {
+                icon: "system_update"; title: I18n.tr("Kiểm tra bản cập nhật gói"); description: I18n.tr("checkupdates (+ paru/yay cho AUR); chấm nhỏ trên nút điều khiển khi có bản mới")
+                StyledSwitch { checked: Updates.enabled; onToggled: Config.set("updates.check", checked) }
+            }
+            SettingRow {
+                enabled: Updates.enabled; opacity: enabled ? 1 : 0.4; icon: "schedule"; title: I18n.tr("Kiểm tra mỗi")
+                ValueSlider { from: 1; to: 48; stepSize: 1; suffix: I18n.tr(" giờ"); value: Config.get("updates.intervalHours", 6); onMoved: v => Config.set("updates.intervalHours", Math.round(v)) }
+            }
+            SettingRow {
+                icon: "usb"; title: I18n.tr("Báo khi cắm ổ USB / thẻ nhớ"); description: I18n.tr("Thông báo có nút Mở; gắn, mở, tháo ổ ở Bảng hệ thống")
+                StyledSwitch { checked: Config.get("drives.notify", true); onToggled: Config.set("drives.notify", checked) }
+            }
+            SettingRow {
+                icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")
+                StyledSwitch { checked: SysTime.ntp; onToggled: SysTime.setNtp(checked) }
+            }
+            SettingRow {
+                icon: "schedule"; title: I18n.tr("Định dạng giờ"); description: I18n.tr("Áp dụng cho mọi đồng hồ (bar, desktop, dashboard)")
+                Segmented {
+                    options: [{ value: false, label: I18n.tr("24 giờ") }, { value: true, label: I18n.tr("12 giờ") }]
+                    value: Theme.hour12
+                    onPicked: v => Config.set("time.hour12", v)
+                }
+            }
+            // local calendars (.ics folders): events on the dashboard / desktop calendar
+            SettingRow {
+                icon: "event"; title: I18n.tr("Lịch cục bộ (.ics)")
+                description: I18n.tr("Sự kiện hiện trên lịch ở dashboard và desktop; chỉ đọc tệp, không đồng bộ mạng") + " · " + I18n.tr("đã đọc %1 sự kiện").arg(Events.events.length)
+                Chip {
+                    text: I18n.tr("Thêm thư mục"); icon: "create_new_folder"
+                    enabled: !FilePicker.busy
+                    onClicked: FilePicker.pick({ folder: true, start: "~" }, p => {
+                        const list = Config.get("calendar.paths", []);
+                        if (p && list.indexOf(p) < 0) Config.set("calendar.paths", list.concat([p]));
+                    })
+                }
+            }
+            Repeater {
+                model: Config.get("calendar.paths", [])
+                SettingRow {
+                    id: calDir
+                    required property string modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "folder"; title: modelData
+                    IconButton { icon: "close"; padding: 4; onClicked: Config.set("calendar.paths", L.togglePin(Config.get("calendar.paths", []), calDir.modelData)) }
+                }
+            }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            SectionTitle { text: "Hình khởi động (Plymouth)" }
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: !BootSplash.available ? I18n.tr("Chưa cài Plymouth.") : I18n.tr("Đang dùng: ") + BootSplash.current + I18n.tr(" · bấm một theme để áp dụng (cần xác thực, dựng lại initramfs).")
+            }
+            Flow {
+                visible: BootSplash.available
+                Layout.fillWidth: true
+                spacing: 8
+                Repeater {
+                    model: BootSplash.themes
+                    StyledRect {
+                        id: bt
+                        required property var modelData
+                        readonly property bool sel: BootSplash.current === modelData.name
+                        width: 200; height: 140
+                        radius: Theme.rounding.normal
+                        color: sel ? Qt.alpha(Theme.colors.m3primary, 0.14) : Theme.tint(Theme.colors.m3surfaceContainerHighest)
+                        border.width: sel ? 2 : 1
+                        border.color: sel ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3outlineVariant, 0.5)
+                        // the theme's own animation frames, played (the video theme: full-frame, at its fps)
+                        FramePlayer {
+                            x: 8; y: 8; width: parent.width - 16; height: 98; radius: 6
+                            readonly property bool isVideo: bt.modelData.name === "hoangducdt-video"
+                            frames: bt.modelData.frames
+                            still: bt.modelData.preview
+                            fps: bt.modelData.fps || 24
+                            fillMode: isVideo ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                            MaterialIcon { visible: !bt.modelData.preview; anchors.centerIn: parent; icon: bt.modelData.name === "text" || bt.modelData.name === "details" ? "terminal" : "motion_photos_on"; color: Theme.colors.m3primary; font.pixelSize: 30 }
+                        }
+                        StyledText {
+                            anchors.bottom: parent.bottom; anchors.bottomMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
+                            text: bt.modelData.name; size: "small"
+                            font.weight: bt.sel ? Font.Bold : Font.Normal
+                            color: bt.sel ? Theme.colors.m3primary : Theme.colors.m3onSurface
+                        }
+                        StateLayer { radius: bt.radius; enabled: !BootSplash.busy; onActivated: BootSplash.apply(bt.modelData.name) }
+                    }
+                }
+            }
+
+            // ── video as the boot splash ──
+            StyledText { visible: BootSplash.available; text: I18n.tr("Video làm màn khởi động"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+            StyledText {
+                visible: BootSplash.available
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr("Cắt đoạn đầu của một video thành khung hình và phát lặp lúc khởi động (Plymouth không phát video trực tiếp). Khung hình nằm trong initramfs: video càng dài/nét thì initramfs càng nặng.")
+            }
+            ColumnLayout {
+                visible: BootSplash.available
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                TilePicker {
+                    tileWidth: 200; previewHeight: 100; translate: false
+                    value: BootSplash.video.source
+                    options: [{ value: "wallpaper", label: I18n.tr("Hình nền hiện tại") }, { value: "file", label: I18n.tr("Tệp video khác") }]
+                    preview: VideoClipPreview { path: parent.optValue === "file" ? BootSplash.video.file : Wallpaper.current; width: parent.availWidth; height: parent.availHeight }
+                    onPicked: v => BootSplash.setVideo("source", v)
+                }
+                SettingRow {
+                    visible: BootSplash.video.source === "file"
+                    icon: "movie"; title: I18n.tr("Tệp video"); description: I18n.tr("mp4, webm, mkv…")
+                    PathBox { boxWidth: 320; filters: ["Video | *.mp4 *.webm *.mkv *.mov *.gif"]; text: BootSplash.video.file; placeholder: "~/Videos/boot.mp4"; onCommitted: t => BootSplash.setVideo("file", t.trim().replace(/^~(?=\/|$)/, Paths.home)) }
+                }
+                SettingRow {
+                    icon: "timer"; title: I18n.tr("Độ dài đoạn video"); description: I18n.tr("Lấy từ đầu video")
+                    ValueSlider { from: 1; to: 10; stepSize: 1; suffix: " s"; value: BootSplash.video.seconds; onMoved: v => BootSplash.setVideo("seconds", Math.round(v)) }
+                }
+                SettingRow {
+                    icon: "high_quality"; title: I18n.tr("Độ nét")
+                    Segmented {
+                        options: [{ value: 640, label: I18n.tr("Nhẹ") + " 640" }, { value: 960, label: I18n.tr("Vừa") + " 960" }, { value: 1280, label: I18n.tr("Nét") + " 1280" }]
+                        value: BootSplash.video.width
+                        onPicked: v => BootSplash.setVideo("width", v)
+                    }
+                }
+                SettingRow {
+                    icon: "slow_motion_video"; title: I18n.tr("Số khung hình mỗi giây")
+                    Segmented {
+                        options: [{ value: 15, label: "15" }, { value: 20, label: "20" }, { value: 30, label: "30" }]
+                        value: BootSplash.video.fps
+                        onPicked: v => BootSplash.setVideo("fps", v)
+                    }
+                }
+                SettingRow {
+                    icon: "repeat"; title: I18n.tr("Phát lặp lại"); description: I18n.tr("Tắt: phát một lần rồi dừng ở khung cuối")
+                    StyledSwitch { checked: BootSplash.video.loop; onToggled: BootSplash.setVideo("loop", checked) }
+                }
+                // what the splash will look like: the built frames at their fps, else the source video
+                Item {
+                    Layout.preferredWidth: Math.min(480, page.width)
+                    Layout.preferredHeight: Layout.preferredWidth * 9 / 16
+                    FramePlayer {
+                        anchors.fill: parent
+                        radius: Theme.rounding.normal
+                        visible: BootSplash.builtCurrent
+                        frames: BootSplash.builtFrames
+                        fps: BootSplash.video.fps
+                        loop: BootSplash.video.loop
+                        fillMode: Image.PreserveAspectCrop
+                    }
+                    VideoClipPreview {
+                        anchors.fill: parent
+                        radius: Theme.rounding.normal
+                        visible: !BootSplash.builtCurrent
+                        path: BootSplash.videoSource
+                    }
+                    StyledText {
+                        anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 8
+                        text: BootSplash.builtCurrent ? I18n.tr("Khung hình đã dựng · ") + BootSplash.builtFrames.length + " · " + BootSplash.builtMB + " MB"
+                            : I18n.tr("Video gốc · ước tính ~") + P.estimateMB(BootSplash.video) + I18n.tr(" MB khi dựng")
+                        size: "small"; color: "white"
+                        style: Text.Outline; styleColor: "#80000000"
+                    }
+                }
+                RowLayout {
+                    spacing: Theme.spacing.small
+                    Chip { text: I18n.tr("Dựng thử"); icon: "movie_edit"; enabled: !BootSplash.busy && BootSplash.videoUsable; onClicked: BootSplash.build() }
+                    Chip { text: I18n.tr("Áp dụng video"); icon: "check"; enabled: !BootSplash.busy && BootSplash.videoUsable && !BootSplash.tooBig; onClicked: BootSplash.applyVideo() }
+                }
+                StyledText {
+                    visible: BootSplash.tooBig
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
+                    text: I18n.tr("Quá nặng cho initramfs (trên ") + P.MAX_MB + I18n.tr(" MB) — giảm độ dài, độ nét hoặc số khung hình")
+                }
+            }
+            StyledText { visible: BootSplash.message !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: BootSplash.message; size: "small"; color: BootSplash.messageOk ? Theme.colors.m3primary : Theme.colors.m3error }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            SectionTitle { text: "Ứng dụng khởi động cùng máy" }
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr("Một danh sách cho cả hai nguồn: niri (~/.config/niri/") + NiriCfg.files.autostart + I18n.tr(", dotfiles — tắt = comment dòng đó, có sao lưu) và mục tự khởi động của hệ thống (XDG). Ứng dụng thêm mới được đưa vào niri.")
+            }
+            // niri spawn-at-startup / spawn-sh-at-startup
+            Repeater {
+                model: NA.entries(NiriCfg.text("autostart"))
+                SettingRow {
+                    required property var modelData
+                    readonly property var app: DesktopEntries.heuristicLookup(modelData.cmd.split(" ")[0])
+                    icon: app ? "rocket_launch" : "terminal"
+                    title: app ? app.name : (modelData.cmd.length > 60 ? modelData.cmd.slice(0, 60) + "…" : modelData.cmd)
+                    description: "niri · " + (modelData.cmd.length > 90 ? modelData.cmd.slice(0, 90) + "…" : modelData.cmd)
+                    IconButton { icon: "delete"; padding: 4; onClicked: { const l = modelData.line; NiriCfg.edit("autostart", t => NA.remove(t, l)); } }
+                    StyledSwitch { checked: modelData.enabled; onToggled: { const l = modelData.line, on = checked; NiriCfg.edit("autostart", t => NA.setEnabled(t, l, on)); } }
+                }
+            }
+            StyledText { visible: NiriCfg.message !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: NiriCfg.message; size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error }
+            // XDG autostart (~/.config/autostart, /etc/xdg/autostart)
+            Repeater {
+                model: SysTime.autostart
+                SettingRow {
+                    required property var modelData
+                    icon: modelData.source === "user" ? "rocket_launch" : "settings_applications"
+                    title: modelData.name
+                    description: (modelData.source === "system" ? I18n.tr("Hệ thống · ") : "") + modelData.exec
+                    IconButton { visible: modelData.source === "user"; icon: "delete"; padding: 4; onClicked: SysTime.asCmd(["remove", modelData.id]) }
+                    StyledSwitch { checked: modelData.enabled; onToggled: SysTime.asCmd(["set", modelData.id, checked ? "1" : "0"]) }
+                }
+            }
+            SettingRow {
+                icon: "add"; title: I18n.tr("Thêm ứng dụng"); description: I18n.tr("Gõ tên ứng dụng rồi chọn, hoặc gõ một lệnh rồi bấm Thêm lệnh")
+                TextBox { id: addBox; boxWidth: 220; placeholder: I18n.tr("Tìm ứng dụng / lệnh…"); onCommitted: t => page.addQuery = t }
+                Chip { text: I18n.tr("Thêm lệnh"); icon: "terminal"; onClicked: { const c = addBox.text.trim(); if (c) { NiriCfg.edit("autostart", t => NA.add(t, c)); addBox.text = ""; page.addQuery = ""; } } }
+            }
+            Repeater {
+                model: page.addMatches
+                SettingRow {
+                    required property var modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "apps"; title: modelData.name; description: modelData.id
+                    // into niri's autostart (the session runs it; same place as the other startup apps)
+                    Chip { text: I18n.tr("Thêm"); icon: "add"; onClicked: { const c = L.shellJoin(modelData.command ?? []) || modelData.id; NiriCfg.edit("autostart", t => NA.add(t, c)); page.addQuery = ""; } }
+                }
+            }
+
+            // niri's other options, visually (environment, screenshots, cursor hiding, blur, overview…)
+            NiriOptsPage { Layout.fillWidth: true; fileKey: "misc"; title: I18n.tr("Cấu hình niri: khác"); intro: I18n.tr("Biến môi trường, ảnh chụp, ẩn con trỏ, làm mờ, tổng quan, clipboard.") }
+            StyledText { text: I18n.tr("Mọi dòng của file (nâng cao)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+            NiriTree { file: "misc"; root: [] }
+        }
+    }
+}

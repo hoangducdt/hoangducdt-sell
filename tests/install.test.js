@@ -1,0 +1,270 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+const root = path.join(__dirname, "..");
+
+// fake pacman / sudo / systemctl / niri: record what would run
+function sandbox(extra) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-inst-"));
+    const bin = path.join(d, "bin"), home = path.join(d, "home"), log = path.join(d, "calls.log");
+    fs.mkdirSync(bin); fs.mkdirSync(path.join(home, ".config/niri"), { recursive: true });
+    fs.writeFileSync(path.join(home, ".config/niri/config.kdl"), "// user config\n");
+    for (const c of ["pacman", "systemctl", "niri"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n[ "${c} $1" = "pacman -Si" ] && exit 0\n[ "${c} $1" = "pacman -T" ] && exit 127\n[ "${c} $1" = "systemctl is-active" ] && exit 3\nexit 0\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "sudo"), `#!/bin/sh\n[ "$1" = -k ] && { echo "sudo -k" >> "${log}"; exit 0; }\nexec "$@"\n`, { mode: 0o755 });
+    for (const [n, body] of Object.entries(extra || {})) fs.writeFileSync(path.join(bin, n), "#!/bin/sh\necho \"" + n + " $*\" >> \"" + log + "\"\n" + body + "\n", { mode: 0o755 });
+    // (its own system root: never the machine's /usr/lib — the root helpers are refreshed there when they
+    // differ from the repo, which a test run on a dev machine tried, silently, until audit 4 R1#M2)
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), SELL_SYSROOT: path.join(d, "sys") } });
+    return { d, home, log, run, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
+}
+
+test("install.sh: packages lists parse (no comments or blanks), every optional group described", () => {
+    const req = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", "required"], { encoding: "utf8" }).stdout.trim().split("\n");
+    assert.ok(req.includes("quickshell") && req.includes("niri") && req.includes("kitty"));
+    assert.ok(req.every(p => /^[a-z0-9@._+-]+$/.test(p)), req.join(","));
+    const groups = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", "groups"], { encoding: "utf8" }).stdout.trim().split("\n");
+    assert.ok(groups.some(g => g.startsWith("login\t")));
+    assert.ok(groups.every(g => g.split("\t").length === 3 && g.split("\t")[2].length > 0), groups.join("|"));
+});
+
+test("install.sh --yes: installs required + chosen groups, links, adds the autostart fragment, emits progress", () => {
+    const s = sandbox();
+    try {
+        const r = s.run("--yes", "--groups", "record,input", "--progress");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        const calls = s.calls();
+        assert.match(calls, /pacman -S --needed --noconfirm .*quickshell/);
+        assert.match(calls, /pacman -S --needed --noconfirm .*wf-recorder/);
+        assert.match(calls, /pacman -S --needed --noconfirm .*fcitx5/);
+        assert.doesNotMatch(calls, /sddm/);
+        assert.equal(fs.readlinkSync(path.join(s.home, ".config/quickshell/hoangducdt")), root);
+        assert.match(fs.readFileSync(path.join(s.home, ".config/niri/sell-autostart.kdl"), "utf8"), /spawn-at-startup ".*\/\.config\/quickshell\/hoangducdt\/scripts\/run\.sh"/);
+        assert.match(fs.readFileSync(path.join(s.home, ".config/niri/config.kdl"), "utf8"), /include "sell-autostart\.kdl"/);
+        assert.match(r.stdout, /^@progress \d+ \d+ /m);
+        assert.match(calls, /systemctl enable --now NetworkManager/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh --dry-run changes nothing; --uninstall removes the link and the include", () => {
+    const s = sandbox();
+    try {
+        let r = s.run("--dry-run", "--yes");
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(s.calls().includes("pacman -S "), false);
+        assert.ok(!fs.existsSync(path.join(s.home, ".config/quickshell/hoangducdt")));
+        assert.match(r.stdout, /pacman -S --needed/);
+        r = s.run("--yes", "--link-only");
+        assert.equal(r.status, 0, r.stderr);
+        assert.ok(fs.existsSync(path.join(s.home, ".config/quickshell/hoangducdt")));
+        r = s.run("--uninstall");
+        assert.equal(r.status, 0, r.stderr);
+        assert.ok(!fs.existsSync(path.join(s.home, ".config/quickshell/hoangducdt")));
+        assert.doesNotMatch(fs.readFileSync(path.join(s.home, ".config/niri/config.kdl"), "utf8"), /^include "sell-autostart\.kdl"/m);
+        assert.ok(fs.readdirSync(path.join(s.home, ".local/state/hoangducdt/niri-backups")).some(f => f.startsWith("config.kdl-")));
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+// audit 5 R1#9: each install added "// Added by sell (Settings) …" + a blank line and uninstall left
+// them — install → uninstall ×3 piled them up in the user's config.kdl
+test("install → uninstall → install → uninstall: config.kdl is back as it was (audit 5 R1#9)", () => {
+    const s = sandbox();
+    try {
+        const cfg = path.join(s.home, ".config/niri/config.kdl");
+        for (let i = 0; i < 3; i++) {
+            let r = s.run("--yes", "--link-only");
+            assert.equal(r.status, 0, r.stderr);
+            assert.equal((fs.readFileSync(cfg, "utf8").match(/Added by sell/g) || []).length, 1);
+            r = s.run("--uninstall");
+            assert.equal(r.status, 0, r.stderr);
+            assert.equal(fs.readFileSync(cfg, "utf8"), "// user config\n");
+        }
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh from hoangducdt-dot (--progress): no niri config yet is fine — dot links its own right after; the fragment is written", () => {
+    const s = sandbox();
+    try {
+        fs.rmSync(path.join(s.home, ".config/niri/config.kdl"));
+        const r = s.run("--yes", "--groups", "none", "--progress");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.match(fs.readFileSync(path.join(s.home, ".config/niri/sell-autostart.kdl"), "utf8"), /spawn-at-startup ".*\/\.config\/quickshell\/hoangducdt\/scripts\/run\.sh"/);
+        assert.ok(!fs.existsSync(path.join(s.home, ".config/niri/config.kdl")));   // dot's config comes next
+        assert.doesNotMatch(r.stderr, /chưa tự chạy/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh alone, no niri config and no niri default to copy: says so last, and fails", () => {
+    const s = sandbox();
+    try {
+        fs.rmSync(path.join(s.home, ".config/niri/config.kdl"));
+        const r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--groups", "none"], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), NIRI_DEFAULT_CONFIG: "/nonexistent", SELL_SYSROOT: path.join(s.d, "sys") } });
+        assert.equal(r.status, 1);
+        assert.match(r.stderr, /--link-only/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh: a package that conflicts doesn't stop the rest — the others are installed, the shell linked and started (audit R3#2)", () => {
+    const s = sandbox({ pacman: `[ "$1" = -Si ] && exit 0\n[ "$1" = -T ] && exit 127\n[ "$1" = -Qq ] && exit 1\ncase " $* " in *" cava "*) exit 1;; esac\nexit 0` });
+    try {
+        const r = s.run("--yes", "--groups", "none");
+        assert.match(s.calls(), /pacman -S --needed --noconfirm quickshell$/m);           // one by one after the batch failed
+        assert.match(r.stderr, /cava/);
+        assert.ok(fs.existsSync(path.join(s.home, ".config/niri/sell-autostart.kdl")));
+        assert.notEqual(r.status, 0);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh: quickshell-git is accepted (it provides quickshell: kept, never swapped) — 5.51", () => {
+    const s = sandbox({ pacman: `[ "$1" = -Qq ] && [ "$2" = quickshell-git ] && echo quickshell-git && exit 0\nexit 0` });
+    try {
+        const r = s.run("--yes", "--groups", "none");
+        assert.equal(r.status, 0, r.stderr);
+        assert.doesNotMatch(r.stderr, /quickshell-git/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh: no niri config yet → niri's default one, with the shell's includes (audit R4#2)", () => {
+    const s = sandbox();
+    try {
+        fs.rmSync(path.join(s.home, ".config/niri/config.kdl"));
+        const def = path.join(s.d, "default-config.kdl"); fs.writeFileSync(def, "// niri default\n");
+        const r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--groups", "none"], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), NIRI_DEFAULT_CONFIG: def, SELL_SYSROOT: path.join(s.d, "sys") } });
+        const cfg = fs.readFileSync(path.join(s.home, ".config/niri/config.kdl"), "utf8");
+        assert.match(cfg, /niri default/, r.stderr);
+        assert.match(cfg, /include "sell-autostart\.kdl"/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh: a network managed by iwd / systemd-networkd is left alone; tlp keeps power-profiles-daemon off (audit R4#14)", () => {
+    const s = sandbox({ systemctl: `case "$*" in *"is-active -q iwd"*) exit 0;; *is-active*) exit 3;; esac\nexit 0`, pacman: `[ "$1" = -Qq ] && [ "$2" = tlp ] && echo tlp && exit 0\n[ "$1" = -Si ] && exit 0\n[ "$1" = -T ] && exit 127\n[ "$1" = -Qq ] && exit 1\nexit 0` });
+    try {
+        s.run("--yes", "--groups", "none");
+        const c = s.calls();
+        assert.doesNotMatch(c, /enable --now NetworkManager/);
+        assert.doesNotMatch(c, /enable --now power-profiles-daemon/);
+        assert.match(c, /enable --now bluetooth/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh --uninstall: every sell-*.kdl include and the lines added to kitty / fish / gtk go (audit R4#8, R1#25)", () => {
+    const s = sandbox();
+    try {
+        const c = path.join(s.home, ".config");
+        fs.writeFileSync(path.join(c, "niri/config.kdl"), '// mine\ninclude "sell-colors.kdl"\ninclude "sell-binds.kdl"\ninclude "sell-autostart.kdl"\n');
+        fs.mkdirSync(path.join(c, "kitty"), { recursive: true });
+        fs.writeFileSync(path.join(c, "kitty/kitty.conf"), "font_size 11\n\n# màu theo theme của shell\ninclude sell-theme.conf\n");
+        const r = s.run("--uninstall");
+        assert.doesNotMatch(fs.readFileSync(path.join(c, "kitty/kitty.conf"), "utf8"), /sell-theme/, r.stderr);
+        assert.match(fs.readFileSync(path.join(c, "kitty/kitty.conf"), "utf8"), /font_size 11/);
+        assert.doesNotMatch(r.stdout, /sudo bash .*sddm-install\.sh restore/);   // (audit 4 R2#15)
+        assert.match(s.calls(), /niri validate|niri/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh update (--groups none): root helpers already installed but older than the repo are installed again; not installed → left alone (audit R3#6)", () => {
+    const s = sandbox();
+    const sys = path.join(s.d, "sys"), lib = path.join(sys, "usr/lib/hoangducdt");
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), SELL_SYSROOT: sys } });
+    try {
+        let r = run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.ok(!fs.existsSync(lib), "never installed → not installed by an update");
+        fs.mkdirSync(lib, { recursive: true });
+        fs.writeFileSync(path.join(lib, "sddm-install"), "#!/bin/sh\n# old\n", { mode: 0o755 });
+        fs.copyFileSync(path.join(root, "scripts/plymouth-video.sh"), path.join(lib, "plymouth-video"));
+        r = run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.equal(fs.readFileSync(path.join(lib, "sddm-install"), "utf8"), fs.readFileSync(path.join(root, "scripts/sddm-install.sh"), "utf8"));
+        assert.equal(fs.statSync(path.join(lib, "sddm-install")).mode & 0o777, 0o755);
+        assert.ok(fs.existsSync(path.join(sys, "usr/share/polkit-1/actions/org.hoangducdt.sell.policy")));
+        // up to date → no sudo install at all
+        fs.writeFileSync(s.log, "");
+        r = run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.doesNotMatch(r.stdout, /Trợ giúp hệ thống/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh --uninstall: the root helpers and the polkit action go too (audit 3 R2#10)", () => {
+    const s = sandbox();
+    const sys = path.join(s.d, "sys"), lib = path.join(sys, "usr/lib/hoangducdt"), pol = path.join(sys, "usr/share/polkit-1/actions");
+    try {
+        fs.mkdirSync(lib, { recursive: true }); fs.mkdirSync(pol, { recursive: true });
+        for (const f of [path.join(lib, "sddm-install"), path.join(lib, "plymouth-video"), path.join(pol, "org.hoangducdt.sell.policy")]) fs.writeFileSync(f, "x");
+        const r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--uninstall"], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), SELL_SYSROOT: sys } });
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.ok(!fs.existsSync(lib), "helpers gone");
+        assert.ok(!fs.existsSync(path.join(pol, "org.hoangducdt.sell.policy")));
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+// audit 4 R1#M2: the root helpers (login screen / boot splash) failing to install (sudo refused…) was
+// silent: "Xong", rc 0 — the Settings buttons then did nothing
+test("install.sh: a root helper that fails to install is said at the end, rc 1, no 'Xong'", () => {
+    const s = sandbox({ sudo: '[ "$1" = install ] && exit 1\nexec "$@"' });
+    const sys = path.join(s.d, "sys");
+    try {
+        const r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--groups", "login", "--no-services"], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), SELL_SYSROOT: sys } });
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /trợ giúp hệ thống/i);
+        assert.doesNotMatch(r.stdout, /^Xong\. Đăng nhập/m);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+// audit 4 R2#15: uninstalling removed the root helpers, then told to run `sudo bash <repo>/…/sddm-install.sh
+// restore` — a file the user can change, the path unquoted. The login screen goes back through the
+// root helper itself, before it is removed (asked; --yes: done)
+test("install.sh --uninstall: the shell's login screen is put back by the root helper before it goes", () => {
+    const s = sandbox();
+    const sys = path.join(s.d, "sys"), lib = path.join(sys, "usr/lib/hoangducdt"), log = path.join(s.d, "helper.log");
+    try {
+        fs.mkdirSync(lib, { recursive: true }); fs.mkdirSync(path.join(sys, "etc/sddm.conf.d"), { recursive: true });
+        fs.writeFileSync(path.join(sys, "etc/sddm.conf.d/hoangducdt.conf"), "[Theme]\nCurrent=hoangducdt\n");
+        fs.writeFileSync(path.join(lib, "sddm-install"), `#!/bin/sh\necho "helper $*" >> "${log}"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(lib, "plymouth-video"), "x");
+        const r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--uninstall", "--yes"], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), SELL_SYSROOT: sys } });
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.equal(fs.readFileSync(log, "utf8"), "helper restore\n");
+        assert.ok(!fs.existsSync(lib), "helpers gone after");
+        assert.doesNotMatch(r.stdout, /sudo bash .*sddm-install\.sh restore/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+// audit 4 R3#L5b: the hotspot counts connected devices with `iw` (lib/hotspot.js) — on a plain Arch
+// without it the count stayed 0
+test("required packages: iw (hotspot device count)", () => {
+    const req = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", "required"], { encoding: "utf8" }).stdout.split("\n");
+    assert.ok(req.includes("iw"));
+    assert.match(fs.readFileSync(path.join(root, "lib/hotspot.js"), "utf8"), /\["iw", "dev"/);
+});
+
+// audit 4 R1#L9: an include of a sell-*.kdl kept in cfg/*.kdl (scripts/niri-include.sh counts those) stayed
+// after --uninstall — niri then refused the config once the files were gone
+test("install.sh --uninstall: sell includes in cfg/*.kdl go too", () => {
+    const s = sandbox();
+    try {
+        const c = path.join(s.home, ".config/niri");
+        fs.mkdirSync(path.join(c, "cfg"), { recursive: true });
+        fs.writeFileSync(path.join(c, "cfg/extra.kdl"), '// mine\ninclude "../sell-binds.kdl"\n');
+        const r = s.run("--uninstall");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.equal(fs.readFileSync(path.join(c, "cfg/extra.kdl"), "utf8"), "// mine\n");
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh under hoangducdt-dot (SELL_AUR_CMD): AUR packages go through dot's build (never paru -S beside its sudo ticket; its PKGBUILD review applies)", () => {
+    const s = sandbox({ pacman: `[ "$1" = -T ] && exit 127\n[ "$1" = -Si ] && case "$2" in fcitx5-lotus*) exit 1;; esac\nexit 0`, paru: "exit 0", aurcmd: "exit 0" });
+    try {
+        const env = { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), SELL_SYSROOT: path.join(s.d, "sys") };
+        let r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--groups", "input"], { encoding: "utf8", env: { ...env, SELL_AUR_CMD: "aurcmd --x" } });
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.match(s.calls(), /^aurcmd --x fcitx5-lotus\S*$/m);
+        assert.doesNotMatch(s.calls(), /^paru /m);
+        // alone (no dot): paru — after the sudo ticket is dropped (a PKGBUILD runs as the user, in the same
+        // TTY that just typed the password), and asking (its review shown), not --noconfirm (audit 5 R2#9)
+        fs.writeFileSync(s.log, "");
+        spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--groups", "input"], { encoding: "utf8", env });
+        assert.match(s.calls(), /^sudo -k\n(?:.*\n)*?paru -S --needed .*fcitx5-lotus/m);
+        assert.doesNotMatch(s.calls(), /^paru .*--noconfirm/m);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});

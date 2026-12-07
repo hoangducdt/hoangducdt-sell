@@ -1,0 +1,120 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.config
+import "../lib/recordings.js" as Rec
+import "../lib/proc.js" as Proc
+
+// Screen recording with gpu-screen-recorder (preferred: the GPU encoder) or wf-recorder. Region via slurp.
+// Replay buffer (5.42, gsr only): the last N seconds kept in RAM, saved on demand into the same folder.
+// Files go to <Videos folder>/Recordings. A bar indicator shows while recording.
+Singleton {
+    id: root
+
+    property string tool: ""            // gpu-screen-recorder | wf-recorder | ""
+    property string videosDir: Paths.home + "/Videos"
+    readonly property bool available: tool !== ""
+    readonly property bool recording: proc.running
+    property real startedAt: 0
+    property string lastFile: ""
+
+    function start(mode: string): void {   // mode: screen | region
+        if (!available || recording) return;
+        const dir = root.videosDir + "/Recordings";
+        lastFile = dir + "/rec-" + Qt.formatDateTime(new Date(), "yyyyMMdd-HHmmss") + ".mp4";
+        // $1 dir · $2 file · $3 mode · $4 tool. Arguments are built with if/else (no expansion tricks);
+        // the focused output is passed so wf-recorder never prompts on multi-monitor setups.
+        const script = 'mkdir -p "$1" || exit 1; '
+            + 'out=$(' + Proc.FOCUSED_OUTPUT_SH + '); '
+            + 'if [ "$4" = wf-recorder ]; then '
+            + '  if [ "$3" = region ]; then geo=$(slurp) || exit 1; exec wf-recorder -g "$geo" -f "$2"; '
+            + '  else exec wf-recorder ${out:+-o "$out"} -f "$2"; fi; '
+            + 'else '
+            + '  if [ "$3" = region ]; then geo=$(slurp -f "%wx%h+%x+%y") || exit 1; exec gpu-screen-recorder -w region -region "$geo" -f 60 -o "$2"; '
+            + '  else exec gpu-screen-recorder -w "${out:-screen}" -f 60 -o "$2"; fi; '
+            + 'fi';
+        proc.command = Proc.guarded(["sh", "-c", script, "sh", dir, lastFile, mode, tool]);   // (exec: the recorder keeps it)
+        startedAt = Date.now();
+        proc.running = true;
+    }
+    // the files already recorded (lib/recordings.js), listed when the Quick settings page opens
+    readonly property string recordingsDir: videosDir + "/Recordings"
+    property var recordings: []
+    function listRecordings(): void { if (!lister.running) { lister.command = Proc.run(Rec.listArgv(recordingsDir)); lister.running = true; } }
+    Process {
+        id: lister
+        stdout: StdioCollector { onStreamFinished: root.recordings = Rec.parse(text, 30) }
+    }
+
+    // ── Replay buffer (5.42): runs only while Rec.replayWanted (turned on, gsr, unlocked, on AC, no
+    // normal recording) — a lock, unplugging or a recording stops it, and it comes back by itself.
+    readonly property bool replayEnabled: Config.get("recorder.replay", false)
+    readonly property int replaySeconds: Config.get("recorder.replaySeconds", 30)
+    readonly property bool replayAudio: Config.get("recorder.replayAudio", true)
+    readonly property bool replayWanted: Rec.replayWanted({ enabled: replayEnabled, tool: tool, locked: ShellState.locked, onBattery: Battery.onBattery, recording: proc.running })
+    readonly property bool replaying: replayProc.running
+    onReplayWantedChanged: replayWanted ? startReplay() : stopReplay()
+    // a new length / audio choice: started again with it (what was kept so far is dropped)
+    onReplaySecondsChanged: restartReplay()
+    onReplayAudioChanged: restartReplay()
+    function restartReplay(): void { if (replayProc.running) { root.replayRestart = true; stopReplay(); } }
+    property bool replayRestart: false
+    function startReplay(): void {
+        if (replayProc.running || !replayWanted) return;
+        const argv = Rec.replayArgv({ seconds: replaySeconds, audio: replayAudio, output: "", dir: recordingsDir });
+        // $1 the folder; the rest the argv, whose -w (3rd word) becomes the focused output when niri names one
+        replayProc.command = Proc.guarded(["bash", "-c", 'mkdir -p -- "$1" || exit 1; o=$(' + Proc.FOCUSED_OUTPUT_SH + '); shift; a=("$@"); [ -n "$o" ] && a[2]=$o; exec "${a[@]}"', "bash", recordingsDir].concat(argv));
+        replayProc.running = true;
+    }
+    function stopReplay(): void { if (replayProc.running) replayProc.signal(2); }   // SIGINT: stop, nothing saved
+    property real replaySavedAt: 0
+    function saveReplay(): void {
+        if (!replayProc.running) return;
+        replayProc.signal(10);   // SIGUSR1: write the buffer to Replay_<date>.mp4
+        replaySavedAt = Date.now() - 1000;
+        replayCheck.tries = 0;
+        replayCheck.restart();
+    }
+    Process {
+        id: replayProc
+        onExited: { if (root.replayRestart) { root.replayRestart = false; Qt.callLater(root.startReplay); } }
+    }
+    // the file written: looked up once it is there (gsr writes it in a moment), then a notification
+    Timer {
+        id: replayCheck
+        property int tries: 0
+        interval: 1500
+        onTriggered: { if (!replayFind.running) { replayFind.command = Proc.run(Rec.listArgv(root.recordingsDir)); replayFind.running = true; } }
+    }
+    Process {
+        id: replayFind
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const r = Rec.newestReplay(Rec.parse(text, 0), root.replaySavedAt);
+                if (r) Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Đã lưu đoạn vừa qua"), r.path]);
+                else if (++replayCheck.tries < 4) replayCheck.restart();
+                else Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Không lưu được đoạn vừa qua"), root.recordingsDir]);
+            }
+        }
+    }
+
+    function stop(): void { if (proc.running) proc.signal(2); }   // SIGINT → clean finalize
+    function toggle(mode: string): void { recording ? stop() : start(mode || "screen"); }
+
+    Process {
+        id: proc
+        onExited: code => {
+            // SIGINT stop → wf-recorder exits 0/130; only report a file that was actually written.
+            if (Date.now() - root.startedAt > 1500 && (code === 0 || code === 130 || code === 2))
+                Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Đã lưu bản ghi màn hình"), root.lastFile]);
+        }
+    }
+    Process {
+        running: true
+        // gpu-screen-recorder first (the GPU's encoder); wf-recorder (CPU x264) only without it.
+        // Second line: the user's Videos folder (xdg-user-dir), translated names included
+        command: ["sh", "-c", "command -v gpu-screen-recorder || command -v wf-recorder; xdg-user-dir VIDEOS 2>/dev/null"]
+        stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); root.tool = (l[0] ?? "").split("/").pop(); if (l[1]) root.videosDir = l[1]; } }
+    }
+}

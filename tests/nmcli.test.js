@@ -1,0 +1,75 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+test("parseDevices: ethernet and Wi-Fi cards with their state and connection (escaped colons kept)", () => {
+    const N = require("../lib/nmcli.js");
+    const out = "enp3s0:ethernet:connected:Wired\ndocker0:bridge:connected (externally):docker0\n8C\\:D9:bt:disconnected:\nwlan0:wifi:connected:Home\\:5G\np2p-dev-wlan0:wifi-p2p:disconnected:\n";
+    assert.deepEqual(N.parseDevices(out), [
+        { dev: "enp3s0", type: "ethernet", connected: true, conn: "Wired" },
+        { dev: "wlan0", type: "wifi", connected: true, conn: "Home:5G" }]);
+});
+
+test("primaryDevice: the card the default route goes through (lowest metric) — that is what the Internet uses", () => {
+    const N = require("../lib/nmcli.js");
+    const devs = [{ dev: "eth0", type: "ethernet", connected: true, conn: "Wired" }, { dev: "wlan0", type: "wifi", connected: true, conn: "Nha" }];
+    assert.equal(N.primaryDevice(devs, "default via 192.168.1.1 dev wlan0 proto dhcp metric 600\ndefault via 192.168.1.1 dev eth0 proto static metric 100\n").dev, "eth0");
+    assert.equal(N.primaryDevice(devs, "default via 10.0.0.1 dev wlan0 metric 50\ndefault via 192.168.1.1 dev eth0 metric 100\n").dev, "wlan0");
+    assert.equal(N.primaryDevice(devs, "").dev, "eth0");            // no route yet: a connected cable first
+    assert.equal(N.primaryDevice([], ""), null);
+});
+
+test("4.7.6: 'connected (externally)' counts; VPN / modem kept as kind other; the local network stays primary", () => {
+    const N = require("../lib/nmcli.js");
+    const out = "eth0:ethernet:connected (externally):eth0\nwg0:wireguard:connected:office\nwwan0:gsm:connected:Viettel\ndocker0:bridge:connected (externally):docker0\nwlan0:wifi:connecting (configuring):Nha\n";
+    const d = N.parseDevices(out);
+    assert.deepEqual(d.map(x => [x.dev, x.type, x.connected]), [["eth0", "ethernet", true], ["wg0", "other", true], ["wwan0", "other", true], ["wlan0", "wifi", false]]);
+    assert.equal(d.find(x => x.dev === "wwan0").via, "gsm");
+    // the VPN carries the default route: the panel's centre / the bar still show the cable
+    assert.equal(N.primaryDevice(d, "default dev wg0 proto static metric 50\ndefault via 192.168.1.1 dev eth0 metric 100\n").dev, "eth0");
+    // only a modem up: that is the Internet (was "offline")
+    const m = N.parseDevices("wwan0:gsm:connected:Viettel\nwlan0:wifi:disconnected:\n");
+    assert.equal(N.primaryDevice(m, "default via 10.64.0.1 dev wwan0 metric 700\n").dev, "wwan0");
+    assert.equal(N.primaryDevice(m, "").dev, "wwan0");
+});
+
+// 4.7 LOW (R1#9): "disconnect Wi-Fi" took the first Wi-Fi card nmcli listed, not the connected one
+test("wifiDisconnectArgv: every connected Wi-Fi card, none → null", () => {
+    const N = require("../lib/nmcli.js");
+    const devs = [{ dev: "wlan0", type: "wifi", connected: false }, { dev: "enp5s0", type: "ethernet", connected: true },
+                  { dev: "wlan1", type: "wifi", connected: true }];
+    assert.deepEqual(N.wifiDisconnectArgv(devs), ["nmcli", "device", "disconnect", "wlan1"]);
+    assert.equal(N.wifiDisconnectArgv(devs.slice(0, 2)), null);
+    assert.equal(N.wifiDisconnectArgv(null), null);
+});
+
+// 4.7 LOW (R3#9): a saved profile named otherwise than its SSID ("Nhà", "Wi-Fi 2") wasn't seen as
+// saved: connect asked for the password again, forget did nothing
+test("parseSavedWifi: profiles (uuid, name) by their real SSID", () => {
+    const N = require("../lib/nmcli.js");
+    const text = "connection.id:Nhà\nconnection.uuid:1111-a\n802-11-wireless.ssid:Home\\:5G\n\nconnection.id:Cafe\nconnection.uuid:2222-b\n802-11-wireless.ssid:Cafe\n\n";
+    const s = N.parseSavedWifi(text);
+    assert.deepEqual(s, [{ id: "Nhà", uuid: "1111-a", ssid: "Home:5G" }, { id: "Cafe", uuid: "2222-b", ssid: "Cafe" }]);
+    assert.equal(N.savedUuid(s, "Home:5G"), "1111-a");
+    assert.equal(N.savedUuid(s, "Nhà"), "");
+    assert.deepEqual(N.parseSavedWifi(""), []);
+});
+
+test("parseVpns: VPN and WireGuard profiles from `nmcli -t -f NAME,UUID,TYPE,ACTIVE connection show`", () => {
+    const N = require("../lib/nmcli.js");
+    const text = "Wired:baad-1:802-3-ethernet:yes\nOffice\\: HQ:aaaa-2:vpn:no\nwg-home:bbbb-3:wireguard:yes\ndocker0:cccc-4:bridge:yes\n";
+    assert.deepEqual(N.parseVpns(text), [
+        { name: "Office: HQ", uuid: "aaaa-2", type: "vpn", active: false },
+        { name: "wg-home", uuid: "bbbb-3", type: "wireguard", active: true }
+    ]);
+    assert.deepEqual(N.parseVpns(""), []);
+});
+
+test("vpnToggle: any up → take them all down; none up → bring up the preferred one (else the first); uuids only", () => {
+    const N = require("../lib/nmcli.js");
+    const vpns = [{ name: "a", uuid: "u1", active: false }, { name: "b", uuid: "u2", active: true }];
+    assert.deepEqual(N.vpnToggle(vpns, ""), [["nmcli", "connection", "down", "uuid", "u2"]]);
+    const off = vpns.map(v => Object.assign({}, v, { active: false }));
+    assert.deepEqual(N.vpnToggle(off, "u2"), [["nmcli", "-w", "30", "connection", "up", "uuid", "u2"]]);
+    assert.deepEqual(N.vpnToggle(off, "gone"), [["nmcli", "-w", "30", "connection", "up", "uuid", "u1"]]);
+    assert.deepEqual(N.vpnToggle([], ""), []);
+});
