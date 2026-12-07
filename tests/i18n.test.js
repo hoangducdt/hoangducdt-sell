@@ -46,6 +46,8 @@ test("every Vietnamese I18n.tr(\"…\") literal in the QML has a translation", (
 test("no raw Vietnamese display string outside I18n.tr (settings, bar, panels, services)", () => {
     const fs = require("fs"), path = require("path");
     const VN = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+    // Vietnamese words with no diacritics that are not English either ("qua " + player name slipped past VN)
+    const NOACC = /(^|\s)(qua|cho|theo|trong|ngay|xong|nhanh|giao)(\s|$)/i;
     // not shown in the UI: shell scripts, logs, search keywords, page keys, text sent to the AI / exported chats
     const ALLOW = [/SectionTitle \{ text: "/, /^\s*\{ label: "[^"]*", icon: "[^"]*", comp: /, /console\.warn/, /"ảnh image "/, /settingsPage = "/, /Ai\.send\("Kết quả lệnh/, /"## " \+/, /notify-send "sell AI"/, /\[Enter để đóng\]/, /xdg-user-dir PICTURES/];
     const files = [];
@@ -56,7 +58,7 @@ test("no raw Vietnamese display string outside I18n.tr (settings, bar, panels, s
         if (/^\s*\/\//.test(l) || ALLOW.some(r => r.test(l))) return;
         l = l.replace(/\s\/\/\s.*$/, "");   // trailing comment
         for (const m of l.matchAll(/(I18n\.tr\()?"((?:[^"\\]|\\.)*)"/g))
-            if (!m[1] && VN.test(m[2])) { raw.push(path.basename(f) + ":" + (i + 1) + " " + m[2]); break; }
+            if (!m[1] && (VN.test(m[2]) || NOACC.test(m[2]))) { raw.push(path.basename(f) + ":" + (i + 1) + " " + m[2]); break; }
     });
     assert.deepEqual(raw, []);
 });

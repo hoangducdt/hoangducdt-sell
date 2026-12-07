@@ -246,7 +246,7 @@ ColumnLayout {
             SectionTitle { text: "Chữ & hiệu ứng" }
             StyledText { text: I18n.tr("Font giao diện"); font.weight: Font.DemiBold }
             FontPicker { value: Config.get("appearance.font.family", "system"); onPicked: f => Config.set("appearance.font.family", f) }
-            StyledText { text: "Font mono (code, terminal trong shell)"; font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+            StyledText { text: I18n.tr("Font mono (code, terminal trong shell)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             FontPicker { mono: true; value: Config.get("appearance.font.mono", "system"); onPicked: f => Config.set("appearance.font.mono", f) }
             SettingRow {
                 icon: "format_size"; title: I18n.tr("Cỡ chữ")
@@ -256,7 +256,7 @@ ColumnLayout {
             SettingRow {
                 icon: "opacity"; title: I18n.tr("Độ trong suốt"); description: I18n.tr("Bar, dock và panel cùng một mức · 100 % = đặc · mặc định theo style")
                 ValueSlider { from: 30; to: 100; stepSize: 5; suffix: " %"; value: Math.round((Theme.transparency.enabled ? Theme.transparency.base : 1) * 100); onMoved: v => Config.set("appearance.transparency", Math.round(v) / 100) }
-                Chip { text: "Theo style"; selected: typeof Config.get("appearance.transparency", null) !== "number"; onClicked: Config.set("appearance.transparency", null) }
+                Chip { text: I18n.tr("Theo style"); selected: typeof Config.get("appearance.transparency", null) !== "number"; onClicked: Config.set("appearance.transparency", null) }
             }
             SettingRow {
                 icon: "animation"; title: I18n.tr("Tốc độ animation"); description: I18n.tr("Nhỏ hơn = nhanh hơn")

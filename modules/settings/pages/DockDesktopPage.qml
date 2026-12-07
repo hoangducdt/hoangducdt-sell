@@ -45,7 +45,7 @@ ColumnLayout {
                 tileWidth: 170
                 previewHeight: 80
                 value: dsc.get("style", "auto")
-                options: [{ value: "auto", label: "Theo theme" }, { value: "floating", label: I18n.tr("Nổi") }, { value: "attached", label: I18n.tr("Dính mép") },
+                options: [{ value: "auto", label: I18n.tr("Theo theme") }, { value: "floating", label: I18n.tr("Nổi") }, { value: "attached", label: I18n.tr("Dính mép") },
                           { value: "flat", label: I18n.tr("Phẳng") }, { value: "glass", label: I18n.tr("Kính") }, { value: "compact", label: I18n.tr("Gọn") }]
                 preview: DockPreview { kind: parent.optValue; width: parent.availWidth; height: parent.availHeight }
                 onPicked: v => dsc.put("style", v)

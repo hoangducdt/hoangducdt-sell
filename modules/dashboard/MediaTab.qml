@@ -64,7 +64,7 @@ RowLayout {
             Layout.fillWidth: true
             visible: !!root.p
             horizontalAlignment: Text.AlignHCenter
-            text: "qua " + (root.p?.identity ?? "")
+            text: I18n.tr("qua %1").arg(root.p?.identity ?? "")
             size: "small"
             color: Theme.colors.m3outline
         }
