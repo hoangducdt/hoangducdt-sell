@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Widgets
 import qs.theme
 import qs.components
 import qs.services
@@ -9,7 +8,6 @@ RowLayout {
     id: root
 
     property string icon
-    property string image: ""             // app icon shown instead of `icon` (not while muted)
     property string label: ""
     property real value: 0
     property bool muted: false
@@ -23,17 +21,10 @@ RowLayout {
     spacing: Theme.spacing.normal
 
     IconButton {
-        id: iconBtn
-        icon: root.image !== "" && !root.muted ? "" : root.icon
+        icon: root.icon
         type: root.muted ? "text" : "tonal"
         padding: 6
         onClicked: root.iconClicked()
-        IconImage {
-            visible: root.image !== "" && !root.muted
-            anchors.centerIn: parent
-            implicitSize: iconBtn.iconSize + 2   // known at creation, not the parent's laid-out size (4.26)
-            source: root.image
-        }
     }
     ColumnLayout {
         Layout.fillWidth: true
@@ -53,7 +44,7 @@ RowLayout {
             from: 0
             to: 1
             value: root.value
-            onMoved: { root.moved(value); if (root.osd) ShellState.osdLevel(root.icon, root.muted ? "" : root.image, root.label, value); }
+            onMoved: { root.moved(value); if (root.osd) ShellState.osdLevel(root.icon, "", root.label, value); }
         }
     }
     StyledText {

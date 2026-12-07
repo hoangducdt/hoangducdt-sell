@@ -190,6 +190,7 @@
 - [x] `4.24` The shell warns by itself when Quickshell is not the 0.3 release (Settings → About + notification) (2026-12-06) → `docs/4.24-quickshell-version.md`
 - [x] `4.25` `HIGH` Audit round 5 fixes — shell + shared work (root helper, displays, install from package, git-guard/email/PR) → `docs/4.25-audit5-fixes.md`
 - [x] `4.25.1` `MEDIUM` Audit round 5 fixes — shell MEDIUM/LOW: git-guard `reference-transaction`, display profiles for twin monitors, README images without apps/measurements, 4.3 log split off (2026-12-07) → `docs/4.25.1-audit5-medium-low.md`
+- [x] `4.26` `LOW` `qt.svg.draw` warning when opening the launcher: `IconImage` sized at creation, no more SVGs drawn at ≥4096 px (2026-12-07) → `docs/4.26-svg-buffer-warning.md`
 - [x] `5.53` Switch whole large features on/off (AI, Dashboard, Quick tools, Keyboard shortcuts): off = not created — measurements wait for audit 5 (2026-12-06) → `docs/5.53-feature-toggles.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
