@@ -22,6 +22,8 @@
 - [x] `2.1` Sync niri IPC (workspaces, windows, outputs) → `docs/2.1-niri-ipc.md`
 - [x] `2.2` niri fragments & the niri Settings pages → `docs/2.2-niri-config.md`
 - [x] `2.3` Lock screen, idle, session, polkit → `docs/2.3-lock-session.md`
+- [x] `2.4` Apps launched from the shell get the login shell environment (dotnetup PATH, `DOTNET_ROOT`) (2026-12-08) → `docs/2.4-login-env.md`
+- [x] `2.4.1` The dock launches through `Apps.exec` (2026-12-08) → `docs/2.4.1-dock-login-env.md`
 
 ## 3. Quickshell UI (Shell UI & Modules)
 

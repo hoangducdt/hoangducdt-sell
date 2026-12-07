@@ -31,17 +31,25 @@ Singleton {
         usage = L.recordLaunch(usage, id, Date.now());
         store.setText(JSON.stringify(usage));
     }
-    // Terminal=true entries run inside the chosen terminal (DesktopEntry.execute doesn't).
+    // Runs a desktop entry (or one of its actions) like DesktopEntry.execute(), plus the login shell's
+    // environment (LoginEnv, roadmap 2.4); Terminal=true entries inside the chosen terminal (execute() doesn't).
+    function exec(entry: var, action: var): void {
+        const what = action ?? entry;
+        if (!what?.command?.length) { what?.execute(); return; }
+        Quickshell.execDetached({
+            command: entry.runInTerminal ? L.terminalArgv(Config.terminal(), what.command) : what.command,
+            workingDirectory: entry.workingDirectory || Quickshell.env("HOME"),
+            environment: LoginEnv.delta
+        });
+        LoginEnv.refresh();
+    }
     function launch(entry: var): void {
         record(entry.id);
-        if (entry.runInTerminal && entry.command?.length)
-            Quickshell.execDetached({ command: L.terminalArgv(Config.terminal(), entry.command), workingDirectory: entry.workingDirectory || Quickshell.env("HOME") });
-        else
-            entry.execute();
+        exec(entry, null);
     }
     function runAction(entry: var, action: var): void {
         record(entry.id);
-        action.execute();
+        exec(entry, action);
     }
 
     FileView {

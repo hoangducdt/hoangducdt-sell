@@ -22,6 +22,8 @@
 - [x] `2.1` 同步 niri IPC（工作区、窗口、输出）→ `docs/2.1-niri-ipc.md`
 - [x] `2.2` niri 配置片段与 niri 设置页 → `docs/2.2-niri-config.md`
 - [x] `2.3` 锁屏、空闲、会话、polkit → `docs/2.3-lock-session.md`
+- [x] `2.4` 从 shell 启动的应用获得登录 shell 环境（dotnetup PATH、`DOTNET_ROOT`）（2026-12-08）→ `docs/2.4-login-env.md`
+- [x] `2.4.1` Dock 通过 `Apps.exec` 启动应用（2026-12-08）→ `docs/2.4.1-dock-login-env.md`
 
 ## 3. Quickshell 界面 (Shell UI & Modules)
 

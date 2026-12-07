@@ -31,7 +31,7 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – recording + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · Drives · Hotspot · Events – .ics · Usage
+      ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
@@ -48,6 +48,7 @@ mindmap
       dispprofiles display profiles by connected set – niri msg output
       nmcli main network · ai MODES
       sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – quiet hours
+      loginenv – login shell environment: probe command, env -0 parsing, what to add
       features – switch AI, dashboard, quick tools, keyboard shortcuts on/off as a whole
     scripts/
       niri-cfg-write · app-cfg-write
