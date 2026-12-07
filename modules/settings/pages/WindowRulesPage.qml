@@ -72,7 +72,7 @@ ColumnLayout {
                 spacing: 12
                 Item {
                     implicitWidth: 34; implicitHeight: 34
-                    IconImage { anchors.fill: parent; visible: !!appRow.entry; source: Quickshell.iconPath(appRow.entry?.icon ?? "", "application-x-executable") }
+                    IconImage { anchors.centerIn: parent; implicitSize: 34; visible: !!appRow.entry; source: Quickshell.iconPath(appRow.entry?.icon ?? "", "application-x-executable") }
                     MaterialIcon { anchors.centerIn: parent; visible: !appRow.entry; icon: appRow.modelData.key === "*" ? "select_all" : "widgets"; color: Theme.colors.m3primary; font.pixelSize: 26 }
                 }
                 ColumnLayout {

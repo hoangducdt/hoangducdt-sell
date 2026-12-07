@@ -31,7 +31,9 @@ StyledRect {
             Layout.preferredHeight: root.modelData.image ? 80 : 36
 
             IconImage {
-                anchors.fill: parent
+                // sized from the start, not by the layout: a 0-size first load draws SVGs huge (4.26)
+                anchors.centerIn: parent
+                implicitSize: 36
                 visible: !!root.modelData.appIcon
                 source: root.modelData.appIcon ? Quickshell.iconPath(root.modelData.appIcon, "application-x-executable") : ""
             }

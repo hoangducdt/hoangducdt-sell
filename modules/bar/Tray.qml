@@ -56,7 +56,8 @@ GridLayout {
             implicitHeight: implicitWidth
 
             IconImage {
-                anchors.fill: parent
+                anchors.centerIn: parent
+                implicitSize: trayItem.implicitWidth   // a size from the start (4.26)
                 source: TT.iconSource(trayItem.modelData.icon)   // ("icon?path=…" → the file)
             }
 

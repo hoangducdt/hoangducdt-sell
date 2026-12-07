@@ -23,6 +23,7 @@ RowLayout {
     spacing: Theme.spacing.normal
 
     IconButton {
+        id: iconBtn
         icon: root.image !== "" && !root.muted ? "" : root.icon
         type: root.muted ? "text" : "tonal"
         padding: 6
@@ -30,7 +31,7 @@ RowLayout {
         IconImage {
             visible: root.image !== "" && !root.muted
             anchors.centerIn: parent
-            implicitSize: parent.height - 12
+            implicitSize: iconBtn.iconSize + 2   // known at creation, not the parent's laid-out size (4.26)
             source: root.image
         }
     }
