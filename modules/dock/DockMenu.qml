@@ -80,7 +80,7 @@ PanelWindow {
             Rectangle { visible: (win.item?.windows.length ?? 0) > 0; Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; implicitHeight: 1; color: Theme.colors.m3outlineVariant }
             MenuItem {
                 icon: "add"; label: I18n.tr("Cửa sổ mới")
-                onActivated: win.act(() => { if (win.entry) win.entry.execute(); else Quickshell.execDetached([win.item.appId]); })
+                onActivated: win.act(() => { if (win.entry) Apps.exec(win.entry, null); else Quickshell.execDetached({ command: [win.item.appId], environment: LoginEnv.delta }); })
             }
             Repeater {
                 // Desktop actions (e.g. "New private window")
@@ -88,7 +88,7 @@ PanelWindow {
                 MenuItem {
                     required property var modelData
                     icon: "bolt"; label: modelData.name
-                    onActivated: win.act(() => modelData.execute())
+                    onActivated: win.act(() => Apps.exec(win.entry, modelData))
                 }
             }
             MenuItem {

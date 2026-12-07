@@ -61,8 +61,8 @@ Item {
     Behavior on len { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
 
     function launch(): void {
-        if (entry) entry.execute();
-        else Quickshell.execDetached([modelData.appId]);
+        if (entry) Apps.exec(entry, null); // with the login shell's environment (roadmap 2.4.1)
+        else Quickshell.execDetached({ command: [modelData.appId], environment: LoginEnv.delta });
     }
 
     // Focused app: soft highlight behind the icon
