@@ -35,4 +35,5 @@
 
 - [ ] `4.3` 发布前审计（两个仓库，规则）——第 5 轮（2026-12-06/07）`NEEDS FIXES` → 已修复（`4.25*`，dot `4.28*`）；第 6 轮待用户要求→ `docs/4.3-pre-release-audit.md`（各轮日志：`docs/4.3.2-audit-log.md`）
 - [ ] `4.3.1` `HIGH` 第 5 轮审计（在 dot `4.15` + `4.21` + `4.20` 之后；包括社区这一批：dot `4.18`–`4.21`，shell `4.24`）（历史已重置，`v1.0.0`，2026-12-06）→ `docs/4.3.1-audit5-and-history-reset.md`
+- [ ] `4.27` `LOW` `scripts/install.sh` 的消息跟随界面语言 → `docs/4.27-install-sh-i18n.md`
 - *（tag + Release + Discussions，在重新创建仓库之后：`../hoangducdt-dot/ROADMAP.Zh.md` — `5.9`）*
