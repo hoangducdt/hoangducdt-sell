@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../lib/loginenv.js" as E
+import "../lib/proc.js" as Proc
 
 // What the user's login shell adds to the environment (PATH of dotnetup / cargo…, DOTNET_ROOT…), passed
 // to every app the shell launches (Apps.exec) — roadmap 2.4. Read at start, again at most once a minute
@@ -25,7 +26,8 @@ Singleton {
     Process {
         id: probe
 
-        command: E.loginCommand(Quickshell.env("SHELL"))
+        // through sh (Proc.run): a $SHELL that cannot start still ends the probe (exit 127, streams closed — 4.20.1)
+        command: Proc.run(E.loginCommand(Quickshell.env("SHELL")))
         stdout: StdioCollector {
             onStreamFinished: {
                 const env = E.parseEnv0(text);
