@@ -132,6 +132,12 @@ test("mpvpaper options: frames at the video's own rate (no display-resample), ch
   assert.match(o, /input-ipc-server=\/run\/user\/1000\/sell-mpv-DP-1\.sock/);
 });
 
+test("mpvpaper options: no auto-loaded mpv scripts (mpv-mpris would list the wallpaper as a media player)", () => {
+  const W2 = require("../lib/wallpaper.js");
+  for (const o of [W2.mpvOptions("/s", 30, "cover"), W2.mpvOptions("", 0)])
+    assert.match(o, /(^| )load-scripts=no( |$)/);
+});
+
 // The Qt player draws a video only once we know mpvpaper is missing: before the check returns, every
 // screen started a player on the original file next to mpvpaper's.
 test("qtVideo: not before the mpvpaper check, Qt when it is missing or chosen", () => {
