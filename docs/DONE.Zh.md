@@ -195,6 +195,7 @@
 - [x] `4.26` `LOW` 打开启动器时的 `qt.svg.draw` 警告：`IconImage` 创建时即有尺寸，不再以 ≥4096 px 绘制 SVG（2026-12-07）→ `docs/4.26-svg-buffer-warning.md`
 - [x] `4.27` `LOW` `scripts/install.sh`（+ `link.sh`、`niri-include.sh`）的消息跟随界面语言：`scripts/i18n.sh` + `install-i18n.tsv` 表，dot 安装器为英文/中文 → 日志为英文/中文（2026-12-07）→ `docs/4.27-install-sh-i18n.md`
 - [x] `5.53` 整体开关大型功能（AI、仪表板、快捷工具、快捷键一览）：关闭 = 不创建 — 测量等待审计 5（2026-12-06）→ `docs/5.53-feature-toggles.md`
+- [x] `5.54` 专注模式：勿扰 + 隐藏 bar/dock + 番茄钟，关闭时恢复，与游戏模式相互交接——真机未验证（2026-12-09）→ `docs/5.54-focus-mode.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`

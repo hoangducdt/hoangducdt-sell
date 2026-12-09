@@ -31,7 +31,7 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – quay + ghi lại liên tục
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
+      ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing

@@ -86,6 +86,19 @@ ColumnLayout {
         ValueSlider { from: 2; to: 8; stepSize: 1; suffix: I18n.tr(" lượt"); value: Countdown.pomoCfg.every; onMoved: v => Config.set("timer.pomodoro.every", Math.round(v)) }
     }
 
+    // Focus mode (5.54): system panel → Tập trung, launcher, IPC focus toggle
+    SectionTitle { text: I18n.tr("Chế độ tập trung") }
+    Repeater {
+        model: [{ k: "hideBars", icon: "fullscreen", t: I18n.tr("Ẩn bar và dock"), d: I18n.tr("Tự ẩn khi đang tập trung, hiện lại khi chạm mép màn hình") },
+                { k: "pomodoro", icon: "nutrition", t: I18n.tr("Chạy Pomodoro"), d: I18n.tr("Bắt đầu một Pomodoro cùng lúc với chế độ tập trung") },
+                { k: "endWithPomodoro", icon: "timer_off", t: I18n.tr("Dừng Pomodoro là hết tập trung"), d: I18n.tr("Dừng hẹn giờ Pomodoro thì chế độ tập trung cũng tắt") }]
+        SettingRow {
+            required property var modelData
+            icon: modelData.icon; title: modelData.t; description: modelData.d
+            StyledSwitch { checked: Config.get("timer.focus." + modelData.k, true) !== false; onToggled: Config.set("timer.focus." + modelData.k, checked) }
+        }
+    }
+
     // big optional parts turned off whole (lib/features.js): not created at all while off
     SectionTitle { text: "Tính năng" }
     StyledText {

@@ -30,7 +30,6 @@
 ## 3. Quickshell 界面（Shell UI 与模块）
 
 - （2026-12-09 这一轮：与其他 Wayland shell 对比 + 4 个子代理投票；按下列顺序进行。）
-- [ ] `5.54` 专注模式：勿扰 + 隐藏 bar/dock + 番茄钟 → `docs/5.54-focus-mode.md`
 - [ ] `5.55` 有全屏 / 列表中的应用时自动开启游戏模式 → `docs/5.55-auto-game-mode.md`
 - [ ] `5.56` 命令面板：在启动器中查找 shell 操作、niri、设置页 → `docs/5.56-command-palette.md`
 - [ ] `5.57` 剪贴板：跳过密码 + 固定条目 → `docs/5.57-clipboard-secrets-pin.md`

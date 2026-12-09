@@ -31,7 +31,7 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – recording + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
+      ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing

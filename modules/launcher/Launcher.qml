@@ -79,6 +79,7 @@ PanelWindow {
             { title: I18n.tr("Lấy màu trên màn hình"), subtitle: I18n.tr("Copy mã hex"), icon: "colorize", run: () => Screenshot.later("color") },
             { title: NightLight.enabled ? I18n.tr("Tắt ánh sáng đêm") : I18n.tr("Bật ánh sáng đêm"), subtitle: "wlsunset", icon: "nightlight", run: () => NightLight.toggle() },
             { title: Idle.caffeine ? I18n.tr("Tắt giữ màn hình sáng") : I18n.tr("Giữ màn hình sáng"), subtitle: I18n.tr("Chặn tắt màn hình"), icon: "coffee", run: () => Idle.caffeine = !Idle.caffeine },
+            { title: Focus.active ? I18n.tr("Tắt chế độ tập trung") : I18n.tr("Chế độ tập trung"), subtitle: I18n.tr("Không làm phiền, ẩn bar/dock, Pomodoro"), icon: "center_focus_strong", run: () => Focus.toggle() },
             { title: GameMode.active ? I18n.tr("Tắt chế độ chơi game") : I18n.tr("Chế độ chơi game"), subtitle: I18n.tr("Không làm phiền, giữ màn hình sáng, hiệu năng, tắt hiệu ứng niri"), icon: "sports_esports", run: () => GameMode.toggle() },
             { title: I18n.tr("Bảng phím tắt"), subtitle: I18n.tr("Xem mọi phím tắt, có tìm kiếm (Mod+/)"), icon: "keyboard", run: () => ShellState.toggle("cheatsheet", "") },
             { title: I18n.tr("Menu nguồn"), subtitle: I18n.tr("Tắt máy, khởi động lại, ngủ, đăng xuất"), icon: "power_settings_new", run: () => ShellState.toggle("session", "") },

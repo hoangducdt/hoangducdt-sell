@@ -30,7 +30,6 @@
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
 - (Đợt 2026-12-09: so sánh với các shell Wayland khác + 4 sub-agent bỏ phiếu; làm theo thứ tự dưới.)
-- [ ] `5.54` Chế độ Tập trung: Không làm phiền + ẩn bar/dock + Pomodoro → `docs/5.54-focus-mode.md`
 - [ ] `5.55` Tự bật chế độ game (toàn màn hình / danh sách app) → `docs/5.55-auto-game-mode.md`
 - [ ] `5.56` Bảng lệnh: hành động shell, niri, trang Cài đặt trong launcher → `docs/5.56-command-palette.md`
 - [ ] `5.57` Clipboard: bỏ qua mật khẩu + ghim mục → `docs/5.57-clipboard-secrets-pin.md`

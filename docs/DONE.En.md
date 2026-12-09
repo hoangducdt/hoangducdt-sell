@@ -195,6 +195,7 @@
 - [x] `4.26` `LOW` `qt.svg.draw` warning when opening the launcher: `IconImage` sized at creation, no more SVGs drawn at ≥4096 px (2026-12-07) → `docs/4.26-svg-buffer-warning.md`
 - [x] `4.27` `LOW` `scripts/install.sh` (+ `link.sh`, `niri-include.sh`) messages in the interface language: `scripts/i18n.sh` + the `install-i18n.tsv` table, dot installer in English/Chinese → log in English/Chinese (2026-12-07) → `docs/4.27-install-sh-i18n.md`
 - [x] `5.53` Switch whole large features on/off (AI, Dashboard, Quick tools, Keyboard shortcuts): off = not created — measurements wait for audit 5 (2026-12-06) → `docs/5.53-feature-toggles.md`
+- [x] `5.54` Focus mode: Do not disturb + hidden bar/dock + Pomodoro, put back when off, hands over with game mode — real machine not verified (2026-12-09) → `docs/5.54-focus-mode.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`

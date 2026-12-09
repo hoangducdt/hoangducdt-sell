@@ -44,7 +44,7 @@ ShellRoot {
         ThemeExport.init();
         Clipboard.refresh();
         // Instantiate background services.
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key];
     }
 
     Background {}
@@ -171,6 +171,12 @@ ShellRoot {
     IpcHandler {
         target: "nightlight"
         function toggle(): void { NightLight.toggle(); }
+    }
+
+    IpcHandler {
+        target: "focus"
+        function toggle(): void { Focus.toggle(); }
+        function status(): string { return JSON.stringify({ active: Focus.active, state: Focus.state }); }
     }
 
     IpcHandler {

@@ -28,7 +28,7 @@ Variants {
         readonly property string edge: Theme.dockEdgeFor((modelData?.name ?? ""))   // this screen's own dock edge
         readonly property bool vert: edge === "left" || edge === "right"
         readonly property bool far: edge === "bottom" || edge === "right"   // hides toward +x/+y
-        readonly property bool autoHide: Config.forScreen("dock", (modelData?.name ?? ""), "autoHide", true)
+        readonly property bool autoHide: Config.forScreen("dock", (modelData?.name ?? ""), "autoHide", true) || Focus.hidesBars   // (focus mode, 5.54)
         // dock.smartHide: shown while this output's workspace is empty, hidden over windows.
         readonly property bool desktopEmpty: {
             const ws = Niri.workspaces.find(w => w.output === (modelData?.name ?? "") && w.is_active);
