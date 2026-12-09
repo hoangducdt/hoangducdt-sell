@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.components
 
 // Makes one app config use the shell's colours (ThemeExport): reads the file, applies `edit`
 // (lib/export.js: kittyInclude, gtkImport, starshipApply) and, only when that changes something,
@@ -14,13 +15,9 @@ Scope {
     property var edit: null            // (text) => text
     property string lastWritten: ""
 
-    function apply(): void {
-        if (reader.running) { again = true; return; }
-        reader.running = true;
-    }
-    property bool again: false
+    function apply(): void { reader.rerun(); }   // (asked while it reads: once more right after)
 
-    Process {
+    RerunProcess {
         id: reader
         command: ["sh", "-c", '[ -f "$1" ] && cat "$1" || { [ -e "$1" ] || echo "@missing"; }', "sh", root.file]
         stdout: StdioCollector {
@@ -38,7 +35,6 @@ Scope {
                 if (writer.running) writer.queued = job; else writer.start(job);
             }
         }
-        onExited: if (root.again) { root.again = false; running = true; }
     }
     signal written()
     Process {

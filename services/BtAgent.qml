@@ -60,6 +60,7 @@ Singleton {
         command: Proc.guarded(["bluetoothctl"])
         stdinEnabled: true
         onStarted: {
+            since = Date.now();
             root.rest = "";
             write("agent KeyboardDisplay\n");
             write("default-agent\n");
@@ -96,16 +97,20 @@ Singleton {
                 }
             }
         }
+        // (3 s, doubling, 5 in a row; a run that lasted counts from zero again — lib/proc.js restartPlan)
+        property real since: 0
         onExited: {
             root.pending = null;
-            if (root.enabled && restart.failures < 5) restart.start();
+            if (!root.enabled) return;
+            const r = Proc.restartPlan({ fails: restart.failures, since: since }, Date.now(), { base: 3000, cap: 48000, max: 5 });
+            restart.failures = r.fails;
+            if (r.delay >= 0) { restart.interval = r.delay; restart.start(); }
         }
     }
     Timer {
         id: restart
         property int failures: 0
-        interval: 3000 * (failures + 1)
-        onTriggered: { failures++; proc.running = root.enabled; }
+        onTriggered: proc.running = root.enabled
     }
     // BlueZ gives up on unanswered requests; drop stale prompts.
     Timer {

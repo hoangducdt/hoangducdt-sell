@@ -231,16 +231,19 @@ Singleton {
             // counting from zero again
             onRead: { debounce.restart(); monitorRestart.failures = 0; }
         }
-        onExited: if (monitorRestart.failures < 5) monitorRestart.start()
+        // (5 s, doubling, 5 in a row; a run that lasted counts from zero again — lib/proc.js restartPlan)
+        property real since: 0
+        onStarted: since = Date.now()
+        onExited: {
+            const r = Proc.restartPlan({ fails: monitorRestart.failures, since: since }, Date.now(), { base: 5000, cap: 60000, max: 5 });
+            monitorRestart.failures = r.fails;
+            if (r.delay >= 0) { monitorRestart.interval = r.delay; monitorRestart.start(); }
+        }
     }
     Timer {
         id: monitorRestart
         property int failures: 0
-        interval: 5000 * (failures + 1)
-        onTriggered: {
-            failures++;
-            monitor.running = true;
-        }
+        onTriggered: monitor.running = true
     }
 
     Timer {

@@ -18,6 +18,7 @@ Singleton {
         ? ["wlsunset", "-t", String(temperature), "-T", String(temperature + 1)]
         : ["wlsunset", "-t", String(temperature), "-T", "6500", "-S", Config.get("nightLight.sunrise", "06:30"), "-s", Config.get("nightLight.sunset", "19:00")])
     property int failures: 0
+    property real since: 0          // when wlsunset last started
 
     function toggle(): void {
         Config.set("nightLight.enabled", !enabled);
@@ -42,14 +43,15 @@ Singleton {
 
     Process {
         id: proc
+        onStarted: root.since = Date.now()
         onExited: {
             if (!root.enabled) return;
             if (JSON.stringify(proc.command) !== JSON.stringify(root.command)) { root.start(); return; }
-            // Unexpected exit: back off (1s, 2s, 4s… up to 5 tries).
-            if (root.failures < 5) {
-                retry.interval = 1000 * Math.pow(2, root.failures++);
-                retry.start();
-            }
+            // Unexpected exit: back off (1s, 2s, 4s… 5 in a row); a run that lasted counts from
+            // zero again (else 5 crashes over a long session turned the night light off for good, 5.68)
+            const r = Proc.restartPlan({ fails: root.failures, since: root.since }, Date.now(), { base: 1000, cap: 16000, max: 5 });
+            root.failures = r.fails;
+            if (r.delay >= 0) { retry.interval = r.delay; retry.start(); }
         }
     }
     Timer {

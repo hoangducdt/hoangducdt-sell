@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.components
 import qs.config
 import "../lib/drives.js" as D
 import "../lib/proc.js" as P
@@ -18,11 +19,7 @@ Singleton {
     property string error: ""    // last failure, shown under the list
     property bool listed: false
 
-    function refresh(): void {
-        if (lister.running) again = true;
-        else lister.running = true;
-    }
-    property bool again: false
+    function refresh(): void { lister.rerun(); }   // (asked while it runs: once more right after)
 
     function mount(v: var, openAfter: bool): void {
         const argv = D.mountArgv(v.path);
@@ -71,9 +68,9 @@ Singleton {
         }
     }
 
-    Process {
+    RerunProcess {
         id: lister
-        command: D.LIST_ARGV
+        command: P.run(D.LIST_ARGV)   // (always starts: a missing lsblk exits 127, the rerun goes on)
         stdout: StdioCollector {
             onStreamFinished: {
                 const next = D.parse(text);
@@ -87,7 +84,6 @@ Singleton {
                 }
             }
         }
-        onExited: if (root.again) { root.again = false; running = true; }
     }
 
     // "a drive was plugged in": Open mounts it (if needed) and opens it

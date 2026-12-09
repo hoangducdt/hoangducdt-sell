@@ -38,6 +38,7 @@ Singleton {
         id: reader
         running: root.active && !root.restarting && !root.down
         command: Proc.guarded(["cava", "-p", root.configPath])
+        onStarted: root.since = Date.now()
         stdout: SplitParser {
             onRead: line => { root.values = Sys.cava(line, 1000); root.fails = 0; }
         }
@@ -47,12 +48,15 @@ Singleton {
             root.values = [];
             if (root.active && !root.restarting) {
                 root.down = true;
-                relaunch.interval = Math.min(30000, 1000 * Math.pow(2, root.fails++));
+                const r = Proc.restartPlan({ fails: root.fails, since: root.since }, Date.now(), { base: 1000, cap: 30000 });
+                root.fails = r.fails;
+                relaunch.interval = r.delay;
                 relaunch.restart();
             }
         }
     }
     property bool down: false
     property int fails: 0
+    property real since: 0
     Timer { id: relaunch; onTriggered: root.down = false }
 }
