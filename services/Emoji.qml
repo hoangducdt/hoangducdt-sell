@@ -3,7 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Emoji list (assets/data/emoji.json, 48 KB, generated from Python's unicodedata).
+// Emoji list (assets/data/emoji.json, ~180 KB: every fully-qualified emoji of Unicode emoji-test.txt —
+// flags, skin tones, ZWJ sequences; scripts/gen-emoji.js). Read only when the picker is first opened.
 Singleton {
     id: root
 
