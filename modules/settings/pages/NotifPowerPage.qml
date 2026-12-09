@@ -22,11 +22,11 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "screen_record"; title: I18n.tr("Tự Không làm phiền khi quay / chia sẻ màn hình"); description: I18n.tr("Thông báo không lọt vào video hay màn hình đang chia sẻ (vẫn lưu lịch sử)")
-                StyledSwitch { checked: Config.get("notifications.dndWhileRecording", true); onToggled: Config.set("notifications.dndWhileRecording", checked) }
+                CfgSwitch { key: "notifications.dndWhileRecording"; def: true }
             }
             SettingRow {
                 icon: "fullscreen"; title: I18n.tr("Tự Không làm phiền khi toàn màn hình"); description: I18n.tr("Xem phim, chơi game: chỉ thông báo khẩn mới hiện")
-                StyledSwitch { checked: Config.get("notifications.dndFullscreen", false); onToggled: Config.set("notifications.dndFullscreen", checked) }
+                CfgSwitch { key: "notifications.dndFullscreen"; def: false }
             }
             // quiet hours (5.46)
             SettingRow {
@@ -82,19 +82,19 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "app_registration"; title: I18n.tr("Theo thời gian app yêu cầu"); description: I18n.tr("Nếu ứng dụng tự đặt thời gian hiện thì dùng thời gian đó")
-                StyledSwitch { checked: Config.get("notifications.respectApp", true); onToggled: Config.set("notifications.respectApp", checked) }
+                CfgSwitch { key: "notifications.respectApp"; def: true }
             }
             SettingRow {
                 icon: "stacks"; title: I18n.tr("Số popup tối đa")
-                ValueSlider { from: 1; to: 10; stepSize: 1; value: Config.get("notifications.maxToasts", 5); onMoved: v => Config.set("notifications.maxToasts", Math.round(v)) }
+                CfgSlider { from: 1; to: 10; stepSize: 1; key: "notifications.maxToasts"; def: 5 }
             }
             SettingRow {
                 icon: "notifications_active"; title: I18n.tr("Âm báo")
-                StyledSwitch { checked: Config.get("notifications.sound", true); onToggled: Config.set("notifications.sound", checked) }
+                CfgSwitch { key: "notifications.sound"; def: true }
             }
             SettingRow {
                 icon: "notifications_paused"; title: I18n.tr("Kêu cả với thông báo mức thấp")
-                StyledSwitch { checked: Config.get("notifications.soundLow", false); onToggled: Config.set("notifications.soundLow", checked) }
+                CfgSwitch { key: "notifications.soundLow"; def: false }
             }
             StyledText {
                 Layout.fillWidth: true
@@ -105,7 +105,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "history"; title: I18n.tr("Số thông báo lưu")
-                ValueSlider { from: 10; to: 300; stepSize: 10; value: Config.get("notifications.history", 100); onMoved: v => Config.set("notifications.history", Math.round(v)) }
+                CfgSlider { from: 10; to: 300; stepSize: 10; key: "notifications.history"; def: 100 }
             }
         }
         ColumnLayout {
@@ -114,7 +114,7 @@ ColumnLayout {
             SectionTitle { text: "OSD" }
             SettingRow {
                 icon: "volume_down"; title: I18n.tr("Hiện OSD"); description: I18n.tr("Âm lượng, độ sáng và các mục bên dưới")
-                StyledSwitch { checked: Config.get("osd.enabled", true); onToggled: Config.set("osd.enabled", checked) }
+                CfgSwitch { key: "osd.enabled"; def: true }
             }
             SettingRow {
                 icon: "vertical_align_bottom"; title: I18n.tr("Vị trí")
@@ -122,23 +122,23 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "timer"; title: I18n.tr("Thời gian hiện")
-                ValueSlider { from: 500; to: 5000; stepSize: 100; suffix: " ms"; value: Config.get("osd.timeout", 1500); onMoved: v => Config.set("osd.timeout", Math.round(v)) }
+                CfgSlider { from: 500; to: 5000; stepSize: 100; suffix: " ms"; key: "osd.timeout"; def: 1500 }
             }
             SettingRow {
                 icon: "keyboard_capslock"; title: "Caps Lock / Num Lock"
-                StyledSwitch { checked: Config.get("osd.locks", true); onToggled: Config.set("osd.locks", checked) }
+                CfgSwitch { key: "osd.locks"; def: true }
             }
             SettingRow {
                 icon: "language"; title: I18n.tr("Đổi kiểu bàn phím")
-                StyledSwitch { checked: Config.get("osd.layout", true); onToggled: Config.set("osd.layout", checked) }
+                CfgSwitch { key: "osd.layout"; def: true }
             }
             SettingRow {
                 icon: "translate"; title: I18n.tr("Đổi bộ gõ (fcitx5)")
-                StyledSwitch { checked: Config.get("osd.inputMethod", true); onToggled: Config.set("osd.inputMethod", checked) }
+                CfgSwitch { key: "osd.inputMethod"; def: true }
             }
             SettingRow {
                 icon: "mic_off"; title: I18n.tr("Tắt / bật micro")
-                StyledSwitch { checked: Config.get("osd.mic", true); onToggled: Config.set("osd.mic", checked) }
+                CfgSwitch { key: "osd.mic"; def: true }
             }
         }
         ColumnLayout {
@@ -273,31 +273,31 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "desktop_access_disabled"; title: I18n.tr("Tắt màn hình sau"); description: I18n.tr("0 = không tắt")
-                ValueSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); value: Config.get("idle.screenOffMinutes", 10); onMoved: v => Config.set("idle.screenOffMinutes", Math.round(v)) }
+                CfgSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); key: "idle.screenOffMinutes"; def: 10 }
             }
             SettingRow {
                 icon: "brightness_low"; title: I18n.tr("Làm tối trước khi tắt màn hình hoặc khoá"); description: I18n.tr("0 = không làm tối")
-                ValueSlider { from: 0; to: 120; stepSize: 5; suffix: " s"; value: Config.get("idle.dimSeconds", 30); onMoved: v => Config.set("idle.dimSeconds", Math.round(v)) }
+                CfgSlider { from: 0; to: 120; stepSize: 5; suffix: " s"; key: "idle.dimSeconds"; def: 30 }
             }
             SettingRow {
                 icon: "bedtime"; title: I18n.tr("Tự ngủ sau"); description: I18n.tr("0 = không tự ngủ")
-                ValueSlider { from: 0; to: 180; stepSize: 5; suffix: I18n.tr(" phút"); value: Config.get("idle.suspendMinutes", 0); onMoved: v => Config.set("idle.suspendMinutes", Math.round(v)) }
+                CfgSlider { from: 0; to: 180; stepSize: 5; suffix: I18n.tr(" phút"); key: "idle.suspendMinutes"; def: 0 }
             }
             SettingRow {
                 icon: "lock_clock"; title: I18n.tr("Khoá màn hình khi rảnh"); description: I18n.tr("0 = không tự khoá")
-                ValueSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); value: Config.get("idle.lockMinutes", 0); onMoved: v => Config.set("idle.lockMinutes", Math.round(v)) }
+                CfgSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); key: "idle.lockMinutes"; def: 0 }
             }
             SettingRow {
                 icon: "lock"; title: I18n.tr("Khoá màn hình trước khi ngủ"); description: I18n.tr("Cả khi ngủ do gập máy, menu nguồn hay systemctl suspend")
-                StyledSwitch { checked: Config.get("idle.lockBeforeSleep", true); onToggled: Config.set("idle.lockBeforeSleep", checked) }
+                CfgSwitch { key: "idle.lockBeforeSleep"; def: true }
             }
             SettingRow {
                 icon: "play_circle"; title: I18n.tr("Không tắt màn hình khi phát media")
-                StyledSwitch { checked: Config.get("idle.inhibitWhenMedia", true); onToggled: Config.set("idle.inhibitWhenMedia", checked) }
+                CfgSwitch { key: "idle.inhibitWhenMedia"; def: true }
             }
             SettingRow {
                 icon: "power"; title: I18n.tr("Tự động tắt màn hình / ngủ")
-                StyledSwitch { checked: Config.get("idle.enabled", true); onToggled: Config.set("idle.enabled", checked) }
+                CfgSwitch { key: "idle.enabled"; def: true }
             }
             SettingRow {
                 visible: PowerProfile.available

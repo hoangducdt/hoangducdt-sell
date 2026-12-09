@@ -140,7 +140,7 @@ ColumnLayout {
     }
     SettingRow {
         icon: "key"; title: I18n.tr("Hỏi mã khi ghép đôi"); description: I18n.tr("Agent ghép đôi của shell (passkey / PIN). Tắt nếu dùng agent khác")
-        StyledSwitch { checked: Config.get("bluetooth.agent", true); onToggled: Config.set("bluetooth.agent", checked) }
+        CfgSwitch { key: "bluetooth.agent"; def: true }
     }
 
     StyledText { visible: page.paired.length > 0; text: I18n.tr("Thiết bị đã ghép"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }

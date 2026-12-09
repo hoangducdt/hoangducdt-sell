@@ -82,21 +82,21 @@ ColumnLayout {
             opacity: enabled ? 1 : 0.5
             icon: "terminal"; title: I18n.tr("Chế độ hệ thống (nâng cao)")
             description: I18n.tr("AI được đề xuất chạy lệnh shell bất kỳ trong thư mục làm việc. Mỗi lệnh chỉ chạy khi bạn bấm Chạy; lệnh có sudo mở trong terminal để bạn tự nhập mật khẩu; lệnh nguy hiểm được tô đỏ.")
-            StyledSwitch { checked: Config.get("ai.systemMode", false); onToggled: Config.set("ai.systemMode", checked) }
+            CfgSwitch { key: "ai.systemMode"; def: false }
         }
         SettingRow {
             icon: "history"; title: I18n.tr("Số tin nhắn gửi kèm"); description: I18n.tr("Ngữ cảnh gửi cho AI mỗi lần hỏi")
-            ValueSlider { from: 2; to: 50; stepSize: 1; value: Config.get("ai.historyMessages", 20); onMoved: v => Config.set("ai.historyMessages", Math.round(v)) }
+            CfgSlider { from: 2; to: 50; stepSize: 1; key: "ai.historyMessages"; def: 20 }
         }
         SettingRow {
             enabled: Ai.allowActions; opacity: enabled ? 1 : 0.5
             icon: "hourglass_bottom"; title: I18n.tr("Giới hạn thời gian một lệnh"); description: I18n.tr("Lệnh AI đề xuất chạy quá lâu thì bị dừng")
-            ValueSlider { from: 10; to: 600; stepSize: 10; suffix: " s"; value: Config.get("ai.commandTimeout", 120); onMoved: v => Config.set("ai.commandTimeout", Math.round(v)) }
+            CfgSlider { from: 10; to: 600; stepSize: 10; suffix: " s"; key: "ai.commandTimeout"; def: 120 }
         }
 
         SettingRow {
             icon: "width"; title: I18n.tr("Độ rộng panel AI")
-            ValueSlider { from: 380; to: 1000; stepSize: 10; suffix: " px"; value: Config.get("ai.panelWidth", 640); onMoved: v => Config.set("ai.panelWidth", Math.round(v)) }
+            CfgSlider { from: 380; to: 1000; stepSize: 10; suffix: " px"; key: "ai.panelWidth"; def: 640 }
         }
 
         SectionTitle { text: "Giọng nói (nút micro trong chat)" }
@@ -118,7 +118,7 @@ ColumnLayout {
         }
         SettingRow {
             icon: "send"; title: I18n.tr("Tự gửi sau khi nói xong")
-            StyledSwitch { checked: Config.get("ai.voice.autoSend", false); onToggled: Config.set("ai.voice.autoSend", checked) }
+            CfgSwitch { key: "ai.voice.autoSend"; def: false }
         }
         StyledText { visible: Voice.error !== ""; text: Voice.error; color: Theme.colors.m3error; size: "small"; Layout.fillWidth: true; wrapMode: Text.Wrap }
     }

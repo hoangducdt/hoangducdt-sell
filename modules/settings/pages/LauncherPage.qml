@@ -19,7 +19,7 @@ ColumnLayout {
     }
     SettingRow {
         icon: "width"; title: I18n.tr("Độ rộng")
-        ValueSlider { from: 480; to: 1100; stepSize: 10; suffix: " px"; value: Config.get("launcher.width", 680); onMoved: v => Config.set("launcher.width", Math.round(v)) }
+        CfgSlider { from: 480; to: 1100; stepSize: 10; suffix: " px"; key: "launcher.width"; def: 680 }
     }
     SettingRow {
         icon: "grid_view"; title: I18n.tr("Dạng hiển thị"); description: I18n.tr("Cũng đổi được bằng nút ở góc phải launcher")

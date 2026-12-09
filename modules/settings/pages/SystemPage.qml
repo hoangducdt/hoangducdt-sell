@@ -55,11 +55,11 @@ ColumnLayout {
             }
             SettingRow {
                 enabled: Updates.enabled; opacity: enabled ? 1 : 0.4; icon: "schedule"; title: I18n.tr("Kiểm tra mỗi")
-                ValueSlider { from: 1; to: 48; stepSize: 1; suffix: I18n.tr(" giờ"); value: Config.get("updates.intervalHours", 6); onMoved: v => Config.set("updates.intervalHours", Math.round(v)) }
+                CfgSlider { from: 1; to: 48; stepSize: 1; suffix: I18n.tr(" giờ"); key: "updates.intervalHours"; def: 6 }
             }
             SettingRow {
                 icon: "usb"; title: I18n.tr("Báo khi cắm ổ USB / thẻ nhớ"); description: I18n.tr("Thông báo có nút Mở; gắn, mở, tháo ổ ở Bảng hệ thống")
-                StyledSwitch { checked: Config.get("drives.notify", true); onToggled: Config.set("drives.notify", checked) }
+                CfgSwitch { key: "drives.notify"; def: true }
             }
             SettingRow {
                 icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")

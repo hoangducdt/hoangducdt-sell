@@ -49,14 +49,14 @@ ColumnLayout {
 
     SettingRow {
         icon: "lyrics"; title: I18n.tr("Lời bài hát"); description: I18n.tr("Tìm lời đồng bộ trên lrclib.net (chỉ gửi tên bài và nghệ sĩ)")
-        StyledSwitch { checked: Config.get("media.lyrics", true); onToggled: Config.set("media.lyrics", checked) }
+        CfgSwitch { key: "media.lyrics"; def: true }
     }
 
     SectionTitle { text: "Hiệu ứng âm thanh" }
     SettingRow {
         icon: "volume_up"; title: I18n.tr("Âm thanh giao diện"); description: I18n.tr("Tiếng click, bật/tắt, kết nối, thông báo")
         ValueSlider { from: 0; to: 100; stepSize: 5; decimals: 0; suffix: "%"; value: Config.get("sounds.volume", 0.5) * 100; onMoved: v => Config.set("sounds.volume", Math.round(v) / 100) }
-        StyledSwitch { checked: Config.get("sounds.enabled", true); onToggled: Config.set("sounds.enabled", checked) }
+        CfgSwitch { key: "sounds.enabled"; def: true }
     }
     SettingRow {
         icon: "library_music"; title: I18n.tr("Bộ âm thanh"); description: I18n.tr("Bấm để chọn và nghe thử")

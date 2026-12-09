@@ -273,12 +273,12 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "speed"; title: I18n.tr("Chế độ hiệu năng"); description: I18n.tr("Tắt bóng đổ, visualiser, video nền; animation nhanh hơn")
-                StyledSwitch { checked: Config.get("general.performance", false); onToggled: Config.set("general.performance", checked) }
+                CfgSwitch { key: "general.performance"; def: false }
             }
             SettingRow {
                 visible: Battery.present            // a laptop only
                 icon: "battery_saver"; title: I18n.tr("Tự bật khi chạy pin"); description: I18n.tr("Laptop rút sạc: chế độ hiệu năng tự bật, cắm sạc lại thì tắt")
-                StyledSwitch { checked: Config.get("general.performanceOnBattery", true); onToggled: Config.set("general.performanceOnBattery", checked) }
+                CfgSwitch { key: "general.performanceOnBattery"; def: true }
             }
         }
     }

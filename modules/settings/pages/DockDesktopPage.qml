@@ -20,7 +20,7 @@ ColumnLayout {
             ScreenScope { id: dsc; section: "dock" }
             SettingRow {
                 enabled: !dsc.scoped; opacity: enabled ? 1 : 0.4; icon: "dock_to_bottom"; title: I18n.tr("Hiện dock")
-                StyledSwitch { checked: Config.get("dock.enabled", true); onToggled: Config.set("dock.enabled", checked) }
+                CfgSwitch { key: "dock.enabled"; def: true }
             }
             SettingRow {
                 icon: "unfold_less"; title: I18n.tr("Tự ẩn"); description: I18n.tr("Hiện khi đưa chuột chạm mép màn hình; tắt = dock chiếm chỗ cố định")
@@ -111,7 +111,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "equalizer"; title: I18n.tr("Số cột sóng nhạc"); description: I18n.tr("Cava, cho widget và module sóng nhạc; nhiều cột tốn CPU hơn")
-                ValueSlider { from: 8; to: 256; stepSize: 4; value: Config.get("desktop.visualiser.bars", 220); onMoved: v => Config.set("desktop.visualiser.bars", Math.round(v)) }
+                CfgSlider { from: 8; to: 256; stepSize: 4; key: "desktop.visualiser.bars"; def: 220 }
             }
         }
         ColumnLayout {
@@ -120,12 +120,12 @@ ColumnLayout {
             SectionTitle { text: "Góc màn hình" }
             SettingRow {
                 icon: "rounded_corner"; title: I18n.tr("Bo góc màn hình")
-                ValueSlider { from: 0; to: 32; stepSize: 1; suffix: " px"; value: Config.get("screenCorners.radius", 16); onMoved: v => Config.set("screenCorners.radius", Math.round(v)) }
-                StyledSwitch { checked: Config.get("screenCorners.enabled", true); onToggled: Config.set("screenCorners.enabled", checked) }
+                CfgSlider { from: 0; to: 32; stepSize: 1; suffix: " px"; key: "screenCorners.radius"; def: 16 }
+                CfgSwitch { key: "screenCorners.enabled"; def: true }
             }
             SettingRow {
                 icon: "timer"; title: I18n.tr("Hot corner: giữ chuột trước khi kích hoạt")
-                ValueSlider { from: 0; to: 1000; stepSize: 25; suffix: " ms"; value: Config.get("hotCornersDelay", 150); onMoved: v => Config.set("hotCornersDelay", Math.round(v)) }
+                CfgSlider { from: 0; to: 1000; stepSize: 25; suffix: " ms"; key: "hotCornersDelay"; def: 150 }
             }
             Repeater {
                 model: [{ k: "topLeft", t: I18n.tr("Góc trên trái"), i: "north_west" }, { k: "topRight", t: I18n.tr("Góc trên phải"), i: "north_east" },

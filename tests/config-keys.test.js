@@ -32,6 +32,9 @@ const lit = s => { if (!/^("[^"]*"|'[^']*'|-?[\d.]+|true|false|null|\[[^()]*\]|\
 const str = s => /^"[^"]*"$/.test(s) ? s.slice(1, -1) : null;
 function getPath(o, p) { for (const k of p.split(".")) { if (o === null || typeof o !== "object" || !(k in o)) return undefined; o = o[k]; } return o; }
 
+// modules/settings/CfgSwitch.qml / CfgSlider.qml: they read and write their `key` (fallback `def`)
+const CFG_CTRL = /\bCfg(Switch|Slider) \{[^{}]*?\bkey: "([\w.]+)"; def: ([^;}]+)/g;
+
 function scan() {
     const reads = [];
     for (const f of qmlFiles(root)) {
@@ -44,6 +47,9 @@ function scan() {
             if (!key) continue;   // built at run time
             reads.push({ file: rel, key, fb, line: src.slice(0, m.index).split("\n").length });
         }
+        // Settings' bound controls: CfgSwitch / CfgSlider { …; key: <setting>; def: <fallback> }
+        for (const m of src.matchAll(CFG_CTRL))
+            reads.push({ file: rel, key: m[2], fb: m[3].trim(), line: src.slice(0, m.index).split("\n").length });
         // Settings' per-screen rows: ScreenScope { id: x; section: "dock" } … x.get("iconSize", 36)
         for (const sc of src.matchAll(/ScreenScope \{ id: (\w+); section: "(\w+)"/g))
             for (const m of src.matchAll(new RegExp("\\b" + sc[1] + "\\.get\\(", "g"))) {
@@ -87,6 +93,7 @@ function written() {
         const src = fs.readFileSync(f, "utf8");
         // ("a.b." + k: the whole a.b section)
         for (const m of src.matchAll(/Config\.set\("([\w.]+)"/g)) out.add(m[1].replace(/\.$/, ""));
+        for (const m of src.matchAll(CFG_CTRL)) out.add(m[2]);
         for (const m of src.matchAll(/Config\.setForScreen\("(\w+)", [^,]+, "([\w.]+)"/g)) out.add(m[1] + "." + m[2]);
         for (const sc of src.matchAll(/ScreenScope \{ id: (\w+); section: "(\w+)"/g))
             for (const m of src.matchAll(new RegExp("\\b" + sc[1] + "\\.put\\(\"([\\w.]+)\"", "g"))) out.add(sc[2] + "." + m[1]);

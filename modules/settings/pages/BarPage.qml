@@ -51,7 +51,7 @@ ColumnLayout {
     ScreenScope { id: sc; section: "bar" }
     SettingRow {
         enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "toolbar"; title: I18n.tr("Hiện bar")
-        StyledSwitch { checked: Config.get("bar.enabled", true); onToggled: Config.set("bar.enabled", checked) }
+        CfgSwitch { key: "bar.enabled"; def: true }
     }
     StyledText { text: I18n.tr("Kiểu giao diện"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     StyledText { text: I18n.tr("Style — hình dáng: bo góc, khoảng cách, bar nổi/dính mép, trong suốt"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
@@ -84,11 +84,11 @@ ColumnLayout {
     SettingRow {
         enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "ads_click"; title: I18n.tr("Rê chuột để mở panel")
         description: I18n.tr("Dừng chuột trên module là mở panel của nó (trừ tìm ứng dụng, lấy màu); rời khỏi module và panel thì tự đóng; bấm vào module để giữ panel mở")
-        StyledSwitch { checked: Config.get("bar.hoverOpen", true); onToggled: Config.set("bar.hoverOpen", checked) }
+        CfgSwitch { key: "bar.hoverOpen"; def: true }
     }
     SettingRow {
         enabled: !sc.scoped && Config.get("bar.hoverOpen", true); opacity: enabled ? 1 : 0.4; icon: "timer"; title: I18n.tr("Chờ trước khi mở panel")
-        ValueSlider { from: 0; to: 1000; stepSize: 20; suffix: " ms"; value: Config.get("bar.hoverOpenDelay", 220); onMoved: v => Config.set("bar.hoverOpenDelay", Math.round(v)) }
+        CfgSlider { from: 0; to: 1000; stepSize: 20; suffix: " ms"; key: "bar.hoverOpenDelay"; def: 220 }
     }
     StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     // the dock's edge: picking it swaps the bar and the dock

@@ -47,7 +47,7 @@ ColumnLayout {
     }
     SettingRow {
         icon: "update"; title: I18n.tr("Cập nhật mỗi")
-        ValueSlider { from: 5; to: 180; stepSize: 5; suffix: I18n.tr(" phút"); value: Config.get("weather.interval", 30); onMoved: v => Config.set("weather.interval", Math.round(v)) }
+        CfgSlider { from: 5; to: 180; stepSize: 5; suffix: I18n.tr(" phút"); key: "weather.interval"; def: 30 }
     }
 
     // replay buffer (5.42): gpu-screen-recorder only; saved from Quick settings, the bar chip or IPC

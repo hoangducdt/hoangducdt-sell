@@ -39,7 +39,7 @@ ColumnLayout {
 
     SettingRow {
         icon: "wallpaper"; title: I18n.tr("Hiện hình nền"); description: I18n.tr("Tắt: shell không vẽ hình nền (để một trình hình nền khác lo)")
-        StyledSwitch { checked: Config.get("wallpaper.enabled", true); onToggled: Config.set("wallpaper.enabled", checked) }
+        CfgSwitch { key: "wallpaper.enabled"; def: true }
     }
     SectionTitle { text: "Thư viện" }
     SettingRow {
@@ -57,12 +57,12 @@ ColumnLayout {
     }
     SettingRow {
         icon: "shuffle"; title: I18n.tr("Tự đổi hình nền"); description: I18n.tr("Ngẫu nhiên, không lặp lại cho tới khi hết vòng")
-        ValueSlider { from: 1; to: 240; stepSize: 1; suffix: I18n.tr(" phút"); value: Config.get("wallpaper.rotate.minutes", 30); onMoved: v => Config.set("wallpaper.rotate.minutes", Math.round(v)) }
-        StyledSwitch { checked: Config.get("wallpaper.rotate.enabled", false); onToggled: Config.set("wallpaper.rotate.enabled", checked) }
+        CfgSlider { from: 1; to: 240; stepSize: 1; suffix: I18n.tr(" phút"); key: "wallpaper.rotate.minutes"; def: 30 }
+        CfgSwitch { key: "wallpaper.rotate.enabled"; def: false }
     }
     SettingRow {
         icon: "blur_on"; title: I18n.tr("Thời gian chuyển"); description: I18n.tr("Crossfade giữa hai hình nền")
-        ValueSlider { from: 0; to: 2000; stepSize: 50; suffix: " ms"; value: Config.get("wallpaper.transition", 700); onMoved: v => Config.set("wallpaper.transition", Math.round(v)) }
+        CfgSlider { from: 0; to: 2000; stepSize: 50; suffix: " ms"; key: "wallpaper.transition"; def: 700 }
     }
 
     StyledText { text: I18n.tr("Hiệu ứng chuyển hình nền"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
@@ -149,11 +149,11 @@ ColumnLayout {
     SectionTitle { text: "Video" }
     SettingRow {
         icon: "movie"; title: I18n.tr("Hình nền video")
-        StyledSwitch { checked: Config.get("wallpaper.video.enabled", true); onToggled: Config.set("wallpaper.video.enabled", checked) }
+        CfgSwitch { key: "wallpaper.video.enabled"; def: true }
     }
     SettingRow {
         icon: "volume_off"; title: I18n.tr("Tắt tiếng video nền")
-        StyledSwitch { checked: Config.get("wallpaper.video.muted", true); onToggled: Config.set("wallpaper.video.muted", checked) }
+        CfgSwitch { key: "wallpaper.video.muted"; def: true }
     }
     SettingRow {
         icon: "play_circle"; title: I18n.tr("Trình phát"); description: I18n.tr("mpvpaper mượt hơn và tự dừng khi bị che; Qt cho phép crossfade")
@@ -228,6 +228,6 @@ ColumnLayout {
     }
     SettingRow {
         icon: "gradient"; title: I18n.tr("Nền mờ khi mở overview niri"); description: I18n.tr("Cần include niri/sell.kdl (layer-rule)")
-        StyledSwitch { checked: Config.get("wallpaper.backdrop", true); onToggled: Config.set("wallpaper.backdrop", checked) }
+        CfgSwitch { key: "wallpaper.backdrop"; def: true }
     }
 }
