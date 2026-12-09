@@ -50,3 +50,5 @@ nautilus                  # hộp chọn tệp của portal
 xwayland-satellite        # ứng dụng X11
 zenity
 socat
+tela-circle-icon-theme-standard   # bộ icon mặc định (Tela-circle-dark; lib/syslook.js DEFAULT_ICONS)
+tela-circle-icon-theme-dracula    # bộ icon phụ mặc định (Tela-circle-dracula)

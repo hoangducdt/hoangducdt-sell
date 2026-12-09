@@ -64,3 +64,22 @@ test("usableFonts: drops bitmap (.pcf), PostScript symbol/dingbat and icon fonts
     assert.deepEqual(L.usableFonts(["Inter", "cursor.pcf", "D050000L", "Material Symbols Rounded", "Noto Color Emoji", "Symbols Nerd Font", "JetBrains Mono", "Inter"]),
         ["Inter", "JetBrains Mono"]);
 });
+
+// Default icons (the Tela circle set the shell is made with; packages/required.txt): applied once, on a
+// system still on a stock theme, only when the user never picked icons in the shell
+test("defaultIcons: applies once, never over a choice", () => {
+  const all = ["Adwaita", "hicolor", "Tela-circle-dark", "Tela-circle-dracula"];
+  assert.deepEqual(L.DEFAULT_ICONS, { primary: "Tela-circle-dark", secondary: "Tela-circle-dracula" });
+  assert.deepEqual(L.defaultIcons(undefined, "Adwaita", all), { primary: "Tela-circle-dark", secondary: "Tela-circle-dracula" });
+  assert.deepEqual(L.defaultIcons(undefined, "", all), { primary: "Tela-circle-dark", secondary: "Tela-circle-dracula" });
+  assert.equal(L.defaultIcons("", "Adwaita", all), null);                 // picked in the shell (even "follow system")
+  assert.equal(L.defaultIcons(undefined, "Papirus-Dark", all), null);      // the system already has a choice
+  assert.equal(L.defaultIcons(undefined, "Adwaita", ["Adwaita"]), null);   // not installed
+  assert.deepEqual(L.defaultIcons(undefined, "hicolor", ["Tela-circle-dark"]), { primary: "Tela-circle-dark", secondary: "" });
+});
+
+test("default icon packages are required", () => {
+  const req = require("fs").readFileSync(require("path").join(__dirname, "../packages/required.txt"), "utf8");
+  assert.match(req, /^tela-circle-icon-theme-standard\b/m);
+  assert.match(req, /^tela-circle-icon-theme-dracula\b/m);
+});

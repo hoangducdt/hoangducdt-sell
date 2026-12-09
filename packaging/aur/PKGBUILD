@@ -58,6 +58,8 @@ depends=(
     'xwayland-satellite'
     'zenity'
     'socat'
+    'tela-circle-icon-theme-standard'
+    'tela-circle-icon-theme-dracula'
 )
 optdepends=(
     'mpvpaper: video wallpapers (CachyOS repo, or the AUR on Arch)'

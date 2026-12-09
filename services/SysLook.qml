@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import "../lib/syslook.js" as L
+import "../lib/merge.js" as Merge
 import "../lib/proc.js" as Proc
 
 // System appearance outside the shell: GTK theme, colour scheme, icon/cursor themes, fonts
@@ -38,6 +39,27 @@ Singleton {
         } else set("icon-theme", name);
     }
     Process { id: wrapProc }
+    // Default icons (lib/syslook.js defaultIcons): once per start, while the user never picked icons in
+    // the shell; setIcons writes the choice, so after that this never runs again. Apps that are open
+    // follow gsettings at once; the shell's own icons need a restart (scripts/run.sh QS_ICON_THEME).
+    readonly property bool wantDefaultIcons: Config.loadedOk && Merge.getPath(Config.user, "look.iconPrimary", undefined) === undefined
+    property bool defaultsChecked: false
+    function checkDefaultIcons(): void {
+        if (wantDefaultIcons && !defaultsChecked) { defaultsChecked = true; defaultsProc.running = true; }
+    }
+    onWantDefaultIconsChanged: checkDefaultIcons()
+    Component.onCompleted: checkDefaultIcons()
+    Process {
+        id: defaultsProc
+        command: ["sh", "-c", 'printf "now\\t%s\\n" "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)"; "$1"', "sh", Quickshell.shellDir + "/scripts/sys-look.sh"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const line = text.split("\n").find(l => l.startsWith("now\t")) ?? "now\t";
+                const d = L.defaultIcons(Merge.getPath(Config.user, "look.iconPrimary", undefined), L.unquote(line.slice(4)), L.parseLook(text).icon);
+                if (d) root.setIcons(d.primary, d.secondary);
+            }
+        }
+    }
     // cursor themes: their real cursors as pictures (scripts/cursor-samples.py, cached)
     property var cursorSamples: ({})   // theme → { pointer, hand, text, busy: png }
     Process {
