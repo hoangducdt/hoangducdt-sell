@@ -197,6 +197,7 @@
 - [x] `5.53` 整体开关大型功能（AI、仪表板、快捷工具、快捷键一览）：关闭 = 不创建 — 测量等待审计 5（2026-12-06）→ `docs/5.53-feature-toggles.md`
 - [x] `5.54` 专注模式：勿扰 + 隐藏 bar/dock + 番茄钟，关闭时恢复，与游戏模式相互交接——真机未验证（2026-12-09）→ `docs/5.54-focus-mode.md`
 - [x] `5.55` 自动游戏模式（全屏 / 应用列表），只关闭自己开启的，用户刚关闭后不会再次开启——真机未验证（2026-12-09）→ `docs/5.55-auto-game-mode.md`
+- [x] `5.56` 启动器 `>` 中的命令面板：15 个 niri 操作（固定列表，附快捷键）+ 所有设置项——真机未验证（2026-12-09）→ `docs/5.56-command-palette.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`

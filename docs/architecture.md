@@ -20,7 +20,7 @@ mindmap
     modules/
       bar · dock · corners – bar có mô-đun lệnh tuỳ biến · đồng hồ thế giới
       dashboard · media · network
-      launcher – dịch nhanh qua AI · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
+      launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · osd · tray · outside – bấm màn khác → đóng
       lock · session · polkit
       desktop · widgets · wallpaper · background

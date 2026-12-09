@@ -20,7 +20,7 @@ mindmap
     modules/
       bar · dock · corners – bar 有自定义命令模块 · 世界时钟
       dashboard · media · network
-      launcher – AI 快速翻译 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
+      launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
       notifications · osd · tray · outside – 点击其他显示器 → 关闭
       lock · session · polkit
       desktop · widgets · wallpaper · background

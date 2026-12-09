@@ -20,7 +20,7 @@ mindmap
     modules/
       bar · dock · corners – bar has custom command modules · world clock
       dashboard · media · network
-      launcher – quick AI translate · switcher · quickactions – timer + Pomodoro + source time, notes with checkboxes, QR code
+      launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + source time, notes with checkboxes, QR code
       notifications · osd · tray · outside – click another monitor → close
       lock · session · polkit
       desktop · widgets · wallpaper · background

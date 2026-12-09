@@ -30,7 +30,6 @@
 ## 3. Quickshell UI (Shell UI & Modules)
 
 - (Round of 2026-12-09: comparison with other Wayland shells + vote by 4 sub-agents; work in the order below.)
-- [ ] `5.56` Command palette: shell actions, niri, Settings pages in the launcher → `docs/5.56-command-palette.md`
 - [ ] `5.57` Clipboard: skip passwords + pin entries → `docs/5.57-clipboard-secrets-pin.md`
 - [ ] `5.58` Notifications: reply directly inside the notification → `docs/5.58-notif-inline-reply.md`
 - [ ] `5.59` Accessibility: reduce motion + high contrast → `docs/5.59-reduce-motion-contrast.md`

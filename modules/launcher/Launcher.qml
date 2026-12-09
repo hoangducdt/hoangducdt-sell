@@ -15,6 +15,9 @@ import "../../lib/wallpaper.js" as W
 import "../../lib/recentfiles.js" as Rf
 import "../../lib/translate.js" as Tr
 import "../../lib/ai.js" as A
+import "../../lib/binds.js" as Binds
+import "../../lib/kdl.js" as Kdl
+import "../../lib/settingsindex.js" as SI
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
 // ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
@@ -105,7 +108,20 @@ PanelWindow {
         for (const f of ["pills", "sliding", "numbers", "dots", "pacman", "morph", "trace"])
             list.push({ title: "Workspace: " + f, subtitle: I18n.tr("Kiểu hiển thị workspace"), icon: "view_week",
                         run: () => Config.set("bar.workspaces.face", f) });
-        return list;
+        return list.concat(paletteRows);
+    }
+    // command palette (5.56): niri actions (a fixed list, lib/launcher.js NIRI_ACTIONS — with the key
+    // bound to each) and every Settings row (lib/settingsindex.js → opens Settings searching it).
+    // Re-read only when the niri config text changes, not per keystroke.
+    readonly property var paletteRows: {
+        const binds = Binds.listBinds(NiriConf.sellKdl, Kdl.parse).concat(Binds.listBinds(NiriConf.userKdl, Kdl.parse));
+        const rows = L.NIRI_ACTIONS.map(a => {
+            const key = L.bindKeyFor(binds, a.action);
+            return { title: I18n.tr(Binds.NIRI[a.action]), subtitle: "niri" + (key ? "  ·  " + key : ""), icon: a.icon, run: () => Niri.action(a.action) };
+        });
+        for (const r of L.paletteSettings(SI.ENTRIES, x => I18n.tr(x)))
+            rows.push({ title: r.title, subtitle: r.subtitle, icon: r.icon, run: () => { ShellState.settingsQuery = r.query; ShellState.settingsOpen = true; } });
+        return rows;
     }
 
     readonly property var results: {

@@ -197,6 +197,7 @@
 - [x] `5.53` Bật/tắt nguyên tính năng lớn (AI, Bảng điều khiển, Công cụ nhanh, Bảng phím tắt): tắt = không tạo — số đo chờ audit 5 (2026-12-06) → `docs/5.53-feature-toggles.md`
 - [x] `5.54` Chế độ Tập trung: Không làm phiền + ẩn bar/dock + Pomodoro, trả lại khi tắt, nhường nhau với chế độ game — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.54-focus-mode.md`
 - [x] `5.55` Tự bật chế độ game (toàn màn hình / danh sách app), chỉ tắt cái nó bật, không bật lại khi người dùng vừa tắt — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.55-auto-game-mode.md`
+- [x] `5.56` Bảng lệnh trong launcher `>`: 15 hành động niri (danh sách trắng, kèm phím) + mọi mục Cài đặt — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.56-command-palette.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`
