@@ -30,6 +30,8 @@ PanelWindow {
     WlrLayershell.namespace: "sell-notifications"
     WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
     exclusionMode: ExclusionMode.Ignore
+    // the keyboard only when a popup has a reply field, and only once clicked (5.58)
+    WlrLayershell.keyboardFocus: Notifs.toasts.some(n => n.hasInlineReply) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Attached to a corner (or the top/bottom centre) of the screen: notifications.position. A
     // full-screen window like the other drawers, so the panel joins the bar the same way (frame

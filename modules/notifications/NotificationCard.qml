@@ -18,6 +18,14 @@ StyledRect {
     readonly property string appLabel: Notifs.nameOf(modelData.appName, modelData.desktopEntry)
     readonly property string iconSrc: Notifs.iconOf(modelData.image, modelData.appIcon, modelData.desktopEntry)
     property bool hovered: hover.hovered
+    // inline reply (5.58): typed → the popup stays; sent only to this notification, never logged
+    readonly property bool replying: reply.activeFocus || reply.text !== ""
+    function sendReply(): void {
+        const t = reply.text.trim();
+        if (!t || !root.modelData.hasInlineReply) return;
+        root.modelData.sendInlineReply(t);
+        reply.text = "";
+    }
 
     implicitWidth: 400
     implicitHeight: content.implicitHeight + Theme.padding.large * 2
@@ -78,7 +86,7 @@ StyledRect {
 
     readonly property int lifetime: Notifs.timeoutFor(modelData)
     Timer {
-        running: root.lifetime > 0 && !root.hovered
+        running: root.lifetime > 0 && !root.hovered && !root.replying
         interval: root.lifetime
         onTriggered: Notifs.expireToast(root.modelData)
     }
@@ -184,6 +192,50 @@ StyledRect {
                         onActivated: parent.modelData.invoke()
                     }
                 }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            visible: root.modelData.hasInlineReply
+            spacing: Theme.spacing.small
+
+            StyledRect {
+                Layout.fillWidth: true
+                implicitHeight: 36
+                radius: Theme.rounding.full
+                color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
+                border.width: reply.activeFocus ? 2 : 0
+                border.color: Theme.colors.m3primary
+
+                TextInput {
+                    id: reply
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.padding.large
+                    anchors.rightMargin: Theme.padding.large
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: Theme.colors.m3onSurface
+                    selectionColor: Theme.colors.m3primary
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize.normal
+                    clip: true
+                    onAccepted: root.sendReply()
+                    Keys.onEscapePressed: { text = ""; focus = false; }
+                }
+                StyledText {
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.padding.large
+                    verticalAlignment: Text.AlignVCenter
+                    visible: reply.text === "" && !reply.activeFocus
+                    text: root.modelData.inlineReplyPlaceholder || I18n.tr("Trả lời…")
+                    color: Theme.colors.m3outline
+                    elide: Text.ElideRight
+                }
+            }
+            IconButton {
+                icon: "send"
+                disabled: reply.text.trim() === ""
+                onClicked: root.sendReply()
             }
         }
     }

@@ -199,6 +199,7 @@
 - [x] `5.55` Auto game mode (fullscreen / app list), turns off only what it turned on, not again right after the user turned it off — real machine not verified (2026-12-09) → `docs/5.55-auto-game-mode.md`
 - [x] `5.56` Command palette in the launcher `>`: 15 niri actions (fixed list, with their keys) + every Settings row — real machine not verified (2026-12-09) → `docs/5.56-command-palette.md`
 - [x] `5.57` Clipboard: the watcher skips what a password manager marks (`CLIPBOARD_STATE=sensitive`) + pinned texts (`Ctrl+P`, 0600 file) — real machine not verified (2026-12-09) → `docs/5.57-clipboard-secrets-pin.md`
+- [x] `5.58` Notifications: reply right on the popup (inline reply), the popup stays while typing — real machine not verified (2026-12-09) → `docs/5.58-notif-inline-reply.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`
