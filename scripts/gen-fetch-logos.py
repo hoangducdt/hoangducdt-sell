@@ -11,6 +11,7 @@ one, an APNG not at all (kitty 0.51, checked 2026-12-06). GIF alpha is on/off, s
 see-through: the dim tones are solid colours mixed with the surface colour.
 """
 import base64
+import fcntl
 import math
 import os
 import shutil
@@ -156,6 +157,10 @@ def main():
         logos[name] = brand(uri)
     key = " ".join([VERSION, p, s, t, bg, *sorted(logos)]).lower()
     stamp = os.path.join(out, ".colors")
+    # one run at a time per folder (a shell reloading while its run still draws, a second shell): two
+    # runs wrote the same partial file and one magick failed. The second waits, then finds them made.
+    lock = open(os.path.join(out, ".lock"), "a")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     try:
         with open(stamp) as fh:
             if fh.read().strip() == key and all(os.path.exists(os.path.join(out, n + ".gif")) for n in logos):
@@ -175,11 +180,15 @@ def main():
                     fh.write(svg(draw(i / N, p, s, t, bg)))
                 frames.append(f)
             dst = os.path.join(out, name + ".gif")
-            part = dst + ".part.gif"
+            part = dst + f".{os.getpid()}.part.gif"
             # (+dither: a dithered gradient crawls from frame to frame)
-            subprocess.run([magick, "-background", "none", "-delay", f"1x{FPS}", "-dispose", "Background",
-                            *frames, "+dither", "-loop", "0", part], check=True)
-            os.replace(part, dst)
+            try:
+                subprocess.run([magick, "-background", "none", "-delay", f"1x{FPS}", "-dispose", "Background",
+                                *frames, "+dither", "-loop", "0", part], check=True)
+                os.replace(part, dst)
+            finally:
+                if os.path.exists(part):
+                    os.remove(part)
     with open(stamp, "w") as fh:
         fh.write(key + "\n")
     print("wrote", len(logos), "logos to", out)

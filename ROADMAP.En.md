@@ -29,8 +29,7 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- [ ] `5.64` `LOW` The logo "orbit" animation cannot be created (`magick` code 1) → `docs/5.64-orbit-logo-magick.md`
-- *(done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.63`, verified on the real machine 2026-12-09)*
+- *(done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.64`, verified on the real machine 2026-12-09)*
 
 ## 4. Optimization & pre-release verification
 
