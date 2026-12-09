@@ -70,7 +70,7 @@ PanelWindow {
             }
             Repeater {
                 model: win.item?.windows ?? []
-                MenuItem {
+                MenuRow {
                     required property var modelData
                     icon: modelData.is_focused ? "radio_button_checked" : "web_asset"
                     label: modelData.title || modelData.app_id
@@ -78,51 +78,29 @@ PanelWindow {
                 }
             }
             Rectangle { visible: (win.item?.windows.length ?? 0) > 0; Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; implicitHeight: 1; color: Theme.colors.m3outlineVariant }
-            MenuItem {
+            MenuRow {
                 icon: "add"; label: I18n.tr("Cửa sổ mới")
                 onActivated: win.act(() => { if (win.entry) Apps.exec(win.entry, null); else Quickshell.execDetached({ command: [win.item.appId], environment: LoginEnv.delta }); })
             }
             Repeater {
                 // Desktop actions (e.g. "New private window")
                 model: win.entry?.actions ?? []
-                MenuItem {
+                MenuRow {
                     required property var modelData
                     icon: "bolt"; label: modelData.name
                     onActivated: win.act(() => Apps.exec(win.entry, modelData))
                 }
             }
-            MenuItem {
+            MenuRow {
                 icon: win.pinned ? "keep_off" : "keep"; label: win.pinned ? I18n.tr("Bỏ ghim khỏi dock") : I18n.tr("Ghim vào dock")
                 onActivated: win.act(() => Config.setForScreen("dock", win.pinScreen, "pinned", D.togglePin(win.pinnedList, win.item.appId)))
             }
-            MenuItem {
+            MenuRow {
                 visible: (win.item?.windows.length ?? 0) > 0
                 icon: "close"; label: (win.item?.windows.length ?? 0) > 1 ? I18n.tr("Đóng tất cả cửa sổ") : I18n.tr("Đóng cửa sổ")
                 danger: true
                 onActivated: win.act(() => { for (const w of win.item.windows) Niri.action("close-window", "--id", String(w.id)); })
             }
         }
-    }
-
-    component MenuItem: StyledRect {
-        id: mi
-        property string icon
-        property string label
-        property bool danger: false
-        signal activated
-        Layout.fillWidth: true
-        implicitHeight: 34
-        radius: Theme.rounding.normal
-        color: hov.hovered ? Qt.alpha(danger ? Theme.colors.m3error : Theme.colors.m3primary, 0.14) : "transparent"
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: Theme.padding.normal
-            anchors.rightMargin: Theme.padding.normal
-            spacing: Theme.spacing.normal
-            MaterialIcon { icon: mi.icon; font.pixelSize: 18; color: mi.danger ? Theme.colors.m3error : Theme.colors.m3primary }
-            StyledText { Layout.fillWidth: true; text: mi.label; elide: Text.ElideRight; color: mi.danger ? Theme.colors.m3error : Theme.colors.m3onSurface }
-        }
-        HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: { Sounds.play("tick"); mi.activated(); } }
     }
 }

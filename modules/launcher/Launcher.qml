@@ -461,15 +461,15 @@ DrawerWindow {
                         StyledText { Layout.fillWidth: true; text: appMenu.e?.name ?? ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
                         IconButton { icon: "close"; padding: 2; onClicked: win.menuEntry = null }
                     }
-                    MenuRow { icon: "push_pin"; label: Apps.pinned.indexOf(appMenu.e?.id) >= 0 ? I18n.tr("Bỏ ghim khỏi launcher") : I18n.tr("Ghim vào launcher"); onPicked: { Apps.togglePin(appMenu.e.id); win.menuEntry = null; } }
-                    MenuRow { icon: "dock_to_bottom"; label: appMenu.inDock ? I18n.tr("Bỏ khỏi dock") : I18n.tr("Ghim vào dock"); onPicked: { Config.set("dock.pinned", L.togglePin(Config.get("dock.pinned", []), appMenu.dockId)); win.menuEntry = null; } }
+                    MenuRow { icon: "push_pin"; label: Apps.pinned.indexOf(appMenu.e?.id) >= 0 ? I18n.tr("Bỏ ghim khỏi launcher") : I18n.tr("Ghim vào launcher"); onActivated: { Apps.togglePin(appMenu.e.id); win.menuEntry = null; } }
+                    MenuRow { icon: "dock_to_bottom"; label: appMenu.inDock ? I18n.tr("Bỏ khỏi dock") : I18n.tr("Ghim vào dock"); onActivated: { Config.set("dock.pinned", L.togglePin(Config.get("dock.pinned", []), appMenu.dockId)); win.menuEntry = null; } }
                     Repeater {
                         model: appMenu.e?.actions ?? []
                         MenuRow {
                             required property var modelData
                             icon: "arrow_right"
                             label: modelData.name
-                            onPicked: { const en = appMenu.e; win.close(); Apps.runAction(en, modelData); }
+                            onActivated: { const en = appMenu.e; win.close(); Apps.runAction(en, modelData); }
                         }
                     }
                 }

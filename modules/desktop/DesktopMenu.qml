@@ -78,22 +78,11 @@ Scope {
                         { i: "settings", t: "Settings", f: () => { ShellState.settingsOpen = true; } },
                         { i: "refresh", t: I18n.tr("Tải lại shell"), f: () => Quickshell.reload(false) }
                     ]
-                    StyledRect {
-                        id: mi
+                    MenuRow {
                         required property var modelData
-                        Layout.fillWidth: true
-                        implicitHeight: 34
-                        radius: Theme.rounding.normal
-                        color: hov.hovered ? Qt.alpha(Theme.colors.m3primary, 0.14) : "transparent"
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: Theme.padding.normal
-                            spacing: Theme.spacing.normal
-                            MaterialIcon { icon: mi.modelData.i; font.pixelSize: 18; color: Theme.colors.m3primary }
-                            StyledText { Layout.fillWidth: true; text: mi.modelData.t }
-                        }
-                        HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: { Sounds.play("tick"); win.act(mi.modelData.f); } }
+                        icon: modelData.i
+                        label: modelData.t
+                        onActivated: win.act(modelData.f)
                     }
                 }
             }

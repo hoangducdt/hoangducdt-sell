@@ -179,7 +179,8 @@ PanelWindow {
             MenuRow {
                 visible: root.stack.length > 0
                 label: I18n.tr("Quay lại")
-                leading: "arrow_back"
+                icon: "arrow_back"
+                caps: true
                 onActivated: root.stack = root.stack.slice(0, -1)
             }
             Repeater {
@@ -210,6 +211,7 @@ PanelWindow {
                         check: entry.modelData.buttonType === QsMenuButtonType.None ? -1 : entry.modelData.checkState === Qt.Checked ? 1 : 0
                         radio: entry.modelData.buttonType === QsMenuButtonType.RadioButton
                         more: entry.modelData.hasChildren
+                        caps: true
                         onActivated: {
                             if (!entry.modelData.enabled) return;
                             if (entry.modelData.hasChildren) { root.stack = root.stack.concat([entry.modelData]); return; }
@@ -220,57 +222,5 @@ PanelWindow {
                 }
             }
         }
-    }
-
-    component MenuRow: Item {
-        id: r
-        property string label
-        property string iconSource: ""
-        property string leading: ""
-        property bool dim: false
-        property int check: -1
-        property bool radio: false
-        property bool more: false
-        signal activated
-        implicitHeight: 34
-        implicitWidth: rowL.implicitWidth + Theme.padding.normal * 2
-        Layout.fillWidth: true
-
-        StyledRect {
-            anchors.fill: parent
-            radius: Theme.rounding.normal
-            color: hover.hovered && !r.dim ? Qt.alpha(Theme.colors.m3primary, 0.14) : "transparent"
-        }
-        RowLayout {
-            id: rowL
-            anchors.fill: parent
-            anchors.leftMargin: Theme.padding.normal
-            anchors.rightMargin: Theme.padding.normal
-            spacing: Theme.spacing.normal
-            MaterialIcon {
-                visible: r.check >= 0 || r.leading !== ""
-                icon: r.leading !== "" ? r.leading : r.radio ? (r.check === 1 ? "radio_button_checked" : "radio_button_unchecked")
-                    : (r.check === 1 ? "check_box" : "check_box_outline_blank")
-                font.pixelSize: 16
-                color: Theme.colors.m3primary
-            }
-            IconImage {
-                visible: r.iconSource !== "" && r.check < 0 && r.leading === ""
-                implicitSize: 16
-                source: r.iconSource
-            }
-            StyledText {
-                Layout.fillWidth: true
-                text: r.label.replace(/_(?=\S)/g, "").toUpperCase()   // strip mnemonics
-                font.letterSpacing: 1.2
-                font.weight: Font.DemiBold
-                size: "small"
-                color: r.dim ? Theme.colors.m3outline : Theme.colors.m3onSurface
-                elide: Text.ElideRight
-            }
-            MaterialIcon { visible: r.more; icon: "chevron_right"; font.pixelSize: 16; color: Theme.colors.m3onSurfaceVariant }
-        }
-        HoverHandler { id: hover; cursorShape: r.dim ? Qt.ArrowCursor : Qt.PointingHandCursor }
-        TapHandler { onTapped: { Sounds.play("tick"); r.activated(); } }
     }
 }
