@@ -131,6 +131,9 @@ function scratch() {
 function cleanEnv(extra) {
     const e = { ...process.env, ...(extra || {}) };
     for (const k of Object.keys(e)) if (/^GIT_(AUTHOR|COMMITTER)_|^GIT_CONFIG_/.test(k) && !(extra && k in extra)) delete e[k];
+    // (the machine's own git config stays out: a cloud machine signs every commit with Claude's key)
+    if (!(extra && "GIT_CONFIG_GLOBAL" in extra)) e.GIT_CONFIG_GLOBAL = "/dev/null";
+    if (!(extra && "GIT_CONFIG_SYSTEM" in extra)) e.GIT_CONFIG_SYSTEM = "/dev/null";
     return e;
 }
 const sh = (d, script, env) => spawnSync("bash", ["-c", script], { cwd: d, encoding: "utf8", env: cleanEnv(env) });
@@ -325,4 +328,68 @@ test("the target repo: GIT_DIR=, env -C, a variable set earlier in the line, $HO
     assert.deepEqual(dirs('D=/b; git -C "${D}/r" commit -m x'), ["commit /b/r"]);
     assert.deepEqual(dirs("cd $HOME/r && git commit -m x"), ["commit " + path.join(process.env.HOME, "r")]);
     assert.deepEqual(dirs("cd $NOPE_UNSET_X && git commit -m x").map(s => s.includes("$")), [true]);
+});
+
+// A cloud session's machine signs every commit with Claude's own SSH key (commit.gpgsign true,
+// user.signingkey under /home/claude/, gpg.ssh.program /tmp/code-sign): a commit carrying that
+// signature is Claude's, whoever it is "by". SessionStart turns signing off in the repo; the
+// git hooks refuse a commit signed that way; Claude does not change signing settings (2026-12-09).
+test("Claude's signing key: recognised by its path / program, not a person's own key", () => {
+    assert.equal(G.isCloudSigning({ key: "/home/claude/.ssh/commit_signing_key.pub", program: "/tmp/code-sign" }), true);
+    assert.equal(G.isCloudSigning({ key: "/x/home/claude/.ssh/id.pub", program: "" }), true);
+    assert.equal(G.isCloudSigning({ key: "", program: "/tmp/code-sign" }), true);
+    assert.equal(G.isCloudSigning({ key: "~/.ssh/id_ed25519.pub", program: "" }), false);
+    assert.equal(G.isCloudSigning({ key: "ABCDEF0123456789", program: "/usr/bin/gpg" }), false);
+    assert.equal(G.isCloudSigning({}), false);
+});
+
+test("PreToolUse: Claude does not change commit signing (gpgsign, signing key, program)", () => {
+    for (const c of ["git config commit.gpgsign true", "git config --global commit.gpgsign true", "git config user.signingkey /k.pub",
+        "git config gpg.ssh.program /tmp/code-sign", "git config gpg.format ssh", "git -c commit.gpgsign=true commit -m x", "git config tag.gpgsign true"])
+        assert.match(G.forbidden(c), /ký|sign/i, c);
+    for (const c of ["git config --get commit.gpgsign", "git config --show-origin --get-regexp gpg", "git log --show-signature"])
+        assert.equal(G.forbidden(c), "", c);
+});
+
+function cloudSigner(d) {
+    const home = path.join(d, ".fake", "home", "claude", ".ssh");
+    fs.mkdirSync(home, { recursive: true });
+    fs.writeFileSync(path.join(home, "commit_signing_key.pub"), "");
+    const prog = path.join(d, ".fake", "code-sign");
+    fs.writeFileSync(prog, '#!/bin/sh\nfor a; do f=$a; done\nprintf -- "-----BEGIN SSH SIGNATURE-----\\nU1NIU0lH\\n-----END SSH SIGNATURE-----\\n" > "$f.sig"\n', { mode: 0o755 });
+    return { key: path.join(home, "commit_signing_key.pub"), prog };
+}
+
+test("git hooks: a commit signed with Claude's key is refused; SessionStart turns that signing off", () => {
+    const d = scratch();
+    const saved = [process.env.GIT_CONFIG_GLOBAL, process.env.GIT_CONFIG_SYSTEM];
+    process.env.GIT_CONFIG_GLOBAL = process.env.GIT_CONFIG_SYSTEM = "/dev/null";   // (G.* in-process: not the machine's config)
+    try {
+        const g = s => sh(d, s);
+        fs.writeFileSync(path.join(d, ".git", "info", "exclude"), ".fake/\n");
+        const s = cloudSigner(d);
+        g(`git config gpg.format ssh && git config gpg.ssh.program ${s.prog} && git config user.signingkey ${s.key} && git config commit.gpgsign true`);
+        const r = g("git commit -q --allow-empty -m signed");
+        assert.notEqual(r.status, 0, "signed by Claude's key: " + r.stderr);
+        assert.match(r.stderr, /git-guard/);
+        assert.equal(commits(d), 0);
+        // explicit -S with signing off in config: still refused
+        g("git config commit.gpgsign false");
+        assert.notEqual(g("git commit -q -S --allow-empty -m s2").status, 0, "-S");
+        assert.equal(g("git commit -q --allow-empty -m plain").status, 0, "unsigned goes");
+        // SessionStart: signing on again → turned off in the repo (the machine's global config untouched)
+        g("git config commit.gpgsign true && git config tag.gpgsign true");
+        assert.equal(G.ensureNoCloudSign(d) !== "", true);
+        assert.equal(g("git config --local --type=bool commit.gpgsign").stdout.trim(), "false");
+        assert.equal(g("git config --local --type=bool tag.gpgsign").stdout.trim(), "false");
+        assert.equal(g("git commit -q --allow-empty -m after").status, 0, "after SessionStart");
+        assert.equal(G.ensureNoCloudSign(d), "", "second run: nothing to do");
+        // a person's own key: left alone
+        g("git config --unset gpg.ssh.program && git config user.signingkey ~/.ssh/id_ed25519.pub && git config commit.gpgsign true");
+        assert.equal(G.ensureNoCloudSign(d), "");
+        assert.equal(g("git config --local --type=bool commit.gpgsign").stdout.trim(), "true");
+    } finally {
+        for (const [k, v] of [["GIT_CONFIG_GLOBAL", saved[0]], ["GIT_CONFIG_SYSTEM", saved[1]]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+        fs.rmSync(d, { recursive: true, force: true });
+    }
 });

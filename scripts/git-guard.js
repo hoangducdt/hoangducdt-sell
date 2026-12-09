@@ -44,6 +44,18 @@ const emailWhy = (e, where) => `Email git${where || ""} "${e}" là địa chỉ 
 
 const path = require("node:path");
 
+// Commit signing by the cloud machine: it signs every commit with Claude's own SSH key
+// (user.signingkey under /home/claude/, gpg.ssh.program /tmp/code-sign) — a commit carrying that
+// signature is Claude's whoever it is "by", and a Stop hook of the cloud harness then asks to
+// re-author it as Claude. SessionStart turns that signing off in the repo, the git hooks refuse a
+// commit signed that way, and Claude never changes signing settings (a person's own key: left alone).
+function isCloudSigning(cfg) {
+    const c = cfg || {};
+    return /(^|\/)home\/claude\//.test(String(c.key || "")) || /(^|\/)code-sign$/.test(String(c.program || ""));
+}
+const SIGN_KEY = /^(commit\.gpgsign|tag\.gpgsign|user\.signingkey|gpg\..+)$/i, SIGN_SET = /^(commit\.gpgsign|tag\.gpgsign|user\.signingkey|gpg\.[^=]+)=/i;
+const SIGN_WHY = "Claude không đổi cấu hình ký commit (commit/tag.gpgsign, user.signingkey, gpg.*): máy đám mây ký bằng khoá của Claude — commit phải là của người dùng. Ký bằng khoá riêng: người dùng tự đặt.";
+
 // The shell commands of a line as word lists: split on unquoted ; & | newlines ( ) ` and $( ;
 // quotes removed. Every quoted string is ALSO read as a command of its own — `bash -c '…'`,
 // `"$(git …)"`, `xargs sh -c "…"` hide the real command there (audit 3 R2#3).
@@ -197,6 +209,10 @@ function forbidden(cmd) {
             && w.length > w.findIndex(a => ALLOWS.test(a)) + 1);
     if (run.some(selfAllow))
         return `Claude không tự đặt ${ALLOW_KEY} / ${EMAIL_KEY}: chỉ người dùng quyết định — nhờ người dùng tự chạy lệnh đó (gõ \`! git config …\` trong Claude Code hoặc ở terminal).`;
+    const signs = w => w.some((a, i) => SIGN_SET.test(a) && w[i - 1] === "-c")
+        || (w.includes("config") && w.some(a => SIGN_KEY.test(a)) && !w.some(a => /^(--get|--get-all|--get-regexp|-l|--list|get|--show-origin)$/.test(a) && !w.some(b => /^--(unset|unset-all|replace-all|add)$/.test(b)))
+            && (w.some(a => /^(--unset|--unset-all|unset)$/.test(a)) || w.length > w.findIndex(a => SIGN_KEY.test(a)) + 1));
+    if (run.some(signs)) return SIGN_WHY;
     const hurt = hooksTouched(c);
     if (hurt) return `Không xoá / sửa / đổi quyền ${hurt} bằng lệnh shell: đó là hook kiểm tác giả của repo. Sửa nội dung bằng công cụ Edit (chép giữa hai repo: cp).`;
     const gitish = /\bgit\b|\bgh\b/.test(c);
@@ -317,10 +333,24 @@ function ensureHooks(cwd) {
     git(cwd, ["config", "core.hooksPath", HOOKS]);
     return "";
 }
+function signingCfg(cwd) {
+    return { key: git(cwd, ["config", "user.signingkey"]) || "", program: git(cwd, ["config", "gpg.ssh.program"]) || "" };
+}
+// signing with Claude's key on → off in this repo's own config ("" = nothing done)
+function ensureNoCloudSign(cwd) {
+    if (git(cwd, ["rev-parse", "--git-dir"]) === null || !isCloudSigning(signingCfg(cwd))) return "";
+    const on = k => git(cwd, ["config", "--type=bool", k]) === "true";
+    const keys = ["commit.gpgsign", "tag.gpgsign"].filter(on);
+    if (!keys.length) return "";
+    for (const k of keys) git(cwd, ["config", "--local", k, "false"]);
+    return `[git-guard] Máy này ký commit bằng khoá của Claude — đã tắt (${keys.join(", ")} = false) trong repo này: commit chỉ đứng tên người dùng, không chữ ký của Claude.`;
+}
 function session(cwd) {
     if (git(cwd, ["rev-parse", "--git-dir"]) === null) return;
     const warn = ensureHooks(cwd);
     if (warn) console.log(warn);
+    const sign = ensureNoCloudSign(cwd);
+    if (sign) console.log(sign);
     const id = identity(cwd);
     const personal = !id.allowEmail && isPersonalEmail(id.email);
     if ((!isPlaceholder(id.name, id.email) || id.allow) && !personal) return;
@@ -350,7 +380,7 @@ function pretool(input) {
     const cmd = j.tool_input && j.tool_input.command;
     if (!cmd) return 0;
     const cwd = j.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
-    for (const o of ops(cmd, cwd)) ensureHooks(o.dir);   // (a clone made after the session started)
+    for (const o of ops(cmd, cwd)) { ensureHooks(o.dir); ensureNoCloudSign(o.dir); }   // (a clone made after the session started)
     // each git command is judged by the repo it writes to (git -C …, cd … &&), not the cwd
     const why = verdict(cmd, (dir, kind) => Object.assign(identity(dir), kind === "push" ? { authors: unpushed(dir) } : {}), cwd);
     if (!why) return 0;
@@ -365,7 +395,9 @@ const ZERO = /^0+$/;
 // the first commit of `git log <range>` that is refused ("" = none); mine(committer email): whether
 // a commit was made here — only those must not carry a personal address or a Claude trailer (a
 // commit someone else made and this repo fetches keeps theirs; Claude's identity never passes)
+const signed = (cwd, sha) => /^gpgsig(-sha256)? /m.test((git(cwd, ["cat-file", "commit", sha]) || "").split("\n\n")[0]);
 function judgeLog(cwd, range, allow, allowEmail, then, mine) {
+    const cloud = isCloudSigning(signingCfg(cwd));
     const log = git(cwd, ["log", "--format=%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%x1e", ...range]) || "";
     for (const rec of log.split("\x1e")) {
         const f = rec.replace(/^\n/, "").split("\0");
@@ -373,6 +405,7 @@ function judgeLog(cwd, range, allow, allowEmail, then, mine) {
         const who = !allow && [[f[1], f[2]], [f[3], f[4]]].find(([n, e]) => isPlaceholder(n, e));
         if (who) return `Commit ${f[0].slice(0, 7)} đứng tên "${who[0]} <${who[1]}>". ${HOW} ${then}`;
         if (mine && !mine(f[4])) continue;
+        if (cloud && signed(cwd, f[0])) return `Commit ${f[0].slice(0, 7)} mang chữ ký bằng khoá của Claude (máy đám mây). Tạo lại không ký: git commit --amend --no-edit --no-gpg-sign. ${then}`;
         const priv = !allowEmail && [f[2], f[4]].find(isPersonalEmail);
         if (priv) return `Commit ${f[0].slice(0, 7)} mang email cá nhân "${priv}". ${EMAIL_HOW} ${then}`;
         const bad = badMessage(f[5]);
@@ -389,6 +422,8 @@ function githook(name, args, stdin, cwd) {
             if (!allow && isPlaceholder(id.name, id.email)) return `Commit sẽ đứng tên "${id.name || "(trống)"} <${id.email}>" — không phải người dùng. ${HOW}`;
             if (!allowEmail && isPersonalEmail(id.email)) return emailWhy(id.email);
         }
+        if (isCloudSigning(signingCfg(cwd)) && git(cwd, ["config", "--type=bool", "commit.gpgsign"]) === "true")
+            return "Commit sẽ được ký bằng khoá của Claude (máy đám mây, commit.gpgsign = true). Mở lại phiên để SessionStart tắt, hoặc người dùng tự chạy: git config commit.gpgsign false";
         return "";
     }
     if (name === "commit-msg") {
@@ -441,4 +476,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };
+module.exports = { isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };
