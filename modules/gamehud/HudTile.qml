@@ -33,9 +33,12 @@ Item {
         id: v
         textFormat: Text.PlainText
         anchors.verticalCenter: parent.verticalCenter
-        x: root.align === Text.AlignLeft ? 3 * root.u
-           : root.align === Text.AlignRight ? root.width - width - (unitText.visible ? unitText.width + 2 * root.u : 3 * root.u)
-           : Math.max(2 * root.u, (root.width - width - (unitText.visible ? unitText.width : 0)) / 2)
+        // the room the unit leaves; a value too long for it (a long GPU model) shrinks to fit
+        x: 2 * root.u
+        width: root.width - 4 * root.u - (unitText.visible ? unitText.width + root.u : 0)
+        horizontalAlignment: root.align
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: root.base * 0.5
         text: root.value
         color: root.valueColor
         font.family: Theme.fontFamily
@@ -50,7 +53,7 @@ Item {
         visible: root.unit !== ""
         anchors.right: parent.right
         anchors.rightMargin: 2 * root.u
-        y: Math.max(root.u, v.y + v.height * 0.12)
+        y: Math.max(root.u, (root.height - v.contentHeight) / 2 + v.contentHeight * 0.08)
         text: root.unit
         color: root.valueColor
         font.family: Theme.fontFamily
