@@ -11,7 +11,7 @@ import "../../lib/gamehud.js" as H
 //   [ FPS (large) | VRAM                     ]
 //   [             | AVG  | 1 %  | 0.1 %      ]
 //   [             | RAM                      ]
-//   [ load % | temp °C | power W | CPU model ]          CPU frame (its maker's colour), sharing the line above
+//   [ load % | temp °C | power W | CPU model ]          CPU frame (its maker's colour), its own outline
 // Strip: the same boxes in one row, in the order of the blocks. Also the preview in Settings.
 Item {
     id: root
@@ -70,11 +70,10 @@ Item {
         x: root.pad; y: root.pad
         width: root.gridW; height: root.gridH
 
-        // frames: GPU part rounded on top (all round when alone), CPU part on the bottom; where they
-        // meet, the CPU frame's top edge lies under the GPU frame's bottom edge — one line, and the GPU
-        // frame keeps its whole outline (drawn above: z 1)
+        // frames: each part keeps its whole outline in its own colour — GPU part rounded on top (all
+        // round when alone), CPU part right under it, rounded at the bottom; only the table's four
+        // outer corners are round
         Rectangle {
-            z: 1
             visible: root.upperH > 0
             width: parent.width; height: root.upperH * root.u
             color: "transparent"
@@ -84,8 +83,8 @@ Item {
         }
         Rectangle {
             visible: root.showC
-            y: root.upperH > 0 ? root.upperH * root.u - root.lw : 0
-            width: parent.width; height: 16 * root.u + (root.upperH > 0 ? root.lw : 0)
+            y: root.upperH * root.u
+            width: parent.width; height: 16 * root.u
             color: "transparent"
             border.width: root.lw; border.color: root.cpuColor
             topLeftRadius: root.upperH > 0 ? 0 : root.r; topRightRadius: root.upperH > 0 ? 0 : root.r
