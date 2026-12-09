@@ -2,8 +2,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
-import Quickshell.Wayland._BackgroundEffect
 import qs.config
 import qs.theme
 import qs.services
@@ -11,18 +9,12 @@ import qs.components
 
 // Drops down from the top centre (bar clock). Tabs: overview, media (+ lyrics, equaliser),
 // performance, weather.
-PanelWindow {
+DrawerWindow {
     id: win
     // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "center", true)
 
-    readonly property bool open: ShellState.openPanel === "dashboard"
-    readonly property string focusedOutput: Niri.focusedOutput ?? ""
-    // The screen is chosen when the window opens and kept while it is visible: with
-    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
-    property string pinnedOutput: ""
-    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    open: ShellState.openPanel === "dashboard"
     // ShellState.dashboardTab: the bar's clock / media / sysmon / weather open their own tab
     readonly property int tab: ShellState.dashboardTab
     readonly property var tabs: [
@@ -33,21 +25,8 @@ PanelWindow {
     function close(): void { ShellState.close(); }
     onOpenChanged: if (open) Sounds.play("swoosh")
 
-    visible: open || card.shown
-    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
-    color: "transparent"
-    WlrLayershell.namespace: "sell-dashboard"
-    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
-    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
-    Region {
-        id: cardBlur
-        // the panel plus the bar strips merged into it, blurred as one surface
-        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
-    }
-    anchors { top: true; bottom: true; left: true; right: true }
+    layerNamespace: "sell-dashboard"
+    panelCard: card
 
     MouseArea { anchors.fill: parent; onClicked: win.close() }
     Shortcut { sequence: "Escape"; onActivated: win.close() }

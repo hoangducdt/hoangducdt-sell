@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
-import Quickshell.Wayland._BackgroundEffect
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import qs.config
@@ -14,18 +12,12 @@ import "../../lib/opener.js" as Open
 import "../../lib/edgeshape.js" as Edge
 
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
-PanelWindow {
+DrawerWindow {
     id: win
     // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
-    readonly property bool open: ShellState.openPanel === "syspanel"
-    readonly property string focusedOutput: Niri.focusedOutput ?? ""
-    // The screen is chosen when the window opens and kept while it is visible: with
-    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
-    property string pinnedOutput: ""
-    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    open: ShellState.openPanel === "syspanel"
     property string page: "main" // main (system) | notifs | wifi | bluetooth | recordings | hotspot  (sound: the network popup's tab)
     // the hotspot page reads SSID + password only while it is shown (and forgets them after)
     readonly property bool hotspotPage: open && page === "hotspot"
@@ -42,21 +34,8 @@ PanelWindow {
         Sounds.play("swoosh");
     }
 
-    visible: open || card.shown
-    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
-    color: "transparent"
-    WlrLayershell.namespace: "sell-syspanel"
-    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
-    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
-    Region {
-        id: cardBlur
-        // the panel plus the bar strips merged into it, blurred as one surface
-        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
-    }
-    anchors { top: true; bottom: true; left: true; right: true }
+    layerNamespace: "sell-syspanel"
+    panelCard: card
 
     MouseArea {
         anchors.fill: parent

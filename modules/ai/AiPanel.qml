@@ -3,7 +3,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Wayland._BackgroundEffect
 import Quickshell.Io
 import qs.config
 import qs.theme
@@ -13,19 +12,13 @@ import "../../lib/ai.js" as A
 import "../../lib/proc.js" as Proc
 
 // AI chat drawer on the right edge (full height). Enter sends, Shift+Enter = newline.
-PanelWindow {
+DrawerWindow {
     id: win
 
-    readonly property bool open: ShellState.openPanel === "ai"
-    readonly property string focusedOutput: Niri.focusedOutput ?? ""
-    // The screen is chosen when the window opens and kept while it is visible: with
-    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
-    property string pinnedOutput: ""
+    open: ShellState.openPanel === "ai"
     // "Keep open" (pin button): the rest of the screen goes to the windows below — click, type and
     // drag files from a file manager into the panel on a single screen (5.35); off on close
     property bool kept: false
-    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
     property bool showHistory: false
 
     function close(): void { ShellState.close(); }
@@ -178,23 +171,12 @@ PanelWindow {
         Qt.callLater(() => input.forceActiveFocus());
     } else kept = false
 
-    visible: open || card.shown
-    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
-    color: "transparent"
-    WlrLayershell.namespace: "sell-ai"
+    layerNamespace: "sell-ai"
+    panelCard: card
     // a file dialog open (Tải lên từ máy): under the windows and without the keyboard, so the dialog
     // can be clicked and typed into (it went behind this full-screen layer, keys came here), as Settings
     WlrLayershell.layer: FilePicker.busy ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
     WlrLayershell.keyboardFocus: open && !FilePicker.busy ? (kept ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive) : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
-    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
-    Region {
-        id: cardBlur
-        // the panel plus the bar strips merged into it, blurred as one surface
-        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
-    }
-    anchors { top: true; bottom: true; left: true; right: true }
     // kept open: input only over the panel itself
     mask: kept ? keptMask : null
     Region { id: keptMask; item: card.panel }   // (the drawn panel: the EdgePanel itself fills the window)

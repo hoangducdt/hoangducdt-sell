@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
-import Quickshell.Wayland._BackgroundEffect
 import qs.theme
 import qs.services
 import qs.components
@@ -11,16 +9,10 @@ import "../../lib/outputs.js" as Out
 
 // Carousel wallpaper picker.
 // Keys: ←/→ choose · Enter apply · Ctrl+F favourite · Tab filter · Esc close · typing searches.
-PanelWindow {
+DrawerWindow {
     id: win
 
-    readonly property bool open: ShellState.openPanel === "wallpaper"
-    readonly property string focusedOutput: Niri.focusedOutput ?? ""
-    // The screen is chosen when the window opens and kept while it is visible: with
-    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
-    property string pinnedOutput: ""
-    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    open: ShellState.openPanel === "wallpaper"
     readonly property var filters: [
         { id: "all", label: I18n.tr("Tất cả"), icon: "apps" },
         { id: "images", label: I18n.tr("Ảnh"), icon: "image" },
@@ -100,21 +92,8 @@ PanelWindow {
     }
     onItemsChanged: if (view.currentIndex >= items.length) view.currentIndex = Math.max(0, items.length - 1)
 
-    visible: open || card.shown
-    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
-    color: "transparent"
-    WlrLayershell.namespace: "sell-wallpaper-picker"
-    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
-    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
-    Region {
-        id: cardBlur
-        // the panel plus the bar strips merged into it, blurred as one surface
-        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
-    }
-    anchors { top: true; bottom: true; left: true; right: true }
+    layerNamespace: "sell-wallpaper-picker"
+    panelCard: card
 
     // Scrim — click to close
     Rectangle {

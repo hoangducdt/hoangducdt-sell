@@ -1,9 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import Quickshell.Widgets
-import Quickshell.Wayland._BackgroundEffect
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Io
@@ -20,12 +18,12 @@ import "../../lib/proc.js" as Proc
 // Sound: the core is the device (or app) whose volume the one slider sets; the inner orbit is the
 // output/input devices (click = show it in the core, hold = make it the default), the outer one the
 // apps playing — the two turn opposite ways.
-PanelWindow {
+DrawerWindow {
     id: win
     // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", true)
 
-    readonly property bool open: ShellState.openPanel === "network"
+    open: ShellState.openPanel === "network"
     readonly property string mode: ShellState.networkMode
     readonly property bool wifi: mode === "wifi"
     readonly property bool audio: mode === "audio"
@@ -77,12 +75,6 @@ PanelWindow {
     readonly property var selApp: selIsApp ? Audio.streamApp(sel) : null
     readonly property var devOrbit: devNodes.map(n => ({ key: n.name, node: n }))
     readonly property var appOrbit: Audio.appStreams.map(n => ({ key: String(n.id), node: n }))
-    readonly property string focusedOutput: Niri.focusedOutput ?? ""
-    // The screen is chosen when the window opens and kept while it is visible: with
-    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
-    property string pinnedOutput: ""
-    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
     readonly property var adapter: Bluetooth.defaultAdapter
 
     // Core (connected) + orbiting items
@@ -172,21 +164,8 @@ PanelWindow {
     }
     onModeChanged: { askFor = ""; selNode = null; pickKey = ""; pickBt = ""; if (open && wifi) Network.scan(); }
 
-    visible: open || card.shown
-    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
-    color: "transparent"
-    WlrLayershell.namespace: "sell-network"
-    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
-    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
-    Region {
-        id: cardBlur
-        // the panel plus the bar strips merged into it, blurred as one surface
-        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
-    }
-    anchors { top: true; bottom: true; left: true; right: true }
+    layerNamespace: "sell-network"
+    panelCard: card
 
     MouseArea { anchors.fill: parent; onClicked: win.close() }
     Shortcut { sequence: "Escape"; onActivated: win.askFor ? win.askFor = "" : win.close() }
