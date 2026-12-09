@@ -29,7 +29,8 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(no open work — done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.60`)*
+- [ ] `5.59.1` `MEDIUM` Fixed animation durations (41 places, 23 files) → follow `Theme.animScale` / reduce motion → `docs/5.59.1-fixed-anim-durations.md`
+- *(done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.60`, verified on the real machine 2026-12-09)*
 
 ## 4. Optimization & pre-release verification
 

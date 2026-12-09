@@ -195,13 +195,13 @@
 - [x] `4.26` `LOW` 打开启动器时的 `qt.svg.draw` 警告：`IconImage` 创建时即有尺寸，不再以 ≥4096 px 绘制 SVG（2026-12-07）→ `docs/4.26-svg-buffer-warning.md`
 - [x] `4.27` `LOW` `scripts/install.sh`（+ `link.sh`、`niri-include.sh`）的消息跟随界面语言：`scripts/i18n.sh` + `install-i18n.tsv` 表，dot 安装器为英文/中文 → 日志为英文/中文（2026-12-07）→ `docs/4.27-install-sh-i18n.md`
 - [x] `5.53` 整体开关大型功能（AI、仪表板、快捷工具、快捷键一览）：关闭 = 不创建 — 测量等待审计 5（2026-12-06）→ `docs/5.53-feature-toggles.md`
-- [x] `5.54` 专注模式：勿扰 + 隐藏 bar/dock + 番茄钟，关闭时恢复，与游戏模式相互交接——真机未验证（2026-12-09）→ `docs/5.54-focus-mode.md`
-- [x] `5.55` 自动游戏模式（全屏 / 应用列表），只关闭自己开启的，用户刚关闭后不会再次开启——真机未验证（2026-12-09）→ `docs/5.55-auto-game-mode.md`
-- [x] `5.56` 启动器 `>` 中的命令面板：15 个 niri 操作（固定列表，附快捷键）+ 所有设置项——真机未验证（2026-12-09）→ `docs/5.56-command-palette.md`
-- [x] `5.57` 剪贴板：监视器跳过密码管理器标记的条目（`CLIPBOARD_STATE=sensitive`）+ 固定文本（`Ctrl+P`，0600 文件）——真机未验证（2026-12-09）→ `docs/5.57-clipboard-secrets-pin.md`
-- [x] `5.58` 通知：直接在弹窗中回复（inline reply），输入时弹窗保持显示——真机未验证（2026-12-09）→ `docs/5.58-notif-inline-reply.md`
-- [x] `5.59` 无障碍：减少动效（过渡即时、停止装饰性动画与 niri 动画）+ 高对比度（文字 7:1，取消毛玻璃）——真机未验证（2026-12-09）→ `docs/5.59-reduce-motion-contrast.md`
-- [x] `5.60` bar 上的滚动工作区列图：**列** 指示样式（按比例显示真实列，聚焦列高亮，点击/滚动切换列；数据来自事件流，不轮询）——真机未验证（2026-12-09）→ `docs/5.60-niri-column-map.md`
+- [x] `5.54` 专注模式：勿扰 + 隐藏 bar/dock + 番茄钟，关闭时恢复，与游戏模式相互交接（2026-12-09，2026-12-09 已在真机上验证）→ `docs/5.54-focus-mode.md`
+- [x] `5.55` 自动游戏模式（全屏 / 应用列表），只关闭自己开启的，用户刚关闭后不会再次开启（2026-12-09，2026-12-09 已在真机上验证）→ `docs/5.55-auto-game-mode.md`
+- [x] `5.56` 启动器 `>` 中的命令面板：15 个 niri 操作（固定列表，附快捷键）+ 所有设置项（2026-12-09，2026-12-09 已在真机上验证）→ `docs/5.56-command-palette.md`
+- [x] `5.57` 剪贴板：监视器跳过密码管理器标记的条目（`CLIPBOARD_STATE=sensitive`）+ 固定文本（`Ctrl+P`，0600 文件）（2026-12-09，2026-12-09 已在真机上验证）→ `docs/5.57-clipboard-secrets-pin.md`
+- [x] `5.58` 通知：直接在弹窗中回复（inline reply），输入时弹窗保持显示（2026-12-09，2026-12-09 已在真机上验证）→ `docs/5.58-notif-inline-reply.md`
+- [x] `5.59` 无障碍：减少动效（过渡即时、停止装饰性动画与 niri 动画）+ 高对比度（文字 7:1，取消毛玻璃）（2026-12-09，2026-12-09 已在真机上验证）→ `docs/5.59-reduce-motion-contrast.md`
+- [x] `5.60` bar 上的滚动工作区列图：**列** 指示样式（按比例显示真实列，聚焦列高亮，点击/滚动切换列；数据来自事件流，不轮询）（2026-12-09，2026-12-09 已在真机上验证）→ `docs/5.60-niri-column-map.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`

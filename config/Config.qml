@@ -13,7 +13,9 @@ import "../lib/proc.js" as Proc
 // Config = defaults (lib/defaults.js) deep-merged with ~/.config/hoangducdt/config.json.
 // Hot reloads on file change. A corrupt file keeps the last good data and is never overwritten; the
 // user is told (a notification, a red strip in Settings) and can open it or start over (the broken
-// file is kept beside it). Writes are gathered (300 ms): a dragged slider writes once, not per step.
+// file is kept beside it). An empty file once loaded (another program rewriting it in place) keeps
+// memory and holds writes until it has content again (lib/merge.js readText; dev/config-truncate.sh).
+// Writes are gathered (300 ms): a dragged slider writes once, not per step.
 Singleton {
     id: root
 
