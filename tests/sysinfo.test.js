@@ -253,12 +253,16 @@ test("raplWatts: package power from two energy_uj readings; counter wrap; unusab
   assert.equal(S.raplWatts(5e6, 0, 3e6, 1000, NaN), null);
 });
 
-test("needsOf: power asked by key; a holder's own period (Game HUD) beats the 2 s / 5 s beat, never under 250 ms", () => {
+test("needsOf: power asked by key; a holder's own beat (Game HUD) is its own — the others keep 2 s / 5 s (5.73 M6)", () => {
   assert.equal(S.needsOf(["cpu", "power"], false).power, true);
   assert.equal(S.needsOf(["cpu"], false).power, false);
-  assert.equal(S.period({ a: S.needsOf(["cpu"], true), b: S.needsOf(["gpu"], false, 500) }), 500);
-  assert.equal(S.period({ b: S.needsOf(["gpu"], false, 100) }), 250);
-  assert.equal(S.period({ a: S.needsOf(["cpu"], true) }), S.GLANCE_MS);
+  // the bar chip / widgets / Performance history: their beat, whatever the HUD asks
+  assert.equal(S.period({ a: S.needsOf(["cpu"], true), b: S.needsOf(["gpu"], false, 500) }), S.FAST_MS);
+  assert.equal(S.period({ a: S.needsOf(["cpu"], true), b: S.needsOf(["gpu"], true, 500) }), S.GLANCE_MS);
+  // the HUD's own beat, never under 250 ms; none without such a holder
+  assert.equal(S.fastPeriod({ a: S.needsOf(["cpu"], true), b: S.needsOf(["gpu"], false, 500) }), 500);
+  assert.equal(S.fastPeriod({ b: S.needsOf(["gpu"], false, 100) }), 250);
+  assert.equal(S.fastPeriod({ a: S.needsOf(["cpu"], true) }), 0);
 });
 
 test("gpuProbe: the AMD card's power1_average (Game HUD power cell)", () => {

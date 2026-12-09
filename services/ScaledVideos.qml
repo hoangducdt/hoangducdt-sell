@@ -113,6 +113,9 @@ Singleton {
     // copies not played for 30 days are dropped (a cache hit refreshes their date) — queued
     // first, so it never deletes a copy a job has just found
     Component.onCompleted: { queue.unshift({ key: "prune", kind: "prune", path: "", w: 0, h: 0, out: "" }); Qt.callLater(pump); }
+    // a reload of the shell ends the job running (the shell stops it): not a failure to report
+    property bool gone: false
+    Component.onDestruction: gone = true
     // a failed job is retried when the wallpaper changes (e.g. NVENC was busy)
     Connections {
         target: Wallpaper
@@ -129,6 +132,7 @@ Singleton {
         stdout: StdioCollector { id: out }
         stderr: StdioCollector { id: err }
         onExited: code => {
+            if (root.gone) return;
             const j = job;
             const i = root.queue.indexOf(j);
             if (i >= 0) root.queue.splice(i, 1);

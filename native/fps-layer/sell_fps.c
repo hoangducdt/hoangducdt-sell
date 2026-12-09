@@ -28,8 +28,6 @@
 #define RETRY_NS 2000000000ull       // reconnect at most every 2 s
 #define MAX_FT 4000                  // per line (lib/gamehud.js MAX_FT 4096)
 #define MAX_SC 8
-#define MAX_DEV 16
-#define MAX_INST 16
 #define SELL_EXPORT __attribute__((visibility("default")))   // newer vk_layer.h no longer defines VK_LAYER_EXPORT
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -47,18 +45,40 @@ static unsigned long long now_ns(void) {
 }
 
 // ── instances and devices we were created for ───────────────────────────────────────────────
-struct inst { void *key; PFN_vkGetInstanceProcAddr gipa; PFN_vkDestroyInstance destroy; };
+// (growing tables: a game making many instances / devices must find every one of them again — an
+// object not kept here would answer its calls with NULL)
+struct inst { void *key; VkInstance handle; PFN_vkGetInstanceProcAddr gipa; PFN_vkDestroyInstance destroy; };
 struct dev { void *key; PFN_vkGetDeviceProcAddr gdpa; PFN_vkDestroyDevice destroy; PFN_vkQueuePresentKHR present; };
-static struct inst insts[MAX_INST];
-static struct dev devs[MAX_DEV];
+static struct inst *insts;
+static struct dev *devs;
+static size_t ninst, ndev;
 
 static struct inst *inst_find(void *key) {
-    for (int i = 0; i < MAX_INST; i++) if (insts[i].key == key) return &insts[i];
+    for (size_t i = 0; i < ninst; i++) if (insts[i].key == key) return &insts[i];
     return NULL;
 }
 static struct dev *dev_find(void *key) {
-    for (int i = 0; i < MAX_DEV; i++) if (devs[i].key == key) return &devs[i];
+    for (size_t i = 0; i < ndev; i++) if (devs[i].key == key) return &devs[i];
     return NULL;
+}
+// a free entry (one let go, else a new one); NULL only when memory runs out
+static struct inst *inst_slot(void) {
+    struct inst *s = inst_find(NULL);
+    if (s) return s;
+    struct inst *n = realloc(insts, (ninst + 8) * sizeof *n);
+    if (!n) return NULL;
+    memset(n + ninst, 0, 8 * sizeof *n);
+    insts = n; ninst += 8;
+    return &insts[ninst - 8];
+}
+static struct dev *dev_slot(void) {
+    struct dev *s = dev_find(NULL);
+    if (s) return s;
+    struct dev *n = realloc(devs, (ndev + 8) * sizeof *n);
+    if (!n) return NULL;
+    memset(n + ndev, 0, 8 * sizeof *n);
+    devs = n; ndev += 8;
+    return &devs[ndev - 8];
 }
 
 // ── which process we are; is it on the exclude list ──────────────────────────────────────────
@@ -182,8 +202,8 @@ static VKAPI_ATTR VkResult VKAPI_CALL sell_CreateInstance(const VkInstanceCreate
     VkResult r = create(ci, a, out);
     if (r != VK_SUCCESS) return r;
     pthread_mutex_lock(&lock);
-    struct inst *slot = inst_find(NULL);
-    if (slot) { slot->key = key_of(*out); slot->gipa = gipa; slot->destroy = (PFN_vkDestroyInstance)gipa(*out, "vkDestroyInstance"); }
+    struct inst *slot = inst_slot();
+    if (slot) { slot->key = key_of(*out); slot->handle = *out; slot->gipa = gipa; slot->destroy = (PFN_vkDestroyInstance)gipa(*out, "vkDestroyInstance"); }
     pthread_mutex_unlock(&lock);
     return VK_SUCCESS;
 }
@@ -205,12 +225,18 @@ static VKAPI_ATTR VkResult VKAPI_CALL sell_CreateDevice(VkPhysicalDevice pd, con
     PFN_vkGetInstanceProcAddr gipa = li->u.pLayerInfo->pfnNextGetInstanceProcAddr;
     PFN_vkGetDeviceProcAddr gdpa = li->u.pLayerInfo->pfnNextGetDeviceProcAddr;
     li->u.pLayerInfo = li->u.pLayerInfo->pNext;
-    PFN_vkCreateDevice create = (PFN_vkCreateDevice)gipa(VK_NULL_HANDLE, "vkCreateDevice");
+    // asked of the next layer with the instance the physical device belongs to (same dispatch key):
+    // a layer below may answer NULL for a NULL instance
+    pthread_mutex_lock(&lock);
+    struct inst *owner = inst_find(key_of(pd));
+    VkInstance ih = owner ? owner->handle : VK_NULL_HANDLE;
+    pthread_mutex_unlock(&lock);
+    PFN_vkCreateDevice create = (PFN_vkCreateDevice)gipa(ih, "vkCreateDevice");
     if (!create) return VK_ERROR_INITIALIZATION_FAILED;
     VkResult r = create(pd, ci, a, out);
     if (r != VK_SUCCESS) return r;
     pthread_mutex_lock(&lock);
-    struct dev *slot = dev_find(NULL);
+    struct dev *slot = dev_slot();
     if (slot) {
         slot->key = key_of(*out); slot->gdpa = gdpa;
         slot->destroy = (PFN_vkDestroyDevice)gdpa(*out, "vkDestroyDevice");
@@ -244,9 +270,10 @@ static PFN_vkVoidFunction own(const char *name, int instance_level) {
 
 SELL_EXPORT VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(VkInstance i, const char *name) {
     if (!strcmp(name, "vkGetInstanceProcAddr")) return (PFN_vkVoidFunction)vkGetInstanceProcAddr;
+    // no instance: only the global commands (the spec: anything else is undefined)
+    if (!i) return !strcmp(name, "vkCreateInstance") ? (PFN_vkVoidFunction)sell_CreateInstance : NULL;
     PFN_vkVoidFunction f = own(name, 1);
     if (f) return f;
-    if (!i) return NULL;
     pthread_mutex_lock(&lock);
     struct inst *s = inst_find(key_of(i));
     PFN_vkGetInstanceProcAddr next = s ? s->gipa : NULL;

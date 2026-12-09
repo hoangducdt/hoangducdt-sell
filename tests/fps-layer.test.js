@@ -105,3 +105,16 @@ test("build: no compiler / a compile error are told apart from missing headers, 
     assert.ok(!fs.existsSync(path.join(d, "m")));
     fs.rmSync(d, { recursive: true });
 });
+
+// 5.73 M1 / M3: the layer keeps every instance and device a game makes (a fixed table of 16 lost the
+// rest: their calls then found nothing — a crash), and answers a NULL instance with global functions only
+test("layer tables grow; vkGetInstanceProcAddr(NULL) gives global functions only", { skip: noBuild }, () => {
+    const d = scratch(), exe = path.join(d, "harness");
+    const cc = spawnSync("cc", ["-std=gnu11", "-O1", "-pthread", "-o", exe, path.join(__dirname, "c", "fps_layer_harness.c")], { encoding: "utf8" });
+    assert.equal(cc.status, 0, cc.stderr);
+    for (const sc of ["tables", "gipa"]) {
+        const r = spawnSync(exe, [sc], { encoding: "utf8", env: { HOME: d } });
+        assert.equal(r.status, 0, sc + ": " + r.stdout);
+    }
+    fs.rmSync(d, { recursive: true });
+});

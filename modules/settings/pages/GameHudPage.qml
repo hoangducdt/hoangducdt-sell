@@ -198,9 +198,11 @@ ColumnLayout {
 
     SectionTitle { text: "Đo FPS (Vulkan layer)" }
     SettingRow {
-        icon: GameHud.layerState === "ok" ? "check_circle" : "error"
+        icon: GameHud.layerState === "ok" && (GameHud.listenerState === "ok" || GameHud.listenerState === "") ? "check_circle" : "error"
         title: I18n.tr("Layer đo FPS")
-        description: GameHud.building ? I18n.tr("Đang build…")
+        description: GameHud.listenerState === "busy" ? I18n.tr("Một shell khác đang nhận số đo — tắt bớt một shell")
+            : GameHud.listenerState === "failed" ? I18n.tr("Bộ nhận số đo dừng sau nhiều lần lỗi (cần python3) — tắt rồi bật lại bảng thông số game")
+            : GameHud.building ? I18n.tr("Đang build…")
             : GameHud.layerState === "ok" ? I18n.tr("Đã cài, đúng phiên bản")
             : GameHud.layerState === "stale" ? I18n.tr("Đã cài nhưng cũ hơn shell — nên build lại")
             : GameHud.layerState === "noheaders" ? I18n.tr("Thiếu gói vulkan-headers để build")

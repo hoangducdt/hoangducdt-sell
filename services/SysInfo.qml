@@ -26,6 +26,15 @@ Singleton {
     property real cpu: 0
     property real cpuTemp: -1
     property real cpuPower: -1        // W, from RAPL (lib/sysinfo.js raplWatts); -1 = not read / not readable
+    // the Game HUD's quicker beat, read apart (5.73 M6: it used to speed up the bar chip, the widgets and
+    // the Performance history too): its own readings, the others keep theirs
+    readonly property int fastMs: Sys.fastPeriod(root.holders)
+    property real fastCpu: -1
+    property var fastMem: null
+    property var fastGpu: null
+    property real fastCpuTemp: -1
+    property string fastLastCpu: ""
+    property var nvLatest: null       // nvStream's newest line, for the quick beat (nvLast is taken by the slow one)
     property var mem: ({ total: 0, used: 0, usage: 0 })
     property var gpu: null
     property var nvLast: null         // nvStream's latest reading, applied on the Timer's beat (one redraw per period)
@@ -96,6 +105,7 @@ Singleton {
         if (users <= 0) { lastCpu = ""; netPrev = null; netCur = null; netSnaps = []; } // next samples start fresh
         if (!needGpu) { gpu = null; nvLast = null; }
         if (!needPower) { cpuPower = -1; raplPrev = null; }
+        if (fastMs === 0) { fastCpu = -1; fastMem = null; fastGpu = null; fastCpuTemp = -1; fastLastCpu = ""; nvLatest = null; }
     }
     function readGpu(): void {
         if (!probe) return;
@@ -105,13 +115,40 @@ Singleton {
             if (Sys.gpuAwake(nvState.text())) nv.running = true;
             else gpu = null;                                   // asleep: not woken to be measured
         } else if (probe.amd) {
-            // a sleeping card (laptop dGPU) stays asleep: reading gpu_busy_percent would wake it
-            amdState.reload();
-            if (!Sys.gpuAwake(amdState.text())) { gpu = null; return; }
-            amdBusy.reload(); amdUsed.reload(); amdTotal.reload(); if (probe.amdTemp) amdTemp.reload();
-            if (probe.amdPower) amdPower.reload();
-            gpu = Sys.smoothGpu(gpu, Sys.amdGpu(amdBusy.text(), amdUsed.text(), amdTotal.text(), probe.amdTemp ? amdTemp.text() : "", probe.amdPower ? amdPower.text() : "", probe.amdName));
+            const a = amdNow();
+            gpu = a ? Sys.smoothGpu(gpu, a) : null;
         }
+    }
+    // the AMD card from its sysfs files; null while it sleeps (a laptop dGPU stays asleep: reading
+    // gpu_busy_percent would wake it)
+    function amdNow(): var {
+        amdState.reload();
+        if (!Sys.gpuAwake(amdState.text())) return null;
+        amdBusy.reload(); amdUsed.reload(); amdTotal.reload(); if (probe.amdTemp) amdTemp.reload();
+        if (probe.amdPower) amdPower.reload();
+        return Sys.amdGpu(amdBusy.text(), amdUsed.text(), amdTotal.text(), probe.amdTemp ? amdTemp.text() : "", probe.amdPower ? amdPower.text() : "", probe.amdName);
+    }
+    function readFast(): void {
+        statFast.reload();
+        const line = statFast.text().split("\n")[0];
+        if (line) { if (fastLastCpu) fastCpu = Sys.cpuUsage(fastLastCpu, line); fastLastCpu = line; }
+        memFast.reload();
+        fastMem = Sys.memInfo(memFast.text());
+        if (tempFile) { cpuTempFv.reload(); fastCpuTemp = Sys.milliC(cpuTempFv.text()); } else fastCpuTemp = cpuTemp;
+        if (needPower) readPower();
+        if (!probe) return;
+        if (Sys.nvidiaStream(probe)) { if (nvLatest) fastGpu = Sys.smoothGpu(fastGpu, nvLatest); }
+        else if (probe.amd) { const a = amdNow(); fastGpu = a ? Sys.smoothGpu(fastGpu, a) : null; }
+        else fastGpu = gpu;
+    }
+    FileView { id: statFast; path: root.fastMs > 0 ? "/proc/stat" : ""; blockLoading: true; printErrors: false }
+    FileView { id: memFast; path: root.fastMs > 0 ? "/proc/meminfo" : ""; blockLoading: true; printErrors: false }
+    Timer {
+        interval: Math.max(250, root.fastMs)
+        running: root.fastMs > 0 && !Idle.screensOff
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.readFast()
     }
     // the cards on the PCI bus (display class 0x03…) and whether nvidia-smi is there — once
     Process {
@@ -156,7 +193,7 @@ Singleton {
                 else sensors.running = true;                    // no known hwmon file: sensors -j
             }
             if (root.needGpu) root.readGpu();
-            if (root.needPower) root.readPower();
+            if (root.needPower && root.fastMs === 0) root.readPower();
             if (root.needDisk && root.tick % 15 === 0) df.running = true;     // every 30 s
             // the Performance tab's graph: one sample per source each beat (the last 2 minutes)
             const r = root.readings, sample = {};
@@ -205,14 +242,14 @@ Singleton {
     }
     // the only card (a desktop's): one nvidia-smi printing a line every beat (2 s; the Game HUD's own
     // beat while it shows) while anything shows the GPU — restarted when the beat changes
-    readonly property int nvMs: Sys.period(root.holders)
+    readonly property int nvMs: root.fastMs > 0 ? root.fastMs : Sys.period(root.holders)
     property bool nvRestarting: false
     onNvMsChanged: if (nvStream.running) { nvRestarting = true; Qt.callLater(() => root.nvRestarting = false); }
     Process {
         id: nvStream
         running: root.needGpu && Sys.nvidiaStream(root.probe) && !Idle.screensOff && !root.nvRestarting
         command: Proc.guarded(["nvidia-smi", Sys.NV_QUERY, "--format=csv,noheader,nounits", "-lms", String(root.nvMs)])
-        stdout: SplitParser { onRead: line => { const g = Sys.nvidia(line); if (g) root.nvLast = g; } }
+        stdout: SplitParser { onRead: line => { const g = Sys.nvidia(line); if (g) { root.nvLast = g; root.nvLatest = g; } } }
     }
     Process {
         id: df

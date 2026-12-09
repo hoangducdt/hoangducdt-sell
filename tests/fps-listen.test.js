@@ -40,3 +40,28 @@ test("lines from two games arrive whole, a line split across writes too; a game 
     p.kill();
     fs.rmSync(d, { recursive: true });
 });
+
+// 5.73 M7: a second shell (it has happened: two left running) must not take the first one's socket
+test("a second listener leaves the socket to the first: exit 3, the first still hears the games", async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-fpsl-"));
+    fs.mkdirSync(path.join(d, "st"));
+    const a = spawn("python3", ["-I", script, "st/fps.sock"], { cwd: d });
+    let out = "";
+    a.stdout.on("data", x => out += x);
+    const sock = path.join(d, "st", "fps.sock");
+    assert.ok(await until(() => { try { return fs.statSync(sock).isSocket(); } catch (e) { return false; } }, 3000));
+    const b = spawn("python3", ["-I", script, "st/fps.sock"], { cwd: d });
+    let errB = "";
+    b.stderr.on("data", x => errB += x);
+    const code = await Promise.race([new Promise(r => b.on("exit", r)), wait(5000).then(() => "still running")]);
+    if (code === "still running") { b.kill(); a.kill(); }
+    assert.equal(code, 3, errB);
+    assert.match(errB, /in use/);
+    const c = net.connect(sock);
+    await new Promise(r => c.on("connect", r));
+    c.write("v1 1 0 1 100 a\n");
+    assert.ok(await until(() => out.includes("100 a"), 3000), "the first listener still hears");
+    c.end();
+    a.kill();
+    fs.rmSync(d, { recursive: true });
+});

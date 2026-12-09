@@ -188,3 +188,11 @@ test("vendorOf / colorFor: each part in its maker's colour (NVIDIA green, AMD re
     assert.equal(H.settings({ gpuColor: "auto", cpuColor: "bogus" }).gpuColor, "auto");
     assert.equal(H.settings({ cpuColor: "bogus" }).cpuColor, "");
 });
+
+test("listenerNext: the socket listener's exit → what Settings says and when to try again (5.73 M7)", () => {
+    // another shell has the socket: say so, look again now and then (it may close)
+    assert.deepEqual(H.listenerNext(3, { delay: 1000 }), { state: "busy", retryMs: 10000 });
+    // died: the restart plan's back-off; given up → "failed", shown, no more tries
+    assert.deepEqual(H.listenerNext(1, { delay: 4000 }), { state: "restarting", retryMs: 4000 });
+    assert.deepEqual(H.listenerNext(1, { delay: -1 }), { state: "failed", retryMs: -1 });
+});

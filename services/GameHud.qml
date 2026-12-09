@@ -27,10 +27,13 @@ Singleton {
 
     // hardware: missing values -1
     readonly property var hw: {
-        const g = SysInfo.gpu, m = SysInfo.mem;
+        // the quick readings taken at the HUD's own beat (SysInfo fast*), else the usual ones
+        const quick = SysInfo.fastMs > 0;
+        const g = quick && SysInfo.fastGpu ? SysInfo.fastGpu : SysInfo.gpu, m = quick && SysInfo.fastMem ? SysInfo.fastMem : SysInfo.mem;
+        const cpuUse = quick && SysInfo.fastCpu >= 0 ? SysInfo.fastCpu : SysInfo.cpu, cpuTemp = quick && SysInfo.fastCpuTemp > 0 ? SysInfo.fastCpuTemp : SysInfo.cpuTemp;
         return { gpuUse: g ? g.usage * 100 : -1, gpuTemp: g && g.temp > 0 ? g.temp : -1, gpuPower: g && g.power >= 0 ? g.power : -1,
                  vramUsed: g && g.memTotal > 0 ? g.memUsed : -1, vramTotal: g && g.memTotal > 0 ? g.memTotal : -1,
-                 cpuUse: SysInfo.users > 0 ? SysInfo.cpu * 100 : -1, cpuTemp: SysInfo.cpuTemp, cpuPower: SysInfo.cpuPower,
+                 cpuUse: SysInfo.users > 0 ? cpuUse * 100 : -1, cpuTemp: cpuTemp, cpuPower: SysInfo.cpuPower,
                  ramUsed: m.total > 0 ? m.used / 1048576 : -1, ramTotal: m.total > 0 ? m.total / 1048576 : -1, gpuName: g ? g.name : "",
                  cpuName: (/^model name\s*:\s*(.+)$/m.exec(cpuinfo.text()) ?? ["", ""])[1],
                  // the makers (the HUD's colours by default): from the GPU's name, else the PCI cards found
@@ -62,17 +65,21 @@ Singleton {
     readonly property string sockPath: Paths.home + "/.local/state/hoangducdt/fps.sock"
     property int failures: 0
     property real since: 0
+    property string listenerState: ""   // ok | busy (another shell has the socket) | restarting | failed
     Process {
         id: listener
         command: Proc.guarded(["python3", "-I", Quickshell.shellDir + "/scripts/fps-listen.py", root.sockPath])
         stdout: SplitParser { onRead: line => root.ingest(line) }
-        onRunningChanged: if (running) root.since = Date.now()
-        onExited: {
-            if (!root.cfg.enabled) return;
-            // died: back off (1 s, 2 s, 4 s… 5 in a row); a run that lasted counts from zero again
+        onRunningChanged: if (running) { root.since = Date.now(); root.listenerState = "ok"; }
+        onExited: code => {
+            if (!root.cfg.enabled) { root.listenerState = ""; return; }
+            // died: back off (1 s, 2 s, 4 s… 5 in a row; a run that lasted counts from zero again), then
+            // say so in Settings; another shell holding the socket: look again every 10 s (lib/gamehud.js)
             const r = Proc.restartPlan({ fails: root.failures, since: root.since }, Date.now(), { base: 1000, cap: 16000, max: 5 });
-            root.failures = r.fails;
-            if (r.delay >= 0) { retry.interval = r.delay; retry.start(); }
+            if (code !== 3) root.failures = r.fails;
+            const n = H.listenerNext(code, r);
+            root.listenerState = n.state;
+            if (n.retryMs >= 0) { retry.interval = n.retryMs; retry.start(); }
         }
     }
     Timer { id: retry; onTriggered: if (root.cfg.enabled) listener.running = true }
