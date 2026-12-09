@@ -30,6 +30,7 @@
 ## 3. Quickshell UI (Shell UI & Modules)
 
 - *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.72`, verified on the real machine 2026-12-09/10)*
+- [ ] `5.73` `LOW` Game HUD: small points after the final review (layer, listener, SysInfo beat) → `docs/5.73-game-hud-followups.md`
 
 ## 4. Optimization & pre-release verification
 
