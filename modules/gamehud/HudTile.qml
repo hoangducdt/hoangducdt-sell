@@ -1,9 +1,8 @@
 import QtQuick
 import qs.theme
 
-// One box of the Game HUD, as in the sample layout (RTSS-style): a thin coloured outline, no fill of
-// its own, the value in large type, its unit / label small at the top right. Sizes are in the
-// layout's units (u px each) so the boxes line up exactly; neighbours overlap by one unit, one line.
+// One box of the Game HUD's table (the sample layout): no fill of its own, the value in large type,
+// its unit / label small at the top right. Sizes are in the layout's units (u px each).
 Item {
     id: root
     property real u: 2
@@ -20,13 +19,13 @@ Item {
     width: cols * u
     height: rows * u
 
-    Rectangle {
-        anchors.fill: parent
-        color: "transparent"
-        radius: Math.min(3 * root.u / 2, 4)
-        border.width: Math.max(1, Math.round(root.u / 2))
-        border.color: root.accent
-    }
+    // the grid's inner lines: each box draws only its right / bottom edge (the frame draws the outside),
+    // so every line between two boxes is drawn once — one seamless table
+    property bool rightLine: true
+    property bool bottomLine: false
+    readonly property real lw: Math.max(1, Math.round(u / 2))
+    Rectangle { visible: root.rightLine; x: root.width - root.lw; width: root.lw; height: root.height; color: root.accent }
+    Rectangle { visible: root.bottomLine; y: root.height - root.lw; width: root.width; height: root.lw; color: root.accent }
     // the base type: 9 px at the sample's zoom 2 = 18 px at scale 1 (u = 2)
     readonly property real base: 9 * u
     Text {

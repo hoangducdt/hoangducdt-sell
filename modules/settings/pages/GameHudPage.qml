@@ -16,13 +16,16 @@ ColumnLayout {
     spacing: Theme.spacing.small
 
     readonly property var cfg: GameHud.cfg
+    // the GPU's name (and numbers) while the page is open: the preview names this machine's parts
+    property int held: 0
+    Component.onCompleted: held = SysInfo.acquire(["gpu", "cpu"], true)
+    Component.onDestruction: if (held) SysInfo.release(held)
     function put(k: string, v: var): void { Config.set("gameHud." + k, v); }
     // sample numbers for the previews (a game at ~60 FPS)
     readonly property var sampleStat: ({ fps: 58, avg: 61, low1: 47, low01: 39,
                                          ft: Array.from({ length: 120 }, (_, i) => 16000 + 2500 * Math.sin(i / 5) + (i % 17 === 0 ? 9000 : 0)) })
     readonly property var sampleHw: ({ gpuUse: 72, gpuTemp: 64, gpuPower: 151, vramUsed: 7900, vramTotal: 12288, cpuUse: 41, cpuTemp: 71,
-                                       cpuPower: 88, ramUsed: 15800, ramTotal: 32000, gpuName: GameHud.hw.gpuName || "NVIDIA GeForce RTX 3060",
-                                       cpuName: GameHud.hw.cpuName || "AMD Ryzen 7 5800X 8-Core Processor" })
+                                       cpuPower: 88, ramUsed: 15800, ramTotal: 32000, gpuName: GameHud.hw.gpuName, cpuName: GameHud.hw.cpuName })   // the names as detected on this machine
 
     StyledText {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant

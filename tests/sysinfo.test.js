@@ -95,7 +95,7 @@ test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi 
     assert.equal(p.amdTemp, "/sys/bus/pci/devices/0000:03:00.0/hwmon/hwmon3/temp1_input");
     assert.equal(p.nvidia, "/sys/bus/pci/devices/0000:01:00.0");
     assert.equal(p.smi, true);
-    assert.deepEqual(S.gpuProbe(""), { nvidia: "", amd: "", amdTemp: "", amdPower: "", smi: false, cards: 0, intel: false });
+    assert.deepEqual(S.gpuProbe(""), { nvidia: "", amd: "", amdTemp: "", amdPower: "", amdName: "", smi: false, cards: 0, intel: false });
 });
 
 test("nvidiaStream: one long-running nvidia-smi only when the NVIDIA card is the only display card", () => {
@@ -114,7 +114,7 @@ test("the GPU probe script counts every display card (Intel included)", () => {
 });
 
 test("amdGpu: busy %, VRAM in MiB, temperature in °C — the same shape as nvidia()", () => {
-    assert.deepEqual(S.amdGpu("37\n", String(2 * 1048576 * 1024), String(8 * 1048576 * 1024), "54000\n"), { usage: 0.37, temp: 54, memUsed: 2048, memTotal: 8192, power: -1, name: "AMD GPU" });
+    assert.deepEqual(S.amdGpu("37\n", String(2 * 1048576 * 1024), String(8 * 1048576 * 1024), "54000\n"), { usage: 0.37, temp: 54, memUsed: 2048, memTotal: 8192, power: -1, name: "" });
     assert.equal(S.amdGpu("", "", "", ""), null);
 });
 
@@ -265,4 +265,18 @@ test("gpuProbe: the AMD card's power1_average (Game HUD power cell)", () => {
   const p = S.gpuProbe("amd /sys/d/0000:03:00.0\namdpower /sys/d/0000:09:00.0/hwmon/hwmon5/power1_average\namdpower /sys/d/0000:03:00.0/hwmon/hwmon3/power1_average\n");
   assert.equal(p.amdPower, "/sys/d/0000:03:00.0/hwmon/hwmon3/power1_average");
   assert.equal(S.gpuProbe("").amdPower, "");
+});
+
+test("lspciName: the card's model as lspci -mm names it (the part in brackets when there is one)", () => {
+  assert.equal(S.lspciName('03:00.0 "VGA compatible controller" "Advanced Micro Devices, Inc. [AMD/ATI]" "Navi 32 [Radeon RX 7700 XT / 7800 XT]" -rc8 "Sapphire" "Device 2426"'), "Radeon RX 7700 XT / 7800 XT");
+  assert.equal(S.lspciName('00:02.0 "VGA compatible controller" "Intel Corporation" "Alder Lake-P GT2 [Iris Xe Graphics]" -r0c'), "Iris Xe Graphics");
+  assert.equal(S.lspciName('00:02.0 "VGA compatible controller" "Intel Corporation" "HD Graphics 620" -r02'), "HD Graphics 620");
+  assert.equal(S.lspciName(""), "");
+});
+
+test("gpuProbe + amdGpu: the AMD card's own name (read once), not a fixed \"AMD GPU\"", () => {
+  const p = S.gpuProbe('amd /sys/d/0000:03:00.0\ngpuname /sys/d/0000:03:00.0 03:00.0 "VGA compatible controller" "Advanced Micro Devices, Inc. [AMD/ATI]" "Navi 32 [Radeon RX 7700 XT / 7800 XT]"\n');
+  assert.equal(p.amdName, "Radeon RX 7700 XT / 7800 XT");
+  assert.equal(S.amdGpu("37", "0", "0", "54000", "", p.amdName).name, "Radeon RX 7700 XT / 7800 XT");
+  assert.equal(S.amdGpu("37", "0", "0", "54000", "", "").name, "");
 });
