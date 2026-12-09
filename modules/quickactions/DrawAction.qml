@@ -59,9 +59,9 @@ ColumnLayout {
         onExited: canvas.grabToImage(r => {
             if (r.saveToFile(file)) {
                 Quickshell.execDetached(["sh", "-c", 'wl-copy --type image/png < "$1"', "sh", file]);
-                Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Đã lưu bản vẽ"), file]);
+                Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã lưu bản vẽ"), file));
             } else {
-                Quickshell.execDetached(["notify-send", "-a", "sell", "-u", "critical", I18n.tr("Không lưu được bản vẽ"), file]);
+                Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Không lưu được bản vẽ"), file, { urgency: "critical" }));
             }
         })
     }

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../lib/proc.js" as Proc
 import "../lib/powertimer.js" as P
 
 // Power timer (lib/powertimer.js): shut down / restart / lock / sleep after N minutes. One plan
@@ -51,7 +52,7 @@ Singleton {
         notify("low", I18n.tr("Đã huỷ hẹn giờ: ") + labelOf(a), "");
     }
     function notify(urgency: string, title: string, body: string): void {
-        Quickshell.execDetached(["notify-send", "-a", "sell", "-u", urgency, "-i", "alarm", title, body]);
+        Quickshell.execDetached(Proc.notifyArgv(title, body, { urgency: urgency, icon: "alarm" }));
     }
     function save(): void {
         if (loaded) file.setText(JSON.stringify(plan ?? {}) + "\n");

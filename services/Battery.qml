@@ -26,9 +26,10 @@ Singleton {
         lastLevel = level;
         if (!w) return;
         // (detached: a second warning while the first notify-send still runs is never dropped — R1#16)
-        Quickshell.execDetached(["notify-send", "-a", "sell", "-u", w === "critical" ? "critical" : "normal", "-i", "battery-caution",
+        Quickshell.execDetached(Proc.notifyArgv(
             w === "critical" ? I18n.tr("Pin sắp hết (%1%)").arg(Math.round(level * 100)) : I18n.tr("Pin yếu (%1%)").arg(Math.round(level * 100)),
-            w === "critical" ? I18n.tr("Cắm sạc ngay — máy sẽ tự tắt khi hết pin.") : I18n.tr("Nên cắm sạc.")]);
+            w === "critical" ? I18n.tr("Cắm sạc ngay — máy sẽ tự tắt khi hết pin.") : I18n.tr("Nên cắm sạc."),
+            { urgency: w === "critical" ? "critical" : "normal", icon: "battery-caution" }));
     }
 
     // Charge limit (5.48, lib/battery.js): UPower's EnableChargeThreshold — read when Settings shows it
@@ -67,7 +68,6 @@ Singleton {
         peripheralLevels = r.next;
         const w = r.warn[0];
         if (!w) return;
-        Quickshell.execDetached(["notify-send", "-a", "sell", "-u", w.kind === "critical" ? "critical" : "normal", "-i", "battery-caution",
-            I18n.tr("Pin %1 yếu (%2%)").replace("%1", w.name).replace("%2", Math.round(w.level * 100)), I18n.tr("Nên sạc thiết bị này.")]);
+        Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Pin %1 yếu (%2%)").replace("%1", w.name).replace("%2", Math.round(w.level * 100)), I18n.tr("Nên sạc thiết bị này."), { urgency: w.kind === "critical" ? "critical" : "normal", icon: "battery-caution" }));
     }
 }

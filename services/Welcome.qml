@@ -48,13 +48,13 @@ Singleton {
     Timer { id: later; interval: 4000; onTriggered: { notify.command = Proc.run(root.pending === "welcome" ? root.welcomeCmd() : root.updatedCmd()); notify.running = true; } }
 
     function welcomeCmd(): var {
-        return ["notify-send", "-a", I18n.tr("Hoàng Đức Sell"), "-i", "preferences-desktop", "-u", "critical",
+        return ["notify-send", "-a", Proc.APP, "-i", "preferences-desktop", "-u", "critical",
                 "-A", "keys=" + I18n.tr("Bảng phím tắt"), "-A", "settings=" + I18n.tr("Cài đặt"),
                 I18n.tr("Chào mừng đến Hoàng Đức Sell"),
                 I18n.tr("Xem mọi phím tắt (Mod+/) hoặc mở Cài đặt để chỉnh theo ý bạn.")];
     }
     function updatedCmd(): var {
-        return ["notify-send", "-a", I18n.tr("Hoàng Đức Sell"), "-i", "system-software-update",
+        return ["notify-send", "-a", Proc.APP, "-i", "system-software-update",
                 "-A", "news=" + I18n.tr("Có gì mới"),
                 I18n.tr("Shell đã được cập nhật"), I18n.tr("Phiên bản %1. Xem các thay đổi ở Cài đặt → Giới thiệu.").arg(root.head)];
     }

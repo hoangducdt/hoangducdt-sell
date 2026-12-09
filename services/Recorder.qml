@@ -92,9 +92,9 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const r = Rec.newestReplay(Rec.parse(text, 0), root.replaySavedAt);
-                if (r) Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Đã lưu đoạn vừa qua"), r.path]);
+                if (r) Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã lưu đoạn vừa qua"), r.path));
                 else if (++replayCheck.tries < 4) replayCheck.restart();
-                else Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Không lưu được đoạn vừa qua"), root.recordingsDir]);
+                else Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Không lưu được đoạn vừa qua"), root.recordingsDir));
             }
         }
     }
@@ -107,7 +107,7 @@ Singleton {
         onExited: code => {
             // SIGINT stop → wf-recorder exits 0/130; only report a file that was actually written.
             if (Date.now() - root.startedAt > 1500 && (code === 0 || code === 130 || code === 2))
-                Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Đã lưu bản ghi màn hình"), root.lastFile]);
+                Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã lưu bản ghi màn hình"), root.lastFile));
         }
     }
     Process {

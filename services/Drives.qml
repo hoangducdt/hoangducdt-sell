@@ -79,7 +79,7 @@ Singleton {
                 root.listed = true;
                 if (fresh.length && !notice.running && Config.get("drives.notify", true)) {
                     notice.vol = fresh[0];
-                    notice.command = P.run(D.noticeArgv(fresh[0], I18n.tr("Hoàng Đức Sell"), I18n.tr("Đã cắm ổ"), I18n.tr("Mở")));
+                    notice.command = P.run(D.noticeArgv(fresh[0], P.APP, I18n.tr("Đã cắm ổ"), I18n.tr("Mở")));
                     notice.running = true;
                 }
             }

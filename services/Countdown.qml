@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.config
+import "../lib/proc.js" as Proc
 import "../lib/pomodoro.js" as Pomo
 
 // One countdown timer (end-timestamp based, survives suspend); notifies when it ends. Pomodoro (5.45):
@@ -59,12 +60,12 @@ Singleton {
             if (root.remaining <= 0 && root.pomo) {
                 // a Pomodoro phase ended: say so, the next one starts by itself
                 const done = root.label, nxt = Pomo.next(root.pomo, root.pomoCfg);
-                Quickshell.execDetached(["notify-send", "-a", "sell", "-u", "critical", done, I18n.tr("Tiếp theo: %1").arg(root.pomoLabel(nxt))]);
+                Quickshell.execDetached(Proc.notifyArgv(done, I18n.tr("Tiếp theo: %1").arg(root.pomoLabel(nxt)), { urgency: "critical" }));
                 root.runPhase(nxt);
             } else if (root.remaining <= 0) {
                 root.stop();
                 // notify-send arrives through our notification server, which plays the sound.
-                Quickshell.execDetached(["notify-send", "-a", "sell", "-u", "critical", "⏰ " + root.label, I18n.tr("Hết giờ!")]);
+                Quickshell.execDetached(Proc.notifyArgv("⏰ " + root.label, I18n.tr("Hết giờ!"), { urgency: "critical" }));
             }
         }
     }

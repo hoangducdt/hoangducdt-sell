@@ -55,7 +55,7 @@ Singleton {
         if (!hex) return;
         if (cb) { cb(hex); return; }
         Quickshell.execDetached(["wl-copy", "--", hex]);
-        Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Đã copy màu ") + hex]);
+        Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã copy màu ") + hex));
     }
     Process {
         id: freezer
@@ -87,7 +87,7 @@ Singleton {
     function scan(mode: string): void {
         if (mode !== "qr" && mode !== "ocr") return;
         if (!(mode === "qr" ? canQr : canOcr)) {
-            Quickshell.execDetached(["notify-send", "-a", "sell", I18n.tr("Chưa cài %1").arg(mode === "qr" ? "zbar (zbarimg)" : "tesseract")]);
+            Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Chưa cài %1").arg(mode === "qr" ? "zbar (zbarimg)" : "tesseract")));
             return;
         }
         scanMode = mode;
@@ -117,9 +117,9 @@ Singleton {
             const r = Scan.result(mode, code, readOut.text);
             if (r.ok) {
                 Quickshell.execDetached(["wl-copy", "--", r.text]);
-                Quickshell.execDetached(["notify-send", "-a", "sell", mode === "qr" ? I18n.tr("Đã copy nội dung mã QR") : I18n.tr("Đã copy chữ nhận dạng"), Scan.preview(r.text, 200)]);
+                Quickshell.execDetached(Proc.notifyArgv(mode === "qr" ? I18n.tr("Đã copy nội dung mã QR") : I18n.tr("Đã copy chữ nhận dạng"), Scan.preview(r.text, 200)));
             } else {
-                Quickshell.execDetached(["notify-send", "-a", "sell", r.reason === "none" ? (mode === "qr" ? I18n.tr("Không thấy mã QR / mã vạch") : I18n.tr("Không nhận ra chữ nào")) : I18n.tr("Không đọc được ảnh chụp")]);
+                Quickshell.execDetached(Proc.notifyArgv(r.reason === "none" ? (mode === "qr" ? I18n.tr("Không thấy mã QR / mã vạch") : I18n.tr("Không nhận ra chữ nào")) : I18n.tr("Không đọc được ảnh chụp")));
             }
         }
     }

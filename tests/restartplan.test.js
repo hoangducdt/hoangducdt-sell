@@ -38,3 +38,12 @@ test("restartPlan: bad state or options → first-failure delay", () => {
     assert.equal(r.fails, 1);
     assert.ok(r.delay > 0);
 });
+
+test("notifyArgv: one app name for every shell notification (5.69), urgency / icon / actions as flags", () => {
+    assert.deepEqual(P.notifyArgv("Hết giờ!", "Pomodoro"), ["notify-send", "-a", P.APP, "--", "Hết giờ!", "Pomodoro"]);
+    assert.deepEqual(P.notifyArgv("A", "", { urgency: "critical", icon: "alarm" }), ["notify-send", "-a", P.APP, "-u", "critical", "-i", "alarm", "--", "A"]);
+    assert.deepEqual(P.notifyArgv("A", "b", { actions: ["open=Mở"] }), ["notify-send", "-a", P.APP, "-A", "open=Mở", "--", "A", "b"]);
+    assert.equal(P.APP, "Hoàng Đức Sell");
+    // "--": a summary / body starting with "-" is never read as a flag
+    assert.deepEqual(P.notifyArgv("-x", "-y").slice(-3), ["--", "-x", "-y"]);
+});

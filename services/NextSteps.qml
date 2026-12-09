@@ -70,7 +70,7 @@ Singleton {
     Timer { id: later; interval: 6000; onTriggered: notify.running = true }
     Process {
         id: notify
-        command: Proc.run(["notify-send", "-a", I18n.tr("Hoàng Đức Sell"), "-i", "dialog-information", "-A", "open=" + I18n.tr("Cài đặt"),
+        command: Proc.run(["notify-send", "-a", Proc.APP, "-i", "dialog-information", "-A", "open=" + I18n.tr("Cài đặt"),
                   I18n.tr("Còn việc cần làm sau khi cài"), root.steps.map(s => "• " + I18n.tr(s.title)).join("\n") + "\n" + I18n.tr("Xem Cài đặt → Giới thiệu → Việc còn lại sau khi cài.")])
         stdout: StdioCollector {
             onStreamFinished: if (text.trim() === "open") { ShellState.settingsPage = "Giới thiệu"; ShellState.settingsOpen = true; }
