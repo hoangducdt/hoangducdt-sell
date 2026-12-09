@@ -94,6 +94,7 @@ ShellRoot {
         function toggle(): void { GameHud.toggle(); }
         function on(): void { GameHud.on(); }
         function off(): void { GameHud.off(); }
+        function reset(): void { GameHud.reset(); }
         // what the HUD would show, as JSON (checks; docs/5.72-game-hud.md)
         function info(): string { return JSON.stringify({ visible: GameHud.visible, layer: GameHud.layerState, source: GameHud.source, stat: GameHud.stat ? Object.assign({}, GameHud.stat, { ft: GameHud.stat.ft.length }) : null, hw: GameHud.hw }); }
     }

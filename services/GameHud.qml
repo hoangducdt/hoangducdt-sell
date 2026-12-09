@@ -36,6 +36,8 @@ Singleton {
     function toggle(): void { act("toggle"); }
     function on(): void { act("on"); }
     function off(): void { act("off"); }
+    // start the numbers over (AVG / 1 % / 0.1 % low over what comes next — a benchmark run)
+    function reset(): void { sources = ({}); sourceKey = ""; stat = null; }
 
     function ingest(line: string): void {
         const r = H.parseLine(line);
