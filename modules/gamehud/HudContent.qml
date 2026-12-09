@@ -94,9 +94,9 @@ Item {
             Row {
                 visible: root.showA
                 HudTile { u: root.u; cols: 70; rows: 17; value: " " + root.gpuName; size: 150; accent: root.gpuColor; valueColor: root.gpuColor; align: Text.AlignLeft; bottomLine: root.showB || root.showFt }
-                HudTile { u: root.u; cols: 29; rows: 17; value: root.n(root.hw.gpuUse); unit: "%"; accent: root.gpuColor; bottomLine: root.showB || root.showFt }
-                HudTile { u: root.u; cols: 40; rows: 17; value: root.n(root.hw.gpuTemp); unit: "°C"; accent: root.gpuColor; bottomLine: root.showB || root.showFt }
-                HudTile { u: root.u; cols: 30; rows: 17; value: root.n(root.hw.gpuPower); unit: "W"; accent: root.gpuColor; rightLine: false; bottomLine: root.showB || root.showFt }
+                HudTile { u: root.u; cols: 33; rows: 17; value: root.n(root.hw.gpuUse); unit: "%"; accent: root.gpuColor; bottomLine: root.showB || root.showFt }
+                HudTile { u: root.u; cols: 33; rows: 17; value: root.n(root.hw.gpuTemp); unit: "°C"; accent: root.gpuColor; bottomLine: root.showB || root.showFt }
+                HudTile { u: root.u; cols: 33; rows: 17; value: root.n(root.hw.gpuPower); unit: "W"; accent: root.gpuColor; rightLine: false; bottomLine: root.showB || root.showFt }
             }
             Row {
                 visible: root.showB
