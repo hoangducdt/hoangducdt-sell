@@ -143,11 +143,11 @@ test("pickSource: a recreated swapchain (resize, Alt+Enter) wins over the dead o
     assert.equal(H.pickSource(src, 9, 1500), "9:2");
 });
 
-test("defaults follow the sample layout: no background over the game, its GPU green / CPU red, no graph", () => {
+test("defaults follow the sample layout: no background over the game, colours by the parts' makers, no graph", () => {
     assert.equal(H.DEFAULTS.opacity, 0);
     assert.equal(H.DEFAULTS.blur, false);
-    assert.equal(H.DEFAULTS.gpuColor, "#76B900");
-    assert.equal(H.DEFAULTS.cpuColor, "#ED1C24");
+    assert.equal(H.DEFAULTS.gpuColor, "auto");
+    assert.equal(H.DEFAULTS.cpuColor, "auto");
     assert.deepEqual(H.DEFAULTS.blocks, ["fps", "gpu", "vram", "cpu", "ram"]);
     assert.equal(H.settings({ opacity: 0 }).opacity, 0);
 });
@@ -170,4 +170,21 @@ test("procOf: the process name an app's command starts (what the layer compares)
 
 test("settings: exclude names cut to 15 bytes (the layer only sees that much of comm)", () => {
     assert.deepEqual(H.settings({ exclude: ["Heroic-Games-Launcher", "obs"] }).exclude, ["heroic-games-la", "obs"]);
+});
+
+test("vendorOf / colorFor: each part in its maker's colour (NVIDIA green, AMD red, Intel blue); theme / own colour when chosen", () => {
+    assert.equal(H.vendorOf("NVIDIA GeForce RTX 3060"), "nvidia");
+    assert.equal(H.vendorOf("AuthenticAMD"), "amd");
+    assert.equal(H.vendorOf("Radeon RX 7800 XT"), "amd");
+    assert.equal(H.vendorOf("GenuineIntel"), "intel");
+    assert.equal(H.vendorOf("Iris Xe Graphics"), "intel");
+    assert.equal(H.vendorOf("Apple M2"), "");
+    assert.equal(H.colorFor("auto", "nvidia"), "#76B900");
+    assert.equal(H.colorFor("auto", "amd"), "#ED1C24");
+    assert.equal(H.colorFor("auto", "intel"), "#0071C5");
+    assert.equal(H.colorFor("auto", ""), "");           // unknown maker: the theme's colour
+    assert.equal(H.colorFor("", "nvidia"), "");
+    assert.equal(H.colorFor("#123456", "amd"), "#123456");
+    assert.equal(H.settings({ gpuColor: "auto", cpuColor: "bogus" }).gpuColor, "auto");
+    assert.equal(H.settings({ cpuColor: "bogus" }).cpuColor, "");
 });

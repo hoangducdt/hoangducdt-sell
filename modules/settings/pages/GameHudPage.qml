@@ -25,7 +25,8 @@ ColumnLayout {
     readonly property var sampleStat: ({ fps: 58, avg: 61, low1: 47, low01: 39,
                                          ft: Array.from({ length: 120 }, (_, i) => 16000 + 2500 * Math.sin(i / 5) + (i % 17 === 0 ? 9000 : 0)) })
     readonly property var sampleHw: ({ gpuUse: 72, gpuTemp: 64, gpuPower: 151, vramUsed: 7900, vramTotal: 12288, cpuUse: 41, cpuTemp: 71,
-                                       cpuPower: 88, ramUsed: 15800, ramTotal: 32000, gpuName: GameHud.hw.gpuName, cpuName: GameHud.hw.cpuName })   // the names as detected on this machine
+                                       cpuPower: 88, ramUsed: 15800, ramTotal: 32000, gpuName: GameHud.hw.gpuName, cpuName: GameHud.hw.cpuName,
+                                       gpuVendor: GameHud.hw.gpuVendor, cpuVendor: GameHud.hw.cpuVendor })   // the names as detected on this machine
 
     StyledText {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
@@ -150,26 +151,32 @@ ColumnLayout {
         CfgSwitch { key: "gameHud.blur"; def: false }
     }
     Repeater {
-        model: [{ k: "gpuColor", l: I18n.tr("Màu nhóm GPU"), d: "#76B900" }, { k: "cpuColor", l: I18n.tr("Màu nhóm CPU"), d: "#ED1C24" }]
+        model: [{ k: "gpuColor", l: I18n.tr("Màu nhóm GPU"), v: "gpuVendor", fb: Theme.colors.m3primary },
+                { k: "cpuColor", l: I18n.tr("Màu nhóm CPU"), v: "cpuVendor", fb: Theme.colors.m3tertiary }]
         SettingRow {
             id: colorRow
             required property var modelData
             readonly property string cur: page.cfg[modelData.k]
+            readonly property string vendor: GameHud.hw[modelData.v] ?? ""
+            readonly property string maker: H.colorFor("auto", vendor)
             icon: "palette"; title: modelData.l
-            description: cur === "" ? I18n.tr("Theo màu giao diện") : cur
+            description: cur === "auto" ? (maker !== "" ? I18n.tr("Theo hãng (%1): %2").arg(vendor.toUpperCase()).arg(maker) : I18n.tr("Theo hãng — chưa nhận ra hãng, dùng màu giao diện"))
+                : cur === "" ? I18n.tr("Theo màu giao diện") : cur
             ColumnLayout {
                 // never wider than the picker (else the row's text is squeezed into a narrow column)
                 Layout.maximumWidth: 320
                 spacing: Theme.spacing.small
                 Row {
                     spacing: Theme.spacing.small
+                    Chip { text: I18n.tr("Theo hãng"); selected: colorRow.cur === "auto"; onClicked: page.put(colorRow.modelData.k, "auto") }
                     Chip { text: I18n.tr("Theo giao diện"); selected: colorRow.cur === ""; onClicked: page.put(colorRow.modelData.k, "") }
-                    Chip { text: I18n.tr("Màu riêng"); selected: colorRow.cur !== ""; onClicked: if (colorRow.cur === "") page.put(colorRow.modelData.k, colorRow.modelData.d) }
+                    Chip { text: I18n.tr("Màu riêng"); selected: colorRow.cur !== "" && colorRow.cur !== "auto"
+                        onClicked: if (colorRow.cur === "" || colorRow.cur === "auto") page.put(colorRow.modelData.k, colorRow.maker || String(colorRow.modelData.fb)) }
                 }
                 ColorPicker {
-                    visible: colorRow.cur !== ""
+                    visible: colorRow.cur !== "" && colorRow.cur !== "auto"
                     Layout.preferredWidth: 320
-                    value: colorRow.cur || colorRow.modelData.d
+                    value: colorRow.cur.charAt(0) === "#" ? colorRow.cur : (colorRow.maker || "#76B900")
                     onPicked: hex => apply.restart()
                     Timer { id: apply; interval: 300; onTriggered: page.put(colorRow.modelData.k, parent.value) }
                 }

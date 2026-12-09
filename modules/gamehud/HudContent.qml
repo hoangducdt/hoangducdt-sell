@@ -7,11 +7,11 @@ import "../../lib/gamehud.js" as H
 // table on the game itself — a frame rounded only at its four outer corners, single lines between
 // the boxes (each box draws its right / bottom line, never the outer ones), no panel behind unless
 // Settings asks for one. Panel = the sample's grid, in its units (169 × 78):
-//   [ GPU model | load % | temp °C | power W ]          GPU frame (green)
+//   [ GPU model | load % | temp °C | power W ]          GPU frame (its maker's colour)
 //   [ FPS (large) | VRAM                     ]
 //   [             | AVG  | 1 %  | 0.1 %      ]
 //   [             | RAM                      ]
-//   [ load % | temp °C | power W | CPU model ]          CPU frame (red), sharing the line above
+//   [ load % | temp °C | power W | CPU model ]          CPU frame (its maker's colour), sharing the line above
 // Strip: the same boxes in one row, in the order of the blocks. Also the preview in Settings.
 Item {
     id: root
@@ -28,8 +28,9 @@ Item {
     function n(v: real): string { return v >= 0 ? String(Math.round(v)) : "–"; }
     readonly property string fpsText: stat ? n(stat.fps) : "–"
 
-    readonly property color gpuColor: cfg.gpuColor !== "" ? cfg.gpuColor : Theme.colors.m3primary
-    readonly property color cpuColor: cfg.cpuColor !== "" ? cfg.cpuColor : Theme.colors.m3tertiary
+    // by default each part in its maker's colour (lib/gamehud.js colorFor), else the theme's / the user's
+    readonly property color gpuColor: H.colorFor(cfg.gpuColor, hw.gpuVendor ?? "") || Theme.colors.m3primary
+    readonly property color cpuColor: H.colorFor(cfg.cpuColor, hw.cpuVendor ?? "") || Theme.colors.m3tertiary
     readonly property color textColor: Theme.deskColors.m3onSurface
     readonly property color fpsColor: {
         const l = H.level(stat ? stat.fps : 1e9, cfg.thresholds);

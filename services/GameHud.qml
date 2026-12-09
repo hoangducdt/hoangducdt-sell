@@ -32,7 +32,10 @@ Singleton {
                  vramUsed: g && g.memTotal > 0 ? g.memUsed : -1, vramTotal: g && g.memTotal > 0 ? g.memTotal : -1,
                  cpuUse: SysInfo.users > 0 ? SysInfo.cpu * 100 : -1, cpuTemp: SysInfo.cpuTemp, cpuPower: SysInfo.cpuPower,
                  ramUsed: m.total > 0 ? m.used / 1048576 : -1, ramTotal: m.total > 0 ? m.total / 1048576 : -1, gpuName: g ? g.name : "",
-                 cpuName: (/^model name\s*:\s*(.+)$/m.exec(cpuinfo.text()) ?? ["", ""])[1] };
+                 cpuName: (/^model name\s*:\s*(.+)$/m.exec(cpuinfo.text()) ?? ["", ""])[1],
+                 // the makers (the HUD's colours by default): from the GPU's name, else the PCI cards found
+                 gpuVendor: H.vendorOf(g ? g.name : "") || (SysInfo.probe?.nvidia ? "nvidia" : SysInfo.probe?.amd ? "amd" : SysInfo.probe?.intel ? "intel" : ""),
+                 cpuVendor: H.vendorOf((/^vendor_id\s*:\s*(.+)$/m.exec(cpuinfo.text()) ?? ["", ""])[1]) };
     }
 
     function act(a: string): void { forced = H.forcedAfter(a, forced, visible, { gameMode: GameMode.active, hasSource: hasSource }); }
