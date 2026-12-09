@@ -4,6 +4,7 @@ import Quickshell
 import qs.config
 import qs.theme
 import "../lib/widgets.js" as W
+import "../lib/widgetedit.js" as E
 
 // Desktop widgets: stored in desktop.widgets as
 // [{ id, type, screen, x, y, w, h, opacity, options }]. While dragging in the editor the
@@ -47,7 +48,7 @@ Singleton {
     function commit(id: string, screen: var): void {
         const r = drafts[id];
         if (!r) return;
-        let c = W.clampRect({ x: W.snap(r.x), y: W.snap(r.y), w: W.snap(r.w), h: W.snap(r.h) }, screen.width, screen.height);
+        let c = E.finish(r, screen.width, screen.height, { grid: 8, min: W.MIN });   // (what the editor shows on release)
         // a visualiser sits in the nearest screen corner (under a top bar)
         if (list.find(w => w.id === id)?.type === "visualiser") {
             const k = W.snapCorner(c, screen.width, screen.height, Theme.insetsFor(screen.name).top);
