@@ -29,7 +29,7 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.70`, verified on the real machine 2026-12-09)*
+- *(done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.71`, verified on the real machine 2026-12-09)*
 
 ## 4. Optimization & pre-release verification
 

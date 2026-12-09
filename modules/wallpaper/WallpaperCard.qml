@@ -31,10 +31,10 @@ Item {
         Anim { kind: "fastSpatial" }
     }
 
-    // Skewed parallelogram card: the frame is sheared, the image inside is
-    // sheared back so it is not distorted.
+    // Skewed parallelogram card (components/SkewClip: antialiased edges — a sheared item with
+    // clip: true was cut by the stencil buffer, its slanted edges jagged, 5.71). The image is upright.
     readonly property real skew: -0.28
-    Item {
+    SkewClip {
         id: card
 
         property real h: root.isCurrent ? root.baseHeight * 1.6 : root.baseHeight
@@ -43,20 +43,17 @@ Item {
         width: parent.width - Theme.spacing.normal
         height: h
         opacity: root.isCurrent ? 1 : 0.8
-        clip: true
-        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, root.skew, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+        skew: root.skew
+        fill: Theme.colors.m3surfaceContainerHigh
+        // accent border on the centred card
+        borderWidth: root.isCurrent ? 3 : 1
+        borderColor: root.isCurrent ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3primary, 0.35)
 
         Behavior on h { Anim { kind: "fastSpatial" } }
         Behavior on opacity { Anim { kind: "effects" } }
 
-        Rectangle { anchors.fill: parent; color: Theme.colors.m3surfaceContainerHigh }
-
         Image {
-            // Undo the shear and widen so the parallelogram is fully covered.
-            x: -Math.abs(root.skew) * card.h
-            width: card.width + Math.abs(root.skew) * card.h * 2
-            height: card.height
-            transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -root.skew, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+            anchors.fill: parent
             source: root.isVideo ? Thumbs.get(root.modelData) : W.fileUrl(root.modelData)
             sourceSize: Qt.size(480, 300)
             fillMode: Image.PreserveAspectCrop
@@ -65,14 +62,10 @@ Item {
             opacity: status === Image.Ready ? 1 : 0
             Behavior on opacity { Anim { kind: "effects" } }
         }
-
-        // Muted looping preview, sheared back like the still image.
+        // Muted looping preview
         Loader {
+            anchors.fill: parent
             active: root.previewing
-            x: -Math.abs(root.skew) * card.h
-            width: card.width + Math.abs(root.skew) * card.h * 2
-            height: card.height
-            transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -root.skew, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
             sourceComponent: Video {
                 source: W.fileUrl(root.modelData)
                 fillMode: VideoOutput.PreserveAspectCrop
@@ -82,52 +75,46 @@ Item {
             }
         }
 
-        // Play button on video cards: hover = preview, click = keep previewing
-        StyledRect {
-            visible: root.isVideo
-            anchors.centerIn: parent
-            width: 40; height: 40; radius: 12
-            color: Qt.alpha(Theme.colors.m3surface, root.previewing ? 0.3 : 0.55)
-            transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -root.skew, 0, root.skew * 20, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
-            z: 2
-            MaterialIcon { anchors.centerIn: parent; icon: root.pinnedPreview ? "pause" : "play_arrow"; fill: 1; color: Theme.colors.m3onSurface; font.pixelSize: 22 }
-            HoverHandler { id: playHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: { Sounds.play("tick"); if (root.ListView.view) root.ListView.view.pinnedPreview = root.pinnedPreview ? "" : root.modelData; } }
-        }
-
-        // Badges (favourite / applied)
-        Row {
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.margins: Theme.padding.normal
-            spacing: Theme.spacing.small
-            Repeater {
-                model: [
-                    { show: Wallpaper.isFavorite(root.modelData), icon: "favorite" },
-                    { show: root.isApplied, icon: "check_circle" }
-                ].filter(b => b.show)
-                StyledRect {
-                    required property var modelData
-                    width: 26; height: 26; radius: 13
-                    color: Qt.alpha(Theme.colors.m3surface, 0.75)
-                    MaterialIcon { anchors.centerIn: parent; icon: parent.modelData.icon; fill: 1; font.pixelSize: Theme.fontSize.normal + 1; color: Theme.colors.m3primary }
+        overlay: [
+            // Play button on video cards: hover = preview, click = keep previewing
+            StyledRect {
+                visible: root.isVideo
+                anchors.centerIn: parent
+                width: 40; height: 40; radius: 12
+                color: Qt.alpha(Theme.colors.m3surface, root.previewing ? 0.3 : 0.55)
+                z: 2
+                MaterialIcon { anchors.centerIn: parent; icon: root.pinnedPreview ? "pause" : "play_arrow"; fill: 1; color: Theme.colors.m3onSurface; font.pixelSize: 22 }
+                HoverHandler { id: playHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: { Sounds.play("tick"); if (root.ListView.view) root.ListView.view.pinnedPreview = root.pinnedPreview ? "" : root.modelData; } }
+            },
+            // Badges (favourite / applied), clear of the slanted right edge
+            Row {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.topMargin: Theme.padding.normal
+                anchors.rightMargin: Theme.padding.normal + Math.abs(root.skew) * (Theme.padding.normal + 26)
+                spacing: Theme.spacing.small
+                Repeater {
+                    model: [
+                        { show: Wallpaper.isFavorite(root.modelData), icon: "favorite" },
+                        { show: root.isApplied, icon: "check_circle" }
+                    ].filter(b => b.show)
+                    StyledRect {
+                        required property var modelData
+                        width: 26; height: 26; radius: 13
+                        color: Qt.alpha(Theme.colors.m3surface, 0.75)
+                        MaterialIcon { anchors.centerIn: parent; icon: parent.modelData.icon; fill: 1; font.pixelSize: Theme.fontSize.normal + 1; color: Theme.colors.m3primary }
+                    }
                 }
+            },
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                // only the parallelogram (this area is its bounding box)
+                containmentMask: QtObject { function contains(p: point): bool { return card.inShape(Qt.point(p.x + card.x0, p.y)); } }
+                onClicked: { Sounds.play("tick"); root.picked(root.index); }
             }
-        }
-
-        // Accent border on the centred card
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            border.width: root.isCurrent ? 3 : 1
-            border.color: root.isCurrent ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3primary, 0.35)
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: { Sounds.play("tick"); root.picked(root.index); }
-        }
+        ]
     }
 
     // Name under the centred card

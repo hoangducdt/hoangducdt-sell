@@ -213,6 +213,7 @@
 - [x] `5.68` Gom điều khiển Settings (`CfgSwitch`/`CfgSlider`, `KindRow`, `OptionField`) và mẫu tiến trình service (`Hold`, `restartPlan`, `RerunProcess`) — NightLight hết tắt hẳn sau 5 lần sập (2026-12-09) → `docs/5.68-shared-settings-services.md`
 - [x] `5.69` Gom hàm tiện ích: một tên app cho mọi thông báo (`Proc.notifyArgv`), `scripts/lib.sh` (khung video có đường lui ffmpeg, ghi tệp 0644), `Proc.haveArgv` (2026-12-09) → `docs/5.69-shared-helpers.md`
 - [x] `5.70` Helper chạy root: giữ hai bản `copy_as_caller` độc lập, test buộc giống từng byte — không cài thêm tệp root (2026-12-09) → `docs/5.70-root-helper-lib.md`
+- [x] `5.71` Mép xiên răng cưa ở thẻ hình nền: `components/SkewClip.qml` (`CurveRenderer` + `fillItem`, không cắt stencil), test chặn `clip` + xiên, `dev/aa-measure.sh` (6 % → 31–35 %) (2026-12-09) → `docs/5.71-skewed-card-aa.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`
