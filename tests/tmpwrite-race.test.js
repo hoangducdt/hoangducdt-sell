@@ -9,9 +9,11 @@ const { spawn } = require("node:child_process");
 const U = require("../lib/usage.js");
 const I = require("../lib/ics.js");
 
-function run(argv, input, env) {
+// Each writer runs in the test's own folder (cwd) on relative names: the command never carries an
+// absolute path from the environment (CodeQL js/shell-command-injection-from-environment).
+function run(argv, cwd, input, env) {
     return new Promise(res => {
-        const p = spawn(argv[0], argv.slice(1), { env: Object.assign({}, process.env, env || {}) });
+        const p = spawn(argv[0], argv.slice(1), { cwd, env: Object.assign({}, process.env, env || {}) });
         let err = "";
         p.stderr.on("data", d => err += d);
         p.on("close", code => res({ code, err }));
@@ -23,8 +25,9 @@ const small = c => c.repeat(100000) + "\n";   // (one argv string: < 128 KiB)
 
 test("usage writeArgv: concurrent writes each land whole", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-race-")), f = path.join(dir, "usage.json");
+    const argv = U.writeArgv("usage.json");
     for (let i = 0; i < 8; i++) {
-        const [a, b] = await Promise.all([run(U.writeArgv(f), big("a")), run(U.writeArgv(f), big("b"))]);
+        const [a, b] = await Promise.all([run(argv, dir, big("a")), run(argv, dir, big("b"))]);
         assert.equal(a.code, 0, a.err); assert.equal(b.code, 0, b.err);
         const t = fs.readFileSync(f, "utf8");
         assert.ok(t === big("a") || t === big("b"), "mixed / truncated file");
@@ -35,8 +38,10 @@ test("usage writeArgv: concurrent writes each land whole", async () => {
 
 test("ics writeArgv: concurrent writes each land whole", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-race-"));
+    // (writeArgv takes only an absolute folder: the same command, its folder argument made "." = cwd)
+    const icsHere = c => { const a = I.writeArgv("/calendars", "ev1", small(c)); assert.equal(a[4], "/calendars"); a[4] = "."; return a; };
     for (let i = 0; i < 8; i++) {
-        const [a, b] = await Promise.all([run(I.writeArgv(dir, "ev1", small("a"))), run(I.writeArgv(dir, "ev1", small("b")))]);
+        const [a, b] = await Promise.all([run(icsHere("a"), dir), run(icsHere("b"), dir)]);
         assert.equal(a.code, 0, a.err); assert.equal(b.code, 0, b.err);
         const t = fs.readFileSync(path.join(dir, "ev1.ics"), "utf8");
         assert.ok(t === small("a") || t === small("b"), "mixed / truncated file");
@@ -50,10 +55,10 @@ test("autostart.sh set: concurrent toggles leave a whole entry", async () => {
     fs.mkdirSync(ud);
     const body = "[Desktop Entry]\nName=X\nExec=x\n" + "Comment=" + "c".repeat(300000) + "\n[Desktop Action a]\nName=A\n";
     fs.writeFileSync(path.join(ud, "x.desktop"), body);
-    const sh = path.join(__dirname, "..", "scripts", "autostart.sh");
+    const repo = path.join(__dirname, "..");   // (cwd: the script by its relative name)
     for (let i = 0; i < 8; i++) {
-        const [a, b] = await Promise.all([run(["bash", sh, "set", "x.desktop", "0"], undefined, { XDG_CONFIG_HOME: home }),
-                                          run(["bash", sh, "set", "x.desktop", "1"], undefined, { XDG_CONFIG_HOME: home })]);
+        const [a, b] = await Promise.all([run(["bash", "scripts/autostart.sh", "set", "x.desktop", "0"], repo, undefined, { XDG_CONFIG_HOME: home }),
+                                          run(["bash", "scripts/autostart.sh", "set", "x.desktop", "1"], repo, undefined, { XDG_CONFIG_HOME: home })]);
         assert.equal(a.code, 0, a.err); assert.equal(b.code, 0, b.err);
         const t = fs.readFileSync(path.join(ud, "x.desktop"), "utf8");
         assert.ok(t.includes("[Desktop Action a]\nName=A\n") && t.includes("c".repeat(300000)), "truncated entry");

@@ -18,7 +18,7 @@ function blocks(src) {
     const re = /\b[A-Z]\w*\s*\{/g;
     let m;
     while ((m = re.exec(src))) {
-        let i = m.index + m[0].length, d = 1, q = null, own = "", depth1 = true;
+        let i = m.index + m[0].length, d = 1, q = null, own = "";
         for (; i < src.length && d; i++) {
             const c = src[i];
             if (q) { if (c === "\\") { i++; continue; } if (c === q) q = null; if (d === 1) own += c; continue; }
