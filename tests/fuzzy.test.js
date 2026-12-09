@@ -62,6 +62,21 @@ test("keepOrder: empty query and ties keep the input order", () => {
   assert.deepEqual(F.rank("x", same, i => [i.n], () => 0, true).map(i => i.n), ["b x", "a x"]);
 });
 
+// QML's JS engine (V4) sorts unstably: 60 equal items come back shuffled (checked with qs -p), so
+// keepOrder cannot lean on a stable Array.prototype.sort the way node's does
+test("keepOrder holds under an unstable sort (QML V4)", () => {
+  const orig = Array.prototype.sort;
+  Array.prototype.sort = function (cmp) {            // reverses equal neighbours: worst case for ties
+    const a = Array.from(this).reverse(); orig.call(a, cmp);
+    for (let i = 0; i < a.length; i++) this[i] = a[i];
+    return this;
+  };
+  try {
+    const items = Array.from({ length: 30 }, (_, i) => ({ n: "item " + (i % 3) }));
+    assert.deepEqual(F.rank("", items, i => [i.n], () => 0, true), items);
+  } finally { Array.prototype.sort = orig; }
+});
+
 test("launcher clipboard rows (history + pins) keep cliphist / pin order", () => {
   const src = require("fs").readFileSync(require("path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
   const calls = src.split("\n").filter(l => /Fz\.rank\(term, Clipboard\.(entries|pins)/.test(l));
