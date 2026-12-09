@@ -29,8 +29,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.72`, kiểm thật trên máy 2026-12-09/10)*
-- [ ] `5.73` `LOW` Game HUD: các điểm nhỏ sau rà cuối (layer, bộ nghe, nhịp SysInfo) → `docs/5.73-game-hud-followups.md`
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, kiểm thật trên máy 2026-12-09/10)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 
