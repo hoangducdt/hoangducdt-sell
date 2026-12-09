@@ -29,8 +29,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.71`, kiểm thật trên máy 2026-12-09)*
-- [ ] `5.72` `MEDIUM` Game HUD thay MangoHud (Vulkan layer đo FPS + bảng của sell + trang Settings) — đang làm, 5.72.1–5.72.5 xong → `docs/5.72-game-hud.md`
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.72`, kiểm thật trên máy 2026-12-09/10)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 

@@ -22,6 +22,7 @@ mindmap
       dashboard · media · network
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · osd · tray · outside – bấm màn khác → đóng
+      gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột
       lock · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages
@@ -32,6 +33,7 @@ mindmap
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
+      GameHud – FPS từ Vulkan layer + phần cứng từ SysInfo
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
       DrawerWindow – khung cửa sổ drawer + hộp thoại
@@ -52,14 +54,18 @@ mindmap
       loginenv – môi trường login shell: lệnh dò, đọc env -0, phần thêm
       features – bật/tắt nguyên AI, dashboard, công cụ nhanh, bảng phím tắt
       widgetedit – hình học trình chỉnh widget: kéo, đổi cỡ, bắt lưới, px ↔ tỉ lệ
+      gamehud – FPS, AVG, 1 % / 0.1 % low như MangoHud, chọn game theo cửa sổ focus
     scripts/
       niri-cfg-write · app-cfg-write · lib.sh – hàm chung script người dùng
+      fps-layer-build · fps-listen – Game HUD: build layer, nghe socket
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
       lint · smoke-headless · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · link · install · i18n – thông báo vi/en/zh
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – tự tạo âm thanh, nền đăng nhập, ảnh nền README, logo động fastfetch
       dev-nested · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
       git-guard + .githooks/ – hook tác giả commit
+    native/
+      fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     tài nguyên
       assets – sounds/<bộ>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – PKGBUILD sinh bằng gen-aur
@@ -83,6 +89,7 @@ flowchart TD
     N --> S
     SYS --> S
     NET --> S
+    GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: panel nào mở, tab nào"]
     S["services/*.qml singletons"] --> L["lib/*.js: logic thuần, có test"]
     L --> S

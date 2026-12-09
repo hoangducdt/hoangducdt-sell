@@ -214,6 +214,7 @@
 - [x] `5.69` 共用工具函数：所有通知同一应用名（`Proc.notifyArgv`）、`scripts/lib.sh`（带 ffmpeg 后备的视频帧、0644 写入）、`Proc.haveArgv`（2026-12-09）→ `docs/5.69-shared-helpers.md`
 - [x] `5.70` root helper：两份 `copy_as_caller` 保持独立，测试保证逐字节相同——不新增 root 文件（2026-12-09）→ `docs/5.70-root-helper-lib.md`
 - [x] `5.71` 壁纸卡片斜边锯齿：`components/SkewClip.qml`（`CurveRenderer` + `fillItem`，不用模板裁剪）、禁止 `clip` + 斜切的测试、`dev/aa-measure.sh`（6 % → 31–35 %）（2026-12-09）→ `docs/5.71-skewed-card-aa.md`
+- [x] `5.72` 游戏 HUD 取代 MangoHud：测 FPS 的 Vulkan layer（`native/fps-layer`）、sell 自绘的 Overlay 层面板、设置页；与 MangoHud 一致（AVG / 1 % / 0.1 % low 相差不到 1 FPS），可在 Proton 下运行；dot 仓库移除 MangoHud + goverlay（2026-12-10）→ `docs/5.72-game-hud.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`
