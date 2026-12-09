@@ -390,26 +390,18 @@ DrawerWindow {
                     visible: win.askFor !== ""
                     spacing: Theme.spacing.normal
                     StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: win.askFor; size: "small"; font.weight: Font.DemiBold }
-                    StyledRect {
+                    InputPill {
+                        id: pw
                         Layout.fillWidth: true
                         implicitHeight: 42
-                        radius: Theme.rounding.full
                         color: Theme.colors.m3surface
                         border.width: 2
                         border.color: Theme.colors.m3primary
-                        TextInput {
-                            id: pw
-                            anchors.fill: parent
-                            anchors.leftMargin: Theme.padding.normal
-                            anchors.rightMargin: Theme.padding.normal
-                            verticalAlignment: TextInput.AlignVCenter
-                            echoMode: TextInput.Password
-                            color: Theme.colors.m3onSurface
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSize.normal
-                            focus: win.askFor !== ""
-                            onAccepted: { Network.connect(win.askFor, text); text = ""; win.askFor = ""; }
-                        }
+                        password: true
+                        fontSize: Theme.fontSize.normal
+                        sidePadding: Theme.padding.normal
+                        field.focus: win.askFor !== ""
+                        onAccepted: { Network.connect(win.askFor, pw.text); pw.text = ""; win.askFor = ""; }
                     }
                     StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: I18n.tr("Enter · Esc huỷ"); size: "small"; color: Theme.colors.m3outline }
                 }

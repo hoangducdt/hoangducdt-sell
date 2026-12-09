@@ -39,7 +39,7 @@ DrawerWindow {
         if (ev) arm.restart();
         code.text = "";
         invalid = false;
-        if (open && entry) Qt.callLater(() => code.forceActiveFocus());
+        if (open && entry) Qt.callLater(() => code.field.forceActiveFocus());
     }
     onOpenChanged: if (open) { ShellState.close(); Sounds.play("notification"); }
 
@@ -99,28 +99,15 @@ DrawerWindow {
                 font.letterSpacing: 4
                 color: Theme.colors.m3primary
             }
-            StyledRect {
+            InputPill {
+                id: code
                 visible: win.entry
                 Layout.fillWidth: true
-                implicitHeight: 48
-                radius: Theme.rounding.full
-                color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
-                border.width: win.invalid ? 2 : 0
-                border.color: Theme.colors.m3error
-                TextInput {
-                    id: code
-                    anchors.fill: parent
-                    anchors.leftMargin: Theme.padding.large
-                    anchors.rightMargin: Theme.padding.large
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.colors.m3onSurface
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSize.larger
-                    maximumLength: win.ev?.kind === "passkey" ? 6 : 16
-                    inputMethodHints: win.ev?.kind === "passkey" ? Qt.ImhDigitsOnly : Qt.ImhNone
-                    onAccepted: win.accept()
-                    onTextChanged: win.invalid = false
-                }
+                error: win.invalid
+                field.maximumLength: win.ev?.kind === "passkey" ? 6 : 16
+                field.inputMethodHints: win.ev?.kind === "passkey" ? Qt.ImhDigitsOnly : Qt.ImhNone
+                onAccepted: win.accept()
+                onTextChanged: win.invalid = false
             }
             StyledText {
                 visible: win.invalid

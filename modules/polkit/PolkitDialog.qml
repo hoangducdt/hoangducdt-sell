@@ -21,7 +21,7 @@ DrawerWindow {
 
     function reset(): void {
         pw.text = "";
-        if (open) Qt.callLater(() => pw.forceActiveFocus());
+        if (open) Qt.callLater(() => pw.field.forceActiveFocus());
     }
     function cancel(): void {
         pw.text = "";
@@ -105,34 +105,13 @@ DrawerWindow {
                 size: "small"
                 color: Theme.colors.m3outline
             }
-            StyledRect {
+            InputPill {
+                id: pw
                 Layout.fillWidth: true
-                implicitHeight: 48
-                radius: Theme.rounding.full
-                color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
-                border.width: Polkit.error ? 2 : 0
-                border.color: Theme.colors.m3error
-
-                TextInput {
-                    id: pw
-                    anchors.fill: parent
-                    anchors.leftMargin: Theme.padding.large
-                    anchors.rightMargin: Theme.padding.large
-                    verticalAlignment: TextInput.AlignVCenter
-                    echoMode: win.flow?.responseVisible ? TextInput.Normal : TextInput.Password
-                    color: Theme.colors.m3onSurface
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSize.larger
-                    onAccepted: win.submit()
-
-                }
-                StyledText {
-                    anchors.fill: parent
-                    anchors.leftMargin: Theme.padding.large
-                    visible: pw.text === ""
-                    text: (win.flow?.inputPrompt ?? "").trim() || I18n.tr("Mật khẩu")
-                    color: Theme.colors.m3outline
-                }
+                error: !!Polkit.error
+                password: !win.flow?.responseVisible
+                placeholder: (win.flow?.inputPrompt ?? "").trim() || I18n.tr("Mật khẩu")
+                onAccepted: win.submit()
             }
             StyledText {
                 visible: Polkit.error !== ""
