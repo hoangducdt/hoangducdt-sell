@@ -47,7 +47,7 @@ mindmap
       screencfg 按显示器：键 = 显示器标识 – make model serial
       dispprofiles 按已连接显示器组合的配置 – niri msg output
       nmcli 主要网络 · ai MODES
-      sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – 安静时段
+      sounds · translate · clipboard – 跳过密码、固定 · custommods · worldclock · todos · pomodoro · kbdlight · notifs – 安静时段
       loginenv – 登录 shell 环境：探测命令、解析 env -0、需添加的部分
       features – 整体开关 AI、仪表板、快捷工具、快捷键一览
     scripts/

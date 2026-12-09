@@ -170,12 +170,15 @@ PanelWindow {
         if (mode === "clipboard") {
             if (!Clipboard.available)
                 return [{ title: I18n.tr("Chưa cài cliphist"), subtitle: "sudo pacman -S cliphist", icon: "content_paste_off", run: () => {} }];
-            return Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0).slice(0, 50).map(e => {
+            // pinned texts first (5.57; Ctrl+P pins / unpins, Delete removes)
+            const pinned = Fz.rank(term, Clipboard.pins, p => [p.text], () => 0).map(p => ({
+                title: p.text, subtitle: I18n.tr("Đã ghim · Ctrl+P bỏ ghim"), icon: "push_pin", pin: p, run: () => Clipboard.copyText(p.text) }));
+            return pinned.concat(Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0).slice(0, 50).map(e => {
                 return {
-                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview : "", icon: "content_paste",
-                    image: e.isImage ? Clipboard.imageFile(e) : "", entry: null, run: () => Clipboard.copy(e)
+                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview : I18n.tr("Ctrl+P ghim"), icon: "content_paste",
+                    image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, run: () => Clipboard.copy(e)
                 };
-            });
+            }));
         }
         // Apps: browsing views when the search is empty
         if (text === "") {
@@ -324,10 +327,14 @@ PanelWindow {
                     else if (e.key === Qt.Key_Menu) { win.openMenu(win.sel); e.accepted = true; }
                     else if (e.key === Qt.Key_Delete && win.mode === "clipboard") {
                         const r = win.results[win.sel];
-                        if (r?.entry === null && Clipboard.entries) {
-                            const c = Fz.rank(win.term, Clipboard.entries, x => [x.isImage ? "ảnh image " + x.preview : x.preview], () => 0)[win.sel];
-                            if (c) Clipboard.remove(c);
-                        }
+                        if (r?.pin) Clipboard.unpin(r.pin.text);
+                        else if (r?.clip) Clipboard.remove(r.clip);
+                        e.accepted = true;
+                    }
+                    else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
+                        const r = win.results[win.sel];
+                        if (r?.pin) Clipboard.unpin(r.pin.text);
+                        else if (r?.clip) Clipboard.pin(r.clip);
                         e.accepted = true;
                     }
                 }

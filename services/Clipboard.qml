@@ -3,10 +3,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../lib/proc.js" as Proc
+import "../lib/clipboard.js" as C
 
 // Clipboard history via cliphist. Watchers store new text/images while the shell runs. The list is
 // read when the launcher opens (and on each copy while its clipboard view shows); image previews
 // are decoded only for that view, once each, and decoded files cliphist no longer has are removed.
+// A password manager's copy (marked sensitive by wl-paste) is never stored; pinned texts (5.57) are
+// kept by the shell in ~/.local/state/hoangducdt/clip-pins.json (0600) — lib/clipboard.js.
 Singleton {
     id: root
 
@@ -14,6 +17,23 @@ Singleton {
     property var entries: [] // { line, id, preview, isImage }
     property bool viewing: false        // the launcher's clipboard view is open (Launcher binds it)
     property var decoded: ({})          // ids whose preview file was made this session
+    property var pins: []               // [{ text, at }] newest first (lib/clipboard.js)
+    readonly property string pinsFile: Paths.stateDir + "/clip-pins.json"
+
+    function copyText(text: string): void { Quickshell.execDetached(["wl-copy", "--", text]); }
+    // pin a history entry (text only): cliphist gives the whole text back, then it is kept here
+    function pin(entry: var): void {
+        if (!entry || entry.isImage || pinDecoder.running) return;
+        pinDecoder.line = entry.line;
+        pinDecoder.running = true;
+    }
+    function unpin(text: string): void { savePins(C.removePin(pins, text)); }
+    function savePins(list: var): void {
+        pins = list;
+        pinWriter.pending = C.serializePins(list);
+        if (pinWriter.running) pinWriter.again = true;
+        else pinWriter.running = true;
+    }
 
     function refresh(): void {
         if (available) lister.running = true;
@@ -49,13 +69,13 @@ Singleton {
     Process {
         id: textWatch
         running: root.available
-        command: Proc.guarded(["wl-paste", "--type", "text", "--watch", "cliphist", "store"])
+        command: Proc.guarded(C.watchCmd("text"))
         onExited: relaunch.restart()
     }
     Process {
         id: imageWatch
         running: root.available
-        command: Proc.guarded(["wl-paste", "--type", "image", "--watch", "cliphist", "store"])
+        command: Proc.guarded(C.watchCmd("image"))
         onExited: relaunch.restart()
     }
     Timer {
@@ -102,6 +122,30 @@ Singleton {
                 pruner.running = true;
             }
         }
+    }
+    FileView {
+        path: root.pinsFile
+        printErrors: false
+        onLoaded: root.pins = C.parsePins(text())
+    }
+    Process {
+        id: pinDecoder
+        property string line: ""
+        command: ["sh", "-c", 'printf "%s" "$1" | cliphist decode', "sh", line]
+        stdout: StdioCollector {
+            onStreamFinished: root.savePins(C.addPin(root.pins, text, Date.now()))
+        }
+    }
+    // written with umask 077 through a temp file (lib/clipboard.js writeCmd); a save asked while
+    // one runs is written right after it
+    Process {
+        id: pinWriter
+        property string pending: ""
+        property bool again: false
+        command: C.writeCmd(root.pinsFile)
+        stdinEnabled: true
+        onStarted: { write(pending); stdinEnabled = false; }
+        onExited: { stdinEnabled = true; if (again) { again = false; running = true; } }
     }
     Process {
         id: pruner

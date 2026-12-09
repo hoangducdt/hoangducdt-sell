@@ -30,7 +30,6 @@
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
 - (Đợt 2026-12-09: so sánh với các shell Wayland khác + 4 sub-agent bỏ phiếu; làm theo thứ tự dưới.)
-- [ ] `5.57` Clipboard: bỏ qua mật khẩu + ghim mục → `docs/5.57-clipboard-secrets-pin.md`
 - [ ] `5.58` Thông báo: trả lời ngay trong thông báo → `docs/5.58-notif-inline-reply.md`
 - [ ] `5.59` Trợ năng: giảm chuyển động + tương phản cao → `docs/5.59-reduce-motion-contrast.md`
 - [ ] `5.60` Bản đồ cột workspace cuộn trên bar → `docs/5.60-niri-column-map.md`
