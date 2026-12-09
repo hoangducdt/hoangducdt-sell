@@ -50,6 +50,7 @@ Item {
             Row {
                 spacing: 6 * root.s
                 Text {
+                    textFormat: Text.PlainText
                     text: root.t.fps
                     color: root.fpsColor
                     font.family: Theme.monoFamily
@@ -59,8 +60,8 @@ Item {
                 Column {
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 4 * root.s
-                    Text { text: "FPS"; color: root.fpsColor; font.family: Theme.fontFamily; font.pixelSize: 12 * root.s; font.weight: Font.Bold }
-                    Text { visible: !root.compact; text: root.t.ms + " ms"; color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily; font.pixelSize: 11 * root.s }
+                    Text { textFormat: Text.PlainText; text: "FPS"; color: root.fpsColor; font.family: Theme.fontFamily; font.pixelSize: 12 * root.s; font.weight: Font.Bold }
+                    Text { textFormat: Text.PlainText; visible: !root.compact; text: root.t.ms + " ms"; color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily; font.pixelSize: 11 * root.s }
                 }
             }
             Row {
@@ -71,8 +72,8 @@ Item {
                     Row {
                         required property var modelData
                         spacing: 3 * root.s
-                        Text { anchors.baseline: v.baseline; text: modelData[0]; color: Theme.colors.m3onSurfaceVariant; font.family: Theme.fontFamily; font.pixelSize: 10 * root.s }
-                        Text { id: v; text: modelData[1]; color: Theme.colors.m3onSurface; font.family: Theme.monoFamily; font.pixelSize: 14 * root.s; font.weight: Font.DemiBold }
+                        Text { textFormat: Text.PlainText; anchors.baseline: v.baseline; text: modelData[0]; color: Theme.colors.m3onSurfaceVariant; font.family: Theme.fontFamily; font.pixelSize: 10 * root.s }
+                        Text { id: v; textFormat: Text.PlainText; text: modelData[1]; color: Theme.colors.m3onSurface; font.family: Theme.monoFamily; font.pixelSize: 14 * root.s; font.weight: Font.DemiBold }
                     }
                 }
             }
@@ -95,6 +96,7 @@ Item {
     Component {
         id: gameC
         Text {
+            textFormat: Text.PlainText
             text: root.game
             width: Math.min(implicitWidth, 240 * root.s)
             elide: Text.ElideRight

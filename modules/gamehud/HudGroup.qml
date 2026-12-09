@@ -22,6 +22,7 @@ Row {
         border.width: Math.max(1, root.s)
         Text {
             id: lbl
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: root.label
             color: root.accent
@@ -34,6 +35,7 @@ Row {
         model: root.cells.filter(c => c !== "")
         Text {
             required property string modelData
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: modelData
             color: Theme.colors.m3onSurface

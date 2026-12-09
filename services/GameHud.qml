@@ -8,7 +8,7 @@ import "../lib/proc.js" as Proc
 
 // The Game HUD's numbers (5.72, docs/5.72-game-hud.md): frametimes from the Vulkan layer
 // (native/fps-layer, over ~/.local/state/hoangducdt/fps.sock — under HOME: Steam's container shares
-// home, not the runtime dir), hardware from SysInfo while the HUD shows, and whether it shows.
+// home, not the runtime dir — read by scripts/fps-listen.py), hardware from SysInfo while the HUD shows, and whether it shows.
 Singleton {
     id: root
 
@@ -46,21 +46,27 @@ Singleton {
     }
 
     // ── the socket the layer connects to ───────────────────────────────────────────────────────
-    readonly property string sockDir: Paths.home + "/.local/state/hoangducdt"
-    property bool dirReady: false
+    // scripts/fps-listen.py, not Quickshell's SocketServer: that logs a warning each time a game
+    // closes its end (QLocalSocket::PeerClosedError), a normal event here
+    readonly property string sockPath: Paths.home + "/.local/state/hoangducdt/fps.sock"
+    property int failures: 0
+    property real since: 0
     Process {
-        running: root.cfg.enabled && !root.dirReady
-        // a socket left by a crashed shell would make listening fail: removed first
-        command: ["sh", "-c", 'mkdir -p "$1" && rm -f "$1/fps.sock"', "sh", root.sockDir]
-        onExited: code => root.dirReady = code === 0
-    }
-    SocketServer {
-        active: root.cfg.enabled && root.dirReady
-        path: root.sockDir + "/fps.sock"
-        handler: Socket {
-            parser: SplitParser { onRead: line => root.ingest(line) }
+        id: listener
+        command: Proc.guarded(["python3", "-I", Quickshell.shellDir + "/scripts/fps-listen.py", root.sockPath])
+        stdout: SplitParser { onRead: line => root.ingest(line) }
+        onRunningChanged: if (running) root.since = Date.now()
+        onExited: {
+            if (!root.cfg.enabled) return;
+            // died: back off (1 s, 2 s, 4 s… 5 in a row); a run that lasted counts from zero again
+            const r = Proc.restartPlan({ fails: root.failures, since: root.since }, Date.now(), { base: 1000, cap: 16000, max: 5 });
+            root.failures = r.fails;
+            if (r.delay >= 0) { retry.interval = r.delay; retry.start(); }
         }
     }
+    Timer { id: retry; onTriggered: if (root.cfg.enabled) listener.running = true }
+    readonly property bool listen: cfg.enabled
+    onListenChanged: { retry.stop(); failures = 0; listener.running = listen; }
 
     // ── following the focused game ─────────────────────────────────────────────────────────────
     Timer {
@@ -100,7 +106,7 @@ Singleton {
     }
     readonly property string excludeText: cfg.exclude.join("\n") + "\n"
     onExcludeTextChanged: excludeFile.setText(excludeText)
-    Component.onCompleted: { excludeFile.setText(excludeText); check.running = true; }
+    Component.onCompleted: { excludeFile.setText(excludeText); check.running = true; listener.running = listen; }
 
     readonly property string buildScript: Quickshell.shellDir + "/scripts/fps-layer-build.sh"
     Process {
