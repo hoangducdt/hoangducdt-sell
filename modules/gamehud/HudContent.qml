@@ -71,8 +71,10 @@ Item {
         width: root.gridW; height: root.gridH
 
         // frames: GPU part rounded on top (all round when alone), CPU part on the bottom; where they
-        // meet, the CPU frame's top edge lies on the GPU frame's bottom edge — one line
+        // meet, the CPU frame's top edge lies under the GPU frame's bottom edge — one line, and the GPU
+        // frame keeps its whole outline (drawn above: z 1)
         Rectangle {
+            z: 1
             visible: root.upperH > 0
             width: parent.width; height: root.upperH * root.u
             color: "transparent"
