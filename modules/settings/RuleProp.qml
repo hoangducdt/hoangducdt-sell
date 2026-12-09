@@ -5,49 +5,19 @@ import qs.services
 import qs.components
 import "../../lib/winrules.js" as R
 
-// One window-rule property: name, description, a switch (in the rule or not) and, while on, the
-// control for its kind (bool · number · text · choice · size · position · deco · shadow · effect).
-StyledRect {
+// One window-rule property (lib/winrules.js schema) on KindRow: its own controls are text · size ·
+// position · deco · shadow · effect (bool / choice / number: KindRow's).
+KindRow {
     id: row
     property var prop: ({})
-    property var value: undefined                  // undefined = not in the rule
-    signal changed(var value)                      // undefined = take it out
-    readonly property bool on: value !== undefined
-    readonly property string kind: prop.kind ?? "bool"
     function put(k: string, v: var): void { const o = Object.assign({}, row.value); o[k] = v; row.changed(o); }
+    spec: prop
+    kind: prop.kind ?? "bool"
+    heading: I18n.tr(row.prop.label ?? "") + "  ·  " + (row.prop.key ?? "")
+    control: ({ bool: boolControl, number: numberControl, text: textC, choice: choiceControl, size: sizeC, position: posC, deco: decoC, shadow: decoC, effect: effectC })[kind] ?? null
+    onSwitched: checked => row.changed(checked ? R.defaultOf(row.prop.key) : undefined)
 
-    implicitHeight: rc.implicitHeight + 16
-    radius: Theme.rounding.normal
-    color: on ? Qt.alpha(Theme.colors.m3primary, 0.06) : "transparent"
-
-    ColumnLayout {
-        id: rc
-        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: 10; anchors.rightMargin: 10
-        spacing: 6
-        RowLayout {
-            Layout.fillWidth: true
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                StyledText { text: I18n.tr(row.prop.label) + "  ·  " + row.prop.key; font.weight: row.on ? Font.DemiBold : Font.Normal }
-                StyledText { Layout.fillWidth: true; text: I18n.tr(row.prop.desc); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
-            }
-            StyledSwitch { checked: row.on; onToggled: row.changed(checked ? R.defaultOf(row.prop.key) : undefined) }
-        }
-        // the value, by kind (only while the property is in the rule)
-        Loader {
-            Layout.fillWidth: true
-            active: row.on
-            visible: active
-            sourceComponent: ({ bool: boolC, number: numberC, text: textC, choice: choiceC, size: sizeC, position: posC, deco: decoC, shadow: decoC, effect: effectC })[row.kind] ?? null
-        }
-    }
-
-    Component { id: boolC; Segmented { options: [{ value: true, label: I18n.tr("Có") }, { value: false, label: I18n.tr("Không") }]; value: row.value === true; onPicked: v => row.changed(v) } }
-    Component { id: numberC; ValueSlider { from: row.prop.min ?? 0; to: row.prop.max ?? 100; stepSize: row.prop.step ?? 1; decimals: (row.prop.step ?? 1) < 1 ? 2 : 0; value: Number(row.value) || 0; onMoved: v => row.changed(Math.round(v / (row.prop.step ?? 1)) * (row.prop.step ?? 1)) } }
     Component { id: textC; TextBox { boxWidth: 260; text: String(row.value ?? ""); placeholder: row.prop.key === "open-on-output" ? "DP-1" : ""; onCommitted: t => row.changed(t.trim()) } }
-    Component { id: choiceC; Segmented { options: (row.prop.choices ?? []).map(c => ({ value: c, label: c })); value: row.value; onPicked: v => row.changed(v) } }
     Component {
         id: sizeC
         RowLayout {

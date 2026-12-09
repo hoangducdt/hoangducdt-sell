@@ -4,59 +4,21 @@ import qs.theme
 import qs.services
 import qs.components
 
-// One niri option (lib/niriopts.js schema item): name, description, a switch (in the file or not)
-// and, while on, the control for its kind (int/float slider · colour · text · path · choice · xy · widths).
-StyledRect {
+// One niri option (lib/niriopts.js schema item) on KindRow: its own controls are colour · text ·
+// path · xy · widths (bool / choice / int / float: KindRow's).
+KindRow {
     id: row
     property var item: ({})
-    property var value: undefined                  // undefined = not in the file (niri's default)
     readonly property string title: I18n.tr(row.item.label ?? "")   // what a Settings search jump looks for
-    signal changed(var value)                      // undefined = take it out
-    readonly property string kind: item.kind ?? "flag"
-    readonly property bool on: kind === "flag" ? value === true : value !== undefined
     property bool picking: false
+    spec: item
+    kind: item.kind ?? "flag"
+    on: kind === "flag" ? value === true : value !== undefined
+    showControl: on && kind !== "flag"
+    heading: I18n.tr(row.item.label) + "  ·  " + (row.item.key ?? "").split(".").pop()
+    control: ({ bool: boolControl, int: numberControl, float: numberControl, color: colorC, text: textC, path: pathC, choice: choiceControl, xy: xyC, widths: widthsC })[kind] ?? null
+    onSwitched: checked => row.changed(row.kind === "flag" ? checked : (checked ? JSON.parse(JSON.stringify(row.item.def ?? "")) : undefined))
 
-    implicitHeight: rc.implicitHeight + 16
-    radius: Theme.rounding.normal
-    color: on ? Qt.alpha(Theme.colors.m3primary, 0.06) : "transparent"
-
-    ColumnLayout {
-        id: rc
-        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: 10; anchors.rightMargin: 10
-        spacing: 6
-        RowLayout {
-            Layout.fillWidth: true
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                StyledText { text: I18n.tr(row.item.label) + "  ·  " + row.item.key.split(".").pop(); font.weight: row.on ? Font.DemiBold : Font.Normal }
-                StyledText { Layout.fillWidth: true; text: I18n.tr(row.item.desc); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
-            }
-            StyledSwitch {
-                checked: row.on
-                onToggled: row.changed(row.kind === "flag" ? checked : (checked ? JSON.parse(JSON.stringify(row.item.def ?? "")) : undefined))
-            }
-        }
-        Loader {
-            Layout.fillWidth: true
-            active: row.on && row.kind !== "flag"
-            visible: active
-            sourceComponent: ({ bool: boolC, int: numC, float: numC, color: colorC, text: textC, path: pathC, choice: choiceC, xy: xyC, widths: widthsC })[row.kind] ?? null
-        }
-    }
-
-    Component { id: boolC; Segmented { options: [{ value: true, label: I18n.tr("Có") }, { value: false, label: I18n.tr("Không") }]; value: row.value === true; onPicked: v => row.changed(v) } }
-    Component {
-        id: numC
-        ValueSlider {
-            readonly property real step: row.item.step ?? (row.kind === "int" ? 1 : 0.05)
-            from: row.item.min ?? 0; to: row.item.max ?? 100; stepSize: step
-            decimals: step >= 1 ? 0 : (step >= 0.1 ? 1 : 2)
-            value: Number(row.value) || 0
-            onMoved: v => row.changed(row.kind === "int" ? Math.round(v) : Math.round(v / step) * step)
-        }
-    }
     Component {
         id: colorC
         ColumnLayout {
@@ -91,7 +53,6 @@ StyledRect {
             TextBox { visible: row.value !== null; Layout.fillWidth: true; boxWidth: 420; text: String(row.value ?? ""); onCommitted: t => { if (t.trim()) row.changed(t.trim()); } }
         }
     }
-    Component { id: choiceC; Segmented { options: (row.item.choices ?? []).map(c => ({ value: c, label: c })); value: row.value; onPicked: v => row.changed(v) } }
     Component {
         id: xyC
         RowLayout {
