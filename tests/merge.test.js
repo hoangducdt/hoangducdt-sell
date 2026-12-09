@@ -48,3 +48,23 @@ test("deepMerge and getPath ignore __proto__ and inherited keys", () => {
   assert.equal(M.getPath({}, "toString", "fb"), "fb");
   assert.equal(M.getPath(r, "polluted", "fb"), "fb");
 });
+
+// An editor (or `cat >`, `jq … > file`) that rewrites config.json in place truncates it first: the
+// watcher can read it empty. That empty read once replaced the whole config with {} and the next
+// write (desktop widgets seeding their defaults) saved it — the user's config was gone (2026-12-09)
+test("readText: empty file after a good load is a write in progress, not an empty config", () => {
+  assert.equal(M.readText("", true, false), null);
+  assert.equal(M.readText("  \n", true, false), null);
+  assert.deepEqual(M.readText("", false, false), {});      // first read: an empty file is an empty config
+  assert.deepEqual(M.readText("", true, true), {});        // still empty after the retries: emptied on purpose
+  assert.deepEqual(M.readText('{"a":1}', true, false), { a: 1 });
+  assert.throws(() => M.readText("[1]", true, false), /root is not an object/);
+  assert.throws(() => M.readText('{"a":', true, false));
+});
+
+test("Config.qml: an empty read keeps memory, holds writes, reads again", () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../config/Config.qml"), "utf8");
+  assert.doesNotMatch(src, /JSON\.parse\(text\(\) \|\| "\{\}"\)/);
+  assert.match(src, /Merge\.readText\(text\(\), root\.loadedOk, /);
+  assert.match(src, /if \(midWrite\) \{ writeTimer\.restart\(\); return; \}/);
+});

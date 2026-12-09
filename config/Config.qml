@@ -21,6 +21,8 @@ Singleton {
     readonly property var data: Merge.deepMerge(Defaults.DEFAULTS, user)
     property bool loadedOk: false
     property bool parseError: false   // also set on read errors: writes are refused
+    property bool midWrite: false     // read the file empty (another program rewriting it): keep memory, hold writes
+    property int emptyReads: 0
     property string errorText: ""     // what is wrong with the file (Settings shows it)
     property string notifiedFor: ""   // the broken content already notified (not again per reload)
     property var pendingSets: []      // set() calls made before the first load
@@ -101,10 +103,13 @@ Singleton {
 
     function flush(): void {
         if (!loadedOk || parseError) return;
+        if (midWrite) { writeTimer.restart(); return; }
         writeTimer.stop();
         file.setText(JSON.stringify(user, null, 2) + "\n");
     }
     Timer { id: writeTimer; interval: 300; onTriggered: root.flush() }
+    // an empty read: look again a few times (~2 s) before taking it as emptied on purpose
+    Timer { id: reread; interval: 250; onTriggered: file.reload() }
     Component.onDestruction: if (writeTimer.running) flush()
 
     // Settings → "start over": the broken file is kept as config.json.broken-<time>, defaults written
@@ -160,9 +165,15 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             try {
-                const parsed = JSON.parse(text() || "{}");
-                if (!Merge.isPlainObject(parsed))
-                    throw new Error("root is not an object");
+                const parsed = Merge.readText(text(), root.loadedOk, root.emptyReads >= 8);
+                if (parsed === null) {
+                    root.midWrite = true;
+                    root.emptyReads++;
+                    reread.restart();
+                    return;
+                }
+                root.midWrite = false;
+                root.emptyReads = 0;
                 // a newer change of ours waits to be written: it wins; same content: no churn
                 const next = Merge.readBack(parsed, root.user, writeTimer.running);
                 if (next !== null)
