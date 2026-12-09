@@ -29,6 +29,7 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
+- [ ] `5.65` `MEDIUM` One shared widget editor for the desktop and the lock screen (lock screen lacks grid, snapping, keys) → `docs/5.65-shared-widget-editor.En.md`
 - *(done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.64`, verified on the real machine 2026-12-09)*
 
 ## 4. Optimization & pre-release verification
