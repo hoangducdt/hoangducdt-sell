@@ -202,6 +202,10 @@
 - [x] `5.58` Notifications: reply right on the popup (inline reply), the popup stays while typing (2026-12-09, verified on the real machine 2026-12-09) → `docs/5.58-notif-inline-reply.md`
 - [x] `5.59` Accessibility: reduce motion (instant transitions, decorative movement + niri animations stopped) + high contrast (text 7:1, no glass) (2026-12-09, verified on the real machine 2026-12-09) → `docs/5.59-reduce-motion-contrast.md`
 - [x] `5.60` Scrolling-workspace column map on the bar: **Columns** indicator face (real columns to scale, focused column lit, click/scroll to change column; data from the event stream, no polling) (2026-12-09, verified on the real machine 2026-12-09) → `docs/5.60-niri-column-map.md`
+- [x] `5.59.1` Fixed animation durations → follow `Theme.animScale` / `Theme.calm`; test bans bare numbers and bare names (2026-12-09) → `docs/5.59.1-fixed-anim-durations.md`
+- [x] `5.61` Default icon set Tela-circle-dark + Tela-circle-dracula (required package; applied once, never overrides an existing choice) (2026-12-09) → `docs/5.61-default-icons.md`
+- [x] `5.62` Full emoji set: 3944 Unicode 17.0 emoji (flags, skin tones, keycaps, ZWJ) (2026-12-09) → `docs/5.62-full-emoji.md`
+- [x] `5.63` AI tab stops flickering on long answers: blocks stay while text streams in (1656 → 29 blocks) (2026-12-09) → `docs/5.63-ai-stream-flicker.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`

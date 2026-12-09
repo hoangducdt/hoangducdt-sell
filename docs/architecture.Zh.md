@@ -54,7 +54,7 @@ mindmap
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
-      lint · smoke-headless · quickshell-next – 每周 CI · gen-settings-index · link · install · i18n – vi/en/zh 消息
+      lint · smoke-headless · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · link · install · i18n – vi/en/zh 消息
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – 自制音效、登录背景、README 壁纸、fastfetch 动态 logo
       dev-nested · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标
       git-guard + .githooks/ – 提交作者 hook

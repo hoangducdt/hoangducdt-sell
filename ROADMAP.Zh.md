@@ -29,8 +29,8 @@
 
 ## 3. Quickshell 界面（Shell UI 与模块）
 
-- [ ] `5.59.1` `MEDIUM` 固定的动画时长（41 处，23 个文件）→ 跟随 `Theme.animScale` / 减少动效 → `docs/5.59.1-fixed-anim-durations.md`
-- *（已完成：`docs/DONE.md`；2026-12-09 这一轮 `5.54`–`5.60`，2026-12-09 已在真机上验证）*
+- [ ] `5.64` `LOW` logo 的“orbit”动画无法生成（`magick` 返回代码 1）→ `docs/5.64-orbit-logo-magick.md`
+- *（已完成：`docs/DONE.md`；2026-12-09 这一轮 `5.54`–`5.63`，2026-12-09 已在真机上验证）*
 
 ## 4. 优化与发布前审核
 

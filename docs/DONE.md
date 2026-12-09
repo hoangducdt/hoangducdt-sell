@@ -202,6 +202,10 @@
 - [x] `5.58` Thông báo: trả lời ngay trên popup (inline reply), popup giữ nguyên khi đang gõ (2026-12-09, kiểm thật trên máy 2026-12-09) → `docs/5.58-notif-inline-reply.md`
 - [x] `5.59` Trợ năng: giảm chuyển động (hiệu ứng tức thì, dừng chuyển động trang trí + hiệu ứng niri) + tương phản cao (chữ 7:1, bỏ kính mờ) (2026-12-09, kiểm thật trên máy 2026-12-09) → `docs/5.59-reduce-motion-contrast.md`
 - [x] `5.60` Bản đồ cột workspace cuộn trên bar: kiểu chỉ báo **Cột** (cột thật theo tỉ lệ, cột focus sáng, bấm/cuộn đổi cột; dữ liệu từ event stream, không poll) (2026-12-09, kiểm thật trên máy 2026-12-09) → `docs/5.60-niri-column-map.md`
+- [x] `5.59.1` Thời lượng hiệu ứng cố định → theo `Theme.animScale` / `Theme.calm`; test cấm số trần và tên trần (2026-12-09) → `docs/5.59.1-fixed-anim-durations.md`
+- [x] `5.61` Bộ icon mặc định Tela-circle-dark + Tela-circle-dracula (gói bắt buộc; áp một lần, không đè lựa chọn có sẵn) (2026-12-09) → `docs/5.61-default-icons.md`
+- [x] `5.62` Kho emoji đầy đủ: 3944 emoji Unicode 17.0 (cờ, màu da, keycap, ZWJ) (2026-12-09) → `docs/5.62-full-emoji.md`
+- [x] `5.63` Tab AI hết nhấp nháy khi trả lời dài: khối giữ nguyên khi đổ chữ (1656 → 29 khối) (2026-12-09) → `docs/5.63-ai-stream-flicker.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`

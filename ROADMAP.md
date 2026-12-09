@@ -29,8 +29,8 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- [ ] `5.59.1` `MEDIUM` Thời lượng hiệu ứng cố định (41 chỗ, 23 tệp) → theo `Theme.animScale` / giảm chuyển động → `docs/5.59.1-fixed-anim-durations.md`
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.60`, kiểm thật trên máy 2026-12-09)*
+- [ ] `5.64` `LOW` Ảnh động "orbit" của logo không tạo được (`magick` mã 1) → `docs/5.64-orbit-logo-magick.md`
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.63`, kiểm thật trên máy 2026-12-09)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 
