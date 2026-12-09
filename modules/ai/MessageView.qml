@@ -79,15 +79,19 @@ ColumnLayout {
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.thinkingOpen = !root.thinkingOpen }
     }
 
-    // Assistant
+    // Assistant. The model is a count, not the segment array: while a reply streams, msg (and so the
+    // array) is new on every flush (50 ms); an array model rebuilt every block each time — the tab
+    // flickered, worse the longer the reply. Now blocks stay and only their text changes; a block is
+    // made again only when its kind changes (text → code when a ``` arrives).
+    readonly property var segs: root.mine ? [] : A.segments(A.safeMarkdown(root.msg.text))
     Repeater {
-        model: root.mine ? [] : A.segments(A.safeMarkdown(root.msg.text))
+        model: root.segs.length
 
         Loader {
-            required property var modelData
+            required property int index
+            readonly property var seg: root.segs[index] ?? ({ kind: "text", text: "" })
             Layout.fillWidth: true
-            sourceComponent: modelData.kind === "code" ? (modelData.lang === "sell-action" ? actionC : codeC) : textC
-            property var seg: modelData
+            sourceComponent: seg.kind === "code" ? (seg.lang === "sell-action" ? actionC : codeC) : textC
         }
     }
 
