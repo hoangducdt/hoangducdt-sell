@@ -36,10 +36,6 @@ ColumnLayout {
         else if (!wantSys && sysHeld) { SysInfo.release(sysHeld); sysHeld = 0; }
     }
     Component.onDestruction: if (sysHeld) SysInfo.release(sysHeld)
-    function choicesOf(s: var): var {
-        if (s.source === "ifaces") return [{ value: "auto", label: I18n.tr("Tự động") }].concat(SysInfo.ifaces.map(i => ({ value: i, label: i })));
-        return s.choices ?? [];
-    }
     spacing: Theme.spacing.normal
 
     OptLabel { visible: win.asWidget; text: I18n.tr("Độ đục") }
@@ -55,14 +51,13 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 6
 
-            // toggle: label + switch on one line
-            RowLayout {
-                visible: so.modelData.kind === "toggle"
-                Layout.fillWidth: true
-                StyledText { Layout.fillWidth: true; text: I18n.tr(so.modelData.label) }
-                StyledSwitch { checked: so.cur === true; onToggled: win.optionSet(so.modelData.key, checked) }
+            // the field (toggle · choice · text · slider; a rows field: its label, the arranger below)
+            OptionField {
+                field: so.modelData
+                cur: so.cur
+                type: win.sel?.type ?? ""
+                onPicked: v => win.optionSet(so.modelData.key, v)
             }
-            OptLabel { visible: so.modelData.kind !== "toggle"; text: I18n.tr(so.modelData.label) }
             // rows: drag a chip into a row / between chips / onto "new row"; click one for its look
             ColumnLayout {
                 id: arr
@@ -272,56 +267,6 @@ ColumnLayout {
                         }
                     }
                 }
-            }
-            // choice / multi: chips
-            Flow {
-                visible: so.modelData.kind === "choice" || so.modelData.kind === "multi"
-                Layout.fillWidth: true
-                spacing: 6
-                // a style with a picture (clock / visualiser): tiles instead of chips
-                readonly property bool pictured: so.modelData.key === "style" && ["clock", "visualiser"].includes(win.sel?.type ?? "")
-                Repeater {
-                    model: parent.pictured ? win.choicesOf(so.modelData) : []
-                    StyleSwatch {
-                        required property var modelData
-                        type: win.sel?.type ?? ""
-                        value: modelData.value
-                        label: I18n.tr(modelData.label)
-                        selected: so.cur === modelData.value
-                        onClicked: { Sounds.play("tick"); win.optionSet(so.modelData.key, modelData.value); }
-                    }
-                }
-                Repeater {
-                    model: (so.modelData.kind === "choice" || so.modelData.kind === "multi") && !parent.pictured ? win.choicesOf(so.modelData) : []
-                    Chip {
-                        required property var modelData
-                        text: I18n.tr(modelData.label)
-                        selected: so.modelData.kind === "multi" ? (so.cur ?? []).includes(modelData.value) : so.cur === modelData.value
-                        icon: so.modelData.kind === "multi" && selected ? "check" : ""
-                        onClicked: {
-                            Sounds.play("tick");
-                            if (so.modelData.kind === "multi")
-                                win.optionSet(so.modelData.key, W.toggleMulti(so.cur, modelData.value, so.modelData.choices.map(c => c.value)));
-                            else
-                                win.optionSet(so.modelData.key, modelData.value);
-                        }
-                    }
-                }
-            }
-            TextBox {
-                visible: so.modelData.kind === "text"
-                Layout.fillWidth: true
-                text: so.modelData.kind === "text" ? String(so.cur ?? "") : ""
-                onCommitted: t => {
-                    const v = so.modelData.key === "path" || so.modelData.key === "disk" ? t.trim().replace(/^~(?=\/|$)/, Paths.home) : t;
-                    if (v !== so.cur) win.optionSet(so.modelData.key, v);
-                }
-            }
-            ValueSlider {
-                visible: so.modelData.kind === "slider"
-                from: so.modelData.from ?? 0; to: so.modelData.to ?? 100; stepSize: so.modelData.step ?? 1
-                value: Number(so.cur ?? 0)
-                onMoved: v => win.optionSet(so.modelData.key, Math.round(v))
             }
         }
     }

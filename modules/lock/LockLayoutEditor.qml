@@ -81,41 +81,12 @@ Item {
         // the login card / buttons / date: their own options (LL.SCHEMA)
         Repeater {
             model: ed.selW && !LL.isDesk(ed.selW.type) ? (LL.SCHEMA[ed.selW.type]?.fields ?? []) : []
-            ColumnLayout {
-                id: fr
+            OptionField {
                 required property var modelData
-                readonly property var cur: ed.selW?.opts?.[modelData.key]
-                function setV(v: var): void { ed.save(LL.setOpt(ed.lay, ed.sel, fr.modelData.key, v)); }
-                Layout.fillWidth: true
-                spacing: 4
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 8
-                    StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: I18n.tr(fr.modelData.label); size: "small"; font.weight: Font.DemiBold }
-                    StyledSwitch { visible: fr.modelData.kind === "toggle"; checked: fr.cur === true; onToggled: fr.setV(checked) }
-                }
-                Flow {
-                    visible: fr.modelData.kind === "choice"
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Repeater {
-                        model: fr.modelData.kind === "choice" ? fr.modelData.choices : []
-                        Chip {
-                            required property var modelData
-                            text: I18n.tr(modelData.label)
-                            selected: fr.cur === modelData.value
-                            onClicked: fr.setV(modelData.value)
-                        }
-                    }
-                }
-                ValueSlider {
-                    visible: fr.modelData.kind === "slider"
-                    Layout.fillWidth: true
-                    from: fr.modelData.from ?? 0; to: fr.modelData.to ?? 100; stepSize: fr.modelData.step ?? 1
-                    value: typeof fr.cur === "number" ? fr.cur : 0
-                    onMoved: v => fr.setV(Math.round(v))
-                }
-                TextBox { visible: fr.modelData.kind === "text"; boxWidth: 320; text: typeof fr.cur === "string" ? fr.cur : ""; onCommitted: t => fr.setV(t) }
+                field: modelData
+                cur: ed.selW?.opts?.[modelData.key]
+                type: ed.selW?.type ?? ""
+                onPicked: v => ed.save(LL.setOpt(ed.lay, ed.sel, modelData.key, v))
             }
         }
     }

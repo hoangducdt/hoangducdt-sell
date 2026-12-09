@@ -38,7 +38,7 @@ mindmap
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
       Visualiser · VinylDisc · VSlider · SmoothWheel
-      CfgStore – 配置写入队列 · RerunProcess
+      CfgStore – 配置写入队列 · RerunProcess · Hold – 显示时保持服务
     theme/ + config/
       Theme.qml 颜色 · 尺寸 · 圆角 · 按显示器的 bar/dock 边缘
       Config.qml config.json

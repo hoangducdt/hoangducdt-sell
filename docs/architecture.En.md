@@ -38,7 +38,7 @@ mindmap
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
       Visualiser · VinylDisc · VSlider · SmoothWheel
-      CfgStore – config write queue · RerunProcess
+      CfgStore – config write queue · RerunProcess · Hold – hold a service while shown
     theme/ + config/
       Theme.qml colours · sizes · radii · bar/dock edges per monitor
       Config.qml config.json
