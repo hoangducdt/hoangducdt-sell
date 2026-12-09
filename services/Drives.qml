@@ -105,9 +105,15 @@ Singleton {
         running: true
         command: P.guarded(["gdbus", "monitor", "--system", "--dest", "org.freedesktop.UDisks2"])
         stdout: SplitParser { onRead: line => { if (D.isChange(line)) settle.restart(); } }
-        // udisks restarted / not there yet: try again later (a few times)
-        onExited: if (retries < 5) { retries++; retry.start(); }
-        property int retries: 0
+        // udisks restarted / not there yet: try again later (5 times in a row; a run that lasted
+        // starts the count again — else 5 udisks restarts over a session stopped it for good, 5.66)
+        property var st: ({ fails: 0, since: 0 })
+        onStarted: st = { fails: st.fails, since: Date.now() }
+        onExited: {
+            const r = P.restartPlan(st, Date.now(), { base: 15000, cap: 15000, max: 5 });
+            st = { fails: r.fails, since: st.since };
+            if (r.delay >= 0) retry.start();
+        }
     }
     Timer { id: retry; interval: 15000; onTriggered: monitor.running = true }
 

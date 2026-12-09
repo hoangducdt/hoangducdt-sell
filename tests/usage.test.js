@@ -45,7 +45,7 @@ test("usage: hours / minutes for display; write argv keeps the file 0600 and the
     const a = U.writeArgv("/s/usage.json");
     assert.equal(a[0], "sh");
     assert.match(a[2], /umask 077/);
-    assert.match(a[2], /mv -f "\$1\.tmp" "\$1"/);
+    assert.match(a[2], /t="\$1\.tmp\.\$\$"; cat > "\$t" && mv -f "\$t" "\$1"/);
     assert.deepEqual(a.slice(3), ["sh", "/s/usage.json"]);
     assert.deepEqual(require("../lib/defaults.js").DEFAULTS.usage, { enabled: false, keepDays: 30 });
 });

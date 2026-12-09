@@ -27,10 +27,12 @@ case "${1:-}" in
     mkdir -p "$ud"; f="$ud/$id"
     [ -f "$f" ] || { [ -f "$sd/$id" ] && cp -- "$sd/$id" "$f" || exit 1; }
     # Only touch keys of the [Desktop Entry] group (files often end with [Desktop Action …]).
-    awk -v on="$on" '
+    # (a temp file of its own: two toggles at once never share one — 5.66)
+    t="$f.tmp.$$"
+    if ! awk -v on="$on" '
       /^\[/ { ingrp = ($0 == "[Desktop Entry]"); print; if (ingrp && on != 1) print "Hidden=true"; next }
       ingrp && (/^Hidden=/ || /^X-GNOME-Autostart-enabled=/) { next }
-      { print }' "$f" > "$f.tmp" && mv -- "$f.tmp" "$f" ;;
+      { print }' "$f" > "$t" || ! mv -- "$t" "$f"; then rm -f -- "$t"; exit 1; fi ;;
   add)
     id="${2:?}"; case "$id" in */*|.*) exit 2 ;; esac
     for d in "${XDG_DATA_HOME:-$HOME/.local/share}/applications" /usr/local/share/applications /usr/share/applications \

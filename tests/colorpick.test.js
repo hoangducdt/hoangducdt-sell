@@ -30,3 +30,10 @@ test("userThemeKey slugs names and avoids collisions", () => {
     assert.equal(C.userThemeKey("My Theme", { "user-my-theme": {} }), "user-my-theme-2");
     assert.equal(C.userThemeKey("", {}), "user-theme");
 });
+
+test("theme search and keys fold đ like the other searches (5.66)", () => {
+    const items = [{ label: "Đỏ đậm", key: "red" }, { label: "Xanh", key: "blue" }];
+    assert.deepEqual(C.filterThemes(items, "do dam").map(i => i.key), ["red"]);
+    assert.deepEqual(C.filterThemes(items, "ĐỎ").map(i => i.key), ["red"]);
+    assert.equal(C.userThemeKey("Đen đá", []), "user-den-da");
+});

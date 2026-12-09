@@ -66,17 +66,27 @@ Singleton {
 
     // the watchers are started again when one dies (compositor reset, wl-clipboard updated, OOM):
     // else the history stopped silently until the next start (audit 3 R1#11)
+    // (from 3 s, doubling up to a minute: a wl-paste that dies at once doesn't respawn every 3 s for ever)
+    property var watchState: ({ fails: 0, since: 0 })
+    function watchDied(): void {
+        const r = Proc.restartPlan(watchState, Date.now(), { base: 3000, cap: 60000 });
+        watchState = { fails: r.fails, since: watchState.since };
+        relaunch.interval = r.delay;
+        relaunch.restart();
+    }
     Process {
         id: textWatch
         running: root.available
         command: Proc.guarded(C.watchCmd("text"))
-        onExited: relaunch.restart()
+        onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
+        onExited: root.watchDied()
     }
     Process {
         id: imageWatch
         running: root.available
         command: Proc.guarded(C.watchCmd("image"))
-        onExited: relaunch.restart()
+        onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
+        onExited: root.watchDied()
     }
     Timer {
         id: relaunch
