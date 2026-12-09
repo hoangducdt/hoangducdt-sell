@@ -5,6 +5,8 @@
 # Writes {"source": <wallpaper>, "index": n, "sources": ["#rrggbb"…], "schemes": {<scheme>: {dark, light}}}.
 # Cached: nothing is done while <out.json> is for the same source and index and newer than it.
 set -euo pipefail
+# shellcheck source=scripts/lib.sh
+. "$(dirname "$0")/lib.sh"
 src=${1:?wallpaper}; out=${2:?out}; idx=${3:-0}
 [[ "$idx" =~ ^[0-4]$ ]] || idx=0
 [ -f "$src" ] || { echo "scheme-previews: not found: $src" >&2; exit 1; }
@@ -19,7 +21,7 @@ img="$src"
 case "${src,,}" in
   *.mp4|*.webm|*.mkv|*.mov)
     img="$tmp/frame.jpg"
-    ffmpegthumbnailer -i "$src" -o "$img" -s 512 -t 10% >/dev/null 2>&1 || ffmpeg -loglevel error -y -ss 1 -i "$src" -frames:v 1 "$img"
+    sell_frame_of "$src" "$img" 512
     ;;
 esac
 schemes="scheme-tonal-spot scheme-vibrant scheme-expressive scheme-content scheme-fidelity scheme-fruit-salad scheme-rainbow scheme-neutral scheme-monochrome"
@@ -42,6 +44,4 @@ for n in names:
     res[n] = {m: {k: c[v][m]["color"].lower() for k, v in keys.items() if v in c} for m in ("dark", "light")}
 json.dump({"source": src, "index": idx, "sources": sources, "schemes": res}, open(out, "w"))
 PY
-mkdir -p "$(dirname "$out")"
-final=$(mktemp "$(dirname "$out")/.sp.XXXXXX")
-cp "$tmp/out.json" "$final" && mv -f "$final" "$out" || { rm -f "$final"; exit 1; }
+sell_atomic_put "$tmp/out.json" "$out" || exit 1

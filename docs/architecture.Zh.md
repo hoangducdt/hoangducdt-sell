@@ -53,7 +53,7 @@ mindmap
       features – 整体开关 AI、仪表板、快捷工具、快捷键一览
       widgetedit – 小组件编辑器几何：拖动、调整大小、吸附网格、px ↔ 比例
     scripts/
-      niri-cfg-write · app-cfg-write
+      niri-cfg-write · app-cfg-write · lib.sh – 用户脚本共用函数
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
       lint · smoke-headless · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · link · install · i18n – vi/en/zh 消息

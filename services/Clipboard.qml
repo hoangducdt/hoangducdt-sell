@@ -60,8 +60,8 @@ Singleton {
 
     Process {
         running: true
-        command: ["sh", "-c", "command -v cliphist && command -v wl-paste"]
-        onExited: code => root.available = code === 0
+        command: Proc.haveArgv(["cliphist", "wl-paste"])
+        stdout: StdioCollector { onStreamFinished: { const h = Proc.present(text); root.available = !!h["cliphist"] && !!h["wl-paste"]; } }
     }
 
     // the watchers are started again when one dies (compositor reset, wl-clipboard updated, OOM):

@@ -53,7 +53,7 @@ mindmap
       features – switch AI, dashboard, quick tools, keyboard shortcuts on/off as a whole
       widgetedit – widget editor geometry: drag, resize, grid snapping, px ↔ ratio
     scripts/
-      niri-cfg-write · app-cfg-write
+      niri-cfg-write · app-cfg-write · lib.sh – shared helpers of user scripts
       ai-* · voice · sddm · plymouth
       packages/polkit root helper
       lint · smoke-headless · quickshell-next – weekly CI · gen-settings-index · gen-emoji – emoji set · link · install · i18n – vi/en/zh messages

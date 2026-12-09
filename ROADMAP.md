@@ -29,8 +29,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.68`, kiểm thật trên máy 2026-12-09)*
-- [ ] `5.69` `LOW` Gom hàm tiện ích `lib/` và `scripts/lib.sh` → `docs/5.69-shared-helpers.md`
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.69`, kiểm thật trên máy 2026-12-09)*
 - [ ] `5.70` `LOW` Thư viện chung cho helper chạy root (rà bảo mật riêng) → `docs/5.70-root-helper-lib.md`
 
 ## 4. Tối ưu & Kiểm định trước Release

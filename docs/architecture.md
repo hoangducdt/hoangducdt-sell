@@ -53,7 +53,7 @@ mindmap
       features – bật/tắt nguyên AI, dashboard, công cụ nhanh, bảng phím tắt
       widgetedit – hình học trình chỉnh widget: kéo, đổi cỡ, bắt lưới, px ↔ tỉ lệ
     scripts/
-      niri-cfg-write · app-cfg-write
+      niri-cfg-write · app-cfg-write · lib.sh – hàm chung script người dùng
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
       lint · smoke-headless · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · link · install · i18n – thông báo vi/en/zh

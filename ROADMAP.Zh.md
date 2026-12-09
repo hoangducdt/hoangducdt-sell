@@ -29,8 +29,7 @@
 
 ## 3. Quickshell 界面（Shell UI 与模块）
 
-- *（已完成：`docs/DONE.md`；2026-12-09 这一轮 `5.54`–`5.68`，2026-12-09 已在真机上验证）*
-- [ ] `5.69` `LOW` 统一 `lib/` 工具函数与 `scripts/lib.sh` → `docs/5.69-shared-helpers.Zh.md`
+- *（已完成：`docs/DONE.md`；2026-12-09 这一轮 `5.54`–`5.69`，2026-12-09 已在真机上验证）*
 - [ ] `5.70` `LOW` root helper 的公共库（单独做安全审查） → `docs/5.70-root-helper-lib.Zh.md`
 
 ## 4. 优化与发布前审核

@@ -97,8 +97,8 @@ Singleton {
     }
     Process {
         running: true
-        command: ["sh", "-c", "command -v mpvpaper"]
-        onExited: code => { root.hasMpvpaper = code === 0; root.mpvProbed = true; }
+        command: Proc.haveArgv(["mpvpaper"])
+        stdout: StdioCollector { onStreamFinished: { root.hasMpvpaper = !!Proc.present(text)["mpvpaper"]; root.mpvProbed = true; } }
     }
 
     Process {
