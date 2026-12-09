@@ -154,6 +154,8 @@ ColumnLayout {
             icon: "palette"; title: modelData.l
             description: cur === "" ? I18n.tr("Theo màu giao diện") : cur
             ColumnLayout {
+                // never wider than the picker (else the row's text is squeezed into a narrow column)
+                Layout.maximumWidth: 320
                 spacing: Theme.spacing.small
                 Row {
                     spacing: Theme.spacing.small
