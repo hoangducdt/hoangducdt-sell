@@ -78,12 +78,15 @@ Singleton {
 
     // ── SysInfo while the HUD shows, at the HUD's beat ─────────────────────────────────────────
     property int held: 0
+    property int heldMs: 0
     function hold(): void {
         if (held) { SysInfo.release(held); held = 0; }
-        if (visible) held = SysInfo.acquireEvery(["cpu", "temp", "gpu", "vram", "ram", "power"], cfg.periodMs);
+        heldMs = cfg.periodMs;
+        if (visible) held = SysInfo.acquireEvery(["cpu", "temp", "gpu", "vram", "ram", "power"], heldMs);
     }
     onVisibleChanged: hold()
-    Connections { target: root; function onCfgChanged() { if (root.held) root.hold(); } }
+    // only a new beat takes a new hold (letting go resets the power reading: two beats without it)
+    Connections { target: root; function onCfgChanged() { if (root.held && root.cfg.periodMs !== root.heldMs) root.hold(); } }
 
     // ── the layer: its exclude list, whether it is installed, rebuilding it ────────────────────
     FileView {
