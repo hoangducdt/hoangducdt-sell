@@ -61,7 +61,6 @@ test("rolling digits follow animScale (off when it is 0)", () => {
 // the list may only shrink — a new file with a fixed duration fails here
 const FIXED_DURATION_LEFT = [
   "components/WaveRing.qml",   // API default (`property int duration`), stops with Theme.calm
-  "modules/ai/AiPanel.qml",
 ];
 test("no new fixed animation durations (they ignore reduce motion)", () => {
   const walk = d => fs.readdirSync(path.join(__dirname, "..", d), { withFileTypes: true })

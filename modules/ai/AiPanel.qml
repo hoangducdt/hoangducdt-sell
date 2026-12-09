@@ -348,7 +348,7 @@ PanelWindow {
                         implicitWidth: 4; radius: 2
                         color: Qt.alpha(Theme.colors.m3onSurface, 0.35)
                         opacity: msgBar.active || msgBar.hovered ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 250 } }
+                        Behavior on opacity { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(250 * Theme.animScale) } }
                     }
                     background: null
                 }
@@ -599,7 +599,7 @@ PanelWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     color: Theme.colors.m3primary
                                     opacity: 0.35 + 0.65 * (index / 47)
-                                    Behavior on height { NumberAnimation { duration: 60 } }
+                                    Behavior on height { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(60 * Theme.animScale) } }
                                 }
                             }
                         }
@@ -685,12 +685,15 @@ PanelWindow {
                             padding: 6
                             enabled: Voice.state !== "transcribing" && Voice.state !== "downloading"
                             onClicked: Voice.toggle()
+                            // recording pulse: decorative (the button already shows it records), stops with Theme.calm
                             SequentialAnimation on opacity {
-                                running: Voice.state === "recording"
+                                id: recPulse
+                                readonly property int halfMs: 500
+                                running: Voice.state === "recording" && !Theme.calm
                                 loops: Animation.Infinite
                                 alwaysRunToEnd: true
-                                NumberAnimation { to: 0.55; duration: 500 }
-                                NumberAnimation { to: 1; duration: 500 }
+                                NumberAnimation { to: 0.55; duration: recPulse.halfMs }
+                                NumberAnimation { to: 1; duration: recPulse.halfMs }
                             }
                         }
                         IconButton {
