@@ -35,7 +35,7 @@ PanelWindow {
     HudContent {
         id: card
         anchors.fill: parent
-        // a Proton game's window belongs to another process than the one drawing: its title, not comm
-        game: Niri.focusedWindow?.title ?? GameHud.source?.exe ?? ""
+        // the focused window's title when the game is it (comm is cut at 15 bytes), else the game's own name
+        game: GameHud.hasSource ? (Niri.focusedWindow?.title ?? GameHud.source?.exe ?? "") : (GameHud.source?.exe ?? "")
     }
 }

@@ -193,6 +193,8 @@ ColumnLayout {
             : GameHud.layerState === "ok" ? I18n.tr("Đã cài, đúng phiên bản")
             : GameHud.layerState === "stale" ? I18n.tr("Đã cài nhưng cũ hơn shell — nên build lại")
             : GameHud.layerState === "noheaders" ? I18n.tr("Thiếu gói vulkan-headers để build")
+            : GameHud.layerState === "nocompiler" ? I18n.tr("Thiếu trình biên dịch C (gói gcc) để build")
+            : GameHud.layerState === "failed" ? I18n.tr("Build hỏng: %1").arg(GameHud.layerMessage)
             : GameHud.layerState === "missing" ? I18n.tr("Chưa cài") : I18n.tr("Đang kiểm tra…")
         Chip { text: I18n.tr("Build lại"); icon: "build"; onClicked: GameHud.rebuildLayer() }
     }

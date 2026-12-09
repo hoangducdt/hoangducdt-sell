@@ -127,3 +127,18 @@ test("shortGpu: the card's model without the vendor words", () => {
     assert.equal(H.shortGpu("AMD GPU"), "GPU");
     assert.equal(H.shortGpu(""), "GPU");
 });
+
+test("followed: the HUD shows for the focused window's own frames, or any game behind an X11 window (Proton: niri sees xwayland-satellite's pid) — not for a game left running behind a browser (review I2)", () => {
+    let src = H.feed({}, { pid: 9, ppid: 4, sc: 1, exe: "game", ft: Array(60).fill(16667) }, 1000);
+    assert.equal(H.followed(src, "9:1", 9, ""), true);
+    assert.equal(H.followed(src, "9:1", 4, ""), true);
+    assert.equal(H.followed(src, "9:1", 555, "firefox"), false);
+    assert.equal(H.followed(src, "9:1", 1155881, "xwayland-satell"), true);
+    assert.equal(H.followed(src, "", 9, ""), false);
+});
+
+test("pickSource: a recreated swapchain (resize, Alt+Enter) wins over the dead one of the same game (review M4)", () => {
+    let src = H.feed({}, { pid: 9, ppid: 1, sc: 1, exe: "g", ft: Array(60).fill(16667) }, 1000);
+    src = H.feed(src, { pid: 9, ppid: 1, sc: 2, exe: "g", ft: [16667] }, 1500);
+    assert.equal(H.pickSource(src, 9, 1500), "9:2");
+});

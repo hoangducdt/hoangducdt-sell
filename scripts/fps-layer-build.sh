@@ -5,7 +5,10 @@
 # 64-bit always; 32-bit too when `cc -m32` works (32-bit games through DXVK).
 #   fps-layer-build.sh [--prefix DIR] [--manifests DIR] [--check]
 #   --check: print ok | stale | missing (exit 0 | 1 | 2), build nothing
-# Exit 3 + "missing vulkan-headers" when the compiler cannot find <vulkan/vk_layer.h>.
+# Exit 3 + "missing vulkan-headers" when the compiler cannot find <vulkan/vk_layer.h>, 4 + "missing
+# compiler" without one, 5 + "build failed: <the compiler's last lines>" (Settings shows the words).
+# -Werror only with SELL_FPS_WERROR=1 (CI): on a user's machine a newer compiler's warning must not
+# cost the FPS.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -25,7 +28,8 @@ done
 case $prefix in /*) ;; *) prefix=$PWD/$prefix ;; esac
 case $manifests in /*) ;; *) manifests=$PWD/$manifests ;; esac
 cc=${CC:-cc}
-want=$(sha256sum "$src" | cut -d' ' -f1)
+# the source and this script (it writes the manifests): either newer than what is installed = stale
+want=$(cat "$src" "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)
 
 if [ "$check" = 1 ]; then
     if [ ! -f "$prefix/x86_64/libsell_fps.so" ] || [ ! -f "$manifests/sell_fps.x86_64.json" ]; then echo missing; exit 2; fi
@@ -33,14 +37,18 @@ if [ "$check" = 1 ]; then
     echo ok; exit 0
 fi
 
+if ! command -v "$cc" >/dev/null 2>&1; then echo "missing compiler"; exit 4; fi
 if ! printf '#include <vulkan/vk_layer.h>\n' | "$cc" -E -x c - >/dev/null 2>&1; then
     echo "missing vulkan-headers"; exit 3
 fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-flags=(-std=gnu11 -O2 -fPIC -shared -fvisibility=hidden -Wall -Wextra -Werror -pthread -Wl,--no-undefined -Wl,-z,defs)
-"$cc" "${flags[@]}" -o "$tmp/x86_64.so" "$src"
+flags=(-std=gnu11 -O2 -fPIC -shared -fvisibility=hidden -Wall -Wextra -pthread -Wl,--no-undefined -Wl,-z,defs)
+[ "${SELL_FPS_WERROR:-0}" = 1 ] && flags+=(-Werror)
+if ! "$cc" "${flags[@]}" -o "$tmp/x86_64.so" "$src" 2>"$tmp/err"; then
+    echo "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')"; exit 5
+fi
 archs=(x86_64)
 if "$cc" -m32 "${flags[@]}" -o "$tmp/x86.so" "$src" 2>/dev/null; then archs+=(x86); fi
 
@@ -56,7 +64,7 @@ for a in "${archs[@]}"; do
 {
     "file_format_version": "1.2.0",
     "layer": {
-        "name": "VK_LAYER_SELL_fps",
+        "name": "VK_LAYER_SELL_fps_$a",
         "type": "GLOBAL",
         "library_path": "$lib",
         "api_version": "1.3.0",

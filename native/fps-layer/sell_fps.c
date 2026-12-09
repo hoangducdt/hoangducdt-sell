@@ -1,4 +1,4 @@
-// VK_LAYER_SELL_fps — the Game HUD's frame clock (docs/5.72-game-hud.md).
+// VK_LAYER_SELL_fps_x86_64 / _x86 — the Game HUD's frame clock (docs/5.72-game-hud.md).
 //
 // A Vulkan implicit layer that draws nothing: it times each vkQueuePresentKHR and, every ~100 ms,
 // sends the frametimes to sell over a unix socket (~/.local/state/hoangducdt/fps.sock), one line per swapchain:
@@ -23,7 +23,8 @@
 #include <unistd.h>
 
 #define SEND_EVERY_NS 100000000ull   // 100 ms
-#define WARMUP_NS 2000000000ull      // send only once presents have run 2 s (apps that draw once stay silent)
+#define WARMUP_NS 2000000000ull      // send only once presents have run 2 s without a pause (apps that draw now and then stay silent)
+#define PAUSE_NS 1000000000ull       // no present for 1 s = a pause (a shorter hitch in a game still counts, as in MangoHud)
 #define RETRY_NS 2000000000ull       // reconnect at most every 2 s
 #define MAX_FT 4000                  // per line (lib/gamehud.js MAX_FT 4096)
 #define MAX_SC 8
@@ -136,13 +137,16 @@ static void flush(struct sc *s, unsigned long long now) {
     s->n = 0;
 }
 
-static void tick(const VkPresentInfoKHR *info) {
+// one present at `now` (ns) — tests/c/fps_layer_harness.c drives it with made-up times
+static void tick_at(const VkPresentInfoKHR *info, unsigned long long now) {
     if (!info || !info->swapchainCount) return;
-    unsigned long long now = now_ns();
     pthread_mutex_lock(&lock);
     if (excluded < 0) read_identity();
     if (!excluded) {
         struct sc *s = sc_get(info->pSwapchains[0], now);
+        // a pause (an app drawing only when something changes, a game's loading stall): the 2 s of
+        // continuous presenting start again, and the gap is not a frame
+        if (s->last && now - s->last > PAUSE_NS) { s->first = s->flushed = now; s->n = 0; s->last = 0; }
         if (s->last) {
             unsigned long long d = (now - s->last) / 1000ull;
             if (s->n < MAX_FT && d > 0 && d < 100000000ull) s->ft[s->n++] = (unsigned)d;
@@ -162,7 +166,7 @@ static VKAPI_ATTR VkResult VKAPI_CALL sell_QueuePresentKHR(VkQueue q, const VkPr
     pthread_mutex_unlock(&lock);
     if (!next) return VK_ERROR_DEVICE_LOST;
     VkResult r = next(q, info);
-    tick(info);
+    tick_at(info, now_ns());
     return r;
 }
 

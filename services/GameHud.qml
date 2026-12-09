@@ -16,11 +16,13 @@ Singleton {
     property var forced: null          // a hand choice (toggle / IPC / bind): true | false | null
     property var sources: ({})         // lib/gamehud.js feed
     property string sourceKey: ""
-    readonly property bool hasSource: sourceKey !== ""
+    // the source is the focused window's (lib/gamehud.js followed): only then does it show the HUD by itself
+    property bool hasSource: false
     readonly property bool visible: H.shown({ enabled: cfg.enabled, auto: cfg.auto, forced: forced, gameMode: GameMode.active, hasSource: hasSource })
     property var stat: null            // lib/gamehud.js stats of the followed game, null without one
     property var source: null          // { pid, exe }
-    property string layerState: ""     // ok | stale | missing | noheaders | "" (not checked yet)
+    property string layerState: ""     // ok | stale | missing | noheaders | nocompiler | failed | "" (not checked yet)
+    property string layerMessage: ""   // a failed build: the compiler's last words
     property bool building: false
 
     // hardware: missing values -1
@@ -76,14 +78,20 @@ Singleton {
         onTriggered: {
             const now = Date.now();
             root.sources = H.expire(root.sources, now);
-            const key = H.pickSource(root.sources, Niri.focusedWindow?.pid ?? 0, now);
+            const fpid = Niri.focusedWindow?.pid ?? 0;
+            focusComm.path = fpid > 0 ? "/proc/" + fpid + "/comm" : "";
+            if (fpid > 0) focusComm.reload();
+            const key = H.pickSource(root.sources, fpid, now);
             root.sourceKey = key;
+            root.hasSource = H.followed(root.sources, key, fpid, fpid > 0 ? focusComm.text().trim() : "");
             const s = key ? root.sources[key] : null;
             root.source = s ? { pid: s.pid, exe: s.exe } : null;
             root.stat = s && root.visible ? H.stats(s.frames, now) : null;
             root.act("tick");
         }
     }
+
+    FileView { id: focusComm; blockLoading: true; printErrors: false }
 
     // ── SysInfo while the HUD shows, at the HUD's beat ─────────────────────────────────────────
     property int held: 0
@@ -121,7 +129,10 @@ Singleton {
         stdout: StdioCollector { id: buildOut }
         onExited: code => {
             root.building = false;
+            root.layerMessage = code === 5 ? buildOut.text.trim().replace(/^build failed: /, "") : "";
             if (code === 3) root.layerState = "noheaders";
+            else if (code === 4) root.layerState = "nocompiler";
+            else if (code === 5) root.layerState = "failed";
             else check.running = true;
         }
     }
