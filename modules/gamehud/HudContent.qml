@@ -4,14 +4,14 @@ import qs.services
 import "../../lib/gamehud.js" as H
 
 // The Game HUD, laid out as the sample overlay the user gave (docs/5.72-game-hud.md): one seamless
-// table on the game itself — two frames (GPU, CPU), each rounded only at its four outer corners, single
-// lines between the boxes (each box draws its right / bottom line, never the outer ones), no panel behind unless
+// table on the game itself — two frames (GPU, CPU) touching, only the table's four outer corners round,
+// single lines between the boxes (each box draws its right / bottom line, never the outer ones), no panel behind unless
 // Settings asks for one. Panel = the sample's grid, in its units (169 × 78):
 //   [ GPU model | load % | temp °C | power W ]          GPU frame (its maker's colour)
 //   [ FPS (large) | VRAM                     ]
 //   [             | AVG  | 1 %  | 0.1 %      ]
 //   [             | RAM                      ]
-//   [ load % | temp °C | power W | CPU model ]          CPU frame (its maker's colour), a gap below the GPU one
+//   [ load % | temp °C | power W | CPU model ]          CPU frame (its maker's colour), touching the GPU one
 // Strip: the same boxes in one row, in the order of the blocks. Also the preview in Settings.
 Item {
     id: root
@@ -51,9 +51,7 @@ Item {
 
     readonly property real pad: cfg.opacity > 0 ? 3 * u : 0
     readonly property real gridW: 169 * u
-    // the GPU and CPU frames sit side by side, a small gap apart — two boxes, never one over the other
-    readonly property real gap: upperH > 0 && showC ? 2 * u : 0
-    readonly property real gridH: (upperH + (showC ? 16 : 0)) * u + gap + (gameText.visible ? gameText.height : 0)
+    readonly property real gridH: (upperH + (showC ? 16 : 0)) * u + (gameText.visible ? gameText.height : 0)
     implicitWidth: (strip ? stripBox.width : gridW) + 2 * pad
     implicitHeight: (strip ? stripBox.height : gridH) + 2 * pad
 
@@ -72,22 +70,24 @@ Item {
         x: root.pad; y: root.pad
         width: root.gridW; height: root.gridH
 
-        // two frames, each its whole outline in its own colour and its own four round corners: the
-        // GPU part, then a small gap, then the CPU part (the boxes inside have no corners of their own)
+        // two frames touching, each its whole outline in its own colour (the GPU frame's bottom edge right
+        // on top of the CPU frame's top edge); only the table's four outer corners are round
         Rectangle {
             visible: root.upperH > 0
             width: parent.width; height: root.upperH * root.u
             color: "transparent"
             border.width: root.lw; border.color: root.gpuColor
-            radius: root.r
+            topLeftRadius: root.r; topRightRadius: root.r
+            bottomLeftRadius: root.showC ? 0 : root.r; bottomRightRadius: root.showC ? 0 : root.r
         }
         Rectangle {
             visible: root.showC
-            y: root.upperH * root.u + root.gap
+            y: root.upperH * root.u
             width: parent.width; height: 16 * root.u
             color: "transparent"
             border.width: root.lw; border.color: root.cpuColor
-            radius: root.r
+            topLeftRadius: root.upperH > 0 ? 0 : root.r; topRightRadius: root.upperH > 0 ? 0 : root.r
+            bottomLeftRadius: root.r; bottomRightRadius: root.r
         }
 
         Column {
@@ -123,7 +123,6 @@ Item {
                 width: root.gridW; height: 16 * root.u
                 FrameGraph { anchors.fill: parent; anchors.margins: 2 * root.u; values: root.stat ? root.stat.ft : []; color: root.fpsColor; lineWidth: Math.max(1, root.u * 0.7) }
             }
-            Item { visible: root.gap > 0; width: 1; height: root.gap }
             Row {
                 visible: root.showC
                 HudTile { u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuUse); unit: "%"; accent: root.cpuColor }
