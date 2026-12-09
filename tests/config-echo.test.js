@@ -14,5 +14,5 @@ test("readBack: the file read replaces the config only when no write of ours is 
 
 test("Config.qml decides with readBack (the pending write timer)", () => {
     const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../config/Config.qml"), "utf8");
-    assert.match(qml, /Merge\.readBack\(parsed, root\.user, writeTimer\.running\)/);
+    assert.match(qml, /Merge\.readBack\(parsed, root\.user, writeTimer\.running( \|\| held)?\)/);
 });

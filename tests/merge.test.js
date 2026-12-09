@@ -53,18 +53,19 @@ test("deepMerge and getPath ignore __proto__ and inherited keys", () => {
 // watcher can read it empty. That empty read once replaced the whole config with {} and the next
 // write (desktop widgets seeding their defaults) saved it — the user's config was gone (2026-12-09)
 test("readText: empty file after a good load is a write in progress, not an empty config", () => {
-  assert.equal(M.readText("", true, false), null);
-  assert.equal(M.readText("  \n", true, false), null);
-  assert.deepEqual(M.readText("", false, false), {});      // first read: an empty file is an empty config
-  assert.deepEqual(M.readText("", true, true), {});        // still empty after the retries: emptied on purpose
-  assert.deepEqual(M.readText('{"a":1}', true, false), { a: 1 });
-  assert.throws(() => M.readText("[1]", true, false), /root is not an object/);
-  assert.throws(() => M.readText('{"a":', true, false));
+  assert.equal(M.readText("", true), null);
+  assert.equal(M.readText("  \n", true), null);            // however long it stays empty (a 3 s gap lost it too)
+  assert.deepEqual(M.readText("", false), {});              // first read: an empty file is an empty config
+  assert.deepEqual(M.readText('{"a":1}', true), { a: 1 });
+  assert.throws(() => M.readText("[1]", true), /root is not an object/);
+  assert.throws(() => M.readText('{"a":', true));
 });
 
-test("Config.qml: an empty read keeps memory, holds writes, reads again", () => {
+test("Config.qml: an empty read keeps memory, holds writes until the file has content", () => {
   const src = require("fs").readFileSync(require("path").join(__dirname, "../config/Config.qml"), "utf8");
   assert.doesNotMatch(src, /JSON\.parse\(text\(\) \|\| "\{\}"\)/);
-  assert.match(src, /Merge\.readText\(text\(\), root\.loadedOk, /);
-  assert.match(src, /if \(midWrite\) \{ writeTimer\.restart\(\); return; \}/);
+  assert.match(src, /Merge\.readText\(text\(\), root\.loadedOk\)/);
+  assert.match(src, /if \(midWrite\) \{ heldWrite = true; return; \}/);
+  // a change held meanwhile is newer than the file read next: it wins, then is written
+  assert.match(src, /Merge\.readBack\(parsed, root\.user, writeTimer\.running \|\| held\)/);
 });
