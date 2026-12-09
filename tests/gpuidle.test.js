@@ -75,7 +75,7 @@ test("system readings: every 2 s while the Performance tab / a widget's settings
 });
 
 test("rolling clocks: the seconds change at once — only hours / minutes roll (a roll every second redrew the bar ~27 times a second) (audit 3 R5#1)", () => {
-    assert.match(src("components/RollingText.qml"), /Behavior on y \{ enabled: root\.stillFrom < 0 \|\| cell\.index < root\.stillFrom;/);
+    assert.match(src("components/RollingText.qml"), /Behavior on y \{ enabled: Theme\.animScale > 0 && \(root\.stillFrom < 0 \|\| cell\.index < root\.stillFrom\);/);
     assert.match(src("modules/bar/Clock.qml"), /stillFrom: root\.seconds \? root\.time\.lastIndexOf\(":"\) \+ 1 : -1/);
     assert.match(src("modules/bar/Clock.qml"), /still: true \}\] : \[\]/);
     assert.match(src("modules/widgets/WidgetBody.qml"), /stillFrom: clk\.sec \? text\.lastIndexOf\(":"\) \+ 1 : -1/);

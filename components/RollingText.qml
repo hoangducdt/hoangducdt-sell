@@ -30,7 +30,8 @@ Row {
             Column {
                 visible: cell.digit
                 y: -Number(cell.modelData) * probe.height
-                Behavior on y { enabled: root.stillFrom < 0 || cell.index < root.stillFrom; NumberAnimation { duration: 450; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+                // follows Theme.animScale: off with reduce motion (it ran at every minute tick, on every screen)
+                Behavior on y { enabled: Theme.animScale > 0 && (root.stillFrom < 0 || cell.index < root.stillFrom); NumberAnimation { duration: Math.round(450 * Theme.animScale); easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
                 Repeater {
                     model: 10
                     Text { textFormat: Text.PlainText;

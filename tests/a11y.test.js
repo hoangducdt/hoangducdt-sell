@@ -46,3 +46,47 @@ test("theme wiring: the motion switches read Theme.calm; high contrast turns the
     for (const f of files) assert.doesNotMatch(rd(f), /Theme\.performance\b/, f);
     assert.match(rd("services/NiriConf.qml"), /animationsOff: GameMode\.active \|\| Config\.get\("appearance\.reduceMotion", false\) === true/);
 });
+
+// The bar clock's rolling digits (RollingText) ran 450 ms at every minute tick, on every screen, with
+// reduce motion on: a fixed duration does not follow Theme.animScale (measured 2026-12-09: ~35 frames a
+// window each minute, the same with reduce motion on and off)
+test("rolling digits follow animScale (off when it is 0)", () => {
+  const src = rd("components/RollingText.qml");
+  assert.doesNotMatch(src, /duration: *\d+\s*;/);
+  assert.match(src, /Theme\.animScale > 0/);
+  assert.match(src, /duration: Math\.round\(450 \* Theme\.animScale\)/);
+});
+
+// Files that still set a fixed animation duration (5.59.1 moves them to Theme.duration / animScale):
+// the list may only shrink — a new file with a fixed duration fails here
+const FIXED_DURATION_LEFT = [
+  "components/LyricsView.qml",
+  "components/Planet.qml",
+  "components/StateLayer.qml",
+  "components/StyledSlider.qml",
+  "components/StyledText.qml",
+  "components/VinylDisc.qml",
+  "components/Visualiser.qml",
+  "components/VSlider.qml",
+  "components/WaveRing.qml",
+  "modules/ai/AiPanel.qml",
+  "modules/background/Background.qml",
+  "modules/bar/BarContent.qml",
+  "modules/bar/Bar.qml",
+  "modules/bar/workspaces/Pacman.qml",
+  "modules/bar/workspaces/Sliding.qml",
+  "modules/dock/DockItem.qml",
+  "modules/lock/LockLayoutEditor.qml",
+  "modules/media/MediaExtras.qml",
+  "modules/network/NetworkPopup.qml",
+  "modules/settings/EffectPreview.qml",
+  "modules/settings/pages/WallpaperPage.qml",
+  "modules/settings/SettingsWindow.qml",
+  "modules/widgets/WidgetEditor.qml",
+];
+test("no new fixed animation durations (they ignore reduce motion)", () => {
+  const walk = d => fs.readdirSync(path.join(__dirname, "..", d), { withFileTypes: true })
+    .flatMap(e => e.isDirectory() ? walk(d + "/" + e.name) : e.name.endsWith(".qml") ? [d + "/" + e.name] : []);
+  const now = walk("modules").concat(walk("components")).filter(f => /duration: *\d+/.test(rd(f))).sort();
+  assert.deepEqual(now.filter(f => !FIXED_DURATION_LEFT.includes(f)), []);
+});
