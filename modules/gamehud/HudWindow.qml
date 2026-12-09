@@ -25,7 +25,10 @@ PanelWindow {
     readonly property bool top: cfg.corner.indexOf("top") === 0
     readonly property bool left: cfg.corner.indexOf("left") > 0
     anchors { top: win.top; bottom: !win.top; left: win.left; right: !win.left }
-    margins { top: cfg.offsetY; bottom: cfg.offsetY; left: cfg.offsetX; right: cfg.offsetX }
+    // over a fullscreen game: from the screen's edge; else clear of the bar / frame
+    readonly property string out: screen ? screen.name : ""
+    readonly property var ins: Niri.fullscreenOn(out) ? Theme.zeroInsets : Theme.insetsFor(out)
+    margins { top: cfg.offsetY + ins.top; bottom: cfg.offsetY + ins.bottom; left: cfg.offsetX + ins.left; right: cfg.offsetX + ins.right }
     implicitWidth: card.implicitWidth
     implicitHeight: card.implicitHeight
 
