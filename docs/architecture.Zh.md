@@ -23,7 +23,7 @@ mindmap
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
       notifications · osd · tray · outside – 点击其他显示器 → 关闭
       lock · session · polkit
-      desktop · widgets · wallpaper · background
+      desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
       settings/pages
       ai · syspanel · colorpick · cheatsheet
     services/
@@ -50,6 +50,7 @@ mindmap
       sounds · translate · clipboard – 跳过密码、固定 · custommods · worldclock · todos · pomodoro · kbdlight · notifs – 安静时段
       loginenv – 登录 shell 环境：探测命令、解析 env -0、需添加的部分
       features – 整体开关 AI、仪表板、快捷工具、快捷键一览
+      widgetedit – 小组件编辑器几何：拖动、调整大小、吸附网格、px ↔ 比例
     scripts/
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth

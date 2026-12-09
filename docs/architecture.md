@@ -23,7 +23,7 @@ mindmap
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · osd · tray · outside – bấm màn khác → đóng
       lock · session · polkit
-      desktop · widgets · wallpaper · background
+      desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages
       ai · syspanel · colorpick · cheatsheet
     services/
@@ -50,6 +50,7 @@ mindmap
       sounds · translate · clipboard – bỏ qua mật khẩu, ghim · custommods · worldclock · todos · pomodoro · kbdlight · notifs – giờ yên lặng
       loginenv – môi trường login shell: lệnh dò, đọc env -0, phần thêm
       features – bật/tắt nguyên AI, dashboard, công cụ nhanh, bảng phím tắt
+      widgetedit – hình học trình chỉnh widget: kéo, đổi cỡ, bắt lưới, px ↔ tỉ lệ
     scripts/
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth

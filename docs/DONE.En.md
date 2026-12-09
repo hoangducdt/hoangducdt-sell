@@ -207,6 +207,7 @@
 - [x] `5.62` Full emoji set: 3944 Unicode 17.0 emoji (flags, skin tones, keycaps, ZWJ) (2026-12-09) → `docs/5.62-full-emoji.md`
 - [x] `5.63` AI tab stops flickering on long answers: blocks stay while text streams in (1656 → 29 blocks) (2026-12-09) → `docs/5.63-ai-stream-flicker.md`
 - [x] `5.64` fastfetch logo: directory lock + per-PID temp file — two simultaneous runs used to break `magick` (2026-12-09) → `docs/5.64-orbit-logo-magick.md`
+- [x] `5.65` One shared widget editor for the desktop and the lock screen (`EditSurface` + `lib/widgetedit.js`; the lock screen gets grid, snapping, Esc/Delete, add panel by group) (2026-12-09) → `docs/5.65-shared-widget-editor.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`

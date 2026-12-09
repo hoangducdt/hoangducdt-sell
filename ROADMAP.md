@@ -29,8 +29,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- [ ] `5.65` `MEDIUM` Một trình chỉnh widget chung cho desktop và màn khoá (màn khoá thiếu lưới, bắt lưới, phím) → `docs/5.65-shared-widget-editor.md`
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.64`, kiểm thật trên máy 2026-12-09)*
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.65`, kiểm thật trên máy 2026-12-09)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 

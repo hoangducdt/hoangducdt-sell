@@ -23,7 +23,7 @@ mindmap
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + source time, notes with checkboxes, QR code
       notifications · osd · tray · outside – click another monitor → close
       lock · session · polkit
-      desktop · widgets · wallpaper · background
+      desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
       settings/pages
       ai · syspanel · colorpick · cheatsheet
     services/
@@ -50,6 +50,7 @@ mindmap
       sounds · translate · clipboard – skips passwords, pins · custommods · worldclock · todos · pomodoro · kbdlight · notifs – quiet hours
       loginenv – login shell environment: probe command, env -0 parsing, what to add
       features – switch AI, dashboard, quick tools, keyboard shortcuts on/off as a whole
+      widgetedit – widget editor geometry: drag, resize, grid snapping, px ↔ ratio
     scripts/
       niri-cfg-write · app-cfg-write
       ai-* · voice · sddm · plymouth
