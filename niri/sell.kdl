@@ -32,6 +32,7 @@ binds {
     Mod+Alt+L   allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "lock" "lock"; }
     Mod+Shift+N { spawn "qs" "-c" "hoangducdt" "ipc" "call" "notifs" "toggleDnd"; }
     Mod+Slash   { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "toggle" "cheatsheet"; }
+    Mod+Shift+F12 { spawn "qs" "-c" "hoangducdt" "ipc" "call" "gamehud" "toggle"; }
     Mod+Ctrl+R  { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "reload"; }
 }
 

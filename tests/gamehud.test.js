@@ -105,3 +105,25 @@ test("forcedAfter: a toggle flips what shows; a hand choice ends with the game",
     assert.equal(H.forcedAfter("tick", false, false, { gameMode: false, hasSource: true }), false);
     assert.equal(H.forcedAfter("tick", true, true, { gameMode: false, hasSource: false }), true);   // shown by hand with no game: stays
 });
+
+test("texts: what each cell shows; a value nobody could read is an empty string (cell hidden)", () => {
+    const stat = { fps: 59.6, avg: 60.04, low1: 50.9, low01: 48.2, ft: [16667, 16000, 17200] };
+    const hw = { gpuUse: 72.99, gpuTemp: 61.97, gpuPower: 145.46, vramUsed: 8038, vramTotal: 12288, cpuUse: 67.04, cpuTemp: 88.5,
+                 cpuPower: 144.57, ramUsed: 23327.7, ramTotal: 31990.2, gpuName: "NVIDIA GeForce RTX 3060" };
+    const t = H.texts(stat, hw);
+    assert.deepEqual([t.fps, t.avg, t.low1, t.low01, t.ms], ["60", "60", "51", "48", "16.6"]);
+    assert.deepEqual(t.gpu, { name: "RTX 3060", use: "73%", temp: "62°C", power: "145W" });
+    assert.deepEqual(t.cpu, { name: "CPU", use: "67%", temp: "89°C", power: "145W" });
+    assert.equal(t.ram, "22.8/31.2 GB");
+    assert.equal(t.vram, "7.8/12.0 GB");
+    const none = H.texts(null, { gpuUse: -1, gpuTemp: -1, gpuPower: -1, vramUsed: -1, vramTotal: -1, cpuUse: -1, cpuTemp: -1, cpuPower: -1, ramUsed: -1, ramTotal: -1, gpuName: "" });
+    assert.deepEqual([none.fps, none.ms, none.gpu.use, none.gpu.name, none.cpu.power, none.ram, none.vram], ["", "", "", "GPU", "", "", ""]);
+    assert.equal(H.texts(null, Object.assign({}, hw, { vramUsed: 900, vramTotal: 4096 })).vram, "900 MB/4.0 GB");
+});
+
+test("shortGpu: the card's model without the vendor words", () => {
+    assert.equal(H.shortGpu("NVIDIA GeForce RTX 3060"), "RTX 3060");
+    assert.equal(H.shortGpu("AMD Radeon RX 7800 XT"), "RX 7800 XT");
+    assert.equal(H.shortGpu("AMD GPU"), "GPU");
+    assert.equal(H.shortGpu(""), "GPU");
+});

@@ -171,6 +171,7 @@ bỏ qua và vì sao.
 | Mod+Shift+Return | Chọn hình nền |
 | Mod+Shift+Q | Menu nguồn (khoá, đăng xuất, tắt máy…) |
 | Mod+Shift+N | Bật/tắt Không làm phiền |
+| Mod+Shift+F12 | Bật/tắt bảng thông số game (Game HUD) |
 | Mod+Ctrl+R | Nạp lại shell (QML; sau khi cập nhật hãy khởi động lại hẳn) |
 | Mod+/ | Bảng phím tắt |
 | Mod+Alt+L | Khoá màn hình |

@@ -163,6 +163,7 @@ hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/h
 | Mod+Shift+Return | 壁纸选择 |
 | Mod+Shift+Q | 电源菜单（锁定、注销、关机…） |
 | Mod+Shift+N | 开关勿扰模式 |
+| Mod+Shift+F12 | 开关游戏数据面板（Game HUD） |
 | Mod+Ctrl+R | 重新加载外壳（QML；更新后请完全重启） |
 | Mod+/ | 快捷键表 |
 | Mod+Alt+L | 锁屏 |

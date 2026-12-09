@@ -23,6 +23,7 @@ import "modules/outside"
 import "modules/launcher"
 import "modules/network"
 import "modules/osd"
+import "modules/gamehud"
 import "modules/polkit"
 import "modules/bluetooth"
 import "modules/cheatsheet"
@@ -55,6 +56,7 @@ ShellRoot {
     Dock {}
     Toasts {}
     Osd {}
+    HudWindow {}
     WallpaperPicker {}
     Launcher {}
     // big optional parts (lib/features.js): created only while turned on (Settings → Chung → Tính năng)

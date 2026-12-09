@@ -226,3 +226,16 @@ test("layoutKdl: focus ring DEFAULT_RING_WIDTH px unless set; border too when sw
     assert.match(N.layoutKdl({ border: { off: false } }), new RegExp(`border \\{\\n        on\\n        width ${N.DEFAULT_RING_WIDTH}`));
     assert.doesNotMatch(N.layoutKdl({}), /border \{/);
 });
+
+test("layoutKdl: the Game HUD's FPS layer for every game — SELL_FPS=1 in niri's environment, only when asked (5.72.4)", () => {
+    assert.match(N.layoutKdl({ fpsLayer: true }), /\nenvironment \{\n    SELL_FPS "1"\n\}\n/);
+    assert.doesNotMatch(N.layoutKdl({ fpsLayer: false }), /SELL_FPS/);
+    assert.doesNotMatch(N.layoutKdl({}), /SELL_FPS/);
+});
+
+test("niri/sell.kdl binds Mod+Shift+F12 to the Game HUD once", () => {
+    const kdl = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "niri", "sell.kdl"), "utf8");
+    const lines = kdl.split("\n").filter(l => /"gamehud" "toggle"/.test(l));
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /^\s+Mod\+Shift\+F12\s/);
+});

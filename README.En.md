@@ -181,6 +181,7 @@ which were skipped and why.
 | Mod+Shift+Return | Wallpaper picker |
 | Mod+Shift+Q | Power menu (lock, log out, shut down…) |
 | Mod+Shift+N | Toggle Do Not Disturb |
+| Mod+Shift+F12 | Toggle the game stats panel (Game HUD) |
 | Mod+Ctrl+R | Reload the shell (QML; after an update restart it fully) |
 | Mod+/ | Shortcut sheet |
 | Mod+Alt+L | Lock the screen |

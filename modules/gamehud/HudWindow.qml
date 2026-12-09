@@ -1,0 +1,38 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Wayland._BackgroundEffect
+import qs.theme
+import qs.services
+
+// The Game HUD (5.72, docs/5.72-game-hud.md): a click-through card on the Overlay layer — above
+// fullscreen games — sized to its content (not the whole screen), in the corner Settings picks, on
+// the screen Settings picks (else the focused one). Never takes the keyboard or the pointer.
+PanelWindow {
+    id: win
+    readonly property var cfg: GameHud.cfg
+    screen: Quickshell.screens.find(s => s.name === (cfg.output || Niri.focusedOutput)) ?? Quickshell.screens[0]
+    visible: GameHud.visible
+    color: "transparent"
+    WlrLayershell.namespace: "sell-gamehud"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    mask: Region {}
+    BackgroundEffect.blurRegion: cfg.blur ? blur : null
+    Region { id: blur; item: card; radius: card.radius }
+
+    readonly property bool top: cfg.corner.indexOf("top") === 0
+    readonly property bool left: cfg.corner.indexOf("left") > 0
+    anchors { top: win.top; bottom: !win.top; left: win.left; right: !win.left }
+    margins { top: cfg.offsetY; bottom: cfg.offsetY; left: cfg.offsetX; right: cfg.offsetX }
+    implicitWidth: card.implicitWidth
+    implicitHeight: card.implicitHeight
+
+    HudContent {
+        id: card
+        anchors.fill: parent
+        // a Proton game's window belongs to another process than the one drawing: its title, not comm
+        game: Niri.focusedWindow?.title ?? GameHud.source?.exe ?? ""
+    }
+}
