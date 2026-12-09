@@ -209,6 +209,7 @@
 - [x] `5.64` fastfetch logo：目录加锁 + 按 PID 命名的临时文件——两次同时生成曾导致 `magick` 失败（2026-12-09）→ `docs/5.64-orbit-logo-magick.md`
 - [x] `5.65` 桌面与锁屏共用一个小组件编辑器（`EditSurface` + `lib/widgetedit.js`；锁屏获得网格、吸附、Esc/Delete、按分组的添加面板）（2026-12-09）→ `docs/5.65-shared-widget-editor.md`
 - [x] `5.66` 排查重复逻辑时发现的缺陷：主题搜索中的 `đ`、驱动器监视不再永久停止、按 PID 命名的临时文件（usage、ics、autostart）、剪贴板重启逐步退避（2026-12-09）→ `docs/5.66-dup-audit-bugs.md`
+- [x] `5.67` 共用抽屉 / 对话框窗口（`DrawerWindow`）、输入框（`InputPill`）、菜单行（`MenuRow`）——12 个窗口、3 个输入框、4 个菜单（2026-12-09）→ `docs/5.67-shared-windows.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`

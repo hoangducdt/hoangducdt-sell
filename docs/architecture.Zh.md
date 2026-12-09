@@ -33,7 +33,8 @@ mindmap
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
     components/
-      Styled* · Chip · IconButton
+      Styled* · Chip · IconButton · MenuRow · InputPill
+      DrawerWindow – 抽屉 + 对话框窗口框架
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
       Visualiser · VinylDisc · VSlider · SmoothWheel

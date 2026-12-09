@@ -33,7 +33,8 @@ mindmap
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
     components/
-      Styled* · Chip · IconButton
+      Styled* · Chip · IconButton · MenuRow · InputPill
+      DrawerWindow – khung cửa sổ drawer + hộp thoại
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
       Visualiser · VinylDisc · VSlider · SmoothWheel

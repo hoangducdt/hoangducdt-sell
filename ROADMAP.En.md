@@ -29,8 +29,7 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.66`, verified on the real machine 2026-12-09)*
-- [ ] `5.67` `MEDIUM` Consolidate shared drawer / modal windows, input fields, menu rows → `docs/5.67-shared-windows.En.md`
+- *(done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.67`, verified on the real machine 2026-12-09)*
 - [ ] `5.68` `MEDIUM` Consolidate Settings controls and the services' process pattern → `docs/5.68-shared-settings-services.En.md`
 - [ ] `5.69` `LOW` Consolidate `lib/` helpers and `scripts/lib.sh` → `docs/5.69-shared-helpers.En.md`
 - [ ] `5.70` `LOW` Shared library for root helpers (separate security review) → `docs/5.70-root-helper-lib.En.md`

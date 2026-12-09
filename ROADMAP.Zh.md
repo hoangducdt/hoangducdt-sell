@@ -29,8 +29,7 @@
 
 ## 3. Quickshell 界面（Shell UI 与模块）
 
-- *（已完成：`docs/DONE.md`；2026-12-09 这一轮 `5.54`–`5.66`，2026-12-09 已在真机上验证）*
-- [ ] `5.67` `MEDIUM` 统一共用的 drawer / modal 窗口、输入框、菜单行 → `docs/5.67-shared-windows.Zh.md`
+- *（已完成：`docs/DONE.md`；2026-12-09 这一轮 `5.54`–`5.67`，2026-12-09 已在真机上验证）*
 - [ ] `5.68` `MEDIUM` 统一 Settings 控件与服务的进程模式 → `docs/5.68-shared-settings-services.Zh.md`
 - [ ] `5.69` `LOW` 统一 `lib/` 工具函数与 `scripts/lib.sh` → `docs/5.69-shared-helpers.Zh.md`
 - [ ] `5.70` `LOW` root helper 的公共库（单独做安全审查） → `docs/5.70-root-helper-lib.Zh.md`

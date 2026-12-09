@@ -33,7 +33,8 @@ mindmap
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
     components/
-      Styled* · Chip · IconButton
+      Styled* · Chip · IconButton · MenuRow · InputPill
+      DrawerWindow – drawer + dialog window frame
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
       Visualiser · VinylDisc · VSlider · SmoothWheel

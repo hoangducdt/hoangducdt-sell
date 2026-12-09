@@ -29,8 +29,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.66`, kiểm thật trên máy 2026-12-09)*
-- [ ] `5.67` `MEDIUM` Gom cửa sổ drawer / modal, ô nhập, dòng menu dùng chung → `docs/5.67-shared-windows.md`
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.67`, kiểm thật trên máy 2026-12-09)*
 - [ ] `5.68` `MEDIUM` Gom điều khiển Settings và mẫu tiến trình của service → `docs/5.68-shared-settings-services.md`
 - [ ] `5.69` `LOW` Gom hàm tiện ích `lib/` và `scripts/lib.sh` → `docs/5.69-shared-helpers.md`
 - [ ] `5.70` `LOW` Thư viện chung cho helper chạy root (rà bảo mật riêng) → `docs/5.70-root-helper-lib.md`
