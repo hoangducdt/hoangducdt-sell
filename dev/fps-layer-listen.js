@@ -13,6 +13,8 @@ const secs = Number(process.argv[3] || 0);
 const raw = process.argv[4] ? fs.createWriteStream(process.argv[4]) : null;
 fs.mkdirSync(path.dirname(sock), { recursive: true });
 try { fs.unlinkSync(sock); } catch (e) { /* none */ }
+// what a game sent, printable: no line breaks / control characters forged into the log
+const clean = v => String(v).replace(/[\x00-\x1f\x7f]/g, "?");
 let src = {};
 const t0 = Date.now();
 net.createServer(c => {
@@ -24,11 +26,11 @@ net.createServer(c => {
             const line = buf.slice(0, i); buf = buf.slice(i + 1);
             if (raw) raw.write((Date.now() - t0) + " " + line + "\n");
             const r = H.parseLine(line);
-            if (!r) { console.log("BAD", line.slice(0, 80)); continue; }
+            if (!r) { console.log("BAD", clean(line.slice(0, 80))); continue; }
             const now = Date.now() - t0;
             src = H.feed(src, r, now);
             const s = H.stats(src[r.pid + ":" + r.sc].frames, now);
-            console.log(`${r.exe} pid=${r.pid} sc=${r.sc} n=${r.ft.length} fps=${s.fps.toFixed(1)} avg=${s.avg.toFixed(1)} 1%=${s.low1.toFixed(1)} 0.1%=${s.low01.toFixed(1)}`);
+            console.log(`${clean(r.exe)} pid=${r.pid} sc=${r.sc} n=${r.ft.length} fps=${s.fps.toFixed(1)} avg=${s.avg.toFixed(1)} 1%=${s.low1.toFixed(1)} 0.1%=${s.low01.toFixed(1)}`);
         }
     });
 }).listen(sock, () => console.log("listening", sock));
