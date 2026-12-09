@@ -6,8 +6,10 @@ import qs.theme
 import qs.services
 
 // A drawer's full-screen layer window (dashboard, launcher, quick actions, network, system panel,
-// switcher, wallpaper picker, AI): on the screen focused when it opened, under the bar (over a
-// fullscreen window), keyboard while open, the panel blurred when the theme is translucent.
+// switcher, wallpaper picker, AI) or a dialog's (polkit, Bluetooth pairing, session menu, key
+// cheatsheet: they set WlrLayershell.layer / visible themselves): on the screen focused when it
+// opened, under the bar (over a fullscreen window), keyboard while open, the panel blurred when
+// the theme is translucent.
 // The drawer sets open, layerNamespace and panelCard (its EdgePanel: shown, blurShape), and keeps its own
 // click-outside / Escape handling (they differ). A drawer may set WlrLayershell.layer /
 // keyboardFocus itself (the AI panel does).

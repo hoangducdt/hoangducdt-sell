@@ -1,23 +1,16 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import qs.theme
 import qs.services
 import qs.components
 import "../../lib/session.js" as Confirm
 
 // Power menu. First click/Enter arms an action, the second confirms (no accidental shutdowns).
-PanelWindow {
+DrawerWindow {
     id: win
 
-    readonly property bool open: ShellState.openPanel === "session"
-    readonly property string focusedOutput: Niri.focusedOutput ?? ""
-    // The screen is chosen when the window opens and kept while it is visible: with
-    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
-    property string pinnedOutput: ""
-    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    open: ShellState.openPanel === "session"
     property int selected: 0
     property var confirm: Confirm.initial()
     readonly property string armed: confirm.armed
@@ -40,13 +33,7 @@ PanelWindow {
     onOpenChanged: { disarmNow(); selected = 0; if (open) Qt.callLater(() => keys.forceActiveFocus()); }
 
     visible: open || row.shown
-    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
-    color: "transparent"
-    WlrLayershell.namespace: "sell-session"
-    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; bottom: true; left: true; right: true }
+    layerNamespace: "sell-session"
 
     Timer { id: disarm; interval: Confirm.ARM_TIMEOUT; onTriggered: win.disarmNow() }
 

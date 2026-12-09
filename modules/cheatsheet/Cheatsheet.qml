@@ -12,25 +12,16 @@ import "../../lib/kdl.js" as Kdl
 // Keyboard shortcuts at a glance: every bind in force (the shell's and the user's own), grouped,
 // with a search box. Mod+/ (niri/sell.kdl), IPC `shell toggle cheatsheet`, the launcher, or the
 // Shortcuts page. Esc clears the search, a second Esc closes. Built only while shown.
-PanelWindow {
+DrawerWindow {
     id: win
 
-    readonly property bool open: ShellState.openPanel === "cheatsheet"
-    readonly property string focusedOutput: Niri.focusedOutput ?? ""
-    property string pinnedOutput: ""
-    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput
+    open: ShellState.openPanel === "cheatsheet"
     // re-read the user's config on open (it may have changed since the shell started)
     onOpenChanged: if (open) NiriConf.checkIncludes()
 
     visible: open || fade.opacity > 0
-    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
-    color: "transparent"
-    WlrLayershell.namespace: "sell-cheatsheet"
+    layerNamespace: "sell-cheatsheet"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; bottom: true; left: true; right: true }
 
     Item {
         id: fade

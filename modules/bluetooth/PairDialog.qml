@@ -7,18 +7,12 @@ import qs.services
 import qs.components
 
 // Answers BtAgent prompts: confirm passkey, PIN / passkey entry, authorize pairing or a service.
-PanelWindow {
+DrawerWindow {
     id: win
 
     readonly property var ev: BtAgent.pending
-    readonly property bool open: BtAgent.active
+    open: BtAgent.active
     readonly property bool entry: ev?.kind === "pin" || ev?.kind === "passkey"
-    readonly property string focusedOutput: Niri.focusedOutput ?? ""
-    // The screen is chosen when the window opens and kept while it is visible: with
-    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
-    property string pinnedOutput: ""
-    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
     property bool invalid: false
     // Guard against a keystroke/click meant for another window landing on an unsolicited
     // request: buttons and Enter work only after a short delay.
@@ -53,14 +47,8 @@ PanelWindow {
     // Enter only for the passkey comparison; authorize/service need an explicit click.
     Shortcut { sequence: "Return"; enabled: win.open && win.armed && win.ev?.kind === "confirm"; onActivated: win.accept() }
 
-    visible: open
-    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
-    color: "transparent"
-    WlrLayershell.namespace: "sell-btpair"
+    layerNamespace: "sell-btpair"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; bottom: true; left: true; right: true }
 
     Rectangle { anchors.fill: parent; color: Theme.colors.m3scrim; opacity: 0.5 }
 
