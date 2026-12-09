@@ -14,7 +14,8 @@ const raw = process.argv[4] ? fs.createWriteStream(process.argv[4]) : null;
 fs.mkdirSync(path.dirname(sock), { recursive: true });
 try { fs.unlinkSync(sock); } catch (e) { /* none */ }
 // what a game sent, printable: no line breaks / control characters forged into the log
-const clean = v => String(v).replace(/[\x00-\x1f\x7f]/g, "?");
+// (line breaks removed first, in the form CodeQL knows as a log sanitiser — js/log-injection)
+const clean = v => String(v).replace(/\n|\r/g, "").replace(/[\x00-\x1f\x7f]/g, "?");
 let src = {};
 const t0 = Date.now();
 net.createServer(c => {
