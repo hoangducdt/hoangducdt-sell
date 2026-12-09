@@ -27,7 +27,7 @@ Canvas {
         repeat: true
         running: root.live
         onTriggered: {
-            if (!Theme.performance) root.t = (root.t + 40 / 1600) % 1;
+            if (!Theme.calm) root.t = (root.t + 40 / 1600) % 1;
             root.requestPaint();
         }
     }
@@ -44,7 +44,7 @@ Canvas {
             // the wire
             path(0, pts.length - 1);
             ctx.strokeStyle = Qt.alpha(col, 0.35); ctx.lineWidth = 2; ctx.stroke();
-            if (Theme.performance) return;
+            if (Theme.calm) return;
             // the spark: a short bright piece running out from the core (each link a little later)
             const head = Math.floor(((root.t + i * 0.27) % 1) * (pts.length + 8)) - 4;
             const a = Math.max(0, head - 7), b = Math.min(pts.length - 1, head);

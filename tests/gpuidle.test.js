@@ -25,7 +25,7 @@ test("dashboard orbit: stepped ~10 times a second, not a JS re-placement of ever
     const m = s.match(/Timer \{[^}]*interval: (\d+)[^}]*centre\.angle/);
     assert.ok(m, "no stepping Timer");
     assert.ok(+m[1] >= 80, m[1]);
-    assert.match(m[0], /running: root\.want && !satHover\.hovered && !Theme\.performance/);
+    assert.match(m[0], /running: root\.want && !satHover\.hovered && !Theme\.calm/);
 });
 
 // nvidia-smi's line and the 2 s Timer came at different moments: two redraws of every window

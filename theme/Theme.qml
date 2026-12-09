@@ -23,6 +23,12 @@ Singleton {
     // performance mode: by hand, or by itself while a laptop runs on battery (shadows, visualiser,
     // video wallpaper, orbits off; faster animations)
     readonly property bool performance: Config.get("general.performance", false) || (Config.get("general.performanceOnBattery", true) && Battery.onBattery && Battery.present)
+    // accessibility (5.59): reduce motion — animations instant, decorative movement (orbits, waves,
+    // spinning disc, video wallpaper, niri's animations) stopped; high contrast — text 7:1, no glass
+    readonly property bool reduceMotion: Config.get("appearance.reduceMotion", false) === true
+    readonly property bool highContrast: Config.get("appearance.highContrast", false) === true
+    // decorative movement off: performance mode or reduce motion (what modules / components read)
+    readonly property bool calm: performance || reduceMotion
 
     // appearance.scale: UI scale applied to every size of the style
     readonly property real uiScale: Config.get("appearance.scale", 1.0)
@@ -100,16 +106,16 @@ Singleton {
     function paletteFor(m: string): var {
         const fb = m === "light" ? Palette.DEFAULT_LIGHT : Palette.DEFAULT_DARK;
         if (colorSource === "preset")
-            return Palette.readable(Palette.preset(Config.get("appearance.preset", "catppuccin"), m, userThemes));
+            return Palette.readable(Palette.preset(Config.get("appearance.preset", "catppuccin"), m, userThemes), highContrast ? "aaa" : "aa");
         if (colorSource === "custom") {
             const a = Palette.validHex(Config.get("appearance.customColor", "#7fa9cc")) ?? "#7fa9cc";
             return Palette.readable(Palette.fromBase({
                 bg: fb.m3surface, fg: fb.m3onSurface, accent: a,
                 accent2: Palette.mix(a, fb.m3onSurface, 0.35),
                 accent3: Palette.mix(a, fb.m3tertiary, 0.5), error: fb.m3error
-            }));
+            }), highContrast ? "aaa" : "aa");
         }
-        return Palette.readable(Palette.fromScheme(scheme, fb, m));
+        return Palette.readable(Palette.fromScheme(scheme, fb, m), highContrast ? "aaa" : "aa");
     }
     readonly property var colors: paletteFor(mode)
     // desktop widgets sit on the wallpaper, not on a panel: they keep the dark palette (light text
@@ -118,6 +124,8 @@ Singleton {
 
     // Transparency
     readonly property var transparency: {
+        if (highContrast)
+            return { enabled: false, base: 1, layers: style.transparency.layers };   // (5.59: no glass)
         const over = Config.get("appearance.transparency", null);
         if (typeof over === "number")
             return { enabled: over < 1, base: over, layers: style.transparency.layers };
@@ -179,7 +187,7 @@ Singleton {
     })
 
     // Motion
-    readonly property real animScale: Styles.animScale(Config.get("appearance.animScale", 1.0), performance)
+    readonly property real animScale: Styles.animScale(Config.get("appearance.animScale", 1.0), performance, reduceMotion)
     readonly property var curves: style.anim.curves
     function duration(name: string): int {
         return Math.round((style.anim.durations[name] ?? 400) * animScale);

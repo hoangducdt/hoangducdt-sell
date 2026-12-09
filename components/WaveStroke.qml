@@ -33,6 +33,6 @@ Canvas {
         from: 0; to: c.turn > 0 ? 360 : -360
         duration: Math.abs(c.turn)
         loops: Animation.Infinite
-        running: ring.running && ring.visible && !Theme.performance
+        running: ring.running && ring.visible && !Theme.calm
     }
 }

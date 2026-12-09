@@ -30,7 +30,6 @@
 ## 3. Quickshell 界面（Shell UI 与模块）
 
 - （2026-12-09 这一轮：与其他 Wayland shell 对比 + 4 个子代理投票；按下列顺序进行。）
-- [ ] `5.59` 无障碍：减少动效 + 高对比度 → `docs/5.59-reduce-motion-contrast.md`
 - [ ] `5.60` bar 上的滚动工作区列图 → `docs/5.60-niri-column-map.md`
 
 ## 4. 优化与发布前审核

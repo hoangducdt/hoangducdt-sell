@@ -116,7 +116,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: 70
         visible: root.large
-        active: root.active && !Theme.performance
+        active: root.active && !Theme.calm
         style: "centered"
         bands: 72
         peak: true

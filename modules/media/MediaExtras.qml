@@ -16,7 +16,7 @@ ColumnLayout {
     spacing: Theme.spacing.large
 
     // A lightning bolt through the band knobs: when the tab is opened and when a preset is picked.
-    function strike(): void { if (!Theme.performance) { bolt.seed = Math.floor(Math.random() * 1e9); boltAnim.restart(); } }
+    function strike(): void { if (!Theme.calm) { bolt.seed = Math.floor(Math.random() * 1e9); boltAnim.restart(); } }
     onTabChanged: if (tab === "eq") Qt.callLater(strike)
     readonly property bool shown: open && visible
     onShownChanged: if (shown && tab === "eq") Qt.callLater(strike)

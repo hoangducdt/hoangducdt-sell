@@ -200,6 +200,7 @@
 - [x] `5.56` 启动器 `>` 中的命令面板：15 个 niri 操作（固定列表，附快捷键）+ 所有设置项——真机未验证（2026-12-09）→ `docs/5.56-command-palette.md`
 - [x] `5.57` 剪贴板：监视器跳过密码管理器标记的条目（`CLIPBOARD_STATE=sensitive`）+ 固定文本（`Ctrl+P`，0600 文件）——真机未验证（2026-12-09）→ `docs/5.57-clipboard-secrets-pin.md`
 - [x] `5.58` 通知：直接在弹窗中回复（inline reply），输入时弹窗保持显示——真机未验证（2026-12-09）→ `docs/5.58-notif-inline-reply.md`
+- [x] `5.59` 无障碍：减少动效（过渡即时、停止装饰性动画与 niri 动画）+ 高对比度（文字 7:1，取消毛玻璃）——真机未验证（2026-12-09）→ `docs/5.59-reduce-motion-contrast.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`
