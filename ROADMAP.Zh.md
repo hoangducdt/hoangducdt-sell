@@ -30,7 +30,7 @@
 ## 3. Quickshell 界面（Shell UI 与模块）
 
 - *（已完成：`docs/DONE.md`；2026-12-09 这一轮 `5.54`–`5.71`，2026-12-09 已在真机上验证）*
-- [ ] `5.72` `MEDIUM` 游戏 HUD 取代 MangoHud（测 FPS 的 Vulkan layer + sell 自绘面板 + 设置页）——进行中，5.72.1 已完成 → `docs/5.72-game-hud.md`
+- [ ] `5.72` `MEDIUM` 游戏 HUD 取代 MangoHud（测 FPS 的 Vulkan layer + sell 自绘面板 + 设置页）——进行中，5.72.1–5.72.2 已完成 → `docs/5.72-game-hud.md`
 
 ## 4. 优化与发布前审核
 
