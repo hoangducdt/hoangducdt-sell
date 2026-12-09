@@ -96,7 +96,8 @@ ShellRoot {
         function off(): void { GameHud.off(); }
         function reset(): void { GameHud.reset(); }
         // what the HUD would show, as JSON (checks; docs/5.72-game-hud.md)
-        function info(): string { return JSON.stringify({ visible: GameHud.visible, layer: GameHud.layerState, source: GameHud.source, stat: GameHud.stat ? Object.assign({}, GameHud.stat, { ft: GameHud.stat.ft.length }) : null, hw: GameHud.hw }); }
+        // (stat from the frames also while the HUD is hidden: measuring what the HUD itself costs)
+        function info(): string { const st = GameHud.measure(); return JSON.stringify({ visible: GameHud.visible, layer: GameHud.layerState, source: GameHud.source, stat: st ? Object.assign({}, st, { ft: st.ft.length }) : null, hw: GameHud.hw }); }
     }
 
     IpcHandler {

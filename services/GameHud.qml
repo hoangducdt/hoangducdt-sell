@@ -38,6 +38,7 @@ Singleton {
     function off(): void { act("off"); }
     // start the numbers over (AVG / 1 % / 0.1 % low over what comes next — a benchmark run)
     function reset(): void { sources = ({}); sourceKey = ""; stat = null; }
+    function measure(): var { const s = sourceKey ? sources[sourceKey] : null; return s ? H.stats(s.frames, Date.now()) : null; }
 
     function ingest(line: string): void {
         const r = H.parseLine(line);
