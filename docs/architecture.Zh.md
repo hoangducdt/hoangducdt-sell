@@ -18,7 +18,7 @@ mindmap
       ShellRoot 加载所有 panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar 有自定义命令模块 · 世界时钟
+      bar · dock · corners – bar 有自定义命令模块、“列”工作区样式 – niri 列图 · 世界时钟
       dashboard · media · network
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
       notifications · osd · tray · outside – 点击其他显示器 → 关闭

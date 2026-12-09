@@ -29,8 +29,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- (Đợt 2026-12-09: so sánh với các shell Wayland khác + 4 sub-agent bỏ phiếu; làm theo thứ tự dưới.)
-- [ ] `5.60` Bản đồ cột workspace cuộn trên bar → `docs/5.60-niri-column-map.md`
+- *(không có việc đang mở — đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.60`)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 

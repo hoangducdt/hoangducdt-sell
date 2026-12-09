@@ -105,7 +105,7 @@ PanelWindow {
                     run: () => { ShellState.quickTab = 5; ShellState.toggle("quickactions", ""); } });
         list.push({ title: I18n.tr("Công cụ nhanh"), subtitle: I18n.tr("Máy tính, ghi chú, hẹn giờ, tài nguyên, vẽ"), icon: "construction", run: () => ShellState.toggle("quickactions", "") });
         list.push({ title: "Dashboard", subtitle: I18n.tr("Media, hiệu năng, thời tiết, lịch"), icon: "dashboard", run: () => ShellState.toggle("dashboard", "") });
-        for (const f of ["pills", "sliding", "numbers", "dots", "pacman", "morph", "trace"])
+        for (const f of ["pills", "sliding", "numbers", "dots", "pacman", "morph", "trace", "columns"])
             list.push({ title: "Workspace: " + f, subtitle: I18n.tr("Kiểu hiển thị workspace"), icon: "view_week",
                         run: () => Config.set("bar.workspaces.face", f) });
         return list.concat(paletteRows);

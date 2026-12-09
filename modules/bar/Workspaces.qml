@@ -7,7 +7,7 @@ import qs.components
 import "workspaces"
 
 // Workspace indicator. Look is chosen by bar.workspaces.face:
-// pills | sliding | numbers | dots | pacman | morph | trace
+// pills | sliding | numbers | dots | pacman | morph | trace | columns (5.60: the scrolling columns)
 Item {
     id: root
 
@@ -53,7 +53,7 @@ Item {
         id: loader
 
         anchors.centerIn: parent
-        sourceComponent: ({ pills: pillsC, sliding: slidingC, numbers: numbersC, dots: dotsC, pacman: pacmanC, morph: morphC, trace: traceC })[root.face] ?? pillsC
+        sourceComponent: ({ pills: pillsC, sliding: slidingC, numbers: numbersC, dots: dotsC, pacman: pacmanC, morph: morphC, trace: traceC, columns: columnsC })[root.face] ?? pillsC
     }
 
     Component { id: pillsC; Pills { ws: root } }
@@ -63,6 +63,7 @@ Item {
     Component { id: pacmanC; Pacman { ws: root } }
     Component { id: morphC; Morph { ws: root } }
     Component { id: traceC; Trace { ws: root } }
+    Component { id: columnsC; Columns { ws: root } }
 
     WheelStepper {
         onStep: d => Niri.focusWorkspaceRelative(root.screenName, d > 0 ? "up" : "down")

@@ -201,6 +201,7 @@
 - [x] `5.57` Clipboard: the watcher skips what a password manager marks (`CLIPBOARD_STATE=sensitive`) + pinned texts (`Ctrl+P`, 0600 file) — real machine not verified (2026-12-09) → `docs/5.57-clipboard-secrets-pin.md`
 - [x] `5.58` Notifications: reply right on the popup (inline reply), the popup stays while typing — real machine not verified (2026-12-09) → `docs/5.58-notif-inline-reply.md`
 - [x] `5.59` Accessibility: reduce motion (instant transitions, decorative movement + niri animations stopped) + high contrast (text 7:1, no glass) — real machine not verified (2026-12-09) → `docs/5.59-reduce-motion-contrast.md`
+- [x] `5.60` Scrolling-workspace column map on the bar: **Columns** indicator face (real columns to scale, focused column lit, click/scroll to change column; data from the event stream, no polling) — real machine not verified (2026-12-09) → `docs/5.60-niri-column-map.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`

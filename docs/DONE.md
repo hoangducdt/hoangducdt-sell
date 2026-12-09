@@ -201,6 +201,7 @@
 - [x] `5.57` Clipboard: watcher bỏ qua mục trình quản lý mật khẩu đánh dấu (`CLIPBOARD_STATE=sensitive`) + ghim văn bản (`Ctrl+P`, tệp 0600) — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.57-clipboard-secrets-pin.md`
 - [x] `5.58` Thông báo: trả lời ngay trên popup (inline reply), popup giữ nguyên khi đang gõ — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.58-notif-inline-reply.md`
 - [x] `5.59` Trợ năng: giảm chuyển động (hiệu ứng tức thì, dừng chuyển động trang trí + hiệu ứng niri) + tương phản cao (chữ 7:1, bỏ kính mờ) — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.59-reduce-motion-contrast.md`
+- [x] `5.60` Bản đồ cột workspace cuộn trên bar: kiểu chỉ báo **Cột** (cột thật theo tỉ lệ, cột focus sáng, bấm/cuộn đổi cột; dữ liệu từ event stream, không poll) — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.60-niri-column-map.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`

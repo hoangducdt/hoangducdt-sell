@@ -123,7 +123,8 @@ ColumnLayout {
         previewHeight: 40
         value: sc.get("workspaces.face", "pills")
         options: [{ value: "pills", label: "Pills" }, { value: "sliding", label: I18n.tr("Trượt") }, { value: "numbers", label: I18n.tr("Số") },
-                  { value: "dots", label: I18n.tr("Chấm") }, { value: "pacman", label: "Pacman" }, { value: "morph", label: "Morph" }, { value: "trace", label: "Trace" }]
+                  { value: "dots", label: I18n.tr("Chấm") }, { value: "pacman", label: "Pacman" }, { value: "morph", label: "Morph" }, { value: "trace", label: "Trace" },
+                  { value: "columns", label: I18n.tr("Cột") }]
         preview: Workspaces { faceOverride: parent.optValue; vertical: false; screenName: Niri.focusedOutput ?? "" }
         onPicked: v => sc.put("workspaces.face", v)
     }

@@ -29,8 +29,7 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- (Round of 2026-12-09: comparison with other Wayland shells + vote by 4 sub-agents; work in the order below.)
-- [ ] `5.60` Scrolling-workspace column map on the bar → `docs/5.60-niri-column-map.md`
+- *(no open work — done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.60`)*
 
 ## 4. Optimization & pre-release verification
 
