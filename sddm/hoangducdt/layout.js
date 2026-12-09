@@ -19,6 +19,8 @@ function isDesk(type) { return DESK.indexOf(type) >= 0; }
 var MULTI = ["text", "image", "usage"];   // types that can be added more than once
 var CLOCK_STYLES = ["large", "light", "stacked", "minimal"];
 var MAX_WIDGETS = 12;
+// the editor's add picker: the login screen's own widgets' group (the desktop ones keep theirs)
+var CATEGORY = { id: "login", label: "Đăng nhập", icon: "login" };
 
 function _num(v, d) { return typeof v === "number" && isFinite(v) ? v : d; }
 function _clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -223,6 +225,22 @@ function resizeFrom(l, id, p, box, W, H) {
     w.y = _clamp((box.y + nh / 2) / H, 0, 1);
     return normalize(n);
 }
+// The widget put on a px rect { x, y, w, h } of a W×H screen (the editor's drag, snapped): a
+// desktop widget's box becomes the rect; the others are scaled by rect.w / box.w (box = its drawn
+// box before, { x, y, w, h }). Its top-left lands on the rect's (sizes clamped as in resize()).
+function fromRect(l, id, rect, box, W, H) {
+    var n = normalize(l), o = find(n, id);
+    if (!o || !rect || !box || !(W > 0 && H > 0)) return n;
+    var p = isDesk(o.type) ? { w: rect.w / W, h: rect.h / H }
+                           : { scale: _num(o.scale, 1) * (box.w > 0 ? rect.w / box.w : 1) };
+    var m = resize(n, id, p), w = find(m, id);
+    var k = isDesk(w.type) ? 1 : _num(w.scale, 1) / Math.max(0.01, _num(o.scale, 1));
+    var nw = isDesk(w.type) ? w.w * W : box.w * k, nh = isDesk(w.type) ? w.h * H : box.h * k;
+    var a = w.opts && w.opts.align;
+    w.x = _clamp((rect.x + (a === "left" ? 0 : a === "right" ? nw : nw / 2)) / W, 0, 1);
+    w.y = _clamp((rect.y + nh / 2) / H, 0, 1);
+    return normalize(m);
+}
 // text widget placeholders: {hello} the localised greeting, {user} login name, {name} full name (or the login)
 function fillText(t, who) {
     who = who || {};
@@ -259,5 +277,5 @@ function decode(s) {
     try { return normalize(JSON.parse(decodeURIComponent(escape(t)))); } catch (e) { return null; }
 }
 
-if (typeof module !== "undefined") module.exports = { TYPES: TYPES, DESK: DESK, resize: resize, resizeFrom: resizeFrom, defaultBox: defaultBox, cornerOf: cornerOf, isDesk: isDesk, labelOf: labelOf, lockOnly: lockOnly, SCHEMA: SCHEMA, CLOCK_STYLES: CLOCK_STYLES, fromLegacy: fromLegacy, normalize: normalize, place: place,
+if (typeof module !== "undefined") module.exports = { TYPES: TYPES, DESK: DESK, resize: resize, resizeFrom: resizeFrom, fromRect: fromRect, CATEGORY: CATEGORY, defaultBox: defaultBox, cornerOf: cornerOf, isDesk: isDesk, labelOf: labelOf, lockOnly: lockOnly, SCHEMA: SCHEMA, CLOCK_STYLES: CLOCK_STYLES, fromLegacy: fromLegacy, normalize: normalize, place: place,
     idsKey: idsKey, typesKey: typesKey, find: find, addable: addable, removable: removable, add: add, remove: remove, setOpt: setOpt, fillText: fillText, encode: encode, decode: decode };

@@ -50,6 +50,7 @@ Item {
 
     focus: true
     onVisibleChanged: if (visible) forceActiveFocus()
+    Component.onCompleted: if (visible) forceActiveFocus()
     Keys.onEscapePressed: { if (es.picker) es.picker = false; else es.done(); }
     Keys.onDeletePressed: if (es.sel?.removable) es.removeRequested(es.selected)
 
@@ -178,7 +179,7 @@ Item {
             spacing: Theme.spacing.small
             MaterialIcon { icon: "widgets"; color: Theme.colors.m3primary }
             StyledText { visible: es.title !== ""; text: es.title; size: "small"; font.weight: Font.DemiBold }
-            StyledText { text: es.hint; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            StyledText { visible: es.hint !== ""; text: es.hint; size: "small"; color: Theme.colors.m3onSurfaceVariant }
             Chip { visible: es.addable.length > 0; text: I18n.tr("Thêm widget"); icon: "add"; selected: es.picker; onClicked: es.picker = !es.picker }
             Repeater {
                 model: es.actions
