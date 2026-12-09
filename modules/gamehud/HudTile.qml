@@ -52,7 +52,7 @@ Item {
         visible: root.unit !== ""
         anchors.right: parent.right
         anchors.rightMargin: 2 * root.u
-        y: Math.max(root.u, (root.height - v.contentHeight) / 2 + v.contentHeight * 0.08)
+        y: root.lw + root.u / 2      // close under the top edge, like the sample's units
         text: root.unit
         color: root.valueColor
         font.family: Theme.fontFamily
