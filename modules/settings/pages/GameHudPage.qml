@@ -86,7 +86,7 @@ ColumnLayout {
         }
     }
     SettingRow {
-        icon: "view_list"; title: I18n.tr("Các khối"); description: I18n.tr("Thứ tự trên bảng; ✕ để ẩn, + để thêm lại")
+        icon: "view_list"; title: I18n.tr("Các khối"); description: I18n.tr("Kiểu Bảng giữ bố cục của mẫu, thứ tự chỉ đổi ở kiểu Dải; ✕ để ẩn, + để thêm lại")
         HudBlocksEditor { Layout.preferredWidth: 420; blocks: page.cfg.blocks; onEdited: l => page.put("blocks", l) }
     }
 
@@ -138,12 +138,12 @@ ColumnLayout {
         ValueSlider { from: 0.6; to: 2; stepSize: 0.1; decimals: 1; suffix: "×"; value: page.cfg.scale; onMoved: v => page.put("scale", Math.round(v * 10) / 10) }
     }
     SettingRow {
-        icon: "opacity"; title: I18n.tr("Độ đục nền")
-        ValueSlider { from: 10; to: 100; stepSize: 5; suffix: "%"; value: Math.round(page.cfg.opacity * 100); onMoved: v => page.put("opacity", Math.round(v) / 100) }
+        icon: "opacity"; title: I18n.tr("Độ đục nền"); description: I18n.tr("0% = không nền: chỉ các ô viền màu nằm trên game")
+        ValueSlider { from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(page.cfg.opacity * 100); onMoved: v => page.put("opacity", Math.round(v) / 100) }
     }
     SettingRow {
-        icon: "blur_on"; title: I18n.tr("Làm mờ phía sau"); description: I18n.tr("Kính mờ như các panel của shell")
-        CfgSwitch { key: "gameHud.blur"; def: true }
+        icon: "blur_on"; title: I18n.tr("Làm mờ phía sau"); description: I18n.tr("Kính mờ như các panel của shell — chỉ khi có nền (độ đục trên 0%)")
+        CfgSwitch { key: "gameHud.blur"; def: false }
     }
     Repeater {
         model: [{ k: "gpuColor", l: I18n.tr("Màu nhóm GPU"), d: "#76B900" }, { k: "cpuColor", l: I18n.tr("Màu nhóm CPU"), d: "#ED1C24" }]
@@ -209,7 +209,7 @@ ColumnLayout {
         }
     }
     SettingRow {
-        icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Tên tiến trình (game có anti-cheat khó tính, trình duyệt…) — layer bỏ qua hoàn toàn")
-        ListEditor { Layout.preferredWidth: 420; values: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
+        icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Game có anti-cheat khó tính, trình duyệt… — layer bỏ qua hoàn toàn")
+        HudExcludeEditor { Layout.preferredWidth: 460; names: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
     }
 }

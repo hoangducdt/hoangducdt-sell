@@ -19,8 +19,9 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     mask: Region {}
-    BackgroundEffect.blurRegion: cfg.blur ? blur : null
-    Region { id: blur; item: card; radius: card.radius }
+    // (only with a panel behind the boxes: blurring the game under bare outlines would hide it)
+    BackgroundEffect.blurRegion: cfg.blur && cfg.opacity > 0 ? blur : null
+    Region { id: blur; item: card; radius: Theme.rounding.small * win.cfg.scale }
 
     readonly property bool top: cfg.corner.indexOf("top") === 0
     readonly property bool left: cfg.corner.indexOf("left") > 0

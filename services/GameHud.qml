@@ -31,7 +31,8 @@ Singleton {
         return { gpuUse: g ? g.usage * 100 : -1, gpuTemp: g && g.temp > 0 ? g.temp : -1, gpuPower: g && g.power >= 0 ? g.power : -1,
                  vramUsed: g && g.memTotal > 0 ? g.memUsed : -1, vramTotal: g && g.memTotal > 0 ? g.memTotal : -1,
                  cpuUse: SysInfo.users > 0 ? SysInfo.cpu * 100 : -1, cpuTemp: SysInfo.cpuTemp, cpuPower: SysInfo.cpuPower,
-                 ramUsed: m.total > 0 ? m.used / 1048576 : -1, ramTotal: m.total > 0 ? m.total / 1048576 : -1, gpuName: g ? g.name : "" };
+                 ramUsed: m.total > 0 ? m.used / 1048576 : -1, ramTotal: m.total > 0 ? m.total / 1048576 : -1, gpuName: g ? g.name : "",
+                 cpuName: (/^model name\s*:\s*(.+)$/m.exec(cpuinfo.text()) ?? ["", ""])[1] };
     }
 
     function act(a: string): void { forced = H.forcedAfter(a, forced, visible, { gameMode: GameMode.active, hasSource: hasSource }); }
@@ -42,9 +43,14 @@ Singleton {
     function reset(): void { sources = ({}); sourceKey = ""; stat = null; }
     function measure(): var { const s = sourceKey ? sources[sourceKey] : null; return s ? H.stats(s.frames, Date.now()) : null; }
 
+    // the programs measured this session (Settings: one click to exclude one)
+    property var seen: []
     function ingest(line: string): void {
         const r = H.parseLine(line);
-        if (r) H.feed(sources, r, Date.now());   // in place: the Timer below reads it
+        if (!r) return;
+        H.feed(sources, r, Date.now());   // in place: the Timer below reads it
+        const n = r.exe.toLowerCase();
+        if (n && seen.indexOf(n) < 0) seen = seen.concat([n]).slice(-20);
     }
 
     // ── the socket the layer connects to ───────────────────────────────────────────────────────
@@ -92,6 +98,7 @@ Singleton {
     }
 
     FileView { id: focusComm; blockLoading: true; printErrors: false }
+    FileView { id: cpuinfo; path: "/proc/cpuinfo"; blockLoading: true; printErrors: false }
 
     // ── SysInfo while the HUD shows, at the HUD's beat ─────────────────────────────────────────
     property int held: 0

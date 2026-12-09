@@ -142,3 +142,32 @@ test("pickSource: a recreated swapchain (resize, Alt+Enter) wins over the dead o
     src = H.feed(src, { pid: 9, ppid: 1, sc: 2, exe: "g", ft: [16667] }, 1500);
     assert.equal(H.pickSource(src, 9, 1500), "9:2");
 });
+
+test("defaults follow the sample layout: no background over the game, its GPU green / CPU red, no graph", () => {
+    assert.equal(H.DEFAULTS.opacity, 0);
+    assert.equal(H.DEFAULTS.blur, false);
+    assert.equal(H.DEFAULTS.gpuColor, "#76B900");
+    assert.equal(H.DEFAULTS.cpuColor, "#ED1C24");
+    assert.deepEqual(H.DEFAULTS.blocks, ["fps", "gpu", "vram", "cpu", "ram"]);
+    assert.equal(H.settings({ opacity: 0 }).opacity, 0);
+});
+
+test("shortCpu: the model as the sample shows it", () => {
+    assert.equal(H.shortCpu("AMD Ryzen 7 5800X 8-Core Processor"), "Ryzen 7 5800X");
+    assert.equal(H.shortCpu("Intel(R) Core(TM) i7-12700K"), "Core i7-12700K");
+    assert.equal(H.shortCpu("13th Gen Intel(R) Core(TM) i5-13600KF"), "Core i5-13600KF");
+    assert.equal(H.shortCpu(""), "CPU");
+});
+
+test("procOf: the process name an app's command starts (what the layer compares), cut to 15 bytes like comm", () => {
+    assert.equal(H.procOf(["/usr/bin/firefox", "%u"]), "firefox");
+    assert.equal(H.procOf(["env", "GDK_BACKEND=x11", "obs", "--startreplaybuffer"]), "obs");
+    assert.equal(H.procOf(["/opt/heroic/heroic-games-launcher-bin"]), "heroic-games-la");
+    assert.equal(H.procOf(["steam", "steam://rungameid/1606180"]), "");     // a Steam game: its process is the game's .exe
+    assert.equal(H.procOf(["flatpak", "run", "com.discordapp.Discord"]), "");
+    assert.equal(H.procOf([]), "");
+});
+
+test("settings: exclude names cut to 15 bytes (the layer only sees that much of comm)", () => {
+    assert.deepEqual(H.settings({ exclude: ["Heroic-Games-Launcher", "obs"] }).exclude, ["heroic-games-la", "obs"]);
+});
