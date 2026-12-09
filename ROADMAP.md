@@ -29,8 +29,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.69`, kiểm thật trên máy 2026-12-09)*
-- [ ] `5.70` `LOW` Thư viện chung cho helper chạy root (rà bảo mật riêng) → `docs/5.70-root-helper-lib.md`
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.70`, kiểm thật trên máy 2026-12-09)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 

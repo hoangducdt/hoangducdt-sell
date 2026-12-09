@@ -212,6 +212,7 @@
 - [x] `5.67` Shared drawer / dialog windows (`DrawerWindow`), input boxes (`InputPill`), menu rows (`MenuRow`) — 12 windows, 3 inputs, 4 menus (2026-12-09) → `docs/5.67-shared-windows.md`
 - [x] `5.68` Shared Settings controls (`CfgSwitch`/`CfgSlider`, `KindRow`, `OptionField`) and service process patterns (`Hold`, `restartPlan`, `RerunProcess`) — NightLight no longer off for good after 5 crashes (2026-12-09) → `docs/5.68-shared-settings-services.md`
 - [x] `5.69` Shared helpers: one app name for every notification (`Proc.notifyArgv`), `scripts/lib.sh` (video frame with an ffmpeg fallback, 0644 writes), `Proc.haveArgv` (2026-12-09) → `docs/5.69-shared-helpers.md`
+- [x] `5.70` Root helpers: the two `copy_as_caller` copies stay standalone, a test keeps them byte-identical — no extra root file (2026-12-09) → `docs/5.70-root-helper-lib.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`
