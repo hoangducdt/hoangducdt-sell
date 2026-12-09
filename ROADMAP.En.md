@@ -30,7 +30,7 @@
 ## 3. Quickshell UI (Shell UI & Modules)
 
 - *(done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.71`, verified on the real machine 2026-12-09)*
-- [ ] `5.72` `MEDIUM` Game HUD replacing MangoHud (Vulkan layer measuring FPS + sell's own panel + Settings page) — in progress, 5.72.1–5.72.2 done → `docs/5.72-game-hud.md`
+- [ ] `5.72` `MEDIUM` Game HUD replacing MangoHud (Vulkan layer measuring FPS + sell's own panel + Settings page) — in progress, 5.72.1–5.72.3 done → `docs/5.72-game-hud.md`
 
 ## 4. Optimization & pre-release verification
 
