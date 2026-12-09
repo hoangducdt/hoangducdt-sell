@@ -29,7 +29,7 @@ Variants {
         // whatever is covered.
         // (the visualiser is the exception: behind blurred windows it is only a smear, and it redraws
         // every frame — it runs only while the desktop shows)
-        readonly property bool live: wd.type === "visualiser" ? shownDesktop : (!Theme.performance || shownDesktop)
+        readonly property bool live: wd.type === "visualiser" ? shownDesktop : (!Theme.calm || shownDesktop)
         readonly property bool shownDesktop: {
             const ws = Niri.workspaces.find(w => w.output === wd.screen && w.is_active);
             return !ws || Niri.windowsOn(ws.id).length === 0;

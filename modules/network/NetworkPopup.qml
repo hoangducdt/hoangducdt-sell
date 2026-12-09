@@ -197,7 +197,7 @@ PanelWindow {
         to: Math.PI * 2
         duration: 90000
         loops: Animation.Infinite
-        running: win.open && !orbitHover.hovered && !audioHover.hovered && !Theme.performance
+        running: win.open && !orbitHover.hovered && !audioHover.hovered && !Theme.calm
     }
 
     EdgePanel {

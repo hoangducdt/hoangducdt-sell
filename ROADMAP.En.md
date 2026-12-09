@@ -29,7 +29,7 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(no open work — done: `docs/DONE.md`)*
+- *(no open work — done: `docs/DONE.md`; round of 2026-12-09 `5.54`–`5.60`)*
 
 ## 4. Optimization & pre-release verification
 

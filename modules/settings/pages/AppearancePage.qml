@@ -262,6 +262,15 @@ ColumnLayout {
                 icon: "animation"; title: I18n.tr("Tốc độ animation"); description: I18n.tr("Nhỏ hơn = nhanh hơn")
                 ValueSlider { from: 0.3; to: 2; stepSize: 0.1; decimals: 1; suffix: "×"; value: Config.get("appearance.animScale", 1); onMoved: v => Config.set("appearance.animScale", Math.round(v * 10) / 10) }
             }
+            // accessibility (5.59): Theme.reduceMotion / Theme.highContrast
+            SettingRow {
+                icon: "motion_photos_off"; title: I18n.tr("Giảm chuyển động"); description: I18n.tr("Hiệu ứng tức thì; dừng quỹ đạo, sóng, đĩa quay, video nền và hiệu ứng của niri")
+                StyledSwitch { checked: Theme.reduceMotion; onToggled: Config.set("appearance.reduceMotion", checked) }
+            }
+            SettingRow {
+                icon: "contrast"; title: I18n.tr("Tương phản cao"); description: I18n.tr("Chữ đạt tương phản 7:1 (WCAG AAA), bỏ kính mờ")
+                StyledSwitch { checked: Theme.highContrast; onToggled: Config.set("appearance.highContrast", checked) }
+            }
             SettingRow {
                 icon: "speed"; title: I18n.tr("Chế độ hiệu năng"); description: I18n.tr("Tắt bóng đổ, visualiser, video nền; animation nhanh hơn")
                 StyledSwitch { checked: Config.get("general.performance", false); onToggled: Config.set("general.performance", checked) }

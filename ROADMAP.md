@@ -29,7 +29,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
+- *(không có việc đang mở — đã xong: `docs/DONE.md`; đợt 2026-12-09 `5.54`–`5.60`)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 

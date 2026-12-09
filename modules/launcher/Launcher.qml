@@ -15,6 +15,9 @@ import "../../lib/wallpaper.js" as W
 import "../../lib/recentfiles.js" as Rf
 import "../../lib/translate.js" as Tr
 import "../../lib/ai.js" as A
+import "../../lib/binds.js" as Binds
+import "../../lib/kdl.js" as Kdl
+import "../../lib/settingsindex.js" as SI
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
 // ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
@@ -79,6 +82,7 @@ PanelWindow {
             { title: I18n.tr("Lấy màu trên màn hình"), subtitle: I18n.tr("Copy mã hex"), icon: "colorize", run: () => Screenshot.later("color") },
             { title: NightLight.enabled ? I18n.tr("Tắt ánh sáng đêm") : I18n.tr("Bật ánh sáng đêm"), subtitle: "wlsunset", icon: "nightlight", run: () => NightLight.toggle() },
             { title: Idle.caffeine ? I18n.tr("Tắt giữ màn hình sáng") : I18n.tr("Giữ màn hình sáng"), subtitle: I18n.tr("Chặn tắt màn hình"), icon: "coffee", run: () => Idle.caffeine = !Idle.caffeine },
+            { title: Focus.active ? I18n.tr("Tắt chế độ tập trung") : I18n.tr("Chế độ tập trung"), subtitle: I18n.tr("Không làm phiền, ẩn bar/dock, Pomodoro"), icon: "center_focus_strong", run: () => Focus.toggle() },
             { title: GameMode.active ? I18n.tr("Tắt chế độ chơi game") : I18n.tr("Chế độ chơi game"), subtitle: I18n.tr("Không làm phiền, giữ màn hình sáng, hiệu năng, tắt hiệu ứng niri"), icon: "sports_esports", run: () => GameMode.toggle() },
             { title: I18n.tr("Bảng phím tắt"), subtitle: I18n.tr("Xem mọi phím tắt, có tìm kiếm (Mod+/)"), icon: "keyboard", run: () => ShellState.toggle("cheatsheet", "") },
             { title: I18n.tr("Menu nguồn"), subtitle: I18n.tr("Tắt máy, khởi động lại, ngủ, đăng xuất"), icon: "power_settings_new", run: () => ShellState.toggle("session", "") },
@@ -101,10 +105,23 @@ PanelWindow {
                     run: () => { ShellState.quickTab = 5; ShellState.toggle("quickactions", ""); } });
         list.push({ title: I18n.tr("Công cụ nhanh"), subtitle: I18n.tr("Máy tính, ghi chú, hẹn giờ, tài nguyên, vẽ"), icon: "construction", run: () => ShellState.toggle("quickactions", "") });
         list.push({ title: "Dashboard", subtitle: I18n.tr("Media, hiệu năng, thời tiết, lịch"), icon: "dashboard", run: () => ShellState.toggle("dashboard", "") });
-        for (const f of ["pills", "sliding", "numbers", "dots", "pacman", "morph", "trace"])
+        for (const f of ["pills", "sliding", "numbers", "dots", "pacman", "morph", "trace", "columns"])
             list.push({ title: "Workspace: " + f, subtitle: I18n.tr("Kiểu hiển thị workspace"), icon: "view_week",
                         run: () => Config.set("bar.workspaces.face", f) });
-        return list;
+        return list.concat(paletteRows);
+    }
+    // command palette (5.56): niri actions (a fixed list, lib/launcher.js NIRI_ACTIONS — with the key
+    // bound to each) and every Settings row (lib/settingsindex.js → opens Settings searching it).
+    // Re-read only when the niri config text changes, not per keystroke.
+    readonly property var paletteRows: {
+        const binds = Binds.listBinds(NiriConf.sellKdl, Kdl.parse).concat(Binds.listBinds(NiriConf.userKdl, Kdl.parse));
+        const rows = L.NIRI_ACTIONS.map(a => {
+            const key = L.bindKeyFor(binds, a.action);
+            return { title: I18n.tr(Binds.NIRI[a.action]), subtitle: "niri" + (key ? "  ·  " + key : ""), icon: a.icon, run: () => Niri.action(a.action) };
+        });
+        for (const r of L.paletteSettings(SI.ENTRIES, x => I18n.tr(x)))
+            rows.push({ title: r.title, subtitle: r.subtitle, icon: r.icon, run: () => { ShellState.settingsQuery = r.query; ShellState.settingsOpen = true; } });
+        return rows;
     }
 
     readonly property var results: {
@@ -153,12 +170,15 @@ PanelWindow {
         if (mode === "clipboard") {
             if (!Clipboard.available)
                 return [{ title: I18n.tr("Chưa cài cliphist"), subtitle: "sudo pacman -S cliphist", icon: "content_paste_off", run: () => {} }];
-            return Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0).slice(0, 50).map(e => {
+            // pinned texts first (5.57; Ctrl+P pins / unpins, Delete removes)
+            const pinned = Fz.rank(term, Clipboard.pins, p => [p.text], () => 0).map(p => ({
+                title: p.text, subtitle: I18n.tr("Đã ghim · Ctrl+P bỏ ghim"), icon: "push_pin", pin: p, run: () => Clipboard.copyText(p.text) }));
+            return pinned.concat(Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0).slice(0, 50).map(e => {
                 return {
-                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview : "", icon: "content_paste",
-                    image: e.isImage ? Clipboard.imageFile(e) : "", entry: null, run: () => Clipboard.copy(e)
+                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview : I18n.tr("Ctrl+P ghim"), icon: "content_paste",
+                    image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, run: () => Clipboard.copy(e)
                 };
-            });
+            }));
         }
         // Apps: browsing views when the search is empty
         if (text === "") {
@@ -307,10 +327,14 @@ PanelWindow {
                     else if (e.key === Qt.Key_Menu) { win.openMenu(win.sel); e.accepted = true; }
                     else if (e.key === Qt.Key_Delete && win.mode === "clipboard") {
                         const r = win.results[win.sel];
-                        if (r?.entry === null && Clipboard.entries) {
-                            const c = Fz.rank(win.term, Clipboard.entries, x => [x.isImage ? "ảnh image " + x.preview : x.preview], () => 0)[win.sel];
-                            if (c) Clipboard.remove(c);
-                        }
+                        if (r?.pin) Clipboard.unpin(r.pin.text);
+                        else if (r?.clip) Clipboard.remove(r.clip);
+                        e.accepted = true;
+                    }
+                    else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
+                        const r = win.results[win.sel];
+                        if (r?.pin) Clipboard.unpin(r.pin.text);
+                        else if (r?.clip) Clipboard.pin(r.clip);
                         e.accepted = true;
                     }
                 }

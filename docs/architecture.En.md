@@ -18,9 +18,9 @@ mindmap
       ShellRoot loads every panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar has custom command modules · world clock
+      bar · dock · corners – bar has custom command modules, Columns workspace face – niri column map · world clock
       dashboard · media · network
-      launcher – quick AI translate · switcher · quickactions – timer + Pomodoro + source time, notes with checkboxes, QR code
+      launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + source time, notes with checkboxes, QR code
       notifications · osd · tray · outside – click another monitor → close
       lock · session · polkit
       desktop · widgets · wallpaper · background
@@ -31,7 +31,7 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – recording + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
+      ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
@@ -47,7 +47,7 @@ mindmap
       screencfg per monitor: key = monitor identity – make model serial
       dispprofiles display profiles by connected set – niri msg output
       nmcli main network · ai MODES
-      sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – quiet hours
+      sounds · translate · clipboard – skips passwords, pins · custommods · worldclock · todos · pomodoro · kbdlight · notifs – quiet hours
       loginenv – login shell environment: probe command, env -0 parsing, what to add
       features – switch AI, dashboard, quick tools, keyboard shortcuts on/off as a whole
     scripts/

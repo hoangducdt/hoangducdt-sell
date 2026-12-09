@@ -18,9 +18,9 @@ mindmap
       ShellRoot nạp mọi panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar có mô-đun lệnh tuỳ biến · đồng hồ thế giới
+      bar · dock · corners – bar có mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · đồng hồ thế giới
       dashboard · media · network
-      launcher – dịch nhanh qua AI · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
+      launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · osd · tray · outside – bấm màn khác → đóng
       lock · session · polkit
       desktop · widgets · wallpaper · background
@@ -31,7 +31,7 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – quay + ghi lại liên tục
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
+      ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
@@ -47,7 +47,7 @@ mindmap
       screencfg theo màn: khoá = định danh màn – make model serial
       dispprofiles hồ sơ màn theo bộ màn đang cắm – niri msg output
       nmcli mạng chính · ai MODES
-      sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – giờ yên lặng
+      sounds · translate · clipboard – bỏ qua mật khẩu, ghim · custommods · worldclock · todos · pomodoro · kbdlight · notifs – giờ yên lặng
       loginenv – môi trường login shell: lệnh dò, đọc env -0, phần thêm
       features – bật/tắt nguyên AI, dashboard, công cụ nhanh, bảng phím tắt
     scripts/

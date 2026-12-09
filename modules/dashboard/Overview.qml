@@ -60,7 +60,7 @@ RowLayout {
         Timer {
             interval: 100
             repeat: true
-            running: root.want && !satHover.hovered && !Theme.performance
+            running: root.want && !satHover.hovered && !Theme.calm
             onTriggered: centre.angle = (centre.angle + Math.PI * 2 * interval / 120000) % (Math.PI * 2)
         }
         HoverHandler { id: satHover }

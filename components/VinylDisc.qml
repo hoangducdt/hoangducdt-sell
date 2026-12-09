@@ -21,7 +21,7 @@ Item {
         bands: 48
         peak: true
         gap: 0.35
-        active: root.active && !Theme.performance
+        active: root.active && !Theme.calm
     }
     ClippingRectangle {
         id: disc
@@ -48,7 +48,7 @@ Item {
             // Resume from the current angle (no jump back to 0 after a pause).
             from: disc.rotation; to: disc.rotation + 360; duration: 12000
             loops: Animation.Infinite
-            running: root.active && (root.player?.isPlaying ?? false) && !Theme.performance
+            running: root.active && (root.player?.isPlaying ?? false) && !Theme.calm
         }
     }
     // Centre hole + groove ring

@@ -195,6 +195,13 @@
 - [x] `4.26` `LOW` Cảnh báo `qt.svg.draw` khi mở launcher: `IconImage` có kích thước ngay lúc tạo, không còn vẽ SVG ≥4096 px (2026-12-07) → `docs/4.26-svg-buffer-warning.md`
 - [x] `4.27` `LOW` Thông báo của `scripts/install.sh` (+ `link.sh`, `niri-include.sh`) theo ngôn ngữ giao diện: `scripts/i18n.sh` + bảng `install-i18n.tsv`, bộ cài dot tiếng Anh/Trung → log tiếng Anh/Trung (2026-12-07) → `docs/4.27-install-sh-i18n.md`
 - [x] `5.53` Bật/tắt nguyên tính năng lớn (AI, Bảng điều khiển, Công cụ nhanh, Bảng phím tắt): tắt = không tạo — số đo chờ audit 5 (2026-12-06) → `docs/5.53-feature-toggles.md`
+- [x] `5.54` Chế độ Tập trung: Không làm phiền + ẩn bar/dock + Pomodoro, trả lại khi tắt, nhường nhau với chế độ game — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.54-focus-mode.md`
+- [x] `5.55` Tự bật chế độ game (toàn màn hình / danh sách app), chỉ tắt cái nó bật, không bật lại khi người dùng vừa tắt — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.55-auto-game-mode.md`
+- [x] `5.56` Bảng lệnh trong launcher `>`: 15 hành động niri (danh sách trắng, kèm phím) + mọi mục Cài đặt — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.56-command-palette.md`
+- [x] `5.57` Clipboard: watcher bỏ qua mục trình quản lý mật khẩu đánh dấu (`CLIPBOARD_STATE=sensitive`) + ghim văn bản (`Ctrl+P`, tệp 0600) — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.57-clipboard-secrets-pin.md`
+- [x] `5.58` Thông báo: trả lời ngay trên popup (inline reply), popup giữ nguyên khi đang gõ — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.58-notif-inline-reply.md`
+- [x] `5.59` Trợ năng: giảm chuyển động (hiệu ứng tức thì, dừng chuyển động trang trí + hiệu ứng niri) + tương phản cao (chữ 7:1, bỏ kính mờ) — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.59-reduce-motion-contrast.md`
+- [x] `5.60` Bản đồ cột workspace cuộn trên bar: kiểu chỉ báo **Cột** (cột thật theo tỉ lệ, cột focus sáng, bấm/cuộn đổi cột; dữ liệu từ event stream, không poll) — máy thật chưa kiểm chứng (2026-12-09) → `docs/5.60-niri-column-map.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`

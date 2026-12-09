@@ -18,9 +18,9 @@ mindmap
       ShellRoot 加载所有 panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar 有自定义命令模块 · 世界时钟
+      bar · dock · corners – bar 有自定义命令模块、“列”工作区样式 – niri 列图 · 世界时钟
       dashboard · media · network
-      launcher – AI 快速翻译 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
+      launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
       notifications · osd · tray · outside – 点击其他显示器 → 关闭
       lock · session · polkit
       desktop · widgets · wallpaper · background
@@ -31,7 +31,7 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – 录制 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
+      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
     components/
       Styled* · Chip · IconButton
       EdgePanel · Planet · WaveRing
@@ -47,7 +47,7 @@ mindmap
       screencfg 按显示器：键 = 显示器标识 – make model serial
       dispprofiles 按已连接显示器组合的配置 – niri msg output
       nmcli 主要网络 · ai MODES
-      sounds · translate · custommods · worldclock · todos · pomodoro · kbdlight · notifs – 安静时段
+      sounds · translate · clipboard – 跳过密码、固定 · custommods · worldclock · todos · pomodoro · kbdlight · notifs – 安静时段
       loginenv – 登录 shell 环境：探测命令、解析 env -0、需添加的部分
       features – 整体开关 AI、仪表板、快捷工具、快捷键一览
     scripts/

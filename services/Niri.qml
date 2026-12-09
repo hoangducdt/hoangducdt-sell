@@ -42,6 +42,10 @@ Singleton {
     function activeWindows(output: string): var {
         return N.activeWindows(state, output);
     }
+    // scrolling-layout columns of a workspace (5.60, lib/niri.js columnsOf)
+    function columnsOf(workspaceId: int): var {
+        return N.columnsOf(state, workspaceId);
+    }
     function windowsOn(workspaceId: int): var {
         return N.windowsOn(state, workspaceId);
     }

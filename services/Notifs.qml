@@ -94,6 +94,7 @@ Singleton {
 
         keepOnReload: false
         actionsSupported: true
+        inlineReplySupported: true   // a reply field on the popup when the app offers one (5.58)
         bodyMarkupSupported: true
         bodyHyperlinksSupported: true
         imageSupported: true

@@ -198,13 +198,14 @@ Item {
     Component {
         id: recordC
         GridLayout {
-            visible: rec.shown || priv.shown || caf.shown
+            visible: rec.shown || priv.shown || caf.shown || foc.shown
             flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
             rowSpacing: Theme.spacing.small
             columnSpacing: Theme.spacing.small
             RecordIndicator { id: rec }
             PrivacyIndicator { id: priv }
             CaffeineIndicator { id: caf }
+            FocusIndicator { id: foc }
         }
     }
     Component { id: powerC; PowerButton { screenName: root.screenName } }

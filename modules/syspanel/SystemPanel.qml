@@ -306,6 +306,14 @@ PanelWindow {
                     }
                     QuickToggle {
                         Layout.fillWidth: true
+                        icon: "center_focus_strong"
+                        label: I18n.tr("Tập trung")
+                        sublabel: Focus.active ? I18n.tr("Im lặng, ẩn bar/dock, Pomodoro") : I18n.tr("Tắt")
+                        checked: Focus.active
+                        onToggled: Focus.toggle()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
                         visible: PowerProfile.available
                         icon: PowerProfile.icon(PowerProfile.current)
                         label: I18n.tr("Năng lượng")
