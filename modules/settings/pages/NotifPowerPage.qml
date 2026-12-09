@@ -244,6 +244,21 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
             SectionTitle { text: "Nguồn & nghỉ" }
+            // auto game mode (5.55): niri's events only (lib/gamemode.js autoWanted / autoStep)
+            SettingRow {
+                icon: "sports_esports"; title: I18n.tr("Tự bật chế độ chơi game")
+                description: I18n.tr("Không làm phiền, giữ màn hình sáng, hiệu năng — tự tắt khi hết điều kiện (sau 3 giây)")
+                Segmented {
+                    options: [{ value: "off", label: I18n.tr("Tắt") }, { value: "fullscreen", label: I18n.tr("Khi toàn màn hình") }, { value: "apps", label: I18n.tr("Khi mở app trong danh sách") }]
+                    value: GameMode.autoCfg.mode; onPicked: v => Config.set("gameMode.auto", v)
+                }
+            }
+            SettingRow {
+                visible: GameMode.autoCfg.mode === "apps"
+                icon: "list"; title: I18n.tr("Danh sách app")
+                description: I18n.tr("App id của niri, cách nhau bằng dấu phẩy; * thay cho chuỗi bất kỳ (vd. steam_app_*)")
+                TextBox { boxWidth: 260; text: GameMode.autoCfg.apps.join(", "); onCommitted: t => Config.set("gameMode.apps", t.split(",").map(x => x.trim()).filter(x => x)) }
+            }
             // charge limit (5.48): UPower's thresholds (laptop with firmware support); read when shown
             SettingRow {
                 visible: Battery.present && (Battery.charge?.supported ?? false)

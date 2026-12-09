@@ -40,3 +40,49 @@ test("niri: animations off only in the shell's own fragment; turning it back giv
     assert.match(game, /\nanimations \{\n {4}off\n\}\n/);
     assert.equal(N.layoutKdl({ hotCornersOff: true, animationsOff: false }), base);
 });
+
+// ── auto game mode (5.55) ──
+test("auto settings: off unless chosen; the app list keeps only non-empty patterns", () => {
+    assert.deepEqual(G.autoSettings(undefined), { mode: "off", apps: G.DEFAULT_GAME_APPS });
+    assert.deepEqual(G.autoSettings({ auto: "fullscreen" }).mode, "fullscreen");
+    assert.equal(G.autoSettings({ auto: "bogus" }).mode, "off");
+    assert.deepEqual(G.autoSettings({ auto: "apps", apps: [" gamescope ", "", 3, "steam_app_*"] }).apps, ["gamescope", "steam_app_*"]);
+});
+
+test("app patterns: * and ?, whole id, any case — nothing else is special", () => {
+    assert.ok(G.matchApp("steam_app_570", ["steam_app_*"]));
+    assert.ok(G.matchApp("Gamescope", ["gamescope"]));
+    assert.ok(G.matchApp("game1", ["game?"]));
+    assert.ok(!G.matchApp("my-gamescope", ["gamescope"]));
+    assert.ok(!G.matchApp("a.b", ["a+b"]), "regex characters are literal");
+    assert.ok(G.matchApp("a+b", ["a+b"]));
+    assert.ok(!G.matchApp("", ["*"]));
+    assert.ok(!G.matchApp("x", []));
+});
+
+test("auto wanted: fullscreen = the focused window covers its screen; apps = a matching window is open", () => {
+    const fs = { mode: "fullscreen", apps: [] }, apps = { mode: "apps", apps: ["steam_app_*"] };
+    assert.equal(G.autoWanted({ fullscreen: true, appIds: [] }, fs), true);
+    assert.equal(G.autoWanted({ fullscreen: false, appIds: ["steam_app_1"] }, fs), false);
+    assert.equal(G.autoWanted({ fullscreen: false, appIds: ["kitty", "steam_app_1"] }, apps), true);
+    assert.equal(G.autoWanted({ fullscreen: true, appIds: ["mpv"] }, apps), false);
+    assert.equal(G.autoWanted({ fullscreen: true, appIds: ["steam_app_1"] }, { mode: "off", apps: ["*"] }), false);
+});
+
+test("auto step: starts when wanted, stops only what it started, not again after the user turned it off", () => {
+    assert.deepEqual(G.autoStep({ want: true, active: false, auto: false, suppressed: false }), { action: "start", suppressed: false });
+    assert.deepEqual(G.autoStep({ want: true, active: true, auto: true, suppressed: false }), { action: null, suppressed: false });
+    assert.deepEqual(G.autoStep({ want: false, active: true, auto: true, suppressed: false }), { action: "stop", suppressed: false });
+    // turned on by hand: never turned off by the auto rule
+    assert.deepEqual(G.autoStep({ want: false, active: true, auto: false, suppressed: false }), { action: null, suppressed: false });
+    // the user turned it off while the game still runs: stays off until the game is gone
+    assert.deepEqual(G.autoStep({ want: true, active: false, auto: false, suppressed: true }), { action: null, suppressed: true });
+    assert.deepEqual(G.autoStep({ want: false, active: false, auto: false, suppressed: true }), { action: null, suppressed: false });
+});
+
+test("auto flag survives the state file; an old file without it is a hand-made one", () => {
+    const e = G.enter(cur, { performance: true, auto: true });
+    assert.equal(e.auto, true);
+    assert.equal(G.parse(G.serialize(e)).auto, true);
+    assert.equal(G.parse(G.serialize(G.enter(cur, { performance: true }))).auto, false);
+});
