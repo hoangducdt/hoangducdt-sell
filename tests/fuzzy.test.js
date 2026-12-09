@@ -52,3 +52,19 @@ test("rank still correct with many items (query folded once)", () => {
   items.push({ n: "Kitty" });
   assert.equal(F.rank("kit", items, i => [i.n], () => 0)[0].n, "Kitty");
 });
+
+// clipboard history / pins come newest first: with no query, and on equal scores, the list keeps
+// that order instead of sorting by text ("\"I build…" above the entry copied a second ago)
+test("keepOrder: empty query and ties keep the input order", () => {
+  const items = [{ n: "zeta" }, { n: "\"quoted" }, { n: "# hash" }, { n: "alpha" }];
+  assert.deepEqual(F.rank("", items, i => [i.n], () => 0, true).map(i => i.n), ["zeta", "\"quoted", "# hash", "alpha"]);
+  const same = [{ n: "b x" }, { n: "a x" }];
+  assert.deepEqual(F.rank("x", same, i => [i.n], () => 0, true).map(i => i.n), ["b x", "a x"]);
+});
+
+test("launcher clipboard rows (history + pins) keep cliphist / pin order", () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
+  const calls = src.split("\n").filter(l => /Fz\.rank\(term, Clipboard\.(entries|pins)/.test(l));
+  assert.equal(calls.length, 2);
+  for (const l of calls) assert.match(l, /\(\) => 0, true\)/);
+});
