@@ -1,0 +1,211 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import qs.config
+import qs.theme
+import qs.services
+import qs.components
+import ".."
+import "../../gamehud"
+import "../../../lib/gamehud.js" as H
+
+// Game HUD (5.72, docs/5.72-game-hud.md): the panel of game numbers drawn by the shell — what shows,
+// where, how it looks, and the Vulkan layer that measures FPS. Every change shows in the preview.
+ColumnLayout {
+    id: page
+    spacing: Theme.spacing.small
+
+    readonly property var cfg: GameHud.cfg
+    function put(k: string, v: var): void { Config.set("gameHud." + k, v); }
+    // sample numbers for the previews (a game at ~60 FPS)
+    readonly property var sampleStat: ({ fps: 58, avg: 61, low1: 47, low01: 39,
+                                         ft: Array.from({ length: 120 }, (_, i) => 16000 + 2500 * Math.sin(i / 5) + (i % 17 === 0 ? 9000 : 0)) })
+    readonly property var sampleHw: ({ gpuUse: 72, gpuTemp: 64, gpuPower: 151, vramUsed: 7900, vramTotal: 12288, cpuUse: 41, cpuTemp: 71,
+                                       cpuPower: 88, ramUsed: 15800, ramTotal: 32000, gpuName: GameHud.hw.gpuName || "NVIDIA GeForce RTX 3060" })
+
+    StyledText {
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: I18n.tr("Bảng thông số hiện trên game (cả khi toàn màn hình): FPS, AVG, 1% / 0.1% low, frametime từ Vulkan layer của shell; GPU, CPU, RAM, VRAM. Bấm Mod+Shift+F12 để bật/tắt trong game.")
+    }
+
+    // ── live preview, over a dark sample of a game ──
+    StyledRect {
+        Layout.fillWidth: true
+        implicitHeight: Math.max(160, preview.implicitHeight + 32)
+        radius: Theme.rounding.normal
+        color: "#1d2733"
+        clip: true
+        Rectangle { anchors.fill: parent; radius: parent.radius; gradient: Gradient { GradientStop { position: 0; color: "#33465a" } GradientStop { position: 1; color: "#141a20" } } }
+        HudContent {
+            id: preview
+            cfg: page.cfg; stat: page.sampleStat; hw: page.sampleHw; game: I18n.tr("Tên game")
+            x: page.cfg.corner.indexOf("left") > 0 ? 16 : parent.width - width - 16
+            y: page.cfg.corner.indexOf("top") === 0 ? 16 : parent.height - height - 16
+            width: implicitWidth; height: implicitHeight
+        }
+    }
+
+    SectionTitle { text: "Hiển thị" }
+    SettingRow {
+        icon: "sports_esports"; title: I18n.tr("Bật bảng thông số game"); description: I18n.tr("Tắt: không nghe Vulkan layer, không bao giờ hiện")
+        CfgSwitch { key: "gameHud.enabled"; def: true }
+    }
+    SettingRow {
+        icon: "auto_awesome"; title: I18n.tr("Tự hiện khi chơi game"); description: I18n.tr("Khi chế độ chơi game bật hoặc cửa sổ đang dùng gửi khung hình qua layer; Mod+Shift+F12 vẫn bật/tắt tay")
+        CfgSwitch { key: "gameHud.auto"; def: true }
+    }
+    SettingRow {
+        icon: "view_quilt"; title: I18n.tr("Kiểu"); description: I18n.tr("Bấm vào mẫu")
+        Row {
+            spacing: Theme.spacing.normal
+            Repeater {
+                model: [{ v: "panel", l: I18n.tr("Bảng") }, { v: "strip", l: I18n.tr("Dải") }]
+                StyledRect {
+                    id: styleCard
+                    required property var modelData
+                    readonly property bool sel: page.cfg.style === modelData.v
+                    implicitWidth: sample.width * sample.scale + 24
+                    implicitHeight: sample.height * sample.scale + 40
+                    radius: Theme.rounding.normal
+                    color: sel ? Theme.tint(Theme.colors.m3primaryContainer) : Theme.tint(Theme.colors.m3surfaceContainerHighest)
+                    border.width: sel ? 2 : 1
+                    border.color: sel ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3onSurface, 0.15)
+                    HudContent {
+                        id: sample
+                        transformOrigin: Item.TopLeft
+                        scale: 0.6
+                        x: 12; y: 10
+                        width: implicitWidth; height: implicitHeight
+                        cfg: Object.assign({}, page.cfg, { style: styleCard.modelData.v, scale: 1, blocks: ["fps", "gpu", "cpu"] })
+                        stat: page.sampleStat; hw: page.sampleHw
+                    }
+                    StyledText { anchors.bottom: parent.bottom; anchors.bottomMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; text: styleCard.modelData.l; size: "small" }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Sounds.play("tick"); page.put("style", styleCard.modelData.v); } }
+                }
+            }
+        }
+    }
+    SettingRow {
+        icon: "view_list"; title: I18n.tr("Các khối"); description: I18n.tr("Thứ tự trên bảng; ✕ để ẩn, + để thêm lại")
+        HudBlocksEditor { Layout.preferredWidth: 420; blocks: page.cfg.blocks; onEdited: l => page.put("blocks", l) }
+    }
+
+    SectionTitle { text: "Vị trí" }
+    SettingRow {
+        icon: "picture_in_picture"; title: I18n.tr("Góc"); description: I18n.tr("Bấm vào góc trên màn hình mẫu")
+        StyledRect {
+            id: scr
+            implicitWidth: 176; implicitHeight: 104
+            radius: Theme.rounding.normal
+            color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
+            border.width: 1
+            border.color: Qt.alpha(Theme.colors.m3onSurface, 0.15)
+            Repeater {
+                model: H.CORNERS
+                StyledRect {
+                    id: spot
+                    required property string modelData
+                    readonly property bool sel: page.cfg.corner === modelData
+                    width: 46; height: 22; radius: 6
+                    x: 8 + (scr.width - 16 - width) * (modelData.indexOf("left") > 0 ? 0 : 1)
+                    y: 8 + (scr.height - 16 - height) * (modelData.indexOf("top") === 0 ? 0 : 1)
+                    color: sel ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3onSurface, ma.containsMouse ? 0.25 : 0.12)
+                    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { Sounds.play("tick"); page.put("corner", spot.modelData); } }
+                }
+            }
+        }
+    }
+    SettingRow {
+        icon: "swap_horiz"; title: I18n.tr("Cách mép ngang")
+        ValueSlider { from: 0; to: 400; stepSize: 2; suffix: " px"; value: page.cfg.offsetX; onMoved: v => page.put("offsetX", Math.round(v)) }
+    }
+    SettingRow {
+        icon: "swap_vert"; title: I18n.tr("Cách mép dọc")
+        ValueSlider { from: 0; to: 400; stepSize: 2; suffix: " px"; value: page.cfg.offsetY; onMoved: v => page.put("offsetY", Math.round(v)) }
+    }
+    SettingRow {
+        icon: "monitor"; title: I18n.tr("Màn hình")
+        Segmented {
+            options: [{ value: "", label: I18n.tr("Màn đang dùng") }].concat(Quickshell.screens.map(s => ({ value: s.name, label: s.name })))
+            value: page.cfg.output; onPicked: v => page.put("output", v)
+        }
+    }
+
+    SectionTitle { text: "Giao diện bảng" }
+    SettingRow {
+        icon: "format_size"; title: I18n.tr("Cỡ")
+        ValueSlider { from: 0.6; to: 2; stepSize: 0.1; decimals: 1; suffix: "×"; value: page.cfg.scale; onMoved: v => page.put("scale", Math.round(v * 10) / 10) }
+    }
+    SettingRow {
+        icon: "opacity"; title: I18n.tr("Độ đục nền")
+        ValueSlider { from: 10; to: 100; stepSize: 5; suffix: "%"; value: Math.round(page.cfg.opacity * 100); onMoved: v => page.put("opacity", Math.round(v) / 100) }
+    }
+    SettingRow {
+        icon: "blur_on"; title: I18n.tr("Làm mờ phía sau"); description: I18n.tr("Kính mờ như các panel của shell")
+        CfgSwitch { key: "gameHud.blur"; def: true }
+    }
+    Repeater {
+        model: [{ k: "gpuColor", l: I18n.tr("Màu nhóm GPU"), d: "#76B900" }, { k: "cpuColor", l: I18n.tr("Màu nhóm CPU"), d: "#ED1C24" }]
+        SettingRow {
+            id: colorRow
+            required property var modelData
+            readonly property string cur: page.cfg[modelData.k]
+            icon: "palette"; title: modelData.l
+            description: cur === "" ? I18n.tr("Theo màu giao diện") : cur
+            ColumnLayout {
+                spacing: Theme.spacing.small
+                Row {
+                    spacing: Theme.spacing.small
+                    Chip { text: I18n.tr("Theo giao diện"); selected: colorRow.cur === ""; onClicked: page.put(colorRow.modelData.k, "") }
+                    Chip { text: I18n.tr("Màu riêng"); selected: colorRow.cur !== ""; onClicked: if (colorRow.cur === "") page.put(colorRow.modelData.k, colorRow.modelData.d) }
+                }
+                ColorPicker {
+                    visible: colorRow.cur !== ""
+                    Layout.preferredWidth: 320
+                    value: colorRow.cur || colorRow.modelData.d
+                    onPicked: hex => apply.restart()
+                    Timer { id: apply; interval: 300; onTriggered: page.put(colorRow.modelData.k, parent.value) }
+                }
+            }
+        }
+    }
+    SettingRow {
+        icon: "speed"; title: I18n.tr("FPS đổi màu dưới"); description: I18n.tr("Dưới mức thấp: màu báo lỗi; giữa hai mức: màu thứ ba; trên mức cao: màu chính")
+        RowLayout {
+            spacing: Theme.spacing.small
+            ValueSlider { from: 10; to: 240; stepSize: 5; value: page.cfg.thresholds[0]; onMoved: v => page.put("thresholds", [Math.round(v), Math.max(Math.round(v), page.cfg.thresholds[1])]) }
+            ValueSlider { from: 10; to: 240; stepSize: 5; value: page.cfg.thresholds[1]; onMoved: v => page.put("thresholds", [Math.min(page.cfg.thresholds[0], Math.round(v)), Math.round(v)]) }
+        }
+    }
+    SettingRow {
+        icon: "update"; title: I18n.tr("Nhịp cập nhật"); description: I18n.tr("Ngắn hơn: số mới hơn, tốn thêm chút CPU")
+        ValueSlider { from: 250; to: 2000; stepSize: 250; suffix: " ms"; value: page.cfg.periodMs; onMoved: v => page.put("periodMs", Math.round(v)) }
+    }
+
+    SectionTitle { text: "Đo FPS (Vulkan layer)" }
+    SettingRow {
+        icon: GameHud.layerState === "ok" ? "check_circle" : "error"
+        title: I18n.tr("Layer đo FPS")
+        description: GameHud.building ? I18n.tr("Đang build…")
+            : GameHud.layerState === "ok" ? I18n.tr("Đã cài, đúng phiên bản")
+            : GameHud.layerState === "stale" ? I18n.tr("Đã cài nhưng cũ hơn shell — nên build lại")
+            : GameHud.layerState === "noheaders" ? I18n.tr("Thiếu gói vulkan-headers để build")
+            : GameHud.layerState === "missing" ? I18n.tr("Chưa cài") : I18n.tr("Đang kiểm tra…")
+        Chip { text: I18n.tr("Build lại"); icon: "build"; onClicked: GameHud.rebuildLayer() }
+    }
+    SettingRow {
+        icon: "public"; title: I18n.tr("Đo cho")
+        description: page.cfg.layerMode === "all"
+            ? I18n.tr("Mọi game mở sau khi bật (biến SELL_FPS=1 trong môi trường của niri; Steam mở trước đó cần mở lại)")
+            : I18n.tr("Chỉ game có launch option: SELL_FPS=1 %command%")
+        Segmented {
+            options: [{ value: "all", label: I18n.tr("Mọi game") }, { value: "per-game", label: I18n.tr("Từng game") }]
+            value: page.cfg.layerMode; onPicked: v => page.put("layerMode", v)
+        }
+    }
+    SettingRow {
+        icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Tên tiến trình (game có anti-cheat khó tính, trình duyệt…) — layer bỏ qua hoàn toàn")
+        ListEditor { Layout.preferredWidth: 420; values: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
+    }
+}

@@ -33,6 +33,7 @@ PanelWindow {
         { label: "Phím tắt", icon: "keyboard_command_key", comp: keysC },
         { label: "Cửa sổ", icon: "select_window", comp: windowsC },
         { label: "Thông báo & Nguồn", icon: "notifications", comp: notifC },
+        { label: "Game HUD", icon: "sports_esports", comp: gameHudC },
         { label: "Ứng dụng mặc định", icon: "apps", comp: appsC },
         { label: "Ngày giờ & khởi động", icon: "event", comp: systemC },
         { label: "Đăng nhập", icon: "login", comp: loginC },
@@ -415,6 +416,7 @@ PanelWindow {
     Component { id: inputC; InputPage {} }
     Component { id: windowsC; WindowsPage {} }
     Component { id: notifC; NotifPowerPage {} }
+    Component { id: gameHudC; GameHudPage {} }
     Component { id: appsC; AppsPage {} }
     Component { id: launcherC; LauncherPage {} }
     Component { id: generalC; GeneralPage {} }
