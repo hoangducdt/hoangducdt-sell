@@ -10,15 +10,7 @@ ColumnLayout {
 
     property bool compact: false
     property bool active: true
-    readonly property bool want: visible && active
-    property bool held: false
-    function syncHold(): void {
-        if (want && !held) { held = true; Weather.acquire(); }
-        else if (!want && held) { held = false; Weather.release(); }
-    }
-    onWantChanged: syncHold()
-    Component.onCompleted: syncHold()
-    Component.onDestruction: if (held) Weather.release()
+    Hold { service: Weather; want: root.visible && root.active }
     spacing: Theme.spacing.normal
 
     StyledText {

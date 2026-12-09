@@ -17,13 +17,8 @@ RowLayout {
     readonly property var hours: f?.hours ?? []
 
     // Hold weather updates while visible (balanced acquire/release).
-    property bool held: false
     readonly property bool want: active && visible
-    onWantChanged: {
-        if (want && !held) { held = true; Weather.acquire(); }
-        else if (!want && held) { held = false; Weather.release(); }
-    }
-    Component.onDestruction: if (held) Weather.release()
+    Hold { service: Weather; want: root.want }
 
     spacing: Theme.spacing.extraLarge
     implicitHeight: 470

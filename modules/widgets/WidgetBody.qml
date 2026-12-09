@@ -211,11 +211,7 @@ Component {
         id: wv
         anchors.margins: win.op("card") ? Theme.padding.large : 0
         readonly property var f: Weather.forecast
-        property bool held: false
-        readonly property bool want: win.live && Weather.city !== ""
-        onWantChanged: { if (want && !held) { held = true; Weather.acquire(); } else if (!want && held) { held = false; Weather.release(); } }
-        Component.onCompleted: if (want) { held = true; Weather.acquire(); }
-        Component.onDestruction: if (held) Weather.release()
+        Hold { service: Weather; want: win.live && Weather.city !== "" }
         spacing: 14
         // icon | big temperature + sky · place · feels / high-low / humidity
         MaterialIcon { Layout.alignment: Qt.AlignVCenter; icon: wv.f?.icon ?? "cloud_off"; fill: 1; font.pixelSize: 56; color: win.pal.m3primary; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.25) }

@@ -10,14 +10,7 @@ Item {
     property bool active: true
     property real fontSize: Theme.fontSize.larger
     property int alignment: Text.AlignHCenter
-    property bool held: false
-    readonly property bool want: active && visible
-    onWantChanged: {
-        if (want && !held) { held = true; Lyrics.acquire(); }
-        else if (!want && held) { held = false; Lyrics.release(); }
-    }
-    Component.onCompleted: if (want) { held = true; Lyrics.acquire(); }
-    Component.onDestruction: if (held) Lyrics.release()
+    Hold { service: Lyrics; want: root.active && root.visible }
 
     clip: true
 

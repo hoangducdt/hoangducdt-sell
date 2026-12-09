@@ -13,14 +13,7 @@ Item {
     // Uses Cava only while shown and active; transitions are balanced (held flag).
     property bool active: true
     readonly property bool want: visible && active
-    property bool held: false
-    function syncHold(): void {
-        if (want && !held) { held = true; Cava.acquire(); }
-        else if (!want && held) { held = false; Cava.release(); }
-    }
-    onWantChanged: syncHold()
-    Component.onCompleted: syncHold()
-    Component.onDestruction: if (held) Cava.release()
+    Hold { service: Cava; want: root.want }
 
     property string style: "bars"
     property int bands: 0                 // 0 = all cava bands; otherwise grouped down
