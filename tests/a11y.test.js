@@ -60,33 +60,24 @@ test("rolling digits follow animScale (off when it is 0)", () => {
 // Files that still set a fixed animation duration (5.59.1 moves them to Theme.duration / animScale):
 // the list may only shrink — a new file with a fixed duration fails here
 const FIXED_DURATION_LEFT = [
-  "components/LyricsView.qml",
-  "components/Planet.qml",
-  "components/StateLayer.qml",
-  "components/StyledSlider.qml",
-  "components/StyledText.qml",
-  "components/VinylDisc.qml",
-  "components/Visualiser.qml",
-  "components/VSlider.qml",
-  "components/WaveRing.qml",
+  "components/WaveRing.qml",   // API default (`property int duration`), stops with Theme.calm
   "modules/ai/AiPanel.qml",
-  "modules/background/Background.qml",
-  "modules/bar/BarContent.qml",
-  "modules/bar/Bar.qml",
-  "modules/bar/workspaces/Pacman.qml",
-  "modules/bar/workspaces/Sliding.qml",
-  "modules/dock/DockItem.qml",
-  "modules/lock/LockLayoutEditor.qml",
-  "modules/media/MediaExtras.qml",
-  "modules/network/NetworkPopup.qml",
-  "modules/settings/EffectPreview.qml",
-  "modules/settings/pages/WallpaperPage.qml",
-  "modules/settings/SettingsWindow.qml",
-  "modules/widgets/WidgetEditor.qml",
 ];
 test("no new fixed animation durations (they ignore reduce motion)", () => {
   const walk = d => fs.readdirSync(path.join(__dirname, "..", d), { withFileTypes: true })
     .flatMap(e => e.isDirectory() ? walk(d + "/" + e.name) : e.name.endsWith(".qml") ? [d + "/" + e.name] : []);
   const now = walk("modules").concat(walk("components")).filter(f => /duration: *\d+/.test(rd(f))).sort();
   assert.deepEqual(now.filter(f => !FIXED_DURATION_LEFT.includes(f)), []);
+});
+
+// A period named on a parent SequentialAnimation and used bare in its child (`duration: lingerEnd`)
+// is a ReferenceError at run time (2026-12-09: StyledText marquee, network scan pulses, effect / wallpaper
+// previews) — qmllint does not see it. A named duration is always qualified: `<id>.<name>`.
+test("named animation durations are qualified (id.name), never a bare name", () => {
+  const walk = d => fs.readdirSync(path.join(__dirname, "..", d), { withFileTypes: true })
+    .flatMap(e => e.isDirectory() ? walk(d + "/" + e.name) : e.name.endsWith(".qml") ? [d + "/" + e.name] : []);
+  const bad = [];
+  for (const f of walk("modules").concat(walk("components")))
+    rd(f).split("\n").forEach((l, i) => { if (/duration: *[a-z]\w*\s*(;|\}|$)/.test(l) && !/^\s*(readonly )?property/.test(l)) bad.push(f + ":" + (i + 1)); });
+  assert.deepEqual(bad, []);
 });

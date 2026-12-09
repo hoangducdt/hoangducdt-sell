@@ -274,7 +274,8 @@ Scope {
                                 PathAngleArc { centerX: 12; centerY: 12; radiusX: 10.5; radiusY: 10.5; startAngle: -90; sweepAngle: 110 }
                             }
                         }
-                        RotationAnimation on rotation { running: spinner.visible; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
+                        // busy spinner: tells the user work is in progress, so it keeps turning under reduce motion
+                        RotationAnimation on rotation { id: spin; readonly property int spinPeriod: 900; running: spinner.visible; from: 0; to: 360; duration: spin.spinPeriod; loops: Animation.Infinite }
                     }
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter

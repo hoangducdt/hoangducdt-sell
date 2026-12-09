@@ -40,6 +40,6 @@ Slider {
         color: Theme.colors.m3onPrimary
         border.width: 4
         border.color: Theme.colors.m3primary
-        Behavior on implicitWidth { NumberAnimation { duration: 120 } }
+        Behavior on implicitWidth { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(120 * Theme.animScale) } }
     }
 }

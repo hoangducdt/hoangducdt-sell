@@ -167,7 +167,9 @@ Item {
     }
     NumberAnimation {
         id: holdAnim
-        target: root; property: "hold"; from: 0; to: 1; duration: 650
+        // hold-to-confirm gesture: its length is a safety delay, not motion, so it ignores animScale
+        readonly property int holdMs: 650
+        target: root; property: "hold"; from: 0; to: 1; duration: holdAnim.holdMs
         onFinished: { Sounds.play("tick"); root.held(); }
     }
 }

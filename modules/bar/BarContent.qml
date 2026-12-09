@@ -56,7 +56,7 @@ Item {
         onVisibleChanged: Qt.callLater(report)
         Component.onCompleted: Qt.callLater(report)
         Component.onDestruction: Svc.ShellState.setBarGroup(root.screenName + "|" + side, null)
-        Behavior on color { ColorAnimation { duration: 180 } }
+        Behavior on color { enabled: Theme.animScale > 0; ColorAnimation { duration: Math.round(180 * Theme.animScale) } }
         // (not row.visibleChildren: that reads the children's effective visibility, false while the
         // band is hidden — the group would then never show again; tests/qml-visible-loop.test.js)
         readonly property int shownCount: { let n = 0; for (let i = 0; i < mods.count; i++) if (mods.itemAt(i)?.want) n++; return n; }

@@ -117,8 +117,8 @@ Scope {
                 readonly property real away: win.revealed ? 0 : (win.atFar ? t : -t)
                 x: restX + (win.vertical ? away : 0)
                 y: restY + (win.vertical ? 0 : away)
-                Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on x { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(220 * Theme.animScale); easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(220 * Theme.animScale); easing.type: Easing.OutCubic } }
 
                 BarContent {
                     id: content

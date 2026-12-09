@@ -47,7 +47,7 @@ Item {
             font.weight: dist === 0 ? Font.Bold : Font.Normal
             color: dist === 0 ? Theme.colors.m3primary : Theme.colors.m3onSurface
             opacity: dist === 0 ? 1 : Math.max(0.2, 0.7 - dist * 0.15)
-            Behavior on opacity { NumberAnimation { duration: 250 } }
+            Behavior on opacity { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(250 * Theme.animScale) } }
         }
     }
     Flickable {

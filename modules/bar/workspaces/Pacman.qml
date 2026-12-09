@@ -32,8 +32,8 @@ Item {
         id: chomp
 
         loops: 3
-        NumberAnimation { target: root; property: "mouth"; to: 0.02; duration: 70; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: root; property: "mouth"; to: 0.22; duration: 70; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "mouth"; to: 0.02; duration: Math.round(70 * Theme.animScale); easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "mouth"; to: 0.22; duration: Math.round(70 * Theme.animScale); easing.type: Easing.InOutQuad }
     }
 
     Repeater {

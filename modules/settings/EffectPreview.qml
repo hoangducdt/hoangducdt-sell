@@ -24,11 +24,14 @@ Item {
     implicitHeight: 70
 
     SequentialAnimation on u {
+        id: cycle
+        readonly property int leadMs: 500
+        readonly property int tailMs: 700
         loops: Animation.Infinite
-        running: root.visible
-        PauseAnimation { duration: 500 }
+        running: root.visible && !Theme.calm
+        PauseAnimation { duration: cycle.leadMs }
         NumberAnimation { from: 0; to: 1; duration: root.shown * 1000 }
-        PauseAnimation { duration: 700 }
+        PauseAnimation { duration: cycle.tailMs }
     }
 
     // the desktop

@@ -149,7 +149,7 @@ Item {
         y: bar.y + bar.height + 16
         height: Math.min(ed.height - y - 20, col.implicitHeight + 32)
         x: !shown ? (atLeft ? -width - 20 : ed.width + 20) : (atLeft ? 20 : ed.width - width - 20)
-        Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(240 * Theme.animScale); easing.type: Easing.OutCubic } }
         radius: Theme.rounding.large
         color: Theme.colors.m3surfaceContainer
         border.width: 1

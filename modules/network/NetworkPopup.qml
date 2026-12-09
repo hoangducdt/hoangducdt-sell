@@ -193,9 +193,11 @@ PanelWindow {
 
     // Slow orbit; pauses while hovering the orbit area.
     NumberAnimation on angle {
+        id: orbit
         from: 0
         to: Math.PI * 2
-        duration: 90000
+        readonly property int orbitPeriod: 90000
+        duration: orbit.orbitPeriod
         loops: Animation.Infinite
         running: win.open && !orbitHover.hovered && !audioHover.hovered && !Theme.calm
     }
@@ -291,18 +293,22 @@ PanelWindow {
                     opacity: 0
                     visible: win.scanning
                     SequentialAnimation on scale {
-                        running: win.scanning && win.open
+                        id: pulseScale
+                        readonly property int pulsePeriod: 1800
+                        running: win.scanning && win.open && !Theme.calm
                         loops: Animation.Infinite
                         PauseAnimation { duration: index * 900 }
                         ParallelAnimation {
-                            NumberAnimation { from: 1; to: 2.1; duration: 1800; easing.type: Easing.OutCubic }
+                            NumberAnimation { from: 1; to: 2.1; duration: pulseScale.pulsePeriod; easing.type: Easing.OutCubic }
                         }
                     }
                     SequentialAnimation on opacity {
-                        running: win.scanning && win.open
+                        id: pulseFade
+                        readonly property int pulsePeriod: 1800
+                        running: win.scanning && win.open && !Theme.calm
                         loops: Animation.Infinite
                         PauseAnimation { duration: index * 900 }
-                        NumberAnimation { from: 0.55; to: 0; duration: 1800; easing.type: Easing.OutCubic }
+                        NumberAnimation { from: 0.55; to: 0; duration: pulseFade.pulsePeriod; easing.type: Easing.OutCubic }
                     }
                 }
             }
@@ -441,10 +447,12 @@ PanelWindow {
                 }
                 NumberAnimation {
                     id: holdAnim
-                    target: core; property: "fill"; to: 1; duration: 900; easing.type: Easing.InQuad
+                    // hold-to-disconnect gesture: its length is a safety delay, not motion, so it ignores animScale
+                    readonly property int holdMs: 900
+                    target: core; property: "fill"; to: 1; duration: holdAnim.holdMs; easing.type: Easing.InQuad
                     onFinished: { win.disconnectCore(); core.fill = 0; }
                 }
-                NumberAnimation { id: releaseAnim; target: core; property: "fill"; to: 0; duration: 250 }
+                NumberAnimation { id: releaseAnim; target: core; property: "fill"; to: 0; duration: Math.round(250 * Theme.animScale) }
             }
 
             StyledText {

@@ -162,8 +162,8 @@ PanelWindow {
         id: flash
         property var target: null
         loops: 2
-        NumberAnimation { target: flash.target; property: "opacity"; to: 0.35; duration: 160 }
-        NumberAnimation { target: flash.target; property: "opacity"; to: 1; duration: 220 }
+        NumberAnimation { target: flash.target; property: "opacity"; to: 0.35; duration: Math.round(160 * Theme.animScale) }
+        NumberAnimation { target: flash.target; property: "opacity"; to: 1; duration: Math.round(220 * Theme.animScale) }
     }
     function jumpToRequested(): void {
         if (!ShellState.settingsPage) return;

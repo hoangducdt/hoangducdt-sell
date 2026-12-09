@@ -39,7 +39,7 @@ Item {
     }
     readonly property real offset: dragging ? dragDelta : shift
     property bool animateShift: true            // off once the drop has reordered the icons
-    Behavior on shift { enabled: root.animateShift; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+    Behavior on shift { enabled: Theme.animScale > 0 && root.animateShift; NumberAnimation { duration: Math.round(140 * Theme.animScale); easing.type: Easing.OutCubic } }
     transform: Translate { x: root.vert ? 0 : root.offset; y: root.vert ? root.offset : 0 }
     readonly property real cell: size + 12
     // Squared-cosine falloff around the pointer: the hovered icon pops, neighbours
@@ -58,7 +58,7 @@ Item {
     property real len: dragging ? cell : cell * (1 + (zoom - 1) * 0.85)
     width: vert ? size + 16 : len
     height: vert ? len : size + 16
-    Behavior on len { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+    Behavior on len { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(90 * Theme.animScale); easing.type: Easing.OutCubic } }
 
     function launch(): void {
         if (entry) Apps.exec(entry, null); // with the login shell's environment (roadmap 2.4.1)
@@ -87,7 +87,7 @@ Item {
         layer.enabled: true
         layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Qt.rgba(0, 0, 0, 0.45); shadowBlur: 0.6; shadowVerticalOffset: 2 }
         source: Quickshell.iconPath(root.entry?.icon ?? root.modelData.appId, "application-x-executable")
-        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Behavior on scale { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(120 * Theme.animScale); easing.type: Easing.OutCubic } }
     }
 
     // Window count badge (2+), rides on the icon's top-right corner

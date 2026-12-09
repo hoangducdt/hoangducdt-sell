@@ -214,7 +214,7 @@ PanelWindow {
         y: win.ins.top + 8
         height: win.height - y - win.ins.bottom - 8
         x: !shown ? (win.side === "left" ? -width - 20 : win.width + 20) : (win.side === "left" ? win.ins.left : win.width - width - win.ins.right)   // clear of a side bar
-        Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(260 * Theme.animScale); easing.type: Easing.OutCubic } }
         topRightRadius: win.side === "left" ? Theme.rounding.large : 0
         bottomRightRadius: win.side === "left" ? Theme.rounding.large : 0
         topLeftRadius: win.side === "right" ? Theme.rounding.large : 0

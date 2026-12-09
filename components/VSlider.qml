@@ -48,8 +48,8 @@ Item {
         height: Math.abs(a - b) + root.track
         radius: width / 2
         color: Theme.colors.m3primary
-        Behavior on y { NumberAnimation { duration: 80 } }
-        Behavior on height { NumberAnimation { duration: 80 } }
+        Behavior on y { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(80 * Theme.animScale) } }
+        Behavior on height { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(80 * Theme.animScale) } }
     }
     // 0 dB tick
     Rectangle {
@@ -69,7 +69,7 @@ Item {
         color: Theme.colors.m3onPrimary
         border.width: 4
         border.color: Theme.colors.m3primary
-        Behavior on y { NumberAnimation { duration: 80 } }
+        Behavior on y { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(80 * Theme.animScale) } }
     }
     MouseArea {
         id: mouse

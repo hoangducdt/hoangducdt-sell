@@ -47,7 +47,7 @@ Item {
                 color: slot.modelData.is_urgent ? Theme.colors.m3error
                      : slot.active ? Theme.colors.m3onPrimary
                      : root.ws.occupied(slot.modelData) ? Theme.colors.m3onSurface : Theme.colors.m3outline
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { enabled: Theme.animScale > 0; ColorAnimation { duration: Math.round(150 * Theme.animScale) } }
             }
             StateLayer {
                 radius: Theme.rounding.full

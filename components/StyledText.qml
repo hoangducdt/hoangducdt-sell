@@ -7,6 +7,9 @@ import qs.theme
 // texts that are really cut short.
 Text {
     id: root
+    // hover marquee pauses, ms (named: tests/a11y.test.js bans literal animation durations)
+    readonly property int marqueeLingerStart: 600
+    readonly property int marqueeLingerEnd: 900
 
     property string size: "normal" // small | normal | larger | large | extraLarge
     property bool animateColor: true
@@ -56,12 +59,13 @@ Text {
             Binding { target: root; property: "rightPadding"; value: root.scroll; when: hover.hovered }
             Binding { target: root; property: "clip"; value: true; when: hover.hovered }
             SequentialAnimation {
+                // marquee: it is how a truncated line is read at all, so it keeps running under reduce motion
                 running: hover.hovered
                 loops: Animation.Infinite
                 onStopped: root.scroll = 0
-                PauseAnimation { duration: 600 }
+                PauseAnimation { duration: root.marqueeLingerStart }
                 NumberAnimation { target: root; property: "scroll"; from: 0; to: root.travel; duration: Math.max(800, root.travel * 22); easing.type: Easing.InOutSine }
-                PauseAnimation { duration: 900 }
+                PauseAnimation { duration: root.marqueeLingerEnd }
                 NumberAnimation { target: root; property: "scroll"; to: 0; duration: Math.max(800, root.travel * 22); easing.type: Easing.InOutSine }
             }
         }

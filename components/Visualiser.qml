@@ -61,7 +61,7 @@ Item {
 
     // Fade out shortly after the music stops, back in when it starts.
     opacity: audible || showWhenIdle ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on opacity { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(400 * Theme.animScale); easing.type: Easing.OutCubic } }
 
     FrameAnimation {
         // Ticks only while bars are still moving: no per-vsync wakeups when idle.

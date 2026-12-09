@@ -82,10 +82,13 @@ ColumnLayout {
             property string kind: parent.optValue === "random" ? "circle" : parent.optValue
             property real k: 0
             SequentialAnimation on k {
+                id: sweep
+                readonly property int sweepMs: 1400
+                readonly property int restMs: 700
                 loops: Animation.Infinite
-                running: tp.visible
-                NumberAnimation { from: 0; to: 1; duration: 1400; easing.type: Easing.InOutQuad }
-                PauseAnimation { duration: 700 }
+                running: tp.visible && !Theme.calm
+                NumberAnimation { from: 0; to: 1; duration: sweep.sweepMs; easing.type: Easing.InOutQuad }
+                PauseAnimation { duration: sweep.restMs }
                 ScriptAction { script: if (tp.parent && tp.parent.optValue === "random") tp.kind = tp.kinds[Math.floor(Math.random() * tp.kinds.length)] }
             }
             Rectangle { anchors.fill: parent; radius: 8; color: Theme.tint(Theme.colors.m3surfaceContainerHigh)

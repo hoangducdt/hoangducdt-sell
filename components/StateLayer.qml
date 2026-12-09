@@ -78,7 +78,7 @@ MouseArea {
 
         NumberAnimation { target: ripple; property: "scale"; from: 0; to: 1; duration: Theme.duration("expressiveSlowSpatial"); easing.type: Easing.OutCubic }
         SequentialAnimation {
-            NumberAnimation { target: ripple; property: "opacity"; to: 0.12; duration: 1 }
+            NumberAnimation { target: ripple; property: "opacity"; to: 0.12; duration: Math.round(Theme.animScale) }
             PauseAnimation { duration: Theme.duration("expressiveFastEffects") }
             NumberAnimation { target: ripple; property: "opacity"; to: 0; duration: Theme.duration("expressiveSlowEffects") * 2 }
         }

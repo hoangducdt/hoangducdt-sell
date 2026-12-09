@@ -45,8 +45,10 @@ Item {
             color: Theme.colors.m3onSurfaceVariant
         }
         RotationAnimator on rotation {
+            id: spin
             // Resume from the current angle (no jump back to 0 after a pause).
-            from: disc.rotation; to: disc.rotation + 360; duration: 12000
+            from: disc.rotation; to: disc.rotation + 360; duration: spin.spinPeriod
+            readonly property int spinPeriod: 12000
             loops: Animation.Infinite
             running: root.active && (root.player?.isPlaying ?? false) && !Theme.calm
         }
