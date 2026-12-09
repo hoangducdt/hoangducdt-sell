@@ -20,10 +20,12 @@ Singleton {
     readonly property bool needGpu: Object.values(holders).some(n => n.gpu)
     readonly property bool needTemp: Object.values(holders).some(n => n.temp)
     readonly property bool needDisk: Object.values(holders).some(n => n.disk)
+    readonly property bool needPower: Object.values(holders).some(n => n.power)
     property var probe: null          // lib/sysinfo.js gpuProbe (found once)
     property int tick: 0
     property real cpu: 0
     property real cpuTemp: -1
+    property real cpuPower: -1        // W, from RAPL (lib/sysinfo.js raplWatts); -1 = not read / not readable
     property var mem: ({ total: 0, used: 0, usage: 0 })
     property var gpu: null
     property var nvLast: null         // nvStream's latest reading, applied on the Timer's beat (one redraw per period)
@@ -83,10 +85,17 @@ Singleton {
         if (needGpu && !probe && !gpuProbe.running) gpuProbe.running = true;
         return t;
     }
+    // a holder with its own beat (the Game HUD: every 0.25–2 s while it shows)
+    function acquireEvery(keys: var, ms: int): int {
+        const t = acquire(keys, false);
+        const h = Object.assign({}, holders); h[t] = Sys.needsOf(keys ?? null, false, ms); holders = h;
+        return t;
+    }
     function release(token: int): void {
         const h = Object.assign({}, holders); delete h[token]; holders = h;
         if (users <= 0) { lastCpu = ""; netPrev = null; netCur = null; netSnaps = []; } // next samples start fresh
         if (!needGpu) { gpu = null; nvLast = null; }
+        if (!needPower) { cpuPower = -1; raplPrev = null; }
     }
     function readGpu(): void {
         if (!probe) return;
@@ -100,13 +109,14 @@ Singleton {
             amdState.reload();
             if (!Sys.gpuAwake(amdState.text())) { gpu = null; return; }
             amdBusy.reload(); amdUsed.reload(); amdTotal.reload(); if (probe.amdTemp) amdTemp.reload();
-            gpu = Sys.smoothGpu(gpu, Sys.amdGpu(amdBusy.text(), amdUsed.text(), amdTotal.text(), probe.amdTemp ? amdTemp.text() : ""));
+            if (probe.amdPower) amdPower.reload();
+            gpu = Sys.smoothGpu(gpu, Sys.amdGpu(amdBusy.text(), amdUsed.text(), amdTotal.text(), probe.amdTemp ? amdTemp.text() : "", probe.amdPower ? amdPower.text() : ""));
         }
     }
     // the cards on the PCI bus (display class 0x03…) and whether nvidia-smi is there — once
     Process {
         id: gpuProbe
-        command: ["sh", "-c", 'for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) echo card; case "$(cat "$d/vendor")" in 0x10de) echo "nvidia $d";; 0x8086) echo "intel $d";; 0x1002) echo "amd $d $(cat "$d/boot_vga" 2>/dev/null)"; for t in "$d"/hwmon/hwmon*/temp1_input; do [ -e "$t" ] && echo "amdtemp $t"; done;; esac;; esac; done; command -v nvidia-smi >/dev/null && echo smi']
+        command: ["sh", "-c", 'for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) echo card; case "$(cat "$d/vendor")" in 0x10de) echo "nvidia $d";; 0x8086) echo "intel $d";; 0x1002) echo "amd $d $(cat "$d/boot_vga" 2>/dev/null)"; for t in "$d"/hwmon/hwmon*/temp1_input; do [ -e "$t" ] && echo "amdtemp $t"; done; for t in "$d"/hwmon/hwmon*/power1_average; do [ -e "$t" ] && echo "amdpower $t"; done;; esac;; esac; done; command -v nvidia-smi >/dev/null && echo smi']
         stdout: StdioCollector { onStreamFinished: { root.probe = Sys.gpuProbe(text); root.readGpu(); } }
     }
     FileView { id: nvState; path: root.probe?.nvidia ? root.probe.nvidia + "/power/runtime_status" : ""; blockLoading: true; printErrors: false }
@@ -115,6 +125,21 @@ Singleton {
     FileView { id: amdUsed; path: root.probe?.amd ? root.probe.amd + "/mem_info_vram_used" : ""; blockLoading: true; printErrors: false }
     FileView { id: amdTotal; path: root.probe?.amd ? root.probe.amd + "/mem_info_vram_total" : ""; blockLoading: true; printErrors: false }
     FileView { id: amdTemp; path: root.probe?.amdTemp ?? ""; blockLoading: true; printErrors: false }
+    FileView { id: amdPower; path: root.probe?.amdPower ?? ""; blockLoading: true; printErrors: false }
+    // CPU package energy (Intel and AMD Zen expose it as intel-rapl:0); root-only on some kernels → cell hidden
+    property var raplPrev: null
+    FileView { id: rapl; path: root.needPower ? "/sys/class/powercap/intel-rapl:0/energy_uj" : ""; blockLoading: true; printErrors: false }
+    FileView { id: raplMax; path: root.needPower ? "/sys/class/powercap/intel-rapl:0/max_energy_range_uj" : ""; blockLoading: true; printErrors: false }
+    function readPower(): void {
+        rapl.reload();
+        const uj = parseFloat(rapl.text()), now = Date.now();
+        if (isNaN(uj)) { cpuPower = -1; raplPrev = null; return; }
+        if (raplPrev) {
+            const w = Sys.raplWatts(raplPrev.uj, raplPrev.ms, uj, now, parseFloat(raplMax.text()));
+            if (w !== null) cpuPower = w;
+        }
+        raplPrev = { uj: uj, ms: now };
+    }
 
     Timer {
         interval: Sys.period(root.holders)
@@ -131,6 +156,7 @@ Singleton {
                 else sensors.running = true;                    // no known hwmon file: sensors -j
             }
             if (root.needGpu) root.readGpu();
+            if (root.needPower) root.readPower();
             if (root.needDisk && root.tick % 15 === 0) df.running = true;     // every 30 s
             // the Performance tab's graph: one sample per source each beat (the last 2 minutes)
             const r = root.readings, sample = {};
@@ -172,17 +198,20 @@ Singleton {
     }
     Process {
         id: nv
-        command: Proc.run(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name", "--format=csv,noheader,nounits"])
+        command: Proc.run(["nvidia-smi", Sys.NV_QUERY, "--format=csv,noheader,nounits"])
         stdout: StdioCollector {
             onStreamFinished: root.gpu = Sys.smoothGpu(root.gpu, Sys.nvidia(text.split("\n")[0]))
         }
     }
-    // the only card (a desktop's): one nvidia-smi printing a line every 2 s while anything shows the GPU
+    // the only card (a desktop's): one nvidia-smi printing a line every beat (2 s; the Game HUD's own
+    // beat while it shows) while anything shows the GPU — restarted when the beat changes
+    readonly property int nvMs: Sys.period(root.holders)
+    property bool nvRestarting: false
+    onNvMsChanged: if (nvStream.running) { nvRestarting = true; Qt.callLater(() => root.nvRestarting = false); }
     Process {
         id: nvStream
-        running: root.needGpu && Sys.nvidiaStream(root.probe) && !Idle.screensOff
-        command: Proc.guarded(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name",
-                               "--format=csv,noheader,nounits", "-lms", "2000"])
+        running: root.needGpu && Sys.nvidiaStream(root.probe) && !Idle.screensOff && !root.nvRestarting
+        command: Proc.guarded(["nvidia-smi", Sys.NV_QUERY, "--format=csv,noheader,nounits", "-lms", String(root.nvMs)])
         stdout: SplitParser { onRead: line => { const g = Sys.nvidia(line); if (g) root.nvLast = g; } }
     }
     Process {

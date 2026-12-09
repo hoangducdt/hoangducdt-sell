@@ -84,3 +84,24 @@ test("settings normalises the gameHud config", () => {
 test("lib/defaults.js gameHud is lib/gamehud.js DEFAULTS", () => {
     assert.deepEqual(DEFAULTS.gameHud, H.DEFAULTS);
 });
+
+test("shown: off in Settings hides all; a toggle by hand wins; else auto with Game Mode or a game's frames", () => {
+    const base = { enabled: true, auto: true, forced: null, gameMode: false, hasSource: false };
+    assert.equal(H.shown(base), false);
+    assert.equal(H.shown(Object.assign({}, base, { hasSource: true })), true);
+    assert.equal(H.shown(Object.assign({}, base, { gameMode: true })), true);
+    assert.equal(H.shown(Object.assign({}, base, { auto: false, hasSource: true })), false);
+    assert.equal(H.shown(Object.assign({}, base, { forced: true })), true);
+    assert.equal(H.shown(Object.assign({}, base, { forced: false, hasSource: true })), false);
+    assert.equal(H.shown(Object.assign({}, base, { enabled: false, forced: true })), false);
+});
+
+test("forcedAfter: a toggle flips what shows; a hand choice ends with the game", () => {
+    assert.equal(H.forcedAfter("toggle", null, false, {}), true);
+    assert.equal(H.forcedAfter("toggle", null, true, {}), false);
+    assert.equal(H.forcedAfter("on", false, false, {}), true);
+    assert.equal(H.forcedAfter("off", true, true, {}), false);
+    assert.equal(H.forcedAfter("tick", false, false, { gameMode: false, hasSource: false }), null);
+    assert.equal(H.forcedAfter("tick", false, false, { gameMode: false, hasSource: true }), false);
+    assert.equal(H.forcedAfter("tick", true, true, { gameMode: false, hasSource: false }), true);   // shown by hand with no game: stays
+});

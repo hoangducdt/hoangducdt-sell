@@ -88,6 +88,15 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "gamehud"
+        function toggle(): void { GameHud.toggle(); }
+        function on(): void { GameHud.on(); }
+        function off(): void { GameHud.off(); }
+        // what the HUD would show, as JSON (checks; docs/5.72-game-hud.md)
+        function info(): string { return JSON.stringify({ visible: GameHud.visible, layer: GameHud.layerState, source: GameHud.source, stat: GameHud.stat ? Object.assign({}, GameHud.stat, { ft: GameHud.stat.ft.length }) : null, hw: GameHud.hw }); }
+    }
+
+    IpcHandler {
         target: "media"
         function playPause(): void { Media.playPause(); }
         function next(): void { Media.next(); }

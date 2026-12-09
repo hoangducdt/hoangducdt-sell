@@ -28,7 +28,7 @@ test("cpu temperature from sensors -j (k10temp Tctl / coretemp Package)", () => 
 
 test("nvidia-smi csv line", () => {
   assert.deepEqual(S.nvidia("83, 65, 11742, 12288, NVIDIA GeForce RTX 3060"),
-    { usage: 0.83, temp: 65, memUsed: 11742, memTotal: 12288, name: "NVIDIA GeForce RTX 3060" });
+    { usage: 0.83, temp: 65, memUsed: 11742, memTotal: 12288, power: -1, name: "NVIDIA GeForce RTX 3060" });
   assert.equal(S.nvidia("garbage"), null);
 });
 
@@ -84,9 +84,9 @@ test("SysInfo runs a single df for every path (no sh loop)", () => {
 });
 
 test("needsOf: only what the cells show is read (audit R5#5)", () => {
-    assert.deepEqual(S.needsOf(["cpu", "ram"]), { gpu: false, temp: false, disk: false, paths: [], fast: true });
-    assert.deepEqual(S.needsOf(["vram", "disk:/mnt/D", "temp"]), { gpu: true, temp: true, disk: true, paths: ["/mnt/D"], fast: true });
-    assert.deepEqual(S.needsOf(null), { gpu: true, temp: true, disk: true, paths: ["/"], fast: true });     // everything (the dashboard)
+    assert.deepEqual(S.needsOf(["cpu", "ram"]), { gpu: false, temp: false, disk: false, power: false, paths: [], fast: true });
+    assert.deepEqual(S.needsOf(["vram", "disk:/mnt/D", "temp"]), { gpu: true, temp: true, disk: true, power: false, paths: ["/mnt/D"], fast: true });
+    assert.deepEqual(S.needsOf(null), { gpu: true, temp: true, disk: true, power: false, paths: ["/"], fast: true });     // everything (the dashboard)
 });
 
 test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi exists", () => {
@@ -95,7 +95,7 @@ test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi 
     assert.equal(p.amdTemp, "/sys/bus/pci/devices/0000:03:00.0/hwmon/hwmon3/temp1_input");
     assert.equal(p.nvidia, "/sys/bus/pci/devices/0000:01:00.0");
     assert.equal(p.smi, true);
-    assert.deepEqual(S.gpuProbe(""), { nvidia: "", amd: "", amdTemp: "", smi: false, cards: 0, intel: false });
+    assert.deepEqual(S.gpuProbe(""), { nvidia: "", amd: "", amdTemp: "", amdPower: "", smi: false, cards: 0, intel: false });
 });
 
 test("nvidiaStream: one long-running nvidia-smi only when the NVIDIA card is the only display card", () => {
@@ -114,7 +114,7 @@ test("the GPU probe script counts every display card (Intel included)", () => {
 });
 
 test("amdGpu: busy %, VRAM in MiB, temperature in °C — the same shape as nvidia()", () => {
-    assert.deepEqual(S.amdGpu("37\n", String(2 * 1048576 * 1024), String(8 * 1048576 * 1024), "54000\n"), { usage: 0.37, temp: 54, memUsed: 2048, memTotal: 8192, name: "AMD GPU" });
+    assert.deepEqual(S.amdGpu("37\n", String(2 * 1048576 * 1024), String(8 * 1048576 * 1024), "54000\n"), { usage: 0.37, temp: 54, memUsed: 2048, memTotal: 8192, power: -1, name: "AMD GPU" });
     assert.equal(S.amdGpu("", "", "", ""), null);
 });
 
@@ -230,4 +230,39 @@ test("resourceRead: value (0..1 or null) and bar text of every resource; '—' w
     assert.deepEqual(["temp", "gpu", "gputemp", "vram", "disk:/x", "net"].map(k => S.resourceRead(k, none).text), ["—", "—", "—", "—", "—", "—"]);
     assert.deepEqual(S.needsOf(["gputemp", "disk", "disk:/mnt/Data"], true).paths, ["/", "/mnt/Data"]);
     assert.equal(S.needsOf(["gputemp"], true).gpu, true);
+});
+
+test("nvidia-smi csv line with power.draw (Game HUD, 5.72.3); [N/A] power → -1; the old five columns still read", () => {
+  assert.deepEqual(S.nvidia("83, 65, 11742, 12288, 170.52, NVIDIA GeForce RTX 3060"),
+    { usage: 0.83, temp: 65, memUsed: 11742, memTotal: 12288, power: 170.52, name: "NVIDIA GeForce RTX 3060" });
+  assert.equal(S.nvidia("83, 65, 11742, 12288, [N/A], NVIDIA GeForce RTX 3060").power, -1);
+  assert.equal(S.nvidia("83, 65, 11742, 12288, NVIDIA GeForce RTX 3060").power, -1);
+});
+
+test("amdGpu: power from hwmon power1_average (µW → W), -1 when unreadable", () => {
+  assert.equal(S.amdGpu("37", "0", "0", "54000", "45000000\n").power, 45);
+  assert.equal(S.amdGpu("37", "0", "0", "54000", "").power, -1);
+});
+
+test("raplWatts: package power from two energy_uj readings; counter wrap; unusable readings → null", () => {
+  assert.equal(S.raplWatts(1e6, 0, 3e6, 1000, 2 ** 32), 2);
+  const max = 262143328850;
+  assert.equal(S.raplWatts(max - 1e6, 0, 1e6, 1000, max), 2);
+  assert.equal(S.raplWatts(1e6, 1000, 3e6, 1000, max), null);
+  assert.equal(S.raplWatts(NaN, 0, 3e6, 1000, max), null);
+  assert.equal(S.raplWatts(5e6, 0, 3e6, 1000, NaN), null);
+});
+
+test("needsOf: power asked by key; a holder's own period (Game HUD) beats the 2 s / 5 s beat, never under 250 ms", () => {
+  assert.equal(S.needsOf(["cpu", "power"], false).power, true);
+  assert.equal(S.needsOf(["cpu"], false).power, false);
+  assert.equal(S.period({ a: S.needsOf(["cpu"], true), b: S.needsOf(["gpu"], false, 500) }), 500);
+  assert.equal(S.period({ b: S.needsOf(["gpu"], false, 100) }), 250);
+  assert.equal(S.period({ a: S.needsOf(["cpu"], true) }), S.GLANCE_MS);
+});
+
+test("gpuProbe: the AMD card's power1_average (Game HUD power cell)", () => {
+  const p = S.gpuProbe("amd /sys/d/0000:03:00.0\namdpower /sys/d/0000:09:00.0/hwmon/hwmon5/power1_average\namdpower /sys/d/0000:03:00.0/hwmon/hwmon3/power1_average\n");
+  assert.equal(p.amdPower, "/sys/d/0000:03:00.0/hwmon/hwmon3/power1_average");
+  assert.equal(S.gpuProbe("").amdPower, "");
 });
