@@ -81,6 +81,10 @@ ColumnLayout {
             readonly property var kinds: ["fade", "wipe", "circle", "swipe", "blinds", "diagonal", "clock"]
             property string kind: parent.optValue === "random" ? "circle" : parent.optValue
             property real k: 0
+            // each loop starts again at 0: "random" picks another kind then (a handler of the item
+            // itself, not a ScriptAction — the animation outlived the page by a tick and ran it in a
+            // destroyed context: audit 6 R1#L1)
+            onKChanged: if (k === 0 && parent && parent.optValue === "random") kind = kinds[Math.floor(Math.random() * kinds.length)]
             SequentialAnimation on k {
                 id: sweep
                 readonly property int sweepMs: 1400
@@ -89,7 +93,6 @@ ColumnLayout {
                 running: tp.visible && !Theme.calm
                 NumberAnimation { from: 0; to: 1; duration: sweep.sweepMs; easing.type: Easing.InOutQuad }
                 PauseAnimation { duration: sweep.restMs }
-                ScriptAction { script: if (tp.parent && tp.parent.optValue === "random") tp.kind = tp.kinds[Math.floor(Math.random() * tp.kinds.length)] }
             }
             Rectangle { anchors.fill: parent; radius: 8; color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
                 MaterialIcon { anchors.centerIn: parent; icon: "landscape"; color: Theme.colors.m3outline; font.pixelSize: 30 } }

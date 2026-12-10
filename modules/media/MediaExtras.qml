@@ -135,10 +135,10 @@ ColumnLayout {
         }
         SequentialAnimation {
             id: boltAnim
-            ScriptAction { script: { bolt.glow = 1; } }
+            PropertyAction { target: bolt; property: "glow"; value: 1 }
             NumberAnimation { target: bolt; property: "t"; from: 0; to: 1; duration: Math.round(650 * Theme.animScale); easing.type: Easing.InOutQuad }
             NumberAnimation { target: bolt; property: "glow"; from: 1; to: 0; duration: Math.round(450 * Theme.animScale); easing.type: Easing.OutCubic }
-            ScriptAction { script: { bolt.t = 0; } }
+            PropertyAction { target: bolt; property: "t"; value: 0 }
         }
     }
     }
