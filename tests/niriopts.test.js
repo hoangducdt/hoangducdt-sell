@@ -128,3 +128,22 @@ test("bool kind: written bare (drag false), read back", () => {
   assert.match(t, /drag false/);
   assert.equal(O.read(t, O.INPUT)["input.touchpad.drag"], false);
 });
+
+// audit 6 R1#M2: unq() read KDL strings with JSON.parse — niri takes "\u{41}" (threw: the niri options
+// page broke) and raw strings r"…" / r#"…"# / #"…"# (read with their quotes)
+test("KDL strings: \\u{…} escapes and raw strings read as niri reads them, never a throw", () => {
+    const N = require("../lib/niriopts.js"), A = require("../lib/nirianim.js"), W = require("../lib/winrules.js"), K = require("../lib/kdl.js");
+    const cases = [['"~/Pictures/\\u{41}x.png"', "~/Pictures/Ax.png"], ['r"~/Pictures/a.png"', "~/Pictures/a.png"], ['r#"a"b"#', 'a"b'],
+                   ['#"x\\y"#', "x\\y"], ['"a\\tb\\n\\"q\\"\\\\"', 'a\tb\n"q"\\'], ['"bad \\u{zz} \\q"', "bad \\u{zz} \\q"], ["plain", "plain"]];
+    for (const [raw, want] of cases) assert.equal(K.kdlString(raw), want, raw);
+    assert.doesNotThrow(() => N.read('screenshot-path "~/Pictures/\\u{41}x.png"\nenvironment { FOO r"a\\b"; }\n', N.MISC));
+    const v = N.read('screenshot-path r"~/Pictures/a.png"\nenvironment { FOO r"a\\b"; }\n', N.MISC);
+    assert.equal(v["screenshot-path"], "~/Pictures/a.png");
+    assert.deepEqual(v.environment, [["FOO", "a\\b"]]);
+    // the three files keep the same function (QML imports can't require one another: a copy each)
+    const fs = require("node:fs"), path = require("node:path");
+    const body = f => (/\nfunction kdlString\(raw\) \{[\s\S]*?\n\}\n/.exec(fs.readFileSync(path.join(__dirname, "../lib", f), "utf8")) || [""])[0];
+    for (const f of ["niriopts.js", "nirianim.js", "winrules.js"]) assert.equal(body(f), body("kdl.js"), f);
+    assert.ok(body("kdl.js").length > 100);
+    void A; void W;
+});
