@@ -135,6 +135,7 @@ Rectangle {
         visible: root.bgType === "image"
         source: root.bgType === "image" && root.bgFile ? Qt.resolvedUrl(root.bgFile) : ""
         fillMode: Image.PreserveAspectCrop
+        sourceSize: Qt.size(Math.max(1, root.width), Math.max(1, root.height))   // the screen's size, not the file's
         asynchronous: true
         cache: false
     }
@@ -333,6 +334,7 @@ Rectangle {
                     anchors.fill: parent; anchors.margins: 4
                     source: !users.currentItem || !users.currentItem.face ? "" : users.currentItem.face.charAt(0) === "/" ? "file://" + users.currentItem.face : users.currentItem.face
                     fillMode: Image.PreserveAspectCrop
+                    sourceSize: Qt.size(256, 256)
                     visible: false
                 }
                 Item {

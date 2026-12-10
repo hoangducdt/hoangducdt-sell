@@ -61,6 +61,8 @@ Item {
         anchors.fill: parent
         visible: root.bgKind === "image" || root.bgKind === "video"
         source: root.bgKind === "image" ? W.fileUrl(root.bgPath) : root.bgKind === "video" ? Thumbs.get(root.bgPath) : ""
+        // decoded at the screen's size, not the file's (an 8K wallpaper)
+        sourceSize: Qt.size(Math.max(1, root.width) * root.dpr, Math.max(1, root.height) * root.dpr)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }

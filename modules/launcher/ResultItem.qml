@@ -53,6 +53,7 @@ StyledRect {
                 // The file is decoded in the background; retry a few times until it exists.
                 source: root.modelData.image ? "file://" + root.modelData.image + "?" + attempt : ""
                 fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(640, 640)   // a preview, not the whole picture
                 asynchronous: true
                 cache: false
                 onStatusChanged: if (status === Image.Error && attempt < 5) retry.restart()

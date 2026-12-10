@@ -33,6 +33,8 @@ Item {
         Image {
             anchors.fill: parent
             source: root.player?.trackArtUrl ?? ""
+            // album art is decoded at most 512 px (a cover can be 3000 px; shown ~300)
+            sourceSize: Qt.size(512, 512)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             visible: status === Image.Ready

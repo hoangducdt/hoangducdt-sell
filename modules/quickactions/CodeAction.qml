@@ -122,6 +122,7 @@ ColumnLayout {
             source: root.ready ? "file://" + root.out + "?" + root.rev : ""
             fillMode: Image.PreserveAspectFit
             smooth: false
+            // full size: the code is drawn pixel for pixel (scaling it while decoding blurs it)
             cache: false
             asynchronous: true
         }
