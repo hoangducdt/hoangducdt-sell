@@ -33,6 +33,8 @@
 
 ## 4. 优化与发布前审核
 
-- [ ] `4.3` 发布前审计（两个仓库，规则）——第 5 轮（2026-12-06/07）`NEEDS FIXES` → 已修复（`4.25*`，dot `4.28*`）；第 6 轮待用户要求→ `docs/4.3-pre-release-audit.md`（各轮日志：`docs/4.3.2-audit-log.md`）
+- [ ] `4.3` 发布前审计（两个仓库，规则）——第 6 轮（2026-12-10）`NEEDS FIXES` → 在 `4.30*`、dot `4.31*` 中修复；仍需单独重跑：虚拟机全新安装（R3）、24 个 dot 模块（R4）→ `docs/4.3-pre-release-audit.md`
+- [ ] `4.30` `HIGH` 第 6 轮审计修复 — shell + 共同工作（AI markdown 过滤、拔屏时按屏幕的设置/壁纸、历史中的邮箱）→ `docs/4.30-audit6-fixes.md`
+- [ ] `4.30.1` `MEDIUM` 第 6 轮审计修复 — shell MEDIUM/LOW（git-guard、KDL、嵌套 niri、Game HUD、mpvpaper…）→ `docs/4.30.1-audit6-medium-low.md`
 - [ ] `4.3.1` `HIGH` 第 5 轮审计（在 dot `4.15` + `4.21` + `4.20` 之后；包括社区这一批：dot `4.18`–`4.21`，shell `4.24`）（历史已重置，`v1.0.0`，2026-12-06）→ `docs/4.3.1-audit5-and-history-reset.md`
 - *（tag + Release + Discussions，在重新创建仓库之后：`../hoangducdt-dot/ROADMAP.Zh.md` — `5.9`）*
