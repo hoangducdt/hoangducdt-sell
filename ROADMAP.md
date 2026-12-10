@@ -33,7 +33,7 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.3` Audit trước release (cả hai repo, quy tắc) — lần 6 (2026-12-10) `NEEDS FIXES` → sửa ở `4.30*`, dot `4.31*`; còn chạy lại riêng: cài sạch máy ảo (R3), 24 module dot (R4) → `docs/4.3-pre-release-audit.md` (nhật ký các đợt: `docs/4.3.2-audit-log.md`)
+- [ ] `4.3` Audit trước release (cả hai repo, quy tắc) — lần 6 (2026-12-10) `NEEDS FIXES` → sửa ở `4.30*`, dot `4.31*`; còn chạy lại riêng: 24 module dot (R4) → `docs/4.3-pre-release-audit.md` (nhật ký các đợt: `docs/4.3.2-audit-log.md`)
 - [ ] `4.30` `HIGH` Sửa lỗi audit lần 6 — shell + việc chung (lọc markdown AI, setting/hình nền theo màn khi rút màn, email trong lịch sử) → `docs/4.30-audit6-fixes.md`
 - [ ] `4.30.1` `MEDIUM` Sửa lỗi audit lần 6 — shell MEDIUM/LOW (git-guard, KDL, niri lồng, Game HUD, mpvpaper…) → `docs/4.30.1-audit6-medium-low.md`
 - [ ] `4.3.1` `HIGH` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`; gồm cả đợt cộng đồng: dot `4.18`–`4.21`, shell `4.24`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
