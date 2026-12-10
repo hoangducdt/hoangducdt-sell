@@ -15,9 +15,9 @@ test("CLI providers: Claude Code and Codex, no key or endpoint", () => {
 
 test("cliCommand: claude -p streams JSON; resumes the chat's session; model and system prompt", () => {
     let c = A.cliCommand("claude-code", { model: "", session: "", system: "" });
-    assert.deepEqual(c, ["claude", "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]);
+    assert.deepEqual(c, ["claude", "-p", "--setting-sources", "user", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]);
     c = A.cliCommand("claude-code", { model: "opus", session: "abc", system: "be brief" });
-    assert.deepEqual(c.slice(6), ["--model", "opus", "--resume", "abc", "--append-system-prompt", "be brief"]);
+    assert.deepEqual(c.slice(8), ["--model", "opus", "--resume", "abc", "--append-system-prompt", "be brief"]);
     c = A.cliCommand("codex", { model: "", session: "", cwd: "/w" });
     assert.deepEqual(c, ["codex", "exec", "--json", "--skip-git-repo-check", "-C", "/w", "-"]);
     c = A.cliCommand("codex", { model: "gpt-5", session: "t1", cwd: "" });
@@ -109,4 +109,14 @@ test("an API key is never sent over plain http to another machine (audit R2#16)"
             assert.match(r.stdout, /CURL/, s);
         }
     } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+// audit 6 R2#L5: `claude -p` skips the folder-trust prompt, so a picked folder's own
+// .claude/settings.json hooks ran unasked (checked on Claude Code 2.1.341: a SessionStart hook there
+// ran). Only the user's settings are loaded.
+test("cliCommand: claude -p loads only the user's settings (a folder's hooks don't run unasked)", () => {
+    const c = A.cliCommand("claude-code", { model: "", session: "", system: "" });
+    const i = c.indexOf("--setting-sources");
+    assert.ok(i > 0, c.join(" "));
+    assert.equal(c[i + 1], "user");
 });
