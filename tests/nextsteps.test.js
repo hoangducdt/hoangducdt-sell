@@ -152,3 +152,15 @@ test("qtRecheck: only while the Qt rebuild step is listed or a mismatch was foun
     assert.equal(N.qtRecheck("", { built: "6.9.0", pkg: "6.10.0" }), true);
     assert.equal(N.qtRecheck("", ""), false);
 });
+
+// audit 6 R4 F3: the backup key sits on the home disk; losing that disk loses the key and every backup
+// with it — said once in the install log only. A lasting step, marked done by hand (no way to check).
+test("backup-key: a manual step (no command, no check), marked done by the person", () => {
+    const N = require("../lib/nextsteps.js");
+    const s = N.STEPS["backup-key"];
+    assert.ok(s && s.manual === true && /backup\.key/.test(s.desc));
+    assert.equal(N.command("backup-key", { dot: "/d" }), null);
+    assert.equal(N.checkArgv([{ id: "backup-key" }]), null);
+    const about = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/pages/AboutPage.qml"), "utf8");
+    assert.match(about, /visible: Ns\.STEPS\[modelData\.id\]\?\.manual === true[^\n]*onClicked: NextSteps\.done\(modelData\.id\)/);
+});
