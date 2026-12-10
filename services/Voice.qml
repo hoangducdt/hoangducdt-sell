@@ -83,7 +83,7 @@ Singleton {
             exitedOk = true;
             root.level = 0;
             if (root.state !== "recording") return;
-            if (code === 4) { root.state = "idle"; root.error = I18n.tr("Thiếu pw-record (gói pipewire)"); return; }
+            if (code === 4) { root.state = "idle"; root.error = I18n.tr("Thiếu pw-record (gói pipewire-audio)"); return; }
             if (code === 3 || root.noMic) { root.state = "idle"; root.error = I18n.tr("Không tìm thấy micro — cắm micro hoặc chọn nguồn thu ở Cài đặt → Âm thanh"); return; }
             // stopped by us (SIGINT → 0) is fine; anything else is a recording error
             if (code !== 0 && code !== 130 && code !== 2) { root.state = "idle"; root.error = I18n.tr("Ghi âm lỗi (") + code + ")"; return; }
