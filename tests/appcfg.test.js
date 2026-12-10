@@ -103,3 +103,21 @@ test("niri-cfg-write / app-cfg-write: written whole (temp file + rename), never 
         assert.match(s, /mv -f -- "\$tmp" "\$real"/, f);
     }
 });
+
+// audit 6 R1#L6: a file written for the first time printed "ok <backup path>" — a backup that was never made
+test("app-cfg-write.sh: a new file says ok without a backup path; an existing one names its backup", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-acw3-"));
+    try {
+        const cfg = path.join(d, "cfg"); fs.mkdirSync(path.join(cfg, "kitty"), { recursive: true });
+        const env = { ...process.env, HOME: d, XDG_CONFIG_HOME: cfg, XDG_STATE_HOME: path.join(d, "state") };
+        const w = input => spawnSync("bash", [path.join(__dirname, "../scripts/app-cfg-write.sh"), "kitty"], { encoding: "utf8", env, input });
+        let r = w("font_size 11\n");
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(r.stdout.trim(), "ok");
+        r = w("font_size 12\n");
+        const b = r.stdout.trim().replace(/^ok /, "");
+        assert.ok(b && fs.existsSync(b), r.stdout);
+        assert.equal(fs.readFileSync(b, "utf8"), "font_size 11\n");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
