@@ -54,6 +54,12 @@ Singleton {
     // kept under its monitor, so they follow it to another port (lib/screencfg.js screenKey)
     property var screenIds: ({})
     property bool screenIdsReady: false   // first answer in (until then saved keys can't be matched)
+    // an answer asked after the last screen change is in (a monitor just plugged in has its id): the
+    // ids of before the plug made a known monitor on a new port look new (audit 6 R3#L3)
+    property int screensGen: 0
+    property int askedGen: 0
+    property int idsGen: 0
+    readonly property bool screenIdsFresh: screenIdsReady && idsGen === screensGen
     function screenKey(port: string): string { return SC.screenKey(screenIds, port); }
     // bar.screens / dock.screens as the ports those monitors are on now (saved as monitor keys)
     function screensOf(section: string): var { return SC.toPorts(get(section + ".screens", []), screenIds); }
@@ -68,16 +74,18 @@ Singleton {
         id: outputsProc
         running: true
         command: Proc.run(["niri", "msg", "--json", "outputs"])
+        onStarted: root.askedGen = root.screensGen
         stdout: StdioCollector {
             onStreamFinished: {
                 try { root.screenIds = SC.idsFromOutputs(JSON.parse(text)); } catch (e) { /* niri not running: ports, as before */ }
+                root.idsGen = root.askedGen;
                 root.screenIdsReady = true;
             }
         }
     }
     Connections {
         target: Quickshell
-        function onScreensChanged() { outputsProc.rerun(); }
+        function onScreensChanged() { root.screensGen++; outputsProc.rerun(); }
     }
     // the terminal the shell opens (general.terminal; the old launcher.terminal still read)
     function terminal(): string {
