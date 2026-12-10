@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
+import qs.components
 import "../lib/locks.js" as L
 
 // Caps Lock / Num Lock from the keyboard LEDs (/sys/class/leds/*::capslock: one file per key is
@@ -47,8 +48,16 @@ Singleton {
             printErrors: false
         }
     }
+    // no input for a few seconds: read slowly (lib/locks.js pollInterval)
+    IdleWatch {
+        id: inputIdle
+        enabled: poll.running
+        timeout: L.INPUT_IDLE_S
+        respectInhibitors: false
+    }
     Timer {
-        interval: 400
+        id: poll
+        interval: L.pollInterval(inputIdle.isIdle)
         repeat: true
         running: root.wanted && root.paths.length > 0 && !Idle.screensOff
         triggeredOnStart: true
