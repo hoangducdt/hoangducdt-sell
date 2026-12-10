@@ -167,17 +167,32 @@ function badMessage(text) {
     if (/Requested by \*\*/i.test(c)) return "Không ghi dòng \"Requested by **…**\" (tên người dùng) vào commit/PR.";
     return "";
 }
-// the text of files a command hands over as a message / PR body (git commit -F, gh … --body-file / -F)
+// the text of files a command hands over as a message / PR body: git commit -F, gh … --body-file / -F
+// <file> / --notes-file / --input <file>, gh api -F / --field / -f key=@file; a file named by $VAR set
+// earlier in the line; "-" (stdin): the files `cat` reads or `<` redirects into the line (audit 6 R2#M4)
 function bodyFiles(cmd) {
-    const fs = require("node:fs"), out = [];
+    const fs = require("node:fs"), out = [], vars = {}, files = [];
+    const expand = v => v.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g, (m, a, b) => { const k = a || b; return k in vars ? vars[k] : process.env[k] !== undefined ? process.env[k] : m; });
+    let stdin = false;
     for (const w of segments(cmd).map(unwrap)) {
+        if (!w.length) { Object.assign(vars, w.env); continue; }
         if (!/(^|\/)(git|gh)$/.test(w[0] || "")) continue;
         for (let i = 1; i < w.length; i++) {
-            const m = /^--(body-file|file)=(.+)$/.exec(w[i]);
-            const f = m ? m[2] : /^(-F|--file|--body-file)$/.test(w[i]) ? w[i + 1] : null;
-            if (!f || f === "-") continue;
-            try { out.push(fs.readFileSync(f.replace(/^~(?=\/)/, require("node:os").homedir()), "utf8")); } catch (e) { /* not readable: nothing to check */ }
+            const eq = /^(--body-file|--file|--notes-file|--input)=(.+)$/.exec(w[i]);
+            let f = eq ? eq[2] : /^(-F|--file|--body-file|--notes-file|--input)$/.test(w[i]) ? w[i + 1] : null;
+            // gh api -F / -f / --field / --raw-field key=@file
+            const fld = /^(-F|-f|--field|--raw-field)$/.test(w[i]) ? /^[^=]*=@(.+)$/.exec(w[i + 1] || "") : null;
+            if (fld) f = fld[1];
+            if (f === "-") { stdin = true; continue; }
+            if (f) files.push(expand(f));
         }
+    }
+    if (stdin) {
+        for (const w of segments(cmd).map(unwrap)) if (/(^|\/)cat$/.test(w[0] || "")) files.push(...w.slice(1).filter(a => !a.startsWith("-")).map(expand));
+        for (const m of String(cmd).matchAll(/(?:^|[^<])<\s*("[^"]+"|'[^']+'|[^\s;&|<>]+)/g)) files.push(expand(m[1].replace(/^["']|["']$/g, "")));
+    }
+    for (const f of files) {
+        try { out.push(fs.readFileSync(f.replace(/^~(?=\/)/, require("node:os").homedir()), "utf8")); } catch (e) { /* not readable: nothing to check */ }
     }
     return out.join("\n");
 }

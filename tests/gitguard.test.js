@@ -393,3 +393,18 @@ test("git hooks: a commit signed with Claude's key is refused; SessionStart turn
         fs.rmSync(d, { recursive: true, force: true });
     }
 });
+
+// audit 6 R2#M4: a PR / release / comment body from a file or stdin other than --body-file got past
+test("forbidden: a Claude signature in a body handed over by @file, --input, --notes-file, $var or stdin", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "gg-body-")), f = path.join(d, "body.md");
+    // (the signature built in pieces: written whole here, this file itself would be refused by the hook)
+    fs.writeFileSync(f, "Fix\n\n🤖 " + "Generated" + " with [Claude Code](https://claude.com/claude-code)\n");
+    try {
+        for (const cmd of [`gh api repos/o/r/issues/1/comments -F body=@${f}`, `gh api repos/o/r/issues/1/comments --field body=@${f}`,
+                           `gh api repos/o/r/pulls --input ${f}`, `gh release create v1 --notes-file ${f}`, `gh release create v1 --notes-file=${f}`,
+                           `F=${f}; gh pr create --body-file "$F"`, `cat ${f} | gh pr create -F -`, `gh pr create --body-file - < ${f}`])
+            assert.notEqual(G.forbidden(cmd), "", cmd);
+        assert.equal(G.forbidden(`gh api repos/o/r/issues -F title=x -F body=@/nonexistent`), "");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
