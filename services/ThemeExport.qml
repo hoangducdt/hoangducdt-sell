@@ -183,11 +183,21 @@ Singleton {
             if (!wanted) return;
             command = wanted;
             wanted = null;
+            code = -1; errText = null;
             running = true;
         }
-        onExited: startWanted()
+        // stderr is said only when the script failed (ImageMagick's own chatter on a good run is not
+        // a warning — audit 6 R1#L2); exit and end of stream come in either order
+        property int code: -1
+        property var errText: null
+        function report(): void {
+            if (code < 0 || errText === null) return;
+            if (code !== 0 && errText.trim()) console.warn("[sell] fetch logos (exit " + code + "):", errText.trim());
+            code = -1; errText = null;
+        }
+        onExited: c => { code = c; report(); startWanted(); }
         stderr: StdioCollector {
-            onStreamFinished: if (text.trim()) console.warn("[sell] fetch logos:", text.trim())
+            onStreamFinished: { fetchLogos.errText = text; fetchLogos.report(); }
         }
     }
 
