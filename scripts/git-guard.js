@@ -453,6 +453,24 @@ function judgeLog(cwd, range, allow, allowEmail, then, mine) {
     }
     return "";
 }
+// an annotated tag (and a tag of a tag) carries its own tagger + message: judged like a commit's
+// (audit 6 R2#L3); "" = fine or not a tag
+function judgeTag(cwd, sha, allow, allowEmail, then) {
+    for (let i = 0; i < 8 && git(cwd, ["cat-file", "-t", sha]) === "tag"; i++) {
+        const raw = git(cwd, ["cat-file", "tag", sha]) || "";
+        const cut = raw.indexOf("\n\n");
+        const head = cut < 0 ? raw : raw.slice(0, cut), body = cut < 0 ? "" : raw.slice(cut + 2);
+        const m = /^tagger (.*) <([^>]*)>/m.exec(head) || [];
+        const short = sha.slice(0, 7);
+        if (!allow && m[0] && isPlaceholder(m[1], m[2])) return `Tag ${short} đứng tên "${m[1]} <${m[2]}>". ${HOW} ${then}`;
+        if (!allowEmail && m[2] && isPersonalEmail(m[2])) return `Tag ${short} mang email cá nhân "${m[2]}". ${EMAIL_HOW} ${then}`;
+        const bad = badMessage(body.replace(/-----BEGIN PGP SIGNATURE-----[\s\S]*$/, ""));
+        if (bad) return `Tag ${short}: ${bad}`;
+        sha = (/^object ([0-9a-f]+)/m.exec(head) || [])[1] || "";
+        if (!sha) break;
+    }
+    return "";
+}
 function githook(name, args, stdin, cwd) {
     const allow = git(cwd, ["config", "--type=bool", ALLOW_KEY]) === "true";
     const allowEmail = git(cwd, ["config", "--type=bool", EMAIL_KEY]) === "true";
@@ -475,6 +493,9 @@ function githook(name, args, stdin, cwd) {
         for (const line of String(stdin || "").split("\n")) {
             const [, local, , remote] = line.trim().split(/\s+/);
             if (!local || ZERO.test(local)) continue;
+            if (local === remote) continue;
+            const tagWhy = judgeTag(cwd, local, allow, allowEmail, "Sửa rồi mới push.");
+            if (tagWhy) return tagWhy;
             const range = remote && !ZERO.test(remote) ? [remote + ".." + local] : [local, "--not", "--remotes"];
             const why = judgeLog(cwd, range, allow, allowEmail, "Sửa rồi mới push.");
             if (why) return why;

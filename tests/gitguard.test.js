@@ -186,6 +186,29 @@ test("git hooks: Claude trailers in the message are refused; pre-push refuses a 
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+// audit 6 R2#L3: an annotated tag carries its own tagger + message — pre-push only read commits, so a
+// tag made under Claude's identity (or with a Claude trailer) went out.
+test("pre-push: an annotated tag's tagger and message are checked like a commit's (audit 6 R2#L3)", () => {
+    const d = scratch();
+    try {
+        assert.equal(sh(d, "git commit -q --allow-empty -m ok").status, 0);
+        const zero = "0".repeat(40);
+        const push = (ref, sha) => spawnSync("node", [path.join(d, "scripts/git-guard.js"), "githook", "pre-push", "origin", "url"], { cwd: d, input: `${ref} ${sha} ${ref} ${zero}\n`, encoding: "utf8", env: cleanEnv() });
+        const tag = (name, env, msg) => {
+            const r = spawnSync("git", ["-C", d, "tag", "-a", name, "-m", msg], { encoding: "utf8", env: cleanEnv(env) });
+            assert.equal(r.status, 0, r.stderr);
+            return sh(d, "git rev-parse refs/tags/" + name).stdout.trim();
+        };
+        assert.equal(push("refs/tags/v1", tag("v1", {}, "v1")).status, 0, "own tag goes");
+        let r = push("refs/tags/v2", tag("v2", { GIT_COMMITTER_NAME: CLAUDE[0], GIT_COMMITTER_EMAIL: CLAUDE[1] }, "v2"));
+        assert.equal(r.status, 1); assert.match(r.stderr, /Tag .*đứng tên "Claude/);
+        r = push("refs/tags/v3", tag("v3", {}, "v3\n\nCo-Authored-By: " + CLAUDE[0] + " <" + CLAUDE[1] + ">"));
+        assert.equal(r.status, 1); assert.match(r.stderr, /Co-Authored-By/);
+        r = push("refs/tags/v4", tag("v4", { GIT_COMMITTER_EMAIL: "real.person@example.org" }, "v4"));
+        assert.equal(r.status, 1); assert.match(r.stderr, /noreply/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("PreToolUse: switching the hooks off is refused; reading trailers or a repo it can't resolve is not", () => {
     for (const c of ["git commit --no-verify -m x", "git push --no-verify", "git commit -n -m x", "git -c core.hooksPath=/dev/null commit -m x",
         "git config core.hooksPath /tmp/h", "git config --unset core.hooksPath", "GIT_CONFIG_COUNT=1 git commit -m x", "git --config-env=user.email=E commit"])
