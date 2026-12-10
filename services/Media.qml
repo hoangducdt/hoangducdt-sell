@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import "../lib/datefmt.js" as Df
 
 Singleton {
     id: root
@@ -18,6 +19,7 @@ Singleton {
     onTrackKeyChanged: lastLength = 0       // a new track: no length until it reports one
     readonly property real length: liveLength > 0 ? liveLength : lastLength
 
+    function fmt(s: real): string { return Df.duration(s); }   // "m:ss" / "h:mm:ss"
     function playPause(): void {
         if (active?.canTogglePlaying)
             active.togglePlaying();
