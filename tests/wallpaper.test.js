@@ -230,3 +230,29 @@ test("currentFor: the monitor's own wallpaper still applies when its key falls b
     assert.equal(W.currentFor({ current: "/w/all.jpg", perScreen: { "DP-3": "/w/port.jpg", "Maker View27 0x01010101": "/w/mine.jpg" } }, "DP-3", "DP-3", "Maker View27 0x01010101"), "/w/port.jpg");
     assert.equal(W.currentFor(st, "HDMI-A-1", "HDMI-A-1", ""), "/w/all.jpg");
 });
+
+// audit 6 R3#H2: perScreen was rebuilt from the connected screens only — a laptop off its dock that
+// picks a wallpaper lost every external monitor's own one (and with 2 of 3 connected, the third's)
+test("applyTo keeps the entries of monitors not connected", () => {
+  const st = { current: "/a.jpg", perScreen: { "LG A 1": "/a1.jpg", "DELL B 2": "/b2.jpg", "BOE C 3": "/c3.jpg" } };
+  // only the laptop panel connected, picked for it (= every connected screen)
+  let r = W.applyTo(st, "/new.jpg", ["eDP-1"], ["eDP-1"], { "eDP-1": "BOE C 3" });
+  assert.equal(r.current, "/new.jpg");
+  assert.equal(r.perScreen["LG A 1"], "/a1.jpg");
+  assert.equal(r.perScreen["DELL B 2"], "/b2.jpg");
+  assert.equal(W.currentFor(r, "eDP-1", "BOE C 3"), "/new.jpg");
+  // two of three connected, picked for one
+  r = W.applyTo(st, "/n2.jpg", ["DP-1"], ["DP-1", "eDP-1"], { "DP-1": "LG A 1", "eDP-1": "BOE C 3" });
+  assert.deepEqual(r.perScreen, { "LG A 1": "/n2.jpg", "BOE C 3": "/c3.jpg", "DELL B 2": "/b2.jpg" });
+  // "every screen" (no screen named) still clears them all
+  assert.deepEqual(W.applyTo(st, "/all.jpg", [], ["eDP-1"], { "eDP-1": "BOE C 3" }).perScreen, {});
+});
+test("applyTo / currentFor: a port entry set while a twin was plugged in wins once alone (audit 6 R3#H1/H2)", () => {
+  // twins on DP-3 / HDMI-A-1 (key = port); the monitor's id entry is older
+  const ids = { "DP-3": "M V 1", "HDMI-A-1": "M V 1" };
+  const r = W.applyTo({ current: "/a.jpg", perScreen: { "M V 1": "/old.jpg" } }, "/new.jpg", ["DP-3"], ["DP-3", "HDMI-A-1"], { "DP-3": "DP-3", "HDMI-A-1": "HDMI-A-1" }, ids);
+  assert.equal(r.perScreen["M V 1"], undefined, "the connected monitor's old id entry goes");
+  assert.equal(r.perScreen["HDMI-A-1"], "/old.jpg", "the twin not picked keeps what it showed (its monitor's id entry)");
+  // alone again on DP-3: its key is the id; the newer port entry is shown
+  assert.equal(W.currentFor(r, "DP-3", "M V 1", "M V 1"), "/new.jpg");
+});

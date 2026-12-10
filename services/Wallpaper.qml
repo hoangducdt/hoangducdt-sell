@@ -44,7 +44,7 @@ Singleton {
     function set(path: string, screens: var): void {
         if (!path || W.kind(path) === null) return;
         const names = Quickshell.screens.map(s => s.name);
-        const st = W.applyTo({ current: current, perScreen: perScreen }, path, screens ?? [], names, Config.screenKeys(names));
+        const st = W.applyTo({ current: current, perScreen: perScreen }, path, screens ?? [], names, Config.screenKeys(names), Config.screenIds);
         perScreen = st.perScreen;
         current = st.current;
         history = W.pushHistory(history, path, 50);
