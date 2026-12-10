@@ -42,6 +42,7 @@ PanelWindow {
         onSourceChanged: canvas.pixelsReady = false
         cache: false
         smooth: false
+        // full size: the picker samples the screenshot's real pixels
         onStatusChanged: if (status === Image.Ready) canvas.loadImage(source)
     }
     // Off-screen canvas holding the screenshot pixels for exact sampling.

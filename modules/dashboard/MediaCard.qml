@@ -48,6 +48,7 @@ ColumnLayout {
             Image {
                 anchors.fill: parent
                 source: root.p?.trackArtUrl ?? ""
+                sourceSize: Qt.size(512, 512)   // a cover can be 3000 px
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 visible: status === Image.Ready

@@ -39,3 +39,26 @@ test("every IconImage has a size when it is created (no 0-size first load: 4.26)
     walk(root);
     assert.deepEqual(bad, []);
 });
+
+// audit 6 R5#P5: an Image without sourceSize decodes the whole file (an 8K wallpaper, a 3000 px album
+// cover) for a small item. Each Image sets sourceSize, or says in a "// full size:" comment why not
+// (the colour picker samples real pixels; a QR code must stay sharp).
+function imageBlocks(text) {
+    const out = [], re = /(^|[^A-Za-z.])Image\s*\{/g; let m;
+    while ((m = re.exec(text))) {
+        let depth = 0, i = text.indexOf("{", m.index);
+        for (; i < text.length; i++) { if (text[i] === "{") depth++; else if (text[i] === "}" && --depth === 0) break; }
+        out.push({ at: text.slice(0, m.index + m[1].length).split("\n").length, body: text.slice(m.index, i) });
+    }
+    return out;
+}
+test("every Image has a sourceSize (or says why it needs the full file)", () => {
+    const root = path.join(__dirname, ".."), bad = [];
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name);
+        if (e.isDirectory()) { if (!/node_modules|^\.|^temp$/.test(e.name)) walk(p); }
+        else if (p.endsWith(".qml")) for (const b of imageBlocks(fs.readFileSync(p, "utf8")))
+            if (!/\bsourceSize\b/.test(b.body) && !/\/\/ full size:/.test(b.body)) bad.push(`${path.relative(root, p)}:${b.at}`);
+        } };
+    walk(root);
+    assert.deepEqual(bad, []);
+});

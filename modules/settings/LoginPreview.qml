@@ -39,6 +39,7 @@ Rectangle {
         anchors.fill: parent
         visible: root.bgKind === "video"
         source: visible ? Thumbs.get(root.bgPath) : ""
+        sourceSize: Qt.size(640, 640)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
