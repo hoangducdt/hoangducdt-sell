@@ -210,3 +210,23 @@ test("install: a failed initramfs rebuild puts the previous theme back — files
         assert.equal(P.errorKind(16), "restoreFailed");
     } finally { fs.rmSync(tmp, { recursive: true }); }
 });
+
+// audit 6 R2#L1: the "built theme" check ran on the user's folder before the copy; what reaches the
+// root-owned copy (regular files only) can differ — a symlinked / swapped frame-0.png or script
+// passed the check, was left out of the copy, and an empty theme was made the default.
+test("install: the built-theme check is made again on the root-owned copy (exit 14)", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-ply4-"));
+    try {
+        const themes = path.join(tmp, "themes"), stage = path.join(tmp, "s", "hoangducdt-video"), log = path.join(tmp, "calls");
+        fs.mkdirSync(stage, { recursive: true });
+        fs.writeFileSync(path.join(tmp, "real.png"), "PNG");
+        fs.writeFileSync(path.join(stage, "hoangducdt-video.script"), "FPS = 10;\n");
+        fs.symlinkSync(path.join(tmp, "real.png"), path.join(stage, "frame-0.png"));
+        const fake = path.join(tmp, "setdef");
+        fs.writeFileSync(fake, `#!/bin/sh\necho "$*" >> "${log}"\n[ $# -eq 0 ] && { echo bgrt; exit 0; }\nexit 0\n`, { mode: 0o755 });
+        const r = spawnSync("bash", [path.join(root, "scripts/plymouth-video.sh"), "install", stage], { encoding: "utf8", env: { ...process.env, PLYMOUTH_THEMES_DIR: themes, PLYMOUTH_SET_DEFAULT: fake, PLYMOUTH_BOOT_DIR: path.join(tmp, "noboot") } });
+        assert.equal(r.status, 14, r.stderr);
+        assert.ok(!fs.existsSync(log) || !/-R/.test(fs.readFileSync(log, "utf8")), "no theme made the default");
+        assert.ok(!fs.existsSync(path.join(themes, "hoangducdt-video")));
+    } finally { fs.rmSync(tmp, { recursive: true }); }
+});

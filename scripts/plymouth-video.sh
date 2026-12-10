@@ -90,6 +90,9 @@ install)
     rm -rf -- "$src"
     trap 'rm -rf -- "$src"' EXIT   # (before the copy: one that fails half-way is removed too)
     copy_as_caller "$dir" "$src" || die 1 "build dir changed while copying, or holds something other than files and folders: $dir"
+    # checked again on the copy: the folder can change after the check above (a file swapped for a
+    # symlink / FIFO is left out of the copy) — an empty theme must not become the default
+    [ -f "$src/$THEME.script" ] && [ -f "$src/frame-0.png" ] || die 14 "not a built theme: $dir"
     # (sizes and files from the root-owned copy: only regular files count)
     bytes=$(find "$src" -maxdepth 1 -type f \( -name 'frame-[0-9]*.png' -o -name "$THEME.script" \) -exec cat -- {} + | wc -c)
     [ "$bytes" -le "$MAX_BYTES" ] || die 12 "frames too big: $bytes bytes"
