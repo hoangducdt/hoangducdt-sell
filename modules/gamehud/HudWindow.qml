@@ -4,6 +4,8 @@ import Quickshell.Wayland
 import Quickshell.Wayland._BackgroundEffect
 import qs.theme
 import qs.services
+import qs.config
+import "../../lib/gamehud.js" as H
 
 // The Game HUD (5.72, docs/5.72-game-hud.md): a click-through card on the Overlay layer — above
 // fullscreen games — sized to its content (not the whole screen), in the corner Settings picks, on
@@ -11,7 +13,7 @@ import qs.services
 PanelWindow {
     id: win
     readonly property var cfg: GameHud.cfg
-    screen: Quickshell.screens.find(s => s.name === (cfg.output || Niri.focusedOutput)) ?? Quickshell.screens[0]
+    screen: Quickshell.screens.find(s => s.name === H.outputFor(Config.portOf(cfg.output || ""), Quickshell.screens.map(x => x.name), Niri.focusedOutput)) ?? Quickshell.screens[0]
     visible: GameHud.visible
     color: "transparent"
     WlrLayershell.namespace: "sell-gamehud"

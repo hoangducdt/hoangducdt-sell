@@ -133,7 +133,8 @@ ColumnLayout {
         icon: "monitor"; title: I18n.tr("Màn hình")
         Segmented {
             options: [{ value: "", label: I18n.tr("Màn đang dùng") }].concat(Quickshell.screens.map(s => ({ value: s.name, label: s.name })))
-            value: page.cfg.output; onPicked: v => page.put("output", v)
+            // (saved by monitor key: the HUD follows the monitor to another port — audit 6 R3#M2)
+            value: page.cfg.output ? Config.portOf(page.cfg.output) : ""; onPicked: v => page.put("output", v ? Config.screenKey(v) : "")
         }
     }
 

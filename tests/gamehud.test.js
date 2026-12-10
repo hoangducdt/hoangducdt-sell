@@ -196,3 +196,19 @@ test("listenerNext: the socket listener's exit → what Settings says and when t
     assert.deepEqual(H.listenerNext(1, { delay: 4000 }), { state: "restarting", retryMs: 4000 });
     assert.deepEqual(H.listenerNext(1, { delay: -1 }), { state: "failed", retryMs: -1 });
 });
+
+// audit 6 R3#M2: the HUD's screen was saved by port; the monitor moved to another port (or the port
+// gone) → screens[0], not the screen the game is on. Saved by monitor key now, read back as its port;
+// not connected → the focused screen
+test("outputFor: the saved monitor's port; not connected → the focused screen", () => {
+    const H = require("../lib/gamehud.js");
+    const names = ["DP-1", "DP-3"];
+    assert.equal(H.outputFor("DP-3", names, "DP-1"), "DP-3");
+    assert.equal(H.outputFor("", names, "DP-1"), "DP-1");
+    assert.equal(H.outputFor("HDMI-A-2", names, "DP-3"), "DP-3", "saved screen not connected: the focused one");
+    assert.equal(H.outputFor("", names, ""), "DP-1", "nothing known: the first");
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/gamehud/HudWindow.qml"), "utf8");
+    assert.match(src, /H\.outputFor\(Config\.portOf\(cfg\.output \|\| ""\)/);
+    const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/pages/GameHudPage.qml"), "utf8");
+    assert.match(page, /page\.put\("output", v \? Config\.screenKey\(v\) : ""\)/);
+});
