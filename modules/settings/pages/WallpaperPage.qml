@@ -81,10 +81,14 @@ ColumnLayout {
             readonly property var kinds: ["fade", "wipe", "circle", "swipe", "blinds", "diagonal", "clock"]
             property string kind: parent.optValue === "random" ? "circle" : parent.optValue
             property real k: 0
-            // each loop starts again at 0: "random" picks another kind then (a handler of the item
-            // itself, not a ScriptAction — the animation outlived the page by a tick and ran it in a
-            // destroyed context: audit 6 R1#L1)
-            onKChanged: if (k === 0 && parent && parent.optValue === "random") kind = kinds[Math.floor(Math.random() * kinds.length)]
+            // a new loop (k drops back toward 0 — its first frame is already past 0): "random" picks
+            // another kind (a handler of the item itself, not a ScriptAction — the animation outlived
+            // the page by a tick and ran that in a destroyed context: audit 6 R1#L1)
+            property real lastK: 0
+            onKChanged: {
+                if (k < lastK && parent && parent.optValue === "random") kind = kinds[Math.floor(Math.random() * kinds.length)];
+                lastK = k;
+            }
             SequentialAnimation on k {
                 id: sweep
                 readonly property int sweepMs: 1400
