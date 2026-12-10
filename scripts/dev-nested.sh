@@ -8,6 +8,7 @@
 # Không gọi link.sh, không đụng ~/.config/quickshell. Gọi IPC / chụp / chuột ảo:
 #   eval "$(scripts/dev-nested.sh --env)"; qs ipc -p "$SELL_REPO/shell.qml" call shell state
 #   grim "$SELL_NESTED/shot.png"; "$SELL_NESTED/vinput" W H m X Y c t "chữ" k ctrl+a   (chuột + phím ảo, chỉ vào niri lồng)
+# Bus hệ thống giả (vd UPower giả của dev/upower-mock.py): SELL_NESTED_SYSTEM_BUS=unix:path=… (chỉ shell lồng dùng)
 # Tắt hẳn (niri lồng, D-Bus lồng và mọi portal nó gọi lên — chạy trong scope systemd riêng):
 #   scripts/dev-nested.sh --stop
 set -euo pipefail
@@ -92,6 +93,7 @@ cat > "$D/start.sh" <<SH
 #!/bin/sh
 echo "\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" > '$D/display'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
+${SELL_NESTED_SYSTEM_BUS:+export DBUS_SYSTEM_BUS_ADDRESS='$SELL_NESTED_SYSTEM_BUS'}
 # SELL_NESTED_LOG_RULES (dev/frame-log.sh nested): Qt logging rules for this shell only
 [ -n "\${SELL_NESTED_LOG_RULES:-}" ] && exec qs -p '$repo/shell.qml' --log-rules "\$SELL_NESTED_LOG_RULES"
 exec qs -p '$repo/shell.qml'
