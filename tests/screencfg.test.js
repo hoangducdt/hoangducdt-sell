@@ -173,10 +173,11 @@ test("toPorts/toKeys: a list of screens between monitor keys and the ports they 
     // perScreen maps (wallpaper.video.resolutionPerScreen): by port
     assert.deepEqual(S.mapToPorts({ [id]: 1080, "DP-3": 720 }, ids), { "DP-1": 1080, "DP-3": 720 });
 });
-test("mapToPorts: the monitor's entry wins over an old port entry", () => {
+test("mapToPorts: a port's own entry wins over the monitor's (the newer one: set while a twin was plugged in, audit 6 R3#H1)", () => {
     const ids = S.idsFromOutputs(OUTS), id = ids["DP-1"];
-    assert.deepEqual(S.mapToPorts({ "DP-1": 720, [id]: 1080 }, ids), { "DP-1": 1080 });
-    assert.deepEqual(S.mapToPorts({ [id]: 1080, "DP-1": 720 }, ids), { "DP-1": 1080 });
+    assert.deepEqual(S.mapToPorts({ "DP-1": 720, [id]: 1080 }, ids), { "DP-1": 720 });
+    assert.deepEqual(S.mapToPorts({ [id]: 1080, "DP-1": 720 }, ids), { "DP-1": 720 });
+    assert.deepEqual(S.mapToPorts({ [id]: 1080 }, ids), { "DP-1": 1080 });
 });
 
 test("screen windows read their monitor null-safe (a monitor unplugged: its ShellScreen is null before the window goes) (4.16 M#1, audit 3 R1#8/R1#16)", () => {
@@ -205,5 +206,20 @@ test("twin monitor plugged in: settings saved under the monitor id still apply (
     // a value set now, with the twin there, goes to that port and wins over the id entry
     const u2 = S.set(user, "bar", "DP-3", "position", "left", two);
     assert.equal(S.get(u2, "bar", "DP-3", "position", "top", two), "left");
-    assert.equal(S.get(u2, "bar", "DP-3", "position", "top", one), "bottom", "alone again: the monitor's own value");
+    // audit 6 R3#H1: alone again, the value the user set last stays (it was hidden by the older id entry)
+    assert.equal(S.get(u2, "bar", "DP-3", "position", "top", one), "left", "alone again: the value set last");
+    // and the next change made alone moves it under the monitor's id (the port entry's values win)
+    const u3 = S.set(u2, "bar", "DP-3", "thickness", 40, one);
+    assert.equal(S.get(u3, "bar", "DP-3", "position", "top", one), "left");
+    assert.equal(u3.bar.perScreen["DP-3"], undefined);
+});
+
+// audit 6 R3#H1 (b): a monitor turned off in niri is still listed by `niri msg outputs` — it is no twin
+test("idsFromOutputs: an output turned off (no logical / current mode) is not a twin", () => {
+    const mon = { make: "Maker", model: "View27", serial: "0x01010101", logical: { x: 0, y: 0 }, current_mode: 0 };
+    const ids = S.idsFromOutputs({ "DP-3": { name: "DP-3", ...mon }, "HDMI-A-1": { name: "HDMI-A-1", ...mon, logical: null, current_mode: null } });
+    assert.equal(S.screenKey(ids, "DP-3"), "Maker View27 0x01010101");
+    assert.equal(ids["HDMI-A-1"], undefined);
+    // outputs without those fields (older tests, other sources) still count
+    assert.equal(S.idsFromOutputs(OUTS)["DP-1"], "Maker WIDE34 0x0000A1B2");
 });
