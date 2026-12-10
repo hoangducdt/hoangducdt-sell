@@ -40,6 +40,11 @@ function build() {
                 for (const it of require("../lib/nirianim.js").EFFECT_SIDES) out.push({ page: label, icon, title: it.label, desc: it.desc, section });
                 continue;
             }
+            // the feature switches (GeneralPage, Chung → Tính năng): drawn from lib/features.js
+            if (/model: Features\.FEATURES/.test(l)) {
+                for (const f of require("../lib/features.js").FEATURES) out.push({ page: label, icon, title: f.label, desc: f.desc, section });
+                continue;
+            }
             const st = /SectionTitle \{ text: (?:I18n\.tr\()?"([^"]+)"/.exec(l);
             if (st) { section = st[1]; out.push({ page: label, icon, title: st[1], desc: "", section: "" }); continue; }
             const sub = /StyledText \{ text: (?:I18n\.tr\()?"([^"]+)"\)?; font\.weight: Font\.DemiBold/.exec(l);
