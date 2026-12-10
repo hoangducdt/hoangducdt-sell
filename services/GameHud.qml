@@ -51,10 +51,12 @@ Singleton {
 
     // the programs measured this session (Settings: one click to exclude one)
     property var seen: []
+    property bool live: false          // a source reported since the last tick found none (H.ticking)
     function ingest(line: string): void {
         const r = H.parseLine(line);
         if (!r) return;
         H.feed(sources, r, Date.now());   // in place: the Timer below reads it
+        live = true;
         const n = r.exe.toLowerCase();
         if (n && seen.indexOf(n) < 0) seen = seen.concat([n]).slice(-20);
     }
@@ -89,11 +91,12 @@ Singleton {
     // ── following the focused game ─────────────────────────────────────────────────────────────
     Timer {
         interval: root.cfg.periodMs
-        running: root.cfg.enabled
+        running: H.ticking({ enabled: root.cfg.enabled, live: root.live, visible: root.visible, forced: root.forced })
         repeat: true
         onTriggered: {
             const now = Date.now();
             root.sources = H.expire(root.sources, now);
+            root.live = Object.keys(root.sources).length > 0;
             const fpid = Niri.focusedWindow?.pid ?? 0;
             focusComm.path = fpid > 0 ? "/proc/" + fpid + "/comm" : "";
             if (fpid > 0) focusComm.reload();

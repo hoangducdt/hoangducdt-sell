@@ -220,3 +220,16 @@ test("gameHud.layerMode defaults to per-game", () => {
     assert.equal(H.settings({}).layerMode, "per-game");
     assert.equal(H.settings({ layerMode: "all" }).layerMode, "all");
 });
+
+// audit 6 R5#P3: the 500 ms follow-the-game Timer ran with no FPS source at all, and expire() made a
+// new object every tick (a change signal to every binding on `sources`).
+test("expire keeps the same object when nothing expired; ticking only while there is something to follow", () => {
+    const src = { a: { last: 1000 } };
+    assert.equal(H.expire(src, 1500), src);
+    assert.deepEqual(H.expire(src, 1000 + H.SILENT_MS + 1), {});
+    assert.equal(H.ticking({ enabled: false, live: true, visible: true, forced: true }), false);
+    assert.equal(H.ticking({ enabled: true, live: false, visible: false, forced: null }), false);
+    assert.equal(H.ticking({ enabled: true, live: true, visible: false, forced: null }), true);
+    assert.equal(H.ticking({ enabled: true, live: false, visible: true, forced: null }), true);
+    assert.equal(H.ticking({ enabled: true, live: false, visible: false, forced: false }), true);   // the hand "off" waits a tick to clear
+});
