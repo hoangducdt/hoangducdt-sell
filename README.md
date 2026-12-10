@@ -46,6 +46,9 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
   bạn), theme GTK/icon (bộ chính + bộ phụ)/con trỏ với ô xem trước thật, phông chữ, Plymouth, OSD,
   hot corner + điểm giữa cạnh, chụp/quay màn hình + ghi lại liên tục (lưu đoạn vừa qua), polkit, agent
   Bluetooth; giờ yên lặng (tự Không làm phiền theo khung giờ); laptop: đèn nền bàn phím, giới hạn sạc pin.
+- **Game HUD** (`Mod+Shift+F12`): bảng FPS + GPU/VRAM/CPU/RAM khi chơi game, FPS đo bằng Vulkan layer
+  riêng. Mặc định chỉ đo game có launch option `SELL_FPS=1 %command%`; Cài đặt → Game HUD → "Đo cho" →
+  "Mọi game" thì thêm `SELL_FPS=1` vào môi trường của niri (app mở sau đó; trừ danh sách loại trừ).
 - **Âm thanh hiệu ứng**: 5 bộ tự tạo (Êm, Pha lê, Gỗ, Retro, Bong bóng) có nghe thử, hoặc tệp riêng cho
   từng sự kiện.
 - **Bớt cho gọn**: Cài đặt → Chung → Tính năng tắt nguyên Trợ lý AI, Bảng điều khiển, Công cụ nhanh, Bảng phím

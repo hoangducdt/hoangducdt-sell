@@ -50,6 +50,10 @@ English and 中文.
   Plymouth, OSD, hot corners + edge midpoints, screenshots/recording + replay buffer (save the last
   seconds), polkit, Bluetooth agent; quiet hours (Do Not Disturb on a schedule); laptops: keyboard
   backlight, battery charge limit.
+- **Game HUD** (`Mod+Shift+F12`): an FPS + GPU/VRAM/CPU/RAM panel while gaming, FPS measured by its own
+  Vulkan layer. By default only games given the launch option `SELL_FPS=1 %command%` are measured;
+  Settings → Game HUD → "Measure" → "Every game" adds `SELL_FPS=1` to niri's environment (apps opened
+  after that; the exclusion list is skipped).
 - **Sound effects**: 5 built-in sets (Soft, Glass, Wood, Retro, Bubble) with preview, or your own file
   for each event.
 - **Keep it lean**: Settings → General → Features turns off the whole AI assistant, Dashboard, Quick tools and

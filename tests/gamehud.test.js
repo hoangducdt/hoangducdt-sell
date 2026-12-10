@@ -212,3 +212,11 @@ test("outputFor: the saved monitor's port; not connected → the focused screen"
     const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/pages/GameHudPage.qml"), "utf8");
     assert.match(page, /page\.put\("output", v \? Config\.screenKey\(v\) : ""\)/);
 });
+
+// audit 6 R4#F1: nothing goes into niri's environment (SELL_FPS=1 for every app) until the user
+// picks "every game" in Settings — the default measures only games given the launch option.
+test("gameHud.layerMode defaults to per-game", () => {
+    assert.equal(H.DEFAULTS.layerMode, "per-game");
+    assert.equal(H.settings({}).layerMode, "per-game");
+    assert.equal(H.settings({ layerMode: "all" }).layerMode, "all");
+});
