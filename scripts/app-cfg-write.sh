@@ -46,8 +46,9 @@ if [ -n "$expect" ]; then
     if [ -f "$target" ]; then cur="$(md5sum < "$target" | cut -d' ' -f1)"; else cur=none; fi
     [ "$cur" = "$expect" ] || { echo "conflict: file đã đổi từ lúc đọc" >&2; exit 3; }
 fi
-backup="$bdir/$kind-$(date +%Y%m%d-%H%M%S)-$$"
-[ -f "$target" ] && cp -p "$target" "$backup"
+backup=""
+# (no file yet: nothing to back up — "ok" alone, not a path that doesn't exist: audit 6 R1#L6)
+if [ -f "$target" ]; then backup="$bdir/$kind-$(date +%Y%m%d-%H%M%S)-$$"; cp -p "$target" "$backup"; fi
 # keep the newest 30 backups of this file
 ls -1t -- "$bdir/$kind-"* 2>/dev/null | tail -n +31 | while IFS= read -r old; do rm -f -- "$old"; done || true
 # whole or not at all: a temp file beside the real one (symlinks kept, the mode too), renamed over
@@ -57,4 +58,4 @@ tmp="$(mktemp "$(dirname "$real")/.$(basename "$real").XXXXXX")" || { echo "ghi 
 if ! { cat "$new" > "$tmp" && { [ ! -e "$real" ] || chmod --reference="$real" -- "$tmp"; } && mv -f -- "$tmp" "$real"; }; then
     rm -f -- "$tmp"; echo "ghi lỗi — tệp giữ nguyên" >&2; exit 1
 fi
-echo "ok ${backup}"
+echo "ok${backup:+ $backup}"
