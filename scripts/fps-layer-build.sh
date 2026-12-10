@@ -34,6 +34,12 @@ want=$(cat "$src" "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)
 if [ "$check" = 1 ]; then
     if [ ! -f "$prefix/x86_64/libsell_fps.so" ] || [ ! -f "$manifests/sell_fps.x86_64.json" ]; then echo missing; exit 2; fi
     if [ "$(cat "$prefix/VERSION" 2>/dev/null)" != "$want" ]; then echo stale; exit 1; fi
+    # every arch with a manifest needs its library (a 32-bit one left without: audit 6 R1#L5)
+    for m in "$manifests"/sell_fps.*.json; do
+        [ -e "$m" ] || continue
+        a=${m##*/sell_fps.}; a=${a%.json}
+        [ -f "$prefix/$a/libsell_fps.so" ] || { echo stale; exit 1; }
+    done
     echo ok; exit 0
 fi
 
@@ -44,6 +50,7 @@ fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+# shellcheck disable=SC2054  # the commas are the linker options themselves (-Wl,a,b), not separators
 flags=(-std=gnu11 -O2 -fPIC -shared -fvisibility=hidden -Wall -Wextra -pthread -Wl,--no-undefined -Wl,-z,defs)
 [ "${SELL_FPS_WERROR:-0}" = 1 ] && flags+=(-Werror)
 if ! "$cc" "${flags[@]}" -o "$tmp/x86_64.so" "$src" 2>"$tmp/err"; then
@@ -78,6 +85,18 @@ for a in "${archs[@]}"; do
 EOF
     install -m 0644 "$tmp/m.json" "$manifests/.sell_fps.$a.json.new"
     mv -f "$manifests/.sell_fps.$a.json.new" "$manifests/sell_fps.$a.json"
+done
+# an arch not built this time (cc -m32 stopped working): its old layer would stay loaded with an old
+# VERSION — removed with its manifest (audit 6 R1#L5)
+for m in "$manifests"/sell_fps.*.json; do
+    [ -e "$m" ] || continue
+    a=${m##*/sell_fps.}; a=${a%.json}
+    case " ${archs[*]} " in *" $a "*) ;; *) rm -f -- "$m"; rm -rf -- "${prefix:?}/$a" ;; esac
+done
+for d in "$prefix"/*/; do
+    [ -d "$d" ] || continue
+    a=$(basename "$d")
+    case " ${archs[*]} " in *" $a "*) ;; *) [ -f "$d/libsell_fps.so" ] && rm -rf -- "${d:?}" ;; esac
 done
 printf '%s\n' "$want" > "$prefix/.VERSION.new" && mv -f "$prefix/.VERSION.new" "$prefix/VERSION"
 echo "installed: ${archs[*]}"
