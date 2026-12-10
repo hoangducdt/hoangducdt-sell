@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=Hoàng Đức Sell
+Description=Login screen in the style of the Hoàng Đức Sell desktop shell
+Author=Hoàng Đức
+License=MIT
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

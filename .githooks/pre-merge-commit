@@ -1,0 +1,5 @@
+#!/bin/sh
+# git-guard (scripts/git-guard.js): commits carry the person's own identity, no Claude trailers.
+# The SessionStart hook (.claude/settings.json) points git at this folder (hooksPath).
+command -v node >/dev/null 2>&1 || { echo "[git-guard] node not found: refused (scripts/git-guard.js)" >&2; exit 1; }
+exec node "$(git rev-parse --show-toplevel)/scripts/git-guard.js" githook pre-merge-commit "$@"

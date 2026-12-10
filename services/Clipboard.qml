@@ -1,0 +1,168 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../lib/proc.js" as Proc
+import "../lib/clipboard.js" as C
+
+// Clipboard history via cliphist. Watchers store new text/images while the shell runs. The list is
+// read when the launcher opens (and on each copy while its clipboard view shows); image previews
+// are decoded only for that view, once each, and decoded files cliphist no longer has are removed.
+// A password manager's copy (marked sensitive by wl-paste) is never stored; pinned texts (5.57) are
+// kept by the shell in ~/.local/state/hoangducdt/clip-pins.json (0600) — lib/clipboard.js.
+Singleton {
+    id: root
+
+    property bool available: false
+    property var entries: [] // { line, id, preview, isImage }
+    property bool viewing: false        // the launcher's clipboard view is open (Launcher binds it)
+    property var decoded: ({})          // ids whose preview file was made this session
+    property var pins: []               // [{ text, at }] newest first (lib/clipboard.js)
+    readonly property string pinsFile: Paths.stateDir + "/clip-pins.json"
+
+    function copyText(text: string): void { Quickshell.execDetached(["wl-copy", "--", text]); }
+    // pin a history entry (text only): cliphist gives the whole text back, then it is kept here
+    function pin(entry: var): void {
+        if (!entry || entry.isImage || pinDecoder.running) return;
+        pinDecoder.line = entry.line;
+        pinDecoder.running = true;
+    }
+    function unpin(text: string): void { savePins(C.removePin(pins, text)); }
+    function savePins(list: var): void {
+        pins = list;
+        pinWriter.pending = C.serializePins(list);
+        if (pinWriter.running) pinWriter.again = true;
+        else pinWriter.running = true;
+    }
+
+    function refresh(): void {
+        if (available) lister.running = true;
+    }
+    function copy(entry: var): void {
+        Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "sh", entry.line]);
+    }
+    function remove(entry: var): void {
+        Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist delete', "sh", entry.line]);
+        entries = entries.filter(e => e.id !== entry.id);
+    }
+    function wipe(): void {
+        Quickshell.execDetached(["sh", "-c", 'cliphist wipe; rm -rf "$1"', "sh", Paths.cacheDir + "/clip"]);
+        entries = [];
+    }
+    // Decoded image file for previews (generated on demand).
+    function imageFile(entry: var): string {
+        return Paths.cacheDir + "/clip/" + entry.id + ".img";
+    }
+    function ensureImage(entry: var): void {
+        // Decode to a temp file then rename, so previews never see a half-written image.
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$2")"; test -s "$2" || { printf "%s" "$1" | cliphist decode > "$2.tmp.$$" && mv -f "$2.tmp.$$" "$2"; rm -f "$2.tmp.$$"; }', "sh", entry.line, imageFile(entry)]);
+    }
+
+    Process {
+        running: true
+        command: Proc.haveArgv(["cliphist", "wl-paste"])
+        stdout: StdioCollector { onStreamFinished: { const h = Proc.present(text); root.available = !!h["cliphist"] && !!h["wl-paste"]; } }
+    }
+
+    // the watchers are started again when one dies (compositor reset, wl-clipboard updated, OOM):
+    // else the history stopped silently until the next start (audit 3 R1#11)
+    // (from 3 s, doubling up to a minute: a wl-paste that dies at once doesn't respawn every 3 s for ever)
+    property var watchState: ({ fails: 0, since: 0 })
+    function watchDied(): void {
+        const r = Proc.restartPlan(watchState, Date.now(), { base: 3000, cap: 60000 });
+        watchState = { fails: r.fails, since: watchState.since };
+        relaunch.interval = r.delay;
+        relaunch.restart();
+    }
+    Process {
+        id: textWatch
+        running: root.available
+        command: Proc.guarded(C.watchCmd("text"))
+        onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
+        onExited: root.watchDied()
+    }
+    Process {
+        id: imageWatch
+        running: root.available
+        command: Proc.guarded(C.watchCmd("image"))
+        onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
+        onExited: root.watchDied()
+    }
+    Timer {
+        id: relaunch
+        interval: 3000
+        onTriggered: if (root.available) for (const p of [textWatch, imageWatch]) if (!p.running) p.running = true
+    }
+
+    // Refresh the list shortly after every clipboard change (after cliphist stored it) — only while
+    // the list is open (a wl-paste watching for nobody, all the time: audit 4 R5#P3)
+    Process {
+        id: changeWatch
+        running: root.available && root.viewing
+        command: Proc.guarded(["wl-paste", "--watch", "echo"])
+        stdout: SplitParser {
+            onRead: if (root.viewing) refreshLater.restart()
+        }
+    }
+    Timer {
+        id: refreshLater
+        interval: 400
+        onTriggered: root.refresh()
+    }
+
+    Process {
+        id: lister
+
+        command: Proc.run(["cliphist", "list"])
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.entries = text.split("\n").filter(l => l.includes("\t")).slice(0, 200).map(l => {
+                    const tab = l.indexOf("\t");
+                    const preview = l.slice(tab + 1);
+                    return { line: l, id: l.slice(0, tab), preview, isImage: /^\[\[ binary data .* (png|jpe?g|webp|gif|bmp)/i.test(preview) };
+                });
+                // previews only for the clipboard view, each image once (not from UI bindings)
+                if (root.viewing) {
+                    const d = Object.assign({}, root.decoded);
+                    for (const e of root.entries.filter(e => e.isImage && !d[e.id]).slice(0, 50)) { root.ensureImage(e); d[e.id] = true; }
+                    root.decoded = d;
+                }
+                // decoded files of entries cliphist has dropped
+                pruner.keep = root.entries.filter(e => e.isImage).map(e => e.id + ".img").join("\n") + "\n";
+                pruner.running = true;
+            }
+        }
+    }
+    FileView {
+        path: root.pinsFile
+        printErrors: false
+        onLoaded: root.pins = C.parsePins(text())
+    }
+    Process {
+        id: pinDecoder
+        property string line: ""
+        command: ["sh", "-c", 'printf "%s" "$1" | cliphist decode', "sh", line]
+        stdout: StdioCollector {
+            onStreamFinished: root.savePins(C.addPin(root.pins, text, Date.now()))
+        }
+    }
+    // written with umask 077 through a temp file (lib/clipboard.js writeCmd); a save asked while
+    // one runs is written right after it
+    Process {
+        id: pinWriter
+        property string pending: ""
+        property bool again: false
+        command: C.writeCmd(root.pinsFile)
+        stdinEnabled: true
+        onStarted: { write(pending); stdinEnabled = false; }
+        onExited: { stdinEnabled = true; if (again) { again = false; running = true; } }
+    }
+    Process {
+        id: pruner
+        property string keep: ""
+        command: ["sh", "-c", 'cd "$1" 2>/dev/null || exit 0; k=$(cat); for f in *.img; do [ -e "$f" ] || continue; printf "%s\n" "$k" | grep -qxF -- "$f" || rm -f -- "$f"; done', "sh", Paths.cacheDir + "/clip"]
+        stdinEnabled: true
+        onStarted: { write(keep); stdinEnabled = false; }
+        onExited: stdinEnabled = true
+    }
+}

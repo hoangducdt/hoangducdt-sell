@@ -1,0 +1,133 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const D = require("../lib/dock.js");
+
+const w = (id, app, ts, focused) => ({ id, app_id: app, is_focused: !!focused, focus_timestamp: { secs: ts, nanos: 0 } });
+
+test("pinned first (in order), then running apps by first appearance", () => {
+  const items = D.buildItems(["kitty", "firefox"], [w(1, "code", 5), w(2, "kitty", 3), w(3, "code", 9)]);
+  assert.deepEqual(items.map(i => i.appId), ["kitty", "firefox", "code"]);
+  assert.equal(items[0].pinned, true);
+  assert.equal(items[1].windows.length, 0);
+  assert.deepEqual(items[2].windows.map(x => x.id), [3, 1]); // most recent first
+});
+
+test("app id matching is case-insensitive and keeps pinned spelling", () => {
+  const items = D.buildItems(["org.gnome.Nautilus"], [w(1, "org.gnome.nautilus", 1)]);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].appId, "org.gnome.Nautilus");
+  assert.equal(items[0].windows.length, 1);
+});
+
+test("focused flag and windows without app_id", () => {
+  const items = D.buildItems([], [w(1, "a", 1, true), w(2, null, 2)]);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].focused, true);
+});
+
+test("pickWindow: most recent, or cycle when app already focused", () => {
+  const item = { windows: [w(3, "a", 9), w(1, "a", 5), w(2, "a", 1)] };
+  assert.equal(D.pickWindow(item, 99), 3);
+  assert.equal(D.pickWindow(item, 3), 1);
+  assert.equal(D.pickWindow(item, 2), 3);
+  assert.equal(D.pickWindow({ windows: [] }, 1), null);
+});
+
+test("togglePin adds or removes (case-insensitive)", () => {
+  assert.deepEqual(D.togglePin(["a"], "b"), ["a", "b"]);
+  assert.deepEqual(D.togglePin(["Org.X", "b"], "org.x"), ["b"]);
+});
+
+test("scopeWindows: all / output / workspace", () => {
+  const ws = [{ id: 1, output: "DP-1", is_active: true }, { id: 2, output: "DP-1", is_active: false }, { id: 3, output: "DP-3", is_active: true }];
+  const wins = [{ id: 10, app_id: "a", workspace_id: 1 }, { id: 11, app_id: "b", workspace_id: 2 }, { id: 12, app_id: "c", workspace_id: 3 }];
+  assert.deepEqual(D.scopeWindows(wins, ws, "all", "DP-1").map(w => w.id), [10, 11, 12]);
+  assert.deepEqual(D.scopeWindows(wins, ws, "output", "DP-1").map(w => w.id), [10, 11]);
+  assert.deepEqual(D.scopeWindows(wins, ws, "workspace", "DP-1").map(w => w.id), [10]);
+});
+
+test("buildItems with showRunning=false keeps only pinned apps", () => {
+  const items = D.buildItems(["kitty"], [{ id: 1, app_id: "kitty" }, { id: 2, app_id: "firefox" }], { showRunning: false });
+  assert.deepEqual(items.map(i => i.appId), ["kitty"]);
+  assert.equal(items[0].windows.length, 1);
+});
+
+test("dockEdge: the configured edge, moved to the opposite one when the bar is there", () => {
+  assert.equal(D.dockEdge("bottom", "top", true), "bottom");
+  assert.equal(D.dockEdge("left", "top", true), "left");
+  assert.equal(D.dockEdge("top", "top", true), "bottom");
+  assert.equal(D.dockEdge("right", "right", true), "left");
+  assert.equal(D.dockEdge("top", "top", false), "top");       // no bar: anywhere
+  assert.equal(D.dockEdge("nonsense", "top", true), "bottom");
+});
+
+test("dockLook: every bar-like style resolves to a shape", () => {
+  assert.deepEqual(D.STYLES, ["auto", "floating", "attached", "flat", "glass", "compact"]);
+  assert.equal(D.dockLook("auto", false).floating, true);
+  assert.equal(D.dockLook("auto", true).floating, false);
+  const f = D.dockLook("flat", false);
+  assert.equal(f.floating, false); assert.equal(f.square, true);
+  const g = D.dockLook("glass", false);
+  assert.equal(g.floating, true); assert.ok(g.border > 0.12);   // (its see-through is the shared transparency)
+  assert.ok(D.dockLook("compact", false).scale < 1);
+  assert.equal(D.dockLook("attached", false).floating, false);
+  assert.equal(D.dockLook("attached", false).square, false);
+  assert.equal(D.dockLook("weird", true).floating, false);   // unknown = auto
+});
+
+test("placeEdges: moving the bar or the dock onto the other's edge swaps them", () => {
+  assert.deepEqual(D.placeEdges("bar", "bottom", "top", "bottom"), { bar: "bottom", dock: "top" });
+  assert.deepEqual(D.placeEdges("dock", "top", "top", "bottom"), { bar: "bottom", dock: "top" });
+  assert.deepEqual(D.placeEdges("dock", "left", "top", "bottom"), { bar: "top", dock: "left" });
+  assert.deepEqual(D.placeEdges("bar", "right", "top", "left"), { bar: "right", dock: "left" });
+  assert.deepEqual(D.placeEdges("bar", "left", "top", "left"), { bar: "left", dock: "top" });
+});
+
+test("movePinned: drops a pinned app at a new index (clamped); unpinned apps are not moved", () => {
+  const p = ["a", "b", "c", "d"];
+  assert.deepEqual(D.movePinned(p, "a", 2), ["b", "c", "a", "d"]);
+  assert.deepEqual(D.movePinned(p, "d", 0), ["d", "a", "b", "c"]);
+  assert.deepEqual(D.movePinned(p, "b", 99), ["a", "c", "d", "b"]);
+  assert.deepEqual(D.movePinned(p, "c", -3), ["c", "a", "b", "d"]);
+  assert.deepEqual(D.movePinned(p, "x", 1), p);
+  assert.deepEqual(p, ["a", "b", "c", "d"]);   // not mutated
+});
+
+test("dropPinned: the dragged app lands in the slot under the pointer (slot = index before the move)", () => {
+  const p = ["a", "b", "c", "d"];
+  assert.deepEqual(D.dropPinned(p, "a", 3), ["b", "c", "a", "d"]);   // between c and d
+  assert.deepEqual(D.dropPinned(p, "a", 4), ["b", "c", "d", "a"]);   // the end
+  assert.deepEqual(D.dropPinned(p, "d", 0), ["d", "a", "b", "c"]);
+  assert.deepEqual(D.dropPinned(p, "b", 1), p);                       // its own slot
+  assert.deepEqual(D.dropPinned(p, "x", 1), p);
+});
+
+test("addPinned: appends a new app once; empty ids ignored", () => {
+  assert.deepEqual(D.addPinned(["a"], "b"), ["a", "b"]);
+  assert.deepEqual(D.addPinned(["a", "b"], "a"), ["a", "b"]);
+  assert.deepEqual(D.addPinned(null, "a"), ["a"]);
+  assert.deepEqual(D.addPinned(["a"], ""), ["a"]);
+});
+
+// 4.7 LOW (giám sát C): the space kept for a dock that doesn't hide = the dock as drawn
+// (icon × style scale + item padding 16 + 4) + the floating gap
+test("dockReserve follows the style scale and the floating gap", () => {
+  assert.equal(D.dockReserve(30, D.dockLook("attached", false), 8), 50);
+  assert.equal(D.dockReserve(30, D.dockLook("floating", false), 8), 58);
+  assert.equal(D.dockReserve(30, D.dockLook("compact", false), 8), 24 + 20 + 8);
+});
+test("dock look: no opacity of its own — one transparency for bar, dock and panels (user 2026-12-06)", () => {
+  for (const st of D.STYLES) assert.equal("opacity" in D.dockLook(st, false), false, st);
+  assert.equal(D.dockOpacity, undefined);
+  const dock = require("fs").readFileSync(require("path").join(__dirname, "../modules/dock/Dock.qml"), "utf8");
+  assert.match(dock, /fillColor: !win\.showBackground \? "transparent" : Theme\.frameColor/);
+});
+
+test("buildItems: a pinned app that isn't installed (no desktop entry) and has no window is left out — never a dead icon (audit 3 R4#11)", () => {
+    const D = require("../lib/dock.js");
+    const it = D.buildItems(["kitty", "firefox"], [], { installed: id => id === "kitty" });
+    assert.deepEqual(it.map(x => x.appId), ["kitty"]);
+    const run = D.buildItems(["firefox"], [{ id: 1, app_id: "firefox" }], { installed: () => false });
+    assert.deepEqual(run.map(x => x.appId), ["firefox"], "running: shown even without an entry");
+    assert.equal(D.buildItems(["x"], []).length, 1, "no check given: as before");
+});

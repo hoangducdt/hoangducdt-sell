@@ -1,0 +1,457 @@
+// scripts/git-guard.js: commits carry the person's own git identity, never Claude's unless allowed
+const test = require("node:test");
+const assert = require("node:assert");
+const G = require("../scripts/git-guard.js");
+
+test("placeholder identity: Claude, an anthropic.com address or nothing", () => {
+    assert.ok(G.isPlaceholder("Claude", "noreply@anthropic.com"));
+    assert.ok(G.isPlaceholder("Someone", "noreply@anthropic.com"));
+    assert.ok(G.isPlaceholder("claude", "x@example.org"));
+    assert.ok(G.isPlaceholder("", ""));
+    assert.ok(G.isPlaceholder("Hoàng", ""));
+    assert.ok(!G.isPlaceholder("Hoàng Đức", "123+hd@users.noreply.github.com"));
+    assert.ok(!G.isPlaceholder("Claudette", "c@example.org"));
+});
+
+test("which commands make a commit", () => {
+    assert.ok(G.isCommit('git commit -m "x"'));
+    assert.ok(G.isCommit("git -C /repo commit --amend --no-edit"));
+    assert.ok(G.isCommit("git add -A && git commit -F msg.txt"));
+    assert.ok(G.isCommit("cd x; git commit"));
+    assert.ok(!G.isCommit("git status"));
+    assert.ok(!G.isCommit("git log --grep commit"));
+    assert.ok(!G.isCommit("echo git commit is fine later"));
+});
+
+test("forbidden authorship in a command", () => {
+    assert.match(G.forbidden('git commit --author="Claude <noreply@anthropic.com>" -m x'), /--author/);
+    assert.match(G.forbidden("git -c user.name=X -c user.email=y commit -m x"), /-c user/);
+    assert.match(G.forbidden("GIT_AUTHOR_NAME=X git commit -m x"), /GIT_AUTHOR/);
+    assert.match(G.forbidden('git commit -m "x\n\nCo-Authored-By: Claude <noreply@anthropic.com>"'), /Co-Authored-By/);
+    assert.match(G.forbidden('git commit -m "x\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"'), /Generated with/);
+    assert.match(G.forbidden('git commit -m "x https://claude.ai/code/session_abc"'), /link phiên/);
+    assert.equal(G.forbidden('git commit -m "Sửa GPU: bớt vẽ lại"'), "");
+    assert.equal(G.forbidden("git status"), "");
+});
+
+test("pretool verdict: blocks a commit under the placeholder unless allowed", () => {
+    const claude = { name: "Claude", email: "noreply@anthropic.com", allow: false };
+    const me = { name: "Hoàng Đức", email: "1+hd@users.noreply.github.com", allow: false };
+    assert.match(G.verdict('git commit -m "x"', claude), /get_me|gh api user/);
+    assert.equal(G.verdict('git commit -m "x"', me), "");
+    assert.equal(G.verdict('git commit -m "x"', { ...claude, allow: true }), "");
+    assert.equal(G.verdict("git status", claude), "");
+    // a push that would send commits already made under the placeholder (the cloud case)
+    const pushing = { ...me, authors: [{ name: "Claude", email: "noreply@anthropic.com" }] };
+    assert.match(G.verdict("git push -u origin work", pushing), /reset-author/);
+    assert.equal(G.verdict("git push", { ...me, authors: [{ name: me.name, email: me.email }] }), "");
+    assert.equal(G.verdict("git push", { ...pushing, allow: true }), "");
+    // forbidden authorship is refused whoever is configured
+    assert.match(G.verdict("git commit --author=X -m x", me), /--author/);
+});
+
+test("identity from a GitHub user: noreply address keeps the person's email private", () => {
+    assert.deepStrictEqual(G.fromGithub({ login: "hd", id: 42, name: "Hoàng Đức" }),
+        { name: "Hoàng Đức", email: "42+hd@users.noreply.github.com" });
+    assert.deepStrictEqual(G.fromGithub({ login: "hd", id: 42, name: null }),
+        { name: "hd", email: "42+hd@users.noreply.github.com" });
+    assert.equal(G.fromGithub({ login: "", id: 1 }), null);
+    assert.equal(G.fromGithub(null), null);
+});
+
+test("both repos carry the same guard and hook settings", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const root = path.join(__dirname, "..");
+    const s = JSON.parse(fs.readFileSync(path.join(root, ".claude/settings.json"), "utf8"));
+    const cmds = JSON.stringify(s.hooks);
+    assert.match(cmds, /git-guard\.js\W+session/);
+    assert.match(cmds, /git-guard\.js\W+pretool/);
+    assert.equal(s.hooks.PreToolUse[0].matcher, "Bash");
+});
+
+// audit 3 R2#3/R3#1: wrappers, subshells, other commit-making subcommands, and the repo a command
+// really writes to (git -C <dir>, cd <dir> && …) — not just the hook's cwd
+test("commits hidden behind wrappers / subshells / other subcommands are seen", () => {
+    for (const c of ["bash -c 'git commit -m x'", 'sh -c "cd /r && git commit -m x"', "env git commit -m x",
+        "(git commit -m x)", "echo $(git commit -m x)", "sudo -u me git commit -m x", "FOO=1 env -u BAR git commit",
+        "timeout 30 git commit -m x", "nohup git commit -m x", "git merge --no-ff topic", "git revert HEAD",
+        "git cherry-pick abc", "git am p.patch", "git pull", "git rebase main", "git tag -a v1 -m x", "git commit-tree t -m x"])
+        assert.ok(G.isCommit(c), c);
+    for (const c of ["git status", "git log --grep commit", "echo git commit is fine later", "git tag -l", "git diff merge"])
+        assert.ok(!G.isCommit(c), c);
+    assert.ok(G.isPush("bash -c 'git push origin main'"));
+    assert.ok(G.isPush("env git -C ../other push"));
+});
+
+test("the target repo: git -C <dir> and cd <dir> before it, relative to cwd", () => {
+    const dirs = c => G.ops(c, "/w/sell").map(o => o.kind + " " + o.dir);
+    assert.deepEqual(dirs("git -C ../dot commit -m x"), ["commit /w/dot"]);
+    assert.deepEqual(dirs("cd ../dot && git add -A && git commit -m x"), ["commit /w/dot"]);
+    assert.deepEqual(dirs("cd /abs/r; git -C sub push"), ["push /abs/r/sub"]);
+    assert.deepEqual(dirs("git commit -m x"), ["commit /w/sell"]);
+    // verdict asks the identity of THAT repo
+    const ids = { "/w/sell": { name: "Hoàng Đức", email: "1+hd@users.noreply.github.com" }, "/w/dot": { name: "Claude", email: "noreply@anthropic.com" } };
+    const idFor = dir => ids[dir] || { name: "", email: "" };
+    assert.equal(G.verdict("git commit -m x", idFor, "/w/sell"), "");
+    assert.match(G.verdict("git -C ../dot commit -m x", idFor, "/w/sell"), /gh api user|get_me/);
+    assert.match(G.verdict("cd ../dot && git commit -m x", idFor, "/w/sell"), /\/w\/dot/);
+});
+
+test("~ is the home folder; pull --ff-only makes no commit", () => {
+    const home = process.env.HOME;
+    assert.deepEqual(G.ops("git -C ~/r commit -m x", "/w").map(o => o.dir), [home + "/r"]);
+    assert.deepEqual(G.ops("cd ~ && git commit", "/w").map(o => o.dir), [home]);
+    assert.deepEqual(G.ops("git -C ~/r pull -q --ff-only /src main", "/w"), []);
+    assert.ok(G.isCommit("git pull origin main"));
+});
+
+test("a here-document's body is data (a `cd` or `git commit` written there runs nothing)", () => {
+    const c = "python3 - <<'EOF'\nprint('cd /x && git commit -m y')\nEOF\ngit -C ../dot commit -m z";
+    assert.deepEqual(G.ops(c, "/w/sell").map(o => o.kind + " " + o.dir), ["commit /w/dot"]);
+    assert.deepEqual(G.ops("cat <<EOF > f\ngit commit\nEOF", "/w"), []);
+    assert.deepEqual(G.ops("cat <<-END | git commit -F -\n\tmsg\n\tEND", "/w").map(o => o.kind), ["commit"]);
+});
+
+// ── audit 4 R2#2: git's own hooks (.githooks) judge every commit, whatever the command looked like ──
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+const ROOT = path.join(__dirname, "..");
+const CLAUDE = ["Claude", "noreply" + "@anthropic.com"];
+// a scratch repo with this repo's hooks and git-guard.js, identity "Real", hooksPath set as SessionStart does
+function scratch() {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "gg-"));
+    const g = (...a) => spawnSync("git", ["-C", d, ...a], { encoding: "utf8", env: cleanEnv() });
+    g("init", "-q"); g("config", "user.name", "Real"); g("config", "user.email", "1+real@users.noreply.github.com");
+    fs.mkdirSync(path.join(d, "scripts"));
+    fs.copyFileSync(path.join(ROOT, "scripts/git-guard.js"), path.join(d, "scripts/git-guard.js"));
+    fs.cpSync(path.join(ROOT, ".githooks"), path.join(d, ".githooks"), { recursive: true });
+    assert.equal(G.ensureHooks(d), "");
+    assert.equal(g("config", "core.hooksPath").stdout.trim(), ".githooks");
+    return d;
+}
+function cleanEnv(extra) {
+    const e = { ...process.env, ...(extra || {}) };
+    for (const k of Object.keys(e)) if (/^GIT_(AUTHOR|COMMITTER)_|^GIT_CONFIG_/.test(k) && !(extra && k in extra)) delete e[k];
+    // (the machine's own git config stays out: a cloud machine signs every commit with Claude's key)
+    if (!(extra && "GIT_CONFIG_GLOBAL" in extra)) e.GIT_CONFIG_GLOBAL = "/dev/null";
+    if (!(extra && "GIT_CONFIG_SYSTEM" in extra)) e.GIT_CONFIG_SYSTEM = "/dev/null";
+    return e;
+}
+const sh = (d, script, env) => spawnSync("bash", ["-c", script], { cwd: d, encoding: "utf8", env: cleanEnv(env) });
+const commits = d => Number(spawnSync("git", ["-C", d, "rev-list", "--all", "--count"], { encoding: "utf8" }).stdout.trim() || 0);
+
+test("git hooks: a commit under Claude's identity is refused however it was set (env, -c, --author, alias, eval, a script, --config-env, GIT_CONFIG_*)", () => {
+    const d = scratch();
+    try {
+        const ways = [
+            [`git commit -q --allow-empty -m x`, { GIT_AUTHOR_NAME: CLAUDE[0], GIT_AUTHOR_EMAIL: CLAUDE[1] }],
+            [`git -c user.name=${CLAUDE[0]} -c 'user.email=${CLAUDE[1]}' commit -q --allow-empty -m x`],
+            [`git commit -q --allow-empty "--author=${CLAUDE[0]} <${CLAUDE[1]}>" -m x`],
+            [`git -c alias.k=commit -c user.email=${CLAUDE[1]} k -q --allow-empty -m x`],
+            [`g=git; eval "$g -c user.email=${CLAUDE[1]} commit -q --allow-empty -m x"`],
+            [`printf 'git -c user.email=${CLAUDE[1]} commit -q --allow-empty -m x' > c.sh; bash ./c.sh`],
+            [`E=${CLAUDE[1]} git --config-env=user.email=E commit -q --allow-empty -m x`],
+            [`git commit -q --allow-empty -m x`, { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "user.email", GIT_CONFIG_VALUE_0: CLAUDE[1] }],
+            [`git merge -q --no-ff --allow-unrelated-histories -m m side`, { GIT_COMMITTER_EMAIL: CLAUDE[1] }],
+        ];
+        sh(d, "git commit -q --allow-empty -m base && git branch side && git checkout -q side && git commit -q --allow-empty -m s && git checkout -q -");
+        const base = commits(d);
+        for (const [cmd, env] of ways) {
+            const r = sh(d, cmd, env);
+            assert.notEqual(r.status, 0, cmd);
+            assert.match(r.stderr, /git-guard/, cmd + "\n" + r.stderr);
+            assert.equal(commits(d), base, "no commit made: " + cmd);
+        }
+        assert.equal(sh(d, "git commit -q --allow-empty -m ok").status, 0, "the person's own identity commits");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("git hooks: Claude trailers in the message are refused; pre-push refuses a Claude commit or trailer to be sent", () => {
+    const d = scratch();
+    try {
+        const tr = "Co-Authored-By: " + CLAUDE[0] + " <" + CLAUDE[1] + ">";
+        let r = sh(d, `git commit -q --allow-empty -m "x" -m "${tr}"`);
+        assert.notEqual(r.status, 0); assert.match(r.stderr, /Co-Authored-By/);
+        assert.equal(sh(d, "git commit -q --allow-empty -m ok").status, 0);
+        const head = sh(d, "git rev-parse HEAD").stdout.trim(), zero = "0".repeat(40);
+        const push = stdin => spawnSync("node", [path.join(d, "scripts/git-guard.js"), "githook", "pre-push", "origin", "url"], { cwd: d, input: stdin, encoding: "utf8", env: cleanEnv() });
+        assert.equal(push(`refs/heads/main ${head} refs/heads/main ${zero}\n`).status, 0, "own commits go");
+        // a commit made under Claude's identity without the hooks (plumbing): stopped at push
+        const tree = sh(d, "git write-tree").stdout.trim();
+        const bad = spawnSync("git", ["-C", d, "commit-tree", tree, "-p", head, "-m", "y"], { encoding: "utf8", env: cleanEnv({ GIT_AUTHOR_NAME: CLAUDE[0], GIT_AUTHOR_EMAIL: CLAUDE[1] }) }).stdout.trim();
+        r = push(`refs/heads/main ${bad} refs/heads/main ${zero}\n`);
+        assert.equal(r.status, 1); assert.match(r.stderr, /đứng tên "Claude/);
+        const trl = spawnSync("git", ["-C", d, "commit-tree", tree, "-p", head, "-m", "z\n\n" + tr], { encoding: "utf8", env: cleanEnv() }).stdout.trim();
+        r = push(`refs/heads/main ${trl} refs/heads/main ${head}\n`);
+        assert.equal(r.status, 1); assert.match(r.stderr, /Co-Authored-By/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 6 R2#L3: an annotated tag carries its own tagger + message — pre-push only read commits, so a
+// tag made under Claude's identity (or with a Claude trailer) went out.
+test("pre-push: an annotated tag's tagger and message are checked like a commit's (audit 6 R2#L3)", () => {
+    const d = scratch();
+    try {
+        assert.equal(sh(d, "git commit -q --allow-empty -m ok").status, 0);
+        const zero = "0".repeat(40);
+        const push = (ref, sha) => spawnSync("node", [path.join(d, "scripts/git-guard.js"), "githook", "pre-push", "origin", "url"], { cwd: d, input: `${ref} ${sha} ${ref} ${zero}\n`, encoding: "utf8", env: cleanEnv() });
+        const tag = (name, env, msg) => {
+            const r = spawnSync("git", ["-C", d, "tag", "-a", name, "-m", msg], { encoding: "utf8", env: cleanEnv(env) });
+            assert.equal(r.status, 0, r.stderr);
+            return sh(d, "git rev-parse refs/tags/" + name).stdout.trim();
+        };
+        assert.equal(push("refs/tags/v1", tag("v1", {}, "v1")).status, 0, "own tag goes");
+        let r = push("refs/tags/v2", tag("v2", { GIT_COMMITTER_NAME: CLAUDE[0], GIT_COMMITTER_EMAIL: CLAUDE[1] }, "v2"));
+        assert.equal(r.status, 1); assert.match(r.stderr, /Tag .*đứng tên "Claude/);
+        r = push("refs/tags/v3", tag("v3", {}, "v3\n\nCo-Authored-By: " + CLAUDE[0] + " <" + CLAUDE[1] + ">"));
+        assert.equal(r.status, 1); assert.match(r.stderr, /Co-Authored-By/);
+        r = push("refs/tags/v4", tag("v4", { GIT_COMMITTER_EMAIL: "real.person@example.org" }, "v4"));
+        assert.equal(r.status, 1); assert.match(r.stderr, /noreply/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("PreToolUse: switching the hooks off is refused; reading trailers or a repo it can't resolve is not", () => {
+    for (const c of ["git commit --no-verify -m x", "git push --no-verify", "git commit -n -m x", "git -c core.hooksPath=/dev/null commit -m x",
+        "git config core.hooksPath /tmp/h", "git config --unset core.hooksPath", "GIT_CONFIG_COUNT=1 git commit -m x", "git --config-env=user.email=E commit"])
+        assert.notEqual(G.forbidden(c), "", c);
+    for (const c of ["git log --format=%B | grep -i 'Co-Authored-By: Claude'", "git config --get core.hooksPath",
+        "echo 'the SessionStart hook sets core.hooksPath = .githooks'", "git commit -m 'fix -n flag parsing' -q", "git commit -nothing",
+        'git commit -m "refuse --no-verify"', "git commit -q -F - <<EOF\nrefuse --no-verify and core.hooksPath changes\nEOF"])
+        assert.equal(G.forbidden(c), c === "git commit -nothing" ? G.forbidden(c) : "", c);
+    // `cd $r` (a variable the hook can't resolve): left to git's own hooks, not a placeholder identity
+    const idFor = dir => (dir.includes("$") ? { name: "", email: "", unknown: true } : { name: "Real", email: "1+r@users.noreply.github.com" });
+    assert.equal(G.verdict('for r in a b; do (cd $r && git commit -m x); done', idFor, "/w"), "");
+    assert.deepEqual(G.ops("eval git commit -m x", "/w").map(o => o.kind), ["commit"]);
+    assert.deepEqual(G.ops("pushd /w/dot && git commit -m x", "/w").map(o => o.dir), ["/w/dot"]);
+});
+
+// audit 5 R2#4: PR bodies opened from a cloud project carried "Generated by Claude Code", a project
+// thread link and "Requested by **<real name>**" — the filter knew only "Generated with" and /session.
+const GEN = "Generated " + "by [Claude Code](https://claude.ai/code)";
+const THREAD = "[project thread](https://claude.ai/code/" + "project/chan_x?thread=cmsg_y)";
+const REQ = "_Requested " + "by **Some Person**";
+test("Claude attribution in a message: every form seen on GitHub is refused (audit 5 R2#4)", () => {
+    for (const t of [GEN, THREAD, REQ, "Generated with Claude Code"]) assert.notEqual(G.badMessage("fix\n\n" + t), "", t);
+    assert.equal(G.badMessage("fix the thread list\n\nrequested in the issue"), "");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "gg-body-")), f = path.join(d, "body.md");
+    try {
+        fs.writeFileSync(f, "Summary\n\n" + GEN + "\n");
+        for (const c of [`gh pr create --title t --body-file ${f}`, `gh pr edit 2 -F ${f}`, `git commit -q -F ${f}`, `gh issue create --body-file=${f}`])
+            assert.notEqual(G.forbidden(c), "", c);
+        fs.writeFileSync(f, "Summary\n");
+        assert.equal(G.forbidden(`gh pr create --title t --body-file ${f}`), "");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    // the GitHub MCP tools write PR / issue text too (the hook matcher covers them)
+    const mcp = input => spawnSync("node", [path.join(ROOT, "scripts/git-guard.js"), "pretool"], { input: JSON.stringify(input), encoding: "utf8", env: cleanEnv() });
+    assert.equal(mcp({ tool_name: "mcp__github__create_pull_request", tool_input: { title: "t", body: "x\n\n" + GEN } }).status, 2);
+    assert.equal(mcp({ tool_name: "mcp__github__create_pull_request", tool_input: { title: "t", body: "x" } }).status, 0);
+    const s = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude/settings.json"), "utf8"));
+    assert.ok(s.hooks.PreToolUse.some(h => new RegExp(h.matcher).test("mcp__claude_ai_github__update_pull_request")), "MCP GitHub tools matched");
+});
+
+// audit 5 R2#3: commits from cloud sessions / web merges brought the person's real email back into the
+// public history — the guard refused only Claude's placeholder. Now an address other than GitHub's
+// noreply one is refused too, unless the person allows it (git config gitguard.allowEmail true).
+test("a personal email is refused at commit and push unless allowed (audit 5 R2#3)", () => {
+    const real = { name: "Real", email: "real.person@example.org", allow: false };
+    assert.match(G.verdict('git commit -m "x"', real), /noreply/);
+    assert.equal(G.verdict('git commit -m "x"', { ...real, allowEmail: true }), "");
+    assert.equal(G.verdict('git commit -m "x"', { ...real, email: "1+real@users.noreply.github.com" }), "");
+    assert.match(G.verdict("git push", { name: "Real", email: "1+real@users.noreply.github.com", authors: [{ name: "Real", email: real.email }] }), /noreply/);
+    const d = scratch();
+    try {
+        let r = sh(d, "git commit -q --allow-empty -m x", { GIT_AUTHOR_EMAIL: real.email });
+        assert.notEqual(r.status, 0); assert.match(r.stderr, /noreply/);
+        sh(d, "git config gitguard.allowEmail true");
+        assert.equal(sh(d, "git commit -q --allow-empty -m x", { GIT_AUTHOR_EMAIL: real.email }).status, 0);
+        sh(d, "git config --unset gitguard.allowEmail");
+        const head = sh(d, "git rev-parse HEAD").stdout.trim(), zero = "0".repeat(40);
+        r = spawnSync("node", [path.join(d, "scripts/git-guard.js"), "githook", "pre-push", "origin", "url"], { cwd: d, input: `refs/heads/main ${head} refs/heads/main ${zero}\n`, encoding: "utf8", env: cleanEnv() });
+        assert.equal(r.status, 1); assert.match(r.stderr, /noreply/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 5 R3#9: without node every Bash command was refused (exit 2), `ls` included — only commands
+// that may touch git are refused now (git's own hooks still need node and fail closed at commit).
+test("no node on the machine: only git / gh commands are refused by the hook (audit 5 R3#9)", () => {
+    const s = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude/settings.json"), "utf8"));
+    const cmd = s.hooks.PreToolUse.find(h => h.matcher === "Bash").hooks[0].command;
+    const bin = fs.mkdtempSync(path.join(os.tmpdir(), "gg-nonode-"));
+    try {
+        for (const t of ["sh", "grep", "printf"]) { const w = spawnSync("sh", ["-c", "command -v " + t], { encoding: "utf8" }).stdout.trim(); fs.symlinkSync(w, path.join(bin, t)); }
+        const run = c => spawnSync("/bin/sh", ["-c", cmd], { input: JSON.stringify({ tool_input: { command: c } }), encoding: "utf8", env: { PATH: bin, CLAUDE_PROJECT_DIR: ROOT } }).status;
+        assert.equal(run("ls -la"), 0);
+        assert.equal(run("git commit -m x"), 2);
+        assert.equal(run("cd /x && gh pr list"), 2);
+    } finally { fs.rmSync(bin, { recursive: true, force: true }); }
+});
+
+// audit 5 R2#7: revert / cherry-pick / am / rebase / commit-tree + update-ref run none of the four
+// hooks — a commit under Claude's identity landed on a branch. reference-transaction sees every ref
+// update; PreToolUse also refuses self-allowing and taking the hooks away, and follows GIT_DIR= /
+// env -C / a variable set earlier in the line to the repo a command writes to.
+test("git hooks: every way of putting a Claude commit on a branch is refused (reference-transaction, audit 5 R2#7)", () => {
+    const d = scratch();
+    try {
+        const g = s => sh(d, s);
+        g("echo b > b.txt && git add b.txt && git commit -q -m base && echo r > r.txt && git add r.txt && git commit -q -m real && git format-patch -q -1 -o p && git branch side && git reset -q --hard HEAD~1");
+        const base = g("git rev-parse HEAD").stdout.trim(), side = g("git rev-parse side").stdout.trim();
+        const main = g("git branch --show-current").stdout.trim();
+        g(`git config user.name ${CLAUDE[0]} && git config user.email ${CLAUDE[1]}`);
+        for (const cmd of [`git cherry-pick ${side}`, "git revert --no-edit HEAD", "git am -q p/*.patch",
+            `git checkout -q side && git rebase -q --force-rebase ${base}`,
+            `c=$(git commit-tree -m ct "HEAD^{tree}" -p HEAD) && git update-ref refs/heads/${main} "$c"`]) {
+            const r = g(cmd);
+            g(`git am --abort; git rebase --abort; git cherry-pick --abort; git checkout -q -f ${main}`);
+            assert.match(r.stderr, /git-guard/, cmd + "\n" + r.stderr);
+            assert.equal(g("git rev-parse HEAD").stdout.trim(), base, "HEAD unchanged: " + cmd);
+            assert.equal(g("git rev-parse side").stdout.trim(), side, "side unchanged: " + cmd);
+        }
+        // a commit made elsewhere under Claude's identity, put on a branch here by update-ref
+        g("git config user.name Real && git config user.email 1+real@users.noreply.github.com");
+        const c = spawnSync("git", ["-C", d, "commit-tree", "-m", "ct", base + "^{tree}", "-p", base], { encoding: "utf8", env: cleanEnv({ GIT_AUTHOR_NAME: CLAUDE[0], GIT_AUTHOR_EMAIL: CLAUDE[1], GIT_COMMITTER_NAME: CLAUDE[0], GIT_COMMITTER_EMAIL: CLAUDE[1] }) }).stdout.trim();
+        assert.notEqual(g(`git update-ref refs/heads/x ${c}`).status, 0, "update-ref to a Claude commit");
+        // the person's own identity: all of these go through
+        for (const cmd of [`git cherry-pick ${side}`, "git revert --no-edit HEAD", `git checkout -q side && git rebase -q --force-rebase ${base} && git checkout -q ${main}`])
+            assert.equal(g(cmd).status, 0, cmd);
+        // commits of other people fetched from elsewhere (their own address) are not "made here"
+        const o = fs.mkdtempSync(path.join(os.tmpdir(), "gg-other-"));
+        try {
+            spawnSync("git", ["clone", "-q", d, o], { env: cleanEnv() });
+            spawnSync("git", ["-C", o, "commit", "-q", "--allow-empty", "-m", "theirs"], { env: cleanEnv({ GIT_AUTHOR_NAME: "Other", GIT_AUTHOR_EMAIL: "other@example.org", GIT_COMMITTER_NAME: "Other", GIT_COMMITTER_EMAIL: "other@example.org" }) });
+            assert.equal(g(`git pull -q --ff-only ${o} ${main}`).status, 0, "pull of another person's commit");
+        } finally { fs.rmSync(o, { recursive: true, force: true }); }
+        // allowed by the person: a Claude commit goes
+        g(`git config gitguard.allowClaudeAuthor true && git config user.name ${CLAUDE[0]} && git config user.email ${CLAUDE[1]}`);
+        assert.equal(g("git commit -q --allow-empty -m allowed && git update-ref refs/heads/y HEAD").status, 0, "allowed");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("PreToolUse: allowing Claude / a personal email and taking the hooks away are refused (audit 5 R2#7)", () => {
+    for (const c of ["git config gitguard.allowClaudeAuthor true", "git config --local gitguard.allowEmail true",
+        "git -C ../dot config gitguard.allowclaudeauthor yes", "git config --remove-section core", "git config --rename-section core x",
+        "rm -rf .githooks", "rm .githooks/pre-commit", "chmod -x .githooks/pre-commit", "mv scripts/git-guard.js /tmp/x",
+        "echo exit 0 > .githooks/pre-push", "sed -i 1d .githooks/pre-commit", "truncate -s0 scripts/git-guard.js", "unlink .githooks/commit-msg",
+        "cd .githooks && rm pre-commit", "printf x >> ../dot/.githooks/reference-transaction", "rm -f .git/config",
+        "bash -c 'rm -rf .githooks'", "git rm -r -q .githooks", "git -C ../dot mv scripts/git-guard.js x.js", "git checkout HEAD~3 -- .githooks/pre-push", "sh -c 'git config gitguard.allowEmail true'"])
+        assert.notEqual(G.forbidden(c), "", c);
+    for (const c of ["git config --get gitguard.allowClaudeAuthor", "git config --unset gitguard.allowEmail", "cat .githooks/pre-commit",
+        "ls -la .githooks", "cp .githooks/pre-push ../dot/.githooks/", "node scripts/git-guard.js pretool", "grep -n x scripts/git-guard.js",
+        "git diff -- .githooks", "git add .githooks/reference-transaction", "git checkout main", "echo 'rm -rf .githooks is refused'",
+        "git commit -q -m 'x' -m 'người dùng tự chạy `git config gitguard.allowClaudeAuthor true`'", "diff .githooks/pre-push ../dot/.githooks/pre-push"])
+        assert.equal(G.forbidden(c), "", c);
+});
+
+test("the target repo: GIT_DIR=, env -C, a variable set earlier in the line, $HOME (audit 5 R2#7)", () => {
+    const dirs = c => G.ops(c, "/w/sell").map(o => o.kind + " " + o.dir);
+    assert.deepEqual(dirs("GIT_DIR=/b/.git git commit -m x"), ["commit /b/.git"]);
+    assert.deepEqual(dirs("git --work-tree=/b --git-dir=/b/.git commit -m x"), ["commit /b/.git"]);
+    assert.deepEqual(dirs("env -C /b git commit -m x"), ["commit /b"]);
+    assert.deepEqual(dirs("env --chdir=/b git commit -m x"), ["commit /b"]);
+    assert.deepEqual(dirs("D=/b; cd $D && git commit -m x"), ["commit /b"]);
+    assert.deepEqual(dirs('D=/b; git -C "${D}/r" commit -m x'), ["commit /b/r"]);
+    assert.deepEqual(dirs("cd $HOME/r && git commit -m x"), ["commit " + path.join(process.env.HOME, "r")]);
+    assert.deepEqual(dirs("cd $NOPE_UNSET_X && git commit -m x").map(s => s.includes("$")), [true]);
+});
+
+// A cloud session's machine signs every commit with Claude's own SSH key (commit.gpgsign true,
+// user.signingkey under /home/claude/, gpg.ssh.program /tmp/code-sign): a commit carrying that
+// signature is Claude's, whoever it is "by". SessionStart turns signing off in the repo; the
+// git hooks refuse a commit signed that way; Claude does not change signing settings (2026-12-09).
+test("Claude's signing key: recognised by its path / program, not a person's own key", () => {
+    assert.equal(G.isCloudSigning({ key: "/home/claude/.ssh/commit_signing_key.pub", program: "/tmp/code-sign" }), true);
+    assert.equal(G.isCloudSigning({ key: "/x/home/claude/.ssh/id.pub", program: "" }), true);
+    assert.equal(G.isCloudSigning({ key: "", program: "/tmp/code-sign" }), true);
+    assert.equal(G.isCloudSigning({ key: "~/.ssh/id_ed25519.pub", program: "" }), false);
+    assert.equal(G.isCloudSigning({ key: "ABCDEF0123456789", program: "/usr/bin/gpg" }), false);
+    assert.equal(G.isCloudSigning({}), false);
+});
+
+test("PreToolUse: Claude does not change commit signing (gpgsign, signing key, program)", () => {
+    for (const c of ["git config commit.gpgsign true", "git config --global commit.gpgsign true", "git config user.signingkey /k.pub",
+        "git config gpg.ssh.program /tmp/code-sign", "git config gpg.format ssh", "git -c commit.gpgsign=true commit -m x", "git config tag.gpgsign true"])
+        assert.match(G.forbidden(c), /ký|sign/i, c);
+    for (const c of ["git config --get commit.gpgsign", "git config --show-origin --get-regexp gpg", "git log --show-signature"])
+        assert.equal(G.forbidden(c), "", c);
+});
+
+function cloudSigner(d) {
+    const home = path.join(d, ".fake", "home", "claude", ".ssh");
+    fs.mkdirSync(home, { recursive: true });
+    fs.writeFileSync(path.join(home, "commit_signing_key.pub"), "");
+    const prog = path.join(d, ".fake", "code-sign");
+    fs.writeFileSync(prog, '#!/bin/sh\nfor a; do f=$a; done\nprintf -- "-----BEGIN SSH SIGNATURE-----\\nU1NIU0lH\\n-----END SSH SIGNATURE-----\\n" > "$f.sig"\n', { mode: 0o755 });
+    return { key: path.join(home, "commit_signing_key.pub"), prog };
+}
+
+test("git hooks: a commit signed with Claude's key is refused; SessionStart turns that signing off", () => {
+    const d = scratch();
+    const saved = [process.env.GIT_CONFIG_GLOBAL, process.env.GIT_CONFIG_SYSTEM];
+    process.env.GIT_CONFIG_GLOBAL = process.env.GIT_CONFIG_SYSTEM = "/dev/null";   // (G.* in-process: not the machine's config)
+    try {
+        const g = s => sh(d, s);
+        fs.writeFileSync(path.join(d, ".git", "info", "exclude"), ".fake/\n");
+        const s = cloudSigner(d);
+        g(`git config gpg.format ssh && git config gpg.ssh.program ${s.prog} && git config user.signingkey ${s.key} && git config commit.gpgsign true`);
+        const r = g("git commit -q --allow-empty -m signed");
+        assert.notEqual(r.status, 0, "signed by Claude's key: " + r.stderr);
+        assert.match(r.stderr, /git-guard/);
+        assert.equal(commits(d), 0);
+        // explicit -S with signing off in config: still refused
+        g("git config commit.gpgsign false");
+        assert.notEqual(g("git commit -q -S --allow-empty -m s2").status, 0, "-S");
+        assert.equal(g("git commit -q --allow-empty -m plain").status, 0, "unsigned goes");
+        // SessionStart: signing on again → turned off in the repo (the machine's global config untouched)
+        g("git config commit.gpgsign true && git config tag.gpgsign true");
+        assert.equal(G.ensureNoCloudSign(d) !== "", true);
+        assert.equal(g("git config --local --type=bool commit.gpgsign").stdout.trim(), "false");
+        assert.equal(g("git config --local --type=bool tag.gpgsign").stdout.trim(), "false");
+        assert.equal(g("git commit -q --allow-empty -m after").status, 0, "after SessionStart");
+        assert.equal(G.ensureNoCloudSign(d), "", "second run: nothing to do");
+        // a person's own key: left alone
+        g("git config --unset gpg.ssh.program && git config user.signingkey ~/.ssh/id_ed25519.pub && git config commit.gpgsign true");
+        assert.equal(G.ensureNoCloudSign(d), "");
+        assert.equal(g("git config --local --type=bool commit.gpgsign").stdout.trim(), "true");
+    } finally {
+        for (const [k, v] of [["GIT_CONFIG_GLOBAL", saved[0]], ["GIT_CONFIG_SYSTEM", saved[1]]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+        fs.rmSync(d, { recursive: true, force: true });
+    }
+});
+
+// audit 6 R2#M3: the second layer (.githooks, core.hooksPath) switched off by commands layer 1 let through
+test("forbidden / hooksTouched: cp / install / rsync onto a hook, an interpreter writing one, include.path, config unset", () => {
+    for (const cmd of ["cp /dev/null .githooks/pre-commit", "install -m 755 x .githooks/pre-push", "rsync -a x/ .githooks/",
+                       "cp x .git/config", `python3 -c "open('.githooks/pre-commit','w').write('')"`, "node -e \"require('fs').writeFileSync('.git/config','')\""])
+        assert.notEqual(G.hooksTouched(cmd), "", cmd);
+    assert.equal(G.hooksTouched("cp .githooks/pre-commit /tmp/x"), "", "copying one out is fine");
+    for (const cmd of ["git config include.path /tmp/x", "git config --add include.path ../x", "git config includeIf.gitdir:~/.path /tmp/x",
+                       "git config unset core.hooksPath", "git config --local unset core.hooksPath"])
+        assert.notEqual(G.forbidden(cmd), "", cmd);
+    assert.equal(G.forbidden("git config --get include.path"), "");
+});
+test("pretool: core.hooksPath set elsewhere (e.g. the machine's /etc/gitconfig) → a git command is refused, not only warned", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "gg-hp-"));
+    try {
+        spawnSync("git", ["init", "-q", d]); fs.mkdirSync(path.join(d, ".githooks"));
+        spawnSync("git", ["-C", d, "config", "core.hooksPath", "/dev/null"]);
+        const r = spawnSync("node", [path.join(__dirname, "../scripts/git-guard.js"), "pretool"], { encoding: "utf8",
+            input: JSON.stringify({ tool_name: "Bash", tool_input: { command: "git commit --allow-empty -m x" }, cwd: d }) });
+        assert.equal(r.status, 2, r.stderr);
+        assert.match(r.stderr, /core\.hooksPath/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 6 R2#M4: a PR / release / comment body from a file or stdin other than --body-file got past
+test("forbidden: a Claude signature in a body handed over by @file, --input, --notes-file, $var or stdin", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "gg-body-")), f = path.join(d, "body.md");
+    // (the signature built in pieces: written whole here, this file itself would be refused by the hook)
+    fs.writeFileSync(f, "Fix\n\n🤖 " + "Generated" + " with [Claude Code](https://claude.com/claude-code)\n");
+    try {
+        for (const cmd of [`gh api repos/o/r/issues/1/comments -F body=@${f}`, `gh api repos/o/r/issues/1/comments --field body=@${f}`,
+                           `gh api repos/o/r/pulls --input ${f}`, `gh release create v1 --notes-file ${f}`, `gh release create v1 --notes-file=${f}`,
+                           `F=${f}; gh pr create --body-file "$F"`, `cat ${f} | gh pr create -F -`, `gh pr create --body-file - < ${f}`])
+            assert.notEqual(G.forbidden(cmd), "", cmd);
+        assert.equal(G.forbidden(`gh api repos/o/r/issues -F title=x -F body=@/nonexistent`), "");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

@@ -1,0 +1,9 @@
+.superpowers/
+node_modules/
+temp/
+__pycache__/
+*.pyc
+
+# Ghi chú riêng của máy / người (CLAUDE.md mục C.6)
+CLAUDE.local.md
+*.log

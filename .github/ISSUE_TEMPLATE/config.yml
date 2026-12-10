@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem / Lỗi bảo mật / 安全问题
+    url: https://github.com/hoangducdt/hoangducdt-sell/security/policy
+    about: Report it privately (SECURITY.md), not as a public issue.

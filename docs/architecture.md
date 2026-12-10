@@ -1,0 +1,111 @@
+<div align="right">
+  <a href="architecture.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="architecture.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="architecture.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
+# Kiến trúc — Hoàng Đức Sell
+
+Bản đồ để tìm file: tra sơ đồ này trước, chỉ mở đúng thư mục/file cần thiết (không quét cả repo).
+Repo song song: `../hoangducdt-dot` (bộ cài + dotfiles, cài shell này qua module `20-sell.sh`).
+
+## Sơ đồ 1 — Cấu trúc & module chính
+
+```mermaid
+mindmap
+  root((hoangducdt-sell))
+    shell.qml
+      ShellRoot nạp mọi panel
+      IPC qs ipc call
+    modules/
+      bar · dock · corners – bar có mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · đồng hồ thế giới
+      dashboard · media · network
+      launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
+      notifications · osd · tray · outside – bấm màn khác → đóng
+      gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột
+      lock · session · polkit
+      desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
+      settings/pages
+      ai · syspanel · colorpick · cheatsheet
+    services/
+      Niri · Audio · Network · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
+      Equalizer · Cava · Weather · SysInfo · Recorder – quay + ghi lại liên tục
+      Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
+      NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
+      ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
+      GameHud – FPS từ Vulkan layer + phần cứng từ SysInfo
+    components/
+      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
+      DrawerWindow – khung cửa sổ drawer + hộp thoại
+      EdgePanel · Planet · WaveRing
+      DottedRing · OrbitLinks
+      Visualiser · VinylDisc · VSlider · SmoothWheel
+      CfgStore – hàng đợi ghi cấu hình · RerunProcess · Hold – giữ service khi hiện
+    theme/ + config/
+      Theme.qml màu · cỡ · bo góc · cạnh bar/dock theo màn
+      Config.qml config.json
+    lib/*.js
+      logic thuần · test node
+      orbit · bolt · battery · proc · locks
+      screencfg theo màn: khoá = định danh màn – make model serial
+      dispprofiles hồ sơ màn theo bộ màn đang cắm – niri msg output
+      nmcli mạng chính · ai MODES
+      sounds · translate · clipboard – bỏ qua mật khẩu, ghim · custommods · worldclock · todos · pomodoro · kbdlight · notifs – giờ yên lặng
+      loginenv – môi trường login shell: lệnh dò, đọc env -0, phần thêm
+      features – bật/tắt nguyên AI, dashboard, công cụ nhanh, bảng phím tắt
+      widgetedit – hình học trình chỉnh widget: kéo, đổi cỡ, bắt lưới, px ↔ tỉ lệ
+      gamehud – FPS, AVG, 1 % / 0.1 % low như MangoHud, chọn game theo cửa sổ focus
+    scripts/
+      niri-cfg-write · app-cfg-write · lib.sh – hàm chung script người dùng
+      fps-layer-build · fps-listen – Game HUD: build layer, nghe socket
+      ai-* · voice · sddm · plymouth
+      packages/polkit helper root
+      lint · smoke-headless · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · link · install · i18n – thông báo vi/en/zh
+      gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – tự tạo âm thanh, nền đăng nhập, ảnh nền README, logo động fastfetch
+      dev-nested · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
+      git-guard + .githooks/ – hook tác giả commit
+    native/
+      fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
+    tài nguyên
+      assets – sounds/<bộ>/ · logos · templates · sddm · niri/sell.kdl
+      packages · tests · docs · packaging/aur – PKGBUILD sinh bằng gen-aur
+```
+
+## Sơ đồ 2 — Luồng dữ liệu chính
+
+```mermaid
+flowchart TD
+    subgraph IN["Đầu vào"]
+        U["Chuột / phím / IPC qs ipc call"]
+        N["niri: sự kiện workspace, cửa sổ, output, screencast"]
+        SYS["Hệ thống: PipeWire, NetworkManager, BlueZ, MPRIS, UPower, logind, fcitx5 D-Bus"]
+        NET["Mạng: thời tiết, lời bài hát, AI"]
+        CFG["~/.config/hoangducdt/config.json"]
+    end
+    CFG --> C["config/Config.qml"]
+    C --> T["theme/Theme.qml"]
+    N -->|"niri msg outputs: cổng → định danh màn"| C
+    C -->|"forScreen / screensOf / portOf: chung + riêng từng màn"| M
+    N --> S
+    SYS --> S
+    NET --> S
+    GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
+    U --> ST["services/ShellState: panel nào mở, tab nào"]
+    S["services/*.qml singletons"] --> L["lib/*.js: logic thuần, có test"]
+    L --> S
+    S --> M["modules/*: bar, dock, dashboard, network, settings…"]
+    ST --> M
+    T --> M
+    M --> CMP["components/*: khối giao diện dùng chung"]
+    M -->|"Config.set"| C
+    C -->|"ghi"| CFG
+    M -->|"đổi cấu hình niri"| W1["scripts/niri-cfg-write.sh: sao lưu, niri validate, ghi"]
+    M -->|"kitty, fish, starship, Claude"| W2["scripts/app-cfg-write.sh: sao lưu rồi ghi"]
+    M -->|"bộ gõ"| W3["scripts/fcitx-set.py: D-Bus SetConfig"]
+    W1 --> OUT1["~/.config/niri"]
+    W2 --> OUT2["~/.config ứng dụng khác"]
+    W1 & W2 --> BK["~/.local/state/hoangducdt/*-backups (flock, --expect md5)"]
+    M -->|"pkexec helper"| ROOT["/usr/lib/hoangducdt/*: SDDM, Plymouth"]
+    M -->|"Giới thiệu → Bảo trì: kitty"| DOT["hoangducdt-dot install.sh --update / --restore (dot-dir)"]
+    M --> OUT["Đầu ra: layer-shell trên màn hình, âm thanh, thông báo, màn khoá"]
+```

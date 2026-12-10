@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Hoàng Đức Sell: the two steps that need root, each through its own root-owned helper
+     (installed by scripts/install.sh into /usr/lib/hoangducdt/) — never a script in the user's home. -->
+<policyconfig>
+  <vendor>Hoàng Đức Sell</vendor>
+  <action id="org.hoangducdt.sell.sddm">
+    <description>Install the login screen theme</description>
+    <description xml:lang="vi">Cài theme màn hình đăng nhập</description>
+    <message>Authentication is required to change the login screen</message>
+    <message xml:lang="vi">Cần xác thực để đổi màn hình đăng nhập</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/hoangducdt/sddm-install</annotate>
+  </action>
+  <action id="org.hoangducdt.sell.bootsplash">
+    <description>Install the boot splash video</description>
+    <description xml:lang="vi">Cài video màn hình khởi động</description>
+    <message>Authentication is required to change the boot splash</message>
+    <message xml:lang="vi">Cần xác thực để đổi màn hình khởi động</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/hoangducdt/plymouth-video</annotate>
+  </action>
+</policyconfig>

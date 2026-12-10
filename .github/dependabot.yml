@@ -1,0 +1,18 @@
+# Keeps the GitHub Actions used by the workflows up to date (the project has no package deps).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "00:00"
+    open-pull-requests-limit: 3
+    assignees:
+      - "hoangducdt"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      actions:
+        patterns: ["*"]

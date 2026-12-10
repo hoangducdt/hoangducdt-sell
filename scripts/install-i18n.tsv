@@ -1,0 +1,45 @@
+# scripts/install.sh's messages: Vietnamese (the source, as written in the script)<TAB>English<TAB>中文 (4.27)
+Bật các dịch vụ: %1?	Turn on these services: %1?	启用这些服务：%1？
+Bật dịch vụ hệ thống	Turning on system services	启用系统服务
+Bỏ các dòng shell đã thêm vào kitty, GTK, fish	Removing the lines the shell added to kitty, GTK, fish	移除 shell 添加到 kitty、GTK、fish 的行
+bỏ dòng của shell khỏi %1	remove the shell's lines from %1	从 %1 移除 shell 的行
+Bỏ include sell-*.kdl khỏi %1 (sao lưu + kiểm tra hợp lệ)	Removing the sell-*.kdl includes from %1 (backed up + validated)	从 %1 移除 sell-*.kdl 的 include（已备份并验证）
+Bỏ qua NetworkManager: máy đang dùng iwd / systemd-networkd (panel Wi-Fi của shell cần NetworkManager)	Skipping NetworkManager: this machine uses iwd / systemd-networkd (the shell's Wi-Fi panel needs NetworkManager)	跳过 NetworkManager：本机使用 iwd / systemd-networkd（shell 的 Wi-Fi 面板需要 NetworkManager）
+Bỏ qua power-profiles-daemon: máy đang dùng tlp / auto-cpufreq	Skipping power-profiles-daemon: this machine uses tlp / auto-cpufreq	跳过 power-profiles-daemon：本机使用 tlp / auto-cpufreq
+Bỏ symlink ~/.config/quickshell/hoangducdt	Removing the symlink ~/.config/quickshell/hoangducdt	移除符号链接 ~/.config/quickshell/hoangducdt
+Cài gói bắt buộc	Installing the required packages	安装必需的软件包
+Cài nhóm %1	Installing the group %1	安装组 %1
+Cài nhóm '%1' (%2)?	Install the group '%1' (%2)?	安装组 '%1'（%2）？
+Cảnh báo: không bật được %1	Warning: could not turn on %1	警告：无法启用 %1
+Cảnh báo: không sửa được %1	Warning: could not edit %1	警告：无法修改 %1
+Cảnh báo: không trả lại được màn hình đăng nhập	Warning: could not restore the login screen	警告：无法恢复登录界面
+Cảnh báo: nhóm %1 thiếu: %2	Warning: the group %1 is missing: %2	警告：组 %1 缺少：%2
+Cảnh báo: niri %1 — cần 26.04 trở lên.	Warning: niri %1 — 26.04 or newer is needed.	警告：niri %1 —— 需要 26.04 或更新版本。
+Cảnh báo: Quickshell %1 — shell được viết cho 0.3; có thể có lỗi.	Warning: Quickshell %1 — the shell is written for 0.3; things may break.	警告：Quickshell %1 —— 本 shell 为 0.3 编写；可能出错。
+cần pacman (CachyOS / Arch)	pacman is needed (CachyOS / Arch)	需要 pacman（CachyOS / Arch）
+Cho niri tự chạy shell	Starting the shell with niri	让 niri 自动启动 shell
+Chưa cài được: %1 — cài tay rồi chạy lại install.sh	Not installed: %1 — install them by hand, then run install.sh again	未能安装：%1 —— 请手动安装后重新运行 install.sh
+Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): %1 — chạy lại install.sh	The system helpers (login / boot screen) were not installed: %1 — run install.sh again	未能安装系统辅助程序（登录 / 启动画面）：%1 —— 请重新运行 install.sh
+Chưa có cấu hình niri — dùng cấu hình mặc định của niri	No niri config yet — using niri's default config	尚无 niri 配置 —— 使用 niri 的默认配置
+chưa thêm được include vào config của niri (xem thông báo trên)	could not add the include to niri's config (see the message above)	无法向 niri 配置添加 include（见上方消息）
+ghi %1 + include	write %1 + include	写入 %1 + include
+Gỡ trợ giúp hệ thống của shell (/usr/lib/hoangducdt, polkit) — cần sudo	Removing the shell's system helpers (/usr/lib/hoangducdt, polkit) — needs sudo	移除 shell 的系统辅助程序（/usr/lib/hoangducdt、polkit）—— 需要 sudo
+Hình khởi động của shell vẫn đang dùng: %1	The shell's boot splash is still in use: %1	shell 的启动画面仍在使用：%1
+không có ~/.config/niri/config.kdl — đăng nhập niri một lần rồi chạy: %1	there is no ~/.config/niri/config.kdl — log in to niri once, then run: %1	没有 ~/.config/niri/config.kdl —— 先登录 niri 一次，然后运行：%1
+Liên kết cấu hình (qs -c hoangducdt)	Linking the config (qs -c hoangducdt)	链接配置（qs -c hoangducdt）
+Lỗi: chưa cài được gói bắt buộc: %1 (xem lỗi pacman ở trên)	Error: required packages not installed: %1 (see pacman's errors above)	错误：未能安装必需的软件包：%1（见上方 pacman 的错误）
+Nhóm lạ: %1	Unknown group: %1	未知的组：%1
+Shell chưa tự chạy cùng niri: %1	The shell does not start with niri yet: %1	shell 尚未随 niri 自动启动：%1
+Thiếu paru (AUR) cho: %1 — cài paru trước (CachyOS: %2; Arch: %3)	paru (AUR) is missing for: %1 — install paru first (CachyOS: %2; Arch: %3)	缺少 paru（AUR），需要它安装：%1 —— 请先安装 paru（CachyOS：%2；Arch：%3）
+Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)	Restore the login screen to how it was before the shell's theme? (needs sudo)	将登录界面恢复为使用 shell 主题之前的样子？（需要 sudo）
+Trợ giúp hệ thống cho màn đăng nhập / khởi động	System helpers for the login / boot screen	登录 / 启动画面的系统辅助程序
+tuỳ chọn lạ: %1	unknown option: %1	未知选项：%1
+Xong. Các gói không bị gỡ; dữ liệu giữ ở ~/.config/hoangducdt, ~/.local/state/hoangducdt (bản sao lưu cấu hình: ~/.local/state/hoangducdt/*-backups).	Done. Packages are not removed; data stays in ~/.config/hoangducdt, ~/.local/state/hoangducdt (config backups: ~/.local/state/hoangducdt/*-backups).	完成。软件包不会被移除；数据保留在 ~/.config/hoangducdt、~/.local/state/hoangducdt（配置备份：~/.local/state/hoangducdt/*-backups）。
+Xong. Đăng nhập niri (hoặc chạy: %1).	Done. Log in to niri (or run: %1).	完成。登录 niri（或运行：%1）。
+Lỗi: %1 đã tồn tại và không phải symlink, không ghi đè.	Error: %1 exists and is not a symlink; not overwriting it.	错误：%1 已存在且不是符号链接，不覆盖。
+Đã chuyển %1 -> %2	Moved %1 -> %2	已移动 %1 -> %2
+Cảnh báo: cả %1 và %2 đều có dữ liệu — không tự gộp; chuyển tay những gì cần giữ.	Warning: both %1 and %2 hold data — not merged automatically; move what you want to keep by hand.	警告：%1 和 %2 都有数据 —— 不会自动合并；请手动移动需要保留的内容。
+Không thấy %1	%1 not found	找不到 %1
+Đã có đủ include	All includes are already there	include 已齐全
+Đã thêm %1 dòng include (sao lưu: %2)	Added %1 include lines (backup: %2)	已添加 %1 行 include（备份：%2）
+niri không nhận config sau khi thêm — không ghi gì: %1	niri rejects the config with them added — nothing written: %1	添加后 niri 不接受该配置 —— 未写入任何内容：%1

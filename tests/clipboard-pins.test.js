@@ -1,0 +1,61 @@
+"use strict";
+// Clipboard (5.57): what a password manager marks secret never reaches the history, and pinned texts
+// stay at the top (kept by the shell in a file only the user can read, not wiped with the history).
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+const C = require("../lib/clipboard.js");
+
+// a fake cliphist on PATH that records each store
+function fakeBin() {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clip-"));
+    fs.writeFileSync(path.join(d, "cliphist"), '#!/bin/sh\necho "$1:$(cat)" >> "$(dirname "$0")/stored"\n', { mode: 0o755 });
+    return d;
+}
+
+test("the store watcher skips what wl-paste marks sensitive (x-kde-passwordManagerHint), stores the rest", () => {
+    const d = fakeBin();
+    try {
+        const argv = C.watchCmd("text");
+        assert.deepEqual(argv.slice(0, 4), ["wl-paste", "--type", "text", "--watch"]);
+        const cmd = argv.slice(4);   // what wl-paste runs on each change, stdin = the clipboard
+        const run = (state, input) => spawnSync(cmd[0], cmd.slice(1), { input, env: Object.assign({}, process.env, { PATH: d + ":" + process.env.PATH }, state === undefined ? {} : { CLIPBOARD_STATE: state }) });
+        run("sensitive", "hunter2");
+        run("data", "hello");
+        run(undefined, "old wl-clipboard");   // (before 2.3 nothing is marked: stored as before)
+        assert.equal(fs.readFileSync(path.join(d, "stored"), "utf8"), "store:hello\nstore:old wl-clipboard\n");
+        assert.equal(C.watchCmd("image")[2], "image");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("pins: newest first, no doubles, a bounded list, junk ignored", () => {
+    assert.deepEqual(C.parsePins(""), []);
+    assert.deepEqual(C.parsePins("{"), []);
+    assert.deepEqual(C.parsePins('[{"text":"a","at":1},{"text":""},{"x":1},"s",{"text":"b","at":"z"}]'), [{ text: "a", at: 1 }, { text: "b", at: 0 }]);
+    let p = C.addPin([], "a", 1);
+    p = C.addPin(p, "b", 2);
+    p = C.addPin(p, "a", 3);
+    assert.deepEqual(p.map(x => x.text), ["a", "b"]);
+    assert.deepEqual(C.removePin(p, "a").map(x => x.text), ["b"]);
+    assert.deepEqual(C.addPin(p, "", 4), p, "empty text is not pinned");
+    let many = [];
+    for (let i = 0; i < C.MAX_PINS + 5; i++) many = C.addPin(many, "t" + i, i);
+    assert.equal(many.length, C.MAX_PINS);
+    assert.equal(many[0].text, "t" + (C.MAX_PINS + 4));
+    assert.deepEqual(C.parsePins(C.serializePins(p)), p);
+    assert.equal(C.isPinned(p, "b"), true);
+    assert.equal(C.isPinned(p, "c"), false);
+});
+
+test("the pins file is written readable by the user only (0600), atomically", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clip-"));
+    try {
+        const f = path.join(d, "sub", "clip-pins.json");
+        const argv = C.writeCmd(f);
+        const r = spawnSync(argv[0], argv.slice(1), { input: "[1]\n" });
+        assert.equal(r.status, 0, String(r.stderr));
+        assert.equal(fs.readFileSync(f, "utf8"), "[1]\n");
+        assert.equal(fs.statSync(f).mode & 0o777, 0o600);
+        assert.deepEqual(fs.readdirSync(path.dirname(f)), ["clip-pins.json"], "no temp file left");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

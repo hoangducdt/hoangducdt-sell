@@ -1,0 +1,10 @@
+# Markdown lint (CI: markdownlint-cli2): the default rules, except the line-length limit.
+config:
+  default: true
+  MD013: false
+  MD033: false
+  MD041: false
+ignores:
+  - "node_modules/**"
+  - ".superpowers/**"
+  - "temp/**"

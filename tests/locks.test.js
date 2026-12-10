@@ -1,0 +1,33 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const L = require("../lib/locks.js");
+
+test("ledPaths: each keyboard's capslock / numlock LED", () => {
+    assert.deepEqual(L.ledPaths("/sys/class/leds/input2::capslock/brightness\n/sys/class/leds/input2::numlock/brightness\n\n"),
+        [{ key: "caps", path: "/sys/class/leds/input2::capslock/brightness" }, { key: "num", path: "/sys/class/leds/input2::numlock/brightness" }]);
+    assert.deepEqual(L.ledPaths(""), []);
+});
+
+test("state: on when any keyboard's LED is on", () => {
+    assert.deepEqual(L.state([{ key: "caps", text: "0\n" }, { key: "caps", text: "1\n" }, { key: "num", text: "0" }]), { caps: true, num: false });
+    assert.deepEqual(L.state([]), { caps: false, num: false });
+});
+
+test("Locks reads the LEDs in-process: no shell loop (audit R5#3)", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Locks.qml"), "utf8");
+    assert.doesNotMatch(src, /while :/);
+    assert.match(src, /running: root\.wanted/);
+});
+
+// The kernel sets the lock LEDs on every keyboard together: one file per key is enough (6 reads
+// every 400 ms were half the shell's debug log).
+test("onePerKey: the first LED of each key", () => {
+    const p = [{ key: "caps", path: "a" }, { key: "num", path: "b" }, { key: "caps", path: "c" }, { key: "num", path: "d" }, { key: "caps", path: "e" }];
+    assert.deepEqual(L.onePerKey(p), [{ key: "caps", path: "a" }, { key: "num", path: "b" }]);
+    assert.deepEqual(L.onePerKey([]), []);
+});
+
+test("Locks reads one LED per key", () => {
+    const s = require("node:fs").readFileSync(__dirname + "/../services/Locks.qml", "utf8");
+    assert.match(s, /L\.onePerKey\(L\.ledPaths\(text\)\)/);
+});
