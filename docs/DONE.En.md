@@ -221,5 +221,5 @@
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`
 - [x] `4.30.1` Fixes for audit round 6 — shell MEDIUM/LOW (git-guard, KDL, nested niri, Game HUD, mpvpaper…) (2026-12-10) → `docs/4.30.1-audit6-medium-low.md`
-- [x] `4.3` Pre-release audit (both repos, rules) — round 6 (2026-12-10) `NEEDS FIXES` → fixed in `4.30*`, dot `4.31*`; still to rerun separately: 24 dot modules (R4) → `docs/4.3-pre-release-audit.md`
+- [x] `4.3` Pre-release audit (both repos, rules) — round 6 (2026-12-10) `NEEDS FIXES` → fixed in `4.30*`, dot `4.31*` (the R4 part too: 24 dot modules, real `--repair`) → `docs/4.3-pre-release-audit.md`
 - [x] `4.3.1` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`

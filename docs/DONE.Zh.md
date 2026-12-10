@@ -221,5 +221,5 @@
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`
 - [x] `4.30.1` 第 6 轮审计修复 — shell MEDIUM/LOW（git-guard、KDL、嵌套 niri、Game HUD、mpvpaper…）（2026-12-10）→ `docs/4.30.1-audit6-medium-low.md`
-- [x] `4.3` 发布前审计（两个仓库，规则）——第 6 轮（2026-12-10）`NEEDS FIXES` → 在 `4.30*`、dot `4.31*` 中修复；仍需单独重跑：24 个 dot 模块（R4）→ `docs/4.3-pre-release-audit.md`
+- [x] `4.3` 发布前审计（两个仓库，规则）——第 6 轮（2026-12-10）`NEEDS FIXES` → 在 `4.30*`、dot `4.31*` 中修复（包括 R4 部分：24 个 dot 模块、真实 `--repair`）→ `docs/4.3-pre-release-audit.md`
 - [x] `4.3.1` 第 5 轮审计（在 dot `4.15` + `4.21` + `4.20` 之后；包括社区这一批：dot `4.18`–`4.21`，shell `4.24`）（历史已重置，`v1.0.0`，2026-12-06）→ `docs/4.3.1-audit5-and-history-reset.md`
