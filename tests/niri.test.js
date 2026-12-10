@@ -191,3 +191,23 @@ test("fullscreenOn: per output, from its active workspace's active window (not t
   assert.equal(N.fullscreenOn(s, "X", scr), false);   // unknown output
   assert.equal(N.fullscreenOn(s, "A", null), false);
 });
+
+// audit 6 R5#P7: every layout / focus-timestamp / urgency event made a new windows array (and state),
+// even when nothing changed — the bar, dock, column map and switcher all recomputed.
+test("events that change nothing return the same state; a change keeps the other windows' objects", () => {
+  let s = base();
+  const l = { pos_in_scrolling_layout: [1, 1], tile_size: [100, 200], window_size: [100, 200], tile_pos_in_workspace_view: null, window_offset_in_tile: [0, 0] };
+  s = N.apply(s, { WindowLayoutsChanged: { changes: [[10, l]] } });
+  assert.equal(N.apply(s, { WindowLayoutsChanged: { changes: [[10, JSON.parse(JSON.stringify(l))]] } }), s);
+  assert.equal(N.apply(s, { WindowLayoutsChanged: { changes: [[99, l]] } }), s);
+  const moved = N.apply(s, { WindowLayoutsChanged: { changes: [[10, Object.assign({}, l, { tile_size: [120, 200] })]] } });
+  assert.notEqual(moved, s);
+  assert.equal(moved.windows.find(w => w.id === 11), s.windows.find(w => w.id === 11));
+  assert.equal(N.apply(s, { WindowFocusChanged: { id: 10 } }), s);
+  assert.equal(N.apply(s, { WindowUrgencyChanged: { id: 11, urgent: false } }), s);
+  const ts = { secs: 5, nanos: 1 };
+  s = N.apply(s, { WindowFocusTimestampChanged: { id: 10, focus_timestamp: ts } });
+  assert.equal(N.apply(s, { WindowFocusTimestampChanged: { id: 10, focus_timestamp: { secs: 5, nanos: 1 } } }), s);
+  assert.equal(N.apply(s, { WorkspaceActiveWindowChanged: { workspace_id: 1, active_window_id: null } }), s);
+  assert.equal(N.apply(s, { OverviewOpenedOrClosed: { is_open: false } }), s);
+});
