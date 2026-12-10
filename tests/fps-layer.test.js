@@ -118,3 +118,25 @@ test("layer tables grow; vkGetInstanceProcAddr(NULL) gives global functions only
     }
     fs.rmSync(d, { recursive: true });
 });
+
+// audit 6 R1#L5: a build where `cc -m32` no longer works left the old 32-bit .so + manifest (an old
+// layer the loader still loaded into 32-bit games), and --check looked at x86_64 only.
+test("build: no 32-bit this time → the old 32-bit layer and manifest go; --check looks at every manifest", () => {
+    const d = scratch();
+    // a compiler that builds 64-bit only (writes its -o file), fails on -m32
+    fs.writeFileSync(path.join(d, "cc"), '#!/bin/sh\nout=\nfor a; do [ "$a" = -E ] && exit 0; [ "$a" = -m32 ] && exit 1; done\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done\necho so > "$out"\n', { mode: 0o755 });
+    fs.mkdirSync(path.join(d, "p/x86"), { recursive: true }); fs.mkdirSync(path.join(d, "m"));
+    fs.writeFileSync(path.join(d, "p/x86/libsell_fps.so"), "old");
+    fs.writeFileSync(path.join(d, "m/sell_fps.x86.json"), "{}");
+    let r = run(d, ["--prefix", "p", "--manifests", "m"], { CC: path.join(d, "cc") });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /installed: x86_64$/m);
+    assert.ok(!fs.existsSync(path.join(d, "m/sell_fps.x86.json")), "old 32-bit manifest removed");
+    assert.ok(!fs.existsSync(path.join(d, "p/x86")), "old 32-bit layer removed");
+    assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"], { CC: path.join(d, "cc") }).stdout.trim(), "ok");
+    // a manifest whose library is gone: not ok
+    fs.writeFileSync(path.join(d, "m/sell_fps.x86.json"), "{}");
+    r = run(d, ["--prefix", "p", "--manifests", "m", "--check"], { CC: path.join(d, "cc") });
+    assert.notEqual(r.status, 0); assert.match(r.stdout, /missing|stale/);
+    fs.rmSync(d, { recursive: true });
+});
