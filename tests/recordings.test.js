@@ -54,3 +54,17 @@ test("newestReplay: the replay file written since the save was asked", () => {
     assert.equal(R.newestReplay(list, 1999000).path, "/v/Replay_new.mp4");
     assert.equal(R.newestReplay(list, 2500000), null);
 });
+
+// found checking 5.42 for real (2026-12-10): gpu-screen-recorder that could not start (NVENC out of
+// memory — Ollama held the VRAM) ended at once and the shell said nothing: no chip, no word.
+// An end the shell did not ask for is said, with the recorder's own last line.
+test("replayEndNote: an end not asked for is said with gsr's error; a stop / restart is not", () => {
+    const R = require("../lib/recordings.js");
+    const err = "gsr info: using h264\n[h264_nvenc] InitializeEncoder failed: out of memory (10):\ngsr error: Could not open video codec: Cannot allocate memory\n";
+    assert.equal(R.replayEndNote({ stopping: true, code: 0, stderr: err }), null);
+    assert.equal(R.replayEndNote({ restarting: true, code: 1, stderr: err }), null);
+    assert.equal(R.replayEndNote({ code: 1, stderr: err }), "gsr error: Could not open video codec: Cannot allocate memory");
+    assert.equal(R.replayEndNote({ code: 0, stderr: "" }), "");    // ended by itself, nothing said: still told
+    const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Recorder.qml"), "utf8");
+    assert.match(q, /Rec\.replayEndNote\(/);
+});
