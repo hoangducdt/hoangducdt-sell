@@ -95,7 +95,7 @@ test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi 
     assert.equal(p.amdTemp, "/sys/bus/pci/devices/0000:03:00.0/hwmon/hwmon3/temp1_input");
     assert.equal(p.nvidia, "/sys/bus/pci/devices/0000:01:00.0");
     assert.equal(p.smi, true);
-    assert.deepEqual(S.gpuProbe(""), { nvidia: "", amd: "", amdTemp: "", amdPower: "", amdName: "", smi: false, cards: 0, intel: false });
+    assert.deepEqual(S.gpuProbe(""), { nvidia: "", nvidiaBoot: "", amd: "", amdTemp: "", amdPower: "", amdName: "", smi: false, cards: 0, intel: false });
 });
 
 test("nvidiaStream: one long-running nvidia-smi only when the NVIDIA card is the only display card", () => {
@@ -283,4 +283,17 @@ test("gpuProbe + amdGpu: the AMD card's own name (read once), not a fixed \"AMD 
   assert.equal(p.amdName, "Radeon RX 7700 XT / 7800 XT");
   assert.equal(S.amdGpu("37", "0", "0", "54000", "", p.amdName).name, "Radeon RX 7700 XT / 7800 XT");
   assert.equal(S.amdGpu("37", "0", "0", "54000", "", "").name, "");
+});
+
+// audit 6 R3#M3: a desktop NVIDIA card next to the CPU's own graphics (Ryzen 7000/9000, Intel non-F) got
+// no stream — a process every 2 s, and the HUD's GPU at 2 s. The card that drives the screens
+// (boot_vga 1) never sleeps: stream; a laptop's dGPU (boot_vga 0) still one-shot reads while awake
+test("nvidiaStream: an NVIDIA boot card beside an iGPU streams; a laptop dGPU (boot_vga 0) does not", () => {
+    const p = S.gpuProbe("card\ncard\nintel /sys/i\nnvidia /sys/n 1\nsmi\n");
+    assert.equal(p.nvidia, "/sys/n");
+    assert.equal(S.nvidiaStream(p), true);
+    assert.equal(S.nvidiaStream(S.gpuProbe("card\ncard\namd /sys/a 1\nnvidia /sys/n 0\nsmi\n")), false);
+    assert.equal(S.nvidiaStream(S.gpuProbe("card\nnvidia /sys/n\nsmi\n")), true, "one card, no boot_vga file");
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/SysInfo.qml"), "utf8");
+    assert.match(src, /0x10de\) echo "nvidia \$d \$\(cat "\$d\/boot_vga" 2>\/dev\/null\)";;/);
 });

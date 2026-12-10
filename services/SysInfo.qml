@@ -153,7 +153,7 @@ Singleton {
     // the cards on the PCI bus (display class 0x03…) and whether nvidia-smi is there — once
     Process {
         id: gpuProbe
-        command: ["sh", "-c", 'for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) echo card; case "$(cat "$d/vendor")" in 0x10de) echo "nvidia $d";; 0x8086) echo "intel $d";; 0x1002) echo "amd $d $(cat "$d/boot_vga" 2>/dev/null)"; for t in "$d"/hwmon/hwmon*/temp1_input; do [ -e "$t" ] && echo "amdtemp $t"; done; for t in "$d"/hwmon/hwmon*/power1_average; do [ -e "$t" ] && echo "amdpower $t"; done; echo "gpuname $d $(lspci -mms "${d##*/}" 2>/dev/null)";; esac;; esac; done; command -v nvidia-smi >/dev/null && echo smi']
+        command: ["sh", "-c", 'for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) echo card; case "$(cat "$d/vendor")" in 0x10de) echo "nvidia $d $(cat "$d/boot_vga" 2>/dev/null)";; 0x8086) echo "intel $d";; 0x1002) echo "amd $d $(cat "$d/boot_vga" 2>/dev/null)"; for t in "$d"/hwmon/hwmon*/temp1_input; do [ -e "$t" ] && echo "amdtemp $t"; done; for t in "$d"/hwmon/hwmon*/power1_average; do [ -e "$t" ] && echo "amdpower $t"; done; echo "gpuname $d $(lspci -mms "${d##*/}" 2>/dev/null)";; esac;; esac; done; command -v nvidia-smi >/dev/null && echo smi']
         stdout: StdioCollector { onStreamFinished: { root.probe = Sys.gpuProbe(text); root.readGpu(); } }
     }
     FileView { id: nvState; path: root.probe?.nvidia ? root.probe.nvidia + "/power/runtime_status" : ""; blockLoading: true; printErrors: false }
