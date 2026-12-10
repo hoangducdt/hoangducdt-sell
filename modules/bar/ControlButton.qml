@@ -5,11 +5,12 @@ import qs.services
 import qs.components
 
 // Opens the control centre (system panel: brightness, quick toggles, notifications).
-// A dot when package updates are waiting (services/Updates).
+// A dot when package updates are waiting (services/Updates); a muted bell while notifications are held back.
 IconButton {
     id: btn
-    icon: "tune"
-    tooltip: I18n.tr("Bảng hệ thống")
+    // a muted bell while notifications are held back (Không làm phiền by hand, quiet hours, recording…)
+    icon: Notifs.silenced ? "notifications_off" : "tune"
+    tooltip: Notifs.silenced ? I18n.tr("Bảng hệ thống") + " · " + I18n.tr("Không làm phiền") : I18n.tr("Bảng hệ thống")
     fallback: ""
     type: ShellState.openPanel === "syspanel" && ["main", "notifs"].includes(ShellState.syspanelPage) ? "filled" : "tonal"
     padding: 3

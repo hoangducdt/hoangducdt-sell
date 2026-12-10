@@ -35,6 +35,8 @@ Singleton {
     Timer { id: quietTimer; onTriggered: root.updateQuiet() }
     readonly property bool autoDnd: Nf.autoDnd({ recording: Recorder.recording || (Privacy.usage?.screen?.length ?? 0) > 0, fullscreen: Niri.fullscreen, quiet: root.quiet },
                                                { dndWhileRecording: Config.get("notifications.dndWhileRecording", true), dndFullscreen: Config.get("notifications.dndFullscreen", false) }) ?? false
+    // notifications held back now, by hand or by itself (the bar's control centre button shows it)
+    readonly property bool silenced: dnd || autoDnd
     readonly property var apps: Nf.knownApps(history, muted)
     function isMuted(app: string): bool { return Nf.isMuted(app, muted); }
     function toggleMuted(app: string): void { Config.set("notifications.muted", Nf.toggleMuted(muted, app)); }
