@@ -43,3 +43,10 @@ test("the visual niri options (layout / misc schema rows) are searchable under t
   assert.ok(e.some(x => x.title === "Biến môi trường" && x.section === "Cấu hình niri: khác"));
   assert.ok(e.some(x => x.title === "Ẩn con trỏ khi gõ phím" && x.desc === "Hiện lại khi di chuột"));
 });
+
+// found checking 5.53 for real (2026-12-10): the feature switches (Chung → Tính năng) are drawn by a
+// Repeater over lib/features.js, so searching "Trợ lý AI" / "Bảng phím tắt" never found the switch
+test("feature switches are in the search index (from lib/features.js)", () => {
+    const F = require("../lib/features.js");
+    for (const f of F.FEATURES) assert.ok(I.ENTRIES.some(e => e.title === f.label && e.section === "Tính năng"), f.label);
+});
