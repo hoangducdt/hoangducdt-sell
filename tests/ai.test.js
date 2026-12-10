@@ -369,3 +369,27 @@ test("web-read.py: HTTP / network errors are one line and a code; the panel show
     assert.match(py, /except \(urllib\.error\.URLError, OSError, ValueError\)[\s\S]*return 5/);
     assert.match(fs.readFileSync(path.join(__dirname, "../services/Ai.qml"), "utf8"), /Không đọc được trang: /);
 });
+
+// audit 6 R2#H2: a ">" inside a quoted attribute ended the old lookahead, so background/style survived
+// and Qt's MarkdownText loaded the URL. Now a whitelist: only a few attribute-less tags stay markup.
+test("safeMarkdown: quoted '>' cannot smuggle src/background/style (whitelist)", () => {
+  const payloads = [
+    '<table title=">" background="http://e/tq.png"><tr><td>a</td></tr></table>',
+    '<td title=">" background="http://e/td.png">x</td>',
+    '<p title=">" style="background-image:url(http://e/p.png)">x</p>',
+    '<span title=">"\nstyle="background:url(http://e/s.png)">x</span>',
+    "<div title='>' style='background:url(http://e/d.png)'>x</div>",
+    '<font color=red>x</font>', '<a href="http://e/">x</a>', '<x-tag foo>y',
+  ];
+  const allowed = /^<\/?(b|i|em|strong|u|s|del|code|br|hr|p|sub|sup|kbd|ul|ol|li|blockquote|h[1-6])\s*\/?>/i;
+  for (const p of payloads) {
+    const out = A.safeMarkdown(p);
+    for (let i = out.indexOf("<"); i >= 0; i = out.indexOf("<", i + 1))
+      assert.ok(!/[A-Za-z\/!?]/.test(out[i + 1] || "") || allowed.test(out.slice(i)), p + " → " + out);
+  }
+  // plain tags, comparisons, autolinks, inline code and fenced code are left alone
+  assert.equal(A.safeMarkdown("<b>ok</b> <br/> a < b"), "<b>ok</b> <br/> a < b");
+  assert.equal(A.safeMarkdown("see <https://a.example/x>"), "see <https://a.example/x>");
+  assert.equal(A.safeMarkdown("`<img src=x>` and ``a <p style=x> b``"), "`<img src=x>` and ``a <p style=x> b``");
+  assert.equal(A.safeMarkdown("```html\n<div style=\"x\">\n```"), "```html\n<div style=\"x\">\n```");
+});
