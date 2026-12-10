@@ -47,3 +47,40 @@ test("no Python bytecode tracked, and it is ignored (audit 5 R2#5)", () => {
     assert.equal(r.stdout, "");
     assert.match(fs.readFileSync(path.join(root, ".gitignore"), "utf8"), /^__pycache__\/$/m);
 });
+
+// audit 6 R2#H1: a pull request merged on GitHub's web page carried the account's real email into the
+// public history — on GitHub's server, where no hook of ours runs. Every author / committer must be a
+// GitHub noreply address (or GitHub itself, the committer of web merges). CI runs this after such a
+// merge lands. A fork whose owner allows their own email (git-guard's `gitguard.allowEmail`) skips it.
+// KNOWN: web merges from before "Keep my email addresses private" was on; they go with the history
+// reset at the end of the project (4.3.1) — never add to this list, fix the account setting instead.
+const KNOWN = new Set(["1fdd2e4f1ff57365a1a533daa262ae94a8fca3fb", "2a28858149c4c9a88828ba8e386a06ebca7f9ab2"]);
+const NOREPLY = /^(?:[^@\s]+@users\.noreply\.github\.com|noreply@github\.com)$/;
+function badEmails(dir) {
+    const r = spawnSync("git", ["-C", dir, "log", "--all", "--format=%H %ae %ce"], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.split("\n").filter(Boolean).map(l => l.split(" "))
+        .filter(([h, a, c]) => !KNOWN.has(h) && !(NOREPLY.test(a) && NOREPLY.test(c))).map(([h]) => h);
+}
+const allowEmail = spawnSync("git", ["-C", root, "config", "--bool", "gitguard.allowEmail"], { encoding: "utf8" }).stdout.trim() === "true";
+test("every author / committer email in the history is a GitHub noreply one (audit 6 R2#H1)", { skip: allowEmail && "gitguard.allowEmail is set" }, () => {
+    assert.deepEqual(badEmails(root), [], "commits carrying an email that is not a GitHub noreply address (hashes only — the address is private)");
+});
+test("the history email check sees a real address (audit 6 R2#H1)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "c6h-"));
+    const git = (...a) => spawnSync("git", ["-C", d, "-c", "core.hooksPath=/dev/null", ...a], { encoding: "utf8" });
+    git("init", "-q");
+    const id = (n, e) => ["-c", "user.name=" + n, "-c", "user.email=" + e];
+    spawnSync("git", ["-C", d, "-c", "core.hooksPath=/dev/null", ...id("A", "1+a@users.noreply.github.com"), "commit", "-q", "--allow-empty", "-m", "ok"]);
+    spawnSync("git", ["-C", d, "-c", "core.hooksPath=/dev/null", ...id("B", "b@example.org"), "commit", "-q", "--allow-empty", "-m", "bad"]);
+    const bad = badEmails(d);
+    fs.rmSync(d, { recursive: true, force: true });
+    assert.equal(bad.length, 1);
+});
+// …and the names / messages of the commits carry no private identity either (C.6 on the metadata)
+test("commit metadata carries no private machine identity", { skip: !list && "C.6 NOT CHECKED: no private pattern file" }, () => {
+    const log = spawnSync("git", ["-C", root, "log", "--all", "--format=%H%n%an%n%cn%n%B"], { encoding: "utf8" }).stdout;
+    const r = spawnSync("grep", ["-nE", "-f", list], { input: log, encoding: "utf8" });
+    assert.ok(r.status === 0 || r.status === 1, r.stderr);
+    assert.equal(r.stdout, "", "private identity in commit metadata:\n" + r.stdout);
+});
