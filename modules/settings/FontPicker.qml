@@ -17,7 +17,7 @@ ColumnLayout {
     signal picked(string family)
 
     readonly property var all: {
-        let l = LK.usableFonts(Qt.fontFamilies());
+        let l = LK.usableFonts(Qt.fontFamilies(), SysLook.bitmapFonts);
         if (mono) l = l.filter(f => /mono|code|nerd|consol|courier|terminal|hack|iosevka|fira|jetbrains|cascadia|source code/i.test(f));
         return (allowSystem ? ["system"] : []).concat(l);
     }

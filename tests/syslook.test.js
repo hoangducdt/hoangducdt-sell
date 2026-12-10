@@ -83,3 +83,12 @@ test("default icon packages are required", () => {
   assert.match(req, /^tela-circle-icon-theme-standard\b/m);
   assert.match(req, /^tela-circle-icon-theme-dracula\b/m);
 });
+
+// audit 6 R1#L1 (the warnings left after the fix): a bitmap font with a plain name ("Arabic Newspaper",
+// xorg-fonts-misc) passed the name filter; drawing its sample made Qt warn "Failed to compute
+// left/right minimum bearings". Families fontconfig lists as not scalable are dropped too.
+test("usableFonts: drops families fontconfig says are not scalable", () => {
+    assert.deepEqual(L.usableFonts(["Inter", "Arabic Newspaper", "Fixed"], ["Arabic Newspaper", "Fixed"]), ["Inter"]);
+    assert.deepEqual(L.usableFonts(["Inter", "Arabic Newspaper"]), ["Inter", "Arabic Newspaper"]);   // list not known yet
+    assert.deepEqual(L.familyLines("Arabic Newspaper\nFixed,Misc Fixed\n\n"), ["Arabic Newspaper", "Fixed", "Misc Fixed"]);
+});

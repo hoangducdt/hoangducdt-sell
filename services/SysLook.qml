@@ -20,6 +20,13 @@ Singleton {
 
     // Icon themes: primary + optional secondary for icons the primary lacks (lib/syslook.js).
     // Kept in the shell config; apps get the primary, or a wrapper theme inheriting both.
+    // bitmap-only font families (fontconfig): left out of the font pickers (lib/syslook.js usableFonts)
+    property var bitmapFonts: []
+    Process {
+        running: true
+        command: Proc.run(["fc-list", ":scalable=false", "family"])
+        stdout: StdioCollector { onStreamFinished: root.bitmapFonts = L.familyLines(text) }
+    }
     property var samples: ({})        // theme → { icon name: file } (Settings previews)
     readonly property string iconPrimary: Config.get("look.iconPrimary", "") || (cur["icon-theme"] === L.ICON_WRAPPER ? "" : (cur["icon-theme"] ?? ""))
     readonly property string iconSecondary: Config.get("look.iconSecondary", "")

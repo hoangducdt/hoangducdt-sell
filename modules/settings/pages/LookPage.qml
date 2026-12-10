@@ -12,7 +12,7 @@ import "../../../lib/maintenance.js" as Mt
 // How other apps look: GTK theme, light/dark preference, icons, cursor, fonts.
 ColumnLayout {
     id: page
-    readonly property var fonts: LK.usableFonts(Qt.fontFamilies())
+    readonly property var fonts: LK.usableFonts(Qt.fontFamilies(), SysLook.bitmapFonts)
     function idx(list: var, v: var): int { return Math.max(0, list.indexOf(v)); }
 
     spacing: Theme.spacing.small
