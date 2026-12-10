@@ -73,7 +73,7 @@ test("bar/dock windows read their own screen's values (the reservation window ha
 
 test("showing the bar/dock on a screen ([] = every screen)", () => {
     const all = ["DP-1", "DP-3"];
-    assert.deepStrictEqual(S.showOn([], all, "DP-3", false), { screens: ["DP-1"], enabled: true });
+    assert.deepStrictEqual(S.showOn([], all, "DP-3", false), { screens: ["!DP-3"], enabled: true });   // (audit 6 R3#M1)
     assert.deepStrictEqual(S.showOn(["DP-1"], all, "DP-3", true), { screens: [], enabled: true });
     // off on the last screen it was on: turned off, the list kept for when it is turned back on
     assert.deepStrictEqual(S.showOn(["DP-1"], all, "DP-1", false), { screens: ["DP-1"], enabled: false });
@@ -222,4 +222,27 @@ test("idsFromOutputs: an output turned off (no logical / current mode) is not a 
     assert.equal(ids["HDMI-A-1"], undefined);
     // outputs without those fields (older tests, other sources) still count
     assert.equal(S.idsFromOutputs(OUTS)["DP-1"], "Maker WIDE34 0x0000A1B2");
+});
+
+// audit 6 R3#M1: hiding the bar on one screen turned "every screen" ([]) into a list of the screens
+// connected then — a monitor plugged in later (unplugged at the time, or new) got no bar. Hiding from
+// "every screen" now keeps a list of the screens it is hidden on ("!" + the screen)
+test("showOn: hiding on one screen keeps the bar on monitors plugged in later", () => {
+    const all = ["eDP-1"];
+    const r = S.showOn([], all.concat(["DP-1"]), "DP-1", false);
+    assert.deepStrictEqual(r, { screens: ["!DP-1"], enabled: true });
+    assert.ok(S.isShownOn(r.screens, "DP-2", true), "plugged in later");
+    assert.ok(S.isShownOn(r.screens, "eDP-1", true));
+    assert.ok(!S.isShownOn(r.screens, "DP-1", true));
+    // shown there again: back to every screen
+    assert.deepStrictEqual(S.showOn(r.screens, all.concat(["DP-1"]), "DP-1", true), { screens: [], enabled: true });
+    // hidden on every connected screen: off (as before)
+    assert.deepStrictEqual(S.showOn(["!DP-1"], ["eDP-1", "DP-1"], "eDP-1", false), { screens: ["!DP-1"], enabled: false });
+    // kept by monitor key, used by port
+    const ids = { "DP-1": "DELL B 2" };
+    assert.deepStrictEqual(S.toKeys(["!DP-1"], ids), ["!DELL B 2"]);
+    assert.deepStrictEqual(S.toPorts(["!DELL B 2"], ids), ["!DP-1"]);
+    // the bar / dock windows (lib/edgeshape.js)
+    const E = require("../lib/edgeshape.js");
+    assert.deepStrictEqual(E.allowedScreens(["!DP-1"], ["eDP-1", "DP-1", "DP-2"]), ["eDP-1", "DP-2"]);
 });
