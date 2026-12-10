@@ -92,6 +92,8 @@ cat > "$D/start.sh" <<SH
 #!/bin/sh
 echo "\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" > '$D/display'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
+# SELL_NESTED_LOG_RULES (dev/frame-log.sh nested): Qt logging rules for this shell only
+[ -n "\${SELL_NESTED_LOG_RULES:-}" ] && exec qs -p '$repo/shell.qml' --log-rules "\$SELL_NESTED_LOG_RULES"
 exec qs -p '$repo/shell.qml'
 SH
 chmod +x "$D/start.sh"

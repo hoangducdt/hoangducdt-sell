@@ -4,6 +4,9 @@
 #   dev/frame-log.sh run <panel> [runs] [log]   restart the shell with qt.scenegraph.time.renderloop
 #                                               on, open/close <panel> (IPC) <runs> times, summarise,
 #                                               then restart the shell without the log
+#   dev/frame-log.sh nested [seconds] [log]     the same at rest, in the nested niri (scripts/dev-nested.sh,
+#                                               started first): only the nested shell restarts — the real
+#                                               session is never touched (audit 6 R5#P6); idle <seconds> (100)
 #   dev/frame-log.sh sum <log>                  summarise a log: per window that drew ≥ 20 frames,
 #                                               frame-to-frame deltas (≤20 / 21–40 / >40 ms) and the
 #                                               frames whose swap waited ≥ 8 ms (a vsync wait)
@@ -33,5 +36,18 @@ case "${1:-}" in
         sum "$log"; echo "log: $log"
         qs -c "$cfg" kill >/dev/null 2>&1 || true; sleep 1
         niri msg action spawn -- qs -c "$cfg" ;;
-    *) sed -n '2,12p' "$0"; exit 2 ;;
+    nested)
+        secs="${2:-100}"; log="${3:-$(mktemp --suffix=.qslog)}"
+        here="$(cd "$(dirname "$0")/.." && pwd)"
+        eval "$("$here/scripts/dev-nested.sh" --env)"
+        [ -S "${NIRI_SOCKET:-}" ] || { echo "niri lồng chưa chạy: setsid -f scripts/dev-nested.sh" >&2; exit 1; }
+        # (XDG_RUNTIME_DIR is the nested one here: this kills the nested shell only)
+        qs kill -p "$SELL_REPO/shell.qml" >/dev/null 2>&1 || true; sleep 1
+        # shellcheck disable=SC2016  # ($1 $2: the inner sh's arguments)
+        niri msg action spawn -- sh -c 'SELL_NESTED_LOG_RULES="qt.scenegraph.time.renderloop.debug=true" exec "$1" > "$2" 2>&1' sh "$SELL_NESTED/start.sh" "$log"
+        sleep 6; sleep "$secs"
+        sum "$log"; echo "log: $log"
+        qs kill -p "$SELL_REPO/shell.qml" >/dev/null 2>&1 || true; sleep 1
+        niri msg action spawn -- "$SELL_NESTED/start.sh" ;;
+    *) sed -n '2,15p' "$0"; exit 2 ;;
 esac
