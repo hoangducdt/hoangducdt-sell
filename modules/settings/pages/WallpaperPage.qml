@@ -177,6 +177,15 @@ ColumnLayout {
             onPicked: v => Config.set("wallpaper.video.idlePauseMin", v)
         }
     }
+    // a paused mpvpaper still holds its decoder and buffers (lib/wallpaper.js videoRelease)
+    SettingRow {
+        icon: "memory"; title: I18n.tr("Giải phóng video đã dừng"); description: I18n.tr("Dừng lâu bấy nhiêu phút thì tắt trình phát để trả RAM/VRAM (hiện ảnh tĩnh); chạy lại khi cần")
+        Segmented {
+            options: W.RELEASE_MINUTES.map(m => ({ value: m, label: m ? m + I18n.tr(" phút") : I18n.tr("Không") }))
+            value: Config.get("wallpaper.video.releaseAfterMin", W.RELEASE_DEFAULT)
+            onPicked: v => Config.set("wallpaper.video.releaseAfterMin", v)
+        }
+    }
     // a 60 fps clip makes niri redraw 60 times a second: a 30 cap saves ~30% (lib/wallpaper.js mpvOptions)
     SettingRow {
         icon: "slow_motion_video"; title: I18n.tr("Số khung hình video nền"); description: I18n.tr("30 fps: GPU nhẹ hơn ~40% so với video 60 fps, mắt khó thấy khác (trình phát mpvpaper)")

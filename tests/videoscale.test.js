@@ -381,3 +381,31 @@ test("video-scale.sh --prune with a size cap: over it, the least recently used c
         assert.deepEqual(fs.readdirSync(dir).sort(), ["c.mp4", "d.mp4", "e.mp4"], "the two oldest gone, 3 MB left");
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+
+// R5#P1 (audit 6): a paused mpvpaper still holds ~0.25 GB RAM + ~0.35 GB VRAM per screen. After
+// wallpaper.video.releaseAfterMin minutes paused it is stopped (the still frame shows) and started
+// again when the video should play.
+test("videoRelease: ms until a paused mpvpaper is let go (-1 = keep it)", () => {
+    assert.ok(Wm.RELEASE_MINUTES.includes(0) && Wm.RELEASE_MINUTES.includes(Wm.RELEASE_DEFAULT));
+    assert.ok(Wm.RELEASE_DEFAULT > 0);
+    assert.equal(Wm.videoRelease(0, 10_000, 5), -1);              // not paused
+    assert.equal(Wm.videoRelease(1000, 10_000, 0), -1);           // off
+    assert.equal(Wm.videoRelease(1000, 1000, 5), 5 * 60_000);
+    assert.equal(Wm.videoRelease(1000, 1000 + 60_000, 5), 4 * 60_000);
+    assert.equal(Wm.videoRelease(1000, 1000 + 9 * 60_000, 5), 0);
+    assert.equal(Wm.videoRelease(1000, 2000, "x"), -1);           // a broken value never releases
+    assert.equal(Wm.videoRelease(1000, 2000, -3), -1);
+});
+
+test("mpvStep: release (want null) stops a paused mpvpaper, playing again restarts it", () => {
+    const s = sim();
+    s.want("A"); s.advance(5000);
+    s.want(Wm.mpvCommandFor("A", true));   // released
+    s.advance(2000);
+    assert.equal(s.proc.alive, false);
+    assert.equal(Wm.mpvRevealDelay(s.state, false, 0), -1);   // the still frame shows
+    s.want(Wm.mpvCommandFor("A", false));
+    assert.equal(s.proc.cmd, "A");
+    assert.ok(s.proc.alive);
+    assert.equal(Wm.mpvCommandFor(null, false), null);
+});

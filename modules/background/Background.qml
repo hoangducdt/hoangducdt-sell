@@ -98,7 +98,23 @@ Scope {
                 pauser.command = ["socat", "-", "UNIX-CONNECT:" + mpvSocket];
                 pauser.running = true;
             }
-            onVideoPausedChanged: sendPause()
+            onVideoPausedChanged: { sendPause(); updateRelease(); }
+            // Paused for wallpaper.video.releaseAfterMin minutes: mpvpaper is stopped (it still holds
+            // its decoder and buffers while paused) and the still frame shows; started again on play.
+            property real pausedSince: 0
+            property bool released: false
+            readonly property int releaseMin: Config.get("wallpaper.video.releaseAfterMin", W.RELEASE_DEFAULT)
+            onReleaseMinChanged: updateRelease()
+            function updateRelease(): void {
+                if (!videoPaused) { pausedSince = 0; released = false; releaseTimer.stop(); return; }
+                if (!pausedSince) pausedSince = Date.now();
+                const d = W.videoRelease(pausedSince, Date.now(), releaseMin);
+                if (d < 0) { releaseTimer.stop(); released = false; }
+                else if (d === 0) { releaseTimer.stop(); released = true; }
+                else { releaseTimer.interval = d; releaseTimer.restart(); }
+            }
+            Timer { id: releaseTimer; onTriggered: win.updateRelease() }
+            onReleasedChanged: syncMpv()
             // mpvpaper's own auto-pause (-p) un-pauses when its surface shows again (after the lock
             // or a fullscreen window): say our state again once that has happened
             readonly property string coverKey: ShellState.locked + "/" + Niri.fullscreenOn((modelData?.name ?? ""))
@@ -121,7 +137,7 @@ Scope {
                 // setpriv --pdeathsig: mpvpaper dies with the shell even on kill -9 (no orphans).
                 const cmd = mpvMode && win.playPath ? ["setpriv", "--pdeathsig", "KILL", "mpvpaper", "-o", W.mpvOptions(win.mpvSocket, win.mpvFps, ScaledVideos.fitFor((modelData?.name ?? ""))), "-p",
                                        (modelData?.name ?? ""), win.playPath] : null;
-                mpvEvent({ type: "want", cmd });
+                mpvEvent({ type: "want", cmd: W.mpvCommandFor(cmd, released) });
             }
             function mpvEvent(ev: var): void {
                 ev.now = Date.now();
@@ -145,7 +161,7 @@ Scope {
             readonly property int mpvFps: Config.get("wallpaper.video.fps", 30)
             onMpvFpsChanged: syncMpv()
             function report(): void {
-                Wallpaper.reportPlayback((modelData?.name ?? ""), { path: myPath, play: playPath, mpvMode, mpvUp, running: mpv.running, cmd: mpvState.cmd ? mpvState.cmd[mpvState.cmd.length - 1] : "", wanted: mpvState.wanted ? mpvState.wanted[mpvState.wanted.length - 1] : "", windowVisible: visible, starts: mpvStarts });
+                Wallpaper.reportPlayback((modelData?.name ?? ""), { path: myPath, play: playPath, mpvMode, mpvUp, running: mpv.running, cmd: mpvState.cmd ? mpvState.cmd[mpvState.cmd.length - 1] : "", wanted: mpvState.wanted ? mpvState.wanted[mpvState.wanted.length - 1] : "", windowVisible: visible, starts: mpvStarts, released });
             }
             onMpvUpChanged: report()
             onVisibleChanged: report()
@@ -191,7 +207,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             anchors { top: true; bottom: true; left: true; right: true }
 
-            Component.onCompleted: if (myPath) { show(myPath); syncMpv(); }
+            Component.onCompleted: { updateRelease(); if (myPath) { show(myPath); syncMpv(); } }
             onMyPathChanged: { show(myPath); syncMpv(); }
             onPlayPathChanged: syncMpv()
             Component.onDestruction: {
