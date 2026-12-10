@@ -31,3 +31,15 @@ test("Locks reads one LED per key", () => {
     const s = require("node:fs").readFileSync(__dirname + "/../services/Locks.qml", "utf8");
     assert.match(s, /L\.onePerKey\(L\.ledPaths\(text\)\)/);
 });
+
+// audit 6 R5#P2: the 400 ms LED poll was ~85 % of the shell's idle wakeups. The LEDs change on a key
+// press: fast just after input, slow once nothing has been typed for a few seconds (the first key
+// press ends the idle state at once, so the fast poll is back before the LED is read).
+test("pollInterval: 400 ms after input, slow when idle", () => {
+    const L = require("../lib/locks.js");
+    assert.equal(L.pollInterval(false), 400);
+    assert.ok(L.pollInterval(true) >= 4000);
+    assert.ok(L.INPUT_IDLE_S > 0 && L.INPUT_IDLE_S <= 10);
+    const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Locks.qml"), "utf8");
+    assert.match(q, /interval: L\.pollInterval\(/);
+});
