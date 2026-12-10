@@ -100,3 +100,14 @@ test("datefmt: parseClock reads 24 h, AM/PM, SA/CH and 10h20", () => {
     assert.equal(D.parseClock("23:59"), 1439);
     for (const bad of ["", "24:00", "10:60", "13:00 PM", "0:10 AM", "abc", "10:2"]) assert.equal(D.parseClock(bad), null, bad);
 });
+
+// audit 6 R1#L7: one "m:ss" / "h:mm:ss" formatter for the media cards and the countdown (three copies before)
+test("duration: m:ss, h:mm:ss past an hour, 0:00 for nonsense", () => {
+    const D = require("../lib/datefmt.js");
+    assert.equal(D.duration(0), "0:00");
+    assert.equal(D.duration(65.9), "1:05");
+    assert.equal(D.duration(3600 + 125), "1:02:05");
+    assert.equal(D.duration(-3), "0:00");
+    assert.equal(D.duration(NaN), "0:00");
+    assert.equal(D.duration(Infinity), "0:00");
+});

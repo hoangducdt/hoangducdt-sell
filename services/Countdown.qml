@@ -4,6 +4,7 @@ import Quickshell
 import qs.config
 import "../lib/proc.js" as Proc
 import "../lib/pomodoro.js" as Pomo
+import "../lib/datefmt.js" as Df
 
 // One countdown timer (end-timestamp based, survives suspend); notifies when it ends. Pomodoro (5.45):
 // the same timer running focus / break phases one after another (lib/pomodoro.js).
@@ -45,11 +46,7 @@ Singleton {
         running = true;
     }
     function stop(): void { running = false; remaining = 0; total = 0; pomo = null; }
-    function fmt(s: int): string {
-        const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
-        const p = n => (n < 10 ? "0" : "") + n;
-        return (h > 0 ? h + ":" + p(m) : m) + ":" + p(x);
-    }
+    function fmt(s: int): string { return Df.duration(s); }
 
     Timer {
         interval: 250

@@ -16,11 +16,6 @@ ColumnLayout {
     property bool active: true   // false when the hosting panel is closed
     readonly property var p: Media.active
 
-    function fmt(s: real): string {
-        if (!isFinite(s) || s < 0) return "0:00";
-        const m = Math.floor(s / 60), x = Math.floor(s % 60);
-        return m + ":" + (x < 10 ? "0" : "") + x;
-    }
 
     spacing: Theme.spacing.normal
 
@@ -88,9 +83,9 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 visible: !!root.p
-                StyledText { text: root.fmt(root.p?.position ?? 0); size: "small"; color: root.pal.m3onSurfaceVariant }
+                StyledText { text: Media.fmt(root.p?.position ?? 0); size: "small"; color: root.pal.m3onSurfaceVariant }
                 Item { Layout.fillWidth: true }
-                StyledText { text: root.fmt(Media.length); size: "small"; color: root.pal.m3onSurfaceVariant }
+                StyledText { text: Media.fmt(Media.length); size: "small"; color: root.pal.m3onSurfaceVariant }
             }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
