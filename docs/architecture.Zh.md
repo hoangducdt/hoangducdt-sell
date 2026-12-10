@@ -34,6 +34,9 @@ mindmap
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
       GameHud – 来自 Vulkan layer 的 FPS + 来自 SysInfo 的硬件数据
+      Ai · Voice – 语音转文字 · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
+      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets · ThemeExport · SysLook · NightLight
+      Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – 生成 sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
       DrawerWindow – 抽屉 + 对话框窗口框架
@@ -62,7 +65,7 @@ mindmap
       packages/polkit root 辅助程序
       lint · smoke-headless · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · link · install · i18n – vi/en/zh 消息
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – 自制音效、登录背景、README 壁纸、fastfetch 动态 logo
-      dev-nested · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
+      dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
       git-guard + .githooks/ – 提交作者 hook
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建

@@ -34,6 +34,9 @@ mindmap
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
       GameHud – FPS từ Vulkan layer + phần cứng từ SysInfo
+      Ai · Voice – nói thành chữ · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
+      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets · ThemeExport · SysLook · NightLight
+      Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – sinh sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
       DrawerWindow – khung cửa sổ drawer + hộp thoại
@@ -62,7 +65,7 @@ mindmap
       packages/polkit helper root
       lint · smoke-headless · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · link · install · i18n – thông báo vi/en/zh
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – tự tạo âm thanh, nền đăng nhập, ảnh nền README, logo động fastfetch
-      dev-nested · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
+      dev-nested · dev/settings-cycle – cảnh báo khi lướt Settings · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
       git-guard + .githooks/ – hook tác giả commit
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
