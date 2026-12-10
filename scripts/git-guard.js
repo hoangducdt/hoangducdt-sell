@@ -212,6 +212,11 @@ function forbidden(cmd) {
     const hooksOff = w => w.some((a, i) => /^core\.hooksPath=/i.test(a) && w[i - 1] === "-c" || /^--config-env/.test(a))
         || (w.includes("config") && w.some(a => /^core\.hooksPath$/i.test(a)) && !w.includes("--get") && w.length > w.findIndex(a => /^core\.hooksPath$/i.test(a)) + 1)
         || (w.includes("config") && w.some(a => /^--unset/.test(a)) && w.some(a => /^core\.hooksPath$/i.test(a)));
+    // (also: `git config unset core.hooksPath` — git's newer form —, and an included file that sets it:
+    // include.path / includeIf.* — audit 6 R2#M3)
+    const viaInclude = w => w.includes("config") && !w.some(a => /^--get/.test(a)) && w.some(a => /^include(If\..*)?\.path$/i.test(a));
+    const unsetNew = w => w.includes("config") && w.includes("unset") && w.some(a => /^core\.hooksPath$/i.test(a));
+    if (gits.some(w => viaInclude(w) || unsetNew(w))) return "Không đổi core.hooksPath (kể cả qua include.path / includeIf / git config unset): hook kiểm tác giả phải chạy.";
     if (gits.some(hooksOff) || /(^|[\s;&|(])GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)=/.test(c))
         return "Không đổi core.hooksPath / cấu hình git qua biến môi trường: hook kiểm tác giả của repo phải chạy.";
     // (these two: quoted text counts only when a shell runs it — a message may name the command)
@@ -273,6 +278,20 @@ function hooksTouched(cmd) {
         const edits = HURTS.test(name) || /^(rm|mv|checkout|restore)$/.test(gsub || "")
             || (/^(sed|perl)$/.test(name) && w.some(a => /^-[a-zA-Z]*i/.test(a) || a.startsWith("--in-place")));
         if (edits) for (const a of w.slice(1)) if (!a.startsWith("-") && hit(a)) return hit(a);
+        // copied onto one: the target (the last word, or -t DIR) — copying one out is fine (audit 6 R2#M3)
+        if (/^(cp|install|rsync)$/.test(name)) {
+            const args = w.slice(1), t = args.findIndex(a => a === "-t" || a === "--target-directory");
+            const dest = t >= 0 ? args[t + 1] || "" : (args.filter(a => !a.startsWith("-")).pop() || "");
+            const eqT = args.map(a => /^--target-directory=(.+)$/.exec(a)).find(Boolean);
+            // (one hook / guard copied over its twin of the other repo — the two kept the same — is fine)
+            const srcs = args.filter((a, i) => !a.startsWith("-") && a !== dest && args[i - 1] !== "-t");
+            const sync = srcs.length && srcs.every(a => hit(a));
+            for (const x of [dest, eqT ? eqT[1] : ""]) if (x && !sync && (hit(x) || hit(x.replace(/\/+$/, "") + "/x"))) return x;
+        }
+        // an interpreter's one-liner naming one (python -c "open('.githooks/…','w')", node -e …)
+        if (/^(python[0-9.]*|node|perl|ruby|php)$/.test(name)) {
+            for (const [i, a] of w.entries()) { if (i === 0 || !/^(-[a-zA-Z]*[ceEp]|--eval|--print)$/.test(w[i - 1])) continue; const m = /(?:^|[^\w.-])((?:[\w./-]*\/)?(?:\.githooks(?:\/[\w.-]*)?|\.git\/config|git-guard\.js|\.claude\/settings(?:\.local)?\.json))/.exec(a); if (m) return m[1]; }
+        }
     }
     return "";
 }
@@ -395,7 +414,13 @@ function pretool(input) {
     const cmd = j.tool_input && j.tool_input.command;
     if (!cmd) return 0;
     const cwd = j.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
-    for (const o of ops(cmd, cwd)) { ensureHooks(o.dir); ensureNoCloudSign(o.dir); }   // (a clone made after the session started)
+    // (a clone made after the session started). core.hooksPath pointing elsewhere (set by the machine's
+    // /etc/gitconfig, ~/.gitconfig, an include): git's own check would not run — refused, not only said
+    // at the session start (audit 6 R2#M3)
+    for (const o of ops(cmd, cwd)) {
+        const w = ensureHooks(o.dir); ensureNoCloudSign(o.dir);
+        if (w) { process.stderr.write(w + " Đặt lại: git config --local core.hooksPath .githooks (và gỡ chỗ đặt khác).\n"); return 2; }
+    }
     // each git command is judged by the repo it writes to (git -C …, cd … &&), not the cwd
     const why = verdict(cmd, (dir, kind) => Object.assign(identity(dir), kind === "push" ? { authors: unpushed(dir) } : {}), cwd);
     if (!why) return 0;
@@ -491,4 +516,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };
+module.exports = { hooksTouched, isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };

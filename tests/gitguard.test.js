@@ -394,6 +394,30 @@ test("git hooks: a commit signed with Claude's key is refused; SessionStart turn
     }
 });
 
+// audit 6 R2#M3: the second layer (.githooks, core.hooksPath) switched off by commands layer 1 let through
+test("forbidden / hooksTouched: cp / install / rsync onto a hook, an interpreter writing one, include.path, config unset", () => {
+    for (const cmd of ["cp /dev/null .githooks/pre-commit", "install -m 755 x .githooks/pre-push", "rsync -a x/ .githooks/",
+                       "cp x .git/config", `python3 -c "open('.githooks/pre-commit','w').write('')"`, "node -e \"require('fs').writeFileSync('.git/config','')\""])
+        assert.notEqual(G.hooksTouched(cmd), "", cmd);
+    assert.equal(G.hooksTouched("cp .githooks/pre-commit /tmp/x"), "", "copying one out is fine");
+    for (const cmd of ["git config include.path /tmp/x", "git config --add include.path ../x", "git config includeIf.gitdir:~/.path /tmp/x",
+                       "git config unset core.hooksPath", "git config --local unset core.hooksPath"])
+        assert.notEqual(G.forbidden(cmd), "", cmd);
+    assert.equal(G.forbidden("git config --get include.path"), "");
+});
+test("pretool: core.hooksPath set elsewhere (e.g. the machine's /etc/gitconfig) → a git command is refused, not only warned", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "gg-hp-"));
+    try {
+        spawnSync("git", ["init", "-q", d]); fs.mkdirSync(path.join(d, ".githooks"));
+        spawnSync("git", ["-C", d, "config", "core.hooksPath", "/dev/null"]);
+        const r = spawnSync("node", [path.join(__dirname, "../scripts/git-guard.js"), "pretool"], { encoding: "utf8",
+            input: JSON.stringify({ tool_name: "Bash", tool_input: { command: "git commit --allow-empty -m x" }, cwd: d }) });
+        assert.equal(r.status, 2, r.stderr);
+        assert.match(r.stderr, /core\.hooksPath/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 // audit 6 R2#M4: a PR / release / comment body from a file or stdin other than --body-file got past
 test("forbidden: a Claude signature in a body handed over by @file, --input, --notes-file, $var or stdin", () => {
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
