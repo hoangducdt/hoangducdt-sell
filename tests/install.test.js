@@ -271,3 +271,26 @@ test("install.sh under hoangducdt-dot (SELL_AUR_CMD): AUR packages go through do
         assert.doesNotMatch(s.calls(), /^paru .*--noconfirm/m);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
+
+// audit 6 R1#L4: each time an include went missing and niri-include.sh put it back, another
+// "// Added by sell" comment was appended — one is kept.
+test("niri-include.sh: an include lost and added again leaves one 'Added by sell' comment", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-inc-"));
+    try {
+        const bin = path.join(d, "bin"), cfgDir = path.join(d, "config/niri"), cfg = path.join(cfgDir, "config.kdl");
+        fs.mkdirSync(bin); fs.mkdirSync(cfgDir, { recursive: true });
+        fs.writeFileSync(path.join(bin, "niri"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        fs.writeFileSync(cfg, "// mine\n");
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, XDG_CONFIG_HOME: path.join(d, "config"), XDG_STATE_HOME: path.join(d, "state") };
+        for (let i = 0; i < 3; i++) {
+            const r = spawnSync("bash", [path.join(root, "scripts/niri-include.sh")], { encoding: "utf8", env });
+            assert.equal(r.status, 0, r.stderr + r.stdout);
+            // the includes go (an edit by hand, a config from elsewhere); the comment stays
+            fs.writeFileSync(cfg, fs.readFileSync(cfg, "utf8").replace(/^include "sell-[^"]*"\n/gm, ""));
+        }
+        spawnSync("bash", [path.join(root, "scripts/niri-include.sh")], { encoding: "utf8", env });
+        const s = fs.readFileSync(cfg, "utf8");
+        assert.equal((s.match(/Added by sell/g) || []).length, 1, s);
+        assert.equal((s.match(/^include "sell-layout\.kdl"$/gm) || []).length, 1, s);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
