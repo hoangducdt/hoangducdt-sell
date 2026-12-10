@@ -142,3 +142,13 @@ test("ollama-model step: a terminal command pulling a model, done once ollama ha
     assert.ok(argv && argv.includes("ollama") && argv.includes("pull"), JSON.stringify(argv));
     assert.deepEqual(N.parse("ollama-model\n").map(x => x.id), ["ollama-model"]);
 });
+
+// audit 6 R5#P4: the Qt check (5 commands, ~0.15 s) ran again every 8 s while Settings was open, though
+// only the Qt rebuild step (or a mismatch already found) can change with it
+test("qtRecheck: only while the Qt rebuild step is listed or a mismatch was found", () => {
+    const N = require("../lib/nextsteps.js");
+    assert.equal(N.qtRecheck("ollama-models\nonedrive", null), false);
+    assert.equal(N.qtRecheck("ollama-models\nquickshell-rebuild\n", null), true);
+    assert.equal(N.qtRecheck("", { built: "6.9.0", pkg: "6.10.0" }), true);
+    assert.equal(N.qtRecheck("", ""), false);
+});

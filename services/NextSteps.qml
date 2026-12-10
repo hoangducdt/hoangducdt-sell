@@ -31,7 +31,7 @@ Singleton {
     // each step is found done by itself (lib/nextsteps.js checkArgv; the Qt one by qtMismatch):
     // at start, when Settings → About shows them, and every few seconds while Settings is open
     function refresh(): void {
-        if (!qtCheck.running) qtCheck.running = true;
+        if (!qtCheck.running && N.qtRecheck(content, qt)) qtCheck.running = true;
         const a = N.checkArgv(steps);
         if (a && !checks.running) { checks.command = Proc.run(a); checks.running = true; }
     }
