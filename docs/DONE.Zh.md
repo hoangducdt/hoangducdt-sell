@@ -192,6 +192,7 @@
 - [x] `4.24` 当 Quickshell 不是 0.3 版本时，shell 自行警告（设置 → 关于 + 通知）（2026-12-06）→ `docs/4.24-quickshell-version.md`
 - [x] `4.25` `HIGH` 第 5 轮审计修复——shell + 共同工作（root helper、显示器、从软件包安装、git-guard/邮箱/PR）→ `docs/4.25-audit5-fixes.md`
 - [x] `4.25.1` `MEDIUM` 第 5 轮审计修复——shell MEDIUM/LOW：git-guard `reference-transaction`、两台相同显示器的显示器配置、README 图片不再暴露应用/测量数据、4.3 日志拆出（2026-12-07）→ `docs/4.25.1-audit5-medium-low.md`
+- [x] `4.30` `HIGH` 第 6 轮审计修复 — shell + 共同工作（AI markdown 过滤、拔屏时按屏幕的设置/壁纸、历史中的邮箱）（2026-12-10：测试先失败；`dev/md-remote-check.sh`；真实 shell 日志 0 个警告）→ `docs/4.30-audit6-fixes.md`
 - [x] `4.26` `LOW` 打开启动器时的 `qt.svg.draw` 警告：`IconImage` 创建时即有尺寸，不再以 ≥4096 px 绘制 SVG（2026-12-07）→ `docs/4.26-svg-buffer-warning.md`
 - [x] `4.27` `LOW` `scripts/install.sh`（+ `link.sh`、`niri-include.sh`）的消息跟随界面语言：`scripts/i18n.sh` + `install-i18n.tsv` 表，dot 安装器为英文/中文 → 日志为英文/中文（2026-12-07）→ `docs/4.27-install-sh-i18n.md`
 - [x] `5.53` 整体开关大型功能（AI、仪表板、快捷工具、快捷键一览）：关闭 = 不创建 — 测量等待审计 5（2026-12-06）→ `docs/5.53-feature-toggles.md`

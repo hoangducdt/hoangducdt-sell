@@ -34,7 +34,6 @@
 ## 4. Optimization & pre-release verification
 
 - [ ] `4.3` Pre-release audit (both repos, rules) — round 6 (2026-12-10) `NEEDS FIXES` → fixed in `4.30*`, dot `4.31*`; still to rerun separately: 24 dot modules (R4) → `docs/4.3-pre-release-audit.md`
-- [ ] `4.30` `HIGH` Fixes for audit round 6 — shell + shared work (AI markdown filter, per-screen settings/wallpaper when a screen is unplugged, email in history) → `docs/4.30-audit6-fixes.md`
 - [ ] `4.30.1` `MEDIUM` Fixes for audit round 6 — shell MEDIUM/LOW (git-guard, KDL, nested niri, Game HUD, mpvpaper…) → `docs/4.30.1-audit6-medium-low.md`
 - [ ] `4.3.1` `HIGH` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
 - *(tag + Release + Discussions, after the repos are recreated: `../hoangducdt-dot/ROADMAP.En.md` — `5.9`)*

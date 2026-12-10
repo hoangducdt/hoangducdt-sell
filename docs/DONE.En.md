@@ -192,6 +192,7 @@
 - [x] `4.24` The shell warns by itself when Quickshell is not the 0.3 release (Settings → About + notification) (2026-12-06) → `docs/4.24-quickshell-version.md`
 - [x] `4.25` `HIGH` Audit round 5 fixes — shell + shared work (root helper, displays, install from package, git-guard/email/PR) → `docs/4.25-audit5-fixes.md`
 - [x] `4.25.1` `MEDIUM` Audit round 5 fixes — shell MEDIUM/LOW: git-guard `reference-transaction`, display profiles for twin monitors, README images without apps/measurements, 4.3 log split off (2026-12-07) → `docs/4.25.1-audit5-medium-low.md`
+- [x] `4.30` `HIGH` Fixes for audit round 6 — shell + shared work (AI markdown filter, per-screen settings/wallpaper when a screen is unplugged, email in history) (2026-12-10: tests failing first; `dev/md-remote-check.sh`; real shell log 0 warnings) → `docs/4.30-audit6-fixes.md`
 - [x] `4.26` `LOW` `qt.svg.draw` warning when opening the launcher: `IconImage` sized at creation, no more SVGs drawn at ≥4096 px (2026-12-07) → `docs/4.26-svg-buffer-warning.md`
 - [x] `4.27` `LOW` `scripts/install.sh` (+ `link.sh`, `niri-include.sh`) messages in the interface language: `scripts/i18n.sh` + the `install-i18n.tsv` table, dot installer in English/Chinese → log in English/Chinese (2026-12-07) → `docs/4.27-install-sh-i18n.md`
 - [x] `5.53` Switch whole large features on/off (AI, Dashboard, Quick tools, Keyboard shortcuts): off = not created — measurements wait for audit 5 (2026-12-06) → `docs/5.53-feature-toggles.md`
