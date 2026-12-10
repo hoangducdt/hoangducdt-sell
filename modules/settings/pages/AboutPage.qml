@@ -86,6 +86,8 @@ ColumnLayout {
             readonly property var argv: Ns.command(modelData.id, { dot: page.maint.dot, terminal: Config.terminal(), closeText: page.closeText, inTerminal: Mt.inTerminal, termArgv: L.terminalArgv })
             icon: modelData.icon; title: I18n.tr(modelData.title); description: I18n.tr(modelData.desc)
             Chip { visible: stepRow.argv !== null; text: I18n.tr("Làm ngay"); icon: "play_arrow"; selected: true; onClicked: page.runInTerminal(stepRow.argv) }
+            // a step nothing can check (lib/nextsteps.js manual): the person says it is done
+            Chip { visible: Ns.STEPS[modelData.id]?.manual === true; text: I18n.tr("Đã làm"); icon: "check"; onClicked: NextSteps.done(modelData.id) }
         }
     }
 
