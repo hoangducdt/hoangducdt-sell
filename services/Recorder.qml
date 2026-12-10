@@ -67,7 +67,8 @@ Singleton {
         replayProc.command = Proc.guarded(["bash", "-c", 'mkdir -p -- "$1" || exit 1; o=$(' + Proc.FOCUSED_OUTPUT_SH + '); shift; a=("$@"); [ -n "$o" ] && a[2]=$o; exec "${a[@]}"', "bash", recordingsDir].concat(argv));
         replayProc.running = true;
     }
-    function stopReplay(): void { if (replayProc.running) replayProc.signal(2); }   // SIGINT: stop, nothing saved
+    function stopReplay(): void { if (replayProc.running) { replayStopping = true; replayProc.signal(2); } }   // SIGINT: stop, nothing saved
+    property bool replayStopping: false
     property real replaySavedAt: 0
     function saveReplay(): void {
         if (!replayProc.running) return;
@@ -78,7 +79,14 @@ Singleton {
     }
     Process {
         id: replayProc
-        onExited: { if (root.replayRestart) { root.replayRestart = false; Qt.callLater(root.startReplay); } }
+        // an end the shell did not ask for (it could not start: NVENC out of memory…) is said, not silent
+        stderr: StdioCollector { id: replayErr }
+        onExited: code => {
+            const note = Rec.replayEndNote({ stopping: root.replayStopping, restarting: root.replayRestart, code: code, stderr: replayErr.text });
+            root.replayStopping = false;
+            if (note !== null) Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Ghi lại liên tục đã dừng"), note || I18n.tr("Trình ghi màn hình thoát ngay khi chạy")));
+            if (root.replayRestart) { root.replayRestart = false; Qt.callLater(root.startReplay); }
+        }
     }
     // the file written: looked up once it is there (gsr writes it in a moment), then a notification
     Timer {
