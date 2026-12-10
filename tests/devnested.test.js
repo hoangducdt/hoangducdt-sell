@@ -29,10 +29,13 @@ test("dev-nested --env: NIRI_SOCKET is the nested niri's, never the session's", 
         const env = { ...process.env, XDG_RUNTIME_DIR: rt, NIRI_SOCKET: "/run/real.sock", SELL_NESTED_DIR: path.join(rt, "d") };
         const run = () => spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), "--env"], { encoding: "utf8", env }).stdout;
         let out = run();
-        assert.match(out, /NIRI_SOCKET=\S*hoangducdt-nested\/niri-not-running/, out);
-        fs.mkdirSync(path.join(rt, "hoangducdt-nested")); fs.writeFileSync(path.join(rt, "hoangducdt-nested/niri.wayland-1.42.sock"), "");
+        // (its own runtime dir: SELL_NESTED_DIR set — audit 6 R1#M3)
+        const R = /XDG_RUNTIME_DIR=(\S+)/.exec(out)[1];
+        assert.match(R, /\/hoangducdt-nested-[0-9a-f]{8}$/);
+        assert.match(out, /NIRI_SOCKET=\S*hoangducdt-nested-[0-9a-f]{8}\/niri-not-running/, out);
+        fs.mkdirSync(R); fs.writeFileSync(path.join(R, "niri.wayland-1.42.sock"), "");
         out = run();
-        assert.match(out, /NIRI_SOCKET=\S*hoangducdt-nested\/niri\.wayland-1\.42\.sock/, out);
+        assert.match(out, /NIRI_SOCKET=\S*hoangducdt-nested-[0-9a-f]{8}\/niri\.wayland-1\.42\.sock/, out);
     } finally { fs.rmSync(rt, { recursive: true, force: true }); }
 });
 
@@ -43,18 +46,18 @@ test("dev-nested --env twice gives the same runtime dir; --stop clears display a
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     const t = fs.mkdtempSync(path.join(os.tmpdir(), "dn-")), rt = path.join(t, "run"), D = path.join(t, "cache");
     const bin = path.join(t, "bin");
-    fs.mkdirSync(path.join(rt, "hoangducdt-nested"), { recursive: true }); fs.mkdirSync(D); fs.mkdirSync(bin);
+    fs.mkdirSync(rt, { recursive: true }); fs.mkdirSync(D); fs.mkdirSync(bin);
     fs.writeFileSync(path.join(bin, "systemctl"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
     fs.writeFileSync(path.join(D, "display"), "x");
-    fs.writeFileSync(path.join(rt, "hoangducdt-nested", "junk.log"), "y");
     const run = (env, ...a) => spawnSync("bash", [path.join(__dirname, "..", "scripts/dev-nested.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, SELL_NESTED_DIR: D, ...env } });
     try {
         const once = /XDG_RUNTIME_DIR=(\S+)/.exec(run({ XDG_RUNTIME_DIR: rt }, "--env").stdout)[1];
+        fs.mkdirSync(once); fs.writeFileSync(path.join(once, "junk.log"), "y");
         const twice = /XDG_RUNTIME_DIR=(\S+)/.exec(run({ XDG_RUNTIME_DIR: once }, "--env").stdout)[1];
         assert.equal(twice, once);
         assert.equal(run({ XDG_RUNTIME_DIR: rt }, "--stop").status, 0);
         assert.ok(!fs.existsSync(path.join(D, "display")), "display file removed");
-        assert.ok(!fs.existsSync(path.join(rt, "hoangducdt-nested")), "runtime dir removed");
+        assert.ok(!fs.existsSync(once), "runtime dir removed");
     } finally { fs.rmSync(t, { recursive: true, force: true }); }
 });
 
@@ -62,4 +65,22 @@ test("readme-shots: a failure half-way stops the nested niri and the recorder (a
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "scripts/readme-shots.sh"), "utf8");
     assert.match(s, /trap '\[ "\$ok" = 1 \] \|\| \{ \[ -z "\$\{rec:-\}" \] \|\| kill "\$rec" 2>\/dev\/null; "\$repo\/scripts\/dev-nested\.sh" --stop; \}' EXIT/);
     assert.match(s, /\nok=1\n/);
+});
+
+// audit 6 R1#M3: SELL_NESTED_DIR gave its own config but the same scope and runtime dir — `--stop` of one
+// nested niri stopped another's (two reviewers / sessions at once)
+test("dev-nested: another SELL_NESTED_DIR → its own runtime dir and scope; the default keeps its names", () => {
+    const { spawnSync } = require("node:child_process"), path = require("node:path");
+    const S = path.join(__dirname, "../scripts/dev-nested.sh");
+    const env = d => spawnSync("bash", [S, "--env"], { encoding: "utf8", env: { ...process.env, XDG_RUNTIME_DIR: "/run/user/9", ...(d ? { SELL_NESTED_DIR: d } : {}) } }).stdout;
+    const rt = out => /XDG_RUNTIME_DIR=(\S+)/.exec(out)[1], unit = out => /SELL_NESTED_UNIT=(\S+)/.exec(out)[1];
+    const a = env("/tmp/a-nested"), b = env("/tmp/b-nested"), dflt = env("");
+    assert.notEqual(rt(a), rt(b));
+    assert.notEqual(unit(a), unit(b));
+    assert.equal(rt(dflt), "/run/user/9/hoangducdt-nested");
+    assert.equal(unit(dflt), "hoangducdt-nested.scope");
+    assert.ok(rt(a).length < 40, "short: a unix socket path has ~108 chars");
+    // run again from a shell that ran `eval "$(… --env)"`: the same names
+    const again = spawnSync("bash", [S, "--env"], { encoding: "utf8", env: { ...process.env, XDG_RUNTIME_DIR: rt(a), SELL_NESTED_DIR: "/tmp/a-nested" } }).stdout;
+    assert.equal(rt(again), rt(a));
 });

@@ -13,17 +13,20 @@
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 rt="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR}"
-rt="${rt%/hoangducdt-nested}"   # (run from a shell that already ran `eval "$(… --env)"` — audit 5 R3#15)
+rt="${rt%/hoangducdt-nested*}"   # (run from a shell that already ran `eval "$(… --env)"` — audit 5 R3#15)
 D="${SELL_NESTED_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt-nested}"
-R="$rt/hoangducdt-nested"   # its runtime dir: short (a unix socket path has ~108 chars) and apart from the session's
+# another SELL_NESTED_DIR: its own runtime dir and scope too — with the same ones, `--stop` of one nested
+# niri stopped another's (two sessions at once — audit 6 R1#M3); the default keeps its names
+sfx=""; [ -z "${SELL_NESTED_DIR:-}" ] || sfx="-$(printf '%s' "$D" | md5sum | cut -c1-8)"
+R="$rt/hoangducdt-nested$sfx"   # its runtime dir: short (a unix socket path has ~108 chars) and apart from the session's
+UNIT="hoangducdt-nested$sfx.scope"
 
 if [ "${1:-}" = --env ]; then
   # NIRI_SOCKET too: left as it was, `niri msg` reached the real session's niri
   sock=""; for f in "$R"/niri.*.sock; do if [ -e "$f" ]; then sock="$f"; break; fi; done
-  printf 'export SELL_REPO=%q SELL_NESTED=%q XDG_RUNTIME_DIR=%q WAYLAND_DISPLAY=%q NIRI_SOCKET=%q\n' "$repo" "$D" "$R" "$(cat "$D/display" 2>/dev/null)" "${sock:-$R/niri-not-running}"
+  printf 'export SELL_REPO=%q SELL_NESTED=%q SELL_NESTED_UNIT=%q XDG_RUNTIME_DIR=%q WAYLAND_DISPLAY=%q NIRI_SOCKET=%q\n' "$repo" "$D" "$UNIT" "$R" "$(cat "$D/display" 2>/dev/null)" "${sock:-$R/niri-not-running}"
   exit 0
 fi
-UNIT=hoangducdt-nested.scope
 if [ "${1:-}" = --stop ]; then
   systemctl --user stop "$UNIT" 2>/dev/null || true
   # (its runtime dir — sockets, logs — and the display file a next start waits for: audit 5 R5#5, R1#7)
@@ -50,10 +53,10 @@ if [ "${1:-}" = --fresh ] || [ ! -d "$D/config" ]; then
   if [ -f "$src" ]; then jq '.wallpaper.video.enabled = false' "$src" > "$D/config/hoangducdt/config.json"
   else echo '{}' > "$D/config/hoangducdt/config.json"; fi
   st="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt"
-  [ -d "$st" ] && cp -rL -- "$st" "$D/state/"
+  [ -d "$st" ] && cp -RL -- "$st" "$D/state/"
   rm -f -- "$D/state/hoangducdt/ai.json"          # (lịch sử AI không cần cho thử giao diện)
   ca="${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt"
-  for x in thumbs previews scheme-previews cursors wallcolors.json; do [ -e "$ca/$x" ] && cp -rL -- "$ca/$x" "$D/cache/hoangducdt/"; done
+  for x in thumbs previews scheme-previews cursors wallcolors.json; do [ -e "$ca/$x" ] && cp -RL -- "$ca/$x" "$D/cache/hoangducdt/"; done
 fi
 
 mkdir -p "$R" "$D/bin"; chmod 700 "$R"
