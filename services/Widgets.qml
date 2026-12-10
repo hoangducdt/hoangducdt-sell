@@ -65,7 +65,7 @@ Singleton {
     readonly property var initialised: Config.portsOf(Config.get("desktop.widgetScreens", []))
     Timer {
         // (once the monitors are known: widgets saved by monitor key would look missing before)
-        running: Config.loadedOk && Config.screenIdsReady && Quickshell.screens.some(s => root.initialised.indexOf(s.name) < 0)
+        running: Config.loadedOk && Config.screenIdsFresh && Quickshell.screens.some(s => root.initialised.indexOf(s.name) < 0)
         interval: 800
         onTriggered: {
             const fresh = Quickshell.screens.filter(s => root.initialised.indexOf(s.name) < 0 && !root.list.some(w => w.screen === s.name));
