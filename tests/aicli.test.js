@@ -163,3 +163,10 @@ test("parseLine codex: an API error wrapped as JSON text shows its own message",
     assert.equal(A.parseLine("codex", JSON.stringify({ type: "error", message: inner })).error, "Unsupported value: 'minimal'");
     assert.equal(A.parseLine("codex", JSON.stringify({ type: "turn.failed", error: { message: inner } })).error, "Unsupported value: 'minimal'");
 });
+
+test("cliModels claude-code: the aliases plus the extra models Claude Code offers the account (~/.claude.json)", () => {
+    const cfg = JSON.stringify({ additionalModelOptionsCache: [{ value: "claude-fable-5-2[1m]", label: "Fable" }, { value: "opus" }, {}] });
+    assert.deepEqual(A.cliModels("claude-code", cfg), ["", "opus", "sonnet", "haiku", "claude-fable-5-2[1m]"]);
+    assert.deepEqual(A.cliModels("claude-code", ""), ["", "opus", "sonnet", "haiku"]);
+    assert.deepEqual(A.cliModels("claude-code", "{broken"), ["", "opus", "sonnet", "haiku"]);
+});

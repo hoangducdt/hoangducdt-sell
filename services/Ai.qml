@@ -83,7 +83,18 @@ Singleton {
         id: codexModelsFile
         path: (Quickshell.env("CODEX_HOME") || Paths.home + "/.codex") + "/models_cache.json"
         printErrors: false
-        onLoaded: if (root.models.codex !== undefined) { const m = Object.assign({}, root.models); m.codex = A.cliModels("codex", text()); root.models = m; }
+        onLoaded: root.cliModelsLoaded("codex", text())
+    }
+    // Claude Code's config: the extra models its /model picker offers the account (e.g. Fable)
+    FileView {
+        id: claudeModelsFile
+        path: Quickshell.env("CLAUDE_CONFIG_DIR") ? Quickshell.env("CLAUDE_CONFIG_DIR") + "/.claude.json" : Paths.home + "/.claude.json"
+        printErrors: false
+        onLoaded: root.cliModelsLoaded("claude-code", text())
+    }
+    function cliModelsLoaded(p: string, text: string): void {
+        if (root.models[p] === undefined) return;   // listed once the panel asks (nextModels)
+        const m = Object.assign({}, root.models); m[p] = A.cliModels(p, text); root.models = m;
     }
     function fetchModels(): void {
         // Queue only providers not already queued/in flight.
@@ -95,8 +106,8 @@ Singleton {
         if (modelsProc.running || modelQueue.length === 0) return;
         const p = modelQueue[0];
         modelQueue = modelQueue.slice(1);
-        if (A.isCli(p)) {   // Claude Code: fixed aliases; Codex: its cache ("" = the CLI's default)
-            const m = Object.assign({}, models); m[p] = A.cliModels(p, codexModelsFile.text()); models = m;
+        if (A.isCli(p)) {   // from the CLIs' own files ("" = the CLI's default)
+            const m = Object.assign({}, models); m[p] = A.cliModels(p, (p === "codex" ? codexModelsFile : claudeModelsFile).text()); models = m;
             Qt.callLater(nextModels);
             return;
         }
