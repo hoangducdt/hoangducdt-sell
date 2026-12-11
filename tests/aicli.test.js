@@ -170,3 +170,30 @@ test("cliModels claude-code: the aliases plus the extra models Claude Code offer
     assert.deepEqual(A.cliModels("claude-code", ""), ["", "opus", "sonnet", "haiku"]);
     assert.deepEqual(A.cliModels("claude-code", "{broken"), ["", "opus", "sonnet", "haiku"]);
 });
+
+// Claude Code's own model picker: its cached catalog (~/.claude/cache/model-catalog/<…>-cc.json) —
+// the main models, then "other models" (overflow), names and notes as it shows them
+test("cliModels / cliModelInfo claude-code: from Claude Code's model catalog when there is one", () => {
+    const cat = JSON.stringify({ version: 2, catalog: { config: { models: [
+        { id: "claude-opus-5-5", name: "Opus 5.5", section: "main" },
+        { id: "claude-fable-5-2", name: "Fable 5.2", section: "main", badge: { message: "Requires usage credits" } },
+        { id: "claude-sonnet-4-6", name: "Sonnet 4.6", section: "overflow", badge: { message: "Available until December 17" } },
+        { name: "no id" }] } } });
+    assert.deepEqual(A.cliModels("claude-code", cat), ["", "claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-4-6"]);
+    const info = A.cliModelInfo("claude-code", cat);
+    assert.deepEqual(info["claude-opus-5-5"], { name: "Opus 5.5", note: "", more: false });
+    assert.equal(info["claude-fable-5-2"].note, "Requires usage credits");
+    assert.equal(info["claude-sonnet-4-6"].more, true);
+    assert.deepEqual(A.cliModelInfo("claude-code", ""), {});
+    // codex: its display names
+    const cx = JSON.stringify({ models: [{ slug: "m-a", display_name: "M-A", visibility: "list" }] });
+    assert.deepEqual(A.cliModelInfo("codex", cx), { "m-a": { name: "M-A", note: "", more: false } });
+});
+
+test("findModel: /model <id or the name the picker shows>", () => {
+    const models = { ollama: ["llama3.2"], "claude-code": ["", "claude-opus-5-5"] };
+    const info = { "claude-code": { "claude-opus-5-5": { name: "Opus 5.5" } } };
+    assert.deepEqual(A.findModel(models, info, "llama3.2"), { provider: "ollama", model: "llama3.2" });
+    assert.deepEqual(A.findModel(models, info, "opus 5.5"), { provider: "claude-code", model: "claude-opus-5-5" });
+    assert.equal(A.findModel(models, info, "nope"), null);
+});

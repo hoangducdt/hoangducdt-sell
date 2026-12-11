@@ -85,16 +85,20 @@ Singleton {
         printErrors: false
         onLoaded: root.cliModelsLoaded("codex", text())
     }
-    // Claude Code's config: the extra models its /model picker offers the account (e.g. Fable)
-    FileView {
-        id: claudeModelsFile
-        path: Quickshell.env("CLAUDE_CONFIG_DIR") ? Quickshell.env("CLAUDE_CONFIG_DIR") + "/.claude.json" : Paths.home + "/.claude.json"
-        printErrors: false
-        onLoaded: root.cliModelsLoaded("claude-code", text())
+    // Claude Code: the newest model catalog its picker shows (one file per account), else its
+    // config (the extra models offered, e.g. Fable) — lib/ai.js cliModels
+    Process {
+        id: claudeModelsProc
+        command: ["sh", "-c", 'h="${CLAUDE_CONFIG_DIR:-$HOME}"; d="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; '
+            + 'f=$(ls -t "$d"/cache/model-catalog/*-cc.json 2>/dev/null | head -n 1); cat "${f:-$h/.claude.json}" 2>/dev/null']
+        stdout: StdioCollector { onStreamFinished: root.cliModelsLoaded("claude-code", text) }
     }
+    // provider → { model id → { name, note, more } } (lib/ai.js cliModelInfo): what the picker shows
+    property var modelInfo: ({})
     function cliModelsLoaded(p: string, text: string): void {
         if (root.models[p] === undefined) return;   // listed once the panel asks (nextModels)
         const m = Object.assign({}, root.models); m[p] = A.cliModels(p, text); root.models = m;
+        const i = Object.assign({}, root.modelInfo); i[p] = A.cliModelInfo(p, text); root.modelInfo = i;
     }
     function fetchModels(): void {
         // Queue only providers not already queued/in flight.
@@ -107,7 +111,9 @@ Singleton {
         const p = modelQueue[0];
         modelQueue = modelQueue.slice(1);
         if (A.isCli(p)) {   // from the CLIs' own files ("" = the CLI's default)
-            const m = Object.assign({}, models); m[p] = A.cliModels(p, (p === "codex" ? codexModelsFile : claudeModelsFile).text()); models = m;
+            if (models[p] === undefined) { const m = Object.assign({}, models); m[p] = A.cliModels(p, ""); models = m; }
+            // re-read: the CLIs refresh these files for the signed-in account
+            if (p === "codex") codexModelsFile.reload(); else if (!claudeModelsProc.running) claudeModelsProc.running = true;
             Qt.callLater(nextModels);
             return;
         }
@@ -186,7 +192,7 @@ Singleton {
         case "clear": if (current) { if (streaming) stop(); updateCurrent(c => { c.messages = []; c.sessions = {}; return c; }); save(); } break;
         case "model":
             if (!s.arg) { uiCommand("models", ""); break; }
-            for (const p of Object.keys(models)) if ((models[p] || []).indexOf(s.arg) >= 0) { selectModel(p, s.arg, false); return true; }
+            { const f = A.findModel(models, modelInfo, s.arg); if (f) { selectModel(f.provider, f.model, false); return true; } }
             selectModel(provider, s.arg, false);
             break;
         case "provider": selectModel(s.arg, "", false); break;
