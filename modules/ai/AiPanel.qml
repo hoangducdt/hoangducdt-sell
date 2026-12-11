@@ -86,7 +86,12 @@ DrawerWindow {
                 const g = A.PROVIDERS[p].label;
                 const list = Ai.models[p] ?? [];
                 if (list.length === 0) out.push({ group: g, label: Ai.modelErrors[p] ? Ai.modelErrors[p] : I18n.tr("Đang tải…"), icon: "hourglass_empty", provider: p, model: "" });
-                for (const m of list) out.push({ group: g, label: m || I18n.tr("Mặc định của CLI"), icon: (p === Ai.provider && m === Ai.model) ? "check" : "smart_toy", provider: p, model: m, pick: true });
+                for (const m of list) {
+                    // a CLI's own name / note for it (lib/ai.js cliModelInfo); Claude Code's "other models" apart
+                    const info = Ai.modelInfo[p]?.[m];
+                    out.push({ group: info?.more ? g + " · " + I18n.tr("Mô hình khác") : g, label: info?.name || m || I18n.tr("Mặc định của CLI"),
+                               hint: info?.note ?? "", icon: (p === Ai.provider && m === Ai.model) ? "check" : "smart_toy", provider: p, model: m, pick: true });
+                }
             }
             if (Ai.usableProviders.length < Object.keys(A.PROVIDERS).length)
                 out.push({ group: I18n.tr("Thêm nhà cung cấp"), label: I18n.tr("Nhập API key trong Cài đặt → Trợ lý AI"), icon: "key", settings: true });
@@ -240,7 +245,7 @@ DrawerWindow {
                     StyledText {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        text: (A.PROVIDERS[Ai.provider]?.label ?? Ai.provider) + (Ai.model ? " · " + Ai.model : "")
+                        text: (A.PROVIDERS[Ai.provider]?.label ?? Ai.provider) + (Ai.model ? " · " + (Ai.modelInfo[Ai.provider]?.[Ai.model]?.name || Ai.model) : "")
                             + (A.PROVIDERS[Ai.provider]?.needsKey && !Ai.keys[Ai.provider] ? I18n.tr(" · chưa có key") : "")
                             + (!Ai.canLoad ? "" : Ai.loadError !== "" ? " · " + Ai.loadError
                                : Ai.loadBusy === "load" ? I18n.tr(" · đang nạp…") : Ai.loadBusy === "unload" ? I18n.tr(" · đang giải phóng…")
@@ -625,7 +630,7 @@ DrawerWindow {
                         // elastic: full name when there is room, elided down to ~70 px otherwise
                         ToolChip {
                             icon: "smart_toy"
-                            text: Ai.model || (Ai.cli ? A.PROVIDERS[Ai.provider].label : I18n.tr("Chọn model"))
+                            text: (Ai.modelInfo[Ai.provider]?.[Ai.model]?.name || Ai.model) || (Ai.cli ? A.PROVIDERS[Ai.provider].label : I18n.tr("Chọn model"))
                             active: win.popupKind === "model"
                             maxText: 150
                             Layout.minimumWidth: 70
