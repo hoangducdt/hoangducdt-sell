@@ -217,6 +217,7 @@
 - [x] `5.71` Mép xiên răng cưa ở thẻ hình nền: `components/SkewClip.qml` (`CurveRenderer` + `fillItem`, không cắt stencil), test chặn `clip` + xiên, `dev/aa-measure.sh` (6 % → 31–35 %) (2026-12-09) → `docs/5.71-skewed-card-aa.md`
 - [x] `5.72` Game HUD thay MangoHud: Vulkan layer đo FPS (`native/fps-layer`), bảng của sell trên lớp Overlay, trang Settings; khớp MangoHud (AVG / 1 % / 0.1 % low lệch < 1 FPS), chạy với Proton; repo dot bỏ MangoHud + goverlay (2026-12-10) → `docs/5.72-game-hud.md`
 - [x] `5.73` Game HUD — các điểm nhỏ sau rà cuối 5.72: bảng của layer tự lớn, tra hàm đúng instance, nhịp nhanh của HUD đọc riêng, một bộ nghe mỗi socket, không cảnh báo khi nạp lại (2026-12-10) → `docs/5.73-game-hud-followups.md`
+- [x] `5.74` AI: Codex CLI chạy đúng với Codex 0.177 — chế độ → hộp cát, ảnh `--image`, model từ cache của Codex, mức low…max, lỗi API rõ; repo dot thêm module Codex (nhóm AI) (2026-12-12) → `docs/5.74-ai-codex.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`
