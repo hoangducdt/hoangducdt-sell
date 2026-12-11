@@ -30,7 +30,7 @@ Singleton {
     // what a CLI turn really runs in: Claude Code's edits / auto wait for a working folder (lib/ai.js cliMode)
     readonly property string runMode: A.cliMode(provider, mode, cwd, lastTurnUntrusted)
     readonly property var effortSet: Config.get("ai.effort", null)
-    // levels of this provider (lib/ai.js EFFORT_LEVELS): Claude Code low…max, Codex minimal…high,
+    // levels of this provider (lib/ai.js EFFORT_LEVELS): Claude Code low…max, Codex low…max,
     // API models off…max; the stored index is clamped to the scale
     readonly property var effortLevels: A.effortLevels(provider)
     readonly property int effort: Math.min(effortLevels.length - 1, effortSet === null ? (Config.get("ai.think", null) === false ? 0 : 2) : effortSet)
@@ -78,6 +78,13 @@ Singleton {
     property var cliFound: ({})
     readonly property var usableProviders: Object.keys(A.PROVIDERS).filter(p => A.isCli(p) ? cliFound[p] : (!A.PROVIDERS[p].needsKey || keys[p]))
     readonly property bool cli: A.isCli(provider)
+    // the models Codex lists for the signed-in account (it refreshes this cache itself)
+    FileView {
+        id: codexModelsFile
+        path: (Quickshell.env("CODEX_HOME") || Paths.home + "/.codex") + "/models_cache.json"
+        printErrors: false
+        onLoaded: if (root.models.codex !== undefined) { const m = Object.assign({}, root.models); m.codex = A.cliModels("codex", text()); root.models = m; }
+    }
     function fetchModels(): void {
         // Queue only providers not already queued/in flight.
         const busy = modelsProc.running ? [modelsProc.provider] : [];
@@ -88,8 +95,8 @@ Singleton {
         if (modelsProc.running || modelQueue.length === 0) return;
         const p = modelQueue[0];
         modelQueue = modelQueue.slice(1);
-        if (A.isCli(p)) {   // fixed aliases ("" = the CLI's default)
-            const m = Object.assign({}, models); m[p] = A.cliModels(p); models = m;
+        if (A.isCli(p)) {   // Claude Code: fixed aliases; Codex: its cache ("" = the CLI's default)
+            const m = Object.assign({}, models); m[p] = A.cliModels(p, codexModelsFile.text()); models = m;
             Qt.callLater(nextModels);
             return;
         }
@@ -299,11 +306,11 @@ Singleton {
             // in the working directory, and uses its own login. Its own process group (setsid),
             // so Stop also ends the commands it runs.
             const session = A.cliResume(current.sessions?.[provider], cwd, current.messages.length);
-            // the CLIs can't take inline images: point them at the screenshot files
-            proc.body = A.cliPrompt(provider, hist, session !== "", system) + imagePaths.map(p => "\n\n[Screenshot attached — read this image file: " + p + "]").join("");
+            // no inline images: Codex takes the screenshot files (--image), Claude Code is pointed at them
+            proc.body = A.cliPrompt(provider, hist, session !== "", system) + (provider === "codex" ? "" : imagePaths.map(p => "\n\n[Screenshot attached — read this image file: " + p + "]").join(""));
             proc.workingDirectory = cwd || Paths.home;
             proc.cwdUsed = cwd;
-            proc.command = Proc.guarded(["setsid", Quickshell.shellDir + "/scripts/ai-cli.sh"]).concat(A.cliCommand(provider, { model: providerCfg.model || "", session, system: provider === "claude-code" ? system : "", cwd, mode: root.runMode, effort: root.effortSet === null ? undefined : root.effort }));
+            proc.command = Proc.guarded(["setsid", Quickshell.shellDir + "/scripts/ai-cli.sh"]).concat(A.cliCommand(provider, { model: providerCfg.model || "", session, system: provider === "claude-code" ? system : "", cwd, mode: root.runMode, effort: root.effortSet === null ? undefined : root.effort, images: provider === "codex" ? imagePaths : [] }));
         } else {
             const cfg = Object.assign({}, providerCfg, { model: root.model }, think === null ? {} : { think: think });
             const req = A.buildRequest(provider, cfg, system, hist);

@@ -120,3 +120,46 @@ test("cliCommand: claude -p loads only the user's settings (a folder's hooks don
     assert.ok(i > 0, c.join(" "));
     assert.equal(c[i + 1], "user");
 });
+
+// 5.74: Codex CLI 0.177 — the composer's mode becomes a sandbox, pictures go in as --image,
+// models come from Codex's own cache, nested API errors are unwrapped (all checked on a real codex)
+test("cliCommand codex: mode → sandbox (auto: --approve-for-me alone, it refuses -s), pictures as --image=", () => {
+    const C = o => A.cliCommand("codex", Object.assign({ cwd: "/w" }, o));
+    assert.deepEqual(C({ mode: "manual" }).slice(4, 6), ["-s", "read-only"]);
+    assert.deepEqual(C({ mode: "plan" }).slice(4, 6), ["-s", "read-only"]);
+    assert.deepEqual(C({ mode: "edits" }).slice(4, 6), ["-s", "workspace-write"]);
+    const auto = C({ mode: "auto" });
+    assert.ok(auto.includes("--approve-for-me") && !auto.includes("-s"));
+    // a picture: --image=<path> (a bare -i takes every following argument as a file, "-" too)
+    const r = C({ mode: "manual", session: "t1", images: ["/c/a.png"] });
+    assert.ok(r.includes("--image=/c/a.png"));
+    assert.ok(r.indexOf("--image=/c/a.png") < r.indexOf("resume"));   // exec's options go before resume
+    assert.deepEqual(r.slice(-3), ["resume", "t1", "-"]);
+    assert.ok(!A.cliCommand("claude-code", { images: ["/c/a.png"] }).some(a => a.includes("a.png")));
+});
+
+test("cliMode codex: like Claude Code — writing modes need a working folder, untrusted turns only plan", () => {
+    assert.equal(A.cliMode("codex", "auto", ""), "manual");
+    assert.equal(A.cliMode("codex", "edits", ""), "manual");
+    assert.equal(A.cliMode("codex", "edits", "/w"), "edits");
+    assert.equal(A.cliMode("codex", "auto", "/w", true), "plan");
+    assert.match(A.modeDesc("codex", "edits"), /Codex/);
+    assert.match(A.modeDesc("claude-code", "edits"), /Claude Code/);
+});
+
+test("codex effort: the levels codex 0.177 models take (minimal is refused)", () => {
+    assert.deepEqual(A.effortLevels("codex").map(l => l.id), ["low", "medium", "high", "xhigh", "max"]);
+});
+
+test("cliModels codex: listed models from Codex's models_cache.json; none readable → only its default", () => {
+    const cache = JSON.stringify({ models: [{ slug: "m-a", visibility: "list" }, { slug: "m-hidden", visibility: "hide" }, { slug: "m-b", visibility: "list" }] });
+    assert.deepEqual(A.cliModels("codex", cache), ["", "m-a", "m-b"]);
+    assert.deepEqual(A.cliModels("codex", ""), [""]);
+    assert.deepEqual(A.cliModels("codex", "{broken"), [""]);
+});
+
+test("parseLine codex: an API error wrapped as JSON text shows its own message", () => {
+    const inner = JSON.stringify({ type: "error", error: { message: "Unsupported value: 'minimal'", type: "invalid_request_error" }, status: 400 });
+    assert.equal(A.parseLine("codex", JSON.stringify({ type: "error", message: inner })).error, "Unsupported value: 'minimal'");
+    assert.equal(A.parseLine("codex", JSON.stringify({ type: "turn.failed", error: { message: inner } })).error, "Unsupported value: 'minimal'");
+});

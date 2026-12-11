@@ -166,14 +166,14 @@ test("autoRun: which proposed actions run without a click, by mode", () => {
     assert.equal(A.autoRun("plan", setting), false);
 });
 
-test("effort levels follow the provider: Claude Code low…max (5, its --effort values), Codex minimal…high, API models off…max", () => {
+test("effort levels follow the provider: Claude Code low…max (5, its --effort values), Codex low…max, API models off…max", () => {
     const A = require("../lib/ai.js");
     assert.deepEqual(A.effortLevels("claude-code").map(l => l.id), ["low", "medium", "high", "xhigh", "max"]);
-    assert.deepEqual(A.effortLevels("codex").map(l => l.id), ["minimal", "low", "medium", "high"]);
+    assert.deepEqual(A.effortLevels("codex").map(l => l.id), ["low", "medium", "high", "xhigh", "max"]);
     assert.deepEqual(A.effortLevels("ollama").map(l => l.id), ["off", "low", "medium", "high", "max"]);
     assert.ok(A.cliCommand("claude-code", { effort: 0 }).join(" ").includes("--effort low"));
     assert.ok(A.cliCommand("claude-code", { effort: 3 }).join(" ").includes("--effort xhigh"));
-    assert.ok(A.cliCommand("codex", { effort: 2 }).join(" ").includes("model_reasoning_effort=medium"));
+    assert.ok(A.cliCommand("codex", { effort: 1 }).join(" ").includes("model_reasoning_effort=medium"));
     assert.equal(A.parseSlash("/effort high").cmd, "effort");
     assert.equal(A.parseSlash("/mode plan").cmd, "mode");
 });
@@ -211,7 +211,7 @@ test("cliMode: edits / auto fall back to manual without a working folder", () =>
     assert.equal(A.cliMode("claude-code", "auto", "/home/u/proj"), "auto");
     assert.equal(A.cliMode("claude-code", "plan", ""), "plan");
     assert.equal(A.cliMode("claude-code", "manual", ""), "manual");
-    assert.equal(A.cliMode("codex", "auto", ""), "auto");             // (codex: mode not passed on)
+    assert.equal(A.cliMode("codex", "auto", ""), "manual");           // (codex too: its sandbox, 5.74)
 });
 
 test("slimChats: ai.json keeps attachment names, never their contents (R2#8)", () => {
