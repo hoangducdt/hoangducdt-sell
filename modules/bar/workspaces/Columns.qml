@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.theme
 import qs.services
 import qs.components
@@ -7,12 +8,18 @@ import "../../../lib/niri.js" as N
 // Columns (5.60): the active workspace opens into a map of its scrolling-layout columns — each as
 // wide as the real one (niri's event stream: Window.layout, lib/niri.js columnsOf / columnSpans), the
 // focused column lit; click a column to focus it, scroll to move one column. Other workspaces are small numbered pills.
+// While some columns are off screen, an outline marks the ones the screen shows (5.90, lib/niri.js viewOf).
 Item {
     id: root
 
     required property var ws
     readonly property var activeWs: ws.activeIndex >= 0 ? ws.list[ws.activeIndex] : null
     readonly property var cols: activeWs ? Niri.columnsOf(activeWs.id) : []
+    readonly property var view: {
+        const scr = Quickshell.screens.find(s => s.name === ws.screenName);
+        const ins = Theme.insetsFor(ws.screenName);
+        return scr && cols.length > 0 ? Niri.viewOn(ws.screenName, scr.width - ins.left - ins.right) : null;
+    }
     // the active cell grows with its columns, within limits
     readonly property real longSide: Math.max(ws.slot * 1.8, Math.min(ws.slot * 6, cols.length * ws.slot * 0.9 + ws.slot * 0.6))
 
@@ -78,6 +85,26 @@ Item {
                         const d = ev.angleDelta.y !== 0 ? ev.angleDelta.y : ev.angleDelta.x;
                         if (d !== 0) Niri.action(d < 0 ? "focus-column-right" : "focus-column-left");
                     }
+                }
+
+                // the shown stretch, only while something is hidden (same column order as cols)
+                StyledRect {
+                    readonly property var v: root.view
+                    readonly property bool on: item.mapped && v !== null && v.first >= 0 && (v.left.count + v.right.count) > 0
+                        && map.spans.length === root.cols.length
+                    readonly property var a: on ? map.spans[v.first] : null
+                    readonly property var b: on ? map.spans[v.last] : null
+                    readonly property real start: a ? a.start - 2 : 0
+                    readonly property real size: a && b ? b.start + b.size - a.start + 4 : 0
+                    visible: on
+                    x: root.ws.vertical ? -2 : start
+                    y: root.ws.vertical ? start : -2
+                    width: root.ws.vertical ? map.width + 4 : size
+                    height: root.ws.vertical ? size : map.height + 4
+                    radius: Theme.rounding.full
+                    color: "transparent"
+                    border.width: 1.5
+                    border.color: Theme.colors.m3primary
                 }
 
                 Repeater {

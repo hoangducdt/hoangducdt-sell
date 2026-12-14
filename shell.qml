@@ -29,6 +29,7 @@ import "modules/bluetooth"
 import "modules/cheatsheet"
 import "modules/tray"
 import "modules/corners"
+import "modules/edgehints"
 import "modules/switcher"
 import "modules/quickactions"
 import "modules/session"
@@ -63,6 +64,7 @@ ShellRoot {
     LazyLoader { active: Features.on(Config.get("features", {}), "dashboard"); Dashboard {} }
     TrayDrawer {}
     Corners {}
+    EdgeHints {}
     Switcher { id: switcher }
     DockMenu {}
     CastMenu {}
