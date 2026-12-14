@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import qs.theme
 import "../lib/templates.js" as T
+import "../lib/proc.js" as Proc
 
 // Colour templates of your own (5.83, lib/templates.js): every file in ~/.config/hoangducdt/templates/
 // rendered with the shell's colours to the path its "sell-output:" line names, through
@@ -43,7 +44,7 @@ Singleton {
         const name = queue[0];
         queue = queue.slice(1);
         reader.name = name;
-        reader.command = ["cat", "--", dir + "/" + name];
+        reader.command = Proc.run(["cat", "--", dir + "/" + name]);
         reader.running = true;
     }
     function fail(name: string, what: string): void { issues = issues.concat([name + ": " + what]); }
