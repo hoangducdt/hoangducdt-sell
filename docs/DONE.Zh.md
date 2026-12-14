@@ -226,6 +226,7 @@
 - [x] `5.80` 启动器：`@` 前缀在主目录中按名称搜索文件 / 目录（有索引用 plocate，否则用 fd），只在输入时运行（2026-12-14，未在真机验证）→ `docs/5.80-launcher-file-search.md`
 - [x] `5.81` 更新：最近一次完整升级（pacman.log）之后发布的 Arch 新闻，在同一次检查中下载，有软件包等待更新时显示在系统面板；`updates.news`（2026-12-14，未用真实 feed 验证）→ `docs/5.81-arch-news.md`
 - [x] `5.82` 键盘操作通知：历史 ↑ ↓ / Enter / Delete / C / Space；最新弹窗通过 IPC `notifs activateLatest|dismissLatest|copyCode`（2026-12-14，未在真机验证）→ `docs/5.82-notif-keyboard.md`
+- [x] `5.83` 颜色：你自己的模板位于 `~/.config/hoangducdt/templates`（`sell-output:` + `{{m3primary}}`），通过 `template-write.sh` 写入（仅限主目录，备份外来文件），提供 btop / fuzzel / Vesktop / fzf 示例（2026-12-14，未在真机验证）→ `docs/5.83-color-templates.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`

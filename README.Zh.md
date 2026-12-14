@@ -49,7 +49,7 @@
 - **音效**：5 套内置音效（柔和、水晶、木质、复古、泡泡），可试听，也可为每个事件指定自己的文件。
 - **精简**：设置 → 通用 → 功能 可整体关闭 AI 助手、仪表板、快捷工具、快捷键一览（关闭的部分不会被创建，
   不占内存）；bar 模块、小组件、dock、OSD…本来就可以逐项开关。
-- **配色**：取自壁纸（matugen）、预设调色板或自选；导出到 kitty、GTK、Qt、niri、starship。
+- **配色**：取自壁纸（matugen）、预设调色板或自选；导出到 kitty、GTK、Qt、niri、starship；也可为任意应用编写自己的配色模板（`~/.config/hoangducdt/templates`，附 btop、fuzzel、Vesktop、fzf 示例）。
 
 ## 系统要求
 
@@ -202,6 +202,7 @@ qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets
 | `~/.local/state/hoangducdt/` | 状态（壁纸、AI 历史…） |
 | `~/.local/state/hoangducdt/niri-backups/` | 外壳每次修改 `config.kdl` 之前的备份 |
 | `~/.local/state/hoangducdt/cfg-backups/` | 外壳每次修改 `kitty.conf`、`gtk.css`、`config.fish`、`starship.toml`、Claude Code 配置之前的备份 |
+| `~/.local/state/hoangducdt/template-backups/` | 配色模板输出路径上原有的、非外壳写入的文件，首次覆盖前的备份 |
 | `~/.cache/hoangducdt/` | 缓存（缩略图、缩放后的壁纸、预览…），可以删除 |
 | `~/.config/niri/sell-*.kdl` | 外壳生成的 niri 片段 |
 

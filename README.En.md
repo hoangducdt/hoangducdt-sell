@@ -60,7 +60,7 @@ English and 中文.
   Keyboard shortcuts (what is turned off is not created, so it costs no memory); bar modules, widgets, dock,
   OSD… can already be switched on/off item by item.
 - **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
-  Qt, niri, starship.
+  Qt, niri, starship; your own colour templates for any app (`~/.config/hoangducdt/templates`, with examples for btop, fuzzel, Vesktop, fzf).
 
 ## Requirements
 
@@ -222,6 +222,7 @@ qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets
 | `~/.local/state/hoangducdt/` | state (wallpaper, AI history…) |
 | `~/.local/state/hoangducdt/niri-backups/` | backups of `config.kdl` before each change the shell makes |
 | `~/.local/state/hoangducdt/cfg-backups/` | backups of `kitty.conf`, `gtk.css`, `config.fish`, `starship.toml`, the Claude Code config before each change the shell makes |
+| `~/.local/state/hoangducdt/template-backups/` | a file at a colour template's output that the shell had not written, backed up before the first overwrite |
 | `~/.cache/hoangducdt/` | cache (thumbnails, scaled wallpapers, previews…), safe to delete |
 | `~/.config/niri/sell-*.kdl` | the niri fragments the shell generates |
 

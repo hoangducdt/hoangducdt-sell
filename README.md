@@ -54,7 +54,7 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
 - **Bớt cho gọn**: Cài đặt → Chung → Tính năng tắt nguyên Trợ lý AI, Bảng điều khiển, Công cụ nhanh, Bảng phím
   tắt (phần đã tắt không được tạo, không tốn bộ nhớ); module bar, widget, dock, OSD… vốn bật/tắt từng món.
 - **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
-  starship.
+  starship; template màu của bạn cho app bất kỳ (`~/.config/hoangducdt/templates`, có mẫu btop, fuzzel, Vesktop, fzf).
 
 ## Yêu cầu
 
@@ -211,6 +211,7 @@ qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets
 | `~/.local/state/hoangducdt/` | trạng thái (hình nền, lịch sử AI…) |
 | `~/.local/state/hoangducdt/niri-backups/` | bản sao lưu `config.kdl` trước mỗi lần shell sửa |
 | `~/.local/state/hoangducdt/cfg-backups/` | bản sao lưu `kitty.conf`, `gtk.css`, `config.fish`, `starship.toml`, cấu hình Claude Code trước mỗi lần shell sửa |
+| `~/.local/state/hoangducdt/template-backups/` | tệp ở đường ra của template màu mà shell chưa từng ghi, sao lưu trước khi ghi đè lần đầu |
 | `~/.cache/hoangducdt/` | cache (ảnh thu nhỏ, hình nền đã thu nhỏ, bản xem trước…), xoá được |
 | `~/.config/niri/sell-*.kdl` | các fragment niri shell sinh ra |
 

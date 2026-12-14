@@ -31,7 +31,6 @@
 
 - *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`, kiểm thật trên máy 2026-12-09/10)*
 - Đợt 2026-12-14 (khảo sát các shell Wayland khác, 3 reviewer độc lập chấm): `5.76`–`5.85`, làm theo thứ tự dưới; xong mục nào chuyển sang `docs/DONE.md`.
-- [ ] `5.83` Template màu do người dùng định nghĩa cho app khác
 - [ ] `5.84` Màn khoá: mở bằng vân tay song song mật khẩu
 - [ ] `5.85` Xuất / nhập cấu hình shell, hỏi trước lệnh lạ
 

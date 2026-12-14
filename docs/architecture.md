@@ -35,7 +35,7 @@ mindmap
       ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · FileSearch – launcher @: plocate / fd · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
       GameHud – FPS từ Vulkan layer + phần cứng từ SysInfo
       Ai · Voice – nói thành chữ · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
-      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets · ThemeExport · SysLook · NightLight
+      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets · ThemeExport · Templates – mẫu màu của bạn · SysLook · NightLight
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – sinh sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
@@ -59,7 +59,7 @@ mindmap
       widgetedit – hình học trình chỉnh widget: kéo, đổi cỡ, bắt lưới, px ↔ tỉ lệ
       gamehud – FPS, AVG, 1 % / 0.1 % low như MangoHud, chọn game theo cửa sổ focus
     scripts/
-      niri-cfg-write · app-cfg-write · lib.sh – hàm chung script người dùng
+      niri-cfg-write · app-cfg-write · template-write · lib.sh – hàm chung script người dùng
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
