@@ -41,12 +41,12 @@ function fdOnlyPath() {
 }
 
 test("nameRegex: the term matches the last part only, literally (regex characters escaped)", () => {
-    const r = new RegExp(F.nameRegex("/home/hoang", "a.b(1)"), "i");
-    assert.ok(r.test("/home/hoang/Docs/x a.b(1) y.txt"));
-    assert.ok(r.test("/home/hoang/A.B(1)"));
-    assert.ok(!r.test("/home/hoang/a.b(1)/inner.txt"));     // only in a folder name above it
-    assert.ok(!r.test("/home/hoang/aXb(1)"));               // "." is literal
-    const h = new RegExp(F.nameRegex("/home/hoang/", "hoang"), "i");
-    assert.ok(!h.test("/home/hoang/Music/song.mp3"));       // the home path itself does not count
-    assert.ok(!h.test("/opt/hoang"));
+    const r = new RegExp(F.nameRegex("/home/someone", "a.b(1)"), "i");
+    assert.ok(r.test("/home/someone/Docs/x a.b(1) y.txt"));
+    assert.ok(r.test("/home/someone/A.B(1)"));
+    assert.ok(!r.test("/home/someone/a.b(1)/inner.txt"));     // only in a folder name above it
+    assert.ok(!r.test("/home/someone/aXb(1)"));               // "." is literal
+    const h = new RegExp(F.nameRegex("/home/someone/", "someone"), "i");
+    assert.ok(!h.test("/home/someone/Music/song.mp3"));       // the home path itself does not count
+    assert.ok(!h.test("/opt/someone"));
 });

@@ -38,6 +38,9 @@ Singleton {
 
     // The columns an output's active workspace shows and how many hide past each edge (5.90,
     // lib/niri.js viewOf); width: the output's working area (screen minus the shell's own bands).
+    // false: the running niri sends no view position for tiled windows (26.04) — the arrows can't
+    // show; null: no tiled window to tell by (audit 7 R5#F1)
+    readonly property var viewSupported: N.viewSupported(state)
     function viewOn(output: string, width: real): var {
         const ws = N.workspacesFor(state, output).find(w => w.is_active);
         return ws ? N.viewOf(state, ws.id, width) : null;

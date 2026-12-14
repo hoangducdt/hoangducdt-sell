@@ -37,3 +37,20 @@ test("no view position from niri, no width or no columns: unknown (null)", () =>
     assert.equal(N.viewOf({ workspaces: [], windows: [tile(1, 1, 1, 0, 900)] }, 1, 0), null);
     assert.equal(N.viewOf({ workspaces: [], windows: [] }, 1, 1920), null);
 });
+
+// audit 7 R5#F1: niri does not send a view position for every tile. 26.04 sends none for tiled windows
+// (tile.rs ipc_layout_template: None; only floating ones get one); later niri clears it for every tile
+// outside the view, "to avoid IPC spam" (scrolling.rs tiles_with_ipc_layouts). A tile without one is
+// off screen, on the side its column index says.
+const hidden = (id, col, row, ws) => ({ id, workspace_id: ws || 1, layout: { pos_in_scrolling_layout: [col, row], tile_size: [900, 500], tile_pos_in_workspace_view: null } });
+test("tiles niri sends without a view position are off screen, on the side of their column (audit 7 R5#F1)", () => {
+    const s = { workspaces: [{ id: 1 }], windows: [hidden(1, 1, 1), hidden(2, 2, 1), tile(3, 3, 1, 20, 900), tile(4, 4, 1, 940, 900), hidden(5, 5, 1), hidden(6, 6, 1), hidden(7, 6, 2)] };
+    assert.deepEqual(N.viewOf(s, 1, 1920), { first: 2, last: 3, left: { count: 2, windowId: 2 }, right: { count: 2, windowId: 5 } });
+});
+test("no tiled window with a view position (niri 26.04): unknown, and the view is reported unsupported (audit 7 R5#F1)", () => {
+    const s = { workspaces: [{ id: 1 }], windows: [hidden(1, 1, 1), hidden(2, 2, 1)] };
+    assert.equal(N.viewOf(s, 1, 1920), null);
+    assert.equal(N.viewSupported(s), false);
+    assert.equal(N.viewSupported({ windows: [tile(1, 1, 1, 0, 900)] }), true);
+    assert.equal(N.viewSupported({ windows: [] }), null, "no tiled window: nothing to tell");
+});
