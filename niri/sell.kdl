@@ -42,3 +42,11 @@ layer-rule {
     match namespace="^sell-backdrop$"
     place-within-backdrop true
 }
+
+// Menu chia sẻ màn hình của sell liệt kê tiêu đề các cửa sổ, launcher hiện lịch sử clipboard và tên tệp
+// (`@`): không lọt vào hình đang chia sẻ (người chia sẻ vẫn thấy trên màn của mình).
+layer-rule {
+    match namespace="^sell-castmenu$"
+    match namespace="^sell-launcher$"
+    block-out-from "screencast"
+}

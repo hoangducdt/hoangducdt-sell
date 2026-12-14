@@ -537,3 +537,15 @@ test("CI check: placeholder, personal address, Claude trailer, a signature GitHu
     assert.deepEqual(bad.map(b => b.slice(0, 2)), ["a3", "a4", "a5", "a6", "a7"], bad.join("\n"));
     assert.match(bad[0], /xác minh/); assert.match(bad[4], /HTTP 403/);
 });
+
+// audit 7 R2#L6: core.hooksPath is relative (.githooks); a checkout without that folder (an old commit, a new
+// worktree of one) ran no hook at all, silently — the guard refuses then instead of passing
+test("ensureHooks: hooksPath .githooks with the folder missing in this checkout is refused, not passed", () => {
+    const d = scratch();
+    fs.rmSync(path.join(d, ".githooks"), { recursive: true });
+    assert.match(G.ensureHooks(d), /\.githooks/);
+    // a repo that never had the hooks and has no hooksPath is not this repo's business
+    const o = fs.mkdtempSync(path.join(os.tmpdir(), "gg-"));
+    spawnSync("git", ["-C", o, "init", "-q"], { env: cleanEnv() });
+    assert.equal(G.ensureHooks(o), "");
+});

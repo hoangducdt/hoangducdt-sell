@@ -239,4 +239,7 @@
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`
 - [x] `4.30.1` Fixes for audit round 6 — shell MEDIUM/LOW (git-guard, KDL, nested niri, Game HUD, mpvpaper…) (2026-12-10) → `docs/4.30.1-audit6-medium-low.md`
 - [x] `4.3` Pre-release audit (both repos, rules) — round 6 (2026-12-10) `NEEDS FIXES` → fixed in `4.30*`, dot `4.31*` (the R4 part too: 24 dot modules, real `--repair`) → `docs/4.3-pre-release-audit.md`
+- [x] `4.32` `HIGH` Audit round 7 fixes — shell + shared work (git-guard in cloud sessions, AI markdown filter, hidden-column arrow, lint) (2026-12-14: tests failing first) → `docs/4.32-audit7-fixes.En.md`
+- [x] `4.32.1` Audit round 7 fixes — shell MEDIUM/LOW (file search, OTP, presets, templates, fingerprint, Config.set, I18n strings…) (2026-12-14, not verified on a real machine) → `docs/4.32.1-audit7-medium-low.En.md`
+- [x] `4.3` Pre-release audit — round 7 (2026-12-14) `NEEDS FIXES` → fixed in `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3.1` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`

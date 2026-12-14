@@ -230,7 +230,7 @@ ColumnLayout {
             }
             SettingRow {
                 visible: out.o.vrr_supported ?? false
-                icon: "sync"; title: "Variable refresh rate (VRR)"
+                icon: "sync"; title: I18n.tr("Tần số quét thay đổi (VRR)")
                 StyledSwitch { checked: out.e.vrr; onToggled: page.setEdit(out.modelData, "vrr", checked) }
             }
             SettingRow {

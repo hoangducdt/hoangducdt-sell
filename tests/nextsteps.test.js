@@ -164,3 +164,20 @@ test("backup-key: a manual step (no command, no check), marked done by the perso
     const about = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/pages/AboutPage.qml"), "utf8");
     assert.match(about, /visible: Ns\.STEPS\[modelData\.id\]\?\.manual === true[^\n]*onClicked: NextSteps\.done\(modelData\.id\)/);
 });
+
+// audit 7 R4#F9: the installer's manual steps (sign-ins, playwright's browser, a finger to enrol) were
+// only lines in its log — now steps here, each one checked done by itself, the command run in a terminal
+test("nextsteps: sign-ins, playwright's browser and the fingerprint are steps, found done by themselves (audit 7 R4#F9)", () => {
+    for (const id of ["codex-login", "claude-login", "gh-login", "playwright-browser", "fingerprint-enroll"]) {
+        assert.ok(N.STEPS[id], id);
+        assert.ok(N.STEPS[id].check, id + ": checked");
+        assert.notEqual(N.STEPS[id].manual, true, id);
+    }
+    const t = N.command("codex-login", { terminal: "kitty", closeText: "x" });
+    assert.deepEqual(t.slice(-2), ["codex", "login"]);
+    assert.deepEqual(N.command("gh-login", { terminal: "kitty", closeText: "x" }).slice(-3), ["gh", "auth", "login"]);
+    assert.equal(N.command("fingerprint-enroll", { dot: "/d" }), null, "done in Settings: nothing to run");
+    const argv = N.checkArgv([{ id: "fingerprint-enroll" }, { id: "gh-login" }]);
+    assert.match(argv[2], /fprintd-list/);
+    assert.match(argv[2], /gh auth status/);
+});

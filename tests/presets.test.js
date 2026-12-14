@@ -98,3 +98,33 @@ test("newCommands (5.85): the commands a preset would add that the user does not
     // the same command with another click command is new: the click runs too
     assert.equal(P.newCommands(user, { config: { customModules: [{ command: "date", click: "rm x" }] } }).length, 1);
 });
+
+// audit 7 R2#M2: a preset (made to be shared, 5.85) carried the monitors' serials ("make model serial",
+// the per-screen keys), the weather city, the avatar and paths with the login name. Now: monitors by
+// port, no city / avatar, home as "~" — and applying one keeps the user's own city / avatar, "~" back
+// to their home
+test("makePreset: no monitor serial, city, avatar or home path; applying it keeps the user's own (audit 7 R2#M2)", () => {
+    const P = require("../lib/presets.js");
+    const id = "Dell Inc. DELL U2720Q 7XYZ123", old = "LG Electronics 27GL850 ABC999";
+    const user = {
+        bar: { screens: [id, "!" + old, "HDMI-A-1"], perScreen: { [id]: { position: "left" }, [old]: { position: "top" }, "DP-2": { position: "bottom" } } },
+        desktop: { widgets: [{ id: "w1", screen: id }, { id: "w2", screen: old }] },
+        weather: { city: "Ha Noi", unit: "c" },
+        general: { avatar: "/home/someone/Pictures/me.png", name: "x" },
+        calendar: { paths: ["/home/someone/cal/a.ics", "/srv/b.ics"] }
+    };
+    const known = ["bar", "desktop", "weather", "general", "calendar"];
+    const p = P.makePreset(user, "Mine", 1, known, { ids: { "DP-1": id }, home: "/home/someone" });
+    const text = JSON.stringify(p);
+    for (const bad of ["7XYZ123", "ABC999", "Ha Noi", "/home/someone", "me.png"]) assert.ok(!text.includes(bad), bad + " in " + text);
+    assert.deepEqual(p.config.bar.screens, ["DP-1", "HDMI-A-1"]);
+    assert.deepEqual(p.config.bar.perScreen, { "DP-1": { position: "left" }, "DP-2": { position: "bottom" } });
+    assert.equal(p.config.desktop.widgets[0].screen, "DP-1");
+    assert.equal(p.config.desktop.widgets[1].screen, undefined);
+    assert.deepEqual(p.config.calendar.paths, ["~/cal/a.ics", "/srv/b.ics"]);
+    assert.equal(p.config.weather.unit, "c");
+    const back = P.applyPreset(user, p, known, { home: "/home/me" });
+    assert.equal(back.weather.city, "Ha Noi");
+    assert.equal(back.general.avatar, "/home/someone/Pictures/me.png");
+    assert.deepEqual(back.calendar.paths, ["/home/me/cal/a.ics", "/srv/b.ics"]);
+});

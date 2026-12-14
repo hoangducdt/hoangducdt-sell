@@ -21,7 +21,6 @@
 
 ## 1. 核心架构与安装（Shell / Installer）
 
-- [ ] `4.32` `HIGH` 第 7 轮审计修复——shell + 共同工作（云端会话中的 git-guard、AI markdown 过滤、隐藏列箭头、lint）→ `docs/4.32-audit7-fixes.Zh.md`
 - *（已完成：`docs/DONE.md`）*
 
 ## 2. Niri 与 Wayland 会话

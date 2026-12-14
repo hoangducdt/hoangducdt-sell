@@ -19,7 +19,7 @@ mindmap
       IPC qs ipc call
     modules/
       bar · dock · corners – bar has custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target
-      dashboard · media · network
+      dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + source time, notes with checkboxes, QR code
       notifications · osd · tray · outside – click another monitor → close
       gamehud – Game HUD: game stats panel on the Overlay layer, click-through

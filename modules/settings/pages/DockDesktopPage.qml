@@ -142,7 +142,7 @@ ColumnLayout {
                         && ((Theme.barOn && Theme.barEdge === modelData.k) || (Config.get("dock.enabled", true) && Theme.dockEdge === modelData.k))
                     enabled: !blocked
                     opacity: blocked ? 0.5 : 1
-                    icon: modelData.i; title: "Hot corner: " + modelData.t
+                    icon: modelData.i; title: I18n.tr("Góc nóng: ") + modelData.t
                     description: blocked ? I18n.tr("Không dùng được: bar hoặc dock đang ở cạnh này") : I18n.tr("Đưa chuột vào góc để kích hoạt")
                     ChipPicker {
                         readonly property var icons: ["block", "grid_view", "search", "dashboard", "tune", "smart_toy", "wallpaper", "power_settings_new"]

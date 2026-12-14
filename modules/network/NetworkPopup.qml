@@ -205,7 +205,7 @@ DrawerWindow {
             Chip { text: "Bluetooth"; icon: "bluetooth"; selected: win.mode === "bluetooth"; onClicked: ShellState.networkMode = "bluetooth" }
             Chip { text: I18n.tr("Âm thanh"); icon: "volume_up"; selected: win.audio; onClicked: ShellState.networkMode = "audio" }
             Item { Layout.fillWidth: true }
-            Chip { visible: win.audio; text: "Equalizer" + (Equalizer.enabled ? " · " + Equalizer.preset : ""); icon: "equalizer"; selected: Equalizer.enabled; onClicked: { win.close(); ShellState.toggle("media", ""); } }
+            Chip { visible: win.audio; text: I18n.tr("Bộ cân bằng âm") + (Equalizer.enabled ? " · " + Equalizer.preset : ""); icon: "equalizer"; selected: Equalizer.enabled; onClicked: { win.close(); ShellState.toggle("media", ""); } }
             IconButton { visible: win.audio; icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsPage = "Âm thanh"; ShellState.settingsOpen = true; } }
             IconButton {
                 visible: !win.audio

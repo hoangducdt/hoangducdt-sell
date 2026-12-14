@@ -77,6 +77,7 @@ StyledRect {
             function play(): void { t = 0; pos = 0; frames.running = visible; }
             FrameAnimation {
                 id: frames
+                running: false          // (started by play(), stops itself once the dot has arrived)
                 onTriggered: {
                     preview.t += frameTime / Math.max(0.1, row.slowdown);
                     const v = row.value ?? {};

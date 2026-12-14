@@ -81,6 +81,10 @@ optdepends=(
     'fcitx5-lotus-bin: Bộ gõ tiếng Việt: fcitx5 + Lotus (AUR, cần paru)'
     'adw-gtk-theme: Theme GTK / con trỏ dùng chung với shell'
     'capitaine-cursors: Theme GTK / con trỏ dùng chung với shell'
+    'plocate: Tìm tệp trong launcher (@): plocate (chỉ mục, nhanh) hoặc fd'
+    'fd: Tìm tệp trong launcher (@): plocate (chỉ mục, nhanh) hoặc fd'
+    'fprintd: Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)'
+    'python-gobject: Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)'
 )
 makedepends=('git')
 provides=('hoangducdt-sell')

@@ -16,25 +16,40 @@ Singleton {
 
     property var events: []      // lib/ics.js parse() output
     readonly property int remindMinutes: Math.max(0, Math.min(120, Config.get("calendar.remindMinutes", 10)))
-    property var fired: ({})     // reminderKey → true: each occurrence reminded once
+    property var fired: ({})     // reminderKey → true: each occurrence reminded once (kept in reminded.json)
     property double readAt: 0
-    readonly property var dirs: Ics.expandDirs(Config.get("calendar.paths", []), Paths.home)
-    onDirsChanged: if (readAt > 0 || remindMinutes > 0) { readAt = 0; ensure(); }
+    // (keyed by content: any Config.set re-evaluates the binding with a new array — the files were read
+    // again on every setting change, audit 7)
+    readonly property string dirsKey: JSON.stringify(Ics.expandDirs(Config.get("calendar.paths", []), Paths.home))
+    readonly property var dirs: JSON.parse(dirsKey)
+    onDirsKeyChanged: if (readAt > 0 || remindMinutes > 0) { readAt = 0; ensure(); }
     onRemindMinutesChanged: if (remindMinutes > 0) ensure(); else wake.stop()
-    Component.onCompleted: if (remindMinutes > 0) ensure()
+    // (the first reminder waits for reminded.json: a restart must not remind again)
+    property bool firedLoaded: false
+    onFiredLoadedChanged: if (firedLoaded && remindMinutes > 0) { if (readAt > 0) remind(); else ensure(); }
 
     // remind what is due, then sleep until the next one (at most an hour: the files may have changed)
     function remind(): void {
         if (remindMinutes <= 0) { wake.stop(); return; }
+        if (!firedLoaded) return;
         const now = Date.now();
         const r = Ics.reminders(between(now, now + 86400000), now, remindMinutes, fired);
         if (r.due.length) {
             const f = Object.assign({}, fired);
             for (const o of r.due) { f[Ics.reminderKey(o)] = true; notice.createObject(root, { occ: o }); }
             fired = f;
+            firedStore.setText(Ics.firedSerialize(f, now));
         }
         wake.interval = Math.max(1000, Math.min(3600000, r.next ? r.next - now : 3600000));
         wake.restart();
+    }
+    FileView {
+        id: firedStore
+        path: Paths.stateDir + "/reminded.json"
+        printErrors: false
+        atomicWrites: true
+        onLoaded: { root.fired = Ics.firedParse(text(), Date.now()); root.firedLoaded = true; }
+        onLoadFailed: root.firedLoaded = true
     }
     Timer {
         id: wake

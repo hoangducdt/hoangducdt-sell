@@ -28,7 +28,7 @@ StyledRect {
             text: NiriConf.addResult || (I18n.tr("Niri chưa đọc \"") + root.file + I18n.tr("\" nên thay đổi ở đây chưa có tác dụng. Bấm \"Tự thêm include\" (có sao lưu + kiểm tra hợp lệ) hoặc tự thêm vào ~/.config/niri/config.kdl."))
         }
         Chip { text: I18n.tr("Tự thêm include"); icon: "add_link"; selected: true; onClicked: NiriConf.addIncludes() }
-        Chip { text: "Copy"; icon: "content_copy"; onClicked: NiriConf.copyIncludes() }
+        Chip { text: I18n.tr("Chép"); icon: "content_copy"; onClicked: NiriConf.copyIncludes() }
         Chip { text: I18n.tr("Kiểm tra lại"); icon: "refresh"; onClicked: NiriConf.checkIncludes() }
     }
 }

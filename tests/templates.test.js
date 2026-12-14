@@ -76,3 +76,59 @@ test("template-write: refuses paths outside home (also through a symlink) and th
     }
     assert.deepEqual(fs.readdirSync(outside), []);
 });
+
+// audit 7 R1#L1 / R4#F2: the file a template replaced came out 0644 whatever it was; backups piled up
+// without end; a ~/.config/hoangducdt that is a symlink let a template write the shell's own files;
+// and nothing ever took an output away again (templates off, a template deleted, the shell removed)
+test("template-write: keeps the file's mode, at most 30 backups per name (audit 7 R1#L1)", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "tpl-"));
+    const out = path.join(home, "secret.conf");
+    fs.writeFileSync(out, "mine\n", { mode: 0o600 });
+    assert.equal(write(home, out, "a\n").status, 0);
+    assert.equal(fs.statSync(out).mode & 0o777, 0o600);
+    const bdir = path.join(home, ".local", "state", "hoangducdt", "template-backups");
+    for (let i = 0; i < 35; i++) fs.writeFileSync(path.join(bdir, `secret.conf.2026010${Math.floor(i / 10)}-0000${String(i % 10).padStart(2, "0")}`), "old\n");
+    fs.writeFileSync(out, "edited by the user\n");
+    assert.equal(write(home, out, "b\n").status, 0);
+    const kept = fs.readdirSync(bdir).filter(f => f.startsWith("secret.conf."));
+    assert.equal(kept.length, 30);
+    assert.ok(kept.some(f => fs.readFileSync(path.join(bdir, f), "utf8") === "edited by the user\n"), "the newest backup kept");
+});
+
+test("template-write: a ~/.config/hoangducdt that is a symlink is still the shell's own folder (audit 7 R1#L1)", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "tpl-"));
+    fs.mkdirSync(path.join(home, "dotfiles", "hoangducdt"), { recursive: true });
+    fs.mkdirSync(path.join(home, ".config"));
+    fs.symlinkSync(path.join(home, "dotfiles", "hoangducdt"), path.join(home, ".config", "hoangducdt"));
+    const r = write(home, path.join(home, ".config", "hoangducdt", "config.json"), "x\n");
+    assert.equal(r.status, 2);
+    assert.deepEqual(fs.readdirSync(path.join(home, "dotfiles", "hoangducdt")), []);
+});
+
+test("template-write --prune: outputs not kept are removed when unchanged since written; edited ones stay (audit 7 R4#F2)", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "tpl-"));
+    const a = path.join(home, "a.conf"), b = path.join(home, "b.conf"), c = path.join(home, "c.conf");
+    for (const f of [a, b, c]) assert.equal(write(home, f, "x\n").status, 0);
+    fs.writeFileSync(c, "edited\n");
+    const prune = (...keep) => spawnSync("bash", [SCRIPT, "--prune", ...keep], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: home } });
+    assert.equal(prune(a).status, 0);
+    assert.ok(fs.existsSync(a), "kept");
+    assert.ok(!fs.existsSync(b), "ours, unchanged: removed");
+    assert.equal(fs.readFileSync(c, "utf8"), "edited\n", "edited by the user: left");
+    const rec = fs.readFileSync(path.join(home, ".local/state/hoangducdt/templates.md5"), "utf8");
+    assert.match(rec, /a\.conf/);
+    assert.doesNotMatch(rec, /[bc]\.conf/);
+    assert.equal(prune().status, 0);           // templates off / the shell removed: every one
+    assert.ok(!fs.existsSync(a));
+});
+
+test("templates off, a template deleted, the shell uninstalled: outputs taken away (audit 7 R4#F2)", () => {
+    const te = fs.readFileSync(path.join(__dirname, "..", "services/ThemeExport.qml"), "utf8");
+    assert.match(te, /if \(Config\.get\("appearance\.export\.templates", true\)\) Templates\.run\(\);\s*else Templates\.prune\(\);/);
+    const ts = fs.readFileSync(path.join(__dirname, "..", "services/Templates.qml"), "utf8");
+    assert.match(ts, /template-write\.sh", "--prune"/);
+    // (through bash: a script without its x bit never starts and the queue stalls — audit 7)
+    assert.match(ts, /writer\.command = \["bash", Quickshell\.shellDir \+ "\/scripts\/template-write\.sh", out\]/);
+    const inst = fs.readFileSync(path.join(__dirname, "..", "scripts/install.sh"), "utf8");
+    assert.match(inst, /template-write\.sh" --prune/);
+});

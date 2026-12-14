@@ -14,7 +14,12 @@ pacman -Syu --noconfirm --needed git gcc pkgconf cmake ninja cli11 qt6-shadertoo
     qt6-declarative qt6-svg qt6-wayland wayland hicolor-icon-theme cage dbus \
     qt6-multimedia qt6-virtualkeyboard >/dev/null
 src="$(mktemp -d)"
-git clone -q https://git.outfoxxed.me/quickshell/quickshell.git "$src"
+# upstream first; when it fails (it answered 502 for days — audit 7), its GitHub mirror (same commits)
+git clone -q https://git.outfoxxed.me/quickshell/quickshell.git "$src" 2>/dev/null || {
+    echo "quickshell-next: upstream git unreachable — cloning its GitHub mirror"
+    rm -rf "$src"; mkdir -p "$src"
+    git clone -q https://github.com/quickshell-mirror/quickshell.git "$src"
+}
 git -C "$src" checkout -q "${QS_REF:-master}"
 git -C "$src" log -1 --format='quickshell %H (%cs)'
 cmake -S "$src" -B "$src/build" -G Ninja -D CMAKE_BUILD_TYPE=RelWithDebInfo \

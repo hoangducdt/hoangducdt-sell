@@ -32,15 +32,16 @@ test("lock preview: the hidden preview window's surface is told it is not shown"
     assert.match(surf, /LK\.videoPlay\(/);
 });
 
-test("fprintEnrolled: only `fprintd-list` lines naming an enrolled finger count", () => {
-    assert.equal(L.fprintEnrolled("Using device /net/reactivated/Fprint/Device/0\nFingerprints for user u on Goodix (press):\n - #0: right-index-finger\n"), true);
-    assert.equal(L.fprintEnrolled("Using device /net/reactivated/Fprint/Device/0\nUser u has no fingers enrolled for Goodix.\n"), false);
-    assert.equal(L.fprintEnrolled("No devices available\n"), false);
-    assert.equal(L.fprintEnrolled("sh: 1: exec: fprintd-list: not found\n"), false);
-    assert.equal(L.fprintEnrolled(""), false);
+test("lock screen's enrolled check (lib/fprint.js parseList): only `fprintd-list` lines naming an enrolled finger count", () => {
+    const F = require("../lib/fprint.js"), has = t => F.parseList(t).fingers.length > 0;
+    assert.equal(has("Using device /net/reactivated/Fprint/Device/0\nFingerprints for user u on Goodix (press):\n - #0: right-index-finger\n"), true);
+    assert.equal(has("Using device /net/reactivated/Fprint/Device/0\nUser u has no fingers enrolled for Goodix.\n"), false);
+    assert.equal(has("No devices available\n"), false);
+    assert.equal(has("sh: 1: exec: fprintd-list: not found\n"), false);
+    assert.equal(has(""), false);
 });
 
-test("fprintStep: scans on lock and wake, stops after a miss, retries on ask up to the cap", () => {
+test("fprintStep: scans on lock and wake, stops after a miss, retries on ask up to the cap (a wake keeps the count)", () => {
     const on = { enabled: true, enrolled: true };
     let s = L.fprintStep(L.FP0, "lock", on);
     assert.deepEqual(s, { run: true, misses: 0, note: "" });
@@ -61,8 +62,15 @@ test("fprintStep: scans on lock and wake, stops after a miss, retries on ask up 
     assert.equal(s.misses >= L.FP_MAX, true);
     s = L.fprintStep(s, "retry", on);
     assert.deepEqual(s, { run: false, misses: s.misses, note: "limit" });
+    // (a wake does not give the tries back: suspend / resume again and again was unlimited guesses —
+    // audit 7 R2; only a new lock does)
     s = L.fprintStep(s, "wake", on);
+    assert.deepEqual(s, { run: false, misses: s.misses, note: "limit" });
+    s = L.fprintStep(s, "lock", on);
     assert.deepEqual(s, { run: true, misses: 0, note: "" });
+    // a wake with tries left scans again, keeping the count
+    const one = L.fprintStep(L.fprintStep(s, "nomatch", on), "wake", on);
+    assert.deepEqual(one, { run: true, misses: 1, note: "" });
     // a retry while scanning changes nothing; unlock clears
     assert.equal(L.fprintStep(s, "retry", on), s);
     assert.deepEqual(L.fprintStep(s, "unlock", on), L.FP0);
@@ -74,4 +82,13 @@ test("fingerprint unlock: its own PAM file asks only pam_fprintd (no password pr
     const auth = pam.split("\n").filter(l => /^\s*auth\b/.test(l));
     assert.deepEqual(auth.map(l => l.trim().split(/\s+/)[2]), ["pam_fprintd.so"]);
     assert.match(pam, /^account\s+required\s+pam_unix\.so/m);
+});
+
+// audit 7 R1#L4: after a fingerprint unlock the password PAM still running finished later as a failure
+// (fails++, a wait at the next lock); the scan is a pure step now: the password conversation is cancelled
+test("Lock: a fingerprint unlock cancels the password check still running; one fprintd-list parser (audit 7)", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "modules/lock/Lock.qml"), "utf8");
+    assert.match(src, /if \(result === PamResult\.Success\) \{ if \(pam\.active\) pam\.abort\(\); root\.reset\(\); ShellState\.locked = false; return; \}/);
+    assert.doesNotMatch(src, /fprintEnrolled/);
+    assert.equal(L.fprintEnrolled, undefined, "one parser: lib/fprint.js parseList");
 });

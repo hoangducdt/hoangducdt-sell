@@ -113,3 +113,22 @@ test("castMenu: wlr-screencopy casts get no stop row; two streams of one session
     ], wins, ["DP-1"], 1);
     assert.deepEqual(m.items.map(i => i.argv.join(" ")), ["stop-cast --session-id 6"]);
 });
+
+// audit 7 R5#F7 / R4: the menu was built again on every niri event (any window's title) while a cast
+// ran, and stayed open, empty, once the cast ended — it is built only while open, keyed by content,
+// and closes by itself with no cast left (count)
+test("castMenu: says how many casts there are; the menu is built only while open and closes with none (audit 7)", () => {
+    assert.equal(P.castMenu([], wins, ["DP-1"], 1).count, 0);
+    assert.equal(P.castMenu([dynCast({ Output: { name: "DP-1" } })], wins, ["DP-1"], 1).count, 1);
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "modules/bar/CastMenu.qml"), "utf8");
+    assert.match(src, /readonly property string menuKey: open \? JSON\.stringify\(P\.castMenu\(/);
+    assert.match(src, /readonly property var menu: JSON\.parse\(menuKey\)/);
+    assert.match(src, /onMenuChanged: if \(open && menu\.count === 0\) close\(\)/);
+});
+
+// audit 7 R2: the screen-share menu lists the windows' titles — while a screen is shared it was in the
+// picture sent too; niri blocks it out of screencasts
+test("niri/sell.kdl: the screen-share menu is blocked out of screencasts (audit 7)", () => {
+    const k = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "niri/sell.kdl"), "utf8");
+    assert.match(k, /layer-rule \{\s*match namespace="\^sell-castmenu\$"\s*match namespace="\^sell-launcher\$"\s*block-out-from "screencast"\s*\}/);
+});

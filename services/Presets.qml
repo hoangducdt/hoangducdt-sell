@@ -30,7 +30,7 @@ Singleton {
         return f;
     }
     function save(name: string, withCommands: bool): void {
-        const p = P.makePreset(Config.user, name, Date.now(), Object.keys(D.DEFAULTS), { commands: withCommands });
+        const p = P.makePreset(Config.user, name, Date.now(), Object.keys(D.DEFAULTS), { commands: withCommands, ids: Config.screenIds, home: Paths.home });
         const file = freeFile(p.name);
         writer.command = ["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$1/$3"', "sh", dir, JSON.stringify(p), file];
         writer.after = I18n.tr("Đã lưu preset “") + p.name + "”";
@@ -39,7 +39,7 @@ Singleton {
     // The whole current config (with the custom modules when asked) in one file in the home folder:
     // to move to another machine or keep as a backup. ~/sell-config-<date>.json
     function exportCurrent(withCommands: bool): void {
-        const p = P.makePreset(Config.user, I18n.tr("Cấu hình ") + Qt.formatDateTime(new Date(), "dd/MM/yyyy hh:mm"), Date.now(), Object.keys(D.DEFAULTS), { commands: withCommands });
+        const p = P.makePreset(Config.user, I18n.tr("Cấu hình ") + Qt.formatDateTime(new Date(), "dd/MM/yyyy hh:mm"), Date.now(), Object.keys(D.DEFAULTS), { commands: withCommands, ids: Config.screenIds, home: Paths.home });
         const dest = Paths.home + "/sell-config-" + Qt.formatDateTime(new Date(), "yyyyMMdd-hhmm") + ".json";
         writer.command = ["sh", "-c", 'printf "%s\\n" "$2" > "$1"', "sh", dest, JSON.stringify(p, null, 2)];
         writer.after = I18n.tr("Đã xuất ra ") + dest;
@@ -50,7 +50,7 @@ Singleton {
         const q = pending;
         pending = null;
         if (!q) return;
-        const next = P.applyPreset(Config.user, q.preset, Object.keys(D.DEFAULTS), { commands: withCommands });
+        const next = P.applyPreset(Config.user, q.preset, Object.keys(D.DEFAULTS), { commands: withCommands, home: Paths.home });
         if (!next) return;
         Config.replaceUser(next);
         message = I18n.tr("Đã áp dụng preset “") + q.name + "”" + (withCommands ? "" : I18n.tr(" (không kèm lệnh)"));
@@ -105,7 +105,7 @@ Singleton {
             onStreamFinished: {
                 let p = null;
                 try { p = JSON.parse(text); } catch (e) {}
-                const next = P.applyPreset(Config.user, p, Object.keys(D.DEFAULTS));
+                const next = P.applyPreset(Config.user, p, Object.keys(D.DEFAULTS), { home: Paths.home });
                 if (!next) { root.message = I18n.tr("Tệp không phải preset hợp lệ"); return; }
                 const name = p.name || reader.target.split("/").pop().replace(/\.json$/, "");
                 const cmds = P.newCommands(Config.user, p);
@@ -118,7 +118,7 @@ Singleton {
                     root.pending = { name, preset: p, commands: cmds };
                     root.message = "";
                 } else {
-                    Config.replaceUser(P.applyPreset(Config.user, p, Object.keys(D.DEFAULTS), { commands: true }));
+                    Config.replaceUser(P.applyPreset(Config.user, p, Object.keys(D.DEFAULTS), { commands: true, home: Paths.home }));
                     root.message = I18n.tr("Đã áp dụng preset “") + name + "”";
                 }
             }

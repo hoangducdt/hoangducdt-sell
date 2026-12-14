@@ -416,8 +416,12 @@ function unpushed(cwd) {
 const HOOKS = ".githooks";
 function ensureHooks(cwd) {
     const top = git(cwd, ["rev-parse", "--show-toplevel"]);
-    if (!top || !require("node:fs").existsSync(path.join(top, HOOKS))) return "";
+    if (!top) return "";
     const cur = git(cwd, ["config", "core.hooksPath"]);
+    // (the path is relative: a checkout without the folder — an old commit, a worktree of one — would run
+    // no hook at all, silently: audit 7 R2#L6)
+    if (!require("node:fs").existsSync(path.join(top, HOOKS)))
+        return cur === HOOKS ? `[git-guard] Bản checkout này không có ${HOOKS}/ (commit cũ hay worktree?): core.hooksPath trỏ vào thư mục không tồn tại, hook kiểm tác giả không chạy. Checkout lại nhánh có ${HOOKS}/.` : "";
     if (cur === HOOKS) return "";
     if (cur) return `[git-guard] core.hooksPath của repo này là "${cur}", không phải ${HOOKS}: hook kiểm tác giả không chạy.`;
     git(cwd, ["config", "core.hooksPath", HOOKS]);

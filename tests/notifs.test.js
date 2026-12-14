@@ -254,3 +254,15 @@ test("navMove: up / down without wrapping, home / end, a gone selection lands at
     assert.equal(N.navMove(ids, 99, "", 9), 7);
     assert.equal(N.navMove([], 5, "down"), null);
 });
+
+// audit 7 R1#M5: ordinary messages read as a code — "pin" is also Vietnamese for battery, "#4821" is an
+// issue number, mAh a capacity, 20241130 a date
+test("otpCode: battery, issue numbers, capacities and dates are not codes; real codes still are (audit 7 R1#M5)", () => {
+    const N = require("../lib/notifs.js");
+    for (const [s, b] of [["Pin yếu", "Pin còn 2650 mAh"], ["GitHub", "PR #4821 merged: refactor code paths"],
+                          ["Chat", "PIN this message: order 558812"], ["Shop", "Invoice 20241130 – promo code"]])
+        assert.equal(N.otpCode(s, b), "", s + ": " + b);
+    assert.equal(N.otpCode("Bank", "Your verification code is 482913"), "482913");
+    assert.equal(N.otpCode("Bank", "Mã PIN của bạn: 4829"), "4829");
+    assert.equal(N.otpCode("App", "Your PIN code: 7731"), "7731");
+});

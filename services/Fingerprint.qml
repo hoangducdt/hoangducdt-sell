@@ -15,7 +15,7 @@ Singleton {
 
     property string device: ""
     property var fingers: []
-    property string state: "unknown"     // unknown | ok | nodevice | missing
+    property string state: "unknown"     // unknown | ok | nodevice | missing | error
     property bool busy: lister.running || enroller.running || deleter.running
     // enrolling: the finger, scans so far, the last thing to tell the user
     property string enrolling: ""
@@ -30,10 +30,16 @@ Singleton {
         enrolling = finger; stages = 0; noteIsError = false;
         note = I18n.tr("Đặt ngón tay lên cảm biến, nhấc lên rồi đặt lại đến khi xong");
         enroller.failed = ""; enroller.done = false; enroller.cancelled = false;
-        enroller.command = Proc.run(argv);
+        // setpriv --pdeathsig: a shell crash must not leave fprintd-enroll holding the reader
+        enroller.command = Proc.guarded(Proc.run(argv));
         enroller.running = true;
     }
     function cancel(): void { if (enroller.running) { enroller.cancelled = true; enroller.signal(15); note = I18n.tr("Đã huỷ"); noteIsError = false; } }
+    // the lock screen's own scan needs the reader: an enrolment in progress stops when the screen locks
+    Connections {
+        target: ShellState
+        function onLockedChanged() { if (ShellState.locked) root.cancel(); }
+    }
     function remove(finger: string): void {
         const argv = F.deleteArgv(Quickshell.shellDir, finger);
         if (!argv || busy) return;
@@ -51,16 +57,17 @@ Singleton {
     Process {
         id: lister
         command: Proc.run(["fprintd-list", Paths.user])
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const r = F.parseList(text);
-                root.device = r.device; root.fingers = r.fingers; root.state = r.state;
-            }
+        // fprintd-list prints its errors ("Impossible to get devices: GDBus.Error…") and sh its "not found" on
+        // either stream: both are read as one text, whichever stream ends last decides
+        property string out: ""
+        property string err: ""
+        function parse(): void {
+            const r = F.parseList(out + "\n" + err);
+            root.device = r.device; root.fingers = r.fingers; root.state = r.state;
         }
-        stderr: StdioCollector {
-            // "not found" from sh lands here
-            onStreamFinished: if (/not found/.test(text) && root.state !== "ok") root.state = "missing"
-        }
+        onStarted: { out = ""; err = ""; }
+        stdout: StdioCollector { onStreamFinished: { lister.out = text; lister.parse(); } }
+        stderr: StdioCollector { onStreamFinished: { lister.err = text; lister.parse(); } }
     }
     Process {
         id: enroller

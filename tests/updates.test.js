@@ -146,3 +146,38 @@ test("parseNews: a title can never carry markup (escaped or nested tags), whatev
     }
     assert.equal(U.parseNews(item("glibc 2.41 &amp; ‘a &lt; b’ needs manual intervention"))[0].title, "glibc 2.41 & ‘a ‹ b’ needs manual intervention");
 });
+
+// audit 7 R3#L6: the Update button ran paru -Syu at once — while the background Quickshell rebuild
+// (a root service) held pacman's lock, it failed with "unable to lock database". The command now waits
+// for the lock (10 min at most, saying so once), then runs as given — its words passed as arguments
+test("waitLock: the upgrade waits for pacman's lock, then runs the command as given (audit 7 R3#L6)", () => {
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const a = U.waitLock(["paru", "-Syu"], "waiting 'x' $(y)");
+    assert.equal(a[0], "sh");
+    assert.deepEqual(a.slice(-3), ["waiting 'x' $(y)", "paru", "-Syu"]);
+    assert.doesNotMatch(a[2], /paru|waiting/, "command and words never in the script text");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-lock-"));
+    try {
+        const lock = path.join(d, "db.lck"); fs.writeFileSync(lock, "");
+        const script = a[2].replace("/var/lib/pacman/db.lck", lock);
+        const t0 = Date.now();
+        const r = spawnSync("sh", ["-c", `(sleep 1; rm -f "${lock}") & sh -c '${script.replace(/'/g, "'\\''")}' sh "msg" sh -c 'test -e "$0" && echo HELD || echo FREE' "${lock}"`], { encoding: "utf8" });
+        assert.ok(Date.now() - t0 >= 900, "waited");
+        assert.match(r.stdout, /^msg\n/);
+        assert.match(r.stdout, /FREE/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 7 R1: a fresh install has no "starting full system upgrade" in pacman.log — grep prints nothing,
+// so "@news" comes right after "@lastupgrade". It was read as the upgrade line and the news never parsed
+// (the test above had a blank line there that the real CHECK never prints)
+test("parse: with no upgrade in pacman.log yet (nothing between @lastupgrade and @news), the news of the last 14 days", () => {
+    const now = Date.parse("2026-12-14T00:00:00Z");
+    const real = "@helper paru\n@repo\n@code 2\n@lastupgrade\n@news\n" + FEED + "\n\n@newsend\n";
+    assert.deepEqual(U.parse(real, now).news.map(i => i.title), ["Phishing", "Manual intervention for foo & bar", "Old news"]);
+    // the shell's own CHECK + NEWS script, run with no pacman.log: the same shape
+    const { execFileSync } = require("node:child_process");
+    const out = execFileSync("sh", ["-c", 'echo "@lastupgrade"; grep -a "starting full system upgrade" /nonexistent/pacman.log 2>/dev/null | tail -n 1; echo "@news"'], { encoding: "utf8" });
+    assert.equal(out, "@lastupgrade\n@news\n");
+});

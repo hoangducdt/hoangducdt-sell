@@ -239,4 +239,7 @@
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`
 - [x] `4.30.1` 第 6 轮审计修复 — shell MEDIUM/LOW（git-guard、KDL、嵌套 niri、Game HUD、mpvpaper…）（2026-12-10）→ `docs/4.30.1-audit6-medium-low.md`
 - [x] `4.3` 发布前审计（两个仓库，规则）——第 6 轮（2026-12-10）`NEEDS FIXES` → 在 `4.30*`、dot `4.31*` 中修复（包括 R4 部分：24 个 dot 模块、真实 `--repair`）→ `docs/4.3-pre-release-audit.md`
+- [x] `4.32` `HIGH` 第 7 轮审计修复——shell + 共同工作（云端会话中的 git-guard、AI markdown 过滤、隐藏列箭头、lint）（2026-12-14：测试先失败）→ `docs/4.32-audit7-fixes.Zh.md`
+- [x] `4.32.1` 第 7 轮审计修复——shell MEDIUM/LOW（文件搜索、OTP、预设、模板、指纹、Config.set、I18n 字符串…）（2026-12-14，未在真机验证）→ `docs/4.32.1-audit7-medium-low.Zh.md`
+- [x] `4.3` 发布前审计——第 7 轮（2026-12-14）`NEEDS FIXES` → 在 `4.32*`、dot `4.33` 中修复 → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3.1` 第 5 轮审计（在 dot `4.15` + `4.21` + `4.20` 之后；包括社区这一批：dot `4.18`–`4.21`，shell `4.24`）（历史已重置，`v1.0.0`，2026-12-06）→ `docs/4.3.1-audit5-and-history-reset.md`

@@ -51,9 +51,9 @@ npx markdownlint-cli2 "**/*.md"     # 与 CI 相同（配置：.markdownlint-cli
 5. **用户文件只能通过安全写入脚本写入**：`scripts/niri-cfg-write.sh`（niri 配置，写入前先在副本上用
    `niri validate` 检查）和 `scripts/app-cfg-write.sh`（kitty、GTK、fish、starship、Claude Code）。两者都会备份到
    `~/.local/state/hoangducdt/*-backups` 并保留符号链接。
-6. **结构性改动**（新目录、主要数据流、新服务）：在同一个提交中更新 [docs/architecture.md](docs/architecture.md)
+6. **结构性改动**（新目录、主要数据流、新服务）：在同一个提交中更新 [docs/architecture.md](docs/architecture.Zh.md)
    中的两张图。
-7. **每项任务一个条目**：在 [ROADMAP.md](ROADMAP.md) 中添加条目，并根据 [docs/_TEMPLATE.md](docs/_TEMPLATE.md)
+7. **每项任务一个条目**：在 [ROADMAP.md](ROADMAP.Zh.md) 中添加条目，并根据 [docs/_TEMPLATE.md](docs/_TEMPLATE.Zh.md)
    创建 `docs/X.Y-名称.md`（最多约 120 行；更大时拆分为子条目）。完成后在该文件中记录说明并勾选 `[x]`。
 8. Quickshell 0.3.2：在根为 `PanelWindow` 的文件中不能使用 `component X:`（拆到单独文件）；`Singleton` 中的
    `Repeater` 不会创建任何东西（使用 `Instantiator`）；`set`/`unset` 不能用作信号名。

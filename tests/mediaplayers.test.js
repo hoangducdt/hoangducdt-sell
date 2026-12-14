@@ -30,3 +30,13 @@ test("cycle: next / previous key, wrapping; one player → no other", () => {
     assert.equal(M.cycle([P("a", "A")], 0, 1), "");
     assert.equal(M.cycle(three, -1, 1), "b");
 });
+
+// audit 7 R1#M4: two players of the pinned app (two Firefox windows): the pin always took the first,
+// so ‹ › and nextPlayer did nothing — a player chosen of the pinned app wins over the first one
+test("pick: a chosen player of the pinned app wins over its first one (audit 7 R1#M4)", () => {
+    const P = require("../lib/mediaplayers.js");
+    const list = [{ key: "ff1", identity: "Mozilla Firefox" }, { key: "ff2", identity: "Mozilla Firefox" }, { key: "spot", identity: "Spotify" }];
+    assert.equal(P.pick(list, "ff2", "Mozilla Firefox"), 1);
+    assert.equal(P.pick(list, "spot", "Mozilla Firefox"), 0, "another app chosen: the pin still wins");
+    assert.equal(P.pick(list, P.cycle(list, 0, 1), "mozilla firefox"), 1);
+});

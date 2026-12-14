@@ -83,3 +83,15 @@ test("segments: paced lets a frame through once 1/fps has gone by (0 = every fra
     assert.ok(Math.abs(r.dt - 33.4) < 1e-9);
     assert.equal(r.acc, 0);
 });
+
+// audit 7 R5 (noted): while something plays silence, every cava line made a new (all-zero) target and woke
+// the bars' FrameAnimation 30×/s although nothing moved — a target equal to what is drawn keeps it asleep
+test("sameValues: a new array with the same numbers is no change; Visualiser wakes only on a real change", () => {
+    const S = require("../lib/segments.js");
+    assert.equal(S.sameValues([0, 0, 0], [0, 0, 0]), true);
+    assert.equal(S.sameValues([0, 0.1], [0, 0]), false);
+    assert.equal(S.sameValues([0, 0], [0, 0, 0]), false);
+    assert.equal(S.sameValues([], []), true);
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "components/Visualiser.qml"), "utf8");
+    assert.match(src, /onTargetChanged: if \(!S\.sameValues\(target, display\)\) settled = false/);
+});

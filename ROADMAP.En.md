@@ -21,7 +21,6 @@
 
 ## 1. Core architecture & installation (Shell / Installer)
 
-- [ ] `4.32` `HIGH` Audit round 7 fixes — shell + shared work (git-guard in cloud sessions, AI markdown filter, hidden-column arrow, lint) → `docs/4.32-audit7-fixes.En.md`
 - *(done: `docs/DONE.md`)*
 
 ## 2. Niri & Wayland Session

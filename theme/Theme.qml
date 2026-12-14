@@ -117,10 +117,14 @@ Singleton {
         }
         return Palette.readable(Palette.fromScheme(scheme, fb, m), highContrast ? "aaa" : "aa");
     }
-    readonly property var colors: paletteFor(mode)
+    // (keyed by content: paletteFor reads Config, so any Config.set made a new palette object — every
+    // colour binding and ThemeExport's ~6 + 2n processes ran again for nothing, audit 7)
+    readonly property string colorsKey: JSON.stringify(paletteFor(mode))
+    readonly property var colors: JSON.parse(colorsKey)
     // desktop widgets sit on the wallpaper, not on a panel: they keep the dark palette (light text
     // with a shadow) in light mode too — dark text on a dark wallpaper could not be read
-    readonly property var deskColors: light ? paletteFor("dark") : colors
+    readonly property string deskKey: light ? JSON.stringify(paletteFor("dark")) : ""
+    readonly property var deskColors: light ? JSON.parse(deskKey) : colors
 
     // Transparency
     readonly property var transparency: {

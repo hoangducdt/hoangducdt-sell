@@ -125,3 +125,16 @@ test("windowArgv: niri actions on one window by id, never on the focused one by 
     assert.equal(L.windowArgv("ws", 7, 0), null);
     assert.equal(L.windowArgv("rm", 7), null);
 });
+
+// audit 7 R1#M8: in "#" mode Delete closed the selected window even with the cursor inside the text
+// (deleting a letter after it closed a window) — Delete closes only with the cursor at the end
+test("windowKey: Delete closes only with the cursor at the end; Ctrl+F floats; Ctrl+1…9 moves (audit 7 R1#M8)", () => {
+    const L = require("../lib/launcher.js");
+    assert.deepEqual(L.windowKey("Delete", false, true), { act: "close", n: 0 });
+    assert.equal(L.windowKey("Delete", false, false), null, "a letter after the cursor: deleted, no window closed");
+    assert.deepEqual(L.windowKey("F", true, false), { act: "float", n: 0 });
+    assert.equal(L.windowKey("F", false, true), null);
+    assert.deepEqual(L.windowKey("3", true, false), { act: "ws", n: 3 });
+    assert.equal(L.windowKey("0", true, true), null);
+    assert.equal(L.windowKey("x", true, true), null);
+});

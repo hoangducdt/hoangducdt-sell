@@ -17,7 +17,12 @@ PanelWindow {
     id: win
 
     readonly property bool open: ShellState.openPanel === "castmenu"
-    readonly property var menu: P.castMenu(Niri.state.casts ?? [], Niri.windows, Quickshell.screens.map(s => s.name), Niri.focusedWindow?.id ?? null)
+    // built only while open, keyed by content: every niri event (any window's title) gave a new menu
+    // and every row was made again (audit 7 R5#F7); the cast ended → the menu closes by itself
+    readonly property string menuKey: open ? JSON.stringify(P.castMenu(Niri.state.casts ?? [], Niri.windows, Quickshell.screens.map(s => s.name), Niri.focusedWindow?.id ?? null))
+                                           : '{"dynamic":false,"target":null,"items":[],"count":-1}'
+    readonly property var menu: JSON.parse(menuKey)
+    onMenuChanged: if (open && menu.count === 0) close()
     readonly property string targetText: {
         const t = menu.target;
         if (!t) return "";

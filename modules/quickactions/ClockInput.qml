@@ -43,7 +43,7 @@ RowLayout {
             StyledText {
                 visible: field.text === ""
                 anchors.verticalCenter: parent.verticalCenter
-                text: "10:20 CH"
+                text: "10:20 " + I18n.tr("CH")
                 color: Theme.colors.m3outline
             }
         }

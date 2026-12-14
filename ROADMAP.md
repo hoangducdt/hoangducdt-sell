@@ -33,5 +33,4 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.32` `HIGH` Sửa lỗi audit lần 7 — shell + việc chung (git-guard ở phiên đám mây, lọc markdown AI, mũi tên cột khuất, lint) → `docs/4.32-audit7-fixes.md`
 - *(đã xong: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.md`)*

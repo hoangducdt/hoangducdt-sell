@@ -21,7 +21,7 @@ test("parse: a term starting with '.' keeps hidden paths; max cuts; '@@none' →
     assert.deepEqual(F.parse("", "/home/u", "x", 0), []);
 });
 
-test("argv: the term and home are arguments, never parsed by the shell; fd fallback really runs", { skip: !hasFd() }, () => {
+test("argv: the term and home are arguments, never parsed by the shell; fd fallback really runs", { skip: !hasFd() && "fd is not installed (CI installs it)" }, () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "fs-"));
     fs.mkdirSync(path.join(home, "Docs"));
     fs.writeFileSync(path.join(home, "Docs", "Bao cao $(touch pwned).txt"), "");
@@ -33,10 +33,11 @@ test("argv: the term and home are arguments, never parsed by the shell; fd fallb
 });
 
 function hasFd() { try { execFileSync("sh", ["-c", "command -v fd"]); return true; } catch (e) { return false; } }
-// a PATH with only sh and fd (no plocate), so the test runs the fd branch on any machine
+// a PATH with only sh, fd and what runs it at low priority (no plocate), so the test runs the fd
+// branch on any machine
 function fdOnlyPath() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fsbin-"));
-    for (const c of ["sh", "fd"]) fs.symlinkSync(execFileSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).trim(), path.join(dir, c));
+    for (const c of ["sh", "fd", "nice", "timeout"]) fs.symlinkSync(execFileSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).trim(), path.join(dir, c));
     return dir;
 }
 
@@ -49,4 +50,49 @@ test("nameRegex: the term matches the last part only, literally (regex character
     const h = new RegExp(F.nameRegex("/home/someone/", "someone"), "i");
     assert.ok(!h.test("/home/someone/Music/song.mp3"));       // the home path itself does not count
     assert.ok(!h.test("/opt/someone"));
+});
+
+// audit 7 R1/R5 (5.80): plocate's "-l" cut the list before hidden paths were dropped — ~/.cache alone
+// could fill it and "@" said "no results"; fd never looked into hidden folders even for a term starting
+// with "." (what the launcher says it does); plocate's index without the file (not updated yet) gave
+// nothing at all; a search ran at full priority with no time cap
+test("nameRegex: hidden paths left out by plocate itself unless the term starts with '.' (audit 7)", () => {
+    const r = new RegExp(F.nameRegex("/home/u", "report"), "i");
+    assert.ok(r.test("/home/u/Docs/report.pdf"));
+    assert.ok(r.test("/home/u/report"));
+    assert.ok(!r.test("/home/u/.cache/x/report.tmp"));
+    assert.ok(!r.test("/home/u/Docs/.report.swp"));
+    const h = new RegExp(F.nameRegex("/home/u", ".config"), "i");
+    assert.ok(h.test("/home/u/.config"));
+    assert.ok(h.test("/home/u/.local/share/x.config"));
+});
+
+function fakeBin(tools) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fsfake-"));
+    for (const c of ["sh", "nice", "timeout", "ionice", "cat"]) { try { fs.symlinkSync(execFileSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).trim(), path.join(dir, c)); } catch (e) { /* not on this machine */ } }
+    for (const [n, body] of Object.entries(tools)) fs.writeFileSync(path.join(dir, n), "#!/bin/sh\n" + body + "\n", { mode: 0o755 });
+    return dir;
+}
+
+test("argv: plocate finding nothing falls back to fd; fd gets -H for a term starting with '.'; low priority, time cap (audit 7)", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "fsh-")), db = path.join(home, "plocate.db");
+    fs.writeFileSync(db, "");
+    try {
+        const run = (term, tools) => {
+            const a = F.argv(home, term, 10, db);
+            return execFileSync(a[0], a.slice(1), { env: { PATH: fakeBin(tools) }, encoding: "utf8" });
+        };
+        assert.equal(run("rep", { plocate: "true", fd: `echo "fd $*"` }).trim(), `fd -i -F -a --max-results 10 -- rep ${home}`);
+        assert.equal(run("rep", { plocate: `echo ${home}/a/rep`, fd: "echo fd" }).trim(), `${home}/a/rep`);
+        assert.equal(run(".hid", { fd: `echo "fd $*"` }).trim(), `fd -i -F -a -H --max-results 10 -- .hid ${home}`);
+        const a = F.argv(home, "x", 10, db);
+        assert.match(a[2], /nice -n 10/);
+        assert.match(a[2], /timeout 10/);
+        assert.equal(run("x", {}).trim(), "@@none");
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+test("FileSearch: a search still running is stopped when a newer term comes (audit 7)", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "services/FileSearch.qml"), "utf8");
+    assert.match(src, /if \(proc\.running\) \{ pending = true; proc\.running = false; return; \}/);
 });

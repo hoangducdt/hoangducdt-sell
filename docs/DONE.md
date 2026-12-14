@@ -239,4 +239,7 @@
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`
 - [x] `4.30.1` Sửa lỗi audit lần 6 — shell MEDIUM/LOW (git-guard, KDL, niri lồng, Game HUD, mpvpaper…) (2026-12-10) → `docs/4.30.1-audit6-medium-low.md`
 - [x] `4.3` Audit trước release (cả hai repo, quy tắc) — lần 6 (2026-12-10) `NEEDS FIXES` → sửa ở `4.30*`, dot `4.31*` (cả phần R4: 24 module dot, `--repair` thật) → `docs/4.3-pre-release-audit.md` (nhật ký các đợt: `docs/4.3.2-audit-log.md`)
+- [x] `4.32` `HIGH` Sửa lỗi audit lần 7 — shell + việc chung (git-guard ở phiên đám mây, lọc markdown AI, mũi tên cột khuất, lint) (2026-12-14: test fail trước) → `docs/4.32-audit7-fixes.md`
+- [x] `4.32.1` Sửa lỗi audit lần 7 — shell MEDIUM/LOW (tìm tệp, OTP, preset, template, vân tay, Config.set, chuỗi I18n…) (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/4.32.1-audit7-medium-low.md`
+- [x] `4.3` Audit trước release — lần 7 (2026-12-14) `NEEDS FIXES` → sửa ở `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.md`
 - [x] `4.3.1` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`; gồm cả đợt cộng đồng: dot `4.18`–`4.21`, shell `4.24`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`

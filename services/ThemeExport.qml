@@ -124,7 +124,9 @@ Singleton {
                 }
             } else if (root.neutralise(niriOut, "niri")) root.lastNiri = "";
             // colour templates of your own (5.83): ~/.config/hoangducdt/templates → their outputs
+            // (off: their outputs taken away, like the exports above — audit 7 R4#F2)
             if (Config.get("appearance.export.templates", true)) Templates.run();
+            else Templates.prune();
         }
     }
 
