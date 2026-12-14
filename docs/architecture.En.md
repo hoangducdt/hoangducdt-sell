@@ -29,7 +29,7 @@ mindmap
       ai · syspanel · colorpick · cheatsheet
     services/
       Niri · Audio · Network · Media · PwLists – PipeWire lists copied by handler — 4.17
-      Equalizer · Cava · Weather · SysInfo · Recorder – recording + continuous capture
+      Equalizer · Cava · Weather · SysInfo · Recorder – recording, pause, discard + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec

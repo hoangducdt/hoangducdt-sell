@@ -173,6 +173,7 @@ hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/h
 | Print / Ctrl+Print / Alt+Print | 截取区域 / 整个屏幕 / 窗口 |
 | Mod+Shift+R / Mod+Alt+R | 录屏（开始/停止）/ 录制一个区域 |
 | Mod+Shift+Alt+R | 保存刚才的片段（持续录制，设置 → 通用） |
+| Mod+Ctrl+Shift+R | 暂停 / 继续录屏（gpu-screen-recorder） |
 | Alt+Tab / Alt+Shift+Tab | 切换窗口（向前 / 向后） |
 | 音量、麦克风、媒体、亮度键 | 音量、静音、播放/暂停、上一首/下一首、亮度（锁屏时也有效） |
 

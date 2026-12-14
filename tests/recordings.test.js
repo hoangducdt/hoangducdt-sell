@@ -68,3 +68,29 @@ test("replayEndNote: an end not asked for is said with gsr's error; a stop / res
     const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Recorder.qml"), "utf8");
     assert.match(q, /Rec\.replayEndNote\(/);
 });
+
+// 5.75: pause / resume / discard a normal recording
+test("recordings: only gpu-screen-recorder can pause (SIGUSR2, normal recording); wf-recorder documents none", () => {
+    assert.equal(R.canPause("gpu-screen-recorder"), true);
+    assert.equal(R.canPause("wf-recorder"), false);
+    assert.equal(R.canPause(""), false);
+});
+
+test("recordings: elapsed time leaves out the pauses and stands still while paused", () => {
+    // started at 0, paused 10 s in total before, running now
+    assert.equal(R.elapsedMs({ startedAt: 1000, pausedMs: 10000, pausedAt: 0, now: 61000 }), 50000);
+    // paused at 31 s: the clock stays there whatever `now` is
+    assert.equal(R.elapsedMs({ startedAt: 1000, pausedMs: 0, pausedAt: 31000, now: 99000 }), 30000);
+    assert.equal(R.elapsedMs({ startedAt: 1000, pausedMs: 5000, pausedAt: 31000, now: 99000 }), 25000);
+    // never negative, nothing started → 0
+    assert.equal(R.elapsedMs({ startedAt: 5000, pausedMs: 0, pausedAt: 0, now: 1000 }), 0);
+    assert.equal(R.elapsedMs({ startedAt: 0, now: 1000 }), 0);
+});
+
+test("recordings: how a recording ended — discarded, saved, or nothing written", () => {
+    assert.equal(R.endAction({ discard: true, ranMs: 9000, code: 0 }), "discard");
+    assert.equal(R.endAction({ discard: true, ranMs: 100, code: 1 }), "discard");   // the file is removed anyway
+    for (const code of [0, 2, 130]) assert.equal(R.endAction({ discard: false, ranMs: 9000, code }), "saved");
+    assert.equal(R.endAction({ discard: false, ranMs: 9000, code: 1 }), "none");     // failed
+    assert.equal(R.endAction({ discard: false, ranMs: 800, code: 0 }), "none");      // ended at once
+});
