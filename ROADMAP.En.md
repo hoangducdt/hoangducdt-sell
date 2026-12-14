@@ -31,7 +31,6 @@
 
 - *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`, verified on the real machine 2026-12-09/10)*
 - Round of 2026-12-14 (survey of other Wayland shells, scored by 3 independent reviewers): `5.76`–`5.85`, done in the order below; move each item to `docs/DONE.md` when finished.
-- [ ] `5.78` Pick and pin the media player when several MPRIS players exist
 - [ ] `5.79` Separate idle / lock / sleep thresholds on battery
 - [ ] `5.80` Launcher: system-wide file search (plocate / fd)
 - [ ] `5.81` Arch / CachyOS news that needs manual intervention before updating

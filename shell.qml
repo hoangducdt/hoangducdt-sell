@@ -106,6 +106,10 @@ ShellRoot {
         function playPause(): void { Media.playPause(); }
         function next(): void { Media.next(); }
         function prev(): void { Media.prev(); }
+        // several players (5.78): switch which one the controls drive, pin it
+        function nextPlayer(): void { Media.cyclePlayer(1); }
+        function prevPlayer(): void { Media.cyclePlayer(-1); }
+        function pinPlayer(): void { Media.togglePin(); }
     }
 
     IpcHandler {
