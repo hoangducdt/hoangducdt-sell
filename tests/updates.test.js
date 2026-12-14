@@ -94,3 +94,45 @@ test("AUR_REVIEW=yes in the installer's options: the upgrade forces paru's PKGBU
         assert.match(run(), /^@review$/m);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// 5.81: Arch news since the last full upgrade
+const FEED = '<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0"><channel><title>Arch Linux: Recent news updates</title>'
+    + '<item><title>Manual intervention for foo &amp; bar</title><link>https://archlinux.org/news/foo/</link><description>&lt;p&gt;x&lt;/p&gt;</description><pubDate>Wed, 10 Dec 2026 12:00:00 +0000</pubDate></item>'
+    + '<item><title>Old news</title><link>https://archlinux.org/news/old/</link><pubDate>Mon, 01 Dec 2026 08:00:00 +0000</pubDate></item>'
+    + '<item><title>Phishing</title><link>https://evil.example/x</link><pubDate>Sat, 13 Dec 2026 08:00:00 GMT</pubDate></item>'
+    + '<item><title>No date</title><link>https://archlinux.org/news/nodate/</link></item>'
+    + '</channel></rss>';
+
+test("parseNews: title (entities decoded), archlinux.org https links only, RFC 822 dates; undated items dropped", () => {
+    const n = U.parseNews(FEED);
+    assert.deepEqual(n.map(i => i.title), ["Manual intervention for foo & bar", "Old news", "Phishing"]);
+    assert.equal(n[0].link, "https://archlinux.org/news/foo/");
+    assert.equal(n[2].link, "");
+    assert.equal(n[0].time, Date.parse("2026-12-10T12:00:00Z"));
+    assert.equal(U.rfc822("Sat, 13 Dec 2026 15:00:00 -0300"), Date.parse("2026-12-13T18:00:00Z"));
+    assert.ok(Number.isNaN(U.rfc822("soon")));
+});
+
+test("pacmanTime: the last full upgrade line, local offset applied; other lines → null", () => {
+    assert.equal(U.pacmanTime("[2026-12-05T09:12:33+0700] [PACMAN] starting full system upgrade"), Date.parse("2026-12-05T09:12:33+07:00"));
+    assert.equal(U.pacmanTime(""), null);
+    assert.equal(U.pacmanTime("garbage"), null);
+});
+
+test("parse: news since the last upgrade (newest first); without pacman.log the last 14 days; no feed → none", () => {
+    const now = Date.parse("2026-12-14T00:00:00Z");
+    const base = "@helper paru\n@repo\nfoo 1-1 -> 1-2\n@code 0\n";
+    const withNews = (last) => base + "@lastupgrade\n" + last + "\n@news\n" + FEED + "\n\n@newsend\n";
+    const r = U.parse(withNews("[2026-12-05T00:00:00+0000] [PACMAN] starting full system upgrade"), now);
+    assert.deepEqual(r.news.map(i => i.title), ["Phishing", "Manual intervention for foo & bar"]);
+    assert.equal(r.count, 1);
+    assert.deepEqual(U.parse(withNews(""), now).news.map(i => i.title), ["Phishing", "Manual intervention for foo & bar", "Old news"]);
+    assert.deepEqual(U.parse(base, now).news, []);
+    assert.deepEqual(U.parse(withNews("[2026-12-13T09:00:00+0000] [PACMAN] starting full system upgrade"), now).news, []);
+});
+
+test("NEWS: one curl with a time cap, appended after CHECK", () => {
+    assert.match(U.NEWS, /curl -sfL --max-time 10/);
+    assert.match(U.NEWS, /starting full system upgrade/);
+    assert.ok(U.NEWS.startsWith("; "));
+});
