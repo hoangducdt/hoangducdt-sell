@@ -333,3 +333,56 @@ test("Settings steps under the windows while the login preview runs (it covered 
     assert.match(sw, /keyboardFocus: open && !win\.yielded/);
     assert.match(sw, /enabled: win\.open && !win\.yielded/);
 });
+
+// The login screen drew its own rough copies of the desktop widgets: digital / rolling clocks fell back to
+// "large", the card, the date under the clock, its format and the desk palette were ignored — what Settings
+// → Login showed on the lock screen never reached SDDM (2026-12-15, reported by the user). It now draws the
+// same styles and options as modules/widgets/WidgetBody.qml, with the same palette.
+test("login screen: every desktop clock style and widget option the lock screen draws reaches SDDM", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const main = fs.readFileSync(path.join(__dirname, "../sddm/hoangducdt/Main.qml"), "utf8");
+    const W = require("../lib/widgets.js");
+    for (const c of W.TYPES.clock.schema.find(f => f.key === "style").choices)
+        assert.match(main, new RegExp(`st === "${c.value}"`), "clock style " + c.value);
+    assert.doesNotMatch(main, /digital: "large"/, "no style mapped onto another");
+    for (const k of ["showDate", "dateFormat", "seconds", "card", "nav", "weekdays", "otherMonths"])
+        assert.match(main, new RegExp(`\\.${k}\\b`), "option " + k);
+    // the colours: the shell's and the desk palette (text straight on the background in light mode)
+    for (const k of ["secondary", "tertiary", "deskPrimary", "deskSecondary", "deskTertiary", "deskOnSurface", "deskOnSurfaceVariant", "deskOutline"])
+        assert.ok(S.COLOR_KEYS.includes(k), "colour " + k);
+    const conf = S.userConf({}, null, {}, { radiusLarge: 24, fontSmall: 12, fontLarger: 18, light: true });
+    for (const k of ["radiusLarge=\"24\"", "fontSmall=\"12\"", "fontLarger=\"18\"", "light=\"true\""]) assert.ok(conf.includes(k), k);
+    const lt = fs.readFileSync(path.join(__dirname, "../services/LoginTheme.qml"), "utf8");
+    assert.match(lt, /deskPrimary: _hex\(d\.m3primary\)/);
+    assert.match(lt, /radiusLarge: Theme\.rounding\.large/);
+});
+
+test("stage: the LCD clock's segment geometry ships with the theme (the greeter can't read lib/)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sddmseg-"));
+    try {
+        const d = path.join(tmp, "hoangducdt");
+        const r = spawnSync("bash", [path.join(__dirname, "../scripts/sddm-install.sh"), "stage", d, "[General]\n", "", ""], { encoding: "utf8" });
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(path.join(d, "segments.js"), "utf8"), fs.readFileSync(path.join(__dirname, "../lib/segments.js"), "utf8"));
+        assert.equal(fs.readFileSync(path.join(d, "datefmt.js"), "utf8"), fs.readFileSync(path.join(__dirname, "../lib/datefmt.js"), "utf8"));
+        assert.ok(fs.existsSync(path.join(d, "LcdClock.qml")));
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+// Settings → Login changes reach the login screen only through Apply (root): the page now says when the
+// installed theme no longer matches the settings (2026-12-15: "whatever I change, it stays the same")
+test("pending: the installed theme.conf.user differs from what Apply would write", () => {
+    const want = S.userConf({ dim: 0.5 }, { kind: "color", name: "" }, { primary: "#112233" }, { layout: "abc", font: "Inter" });
+    const out = "file\t/etc/sddm.conf.d/hoangducdt.conf\n[Theme]\nCurrent=hoangducdt\n\nflag\tinstalled\ninstalledconf\n" + want + "fontFile=\"font.otf\"\n";
+    const s = S.parseStatus(out);
+    assert.equal(s.current, "hoangducdt");
+    assert.equal(S.pending(s.installedConf, want), false, "the same settings (+ the font copied in) → nothing pending");
+    assert.equal(S.pending(s.installedConf, want.replace('layout="abc"', 'layout="xyz"')), true);
+    assert.equal(S.pending(s.installedConf, want.replace('preview="false"', 'preview="true"')), false, "preview is not a setting");
+    assert.equal(S.pending("", want), false, "nothing installed → nothing to say");
+    const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/pages/LoginPage.qml"), "utf8");
+    assert.match(page, /LoginTheme\.pending/);
+    const sh = require("node:fs").readFileSync(require("node:path").join(__dirname, "../scripts/sddm-install.sh"), "utf8");
+    assert.match(sh, /installedconf/);
+});

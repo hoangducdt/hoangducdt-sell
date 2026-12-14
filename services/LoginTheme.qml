@@ -62,18 +62,30 @@ Singleton {
         _start("restore", ["pkexec", helper, "restore"]);
     }
 
-    function _hex(c: color): string { return Qt.rgba(c.r, c.g, c.b, 1).toString(); }
-    function stage(next: string): void {
-        if (busy) return;
-        const c = Theme.colors;
-        const wall = Wallpaper.current;
-        const bg = S.backgroundSource(opts, wall, W.kind(wall), W.kind(opts.file));
-        const conf = S.userConf(opts, bg, {
+    // (a colour, or a "#rrggbb" string: Theme.deskColors in light mode is parsed JSON)
+    function _hex(c: var): string { const q = typeof c === "string" ? Qt.lighter(c, 1.0) : c; return Qt.rgba(q.r, q.g, q.b, 1).toString(); }
+    // the background and the theme.conf.user text Apply writes (preview: the test-mode copy)
+    function _bg(): var { const wall = Wallpaper.current; return S.backgroundSource(opts, wall, W.kind(wall), W.kind(opts.file)); }
+    function confFor(bg: var, preview: bool): string {
+        const c = Theme.colors, d = Theme.deskColors;
+        return S.userConf(opts, bg, {
             primary: _hex(c.m3primary), onPrimary: _hex(c.m3onPrimary), surface: _hex(c.m3surface),
             surfaceContainer: _hex(c.m3surfaceContainer), onSurface: _hex(c.m3onSurface),
-            onSurfaceVariant: _hex(c.m3onSurfaceVariant), outline: _hex(c.m3outline), error: _hex(c.m3error)
+            onSurfaceVariant: _hex(c.m3onSurfaceVariant), outline: _hex(c.m3outline), error: _hex(c.m3error),
+            secondary: _hex(c.m3secondary), tertiary: _hex(c.m3tertiary),
+            deskPrimary: _hex(d.m3primary), deskOnPrimary: _hex(d.m3onPrimary), deskSecondary: _hex(d.m3secondary), deskTertiary: _hex(d.m3tertiary),
+            deskOnSurface: _hex(d.m3onSurface), deskOnSurfaceVariant: _hex(d.m3onSurfaceVariant), deskOutline: _hex(d.m3outline)
         }, { font: Theme.fontFamily, language: I18n.lang, hour12: Theme.hour12, radius: Theme.rounding.normal,
-             layout: LL.encode(opts.layout ?? LL.fromLegacy(opts)), preview: next === "preview" });
+             radiusLarge: Theme.rounding.large, fontSmall: Theme.fontSize.small, fontLarger: Theme.fontSize.larger, light: Theme.light,
+             layout: LL.encode(opts.layout ?? LL.fromLegacy(opts)), preview: preview });
+    }
+    // the installed login screen was applied with other settings than these (only Apply — root — changes it)
+    property string installedConf: ""
+    readonly property bool pending: installed && current === S.THEME && S.pending(installedConf, confFor(_bg(), false))
+    function stage(next: string): void {
+        if (busy) return;
+        const bg = _bg();
+        const conf = confFor(bg, next === "preview");
         busy = true;
         message = bg.kind === "video" ? I18n.tr("Đang chuẩn bị (chép video nền)…") : I18n.tr("Đang chuẩn bị…");
         _next = next;
@@ -92,6 +104,7 @@ Singleton {
                 root.installed = s.installed;
                 root.ours = s.ours;
                 root.vkbAvailable = s.vkb;
+                root.installedConf = s.installedConf;
                 root.winner = s.winner;
                 // installed, but a config file read later still picks another theme
                 if (root._checkWinner && s.current !== S.THEME) {
