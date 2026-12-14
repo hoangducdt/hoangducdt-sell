@@ -106,6 +106,14 @@ ColumnLayout {
                                 color: Theme.colors.m3onSurfaceVariant
                             }
                         }
+                        IconButton {
+                            // a one-time code in the text (5.77)
+                            readonly property string otp: N.otpCode(item.modelData.summary, item.modelData.body)
+                            visible: otp !== ""
+                            Layout.alignment: Qt.AlignTop; icon: "content_copy"; padding: 0
+                            tooltip: I18n.tr("Chép mã ") + otp
+                            onClicked: Clipboard.copySecret(otp)
+                        }
                         IconButton { Layout.alignment: Qt.AlignTop; icon: "close"; padding: 0; onClicked: Notifs.removeHistory(item.modelData.id) }
                     }
                 }

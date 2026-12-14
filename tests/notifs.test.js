@@ -212,3 +212,22 @@ test("quiet hours: inside the window (also across midnight), the next change of 
     assert.equal(N.quietNextMs(at(1, 0), "x", "07:00"), 0);
     assert.equal(N.autoDnd({ quiet: true }, {}), true);
 });
+
+// 5.77: one-time codes in notifications
+test("otpCode: finds the code next to a code word (en / vi / zh), split codes joined", () => {
+    assert.equal(N.otpCode("Google", "G-482913 is your Google verification code."), "482913");
+    assert.equal(N.otpCode("Ngân hàng", "Mã OTP của bạn là 123 456. Không chia sẻ mã này."), "123456");
+    assert.equal(N.otpCode("", "Mã xác nhận: 8842"), "8842");
+    assert.equal(N.otpCode("验证码", "您的验证码为 66 但 772910 才是"), "772910");
+    assert.equal(N.otpCode("Your login code", "<b>5531-2290</b>"), "55312290");
+    assert.equal(N.otpCode("GitHub", "Your authentication code is 019283"), "019283");
+});
+
+test("otpCode: ordinary messages offer nothing (no code word, prices, times, dates, years, phone numbers)", () => {
+    assert.equal(N.otpCode("Lan", "Hẹn 19:30 ở quán, mang 250000 nhé"), "");
+    assert.equal(N.otpCode("Shop", "Your code expires in 2026, order total 1299 USD"), "");
+    assert.equal(N.otpCode("Bank", "Verification: call 0912345678 if this wasn't you"), "");
+    assert.equal(N.otpCode("Calendar", "Code review at 10.30 on 14/12"), "");
+    assert.equal(N.otpCode("", ""), "");
+    assert.equal(N.otpCode(null, undefined), "");
+});

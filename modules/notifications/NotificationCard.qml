@@ -17,6 +17,9 @@ StyledRect {
     readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
     readonly property string appLabel: Notifs.nameOf(modelData.appName, modelData.desktopEntry)
     readonly property string iconSrc: Notifs.iconOf(modelData.image, modelData.appIcon, modelData.desktopEntry)
+    // a one-time code in the text (5.77): a "Copy code" button
+    readonly property string otp: Nf.otpCode(modelData.summary, modelData.body)
+    property bool otpCopied: false
     property bool hovered: hover.hovered
     // inline reply (5.58): typed → the popup stays; sent only to this notification, never logged
     readonly property bool replying: reply.activeFocus || reply.text !== ""
@@ -167,8 +170,31 @@ StyledRect {
 
         RowLayout {
             Layout.fillWidth: true
-            visible: actionsRepeater.count > 0
+            visible: actionsRepeater.count > 0 || root.otp !== ""
             spacing: Theme.spacing.small
+
+            StyledRect {
+                visible: root.otp !== ""
+                Layout.fillWidth: true
+                implicitHeight: otpRow.implicitHeight + Theme.padding.normal * 2
+                radius: Theme.rounding.full
+                color: Theme.tint(Theme.colors.m3primaryContainer)
+
+                RowLayout {
+                    id: otpRow
+                    anchors.centerIn: parent
+                    spacing: Theme.spacing.small
+                    MaterialIcon { icon: root.otpCopied ? "check" : "content_copy"; color: Theme.colors.m3onPrimaryContainer }
+                    StyledText {
+                        text: (root.otpCopied ? I18n.tr("Đã chép mã ") : I18n.tr("Chép mã ")) + root.otp
+                        color: Theme.colors.m3onPrimaryContainer
+                        font.weight: Font.DemiBold
+                    }
+                }
+                StateLayer {
+                    onActivated: { Clipboard.copySecret(root.otp); root.otpCopied = true; }
+                }
+            }
 
             Repeater {
                 id: actionsRepeater
