@@ -32,6 +32,7 @@ IPC (`qs -c hoangducdt ipc show`) và ảnh chụp màn hình.
 node --test 'tests/*.test.js'     # logic thuần (lib/*.js), layout SDDM, script với lệnh hệ thống giả
 scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # shell trong compositor headless (cage), bus riêng: nạp được, không lỗi QML
+scripts/smoke-tour.sh               # như CI: shell trong niri headless, mở mọi panel / trang Cài đặt / kiểu giao diện (~90 giây)
 scripts/quickshell-next.sh          # như CI "Quickshell next": build Quickshell master trong container rồi chạy smoke (xem đầu tệp)
 shellcheck -S error scripts/*.sh    # như CI
 npx markdownlint-cli2 "**/*.md"     # như CI (cấu hình: .markdownlint-cli2.yaml)

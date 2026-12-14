@@ -29,6 +29,24 @@ jobs:
         run: scripts/lint.sh
       - name: Shellcheck (errors)
         run: shellcheck -S error scripts/*.sh
+  shell:
+    # The shell started in a real niri (headless) and every part of it opened: a property set twice, a
+    # method QML's engine lacks… pass the tests and qmllint above, and a clean install had no shell
+    # (docs/4.32.1). Runs on every push, unlike quickshell-next.yml.
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 20
+    steps:
+      - name: Tools
+        run: >-
+          pacman -Syu --noconfirm --needed git which quickshell niri cage mesa libnotify wl-clipboard ffmpeg grim jq
+          qt6-declarative qt6-multimedia qt6-virtualkeyboard qt6-5compat qt6-svg qt6-imageformats qt6-wayland
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Start the shell, open every part
+        run: SMOKE_LOG=${{ runner.temp }}/tour.log scripts/smoke-tour.sh
+      - name: Log
+        if: failure()
+        run: tail -n 300 ${{ runner.temp }}/tour.log || true
   identity:
     # Every commit a pull request / push to main brings: the person's GitHub noreply identity, no Claude
     # trailer, no signature GitHub cannot tie to the account (the cloud machine's key). The server-side

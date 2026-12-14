@@ -33,6 +33,7 @@ things in a real session through IPC (`qs -c hoangducdt ipc show`) and screensho
 node --test 'tests/*.test.js'     # pure logic (lib/*.js), SDDM layout, scripts with fake system commands
 scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # the shell in a headless compositor (cage), own buses: it loads, no QML errors
+scripts/smoke-tour.sh               # as CI: the shell in a headless niri, every panel / Settings page / style opened (~90 s)
 scripts/quickshell-next.sh          # as the "Quickshell next" CI: builds Quickshell master in a container, then the smoke run (see its header)
 shellcheck -S error scripts/*.sh    # as in CI
 npx markdownlint-cli2 "**/*.md"     # as in CI (config: .markdownlint-cli2.yaml)
