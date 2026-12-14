@@ -223,6 +223,7 @@
 - [x] `5.77` Thông báo: nút "Chép mã" khi có mã 2FA / OTP (Anh / Việt / Trung), chép kèm cờ nhạy cảm để lịch sử clipboard bỏ qua; có cả trong lịch sử thông báo (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.77-notif-otp-copy.md`
 - [x] `5.78` Nhạc: chọn trình phát khi có nhiều MPRIS (trước / sau, bấm "qua …" trên thẻ), ghim trình ưu tiên `media.pinnedPlayer`, IPC `media nextPlayer|prevPlayer|pinPlayer` (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.78-media-player-pick.md`
 - [x] `5.79` Rảnh: mốc tắt màn / làm tối / ngủ / khoá riêng khi chạy pin (`idle.battery`, mặc định tắt, chỉ hiện trên laptop) (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.79-idle-on-battery.md`
+- [x] `5.80` Launcher: tiền tố `@` tìm tệp / thư mục theo tên trong thư mục nhà (plocate có chỉ mục, không thì fd), chỉ chạy khi gõ (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.80-launcher-file-search.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`

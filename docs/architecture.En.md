@@ -32,7 +32,7 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – recording, pause, discard + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
+      ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · FileSearch – launcher @: plocate / fd · Drives · Hotspot · Events – .ics · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
       GameHud – FPS from the Vulkan layer + hardware from SysInfo
       Ai · Voice – speech to text · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
       Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video wallpaper · Widgets · Presets · ThemeExport · SysLook · NightLight
