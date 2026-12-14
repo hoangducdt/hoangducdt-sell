@@ -33,4 +33,4 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- *(tag + Release + Discussions, sau khi tạo lại repo: `../hoangducdt-dot/ROADMAP.md` — `5.9`)*
+- *(không có việc đang mở — đã xong: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.md`)*
