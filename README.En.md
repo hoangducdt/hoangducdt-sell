@@ -307,8 +307,8 @@ Layout: `shell.qml` (root) · `modules/` (bar, dock, panels, settings, lock, wid
 (singletons: audio, network, niri, config…) · `components/` · `lib/` (pure logic, tested) ·
 `sddm/hoangducdt/` (login theme) · `scripts/` · `packages/`. Code map:
 [docs/architecture.md](docs/architecture.md); work in progress: [ROADMAP.md](ROADMAP.md). How to
-contribute: [CONTRIBUTING.En.md](CONTRIBUTING.En.md). Reporting a security issue:
-[SECURITY.En.md](SECURITY.En.md).
+contribute: [CONTRIBUTING.En.md](CONTRIBUTING.En.md). Questions:
+[Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions). Reporting a security issue: [SECURITY.En.md](SECURITY.En.md).
 
 ## License
 

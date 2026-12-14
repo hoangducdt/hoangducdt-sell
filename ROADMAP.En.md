@@ -33,4 +33,4 @@
 
 ## 4. Optimization & pre-release verification
 
-- *(tag + Release + Discussions, after the repos are recreated: `../hoangducdt-dot/ROADMAP.En.md` — `5.9`)*
+- *(no open work — done: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.En.md`)*

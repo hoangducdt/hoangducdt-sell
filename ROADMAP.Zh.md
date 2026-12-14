@@ -33,4 +33,4 @@
 
 ## 4. 优化与发布前审核
 
-- *（tag + Release + Discussions，在重新创建仓库之后：`../hoangducdt-dot/ROADMAP.Zh.md` — `5.9`）*
+- *（无进行中的工作——已完成：`docs/DONE.md`；tag `v1.0.0` + Release + Discussions：`../hoangducdt-dot/docs/5.9-community-release.Zh.md`）*

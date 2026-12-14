@@ -277,7 +277,8 @@ scripts/dev-nested.sh       # 在窗口中运行嵌套的 niri，外壳在其中
 结构：`shell.qml`（根）· `modules/`（状态栏、程序坞、面板、设置、锁屏、小组件…）· `services/`（单例：音频、
 网络、niri、配置…）· `components/` · `lib/`（纯逻辑，有测试）· `sddm/hoangducdt/`（登录主题）· `scripts/` ·
 `packages/`。代码地图：[docs/architecture.md](docs/architecture.md)；进行中的工作：[ROADMAP.md](ROADMAP.md)。
-如何贡献：[CONTRIBUTING.Zh.md](CONTRIBUTING.Zh.md)。报告安全问题：[SECURITY.Zh.md](SECURITY.Zh.md)。
+如何贡献：[CONTRIBUTING.Zh.md](CONTRIBUTING.Zh.md)。提问：
+[Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions)。报告安全问题：[SECURITY.Zh.md](SECURITY.Zh.md)。
 
 ## 许可证
 

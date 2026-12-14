@@ -292,7 +292,8 @@ Cấu trúc: `shell.qml` (gốc) · `modules/` (bar, dock, panel, settings, lock
 `services/` (singleton: âm thanh, mạng, niri, cấu hình…) · `components/` · `lib/` (logic thuần, có
 test) · `sddm/hoangducdt/` (theme đăng nhập) · `scripts/` · `packages/`. Bản đồ mã:
 [docs/architecture.md](docs/architecture.md); việc đang làm: [ROADMAP.md](ROADMAP.md). Cách đóng
-góp: [CONTRIBUTING.md](CONTRIBUTING.md). Báo lỗi bảo mật: [SECURITY.md](SECURITY.md).
+góp: [CONTRIBUTING.md](CONTRIBUTING.md). Hỏi đáp:
+[Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions). Báo lỗi bảo mật: [SECURITY.md](SECURITY.md).
 
 ## Giấy phép
 

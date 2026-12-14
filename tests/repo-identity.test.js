@@ -52,15 +52,15 @@ test("no Python bytecode tracked, and it is ignored (audit 5 R2#5)", () => {
 // public history — on GitHub's server, where no hook of ours runs. Every author / committer must be a
 // GitHub noreply address (or GitHub itself, the committer of web merges). CI runs this after such a
 // merge lands. A fork whose owner allows their own email (git-guard's `gitguard.allowEmail`) skips it.
-// KNOWN: web merges from before "Keep my email addresses private" was on; they go with the history
-// reset at the end of the project (4.3.1) — never add to this list, fix the account setting instead.
-const KNOWN = new Set(["1fdd2e4f1ff57365a1a533daa262ae94a8fca3fb", "2a28858149c4c9a88828ba8e386a06ebca7f9ab2"]);
+// No exception list: the web merges that carried the real email (sell #2, dot #1) were rewritten to
+// the noreply address on main before v1.0.0 (2026-12-14). One here again → fix the account setting
+// ("Keep my email addresses private") and rewrite that commit; never list it.
 const NOREPLY = /^(?:[^@\s]+@users\.noreply\.github\.com|noreply@github\.com)$/;
 function badEmails(dir) {
     const r = spawnSync("git", ["-C", dir, "log", "--all", "--format=%H %ae %ce"], { encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.split("\n").filter(Boolean).map(l => l.split(" "))
-        .filter(([h, a, c]) => !KNOWN.has(h) && !(NOREPLY.test(a) && NOREPLY.test(c))).map(([h]) => h);
+        .filter(([h, a, c]) => !(NOREPLY.test(a) && NOREPLY.test(c))).map(([h]) => h);
 }
 const allowEmail = spawnSync("git", ["-C", root, "config", "--bool", "gitguard.allowEmail"], { encoding: "utf8" }).stdout.trim() === "true";
 test("every author / committer email in the history is a GitHub noreply one (audit 6 R2#H1)", { skip: allowEmail && "gitguard.allowEmail is set" }, () => {
