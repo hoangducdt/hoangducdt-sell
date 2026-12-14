@@ -6,7 +6,7 @@ import qs.services
 import qs.components
 
 // While recording: one red chip — the buttons pause / resume (5.75, gsr only: the clock stands
-// still and the chip turns tonal), stop and discard, then "mm:ss" (click = stop). While the
+// still and the chip turns tonal), stop and discard, then "mm:ss" (only shown: each action has one button). While the
 // replay buffer runs (5.42) the chip stays (the screen is being captured: always shown) as "replay N s";
 // click saves the last seconds.
 StyledRect {
@@ -77,9 +77,10 @@ StyledRect {
             active: true
             color: "transparent"          // (the chip around it is the background)
             foreground: root.tint
-            icon: Recorder.recording ? (Recorder.paused ? "pause_circle" : "radio_button_checked") : "replay"
+            interactive: !Recorder.recording
+            icon: Recorder.recording ? "" : "replay"
             text: Recorder.recording ? root.clock : Recorder.replaySeconds + "s"
-            onClicked: Recorder.recording ? Recorder.stop() : Recorder.saveReplay()
+            onClicked: Recorder.saveReplay()
         }
     }
 }

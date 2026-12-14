@@ -102,3 +102,11 @@ test("bar: the recording clock and its buttons are one chip, not one chip each",
     assert.equal((s.match(/\bChipAction \{/g) || []).length, 3);
     assert.ok(s.lastIndexOf("ChipAction {") < s.indexOf("BarChip {"), "the buttons first, the clock last");
 });
+
+test("bar: while recording the clock is not a second stop / pause button", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "modules/bar/RecordIndicator.qml"), "utf8");
+    const chip = s.slice(s.indexOf("BarChip {"));
+    assert.match(chip, /interactive: !Recorder\.recording/);
+    assert.doesNotMatch(chip, /Recorder\.stop|pause_circle|radio_button_checked/);
+    assert.equal((s.match(/Recorder\.stop\(\)/g) || []).length, 1);
+});

@@ -16,6 +16,7 @@ StyledRect {
     property string fallback: ""
     property string text: ""
     property bool active: false
+    property bool interactive: true      // false: only shows something (no hover, no click)
     property color foreground: Theme.colors.m3onPrimary     // icon and text while active
     property int maxTextWidth: 140
     // vertical bar: a column (icon over a short label; the label only when it fits the bar)
@@ -41,6 +42,7 @@ StyledRect {
 
         MaterialIcon {
             Layout.alignment: Qt.AlignCenter
+            visible: root.icon !== ""
             icon: root.icon
             fallback: root.fallback
             fill: root.active ? 1 : 0
@@ -61,6 +63,7 @@ StyledRect {
     }
 
     StateLayer {
+        disabled: !root.interactive
         color: root.active ? root.foreground : Theme.colors.m3onSurface
         onActivated: m => {
             Sounds.play("click");
