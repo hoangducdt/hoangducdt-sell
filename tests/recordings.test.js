@@ -100,4 +100,5 @@ test("bar: the recording clock and its buttons are one chip, not one chip each",
     assert.match(s, /\nStyledRect \{\n    id: root/);
     assert.equal((s.match(/\bBarChip \{/g) || []).length, 1);
     assert.equal((s.match(/\bChipAction \{/g) || []).length, 3);
+    assert.ok(s.lastIndexOf("ChipAction {") < s.indexOf("BarChip {"), "the buttons first, the clock last");
 });

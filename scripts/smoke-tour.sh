@@ -16,10 +16,11 @@ if [ "${1:-}" = --inside ]; then    # (started by the headless niri)
     ipc() { timeout 10 qs ipc -p "$repo/shell.qml" call "$@" 2>&1; }
     # what the log says between two marks belongs to the step named before it
     step() { echo "== tour: $*" >> "$SMOKE_T/log"; echo "$*" >> "$SMOKE_T/steps"; }
-    settle() { sleep "${SMOKE_PAUSE:-0.6}"; [ -z "${SMOKE_SHOTS:-}" ] || grim "$SMOKE_SHOTS/$(wc -l < "$SMOKE_T/steps").png" 2>/dev/null; }
+    settle() { sleep "${SMOKE_PAUSE:-0.6}"; [ -z "${SMOKE_SHOTS:-}" ] || grim "$SMOKE_SHOTS/$(wc -l < "$SMOKE_T/steps")-$(tail -n1 "$SMOKE_T/steps" | tr -c "[:alnum:]\n" _).png" 2>/dev/null; }
     panel_is() { [[ "$(ipc shell state)" == *"\"openPanel\":\"$1\""* ]] || fail "$2: not open ($(ipc shell state | head -c 200))"; }
     step start
-    qs -n -p "$repo/shell.qml" >> "$SMOKE_T/log" 2>&1 & pid=$!
+    # (bash starts a "&" job with SIGINT ignored, and the recorder would inherit that: stop / discard do nothing)
+    env --default-signal=INT,QUIT qs -n -p "$repo/shell.qml" >> "$SMOKE_T/log" 2>&1 & pid=$!
     for _ in $(seq 60); do grep -q 'Configuration Loaded\|Failed to load' "$SMOKE_T/log" && break; sleep 0.5; done
     if grep -q 'Configuration Loaded' "$SMOKE_T/log"; then
         sleep 4
@@ -61,7 +62,9 @@ if [ "${1:-}" = --inside ]; then    # (started by the headless niri)
         [[ "$(ipc record status)" == *'"recording":true'* ]] || fail "recording: not started"
         step "recording paused"; ipc record pause >/dev/null; settle
         [[ "$(ipc record status)" == *'"paused":true'* ]] || fail "recording: not paused"
-        ipc record discard >/dev/null; settle
+        step "recording, vertical bar"; r="$(ipc config set bar.position '"left"')"; [ "$r" = ok ] || fail "vertical bar: $r"; settle; settle; ipc config set bar.position '"top"' >/dev/null
+        ipc record discard >/dev/null; sleep 1       # (no settle: it would take the picture again, bar on top)
+        [[ "$(ipc record status)" == *'"recording":false'* ]] || fail "recording: not discarded"
         step "game hud"; ipc gamehud on >/dev/null; settle; ipc gamehud off >/dev/null
         step "widget editor"; ipc widgets edit >/dev/null; settle; ipc widgets select clock >/dev/null; settle; ipc widgets edit >/dev/null
         IFS=',' read -ra styles <<< "$(ipc theme styles)"
