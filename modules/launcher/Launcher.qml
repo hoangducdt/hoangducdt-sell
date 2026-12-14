@@ -9,6 +9,7 @@ import qs.components
 import "../../lib/fuzzy.js" as Fz
 import "../../lib/styles.js" as Styles
 import "../../lib/launcher.js" as L
+import "../../lib/emoji.js" as Em
 import "../../lib/wallpaper.js" as W
 import "../../lib/recentfiles.js" as Rf
 import "../../lib/translate.js" as Tr
@@ -35,7 +36,10 @@ DrawerWindow {
     readonly property bool browsing: mode === "apps" && text === ""
     // Grid only for plain app lists (no calculator / web rows mixed in)
     readonly property bool useGrid: gridMode && mode === "apps" && results.length > 0 && results.every(r => !!r.entry)
-    readonly property int cols: Math.max(3, Math.floor((card.panelWidth - Theme.padding.large * 2) / 112))
+    readonly property bool emojiMode: mode === "emoji"      // its own catalogue and grid (EmojiGrid.qml)
+    readonly property bool emojiGrid: emojiMode && gridMode   // (list or grid: the same choice as the apps')
+    property string emojiGroup: ""
+    readonly property int cols: Math.max(3, Math.floor((card.panelWidth - Theme.padding.large * 2) / (emojiMode ? 60 : 112)))
     property int sel: 0
     property var menuEntry: null       // app whose context menu is open
     readonly property string engine: Config.get("launcher.webEngine", "google")
@@ -180,9 +184,7 @@ DrawerWindow {
         }
         if (mode === "emoji") {
             Emoji.ensure();
-            const q = term.trim().toLowerCase();
-            const hits = q ? Emoji.list.filter(e => e[1].includes(q)) : Emoji.list;
-            return hits.slice(0, 60).map(e => ({ title: e[0] + "   " + e[1], subtitle: I18n.tr("Enter để copy"), icon: "mood", run: () => Emoji.copy(e[0]) }));
+            return Em.pick(Emoji.list, term, emojiGroup, Emoji.recent).map(e => ({ title: gridMode ? e[1] : e[0] + "   " + e[1], subtitle: I18n.tr("Enter để copy"), icon: "mood", emoji: e[0], run: () => Emoji.copy(e[0]) }));
         }
         if (mode === "clipboard") {
             if (!Clipboard.available)
@@ -248,8 +250,12 @@ DrawerWindow {
         view = views[(i + d + views.length) % views.length].id;
         sel = 0;
     }
+    function cycleEmoji(d: int): void {
+        const t = Em.tabs(Emoji.recent);
+        emojiGroup = t[(t.findIndex(g => g.id === emojiGroup) + d + t.length) % t.length].id;
+    }
     function move(dir: string): void {
-        if (useGrid) sel = L.gridMove(sel, cols, results.length, dir);
+        if (useGrid || emojiGrid) sel = L.gridMove(sel, cols, results.length, dir);
         else if (dir === "down") sel = Math.min(results.length - 1, sel + 1);
         else if (dir === "up") sel = Math.max(0, sel - 1);
     }
@@ -264,6 +270,7 @@ DrawerWindow {
     }
     onViewChanged: { sel = 0; menuEntry = null; }
     onCategoryChanged: sel = 0
+    onEmojiGroupChanged: { sel = 0; resetSelection = true; emojiPicker.toTop(); }
     onOpenChanged: {
         if (!open) { menuEntry = null; return; }
         Sounds.play("swoosh");
@@ -278,6 +285,7 @@ DrawerWindow {
     onModeChanged: {
         if (mode === "clipboard") Clipboard.refresh();
         else if (mode === "files") RecentFiles.ensure();
+        else if (mode === "emoji") emojiGroup = Em.tabs(Emoji.recent)[0].id;
     }
     Binding { target: Clipboard; property: "viewing"; value: win.open && win.mode === "clipboard" }
     property bool resetSelection: true
@@ -286,6 +294,7 @@ DrawerWindow {
             sel = 0;
             list.positionViewAtBeginning();
             grid.positionViewAtBeginning();
+            emojiPicker.toTop();
             resetSelection = false;
         } else if (sel >= results.length) {
             sel = Math.max(0, results.length - 1);
@@ -329,8 +338,9 @@ DrawerWindow {
                     if (e.key === Qt.Key_Escape) { if (win.menuEntry) win.menuEntry = null; else win.close(); e.accepted = true; }
                     else if (e.key === Qt.Key_Down || (e.key === Qt.Key_J && ctrl)) { win.move("down"); e.accepted = true; }
                     else if (e.key === Qt.Key_Up || (e.key === Qt.Key_K && ctrl)) { win.move("up"); e.accepted = true; }
-                    else if (win.useGrid && e.key === Qt.Key_Right && search.field.cursorPosition === search.text.length) { win.move("right"); e.accepted = true; }
-                    else if (win.useGrid && e.key === Qt.Key_Left && search.field.cursorPosition === 0) { win.move("left"); e.accepted = true; }
+                    else if ((win.useGrid || win.emojiGrid) && e.key === Qt.Key_Right && search.field.cursorPosition === search.text.length) { win.move("right"); e.accepted = true; }
+                    else if ((win.useGrid && e.key === Qt.Key_Left && search.field.cursorPosition === 0) || (win.emojiGrid && e.key === Qt.Key_Left && win.term === "")) { win.move("left"); e.accepted = true; }
+                    else if ((e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) && win.emojiMode && win.term === "") { win.cycleEmoji(e.key === Qt.Key_Tab ? 1 : -1); e.accepted = true; }
                     else if (e.key === Qt.Key_Tab && win.browsing) { win.cycleView(1); e.accepted = true; }
                     else if (e.key === Qt.Key_Backtab && win.browsing) { win.cycleView(-1); e.accepted = true; }
                     else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && ctrl && win.results[win.sel]?.folder) {
@@ -398,20 +408,36 @@ DrawerWindow {
                 }
             }
 
+            EmojiGrid {
+                id: emojiPicker
+                Layout.fillWidth: true
+                visible: win.emojiMode
+                rows: win.emojiMode ? win.results : []
+                gridMode: win.gridMode
+                onGridToggled: { Config.set("launcher.grid", !win.gridMode); search.field.forceActiveFocus(); }
+                cols: win.cols
+                sel: win.sel
+                group: win.emojiGroup
+                searching: win.term.trim() !== ""
+                onPicked: i => { win.sel = i; win.activate(i); }
+                // (a group picked while searching: the search is dropped for it)
+                onGroupPicked: id => { if (win.term !== "") search.text = ":"; win.emojiGroup = id; search.field.forceActiveFocus(); }
+            }
+
             ListView {
                 id: list
                 SmoothWheel { view: list }
 
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(contentHeight, 8 * 58)
-                visible: !win.useGrid && count > 0
+                visible: !win.useGrid && !win.emojiGrid && count > 0
                 clip: true
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: 0
                 currentIndex: win.sel
                 model: ScriptModel {
-                    values: win.useGrid ? [] : win.results
+                    values: win.useGrid || win.emojiGrid ? [] : win.results
                 }
                 delegate: ResultItem {
                     onActivated: i => { win.sel = i; win.activate(i); }

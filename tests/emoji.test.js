@@ -6,6 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
 const G = require("../scripts/gen-emoji.js");
+const E = require("../lib/emoji.js");
 const list = JSON.parse(fs.readFileSync(path.join(__dirname, "../assets/data/emoji.json"), "utf8"));
 
 test("parse: fully-qualified only, names kept, groups as order", () => {
@@ -17,13 +18,38 @@ test("parse: fully-qualified only, names kept, groups as order", () => {
     "# group: Component", "1F3FB                                                  ; component           # 🏻 E1.0 light skin tone",
     "# group: Flags", "1F1FB 1F1F3                                            ; fully-qualified     # 🇻🇳 E2.0 flag: Vietnam",
   ].join("\n");
-  assert.deepEqual(G.parse(txt), [["😀", "grinning face"], ["☺️", "smiling face"], ["🇻🇳", "flag: vietnam"]]);
+  assert.deepEqual(G.parse(txt), [["😀", "grinning face", 0], ["☺️", "smiling face", 0], ["🇻🇳", "flag: vietnam", 8]]);
 });
 
 test("emoji.json: the whole set — flags, skin tones, keycaps, ZWJ sequences", () => {
   assert.ok(list.length > 3700, String(list.length));
   const has = ch => list.some(e => e[0] === ch);
   for (const ch of ["😀", "🇻🇳", "👍🏽", "1️⃣", "👨‍👩‍👧‍👦", "🏳️‍🌈", "🧑‍💻", "🫪"]) assert.ok(has(ch), ch);
-  assert.ok(list.every(e => Array.isArray(e) && e.length === 2 && typeof e[0] === "string" && typeof e[1] === "string" && e[1] === e[1].toLowerCase()));
+  assert.ok(list.every(e => Array.isArray(e) && e.length === 3 && e[2] >= 0 && e[2] < E.GROUPS.length && typeof e[0] === "string" && typeof e[1] === "string" && e[1] === e[1].toLowerCase()));
   assert.equal(new Set(list.map(e => e[0])).size, list.length);
+});
+
+// the picker listed the first 60 emoji as text rows, no groups: 3884 reachable only by typing their name
+test("catalogue: every group lists its own emoji, all of them, skin tones left to the search", () => {
+  let n = 0;
+  for (const g of E.GROUPS) { const r = E.pick(list, "", g.id, []); assert.ok(r.length > 80, g.id + " " + r.length); n += r.length; }
+  assert.equal(n, list.filter(e => !/skin tone/.test(e[1])).length);
+  const has = (g, ch) => E.pick(list, "", g, []).some(e => e[0] === ch);
+  assert.ok(has("flags", "🇻🇳") && has("food", "🍜") && has("smileys", "😀") && has("people", "👍") && !has("people", "👍🏽"));
+  assert.ok(E.pick(list, "thumbs medium", "flags", []).some(e => e[0] === "👍🏽"), "a search looks in every group, words in any place");
+});
+test("recent emoji: a tab once there are any, last used first, no repeat, capped; a broken file = none", () => {
+  assert.equal(E.tabs([])[0].id, "smileys"); assert.equal(E.tabs(["😀"])[0].id, "recent");
+  assert.deepEqual(E.addRecent(["a", "b"], "b"), ["b", "a"]);
+  assert.equal(E.addRecent(Array.from({ length: 60 }, (_, i) => "x" + i), "y").length, E.MAX_RECENT);
+  assert.deepEqual(E.pick(list, "", "recent", ["🇻🇳", "😀", "?"]).map(e => e[0]), ["🇻🇳", "😀"]);
+  assert.deepEqual([E.parseRecent("{"), E.parseRecent('["😀",1]')], [[], ["😀"]]);
+});
+test("launcher: emoji follow the person's list / grid choice (launcher.grid), with the switch there too", () => {
+  const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), l = read("modules/launcher/Launcher.qml"), g = read("modules/launcher/EmojiGrid.qml");
+  assert.match(l, /readonly property bool emojiGrid: emojiMode && gridMode/);
+  assert.match(l, /EmojiGrid \{[\s\S]*?visible: win\.emojiMode\n[\s\S]*?onGridToggled: \{ Config\.set\("launcher\.grid", !win\.gridMode\)/);
+  assert.match(g, /visible: root\.gridMode && count > 0/);
+  assert.ok(l.indexOf("EmojiGrid {") < l.indexOf("ListView {"), "the groups above the list");
+  assert.equal(require("../lib/defaults.js").DEFAULTS.launcher.grid, false, "a list until the person picks the grid");
 });
