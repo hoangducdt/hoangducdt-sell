@@ -250,6 +250,10 @@ ShellRoot {
         function toggle(): void { Recorder.toggle("screen"); }
         function region(): void { Recorder.toggle("region"); }
         function stop(): void { Recorder.stop(); }
+        function pause(): void { Recorder.setPaused(true); }      // 5.75 (gsr only): pause / resume / either
+        function resume(): void { Recorder.setPaused(false); }
+        function togglePause(): void { Recorder.togglePause(); }
+        function discard(): void { Recorder.discard(); }          // stop, the file removed
         function saveReplay(): void { Recorder.saveReplay(); }   // replay buffer (5.42): the last N seconds → file
     }
 

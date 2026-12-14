@@ -327,11 +327,28 @@ DrawerWindow {
                         Layout.fillWidth: true
                         icon: Recorder.recording ? "stop_circle" : "screen_record"
                         label: Recorder.recording ? I18n.tr("Dừng quay") : I18n.tr("Quay màn hình")
-                        sublabel: Recorder.available ? (Recorder.recording ? I18n.tr("Đang quay…") : I18n.tr("Toàn màn hình")) : I18n.tr("Cần wf-recorder")
+                        sublabel: Recorder.available ? (Recorder.recording ? (Recorder.paused ? I18n.tr("Đã tạm dừng") : I18n.tr("Đang quay…")) : I18n.tr("Toàn màn hình")) : I18n.tr("Cần wf-recorder")
                         checked: Recorder.recording
                         onToggled: { if (!Recorder.available) return; if (!Recorder.recording) ShellState.close(); Recorder.toggle("screen"); }
                         hasDetails: Recorder.available
                         onDetails: { Recorder.listRecordings(); win.page = "recordings"; }
+                    }
+                    // while recording (5.75): pause / resume (gsr only) and discard
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Recorder.recording && Recorder.canPause
+                        icon: Recorder.paused ? "play_circle" : "pause_circle"
+                        label: Recorder.paused ? I18n.tr("Quay tiếp") : I18n.tr("Tạm dừng quay")
+                        checked: Recorder.paused
+                        onToggled: Recorder.togglePause()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        visible: Recorder.recording
+                        icon: "delete"
+                        label: I18n.tr("Huỷ bản ghi")
+                        sublabel: I18n.tr("Dừng, không lưu")
+                        onToggled: Recorder.discard()
                     }
                     QuickToggle {
                         Layout.fillWidth: true
