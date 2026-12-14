@@ -81,6 +81,32 @@ Singleton {
         removeToast(n);
         n.expire();
     }
+    // Keyboard (5.82): Enter on a history row / the newest popup. A notification still alive runs its
+    // default action; one gone (only a snapshot left) focuses a window of its app, when there is one.
+    function live(id: int): var { return server.trackedNotifications.values.find(n => n.id === id) ?? null; }
+    function activate(id: int): void {
+        const n = live(id);
+        const def = n?.actions.find(a => a.identifier === "default");
+        if (def) { def.invoke(); n.dismiss(); return; }
+        const h = history.find(x => x.id === id);
+        const app = String(h?.desktopEntry || h?.appName || "").toLowerCase();
+        const w = app ? Niri.windows.find(x => String(x.app_id ?? "").toLowerCase() === app || String(x.app_id ?? "").toLowerCase().endsWith("." + app)) : null;
+        if (w) Niri.focusWindow(w.id);
+    }
+    function copyCode(id: int): bool {
+        const h = history.find(x => x.id === id);
+        const code = h ? Nf.otpCode(h.summary, h.body) : "";
+        if (code) Clipboard.copySecret(code);
+        return code !== "";
+    }
+    // the newest popup (IPC notifs activateLatest | dismissLatest | copyCode — bind them to keys in niri)
+    readonly property var latestToast: toasts.length ? toasts[toasts.length - 1] : null
+    function activateLatest(): void { if (latestToast) activate(latestToast.id); }
+    function dismissLatest(): void { if (latestToast) latestToast.dismiss(); }
+    function copyLatestCode(): void {
+        const n = latestToast ?? (history.length ? history[0] : null);
+        if (n) copyCode(n.id);
+    }
     function removeHistory(id: int): void {
         history = history.filter(h => h.id !== id);
     }

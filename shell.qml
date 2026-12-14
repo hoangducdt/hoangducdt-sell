@@ -212,6 +212,10 @@ ShellRoot {
         target: "notifs"
         function toggleDnd(): void { Notifs.toggleDnd(); }
         function clear(): void { Notifs.clear(); }
+        // the newest popup from the keyboard (5.82): its default action, close it, copy its one-time code
+        function activateLatest(): void { Notifs.activateLatest(); }
+        function dismissLatest(): void { Notifs.dismissLatest(); }
+        function copyCode(): void { Notifs.copyLatestCode(); }
     }
 
     IpcHandler {

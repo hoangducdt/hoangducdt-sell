@@ -225,6 +225,7 @@
 - [x] `5.79` Rảnh: mốc tắt màn / làm tối / ngủ / khoá riêng khi chạy pin (`idle.battery`, mặc định tắt, chỉ hiện trên laptop) (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.79-idle-on-battery.md`
 - [x] `5.80` Launcher: tiền tố `@` tìm tệp / thư mục theo tên trong thư mục nhà (plocate có chỉ mục, không thì fd), chỉ chạy khi gõ (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.80-launcher-file-search.md`
 - [x] `5.81` Cập nhật: tin Arch đăng sau lần cập nhật toàn bộ gần nhất (pacman.log), tải cùng lần kiểm, hiện trong Bảng hệ thống khi có gói chờ; `updates.news` (2026-12-14, chưa kiểm chứng với feed thật) → `docs/5.81-arch-news.md`
+- [x] `5.82` Thông báo bằng bàn phím: lịch sử ↑ ↓ / Enter / Delete / C / Space; popup mới nhất qua IPC `notifs activateLatest|dismissLatest|copyCode` (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.82-notif-keyboard.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`
