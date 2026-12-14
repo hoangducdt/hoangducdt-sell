@@ -16,14 +16,19 @@ Singleton {
     readonly property bool active: Config.get("idle.enabled", true) && !caffeine
         && !(Config.get("idle.inhibitWhenMedia", true) && mediaPlaying)
         && !Niri.fullscreen
-    readonly property int screenOff: Config.get("idle.screenOffMinutes", 10)
-    readonly property int suspendAfter: Config.get("idle.suspendMinutes", 0)
+    // the timings in force: on battery, idle.battery.* when turned on (5.79, lib/idledim.js effective)
+    readonly property var timings: D.effective({
+        screenOffMinutes: Config.get("idle.screenOffMinutes", 10), dimSeconds: Config.get("idle.dimSeconds", 30),
+        suspendMinutes: Config.get("idle.suspendMinutes", 0), lockMinutes: Config.get("idle.lockMinutes", 0)
+    }, Config.get("idle.battery", ({ enabled: false, screenOffMinutes: 5, dimSeconds: 30, suspendMinutes: 15, lockMinutes: 0 })), Battery.onBattery)
+    readonly property int screenOff: timings.screenOffMinutes
+    readonly property int suspendAfter: timings.suspendMinutes
 
     // Dim first: `dimSeconds` before the screens turn off — or before the shell locks itself
     // (idle.lockMinutes, modules/lock/Lock.qml) — fade to dark; any input cancels it (the idle
     // monitor resets). lib/idledim.js
-    readonly property int dimSeconds: Config.get("idle.dimSeconds", 30)
-    readonly property int lockAfter: Config.get("idle.lockMinutes", 0)
+    readonly property int dimSeconds: timings.dimSeconds
+    readonly property int lockAfter: timings.lockMinutes
     readonly property bool dimming: (dimMon.isIdle && dimMon.enabled) || (lockDimMon.isIdle && lockDimMon.enabled)
     IdleWatch {
         id: dimMon

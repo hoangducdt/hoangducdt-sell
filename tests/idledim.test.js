@@ -16,3 +16,19 @@ test("idledim: the lock dims too (Idle.qml watches idle.lockMinutes, not only th
     assert.match(src, /D\.dimAt\(root\.lockAfter, root\.dimSeconds\)/);
     assert.match(src, /D\.dimAt\(root\.screenOff, root\.dimSeconds\)/);
 });
+
+// 5.79: own idle timings on battery
+test("effective: plugged in → the plugged-in timings; on battery only when idle.battery.enabled", () => {
+    const ac = { screenOffMinutes: 10, dimSeconds: 30, suspendMinutes: 0, lockMinutes: 0 };
+    const bat = { enabled: true, screenOffMinutes: 3, dimSeconds: 15, suspendMinutes: 10, lockMinutes: 5 };
+    assert.deepEqual(D.effective(ac, bat, false), ac);
+    assert.deepEqual(D.effective(ac, bat, true), { screenOffMinutes: 3, dimSeconds: 15, suspendMinutes: 10, lockMinutes: 5 });
+    assert.deepEqual(D.effective(ac, Object.assign({}, bat, { enabled: false }), true), ac);
+    assert.deepEqual(D.effective(ac, null, true), ac);
+});
+
+test("effective: a missing or bad battery value keeps the plugged-in one; bad values become 0", () => {
+    const ac = { screenOffMinutes: 10, dimSeconds: 30, suspendMinutes: 0, lockMinutes: "x" };
+    const r = D.effective(ac, { enabled: true, screenOffMinutes: -1, dimSeconds: "20" }, true);
+    assert.deepEqual(r, { screenOffMinutes: 10, dimSeconds: 20, suspendMinutes: 0, lockMinutes: 0 });
+});

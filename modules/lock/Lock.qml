@@ -122,8 +122,8 @@ Scope {
     // after idle.lockMinutes without input (0 = never)
     IdleWatch {
         // the screen-off rules too: idle on, no caffeine, no media playing (if set), no fullscreen
-        enabled: Config.get("idle.lockMinutes", 0) > 0 && !ShellState.locked && Idle.active
-        timeout: Math.max(1, Config.get("idle.lockMinutes", 0)) * 60
+        enabled: Idle.lockAfter > 0 && !ShellState.locked && Idle.active   // (on battery: idle.battery — 5.79)
+        timeout: Math.max(1, Idle.lockAfter) * 60
         respectInhibitors: true
         onIsIdleChanged: if (isIdle) ShellState.lock()
     }
