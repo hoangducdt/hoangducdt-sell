@@ -22,3 +22,18 @@ test("Events, Sounds and Theme follow the content of what they read, not each Co
     assert.match(th, /readonly property var colors: JSON\.parse\(colorsKey\)/);
     assert.match(th, /readonly property var deskColors: light \? JSON\.parse\(deskKey\) : colors/);
 });
+
+// remindMinutes is set before dirs while the singleton is being built: ensure() ran on an undefined list
+// ("Cannot read property 'length' of undefined"); it reads the key itself, and dirsKey's own change calls it again
+test("Events.ensure(): works before the folder list is there (start-up order)", () => {
+    const ev = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/Events.qml"), "utf8");
+    const body = /function ensure\(\): void \{([\s\S]*?)\n    \}/.exec(ev)[1];
+    const run = dirsKey => {
+        const reader = { running: false };
+        new Function("reader", "dirsKey", "dirs", "readAt", "Proc", "Ics", "events", body)(reader, dirsKey, undefined, 0, { run: a => a }, { readArgv: d => d }, []);
+        return reader;
+    };
+    assert.equal(run("").running, false);
+    assert.equal(run("[]").running, false);
+    assert.deepEqual(run('["/a"]'), { running: true, command: ["/a"] });
+});

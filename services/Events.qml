@@ -73,8 +73,9 @@ Singleton {
 
     function ensure(): void {
         if (reader.running || Date.now() - readAt < 60000) return;
-        if (dirs.length === 0) { events = []; return; }
-        reader.command = Proc.run(Ics.readArgv(dirs));
+        const list = dirsKey ? JSON.parse(dirsKey) : [];     // (not dirs: may not be there yet at start)
+        if (list.length === 0) { events = []; return; }
+        reader.command = Proc.run(Ics.readArgv(list));
         reader.running = true;
     }
     // events added from the calendar go to a calendar of our own, inside the default calendar folder

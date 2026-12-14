@@ -45,9 +45,6 @@ PanelWindow {
         return ({ focused: "select_window", window: "web_asset", output: "monitor", clear: "visibility_off", stop: "stop_screen_share" })[it.kind] ?? "screen_share";
     }
 
-    // nothing to show once every cast ended: close
-    onMenuChanged: if (open && !menu.items.length) close()
-
     visible: open || card.shown
     screen: Quickshell.screens.find(s => s.name === ShellState.panelScreen) ?? Quickshell.screens[0]
     color: "transparent"

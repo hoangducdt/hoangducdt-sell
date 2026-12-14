@@ -9,7 +9,7 @@ import qs.services
 Scope {
     Variants {
         model: Config.get("windows.edgeHints", true) && !ShellState.locked
-            ? Quickshell.screens.flatMap(s => [{ screen: s, side: "left" }, { screen: s, side: "right" }]) : []
+            ? Quickshell.screens.reduce((a, s) => a.concat([{ screen: s, side: "left" }, { screen: s, side: "right" }]), []) : []
         EdgeHint {}
     }
 }
