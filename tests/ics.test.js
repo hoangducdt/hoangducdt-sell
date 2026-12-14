@@ -114,3 +114,42 @@ test("ics: writeArgv only writes a safe file name inside an absolute folder", ()
     assert.equal(I.writeArgv("/a/../b", "a", "X"), null);
     assert.equal(I.writeArgv("/a", "../x", "X"), null);
 });
+
+// N2 (2026-12-14): reminders before an event, with the meeting link of Meet / Zoom / Teams / Jitsi / Webex
+test("meetingLink: the first https meeting link in URL, LOCATION or DESCRIPTION; anything else is not one", () => {
+    const I = require("../lib/ics.js");
+    assert.equal(I.meetingLink({ location: "Phòng 3", description: "Join: https://meet.google.com/abc-defg-hij\\nThanks" }), "https://meet.google.com/abc-defg-hij");
+    assert.equal(I.meetingLink({ url: "https://us02web.zoom.us/j/8123456789?pwd=xYz" }), "https://us02web.zoom.us/j/8123456789?pwd=xYz");
+    assert.equal(I.meetingLink({ description: "<https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0?context=%7b%7d>" }),
+        "https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0?context=%7b%7d");
+    assert.equal(I.meetingLink({ location: "https://meet.jit.si/MyRoom" }), "https://meet.jit.si/MyRoom");
+    assert.equal(I.meetingLink({ description: "http://meet.google.com/abc-defg-hij" }), "", "plain http: no");
+    assert.equal(I.meetingLink({ description: "https://evil.example/meet.google.com/abc" }), "", "the host must be the provider's");
+    assert.equal(I.meetingLink({ description: "https://meet.google.com.evil.example/x" }), "");
+    assert.equal(I.meetingLink({}), "");
+});
+
+test("parse keeps DESCRIPTION / URL and the event's meeting link through occurrences", () => {
+    const I = require("../lib/ics.js");
+    const ev = I.parse("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:m1\nSUMMARY:Họp\nDTSTART:20261215T020000Z\nDTEND:20261215T030000Z\nDESCRIPTION:Link: https://meet.google.com/aaa-bbbb-ccc\nEND:VEVENT\nEND:VCALENDAR\n");
+    assert.equal(ev[0].link, "https://meet.google.com/aaa-bbbb-ccc");
+    const occ = I.occurrences(ev, Date.UTC(2026, 11, 15), Date.UTC(2026, 11, 16), 10);
+    assert.equal(occ[0].link, "https://meet.google.com/aaa-bbbb-ccc");
+});
+
+test("reminders: due ones once each (not all-day, not past the start), and when to look next", () => {
+    const I = require("../lib/ics.js");
+    const M = 60000, now = Date.UTC(2026, 11, 15, 1, 52);
+    const occ = [
+        { uid: "a", title: "A", start: now + 8 * M, end: now + 60 * M, allDay: false, link: "" },   // inside 10 min → due
+        { uid: "b", title: "B", start: now + 30 * M, end: now + 60 * M, allDay: false, link: "" },  // later → next wake at start − 10 min
+        { uid: "c", title: "C", start: now - 5 * M, end: now + 60 * M, allDay: false, link: "" },   // already started → never
+        { uid: "d", title: "D", start: now + 5 * M, end: now + 1440 * M, allDay: true, link: "" },  // all-day → never
+    ];
+    const r = I.reminders(occ, now, 10, {});
+    assert.deepEqual(r.due.map(o => o.uid), ["a"]);
+    assert.equal(r.next, now + 20 * M);
+    const fired = {}; fired[I.reminderKey(occ[0])] = true;
+    assert.deepEqual(I.reminders(occ, now, 10, fired).due, [], "never twice");
+    assert.deepEqual(I.reminders(occ, now, 0, {}), { due: [], next: 0 }, "0 = off");
+});

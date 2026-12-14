@@ -7,15 +7,54 @@ import "../lib/ics.js" as Ics
 import "../lib/proc.js" as Proc
 
 // Events from local calendars: the .ics files under `calendar.paths` (vdirsyncer / khal folders,
-// GNOME's local calendar…). Read when a calendar view asks (ensure), at most once a minute; no
-// timer, no watcher, nothing fetched over the network.
+// GNOME's local calendar…). Read when a calendar view asks (ensure), at most once a minute; nothing
+// fetched over the network. Reminders (N2, calendar.remindMinutes, 0 = off): a notification that many
+// minutes before a timed event, with "Mở link họp" when it has a Meet / Zoom / Teams… link (lib/ics.js
+// reminders / meetingLink). One Timer sleeps until the next reminder (the files read again at most hourly).
 Singleton {
     id: root
 
     property var events: []      // lib/ics.js parse() output
+    readonly property int remindMinutes: Math.max(0, Math.min(120, Config.get("calendar.remindMinutes", 10)))
+    property var fired: ({})     // reminderKey → true: each occurrence reminded once
     property double readAt: 0
     readonly property var dirs: Ics.expandDirs(Config.get("calendar.paths", []), Paths.home)
-    onDirsChanged: if (readAt > 0) { readAt = 0; ensure(); }
+    onDirsChanged: if (readAt > 0 || remindMinutes > 0) { readAt = 0; ensure(); }
+    onRemindMinutesChanged: if (remindMinutes > 0) ensure(); else wake.stop()
+    Component.onCompleted: if (remindMinutes > 0) ensure()
+
+    // remind what is due, then sleep until the next one (at most an hour: the files may have changed)
+    function remind(): void {
+        if (remindMinutes <= 0) { wake.stop(); return; }
+        const now = Date.now();
+        const r = Ics.reminders(between(now, now + 86400000), now, remindMinutes, fired);
+        if (r.due.length) {
+            const f = Object.assign({}, fired);
+            for (const o of r.due) { f[Ics.reminderKey(o)] = true; notice.createObject(root, { occ: o }); }
+            fired = f;
+        }
+        wake.interval = Math.max(1000, Math.min(3600000, r.next ? r.next - now : 3600000));
+        wake.restart();
+    }
+    Timer {
+        id: wake
+        onTriggered: { if (Date.now() - root.readAt >= 3600000) { root.readAt = 0; root.ensure(); } else root.remind(); }
+    }
+    Component {
+        id: notice
+        Process {
+            id: np
+            property var occ: ({})
+            running: true
+            command: Proc.run(["notify-send", "-a", Proc.APP, "-i", "event", "-u", "normal"]
+                .concat(np.occ.link ? ["-A", "open=" + I18n.tr("Mở link họp")] : [])
+                .concat(["--", np.occ.title || I18n.tr("Sự kiện"),
+                         I18n.tr("Bắt đầu lúc ") + Qt.formatTime(new Date(np.occ.start), "hh:mm") + (np.occ.location ? " · " + np.occ.location : "")]))
+            stdout: StdioCollector {
+                onStreamFinished: { if (text.trim() === "open" && np.occ.link) Qt.openUrlExternally(np.occ.link); np.destroy(); }
+            }
+        }
+    }
 
     function ensure(): void {
         if (reader.running || Date.now() - readAt < 60000) return;
@@ -56,7 +95,7 @@ Singleton {
     Process {
         id: reader
         stdout: StdioCollector {
-            onStreamFinished: { root.events = Ics.parse(text); root.readAt = Date.now(); }
+            onStreamFinished: { root.events = Ics.parse(text); root.readAt = Date.now(); root.remind(); }
         }
     }
 }

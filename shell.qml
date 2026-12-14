@@ -29,6 +29,7 @@ import "modules/bluetooth"
 import "modules/cheatsheet"
 import "modules/tray"
 import "modules/corners"
+import "modules/edgehints"
 import "modules/switcher"
 import "modules/quickactions"
 import "modules/session"
@@ -45,7 +46,7 @@ ShellRoot {
         ThemeExport.init();
         Clipboard.refresh();
         // Instantiate background services.
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes];
     }
 
     Background {}
@@ -63,6 +64,7 @@ ShellRoot {
     LazyLoader { active: Features.on(Config.get("features", {}), "dashboard"); Dashboard {} }
     TrayDrawer {}
     Corners {}
+    EdgeHints {}
     Switcher { id: switcher }
     DockMenu {}
     CastMenu {}

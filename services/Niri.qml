@@ -36,6 +36,13 @@ Singleton {
         return N.fullscreenOn(state, output, Quickshell.screens.find(s => s.name === output) ?? null);
     }
 
+    // The columns an output's active workspace shows and how many hide past each edge (5.90,
+    // lib/niri.js viewOf); width: the output's working area (screen minus the shell's own bands).
+    function viewOn(output: string, width: real): var {
+        const ws = N.workspacesFor(state, output).find(w => w.is_active);
+        return ws ? N.viewOf(state, ws.id, width) : null;
+    }
+
     function workspacesFor(output: string): var {
         return N.workspacesFor(state, output);
     }

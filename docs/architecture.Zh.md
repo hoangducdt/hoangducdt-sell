@@ -18,7 +18,7 @@ mindmap
       ShellRoot 加载所有 panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar 有自定义命令模块、“列”工作区样式 – niri 列图 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源
+      bar · dock · corners – bar 有自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源
       dashboard · media · network
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
       notifications · osd · tray · outside – 点击其他显示器 → 关闭
@@ -32,10 +32,10 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – 录制、暂停、丢弃 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · FileSearch – 启动器 @：plocate / fd · Drives · Hotspot · Events – .ics · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
+      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · FileSearch – 启动器 @：plocate / fd · Drives · Hotspot · Events – .ics、提前提醒 + 会议链接 · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
       GameHud – 来自 Vulkan layer 的 FPS + 来自 SysInfo 的硬件数据
       Ai · Voice – 语音转文字 · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
-      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · ThemeExport · Templates – 你的配色模板 · SysLook · NightLight
+      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · Fingerprint – 录入 / 删除指纹 · ThemeExport · Templates – 你的配色模板 · SysLook · NightLight
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – 生成 sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
@@ -59,7 +59,7 @@ mindmap
       widgetedit – 小组件编辑器几何：拖动、调整大小、吸附网格、px ↔ 比例
       gamehud – 与 MangoHud 相同的 FPS、AVG、1 % / 0.1 % low，按焦点窗口选择游戏
     scripts/
-      niri-cfg-write · app-cfg-write · template-write · lib.sh – 用户脚本共用函数
+      niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – 用户脚本共用函数
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序

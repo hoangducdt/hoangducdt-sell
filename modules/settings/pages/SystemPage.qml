@@ -91,6 +91,11 @@ ColumnLayout {
                     })
                 }
             }
+            SettingRow {
+                icon: "notifications_active"; title: I18n.tr("Nhắc trước sự kiện")
+                description: I18n.tr("Thông báo trước sự kiện có giờ, kèm nút mở link họp (Meet, Zoom, Teams…); 0 = không nhắc")
+                CfgSlider { from: 0; to: 60; stepSize: 5; suffix: I18n.tr(" phút"); key: "calendar.remindMinutes"; def: 10 }
+            }
             Repeater {
                 model: Config.get("calendar.paths", [])
                 SettingRow {
