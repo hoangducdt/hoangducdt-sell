@@ -9,6 +9,7 @@ import "../lib/proc.js" as Proc
 // Screen recording with gpu-screen-recorder (preferred: the GPU encoder) or wf-recorder. Region via slurp.
 // Replay buffer (5.42, gsr only): the last N seconds kept in RAM, saved on demand into the same folder.
 // Files go to <Videos folder>/Recordings. A bar indicator shows while recording.
+// Pause / resume (5.75, gsr only: SIGUSR2) and discard (stop, then the file is removed).
 Singleton {
     id: root
 
@@ -18,6 +19,13 @@ Singleton {
     readonly property bool recording: proc.running
     property real startedAt: 0
     property string lastFile: ""
+    // pause (5.75): gsr toggles on SIGUSR2; the shell keeps the state (gsr does not report it)
+    readonly property bool canPause: Rec.canPause(tool)
+    property bool paused: false
+    property real pausedAt: 0     // when the pause in progress began (0 = running)
+    property real pausedMs: 0     // the pauses already over
+    property bool discarding: false
+    function elapsedMs(): real { return Rec.elapsedMs({ startedAt: startedAt, pausedMs: pausedMs, pausedAt: pausedAt, now: Date.now() }); }
 
     function start(mode: string): void {   // mode: screen | region
         if (!available || recording) return;
@@ -25,7 +33,9 @@ Singleton {
         lastFile = dir + "/rec-" + Qt.formatDateTime(new Date(), "yyyyMMdd-HHmmss") + ".mp4";
         // $1 dir · $2 file · $3 mode · $4 tool. Arguments are built with if/else (no expansion tricks);
         // the focused output is passed so wf-recorder never prompts on multi-monitor setups.
-        const script = 'mkdir -p "$1" || exit 1; '
+        // trap: a pause asked while slurp still runs does not end the script (a handler, unlike an
+        // ignored signal, is not inherited by the recorder exec'd below)
+        const script = 'trap : USR2; mkdir -p "$1" || exit 1; '
             + 'out=$(' + Proc.FOCUSED_OUTPUT_SH + '); '
             + 'if [ "$4" = wf-recorder ]; then '
             + '  if [ "$3" = region ]; then geo=$(slurp) || exit 1; exec wf-recorder -g "$geo" -f "$2"; '
@@ -36,6 +46,7 @@ Singleton {
             + 'fi';
         proc.command = Proc.guarded(["sh", "-c", script, "sh", dir, lastFile, mode, tool]);   // (exec: the recorder keeps it)
         startedAt = Date.now();
+        paused = false; pausedAt = 0; pausedMs = 0; discarding = false;
         proc.running = true;
     }
     // the files already recorded (lib/recordings.js), listed when the Quick settings page opens
@@ -107,14 +118,29 @@ Singleton {
         }
     }
 
-    function stop(): void { if (proc.running) proc.signal(2); }   // SIGINT → clean finalize
+    function stop(): void { if (proc.running) proc.signal(2); }   // SIGINT → clean finalize (paused too)
     function toggle(mode: string): void { recording ? stop() : start(mode || "screen"); }
+    function setPaused(on: bool): void {
+        if (!recording || !canPause || paused === on) return;
+        proc.signal(12);   // SIGUSR2: pause / unpause (a toggle)
+        if (on) pausedAt = Date.now();
+        else { pausedMs += Date.now() - pausedAt; pausedAt = 0; }
+        paused = on;
+    }
+    function togglePause(): void { setPaused(!paused); }
+    // stop and throw the file away (it is removed once the recorder has closed it)
+    function discard(): void { if (proc.running) { discarding = true; proc.signal(2); } }
 
     Process {
         id: proc
         onExited: code => {
-            // SIGINT stop → wf-recorder exits 0/130; only report a file that was actually written.
-            if (Date.now() - root.startedAt > 1500 && (code === 0 || code === 130 || code === 2))
+            // only report a file that was actually written (Rec.endAction)
+            const act = Rec.endAction({ discard: root.discarding, ranMs: Date.now() - root.startedAt, code: code });
+            root.paused = false; root.pausedAt = 0; root.discarding = false;
+            if (act === "discard") {
+                Quickshell.execDetached(["rm", "-f", "--", root.lastFile]);
+                Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã huỷ bản ghi màn hình"), ""));
+            } else if (act === "saved")
                 Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã lưu bản ghi màn hình"), root.lastFile));
         }
     }
