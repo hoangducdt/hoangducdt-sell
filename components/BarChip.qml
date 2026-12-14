@@ -16,6 +16,7 @@ StyledRect {
     property string fallback: ""
     property string text: ""
     property bool active: false
+    property color foreground: Theme.colors.m3onPrimary     // icon and text while active
     property int maxTextWidth: 140
     // vertical bar: a column (icon over a short label; the label only when it fits the bar)
     property bool vertical: Theme.barVerticalFor(root.barScreen)
@@ -44,7 +45,7 @@ StyledRect {
             fallback: root.fallback
             fill: root.active ? 1 : 0
             font.pixelSize: root.barS.iconSize
-            color: root.active ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface
+            color: root.active ? root.foreground : Theme.colors.m3onSurface
         }
         StyledText {
             id: label
@@ -55,12 +56,12 @@ StyledRect {
             size: "small"
             font.pixelSize: root.vertical ? Theme.fontSize.small - 1 : Theme.fontSize.small
             font.weight: Font.DemiBold
-            color: root.active ? Theme.colors.m3onPrimary : Theme.colors.m3onSurfaceVariant
+            color: root.active ? root.foreground : Theme.colors.m3onSurfaceVariant
         }
     }
 
     StateLayer {
-        color: root.active ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface
+        color: root.active ? root.foreground : Theme.colors.m3onSurface
         onActivated: m => {
             Sounds.play("click");
             root.clicked(m);

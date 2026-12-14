@@ -57,6 +57,11 @@ if [ "${1:-}" = --inside ]; then    # (started by the headless niri)
             [[ "$(ipc shell state)" == *'"settingsOpen":true'* ]] || fail "settings $p: not open"
         done < <(sed -nE 's/^ *\{ label: "([^"]+)", icon: "[^"]+", comp: \w+ \}.*/\1/p' "$repo/modules/settings/SettingsWindow.qml")
         step "settings search"; ipc shell settingsSearch "font" >/dev/null; settle; ipc shell settings >/dev/null
+        step recording; ipc record toggle >/dev/null; settle; settle
+        [[ "$(ipc record status)" == *'"recording":true'* ]] || fail "recording: not started"
+        step "recording paused"; ipc record pause >/dev/null; settle
+        [[ "$(ipc record status)" == *'"paused":true'* ]] || fail "recording: not paused"
+        ipc record discard >/dev/null; settle
         step "game hud"; ipc gamehud on >/dev/null; settle; ipc gamehud off >/dev/null
         step "widget editor"; ipc widgets edit >/dev/null; settle; ipc widgets select clock >/dev/null; settle; ipc widgets edit >/dev/null
         IFS=',' read -ra styles <<< "$(ipc theme styles)"
@@ -84,6 +89,8 @@ for c in qs niri cage dbus-run-session notify-send; do command -v "$c" >/dev/nul
 t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
 mkdir -p "$t"/{bin,cfg,data,state,cache,run}; chmod 700 "$t/run"
 for c in systemctl loginctl systemd-inhibit pkexec sudo ddcutil brightnessctl; do printf '#!/bin/sh\nexit 1\n' > "$t/bin/$c"; chmod +x "$t/bin/$c"; done
+# (a recorder that only waits: the chip on the bar, pause, discard)
+printf '#!/bin/bash\ntrap "exit 0" INT TERM\ntrap : USR2\nwhile :; do sleep 0.2; done\n' > "$t/bin/gpu-screen-recorder"; chmod +x "$t/bin/gpu-screen-recorder"
 [ -z "${SMOKE_SHOTS:-}" ] || { mkdir -p "$SMOKE_SHOTS"; SMOKE_SHOTS="$(cd "$SMOKE_SHOTS" && pwd)"; }
 printf 'prefer-no-csd\nhotkey-overlay { skip-at-startup; }\nspawn-at-startup "%s" "--inside"\n' "$repo/scripts/smoke-tour.sh" > "$t/niri.kdl"
 env -i PATH="$t/bin:$PATH" HOME="$t" USER="${USER:-smoke}" LANG=C.UTF-8 SMOKE_T="$t" SMOKE_SHOTS="${SMOKE_SHOTS:-}" SMOKE_PAUSE="${SMOKE_PAUSE:-0.6}" \

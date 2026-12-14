@@ -264,6 +264,7 @@ ShellRoot {
         function pause(): void { Recorder.setPaused(true); }      // 5.75 (gsr only): pause / resume / either
         function resume(): void { Recorder.setPaused(false); }
         function togglePause(): void { Recorder.togglePause(); }
+        function status(): string { return JSON.stringify({ recording: Recorder.recording, paused: Recorder.paused, replaying: Recorder.replaying }); }
         function discard(): void { Recorder.discard(); }          // stop, the file removed
         function saveReplay(): void { Recorder.saveReplay(); }   // replay buffer (5.42): the last N seconds → file
     }
