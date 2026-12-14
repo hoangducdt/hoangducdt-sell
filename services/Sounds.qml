@@ -15,7 +15,9 @@ Singleton {
     readonly property bool enabled: Config.get("sounds.enabled", true)
     readonly property real volume: Math.max(0, Math.min(1, Config.get("sounds.volume", 0.5)))
     readonly property string pack: L.packOf(Config.get("sounds.pack", "soft"))
-    readonly property var custom: Config.get("sounds.custom", ({}))
+    // (keyed by content: any Config.set gave a new object and dropped every loaded sound — audit 7)
+    readonly property string customKey: JSON.stringify(Config.get("sounds.custom", ({})) ?? {})
+    readonly property var custom: JSON.parse(customKey)
     property var effects: ({})          // file → SoundEffect
     property real lastAt: 0
     property real lastNotifAt: 0
@@ -24,7 +26,7 @@ Singleton {
 
     // the pack or a file changed: effects made again on their next play
     onPackChanged: drop()
-    onCustomChanged: drop()
+    onCustomKeyChanged: drop()
     function drop(): void {
         for (const k in effects) effects[k].destroy();
         effects = {};

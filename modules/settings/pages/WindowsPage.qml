@@ -51,7 +51,9 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "keyboard_double_arrow_right"; title: I18n.tr("Mũi tên chỉ cửa sổ khuất")
-                description: I18n.tr("Ở mép màn khi còn cột nằm ngoài màn bên đó; bấm để tới cột gần nhất")
+                description: Niri.viewSupported === false
+                    ? I18n.tr("Bản niri đang chạy không gửi vị trí cột trên màn (niri 26.04): mũi tên và viền bản đồ Cột chưa hiện được — cần niri mới hơn")
+                    : I18n.tr("Ở mép màn khi còn cột nằm ngoài màn bên đó; bấm để tới cột gần nhất")
                 CfgSwitch { key: "windows.edgeHints"; def: true }
             }
 

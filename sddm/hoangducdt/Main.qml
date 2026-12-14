@@ -2,6 +2,9 @@ import QtQuick
 import QtQuick.Effects
 import "strings.js" as S
 import "layout.js" as LL
+// the shell's date formats and names (lib/datefmt.js, copied in by sddm-install.sh stage): the same
+// dates as the lock screen, custom patterns included
+import "datefmt.js" as D
 
 // Hoàng Đức Sell — SDDM login screen. Settings → Login writes theme.conf.user (colours, font,
 // background, buttons, and the widget layout shared with the shell's lock screen: layout.js);
@@ -27,21 +30,12 @@ Rectangle {
     // widgets (clock, date, text, card, buttons) centred at fractions of the screen
     readonly property var lay: LL.decode(cfg("layout", "")) || LL.normalize(LL.fromLegacy({ position: position, clock: cfg("clock", "large") }))
     function wd(t) { return lay.widgets.find(w => w.type === t) ?? null; }
-    readonly property var clockW: wd("clock")
     readonly property var cardW: wd("card")
     readonly property var barW: wd("buttons")
     readonly property var dateW: wd("date")
-    readonly property var textWs: lay.widgets.filter(w => w.type === "text")
-    readonly property var calW: wd("calendar")
-    readonly property var calO: calW ? calW.opts : ({})
-    readonly property var co: clockW ? clockW.opts : ({})
     readonly property var dateO: dateW ? dateW.opts : ({})
     readonly property var cardO: cardW ? cardW.opts : ({})
     readonly property var barO: barW ? barW.opts : ({})
-    // the clock uses the desktop clock's styles (shared with the lock screen): drawn here in the
-    // nearest of this theme's four looks, sized to its box
-    readonly property string clockStyle: clockW ? (({ big: "large", minimal: "light", stacked: "stacked", digital: "large", rolling: "large",
-                                                     large: "large", light: "light" })[co.style] ?? "large") : "none"
     function tint(c) { return c === "accent" ? cPrimary : c === "white" ? "white" : cOnSurface; }
     function halign(a) { return a === "left" ? Text.AlignLeft : a === "right" ? Text.AlignRight : Text.AlignHCenter; }
     readonly property bool hour12: on("hour12", false)
@@ -146,146 +140,238 @@ Rectangle {
     }
     Rectangle { anchors.fill: parent; color: "black"; opacity: root.dim }
 
-    // ── clock ─────────────────────────────────────────────────────────────
+    // ── desktop widgets: clock, calendar, text ────────────────────────────
+    // The lock screen draws these with the desktop's own views (modules/widgets/WidgetBody.qml); the
+    // greeter can't load the shell's QML, so they are repeated here with the same styles, options, sizes
+    // and palette — what Settings → Login shows on the lock screen is what the login screen shows.
     property date now: new Date()
     Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
     readonly property var locale: Qt.locale(lang === "zh" ? "zh_CN" : lang === "en" ? "en_US" : "vi_VN")
     readonly property string hh: S.hourText(now.getHours(), hour12)
     readonly property string mm: Qt.formatTime(now, "mm")
     readonly property string ampm: hour12 ? tr(now.getHours() < 12 ? "am" : "pm") : ""
-    readonly property string dateText: now.toLocaleDateString(locale, lang === "zh" ? "M月d日 dddd" : "dddd, d MMMM")
-
+    readonly property var names: D.NAMES[lang] || D.NAMES.en
+    function fmtDate(d, pattern) { return D.fmt(d, pattern, lang); }
+    // text straight on the background keeps the dark palette in light mode (Theme.deskColors); on a card
+    // it follows the shell's colours
+    readonly property bool light: on("light", false)
+    readonly property var shellPal: ({ primary: cPrimary, onPrimary: cOnPrimary, secondary: cfg("secondary", cPrimary), tertiary: cfg("tertiary", cPrimary),
+                                       onSurface: cOnSurface, onVariant: cOnVariant, outline: cOutline })
+    readonly property var deskPal: ({ primary: cfg("deskPrimary", shellPal.primary), onPrimary: cfg("deskOnPrimary", shellPal.onPrimary),
+                                      secondary: cfg("deskSecondary", shellPal.secondary), tertiary: cfg("deskTertiary", shellPal.tertiary),
+                                      onSurface: cfg("deskOnSurface", shellPal.onSurface), onVariant: cfg("deskOnSurfaceVariant", shellPal.onVariant),
+                                      outline: cfg("deskOutline", shellPal.outline) })
+    function palOf(o) { return o && o.card === true ? shellPal : deskPal; }
+    readonly property real radiusLarge: Number(cfg("radiusLarge", "16"))
+    readonly property int fontSmall: Number(cfg("fontSmall", "11"))
+    readonly property int fontLarger: Number(cfg("fontLarger", "15"))
+    // the desktop widgets' card (WidgetBody Card)
     Component {
-        id: clockC
-        Column {
-            spacing: 4
-            // as wide as what shows (the box the layout places and keeps on screen)
-            width: Math.max(c1.visible ? c1.implicitWidth : 0, c2.visible ? c2.implicitWidth : 0, c3.visible ? c3.implicitWidth : 0, c4.visible ? c4.implicitWidth : 0)
-            readonly property int align: root.halign(root.co.align)
-            readonly property real px: root.clockW && root.clockW.h ? root.clockW.h * root.height / (root.clockStyle === "stacked" ? 1.7 : 1.25) : (root.co.size || 110)
-            readonly property string t: root.hh + ":" + root.mm + (root.co.seconds ? ":" + Qt.formatTime(root.now, "ss") : "")
-            // large / light: one line of digits
-            Text { textFormat: Text.PlainText;
-                id: c1
-                visible: root.clockStyle === "large" || root.clockStyle === "light"
-                width: parent.width; horizontalAlignment: parent.align
-                text: parent.t + (root.ampm ? " " + root.ampm : "")
-                color: root.tint(root.co.color); font.family: root.fontFamily; font.pixelSize: parent.px; font.weight: root.clockStyle === "light" ? Font.Thin : Font.Light
-            }
-            // stacked: hours over minutes, minutes in the accent colour
-            Text { textFormat: Text.PlainText;
-                id: c2
-                visible: root.clockStyle === "stacked"
-                width: parent.width; horizontalAlignment: parent.align
-                text: root.hh; color: root.tint(root.co.color); font.family: root.fontFamily; font.pixelSize: parent.px; font.weight: Font.Bold
-                lineHeight: 0.8
-            }
-            Text { textFormat: Text.PlainText;
-                id: c3
-                visible: root.clockStyle === "stacked"
-                width: parent.width; horizontalAlignment: parent.align
-                text: root.mm + (root.co.seconds ? ":" + Qt.formatTime(root.now, "ss") : ""); color: root.cPrimary; font.family: root.fontFamily; font.pixelSize: parent.px; font.weight: Font.Bold
-                lineHeight: 0.8
-            }
-            // minimal: time · weekday on one small line
-            Text { textFormat: Text.PlainText;
-                id: c4
-                visible: root.clockStyle === "minimal"
-                width: parent.width; horizontalAlignment: parent.align
-                text: parent.t + (root.ampm ? " " + root.ampm : "") + "  ·  " + root.now.toLocaleDateString(root.locale, "dddd")
-                color: root.tint(root.co.color); font.family: root.fontFamily; font.pixelSize: parent.px * 0.3; font.weight: Font.Medium
+        id: deskCardC
+        Rectangle {
+            radius: root.radiusLarge
+            color: Qt.alpha(root.cSurface, root.light ? 0.85 : 0.55)
+            border.width: 1
+            border.color: Qt.alpha(root.cOnSurface, 0.08)
+        }
+    }
+    // the widgets in the layout's order, each in its box (w × h of the screen)
+    Repeater {
+        model: root.lay.widgets.filter(w => w.type === "clock" || w.type === "calendar" || w.type === "text")
+        Item {
+            id: dw
+            required property var modelData
+            readonly property var o: modelData.opts || ({})
+            readonly property var pal: root.palOf(o)
+            width: (modelData.w || 0.2) * root.width
+            height: (modelData.h || 0.2) * root.height
+            readonly property var p: LL.place(modelData, root.width, root.height, width, height)
+            x: p.x; y: p.y
+            opacity: o.opacity === undefined ? 1 : o.opacity
+            Loader { anchors.fill: parent; active: dw.o.card === true; sourceComponent: deskCardC }
+            // "fit" types are laid out at their design size and scaled to the box (WidgetBody)
+            readonly property real k: dw.modelData.type === "calendar" ? Math.max(0.3, Math.min(width / 300, height / 300)) : 1
+            Loader {
+                width: parent.width / dw.k; height: parent.height / dw.k
+                scale: dw.k; transformOrigin: Item.TopLeft
+                sourceComponent: ({ clock: clockC, calendar: calendarC, text: textC })[dw.modelData.type]
+                property alias w: dw
             }
         }
     }
 
-    // month calendar: weekday header (Monday first) and the days, today highlighted
     Component {
-        id: calendarC
-        Column {
-            spacing: 6
-            readonly property int y0: root.now.getFullYear()
-            readonly property int m0: root.now.getMonth()
-            readonly property int lead: (new Date(y0, m0, 1).getDay() + 6) % 7
-            readonly property int days: new Date(y0, m0 + 1, 0).getDate()
-            readonly property int prevDays: new Date(y0, m0, 0).getDate()
-            Text { textFormat: Text.PlainText;
-                width: parent.width; horizontalAlignment: Text.AlignHCenter
-                text: root.now.toLocaleDateString(root.locale, "MMMM yyyy")
-                color: root.tint(root.calO.color); font.family: root.fontFamily; font.pixelSize: 20; font.weight: Font.DemiBold
-            }
-            Grid {
-                columns: 7; spacing: 4
-                Repeater {
-                    model: root.calO.weekdays !== false ? 7 : 0
+        id: clockC
+        Item {
+            id: clk
+            readonly property var dw: parent ? parent.w : null
+            readonly property var o: dw ? dw.o : ({})
+            readonly property var pal: dw ? dw.pal : root.deskPal
+            readonly property string st: o.style || "big"
+            readonly property bool sec: o.seconds === true
+            readonly property string al: o.align || "left"
+            readonly property string t: root.hh + ":" + root.mm + (sec ? ":" + Qt.formatTime(root.now, "ss") : "")
+            // scale against the design size; seconds make the line ~1.5× wider
+            readonly property real k: Math.min(width / (sec ? 600 : 420), height / 200)
+            function xIn(w) { return al === "right" ? col.width - w : al === "center" ? (col.width - w) / 2 : 0; }
+            Column {
+                id: col
+                x: clk.al === "left" ? 0 : clk.al === "right" ? clk.width - width : (clk.width - width) / 2
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: -6 * clk.k
+                Row {
+                    visible: clk.st === "big" || clk.st === "minimal"
+                    x: clk.xIn(width)
+                    spacing: 8 * clk.k
                     Text { textFormat: Text.PlainText;
-                        required property int index
-                        width: 38; horizontalAlignment: Text.AlignHCenter
-                        text: root.locale.dayName((index + 1) % 7, Locale.ShortFormat)
-                        color: root.cOnVariant; font.family: root.fontFamily; font.pixelSize: 13
+                        id: bigT
+                        text: clk.t
+                        font.family: root.fontFamily; font.pixelSize: (clk.st === "minimal" ? 64 : 120) * clk.k
+                        font.weight: clk.st === "minimal" ? Font.Light : Font.Bold
+                        color: clk.pal.primary; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.25)
+                    }
+                    // 12-hour: small AM/PM on the baseline
+                    Text { textFormat: Text.PlainText;
+                        visible: root.hour12
+                        y: bigT.height - height - 14 * clk.k
+                        text: root.ampm
+                        font.family: root.fontFamily; font.pixelSize: (clk.st === "minimal" ? 22 : 34) * clk.k; font.weight: Font.Bold
+                        color: clk.pal.primary
                     }
                 }
-                Repeater {
-                    model: 42
-                    Rectangle {
-                        required property int index
-                        readonly property int d: index - parent.parent.lead + 1
-                        readonly property bool inMonth: d >= 1 && d <= parent.parent.days
-                        readonly property bool today: inMonth && d === root.now.getDate()
-                        width: 38; height: 32; radius: 16
-                        color: today ? root.cPrimary : "transparent"
+                Row {
+                    visible: clk.st === "stacked"
+                    x: clk.xIn(width)
+                    spacing: 8 * clk.k
+                    Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; text: root.hh; font.family: root.fontFamily; font.pixelSize: 120 * clk.k; font.weight: Font.Black; color: clk.pal.primary }
+                    Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; text: root.mm; font.family: root.fontFamily; font.pixelSize: 120 * clk.k; font.weight: Font.Black; color: clk.pal.tertiary }
+                    Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; visible: clk.sec; text: Qt.formatTime(root.now, "ss"); font.family: root.fontFamily; font.pixelSize: 60 * clk.k; font.weight: Font.Black; color: clk.pal.secondary }
+                }
+                // LCD digits: its own file (segments.js is copied in when staged; a theme without it
+                // loses only this clock, not the login screen)
+                Loader {
+                    active: clk.st === "digital"
+                    visible: active
+                    x: clk.xIn(width)
+                    source: active ? "LcdClock.qml" : ""
+                    onLoaded: { item.text = Qt.binding(() => clk.t); item.digitHeight = Qt.binding(() => 96 * clk.k); item.color = Qt.binding(() => clk.pal.primary); }
+                }
+                // rolling digits: at rest they are plain digits (the roll is the shell's animation)
+                Text { textFormat: Text.PlainText;
+                    visible: clk.st === "rolling"
+                    x: clk.xIn(width)
+                    text: clk.t
+                    font.family: root.fontFamily; font.pixelSize: 96 * clk.k; font.weight: Font.Bold
+                    color: clk.pal.primary
+                }
+                Text { textFormat: Text.PlainText;
+                    visible: clk.o.showDate !== false
+                    x: clk.xIn(width)
+                    topPadding: 8 * clk.k
+                    text: root.fmtDate(root.now, clk.o.dateFormat || "dddd, dd MMMM")
+                    font.family: root.fontFamily; font.pixelSize: 26 * clk.k
+                    color: clk.pal.onSurface; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3)
+                }
+            }
+        }
+    }
+
+    // month calendar (components/MonthCalendar.qml): title + arrows, weekday header (Monday first), the days
+    Component {
+        id: calendarC
+        Item {
+            id: cal
+            readonly property var dw: parent ? parent.w : null
+            readonly property var o: dw ? dw.o : ({})
+            readonly property var pal: dw ? dw.pal : root.deskPal
+            property int shift: 0
+            readonly property date shown: new Date(root.now.getFullYear(), root.now.getMonth() + shift, 1)
+            readonly property int lead: (shown.getDay() + 6) % 7
+            Column {
+                anchors.centerIn: parent
+                spacing: 8
+                Row {
+                    width: grid.width
+                    Text { textFormat: Text.PlainText;
+                        width: parent.width - (navRow.visible ? navRow.width : 0)
+                        text: root.names.MMMM[cal.shown.getMonth()] + ", " + cal.shown.getFullYear()
+                        font.family: root.fontFamily; font.pixelSize: root.fontLarger; font.weight: Font.DemiBold
+                        color: cal.pal.onSurface; elide: Text.ElideRight
+                    }
+                    Row {
+                        id: navRow
+                        visible: cal.o.nav !== false
+                        Repeater {
+                            model: [{ i: "chevron_left", d: -1 }, { i: "today", d: 0 }, { i: "chevron_right", d: 1 }]
+                            Text { textFormat: Text.PlainText;
+                                required property var modelData
+                                text: modelData.i; font.family: root.iconFont; font.pixelSize: root.fontLarger + 4; color: cal.pal.onSurface
+                                MouseArea { anchors.fill: parent; onClicked: cal.shift = parent.modelData.d === 0 ? 0 : cal.shift + parent.modelData.d }
+                            }
+                        }
+                    }
+                }
+                Grid {
+                    id: grid
+                    columns: 7; rowSpacing: 2; columnSpacing: 2
+                    Repeater {
+                        model: cal.o.weekdays !== false ? 7 : 0
                         Text { textFormat: Text.PlainText;
-                            anchors.centerIn: parent
-                            visible: parent.inMonth || root.calO.otherMonths !== false
-                            text: parent.inMonth ? parent.d : parent.d < 1 ? parent.parent.parent.prevDays + parent.d : parent.d - parent.parent.parent.days
-                            color: parent.today ? root.cOnPrimary : parent.inMonth ? root.tint(root.calO.color) : root.cOutline
-                            font.family: root.fontFamily; font.pixelSize: 15; font.weight: parent.today ? Font.Bold : Font.Normal
+                            required property int index
+                            width: 34; horizontalAlignment: Text.AlignHCenter
+                            text: root.names.ddd[(index + 1) % 7]
+                            font.family: root.fontFamily; font.pixelSize: root.fontSmall; color: cal.pal.onVariant
+                        }
+                    }
+                    Repeater {
+                        model: 42
+                        Rectangle {
+                            required property int index
+                            readonly property date day: new Date(cal.shown.getFullYear(), cal.shown.getMonth(), index - cal.lead + 1)
+                            readonly property bool inMonth: day.getMonth() === cal.shown.getMonth()
+                            readonly property bool today: day.toDateString() === root.now.toDateString()
+                            width: 34; height: 30; radius: 15
+                            color: today ? cal.pal.primary : "transparent"
+                            Text { textFormat: Text.PlainText;
+                                anchors.centerIn: parent
+                                visible: parent.inMonth || cal.o.otherMonths !== false
+                                text: parent.day.getDate()
+                                font.family: root.fontFamily; font.pixelSize: root.fontSmall; font.weight: parent.today ? Font.Bold : Font.Normal
+                                color: parent.today ? cal.pal.onPrimary : parent.inMonth ? cal.pal.onSurface : cal.pal.outline
+                            }
                         }
                     }
                 }
             }
         }
     }
-    Loader {
-        active: !!root.calW
-        sourceComponent: calendarC
-        readonly property var p: root.calW ? LL.place(root.calW, root.width, root.height, width, height) : { x: 0, y: 0 }
-        x: p.x; y: p.y
-        // fitted to its box (the calendar is laid out at its natural size)
-        scale: root.calW ? (root.calW.h ? Math.min(root.calW.h * root.height / Math.max(1, height), root.calW.w * root.width / Math.max(1, width)) : (root.calW.scale || 1)) : 1
+
+    // text ({hello}, {user} = the selected user's login, {name} = their full name)
+    Component {
+        id: textC
+        Text { textFormat: Text.PlainText
+            readonly property var dw: parent ? parent.w : null
+            readonly property var o: dw ? dw.o : ({})
+            text: LL.fillText(o.text, { user: users.currentItem ? users.currentItem.login : "", name: users.currentItem ? users.currentItem.display : "", hello: root.tr("hello") })
+            font.family: root.fontFamily; font.pixelSize: o.size || 28; font.weight: Font.DemiBold
+            horizontalAlignment: root.halign(o.align || "left")
+            verticalAlignment: Text.AlignVCenter
+            padding: o.card === true ? 20 : 0
+            wrapMode: Text.Wrap
+            color: dw ? dw.pal.onSurface : root.cOnSurface
+            style: Text.Raised; styleColor: Qt.alpha("#000000", 0.3)
+        }
     }
-    Loader {
-        id: clock
-        active: !!root.clockW
-        sourceComponent: clockC
-        readonly property var p: root.clockW ? LL.place(root.clockW, root.width, root.height, width, height) : { x: 0, y: 0 }
-        x: p.x; y: p.y
-        scale: root.clockW ? (root.clockW.scale || 1) : 1
-    }
+
     Text { textFormat: Text.PlainText;
         visible: !!root.dateW
         readonly property var p: root.dateW ? LL.place(root.dateW, root.width, root.height, width, height) : { x: 0, y: 0 }
         x: p.x; y: p.y
         scale: root.dateW ? root.dateW.scale : 1
-        text: root.now.toLocaleDateString(root.locale, ({ long: root.lang === "zh" ? "M月d日 dddd" : "dddd, d MMMM", short: "dd/MM", weekday: "dddd", full: root.lang === "zh" ? "yyyy年M月d日 dddd" : "dddd, d MMMM yyyy" })[root.dateO.format] || "dddd, d MMMM")
+        text: root.fmtDate(root.now, ({ long: "dddd, dd MMMM", short: "dd/MM", weekday: "dddd", full: "dddd, dd MMMM yyyy" })[root.dateO.format] || "dddd, dd MMMM")
         color: root.tint(root.dateO.color); font.family: root.fontFamily; font.pixelSize: root.dateO.size || 26
         horizontalAlignment: root.halign(root.dateO.align)
     }
-    // text widgets ({user} = the selected user's login, {name} = their full name)
-    Repeater {
-        model: root.textWs
-        Text { textFormat: Text.PlainText;
-            required property var modelData
-            readonly property var p: LL.place(modelData, root.width, root.height, width, height)
-            x: p.x; y: p.y
-            // fitted to its box (shared with the lock screen), else its own scale
-            scale: modelData.h ? Math.min(modelData.w * root.width / Math.max(1, implicitWidth), modelData.h * root.height / Math.max(1, implicitHeight)) : (modelData.scale || 1)
-            text: LL.fillText(modelData.opts.text, { user: users.currentItem ? users.currentItem.login : "", name: users.currentItem ? users.currentItem.display : "", hello: root.tr("hello") })
-            color: root.tint(modelData.opts.color); font.family: root.fontFamily; font.pixelSize: modelData.opts.size || 30
-            font.weight: modelData.opts.bold === false ? Font.Normal : Font.DemiBold
-            horizontalAlignment: root.halign(modelData.opts.align)
-        }
-    }
-
     // ── login card ────────────────────────────────────────────────────────
     Rectangle {
         id: card

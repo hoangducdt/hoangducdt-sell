@@ -128,3 +128,31 @@ test("stripComments: comments out left to right; one never closed runs to the en
   assert.equal(stripComments("<!<!---->--"), "<!--", "the text left, not a comment the scan goes back into");
   assert.equal(stripComments("<!---->x<!-- y -->z"), "xz");
 });
+
+// audit 7 R4#F7: an English or Chinese document linked to the Vietnamese version of another translated
+// one (CONTRIBUTING.En.md → docs/architecture.md). A link from X.En.md / X.Zh.md to a translated document
+// names that document's same language (the language switcher, its first lines, excepted)
+function wrongLanguageLinks(file, text, bases) {
+  const lang = (TRANSLATION.exec(file) || [])[1];
+  if (!lang) return [];
+  const errs = [], dir = path.dirname(file);
+  const body = stripComments(text).split("\n").slice(8).join("\n").replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
+  for (const m of body.matchAll(/\]\(([^)\s#]+\.md)(#[^)\s]*)?\)|href="([^"#]+\.md)(#[^"]*)?"/g)) {
+    const href = m[1] || m[3];
+    if (/^[a-z]+:/i.test(href)) continue;
+    const to = path.normalize(path.join(dir, href));
+    const base = to.replace(/\.(En|Zh)\.md$/, "").replace(/\.md$/, "");
+    if (!bases.has(base)) continue;
+    if (!to.endsWith(`.${lang}.md`)) errs.push(`${file}: ${href} (→ ${base}.${lang}.md)`);
+  }
+  return errs;
+}
+
+test("a translation links to the same language of another translated document (audit 7 R4#F7)", () => {
+  const bases = new Set(sources()), errs = [];
+  for (const b of bases) for (const l of [".En.md", ".Zh.md"]) { const t = read(b + l); if (t !== undefined) errs.push(...wrongLanguageLinks(b + l, t, bases)); }
+  assert.deepStrictEqual(errs, []);
+  // (the check itself: a wrong one is found, a right one, an outside link and an anchor are not)
+  assert.deepStrictEqual(wrongLanguageLinks("docs/x.En.md", "\n\n\n\n\n\n\n\n[a](architecture.md) [b](architecture.En.md#x) [c](https://e.org/a.md) [d](#y)\n", new Set(["docs/architecture"])),
+    ["docs/x.En.md: architecture.md (→ docs/architecture.En.md)"]);
+});

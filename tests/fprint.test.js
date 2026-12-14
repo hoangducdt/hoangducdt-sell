@@ -36,3 +36,19 @@ test("fprint-delete-finger.py refuses an unknown finger before touching D-Bus", 
     const r = spawnSync("python3", ["-I", path.join(__dirname, "../scripts/fprint-delete-finger.py"), "nose"], { encoding: "utf8" });
     assert.equal(r.status, 2, r.stderr);
 });
+
+// audit 7 R1#L3: fprintd answering with a D-Bus error (no permission, the daemon failing) showed
+// "fprintd is not installed" — an error state of its own
+test("parseList: a D-Bus error from fprintd is an error, not 'not installed' (audit 7 R1#L3)", () => {
+    const F = require("../lib/fprint.js");
+    assert.equal(F.parseList("Impossible to get devices: GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: …\n").state, "error");
+    assert.equal(F.parseList("sh: 1: exec: fprintd-list: not found\n").state, "missing");
+});
+
+// audit 7 R1#L2: the enrol scan had no parent-death signal (a shell crash left fprintd-enroll holding the
+// reader) and kept running under the lock screen (whose own scan then could not claim the reader)
+test("Fingerprint: the enrol scan dies with the shell and stops when the screen locks (audit 7 R1#L2)", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/Fingerprint.qml"), "utf8");
+    assert.match(src, /enroller\.command = Proc\.guarded\(Proc\.run\(argv\)\);/);
+    assert.match(src, /function onLockedChanged\(\) \{ if \(ShellState\.locked\) root\.cancel\(\); \}/);
+});

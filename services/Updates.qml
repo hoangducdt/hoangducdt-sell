@@ -34,7 +34,8 @@ Singleton {
     }
     function upgrade(closeText: string): void {
         if (upgrader.running) return;
-        upgrader.command = Mt.inTerminal(Config.terminal(), closeText, U.upgradeArgv(result.helper, result.review), L.terminalArgv);
+        upgrader.command = Mt.inTerminal(Config.terminal(), closeText, U.waitLock(U.upgradeArgv(result.helper, result.review),
+            I18n.tr("Đang chờ pacman khác chạy xong (có thể Quickshell đang được build lại ở nền)…")), L.terminalArgv);
         upgrader.running = true;
     }
 

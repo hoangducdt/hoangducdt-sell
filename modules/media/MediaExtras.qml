@@ -25,7 +25,7 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         spacing: Theme.spacing.small
         Chip { text: I18n.tr("Lời bài hát"); icon: "lyrics"; selected: win.tab === "lyrics"; onClicked: win.tab = "lyrics" }
-        Chip { text: "Equalizer"; icon: "equalizer"; selected: win.tab === "eq"; onClicked: win.tab = "eq" }
+        Chip { text: I18n.tr("Bộ cân bằng âm"); icon: "equalizer"; selected: win.tab === "eq"; onClicked: win.tab = "eq" }
     }
     LyricsView {
         visible: win.tab === "lyrics"
@@ -38,7 +38,7 @@ ColumnLayout {
     RowLayout {
         visible: win.tab === "eq"
         Layout.fillWidth: true
-        StyledText { text: "Equalizer"; font.weight: Font.Bold; color: Theme.colors.m3primary }
+        StyledText { text: I18n.tr("Bộ cân bằng âm"); font.weight: Font.Bold; color: Theme.colors.m3primary }
         StyledRect {
             visible: Equalizer.enabled
             implicitWidth: presetName.implicitWidth + Theme.padding.normal * 2

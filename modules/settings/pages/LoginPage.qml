@@ -33,6 +33,12 @@ ColumnLayout {
         Chip { text: I18n.tr("Xem trước"); icon: "visibility"; enabled: !LoginTheme.busy; onClicked: LoginTheme.preview() }
         Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; enabled: !LoginTheme.busy; onClicked: LoginTheme.apply() }
     }
+    // widgets, colours, font… changed since the last Apply: the lock screen already shows them, the login screen not yet
+    StyledText {
+        visible: LoginTheme.pending && !LoginTheme.busy
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3tertiary
+        text: I18n.tr("Có thay đổi chưa đưa lên màn đăng nhập (màn khoá đã đổi) — bấm Áp dụng")
+    }
     StyledText { visible: LoginTheme.message !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: LoginTheme.message; size: "small"; color: LoginTheme.messageOk ? Theme.colors.m3primary : Theme.colors.m3error }
 
     SectionTitle { text: "Hình nền đăng nhập" }

@@ -153,3 +153,20 @@ test("reminders: due ones once each (not all-day, not past the start), and when 
     assert.deepEqual(I.reminders(occ, now, 10, fired).due, [], "never twice");
     assert.deepEqual(I.reminders(occ, now, 0, {}), { due: [], next: 0 }, "0 = off");
 });
+
+// audit 7 R1#L7: the "reminded" set lived only in memory (a shell restart reminded again) and every event
+// without a UID shared one key ("@<start>")
+test("reminders: an event without UID has a key of its own; the reminded set survives a restart, pruned", () => {
+    const a = { uid: "", title: "A", start: 1000 }, b = { uid: "", title: "B", start: 1000 };
+    assert.notEqual(I.reminderKey(a), I.reminderKey(b));
+    assert.equal(I.reminderKey({ uid: "x", title: "A", start: 5 }), "x@5");
+    const now = 10 * 86400000;
+    const fired = {}; fired["x@" + (now + 60000)] = true; fired["old@" + (now - 2 * 86400000)] = true; fired["junk"] = true;
+    const text = I.firedSerialize(fired, now);
+    assert.deepEqual(I.firedParse(text, now), { ["x@" + (now + 60000)]: true });
+    assert.deepEqual(I.firedParse("not json", now), {});
+    assert.deepEqual(I.firedParse("[1,2]", now), {});
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/Events.qml"), "utf8");
+    assert.match(src, /Paths\.stateDir \+ "\/reminded\.json"/);
+    assert.match(src, /firedSerialize\(/);
+});

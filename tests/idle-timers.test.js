@@ -15,7 +15,8 @@ const files = execSync("git ls-files '*.qml'", { cwd: root, encoding: "utf8" }).
 function skipString(s, i) { const q = s[i]; i++; while (i < s.length && s[i] !== q) { if (s[i] === "\\") i++; i++; } return i + 1; }
 // the own text of each `Kind { … }` block: nested blocks cut out, strings skipped when matching braces
 function blocks(src, kinds) {
-    const out = [], re = new RegExp("\\b(" + kinds + ")\\s*\\{", "g");
+    // ("NumberAnimation on rotation {" too — audit 7)
+    const out = [], re = new RegExp("\\b(" + kinds + ")(?:\\s+on\\s+[\\w.]+)?\\s*\\{", "g");
     let m;
     while ((m = re.exec(src))) {
         let i = m.index + m[0].length, d = 1, own = "";
@@ -32,13 +33,16 @@ function blocks(src, kinds) {
 }
 // what is wrong with one block, or "" when it is fine
 function problem(b) {
-    const repeats = b.kind === "Timer" ? /\brepeat\s*:\s*true\b/.test(b.own) : /\bloops\s*:\s*Animation\.Infinite\b/.test(b.own);
+    // (FrameAnimation: every frame while it runs)
+    const repeats = b.kind === "Timer" ? /\brepeat\s*:\s*true\b/.test(b.own)
+        : b.kind === "FrameAnimation" ? true : /\bloops\s*:\s*Animation\.Infinite\b/.test(b.own);
     if (!repeats) return "";
     const r = /\brunning\s*:\s*([^\n;]+)/.exec(b.own);
     if (!r) return "no running: condition";
     return /^\s*true\s*$/.test(r[1]) ? "running: true" : "";
 }
-const KINDS = "Timer|NumberAnimation|ColorAnimation|RotationAnimation|SequentialAnimation|ParallelAnimation|PropertyAnimation";
+const KINDS = "Timer|NumberAnimation|ColorAnimation|RotationAnimation|SequentialAnimation|ParallelAnimation|PropertyAnimation"
+    + "|RotationAnimator|OpacityAnimator|ScaleAnimator|XAnimator|YAnimator|UniformAnimator|FrameAnimation";
 
 test("every repeating Timer / infinite animation of the shell runs only under a condition (I3)", () => {
     const bad = [];
@@ -55,4 +59,14 @@ test("the check sees a bad one (and a nested child's running: does not count for
         " Timer { interval: 5; onTriggered: y() }\n}\n";
     const got = blocks(src, KINDS).map(problem);
     assert.deepEqual(got, ["running: true", "no running: condition", "", "no running: condition", "", ""]);
+});
+
+// audit 7 R5: the check saw only "Kind {" — "NumberAnimation on rotation {", the Animators and
+// FrameAnimation (runs every frame while running) slipped past it (9 of the shell's 10 infinite
+// animations were never checked)
+test("the check also sees 'X on prop {', Animators and FrameAnimation (audit 7)", () => {
+    const src = "Item {\n NumberAnimation on rotation { loops: Animation.Infinite; from: 0; to: 360 }\n" +
+        " RotationAnimator on rotation { loops: Animation.Infinite; running: root.busy }\n" +
+        " FrameAnimation { running: true }\n FrameAnimation { onTriggered: x() }\n FrameAnimation { running: root.shown }\n}\n";
+    assert.deepEqual(blocks(src, KINDS).map(problem), ["no running: condition", "", "running: true", "no running: condition", ""]);
 });

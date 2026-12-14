@@ -34,3 +34,12 @@ test("PKGBUILD: a package outside Arch's repos is an optdepends, not a depends (
     assert.doesNotMatch(dep, /'mpvpaper'/);
     assert.match(opt, /'mpvpaper: /);
 });
+
+// audit 7 R4#F3: what the "@" file search (plocate / fd) and the fingerprints (fprintd, python-gobject
+// for deleting one finger) run had no package anywhere — the shell installed on its own (install.sh,
+// the AUR package) never got them
+test("packages: the file search's and the fingerprints' programs are optional groups (audit 7 R4#F3)", () => {
+    const { opt } = require("../scripts/gen-aur.js");
+    const o = new Map(opt);
+    for (const p of ["plocate", "fd", "fprintd", "python-gobject"]) assert.ok(o.has(p), p);
+});

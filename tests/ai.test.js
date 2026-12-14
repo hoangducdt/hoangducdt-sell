@@ -393,3 +393,37 @@ test("safeMarkdown: quoted '>' cannot smuggle src/background/style (whitelist)",
   assert.equal(A.safeMarkdown("`<img src=x>` and ``a <p style=x> b``"), "`<img src=x>` and ``a <p style=x> b``");
   assert.equal(A.safeMarkdown("```html\n<div style=\"x\">\n```"), "```html\n<div style=\"x\">\n```");
 });
+
+// audit 7 R2#H3: safeMarkdown and segments() read fences differently — a line "```js```" (backtick in
+// the info string: not a fence for CommonMark nor for segments) made safeMarkdown skip the lines after
+// it, and Qt's MarkdownText loaded the image there. Same for a fence indented 4 spaces, and an escaped
+// backtick taken for a code span. What is rendered as Markdown (every text segment) must hold no image
+// and no tag outside the whitelist, whatever the input.
+test("safeMarkdown + segments: no text segment keeps an image or a tag, whatever the fences (audit 7 R2#H3)", () => {
+  const pieces = ["```", "````", "```js", "```js```", "``` x `y`", "    ```", "   ```", "\t```", "~~~", "`", "``", "\\`", "\\\\`",
+    "![a](http://h/i.png)", "<img src=http://h/p.png>", "<p style=\"background:url(http://h/b)\">", "text", "\n", "\n\n", " ", "- ", "> "];
+  let seed = 7;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const bad = t => /!\[|<img|<p\s|<(?!\/?(?:b|i|em|strong|u|s|del|code|br|hr|p|sub|sup|kbd|ul|ol|li|blockquote|h[1-6])\s*\/?>)[a-z]/i.test(_outsideSpans(t));
+  for (const md of ["```js```\n![a](http://x/q.png)\nok", "    ```\n![a](http://x/i.png)\n", "\\`![a](http://x/e.png)`"])
+    for (const s of A.segments(A.safeMarkdown(md))) if (s.kind === "text") assert.ok(!bad(s.text), JSON.stringify(md) + " → " + JSON.stringify(s.text));
+  for (let k = 0; k < 4000; k++) {
+    let md = ""; for (let j = 0, n = 2 + rnd(10); j < n; j++) md += pieces[rnd(pieces.length)] + (rnd(3) ? "\n" : "");
+    for (const s of A.segments(A.safeMarkdown(md))) if (s.kind === "text") assert.ok(!bad(s.text), JSON.stringify(md) + " → " + JSON.stringify(s.text));
+  }
+});
+// the text CommonMark shows as Markdown: inline code spans taken out (an unescaped run of n backticks up
+// to the next run of exactly n), backslash-escaped backticks kept as text
+function _outsideSpans(t) {
+  let out = "", i = 0;
+  while (i < t.length) {
+    if (t[i] === "\\" && i + 1 < t.length) { out += t[i] + t[i + 1]; i += 2; continue; }
+    if (t[i] !== "`") { out += t[i++]; continue; }
+    let n = 0; while (t[i + n] === "`") n++;
+    let e = t.indexOf("`".repeat(n), i + n);
+    while (e >= 0 && (t[e + n] === "`" || t[e - 1] === "`")) e = t.indexOf("`".repeat(n), e + 1);
+    if (e < 0) { out += "`".repeat(n); i += n; continue; }
+    i = e + n;
+  }
+  return out;
+}

@@ -104,3 +104,25 @@ test("no key twice in lib/i18n.js (the later one silently wins — CodeQL js/dup
     for (const m of src.matchAll(/^ {4}("(?:[^"\\]|\\.)*"):/gm)) { if (seen.has(m[1])) dup.push(m[1]); seen.add(m[1]); }
     assert.deepEqual(dup, []);
 });
+
+// audit 7 R4#F8: English words written straight into the UI ("Provider", "Equalizer", "Copy"…) showed
+// in English for every language (half English in Chinese). A literal in a text / title / … position is
+// either a name or unit that stays as it is (ALLOW), or a DICT key: SettingRow and SectionTitle pass
+// their text through I18n.tr; everything else is written I18n.tr("…") at the site.
+test("no raw English display word outside I18n.tr unless it is a name, a unit or a DICT key", () => {
+    const fs = require("fs"), path = require("path");
+    const { DICT } = require("../lib/i18n.js");
+    const ALLOW = new Set(["RAM: ", "PID", "CPU", "RAM", "Wi-Fi", "Bluetooth", "ms", "transparent", "blur", "xray",
+        "Starship · ", "Kitty · kitty.conf", "niri · ", "fcitx5", "Lotus Settings"]);
+    const files = [];
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
+    for (const d of ["modules", "components"]) walk(path.join(__dirname, "..", d));
+    const raw = [];
+    for (const f of files) fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => {
+        if (/^\s*\/\//.test(l)) return;
+        for (const m of l.matchAll(/\b(text|title|tooltip|description|placeholderText|heading):\s*"([^"\\]*)"/g))
+            if (/[A-Za-z]{2,}/.test(m[2]) && /^[\x20-\x7e·…]*$/.test(m[2]) && !ALLOW.has(m[2]) && !DICT[m[2]])
+                raw.push(path.basename(f) + ":" + (i + 1) + " " + m[2]);
+    });
+    assert.deepEqual(raw, []);
+});

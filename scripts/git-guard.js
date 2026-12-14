@@ -98,6 +98,41 @@ function segments(cmd) {
     });
 }
 const quoted = segs => segs.map(w => Object.assign(w, { quoted: true }));
+// a command named by a variable set earlier in the line (g=git; $g commit …) → its value (audit 7 R2#M1)
+function named(segs) {
+    const vars = {};
+    return segs.map(w => {
+        if (!w.length) { Object.assign(vars, w.env); return w; }
+        const m = /^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?$/.exec(w[0]);
+        if (m && m[1] in vars) { const r = Object.assign(w.slice(), { env: w.env, cd: w.cd, quoted: w.quoted }); r[0] = vars[m[1]]; return r; }
+        return w;
+    });
+}
+// the subcommand of a git command (after -C dir / -c k=v / --git-dir …)
+function sub(w) {
+    let i = 1;
+    while (i < w.length && w[i].startsWith("-")) i += /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(w[i]) ? 2 : 1;
+    return w[i] || "";
+}
+// whether `git commit <args>` skips the hooks: -n alone or in a cluster (-nm, -an, -nothing = -n -o
+// -t hing), --no-verify spelled out or cut short; the value of -m / -F / -C / -c / -t / -S… is text
+// (audit 7 R2#M1)
+const VALUED = "mFCct", ATTACHED = "uS";   // (-u<mode>, -S<keyid>: the rest of the cluster is the value)
+function skipsHooks(args) {
+    for (let i = 0; i < args.length; i++) {
+        const a = args[i];
+        if (a === "--") return false;
+        if (/^--no-ve(r(i(fy?)?)?)?$/.test(a)) return true;
+        if (/^--(message|file|reuse-message|reedit-message|template|author|date|cleanup|trailer|fixup|squash|pathspec-from-file)$/.test(a)) { i++; continue; }
+        if (a.startsWith("--") || !/^-[^-]/.test(a)) continue;
+        for (let k = 1; k < a.length; k++) {
+            if (a[k] === "n") return true;
+            if (ATTACHED.includes(a[k])) break;
+            if (VALUED.includes(a[k])) { if (k === a.length - 1) i++; break; }
+        }
+    }
+    return false;
+}
 // Drop what runs a command for another: env/sudo/nohup/timeout/xargs… with their options
 const WRAP = /^(env|sudo|doas|command|exec|eval|nohup|time|nice|ionice|xargs|stdbuf|timeout|setsid|chronic)$/;
 const WRAP_ARG = /^(-u|-g|-n|-C|-c|-p|-s|-E|-I|-L|-d|--chdir|--user|--group|--adjustment|-k|--kill-after|--signal)$/;
@@ -132,8 +167,7 @@ function ops(cmd, cwd) {
         const k = a || b; return k in vars ? vars[k] : process.env[k] !== undefined ? process.env[k] : m;
     });
     const at = (base, d) => { d = expand(d); return path.resolve(base, d === "~" ? home : d.startsWith("~/") ? path.join(home, d.slice(2)) : d); };
-    for (const seg of segments(cmd)) {
-        const w = unwrap(seg);
+    for (const w of named(segments(cmd).map(unwrap))) {
         if (!w.length) { Object.assign(vars, w.env); continue; }
         if (w[0] === "cd" || w[0] === "pushd") { here = at(here, w[1] || home); continue; }
         if (!/(^|\/)git$/.test(w[0])) continue;
@@ -207,20 +241,26 @@ function forbidden(cmd) {
     const c = String(cmd || "");
     // switching git's own check off (the second layer: .githooks)
     // (the words of each git command — not a message or a here-document mentioning them)
-    const gits = segments(c).map(unwrap).filter(w => /(^|\/)git$/.test(w[0] || ""));
-    if (gits.some(w => w.includes("--no-verify"))) return "Không dùng --no-verify: hook kiểm tác giả của repo phải chạy.";
-    const hooksOff = w => w.some((a, i) => /^core\.hooksPath=/i.test(a) && w[i - 1] === "-c" || /^--config-env/.test(a))
+    const gits = named(segments(c).map(unwrap)).filter(w => /(^|\/)git$/.test(w[0] || ""));
+    // (git takes any unambiguous start of a long option: --no-veri, --no-verif — audit 7 R2#M1)
+    if (gits.some(w => w.some(a => /^--no-ve(r(i(fy?)?)?)?$/.test(a)))) return "Không dùng --no-verify: hook kiểm tác giả của repo phải chạy.";
+    // (plumbing pushes run no pre-push hook — audit 7 R2#H4)
+    if (gits.some(w => /^(send-pack|http-push)$/.test(sub(w)))) return "Không dùng git send-pack / http-push: dùng git push (hook pre-push kiểm tác giả phải chạy).";
+    const hooksOff = w => w.some((a, i) => /^(core\.hooksPath|include(If\..*)?\.path)=/i.test(a) && w[i - 1] === "-c" || /^--config-env/.test(a))
         || (w.includes("config") && w.some(a => /^core\.hooksPath$/i.test(a)) && !w.includes("--get") && w.length > w.findIndex(a => /^core\.hooksPath$/i.test(a)) + 1)
         || (w.includes("config") && w.some(a => /^--unset/.test(a)) && w.some(a => /^core\.hooksPath$/i.test(a)));
     // (also: `git config unset core.hooksPath` — git's newer form —, and an included file that sets it:
     // include.path / includeIf.* — audit 6 R2#M3)
     const viaInclude = w => w.includes("config") && !w.some(a => /^--get/.test(a)) && w.some(a => /^include(If\..*)?\.path$/i.test(a));
     const unsetNew = w => w.includes("config") && w.includes("unset") && w.some(a => /^core\.hooksPath$/i.test(a));
+    // (a per-worktree config file can set core.hooksPath out of the hook's sight — audit 7 R2#M1)
+    const worktreeCfg = w => w.includes("config") && w.some(a => /^extensions\.worktreeConfig$/i.test(a)) && !w.some(a => /^--get/.test(a));
+    if (gits.some(worktreeCfg)) return "Không bật extensions.worktreeConfig: tệp cấu hình riêng của worktree đặt được core.hooksPath ngoài tầm hook.";
     if (gits.some(w => viaInclude(w) || unsetNew(w))) return "Không đổi core.hooksPath (kể cả qua include.path / includeIf / git config unset): hook kiểm tác giả phải chạy.";
     if (gits.some(hooksOff) || /(^|[\s;&|(])GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)=/.test(c))
         return "Không đổi core.hooksPath / cấu hình git qua biến môi trường: hook kiểm tác giả của repo phải chạy.";
     // (these two: quoted text counts only when a shell runs it — a message may name the command)
-    const run = commands(c).filter(w => /(^|\/)git$/.test(w[0] || ""));
+    const run = named(commands(c)).filter(w => /(^|\/)git$/.test(w[0] || ""));
     if (run.some(w => w.includes("config") && w.some((a, i) => /^(--)?(remove|rename)-section$/.test(a) && /^core$/i.test(w[i + 1] || ""))))
         return "Không xoá / đổi tên mục [core] của cấu hình git: core.hooksPath (hook kiểm tác giả) nằm ở đó.";
     // allowing Claude's identity / a personal address is the person's call, made by the person (audit 5 R2#7)
@@ -238,8 +278,13 @@ function forbidden(cmd) {
     const gitish = /\bgit\b|\bgh\b/.test(c);
     if (!gitish) return "";
     const commit = isCommit(c);
-    if (commit && segments(c).some(w => { w = unwrap(w); const i = w.indexOf("commit"); return /(^|\/)git$/.test(w[0] || "") && i > 0 && w.slice(i + 1).some(a => /^-[a-zA-Z]*n[a-zA-Z]*$/.test(a) && !/m$/.test(a)); }))
+    if (commit && gits.some(w => sub(w) === "commit" && skipsHooks(w.slice(w.indexOf("commit") + 1))))
         return "Không dùng -n (bỏ qua hook) khi commit.";
+    // GitHub's API makes a commit on the server, under whatever author it is handed — no hook sees it
+    // (audit 7 R2#H4)
+    const ghApi = segments(c).map(unwrap).filter(w => /(^|\/)gh$/.test(w[0] || "") && w[1] === "api");
+    if (ghApi.some(w => w.some(a => /^(author|committer)[[.]/i.test(a))) || (ghApi.length && /"(author|committer)"\s*:/.test(bodyFiles(c))))
+        return "Không tự đặt author / committer qua gh api: commit tạo trên GitHub phải đứng tên tài khoản đang đăng nhập.";
     if (commit && /\s["']?--author[=\s]/.test(c)) return "Không tự đặt tác giả (--author): commit đứng tên danh tính git của người đang làm việc.";
     if (/\bgit\b[^\n;&|]*\s-c\s+["']?user\.(name|email)/.test(c)) return "Không tự đặt danh tính bằng -c user.*: dùng git config user.name/user.email của máy.";
     if (/\bGIT_(AUTHOR|COMMITTER)_(NAME|EMAIL)=/.test(c)) return "Không tự đặt danh tính bằng GIT_AUTHOR_*/GIT_COMMITTER_*.";
@@ -252,7 +297,7 @@ function forbidden(cmd) {
 // moving, truncating, re-moding or writing over them is refused — copying them (cp, syncing the two
 // repos) and reading them are fine. Quoted text is a command only when a shell runs it (bash -c, eval…),
 // so a message mentioning "rm .githooks" is not.
-const GUARDED = /(^|\/)(\.githooks(\/|$)|git-guard\.js$|\.git\/config$|\.claude\/settings(\.local)?\.json$)/;
+const GUARDED = /(^|\/)(\.githooks(\/|$)|git-guard\.js$|\.git\/config(\.worktree)?$|\.claude\/settings(\.local)?\.json$)/;
 const HURTS = /^(rm|rmdir|unlink|mv|chmod|chown|chgrp|chattr|truncate|shred|ln|tee|dd)$/;
 // the commands of a line, unwrapped: a quoted string's only when a shell runs it (bash -c, eval, ssh…)
 function commands(cmd) {
@@ -278,6 +323,9 @@ function hooksTouched(cmd) {
         const edits = HURTS.test(name) || /^(rm|mv|checkout|restore)$/.test(gsub || "")
             || (/^(sed|perl)$/.test(name) && w.some(a => /^-[a-zA-Z]*i/.test(a) || a.startsWith("--in-place")));
         if (edits) for (const a of w.slice(1)) if (!a.startsWith("-") && hit(a)) return hit(a);
+        // find <path> -delete / -exec rm … (audit 7 R2#M1)
+        if (name === "find" && w.some(a => /^-(delete|exec|execdir|ok|okdir)$/.test(a)))
+            for (const a of w.slice(1)) { if (a.startsWith("-")) break; if (hit(a) || hit(a.replace(/\/+$/, "") + "/x")) return a; }
         // copied onto one: the target (the last word, or -t DIR) — copying one out is fine (audit 6 R2#M3)
         if (/^(cp|install|rsync)$/.test(name)) {
             const args = w.slice(1), t = args.findIndex(a => a === "-t" || a === "--target-directory");
@@ -310,7 +358,7 @@ function verdict(cmd, id, cwd) {
     for (const op of ops(cmd, cwd || ".")) {
         const me = typeof id === "function" ? id(op.dir, op.kind) : id;
         if (me.allow || me.unknown) continue;   // (not a repo here, e.g. `cd $x`: git's own hooks judge it)
-        const where = typeof id === "function" ? ` (repo ${op.dir})` : "";
+        const where = typeof id === "function" ? (me.global ? ` (${op.dir} chưa là repo — danh tính git toàn cục; tách lệnh: clone/init trước, chạy \`node <repo>/scripts/git-guard.js session\` trong repo mới rồi mới commit/push)` : ` (repo ${op.dir})`) : "";
         if (op.kind === "commit" && isPlaceholder(me.name, me.email))
             return `Danh tính git${where} đang là "${me.name || "(trống)"} <${me.email || ""}>" — không phải người dùng. ${HOW}`;
         if (op.kind === "commit" && !me.allowEmail && isPersonalEmail(me.email)) return emailWhy(me.email, where);
@@ -341,8 +389,16 @@ function git(cwd, args) {
 }
 // the identity a commit made here gets: what git itself resolves (config, -c, env, includes…)
 function parseIdent(s) { const m = /^(.*?)\s*<([^>]*)>/.exec(String(s || "")); return m ? { name: m[1], email: m[2] } : { name: "", email: "" }; }
+// Not a repo (yet): a folder the same line clones / inits (`git clone … x && cd x && git commit && git
+// push`) has none of our hooks, so the identity git falls back on — the global one — is judged; only a
+// path the hook can't resolve ($VAR left) is left to git's own hooks (audit 7 R2#H4).
 function identity(cwd) {
-    if (git(cwd, ["rev-parse", "--git-dir"]) === null) return { name: "", email: "", allow: false, unknown: true };
+    if (git(cwd, ["rev-parse", "--git-dir"]) === null) {
+        if (/\$/.test(String(cwd))) return { name: "", email: "", allow: false, unknown: true };
+        const g = parseIdent(git("/", ["var", "GIT_AUTHOR_IDENT"]));
+        const flag = k => git("/", ["config", "--global", "--type=bool", k]) === "true";
+        return Object.assign(g, { allow: flag(ALLOW_KEY), allowEmail: flag(EMAIL_KEY), global: true });
+    }
     const allow = git(cwd, ["config", "--type=bool", ALLOW_KEY]) === "true";
     const allowEmail = git(cwd, ["config", "--type=bool", EMAIL_KEY]) === "true";
     const a = parseIdent(git(cwd, ["var", "GIT_AUTHOR_IDENT"])), c = parseIdent(git(cwd, ["var", "GIT_COMMITTER_IDENT"]));
@@ -360,8 +416,12 @@ function unpushed(cwd) {
 const HOOKS = ".githooks";
 function ensureHooks(cwd) {
     const top = git(cwd, ["rev-parse", "--show-toplevel"]);
-    if (!top || !require("node:fs").existsSync(path.join(top, HOOKS))) return "";
+    if (!top) return "";
     const cur = git(cwd, ["config", "core.hooksPath"]);
+    // (the path is relative: a checkout without the folder — an old commit, a worktree of one — would run
+    // no hook at all, silently: audit 7 R2#L6)
+    if (!require("node:fs").existsSync(path.join(top, HOOKS)))
+        return cur === HOOKS ? `[git-guard] Bản checkout này không có ${HOOKS}/ (commit cũ hay worktree?): core.hooksPath trỏ vào thư mục không tồn tại, hook kiểm tác giả không chạy. Checkout lại nhánh có ${HOOKS}/.` : "";
     if (cur === HOOKS) return "";
     if (cur) return `[git-guard] core.hooksPath của repo này là "${cur}", không phải ${HOOKS}: hook kiểm tác giả không chạy.`;
     git(cwd, ["config", "core.hooksPath", HOOKS]);
@@ -380,7 +440,19 @@ function ensureNoCloudSign(cwd) {
     return `[git-guard] Máy này ký commit bằng khoá của Claude — đã tắt (${keys.join(", ")} = false) trong repo này: commit chỉ đứng tên người dùng, không chữ ký của Claude.`;
 }
 function session(cwd) {
-    if (git(cwd, ["rev-parse", "--git-dir"]) === null) return;
+    if (git(cwd, ["rev-parse", "--git-dir"]) === null) {
+        // a session opened on the folder holding both repos (a cloud session on several repos): each one
+        // that carries this guard is set up — run by hand there, since Claude Code loads only the
+        // opened folder's .claude/settings.json (audit 7 R2#H1)
+        const fs = require("node:fs");
+        let kids = [];
+        try { kids = fs.readdirSync(cwd, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => path.join(cwd, d.name)); } catch (e) { kids = []; }
+        for (const k of kids.filter(k => fs.existsSync(path.join(k, "scripts/git-guard.js")) && git(k, ["rev-parse", "--git-dir"]) !== null)) {
+            console.log(`[git-guard] ${path.basename(k)}:`);
+            session(k);
+        }
+        return;
+    }
     const warn = ensureHooks(cwd);
     if (warn) console.log(warn);
     const sign = ensureNoCloudSign(cwd);
@@ -512,15 +584,63 @@ function githook(name, args, stdin, cwd) {
         }
         if (!news.size) return "";
         const me = parseIdent(git(cwd, ["var", "GIT_COMMITTER_IDENT"])).email.toLowerCase();
-        return judgeLog(cwd, [...news, "--not", "--all"], allow, allowEmail, "Không đưa commit đó lên nhánh.", e => String(e).toLowerCase() === me);
+        // (not --all: refs/stash would count a Claude commit made by `git stash` as already there, and
+        // `git branch x stash@{0}` would then pass — audit 7 R2#M1)
+        return judgeLog(cwd, [...news, "--not", "--branches", "--remotes", "--tags"], allow, allowEmail, "Không đưa commit đó lên nhánh.", e => String(e).toLowerCase() === me);
     }
     return "";
+}
+
+// ── CI (server side): the layer no session setup can miss ──
+// A cloud session opened on the folder holding both repos loads neither repo's .claude/settings.json,
+// so none of the layers above ran and 7 commits signed with the cloud machine's key reached main
+// (audit 7 R2#H1). CI checks every commit a pull request / push brings: no placeholder identity, only
+// GitHub noreply addresses (GitHub itself as the committer of web merges), no Claude trailer, and a
+// signature only when GitHub verifies it against the account (the cloud key: "unknown_key").
+//   node scripts/git-guard.js ci <base>..<head>    (GITHUB_TOKEN + GITHUB_REPOSITORY: signatures checked)
+const GH_COMMITTER = /^noreply@github\.com$/i;
+function judgeCommits(list, verified) {
+    const out = [];
+    for (const c of list) {
+        const id = c.sha.slice(0, 7);
+        const who = [[c.an, c.ae], [c.cn, c.ce]].find(([n, e]) => isPlaceholder(n, e));
+        if (who) { out.push(`${id}: đứng tên "${who[0]} <${who[1]}>"`); continue; }
+        if (isPersonalEmail(c.ae) || (isPersonalEmail(c.ce) && !GH_COMMITTER.test(c.ce))) out.push(`${id}: email không phải địa chỉ noreply của GitHub`);
+        const bad = badMessage(c.body);
+        if (bad) out.push(`${id}: ${bad}`);
+        const v = c.signed ? verified(c.sha) : true;
+        if (typeof v === "string") out.push(`${id}: không hỏi được GitHub về chữ ký (${v})`);
+        else if (v !== true) out.push(`${id}: có chữ ký mà GitHub không xác minh được với tài khoản (khoá lạ — vd khoá của máy đám mây)`);
+    }
+    return out;
+}
+function ciCommits(cwd, range) {
+    const log = git(cwd, ["log", "--format=%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%x1e", ...range]);
+    if (log === null) throw new Error("git log " + range.join(" ") + " failed (shallow checkout? fetch-depth: 0)");
+    return log.split("\x1e").map(r => r.replace(/^\n/, "").split("\0")).filter(f => f.length >= 6)
+        .map(f => ({ sha: f[0], an: f[1], ae: f[2], cn: f[3], ce: f[4], body: f[5], signed: signed(cwd, f[0]) }));
+}
+async function ci(cwd, range) {
+    const list = ciCommits(cwd, range), seen = {};
+    const tok = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY;
+    for (const c of list.filter(c => c.signed)) {
+        if (!tok || !repo) { seen[c.sha] = null; continue; }
+        const r = await fetch(`https://api.github.com/repos/${repo}/commits/${c.sha}`, { headers: { authorization: "Bearer " + tok, accept: "application/vnd.github+json" } });
+        if (!r.ok) { seen[c.sha] = "HTTP " + r.status; continue; }
+        const j = await r.json();
+        seen[c.sha] = !!(j.commit && j.commit.verification && j.commit.verification.verified);
+    }
+    const bad = judgeCommits(list, sha => seen[sha]);
+    console.log(`[git-guard] ${list.length} commit được kiểm${tok && repo ? "" : " (không có GITHUB_TOKEN: chữ ký không xác minh được, commit có chữ ký bị coi là lạ)"}.`);
+    for (const b of bad) console.log("[git-guard] " + b);
+    return bad.length ? 1 : 0;
 }
 
 if (require.main === module) {
     const mode = process.argv[2];
     const cwd = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     if (mode === "session") session(cwd);
+    else if (mode === "ci") ci(process.cwd(), process.argv.slice(3)).then(c => { process.exitCode = c; }, e => { console.error("[git-guard] " + e.message); process.exitCode = 2; });
     else if (mode === "githook") {
         const name = process.argv[3], args = process.argv.slice(4), here = process.cwd();
         const done = stdin => {
@@ -537,4 +657,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { hooksTouched, isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };
+module.exports = { judgeCommits, ciCommits, skipsHooks, identity, session, hooksTouched, isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };

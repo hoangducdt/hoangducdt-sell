@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "..");
-const SHARED = ["scripts/git-guard.js", "tests/gitguard.test.js", "tests/shared-files.test.js",
+const SHARED = ["scripts/git-guard.js", "tests/gitguard.test.js", "tests/shared-files.test.js", "scripts/c6-hash.js", "tests/c6-hashes.txt", "tests/repo-identity.test.js",
     ".githooks/pre-push", ".githooks/commit-msg", ".githooks/pre-commit", ".githooks/pre-merge-commit", ".githooks/reference-transaction",
     "dev/vinput.c", "dev/vinput-build.sh", "dev/virtual-keyboard-unstable-v1.xml", "dev/wlr-virtual-pointer-unstable-v1.xml",
     "docs/4.3-pre-release-audit.md", "docs/4.3-pre-release-audit.En.md", "docs/4.3-pre-release-audit.Zh.md"];

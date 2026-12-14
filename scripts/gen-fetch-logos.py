@@ -19,7 +19,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = "2"    # bump when a logo changes: logos made by an older version are drawn again
+VERSION = "3"    # bump when a logo changes: logos made by an older version are drawn again
 S = 240          # drawing size (the shapes' coordinates)
 PX = 600         # frame size (px): about twice what kitty shows (36×18 cells), so it is scaled down — smooth
 N = 48           # frames per loop
@@ -181,10 +181,11 @@ def main():
                 frames.append(f)
             dst = os.path.join(out, name + ".gif")
             part = dst + f".{os.getpid()}.part.gif"
-            # (+dither: a dithered gradient crawls from frame to frame)
+            # (+dither: a dithered gradient crawls from frame to frame; -loop 3: played a few times, then
+            # still — not redrawn forever in every terminal that shows it, audit 7 R5#F8)
             try:
                 subprocess.run([magick, "-background", "none", "-delay", f"1x{FPS}", "-dispose", "Background",
-                                *frames, "+dither", "-loop", "0", part], check=True)
+                                *frames, "+dither", "-loop", "3", part], check=True)
                 os.replace(part, dst)
             finally:
                 if os.path.exists(part):

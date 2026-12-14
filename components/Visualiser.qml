@@ -49,7 +49,8 @@ Item {
     readonly property var target: raw.length ? raw : display.length ? display.map(() => 0)
         : showWhenIdle ? Array(bands > 0 ? bands : 32).fill(0) : []
     property bool settled: false
-    onTargetChanged: settled = false
+    // (silence while playing sends a new all-zero array each line: no wake-up when nothing would move)
+    onTargetChanged: if (!S.sameValues(target, display)) settled = false
     readonly property bool audible: target.some(v => v > 0.02)
 
     // Fade out shortly after the music stops, back in when it starts.

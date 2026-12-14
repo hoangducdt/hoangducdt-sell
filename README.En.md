@@ -62,6 +62,12 @@ English and 中文.
 - **Moving to a new machine**: Settings → General → Saved configs exports the whole config to a file
   `~/sell-config-<date>.json` (the AI API key never goes along; bar modules with commands only when "With commands"
   is chosen); when you import a file that has new commands, the shell lists each command and runs them only if you agree.
+- **Notifications & music**: a "Copy code" button when a notification has an OTP / 2FA code; keyboard control of the
+  notification history; pick the player when several MPRIS players exist, pin a preferred one; Arch news in the
+  System panel when updates are waiting; reminders before calendar events (default 10 minutes), with a button to open the meeting link.
+- **Windows & idle**: launcher `#` filters windows (`ws:2`, `app:firefox`), closes / floats / moves them to a workspace;
+  arrows at the screen edge when niri columns are off-screen; separate screen-off / sleep / lock timeouts on battery;
+  screen-share chip on the bar switches the cast source; fingerprint management in Settings.
 - **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
   Qt, niri, starship; your own colour templates for any app (`~/.config/hoangducdt/templates`, with examples for btop, fuzzel, Vesktop, fzf).
 
@@ -110,6 +116,8 @@ Optional groups (`scripts/install.sh --list groups`):
 | `voice` | speech to text in the AI tab (whisper.cpp running locally) |
 | `input` | Vietnamese input method fcitx5 + Lotus (AUR, needs paru) |
 | `look` | GTK / cursor themes shared with the shell |
+| `files` | file search in the launcher `@`: plocate (an index, fast; after installing run `sudo updatedb` and enable `plocate-updatedb.timer`) or fd |
+| `fingerprint` | unlock the screen with a fingerprint, enrol / delete fingers in Settings (fprintd, python-gobject) |
 
 Options of `scripts/install.sh`:
 
@@ -178,7 +186,7 @@ which were skipped and why.
 
 | Key | Action |
 | --- | --- |
-| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard, `*` recent files, `@` find files) |
+| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard, `:` emoji, `*` recent files, `@` find files, `#` open windows, `~` wallpapers, `?` web search, `!` quick translate) |
 | Mod+V | Clipboard history |
 | Mod+S | System panel (sound, network…) |
 | Mod+D | Dashboard |
@@ -214,6 +222,8 @@ qs -c hoangducdt ipc call lock lock                        # lock the screen
 qs -c hoangducdt ipc call lock edit                        # edit the lock / login screen widgets
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
+qs -c hoangducdt ipc call notifs activateLatest            # also: dismissLatest, copyCode (the newest notification)
+qs -c hoangducdt ipc call media nextPlayer                 # also: prevPlayer, pinPlayer (music players)
 qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # one argument; a list needs a leading space (qs splits an argument starting with [)
 ```
 
@@ -251,7 +261,7 @@ The shell reloads by itself when its files change. If you installed the `login` 
 
 `--uninstall` removes the `~/.config/quickshell/hoangducdt` link, every `include "sell-*.kdl"` line of
 `config.kdl` (backed up + validated) and the lines the shell added to `kitty.conf`, `gtk.css`,
-`config.fish`. It does **not** remove packages and keeps your data in `~/.config/hoangducdt` and
+`config.fish`, and deletes the colour-template files it made (not the ones you edited since). It does **not** remove packages and keeps your data in `~/.config/hoangducdt` and
 `~/.local/state/hoangducdt`. The rest, by hand if you want:
 
 ```sh
@@ -310,7 +320,7 @@ scripts/dev-nested.sh       # a nested niri in a window, with the shell inside
 Layout: `shell.qml` (root) · `modules/` (bar, dock, panels, settings, lock, widgets…) · `services/`
 (singletons: audio, network, niri, config…) · `components/` · `lib/` (pure logic, tested) ·
 `sddm/hoangducdt/` (login theme) · `scripts/` · `packages/`. Code map:
-[docs/architecture.md](docs/architecture.md); work in progress: [ROADMAP.md](ROADMAP.md). How to
+[docs/architecture.md](docs/architecture.En.md); work in progress: [ROADMAP.md](ROADMAP.En.md). How to
 contribute: [CONTRIBUTING.En.md](CONTRIBUTING.En.md). Questions:
 [Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions). Reporting a security issue: [SECURITY.En.md](SECURITY.En.md).
 

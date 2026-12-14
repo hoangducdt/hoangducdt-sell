@@ -234,9 +234,13 @@
 - [x] `5.88` Calendar reminders before timed events (10 minutes by default), a **Join meeting** button for Meet / Zoom / Teams / Jitsi / Webex (2026-12-14, not verified on a real machine) → `docs/5.88-calendar-reminders.md`
 - [x] `5.89` Launcher `#`: filters `ws:N` / `app:x`, Delete closes, Ctrl+F floats, Ctrl+number moves to a workspace, bulk-close the filtered windows (2026-12-14, not verified on a real machine) → `docs/5.89-launcher-window-actions.md`
 - [x] `5.90` Off-screen window hints: arrows at the screen edge while niri columns sit off screen (click = go to the nearest), outline of the shown stretch on the "Columns" map (2026-12-14, not verified on a real machine) → `docs/5.90-offscreen-hints.md`
+- [x] `5.91` The login screen draws the clock / calendar / text like the lock screen (every style, card, date, palette), Settings says when changes are not applied yet (2026-12-15, not verified with a real SDDM) → `docs/5.91-login-widgets-match-lock.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`
 - [x] `4.30.1` Fixes for audit round 6 — shell MEDIUM/LOW (git-guard, KDL, nested niri, Game HUD, mpvpaper…) (2026-12-10) → `docs/4.30.1-audit6-medium-low.md`
 - [x] `4.3` Pre-release audit (both repos, rules) — round 6 (2026-12-10) `NEEDS FIXES` → fixed in `4.30*`, dot `4.31*` (the R4 part too: 24 dot modules, real `--repair`) → `docs/4.3-pre-release-audit.md`
+- [x] `4.32` `HIGH` Audit round 7 fixes — shell + shared work (git-guard in cloud sessions, AI markdown filter, hidden-column arrow, lint) (2026-12-14: tests failing first) → `docs/4.32-audit7-fixes.En.md`
+- [x] `4.32.1` Audit round 7 fixes — shell MEDIUM/LOW (file search, OTP, presets, templates, fingerprint, Config.set, I18n strings…) (2026-12-14, not verified on a real machine) → `docs/4.32.1-audit7-medium-low.En.md`
+- [x] `4.3` Pre-release audit — round 7 (2026-12-14) `NEEDS FIXES` → fixed in `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3.1` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`

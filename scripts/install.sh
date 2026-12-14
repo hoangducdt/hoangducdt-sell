@@ -94,6 +94,9 @@ if [ "$MODE" = uninstall ]; then
         [ "$DRY" = 1 ] || bash "$repo/scripts/niri-cfg-write.sh" "$f" < "$tmp"
         rm -f "$tmp"
     done
+    # the colour templates' outputs (5.83): the ones still as the shell wrote them (audit 7 R4#F2)
+    say "$(t "Xoá các tệp template màu đã tạo (trừ tệp bạn đã sửa)")"
+    if [ "$DRY" = 1 ]; then echo "[dry-run] scripts/template-write.sh --prune"; else bash "$repo/scripts/template-write.sh" --prune || true; fi
     say "$(t "Bỏ các dòng shell đã thêm vào kitty, GTK, fish")"
     strip_lines kitty "$cfg/kitty/kitty.conf" '^include sell-theme\.conf$'
     strip_lines gtk3 "$cfg/gtk-3.0/gtk.css" '^@import url\("sell\.css"\);$'

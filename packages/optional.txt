@@ -23,3 +23,9 @@ fcitx5-lotus-bin
 ## look | Theme GTK / con trỏ dùng chung với shell
 adw-gtk-theme
 capitaine-cursors
+## files | Tìm tệp trong launcher (@): plocate (chỉ mục, nhanh) hoặc fd
+plocate
+fd
+## fingerprint | Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)
+fprintd
+python-gobject

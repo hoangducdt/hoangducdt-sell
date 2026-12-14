@@ -21,7 +21,7 @@
 
 ## 1. Core architecture & installation (Shell / Installer)
 
-- *(no open work — done: `docs/DONE.md`)*
+- *(done: `docs/DONE.md`)*
 
 ## 2. Niri & Wayland Session
 
@@ -29,7 +29,7 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90` (`5.76`–`5.90` not yet verified on a real machine), verified on the real machine 2026-12-09/10)*
+- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91` (`5.76`–`5.91` not yet verified on a real machine), verified on the real machine 2026-12-09/10)*
 
 ## 4. Optimization & pre-release verification
 

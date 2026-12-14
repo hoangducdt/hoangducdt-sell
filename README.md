@@ -56,6 +56,12 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
 - **Chuyển máy**: Cài đặt → Chung → Cấu hình đã lưu xuất toàn bộ cấu hình ra một tệp `~/sell-config-<ngày>.json`
   (API key AI không bao giờ đi kèm; mô-đun bar có lệnh chỉ khi chọn "Kèm lệnh"); nhập tệp có lệnh mới thì shell
   hiện từng lệnh và chỉ chạy khi bạn đồng ý.
+- **Thông báo & nhạc**: nút "Chép mã" khi thông báo có mã OTP / 2FA; điều khiển lịch sử thông báo bằng
+  bàn phím; chọn trình phát khi có nhiều trình MPRIS, ghim trình ưu tiên; tin Arch mới trong Bảng hệ thống
+  khi có gói chờ cập nhật; nhắc trước sự kiện lịch (mặc định 10 phút), có nút mở link họp.
+- **Cửa sổ & rảnh**: launcher `#` lọc cửa sổ (`ws:2`, `app:firefox`), đóng / thả nổi / chuyển workspace;
+  mũi tên ở mép màn khi còn cột niri ngoài màn; mốc tắt màn / ngủ / khoá riêng khi chạy pin; chia sẻ màn
+  hình đổi nguồn ngay từ chip trên bar; quản lý vân tay trong Cài đặt.
 - **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
   starship; template màu của bạn cho app bất kỳ (`~/.config/hoangducdt/templates`, có mẫu btop, fuzzel, Vesktop, fzf).
 
@@ -102,6 +108,8 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | `voice` | nói thành chữ trong tab AI (whisper.cpp chạy trên máy) |
 | `input` | bộ gõ tiếng Việt fcitx5 + Lotus (AUR, cần paru) |
 | `look` | theme GTK / con trỏ dùng chung với shell |
+| `files` | tìm tệp trong launcher `@`: plocate (chỉ mục, nhanh; sau khi cài chạy `sudo updatedb` và bật `plocate-updatedb.timer`) hoặc fd |
+| `fingerprint` | mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd, python-gobject) |
 
 Tuỳ chọn của `scripts/install.sh`:
 
@@ -167,7 +175,7 @@ bỏ qua và vì sao.
 
 | Phím | Việc |
 | --- | --- |
-| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard, `*` tệp gần đây, `@` tìm tệp) |
+| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard, `:` emoji, `*` tệp gần đây, `@` tìm tệp, `#` cửa sổ đang mở, `~` hình nền, `?` tìm web, `!` dịch nhanh) |
 | Mod+V | Lịch sử clipboard |
 | Mod+S | Bảng hệ thống (âm thanh, mạng…) |
 | Mod+D | Dashboard |
@@ -203,6 +211,8 @@ qs -c hoangducdt ipc call lock lock                        # khoá màn hình
 qs -c hoangducdt ipc call lock edit                        # chỉnh widget màn khoá / đăng nhập
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
+qs -c hoangducdt ipc call notifs activateLatest            # cũng: dismissLatest, copyCode (thông báo mới nhất)
+qs -c hoangducdt ipc call media nextPlayer                 # cũng: prevPlayer, pinPlayer (trình phát nhạc)
 qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # JSON một đối số; danh sách cần dấu cách đầu (qs tách đối số bắt đầu bằng [)
 ```
 
@@ -240,7 +250,7 @@ Shell tự nạp lại khi file thay đổi. Nếu đã cài nhóm `login`, ch�
 
 `--uninstall` bỏ symlink `~/.config/quickshell/hoangducdt`, mọi dòng `include "sell-*.kdl"` trong
 `config.kdl` (sao lưu + kiểm tra hợp lệ) và các dòng shell đã thêm vào `kitty.conf`, `gtk.css`,
-`config.fish`. Nó **không** gỡ gói và giữ nguyên dữ liệu ở `~/.config/hoangducdt`,
+`config.fish`, và xoá các tệp template màu đã tạo (trừ tệp bạn đã sửa sau đó). Nó **không** gỡ gói và giữ nguyên dữ liệu ở `~/.config/hoangducdt`,
 `~/.local/state/hoangducdt`. Phần còn lại làm tay nếu muốn:
 
 ```sh

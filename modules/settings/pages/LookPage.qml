@@ -117,7 +117,7 @@ ColumnLayout {
                 icon: "format_size"; title: I18n.tr("Cỡ font giao diện")
                 ValueSlider { from: 8; to: 16; stepSize: 0.5; decimals: 1; value: SysLook.font("font-name").size; onMoved: v => SysLook.setFont("font-name", SysLook.font("font-name").family, v) }
             }
-            StyledText { text: "Font monospace (terminal, code)"; font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+            StyledText { text: I18n.tr("Phông chữ đơn cách (terminal, code)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             FontPicker { mono: true; allowSystem: false; value: SysLook.font("monospace-font-name").family; onPicked: f => SysLook.setFont("monospace-font-name", f, SysLook.font("monospace-font-name").size) }
             SettingRow {
                 icon: "format_size"; title: I18n.tr("Cỡ font monospace")

@@ -234,9 +234,13 @@
 - [x] `5.88` 日历在有具体时间的事件之前提醒（默认 10 分钟），为 Meet / Zoom / Teams / Jitsi / Webex 提供**加入会议**按钮（2026-12-14，未在真机验证）→ `docs/5.88-calendar-reminders.md`
 - [x] `5.89` 启动器 `#`：过滤 `ws:N` / `app:x`，Delete 关闭，Ctrl+F 浮动，Ctrl+数字移到工作区，批量关闭被过滤出的窗口（2026-12-14，未在真机验证）→ `docs/5.89-launcher-window-actions.md`
 - [x] `5.90` 屏外窗口提示：仍有 niri 列在屏幕外时在屏幕边缘显示箭头（点击 = 前往最近的一列），“列”图上框出当前显示的范围（2026-12-14，未在真机验证）→ `docs/5.90-offscreen-hints.md`
+- [x] `5.91` 登录界面按锁屏的方式绘制时钟 / 日历 / 文字（所有样式、卡片、日期、配色），设置会提示尚未应用的更改（2026-12-15，尚未在真实 SDDM 上验证）→ `docs/5.91-login-widgets-match-lock.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`
 - [x] `4.30.1` 第 6 轮审计修复 — shell MEDIUM/LOW（git-guard、KDL、嵌套 niri、Game HUD、mpvpaper…）（2026-12-10）→ `docs/4.30.1-audit6-medium-low.md`
 - [x] `4.3` 发布前审计（两个仓库，规则）——第 6 轮（2026-12-10）`NEEDS FIXES` → 在 `4.30*`、dot `4.31*` 中修复（包括 R4 部分：24 个 dot 模块、真实 `--repair`）→ `docs/4.3-pre-release-audit.md`
+- [x] `4.32` `HIGH` 第 7 轮审计修复——shell + 共同工作（云端会话中的 git-guard、AI markdown 过滤、隐藏列箭头、lint）（2026-12-14：测试先失败）→ `docs/4.32-audit7-fixes.Zh.md`
+- [x] `4.32.1` 第 7 轮审计修复——shell MEDIUM/LOW（文件搜索、OTP、预设、模板、指纹、Config.set、I18n 字符串…）（2026-12-14，未在真机验证）→ `docs/4.32.1-audit7-medium-low.Zh.md`
+- [x] `4.3` 发布前审计——第 7 轮（2026-12-14）`NEEDS FIXES` → 在 `4.32*`、dot `4.33` 中修复 → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3.1` 第 5 轮审计（在 dot `4.15` + `4.21` + `4.20` 之后；包括社区这一批：dot `4.18`–`4.21`，shell `4.24`）（历史已重置，`v1.0.0`，2026-12-06）→ `docs/4.3.1-audit5-and-history-reset.md`

@@ -57,9 +57,9 @@ forget). CI runs all of the above on every pull request.
    (kitty, GTK, fish, starship, Claude Code). Both back up to `~/.local/state/hoangducdt/*-backups`
    and keep symlinks.
 6. **Structural changes** (a new folder, a main data flow, a new service): update the two diagrams in
-   [docs/architecture.md](docs/architecture.md) in the same commit.
-7. **One item per task**: add an item to [ROADMAP.md](ROADMAP.md) and a `docs/X.Y-name.md` file from
-   [docs/_TEMPLATE.md](docs/_TEMPLATE.md) (about 120 lines at most; split into sub-items when larger).
+   [docs/architecture.md](docs/architecture.En.md) in the same commit.
+7. **One item per task**: add an item to [ROADMAP.md](ROADMAP.En.md) and a `docs/X.Y-name.md` file from
+   [docs/_TEMPLATE.md](docs/_TEMPLATE.En.md) (about 120 lines at most; split into sub-items when larger).
    When done, log the notes in that file and tick `[x]`.
 8. Quickshell 0.3.2: `component X:` inside a `PanelWindow` root file does not work (use a separate
    file); a `Repeater` inside a `Singleton` creates nothing (use `Instantiator`); `set`/`unset` cannot

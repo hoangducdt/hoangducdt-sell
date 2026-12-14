@@ -8,6 +8,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../lib/lock.js" as LK
+import "../../lib/fprint.js" as F
 import "../../lib/logind.js" as G
 import "../../lib/proc.js" as Proc
 
@@ -99,7 +100,7 @@ Scope {
         // asks for an answer — if a changed stack did, give up instead of hanging
         onPamMessage: if (responseRequired) root.fpEvent("error")
         onCompleted: result => {
-            if (result === PamResult.Success) { root.reset(); ShellState.locked = false; return; }
+            if (result === PamResult.Success) { if (pam.active) pam.abort(); root.reset(); ShellState.locked = false; return; }
             root.fpEvent("nomatch");
         }
         onError: root.fpEvent("error")   // timeout, device busy / gone, PAM file missing
@@ -108,7 +109,7 @@ Scope {
     Process {
         id: fpList
         command: Proc.run(["fprintd-list", Paths.user])
-        stdout: StdioCollector { onStreamFinished: { root.fpEnrolled = LK.fprintEnrolled(text); if (ShellState.locked) root.fpEvent("lock"); } }
+        stdout: StdioCollector { onStreamFinished: { root.fpEnrolled = F.parseList(text).fingers.length > 0; if (ShellState.locked) root.fpEvent("lock"); } }
     }
     // after resume the reader needs a moment before it can be claimed again
     Timer { id: fpWake; interval: 1500; onTriggered: if (ShellState.locked) root.fpEvent("wake") }

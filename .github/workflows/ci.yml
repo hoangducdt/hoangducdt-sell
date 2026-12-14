@@ -15,8 +15,10 @@ jobs:
     steps:
       - name: Tools
         # (niri, ffmpeg: the KDL / niri validate and Plymouth frame tests are skipped without them — audit 3 R3#13)
-        run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which niri ffmpeg jq diffutils gcc vulkan-headers
+        run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which niri ffmpeg jq diffutils gcc vulkan-headers fd plocate
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0   # (tests/repo-identity reads the whole history of HEAD, not only its tip — audit 7 R2#L5)
       - name: Git may read the checkout
         # (root in the container, the files the runner's: git refuses a "dubious" repository and the
         # tests that list files with git ls-files / git grep fail)
@@ -27,6 +29,22 @@ jobs:
         run: scripts/lint.sh
       - name: Shellcheck (errors)
         run: shellcheck -S error scripts/*.sh
+  identity:
+    # Every commit a pull request / push to main brings: the person's GitHub noreply identity, no Claude
+    # trailer, no signature GitHub cannot tie to the account (the cloud machine's key). The server-side
+    # layer: a session opened on the folder holding both repos loads neither repo's hooks (audit 7 R2#H1).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Commit identity and signatures
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: |
+          case "$RANGE" in 0000000000000000000000000000000000000000..*|..*) echo "no range to check"; exit 0;; esac
+          node scripts/git-guard.js ci "$RANGE"
   markdown:
     runs-on: ubuntu-latest
     steps:

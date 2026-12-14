@@ -234,9 +234,13 @@
 - [x] `5.88` Lịch nhắc trước sự kiện có giờ (mặc định 10 phút), nút **Mở link họp** cho Meet / Zoom / Teams / Jitsi / Webex (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.88-calendar-reminders.md`
 - [x] `5.89` Launcher `#`: lọc `ws:N` / `app:x`, Delete đóng, Ctrl+F nổi, Ctrl+số chuyển workspace, đóng hàng loạt cửa sổ đang lọc (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.89-launcher-window-actions.md`
 - [x] `5.90` Chỉ báo cửa sổ khuất: mũi tên ở mép màn khi còn cột niri ngoài màn (bấm = tới cột gần nhất), viền vùng đang hiện trên bản đồ "Cột" (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.90-offscreen-hints.md`
+- [x] `5.91` Màn đăng nhập vẽ đồng hồ / lịch / chữ giống màn khoá (mọi kiểu, nền thẻ, ngày, bảng màu), Cài đặt báo thay đổi chưa áp dụng (2026-12-15, chưa kiểm chứng với SDDM thật) → `docs/5.91-login-widgets-match-lock.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`
 - [x] `4.30.1` Sửa lỗi audit lần 6 — shell MEDIUM/LOW (git-guard, KDL, niri lồng, Game HUD, mpvpaper…) (2026-12-10) → `docs/4.30.1-audit6-medium-low.md`
 - [x] `4.3` Audit trước release (cả hai repo, quy tắc) — lần 6 (2026-12-10) `NEEDS FIXES` → sửa ở `4.30*`, dot `4.31*` (cả phần R4: 24 module dot, `--repair` thật) → `docs/4.3-pre-release-audit.md` (nhật ký các đợt: `docs/4.3.2-audit-log.md`)
+- [x] `4.32` `HIGH` Sửa lỗi audit lần 7 — shell + việc chung (git-guard ở phiên đám mây, lọc markdown AI, mũi tên cột khuất, lint) (2026-12-14: test fail trước) → `docs/4.32-audit7-fixes.md`
+- [x] `4.32.1` Sửa lỗi audit lần 7 — shell MEDIUM/LOW (tìm tệp, OTP, preset, template, vân tay, Config.set, chuỗi I18n…) (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/4.32.1-audit7-medium-low.md`
+- [x] `4.3` Audit trước release — lần 7 (2026-12-14) `NEEDS FIXES` → sửa ở `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.md`
 - [x] `4.3.1` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`; gồm cả đợt cộng đồng: dot `4.18`–`4.21`, shell `4.24`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`

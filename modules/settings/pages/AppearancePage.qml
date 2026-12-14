@@ -246,6 +246,9 @@ ColumnLayout {
                 description: (Templates.files.length ? I18n.tr("%1 template trong ~/.config/hoangducdt/templates").arg(Templates.files.length)
                                                      : I18n.tr("Tệp trong ~/.config/hoangducdt/templates, dòng đầu \"sell-output: <đường ra>\", màu dạng {{m3primary}}"))
                     + (Templates.problems.length ? "\n" + Templates.problems.join("\n") : "")
+                    // (what the examples write at once and the step each one still needs; what goes away
+                    // again — audit 7 R4#F2)
+                    + "\n" + I18n.tr("Mẫu có sẵn ghi ngay: btop (chọn theme “sell” trong Options), fuzzel (thêm include=~/.config/fuzzel/sell-colors.ini vào fuzzel.ini), Vesktop (bật theme “sell”), fzf (~/.config/fish/conf.d/sell-fzf.fish, fish tự dùng). Tắt mục này hoặc xoá template: tệp đã tạo bị xoá, trừ tệp bạn đã sửa.")
                 Chip { text: I18n.tr("Thêm mẫu có sẵn"); icon: "library_add"; onClicked: Templates.addExamples() }
                 Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: Templates.openDir() }
             }

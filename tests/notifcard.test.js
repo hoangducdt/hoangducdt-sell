@@ -39,3 +39,11 @@ test("inline reply: advertised, shown only when offered, keeps the popup, not lo
     assert.doesNotMatch(card, /console\.(log|info|warn)/);
     assert.match(rd("modules/notifications/Toasts.qml"), /WlrLayershell\.keyboardFocus: Notifs\.toasts\.some\(n => n\.hasInlineReply\) \? WlrKeyboardFocus\.OnDemand : WlrKeyboardFocus\.None/);
 });
+
+// audit 7 R1#L7: Shift+Delete in the history cleared everything at once — it now asks for a second press
+test("notification history: Shift+Delete clears only when pressed again within a few seconds", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "modules/syspanel/NotificationHistory.qml"), "utf8");
+    assert.doesNotMatch(src, /sequence: "Shift\+Delete"; onActivated: Notifs\.clear\(\)/);
+    assert.match(src, /sequence: "Shift\+Delete"; onActivated: \{ if \(histRoot\.clearArmed\) \{ histRoot\.clearArmed = false; Notifs\.clear\(\); \} else histRoot\.clearArmed = true; \}/);
+    assert.match(src, /Nhấn Shift\+Delete lần nữa để xoá hết/);
+});

@@ -57,6 +57,10 @@ stage)
     mkdir -p -- "$(dirname "$dir")"
     cp -r -- "$SRC" "$dir"
     printf '%s' "$conf" > "$dir/theme.conf.user"
+    # the shell's logic the greeter shares (it can't read lib/): the LCD clock's segment geometry
+    # (LcdClock.qml) and the date formats / names (Main.qml)
+    cp -- "$SRC/../../lib/segments.js" "$dir/segments.js"
+    cp -- "$SRC/../../lib/datefmt.js" "$dir/datefmt.js"
     if [ -n "$bg" ]; then
         [ -f "$bg" ] || die "background not found: $bg"
         case "$name" in background.[A-Za-z0-9]*) ;; *) die "bad background name: $name" ;; esac
@@ -140,6 +144,10 @@ status)
         printf 'file\t%s\n' "$f"; cat -- "$f"; echo
     done
     [ -f "$THEMES_DIR/$THEME/Main.qml" ] && printf 'flag\tinstalled\n'
+    # the settings the installed theme was applied with (Settings → Login: "not applied yet")
+    if [ -f "$THEMES_DIR/$THEME/theme.conf.user" ] && [ -r "$THEMES_DIR/$THEME/theme.conf.user" ]; then
+        printf 'installedconf\n'; cat -- "$THEMES_DIR/$THEME/theme.conf.user"; echo
+    fi
     [ -d /usr/lib/qt6/qml/QtQuick/VirtualKeyboard ] && printf 'flag\tvkb\n'
     true
     ;;

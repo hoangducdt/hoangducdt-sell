@@ -42,7 +42,7 @@ ColumnLayout {
         selIndex = Math.max(0, navIds.indexOf(sel));
     }
     onNavIdsChanged: if (sel !== null && navIds.indexOf(sel) < 0) nav("")
-    onVisibleChanged: sel = null
+    onVisibleChanged: { sel = null; clearArmed = false; }
     function selGroup(): var { return groups.find(g => g.items.some(it => it.id === sel)) ?? null; }
     Shortcut { enabled: histRoot.keys; sequence: "Down"; onActivated: histRoot.nav("down") }
     Shortcut { enabled: histRoot.keys; sequence: "Up"; onActivated: histRoot.nav("up") }
@@ -50,7 +50,11 @@ ColumnLayout {
     Shortcut { enabled: histRoot.keys; sequence: "End"; onActivated: histRoot.nav("end") }
     Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequences: ["Return", "Enter"]; onActivated: Notifs.activate(histRoot.sel) }
     Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequence: "Delete"; onActivated: Notifs.removeHistory(histRoot.sel) }
-    Shortcut { enabled: histRoot.keys; sequence: "Shift+Delete"; onActivated: Notifs.clear() }
+    // clearing everything asks for a second press (it can't be undone)
+    property bool clearArmed: false
+    onClearArmedChanged: if (clearArmed) disarm.restart()
+    Timer { id: disarm; interval: 3000; onTriggered: histRoot.clearArmed = false }
+    Shortcut { enabled: histRoot.keys; sequence: "Shift+Delete"; onActivated: { if (histRoot.clearArmed) { histRoot.clearArmed = false; Notifs.clear(); } else histRoot.clearArmed = true; } }
     Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequence: "C"; onActivated: Notifs.copyCode(histRoot.sel) }
     Shortcut {
         enabled: histRoot.keys && histRoot.sel !== null; sequence: "Space"
@@ -59,9 +63,10 @@ ColumnLayout {
     StyledText {
         visible: histRoot.keys
         Layout.fillWidth: true
-        text: I18n.tr("↑ ↓ chọn · Enter mở · Delete xoá · C chép mã · Space mở nhóm")
+        text: histRoot.clearArmed ? I18n.tr("Nhấn Shift+Delete lần nữa để xoá hết")
+            : I18n.tr("↑ ↓ chọn · Enter mở · Delete xoá · C chép mã · Space mở nhóm")
         size: "small"
-        color: Theme.colors.m3outline
+        color: histRoot.clearArmed ? Theme.colors.m3error : Theme.colors.m3outline
         elide: Text.ElideRight
     }
 

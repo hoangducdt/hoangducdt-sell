@@ -29,7 +29,8 @@ Singleton {
     // one search at a time; a term typed meanwhile runs right after (the newest only)
     property bool pending: false
     function start(): void {
-        if (proc.running) { pending = true; return; }
+        // (a search still running is for an older term: stopped, the newest one runs once it ends)
+        if (proc.running) { pending = true; proc.running = false; return; }
         proc.ranFor = term;
         proc.command = F.argv(Paths.home, term, limit * 3);
         proc.running = true;

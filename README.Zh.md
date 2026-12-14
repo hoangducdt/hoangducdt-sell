@@ -50,6 +50,8 @@
 - **精简**：设置 → 通用 → 功能 可整体关闭 AI 助手、仪表板、快捷工具、快捷键一览（关闭的部分不会被创建，
   不占内存）；bar 模块、小组件、dock、OSD…本来就可以逐项开关。
 - **换机器**：设置 → 通用 → 已保存的配置 可把全部配置导出为一个文件 `~/sell-config-<日期>.json`（AI 的 API key 永远不会随附；带命令的 bar 模块只有在选择“包含命令”时才随附）；导入含有新命令的文件时，外壳会逐条列出命令，只有你同意才会运行。
+- **通知与音乐**：通知含 OTP / 2FA 验证码时显示“复制验证码”按钮；用键盘操作通知历史；有多个 MPRIS 播放器时可选择播放器并固定首选；有待更新软件包时在系统面板显示 Arch 新闻；日历事件前提醒（默认 10 分钟），带打开会议链接的按钮。
+- **窗口与空闲**：启动器 `#` 过滤窗口（`ws:2`、`app:firefox`），可关闭 / 浮动 / 移到其他工作区；niri 列在屏幕外时在屏幕边缘显示箭头；使用电池时单独设置关屏 / 睡眠 / 锁屏时间；可在栏上的屏幕共享标签切换来源；在设置中管理指纹。
 - **配色**：取自壁纸（matugen）、预设调色板或自选；导出到 kitty、GTK、Qt、niri、starship；也可为任意应用编写自己的配色模板（`~/.config/hoangducdt/templates`，附 btop、fuzzel、Vesktop、fzf 示例）。
 
 ## 系统要求
@@ -95,6 +97,8 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `voice` | AI 标签页中的语音转文字（本机运行 whisper.cpp） |
 | `input` | 越南语输入法 fcitx5 + Lotus（AUR，需要 paru） |
 | `look` | 与外壳共用的 GTK / 光标主题 |
+| `files` | 启动器 `@` 中的文件搜索：plocate（索引，快速；安装后运行 `sudo updatedb` 并启用 `plocate-updatedb.timer`）或 fd |
+| `fingerprint` | 用指纹解锁屏幕，在设置中录入 / 删除手指（fprintd、python-gobject） |
 
 `scripts/install.sh` 的选项：
 
@@ -157,7 +161,7 @@ hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/h
 
 | 按键 | 作用 |
 | --- | --- |
-| Mod+Space | 启动器（`=` 计算器，`>` 命令，`;` 剪贴板，`*` 最近文件，`@` 查找文件） |
+| Mod+Space | 启动器（`=` 计算器，`>` 命令，`;` 剪贴板，`:` 表情，`*` 最近文件，`@` 查找文件，`#` 已打开的窗口，`~` 壁纸，`?` 网页搜索，`!` 快速翻译） |
 | Mod+V | 剪贴板历史 |
 | Mod+S | 系统面板（声音、网络…） |
 | Mod+D | 仪表盘 |
@@ -192,6 +196,8 @@ qs -c hoangducdt ipc call lock lock                        # 锁屏
 qs -c hoangducdt ipc call lock edit                        # 编辑锁屏 / 登录界面的小组件
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
+qs -c hoangducdt ipc call notifs activateLatest            # 还有：dismissLatest、copyCode（最新一条通知）
+qs -c hoangducdt ipc call media nextPlayer                 # 还有：prevPlayer、pinPlayer（音乐播放器）
 qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # 一个参数；列表需前导空格（qs 会拆分以 [ 开头的参数）
 ```
 
@@ -227,7 +233,7 @@ git -C ~/.local/share/hoangducdt-sell pull --ff-only
 ```
 
 `--uninstall` 会删除链接 `~/.config/quickshell/hoangducdt`、`config.kdl` 中所有 `include "sell-*.kdl"` 行
-（带备份 + 校验），以及外壳添加到 `kitty.conf`、`gtk.css`、`config.fish` 的行。它**不会**卸载软件包，并保留
+（带备份 + 校验），以及外壳添加到 `kitty.conf`、`gtk.css`、`config.fish` 的行，并删除颜色模板生成的文件（之后被您修改过的除外）。它**不会**卸载软件包，并保留
 `~/.config/hoangducdt`、`~/.local/state/hoangducdt` 中的数据。其余部分如有需要请手动处理：
 
 ```sh
@@ -278,7 +284,7 @@ scripts/dev-nested.sh       # 在窗口中运行嵌套的 niri，外壳在其中
 
 结构：`shell.qml`（根）· `modules/`（状态栏、程序坞、面板、设置、锁屏、小组件…）· `services/`（单例：音频、
 网络、niri、配置…）· `components/` · `lib/`（纯逻辑，有测试）· `sddm/hoangducdt/`（登录主题）· `scripts/` ·
-`packages/`。代码地图：[docs/architecture.md](docs/architecture.md)；进行中的工作：[ROADMAP.md](ROADMAP.md)。
+`packages/`。代码地图：[docs/architecture.md](docs/architecture.Zh.md)；进行中的工作：[ROADMAP.md](ROADMAP.Zh.md)。
 如何贡献：[CONTRIBUTING.Zh.md](CONTRIBUTING.Zh.md)。提问：
 [Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions)。报告安全问题：[SECURITY.Zh.md](SECURITY.Zh.md)。
 

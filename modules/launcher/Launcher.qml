@@ -79,10 +79,10 @@ DrawerWindow {
             { title: I18n.tr("Bảng phím tắt"), subtitle: I18n.tr("Xem mọi phím tắt, có tìm kiếm (Mod+/)"), icon: "keyboard", run: () => ShellState.toggle("cheatsheet", "") },
             { title: I18n.tr("Menu nguồn"), subtitle: I18n.tr("Tắt máy, khởi động lại, ngủ, đăng xuất"), icon: "power_settings_new", run: () => ShellState.toggle("session", "") },
             { title: I18n.tr("Bảng hệ thống"), subtitle: I18n.tr("Âm lượng, độ sáng, wifi, bluetooth"), icon: "tune", run: () => ShellState.openSyspanel("main") },
-            { title: "Reload shell", subtitle: I18n.tr("Nạp lại cấu hình"), icon: "refresh", run: () => Quickshell.reload(false) }
+            { title: I18n.tr("Nạp lại shell"), subtitle: I18n.tr("Nạp lại cấu hình"), icon: "refresh", run: () => Quickshell.reload(false) }
         ];
         for (const s of Styles.names())
-            list.push({ title: "Style: " + s, subtitle: s === Theme.styleName ? I18n.tr("Đang dùng") : I18n.tr("Đổi kiểu giao diện"), icon: "palette",
+            list.push({ title: I18n.tr("Kiểu giao diện: ") + s, subtitle: s === Theme.styleName ? I18n.tr("Đang dùng") : I18n.tr("Đổi kiểu giao diện"), icon: "palette",
                         run: () => Config.set("appearance.style", s) });
         for (const f of ["default", "classic", "stacked", "badge"])
             list.push({ title: I18n.tr("Đồng hồ: ") + f, subtitle: I18n.tr("Kiểu đồng hồ trên bar"), icon: "schedule",
@@ -92,13 +92,13 @@ DrawerWindow {
         if (Screenshot.canOcr)
             list.push({ title: I18n.tr("Nhận dạng chữ trên màn hình (OCR)"), subtitle: I18n.tr("Chọn vùng → copy chữ (tesseract)"), icon: "document_scanner", run: () => Screenshot.later("ocr") });
         list.push({ title: I18n.tr("Chat với AI"), subtitle: I18n.tr("Mở trợ lý AI"), icon: "smart_toy", run: () => ShellState.toggle("ai", "") });
-        list.push({ title: "Settings", subtitle: I18n.tr("Cài đặt shell và hệ thống"), icon: "settings", run: () => ShellState.settingsOpen = true });
+        list.push({ title: I18n.tr("Cài đặt"), subtitle: I18n.tr("Cài đặt shell và hệ thống"), icon: "settings", run: () => ShellState.settingsOpen = true });
         list.push({ title: I18n.tr("Tạo mã QR / mã vạch"), subtitle: I18n.tr("QR, Code 128, EAN-13, Data Matrix, PDF417 (zint)"), icon: "qr_code_2",
                     run: () => { ShellState.quickTab = 5; ShellState.toggle("quickactions", ""); } });
         list.push({ title: I18n.tr("Công cụ nhanh"), subtitle: I18n.tr("Máy tính, ghi chú, hẹn giờ, tài nguyên, vẽ"), icon: "construction", run: () => ShellState.toggle("quickactions", "") });
-        list.push({ title: "Dashboard", subtitle: I18n.tr("Media, hiệu năng, thời tiết, lịch"), icon: "dashboard", run: () => ShellState.toggle("dashboard", "") });
+        list.push({ title: I18n.tr("Dashboard"), subtitle: I18n.tr("Media, hiệu năng, thời tiết, lịch"), icon: "dashboard", run: () => ShellState.toggle("dashboard", "") });
         for (const f of ["pills", "sliding", "numbers", "dots", "pacman", "morph", "trace", "columns"])
-            list.push({ title: "Workspace: " + f, subtitle: I18n.tr("Kiểu hiển thị workspace"), icon: "view_week",
+            list.push({ title: I18n.tr("Workspace: ") + f, subtitle: I18n.tr("Kiểu hiển thị workspace"), icon: "view_week",
                         run: () => Config.set("bar.workspaces.face", f) });
         return list.concat(paletteRows);
     }
@@ -168,7 +168,7 @@ DrawerWindow {
         if (mode === "find") {
             // files anywhere in home (5.80): plocate / fd, searched while typing (services/FileSearch)
             if (FileSearch.missing)
-                return [{ title: I18n.tr("Cần plocate hoặc fd để tìm tệp"), subtitle: I18n.tr("sudo pacman -S plocate fd · plocate cần bật plocate-updatedb.timer"), icon: "search_off", keep: true, run: () => {} }];
+                return [{ title: I18n.tr("Cần plocate hoặc fd để tìm tệp"), subtitle: I18n.tr("sudo pacman -S plocate fd · rồi sudo updatedb và bật plocate-updatedb.timer"), icon: "search_off", keep: true, run: () => {} }];
             if (term.trim().length < 2)
                 return [{ title: I18n.tr("Gõ ít nhất 2 ký tự tên tệp hoặc thư mục"), subtitle: I18n.tr("Tìm trong thư mục nhà, bỏ qua thư mục ẩn (gõ . đầu để tìm cả thư mục ẩn)"), icon: "search", keep: true, run: () => {} }];
             if (FileSearch.shown !== term.trim())
@@ -223,6 +223,11 @@ DrawerWindow {
         ShellState.close();
     }
     property bool closeAllArmed: false   // the "close every filtered window" row asks for a second Enter
+    // a key of "#" mode → lib/launcher.js windowKey (Delete closes only with the cursor at the end)
+    function windowKeyOf(key: int, ctrl: bool): var {
+        const name = key === Qt.Key_Delete ? "Delete" : key === Qt.Key_F ? "F" : (key >= Qt.Key_1 && key <= Qt.Key_9 ? String(key - Qt.Key_0) : "");
+        return L.windowKey(name, ctrl, search.field.cursorPosition === search.text.length);
+    }
     function windowAct(kind: string, n: int): void {
         const id = results[sel]?.windowId;
         const argv = id === undefined ? null : L.windowArgv(kind, id, n);
@@ -343,9 +348,8 @@ DrawerWindow {
                         else if (r?.clip) Clipboard.remove(r.clip);
                         e.accepted = true;
                     }
-                    else if (win.mode === "windows" && e.key === Qt.Key_Delete) { win.windowAct("close", 0); e.accepted = true; }
-                    else if (win.mode === "windows" && e.key === Qt.Key_F && ctrl) { win.windowAct("float", 0); e.accepted = true; }
-                    else if (win.mode === "windows" && ctrl && e.key >= Qt.Key_1 && e.key <= Qt.Key_9) { win.windowAct("ws", e.key - Qt.Key_0); e.accepted = true; }
+                    // (lib/launcher.js windowKey: Delete closes only with the cursor at the end)
+                    else if (win.mode === "windows" && win.windowKeyOf(e.key, ctrl)) { const k = win.windowKeyOf(e.key, ctrl); win.windowAct(k.act, k.n); e.accepted = true; }
                     else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
                         const r = win.results[win.sel];
                         if (r?.pin) Clipboard.unpin(r.pin.text);

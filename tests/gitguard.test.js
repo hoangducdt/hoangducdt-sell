@@ -455,3 +455,97 @@ test("forbidden: a Claude signature in a body handed over by @file, --input, --n
         assert.equal(G.forbidden(`gh api repos/o/r/issues -F title=x -F body=@/nonexistent`), "");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// audit 7 R2#M1 / R2#H4: ways around the first layer that it did not see
+test("PreToolUse: --no-verify cut short, -n in a cluster, a $var git, include.path by -c, worktree config, find -delete, send-pack, gh api author (audit 7)", () => {
+    for (const c of ["git commit --no-verif -m x", "git commit --no-veri -m x", "git push --no-ver", "git commit -nm x", "git commit -an -m x",
+        "git commit -nothing", "g=git; $g commit --no-verify -m x", "g=git; ${g} commit -n -m x", "git -c include.path=/tmp/x commit -m x",
+        "git -c includeIf.gitdir:/w/.path=/tmp/x commit -m x", "git config extensions.worktreeConfig true",
+        "printf '[core]\\n\\thooksPath=/dev/null\\n' >> .git/config.worktree", "find .githooks -delete", "find .githooks/ -type f -exec rm {} +",
+        "git send-pack ../r.git HEAD:refs/heads/x", "git http-push https://h/r.git main",
+        "gh api repos/o/r/contents/f -X PUT -f message=x -f content=eA== -f author[name]=Claude -f author[email]=noreply@anthropic.com",
+        "gh api repos/o/r/git/commits -f message=x -f tree=t -F committer[name]=C"])
+        assert.notEqual(G.forbidden(c), "", c);
+    for (const c of ["git commit -m 'fix -n flag parsing' -q", "git commit -m -n", "git commit -uno -m x", "git commit -S -m x",
+        "git commit -F msg -q", "git commit --amend --no-edit", "find . -name '*.log' -delete", "git config --get extensions.worktreeConfig",
+        "gh api repos/o/r/commits/abc --jq .commit.author", "git push -u origin main"])
+        assert.equal(G.forbidden(c), "", c);
+    assert.ok(G.skipsHooks(["-nm", "x"]) && G.skipsHooks(["-q", "-n"]) && !G.skipsHooks(["-m", "-n"]) && !G.skipsHooks(["-mn"]) && !G.skipsHooks(["-uno"]));
+});
+
+test("pretool: a folder the line clones / inits is judged by the global identity, not skipped (audit 7 R2#H4)", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "gg-home-")), cfg = path.join(home, "gitconfig");
+    const saved = process.env.GIT_CONFIG_GLOBAL;
+    try {
+        fs.writeFileSync(cfg, `[user]\n\tname = ${CLAUDE[0]}\n\temail = ${CLAUDE[1]}\n`);
+        process.env.GIT_CONFIG_GLOBAL = cfg;
+        const id = G.identity(path.join(home, "not-yet"));
+        assert.ok(id.global && G.isPlaceholder(id.name, id.email), JSON.stringify(id));
+        const why = G.verdict(`git clone -q /srv/r.git ${home}/c1 && cd ${home}/c1 && git commit -qm x && git push`, G.identity, home);
+        assert.match(why, /toàn cục/);
+        // an unresolved $VAR is still left to git's own hooks
+        assert.ok(G.identity("$R").unknown);
+        fs.writeFileSync(cfg, "[user]\n\tname = Real\n\temail = 1+real@users.noreply.github.com\n");
+        assert.equal(G.verdict(`git init -q ${home}/c2 && cd ${home}/c2 && git commit -q --allow-empty -m x`, G.identity, home), "");
+    } finally {
+        if (saved === undefined) delete process.env.GIT_CONFIG_GLOBAL; else process.env.GIT_CONFIG_GLOBAL = saved;
+        fs.rmSync(home, { recursive: true, force: true });
+    }
+});
+
+test("git hooks: a Claude commit made by git stash cannot be put on a branch (audit 7 R2#M1)", () => {
+    const d = scratch();
+    try {
+        const g = s => sh(d, s);
+        g("echo b > b.txt && git add b.txt && git commit -q -m base && echo c >> b.txt");
+        const base = g("git rev-parse HEAD").stdout.trim();
+        const env = `GIT_AUTHOR_NAME=${CLAUDE[0]} GIT_AUTHOR_EMAIL=${CLAUDE[1]} GIT_COMMITTER_NAME=${CLAUDE[0]} GIT_COMMITTER_EMAIL=${CLAUDE[1]}`;
+        g(`${env} git stash -q`);
+        const r = g("git branch x 'stash@{0}'");
+        assert.notEqual(r.status, 0, "branch from a Claude stash: " + r.stderr);
+        assert.match(r.stderr, /git-guard/);
+        assert.equal(g("git rev-parse HEAD").stdout.trim(), base);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("SessionStart from the folder holding the repos sets each of them up (audit 7 R2#H1)", () => {
+    const top = fs.mkdtempSync(path.join(os.tmpdir(), "gg-top-")), kid = path.join(top, "repo");
+    const saved = [process.env.GIT_CONFIG_GLOBAL, process.env.GIT_CONFIG_SYSTEM];
+    process.env.GIT_CONFIG_GLOBAL = process.env.GIT_CONFIG_SYSTEM = "/dev/null";
+    try {
+        spawnSync("git", ["init", "-q", kid]);
+        fs.mkdirSync(path.join(kid, "scripts")); fs.mkdirSync(path.join(kid, ".githooks"));
+        fs.copyFileSync(path.join(__dirname, "../scripts/git-guard.js"), path.join(kid, "scripts/git-guard.js"));
+        spawnSync("git", ["-C", kid, "config", "user.name", "Real"]); spawnSync("git", ["-C", kid, "config", "user.email", "1+real@users.noreply.github.com"]);
+        const r = spawnSync(process.execPath, [path.join(__dirname, "../scripts/git-guard.js"), "session"], { encoding: "utf8", env: Object.assign({}, process.env, { CLAUDE_PROJECT_DIR: top }) });
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(spawnSync("git", ["-C", kid, "config", "core.hooksPath"], { encoding: "utf8" }).stdout.trim(), ".githooks");
+    } finally {
+        for (const [k, v] of [["GIT_CONFIG_GLOBAL", saved[0]], ["GIT_CONFIG_SYSTEM", saved[1]]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+        fs.rmSync(top, { recursive: true, force: true });
+    }
+});
+
+test("CI check: placeholder, personal address, Claude trailer, a signature GitHub does not verify (audit 7 R2#H1)", () => {
+    const me = { an: "Real", ae: "1+real@users.noreply.github.com", cn: "Real", ce: "1+real@users.noreply.github.com", body: "fix", signed: false };
+    const c = (sha, o) => Object.assign({ sha: sha.padEnd(40, "0") }, me, o);
+    const list = [c("a1", {}), c("a2", { cn: "GitHub", ce: "noreply@github.com", signed: true }), c("a3", { signed: true }),
+        c("a4", { an: CLAUDE[0], ae: CLAUDE[1] }), c("a5", { ae: "x@example.org" }), c("a6", { body: "x\n\nCo-Authored-By: Claude <noreply@anthropic.com>" }),
+        c("a7", { signed: true })];
+    const v = { [c("a2").sha]: true, [c("a3").sha]: false, [c("a7").sha]: "HTTP 403" };
+    const bad = G.judgeCommits(list, sha => v[sha]);
+    assert.deepEqual(bad.map(b => b.slice(0, 2)), ["a3", "a4", "a5", "a6", "a7"], bad.join("\n"));
+    assert.match(bad[0], /xác minh/); assert.match(bad[4], /HTTP 403/);
+});
+
+// audit 7 R2#L6: core.hooksPath is relative (.githooks); a checkout without that folder (an old commit, a new
+// worktree of one) ran no hook at all, silently — the guard refuses then instead of passing
+test("ensureHooks: hooksPath .githooks with the folder missing in this checkout is refused, not passed", () => {
+    const d = scratch();
+    fs.rmSync(path.join(d, ".githooks"), { recursive: true });
+    assert.match(G.ensureHooks(d), /\.githooks/);
+    // a repo that never had the hooks and has no hooksPath is not this repo's business
+    const o = fs.mkdtempSync(path.join(os.tmpdir(), "gg-"));
+    spawnSync("git", ["-C", o, "init", "-q"], { env: cleanEnv() });
+    assert.equal(G.ensureHooks(o), "");
+});
