@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Question / Câu hỏi / 提问
+    url: https://github.com/hoangducdt/hoangducdt-sell/discussions
+    about: Ask and share in Discussions; issues are for bugs and feature requests.
   - name: Security problem / Lỗi bảo mật / 安全问题
     url: https://github.com/hoangducdt/hoangducdt-sell/security/policy
     about: Report it privately (SECURITY.md), not as a public issue.
