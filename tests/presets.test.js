@@ -69,3 +69,32 @@ test("every config section the shell reads is in a preset (DEFAULTS or presets E
     const ok = P.sections(KNOWN).concat(P.EXCLUDE);
     assert.deepEqual([...used].filter(k => ok.indexOf(k) < 0), []);
 });
+
+test("commands (5.85): kept out of a preset unless asked, and applied only when confirmed", () => {
+    const mods = [{ id: "custom-1", icon: "thermostat", command: "sensors | grep Tctl", click: "", interval: 5 }];
+    const user = { bar: { position: "top" }, customModules: mods };
+    assert.equal(P.makePreset(user, "x", 1, KNOWN).config.customModules, undefined);
+    const full = P.makePreset(user, "x", 1, KNOWN, { commands: true });
+    assert.deepEqual(full.config.customModules, mods);
+    // on another machine: without confirmation the commands are not taken, with it they are
+    const other = { customModules: [{ id: "custom-1", command: "date" }] };
+    assert.deepEqual(P.applyPreset(other, full, KNOWN).customModules, other.customModules);
+    assert.deepEqual(P.applyPreset(other, full, KNOWN, { commands: true }).customModules, mods);
+    // junk in place of the list is never taken
+    assert.deepEqual(P.applyPreset(other, { config: { customModules: "rm -rf ~" } }, KNOWN, { commands: true }).customModules, other.customModules);
+});
+
+test("newCommands (5.85): the commands a preset would add that the user does not run already", () => {
+    const user = { customModules: [{ id: "custom-1", command: "date", click: "" }] };
+    const p = { config: { customModules: [
+        { id: "custom-1", command: "date", click: "" },                       // already there
+        { id: "custom-2", label: "CPU", command: "sensors", click: "kitty -e btop" },
+        { id: "custom-3", command: "  ", click: "" },                          // empty: never runs
+        "junk",
+    ] } };
+    assert.deepEqual(P.newCommands(user, p), [{ label: "CPU", command: "sensors", click: "kitty -e btop" }]);
+    assert.deepEqual(P.newCommands(user, { config: {} }), []);
+    assert.deepEqual(P.newCommands({}, null), []);
+    // the same command with another click command is new: the click runs too
+    assert.equal(P.newCommands(user, { config: { customModules: [{ command: "date", click: "rm x" }] } }).length, 1);
+});

@@ -65,6 +65,7 @@ ShellRoot {
     Corners {}
     Switcher { id: switcher }
     DockMenu {}
+    CastMenu {}
     DesktopMenu {}
     LazyLoader { active: Features.on(Config.get("features", {}), "quickactions"); QuickActions {} }
     LazyLoader { active: Features.on(Config.get("features", {}), "ai"); AiPanel {} }
@@ -105,6 +106,10 @@ ShellRoot {
         function playPause(): void { Media.playPause(); }
         function next(): void { Media.next(); }
         function prev(): void { Media.prev(); }
+        // several players (5.78): switch which one the controls drive, pin it
+        function nextPlayer(): void { Media.cyclePlayer(1); }
+        function prevPlayer(): void { Media.cyclePlayer(-1); }
+        function pinPlayer(): void { Media.togglePin(); }
     }
 
     IpcHandler {
@@ -207,6 +212,10 @@ ShellRoot {
         target: "notifs"
         function toggleDnd(): void { Notifs.toggleDnd(); }
         function clear(): void { Notifs.clear(); }
+        // the newest popup from the keyboard (5.82): its default action, close it, copy its one-time code
+        function activateLatest(): void { Notifs.activateLatest(); }
+        function dismissLatest(): void { Notifs.dismissLatest(); }
+        function copyCode(): void { Notifs.copyLatestCode(); }
     }
 
     IpcHandler {

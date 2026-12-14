@@ -18,12 +18,12 @@ mindmap
       ShellRoot 加载所有 panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar 有自定义命令模块、“列”工作区样式 – niri 列图 · 世界时钟
+      bar · dock · corners – bar 有自定义命令模块、“列”工作区样式 – niri 列图 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源
       dashboard · media · network
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
       notifications · osd · tray · outside – 点击其他显示器 → 关闭
       gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透
-      lock · session · polkit
+      lock – 密码 + 指纹 · session · polkit
       desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
       settings/pages
       ai · syspanel · colorpick · cheatsheet
@@ -32,10 +32,10 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – 录制、暂停、丢弃 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
+      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · FileSearch – 启动器 @：plocate / fd · Drives · Hotspot · Events – .ics · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
       GameHud – 来自 Vulkan layer 的 FPS + 来自 SysInfo 的硬件数据
       Ai · Voice – 语音转文字 · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
-      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets · ThemeExport · SysLook · NightLight
+      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · ThemeExport · Templates – 你的配色模板 · SysLook · NightLight
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – 生成 sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
@@ -59,11 +59,11 @@ mindmap
       widgetedit – 小组件编辑器几何：拖动、调整大小、吸附网格、px ↔ 比例
       gamehud – 与 MangoHud 相同的 FPS、AVG、1 % / 0.1 % low，按焦点窗口选择游戏
     scripts/
-      niri-cfg-write · app-cfg-write · lib.sh – 用户脚本共用函数
+      niri-cfg-write · app-cfg-write · template-write · lib.sh – 用户脚本共用函数
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
-      lint · smoke-headless · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · link · install · i18n – vi/en/zh 消息
+      lint · smoke-headless · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · link · install · i18n – vi/en/zh 消息
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – 自制音效、登录背景、README 壁纸、fastfetch 动态 logo
       dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
       git-guard + .githooks/ – 提交作者 hook

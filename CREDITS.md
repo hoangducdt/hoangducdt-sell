@@ -9,6 +9,9 @@ from another project is included, except:
   [niri](https://github.com/YaLTeR/niri)): the logos of CachyOS and niri, trademarks of their projects,
   under their projects' terms (not MIT). Used only for the animated fastfetch logos
   (`scripts/gen-fetch-logos.py`).
+- `lib/materialicons.js`: the names and categories of Google's [Material Symbols](https://github.com/google/material-design-icons)
+  (Apache-2.0), taken from the npm packages `@material-symbols/metadata` and `@iconify-json/material-symbols`
+  by `scripts/gen-material-icons.js`. Names only, for the icon picker; the font itself is not included.
 
 Ideas that inspired parts of it:
 

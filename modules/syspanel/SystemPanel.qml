@@ -312,7 +312,7 @@ DrawerWindow {
                         visible: Updates.enabled
                         icon: "system_update"
                         label: I18n.tr("Cập nhật")
-                        sublabel: Updates.checking ? I18n.tr("Đang kiểm…") : Updates.failed ? I18n.tr("Không kiểm được") : Updates.count ? I18n.tr("%1 gói").replace("%1", Updates.count) : I18n.tr("Đã mới nhất")
+                        sublabel: Updates.checking ? I18n.tr("Đang kiểm…") : Updates.failed ? I18n.tr("Không kiểm được") : Updates.count ? I18n.tr("%1 gói").replace("%1", Updates.count) + (Updates.news.length ? I18n.tr(" · %1 tin").replace("%1", Updates.news.length) : "") : I18n.tr("Đã mới nhất")
                         checked: Updates.count > 0
                         // with updates: upgrade in a terminal (sudo asks there); else: check now
                         onToggled: { if (Updates.count > 0) { win.close(); Updates.upgrade(I18n.tr("Xong — Enter để đóng cửa sổ này.")); } else { Updates.lastCheck = 0; Updates.check(false); } }
@@ -371,6 +371,17 @@ DrawerWindow {
                         detailsIcon: "save"
                         detailsTooltip: I18n.tr("Lưu đoạn vừa qua")
                         onDetails: { ShellState.close(); Recorder.saveReplay(); }
+                    }
+                }
+
+                // Arch news since the last full upgrade (5.81): read before upgrading
+                Repeater {
+                    model: win.page === "main" && Updates.count > 0 ? Updates.news : []
+                    MenuRow {
+                        required property var modelData
+                        icon: "campaign"
+                        label: I18n.tr("Tin Arch: ") + modelData.title
+                        onActivated: { ShellState.close(); Updates.openNews(modelData); }
                     }
                 }
 

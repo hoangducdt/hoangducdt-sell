@@ -228,7 +228,7 @@ ColumnLayout {
                 icon: "palette"; title: I18n.tr("Áp màu cho ứng dụng khác"); description: I18n.tr("Terminal, dòng lệnh, viền cửa sổ và ứng dụng GTK/Qt dùng cùng màu với shell (ứng dụng Qt: chọn bảng màu “sell” trong qt6ct)")
                 // one labelled toggle chip per target (instead of bare switches)
                 Repeater {
-                    model: [{ k: "kitty", l: I18n.tr("Terminal") }, { k: "starship", l: I18n.tr("Dòng lệnh") }, { k: "niri", l: I18n.tr("Viền cửa sổ") }, { k: "gtk", l: I18n.tr("Ứng dụng GTK") }, { k: "qt", l: I18n.tr("Ứng dụng Qt") }]
+                    model: [{ k: "kitty", l: I18n.tr("Terminal") }, { k: "starship", l: I18n.tr("Dòng lệnh") }, { k: "niri", l: I18n.tr("Viền cửa sổ") }, { k: "gtk", l: I18n.tr("Ứng dụng GTK") }, { k: "qt", l: I18n.tr("Ứng dụng Qt") }, { k: "templates", l: I18n.tr("Template của bạn") }]
                     Chip {
                         required property var modelData
                         readonly property bool on: Config.get("appearance.export." + modelData.k, true)
@@ -238,6 +238,16 @@ ColumnLayout {
                         onClicked: Config.set("appearance.export." + modelData.k, !on)
                     }
                 }
+            }
+            // colour templates of your own (5.83, services/Templates)
+            SettingRow {
+                visible: Config.get("appearance.export.templates", true)
+                icon: "description"; title: I18n.tr("Template màu của bạn")
+                description: (Templates.files.length ? I18n.tr("%1 template trong ~/.config/hoangducdt/templates").arg(Templates.files.length)
+                                                     : I18n.tr("Tệp trong ~/.config/hoangducdt/templates, dòng đầu \"sell-output: <đường ra>\", màu dạng {{m3primary}}"))
+                    + (Templates.problems.length ? "\n" + Templates.problems.join("\n") : "")
+                Chip { text: I18n.tr("Thêm mẫu có sẵn"); icon: "library_add"; onClicked: Templates.addExamples() }
+                Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: Templates.openDir() }
             }
         }
         ColumnLayout {

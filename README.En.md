@@ -35,14 +35,14 @@ English and 中文.
   other one's edge swaps them), icons magnify on hover, drag to reorder pinned apps, window counts.
 - **Panels**: dashboard (overview, media with a spinning disc + equalizer ring, lyrics, system
   equalizer, performance, weather), control centre (brightness, per-app volume, Wi-Fi, Bluetooth,
-  notifications), launcher (apps, calculator, commands, clipboard, emoji, recent files, quick translate with
+  notifications), launcher (apps, calculator, commands, clipboard, emoji, recent files, file search across home, quick translate with
   `!`), AI chat (Ollama, Claude Code, Codex CLI), quick tools (notes with checkboxes, timer + Pomodoro,
   QR code), wallpaper picker (images and videos), power menu.
 - **Desktop widgets**: clock (several faces), calendar, resources (CPU/GPU/VRAM/RAM/several
   disks/network — each tile its own style, drag to reorder), weather, music, lyrics, visualiser,
   notes, timer, photo.
 - **Lock screen + SDDM login screen**: the same widgets as the desktop, arranged in a full-screen
-  editor (drag, resize); image/video background; PAM, locks when idle / before sleep.
+  editor (drag, resize); image/video background; PAM (password, fingerprint via fprintd), locks when idle / before sleep.
 - **System**: displays (position, scale, refresh rate; display profiles per set of connected monitors — plugging /
   unplugging a dock turns monitors on/off and lays them out again, switched off in Settings → Displays → "Apply
   profiles when displays are plugged/unplugged"), keyboard/mouse, niri shortcuts (never
@@ -59,8 +59,11 @@ English and 中文.
 - **Keep it lean**: Settings → General → Features turns off the whole AI assistant, Dashboard, Quick tools and
   Keyboard shortcuts (what is turned off is not created, so it costs no memory); bar modules, widgets, dock,
   OSD… can already be switched on/off item by item.
+- **Moving to a new machine**: Settings → General → Saved configs exports the whole config to a file
+  `~/sell-config-<date>.json` (the AI API key never goes along; bar modules with commands only when "With commands"
+  is chosen); when you import a file that has new commands, the shell lists each command and runs them only if you agree.
 - **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
-  Qt, niri, starship.
+  Qt, niri, starship; your own colour templates for any app (`~/.config/hoangducdt/templates`, with examples for btop, fuzzel, Vesktop, fzf).
 
 ## Requirements
 
@@ -175,7 +178,7 @@ which were skipped and why.
 
 | Key | Action |
 | --- | --- |
-| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard, `*` recent files) |
+| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard, `*` recent files, `@` find files) |
 | Mod+V | Clipboard history |
 | Mod+S | System panel (sound, network…) |
 | Mod+D | Dashboard |
@@ -222,6 +225,7 @@ qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets
 | `~/.local/state/hoangducdt/` | state (wallpaper, AI history…) |
 | `~/.local/state/hoangducdt/niri-backups/` | backups of `config.kdl` before each change the shell makes |
 | `~/.local/state/hoangducdt/cfg-backups/` | backups of `kitty.conf`, `gtk.css`, `config.fish`, `starship.toml`, the Claude Code config before each change the shell makes |
+| `~/.local/state/hoangducdt/template-backups/` | a file at a colour template's output that the shell had not written, backed up before the first overwrite |
 | `~/.cache/hoangducdt/` | cache (thumbnails, scaled wallpapers, previews…), safe to delete |
 | `~/.config/niri/sell-*.kdl` | the niri fragments the shell generates |
 

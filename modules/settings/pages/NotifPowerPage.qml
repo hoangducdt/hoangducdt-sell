@@ -287,9 +287,39 @@ ColumnLayout {
                 icon: "lock_clock"; title: I18n.tr("Khoá màn hình khi rảnh"); description: I18n.tr("0 = không tự khoá")
                 CfgSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); key: "idle.lockMinutes"; def: 0 }
             }
+            // own timings on battery (5.79): a laptop only
+            SettingRow {
+                visible: Battery.present
+                icon: "battery_alert"; title: I18n.tr("Mốc riêng khi chạy pin"); description: I18n.tr("Rút sạc thì dùng 4 mốc dưới thay cho 4 mốc trên")
+                CfgSwitch { key: "idle.battery.enabled"; def: false }
+            }
+            SettingRow {
+                visible: Battery.present && Config.get("idle.battery.enabled", false)
+                icon: "desktop_access_disabled"; title: I18n.tr("Chạy pin: tắt màn hình sau"); description: I18n.tr("0 = không tắt")
+                CfgSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); key: "idle.battery.screenOffMinutes"; def: 5 }
+            }
+            SettingRow {
+                visible: Battery.present && Config.get("idle.battery.enabled", false)
+                icon: "brightness_low"; title: I18n.tr("Chạy pin: làm tối trước"); description: I18n.tr("0 = không làm tối")
+                CfgSlider { from: 0; to: 120; stepSize: 5; suffix: " s"; key: "idle.battery.dimSeconds"; def: 30 }
+            }
+            SettingRow {
+                visible: Battery.present && Config.get("idle.battery.enabled", false)
+                icon: "bedtime"; title: I18n.tr("Chạy pin: tự ngủ sau"); description: I18n.tr("0 = không tự ngủ")
+                CfgSlider { from: 0; to: 180; stepSize: 5; suffix: I18n.tr(" phút"); key: "idle.battery.suspendMinutes"; def: 15 }
+            }
+            SettingRow {
+                visible: Battery.present && Config.get("idle.battery.enabled", false)
+                icon: "lock_clock"; title: I18n.tr("Chạy pin: khoá màn hình khi rảnh"); description: I18n.tr("0 = không tự khoá")
+                CfgSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); key: "idle.battery.lockMinutes"; def: 0 }
+            }
             SettingRow {
                 icon: "lock"; title: I18n.tr("Khoá màn hình trước khi ngủ"); description: I18n.tr("Cả khi ngủ do gập máy, menu nguồn hay systemctl suspend")
                 CfgSwitch { key: "idle.lockBeforeSleep"; def: true }
+            }
+            SettingRow {
+                icon: "fingerprint"; title: I18n.tr("Mở khoá bằng vân tay"); description: I18n.tr("Cần fprintd và ngón tay đã đăng ký (fprintd-enroll); mật khẩu vẫn dùng được")
+                CfgSwitch { key: "idle.lockFingerprint"; def: true }
             }
             SettingRow {
                 icon: "play_circle"; title: I18n.tr("Không tắt màn hình khi phát media")

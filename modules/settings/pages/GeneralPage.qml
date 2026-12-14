@@ -182,13 +182,51 @@ ColumnLayout {
     SectionTitle { text: "Cấu hình đã lưu" }
     StyledText {
         Layout.fillWidth: true
-        text: I18n.tr("Lưu toàn bộ cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. API key của AI không được lưu vào preset.")
+        text: I18n.tr("Lưu toàn bộ cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. API key của AI không được lưu vào preset. Mô-đun bar tuỳ biến (có lệnh chạy) chỉ đi kèm khi bật “Kèm lệnh”, và khi áp dụng một preset có lệnh mới, shell hiện các lệnh đó để bạn đồng ý trước.")
         size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
     }
     SettingRow {
         icon: "save"; title: I18n.tr("Lưu cài đặt hiện tại")
         TextBox { id: pname; boxWidth: 220; placeholder: I18n.tr("Tên preset") }
-        Chip { text: I18n.tr("Lưu"); icon: "save"; selected: true; onClicked: { Presets.save(pname.text || "Preset " + Qt.formatDateTime(new Date(), "dd/MM hh:mm")); pname.text = ""; } }
+        Chip { text: I18n.tr("Lưu"); icon: "save"; selected: true; onClicked: { Presets.save(pname.text || "Preset " + Qt.formatDateTime(new Date(), "dd/MM hh:mm"), withCmds.selected); pname.text = ""; } }
+    }
+    SettingRow {
+        icon: "ios_share"; title: I18n.tr("Xuất toàn bộ cấu hình ra tệp"); description: I18n.tr("Một tệp ~/sell-config-<ngày>.json để chuyển sang máy khác hoặc giữ làm bản sao lưu")
+        Chip { id: withCmds; text: I18n.tr("Kèm lệnh"); icon: selected ? "check_box" : "check_box_outline_blank"; tooltip: I18n.tr("Kèm các mô-đun bar tuỳ biến (lệnh shell) khi lưu / xuất"); onClicked: selected = !selected }
+        Chip { text: I18n.tr("Xuất"); icon: "upload"; onClicked: Presets.exportCurrent(withCmds.selected) }
+    }
+    // a preset that would start commands: show them, apply only on yes (5.85)
+    StyledRect {
+        visible: Presets.pending !== null
+        Layout.fillWidth: true
+        implicitHeight: pendCol.implicitHeight + 2 * Theme.padding.normal
+        radius: Theme.rounding.normal
+        color: Qt.alpha(Theme.colors.m3errorContainer, 0.6)
+        ColumnLayout {
+            id: pendCol
+            anchors.fill: parent
+            anchors.margins: Theme.padding.normal
+            spacing: Theme.spacing.small
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Font.DemiBold
+                text: I18n.tr("Preset “") + (Presets.pending?.name ?? "") + I18n.tr("” sẽ chạy các lệnh này trên bar. Chỉ đồng ý nếu bạn tin nguồn của tệp:")
+            }
+            Repeater {
+                model: Presets.pending?.commands ?? []
+                StyledText {
+                    required property var modelData
+                    Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.family: Theme.monoFamily; size: "small"
+                    text: (modelData.label ? modelData.label + ": " : "") + modelData.command + (modelData.click ? I18n.tr("  · khi bấm: ") + modelData.click : "")
+                }
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                Chip { text: I18n.tr("Áp dụng kèm lệnh"); icon: "warning"; onClicked: Presets.confirm(true) }
+                Chip { text: I18n.tr("Áp dụng, bỏ lệnh"); icon: "check"; selected: true; onClicked: Presets.confirm(false) }
+                Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: Presets.cancel() }
+            }
+        }
     }
     SettingRow {
         icon: "file_open"; title: I18n.tr("Nhập từ tệp"); description: I18n.tr("Đường dẫn tới tệp .json đã xuất")

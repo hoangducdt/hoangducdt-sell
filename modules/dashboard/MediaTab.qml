@@ -55,13 +55,23 @@ RowLayout {
             color: Theme.colors.m3onSurfaceVariant
             elide: Text.ElideRight
         }
-        StyledText {
-            Layout.fillWidth: true
+        // the player: switch between several, pin one (5.78)
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
             visible: !!root.p
-            horizontalAlignment: Text.AlignHCenter
-            text: I18n.tr("qua %1").arg(root.p?.identity ?? "")
-            size: "small"
-            color: Theme.colors.m3outline
+            spacing: 2
+            IconButton { visible: Media.players.length > 1; icon: "chevron_left"; padding: 2; tooltip: I18n.tr("Trình phát trước"); onClicked: Media.cyclePlayer(-1) }
+            StyledText {
+                text: I18n.tr("qua %1").arg(root.p?.identity ?? "") + (Media.players.length > 1 ? "  (" + (Media.activeIndex + 1) + "/" + Media.players.length + ")" : "")
+                size: "small"
+                color: Theme.colors.m3outline
+            }
+            IconButton { visible: Media.players.length > 1; icon: "chevron_right"; padding: 2; tooltip: I18n.tr("Trình phát sau"); onClicked: Media.cyclePlayer(1) }
+            IconButton {
+                icon: "keep"; padding: 2; toggled: Media.activePinned
+                tooltip: Media.activePinned ? I18n.tr("Bỏ ghim trình phát") : I18n.tr("Ghim trình phát này (luôn chọn khi đang chạy)")
+                onClicked: Media.togglePin()
+            }
         }
         StyledSlider {
             Layout.fillWidth: true

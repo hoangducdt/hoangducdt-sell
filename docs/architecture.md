@@ -18,12 +18,12 @@ mindmap
       ShellRoot nạp mọi panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar có mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · đồng hồ thế giới
+      bar · dock · corners – bar có mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · đồng hồ thế giới · menu chia sẻ màn: đổi nguồn cast động niri
       dashboard · media · network
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · osd · tray · outside – bấm màn khác → đóng
       gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột
-      lock · session · polkit
+      lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages
       ai · syspanel · colorpick · cheatsheet
@@ -32,10 +32,10 @@ mindmap
       Equalizer · Cava · Weather · SysInfo · Recorder – quay, tạm dừng, huỷ + ghi lại liên tục
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
+      ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · FileSearch – launcher @: plocate / fd · Drives · Hotspot · Events – .ics · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
       GameHud – FPS từ Vulkan layer + phần cứng từ SysInfo
       Ai · Voice – nói thành chữ · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
-      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets · ThemeExport · SysLook · NightLight
+      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets – xuất / nhập, hỏi trước lệnh lạ · ThemeExport · Templates – mẫu màu của bạn · SysLook · NightLight
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – sinh sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
@@ -59,11 +59,11 @@ mindmap
       widgetedit – hình học trình chỉnh widget: kéo, đổi cỡ, bắt lưới, px ↔ tỉ lệ
       gamehud – FPS, AVG, 1 % / 0.1 % low như MangoHud, chọn game theo cửa sổ focus
     scripts/
-      niri-cfg-write · app-cfg-write · lib.sh – hàm chung script người dùng
+      niri-cfg-write · app-cfg-write · template-write · lib.sh – hàm chung script người dùng
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
-      lint · smoke-headless · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · link · install · i18n – thông báo vi/en/zh
+      lint · smoke-headless · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · link · install · i18n – thông báo vi/en/zh
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – tự tạo âm thanh, nền đăng nhập, ảnh nền README, logo động fastfetch
       dev-nested · dev/settings-cycle – cảnh báo khi lướt Settings · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/upower-mock – UPower giả · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
       git-guard + .githooks/ – hook tác giả commit

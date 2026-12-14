@@ -120,6 +120,14 @@ Singleton {
         openPanel = "dockmenu";
     }
 
+    // Screen-share menu (5.76): opened from the bar's privacy chip while a screencast runs
+    property real castX: 0
+    function showCastMenu(x: real, screenName: string): void {
+        castX = x;
+        panelScreen = screenName;
+        openPanel = "castmenu";
+    }
+
     // Liquid merge between open drawers and the floating bar (frameless styles):
     // bar groups report their x-range, open top drawers report theirs.
     property var barGroups: ({})      // "screen|side" → { screen, x0, x1 }

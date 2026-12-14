@@ -68,7 +68,12 @@ ColumnLayout {
             StyledText { Layout.fillWidth: true; text: root.p?.trackTitle || I18n.tr("Không phát gì"); size: root.large ? "large" : "larger"; font.weight: Font.Bold; color: root.pal.m3onSurface }
             StyledText { Layout.fillWidth: true; text: root.p?.trackArtist ?? ""; color: root.pal.m3onSurfaceVariant }
             StyledText { Layout.fillWidth: true; visible: root.large; text: root.p?.trackAlbum ?? ""; size: "small"; color: root.pal.m3outline }
-            StyledText { Layout.fillWidth: true; visible: !!root.p; text: I18n.tr("qua %1").arg(root.p?.identity ?? ""); size: "small"; color: root.pal.m3outline }
+            StyledText {
+                Layout.fillWidth: true; visible: !!root.p; size: "small"; color: root.pal.m3outline
+                text: I18n.tr("qua %1").arg(root.p?.identity ?? "") + (Media.players.length > 1 ? "  ⇄" : "")
+                // several players: a click switches to the next one (5.78)
+                TapHandler { enabled: Media.players.length > 1; onTapped: Media.cyclePlayer(1) }
+            }
 
             StyledSlider {
                 Layout.fillWidth: true

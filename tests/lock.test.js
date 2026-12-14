@@ -31,3 +31,47 @@ test("lock preview: the hidden preview window's surface is told it is not shown"
     assert.match(lock, /id: previewSurf[\s\S]{0,200}shown: root\.previewing/);
     assert.match(surf, /LK\.videoPlay\(/);
 });
+
+test("fprintEnrolled: only `fprintd-list` lines naming an enrolled finger count", () => {
+    assert.equal(L.fprintEnrolled("Using device /net/reactivated/Fprint/Device/0\nFingerprints for user u on Goodix (press):\n - #0: right-index-finger\n"), true);
+    assert.equal(L.fprintEnrolled("Using device /net/reactivated/Fprint/Device/0\nUser u has no fingers enrolled for Goodix.\n"), false);
+    assert.equal(L.fprintEnrolled("No devices available\n"), false);
+    assert.equal(L.fprintEnrolled("sh: 1: exec: fprintd-list: not found\n"), false);
+    assert.equal(L.fprintEnrolled(""), false);
+});
+
+test("fprintStep: scans on lock and wake, stops after a miss, retries on ask up to the cap", () => {
+    const on = { enabled: true, enrolled: true };
+    let s = L.fprintStep(L.FP0, "lock", on);
+    assert.deepEqual(s, { run: true, misses: 0, note: "" });
+    // off / nothing enrolled: never scans
+    assert.equal(L.fprintStep(L.FP0, "lock", { enabled: false, enrolled: true }).run, false);
+    assert.equal(L.fprintStep(L.FP0, "lock", { enabled: true, enrolled: false }).run, false);
+    // a miss (PAM Failed / MaxTries) ends the run, no restart by itself
+    s = L.fprintStep(s, "nomatch", on);
+    assert.deepEqual(s, { run: false, misses: 1, note: "nomatch" });
+    // the user asks again
+    s = L.fprintStep(s, "retry", on);
+    assert.equal(s.run, true);
+    // an error (timeout, device gone) is not a miss
+    s = L.fprintStep(s, "error", on);
+    assert.deepEqual(s, { run: false, misses: 1, note: "idle" });
+    // after FP_MAX misses only the password is left, until the next lock or wake
+    for (let i = 0; i < L.FP_MAX; i++) s = L.fprintStep(L.fprintStep(s, "retry", on), "nomatch", on);
+    assert.equal(s.misses >= L.FP_MAX, true);
+    s = L.fprintStep(s, "retry", on);
+    assert.deepEqual(s, { run: false, misses: s.misses, note: "limit" });
+    s = L.fprintStep(s, "wake", on);
+    assert.deepEqual(s, { run: true, misses: 0, note: "" });
+    // a retry while scanning changes nothing; unlock clears
+    assert.equal(L.fprintStep(s, "retry", on), s);
+    assert.deepEqual(L.fprintStep(s, "unlock", on), L.FP0);
+});
+
+test("fingerprint unlock: its own PAM file asks only pam_fprintd (no password prompt)", () => {
+    const fs = require("node:fs");
+    const pam = fs.readFileSync(require("node:path").join(__dirname, "../assets/pam/sell-fprint"), "utf8");
+    const auth = pam.split("\n").filter(l => /^\s*auth\b/.test(l));
+    assert.deepEqual(auth.map(l => l.trim().split(/\s+/)[2]), ["pam_fprintd.so"]);
+    assert.match(pam, /^account\s+required\s+pam_unix\.so/m);
+});

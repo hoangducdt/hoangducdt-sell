@@ -29,8 +29,44 @@ ColumnLayout {
     // Grouped by app: newest group first; a group shows its latest
     // notification, the rest on expand.
     property var expanded: ({})
+    readonly property var groups: N.groupByApp(Notifs.history)
+
+    // Keyboard (5.82): ↑ ↓ Home End select a row, Enter = its action (or its app's window), Delete =
+    // remove, Shift+Delete = clear all, C = copy its one-time code, Space = expand / fold its group.
+    readonly property var navIds: N.navIds(groups, expanded)
+    property var sel: null
+    property int selIndex: 0
+    readonly property bool keys: visible && Notifs.history.length > 0
+    function nav(key: string): void {
+        sel = N.navMove(navIds, sel, key, selIndex);
+        selIndex = Math.max(0, navIds.indexOf(sel));
+    }
+    onNavIdsChanged: if (sel !== null && navIds.indexOf(sel) < 0) nav("")
+    onVisibleChanged: sel = null
+    function selGroup(): var { return groups.find(g => g.items.some(it => it.id === sel)) ?? null; }
+    Shortcut { enabled: histRoot.keys; sequence: "Down"; onActivated: histRoot.nav("down") }
+    Shortcut { enabled: histRoot.keys; sequence: "Up"; onActivated: histRoot.nav("up") }
+    Shortcut { enabled: histRoot.keys; sequence: "Home"; onActivated: histRoot.nav("home") }
+    Shortcut { enabled: histRoot.keys; sequence: "End"; onActivated: histRoot.nav("end") }
+    Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequences: ["Return", "Enter"]; onActivated: Notifs.activate(histRoot.sel) }
+    Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequence: "Delete"; onActivated: Notifs.removeHistory(histRoot.sel) }
+    Shortcut { enabled: histRoot.keys; sequence: "Shift+Delete"; onActivated: Notifs.clear() }
+    Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequence: "C"; onActivated: Notifs.copyCode(histRoot.sel) }
+    Shortcut {
+        enabled: histRoot.keys && histRoot.sel !== null; sequence: "Space"
+        onActivated: { const g = histRoot.selGroup(); if (!g || g.items.length < 2) return; const e = Object.assign({}, histRoot.expanded); e[g.key] = !e[g.key]; histRoot.expanded = e; }
+    }
+    StyledText {
+        visible: histRoot.keys
+        Layout.fillWidth: true
+        text: I18n.tr("↑ ↓ chọn · Enter mở · Delete xoá · C chép mã · Space mở nhóm")
+        size: "small"
+        color: Theme.colors.m3outline
+        elide: Text.ElideRight
+    }
+
     Repeater {
-        model: N.groupByApp(Notifs.history).slice(0, 12)
+        model: histRoot.groups.slice(0, 12)
         ColumnLayout {
             id: grp
             required property var modelData
@@ -74,6 +110,9 @@ ColumnLayout {
                     implicitHeight: col.implicitHeight + Theme.padding.normal * 2
                     radius: Theme.rounding.normal
                     color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                    // the keyboard's row (5.82)
+                    border.width: histRoot.sel === item.modelData.id ? 2 : 0
+                    border.color: Theme.colors.m3primary
 
                     RowLayout {
                         anchors.fill: parent
@@ -105,6 +144,14 @@ ColumnLayout {
                                 size: "small"
                                 color: Theme.colors.m3onSurfaceVariant
                             }
+                        }
+                        IconButton {
+                            // a one-time code in the text (5.77)
+                            readonly property string otp: N.otpCode(item.modelData.summary, item.modelData.body)
+                            visible: otp !== ""
+                            Layout.alignment: Qt.AlignTop; icon: "content_copy"; padding: 0
+                            tooltip: I18n.tr("Chép mã ") + otp
+                            onClicked: Clipboard.copySecret(otp)
                         }
                         IconButton { Layout.alignment: Qt.AlignTop; icon: "close"; padding: 0; onClicked: Notifs.removeHistory(item.modelData.id) }
                     }

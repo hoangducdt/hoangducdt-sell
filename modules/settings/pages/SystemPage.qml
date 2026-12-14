@@ -58,6 +58,11 @@ ColumnLayout {
                 CfgSlider { from: 1; to: 48; stepSize: 1; suffix: I18n.tr(" giờ"); key: "updates.intervalHours"; def: 6 }
             }
             SettingRow {
+                enabled: Updates.enabled; opacity: enabled ? 1 : 0.4; icon: "campaign"; title: I18n.tr("Tin Arch trước khi cập nhật")
+                description: I18n.tr("Cùng lần kiểm, tải tin từ archlinux.org; hiện các tin từ lần cập nhật trước (có tin cần làm tay)")
+                CfgSwitch { key: "updates.news"; def: true }
+            }
+            SettingRow {
                 icon: "usb"; title: I18n.tr("Báo khi cắm ổ USB / thẻ nhớ"); description: I18n.tr("Thông báo có nút Mở; gắn, mở, tháo ổ ở Bảng hệ thống")
                 CfgSwitch { key: "drives.notify"; def: true }
             }

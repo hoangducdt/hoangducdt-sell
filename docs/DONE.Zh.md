@@ -219,6 +219,17 @@
 - [x] `5.73` Game HUD——5.72 最终复查后的小问题：layer 的表会增长、通过正确的 instance 查找函数、HUD 的快节奏单独读取、每个 socket 只有一个监听器、重载时无警告（2026-12-10）→ `docs/5.73-game-hud-followups.md`
 - [x] `5.74` AI：Codex CLI 适配 Codex 0.177——模式 → 沙箱、图片走 `--image`、模型取自 Codex 缓存、等级 low…max、API 错误清晰；dot 仓库新增 Codex 模块（AI 组）（2026-12-12）→ `docs/5.74-ai-codex.md`
 - [x] `5.75` 录屏：暂停 / 继续（gpu-screen-recorder，SIGUSR2）、丢弃录制；系统面板、状态栏按钮、IPC、按键 `Mod+Ctrl+Shift+R`（2026-12-14，未在真机验证）→ `docs/5.75-record-pause.md`
+- [x] `5.76` 屏幕共享：状态栏隐私图标的菜单切换 niri 的动态屏幕投射来源（聚焦窗口 / 其他窗口 / 显示器 / 隐藏），停止 PipeWire cast（2026-12-14，未在真机验证）→ `docs/5.76-dynamic-cast.md`
+- [x] `5.77` 通知：有 2FA / OTP 验证码时显示“复制验证码”按钮（英 / 越 / 中），复制时带敏感标记让剪贴板历史跳过；通知历史中也有（2026-12-14，未在真机验证）→ `docs/5.77-notif-otp-copy.md`
+- [x] `5.78` 音乐：有多个 MPRIS 播放器时选择播放器（上一个 / 下一个、点击卡片上的“切换到 …”），固定首选播放器 `media.pinnedPlayer`，IPC `media nextPlayer|prevPlayer|pinPlayer`（2026-12-14，未在真机验证）→ `docs/5.78-media-player-pick.md`
+- [x] `5.79` 空闲：使用电池时单独的关屏 / 变暗 / 睡眠 / 锁屏时间点（`idle.battery`，默认关闭，只在笔记本上显示）（2026-12-14，未在真机验证）→ `docs/5.79-idle-on-battery.md`
+- [x] `5.80` 启动器：`@` 前缀在主目录中按名称搜索文件 / 目录（有索引用 plocate，否则用 fd），只在输入时运行（2026-12-14，未在真机验证）→ `docs/5.80-launcher-file-search.md`
+- [x] `5.81` 更新：最近一次完整升级（pacman.log）之后发布的 Arch 新闻，在同一次检查中下载，有软件包等待更新时显示在系统面板；`updates.news`（2026-12-14，未用真实 feed 验证）→ `docs/5.81-arch-news.md`
+- [x] `5.82` 键盘操作通知：历史 ↑ ↓ / Enter / Delete / C / Space；最新弹窗通过 IPC `notifs activateLatest|dismissLatest|copyCode`（2026-12-14，未在真机验证）→ `docs/5.82-notif-keyboard.md`
+- [x] `5.83` 颜色：你自己的模板位于 `~/.config/hoangducdt/templates`（`sell-output:` + `{{m3primary}}`），通过 `template-write.sh` 写入（仅限主目录，备份外来文件），提供 btop / fuzzel / Vesktop / fzf 示例（2026-12-14，未在真机验证）→ `docs/5.83-color-templates.md`
+- [x] `5.84` 锁屏用指纹解锁，与密码并行：单独的 PAM 文件 `assets/pam/sell-fprint`（只有 `pam_fprintd`），锁屏 / 唤醒时扫描，最多 3 次没匹配（2026-12-14，未在真机验证）→ `docs/5.84-fingerprint-unlock.md`
+- [x] `5.85` 把全部配置导出为 `~/sell-config-<日期>.json`，“包含命令”预设；含有新命令的预设会逐条列出命令，只有同意才运行（2026-12-14，未在真机验证）→ `docs/5.85-config-export.md`
+- [x] `5.86` 自定义状态栏模块的 Material 图标选择器：网格 / 列表视图、17 个分类、按名称的一部分或越南语词搜索（2026-12-14，未在真机验证）→ `docs/5.86-icon-picker.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`

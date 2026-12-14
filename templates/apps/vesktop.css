@@ -1,0 +1,25 @@
+/* sell-output: ~/.config/vesktop/themes/sell.theme.css */
+/**
+ * @name sell
+ * @description Colours of the sell desktop shell (generated — edit the template in ~/.config/hoangducdt/templates/).
+ * @author sell
+ */
+.theme-dark, .theme-light {
+    --background-primary: {{m3surface}};
+    --background-secondary: {{m3surfaceContainer}};
+    --background-secondary-alt: {{m3surfaceContainerHigh}};
+    --background-tertiary: {{m3surfaceContainerHighest}};
+    --background-floating: {{m3surfaceContainerHigh}};
+    --background-modifier-hover: rgba({{m3primary.rgb}}, 0.08);
+    --background-modifier-selected: rgba({{m3primary.rgb}}, 0.16);
+    --text-normal: {{m3onSurface}};
+    --text-muted: {{m3onSurfaceVariant}};
+    --header-primary: {{m3onSurface}};
+    --header-secondary: {{m3onSurfaceVariant}};
+    --interactive-normal: {{m3onSurfaceVariant}};
+    --interactive-hover: {{m3onSurface}};
+    --interactive-active: {{m3primary}};
+    --text-link: {{m3tertiary}};
+    --brand-500: {{m3primary}};
+    --brand-experiment: {{m3primary}};
+}

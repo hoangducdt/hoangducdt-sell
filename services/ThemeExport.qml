@@ -123,6 +123,8 @@ Singleton {
                     niriOut.setText(n);
                 }
             } else if (root.neutralise(niriOut, "niri")) root.lastNiri = "";
+            // colour templates of your own (5.83): ~/.config/hoangducdt/templates → their outputs
+            if (Config.get("appearance.export.templates", true)) Templates.run();
         }
     }
 

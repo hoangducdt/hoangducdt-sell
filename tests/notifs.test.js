@@ -212,3 +212,45 @@ test("quiet hours: inside the window (also across midnight), the next change of 
     assert.equal(N.quietNextMs(at(1, 0), "x", "07:00"), 0);
     assert.equal(N.autoDnd({ quiet: true }, {}), true);
 });
+
+// 5.77: one-time codes in notifications
+test("otpCode: finds the code next to a code word (en / vi / zh), split codes joined", () => {
+    assert.equal(N.otpCode("Google", "G-482913 is your Google verification code."), "482913");
+    assert.equal(N.otpCode("Ngân hàng", "Mã OTP của bạn là 123 456. Không chia sẻ mã này."), "123456");
+    assert.equal(N.otpCode("", "Mã xác nhận: 8842"), "8842");
+    assert.equal(N.otpCode("验证码", "您的验证码为 66 但 772910 才是"), "772910");
+    assert.equal(N.otpCode("Your login code", "<b>5531-2290</b>"), "55312290");
+    assert.equal(N.otpCode("GitHub", "Your authentication code is 019283"), "019283");
+});
+
+test("otpCode: ordinary messages offer nothing (no code word, prices, times, dates, years, phone numbers)", () => {
+    assert.equal(N.otpCode("Lan", "Hẹn 19:30 ở quán, mang 250000 nhé"), "");
+    assert.equal(N.otpCode("Shop", "Your code expires in 2026, order total 1299 USD"), "");
+    assert.equal(N.otpCode("Bank", "Verification: call 0912345678 if this wasn't you"), "");
+    assert.equal(N.otpCode("Calendar", "Code review at 10.30 on 14/12"), "");
+    assert.equal(N.otpCode("", ""), "");
+    assert.equal(N.otpCode(null, undefined), "");
+});
+
+// 5.82: keyboard in the notification history
+test("navIds: a group's latest item, all of it when expanded (max 15), groups max 12", () => {
+    const groups = [{ key: "a", items: [{ id: 1 }, { id: 2 }] }, { key: "b", items: [{ id: 3 }] }];
+    assert.deepEqual(N.navIds(groups, {}), [1, 3]);
+    assert.deepEqual(N.navIds(groups, { a: true }), [1, 2, 3]);
+    const many = Array.from({ length: 14 }, (_, k) => ({ key: "g" + k, items: [{ id: k }] }));
+    assert.equal(N.navIds(many, {}).length, 12);
+    assert.deepEqual(N.navIds(null, null), []);
+});
+
+test("navMove: up / down without wrapping, home / end, a gone selection lands at its old place", () => {
+    const ids = [5, 6, 7];
+    assert.equal(N.navMove(ids, null, "down", 0), 5);   // first press selects the first row
+    assert.equal(N.navMove(ids, 5, "down"), 6);
+    assert.equal(N.navMove(ids, 7, "down"), 7);
+    assert.equal(N.navMove(ids, 5, "up"), 5);
+    assert.equal(N.navMove(ids, 6, "end"), 7);
+    assert.equal(N.navMove(ids, 7, "home"), 5);
+    assert.equal(N.navMove(ids, 99, "", 2), 7);          // dismissed: the row now in its place
+    assert.equal(N.navMove(ids, 99, "", 9), 7);
+    assert.equal(N.navMove([], 5, "down"), null);
+});

@@ -388,11 +388,26 @@ ColumnLayout {
                 spacing: Theme.spacing.small
                 RowLayout {
                     Layout.fillWidth: true
-                    MaterialIcon { icon: cm.modelData.icon; font.pixelSize: 22; color: Theme.colors.m3primary }
-                    TextBox { boxWidth: 140; placeholder: I18n.tr("Tên icon"); text: cm.modelData.icon; onCommitted: t => page.editCustom(cm.index, "icon", t.trim()) }
+                    // the icon: tap to browse every icon (5.86) — no need to know its name
+                    IconButton {
+                        icon: cm.modelData.icon
+                        type: cm.picking ? "filled" : "tonal"
+                        tooltip: I18n.tr("Chọn icon")
+                        onClicked: cm.picking = !cm.picking
+                    }
+                    Chip { text: cm.modelData.icon; icon: cm.picking ? "expand_less" : "expand_more"; maxWidth: 220; onClicked: cm.picking = !cm.picking }
                     TextBox { boxWidth: 160; placeholder: I18n.tr("Nhãn (tuỳ chọn)"); text: cm.modelData.label; onCommitted: t => page.editCustom(cm.index, "label", t) }
                     Item { Layout.fillWidth: true }
                     IconButton { icon: "delete"; tooltip: I18n.tr("Xoá"); onClicked: page.setCustom(page.custom.filter((m, i) => i !== cm.index)) }
+                }
+                Loader {
+                    Layout.fillWidth: true
+                    active: cm.picking
+                    visible: active
+                    sourceComponent: IconPicker {
+                        value: cm.modelData.icon
+                        onPicked: n => { page.editCustom(cm.index, "icon", n); cm.picking = false; }
+                    }
                 }
                 SettingRow {
                     icon: "terminal"; title: I18n.tr("Lệnh")

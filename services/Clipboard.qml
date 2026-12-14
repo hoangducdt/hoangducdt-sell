@@ -21,6 +21,11 @@ Singleton {
     readonly property string pinsFile: Paths.stateDir + "/clip-pins.json"
 
     function copyText(text: string): void { Quickshell.execDetached(["wl-copy", "--", text]); }
+    // a one-time code / secret (5.77): marked sensitive (wl-clipboard 2.3+), so this history skips it;
+    // an older wl-copy without --sensitive still copies it
+    function copySecret(text: string): void {
+        Quickshell.execDetached(["sh", "-c", 'wl-copy --sensitive -- "$1" 2>/dev/null || wl-copy -- "$1"', "sh", text]);
+    }
     // pin a history entry (text only): cliphist gives the whole text back, then it is kept here
     function pin(entry: var): void {
         if (!entry || entry.isImage || pinDecoder.running) return;

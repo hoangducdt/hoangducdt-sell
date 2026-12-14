@@ -153,6 +153,19 @@ DrawerWindow {
             return hits.map(f => ({ title: f.name, subtitle: f.dir + "  ·  " + Qt.formatDateTime(new Date(f.time), "dd/MM/yyyy hh:mm"),
                                     icon: Rf.iconFor(f.mime), folder: f.path, run: () => RecentFiles.open(f.path) }));
         }
+        if (mode === "find") {
+            // files anywhere in home (5.80): plocate / fd, searched while typing (services/FileSearch)
+            if (FileSearch.missing)
+                return [{ title: I18n.tr("Cần plocate hoặc fd để tìm tệp"), subtitle: I18n.tr("sudo pacman -S plocate fd · plocate cần bật plocate-updatedb.timer"), icon: "search_off", keep: true, run: () => {} }];
+            if (term.trim().length < 2)
+                return [{ title: I18n.tr("Gõ ít nhất 2 ký tự tên tệp hoặc thư mục"), subtitle: I18n.tr("Tìm trong thư mục nhà, bỏ qua thư mục ẩn (gõ . đầu để tìm cả thư mục ẩn)"), icon: "search", keep: true, run: () => {} }];
+            if (FileSearch.shown !== term.trim())
+                return [{ title: I18n.tr("Đang tìm…"), subtitle: "", icon: "hourglass_top", keep: true, run: () => {} }];
+            if (!FileSearch.results.length)
+                return [{ title: I18n.tr("Không có kết quả"), subtitle: "", icon: "search_off", keep: true, run: () => {} }];
+            return Fz.rank(term, FileSearch.results, f => [f.name, f.dir], () => 0, true).map(f => ({
+                title: f.name, subtitle: f.dir + I18n.tr("  ·  Ctrl+Enter mở thư mục"), icon: "description", folder: f.path, run: () => FileSearch.open(f.path) }));
+        }
         if (mode === "emoji") {
             Emoji.ensure();
             const q = term.trim().toLowerCase();
@@ -223,6 +236,7 @@ DrawerWindow {
         sel = 0;
         menuEntry = null;
         Calc.evaluate(mode === "apps" ? text : "");
+        FileSearch.query(mode === "find" ? term : "");
     }
     onViewChanged: { sel = 0; menuEntry = null; }
     onCategoryChanged: sel = 0
@@ -296,7 +310,7 @@ DrawerWindow {
                     else if (e.key === Qt.Key_Tab && win.browsing) { win.cycleView(1); e.accepted = true; }
                     else if (e.key === Qt.Key_Backtab && win.browsing) { win.cycleView(-1); e.accepted = true; }
                     else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && ctrl && win.results[win.sel]?.folder) {
-                        const f = win.results[win.sel].folder;   // recent file: open its folder
+                        const f = win.results[win.sel].folder;   // recent / found file: open its folder
                         win.close();
                         RecentFiles.openFolder(f);
                         e.accepted = true;

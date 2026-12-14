@@ -69,3 +69,47 @@ test("a recording stream without an app name still shows the chip (as an unknown
     assert.notEqual(P.summary(u), null);
     assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/bar/PrivacyIndicator.qml"), "utf8"), /a === "\?" \? I18n\.tr\("ứng dụng không rõ"\)/);
 });
+
+// 5.76: the screen-share menu — niri's dynamic cast target (set-dynamic-cast-window / -monitor, clear, stop-cast)
+const dynCast = (target, extra) => Object.assign({ stream_id: 3, session_id: 9, kind: "PipeWire", is_active: true, is_dynamic_target: true, target }, extra || {});
+const wins = [{ id: 1, title: "Meet", app_id: "firefox" }, { id: 2, title: "", app_id: "kitty" }];
+
+test("castMenu: no dynamic cast → only the stop row of a PipeWire cast", () => {
+    const m = P.castMenu([dynCast({ Output: { name: "DP-1" } }, { is_dynamic_target: false })], wins, ["DP-1"], 1);
+    assert.equal(m.dynamic, false);
+    assert.equal(m.target, null);
+    assert.deepEqual(m.items.map(i => i.kind), ["stop"]);
+    assert.deepEqual(m.items[0].argv, ["stop-cast", "--session-id", "9"]);
+});
+
+test("castMenu: dynamic cast lists focused window first, other windows, outputs, clear, stop — current marked", () => {
+    const m = P.castMenu([dynCast({ Window: { id: 2 } })], wins, ["DP-1", "HDMI-A-1"], 1);
+    assert.equal(m.dynamic, true);
+    assert.deepEqual(m.target, { kind: "window", id: 2 });
+    assert.deepEqual(m.items.map(i => i.kind), ["focused", "window", "output", "output", "clear", "stop"]);
+    assert.deepEqual(m.items[0].argv, ["set-dynamic-cast-window", "--id", "1"]);
+    assert.equal(m.items[1].label, "kitty");                      // no title → app id
+    assert.equal(m.items[1].current, true);                       // window 2 is what is shown
+    assert.deepEqual(m.items[2].argv, ["set-dynamic-cast-monitor", "DP-1"]);
+    assert.deepEqual(m.items[4].argv, ["clear-dynamic-cast-target"]);
+    assert.equal(m.items.filter(i => i.current).length, 1);
+});
+
+test("castMenu: output and cleared targets; no focused window → no 'focused' row", () => {
+    const o = P.castMenu([dynCast({ Output: { name: "HDMI-A-1" } })], [], ["DP-1", "HDMI-A-1"], null);
+    assert.deepEqual(o.target, { kind: "output", name: "HDMI-A-1" });
+    assert.equal(o.items.find(i => i.current).argv[1], "HDMI-A-1");
+    assert.equal(o.items.some(i => i.kind === "focused"), false);
+    const n = P.castMenu([dynCast({ Nothing: {} })], [], ["DP-1"], null);
+    assert.deepEqual(n.target, { kind: "nothing" });
+    assert.equal(n.items.find(i => i.current).kind, "clear");
+});
+
+test("castMenu: wlr-screencopy casts get no stop row; two streams of one session → one stop row", () => {
+    const m = P.castMenu([
+        { stream_id: 1, session_id: 4, kind: "WlrScreencopy", is_active: true, is_dynamic_target: false, target: { Output: { name: "DP-1" } } },
+        { stream_id: 5, session_id: 6, kind: "PipeWire", is_active: true, is_dynamic_target: false, target: { Output: { name: "DP-1" } } },
+        { stream_id: 7, session_id: 6, kind: "PipeWire", is_active: true, is_dynamic_target: false, target: { Window: { id: 1 } } }
+    ], wins, ["DP-1"], 1);
+    assert.deepEqual(m.items.map(i => i.argv.join(" ")), ["stop-cast --session-id 6"]);
+});

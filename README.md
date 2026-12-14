@@ -34,13 +34,13 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
   hoán đổi), phóng to icon khi rê, kéo thả để sắp xếp app ghim, đếm cửa sổ.
 - **Panel**: dashboard (tổng quan, media với đĩa nhạc + vòng equalizer, lời bài hát, equalizer hệ
   thống, hiệu năng, thời tiết), trung tâm điều khiển (độ sáng, âm thanh từng app, Wi-Fi, Bluetooth,
-  thông báo), launcher (ứng dụng, máy tính, lệnh, clipboard, emoji, tệp gần đây, dịch nhanh với `!`), AI chat
+  thông báo), launcher (ứng dụng, máy tính, lệnh, clipboard, emoji, tệp gần đây, tìm tệp toàn thư mục nhà, dịch nhanh với `!`), AI chat
   (Ollama, Claude Code, Codex CLI), công cụ nhanh (ghi chú có ô tick, hẹn giờ + Pomodoro, mã QR), chọn
   hình nền (ảnh và video), menu nguồn.
 - **Widget desktop**: đồng hồ (nhiều kiểu), lịch, tài nguyên (CPU/GPU/VRAM/RAM/nhiều ổ đĩa/mạng —
   mỗi ô một kiểu, kéo thả xếp hàng), thời tiết, nhạc, lời bài hát, visualiser, ghi chú, hẹn giờ, ảnh.
 - **Màn khoá + màn đăng nhập SDDM**: dùng chung bộ widget với desktop, chỉnh bằng trình chỉnh toàn
-  màn hình (kéo thả, đổi cỡ); nền ảnh/video; PAM, tự khoá khi rảnh / trước khi ngủ.
+  màn hình (kéo thả, đổi cỡ); nền ảnh/video; PAM (mật khẩu, vân tay qua fprintd), tự khoá khi rảnh / trước khi ngủ.
 - **Hệ thống**: màn hình (vị trí, tỉ lệ, tần số; hồ sơ màn hình theo tập màn đang cắm — cắm/rút dock thì tự bật/tắt
   và xếp lại màn, tắt được ở Cài đặt → Màn hình → "Tự áp hồ sơ khi cắm/rút màn"), bàn phím/chuột, phím tắt niri (không đè phím của
   bạn), theme GTK/icon (bộ chính + bộ phụ)/con trỏ với ô xem trước thật, phông chữ, Plymouth, OSD,
@@ -53,8 +53,11 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
   từng sự kiện.
 - **Bớt cho gọn**: Cài đặt → Chung → Tính năng tắt nguyên Trợ lý AI, Bảng điều khiển, Công cụ nhanh, Bảng phím
   tắt (phần đã tắt không được tạo, không tốn bộ nhớ); module bar, widget, dock, OSD… vốn bật/tắt từng món.
+- **Chuyển máy**: Cài đặt → Chung → Cấu hình đã lưu xuất toàn bộ cấu hình ra một tệp `~/sell-config-<ngày>.json`
+  (API key AI không bao giờ đi kèm; mô-đun bar có lệnh chỉ khi chọn "Kèm lệnh"); nhập tệp có lệnh mới thì shell
+  hiện từng lệnh và chỉ chạy khi bạn đồng ý.
 - **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
-  starship.
+  starship; template màu của bạn cho app bất kỳ (`~/.config/hoangducdt/templates`, có mẫu btop, fuzzel, Vesktop, fzf).
 
 ## Yêu cầu
 
@@ -164,7 +167,7 @@ bỏ qua và vì sao.
 
 | Phím | Việc |
 | --- | --- |
-| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard, `*` tệp gần đây) |
+| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard, `*` tệp gần đây, `@` tìm tệp) |
 | Mod+V | Lịch sử clipboard |
 | Mod+S | Bảng hệ thống (âm thanh, mạng…) |
 | Mod+D | Dashboard |
@@ -211,6 +214,7 @@ qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets
 | `~/.local/state/hoangducdt/` | trạng thái (hình nền, lịch sử AI…) |
 | `~/.local/state/hoangducdt/niri-backups/` | bản sao lưu `config.kdl` trước mỗi lần shell sửa |
 | `~/.local/state/hoangducdt/cfg-backups/` | bản sao lưu `kitty.conf`, `gtk.css`, `config.fish`, `starship.toml`, cấu hình Claude Code trước mỗi lần shell sửa |
+| `~/.local/state/hoangducdt/template-backups/` | tệp ở đường ra của template màu mà shell chưa từng ghi, sao lưu trước khi ghi đè lần đầu |
 | `~/.cache/hoangducdt/` | cache (ảnh thu nhỏ, hình nền đã thu nhỏ, bản xem trước…), xoá được |
 | `~/.config/niri/sell-*.kdl` | các fragment niri shell sinh ra |
 
