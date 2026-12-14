@@ -29,7 +29,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.86` (`5.76`–`5.86` chưa kiểm chứng trên máy thật), kiểm thật trên máy 2026-12-09/10)*
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.87` (`5.76`–`5.87` chưa kiểm chứng trên máy thật), kiểm thật trên máy 2026-12-09/10)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 

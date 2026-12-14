@@ -1,0 +1,38 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const path = require("node:path");
+const F = require("../lib/fprint.js");
+
+test("parseList: device and enrolled fingers from `fprintd-list <user>`", () => {
+    assert.deepEqual(F.parseList("Using device /net/reactivated/Fprint/Device/0\nFingerprints for user u on Goodix MOC Fingerprint Sensor (press):\n - #0: right-index-finger\n - #1: left-thumb\n"),
+        { device: "Goodix MOC Fingerprint Sensor", fingers: ["right-index-finger", "left-thumb"], state: "ok" });
+    assert.deepEqual(F.parseList("Using device /net/reactivated/Fprint/Device/0\nUser u has no fingers enrolled for Synaptics Sensors.\n"),
+        { device: "Synaptics Sensors", fingers: [], state: "ok" });
+    assert.deepEqual(F.parseList("No devices available\n"), { device: "", fingers: [], state: "nodevice" });
+    assert.deepEqual(F.parseList("sh: 1: exec: fprintd-list: not found\n"), { device: "", fingers: [], state: "missing" });
+    assert.deepEqual(F.parseList(" - #0: rm -rf ~\n - #1: right-thumb\n").fingers, ["right-thumb"], "only real finger names");
+});
+
+test("enrollLine: each `Enroll result:` line → progress / done / error", () => {
+    assert.deepEqual(F.enrollLine("Enroll result: enroll-stage-passed"), { kind: "stage" });
+    assert.deepEqual(F.enrollLine("Enroll result: enroll-retry-scan"), { kind: "retry", why: "retry-scan" });
+    assert.deepEqual(F.enrollLine("Enroll result: enroll-finger-not-centered"), { kind: "retry", why: "finger-not-centered" });
+    assert.deepEqual(F.enrollLine("Enroll result: enroll-completed"), { kind: "done" });
+    assert.deepEqual(F.enrollLine("Enroll result: enroll-duplicate"), { kind: "fail", why: "duplicate" });
+    assert.deepEqual(F.enrollLine("Enroll result: enroll-data-full"), { kind: "fail", why: "data-full" });
+    assert.deepEqual(F.enrollLine("Place your finger on Goodix"), { kind: "prompt" });
+    assert.equal(F.enrollLine("Using device /x"), null);
+});
+
+test("argv: only a known finger name reaches a command", () => {
+    assert.deepEqual(F.enrollArgv("u", "right-thumb"), ["fprintd-enroll", "-f", "right-thumb", "u"]);
+    assert.equal(F.enrollArgv("u", "--help"), null);
+    assert.equal(F.deleteArgv("/s", "x; rm"), null);
+    assert.deepEqual(F.deleteArgv("/s", "left-thumb"), ["python3", "-I", "/s/scripts/fprint-delete-finger.py", "left-thumb"]);
+});
+
+test("fprint-delete-finger.py refuses an unknown finger before touching D-Bus", () => {
+    const r = spawnSync("python3", ["-I", path.join(__dirname, "../scripts/fprint-delete-finger.py"), "nose"], { encoding: "utf8" });
+    assert.equal(r.status, 2, r.stderr);
+});

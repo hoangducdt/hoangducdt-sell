@@ -230,6 +230,7 @@
 - [x] `5.84` Lock screen unlocks by fingerprint alongside the password: its own PAM file `assets/pam/sell-fprint` (only `pam_fprintd`), scan on lock / wake, at most 3 misses (2026-12-14, not verified on a real machine) → `docs/5.84-fingerprint-unlock.md`
 - [x] `5.85` Export the whole config to `~/sell-config-<date>.json`, "With commands" presets; a preset with new commands lists each command and runs them only if you agree (2026-12-14, not verified on a real machine) → `docs/5.85-config-export.md`
 - [x] `5.86` Material icon picker for the custom bar module: grid / list view, 17 categories, search by part of the name or Vietnamese words (2026-12-14, not verified on a real machine) → `docs/5.86-icon-picker.md`
+- [x] `5.87` Settings fingerprint management: ten fingers laid out like two hands, enroll / rescan / delete one finger / delete all (2026-12-14, not verified on a real machine) → `docs/5.87-fingerprint-settings.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`

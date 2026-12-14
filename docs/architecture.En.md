@@ -35,7 +35,7 @@ mindmap
       ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · FileSearch – launcher @: plocate / fd · Drives · Hotspot · Events – .ics · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
       GameHud – FPS from the Vulkan layer + hardware from SysInfo
       Ai · Voice – speech to text · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
-      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video wallpaper · Widgets · Presets – export / import, asks before unfamiliar commands · ThemeExport · Templates – your colour templates · SysLook · NightLight
+      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video wallpaper · Widgets · Presets – export / import, asks before unfamiliar commands · Fingerprint – enroll / delete fingerprints · ThemeExport · Templates – your colour templates · SysLook · NightLight
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – writes sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
@@ -59,7 +59,7 @@ mindmap
       widgetedit – widget editor geometry: drag, resize, grid snapping, px ↔ ratio
       gamehud – FPS, AVG, 1 % / 0.1 % low as MangoHud, game chosen by the focused window
     scripts/
-      niri-cfg-write · app-cfg-write · template-write · lib.sh – shared helpers of user scripts
+      niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – shared helpers of user scripts
       fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket
       ai-* · voice · sddm · plymouth
       packages/polkit root helper

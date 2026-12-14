@@ -321,6 +321,8 @@ ColumnLayout {
                 icon: "fingerprint"; title: I18n.tr("Mở khoá bằng vân tay"); description: I18n.tr("Cần fprintd và ngón tay đã đăng ký (fprintd-enroll); mật khẩu vẫn dùng được")
                 CfgSwitch { key: "idle.lockFingerprint"; def: true }
             }
+            // enrol / scan again / delete fingers (5.87)
+            FingerprintEditor { Layout.fillWidth: true }
             SettingRow {
                 icon: "play_circle"; title: I18n.tr("Không tắt màn hình khi phát media")
                 CfgSwitch { key: "idle.inhibitWhenMedia"; def: true }
