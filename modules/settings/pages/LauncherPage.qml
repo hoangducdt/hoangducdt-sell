@@ -66,7 +66,7 @@ ColumnLayout {
             required property int index
             title: modelData.name
             description: modelData.id
-            IconImage { implicitSize: 28; source: Quickshell.iconPath(pr.modelData.icon ?? "", "application-x-executable") }
+            IconImage { implicitSize: 28; source: Icons.path(pr.modelData.icon ?? "", "application-x-executable") }
             IconButton { icon: "arrow_upward"; padding: 4; enabled: pr.index > 0
                 // swap by id: Apps.pinned may hold ids of uninstalled apps that aren't listed here
                 onClicked: {

@@ -58,7 +58,7 @@ GridLayout {
             IconImage {
                 anchors.centerIn: parent
                 implicitSize: trayItem.implicitWidth   // a size from the start (4.26)
-                source: TT.iconSource(trayItem.modelData.icon)   // ("icon?path=…" → the file)
+                source: Icons.source(TT.iconSource(trayItem.modelData.icon))   // ("icon?path=…" → the file)
             }
 
             MouseArea {

@@ -29,7 +29,7 @@ Singleton {
         const i = AS.streamInfo(n?.properties, n?.name);
         const e = i.icon ? DesktopEntries.heuristicLookup(i.icon) : null;
         return { name: e?.name && i.name.toLowerCase() === i.icon.toLowerCase() ? e.name : i.name, media: i.media,
-                 image: i.icon ? Quickshell.iconPath(e?.icon ?? i.icon, true) : "" };
+                 image: i.icon ? Icons.path(e?.icon ?? i.icon, true) : "" };
     }
 
     readonly property PwNode sink: Pipewire.defaultAudioSink

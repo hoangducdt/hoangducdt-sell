@@ -35,7 +35,7 @@ mindmap
       ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · FileSearch – launcher @: plocate / fd · Drives · Hotspot · Events – .ics, nhắc trước + link họp · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
       GameHud – FPS từ Vulkan layer + phần cứng từ SysInfo
       Ai · Voice – nói thành chữ · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
-      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets – xuất / nhập, hỏi trước lệnh lạ · Fingerprint – đăng ký / xoá vân tay · ThemeExport · Templates – mẫu màu của bạn · SysLook · NightLight
+      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets – xuất / nhập, hỏi trước lệnh lạ · Fingerprint – đăng ký / xoá vân tay · ThemeExport · Templates – mẫu màu của bạn · SysLook · Icons – icon app theo bộ đang chọn · NightLight
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – sinh sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
@@ -63,7 +63,7 @@ mindmap
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
-      lint · smoke-headless · smoke-tour – mở mọi phần trong niri headless, CI · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · link · install · i18n – thông báo vi/en/zh
+      lint · smoke-headless · smoke-tour – mở mọi phần trong niri headless, CI · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · icon-index – tra tệp icon · link · install · i18n – thông báo vi/en/zh
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – tự tạo âm thanh, nền đăng nhập, ảnh nền README, logo động fastfetch
       dev-nested · dev/settings-cycle – cảnh báo khi lướt Settings · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/upower-mock – UPower giả · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
       git-guard + .githooks/ – hook tác giả commit

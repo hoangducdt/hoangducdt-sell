@@ -58,7 +58,7 @@ ColumnLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 10; anchors.rightMargin: 10
                     spacing: 12
-                    IconImage { implicitSize: 34; source: Quickshell.iconPath(appItem.modelData.icon ?? "", "application-x-executable") }
+                    IconImage { implicitSize: 34; source: Icons.path(appItem.modelData.icon ?? "", "application-x-executable") }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0

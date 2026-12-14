@@ -24,7 +24,7 @@ ColumnLayout {
 
     function entryOf(id: string): var { return DesktopEntries.heuristicLookup(id); }
     function nameOf(id: string): string { return entryOf(id)?.name ?? id; }
-    function iconOf(id: string): string { return Quickshell.iconPath(entryOf(id)?.icon ?? id, "application-x-executable"); }
+    function iconOf(id: string): string { return Icons.path(entryOf(id)?.icon ?? id, "application-x-executable"); }
     function rects(): var { return flow.children.filter(c => c.appId !== undefined && c.visible).map(c => ({ x: c.x, y: c.y, w: c.width, h: c.height })); }
     function drop(): void {
         if (dragId && dropSlot >= 0) root.setPinned(D.dropPinned(pinned, dragId, dropSlot));

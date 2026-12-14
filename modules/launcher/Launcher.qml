@@ -476,7 +476,7 @@ DrawerWindow {
                         IconImage {
                             Layout.alignment: Qt.AlignHCenter
                             implicitSize: 48
-                            source: Quickshell.iconPath(cell.modelData.appIcon ?? "", "application-x-executable")
+                            source: Icons.path(cell.modelData.appIcon ?? "", "application-x-executable")
                         }
                         StyledText {
                             Layout.fillWidth: true
@@ -523,7 +523,7 @@ DrawerWindow {
                     spacing: 2
                     RowLayout {
                         spacing: Theme.spacing.small
-                        IconImage { implicitSize: 24; source: Quickshell.iconPath(appMenu.e?.icon ?? "", "application-x-executable") }
+                        IconImage { implicitSize: 24; source: Icons.path(appMenu.e?.icon ?? "", "application-x-executable") }
                         StyledText { Layout.fillWidth: true; text: appMenu.e?.name ?? ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
                         IconButton { icon: "close"; padding: 2; onClicked: win.menuEntry = null }
                     }

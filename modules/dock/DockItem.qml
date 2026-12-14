@@ -86,7 +86,7 @@ Item {
         transformOrigin: ({ bottom: Item.Bottom, top: Item.Top, left: Item.Left, right: Item.Right })[root.edge] ?? Item.Bottom
         layer.enabled: true
         layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Qt.rgba(0, 0, 0, 0.45); shadowBlur: 0.6; shadowVerticalOffset: 2 }
-        source: Quickshell.iconPath(root.entry?.icon ?? root.modelData.appId, "application-x-executable")
+        source: Icons.path(root.entry?.icon ?? root.modelData.appId, "application-x-executable")
         Behavior on scale { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(120 * Theme.animScale); easing.type: Easing.OutCubic } }
     }
 

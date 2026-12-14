@@ -35,7 +35,7 @@ mindmap
       ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · FileSearch – 启动器 @：plocate / fd · Drives · Hotspot · Events – .ics、提前提醒 + 会议链接 · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
       GameHud – 来自 Vulkan layer 的 FPS + 来自 SysInfo 的硬件数据
       Ai · Voice – 语音转文字 · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
-      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · Fingerprint – 录入 / 删除指纹 · ThemeExport · Templates – 你的配色模板 · SysLook · NightLight
+      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · Fingerprint – 录入 / 删除指纹 · ThemeExport · Templates – 你的配色模板 · SysLook · Icons – 按当前图标集显示应用图标 · NightLight
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – 生成 sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
@@ -63,7 +63,7 @@ mindmap
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
-      lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · link · install · i18n – vi/en/zh 消息
+      lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – 自制音效、登录背景、README 壁纸、fastfetch 动态 logo
       dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
       git-guard + .githooks/ – 提交作者 hook

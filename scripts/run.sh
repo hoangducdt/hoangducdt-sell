@@ -4,7 +4,7 @@
 # QT_QPA_PLATFORMTHEME=gtk3 (set for the session's apps) loads GTK into the shell, and GTK crashes
 # the whole shell when monitors are turned off / on in quick succession (4.16 M#2). Qt's built-in
 # theme doesn't load GTK — but then Qt doesn't know the icon theme: it is passed here, from
-# gsettings (Quickshell reads QS_ICON_THEME once, at start: a new icon theme needs a restart).
+# gsettings (Quickshell reads QS_ICON_THEME once, at start; a theme picked later: services/Icons.qml).
 QT_QPA_PLATFORMTHEME=generic
 export QT_QPA_PLATFORMTHEME
 t="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")"

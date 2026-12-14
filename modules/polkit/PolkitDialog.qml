@@ -60,7 +60,7 @@ DrawerWindow {
                 IconImage {
                     implicitSize: 40
                     visible: !!win.flow?.iconName
-                    source: win.flow?.iconName ? Quickshell.iconPath(win.flow.iconName, true) : ""
+                    source: win.flow?.iconName ? Icons.path(win.flow.iconName, true) : ""
                 }
                 MaterialIcon {
                     visible: !win.flow?.iconName

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Widgets
 import qs.theme
 import qs.components
+import qs.services
 
 // One launcher row. modelData: { title, subtitle, icon (material), appIcon (theme), image (file) }
 StyledRect {
@@ -35,7 +36,7 @@ StyledRect {
                 anchors.centerIn: parent
                 implicitSize: 36
                 visible: !!root.modelData.appIcon
-                source: root.modelData.appIcon ? Quickshell.iconPath(root.modelData.appIcon, "application-x-executable") : ""
+                source: root.modelData.appIcon ? Icons.path(root.modelData.appIcon, "application-x-executable") : ""
             }
             MaterialIcon {
                 anchors.centerIn: parent

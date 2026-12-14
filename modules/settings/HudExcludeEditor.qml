@@ -44,7 +44,7 @@ ColumnLayout {
                     id: row
                     anchors.centerIn: parent
                     spacing: 6
-                    IconImage { implicitSize: 20; source: Quickshell.iconPath(chip.app?.icon ?? "", "application-x-executable") }
+                    IconImage { implicitSize: 20; source: Icons.path(chip.app?.icon ?? "", "application-x-executable") }
                     StyledText { text: chip.app ? chip.app.name : chip.modelData; color: Theme.colors.m3onSecondaryContainer }
                     StyledText { visible: chip.app !== null; text: chip.modelData; size: "small"; color: Theme.colors.m3onSurfaceVariant }
                     IconButton { icon: "close"; padding: 0; tooltip: I18n.tr("Bỏ khỏi danh sách"); onClicked: root.edited(root.names.filter(n => n !== chip.modelData)) }

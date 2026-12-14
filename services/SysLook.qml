@@ -30,7 +30,16 @@ Singleton {
     property var samples: ({})        // theme → { icon name: file } (Settings previews)
     readonly property string iconPrimary: Config.get("look.iconPrimary", "") || (cur["icon-theme"] === L.ICON_WRAPPER ? "" : (cur["icon-theme"] ?? ""))
     readonly property string iconSecondary: Config.get("look.iconSecondary", "")
+    // (the theme qs started with: scripts/run.sh) → services/Icons.qml
+    readonly property string iconStarted: Quickshell.env("QS_ICON_THEME") ?? ""
+    property bool iconsPicked: false
+    readonly property var liveIcons: L.liveIcons(iconStarted, cur["icon-theme"], Config.get("look.iconPrimary", ""), iconSecondary, iconsPicked)
+    // a reload of the shell keeps the environment, not cur: read the system's theme once more
+    readonly property bool iconsDiffer: Config.loadedOk && iconPrimary !== "" && L.iconTheme(iconPrimary, iconSecondary) !== iconStarted
+    onIconsDifferChanged: checkStartedIcons()
+    function checkStartedIcons(): void { if (iconsDiffer && cur["icon-theme"] === undefined) getProc.running = true; }
     function setIcons(primary: string, secondary: string): void {
+        iconsPicked = true;
         Config.set("look.iconPrimary", primary);
         Config.set("look.iconSecondary", secondary);
         const name = L.iconTheme(primary, secondary);
@@ -48,14 +57,14 @@ Singleton {
     Process { id: wrapProc }
     // Default icons (lib/syslook.js defaultIcons): once per start, while the user never picked icons in
     // the shell; setIcons writes the choice, so after that this never runs again. Apps that are open
-    // follow gsettings at once; the shell's own icons need a restart (scripts/run.sh QS_ICON_THEME).
+    // follow gsettings at once, the shell's own icons through services/Icons.qml.
     readonly property bool wantDefaultIcons: Config.loadedOk && Merge.getPath(Config.user, "look.iconPrimary", undefined) === undefined
     property bool defaultsChecked: false
     function checkDefaultIcons(): void {
         if (wantDefaultIcons && !defaultsChecked) { defaultsChecked = true; defaultsProc.running = true; }
     }
     onWantDefaultIconsChanged: checkDefaultIcons()
-    Component.onCompleted: checkDefaultIcons()
+    Component.onCompleted: { checkDefaultIcons(); checkStartedIcons(); }
     Process {
         id: defaultsProc
         command: ["sh", "-c", 'printf "now\\t%s\\n" "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)"; "$1"', "sh", Quickshell.shellDir + "/scripts/sys-look.sh"]

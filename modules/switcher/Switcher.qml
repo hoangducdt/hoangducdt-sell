@@ -40,7 +40,7 @@ DrawerWindow {
     }
     function iconFor(w: var): string {
         const e = DesktopEntries.heuristicLookup(w.app_id ?? "");
-        return Quickshell.iconPath(e?.icon ?? w.app_id ?? "", "application-x-executable");
+        return Icons.path(e?.icon ?? w.app_id ?? "", "application-x-executable");
     }
 
     layerNamespace: "sell-switcher"

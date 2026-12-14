@@ -64,7 +64,7 @@ Singleton {
     function iconOf(image: string, appIcon: string, desktopEntry: string): string {
         const c = Nf.iconCandidates(image, appIcon, entryOf(desktopEntry)?.icon ?? "");
         if (c.image) return c.image;
-        for (const n of c.names) { const p = Quickshell.iconPath(n, true); if (p) return p; }
+        for (const n of c.names) { const p = Icons.path(n, true); if (p) return p; }
         return "";
     }
 

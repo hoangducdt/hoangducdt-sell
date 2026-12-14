@@ -65,7 +65,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.margins: Theme.padding.small
                 spacing: Theme.spacing.normal
-                IconImage { implicitSize: 28; source: Quickshell.iconPath(win.entry?.icon ?? win.item?.appId ?? "", "application-x-executable") }
+                IconImage { implicitSize: 28; source: Icons.path(win.entry?.icon ?? win.item?.appId ?? "", "application-x-executable") }
                 StyledText { Layout.fillWidth: true; text: win.entry?.name ?? win.item?.appId ?? ""; font.weight: Font.Bold; elide: Text.ElideRight }
             }
             Repeater {

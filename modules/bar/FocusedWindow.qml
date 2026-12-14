@@ -36,7 +36,7 @@ GridLayout {
             IconImage {
                 anchors.centerIn: parent
                 implicitSize: root.barS.iconSize + 2
-                source: Quickshell.iconPath(item.entry?.icon ?? item.modelData.app_id ?? "", "application-x-executable")
+                source: Icons.path(item.entry?.icon ?? item.modelData.app_id ?? "", "application-x-executable")
                 opacity: item.modelData.is_focused ? 1 : 0.75
             }
             StateLayer {

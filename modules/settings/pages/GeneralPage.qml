@@ -160,7 +160,7 @@ ColumnLayout {
                 readonly property var t: U.hm(modelData.secs)
                 Layout.fillWidth: true
                 spacing: Theme.spacing.small
-                IconImage { implicitSize: 22; source: Quickshell.iconPath(ur.entry?.icon ?? ur.modelData.app, "application-x-executable") }
+                IconImage { implicitSize: 22; source: Icons.path(ur.entry?.icon ?? ur.modelData.app, "application-x-executable") }
                 StyledText { Layout.preferredWidth: 180; text: ur.entry?.name ?? ur.modelData.app; elide: Text.ElideRight }
                 StyledRect {
                     Layout.fillWidth: true

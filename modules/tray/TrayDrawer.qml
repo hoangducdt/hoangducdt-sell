@@ -28,7 +28,7 @@ PanelWindow {
     // Themed icon names that don't exist would render Qt's magenta "missing" pattern: drop them.
     function resolveIcon(src: string): string {
         if (!src) return "";
-        if (src.startsWith("image://icon/")) return Quickshell.iconPath(src.slice(13).split("?")[0], true);
+        if (src.startsWith("image://icon/")) return Icons.path(src.slice(13).split("?")[0], true);
         return src;
     }
     Connections {
@@ -131,7 +131,7 @@ PanelWindow {
                 IconImage {
                     Layout.alignment: Qt.AlignTop
                     implicitSize: 22
-                    source: TT.iconSource(ShellState.trayItem?.icon ?? "")
+                    source: Icons.source(TT.iconSource(ShellState.trayItem?.icon ?? ""))
                 }
                 ColumnLayout {
                     Layout.fillWidth: true

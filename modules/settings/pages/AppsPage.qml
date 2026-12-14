@@ -67,7 +67,7 @@ ColumnLayout {
             title: modelData.label
             description: I18n.tr("Hiện tại: ") + (page.current[modelData.key] || "—")
             ChipPicker {
-                options: row.list.map((a, i) => ({ value: i, label: a.name, image: Quickshell.iconPath(a.icon ?? "", true) }))
+                options: row.list.map((a, i) => ({ value: i, label: a.name, image: Icons.path(a.icon ?? "", true) }))
                 value: row.list.findIndex(a => a.id + ".desktop" === page.current[row.modelData.key])
                 onPicked: i => page.setDefault(row.modelData, row.list[i])
             }

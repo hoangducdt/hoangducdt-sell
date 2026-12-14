@@ -15,7 +15,7 @@ StyledRect {
     radius: size / 2
     color: Theme.tint(Theme.colors.m3secondaryContainer)
 
-    readonly property bool picture: source !== "" && !source.startsWith("image://icon/") && !/\/icons\//.test(source)
+    readonly property bool picture: source !== "" && !source.startsWith("image://icon/") && !/\/\.?icons\//.test(source)
     ClippingRectangle {
         anchors.fill: parent
         radius: width / 2
