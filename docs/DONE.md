@@ -232,6 +232,7 @@
 - [x] `5.86` Trình chọn icon Material cho mô-đun bar tuỳ biến: dạng ô / danh sách, 17 danh mục, tìm theo phần tên hoặc từ tiếng Việt (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.86-icon-picker.md`
 - [x] `5.87` Cài đặt quản lý vân tay: mười ngón như hai bàn tay, đăng ký / quét lại / xoá một ngón / xoá tất cả (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.87-fingerprint-settings.md`
 - [x] `5.88` Lịch nhắc trước sự kiện có giờ (mặc định 10 phút), nút **Mở link họp** cho Meet / Zoom / Teams / Jitsi / Webex (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.88-calendar-reminders.md`
+- [x] `5.89` Launcher `#`: lọc `ws:N` / `app:x`, Delete đóng, Ctrl+F nổi, Ctrl+số chuyển workspace, đóng hàng loạt cửa sổ đang lọc (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.89-launcher-window-actions.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`

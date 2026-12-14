@@ -100,3 +100,28 @@ test("enterPick: Enter in the app picker takes the one match, an exact app-id, o
   assert.equal(L.enterPick("my.app", []), "my.app");                          // no match: the typed id
   assert.equal(L.enterPick("   ", []), "");
 });
+
+// N1 (2026-12-14): window actions from the launcher's "#" mode
+test("windowQuery / filterWindows: ws:N and app:x narrow the list, the rest is the text to rank by", () => {
+    const L = require("../lib/launcher.js");
+    assert.deepEqual(L.windowQuery("ws:2 app:fire  docs"), { ws: 2, app: "fire", text: "docs" });
+    assert.deepEqual(L.windowQuery("w:3"), { ws: 3, app: "", text: "" });
+    assert.deepEqual(L.windowQuery("mail"), { ws: 0, app: "", text: "mail" });
+    assert.deepEqual(L.windowQuery("ws:x app:"), { ws: 0, app: "", text: "ws:x app:" }, "a filter without a value is plain text");
+    const wss = [{ id: 10, idx: 1 }, { id: 11, idx: 2 }];
+    const wins = [{ id: 1, app_id: "firefox", workspace_id: 11 }, { id: 2, app_id: "kitty", workspace_id: 11 }, { id: 3, app_id: "org.mozilla.firefox", workspace_id: 10 }];
+    assert.deepEqual(L.filterWindows(wins, wss, L.windowQuery("ws:2")).map(w => w.id), [1, 2]);
+    assert.deepEqual(L.filterWindows(wins, wss, L.windowQuery("app:FIREFOX")).map(w => w.id), [1, 3]);
+    assert.deepEqual(L.filterWindows(wins, wss, L.windowQuery("ws:2 app:fire")).map(w => w.id), [1]);
+    assert.equal(L.filterWindows(wins, wss, L.windowQuery("ws:9")).length, 0);
+});
+
+test("windowArgv: niri actions on one window by id, never on the focused one by accident", () => {
+    const L = require("../lib/launcher.js");
+    assert.deepEqual(L.windowArgv("close", 7), ["close-window", "--id", "7"]);
+    assert.deepEqual(L.windowArgv("float", 7), ["toggle-window-floating", "--id", "7"]);
+    assert.deepEqual(L.windowArgv("ws", 7, 3), ["move-window-to-workspace", "--window-id", "7", "--focus", "false", "3"]);
+    assert.equal(L.windowArgv("close", undefined), null);
+    assert.equal(L.windowArgv("ws", 7, 0), null);
+    assert.equal(L.windowArgv("rm", 7), null);
+});

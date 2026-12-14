@@ -122,10 +122,22 @@ DrawerWindow {
                                            run: () => { search.text = p.prefix; } }));
         if (mode === "commands")
             return Fz.rank(term, commands, c => [c.title, c.subtitle], () => 0);
-        if (mode === "windows")
-            return Fz.rank(term, Niri.windows, w => [w.title ?? "", w.app_id ?? ""], () => 0).slice(0, 50).map(w => ({
+        if (mode === "windows") {
+            // N1: ws:N / app:x filter; Delete closes, Ctrl+F floats, Ctrl+1…9 moves the selected window;
+            // with a filter, a first row closes every window it matches (Enter twice)
+            const q = L.windowQuery(term);
+            const list = L.filterWindows(Niri.windows, Niri.workspaces, q);
+            const rows = Fz.rank(q.text, list, w => [w.title ?? "", w.app_id ?? ""], () => 0).slice(0, 50).map(w => ({
                 title: w.title || w.app_id, subtitle: (w.app_id ?? "") + "  ·  workspace " + (Niri.workspaces.find(x => x.id === w.workspace_id)?.idx ?? "?"),
-                appIcon: DesktopEntries.heuristicLookup(w.app_id ?? "")?.icon ?? w.app_id, run: () => Niri.focusWindow(w.id) }));
+                appIcon: DesktopEntries.heuristicLookup(w.app_id ?? "")?.icon ?? w.app_id, windowId: w.id, run: () => Niri.focusWindow(w.id) }));
+            if ((q.ws || q.app) && rows.length > 1) {
+                const ids = rows.map(r => r.windowId);
+                rows.unshift({ title: (closeAllArmed ? I18n.tr("Enter lần nữa để đóng %1 cửa sổ") : I18n.tr("Đóng %1 cửa sổ đang lọc")).arg(ids.length),
+                               subtitle: I18n.tr("Ứng dụng có thể hỏi lưu trước khi đóng"), icon: closeAllArmed ? "warning" : "close", keep: true,
+                               run: () => { if (!win.closeAllArmed) { win.closeAllArmed = true; return; } win.closeAllArmed = false; for (const id of ids) Niri.action(...L.windowArgv("close", id)); } });
+            }
+            return rows;
+        }
         if (mode === "wallpapers")
             return Fz.rank(term, Wallpaper.files, f => [W.baseName(f), f.split("/").slice(-2, -1)[0] ?? ""], () => 0).slice(0, 40).map(f => ({
                 title: W.baseName(f), subtitle: f, image: W.kind(f) === "video" ? (Thumbs.get(f) || "").replace(/^file:\/\//, "") : f,
@@ -210,6 +222,12 @@ DrawerWindow {
     function close(): void {
         ShellState.close();
     }
+    property bool closeAllArmed: false   // the "close every filtered window" row asks for a second Enter
+    function windowAct(kind: string, n: int): void {
+        const id = results[sel]?.windowId;
+        const argv = id === undefined ? null : L.windowArgv(kind, id, n);
+        if (argv) Niri.action(...argv);
+    }
     function activate(i: int): void {
         const r = results[i];
         if (!r) return;
@@ -232,6 +250,7 @@ DrawerWindow {
     }
 
     onTextChanged: {
+        closeAllArmed = false;
         resetSelection = true;
         sel = 0;
         menuEntry = null;
@@ -324,6 +343,9 @@ DrawerWindow {
                         else if (r?.clip) Clipboard.remove(r.clip);
                         e.accepted = true;
                     }
+                    else if (win.mode === "windows" && e.key === Qt.Key_Delete) { win.windowAct("close", 0); e.accepted = true; }
+                    else if (win.mode === "windows" && e.key === Qt.Key_F && ctrl) { win.windowAct("float", 0); e.accepted = true; }
+                    else if (win.mode === "windows" && ctrl && e.key >= Qt.Key_1 && e.key <= Qt.Key_9) { win.windowAct("ws", e.key - Qt.Key_0); e.accepted = true; }
                     else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
                         const r = win.results[win.sel];
                         if (r?.pin) Clipboard.unpin(r.pin.text);
