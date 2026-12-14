@@ -136,3 +136,13 @@ test("NEWS: one curl with a time cap, appended after CHECK", () => {
     assert.match(U.NEWS, /starting full system upgrade/);
     assert.ok(U.NEWS.startsWith("; "));
 });
+
+test("parseNews: a title can never carry markup (escaped or nested tags), whatever the feed sends", () => {
+    const U = require("../lib/updates.js");
+    const item = t => "<rss><channel><item><title>" + t + "</title><link>https://archlinux.org/news/x/</link><pubDate>Sat, 13 Dec 2025 18:03:21 +0000</pubDate></item></channel></rss>";
+    for (const t of ["&lt;script&gt;alert(1)&lt;/script&gt;x", "<scr<script>ipt>y", "&lt;b&gt;bold&lt;/b&gt;", "<![CDATA[<img src=x onerror=1>z]]>"]) {
+        const title = U.parseNews(item(t))[0].title;
+        assert.ok(!/[<>]/.test(title), JSON.stringify(t) + " → " + JSON.stringify(title));
+    }
+    assert.equal(U.parseNews(item("glibc 2.41 &amp; ‘a &lt; b’ needs manual intervention"))[0].title, "glibc 2.41 & ‘a ‹ b’ needs manual intervention");
+});
