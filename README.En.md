@@ -42,7 +42,7 @@ English and 中文.
   disks/network — each tile its own style, drag to reorder), weather, music, lyrics, visualiser,
   notes, timer, photo.
 - **Lock screen + SDDM login screen**: the same widgets as the desktop, arranged in a full-screen
-  editor (drag, resize); image/video background; PAM, locks when idle / before sleep.
+  editor (drag, resize); image/video background; PAM (password, fingerprint via fprintd), locks when idle / before sleep.
 - **System**: displays (position, scale, refresh rate; display profiles per set of connected monitors — plugging /
   unplugging a dock turns monitors on/off and lays them out again, switched off in Settings → Displays → "Apply
   profiles when displays are plugged/unplugged"), keyboard/mouse, niri shortcuts (never

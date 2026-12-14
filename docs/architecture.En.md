@@ -23,7 +23,7 @@ mindmap
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + source time, notes with checkboxes, QR code
       notifications · osd · tray · outside – click another monitor → close
       gamehud – Game HUD: game stats panel on the Overlay layer, click-through
-      lock · session · polkit
+      lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
       settings/pages
       ai · syspanel · colorpick · cheatsheet

@@ -1,0 +1,6 @@
+#%PAM-1.0
+# Fingerprint unlock of the lock screen (modules/lock/Lock.qml, roadmap 5.84). Only the fingerprint:
+# the password goes through the system "login" stack as before. Needs fprintd + an enrolled finger
+# (`fprintd-enroll`); without them the lock screen never starts this.
+auth      required  pam_fprintd.so max-tries=3 timeout=30
+account   required  pam_unix.so

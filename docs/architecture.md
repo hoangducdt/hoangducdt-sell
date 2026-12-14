@@ -23,7 +23,7 @@ mindmap
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · osd · tray · outside – bấm màn khác → đóng
       gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột
-      lock · session · polkit
+      lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages
       ai · syspanel · colorpick · cheatsheet

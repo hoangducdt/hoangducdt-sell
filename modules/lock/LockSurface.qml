@@ -210,6 +210,26 @@ Item {
                     color: root.ctl.messageIsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                     size: "small"
                 }
+                // fingerprint (5.84): tap to scan again after a miss or a timeout
+                RowLayout {
+                    visible: root.interactive && (root.ctl.fpAvailable ?? false)
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.maximumWidth: parent.width
+                    spacing: Theme.spacing.small
+                    IconButton {
+                        icon: "fingerprint"
+                        type: root.ctl.fpScanning ? "filled" : "tonal"
+                        tooltip: I18n.tr("Quét vân tay")
+                        onClicked: root.ctl.fpRetry()
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: root.ctl.fpText ?? ""
+                        color: Theme.colors.m3onSurfaceVariant
+                        size: "small"
+                    }
+                }
             }
         }
     }

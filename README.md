@@ -40,7 +40,7 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
 - **Widget desktop**: đồng hồ (nhiều kiểu), lịch, tài nguyên (CPU/GPU/VRAM/RAM/nhiều ổ đĩa/mạng —
   mỗi ô một kiểu, kéo thả xếp hàng), thời tiết, nhạc, lời bài hát, visualiser, ghi chú, hẹn giờ, ảnh.
 - **Màn khoá + màn đăng nhập SDDM**: dùng chung bộ widget với desktop, chỉnh bằng trình chỉnh toàn
-  màn hình (kéo thả, đổi cỡ); nền ảnh/video; PAM, tự khoá khi rảnh / trước khi ngủ.
+  màn hình (kéo thả, đổi cỡ); nền ảnh/video; PAM (mật khẩu, vân tay qua fprintd), tự khoá khi rảnh / trước khi ngủ.
 - **Hệ thống**: màn hình (vị trí, tỉ lệ, tần số; hồ sơ màn hình theo tập màn đang cắm — cắm/rút dock thì tự bật/tắt
   và xếp lại màn, tắt được ở Cài đặt → Màn hình → "Tự áp hồ sơ khi cắm/rút màn"), bàn phím/chuột, phím tắt niri (không đè phím của
   bạn), theme GTK/icon (bộ chính + bộ phụ)/con trỏ với ô xem trước thật, phông chữ, Plymouth, OSD,

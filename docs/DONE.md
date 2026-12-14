@@ -227,6 +227,7 @@
 - [x] `5.81` Cập nhật: tin Arch đăng sau lần cập nhật toàn bộ gần nhất (pacman.log), tải cùng lần kiểm, hiện trong Bảng hệ thống khi có gói chờ; `updates.news` (2026-12-14, chưa kiểm chứng với feed thật) → `docs/5.81-arch-news.md`
 - [x] `5.82` Thông báo bằng bàn phím: lịch sử ↑ ↓ / Enter / Delete / C / Space; popup mới nhất qua IPC `notifs activateLatest|dismissLatest|copyCode` (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.82-notif-keyboard.md`
 - [x] `5.83` Màu: template của bạn ở `~/.config/hoangducdt/templates` (`sell-output:` + `{{m3primary}}`), ghi qua `template-write.sh` (chỉ trong nhà, sao lưu tệp lạ), mẫu btop / fuzzel / Vesktop / fzf (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.83-color-templates.md`
+- [x] `5.84` Màn khoá mở bằng vân tay song song mật khẩu: PAM riêng `assets/pam/sell-fprint` (chỉ `pam_fprintd`), quét khi khoá / thức dậy, tối đa 3 lần trượt (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.84-fingerprint-unlock.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`

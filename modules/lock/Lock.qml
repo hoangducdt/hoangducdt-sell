@@ -72,6 +72,51 @@ Scope {
         onError: e => { root.busy = false; root.pending = ""; root.message = I18n.tr("Lỗi xác thực: ") + PamError.toString(e); root.messageIsError = true; }
     }
 
+    // ── fingerprint (5.84): a second PAM conversation with the shell's own stack (assets/pam/sell-fprint,
+    // pam_fprintd only) runs beside the password box while locked; whichever succeeds first unlocks.
+    // lib/lock.js fprintStep decides when it scans. ──
+    readonly property bool fpOn: Config.get("idle.lockFingerprint", true)
+    property bool fpEnrolled: false
+    property var fp: LK.FP0
+    readonly property bool fpAvailable: fpOn && fpEnrolled && ShellState.locked
+    readonly property bool fpScanning: fprint.active
+    readonly property string fpText: !fpAvailable ? ""
+        : fpScanning ? (fprint.messageIsError ? I18n.tr("Không khớp vân tay, thử lại") : I18n.tr("Chạm cảm biến vân tay để mở khoá"))
+        : fp.note === "nomatch" ? I18n.tr("Không khớp vân tay — chạm biểu tượng để thử lại, hoặc nhập mật khẩu")
+        : fp.note === "limit" ? I18n.tr("Sai vân tay quá nhiều lần — nhập mật khẩu")
+        : I18n.tr("Chạm biểu tượng vân tay để quét")
+    function fpEvent(ev: string): void {
+        fp = LK.fprintStep(fp, ev, { enabled: fpOn, enrolled: fpEnrolled });
+        if (fp.run && ShellState.locked) { if (!fprint.active && !fprint.start()) fp = LK.fprintStep(fp, "error", {}); }
+        else if (fprint.active) fprint.abort();
+    }
+    function fpRetry(): void { fpEvent("retry"); }
+    PamContext {
+        id: fprint
+        configDirectory: Quickshell.shellDir + "/assets/pam"
+        config: "sell-fprint"
+        // pam_fprintd only informs ("Place your finger on …", "Failed to match fingerprint"); it never
+        // asks for an answer — if a changed stack did, give up instead of hanging
+        onPamMessage: if (responseRequired) root.fpEvent("error")
+        onCompleted: result => {
+            if (result === PamResult.Success) { root.reset(); ShellState.locked = false; return; }
+            root.fpEvent("nomatch");
+        }
+        onError: root.fpEvent("error")   // timeout, device busy / gone, PAM file missing
+    }
+    // is a finger enrolled? asked on every lock (enrolling one later needs no restart)
+    Process {
+        id: fpList
+        command: Proc.run(["fprintd-list", Paths.user])
+        stdout: StdioCollector { onStreamFinished: { root.fpEnrolled = LK.fprintEnrolled(text); if (ShellState.locked) root.fpEvent("lock"); } }
+    }
+    // after resume the reader needs a moment before it can be claimed again
+    Timer { id: fpWake; interval: 1500; onTriggered: if (ShellState.locked) root.fpEvent("wake") }
+    Connections {
+        target: ShellState
+        function onWokeAtChanged() { if (ShellState.locked && root.fpOn) fpWake.restart(); }
+    }
+
     WlSessionLock {
         id: session
         locked: ShellState.locked
@@ -188,8 +233,8 @@ Scope {
         target: ShellState
         function onLockedChanged() {
             persist.locked = ShellState.locked;
-            if (ShellState.locked) { root.previewing = false; flag.setText("1"); }
-            else Quickshell.execDetached(["rm", "-f", root.flagFile]);
+            if (ShellState.locked) { root.previewing = false; flag.setText("1"); if (root.fpOn) fpList.running = true; }
+            else { root.fpEvent("unlock"); Quickshell.execDetached(["rm", "-f", root.flagFile]); }
         }
     }
     Component.onCompleted: if (persist.locked || flag.text().trim() === "1") ShellState.locked = true
