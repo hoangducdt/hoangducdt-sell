@@ -59,6 +59,9 @@ English and 中文.
 - **Keep it lean**: Settings → General → Features turns off the whole AI assistant, Dashboard, Quick tools and
   Keyboard shortcuts (what is turned off is not created, so it costs no memory); bar modules, widgets, dock,
   OSD… can already be switched on/off item by item.
+- **Moving to a new machine**: Settings → General → Saved configs exports the whole config to a file
+  `~/sell-config-<date>.json` (the AI API key never goes along; bar modules with commands only when "With commands"
+  is chosen); when you import a file that has new commands, the shell lists each command and runs them only if you agree.
 - **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
   Qt, niri, starship; your own colour templates for any app (`~/.config/hoangducdt/templates`, with examples for btop, fuzzel, Vesktop, fzf).
 

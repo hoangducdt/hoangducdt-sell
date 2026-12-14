@@ -53,6 +53,9 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
   từng sự kiện.
 - **Bớt cho gọn**: Cài đặt → Chung → Tính năng tắt nguyên Trợ lý AI, Bảng điều khiển, Công cụ nhanh, Bảng phím
   tắt (phần đã tắt không được tạo, không tốn bộ nhớ); module bar, widget, dock, OSD… vốn bật/tắt từng món.
+- **Chuyển máy**: Cài đặt → Chung → Cấu hình đã lưu xuất toàn bộ cấu hình ra một tệp `~/sell-config-<ngày>.json`
+  (API key AI không bao giờ đi kèm; mô-đun bar có lệnh chỉ khi chọn "Kèm lệnh"); nhập tệp có lệnh mới thì shell
+  hiện từng lệnh và chỉ chạy khi bạn đồng ý.
 - **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
   starship; template màu của bạn cho app bất kỳ (`~/.config/hoangducdt/templates`, có mẫu btop, fuzzel, Vesktop, fzf).
 

@@ -29,9 +29,7 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`, verified on the real machine 2026-12-09/10)*
-- Round of 2026-12-14 (survey of other Wayland shells, scored by 3 independent reviewers): `5.76`–`5.85`, done in the order below; move each item to `docs/DONE.md` when finished.
-- [ ] `5.85` Export / import shell config, ask before unfamiliar commands
+- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.86` (`5.76`–`5.86` not yet verified on a real machine), verified on the real machine 2026-12-09/10)*
 
 ## 4. Optimization & pre-release verification
 
