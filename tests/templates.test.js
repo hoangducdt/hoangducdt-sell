@@ -85,12 +85,15 @@ test("template-write: keeps the file's mode, at most 30 backups per name (audit 
     const out = path.join(home, "secret.conf");
     fs.writeFileSync(out, "mine\n", { mode: 0o600 });
     assert.equal(write(home, out, "a\n").status, 0);
-    // (the mode read from the file itself, not a path checked and then written: tmp dir of this test only)
-    const fd = fs.openSync(out, "r");
-    try { assert.equal(fs.fstatSync(fd).mode & 0o777, 0o600); } finally { fs.closeSync(fd); }
     const bdir = path.join(home, ".local", "state", "hoangducdt", "template-backups");
     for (let i = 0; i < 35; i++) fs.writeFileSync(path.join(bdir, `secret.conf.2026010${Math.floor(i / 10)}-0000${String(i % 10).padStart(2, "0")}`), "old\n");
-    fs.writeFileSync(out, "edited by the user\n");
+    // the mode is checked and the user's edit written through one descriptor (no path checked, then written)
+    const fd = fs.openSync(out, "r+");
+    try {
+        assert.equal(fs.fstatSync(fd).mode & 0o777, 0o600);
+        fs.ftruncateSync(fd, 0);
+        fs.writeSync(fd, "edited by the user\n", 0);
+    } finally { fs.closeSync(fd); }
     assert.equal(write(home, out, "b\n").status, 0);
     const kept = fs.readdirSync(bdir).filter(f => f.startsWith("secret.conf."));
     assert.equal(kept.length, 30);
