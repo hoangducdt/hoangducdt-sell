@@ -219,6 +219,7 @@
 - [x] `5.73` Game HUD — các điểm nhỏ sau rà cuối 5.72: bảng của layer tự lớn, tra hàm đúng instance, nhịp nhanh của HUD đọc riêng, một bộ nghe mỗi socket, không cảnh báo khi nạp lại (2026-12-10) → `docs/5.73-game-hud-followups.md`
 - [x] `5.74` AI: Codex CLI chạy đúng với Codex 0.177 — chế độ → hộp cát, ảnh `--image`, model từ cache của Codex, mức low…max, lỗi API rõ; repo dot thêm module Codex (nhóm AI) (2026-12-12) → `docs/5.74-ai-codex.md`
 - [x] `5.75` Quay màn hình: tạm dừng / quay tiếp (gpu-screen-recorder, SIGUSR2), huỷ bản ghi; bảng hệ thống, nút trên bar, IPC, phím `Mod+Ctrl+Shift+R` (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.75-record-pause.md`
+- [x] `5.76` Chia sẻ màn hình: menu từ chip riêng tư trên bar đổi nguồn screencast động của niri (cửa sổ đang chọn / cửa sổ khác / màn / tạm ẩn), dừng cast PipeWire (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.76-dynamic-cast.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`

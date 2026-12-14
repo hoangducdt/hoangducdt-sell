@@ -65,6 +65,7 @@ ShellRoot {
     Corners {}
     Switcher { id: switcher }
     DockMenu {}
+    CastMenu {}
     DesktopMenu {}
     LazyLoader { active: Features.on(Config.get("features", {}), "quickactions"); QuickActions {} }
     LazyLoader { active: Features.on(Config.get("features", {}), "ai"); AiPanel {} }

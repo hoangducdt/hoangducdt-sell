@@ -30,6 +30,16 @@
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
 - *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`, kiểm thật trên máy 2026-12-09/10)*
+- Đợt 2026-12-14 (khảo sát các shell Wayland khác, 3 reviewer độc lập chấm): `5.76`–`5.85`, làm theo thứ tự dưới; xong mục nào chuyển sang `docs/DONE.md`.
+- [ ] `5.77` Sao chép mã 2FA / OTP ngay trên thông báo
+- [ ] `5.78` Chọn và ghim trình phát nhạc khi có nhiều MPRIS
+- [ ] `5.79` Mốc idle / khoá / ngủ riêng khi chạy pin
+- [ ] `5.80` Launcher: tìm tệp toàn máy (plocate / fd)
+- [ ] `5.81` Tin Arch / CachyOS cần can thiệp tay trước khi cập nhật
+- [ ] `5.82` Thông báo và lịch sử điều khiển bằng bàn phím
+- [ ] `5.83` Template màu do người dùng định nghĩa cho app khác
+- [ ] `5.84` Màn khoá: mở bằng vân tay song song mật khẩu
+- [ ] `5.85` Xuất / nhập cấu hình shell, hỏi trước lệnh lạ
 
 ## 4. Tối ưu & Kiểm định trước Release
 

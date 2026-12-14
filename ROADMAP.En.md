@@ -30,6 +30,16 @@
 ## 3. Quickshell UI (Shell UI & Modules)
 
 - *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`, verified on the real machine 2026-12-09/10)*
+- Round of 2026-12-14 (survey of other Wayland shells, scored by 3 independent reviewers): `5.76`–`5.85`, done in the order below; move each item to `docs/DONE.md` when finished.
+- [ ] `5.77` Copy 2FA / OTP codes right from the notification
+- [ ] `5.78` Pick and pin the media player when several MPRIS players exist
+- [ ] `5.79` Separate idle / lock / sleep thresholds on battery
+- [ ] `5.80` Launcher: system-wide file search (plocate / fd)
+- [ ] `5.81` Arch / CachyOS news that needs manual intervention before updating
+- [ ] `5.82` Keyboard control of notifications and history
+- [ ] `5.83` User-defined color templates for other apps
+- [ ] `5.84` Lock screen: unlock by fingerprint alongside the password
+- [ ] `5.85` Export / import shell config, ask before unfamiliar commands
 
 ## 4. Optimization & pre-release verification
 
