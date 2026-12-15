@@ -20,7 +20,7 @@ Singleton {
     // every event: local + each remote source's (tagged with its colour)
     readonly property var events: {
         let all = localEvents;
-        for (const s of remote) if (remoteParsed[s.key]) all = all.concat(R.tag(remoteParsed[s.key], s.color));
+        for (const s of remote ?? []) if (remoteParsed[s.key]) all = all.concat(R.tag(remoteParsed[s.key], s.color));
         return all;
     }
     readonly property int remindMinutes: Math.max(0, Math.min(120, Config.get("calendar.remindMinutes", 10)))
@@ -141,10 +141,11 @@ Singleton {
     property var queue: []
     readonly property bool syncing: fetcher.running || queue.length > 0
     // a source added: fetch (all — simple, a few small files)
-    onRemoteKeyChanged: if (remote.some(s => !remoteParsed[s.key])) { syncedAt = 0; sync(); }
-    function syncIfDue(): void { if (remote.length > 0 && R.due(syncedAt, Date.now(), remoteHours)) sync(); }
+    // (reads the key itself: it changes while the singleton is being built, before `remote` is there)
+    onRemoteKeyChanged: if (JSON.parse(remoteKey).some(s => !remoteParsed[s.key])) { syncedAt = 0; sync(); }
+    function syncIfDue(): void { if ((remote ?? []).length > 0 && R.due(syncedAt, Date.now(), remoteHours)) sync(); }
     function sync(): void {
-        if (remote.length === 0 || syncing) return;
+        if (!remote || remote.length === 0 || syncing) return;
         syncedAt = Date.now();
         queue = remote.slice();
         next();
@@ -162,7 +163,7 @@ Singleton {
     Timer {
         interval: root.remoteHours * 3600000
         repeat: true
-        running: root.remote.length > 0 && root.syncedAt > 0
+        running: (root.remote ?? []).length > 0 && root.syncedAt > 0
         onTriggered: root.sync()
     }
     Process {

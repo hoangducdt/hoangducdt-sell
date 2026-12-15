@@ -91,3 +91,19 @@ test("fetchArgv: refuses odd files; downloads atomically, prints the copy (old o
     assert.deepEqual(fs.readdirSync(path.dirname(file)), ["k.ics"]);
     fs.rmSync(dir, { recursive: true });
 });
+
+// (CI smoke-tour: remoteKey changed while the singleton was being built, before `remote` was there —
+// "Cannot call method 'some' of undefined"; the handler reads the key itself, like ensure())
+test("Events.qml: onRemoteKeyChanged works before `remote` is there (start-up order)", () => {
+    const src = fs.readFileSync(path.join(__dirname, "../services/Events.qml"), "utf8");
+    const body = /onRemoteKeyChanged: ([^\n]+)/.exec(src)[1];
+    let synced = 0;
+    const run = (remoteKey, remoteParsed) => new Function("remote", "remoteKey", "remoteParsed", "syncedAt", "sync", "JSON", body)
+        (undefined, remoteKey, remoteParsed, 0, () => synced++, JSON);
+    run(JSON.stringify(R.sources([{ url: "https://a.example/x.ics" }])), {});
+    assert.equal(synced, 1);
+    run("[]", {});
+    assert.equal(synced, 1);
+    const events = /readonly property var events: \{([\s\S]*?)\n    \}/.exec(src)[1];
+    assert.deepEqual(new Function("remote", "localEvents", "remoteParsed", "R", events)(undefined, [1], {}, R), [1]);
+});
