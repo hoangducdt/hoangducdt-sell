@@ -247,6 +247,16 @@ ColumnLayout {
         Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; onClicked: page.apply() }
     }
 
+    // 6.45: the brightness keys' step and the lowest level (lib/volprefs.js)
+    SettingRow {
+        icon: "brightness_low"; title: I18n.tr("Độ sáng thấp nhất"); description: I18n.tr("Phím, thanh trượt và hồ sơ không hạ màn hình dưới mức này")
+        CfgSlider { from: 1; to: 50; suffix: "%"; key: "brightness.minPct"; def: 1 }
+    }
+    SettingRow {
+        icon: "linear_scale"; title: I18n.tr("Bước độ sáng"); description: I18n.tr("Mỗi lần bấm phím độ sáng")
+        CfgSlider { from: 1; to: 20; suffix: "%"; key: "brightness.stepPct"; def: 5 }
+    }
+
     SectionTitle { text: "Hồ sơ màn hình" }
     SettingRow {
         icon: "dock"; title: I18n.tr("Tự áp hồ sơ khi cắm/rút màn")

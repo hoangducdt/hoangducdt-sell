@@ -38,8 +38,46 @@ ColumnLayout {
     }
     SettingRow {
         icon: Audio.icon(); title: I18n.tr("Âm lượng")
-        ValueSlider { from: 0; to: 100; suffix: "%"; value: Audio.volume * 100; onMoved: v => Audio.setVolume(v / 100) }
+        ValueSlider { from: 0; to: Audio.maxVolume * 100; suffix: "%"; value: Audio.volume * 100; onMoved: v => Audio.setVolume(v / 100) }
         StyledSwitch { checked: !Audio.muted; onToggled: Audio.toggleMute() }
+    }
+    // 6.45: scroll / key options (lib/volprefs.js)
+    SettingRow {
+        icon: "volume_up"; title: I18n.tr("Âm lượng tối đa")
+        description: I18n.tr("Trên 100 % khuếch đại thêm (có thể méo tiếng); phím và cuộn chuột không vượt mức này")
+        CfgSlider { from: 100; to: 150; stepSize: 5; suffix: "%"; key: "audio.maxPct"; def: 100 }
+    }
+    SettingRow {
+        icon: "linear_scale"; title: I18n.tr("Bước âm lượng"); description: I18n.tr("Mỗi nấc cuộn chuột trên bar hoặc mỗi lần bấm phím âm lượng")
+        CfgSlider { from: 1; to: 20; suffix: "%"; key: "audio.stepPct"; def: 5 }
+    }
+    SettingRow {
+        icon: "swap_vert"; title: I18n.tr("Đảo chiều cuộn âm lượng"); description: I18n.tr("Cuộn xuống để tăng")
+        CfgSwitch { key: "audio.invertScroll"; def: false }
+    }
+    SettingRow {
+        icon: "graphic_eq"; title: I18n.tr("Hiện âm lượng bằng dB"); description: I18n.tr("Trên bar: 0 dB = 100 %")
+        CfgSwitch { key: "audio.showDb"; def: false }
+    }
+    SettingRow {
+        icon: "visibility_off"; title: I18n.tr("Thiết bị phát ẩn khỏi danh sách nhanh")
+        description: I18n.tr("Bấm để ẩn / hiện ở danh sách đầu ra của bảng âm thanh và khi chuyển đầu ra nhanh")
+        Flow {
+            Layout.preferredWidth: 420
+            spacing: Theme.spacing.small
+            Repeater {
+                model: page.sinks
+                Chip {
+                    required property var modelData
+                    readonly property var ign: Audio.prefs.ignored
+                    readonly property bool hidden: ign.indexOf(modelData.name) >= 0
+                    text: page.label(modelData)
+                    icon: hidden ? "visibility_off" : "visibility"
+                    selected: !hidden
+                    onClicked: Config.set("audio.ignoredSinks", hidden ? ign.filter(x => x !== modelData.name) : ign.concat([modelData.name]))
+                }
+            }
+        }
     }
 
     SettingRow {

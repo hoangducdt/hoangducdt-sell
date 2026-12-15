@@ -103,6 +103,7 @@
 - [x] `6.43` 栏上迷你图（折线/柱状/仪表）用于 CPU/RAM/swap/网络/自定义 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.43-bar-sparklines.Zh.md`
 - [x] `6.43.1` 自定义模块的小图表（依据命令输出的 `percentage`；从 `6.43` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.43.1-custom-module-graphs.Zh.md`
 - [x] `6.44` 标签的警告/严重阈值 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.44-chip-thresholds.Zh.md`
+- [x] `6.45` 音量/亮度滚动选项：上限 >100%、滚动步长、ignored-sinks、反向、显示 dB、最低亮度 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行，改变真实音量 / 亮度尚未验证) → `docs/6.45-volume-brightness-options.Zh.md`
 
 ## 5. 优化与发布前验证
 

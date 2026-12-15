@@ -30,7 +30,9 @@ DrawerWindow {
     readonly property bool audio: mode === "audio"
 
     // ── sound ──
-    readonly property var devNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.name !== "sell_eq_input")
+    // (outputs the user hid, audio.ignoredSinks — 6.45 — are left out; the default one always shows)
+    readonly property var devNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.name !== "sell_eq_input"
+        && (!n.isSink || Audio.prefs.ignored.indexOf(n.name) < 0 || n === Pipewire.defaultAudioSink))
     PwObjectTracker { objects: win.devNodes }
     readonly property string outName: Audio.outputName
     readonly property string inName: Pipewire.defaultAudioSource?.name ?? ""

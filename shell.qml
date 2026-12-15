@@ -165,8 +165,8 @@ ShellRoot {
         // Applies to every external monitor (DDC/CI).
         // The focused screen (a laptop panel's backlight or a DDC monitor); every screen when the
         // focused one can't be set; brightnessctl as the last resort when nothing was found.
-        function up(): void { Brightness.stepKey(5); }
-        function down(): void { Brightness.stepKey(-5); }
+        function up(): void { Brightness.stepKey(Brightness.prefs.step); }
+        function down(): void { Brightness.stepKey(-Brightness.prefs.step); }
         function set(percent: int): void { Brightness.setAll(percent); }
     }
 
