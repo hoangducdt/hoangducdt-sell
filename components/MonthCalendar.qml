@@ -119,7 +119,8 @@ ColumnLayout {
                 readonly property bool today: !isWeek && day.toDateString() === root.today.toDateString()
                 readonly property bool inMonth: !isWeek && day.getMonth() === root.month
                 readonly property bool shownDay: inMonth || root.otherMonths
-                readonly property bool marked: !isWeek && !!root.marks[Ics.dayKey(day.getTime())] && shownDay
+                readonly property var occs: isWeek ? undefined : root.marks[Ics.dayKey(day.getTime())]
+                readonly property bool marked: !!occs && shownDay
                 readonly property bool holiday: !isWeek && modelData.holidays.length > 0 && shownDay
                 readonly property bool isPicked: root.agenda && !isWeek && day.toDateString() === root.picked.toDateString()
                 Layout.preferredWidth: isWeek ? 22 : 34
@@ -134,7 +135,8 @@ ColumnLayout {
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 2
                     width: 4; height: 4; radius: 2
-                    color: cell.today ? root.pal.m3onPrimary : root.pal.m3tertiary
+                    // 6.24: the colour of the day's first remote calendar event, if any
+                    color: cell.today ? root.pal.m3onPrimary : (cell.marked && cell.occs[0].color ? cell.occs[0].color : root.pal.m3tertiary)
                 }
                 MouseArea {
                     id: dayArea
@@ -238,7 +240,7 @@ ColumnLayout {
                 required property var modelData
                 Layout.fillWidth: true
                 spacing: Theme.spacing.small
-                Rectangle { Layout.preferredWidth: 3; Layout.preferredHeight: evCol.implicitHeight; radius: 1; color: root.pal.m3tertiary }
+                Rectangle { Layout.preferredWidth: 3; Layout.preferredHeight: evCol.implicitHeight; radius: 1; color: parent.modelData.color || root.pal.m3tertiary }
                 ColumnLayout {
                     id: evCol
                     Layout.fillWidth: true

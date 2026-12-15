@@ -10,6 +10,7 @@ import "../../../lib/niriautostart.js" as NA
 import "../../../lib/launcher.js" as L
 import "../../../lib/plymouth.js" as P
 import "../../../lib/timezones.js" as TZ
+import "../../../lib/icsremote.js" as R
 
 // Date & time, startup applications.
 ColumnLayout {
@@ -118,6 +119,58 @@ ColumnLayout {
                     Layout.leftMargin: Theme.padding.extraLarge
                     icon: "folder"; title: modelData
                     IconButton { icon: "close"; padding: 4; onClicked: Config.set("calendar.paths", L.togglePin(Config.get("calendar.paths", []), calDir.modelData)) }
+                }
+            }
+            // 6.24: remote calendars (.ics URLs), fetched every N hours into the cache (services/Events.qml)
+            SettingRow {
+                icon: "cloud_sync"; title: I18n.tr("Lịch từ xa (URL .ics)")
+                description: I18n.tr("Địa chỉ .ics của Google (địa chỉ bí mật), Outlook, Nextcloud…; chỉ đọc, tải lại định kỳ") + (Events.syncing ? " · " + I18n.tr("đang đồng bộ…") : "")
+                TextBox {
+                    id: icsUrl
+                    boxWidth: 240
+                    placeholder: "https://…/calendar.ics"
+                    onCommitted: t => {
+                        const cur = Config.get("calendar.remote", []), next = R.add(cur, t);
+                        if (next.length > cur.length) { Config.set("calendar.remote", next); icsUrl.text = ""; }
+                    }
+                }
+                IconButton { icon: "sync"; padding: 4; enabled: Events.remote.length > 0 && !Events.syncing; onClicked: { Events.syncedAt = 0; Events.sync(); } }
+            }
+            SettingRow {
+                icon: "update"; title: I18n.tr("Tải lại lịch từ xa mỗi")
+                CfgSlider { from: 1; to: 24; stepSize: 1; suffix: I18n.tr(" giờ"); key: "calendar.remoteHours"; def: 1 }
+            }
+            Repeater {
+                model: Events.remote
+                SettingRow {
+                    id: remoteCal
+                    required property var modelData
+                    readonly property var st: Events.remoteStatus[modelData.key]
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "event"; title: modelData.name
+                    description: !st ? I18n.tr("Chưa tải")
+                        : st.ok ? I18n.tr("Cập nhật lúc %1").arg(Qt.formatTime(new Date(st.at), "hh:mm"))
+                        : I18n.tr("Không tải được") + (st.at ? " · " + I18n.tr("dùng bản lúc %1").arg(Qt.formatTime(new Date(st.at), "hh:mm")) : "")
+                    Row {
+                        spacing: 4
+                        Repeater {
+                            model: R.PALETTE
+                            Rectangle {
+                                id: swatch
+                                required property string modelData
+                                width: 18; height: 18; radius: 9
+                                color: modelData
+                                border.width: remoteCal.modelData.color === modelData ? 2 : 0
+                                border.color: Theme.colors.m3onSurface
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Config.set("calendar.remote", R.recolor(Config.get("calendar.remote", []), remoteCal.modelData.url, swatch.modelData))
+                                }
+                            }
+                        }
+                    }
+                    IconButton { icon: "close"; padding: 4; onClicked: Config.set("calendar.remote", R.remove(Config.get("calendar.remote", []), remoteCal.modelData.url)) }
                 }
             }
         }

@@ -175,5 +175,7 @@ test("reminders: an event without UID has a key of its own; the reminded set sur
 // the UI thread each time, changed or not — a big vdirsyncer calendar stalled the shell hourly
 test("Events.qml: calendars read again but unchanged are not parsed again", () => {
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Events.qml"), "utf8");
-    assert.match(s, /onStreamFinished: \{\s*if \(text !== root\.readText\) \{ root\.readText = text; root\.events = Ics\.parse\(text\); \}/);
+    assert.match(s, /onStreamFinished: \{\s*if \(text !== root\.readText\) \{ root\.readText = text; root\.localEvents = Ics\.parse\(text\); \}/);
+    // 6.24: a remote calendar fetched again but unchanged is not parsed again either
+    assert.match(s, /if \(r\.body && r\.body !== root\.remoteText\[k\]\)/);
 });

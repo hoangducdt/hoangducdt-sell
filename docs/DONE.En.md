@@ -284,3 +284,4 @@
 - [x] `6.21` Eye/movement break reminders (20-20-20, stand up, drink water) + break mode covering the screen (2026-12-15; code + tests; real run on niri not verified) → `docs/6.21-break-reminders.En.md`
 - [x] `6.22` Stopwatch with laps (2026-12-15; code + tests; real run on niri not verified) → `docs/6.22-stopwatch.En.md`
 - [x] `6.23` Choose multiple default apps: PDF, music, text editing, custom MIME (2026-12-15; code + tests; real run on niri not verified) → `docs/6.23-default-apps.En.md`
+- [x] `6.24` Remote calendars via `.ics` URL (Google/Outlook/Nextcloud) with periodic sync, per-source colors (2026-12-15; code + tests; real run on niri not verified) → `docs/6.24-remote-calendars.En.md`
