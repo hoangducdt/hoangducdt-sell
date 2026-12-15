@@ -45,7 +45,7 @@
 
 ### Hạng B — đáng làm (14–16 điểm)
 
-- [ ] `6.27.1` VPN: proxy hệ thống và DNS riêng cho từng hồ sơ (tách từ `6.27`)
+- *(đã xong hết — `docs/DONE.md`)*
 
 ### Hạng C — làm khi rảnh (10–13 điểm)
 

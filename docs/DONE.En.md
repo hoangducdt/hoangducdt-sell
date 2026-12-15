@@ -306,3 +306,4 @@
 - [x] `6.15.1` Colour export for VS Code (settings.json) and Firefox/Zen (userChrome.css per profile) (split from `6.15`) (2026-12-16; code + tests; nested niri on stand-in files, real apps not verified) → `docs/6.15.1-vscode-firefox-colors.En.md`
 - [x] `6.19.1` Tray: a custom icon per app (split from `6.19`) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.19.1-tray-icons.En.md`
 - [x] `6.21.1` A full-screen break overlay with a countdown (split from `6.21`) (2026-12-16; code + tests; run for real in nested niri, several screens not verified) → `docs/6.21.1-break-overlay.En.md`
+- [x] `6.27.1` VPN: system proxy and per-profile DNS (split from `6.27`) (2026-12-16; code + tests; a real VPN profile not verified) → `docs/6.27.1-vpn-dns-proxy.En.md`

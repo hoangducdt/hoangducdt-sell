@@ -197,6 +197,13 @@ Singleton {
         vpnQueue = [argv];
         runVpnQueue();
     }
+    // 6.27.1: several in a row (a profile changed, then brought up again)
+    function vpnRunAll(list: var): void {
+        if (!list || !list.length || vpnProc.running) return;
+        vpnError = "";
+        vpnQueue = list;
+        runVpnQueue();
+    }
     function vpnUp(uuid: string): void { preferredVpn = uuid; vpnRun(Nm.vpnUpArgv(uuid)); }
     function vpnDown(uuid: string): void { vpnRun(Nm.vpnDownArgv(uuid)); }
     function vpnDelete(uuid: string): void { vpnRun(Nm.vpnDeleteArgv(uuid)); }

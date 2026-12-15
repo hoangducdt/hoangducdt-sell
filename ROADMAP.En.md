@@ -45,7 +45,7 @@
 
 ### Tier B — worth doing (14–16 points)
 
-- [ ] `6.27.1` VPN: system proxy and per-profile DNS (split from `6.27`)
+- *(all done — `docs/DONE.En.md`)*
 
 ### Tier C — when there is time (10–13 points)
 

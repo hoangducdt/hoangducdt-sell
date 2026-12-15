@@ -137,14 +137,29 @@ ColumnLayout {
     }
     Repeater {
         model: Network.vpns
+        ColumnLayout {
+            id: vpnEntry
+            required property var modelData
+            property bool tuning: false
+            property bool dnsBad: false
+            property bool proxyBad: false
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
         SettingRow {
             id: vpnRow
-            required property var modelData
+            readonly property var modelData: vpnEntry.modelData
             property bool confirmDelete: false
             Layout.leftMargin: Theme.padding.extraLarge
             icon: modelData.active ? "vpn_lock" : "vpn_key"
             title: modelData.name
             description: (modelData.type === "wireguard" ? "WireGuard" : I18n.tr("VPN")) + (modelData.active ? " · " + I18n.tr("Đang kết nối") : "")
+                + (VpnExtra.proxies[modelData.uuid] ? " · " + I18n.tr("proxy") + " " + VpnExtra.proxies[modelData.uuid] : "")
+            // 6.27.1: its own DNS servers and system proxy
+            IconButton {
+                icon: "tune"; padding: 4
+                tooltip: I18n.tr("DNS và proxy riêng")
+                onClicked: { vpnEntry.tuning = !vpnEntry.tuning; if (vpnEntry.tuning) VpnExtra.loadDns(vpnRow.modelData.uuid); }
+            }
             IconButton {
                 icon: vpnRow.confirmDelete ? "delete_forever" : "delete"; padding: 4
                 enabled: !Network.vpnBusy
@@ -155,6 +170,53 @@ ColumnLayout {
                 checked: vpnRow.modelData.active
                 enabled: !Network.vpnBusy
                 onToggled: checked ? Network.vpnUp(vpnRow.modelData.uuid) : Network.vpnDown(vpnRow.modelData.uuid)
+            }
+        }
+            GridLayout {
+                visible: vpnEntry.tuning
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding.extraLarge * 2
+                columns: 3
+                columnSpacing: Theme.spacing.small
+                rowSpacing: Theme.spacing.small
+                StyledText { text: I18n.tr("DNS") }
+                InputPill {
+                    id: dnsField
+                    Layout.fillWidth: true; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                    placeholder: I18n.tr("Trống = DNS của mạng · vd 1.1.1.1, 9.9.9.9")
+                    error: vpnEntry.dnsBad
+                    text: VpnExtra.dnsOf[vpnEntry.modelData.uuid] ?? ""
+                    onAccepted: dnsApply.clicked()
+                }
+                Chip {
+                    id: dnsApply
+                    text: I18n.tr("Lưu"); icon: "check"
+                    enabled: !Network.vpnBusy
+                    onClicked: vpnEntry.dnsBad = !VpnExtra.setDns(vpnEntry.modelData.uuid, dnsField.text, vpnEntry.modelData.active)
+                }
+                StyledText { text: I18n.tr("Proxy") }
+                InputPill {
+                    id: proxyField
+                    Layout.fillWidth: true; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                    placeholder: I18n.tr("Trống = không · vd 10.0.0.1:3128 hoặc socks5://host:1080")
+                    error: vpnEntry.proxyBad
+                    text: VpnExtra.proxies[vpnEntry.modelData.uuid] ?? ""
+                    onAccepted: proxyApply.clicked()
+                }
+                Chip {
+                    id: proxyApply
+                    text: I18n.tr("Lưu"); icon: "check"
+                    onClicked: vpnEntry.proxyBad = !VpnExtra.setProxy(vpnEntry.modelData.uuid, proxyField.text)
+                }
+                StyledText {
+                    Layout.columnSpan: 3
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: VpnExtra.error ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
+                    font.pixelSize: Theme.fontSize.small
+                    text: VpnExtra.error ? VpnExtra.error
+                        : I18n.tr("DNS lưu trong hồ sơ NetworkManager (đang kết nối thì kết nối lại). Proxy hệ thống (cài đặt proxy GNOME: GTK, Chromium, Firefox dùng proxy hệ thống) bật khi hồ sơ này kết nối, ngắt thì trả lại như cũ")
+                }
             }
         }
     }
