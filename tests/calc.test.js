@@ -57,3 +57,20 @@ test("argv: qalc always reads a decimal point (a Vietnamese/German locale would 
     const C = require("../lib/calc.js");
     assert.deepEqual(C.argv("1.5*2"), ["qalc", "-t", "-s", "decimal comma off", "1.5*2"]);
 });
+
+test("currency (6.11): ISO codes in any case become qalc's upper-case codes; isCurrency spots them", () => {
+    const C = require("../lib/calc.js");
+    assert.equal(C.expression("100 usd to vnd"), "100 USD to -VND");
+    assert.equal(C.expression("2,5 eur sang cny"), "2.5 EUR to -CNY");
+    assert.equal(C.isCurrency("100 USD to -VND"), true);
+    assert.equal(C.isCurrency("10 km to -mi"), false);
+    assert.equal(C.expression("10 km to mi"), "10 km to -mi");
+});
+
+test("argv: rates refreshed (-e) only when asked — a currency query with rates older than a day", () => {
+    const C = require("../lib/calc.js");
+    assert.deepEqual(C.argv("1 USD to -VND", true), ["qalc", "-t", "-e", "-s", "decimal comma off", "1 USD to -VND"]);
+    assert.equal(C.ratesStale(0, 1e12), true);
+    assert.equal(C.ratesStale(1e12 - 3600000, 1e12), false);
+    assert.equal(C.ratesStale(1e12 - 86400001, 1e12), true);
+});

@@ -268,3 +268,4 @@
 - [x] `6.8` Cổng Wi-Fi bắt buộc (captive portal) → thông báo + mở trình duyệt (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.8-captive-portal.md`
 - [x] `6.9` QR chia sẻ Wi-Fi mạng đang dùng + xem mật khẩu đã lưu (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.9-wifi-share.md`
 - [x] `6.10` Mở app, có rồi thì nhảy tới, lặp thì chu kỳ qua cửa sổ cùng app (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.10-launch-or-focus.md`
+- [x] `6.11` Đổi tiền tệ / tỉ giá trong launcher (`100 usd to vnd`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.11-currency.md`

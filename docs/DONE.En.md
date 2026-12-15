@@ -268,3 +268,4 @@
 - [x] `6.8` Captive portal Wi-Fi → notification + open browser (2026-12-15; code + tests; real run on niri not verified) → `docs/6.8-captive-portal.En.md`
 - [x] `6.9` QR to share the current Wi-Fi + view saved passwords (2026-12-15; code + tests; real run on niri not verified) → `docs/6.9-wifi-share.En.md`
 - [x] `6.10` Open app: jump to it if running, cycle through windows of the same app on repeat (2026-12-15; code + tests; real run on niri not verified) → `docs/6.10-launch-or-focus.En.md`
+- [x] `6.11` Currency / exchange rate conversion in the launcher (`100 usd to vnd`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.11-currency.En.md`
