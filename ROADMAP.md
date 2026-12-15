@@ -37,8 +37,6 @@
 
 ## 5. Tính năng mới
 
-> Chọn từ khảo sát các shell Wayland khác (2026-12-15). Làm theo thứ tự số; tệp mục `docs/6.N-*.md` tạo từ `docs/_TEMPLATE.md` khi bắt đầu, rồi thêm liên kết vào dòng. Đã xong: `docs/DONE.md`.
-
 - [ ] `6.42` Nhóm module dạng ngăn kéo tổng quát (bấm hoặc rê để mở, mặc định mở)
 - [ ] `6.43` Đồ thị nhỏ (sparkline line/bar/gauge) trên bar cho CPU/RAM/swap/mạng/tuỳ biến
 - [ ] `6.44` Ngưỡng cảnh báo/nghiêm trọng cho chip

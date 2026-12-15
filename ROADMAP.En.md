@@ -37,8 +37,6 @@
 
 ## 5. New features
 
-> Picked from a survey of other Wayland shells (2026-12-15). Work in number order; the item file `docs/6.N-*.md` is created from `docs/_TEMPLATE.md` when work starts, then linked from its line. Done: `docs/DONE.En.md`.
-
 - [ ] `6.42` Generic drawer-style module groups (click or hover to open, open by default)
 - [ ] `6.43` Sparklines (line/bar/gauge) on the bar for CPU/RAM/swap/network/custom
 - [ ] `6.44` Warning/critical thresholds for chips
