@@ -6,6 +6,7 @@ import qs.theme
 import qs.components
 import "../../lib/custommods.js" as CM
 import "../../lib/proc.js" as Proc
+import "../../lib/sparkline.js" as G
 
 // A custom bar module (5.43, Settings → Bar → Custom modules): an icon + the first line its command
 // prints — or, a JSON object (6.31, lib/custommods.js parseOutput): text, tooltip, alt (icon), class
@@ -22,6 +23,32 @@ BarChip {
     active: res.urgent
     property var res: CM.parseOutput("", 60)
     readonly property string out: res.text
+    // 6.43.1: the last percentages printed, for the graph (mod.graph)
+    property var hist: []
+    onResChanged: if (mod && mod.graph !== "off") hist = G.pushSample(hist, res.percentage, 20)
+    trailing: mod && mod.graph !== "off" && res.percentage >= 0 ? graphC : null
+    Component {
+        id: graphC
+        Item {
+            implicitWidth: chip.mod?.graph === "gauge" ? chip.barS.iconSize + 2 : 30
+            implicitHeight: Math.max(8, chip.barS.iconSize - 2)
+            readonly property color tint: chip.active ? chip.foreground : Theme.colors.m3primary
+            CircularProgress {
+                visible: chip.mod?.graph === "gauge"
+                anchors.fill: parent
+                thickness: 2.5
+                animated: false
+                value: Math.max(0, chip.res.percentage) / 100
+                color: parent.tint
+            }
+            Sparkline {
+                anchors.fill: parent
+                kind: chip.mod?.graph ?? "line"
+                series: chip.mod?.graph === "line" || chip.mod?.graph === "bar" ? chip.hist : []
+                color: parent.tint
+            }
+        }
+    }
 
     function refresh(): void {
         if (!mod || mod.stream) return;
@@ -37,6 +64,7 @@ BarChip {
     // a changed command / interval / mode: run again with it
     readonly property string key: mod ? JSON.stringify([mod.command, mod.interval, mod.stream]) : ""
     onKeyChanged: {
+        hist = [];
         res = CM.parseOutput("", 60);
         if (streamer.running) streamer.signal(15);          // (its exit starts the new one 10 s later)
         else if (mod?.stream) Qt.callLater(() => { if (chip.mod?.stream && !streamer.running) streamer.running = true; });
@@ -64,7 +92,7 @@ BarChip {
 
     // 6.31: percentage → a thin bar along the bottom; tooltip from the JSON
     Rectangle {
-        visible: chip.res.percentage >= 0
+        visible: chip.res.percentage >= 0 && (chip.mod?.graph ?? "off") === "off"
         anchors.left: parent.left; anchors.bottom: parent.bottom
         anchors.leftMargin: chip.radius / 2; anchors.bottomMargin: 2
         height: 2; radius: 1

@@ -36,3 +36,13 @@ test("swap: memInfo reads it, resourceRead shows it; a machine without swap → 
     assert.equal(Sys.resourceRead("swap", { mem: Sys.memInfo("MemTotal: 1 kB\nMemAvailable: 1 kB\n") }).value, null);
     assert.ok(Sys.resourceList(["swap"], []).includes("swap"));
 });
+
+test("6.43.1 custom modules: graph kept from the config (else off); pushSample keeps the last n of 0..100 as 0..1", () => {
+    const CM = require("../lib/custommods.js");
+    assert.equal(CM.normalize([{ command: "x", graph: "line" }])[0].graph, "line");
+    assert.equal(CM.normalize([{ command: "x", graph: "pie" }])[0].graph, "off");
+    assert.equal(CM.normalize([{ command: "x" }])[0].graph, "off");
+    assert.deepEqual(G.pushSample([0.1, 0.2], 50, 2), [0.2, 0.5]);
+    assert.deepEqual(G.pushSample(null, 150, 3), [1]);
+    assert.deepEqual(G.pushSample([0.3], -1, 3), [0.3], "no percentage: nothing added");
+});

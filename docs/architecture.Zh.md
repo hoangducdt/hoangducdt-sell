@@ -39,7 +39,7 @@ mindmap
       Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · Fingerprint – 录入 / 删除指纹 · ThemeExport · BrowserColors – VS Code、Firefox/Zen 配色 · Templates – 你的配色模板 · SysLook · Icons – 按当前图标集显示应用图标 · NightLight · AutoMode – 按时间 / 日出日落自动切换亮暗
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – 生成 sell-*.kdl
     components/
-      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
+      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline
       DrawerWindow – 抽屉 + 对话框窗口框架
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks

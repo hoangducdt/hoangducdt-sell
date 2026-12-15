@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import qs.config
 import qs.theme
 import qs.services
@@ -74,40 +73,13 @@ StyledRect {
                     value: parent.modelData.value ?? 0
                     color: parent.tint
                 }
-                Item {
-                    id: spark
-                    readonly property var series: root.graph === "line" || root.graph === "bar" ? root.seriesOf(parent.modelData.k) : []
-                    visible: series.length > 0
+                Sparkline {
+                    series: root.graph === "line" || root.graph === "bar" ? root.seriesOf(parent.modelData.k) : []
+                    kind: root.graph
+                    samples: root.samples
+                    color: parent.tint
                     Layout.alignment: Qt.AlignCenter
                     implicitWidth: root.graphW; implicitHeight: root.graphH
-                    readonly property color tint: parent.tint
-                    Shape {
-                        anchors.fill: parent
-                        visible: root.graph === "line"
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            strokeColor: spark.tint; strokeWidth: 1.5; fillColor: "transparent"
-                            capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
-                            PathPolyline { path: root.graph === "line" ? G.linePoints(spark.series, spark.width, spark.height - 1, root.samples).map(q => Qt.point(q.x, q.y + 0.5)) : [] }
-                        }
-                    }
-                    Repeater {
-                        model: root.graph === "bar" ? G.bars(spark.series, spark.width, spark.height, root.samples, 1) : []
-                        Rectangle {
-                            required property var modelData
-                            x: modelData.x; y: spark.height - modelData.h
-                            width: modelData.w; height: modelData.h
-                            radius: Math.min(1, width / 2)
-                            color: spark.tint
-                        }
-                    }
-                }
-                StyledText {
-                    Layout.alignment: Qt.AlignCenter
-                    color: parent.lvl === "ok" ? Theme.colors.m3onSurface : parent.tint
-                    text: parent.modelData.text
-                    font.pixelSize: root.vertical ? Theme.fontSize.small - 2 : Theme.fontSize.small
-                    font.weight: Font.DemiBold; font.family: Theme.monoFamily
                 }
             }
         }

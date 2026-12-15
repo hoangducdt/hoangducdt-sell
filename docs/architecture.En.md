@@ -39,7 +39,7 @@ mindmap
       Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video wallpaper · Widgets · Presets – export / import, asks before unfamiliar commands · Fingerprint – enroll / delete fingerprints · ThemeExport · BrowserColors – colours for VS Code, Firefox/Zen · Templates – your colour templates · SysLook · Icons – app icons of the set in use · NightLight · AutoMode – auto light/dark by time / sun
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – writes sell-*.kdl
     components/
-      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
+      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline
       DrawerWindow – drawer + dialog window frame
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks

@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.43.1` Đồ thị nhỏ cho mô-đun tuỳ biến (theo `percentage` lệnh in ra; tách từ `6.43`)
 - [ ] `6.44` Ngưỡng cảnh báo/nghiêm trọng cho chip
 - [ ] `6.45` Tuỳ chọn cuộn cho âm lượng/độ sáng: trần >100 %, scroll-step, ignored-sinks, đảo chiều, hiện dB, min-brightness
 - [ ] `6.46` Chip chuyển theme/preset/sáng-tối nhanh

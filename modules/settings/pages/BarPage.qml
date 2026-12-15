@@ -473,6 +473,20 @@ ColumnLayout {
                     enabled: !cm.modelData.stream
                     ValueSlider { from: 0; to: 3600; stepSize: 5; suffix: I18n.tr(" giây"); value: cm.modelData.interval; onMoved: v => page.editCustom(cm.index, "interval", Math.round(v)) }
                 }
+                // 6.43.1: a small graph of the "percentage" the command prints
+                SettingRow {
+                    icon: "show_chart"; title: I18n.tr("Đồ thị nhỏ")
+                    description: I18n.tr("Theo \"percentage\" lệnh in ra (JSON); không có thì vạch dưới chip")
+                    Repeater {
+                        model: [{ value: "off", label: I18n.tr("Vạch") }, { value: "line", label: I18n.tr("Đường") }, { value: "bar", label: I18n.tr("Cột") }, { value: "gauge", label: I18n.tr("Vòng") }]
+                        StyleSwatch {
+                            required property var modelData
+                            type: "sparkline"; value: modelData.value; label: modelData.label
+                            selected: cm.modelData.graph === modelData.value
+                            onClicked: page.editCustom(cm.index, "graph", modelData.value)
+                        }
+                    }
+                }
                 SettingRow {
                     icon: "stream"; title: I18n.tr("Lệnh chạy liên tục")
                     description: I18n.tr("Mỗi dòng lệnh in ra là chữ mới (vd. một vòng lặp có sleep)")
@@ -484,7 +498,7 @@ ColumnLayout {
     Chip {
         text: I18n.tr("Thêm mô-đun")
         icon: "add"
-        onClicked: page.setCustom(page.custom.concat([{ id: CM.newId(page.custom), icon: "terminal", label: "", command: "date +%H:%M", click: "", interval: 60, stream: false }]))
+        onClicked: page.setCustom(page.custom.concat([{ id: CM.newId(page.custom), icon: "terminal", label: "", command: "date +%H:%M", click: "", interval: 60, stream: false, graph: "off" }]))
     }
 
     // 6.42: drawers — a button on the bar with other modules behind it
