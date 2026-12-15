@@ -55,3 +55,17 @@ test("move (6.19): an id one step earlier / later in the saved order (unknown id
     assert.deepEqual(T.move([], ["a", "b", "c"], "a", 1), ["b", "a", "c"]);
     assert.deepEqual(T.move(["a", "b"], ["a", "b"], "a", -1), ["a", "b"]);
 });
+
+test("6.19.1 customIcon: a Material symbol or an image file per app id (case ignored); junk ignored", () => {
+    const icons = { "discord": "symbol:forum", "Telegram": "/home/u/pics/tg.png", "x": "symbol:Bad Name", "y": "rel/a.png", "z": "/a\nb.png", "w": "/etc/passwd" };
+    assert.deepEqual(T.customIcon(icons, "Discord"), { kind: "symbol", name: "forum" });
+    assert.deepEqual(T.customIcon(icons, "telegram"), { kind: "file", url: "file:///home/u/pics/tg.png" });
+    for (const id of ["x", "y", "z", "w", "none"]) assert.equal(T.customIcon(icons, id), null, id);
+    assert.equal(T.customIcon(null, "discord"), null);
+});
+
+test("6.19.1 setIcon: stored under the lower-case id; empty removes", () => {
+    assert.deepEqual(T.setIcon({ a: "symbol:x" }, "Discord", "symbol:forum"), { a: "symbol:x", discord: "symbol:forum" });
+    assert.deepEqual(T.setIcon({ discord: "symbol:forum" }, "DISCORD", ""), {});
+    assert.deepEqual(T.setIcon(undefined, "a", "symbol:b"), { a: "symbol:b" });
+});

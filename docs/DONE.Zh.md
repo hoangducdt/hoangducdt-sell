@@ -304,3 +304,4 @@
 - [x] `6.40` 按计划/启动时自动清除剪贴板历史；导出/导入历史 (2026-12-16; 代码 + 测试，真实 cliphist 在临时数据库上；文件对话框尚未验证) → `docs/6.40-clip-tidy.Zh.md`
 - [x] `6.41` 内存压力警告（PSI） (2026-12-16; 代码 + 测试；真实卡顿时的通知尚未验证) → `docs/6.41-mem-pressure.Zh.md`
 - [x] `6.15.1` 为 VS Code（settings.json）和 Firefox/Zen（按配置文件的 userChrome.css）导出配色（从 `6.15` 拆出） (2026-12-16; 代码 + 测试；嵌套 niri 中使用替代文件，真实应用尚未验证) → `docs/6.15.1-vscode-firefox-colors.Zh.md`
+- [x] `6.19.1` 托盘：为每个应用自定义图标（从 `6.19` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.19.1-tray-icons.Zh.md`

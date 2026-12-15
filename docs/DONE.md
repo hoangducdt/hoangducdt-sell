@@ -304,3 +304,4 @@
 - [x] `6.40` Tự xoá lịch sử clipboard theo lịch/lúc khởi động; xuất/nhập lịch sử (2026-12-16; mã + test, cliphist thật trên DB tạm; hộp chọn tệp chưa kiểm chứng) → `docs/6.40-clip-tidy.md`
 - [x] `6.41` Cảnh báo áp lực bộ nhớ (PSI) (2026-12-16; mã + test; thông báo khi nghẽn thật chưa kiểm chứng) → `docs/6.41-mem-pressure.md`
 - [x] `6.15.1` Xuất màu cho VS Code (settings.json) và Firefox/Zen (userChrome.css theo hồ sơ) (tách từ `6.15`) (2026-12-16; mã + test; niri lồng trên tệp giả, mở app thật chưa kiểm chứng) → `docs/6.15.1-vscode-firefox-colors.md`
+- [x] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.19.1-tray-icons.md`

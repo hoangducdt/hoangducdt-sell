@@ -61,10 +61,21 @@ GridLayout {
             implicitWidth: root.barS.iconSize + 2
             implicitHeight: implicitWidth
 
+            // 6.19.1: the user's icon for this app (bar.tray.icons), else the app's own
+            readonly property var custom: TT.customIcon(Config.get("bar.tray.icons", ({})), modelData.id)
             IconImage {
+                visible: trayItem.custom?.kind !== "symbol"
                 anchors.centerIn: parent
                 implicitSize: trayItem.implicitWidth   // a size from the start (4.26)
-                source: Icons.source(TT.iconSource(trayItem.modelData.icon))   // ("icon?path=…" → the file)
+                source: trayItem.custom?.kind === "file" ? trayItem.custom.url
+                      : Icons.source(TT.iconSource(trayItem.modelData.icon))   // ("icon?path=…" → the file)
+            }
+            MaterialIcon {
+                visible: trayItem.custom?.kind === "symbol"
+                anchors.centerIn: parent
+                icon: trayItem.custom?.name ?? ""
+                font.pixelSize: trayItem.implicitWidth - 2
+                color: Theme.colors.m3onSurface
             }
 
             MouseArea {
