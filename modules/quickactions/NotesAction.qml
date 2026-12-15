@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.theme
 import qs.services
 import qs.components
+import "../settings"
 import "../../lib/todos.js" as Todo
 
 // Scratch notes, autosaved to ~/.local/state/hoangducdt/notes.md
@@ -50,7 +51,7 @@ ColumnLayout {
             size: "small"; font.weight: Font.DemiBold; color: Theme.colors.m3onSurfaceVariant
         }
         Repeater {
-            model: notesRoot.todos.slice(0, 8)
+            model: Todo.sorted(notesRoot.todos).slice(0, 8)
             RowLayout {
                 id: todo
                 required property var modelData
@@ -61,14 +62,38 @@ ColumnLayout {
                     padding: 2
                     onClicked: { const t = Todo.toggle(area.text, todo.modelData.line); area.text = t; Notes.set(t); }
                 }
+                // 6.35: "!".."!!!" = priority, "@date time" = due (lib/todos.js meta)
+                readonly property var m: Todo.meta(todo.modelData.text)
+                readonly property var dl: todo.m.due ? Todo.dueLabel(todo.m.due, todo.m.allDay, Date.now()) : null
+                MaterialIcon { visible: todo.m.prio > 0; icon: "priority_high"; font.pixelSize: 16; color: todo.m.prio >= 3 ? Theme.colors.m3error : todo.m.prio === 2 ? Theme.colors.m3tertiary : Theme.colors.m3primary }
                 StyledText {
                     Layout.fillWidth: true
-                    text: todo.modelData.text
+                    text: todo.m.title
                     elide: Text.ElideRight
                     font.strikeout: todo.modelData.done
                     color: todo.modelData.done ? Theme.colors.m3outline : Theme.colors.m3onSurface
                 }
+                StyledText {
+                    visible: todo.dl !== null && !todo.modelData.done
+                    text: todo.dl ? todo.dl.text : ""
+                    size: "small"
+                    color: todo.dl && todo.dl.overdue ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
+                }
             }
+        }
+    }
+    // 6.35: quick add — "in 5d at 15:00 > task", "tomorrow 9:30 > task", "!! task"
+    TextBox {
+        id: quickAdd
+        Layout.fillWidth: true
+        boxWidth: 0
+        placeholder: I18n.tr("Thêm việc: in 5d at 15:00 > việc · mai 9:00 > việc · !! việc gấp")
+        onCommitted: t => {
+            const line = Todo.quick(t, Date.now());
+            if (!line) return;
+            const cur = area.text;
+            const next = cur + (cur === "" || cur.endsWith("\n") ? "" : "\n") + line + "\n";
+            area.text = next; Notes.set(next); quickAdd.text = "";
         }
     }
     StyledText { text: area.text.length + I18n.tr(" ký tự · tự lưu"); size: "small"; color: Theme.colors.m3outline }
