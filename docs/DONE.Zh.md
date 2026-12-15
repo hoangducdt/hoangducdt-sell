@@ -297,3 +297,4 @@
 - [x] `6.35` 带截止时间的待办（"in 5d at 15:00 > task"）+ 优先级标记 + 提醒 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.35-todo-due.Zh.md`
 - [x] `6.33` 在 shell 内直接运行系统更新（实时日志）+ 管理已安装软件/Flatpak (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.33-software.Zh.md`
 - [x] `6.36` 通知中的任务进度（百分比条、取消/暂停） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.36-notif-progress.Zh.md`
+- [x] `6.33.1` 通过 pkexec 在 shell 内更新 pacman/AUR，实时日志 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.33.1-shell-upgrade.Zh.md`

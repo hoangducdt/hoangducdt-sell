@@ -361,8 +361,16 @@ DrawerWindow {
                         label: I18n.tr("Cập nhật")
                         sublabel: Updates.checking ? I18n.tr("Đang kiểm…") : Updates.failed ? I18n.tr("Không kiểm được") : Updates.count ? I18n.tr("%1 gói").replace("%1", Updates.count) + (Updates.news.length ? I18n.tr(" · %1 tin").replace("%1", Updates.news.length) : "") : I18n.tr("Đã mới nhất")
                         checked: Updates.count > 0
-                        // with updates: upgrade in a terminal (sudo asks there); else: check now
-                        onToggled: { if (Updates.count > 0) { win.close(); Updates.upgrade(I18n.tr("Xong — Enter để đóng cửa sổ này.")); } else { Updates.lastCheck = 0; Updates.check(false); } }
+                        // with updates: upgrade inside the shell (6.33.1: pkexec, log in Settings → Hệ thống → Phần mềm)
+                        // or in a terminal (sudo asks there); else: check now
+                        onToggled: {
+                            if (Updates.count === 0) { Updates.lastCheck = 0; Updates.check(false); return; }
+                            win.close();
+                            if (Config.get("updates.inShell", true)) {
+                                Software.upgradeSystem();
+                                ShellState.settingsPage = "Hệ thống › Cập nhật hệ thống"; ShellState.settingsOpen = true;
+                            } else Updates.upgrade(I18n.tr("Xong — Enter để đóng cửa sổ này."));
+                        }
                     }
                     QuickToggle {
                         Layout.fillWidth: true

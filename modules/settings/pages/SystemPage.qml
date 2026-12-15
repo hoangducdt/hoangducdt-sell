@@ -63,6 +63,17 @@ ColumnLayout {
                 description: I18n.tr("Cùng lần kiểm, tải tin từ archlinux.org; hiện các tin từ lần cập nhật trước (có tin cần làm tay)")
                 CfgSwitch { key: "updates.news"; def: true }
             }
+            // 6.33.1: the upgrade inside the shell (Phần mềm tab), pacman through pkexec
+            SettingRow {
+                enabled: Updates.enabled; opacity: enabled ? 1 : 0.4; icon: "terminal"; title: I18n.tr("Cập nhật ngay trong shell")
+                description: I18n.tr("Ô Cập nhật chạy pacman qua pkexec, log ở thẻ Phần mềm; tắt thì mở terminal")
+                CfgSwitch { key: "updates.inShell"; def: true }
+            }
+            SettingRow {
+                enabled: Updates.enabled && Config.get("updates.inShell", true); opacity: enabled ? 1 : 0.4; icon: "construction"; title: I18n.tr("Cập nhật cả gói AUR trong shell")
+                description: I18n.tr("Build không xem PKGBUILD; tắt thì phần AUR làm trong terminal")
+                CfgSwitch { key: "updates.aurInShell"; def: false }
+            }
             SettingRow {
                 icon: "usb"; title: I18n.tr("Báo khi cắm ổ USB / thẻ nhớ"); description: I18n.tr("Thông báo có nút Mở; gắn, mở, tháo ổ ở Bảng hệ thống")
                 CfgSwitch { key: "drives.notify"; def: true }

@@ -5,7 +5,8 @@ import qs.services
 import qs.components
 
 // 6.33: installed software (services/Software.qml): Flatpak updates and removals with a live log, the
-// explicitly installed pacman packages (removed in a terminal). Read when the tab is shown.
+// explicitly installed pacman packages (removed in a terminal). Read when the tab is shown. 6.33.1: the
+// system upgrade (pacman through pkexec, AUR when updates.aurInShell is on) with the same live log.
 ColumnLayout {
     id: sec
     spacing: Theme.spacing.small
@@ -18,6 +19,13 @@ ColumnLayout {
     }
     onVisibleChanged: if (visible) Software.refresh()
     Component.onCompleted: if (visible) Software.refresh()
+
+    SettingRow {
+        icon: "system_update"; title: I18n.tr("Cập nhật hệ thống")
+        description: (Updates.checking ? I18n.tr("Đang kiểm…") : Updates.count ? I18n.tr("%1 gói").arg(Updates.count) : I18n.tr("Đã mới nhất"))
+            + " · " + I18n.tr("pacman hỏi mật khẩu qua polkit")
+        Chip { text: I18n.tr("Cập nhật"); icon: "download"; enabled: !Software.busy; onClicked: Software.upgradeSystem() }
+    }
 
     SectionTitle { text: I18n.tr("Flatpak") }
     StyledText {
@@ -53,7 +61,22 @@ ColumnLayout {
                     Layout.fillWidth: true; elide: Text.ElideRight
                     text: (Software.job?.title ?? "") + " · " + (Software.job?.running ? I18n.tr("đang chạy…") : Software.job?.code === 0 ? I18n.tr("xong") : I18n.tr("lỗi (mã %1)").arg(Software.job?.code ?? -1))
                 }
-                Chip { visible: Software.job?.running === true; text: I18n.tr("Huỷ"); icon: "close"; onClicked: Software.cancel() }
+                Chip { visible: Software.job?.running === true && Software.job?.cancellable === true; text: I18n.tr("Huỷ"); icon: "close"; onClicked: Software.cancel() }
+            }
+            // pkexec: the prompt dismissed / refused; AUR left to a terminal (PKGBUILDs to review)
+            StyledText {
+                visible: Software.job?.running === false && (Software.job?.outcome === "cancelled" || Software.job?.outcome === "denied")
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
+                text: Software.job?.outcome === "cancelled" ? I18n.tr("Đã đóng hộp mật khẩu — chưa cập nhật gì.") : I18n.tr("Không được cấp quyền (polkit từ chối hoặc không có agent).")
+            }
+            RowLayout {
+                visible: Software.job?.running === false && Software.job?.cancellable === false && (Software.job?.aurInTerminal === true || Software.job?.outcome === "error")
+                Layout.fillWidth: true
+                StyledText {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                    text: Software.job?.outcome === "error" ? I18n.tr("pacman cần trả lời câu hỏi? Chạy lại trong terminal.") : I18n.tr("Gói AUR cần xem PKGBUILD trước khi build: cập nhật trong terminal.")
+                }
+                Chip { text: I18n.tr("Mở terminal"); icon: "terminal"; onClicked: Software.upgradeInTerminal() }
             }
             StyledText {
                 Layout.fillWidth: true
