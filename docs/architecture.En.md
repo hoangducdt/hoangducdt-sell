@@ -34,7 +34,7 @@ mindmap
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · FileSearch – launcher @: plocate / fd · Drives · Hotspot · Events – .ics, reminders + meeting link · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
       GameHud – FPS from the Vulkan layer + hardware from SysInfo
-      Ai · Voice – speech to text · Lyrics · Calc · Dmenu – pick from a piped list · Emoji · Clipboard · FilePicker · Countdown · Notifs
+      Ai · Voice – speech to text · Lyrics · Calc · Dmenu – pick from a piped list · Emoji · Clipboard · FilePicker · Countdown · Alarms – alarm clock · Notifs
       Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video wallpaper · Widgets · Presets – export / import, asks before unfamiliar commands · Fingerprint – enroll / delete fingerprints · ThemeExport · Templates – your colour templates · SysLook · Icons – app icons of the set in use · NightLight · AutoMode – auto light/dark by time / sun
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – writes sell-*.kdl
     components/

@@ -66,4 +66,5 @@ ColumnLayout {
         action: I18n.tr("Bắt đầu")
         onPicked: (minutes, clock) => Countdown.start(Math.round(minutes * 60), I18n.tr("Đến ") + clock)
     }
+    AlarmList { Layout.fillWidth: true }   // 6.14
 }

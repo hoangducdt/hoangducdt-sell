@@ -271,3 +271,4 @@
 - [x] `6.11` Đổi tiền tệ / tỉ giá trong launcher (`100 usd to vnd`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.11-currency.md`
 - [x] `6.12` Chế độ dmenu: đưa danh sách từ stdin vào launcher, trả lựa chọn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.12-dmenu.md`
 - [x] `6.13` Menu nguồn mở rộng: ngủ đông, ngủ lai, khởi động vào firmware UEFI, khởi động lại vào mục boot (BootNext) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.13-power-menu.md`
+- [x] `6.14` Báo thức theo giờ cụ thể, lặp theo thứ trong tuần, tiếng chuông (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.14-alarms.md`
