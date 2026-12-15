@@ -39,3 +39,11 @@ test("upcoming: the earliest next ring of the alarms that are on", () => {
     assert.deepEqual(A.upcoming(list, at(2026, 12, 14, 7, 0)), { id: "b", at: at(2026, 12, 14, 8, 0) });
     assert.equal(A.upcoming([], 0), null);
 });
+
+test("6.14.1: an alarm sound of its own (Settings → Sound: the user's file), ringing again until answered, at most a minute", () => {
+    const S = require("../lib/sounds.js");
+    assert.ok(S.eventOf("alarm"));
+    assert.equal(A.ringing(1000, 1000 + 59000), true);
+    assert.equal(A.ringing(1000, 1000 + 61000), false);
+    assert.equal(A.ringing(0, 5000), false);
+});

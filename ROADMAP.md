@@ -41,7 +41,6 @@
 
 ### Hạng A — nên làm trước (17–22 điểm)
 
-- [ ] `6.14.1` Tiếng chuông riêng cho từng báo thức (tách từ `6.14`)
 - [ ] `6.15.1` Xuất màu cho VS Code (settings.json) và Firefox/Zen (userChrome.css theo hồ sơ) (tách từ `6.15`)
 
 ### Hạng B — đáng làm (14–16 điểm)
