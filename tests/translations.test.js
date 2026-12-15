@@ -11,7 +11,7 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const LANGS = [".md", ".En.md", ".Zh.md"];
 // One language on purpose: the instructions for Claude, the changelog (Vietnamese), the credits (English).
-const SINGLE = new Set(["CLAUDE.md", "CLAUDE.local.md", "CHANGELOG.md", "CREDITS.md"]);
+const SINGLE = new Set(["AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "CHANGELOG.md", "CREDITS.md"]);
 const TRANSLATION = /\.(En|Zh)\.md$/;
 
 // Anchors (#…) are translated with their heading, so only where a link goes is compared; a link to

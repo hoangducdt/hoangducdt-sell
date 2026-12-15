@@ -13,7 +13,7 @@
 
 ## ▶ CONTINUE FROM HERE
 
-- *(Only when the work spans several steps/sessions; replace the old content at each commit or stop — CLAUDE.md section A.2)*
+- *(Only when the work spans several steps/sessions; replace the old content at each commit or stop — AGENTS.md section A.2)*
 - Done: … · In progress: (file) … · Running processes: (command, PID, result file, how to rebuild) …
 - Next-step command: `…` · Following steps: 1. … 2. …
 
@@ -34,4 +34,4 @@
 ## 4. Verified & pitfalls met (fill in when done)
 
 - Verified: command / screenshot / measurement on a real machine.
-- Pitfalls: things easy to get wrong next time (if it stays true long-term, move it up to `docs/architecture.md` or CLAUDE.md).
+- Pitfalls: things easy to get wrong next time (if it stays true long-term, move it up to `docs/architecture.md` or AGENTS.md).
