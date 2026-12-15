@@ -59,3 +59,26 @@ test("the pins file is written readable by the user only (0600), atomically", ()
         assert.deepEqual(fs.readdirSync(path.dirname(f)), ["clip-pins.json"], "no temp file left");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+test("copySecret: an old wl-copy without --sensitive still copies, then that exact entry leaves the history (audit 8 R2#L4)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clip-"));
+    try {
+        // wl-copy before 2.3: --sensitive is an unknown option; a plain copy is "stored" by the watcher
+        fs.writeFileSync(path.join(d, "wl-copy"), '#!/bin/sh\n[ "$1" = --sensitive ] && exit 1\nshift\nprintf "%s\\n" "$1" >> "$(dirname "$0")/copied"\n'
+            + 'printf "9\\t%s\\n" "$1" >> "$(dirname "$0")/hist"\n', { mode: 0o755 });
+        fs.writeFileSync(path.join(d, "hist"), "7\tcode 123456 here\n8\t123456x\n");
+        fs.writeFileSync(path.join(d, "cliphist"), '#!/bin/sh\nh="$(dirname "$0")/hist"\ncase "$1" in list) cat "$h";; '
+            + 'delete) l=$(cat); grep -vxF -- "$l" "$h" > "$h.n"; mv "$h.n" "$h";; esac\n', { mode: 0o755 });
+        const cmd = C.copySecretCmd("123456");
+        const r = spawnSync(cmd[0], cmd.slice(1), { env: Object.assign({}, process.env, { PATH: d + ":" + process.env.PATH }) });
+        assert.equal(r.status, 0, String(r.stderr));
+        assert.equal(fs.readFileSync(path.join(d, "copied"), "utf8"), "123456\n");
+        assert.equal(fs.readFileSync(path.join(d, "hist"), "utf8"), "7\tcode 123456 here\n8\t123456x\n", "only the exact entry goes");
+        // a wl-copy that knows --sensitive: nothing else runs
+        fs.writeFileSync(path.join(d, "wl-copy"), '#!/bin/sh\necho "$@" >> "$(dirname "$0")/new"\n', { mode: 0o755 });
+        spawnSync(cmd[0], cmd.slice(1), { env: Object.assign({}, process.env, { PATH: d + ":" + process.env.PATH }) });
+        assert.equal(fs.readFileSync(path.join(d, "new"), "utf8"), "--sensitive -- 123456\n");
+        const src = fs.readFileSync(path.join(__dirname, "..", "services/Clipboard.qml"), "utf8");
+        assert.match(src, /execDetached\(C\.copySecretCmd\(text\)\)/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

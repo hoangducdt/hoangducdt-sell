@@ -105,9 +105,11 @@ flowchart TD
     M -->|"đổi cấu hình niri"| W1["scripts/niri-cfg-write.sh: sao lưu, niri validate, ghi"]
     M -->|"kitty, fish, starship, Claude"| W2["scripts/app-cfg-write.sh: sao lưu rồi ghi"]
     M -->|"bộ gõ"| W3["scripts/fcitx-set.py: D-Bus SetConfig"]
+    S -->|"Templates: template màu"| W4["scripts/template-write.sh: chỉ trong $HOME, sao lưu tệp lạ, flock"]
     W1 --> OUT1["~/.config/niri"]
     W2 --> OUT2["~/.config ứng dụng khác"]
-    W1 & W2 --> BK["~/.local/state/hoangducdt/*-backups (flock, --expect md5)"]
+    W4 --> OUT2
+    W1 & W2 & W4 --> BK["~/.local/state/hoangducdt/*-backups (flock, --expect md5)"]
     M -->|"pkexec helper"| ROOT["/usr/lib/hoangducdt/*: SDDM, Plymouth"]
     M -->|"Giới thiệu → Bảo trì: kitty"| DOT["hoangducdt-dot install.sh --update / --restore (dot-dir)"]
     M --> OUT["Đầu ra: layer-shell trên màn hình, âm thanh, thông báo, màn khoá"]

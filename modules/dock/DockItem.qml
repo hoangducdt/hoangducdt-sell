@@ -62,7 +62,7 @@ Item {
 
     function launch(): void {
         if (entry) Apps.exec(entry, null); // with the login shell's environment (roadmap 2.4.1)
-        else LoginEnv.launch({ command: [modelData.appId] });
+        else { const argv = D.launchArgv(modelData.appId); if (argv) LoginEnv.launch({ command: argv }); }
     }
 
     // Focused app: soft highlight behind the icon

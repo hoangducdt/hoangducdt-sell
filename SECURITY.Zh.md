@@ -55,6 +55,9 @@
 - **API 密钥绝不出现在命令行或配置文件中。** 密钥保存在密钥环中，通过文件描述符传给 `curl`（不会出现在
   `/proc/*/cmdline` 中），并且只通过 `https://` 发送（`localhost` 除外）。
 - **下载会被校验。** whisper 模型在使用前会校验 sha256。
+- **通过 PAM 的指纹解锁。** 锁屏使用外壳自带的 PAM 文件（`assets/pam/sell-fprint`），不修改 `/etc/pam.d`；密码始终可用。
+- **配色模板只写入主目录内。** `scripts/template-write.sh` 会检查真实路径（已跟随符号链接）位于 `$HOME` 内；上次不是由它写入的文件（按 md5 比较）会先备份再覆盖；写入时锁定 md5 列表。
+- **外部命令有时间限制。** Arch 新闻通过 `https://` 下载并有时间限制；`agy` 和 `fprintd-list` 在 `timeout` 下运行。
 - **仓库中没有机密。** 没有提交任何密钥、令牌或密码；你的配置和历史记录位于仓库之外
   （`~/.config/hoangducdt`、`~/.local/state/hoangducdt`）。
 - **可以移除。** `scripts/install.sh --uninstall` 会删除外壳添加到你配置中的每一行；备份可以让你逐个恢复文件。

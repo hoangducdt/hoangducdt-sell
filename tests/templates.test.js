@@ -137,3 +137,34 @@ test("templates off, a template deleted, the shell uninstalled: outputs taken aw
     const inst = fs.readFileSync(path.join(__dirname, "..", "scripts/install.sh"), "utf8");
     assert.match(inst, /template-write\.sh" --prune/);
 });
+
+// audit 8 R1#M1: templates.md5 was read, changed and written back with no lock — two writes at once
+// (a run while the prune of another ran, templates turned off mid-run) lost records, and a file whose
+// record was lost was never pruned. One writer at a time; the record replaced in one move.
+test("template-write: writes at the same time keep every record; a prune with them leaves nothing behind", async () => {
+    const { spawn } = require("node:child_process");
+    const home = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "hd-tw-"));
+    try {
+        const env = { ...process.env, HOME: home, XDG_STATE_HOME: path.join(home, "state"), XDG_CONFIG_HOME: path.join(home, "cfg") };
+        const one = (args, input) => new Promise(res => {
+            const p = spawn("bash", [SCRIPT, ...args], { env });
+            p.stdin.end(input || "");
+            p.on("close", res);
+        });
+        const outs = Array.from({ length: 24 }, (_, i) => path.join(home, "out", "f" + i));
+        await Promise.all(outs.map((o, i) => one([o], "c" + i)));
+        const rec = fs.readFileSync(path.join(home, "state/hoangducdt/templates.md5"), "utf8").trim().split("\n");
+        assert.equal(rec.length, outs.length, "records: " + rec.length);
+        await one(["--prune"]);
+        assert.deepEqual(fs.readdirSync(path.join(home, "out")), []);
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+// …and the shell turning templates off while a run was writing: the run went on writing after the
+// prune, and nothing pruned again
+test("Templates.qml: turned off mid-run, the run stops and everything written is pruned after it", () => {
+    const s = fs.readFileSync(path.join(__dirname, "../services/Templates.qml"), "utf8");
+    assert.match(s, /function prune\(\): void \{\s*if \(off\) return;\s*off = true; again = false; queue = \[\]; pruned = false;\s*pruneAll\(\);/);
+    assert.match(s, /function pruneAll\(\): void \{\s*if \(!off \|\| pruned \|\| lister\.running \|\| reader\.running \|\| writer\.running \|\| pruner\.running\) return;/);
+    assert.match(s, /function next\(\): void \{\s*if \(off\) \{ pruneAll\(\); return; \}/);
+    assert.match(s, /onExited: \{ if \(root\.off\) root\.pruneAll\(\); else if \(root\.again\)/);
+});

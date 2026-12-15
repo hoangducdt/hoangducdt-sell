@@ -34,14 +34,18 @@ function blocks(src, kinds) {
 // what is wrong with one block, or "" when it is fine
 function problem(b) {
     // (FrameAnimation: every frame while it runs)
-    const repeats = b.kind === "Timer" ? /\brepeat\s*:\s*true\b/.test(b.own)
-        : b.kind === "FrameAnimation" ? true : /\bloops\s*:\s*Animation\.Infinite\b/.test(b.own);
+    // (comments out first: "running: true // always" was read as a condition; Animation.Infinite anywhere
+    // in loops: — "loops: c ? Animation.Infinite : 1" — counts, audit 8 R1#L2)
+    const own = b.own.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    const repeats = b.kind === "Timer" ? /\brepeat\s*:\s*true\b/.test(own)
+        : b.kind === "FrameAnimation" ? true : /\bloops\s*:[^\n;]*\bAnimation\.Infinite\b/.test(own);
     if (!repeats) return "";
-    const r = /\brunning\s*:\s*([^\n;]+)/.exec(b.own);
+    const r = /\brunning\s*:\s*([^\n;]+)/.exec(own);
     if (!r) return "no running: condition";
     return /^\s*true\s*$/.test(r[1]) ? "running: true" : "";
 }
 const KINDS = "Timer|NumberAnimation|ColorAnimation|RotationAnimation|SequentialAnimation|ParallelAnimation|PropertyAnimation"
+    + "|SmoothedAnimation|SpringAnimation|PathAnimation|Vector3dAnimation"
     + "|RotationAnimator|OpacityAnimator|ScaleAnimator|XAnimator|YAnimator|UniformAnimator|FrameAnimation";
 
 test("every repeating Timer / infinite animation of the shell runs only under a condition (I3)", () => {
@@ -69,4 +73,13 @@ test("the check also sees 'X on prop {', Animators and FrameAnimation (audit 7)"
         " RotationAnimator on rotation { loops: Animation.Infinite; running: root.busy }\n" +
         " FrameAnimation { running: true }\n FrameAnimation { onTriggered: x() }\n FrameAnimation { running: root.shown }\n}\n";
     assert.deepEqual(blocks(src, KINDS).map(problem), ["no running: condition", "", "running: true", "no running: condition", ""]);
+});
+
+// audit 8 R1#L2: blind spots of the check — a comment after "running: true", loops chosen by a
+// condition, SmoothedAnimation / SpringAnimation / PathAnimation not looked at
+test("the check sees a comment after running: true, a conditional infinite loop and the other animation kinds", () => {
+    const src = "Item {\n Timer { repeat: true; running: true // always\n }\n" +
+        " NumberAnimation { loops: busy ? Animation.Infinite : 1 }\n SmoothedAnimation { loops: Animation.Infinite; running: true }\n" +
+        " SpringAnimation { loops: Animation.Infinite; running: root.shown }\n}\n";
+    assert.deepEqual(blocks(src, KINDS).map(problem), ["running: true", "no running: condition", "running: true", ""]);
 });

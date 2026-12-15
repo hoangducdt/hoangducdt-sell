@@ -259,6 +259,12 @@ function forbidden(cmd) {
     if (gits.some(w => viaInclude(w) || unsetNew(w))) return "Không đổi core.hooksPath (kể cả qua include.path / includeIf / git config unset): hook kiểm tác giả phải chạy.";
     if (gits.some(hooksOff) || /(^|[\s;&|(])GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)=/.test(c))
         return "Không đổi core.hooksPath / cấu hình git qua biến môi trường: hook kiểm tác giả của repo phải chạy.";
+    // an alias made by Claude runs a git command the guard never sees: `git -c alias.p='!git -c
+    // core.hooksPath=/dev/null push' p` pushed past every check (audit 8 R2#M3)
+    const aliasSet = w => w.some((a, i) => (/^alias\./i.test(a) && w[i - 1] === "-c") || /^-calias\./i.test(a))
+        || (w.includes("config") && !w.some(a => /^(--get|--get-all|--get-regexp|-l|--list|get|--show-origin|--unset|--unset-all|unset)$/.test(a))
+            && w.some((a, i) => /^alias\./i.test(a) && w.length > i + 1));
+    if (gits.some(aliasSet)) return "Không tạo alias git (-c alias.* / git config alias.*): lệnh git mà alias chạy nằm ngoài tầm kiểm tra của git-guard.";
     // (these two: quoted text counts only when a shell runs it — a message may name the command)
     const run = named(commands(c)).filter(w => /(^|\/)git$/.test(w[0] || ""));
     if (run.some(w => w.includes("config") && w.some((a, i) => /^(--)?(remove|rename)-section$/.test(a) && /^core$/i.test(w[i + 1] || ""))))

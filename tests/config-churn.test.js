@@ -37,3 +37,10 @@ test("Events.ensure(): works before the folder list is there (start-up order)", 
     assert.equal(run("[]").running, false);
     assert.deepEqual(run('["/a"]'), { running: true, command: ["/a"] });
 });
+
+// audit 8 R5#F7: the edge hints' model, a list of new objects, was built again at every Config.set
+test("EdgeHints: the model follows a bool, not Config.get itself", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/edgehints/EdgeHints.qml"), "utf8");
+    assert.match(s, /readonly property bool on: Config\.get\("windows\.edgeHints", true\)/);
+    assert.match(s, /model: root\.on \?/);
+});

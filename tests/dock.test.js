@@ -131,3 +131,18 @@ test("buildItems: a pinned app that isn't installed (no desktop entry) and has n
     assert.deepEqual(run.map(x => x.appId), ["firefox"], "running: shown even without an entry");
     assert.equal(D.buildItems(["x"], []).length, 1, "no check given: as before");
 });
+
+// audit 8 R2#M4: with no desktop entry, "open" / "new window" ran the app_id as a program — an id a client
+// sets itself (a sandboxed app can name a file it wrote) or a path a preset pinned ran outside the sandbox
+test("an app with no desktop entry starts only by a plain command name, never a path", () => {
+    assert.deepEqual(D.launchArgv("foot"), ["foot"]);
+    assert.deepEqual(D.launchArgv("org.gnome.Nautilus"), ["org.gnome.Nautilus"]);
+    for (const bad of ["/home/u/.var/app/x/run", "~/x", "./run", "../x", "a/b", "", "-e", " foot", null, undefined])
+        assert.equal(D.launchArgv(bad), null, String(bad));
+    const fs = require("node:fs"), path = require("node:path");
+    for (const f of ["DockItem.qml", "DockMenu.qml"]) {
+        const s = fs.readFileSync(path.join(__dirname, "../modules/dock", f), "utf8");
+        assert.doesNotMatch(s, /command: \[[^\]]*appId\]/, f);
+        assert.match(s, /D\.launchArgv\(/, f);
+    }
+});

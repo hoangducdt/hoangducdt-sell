@@ -181,3 +181,22 @@ test("parse: with no upgrade in pacman.log yet (nothing between @lastupgrade and
     const out = execFileSync("sh", ["-c", 'echo "@lastupgrade"; grep -a "starting full system upgrade" /nonexistent/pacman.log 2>/dev/null | tail -n 1; echo "@news"'], { encoding: "utf8" });
     assert.equal(out, "@lastupgrade\n@news\n");
 });
+
+// audit 8 R5#F2: parseNews was quadratic (lazy regex from every "<item" to the end, a RegExp per tag):
+// 600 KB of "<item " took 8 s in the UI thread (curl's size cap misses a chunked reply)
+test("parseNews: broken or huge feeds cost next to nothing", () => {
+    const U = require("../lib/updates.js");
+    for (const x of ["<item ".repeat(100000), "<item>" + "<title ".repeat(50000) + "</item>", "<item>".repeat(100000) + "</item>"]) {
+        const t = Date.now(); U.parseNews(x);
+        assert.ok(Date.now() - t < 150, "took " + (Date.now() - t) + " ms");
+    }
+    assert.deepEqual(U.parseNews("<item ".repeat(1000)), []);
+    const ok = U.parseNews('<rss><channel><item><title>A &amp; B</title><link>https://archlinux.org/news/a/</link><pubDate>Mon, 14 Dec 2026 10:00:00 +0000</pubDate></item><item ><title><![CDATA[C]]></title><link>http://x</link><pubDate>Mon, 14 Dec 2026 11:00:00 +0000</pubDate></item><itemx><title>no</title></itemx></channel></rss>');
+    assert.deepEqual(ok.map(i => i.title + "|" + i.link), ["A & B|https://archlinux.org/news/a/", "C|"]);
+});
+
+// audit 8 R4#L5: turning the Arch news on again showed none until the next check (up to 6 h later)
+test("Updates.qml: the news turned on again are fetched now", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Updates.qml"), "utf8");
+    assert.match(s, /onNewsOnChanged: if \(newsOn && enabled && !\(result\.news \?\? \[\]\)\.length\) \{ lastCheck = 0; check\(false\); \}/);
+});

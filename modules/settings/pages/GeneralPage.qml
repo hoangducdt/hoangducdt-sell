@@ -216,7 +216,9 @@ ColumnLayout {
                 StyledText {
                     required property var modelData
                     Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.family: Theme.monoFamily; size: "small"
-                    text: (modelData.label ? modelData.label + ": " : "") + modelData.command + (modelData.click ? I18n.tr("  · khi bấm: ") + modelData.click : "")
+                    textFormat: Text.PlainText
+                    // (shown: hidden / reordering characters made visible — audit 8 R2#H5)
+                    text: (modelData.label ? modelData.label + ": " : "") + modelData.shown + (modelData.click ? I18n.tr("  · khi bấm: ") + modelData.clickShown : "")
                 }
             }
             Flow {

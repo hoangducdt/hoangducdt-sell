@@ -69,7 +69,7 @@ test("nameRegex: hidden paths left out by plocate itself unless the term starts 
 
 function fakeBin(tools) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fsfake-"));
-    for (const c of ["sh", "nice", "timeout", "ionice", "cat"]) { try { fs.symlinkSync(execFileSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).trim(), path.join(dir, c)); } catch (e) { /* not on this machine */ } }
+    for (const c of ["sh", "nice", "timeout", "ionice", "cat", "mktemp", "rm"]) { try { fs.symlinkSync(execFileSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).trim(), path.join(dir, c)); } catch (e) { /* not on this machine */ } }
     for (const [n, body] of Object.entries(tools)) fs.writeFileSync(path.join(dir, n), "#!/bin/sh\n" + body + "\n", { mode: 0o755 });
     return dir;
 }
@@ -95,4 +95,36 @@ test("argv: plocate finding nothing falls back to fd; fd gets -H for a term star
 test("FileSearch: a search still running is stopped when a newer term comes (audit 7)", () => {
     const src = fs.readFileSync(path.join(__dirname, "..", "services/FileSearch.qml"), "utf8");
     assert.match(src, /if \(proc\.running\) \{ pending = true; proc\.running = false; return; \}/);
+});
+
+// audit 8 R4#M1: plocate there, finding nothing, and no fd: "@@none" — the launcher said "plocate or fd
+// is needed" instead of "no results"
+test("argv: plocate ran and found nothing, no fd: no results, not 'no tool'", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "fsh-")), db = path.join(home, "plocate.db");
+    fs.writeFileSync(db, "");
+    try {
+        const a = F.argv(home, "nosuch", 10, db);
+        const out = execFileSync(a[0], a.slice(1), { env: { PATH: fakeBin({ plocate: "true" }) }, encoding: "utf8" });
+        assert.deepEqual(F.parse(out, home, "nosuch", 0), []);
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+// audit 8 R5#F3: stopping a search (a newer term) ended only the sh: the $(…) subshell, timeout and
+// plocate / fd went on for up to 10 s, several at once while typing
+test("argv: stopping the search stops plocate / fd with it", async () => {
+    const { spawn } = require("node:child_process");
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "fsh-")), db = path.join(home, "plocate.db");
+    fs.writeFileSync(db, "");
+    const tag = "7.4" + process.pid;   // a sleep only this test runs
+    const alive = () => { try { execFileSync("pgrep", ["-f", "sleep " + tag]); return true; } catch (e) { return false; } };
+    try {
+        for (const tools of [{ plocate: `exec sleep ${tag}` }, { fd: `exec sleep ${tag}` }]) {
+            const a = F.argv(home, "x", 10, db);
+            const p = spawn(a[0], a.slice(1), { env: { PATH: fakeBin(Object.assign({ sleep: 'exec /bin/sleep "$@"' }, tools)) } });
+            await new Promise(r => setTimeout(r, 400));
+            assert.ok(alive(), "started: " + Object.keys(tools));
+            p.kill("SIGTERM");
+            await new Promise(r => setTimeout(r, 400));
+            assert.ok(!alive(), "still running after the stop: " + Object.keys(tools));
+        }
+    } finally { try { execFileSync("pkill", ["-f", "sleep " + tag]); } catch (e) { /* none */ } fs.rmSync(home, { recursive: true, force: true }); }
 });

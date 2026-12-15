@@ -43,7 +43,9 @@ function hashedHits(dir, set) {
 }
 test("tracked files and commit metadata carry no hashed private token (C.6 everywhere, audit 7 R2#M4)", (t) => {
     const set = hashes();
-    if (!set.size) t.diagnostic("tests/c6-hashes.txt holds no token yet: add them with scripts/c6-hash.js (CLAUDE.local.md)");
+    // (no token listed: reported as skipped — it passed before, saying nothing was checked only in a
+    // diagnostic line nobody reads, audit 8 R2#M2)
+    if (!set.size) { t.skip("C.6 NOT CHECKED: tests/c6-hashes.txt holds no token yet — add them with scripts/c6-hash.js (CLAUDE.local.md)"); return; }
     assert.deepEqual(hashedHits(root, set), [], "private token found (file names only — the token is private)");
 });
 test("the hashed scan finds a token in a file and in a commit message (audit 7 R2#M4)", () => {

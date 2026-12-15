@@ -27,13 +27,22 @@ Singleton {
     property bool again: false
 
     function run(): void {
+        off = false;
         if (lister.running || queue.length || reader.running || writer.running || pruner.running) { again = true; return; }
         lister.running = true;
     }
-    // every output taken away (templates turned off): once, until they run again
+    // every output taken away (templates turned off): once, until they run again. A run still going stops
+    // first — the file in hand is written, then all of them pruned (audit 8 R1#M1: the run went on writing
+    // after the prune, and nothing pruned again)
+    property bool off: false
     property bool pruned: false
     function prune(): void {
-        if (pruned || pruner.running) return;
+        if (off) return;
+        off = true; again = false; queue = []; pruned = false;
+        pruneAll();
+    }
+    function pruneAll(): void {
+        if (!off || pruned || lister.running || reader.running || writer.running || pruner.running) return;
         pruned = true;
         pruner.command = ["bash", Quickshell.shellDir + "/scripts/template-write.sh", "--prune"];
         pruner.running = true;
@@ -47,6 +56,7 @@ Singleton {
     Timer { id: exampleRun; interval: 500; onTriggered: root.run() }
 
     function next(): void {
+        if (off) { pruneAll(); return; }
         if (!queue.length) {
             files = found; problems = issues;
             // (the next run waits for it: both rewrite templates.md5)
@@ -68,10 +78,10 @@ Singleton {
         command: ["sh", "-c", '[ -d "$1" ] || exit 0; cd "$1" && for f in *; do [ -f "$f" ] && [ ! -L "$f" ] && printf "%s\\n" "$f"; done; :', "sh", root.dir]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (root.off) { root.pruneAll(); return; }
                 root.found = text.split("\n").filter(l => l && !l.startsWith(".")).slice(0, 50);
                 root.issues = [];
                 root.outs = [];
-                root.pruned = false;
                 root.queue = root.found;
                 root.next();
             }
@@ -82,6 +92,7 @@ Singleton {
         property string name: ""
         stdout: StdioCollector {
             onStreamFinished: {
+                if (root.off) { root.next(); return; }
                 const p = T.parse(text);
                 const out = T.resolveOutput(p.output, Paths.home, root.dir);
                 if (!p.output) { root.fail(reader.name, I18n.tr("thiếu dòng sell-output:")); root.next(); return; }
@@ -101,7 +112,7 @@ Singleton {
     }
     Process {
         id: pruner
-        onExited: if (root.again) { root.again = false; root.run(); }
+        onExited: { if (root.off) root.pruneAll(); else if (root.again) { root.again = false; root.run(); } }
         stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("[sell] template prune:", text.trim()) }
     }
     Process {

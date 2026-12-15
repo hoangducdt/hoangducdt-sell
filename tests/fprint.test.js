@@ -52,3 +52,13 @@ test("Fingerprint: the enrol scan dies with the shell and stops when the screen 
     assert.match(src, /enroller\.command = Proc\.guarded\(Proc\.run\(argv\)\);/);
     assert.match(src, /function onLockedChanged\(\) \{ if \(ShellState\.locked\) root\.cancel\(\); \}/);
 });
+
+test("fingerprints: fprintd-list cannot hang, and closing Settings stops an enrolment (audit 8 R5#F9)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    for (const f of ["services/Fingerprint.qml", "modules/lock/Lock.qml"])
+        assert.match(read(f), /\["timeout", "\d+", "fprintd-list"/, f + ": fprintd-list without a timeout");
+    assert.match(read("modules/settings/FingerprintEditor.qml"), /Component\.onDestruction:\s*if \(Fingerprint\.enrolling\) Fingerprint\.cancel\(\)/);
+    // timeout's own "not found" still reads as fprintd missing
+    assert.equal(F.parseList("timeout: failed to run command 'fprintd-list': No such file or directory\n").state, "missing");
+});

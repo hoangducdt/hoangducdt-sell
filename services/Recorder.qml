@@ -20,7 +20,10 @@ Singleton {
     property real startedAt: 0
     property string lastFile: ""
     // pause (5.75): gsr toggles on SIGUSR2; the shell keeps the state (gsr does not report it)
-    readonly property bool canPause: Rec.canPause(tool)
+    // (once the recorder itself runs: before that — slurp choosing the area — the script's trap ate the
+    // signal and the state went wrong, audit 8 R1#M3)
+    readonly property bool canPause: Rec.canPause(tool) && armed
+    property bool armed: false    // the recorder exec'd (its script said "@armed")
     property bool paused: false
     property real pausedAt: 0     // when the pause in progress began (0 = running)
     property real pausedMs: 0     // the pauses already over
@@ -38,15 +41,15 @@ Singleton {
         const script = 'trap : USR2; mkdir -p "$1" || exit 1; '
             + 'out=$(' + Proc.FOCUSED_OUTPUT_SH + '); '
             + 'if [ "$4" = wf-recorder ]; then '
-            + '  if [ "$3" = region ]; then geo=$(slurp) || exit 1; exec wf-recorder -g "$geo" -f "$2"; '
-            + '  else exec wf-recorder ${out:+-o "$out"} -f "$2"; fi; '
+            + '  if [ "$3" = region ]; then geo=$(slurp) || exit 1; echo @armed; exec wf-recorder -g "$geo" -f "$2"; '
+            + '  else echo @armed; exec wf-recorder ${out:+-o "$out"} -f "$2"; fi; '
             + 'else '
-            + '  if [ "$3" = region ]; then geo=$(slurp -f "%wx%h+%x+%y") || exit 1; exec gpu-screen-recorder -w region -region "$geo" -f 60 -o "$2"; '
-            + '  else exec gpu-screen-recorder -w "${out:-screen}" -f 60 -o "$2"; fi; '
+            + '  if [ "$3" = region ]; then geo=$(slurp -f "%wx%h+%x+%y") || exit 1; echo @armed; exec gpu-screen-recorder -w region -region "$geo" -f 60 -o "$2"; '
+            + '  else echo @armed; exec gpu-screen-recorder -w "${out:-screen}" -f 60 -o "$2"; fi; '
             + 'fi';
         proc.command = Proc.guarded(["sh", "-c", script, "sh", dir, lastFile, mode, tool]);   // (exec: the recorder keeps it)
         startedAt = Date.now();
-        paused = false; pausedAt = 0; pausedMs = 0; discarding = false;
+        paused = false; pausedAt = 0; pausedMs = 0; discarding = false; armed = false;
         proc.running = true;
     }
     // the files already recorded (lib/recordings.js), listed when the Quick settings page opens
@@ -133,10 +136,12 @@ Singleton {
 
     Process {
         id: proc
+        // (the time counts from the recorder's start, not from choosing the area)
+        stdout: SplitParser { onRead: line => { if (line === "@armed") { root.armed = true; root.startedAt = Date.now(); } } }
         onExited: code => {
             // only report a file that was actually written (Rec.endAction)
             const act = Rec.endAction({ discard: root.discarding, ranMs: Date.now() - root.startedAt, code: code });
-            root.paused = false; root.pausedAt = 0; root.discarding = false;
+            root.paused = false; root.pausedAt = 0; root.discarding = false; root.armed = false;
             if (act === "discard") {
                 Quickshell.execDetached(["rm", "-f", "--", root.lastFile]);
                 Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã huỷ bản ghi màn hình"), ""));

@@ -13,19 +13,24 @@ set -euo pipefail
 state="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt"
 rec="$state/templates.md5"
 home="$(realpath -m "$HOME")"
+# One writer of the record at a time (audit 8 R1#M1: two at once — a run and a prune, a run and the next —
+# each read it, changed it and wrote it back, and the records of the other were lost: such a file was
+# never pruned). The record is replaced in one move.
+lock() { mkdir -p "$state" && exec 9>>"$state/templates.lock" && { ! command -v flock >/dev/null || flock 9; }; }
 if [ "${1:-}" = --prune ]; then
   shift
   [ -f "$rec" ] || exit 0
+  lock
   declare -A keep=()
   for k in "$@"; do keep["$(realpath -m -- "$k")"]=1; done
-  left="$(mktemp)"; trap 'rm -f "$left"' EXIT
+  left="$(mktemp "$state/.templates.md5.XXXXXX")"; trap 'rm -f "$left"' EXIT
   while IFS=$'\t' read -r sum p; do
     [ -n "$p" ] || continue
     if [ -n "${keep[$p]:-}" ]; then printf '%s\t%s\n' "$sum" "$p" >> "$left"; continue; fi
     case "$p" in "$home"/*) ;; *) continue ;; esac
     if [ -f "$p" ] && [ ! -L "$p" ] && [ "$(md5sum < "$p" | cut -d' ' -f1)" = "$sum" ]; then rm -f -- "$p"; fi
   done < "$rec"
-  cat "$left" > "$rec"
+  mv -f -- "$left" "$rec"
   exit 0
 fi
 out="${1:?output}"
@@ -43,7 +48,7 @@ esac
 work="$(mktemp -d)"; tmp=""
 trap 'rm -rf "$work"; [ -z "$tmp" ] || rm -f -- "$tmp"' EXIT
 cat > "$work/new"
-mkdir -p "$state"
+lock
 if [ -e "$target" ]; then
   [ -f "$target" ] || { echo "template: $out is not a regular file" >&2; exit 2; }
   cmp -s "$work/new" "$target" && exit 0
@@ -68,5 +73,5 @@ cat "$work/new" > "$tmp"
 if [ -f "$target" ]; then chmod --reference="$target" "$tmp"; else chmod 0644 "$tmp"; fi
 mv -f -- "$tmp" "$target"; tmp=""
 new="$(md5sum < "$target" | cut -d' ' -f1)"
-{ awk -F '\t' -v p="$target" '$2 != p' "$rec" 2>/dev/null || true; printf '%s\t%s\n' "$new" "$target"; } > "$work/rec"
-cat "$work/rec" > "$rec"
+{ awk -F '\t' -v p="$target" '$2 != p' "$rec" 2>/dev/null || true; printf '%s\t%s\n' "$new" "$target"; } > "$state/.templates.md5.new"
+mv -f -- "$state/.templates.md5.new" "$rec"

@@ -53,3 +53,14 @@ test("launcher: emoji follow the person's list / grid choice (launcher.grid), wi
   assert.ok(l.indexOf("EmojiGrid {") < l.indexOf("ListView {"), "the groups above the list");
   assert.equal(require("../lib/defaults.js").DEFAULTS.launcher.grid, false, "a list until the person picks the grid");
 });
+
+// audit 8 R5#F6: emoji.json was read at every start (the launcher is built then), and a search gave
+// every match ("a": ~3200 rows)
+test("emoji: read only once the picker asks; a search gives at most SEARCH_MAX", () => {
+    const fs = require("node:fs"), path = require("node:path"), E = require("../lib/emoji.js");
+    const list = JSON.parse(fs.readFileSync(path.join(__dirname, "../assets/data/emoji.json"), "utf8"));
+    const a = E.pick(list, "a", "", []);
+    assert.equal(a.length, E.SEARCH_MAX);
+    assert.deepEqual(E.pick(list, "grinning face", "", []).map(e => e[0]).slice(0, 1), ["😀"]);
+    assert.match(fs.readFileSync(path.join(__dirname, "../services/Emoji.qml"), "utf8"), /path: root\.requested \? Quickshell\.shellDir \+ "\/assets\/data\/emoji\.json" : ""/);
+});

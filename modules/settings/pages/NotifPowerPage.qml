@@ -318,7 +318,7 @@ ColumnLayout {
                 CfgSwitch { key: "idle.lockBeforeSleep"; def: true }
             }
             SettingRow {
-                icon: "fingerprint"; title: I18n.tr("Mở khoá bằng vân tay"); description: I18n.tr("Cần fprintd và ngón tay đã đăng ký (fprintd-enroll); mật khẩu vẫn dùng được")
+                icon: "fingerprint"; title: I18n.tr("Mở khoá bằng vân tay"); description: I18n.tr("Cần fprintd và một ngón đã đăng ký (đăng ký ngay bên dưới); mật khẩu vẫn dùng được")
                 CfgSwitch { key: "idle.lockFingerprint"; def: true }
             }
             // enrol / scan again / delete fingers (5.87)

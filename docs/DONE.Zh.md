@@ -218,7 +218,7 @@
 - [x] `5.72` 游戏 HUD 取代 MangoHud：测 FPS 的 Vulkan layer（`native/fps-layer`）、sell 自绘的 Overlay 层面板、设置页；与 MangoHud 一致（AVG / 1 % / 0.1 % low 相差不到 1 FPS），可在 Proton 下运行；dot 仓库移除 MangoHud + goverlay（2026-12-10）→ `docs/5.72-game-hud.md`
 - [x] `5.73` Game HUD——5.72 最终复查后的小问题：layer 的表会增长、通过正确的 instance 查找函数、HUD 的快节奏单独读取、每个 socket 只有一个监听器、重载时无警告（2026-12-10）→ `docs/5.73-game-hud-followups.md`
 - [x] `5.74` AI：Codex CLI 适配 Codex 0.177——模式 → 沙箱、图片走 `--image`、模型取自 Codex 缓存、等级 low…max、API 错误清晰；dot 仓库新增 Codex 模块（AI 组）（2026-12-12）→ `docs/5.74-ai-codex.md`
-- [x] `5.75` 录屏：暂停 / 继续（gpu-screen-recorder，SIGUSR2）、丢弃录制；系统面板、状态栏按钮、IPC、按键 `Mod+Ctrl+Shift+R`（2026-12-14，未在真机验证）→ `docs/5.75-record-pause.md`
+- [x] `5.75` 录屏：暂停 / 继续（gpu-screen-recorder，SIGUSR2）、丢弃录制；系统面板、状态栏按钮、IPC、按键 `Mod+Ctrl+Alt+R`（2026-12-14，未在真机验证）→ `docs/5.75-record-pause.md`
 - [x] `5.76` 屏幕共享：状态栏隐私图标的菜单切换 niri 的动态屏幕投射来源（聚焦窗口 / 其他窗口 / 显示器 / 隐藏），停止 PipeWire cast（2026-12-14，未在真机验证）→ `docs/5.76-dynamic-cast.md`
 - [x] `5.77` 通知：有 2FA / OTP 验证码时显示“复制验证码”按钮（英 / 越 / 中），复制时带敏感标记让剪贴板历史跳过；通知历史中也有（2026-12-14，未在真机验证）→ `docs/5.77-notif-otp-copy.md`
 - [x] `5.78` 音乐：有多个 MPRIS 播放器时选择播放器（上一个 / 下一个、点击卡片上的“切换到 …”），固定首选播放器 `media.pinnedPlayer`，IPC `media nextPlayer|prevPlayer|pinPlayer`（2026-12-14，未在真机验证）→ `docs/5.78-media-player-pick.md`
@@ -233,7 +233,7 @@
 - [x] `5.87` 设置中的指纹管理：十根手指像两只手一样排列，录入 / 重新扫描 / 删除单个手指 / 全部删除（2026-12-14，未在真机验证）→ `docs/5.87-fingerprint-settings.md`
 - [x] `5.88` 日历在有具体时间的事件之前提醒（默认 10 分钟），为 Meet / Zoom / Teams / Jitsi / Webex 提供**加入会议**按钮（2026-12-14，未在真机验证）→ `docs/5.88-calendar-reminders.md`
 - [x] `5.89` 启动器 `#`：过滤 `ws:N` / `app:x`，Delete 关闭，Ctrl+F 浮动，Ctrl+数字移到工作区，批量关闭被过滤出的窗口（2026-12-14，未在真机验证）→ `docs/5.89-launcher-window-actions.md`
-- [x] `5.90` 屏外窗口提示：仍有 niri 列在屏幕外时在屏幕边缘显示箭头（点击 = 前往最近的一列），“列”图上框出当前显示的范围（2026-12-14，未在真机验证）→ `docs/5.90-offscreen-hints.md`
+- [x] `5.90` 屏外窗口提示：仍有 niri 列在屏幕外时在屏幕边缘显示箭头（点击 = 前往最近的一列），“列”图上框出当前显示的范围——需要比 26.04 更新的 niri（2026-12-14，未在真机验证）→ `docs/5.90-offscreen-hints.md`
 - [x] `5.91` 登录界面按锁屏的方式绘制时钟 / 日历 / 文字（所有样式、卡片、日期、配色），设置会提示尚未应用的更改（2026-12-15，尚未在真实 SDDM 上验证）→ `docs/5.91-login-widgets-match-lock.md`
 - [x] `5.92` AI：Antigravity CLI 提供方（`agy`）——提示经 stdin（stream-json），手动 = `--mode plan`（不指定模式时 agy 会自行写文件），模型来自 `agy models`，续接会话；dot 新增 Antigravity 模块（2026-12-15）→ `docs/5.92-ai-antigravity.md`
 - [x] `5.93` 启动器：重新扫描应用列表（数据文件夹变化）不再让列表跳动 / 丢失滚动位置——带键的行（`rowKeys`、`objectProp`）（2026-12-15）→ `docs/5.93-launcher-keyed-rows.Zh.md`
@@ -246,5 +246,7 @@
 - [x] `4.32` `HIGH` 第 7 轮审计修复——shell + 共同工作（云端会话中的 git-guard、AI markdown 过滤、隐藏列箭头、lint）（2026-12-14：测试先失败）→ `docs/4.32-audit7-fixes.Zh.md`
 - [x] `4.32.1` 第 7 轮审计修复——shell MEDIUM/LOW（文件搜索、OTP、预设、模板、指纹、Config.set、I18n 字符串…）（2026-12-14，未在真机验证）→ `docs/4.32.1-audit7-medium-low.Zh.md`
 - [x] `4.33` 嵌套外壳：portal 不写真实会话的文件——未能复现（2026-12-15） → `docs/4.33-nested-portals.Zh.md`
+- [x] `4.34` 第 8 轮审计修复——shell + 共同工作：HIGH/MEDIUM/LOW（私有预设 + 隐藏字符、Recorder、模板、文件搜索、OTP、dock、git-guard 别名、C.6 测试）（2026-12-15，测试先失败；未在真机验证）→ `docs/4.34-audit8-fixes.Zh.md`
+- [x] `4.3` 发布前审计——第 8 轮（2026-12-15，5.75–5.94 + dot 的改动）`NEEDS FIXES` → 在 `4.34`、dot `4.34` 中修复；剩余 LOW `4.34.1` → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 7 轮（2026-12-14）`NEEDS FIXES` → 在 `4.32*`、dot `4.33` 中修复 → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3.1` 第 5 轮审计（在 dot `4.15` + `4.21` + `4.20` 之后；包括社区这一批：dot `4.18`–`4.21`，shell `4.24`）（历史已重置，`v1.0.0`，2026-12-06）→ `docs/4.3.1-audit5-and-history-reset.md`

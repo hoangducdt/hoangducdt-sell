@@ -28,6 +28,9 @@ Singleton {
     readonly property bool checking: proc.running
     readonly property bool failed: lastCheck > 0 && !result.ok
 
+    // turned on again: the news fetched now (the last check ran without them — they stayed empty up to
+    // the next check, hours later: audit 8 R4#L5)
+    onNewsOnChanged: if (newsOn && enabled && !(result.news ?? []).length) { lastCheck = 0; check(false); }
     function check(forced: bool): void {
         if (!enabled || proc.running || upgrader.running) return;
         if (U.due(lastCheck, Date.now(), intervalMs, forced)) proc.running = true;

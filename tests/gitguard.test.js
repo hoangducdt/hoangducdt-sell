@@ -549,3 +549,16 @@ test("ensureHooks: hooksPath .githooks with the folder missing in this checkout 
     spawnSync("git", ["-C", o, "init", "-q"], { env: cleanEnv() });
     assert.equal(G.ensureHooks(o), "");
 });
+
+// audit 8 R2#M3: an alias made on the line runs another git command the guard never sees —
+// `git -c alias.p='!git -c core.hooksPath=/dev/null push' p` pushed a commit carrying a session link,
+// `-c alias.c=commit c` made one: no alias may be made by Claude (on the line or in a config)
+test("PreToolUse: an alias made on the line or set in the config is refused (audit 8 R2#M3)", () => {
+    for (const c of [`git -c alias.p='!git -c core.hooksPath=/dev/null push' p origin HEAD`,
+                     `git -c alias.c='!git -c core.hooksPath=/dev/null commit' c -m x`,
+                     "git -c alias.c=commit c -m x", "git -c Alias.P=push P", "git -calias.p=push p",
+                     "git config alias.p '!git push'", "git config --global alias.ci commit", "git config set alias.p push"])
+        assert.match(G.forbidden(c), /alias/i, c);
+    for (const c of ["git config --get alias.p", "git config --get-regexp alias", "git log --grep alias", "git commit -m 'alias.x=y'"])
+        assert.doesNotMatch(G.forbidden(c), /alias/i, c);
+});

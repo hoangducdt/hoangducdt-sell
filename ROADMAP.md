@@ -34,3 +34,4 @@
 ## 4. Tối ưu & Kiểm định trước Release
 
 - *(đã xong: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.md`)*
+- [ ] `4.34.1` `LOW` Audit lần 8 — LOW còn lại (plocate regex, LoginEnv, gom logic chạy lại, git-guard ci theo chủ repo) → `docs/4.34.1-audit8-low-left.md`

@@ -65,6 +65,9 @@ when the fix is on `main`; the advisory is published after that, crediting you i
   through a file descriptor (never visible in `/proc/*/cmdline`), and are sent only over `https://`
   (except to `localhost`).
 - **Downloads are checked.** The whisper model is checked against its sha256 before use.
+- **Fingerprint unlock through PAM.** The lock screen uses the shell's own PAM file (`assets/pam/sell-fprint`) and does not edit `/etc/pam.d`; the password always works.
+- **Colour templates are written only inside the home folder.** `scripts/template-write.sh` checks that the real path (symlinks followed) is inside `$HOME`; a file it did not write last time (compared by md5) is backed up before it is overwritten; the md5 list is locked while written.
+- **External commands have time limits.** The Arch news is fetched over `https://` with a time limit; `agy` and `fprintd-list` run under `timeout`.
 - **No secrets in the repo.** No key, token or password is committed; your config and history live
   outside the repo (`~/.config/hoangducdt`, `~/.local/state/hoangducdt`).
 - **Removable.** `scripts/install.sh --uninstall` removes every line the shell added to your configs;

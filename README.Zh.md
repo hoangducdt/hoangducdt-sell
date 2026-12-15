@@ -33,7 +33,7 @@
   拖动排列固定的应用，显示窗口数。
 - **面板**：仪表盘（概览、带旋转唱片 + 均衡器环的媒体、歌词、系统均衡器、性能、天气），控制中心（亮度、
   分应用音量、Wi-Fi、蓝牙、通知），启动器（应用、计算器、命令、剪贴板、表情、最近文件、在主目录中查找文件、用 `!` 快速翻译），AI 聊天
-  （Ollama、Claude Code、Codex CLI），快捷工具（带复选框的便签、计时器 + 番茄钟、二维码），壁纸选择（图片与视频），
+  （Ollama、Claude Code、Codex CLI、Antigravity CLI），快捷工具（带复选框的便签、计时器 + 番茄钟、二维码），壁纸选择（图片与视频），
   电源菜单。
 - **桌面小组件**：时钟（多种样式）、日历、资源（CPU/GPU/VRAM/RAM/多个磁盘/网络——每格独立样式，可拖动排序）、
   天气、音乐、歌词、可视化、便签、计时器、照片。
@@ -51,7 +51,7 @@
   不占内存）；bar 模块、小组件、dock、OSD…本来就可以逐项开关。
 - **换机器**：设置 → 通用 → 已保存的配置 可把全部配置导出为一个文件 `~/sell-config-<日期>.json`（AI 的 API key 永远不会随附；带命令的 bar 模块只有在选择“包含命令”时才随附）；导入含有新命令的文件时，外壳会逐条列出命令，只有你同意才会运行。
 - **通知与音乐**：通知含 OTP / 2FA 验证码时显示“复制验证码”按钮；用键盘操作通知历史；有多个 MPRIS 播放器时可选择播放器并固定首选；有待更新软件包时在系统面板显示 Arch 新闻；日历事件前提醒（默认 10 分钟），带打开会议链接的按钮。
-- **窗口与空闲**：启动器 `#` 过滤窗口（`ws:2`、`app:firefox`），可关闭 / 浮动 / 移到其他工作区；niri 列在屏幕外时在屏幕边缘显示箭头；使用电池时单独设置关屏 / 睡眠 / 锁屏时间；可在栏上的屏幕共享标签切换来源；在设置中管理指纹。
+- **窗口与空闲**：启动器 `#` 过滤窗口（`ws:2`、`app:firefox`），可关闭 / 浮动 / 移到其他工作区；niri 列在屏幕外时在屏幕边缘显示箭头（需要比 26.04 更新的 niri）；使用电池时单独设置关屏 / 睡眠 / 锁屏时间；可在栏上的屏幕共享标签切换来源；在设置中管理指纹。
 - **配色**：取自壁纸（matugen）、预设调色板或自选；导出到 kitty、GTK、Qt、niri、starship；也可为任意应用编写自己的配色模板（`~/.config/hoangducdt/templates`，附 btop、fuzzel、Vesktop、fzf 示例）。
 
 ## 系统要求
@@ -178,7 +178,7 @@ hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/h
 | Print / Ctrl+Print / Alt+Print | 截取区域 / 整个屏幕 / 窗口 |
 | Mod+Shift+R / Mod+Alt+R | 录屏（开始/停止）/ 录制一个区域 |
 | Mod+Shift+Alt+R | 保存刚才的片段（持续录制，设置 → 通用） |
-| Mod+Ctrl+Shift+R | 暂停 / 继续录屏（gpu-screen-recorder） |
+| Mod+Ctrl+Alt+R | 暂停 / 继续录屏（gpu-screen-recorder） |
 | Alt+Tab / Alt+Shift+Tab | 切换窗口（向前 / 向后） |
 | 音量、麦克风、媒体、亮度键 | 音量、静音、播放/暂停、上一首/下一首、亮度（锁屏时也有效） |
 
@@ -186,6 +186,8 @@ niri 的默认配置已经绑定了其中一些按键：`Mod+D`（fuzzel）、`M
 `Mod+Ctrl+R`、`Print`、`Ctrl+Print`、`Alt+Print`、`Mod+Alt+L`（swaylock）。在你删除或修改 `~/.config/niri/config.kdl` 中对应的行之前，
 这些按键仍归 niri 所有（未安装 fuzzel 时 `Mod+D` 会让给外壳）。锁屏：删除上述 swaylock 那一行后使用 `Mod+Alt+L`（电源菜单中始终有，
 或使用 `qs -c hoangducdt ipc call lock lock`）。
+
+用 hoangducdt-dot 安装的机器：它的按键文件同样把 `Mod+Shift+R`、`Mod+,` 和 `Mod+Ctrl+R` 留给 niri（调整列 / 窗口大小），因此开始录屏、打开设置和重新加载外壳请用状态栏按钮、系统面板或 IPC。
 
 ## 命令行（IPC）
 

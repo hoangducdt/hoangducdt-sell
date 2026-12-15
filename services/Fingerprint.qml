@@ -56,7 +56,7 @@ Singleton {
 
     Process {
         id: lister
-        command: Proc.run(["fprintd-list", Paths.user])
+        command: Proc.run(["timeout", "10", "fprintd-list", Paths.user])
         // fprintd-list prints its errors ("Impossible to get devices: GDBus.Error…") and sh its "not found" on
         // either stream: both are read as one text, whichever stream ends last decides
         property string out: ""

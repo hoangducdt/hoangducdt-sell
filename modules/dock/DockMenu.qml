@@ -80,7 +80,7 @@ PanelWindow {
             Rectangle { visible: (win.item?.windows.length ?? 0) > 0; Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; implicitHeight: 1; color: Theme.colors.m3outlineVariant }
             MenuRow {
                 icon: "add"; label: I18n.tr("Cửa sổ mới")
-                onActivated: win.act(() => { if (win.entry) Apps.exec(win.entry, null); else LoginEnv.launch({ command: [win.item.appId] }); })
+                onActivated: win.act(() => { if (win.entry) Apps.exec(win.entry, null); else { const argv = D.launchArgv(win.item.appId); if (argv) LoginEnv.launch({ command: argv }); } })
             }
             Repeater {
                 // Desktop actions (e.g. "New private window")
