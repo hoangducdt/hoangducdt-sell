@@ -298,3 +298,4 @@
 - [x] `6.33` System updates run inside the shell (live log) + manage installed software/Flatpak (2026-12-15; code + tests; real run on niri not verified) → `docs/6.33-software.En.md`
 - [x] `6.36` Task progress in notifications (% bar, cancel/pause) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.36-notif-progress.En.md`
 - [x] `6.33.1` Update pacman/AUR inside the shell through pkexec, live log (2026-12-15; code + tests; real run on niri not verified) → `docs/6.33.1-shell-upgrade.En.md`
+- [x] `6.37` Disk space chip for multiple paths + disk-full warning (2026-12-15; code + tests; real run on niri not verified) → `docs/6.37-disk-warn.En.md`

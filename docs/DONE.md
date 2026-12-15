@@ -298,3 +298,4 @@
 - [x] `6.33` Cập nhật hệ thống chạy ngay trong shell (log trực tiếp) + quản lý phần mềm đã cài/Flatpak (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.33-software.md`
 - [x] `6.36` Tiến trình tác vụ trong thông báo (thanh %, huỷ/tạm dừng) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.36-notif-progress.md`
 - [x] `6.33.1` Cập nhật pacman/AUR ngay trong shell qua pkexec, log trực tiếp (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.33.1-shell-upgrade.md`
+- [x] `6.37` Chip dung lượng ổ cho nhiều đường dẫn + cảnh báo ổ đầy (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.37-disk-warn.md`

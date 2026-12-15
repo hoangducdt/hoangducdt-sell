@@ -7,7 +7,7 @@ import qs.components
 import "../../lib/sysinfo.js" as Sys
 
 // The resources module: bar.sysmon.items in their order (the "Tài nguyên" widget's cells, as text —
-// lib/sysinfo.js resourceRead). Click: dashboard.
+// lib/sysinfo.js resourceRead). Click: dashboard. Disk items past the low-space thresholds are tinted (6.37).
 StyledRect {
     id: root
     property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
@@ -49,9 +49,13 @@ StyledRect {
                 columns: root.vertical ? 1 : -1
                 rowSpacing: 0
                 columnSpacing: 3
-                MaterialIcon { Layout.alignment: Qt.AlignCenter; icon: parent.modelData.icon; font.pixelSize: root.barS.iconSize; color: Theme.colors.m3primary }
+                // a disk past disks.warnPct / critPct (6.37): tertiary / error
+                readonly property string lvl: modelData.k.indexOf("disk:") === 0 && modelData.value !== null ? DiskWarn.level(modelData.value) : "ok"
+                readonly property color tint: lvl === "crit" ? Theme.colors.m3error : lvl === "warn" ? Theme.colors.m3tertiary : Theme.colors.m3primary
+                MaterialIcon { Layout.alignment: Qt.AlignCenter; icon: parent.modelData.icon; font.pixelSize: root.barS.iconSize; color: parent.tint }
                 StyledText {
                     Layout.alignment: Qt.AlignCenter
+                    color: parent.lvl === "ok" ? Theme.colors.m3onSurface : parent.tint
                     text: parent.modelData.text
                     font.pixelSize: root.vertical ? Theme.fontSize.small - 2 : Theme.fontSize.small
                     font.weight: Font.DemiBold; font.family: Theme.monoFamily

@@ -11,6 +11,7 @@ import "../../../lib/launcher.js" as L
 import "../../../lib/plymouth.js" as P
 import "../../../lib/timezones.js" as TZ
 import "../../../lib/icsremote.js" as R
+import "../../../lib/diskwarn.js" as D
 
 // Date & time, startup applications.
 ColumnLayout {
@@ -77,6 +78,42 @@ ColumnLayout {
             SettingRow {
                 icon: "usb"; title: I18n.tr("Báo khi cắm ổ USB / thẻ nhớ"); description: I18n.tr("Thông báo có nút Mở; gắn, mở, tháo ổ ở Bảng hệ thống")
                 CfgSwitch { key: "drives.notify"; def: true }
+            }
+            // 6.37: low disk space (services/DiskWarn.qml)
+            SettingRow {
+                icon: "hard_drive"; title: I18n.tr("Báo ổ đĩa gần đầy")
+                description: I18n.tr("Kiểm / và các thư mục dưới mỗi 10 phút; mục ổ trên module tài nguyên đổi màu")
+                CfgSwitch { key: "disks.warn"; def: true }
+            }
+            SettingRow {
+                enabled: DiskWarn.on; opacity: enabled ? 1 : 0.4; icon: "warning"; title: I18n.tr("Ngưỡng cảnh báo")
+                CfgSlider { from: 50; to: 99; stepSize: 1; suffix: " %"; key: "disks.warnPct"; def: 90 }
+            }
+            SettingRow {
+                enabled: DiskWarn.on; opacity: enabled ? 1 : 0.4; icon: "error"; title: I18n.tr("Ngưỡng nghiêm trọng")
+                CfgSlider { from: 50; to: 100; stepSize: 1; suffix: " %"; key: "disks.critPct"; def: 97 }
+            }
+            SettingRow {
+                enabled: DiskWarn.on; opacity: enabled ? 1 : 0.4; icon: "create_new_folder"; title: I18n.tr("Theo dõi thêm ổ / thư mục")
+                Chip {
+                    text: I18n.tr("Thêm thư mục"); icon: "create_new_folder"
+                    enabled: !FilePicker.busy
+                    onClicked: FilePicker.pick({ folder: true, start: "/" }, p => {
+                        const list = Config.get("disks.watch", []);
+                        if (p && p !== "/" && list.indexOf(p) < 0) Config.set("disks.watch", list.concat([p]));
+                    })
+                }
+            }
+            Repeater {
+                model: Config.get("disks.watch", [])
+                SettingRow {
+                    id: watchDir
+                    required property string modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "folder"; title: modelData
+                    description: DiskWarn.disks[modelData] ? I18n.tr("Đã dùng %1%, còn trống %2.").arg(Math.round(DiskWarn.disks[modelData].usage * 100)).arg(D.gb(DiskWarn.disks[modelData].avail)) : ""
+                    IconButton { icon: "close"; padding: 4; onClicked: Config.set("disks.watch", L.togglePin(Config.get("disks.watch", []), watchDir.modelData)) }
+                }
             }
             SettingRow {
                 icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")
