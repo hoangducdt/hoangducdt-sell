@@ -47,7 +47,6 @@
 
 - [ ] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`)
 - [ ] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`)
-- [ ] `6.23` Chọn nhiều ứng dụng mặc định: PDF, nhạc, soạn văn bản, MIME tuỳ ý
 - [ ] `6.24` Lịch từ xa qua URL `.ics` (Google/Outlook/Nextcloud) đồng bộ định kỳ, tô màu từng nguồn
 - [ ] `6.25` Scratchpad / drop-down terminal
 - [ ] `6.26` Loại trừ theo app đang focus
