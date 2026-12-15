@@ -305,3 +305,4 @@
 - [x] `6.41` Cảnh báo áp lực bộ nhớ (PSI) (2026-12-16; mã + test; thông báo khi nghẽn thật chưa kiểm chứng) → `docs/6.41-mem-pressure.md`
 - [x] `6.15.1` Xuất màu cho VS Code (settings.json) và Firefox/Zen (userChrome.css theo hồ sơ) (tách từ `6.15`) (2026-12-16; mã + test; niri lồng trên tệp giả, mở app thật chưa kiểm chứng) → `docs/6.15.1-vscode-firefox-colors.md`
 - [x] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.19.1-tray-icons.md`
+- [x] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`) (2026-12-16; mã + test; chạy thật trong niri lồng, nhiều màn chưa kiểm chứng) → `docs/6.21.1-break-overlay.md`

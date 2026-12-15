@@ -35,6 +35,14 @@ ColumnLayout {
                 icon: "water_drop"; title: I18n.tr("Nhắc uống nước"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")
                 Segmented { options: page.breakSteps; value: Config.get("breaks.water", 0); onPicked: v => Config.set("breaks.water", v) }
             }
+            // 6.21.1: a full-screen cover with a countdown instead of the notification (modules/breaks)
+            SettingRow {
+                enabled: Breaks.on; opacity: enabled ? 1 : 0.4
+                icon: "timer"; title: I18n.tr("Phủ màn hình khi đến giờ nghỉ")
+                description: I18n.tr("Làm tối mọi màn hình kèm đếm ngược (mắt 20 giây, vận động 1 phút, nước 15 giây); Esc hoặc Bỏ qua để đóng. Đang toàn màn hình (game, phim) thì chỉ thông báo")
+                CfgSwitch { key: "breaks.overlay"; def: false }
+                IconButton { icon: "play_arrow"; padding: 4; tooltip: I18n.tr("Thử ngay"); onClicked: Breaks.start(["eyes"]) }
+            }
             SettingRow {
                 icon: "notification_important"; title: I18n.tr("Báo khi cửa sổ khuất cần chú ý"); description: I18n.tr("Tải xong, build xong, terminal kêu chuông… — bấm Mở để tới cửa sổ đó")
                 CfgSwitch { key: "notifications.urgentWindows"; def: true }

@@ -305,3 +305,4 @@
 - [x] `6.41` 内存压力警告（PSI） (2026-12-16; 代码 + 测试；真实卡顿时的通知尚未验证) → `docs/6.41-mem-pressure.Zh.md`
 - [x] `6.15.1` 为 VS Code（settings.json）和 Firefox/Zen（按配置文件的 userChrome.css）导出配色（从 `6.15` 拆出） (2026-12-16; 代码 + 测试；嵌套 niri 中使用替代文件，真实应用尚未验证) → `docs/6.15.1-vscode-firefox-colors.Zh.md`
 - [x] `6.19.1` 托盘：为每个应用自定义图标（从 `6.19` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.19.1-tray-icons.Zh.md`
+- [x] `6.21.1` 带倒计时的全屏休息遮罩（从 `6.21` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行，多屏尚未验证) → `docs/6.21.1-break-overlay.Zh.md`

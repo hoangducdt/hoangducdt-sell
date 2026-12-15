@@ -20,6 +20,7 @@ mindmap
     modules/
       bar · dock · corners – bar có thanh tác vụ, chuông thông báo, mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · edgehints: mũi tên cột khuất ở mép màn · đồng hồ thế giới · menu chia sẻ màn: đổi nguồn cast động niri
       dashboard · media · network · bluetooth – ghép thiết bị: PairDialog, mã PIN / xác nhận cho BtAgent
+      breaks – phủ màn hình lúc nghỉ
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · osd · tray · outside – bấm màn khác → đóng
       gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột

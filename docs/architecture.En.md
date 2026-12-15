@@ -20,6 +20,7 @@ mindmap
     modules/
       bar · dock · corners – bar has a taskbar, a notification bell, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target
       dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
+      breaks – full-screen break
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
       notifications · osd · tray · outside – click another monitor → close
       gamehud – Game HUD: game stats panel on the Overlay layer, click-through

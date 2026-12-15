@@ -22,3 +22,26 @@ test("afterBreak / afterRemind: an idle spell resets every count; a reminder res
     assert.deepEqual(B.afterBreak(77), { eyes: 77, stand: 77, water: 77 });
     assert.deepEqual(B.afterRemind({ eyes: 1, stand: 2, water: 3 }, ["stand"], 99), { eyes: 1, stand: 99, water: 3 });
 });
+
+test("6.21.1 overlaySeconds: the longest of the kinds due (eyes 20 s, stand 60 s, water 15 s), clamped", () => {
+    assert.equal(B.overlaySeconds(["eyes"]), 20);
+    assert.equal(B.overlaySeconds(["water", "stand"]), 60);
+    assert.equal(B.overlaySeconds(["eyes"], { eyes: 45 }), 45);
+    assert.equal(B.overlaySeconds(["eyes"], { eyes: 9999 }), 600);
+    assert.equal(B.overlaySeconds(["eyes"], { eyes: "x" }), 20);
+    assert.equal(B.overlaySeconds([]), 0);
+});
+
+test("6.21.1 postpone: the kinds come back due after N minutes, the others untouched", () => {
+    const cfg = { eyes: 20, stand: 60, water: 30 };
+    const last = B.postpone({ eyes: 0, stand: 0, water: 0 }, ["eyes"], 20 * M, 5, cfg);
+    assert.deepEqual(B.due(last, 24 * M, cfg), []);
+    assert.deepEqual(B.due(last, 25 * M, cfg), ["eyes"]);
+    assert.equal(last.water, 0);
+});
+
+test("6.21.1 countdown: m:ss", () => {
+    assert.equal(B.countdown(65), "1:05");
+    assert.equal(B.countdown(9), "0:09");
+    assert.equal(B.countdown(-3), "0:00");
+});

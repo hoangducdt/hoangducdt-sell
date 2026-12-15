@@ -26,6 +26,7 @@ import "modules/osd"
 import "modules/gamehud"
 import "modules/polkit"
 import "modules/bluetooth"
+import "modules/breaks"
 import "modules/cheatsheet"
 import "modules/tray"
 import "modules/corners"
@@ -77,6 +78,7 @@ ShellRoot {
     LazyLoader { active: Features.on(Config.get("features", {}), "cheatsheet"); Cheatsheet {} }
     PolkitDialog {}
     PairDialog {}
+    BreakOverlay {}
     SettingsWindow {}
     OutsideClick {}
     Lock { id: lockScreen }
@@ -140,6 +142,13 @@ ShellRoot {
         function toggle(): void { Sticky.toggleFocused(); }
         // the sticky windows now, as JSON [{ id, app_id, title }]
         function list(): string { return JSON.stringify((Niri.windows ?? []).filter(w => Sticky.has(w)).map(w => ({ id: w.id, app_id: w.app_id, title: w.title }))); }
+    }
+
+    // 6.21.1: the full-screen break now (to try it), or ended
+    IpcHandler {
+        target: "breaks"
+        function now(): void { Breaks.start(["eyes"]); }
+        function skip(): void { Breaks.finish(); }
     }
 
     IpcHandler {
