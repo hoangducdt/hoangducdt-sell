@@ -43,7 +43,6 @@
 
 - [ ] `6.3.1` "Ready" notification when a hidden window needs attention (split from `6.3`; the taskbar button comes with `6.6`)
 - [ ] `6.5.1` Whole-year calendar view (split from `6.5`)
-- [ ] `6.13` Extended power menu: hibernate, hybrid sleep, reboot into UEFI firmware, reboot into a boot entry (BootNext)
 - [ ] `6.14` Alarms at specific times, repeating on weekdays, with ringtone
 - [ ] `6.15` Export colors to more apps: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal
 

@@ -13,6 +13,10 @@ DrawerWindow {
     open: ShellState.openPanel === "session"
     property int selected: 0
     property var confirm: Confirm.initial()
+    // 6.13: "More" swaps in the extra actions (hibernate, UEFI, boot entries); "Back" returns
+    property bool more: false
+    readonly property var items: more ? Session.extra.concat([{ id: "back", label: I18n.tr("Quay lại"), icon: "arrow_back" }])
+        : Session.actions.concat(Session.extra.length ? [{ id: "more", label: I18n.tr("Thêm"), icon: "more_horiz" }] : [])
     readonly property string armed: confirm.armed
 
     function close(): void { ShellState.close(); }
@@ -20,7 +24,15 @@ DrawerWindow {
     // isAutoRepeat: held keys never arm/confirm; a confirm needs ≥500 ms after arming.
     function press(i: int, isAutoRepeat: bool): void {
         selected = i;
-        const r = Confirm.press(confirm, Session.actions[i].id, Date.now(), isAutoRepeat);
+        const id = items[i]?.id ?? "";
+        if (id === "more" || id === "back") {   // (no confirm: they only change the list)
+            if (isAutoRepeat) return;
+            more = id === "more";
+            selected = 0;
+            disarmNow();
+            return;
+        }
+        const r = Confirm.press(confirm, id, Date.now(), isAutoRepeat);
         confirm = r.state;
         if (r.action) {
             close();
@@ -30,7 +42,7 @@ DrawerWindow {
         }
     }
 
-    onOpenChanged: { disarmNow(); selected = 0; if (open) Qt.callLater(() => keys.forceActiveFocus()); }
+    onOpenChanged: { disarmNow(); selected = 0; more = false; if (open) { Session.refreshExtra(); Qt.callLater(() => keys.forceActiveFocus()); } }
 
     visible: open || row.shown
     layerNamespace: "sell-session"
@@ -50,8 +62,8 @@ DrawerWindow {
         focus: true
         Keys.onPressed: e => {
             if (e.key === Qt.Key_Escape) win.close();
-            else if (e.key === Qt.Key_Left || e.key === Qt.Key_Up) { win.selected = (win.selected + Session.actions.length - 1) % Session.actions.length; win.disarmNow(); }
-            else if (e.key === Qt.Key_Right || e.key === Qt.Key_Down || e.key === Qt.Key_Tab) { win.selected = (win.selected + 1) % Session.actions.length; win.disarmNow(); }
+            else if (e.key === Qt.Key_Left || e.key === Qt.Key_Up) { win.selected = (win.selected + win.items.length - 1) % win.items.length; win.disarmNow(); }
+            else if (e.key === Qt.Key_Right || e.key === Qt.Key_Down || e.key === Qt.Key_Tab) { win.selected = (win.selected + 1) % win.items.length; win.disarmNow(); }
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) win.press(win.selected, e.isAutoRepeat);
             else return;
             e.accepted = true;
@@ -71,7 +83,7 @@ DrawerWindow {
             spacing: Theme.spacing.normal
 
             Repeater {
-                model: Session.actions
+                model: win.items
 
                 StyledRect {
                     id: btn

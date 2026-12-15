@@ -270,3 +270,4 @@
 - [x] `6.10` Open app: jump to it if running, cycle through windows of the same app on repeat (2026-12-15; code + tests; real run on niri not verified) → `docs/6.10-launch-or-focus.En.md`
 - [x] `6.11` Currency / exchange rate conversion in the launcher (`100 usd to vnd`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.11-currency.En.md`
 - [x] `6.12` dmenu mode: feed a list from stdin into the launcher, return the selection (2026-12-15; code + tests; real run on niri not verified) → `docs/6.12-dmenu.En.md`
+- [x] `6.13` Extended power menu: hibernate, hybrid sleep, reboot into UEFI firmware, reboot into a boot entry (BootNext) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.13-power-menu.En.md`

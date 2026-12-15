@@ -43,7 +43,6 @@
 
 - [ ] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`)
 - [ ] `6.5.1` Lịch dạng cả năm (tách từ `6.5`)
-- [ ] `6.13` Menu nguồn mở rộng: ngủ đông, ngủ lai, khởi động vào firmware UEFI, khởi động lại vào mục boot (BootNext)
 - [ ] `6.14` Báo thức theo giờ cụ thể, lặp theo thứ trong tuần, tiếng chuông
 - [ ] `6.15` Xuất màu cho thêm app: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal
 
