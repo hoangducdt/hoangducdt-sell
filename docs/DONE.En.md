@@ -236,7 +236,7 @@
 - [x] `5.90` Off-screen window hints: arrows at the screen edge while niri columns sit off screen (click = go to the nearest), outline of the shown stretch on the "Columns" map (2026-12-14, not verified on a real machine) → `docs/5.90-offscreen-hints.md`
 - [x] `5.91` The login screen draws the clock / calendar / text like the lock screen (every style, card, date, palette), Settings says when changes are not applied yet (2026-12-15, not verified with a real SDDM) → `docs/5.91-login-widgets-match-lock.md`
 - [x] `5.92` AI: Antigravity CLI provider (`agy`) — prompt on stdin (stream-json), Manual = `--mode plan` (with no mode agy writes files by itself), models from `agy models`, resumed sessions; dot adds an Antigravity module (2026-12-15) → `docs/5.92-ai-antigravity.md`
-- [x] `5.93` Launcher: an app list rescan (a data folder changed) no longer makes the list jump / lose its scroll — keyed rows (`rowKeys`, `objectProp`) (2026-12-15) → `docs/5.93-launcher-keyed-rows.md`
+- [x] `5.93` Launcher: an app list rescan (a data folder changed) no longer makes the list jump / lose its scroll — keyed rows (`rowKeys`, `objectProp`) (2026-12-15) → `docs/5.93-launcher-keyed-rows.En.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`
@@ -244,5 +244,6 @@
 - [x] `4.3` Pre-release audit (both repos, rules) — round 6 (2026-12-10) `NEEDS FIXES` → fixed in `4.30*`, dot `4.31*` (the R4 part too: 24 dot modules, real `--repair`) → `docs/4.3-pre-release-audit.md`
 - [x] `4.32` `HIGH` Audit round 7 fixes — shell + shared work (git-guard in cloud sessions, AI markdown filter, hidden-column arrow, lint) (2026-12-14: tests failing first) → `docs/4.32-audit7-fixes.En.md`
 - [x] `4.32.1` Audit round 7 fixes — shell MEDIUM/LOW (file search, OTP, presets, templates, fingerprint, Config.set, I18n strings…) (2026-12-14, not verified on a real machine) → `docs/4.32.1-audit7-medium-low.En.md`
+- [x] `4.33` Nested shell: portals don't write the real session's files — not reproduced (2026-12-15) → `docs/4.33-nested-portals.En.md`
 - [x] `4.3` Pre-release audit — round 7 (2026-12-14) `NEEDS FIXES` → fixed in `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3.1` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`

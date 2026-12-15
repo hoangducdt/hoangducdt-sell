@@ -33,5 +33,4 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.33` Shell lồng: portal không ghi tệp của phiên thật — `HIGH` → `docs/4.33-nested-portals.md`
 - *(đã xong: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.md`)*

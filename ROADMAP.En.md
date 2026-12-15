@@ -33,5 +33,4 @@
 
 ## 4. Optimization & pre-release verification
 
-- [ ] `4.33` Nested shell: portals don't write the real session's files — `HIGH` → `docs/4.33-nested-portals.En.md`
 - *(no open work — done: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.En.md`)*
