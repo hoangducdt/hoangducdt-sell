@@ -89,6 +89,9 @@ test("no Python bytecode tracked, and it is ignored (audit 5 R2#5)", () => {
 // No exception list: the web merges that carried the real email (sell #2, dot #1) were rewritten to
 // the noreply address on main before v1.0.0 (2026-12-14). One here again → fix the account setting
 // ("Keep my email addresses private") and rewrite that commit; never list it.
+// On a pull request CI checks GitHub's trial merge (refs/pull/N/merge), authored with the account's
+// primary email: with that setting off, this fails before anything is merged (2026-12-15) — turn it on
+// and push again (a re-run keeps the same trial merge).
 const NOREPLY = /^(?:[^@\s]+@users\.noreply\.github\.com|noreply@github\.com)$/;
 // Only what this checkout is (HEAD): a clone fetched before the 2026-12-14 history reset keeps the old
 // commits under its stale main / origin/main, and `--all` made the test fail there for good, with advice
