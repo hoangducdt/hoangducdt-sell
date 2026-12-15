@@ -26,6 +26,7 @@ DrawerWindow {
     open: ShellState.openPanel === "network"
     readonly property string mode: ShellState.networkMode
     readonly property bool wifi: mode === "wifi"
+    property bool showInfo: false      // 6.18
     readonly property bool audio: mode === "audio"
 
     // ── sound ──
@@ -207,6 +208,15 @@ DrawerWindow {
             Item { Layout.fillWidth: true }
             Chip { visible: win.audio; text: I18n.tr("Bộ cân bằng âm") + (Equalizer.enabled ? " · " + Equalizer.preset : ""); icon: "equalizer"; selected: Equalizer.enabled; onClicked: { win.close(); ShellState.toggle("media", ""); } }
             IconButton { visible: win.audio; icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsPage = "Âm thanh"; ShellState.settingsOpen = true; } }
+            IconButton {
+                // connection details (6.18): IP, gateway, DNS, BSSID, band… in place of the footer hint
+                visible: !win.audio && win.wifi && Network.connected
+                icon: "info"
+                toggled: win.showInfo
+                tooltip: I18n.tr("Chi tiết kết nối")
+                padding: 6
+                onClicked: { win.showInfo = !win.showInfo; if (win.showInfo) Network.loadDetails(); }
+            }
             IconButton {
                 // share the Wi-Fi in use: QR code + its saved password (6.9)
                 visible: win.wifi && Network.kind === "wifi" && Network.known.indexOf(Network.ssid) >= 0
@@ -652,7 +662,8 @@ DrawerWindow {
             anchors.margins: Theme.padding.large
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: win.audio ? I18n.tr("Bấm thiết bị/ứng dụng để chỉnh âm lượng · giữ thiết bị để dùng làm mặc định · bấm vòng giữa để tắt tiếng")
+            text: win.showInfo && win.wifi && Network.connected ? Network.detailLines.map(l => l[0] + ": " + l[1]).join("\n")
+                : win.audio ? I18n.tr("Bấm thiết bị/ứng dụng để chỉnh âm lượng · giữ thiết bị để dùng làm mặc định · bấm vòng giữa để tắt tiếng")
                 : win.wifi && Network.lastError ? Network.lastError : (win.canDisconnect ? I18n.tr("Bấm mạng/thiết bị đang nối để đưa vào giữa · giữ vòng giữa để ngắt · bấm thẻ khác để kết nối") : I18n.tr("Bấm một thẻ để kết nối"))
             color: win.wifi && Network.lastError ? Theme.colors.m3error : Theme.colors.m3outline
             size: "small"

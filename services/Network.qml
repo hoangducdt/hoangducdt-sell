@@ -246,6 +246,36 @@ Singleton {
         }
     }
 
+    // Connection details (6.18): read on demand (the popup's info button, the bar chip's tooltip)
+    property var details: Nm.parseDetails("")
+    property var ap: null              // { bssid, freq, band, signal, rate } of the Wi-Fi in use
+    function loadDetails(): void {
+        if (!primary) { details = Nm.parseDetails(""); ap = null; return; }
+        detailsProc.command = Proc.run(Nm.detailsArgv(primary.dev));
+        detailsProc.rerun();
+        if (primary.type === "wifi") apProc.rerun(); else ap = null;
+    }
+    RerunProcess {
+        id: detailsProc
+        stdout: StdioCollector { onStreamFinished: root.details = Nm.parseDetails(text) }
+    }
+    RerunProcess {
+        id: apProc
+        command: Proc.run(Nm.AP_ARGV)
+        stdout: StdioCollector { onStreamFinished: root.ap = Nm.activeAp(text) }
+    }
+    // the lines shown (label: value), for the popup and the tooltip
+    readonly property var detailLines: {
+        const d = details, out = [];
+        if (ap) out.push(["BSSID", ap.bssid], [I18n.tr("Băng tần"), ap.band + " · " + ap.freq], [I18n.tr("Cường độ"), ap.signal + "% · " + ap.rate]);
+        if (d.ip) out.push(["IP", d.ip], [I18n.tr("Mặt nạ mạng"), d.netmask]);
+        if (d.gateway) out.push([I18n.tr("Cổng mặc định"), d.gateway]);
+        if (d.dns.length) out.push(["DNS", d.dns.join(", ")]);
+        if (d.ip6) out.push(["IPv6", d.ip6]);
+        if (d.mac) out.push(["MAC", d.mac]);
+        return out;
+    }
+
     // Captive portal (6.8): the step into "portal" → a notification whose "Sign in" button opens
     // NetworkManager's check URL (the portal answers it with its sign-in page)
     property string connectivity: "unknown"   // none | portal | limited | full | unknown

@@ -109,3 +109,21 @@ test("wifiQr: the WIFI: string phones scan to join (special characters escaped; 
     assert.equal(N.wifiQr("Corp", "wpa-eap", ""), "");
     assert.equal(N.wifiQr("", "wpa-psk", "x"), "");
 });
+
+test("details (6.18): IP, netmask, gateway, DNS, MAC from nmcli -t device show (colons escaped or not)", () => {
+    const N = require("../lib/nmcli.js");
+    assert.deepEqual(N.detailsArgv("wlan0"), ["nmcli", "-t", "-f", "GENERAL.HWADDR,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS,IP6.ADDRESS", "device", "show", "wlan0"]);
+    const out = "GENERAL.HWADDR:8C\\:D9\\:00\\:11\\:22\\:33\nIP4.ADDRESS[1]:192.168.1.23/24\nIP4.GATEWAY:192.168.1.1\nIP4.DNS[1]:1.1.1.1\nIP4.DNS[2]:8.8.8.8\nIP6.ADDRESS[1]:fe80\\:\\:1/64\n";
+    assert.deepEqual(N.parseDetails(out), { mac: "8C:D9:00:11:22:33", ip: "192.168.1.23", netmask: "255.255.255.0", gateway: "192.168.1.1", dns: ["1.1.1.1", "8.8.8.8"], ip6: "fe80::1/64" });
+    assert.equal(N.netmask(20), "255.255.240.0");
+    assert.equal(N.netmask(32), "255.255.255.255");
+    assert.deepEqual(N.parseDetails(""), { mac: "", ip: "", netmask: "", gateway: "", dns: [], ip6: "" });
+});
+
+test("activeAp (6.18): the access point in use — BSSID, band, signal, rate", () => {
+    const N = require("../lib/nmcli.js");
+    const out = " :AA\\:BB\\:CC\\:DD\\:EE\\:01:2437 MHz:40:65 Mbit/s\n*:AA\\:BB\\:CC\\:DD\\:EE\\:02:5180 MHz:72:540 Mbit/s\n";
+    assert.deepEqual(N.activeAp(out), { bssid: "AA:BB:CC:DD:EE:02", freq: "5180 MHz", band: "5 GHz", signal: 72, rate: "540 Mbit/s" });
+    assert.equal(N.activeAp(" :x:2437 MHz:40:65 Mbit/s\n"), null);
+    assert.equal(N.activeAp("*:AA:2437 MHz:40:1 Mbit/s").band, "2.4 GHz");
+});

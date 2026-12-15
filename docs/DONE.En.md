@@ -278,3 +278,4 @@
 - [x] `6.14.1` An alarm ringtone of its own (changeable), ringing until answered (split from `6.14`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.14.1-alarm-sound.En.md`
 - [x] `6.16` systemd inhibitor chip + list of apps blocking sleep/lock (button to release) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.16-inhibitors.En.md`
 - [x] `6.17` Lock screen: keyboard layout, Caps, battery indicators (2026-12-15; code + tests; real run on niri not verified) → `docs/6.17-lock-indicators.En.md`
+- [x] `6.18` Detailed network tooltip (SSID, BSSID, frequency, IP, gateway, netmask, signal strength) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.18-network-details.En.md`

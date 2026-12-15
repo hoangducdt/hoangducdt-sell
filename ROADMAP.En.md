@@ -45,7 +45,6 @@
 
 ### Tier B — worth doing (14–16 points)
 
-- [ ] `6.18` Detailed network tooltip (SSID, BSSID, frequency, IP, gateway, netmask, signal strength)
 - [ ] `6.19` Tray: ignore-list, ordering, custom icons, hide/pin each item, show-passive, overflow
 - [ ] `6.20` Notification bell chip on the bar (notification count + DND, right-click to toggle)
 - [ ] `6.21` Eye/movement break reminders (20-20-20, stand up, drink water) + break mode covering the screen
