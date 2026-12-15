@@ -183,7 +183,8 @@ test("c6-local: tokens kept are this machine's own, whole words, not public, not
     assert.deepEqual(L.scan(d, t).map(h => h.file + " " + h.kind), ["b.txt host", "b.txt mount", "(commit metadata) ip"]);
     fs.rmSync(d, { recursive: true, force: true });
 });
-test("tracked files and commit messages carry none of this machine's identity (C.6, any machine — 4.35.1)", () => {
+// (not on CI: a build machine is nobody's, and its own names — the "tester" login CI makes — are in the docs)
+test("tracked files and commit messages carry none of this machine's identity (C.6, any machine — 4.35.1)", { skip: !!(process.env.CI || process.env.GITHUB_ACTIONS) && "CI: a build machine's identity is nobody's" }, () => {
     assert.ok(L, "scripts/c6-local.js missing");
     const toks = L.pick(L.collect(), L.publicWords(root));
     // (the hit's kind and file only: the value is what must stay private)
