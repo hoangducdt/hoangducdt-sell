@@ -456,6 +456,17 @@ ColumnLayout {
         onClicked: page.setCustom(page.custom.concat([{ id: CM.newId(page.custom), icon: "terminal", label: "", command: "date +%H:%M", click: "", interval: 60, stream: false }]))
     }
 
+    // 6.19: tray icons — order, which wait behind "…", the ones an app marks passive
+    SectionTitle { text: "Khay hệ thống" }
+    SettingRow {
+        icon: "visibility"; title: I18n.tr("Hiện icon ở chế độ nghỉ"); description: I18n.tr("App tự đánh dấu là không quan trọng lúc này (đồng bộ xong, không có gì mới)")
+        CfgSwitch { key: "bar.tray.showPassive"; def: true }
+    }
+    SettingRow {
+        icon: "low_priority"; title: I18n.tr("Thứ tự và icon ẩn sau nút …"); description: I18n.tr("Mũi tên đổi thứ tự; tắt công tắc để icon chỉ hiện khi bấm nút … trên bar")
+    }
+    TrayOrderEditor { Layout.fillWidth: true; Layout.leftMargin: Theme.padding.large }
+
     SectionTitle { text: "Bảng điều khiển · Hiệu năng" }
     SettingRow {
         icon: "monitoring"; title: I18n.tr("Tài nguyên trên tab Hiệu năng")

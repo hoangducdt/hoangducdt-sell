@@ -279,3 +279,4 @@
 - [x] `6.16` systemd inhibitor 标签 + 阻止睡眠/锁屏的应用列表（解除按钮） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.16-inhibitors.Zh.md`
 - [x] `6.17` 锁屏：键盘布局、Caps、电量指示 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.17-lock-indicators.Zh.md`
 - [x] `6.18` 详细网络提示（SSID、BSSID、频率、IP、网关、子网掩码、信号强度） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.18-network-details.Zh.md`
+- [x] `6.19` 托盘：忽略列表、排序、自定义图标、逐项隐藏/固定、show-passive、溢出 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.19-tray-order.Zh.md`

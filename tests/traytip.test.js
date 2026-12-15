@@ -39,3 +39,19 @@ test("iconSource: \"name?path=/dir\" → the file in that folder", () => {
     assert.equal(T.iconSource("image://icon/tray-icon?path=/opt/app/icons"), "file:///opt/app/icons/tray-icon");
     assert.equal(T.iconSource(undefined), "");
 });
+
+test("arrange (6.19): own order first, hidden ones to the overflow, passive ones only when asked", () => {
+    const T = require("../lib/traytip.js");
+    const items = [{ id: "nm-applet", passive: false }, { id: "steam", passive: false }, { id: "discord", passive: true }, { id: "Telegram", passive: false }];
+    assert.deepEqual(T.arrange(items, { order: ["telegram", "steam"], hidden: [], showPassive: true }), { shown: [3, 1, 0, 2], hidden: [] });
+    assert.deepEqual(T.arrange(items, { order: [], hidden: ["steam"], showPassive: false }), { shown: [0, 3], hidden: [1] });
+    assert.deepEqual(T.arrange(items, {}), { shown: [0, 1, 2, 3], hidden: [] });
+    assert.deepEqual(T.arrange([], null), { shown: [], hidden: [] });
+});
+
+test("move (6.19): an id one step earlier / later in the saved order (unknown ids added in tray order)", () => {
+    const T = require("../lib/traytip.js");
+    assert.deepEqual(T.move(["a", "b", "c"], ["a", "b", "c"], "c", -1), ["a", "c", "b"]);
+    assert.deepEqual(T.move([], ["a", "b", "c"], "a", 1), ["b", "a", "c"]);
+    assert.deepEqual(T.move(["a", "b"], ["a", "b"], "a", -1), ["a", "b"]);
+});

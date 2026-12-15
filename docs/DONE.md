@@ -279,3 +279,4 @@
 - [x] `6.16` Chip systemd inhibitor + danh sách app đang chặn ngủ/khoá (nút bỏ chặn) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.16-inhibitors.md`
 - [x] `6.17` Màn khoá: chỉ báo bố cục bàn phím, Caps, pin (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.17-lock-indicators.md`
 - [x] `6.18` Tooltip mạng chi tiết (SSID, BSSID, tần số, IP, gateway, netmask, cường độ) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.18-network-details.md`
+- [x] `6.19` Tray: ignore-list, thứ tự, icon tuỳ chỉnh, ẩn/ghim từng mục, show-passive, overflow (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.19-tray-order.md`

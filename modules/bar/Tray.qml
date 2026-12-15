@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.SystemTray
+import qs.config
 import qs.theme
 import qs.components
 import qs.services
@@ -11,7 +12,12 @@ import "../../lib/traytip.js" as TT
 GridLayout {
     id: root
 
-    readonly property bool shown: SystemTray.items.values.length > 0
+    // 6.19: the user's order first; hidden ones behind a "…" button; passive icons only when asked (lib/traytip.js arrange)
+    readonly property var all: SystemTray.items.values
+    readonly property var arranged: TT.arrange(all.map(it => ({ id: it.id, passive: it.status === Status.Passive })), Config.get("bar.tray", ({})))
+    property bool expanded: false
+    readonly property var items: arranged.shown.concat(expanded ? arranged.hidden : []).map(i => all[i])
+    readonly property bool shown: items.length > 0 || arranged.hidden.length > 0
     visible: shown
     flow: Theme.barVerticalFor(root.screenName) ? GridLayout.TopToBottom : GridLayout.LeftToRight
     rows: Theme.barVerticalFor(root.screenName) ? -1 : 1
@@ -46,7 +52,7 @@ GridLayout {
 
     Repeater {
         id: trayRepeater
-        model: SystemTray.items
+        model: root.items
 
         Item {
             id: trayItem
@@ -94,5 +100,13 @@ GridLayout {
                 onWheel: w => trayItem.modelData.scroll(w.angleDelta.y / 120, false)
             }
         }
+    }
+
+    IconButton {
+        visible: root.arranged.hidden.length > 0
+        icon: root.expanded ? (Theme.barVerticalFor(root.screenName) ? "unfold_less" : "chevron_right") : "more_horiz"
+        padding: 2
+        tooltip: root.expanded ? I18n.tr("Thu gọn") : I18n.tr("Icon khay đã ẩn (%1)").arg(root.arranged.hidden.length)
+        onClicked: root.expanded = !root.expanded
     }
 }
