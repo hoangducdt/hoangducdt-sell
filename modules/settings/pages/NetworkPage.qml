@@ -123,6 +123,42 @@ ColumnLayout {
         onClicked: page.showAllWifi = !page.showAllWifi
     }
 
+    // ── VPN (6.27): NetworkManager vpn / wireguard profiles ──
+    SectionTitle { text: "VPN" }
+    SettingRow {
+        icon: "vpn_lock"; title: I18n.tr("Nhập hồ sơ VPN")
+        description: Network.vpnBusy ? I18n.tr("Đang thực hiện…") : Network.vpnError ? Network.vpnError
+            : I18n.tr("WireGuard (.conf) hoặc OpenVPN (.ovpn, cần networkmanager-openvpn)")
+        Chip {
+            text: I18n.tr("Chọn tệp"); icon: "upload_file"
+            enabled: !FilePicker.busy && !Network.vpnBusy
+            onClicked: FilePicker.pick({ title: I18n.tr("Nhập hồ sơ VPN"), start: "~", filters: ["VPN | *.conf *.ovpn"] }, p => { if (p) Network.vpnImport(p); })
+        }
+    }
+    Repeater {
+        model: Network.vpns
+        SettingRow {
+            id: vpnRow
+            required property var modelData
+            property bool confirmDelete: false
+            Layout.leftMargin: Theme.padding.extraLarge
+            icon: modelData.active ? "vpn_lock" : "vpn_key"
+            title: modelData.name
+            description: (modelData.type === "wireguard" ? "WireGuard" : I18n.tr("VPN")) + (modelData.active ? " · " + I18n.tr("Đang kết nối") : "")
+            IconButton {
+                icon: vpnRow.confirmDelete ? "delete_forever" : "delete"; padding: 4
+                enabled: !Network.vpnBusy
+                onClicked: { if (vpnRow.confirmDelete) Network.vpnDelete(vpnRow.modelData.uuid); else vpnRow.confirmDelete = true; }
+            }
+            Chip { visible: vpnRow.confirmDelete; text: I18n.tr("Huỷ"); onClicked: vpnRow.confirmDelete = false }
+            StyledSwitch {
+                checked: vpnRow.modelData.active
+                enabled: !Network.vpnBusy
+                onToggled: checked ? Network.vpnUp(vpnRow.modelData.uuid) : Network.vpnDown(vpnRow.modelData.uuid)
+            }
+        }
+    }
+
     // ── Bluetooth ──
     SectionTitle { text: "Bluetooth" }
     StyledText { visible: !page.adapter; text: I18n.tr("Không tìm thấy bộ điều hợp Bluetooth"); color: Theme.colors.m3onSurfaceVariant }

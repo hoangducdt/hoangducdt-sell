@@ -287,3 +287,4 @@
 - [x] `6.24` Remote calendars via `.ics` URL (Google/Outlook/Nextcloud) with periodic sync, per-source colors (2026-12-15; code + tests; real run on niri not verified) → `docs/6.24-remote-calendars.En.md`
 - [x] `6.25` Scratchpad / drop-down terminal (2026-12-15; code + tests; real run on niri not verified) → `docs/6.25-dropdown-terminal.En.md`
 - [x] `6.26` Exclude by focused app (2026-12-15; code + tests; real run on niri not verified) → `docs/6.26-clipboard-exclude.En.md`
+- [x] `6.27` Multi-profile VPN: import WireGuard/OpenVPN, select, system proxy, custom DNS (2026-12-15; code + tests; real run on niri not verified) → `docs/6.27-vpn-profiles.En.md`

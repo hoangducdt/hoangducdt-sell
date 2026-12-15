@@ -287,3 +287,4 @@
 - [x] `6.24` 通过 `.ics` URL 的远程日历（Google/Outlook/Nextcloud）定期同步，按来源着色 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.24-remote-calendars.Zh.md`
 - [x] `6.25` Scratchpad / 下拉终端 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.25-dropdown-terminal.Zh.md`
 - [x] `6.26` 按当前聚焦应用排除 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.26-clipboard-exclude.Zh.md`
+- [x] `6.27` 多配置 VPN：导入 WireGuard/OpenVPN、选择、系统代理、独立 DNS (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.27-vpn-profiles.Zh.md`

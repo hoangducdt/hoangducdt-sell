@@ -190,6 +190,17 @@ Singleton {
         vpnQueue = Nm.vpnToggle(vpns, preferredVpn);
         runVpnQueue();
     }
+    // 6.27: one profile at a time (Settings → Network → VPN)
+    function vpnRun(argv: var): void {
+        if (!argv || vpnProc.running) return;
+        vpnError = "";
+        vpnQueue = [argv];
+        runVpnQueue();
+    }
+    function vpnUp(uuid: string): void { preferredVpn = uuid; vpnRun(Nm.vpnUpArgv(uuid)); }
+    function vpnDown(uuid: string): void { vpnRun(Nm.vpnDownArgv(uuid)); }
+    function vpnDelete(uuid: string): void { vpnRun(Nm.vpnDeleteArgv(uuid)); }
+    function vpnImport(file: string): void { vpnRun(Nm.vpnImportArgv(file)); }
     function runVpnQueue(): void {
         if (!vpnQueue.length) { refresh(); return; }
         vpnProc.command = vpnQueue[0];
