@@ -218,7 +218,7 @@
 - [x] `5.72` Game HUD thay MangoHud: Vulkan layer đo FPS (`native/fps-layer`), bảng của sell trên lớp Overlay, trang Settings; khớp MangoHud (AVG / 1 % / 0.1 % low lệch < 1 FPS), chạy với Proton; repo dot bỏ MangoHud + goverlay (2026-12-10) → `docs/5.72-game-hud.md`
 - [x] `5.73` Game HUD — các điểm nhỏ sau rà cuối 5.72: bảng của layer tự lớn, tra hàm đúng instance, nhịp nhanh của HUD đọc riêng, một bộ nghe mỗi socket, không cảnh báo khi nạp lại (2026-12-10) → `docs/5.73-game-hud-followups.md`
 - [x] `5.74` AI: Codex CLI chạy đúng với Codex 0.177 — chế độ → hộp cát, ảnh `--image`, model từ cache của Codex, mức low…max, lỗi API rõ; repo dot thêm module Codex (nhóm AI) (2026-12-12) → `docs/5.74-ai-codex.md`
-- [x] `5.75` Quay màn hình: tạm dừng / quay tiếp (gpu-screen-recorder, SIGUSR2), huỷ bản ghi; bảng hệ thống, nút trên bar, IPC, phím `Mod+Ctrl+Shift+R` (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.75-record-pause.md`
+- [x] `5.75` Quay màn hình: tạm dừng / quay tiếp (gpu-screen-recorder, SIGUSR2), huỷ bản ghi; bảng hệ thống, nút trên bar, IPC, phím `Mod+Ctrl+Alt+R` (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.75-record-pause.md`
 - [x] `5.76` Chia sẻ màn hình: menu từ chip riêng tư trên bar đổi nguồn screencast động của niri (cửa sổ đang chọn / cửa sổ khác / màn / tạm ẩn), dừng cast PipeWire (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.76-dynamic-cast.md`
 - [x] `5.77` Thông báo: nút "Chép mã" khi có mã 2FA / OTP (Anh / Việt / Trung), chép kèm cờ nhạy cảm để lịch sử clipboard bỏ qua; có cả trong lịch sử thông báo (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.77-notif-otp-copy.md`
 - [x] `5.78` Nhạc: chọn trình phát khi có nhiều MPRIS (trước / sau, bấm "qua …" trên thẻ), ghim trình ưu tiên `media.pinnedPlayer`, IPC `media nextPlayer|prevPlayer|pinPlayer` (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.78-media-player-pick.md`
@@ -233,7 +233,7 @@
 - [x] `5.87` Cài đặt quản lý vân tay: mười ngón như hai bàn tay, đăng ký / quét lại / xoá một ngón / xoá tất cả (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.87-fingerprint-settings.md`
 - [x] `5.88` Lịch nhắc trước sự kiện có giờ (mặc định 10 phút), nút **Mở link họp** cho Meet / Zoom / Teams / Jitsi / Webex (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.88-calendar-reminders.md`
 - [x] `5.89` Launcher `#`: lọc `ws:N` / `app:x`, Delete đóng, Ctrl+F nổi, Ctrl+số chuyển workspace, đóng hàng loạt cửa sổ đang lọc (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.89-launcher-window-actions.md`
-- [x] `5.90` Chỉ báo cửa sổ khuất: mũi tên ở mép màn khi còn cột niri ngoài màn (bấm = tới cột gần nhất), viền vùng đang hiện trên bản đồ "Cột" (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.90-offscreen-hints.md`
+- [x] `5.90` Chỉ báo cửa sổ khuất: mũi tên ở mép màn khi còn cột niri ngoài màn (bấm = tới cột gần nhất), viền vùng đang hiện trên bản đồ "Cột" — cần niri mới hơn 26.04 (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.90-offscreen-hints.md`
 - [x] `5.91` Màn đăng nhập vẽ đồng hồ / lịch / chữ giống màn khoá (mọi kiểu, nền thẻ, ngày, bảng màu), Cài đặt báo thay đổi chưa áp dụng (2026-12-15, chưa kiểm chứng với SDDM thật) → `docs/5.91-login-widgets-match-lock.md`
 - [x] `5.92` AI: nhà cung cấp Antigravity CLI (`agy`) — lời nhắn qua stdin (stream-json), Thủ công = `--mode plan` (không có chế độ thì agy tự ghi tệp), model từ `agy models`, tiếp phiên; dot thêm module Antigravity (2026-12-15) → `docs/5.92-ai-antigravity.md`
 - [x] `5.93` Launcher: quét lại danh sách ứng dụng (thư mục dữ liệu đổi) không còn làm danh sách nhảy / mất cuộn — dòng có khoá (`rowKeys`, `objectProp`) (2026-12-15) → `docs/5.93-launcher-keyed-rows.md`
@@ -246,5 +246,9 @@
 - [x] `4.32` `HIGH` Sửa lỗi audit lần 7 — shell + việc chung (git-guard ở phiên đám mây, lọc markdown AI, mũi tên cột khuất, lint) (2026-12-14: test fail trước) → `docs/4.32-audit7-fixes.md`
 - [x] `4.32.1` Sửa lỗi audit lần 7 — shell MEDIUM/LOW (tìm tệp, OTP, preset, template, vân tay, Config.set, chuỗi I18n…) (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/4.32.1-audit7-medium-low.md`
 - [x] `4.33` Shell lồng: portal không ghi tệp của phiên thật — không tái hiện (2026-12-15) → `docs/4.33-nested-portals.md`
+- [x] `4.34` Sửa lỗi audit lần 8 — shell + việc chung: HIGH/MEDIUM/LOW (preset riêng tư + ký tự ẩn, Recorder, template, tìm tệp, OTP, dock, git-guard alias, test C.6) (2026-12-15, test fail trước; chưa kiểm chứng trên máy thật) → `docs/4.34-audit8-fixes.md`
+- [x] `4.35` Sửa lỗi audit lần 9 — shell + việc chung: HIGH/MEDIUM/LOW (preset: khoá theo màn, ký tự RTL/ẩn; git-guard đường vòng; dock không chạy app_id; kiểm Antigravity thưa; OTP qua stdin; CI identity dùng git-guard nhánh gốc) (2026-12-15, test fail trước; chưa kiểm chứng trên máy thật) → `docs/4.35-audit9-fixes.md`
+- [x] `4.3` Audit trước release — lần 9 (2026-12-15, kiểm các commit sửa audit 8) `NEEDS FIXES` → sửa ở `4.35`, dot `4.35`; C.6 còn lại `4.35.1` → `docs/4.3.2-audit-log.md`
+- [x] `4.3` Audit trước release — lần 8 (2026-12-15, thay đổi 5.75–5.94 + dot) `NEEDS FIXES` → sửa ở `4.34`, dot `4.34`; LOW còn lại `4.34.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 7 (2026-12-14) `NEEDS FIXES` → sửa ở `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.md`
 - [x] `4.3.1` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`; gồm cả đợt cộng đồng: dot `4.18`–`4.21`, shell `4.24`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`

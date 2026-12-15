@@ -105,9 +105,11 @@ flowchart TD
     M -->|"更改 niri 配置"| W1["scripts/niri-cfg-write.sh：备份，niri validate，写入"]
     M -->|"kitty, fish, starship, Claude"| W2["scripts/app-cfg-write.sh：先备份再写入"]
     M -->|"输入法"| W3["scripts/fcitx-set.py：D-Bus SetConfig"]
+    S -->|"Templates：配色模板"| W4["scripts/template-write.sh：仅限 $HOME 内，备份外来文件，flock"]
     W1 --> OUT1["~/.config/niri"]
     W2 --> OUT2["~/.config 其他应用"]
-    W1 & W2 --> BK["~/.local/state/hoangducdt/*-backups (flock, --expect md5)"]
+    W4 --> OUT2
+    W1 & W2 & W4 --> BK["~/.local/state/hoangducdt/*-backups (flock, --expect md5)"]
     M -->|"pkexec 辅助程序"| ROOT["/usr/lib/hoangducdt/*：SDDM, Plymouth"]
     M -->|"关于 → 维护：kitty"| DOT["hoangducdt-dot install.sh --update / --restore (dot-dir)"]
     M --> OUT["输出：屏幕上的 layer-shell、声音、通知、锁屏"]

@@ -25,7 +25,9 @@ Singleton {
 
     FileView {
         id: file
-        path: Quickshell.shellDir + "/assets/data/emoji.json"
+        // (only once the picker asks: the launcher is built at start and its emoji tab bar made this
+        // singleton read ~190 KB at every start — audit 8 R5#F6)
+        path: root.requested ? Quickshell.shellDir + "/assets/data/emoji.json" : ""
         onLoaded: { try { root.list = JSON.parse(text()); } catch (e) {} }
     }
     FileView {

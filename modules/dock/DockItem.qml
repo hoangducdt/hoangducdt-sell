@@ -61,8 +61,9 @@ Item {
     Behavior on len { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(90 * Theme.animScale); easing.type: Easing.OutCubic } }
 
     function launch(): void {
-        if (entry) Apps.exec(entry, null); // with the login shell's environment (roadmap 2.4.1)
-        else LoginEnv.launch({ command: [modelData.appId] });
+        // with the login shell's environment (roadmap 2.4.1). No desktop entry → nothing to start: the
+        // app_id is the client's own name, not a program to run (audit 9 R1-L9, R2-M2)
+        if (entry) Apps.exec(entry, null);
     }
 
     // Focused app: soft highlight behind the icon

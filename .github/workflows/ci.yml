@@ -43,10 +43,11 @@ jobs:
           qt6-declarative qt6-multimedia qt6-virtualkeyboard qt6-5compat qt6-svg qt6-imageformats qt6-wayland
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Start the shell, open every part
-        run: SMOKE_LOG=${{ runner.temp }}/tour.log scripts/smoke-tour.sh
+        # ($RUNNER_TEMP: the path inside the container — ${{ runner.temp }} is the host's, audit 8 R1#L1)
+        run: SMOKE_LOG="$RUNNER_TEMP/tour.log" scripts/smoke-tour.sh
       - name: Log
         if: failure()
-        run: tail -n 300 ${{ runner.temp }}/tour.log || true
+        run: tail -n 300 "$RUNNER_TEMP/tour.log" || true
   identity:
     # Every commit a pull request / push to main brings: the person's GitHub noreply identity, no Claude
     # trailer, no signature GitHub cannot tie to the account (the cloud machine's key). The server-side
@@ -60,9 +61,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
         run: |
           case "$RANGE" in 0000000000000000000000000000000000000000..*|..*) echo "no range to check"; exit 0;; esac
-          node scripts/git-guard.js ci "$RANGE"
+          # a pull request is judged by the base branch's git-guard: its own could have been weakened
+          # (audit 9 R2-L5); a push to main went through a pull request already
+          guard=scripts/git-guard.js
+          if [ -n "$BASE" ] && git show "$BASE:scripts/git-guard.js" > "$RUNNER_TEMP/git-guard.js" 2>/dev/null; then guard="$RUNNER_TEMP/git-guard.js"; fi
+          node "$guard" ci "$RANGE"
   markdown:
     runs-on: ubuntu-latest
     steps:

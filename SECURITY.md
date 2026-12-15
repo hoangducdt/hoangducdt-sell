@@ -62,6 +62,9 @@ advisory được công bố sau đó, ghi công bạn nếu bạn muốn.
   qua file descriptor (không lộ trong `/proc/*/cmdline`), và chỉ gửi qua `https://` (trừ
   `localhost`).
 - **Tải về được kiểm tra.** Model whisper tải về được kiểm tra sha256 trước khi dùng.
+- **Mở khoá bằng vân tay qua PAM.** Màn khoá dùng tệp PAM riêng của shell (`assets/pam/sell-fprint`), không sửa `/etc/pam.d`; mật khẩu luôn dùng được.
+- **Template màu chỉ ghi trong thư mục nhà.** `scripts/template-write.sh` kiểm đường dẫn thật (đã theo symlink) nằm trong `$HOME`; tệp không do nó ghi lần trước (so md5) được sao lưu trước khi ghi đè; danh sách md5 được khoá khi ghi.
+- **Lệnh ngoài có giới hạn thời gian.** Tin Arch tải qua `https://` có giới hạn thời gian; `agy` và `fprintd-list` chạy kèm `timeout`.
 - **Không có bí mật trong repo.** Không có khoá, token hay mật khẩu nào được commit; cấu hình và lịch
   sử của bạn nằm ngoài repo (`~/.config/hoangducdt`, `~/.local/state/hoangducdt`).
 - **Gỡ được.** `scripts/install.sh --uninstall` bỏ mọi dòng shell đã thêm vào cấu hình của bạn; bản

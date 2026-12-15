@@ -96,7 +96,9 @@ Singleton {
     // Antigravity: the models `agy models` lists for the signed-in account (it asks its server)
     Process {
         id: agyModelsProc
-        command: Proc.run(["agy", "models"])
+        // (capped, ends with the shell: it waits on the network or the keyring — a hang kept it running and
+        // the list was never asked again, audit 8 R1#L6)
+        command: Proc.guarded(Proc.run(["timeout", "20", "agy", "models"]))
         stdout: StdioCollector { onStreamFinished: root.cliModelsLoaded("antigravity", text) }
     }
     // provider → { model id → { name, note, more } } (lib/ai.js cliModelInfo): what the picker shows

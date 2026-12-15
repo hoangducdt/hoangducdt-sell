@@ -13,7 +13,7 @@
 
 ## ▶ LÀM TIẾP TỪ ĐÂY
 
-- *(Chỉ khi việc kéo dài nhiều bước/phiên; thay nội dung cũ mỗi lần commit hoặc dừng — CLAUDE.md mục A.2)*
+- *(Chỉ khi việc kéo dài nhiều bước/phiên; thay nội dung cũ mỗi lần commit hoặc dừng — AGENTS.md mục A.2)*
 - Đã xong: … · Đang dở: (tệp) … · Tiến trình đang chạy: (lệnh, PID, tệp kết quả, cách dựng lại) …
 - Lệnh bước kế tiếp: `…` · Các bước tiếp theo: 1. … 2. …
 
@@ -34,4 +34,4 @@
 ## 4. Đã kiểm chứng & bẫy đã gặp (điền khi xong)
 
 - Kiểm chứng: lệnh / ảnh / số đo trên máy thật.
-- Bẫy: điều dễ sai lần sau (đúng lâu dài thì đưa lên `docs/architecture.md` hoặc CLAUDE.md).
+- Bẫy: điều dễ sai lần sau (đúng lâu dài thì đưa lên `docs/architecture.md` hoặc AGENTS.md).

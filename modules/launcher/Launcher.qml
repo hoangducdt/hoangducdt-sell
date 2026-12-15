@@ -509,6 +509,15 @@ DrawerWindow {
                 text: win.browsing && win.view === "recent" ? I18n.tr("Chưa mở ứng dụng nào") : win.browsing && win.view === "pinned" ? I18n.tr("Chưa ghim ứng dụng nào (chuột phải vào ứng dụng)") : I18n.tr("Không có kết quả")
                 color: Theme.colors.m3onSurfaceVariant
             }
+            // an emoji search stops at SEARCH_MAX matches (lib/emoji.js): the one looked for may be past it (audit 9)
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.bottomMargin: Theme.padding.small
+                visible: win.emojiMode && win.term !== "" && win.results.length >= Em.SEARCH_MAX
+                text: I18n.tr("Chỉ hiện %1 kết quả đầu — gõ thêm để thu hẹp").arg(Em.SEARCH_MAX)
+                size: "small"
+                color: Theme.colors.m3onSurfaceVariant
+            }
 
             // App menu (right click / Shift+Enter / Menu key)
             StyledRect {

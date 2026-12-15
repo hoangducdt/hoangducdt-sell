@@ -549,3 +549,65 @@ test("ensureHooks: hooksPath .githooks with the folder missing in this checkout 
     spawnSync("git", ["-C", o, "init", "-q"], { env: cleanEnv() });
     assert.equal(G.ensureHooks(o), "");
 });
+
+// audit 8 R2#M3: an alias made on the line runs another git command the guard never sees —
+// `git -c alias.p='!git -c core.hooksPath=/dev/null push' p` pushed a commit carrying a session link,
+// `-c alias.c=commit c` made one: no alias may be made by Claude (on the line or in a config)
+test("PreToolUse: an alias made on the line or set in the config is refused (audit 8 R2#M3)", () => {
+    for (const c of [`git -c alias.p='!git -c core.hooksPath=/dev/null push' p origin HEAD`,
+                     `git -c alias.c='!git -c core.hooksPath=/dev/null commit' c -m x`,
+                     "git -c alias.c=commit c -m x", "git -c Alias.P=push P", "git -calias.p=push p",
+                     "git config alias.p '!git push'", "git config --global alias.ci commit", "git config set alias.p push"])
+        assert.match(G.forbidden(c), /alias/i, c);
+    for (const c of ["git config --get alias.p", "git config --get-regexp alias", "git log --grep alias", "git commit -m 'alias.x=y'"])
+        assert.doesNotMatch(G.forbidden(c), /alias/i, c);
+});
+
+// audit 9 R1-M1 / R2-M1: the alias check looked at words anywhere (a value-pattern "get"), and every
+// check wanted the command word to be "git" — `x=; git$x -c core.hooksPath=/dev/null commit` made a
+// commit under Claude's name with a session link; a config file of Claude's (GIT_CONFIG_GLOBAL, HOME,
+// ~/.gitconfig) brought an alias in. The text of the line is judged, whatever runs it.
+test("PreToolUse: git-guard cannot be gone round by another spelling of git, a config file or env (audit 9)", () => {
+    for (const c of [
+        `git config alias.g "!git -c core.hooksPath=/dev/null push" get`,
+        `git config alias.u "!echo x" unset`,
+        "git -C get config alias.p push", "git config --file get alias.p push",
+        "x=; git$x -c core.hooksPath=/dev/null commit -m x", "git${x} -c core.hooksPath=/dev/null push",
+        "$(command -v git) -c core.hooksPath=/dev/null push", "`which git` -c core.hooksPath=/dev/null push",
+        "/usr/bin/gi[t] -c core.hooksPath=/dev/null push", "printf 'push' | xargs git -c core.hooksPath=/dev/null",
+        "k=core.hooksPath; git -c $k=/dev/null push", "git -c core.hooksPath$x=/dev/null push",
+        "$(command -v git) config core.hooksPath /dev/null",
+        "GIT_CONFIG_GLOBAL=/tmp/g git p", "env GIT_CONFIG_GLOBAL=/tmp/g git p", "GIT_CONFIG_SYSTEM=/tmp/g git p",
+        "export GIT_CONFIG_GLOBAL=/tmp/g; git p", "GIT_CONFIG=/tmp/g git p",
+        "HOME=/tmp/h git p", "XDG_CONFIG_HOME=/tmp/x git p",
+        "printf '[alias]\\n p = !git push\\n' >> ~/.gitconfig", "cat x > ~/.config/git/config", "cp /tmp/g ~/.gitconfig",
+        "git -c credential.helper='!git -c core.hooksPath=/dev/null push' push"])
+        assert.notEqual(G.forbidden(c), "", c);
+    for (const c of ["git config --get alias.p", "git config --get core.hooksPath", "git status", "git log --grep hooksPath",
+                     "cat ~/.gitconfig", "cp ~/.gitconfig /tmp/x", "git commit -m 'alias.x=y'", "HOMEDIR=/x ls"])
+        assert.equal(G.forbidden(c), "", c);
+});
+
+// audit 9 R2-M1: Write / Edit onto ~/.gitconfig put an alias (or core.hooksPath) in place with no
+// shell command for the guard to see
+test("PreToolUse: Write / Edit onto a git config file is refused; other files are not (audit 9)", () => {
+    const run = input => spawnSync("node", [path.join(ROOT, "scripts/git-guard.js"), "pretool"], { input: JSON.stringify(input), encoding: "utf8", env: cleanEnv() });
+    for (const f of ["/root/.gitconfig", "/home/u/.config/git/config", "/w/repo/.git/config", "/w/repo/.git/config.worktree"])
+        for (const tool of ["Write", "Edit", "MultiEdit"])
+            assert.equal(run({ tool_name: tool, tool_input: { file_path: f, content: "[alias]\n p = !git push\n" } }).status, 2, tool + " " + f);
+    for (const f of ["/w/repo/README.md", "/w/repo/scripts/git-guard.js", "/w/repo/.gitconfig.example"])
+        assert.equal(run({ tool_name: "Write", tool_input: { file_path: f, content: "x" } }).status, 0, f);
+    const s = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude/settings.json"), "utf8"));
+    for (const tool of ["Write", "Edit", "MultiEdit"])
+        assert.ok(s.hooks.PreToolUse.some(h => new RegExp("^(" + h.matcher + ")$").test(tool)), tool + " matched");
+});
+
+// audit 9 R2-L5: the CI identity job ran the pull request's own git-guard — a PR that weakened the check
+// passed it. A pull request is judged by the base branch's git-guard (its own only when the base has none).
+test("CI identity: a pull request is checked by the base branch's git-guard (audit 9)", () => {
+    const y = fs.readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8");
+    const job = y.slice(y.indexOf("  identity:"), y.indexOf("  markdown:"));
+    assert.match(job, /git show "\$BASE:scripts\/git-guard\.js" > "\$RUNNER_TEMP\/git-guard\.js"/);
+    assert.match(job, /node "\$guard" ci "\$RANGE"/);
+    assert.doesNotMatch(job, /node scripts\/git-guard\.js ci/);
+});

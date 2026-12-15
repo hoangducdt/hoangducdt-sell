@@ -52,6 +52,15 @@ ColumnLayout {
         CfgSwitch { key: "media.lyrics"; def: true }
     }
 
+    // the player pinned on the Media tab (5.78), unpinned here too — there only while that app plays
+    // (audit 8 R4#L6: with it closed the pin could not be taken off). Always shown: it is in the
+    // Settings search (audit 9 R1-L8)
+    SettingRow {
+        icon: "keep"; title: I18n.tr("Trình phát ưu tiên")
+        description: Media.pinned !== "" ? Media.pinned + I18n.tr(" · luôn được chọn khi đang chạy") : I18n.tr("Chưa ghim trình phát nào (ghim ở tab Media của bảng điều khiển)")
+        Chip { visible: Media.pinned !== ""; text: I18n.tr("Bỏ ghim"); icon: "close"; onClicked: Config.set("media.pinnedPlayer", "") }
+    }
+
     SectionTitle { text: "Hiệu ứng âm thanh" }
     SettingRow {
         icon: "volume_up"; title: I18n.tr("Âm thanh giao diện"); description: I18n.tr("Tiếng click, bật/tắt, kết nối, thông báo")

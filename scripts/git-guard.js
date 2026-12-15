@@ -236,6 +236,38 @@ function strings(v) {
     if (v && typeof v === "object") return Object.values(v).flatMap(strings);
     return [];
 }
+// The line as a shell reads it, without what is only text — here-document bodies and the message of
+// -m / --message / --body / --title / --notes — and with the quote marks dropped (`core.hooks''Path`
+// is core.hooksPath); cut into its commands (; & | newline, $( and backquotes).
+function looseSegments(cmd) {
+    let s = String(cmd || "");
+    s = s.replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\n|\)|$)/g, "<<DOC");
+    s = s.replace(/(^|\s)(-m|--message|-b|--body|-t|--title|--notes)(=|\s+)("(?:[^"\\]|\\.)*"|'[^']*')/g, "$1$2 MSG");
+    return s.replace(/["'\\]/g, "").split(/[;&|\n]+|\$\(|`/).map(x => x.trim()).filter(Boolean);
+}
+// commands that only read or print: a word in them is text, not git's configuration
+const READS = /^(grep|rg|egrep|fgrep|cat|head|tail|less|more|wc|diff|echo|printf|ls|stat)$/;
+// `git config [--global|--local…] --get… / get / --list` only reads
+const CONFIG_READ = /\bconfig\s+(--(global|local|system|worktree)\s+)?(--get(-all|-regexp)?|get|--show-origin|-l|--list)\b/;
+function looseWhy(cmd) {
+    const segs = looseSegments(cmd);
+    const all = segs.join("\n");
+    if (/(^|[\s(])GIT_CONFIG(_GLOBAL|_SYSTEM)?=/.test(all))
+        return "Không trỏ git sang tệp cấu hình khác (GIT_CONFIG / GIT_CONFIG_GLOBAL / GIT_CONFIG_SYSTEM): alias hay core.hooksPath trong đó nằm ngoài tầm git-guard.";
+    if (/(^|\W)git(\W|$)/.test(all) && /(^|[\s(])(HOME|XDG_CONFIG_HOME)=/.test(all))
+        return "Không đổi HOME / XDG_CONFIG_HOME trên dòng có git: git sẽ đọc một ~/.gitconfig khác, ngoài tầm git-guard.";
+    for (const seg of segs) {
+        if (READS.test(path.basename(seg.split(/\s+/)[0]))) continue;
+        const reads = CONFIG_READ.test(seg);
+        if (/core\.hookspath/i.test(seg) && !reads)
+            return "Không đổi core.hooksPath (dù gọi git bằng cách nào: biến, $(command -v git), xargs…): hook kiểm tác giả của repo phải chạy.";
+        if (/alias\.[\w-]/i.test(seg) && /(-c\s*alias\.|\bconfig\b)/i.test(seg) && !reads)
+            return "Không tạo alias git (-c alias.* / git config alias.*): lệnh git mà alias chạy nằm ngoài tầm kiểm tra của git-guard.";
+        if (/-c\s*[\w.-]+=\s*!/.test(seg) || (/\bconfig\b/.test(seg) && /\s[\w-]+\.[\w.-]+\s+!/.test(seg)))
+            return "Không đặt giá trị cấu hình git bắt đầu bằng ! (lệnh shell, như credential.helper='!…'): lệnh đó chạy ngoài tầm git-guard.";
+    }
+    return "";
+}
 // Why a command is refused whoever is configured ("" = fine)
 function forbidden(cmd) {
     const c = String(cmd || "");
@@ -259,6 +291,18 @@ function forbidden(cmd) {
     if (gits.some(w => viaInclude(w) || unsetNew(w))) return "Không đổi core.hooksPath (kể cả qua include.path / includeIf / git config unset): hook kiểm tác giả phải chạy.";
     if (gits.some(hooksOff) || /(^|[\s;&|(])GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)=/.test(c))
         return "Không đổi core.hooksPath / cấu hình git qua biến môi trường: hook kiểm tác giả của repo phải chạy.";
+    // an alias made by Claude runs a git command the guard never sees: `git -c alias.p='!git -c
+    // core.hooksPath=/dev/null push' p` pushed past every check (audit 8 R2#M3)
+    const aliasSet = w => w.some((a, i) => (/^alias\./i.test(a) && w[i - 1] === "-c") || /^-calias\./i.test(a))
+        || (w.includes("config") && !w.some(a => /^(--get|--get-all|--get-regexp|-l|--list|get|--show-origin|--unset|--unset-all|unset)$/.test(a))
+            && w.some((a, i) => /^alias\./i.test(a) && w.length > i + 1));
+    if (gits.some(aliasSet)) return "Không tạo alias git (-c alias.* / git config alias.*): lệnh git mà alias chạy nằm ngoài tầm kiểm tra của git-guard.";
+    // the checks above want the command word to be git; `x=; git$x -c core.hooksPath=…`, `$(command -v
+    // git) …`, `xargs git …`, `k=core.hooksPath; git -c $k=…` or a value-pattern "get" (`git config alias.g
+    // "!…" get`) went past them, and a config file of Claude's (GIT_CONFIG_GLOBAL, HOME, ~/.gitconfig)
+    // brought an alias in (audit 9 R1-M1 / R2-M1). The line itself is judged, whatever runs it.
+    const loose = looseWhy(c);
+    if (loose) return loose;
     // (these two: quoted text counts only when a shell runs it — a message may name the command)
     const run = named(commands(c)).filter(w => /(^|\/)git$/.test(w[0] || ""));
     if (run.some(w => w.includes("config") && w.some((a, i) => /^(--)?(remove|rename)-section$/.test(a) && /^core$/i.test(w[i + 1] || ""))))
@@ -297,7 +341,8 @@ function forbidden(cmd) {
 // moving, truncating, re-moding or writing over them is refused — copying them (cp, syncing the two
 // repos) and reading them are fine. Quoted text is a command only when a shell runs it (bash -c, eval…),
 // so a message mentioning "rm .githooks" is not.
-const GUARDED = /(^|\/)(\.githooks(\/|$)|git-guard\.js$|\.git\/config(\.worktree)?$|\.claude\/settings(\.local)?\.json$)/;
+const GUARDED = /(^|\/)(\.githooks(\/|$)|git-guard\.js$|\.git\/config(\.worktree)?$|\.gitconfig$|\.config\/git\/config$|\.claude\/settings(\.local)?\.json$)/;
+const GIT_CONFIG_FILE = /(^|\/)(\.gitconfig|\.config\/git\/config|\.git\/config(\.worktree)?)$/;
 const HURTS = /^(rm|rmdir|unlink|mv|chmod|chown|chgrp|chattr|truncate|shred|ln|tee|dd)$/;
 // the commands of a line, unwrapped: a quoted string's only when a shell runs it (bash -c, eval, ssh…)
 function commands(cmd) {
@@ -482,6 +527,13 @@ function pretool(input) {
         const bad = badMessage(strings(j.tool_input).join("\n"));
         if (bad) { process.stderr.write("[git-guard] " + bad + "\n"); return 2; }
         return 0;
+    }
+    // a file tool onto git's configuration puts an alias / core.hooksPath in place unseen (audit 9 R2-M1)
+    if (/^(Write|Edit|MultiEdit)$/.test(j.tool_name || "")) {
+        const f = String((j.tool_input && (j.tool_input.file_path || j.tool_input.path)) || "");
+        if (!GIT_CONFIG_FILE.test(f)) return 0;
+        process.stderr.write("[git-guard] Không sửa tệp cấu hình git (" + f + ") bằng công cụ ghi tệp: alias hay core.hooksPath đặt ở đó nằm ngoài tầm git-guard. Nhờ người dùng tự sửa.\n");
+        return 2;
     }
     const cmd = j.tool_input && j.tool_input.command;
     if (!cmd) return 0;

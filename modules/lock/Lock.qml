@@ -108,7 +108,7 @@ Scope {
     // is a finger enrolled? asked on every lock (enrolling one later needs no restart)
     Process {
         id: fpList
-        command: Proc.run(["fprintd-list", Paths.user])
+        command: Proc.run(["timeout", "10", "fprintd-list", Paths.user])
         stdout: StdioCollector { onStreamFinished: { root.fpEnrolled = F.parseList(text).fingers.length > 0; if (ShellState.locked) root.fpEvent("lock"); } }
     }
     // after resume the reader needs a moment before it can be claimed again

@@ -15,7 +15,7 @@
 >    - 如果某项在规划或执行时超过该阈值，**必须先停下并拆分**为子项（`X.Y.1`、`X.Y.2`……）及对应的 `docs/` 文件，然后再写代码。
 > 4. **完成后更新：** 把进度/技术笔记写入对应的 `docs/X.Y-*.md`（状态 `[x] 已完成`），标记 `[x]` 并把该行移到 `docs/DONE.md`。新项模板：`docs/_TEMPLATE.md`。
 > 5. **项旁的 `CRITICAL`/`HIGH`/`MEDIUM`/`LOW` 标签** = 按 `docs/4.3-pre-release-audit.md` 的严重程度；从高到低处理。
-> 6. **多步骤 / 多会话的工作：** 项文件带有 **"▶ LÀM TIẾP TỪ ĐÂY"** 一节（已完成、进行中、正在运行的进程、下一条命令）——每次提交时以及停止前更新。不要给旧项重新编号；新增工作写入该项自己的文件。完整通用规则：`CLAUDE.md`。
+> 6. **多步骤 / 多会话的工作：** 项文件带有 **"▶ LÀM TIẾP TỪ ĐÂY"** 一节（已完成、进行中、正在运行的进程、下一条命令）——每次提交时以及停止前更新。不要给旧项重新编号；新增工作写入该项自己的文件。完整通用规则：`AGENTS.md`。
 
 ---
 
@@ -34,3 +34,5 @@
 ## 4. 优化与发布前审核
 
 - *（无进行中的工作——已完成：`docs/DONE.md`；tag `v1.0.0` + Release + Discussions：`../hoangducdt-dot/docs/5.9-community-release.Zh.md`）*
+- [ ] `4.35.1` `MEDIUM` C.6——带盐的慢哈希 + 用户的 token（CI 目前报告 "NOT CHECKED"）→ `docs/4.35.1-c6-hashes.Zh.md`
+- [ ] `4.34.1` `LOW` 第 8 轮审计——剩余 LOW（plocate 正则、LoginEnv、合并重跑逻辑、git-guard ci 按仓库所有者）→ `docs/4.34.1-audit8-low-left.Zh.md`

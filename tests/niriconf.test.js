@@ -239,3 +239,19 @@ test("niri/sell.kdl binds Mod+Shift+F12 to the Game HUD once", () => {
     assert.equal(lines.length, 1);
     assert.match(lines[0], /^\s+Mod\+Shift\+F12\s/);
 });
+
+// audit 8 R3#M1: the pause key of 5.75 (Mod+Ctrl+Shift+R) was one hoangducdt-dot's keybinds already
+// use (switch-preset-window-height): on a machine installed with it the shell's key was never bound.
+// The keys the shell adds since then must be free there (the older ones niri's own defaults hold too —
+// README says so).
+test("shellBinds: the shell's newer keys are free in hoangducdt-dot's keybinds", t => {
+    const fs = require("node:fs"), path = require("node:path"), B = require("../lib/binds.js");
+    const dot = path.join(__dirname, "../../hoangducdt-dot/home/.config/niri/cfg/keybinds.kdl");
+    const sell = fs.readFileSync(path.join(__dirname, "../niri/sell.kdl"), "utf8");
+    assert.match(sell, /Mod\+Ctrl\+Alt\+R \{ spawn "qs" "-c" "hoangducdt" "ipc" "call" "record" "togglePause"; \}/);
+    // (the other repo not beside this one: said as a skip, not a silent pass — audit 9 R3-E3)
+    if (!fs.existsSync(dot)) { t.skip("hoangducdt-dot not beside this repo"); return; }
+    const old = ["Mod+Shift+R", "Mod+Comma", "Mod+Ctrl+R"].map(B.normKey);
+    const skipped = B.shellBinds(sell, fs.readFileSync(dot, "utf8")).skipped.map(s => B.normKey(s.key)).filter(k => old.indexOf(k) < 0);
+    assert.deepEqual(skipped, []);
+});

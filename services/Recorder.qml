@@ -20,12 +20,15 @@ Singleton {
     property real startedAt: 0
     property string lastFile: ""
     // pause (5.75): gsr toggles on SIGUSR2; the shell keeps the state (gsr does not report it)
-    readonly property bool canPause: Rec.canPause(tool)
+    // (once the recorder itself runs: before that — slurp choosing the area — the script's trap ate the
+    // signal and the state went wrong, audit 8 R1#M3)
+    readonly property bool canPause: Rec.canPause(tool) && armed
+    property bool armed: false    // the recorder exec'd (its script said "@armed")
     property bool paused: false
     property real pausedAt: 0     // when the pause in progress began (0 = running)
     property real pausedMs: 0     // the pauses already over
     property bool discarding: false
-    function elapsedMs(): real { return Rec.elapsedMs({ startedAt: startedAt, pausedMs: pausedMs, pausedAt: pausedAt, now: Date.now() }); }
+    function elapsedMs(): real { return armed ? Rec.elapsedMs({ startedAt: startedAt, pausedMs: pausedMs, pausedAt: pausedAt, now: Date.now() }) : 0; }   // 0 while the area is chosen
 
     function start(mode: string): void {   // mode: screen | region
         if (!available || recording) return;
@@ -33,20 +36,21 @@ Singleton {
         lastFile = dir + "/rec-" + Qt.formatDateTime(new Date(), "yyyyMMdd-HHmmss") + ".mp4";
         // $1 dir · $2 file · $3 mode · $4 tool. Arguments are built with if/else (no expansion tricks);
         // the focused output is passed so wf-recorder never prompts on multi-monitor setups.
-        // trap: a pause asked while slurp still runs does not end the script (a handler, unlike an
-        // ignored signal, is not inherited by the recorder exec'd below)
-        const script = 'trap : USR2; mkdir -p "$1" || exit 1; '
+        // trap "": a pause asked while slurp still runs does not end the script, nor the recorder before
+        // it sets its own handler — an ignored signal stays ignored through the exec, a handler would not
+        // (audit 9 R1-L1); gpu-screen-recorder then takes SIGUSR2 for its pause
+        const script = 'trap "" USR2; mkdir -p "$1" || exit 1; '
             + 'out=$(' + Proc.FOCUSED_OUTPUT_SH + '); '
             + 'if [ "$4" = wf-recorder ]; then '
-            + '  if [ "$3" = region ]; then geo=$(slurp) || exit 1; exec wf-recorder -g "$geo" -f "$2"; '
-            + '  else exec wf-recorder ${out:+-o "$out"} -f "$2"; fi; '
+            + '  if [ "$3" = region ]; then geo=$(slurp) || exit 1; echo @armed; exec wf-recorder -g "$geo" -f "$2"; '
+            + '  else echo @armed; exec wf-recorder ${out:+-o "$out"} -f "$2"; fi; '
             + 'else '
-            + '  if [ "$3" = region ]; then geo=$(slurp -f "%wx%h+%x+%y") || exit 1; exec gpu-screen-recorder -w region -region "$geo" -f 60 -o "$2"; '
-            + '  else exec gpu-screen-recorder -w "${out:-screen}" -f 60 -o "$2"; fi; '
+            + '  if [ "$3" = region ]; then geo=$(slurp -f "%wx%h+%x+%y") || exit 1; echo @armed; exec gpu-screen-recorder -w region -region "$geo" -f 60 -o "$2"; '
+            + '  else echo @armed; exec gpu-screen-recorder -w "${out:-screen}" -f 60 -o "$2"; fi; '
             + 'fi';
         proc.command = Proc.guarded(["sh", "-c", script, "sh", dir, lastFile, mode, tool]);   // (exec: the recorder keeps it)
         startedAt = Date.now();
-        paused = false; pausedAt = 0; pausedMs = 0; discarding = false;
+        paused = false; pausedAt = 0; pausedMs = 0; discarding = false; armed = false;
         proc.running = true;
     }
     // the files already recorded (lib/recordings.js), listed when the Quick settings page opens
@@ -133,10 +137,12 @@ Singleton {
 
     Process {
         id: proc
+        // (the time counts from the recorder's start, not from choosing the area)
+        stdout: SplitParser { onRead: line => { if (line === "@armed") { root.armed = true; root.startedAt = Date.now(); } } }
         onExited: code => {
             // only report a file that was actually written (Rec.endAction)
             const act = Rec.endAction({ discard: root.discarding, ranMs: Date.now() - root.startedAt, code: code });
-            root.paused = false; root.pausedAt = 0; root.discarding = false;
+            root.paused = false; root.pausedAt = 0; root.discarding = false; root.armed = false;
             if (act === "discard") {
                 Quickshell.execDetached(["rm", "-f", "--", root.lastFile]);
                 Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã huỷ bản ghi màn hình"), ""));

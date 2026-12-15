@@ -36,7 +36,7 @@ English and 中文.
 - **Panels**: dashboard (overview, media with a spinning disc + equalizer ring, lyrics, system
   equalizer, performance, weather), control centre (brightness, per-app volume, Wi-Fi, Bluetooth,
   notifications), launcher (apps, calculator, commands, clipboard, emoji, recent files, file search across home, quick translate with
-  `!`), AI chat (Ollama, Claude Code, Codex CLI), quick tools (notes with checkboxes, timer + Pomodoro,
+  `!`), AI chat (Ollama, Claude Code, Codex CLI, Antigravity CLI), quick tools (notes with checkboxes, timer + Pomodoro,
   QR code), wallpaper picker (images and videos), power menu.
 - **Desktop widgets**: clock (several faces), calendar, resources (CPU/GPU/VRAM/RAM/several
   disks/network — each tile its own style, drag to reorder), weather, music, lyrics, visualiser,
@@ -66,7 +66,7 @@ English and 中文.
   notification history; pick the player when several MPRIS players exist, pin a preferred one; Arch news in the
   System panel when updates are waiting; reminders before calendar events (default 10 minutes), with a button to open the meeting link.
 - **Windows & idle**: launcher `#` filters windows (`ws:2`, `app:firefox`), closes / floats / moves them to a workspace;
-  arrows at the screen edge when niri columns are off-screen; separate screen-off / sleep / lock timeouts on battery;
+  arrows at the screen edge when niri columns are off-screen (needs niri newer than 26.04); separate screen-off / sleep / lock timeouts on battery;
   screen-share chip on the bar switches the cast source; fingerprint management in Settings.
 - **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
   Qt, niri, starship; your own colour templates for any app (`~/.config/hoangducdt/templates`, with examples for btop, fuzzel, Vesktop, fzf).
@@ -203,7 +203,7 @@ which were skipped and why.
 | Print / Ctrl+Print / Alt+Print | Screenshot of a region / the screen / a window |
 | Mod+Shift+R / Mod+Alt+R | Screen recording (start/stop) / record a region |
 | Mod+Shift+Alt+R | Save the last seconds (replay buffer, Settings → General) |
-| Mod+Ctrl+Shift+R | Pause / resume the screen recording (gpu-screen-recorder) |
+| Mod+Ctrl+Alt+R | Pause / resume the screen recording (gpu-screen-recorder) |
 | Alt+Tab / Alt+Shift+Tab | Window switcher (forward / back) |
 | Volume, mic, media, brightness keys | Volume, mute, play/pause, previous/next, brightness (also while locked) |
 
@@ -212,6 +212,8 @@ niri's default config already binds some of the same keys: `Mod+D` (fuzzel), `Mo
 remove or change the matching line in `~/.config/niri/config.kdl` (`Mod+D` goes to the shell when
 fuzzel is not installed). Lock the screen: `Mod+Alt+L` once that swaylock line is gone (always in the power menu,
 or `qs -c hoangducdt ipc call lock lock`).
+
+On a machine installed with hoangducdt-dot, its key file also keeps `Mod+Shift+R`, `Mod+,` and `Mod+Ctrl+R` for niri (consume a window into the column, column / window sizes), so start a recording, open Settings and reload the shell from the bar, the system panel or IPC.
 
 ## Command line (IPC)
 

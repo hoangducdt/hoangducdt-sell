@@ -102,7 +102,7 @@ package() {
     local dest="${pkgdir}/usr/share/hoangducdt-sell" f
     install -d "${dest}"
     for f in * .[!.]*; do
-        case "${f}" in .git|.github|.githooks|.claude|.gitignore|.markdownlint-cli2.yaml|docs|tests|dev|temp|packaging|node_modules|package.json|CLAUDE.md|CLAUDE.local.md|ROADMAP.md|ROADMAP.En.md|ROADMAP.Zh.md) continue ;; esac
+        case "${f}" in .git|.github|.githooks|.claude|.gitignore|.markdownlint-cli2.yaml|docs|tests|dev|temp|packaging|node_modules|package.json|AGENTS.md|CLAUDE.md|CLAUDE.local.md|ROADMAP.md|ROADMAP.En.md|ROADMAP.Zh.md) continue ;; esac
         cp -a --no-preserve=ownership "${f}" "${dest}/"
     done
     install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"

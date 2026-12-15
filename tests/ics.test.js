@@ -170,3 +170,10 @@ test("reminders: an event without UID has a key of its own; the reminded set sur
     assert.match(src, /Paths\.stateDir \+ "\/reminded\.json"/);
     assert.match(src, /firedSerialize\(/);
 });
+
+// audit 8 R5#F4: the reminders read the calendars at start and then every hour, and parsed them all in
+// the UI thread each time, changed or not — a big vdirsyncer calendar stalled the shell hourly
+test("Events.qml: calendars read again but unchanged are not parsed again", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Events.qml"), "utf8");
+    assert.match(s, /onStreamFinished: \{\s*if \(text !== root\.readText\) \{ root\.readText = text; root\.events = Ics\.parse\(text\); \}/);
+});

@@ -62,3 +62,10 @@ test("cliModels antigravity: the `agy models` list (id<TAB>name), its status lin
     assert.deepEqual(A.cliModels("antigravity", ""), [""]);
     assert.equal(A.effortLevels("antigravity").map(l => l.id).join(), "low,medium,high,xhigh,max");
 });
+
+// audit 8 R1#L6 / R5#F11: "agy models" had no time cap — waiting on the network or the keyring it ran for
+// ever, and the model list was never asked again (and it outlived the shell)
+test("Ai.qml: agy models is capped and ends with the shell", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Ai.qml"), "utf8");
+    assert.match(s, /id: agyModelsProc[\s\S]{0,400}command: Proc\.guarded\(Proc\.run\(\["timeout", "\d+", "agy", "models"\]\)\)/);
+});

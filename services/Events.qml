@@ -18,6 +18,7 @@ Singleton {
     readonly property int remindMinutes: Math.max(0, Math.min(120, Config.get("calendar.remindMinutes", 10)))
     property var fired: ({})     // reminderKey → true: each occurrence reminded once (kept in reminded.json)
     property double readAt: 0
+    property string readText: ""   // what the last read gave (parsed into events)
     // (keyed by content: any Config.set re-evaluates the binding with a new array — the files were read
     // again on every setting change, audit 7)
     readonly property string dirsKey: JSON.stringify(Ics.expandDirs(Config.get("calendar.paths", []), Paths.home))
@@ -74,7 +75,7 @@ Singleton {
     function ensure(): void {
         if (reader.running || Date.now() - readAt < 60000) return;
         const list = dirsKey ? JSON.parse(dirsKey) : [];     // (not dirs: may not be there yet at start)
-        if (list.length === 0) { events = []; return; }
+        if (list.length === 0) { events = []; readText = ""; return; }
         reader.command = Proc.run(Ics.readArgv(list));
         reader.running = true;
     }
@@ -111,7 +112,12 @@ Singleton {
     Process {
         id: reader
         stdout: StdioCollector {
-            onStreamFinished: { root.events = Ics.parse(text); root.readAt = Date.now(); root.remind(); }
+            // (the same text as last time — read again every hour for the reminders: not parsed again,
+            // a big calendar stalled the shell hourly — audit 8 R5#F4)
+            onStreamFinished: {
+                if (text !== root.readText) { root.readText = text; root.events = Ics.parse(text); }
+                root.readAt = Date.now(); root.remind();
+            }
         }
     }
 }

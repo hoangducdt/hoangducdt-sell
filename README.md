@@ -35,7 +35,7 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
 - **Panel**: dashboard (tổng quan, media với đĩa nhạc + vòng equalizer, lời bài hát, equalizer hệ
   thống, hiệu năng, thời tiết), trung tâm điều khiển (độ sáng, âm thanh từng app, Wi-Fi, Bluetooth,
   thông báo), launcher (ứng dụng, máy tính, lệnh, clipboard, emoji, tệp gần đây, tìm tệp toàn thư mục nhà, dịch nhanh với `!`), AI chat
-  (Ollama, Claude Code, Codex CLI), công cụ nhanh (ghi chú có ô tick, hẹn giờ + Pomodoro, mã QR), chọn
+  (Ollama, Claude Code, Codex CLI, Antigravity CLI), công cụ nhanh (ghi chú có ô tick, hẹn giờ + Pomodoro, mã QR), chọn
   hình nền (ảnh và video), menu nguồn.
 - **Widget desktop**: đồng hồ (nhiều kiểu), lịch, tài nguyên (CPU/GPU/VRAM/RAM/nhiều ổ đĩa/mạng —
   mỗi ô một kiểu, kéo thả xếp hàng), thời tiết, nhạc, lời bài hát, visualiser, ghi chú, hẹn giờ, ảnh.
@@ -60,7 +60,7 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
   bàn phím; chọn trình phát khi có nhiều trình MPRIS, ghim trình ưu tiên; tin Arch mới trong Bảng hệ thống
   khi có gói chờ cập nhật; nhắc trước sự kiện lịch (mặc định 10 phút), có nút mở link họp.
 - **Cửa sổ & rảnh**: launcher `#` lọc cửa sổ (`ws:2`, `app:firefox`), đóng / thả nổi / chuyển workspace;
-  mũi tên ở mép màn khi còn cột niri ngoài màn; mốc tắt màn / ngủ / khoá riêng khi chạy pin; chia sẻ màn
+  mũi tên ở mép màn khi còn cột niri ngoài màn (cần niri mới hơn 26.04); mốc tắt màn / ngủ / khoá riêng khi chạy pin; chia sẻ màn
   hình đổi nguồn ngay từ chip trên bar; quản lý vân tay trong Cài đặt.
 - **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
   starship; template màu của bạn cho app bất kỳ (`~/.config/hoangducdt/templates`, có mẫu btop, fuzzel, Vesktop, fzf).
@@ -192,7 +192,7 @@ bỏ qua và vì sao.
 | Print / Ctrl+Print / Alt+Print | Chụp vùng / màn hình / cửa sổ |
 | Mod+Shift+R / Mod+Alt+R | Quay màn hình (bắt đầu/dừng) / quay một vùng |
 | Mod+Shift+Alt+R | Lưu đoạn vừa qua (ghi lại liên tục, Cài đặt → Chung) |
-| Mod+Ctrl+Shift+R | Tạm dừng / quay tiếp bản ghi màn hình (gpu-screen-recorder) |
+| Mod+Ctrl+Alt+R | Tạm dừng / quay tiếp bản ghi màn hình (gpu-screen-recorder) |
 | Alt+Tab / Alt+Shift+Tab | Chuyển cửa sổ (tới / lùi) |
 | Phím âm lượng, micro, media, độ sáng | Âm lượng, tắt tiếng, phát/tạm dừng, bài trước/sau, độ sáng (cả khi màn hình đang khoá) |
 
@@ -201,6 +201,8 @@ Cấu hình mặc định của niri đã gán sẵn một số phím trùng: `M
 niri cho tới khi bạn xoá hoặc đổi dòng tương ứng trong `~/.config/niri/config.kdl` (riêng `Mod+D`
 được nhường cho shell khi fuzzel chưa cài). Khoá màn hình: `Mod+Alt+L` khi bạn đã bỏ dòng swaylock đó (luôn có trong menu nguồn,
 hoặc `qs -c hoangducdt ipc call lock lock`).
+
+Máy cài bằng hoangducdt-dot: tệp phím của nó cũng giữ `Mod+Shift+R`, `Mod+,` và `Mod+Ctrl+R` cho niri (gộp cửa sổ vào cột, đổi cỡ cột / cửa sổ), nên bật quay màn hình, mở Cài đặt và nạp lại shell dùng nút trên bar, Bảng hệ thống hoặc IPC.
 
 ## Điều khiển từ dòng lệnh (IPC)
 

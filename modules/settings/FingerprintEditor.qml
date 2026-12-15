@@ -23,6 +23,8 @@ ColumnLayout {
 
     spacing: Theme.spacing.small
     Component.onCompleted: Fingerprint.refresh()
+    // Settings closed mid-enrolment: stop it — the reader stayed claimed and fprintd-enroll ran on (audit 8 R5#F9)
+    Component.onDestruction: if (Fingerprint.enrolling) Fingerprint.cancel()
 
     StyledText {
         Layout.fillWidth: true

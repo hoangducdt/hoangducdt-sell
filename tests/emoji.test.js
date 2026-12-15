@@ -53,3 +53,22 @@ test("launcher: emoji follow the person's list / grid choice (launcher.grid), wi
   assert.ok(l.indexOf("EmojiGrid {") < l.indexOf("ListView {"), "the groups above the list");
   assert.equal(require("../lib/defaults.js").DEFAULTS.launcher.grid, false, "a list until the person picks the grid");
 });
+
+// audit 8 R5#F6: emoji.json was read at every start (the launcher is built then), and a search gave
+// every match ("a": ~3200 rows)
+test("emoji: read only once the picker asks; a search gives at most SEARCH_MAX", () => {
+    const fs = require("node:fs"), path = require("node:path"), E = require("../lib/emoji.js");
+    const list = JSON.parse(fs.readFileSync(path.join(__dirname, "../assets/data/emoji.json"), "utf8"));
+    const a = E.pick(list, "a", "", []);
+    assert.equal(a.length, E.SEARCH_MAX);
+    assert.deepEqual(E.pick(list, "grinning face", "", []).map(e => e[0]).slice(0, 1), ["😀"]);
+    assert.match(fs.readFileSync(path.join(__dirname, "../services/Emoji.qml"), "utf8"), /path: root\.requested \? Quickshell\.shellDir \+ "\/assets\/data\/emoji\.json" : ""/);
+});
+
+// audit 9 R4-12: a search stops at SEARCH_MAX matches with no word of it — the one looked for may be
+// past the end. The launcher says so.
+test("emoji search: a list cut at SEARCH_MAX says so", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
+    assert.match(s, /visible: win\.emojiMode && win\.term !== "" && win\.results\.length >= Em\.SEARCH_MAX/);
+    assert.match(s, /I18n\.tr\("Chỉ hiện %1 kết quả đầu — gõ thêm để thu hẹp"\)\.arg\(Em\.SEARCH_MAX\)/);
+});

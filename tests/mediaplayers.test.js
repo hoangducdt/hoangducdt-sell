@@ -40,3 +40,9 @@ test("pick: a chosen player of the pinned app wins over its first one (audit 7 R
     assert.equal(P.pick(list, "spot", "Mozilla Firefox"), 0, "another app chosen: the pin still wins");
     assert.equal(P.pick(list, P.cycle(list, 0, 1), "mozilla firefox"), 1);
 });
+
+// audit 8 R4#L6: the pin could be taken off only on the Media tab with the pinned app playing
+test("Settings → Audio: the pinned player can be unpinned there, whatever plays", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/pages/AudioPage.qml"), "utf8");
+    assert.match(s, /visible: Media\.pinned !== ""[\s\S]{0,300}onClicked: Config\.set\("media\.pinnedPlayer", ""\)/);
+});
