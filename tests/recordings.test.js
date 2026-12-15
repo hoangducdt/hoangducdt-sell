@@ -136,3 +136,29 @@ test("Recorder: the pause signal is ignored, not trapped; the time shows from @a
     assert.doesNotMatch(s, /trap : USR2/);
     assert.match(s, /function elapsedMs\(\): real \{ return armed \? Rec\.elapsedMs\(/);
 });
+
+// 5.95: on an NVIDIA card under Wayland gpu-screen-recorder captures no monitor (its capture list is only "portal"):
+// the shell passed the focused output / "screen", gsr exited at once and the record button did nothing (also the
+// replay buffer). The probe reads the capture list; pickTool then prefers wf-recorder, else gsr through the portal.
+test("parseProbe: tools, Videos folder and how gsr can capture", () => {
+    assert.deepEqual(R.parseProbe("gsr=/usr/bin/gpu-screen-recorder\nwf=/usr/bin/wf-recorder\nvideos=/home/u/Videos\ncap=portal\n"),
+        { gsr: true, wf: true, videos: "/home/u/Videos", capture: "portal" });
+    assert.equal(R.parseProbe("gsr=/usr/bin/gpu-screen-recorder\nwf=\nvideos=\ncap=screen\ncap=DP-1|2560x1440\ncap=portal\n").capture, "kms");
+    assert.equal(R.parseProbe("gsr=/usr/bin/gpu-screen-recorder\nwf=\nvideos=\ncap=/dev/video0\n").capture, "");
+    assert.deepEqual(R.parseProbe("gsr=\nwf=\nvideos=\n"), { gsr: false, wf: false, videos: "", capture: "" });
+});
+
+test("pickTool: gsr when it captures monitors, else wf-recorder, else gsr through the portal", () => {
+    assert.deepEqual(R.pickTool({ gsr: true, wf: true, capture: "kms" }), { tool: "gpu-screen-recorder", portal: false });
+    assert.deepEqual(R.pickTool({ gsr: true, wf: true, capture: "portal" }), { tool: "wf-recorder", portal: false });
+    assert.deepEqual(R.pickTool({ gsr: true, wf: false, capture: "portal" }), { tool: "gpu-screen-recorder", portal: true });
+    assert.deepEqual(R.pickTool({ gsr: false, wf: true, capture: "" }), { tool: "wf-recorder", portal: false });
+    assert.deepEqual(R.pickTool({ gsr: true, wf: false, capture: "" }), { tool: "", portal: false });
+});
+
+test("replayArgv through the portal: no output, the portal session restored from a token file", () => {
+    const a = R.replayArgv({ seconds: 30, portal: true, token: "/s/gsr-portal-token", dir: "/v" });
+    assert.equal(a[a.indexOf("-w") + 1], "portal");
+    assert.equal(a[a.indexOf("-restore-portal-session") + 1], "yes");
+    assert.equal(a[a.indexOf("-portal-session-token-filepath") + 1], "/s/gsr-portal-token");
+});

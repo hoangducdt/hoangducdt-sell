@@ -49,7 +49,7 @@ jobs:
         if: failure()
         run: tail -n 300 "$RUNNER_TEMP/tour.log" || true
   identity:
-    # Every commit a pull request / push to main brings: the person's GitHub noreply identity, no Claude
+    # Every commit a pull request / push to main brings: no agent identity (a person, contributors too, passes), no Claude
     # trailer, no signature GitHub cannot tie to the account (the cloud machine's key). The server-side
     # layer: a session opened on the folder holding both repos loads neither repo's hooks (audit 7 R2#H1).
     runs-on: ubuntu-latest

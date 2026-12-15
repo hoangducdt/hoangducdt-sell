@@ -648,18 +648,17 @@ function githook(name, args, stdin, cwd) {
 // ── CI (server side): the layer no session setup can miss ──
 // A cloud session opened on the folder holding both repos loads neither repo's .claude/settings.json,
 // so none of the layers above ran and 7 commits signed with the cloud machine's key reached main
-// (audit 7 R2#H1). CI checks every commit a pull request / push brings: no placeholder identity, only
-// GitHub noreply addresses (GitHub itself as the committer of web merges), no Claude trailer, and a
-// signature only when GitHub verifies it against the account (the cloud key: "unknown_key").
+// (audit 7 R2#H1). CI checks every commit a pull request / push brings: no agent / placeholder identity,
+// no Claude trailer, and a signature only when GitHub verifies it against the account (the cloud key:
+// "unknown_key"). It stops an agent signing with its own name, never a person: a contributor's own
+// address passes (4.34.1 R2-L3) — the noreply rule is the local hooks', for this machine's own commits.
 //   node scripts/git-guard.js ci <base>..<head>    (GITHUB_TOKEN + GITHUB_REPOSITORY: signatures checked)
-const GH_COMMITTER = /^noreply@github\.com$/i;
 function judgeCommits(list, verified) {
     const out = [];
     for (const c of list) {
         const id = c.sha.slice(0, 7);
         const who = [[c.an, c.ae], [c.cn, c.ce]].find(([n, e]) => isPlaceholder(n, e));
         if (who) { out.push(`${id}: đứng tên "${who[0]} <${who[1]}>"`); continue; }
-        if (isPersonalEmail(c.ae) || (isPersonalEmail(c.ce) && !GH_COMMITTER.test(c.ce))) out.push(`${id}: email không phải địa chỉ noreply của GitHub`);
         const bad = badMessage(c.body);
         if (bad) out.push(`${id}: ${bad}`);
         const v = c.signed ? verified(c.sha) : true;

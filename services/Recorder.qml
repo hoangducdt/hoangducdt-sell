@@ -13,7 +13,15 @@ import "../lib/proc.js" as Proc
 Singleton {
     id: root
 
-    property string tool: ""            // gpu-screen-recorder | wf-recorder | ""
+    // what the probe below found (Rec.parseProbe) and the tool it leads to (Rec.pickTool): on an NVIDIA card under
+    // Wayland gsr captures no monitor — only the portal (5.95)
+    property var probe: ({ gsr: false, wf: false, videos: "", capture: "" })
+    readonly property var pick: Rec.pickTool(probe)
+    readonly property string tool: pick.tool          // gpu-screen-recorder | wf-recorder | ""
+    readonly property bool viaPortal: pick.portal     // gsr through the portal: a screen picker the first time
+    // the replay buffer needs gsr, through the portal when that is all it has
+    readonly property bool replayAvailable: probe.gsr && probe.capture !== ""
+    readonly property string portalToken: Paths.stateDir + "/gsr-portal-token"
     property string videosDir: Paths.home + "/Videos"
     readonly property bool available: tool !== ""
     readonly property bool recording: proc.running
@@ -39,8 +47,11 @@ Singleton {
         // trap "": a pause asked while slurp still runs does not end the script, nor the recorder before
         // it sets its own handler — an ignored signal stays ignored through the exec, a handler would not
         // (audit 9 R1-L1); gpu-screen-recorder then takes SIGUSR2 for its pause
+        // $5: "portal" — gsr sees no monitor (5.95): the portal picks the screen (asked once, then restored from
+        // the token file $6); a region is chosen in that picker too
         const script = 'trap "" USR2; mkdir -p "$1" || exit 1; '
             + 'out=$(' + Proc.FOCUSED_OUTPUT_SH + '); '
+            + 'if [ "$5" = portal ]; then echo @armed; exec gpu-screen-recorder -w portal -restore-portal-session yes -portal-session-token-filepath "$6" -f 60 -o "$2"; fi; '
             + 'if [ "$4" = wf-recorder ]; then '
             + '  if [ "$3" = region ]; then geo=$(slurp) || exit 1; echo @armed; exec wf-recorder -g "$geo" -f "$2"; '
             + '  else echo @armed; exec wf-recorder ${out:+-o "$out"} -f "$2"; fi; '
@@ -48,7 +59,7 @@ Singleton {
             + '  if [ "$3" = region ]; then geo=$(slurp -f "%wx%h+%x+%y") || exit 1; echo @armed; exec gpu-screen-recorder -w region -region "$geo" -f 60 -o "$2"; '
             + '  else echo @armed; exec gpu-screen-recorder -w "${out:-screen}" -f 60 -o "$2"; fi; '
             + 'fi';
-        proc.command = Proc.guarded(["sh", "-c", script, "sh", dir, lastFile, mode, tool]);   // (exec: the recorder keeps it)
+        proc.command = Proc.guarded(["sh", "-c", script, "sh", dir, lastFile, mode, tool, viaPortal ? "portal" : "", portalToken]);   // (exec: the recorder keeps it)
         startedAt = Date.now();
         paused = false; pausedAt = 0; pausedMs = 0; discarding = false; armed = false;
         proc.running = true;
@@ -67,7 +78,7 @@ Singleton {
     readonly property bool replayEnabled: Config.get("recorder.replay", false)
     readonly property int replaySeconds: Config.get("recorder.replaySeconds", 30)
     readonly property bool replayAudio: Config.get("recorder.replayAudio", true)
-    readonly property bool replayWanted: Rec.replayWanted({ enabled: replayEnabled, tool: tool, locked: ShellState.locked, onBattery: Battery.onBattery, recording: proc.running })
+    readonly property bool replayWanted: Rec.replayWanted({ enabled: replayEnabled, tool: replayAvailable ? "gpu-screen-recorder" : "", locked: ShellState.locked, onBattery: Battery.onBattery, recording: proc.running })
     readonly property bool replaying: replayProc.running
     onReplayWantedChanged: replayWanted ? startReplay() : stopReplay()
     // a new length / audio choice: started again with it (what was kept so far is dropped)
@@ -77,9 +88,11 @@ Singleton {
     property bool replayRestart: false
     function startReplay(): void {
         if (replayProc.running || !replayWanted) return;
-        const argv = Rec.replayArgv({ seconds: replaySeconds, audio: replayAudio, output: "", dir: recordingsDir });
-        // $1 the folder; the rest the argv, whose -w (3rd word) becomes the focused output when niri names one
-        replayProc.command = Proc.guarded(["bash", "-c", 'mkdir -p -- "$1" || exit 1; o=$(' + Proc.FOCUSED_OUTPUT_SH + '); shift; a=("$@"); [ -n "$o" ] && a[2]=$o; exec "${a[@]}"', "bash", recordingsDir].concat(argv));
+        const portal = probe.capture === "portal";
+        const argv = Rec.replayArgv({ seconds: replaySeconds, audio: replayAudio, output: "", dir: recordingsDir, portal: portal, token: portalToken });
+        // $1 the folder, $2 "portal" or ""; the rest the argv, whose -w (3rd word) becomes the focused output when
+        // niri names one (not through the portal: the portal asks)
+        replayProc.command = Proc.guarded(["bash", "-c", 'mkdir -p -- "$1" || exit 1; p=$2; shift 2; a=("$@"); if [ "$p" != portal ]; then o=$(' + Proc.FOCUSED_OUTPUT_SH + '); [ -n "$o" ] && a[2]=$o; fi; exec "${a[@]}"', "bash", recordingsDir, portal ? "portal" : ""].concat(argv));
         replayProc.running = true;
     }
     function stopReplay(): void { if (replayProc.running) { replayStopping = true; replayProc.signal(2); } }   // SIGINT: stop, nothing saved
@@ -152,9 +165,11 @@ Singleton {
     }
     Process {
         running: true
-        // gpu-screen-recorder first (the GPU's encoder); wf-recorder (CPU x264) only without it.
-        // Second line: the user's Videos folder (xdg-user-dir), translated names included
-        command: ["sh", "-c", "command -v gpu-screen-recorder || command -v wf-recorder; xdg-user-dir VIDEOS 2>/dev/null"]
-        stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); root.tool = (l[0] ?? "").split("/").pop(); if (l[1]) root.videosDir = l[1]; } }
+        // both tools, the user's Videos folder (xdg-user-dir, translated names included) and what gsr can capture
+        // (Rec.parseProbe; the tool is chosen from it: Rec.pickTool)
+        command: ["sh", "-c", 'g=$(command -v gpu-screen-recorder); echo "gsr=$g"; echo "wf=$(command -v wf-recorder)"; '
+            + 'echo "videos=$(xdg-user-dir VIDEOS 2>/dev/null)"; '
+            + '[ -n "$g" ] && timeout 10 gpu-screen-recorder --list-capture-options 2>/dev/null | sed "s/^/cap=/"; true']
+        stdout: StdioCollector { onStreamFinished: { const p = Rec.parseProbe(text); root.probe = p; if (p.videos) root.videosDir = p.videos; } }
     }
 }

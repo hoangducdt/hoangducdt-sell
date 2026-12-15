@@ -238,6 +238,7 @@
 - [x] `5.92` AI: nhà cung cấp Antigravity CLI (`agy`) — lời nhắn qua stdin (stream-json), Thủ công = `--mode plan` (không có chế độ thì agy tự ghi tệp), model từ `agy models`, tiếp phiên; dot thêm module Antigravity (2026-12-15) → `docs/5.92-ai-antigravity.md`
 - [x] `5.93` Launcher: quét lại danh sách ứng dụng (thư mục dữ liệu đổi) không còn làm danh sách nhảy / mất cuộn — dòng có khoá (`rowKeys`, `objectProp`) (2026-12-15) → `docs/5.93-launcher-keyed-rows.md`
 - [x] `5.94` Lỗi nhỏ từ đợt kiểm thật 2026-12-15 (2026-12-15) → `docs/5.94-real-run-nits.md`
+- [x] `5.95` Quay màn hình trên card NVIDIA: gsr chỉ có portal → wf-recorder hoặc gsr qua portal (2026-12-15) → `docs/5.95-recorder-nvidia.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`
@@ -247,6 +248,8 @@
 - [x] `4.32.1` Sửa lỗi audit lần 7 — shell MEDIUM/LOW (tìm tệp, OTP, preset, template, vân tay, Config.set, chuỗi I18n…) (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/4.32.1-audit7-medium-low.md`
 - [x] `4.33` Shell lồng: portal không ghi tệp của phiên thật — không tái hiện (2026-12-15) → `docs/4.33-nested-portals.md`
 - [x] `4.34` Sửa lỗi audit lần 8 — shell + việc chung: HIGH/MEDIUM/LOW (preset riêng tư + ký tự ẩn, Recorder, template, tìm tệp, OTP, dock, git-guard alias, test C.6) (2026-12-15, test fail trước; chưa kiểm chứng trên máy thật) → `docs/4.34-audit8-fixes.md`
+- [x] `4.35.1` C.6 trên mọi máy: băm scrypt có muối; test tự đọc thông tin của máy đang chạy (tên máy, đăng nhập, IP/MAC, UUID, mount, serial màn) và tìm trong repo — không cần ai nhập token (2026-12-15) → `docs/4.35.1-c6-hashes.md`
+- [x] `4.34.1` Audit lần 8 — LOW còn lại: plocate tra theo chỉ mục (1,6 s → 0,04 s), LoginEnv giữ nguyên (5–15 ms), logic chạy lại giữ riêng có lý do, CI `identity` không chặn người đóng góp (2026-12-15) → `docs/4.34.1-audit8-low-left.md`
 - [x] `4.35` Sửa lỗi audit lần 9 — shell + việc chung: HIGH/MEDIUM/LOW (preset: khoá theo màn, ký tự RTL/ẩn; git-guard đường vòng; dock không chạy app_id; kiểm Antigravity thưa; OTP qua stdin; CI identity dùng git-guard nhánh gốc) (2026-12-15, test fail trước; chưa kiểm chứng trên máy thật) → `docs/4.35-audit9-fixes.md`
 - [x] `4.3` Audit trước release — lần 9 (2026-12-15, kiểm các commit sửa audit 8) `NEEDS FIXES` → sửa ở `4.35`, dot `4.35`; C.6 còn lại `4.35.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 8 (2026-12-15, thay đổi 5.75–5.94 + dot) `NEEDS FIXES` → sửa ở `4.34`, dot `4.34`; LOW còn lại `4.34.1` → `docs/4.3.2-audit-log.md`

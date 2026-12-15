@@ -526,7 +526,9 @@ test("SessionStart from the folder holding the repos sets each of them up (audit
     }
 });
 
-test("CI check: placeholder, personal address, Claude trailer, a signature GitHub does not verify (audit 7 R2#H1)", () => {
+// 4.34.1 R2-L3: the check stops an agent signing with its own name, never a person — a contributor's own
+// address (a5, a fork's pull request) passes
+test("CI check: placeholder, Claude trailer, a signature GitHub does not verify; a person's own address passes (audit 7 R2#H1, 4.34.1)", () => {
     const me = { an: "Real", ae: "1+real@users.noreply.github.com", cn: "Real", ce: "1+real@users.noreply.github.com", body: "fix", signed: false };
     const c = (sha, o) => Object.assign({ sha: sha.padEnd(40, "0") }, me, o);
     const list = [c("a1", {}), c("a2", { cn: "GitHub", ce: "noreply@github.com", signed: true }), c("a3", { signed: true }),
@@ -534,8 +536,8 @@ test("CI check: placeholder, personal address, Claude trailer, a signature GitHu
         c("a7", { signed: true })];
     const v = { [c("a2").sha]: true, [c("a3").sha]: false, [c("a7").sha]: "HTTP 403" };
     const bad = G.judgeCommits(list, sha => v[sha]);
-    assert.deepEqual(bad.map(b => b.slice(0, 2)), ["a3", "a4", "a5", "a6", "a7"], bad.join("\n"));
-    assert.match(bad[0], /xác minh/); assert.match(bad[4], /HTTP 403/);
+    assert.deepEqual(bad.map(b => b.slice(0, 2)), ["a3", "a4", "a6", "a7"], bad.join("\n"));
+    assert.match(bad[0], /xác minh/); assert.match(bad[3], /HTTP 403/);
 });
 
 // audit 7 R2#L6: core.hooksPath is relative (.githooks); a checkout without that folder (an old commit, a new

@@ -29,10 +29,8 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.94` (real-run check 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` need hardware / a newer niri / SDDM, not checked), verified on the real machine 2026-12-09/10)*
+- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95` (real-run check 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` need hardware / a newer niri / SDDM, not checked), verified on the real machine 2026-12-09/10)*
 
 ## 4. Optimization & pre-release verification
 
 - *(no open work — done: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.En.md`)*
-- [ ] `4.35.1` `MEDIUM` C.6 — slow salted hashes + the user's tokens (CI currently reports "NOT CHECKED") → `docs/4.35.1-c6-hashes.En.md`
-- [ ] `4.34.1` `LOW` Audit round 8 — remaining LOW (plocate regex, LoginEnv, merging the rerun logic, git-guard ci by repo owner) → `docs/4.34.1-audit8-low-left.En.md`

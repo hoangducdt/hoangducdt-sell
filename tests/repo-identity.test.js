@@ -24,29 +24,49 @@ test("tracked files carry no private machine identity", { skip: !list && "C.6 NO
     assert.equal(r.stdout, "", "private identity found:\n" + r.stdout);
 });
 
-// The same check without the private file: tests/c6-hashes.txt holds only sha256 of the private tokens,
+// The same check without the private file: tests/c6-hashes.txt holds only a salted scrypt of the private tokens,
 // so it runs on CI and in cloud sessions too — where commits are made and the pattern file never is
 // (audit 7 R2#M4). Every word of every tracked text file and of HEAD's commit metadata is hashed.
 const C6 = require("../scripts/c6-hash.js");
 const hashes = () => new Set(fs.readFileSync(path.join(root, "tests/c6-hashes.txt"), "utf8").split("\n").map(l => l.trim()).filter(l => /^[0-9a-f]{64}$/.test(l)));
 function hashedHits(dir, set) {
     const hits = [];
+    // each word hashed once: scrypt is slow on purpose, and most words recur in many files
+    const memo = new Map();
+    const seen = w => { let h = memo.get(w); if (h === undefined) { h = set.has(C6.hash(w)); memo.set(w, h); } return h; };
     const files = spawnSync("git", ["-C", dir, "ls-files", "-z"], { encoding: "utf8" }).stdout.split("\0").filter(Boolean);
     for (const f of files) {
         let t;
-        try { const b = fs.readFileSync(path.join(dir, f)); if (b.length > 4 << 20) continue; t = b.toString("latin1").includes("\0") ? b.toString("latin1") : b.toString("utf8"); } catch (e) { continue; }
-        for (const w of new Set(C6.words(t))) if (set.has(C6.hash(w))) hits.push(f);
+        try {
+            const b = fs.readFileSync(path.join(dir, f)); if (b.length > 4 << 20) continue;
+            const l = b.toString("latin1");
+            // a binary: its printable runs only, like strings(1) — a path kept in a .pyc is one; the rest of an image
+            // is ~300k junk "words", each a slow hash
+            t = l.includes("\0") ? (l.match(/[\x20-\x7e]{6,}/g) || []).join("\n") : b.toString("utf8");
+        } catch (e) { continue; }
+        for (const w of new Set(C6.words(t))) if (seen(w)) hits.push(f);
     }
     const log = spawnSync("git", ["-C", dir, "log", "HEAD", "--format=%an %cn %B"], { encoding: "utf8" }).stdout;
-    for (const w of new Set(C6.words(log))) if (set.has(C6.hash(w))) hits.push("(commit metadata)");
+    for (const w of new Set(C6.words(log))) if (seen(w)) hits.push("(commit metadata)");
     return [...new Set(hits)];
 }
 test("tracked files and commit metadata carry no hashed private token (C.6 everywhere, audit 7 R2#M4)", (t) => {
     const set = hashes();
     // (no token listed: reported as skipped — it passed before, saying nothing was checked only in a
     // diagnostic line nobody reads, audit 8 R2#M2)
-    if (!set.size) { t.skip("C.6 NOT CHECKED: tests/c6-hashes.txt holds no token yet — add them with scripts/c6-hash.js (CLAUDE.local.md)"); return; }
+    if (!set.size) { t.skip("no extra hashed token listed (optional: scripts/c6-hash.js) — this machine's own identity is checked by the c6-local test below"); return; }
     assert.deepEqual(hashedHits(root, set), [], "private token found (file names only — the token is private)");
+});
+// 4.35.1 (audit 9 R2-M4): a plain sha256 of a short token (a host or login name) is reversed with a dictionary in
+// no time, and the same for every repo; the hash is now scrypt with this repo pair's salt — costly per guess, cheap
+// enough for the scan (~0.1 ms a word)
+test("c6-hash: salted scrypt, not a plain sha256", () => {
+    const crypto = require("node:crypto");
+    assert.ok(C6.SALT && C6.SALT.length >= 8);
+    assert.notEqual(C6.hash("kestrel-box"), crypto.createHash("sha256").update("kestrel-box").digest("hex"));
+    assert.equal(C6.hash("kestrel-box"), crypto.scryptSync("kestrel-box", C6.SALT, 32, C6.COST).toString("hex"));
+    assert.equal(C6.hash("Kestrel-Box"), C6.hash("kestrel-box"));
+    assert.match(C6.hash("x"), /^[0-9a-f]{64}$/);
 });
 test("the hashed scan finds a token in a file and in a commit message (audit 7 R2#M4)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "c6x-"));
@@ -55,6 +75,10 @@ test("the hashed scan finds a token in a file and in a commit message (audit 7 R
     fs.writeFileSync(path.join(d, "a.txt"), "monitor ZQ-77AB12 on port\n");
     git("add", "a.txt"); git("commit", "-q", "-m", "first");
     assert.deepEqual(hashedHits(d, new Set([C6.hash("zq-77ab12")])), ["a.txt"]);
+    // inside a binary file too (a .pyc once kept a private drive path)
+    fs.writeFileSync(path.join(d, "b.bin"), Buffer.concat([Buffer.from([0, 1, 2, 0xff]), Buffer.from("/mnt/Vault-X9 data"), Buffer.from([0, 7])]));
+    git("add", "b.bin"); git("commit", "-q", "-m", "bin");
+    assert.deepEqual(hashedHits(d, new Set([C6.hash("vault-x9")])), ["b.bin"]);
     git("commit", "-q", "--allow-empty", "-m", "on host kestrel-box");
     assert.deepEqual(hashedHits(d, new Set([C6.hash("Kestrel-Box")])), ["(commit metadata)"]);
     fs.rmSync(d, { recursive: true, force: true });
@@ -137,4 +161,31 @@ test("commit metadata carries no private machine identity", { skip: !list && "C.
     const r = spawnSync("grep", ["-nE", "-f", list], { input: log, encoding: "utf8" });
     assert.ok(r.status === 0 || r.status === 1, r.stderr);
     assert.equal(r.stdout, "", "private identity in commit metadata:\n" + r.stdout);
+});
+
+// 4.35.1: C.6 on every machine without anyone listing anything — the machine running the tests reads its own
+// identity (host and login names, machine-id, IP / MAC, disk UUIDs, private mount paths, monitor serials) and
+// looks for it in the repo. A hand-made list only ever covered the one machine of the one person who made it.
+const L = (() => { try { return require("../scripts/c6-local.js"); } catch (e) { return null; } })();
+test("c6-local: tokens kept are this machine's own, whole words, not public, not generic", () => {
+    assert.ok(L, "scripts/c6-local.js missing");
+    const t = L.pick([["host", "kestrel-box"], ["user", "octo"], ["user", "runner"], ["host", "localhost"], ["label", "D"],
+        ["ip", "10.1.2.3"], ["mount", "/mnt/Vault-X9/"], ["host", "acme-shell"]], ["octo", "acme-shell"]);
+    assert.deepEqual(t.map(x => x[1]), ["kestrel-box", "10.1.2.3", "/mnt/Vault-X9/"]);
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "c6l-"));
+    const git = (...a) => spawnSync("git", ["-C", d, "-c", "core.hooksPath=/dev/null", "-c", "user.name=A", "-c", "user.email=1+a@users.noreply.github.com", ...a], { encoding: "utf8" });
+    git("init", "-q");
+    fs.writeFileSync(path.join(d, "a.txt"), "ssh kestrel-boxes; 10.1.2.30\n");
+    fs.writeFileSync(path.join(d, "b.txt"), "cd /mnt/Vault-X9/data on Kestrel-Box\n");
+    git("add", "."); git("commit", "-q", "-m", "x");
+    assert.deepEqual(L.scan(d, t).map(h => h.file + " " + h.kind), ["b.txt host", "b.txt mount"]);
+    git("commit", "-q", "--allow-empty", "-m", "from 10.1.2.3");
+    assert.deepEqual(L.scan(d, t).map(h => h.file + " " + h.kind), ["b.txt host", "b.txt mount", "(commit metadata) ip"]);
+    fs.rmSync(d, { recursive: true, force: true });
+});
+test("tracked files and commit messages carry none of this machine's identity (C.6, any machine — 4.35.1)", () => {
+    assert.ok(L, "scripts/c6-local.js missing");
+    const toks = L.pick(L.collect(), L.publicWords(root));
+    // (the hit's kind and file only: the value is what must stay private)
+    assert.deepEqual(L.scan(root, toks).map(h => h.file + " " + h.kind), []);
 });

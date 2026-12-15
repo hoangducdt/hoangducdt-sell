@@ -29,10 +29,8 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.94` (kiểm thật 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` cần phần cứng / niri mới / SDDM, chưa kiểm), kiểm thật trên máy 2026-12-09/10)*
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95` (kiểm thật 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` cần phần cứng / niri mới / SDDM, chưa kiểm), kiểm thật trên máy 2026-12-09/10)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 
 - *(đã xong: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.md`)*
-- [ ] `4.35.1` `MEDIUM` C.6 — băm chậm có muối + token của người dùng (CI đang báo "NOT CHECKED") → `docs/4.35.1-c6-hashes.md`
-- [ ] `4.34.1` `LOW` Audit lần 8 — LOW còn lại (plocate regex, LoginEnv, gom logic chạy lại, git-guard ci theo chủ repo) → `docs/4.34.1-audit8-low-left.md`

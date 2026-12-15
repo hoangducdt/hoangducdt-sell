@@ -238,6 +238,7 @@
 - [x] `5.92` AI：Antigravity CLI 提供方（`agy`）——提示经 stdin（stream-json），手动 = `--mode plan`（不指定模式时 agy 会自行写文件），模型来自 `agy models`，续接会话；dot 新增 Antigravity 模块（2026-12-15）→ `docs/5.92-ai-antigravity.md`
 - [x] `5.93` 启动器：重新扫描应用列表（数据文件夹变化）不再让列表跳动 / 丢失滚动位置——带键的行（`rowKeys`、`objectProp`）（2026-12-15）→ `docs/5.93-launcher-keyed-rows.Zh.md`
 - [x] `5.94` 2026-12-15 实机检查发现的小问题（2026-12-15）→ `docs/5.94-real-run-nits.Zh.md`
+- [x] `5.95` NVIDIA 显卡上的录屏：gsr 只有 portal → wf-recorder 或 gsr 走 portal（2026-12-15）→ `docs/5.95-recorder-nvidia.Zh.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`
@@ -247,6 +248,8 @@
 - [x] `4.32.1` 第 7 轮审计修复——shell MEDIUM/LOW（文件搜索、OTP、预设、模板、指纹、Config.set、I18n 字符串…）（2026-12-14，未在真机验证）→ `docs/4.32.1-audit7-medium-low.Zh.md`
 - [x] `4.33` 嵌套外壳：portal 不写真实会话的文件——未能复现（2026-12-15） → `docs/4.33-nested-portals.Zh.md`
 - [x] `4.34` 第 8 轮审计修复——shell + 共同工作：HIGH/MEDIUM/LOW（私有预设 + 隐藏字符、Recorder、模板、文件搜索、OTP、dock、git-guard 别名、C.6 测试）（2026-12-15，测试先失败；未在真机验证）→ `docs/4.34-audit8-fixes.Zh.md`
+- [x] `4.35.1` 每台机器上的 C.6：加盐 scrypt 哈希；测试读取正在运行的机器自己的信息（主机名、登录名、IP/MAC、UUID、挂载点、显示器序列号）并在仓库中查找——无需任何人输入 token（2026-12-15）→ `docs/4.35.1-c6-hashes.Zh.md`
+- [x] `4.34.1` 第 8 次审计——剩余 LOW：plocate 按索引搜索（1.6 秒 → 0.04 秒），LoginEnv 不变（5–15 毫秒），重新运行逻辑保持独立并记录原因，CI `identity` 不拦截贡献者（2026-12-15）→ `docs/4.34.1-audit8-low-left.Zh.md`
 - [x] `4.35` 第 9 轮审计修复——shell + 共同工作：HIGH/MEDIUM/LOW（预设：按显示器的键、RTL/隐藏字符；git-guard 绕过；dock 不再运行 app_id；稀疏的 Antigravity 检查；OTP 经 stdin；CI identity 使用基础分支的 git-guard）（2026-12-15，测试先失败；未在真机验证） → `docs/4.35-audit9-fixes.Zh.md`
 - [x] `4.3` 发布前审计——第 9 轮（2026-12-15，检查修复第 8 轮审计的提交）`NEEDS FIXES` → 在 `4.35`、dot `4.35` 中修复；剩余 C.6 `4.35.1` → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 8 轮（2026-12-15，5.75–5.94 + dot 的改动）`NEEDS FIXES` → 在 `4.34`、dot `4.34` 中修复；剩余 LOW `4.34.1` → `docs/4.3.2-audit-log.Zh.md`

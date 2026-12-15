@@ -54,10 +54,10 @@ ColumnLayout {
     SectionTitle { text: "Ghi lại liên tục" }
     SettingRow {
         icon: "replay"; title: I18n.tr("Ghi lại liên tục")
-        description: Recorder.tool === "gpu-screen-recorder"
+        description: Recorder.replayAvailable
             ? I18n.tr("Giữ vài giây vừa qua của màn hình trong RAM, chỉ ghi ra tệp khi bạn bấm lưu (bar, Bảng hệ thống hoặc qs ipc call record saveReplay). Tự dừng khi khoá màn hoặc chạy pin; chip trên bar luôn hiện khi đang ghi")
             : I18n.tr("Cần gpu-screen-recorder (nhóm tuỳ chọn record)")
-        StyledSwitch { enabled: Recorder.tool === "gpu-screen-recorder"; checked: Recorder.replayEnabled; onToggled: Config.set("recorder.replay", checked) }
+        StyledSwitch { enabled: Recorder.replayAvailable; checked: Recorder.replayEnabled; onToggled: Config.set("recorder.replay", checked) }
     }
     SettingRow {
         icon: "timer"; title: I18n.tr("Độ dài đoạn lưu")

@@ -238,6 +238,7 @@
 - [x] `5.92` AI: Antigravity CLI provider (`agy`) — prompt on stdin (stream-json), Manual = `--mode plan` (with no mode agy writes files by itself), models from `agy models`, resumed sessions; dot adds an Antigravity module (2026-12-15) → `docs/5.92-ai-antigravity.md`
 - [x] `5.93` Launcher: an app list rescan (a data folder changed) no longer makes the list jump / lose its scroll — keyed rows (`rowKeys`, `objectProp`) (2026-12-15) → `docs/5.93-launcher-keyed-rows.En.md`
 - [x] `5.94` Small bugs from the 2026-12-15 real-run check (2026-12-15) → `docs/5.94-real-run-nits.En.md`
+- [x] `5.95` Screen recording on an NVIDIA card: gsr has only the portal → wf-recorder or gsr through the portal (2026-12-15) → `docs/5.95-recorder-nvidia.En.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`
@@ -247,6 +248,8 @@
 - [x] `4.32.1` Audit round 7 fixes — shell MEDIUM/LOW (file search, OTP, presets, templates, fingerprint, Config.set, I18n strings…) (2026-12-14, not verified on a real machine) → `docs/4.32.1-audit7-medium-low.En.md`
 - [x] `4.33` Nested shell: portals don't write the real session's files — not reproduced (2026-12-15) → `docs/4.33-nested-portals.En.md`
 - [x] `4.34` Audit round 8 fixes — shell + shared: HIGH/MEDIUM/LOW (private presets + hidden characters, Recorder, templates, file search, OTP, dock, git-guard alias, C.6 test) (2026-12-15, tests failed first; not verified on a real machine) → `docs/4.34-audit8-fixes.En.md`
+- [x] `4.35.1` C.6 on every machine: salted scrypt hash; the test reads the running machine's own identity (host, login, IP/MAC, UUIDs, mounts, monitor serials) and looks for it in the repo — nobody has to enter tokens (2026-12-15) → `docs/4.35.1-c6-hashes.En.md`
+- [x] `4.34.1` Audit 8 — LOW left: plocate searches by index (1.6 s → 0.04 s), LoginEnv unchanged (5–15 ms), rerun logic kept separate with the reason, CI `identity` does not block contributors (2026-12-15) → `docs/4.34.1-audit8-low-left.En.md`
 - [x] `4.35` Audit round 9 fixes — shell + shared work: HIGH/MEDIUM/LOW (preset: per-screen keys, RTL/hidden characters; git-guard bypasses; dock does not run app_id; sparse Antigravity check; OTP via stdin; CI identity uses the base branch's git-guard) (2026-12-15, tests failed first; not verified on a real machine) → `docs/4.35-audit9-fixes.En.md`
 - [x] `4.3` Pre-release audit — round 9 (2026-12-15, review of the commits that fixed audit 8) `NEEDS FIXES` → fixed in `4.35`, dot `4.35`; remaining C.6 `4.35.1` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3` Pre-release audit — round 8 (2026-12-15, changes 5.75–5.94 + dot) `NEEDS FIXES` → fixed in `4.34`, dot `4.34`; remaining LOW `4.34.1` → `docs/4.3.2-audit-log.En.md`
