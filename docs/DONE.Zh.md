@@ -248,6 +248,7 @@
 - [x] `4.32.1` 第 7 轮审计修复——shell MEDIUM/LOW（文件搜索、OTP、预设、模板、指纹、Config.set、I18n 字符串…）（2026-12-14，未在真机验证）→ `docs/4.32.1-audit7-medium-low.Zh.md`
 - [x] `4.33` 嵌套外壳：portal 不写真实会话的文件——未能复现（2026-12-15） → `docs/4.33-nested-portals.Zh.md`
 - [x] `4.34` 第 8 轮审计修复——shell + 共同工作：HIGH/MEDIUM/LOW（私有预设 + 隐藏字符、Recorder、模板、文件搜索、OTP、dock、git-guard 别名、C.6 测试）（2026-12-15，测试先失败；未在真机验证）→ `docs/4.34-audit8-fixes.Zh.md`
+- [x] `4.35.1` 每台机器上的 C.6：加盐 scrypt 哈希；测试读取正在运行的机器自己的信息（主机名、登录名、IP/MAC、UUID、挂载点、显示器序列号）并在仓库中查找——无需任何人输入 token（2026-12-15）→ `docs/4.35.1-c6-hashes.Zh.md`
 - [x] `4.34.1` 第 8 次审计——剩余 LOW：plocate 按索引搜索（1.6 秒 → 0.04 秒），LoginEnv 不变（5–15 毫秒），重新运行逻辑保持独立并记录原因，CI `identity` 不拦截贡献者（2026-12-15）→ `docs/4.34.1-audit8-low-left.Zh.md`
 - [x] `4.35` 第 9 轮审计修复——shell + 共同工作：HIGH/MEDIUM/LOW（预设：按显示器的键、RTL/隐藏字符；git-guard 绕过；dock 不再运行 app_id；稀疏的 Antigravity 检查；OTP 经 stdin；CI identity 使用基础分支的 git-guard）（2026-12-15，测试先失败；未在真机验证） → `docs/4.35-audit9-fixes.Zh.md`
 - [x] `4.3` 发布前审计——第 9 轮（2026-12-15，检查修复第 8 轮审计的提交）`NEEDS FIXES` → 在 `4.35`、dot `4.35` 中修复；剩余 C.6 `4.35.1` → `docs/4.3.2-audit-log.Zh.md`

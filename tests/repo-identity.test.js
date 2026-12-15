@@ -54,7 +54,7 @@ test("tracked files and commit metadata carry no hashed private token (C.6 every
     const set = hashes();
     // (no token listed: reported as skipped — it passed before, saying nothing was checked only in a
     // diagnostic line nobody reads, audit 8 R2#M2)
-    if (!set.size) { t.skip("C.6 NOT CHECKED: tests/c6-hashes.txt holds no token yet — add them with scripts/c6-hash.js (CLAUDE.local.md)"); return; }
+    if (!set.size) { t.skip("no extra hashed token listed (optional: scripts/c6-hash.js) — this machine's own identity is checked by the c6-local test below"); return; }
     assert.deepEqual(hashedHits(root, set), [], "private token found (file names only — the token is private)");
 });
 // 4.35.1 (audit 9 R2-M4): a plain sha256 of a short token (a host or login name) is reversed with a dictionary in
@@ -161,4 +161,31 @@ test("commit metadata carries no private machine identity", { skip: !list && "C.
     const r = spawnSync("grep", ["-nE", "-f", list], { input: log, encoding: "utf8" });
     assert.ok(r.status === 0 || r.status === 1, r.stderr);
     assert.equal(r.stdout, "", "private identity in commit metadata:\n" + r.stdout);
+});
+
+// 4.35.1: C.6 on every machine without anyone listing anything — the machine running the tests reads its own
+// identity (host and login names, machine-id, IP / MAC, disk UUIDs, private mount paths, monitor serials) and
+// looks for it in the repo. A hand-made list only ever covered the one machine of the one person who made it.
+const L = (() => { try { return require("../scripts/c6-local.js"); } catch (e) { return null; } })();
+test("c6-local: tokens kept are this machine's own, whole words, not public, not generic", () => {
+    assert.ok(L, "scripts/c6-local.js missing");
+    const t = L.pick([["host", "kestrel-box"], ["user", "octo"], ["user", "runner"], ["host", "localhost"], ["label", "D"],
+        ["ip", "10.1.2.3"], ["mount", "/mnt/Vault-X9/"], ["host", "acme-shell"]], ["octo", "acme-shell"]);
+    assert.deepEqual(t.map(x => x[1]), ["kestrel-box", "10.1.2.3", "/mnt/Vault-X9/"]);
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "c6l-"));
+    const git = (...a) => spawnSync("git", ["-C", d, "-c", "core.hooksPath=/dev/null", "-c", "user.name=A", "-c", "user.email=1+a@users.noreply.github.com", ...a], { encoding: "utf8" });
+    git("init", "-q");
+    fs.writeFileSync(path.join(d, "a.txt"), "ssh kestrel-boxes; 10.1.2.30\n");
+    fs.writeFileSync(path.join(d, "b.txt"), "cd /mnt/Vault-X9/data on Kestrel-Box\n");
+    git("add", "."); git("commit", "-q", "-m", "x");
+    assert.deepEqual(L.scan(d, t).map(h => h.file + " " + h.kind), ["b.txt host", "b.txt mount"]);
+    git("commit", "-q", "--allow-empty", "-m", "from 10.1.2.3");
+    assert.deepEqual(L.scan(d, t).map(h => h.file + " " + h.kind), ["b.txt host", "b.txt mount", "(commit metadata) ip"]);
+    fs.rmSync(d, { recursive: true, force: true });
+});
+test("tracked files and commit messages carry none of this machine's identity (C.6, any machine — 4.35.1)", () => {
+    assert.ok(L, "scripts/c6-local.js missing");
+    const toks = L.pick(L.collect(), L.publicWords(root));
+    // (the hit's kind and file only: the value is what must stay private)
+    assert.deepEqual(L.scan(root, toks).map(h => h.file + " " + h.kind), []);
 });

@@ -34,4 +34,3 @@
 ## 4. Tối ưu & Kiểm định trước Release
 
 - *(đã xong: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.md`)*
-- [ ] `4.35.1` `MEDIUM` C.6 — băm chậm có muối + token của người dùng (CI đang báo "NOT CHECKED") → `docs/4.35.1-c6-hashes.md`

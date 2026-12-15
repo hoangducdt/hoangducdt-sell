@@ -34,4 +34,3 @@
 ## 4. 优化与发布前审核
 
 - *（无进行中的工作——已完成：`docs/DONE.md`；tag `v1.0.0` + Release + Discussions：`../hoangducdt-dot/docs/5.9-community-release.Zh.md`）*
-- [ ] `4.35.1` `MEDIUM` C.6——带盐的慢哈希 + 用户的 token（CI 目前报告 "NOT CHECKED"）→ `docs/4.35.1-c6-hashes.Zh.md`
