@@ -264,3 +264,4 @@
 - [x] `6.4` Chế độ riêng tư: tạm ngưng ghi lịch sử clipboard (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.4-clipboard-private.md`
 - [x] `6.5` Lịch: số tuần ISO, ngày lễ, âm lịch (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.5-calendar-lunar.md`
 - [x] `6.6` Taskbar đầy đủ trên bar (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.6-taskbar.md`
+- [x] `6.7` DND đặt trước nhanh: 15 phút / 1 giờ / đến sáng (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.7-dnd-presets.md`

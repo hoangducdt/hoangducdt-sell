@@ -43,7 +43,6 @@
 
 - [ ] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`)
 - [ ] `6.5.1` Lịch dạng cả năm (tách từ `6.5`)
-- [ ] `6.7` DND đặt trước nhanh: 15 phút / 1 giờ / đến sáng
 - [ ] `6.8` Cổng Wi-Fi bắt buộc (captive portal) → thông báo + mở trình duyệt
 - [ ] `6.9` QR chia sẻ Wi-Fi mạng đang dùng + xem mật khẩu đã lưu
 - [ ] `6.10` Mở app, có rồi thì nhảy tới, lặp thì chu kỳ qua cửa sổ cùng app

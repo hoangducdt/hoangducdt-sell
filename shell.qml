@@ -219,6 +219,8 @@ ShellRoot {
     IpcHandler {
         target: "notifs"
         function toggleDnd(): void { Notifs.toggleDnd(); }
+        // 6.7: DND for N minutes, or "morning"
+        function dndFor(choice: string): string { if (choice === "morning") { Notifs.setDndFor("morning"); return "ok"; } const m = parseInt(choice); if (!(m > 0)) return "bad: minutes or morning"; Notifs.setDndFor(m); return "ok"; }
         function clear(): void { Notifs.clear(); }
         // the newest popup from the keyboard (5.82): its default action, close it, copy its one-time code
         function activateLatest(): void { Notifs.activateLatest(); }

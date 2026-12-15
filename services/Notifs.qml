@@ -69,7 +69,30 @@ Singleton {
     }
 
     function toggleDnd(): void {
+        Config.set("notifications.dndUntil", 0);   // by hand: no limit (either way)
         Config.set("notifications.dnd", !dnd);
+    }
+    // turned off by anything (game / focus mode leaving, IPC): an old limit must not end a later DND
+    onDndChanged: if (!dnd && dndUntil > 0) Config.set("notifications.dndUntil", 0)
+    // 6.7 DND for a while: minutes, or "morning" (quiet hours' end, else 07:00) — lib/notifs.js dndUntil
+    readonly property real dndUntil: Config.get("notifications.dndUntil", 0)
+    property string dndChoice: ""       // the last preset picked (the tile's side button steps from it)
+    property real clock: Date.now()     // ticks each 30 s only while a limit runs
+    readonly property int dndLeft: dnd && dndUntil > clock ? Math.ceil((dndUntil - clock) / 60000) : 0
+    function setDndFor(choice: var): void {
+        const until = Nf.dndUntil(choice, Date.now(), quietCfg.to);
+        dndChoice = String(choice);
+        clock = Date.now();
+        Config.set("notifications.dndUntil", until);
+        Config.set("notifications.dnd", true);
+    }
+    Timer {
+        running: root.dnd && root.dndUntil > 0
+        interval: 30000; repeat: true; triggeredOnStart: true
+        onTriggered: {
+            root.clock = Date.now();
+            if (root.clock >= root.dndUntil) { Config.set("notifications.dndUntil", 0); Config.set("notifications.dnd", false); }
+        }
     }
     readonly property int maxToasts: Config.get("notifications.maxToasts", 5)
 

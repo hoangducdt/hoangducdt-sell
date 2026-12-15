@@ -11,6 +11,7 @@ import "../../lib/sysinfo.js" as Si
 import "../../lib/opener.js" as Open
 import "../../lib/edgeshape.js" as Edge
 import "../../lib/caffeine.js" as Caf
+import "../../lib/notifs.js" as Nf
 
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 DrawerWindow {
@@ -270,8 +271,14 @@ DrawerWindow {
                         Layout.fillWidth: true
                         icon: "do_not_disturb_on"
                         label: I18n.tr("Không làm phiền")
+                        // 6.7: the side button steps 15 min → 1 hour → until morning
+                        sublabel: Notifs.dnd && Notifs.dndLeft > 0 ? (Notifs.dndChoice === "morning" ? I18n.tr("Tới ") + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") : I18n.tr("Còn ") + Caf.label(Notifs.dndLeft)) : ""
                         checked: Notifs.dnd
                         onToggled: Notifs.toggleDnd()
+                        hasDetails: true
+                        detailsIcon: "timer"
+                        detailsTooltip: I18n.tr("Không làm phiền trong một khoảng")
+                        onDetails: Notifs.setDndFor(Nf.dndNext(Notifs.dnd && Notifs.dndUntil > 0 ? (Notifs.dndChoice === "morning" ? "morning" : parseInt(Notifs.dndChoice)) : ""))
                     }
                     QuickToggle {
                         Layout.fillWidth: true
