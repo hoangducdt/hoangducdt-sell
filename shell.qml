@@ -130,6 +130,8 @@ ShellRoot {
         target: "launcher"
         function toggle(): void { ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher(""); }
         function open(prefix: string): void { ShellState.openLauncher(prefix); }
+        // 6.12 dmenu mode: scripts/dmenu.sh calls this (folder: its list + FIFO)
+        function dmenu(folder: string, prompt: string): void { Dmenu.start(folder, prompt); }
     }
 
     IpcHandler {

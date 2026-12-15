@@ -27,8 +27,8 @@ DrawerWindow {
     open: ShellState.openPanel === "launcher"
     readonly property string text: search.text
     readonly property var pp: L.parsePrefix(text)
-    readonly property string mode: pp.mode
-    readonly property string term: pp.term
+    readonly property string mode: Dmenu.active ? "dmenu" : pp.mode   // 6.12: a list piped in, no prefixes
+    readonly property string term: Dmenu.active ? text : pp.term
 
     property string view: "all"   // all | recent | pinned | categories (pinned only when something is pinned)
     property string category: L.CATEGORIES[0].id
@@ -130,6 +130,9 @@ DrawerWindow {
     // (keyed rows: the views keep their delegates when an equal list comes again — L.rowKeys)
     readonly property var results: L.rowKeys(rawResults)
     readonly property var rawResults: {
+        if (mode === "dmenu")
+            return Fz.rank(term, Dmenu.items, t => [t], () => 0).slice(0, 200).map(t => ({ title: t, icon: "list", keep: true, run: () => { Dmenu.answer(t); win.close(); } }))
+                .concat(term && !Dmenu.items.some(t => t === term) ? [{ title: term, subtitle: I18n.tr("Trả về chữ đã gõ"), icon: "keyboard", keep: true, run: () => { Dmenu.answer(term); win.close(); } }] : []);
         if (mode === "providers")
             return L.PROVIDERS.map(p => ({ title: p.prefix + "   " + I18n.tr(p.label), subtitle: I18n.tr("Enter để dùng tiền tố ") + p.prefix, icon: p.icon, keep: true,
                                            run: () => { search.text = p.prefix; } }));
@@ -279,14 +282,14 @@ DrawerWindow {
         // (parsed here: the `mode` / `term` bindings may not have caught up with `text` yet — the file search
         // ran one key behind and stayed on "Searching…")
         const p = L.parsePrefix(text);
-        Calc.evaluate(p.mode === "apps" ? text : "");
-        FileSearch.query(p.mode === "find" ? p.term : "");
+        Calc.evaluate(p.mode === "apps" && !Dmenu.active ? text : "");
+        FileSearch.query(p.mode === "find" && !Dmenu.active ? p.term : "");
     }
     onViewChanged: { sel = 0; menuEntry = null; }
     onCategoryChanged: sel = 0
     onEmojiGroupChanged: { sel = 0; resetSelection = true; emojiPicker.toTop(); }
     onOpenChanged: {
-        if (!open) { menuEntry = null; return; }
+        if (!open) { menuEntry = null; Dmenu.answer(""); return; }   // (closed with no pick: dmenu gets nothing)
         Sounds.play("swoosh");
         view = startView();
         sel = 0;
@@ -345,7 +348,7 @@ DrawerWindow {
 
                 Layout.fillWidth: true
                 implicitHeight: 52
-                placeholder: I18n.tr("Tìm ứng dụng · / xem các tiền tố (> lệnh, # cửa sổ, ~ hình nền, ? web…)")
+                placeholder: Dmenu.active ? (Dmenu.prompt || I18n.tr("Chọn một dòng")) : I18n.tr("Tìm ứng dụng · / xem các tiền tố (> lệnh, # cửa sổ, ~ hình nền, ? web…)")
 
                 field.Keys.onPressed: e => {
                     const ctrl = e.modifiers & Qt.ControlModifier;
