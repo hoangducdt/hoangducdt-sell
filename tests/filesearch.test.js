@@ -69,7 +69,7 @@ test("nameRegex: hidden paths left out by plocate itself unless the term starts 
 
 function fakeBin(tools) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fsfake-"));
-    for (const c of ["sh", "nice", "timeout", "ionice", "cat", "mktemp", "rm"]) { try { fs.symlinkSync(execFileSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).trim(), path.join(dir, c)); } catch (e) { /* not on this machine */ } }
+    for (const c of ["sh", "nice", "timeout", "ionice", "cat", "mktemp", "rm", "grep"]) { try { fs.symlinkSync(execFileSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).trim(), path.join(dir, c)); } catch (e) { /* not on this machine */ } }
     for (const [n, body] of Object.entries(tools)) fs.writeFileSync(path.join(dir, n), "#!/bin/sh\n" + body + "\n", { mode: 0o755 });
     return dir;
 }
@@ -127,4 +127,21 @@ test("argv: stopping the search stops plocate / fd with it", async () => {
             assert.ok(!alive(), "still running after the stop: " + Object.keys(tools));
         }
     } finally { try { execFileSync("pkill", ["-f", "sleep " + tag]); } catch (e) { /* none */ } fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+// 4.34.1 R5-F8 (measured 2026-12-15, a 527 MB plocate index): `plocate --regex` reads the whole index each keystroke,
+// ~1.6 s and ~18 s of CPU across all cores; two plain patterns use the index (5 ms). plocate now gets the home folder
+// and the term as patterns, and the name regex is applied to what it found.
+test("argv: plocate searches with indexed patterns, the name regex runs on its output (R5-F8)", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "fsh-")), db = path.join(home, "plocate.db");
+    fs.writeFileSync(db, "");
+    try {
+        const a = F.argv(home, "rep", 10, db);
+        assert.doesNotMatch(a[2], /--regex/);
+        const args = path.join(home, "args");
+        const found = [`${home}/docs/report.md`, `${home}/.cache/rep.bin`, `${home}/rep-dir/notes.txt`, `${home}/x/REPLY`].join("\\n");
+        const out = execFileSync(a[0], a.slice(1), { env: { PATH: fakeBin({ plocate: `printf '%s\\n' "$*" > ${args}; printf '${found}\\n'` }) }, encoding: "utf8" });
+        assert.equal(fs.readFileSync(args, "utf8").trim(), `-i -- ${home}/ rep`);
+        assert.deepEqual(out.trim().split("\n"), [`${home}/docs/report.md`, `${home}/x/REPLY`]);
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });

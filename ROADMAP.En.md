@@ -35,4 +35,3 @@
 
 - *(no open work — done: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.En.md`)*
 - [ ] `4.35.1` `MEDIUM` C.6 — slow salted hashes + the user's tokens (CI currently reports "NOT CHECKED") → `docs/4.35.1-c6-hashes.En.md`
-- [ ] `4.34.1` `LOW` Audit round 8 — remaining LOW (plocate regex, LoginEnv, merging the rerun logic, git-guard ci by repo owner) → `docs/4.34.1-audit8-low-left.En.md`

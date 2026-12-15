@@ -248,6 +248,7 @@
 - [x] `4.32.1` Sửa lỗi audit lần 7 — shell MEDIUM/LOW (tìm tệp, OTP, preset, template, vân tay, Config.set, chuỗi I18n…) (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/4.32.1-audit7-medium-low.md`
 - [x] `4.33` Shell lồng: portal không ghi tệp của phiên thật — không tái hiện (2026-12-15) → `docs/4.33-nested-portals.md`
 - [x] `4.34` Sửa lỗi audit lần 8 — shell + việc chung: HIGH/MEDIUM/LOW (preset riêng tư + ký tự ẩn, Recorder, template, tìm tệp, OTP, dock, git-guard alias, test C.6) (2026-12-15, test fail trước; chưa kiểm chứng trên máy thật) → `docs/4.34-audit8-fixes.md`
+- [x] `4.34.1` Audit lần 8 — LOW còn lại: plocate tra theo chỉ mục (1,6 s → 0,04 s), LoginEnv giữ nguyên (5–15 ms), logic chạy lại giữ riêng có lý do, CI `identity` không chặn người đóng góp (2026-12-15) → `docs/4.34.1-audit8-low-left.md`
 - [x] `4.35` Sửa lỗi audit lần 9 — shell + việc chung: HIGH/MEDIUM/LOW (preset: khoá theo màn, ký tự RTL/ẩn; git-guard đường vòng; dock không chạy app_id; kiểm Antigravity thưa; OTP qua stdin; CI identity dùng git-guard nhánh gốc) (2026-12-15, test fail trước; chưa kiểm chứng trên máy thật) → `docs/4.35-audit9-fixes.md`
 - [x] `4.3` Audit trước release — lần 9 (2026-12-15, kiểm các commit sửa audit 8) `NEEDS FIXES` → sửa ở `4.35`, dot `4.35`; C.6 còn lại `4.35.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 8 (2026-12-15, thay đổi 5.75–5.94 + dot) `NEEDS FIXES` → sửa ở `4.34`, dot `4.34`; LOW còn lại `4.34.1` → `docs/4.3.2-audit-log.md`
