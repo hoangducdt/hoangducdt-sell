@@ -73,3 +73,20 @@ test("vpnToggle: any up → take them all down; none up → bring up the preferr
     assert.deepEqual(N.vpnToggle(off, "gone"), [["nmcli", "-w", "30", "connection", "up", "uuid", "u1"]]);
     assert.deepEqual(N.vpnToggle([], ""), []);
 });
+
+test("portalNotice: only the step into a captive portal notifies (not every refresh while it lasts)", () => {
+    const N = require("../lib/nmcli.js");
+    assert.equal(N.portalNotice("full", "portal"), true);
+    assert.equal(N.portalNotice("unknown", "portal"), true);
+    assert.equal(N.portalNotice("portal", "portal"), false);
+    assert.equal(N.portalNotice("portal", "full"), false);
+    assert.equal(N.portalNotice("limited", "none"), false);
+});
+
+test("checkUri: NetworkManager's connectivity-check URL from busctl, only plain http(s)", () => {
+    const N = require("../lib/nmcli.js");
+    assert.equal(N.checkUri('s "http://ping.archlinux.org/nm-check.txt"\n'), "http://ping.archlinux.org/nm-check.txt");
+    assert.equal(N.checkUri('s ""\n'), "");
+    assert.equal(N.checkUri('s "file:///etc/passwd"'), "");
+    assert.equal(N.checkUri(""), "");
+});

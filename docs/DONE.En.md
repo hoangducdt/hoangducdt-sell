@@ -265,3 +265,4 @@
 - [x] `6.5` Calendar: ISO week numbers, holidays, lunar calendar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.5-calendar-lunar.En.md`
 - [x] `6.6` Full taskbar on the bar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.6-taskbar.En.md`
 - [x] `6.7` Quick DND presets: 15 minutes / 1 hour / until morning (2026-12-15; code + tests; real run on niri not verified) → `docs/6.7-dnd-presets.En.md`
+- [x] `6.8` Captive portal Wi-Fi → notification + open browser (2026-12-15; code + tests; real run on niri not verified) → `docs/6.8-captive-portal.En.md`

@@ -43,7 +43,6 @@
 
 - [ ] `6.3.1` "Ready" notification when a hidden window needs attention (split from `6.3`; the taskbar button comes with `6.6`)
 - [ ] `6.5.1` Whole-year calendar view (split from `6.5`)
-- [ ] `6.8` Captive portal Wi-Fi → notification + open browser
 - [ ] `6.9` QR to share the current Wi-Fi + view saved passwords
 - [ ] `6.10` Open app: jump to it if running, cycle through windows of the same app on repeat
 - [ ] `6.11` Currency / exchange rate conversion in the launcher (`100 usd to vnd`)

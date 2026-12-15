@@ -147,6 +147,7 @@ Singleton {
     function refresh(): void {
         devProc.rerun();
         radioProc.rerun();
+        connectivityProc.rerun();
         if (ShellState.openPanel === "network") knownProc.rerun();     // saved networks: for the panel
     }
 
@@ -219,6 +220,39 @@ Singleton {
         command: Proc.run(["nmcli", "-t", "radio", "wifi"])
         stdout: StdioCollector {
             onStreamFinished: root.wifiEnabled = text.trim() === "enabled"
+        }
+    }
+
+    // Captive portal (6.8): the step into "portal" → a notification whose "Sign in" button opens
+    // NetworkManager's check URL (the portal answers it with its sign-in page)
+    property string connectivity: "unknown"   // none | portal | limited | full | unknown
+    RerunProcess {
+        id: connectivityProc
+        command: Proc.run(["nmcli", "networking", "connectivity"])
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const c = text.trim() || "unknown";
+                if (Nm.portalNotice(root.connectivity, c)) portalUri.running = true;
+                root.connectivity = c;
+            }
+        }
+    }
+    Process {
+        id: portalUri
+        command: Proc.run(["busctl", "get-property", "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
+                           "org.freedesktop.NetworkManager", "ConnectivityCheckUri"])
+        stdout: StdioCollector {
+            onStreamFinished: { portalNote.url = Nm.checkUri(text); portalNote.running = true; }
+        }
+    }
+    Process {
+        id: portalNote
+        property string url: ""
+        command: Proc.run(Proc.notifyArgv(I18n.tr("Mạng cần đăng nhập"),
+            I18n.tr("Wi-Fi này có trang đăng nhập (cổng bắt buộc) trước khi vào Internet."),
+            { icon: "network-wireless", actions: url ? ["open=" + I18n.tr("Đăng nhập")] : [] }))
+        stdout: StdioCollector {
+            onStreamFinished: { if (text.trim() === "open" && portalNote.url) Qt.openUrlExternally(portalNote.url); }
         }
     }
 

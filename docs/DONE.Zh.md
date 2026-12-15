@@ -265,3 +265,4 @@
 - [x] `6.5` 日历：ISO 周数、节假日、农历 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.5-calendar-lunar.Zh.md`
 - [x] `6.6` 栏上完整任务栏 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.6-taskbar.Zh.md`
 - [x] `6.7` 快速勿扰预设：15 分钟 / 1 小时 / 到早晨 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.7-dnd-presets.Zh.md`
+- [x] `6.8` 强制门户 Wi-Fi（captive portal）→ 通知 + 打开浏览器 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.8-captive-portal.Zh.md`
