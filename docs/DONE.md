@@ -295,3 +295,4 @@
 - [x] `6.32` Lưu/khôi phục phiên: cửa sổ + workspace + lệnh mở (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.32-window-session.md`
 - [x] `6.34` Tìm ký tự Unicode/ký hiệu/mũi tên/toán theo tên (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.34-unicode-search.md`
 - [x] `6.35` Todo có hạn ("in 5d at 15:00 > task") + đánh dấu ưu tiên + nhắc (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.35-todo-due.md`
+- [x] `6.33` Cập nhật hệ thống chạy ngay trong shell (log trực tiếp) + quản lý phần mềm đã cài/Flatpak (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.33-software.md`

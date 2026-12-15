@@ -295,3 +295,4 @@
 - [x] `6.32` Save/restore session: windows + workspaces + launch commands (2026-12-15; code + tests; real run on niri not verified) → `docs/6.32-window-session.En.md`
 - [x] `6.34` Search Unicode characters/symbols/arrows/math by name (2026-12-15; code + tests; real run on niri not verified) → `docs/6.34-unicode-search.En.md`
 - [x] `6.35` Todo with due dates ("in 5d at 15:00 > task") + priority marks + reminders (2026-12-15; code + tests; real run on niri not verified) → `docs/6.35-todo-due.En.md`
+- [x] `6.33` System updates run inside the shell (live log) + manage installed software/Flatpak (2026-12-15; code + tests; real run on niri not verified) → `docs/6.33-software.En.md`
