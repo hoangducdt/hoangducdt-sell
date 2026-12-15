@@ -72,7 +72,7 @@ ColumnLayout {
         title: I18n.tr("Không đo ứng dụng")
         exclude: Apps.list.filter(e => root.names.indexOf(H.procOf(e.command)) >= 0).map(e => e.startupClass || e.id)
         onPicked: id => {
-            const e = DesktopEntries.heuristicLookup(id);
+            const e = Apps.lookup(id);
             const p = e ? H.procOf(e.command) : id.toLowerCase().slice(0, H.COMM_MAX);
             if (!p) { root.note = I18n.tr("%1 chạy qua Steam / flatpak: chọn game đó trong \"Game vừa đo\" sau khi mở nó một lần").arg(e ? e.name : id); return; }
             root.note = "";

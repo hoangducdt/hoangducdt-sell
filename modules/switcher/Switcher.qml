@@ -39,7 +39,7 @@ DrawerWindow {
         if (w) Niri.action("focus-window", "--id", String(w.id));
     }
     function iconFor(w: var): string {
-        const e = DesktopEntries.heuristicLookup(w.app_id ?? "");
+        const e = Apps.lookup(w.app_id ?? "");
         return Icons.path(e?.icon ?? w.app_id ?? "", "application-x-executable");
     }
 

@@ -17,7 +17,7 @@ PanelWindow {
 
     readonly property bool open: ShellState.openPanel === "dockmenu" && !!ShellState.dockItem
     readonly property var item: ShellState.dockItem
-    readonly property var entry: item ? DesktopEntries.heuristicLookup(item.appId) : null
+    readonly property var entry: item ? Apps.lookup(item.appId) : null
     // the dock's screen: its own pinned list if it has one, else the common one
     readonly property string pinScreen: Config.screenHas("dock", ShellState.panelScreen, "pinned") ? ShellState.panelScreen : ""
     readonly property var pinnedList: Config.forScreen("dock", pinScreen, "pinned", [])

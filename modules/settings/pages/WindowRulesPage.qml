@@ -21,7 +21,7 @@ ColumnLayout {
     readonly property var groups: R.apps(model)
     readonly property var current: groups.find(g => g.key === app) ?? null
 
-    function entryOf(id: string): var { return id === "*" ? null : DesktopEntries.heuristicLookup(id); }
+    function entryOf(id: string): var { return id === "*" ? null : Apps.lookup(id); }
     function nameOf(id: string): string {
         if (id === "*") return I18n.tr("Mọi cửa sổ");
         if (/steam_app/.test(id)) return I18n.tr("Game Steam (Proton)");

@@ -251,7 +251,7 @@ ColumnLayout {
                 model: NA.entries(NiriCfg.text("autostart"))
                 SettingRow {
                     required property var modelData
-                    readonly property var app: DesktopEntries.heuristicLookup(modelData.cmd.split(" ")[0])
+                    readonly property var app: Apps.lookup(modelData.cmd.split(" ")[0])
                     icon: app ? "rocket_launch" : "terminal"
                     title: app ? app.name : (modelData.cmd.length > 60 ? modelData.cmd.slice(0, 60) + "…" : modelData.cmd)
                     description: "niri · " + (modelData.cmd.length > 90 ? modelData.cmd.slice(0, 90) + "…" : modelData.cmd)

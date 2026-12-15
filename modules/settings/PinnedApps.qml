@@ -22,7 +22,7 @@ ColumnLayout {
     property int dropSlot: -1
     property bool adding: false
 
-    function entryOf(id: string): var { return DesktopEntries.heuristicLookup(id); }
+    function entryOf(id: string): var { return Apps.lookup(id); }
     function nameOf(id: string): string { return entryOf(id)?.name ?? id; }
     function iconOf(id: string): string { return Icons.path(entryOf(id)?.icon ?? id, "application-x-executable"); }
     function rects(): var { return flow.children.filter(c => c.appId !== undefined && c.visible).map(c => ({ x: c.x, y: c.y, w: c.width, h: c.height })); }

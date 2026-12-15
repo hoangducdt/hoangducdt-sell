@@ -28,7 +28,7 @@ GridLayout {
         StyledRect {
             id: item
             required property var modelData
-            readonly property var entry: DesktopEntries.heuristicLookup(modelData.app_id ?? "")
+            readonly property var entry: Apps.lookup(modelData.app_id ?? "")
             implicitWidth: root.barS.iconSize + 10
             implicitHeight: root.barS.iconSize + 8
             radius: Theme.rounding.full

@@ -156,7 +156,7 @@ ColumnLayout {
             RowLayout {
                 id: ur
                 required property var modelData
-                readonly property var entry: DesktopEntries.heuristicLookup(modelData.app)
+                readonly property var entry: Apps.lookup(modelData.app)
                 readonly property var t: U.hm(modelData.secs)
                 Layout.fillWidth: true
                 spacing: Theme.spacing.small

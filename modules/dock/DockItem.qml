@@ -17,7 +17,7 @@ Item {
     property string edge: "bottom"             // the dock's screen edge
     readonly property bool vert: edge === "left" || edge === "right"
     property real pointer: -1                  // pointer along the dock, in the rest layout; -1 = none
-    readonly property var entry: DesktopEntries.heuristicLookup(modelData.appId)
+    readonly property var entry: Apps.lookup(modelData.appId)
     readonly property int count: modelData.windows.length
     property string screenName: ""          // the dock's screen (its own settings), "" = common
     property int size: Config.forScreen("dock", screenName, "iconSize", 30)

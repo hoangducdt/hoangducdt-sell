@@ -17,6 +17,10 @@ Singleton {
     readonly property var pinned: Config.get("launcher.pinned", [])
 
     function byId(id: string): var { return list.find(a => a.id === id) ?? null; }
+    // The entry for an app id (heuristic: also a window's app_id / a command name). Reads `list`, so a binding
+    // using it runs again after a rescan — a rescan destroys the old entry objects (a binding holding one
+    // would stay null until something else changed).
+    function lookup(id: string): var { return list && id ? DesktopEntries.heuristicLookup(id) : null; }
     function query(q: string): var {
         return Fz.rank(q, list, a => [a.name, a.genericName, a.id, (a.keywords ?? []).join(" ")], a => counts[a.id] ?? 0);
     }

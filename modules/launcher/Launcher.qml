@@ -135,7 +135,7 @@ DrawerWindow {
             const list = L.filterWindows(Niri.windows, Niri.workspaces, q);
             const rows = Fz.rank(q.text, list, w => [w.title ?? "", w.app_id ?? ""], () => 0).slice(0, 50).map(w => ({
                 title: w.title || w.app_id, subtitle: (w.app_id ?? "") + "  ·  workspace " + (Niri.workspaces.find(x => x.id === w.workspace_id)?.idx ?? "?"),
-                appIcon: DesktopEntries.heuristicLookup(w.app_id ?? "")?.icon ?? w.app_id, windowId: w.id, run: () => Niri.focusWindow(w.id) }));
+                appIcon: Apps.lookup(w.app_id ?? "")?.icon ?? w.app_id, windowId: w.id, run: () => Niri.focusWindow(w.id) }));
             if ((q.ws || q.app) && rows.length > 1) {
                 const ids = rows.map(r => r.windowId);
                 rows.unshift({ title: (closeAllArmed ? I18n.tr("Enter lần nữa để đóng %1 cửa sổ") : I18n.tr("Đóng %1 cửa sổ đang lọc")).arg(ids.length),
