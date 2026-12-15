@@ -289,3 +289,4 @@
 - [x] `6.26` Loại trừ theo app đang focus (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.26-clipboard-exclude.md`
 - [x] `6.27` VPN nhiều hồ sơ: nhập WireGuard/OpenVPN, chọn, proxy hệ thống, DNS riêng (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.27-vpn-profiles.md`
 - [x] `6.28` Thùng rác: số mục, mở, đổ, khôi phục, tự đổ sau N ngày (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.28-trash.md`
+- [x] `6.29` KDE Connect / GSConnect: trạng thái điện thoại, pin, danh sách thiết bị ghép đôi (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.29-kdeconnect.md`

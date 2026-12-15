@@ -34,7 +34,7 @@ mindmap
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · FileSearch – launcher @: plocate / fd · Drives · Hotspot · Events – .ics, nhắc trước + link họp · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
       GameHud – FPS từ Vulkan layer + phần cứng từ SysInfo
-      Ai · Voice – nói thành chữ · Lyrics · Calc · Dmenu – chọn một dòng từ stdin · Emoji · Clipboard · FilePicker · Countdown · Stopwatch · Inhibitors – app chặn ngủ · Breaks – nhắc nghỉ · Alarms – báo thức · ScratchTerm – terminal thả xuống · Trash – thùng rác · Notifs
+      Ai · Voice – nói thành chữ · Lyrics · Calc · Dmenu – chọn một dòng từ stdin · Emoji · Clipboard · FilePicker · Countdown · Stopwatch · Inhibitors – app chặn ngủ · Breaks – nhắc nghỉ · Alarms – báo thức · ScratchTerm – terminal thả xuống · Trash – thùng rác · KdeConnect – điện thoại · Notifs
       Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets – xuất / nhập, hỏi trước lệnh lạ · Fingerprint – đăng ký / xoá vân tay · ThemeExport · Templates – mẫu màu của bạn · SysLook · Icons – icon app theo bộ đang chọn · NightLight · AutoMode – tự đổi sáng/tối theo giờ / mặt trời
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – sinh sell-*.kdl
     components/

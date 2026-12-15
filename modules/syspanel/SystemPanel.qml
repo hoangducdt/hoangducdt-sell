@@ -37,6 +37,7 @@ DrawerWindow {
         page = win.pages.includes(p) ? p : "main";
         Updates.check(true);   // only when the last check is > 30 min old
         Inhibitors.refresh();
+        KdeConnect.refresh();
         Airplane.refresh();
         Sounds.play("swoosh");
     }
@@ -206,6 +207,12 @@ DrawerWindow {
                 InhibitorList {
                     Layout.fillWidth: true
                     visible: win.page === "main" && Inhibitors.list.length > 0
+                }
+
+                // 6.29: phones over KDE Connect
+                PhoneList {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && KdeConnect.devices.length > 0
                 }
 
                 // Quick toggles
