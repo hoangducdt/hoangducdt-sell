@@ -111,3 +111,14 @@ test("duration: m:ss, h:mm:ss past an hour, 0:00 for nonsense", () => {
     assert.equal(D.duration(NaN), "0:00");
     assert.equal(D.duration(Infinity), "0:00");
 });
+
+test("monthDays (6.5.1): a month's days in Monday-first weeks, 0 for the blanks", () => {
+    const D = require("../lib/datefmt.js");
+    const dec = D.monthDays(2026, 11);   // 1 Dec 2026 is a Tuesday
+    assert.equal(dec.length % 7, 0);
+    assert.deepEqual(dec.slice(0, 8), [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert.equal(dec.filter(d => d > 0).length, 31);
+    const feb = D.monthDays(2027, 1);    // 1 Feb 2027 is a Monday, 28 days: exactly 4 weeks
+    assert.equal(feb.length, 28);
+    assert.equal(feb[0], 1);
+});

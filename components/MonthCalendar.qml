@@ -49,6 +49,7 @@ ColumnLayout {
     }
     function shift(d: int): void { shown = new Date(year, month + d, 1); Events.ensure(); }
     property bool agenda: false
+    property bool yearView: false      // 6.5.1
     property date picked: new Date()
     // today, kept current: the clock ticks once an hour (wall-clock aligned, so midnight and a
     // resume from suspend are caught); a binding on `new Date()` alone is never evaluated again
@@ -70,19 +71,37 @@ ColumnLayout {
     }
     Component.onCompleted: Events.ensure()
     // a view shown again (a panel's window hides without changing `visible`: panels call this)
-    function reopen(): void { Events.ensure(); rollTo(new Date()); picked = today; }
+    function reopen(): void { Events.ensure(); rollTo(new Date()); picked = today; yearView = false; }
     onVisibleChanged: if (visible) reopen()
 
     spacing: Theme.spacing.small
 
     RowLayout {
         Layout.fillWidth: true
-        StyledText { Layout.fillWidth: true; text: root.names.MMMM[root.month] + ", " + root.year; font.weight: Font.DemiBold; size: "larger"; color: root.pal.m3onSurface }
-        IconButton { visible: root.nav; icon: "chevron_left"; padding: 2; onClicked: root.shift(-1) }
+        // 6.5.1: a click on the title shows the whole year (the arrows then move a year)
+        StyledText {
+            Layout.fillWidth: true
+            text: root.yearView ? String(root.year) : root.names.MMMM[root.month] + ", " + root.year
+            font.weight: Font.DemiBold; size: "larger"; color: root.pal.m3onSurface
+            TapHandler { enabled: root.nav; onTapped: root.yearView = !root.yearView }
+            HoverHandler { enabled: root.nav; cursorShape: Qt.PointingHandCursor }
+        }
+        IconButton { visible: root.nav; icon: "chevron_left"; padding: 2; onClicked: root.shift(root.yearView ? -12 : -1) }
         IconButton { visible: root.nav; icon: "today"; padding: 2; onClicked: { root.shown = root.today; root.picked = root.today; } }
-        IconButton { visible: root.nav; icon: "chevron_right"; padding: 2; onClicked: root.shift(1) }
+        IconButton { visible: root.nav; icon: "chevron_right"; padding: 2; onClicked: root.shift(root.yearView ? 12 : 1) }
+    }
+    YearCalendar {
+        visible: root.yearView
+        Layout.fillWidth: true
+        year: root.year
+        pal: root.pal
+        names: root.names
+        region: root.region
+        today: root.today
+        onPickMonth: m => { root.shown = new Date(root.year, m, 1); root.yearView = false; }
     }
     GridLayout {
+        visible: !root.yearView
         columns: root.weekNumbers ? 8 : 7
         rowSpacing: 2
         columnSpacing: 2
@@ -165,7 +184,7 @@ ColumnLayout {
     }
     property bool badTime: false
     ColumnLayout {
-        visible: root.agenda
+        visible: root.agenda && !root.yearView
         Layout.fillWidth: true
         Layout.maximumWidth: 7 * 34 + 6 * 2
         spacing: 2

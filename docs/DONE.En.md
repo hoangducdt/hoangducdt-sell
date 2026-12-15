@@ -274,3 +274,4 @@
 - [x] `6.14` Alarms at specific times, repeating on weekdays, with ringtone (2026-12-15; code + tests; real run on niri not verified) → `docs/6.14-alarms.En.md`
 - [x] `6.15` Export colors to more apps: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal (2026-12-15; code + tests; real run on niri not verified) → `docs/6.15-more-color-exports.En.md`
 - [x] `6.3.1` "Ready" notification when a hidden window needs attention (split from `6.3`; the taskbar button comes with `6.6`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.3.1-urgent-notice.En.md`
+- [x] `6.5.1` Whole-year calendar view (split from `6.5`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.5.1-year-calendar.En.md`
