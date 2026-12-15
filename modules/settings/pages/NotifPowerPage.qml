@@ -7,7 +7,9 @@ import qs.components
 import ".."
 
 ColumnLayout {
+    id: page
     spacing: Theme.spacing.small
+    readonly property var breakSteps: [0, 20, 30, 45, 60, 90].map(m => ({ value: m, label: m ? m + I18n.tr(" phút") : I18n.tr("Tắt") }))   // 6.21
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
@@ -19,6 +21,19 @@ ColumnLayout {
             SettingRow {
                 icon: "do_not_disturb_on"; title: I18n.tr("Không làm phiền"); description: I18n.tr("Vẫn lưu lịch sử, chỉ ẩn popup (trừ thông báo khẩn)")
                 StyledSwitch { checked: Notifs.dnd; onToggled: Notifs.toggleDnd() }
+            }
+            // 6.21 break reminders (services/Breaks.qml)
+            SettingRow {
+                icon: "visibility"; title: I18n.tr("Nhắc nghỉ mắt (20-20-20)"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")
+                Segmented { options: page.breakSteps; value: Config.get("breaks.eyes", 0); onPicked: v => Config.set("breaks.eyes", v) }
+            }
+            SettingRow {
+                icon: "directions_walk"; title: I18n.tr("Nhắc đứng dậy vận động"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")
+                Segmented { options: page.breakSteps; value: Config.get("breaks.stand", 0); onPicked: v => Config.set("breaks.stand", v) }
+            }
+            SettingRow {
+                icon: "water_drop"; title: I18n.tr("Nhắc uống nước"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")
+                Segmented { options: page.breakSteps; value: Config.get("breaks.water", 0); onPicked: v => Config.set("breaks.water", v) }
             }
             SettingRow {
                 icon: "notification_important"; title: I18n.tr("Báo khi cửa sổ khuất cần chú ý"); description: I18n.tr("Tải xong, build xong, terminal kêu chuông… — bấm Mở để tới cửa sổ đó")
