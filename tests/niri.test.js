@@ -239,3 +239,10 @@ test("newlyUrgent (6.3.1): windows that just asked for attention and are not foc
     assert.deepEqual(N.newlyUrgent(cur, cur), []);
     assert.deepEqual(N.newlyUrgent(null, null), []);
 });
+
+test("layoutShort (6.17): the two-letter layout name the bar chip and the lock screen show", () => {
+    const N = require("../lib/niri.js");
+    assert.equal(N.layoutShort("English (US)"), "EN");
+    assert.equal(N.layoutShort("Vietnamese"), "VI");
+    assert.equal(N.layoutShort(""), "");
+});

@@ -45,7 +45,6 @@
 
 ### Hạng B — đáng làm (14–16 điểm)
 
-- [ ] `6.17` Màn khoá: chỉ báo bố cục bàn phím, Caps, pin
 - [ ] `6.18` Tooltip mạng chi tiết (SSID, BSSID, tần số, IP, gateway, netmask, cường độ)
 - [ ] `6.19` Tray: ignore-list, thứ tự, icon tuỳ chỉnh, ẩn/ghim từng mục, show-passive, overflow
 - [ ] `6.20` Chip chuông thông báo trên bar (số thông báo + DND, chuột phải đổi)

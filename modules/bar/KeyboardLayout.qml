@@ -2,6 +2,7 @@ import QtQuick
 import qs.theme
 import qs.services
 import qs.components
+import "../../lib/niri.js" as N
 
 // Current keyboard layout (from niri). Click / scroll: next layout.
 BarChip {
@@ -9,8 +10,7 @@ BarChip {
     readonly property bool shown: name !== ""
     visible: shown
     icon: "keyboard"
-    // "English (US)" → "EN", "Vietnamese" → "VI"
-    text: name.replace(/\(.*\)/, "").trim().slice(0, 2).toUpperCase()
+    text: N.layoutShort(name)   // "English (US)" → "EN"
     onClicked: Niri.action("switch-layout", "next")
     WheelStepper { onStep: d => Niri.action("switch-layout", d > 0 ? "prev" : "next") }
 }

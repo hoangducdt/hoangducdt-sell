@@ -7,6 +7,7 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
+import "../../lib/niri.js" as N
 import "../../lib/wallpaper.js" as W
 import "../../lib/lock.js" as LK
 import "../../sddm/hoangducdt/layout.js" as LL
@@ -209,6 +210,25 @@ Item {
                     text: root.ctl.message || (Locks.caps ? I18n.tr("Caps Lock đang bật") : "")
                     color: root.ctl.messageIsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                     size: "small"
+                }
+                // 6.17: keyboard layout (tap: next), Caps Lock, battery — what matters before typing
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: Theme.spacing.small
+                    Chip {
+                        visible: Niri.keyboardLayout !== ""
+                        icon: "keyboard"
+                        text: N.layoutShort(Niri.keyboardLayout)
+                        tooltip: Niri.keyboardLayout
+                        onClicked: if (!root.preview) Niri.action("switch-layout", "next")
+                    }
+                    Chip { visible: Locks.caps; icon: "keyboard_capslock"; text: I18n.tr("Caps Lock"); selected: true }
+                    Chip {
+                        visible: Battery.present
+                        icon: Battery.icon
+                        text: Math.round(Battery.level * 100) + "%"
+                        selected: !Battery.charging && Battery.level <= 0.15
+                    }
                 }
                 // fingerprint (5.84): tap to scan again after a miss or a timeout
                 RowLayout {
