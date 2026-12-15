@@ -46,7 +46,7 @@ ShellRoot {
         ThemeExport.init();
         Clipboard.refresh();
         // Instantiate background services.
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on];
     }
 
     Background {}
@@ -132,6 +132,14 @@ ShellRoot {
         function open(prefix: string): void { ShellState.openLauncher(prefix); }
         // 6.12 dmenu mode: scripts/dmenu.sh calls this (folder: its list + FIFO)
         function dmenu(folder: string, prompt: string): void { Dmenu.start(folder, prompt); }
+    }
+
+    // 6.38: sticky windows (services/Sticky.qml) — bind a niri key to `qs ipc call sticky toggle`
+    IpcHandler {
+        target: "sticky"
+        function toggle(): void { Sticky.toggleFocused(); }
+        // the sticky windows now, as JSON [{ id, app_id, title }]
+        function list(): string { return JSON.stringify((Niri.windows ?? []).filter(w => Sticky.has(w)).map(w => ({ id: w.id, app_id: w.app_id, title: w.title }))); }
     }
 
     IpcHandler {

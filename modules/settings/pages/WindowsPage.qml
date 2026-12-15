@@ -6,6 +6,8 @@ import qs.services
 import qs.components
 import ".."
 import "../../../lib/niriconf.js" as N
+import "../../../lib/sticky.js" as St
+import "../../../lib/launcher.js" as L
 
 // niri window layout → ~/.config/niri/sell-layout.kdl.
 ColumnLayout {
@@ -55,6 +57,53 @@ ColumnLayout {
                     ? I18n.tr("Bản niri đang chạy không gửi vị trí cột trên màn (niri 26.04): mũi tên và viền bản đồ Cột chưa hiện được — cần niri mới hơn")
                     : I18n.tr("Ở mép màn khi còn cột nằm ngoài màn bên đó; bấm để tới cột gần nhất")
                 CfgSwitch { key: "windows.edgeHints"; def: true }
+            }
+
+            // 6.38: sticky windows (services/Sticky.qml)
+            SectionTitle { text: "Cửa sổ dính" }
+            SettingRow {
+                icon: "keep"; title: I18n.tr("Cửa sổ dính đi theo workspace")
+                description: I18n.tr("Khi đổi workspace trên một màn, cửa sổ dính của màn đó chuyển theo. Bật/tắt cho một cửa sổ: launcher # rồi Ctrl+S, hoặc phím gắn với qs ipc call sticky toggle")
+                CfgSwitch { key: "sticky.enabled"; def: true }
+            }
+            SettingRow {
+                id: stickyAdd
+                enabled: Sticky.on; opacity: enabled ? 1 : 0.4; icon: "add"; title: I18n.tr("Luôn dính")
+                description: I18n.tr("Chọn app đang mở, hoặc cửa sổ xem video nổi (Picture-in-Picture) của trình duyệt")
+                function add(rule: string): void { Config.set("sticky.apps", St.clean(Sticky.ruleList.concat([rule]))); }
+                Chip {
+                    text: I18n.tr("Video nổi (PiP)"); icon: "picture_in_picture"
+                    visible: Sticky.ruleList.indexOf("title:Picture-in-Picture") < 0
+                    onClicked: stickyAdd.add("title:Picture-in-Picture")
+                }
+            }
+            Flow {
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding.extraLarge
+                spacing: Theme.spacing.small
+                visible: Sticky.on
+                Repeater {
+                    // the apps of the open windows not yet in the list
+                    model: [...new Set((Niri.windows ?? []).map(w => w.app_id).filter(a => a && Sticky.ruleList.indexOf(a) < 0))].sort()
+                    Chip {
+                        required property string modelData
+                        text: modelData; icon: "add"
+                        onClicked: stickyAdd.add(modelData)
+                    }
+                }
+            }
+            Repeater {
+                model: Sticky.ruleList
+                SettingRow {
+                    id: stickyRule
+                    required property string modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    enabled: Sticky.on; opacity: enabled ? 1 : 0.4
+                    readonly property var rule: St.describe(modelData)
+                    icon: rule.byTitle ? "title" : "apps"
+                    title: rule.byTitle ? I18n.tr("Tiêu đề có \"%1\"").arg(rule.text) : rule.text
+                    IconButton { icon: "close"; padding: 4; onClicked: Config.set("sticky.apps", L.togglePin(Sticky.ruleList, stickyRule.modelData)) }
+                }
             }
 
             SectionTitle { text: "Viền" }

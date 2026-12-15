@@ -133,6 +133,8 @@ test("windowKey: Delete closes only with the cursor at the end; Ctrl+F floats; C
     assert.deepEqual(L.windowKey("Delete", false, true), { act: "close", n: 0 });
     assert.equal(L.windowKey("Delete", false, false), null, "a letter after the cursor: deleted, no window closed");
     assert.deepEqual(L.windowKey("F", true, false), { act: "float", n: 0 });
+    assert.deepEqual(L.windowKey("S", true, false), { act: "sticky", n: 0 }, "6.38: Ctrl+S pins the window to every workspace");
+    assert.equal(L.windowKey("S", false, true), null);
     assert.equal(L.windowKey("F", false, true), null);
     assert.deepEqual(L.windowKey("3", true, false), { act: "ws", n: 3 });
     assert.equal(L.windowKey("0", true, true), null);

@@ -139,12 +139,12 @@ DrawerWindow {
         if (mode === "commands")
             return Fz.rank(term, commands, c => [c.title, c.subtitle], () => 0);
         if (mode === "windows") {
-            // N1: ws:N / app:x filter; Delete closes, Ctrl+F floats, Ctrl+1…9 moves the selected window;
+            // N1: ws:N / app:x filter; Delete closes, Ctrl+F floats, Ctrl+S makes it sticky (6.38), Ctrl+1…9 moves the selected window;
             // with a filter, a first row closes every window it matches (Enter twice)
             const q = L.windowQuery(term);
             const list = L.filterWindows(Niri.windows, Niri.workspaces, q);
             const rows = Fz.rank(q.text, list, w => [w.title ?? "", w.app_id ?? ""], () => 0).slice(0, 50).map(w => ({
-                title: w.title || w.app_id, subtitle: (w.app_id ?? "") + "  ·  workspace " + (Niri.workspaces.find(x => x.id === w.workspace_id)?.idx ?? "?"),
+                title: w.title || w.app_id, subtitle: (w.app_id ?? "") + "  ·  workspace " + (Niri.workspaces.find(x => x.id === w.workspace_id)?.idx ?? "?") + (Sticky.has(w) ? "  ·  " + I18n.tr("dính") : ""),
                 appIcon: Apps.lookup(w.app_id ?? "")?.icon ?? w.app_id, windowId: w.id, run: () => Niri.focusWindow(w.id) }));
             if ((q.ws || q.app) && rows.length > 1) {
                 const ids = rows.map(r => r.windowId);
@@ -241,11 +241,12 @@ DrawerWindow {
     property bool closeAllArmed: false   // the "close every filtered window" row asks for a second Enter
     // a key of "#" mode → lib/launcher.js windowKey (Delete closes only with the cursor at the end)
     function windowKeyOf(key: int, ctrl: bool): var {
-        const name = key === Qt.Key_Delete ? "Delete" : key === Qt.Key_F ? "F" : (key >= Qt.Key_1 && key <= Qt.Key_9 ? String(key - Qt.Key_0) : "");
+        const name = key === Qt.Key_Delete ? "Delete" : key === Qt.Key_F ? "F" : key === Qt.Key_S ? "S" : (key >= Qt.Key_1 && key <= Qt.Key_9 ? String(key - Qt.Key_0) : "");
         return L.windowKey(name, ctrl, search.field.cursorPosition === search.text.length);
     }
     function windowAct(kind: string, n: int): void {
         const id = results[sel]?.windowId;
+        if (kind === "sticky") { if (id !== undefined) Sticky.toggle(id); return; }
         const argv = id === undefined ? null : L.windowArgv(kind, id, n);
         if (argv) Niri.action(...argv);
     }
