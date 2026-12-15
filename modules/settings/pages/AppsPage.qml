@@ -21,6 +21,30 @@ ColumnLayout {
         icon: "terminal"; title: "Terminal"; description: I18n.tr("Dùng cho mọi lệnh mở terminal của shell, kể cả launcher")
         TextBox { boxWidth: 200; text: Config.terminal(); onCommitted: t => Config.set("general.terminal", t.trim() || "kitty") }
     }
+    // 6.25: drop-down terminal (kitty quick-access-terminal, services/ScratchTerm.qml)
+    SettingRow {
+        icon: "vertical_align_top"; title: I18n.tr("Terminal thả xuống")
+        description: I18n.tr("kitty 0.42+; bật/tắt: qs -c hoangducdt ipc call scratchterm toggle hoặc góc nóng. Đổi tuỳ chọn: đóng terminal (Ctrl+D) rồi mở lại")
+        Segmented {
+            options: [{ value: "top", label: I18n.tr("Trên") }, { value: "bottom", label: I18n.tr("Dưới") }]
+            value: Config.get("scratchTerminal.edge", "top")
+            onPicked: v => Config.set("scratchTerminal.edge", v)
+        }
+        Chip { text: I18n.tr("Mở thử"); icon: "terminal"; onClicked: ScratchTerm.toggle() }
+    }
+    SettingRow {
+        icon: "height"; title: I18n.tr("Chiều cao terminal thả xuống")
+        CfgSlider { from: 5; to: 60; stepSize: 1; suffix: I18n.tr(" dòng"); key: "scratchTerminal.lines"; def: 25 }
+    }
+    SettingRow {
+        icon: "opacity"; title: I18n.tr("Độ đục terminal thả xuống")
+        CfgSlider { from: 50; to: 100; stepSize: 5; suffix: "%"; key: "scratchTerminal.opacity"; def: 90 }
+    }
+    SettingRow {
+        icon: "visibility_off"; title: I18n.tr("Ẩn khi bấm ra ngoài")
+        description: I18n.tr("Terminal thả xuống tự ẩn khi mất focus")
+        CfgSwitch { key: "scratchTerminal.hideOnFocusLoss"; def: false }
+    }
     DefaultAppRow {
         icon: "public"; apps: page.apps; cat: M.kind("browser").cat; mimes: M.kind("browser").mimes
         title: I18n.tr("Trình duyệt")

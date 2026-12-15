@@ -285,3 +285,4 @@
 - [x] `6.22` Stopwatch with laps (2026-12-15; code + tests; real run on niri not verified) → `docs/6.22-stopwatch.En.md`
 - [x] `6.23` Choose multiple default apps: PDF, music, text editing, custom MIME (2026-12-15; code + tests; real run on niri not verified) → `docs/6.23-default-apps.En.md`
 - [x] `6.24` Remote calendars via `.ics` URL (Google/Outlook/Nextcloud) with periodic sync, per-source colors (2026-12-15; code + tests; real run on niri not verified) → `docs/6.24-remote-calendars.En.md`
+- [x] `6.25` Scratchpad / drop-down terminal (2026-12-15; code + tests; real run on niri not verified) → `docs/6.25-dropdown-terminal.En.md`

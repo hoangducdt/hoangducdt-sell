@@ -164,6 +164,10 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "scratchterm"
+        function toggle(): void { ScratchTerm.toggle(); }
+    }
+    IpcHandler {
         target: "session"
         function toggle(): void { ShellState.toggle("session", ""); }
     }

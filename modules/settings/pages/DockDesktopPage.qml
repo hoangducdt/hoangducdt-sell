@@ -135,8 +135,8 @@ ColumnLayout {
                 SettingRow {
                     id: hcRow
                     required property var modelData
-                    readonly property var acts: ["", "overview", "launcher", "dashboard", "syspanel", "ai", "wallpaper", "session"]
-                    readonly property var labels: [I18n.tr("Không"), I18n.tr("Tổng quan niri"), "Launcher", "Dashboard", I18n.tr("Bảng hệ thống"), "AI", I18n.tr("Hình nền"), I18n.tr("Menu nguồn")]
+                    readonly property var acts: ["", "overview", "launcher", "dashboard", "syspanel", "ai", "wallpaper", "session", "scratch"]
+                    readonly property var labels: [I18n.tr("Không"), I18n.tr("Tổng quan niri"), "Launcher", "Dashboard", I18n.tr("Bảng hệ thống"), "AI", I18n.tr("Hình nền"), I18n.tr("Menu nguồn"), I18n.tr("Terminal thả xuống")]
                     // an edge midpoint is off while the bar or the dock sits on that edge
                     readonly property bool blocked: ["top", "bottom", "left", "right"].includes(modelData.k)
                         && ((Theme.barOn && Theme.barEdge === modelData.k) || (Config.get("dock.enabled", true) && Theme.dockEdge === modelData.k))
@@ -145,7 +145,7 @@ ColumnLayout {
                     icon: modelData.i; title: I18n.tr("Góc nóng: ") + modelData.t
                     description: blocked ? I18n.tr("Không dùng được: bar hoặc dock đang ở cạnh này") : I18n.tr("Đưa chuột vào góc để kích hoạt")
                     ChipPicker {
-                        readonly property var icons: ["block", "grid_view", "search", "dashboard", "tune", "smart_toy", "wallpaper", "power_settings_new"]
+                        readonly property var icons: ["block", "grid_view", "search", "dashboard", "tune", "smart_toy", "wallpaper", "power_settings_new", "terminal"]
                         options: hcRow.acts.map((a, i) => ({ value: a, label: hcRow.labels[i], icon: icons[i] }))
                         value: Config.get("hotCorners." + hcRow.modelData.k, "")
                         onPicked: v => Config.set("hotCorners." + hcRow.modelData.k, v)
