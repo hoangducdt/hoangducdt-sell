@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.42` Generic drawer-style module groups (click or hover to open, open by default)
 - [ ] `6.43` Sparklines (line/bar/gauge) on the bar for CPU/RAM/swap/network/custom
 - [ ] `6.44` Warning/critical thresholds for chips
 - [ ] `6.45` Scroll options for volume/brightness: ceiling >100%, scroll-step, ignored-sinks, reverse direction, show dB, min-brightness

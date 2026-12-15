@@ -4,6 +4,7 @@ import qs.config
 import qs.theme
 import qs.services as Svc
 import qs.components
+import "../../lib/bardrawer.js" as BD
 
 // Three groups (left / center / right) of modules named in bar.modules. On a vertical bar
 // (bar.position left/right) they run top / middle / bottom and each group stacks its modules.
@@ -135,8 +136,8 @@ Item {
                     readonly property bool want: status === Loader.Ready && (item?.shown ?? true)
                     Layout.alignment: Qt.AlignCenter
                     // custom-… : a user's command module (5.43); its id handed over once loaded
-                    sourceComponent: root.registry[modelData] ?? (modelData.startsWith("custom-") ? customC : null)
-                    onLoaded: if (modelData.startsWith("custom-")) item.modId = modelData
+                    sourceComponent: root.registry[modelData] ?? (modelData.startsWith("custom-") ? customC : modelData.startsWith("drawer-") ? drawerC : null)
+                    onLoaded: if (modelData.startsWith("custom-") || modelData.startsWith("drawer-")) item.modId = modelData
                     visible: want
                 }
             }
@@ -215,4 +216,50 @@ Item {
     Component { id: notifsC; NotifBell {} }   // 6.20
     Component { id: trashC; TrashChip {} }    // 6.28
     Component { id: customC; CustomModule {} }
+
+    // 6.42: a drawer — other modules behind a button (barDrawers, lib/bardrawer.js): click (or hover,
+    // when set) to open; it starts open unless told otherwise. The open state lives for this bar only.
+    readonly property var drawers: BD.normalize(Config.get("barDrawers", []))
+    Component {
+        id: drawerC
+        GridLayout {
+            id: dr
+            property string modId: ""
+            readonly property var cfg: root.drawers.find(d => d.id === modId) ?? null
+            readonly property bool shown: cfg !== null && cfg.modules.length > 0
+            property bool open: true
+            property bool hovered: false
+            onCfgChanged: if (cfg && !dr.inited) { dr.open = cfg.open; dr.inited = true; }
+            property bool inited: false
+            readonly property bool showing: open || (cfg?.hover === true && hovered)
+            flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
+            rowSpacing: Theme.spacing.normal
+            columnSpacing: Theme.spacing.normal
+            HoverHandler {
+                enabled: dr.cfg?.hover === true
+                onHoveredChanged: if (hovered) { closeLater.stop(); dr.hovered = true; } else closeLater.restart()
+            }
+            Timer { id: closeLater; interval: Config.get("bar.autoHideDelay", 600); onTriggered: dr.hovered = false }
+            IconButton {
+                icon: dr.showing ? (root.vertical ? "expand_less" : "chevron_left") : (dr.cfg?.icon ?? "more_horiz")
+                tooltip: dr.showing ? Svc.I18n.tr("Thu ngăn kéo") : Svc.I18n.tr("Mở ngăn kéo")
+                fallback: ""
+                type: dr.showing ? "filled" : "tonal"
+                padding: 3
+                iconSize: Theme.barFor(root.screenName).iconSize
+                onClicked: { dr.open = !dr.showing; dr.hovered = false; }
+            }
+            Repeater {
+                model: dr.showing ? (dr.cfg?.modules ?? []) : []
+                Loader {
+                    required property string modelData
+                    readonly property bool want: status === Loader.Ready && (item?.shown ?? true)
+                    Layout.alignment: Qt.AlignCenter
+                    sourceComponent: root.registry[modelData] ?? (modelData.startsWith("custom-") ? customC : null)
+                    onLoaded: if (modelData.startsWith("custom-")) item.modId = modelData
+                    visible: want
+                }
+            }
+        }
+    }
 }

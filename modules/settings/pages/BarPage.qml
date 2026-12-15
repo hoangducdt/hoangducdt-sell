@@ -12,6 +12,7 @@ import "../../../lib/barmods.js" as BM
 import "../../../lib/styles.js" as Styles
 import "../../../lib/sysinfo.js" as Sys
 import "../../../lib/custommods.js" as CM
+import "../../../lib/bardrawer.js" as BD
 
 ColumnLayout {
     id: page
@@ -19,6 +20,15 @@ ColumnLayout {
     // (the battery module only where there is a laptop battery)
     readonly property var available: ["actions", "workspaces", "focus", "taskbar", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon", "notifs", "trash"]
         .concat(Battery.present ? ["battery"] : []).concat(["control", "settings", "power"]).concat(page.custom.map(m => m.id))
+        .filter(m => page.inDrawers.indexOf(m) < 0).concat(page.drawers.map(d => d.id))
+    // 6.42: drawers (lib/bardrawer.js) — placed on the bar like a module, their modules chosen below
+    readonly property var drawers: BD.normalize(Config.get("barDrawers", []))
+    readonly property var inDrawers: BD.used(page.drawers)
+    readonly property var modulePool: page.available.filter(m => !m.startsWith("drawer-")).concat(page.inDrawers)
+    function setDrawers(list: var): void { Config.set("barDrawers", BD.normalize(list)); }
+    function editDrawer(id: string, key: string, value: var): void {
+        page.setDrawers(page.drawers.map(d => d.id === id ? Object.assign({}, d, { [key]: value }) : d));
+    }
     // custom modules (5.43): their own config section, edited below
     readonly property var custom: CM.normalize(Config.get("customModules", []))
     function setCustom(list: var): void { Config.set("customModules", CM.normalize(list)); }
@@ -28,7 +38,8 @@ ColumnLayout {
         l[i][key] = value;
         page.setCustom(l);
     }
-    readonly property var names: page.custom.reduce((o, m) => { o[m.id] = (m.label || I18n.tr("Lệnh")) + " · " + m.icon; return o; }, Object.assign({}, page.baseNames))
+    readonly property var names: page.drawers.reduce((o, d) => { o[d.id] = I18n.tr("Ngăn kéo") + " " + d.id.slice(7) + " · " + d.modules.length; return o; },
+        page.custom.reduce((o, m) => { o[m.id] = (m.label || I18n.tr("Lệnh")) + " · " + m.icon; return o; }, Object.assign({}, page.baseNames)))
     readonly property var baseNames: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), taskbar: I18n.tr("Thanh tác vụ"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn"), notifs: I18n.tr("Chuông thông báo"), trash: I18n.tr("Thùng rác") })
     readonly property var groups: sc.get("modules", ({}))
 
@@ -460,6 +471,88 @@ ColumnLayout {
         text: I18n.tr("Thêm mô-đun")
         icon: "add"
         onClicked: page.setCustom(page.custom.concat([{ id: CM.newId(page.custom), icon: "terminal", label: "", command: "date +%H:%M", click: "", interval: 60, stream: false }]))
+    }
+
+    // 6.42: drawers — a button on the bar with other modules behind it
+    SectionTitle { text: "Ngăn kéo" }
+    StyledText {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        text: I18n.tr("Một nút trên bar giữ các mô-đun khác: bấm (hoặc rê chuột, nếu bật) để mở. Đặt ngăn kéo lên bar ở phần Mô-đun phía trên như mọi mô-đun khác")
+        size: "small"; color: Theme.colors.m3onSurfaceVariant
+    }
+    Repeater {
+        model: page.drawers
+        StyledRect {
+            id: dw
+            required property var modelData
+            property bool picking: false
+            Layout.fillWidth: true
+            implicitHeight: dwCol.implicitHeight + 2 * Theme.padding.normal
+            radius: Theme.rounding.normal
+            color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+            ColumnLayout {
+                id: dwCol
+                anchors.fill: parent
+                anchors.margins: Theme.padding.normal
+                spacing: Theme.spacing.small
+                RowLayout {
+                    Layout.fillWidth: true
+                    IconButton { icon: dw.modelData.icon; type: dw.picking ? "filled" : "tonal"; tooltip: I18n.tr("Chọn icon"); onClicked: dw.picking = !dw.picking }
+                    StyledText { text: page.names[dw.modelData.id] ?? dw.modelData.id; font.weight: Font.DemiBold }
+                    Item { Layout.fillWidth: true }
+                    StyledText { text: I18n.tr("Mở sẵn"); size: "small" }
+                    StyledSwitch { checked: dw.modelData.open; onToggled: page.editDrawer(dw.modelData.id, "open", checked) }
+                    StyledText { text: I18n.tr("Rê chuột để mở"); size: "small" }
+                    StyledSwitch { checked: dw.modelData.hover; onToggled: page.editDrawer(dw.modelData.id, "hover", checked) }
+                    IconButton {
+                        icon: "delete"; tooltip: I18n.tr("Xoá")
+                        onClicked: { const r = BD.remove(page.drawers, page.groups, dw.modelData.id); sc.put("modules", r.groups); page.setDrawers(r.drawers); }
+                    }
+                }
+                Loader {
+                    Layout.fillWidth: true
+                    active: dw.picking
+                    visible: active
+                    sourceComponent: IconPicker { value: dw.modelData.icon; onPicked: n => { page.editDrawer(dw.modelData.id, "icon", n); dw.picking = false; } }
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    // in this drawer: tap to take out (back to the "add" chips)
+                    Repeater {
+                        model: dw.modelData.modules
+                        Chip {
+                            required property string modelData
+                            text: page.names[modelData] ?? modelData
+                            icon: "close"
+                            selected: true
+                            onClicked: page.setDrawers(BD.removeModule(page.drawers, dw.modelData.id, modelData))
+                        }
+                    }
+                    // any other module: tap to move it in (off the bar / out of another drawer)
+                    Repeater {
+                        model: page.modulePool.filter(m => dw.modelData.modules.indexOf(m) < 0)
+                        Chip {
+                            required property string modelData
+                            text: page.names[modelData] ?? modelData
+                            icon: "add"
+                            onClicked: { const r = BD.addModule(page.drawers, page.groups, dw.modelData.id, modelData); sc.put("modules", r.groups); page.setDrawers(r.drawers); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Chip {
+        visible: page.drawers.length < BD.MAX
+        text: I18n.tr("Thêm ngăn kéo")
+        icon: "add"
+        onClicked: {
+            const id = BD.newId(page.drawers);
+            page.setDrawers(page.drawers.concat([{ id, icon: "more_horiz", modules: [], open: true, hover: false }]));
+            page.setGroup("right", (page.groups.right ?? []).concat([id]));
+        }
     }
 
     // 6.19: tray icons — order, which wait behind "…", the ones an app marks passive

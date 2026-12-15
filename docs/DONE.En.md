@@ -99,6 +99,7 @@
 - [x] `6.19.1` Tray: a custom icon per app (split from `6.19`) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.19.1-tray-icons.En.md`
 - [x] `6.21.1` A full-screen break overlay with a countdown (split from `6.21`) (2026-12-16; code + tests; run for real in nested niri, several screens not verified) → `docs/6.21.1-break-overlay.En.md`
 - [x] `6.27.1` VPN: system proxy and per-profile DNS (split from `6.27`) (2026-12-16; code + tests; a real VPN profile not verified) → `docs/6.27.1-vpn-dns-proxy.En.md`
+- [x] `6.42` Generic drawer-style module groups (click or hover to open, open by default) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.42-bar-drawers.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 

@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.42` Nhóm module dạng ngăn kéo tổng quát (bấm hoặc rê để mở, mặc định mở)
 - [ ] `6.43` Đồ thị nhỏ (sparkline line/bar/gauge) trên bar cho CPU/RAM/swap/mạng/tuỳ biến
 - [ ] `6.44` Ngưỡng cảnh báo/nghiêm trọng cho chip
 - [ ] `6.45` Tuỳ chọn cuộn cho âm lượng/độ sáng: trần >100 %, scroll-step, ignored-sinks, đảo chiều, hiện dB, min-brightness
