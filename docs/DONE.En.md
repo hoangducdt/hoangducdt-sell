@@ -105,6 +105,7 @@
 - [x] `6.44` Warning/critical thresholds for chips (2026-12-16; code + tests; run for real in nested niri) → `docs/6.44-chip-thresholds.En.md`
 - [x] `6.45` Scroll options for volume/brightness: ceiling >100%, scroll-step, ignored-sinks, reverse direction, show dB, min-brightness (2026-12-16; code + tests; run for real in nested niri, changing the real volume / brightness not verified) → `docs/6.45-volume-brightness-options.En.md`
 - [x] `6.46` Chip for quick theme/preset/light-dark switch (2026-12-16; code + tests; run for real in nested niri) → `docs/6.46-quick-look-chip.En.md`
+- [x] `6.47` Smart auto-hide bar based on covering windows (2026-12-16; code + tests; run for real in nested niri) → `docs/6.47-smart-bar-autohide.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 

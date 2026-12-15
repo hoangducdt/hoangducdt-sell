@@ -92,6 +92,11 @@ ColumnLayout {
         StyledSwitch { checked: sc.get("autoHide", false); onToggled: sc.put("autoHide", checked) }
     }
     SettingRow {
+        enabled: sc.get("autoHide", false); opacity: enabled ? 1 : 0.4
+        icon: "auto_awesome_motion"; title: I18n.tr("Tự ẩn thông minh"); description: I18n.tr("Hiện khi không có cửa sổ nào che chỗ bar, ẩn khi có (cần bật Tự ẩn)")
+        StyledSwitch { checked: sc.get("smartHide", false); onToggled: sc.put("smartHide", checked) }
+    }
+    SettingRow {
         enabled: sc.get("autoHide", false); opacity: enabled ? 1 : 0.4; icon: "timer"; title: I18n.tr("Ẩn sau khi chuột rời bar")
         ValueSlider { from: 0; to: 3000; stepSize: 100; suffix: " ms"; value: sc.get("autoHideDelay", 600); onMoved: v => sc.put("autoHideDelay", Math.round(v)) }
     }

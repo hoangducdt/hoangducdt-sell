@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.47` Bar tự ẩn thông minh theo cửa sổ che
 - [ ] `6.48` Lịch/task trong launcher: xem sự kiện, tìm theo tên, đánh dấu task xong
 - [ ] `6.49` Launcher: thư mục hay dùng, ổ gắn (`down` → Downloads)
 - [ ] `6.50` OSD thêm: touchpad, power profile, DND, workspace, idle inhibit, airplane
