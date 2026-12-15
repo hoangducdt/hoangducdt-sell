@@ -255,3 +255,7 @@
 - [x] `4.3` Audit trước release — lần 8 (2026-12-15, thay đổi 5.75–5.94 + dot) `NEEDS FIXES` → sửa ở `4.34`, dot `4.34`; LOW còn lại `4.34.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 7 (2026-12-14) `NEEDS FIXES` → sửa ở `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.md`
 - [x] `4.3.1` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`; gồm cả đợt cộng đồng: dot `4.18`–`4.21`, shell `4.24`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
+
+## 5. Tính năng mới từ khảo sát shell Wayland (2026-12-15)
+
+- [x] `6.1` Tự đổi sáng/tối theo giờ hoặc mặt trời mọc/lặn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.1-auto-light-dark.md`

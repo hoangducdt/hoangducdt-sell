@@ -24,6 +24,25 @@ ColumnLayout {
                 icon: "dark_mode"; title: I18n.tr("Sáng / tối")
                 Segmented { options: [{ value: "dark", label: I18n.tr("Tối") }, { value: "light", label: I18n.tr("Sáng") }]; value: Theme.mode; onPicked: v => Config.set("appearance.mode", v) }
             }
+            // 6.1: services/AutoMode.qml switches at the next time; a pick above stays until then
+            SettingRow {
+                icon: "brightness_auto"; title: I18n.tr("Tự đổi sáng / tối")
+                description: AutoMode.nextAt > 0 ? I18n.tr("Lần đổi tới: ") + Qt.formatTime(new Date(AutoMode.nextAt), "HH:mm")
+                    : AutoMode.mode === "sun" && !Weather.city ? I18n.tr("Cần thành phố ở Chung → Thời tiết")
+                    : I18n.tr("Theo giờ, hoặc theo mặt trời mọc / lặn ở thành phố thời tiết")
+                Segmented {
+                    options: [{ value: "off", label: I18n.tr("Tắt") }, { value: "schedule", label: I18n.tr("Theo giờ") }, { value: "sun", label: I18n.tr("Theo mặt trời") }]
+                    value: AutoMode.mode
+                    onPicked: v => Config.set("appearance.auto.mode", v)
+                }
+            }
+            SettingRow {
+                visible: AutoMode.mode === "schedule"
+                icon: "schedule"; title: I18n.tr("Giờ đổi"); description: I18n.tr("Giờ sáng → giờ tối (HH:MM)")
+                TextBox { boxWidth: 90; text: Config.get("appearance.auto.light", "07:00"); onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("appearance.auto.light", t); } }
+                StyledText { text: "→" }
+                TextBox { boxWidth: 90; text: Config.get("appearance.auto.dark", "19:00"); onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("appearance.auto.dark", t); } }
+            }
 
             SectionTitle { text: "Màu sắc" }
             SettingRow {

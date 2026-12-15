@@ -4,6 +4,7 @@ import Quickshell
 import qs.config
 import "../lib/weather.js" as Wx
 import "../lib/period.js" as P
+import "../lib/automode.js" as AM
 
 // Weather from open-meteo for `weather.city` (no automatic location lookup).
 // Fetches only while some view holds it (acquire/release), at most every 30 min.
@@ -45,6 +46,9 @@ Singleton {
         get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=vi&name=" + encodeURIComponent(forCity), forCity, geo => {
             const r = geo?.results?.[0];
             if (!r) { error = I18n.tr("Không tìm thấy “") + forCity + "”"; return; }
+            // the city's coordinates, for light / dark at sunrise / sunset (services/AutoMode.qml)
+            const c = AM.coords(r.latitude, r.longitude);
+            if (c && JSON.stringify(c) !== JSON.stringify(Config.get("weather.coords", null))) Config.set("weather.coords", c);
             get("https://api.open-meteo.com/v1/forecast?latitude=" + r.latitude + "&longitude=" + r.longitude
                 + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day"
                 + "&hourly=temperature_2m,weather_code,precipitation_probability,is_day"

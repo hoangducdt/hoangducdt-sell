@@ -41,7 +41,6 @@
 
 ### Hạng A — nên làm trước (17–22 điểm)
 
-- [ ] `6.1` Tự đổi sáng/tối theo giờ hoặc mặt trời mọc/lặn
 - [ ] `6.2` Caffeine hẹn giờ + tự bật theo app + đếm ngược trên chip
 - [ ] `6.3` Dock/taskbar làm nổi nút khi cửa sổ cần chú ý (urgent) + thông báo "đã sẵn sàng"
 - [ ] `6.4` Chế độ riêng tư: tạm ngưng ghi lịch sử clipboard

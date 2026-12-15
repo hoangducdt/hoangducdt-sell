@@ -255,3 +255,7 @@
 - [x] `4.3` Pre-release audit — round 8 (2026-12-15, changes 5.75–5.94 + dot) `NEEDS FIXES` → fixed in `4.34`, dot `4.34`; remaining LOW `4.34.1` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3` Pre-release audit — round 7 (2026-12-14) `NEEDS FIXES` → fixed in `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3.1` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
+
+## 5. New features from the Wayland shell survey (2026-12-15)
+
+- [x] `6.1` Auto switch light/dark by time or sunrise/sunset (2026-12-15; code + tests; real run on niri not verified) → `docs/6.1-auto-light-dark.En.md`
