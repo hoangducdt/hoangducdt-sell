@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.46` Chip for quick theme/preset/light-dark switch
 - [ ] `6.47` Smart auto-hide bar based on covering windows
 - [ ] `6.48` Calendar/tasks in the launcher: view events, search by name, mark tasks done
 - [ ] `6.49` Launcher: frequent folders, mounted drives (`down` → Downloads)

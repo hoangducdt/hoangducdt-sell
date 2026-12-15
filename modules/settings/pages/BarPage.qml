@@ -14,12 +14,14 @@ import "../../../lib/sysinfo.js" as Sys
 import "../../../lib/custommods.js" as CM
 import "../../../lib/bardrawer.js" as BD
 import "../../../lib/thresholds.js" as Th
+import "../../../lib/quicklook.js" as QL
+import "../../../lib/palette.js" as Pal
 
 ColumnLayout {
     id: page
 
     // (the battery module only where there is a laptop battery)
-    readonly property var available: ["actions", "workspaces", "focus", "taskbar", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon", "notifs", "trash"]
+    readonly property var available: ["actions", "workspaces", "focus", "taskbar", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon", "notifs", "trash", "theme"]
         .concat(Battery.present ? ["battery"] : []).concat(["control", "settings", "power"]).concat(page.custom.map(m => m.id))
         .filter(m => page.inDrawers.indexOf(m) < 0).concat(page.drawers.map(d => d.id))
     // 6.42: drawers (lib/bardrawer.js) — placed on the bar like a module, their modules chosen below
@@ -41,7 +43,7 @@ ColumnLayout {
     }
     readonly property var names: page.drawers.reduce((o, d) => { o[d.id] = I18n.tr("Ngăn kéo") + " " + d.id.slice(7) + " · " + d.modules.length; return o; },
         page.custom.reduce((o, m) => { o[m.id] = (m.label || I18n.tr("Lệnh")) + " · " + m.icon; return o; }, Object.assign({}, page.baseNames)))
-    readonly property var baseNames: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), taskbar: I18n.tr("Thanh tác vụ"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn"), notifs: I18n.tr("Chuông thông báo"), trash: I18n.tr("Thùng rác") })
+    readonly property var baseNames: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), taskbar: I18n.tr("Thanh tác vụ"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn"), notifs: I18n.tr("Chuông thông báo"), trash: I18n.tr("Thùng rác"), theme: I18n.tr("Đổi giao diện nhanh") })
     readonly property var groups: sc.get("modules", ({}))
 
     function setGroup(side: string, list: var): void {
@@ -428,6 +430,52 @@ ColumnLayout {
             radius: Theme.rounding.full
             color: Theme.colors.m3primary
             StyledText { id: gl; anchors.centerIn: parent; text: page.names[page.dragId] ?? page.dragId; size: "small"; font.weight: Font.Bold; color: Theme.colors.m3onPrimary }
+        }
+    }
+
+    // 6.46: what the "theme" chip scrolls through — palettes (with their colours) and saved presets
+    SettingRow {
+        icon: "palette"; title: I18n.tr("Danh sách cuộn của chip đổi giao diện")
+        description: I18n.tr("Bấm để thêm / bỏ; không chọn gì = mọi bảng màu có sẵn")
+        Flow {
+            Layout.preferredWidth: 460
+            spacing: Theme.spacing.small
+            Repeater {
+                model: Pal.presetNames().map(n => "palette:" + n).concat(Presets.list.map(p => "preset:" + String(p.file).split("/").pop()))
+                // a palette: a little card in its own colours; a saved preset: a chip
+                StyledRect {
+                    id: lk
+                    required property string modelData
+                    readonly property var pk: Config.get("bar.theme.items", [])
+                    readonly property bool on: pk.indexOf(modelData) >= 0
+                    readonly property bool isPal: modelData.startsWith("palette:")
+                    readonly property string pid: modelData.slice(modelData.indexOf(":") + 1)
+                    readonly property var sw: isPal ? Pal.presetSwatch(pid, Theme.mode, Theme.userThemes) : []
+                    implicitWidth: lkRow.implicitWidth + Theme.padding.large * 2
+                    implicitHeight: 34
+                    radius: Theme.rounding.full
+                    color: isPal ? sw[0] : (on ? Theme.tint(Theme.colors.m3secondaryContainer) : "transparent")
+                    border.width: on ? 2 : 1
+                    border.color: on ? Theme.colors.m3primary : Theme.colors.m3outlineVariant
+                    RowLayout {
+                        id: lkRow
+                        anchors.centerIn: parent
+                        spacing: Theme.spacing.small
+                        MaterialIcon { visible: lk.on; icon: "check"; font.pixelSize: Theme.fontSize.normal; color: lk.isPal ? lk.sw[2] : Theme.colors.m3onSecondaryContainer }
+                        MaterialIcon { visible: !lk.isPal; icon: "bookmark"; font.pixelSize: Theme.fontSize.normal; color: Theme.colors.m3onSurfaceVariant }
+                        Repeater {
+                            model: lk.isPal ? lk.sw.slice(2, 5) : []
+                            Rectangle { required property string modelData; implicitWidth: 10; implicitHeight: 10; radius: 5; color: modelData }
+                        }
+                        StyledText {
+                            text: lk.isPal ? Pal.presetLabel(lk.pid, Theme.userThemes) : (Presets.list.find(p => String(p.file).split("/").pop() === lk.pid)?.name ?? lk.pid)
+                            color: lk.isPal ? lk.sw[1] : Theme.colors.m3onSurface
+                            size: "small"
+                        }
+                    }
+                    StateLayer { onActivated: Config.set("bar.theme.items", lk.on ? lk.pk.filter(x => x !== lk.modelData) : lk.pk.concat([lk.modelData])) }
+                }
+            }
         }
     }
 

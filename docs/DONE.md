@@ -104,6 +104,7 @@
 - [x] `6.43.1` Đồ thị nhỏ cho mô-đun tuỳ biến (theo `percentage` lệnh in ra; tách từ `6.43`) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.43.1-custom-module-graphs.md`
 - [x] `6.44` Ngưỡng cảnh báo/nghiêm trọng cho chip (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.44-chip-thresholds.md`
 - [x] `6.45` Tuỳ chọn cuộn cho âm lượng/độ sáng: trần >100 %, scroll-step, ignored-sinks, đảo chiều, hiện dB, min-brightness (2026-12-16; mã + test; chạy thật trong niri lồng, đổi âm lượng / độ sáng thật chưa kiểm chứng) → `docs/6.45-volume-brightness-options.md`
+- [x] `6.46` Chip chuyển theme/preset/sáng-tối nhanh (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.46-quick-look-chip.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 

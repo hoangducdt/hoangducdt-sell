@@ -23,7 +23,7 @@ Item {
 
     readonly property var registry: ({
         actions: actionsC, workspaces: workspacesC, focus: focusC, taskbar: taskbarC, clock: clockC, visualiser: visualiserC, media: mediaC, tray: trayC,
-        network: networkC, bluetooth: bluetoothC, volume: volumeC, keyboard: keyboardC, record: recordC, weather: weatherC, sysmon: sysmonC, battery: batteryC, settings: settingsC, control: controlC, power: powerC, notifs: notifsC, trash: trashC
+        network: networkC, bluetooth: bluetoothC, volume: volumeC, keyboard: keyboardC, record: recordC, weather: weatherC, sysmon: sysmonC, battery: batteryC, settings: settingsC, control: controlC, power: powerC, notifs: notifsC, trash: trashC, theme: themeC
     })
 
     // Continuous background when pills are not separate (flat style)
@@ -193,6 +193,7 @@ Item {
     Component { id: settingsC; SettingsButton {} }
     Component { id: controlC; ControlButton {} }
     Component { id: keyboardC; KeyboardLayout {} }
+    Component { id: themeC; LookChip {} }
     Component { id: weatherC; BarWeather {} }
     Component { id: sysmonC; BarSysmon { screenName: root.screenName } }
     Component { id: batteryC; Battery {} }
