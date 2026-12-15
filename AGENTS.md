@@ -1,6 +1,6 @@
 # Hoàng Đức Sell — rule chung cho agent
 
-Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++; `quickshell-git` được hỗ trợ khi nhánh chính còn cùng API — chỗ khác nhau bọc bằng `//@ if hasVersion(…)`: `docs/5.51-quickshell-compat.md`) cho niri 26.04 + kitty, CachyOS. Repo song song: `../hoangducdt-dot` (dotfiles + bộ cài; clone shell từ GitHub, nên bản cài sạch chỉ có những gì đã push). Trả lời theo mục **Ngôn ngữ** ngay dưới.
+Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++; `quickshell-git` được hỗ trợ khi nhánh chính còn cùng API — chỗ khác nhau bọc bằng `//@ if hasVersion(…)`: `docs/5.51-quickshell-compat.md`) cho niri 26.04 + kitty, CachyOS. Repo độc lập: phát triển, test, CI không cần `hoangducdt-dot`. Bộ cài `hoangducdt-dot` chỉ là một nơi dùng shell (clone từ GitHub, nên bản cài sạch chỉ có những gì đã push): giữ tương thích phần nó dùng (`scripts/install.sh`, tệp trong `~/.local/state/hoangducdt-dot/`); phía dot tự kiểm phần đó. Trả lời theo mục **Ngôn ngữ** ngay dưới.
 
 ## Ngôn ngữ (Việt · Anh · Trung)
 
@@ -10,7 +10,7 @@ Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++; `quickshell-
 
 ## Công cụ (Claude Code · Codex · Antigravity)
 
-Tệp này là nguồn duy nhất của rule dự án, dùng chung cho mọi agent: Codex và Antigravity tự nạp `AGENTS.md`; Claude Code nạp qua `CLAUDE.md` (`@AGENTS.md`). Sửa rule ở đây, không chép sang `CLAUDE.md`. Giữ tệp **< 24 000 byte** (Antigravity cắt phần thừa; test `tests/agents-md.test.js`); phần "Ngôn ngữ", "Công cụ" và "Quy tắc chung" giống hệt ở hai repo.
+Tệp này là nguồn duy nhất của rule dự án, dùng chung cho mọi agent: Codex và Antigravity tự nạp `AGENTS.md`; Claude Code nạp qua `CLAUDE.md` (`@AGENTS.md`). Sửa rule ở đây, không chép sang `CLAUDE.md`. Giữ tệp **< 24 000 byte** (Antigravity cắt phần thừa; test `tests/agents-md.test.js`). Mỗi repo tự giữ rule và công cụ phát triển của mình (git-guard, test, bảng kiểm audit…), được phép khác repo kia: sửa repo này không bắt sửa repo kia.
 
 | Việc | Claude Code | Codex | Antigravity |
 | --- | --- | --- | --- |
@@ -87,7 +87,7 @@ Sau mỗi đợt tính năng lớn và trước mỗi lần release: **5 sub-age
 
 ## Riêng dự án: quy tắc
 
-1. **Audit (F):** audit **cả hai** repo hoangducdt-sell/hoangducdt-dot theo **toàn văn** `docs/4.3-pre-release-audit.md` (giống hệt ở hai repo); chạy thật trên máy có cài: đo ≥ 10 phút, ảnh `grim`; không khởi động lại shell trong lúc audit.
+1. **Audit (F):** audit repo này theo **toàn văn** `docs/4.3-pre-release-audit.md`; chạy thật trên máy có cài: đo ≥ 10 phút, ảnh `grim`; không khởi động lại shell trong lúc audit.
 2. **File của người dùng** (nhiều cái là symlink vào `~/dotfiles`): chỉ ghi qua `scripts/niri-cfg-write.sh` (niri, kiểm tra trên bản sao trước khi ghi) và `scripts/app-cfg-write.sh` (Claude/starship/fish/kitty); template màu của người dùng qua `scripts/template-write.sh` (chỉ trong `$HOME`); cả ba sao lưu vào `~/.local/state/hoangducdt/*-backups`. Test dùng cây thư mục cô lập (`cp -rL`), không bao giờ đụng cấu hình thật.
 3. Giao diện lấy giá trị từ `Theme` (`qs.theme`), cấu hình qua `Config.get/set` (`qs.config`), chuỗi hiển thị qua `I18n.tr("…tiếng Việt…")` (`qs.services`) + bản en/zh trong `lib/i18n.js` (test báo nếu thiếu). Chọn kiểu/giá trị bằng ô xem trước trực quan, không dùng danh sách thả xuống.
 4. Quickshell 0.3.2: inline `component X:` không dùng được (gốc PanelWindow, và cả file component thường — báo "X is not a type") → tách file riêng; `Repeater` trong Singleton không tạo gì → dùng `Instantiator`; `set`/`unset` không đặt được làm tên signal; tên hàm IPC không được trùng lệnh con của `qs ipc` (vd `show`).

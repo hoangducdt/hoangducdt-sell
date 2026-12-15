@@ -4,7 +4,6 @@
 // A hand-made list (tests/c6-hashes.txt, the private pattern file) only ever covered the one machine of the
 // one person who made it; both stay, for what a machine cannot read about itself.
 //   node scripts/c6-local.js            prints what was found (kind and file — never the value)
-// The same file lives in hoangducdt-sell and hoangducdt-dot.
 "use strict";
 const fs = require("node:fs");
 const os = require("node:os");

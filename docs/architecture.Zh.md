@@ -7,7 +7,7 @@
 # 架构 — Hoàng Đức Sell
 
 查找文件的地图：先查这些图，只打开需要的目录/文件（不要扫描整个仓库）。
-平行仓库：`../hoangducdt-dot`（安装器 + dotfiles，通过模块 `20-sell.sh` 安装本 shell）。
+使用方：`hoangducdt-dot` 安装器（模块 `20-sell.sh`）。本仓库不依赖它：开发、测试、CI 独立运行。
 
 ## 图 1 — 结构与主要模块
 

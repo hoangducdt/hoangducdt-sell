@@ -19,7 +19,6 @@
 //                                        (audit 4 R2#2); it also refuses switching them off.
 // Allowing the placeholder (only after the person says so, and run by the person — PreToolUse
 // refuses Claude setting it): git config gitguard.allowClaudeAuthor true
-// The same file lives in hoangducdt-sell and hoangducdt-dot.
 "use strict";
 const { execFileSync } = require("node:child_process");
 
@@ -376,7 +375,7 @@ function hooksTouched(cmd) {
             const args = w.slice(1), t = args.findIndex(a => a === "-t" || a === "--target-directory");
             const dest = t >= 0 ? args[t + 1] || "" : (args.filter(a => !a.startsWith("-")).pop() || "");
             const eqT = args.map(a => /^--target-directory=(.+)$/.exec(a)).find(Boolean);
-            // (one hook / guard copied over its twin of the other repo — the two kept the same — is fine)
+            // (a hook / guard copied from another hook / guard file — e.g. the other repo's — is fine)
             const srcs = args.filter((a, i) => !a.startsWith("-") && a !== dest && args[i - 1] !== "-t");
             const sync = srcs.length && srcs.every(a => hit(a));
             for (const x of [dest, eqT ? eqT[1] : ""]) if (x && !sync && (hit(x) || hit(x.replace(/\/+$/, "") + "/x"))) return x;

@@ -7,7 +7,7 @@
 # Kiến trúc — Hoàng Đức Sell
 
 Bản đồ để tìm file: tra sơ đồ này trước, chỉ mở đúng thư mục/file cần thiết (không quét cả repo).
-Repo song song: `../hoangducdt-dot` (bộ cài + dotfiles, cài shell này qua module `20-sell.sh`).
+Nơi dùng shell: bộ cài `hoangducdt-dot` (module `20-sell.sh`). Repo này không phụ thuộc nó: phát triển, test, CI chạy riêng.
 
 ## Sơ đồ 1 — Cấu trúc & module chính
 

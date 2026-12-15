@@ -7,7 +7,7 @@
 # Architecture — Hoàng Đức Sell
 
 A map for finding files: consult these diagrams first, open only the directory/file you need (do not scan the whole repo).
-Parallel repo: `../hoangducdt-dot` (installer + dotfiles, installs this shell via module `20-sell.sh`).
+Used by: the `hoangducdt-dot` installer (module `20-sell.sh`). This repo does not depend on it: development, tests and CI run on their own.
 
 ## Diagram 1 — Structure & main modules
 
