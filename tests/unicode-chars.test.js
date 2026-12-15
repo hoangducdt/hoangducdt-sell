@@ -16,8 +16,9 @@ test("gen-unicode parse: only the groups' ranges, names lower-case, controls / u
 
 test("unicode.json: the committed data — each group well filled, searchable with the emoji", () => {
     const file = path.join(__dirname, "../assets/data/unicode.json");
-    assert.ok(fs.statSync(file).size < 160000);
-    const list = JSON.parse(fs.readFileSync(file, "utf8"));
+    const raw = fs.readFileSync(file);   // (read once: size and content from the same read)
+    assert.ok(raw.length < 160000);
+    const list = JSON.parse(raw.toString("utf8"));
     for (const id of ["arrows", "math", "greek", "chars"]) assert.ok(E.pick(list, "", id, []).length >= 48, id);
     assert.ok(E.pick(list, "rightwards arrow", "", []).some(e => e[0] === "→"));
     assert.ok(E.pick(list, "infinity", "", []).some(e => e[0] === "∞"));
