@@ -292,3 +292,4 @@
 - [x] `6.29` KDE Connect / GSConnect: trạng thái điện thoại, pin, danh sách thiết bị ghép đôi (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.29-kdeconnect.md`
 - [x] `6.30` Menu Trợ năng nhanh gộp + chữ lớn toàn hệ thống (text scaling GTK/Qt) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.30-quick-a11y.md`
 - [x] `6.31` Mô-đun tuỳ biến trả JSON {text, alt, tooltip, class, percentage} (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.31-custom-json.md`
+- [x] `6.32` Lưu/khôi phục phiên: cửa sổ + workspace + lệnh mở (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.32-window-session.md`

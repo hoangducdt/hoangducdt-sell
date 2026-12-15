@@ -179,6 +179,25 @@ ColumnLayout {
         }
     }
 
+    // 6.32: save / bring back the open windows (services/WinSession.qml)
+    SectionTitle { text: "Phiên làm việc" }
+    SettingRow {
+        icon: "save"; title: I18n.tr("Cửa sổ đang mở")
+        description: WinSession.saved ? I18n.tr("Đã lưu %1 cửa sổ lúc %2").arg(WinSession.saved.windows.length).arg(Qt.formatDateTime(new Date(WinSession.saved.at), "dd/MM hh:mm")) : I18n.tr("Chưa lưu")
+        Chip { text: I18n.tr("Lưu"); icon: "save"; onClicked: WinSession.save() }
+        Chip { text: I18n.tr("Khôi phục"); icon: "restore"; enabled: WinSession.saved !== null; onClicked: WinSession.restore() }
+    }
+    SettingRow {
+        icon: "power_settings_new"; title: I18n.tr("Tự lưu khi tắt máy hoặc đăng xuất")
+        description: I18n.tr("Khi dùng menu nguồn của shell")
+        CfgSwitch { key: "winSession.autoSave"; def: false }
+    }
+    SettingRow {
+        icon: "restart_alt"; title: I18n.tr("Tự mở lại lúc đăng nhập")
+        description: I18n.tr("Mở lại ứng dụng đã lưu và đưa về đúng màn hình, workspace")
+        CfgSwitch { key: "winSession.autoRestore"; def: false }
+    }
+
     // 6.28: the home trash (services/Trash.qml, lib/trash.js)
     SectionTitle { text: "Thùng rác" }
     SettingRow {

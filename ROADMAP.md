@@ -48,7 +48,6 @@
 - [ ] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`)
 - [ ] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`)
 - [ ] `6.27.1` VPN: proxy hệ thống và DNS riêng cho từng hồ sơ (tách từ `6.27`)
-- [ ] `6.32` Lưu/khôi phục phiên: cửa sổ + workspace + lệnh mở
 - [ ] `6.33` Cập nhật hệ thống chạy ngay trong shell (log trực tiếp) + quản lý phần mềm đã cài/Flatpak
 - [ ] `6.34` Tìm ký tự Unicode/ký hiệu/mũi tên/toán theo tên
 - [ ] `6.35` Todo có hạn ("in 5d at 15:00 > task") + đánh dấu ưu tiên + nhắc

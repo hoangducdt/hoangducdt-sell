@@ -32,6 +32,9 @@ Singleton {
     function run(id: string): void {
         if (id === "lock") { ShellState.lock(); return; }   // our own lock screen (modules/lock)
         const a = actions.find(x => x.id === id) ?? extra.find(x => x.id === id);
-        if (a) Quickshell.execDetached(a.cmd);
+        if (!a) return;
+        // 6.32: the open windows saved first (winSession.autoSave), the action run once written
+        if (WinSession.autoSave && ["poweroff", "reboot", "logout"].indexOf(a.id) >= 0) WinSession.saveThen(a.cmd);
+        else Quickshell.execDetached(a.cmd);
     }
 }

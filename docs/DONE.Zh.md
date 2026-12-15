@@ -292,3 +292,4 @@
 - [x] `6.29` KDE Connect / GSConnect：手机状态、电量、已配对设备列表 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.29-kdeconnect.Zh.md`
 - [x] `6.30` 合并的快捷无障碍菜单 + 全系统大字体（GTK/Qt 文字缩放） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.30-quick-a11y.Zh.md`
 - [x] `6.31` 返回 JSON {text, alt, tooltip, class, percentage} 的自定义模块 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.31-custom-json.Zh.md`
+- [x] `6.32` 保存/恢复会话：窗口 + 工作区 + 启动命令 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.32-window-session.Zh.md`

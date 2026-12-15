@@ -292,3 +292,4 @@
 - [x] `6.29` KDE Connect / GSConnect: phone status, battery, paired device list (2026-12-15; code + tests; real run on niri not verified) → `docs/6.29-kdeconnect.En.md`
 - [x] `6.30` Combined quick Accessibility menu + system-wide large text (GTK/Qt text scaling) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.30-quick-a11y.En.md`
 - [x] `6.31` Custom modules returning JSON {text, alt, tooltip, class, percentage} (2026-12-15; code + tests; real run on niri not verified) → `docs/6.31-custom-json.En.md`
+- [x] `6.32` Save/restore session: windows + workspaces + launch commands (2026-12-15; code + tests; real run on niri not verified) → `docs/6.32-window-session.En.md`
