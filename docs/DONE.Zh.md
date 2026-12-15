@@ -291,3 +291,4 @@
 - [x] `6.28` 回收站：项目数、打开、清空、还原、N 天后自动清空 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.28-trash.Zh.md`
 - [x] `6.29` KDE Connect / GSConnect：手机状态、电量、已配对设备列表 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.29-kdeconnect.Zh.md`
 - [x] `6.30` 合并的快捷无障碍菜单 + 全系统大字体（GTK/Qt 文字缩放） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.30-quick-a11y.Zh.md`
+- [x] `6.31` 返回 JSON {text, alt, tooltip, class, percentage} 的自定义模块 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.31-custom-json.Zh.md`

@@ -389,6 +389,12 @@ ColumnLayout {
         text: I18n.tr("Một icon và dòng đầu lệnh in ra. Lệnh chạy lúc mở shell và sau mỗi lần bấm; chỉ chạy định kỳ khi bạn đặt chu kỳ; tối đa 10 giây mỗi lần. Không bao giờ nằm trong cấu hình đã lưu (preset)")
         size: "small"; color: Theme.colors.m3onSurfaceVariant
     }
+    StyledText {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        text: I18n.tr("Lệnh cũng có thể in JSON một dòng: {\"text\", \"tooltip\", \"alt\" (tên icon), \"class\" (warning / critical = tô nổi), \"percentage\" (vạch dưới chip)}")
+        size: "small"; color: Theme.colors.m3onSurfaceVariant
+    }
     Repeater {
         model: page.custom
         StyledRect {

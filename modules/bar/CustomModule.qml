@@ -8,17 +8,20 @@ import "../../lib/custommods.js" as CM
 import "../../lib/proc.js" as Proc
 
 // A custom bar module (5.43, Settings → Bar → Custom modules): an icon + the first line its command
-// prints. Runs at start and after a click; every `interval` s only when one is set (≥ 5 s); a stream
-// command keeps running and each new line is the text. One run at a time, ended after 10 s.
+// prints — or, a JSON object (6.31, lib/custommods.js parseOutput): text, tooltip, alt (icon), class
+// (warning / critical → highlighted), percentage (a bar under the chip). Runs at start and after a
+// click; every `interval` s only when one is set (≥ 5 s); a stream command keeps running and each new line is the text. One run at a time, ended after 10 s.
 BarChip {
     id: chip
     property string modId: ""
     readonly property var mod: CM.normalize(Config.get("customModules", [])).find(m => m.id === chip.modId) ?? null
     readonly property bool shown: mod !== null
     visible: shown
-    icon: mod?.icon ?? "terminal"
+    icon: res.icon || (mod?.icon ?? "terminal")
     text: (mod?.label ? mod.label + (out ? " " : "") : "") + out
-    property string out: ""
+    active: res.urgent
+    property var res: CM.parseOutput("", 60)
+    readonly property string out: res.text
 
     function refresh(): void {
         if (!mod || mod.stream) return;
@@ -34,7 +37,7 @@ BarChip {
     // a changed command / interval / mode: run again with it
     readonly property string key: mod ? JSON.stringify([mod.command, mod.interval, mod.stream]) : ""
     onKeyChanged: {
-        out = "";
+        res = CM.parseOutput("", 60);
         if (streamer.running) streamer.signal(15);          // (its exit starts the new one 10 s later)
         else if (mod?.stream) Qt.callLater(() => { if (chip.mod?.stream && !streamer.running) streamer.running = true; });
         if (mod && !mod.stream) Qt.callLater(refresh);
@@ -42,7 +45,7 @@ BarChip {
 
     Process {
         id: runner
-        stdout: StdioCollector { onStreamFinished: chip.out = CM.outputText(text, 60) }
+        stdout: StdioCollector { onStreamFinished: chip.res = CM.parseOutput(text, 60) }
     }
     Timer {
         running: !!chip.mod && !chip.mod.stream && chip.mod.interval > 0
@@ -54,8 +57,20 @@ BarChip {
     Process {
         id: streamer
         command: chip.mod ? Proc.guarded(CM.runArgv(chip.mod.command, 0)) : []
-        stdout: SplitParser { onRead: line => { const t = CM.outputText(line, 60); if (t) chip.out = t; } }
+        stdout: SplitParser { onRead: line => { const r = CM.parseOutput(line, 60); if (r.text || r.icon || r.percentage >= 0) chip.res = r; } }
         onExited: if (chip.mod?.stream) streamRetry.restart()
     }
     Timer { id: streamRetry; interval: 10000; onTriggered: if (chip.mod?.stream && !streamer.running) streamer.running = true }
+
+    // 6.31: percentage → a thin bar along the bottom; tooltip from the JSON
+    Rectangle {
+        visible: chip.res.percentage >= 0
+        anchors.left: parent.left; anchors.bottom: parent.bottom
+        anchors.leftMargin: chip.radius / 2; anchors.bottomMargin: 2
+        height: 2; radius: 1
+        width: Math.max(0, (parent.width - chip.radius) * chip.res.percentage / 100)
+        color: chip.active ? chip.foreground : Theme.colors.m3primary
+    }
+    HoverHandler { id: hover }
+    Tooltip { target: chip; hovered: hover.hovered && chip.res.tooltip !== ""; text: chip.res.tooltip }
 }
