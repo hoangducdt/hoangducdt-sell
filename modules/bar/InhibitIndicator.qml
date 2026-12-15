@@ -14,6 +14,8 @@ BarChip {
     color: Theme.colors.m3tertiary
     text: Inhibitors.list.length > 1 ? String(Inhibitors.list.length) : ""
     onClicked: ShellState.openSyspanel("main")
+    Component.onCompleted: Inhibitors.users++
+    Component.onDestruction: Inhibitors.users--
     HoverHandler { id: hover }
     Tooltip {
         target: chip
