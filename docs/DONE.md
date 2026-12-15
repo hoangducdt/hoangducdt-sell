@@ -106,6 +106,7 @@
 - [x] `6.45` Tuỳ chọn cuộn cho âm lượng/độ sáng: trần >100 %, scroll-step, ignored-sinks, đảo chiều, hiện dB, min-brightness (2026-12-16; mã + test; chạy thật trong niri lồng, đổi âm lượng / độ sáng thật chưa kiểm chứng) → `docs/6.45-volume-brightness-options.md`
 - [x] `6.46` Chip chuyển theme/preset/sáng-tối nhanh (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.46-quick-look-chip.md`
 - [x] `6.47` Bar tự ẩn thông minh theo cửa sổ che (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.47-smart-bar-autohide.md`
+- [x] `6.48` Lịch/task trong launcher: xem sự kiện, tìm theo tên, đánh dấu task xong (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.48-launcher-agenda.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 

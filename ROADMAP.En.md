@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.48` Calendar/tasks in the launcher: view events, search by name, mark tasks done
 - [ ] `6.49` Launcher: frequent folders, mounted drives (`down` → Downloads)
 - [ ] `6.50` More OSDs: touchpad, power profile, DND, workspace, idle inhibit, airplane
 - [ ] `6.51` Type-aware preview (link, color, syntax-highlighted code, file) + pattern actions (URL → QR, phone number → send)

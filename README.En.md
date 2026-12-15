@@ -186,7 +186,7 @@ which were skipped and why.
 
 | Key | Action |
 | --- | --- |
-| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard, `:` emoji, `*` recent files, `@` find files, `#` open windows, `~` wallpapers, `?` web search, `!` quick translate) |
+| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard, `:` emoji, `*` recent files, `@` find files, `#` open windows, `~` wallpapers, `?` web search, `!` quick translate, `+` install packages, `%` calendar & tasks) |
 | Mod+V | Clipboard history |
 | Mod+S | System panel (sound, network…) |
 | Mod+D | Dashboard |

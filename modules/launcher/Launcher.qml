@@ -18,6 +18,8 @@ import "../../lib/binds.js" as Binds
 import "../../lib/kdl.js" as Kdl
 import "../../lib/settingsindex.js" as SI
 import "../../lib/proc.js" as Proc
+import "../../lib/agenda.js" as Ag
+import "../../lib/todos.js" as Td
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
 // ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
@@ -218,6 +220,24 @@ DrawerWindow {
                     else if (p.src !== "aur") { ShellState.settingsPage = "Hệ thống › Cập nhật hệ thống"; ShellState.settingsOpen = true; }
                 } }));
         }
+        if (mode === "agenda") {
+            // 6.48: open tasks of the notes, then the coming events (30 days; a year while searching)
+            const now = Date.now();
+            const its = Ag.items(Notes.text, Events.between(now - 86400000, now + (term.trim() ? 365 : 30) * 86400000), term, now, Td);
+            const hits = Fz.rank(term, its, x => [Ag.hay(x)], () => 0, true).slice(0, 60);   // (keepOrder: tasks, then events by time)
+            if (!hits.length)
+                return [{ title: its.length ? I18n.tr("Không có kết quả") : I18n.tr("Không có việc cần làm hay sự kiện nào sắp tới"),
+                          subtitle: I18n.tr("Việc cần làm: dòng “- [ ] …” trong ghi chú nhanh · lịch: Cài đặt → Ngày giờ & khởi động"), icon: "event_busy", keep: true, run: () => {} }];
+            return hits.map(x => x.kind === "task" ? {
+                title: x.title, icon: x.done ? "check_box" : "check_box_outline_blank", keep: true,
+                subtitle: (x.due ? (Td.dueLabel(x.due, x.allDay, now).overdue ? I18n.tr("Quá hạn ") : "") + Td.dueLabel(x.due, x.allDay, now).text + "  ·  " : "") + (x.done ? I18n.tr("Enter: bỏ đánh dấu xong") : I18n.tr("Enter: đánh dấu xong")),
+                run: () => Notes.set(Td.toggle(Notes.text, x.line))
+            } : {
+                title: x.title, icon: x.link ? "video_call" : "event", keep: !x.link,
+                subtitle: Ag.when(x, now) + (x.location ? "  ·  " + x.location : "") + (x.link ? "  ·  " + I18n.tr("Enter: mở link họp") : ""),
+                run: () => { if (/^https?:\/\//i.test(x.link)) Qt.openUrlExternally(x.link); }
+            });
+        }
         if (mode === "emoji") {
             Emoji.ensure();
             return Em.pick(Emoji.list, term, emojiGroup, Emoji.recent).map(e => ({ title: gridMode ? e[1] : e[0] + "   " + e[1], subtitle: I18n.tr("Enter để copy"), icon: "mood", emoji: e[0], run: () => Emoji.copy(e[0]) }));
@@ -328,6 +348,7 @@ DrawerWindow {
     onModeChanged: {
         if (mode === "clipboard") Clipboard.refresh();
         else if (mode === "files") RecentFiles.ensure();
+        else if (mode === "agenda") Events.ensure();
         else if (mode === "emoji") emojiGroup = Em.tabs(Emoji.recent)[0].id;
     }
     Binding { target: Clipboard; property: "viewing"; value: win.open && win.mode === "clipboard" }
