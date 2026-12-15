@@ -35,19 +35,9 @@
 
 - *（无进行中的工作——已完成：`docs/DONE.md`；tag `v1.0.0` + Release + Discussions：`../hoangducdt-dot/docs/5.9-community-release.Zh.md`）*
 
-## 5. Wayland shell 调研得出的新功能（2026-12-15）
+## 5. 新功能
 
-> 从其他 Wayland shell 具备而本 shell 缺少的 230 项功能中选出 136 项；5 位独立评审（用户体验 · 架构 · 性能 · 安全 · 产品）各打 0–5 分，总分最高 25。从 A 级往下做，同级按编号顺序。开始做某项时，以 `docs/_TEMPLATE.md` 为模板创建条目文件 `docs/6.N-*.md`，并在该行加上链接。
-
-### A 级 — 优先做（17–22 分）
-
-- *（已全部完成 —— `docs/DONE.Zh.md`）*
-
-### B 级 — 值得做（14–16 分）
-
-- *（已全部完成 —— `docs/DONE.Zh.md`）*
-
-### C 级 — 有空再做（10–13 分）
+> 选自对其他 Wayland shell 的调研（2026-12-15）。按编号顺序做；条目文件 `docs/6.N-*.md` 在开始时由 `docs/_TEMPLATE.md` 创建，然后在该行加上链接。已完成：`docs/DONE.Zh.md`。
 
 - [ ] `6.42` 通用抽屉式模块组（点击或悬停展开，默认展开）
 - [ ] `6.43` 栏上迷你图（折线/柱状/仪表）用于 CPU/RAM/swap/网络/自定义

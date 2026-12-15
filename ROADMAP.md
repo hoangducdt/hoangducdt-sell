@@ -35,19 +35,9 @@
 
 - *(đã xong: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.md`)*
 
-## 5. Tính năng mới từ khảo sát shell Wayland (2026-12-15)
+## 5. Tính năng mới
 
-> 136 mục chọn từ 230 tính năng các shell Wayland khác có mà shell này chưa có; 5 reviewer độc lập (UX · kiến trúc · hiệu năng · bảo mật · sản phẩm) chấm 0–5 mỗi người, tổng tối đa 25. Làm từ hạng A xuống, trong hạng theo thứ tự số. Tệp mục `docs/6.N-*.md` tạo từ `docs/_TEMPLATE.md` khi bắt đầu làm mục đó, rồi thêm liên kết vào dòng.
-
-### Hạng A — nên làm trước (17–22 điểm)
-
-- *(đã xong hết — `docs/DONE.md`)*
-
-### Hạng B — đáng làm (14–16 điểm)
-
-- *(đã xong hết — `docs/DONE.md`)*
-
-### Hạng C — làm khi rảnh (10–13 điểm)
+> Chọn từ khảo sát các shell Wayland khác (2026-12-15). Làm theo thứ tự số; tệp mục `docs/6.N-*.md` tạo từ `docs/_TEMPLATE.md` khi bắt đầu, rồi thêm liên kết vào dòng. Đã xong: `docs/DONE.md`.
 
 - [ ] `6.42` Nhóm module dạng ngăn kéo tổng quát (bấm hoặc rê để mở, mặc định mở)
 - [ ] `6.43` Đồ thị nhỏ (sparkline line/bar/gauge) trên bar cho CPU/RAM/swap/mạng/tuỳ biến

@@ -35,19 +35,9 @@
 
 - *(no open work — done: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.En.md`)*
 
-## 5. New features from the Wayland shell survey (2026-12-15)
+## 5. New features
 
-> 136 items picked from 230 features other Wayland shells have and this shell lacks; 5 independent reviewers (UX · architecture · performance · security · product) each scored 0–5, 25 at most in total. Work from tier A down, in number order within a tier. The item file `docs/6.N-*.md` is created from `docs/_TEMPLATE.md` when work on the item starts, then linked from its line.
-
-### Tier A — do first (17–22 points)
-
-- *(all done — `docs/DONE.En.md`)*
-
-### Tier B — worth doing (14–16 points)
-
-- *(all done — `docs/DONE.En.md`)*
-
-### Tier C — when there is time (10–13 points)
+> Picked from a survey of other Wayland shells (2026-12-15). Work in number order; the item file `docs/6.N-*.md` is created from `docs/_TEMPLATE.md` when work starts, then linked from its line. Done: `docs/DONE.En.md`.
 
 - [ ] `6.42` Generic drawer-style module groups (click or hover to open, open by default)
 - [ ] `6.43` Sparklines (line/bar/gauge) on the bar for CPU/RAM/swap/network/custom
