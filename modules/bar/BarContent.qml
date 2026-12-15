@@ -195,11 +195,12 @@ Item {
     Component { id: weatherC; BarWeather {} }
     Component { id: sysmonC; BarSysmon { screenName: root.screenName } }
     Component { id: batteryC; Battery {} }
-    // the REC chip, the privacy chip (mic / camera / screen share in use) and the keep-screen-on chip share the "record" slot
+    // the REC chip, the privacy chip (mic / camera / screen share in use), the keep-screen-on chip and the
+    // "an app blocks sleep" chip (6.16) share the "record" slot
     Component {
         id: recordC
         GridLayout {
-            visible: rec.shown || priv.shown || caf.shown || foc.shown
+            visible: rec.shown || priv.shown || caf.shown || foc.shown || inh.shown
             flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
             rowSpacing: Theme.spacing.small
             columnSpacing: Theme.spacing.small
@@ -207,6 +208,7 @@ Item {
             PrivacyIndicator { id: priv }
             CaffeineIndicator { id: caf }
             FocusIndicator { id: foc }
+            InhibitIndicator { id: inh }   // 6.16
         }
     }
     Component { id: powerC; PowerButton { screenName: root.screenName } }

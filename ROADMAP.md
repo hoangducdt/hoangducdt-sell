@@ -45,7 +45,6 @@
 
 ### Hạng B — đáng làm (14–16 điểm)
 
-- [ ] `6.16` Chip systemd inhibitor + danh sách app đang chặn ngủ/khoá (nút bỏ chặn)
 - [ ] `6.17` Màn khoá: chỉ báo bố cục bàn phím, Caps, pin
 - [ ] `6.18` Tooltip mạng chi tiết (SSID, BSSID, tần số, IP, gateway, netmask, cường độ)
 - [ ] `6.19` Tray: ignore-list, thứ tự, icon tuỳ chỉnh, ẩn/ghim từng mục, show-passive, overflow

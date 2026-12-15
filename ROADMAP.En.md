@@ -45,7 +45,6 @@
 
 ### Tier B — worth doing (14–16 points)
 
-- [ ] `6.16` systemd inhibitor chip + list of apps blocking sleep/lock (button to release)
 - [ ] `6.17` Lock screen: keyboard layout, Caps, battery indicators
 - [ ] `6.18` Detailed network tooltip (SSID, BSSID, frequency, IP, gateway, netmask, signal strength)
 - [ ] `6.19` Tray: ignore-list, ordering, custom icons, hide/pin each item, show-passive, overflow

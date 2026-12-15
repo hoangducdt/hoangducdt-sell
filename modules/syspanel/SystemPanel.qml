@@ -36,6 +36,7 @@ DrawerWindow {
         if (!win.pages.includes(p)) console.warn("system panel: no page \"" + p + "\" (" + win.pages.join(", ") + ", audio)");
         page = win.pages.includes(p) ? p : "main";
         Updates.check(true);   // only when the last check is > 30 min old
+        Inhibitors.refresh();
         Airplane.refresh();
         Sounds.play("swoosh");
     }
@@ -199,6 +200,12 @@ DrawerWindow {
                         text: Drives.error
                         size: "small"; color: Theme.colors.m3error; wrapMode: Text.Wrap
                     }
+                }
+
+                // 6.16: apps keeping the machine awake
+                InhibitorList {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && Inhibitors.list.length > 0
                 }
 
                 // Quick toggles

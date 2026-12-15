@@ -276,3 +276,4 @@
 - [x] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.3.1-urgent-notice.md`
 - [x] `6.5.1` Lịch dạng cả năm (tách từ `6.5`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.5.1-year-calendar.md`
 - [x] `6.14.1` Tiếng chuông báo thức riêng (đổi được), kêu lặp tới khi trả lời (tách từ `6.14`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.14.1-alarm-sound.md`
+- [x] `6.16` Chip systemd inhibitor + danh sách app đang chặn ngủ/khoá (nút bỏ chặn) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.16-inhibitors.md`
