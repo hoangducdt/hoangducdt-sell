@@ -208,6 +208,14 @@ DrawerWindow {
             Chip { visible: win.audio; text: I18n.tr("Bộ cân bằng âm") + (Equalizer.enabled ? " · " + Equalizer.preset : ""); icon: "equalizer"; selected: Equalizer.enabled; onClicked: { win.close(); ShellState.toggle("media", ""); } }
             IconButton { visible: win.audio; icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsPage = "Âm thanh"; ShellState.settingsOpen = true; } }
             IconButton {
+                // share the Wi-Fi in use: QR code + its saved password (6.9)
+                visible: win.wifi && Network.kind === "wifi" && Network.known.indexOf(Network.ssid) >= 0
+                icon: "qr_code_2"
+                tooltip: I18n.tr("Chia sẻ Wi-Fi (mã QR, mật khẩu)")
+                padding: 6
+                onClicked: Network.shareWifi(Network.ssid)
+            }
+            IconButton {
                 visible: !win.audio
                 icon: win.scanning ? "stop_circle" : "radar"
                 tooltip: win.scanning ? I18n.tr("Dừng quét") : I18n.tr("Quét lại")

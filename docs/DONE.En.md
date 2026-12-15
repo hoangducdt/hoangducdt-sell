@@ -266,3 +266,4 @@
 - [x] `6.6` Full taskbar on the bar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.6-taskbar.En.md`
 - [x] `6.7` Quick DND presets: 15 minutes / 1 hour / until morning (2026-12-15; code + tests; real run on niri not verified) → `docs/6.7-dnd-presets.En.md`
 - [x] `6.8` Captive portal Wi-Fi → notification + open browser (2026-12-15; code + tests; real run on niri not verified) → `docs/6.8-captive-portal.En.md`
+- [x] `6.9` QR to share the current Wi-Fi + view saved passwords (2026-12-15; code + tests; real run on niri not verified) → `docs/6.9-wifi-share.En.md`

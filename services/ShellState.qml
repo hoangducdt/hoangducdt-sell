@@ -79,6 +79,7 @@ Singleton {
 
     // Quick tools: the tab to show next (IPC powertimer show); the panel resets it to -1
     property int quickTab: -1
+    property string quickCode: ""     // Quick tools: open the QR tab with this text (Wi-Fi sharing, 6.9)
     property bool quickPower: false   // Quick tools: open on Timer → power timer
     function toggle(name: string, screenName: string): void {
         if (!Features.panelOn(Config.get("features", {}), name)) return;   // turned off (lib/features.js)

@@ -26,6 +26,7 @@ DrawerWindow {
     Connections {
         target: ShellState
         function onQuickTabChanged() { if (ShellState.quickTab >= 0) { win.tab = ShellState.quickTab; ShellState.quickTab = -1; } }
+        function onQuickCodeChanged() { if (ShellState.quickCode) { code.show(ShellState.quickCode); ShellState.quickCode = ""; } }
         function onQuickPowerChanged() { if (ShellState.quickPower) { win.tab = 2; win.power = true; ShellState.quickPower = false; } }
     }
     onOpenChanged: if (open) {

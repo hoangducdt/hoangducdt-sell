@@ -90,3 +90,22 @@ test("checkUri: NetworkManager's connectivity-check URL from busctl, only plain 
     assert.equal(N.checkUri('s "file:///etc/passwd"'), "");
     assert.equal(N.checkUri(""), "");
 });
+
+test("wifiSecret: key-mgmt / psk / wep-key0 lines from nmcli -s -g (escapes undone)", () => {
+    const N = require("../lib/nmcli.js");
+    assert.deepEqual(N.wifiSecretArgv("u-1"), ["nmcli", "-s", "-g", "802-11-wireless-security.key-mgmt,802-11-wireless-security.psk,802-11-wireless-security.wep-key0", "connection", "show", "uuid", "u-1"]);
+    assert.deepEqual(N.parseWifiSecret("wpa-psk\nab\\:c\n\n"), { security: "wpa-psk", password: "ab:c" });
+    assert.deepEqual(N.parseWifiSecret("none\n\nk3y\n"), { security: "none", password: "k3y" });
+    assert.deepEqual(N.parseWifiSecret(""), { security: "", password: "" });
+});
+
+test("wifiQr: the WIFI: string phones scan to join (special characters escaped; enterprise not shareable)", () => {
+    const N = require("../lib/nmcli.js");
+    assert.equal(N.wifiQr("Nha", "wpa-psk", "p@ss"), "WIFI:T:WPA;S:Nha;P:p@ss;;");
+    assert.equal(N.wifiQr("Café;1", "sae", 'a\\b,c:d"e'), 'WIFI:T:WPA;S:Café\\;1;P:a\\\\b\\,c\\:d\\"e;;');
+    assert.equal(N.wifiQr("Open", "", ""), "WIFI:T:nopass;S:Open;;");
+    assert.equal(N.wifiQr("Open", "owe", ""), "WIFI:T:nopass;S:Open;;");
+    assert.equal(N.wifiQr("Old", "none", "k3y"), "WIFI:T:WEP;S:Old;P:k3y;;");
+    assert.equal(N.wifiQr("Corp", "wpa-eap", ""), "");
+    assert.equal(N.wifiQr("", "wpa-psk", "x"), "");
+});

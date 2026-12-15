@@ -266,3 +266,4 @@
 - [x] `6.6` Taskbar đầy đủ trên bar (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.6-taskbar.md`
 - [x] `6.7` DND đặt trước nhanh: 15 phút / 1 giờ / đến sáng (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.7-dnd-presets.md`
 - [x] `6.8` Cổng Wi-Fi bắt buộc (captive portal) → thông báo + mở trình duyệt (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.8-captive-portal.md`
+- [x] `6.9` QR chia sẻ Wi-Fi mạng đang dùng + xem mật khẩu đã lưu (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.9-wifi-share.md`

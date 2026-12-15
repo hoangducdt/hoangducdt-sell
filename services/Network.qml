@@ -61,6 +61,29 @@ Singleton {
         stderr: StdioCollector { onStreamFinished: if (text.trim()) root.lastError = text.trim().replace(/^Error:\s*/, "") }
         onExited: { root.refresh(); root.scan(); }
     }
+    // Share a saved Wi-Fi (6.9): read its password, then show the WIFI: QR code in Quick tools
+    // (its text field shows the password too). Enterprise (802.1X) networks have none to share.
+    function shareWifi(ssid: string): void {
+        const uuid = Nm.savedUuid(saved, ssid);
+        if (!uuid) { lastError = I18n.tr("Mạng này chưa được lưu"); return; }
+        if (secretProc.running) return;
+        secretProc.ssid = ssid;
+        secretProc.command = Proc.run(Nm.wifiSecretArgv(uuid));
+        secretProc.running = true;
+    }
+    Process {
+        id: secretProc
+        property string ssid: ""
+        stdout: StdioCollector { id: secretOut }
+        onExited: code => {
+            const s = Nm.parseWifiSecret(secretOut.text);
+            const qr = code === 0 ? Nm.wifiQr(ssid, s.security, s.password) : "";
+            if (!qr) { root.lastError = code === 0 ? I18n.tr("Mạng doanh nghiệp (802.1X): không chia sẻ được bằng QR") : I18n.tr("Không đọc được mật khẩu đã lưu"); return; }
+            ShellState.quickCode = qr;
+            ShellState.quickTab = 5;
+            ShellState.toggle("quickactions", "");
+        }
+    }
     function disconnect(): void {
         const argv = Nm.wifiDisconnectArgv(devices);   // the connected Wi-Fi card(s), not the first one listed
         if (!argv) return;
