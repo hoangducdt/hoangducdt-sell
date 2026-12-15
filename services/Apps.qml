@@ -45,7 +45,15 @@ Singleton {
             workingDirectory: entry.workingDirectory || Quickshell.env("HOME")
         });
     }
+    // 6.10: an app that already has a window → jump to it (again: the next of its windows);
+    // launcher.focusRunning off, or launchNew (Ctrl+Enter in the launcher) → always a new one
     function launch(entry: var): void {
+        const id = Config.get("launcher.focusRunning", true) ? L.launchTarget(entry, Niri.windows, Niri.focusedWindow?.id ?? -1) : null;
+        record(entry.id);
+        if (id !== null) Niri.focusWindow(id);
+        else exec(entry, null);
+    }
+    function launchNew(entry: var): void {
         record(entry.id);
         exec(entry, null);
     }

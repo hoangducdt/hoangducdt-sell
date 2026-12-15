@@ -53,7 +53,7 @@ DrawerWindow {
 
     function appRow(a: var): var {
         return { title: a.name, subtitle: a.comment || a.genericName || "", appIcon: a.icon, entry: a,
-                 pinned: Apps.pinned.indexOf(a.id) >= 0, run: () => Apps.launch(a) };
+                 pinned: Apps.pinned.indexOf(a.id) >= 0, run: () => Apps.launch(a), runNew: () => Apps.launchNew(a) };
     }
     function webRows(q: string): var {
         const first = L.ENGINES.find(e => e.id === win.engine) ?? L.ENGINES[0];
@@ -361,6 +361,12 @@ DrawerWindow {
                         const f = win.results[win.sel].folder;   // recent / found file: open its folder
                         win.close();
                         RecentFiles.openFolder(f);
+                        e.accepted = true;
+                    }
+                    else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && ctrl && win.results[win.sel]?.runNew) {
+                        const r = win.results[win.sel];   // an app: a new window even when one is open (6.10)
+                        win.close();
+                        r.runNew();
                         e.accepted = true;
                     }
                     else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && (e.modifiers & Qt.ShiftModifier)) { win.openMenu(win.sel); e.accepted = true; }

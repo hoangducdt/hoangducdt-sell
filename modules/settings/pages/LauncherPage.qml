@@ -26,6 +26,11 @@ ColumnLayout {
         Segmented { options: [{ value: false, label: I18n.tr("Danh sách") }, { value: true, label: I18n.tr("Lưới icon") }]; value: Config.get("launcher.grid", false); onPicked: v => Config.set("launcher.grid", v) }
     }
     SettingRow {
+        icon: "jump_to_element"; title: I18n.tr("Mở app đang chạy thì nhảy tới cửa sổ")
+        description: I18n.tr("Mở lại thì qua cửa sổ kế tiếp của app; Ctrl+Enter luôn mở cửa sổ mới")
+        CfgSwitch { key: "launcher.focusRunning"; def: true }
+    }
+    SettingRow {
         icon: "tab"; title: I18n.tr("Mở ở tab"); description: I18n.tr("Tab hiện khi ô tìm kiếm trống (Tab / Shift+Tab để chuyển)")
         Segmented {
             options: [{ value: "all", label: I18n.tr("Tất cả") }, { value: "recent", label: I18n.tr("Gần đây") }, { value: "pinned", label: I18n.tr("Đã ghim") }, { value: "categories", label: I18n.tr("Danh mục") }]

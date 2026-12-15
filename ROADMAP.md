@@ -43,7 +43,6 @@
 
 - [ ] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`)
 - [ ] `6.5.1` Lịch dạng cả năm (tách từ `6.5`)
-- [ ] `6.10` Mở app, có rồi thì nhảy tới, lặp thì chu kỳ qua cửa sổ cùng app
 - [ ] `6.11` Đổi tiền tệ / tỉ giá trong launcher (`100 usd to vnd`)
 - [ ] `6.12` Chế độ dmenu: đưa danh sách từ stdin vào launcher, trả lựa chọn
 - [ ] `6.13` Menu nguồn mở rộng: ngủ đông, ngủ lai, khởi động vào firmware UEFI, khởi động lại vào mục boot (BootNext)
