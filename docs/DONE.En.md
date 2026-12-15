@@ -102,6 +102,7 @@
 - [x] `6.42` Generic drawer-style module groups (click or hover to open, open by default) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.42-bar-drawers.En.md`
 - [x] `6.43` Sparklines (line/bar/gauge) on the bar for CPU/RAM/swap/network/custom (2026-12-16; code + tests; run for real in nested niri) → `docs/6.43-bar-sparklines.En.md`
 - [x] `6.43.1` Small graphs for custom modules (from the `percentage` the command prints; split from `6.43`) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.43.1-custom-module-graphs.En.md`
+- [x] `6.44` Warning/critical thresholds for chips (2026-12-16; code + tests; run for real in nested niri) → `docs/6.44-chip-thresholds.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 

@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.44` Ngưỡng cảnh báo/nghiêm trọng cho chip
 - [ ] `6.45` Tuỳ chọn cuộn cho âm lượng/độ sáng: trần >100 %, scroll-step, ignored-sinks, đảo chiều, hiện dB, min-brightness
 - [ ] `6.46` Chip chuyển theme/preset/sáng-tối nhanh
 - [ ] `6.47` Bar tự ẩn thông minh theo cửa sổ che

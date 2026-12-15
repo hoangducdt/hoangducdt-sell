@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.44` Warning/critical thresholds for chips
 - [ ] `6.45` Scroll options for volume/brightness: ceiling >100%, scroll-step, ignored-sinks, reverse direction, show dB, min-brightness
 - [ ] `6.46` Chip for quick theme/preset/light-dark switch
 - [ ] `6.47` Smart auto-hide bar based on covering windows

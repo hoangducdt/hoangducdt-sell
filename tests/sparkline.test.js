@@ -46,3 +46,8 @@ test("6.43.1 custom modules: graph kept from the config (else off); pushSample k
     assert.deepEqual(G.pushSample(null, 150, 3), [1]);
     assert.deepEqual(G.pushSample([0.3], -1, 3), [0.3], "no percentage: nothing added");
 });
+
+test("BarSysmon still shows each item's number beside its graph (regression: 6.43.1 cut the text out)", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/bar/BarSysmon.qml"), "utf8");
+    assert.match(src, /StyledText \{[^}]*text: parent\.modelData\.text/s);
+});

@@ -13,6 +13,7 @@ import "../../../lib/styles.js" as Styles
 import "../../../lib/sysinfo.js" as Sys
 import "../../../lib/custommods.js" as CM
 import "../../../lib/bardrawer.js" as BD
+import "../../../lib/thresholds.js" as Th
 
 ColumnLayout {
     id: page
@@ -203,6 +204,32 @@ ColumnLayout {
         hideKeys: ["layout", "iface", "card"]
         sel: ({ id: "bar-sysmon", type: "usage", options: { rows: [Sys.resourceList(sc.get("sysmon.items", ["cpu", "ram"]), ["cpu", "ram"])] } })
         onRowsSet: rows => sc.put("sysmon.items", rows.reduce((a, r) => a.concat(r), []))
+    }
+    // 6.44: warning / critical thresholds of the items shown (lib/thresholds.js)
+    readonly property var limits: Th.settings(sc.get("sysmon.thresholds", ({})))
+    function setLimit(k: string, which: string, v: int): void {
+        const all = Object.assign({}, page.limits);
+        all[k] = Object.assign({}, all[k], { [which]: v });
+        sc.put("sysmon.thresholds", Th.settings(all));
+    }
+    SettingRow {
+        icon: "warning"; title: I18n.tr("Module tài nguyên: ngưỡng cảnh báo")
+        description: I18n.tr("Vượt ngưỡng thì mục đổi màu (cảnh báo / nghiêm trọng); nhiệt độ tính bằng °C, 0 = tắt. Ổ đĩa dùng ngưỡng ở Thông báo & nguồn")
+    }
+    Repeater {
+        model: Sys.resourceList(sc.get("sysmon.items", ["cpu", "ram"]), ["cpu", "ram"]).filter(k => Th.KEYS.indexOf(k) >= 0)
+        SettingRow {
+            id: lim
+            required property string modelData
+            readonly property bool temp: modelData === "temp" || modelData === "gputemp"
+            Layout.leftMargin: Theme.padding.large
+            icon: Sys.resourceRead(modelData, {}).icon
+            title: ({ cpu: "CPU", gpu: "GPU", ram: "RAM", vram: "VRAM", swap: "Swap", temp: I18n.tr("Nhiệt độ CPU"), gputemp: I18n.tr("Nhiệt độ GPU") })[modelData] ?? modelData
+            StyledText { text: I18n.tr("Cảnh báo"); size: "small"; color: Theme.colors.m3tertiary }
+            ValueSlider { from: 0; to: 100; stepSize: 1; suffix: lim.temp ? "°" : "%"; value: page.limits[lim.modelData].warn; onMoved: v => page.setLimit(lim.modelData, "warn", Math.round(v)) }
+            StyledText { text: I18n.tr("Nghiêm trọng"); size: "small"; color: Theme.colors.m3error }
+            ValueSlider { from: 0; to: 100; stepSize: 1; suffix: lim.temp ? "°" : "%"; value: page.limits[lim.modelData].crit; onMoved: v => page.setLimit(lim.modelData, "crit", Math.round(v)) }
+        }
     }
     // 6.43: a small graph beside each item (lib/sparkline.js)
     SettingRow {
