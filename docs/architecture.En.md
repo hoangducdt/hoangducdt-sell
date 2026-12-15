@@ -20,7 +20,7 @@ mindmap
     modules/
       bar · dock · corners – bar has a taskbar, a notification bell, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target
       dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
-      launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + source time, notes with checkboxes, QR code
+      launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
       notifications · osd · tray · outside – click another monitor → close
       gamehud – Game HUD: game stats panel on the Overlay layer, click-through
       lock – password + fingerprint · session · polkit
@@ -34,7 +34,7 @@ mindmap
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · FileSearch – launcher @: plocate / fd · Drives · Hotspot · Events – .ics, reminders + meeting link · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
       GameHud – FPS from the Vulkan layer + hardware from SysInfo
-      Ai · Voice – speech to text · Lyrics · Calc · Dmenu – pick from a piped list · Emoji · Clipboard · FilePicker · Countdown · Inhibitors – apps blocking sleep · Breaks – break reminders · Alarms – alarm clock · Notifs
+      Ai · Voice – speech to text · Lyrics · Calc · Dmenu – pick from a piped list · Emoji · Clipboard · FilePicker · Countdown · Stopwatch · Inhibitors – apps blocking sleep · Breaks – break reminders · Alarms – alarm clock · Notifs
       Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video wallpaper · Widgets · Presets – export / import, asks before unfamiliar commands · Fingerprint – enroll / delete fingerprints · ThemeExport · Templates – your colour templates · SysLook · Icons – app icons of the set in use · NightLight · AutoMode – auto light/dark by time / sun
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – writes sell-*.kdl
     components/

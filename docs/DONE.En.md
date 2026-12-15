@@ -282,3 +282,4 @@
 - [x] `6.19` Tray: ignore-list, ordering, custom icons, hide/pin each item, show-passive, overflow (2026-12-15; code + tests; real run on niri not verified) → `docs/6.19-tray-order.En.md`
 - [x] `6.20` Notification bell chip on the bar (notification count + DND, right-click to toggle) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.20-notif-bell.En.md`
 - [x] `6.21` Eye/movement break reminders (20-20-20, stand up, drink water) + break mode covering the screen (2026-12-15; code + tests; real run on niri not verified) → `docs/6.21-break-reminders.En.md`
+- [x] `6.22` Stopwatch with laps (2026-12-15; code + tests; real run on niri not verified) → `docs/6.22-stopwatch.En.md`

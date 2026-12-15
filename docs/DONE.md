@@ -282,3 +282,4 @@
 - [x] `6.19` Tray: ignore-list, thứ tự, icon tuỳ chỉnh, ẩn/ghim từng mục, show-passive, overflow (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.19-tray-order.md`
 - [x] `6.20` Chip chuông thông báo trên bar (số thông báo + DND, chuột phải đổi) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.20-notif-bell.md`
 - [x] `6.21` Nhắc nghỉ mắt/vận động (20-20-20, đứng dậy, uống nước) + chế độ nghỉ phủ màn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.21-break-reminders.md`
+- [x] `6.22` Đồng hồ bấm giờ (stopwatch) có vòng (lap) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.22-stopwatch.md`

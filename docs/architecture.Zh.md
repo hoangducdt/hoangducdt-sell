@@ -20,7 +20,7 @@ mindmap
     modules/
       bar · dock · corners – bar 有任务栏、通知铃铛、自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源
       dashboard · media · network · bluetooth – 配对设备：PairDialog、BtAgent 的 PIN / 确认码
-      launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
+      launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
       notifications · osd · tray · outside – 点击其他显示器 → 关闭
       gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透
       lock – 密码 + 指纹 · session · polkit
@@ -34,7 +34,7 @@ mindmap
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · FileSearch – 启动器 @：plocate / fd · Drives · Hotspot · Events – .ics、提前提醒 + 会议链接 · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
       GameHud – 来自 Vulkan layer 的 FPS + 来自 SysInfo 的硬件数据
-      Ai · Voice – 语音转文字 · Lyrics · Calc · Dmenu – 从管道列表中选择 · Emoji · Clipboard · FilePicker · Countdown · Inhibitors – 阻止睡眠的应用 · Breaks – 休息提醒 · Alarms – 闹钟 · Notifs
+      Ai · Voice – 语音转文字 · Lyrics · Calc · Dmenu – 从管道列表中选择 · Emoji · Clipboard · FilePicker · Countdown · Stopwatch · Inhibitors – 阻止睡眠的应用 · Breaks – 休息提醒 · Alarms – 闹钟 · Notifs
       Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · Fingerprint – 录入 / 删除指纹 · ThemeExport · Templates – 你的配色模板 · SysLook · Icons – 按当前图标集显示应用图标 · NightLight · AutoMode – 按时间 / 日出日落自动切换亮暗
       Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – 生成 sell-*.kdl
     components/

@@ -6,9 +6,20 @@ import qs.components
 import "../../lib/pomodoro.js" as Pomo
 
 ColumnLayout {
+    id: root
     spacing: Theme.spacing.large
+    // 6.22 / 6.14: countdown · stopwatch · alarms, one at a time
+    property string view: "timer"
+    Segmented {
+        Layout.alignment: Qt.AlignHCenter
+        options: [{ value: "timer", label: I18n.tr("Hẹn giờ") }, { value: "stopwatch", label: I18n.tr("Bấm giờ") }, { value: "alarms", label: I18n.tr("Báo thức") }]
+        value: root.view
+        onPicked: v => root.view = v
+    }
+    StopwatchAction { visible: root.view === "stopwatch"; Layout.fillWidth: true }
 
     CircularProgress {
+        visible: root.view === "timer"
         Layout.alignment: Qt.AlignHCenter
         implicitWidth: 220
         implicitHeight: 220
@@ -19,6 +30,7 @@ ColumnLayout {
         sublabel: Countdown.total > 0 ? Countdown.label : I18n.tr("Chọn thời gian")
     }
     RowLayout {
+        visible: root.view === "timer"
         Layout.alignment: Qt.AlignHCenter
         spacing: Theme.spacing.small
         IconButton { visible: Countdown.total > 0; icon: Countdown.running ? "pause" : "play_arrow"; type: "filled"; padding: 10; onClicked: Countdown.running ? Countdown.pause() : Countdown.resume() }
@@ -26,6 +38,7 @@ ColumnLayout {
     }
     // Pomodoro (5.45): focus / short break, a long break every N rounds — minutes in Settings → General
     Chip {
+        visible: root.view === "timer"
         Layout.alignment: Qt.AlignHCenter
         icon: "nutrition"
         text: Countdown.pomo ? I18n.tr("Bỏ qua pha này") : I18n.tr("Pomodoro %1 / %2 phút").arg(Countdown.pomoCfg.focus).arg(Countdown.pomoCfg.short)
@@ -33,6 +46,7 @@ ColumnLayout {
         onClicked: Countdown.pomo ? Countdown.runPhase(Pomo.next(Countdown.pomo, Countdown.pomoCfg)) : Countdown.startPomodoro()
     }
     GridLayout {
+        visible: root.view === "timer"
         Layout.alignment: Qt.AlignHCenter
         columns: 3
         columnSpacing: Theme.spacing.small
@@ -43,6 +57,7 @@ ColumnLayout {
         }
     }
     RowLayout {
+        visible: root.view === "timer"
         Layout.alignment: Qt.AlignHCenter
         StyledRect {
             implicitWidth: 90; implicitHeight: 38; radius: Theme.rounding.full
@@ -63,8 +78,9 @@ ColumnLayout {
         Chip { text: I18n.tr("Bắt đầu"); selected: true; onClicked: if (parseInt(custom.text) > 0) Countdown.start(parseInt(custom.text) * 60, custom.text + I18n.tr(" phút")) }
     }
     ClockInput {
+        visible: root.view === "timer"
         action: I18n.tr("Bắt đầu")
         onPicked: (minutes, clock) => Countdown.start(Math.round(minutes * 60), I18n.tr("Đến ") + clock)
     }
-    AlarmList { Layout.fillWidth: true }   // 6.14
+    AlarmList { visible: root.view === "alarms"; Layout.fillWidth: true }   // 6.14
 }

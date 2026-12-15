@@ -47,7 +47,6 @@
 
 - [ ] `6.19.1` Tray: a custom icon per app (split from `6.19`)
 - [ ] `6.21.1` A full-screen break overlay with a countdown (split from `6.21`)
-- [ ] `6.22` Stopwatch with laps
 - [ ] `6.23` Choose multiple default apps: PDF, music, text editing, custom MIME
 - [ ] `6.24` Remote calendars via `.ics` URL (Google/Outlook/Nextcloud) with periodic sync, per-source colors
 - [ ] `6.25` Scratchpad / drop-down terminal
