@@ -236,6 +236,7 @@
 - [x] `5.90` Chỉ báo cửa sổ khuất: mũi tên ở mép màn khi còn cột niri ngoài màn (bấm = tới cột gần nhất), viền vùng đang hiện trên bản đồ "Cột" (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.90-offscreen-hints.md`
 - [x] `5.91` Màn đăng nhập vẽ đồng hồ / lịch / chữ giống màn khoá (mọi kiểu, nền thẻ, ngày, bảng màu), Cài đặt báo thay đổi chưa áp dụng (2026-12-15, chưa kiểm chứng với SDDM thật) → `docs/5.91-login-widgets-match-lock.md`
 - [x] `5.92` AI: nhà cung cấp Antigravity CLI (`agy`) — lời nhắn qua stdin (stream-json), Thủ công = `--mode plan` (không có chế độ thì agy tự ghi tệp), model từ `agy models`, tiếp phiên; dot thêm module Antigravity (2026-12-15) → `docs/5.92-ai-antigravity.md`
+- [x] `5.93` Launcher: quét lại danh sách ứng dụng (thư mục dữ liệu đổi) không còn làm danh sách nhảy / mất cuộn — dòng có khoá (`rowKeys`, `objectProp`) (2026-12-15) → `docs/5.93-launcher-keyed-rows.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`

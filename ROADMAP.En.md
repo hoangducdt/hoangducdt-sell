@@ -29,8 +29,9 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.92` (`5.76`–`5.91` not yet verified on a real machine), verified on the real machine 2026-12-09/10)*
+- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.93` (`5.76`–`5.91` not yet verified on a real machine), verified on the real machine 2026-12-09/10)*
 
 ## 4. Optimization & pre-release verification
 
+- [ ] `4.33` Nested shell: portals don't write the real session's files — `HIGH` → `docs/4.33-nested-portals.En.md`
 - *(no open work — done: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.En.md`)*

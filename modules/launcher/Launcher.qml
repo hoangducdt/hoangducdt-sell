@@ -120,7 +120,9 @@ DrawerWindow {
         return rows;
     }
 
-    readonly property var results: {
+    // (keyed rows: the views keep their delegates when an equal list comes again — L.rowKeys)
+    readonly property var results: L.rowKeys(rawResults)
+    readonly property var rawResults: {
         if (mode === "providers")
             return L.PROVIDERS.map(p => ({ title: p.prefix + "   " + I18n.tr(p.label), subtitle: I18n.tr("Enter để dùng tiền tố ") + p.prefix, icon: p.icon, keep: true,
                                            run: () => { search.text = p.prefix; } }));
@@ -437,6 +439,7 @@ DrawerWindow {
                 highlightMoveDuration: 0
                 currentIndex: win.sel
                 model: ScriptModel {
+                    objectProp: "key"
                     values: win.useGrid || win.emojiGrid ? [] : win.results
                 }
                 delegate: ResultItem {
@@ -458,6 +461,7 @@ DrawerWindow {
                 cellHeight: 108
                 currentIndex: win.sel
                 model: ScriptModel {
+                    objectProp: "key"
                     values: win.useGrid ? win.results : []
                 }
                 delegate: StyledRect {

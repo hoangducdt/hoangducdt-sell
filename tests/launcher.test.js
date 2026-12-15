@@ -138,3 +138,27 @@ test("windowKey: Delete closes only with the cursor at the end; Ctrl+F floats; C
     assert.equal(L.windowKey("0", true, true), null);
     assert.equal(L.windowKey("x", true, true), null);
 });
+
+// A rescan of the desktop entries (Quickshell watches ~/.local/share, which GTK rewrites with recently-used.xbel)
+// gave the launcher a new results array: its unkeyed ScriptModel rebuilt every row, the list jumped and a scroll
+// under way was undone. Rows now carry a stable key (rowKeys) and the views match rows by it.
+test("rowKeys: apps by id, windows by id, the rest by text and place; equal rows from a new array keep their key", () => {
+    const L2 = require("../lib/launcher.js");
+    const a = [{ title: "Ark", entry: { id: "org.kde.ark" } }, { title: "Ark", entry: { id: "ark2" } }, { title: "w", windowId: 7 }, { title: "x", icon: "i" }, { title: "x", icon: "i" }];
+    const k = L2.rowKeys(a).map(r => r.key);
+    assert.deepEqual(k.slice(0, 3), ["app:org.kde.ark", "app:ark2", "win:7"]);
+    assert.equal(new Set(k).size, k.length, "unique");
+    const again = L2.rowKeys(a.map(r => Object.assign({}, r))).map(r => r.key);
+    assert.deepEqual(again, k);
+    // the same app twice (pinned and listed is never the case, but a search may): still unique
+    const dup = L2.rowKeys([{ entry: { id: "a" } }, { entry: { id: "a" } }]).map(r => r.key);
+    assert.equal(new Set(dup).size, 2);
+});
+
+test("the launcher's list and grid match rows by key (a rescan does not rebuild them)", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
+    const models = src.match(/model:\s*ScriptModel\s*\{[^}]*\}/g) || [];
+    assert.ok(models.length >= 2);
+    for (const m of models) assert.match(m, /objectProp:\s*"key"/, m);
+    assert.match(src, /L\.rowKeys\(/);
+});
