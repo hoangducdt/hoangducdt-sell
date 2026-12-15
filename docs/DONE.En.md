@@ -263,3 +263,4 @@
 - [x] `6.3` Dock highlights the button when a window needs attention (urgent) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.3-dock-urgent.En.md`
 - [x] `6.4` Privacy mode: pause clipboard history recording (2026-12-15; code + tests; real run on niri not verified) → `docs/6.4-clipboard-private.En.md`
 - [x] `6.5` Calendar: ISO week numbers, holidays, lunar calendar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.5-calendar-lunar.En.md`
+- [x] `6.6` Full taskbar on the bar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.6-taskbar.En.md`

@@ -43,7 +43,6 @@
 
 - [ ] `6.3.1` "Ready" notification when a hidden window needs attention (split from `6.3`; the taskbar button comes with `6.6`)
 - [ ] `6.5.1` Whole-year calendar view (split from `6.5`)
-- [ ] `6.6` Full taskbar on the bar
 - [ ] `6.7` Quick DND presets: 15 minutes / 1 hour / until morning
 - [ ] `6.8` Captive portal Wi-Fi → notification + open browser
 - [ ] `6.9` QR to share the current Wi-Fi + view saved passwords

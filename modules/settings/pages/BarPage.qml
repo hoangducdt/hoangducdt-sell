@@ -17,7 +17,7 @@ ColumnLayout {
     id: page
 
     // (the battery module only where there is a laptop battery)
-    readonly property var available: ["actions", "workspaces", "focus", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon"]
+    readonly property var available: ["actions", "workspaces", "focus", "taskbar", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon"]
         .concat(Battery.present ? ["battery"] : []).concat(["control", "settings", "power"]).concat(page.custom.map(m => m.id))
     // custom modules (5.43): their own config section, edited below
     readonly property var custom: CM.normalize(Config.get("customModules", []))
@@ -29,7 +29,7 @@ ColumnLayout {
         page.setCustom(l);
     }
     readonly property var names: page.custom.reduce((o, m) => { o[m.id] = (m.label || I18n.tr("Lệnh")) + " · " + m.icon; return o; }, Object.assign({}, page.baseNames))
-    readonly property var baseNames: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn") })
+    readonly property var baseNames: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), taskbar: I18n.tr("Thanh tác vụ"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn") })
     readonly property var groups: sc.get("modules", ({}))
 
     function setGroup(side: string, list: var): void {
@@ -159,6 +159,24 @@ ColumnLayout {
     SettingRow {
         icon: "width"; title: I18n.tr("Module sóng nhạc: độ rộng")
         ValueSlider { from: 40; to: 400; stepSize: 10; suffix: " px"; value: sc.get("visualiser.width", 110); onMoved: v => sc.put("visualiser.width", Math.round(v)) }
+    }
+    // 6.6 taskbar (modules/bar/Taskbar.qml)
+    SettingRow {
+        icon: "view_list"; title: I18n.tr("Thanh tác vụ: cửa sổ hiện")
+        description: I18n.tr("Mô-đun Thanh tác vụ: một nút mỗi cửa sổ; bấm giữa để đóng")
+        Segmented {
+            options: [{ value: "workspace", label: I18n.tr("Workspace đang xem") }, { value: "output", label: I18n.tr("Màn này") }, { value: "all", label: I18n.tr("Tất cả") }]
+            value: sc.get("taskbar.scope", "workspace")
+            onPicked: v => sc.put("taskbar.scope", v)
+        }
+    }
+    SettingRow {
+        icon: "title"; title: I18n.tr("Thanh tác vụ: hiện tên cửa sổ"); description: I18n.tr("Chỉ trên bar ngang")
+        StyledSwitch { checked: sc.get("taskbar.titles", true); onToggled: sc.put("taskbar.titles", checked) }
+    }
+    SettingRow {
+        icon: "width"; title: I18n.tr("Thanh tác vụ: độ rộng tối đa mỗi nút")
+        ValueSlider { from: 80; to: 400; stepSize: 10; suffix: " px"; value: sc.get("taskbar.maxWidth", 160); onMoved: v => sc.put("taskbar.maxWidth", Math.round(v)) }
     }
     SettingRow {
         readonly property bool onBar: BM.SIDES.some(sd => (page.groups[sd] ?? []).includes("sysmon"))

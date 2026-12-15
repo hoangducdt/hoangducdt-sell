@@ -52,6 +52,10 @@ Singleton {
     function activeWindows(output: string): var {
         return N.activeWindows(state, output);
     }
+    // 6.6 taskbar: "workspace" | "output" | "all" (lib/niri.js taskbarWindows)
+    function taskbarWindows(output: string, scope: string): var {
+        return N.taskbarWindows(state, output, scope);
+    }
     // scrolling-layout columns of a workspace (5.60, lib/niri.js columnsOf)
     function columnsOf(workspaceId: int): var {
         return N.columnsOf(state, workspaceId);

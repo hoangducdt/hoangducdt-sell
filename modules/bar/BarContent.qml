@@ -21,7 +21,7 @@ Item {
     readonly property var groups: Config.forScreen("bar", screenName, "modules", ({}))
 
     readonly property var registry: ({
-        actions: actionsC, workspaces: workspacesC, focus: focusC, clock: clockC, visualiser: visualiserC, media: mediaC, tray: trayC,
+        actions: actionsC, workspaces: workspacesC, focus: focusC, taskbar: taskbarC, clock: clockC, visualiser: visualiserC, media: mediaC, tray: trayC,
         network: networkC, bluetooth: bluetoothC, volume: volumeC, keyboard: keyboardC, record: recordC, weather: weatherC, sysmon: sysmonC, battery: batteryC, settings: settingsC, control: controlC, power: powerC
     })
 
@@ -181,6 +181,7 @@ Item {
     Component { id: actionsC; Actions {} }
     Component { id: workspacesC; Workspaces { screenName: root.screenName } }
     Component { id: focusC; FocusedWindow { screenName: root.screenName } }
+    Component { id: taskbarC; Taskbar { screenName: root.screenName } }
     Component { id: clockC; Clock { screenName: root.screenName } }
     Component { id: visualiserC; BarVisualiser { screenName: root.screenName } }
     Component { id: mediaC; Media { screenName: root.screenName } }
