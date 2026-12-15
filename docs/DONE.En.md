@@ -290,3 +290,4 @@
 - [x] `6.27` Multi-profile VPN: import WireGuard/OpenVPN, select, system proxy, custom DNS (2026-12-15; code + tests; real run on niri not verified) → `docs/6.27-vpn-profiles.En.md`
 - [x] `6.28` Trash: item count, open, empty, restore, auto-empty after N days (2026-12-15; code + tests; real run on niri not verified) → `docs/6.28-trash.En.md`
 - [x] `6.29` KDE Connect / GSConnect: phone status, battery, paired device list (2026-12-15; code + tests; real run on niri not verified) → `docs/6.29-kdeconnect.En.md`
+- [x] `6.30` Combined quick Accessibility menu + system-wide large text (GTK/Qt text scaling) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.30-quick-a11y.En.md`

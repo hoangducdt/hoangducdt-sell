@@ -21,7 +21,7 @@ DrawerWindow {
 
     open: ShellState.openPanel === "syspanel"
     property string page: "main" // one of `pages` (sound: the network popup's tab)
-    readonly property var pages: ["main", "notifs", "wifi", "bluetooth", "recordings", "hotspot"]
+    readonly property var pages: ["main", "notifs", "wifi", "bluetooth", "recordings", "hotspot", "a11y"]
     // the hotspot page reads SSID + password only while it is shown (and forgets them after)
     readonly property bool hotspotPage: open && page === "hotspot"
     onHotspotPageChanged: if (hotspotPage) Hotspot.load(); else Hotspot.forget()
@@ -110,7 +110,7 @@ DrawerWindow {
 
                 // Back header for detail pages
                 RowLayout {
-                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings" || win.page === "hotspot"
+                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings" || win.page === "hotspot" || win.page === "a11y"
                     IconButton { icon: "arrow_back"; padding: 6; onClicked: win.page = "main" }
                     StyledText { text: I18n.tr("Quay lại"); color: Theme.colors.m3onSurfaceVariant }
                 }
@@ -261,6 +261,16 @@ DrawerWindow {
                         sublabel: Network.vpnBusy ? I18n.tr("Đang kết nối…") : Network.vpnError ? Network.vpnError : Network.activeVpn ? Network.activeVpn.name : I18n.tr("Tắt")
                         checked: !!Network.activeVpn
                         onToggled: Network.toggleVpn()
+                    }
+                    QuickToggle {
+                        Layout.fillWidth: true
+                        icon: "accessibility_new"
+                        label: I18n.tr("Trợ năng")
+                        sublabel: A11y.on.length === 0 ? I18n.tr("Tắt") : A11y.on.map(k => k === "large" ? I18n.tr("Chữ lớn") : k === "contrast" ? I18n.tr("Tương phản cao") : I18n.tr("Giảm chuyển động")).join(", ")
+                        checked: A11y.on.length > 0
+                        hasDetails: true
+                        onToggled: A11y.setLarge(!A11y.largeText)
+                        onDetails: win.page = "a11y"
                     }
                     QuickToggle {
                         Layout.fillWidth: true
@@ -422,6 +432,36 @@ DrawerWindow {
                     }
                 }
 
+
+                // 6.30: quick accessibility menu (services/A11y.qml)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "a11y"
+                    spacing: Theme.spacing.small
+                    StyledText { text: I18n.tr("Trợ năng"); size: "larger"; font.weight: Font.DemiBold }
+                    Repeater {
+                        model: [{ k: "large", icon: "format_size", t: I18n.tr("Chữ lớn"), d: I18n.tr("Shell và ứng dụng GTK ×1,25; tắt thì trả cỡ cũ") },
+                                { k: "contrast", icon: "contrast", t: I18n.tr("Tương phản cao"), d: I18n.tr("Chữ 7:1, bỏ kính mờ") },
+                                { k: "motion", icon: "motion_photos_paused", t: I18n.tr("Giảm chuyển động"), d: I18n.tr("Hiệu ứng tức thì, dừng chuyển động trang trí") }]
+                        RowLayout {
+                            id: a11yRow
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing.normal
+                            MaterialIcon { icon: a11yRow.modelData.icon; font.pixelSize: 22; color: Theme.colors.m3primary }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 0
+                                StyledText { Layout.fillWidth: true; text: a11yRow.modelData.t; elide: Text.ElideRight }
+                                StyledText { Layout.fillWidth: true; text: a11yRow.modelData.d; size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
+                            }
+                            StyledSwitch {
+                                checked: A11y.on.indexOf(a11yRow.modelData.k) >= 0
+                                onToggled: a11yRow.modelData.k === "large" ? A11y.setLarge(checked) : a11yRow.modelData.k === "contrast" ? A11y.setContrast(checked) : A11y.setMotion(checked)
+                            }
+                        }
+                    }
+                }
 
                 // Wi-Fi hotspot: on / off, name + password (password shown only on demand), clients
                 ColumnLayout {
