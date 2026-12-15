@@ -364,7 +364,7 @@ DrawerWindow {
                     // replay buffer (5.42): on = the last N seconds kept in RAM; details = save them now
                     QuickToggle {
                         Layout.fillWidth: true
-                        visible: Recorder.tool === "gpu-screen-recorder" && !Recorder.recording
+                        visible: Recorder.replayAvailable && !Recorder.recording
                         icon: "replay"
                         label: I18n.tr("Ghi lại liên tục")
                         sublabel: Recorder.replaying ? I18n.tr("Giữ %1 giây vừa qua").arg(Recorder.replaySeconds)

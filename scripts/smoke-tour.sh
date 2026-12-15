@@ -93,7 +93,8 @@ t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
 mkdir -p "$t"/{bin,cfg,data,state,cache,run}; chmod 700 "$t/run"
 for c in systemctl loginctl systemd-inhibit pkexec sudo ddcutil brightnessctl; do printf '#!/bin/sh\nexit 1\n' > "$t/bin/$c"; chmod +x "$t/bin/$c"; done
 # (a recorder that only waits: the chip on the bar, pause, discard)
-printf '#!/bin/bash\ntrap "exit 0" INT TERM\ntrap : USR2\nwhile :; do sleep 0.2; done\n' > "$t/bin/gpu-screen-recorder"; chmod +x "$t/bin/gpu-screen-recorder"
+# (it lists a monitor like gsr on AMD / Intel: the shell picks gsr, which can pause — 5.95)
+printf '#!/bin/bash\n[ "$1" = --list-capture-options ] && { echo screen; echo "DP-1|1920x1080"; exit 0; }\ntrap "exit 0" INT TERM\ntrap : USR2\nwhile :; do sleep 0.2; done\n' > "$t/bin/gpu-screen-recorder"; chmod +x "$t/bin/gpu-screen-recorder"
 [ -z "${SMOKE_SHOTS:-}" ] || { mkdir -p "$SMOKE_SHOTS"; SMOKE_SHOTS="$(cd "$SMOKE_SHOTS" && pwd)"; }
 printf 'prefer-no-csd\nhotkey-overlay { skip-at-startup; }\nspawn-at-startup "%s" "--inside"\n' "$repo/scripts/smoke-tour.sh" > "$t/niri.kdl"
 env -i PATH="$t/bin:$PATH" HOME="$t" USER="${USER:-smoke}" LANG=C.UTF-8 SMOKE_T="$t" SMOKE_SHOTS="${SMOKE_SHOTS:-}" SMOKE_PAUSE="${SMOKE_PAUSE:-0.6}" \
