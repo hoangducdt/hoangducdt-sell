@@ -69,7 +69,7 @@ English and 中文.
   arrows at the screen edge when niri columns are off-screen (needs niri newer than 26.04); separate screen-off / sleep / lock timeouts on battery;
   screen-share chip on the bar switches the cast source; fingerprint management in Settings.
 - **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
-  Qt, niri, starship; your own colour templates for any app (`~/.config/hoangducdt/templates`, with examples for btop, fuzzel, Vesktop, fzf).
+  Qt, niri, starship; your own colour templates for any app (`~/.config/hoangducdt/templates`, with examples for btop, fuzzel, Vesktop, fzf, Alacritty, foot, Ghostty, WezTerm, nvim, pywal).
 
 ## Requirements
 

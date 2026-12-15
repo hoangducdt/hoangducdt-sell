@@ -63,7 +63,7 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
   mũi tên ở mép màn khi còn cột niri ngoài màn (cần niri mới hơn 26.04); mốc tắt màn / ngủ / khoá riêng khi chạy pin; chia sẻ màn
   hình đổi nguồn ngay từ chip trên bar; quản lý vân tay trong Cài đặt.
 - **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
-  starship; template màu của bạn cho app bất kỳ (`~/.config/hoangducdt/templates`, có mẫu btop, fuzzel, Vesktop, fzf).
+  starship; template màu của bạn cho app bất kỳ (`~/.config/hoangducdt/templates`, có mẫu btop, fuzzel, Vesktop, fzf, Alacritty, foot, Ghostty, WezTerm, nvim, pywal).
 
 ## Yêu cầu
 

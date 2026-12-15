@@ -272,3 +272,4 @@
 - [x] `6.12` dmenu mode: feed a list from stdin into the launcher, return the selection (2026-12-15; code + tests; real run on niri not verified) → `docs/6.12-dmenu.En.md`
 - [x] `6.13` Extended power menu: hibernate, hybrid sleep, reboot into UEFI firmware, reboot into a boot entry (BootNext) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.13-power-menu.En.md`
 - [x] `6.14` Alarms at specific times, repeating on weekdays, with ringtone (2026-12-15; code + tests; real run on niri not verified) → `docs/6.14-alarms.En.md`
+- [x] `6.15` Export colors to more apps: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal (2026-12-15; code + tests; real run on niri not verified) → `docs/6.15-more-color-exports.En.md`

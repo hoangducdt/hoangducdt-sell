@@ -43,7 +43,8 @@
 
 - [ ] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`)
 - [ ] `6.5.1` Lịch dạng cả năm (tách từ `6.5`)
-- [ ] `6.15` Xuất màu cho thêm app: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal
+- [ ] `6.14.1` Tiếng chuông riêng cho từng báo thức (tách từ `6.14`)
+- [ ] `6.15.1` Xuất màu cho VS Code (settings.json) và Firefox/Zen (userChrome.css theo hồ sơ) (tách từ `6.15`)
 
 ### Hạng B — đáng làm (14–16 điểm)
 

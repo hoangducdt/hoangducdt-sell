@@ -43,7 +43,8 @@
 
 - [ ] `6.3.1` 隐藏窗口需要关注时发出“已就绪”通知（从 `6.3` 拆出；任务栏按钮随 `6.6` 一起做）
 - [ ] `6.5.1` 全年日历视图（从 `6.5` 拆出）
-- [ ] `6.15` 为更多应用导出配色：Firefox/Zen、VSCode、Discord、nvim、WezTerm/Alacritty/Foot/Ghostty、Pywal
+- [ ] `6.14.1` 每个闹钟的独立铃声（从 `6.14` 拆出）
+- [ ] `6.15.1` 为 VS Code（settings.json）和 Firefox/Zen（按配置文件的 userChrome.css）导出配色（从 `6.15` 拆出）
 
 ### B 级 — 值得做（14–16 分）
 

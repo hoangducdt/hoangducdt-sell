@@ -272,3 +272,4 @@
 - [x] `6.12` dmenu 模式：从 stdin 向启动器传入列表，返回所选项 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.12-dmenu.Zh.md`
 - [x] `6.13` 扩展电源菜单：休眠、混合睡眠、重启进入 UEFI 固件、重启进入指定启动项（BootNext） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.13-power-menu.Zh.md`
 - [x] `6.14` 指定时间闹钟，按星期重复，铃声 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.14-alarms.Zh.md`
+- [x] `6.15` 为更多应用导出配色：Firefox/Zen、VSCode、Discord、nvim、WezTerm/Alacritty/Foot/Ghostty、Pywal (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.15-more-color-exports.Zh.md`

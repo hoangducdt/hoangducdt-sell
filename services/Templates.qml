@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import qs.theme
 import "../lib/templates.js" as T
+import "../lib/export.js" as Export
 import "../lib/proc.js" as Proc
 
 // Colour templates of your own (5.83, lib/templates.js): every file in ~/.config/hoangducdt/templates/
@@ -48,7 +49,7 @@ Singleton {
         pruner.running = true;
     }
     function openDir(): void { Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && exec xdg-open "$1"', "sh", dir]); }
-    // the bundled examples (btop, fuzzel, Vesktop, fzf) copied in — never over a template already there
+    // the bundled examples (btop, fuzzel, Vesktop, fzf, Alacritty, foot, Ghostty, WezTerm, nvim, pywal) copied in — never over a template already there
     function addExamples(): void {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$2" && cp -n -- "$1"/* "$2"/', "sh", examples, dir]);
         exampleRun.restart();
@@ -98,7 +99,7 @@ Singleton {
                 if (!p.output) { root.fail(reader.name, I18n.tr("thiếu dòng sell-output:")); root.next(); return; }
                 if (!out) { root.fail(reader.name, I18n.tr("đường ra phải nằm trong thư mục nhà")); root.next(); return; }
                 root.outs = root.outs.concat([out]);
-                const r = T.render(p.body, Theme.colors, Theme.mode);
+                const r = T.render(p.body, Theme.colors, Theme.mode, Export.terminalPalette(Theme.colors, Theme.mode));
                 if (r.unknown.length) root.fail(reader.name, I18n.tr("không biết tên màu: ") + r.unknown.join(", "));
                 writer.content = r.text;
                 writer.name = reader.name;
