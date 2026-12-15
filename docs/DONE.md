@@ -273,3 +273,4 @@
 - [x] `6.13` Menu nguồn mở rộng: ngủ đông, ngủ lai, khởi động vào firmware UEFI, khởi động lại vào mục boot (BootNext) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.13-power-menu.md`
 - [x] `6.14` Báo thức theo giờ cụ thể, lặp theo thứ trong tuần, tiếng chuông (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.14-alarms.md`
 - [x] `6.15` Xuất màu cho thêm app: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.15-more-color-exports.md`
+- [x] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.3.1-urgent-notice.md`

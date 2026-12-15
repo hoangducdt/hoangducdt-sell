@@ -230,3 +230,12 @@ test("taskbarWindows: scope workspace / output / all, ordered by output, workspa
   assert.deepEqual(N.taskbarWindows(s, "B", "bogus").map(w => w.id), [10]);   // unknown scope → workspace
   assert.deepEqual(N.taskbarWindows({ workspaces: [], windows: [] }, "A", "all"), []);
 });
+
+test("newlyUrgent (6.3.1): windows that just asked for attention and are not focused", () => {
+    const N = require("../lib/niri.js");
+    const prev = [{ id: 1, is_urgent: false }, { id: 2, is_urgent: true }, { id: 3, is_urgent: false, is_focused: false }];
+    const cur = [{ id: 1, is_urgent: true }, { id: 2, is_urgent: true }, { id: 3, is_urgent: true, is_focused: true }, { id: 4, is_urgent: true }];
+    assert.deepEqual(N.newlyUrgent(prev, cur).map(w => w.id), [1, 4]);
+    assert.deepEqual(N.newlyUrgent(cur, cur), []);
+    assert.deepEqual(N.newlyUrgent(null, null), []);
+});

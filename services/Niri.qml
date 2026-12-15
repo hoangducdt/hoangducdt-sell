@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import "../lib/niri.js" as N
 import "../lib/proc.js" as Proc
 
@@ -18,6 +19,28 @@ Singleton {
     // the output of the focused workspace ("" before niri answered)
     readonly property string focusedOutput: workspaces.find(w => w.is_focused)?.output ?? ""
     readonly property var windows: state.windows
+    // 6.3.1: a window out of sight asks for attention (a download done, a build, a bell) → a
+    // notification whose "Open" focuses it (notifications.urgentWindows)
+    property var seenWindows: null    // null until niri's first window list (urgent ones then are old news)
+    onWindowsChanged: {
+        const fresh = seenWindows === null ? [] : N.newlyUrgent(seenWindows, windows);
+        seenWindows = windows;
+        if (!fresh.length || !Config.get("notifications.urgentWindows", true)) return;
+        for (const w of fresh) urgentNote.createObject(root, { win: w });
+    }
+    Component {
+        id: urgentNote
+        Process {
+            id: un
+            property var win: ({})
+            running: true
+            command: Proc.run(Proc.notifyArgv(un.win.title || un.win.app_id || I18n.tr("Cửa sổ"), I18n.tr("Đang cần bạn chú ý"),
+                { icon: un.win.app_id || "dialog-information", actions: ["open=" + I18n.tr("Mở")] }))
+            stdout: StdioCollector {
+                onStreamFinished: { if (text.trim() === "open") root.focusWindow(un.win.id); un.destroy(); }
+            }
+        }
+    }
     readonly property var focusedWindow: N.focusedWindow(state)
     readonly property string keyboardLayout: N.keyboardLayout(state)
     readonly property bool overviewOpen: state.overviewOpen

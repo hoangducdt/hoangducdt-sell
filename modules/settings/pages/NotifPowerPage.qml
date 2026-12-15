@@ -21,6 +21,10 @@ ColumnLayout {
                 StyledSwitch { checked: Notifs.dnd; onToggled: Notifs.toggleDnd() }
             }
             SettingRow {
+                icon: "notification_important"; title: I18n.tr("Báo khi cửa sổ khuất cần chú ý"); description: I18n.tr("Tải xong, build xong, terminal kêu chuông… — bấm Mở để tới cửa sổ đó")
+                CfgSwitch { key: "notifications.urgentWindows"; def: true }
+            }
+            SettingRow {
                 icon: "screen_record"; title: I18n.tr("Tự Không làm phiền khi quay / chia sẻ màn hình"); description: I18n.tr("Thông báo không lọt vào video hay màn hình đang chia sẻ (vẫn lưu lịch sử)")
                 CfgSwitch { key: "notifications.dndWhileRecording"; def: true }
             }

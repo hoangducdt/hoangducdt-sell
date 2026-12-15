@@ -273,3 +273,4 @@
 - [x] `6.13` 扩展电源菜单：休眠、混合睡眠、重启进入 UEFI 固件、重启进入指定启动项（BootNext） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.13-power-menu.Zh.md`
 - [x] `6.14` 指定时间闹钟，按星期重复，铃声 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.14-alarms.Zh.md`
 - [x] `6.15` 为更多应用导出配色：Firefox/Zen、VSCode、Discord、nvim、WezTerm/Alacritty/Foot/Ghostty、Pywal (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.15-more-color-exports.Zh.md`
+- [x] `6.3.1` 隐藏窗口需要关注时发出“已就绪”通知（从 `6.3` 拆出；任务栏按钮随 `6.6` 一起做） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.3.1-urgent-notice.Zh.md`
