@@ -611,3 +611,40 @@ test("CI identity: a pull request is checked by the base branch's git-guard (aud
     assert.match(job, /node "\$guard" ci "\$RANGE"/);
     assert.doesNotMatch(job, /node scripts\/git-guard\.js ci/);
 });
+
+// A merge made on GitHub's site is signed by GitHub (web-flow). Pushing a branch restarted from main after
+// that merge: pre-push judged remote-branch..local — the merge commit, already on origin/main, counted as
+// one being pushed and was refused as "signed with Claude's key" on a cloud machine. Commits any remote
+// ref already holds are not being published.
+test("git hooks: pre-push does not judge commits a remote already holds (GitHub's signed merge)", () => {
+    const d = scratch();
+    const saved = [process.env.GIT_CONFIG_GLOBAL, process.env.GIT_CONFIG_SYSTEM];
+    process.env.GIT_CONFIG_GLOBAL = process.env.GIT_CONFIG_SYSTEM = "/dev/null";
+    try {
+        const g = s => sh(d, s);
+        fs.writeFileSync(path.join(d, ".git", "info", "exclude"), ".fake/\n");
+        const s = cloudSigner(d);
+        g(`git config gpg.format ssh && git config gpg.ssh.program ${s.prog} && git config user.signingkey ${s.key}`);
+        g("git commit -q --allow-empty -m base");
+        const old = g("git rev-parse HEAD").stdout.trim();
+        // GitHub's merge: signed, committed by GitHub, on origin/main
+        const tree = g("git rev-parse HEAD^{tree}").stdout.trim();
+        const body = `tree ${tree}\nparent ${old}\nauthor Real <1+real@users.noreply.github.com> 1700000000 +0000\n`
+            + `committer GitHub <noreply@github.com> 1700000000 +0000\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n wsBc\n -----END PGP SIGNATURE-----\n\nMerge pull request #1\n`;
+        fs.writeFileSync(path.join(d, ".fake", "c"), body);
+        const merge = g("git hash-object -t commit -w .fake/c").stdout.trim();
+        assert.match(merge, /^[0-9a-f]{40}$/);
+        g(`git update-ref refs/remotes/origin/main ${merge} && git update-ref refs/remotes/origin/b ${old}`);
+        g(`git checkout -q -B b ${merge} && git commit -q --allow-empty -m next`);
+        const local = g("git rev-parse HEAD").stdout.trim();
+        assert.equal(G.githook("pre-push", ["origin", "x"], `refs/heads/b ${local} refs/heads/b ${old}\n`, d), "");
+        // a signed commit of this machine's that no remote holds is still refused
+        g(`git update-ref -d refs/remotes/origin/main`);
+        assert.match(G.githook("pre-push", ["origin", "x"], `refs/heads/b ${local} refs/heads/b ${old}\n`, d), /khoá của Claude/);
+    } finally {
+        [process.env.GIT_CONFIG_GLOBAL, process.env.GIT_CONFIG_SYSTEM] = saved;
+        if (saved[0] === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+        if (saved[1] === undefined) delete process.env.GIT_CONFIG_SYSTEM;
+        fs.rmSync(d, { recursive: true, force: true });
+    }
+});
