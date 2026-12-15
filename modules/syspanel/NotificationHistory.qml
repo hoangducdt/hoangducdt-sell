@@ -149,6 +149,14 @@ ColumnLayout {
                                 size: "small"
                                 color: Theme.colors.m3onSurfaceVariant
                             }
+                            // 6.36: a task still running (the app keeps updating this notification)
+                            StyledRect {
+                                Layout.fillWidth: true
+                                visible: (item.modelData.progress ?? -1) >= 0 && item.modelData.progress < 100
+                                implicitHeight: 4; radius: 2
+                                color: Theme.colors.m3surfaceContainerHighest
+                                StyledRect { width: parent.width * Math.max(0, item.modelData.progress ?? 0) / 100; height: parent.height; radius: 2; color: Theme.colors.m3primary }
+                            }
                         }
                         IconButton {
                             // a one-time code in the text (5.77)

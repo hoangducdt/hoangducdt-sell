@@ -130,6 +130,13 @@ Singleton {
         const n = latestToast ?? (history.length ? history[0] : null);
         if (n) copyCode(n.id);
     }
+    function refreshSnap(n: var): void {
+        if (!n) return;
+        const i = history.findIndex(h => h.id === n.id);
+        if (i < 0) return;
+        const h = Object.assign({}, history[i], { summary: n.summary, body: n.body, progress: Nf.progress(n.hints) });
+        history = history.slice(0, i).concat([h], history.slice(i + 1));
+    }
     function removeHistory(id: int): void {
         history = history.filter(h => h.id !== id);
     }
@@ -155,7 +162,7 @@ Singleton {
             n.tracked = true;
             const snap = {
                 id: n.id, appName: root.nameOf(n.appName, n.desktopEntry), appIcon: n.appIcon, image: n.image, desktopEntry: n.desktopEntry,
-                summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now()
+                summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now(), progress: Nf.progress(n.hints)
             };
             // rules (notifications.rules), muted apps, Do not disturb (by hand or automatic): lib/notifs.js decide
             const verdict = Nf.decide({ app: snap.appName, summary: snap.summary, body: snap.body,
@@ -163,6 +170,12 @@ Singleton {
                                       root.rules, Date.now(), { dnd: root.dnd, muted: root.muted, autoDnd: root.autoDnd });
             if (verdict === "drop") { n.expire(); return; }
             root.history = [snap].concat(root.history).slice(0, root.maxHistory);
+            // 6.36: an app updating the same notification (a progress, a new text): its history row follows
+            // (Quickshell sends no new notification for a replace — only the properties change)
+            const follow = () => Qt.callLater(root.refreshSnap, n);
+            n.hintsChanged.connect(follow);
+            n.summaryChanged.connect(follow);
+            n.bodyChanged.connect(follow);
             n.closed.connect(() => root.removeToast(n));
             if (verdict === "show") {
                 root.toasts = root.toasts.concat([n]);

@@ -49,7 +49,6 @@
 - [ ] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`)
 - [ ] `6.27.1` VPN: proxy hệ thống và DNS riêng cho từng hồ sơ (tách từ `6.27`)
 - [ ] `6.33.1` Cập nhật pacman/AUR ngay trong shell qua pkexec, log trực tiếp (tách từ `6.33`)
-- [ ] `6.36` Tiến trình tác vụ trong thông báo (thanh %, huỷ/tạm dừng)
 - [ ] `6.37` Chip dung lượng ổ cho nhiều đường dẫn + cảnh báo ổ đầy
 - [ ] `6.38` Cửa sổ dính: cửa sổ đi theo qua các workspace (PiP, chat)
 - [ ] `6.39` Tìm gói pacman/AUR/Flatpak trong launcher + cài một cú

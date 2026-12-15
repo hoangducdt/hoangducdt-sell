@@ -49,7 +49,6 @@
 - [ ] `6.21.1` A full-screen break overlay with a countdown (split from `6.21`)
 - [ ] `6.27.1` VPN: system proxy and per-profile DNS (split from `6.27`)
 - [ ] `6.33.1` Update pacman/AUR inside the shell through pkexec, live log (split from `6.33`)
-- [ ] `6.36` Task progress in notifications (% bar, cancel/pause)
 - [ ] `6.37` Disk space chip for multiple paths + disk-full warning
 - [ ] `6.38` Sticky windows: window follows across workspaces (PiP, chat)
 - [ ] `6.39` Search pacman/AUR/Flatpak packages in the launcher + one-click install

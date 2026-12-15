@@ -296,3 +296,4 @@
 - [x] `6.34` Tìm ký tự Unicode/ký hiệu/mũi tên/toán theo tên (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.34-unicode-search.md`
 - [x] `6.35` Todo có hạn ("in 5d at 15:00 > task") + đánh dấu ưu tiên + nhắc (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.35-todo-due.md`
 - [x] `6.33` Cập nhật hệ thống chạy ngay trong shell (log trực tiếp) + quản lý phần mềm đã cài/Flatpak (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.33-software.md`
+- [x] `6.36` Tiến trình tác vụ trong thông báo (thanh %, huỷ/tạm dừng) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.36-notif-progress.md`

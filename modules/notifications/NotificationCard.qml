@@ -87,7 +87,9 @@ StyledRect {
         id: hover
     }
 
-    readonly property int lifetime: Notifs.timeoutFor(modelData)
+    // a task still running (6.36: the "value" hint < 100) stays up; at 100 the usual timeout starts
+    readonly property int progress: Nf.progress(root.modelData.hints)
+    readonly property int lifetime: Nf.running(root.modelData.hints) ? 0 : Notifs.timeoutFor(modelData)
     Timer {
         running: root.lifetime > 0 && !root.hovered && !root.replying
         interval: root.lifetime
@@ -164,6 +166,25 @@ StyledRect {
                     onLinkActivated: link => {
                         if (/^https?:\/\//i.test(link)) Qt.openUrlExternally(link);
                     }
+                }
+                // 6.36: the task's progress (pause / cancel are the app's own action buttons below)
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.progress >= 0
+                    spacing: Theme.spacing.small
+                    StyledRect {
+                        Layout.fillWidth: true
+                        implicitHeight: 6
+                        radius: 3
+                        color: Theme.colors.m3surfaceContainerHighest
+                        StyledRect {
+                            width: parent.width * Math.max(0, root.progress) / 100
+                            height: parent.height
+                            radius: 3
+                            color: Theme.colors.m3primary
+                        }
+                    }
+                    StyledText { text: root.progress + "%"; size: "small"; color: Theme.colors.m3onSurfaceVariant }
                 }
             }
         }
