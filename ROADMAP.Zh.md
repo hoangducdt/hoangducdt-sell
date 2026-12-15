@@ -41,7 +41,7 @@
 
 ### A 级 — 优先做（17–22 分）
 
-- [ ] `6.15.1` 为 VS Code（settings.json）和 Firefox/Zen（按配置文件的 userChrome.css）导出配色（从 `6.15` 拆出）
+- *（已全部完成 —— `docs/DONE.Zh.md`）*
 
 ### B 级 — 值得做（14–16 分）
 

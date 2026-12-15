@@ -41,7 +41,7 @@
 
 ### Tier A — do first (17–22 points)
 
-- [ ] `6.15.1` Colour export for VS Code (settings.json) and Firefox/Zen (userChrome.css per profile) (split from `6.15`)
+- *(all done — `docs/DONE.En.md`)*
 
 ### Tier B — worth doing (14–16 points)
 

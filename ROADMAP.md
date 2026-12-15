@@ -41,7 +41,7 @@
 
 ### Hạng A — nên làm trước (17–22 điểm)
 
-- [ ] `6.15.1` Xuất màu cho VS Code (settings.json) và Firefox/Zen (userChrome.css theo hồ sơ) (tách từ `6.15`)
+- *(đã xong hết — `docs/DONE.md`)*
 
 ### Hạng B — đáng làm (14–16 điểm)
 

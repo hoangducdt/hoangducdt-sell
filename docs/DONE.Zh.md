@@ -303,3 +303,4 @@
 - [x] `6.39` 在启动器中搜索 pacman/AUR/Flatpak 软件包 + 一键安装 (2026-12-16; 代码 + 测试；搜索已实际运行，实际安装尚未验证) → `docs/6.39-pkg-search.Zh.md`
 - [x] `6.40` 按计划/启动时自动清除剪贴板历史；导出/导入历史 (2026-12-16; 代码 + 测试，真实 cliphist 在临时数据库上；文件对话框尚未验证) → `docs/6.40-clip-tidy.Zh.md`
 - [x] `6.41` 内存压力警告（PSI） (2026-12-16; 代码 + 测试；真实卡顿时的通知尚未验证) → `docs/6.41-mem-pressure.Zh.md`
+- [x] `6.15.1` 为 VS Code（settings.json）和 Firefox/Zen（按配置文件的 userChrome.css）导出配色（从 `6.15` 拆出） (2026-12-16; 代码 + 测试；嵌套 niri 中使用替代文件，真实应用尚未验证) → `docs/6.15.1-vscode-firefox-colors.Zh.md`
