@@ -32,7 +32,7 @@ test("emoji.json: the whole set — flags, skin tones, keycaps, ZWJ sequences", 
 // the picker listed the first 60 emoji as text rows, no groups: 3884 reachable only by typing their name
 test("catalogue: every group lists its own emoji, all of them, skin tones left to the search", () => {
   let n = 0;
-  for (const g of E.GROUPS) { const r = E.pick(list, "", g.id, []); assert.ok(r.length > 80, g.id + " " + r.length); n += r.length; }
+  for (const g of E.GROUPS.filter(x => x.unicode)) { const r = E.pick(list, "", g.id, []); assert.ok(r.length > 80, g.id + " " + r.length); n += r.length; }
   assert.equal(n, list.filter(e => !/skin tone/.test(e[1])).length);
   const has = (g, ch) => E.pick(list, "", g, []).some(e => e[0] === ch);
   assert.ok(has("flags", "🇻🇳") && has("food", "🍜") && has("smileys", "😀") && has("people", "👍") && !has("people", "👍🏽"));

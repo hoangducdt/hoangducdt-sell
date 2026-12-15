@@ -49,7 +49,6 @@
 - [ ] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`)
 - [ ] `6.27.1` VPN: proxy hệ thống và DNS riêng cho từng hồ sơ (tách từ `6.27`)
 - [ ] `6.33` Cập nhật hệ thống chạy ngay trong shell (log trực tiếp) + quản lý phần mềm đã cài/Flatpak
-- [ ] `6.34` Tìm ký tự Unicode/ký hiệu/mũi tên/toán theo tên
 - [ ] `6.35` Todo có hạn ("in 5d at 15:00 > task") + đánh dấu ưu tiên + nhắc
 - [ ] `6.36` Tiến trình tác vụ trong thông báo (thanh %, huỷ/tạm dừng)
 - [ ] `6.37` Chip dung lượng ổ cho nhiều đường dẫn + cảnh báo ổ đầy
