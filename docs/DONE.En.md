@@ -300,3 +300,4 @@
 - [x] `6.33.1` Update pacman/AUR inside the shell through pkexec, live log (2026-12-15; code + tests; real run on niri not verified) → `docs/6.33.1-shell-upgrade.En.md`
 - [x] `6.37` Disk space chip for multiple paths + disk-full warning (2026-12-15; code + tests; real run on niri not verified) → `docs/6.37-disk-warn.En.md`
 - [x] `6.38` Sticky windows: window follows across workspaces (PiP, chat) (2026-12-16; code + tests; real run in nested niri, several screens not verified) → `docs/6.38-sticky.En.md`
+- [x] `6.39` Search pacman/AUR/Flatpak packages in the launcher + one-click install (2026-12-16; code + tests; search run for real, real install not verified) → `docs/6.39-pkg-search.En.md`

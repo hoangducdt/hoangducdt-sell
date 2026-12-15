@@ -17,6 +17,7 @@ import "../../lib/ai.js" as A
 import "../../lib/binds.js" as Binds
 import "../../lib/kdl.js" as Kdl
 import "../../lib/settingsindex.js" as SI
+import "../../lib/proc.js" as Proc
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
 // ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
@@ -194,6 +195,29 @@ DrawerWindow {
             return Fz.rank(term, FileSearch.results, f => [f.name, f.dir], () => 0, true).map(f => ({
                 title: f.name, subtitle: f.dir + I18n.tr("  ·  Ctrl+Enter mở thư mục"), icon: "description", folder: f.path, run: () => FileSearch.open(f.path) }));
         }
+        if (mode === "packages") {
+            // 6.39: repo / Flatpak / AUR packages (services/PkgSearch); Enter installs (Software.install)
+            if (term.trim().length < 2)
+                return [{ title: I18n.tr("Gõ ít nhất 2 ký tự tên gói"), subtitle: PkgSearch.aur ? I18n.tr("Tìm trong kho pacman, Flatpak và AUR") : I18n.tr("Tìm trong kho pacman và Flatpak"), icon: "deployed_code", keep: true, run: () => {} }];
+            if (PkgSearch.shown !== term.trim())
+                return [{ title: I18n.tr("Đang tìm…"), subtitle: "", icon: "hourglass_top", keep: true, run: () => {} }];
+            if (!PkgSearch.results.length)
+                return [{ title: I18n.tr("Không có kết quả"), subtitle: "", icon: "search_off", keep: true, run: () => {} }];
+            return PkgSearch.results.map(p => ({
+                title: p.name + (p.version ? "  " + p.version : ""),
+                subtitle: (p.src === "pacman" ? p.repo : p.src === "flatpak" ? "Flatpak · " + p.remote : "AUR")
+                          + (p.installed ? "  ·  " + I18n.tr("đã cài") : "  ·  " + (p.src === "aur" ? I18n.tr("Enter: cài trong terminal") : I18n.tr("Enter: cài")))
+                          + (p.desc ? "  ·  " + p.desc : ""),
+                icon: p.installed ? "check_circle" : p.src === "flatpak" ? "package_2" : p.src === "aur" ? "construction" : "deployed_code",
+                keep: p.installed,
+                run: () => {
+                    if (p.installed) return;
+                    if (!Software.install(p))
+                        Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Không cài được %1").arg(p.name),
+                            p.src === "aur" && !Updates.result.helper ? I18n.tr("Cần paru hoặc yay để cài gói AUR.") : I18n.tr("Đang có việc cài / cập nhật khác."), { icon: "dialog-warning" }));
+                    else if (p.src !== "aur") { ShellState.settingsPage = "Hệ thống › Cập nhật hệ thống"; ShellState.settingsOpen = true; }
+                } }));
+        }
         if (mode === "emoji") {
             Emoji.ensure();
             return Em.pick(Emoji.list, term, emojiGroup, Emoji.recent).map(e => ({ title: gridMode ? e[1] : e[0] + "   " + e[1], subtitle: I18n.tr("Enter để copy"), icon: "mood", emoji: e[0], run: () => Emoji.copy(e[0]) }));
@@ -285,6 +309,7 @@ DrawerWindow {
         const p = L.parsePrefix(text);
         Calc.evaluate(p.mode === "apps" && !Dmenu.active ? text : "");
         FileSearch.query(p.mode === "find" && !Dmenu.active ? p.term : "");
+        PkgSearch.query(p.mode === "packages" && !Dmenu.active ? p.term : "");
     }
     onViewChanged: { sel = 0; menuEntry = null; }
     onCategoryChanged: sel = 0

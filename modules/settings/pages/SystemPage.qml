@@ -75,6 +75,12 @@ ColumnLayout {
                 description: I18n.tr("Build không xem PKGBUILD; tắt thì phần AUR làm trong terminal")
                 CfgSwitch { key: "updates.aurInShell"; def: false }
             }
+            // 6.39: the launcher's package search ("+")
+            SettingRow {
+                icon: "deployed_code"; title: I18n.tr("Tìm cả gói AUR trong launcher (+)")
+                description: I18n.tr("Gửi từ khoá tới aur.archlinux.org; gói AUR cài trong terminal để xem PKGBUILD")
+                CfgSwitch { key: "software.searchAur"; def: true }
+            }
             SettingRow {
                 icon: "usb"; title: I18n.tr("Báo khi cắm ổ USB / thẻ nhớ"); description: I18n.tr("Thông báo có nút Mở; gắn, mở, tháo ổ ở Bảng hệ thống")
                 CfgSwitch { key: "drives.notify"; def: true }

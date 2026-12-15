@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import "../lib/software.js" as S
 import "../lib/updates.js" as U
+import "../lib/pkgsearch.js" as PS
 import "../lib/maintenance.js" as Mt
 import "../lib/launcher.js" as L
 import "../lib/proc.js" as Proc
@@ -58,6 +59,26 @@ Singleton {
     function removeFlatpak(app: var): void {
         root._start(I18n.tr("Gỡ %1").arg(app.name), S.flatpakRemoveArgv(app.id, app.installation));
     }
+    // 6.39: a row of the launcher's package search (lib/pkgsearch.js install): a repo package through
+    // pkexec (after pacman's lock) or a Flatpak app here with the log; an AUR one in a terminal with the
+    // helper (PKGBUILD shown there). false: nothing started (busy, no AUR helper, a bad row).
+    function install(row: var): bool {
+        const plan = PS.install(row, Updates.result.helper);
+        if (!plan) return false;
+        if (plan.terminal) {
+            if (remover.running) return false;
+            remover.command = Mt.inTerminal(Config.terminal(), I18n.tr("Xong — Enter để đóng cửa sổ này."), plan.terminal, L.terminalArgv);
+            remover.running = true;
+            return true;
+        }
+        if (runner.running) return false;
+        _steps = [];
+        log = S.logAppend([], "» " + plan.inShell.join(" "), 300);
+        job = { title: I18n.tr("Cài %1").arg(row.name), running: true, code: -1, cancellable: row.src === "flatpak", outcome: "", aurInTerminal: false };
+        runner.command = Proc.guarded(row.src === "pacman" ? U.waitLock(plan.inShell, I18n.tr("Đang chờ pacman khác chạy xong…")) : plan.inShell);
+        runner.running = true;
+        return true;
+    }
     function cancel(): void { if (runner.running && job?.cancellable) runner.running = false; }
     function removePackage(name: string): void {
         if (remover.running || !S.validPkg(name)) return;
@@ -83,7 +104,7 @@ Singleton {
             if (upgrade) { Updates.lastCheck = 0; Updates.check(false); }
         }
     }
-    // the terminal removing a pacman package: when it closes, read the list again
+    // the terminal removing a pacman package (or installing an AUR one): when it closes, read the list again
     Process {
         id: remover
         onExited: root.refresh()
