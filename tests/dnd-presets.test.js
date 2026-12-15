@@ -25,3 +25,11 @@ test("dndNext: the DND tile's side button steps 15 min → 1 h → morning → b
     assert.equal(Nf.dndNext(60), "morning");
     assert.equal(Nf.dndNext("morning"), 15);
 });
+
+test("bell (6.20): the bar's notification chip — off while DND, a dot when some are waiting", () => {
+    const N = require("../lib/notifs.js");
+    assert.deepEqual(N.bell(true, 3), { icon: "notifications_off", text: "3" });
+    assert.deepEqual(N.bell(false, 0), { icon: "notifications", text: "" });
+    assert.deepEqual(N.bell(false, 12), { icon: "notifications_unread", text: "12" });
+    assert.deepEqual(N.bell(false, 150), { icon: "notifications_unread", text: "99+" });
+});

@@ -46,7 +46,6 @@
 ### Hạng B — đáng làm (14–16 điểm)
 
 - [ ] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`)
-- [ ] `6.20` Chip chuông thông báo trên bar (số thông báo + DND, chuột phải đổi)
 - [ ] `6.21` Nhắc nghỉ mắt/vận động (20-20-20, đứng dậy, uống nước) + chế độ nghỉ phủ màn
 - [ ] `6.22` Đồng hồ bấm giờ (stopwatch) có vòng (lap)
 - [ ] `6.23` Chọn nhiều ứng dụng mặc định: PDF, nhạc, soạn văn bản, MIME tuỳ ý

@@ -280,3 +280,4 @@
 - [x] `6.17` Lock screen: keyboard layout, Caps, battery indicators (2026-12-15; code + tests; real run on niri not verified) → `docs/6.17-lock-indicators.En.md`
 - [x] `6.18` Detailed network tooltip (SSID, BSSID, frequency, IP, gateway, netmask, signal strength) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.18-network-details.En.md`
 - [x] `6.19` Tray: ignore-list, ordering, custom icons, hide/pin each item, show-passive, overflow (2026-12-15; code + tests; real run on niri not verified) → `docs/6.19-tray-order.En.md`
+- [x] `6.20` Notification bell chip on the bar (notification count + DND, right-click to toggle) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.20-notif-bell.En.md`
