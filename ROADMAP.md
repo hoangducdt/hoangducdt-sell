@@ -42,7 +42,7 @@
 ### Hạng A — nên làm trước (17–22 điểm)
 
 - [ ] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`)
-- [ ] `6.5` Lịch: số tuần ISO, ngày lễ theo quốc gia, âm lịch, dạng năm
+- [ ] `6.5.1` Lịch dạng cả năm (tách từ `6.5`)
 - [ ] `6.6` Taskbar đầy đủ trên bar
 - [ ] `6.7` DND đặt trước nhanh: 15 phút / 1 giờ / đến sáng
 - [ ] `6.8` Cổng Wi-Fi bắt buộc (captive portal) → thông báo + mở trình duyệt

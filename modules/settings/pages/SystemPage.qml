@@ -78,6 +78,20 @@ ColumnLayout {
                     onPicked: v => Config.set("time.hour12", v)
                 }
             }
+            // 6.5: the month calendar's extras (components/MonthCalendar.qml, lib/lunar.js)
+            SettingRow {
+                icon: "calendar_month"; title: I18n.tr("Âm lịch & ngày lễ trên lịch")
+                description: I18n.tr("Ngày âm dưới mỗi ngày, ngày lễ tô màu; Tự động = theo ngôn ngữ giao diện")
+                Segmented {
+                    options: [{ value: "auto", label: I18n.tr("Tự động") }, { value: "vn", label: I18n.tr("Việt Nam") }, { value: "cn", label: I18n.tr("Trung Quốc") }, { value: "off", label: I18n.tr("Tắt") }]
+                    value: Config.get("calendar.region", "auto")
+                    onPicked: v => Config.set("calendar.region", v)
+                }
+            }
+            SettingRow {
+                icon: "view_week"; title: I18n.tr("Số tuần trên lịch"); description: I18n.tr("Tuần ISO 8601, bắt đầu từ thứ Hai")
+                CfgSwitch { key: "calendar.weekNumbers"; def: false }
+            }
             // local calendars (.ics folders): events on the dashboard / desktop calendar
             SettingRow {
                 icon: "event"; title: I18n.tr("Lịch cục bộ (.ics)")

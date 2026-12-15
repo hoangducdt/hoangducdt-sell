@@ -5,6 +5,8 @@ import qs.theme
 import qs.services
 import "../lib/datefmt.js" as D
 import "../lib/ics.js" as Ics
+import "../lib/lunar.js" as Lu
+import qs.config
 
 // Month grid (Monday first). Scroll or arrows to change month. Days with events from local
 // calendars (Events, .ics) get a dot; with `agenda`, a click picks a day and its events are listed.
@@ -21,6 +23,23 @@ ColumnLayout {
     property bool otherMonths: true    // days of the previous/next month
     readonly property int year: shown.getFullYear()
     readonly property int month: shown.getMonth()
+    // 6.5: ISO week numbers, the lunar date and holidays (calendar.region: auto = by the UI language)
+    property bool weekNumbers: Config.get("calendar.weekNumbers", false)
+    readonly property string region: Lu.region(Config.get("calendar.region", "auto"), I18n.lang)
+    readonly property bool lunar: region !== "off"
+    // the grid's items: a week number before each row (when shown), then its 7 days
+    readonly property var items: {
+        const out = [];
+        for (let i = 0; i < 42; i++) {
+            const d = cells[i];
+            if (weekNumbers && i % 7 === 0) out.push({ week: Lu.isoWeek(d.getFullYear(), d.getMonth() + 1, d.getDate()) });
+            const l = lunar ? Lu.solarToLunar(d.getFullYear(), d.getMonth() + 1, d.getDate(), Lu.TZ[region]) : null;
+            out.push({ date: d, lunar: l, holidays: lunar ? Lu.holidays(d.getFullYear(), d.getMonth() + 1, d.getDate(), region, I18n.lang) : [] });
+        }
+        return out;
+    }
+    readonly property var pickedLunar: lunar ? Lu.solarToLunar(picked.getFullYear(), picked.getMonth() + 1, picked.getDate(), Lu.TZ[region]) : null
+    readonly property var pickedHolidays: lunar ? Lu.holidays(picked.getFullYear(), picked.getMonth() + 1, picked.getDate(), region, I18n.lang) : []
     readonly property var cells: {
         const first = new Date(year, month, 1);
         const offset = (first.getDay() + 6) % 7;
@@ -64,48 +83,70 @@ ColumnLayout {
         IconButton { visible: root.nav; icon: "chevron_right"; padding: 2; onClicked: root.shift(1) }
     }
     GridLayout {
-        columns: 7
+        columns: root.weekNumbers ? 8 : 7
         rowSpacing: 2
         columnSpacing: 2
         Repeater {
-            model: root.weekdays ? [1, 2, 3, 4, 5, 6, 0].map(i => root.names.ddd[i]) : []
-            StyledText { required property string modelData; Layout.preferredWidth: 34; horizontalAlignment: Text.AlignHCenter; text: modelData; size: "small"; color: root.pal.m3onSurfaceVariant }
+            model: root.weekdays ? (root.weekNumbers ? [""] : []).concat([1, 2, 3, 4, 5, 6, 0].map(i => root.names.ddd[i])) : []
+            StyledText { required property string modelData; Layout.preferredWidth: modelData === "" ? 22 : 34; horizontalAlignment: Text.AlignHCenter; text: modelData; size: "small"; color: root.pal.m3onSurfaceVariant }
         }
         Repeater {
-            model: root.cells
+            model: root.items
             StyledRect {
+                id: cell
                 required property var modelData
-                readonly property bool today: modelData.toDateString() === root.today.toDateString()
-                readonly property bool inMonth: modelData.getMonth() === root.month
-                readonly property bool marked: !!root.marks[Ics.dayKey(modelData.getTime())] && (inMonth || root.otherMonths)
-                readonly property bool isPicked: root.agenda && modelData.toDateString() === root.picked.toDateString()
-                Layout.preferredWidth: 34
-                Layout.preferredHeight: 30
+                readonly property bool isWeek: modelData.week !== undefined
+                readonly property date day: isWeek ? new Date(0) : modelData.date
+                readonly property bool today: !isWeek && day.toDateString() === root.today.toDateString()
+                readonly property bool inMonth: !isWeek && day.getMonth() === root.month
+                readonly property bool shownDay: inMonth || root.otherMonths
+                readonly property bool marked: !isWeek && !!root.marks[Ics.dayKey(day.getTime())] && shownDay
+                readonly property bool holiday: !isWeek && modelData.holidays.length > 0 && shownDay
+                readonly property bool isPicked: root.agenda && !isWeek && day.toDateString() === root.picked.toDateString()
+                Layout.preferredWidth: isWeek ? 22 : 34
+                Layout.preferredHeight: root.lunar ? 38 : 30
                 radius: Theme.rounding.full
                 color: today ? root.pal.m3primary : "transparent"
                 border.width: isPicked && !today ? 1 : 0
                 border.color: root.pal.m3primary
                 Rectangle {
-                    visible: parent.marked
+                    visible: cell.marked
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 2
                     width: 4; height: 4; radius: 2
-                    color: parent.today ? root.pal.m3onPrimary : root.pal.m3tertiary
+                    color: cell.today ? root.pal.m3onPrimary : root.pal.m3tertiary
                 }
                 MouseArea {
+                    id: dayArea
                     anchors.fill: parent
-                    enabled: root.agenda
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: root.picked = parent.modelData
+                    enabled: !cell.isWeek && (root.agenda || cell.holiday)
+                    hoverEnabled: cell.holiday
+                    cursorShape: root.agenda ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: if (root.agenda) root.picked = cell.day
                 }
-                StyledText {
+                Tooltip { target: cell; text: cell.holiday ? cell.modelData.holidays.join(" · ") : ""; hovered: dayArea.containsMouse && cell.holiday }
+                Column {
                     anchors.centerIn: parent
-                    text: parent.modelData.getDate()
-                    visible: parent.inMonth || root.otherMonths
-                    size: "small"
-                    font.weight: parent.today ? Font.Bold : Font.Normal
-                    color: parent.today ? root.pal.m3onPrimary : parent.inMonth ? root.pal.m3onSurface : root.pal.m3outline
+                    spacing: -2
+                    StyledText {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: cell.isWeek ? cell.modelData.week : cell.day.getDate()
+                        visible: cell.isWeek || cell.shownDay
+                        size: "small"
+                        font.pixelSize: cell.isWeek ? Theme.fontSize.small - 2 : Theme.fontSize.small
+                        font.weight: cell.today || cell.holiday ? Font.Bold : Font.Normal
+                        color: cell.isWeek ? root.pal.m3outline : cell.today ? root.pal.m3onPrimary
+                            : cell.holiday ? root.pal.m3error : cell.inMonth ? root.pal.m3onSurface : root.pal.m3outline
+                    }
+                    // the lunar day under it (6.5): "d/m" on the first of a lunar month
+                    StyledText {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: root.lunar && !cell.isWeek && cell.shownDay
+                        text: cell.modelData.lunar ? Lu.lunarLabel(cell.modelData.lunar) : ""
+                        font.pixelSize: Theme.fontSize.small - 3
+                        color: cell.today ? root.pal.m3onPrimary : cell.modelData.lunar?.day === 1 ? root.pal.m3tertiary : root.pal.m3outline
+                    }
                 }
             }
         }
@@ -132,7 +173,8 @@ ColumnLayout {
             Layout.fillWidth: true
             StyledText {
                 Layout.fillWidth: true
-                text: root.picked.toDateString() === root.today.toDateString() ? I18n.tr("Hôm nay") : Qt.formatDate(root.picked, "dd/MM/yyyy")
+                text: (root.picked.toDateString() === root.today.toDateString() ? I18n.tr("Hôm nay") : Qt.formatDate(root.picked, "dd/MM/yyyy"))
+                    + (root.pickedLunar ? " · " + I18n.tr("Âm lịch") + " " + root.pickedLunar.day + "/" + root.pickedLunar.month + (root.pickedLunar.leap ? " " + I18n.tr("(nhuận)") : "") : "")
                 size: "small"; font.weight: Font.DemiBold; color: root.pal.m3onSurfaceVariant
             }
             IconButton {
@@ -168,6 +210,7 @@ ColumnLayout {
                 color: root.badTime ? root.pal.m3error : root.pal.m3outline
             }
         }
+        StyledText { visible: root.pickedHolidays.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; text: root.pickedHolidays.join(" · "); size: "small"; font.weight: Font.DemiBold; color: root.pal.m3error }
         StyledText { visible: Events.error !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: Events.error; size: "small"; color: root.pal.m3error }
         StyledText { visible: root.dayEvents.length === 0 && !root.adding; text: I18n.tr("Không có sự kiện"); size: "small"; color: root.pal.m3outline }
         Repeater {

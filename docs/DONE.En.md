@@ -262,3 +262,4 @@
 - [x] `6.2` Timed Caffeine + auto-enable per app + countdown on chip (2026-12-15; code + tests; real run on niri not verified) → `docs/6.2-timed-caffeine.En.md`
 - [x] `6.3` Dock highlights the button when a window needs attention (urgent) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.3-dock-urgent.En.md`
 - [x] `6.4` Privacy mode: pause clipboard history recording (2026-12-15; code + tests; real run on niri not verified) → `docs/6.4-clipboard-private.En.md`
+- [x] `6.5` Calendar: ISO week numbers, holidays, lunar calendar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.5-calendar-lunar.En.md`

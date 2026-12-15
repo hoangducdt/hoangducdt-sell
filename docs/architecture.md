@@ -53,7 +53,7 @@ mindmap
       screencfg theo màn: khoá = định danh màn – make model serial
       dispprofiles hồ sơ màn theo bộ màn đang cắm – niri msg output
       nmcli mạng chính · ai MODES
-      sounds · translate · clipboard – bỏ qua mật khẩu, ghim · custommods · worldclock · todos · pomodoro · kbdlight · notifs – giờ yên lặng · automode – giờ mặt trời · caffeine – giữ sáng hẹn giờ, theo app
+      sounds · translate · clipboard – bỏ qua mật khẩu, ghim · custommods · worldclock · todos · pomodoro · kbdlight · notifs – giờ yên lặng · automode – giờ mặt trời · caffeine – giữ sáng hẹn giờ, theo app · lunar – âm lịch, số tuần, ngày lễ
       loginenv – môi trường login shell: lệnh dò, đọc env -0, phần thêm
       features – bật/tắt nguyên AI, dashboard, công cụ nhanh, bảng phím tắt
       widgetedit – hình học trình chỉnh widget: kéo, đổi cỡ, bắt lưới, px ↔ tỉ lệ
