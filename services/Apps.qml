@@ -36,12 +36,10 @@ Singleton {
     function exec(entry: var, action: var): void {
         const what = action ?? entry;
         if (!what?.command?.length) { what?.execute(); return; }
-        Quickshell.execDetached({
+        LoginEnv.launch({
             command: entry.runInTerminal ? L.terminalArgv(Config.terminal(), what.command) : what.command,
-            workingDirectory: entry.workingDirectory || Quickshell.env("HOME"),
-            environment: LoginEnv.delta
+            workingDirectory: entry.workingDirectory || Quickshell.env("HOME")
         });
-        LoginEnv.refresh();
     }
     function launch(entry: var): void {
         record(entry.id);

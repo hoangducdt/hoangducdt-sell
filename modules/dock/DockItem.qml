@@ -62,7 +62,7 @@ Item {
 
     function launch(): void {
         if (entry) Apps.exec(entry, null); // with the login shell's environment (roadmap 2.4.1)
-        else Quickshell.execDetached({ command: [modelData.appId], environment: LoginEnv.delta });
+        else LoginEnv.launch({ command: [modelData.appId] });
     }
 
     // Focused app: soft highlight behind the icon
