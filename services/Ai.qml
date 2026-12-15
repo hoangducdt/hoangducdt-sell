@@ -93,6 +93,12 @@ Singleton {
             + 'f=$(ls -t "$d"/cache/model-catalog/*-cc.json 2>/dev/null | head -n 1); cat "${f:-$h/.claude.json}" 2>/dev/null']
         stdout: StdioCollector { onStreamFinished: root.cliModelsLoaded("claude-code", text) }
     }
+    // Antigravity: the models `agy models` lists for the signed-in account (it asks its server)
+    Process {
+        id: agyModelsProc
+        command: Proc.run(["agy", "models"])
+        stdout: StdioCollector { onStreamFinished: root.cliModelsLoaded("antigravity", text) }
+    }
     // provider → { model id → { name, note, more } } (lib/ai.js cliModelInfo): what the picker shows
     property var modelInfo: ({})
     function cliModelsLoaded(p: string, text: string): void {
@@ -113,7 +119,9 @@ Singleton {
         if (A.isCli(p)) {   // from the CLIs' own files ("" = the CLI's default)
             if (models[p] === undefined) { const m = Object.assign({}, models); m[p] = A.cliModels(p, ""); models = m; }
             // re-read: the CLIs refresh these files for the signed-in account
-            if (p === "codex") codexModelsFile.reload(); else if (!claudeModelsProc.running) claudeModelsProc.running = true;
+            if (p === "codex") codexModelsFile.reload();
+            else if (p === "antigravity") { if (!agyModelsProc.running) agyModelsProc.running = true; }
+            else if (!claudeModelsProc.running) claudeModelsProc.running = true;
             Qt.callLater(nextModels);
             return;
         }
@@ -323,8 +331,9 @@ Singleton {
             // in the working directory, and uses its own login. Its own process group (setsid),
             // so Stop also ends the commands it runs.
             const session = A.cliResume(current.sessions?.[provider], cwd, current.messages.length);
-            // no inline images: Codex takes the screenshot files (--image), Claude Code is pointed at them
-            proc.body = A.cliPrompt(provider, hist, session !== "", system) + (provider === "codex" ? "" : imagePaths.map(p => "\n\n[Screenshot attached — read this image file: " + p + "]").join(""));
+            // no inline images: Codex takes the screenshot files (--image), Claude Code / Antigravity are pointed at them
+            // (agy: the text as one stream-json line on stdin — A.cliStdin)
+            proc.body = A.cliStdin(provider, A.cliPrompt(provider, hist, session !== "", system) + (provider === "codex" ? "" : imagePaths.map(p => "\n\n[Screenshot attached — read this image file: " + p + "]").join("")));
             proc.workingDirectory = cwd || Paths.home;
             proc.cwdUsed = cwd;
             proc.command = Proc.guarded(["setsid", Quickshell.shellDir + "/scripts/ai-cli.sh"]).concat(A.cliCommand(provider, { model: providerCfg.model || "", session, system: provider === "claude-code" ? system : "", cwd, mode: root.runMode, effort: root.effortSet === null ? undefined : root.effort, images: provider === "codex" ? imagePaths : [] }));
@@ -781,7 +790,7 @@ Singleton {
 
     Process {
         id: cliCheck
-        command: Proc.haveArgv(["claude", "codex"])
+        command: Proc.haveArgv(["claude", "codex", "agy"])
         stdout: StdioCollector {
             onStreamFinished: {
                 const f = {}, have = Proc.present(text);

@@ -26,7 +26,7 @@ ColumnLayout {
         SettingRow {
             icon: "hub"; title: "Provider"
             Segmented {
-                options: Object.keys(A.PROVIDERS).map(k => ({ value: k, label: ({ openai: "OpenAI", anthropic: "Claude", gemini: "Gemini", ollama: "Ollama", "claude-code": "Claude Code", codex: "Codex" })[k] ?? k }))
+                options: Object.keys(A.PROVIDERS).map(k => ({ value: k, label: ({ openai: "OpenAI", anthropic: "Claude", gemini: "Gemini", ollama: "Ollama", "claude-code": "Claude Code", codex: "Codex", antigravity: "Antigravity" })[k] ?? k }))
                 value: page.p
                 onPicked: v => Config.set("ai.provider", v)
             }
