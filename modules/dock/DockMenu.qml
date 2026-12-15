@@ -79,8 +79,10 @@ PanelWindow {
             }
             Rectangle { visible: (win.item?.windows.length ?? 0) > 0; Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; implicitHeight: 1; color: Theme.colors.m3outlineVariant }
             MenuRow {
+                // only through the desktop entry: an app_id is not a program to run (audit 9)
+                visible: !!win.entry
                 icon: "add"; label: I18n.tr("Cửa sổ mới")
-                onActivated: win.act(() => { if (win.entry) Apps.exec(win.entry, null); else { const argv = D.launchArgv(win.item.appId); if (argv) LoginEnv.launch({ command: argv }); } })
+                onActivated: win.act(() => Apps.exec(win.entry, null))
             }
             Repeater {
                 // Desktop actions (e.g. "New private window")

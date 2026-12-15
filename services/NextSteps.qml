@@ -30,10 +30,12 @@ Singleton {
     }
     // each step is found done by itself (lib/nextsteps.js checkArgv; the Qt one by qtMismatch):
     // at start, when Settings → About shows them, and every few seconds while Settings is open
+    property var slowRan: ({})     // a slow check's last run (lib/nextsteps.js due)
     function refresh(): void {
         if (!qtCheck.running && N.qtRecheck(content, qt)) qtCheck.running = true;
-        const a = N.checkArgv(steps);
-        if (a && !checks.running) { checks.command = Proc.run(a); checks.running = true; }
+        if (checks.running) return;
+        const a = N.checkArgv(N.due(steps, slowRan, Date.now()));
+        if (a) { checks.command = Proc.run(a); checks.running = true; }
     }
     Process {
         id: checks

@@ -184,3 +184,18 @@ test("nextsteps: sign-ins, playwright's browser and the fingerprint are steps, f
     assert.match(argv[2], /fprintd-list/);
     assert.match(argv[2], /gh auth status/);
 });
+
+// audit 9 R1/R5: "agy models" asks Google's server (up to 15 s, the keyring maybe) — every 8 s while
+// Settings was open it ran again. A slow check runs at most once in SLOW_EVERY; the others as before.
+test("a slow check (Antigravity) runs at most once in a while, the quick ones every time (audit 9)", () => {
+    const st = N.parse("antigravity-login\ngh-login");
+    const last = {};
+    const first = N.due(st, last, 1000);
+    assert.deepEqual(first.map(s => s.id), ["antigravity-login", "gh-login"]);
+    assert.equal(last["antigravity-login"], 1000, "the slow run is noted");
+    assert.deepEqual(N.due(st, last, 1000 + 8000).map(s => s.id), ["gh-login"], "not again 8 s later");
+    assert.deepEqual(N.due(st, last, 1000 + N.SLOW_EVERY).map(s => s.id), ["antigravity-login", "gh-login"]);
+    assert.ok(N.SLOW_EVERY >= 5 * 60 * 1000);
+    const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/NextSteps.qml"), "utf8");
+    assert.match(qml, /N\.checkArgv\(N\.due\(/, "the service asks only the due checks");
+});

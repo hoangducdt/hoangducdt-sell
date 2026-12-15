@@ -213,7 +213,7 @@ remove or change the matching line in `~/.config/niri/config.kdl` (`Mod+D` goes 
 fuzzel is not installed). Lock the screen: `Mod+Alt+L` once that swaylock line is gone (always in the power menu,
 or `qs -c hoangducdt ipc call lock lock`).
 
-On a machine installed with hoangducdt-dot, its key file also keeps `Mod+Shift+R`, `Mod+,` and `Mod+Ctrl+R` for niri (column / window sizes), so start a recording, open Settings and reload the shell from the bar, the system panel or IPC.
+On a machine installed with hoangducdt-dot, its key file also keeps `Mod+Shift+R`, `Mod+,` and `Mod+Ctrl+R` for niri (consume a window into the column, column / window sizes), so start a recording, open Settings and reload the shell from the bar, the system panel or IPC.
 
 ## Command line (IPC)
 

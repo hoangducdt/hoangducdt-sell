@@ -19,8 +19,9 @@ home="$(realpath -m "$HOME")"
 lock() { mkdir -p "$state" && exec 9>>"$state/templates.lock" && { ! command -v flock >/dev/null || flock 9; }; }
 if [ "${1:-}" = --prune ]; then
   shift
-  [ -f "$rec" ] || exit 0
+  # (the lock first: a write in progress may be making the record — audit 9 R1-L6)
   lock
+  [ -f "$rec" ] || exit 0
   declare -A keep=()
   for k in "$@"; do keep["$(realpath -m -- "$k")"]=1; done
   left="$(mktemp "$state/.templates.md5.XXXXXX")"; trap 'rm -f "$left"' EXIT

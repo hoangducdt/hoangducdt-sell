@@ -132,17 +132,17 @@ test("buildItems: a pinned app that isn't installed (no desktop entry) and has n
     assert.equal(D.buildItems(["x"], []).length, 1, "no check given: as before");
 });
 
-// audit 8 R2#M4: with no desktop entry, "open" / "new window" ran the app_id as a program — an id a client
-// sets itself (a sandboxed app can name a file it wrote) or a path a preset pinned ran outside the sandbox
-test("an app with no desktop entry starts only by a plain command name, never a path", () => {
-    assert.deepEqual(D.launchArgv("foot"), ["foot"]);
-    assert.deepEqual(D.launchArgv("org.gnome.Nautilus"), ["org.gnome.Nautilus"]);
-    for (const bad of ["/home/u/.var/app/x/run", "~/x", "./run", "../x", "a/b", "", "-e", " foot", null, undefined])
-        assert.equal(D.launchArgv(bad), null, String(bad));
+// audit 8 R2#M4 / audit 9 R1-L9, R2-M2: with no desktop entry, "open" / "new window" ran the app_id as a
+// program — a client names its own app_id, and a pin (a preset's too) named "poweroff" ran poweroff. A
+// dock item starts only through its desktop entry; with none there is nothing to start.
+test("the dock never runs an app_id that has no desktop entry (audit 9)", () => {
+    assert.equal(D.launchArgv, undefined, "no app_id → argv path left");
     const fs = require("node:fs"), path = require("node:path");
     for (const f of ["DockItem.qml", "DockMenu.qml"]) {
         const s = fs.readFileSync(path.join(__dirname, "../modules/dock", f), "utf8");
-        assert.doesNotMatch(s, /command: \[[^\]]*appId\]/, f);
-        assert.match(s, /D\.launchArgv\(/, f);
+        assert.doesNotMatch(s, /LoginEnv\.launch|launchArgv|Process|execDetached/, f);
+        assert.match(s, /Apps\.exec\((win\.)?entry/, f);
     }
+    const menu = fs.readFileSync(path.join(__dirname, "../modules/dock/DockMenu.qml"), "utf8");
+    assert.match(menu, /label: I18n\.tr\("Cửa sổ mới"\)[\s\S]{0,80}visible: !!win\.entry|visible: !!win\.entry[\s\S]{0,120}"Cửa sổ mới"/, "the row shows only with an entry");
 });

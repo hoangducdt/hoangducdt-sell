@@ -64,20 +64,24 @@ test("copySecret: an old wl-copy without --sensitive still copies, then that exa
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clip-"));
     try {
         // wl-copy before 2.3: --sensitive is an unknown option; a plain copy is "stored" by the watcher
-        fs.writeFileSync(path.join(d, "wl-copy"), '#!/bin/sh\n[ "$1" = --sensitive ] && exit 1\nshift\nprintf "%s\\n" "$1" >> "$(dirname "$0")/copied"\n'
-            + 'printf "9\\t%s\\n" "$1" >> "$(dirname "$0")/hist"\n', { mode: 0o755 });
-        fs.writeFileSync(path.join(d, "hist"), "7\tcode 123456 here\n8\t123456x\n");
+        fs.writeFileSync(path.join(d, "wl-copy"), '#!/bin/sh\n[ "$1" = --sensitive ] && exit 1\nt=$(cat)\nprintf "%s\\n" "$t" >> "$(dirname "$0")/copied"\n'
+            + 'printf "9\\t%s\\n" "$t" >> "$(dirname "$0")/hist"\n', { mode: 0o755 });
+        fs.writeFileSync(path.join(d, "hist"), "7\tcode 123456 here\n8\t123456x\n5\t0123456\n4\t123456.0\n");
         fs.writeFileSync(path.join(d, "cliphist"), '#!/bin/sh\nh="$(dirname "$0")/hist"\ncase "$1" in list) cat "$h";; '
             + 'delete) l=$(cat); grep -vxF -- "$l" "$h" > "$h.n"; mv "$h.n" "$h";; esac\n', { mode: 0o755 });
-        const cmd = C.copySecretCmd("123456");
-        const r = spawnSync(cmd[0], cmd.slice(1), { env: Object.assign({}, process.env, { PATH: d + ":" + process.env.PATH }) });
+        const o = C.copySecretCmd("123456"), cmd = o.command;
+        const env = Object.assign({}, process.env, o.environment, { PATH: d + ":" + process.env.PATH });
+        const r = spawnSync(cmd[0], cmd.slice(1), { env });
         assert.equal(r.status, 0, String(r.stderr));
         assert.equal(fs.readFileSync(path.join(d, "copied"), "utf8"), "123456\n");
-        assert.equal(fs.readFileSync(path.join(d, "hist"), "utf8"), "7\tcode 123456 here\n8\t123456x\n", "only the exact entry goes");
+        assert.equal(fs.readFileSync(path.join(d, "hist"), "utf8"), "7\tcode 123456 here\n8\t123456x\n5\t0123456\n4\t123456.0\n",
+            "only the exact entry goes — 0123456 / 123456.0 are other texts (audit 9 R2-L2: awk compared them as numbers)");
         // a wl-copy that knows --sensitive: nothing else runs
-        fs.writeFileSync(path.join(d, "wl-copy"), '#!/bin/sh\necho "$@" >> "$(dirname "$0")/new"\n', { mode: 0o755 });
-        spawnSync(cmd[0], cmd.slice(1), { env: Object.assign({}, process.env, { PATH: d + ":" + process.env.PATH }) });
-        assert.equal(fs.readFileSync(path.join(d, "new"), "utf8"), "--sensitive -- 123456\n");
+        fs.writeFileSync(path.join(d, "wl-copy"), '#!/bin/sh\necho "$@ <$(cat)>" >> "$(dirname "$0")/new"\n', { mode: 0o755 });
+        spawnSync(cmd[0], cmd.slice(1), { env });
+        assert.equal(fs.readFileSync(path.join(d, "new"), "utf8"), "--sensitive <123456>\n", "the text on stdin");
+        // never in argv: /proc/<pid>/cmdline is readable by every user (audit 9 R2-L3)
+        assert.ok(!cmd.some(a => a.includes("123456")), "the secret is not an argument");
         const src = fs.readFileSync(path.join(__dirname, "..", "services/Clipboard.qml"), "utf8");
         assert.match(src, /execDetached\(C\.copySecretCmd\(text\)\)/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }

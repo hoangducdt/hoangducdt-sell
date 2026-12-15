@@ -61,9 +61,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
         run: |
           case "$RANGE" in 0000000000000000000000000000000000000000..*|..*) echo "no range to check"; exit 0;; esac
-          node scripts/git-guard.js ci "$RANGE"
+          # a pull request is judged by the base branch's git-guard: its own could have been weakened
+          # (audit 9 R2-L5); a push to main went through a pull request already
+          guard=scripts/git-guard.js
+          if [ -n "$BASE" ] && git show "$BASE:scripts/git-guard.js" > "$RUNNER_TEMP/git-guard.js" 2>/dev/null; then guard="$RUNNER_TEMP/git-guard.js"; fi
+          node "$guard" ci "$RANGE"
   markdown:
     runs-on: ubuntu-latest
     steps:

@@ -33,7 +33,7 @@ Singleton {
     onNewsOnChanged: if (newsOn && enabled && !(result.news ?? []).length) { lastCheck = 0; check(false); }
     function check(forced: bool): void {
         if (!enabled || proc.running || upgrader.running) return;
-        if (U.due(lastCheck, Date.now(), intervalMs, forced)) proc.running = true;
+        if (U.due(lastCheck, Date.now(), intervalMs, forced)) { proc.withNews = root.newsOn; proc.running = true; }
     }
     function upgrade(closeText: string): void {
         if (upgrader.running) return;
@@ -44,8 +44,14 @@ Singleton {
 
     Process {
         id: proc
-        command: Proc.guarded(["sh", "-c", U.CHECK + (root.newsOn ? U.NEWS : "")])
-        stdout: StdioCollector { onStreamFinished: { root.result = U.parse(text); root.lastCheck = Date.now(); } }
+        // the news asked for when this run started: turned on during it, one more run fetches them
+        // (audit 9 R4-12)
+        property bool withNews: false
+        command: Proc.guarded(["sh", "-c", U.CHECK + (withNews ? U.NEWS : "")])
+        stdout: StdioCollector { onStreamFinished: {
+            root.result = U.parse(text); root.lastCheck = Date.now();
+            if (root.newsOn && !proc.withNews) { root.lastCheck = 0; Qt.callLater(root.check, false); }
+        } }
     }
     // the terminal running the upgrade: when it closes, check again
     Process {

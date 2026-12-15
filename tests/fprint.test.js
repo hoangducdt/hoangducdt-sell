@@ -62,3 +62,10 @@ test("fingerprints: fprintd-list cannot hang, and closing Settings stops an enro
     // timeout's own "not found" still reads as fprintd missing
     assert.equal(F.parseList("timeout: failed to run command 'fprintd-list': No such file or directory\n").state, "missing");
 });
+
+// audit 9 R1-L5: fprintd-list killed by its 10 s timeout (a hung fprintd / D-Bus) prints nothing — that read
+// as "fprintd is not installed". Only a "not found" says missing; nothing understood is an error.
+test("fprint: no output (timed out) or output not understood is an error, not 'missing' (audit 9)", () => {
+    for (const t of ["", "\n", "  \n\n", "Segmentation fault\n"]) assert.equal(F.parseList(t).state, "error", JSON.stringify(t));
+    assert.equal(F.parseList("Using device /net/reactivated/Fprint/Device/0\n").state, "ok");
+});

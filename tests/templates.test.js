@@ -168,3 +168,26 @@ test("Templates.qml: turned off mid-run, the run stops and everything written is
     assert.match(s, /function next\(\): void \{\s*if \(off\) \{ pruneAll\(\); return; \}/);
     assert.match(s, /onExited: \{ if \(root\.off\) root\.pruneAll\(\); else if \(root\.again\)/);
 });
+
+// audit 9 R1-L6: --prune looked for the record before taking the lock, so a prune next to the first write
+// found none and pruned nothing. (Also said: killed, it left its work folder in /tmp — not so: bash runs
+// the EXIT trap on SIGTERM / SIGINT / SIGHUP; kept as a check.)
+test("template-write: killed, it leaves nothing behind; --prune waits for the lock before reading (audit 9)", async () => {
+    const { spawn } = require("node:child_process");
+    const home = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "hd-tw-"));
+    try {
+        const tmpd = path.join(home, "tmp"); fs.mkdirSync(tmpd);
+        const env = { ...process.env, HOME: home, TMPDIR: tmpd, XDG_STATE_HOME: path.join(home, "state"), XDG_CONFIG_HOME: path.join(home, "cfg") };
+        const p = spawn("bash", [SCRIPT, path.join(home, "out", "a")], { env });
+        p.stdin.write("half");
+        await new Promise(r => setTimeout(r, 400));
+        p.kill("SIGTERM");
+        p.stdin.end();
+        await new Promise(r => p.on("close", r));
+        assert.deepEqual(fs.readdirSync(tmpd), [], "work folder removed");
+        assert.ok(!fs.existsSync(path.join(home, "out", "a")), "nothing written");
+        const s = fs.readFileSync(SCRIPT, "utf8");
+        const pr = s.slice(s.indexOf('= --prune ]'));
+        assert.ok(pr.indexOf("lock") < pr.indexOf('[ -f "$rec" ]'), "lock before the record is read");
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});

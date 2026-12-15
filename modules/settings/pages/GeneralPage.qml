@@ -182,7 +182,7 @@ ColumnLayout {
     SectionTitle { text: "Cấu hình đã lưu" }
     StyledText {
         Layout.fillWidth: true
-        text: I18n.tr("Lưu toàn bộ cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. API key của AI không được lưu vào preset. Mô-đun bar tuỳ biến (có lệnh chạy) chỉ đi kèm khi bật “Kèm lệnh”, và khi áp dụng một preset có lệnh mới, shell hiện các lệnh đó để bạn đồng ý trước.")
+        text: I18n.tr("Lưu cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. Không lưu: API key của AI, thành phố thời tiết, ảnh đại diện, terminal, hồ sơ màn hình, luật thông báo, các mốc khoá màn và tự khoá — áp dụng preset luôn giữ các mục đó của máy này. Mô-đun bar tuỳ biến (có lệnh chạy) chỉ đi kèm khi bật “Kèm lệnh”, và khi áp dụng một preset có lệnh mới, shell hiện các lệnh đó để bạn đồng ý trước.")
         size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
     }
     SettingRow {
@@ -191,7 +191,7 @@ ColumnLayout {
         Chip { text: I18n.tr("Lưu"); icon: "save"; selected: true; onClicked: { Presets.save(pname.text || "Preset " + Qt.formatDateTime(new Date(), "dd/MM hh:mm"), withCmds.selected); pname.text = ""; } }
     }
     SettingRow {
-        icon: "ios_share"; title: I18n.tr("Xuất toàn bộ cấu hình ra tệp"); description: I18n.tr("Một tệp ~/sell-config-<ngày>.json để chuyển sang máy khác hoặc giữ làm bản sao lưu")
+        icon: "ios_share"; title: I18n.tr("Xuất cấu hình ra tệp"); description: I18n.tr("Một tệp ~/sell-config-<ngày>.json để chuyển sang máy khác — không gồm các mục riêng nêu trên, nên không thay được bản sao lưu")
         Chip { id: withCmds; text: I18n.tr("Kèm lệnh"); icon: selected ? "check_box" : "check_box_outline_blank"; tooltip: I18n.tr("Kèm các mô-đun bar tuỳ biến (lệnh shell) khi lưu / xuất"); onClicked: selected = !selected }
         Chip { text: I18n.tr("Xuất"); icon: "upload"; onClicked: Presets.exportCurrent(withCmds.selected) }
     }

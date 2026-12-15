@@ -64,3 +64,11 @@ test("emoji: read only once the picker asks; a search gives at most SEARCH_MAX",
     assert.deepEqual(E.pick(list, "grinning face", "", []).map(e => e[0]).slice(0, 1), ["😀"]);
     assert.match(fs.readFileSync(path.join(__dirname, "../services/Emoji.qml"), "utf8"), /path: root\.requested \? Quickshell\.shellDir \+ "\/assets\/data\/emoji\.json" : ""/);
 });
+
+// audit 9 R4-12: a search stops at SEARCH_MAX matches with no word of it — the one looked for may be
+// past the end. The launcher says so.
+test("emoji search: a list cut at SEARCH_MAX says so", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
+    assert.match(s, /visible: win\.emojiMode && win\.term !== "" && win\.results\.length >= Em\.SEARCH_MAX/);
+    assert.match(s, /I18n\.tr\("Chỉ hiện %1 kết quả đầu — gõ thêm để thu hẹp"\)\.arg\(Em\.SEARCH_MAX\)/);
+});

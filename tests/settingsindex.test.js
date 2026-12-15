@@ -50,3 +50,13 @@ test("feature switches are in the search index (from lib/features.js)", () => {
     const F = require("../lib/features.js");
     for (const f of F.FEATURES) assert.ok(I.ENTRIES.some(e => e.title === f.label && e.section === "Tính năng"), f.label);
 });
+
+// audit 9 R1-L8: "Trình phát ưu tiên" was in the search index while the row was hidden (no pinned player):
+// searching it opened the Audio page with nothing there. The row is always there; with no pin it says so.
+test("the preferred-player row is always shown, so its search entry leads somewhere (audit 9)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const s = fs.readFileSync(path.join(__dirname, "../modules/settings/pages/AudioPage.qml"), "utf8");
+    const row = s.slice(s.lastIndexOf("SettingRow {", s.indexOf('"Trình phát ưu tiên"')), s.indexOf('"Trình phát ưu tiên"'));
+    assert.doesNotMatch(row, /visible:/);
+    assert.match(s, /I18n\.tr\("Chưa ghim trình phát nào/);
+});

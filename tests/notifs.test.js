@@ -274,9 +274,17 @@ test("otpCode: a huge body sent by an app costs next to nothing", () => {
     const N = require("../lib/notifs.js");
     for (const [s, b] of [["x", "<".repeat(200000)], ["code", "code 1234 ".repeat(20000)], ["x", "<a ".repeat(100000)]]) {
         const t = Date.now(); N.otpCode(s, b);
-        assert.ok(Date.now() - t < 100, "took " + (Date.now() - t) + " ms");
+        // (a wide margin: the quadratic cost was seconds; 100 ms flapped on a busy CI machine — audit 9 R1-L10)
+        assert.ok(Date.now() - t < 1000, "took " + (Date.now() - t) + " ms");
     }
     assert.equal(N.otpCode("x", "<".repeat(200000)), "");
     assert.equal(N.otpCode("", "Your verification code is 123 456"), "123456");
     assert.equal(N.otpCode("", "<b>Mã OTP</b>: <i>482913</i>"), "482913");
+});
+
+// audit 9 R5-L2: the first 2000 characters were cut before the tags were taken out — a mail whose code
+// follows a long link or style tag had no code left to find
+test("otpCode: a code after a long tag is still found", () => {
+    const N = require("../lib/notifs.js");
+    assert.equal(N.otpCode("Bank", '<a href="https://x/' + "q".repeat(3000) + '">link</a> Your verification code is 482913'), "482913");
 });

@@ -125,3 +125,14 @@ test("Recorder: pause / resume only once the recorder itself runs", () => {
     assert.match(s, /if \(line === "@armed"\) \{ root\.armed = true; root\.startedAt = Date\.now\(\); \}/);
     assert.match(s, /paused = false; pausedAt = 0; pausedMs = 0; discarding = false; armed = false;/);
 });
+
+// audit 9 R1-L1, R3-E2, R4-11: `trap : USR2` — a handler — is undone by the exec, so a pause pressed just
+// after "@armed", before gpu-screen-recorder set its own, ended the recording; an ignored signal stays
+// ignored through the exec until the recorder takes it. And the chip counted while the area was being
+// chosen, then jumped back to 0 at "@armed": it stays at 0 until the recorder runs.
+test("Recorder: the pause signal is ignored, not trapped; the time shows from @armed only (audit 9)", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Recorder.qml"), "utf8");
+    assert.match(s, /const script = 'trap "" USR2; /);
+    assert.doesNotMatch(s, /trap : USR2/);
+    assert.match(s, /function elapsedMs\(\): real \{ return armed \? Rec\.elapsedMs\(/);
+});

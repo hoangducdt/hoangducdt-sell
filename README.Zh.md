@@ -187,7 +187,7 @@ niri 的默认配置已经绑定了其中一些按键：`Mod+D`（fuzzel）、`M
 这些按键仍归 niri 所有（未安装 fuzzel 时 `Mod+D` 会让给外壳）。锁屏：删除上述 swaylock 那一行后使用 `Mod+Alt+L`（电源菜单中始终有，
 或使用 `qs -c hoangducdt ipc call lock lock`）。
 
-用 hoangducdt-dot 安装的机器：它的按键文件同样把 `Mod+Shift+R`、`Mod+,` 和 `Mod+Ctrl+R` 留给 niri（调整列 / 窗口大小），因此开始录屏、打开设置和重新加载外壳请用状态栏按钮、系统面板或 IPC。
+用 hoangducdt-dot 安装的机器：它的按键文件同样把 `Mod+Shift+R`、`Mod+,` 和 `Mod+Ctrl+R` 留给 niri（把窗口并入列、调整列 / 窗口大小），因此开始录屏、打开设置和重新加载外壳请用状态栏按钮、系统面板或 IPC。
 
 ## 命令行（IPC）
 

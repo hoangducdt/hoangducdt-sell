@@ -247,6 +247,8 @@
 - [x] `4.32.1` Audit round 7 fixes — shell MEDIUM/LOW (file search, OTP, presets, templates, fingerprint, Config.set, I18n strings…) (2026-12-14, not verified on a real machine) → `docs/4.32.1-audit7-medium-low.En.md`
 - [x] `4.33` Nested shell: portals don't write the real session's files — not reproduced (2026-12-15) → `docs/4.33-nested-portals.En.md`
 - [x] `4.34` Audit round 8 fixes — shell + shared: HIGH/MEDIUM/LOW (private presets + hidden characters, Recorder, templates, file search, OTP, dock, git-guard alias, C.6 test) (2026-12-15, tests failed first; not verified on a real machine) → `docs/4.34-audit8-fixes.En.md`
+- [x] `4.35` Audit round 9 fixes — shell + shared work: HIGH/MEDIUM/LOW (preset: per-screen keys, RTL/hidden characters; git-guard bypasses; dock does not run app_id; sparse Antigravity check; OTP via stdin; CI identity uses the base branch's git-guard) (2026-12-15, tests failed first; not verified on a real machine) → `docs/4.35-audit9-fixes.En.md`
+- [x] `4.3` Pre-release audit — round 9 (2026-12-15, review of the commits that fixed audit 8) `NEEDS FIXES` → fixed in `4.35`, dot `4.35`; remaining C.6 `4.35.1` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3` Pre-release audit — round 8 (2026-12-15, changes 5.75–5.94 + dot) `NEEDS FIXES` → fixed in `4.34`, dot `4.34`; remaining LOW `4.34.1` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3` Pre-release audit — round 7 (2026-12-14) `NEEDS FIXES` → fixed in `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3.1` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`

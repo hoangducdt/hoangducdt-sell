@@ -202,7 +202,7 @@ niri cho tới khi bạn xoá hoặc đổi dòng tương ứng trong `~/.config
 được nhường cho shell khi fuzzel chưa cài). Khoá màn hình: `Mod+Alt+L` khi bạn đã bỏ dòng swaylock đó (luôn có trong menu nguồn,
 hoặc `qs -c hoangducdt ipc call lock lock`).
 
-Máy cài bằng hoangducdt-dot: tệp phím của nó cũng giữ `Mod+Shift+R`, `Mod+,` và `Mod+Ctrl+R` cho niri (đổi cỡ cột / cửa sổ), nên bật quay màn hình, mở Cài đặt và nạp lại shell dùng nút trên bar, Bảng hệ thống hoặc IPC.
+Máy cài bằng hoangducdt-dot: tệp phím của nó cũng giữ `Mod+Shift+R`, `Mod+,` và `Mod+Ctrl+R` cho niri (gộp cửa sổ vào cột, đổi cỡ cột / cửa sổ), nên bật quay màn hình, mở Cài đặt và nạp lại shell dùng nút trên bar, Bảng hệ thống hoặc IPC.
 
 ## Điều khiển từ dòng lệnh (IPC)
 

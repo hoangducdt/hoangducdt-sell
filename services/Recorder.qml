@@ -28,7 +28,7 @@ Singleton {
     property real pausedAt: 0     // when the pause in progress began (0 = running)
     property real pausedMs: 0     // the pauses already over
     property bool discarding: false
-    function elapsedMs(): real { return Rec.elapsedMs({ startedAt: startedAt, pausedMs: pausedMs, pausedAt: pausedAt, now: Date.now() }); }
+    function elapsedMs(): real { return armed ? Rec.elapsedMs({ startedAt: startedAt, pausedMs: pausedMs, pausedAt: pausedAt, now: Date.now() }) : 0; }   // 0 while the area is chosen
 
     function start(mode: string): void {   // mode: screen | region
         if (!available || recording) return;
@@ -36,9 +36,10 @@ Singleton {
         lastFile = dir + "/rec-" + Qt.formatDateTime(new Date(), "yyyyMMdd-HHmmss") + ".mp4";
         // $1 dir · $2 file · $3 mode · $4 tool. Arguments are built with if/else (no expansion tricks);
         // the focused output is passed so wf-recorder never prompts on multi-monitor setups.
-        // trap: a pause asked while slurp still runs does not end the script (a handler, unlike an
-        // ignored signal, is not inherited by the recorder exec'd below)
-        const script = 'trap : USR2; mkdir -p "$1" || exit 1; '
+        // trap "": a pause asked while slurp still runs does not end the script, nor the recorder before
+        // it sets its own handler — an ignored signal stays ignored through the exec, a handler would not
+        // (audit 9 R1-L1); gpu-screen-recorder then takes SIGUSR2 for its pause
+        const script = 'trap "" USR2; mkdir -p "$1" || exit 1; '
             + 'out=$(' + Proc.FOCUSED_OUTPUT_SH + '); '
             + 'if [ "$4" = wf-recorder ]; then '
             + '  if [ "$3" = region ]; then geo=$(slurp) || exit 1; echo @armed; exec wf-recorder -g "$geo" -f "$2"; '
