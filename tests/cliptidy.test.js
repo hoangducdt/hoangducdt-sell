@@ -34,8 +34,12 @@ test("export → wipe → import: the texts come back in the same order, images 
     s.store("newest");
     const out = path.join(s.dir, "clip.txt");
     assert.strictEqual(s.run(T.exportArgv(out)).trim(), "3");
-    assert.strictEqual(fs.statSync(out).mode & 0o777, 0o600);
-    assert.strictEqual(fs.readFileSync(out, "utf8").split("\n")[0], T.HEADER);
+    // one open: the mode and the content of the same file (CodeQL js/file-system-race)
+    const fd = fs.openSync(out, "r");
+    try {
+        assert.strictEqual(fs.fstatSync(fd).mode & 0o777, 0o600);
+        assert.strictEqual(fs.readFileSync(fd, "utf8").split("\n")[0], T.HEADER);
+    } finally { fs.closeSync(fd); }
     s.run(["cliphist", "wipe"]);
     assert.strictEqual(s.run(T.importArgv(out)).trim(), "3");
     const db = s.env.FAKE_DB;
