@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.49` Launcher: thư mục hay dùng, ổ gắn (`down` → Downloads)
 - [ ] `6.50` OSD thêm: touchpad, power profile, DND, workspace, idle inhibit, airplane
 - [ ] `6.51` Xem trước theo loại (link, màu, mã tô cú pháp, tệp) + hành động theo mẫu (URL → QR, số điện thoại → gửi)
 - [ ] `6.52` Quick Settings: ô bật/tắt tuỳ chọn, sắp xếp được, thêm ô (khoá xoay, định vị, desktop từ xa)

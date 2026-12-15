@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.49` Launcher: frequent folders, mounted drives (`down` → Downloads)
 - [ ] `6.50` More OSDs: touchpad, power profile, DND, workspace, idle inhibit, airplane
 - [ ] `6.51` Type-aware preview (link, color, syntax-highlighted code, file) + pattern actions (URL → QR, phone number → send)
 - [ ] `6.52` Quick Settings: toggle tiles, reorderable, add tiles (rotation lock, location, remote desktop)

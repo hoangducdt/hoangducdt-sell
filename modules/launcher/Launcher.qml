@@ -271,6 +271,14 @@ DrawerWindow {
             out.push({ title: Calc.result, subtitle: Calc.expr + I18n.tr("  ·  Enter để copy"), icon: "calculate",
                        run: () => Quickshell.execDetached(["wl-copy", "--", Calc.result]) });
         for (const a of Apps.query(term).slice(0, 60)) out.push(appRow(a));
+        // 6.49: folders and drives matching 2+ letters, after the best few apps (services/Places)
+        if (term.trim().length >= 2) {
+            const places = Fz.rank(term, Places.list, p => [p.title, p.keys], () => 0).slice(0, 5).map(p => ({
+                title: p.title, icon: p.icon,
+                subtitle: p.kind === "drive" && !p.mounted ? I18n.tr("Ổ chưa gắn · Enter: gắn rồi mở") : p.path,
+                run: () => Places.open(p) }));
+            out.splice(Math.min(4, out.length), 0, ...places);
+        }
         if (out.length === 0 && term.trim()) {
             out.push(webRows(term.trim())[0]);
             out.push({ title: I18n.tr("Chạy lệnh: ") + term.trim(), subtitle: I18n.tr("Trong ") + Config.terminal(), icon: "terminal",
@@ -330,6 +338,7 @@ DrawerWindow {
         Calc.evaluate(p.mode === "apps" && !Dmenu.active ? text : "");
         FileSearch.query(p.mode === "find" && !Dmenu.active ? p.term : "");
         PkgSearch.query(p.mode === "packages" && !Dmenu.active ? p.term : "");
+        if (p.mode === "apps" && !Dmenu.active && p.term.trim().length >= 2) Places.ensure();
     }
     onViewChanged: { sel = 0; menuEntry = null; }
     onCategoryChanged: sel = 0

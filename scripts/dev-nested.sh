@@ -58,6 +58,10 @@ if [ "${1:-}" = --fresh ] || [ ! -d "$D/config" ]; then
   rm -f -- "$D/state/hoangducdt/ai.json"          # (lịch sử AI không cần cho thử giao diện)
   ca="${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt"
   for x in thumbs previews scheme-previews cursors wallcolors.json; do [ -e "$ca/$x" ] && cp -RL -- "$ca/$x" "$D/cache/hoangducdt/"; done
+  # thư mục người dùng + bookmark GTK (6.49: thư mục trong launcher) — bản sao, không liên kết
+  cf="${XDG_CONFIG_HOME:-$HOME/.config}"
+  [ -f "$cf/user-dirs.dirs" ] && cp -L -- "$cf/user-dirs.dirs" "$D/config/"
+  [ -f "$cf/gtk-3.0/bookmarks" ] && mkdir -p "$D/config/gtk-3.0" && cp -L -- "$cf/gtk-3.0/bookmarks" "$D/config/gtk-3.0/"
 fi
 
 mkdir -p "$R" "$D/bin"; chmod 700 "$R"

@@ -107,6 +107,7 @@
 - [x] `6.46` Chip for quick theme/preset/light-dark switch (2026-12-16; code + tests; run for real in nested niri) → `docs/6.46-quick-look-chip.En.md`
 - [x] `6.47` Smart auto-hide bar based on covering windows (2026-12-16; code + tests; run for real in nested niri) → `docs/6.47-smart-bar-autohide.En.md`
 - [x] `6.48` Calendar/tasks in the launcher: view events, search by name, mark tasks done (2026-12-16; code + tests; run for real in nested niri) → `docs/6.48-launcher-agenda.En.md`
+- [x] `6.49` Launcher: frequent folders, mounted drives (`down` → Downloads) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.49-launcher-places.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 
