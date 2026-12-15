@@ -101,6 +101,33 @@ ColumnLayout {
             onCommitted: t => Config.set("clipboard.excludeApps", C.excludeList(t))
         }
     }
+    // 6.40: tidy, export / import (services/Clipboard.qml, lib/cliptidy.js); pins are never wiped
+    SettingRow {
+        icon: "restart_alt"; title: I18n.tr("Xoá lịch sử mỗi lần đăng nhập"); description: I18n.tr("Mục đã ghim giữ nguyên; nạp lại shell không xoá")
+        CfgSwitch { key: "clipboard.clearOnStart"; def: false }
+    }
+    SettingRow {
+        icon: "auto_delete"; title: I18n.tr("Tự xoá lịch sử định kỳ")
+        Segmented {
+            options: [{ value: 0, label: I18n.tr("Không") }, { value: 1, label: I18n.tr("1 giờ") }, { value: 6, label: I18n.tr("6 giờ") }, { value: 24, label: I18n.tr("1 ngày") }, { value: 168, label: I18n.tr("1 tuần") }]
+            value: Clipboard.clearEveryHours
+            onPicked: v => Config.set("clipboard.clearEveryHours", v)
+        }
+    }
+    SettingRow {
+        icon: "import_export"; title: I18n.tr("Xuất / nhập lịch sử")
+        description: I18n.tr("Chỉ các mục chữ (bỏ ảnh), tệp chỉ bạn đọc được — trong đó có thể có mật khẩu đã chép")
+        Chip {
+            text: I18n.tr("Xuất"); icon: "upload"
+            enabled: Clipboard.available && !FilePicker.busy
+            onClicked: FilePicker.pick({ folder: true, start: Paths.home }, p => Clipboard.exportTo(p))
+        }
+        Chip {
+            text: I18n.tr("Nhập"); icon: "download"
+            enabled: Clipboard.available && !FilePicker.busy
+            onClicked: FilePicker.pick({ start: Paths.home, filters: [I18n.tr("Lịch sử clipboard") + " | clipboard-*.txt", I18n.tr("Mọi tệp") + " | *"] }, p => Clipboard.importFrom(p))
+        }
+    }
 
     SectionTitle { text: "Tiền tố" }
     Repeater {

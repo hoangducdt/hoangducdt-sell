@@ -48,7 +48,6 @@
 - [ ] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`)
 - [ ] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`)
 - [ ] `6.27.1` VPN: proxy hệ thống và DNS riêng cho từng hồ sơ (tách từ `6.27`)
-- [ ] `6.40` Tự xoá lịch sử clipboard theo lịch/lúc khởi động; xuất/nhập lịch sử
 - [ ] `6.41` Cảnh báo áp lực bộ nhớ (PSI)
 
 ### Hạng C — làm khi rảnh (10–13 điểm)

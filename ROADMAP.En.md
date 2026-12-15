@@ -48,7 +48,6 @@
 - [ ] `6.19.1` Tray: a custom icon per app (split from `6.19`)
 - [ ] `6.21.1` A full-screen break overlay with a countdown (split from `6.21`)
 - [ ] `6.27.1` VPN: system proxy and per-profile DNS (split from `6.27`)
-- [ ] `6.40` Auto-clear clipboard history on a schedule/at startup; export/import history
 - [ ] `6.41` Memory pressure warning (PSI)
 
 ### Tier C — when there is time (10–13 points)

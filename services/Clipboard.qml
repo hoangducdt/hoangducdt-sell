@@ -6,6 +6,7 @@ import qs.config
 import "../lib/proc.js" as Proc
 import "../lib/clipboard.js" as C
 import "../lib/gamemode.js" as G
+import "../lib/cliptidy.js" as T
 
 // Clipboard history via cliphist. Watchers store new text/images while the shell runs. The list is
 // read when the launcher opens (and on each copy while its clipboard view shows); image previews
@@ -81,6 +82,71 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'cliphist wipe; rm -rf "$1"', "sh", Paths.cacheDir + "/clip"]);
         entries = [];
     }
+    // 6.40 (lib/cliptidy.js): wiped once per login (clipboard.clearOnStart) and/or every N hours
+    // (clipboard.clearEveryHours, the last time in clearedFile); export / import of the text entries
+    readonly property bool clearOnStart: Config.get("clipboard.clearOnStart", false) === true
+    readonly property int clearEveryHours: T.hours(Config.get("clipboard.clearEveryHours", 0))
+    readonly property string clearedFile: Paths.stateDir + "/clip-cleared"
+    property real lastCleared: 0
+    function tidy(): void {
+        if (!available) return;
+        const d = T.due(lastCleared, Date.now(), clearEveryHours);
+        if (d === "wipe") wipe();
+        if (d) {
+            lastCleared = Date.now();
+            Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s" "$2" > "$1"', "sh", clearedFile, String(lastCleared)]);
+        }
+    }
+    function exportTo(folder: string): void {
+        if (porter.running || !folder) return;
+        porter.importing = false;
+        porter.command = T.exportArgv(folder + "/" + T.exportName(new Date()));
+        porter.running = true;
+    }
+    function importFrom(file: string): void {
+        if (porter.running || !file) return;
+        porter.importing = true;
+        porter.command = T.importArgv(file);
+        porter.running = true;
+    }
+    FileView {
+        path: root.clearedFile
+        printErrors: false
+        onLoaded: root.lastCleared = Number(text().trim()) || 0
+    }
+    Timer {
+        running: root.available && root.clearEveryHours > 0
+        interval: 600000
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.tidy()
+    }
+    Process {
+        id: starter
+        onExited: root.refresh()
+    }
+    // (exit code and output can arrive in either order: the notice waits for both)
+    Process {
+        id: porter
+        property bool importing: false
+        property int code: -1
+        property string out: ""
+        property int parts: 0
+        onRunningChanged: if (running) { code = -1; out = ""; parts = 0; }
+        stdout: StdioCollector { onStreamFinished: { porter.out = text; porter.finish(); } }
+        onExited: c => { porter.code = c; porter.finish(); }
+        function finish(): void {
+            if (++parts < 2) return;
+            const n = Number(out.trim()) || 0;
+            Quickshell.execDetached(Proc.notifyArgv(
+                code !== 0 ? (importing ? I18n.tr("Không nhập được lịch sử clipboard") : I18n.tr("Không xuất được lịch sử clipboard"))
+                           : importing ? I18n.tr("Đã nhập %1 mục clipboard").arg(n) : I18n.tr("Đã xuất %1 mục clipboard").arg(n),
+                code === 3 ? I18n.tr("Tệp không phải bản xuất lịch sử clipboard của shell.") : "",
+                { icon: "edit-paste" }));
+            if (importing) root.refresh();
+        }
+    }
+
     // Decoded image file for previews (generated on demand).
     function imageFile(entry: var): string {
         return Paths.cacheDir + "/clip/" + entry.id + ".img";
@@ -93,7 +159,17 @@ Singleton {
     Process {
         running: true
         command: Proc.haveArgv(["cliphist", "wl-paste"])
-        stdout: StdioCollector { onStreamFinished: { const h = Proc.present(text); root.available = !!h["cliphist"] && !!h["wl-paste"]; } }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const h = Proc.present(text);
+                root.available = !!h["cliphist"] && !!h["wl-paste"];
+                // 6.40: once per login (the flag in the runtime dir survives a shell reload, not a log out)
+                if (root.available && root.clearOnStart) {
+                    starter.command = T.startArgv(Paths.runtimeDir + "/" + Paths.appName + "-clip-started", Paths.cacheDir + "/clip");
+                    starter.running = true;
+                }
+            }
+        }
     }
 
     // the watchers are started again when one dies (compositor reset, wl-clipboard updated, OOM):

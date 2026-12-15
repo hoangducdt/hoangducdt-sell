@@ -301,3 +301,4 @@
 - [x] `6.37` Chip dung lượng ổ cho nhiều đường dẫn + cảnh báo ổ đầy (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.37-disk-warn.md`
 - [x] `6.38` Cửa sổ dính: cửa sổ đi theo qua các workspace (PiP, chat) (2026-12-16; mã + test; chạy thật trong niri lồng, nhiều màn chưa kiểm chứng) → `docs/6.38-sticky.md`
 - [x] `6.39` Tìm gói pacman/AUR/Flatpak trong launcher + cài một cú (2026-12-16; mã + test; tìm chạy thật, cài thật chưa kiểm chứng) → `docs/6.39-pkg-search.md`
+- [x] `6.40` Tự xoá lịch sử clipboard theo lịch/lúc khởi động; xuất/nhập lịch sử (2026-12-16; mã + test, cliphist thật trên DB tạm; hộp chọn tệp chưa kiểm chứng) → `docs/6.40-clip-tidy.md`
