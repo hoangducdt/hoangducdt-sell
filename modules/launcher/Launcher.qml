@@ -71,6 +71,7 @@ DrawerWindow {
             { title: I18n.tr("Đầu ra âm thanh tiếp theo"), subtitle: Audio.outputLabel, icon: "speaker", run: () => Audio.cycleOutput(1) },
             { title: Notifs.dnd ? I18n.tr("Tắt Không làm phiền") : I18n.tr("Bật Không làm phiền"), subtitle: I18n.tr("Thông báo"), icon: "do_not_disturb_on", run: () => Notifs.toggleDnd() },
             { title: I18n.tr("Xoá lịch sử clipboard"), subtitle: "cliphist wipe", icon: "delete_sweep", run: () => Clipboard.wipe() },
+            { title: Clipboard.paused ? I18n.tr("Tiếp tục ghi lịch sử clipboard") : I18n.tr("Tạm dừng ghi lịch sử clipboard"), subtitle: I18n.tr("Chế độ riêng tư: thứ chép lúc dừng không được lưu"), icon: Clipboard.paused ? "content_paste_go" : "content_paste_off", run: () => Clipboard.setPaused(!Clipboard.paused) },
             { title: I18n.tr("Chụp màn hình (vùng)"), subtitle: "niri screenshot", icon: "screenshot_region", run: () => Screenshot.later("region") },
             { title: I18n.tr("Chụp toàn màn hình"), subtitle: "niri screenshot-screen", icon: "fullscreen", run: () => Screenshot.later("screen") },
             { title: I18n.tr("Chụp cửa sổ"), subtitle: "niri screenshot-window", icon: "web_asset", run: () => Screenshot.later("window") },
@@ -194,10 +195,12 @@ DrawerWindow {
         if (mode === "clipboard") {
             if (!Clipboard.available)
                 return [{ title: I18n.tr("Chưa cài cliphist"), subtitle: "sudo pacman -S cliphist", icon: "content_paste_off", run: () => {} }];
+            // private mode (6.4): say so first, Enter resumes
+            const paused = Clipboard.paused ? [{ title: I18n.tr("Đang tạm dừng ghi lịch sử"), subtitle: I18n.tr("Enter để tiếp tục ghi"), icon: "content_paste_off", run: () => Clipboard.setPaused(false) }] : [];
             // pinned texts first (5.57; Ctrl+P pins / unpins, Delete removes)
             const pinned = Fz.rank(term, Clipboard.pins, p => [p.text], () => 0, true).map(p => ({
                 title: p.text, subtitle: I18n.tr("Đã ghim · Ctrl+P bỏ ghim"), icon: "push_pin", pin: p, run: () => Clipboard.copyText(p.text) }));
-            return pinned.concat(Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
+            return paused.concat(pinned).concat(Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
                 return {
                     title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview : I18n.tr("Ctrl+P ghim"), icon: "content_paste",
                     image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, run: () => Clipboard.copy(e)

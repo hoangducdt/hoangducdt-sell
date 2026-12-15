@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import "../lib/proc.js" as Proc
 import "../lib/clipboard.js" as C
 
@@ -14,6 +15,10 @@ Singleton {
     id: root
 
     property bool available: false
+    // 6.4 private mode: while paused nothing new is stored (the watchers are stopped)
+    readonly property bool paused: Config.get("clipboard.paused", false)
+    readonly property bool recording: C.recording(available, paused)
+    function setPaused(on: bool): void { Config.set("clipboard.paused", on); }
     property var entries: [] // { line, id, preview, isImage }
     property bool viewing: false        // the launcher's clipboard view is open (Launcher binds it)
     property var decoded: ({})          // ids whose preview file was made this session
@@ -74,6 +79,7 @@ Singleton {
     // (from 3 s, doubling up to a minute: a wl-paste that dies at once doesn't respawn every 3 s for ever)
     property var watchState: ({ fails: 0, since: 0 })
     function watchDied(): void {
+        if (!recording) return;   // stopped on purpose (paused, 6.4): not a death to back off from
         const r = Proc.restartPlan(watchState, Date.now(), { base: 3000, cap: 60000 });
         watchState = { fails: r.fails, since: watchState.since };
         relaunch.interval = r.delay;
@@ -81,14 +87,14 @@ Singleton {
     }
     Process {
         id: textWatch
-        running: root.available
+        running: root.recording
         command: Proc.guarded(C.watchCmd("text"))
         onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
         onExited: root.watchDied()
     }
     Process {
         id: imageWatch
-        running: root.available
+        running: root.recording
         command: Proc.guarded(C.watchCmd("image"))
         onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
         onExited: root.watchDied()
@@ -96,7 +102,7 @@ Singleton {
     Timer {
         id: relaunch
         interval: 3000
-        onTriggered: if (root.available) for (const p of [textWatch, imageWatch]) if (!p.running) p.running = true
+        onTriggered: if (root.recording) for (const p of [textWatch, imageWatch]) if (!p.running) p.running = true
     }
 
     // Refresh the list shortly after every clipboard change (after cliphist stored it) — only while

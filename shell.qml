@@ -135,6 +135,10 @@ ShellRoot {
     IpcHandler {
         target: "clipboard"
         function toggle(): void { ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher(";"); }
+        // 6.4 private mode
+        function pause(): void { Clipboard.setPaused(true); }
+        function resume(): void { Clipboard.setPaused(false); }
+        function togglePause(): void { Clipboard.setPaused(!Clipboard.paused); }
     }
 
     IpcHandler {

@@ -86,3 +86,11 @@ test("copySecret: an old wl-copy without --sensitive still copies, then that exa
         assert.match(src, /execDetached\(C\.copySecretCmd\(text\)\)/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// 6.4: private mode — nothing new is stored while the history is paused (clipboard.paused)
+test("recording: the watchers run only with cliphist + wl-paste and not paused", () => {
+    const C2 = require("../lib/clipboard.js");
+    assert.equal(C2.recording(true, false), true);
+    assert.equal(C2.recording(true, true), false);
+    assert.equal(C2.recording(false, false), false);
+});

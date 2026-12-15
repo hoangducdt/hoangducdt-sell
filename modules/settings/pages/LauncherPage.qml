@@ -80,6 +80,13 @@ ColumnLayout {
         }
     }
 
+    // 6.4 private mode: the watchers stop, nothing copied meanwhile is stored (services/Clipboard.qml)
+    SectionTitle { text: "Lịch sử clipboard" }
+    SettingRow {
+        icon: "content_paste_off"; title: I18n.tr("Tạm dừng ghi lịch sử"); description: I18n.tr("Chế độ riêng tư: thứ chép lúc dừng không được lưu")
+        CfgSwitch { key: "clipboard.paused"; def: false }
+    }
+
     SectionTitle { text: "Tiền tố" }
     Repeater {
         model: L.PROVIDERS

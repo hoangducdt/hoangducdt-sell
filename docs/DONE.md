@@ -261,3 +261,4 @@
 - [x] `6.1` Tự đổi sáng/tối theo giờ hoặc mặt trời mọc/lặn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.1-auto-light-dark.md`
 - [x] `6.2` Caffeine hẹn giờ + tự bật theo app + đếm ngược trên chip (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.2-timed-caffeine.md`
 - [x] `6.3` Dock làm nổi nút khi cửa sổ cần chú ý (urgent) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.3-dock-urgent.md`
+- [x] `6.4` Chế độ riêng tư: tạm ngưng ghi lịch sử clipboard (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.4-clipboard-private.md`
