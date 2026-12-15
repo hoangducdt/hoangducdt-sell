@@ -302,3 +302,4 @@
 - [x] `6.38` Sticky windows: window follows across workspaces (PiP, chat) (2026-12-16; code + tests; real run in nested niri, several screens not verified) → `docs/6.38-sticky.En.md`
 - [x] `6.39` Search pacman/AUR/Flatpak packages in the launcher + one-click install (2026-12-16; code + tests; search run for real, real install not verified) → `docs/6.39-pkg-search.En.md`
 - [x] `6.40` Auto-clear clipboard history on a schedule/at startup; export/import history (2026-12-16; code + tests, real cliphist on a temporary DB; file dialog not verified) → `docs/6.40-clip-tidy.En.md`
+- [x] `6.41` Memory pressure warning (PSI) (2026-12-16; code + tests; the notice under real stalls not verified) → `docs/6.41-mem-pressure.En.md`

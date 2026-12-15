@@ -1,0 +1,49 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const P = require("../lib/psi.js");
+
+const PSI = "some avg10=31.50 avg60=12.00 avg300=3.10 total=58469020\nfull avg10=4.20 avg60=1.00 avg300=0.17 total=56936540\n";
+
+test("parse: some / full averages; junk or no PSI (old kernel, container) → null", () => {
+    assert.deepStrictEqual(P.parse(PSI), { some: { avg10: 31.5, avg60: 12, avg300: 3.1 }, full: { avg10: 4.2, avg60: 1, avg300: 0.17 } });
+    assert.strictEqual(P.parse(""), null);
+    assert.strictEqual(P.parse("nonsense"), null);
+});
+
+test("level: some avg10 past warn → warn; full avg10 past crit → crit", () => {
+    const p = v => P.parse(`some avg10=${v[0]} avg60=0 avg300=0 total=1\nfull avg10=${v[1]} avg60=0 avg300=0 total=1`);
+    assert.strictEqual(P.level(p([5, 0]), 20, 10), "");
+    assert.strictEqual(P.level(p([25, 3]), 20, 10), "warn");
+    assert.strictEqual(P.level(p([40, 12]), 20, 10), "crit");
+    assert.strictEqual(P.level(null, 20, 10), "");
+});
+
+test("step: one notice per episode; again only after it eased (below half) and 10 minutes", () => {
+    const M = 60000;
+    let s = P.initial();
+    let r = P.step(s, "warn", 25, 0); s = r.state;
+    assert.strictEqual(r.notice, "warn");
+    r = P.step(s, "warn", 30, 10000); s = r.state;
+    assert.strictEqual(r.notice, "", "still the same episode");
+    r = P.step(s, "crit", 60, 20000); s = r.state;
+    assert.strictEqual(r.notice, "crit", "worse: told once more");
+    r = P.step(s, "", 15, 30000); s = r.state;
+    r = P.step(s, "warn", 25, 40000); s = r.state;
+    assert.strictEqual(r.notice, "", "did not ease below half of warn (10)");
+    r = P.step(s, "", 5, 50000); s = r.state;
+    r = P.step(s, "warn", 25, 60000); s = r.state;
+    assert.strictEqual(r.notice, "", "eased but within 10 minutes");
+    r = P.step(s, "", 5, 11 * M); s = r.state;
+    r = P.step(s, "warn", 25, 12 * M);
+    assert.strictEqual(r.notice, "warn");
+});
+
+test("top: the biggest processes from ps (rss KiB, name), in MiB; junk lines dropped", () => {
+    assert.deepStrictEqual(P.top(" 698140 Isolated Web Co\n667212 claude-desktop\nbad\n 532760 qs\n 10 tiny\n", 3),
+        [{ name: "Isolated Web Co", mb: 682 }, { name: "claude-desktop", mb: 652 }, { name: "qs", mb: 520 }]);
+});
+
+test("thresholds: clamped to sane ranges, defaults for junk", () => {
+    assert.deepStrictEqual(P.thresholds(0, 500), { warn: 5, crit: 100 });
+    assert.deepStrictEqual(P.thresholds("x", undefined), { warn: 20, crit: 10 });
+});

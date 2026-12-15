@@ -85,6 +85,23 @@ ColumnLayout {
                 icon: "usb"; title: I18n.tr("Báo khi cắm ổ USB / thẻ nhớ"); description: I18n.tr("Thông báo có nút Mở; gắn, mở, tháo ổ ở Bảng hệ thống")
                 CfgSwitch { key: "drives.notify"; def: true }
             }
+            // 6.41: memory pressure (services/MemPressure.qml)
+            SettingRow {
+                icon: "memory"; title: I18n.tr("Báo khi bộ nhớ căng (PSI)")
+                description: MemPressure.missing ? I18n.tr("Kernel không có /proc/pressure/memory")
+                    : I18n.tr("Kèm 3 tiến trình dùng nhiều RAM nhất; báo lại sau khi đã dịu và qua 10 phút")
+                CfgSwitch { key: "memPressure.warn"; def: true }
+            }
+            SettingRow {
+                enabled: MemPressure.on; opacity: enabled ? 1 : 0.4; icon: "warning"; title: I18n.tr("Cảnh báo khi phải chờ bộ nhớ")
+                description: I18n.tr("Phần thời gian có tác vụ chờ bộ nhớ (some avg10)")
+                CfgSlider { from: 5; to: 80; stepSize: 1; suffix: " %"; key: "memPressure.warnPct"; def: 20 }
+            }
+            SettingRow {
+                enabled: MemPressure.on; opacity: enabled ? 1 : 0.4; icon: "error"; title: I18n.tr("Nghiêm trọng khi mọi tác vụ phải chờ")
+                description: I18n.tr("Phần thời gian mọi tác vụ đều chờ bộ nhớ (full avg10)")
+                CfgSlider { from: 1; to: 60; stepSize: 1; suffix: " %"; key: "memPressure.critPct"; def: 10 }
+            }
             // 6.37: low disk space (services/DiskWarn.qml)
             SettingRow {
                 icon: "hard_drive"; title: I18n.tr("Báo ổ đĩa gần đầy")
