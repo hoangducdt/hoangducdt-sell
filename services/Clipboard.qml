@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import "../lib/proc.js" as Proc
 import "../lib/clipboard.js" as C
+import "../lib/gamemode.js" as G
 
 // Clipboard history via cliphist. Watchers store new text/images while the shell runs. The list is
 // read when the launcher opens (and on each copy while its clipboard view shows); image previews
@@ -19,6 +20,27 @@ Singleton {
     readonly property bool paused: Config.get("clipboard.paused", false)
     readonly property bool recording: C.recording(available, paused)
     function setPaused(on: bool): void { Config.set("clipboard.paused", on); }
+
+    // 6.26: while an excluded app (password managers by default) has the focus, a flag file tells the
+    // store watchers to skip (lib/clipboard.js watchCmd / excluded)
+    readonly property string skipFile: Paths.runtimeDir + "/" + Paths.appName + "-clip-skip"
+    readonly property bool skipping: C.excluded(Niri.focusedWindow?.app_id ?? "", Config.get("clipboard.excludeApps", C.DEFAULT_EXCLUDE), G.matchApp)
+    property int skipApplied: -1      // the flag state last written (-1: not yet; the start clears a stale one)
+    onSkippingChanged: applySkip()
+    Component.onCompleted: applySkip()
+    function applySkip(): void {
+        if (skipProc.running) return;   // (onExited applies the latest)
+        const want = skipping ? 1 : 0;
+        if (want === skipApplied) return;
+        skipProc.want = want;
+        skipProc.running = true;
+    }
+    Process {
+        id: skipProc
+        property int want: 0
+        command: ["sh", "-c", 'if [ "$1" = 1 ]; then : > "$2"; else rm -f -- "$2"; fi', "sh", String(want), root.skipFile]
+        onExited: { root.skipApplied = skipProc.want; root.applySkip(); }
+    }
     property var entries: [] // { line, id, preview, isImage }
     property bool viewing: false        // the launcher's clipboard view is open (Launcher binds it)
     property var decoded: ({})          // ids whose preview file was made this session
@@ -88,14 +110,14 @@ Singleton {
     Process {
         id: textWatch
         running: root.recording
-        command: Proc.guarded(C.watchCmd("text"))
+        command: Proc.guarded(C.watchCmd("text", root.skipFile))
         onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
         onExited: root.watchDied()
     }
     Process {
         id: imageWatch
         running: root.recording
-        command: Proc.guarded(C.watchCmd("image"))
+        command: Proc.guarded(C.watchCmd("image", root.skipFile))
         onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
         onExited: root.watchDied()
     }

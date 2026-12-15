@@ -286,3 +286,4 @@
 - [x] `6.23` Chọn nhiều ứng dụng mặc định: PDF, nhạc, soạn văn bản, MIME tuỳ ý (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.23-default-apps.md`
 - [x] `6.24` Lịch từ xa qua URL `.ics` (Google/Outlook/Nextcloud) đồng bộ định kỳ, tô màu từng nguồn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.24-remote-calendars.md`
 - [x] `6.25` Scratchpad / drop-down terminal (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.25-dropdown-terminal.md`
+- [x] `6.26` Loại trừ theo app đang focus (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.26-clipboard-exclude.md`

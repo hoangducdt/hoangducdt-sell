@@ -47,7 +47,6 @@
 
 - [ ] `6.19.1` Tray: a custom icon per app (split from `6.19`)
 - [ ] `6.21.1` A full-screen break overlay with a countdown (split from `6.21`)
-- [ ] `6.26` Exclude by focused app
 - [ ] `6.27` Multi-profile VPN: import WireGuard/OpenVPN, select, system proxy, custom DNS
 - [ ] `6.28` Trash: item count, open, empty, restore, auto-empty after N days
 - [ ] `6.29` KDE Connect / GSConnect: phone status, battery, paired device list

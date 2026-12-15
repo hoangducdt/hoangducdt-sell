@@ -286,3 +286,4 @@
 - [x] `6.23` 选择多种默认应用：PDF、音乐、文本编辑、自定义 MIME (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.23-default-apps.Zh.md`
 - [x] `6.24` 通过 `.ics` URL 的远程日历（Google/Outlook/Nextcloud）定期同步，按来源着色 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.24-remote-calendars.Zh.md`
 - [x] `6.25` Scratchpad / 下拉终端 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.25-dropdown-terminal.Zh.md`
+- [x] `6.26` 按当前聚焦应用排除 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.26-clipboard-exclude.Zh.md`

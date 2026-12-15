@@ -47,7 +47,6 @@
 
 - [ ] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`)
 - [ ] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`)
-- [ ] `6.26` Loại trừ theo app đang focus
 - [ ] `6.27` VPN nhiều hồ sơ: nhập WireGuard/OpenVPN, chọn, proxy hệ thống, DNS riêng
 - [ ] `6.28` Thùng rác: số mục, mở, đổ, khôi phục, tự đổ sau N ngày
 - [ ] `6.29` KDE Connect / GSConnect: trạng thái điện thoại, pin, danh sách thiết bị ghép đôi
