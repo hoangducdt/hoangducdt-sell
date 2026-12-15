@@ -48,7 +48,59 @@
 - [x] `3.16` Ô chat tab AI theo kiểu Claude Code (VS Code) → `docs/3.16-ai-chat-input.md`
 - [x] `3.17` Panel chớp nền khi vừa mở xong → `docs/3.17-panel-flash.md`
 
-## 4. Tối ưu & Kiểm định trước Release
+## 4. Tính năng mới
+
+- [x] `6.1` Tự đổi sáng/tối theo giờ hoặc mặt trời mọc/lặn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.1-auto-light-dark.md`
+- [x] `6.2` Caffeine hẹn giờ + tự bật theo app + đếm ngược trên chip (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.2-timed-caffeine.md`
+- [x] `6.3` Dock làm nổi nút khi cửa sổ cần chú ý (urgent) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.3-dock-urgent.md`
+- [x] `6.4` Chế độ riêng tư: tạm ngưng ghi lịch sử clipboard (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.4-clipboard-private.md`
+- [x] `6.5` Lịch: số tuần ISO, ngày lễ, âm lịch (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.5-calendar-lunar.md`
+- [x] `6.6` Taskbar đầy đủ trên bar (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.6-taskbar.md`
+- [x] `6.7` DND đặt trước nhanh: 15 phút / 1 giờ / đến sáng (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.7-dnd-presets.md`
+- [x] `6.8` Cổng Wi-Fi bắt buộc (captive portal) → thông báo + mở trình duyệt (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.8-captive-portal.md`
+- [x] `6.9` QR chia sẻ Wi-Fi mạng đang dùng + xem mật khẩu đã lưu (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.9-wifi-share.md`
+- [x] `6.10` Mở app, có rồi thì nhảy tới, lặp thì chu kỳ qua cửa sổ cùng app (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.10-launch-or-focus.md`
+- [x] `6.11` Đổi tiền tệ / tỉ giá trong launcher (`100 usd to vnd`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.11-currency.md`
+- [x] `6.12` Chế độ dmenu: đưa danh sách từ stdin vào launcher, trả lựa chọn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.12-dmenu.md`
+- [x] `6.13` Menu nguồn mở rộng: ngủ đông, ngủ lai, khởi động vào firmware UEFI, khởi động lại vào mục boot (BootNext) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.13-power-menu.md`
+- [x] `6.14` Báo thức theo giờ cụ thể, lặp theo thứ trong tuần, tiếng chuông (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.14-alarms.md`
+- [x] `6.15` Xuất màu cho thêm app: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.15-more-color-exports.md`
+- [x] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.3.1-urgent-notice.md`
+- [x] `6.5.1` Lịch dạng cả năm (tách từ `6.5`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.5.1-year-calendar.md`
+- [x] `6.14.1` Tiếng chuông báo thức riêng (đổi được), kêu lặp tới khi trả lời (tách từ `6.14`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.14.1-alarm-sound.md`
+- [x] `6.16` Chip systemd inhibitor + danh sách app đang chặn ngủ/khoá (nút bỏ chặn) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.16-inhibitors.md`
+- [x] `6.17` Màn khoá: chỉ báo bố cục bàn phím, Caps, pin (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.17-lock-indicators.md`
+- [x] `6.18` Tooltip mạng chi tiết (SSID, BSSID, tần số, IP, gateway, netmask, cường độ) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.18-network-details.md`
+- [x] `6.19` Tray: ignore-list, thứ tự, icon tuỳ chỉnh, ẩn/ghim từng mục, show-passive, overflow (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.19-tray-order.md`
+- [x] `6.20` Chip chuông thông báo trên bar (số thông báo + DND, chuột phải đổi) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.20-notif-bell.md`
+- [x] `6.21` Nhắc nghỉ mắt/vận động (20-20-20, đứng dậy, uống nước) + chế độ nghỉ phủ màn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.21-break-reminders.md`
+- [x] `6.22` Đồng hồ bấm giờ (stopwatch) có vòng (lap) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.22-stopwatch.md`
+- [x] `6.23` Chọn nhiều ứng dụng mặc định: PDF, nhạc, soạn văn bản, MIME tuỳ ý (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.23-default-apps.md`
+- [x] `6.24` Lịch từ xa qua URL `.ics` (Google/Outlook/Nextcloud) đồng bộ định kỳ, tô màu từng nguồn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.24-remote-calendars.md`
+- [x] `6.25` Scratchpad / drop-down terminal (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.25-dropdown-terminal.md`
+- [x] `6.26` Loại trừ theo app đang focus (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.26-clipboard-exclude.md`
+- [x] `6.27` VPN nhiều hồ sơ: nhập WireGuard/OpenVPN, chọn, proxy hệ thống, DNS riêng (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.27-vpn-profiles.md`
+- [x] `6.28` Thùng rác: số mục, mở, đổ, khôi phục, tự đổ sau N ngày (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.28-trash.md`
+- [x] `6.29` KDE Connect / GSConnect: trạng thái điện thoại, pin, danh sách thiết bị ghép đôi (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.29-kdeconnect.md`
+- [x] `6.30` Menu Trợ năng nhanh gộp + chữ lớn toàn hệ thống (text scaling GTK/Qt) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.30-quick-a11y.md`
+- [x] `6.31` Mô-đun tuỳ biến trả JSON {text, alt, tooltip, class, percentage} (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.31-custom-json.md`
+- [x] `6.32` Lưu/khôi phục phiên: cửa sổ + workspace + lệnh mở (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.32-window-session.md`
+- [x] `6.34` Tìm ký tự Unicode/ký hiệu/mũi tên/toán theo tên (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.34-unicode-search.md`
+- [x] `6.35` Todo có hạn ("in 5d at 15:00 > task") + đánh dấu ưu tiên + nhắc (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.35-todo-due.md`
+- [x] `6.33` Cập nhật hệ thống chạy ngay trong shell (log trực tiếp) + quản lý phần mềm đã cài/Flatpak (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.33-software.md`
+- [x] `6.36` Tiến trình tác vụ trong thông báo (thanh %, huỷ/tạm dừng) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.36-notif-progress.md`
+- [x] `6.33.1` Cập nhật pacman/AUR ngay trong shell qua pkexec, log trực tiếp (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.33.1-shell-upgrade.md`
+- [x] `6.37` Chip dung lượng ổ cho nhiều đường dẫn + cảnh báo ổ đầy (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.37-disk-warn.md`
+- [x] `6.38` Cửa sổ dính: cửa sổ đi theo qua các workspace (PiP, chat) (2026-12-16; mã + test; chạy thật trong niri lồng, nhiều màn chưa kiểm chứng) → `docs/6.38-sticky.md`
+- [x] `6.39` Tìm gói pacman/AUR/Flatpak trong launcher + cài một cú (2026-12-16; mã + test; tìm chạy thật, cài thật chưa kiểm chứng) → `docs/6.39-pkg-search.md`
+- [x] `6.40` Tự xoá lịch sử clipboard theo lịch/lúc khởi động; xuất/nhập lịch sử (2026-12-16; mã + test, cliphist thật trên DB tạm; hộp chọn tệp chưa kiểm chứng) → `docs/6.40-clip-tidy.md`
+- [x] `6.41` Cảnh báo áp lực bộ nhớ (PSI) (2026-12-16; mã + test; thông báo khi nghẽn thật chưa kiểm chứng) → `docs/6.41-mem-pressure.md`
+- [x] `6.15.1` Xuất màu cho VS Code (settings.json) và Firefox/Zen (userChrome.css theo hồ sơ) (tách từ `6.15`) (2026-12-16; mã + test; niri lồng trên tệp giả, mở app thật chưa kiểm chứng) → `docs/6.15.1-vscode-firefox-colors.md`
+- [x] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.19.1-tray-icons.md`
+- [x] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`) (2026-12-16; mã + test; chạy thật trong niri lồng, nhiều màn chưa kiểm chứng) → `docs/6.21.1-break-overlay.md`
+- [x] `6.27.1` VPN: proxy hệ thống và DNS riêng cho từng hồ sơ (tách từ `6.27`) (2026-12-16; mã + test; hồ sơ VPN thật chưa kiểm chứng) → `docs/6.27.1-vpn-dns-proxy.md`
+
+## 5. Tối ưu & Kiểm định trước Release
 
 - [x] `4.1` Tách cấu hình lõi và tuỳ biến cá nhân → `docs/4.1-local-overrides.md`
 - [x] `4.2` README: yêu cầu, phím tắt, cập nhật, gỡ, xử lý sự cố → `docs/4.2-docs-onboarding.md`
@@ -255,55 +307,3 @@
 - [x] `4.3` Audit trước release — lần 8 (2026-12-15, thay đổi 5.75–5.94 + dot) `NEEDS FIXES` → sửa ở `4.34`, dot `4.34`; LOW còn lại `4.34.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 7 (2026-12-14) `NEEDS FIXES` → sửa ở `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.md`
 - [x] `4.3.1` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`; gồm cả đợt cộng đồng: dot `4.18`–`4.21`, shell `4.24`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
-
-## 5. Tính năng mới từ khảo sát shell Wayland (2026-12-15)
-
-- [x] `6.1` Tự đổi sáng/tối theo giờ hoặc mặt trời mọc/lặn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.1-auto-light-dark.md`
-- [x] `6.2` Caffeine hẹn giờ + tự bật theo app + đếm ngược trên chip (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.2-timed-caffeine.md`
-- [x] `6.3` Dock làm nổi nút khi cửa sổ cần chú ý (urgent) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.3-dock-urgent.md`
-- [x] `6.4` Chế độ riêng tư: tạm ngưng ghi lịch sử clipboard (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.4-clipboard-private.md`
-- [x] `6.5` Lịch: số tuần ISO, ngày lễ, âm lịch (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.5-calendar-lunar.md`
-- [x] `6.6` Taskbar đầy đủ trên bar (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.6-taskbar.md`
-- [x] `6.7` DND đặt trước nhanh: 15 phút / 1 giờ / đến sáng (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.7-dnd-presets.md`
-- [x] `6.8` Cổng Wi-Fi bắt buộc (captive portal) → thông báo + mở trình duyệt (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.8-captive-portal.md`
-- [x] `6.9` QR chia sẻ Wi-Fi mạng đang dùng + xem mật khẩu đã lưu (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.9-wifi-share.md`
-- [x] `6.10` Mở app, có rồi thì nhảy tới, lặp thì chu kỳ qua cửa sổ cùng app (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.10-launch-or-focus.md`
-- [x] `6.11` Đổi tiền tệ / tỉ giá trong launcher (`100 usd to vnd`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.11-currency.md`
-- [x] `6.12` Chế độ dmenu: đưa danh sách từ stdin vào launcher, trả lựa chọn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.12-dmenu.md`
-- [x] `6.13` Menu nguồn mở rộng: ngủ đông, ngủ lai, khởi động vào firmware UEFI, khởi động lại vào mục boot (BootNext) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.13-power-menu.md`
-- [x] `6.14` Báo thức theo giờ cụ thể, lặp theo thứ trong tuần, tiếng chuông (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.14-alarms.md`
-- [x] `6.15` Xuất màu cho thêm app: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.15-more-color-exports.md`
-- [x] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.3.1-urgent-notice.md`
-- [x] `6.5.1` Lịch dạng cả năm (tách từ `6.5`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.5.1-year-calendar.md`
-- [x] `6.14.1` Tiếng chuông báo thức riêng (đổi được), kêu lặp tới khi trả lời (tách từ `6.14`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.14.1-alarm-sound.md`
-- [x] `6.16` Chip systemd inhibitor + danh sách app đang chặn ngủ/khoá (nút bỏ chặn) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.16-inhibitors.md`
-- [x] `6.17` Màn khoá: chỉ báo bố cục bàn phím, Caps, pin (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.17-lock-indicators.md`
-- [x] `6.18` Tooltip mạng chi tiết (SSID, BSSID, tần số, IP, gateway, netmask, cường độ) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.18-network-details.md`
-- [x] `6.19` Tray: ignore-list, thứ tự, icon tuỳ chỉnh, ẩn/ghim từng mục, show-passive, overflow (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.19-tray-order.md`
-- [x] `6.20` Chip chuông thông báo trên bar (số thông báo + DND, chuột phải đổi) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.20-notif-bell.md`
-- [x] `6.21` Nhắc nghỉ mắt/vận động (20-20-20, đứng dậy, uống nước) + chế độ nghỉ phủ màn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.21-break-reminders.md`
-- [x] `6.22` Đồng hồ bấm giờ (stopwatch) có vòng (lap) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.22-stopwatch.md`
-- [x] `6.23` Chọn nhiều ứng dụng mặc định: PDF, nhạc, soạn văn bản, MIME tuỳ ý (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.23-default-apps.md`
-- [x] `6.24` Lịch từ xa qua URL `.ics` (Google/Outlook/Nextcloud) đồng bộ định kỳ, tô màu từng nguồn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.24-remote-calendars.md`
-- [x] `6.25` Scratchpad / drop-down terminal (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.25-dropdown-terminal.md`
-- [x] `6.26` Loại trừ theo app đang focus (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.26-clipboard-exclude.md`
-- [x] `6.27` VPN nhiều hồ sơ: nhập WireGuard/OpenVPN, chọn, proxy hệ thống, DNS riêng (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.27-vpn-profiles.md`
-- [x] `6.28` Thùng rác: số mục, mở, đổ, khôi phục, tự đổ sau N ngày (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.28-trash.md`
-- [x] `6.29` KDE Connect / GSConnect: trạng thái điện thoại, pin, danh sách thiết bị ghép đôi (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.29-kdeconnect.md`
-- [x] `6.30` Menu Trợ năng nhanh gộp + chữ lớn toàn hệ thống (text scaling GTK/Qt) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.30-quick-a11y.md`
-- [x] `6.31` Mô-đun tuỳ biến trả JSON {text, alt, tooltip, class, percentage} (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.31-custom-json.md`
-- [x] `6.32` Lưu/khôi phục phiên: cửa sổ + workspace + lệnh mở (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.32-window-session.md`
-- [x] `6.34` Tìm ký tự Unicode/ký hiệu/mũi tên/toán theo tên (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.34-unicode-search.md`
-- [x] `6.35` Todo có hạn ("in 5d at 15:00 > task") + đánh dấu ưu tiên + nhắc (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.35-todo-due.md`
-- [x] `6.33` Cập nhật hệ thống chạy ngay trong shell (log trực tiếp) + quản lý phần mềm đã cài/Flatpak (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.33-software.md`
-- [x] `6.36` Tiến trình tác vụ trong thông báo (thanh %, huỷ/tạm dừng) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.36-notif-progress.md`
-- [x] `6.33.1` Cập nhật pacman/AUR ngay trong shell qua pkexec, log trực tiếp (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.33.1-shell-upgrade.md`
-- [x] `6.37` Chip dung lượng ổ cho nhiều đường dẫn + cảnh báo ổ đầy (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.37-disk-warn.md`
-- [x] `6.38` Cửa sổ dính: cửa sổ đi theo qua các workspace (PiP, chat) (2026-12-16; mã + test; chạy thật trong niri lồng, nhiều màn chưa kiểm chứng) → `docs/6.38-sticky.md`
-- [x] `6.39` Tìm gói pacman/AUR/Flatpak trong launcher + cài một cú (2026-12-16; mã + test; tìm chạy thật, cài thật chưa kiểm chứng) → `docs/6.39-pkg-search.md`
-- [x] `6.40` Tự xoá lịch sử clipboard theo lịch/lúc khởi động; xuất/nhập lịch sử (2026-12-16; mã + test, cliphist thật trên DB tạm; hộp chọn tệp chưa kiểm chứng) → `docs/6.40-clip-tidy.md`
-- [x] `6.41` Cảnh báo áp lực bộ nhớ (PSI) (2026-12-16; mã + test; thông báo khi nghẽn thật chưa kiểm chứng) → `docs/6.41-mem-pressure.md`
-- [x] `6.15.1` Xuất màu cho VS Code (settings.json) và Firefox/Zen (userChrome.css theo hồ sơ) (tách từ `6.15`) (2026-12-16; mã + test; niri lồng trên tệp giả, mở app thật chưa kiểm chứng) → `docs/6.15.1-vscode-firefox-colors.md`
-- [x] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.19.1-tray-icons.md`
-- [x] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`) (2026-12-16; mã + test; chạy thật trong niri lồng, nhiều màn chưa kiểm chứng) → `docs/6.21.1-break-overlay.md`
-- [x] `6.27.1` VPN: proxy hệ thống và DNS riêng cho từng hồ sơ (tách từ `6.27`) (2026-12-16; mã + test; hồ sơ VPN thật chưa kiểm chứng) → `docs/6.27.1-vpn-dns-proxy.md`

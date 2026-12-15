@@ -48,7 +48,59 @@
 - [x] `3.16` AI 标签页的聊天框采用 Claude Code (VS Code) 样式 → `docs/3.16-ai-chat-input.md`
 - [x] `3.17` 面板刚打开时背景闪烁 → `docs/3.17-panel-flash.md`
 
-## 4. 优化与发布前验证
+## 4. 新功能
+
+- [x] `6.1` 按时间或日出日落自动切换亮/暗主题 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.1-auto-light-dark.Zh.md`
+- [x] `6.2` 定时 Caffeine + 按应用自动开启 + 标签上倒计时 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.2-timed-caffeine.Zh.md`
+- [x] `6.3` Dock 在窗口需要关注（紧急）时高亮按钮 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.3-dock-urgent.Zh.md`
+- [x] `6.4` 隐私模式：暂停记录剪贴板历史 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.4-clipboard-private.Zh.md`
+- [x] `6.5` 日历：ISO 周数、节假日、农历 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.5-calendar-lunar.Zh.md`
+- [x] `6.6` 栏上完整任务栏 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.6-taskbar.Zh.md`
+- [x] `6.7` 快速勿扰预设：15 分钟 / 1 小时 / 到早晨 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.7-dnd-presets.Zh.md`
+- [x] `6.8` 强制门户 Wi-Fi（captive portal）→ 通知 + 打开浏览器 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.8-captive-portal.Zh.md`
+- [x] `6.9` 当前 Wi-Fi 的分享二维码 + 查看已保存密码 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.9-wifi-share.Zh.md`
+- [x] `6.10` 打开应用：已运行则跳转，重复触发则在同应用窗口间循环 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.10-launch-or-focus.Zh.md`
+- [x] `6.11` 启动器内货币/汇率换算（`100 usd to vnd`） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.11-currency.Zh.md`
+- [x] `6.12` dmenu 模式：从 stdin 向启动器传入列表，返回所选项 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.12-dmenu.Zh.md`
+- [x] `6.13` 扩展电源菜单：休眠、混合睡眠、重启进入 UEFI 固件、重启进入指定启动项（BootNext） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.13-power-menu.Zh.md`
+- [x] `6.14` 指定时间闹钟，按星期重复，铃声 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.14-alarms.Zh.md`
+- [x] `6.15` 为更多应用导出配色：Firefox/Zen、VSCode、Discord、nvim、WezTerm/Alacritty/Foot/Ghostty、Pywal (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.15-more-color-exports.Zh.md`
+- [x] `6.3.1` 隐藏窗口需要关注时发出“已就绪”通知（从 `6.3` 拆出；任务栏按钮随 `6.6` 一起做） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.3.1-urgent-notice.Zh.md`
+- [x] `6.5.1` 全年日历视图（从 `6.5` 拆出） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.5.1-year-calendar.Zh.md`
+- [x] `6.14.1` 独立的闹钟铃声（可更换），响到应答为止（从 `6.14` 拆出） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.14.1-alarm-sound.Zh.md`
+- [x] `6.16` systemd inhibitor 标签 + 阻止睡眠/锁屏的应用列表（解除按钮） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.16-inhibitors.Zh.md`
+- [x] `6.17` 锁屏：键盘布局、Caps、电量指示 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.17-lock-indicators.Zh.md`
+- [x] `6.18` 详细网络提示（SSID、BSSID、频率、IP、网关、子网掩码、信号强度） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.18-network-details.Zh.md`
+- [x] `6.19` 托盘：忽略列表、排序、自定义图标、逐项隐藏/固定、show-passive、溢出 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.19-tray-order.Zh.md`
+- [x] `6.20` 栏上通知铃铛标签（通知数 + 勿扰，右键切换） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.20-notif-bell.Zh.md`
+- [x] `6.21` 护眼/活动提醒（20-20-20、起身、喝水）+ 覆盖屏幕的休息模式 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.21-break-reminders.Zh.md`
+- [x] `6.22` 带分段（lap）的秒表 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.22-stopwatch.Zh.md`
+- [x] `6.23` 选择多种默认应用：PDF、音乐、文本编辑、自定义 MIME (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.23-default-apps.Zh.md`
+- [x] `6.24` 通过 `.ics` URL 的远程日历（Google/Outlook/Nextcloud）定期同步，按来源着色 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.24-remote-calendars.Zh.md`
+- [x] `6.25` Scratchpad / 下拉终端 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.25-dropdown-terminal.Zh.md`
+- [x] `6.26` 按当前聚焦应用排除 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.26-clipboard-exclude.Zh.md`
+- [x] `6.27` 多配置 VPN：导入 WireGuard/OpenVPN、选择、系统代理、独立 DNS (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.27-vpn-profiles.Zh.md`
+- [x] `6.28` 回收站：项目数、打开、清空、还原、N 天后自动清空 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.28-trash.Zh.md`
+- [x] `6.29` KDE Connect / GSConnect：手机状态、电量、已配对设备列表 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.29-kdeconnect.Zh.md`
+- [x] `6.30` 合并的快捷无障碍菜单 + 全系统大字体（GTK/Qt 文字缩放） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.30-quick-a11y.Zh.md`
+- [x] `6.31` 返回 JSON {text, alt, tooltip, class, percentage} 的自定义模块 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.31-custom-json.Zh.md`
+- [x] `6.32` 保存/恢复会话：窗口 + 工作区 + 启动命令 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.32-window-session.Zh.md`
+- [x] `6.34` 按名称搜索 Unicode 字符/符号/箭头/数学符号 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.34-unicode-search.Zh.md`
+- [x] `6.35` 带截止时间的待办（"in 5d at 15:00 > task"）+ 优先级标记 + 提醒 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.35-todo-due.Zh.md`
+- [x] `6.33` 在 shell 内直接运行系统更新（实时日志）+ 管理已安装软件/Flatpak (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.33-software.Zh.md`
+- [x] `6.36` 通知中的任务进度（百分比条、取消/暂停） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.36-notif-progress.Zh.md`
+- [x] `6.33.1` 通过 pkexec 在 shell 内更新 pacman/AUR，实时日志 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.33.1-shell-upgrade.Zh.md`
+- [x] `6.37` 多路径磁盘空间标签 + 磁盘已满警告 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.37-disk-warn.Zh.md`
+- [x] `6.38` 粘性窗口：窗口跟随跨工作区（画中画、聊天） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行，多屏尚未验证) → `docs/6.38-sticky.Zh.md`
+- [x] `6.39` 在启动器中搜索 pacman/AUR/Flatpak 软件包 + 一键安装 (2026-12-16; 代码 + 测试；搜索已实际运行，实际安装尚未验证) → `docs/6.39-pkg-search.Zh.md`
+- [x] `6.40` 按计划/启动时自动清除剪贴板历史；导出/导入历史 (2026-12-16; 代码 + 测试，真实 cliphist 在临时数据库上；文件对话框尚未验证) → `docs/6.40-clip-tidy.Zh.md`
+- [x] `6.41` 内存压力警告（PSI） (2026-12-16; 代码 + 测试；真实卡顿时的通知尚未验证) → `docs/6.41-mem-pressure.Zh.md`
+- [x] `6.15.1` 为 VS Code（settings.json）和 Firefox/Zen（按配置文件的 userChrome.css）导出配色（从 `6.15` 拆出） (2026-12-16; 代码 + 测试；嵌套 niri 中使用替代文件，真实应用尚未验证) → `docs/6.15.1-vscode-firefox-colors.Zh.md`
+- [x] `6.19.1` 托盘：为每个应用自定义图标（从 `6.19` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.19.1-tray-icons.Zh.md`
+- [x] `6.21.1` 带倒计时的全屏休息遮罩（从 `6.21` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行，多屏尚未验证) → `docs/6.21.1-break-overlay.Zh.md`
+- [x] `6.27.1` VPN：系统代理与每个配置的独立 DNS（从 `6.27` 拆出） (2026-12-16; 代码 + 测试；真实 VPN 配置尚未验证) → `docs/6.27.1-vpn-dns-proxy.Zh.md`
+
+## 5. 优化与发布前验证
 
 - [x] `4.1` 分离核心配置与个人自定义 → `docs/4.1-local-overrides.md`
 - [x] `4.2` README：要求、快捷键、更新、卸载、故障排查 → `docs/4.2-docs-onboarding.md`
@@ -255,55 +307,3 @@
 - [x] `4.3` 发布前审计——第 8 轮（2026-12-15，5.75–5.94 + dot 的改动）`NEEDS FIXES` → 在 `4.34`、dot `4.34` 中修复；剩余 LOW `4.34.1` → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 7 轮（2026-12-14）`NEEDS FIXES` → 在 `4.32*`、dot `4.33` 中修复 → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3.1` 第 5 轮审计（在 dot `4.15` + `4.21` + `4.20` 之后；包括社区这一批：dot `4.18`–`4.21`，shell `4.24`）（历史已重置，`v1.0.0`，2026-12-06）→ `docs/4.3.1-audit5-and-history-reset.md`
-
-## 5. Wayland shell 调研得出的新功能（2026-12-15）
-
-- [x] `6.1` 按时间或日出日落自动切换亮/暗主题 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.1-auto-light-dark.Zh.md`
-- [x] `6.2` 定时 Caffeine + 按应用自动开启 + 标签上倒计时 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.2-timed-caffeine.Zh.md`
-- [x] `6.3` Dock 在窗口需要关注（紧急）时高亮按钮 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.3-dock-urgent.Zh.md`
-- [x] `6.4` 隐私模式：暂停记录剪贴板历史 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.4-clipboard-private.Zh.md`
-- [x] `6.5` 日历：ISO 周数、节假日、农历 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.5-calendar-lunar.Zh.md`
-- [x] `6.6` 栏上完整任务栏 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.6-taskbar.Zh.md`
-- [x] `6.7` 快速勿扰预设：15 分钟 / 1 小时 / 到早晨 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.7-dnd-presets.Zh.md`
-- [x] `6.8` 强制门户 Wi-Fi（captive portal）→ 通知 + 打开浏览器 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.8-captive-portal.Zh.md`
-- [x] `6.9` 当前 Wi-Fi 的分享二维码 + 查看已保存密码 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.9-wifi-share.Zh.md`
-- [x] `6.10` 打开应用：已运行则跳转，重复触发则在同应用窗口间循环 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.10-launch-or-focus.Zh.md`
-- [x] `6.11` 启动器内货币/汇率换算（`100 usd to vnd`） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.11-currency.Zh.md`
-- [x] `6.12` dmenu 模式：从 stdin 向启动器传入列表，返回所选项 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.12-dmenu.Zh.md`
-- [x] `6.13` 扩展电源菜单：休眠、混合睡眠、重启进入 UEFI 固件、重启进入指定启动项（BootNext） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.13-power-menu.Zh.md`
-- [x] `6.14` 指定时间闹钟，按星期重复，铃声 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.14-alarms.Zh.md`
-- [x] `6.15` 为更多应用导出配色：Firefox/Zen、VSCode、Discord、nvim、WezTerm/Alacritty/Foot/Ghostty、Pywal (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.15-more-color-exports.Zh.md`
-- [x] `6.3.1` 隐藏窗口需要关注时发出“已就绪”通知（从 `6.3` 拆出；任务栏按钮随 `6.6` 一起做） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.3.1-urgent-notice.Zh.md`
-- [x] `6.5.1` 全年日历视图（从 `6.5` 拆出） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.5.1-year-calendar.Zh.md`
-- [x] `6.14.1` 独立的闹钟铃声（可更换），响到应答为止（从 `6.14` 拆出） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.14.1-alarm-sound.Zh.md`
-- [x] `6.16` systemd inhibitor 标签 + 阻止睡眠/锁屏的应用列表（解除按钮） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.16-inhibitors.Zh.md`
-- [x] `6.17` 锁屏：键盘布局、Caps、电量指示 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.17-lock-indicators.Zh.md`
-- [x] `6.18` 详细网络提示（SSID、BSSID、频率、IP、网关、子网掩码、信号强度） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.18-network-details.Zh.md`
-- [x] `6.19` 托盘：忽略列表、排序、自定义图标、逐项隐藏/固定、show-passive、溢出 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.19-tray-order.Zh.md`
-- [x] `6.20` 栏上通知铃铛标签（通知数 + 勿扰，右键切换） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.20-notif-bell.Zh.md`
-- [x] `6.21` 护眼/活动提醒（20-20-20、起身、喝水）+ 覆盖屏幕的休息模式 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.21-break-reminders.Zh.md`
-- [x] `6.22` 带分段（lap）的秒表 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.22-stopwatch.Zh.md`
-- [x] `6.23` 选择多种默认应用：PDF、音乐、文本编辑、自定义 MIME (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.23-default-apps.Zh.md`
-- [x] `6.24` 通过 `.ics` URL 的远程日历（Google/Outlook/Nextcloud）定期同步，按来源着色 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.24-remote-calendars.Zh.md`
-- [x] `6.25` Scratchpad / 下拉终端 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.25-dropdown-terminal.Zh.md`
-- [x] `6.26` 按当前聚焦应用排除 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.26-clipboard-exclude.Zh.md`
-- [x] `6.27` 多配置 VPN：导入 WireGuard/OpenVPN、选择、系统代理、独立 DNS (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.27-vpn-profiles.Zh.md`
-- [x] `6.28` 回收站：项目数、打开、清空、还原、N 天后自动清空 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.28-trash.Zh.md`
-- [x] `6.29` KDE Connect / GSConnect：手机状态、电量、已配对设备列表 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.29-kdeconnect.Zh.md`
-- [x] `6.30` 合并的快捷无障碍菜单 + 全系统大字体（GTK/Qt 文字缩放） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.30-quick-a11y.Zh.md`
-- [x] `6.31` 返回 JSON {text, alt, tooltip, class, percentage} 的自定义模块 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.31-custom-json.Zh.md`
-- [x] `6.32` 保存/恢复会话：窗口 + 工作区 + 启动命令 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.32-window-session.Zh.md`
-- [x] `6.34` 按名称搜索 Unicode 字符/符号/箭头/数学符号 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.34-unicode-search.Zh.md`
-- [x] `6.35` 带截止时间的待办（"in 5d at 15:00 > task"）+ 优先级标记 + 提醒 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.35-todo-due.Zh.md`
-- [x] `6.33` 在 shell 内直接运行系统更新（实时日志）+ 管理已安装软件/Flatpak (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.33-software.Zh.md`
-- [x] `6.36` 通知中的任务进度（百分比条、取消/暂停） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.36-notif-progress.Zh.md`
-- [x] `6.33.1` 通过 pkexec 在 shell 内更新 pacman/AUR，实时日志 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.33.1-shell-upgrade.Zh.md`
-- [x] `6.37` 多路径磁盘空间标签 + 磁盘已满警告 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.37-disk-warn.Zh.md`
-- [x] `6.38` 粘性窗口：窗口跟随跨工作区（画中画、聊天） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行，多屏尚未验证) → `docs/6.38-sticky.Zh.md`
-- [x] `6.39` 在启动器中搜索 pacman/AUR/Flatpak 软件包 + 一键安装 (2026-12-16; 代码 + 测试；搜索已实际运行，实际安装尚未验证) → `docs/6.39-pkg-search.Zh.md`
-- [x] `6.40` 按计划/启动时自动清除剪贴板历史；导出/导入历史 (2026-12-16; 代码 + 测试，真实 cliphist 在临时数据库上；文件对话框尚未验证) → `docs/6.40-clip-tidy.Zh.md`
-- [x] `6.41` 内存压力警告（PSI） (2026-12-16; 代码 + 测试；真实卡顿时的通知尚未验证) → `docs/6.41-mem-pressure.Zh.md`
-- [x] `6.15.1` 为 VS Code（settings.json）和 Firefox/Zen（按配置文件的 userChrome.css）导出配色（从 `6.15` 拆出） (2026-12-16; 代码 + 测试；嵌套 niri 中使用替代文件，真实应用尚未验证) → `docs/6.15.1-vscode-firefox-colors.Zh.md`
-- [x] `6.19.1` 托盘：为每个应用自定义图标（从 `6.19` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.19.1-tray-icons.Zh.md`
-- [x] `6.21.1` 带倒计时的全屏休息遮罩（从 `6.21` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行，多屏尚未验证) → `docs/6.21.1-break-overlay.Zh.md`
-- [x] `6.27.1` VPN：系统代理与每个配置的独立 DNS（从 `6.27` 拆出） (2026-12-16; 代码 + 测试；真实 VPN 配置尚未验证) → `docs/6.27.1-vpn-dns-proxy.Zh.md`

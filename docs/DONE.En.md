@@ -48,7 +48,59 @@
 - [x] `3.16` AI tab chat box in the Claude Code (VS Code) style → `docs/3.16-ai-chat-input.md`
 - [x] `3.17` Panel flashes its background right after opening → `docs/3.17-panel-flash.md`
 
-## 4. Optimisation & Pre-release Verification
+## 4. New features
+
+- [x] `6.1` Auto switch light/dark by time or sunrise/sunset (2026-12-15; code + tests; real run on niri not verified) → `docs/6.1-auto-light-dark.En.md`
+- [x] `6.2` Timed Caffeine + auto-enable per app + countdown on chip (2026-12-15; code + tests; real run on niri not verified) → `docs/6.2-timed-caffeine.En.md`
+- [x] `6.3` Dock highlights the button when a window needs attention (urgent) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.3-dock-urgent.En.md`
+- [x] `6.4` Privacy mode: pause clipboard history recording (2026-12-15; code + tests; real run on niri not verified) → `docs/6.4-clipboard-private.En.md`
+- [x] `6.5` Calendar: ISO week numbers, holidays, lunar calendar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.5-calendar-lunar.En.md`
+- [x] `6.6` Full taskbar on the bar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.6-taskbar.En.md`
+- [x] `6.7` Quick DND presets: 15 minutes / 1 hour / until morning (2026-12-15; code + tests; real run on niri not verified) → `docs/6.7-dnd-presets.En.md`
+- [x] `6.8` Captive portal Wi-Fi → notification + open browser (2026-12-15; code + tests; real run on niri not verified) → `docs/6.8-captive-portal.En.md`
+- [x] `6.9` QR to share the current Wi-Fi + view saved passwords (2026-12-15; code + tests; real run on niri not verified) → `docs/6.9-wifi-share.En.md`
+- [x] `6.10` Open app: jump to it if running, cycle through windows of the same app on repeat (2026-12-15; code + tests; real run on niri not verified) → `docs/6.10-launch-or-focus.En.md`
+- [x] `6.11` Currency / exchange rate conversion in the launcher (`100 usd to vnd`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.11-currency.En.md`
+- [x] `6.12` dmenu mode: feed a list from stdin into the launcher, return the selection (2026-12-15; code + tests; real run on niri not verified) → `docs/6.12-dmenu.En.md`
+- [x] `6.13` Extended power menu: hibernate, hybrid sleep, reboot into UEFI firmware, reboot into a boot entry (BootNext) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.13-power-menu.En.md`
+- [x] `6.14` Alarms at specific times, repeating on weekdays, with ringtone (2026-12-15; code + tests; real run on niri not verified) → `docs/6.14-alarms.En.md`
+- [x] `6.15` Export colors to more apps: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal (2026-12-15; code + tests; real run on niri not verified) → `docs/6.15-more-color-exports.En.md`
+- [x] `6.3.1` "Ready" notification when a hidden window needs attention (split from `6.3`; the taskbar button comes with `6.6`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.3.1-urgent-notice.En.md`
+- [x] `6.5.1` Whole-year calendar view (split from `6.5`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.5.1-year-calendar.En.md`
+- [x] `6.14.1` An alarm ringtone of its own (changeable), ringing until answered (split from `6.14`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.14.1-alarm-sound.En.md`
+- [x] `6.16` systemd inhibitor chip + list of apps blocking sleep/lock (button to release) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.16-inhibitors.En.md`
+- [x] `6.17` Lock screen: keyboard layout, Caps, battery indicators (2026-12-15; code + tests; real run on niri not verified) → `docs/6.17-lock-indicators.En.md`
+- [x] `6.18` Detailed network tooltip (SSID, BSSID, frequency, IP, gateway, netmask, signal strength) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.18-network-details.En.md`
+- [x] `6.19` Tray: ignore-list, ordering, custom icons, hide/pin each item, show-passive, overflow (2026-12-15; code + tests; real run on niri not verified) → `docs/6.19-tray-order.En.md`
+- [x] `6.20` Notification bell chip on the bar (notification count + DND, right-click to toggle) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.20-notif-bell.En.md`
+- [x] `6.21` Eye/movement break reminders (20-20-20, stand up, drink water) + break mode covering the screen (2026-12-15; code + tests; real run on niri not verified) → `docs/6.21-break-reminders.En.md`
+- [x] `6.22` Stopwatch with laps (2026-12-15; code + tests; real run on niri not verified) → `docs/6.22-stopwatch.En.md`
+- [x] `6.23` Choose multiple default apps: PDF, music, text editing, custom MIME (2026-12-15; code + tests; real run on niri not verified) → `docs/6.23-default-apps.En.md`
+- [x] `6.24` Remote calendars via `.ics` URL (Google/Outlook/Nextcloud) with periodic sync, per-source colors (2026-12-15; code + tests; real run on niri not verified) → `docs/6.24-remote-calendars.En.md`
+- [x] `6.25` Scratchpad / drop-down terminal (2026-12-15; code + tests; real run on niri not verified) → `docs/6.25-dropdown-terminal.En.md`
+- [x] `6.26` Exclude by focused app (2026-12-15; code + tests; real run on niri not verified) → `docs/6.26-clipboard-exclude.En.md`
+- [x] `6.27` Multi-profile VPN: import WireGuard/OpenVPN, select, system proxy, custom DNS (2026-12-15; code + tests; real run on niri not verified) → `docs/6.27-vpn-profiles.En.md`
+- [x] `6.28` Trash: item count, open, empty, restore, auto-empty after N days (2026-12-15; code + tests; real run on niri not verified) → `docs/6.28-trash.En.md`
+- [x] `6.29` KDE Connect / GSConnect: phone status, battery, paired device list (2026-12-15; code + tests; real run on niri not verified) → `docs/6.29-kdeconnect.En.md`
+- [x] `6.30` Combined quick Accessibility menu + system-wide large text (GTK/Qt text scaling) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.30-quick-a11y.En.md`
+- [x] `6.31` Custom modules returning JSON {text, alt, tooltip, class, percentage} (2026-12-15; code + tests; real run on niri not verified) → `docs/6.31-custom-json.En.md`
+- [x] `6.32` Save/restore session: windows + workspaces + launch commands (2026-12-15; code + tests; real run on niri not verified) → `docs/6.32-window-session.En.md`
+- [x] `6.34` Search Unicode characters/symbols/arrows/math by name (2026-12-15; code + tests; real run on niri not verified) → `docs/6.34-unicode-search.En.md`
+- [x] `6.35` Todo with due dates ("in 5d at 15:00 > task") + priority marks + reminders (2026-12-15; code + tests; real run on niri not verified) → `docs/6.35-todo-due.En.md`
+- [x] `6.33` System updates run inside the shell (live log) + manage installed software/Flatpak (2026-12-15; code + tests; real run on niri not verified) → `docs/6.33-software.En.md`
+- [x] `6.36` Task progress in notifications (% bar, cancel/pause) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.36-notif-progress.En.md`
+- [x] `6.33.1` Update pacman/AUR inside the shell through pkexec, live log (2026-12-15; code + tests; real run on niri not verified) → `docs/6.33.1-shell-upgrade.En.md`
+- [x] `6.37` Disk space chip for multiple paths + disk-full warning (2026-12-15; code + tests; real run on niri not verified) → `docs/6.37-disk-warn.En.md`
+- [x] `6.38` Sticky windows: window follows across workspaces (PiP, chat) (2026-12-16; code + tests; real run in nested niri, several screens not verified) → `docs/6.38-sticky.En.md`
+- [x] `6.39` Search pacman/AUR/Flatpak packages in the launcher + one-click install (2026-12-16; code + tests; search run for real, real install not verified) → `docs/6.39-pkg-search.En.md`
+- [x] `6.40` Auto-clear clipboard history on a schedule/at startup; export/import history (2026-12-16; code + tests, real cliphist on a temporary DB; file dialog not verified) → `docs/6.40-clip-tidy.En.md`
+- [x] `6.41` Memory pressure warning (PSI) (2026-12-16; code + tests; the notice under real stalls not verified) → `docs/6.41-mem-pressure.En.md`
+- [x] `6.15.1` Colour export for VS Code (settings.json) and Firefox/Zen (userChrome.css per profile) (split from `6.15`) (2026-12-16; code + tests; nested niri on stand-in files, real apps not verified) → `docs/6.15.1-vscode-firefox-colors.En.md`
+- [x] `6.19.1` Tray: a custom icon per app (split from `6.19`) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.19.1-tray-icons.En.md`
+- [x] `6.21.1` A full-screen break overlay with a countdown (split from `6.21`) (2026-12-16; code + tests; run for real in nested niri, several screens not verified) → `docs/6.21.1-break-overlay.En.md`
+- [x] `6.27.1` VPN: system proxy and per-profile DNS (split from `6.27`) (2026-12-16; code + tests; a real VPN profile not verified) → `docs/6.27.1-vpn-dns-proxy.En.md`
+
+## 5. Optimisation & Pre-release Verification
 
 - [x] `4.1` Separating the core config from personal customisation → `docs/4.1-local-overrides.md`
 - [x] `4.2` README: requirements, shortcuts, updating, uninstalling, troubleshooting → `docs/4.2-docs-onboarding.md`
@@ -255,55 +307,3 @@
 - [x] `4.3` Pre-release audit — round 8 (2026-12-15, changes 5.75–5.94 + dot) `NEEDS FIXES` → fixed in `4.34`, dot `4.34`; remaining LOW `4.34.1` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3` Pre-release audit — round 7 (2026-12-14) `NEEDS FIXES` → fixed in `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3.1` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
-
-## 5. New features from the Wayland shell survey (2026-12-15)
-
-- [x] `6.1` Auto switch light/dark by time or sunrise/sunset (2026-12-15; code + tests; real run on niri not verified) → `docs/6.1-auto-light-dark.En.md`
-- [x] `6.2` Timed Caffeine + auto-enable per app + countdown on chip (2026-12-15; code + tests; real run on niri not verified) → `docs/6.2-timed-caffeine.En.md`
-- [x] `6.3` Dock highlights the button when a window needs attention (urgent) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.3-dock-urgent.En.md`
-- [x] `6.4` Privacy mode: pause clipboard history recording (2026-12-15; code + tests; real run on niri not verified) → `docs/6.4-clipboard-private.En.md`
-- [x] `6.5` Calendar: ISO week numbers, holidays, lunar calendar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.5-calendar-lunar.En.md`
-- [x] `6.6` Full taskbar on the bar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.6-taskbar.En.md`
-- [x] `6.7` Quick DND presets: 15 minutes / 1 hour / until morning (2026-12-15; code + tests; real run on niri not verified) → `docs/6.7-dnd-presets.En.md`
-- [x] `6.8` Captive portal Wi-Fi → notification + open browser (2026-12-15; code + tests; real run on niri not verified) → `docs/6.8-captive-portal.En.md`
-- [x] `6.9` QR to share the current Wi-Fi + view saved passwords (2026-12-15; code + tests; real run on niri not verified) → `docs/6.9-wifi-share.En.md`
-- [x] `6.10` Open app: jump to it if running, cycle through windows of the same app on repeat (2026-12-15; code + tests; real run on niri not verified) → `docs/6.10-launch-or-focus.En.md`
-- [x] `6.11` Currency / exchange rate conversion in the launcher (`100 usd to vnd`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.11-currency.En.md`
-- [x] `6.12` dmenu mode: feed a list from stdin into the launcher, return the selection (2026-12-15; code + tests; real run on niri not verified) → `docs/6.12-dmenu.En.md`
-- [x] `6.13` Extended power menu: hibernate, hybrid sleep, reboot into UEFI firmware, reboot into a boot entry (BootNext) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.13-power-menu.En.md`
-- [x] `6.14` Alarms at specific times, repeating on weekdays, with ringtone (2026-12-15; code + tests; real run on niri not verified) → `docs/6.14-alarms.En.md`
-- [x] `6.15` Export colors to more apps: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal (2026-12-15; code + tests; real run on niri not verified) → `docs/6.15-more-color-exports.En.md`
-- [x] `6.3.1` "Ready" notification when a hidden window needs attention (split from `6.3`; the taskbar button comes with `6.6`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.3.1-urgent-notice.En.md`
-- [x] `6.5.1` Whole-year calendar view (split from `6.5`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.5.1-year-calendar.En.md`
-- [x] `6.14.1` An alarm ringtone of its own (changeable), ringing until answered (split from `6.14`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.14.1-alarm-sound.En.md`
-- [x] `6.16` systemd inhibitor chip + list of apps blocking sleep/lock (button to release) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.16-inhibitors.En.md`
-- [x] `6.17` Lock screen: keyboard layout, Caps, battery indicators (2026-12-15; code + tests; real run on niri not verified) → `docs/6.17-lock-indicators.En.md`
-- [x] `6.18` Detailed network tooltip (SSID, BSSID, frequency, IP, gateway, netmask, signal strength) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.18-network-details.En.md`
-- [x] `6.19` Tray: ignore-list, ordering, custom icons, hide/pin each item, show-passive, overflow (2026-12-15; code + tests; real run on niri not verified) → `docs/6.19-tray-order.En.md`
-- [x] `6.20` Notification bell chip on the bar (notification count + DND, right-click to toggle) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.20-notif-bell.En.md`
-- [x] `6.21` Eye/movement break reminders (20-20-20, stand up, drink water) + break mode covering the screen (2026-12-15; code + tests; real run on niri not verified) → `docs/6.21-break-reminders.En.md`
-- [x] `6.22` Stopwatch with laps (2026-12-15; code + tests; real run on niri not verified) → `docs/6.22-stopwatch.En.md`
-- [x] `6.23` Choose multiple default apps: PDF, music, text editing, custom MIME (2026-12-15; code + tests; real run on niri not verified) → `docs/6.23-default-apps.En.md`
-- [x] `6.24` Remote calendars via `.ics` URL (Google/Outlook/Nextcloud) with periodic sync, per-source colors (2026-12-15; code + tests; real run on niri not verified) → `docs/6.24-remote-calendars.En.md`
-- [x] `6.25` Scratchpad / drop-down terminal (2026-12-15; code + tests; real run on niri not verified) → `docs/6.25-dropdown-terminal.En.md`
-- [x] `6.26` Exclude by focused app (2026-12-15; code + tests; real run on niri not verified) → `docs/6.26-clipboard-exclude.En.md`
-- [x] `6.27` Multi-profile VPN: import WireGuard/OpenVPN, select, system proxy, custom DNS (2026-12-15; code + tests; real run on niri not verified) → `docs/6.27-vpn-profiles.En.md`
-- [x] `6.28` Trash: item count, open, empty, restore, auto-empty after N days (2026-12-15; code + tests; real run on niri not verified) → `docs/6.28-trash.En.md`
-- [x] `6.29` KDE Connect / GSConnect: phone status, battery, paired device list (2026-12-15; code + tests; real run on niri not verified) → `docs/6.29-kdeconnect.En.md`
-- [x] `6.30` Combined quick Accessibility menu + system-wide large text (GTK/Qt text scaling) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.30-quick-a11y.En.md`
-- [x] `6.31` Custom modules returning JSON {text, alt, tooltip, class, percentage} (2026-12-15; code + tests; real run on niri not verified) → `docs/6.31-custom-json.En.md`
-- [x] `6.32` Save/restore session: windows + workspaces + launch commands (2026-12-15; code + tests; real run on niri not verified) → `docs/6.32-window-session.En.md`
-- [x] `6.34` Search Unicode characters/symbols/arrows/math by name (2026-12-15; code + tests; real run on niri not verified) → `docs/6.34-unicode-search.En.md`
-- [x] `6.35` Todo with due dates ("in 5d at 15:00 > task") + priority marks + reminders (2026-12-15; code + tests; real run on niri not verified) → `docs/6.35-todo-due.En.md`
-- [x] `6.33` System updates run inside the shell (live log) + manage installed software/Flatpak (2026-12-15; code + tests; real run on niri not verified) → `docs/6.33-software.En.md`
-- [x] `6.36` Task progress in notifications (% bar, cancel/pause) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.36-notif-progress.En.md`
-- [x] `6.33.1` Update pacman/AUR inside the shell through pkexec, live log (2026-12-15; code + tests; real run on niri not verified) → `docs/6.33.1-shell-upgrade.En.md`
-- [x] `6.37` Disk space chip for multiple paths + disk-full warning (2026-12-15; code + tests; real run on niri not verified) → `docs/6.37-disk-warn.En.md`
-- [x] `6.38` Sticky windows: window follows across workspaces (PiP, chat) (2026-12-16; code + tests; real run in nested niri, several screens not verified) → `docs/6.38-sticky.En.md`
-- [x] `6.39` Search pacman/AUR/Flatpak packages in the launcher + one-click install (2026-12-16; code + tests; search run for real, real install not verified) → `docs/6.39-pkg-search.En.md`
-- [x] `6.40` Auto-clear clipboard history on a schedule/at startup; export/import history (2026-12-16; code + tests, real cliphist on a temporary DB; file dialog not verified) → `docs/6.40-clip-tidy.En.md`
-- [x] `6.41` Memory pressure warning (PSI) (2026-12-16; code + tests; the notice under real stalls not verified) → `docs/6.41-mem-pressure.En.md`
-- [x] `6.15.1` Colour export for VS Code (settings.json) and Firefox/Zen (userChrome.css per profile) (split from `6.15`) (2026-12-16; code + tests; nested niri on stand-in files, real apps not verified) → `docs/6.15.1-vscode-firefox-colors.En.md`
-- [x] `6.19.1` Tray: a custom icon per app (split from `6.19`) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.19.1-tray-icons.En.md`
-- [x] `6.21.1` A full-screen break overlay with a countdown (split from `6.21`) (2026-12-16; code + tests; run for real in nested niri, several screens not verified) → `docs/6.21.1-break-overlay.En.md`
-- [x] `6.27.1` VPN: system proxy and per-profile DNS (split from `6.27`) (2026-12-16; code + tests; a real VPN profile not verified) → `docs/6.27.1-vpn-dns-proxy.En.md`
