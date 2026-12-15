@@ -51,6 +51,9 @@ StyledRect {
             Layout.column: root.stacked ? 1 : 2
             Layout.columnSpan: root.stacked ? 2 : 1
             Layout.bottomMargin: root.stacked ? Theme.padding.small : 0
+            // under the text the controls get the whole width: a Flow of chips inside wraps there
+            // instead of running past the panel edge
+            Layout.fillWidth: root.stacked
             spacing: Theme.spacing.small
         }
     }

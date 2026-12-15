@@ -226,16 +226,21 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "palette"; title: I18n.tr("Áp màu cho ứng dụng khác"); description: I18n.tr("Terminal, dòng lệnh, viền cửa sổ và ứng dụng GTK/Qt dùng cùng màu với shell (ứng dụng Qt: chọn bảng màu “sell” trong qt6ct)")
-                // one labelled toggle chip per target (instead of bare switches)
-                Repeater {
-                    model: [{ k: "kitty", l: I18n.tr("Terminal") }, { k: "starship", l: I18n.tr("Dòng lệnh") }, { k: "niri", l: I18n.tr("Viền cửa sổ") }, { k: "gtk", l: I18n.tr("Ứng dụng GTK") }, { k: "qt", l: I18n.tr("Ứng dụng Qt") }, { k: "templates", l: I18n.tr("Template của bạn") }]
-                    Chip {
-                        required property var modelData
-                        readonly property bool on: Config.get("appearance.export." + modelData.k, true)
-                        text: modelData.l
-                        icon: on ? "check" : "close"
-                        selected: on
-                        onClicked: Config.set("appearance.export." + modelData.k, !on)
+                // one labelled toggle chip per target (instead of bare switches); a Flow: six chips do not
+                // fit one line in a narrow panel
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    Repeater {
+                        model: [{ k: "kitty", l: I18n.tr("Terminal") }, { k: "starship", l: I18n.tr("Dòng lệnh") }, { k: "niri", l: I18n.tr("Viền cửa sổ") }, { k: "gtk", l: I18n.tr("Ứng dụng GTK") }, { k: "qt", l: I18n.tr("Ứng dụng Qt") }, { k: "templates", l: I18n.tr("Template của bạn") }]
+                        Chip {
+                            required property var modelData
+                            readonly property bool on: Config.get("appearance.export." + modelData.k, true)
+                            text: modelData.l
+                            icon: on ? "check" : "close"
+                            selected: on
+                            onClicked: Config.set("appearance.export." + modelData.k, !on)
+                        }
                     }
                 }
             }

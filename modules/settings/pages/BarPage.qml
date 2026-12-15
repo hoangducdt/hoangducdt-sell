@@ -377,6 +377,7 @@ ColumnLayout {
             id: cm
             required property var modelData
             required property int index
+            property bool picking: false   // the icon picker below is open
             Layout.fillWidth: true
             implicitHeight: cmCol.implicitHeight + 2 * Theme.padding.normal
             radius: Theme.rounding.normal

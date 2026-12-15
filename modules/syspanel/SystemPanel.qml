@@ -18,7 +18,8 @@ DrawerWindow {
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
     open: ShellState.openPanel === "syspanel"
-    property string page: "main" // main (system) | notifs | wifi | bluetooth | recordings | hotspot  (sound: the network popup's tab)
+    property string page: "main" // one of `pages` (sound: the network popup's tab)
+    readonly property var pages: ["main", "notifs", "wifi", "bluetooth", "recordings", "hotspot"]
     // the hotspot page reads SSID + password only while it is shown (and forgets them after)
     readonly property bool hotspotPage: open && page === "hotspot"
     onHotspotPageChanged: if (hotspotPage) Hotspot.load(); else Hotspot.forget()
@@ -28,7 +29,10 @@ DrawerWindow {
     onOpenChanged: if (open) {
         // (the sound page moved to the network popup's tab: send it there)
         if (ShellState.syspanelPage === "audio") { Qt.callLater(() => ShellState.openNetwork("audio")); return; }
-        page = ShellState.syspanelPage || "main";
+        // (an unknown name — `qs ipc call shell syspanel notifications` — showed an empty card)
+        const p = ShellState.syspanelPage || "main";
+        if (!win.pages.includes(p)) console.warn("system panel: no page \"" + p + "\" (" + win.pages.join(", ") + ", audio)");
+        page = win.pages.includes(p) ? p : "main";
         Updates.check(true);   // only when the last check is > 30 min old
         Airplane.refresh();
         Sounds.play("swoosh");
