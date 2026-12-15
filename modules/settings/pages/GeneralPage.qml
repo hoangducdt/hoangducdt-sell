@@ -179,6 +179,40 @@ ColumnLayout {
         }
     }
 
+    // 6.28: the home trash (services/Trash.qml, lib/trash.js)
+    SectionTitle { text: "Thùng rác" }
+    SettingRow {
+        id: trashRow
+        property bool confirm: false
+        icon: "delete"; title: I18n.tr("Thùng rác")
+        description: (Trash.count === 0 ? I18n.tr("Trống") : I18n.tr("%1 mục").arg(Trash.count)) + (Trash.error ? " · " + Trash.error : "")
+        Component.onCompleted: Trash.load()
+        Chip { text: I18n.tr("Mở"); icon: "folder_open"; onClicked: Trash.open() }
+        Chip {
+            visible: Trash.count > 0
+            text: trashRow.confirm ? I18n.tr("Bấm lần nữa để xoá hẳn") : I18n.tr("Đổ thùng rác")
+            icon: "delete_forever"; selected: trashRow.confirm
+            enabled: !Trash.busy
+            onClicked: { if (trashRow.confirm) { trashRow.confirm = false; Trash.empty(); } else trashRow.confirm = true; }
+        }
+    }
+    SettingRow {
+        icon: "auto_delete"; title: I18n.tr("Tự xoá hẳn sau")
+        description: I18n.tr("Mục nằm trong thùng rác quá số ngày này được xoá hẳn, kiểm mỗi ngày; 0 = không tự xoá")
+        CfgSlider { from: 0; to: 90; stepSize: 1; suffix: I18n.tr(" ngày"); key: "trash.autoDays"; def: 0 }
+    }
+    Repeater {
+        model: Trash.entries.slice(0, 15)
+        SettingRow {
+            id: trashItem
+            required property var modelData
+            Layout.leftMargin: Theme.padding.extraLarge
+            icon: "draft"; title: modelData.name
+            description: modelData.path + (modelData.deleted ? " · " + Qt.formatDateTime(new Date(modelData.deleted), "dd/MM/yyyy hh:mm") : "")
+            IconButton { icon: "restore_from_trash"; padding: 4; enabled: !Trash.busy; onClicked: Trash.restore(trashItem.modelData) }
+        }
+    }
+
     SectionTitle { text: "Cấu hình đã lưu" }
     StyledText {
         Layout.fillWidth: true

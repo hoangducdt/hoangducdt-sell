@@ -48,7 +48,6 @@
 - [ ] `6.19.1` Tray: a custom icon per app (split from `6.19`)
 - [ ] `6.21.1` A full-screen break overlay with a countdown (split from `6.21`)
 - [ ] `6.27.1` VPN: system proxy and per-profile DNS (split from `6.27`)
-- [ ] `6.28` Trash: item count, open, empty, restore, auto-empty after N days
 - [ ] `6.29` KDE Connect / GSConnect: phone status, battery, paired device list
 - [ ] `6.30` Combined quick Accessibility menu + system-wide large text (GTK/Qt text scaling)
 - [ ] `6.31` Custom modules returning JSON {text, alt, tooltip, class, percentage}

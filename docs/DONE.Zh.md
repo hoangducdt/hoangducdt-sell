@@ -288,3 +288,4 @@
 - [x] `6.25` Scratchpad / 下拉终端 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.25-dropdown-terminal.Zh.md`
 - [x] `6.26` 按当前聚焦应用排除 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.26-clipboard-exclude.Zh.md`
 - [x] `6.27` 多配置 VPN：导入 WireGuard/OpenVPN、选择、系统代理、独立 DNS (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.27-vpn-profiles.Zh.md`
+- [x] `6.28` 回收站：项目数、打开、清空、还原、N 天后自动清空 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.28-trash.Zh.md`

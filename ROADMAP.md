@@ -48,7 +48,6 @@
 - [ ] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`)
 - [ ] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`)
 - [ ] `6.27.1` VPN: proxy hệ thống và DNS riêng cho từng hồ sơ (tách từ `6.27`)
-- [ ] `6.28` Thùng rác: số mục, mở, đổ, khôi phục, tự đổ sau N ngày
 - [ ] `6.29` KDE Connect / GSConnect: trạng thái điện thoại, pin, danh sách thiết bị ghép đôi
 - [ ] `6.30` Menu Trợ năng nhanh gộp + chữ lớn toàn hệ thống (text scaling GTK/Qt)
 - [ ] `6.31` Mô-đun tuỳ biến trả JSON {text, alt, tooltip, class, percentage}
