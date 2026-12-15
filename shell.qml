@@ -207,7 +207,9 @@ ShellRoot {
 
     IpcHandler {
         target: "idle"
-        function toggleCaffeine(): void { Idle.caffeine = !Idle.caffeine; }
+        function toggleCaffeine(): void { Idle.setCaffeine(!Idle.caffeine, 0); }
+        // 6.2: keep the screen on for N minutes (0 = until turned off)
+        function caffeineFor(minutes: string): string { const m = parseInt(minutes); if (!(m >= 0)) return "bad minutes"; Idle.setCaffeine(true, m); return "ok"; }
     }
 
     IpcHandler {

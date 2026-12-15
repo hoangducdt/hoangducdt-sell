@@ -5,6 +5,8 @@ import Quickshell.Wayland
 import qs.config
 import qs.components
 import "../lib/idledim.js" as D
+import "../lib/caffeine.js" as Caf
+import "../lib/gamemode.js" as G
 
 // Screen off (and optional suspend) after inactivity. Respects app idle-inhibitors
 // and, optionally, playing media. `caffeine` keeps the screen on manually.
@@ -12,8 +14,35 @@ Singleton {
     id: root
 
     property bool caffeine: false
+    // 6.2: caffeine for a while (ms epoch, 0 = until turned off) — lib/caffeine.js
+    property real caffeineUntil: 0
+    property real now: Date.now()   // ticks each 30 s only while a limit runs (the chip's countdown)
+    readonly property int caffeineLeft: Caf.minutesLeft(caffeineUntil, now)
+    // …and by itself while a window of a listed app is open (idle.caffeineApps)
+    readonly property bool autoCaffeine: Caf.autoWanted((Niri.windows ?? []).map(w => w.app_id), Config.get("idle.caffeineApps", []), G.matchApp)
+    readonly property bool keptOn: caffeine || autoCaffeine
+    function setCaffeine(on: bool, minutes: int): void {
+        now = Date.now();
+        caffeineUntil = on ? Caf.untilFor(minutes, now) : 0;
+        caffeine = on;
+    }
+    function scrollCaffeine(dir: int): void {
+        now = Date.now();
+        const r = Caf.scroll(caffeineUntil, now, dir);
+        caffeineUntil = r.until;
+        caffeine = r.on;
+    }
+    onCaffeineChanged: if (!caffeine) caffeineUntil = 0
+    Timer {
+        running: root.caffeine && root.caffeineUntil > 0
+        interval: 30000; repeat: true; triggeredOnStart: true
+        onTriggered: {
+            root.now = Date.now();
+            if (root.now >= root.caffeineUntil) root.caffeine = false;
+        }
+    }
     readonly property bool mediaPlaying: Media.players.some(p => p.isPlaying)
-    readonly property bool active: Config.get("idle.enabled", true) && !caffeine
+    readonly property bool active: Config.get("idle.enabled", true) && !keptOn
         && !(Config.get("idle.inhibitWhenMedia", true) && mediaPlaying)
         && !Niri.fullscreen
     // the timings in force: on battery, idle.battery.* when turned on (5.79, lib/idledim.js effective)
@@ -93,7 +122,7 @@ Singleton {
 
     // Caffeine: a 1px invisible surface holding an idle inhibitor.
     LazyLoader {
-        active: root.caffeine
+        active: root.keptOn
         PanelWindow {
             id: holder
             implicitWidth: 1

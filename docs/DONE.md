@@ -259,3 +259,4 @@
 ## 5. Tính năng mới từ khảo sát shell Wayland (2026-12-15)
 
 - [x] `6.1` Tự đổi sáng/tối theo giờ hoặc mặt trời mọc/lặn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.1-auto-light-dark.md`
+- [x] `6.2` Caffeine hẹn giờ + tự bật theo app + đếm ngược trên chip (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.2-timed-caffeine.md`

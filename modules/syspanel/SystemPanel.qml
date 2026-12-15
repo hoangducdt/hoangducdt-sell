@@ -10,6 +10,7 @@ import qs.components
 import "../../lib/sysinfo.js" as Si
 import "../../lib/opener.js" as Open
 import "../../lib/edgeshape.js" as Edge
+import "../../lib/caffeine.js" as Caf
 
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 DrawerWindow {
@@ -276,8 +277,19 @@ DrawerWindow {
                         Layout.fillWidth: true
                         icon: "coffee"
                         label: I18n.tr("Giữ màn hình sáng")
-                        checked: Idle.caffeine
-                        onToggled: Idle.caffeine = !Idle.caffeine
+                        // 6.2: the side button steps the limit: 15 → 30 → 60 → 120 min → until turned off
+                        sublabel: Idle.caffeine ? (Idle.caffeineLeft > 0 ? I18n.tr("Còn ") + Caf.label(Idle.caffeineLeft) : I18n.tr("Tới khi tắt"))
+                            : Idle.autoCaffeine ? I18n.tr("Theo ứng dụng đang mở") : ""
+                        checked: Idle.keptOn
+                        onToggled: Idle.setCaffeine(!Idle.caffeine, 0)
+                        hasDetails: true
+                        detailsIcon: "timer"
+                        detailsTooltip: I18n.tr("Giữ sáng trong một khoảng")
+                        onDetails: {
+                            const d = Caf.DURATIONS, cur = Idle.caffeine && Idle.caffeineUntil > 0 ? Idle.caffeineLeft : 0;
+                            const next = d.find(m => m > cur) ?? 0;   // past the longest → until turned off
+                            Idle.setCaffeine(true, next);
+                        }
                     }
                     QuickToggle {
                         Layout.fillWidth: true

@@ -259,3 +259,4 @@
 ## 5. New features from the Wayland shell survey (2026-12-15)
 
 - [x] `6.1` Auto switch light/dark by time or sunrise/sunset (2026-12-15; code + tests; real run on niri not verified) → `docs/6.1-auto-light-dark.En.md`
+- [x] `6.2` Timed Caffeine + auto-enable per app + countdown on chip (2026-12-15; code + tests; real run on niri not verified) → `docs/6.2-timed-caffeine.En.md`

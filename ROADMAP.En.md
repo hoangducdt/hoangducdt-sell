@@ -41,7 +41,6 @@
 
 ### Tier A — do first (17–22 points)
 
-- [ ] `6.2` Timed Caffeine + auto-enable per app + countdown on chip
 - [ ] `6.3` Dock/taskbar highlights button when a window needs attention (urgent) + "ready" notification
 - [ ] `6.4` Privacy mode: pause clipboard history recording
 - [ ] `6.5` Calendar: ISO week numbers, public holidays by country, lunar calendar, year view

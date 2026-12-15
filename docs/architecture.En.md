@@ -53,7 +53,7 @@ mindmap
       screencfg per monitor: key = monitor identity – make model serial
       dispprofiles display profiles by connected set – niri msg output
       nmcli main network · ai MODES
-      sounds · translate · clipboard – skips passwords, pins · custommods · worldclock · todos · pomodoro · kbdlight · notifs – quiet hours
+      sounds · translate · clipboard – skips passwords, pins · custommods · worldclock · todos · pomodoro · kbdlight · notifs – quiet hours · automode – sun times · caffeine – timed keep-awake, per app
       loginenv – login shell environment: probe command, env -0 parsing, what to add
       features – switch AI, dashboard, quick tools, keyboard shortcuts on/off as a whole
       widgetedit – widget editor geometry: drag, resize, grid snapping, px ↔ ratio

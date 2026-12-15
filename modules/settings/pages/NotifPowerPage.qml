@@ -327,6 +327,12 @@ ColumnLayout {
                 icon: "play_circle"; title: I18n.tr("Không tắt màn hình khi phát media")
                 CfgSwitch { key: "idle.inhibitWhenMedia"; def: true }
             }
+            // 6.2: keep the screen on while a window of one of these apps is open (lib/caffeine.js)
+            SettingRow {
+                icon: "coffee"; title: I18n.tr("Giữ màn hình sáng khi mở app")
+                description: I18n.tr("App id của niri, cách nhau bằng dấu phẩy; * thay cho chuỗi bất kỳ (vd. mpv, *totem)")
+                TextBox { boxWidth: 260; text: Config.get("idle.caffeineApps", []).join(", "); onCommitted: t => Config.set("idle.caffeineApps", t.split(",").map(x => x.trim()).filter(x => x)) }
+            }
             SettingRow {
                 icon: "power"; title: I18n.tr("Tự động tắt màn hình / ngủ")
                 CfgSwitch { key: "idle.enabled"; def: true }
