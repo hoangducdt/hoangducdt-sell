@@ -7,7 +7,6 @@
 // the whole repo in ~10 s); a guess costs the same, and the salt rules out tables made in advance.
 //   node scripts/c6-hash.js <token>…   prints the lines to append to tests/c6-hashes.txt
 // A token is one word as tests/repo-identity.test.js splits text: letters, digits, . _ - @
-// The same file lives in hoangducdt-sell and hoangducdt-dot.
 "use strict";
 const crypto = require("node:crypto");
 const SALT = "hoangducdt-c6-v2";
