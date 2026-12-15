@@ -146,3 +146,16 @@ test("the dock never runs an app_id that has no desktop entry (audit 9)", () => 
     const menu = fs.readFileSync(path.join(__dirname, "../modules/dock/DockMenu.qml"), "utf8");
     assert.match(menu, /label: I18n\.tr\("Cửa sổ mới"\)[\s\S]{0,80}visible: !!win\.entry|visible: !!win\.entry[\s\S]{0,120}"Cửa sổ mới"/, "the row shows only with an entry");
 });
+
+// 6.3: a window asking for attention (niri is_urgent) lights its dock icon; a click goes to it first
+test("buildItems: urgent when one of the app's windows is urgent", () => {
+  const items = D.buildItems(["kitty"], [{ id: 1, app_id: "kitty" }, { id: 2, app_id: "kitty", is_urgent: true }, { id: 3, app_id: "code" }]);
+  assert.equal(items.find(i => i.appId === "kitty").urgent, true);
+  assert.equal(items.find(i => i.appId === "code").urgent, false);
+});
+test("pickWindow: an urgent window first, before the most recent / the cycle", () => {
+  const item = { windows: [{ id: 3 }, { id: 1, is_urgent: true }, { id: 2 }] };
+  assert.equal(D.pickWindow(item, 99), 1);
+  assert.equal(D.pickWindow(item, 3), 1);
+  assert.equal(D.pickWindow(item, 1), 2);   // the urgent one focused (niri clears is_urgent soon after): cycle on
+});

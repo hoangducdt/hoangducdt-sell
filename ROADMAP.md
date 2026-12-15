@@ -41,7 +41,7 @@
 
 ### Hạng A — nên làm trước (17–22 điểm)
 
-- [ ] `6.3` Dock/taskbar làm nổi nút khi cửa sổ cần chú ý (urgent) + thông báo "đã sẵn sàng"
+- [ ] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`)
 - [ ] `6.4` Chế độ riêng tư: tạm ngưng ghi lịch sử clipboard
 - [ ] `6.5` Lịch: số tuần ISO, ngày lễ theo quốc gia, âm lịch, dạng năm
 - [ ] `6.6` Taskbar đầy đủ trên bar

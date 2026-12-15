@@ -76,6 +76,27 @@ Item {
         visible: root.modelData.focused
     }
 
+    // 6.3: a window of this app asks for attention (niri is_urgent): an error-tinted halo that
+    // breathes (still under reduced motion); a click goes to that window first (lib/dock.js pickWindow)
+    StyledRect {
+        id: urgentHalo
+        anchors.centerIn: icon
+        width: icon.width + 10
+        height: width
+        radius: Theme.rounding.normal
+        visible: root.modelData.urgent ?? false
+        color: Qt.alpha(Theme.colors.m3error, 0.28)
+        border.width: 2
+        border.color: Theme.colors.m3error
+        SequentialAnimation on opacity {
+            running: urgentHalo.visible && !Theme.calm
+            loops: Animation.Infinite
+            NumberAnimation { to: 0.35; duration: Theme.duration("large"); easing.type: Easing.InOutSine }
+            NumberAnimation { to: 1; duration: Theme.duration("large"); easing.type: Easing.InOutSine }
+            onStopped: urgentHalo.opacity = 1
+        }
+    }
+
     IconImage {
         id: icon
         // sits against the dock's edge side and grows away from it

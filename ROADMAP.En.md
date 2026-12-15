@@ -41,7 +41,7 @@
 
 ### Tier A — do first (17–22 points)
 
-- [ ] `6.3` Dock/taskbar highlights button when a window needs attention (urgent) + "ready" notification
+- [ ] `6.3.1` "Ready" notification when a hidden window needs attention (split from `6.3`; the taskbar button comes with `6.6`)
 - [ ] `6.4` Privacy mode: pause clipboard history recording
 - [ ] `6.5` Calendar: ISO week numbers, public holidays by country, lunar calendar, year view
 - [ ] `6.6` Full taskbar on the bar
