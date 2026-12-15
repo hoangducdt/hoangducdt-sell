@@ -41,7 +41,7 @@ Singleton {
     }
     Process {
         id: ps
-        command: ["ps", "-eo", "rss=,comm=", "--sort=-rss"]
+        command: Proc.run(["ps", "-eo", "rss=,comm=", "--sort=-rss"])
         stdout: StdioCollector {
             onStreamFinished: {
                 const crit = root.pendingLevel === "crit";
