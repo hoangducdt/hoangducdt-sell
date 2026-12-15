@@ -620,7 +620,9 @@ function githook(name, args, stdin, cwd) {
             if (local === remote) continue;
             const tagWhy = judgeTag(cwd, local, allow, allowEmail, "Sửa rồi mới push.");
             if (tagWhy) return tagWhy;
-            const range = remote && !ZERO.test(remote) ? [remote + ".." + local] : [local, "--not", "--remotes"];
+            // (what no remote holds yet: a commit already on another remote branch — GitHub's signed merge on
+            // main, under a branch restarted from it — is not being published by this push)
+            const range = remote && !ZERO.test(remote) ? [local, "^" + remote, "--not", "--remotes"] : [local, "--not", "--remotes"];
             const why = judgeLog(cwd, range, allow, allowEmail, "Sửa rồi mới push.");
             if (why) return why;
         }
