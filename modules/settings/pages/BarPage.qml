@@ -204,6 +204,20 @@ ColumnLayout {
         sel: ({ id: "bar-sysmon", type: "usage", options: { rows: [Sys.resourceList(sc.get("sysmon.items", ["cpu", "ram"]), ["cpu", "ram"])] } })
         onRowsSet: rows => sc.put("sysmon.items", rows.reduce((a, r) => a.concat(r), []))
     }
+    // 6.43: a small graph beside each item (lib/sparkline.js)
+    SettingRow {
+        icon: "show_chart"; title: I18n.tr("Module tài nguyên: đồ thị nhỏ")
+        description: I18n.tr("Đường hoặc cột của khoảng 40 giây gần nhất, hoặc vòng theo mức hiện tại; mạng tính theo đỉnh của chính nó")
+        Repeater {
+            model: [{ value: "off", label: I18n.tr("Chỉ số") }, { value: "line", label: I18n.tr("Đường") }, { value: "bar", label: I18n.tr("Cột") }, { value: "gauge", label: I18n.tr("Vòng") }]
+            StyleSwatch {
+                required property var modelData
+                type: "sparkline"; value: modelData.value; label: modelData.label
+                selected: sc.get("sysmon.graph", "off") === modelData.value
+                onClicked: sc.put("sysmon.graph", modelData.value)
+            }
+        }
+    }
     SettingRow {
         icon: "visibility"; title: I18n.tr("Hiện workspace trống")
         StyledSwitch { checked: sc.get("workspaces.showEmpty", true); onToggled: sc.put("workspaces.showEmpty", checked) }

@@ -47,6 +47,8 @@ Item {
         case "cpu": return { icon: "memory", name: "CPU", v: SysInfo.cpu, text: Math.round(SysInfo.cpu * 100) + "%", sub: SysInfo.cpuTemp >= 0 ? Math.round(SysInfo.cpuTemp) + "°C" : "", c: root.pal.m3primary };
         case "gpu": return SysInfo.gpu ? { icon: "videogame_asset", name: "GPU", v: SysInfo.gpu.usage, text: Math.round(SysInfo.gpu.usage * 100) + "%", sub: Math.round(SysInfo.gpu.temp) + "°C", c: root.pal.m3tertiary } : null;
         case "ram": return { icon: "memory_alt", name: "RAM", v: SysInfo.mem.usage, text: Math.round(SysInfo.mem.usage * 100) + "%", sub: Sys.formatBytes(SysInfo.mem.used), c: root.pal.m3secondary };
+        // 6.43: swap (none on the machine: no cell)
+        case "swap": return SysInfo.mem.swapTotal > 0 ? { icon: "swap_horiz", name: "Swap", v: SysInfo.mem.swapUsage, text: Math.round(SysInfo.mem.swapUsage * 100) + "%", sub: Sys.formatBytes(SysInfo.mem.swapUsed), c: root.pal.m3secondary } : null;
         case "vram": return SysInfo.gpu && SysInfo.gpu.memTotal > 0 ? { icon: "developer_board", name: "VRAM", v: SysInfo.gpu.memUsed / SysInfo.gpu.memTotal,
             text: Math.round(SysInfo.gpu.memUsed / SysInfo.gpu.memTotal * 100) + "%", sub: Sys.formatBytes(SysInfo.gpu.memUsed * 1048576), c: root.pal.m3tertiary } : null;
         case "temp": return SysInfo.cpuTemp >= 0 ? { icon: "device_thermostat", name: I18n.tr("Nhiệt độ CPU"), v: Math.min(1, SysInfo.cpuTemp / 100), text: Math.round(SysInfo.cpuTemp) + "°C", sub: "", c: root.pal.m3primary } : null;

@@ -34,7 +34,7 @@
 
 ## 4. New features
 
-- [ ] `6.43` Sparklines (line/bar/gauge) on the bar for CPU/RAM/swap/network/custom
+- [ ] `6.43.1` Small graphs for custom modules (from the `percentage` the command prints; split from `6.43`)
 - [ ] `6.44` Warning/critical thresholds for chips
 - [ ] `6.45` Scroll options for volume/brightness: ceiling >100%, scroll-step, ignored-sinks, reverse direction, show dB, min-brightness
 - [ ] `6.46` Chip for quick theme/preset/light-dark switch

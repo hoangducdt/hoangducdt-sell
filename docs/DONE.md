@@ -100,6 +100,7 @@
 - [x] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`) (2026-12-16; mã + test; chạy thật trong niri lồng, nhiều màn chưa kiểm chứng) → `docs/6.21.1-break-overlay.md`
 - [x] `6.27.1` VPN: proxy hệ thống và DNS riêng cho từng hồ sơ (tách từ `6.27`) (2026-12-16; mã + test; hồ sơ VPN thật chưa kiểm chứng) → `docs/6.27.1-vpn-dns-proxy.md`
 - [x] `6.42` Nhóm module dạng ngăn kéo tổng quát (bấm hoặc rê để mở, mặc định mở) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.42-bar-drawers.md`
+- [x] `6.43` Đồ thị nhỏ (sparkline line/bar/gauge) trên bar cho CPU/RAM/swap/mạng/tuỳ biến (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.43-bar-sparklines.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 
