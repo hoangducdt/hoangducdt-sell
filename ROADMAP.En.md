@@ -29,7 +29,8 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.93` (`5.76`–`5.91` not yet verified on a real machine), verified on the real machine 2026-12-09/10)*
+- [ ] `5.94` Small bugs from the 2026-12-15 real-run check — `LOW` → `docs/5.94-real-run-nits.En.md`
+- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.93` (real-run check 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` need hardware / a newer niri / SDDM, not checked), verified on the real machine 2026-12-09/10)*
 
 ## 4. Optimization & pre-release verification
 

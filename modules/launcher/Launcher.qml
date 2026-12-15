@@ -267,8 +267,11 @@ DrawerWindow {
         resetSelection = true;
         sel = 0;
         menuEntry = null;
-        Calc.evaluate(mode === "apps" ? text : "");
-        FileSearch.query(mode === "find" ? term : "");
+        // (parsed here: the `mode` / `term` bindings may not have caught up with `text` yet — the file search
+        // ran one key behind and stayed on "Searching…")
+        const p = L.parsePrefix(text);
+        Calc.evaluate(p.mode === "apps" ? text : "");
+        FileSearch.query(p.mode === "find" ? p.term : "");
     }
     onViewChanged: { sel = 0; menuEntry = null; }
     onCategoryChanged: sel = 0

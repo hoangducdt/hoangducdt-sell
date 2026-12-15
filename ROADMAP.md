@@ -29,7 +29,8 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.93` (`5.76`–`5.91` chưa kiểm chứng trên máy thật), kiểm thật trên máy 2026-12-09/10)*
+- [ ] `5.94` Lỗi nhỏ từ đợt kiểm thật 2026-12-15 — `LOW` → `docs/5.94-real-run-nits.md`
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.93` (kiểm thật 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` cần phần cứng / niri mới / SDDM, chưa kiểm), kiểm thật trên máy 2026-12-09/10)*
 
 ## 4. Tối ưu & Kiểm định trước Release
 

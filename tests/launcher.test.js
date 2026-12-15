@@ -162,3 +162,14 @@ test("the launcher's list and grid match rows by key (a rescan does not rebuild 
     for (const m of models) assert.match(m, /objectProp:\s*"key"/, m);
     assert.match(src, /L\.rowKeys\(/);
 });
+
+// 5.80 on a real session: "@ROAD" searched "ROA" — onTextChanged read `mode` / `term`, bindings on `text` that may
+// not be updated yet when the handler runs (QML gives no order), so the file search ran one key behind and stayed on
+// "Searching…" once typing stopped. The handler parses the text itself.
+test("launcher onTextChanged parses the new text itself (no stale mode / term)", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
+    const m = src.match(/\n    onTextChanged: \{([\s\S]*?)\n    \}/);
+    assert.ok(m, "onTextChanged block");
+    assert.match(m[1], /L\.parsePrefix\(text\)/);
+    assert.doesNotMatch(m[1].replace(/\/\/.*/g, "").replace(/\b\w+\.(mode|term)\b/g, ""), /\b(mode|term)\b/);
+});
