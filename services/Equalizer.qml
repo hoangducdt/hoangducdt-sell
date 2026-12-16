@@ -9,10 +9,14 @@ import "../lib/eq.js" as Q
 // "Equalizer (sell)" sink (filter-chain) feeding the real output, and it becomes the default
 // sink. Gains change live through `pw-cli set-param`. Disabling restores the real output.
 // The child dies with the shell (pdeathsig), so a crash never leaves a dangling sink.
+// Mono (6.79) runs in the same sink: L + R mixed before the bands (flat while the EQ is off), so
+// the sink is up while either is on (`active`) and only one virtual sink ever owns the default.
 Singleton {
     id: root
 
     property bool enabled: false
+    property bool mono: false
+    readonly property bool active: enabled || mono
     property var gains: Q.PRESETS.Flat
     property string target: ""          // preferred output (saved); kept even while it is unplugged
     property string activeTarget: ""    // output the running EQ actually feeds
@@ -35,11 +39,21 @@ Singleton {
     }
     function setEnabled(on: bool): void {
         if (on === enabled) return;
-        if (on) target = bestTarget() || target;
+        if (on && !mono) target = bestTarget() || target;
         enabled = on;
         save();
-        sync();
+        sync();   // (already running for mono: the gains are pushed live)
     }
+    function setMono(on: bool): void {
+        if (on === mono) return;
+        if (on && !enabled) target = bestTarget() || target;
+        mono = on;
+        save();
+        if (proc.running) restart(); else sync();   // the graph changes: rebuilt
+    }
+    // the gains the sink runs with: flat while only mono is on
+    readonly property var liveGains: enabled ? gains : Q.PRESETS.Flat
+    onLiveGainsChanged: push.restart()
     function setGain(i: int, db: real): void {
         const g = gains.slice();
         g[i] = db;
@@ -63,7 +77,7 @@ Singleton {
         }
         target = name;
         save();
-        if (enabled && !moveLive(name)) restart();
+        if (active && !moveLive(name)) restart();
     }
     // the running EQ feeds another device without being rebuilt (a rebuild drops the EQ sink for a
     // moment and players pause); false when it can't (not running yet → a normal (re)start)
@@ -81,7 +95,7 @@ Singleton {
     // after every exit, so quick on/off/retarget sequences always settle correctly.
     property bool expectExit: false     // we asked the child to stop (stop or restart)
     function sync(): void {
-        const want = enabled && stateLoaded && Pipewire.ready;
+        const want = active && stateLoaded && Pipewire.ready;
         if (want && !proc.running) start();
         else if (!want && proc.running && !expectExit) {
             expectExit = true;
@@ -90,12 +104,12 @@ Singleton {
         }
     }
     function start(): void {
-        if (!enabled) return;
+        if (!active) return;
         // Preferred device if present, else the best current one; never our own sink.
         const eff = realSinks().some(n => n.name === target) ? target : bestTarget();
         if (!Q.isSafeTarget(eff)) { console.warn("Equalizer: no usable output device yet"); return; }  // retried on sinkCount change
         activeTarget = eff;
-        confFile.setText(Q.conf(gains, eff));
+        confFile.setText(Q.conf(liveGains, eff, mono));
         proc.running = true;
     }
     function restart(): void {
@@ -117,7 +131,7 @@ Singleton {
     onPwReadyChanged: sync()
 
     // Once our sink appears, make it the default output and apply gains changed meanwhile.
-    onNodeChanged: if (node && enabled) {
+    onNodeChanged: if (node && active) {
         Pipewire.preferredDefaultAudioSink = node;
         push.restart();
     }
@@ -126,7 +140,7 @@ Singleton {
     // preferred output (re)appears or the first device shows up → (re)start on it.
     readonly property var sinkNames: realSinks().map(n => n.name)
     onSinkNamesChanged: {
-        if (!enabled) return;
+        if (!active) return;
         if (!proc.running) { sync(); return; }
         const activeGone = sinkNames.indexOf(activeTarget) < 0;
         const preferredBack = target !== activeTarget && sinkNames.indexOf(target) >= 0;
@@ -157,11 +171,12 @@ Singleton {
         onExited: code => {
             const expected = root.expectExit;
             root.expectExit = false;
-            // Unexpected exit while enabled: fall back to the real output and turn the EQ off.
-            if (!expected && root.enabled) {
+            // Unexpected exit while on: fall back to the real output and turn the EQ / mono off.
+            if (!expected && root.active) {
                 console.warn("Equalizer: pipewire filter-chain exited (" + code + "), disabling");
                 root.restoreDefault();
                 root.enabled = false;
+                root.mono = false;
                 root.save();
             }
             root.sync();
@@ -176,7 +191,7 @@ Singleton {
         onTriggered: {
             if (!root.node || !proc.running) return;
             if (setParam.running) { push.restart(); return; }
-            setParam.command = ["pw-cli", "set-param", String(root.node.id), "Props", Q.paramsArg(root.gains)];
+            setParam.command = ["pw-cli", "set-param", String(root.node.id), "Props", Q.paramsArg(root.liveGains)];
             setParam.running = true;
         }
     }
@@ -193,6 +208,7 @@ Singleton {
                 root.gains = Q.clampGains(d.gains);
                 root.target = typeof d.target === "string" ? d.target : "";
                 root.enabled = !!d.enabled;
+                root.mono = !!d.mono;
             } catch (e) { console.warn("Equalizer: bad eq.json, ignoring"); }
             root.stateLoaded = true;
             root.sync();
@@ -202,6 +218,6 @@ Singleton {
     Timer { id: saveLater; interval: 600; onTriggered: root.save() }
     function save(): void {
         if (!stateLoaded) return;
-        stateFile.setText(JSON.stringify({ enabled: enabled, gains: gains, target: target }));
+        stateFile.setText(JSON.stringify({ enabled: enabled, mono: mono, gains: gains, target: target }));
     }
 }

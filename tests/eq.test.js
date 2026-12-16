@@ -71,3 +71,18 @@ test("WallColors: a missing wallcolors.json is not an error", () => {
     const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/WallColors.qml"), "utf8");
     assert.match(q, /path: Paths\.cacheDir \+ "\/wallcolors\.json"[\s\S]{0,80}printErrors: false/);
 });
+
+test("conf mono (6.79): L + R mixed at half gain before the bands, the result teed to both outputs", () => {
+    const c = Q.conf(Q.PRESETS.Flat, "alsa_output.x", true);
+    assert.match(c, /name = mono_mix label = mixer control = \{ "Gain 1" = 0\.5 "Gain 2" = 0\.5 \}/);
+    assert.match(c, /output = "mono_mix:Out" input = "eq_band_1:In"/);
+    assert.match(c, /output = "eq_band_10:Out" input = "mono_l:In"/);
+    assert.match(c, /output = "eq_band_10:Out" input = "mono_r:In"/);
+    assert.match(c, /inputs = \[ "mono_mix:In 1" "mono_mix:In 2" \]/);
+    assert.match(c, /outputs = \[ "mono_l:Out" "mono_r:Out" \]/);
+    assert.match(c, /node\.description = "Mono \(sell\)"/);
+    // stereo: no mixer, the graph duplicated per channel as before
+    const s = Q.conf(Q.PRESETS.Flat, "alsa_output.x", false);
+    assert.doesNotMatch(s, /mono_mix|inputs =|outputs =/);
+    assert.equal(Q.conf(Q.PRESETS.Flat, "alsa_output.x"), s);
+});

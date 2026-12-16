@@ -162,6 +162,7 @@
 - [x] `6.76` Global undo for deletions (2026-12-16, two subitems) → `docs/6.76-undo.En.md`
 - [x] `6.77` Send files, text and links to a phone via KDE Connect, with a send clipboard button and `phone send` IPC (2026-12-16, code and tests, nested niri, delivery to a phone unverified) → `docs/6.77-send-to-phone.En.md`
 - [x] `6.78` Mount / unmount network & cloud drives (SMB / SFTP / WebDAV / rclone) in the system panel and manage the list in Settings (2026-12-16, code and tests, nested niri, actual mounts unverified) → `docs/6.78-network-drives.En.md`
+- [x] `6.79` Mono audio mixes left and right channels in the equalizer sink, with a toggle in Sound and IPC `eq mono` (2026-12-16, code and tests, toggled on and off in nested niri) → `docs/6.79-mono-audio.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

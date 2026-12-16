@@ -351,7 +351,8 @@ ShellRoot {
         function toggle(): void { Equalizer.setEnabled(!Equalizer.enabled); }
         function enable(on: bool): void { Equalizer.setEnabled(on); }
         function preset(name: string): void { Equalizer.applyPreset(name); }
-        function status(): string { return JSON.stringify({ enabled: Equalizer.enabled, preset: Equalizer.preset, target: Equalizer.target, gains: Equalizer.gains }); }
+        function mono(on: bool): void { Equalizer.setMono(on); }   // 6.79: L + R mixed into both
+        function status(): string { return JSON.stringify({ enabled: Equalizer.enabled, mono: Equalizer.mono, preset: Equalizer.preset, target: Equalizer.target, gains: Equalizer.gains }); }
     }
 
     IpcHandler {

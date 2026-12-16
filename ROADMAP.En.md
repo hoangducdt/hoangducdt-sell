@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.79` Mono audio (downmix stereo → mono)
 - [ ] `6.80` Dictionary / word definitions (`define`)
 - [ ] `6.81` `/kill` by name or port + `/port`: who is listening on which port
 - [ ] `6.82` Storage & cleanup: disk chart, large files, clean pacman/journal cache

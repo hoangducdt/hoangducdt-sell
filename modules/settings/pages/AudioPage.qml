@@ -32,9 +32,9 @@ ColumnLayout {
         ChipPicker {
             // With the equaliser on, the default sink is the EQ; this picks the device it feeds.
             options: page.sinks.map((n, i) => ({ value: i, label: page.label(n), icon: /hdmi|displayport/i.test(n.name + n.description) ? "tv" : /bluez|headset|headphone/i.test(n.name + n.description) ? "headphones" : "speaker" }))
-            value: Equalizer.enabled ? page.sinks.findIndex(n => n.name === (Equalizer.activeTarget || Equalizer.target)) : page.sinks.indexOf(Pipewire.defaultAudioSink)
+            value: Equalizer.active ? page.sinks.findIndex(n => n.name === (Equalizer.activeTarget || Equalizer.target)) : page.sinks.indexOf(Pipewire.defaultAudioSink)
             onPicked: i => {
-                if (Equalizer.enabled) Equalizer.retarget(page.sinks[i].name);
+                if (Equalizer.active) Equalizer.retarget(page.sinks[i].name);
                 else Pipewire.preferredDefaultAudioSink = page.sinks[i];
             }
         }
@@ -86,6 +86,12 @@ ColumnLayout {
     SettingRow {
         icon: "equalizer"; title: I18n.tr("Equalizer 10 băng"); description: Equalizer.enabled ? "Preset: " + Equalizer.preset + I18n.tr(" · chỉnh trong trình phát nhạc (bấm bài hát trên bar)") : I18n.tr("Tắt")
         StyledSwitch { checked: Equalizer.enabled; onToggled: Equalizer.setEnabled(checked) }
+    }
+
+    // 6.79: one ear / one speaker hears everything (L + R mixed in the equaliser's sink)
+    SettingRow {
+        icon: "hearing"; title: I18n.tr("Âm thanh mono"); description: I18n.tr("Gộp kênh trái và phải thành một, phát như nhau ở hai bên — khi chỉ nghe được một bên tai nghe / loa")
+        StyledSwitch { checked: Equalizer.mono; onToggled: Equalizer.setMono(checked) }
     }
 
     SettingRow {

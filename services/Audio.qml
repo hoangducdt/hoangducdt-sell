@@ -35,13 +35,13 @@ Singleton {
     }
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
-    // The output in use: the device the equalizer feeds when it is on, else the default sink.
+    // The output in use: the device the equalizer / mono sink feeds when it is on, else the default sink.
     readonly property var outputs: VP.outputs(Equalizer.realSinks() ?? [], prefs.ignored)
-    readonly property string outputName: Equalizer.enabled ? (Equalizer.activeTarget || Equalizer.target) : (sink?.name ?? "")
-    readonly property string outputLabel: AD.label(outputs.find(n => n.name === outputName) ?? (Equalizer.enabled ? null : sink))
+    readonly property string outputName: Equalizer.active ? (Equalizer.activeTarget || Equalizer.target) : (sink?.name ?? "")
+    readonly property string outputLabel: AD.label(outputs.find(n => n.name === outputName) ?? (Equalizer.active ? null : sink))
     function setOutput(n: var): void {
         if (!n) return;
-        if (Equalizer.enabled) Equalizer.retarget(n.name);     // (moved live: playback goes on)
+        if (Equalizer.active) Equalizer.retarget(n.name);     // (moved live: playback goes on)
         else Pipewire.preferredDefaultAudioSink = n;
     }
     // to the next / previous output (key, IPC `audio nextOutput`); the OSD names it
