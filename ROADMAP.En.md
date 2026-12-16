@@ -34,6 +34,7 @@
 
 ## 4. New features
 
+- [ ] `6.137` Fix Settings bugs: "Layout switch key" row layout breaks, searching "Mouse actions" jumps to the wrong place (`MEDIUM`) → `docs/6.137-settings-bugs.En.md`
 - [ ] `6.65` Snippets / text expansion (copied to clipboard)
 - [ ] `6.66` Enable/disable and reorder search sources (providers); plugin-added providers
 - [ ] `6.67` Pick the Nth action by keyboard on a popup

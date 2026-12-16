@@ -34,6 +34,7 @@
 
 ## 4. Tính năng mới
 
+- [ ] `6.137` Sửa lỗi Settings: hàng "Phím chuyển kiểu bàn phím" vỡ bố cục, tìm "Hành động chuột" nhảy sai chỗ (`MEDIUM`) → `docs/6.137-settings-bugs.md`
 - [ ] `6.65` Snippets / mở rộng văn bản (chép vào clipboard)
 - [ ] `6.66` Bật/tắt và sắp xếp nguồn tìm kiếm (provider); provider do plugin thêm
 - [ ] `6.67` Chọn action thứ N bằng bàn phím trên popup
