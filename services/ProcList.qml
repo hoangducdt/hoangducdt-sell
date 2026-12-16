@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../lib/processes.js" as Ps
+import "../lib/proc.js" as Proc
 
 // 6.81: what "/port" and "/kill" in the launcher list (lib/processes.js): listening sockets (`ss`) and
 // the user's processes (`ps`), read when one of them is opened and again after a kill — nothing in
@@ -37,12 +38,12 @@ Singleton {
     Process { id: shellPidProc; command: ["sh", "-c", "echo $PPID"]; stdout: StdioCollector { onStreamFinished: root.shellPid = parseInt(text) || 0 } }
     Process {
         id: ss
-        command: Ps.SS_ARGV
+        command: Proc.run(Ps.SS_ARGV)   // (Proc.run: ends even when ss is missing — 4.20.1)
         stdout: StdioCollector { onStreamFinished: root.ports = Ps.parseSs(text) }
     }
     Process {
         id: ps
-        command: Ps.PS_ARGV
+        command: Proc.run(Ps.PS_ARGV)
         stdout: StdioCollector {
             onStreamFinished: {
                 root.procs = Ps.parsePs(text);
