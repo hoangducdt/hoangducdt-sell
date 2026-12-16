@@ -186,3 +186,24 @@ test("6.73.1: label, sticker and button types; the button runs its command throu
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/widgets/WidgetBody.qml"), "utf8");
     for (const t of Object.keys(W.TYPES)) assert.match(src, new RegExp("\\b" + t + ": \\w+C\\b"), t + " has a view");
 });
+
+// 6.117.1: gauge and table looks
+test("lookOf: an unknown look falls back to the widget's layout; gauge and table are known", () => {
+    assert.equal(W.lookOf({ layout: "bars", looks: { cpu: "gauge" } }, "cpu"), "gauge");
+    assert.equal(W.lookOf({ layout: "bars", looks: { cpu: "table" } }, "cpu"), "table");
+    assert.equal(W.lookOf({ layout: "bars", looks: { cpu: "dial9" } }, "cpu"), "bars");
+    assert.equal(W.lookOf({ layout: "weird" }, "cpu"), "rings");
+    assert.ok(W.LOOKS.includes("gauge") && W.LOOKS.includes("table"));
+});
+test("rowGrows: a gauge grows like a ring; a table line keeps its height", () => {
+    assert.equal(W.rowGrows(["cpu"], { looks: { cpu: "gauge" }, layout: "bars" }), true);
+    assert.equal(W.rowGrows(["cpu", "ram"], { layout: "table" }), false);
+});
+test("gaugeAngle: 0 at the arc's start, 1 at its end, clamped", () => {
+    assert.equal(W.gaugeAngle(0), W.GAUGE.start);
+    assert.equal(W.gaugeAngle(1), W.GAUGE.start + W.GAUGE.sweep);
+    assert.equal(W.gaugeAngle(0.5), W.GAUGE.start + W.GAUGE.sweep / 2);
+    assert.equal(W.gaugeAngle(-3), W.GAUGE.start);
+    assert.equal(W.gaugeAngle(7), W.GAUGE.start + W.GAUGE.sweep);
+    assert.equal(W.gaugeAngle(NaN), W.GAUGE.start);
+});

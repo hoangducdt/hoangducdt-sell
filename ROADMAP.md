@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.117` Widget System Monitor tuỳ biến: chọn cảm biến bất kỳ, kiểu hiển thị (đồng hồ/biểu đồ/bảng)
+- [ ] `6.117` Widget System Monitor tuỳ biến: chọn cảm biến bất kỳ, kiểu hiển thị (đồng hồ/biểu đồ/bảng) → `docs/6.117-sysmon-looks.md`
 - [ ] `6.118` Ghi chú nhiều tab/tệp, popout thành cửa sổ nổi
 - [ ] `6.119` Tay cầm game: ánh xạ nút, hiển thị pin
 - [ ] `6.120` Bật/tắt Orca (screen reader) + chỉ báo

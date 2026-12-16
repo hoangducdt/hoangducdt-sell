@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import qs.theme
 import qs.services
 import qs.components
@@ -74,7 +75,7 @@ Item {
                 readonly property var cells: modelData.map(m => ({ id: m, d: root.item(m) })).filter(c => c.d)
                 // rings and the network graph share the spare height (a ring row more); a row of bars
                 // or numbers keeps its own height (lib/widgets.js rowGrows)
-                readonly property bool hasRing: cells.some(c => !c.d.net && W.lookOf({ layout: root.layout, looks: root.looks }, c.id) === "rings")
+                readonly property bool hasRing: cells.some(c => !c.d.net && W.rowGrows([c.id], { layout: root.layout, looks: root.looks }))
                 readonly property bool hasNet: cells.some(c => c.d.net)
                 readonly property bool grows: hasRing || hasNet
                 readonly property real weight: hasRing ? 3 : 2.2
@@ -101,7 +102,7 @@ Item {
                         // the graph is wider than a ring
                         Layout.preferredWidth: isNet ? 3 : 1
                         readonly property string look: W.lookOf({ layout: root.layout, looks: root.looks }, modelData)
-                        sourceComponent: isNet ? graphC : look === "bars" ? barC : look === "text" ? numC : ringC
+                        sourceComponent: isNet ? graphC : look === "bars" ? barC : look === "text" ? numC : look === "gauge" ? gaugeC : look === "table" ? tableC : ringC
                     }
                 }
             }
@@ -158,6 +159,62 @@ Item {
             StyledText { Layout.alignment: Qt.AlignHCenter; text: parent.d.name ?? ""; size: "small"; color: root.pal.m3onSurfaceVariant }
             StyledText { Layout.alignment: Qt.AlignHCenter; visible: text !== ""; text: parent.d.sub ?? ""; size: "small"; color: root.pal.m3onSurfaceVariant }
             Item { Layout.fillHeight: true }
+        }
+    }
+    // 6.117.1: a gauge — a 240° arc filled to the value, a needle, the number and name under its hub
+    Component {
+        id: gaugeC
+        Item {
+            id: gz
+            readonly property var d: parent?.d ?? ({})
+            readonly property real v: Math.max(0, Math.min(1, d.v ?? 0))
+            readonly property color c: d.c ?? root.pal.m3primary
+            // what it needs: the arc above the hub (r + half the stroke), the number and name under it
+            // (to ~0.62 r + 18 px below the hub) — as big as the cell allows, centred in it
+            readonly property real r: Math.max(18, Math.min((width / 2 - 2) / 1.07, (height - 20) / 1.69))
+            readonly property real th: Math.max(4, r * 0.14)
+            readonly property real cx: width / 2
+            readonly property real cy: 1.07 * r + 2 + Math.max(0, (height - (1.69 * r + 20)) / 2)
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeColor: Qt.alpha(gz.c, 0.18); strokeWidth: gz.th; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                    PathAngleArc { centerX: gz.cx; centerY: gz.cy; radiusX: gz.r; radiusY: gz.r; startAngle: W.GAUGE.start; sweepAngle: W.GAUGE.sweep }
+                }
+                ShapePath {
+                    strokeColor: gz.c; strokeWidth: gz.th; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                    PathAngleArc { centerX: gz.cx; centerY: gz.cy; radiusX: gz.r; radiusY: gz.r; startAngle: W.GAUGE.start; sweepAngle: Math.max(0.01, W.gaugeAngle(gz.v) - W.GAUGE.start) }
+                }
+            }
+            // the needle: from the hub towards the value
+            Rectangle {
+                x: gz.cx; y: gz.cy - height / 2
+                width: gz.r * 0.72; height: Math.max(2, gz.th * 0.35); radius: height / 2
+                color: root.pal.m3onSurface
+                transformOrigin: Item.Left
+                rotation: W.gaugeAngle(gz.v)
+            }
+            Rectangle { x: gz.cx - width / 2; y: gz.cy - height / 2; width: gz.th * 0.9; height: width; radius: width / 2; color: root.pal.m3onSurface }
+            ColumnLayout {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: gz.cy + gz.r * 0.3
+                spacing: 0
+                StyledText { Layout.alignment: Qt.AlignHCenter; text: gz.d.text ?? ""; font.pixelSize: Math.max(12, gz.r * 0.32); font.weight: Font.Bold; color: gz.c }
+                StyledText { Layout.alignment: Qt.AlignHCenter; text: gz.d.name ?? ""; size: "small"; color: root.pal.m3onSurfaceVariant; elide: Text.ElideRight; Layout.maximumWidth: gz.width }
+            }
+        }
+    }
+    // 6.117.1: a table line — icon, name, the value, the detail; keeps its own height
+    Component {
+        id: tableC
+        RowLayout {
+            readonly property var d: parent?.d ?? ({})
+            spacing: 8
+            MaterialIcon { icon: parent.d.icon ?? ""; color: parent.d.c ?? root.pal.m3primary; font.pixelSize: 18 }
+            StyledText { Layout.fillWidth: true; text: parent.d.name ?? ""; size: "small"; elide: Text.ElideRight }
+            StyledText { visible: text !== ""; text: parent.d.sub ?? ""; size: "small"; color: root.pal.m3onSurfaceVariant }
+            StyledText { text: parent.d.text ?? ""; font.weight: Font.Bold; size: "small"; color: parent.d.c ?? root.pal.m3primary }
         }
     }
     // Network: down (filled) and up (line) speed over the last ~2 minutes

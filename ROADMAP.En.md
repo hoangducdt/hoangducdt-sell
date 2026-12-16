@@ -34,7 +34,7 @@
 
 ## 4. Features
 
-- [ ] `6.117` Custom System Monitor widget: pick any sensor, display style (gauge/chart/table)
+- [ ] `6.117` Custom System Monitor widget: pick any sensor, display style (gauge/chart/table) → `docs/6.117-sysmon-looks.En.md`
 - [ ] `6.118` Multi-tab/multi-file notes, pop out into a floating window
 - [ ] `6.119` Gamepad: button mapping, battery display
 - [ ] `6.120` Toggle Orca (screen reader) + indicator
