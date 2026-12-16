@@ -182,6 +182,7 @@
 - [x] `6.88` Clipboard history limit, keeping contents when the source app closes, and deletion confirmation (2026-12-16, two subtasks) → `docs/6.88-clipboard-options.En.md`
 - [x] `6.89` Blurred screenshots as lock screen backgrounds (`lockScreen.screenshot` uses `grim` to capture each display before locking, waits up to 1.5 s, and deletes screenshots on unlock) (2026-12-16, code and tests, nested niri) → `docs/6.89-lock-screenshot.En.md`
 - [x] `6.90` Phone notifications (KDE Connect, `x-kde-origin-name` hint) display the phone’s name and icon in pop-ups and are grouped by phone in history. `dev-nested.sh --env` exports the D-Bus session address for nested niri (2026-12-16, code and tests, nested niri, untested with a real phone) → `docs/6.90-phone-notifications.En.md`
+- [x] `6.91` Versioned configuration backups and restores (`configBackup.every` / `keep`, IPC `config backup | backups | restore`, Settings → General) (2026-12-16, code and tests, nested niri) → `docs/6.91-config-backup.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

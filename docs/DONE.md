@@ -182,6 +182,7 @@
 - [x] `6.88` Clipboard: giới hạn số mục, giữ nội dung khi app nguồn đóng, xác nhận trước khi xoá (2026-12-16; hai mục con) → `docs/6.88-clipboard-options.md`
 - [x] `6.89` Màn khoá: nền là ảnh chụp màn hình làm mờ (`lockScreen.screenshot`: `grim` từng màn trước khi khoá, tối đa 1,5 s; xoá khi mở khoá) (2026-12-16; mã + test; niri lồng) → `docs/6.89-lock-screenshot.md`
 - [x] `6.90` Thông báo điện thoại (KDE Connect, gợi ý `x-kde-origin-name`): thông báo nổi ghi tên điện thoại + icon, lịch sử gom theo điện thoại; `dev-nested.sh --env` xuất bus D-Bus của niri lồng (2026-12-16; mã + test; niri lồng, chưa thử điện thoại thật) → `docs/6.90-phone-notifications.md`
+- [x] `6.91` Sao lưu / khôi phục cấu hình theo phiên bản (`configBackup.every` / `keep`; IPC `config backup | backups | restore`; Cài đặt → Chung) (2026-12-16; mã + test; niri lồng) → `docs/6.91-config-backup.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

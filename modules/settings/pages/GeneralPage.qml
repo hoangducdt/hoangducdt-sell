@@ -393,6 +393,42 @@ ColumnLayout {
         }
     }
 
+    // 6.91: whole config.json in versions (services/ConfigBackup.qml, lib/cfgbackup.js) — everything,
+    // the private parts too, unlike a preset; restoring one keeps the current config as a version first
+    SectionTitle { text: "Sao lưu cấu hình" }
+    StyledText {
+        Layout.fillWidth: true
+        text: I18n.tr("Bản sao đầy đủ của config.json (gồm cả các mục riêng mà preset bỏ qua) trong ~/.local/state/hoangducdt/config-backups. Khôi phục một bản thì cấu hình hiện tại được sao lưu trước. Lệnh: qs -c hoangducdt ipc call config backup | backups | restore <tên>")
+        size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
+    }
+    SettingRow {
+        icon: "history"; title: I18n.tr("Tự sao lưu")
+        description: I18n.tr("Chỉ khi cấu hình đã đổi so với bản gần nhất")
+        Segmented {
+            options: [{ value: 0, label: I18n.tr("Không") }, { value: 1, label: I18n.tr("Mỗi giờ") }, { value: 24, label: I18n.tr("Mỗi ngày") }, { value: 168, label: I18n.tr("Mỗi tuần") }]
+            value: ConfigBackup.every
+            onPicked: v => Config.set("configBackup.every", v)
+        }
+    }
+    SettingRow {
+        icon: "inventory_2"; title: I18n.tr("Giữ bao nhiêu bản")
+        ValueSlider { from: 3; to: 100; stepSize: 1; value: ConfigBackup.keep; onMoved: v => Config.set("configBackup.keep", Math.round(v)) }
+        Chip { text: I18n.tr("Sao lưu ngay"); icon: "backup"; selected: true; onClicked: ConfigBackup.backup() }
+    }
+    StyledText { visible: ConfigBackup.message !== ""; text: ConfigBackup.message; color: Theme.colors.m3primary; size: "small" }
+    StyledText { visible: ConfigBackup.listed && ConfigBackup.list.length === 0; text: I18n.tr("Chưa có bản sao lưu nào."); color: Theme.colors.m3onSurfaceVariant; size: "small" }
+    Repeater {
+        model: ConfigBackup.list.slice(0, 10)
+        SettingRow {
+            id: cb
+            required property var modelData
+            icon: "settings_backup_restore"
+            title: Qt.formatDateTime(new Date(modelData.time), "dd/MM/yyyy hh:mm:ss")
+            description: modelData.file
+            Chip { text: I18n.tr("Khôi phục"); icon: "restore"; onClicked: ConfigBackup.restore(cb.modelData.file) }
+        }
+    }
+
     // 6.56: the user's command per shell event (lib/hooks.js; run by services/Hooks.qml)
     SectionTitle { text: "Lệnh theo sự kiện" }
     StyledText {

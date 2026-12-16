@@ -50,7 +50,7 @@ ShellRoot {
         ThemeExport.init();
         Clipboard.refresh();
         // Instantiate background services.
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready];
     }
 
     Background {}
@@ -416,6 +416,11 @@ ShellRoot {
             return "ok";
         }
         function get(path: string): string { return JSON.stringify(Config.get(path, null)); }
+        // 6.91: a version of config.json now (state dir, config-backups/); the versions, newest first;
+        // restore one by its name (the current config is kept as a version first)
+        function backup(): string { return ConfigBackup.backup() ? "ok" : "busy"; }
+        function backups(): string { return ConfigBackup.list.map(b => b.file).join("\n"); }
+        function restore(name: string): string { return ConfigBackup.restore(name) || "ok"; }
     }
 
     IpcHandler {

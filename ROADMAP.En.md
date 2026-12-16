@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.91` Versioned or command-driven automatic config backup/restore
 - [ ] `6.92` Window count chip for a workspace
 - [ ] `6.93` Always-visible sliders on the bar (volume, brightness, mic, keyboard backlight)
 - [ ] `6.94` Alt-Tab in multiple styles (carousel, grid, compact), MRU, including minimized windows

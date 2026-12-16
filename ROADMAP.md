@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.91` Sao lưu/khôi phục cấu hình có phiên bản hoặc tự động bằng lệnh
 - [ ] `6.92` Chip số cửa sổ của workspace
 - [ ] `6.93` Thanh trượt luôn hiện trên bar (âm lượng, độ sáng, mic, đèn bàn phím)
 - [ ] `6.94` Alt-Tab nhiều kiểu (carousel, lưới, compact), MRU, tính cả cửa sổ thu nhỏ
