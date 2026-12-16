@@ -189,6 +189,7 @@
 - [x] `6.95` 状态栏当前窗口按钮，`winctl` 模块（最大化当前列 / 浮动 / 全屏 / 关闭）及配置项 `bar.winctl`（2026-12-16，代码和测试，嵌套 niri） → `docs/6.95-bar-window-controls.Zh.md`
 - [x] `6.96` 容错搜索，按每个单词及其前缀计算编辑距离，容错匹配的结果排在直接匹配的结果之后（2026-12-16，代码和测试，嵌套 niri） → `docs/6.96-fuzzy-typos.Zh.md`
 - [x] `6.97` 启动器的剪贴板图片行新增标注（satty / swappy）、GIMP 和 Krita 按钮，支持 Ctrl+E 快捷键（2026-12-16，代码和测试，嵌套 niri 中验证了 swappy） → `docs/6.97-clipboard-image-actions.Zh.md`
+- [x] `6.98` 控制面板新增日志选项卡，支持按级别、系统 / 用户范围、时间段和服务筛选 `journalctl` 日志，支持搜索正文和在终端中实时跟踪日志（2026-12-16，代码和测试，嵌套 niri） → `docs/6.98-journal-viewer.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

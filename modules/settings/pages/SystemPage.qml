@@ -103,6 +103,12 @@ ColumnLayout {
                 description: I18n.tr("Phần thời gian mọi tác vụ đều chờ bộ nhớ (full avg10)")
                 CfgSlider { from: 1; to: 60; stepSize: 1; suffix: " %"; key: "memPressure.critPct"; def: 10 }
             }
+            // 6.98: dashboard → Nhật ký (services/Journal.qml); its level / scope are chosen on the tab
+            SettingRow {
+                icon: "receipt_long"; title: I18n.tr("Số dòng nhật ký đọc mỗi lần")
+                description: I18n.tr("Bảng điều khiển → Nhật ký: các dòng mới nhất khớp bộ lọc")
+                CfgSlider { from: 50; to: 1000; stepSize: 50; key: "journal.limit"; def: 300 }
+            }
             // 6.37: low disk space (services/DiskWarn.qml)
             SettingRow {
                 icon: "hard_drive"; title: I18n.tr("Báo ổ đĩa gần đầy")

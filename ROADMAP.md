@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.98` Trang nhật ký lỗi `journalctl` lọc theo mức/dịch vụ
 - [ ] `6.99` Điều kiện/playlist đổi hình nền (giờ, bình minh, thời tiết, pin, màn cắm; ANY/ALL) + nền theo giờ trong ngày
 - [ ] `6.100` Tìm điện thoại / ping
 - [ ] `6.101` Chuyển DNS nhanh (Cloudflare/Google/Quad9/tuỳ ý)

@@ -8,7 +8,7 @@ import qs.services
 import qs.components
 
 // Drops down from the top centre (bar clock). Tabs: overview, media (+ lyrics, equaliser),
-// performance, weather.
+// performance, weather, disks, journal.
 DrawerWindow {
     id: win
     // on this screen's bar edge (a vertical bar: out of its side)
@@ -20,7 +20,7 @@ DrawerWindow {
     readonly property var tabs: [
         { label: I18n.tr("Tổng quan"), icon: "dashboard" }, { label: "Media", icon: "music_note" },
         { label: I18n.tr("Hiệu năng"), icon: "speed" }, { label: I18n.tr("Thời tiết"), icon: "partly_cloudy_day" },
-        { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }
+        { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Nhật ký"), icon: "receipt_long" }
     ]
 
     function close(): void { ShellState.close(); }
@@ -88,6 +88,8 @@ DrawerWindow {
                 WeatherView { visible: win.tab === 3; Layout.fillWidth: true; active: win.open && win.tab === 3 }
                 // 6.82: disk use, the home's biggest folders / files, cleanups
                 StorageView { visible: win.tab === 4; Layout.fillWidth: true; active: win.open && win.tab === 4 }
+                // 6.98: the systemd journal, by level / service
+                JournalView { visible: win.tab === 5; Layout.fillWidth: true; active: win.open && win.tab === 5 }
             }
         }
     }
