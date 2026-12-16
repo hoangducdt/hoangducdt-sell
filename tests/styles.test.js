@@ -101,3 +101,17 @@ test("animScale: performance caps it at 0.5, a smaller choice stays", () => {
     assert.equal(S.animScale(0, true), 0);
     assert.equal(S.animScale(undefined, false), 1.0);
 });
+
+// 6.85: interface density — spacing and padding only (sizes, fonts, roundings untouched)
+test("withDensity: compact × 0.7, spacious × 1.35, normal / unknown unchanged; never below 1 px", () => {
+    const st = S.resolve(S.names()[0]);
+    const c = S.withDensity(st, "compact"), w = S.withDensity(st, "spacious");
+    assert.equal(c.spacing.normal, Math.max(1, Math.round(st.spacing.normal * 0.7)));
+    assert.equal(w.padding.large, Math.round(st.padding.large * 1.35));
+    assert.deepEqual(c.font, st.font);
+    assert.deepEqual(c.rounding, st.rounding);
+    assert.deepEqual(S.withDensity(st, "normal"), st);
+    assert.deepEqual(S.withDensity(st, "bogus"), st);
+    assert.deepEqual(S.DENSITIES, ["compact", "normal", "spacious"]);
+    assert.ok(Object.values(S.withDensity({ spacing: { a: 1 }, padding: { b: 1 } }, "compact").spacing).every(v => v >= 1));
+});

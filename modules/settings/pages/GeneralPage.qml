@@ -33,6 +33,28 @@ ColumnLayout {
         icon: "zoom_in"; title: I18n.tr("Tỉ lệ giao diện"); description: I18n.tr("Phóng to / thu nhỏ bar, panel, chữ, bo góc (0.75 – 2)")
         ValueSlider { from: 0.75; to: 2; stepSize: 0.05; decimals: 2; suffix: "×"; value: Config.get("appearance.scale", 1); onMoved: v => Config.set("appearance.scale", Math.round(v * 100) / 100) }
     }
+    // 6.85: density — a tile each with rows at that spacing
+    StyledText { text: I18n.tr("Mật độ giao diện"); font.weight: Font.DemiBold }
+    TilePicker {
+        tileWidth: 150
+        previewHeight: 72
+        value: Theme.density
+        translate: false
+        options: [{ value: "compact", label: I18n.tr("Gọn") }, { value: "normal", label: I18n.tr("Vừa") }, { value: "spacious", label: I18n.tr("Thoáng") }]
+        preview: Column {
+            readonly property real k: parent.optValue === "compact" ? 0.7 : parent.optValue === "spacious" ? 1.35 : 1
+            spacing: Math.round(6 * k)
+            Repeater {
+                model: 3
+                Rectangle {
+                    width: 110; height: Math.round(10 + 6 * parent.k); radius: 4
+                    color: Theme.colors.m3surfaceContainerHighest
+                    Rectangle { x: Math.round(5 * parent.parent.k); anchors.verticalCenter: parent.verticalCenter; width: 40; height: 4; radius: 2; color: Theme.colors.m3primary }
+                }
+            }
+        }
+        onPicked: v => Config.set("appearance.density", v)
+    }
     SettingRow {
         icon: "account_circle"; title: I18n.tr("Ảnh đại diện"); description: I18n.tr("Đường dẫn ảnh (trống = ~/.face)")
         Avatar { size: 36 }

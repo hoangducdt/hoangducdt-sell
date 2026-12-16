@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.85` Mật độ giao diện (compact/spacious)
 - [ ] `6.86` Dock: thư mục popup, nút thùng rác, nút launcher, nút tràn
 - [ ] `6.87` Mô-đun tuỳ biến: làm mới bằng tín hiệu, điều kiện chạy, tự chạy lại, ẩn khi rỗng
 - [ ] `6.88` Tuỳ chọn: giới hạn số mục, giữ nội dung khi app nguồn đóng, xác nhận trước khi xoá

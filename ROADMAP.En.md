@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.85` UI density (compact/spacious)
 - [ ] `6.86` Dock: popup folders, trash button, launcher button, overflow button
 - [ ] `6.87` Custom module: refresh by signal, run condition, auto-restart, hide when empty
 - [ ] `6.88` Options: item count limit, keep content when source app closes, confirm before deleting
