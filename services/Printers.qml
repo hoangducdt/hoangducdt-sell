@@ -13,6 +13,7 @@ Singleton {
     id: root
 
     property bool watching: false
+    property bool chip: false             // 6.68.1: a bar has the "printing" chip (modules/bar/PrintIndicator.qml)
     property bool available: false        // lpstat installed
     property bool haveTool: false         // system-config-printer installed
     property bool running: true           // the CUPS scheduler answers
@@ -45,7 +46,8 @@ Singleton {
             }
         }
     }
-    Timer { interval: 3000; repeat: true; running: root.watching && root.available; onTriggered: root.refresh() }
+    readonly property int pollMs: P.pollMs({ watching: watching, chip: chip, printers: printers.length })
+    Timer { interval: Math.max(1000, root.pollMs); repeat: true; running: root.pollMs > 0 && root.available; onTriggered: root.refresh() }
     Process {
         id: lister
         command: ["env", "LC_ALL=C", "lpstat", "-p", "-d", "-o"]

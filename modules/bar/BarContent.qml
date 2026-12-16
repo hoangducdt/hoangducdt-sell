@@ -204,7 +204,7 @@ Item {
     Component {
         id: recordC
         GridLayout {
-            visible: rec.shown || priv.shown || caf.shown || foc.shown || inh.shown
+            visible: rec.shown || priv.shown || caf.shown || foc.shown || inh.shown || prn.shown
             flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
             rowSpacing: Theme.spacing.small
             columnSpacing: Theme.spacing.small
@@ -213,6 +213,7 @@ Item {
             CaffeineIndicator { id: caf }
             FocusIndicator { id: foc }
             InhibitIndicator { id: inh }   // 6.16
+            PrintIndicator { id: prn }     // 6.68.1
         }
     }
     Component { id: powerC; PowerButton { screenName: root.screenName } }

@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.68.1` A bar chip while printing (after `6.68`) → `docs/6.68-printers.En.md`
 - [ ] `6.69` Lock screen: input field effects (color change on wrong/Caps/fail-timeout), enter/exit animations, dynamic labels
 - [ ] `6.70` Per-day app usage time limits + blocking overlay
 - [ ] `6.71` Browse online wallpaper sources (Wallhaven, Bing daily, Wikimedia…) + download

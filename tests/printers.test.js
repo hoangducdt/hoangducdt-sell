@@ -63,3 +63,20 @@ test("sizeText shows a job's size", () => {
     assert.equal(P.sizeText(1048576), "1.0 MB");
     assert.equal(P.sizeText(NaN), "");
 });
+
+// 6.68.1: how often the queue is read — 3 s while the panel shows it, 10 s for the bar chip (only once
+// there is a printer: no printer, no job), else never
+test("pollMs: panel 3 s, bar chip 10 s with a printer, else 0", () => {
+    assert.equal(P.pollMs({ watching: true, chip: false, printers: 0 }), 3000);
+    assert.equal(P.pollMs({ watching: false, chip: true, printers: 2 }), 10000);
+    assert.equal(P.pollMs({ watching: false, chip: true, printers: 0 }), 0);
+    assert.equal(P.pollMs({ watching: false, chip: false, printers: 2 }), 0);
+    assert.equal(P.pollMs({}), 0);
+});
+
+test("chipTip sums up the queue for the bar chip's tooltip", () => {
+    const jobs = [{ id: "HP-12", printer: "HP", printing: true }, { id: "HP-13", printer: "HP", printing: false }];
+    assert.equal(P.chipTip(jobs, x => x), "HP: HP-12 · 2 lệnh in");
+    assert.equal(P.chipTip([{ id: "HP-13", printer: "HP", printing: false }], x => x), "1 lệnh in");
+    assert.equal(P.chipTip([], x => x), "");
+});
