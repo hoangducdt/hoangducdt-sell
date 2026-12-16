@@ -67,6 +67,7 @@ ShellRoot {
     LazyLoader { active: Osk.open; OskPanel {} }   // 6.54: on-screen keyboard (created while shown)
     HudWindow {}
     LazyLoader { active: GameHud.deskOpen; GameDesk {} }   // 6.115
+    LazyLoader { active: Notes.popped; NotesWindow {} }   // 6.118.2
     WallpaperPicker {}
     Launcher {}
     // big optional parts (lib/features.js): created only while turned on (Settings → Chung → Tính năng)
@@ -131,6 +132,12 @@ ShellRoot {
         function nextOutput(): void { Audio.cycleOutput(1); }
         function prevOutput(): void { Audio.cycleOutput(-1); }
         function set(percent: int): void { Audio.setVolume(percent / 100); }
+    }
+
+    // 6.118.2: the notes window (again while open: focus it)
+    IpcHandler {
+        target: "notes"
+        function popout(): void { Notes.popout(); }
     }
 
     IpcHandler {

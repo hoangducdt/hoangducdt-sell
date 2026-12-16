@@ -40,6 +40,14 @@ Singleton {
     Timer { id: save; interval: 600; onTriggered: root.loaded ? file.setText(root.text) : restart() }
     Component.onDestruction: { if (save.running) file.setText(root.text); flushCur(); }
 
+    // ── 6.118.2: the notes window (modules/quickactions/NotesWindow.qml); again while open → focus it ──
+    property bool popped: false
+    function popout(): void {
+        if (!popped) { popped = true; return; }
+        const w = (Niri.windows || []).find(x => /quickshell/i.test(x.app_id || "") && x.title === I18n.tr("Ghi chú"));
+        if (w) Niri.focusWindow(w.id);
+    }
+
     // ── 6.118.1: tabs ──
     property var tabState: ({ tabs: [], current: "main" })
     property bool tabsLoaded: false

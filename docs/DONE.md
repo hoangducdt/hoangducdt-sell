@@ -222,6 +222,7 @@
 - [x] `6.115` Bàn công cụ nổi khi chơi: âm lượng từng app, mic / Discord một chạm, đồng hồ bấm giờ, ghi chú trên lớp Overlay (2026-12-17; mã + test; niri lồng) → `docs/6.115-game-desk.md`
 - [x] `6.116` Thông báo: chủ đề trong nhóm ứng dụng (tiêu đề + xoá chủ đề), nhóm mở ra cuộn không giới hạn, Ctrl+Delete xoá nhóm (2026-12-17; mã + test; niri lồng) → `docs/6.116-notif-topics.md`
 - [x] `6.117` Widget Tài nguyên: kiểu ô Đồng hồ kim, Biểu đồ (~2 phút) và Bảng, cho từng ô hoặc làm dạng mặc định; cảm biến hwmon bất kỳ đã có từ 6.61.1 (2026-12-17; mã + test; niri lồng) → `docs/6.117-sysmon-looks.md`
+- [x] `6.118` Ghi chú nhiều tab (mỗi tab một tệp, đổi tên, xoá có Hoàn tác) và tách ra cửa sổ niri thường (`qs ipc call notes popout`) (2026-12-17; mã + test; niri lồng) → `docs/6.118-notes-tabs.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

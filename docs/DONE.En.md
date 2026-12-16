@@ -222,6 +222,7 @@
 - [x] `6.115` Floating Game desk on the Overlay layer with per-app volume, one-click mic and Discord controls, a stopwatch and notes (2026-12-17, code and tests, nested niri) → `docs/6.115-game-desk.En.md`
 - [x] `6.116` Notifications grouped by topic within each app, with topic headers and dismissal, unlimited scrolling in expanded groups and Ctrl+Delete to remove a group (2026-12-17, code and tests, nested niri) → `docs/6.116-notif-topics.En.md`
 - [x] `6.117` Resources widget supports Gauge, Graph (~2 minutes) and Panel looks per cell or as the default. Any hwmon sensor has been selectable since 6.61.1 (2026-12-17, code and tests, nested niri) → `docs/6.117-sysmon-looks.En.md`
+- [x] `6.118` Notes supports multiple tabs (one file per tab, renaming and deletion with Undo) and can pop out into a regular niri window (`qs ipc call notes popout`) (2026-12-17, code and tests, nested niri) → `docs/6.118-notes-tabs.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

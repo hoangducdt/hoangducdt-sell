@@ -27,6 +27,7 @@ ColumnLayout {
     // 6.118.1: the tabs — a click selects, a click on the selected one renames it; + adds one; the bin
     // removes the selected one (not the first: Undo brings it back)
     property string renaming: ""
+    property bool inWindow: false         // 6.118.2: the notes window's own editor (no pop-out button)
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.small
@@ -67,6 +68,12 @@ ColumnLayout {
         }
         IconButton { icon: "add"; padding: 2; tooltip: I18n.tr("Thêm tab ghi chú"); onClicked: Notes.addTab("") }
         IconButton { visible: Notes.current !== "main"; icon: "delete"; padding: 2; tooltip: I18n.tr("Xoá tab này"); onClicked: Notes.removeCurrent() }
+        // 6.118.2: the notes in a window of their own (the panel / game desk it was in closes)
+        IconButton {
+            visible: !notesRoot.inWindow
+            icon: "open_in_new"; padding: 2; tooltip: I18n.tr("Tách ra cửa sổ")
+            onClicked: { Notes.popout(); GameHud.deskOpen = false; ShellState.close(); }
+        }
     }
 
     StyledRect {

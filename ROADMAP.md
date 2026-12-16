@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.118` Ghi chú nhiều tab/tệp, popout thành cửa sổ nổi → `docs/6.118-notes-tabs.md`
 - [ ] `6.119` Tay cầm game: ánh xạ nút, hiển thị pin
 - [ ] `6.120` Bật/tắt Orca (screen reader) + chỉ báo
 - [ ] `6.121` Chip số unit systemd lỗi (system + user)
