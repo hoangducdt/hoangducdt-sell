@@ -34,7 +34,7 @@
 
 ## 4. New features
 
-- [ ] `6.52.1` Quick Settings: rotation lock, remote desktop tiles
+- [ ] `6.52.2` Auto-rotate the screen from the sensor (iio-sensor-proxy) + rotation lock tile
 - [ ] `6.53` GUI niri keybinding editor with conflict detection
 - [ ] `6.54` On-screen keyboard (OSK) in session, toggle chip
 - [ ] `6.55` Choose speaker/headphone audio port + per-app output

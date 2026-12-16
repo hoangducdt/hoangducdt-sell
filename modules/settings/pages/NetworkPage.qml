@@ -221,6 +221,25 @@ ColumnLayout {
         }
     }
 
+    // ── 6.52.1: remote desktop (wayvnc; the tile in the system panel) ──
+    SectionTitle { text: "Desktop từ xa" }
+    SettingRow {
+        icon: "lan"
+        title: I18n.tr("Cho máy khác trong mạng kết nối")
+        description: I18n.tr("Tắt: chỉ máy này (127.0.0.1, dùng qua đường hầm SSH). Bật: mọi địa chỉ — chỉ chạy khi ~/.config/wayvnc/config có enable_auth=true và mật khẩu.")
+        StyledSwitch { checked: Config.get("remoteDesktop.lan", false); onToggled: Config.set("remoteDesktop.lan", checked) }
+    }
+    SettingRow {
+        icon: "pin"
+        title: I18n.tr("Cổng VNC")
+        InputPill {
+            implicitWidth: 110; implicitHeight: 36; fontSize: Theme.fontSize.normal
+            text: String(Config.get("remoteDesktop.port", 5900))
+            error: !(parseInt(text) > 0 && parseInt(text) < 65536)
+            onAccepted: if (!error) Config.set("remoteDesktop.port", parseInt(text))
+        }
+    }
+
     // ── Bluetooth ──
     SectionTitle { text: "Bluetooth" }
     StyledText { visible: !page.adapter; text: I18n.tr("Không tìm thấy bộ điều hợp Bluetooth"); color: Theme.colors.m3onSurfaceVariant }

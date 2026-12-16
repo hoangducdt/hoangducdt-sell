@@ -17,7 +17,7 @@ import "../../lib/qstiles.js" as Qs
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 DrawerWindow {
     id: win
-    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location })
+    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote })
     // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
@@ -291,6 +291,19 @@ DrawerWindow {
                             sublabel: Location.enabled ? I18n.tr("Ứng dụng được hỏi vị trí") : I18n.tr("Tắt")
                             checked: Location.enabled
                             onToggled: Location.toggle()
+                        }
+                    }
+                    Component {
+                        id: tile_remote
+                        QuickToggle {
+                            avail: RemoteDesktop.available
+                            icon: "screen_share"
+                            label: I18n.tr("Desktop từ xa")
+                            sublabel: RemoteDesktop.error === "noauth" ? I18n.tr("Cần mật khẩu trong cấu hình wayvnc")
+                                    : RemoteDesktop.error === "exit" ? I18n.tr("Không chạy được wayvnc")
+                                    : RemoteDesktop.running ? "VNC " + RemoteDesktop.where : I18n.tr("Tắt")
+                            checked: RemoteDesktop.running
+                            onToggled: RemoteDesktop.toggle()
                         }
                     }
                     Component {

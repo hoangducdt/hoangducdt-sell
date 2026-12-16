@@ -112,6 +112,7 @@
 - [x] `6.51` Type-aware preview (link, color, syntax-highlighted code, file) + pattern actions (URL → QR, phone number → send) (2026-12-16; code + tests; run for real in nested niri; syntax highlighting → 6.51.1) → `docs/6.51-clipboard-kinds.En.md`
 - [x] `6.51.1` Clipboard: code preview with syntax highlighting (decode the selected entry) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.51.1-clipboard-code-preview.En.md`
 - [x] `6.52` Quick Settings: toggle tiles, reorderable, add tiles (rotation lock, location, remote desktop) (2026-12-16; code + tests; run for real in nested niri; rotation lock, remote desktop → 6.52.1) → `docs/6.52-quick-settings-tiles.En.md`
+- [x] `6.52.1` Quick Settings: rotation lock, remote desktop tiles (2026-12-16; code + tests; run for real in nested niri with a fake wayvnc; auto-rotation + rotation lock → 6.52.2) → `docs/6.52.1-remote-desktop-tile.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 
