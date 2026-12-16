@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.config
 import "../lib/weather.js" as Wx
 import "../lib/period.js" as P
@@ -71,18 +72,36 @@ Singleton {
         });
     }
     // 6.75.2: warnings for today / tomorrow worked out from the forecast; each one told once as a
-    // notification (weather.alerts), again only when it gets worse (kept for this session)
+    // notification (weather.alerts), again only when it gets worse (kept in the state dir: a restart the
+    // same day does not tell them again)
     readonly property var alerts: Wx.alerts(forecast, fetchedUnit)
     property var alertsSeen: ({})
+    property bool seenLoaded: false
+    property bool warnPending: false
     function warn(): void {
+        if (!seenLoaded) { warnPending = true; return; }
+        warnPending = false;
         const r = Wx.newAlerts(alerts, alertsSeen);
         alertsSeen = r.seen;
+        if (r.fresh.length) seenFile.setText(JSON.stringify(Wx.pruneSeen(r.seen, Qt.formatDate(new Date(), "yyyy-MM-dd"))));
         if (Config.get("weather.alerts", true) !== true) return;
         for (const a of r.fresh)
             Quickshell.execDetached(Proc.notifyArgv(
                 I18n.tr(a.label) + " · " + (a.day === 0 ? I18n.tr("hôm nay") : I18n.tr("ngày mai")),
                 (shortPlace || city) + " — " + I18n.tr("theo dự báo thời tiết"),
                 { urgency: a.level === 2 ? "critical" : "normal", icon: "weather-severe-alert" }));
+    }
+    FileView {
+        id: seenFile
+        path: Paths.stateDir + "/weather-alerts.json"
+        atomicWrites: true
+        printErrors: false       // none until a first warning
+        onLoaded: {
+            try { root.alertsSeen = Wx.pruneSeen(JSON.parse(text()), Qt.formatDate(new Date(), "yyyy-MM-dd")); } catch (e) {}
+            root.seenLoaded = true;
+            if (root.warnPending) root.warn();
+        }
+        onLoadFailed: { root.seenLoaded = true; if (root.warnPending) root.warn(); }
     }
     // 6.75.3: more cities (weather.cities): a card each — now + today's high / low, fetched with the main one
     readonly property var cities: Wx.parseCities(Config.get("weather.cities", []), city)

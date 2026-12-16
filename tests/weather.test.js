@@ -164,3 +164,10 @@ test("parseBrief: now + today's high / low; junk → null", () => {
   assert.deepEqual(W.parseBrief({ current: { temperature_2m: 1, weather_code: 0, is_day: 0 } }), { temp: 1, icon: "clear_night", label: "Trời quang", max: null, min: null });
   assert.equal(W.parseBrief({}), null);
 });
+
+test("pruneSeen: the warnings told for days before today are dropped (the list kept on disk stays small)", () => {
+  const seen = { "heat:2026-12-15": 1, "heat:2026-12-16": 2, "uv:2026-12-17": 1, "junk": 1, "rain:": 1 };
+  assert.deepEqual(W.pruneSeen(seen, "2026-12-16"), { "heat:2026-12-16": 2, "uv:2026-12-17": 1 });
+  assert.deepEqual(W.pruneSeen(null, "2026-12-16"), {});
+  assert.deepEqual(W.pruneSeen({ "heat:2026-12-16": "x" }, "2026-12-16"), {});
+});
