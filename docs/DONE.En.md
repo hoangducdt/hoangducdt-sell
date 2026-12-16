@@ -226,6 +226,7 @@
 - [x] `6.119` Gamepads — bar chip, battery level via UPower, low battery alerts and button combos bound to shell actions (recorded with a physical gamepad) (2026-12-17, code and tests, nested niri, physical button presses not verified) → `docs/6.119-gamepad.En.md`
 - [x] `6.120` Orca screen reader — toggle via the Accessibility menu or Mod+Alt+S, bar chip, automatic launch at login when the gsettings key is enabled (2026-12-17, code and tests, nested niri with mock Orca) → `docs/6.120-orca.En.md`
 - [x] `6.121` Failed systemd units (system + user) — journal events update the chip, click to see the log for the unit (2026-12-17, code and tests, nested niri) → `docs/6.121-failed-units.En.md`
+- [x] `6.122` The focused window's folder (`qs ipc call window cwd`), open a terminal there (Mod+Alt+Return, launcher) (2026-12-17, code and tests, nested niri) → `docs/6.122-window-cwd.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

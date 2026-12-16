@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.122` In cwd của cửa sổ đang focus (mở terminal tại đây)
 - [ ] `6.123` Sửa nội dung + gắn thẻ mục clipboard
 - [ ] `6.124` Chuyển người dùng nhanh (switch user) + runner phiên
 - [ ] `6.125` Lời bài hát chạy từng dòng trên bar

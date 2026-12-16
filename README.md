@@ -190,6 +190,7 @@ bỏ qua và vì sao.
 | Mod+/ | Bảng phím tắt |
 | Mod+Alt+L | Khoá màn hình |
 | Mod+Alt+S | Bật / tắt trình đọc màn hình Orca |
+| Mod+Alt+Return | Terminal tại thư mục của cửa sổ đang dùng |
 | Print / Ctrl+Print / Alt+Print | Chụp vùng / màn hình / cửa sổ |
 | Mod+Shift+R / Mod+Alt+R | Quay màn hình (bắt đầu/dừng) / quay một vùng |
 | Mod+Shift+Alt+R | Lưu đoạn vừa qua (ghi lại liên tục, Cài đặt → Chung) |

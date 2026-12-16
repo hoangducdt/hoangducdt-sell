@@ -134,6 +134,13 @@ ShellRoot {
         function set(percent: int): void { Audio.setVolume(percent / 100); }
     }
 
+    // 6.122: the focused window's working directory; a terminal there (Mod+Alt+Return)
+    IpcHandler {
+        target: "window"
+        function cwd(): string { const d = WindowCwd.dir || WindowCwd.home; WindowCwd.refresh(); return d; }
+        function terminal(): void { WindowCwd.terminal(); }
+    }
+
     // 6.120: the Orca screen reader on / off (Mod+Alt+S in niri/sell.kdl)
     IpcHandler {
         target: "a11y"

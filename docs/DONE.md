@@ -226,6 +226,7 @@
 - [x] `6.119` Tay cầm: chip trên bar + pin UPower + báo pin yếu, gán tổ hợp nút cho thao tác của shell (ghi bằng tay cầm thật) (2026-12-17; mã + test; niri lồng; bấm nút thật chưa kiểm chứng) → `docs/6.119-gamepad.md`
 - [x] `6.120` Trình đọc màn hình Orca: bật / tắt ở menu Trợ năng, Mod+Alt+S, chip trên bar, tự mở lúc đăng nhập khi khoá gsettings bật (2026-12-17; mã + test; niri lồng với Orca giả) → `docs/6.120-orca.md`
 - [x] `6.121` Chip unit systemd lỗi (system + user) theo sự kiện journal, bấm → nhật ký của unit (2026-12-17; mã + test; niri lồng) → `docs/6.121-failed-units.md`
+- [x] `6.122` Thư mục của cửa sổ đang dùng (`qs ipc call window cwd`), terminal tại đó (Mod+Alt+Return, launcher) (2026-12-17; mã + test; niri lồng) → `docs/6.122-window-cwd.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

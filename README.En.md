@@ -201,6 +201,7 @@ which were skipped and why.
 | Mod+/ | Shortcut sheet |
 | Mod+Alt+L | Lock the screen |
 | Mod+Alt+S | Turn the Orca screen reader on / off |
+| Mod+Alt+Return | A terminal in the focused window's folder |
 | Print / Ctrl+Print / Alt+Print | Screenshot of a region / the screen / a window |
 | Mod+Shift+R / Mod+Alt+R | Screen recording (start/stop) / record a region |
 | Mod+Shift+Alt+R | Save the last seconds (replay buffer, Settings → General) |
