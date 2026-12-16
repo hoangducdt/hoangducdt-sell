@@ -160,6 +160,7 @@
 - [x] `6.76.1` Undo for desktop widget and to-do deletions, including the core service (`Undo`, Undo bar, IPC `undo apply`) (2026-12-16, code and tests, nested niri) → `docs/6.76.1-undo-core.En.md`
 - [x] `6.76.2` Undo for presets, clipboard entries and niri startup commands (2026-12-16, code, shell commands tested on copies) → `docs/6.76.2-undo-more.En.md`
 - [x] `6.76` Global undo for deletions (2026-12-16, two subitems) → `docs/6.76-undo.En.md`
+- [x] `6.77` Send files, text and links to a phone via KDE Connect, with a send clipboard button and `phone send` IPC (2026-12-16, code and tests, nested niri, delivery to a phone unverified) → `docs/6.77-send-to-phone.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

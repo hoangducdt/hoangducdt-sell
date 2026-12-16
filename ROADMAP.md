@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.77` Gửi tệp/văn bản/link từ shell sang điện thoại
 - [ ] `6.78` Gắn/ngắt ổ mạng & đám mây (SMB/SFTP/WebDAV/rclone) trong bảng hệ thống
 - [ ] `6.79` Âm thanh mono (gộp stereo → mono)
 - [ ] `6.80` Từ điển / định nghĩa từ (`define`)

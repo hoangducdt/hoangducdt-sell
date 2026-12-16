@@ -91,6 +91,12 @@ ShellRoot {
     Lock { id: lockScreen }
 
     // 6.76: undo the newest deletion (widget, preset, clipboard entry, autostart line, to-do)
+    // 6.77: text, a link or a file path to the first phone online (KDE Connect); "" = sent
+    IpcHandler {
+        target: "phone"
+        function send(payload: string): string { return KdeConnect.send("", payload) || "ok"; }
+        function sendClipboard(): void { KdeConnect.sendClipboard(""); }
+    }
     IpcHandler {
         target: "undo"
         function apply(): string { return Undo.undo() ? "ok" : "nothing"; }

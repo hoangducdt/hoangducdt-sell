@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.77` Send files/text/links from the shell to the phone
 - [ ] `6.78` Mount/unmount network & cloud drives (SMB/SFTP/WebDAV/rclone) in the system panel
 - [ ] `6.79` Mono audio (downmix stereo → mono)
 - [ ] `6.80` Dictionary / word definitions (`define`)

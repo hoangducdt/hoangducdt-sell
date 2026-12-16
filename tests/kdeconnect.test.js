@@ -51,3 +51,22 @@ test("batteryIcon: level and charging", () => {
     assert.equal(K.batteryIcon(10, false), "battery_alert");
     assert.equal(K.batteryIcon(50, true), "battery_charging_full");
 });
+
+// 6.77: text / links / files to the phone
+test("sendArgv: an absolute path or an http(s) link is shared, anything else goes as text", () => {
+    const id = "abc_123";
+    assert.deepEqual(K.sendArgv(id, "/home/u/a b.pdf"), ["kdeconnect-cli", "-d", id, "--share", "/home/u/a b.pdf"]);
+    assert.deepEqual(K.sendArgv(id, " https://ex.com/x?y=1 "), ["kdeconnect-cli", "-d", id, "--share", "https://ex.com/x?y=1"]);
+    assert.deepEqual(K.sendArgv(id, "hello\nworld"), ["kdeconnect-cli", "-d", id, "--share-text", "hello\nworld"]);
+    assert.deepEqual(K.sendArgv(id, "-rf"), ["kdeconnect-cli", "-d", id, "--share-text", "-rf"]);   // after the flag: a value, not an option
+    assert.equal(K.sendArgv(id, "   "), null);
+    assert.equal(K.sendArgv("bad id!", "x"), null);
+    assert.equal(K.sendArgv(id, "x".repeat(K.MAX_TEXT + 1)), null);
+    assert.equal(K.kindOf("file:///etc/x"), "text");           // only http(s) links are opened on the phone
+});
+
+test("firstOnline: the device to send to when none is named", () => {
+    assert.equal(K.firstOnline([{ id: "a", online: false }, { id: "b", online: true }, { id: "c", online: true }]), "b");
+    assert.equal(K.firstOnline([{ id: "a", online: false }]), "");
+    assert.equal(K.firstOnline(null), "");
+});

@@ -22,6 +22,31 @@ Singleton {
         runner.command = Proc.run(argv);
         runner.running = true;
     }
+    // 6.77: text, a link or a file path (lib/kdeconnect.js sendArgv picks --share / --share-text);
+    // no id = the first phone online (the list is read first when it was never read). → "" or why not
+    property var pendingSend: null
+    property bool listed: false      // the device list was read at least once
+    function send(id: string, payload: string): string {
+        if (!id && !listed && pendingSend === null) { pendingSend = payload; refresh(); return ""; }
+        const to = id || K.firstOnline(devices);
+        if (!to) return I18n.tr("Không có điện thoại nào đang kết nối");
+        const argv = K.sendArgv(to, payload);
+        if (!argv) return I18n.tr("Không có gì để gửi");
+        if (runner.running) return I18n.tr("Đang gửi…");
+        error = "";
+        runner.sent = payload.trim().slice(0, 120);
+        runner.command = Proc.run(argv);
+        runner.running = true;
+        return "";
+    }
+    // the clipboard's text (a link stays a link) to the phone
+    function sendClipboard(id: string): void { clip.to = id; clip.running = true; }
+    Process {
+        id: clip
+        property string to: ""
+        command: Proc.run(["wl-paste", "-n", "-t", "text"])
+        stdout: StdioCollector { onStreamFinished: { const e = root.send(clip.to, text); if (e) root.error = e; } }
+    }
     function share(id: string): void {
         FilePicker.pick({ title: I18n.tr("Gửi tệp tới điện thoại"), start: "~" }, p => { if (p) root.act(id, "share", p); });
     }
@@ -30,12 +55,22 @@ Singleton {
         id: lister
         command: ["sh", "-c", K.LIST_SH]
         stdout: StdioCollector {
-            onStreamFinished: { const r = K.parse(text); root.available = r.available; root.devices = r.devices; }
+            onStreamFinished: {
+                const r = K.parse(text); root.available = r.available; root.devices = r.devices; root.listed = true;
+                if (root.pendingSend !== null) { const p = root.pendingSend; root.pendingSend = null; const to = K.firstOnline(root.devices); const e = to ? root.send(to, p) : I18n.tr("Không có điện thoại nào đang kết nối"); if (e) root.error = e; }
+            }
         }
     }
     Process {
         id: runner
         stderr: StdioCollector { id: runErr }
-        onExited: code => { if (code !== 0) root.error = runErr.text.trim().split("\n").pop() || ("kdeconnect-cli: " + code); }
+        property string sent: ""      // 6.77: what a send carried (told on success)
+        onRunningChanged: if (running) { const t = sent; sent = ""; sentNow = t; }
+        property string sentNow: ""
+        onExited: code => {
+            if (code !== 0) root.error = runErr.text.trim().split("\n").pop() || ("kdeconnect-cli: " + code);
+            else if (runner.sentNow) Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã gửi tới điện thoại"), runner.sentNow, { icon: "smartphone" }));
+            runner.sentNow = "";
+        }
     }
 }
