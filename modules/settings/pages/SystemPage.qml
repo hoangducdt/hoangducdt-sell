@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 import ".."
 import "../../../lib/niriautostart.js" as NA
+import "../../../lib/undo.js" as Un
 import "../../../lib/launcher.js" as L
 import "../../../lib/plymouth.js" as P
 import "../../../lib/timezones.js" as TZ
@@ -393,7 +394,16 @@ ColumnLayout {
                     icon: app ? "rocket_launch" : "terminal"
                     title: app ? app.name : (modelData.cmd.length > 60 ? modelData.cmd.slice(0, 60) + "…" : modelData.cmd)
                     description: "niri · " + (modelData.cmd.length > 90 ? modelData.cmd.slice(0, 90) + "…" : modelData.cmd)
-                    IconButton { icon: "delete"; padding: 4; onClicked: { const l = modelData.line; NiriCfg.edit("autostart", t => NA.remove(t, l)); } }
+                    IconButton {
+                        icon: "delete"; padding: 4
+                        // 6.76: Undo puts the line back where it was
+                        onClicked: {
+                            const l = modelData.line, cmd = modelData.cmd ?? "";
+                            let raw = null;
+                            NiriCfg.edit("autostart", t => { const n = NA.remove(t, l); raw = n !== t ? (Un.cutLine(t, l)?.line ?? null) : null; return n; });
+                            Undo.push(I18n.tr("Đã xoá lệnh khởi động %1").arg(cmd), () => { if (raw !== null) NiriCfg.edit("autostart", t => Un.putLine(t, l, raw)); });
+                        }
+                    }
                     StyledSwitch { checked: modelData.enabled; onToggled: { const l = modelData.line, on = checked; NiriCfg.edit("autostart", t => NA.setEnabled(t, l, on)); } }
                 }
             }

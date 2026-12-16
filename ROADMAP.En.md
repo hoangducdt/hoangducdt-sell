@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.76` Global undo for deleting widgets/presets/clipboard/autostart/todo
 - [ ] `6.77` Send files/text/links from the shell to the phone
 - [ ] `6.78` Mount/unmount network & cloud drives (SMB/SFTP/WebDAV/rclone) in the system panel
 - [ ] `6.79` Mono audio (downmix stereo → mono)

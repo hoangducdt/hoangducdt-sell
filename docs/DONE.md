@@ -157,6 +157,9 @@
 - [x] `6.75.2` Cảnh báo thời tiết suy từ dự báo (nóng, rét, UV, mưa, dông, gió, tuyết; hôm nay / ngày mai): dải trong tab + thông báo một lần (2026-12-16; mã + test; niri lồng) → `docs/6.75.2-weather-alerts.md`
 - [x] `6.75.3` Thời tiết nhiều thành phố: danh sách trong Cài đặt, mỗi nơi một thẻ trong tab Thời tiết (2026-12-16; mã + test; niri lồng) → `docs/6.75.3-weather-cities.md`
 - [x] `6.75` Thời tiết: nhiều thành phố, cảnh báo, UV, dự báo 7 ngày (2026-12-16; ba mục con) → `docs/6.75-weather-more.md`
+- [x] `6.76.1` Hoàn tác: lõi (`Undo`, thanh Hoàn tác, IPC `undo apply`), xoá widget desktop, xoá việc cần làm (2026-12-16; mã + test; niri lồng) → `docs/6.76.1-undo-core.md`
+- [x] `6.76.2` Hoàn tác: preset, mục clipboard, lệnh khởi động niri (2026-12-16; mã; lệnh shell kiểm trên bản sao) → `docs/6.76.2-undo-more.md`
+- [x] `6.76` Hoàn tác toàn cục cho các lần xoá (2026-12-16; hai mục con) → `docs/6.76-undo.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

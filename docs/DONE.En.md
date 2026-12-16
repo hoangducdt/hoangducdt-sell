@@ -157,6 +157,9 @@
 - [x] `6.75.2` Forecast-based weather alerts for today and tomorrow (heat, cold, UV, rain, thunderstorms, wind and snow) with an in-tab banner and a one-time notification (2026-12-16; code + tests; nested niri) → `docs/6.75.2-weather-alerts.En.md`
 - [x] `6.75.3` Weather for multiple cities with a list in Settings and one card per city in the Weather tab (2026-12-16; code + tests; nested niri) → `docs/6.75.3-weather-cities.En.md`
 - [x] `6.75` Weather for multiple cities, alerts, UV index and a 7-day forecast (2026-12-16; three subitems) → `docs/6.75-weather-more.En.md`
+- [x] `6.76.1` Undo for desktop widget and to-do deletions, including the core service (`Undo`, Undo bar, IPC `undo apply`) (2026-12-16, code and tests, nested niri) → `docs/6.76.1-undo-core.En.md`
+- [x] `6.76.2` Undo for presets, clipboard entries and niri startup commands (2026-12-16, code, shell commands tested on copies) → `docs/6.76.2-undo-more.En.md`
+- [x] `6.76` Global undo for deletions (2026-12-16, two subitems) → `docs/6.76-undo.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

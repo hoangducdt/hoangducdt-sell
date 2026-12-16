@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.76` Hoàn tác toàn cục (undo) cho xoá widget/preset/clipboard/autostart/todo
 - [ ] `6.77` Gửi tệp/văn bản/link từ shell sang điện thoại
 - [ ] `6.78` Gắn/ngắt ổ mạng & đám mây (SMB/SFTP/WebDAV/rclone) trong bảng hệ thống
 - [ ] `6.79` Âm thanh mono (gộp stereo → mono)

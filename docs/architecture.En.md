@@ -22,7 +22,7 @@ mindmap
       dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
       breaks – full-screen break, app time limit
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
-      notifications · osd · osk – on-screen keyboard · tray · outside – click another monitor → close
+      notifications · undo – Undo bar · osd · osk – on-screen keyboard · tray · outside – click another monitor → close
       gamehud – Game HUD: game stats panel on the Overlay layer, click-through
       lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
@@ -32,7 +32,7 @@ mindmap
       Niri · Audio · Network · VpnExtra – DNS, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Osk – on-screen keyboard via wtype · Hooks – user commands on events · Media · PwLists – PipeWire lists copied by handler — 4.17
       Equalizer · Cava · Weather · Feeds – RSS for widgets · AirQuality – air quality · MapTiles – cached OSM map tiles · SysInfo · Recorder – recording, pause, discard + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
-      NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
+      NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes · Undo – undo the latest deletion
       ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · FileSearch – launcher @: plocate / fd · Places – folders, drives in the launcher · Drives · Hotspot · Events – .ics, reminders + meeting link · Usage – app usage time, daily limits · LoginEnv – login shell environment for apps the shell launches – Apps.exec · OnlineWalls – wallpapers from the web: Bing, Wallhaven, Wikimedia
       GameHud – FPS from the Vulkan layer + hardware from SysInfo
       Ai · Voice – speech to text · Lyrics · Calc · Dmenu – pick from a piped list · Emoji · Clipboard · Snippets – saved texts, launcher & · ScriptSearch – search providers added by scripts · Printers – CUPS printers, queue · FilePicker · Countdown · Stopwatch · Inhibitors – apps blocking sleep · Breaks – break reminders · Alarms – alarm clock · ScratchTerm – drop-down terminal · Trash – the trash · KdeConnect – phones · A11y – quick accessibility · WinSession – save/restore windows · Software – installed software · PkgSearch – find & install packages, launcher + · DiskWarn – low disk space · MemPressure – memory pressure, PSI · Sticky – sticky windows across workspaces · Notifs

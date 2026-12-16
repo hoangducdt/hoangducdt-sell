@@ -22,7 +22,7 @@ mindmap
       dashboard · media · network · bluetooth – 配对设备：PairDialog、BtAgent 的 PIN / 确认码
       breaks – 全屏休息遮罩、应用时长用尽
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
-      notifications · osd · osk – 屏幕键盘 · tray · outside – 点击其他显示器 → 关闭
+      notifications · undo – 撤销提示条 · osd · osk – 屏幕键盘 · tray · outside – 点击其他显示器 → 关闭
       gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透
       lock – 密码 + 指纹 · session · polkit
       desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
@@ -32,7 +32,7 @@ mindmap
       Niri · Audio · Network · VpnExtra – 按 VPN 的 DNS、代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
       Equalizer · Cava · Weather · Feeds – 小部件 RSS · AirQuality – 空气质量 · MapTiles – OSM 地图瓦片缓存 · SysInfo · Recorder – 录制、暂停、丢弃 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
-      NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
+      NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes · Undo – 撤销最近的删除
       ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · FileSearch – 启动器 @：plocate / fd · Places – 启动器中的文件夹、驱动器 · Drives · Hotspot · Events – .ics、提前提醒 + 会议链接 · Usage – 应用使用时长、每日限制 · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec · OnlineWalls – 网络壁纸：Bing、Wallhaven、Wikimedia
       GameHud – 来自 Vulkan layer 的 FPS + 来自 SysInfo 的硬件数据
       Ai · Voice – 语音转文字 · Lyrics · Calc · Dmenu – 从管道列表中选择 · Emoji · Clipboard · Snippets – 文本片段，启动器 & · ScriptSearch – 脚本添加的搜索来源 · Printers – CUPS 打印机、队列 · FilePicker · Countdown · Stopwatch · Inhibitors – 阻止睡眠的应用 · Breaks – 休息提醒 · Alarms – 闹钟 · ScratchTerm – 下拉终端 · Trash – 回收站 · KdeConnect – 手机 · A11y – 快速无障碍 · WinSession – 保存/恢复窗口 · Software – 已安装软件 · PkgSearch – 查找并安装软件包，启动器 + · DiskWarn – 磁盘空间不足提醒 · MemPressure – 内存压力，PSI · Sticky – 跨工作区窗口 · Notifs

@@ -22,7 +22,7 @@ mindmap
       dashboard · media · network · bluetooth – ghép thiết bị: PairDialog, mã PIN / xác nhận cho BtAgent
       breaks – phủ màn hình lúc nghỉ, hết giờ dùng app
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
-      notifications · osd · osk – bàn phím ảo · tray · outside – bấm màn khác → đóng
+      notifications · undo – thanh Hoàn tác · osd · osk – bàn phím ảo · tray · outside – bấm màn khác → đóng
       gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột
       lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
@@ -32,7 +32,7 @@ mindmap
       Niri · Audio · Network · VpnExtra – DNS, proxy theo VPN · Location – công tắc định vị · RemoteDesktop – wayvnc · AutoRotate – tự xoay · NiriBinds – phím tắt người dùng theo tệp · Osk – bàn phím ảo qua wtype · Hooks – lệnh người dùng theo sự kiện · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
       Equalizer · Cava · Weather · Feeds – tin RSS cho widget · AirQuality – chất lượng không khí · MapTiles – ô bản đồ OSM, cache · SysInfo · Recorder – quay, tạm dừng, huỷ + ghi lại liên tục
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
-      NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
+      NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes · Undo – hoàn tác lần xoá gần nhất
       ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · FileSearch – launcher @: plocate / fd · Places – thư mục, ổ trong launcher · Drives · Hotspot · Events – .ics, nhắc trước + link họp · Usage – thời gian dùng app, giới hạn mỗi ngày · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec · OnlineWalls – hình nền từ web: Bing, Wallhaven, Wikimedia
       GameHud – FPS từ Vulkan layer + phần cứng từ SysInfo
       Ai · Voice – nói thành chữ · Lyrics · Calc · Dmenu – chọn một dòng từ stdin · Emoji · Clipboard · Snippets – đoạn văn mẫu, launcher & · ScriptSearch – nguồn tìm kiếm do script thêm · Printers – máy in CUPS, hàng đợi · FilePicker · Countdown · Stopwatch · Inhibitors – app chặn ngủ · Breaks – nhắc nghỉ · Alarms – báo thức · ScratchTerm – terminal thả xuống · Trash – thùng rác · KdeConnect – điện thoại · A11y – trợ năng nhanh · WinSession – lưu/mở lại cửa sổ · Software – phần mềm đã cài · PkgSearch – tìm & cài gói ở launcher + · DiskWarn – báo ổ gần đầy · MemPressure – báo bộ nhớ căng, PSI · Sticky – cửa sổ dính theo workspace · Notifs

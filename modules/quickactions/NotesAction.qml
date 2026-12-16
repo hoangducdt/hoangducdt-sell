@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 import "../settings"
 import "../../lib/todos.js" as Todo
+import "../../lib/undo.js" as Un
 
 // Scratch notes, autosaved to ~/.local/state/hoangducdt/notes.md
 ColumnLayout {
@@ -78,6 +79,22 @@ ColumnLayout {
                     text: todo.dl ? todo.dl.text : ""
                     size: "small"
                     color: todo.dl && todo.dl.overdue ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
+                }
+                // 6.76: delete the task's line (Undo puts it back where it was, if the notes still have it)
+                IconButton {
+                    icon: "close"
+                    padding: 2
+                    onClicked: {
+                        const r = Un.cutLine(area.text, todo.modelData.line);
+                        if (!r) return;
+                        const at = todo.modelData.line;
+                        area.text = r.text; Notes.set(r.text);
+                        Undo.push(I18n.tr("Đã xoá việc “%1”").arg(todo.m.title), () => {
+                            const t = Un.putLine(Notes.text, at, r.line);
+                            Notes.set(t);
+                            if (!area.activeFocus) area.text = t;
+                        });
+                    }
                 }
             }
         }

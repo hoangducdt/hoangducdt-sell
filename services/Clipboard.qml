@@ -74,12 +74,19 @@ Singleton {
     function copy(entry: var): void {
         Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "sh", entry.line]);
     }
+    // 6.76: its content is kept aside first (state dir, 0600) so Undo can store it again (as the newest)
     function remove(entry: var): void {
-        Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist delete', "sh", entry.line]);
+        const kept = Paths.stateDir + "/undo/clip-" + Date.now();
+        Quickshell.execDetached(["sh", "-c", 'umask 077; mkdir -p -- "${2%/*}" && printf "%s" "$1" | cliphist decode > "$2"; printf "%s" "$1" | cliphist delete', "sh", entry.line, kept]);
         entries = entries.filter(e => e.id !== entry.id);
+        Undo.push(I18n.tr("Đã xoá mục clipboard"), () => {
+            Quickshell.execDetached(["sh", "-c", '[ -s "$1" ] && cliphist store < "$1"; rm -f -- "$1"', "sh", kept]);
+            Qt.callLater(root.refresh);
+        });
     }
     function wipe(): void {
-        Quickshell.execDetached(["sh", "-c", 'cliphist wipe; rm -rf "$1"', "sh", Paths.cacheDir + "/clip"]);
+        // (6.76: with the copies kept for undo)
+        Quickshell.execDetached(["sh", "-c", 'cliphist wipe; rm -rf "$1"; rm -f -- "$2"/clip-*', "sh", Paths.cacheDir + "/clip", Paths.stateDir + "/undo"]);
         entries = [];
     }
     // 6.40 (lib/cliptidy.js): wiped once per login (clipboard.clearOnStart) and/or every N hours

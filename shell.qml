@@ -12,6 +12,7 @@ import qs.services
 import "modules/ai"
 import "modules/background"
 import "modules/bar"
+import "modules/undo"
 import "modules/lock"
 import "modules/dashboard"
 import "modules/desktop"
@@ -48,7 +49,7 @@ ShellRoot {
         ThemeExport.init();
         Clipboard.refresh();
         // Instantiate background services.
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready];
     }
 
     Background {}
@@ -58,6 +59,7 @@ ShellRoot {
     Bar {}
     Dock {}
     Toasts {}
+    UndoBar {}    // 6.76
     Osd {}
     LazyLoader { active: Osk.open; OskPanel {} }   // 6.54: on-screen keyboard (created while shown)
     HudWindow {}
@@ -88,6 +90,11 @@ ShellRoot {
     OutsideClick {}
     Lock { id: lockScreen }
 
+    // 6.76: undo the newest deletion (widget, preset, clipboard entry, autostart line, to-do)
+    IpcHandler {
+        target: "undo"
+        function apply(): string { return Undo.undo() ? "ok" : "nothing"; }
+    }
     IpcHandler {
         target: "audio"
         function up(): void { Audio.up(); }

@@ -61,10 +61,17 @@ Singleton {
     function cancel(): void { pending = null; message = ""; }
     function apply(file: string): void { reader.target = file; reader.mode = "apply"; reader.running = true; }
     function importFile(path: string): void { reader.target = path.replace(/^~(?=\/)/, Paths.home); reader.mode = "import"; reader.running = true; }
+    // 6.76: the file is moved aside (state dir), not deleted, so Undo can bring it back
     function remove(file: string): void {
-        writer.command = ["rm", "-f", "--", file];
+        const kept = Paths.stateDir + "/undo/" + Date.now() + "-" + file.split("/").pop();
+        writer.command = ["sh", "-c", 'mkdir -p -- "${2%/*}" && mv -f -- "$1" "$2"', "sh", file, kept];
         writer.after = I18n.tr("Đã xoá preset");
         writer.running = true;
+        Undo.push(I18n.tr("Đã xoá preset %1").arg(file.split("/").pop().replace(/\.json$/, "")), () => {
+            writer.command = ["mv", "-n", "--", kept, file];
+            writer.after = I18n.tr("Đã khôi phục preset");
+            writer.running = true;
+        });
     }
     // Copies a preset next to the user's files (~/sell-preset-<name>.json) for sharing.
     function exportFile(file: string): void {
