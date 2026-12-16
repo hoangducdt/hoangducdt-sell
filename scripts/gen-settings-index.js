@@ -16,9 +16,11 @@ function build() {
         const file = path.join(root, "modules/settings/pages", comps[comp] + ".qml");
         if (!fs.existsSync(file)) continue;
         // a page can embed other page files (WindowsPage → WindowRulesPage, AnimationsPage): inline them
-        const src = fs.readFileSync(file, "utf8").replace(/^\s*(\w+Page) \{[^}\n]*\}\s*$/gm, (all, sub) => {
+        // sub pages (pages/*Page.qml) and sections kept in their own file (modules/settings/*Section.qml,
+        // e.g. SoftwareSection, FirmwareSection) are indexed as part of the page that holds them
+        const src = fs.readFileSync(file, "utf8").replace(/^\s*(\w+(?:Page|Section)) \{[^}\n]*\}\s*$/gm, (all, sub) => {
             if (sub === "NiriOptsPage") return all;     // indexed from its schema below
-            const f = path.join(root, "modules/settings/pages", sub + ".qml");
+            const f = path.join(root, sub.endsWith("Page") ? "modules/settings/pages" : "modules/settings", sub + ".qml");
             return fs.existsSync(f) ? fs.readFileSync(f, "utf8") : all;
         });
         out.push({ page: label, icon, title: label, desc: "", section: "" });

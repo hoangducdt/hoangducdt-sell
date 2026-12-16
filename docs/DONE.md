@@ -207,6 +207,7 @@
 - [x] `6.106.2` Phím Emacs trong các ô nhập riêng lẻ: AI, màn khoá, trả lời thông báo, ghi chú, máy tính, Wi-Fi, khoá API, đoạn văn mẫu, mã màu (2026-12-17; niri lồng; màn khoá chưa thử) → `docs/6.106.2-emacs-keys-fields.md`
 - [x] `6.106` Phím soạn thảo kiểu Emacs trong ô nhập (2026-12-17; hai mục con) → `docs/6.106-emacs-keys.md`
 - [x] `6.107` Thông báo trên màn khoá: widget hiện nội dung / chỉ tên app / chỉ số lượng, bỏ từng dòng, xoá hết, nút hành động tuỳ chọn (2026-12-17; mã + test; niri lồng, chưa khoá thật) → `docs/6.107-lock-notifications.md`
+- [x] `6.108` Cập nhật firmware qua fwupd: tab Firmware trong Cài đặt, kiểm tra, cập nhật trong terminal; chỉ mục Cài đặt nhúng cả tệp `*Section` (2026-12-17; mã + test; niri lồng, chưa cài firmware thật) → `docs/6.108-firmware.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

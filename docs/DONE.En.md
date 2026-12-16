@@ -207,6 +207,7 @@
 - [x] `6.106.2` Emacs keys in individual text fields for AI, the lock screen, notification replies, notes, the calculator, Wi-Fi, API keys, text snippets and color codes (2026-12-17, tested in nested niri, lock screen untested) → `docs/6.106.2-emacs-keys-fields.En.md`
 - [x] `6.106` Emacs-style editing keys in text fields (2026-12-17, two subitems) → `docs/6.106-emacs-keys.En.md`
 - [x] `6.107` Lock screen notifications widget with Show content / App names only / Count only, per-row dismissal, Clear all and optional action buttons (2026-12-17, code and tests complete, nested niri preview only, no actual lock) → `docs/6.107-lock-notifications.En.md`
+- [x] `6.108` Firmware updates via fwupd with a Firmware tab in Settings, update checks and installation in a terminal. The Settings index now includes `*Section` files (2026-12-17, code and tests complete, tested under nested niri, no firmware installed) → `docs/6.108-firmware.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

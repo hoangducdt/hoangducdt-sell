@@ -25,7 +25,7 @@ ColumnLayout {
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
-        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }]
+        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -489,5 +489,7 @@ ColumnLayout {
         }
         // 6.33: installed software, Flatpak updates with a live log
         SoftwareSection { Layout.fillWidth: true }
+        // 6.108: firmware updates through fwupd
+        FirmwareSection { Layout.fillWidth: true }
     }
 }
