@@ -16,6 +16,7 @@ import "../../../lib/bardrawer.js" as BD
 import "../../../lib/thresholds.js" as Th
 import "../../../lib/quicklook.js" as QL
 import "../../../lib/palette.js" as Pal
+import "../../../lib/baractions.js" as BA
 
 ColumnLayout {
     id: page
@@ -579,6 +580,58 @@ ColumnLayout {
         text: I18n.tr("Thêm mô-đun")
         icon: "add"
         onClicked: page.setCustom(page.custom.concat([{ id: CM.newId(page.custom), icon: "terminal", label: "", command: "date +%H:%M", click: "", interval: 60, stream: false, graph: "off" }]))
+    }
+
+    // 6.57: the user's own mouse actions on any module (bar.actions, lib/baractions.js; modules/bar/BarActionArea.qml)
+    SectionTitle { text: "Hành động chuột" }
+    property string actMod: ""
+    readonly property var placed: [].concat(page.groups.left ?? [], page.groups.center ?? [], page.groups.right ?? [])
+    readonly property var barActions: Config.get("bar.actions", ({}))
+    SettingRow {
+        icon: "mouse"; title: I18n.tr("Module")
+        description: I18n.tr("Chọn module trên bar để đặt lệnh riêng cho bấm / cuộn; ô trống = giữ hành động sẵn có")
+        Flow {
+            Layout.preferredWidth: 460
+            spacing: Theme.spacing.small
+            Repeater {
+                model: page.placed
+                Chip {
+                    required property string modelData
+                    text: page.names[modelData] ?? modelData
+                    maxWidth: 200
+                    selected: page.actMod === modelData
+                    badge: Object.keys(BA.of(page.barActions, modelData)).length
+                    onClicked: page.actMod = page.actMod === modelData ? "" : modelData
+                }
+            }
+        }
+    }
+    Repeater {
+        model: page.actMod ? [
+            { slot: "left", icon: "left_click", title: I18n.tr("Bấm trái") },
+            { slot: "right", icon: "right_click", title: I18n.tr("Bấm phải") },
+            { slot: "middle", icon: "mouse", title: I18n.tr("Bấm giữa") },
+            { slot: "scrollUp", icon: "keyboard_arrow_up", title: I18n.tr("Cuộn lên") },
+            { slot: "scrollDown", icon: "keyboard_arrow_down", title: I18n.tr("Cuộn xuống") }
+        ] : []
+        SettingRow {
+            id: actRow
+            required property var modelData
+            icon: modelData.icon; title: modelData.title
+            InputPill {
+                id: actField
+                implicitWidth: 300; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                placeholder: I18n.tr("Lệnh sh · trống = mặc định của module")
+                text: (page.barActions[page.actMod] ?? {})[actRow.modelData.slot] ?? ""
+            }
+            Connections {
+                target: actField.field
+                function onEditingFinished(): void {
+                    if (((page.barActions[page.actMod] ?? {})[actRow.modelData.slot] ?? "") === actField.text) return;
+                    Config.set("bar.actions", BA.set(page.barActions, page.actMod, actRow.modelData.slot, actField.text));
+                }
+            }
+        }
     }
 
     // 6.42: drawers — a button on the bar with other modules behind it
