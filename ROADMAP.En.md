@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.129` Folder View / desktop icons (drag-and-drop files/apps/links) → `docs/6.129-folder-view.En.md`
 - [ ] `6.130` Cheatsheet with user-added entries (custom sections/rows)
 - [ ] `6.131` LAN file sharing (LocalSend compatible)
 - [ ] `6.132` Notch / Dynamic Island bar style

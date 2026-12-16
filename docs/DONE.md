@@ -238,6 +238,8 @@
 - [x] `6.127` Vùng & định dạng cho mọi ứng dụng (Cài đặt → Chung; `~/.config/environment.d/60-sell-locale.conf`, không cần quyền quản trị) (2026-12-17; mã + test; niri lồng; hiệu lực sau đăng nhập lại **chưa kiểm chứng**) → `docs/6.127-locale.md`
 - [x] `6.128` Màn khoá: khoảng ân hạn sau khi tự khoá vì rảnh (`idle.lockGrace`, phím / bấm / di chuột mở; khoá bằng tay, trước khi ngủ, sau khi thức luôn cần mật khẩu) (2026-12-17; mã + test; niri lồng) → `docs/6.128-lock-grace.md`
 - [x] `6.129.1` Widget desktop **Thư mục** (Folder View): biểu tượng các mục của một thư mục, mặc định thư mục Desktop, tự cập nhật, nhấp để mở (2026-12-17; mã + test; niri lồng) → `docs/6.129.1-folder-widget.md`
+- [x] `6.129.2` Folder View kéo thả: thả tệp / thư mục / ứng dụng (chép, không ghi đè) và liên kết web (tệp `.desktop` Link) vào widget, kéo biểu tượng ra ứng dụng khác (2026-12-17; mã + test; niri lồng) → `docs/6.129.2-folder-dnd.md`
+- [x] `6.129` Folder View / biểu tượng trên màn hình nền (2026-12-17; hai mục con) → `docs/6.129-folder-view.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

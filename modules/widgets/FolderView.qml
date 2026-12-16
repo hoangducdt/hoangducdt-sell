@@ -44,6 +44,35 @@ Item {
         Quickshell.execDetached(["xdg-open", path]);
     }
 
+    // 6.129.2: dropped files / folders / app entries are copied in (never over a name), web links become
+    // .desktop Link files (lib/folderview.js dropPlan); FolderListModel shows them as they land
+    function dropIn(items: var): bool {
+        const plan = F.dropPlan(items, root.folder);
+        if (plan.copy.length) Quickshell.execDetached(["sh", "-c", F.COPY_SH, "sh", root.folder].concat(plan.copy));
+        for (const l of plan.links) {
+            const f = F.linkFile(l);
+            Quickshell.execDetached(["sh", "-c", 'printf "%s" "$3" | { ' + F.WRITE_SH + '; }', "sh", root.folder, f.name, f.text]);
+        }
+        return plan.copy.length + plan.links.length > 0;
+    }
+    DropArea {
+        id: drop
+        anchors.fill: parent
+        onEntered: d => { if (d.hasUrls || d.hasText) d.accept(Qt.CopyAction); }
+        onDropped: d => {
+            const items = d.hasUrls ? Array.prototype.map.call(d.urls, u => String(u)) : (d.text ?? "");
+            if (root.dropIn(items)) { Sounds.play("tick"); d.accept(Qt.CopyAction); }
+        }
+    }
+    StyledRect {
+        anchors.fill: parent
+        visible: drop.containsDrag
+        radius: Theme.rounding.large
+        color: "transparent"
+        border.width: 2
+        border.color: root.body.pal.m3primary
+    }
+
     FolderListModel {
         id: fm
         folder: "file://" + root.folder
@@ -81,6 +110,12 @@ Item {
             readonly property var app: kind === "app" ? root.appOf(filePath) : null
             readonly property int iconPx: Math.round((root.labels ? 44 : 56) * root.k)
             width: grid.cellWidth; height: grid.cellHeight
+            // 6.129.2: dragged out, it carries its file (text/uri-list) to the app it is dropped on
+            Drag.dragType: Drag.Automatic
+            Drag.supportedActions: Qt.CopyAction
+            Drag.mimeData: ({ "text/uri-list": F.uriOf(tile.filePath) + "\r\n" })
+            Drag.active: dragOut.active
+            DragHandler { id: dragOut; target: null }
             StateLayer {
                 anchors.margins: 4 * root.k
                 radius: Theme.rounding.large
