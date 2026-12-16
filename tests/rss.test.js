@@ -64,3 +64,10 @@ test("rss widget type: interactive (a click opens an item), no feed until one is
     assert.equal(W.TYPES.rss.interactive, true);
     assert.equal(W.TYPES.rss.options.url, "");
 });
+
+test("titles: no tag start left behind (CodeQL js/incomplete-multi-character-sanitization), a lone < kept", () => {
+    const t = x => R.parse("<rss><channel><item><title>" + x + "</title></item></channel></rss>").items[0].title;
+    for (const x of ["x &lt;script", "&lt;scr&lt;script&gt;ipt&gt;y", "&lt;&lt;b&gt;script&gt;alert(1)", "a &lt;!-- c"]) assert.doesNotMatch(t(x), /<[a-z!/?]/i, x);
+    assert.equal(t("a &lt; b"), "a < b");
+    assert.equal(t("1 &lt;2"), "1 <2");
+});
