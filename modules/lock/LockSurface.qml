@@ -447,6 +447,7 @@ Item {
                             StyledText {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
+                                textFormat: Text.PlainText
                                 font.weight: Font.DemiBold
                                 text: nrow.full ? (nrow.modelData.title || nrow.modelData.app)
                                     : nrow.modelData.app ? nrow.modelData.app
@@ -459,6 +460,7 @@ Item {
                                 elide: Text.ElideRight
                                 maximumLineCount: 2
                                 wrapMode: Text.Wrap
+                                textFormat: Text.PlainText
                                 text: nrow.full ? [nrow.modelData.body, nrow.modelData.app + " · " + Qt.formatTime(new Date(nrow.modelData.time), "hh:mm")].filter(x => x).join("\n")
                                     : nrow.modelData.app ? I18n.tr("%1 thông báo mới").arg(nrow.modelData.count) + " · " + Qt.formatTime(new Date(nrow.modelData.time), "hh:mm")
                                     : Qt.formatTime(new Date(nrow.modelData.time), "hh:mm")

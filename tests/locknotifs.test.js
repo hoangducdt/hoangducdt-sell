@@ -52,3 +52,11 @@ test("layout: notifs is a lock-only widget with its options normalised", () => {
     assert.equal(w.opts.max, 8);
     assert.equal(w.opts.actions, true);
 });
+
+test("rows: nested / broken tags leave no markup behind (CodeQL js/incomplete-multi-character-sanitization)", () => {
+    const r = N.rows([{ id: 1, appName: "X", summary: "<<b>script>alert(1)<</b>/script>", body: "a <i>b</i> &amp; c", time: 1 }], 0, { content: "show" });
+    assert.ok(!/<\s*script/i.test(r.items[0].title), r.items[0].title);
+    assert.equal(r.items[0].body, "a b & c");
+    const e = N.rows([{ id: 2, appName: "X", summary: "&lt;script&gt;alert(1)&lt;/script&gt;", body: "", time: 1 }], 0, { content: "show" });
+    assert.ok(!/<\s*script/i.test(e.items[0].title), e.items[0].title);     // entities decoded before the tags go
+});
