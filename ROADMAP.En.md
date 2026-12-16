@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.125` Scrolling line-by-line lyrics on the bar
 - [ ] `6.126` Search fish/bash/zsh command history, Enter to copy
 - [ ] `6.127` System region & formats (locale: date/number/currency)
 - [ ] `6.128` Lock screen: grace period without password right after locking

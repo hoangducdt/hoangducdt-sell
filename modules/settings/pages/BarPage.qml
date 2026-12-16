@@ -164,6 +164,12 @@ ColumnLayout {
         ValueSlider { from: 80; to: 600; stepSize: 10; suffix: " px"; value: sc.get("media.maxWidth", 260); onMoved: v => sc.put("media.maxWidth", Math.round(v)) }
     }
     SettingRow {
+        enabled: sc.get("media.showTitle", true) && Config.get("media.lyrics", true); opacity: enabled ? 1 : 0.4
+        icon: "lyrics"; title: I18n.tr("Module nhạc: lời bài hát từng dòng")
+        description: I18n.tr("Khi đang phát, thay tên bài bằng dòng lời đang hát (lrclib.net, cần bật lời bài hát ở Media)")
+        StyledSwitch { checked: sc.get("media.lyrics", false); onToggled: sc.put("media.lyrics", checked) }
+    }
+    SettingRow {
         icon: "pause_circle"; title: I18n.tr("Module nhạc: ẩn khi tạm dừng")
         StyledSwitch { checked: sc.get("media.hideWhenIdle", false); onToggled: sc.put("media.hideWhenIdle", checked) }
     }

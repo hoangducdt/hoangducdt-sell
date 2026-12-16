@@ -233,6 +233,7 @@
 - [x] `6.124.1` 快速切换用户，电源菜单先锁屏，再打开 SDDM / LightDM / GDM 登录界面或切换到同一座席上其他用户的会话，`qs ipc call session switchUser`（2026-12-17，代码和测试，嵌套 niri，实际切换**未验证**） → `docs/6.124.1-switch-user.Zh.md`
 - [x] `6.124.2` 启动器中的会话运行器，输入“tắt máy”、“reboot”、“khoá”等即可直接找到对应操作，不可撤销的操作需按两次 Enter（2026-12-17，代码和测试，嵌套 niri） → `docs/6.124.2-session-runner.Zh.md`
 - [x] `6.124` 快速切换用户 + 会话运行器（2026-12-17，两个子任务） → `docs/6.124-switch-user-runner.Zh.md`
+- [x] `6.125` 状态栏音乐模块逐行显示歌词（`bar.media.lyrics`）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.125-bar-lyrics.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证
