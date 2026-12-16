@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.129` Folder View / biểu tượng trên màn hình nền (kéo thả tệp/app/liên kết)
+- [ ] `6.129` Folder View / biểu tượng trên màn hình nền (kéo thả tệp/app/liên kết) → `docs/6.129-folder-view.md`
 - [ ] `6.130` Cheatsheet có mục tự thêm (section/row tuỳ ý)
 - [ ] `6.131` Chia sẻ tệp LAN (tương thích LocalSend)
 - [ ] `6.132` Kiểu bar Notch / Dynamic Island
