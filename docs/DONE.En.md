@@ -152,6 +152,7 @@
 - [x] `6.73.4` Air quality widget (US / European AQI, PM2.5 / PM10, based on the city selected for weather) (2026-12-16, code + tests, nested niri with live data) → `docs/6.73.4-aqi-widget.En.md`
 - [x] `6.73.5` OpenStreetMap widget (custom coordinates or the city selected for weather, cached tiles, click to open openstreetmap.org) (2026-12-16, code + tests, nested niri with live tiles) → `docs/6.73.5-map-widget.En.md`
 - [x] `6.73` New desktop widgets: label, button, sticker, quote, uptime, RSS, AQI, map (2026-12-16, five subitems) → `docs/6.73-desk-widgets-more.En.md`
+- [x] `6.74` Pinned folders / files and command shortcut buttons under the dashboard’s Overview tab (2026-12-16; code + tests; nested niri) → `docs/6.74-dashboard-pins.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

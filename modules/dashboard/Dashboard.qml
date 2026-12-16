@@ -79,6 +79,8 @@ DrawerWindow {
 
                 // Overview
                 Overview { visible: win.tab === 0; Layout.fillWidth: true; active: win.open && win.tab === 0 }
+                // 6.74: pinned folders / files and command shortcuts
+                PinStrip { visible: win.tab === 0; Layout.fillWidth: true }
 
                 MediaTab { visible: win.tab === 1; Layout.fillWidth: true; active: win.open && win.tab === 1 }
                 PerfView { visible: win.tab === 2; Layout.fillWidth: true; active: win.open && win.tab === 2 }

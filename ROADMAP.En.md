@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.74` Pin folders/files + custom command shortcut buttons on the dashboard
 - [ ] `6.75` Weather: multiple cities, weather alerts, UV, multi-day forecast
 - [ ] `6.76` Global undo for deleting widgets/presets/clipboard/autostart/todo
 - [ ] `6.77` Send files/text/links from the shell to the phone

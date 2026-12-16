@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.74` Ghim thư mục/tệp + nút lối tắt lệnh tuỳ ý trên dashboard
 - [ ] `6.75` Thời tiết: nhiều thành phố, cảnh báo thời tiết, UV, dự báo nhiều ngày
 - [ ] `6.76` Hoàn tác toàn cục (undo) cho xoá widget/preset/clipboard/autostart/todo
 - [ ] `6.77` Gửi tệp/văn bản/link từ shell sang điện thoại
