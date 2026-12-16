@@ -198,6 +198,7 @@
 - [x] `6.102.1` Bluetooth: A2DP codec chip (SBC / AAC / LDAC / aptX) in the audio popup (2026-12-16, code + tests, not verified on a real device) → `docs/6.102.1-bluetooth-codec.En.md`
 - [x] `6.102.2` Bluetooth: Send a file to a paired device via OBEX from Settings and receive a notification with the result (2026-12-16, code + tests with mock gdbus, not verified on a real device) → `docs/6.102.2-bluetooth-send-file.En.md`
 - [x] `6.102` Bluetooth: A2DP codec selection and OBEX file transfer (2026-12-16, two subitems) → `docs/6.102-bluetooth-codec-obex.En.md`
+- [x] `6.103` Browser bookmarks in the launcher (`/bm`): Firefox, Zen, LibreWolf, Floorp, Chromium, Chrome, Brave, Vivaldi, Edge (2026-12-17, code and tests complete, tested in nested niri, real profiles not verified) → `docs/6.103-browser-bookmarks.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

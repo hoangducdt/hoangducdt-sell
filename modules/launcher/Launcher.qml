@@ -290,6 +290,16 @@ DrawerWindow {
                              : ScriptSearch.error ? I18n.tr("Lệnh lỗi: ") + ScriptSearch.error : I18n.tr("Không có kết quả"),
                       subtitle: sp.prefix + "  ·  " + sp.command, icon: done && ScriptSearch.error ? "error" : sp.icon, keep: true, run: () => {} }];
         }
+        if (mode === "bookmarks") {
+            // 6.103: browser bookmarks (services/Bookmarks.qml); Enter opens the link
+            if (!Bookmarks.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
+            if (!Bookmarks.items.length)
+                return [{ title: Bookmarks.noSqlite ? I18n.tr("Cần sqlite3 để đọc bookmark Firefox") : I18n.tr("Không thấy bookmark nào"),
+                          subtitle: "Firefox, Zen, LibreWolf, Chromium, Chrome, Brave, Vivaldi, Edge", icon: "bookmark_remove", keep: true, run: () => {} }];
+            return Fz.rank(term, Bookmarks.items, b => [b.title, b.url, b.folder], () => 0).slice(0, 100).map(b => ({
+                title: b.title, subtitle: b.url + "  ·  " + b.browser + (b.folder ? " › " + b.folder : ""), icon: "bookmark",
+                run: () => Bookmarks.open(b.url) }));
+        }
         if (mode === "port") {
             // 6.81: listening ports (services/ProcList.qml); Enter on one of the user's → "/kill :port"
             if (!ProcList.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
@@ -550,6 +560,7 @@ DrawerWindow {
         else if (mode === "files") RecentFiles.ensure();
         else if (mode === "agenda") Events.ensure();
         else if (mode === "kill" || mode === "port") ProcList.refresh();
+        else if (mode === "bookmarks") Bookmarks.ensure();
         else if (mode === "emoji") emojiGroup = Em.tabs(Emoji.recent)[0].id;
     }
     Binding { target: Clipboard; property: "viewing"; value: win.open && win.mode === "clipboard" }

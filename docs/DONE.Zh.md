@@ -198,6 +198,7 @@
 - [x] `6.102.1` 蓝牙：音频弹窗中的 A2DP 编解码器标签（SBC / AAC / LDAC / aptX）（2026-12-16，代码 + 测试，真机未验证） → `docs/6.102.1-bluetooth-codec.Zh.md`
 - [x] `6.102.2` 蓝牙：通过设置中的按钮经 OBEX 向已配对设备发送文件并通知发送结果（2026-12-16，代码 + 模拟 gdbus 测试，真机未验证） → `docs/6.102.2-bluetooth-send-file.Zh.md`
 - [x] `6.102` 蓝牙：选择 A2DP 编解码器与通过 OBEX 发送文件（2026-12-16，两个子条目） → `docs/6.102-bluetooth-codec-obex.Zh.md`
+- [x] `6.103` 启动器中的浏览器书签（`/bm`）：Firefox、Zen、LibreWolf、Floorp、Chromium、Chrome、Brave、Vivaldi、Edge（2026-12-17，已完成代码和测试，已在嵌套 niri 中测试，真实配置文件未验证） → `docs/6.103-browser-bookmarks.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证
