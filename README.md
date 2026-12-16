@@ -214,6 +214,7 @@ qs -c hoangducdt ipc call lock edit                        # chỉnh widget màn
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
 qs -c hoangducdt ipc call notifs activateLatest            # cũng: dismissLatest, copyCode (thông báo mới nhất)
+qs -c hoangducdt ipc call notifs action 2                  # nút thứ 2 của popup mới nhất (số hiện trên nút)
 qs -c hoangducdt ipc call media nextPlayer                 # cũng: prevPlayer, pinPlayer (trình phát nhạc)
 qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # JSON một đối số; danh sách cần dấu cách đầu (qs tách đối số bắt đầu bằng [)
 ```

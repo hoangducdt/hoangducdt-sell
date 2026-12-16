@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.67` Pick the Nth action by keyboard on a popup
 - [ ] `6.68` Printer management (CUPS): list, queue, cancel jobs, add printer, chip when printing
 - [ ] `6.69` Lock screen: input field effects (color change on wrong/Caps/fail-timeout), enter/exit animations, dynamic labels
 - [ ] `6.70` Per-day app usage time limits + blocking overlay

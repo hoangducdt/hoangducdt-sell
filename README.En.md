@@ -225,6 +225,7 @@ qs -c hoangducdt ipc call lock edit                        # edit the lock / log
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
 qs -c hoangducdt ipc call notifs activateLatest            # also: dismissLatest, copyCode (the newest notification)
+qs -c hoangducdt ipc call notifs action 2                  # the newest popup's 2nd button (the number shown on it)
 qs -c hoangducdt ipc call media nextPlayer                 # also: prevPlayer, pinPlayer (music players)
 qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # one argument; a list needs a leading space (qs splits an argument starting with [)
 ```

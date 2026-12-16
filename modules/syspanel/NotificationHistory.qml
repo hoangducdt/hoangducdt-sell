@@ -56,6 +56,16 @@ ColumnLayout {
     Timer { id: disarm; interval: 3000; onTriggered: histRoot.clearArmed = false }
     Shortcut { enabled: histRoot.keys; sequence: "Shift+Delete"; onActivated: { if (histRoot.clearArmed) { histRoot.clearArmed = false; Notifs.clear(); } else histRoot.clearArmed = true; } }
     Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequence: "C"; onActivated: Notifs.copyCode(histRoot.sel) }
+    // 6.67: 1–9 = the selected notification's Nth action button (while it is still showing)
+    Instantiator {
+        model: 9
+        delegate: Shortcut {
+            required property int index
+            enabled: histRoot.keys && histRoot.sel !== null
+            sequence: String(index + 1)
+            onActivated: Notifs.invokeAction(histRoot.sel, index + 1)
+        }
+    }
     Shortcut {
         enabled: histRoot.keys && histRoot.sel !== null; sequence: "Space"
         onActivated: { const g = histRoot.selGroup(); if (!g || g.items.length < 2) return; const e = Object.assign({}, histRoot.expanded); e[g.key] = !e[g.key]; histRoot.expanded = e; }
@@ -64,7 +74,7 @@ ColumnLayout {
         visible: histRoot.keys
         Layout.fillWidth: true
         text: histRoot.clearArmed ? I18n.tr("Nhấn Shift+Delete lần nữa để xoá hết")
-            : I18n.tr("↑ ↓ chọn · Enter mở · Delete xoá · C chép mã · Space mở nhóm")
+            : I18n.tr("↑ ↓ chọn · Enter mở · 1–9 nút · Delete xoá · C chép mã · Space mở nhóm")
         size: "small"
         color: histRoot.clearArmed ? Theme.colors.m3error : Theme.colors.m3outline
         elide: Text.ElideRight

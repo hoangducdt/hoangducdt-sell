@@ -116,6 +116,12 @@ Singleton {
         const w = app ? Niri.windows.find(x => String(x.app_id ?? "").toLowerCase() === app || String(x.app_id ?? "").toLowerCase().endsWith("." + app)) : null;
         if (w) Niri.focusWindow(w.id);
     }
+    // 6.67: the Nth action button of a notification still showing (1-based; lib/notifs.js actionAt)
+    function invokeAction(id: int, n: var): bool {
+        const a = Nf.actionAt(live(id)?.actions, n);
+        if (a) a.invoke();
+        return !!a;
+    }
     function copyCode(id: int): bool {
         const h = history.find(x => x.id === id);
         const code = h ? Nf.otpCode(h.summary, h.body) : "";
@@ -126,6 +132,7 @@ Singleton {
     readonly property var latestToast: toasts.length ? toasts[toasts.length - 1] : null
     function activateLatest(): void { if (latestToast) activate(latestToast.id); }
     function dismissLatest(): void { if (latestToast) latestToast.dismiss(); }
+    function actionLatest(n: var): bool { return latestToast ? invokeAction(latestToast.id, n) : false; }
     function copyLatestCode(): void {
         const n = latestToast ?? (history.length ? history[0] : null);
         if (n) copyCode(n.id);

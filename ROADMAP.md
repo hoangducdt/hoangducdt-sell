@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.67` Chọn action thứ N bằng bàn phím trên popup
 - [ ] `6.68` Quản lý máy in (CUPS): danh sách, hàng đợi, huỷ lệnh, thêm máy in, chip khi có việc in
 - [ ] `6.69` Màn khoá: hiệu ứng ô nhập (đổi màu khi sai/Caps/fail-timeout), animation vào/ra, nhãn động
 - [ ] `6.70` Giới hạn thời gian dùng app theo ngày + overlay chặn

@@ -305,3 +305,25 @@ test("bigPicture: large enough to show in the content (an avatar stays the icon)
   assert.equal(N.bigPicture(600, 40), false);
   assert.equal(N.bigPicture(0, 0), false);
 });
+
+// 6.67: the Nth action button (the default action is the card itself, not a button)
+test("actionAt picks the Nth button action, 1-based, skipping the default one", () => {
+    const acts = [{ identifier: "default", text: "" }, { identifier: "read", text: "Mark read" }, { identifier: "reply", text: "Reply" }];
+    assert.equal(N.actionAt(acts, 1).identifier, "read");
+    assert.equal(N.actionAt(acts, "2").identifier, "reply");
+    assert.equal(N.actionAt(acts, " 2 ").identifier, "reply");
+    assert.equal(N.actionAt(acts, 3), null);
+    assert.equal(N.actionAt(acts, 0), null);
+    assert.equal(N.actionAt(acts, -1), null);
+    assert.equal(N.actionAt(acts, "1.5"), null);
+    assert.equal(N.actionAt(acts, "x"), null);
+    assert.equal(N.actionAt(null, 1), null);
+    assert.equal(N.actionAt([null, { identifier: "a" }], 1).identifier, "a");
+    assert.equal(N.buttonActions(acts).length, 2);
+    // a QML list (Quickshell's Notification.actions) is array-like, not an Array: the buttons all vanished
+    const qmlList = { length: 3, 0: acts[0], 1: acts[1], 2: acts[2] };
+    assert.deepEqual(N.buttonActions(qmlList).map(a => a.identifier), ["read", "reply"]);
+    assert.equal(N.actionAt(qmlList, 2).identifier, "reply");
+    assert.deepEqual(N.buttonActions({}), []);
+    assert.deepEqual(N.buttonActions("ab"), []);
+});

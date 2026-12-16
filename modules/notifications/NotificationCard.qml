@@ -243,10 +243,11 @@ StyledRect {
             Repeater {
                 id: actionsRepeater
 
-                model: root.modelData.actions.filter(a => a.identifier !== "default")
+                model: Nf.buttonActions(root.modelData.actions)
 
                 StyledRect {
                     required property var modelData
+                    required property int index
                     Layout.fillWidth: true
                     implicitHeight: actionText.implicitHeight + Theme.padding.normal * 2
                     radius: Theme.rounding.full
@@ -255,7 +256,8 @@ StyledRect {
                     StyledText {
                         id: actionText
                         anchors.centerIn: parent
-                        text: parent.modelData.text
+                        // 6.67: numbered on the newest popup — IPC "notifs action <n>" (a niri key) picks it
+                        text: (Notifs.latestToast?.id === root.modelData.id ? (parent.index + 1) + " · " : "") + parent.modelData.text
                         color: Theme.colors.m3onSecondaryContainer
                     }
                     StateLayer {

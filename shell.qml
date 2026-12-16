@@ -272,6 +272,8 @@ ShellRoot {
         // the newest popup from the keyboard (5.82): its default action, close it, copy its one-time code
         function activateLatest(): void { Notifs.activateLatest(); }
         function dismissLatest(): void { Notifs.dismissLatest(); }
+        // 6.67: its Nth action button (1-based, the number shown on the popup's buttons)
+        function action(n: string): string { return Notifs.actionLatest(n) ? "ok" : "none"; }
         function copyCode(): void { Notifs.copyLatestCode(); }
     }
 

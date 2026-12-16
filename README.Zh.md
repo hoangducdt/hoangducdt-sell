@@ -199,6 +199,7 @@ qs -c hoangducdt ipc call lock edit                        # 编辑锁屏 / 登�
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
 qs -c hoangducdt ipc call notifs activateLatest            # 还有：dismissLatest、copyCode（最新一条通知）
+qs -c hoangducdt ipc call notifs action 2                  # 最新弹窗的第 2 个按钮（按钮上显示的编号）
 qs -c hoangducdt ipc call media nextPlayer                 # 还有：prevPlayer、pinPlayer（音乐播放器）
 qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # 一个参数；列表需前导空格（qs 会拆分以 [ 开头的参数）
 ```

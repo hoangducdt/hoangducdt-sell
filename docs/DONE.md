@@ -136,6 +136,7 @@
 - [x] `6.65` Đoạn văn mẫu (snippets): launcher `&`, IPC, chép vào clipboard với ngày giờ / clipboard (2026-12-16; mã + test; niri lồng) → `docs/6.65-snippets.md`
 - [x] `6.66` Bật/tắt và sắp xếp nguồn tìm kiếm (tiền tố) của launcher; phím tắt mở thẳng nguồn vẫn dùng được (2026-12-16; mã + test; niri lồng) → `docs/6.66-launcher-providers.md`
 - [x] `6.66.1` Nguồn tìm kiếm do plugin (script) thêm vào launcher: tiền tố → lệnh, mỗi dòng một kết quả, Enter chạy lệnh / chép; không đi theo preset (2026-12-16; mã + test; niri lồng) → `docs/6.66.1-script-providers.md`
+- [x] `6.67` Chọn action thứ N của thông báo bằng bàn phím: IPC `notifs action <n>` (popup mới nhất, nút đánh số), phím 1–9 trong lịch sử (2026-12-16; mã + test; niri lồng) → `docs/6.67-notif-action-n.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
