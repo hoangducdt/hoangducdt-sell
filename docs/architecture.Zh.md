@@ -30,7 +30,7 @@ mindmap
       ai · syspanel · colorpick · cheatsheet
     services/
       Niri · Audio · Network · VpnExtra – 按 VPN 的 DNS、代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
-      Equalizer · Cava · Weather · Feeds – 小部件 RSS · AirQuality – 空气质量 · SysInfo · Recorder – 录制、暂停、丢弃 + 持续录制
+      Equalizer · Cava · Weather · Feeds – 小部件 RSS · AirQuality – 空气质量 · MapTiles – OSM 地图瓦片缓存 · SysInfo · Recorder – 录制、暂停、丢弃 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · FileSearch – 启动器 @：plocate / fd · Places – 启动器中的文件夹、驱动器 · Drives · Hotspot · Events – .ics、提前提醒 + 会议链接 · Usage – 应用使用时长、每日限制 · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec · OnlineWalls – 网络壁纸：Bing、Wallhaven、Wikimedia

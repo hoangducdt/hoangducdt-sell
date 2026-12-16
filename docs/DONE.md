@@ -150,6 +150,8 @@
 - [x] `6.73.2` Widget trích dẫn (theo ngày / giờ, danh sách riêng) và thời gian chạy (uptime, giờ khởi động) (2026-12-16; mã + test; niri lồng) → `docs/6.73.2-quote-uptime.md`
 - [x] `6.73.3` Widget tin RSS / Atom (bấm mở link; tải khi widget chạy, 30 phút) (2026-12-16; mã + test; niri lồng, nguồn thật) → `docs/6.73.3-rss-widget.md`
 - [x] `6.73.4` Widget chất lượng không khí (US / European AQI, PM2.5 / PM10, theo thành phố thời tiết) (2026-12-16; mã + test; niri lồng, dữ liệu thật) → `docs/6.73.4-aqi-widget.md`
+- [x] `6.73.5` Widget bản đồ OpenStreetMap (toạ độ riêng hoặc thành phố thời tiết, ô cache, bấm mở openstreetmap.org) (2026-12-16; mã + test; niri lồng, ô thật) → `docs/6.73.5-map-widget.md`
+- [x] `6.73` Widget desktop mới: nhãn, nút, sticker, trích dẫn, uptime, RSS, AQI, bản đồ (2026-12-16; năm mục con) → `docs/6.73-desk-widgets-more.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

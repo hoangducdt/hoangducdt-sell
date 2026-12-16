@@ -30,7 +30,7 @@ mindmap
       ai · syspanel · colorpick · cheatsheet
     services/
       Niri · Audio · Network · VpnExtra – DNS, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Osk – on-screen keyboard via wtype · Hooks – user commands on events · Media · PwLists – PipeWire lists copied by handler — 4.17
-      Equalizer · Cava · Weather · Feeds – RSS for widgets · AirQuality – air quality · SysInfo · Recorder – recording, pause, discard + continuous capture
+      Equalizer · Cava · Weather · Feeds – RSS for widgets · AirQuality – air quality · MapTiles – cached OSM map tiles · SysInfo · Recorder – recording, pause, discard + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
       ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · FileSearch – launcher @: plocate / fd · Places – folders, drives in the launcher · Drives · Hotspot · Events – .ics, reminders + meeting link · Usage – app usage time, daily limits · LoginEnv – login shell environment for apps the shell launches – Apps.exec · OnlineWalls – wallpapers from the web: Bing, Wallhaven, Wikimedia
