@@ -295,6 +295,13 @@ ColumnLayout {
             description: [modelData.connected ? I18n.tr("Đã kết nối") : "", modelData.state === BluetoothDeviceState.Connecting ? I18n.tr("Đang kết nối…") : "",
                           modelData.batteryAvailable ? "Pin " + Math.round(modelData.battery * 100) + "%" : "",
                           modelData.trusted ? I18n.tr("Tin cậy") : ""].filter(x => x).join(" · ") || modelData.address
+            // 6.102.2: a file over OBEX Object Push (the device needs no audio / input connection for it)
+            IconButton {
+                icon: BtSend.sending === modelData.address ? "sync" : "upload_file"; padding: 4
+                tooltip: I18n.tr("Gửi tệp qua Bluetooth")
+                disabled: BtSend.busy
+                onClicked: BtSend.send(modelData.address, modelData.name || modelData.address)
+            }
             IconButton { icon: modelData.trusted ? "verified_user" : "shield"; toggled: modelData.trusted; padding: 4; onClicked: modelData.trusted = !modelData.trusted }
             IconButton { icon: "delete"; padding: 4; onClicked: { Sounds.play("disconnect"); modelData.forget(); } }
             Chip {

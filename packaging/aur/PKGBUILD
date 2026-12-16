@@ -30,6 +30,7 @@ depends=(
     'iw'
     'bluez'
     'bluez-utils'
+    'bluez-obex'
     'libsecret'
     'gnome-keyring'
     'brightnessctl'

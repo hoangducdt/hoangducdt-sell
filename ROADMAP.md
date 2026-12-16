@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.102` Bluetooth: chọn codec A2DP (AAC/LDAC/aptX) + gửi tệp OBEX
 - [ ] `6.103` Bookmarks trình duyệt (Firefox/Chromium) trong launcher
 - [ ] `6.104` Plugin SSH (từ `~/.ssh/config`/known_hosts), keys, chạy trong terminal
 - [ ] `6.105` Tìm tệp có xem trước (ảnh/văn bản/PDF), kéo-thả file ra app

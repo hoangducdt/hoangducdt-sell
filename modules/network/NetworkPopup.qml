@@ -75,6 +75,25 @@ DrawerWindow {
         profileProc.command = AD.setProfileArgv(selProfiles.card, name);
         profileProc.running = true;
     }
+    // 6.102.1: a Bluetooth card in A2DP: its codecs (SBC, AAC, LDAC, aptX… — what the device and PipeWire share)
+    property var codecs: ({ list: [], current: "" })
+    readonly property string codecCard: cardsWanted && AD.isBluez(selProfiles.card) && /^a2dp/.test(selProfiles.active) ? selProfiles.card : ""
+    onCodecCardChanged: readCodecs()
+    function readCodecs(): void {
+        codecs = { list: [], current: "" };
+        const a = AD.codecReadArgv(codecCard);
+        if (!a || codecProc.running) return;
+        codecProc.command = Proc.run(a);
+        codecProc.running = true;
+    }
+    function setCodec(name: string): void {
+        const a = AD.codecSetArgv(codecCard, name);
+        if (!a || codecSet.running || name === codecs.current) return;
+        codecSet.command = Proc.run(a);
+        codecSet.running = true;
+    }
+    Process { id: codecProc; stdout: StdioCollector { onStreamFinished: win.codecs = AD.parseCodecs(text) } }
+    Process { id: codecSet; onExited: win.readCodecs() }
     readonly property bool selIsApp: !!sel && Audio.appStreams.indexOf(sel) >= 0
     readonly property var selApp: selIsApp ? Audio.streamApp(sel) : null
     readonly property var devOrbit: devNodes.map(n => ({ key: n.name, node: n }))
@@ -594,7 +613,7 @@ DrawerWindow {
         // lines, a long name elided (full name as a tooltip)
         Flow {
             id: profRow
-            visible: win.audio && win.selProfiles.list.length > 0
+            visible: win.audio && (win.selProfiles.list.length > 0 || win.codecs.list.length > 0)
             height: visible ? implicitHeight : 0
             anchors.left: parent.left
             anchors.right: parent.right
@@ -612,6 +631,18 @@ DrawerWindow {
                     icon: /headset|hfp|hsp/i.test(modelData.name) ? "headset_mic" : /a2dp/i.test(modelData.name) ? "headphones" : ""
                     selected: modelData.name === win.selProfiles.active
                     onClicked: win.setProfile(modelData.name)
+                }
+            }
+            Repeater {
+                model: win.codecs.list
+                Chip {
+                    required property var modelData
+                    text: modelData.label
+                    icon: "graphic_eq"
+                    tooltip: I18n.tr("Codec Bluetooth")
+                    selected: modelData.name === win.codecs.current
+                    enabled: !codecSet.running
+                    onClicked: win.setCodec(modelData.name)
                 }
             }
         }
