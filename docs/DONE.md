@@ -184,6 +184,7 @@
 - [x] `6.90` Thông báo điện thoại (KDE Connect, gợi ý `x-kde-origin-name`): thông báo nổi ghi tên điện thoại + icon, lịch sử gom theo điện thoại; `dev-nested.sh --env` xuất bus D-Bus của niri lồng (2026-12-16; mã + test; niri lồng, chưa thử điện thoại thật) → `docs/6.90-phone-notifications.md`
 - [x] `6.91` Sao lưu / khôi phục cấu hình theo phiên bản (`configBackup.every` / `keep`; IPC `config backup | backups | restore`; Cài đặt → Chung) (2026-12-16; mã + test; niri lồng) → `docs/6.91-config-backup.md`
 - [x] `6.92` Chip số cửa sổ của workspace (`bar.workspaces.windowCount`: chấm số ở góc ô, "9+"; trừ kiểu Ứng dụng / Cột) (2026-12-16; mã + test; niri lồng) → `docs/6.92-ws-window-count.md`
+- [x] `6.93` Thanh trượt luôn hiện trên bar: mô-đun `slider-volume` / `-mic` / `-brightness` / `-kbd` (kéo, cuộn, bấm icon tắt tiếng), `bar.sliderLength` (2026-12-16; mã + test; niri lồng, chỉ âm lượng) → `docs/6.93-bar-sliders.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

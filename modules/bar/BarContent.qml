@@ -23,7 +23,9 @@ Item {
 
     readonly property var registry: ({
         actions: actionsC, workspaces: workspacesC, focus: focusC, taskbar: taskbarC, clock: clockC, visualiser: visualiserC, media: mediaC, tray: trayC,
-        network: networkC, bluetooth: bluetoothC, volume: volumeC, keyboard: keyboardC, record: recordC, weather: weatherC, sysmon: sysmonC, battery: batteryC, settings: settingsC, control: controlC, power: powerC, notifs: notifsC, trash: trashC, theme: themeC, osk: oskC
+        network: networkC, bluetooth: bluetoothC, volume: volumeC, keyboard: keyboardC, record: recordC, weather: weatherC, sysmon: sysmonC, battery: batteryC, settings: settingsC, control: controlC, power: powerC, notifs: notifsC, trash: trashC, theme: themeC, osk: oskC,
+        // 6.93: sliders always shown (one module per kind, its id handed over once loaded)
+        "slider-volume": sliderC, "slider-mic": sliderC, "slider-brightness": sliderC, "slider-kbd": sliderC
     })
 
     // Continuous background when pills are not separate (flat style)
@@ -137,7 +139,7 @@ Item {
                     Layout.alignment: Qt.AlignCenter
                     // custom-… : a user's command module (5.43); its id handed over once loaded
                     sourceComponent: root.registry[modelData] ?? (modelData.startsWith("custom-") ? customC : modelData.startsWith("drawer-") ? drawerC : null)
-                    onLoaded: if (modelData.startsWith("custom-") || modelData.startsWith("drawer-")) item.modId = modelData
+                    onLoaded: if (modelData.startsWith("custom-") || modelData.startsWith("drawer-") || modelData.startsWith("slider-")) item.modId = modelData
                     visible: want
                     BarActionArea { mod: parent.modelData; screenName: root.screenName }   // 6.57: the user's own click / scroll actions
                 }
@@ -220,6 +222,7 @@ Item {
     Component { id: notifsC; NotifBell {} }   // 6.20
     Component { id: trashC; TrashChip {} }    // 6.28
     Component { id: customC; CustomModule {} }
+    Component { id: sliderC; BarSlider {} }   // 6.93
 
     // 6.42: a drawer — other modules behind a button (barDrawers, lib/bardrawer.js): click (or hover,
     // when set) to open; it starts open unless told otherwise. The open state lives for this bar only.
@@ -260,7 +263,7 @@ Item {
                     readonly property bool want: status === Loader.Ready && (item?.shown ?? true)
                     Layout.alignment: Qt.AlignCenter
                     sourceComponent: root.registry[modelData] ?? (modelData.startsWith("custom-") ? customC : null)
-                    onLoaded: if (modelData.startsWith("custom-")) item.modId = modelData
+                    onLoaded: if (modelData.startsWith("custom-") || modelData.startsWith("slider-")) item.modId = modelData
                     visible: want
                     BarActionArea { mod: parent.modelData; screenName: root.screenName }   // 6.57: the user's own click / scroll actions
                 }

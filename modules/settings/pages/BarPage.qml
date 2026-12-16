@@ -22,7 +22,7 @@ ColumnLayout {
     id: page
 
     // (the battery module only where there is a laptop battery)
-    readonly property var available: ["actions", "workspaces", "focus", "taskbar", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon", "notifs", "trash", "theme", "osk"]
+    readonly property var available: ["actions", "workspaces", "focus", "taskbar", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "record", "weather", "sysmon", "notifs", "trash", "theme", "osk", "slider-volume", "slider-mic", "slider-brightness", "slider-kbd"]
         .concat(Battery.present ? ["battery"] : []).concat(["control", "settings", "power"]).concat(page.custom.map(m => m.id))
         .filter(m => page.inDrawers.indexOf(m) < 0).concat(page.drawers.map(d => d.id))
     // 6.42: drawers (lib/bardrawer.js) — placed on the bar like a module, their modules chosen below
@@ -45,7 +45,8 @@ ColumnLayout {
     }
     readonly property var names: page.drawers.reduce((o, d) => { o[d.id] = I18n.tr("Ngăn kéo") + " " + d.id.slice(7) + " · " + d.modules.length; return o; },
         page.custom.reduce((o, m) => { o[m.id] = (m.label || I18n.tr("Lệnh")) + " · " + m.icon; return o; }, Object.assign({}, page.baseNames)))
-    readonly property var baseNames: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), taskbar: I18n.tr("Thanh tác vụ"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng / đang in"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn"), notifs: I18n.tr("Chuông thông báo"), trash: I18n.tr("Thùng rác"), theme: I18n.tr("Đổi giao diện nhanh"), osk: I18n.tr("Bàn phím ảo") })
+    readonly property var baseNames: ({ actions: I18n.tr("Nút nhanh"), workspaces: "Workspaces", focus: I18n.tr("Cửa sổ đang mở"), taskbar: I18n.tr("Thanh tác vụ"), clock: I18n.tr("Đồng hồ"), visualiser: I18n.tr("Sóng nhạc"), settings: "Settings", control: I18n.tr("Trung tâm điều khiển"), keyboard: I18n.tr("Kiểu bàn phím"), record: I18n.tr("Đang quay / mic, camera / giữ màn hình sáng / đang in"), weather: I18n.tr("Thời tiết"), sysmon: I18n.tr("Tài nguyên"), battery: I18n.tr("Pin (laptop)"), media: "Media", tray: I18n.tr("Khay hệ thống"), network: I18n.tr("Mạng"), bluetooth: "Bluetooth", volume: I18n.tr("Âm lượng"), power: I18n.tr("Nút nguồn"), notifs: I18n.tr("Chuông thông báo"), trash: I18n.tr("Thùng rác"), theme: I18n.tr("Đổi giao diện nhanh"), osk: I18n.tr("Bàn phím ảo"),
+        "slider-volume": I18n.tr("Thanh trượt âm lượng"), "slider-mic": I18n.tr("Thanh trượt micro"), "slider-brightness": I18n.tr("Thanh trượt độ sáng"), "slider-kbd": I18n.tr("Thanh trượt đèn bàn phím") })
     readonly property var groups: sc.get("modules", ({}))
 
     function setGroup(side: string, list: var): void {
@@ -263,6 +264,12 @@ ColumnLayout {
         icon: "filter_9_plus"; title: I18n.tr("Số cửa sổ trên mỗi workspace")
         description: I18n.tr("Chấm số nhỏ ở góc ô; kiểu Ứng dụng và Cột đã hiện cửa sổ nên không có")
         StyledSwitch { checked: sc.get("workspaces.windowCount", false); onToggled: sc.put("workspaces.windowCount", checked) }
+    }
+    // 6.93: the bar's sliders (slider-volume / -mic / -brightness / -kbd modules above)
+    SettingRow {
+        icon: "linear_scale"; title: I18n.tr("Độ dài thanh trượt trên bar")
+        description: I18n.tr("Cho các mô-đun Thanh trượt âm lượng / micro / độ sáng / đèn bàn phím")
+        ValueSlider { from: 40; to: 240; stepSize: 10; suffix: " px"; value: Config.get("bar.sliderLength", 90); onMoved: v => Config.set("bar.sliderLength", Math.round(v)) }
     }
     StyledText { text: I18n.tr("Kiểu đồng hồ"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     TilePicker {
