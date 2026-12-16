@@ -200,6 +200,7 @@
 - [x] `6.102` Bluetooth: A2DP codec selection and OBEX file transfer (2026-12-16, two subitems) → `docs/6.102-bluetooth-codec-obex.En.md`
 - [x] `6.103` Browser bookmarks in the launcher (`/bm`): Firefox, Zen, LibreWolf, Floorp, Chromium, Chrome, Brave, Vivaldi, Edge (2026-12-17, code and tests complete, tested in nested niri, real profiles not verified) → `docs/6.103-browser-bookmarks.En.md`
 - [x] `6.104` SSH in the launcher (`/ssh`) — list hosts from `~/.ssh/config` (including `Include` files) and known_hosts, run SSH in a terminal, and copy public keys (2026-12-17, code and tests complete, tested in nested niri, connections to real hosts not verified) → `docs/6.104-ssh.En.md`
+- [x] `6.105.1` File preview in the launcher’s `@` / `*` modes — images, the first page of a PDF, and the first few lines of text (2026-12-17, code and tests complete, tested in nested niri) → `docs/6.105.1-file-preview.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

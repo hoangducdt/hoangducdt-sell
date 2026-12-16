@@ -34,7 +34,7 @@
 
 ## 4. Features
 
-- [ ] `6.105` File search with preview (image/text/PDF), drag-and-drop files to apps
+- [ ] `6.105` File search with preview (image/text/PDF), drag-and-drop files to apps → `docs/6.105-file-preview-drag.En.md`
 - [ ] `6.106` Emacs-style editing keys in input fields (Ctrl+A/E/W/U/K)
 - [ ] `6.107` Notifications on the lock screen (show/hide content, buttons on lock)
 - [ ] `6.108` Firmware updates (fwupd)

@@ -200,6 +200,7 @@
 - [x] `6.102` Bluetooth: chọn codec A2DP + gửi tệp OBEX (2026-12-16; hai mục con) → `docs/6.102-bluetooth-codec-obex.md`
 - [x] `6.103` Bookmark trình duyệt trong launcher (`/bm`): Firefox, Zen, LibreWolf, Floorp, Chromium, Chrome, Brave, Vivaldi, Edge (2026-12-17; mã + test; niri lồng, chưa thử hồ sơ thật) → `docs/6.103-browser-bookmarks.md`
 - [x] `6.104` SSH trong launcher (`/ssh`): máy từ `~/.ssh/config` (+ `Include`) và known_hosts, chạy trong terminal, chép khoá công khai (2026-12-17; mã + test; niri lồng, chưa thử máy thật) → `docs/6.104-ssh.md`
+- [x] `6.105.1` Xem trước tệp ở `@` / `*` trong launcher: ảnh, trang đầu PDF, vài dòng đầu văn bản (2026-12-17; mã + test; niri lồng) → `docs/6.105.1-file-preview.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

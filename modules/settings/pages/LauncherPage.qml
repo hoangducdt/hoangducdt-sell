@@ -49,6 +49,11 @@ ColumnLayout {
         CfgSwitch { key: "launcher.focusRunning"; def: true }
     }
     SettingRow {
+        icon: "preview"; title: I18n.tr("Xem trước tệp")
+        description: I18n.tr("Ảnh, trang đầu PDF hoặc vài dòng đầu của tệp đang chọn ở @ (tìm tệp) và * (tệp gần đây)")
+        CfgSwitch { key: "launcher.filePreview"; def: true }
+    }
+    SettingRow {
         icon: "tab"; title: I18n.tr("Mở ở tab"); description: I18n.tr("Tab hiện khi ô tìm kiếm trống (Tab / Shift+Tab để chuyển)")
         Segmented {
             options: [{ value: "all", label: I18n.tr("Tất cả") }, { value: "recent", label: I18n.tr("Gần đây") }, { value: "pinned", label: I18n.tr("Đã ghim") }, { value: "categories", label: I18n.tr("Danh mục") }]

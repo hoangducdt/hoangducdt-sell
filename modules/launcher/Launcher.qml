@@ -12,6 +12,7 @@ import "../../lib/styles.js" as Styles
 import "../../lib/processes.js" as Ps
 import "../../lib/launcher.js" as L
 import "../../lib/ssh.js" as SshL
+import "../../lib/storage.js" as Sto
 import "../../lib/emoji.js" as Em
 import "../../lib/wallpaper.js" as W
 import "../../lib/recentfiles.js" as Rf
@@ -452,6 +453,11 @@ DrawerWindow {
         });
     }
     // 6.51.1: the selected clipboard text in full (a history entry is decoded; a pin has it), and
+    // 6.105.1: the file selected in "@" / "*" previewed under the list (services/FilePreview.qml)
+    readonly property bool previewOn: Config.get("launcher.filePreview", true) === true
+    readonly property string selFile: previewOn && open && (mode === "find" || mode === "files") ? (results[sel]?.folder ?? "") : ""
+    onSelFileChanged: FilePreview.show(selFile)
+    readonly property bool showPreview: selFile !== "" && FilePreview.path === selFile && FilePreview.info.state !== "missing"
     // code in it shown highlighted under the list (lib/highlight.js)
     property var decoded: ({ line: "", text: "" })
     readonly property var selRow: mode === "clipboard" ? (results[sel] ?? null) : null
@@ -595,6 +601,10 @@ DrawerWindow {
         } else if (sel >= results.length) {
             sel = Math.max(0, results.length - 1);
         }
+        // the keyed model replacing the selected row (e.g. "Searching…" → the results) sets the view's
+        // currentIndex to -1 while sel stays 0, so the binding never runs again: bind it once more
+        if (list.currentIndex !== sel) list.currentIndex = Qt.binding(() => win.sel);
+        if (grid.currentIndex !== sel) grid.currentIndex = Qt.binding(() => win.sel);
     })
 
     layerNamespace: "sell-launcher"
@@ -764,6 +774,69 @@ DrawerWindow {
                 delegate: ResultItem {
                     onActivated: i => { win.sel = i; win.activate(i); }
                     onMenuRequested: i => win.openMenu(i)
+                }
+            }
+
+            // 6.105.1: preview of the selected file: image / first PDF page beside its size and date, or text lines
+            StyledRect {
+                id: pvCard
+                Layout.fillWidth: true
+                visible: win.showPreview
+                implicitHeight: 190
+                radius: Theme.rounding.normal
+                color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                readonly property var pv: FilePreview.info
+                readonly property string pic: pv.state === "png" ? pv.png : pv.state === "image" ? FilePreview.path : ""
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: Theme.padding.normal
+                    spacing: Theme.spacing.normal
+                    Image {
+                        Layout.preferredWidth: 220
+                        Layout.fillHeight: true
+                        visible: pvCard.pic !== ""
+                        source: pvCard.pic ? "file://" + pvCard.pic : ""
+                        fillMode: Image.PreserveAspectFit
+                        sourceSize: Qt.size(440, 340)
+                        asynchronous: true
+                        cache: false
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 2
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideMiddle
+                            text: FilePreview.path.split("/").pop()
+                            font.weight: Font.DemiBold
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            size: "small"
+                            color: Theme.colors.m3onSurfaceVariant
+                            text: Sto.human(pvCard.pv.size) + "  ·  " + Qt.formatDateTime(new Date(pvCard.pv.mtime), "dd/MM/yyyy hh:mm")
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            wrapMode: Text.NoWrap
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                            color: pvCard.pv.state === "text" ? Theme.colors.m3onSurface : Theme.colors.m3onSurfaceVariant
+                            font.family: Theme.monoFamily
+                            font.pixelSize: Theme.fontSize.small
+                            text: {
+                                const st = pvCard.pv.state;
+                                return st === "text" ? pvCard.pv.text
+                                     : st === "binary" ? I18n.tr("Tệp nhị phân — không xem trước được")
+                                     : st === "nopdftoppm" ? I18n.tr("Cần poppler (pdftoppm) để xem trang đầu PDF")
+                                     : st === "fail" ? I18n.tr("Không đọc được trang đầu của PDF") : "";
+                            }
+                        }
+                    }
                 }
             }
 
