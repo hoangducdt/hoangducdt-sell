@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.57.1` A command run when a bar module updates
 - [ ] `6.58` Rename workspaces from the bar
 - [ ] `6.59` Album art / image in notification content
 - [ ] `6.60` App icon/text in workspace cells

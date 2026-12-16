@@ -122,6 +122,7 @@
 - [x] `6.55.1` Per-app audio output (2026-12-16; code + tests; real pactl data) → `docs/6.55.1-per-app-output.En.md`
 - [x] `6.56` Shell event hooks running commands (startup, wallpaper change, lock, battery, Wi-Fi…) with environment variables (2026-12-16; code + tests; nested niri; AutoRotate start fixed too) → `docs/6.56-event-hooks.En.md`
 - [x] `6.57` Configurable mouse/scroll/event actions for every module (left/right/middle click, scroll, on update) (2026-12-16; code + tests; nested niri; on update → 6.57.1) → `docs/6.57-bar-actions.En.md`
+- [x] `6.57.1` A command run when a bar module updates (2026-12-16; code + tests; nested niri) → `docs/6.57.1-module-on-update.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 

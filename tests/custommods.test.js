@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const C = require("../lib/custommods.js");
+const CM = C;
 
 test("normalize: ids kept / made unique and safe, intervals 0 or 5 s – 1 day, junk dropped", () => {
     const l = C.normalize([
@@ -35,4 +36,21 @@ test("outputText: the first non-empty line, control characters out, cut to `max`
 test("runArgv: the command through sh, ended after `secs` (killed 2 s later) — never two piling up", () => {
     assert.deepEqual(C.runArgv("echo hi", 10), ["timeout", "-k", "2", "10", "sh", "-c", "echo hi"]);
     assert.deepEqual(C.runArgv("tail -f x", 0), ["sh", "-c", "tail -f x"], "stream: no time limit");
+});
+
+// 6.57.1: a command run when the text shown changes (SELL_TEXT, SELL_PERCENTAGE)
+test("normalize keeps onUpdate (string, ≤ 2000)", () => {
+    const [m] = CM.normalize([{ command: "date", onUpdate: "notify-send x" }]);
+    assert.equal(m.onUpdate, "notify-send x");
+    assert.equal(CM.normalize([{ command: "date", onUpdate: 4 }])[0].onUpdate, "");
+});
+test("updateSpec: only on a real change of text, never for the first output", () => {
+    const mod = { onUpdate: "echo $SELL_TEXT" };
+    const r = { text: "42", percentage: 42 };
+    assert.equal(CM.updateSpec(mod, null, r), null, "first output");
+    assert.equal(CM.updateSpec(mod, "42", r), null, "same text");
+    assert.deepEqual(CM.updateSpec(mod, "41", r), { command: ["sh", "-c", "echo $SELL_TEXT"], environment: { SELL_TEXT: "42", SELL_PERCENTAGE: "42" } });
+    assert.deepEqual(CM.updateSpec(mod, "41", { text: "x", percentage: -1 }).environment, { SELL_TEXT: "x", SELL_PERCENTAGE: "" });
+    assert.equal(CM.updateSpec({ onUpdate: " " }, "a", r), null);
+    assert.equal(CM.updateSpec(null, "a", r), null);
 });

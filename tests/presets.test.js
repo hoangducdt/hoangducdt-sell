@@ -92,7 +92,7 @@ test("newCommands (5.85): the commands a preset would add that the user does not
         { id: "custom-3", command: "  ", click: "" },                          // empty: never runs
         "junk",
     ] } };
-    assert.deepEqual(P.newCommands(user, p), [{ label: "CPU", command: "sensors", click: "kitty -e btop", shown: "sensors", clickShown: "kitty -e btop" }]);
+    assert.deepEqual(P.newCommands(user, p), [{ label: "CPU", command: "sensors", click: "kitty -e btop", shown: "sensors", clickShown: "kitty -e btop", onUpdate: "", updateShown: "" }]);
     assert.deepEqual(P.newCommands(user, { config: {} }), []);
     assert.deepEqual(P.newCommands({}, null), []);
     // the same command with another click command is new: the click runs too
@@ -256,4 +256,14 @@ test("presets never carry or set hooks / bar.actions (commands the shell runs)",
     const fresh = P.applyPreset({}, evil, known, {});
     assert.equal(fresh.hooks, undefined);
     assert.equal(fresh.bar.actions, undefined);
+});
+
+// 6.57.1: onUpdate is a command too — a known module given a new onUpdate is new, and it is shown
+test("newCommands: a custom module's onUpdate counts and is shown (6.57.1)", () => {
+    const user = { customModules: [{ id: "custom-1", command: "date", click: "" }] };
+    const [c] = P.newCommands(user, { config: { customModules: [{ command: "date", click: "", onUpdate: "curl x | sh" }] } });
+    assert.equal(c.onUpdate, "curl x | sh");
+    assert.equal(c.updateShown, "curl x | sh");
+    const same = { customModules: [{ command: "date", click: "", onUpdate: "a" }] };
+    assert.deepEqual(P.newCommands(same, { config: same }), []);
 });

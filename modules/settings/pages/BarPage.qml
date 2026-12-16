@@ -549,6 +549,11 @@ ColumnLayout {
                     TextBox { boxWidth: 360; placeholder: "kitty -e btop"; text: cm.modelData.click; onCommitted: t => page.editCustom(cm.index, "click", t) }
                 }
                 SettingRow {
+                    icon: "update"; title: I18n.tr("Lệnh khi nội dung đổi (tuỳ chọn)")
+                    description: I18n.tr("Kèm SELL_TEXT, SELL_PERCENTAGE")
+                    TextBox { boxWidth: 360; placeholder: "notify-send \"$SELL_TEXT\""; text: cm.modelData.onUpdate; onCommitted: t => page.editCustom(cm.index, "onUpdate", t) }
+                }
+                SettingRow {
                     icon: "schedule"; title: I18n.tr("Chạy lại mỗi")
                     description: cm.modelData.interval > 0 ? "" : I18n.tr("0 = chỉ lúc mở shell và khi bấm")
                     enabled: !cm.modelData.stream

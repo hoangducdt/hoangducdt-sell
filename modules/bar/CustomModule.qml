@@ -22,6 +22,14 @@ BarChip {
     text: (mod?.label ? mod.label + (out ? " " : "") : "") + out
     active: res.urgent
     property var res: CM.parseOutput("", 60)
+    // 6.57.1: a new output → mod.onUpdate when the text changed (null: nothing shown yet)
+    property var shownText: null
+    function show(r: var): void {
+        const spec = CM.updateSpec(chip.mod, chip.shownText, r);
+        chip.shownText = r.text;
+        chip.res = r;
+        if (spec) Quickshell.execDetached(spec);
+    }
     readonly property string out: res.text
     // 6.43.1: the last percentages printed, for the graph (mod.graph)
     property var hist: []
@@ -66,6 +74,7 @@ BarChip {
     onKeyChanged: {
         hist = [];
         res = CM.parseOutput("", 60);
+        shownText = null;
         if (streamer.running) streamer.signal(15);          // (its exit starts the new one 10 s later)
         else if (mod?.stream) Qt.callLater(() => { if (chip.mod?.stream && !streamer.running) streamer.running = true; });
         if (mod && !mod.stream) Qt.callLater(refresh);
@@ -73,7 +82,7 @@ BarChip {
 
     Process {
         id: runner
-        stdout: StdioCollector { onStreamFinished: chip.res = CM.parseOutput(text, 60) }
+        stdout: StdioCollector { onStreamFinished: chip.show(CM.parseOutput(text, 60)) }
     }
     Timer {
         running: !!chip.mod && !chip.mod.stream && chip.mod.interval > 0
@@ -85,7 +94,7 @@ BarChip {
     Process {
         id: streamer
         command: chip.mod ? Proc.guarded(CM.runArgv(chip.mod.command, 0)) : []
-        stdout: SplitParser { onRead: line => { const r = CM.parseOutput(line, 60); if (r.text || r.icon || r.percentage >= 0) chip.res = r; } }
+        stdout: SplitParser { onRead: line => { const r = CM.parseOutput(line, 60); if (r.text || r.icon || r.percentage >= 0) chip.show(r); } }
         onExited: if (chip.mod?.stream) streamRetry.restart()
     }
     Timer { id: streamRetry; interval: 10000; onTriggered: if (chip.mod?.stream && !streamer.running) streamer.running = true }
