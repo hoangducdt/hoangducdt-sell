@@ -17,7 +17,7 @@ import "../../lib/qstiles.js" as Qs
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 DrawerWindow {
     id: win
-    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote })
+    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation })
     // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
@@ -304,6 +304,17 @@ DrawerWindow {
                                     : RemoteDesktop.running ? "VNC " + RemoteDesktop.where : I18n.tr("Tắt")
                             checked: RemoteDesktop.running
                             onToggled: RemoteDesktop.toggle()
+                        }
+                    }
+                    Component {
+                        id: tile_rotation
+                        QuickToggle {
+                            avail: AutoRotate.available
+                            icon: AutoRotate.locked ? "screen_lock_rotation" : "screen_rotation"
+                            label: I18n.tr("Khoá xoay")
+                            sublabel: AutoRotate.locked ? I18n.tr("Giữ hướng hiện tại") : I18n.tr("Tự xoay theo cảm biến")
+                            checked: AutoRotate.locked
+                            onToggled: AutoRotate.toggleLock()
                         }
                     }
                     Component {

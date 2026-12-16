@@ -89,7 +89,13 @@ if [ "${1:-}" = --inside ]; then    # (started by the headless niri)
 fi
 
 for c in qs niri cage dbus-run-session notify-send; do command -v "$c" >/dev/null || { echo "smoke-tour: missing $c" >&2; exit 2; }; done
-t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
+# gvfsd-fuse (started on the private bus) mounts $t/run/gvfs and may still hold it when the tour ends:
+# unmount it lazily, then remove (once more after a second if it was busy)
+cleanup() {
+    fusermount3 -uz "$t/run/gvfs" 2>/dev/null || fusermount -uz "$t/run/gvfs" 2>/dev/null
+    rm -rf "$t" 2>/dev/null || { sleep 1; rm -rf "$t"; }
+}
+t="$(mktemp -d)"; trap cleanup EXIT
 mkdir -p "$t"/{bin,cfg,data,state,cache,run}; chmod 700 "$t/run"
 for c in systemctl loginctl systemd-inhibit pkexec sudo ddcutil brightnessctl; do printf '#!/bin/sh\nexit 1\n' > "$t/bin/$c"; chmod +x "$t/bin/$c"; done
 # (a recorder that only waits: the chip on the bar, pause, discard)

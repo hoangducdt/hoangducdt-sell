@@ -113,6 +113,7 @@
 - [x] `6.51.1` 剪贴板：带语法高亮的代码预览（解码所选条目） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.51.1-clipboard-code-preview.Zh.md`
 - [x] `6.52` Quick Settings：开关磁贴、可排序、添加磁贴（旋转锁定、定位、远程桌面） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行；旋转锁定、远程桌面 → 6.52.1) → `docs/6.52-quick-settings-tiles.Zh.md`
 - [x] `6.52.1` Quick Settings：旋转锁定、远程桌面磁贴 (2026-12-16; 代码 + 测试；已在嵌套 niri 中用假 wayvnc 实际运行；自动旋转 + 旋转锁定 → 6.52.2) → `docs/6.52.1-remote-desktop-tile.Zh.md`
+- [x] `6.52.2` 根据传感器自动旋转屏幕（iio-sensor-proxy）+ 旋转锁定磁贴 (2026-12-16; 代码 + 测试；已在嵌套 niri 中用假 monitor-sensor 实际运行) → `docs/6.52.2-auto-rotate.Zh.md`
 
 ## 5. 优化与发布前验证
 

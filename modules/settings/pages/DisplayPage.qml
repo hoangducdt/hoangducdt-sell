@@ -280,6 +280,15 @@ ColumnLayout {
         }
     }
 
+    // 6.52.2: auto-rotation (only with an accelerometer — iio-sensor-proxy)
+    SettingRow {
+        visible: AutoRotate.available
+        icon: "screen_rotation"
+        title: I18n.tr("Tự xoay màn hình")
+        description: I18n.tr("Xoay màn tích hợp theo cảm biến gia tốc. Ô Khoá xoay trong bảng hệ thống giữ hướng hiện tại.")
+        StyledSwitch { checked: !AutoRotate.locked; onToggled: AutoRotate.toggleLock() }
+    }
+
     SectionTitle { text: "Ánh sáng đêm" }
     SettingRow {
         icon: "nightlight"; title: I18n.tr("Bật")

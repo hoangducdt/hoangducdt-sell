@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.52.2` Tự xoay màn hình theo cảm biến (iio-sensor-proxy) + ô khoá xoay
 - [ ] `6.53` Trình chỉnh phím tắt niri trong GUI có phát hiện xung đột
 - [ ] `6.54` Bàn phím ảo (OSK) trong phiên, chip bật/tắt
 - [ ] `6.55` Chọn cổng (port) âm thanh loa/tai nghe + đầu ra riêng từng app
