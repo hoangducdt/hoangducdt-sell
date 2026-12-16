@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.107` Thông báo trên màn khoá (hiện/ẩn nội dung, nút trên lock)
 - [ ] `6.108` Cập nhật firmware (fwupd)
 - [ ] `6.109` Lối tắt nhanh trên desktop (ô app/URL/lệnh)
 - [ ] `6.110` Tmux/zellij: liệt kê, nối vào, đổi tên, xoá phiên

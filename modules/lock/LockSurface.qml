@@ -12,6 +12,7 @@ import "../../lib/niri.js" as N
 import "../../lib/wallpaper.js" as W
 import "../../lib/lock.js" as LK
 import "../../sddm/hoangducdt/layout.js" as LL
+import "../../lib/locknotifs.js" as LN
 import "../widgets"
 
 // One screen of the lock screen: Settings → Login's background and widgets (the same layout the
@@ -166,7 +167,7 @@ Item {
             onWidthChanged: root.geomRev++
             onHeightChanged: root.geomRev++
             onScaleChanged: root.geomRev++
-            sourceComponent: desk ? deskC : (({ date: dateC, card: cardC, buttons: buttonsC })[wd.type] ?? null)
+            sourceComponent: desk ? deskC : (({ date: dateC, card: cardC, buttons: buttonsC, notifs: notifsC })[wd.type] ?? null)
             property var w: wd
             property var o: wd.opts ?? ({})
         }
@@ -394,6 +395,108 @@ Item {
                         onClicked: if (!root.preview) Session.run(parent.modelData.id)
                     }
                     StyledText { visible: parent.parent.o.labels === true; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.label; color: Theme.colors.m3onSurface }
+                }
+            }
+        }
+    }
+
+    // 6.107: notifications since the lock (lib/locknotifs.js): content, app names only or a count, by the
+    // widget's option; dismiss one / all; the apps' own action buttons only when turned on. Settings' editor
+    // (not interactive): a sample row so the box can be placed.
+    Component {
+        id: notifsC
+        StyledRect {
+            id: nw
+            readonly property var o: parent ? parent.o : ({})
+            readonly property var r: LN.rows(Notifs.history, ShellState.lockedAt, o)
+            readonly property var items: root.interactive ? r.items
+                : [{ ids: [], app: I18n.tr("Thông báo"), icon: "", entry: "", title: "", body: "", count: 2, time: Date.now() }]
+            visible: items.length > 0
+            width: o.width ?? 380
+            height: ncol.implicitHeight + Theme.padding.normal * 2
+            radius: Theme.rounding.large
+            color: Qt.alpha(Theme.colors.m3surfaceContainer, 0.82)
+            border.width: 1
+            border.color: Qt.alpha(Theme.colors.m3outline, 0.35)
+            ColumnLayout {
+                id: ncol
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                anchors.margins: Theme.padding.normal
+                spacing: Theme.spacing.small
+                Repeater {
+                    model: nw.items
+                    RowLayout {
+                        id: nrow
+                        required property var modelData
+                        readonly property bool full: (nw.o.content ?? "app") === "show"
+                        readonly property var acts: full && nw.o.actions === true && root.interactive
+                            ? (Notifs.live(modelData.ids[0])?.actions ?? []).filter(a => a.identifier !== "default").slice(0, 3) : []
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.normal
+                        readonly property string iconSrc: (nw.o.content ?? "app") === "count" ? "" : Notifs.iconOf("", modelData.icon, modelData.entry)
+                        IconImage {
+                            implicitSize: 28
+                            Layout.alignment: Qt.AlignTop
+                            visible: nrow.iconSrc !== ""
+                            source: nrow.iconSrc
+                        }
+                        MaterialIcon { visible: nrow.iconSrc === ""; icon: "notifications_active"; color: Theme.colors.m3primary; Layout.alignment: Qt.AlignTop }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                font.weight: Font.DemiBold
+                                text: nrow.full ? (nrow.modelData.title || nrow.modelData.app)
+                                    : nrow.modelData.app ? nrow.modelData.app
+                                    : I18n.tr("%1 thông báo mới").arg(nrow.modelData.count)
+                            }
+                            StyledText {
+                                Layout.fillWidth: true
+                                size: "small"
+                                color: Theme.colors.m3onSurfaceVariant
+                                elide: Text.ElideRight
+                                maximumLineCount: 2
+                                wrapMode: Text.Wrap
+                                text: nrow.full ? [nrow.modelData.body, nrow.modelData.app + " · " + Qt.formatTime(new Date(nrow.modelData.time), "hh:mm")].filter(x => x).join("\n")
+                                    : nrow.modelData.app ? I18n.tr("%1 thông báo mới").arg(nrow.modelData.count) + " · " + Qt.formatTime(new Date(nrow.modelData.time), "hh:mm")
+                                    : Qt.formatTime(new Date(nrow.modelData.time), "hh:mm")
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                visible: nrow.acts.length > 0
+                                spacing: 4
+                                Repeater {
+                                    model: nrow.acts
+                                    Chip { required property var modelData; text: modelData.text; onClicked: { modelData.invoke(); Notifs.dismissIds(nrow.modelData.ids); } }
+                                }
+                            }
+                        }
+                        IconButton {
+                            visible: root.interactive && !root.preview
+                            Layout.alignment: Qt.AlignTop
+                            icon: "close"; padding: 4
+                            tooltip: I18n.tr("Bỏ")
+                            onClicked: Notifs.dismissIds(nrow.modelData.ids)
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.interactive && (nw.r.more > 0 || (!root.preview && nw.r.total > 1))
+                    StyledText {
+                        Layout.fillWidth: true
+                        size: "small"
+                        color: Theme.colors.m3onSurfaceVariant
+                        text: nw.r.more > 0 ? I18n.tr("+%1 nữa").arg(nw.r.more) : ""
+                    }
+                    Chip {
+                        visible: !root.preview
+                        text: I18n.tr("Xoá hết"); icon: "clear_all"
+                        // (all since the lock, the rows past "max" too)
+                        onClicked: Notifs.dismissIds(LN.rows(Notifs.history, ShellState.lockedAt, { content: "count" }).items[0]?.ids ?? [])
+                    }
                 }
             }
         }

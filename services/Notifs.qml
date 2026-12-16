@@ -144,6 +144,11 @@ Singleton {
         const h = Object.assign({}, history[i], { summary: n.summary, body: n.body, progress: Nf.progress(n.hints) });
         history = history.slice(0, i).concat([h], history.slice(i + 1));
     }
+    // 6.107: the lock screen's notifications widget: these gone from the history and from the screen
+    function dismissIds(ids: var): void {
+        for (const id of ids || []) live(id)?.dismiss();
+        history = history.filter(h => (ids || []).indexOf(h.id) < 0);
+    }
     function removeHistory(id: int): void {
         history = history.filter(h => h.id !== id);
     }

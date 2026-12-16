@@ -44,6 +44,7 @@ Singleton {
     property string launcherPrefix: ""
     property bool settingsOpen: false
     property bool locked: false        // the lock screen (modules/lock) is up
+    property real lockedAt: 0          // 6.107: when it came up (the lock's notifications widget shows what came after)
     // 6.89 (lockScreen.screenshot): every screen is shot first (lib/lock.js shotArgv), then it locks —
     // at the latest after 1.5 s (a grim that hangs never keeps the screen unlocked); the lock screen
     // shows the shot of its screen blurred (modules/lock/LockSurface.qml). Removed after unlocking.
@@ -65,9 +66,12 @@ Singleton {
         onExited: { root.lockShotStamp = stamp; lockShotLate.stop(); root.locked = true; }
     }
     Timer { id: lockShotLate; interval: 1500; onTriggered: root.locked = true }
-    onLockedChanged: if (!locked && lockShotStamp > 0) {
-        lockShotStamp = 0;
-        Quickshell.execDetached(LK.shotCleanArgv(lockShotBase));
+    onLockedChanged: {
+        if (locked) lockedAt = Date.now();
+        else if (lockShotStamp > 0) {
+            lockShotStamp = 0;
+            Quickshell.execDetached(LK.shotCleanArgv(lockShotBase));
+        }
     }
     property string settingsQuery: ""   // pre-fills the Settings search (IPC shell settingsSearch)
     property string settingsPage: ""   // label of the page to open (e.g. "Trợ lý AI")

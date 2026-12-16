@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.107` Notifications on the lock screen (show/hide content, buttons on lock)
 - [ ] `6.108` Firmware updates (fwupd)
 - [ ] `6.109` Quick desktop shortcuts (app/URL/command tiles)
 - [ ] `6.110` Tmux/zellij: list, attach, rename, delete sessions
