@@ -213,13 +213,37 @@ ColumnLayout {
         }
     }
 
-    SectionTitle { text: "Tiền tố" }
+    // 6.66: turn a provider off (its prefix becomes plain text) and order the "/" list (lib/launcher.js providerList)
+    SectionTitle { text: "Nguồn tìm kiếm (tiền tố)" }
+    StyledText {
+        text: I18n.tr("Gõ / trong launcher để xem các nguồn theo thứ tự này. Nguồn đã tắt: tiền tố thành chữ thường khi gõ; phím tắt mở thẳng nguồn đó vẫn dùng được.")
+        color: Theme.colors.m3onSurfaceVariant
+        size: "small"
+        wrapMode: Text.Wrap
+        Layout.fillWidth: true
+    }
     Repeater {
-        model: L.PROVIDERS
+        model: L.providerList(Config.get("launcher.providerOrder", []), Config.get("launcher.providersOff", []))
         SettingRow {
+            id: prov
             required property var modelData
+            required property int index
             icon: modelData.icon
-            title: modelData.prefix + "   " + modelData.label
+            title: modelData.prefix + "   " + I18n.tr(modelData.label)
+            description: modelData.mode === "apps" ? I18n.tr("Tắt: không tính phép tính trong ô tìm kiếm") : modelData.mode === "web" ? I18n.tr("Tắt: cũng bỏ dòng “Tìm trên web” khi không có kết quả") : ""
+            IconButton { icon: "arrow_upward"; padding: 4; enabled: prov.index > 0
+                onClicked: Config.set("launcher.providerOrder", L.moveProvider(Config.get("launcher.providerOrder", []), prov.modelData.mode, -1)) }
+            IconButton { icon: "arrow_downward"; padding: 4; enabled: prov.index < L.PROVIDERS.length - 1
+                onClicked: Config.set("launcher.providerOrder", L.moveProvider(Config.get("launcher.providerOrder", []), prov.modelData.mode, 1)) }
+            StyledSwitch {
+                checked: prov.modelData.on
+                onToggled: Config.set("launcher.providersOff", L.toggleProvider(Config.get("launcher.providersOff", []), prov.modelData.mode))
+            }
         }
+    }
+    Chip {
+        text: I18n.tr("Thứ tự mặc định, bật tất cả"); icon: "restart_alt"
+        enabled: Config.get("launcher.providerOrder", []).length > 0 || Config.get("launcher.providersOff", []).length > 0
+        onClicked: { Config.set("launcher.providerOrder", []); Config.set("launcher.providersOff", []); }
     }
 }

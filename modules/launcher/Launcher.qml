@@ -33,7 +33,12 @@ DrawerWindow {
 
     open: ShellState.openPanel === "launcher"
     readonly property string text: search.text
-    readonly property var pp: L.parsePrefix(text)
+    // 6.66: providers turned off (their prefix is plain text) and their order in "/"; a prefix the launcher was
+    // opened with (a key / IPC: Mod+V → ";") works even when turned off, until it closes
+    property string openedWith: ""
+    readonly property var provOff: [].concat(Config.get("launcher.providersOff", [])).filter(m => typeof m === "string").filter(m => !openedWith || L.PROVIDERS.find(p => p.mode === m)?.prefix !== openedWith)
+    readonly property bool calcOn: provOff.indexOf("apps") < 0     // ("=" is the calculator in the app search)
+    readonly property var pp: L.parsePrefix(text, provOff)
     readonly property string mode: Dmenu.active ? "dmenu" : pp.mode   // 6.12: a list piped in, no prefixes
     readonly property string term: Dmenu.active ? text : pp.term
 
@@ -141,7 +146,7 @@ DrawerWindow {
             return Fz.rank(term, Dmenu.items, t => [t], () => 0).slice(0, 200).map(t => ({ title: t, icon: "list", keep: true, run: () => { Dmenu.answer(t); win.close(); } }))
                 .concat(term && !Dmenu.items.some(t => t === term) ? [{ title: term, subtitle: I18n.tr("Trả về chữ đã gõ"), icon: "keyboard", keep: true, run: () => { Dmenu.answer(term); win.close(); } }] : []);
         if (mode === "providers")
-            return L.PROVIDERS.map(p => ({ title: p.prefix + "   " + I18n.tr(p.label), subtitle: I18n.tr("Enter để dùng tiền tố ") + p.prefix, icon: p.icon, keep: true,
+            return L.providerList(Config.get("launcher.providerOrder", []), provOff).filter(p => p.on).map(p => ({ title: p.prefix + "   " + I18n.tr(p.label), subtitle: I18n.tr("Enter để dùng tiền tố ") + p.prefix, icon: p.icon, keep: true,
                                            run: () => { search.text = p.prefix; } }));
         if (mode === "commands")
             return Fz.rank(term, commands, c => [c.title, c.subtitle], () => 0);
@@ -282,7 +287,7 @@ DrawerWindow {
             return pins.concat(rest).map(appRow);
         }
         const out = [];
-        if (Calc.result !== "" && Calc.query === text)
+        if (calcOn && Calc.result !== "" && Calc.query === text)
             out.push({ title: Calc.result, subtitle: Calc.expr + I18n.tr("  ·  Enter để copy"), icon: "calculate",
                        run: () => Quickshell.execDetached(["wl-copy", "--", Calc.result]) });
         for (const a of Apps.query(term).slice(0, 60)) out.push(appRow(a));
@@ -295,7 +300,7 @@ DrawerWindow {
             out.splice(Math.min(4, out.length), 0, ...places);
         }
         if (out.length === 0 && term.trim()) {
-            out.push(webRows(term.trim())[0]);
+            if (provOff.indexOf("web") < 0) out.push(webRows(term.trim())[0]);
             out.push({ title: I18n.tr("Chạy lệnh: ") + term.trim(), subtitle: I18n.tr("Trong ") + Config.terminal(), icon: "terminal",
                        run: () => Quickshell.execDetached(L.terminalArgv(Config.terminal(), ["sh", "-c", term.trim() + "; exec $SHELL"])) });
         }
@@ -390,20 +395,23 @@ DrawerWindow {
         menuEntry = null;
         // (parsed here: the `mode` / `term` bindings may not have caught up with `text` yet — the file search
         // ran one key behind and stayed on "Searching…")
-        const p = L.parsePrefix(text);
-        Calc.evaluate(p.mode === "apps" && !Dmenu.active ? text : "");
+        const p = L.parsePrefix(text, provOff);
+        Calc.evaluate(p.mode === "apps" && calcOn && !Dmenu.active ? text : "");
         FileSearch.query(p.mode === "find" && !Dmenu.active ? p.term : "");
         PkgSearch.query(p.mode === "packages" && !Dmenu.active ? p.term : "");
         if (p.mode === "apps" && !Dmenu.active && p.term.trim().length >= 2) Places.ensure();
     }
+    // (the text stays the same across close / open: turning "=" back on must evaluate it again)
+    onCalcOnChanged: Calc.evaluate(pp.mode === "apps" && calcOn && !Dmenu.active ? text : "")
     onViewChanged: { sel = 0; menuEntry = null; }
     onCategoryChanged: sel = 0
     onEmojiGroupChanged: { sel = 0; resetSelection = true; emojiPicker.toTop(); }
     onOpenChanged: {
-        if (!open) { menuEntry = null; Dmenu.answer(""); return; }   // (closed with no pick: dmenu gets nothing)
+        if (!open) { menuEntry = null; openedWith = ""; Dmenu.answer(""); return; }   // (closed with no pick: dmenu gets nothing)
         Sounds.play("swoosh");
         view = startView();
         sel = 0;
+        openedWith = ShellState.launcherPrefix;
         search.text = ShellState.launcherPrefix;
         ShellState.launcherPrefix = "";
         if (mode === "files") RecentFiles.ensure();   // (re-read: the mode may not change)
