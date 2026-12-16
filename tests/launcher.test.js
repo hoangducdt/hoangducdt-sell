@@ -235,3 +235,12 @@ test("slash commands (6.80, 6.81): /define, /kill, /port — the word then a spa
     assert.deepEqual(L.parsePrefix("/usr/bin"), { mode: "apps", term: "/usr/bin" });
     assert.ok(L.SLASH.every(s => s.word && s.mode && s.label && s.icon));
 });
+
+test("6.111: \"$\" runs a shell command unless a script provider already uses \"$\"", () => {
+    assert.deepEqual(L.parsePrefix("$ ls -la"), { mode: "run", term: "ls -la" });
+    const sp = [{ prefix: "$", mode: "script:$", label: "Notes", icon: "x" }];
+    assert.equal(L.parsePrefix("$ be", [], sp).mode, "script:$");
+    assert.ok(!L.builtinPrefixes().includes("$"));
+    assert.ok(L.builtinPrefixes().includes(">"));
+    assert.deepEqual(L.providerList([], [], sp).filter(p => p.prefix === "$").map(p => p.mode), ["script:$"]);
+});

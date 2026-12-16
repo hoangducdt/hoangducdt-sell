@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.111` Chạy lệnh shell tự do (`$ cmd`) / chạy trong terminal, nhớ lịch sử
 - [ ] `6.112` Dịch vụ định vị (GeoClue) có công tắc + chip khi app dùng vị trí; múi giờ tự động theo vị trí
 - [ ] `6.113` Dịch cả màn/vùng bằng OCR, phủ bản dịch lên chỗ cũ (+ tra từ điển/thẻ Anki sau OCR)
 - [ ] `6.114` Đo mạng trong game: ping Cloudflare/Google/router, jitter, mất gói

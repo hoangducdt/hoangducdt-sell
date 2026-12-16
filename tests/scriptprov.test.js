@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const S = require("../lib/scriptprov.js");
 const L = require("../lib/launcher.js");
 
-const BUILT = L.PROVIDERS.map(p => p.prefix);
+const BUILT = L.builtinPrefixes();
 
 test("problem() says why an entry can't be used", () => {
     const ok = { prefix: "$", label: "Notes", command: "ls" };
@@ -68,9 +68,10 @@ test("launcher: a script provider's prefix is parsed, listed in \"/\", turned of
     assert.deepEqual(L.parsePrefix(">x", [], extra), { mode: "commands", term: "x" });
     const list = L.providerList(["script:$"], [], extra);
     assert.equal(list[0].mode, "script:$");
-    assert.equal(list.length, L.PROVIDERS.length + 1);
+    assert.equal(list.length, L.PROVIDERS.length);   // (6.111: "$" yields the built-in "run" mode)
+    assert.ok(!list.some(p => p.mode === "run"));
     assert.equal(L.providerList([], [], extra).pop().mode, "script:$");
-    assert.deepEqual(L.moveProvider([], "script:$", -1, extra).slice(-2), ["script:$", L.PROVIDERS[L.PROVIDERS.length - 1].mode]);
+    assert.deepEqual(L.moveProvider([], "script:$", -1, extra).slice(-2), ["script:$", L.PROVIDERS.filter(p => !p.yields).pop().mode]);
     assert.deepEqual(L.toggleProvider([], "script:$", extra), ["script:$"]);
     assert.deepEqual(L.toggleProvider([], "script:$"), []);   // not configured: unknown
 });

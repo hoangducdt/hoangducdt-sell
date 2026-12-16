@@ -210,6 +210,7 @@
 - [x] `6.108` Cập nhật firmware qua fwupd: tab Firmware trong Cài đặt, kiểm tra, cập nhật trong terminal; chỉ mục Cài đặt nhúng cả tệp `*Section` (2026-12-17; mã + test; niri lồng, chưa cài firmware thật) → `docs/6.108-firmware.md`
 - [x] `6.109` Lối tắt nhanh trên desktop: widget lưới ô app / link / thư mục / lệnh, mỗi dòng một ô (2026-12-17; mã + test; niri lồng, chưa bấm thử) → `docs/6.109-desktop-shortcuts.md`
 - [x] `6.110` Phiên tmux / zellij trong launcher `/tmux`: nối vào, tạo, đổi tên (Ctrl+R), xoá (Del hai lần) (2026-12-17; mã + test; niri lồng với công cụ giả) → `docs/6.110-mux-sessions.md`
+- [x] `6.111` Chạy lệnh shell từ launcher `$ lệnh`: nền hoặc terminal (Ctrl+Enter), nhớ lịch sử, dấu cách đầu không lưu (2026-12-17; mã + test; niri lồng) → `docs/6.111-run-command.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

@@ -13,6 +13,7 @@ import "../../lib/processes.js" as Ps
 import "../../lib/launcher.js" as L
 import "../../lib/ssh.js" as SshL
 import "../../lib/mux.js" as MuxL
+import "../../lib/run.js" as RunL
 import "../../lib/storage.js" as Sto
 import "../../lib/filepreview.js" as Fp
 import "../../lib/emoji.js" as Em
@@ -47,7 +48,7 @@ DrawerWindow {
     // opened with (a key / IPC: Mod+V → ";") works even when turned off, until it closes
     property string openedWith: ""
     // 6.66.1: the user's script providers (lib/scriptprov.js, services/ScriptSearch.qml), mode "script:<prefix>"
-    readonly property var scriptProvs: Sp.normalise(Config.get("launcher.scriptProviders", []), L.PROVIDERS.map(p => p.prefix))
+    readonly property var scriptProvs: Sp.normalise(Config.get("launcher.scriptProviders", []), L.builtinPrefixes())
     readonly property var provOff: [].concat(Config.get("launcher.providersOff", [])).filter(m => typeof m === "string")
         .filter(m => !openedWith || L.providerList([], [], scriptProvs).find(p => p.mode === m)?.prefix !== openedWith)
     readonly property bool calcOn: provOff.indexOf("apps") < 0     // ("=" is the calculator in the app search)
@@ -321,6 +322,21 @@ DrawerWindow {
             const all = hs.concat(ks);
             return all.length ? all : [{ title: I18n.tr("Không thấy máy SSH nào"), subtitle: I18n.tr("Gõ user@máy để kết nối"),
                                          icon: "dns", keep: true, run: () => {} }];
+        }
+        if (mode === "run") {
+            // 6.111: "$ cmd" — Enter runs it in the background, Ctrl+Enter in the terminal; then the
+            // remembered commands holding the words typed (Tab: into the field, Delete: forget).
+            // "$  cmd" (a second space) runs without being remembered.
+            const raw = text.slice(1).replace(/^ /, ""), cmd = raw.trim();
+            const rows = cmd ? [{ title: I18n.tr("Chạy: %1").arg(cmd), icon: "terminal",
+                subtitle: I18n.tr("Enter: chạy nền · Ctrl+Enter: trong terminal") + (RunL.secret(raw) ? "  ·  " + I18n.tr("không lưu vào lịch sử")
+                          : !RunHistory.keep ? "  ·  " + I18n.tr("lịch sử đang tắt") : ""),
+                run: () => RunHistory.run(raw, false), runNew: () => RunHistory.run(raw, true) }] : [];
+            for (const c of RunL.matches(RunHistory.history, cmd).slice(0, 50))
+                if (c !== cmd) rows.push({ title: c, icon: "history", hist: c,
+                    subtitle: I18n.tr("Lịch sử · Enter: chạy · Ctrl+Enter: trong terminal · Tab: sửa · Del: quên"),
+                    run: () => RunHistory.run(c, false), runNew: () => RunHistory.run(c, true) });
+            return rows.length ? rows : [{ title: I18n.tr("Gõ lệnh shell sau $"), subtitle: I18n.tr("Chạy bằng sh từ thư mục nhà; thêm một dấu cách đầu để không lưu"), icon: "terminal", keep: true, run: () => {} }];
         }
         if (mode === "mux") {
             // 6.110: tmux / zellij sessions (services/Mux.qml): Enter attaches in the terminal, Ctrl+R puts
@@ -728,6 +744,12 @@ DrawerWindow {
                             if (r?.pin) Clipboard.unpin(r.pin.text);
                             else if (r?.clip) Clipboard.remove(r.clip);
                         }
+                        e.accepted = true;
+                    }
+                    // 6.111: a remembered command — Tab puts it in the field, Delete (cursor at the end) forgets it
+                    else if (win.mode === "run" && e.key === Qt.Key_Tab && win.results[win.sel]?.hist) { search.text = "$ " + win.results[win.sel].hist; e.accepted = true; }
+                    else if (win.mode === "run" && e.key === Qt.Key_Delete && search.field.cursorPosition === search.text.length && win.results[win.sel]?.hist) {
+                        RunHistory.forget(win.results[win.sel].hist);
                         e.accepted = true;
                     }
                     // 6.110: Delete (cursor at the end) twice kills the session, Ctrl+R renames

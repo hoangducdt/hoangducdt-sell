@@ -18,7 +18,7 @@ ColumnLayout {
     spacing: Theme.spacing.small
 
     // 6.66.1: script providers as saved (an entry with a problem is kept, shown with it), and the usable ones
-    readonly property var builtinPrefixes: L.PROVIDERS.map(p => p.prefix)
+    readonly property var builtinPrefixes: L.builtinPrefixes()
     readonly property var scriptList: { const l = Config.get("launcher.scriptProviders", []); return Array.isArray(l) ? l : []; }
     readonly property var scriptProvs: Sp.normalise(scriptList, builtinPrefixes)
     function editScript(i: int, key: string, v: string): void {
@@ -52,6 +52,11 @@ ColumnLayout {
         icon: "preview"; title: I18n.tr("Xem trước tệp")
         description: I18n.tr("Ảnh, trang đầu PDF hoặc vài dòng đầu của tệp đang chọn ở @ (tìm tệp) và * (tệp gần đây)")
         CfgSwitch { key: "launcher.filePreview"; def: true }
+    }
+    SettingRow {
+        icon: "history"; title: I18n.tr("Nhớ lệnh đã chạy")
+        description: I18n.tr("Lệnh gõ sau $ trong launcher; tắt thì xoá lịch sử. Lệnh có thêm một dấu cách đầu không bao giờ được lưu")
+        CfgSwitch { key: "launcher.runHistory"; def: true }
     }
     SettingRow {
         icon: "tab"; title: I18n.tr("Mở ở tab"); description: I18n.tr("Tab hiện khi ô tìm kiếm trống (Tab / Shift+Tab để chuyển)")

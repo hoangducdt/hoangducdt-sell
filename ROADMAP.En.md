@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.111` Run arbitrary shell commands (`$ cmd`) / run in terminal, with history
 - [ ] `6.112` Location service (GeoClue) with toggle + chip when apps use location; automatic timezone by location
 - [ ] `6.113` Translate whole screen/region via OCR, overlay translation in place (+ dictionary lookup/Anki card after OCR)
 - [ ] `6.114` In-game network metrics: ping Cloudflare/Google/router, jitter, packet loss
