@@ -124,6 +124,7 @@
 - [x] `6.57` Configurable mouse/scroll/event actions for every module (left/right/middle click, scroll, on update) (2026-12-16; code + tests; nested niri; on update → 6.57.1) → `docs/6.57-bar-actions.En.md`
 - [x] `6.57.1` A command run when a bar module updates (2026-12-16; code + tests; nested niri) → `docs/6.57.1-module-on-update.En.md`
 - [x] `6.58` Rename workspaces from the bar (2026-12-16; code + tests; nested niri) → `docs/6.58-ws-rename.En.md`
+- [x] `6.59` Album art / image in notification content (2026-12-16; code + tests; nested niri) → `docs/6.59-notif-pictures.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 

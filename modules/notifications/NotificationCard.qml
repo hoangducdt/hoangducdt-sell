@@ -16,7 +16,11 @@ StyledRect {
     required property Notification modelData
     readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
     readonly property string appLabel: Notifs.nameOf(modelData.appName, modelData.desktopEntry)
-    readonly property string iconSrc: Notifs.iconOf(modelData.image, modelData.appIcon, modelData.desktopEntry)
+    // 6.59: the notification's own picture, large enough → shown in the content, the app's icon on the left
+    readonly property string pic: Config.get("notifications.largeImages", true) ? Nf.picture(modelData.image) : ""
+    readonly property bool bigPic: pic !== "" && picture.status === Image.Ready && Nf.bigPicture(picture.implicitWidth, picture.implicitHeight)
+    readonly property string iconSrc: bigPic ? Notifs.iconOf("", modelData.appIcon, modelData.desktopEntry)
+                                             : Notifs.iconOf(modelData.image, modelData.appIcon, modelData.desktopEntry)
     // a one-time code in the text (5.77): a "Copy code" button
     readonly property string otp: Nf.otpCode(modelData.summary, modelData.body)
     property bool otpCopied: false
@@ -166,6 +170,18 @@ StyledRect {
                     onLinkActivated: link => {
                         if (/^https?:\/\//i.test(link)) Qt.openUrlExternally(link);
                     }
+                }
+                // 6.59: album art / a screenshot — at most 160 px high, its own proportions
+                Image {
+                    id: picture
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.bigPic ? Math.min(160, width * implicitHeight / Math.max(1, implicitWidth)) : 0
+                    visible: root.bigPic
+                    source: root.pic
+                    asynchronous: true
+                    cache: false
+                    fillMode: Image.PreserveAspectFit
+                    horizontalAlignment: Image.AlignLeft
                 }
                 // 6.36: the task's progress (pause / cancel are the app's own action buttons below)
                 RowLayout {

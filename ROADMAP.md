@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.59` Ảnh bìa nhạc/ảnh trong nội dung thông báo
 - [ ] `6.60` Icon/chữ app trong ô workspace
 - [ ] `6.61` Cảm biến chi tiết trên bar: quạt RPM, điện áp, nhiệt mainboard/nhiều lõi, chọn cảm biến + ghim
 - [ ] `6.62` Menu chuột phải tuỳ biến theo module (danh sách lệnh)

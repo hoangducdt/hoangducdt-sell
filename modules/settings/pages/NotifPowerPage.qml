@@ -49,6 +49,10 @@ ColumnLayout {
                 CfgSwitch { key: "notifications.urgentWindows"; def: true }
             }
             SettingRow {
+                icon: "image"; title: I18n.tr("Ảnh lớn trong thông báo"); description: I18n.tr("Bìa nhạc, ảnh chụp màn hình… hiện lớn dưới nội dung; ảnh nhỏ (avatar) vẫn làm icon")
+                CfgSwitch { key: "notifications.largeImages"; def: true }
+            }
+            SettingRow {
                 icon: "screen_record"; title: I18n.tr("Tự Không làm phiền khi quay / chia sẻ màn hình"); description: I18n.tr("Thông báo không lọt vào video hay màn hình đang chia sẻ (vẫn lưu lịch sử)")
                 CfgSwitch { key: "notifications.dndWhileRecording"; def: true }
             }

@@ -288,3 +288,20 @@ test("otpCode: a code after a long tag is still found", () => {
     const N = require("../lib/notifs.js");
     assert.equal(N.otpCode("Bank", '<a href="https://x/' + "q".repeat(3000) + '">link</a> Your verification code is 482913'), "482913");
 });
+
+// 6.59: the notification's own picture (album art, a screenshot…) shown large in the content
+test("picture: the image hint when it is a picture, not a theme icon name", () => {
+  assert.equal(N.picture("image://qsimage/12/3"), "image://qsimage/12/3");
+  assert.equal(N.picture("/tmp/a.png"), "file:///tmp/a.png");
+  assert.equal(N.picture("file:///tmp/a.png"), "file:///tmp/a.png");
+  assert.equal(N.picture("image://icon//tmp/cover.jpg"), "file:///tmp/cover.jpg");
+  assert.equal(N.picture("image://icon/org.telegram.desktop"), "");
+  assert.equal(N.picture(""), "");
+});
+test("bigPicture: large enough to show in the content (an avatar stays the icon)", () => {
+  assert.equal(N.bigPicture(512, 512), true);
+  assert.equal(N.bigPicture(1920, 1080), true);
+  assert.equal(N.bigPicture(96, 96), false);
+  assert.equal(N.bigPicture(600, 40), false);
+  assert.equal(N.bigPicture(0, 0), false);
+});
