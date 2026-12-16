@@ -69,7 +69,7 @@ Sau mỗi đợt tính năng lớn và trước mỗi lần release: **5 sub-age
 ## Riêng dự án: bắt đầu phiên
 
 - Chỉ mục: **`ROADMAP.md`** → làm mục `[ ]` đầu tiên (mức cao trước) → `docs/X.Y-*.md` của mục đó (mẫu `docs/_TEMPLATE.md`); đã xong: `docs/DONE.md` (không đọc khi làm việc mới). Tra cứu: `docs/architecture.md`.
-- Dự án chỉ viết về chính nó: tên các dự án tham khảo chỉ xuất hiện trong `CREDITS.md`.
+- Dự án chỉ viết về chính nó: tên các dự án tham khảo chỉ xuất hiện trong `CREDITS.md` (`tests/credits.test.js` quét mọi tệp git theo dõi; thêm dự án vào mục ý tưởng của `CREDITS.md` → thêm tên vào `NAMES` của test).
 
 ## Bản đồ kiến trúc (`docs/architecture.md`)
 
