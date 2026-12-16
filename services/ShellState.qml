@@ -120,6 +120,14 @@ Singleton {
         panelScreen = screenName;
         openPanel = "dockmenu";
     }
+    // 6.86.2: the apps behind the dock's "…" button (6.86.3: a folder's) — dockItem.items
+    function showDockPopup(item: var, x: real, screenName: string): void {
+        if (openPanel === "dockpopup" && dockItem?.appId === item?.appId) { close(); return; }
+        dockItem = item;
+        dockX = x;
+        panelScreen = screenName;
+        openPanel = "dockpopup";
+    }
 
     // Screen-share menu (5.76): opened from the bar's privacy chip while a screencast runs
     property real castX: 0

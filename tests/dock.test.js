@@ -171,3 +171,27 @@ test("6.86.1 withButtons: launcher first, trash last (with its count), off = the
   for (const b of [all[0], all[2]]) { assert.equal(b.pinned, false); assert.deepEqual(b.windows, []); }
   assert.equal(D.withButtons(items, { trash: true, trashCount: -2 })[1].count, 0);
 });
+
+test("6.86.2 withOverflow: apps past the limit go into one '…' button; the dock's buttons stay", () => {
+  const apps = D.buildItems(["a", "b", "c", "d", "e"], [{ id: 1, app_id: "e", is_focused: true, is_urgent: true, focus_timestamp: { secs: 1 } }]);
+  const all = D.withButtons(apps, { launcher: true, trash: true });
+  // 7 slots, room for 5: launcher, a, b, …, trash — the button takes the last app slot
+  const out = D.withOverflow(all, 5);
+  assert.deepEqual(out.map(i => i.appId), ["sell:launcher", "a", "b", "sell:overflow", "sell:trash"]);
+  const more = out[3];
+  assert.equal(more.kind, "overflow");
+  assert.deepEqual(more.items.map(i => i.appId), ["c", "d", "e"]);
+  assert.equal(more.focused, true);   // a hidden app is focused / urgent: the button says so
+  assert.equal(more.urgent, true);
+  assert.equal(more.pinned, false);
+  // it all fits, or no limit: as it is
+  assert.deepEqual(D.withOverflow(all, 7).map(i => i.appId), all.map(i => i.appId));
+  assert.deepEqual(D.withOverflow(all, 0).map(i => i.appId), all.map(i => i.appId));
+  // never fewer than one app beside the button
+  assert.deepEqual(D.withOverflow(D.buildItems(["a", "b", "c"], []), 1).map(i => i.appId), ["a", "sell:overflow"]);
+});
+
+test("6.86.2 fitCount: how many cells fit along the screen (90% of it)", () => {
+  assert.equal(D.fitCount(1000, 42), Math.floor((900 - 12) / 44));
+  assert.equal(D.fitCount(0, 42), 0);
+});

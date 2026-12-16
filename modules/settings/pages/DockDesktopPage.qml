@@ -42,6 +42,10 @@ ColumnLayout {
                 icon: "delete"; title: I18n.tr("Nút thùng rác"); description: I18n.tr("Ở cuối dock: bấm mở thùng rác, chuột phải để dọn sạch; số trên icon là số mục")
                 StyledSwitch { checked: dsc.get("trashButton", false); onToggled: dsc.put("trashButton", checked) }
             }
+            SettingRow {
+                icon: "more_horiz"; title: I18n.tr("Số ô tối đa trên dock"); description: I18n.tr("Phần dư vào nút … (bấm mở lưới app); 0 = vừa 90% chiều dài màn hình")
+                ValueSlider { from: 0; to: 40; stepSize: 1; value: dsc.get("maxItems", 0); onMoved: v => dsc.put("maxItems", Math.round(v)) }
+            }
             SectionTitle { text: I18n.tr("Ứng dụng ghim") }
             PinnedApps { Layout.fillWidth: true; screen: dsc.scope }
 

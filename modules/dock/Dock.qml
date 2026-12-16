@@ -42,7 +42,7 @@ Variants {
             for (const k in d) if (d[k].screen === (modelData?.name ?? "") && d[k].full && d[k].x0 < dockX0 + dockW && d[k].x1 > dockX0) return true;
             return false;
         }
-        readonly property bool wantShown: !coveredByDrawer && (!autoHide || hover.hovered || (Config.forScreen("dock", (modelData?.name ?? ""), "smartHide", false) && desktopEmpty) || ShellState.openPanel === "dockmenu")
+        readonly property bool wantShown: !coveredByDrawer && (!autoHide || hover.hovered || (Config.forScreen("dock", (modelData?.name ?? ""), "smartHide", false) && desktopEmpty) || ShellState.openPanel === "dockmenu" || ShellState.openPanel === "dockpopup")
         property bool revealed: wantShown
         onWantShownChanged: { if (wantShown) { hideDelay.stop(); revealed = true; } else hideDelay.restart(); }
         Timer { id: hideDelay; interval: Config.forScreen("dock", (modelData?.name ?? ""), "autoHideDelay", 400); onTriggered: win.revealed = win.wantShown }
@@ -55,8 +55,13 @@ Variants {
             { showRunning: Config.forScreen("dock", (modelData?.name ?? ""), "showRunning", true), installed: id => !!Apps.lookup(id) })
         // + the launcher and trash buttons (6.86.1; lib/dock.js withButtons)
         readonly property bool trashOn: Config.forScreen("dock", (modelData?.name ?? ""), "trashButton", false)
-        readonly property var items: D.withButtons(apps, { launcher: Config.forScreen("dock", (modelData?.name ?? ""), "launcherButton", false),
-                                                            trash: trashOn, trashCount: trashOn ? Trash.count : 0 })
+        // 6.86.2: past dock.maxItems cells (0 = what fits in 90% of the screen) the rest goes behind "…"
+        readonly property int maxItems: {
+            const m = Config.forScreen("dock", (modelData?.name ?? ""), "maxItems", 0);
+            return m > 0 ? m : D.fitCount(vert ? (modelData?.height ?? 0) : (modelData?.width ?? 0), cell);
+        }
+        readonly property var items: D.withOverflow(D.withButtons(apps, { launcher: Config.forScreen("dock", (modelData?.name ?? ""), "launcherButton", false),
+                                                            trash: trashOn, trashCount: trashOn ? Trash.count : 0 }), maxItems)
         readonly property bool showBackground: Config.forScreen("dock", (modelData?.name ?? ""), "background", true)
         // dock.style: auto | floating | attached | flat | glass | compact (lib/dock.js dockLook)
         readonly property var look: D.dockLook(Config.forScreen("dock", (modelData?.name ?? ""), "style", "auto"), Theme.frameOn)

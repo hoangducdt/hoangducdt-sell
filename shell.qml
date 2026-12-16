@@ -72,6 +72,7 @@ ShellRoot {
     EdgeHints {}
     Switcher { id: switcher }
     DockMenu {}
+    DockPopup {}
     CastMenu {}
     WsRename {}   // 6.58
     BarMenu {}    // 6.62

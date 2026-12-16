@@ -25,6 +25,7 @@ Item {
     // the number on the icon: windows of an app (2+), items in the trash (1+)
     readonly property int badgeCount: kind === "trash" ? (modelData.count ?? 0) : isApp && count > 1 ? count : 0
     readonly property string label: kind === "launcher" ? I18n.tr("Ứng dụng")
+        : kind === "overflow" ? I18n.tr("%1 ứng dụng khác").arg(modelData.items?.length ?? 0)
         : kind === "trash" ? (badgeCount > 0 ? I18n.tr("Thùng rác") + " · " + badgeCount : I18n.tr("Thùng rác trống"))
         : (entry?.name ?? modelData.appId)
     property string screenName: ""          // the dock's screen (its own settings), "" = common
@@ -133,7 +134,7 @@ Item {
         border.color: Qt.alpha(Theme.colors.m3outline, 0.4)
         MaterialIcon {
             anchors.centerIn: parent
-            icon: root.kind === "launcher" ? "apps" : "delete"   // (filled when the trash holds something)
+            icon: root.kind === "launcher" ? "apps" : root.kind === "overflow" ? "more_horiz" : "delete"   // (trash: filled when it holds something)
             fill: root.kind === "trash" && root.badgeCount > 0 ? 1 : 0
             font.pixelSize: Math.round(parent.width * 0.6)
             color: Theme.colors.m3onSurface
@@ -173,6 +174,15 @@ Item {
         Behavior on height { Anim { kind: "fastSpatial" } }
     }
 
+    // The dock window is centred along its edge: the icon's centre as a screen coordinate along it
+    // (where the menu / popup opens).
+    function alongScreen(): real {
+        const p = root.mapToItem(null, root.width / 2, root.height / 2);
+        const w = QsWindow.window;
+        return root.vert ? ((w?.screen?.height ?? 0) - (w?.height ?? 0)) / 2 + p.y
+                         : ((w?.screen?.width ?? 0) - (w?.width ?? 0)) / 2 + p.x;
+    }
+
     MouseArea {
         id: mouse
         anchors.fill: parent
@@ -206,14 +216,10 @@ Item {
                 if (ShellState.openPanel === "launcher") ShellState.close(); else ShellState.openLauncher("");
                 return;
             }
+            if (root.kind === "overflow") { ShellState.showDockPopup(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? ""); return; }
             if (root.kind === "trash" && m.button !== Qt.RightButton) { Trash.open(); return; }
             if (m.button === Qt.RightButton) {
-                // The dock window is centred along its edge: convert to a screen coordinate along it.
-                const p = root.mapToItem(null, root.width / 2, root.height / 2);
-                const w = QsWindow.window;
-                const along = root.vert ? ((w?.screen?.height ?? 0) - (w?.height ?? 0)) / 2 + p.y
-                                        : ((w?.screen?.width ?? 0) - (w?.width ?? 0)) / 2 + p.x;
-                ShellState.showDockMenu(root.modelData, along, w?.screen?.name ?? "");
+                ShellState.showDockMenu(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? "");
             } else if (m.button === Qt.MiddleButton || root.count === 0) {
                 root.launch();
             } else {

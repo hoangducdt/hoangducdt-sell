@@ -170,6 +170,7 @@
 - [x] `6.84` Lệnh theo sự kiện: `sleep` / `wake` và mốc idle `hooks.idle` (lệnh khi tới mốc / khi quay lại, SELL_MINUTES) (2026-12-16; mã + test; niri lồng, sleep / wake chưa kiểm chứng) → `docs/6.84-idle-commands.md`
 - [x] `6.85` Mật độ giao diện gọn / vừa / thoáng (`appearance.density`: khoảng cách và lề × 0.7 / 1 / 1.35), ô chọn trong Cài đặt → Chung (2026-12-16; mã + test; niri lồng) → `docs/6.85-density.md`
 - [x] `6.86.1` Dock: nút ứng dụng (mở launcher) và nút thùng rác (số mục, chuột phải dọn sạch) — `dock.launcherButton`, `dock.trashButton` (2026-12-16; mã + test; niri lồng) → `docs/6.86.1-dock-buttons.md`
+- [x] `6.86.2` Dock: nút tràn "…" — quá `dock.maxItems` ô (0 = vừa 90% màn) thì app thừa vào popup lưới app (2026-12-16; mã + test; niri lồng) → `docs/6.86.2-dock-overflow.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
