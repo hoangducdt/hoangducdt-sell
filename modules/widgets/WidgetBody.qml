@@ -26,7 +26,7 @@ Item {
     function op(k: string): var { return W.opt(win.wd, k); }
     // Content scaling: "fit" types are laid out at their design size and scaled uniformly to
     // the box (min of both ratios); the others fill the box with their own layout.
-    readonly property bool fit: ["calendar", "timer", "media", "lyrics", "usage", "weather", "user"].includes(wd.type)
+    readonly property bool fit: ["calendar", "timer", "media", "lyrics", "usage", "weather", "user", "uptime"].includes(wd.type)
     readonly property real k: fit ? Math.max(0.3, Math.min(r.w / (info.w || r.w), r.h / (info.h || r.h))) : 1
     // text drawn straight on the wallpaper keeps the dark palette in light mode (Theme.deskColors);
     // on a card it follows the mode like the rest of the shell
@@ -43,7 +43,7 @@ Item {
         anchors.fill: parent
         sourceComponent: ({ clock: clockC, calendar: calendarC, text: textC, timer: timerC, notes: notesC, media: mediaC, lyrics: lyricsC,
                             visualiser: visC, usage: usageC, weather: weatherC, image: imageC, user: userC,
-                            label: labelC, sticker: stickerC, button: buttonC })[win.wd.type] ?? null
+                            label: labelC, sticker: stickerC, button: buttonC, quote: quoteC, uptime: uptimeC })[win.wd.type] ?? null
         }
     }
 
@@ -59,6 +59,8 @@ Item {
 Component { id: labelC; LabelView { body: win } }
 Component { id: stickerC; StickerView { body: win } }
 Component { id: buttonC; ButtonView { body: win } }
+Component { id: quoteC; QuoteView { body: win } }
+Component { id: uptimeC; UptimeView { body: win } }
 
 Component {
     id: clockC
