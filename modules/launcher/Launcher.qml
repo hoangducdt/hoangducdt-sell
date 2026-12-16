@@ -28,6 +28,7 @@ import "../../lib/highlight.js" as Hl
 import "../../lib/todos.js" as Td
 import "../../lib/snippets.js" as Sn
 import "../../lib/scriptprov.js" as Sp
+import "../../lib/kdeconnect.js" as K
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
 // ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
@@ -124,6 +125,19 @@ DrawerWindow {
             list.push({ title: I18n.tr("Quét mã QR trên màn hình"), subtitle: I18n.tr("Chọn vùng → copy nội dung (zbarimg)"), icon: "qr_code_scanner", run: () => Screenshot.later("qr") });
         if (Screenshot.canOcr)
             list.push({ title: I18n.tr("Nhận dạng chữ trên màn hình (OCR)"), subtitle: I18n.tr("Chọn vùng → copy chữ (tesseract)"), icon: "document_scanner", run: () => Screenshot.later("ocr") });
+        // 6.100: find my phone (KDE Connect): one row for the first online phone, or a ring + a ping row per
+        // phone when there are several (the list the system panel read last; ringing reads it again)
+        if (KdeConnect.available || !KdeConnect.listed) {
+            const rows = K.findRows(KdeConnect.devices);
+            if (rows.length > 2)
+                for (const r of rows)
+                    list.push({ title: (r.kind === "ring" ? I18n.tr("Tìm điện thoại: ") : I18n.tr("Ping điện thoại: ")) + r.name, subtitle: "KDE Connect",
+                                icon: r.kind === "ring" ? "ring_volume" : "notifications_active", run: () => KdeConnect.find(r.id, r.kind) });
+            else {
+                list.push({ title: I18n.tr("Tìm điện thoại"), subtitle: I18n.tr("Đổ chuông điện thoại đang kết nối (KDE Connect)"), icon: "ring_volume", run: () => KdeConnect.find("", "ring") });
+                list.push({ title: I18n.tr("Ping điện thoại"), subtitle: I18n.tr("Gửi một thông báo tới điện thoại (KDE Connect)"), icon: "notifications_active", run: () => KdeConnect.find("", "ping") });
+            }
+        }
         list.push({ title: I18n.tr("Chat với AI"), subtitle: I18n.tr("Mở trợ lý AI"), icon: "smart_toy", run: () => ShellState.toggle("ai", "") });
         list.push({ title: I18n.tr("Cài đặt"), subtitle: I18n.tr("Cài đặt shell và hệ thống"), icon: "settings", run: () => ShellState.settingsOpen = true });
         list.push({ title: I18n.tr("Tạo mã QR / mã vạch"), subtitle: I18n.tr("QR, Code 128, EAN-13, Data Matrix, PDF417 (zint)"), icon: "qr_code_2",

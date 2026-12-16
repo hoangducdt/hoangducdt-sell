@@ -193,6 +193,7 @@
 - [x] `6.99.1` Wallpaper rules support time, sun position, weather, power source, battery level, display count and connected displays, ALL / ANY matching, image and folder lists, and restoration of the previous wallpaper (2026-12-16, code and tests, nested niri) → `docs/6.99.1-wallpaper-rules-engine.En.md`
 - [x] `6.99.2` Wallpaper rule editor in Settings and a time-of-day set (2026-12-16, code and tests, nested niri) → `docs/6.99.2-wallpaper-rules-editor.En.md`
 - [x] `6.99` Wallpaper rules, wallpaper lists and time-of-day wallpapers (2026-12-16, two subitems) → `docs/6.99-wallpaper-rules.En.md`
+- [x] `6.100` Find or ping a phone from the launcher command palette or via IPC `phone ring|ping`, with a notification showing the result (2026-12-16, code + tests, tested in nested niri, not yet tested with a real phone) → `docs/6.100-find-phone.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

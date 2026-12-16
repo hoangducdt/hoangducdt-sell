@@ -34,7 +34,6 @@
 
 ## 4. 功能
 
-- [ ] `6.100` 查找手机 / ping
 - [ ] `6.101` 快速切换 DNS（Cloudflare/Google/Quad9/自定义）
 - [ ] `6.102` 蓝牙：选择 A2DP 编码（AAC/LDAC/aptX）+ 通过 OBEX 发送文件
 - [ ] `6.103` 启动器中的浏览器书签（Firefox/Chromium）

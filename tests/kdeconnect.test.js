@@ -70,3 +70,20 @@ test("firstOnline: the device to send to when none is named", () => {
     assert.equal(K.firstOnline([{ id: "a", online: false }]), "");
     assert.equal(K.firstOnline(null), "");
 });
+
+// 6.100: find my phone — ring / ping from the launcher, a key or IPC
+test("findTarget: the named phone when online, else the first online; none → null", () => {
+    const devs = [{ id: "a", name: "Old", online: false }, { id: "b", name: "Pixel", online: true }, { id: "c", name: "Tab", online: true }];
+    assert.deepEqual(K.findTarget(devs, ""), { id: "b", name: "Pixel" });
+    assert.deepEqual(K.findTarget(devs, "c"), { id: "c", name: "Tab" });
+    assert.equal(K.findTarget(devs, "a"), null);          // offline: nothing would ring
+    assert.equal(K.findTarget(devs, "zz"), null);
+    assert.equal(K.findTarget([], ""), null);
+    assert.equal(K.findTarget(null, ""), null);
+});
+
+test("findRows: a ring and a ping row per online phone", () => {
+    const rows = K.findRows([{ id: "a", name: "Old", online: false }, { id: "b", name: "Pixel", online: true }]);
+    assert.deepEqual(rows, [{ id: "b", name: "Pixel", kind: "ring" }, { id: "b", name: "Pixel", kind: "ping" }]);
+    assert.deepEqual(K.findRows(null), []);
+});

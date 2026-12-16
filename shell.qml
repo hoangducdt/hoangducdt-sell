@@ -98,6 +98,9 @@ ShellRoot {
         target: "phone"
         function send(payload: string): string { return KdeConnect.send("", payload) || "ok"; }
         function sendClipboard(): void { KdeConnect.sendClipboard(""); }
+        // 6.100: find my phone — ring / ping a phone by id, "" = the first online
+        function ring(id: string): string { return KdeConnect.find(id, "ring") || "ok"; }
+        function ping(id: string): string { return KdeConnect.find(id, "ping") || "ok"; }
     }
     // 6.87.1: run a custom bar module again now — by id (custom-1), "all", or the signal number set on
     // it (what `pkill -RTMIN+N` does elsewhere); returns how many modules that is

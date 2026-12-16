@@ -39,6 +39,30 @@ Singleton {
         runner.running = true;
         return "";
     }
+    // 6.100: find my phone — ring (or ping) the named phone, or the first online; the list is read again
+    // first (a phone may have come or gone since). → "" or why not
+    property string pendingFind: ""
+    property string pendingFindId: ""
+    function find(id: string, kind: string): string {
+        if (kind !== "ring" && kind !== "ping") return "ring | ping";
+        if (!listed || !id) {
+            pendingFind = kind; pendingFindId = id;
+            refresh();
+            return "";
+        }
+        return findNow(id, kind);
+    }
+    function findNow(id: string, kind: string): string {
+        const t = K.findTarget(devices, id);
+        if (!t) {
+            const e = available ? I18n.tr("Không có điện thoại nào đang kết nối") : I18n.tr("Chưa cài KDE Connect");
+            Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Tìm điện thoại"), e, { icon: "phonelink_erase" }));
+            return e;
+        }
+        act(t.id, kind, "");
+        if (kind === "ring") Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đang đổ chuông %1").arg(t.name), I18n.tr("Tắt chuông trên điện thoại"), { icon: "ring_volume" }));
+        return "";
+    }
     // the clipboard's text (a link stays a link) to the phone
     function sendClipboard(id: string): void { clip.to = id; clip.running = true; }
     Process {
@@ -57,6 +81,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const r = K.parse(text); root.available = r.available; root.devices = r.devices; root.listed = true;
+                if (root.pendingFind) { const k = root.pendingFind; root.pendingFind = ""; root.findNow(root.pendingFindId, k); }
                 if (root.pendingSend !== null) { const p = root.pendingSend; root.pendingSend = null; const to = K.firstOnline(root.devices); const e = to ? root.send(to, p) : I18n.tr("Không có điện thoại nào đang kết nối"); if (e) root.error = e; }
             }
         }
