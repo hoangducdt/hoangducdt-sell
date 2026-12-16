@@ -197,7 +197,43 @@ ColumnLayout {
                     text: ur.t.h > 0 ? I18n.tr("%1 giờ %2 phút").arg(ur.t.h).arg(ur.t.m) : ur.t.m > 0 ? I18n.tr("%1 phút").arg(ur.t.m) : I18n.tr("< 1 phút")
                     size: "small"; color: Theme.colors.m3onSurfaceVariant
                 }
+                // 6.70.1: limit this app (1 h to start; changed below)
+                IconButton {
+                    icon: "timer"; padding: 4
+                    enabled: !(ur.modelData.app in Usage.limits)
+                    tooltip: I18n.tr("Giới hạn mỗi ngày")
+                    onClicked: Config.set("usage.limits", U.setLimit(Usage.limits, ur.modelData.app, 60))
+                }
             }
+        }
+    }
+    // 6.70.1: the daily limits (6.70: services/Usage.qml, modules/breaks/LimitOverlay.qml)
+    SettingRow {
+        visible: Usage.enabled
+        icon: "timer"; title: I18n.tr("Giới hạn mỗi ngày")
+        description: Object.keys(Usage.limits).length ? I18n.tr("Hết giờ: màn hình bị phủ, chọn đóng app, thêm 5 phút hoặc bỏ giới hạn hôm nay; báo trước 5 phút")
+                                                       : I18n.tr("Bấm ⏱ ở một app bên trên để đặt giới hạn")
+    }
+    Repeater {
+        model: Usage.enabled ? Object.keys(Usage.limits).sort() : []
+        RowLayout {
+            id: lr
+            required property string modelData
+            readonly property var entry: Apps.lookup(modelData)
+            readonly property int mins: Usage.limits[modelData] ?? 0
+            readonly property var t: U.hm(mins * 60)
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            IconImage { implicitSize: 22; source: Icons.path(lr.entry?.icon ?? lr.modelData, "application-x-executable") }
+            StyledText { Layout.fillWidth: true; text: lr.entry?.name ?? lr.modelData; elide: Text.ElideRight }
+            IconButton { icon: "remove"; padding: 4; enabled: lr.mins > 5; onClicked: Config.set("usage.limits", U.setLimit(Usage.limits, lr.modelData, U.stepMinutes(lr.mins, -1))) }
+            StyledText {
+                Layout.preferredWidth: 90
+                horizontalAlignment: Text.AlignHCenter
+                text: lr.t.h > 0 ? I18n.tr("%1 giờ %2 phút").arg(lr.t.h).arg(lr.t.m) : I18n.tr("%1 phút").arg(lr.t.m)
+            }
+            IconButton { icon: "add"; padding: 4; enabled: lr.mins < 1440; onClicked: Config.set("usage.limits", U.setLimit(Usage.limits, lr.modelData, U.stepMinutes(lr.mins, 1))) }
+            IconButton { icon: "delete"; padding: 4; tooltip: I18n.tr("Xoá"); onClicked: Config.set("usage.limits", U.setLimit(Usage.limits, lr.modelData, 0)) }
         }
     }
 

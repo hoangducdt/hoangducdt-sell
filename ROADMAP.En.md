@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.70.1` App usage time limit editor in Settings (add from the most-used apps list)
 - [ ] `6.71` Browse online wallpaper sources (Wallhaven, Bing daily, Wikimedia…) + download
 - [ ] `6.72` Wallpaper picker filtered by dominant color/resolution/favorites
 - [ ] `6.73` New desktop widgets: label, button, sticker, quote, uptime, RSS, air quality (AQI), map

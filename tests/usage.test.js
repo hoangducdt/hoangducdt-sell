@@ -105,3 +105,23 @@ test("usage limits: the cover closes the blocked window by id and shows the app'
     assert.match(sv, /U\.holdStep\(/);
     assert.match(shell, /LimitOverlay \{\}/);
 });
+
+// 6.70.1: Settings' limit editor
+test("usage limits: setLimit adds / changes / removes one app's limit, cleaning the rest", () => {
+    assert.deepEqual(U.setLimit({}, "firefox", 60), { firefox: 60 });
+    assert.deepEqual(U.setLimit({ firefox: 60, junk: "x" }, "firefox", 45), { firefox: 45 });
+    assert.deepEqual(U.setLimit({ firefox: 60, kitty: 30 }, "firefox", 0), { kitty: 30 });
+    assert.deepEqual(U.setLimit({ firefox: 60 }, "", 30), { firefox: 60 });
+    assert.deepEqual(U.setLimit(null, "steam", 9999), { steam: 1440 });
+});
+
+test("usage limits: stepMinutes — 5-minute steps under 30, 15 above; never under 5 or over 24 h", () => {
+    assert.equal(U.stepMinutes(60, 1), 75);
+    assert.equal(U.stepMinutes(60, -1), 45);
+    assert.equal(U.stepMinutes(30, -1), 25);
+    assert.equal(U.stepMinutes(25, 1), 30);
+    assert.equal(U.stepMinutes(30, 1), 45);
+    assert.equal(U.stepMinutes(5, -1), 5);
+    assert.equal(U.stepMinutes(1440, 1), 1440);
+    assert.equal(U.stepMinutes(7, -1), 5);
+});
