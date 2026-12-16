@@ -42,6 +42,7 @@ Singleton {
                  cpuVendor: H.vendorOf((/^vendor_id\s*:\s*(.+)$/m.exec(cpuinfo.text()) ?? ["", ""])[1]) };
     }
 
+    property bool deskOpen: false        // 6.115: the game desk (modules/gamehud/GameDesk.qml)
     function act(a: string): void { forced = H.forcedAfter(a, forced, visible, { gameMode: GameMode.active, hasSource: hasSource }); }
     function toggle(): void { act("toggle"); }
     function on(): void { act("on"); }

@@ -131,6 +131,7 @@ DrawerWindow {
             list.push({ title: I18n.tr("Quét mã QR trên màn hình"), subtitle: I18n.tr("Chọn vùng → copy nội dung (zbarimg)"), icon: "qr_code_scanner", run: () => Screenshot.later("qr") });
         if (Screenshot.canOcr)
             list.push({ title: I18n.tr("Nhận dạng chữ trên màn hình (OCR)"), subtitle: I18n.tr("Chọn vùng → copy chữ (tesseract)"), icon: "document_scanner", run: () => Screenshot.later("ocr") });
+        list.push({ title: I18n.tr("Bàn công cụ chơi game"), subtitle: I18n.tr("Âm lượng từng app, mic / Discord, đồng hồ bấm giờ, ghi chú — nổi trên game"), icon: "sports_esports", run: () => { GameHud.deskOpen = true; } });   // 6.115
         if (Screenshot.canOcr && Ai.enabled)   // 6.113: the translation laid over the screen
             list.push({ title: I18n.tr("Dịch chữ trên màn hình"), subtitle: I18n.tr("OCR rồi dịch bằng AI, phủ bản dịch lên chỗ cũ"), icon: "translate", run: () => OcrTranslate.start() });
         // 6.100: find my phone (KDE Connect): one row for the first online phone, or a ring + a ping row per

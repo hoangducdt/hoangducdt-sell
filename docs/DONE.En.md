@@ -219,6 +219,7 @@
 - [x] `6.113.3` Look up words on the translation screen (Ctrl+click or middle-click → Wiktionary) and create Anki cards via AnkiConnect (2026-12-17, code and tests, nested niri) → `docs/6.113.3-ocr-dict-anki.En.md`
 - [x] `6.113` Translate on-screen text with OCR, overlay translations in place, look up words and create Anki cards (2026-12-17) → `docs/6.113-screen-translate.En.md`
 - [x] `6.114` Game HUD Network block measures ping, jitter and packet loss to Cloudflare, Google or the router only while the HUD displays the block (2026-12-17, code and tests, nested niri) → `docs/6.114-game-net.En.md`
+- [x] `6.115` Floating Game desk on the Overlay layer with per-app volume, one-click mic and Discord controls, a stopwatch and notes (2026-12-17, code and tests, nested niri) → `docs/6.115-game-desk.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

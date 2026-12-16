@@ -66,6 +66,7 @@ ShellRoot {
     Osd {}
     LazyLoader { active: Osk.open; OskPanel {} }   // 6.54: on-screen keyboard (created while shown)
     HudWindow {}
+    LazyLoader { active: GameHud.deskOpen; GameDesk {} }   // 6.115
     WallpaperPicker {}
     Launcher {}
     // big optional parts (lib/features.js): created only while turned on (Settings → Chung → Tính năng)
@@ -138,6 +139,7 @@ ShellRoot {
         function on(): void { GameHud.on(); }
         function off(): void { GameHud.off(); }
         function reset(): void { GameHud.reset(); }
+        function desk(): void { GameHud.deskOpen = !GameHud.deskOpen; }   // 6.115: the game desk
         // what the HUD would show, as JSON (checks; docs/5.72-game-hud.md)
         // (stat from the frames also while the HUD is hidden: measuring what the HUD itself costs)
         function info(): string { const st = GameHud.measure(); return JSON.stringify({ visible: GameHud.visible, layer: GameHud.layerState, source: GameHud.source, stat: st ? Object.assign({}, st, { ft: st.ft.length }) : null, hw: GameHud.hw }); }

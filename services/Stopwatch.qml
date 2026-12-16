@@ -19,7 +19,7 @@ Singleton {
     Timer {
         interval: 50
         repeat: true
-        running: root.state.running && ShellState.openPanel === "quickactions"
+        running: root.state.running && (ShellState.openPanel === "quickactions" || GameHud.deskOpen)   // (6.115: the game desk too)
         onTriggered: root.now = Date.now()
     }
 }
