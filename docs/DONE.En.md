@@ -120,6 +120,7 @@
 - [x] `6.54.1` On-screen keyboard toggle chip on the bar (2026-12-16; run for real in nested niri) → `docs/6.54.1-osk-chip.En.md`
 - [x] `6.55` Choose speaker/headphone audio port + per-app output (2026-12-16; code + tests; real pactl data; per-app output → 6.55.1) → `docs/6.55-audio-ports.En.md`
 - [x] `6.55.1` Per-app audio output (2026-12-16; code + tests; real pactl data) → `docs/6.55.1-per-app-output.En.md`
+- [x] `6.56` Shell event hooks running commands (startup, wallpaper change, lock, battery, Wi-Fi…) with environment variables (2026-12-16; code + tests; nested niri; AutoRotate start fixed too) → `docs/6.56-event-hooks.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 

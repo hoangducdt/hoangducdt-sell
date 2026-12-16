@@ -19,12 +19,14 @@ Singleton {
     readonly property string icon: B.icon(level, charging)
     readonly property string timeLeft: !present ? "" : charging ? B.eta(dev.timeToFull) : B.eta(dev.timeToEmpty)
 
+    signal warned(string kind, int percent)   // "low" | "critical", on crossing (lib/battery.js warn)
     property real lastLevel: -1
     onLevelChanged: {
         if (!present) return;
         const w = B.warn(lastLevel, level, charging);
         lastLevel = level;
         if (!w) return;
+        root.warned(w, Math.round(level * 100));   // 6.56 hooks
         // (detached: a second warning while the first notify-send still runs is never dropped — R1#16)
         Quickshell.execDetached(Proc.notifyArgv(
             w === "critical" ? I18n.tr("Pin sắp hết (%1%)").arg(Math.round(level * 100)) : I18n.tr("Pin yếu (%1%)").arg(Math.round(level * 100)),

@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.56` Hook sự kiện shell chạy lệnh (khởi động, đổi hình nền, khoá, pin, Wi-Fi…) kèm biến môi trường
 - [ ] `6.57` Hành động chuột/cuộn/sự kiện cấu hình cho mọi module (bấm trái/phải/giữa, cuộn, khi cập nhật)
 - [ ] `6.58` Đổi tên workspace từ bar
 - [ ] `6.59` Ảnh bìa nhạc/ảnh trong nội dung thông báo

@@ -120,6 +120,7 @@
 - [x] `6.54.1` Chip bật/tắt bàn phím ảo trên bar (2026-12-16; chạy thật trong niri lồng) → `docs/6.54.1-osk-chip.md`
 - [x] `6.55` Chọn cổng (port) âm thanh loa/tai nghe + đầu ra riêng từng app (2026-12-16; mã + test; dữ liệu pactl thật; đầu ra từng app → 6.55.1) → `docs/6.55-audio-ports.md`
 - [x] `6.55.1` Đầu ra âm thanh riêng từng ứng dụng (2026-12-16; mã + test; dữ liệu pactl thật) → `docs/6.55.1-per-app-output.md`
+- [x] `6.56` Hook sự kiện shell chạy lệnh (khởi động, đổi hình nền, khoá, pin, Wi-Fi…) kèm biến môi trường (2026-12-16; mã + test; niri lồng; kèm sửa AutoRotate chưa khởi tạo) → `docs/6.56-event-hooks.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 

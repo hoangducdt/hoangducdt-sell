@@ -10,6 +10,7 @@ import ".."
 import "../../../lib/usage.js" as U
 import "../../../lib/features.js" as Features
 import "../../../lib/qstiles.js" as Qs
+import "../../../lib/hooks.js" as Hk
 
 ColumnLayout {
     id: page
@@ -322,6 +323,49 @@ ColumnLayout {
             Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; onClicked: Presets.apply(pr.modelData.file) }
             IconButton { icon: "upload"; padding: 4; onClicked: Presets.exportFile(pr.modelData.file) }
             IconButton { icon: "delete"; padding: 4; onClicked: Presets.remove(pr.modelData.file) }
+        }
+    }
+
+    // 6.56: the user's command per shell event (lib/hooks.js; run by services/Hooks.qml)
+    SectionTitle { text: "Lệnh theo sự kiện" }
+    StyledText {
+        Layout.fillWidth: true; wrapMode: Text.Wrap
+        text: I18n.tr("Lệnh sh chạy khi sự kiện xảy ra, kèm biến SELL_EVENT và dữ liệu của sự kiện. Để trống = không chạy.")
+        color: Theme.colors.m3onSurfaceVariant
+    }
+    Repeater {
+        model: [
+            { ev: "startup", icon: "power_settings_new", title: I18n.tr("Shell khởi động"), vars: "" },
+            { ev: "wallpaper", icon: "wallpaper", title: I18n.tr("Đổi hình nền"), vars: "SELL_PATH" },
+            { ev: "lock", icon: "lock", title: I18n.tr("Khoá màn hình"), vars: "" },
+            { ev: "unlock", icon: "lock_open", title: I18n.tr("Mở khoá"), vars: "" },
+            { ev: "power", icon: "power", title: I18n.tr("Cắm / rút sạc"), vars: "SELL_SOURCE=ac|battery" },
+            { ev: "battery", icon: "battery_alert", title: I18n.tr("Pin yếu"), vars: "SELL_LEVEL, SELL_STATE=low|critical" },
+            { ev: "wifi", icon: "wifi", title: I18n.tr("Đổi mạng Wi-Fi"), vars: "SELL_SSID" }
+        ]
+        SettingRow {
+            id: hookRow
+            required property var modelData
+            icon: modelData.icon
+            title: modelData.title
+            description: modelData.vars
+            InputPill {
+                id: hookField
+                implicitWidth: 300; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                placeholder: I18n.tr("vd notify-send \"$SELL_EVENT\"")
+                text: Config.get("hooks", ({}))[hookRow.modelData.ev] ?? ""
+            }
+            Connections {
+                target: hookField.field
+                function onEditingFinished(): void {
+                    const cur = Config.get("hooks", ({}));
+                    if ((cur[hookRow.modelData.ev] ?? "") === hookField.text) return;
+                    const next = Object.assign({}, cur);
+                    if (hookField.text.trim()) next[hookRow.modelData.ev] = hookField.text;
+                    else delete next[hookRow.modelData.ev];
+                    Config.set("hooks", next);
+                }
+            }
         }
     }
 }
