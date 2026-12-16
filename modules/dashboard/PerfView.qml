@@ -39,7 +39,9 @@ ColumnLayout {
     readonly property var rows: root.compact ? root.opts.rows.slice(0, 1) : root.opts.rows
     readonly property var cells: root.rows.reduce((a, r) => a.concat(r), [])
     // the graph: one line per cell with a 0..1 value (not the network, it has its own graph)
-    readonly property var sources: root.cells.filter(id => id !== "net" && ((id !== "gpu" && id !== "vram" && id !== "gputemp") || !!SysInfo.gpu))
+    // (a fan / voltage sensor has no 0..1 value: no line)
+    readonly property var sources: root.cells.filter(id => id !== "net" && ((id !== "gpu" && id !== "vram" && id !== "gputemp") || !!SysInfo.gpu)
+                                                      && (!Sys.isHw(id) || Sys.hwKind(id) === "temp"))
     // the wallpaper palette is often near-monochrome: rotate the hue of the primary colour so every
     // source keeps its own clearly different colour (graph lines, legend)
     function hue(k) {
@@ -49,6 +51,7 @@ ColumnLayout {
     }
     function nameOf(id: string): string {
         if (id.indexOf("disk:") === 0) { const m = SysInfo.mountList.find(x => x.path === id.slice(5)); return I18n.tr("Ổ") + " " + (m?.label || id.slice(5)); }
+        if (Sys.isHw(id)) return Sys.hwTitle(SysInfo.hwList, id);          // 6.61.1: a hwmon sensor
         return ({ cpu: "CPU", temp: I18n.tr("Nhiệt độ CPU"), gpu: "GPU", gputemp: I18n.tr("Nhiệt độ GPU"), vram: "VRAM", ram: "RAM", swap: "Swap" })[id] ?? id;
     }
 

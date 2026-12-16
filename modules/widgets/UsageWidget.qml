@@ -43,6 +43,10 @@ Item {
     }
     function item(m: string): var {
         if (m.indexOf("disk:") === 0) return diskItem(m.slice(5));
+        if (Sys.isHw(m)) {                    // 6.61.1: a hwmon sensor (temperature, fan, voltage)
+            const r = Sys.resourceRead(m, SysInfo.readings);
+            return { icon: r.icon, name: Sys.hwTitle(SysInfo.hwList, m), v: r.value ?? 0, text: r.text, sub: "", c: root.pal.m3primary };
+        }
         switch (m) {
         case "cpu": return { icon: "memory", name: "CPU", v: SysInfo.cpu, text: Math.round(SysInfo.cpu * 100) + "%", sub: SysInfo.cpuTemp >= 0 ? Math.round(SysInfo.cpuTemp) + "°C" : "", c: root.pal.m3primary };
         case "gpu": return SysInfo.gpu ? { icon: "videogame_asset", name: "GPU", v: SysInfo.gpu.usage, text: Math.round(SysInfo.gpu.usage * 100) + "%", sub: Math.round(SysInfo.gpu.temp) + "°C", c: root.pal.m3tertiary } : null;

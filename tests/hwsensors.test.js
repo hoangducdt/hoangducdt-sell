@@ -74,3 +74,16 @@ test("hwTitle: chip · label, the device only when chips share a name", () => {
   assert.equal(S.hwTitle(l, "hw:gone/temp1"), "gone · temp1");    // not listed (yet): from the id
   assert.equal(S.hwTitle([], "cpu"), "");
 });
+
+// 6.61.1: the usage editor (bar module, Performance tab, Resources widget) keeps sensor cells
+const W = require("../lib/widgets.js");
+test("usage rows keep hw: cells; setCell swaps one sensor for another; toggleMetric pins one", () => {
+  assert.deepEqual(W.usageRows({ rows: [["cpu", "hw:nvme@nvme0/temp1", "hw:x/power1"], ["hw:it87/fan1"]] }), [["cpu", "hw:nvme@nvme0/temp1"], ["hw:it87/fan1"]]);
+  assert.deepEqual(W.setCell([["cpu", "hw:it87/fan1"]], "hw:it87/fan1", "hw:it87/fan2"), [["cpu", "hw:it87/fan2"]]);
+  assert.deepEqual(W.toggleMetric([["cpu"]], "hw:it87/in0"), [["cpu", "hw:it87/in0"]]);
+  assert.ok(W.TYPES.usage.schema[0].choices.some(c => c.value === "hw"));
+  // the first sensor not shown yet ("" = all shown)
+  const list = S.hwSensors(PROBE);
+  assert.equal(W.freeSensor([["hw:iwlwifi_1/temp1"]], list), "hw:k10temp@0000:00:18.3/temp1");
+  assert.equal(W.freeSensor([list.map(s => s.id)], list), "");
+});

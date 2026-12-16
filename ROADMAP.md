@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.61.1` Chọn / ghim cảm biến hwmon trong trình sửa ô Tài nguyên (bar, Hiệu năng, widget) → `docs/6.61.1-sensor-picker.md`
 - [ ] `6.62` Menu chuột phải tuỳ biến theo module (danh sách lệnh)
 - [ ] `6.63` Bố cục bàn phím theo cửa sổ / theo bàn phím vật lý
 - [ ] `6.64` Treo/tiếp tục tiến trình (SIGSTOP/CONT), renice từ menu ngữ cảnh
