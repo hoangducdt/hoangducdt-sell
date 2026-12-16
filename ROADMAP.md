@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.92` Chip số cửa sổ của workspace
 - [ ] `6.93` Thanh trượt luôn hiện trên bar (âm lượng, độ sáng, mic, đèn bàn phím)
 - [ ] `6.94` Alt-Tab nhiều kiểu (carousel, lưới, compact), MRU, tính cả cửa sổ thu nhỏ
 - [ ] `6.95` Nút điều khiển cửa sổ đang focus trên bar (đóng / toàn màn hình / nổi)

@@ -258,6 +258,12 @@ ColumnLayout {
         icon: "visibility"; title: I18n.tr("Hiện workspace trống")
         StyledSwitch { checked: sc.get("workspaces.showEmpty", true); onToggled: sc.put("workspaces.showEmpty", checked) }
     }
+    // 6.92: a small window count on each workspace (not the apps / columns faces: they show the windows)
+    SettingRow {
+        icon: "filter_9_plus"; title: I18n.tr("Số cửa sổ trên mỗi workspace")
+        description: I18n.tr("Chấm số nhỏ ở góc ô; kiểu Ứng dụng và Cột đã hiện cửa sổ nên không có")
+        StyledSwitch { checked: sc.get("workspaces.windowCount", false); onToggled: sc.put("workspaces.windowCount", checked) }
+    }
     StyledText { text: I18n.tr("Kiểu đồng hồ"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     TilePicker {
         tileWidth: 200

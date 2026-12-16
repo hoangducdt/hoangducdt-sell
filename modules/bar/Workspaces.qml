@@ -6,6 +6,7 @@ import qs.services
 import qs.components
 import "workspaces"
 import "../../lib/wsops.js" as O
+import "../../lib/wsapps.js" as WA
 
 // Workspace indicator. Look is chosen by bar.workspaces.face:
 // pills | sliding | numbers | dots | pacman | morph | trace | columns (5.60: the scrolling columns) | apps (6.60: app icons)
@@ -55,6 +56,55 @@ Item {
 
         anchors.centerIn: parent
         sourceComponent: ({ pills: pillsC, sliding: slidingC, numbers: numbersC, dots: dotsC, pacman: pacmanC, morph: morphC, trace: traceC, columns: columnsC, apps: appsC })[root.face] ?? pillsC
+    }
+
+    // 6.92 (bar.workspaces.windowCount): each workspace's window count, a small badge at the corner of
+    // its cell — faces with one cell per slot (ws.at); the apps / columns faces show the windows already
+    readonly property bool windowCount: Config.forScreen("bar", root.screenName, "workspaces.windowCount", false)
+    Repeater {
+        model: root.windowCount && root.face !== "apps" && root.face !== "columns" ? root.model : null
+        StyledRect {
+            id: badge
+            required property var modelData
+            required property int index
+            readonly property string label: WA.countBadge(Niri.windowsOn(modelData.id).length, root.face, root.windowCount)
+            visible: label !== ""
+            z: 2
+            // the face's own cell (pills / dots: the active one is wider) — found again when the cells change
+            property var cell: null
+            // (root?.: a call made later than this badge, which may be gone by then)
+            function find(): void { const c = root?.cellItem(badge?.modelData?.id ?? -1) ?? null; if (badge) badge.cell = c; }
+            Component.onCompleted: Qt.callLater(find)
+            Connections {
+                target: root
+                function onListChanged() { Qt.callLater(badge.find); }
+            }
+            Connections {
+                target: loader
+                function onItemChanged() { Qt.callLater(badge.find); }
+            }
+            // (x / y / width of the cell and the face read here: the binding follows them as they move)
+            readonly property point corner: {
+                const c = badge.cell;
+                if (!c || !c.parent) return Qt.point(-100, -100);
+                void [c.x, c.y, c.width, c.height, loader.x, loader.y, loader.item?.x ?? 0, loader.item?.y ?? 0, c.parent.x, c.parent.y];
+                return c.mapToItem(root, c.width, 0);
+            }
+            x: corner.x - width * 0.75
+            y: corner.y - height * 0.25
+            width: Math.max(height, num.implicitWidth + 4)
+            height: Math.max(9, Math.round(root.slot * 0.45))
+            radius: height / 2
+            color: index === root.activeIndex ? Theme.colors.m3primary : Theme.colors.m3secondaryContainer
+            StyledText {
+                id: num
+                anchors.centerIn: parent
+                text: badge.label
+                font.pixelSize: Math.max(7, Math.round(badge.height * 0.72))
+                font.weight: Font.Bold
+                color: badge.index === root.activeIndex ? Theme.colors.m3onPrimary : Theme.colors.m3onSecondaryContainer
+            }
+        }
     }
 
     Component { id: pillsC; Pills { ws: root } }

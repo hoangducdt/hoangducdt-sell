@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.92` Window count chip for a workspace
 - [ ] `6.93` Always-visible sliders on the bar (volume, brightness, mic, keyboard backlight)
 - [ ] `6.94` Alt-Tab in multiple styles (carousel, grid, compact), MRU, including minimized windows
 - [ ] `6.95` Focused window control buttons on the bar (close / fullscreen / floating)

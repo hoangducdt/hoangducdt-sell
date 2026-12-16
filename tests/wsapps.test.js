@@ -20,3 +20,15 @@ test("apps: no windows / missing app id / bad input", () => {
     assert.deepEqual(A.apps([w(1, "", 1), w(2, null, 2)], 3), { ids: ["?"], extra: 0 });
     assert.deepEqual(A.apps(null, 3), { ids: [], extra: 0 });
 });
+
+// 6.92: a small count of a workspace's windows on its cell (bar.workspaces.windowCount)
+test("countBadge: \"\" for none (or off), the number, 9+ past nine; only the faces with one cell per slot", () => {
+    const W = require("../lib/wsapps.js");
+    assert.equal(W.countBadge(0, "pills", true), "");
+    assert.equal(W.countBadge(3, "pills", true), "3");
+    assert.equal(W.countBadge(12, "numbers", true), "9+");
+    assert.equal(W.countBadge(3, "pills", false), "", "off");
+    assert.equal(W.countBadge(3, "apps", true), "", "the apps face shows the apps already");
+    assert.equal(W.countBadge(3, "columns", true), "", "the columns face shows the columns already");
+    assert.equal(W.countBadge(-1, "dots", true), "");
+});
