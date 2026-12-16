@@ -15,6 +15,9 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 rt="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR}"
 rt="${rt%/hoangducdt-nested*}"   # (run from a shell that already ran `eval "$(… --env)"` — audit 5 R3#15)
+# (and its systemctl --user too: with the nested runtime dir / bus it never reached the user manager, so
+# `--stop` from such a shell left the nested niri running without its socket — 2026-12-17)
+if [ "$rt" != "$XDG_RUNTIME_DIR" ]; then export XDG_RUNTIME_DIR="$rt"; unset DBUS_SESSION_BUS_ADDRESS; fi
 D="${SELL_NESTED_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt-nested}"
 # another SELL_NESTED_DIR: its own runtime dir and scope too — with the same ones, `--stop` of one nested
 # niri stopped another's (two sessions at once — audit 6 R1#M3); the default keeps its names
