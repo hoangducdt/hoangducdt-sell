@@ -174,6 +174,12 @@
 - [x] `6.86.3` 程序坞：文件夹（`dock.folders`，固定列表中的 `folder:<名称>` 标记；4 图标网格，点击打开弹窗；右键应用 → 移入 / 移出文件夹）（2026-12-16，代码和测试，嵌套 niri） → `docs/6.86.3-dock-folders.Zh.md`
 - [x] `6.86.4` 程序坞：设置中的文件夹标签（重命名、解散）；程序坞的菜单、弹窗以及程序坞上方的桌面菜单与程序坞连成一体，如抽屉与状态栏（2026-12-16，代码和测试，嵌套 niri） → `docs/6.86.4-dock-folders-settings.Zh.md`
 - [x] `6.86` 程序坞：文件夹、回收站按钮、启动器按钮、溢出按钮（2026-12-16，四个子条目） → `docs/6.86-dock-more.Zh.md`
+- [x] `6.87.1` 自定义模块：通过 IPC 刷新（`custom refresh <id|all>`、按 `signal` 编号调用 `refreshSignal <n>`），持续命令停止 `restart` 秒后自动重启（2026-12-16，代码和测试，嵌套 niri） → `docs/6.87.1-custom-refresh.Zh.md`
+- [x] `6.87.2` 自定义模块：运行条件 `runIf`（检查失败时隐藏模块并跳过主命令），`hideEmpty` 在无输出时隐藏模块，导入预设时也需确认 `runIf`（2026-12-16，代码和测试，嵌套 niri） → `docs/6.87.2-custom-condition.Zh.md`
+- [x] `6.87` 自定义模块：信号刷新、运行条件、自动重启、空输出时隐藏（2026-12-16，两个子条目） → `docs/6.87-custom-modules-control.Zh.md`
+- [x] `6.88.1` 剪贴板：限制历史记录条数（`clipboard.maxItems` → `cliphist -max-items`），来源应用关闭时保留内容（`clipboard.keepOnClose` 重新复制最新一条记录，绝不恢复敏感内容）（2026-12-16，代码 + 测试，嵌套 niri） → `docs/6.88.1-clipboard-keep.Zh.md`
+- [x] `6.88.2` 剪贴板：在启动器中删除前确认（`clipboard.confirmDelete`，按两次 Delete 或 Enter）（2026-12-16，代码 + 测试，嵌套 niri） → `docs/6.88.2-clipboard-confirm.Zh.md`
+- [x] `6.88` 剪贴板：限制历史记录条数、来源应用关闭时保留内容、删除前确认（2026-12-16，两个子任务） → `docs/6.88-clipboard-options.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

@@ -193,21 +193,36 @@ Singleton {
     Process {
         id: textWatch
         running: root.recording
-        command: Proc.guarded(C.watchCmd("text", root.skipFile))
+        command: Proc.guarded(C.watchCmd("text", root.skipFile, root.maxItems))
         onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
         onExited: root.watchDied()
     }
     Process {
         id: imageWatch
         running: root.recording
-        command: Proc.guarded(C.watchCmd("image", root.skipFile))
+        command: Proc.guarded(C.watchCmd("image", root.skipFile, root.maxItems))
         onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
         onExited: root.watchDied()
+    }
+    // 6.88: how many entries cliphist keeps (0 = its own 750); the clipboard given back when the app
+    // that copied closes (lib/clipboard.js keepCmd — never a secret or an excluded app's copy)
+    readonly property int maxItems: C.maxItems(Config.get("clipboard.maxItems", 0))
+    readonly property bool keepOnClose: Config.get("clipboard.keepOnClose", false) === true
+    // 6.88: deleting an entry / wiping the history in the launcher asks for a second key
+    readonly property bool confirmDelete: Config.get("clipboard.confirmDelete", false) === true
+    // (a new limit: the store watchers start again with it — watchDied relaunches them)
+    onMaxItemsChanged: { for (const p of [textWatch, imageWatch]) if (p.running) p.signal(15); }
+    Process {
+        id: keepWatch
+        running: root.recording && root.keepOnClose
+        command: Proc.guarded(C.keepCmd(Paths.runtimeDir + "/" + Paths.appName + "-clip-kept", root.skipFile))
+        onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
+        onExited: if (root.keepOnClose) root.watchDied()
     }
     Timer {
         id: relaunch
         interval: 3000
-        onTriggered: if (root.recording) for (const p of [textWatch, imageWatch]) if (!p.running) p.running = true
+        onTriggered: if (root.recording) for (const p of [textWatch, imageWatch].concat(root.keepOnClose ? [keepWatch] : [])) if (!p.running) p.running = true
     }
 
     // Refresh the list shortly after every clipboard change (after cliphist stored it) — only while

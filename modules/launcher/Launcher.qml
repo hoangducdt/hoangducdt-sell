@@ -22,6 +22,8 @@ import "../../lib/settingsindex.js" as SI
 import "../../lib/proc.js" as Proc
 import "../../lib/agenda.js" as Ag
 import "../../lib/clipkind.js" as Ck
+import "../../lib/clipboard.js" as Cb
+import "../../lib/session.js" as Arm
 import "../../lib/highlight.js" as Hl
 import "../../lib/todos.js" as Td
 import "../../lib/snippets.js" as Sn
@@ -90,7 +92,10 @@ DrawerWindow {
             { title: I18n.tr("Không làm phiền 15 phút"), subtitle: I18n.tr("Tự tắt khi hết giờ"), icon: "do_not_disturb_on", run: () => Notifs.setDndFor(15) },
             { title: I18n.tr("Không làm phiền 1 giờ"), subtitle: I18n.tr("Tự tắt khi hết giờ"), icon: "do_not_disturb_on", run: () => Notifs.setDndFor(60) },
             { title: I18n.tr("Không làm phiền tới sáng"), subtitle: I18n.tr("Tới giờ hết Giờ yên lặng, hoặc 07:00"), icon: "bedtime", run: () => Notifs.setDndFor("morning") },
-            { title: I18n.tr("Xoá lịch sử clipboard"), subtitle: "cliphist wipe", icon: "delete_sweep", run: () => Clipboard.wipe() },
+            // 6.88 (clipboard.confirmDelete): a second Enter wipes
+            { title: win.delArm.armed === "wipe" ? I18n.tr("Enter lần nữa để xoá lịch sử clipboard") : I18n.tr("Xoá lịch sử clipboard"), subtitle: "cliphist wipe",
+              icon: win.delArm.armed === "wipe" ? "warning" : "delete_sweep", keep: Clipboard.confirmDelete,
+              run: () => { if (!win.confirmed("wipe", false)) return; Clipboard.wipe(); if (Clipboard.confirmDelete) win.close(); } },
             { title: Clipboard.paused ? I18n.tr("Tiếp tục ghi lịch sử clipboard") : I18n.tr("Tạm dừng ghi lịch sử clipboard"), subtitle: I18n.tr("Chế độ riêng tư: thứ chép lúc dừng không được lưu"), icon: Clipboard.paused ? "content_paste_go" : "content_paste_off", run: () => Clipboard.setPaused(!Clipboard.paused) },
             { title: I18n.tr("Chụp màn hình (vùng)"), subtitle: "niri screenshot", icon: "screenshot_region", run: () => Screenshot.later("region") },
             { title: I18n.tr("Chụp toàn màn hình"), subtitle: "niri screenshot-screen", icon: "fullscreen", run: () => Screenshot.later("screen") },
@@ -340,13 +345,15 @@ DrawerWindow {
             const paused = Clipboard.paused ? [{ title: I18n.tr("Đang tạm dừng ghi lịch sử"), subtitle: I18n.tr("Enter để tiếp tục ghi"), icon: "content_paste_off", run: () => Clipboard.setPaused(false) }] : [];
             // pinned texts first (5.57; Ctrl+P pins / unpins, Delete removes)
             const pinned = Fz.rank(term, Clipboard.pins, p => [p.text], () => 0, true).map(p => clipRow(Ck.classify(p.text), true, {
-                title: p.text, subtitle: I18n.tr("Đã ghim · Ctrl+P bỏ ghim"), icon: "push_pin", pin: p, run: () => Clipboard.copyText(p.text) }));
+                title: p.text, subtitle: win.delArm.armed === "pin:" + p.text ? I18n.tr("Nhấn Delete lần nữa để xoá") : I18n.tr("Đã ghim · Ctrl+P bỏ ghim"),
+                icon: win.delArm.armed === "pin:" + p.text ? "warning" : "push_pin", pin: p, key: "pin:" + p.text, run: () => Clipboard.copyText(p.text) }));
             return paused.concat(pinned).concat(Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
                 const row = {
                     title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview : I18n.tr("Ctrl+P ghim"), icon: "content_paste",
-                    image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, run: () => Clipboard.copy(e)
+                    image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, key: "clip:" + e.id, run: () => Clipboard.copy(e)
                 };
-                return e.isImage ? row : clipRow(Ck.classify(e.preview), Ck.whole(e.preview), row);
+                const r = e.isImage ? row : clipRow(Ck.classify(e.preview), Ck.whole(e.preview), row);
+                return win.delArm.armed === "clip:" + e.id ? Object.assign({}, r, { subtitle: I18n.tr("Nhấn Delete lần nữa để xoá"), icon: "warning" }) : r;
             }));
         }
         // Apps: browsing views when the search is empty
@@ -425,6 +432,20 @@ DrawerWindow {
     }
     property bool closeAllArmed: false   // the "close every filtered window" row asks for a second Enter
     property string killArmed: ""        // 6.81: the pids ("1,2") a /kill row asks a second Enter for
+    // 6.88 (clipboard.confirmDelete): a clipboard entry / the wipe command asks for a second key
+    // (clipboard rows carry `key`, the list's ScriptModel objectProp: an armed row changes in place and
+    // the selection stays on it — without, the row was replaced and the highlight moved one down)
+    // (lib/session.js: not a key repeat, within 4 s); off = at once, as before
+    property var delArm: Arm.initial()
+    function confirmed(key: string, repeat: bool): bool {
+        if (!Clipboard.confirmDelete || !key) return !!key;
+        const r = Arm.press(delArm, key, Date.now(), repeat);
+        delArm = r.state;
+        if (r.action) return true;
+        disarm.restart();
+        return false;
+    }
+    Timer { id: disarm; interval: Arm.ARM_TIMEOUT; onTriggered: win.delArm = Arm.initial() }
     // a key of "#" mode → lib/launcher.js windowKey (Delete closes only with the cursor at the end)
     function windowKeyOf(key: int, ctrl: bool): var {
         const name = key === Qt.Key_Delete ? "Delete" : key === Qt.Key_F ? "F" : key === Qt.Key_S ? "S" : (key >= Qt.Key_1 && key <= Qt.Key_9 ? String(key - Qt.Key_0) : "");
@@ -464,6 +485,7 @@ DrawerWindow {
     onTextChanged: {
         closeAllArmed = false;
         killArmed = "";
+        delArm = Arm.initial();
         resetSelection = true;
         sel = 0;
         menuEntry = null;
@@ -593,8 +615,10 @@ DrawerWindow {
                     else if (e.key === Qt.Key_Menu) { win.openMenu(win.sel); e.accepted = true; }
                     else if (e.key === Qt.Key_Delete && win.mode === "clipboard") {
                         const r = win.results[win.sel];
-                        if (r?.pin) Clipboard.unpin(r.pin.text);
-                        else if (r?.clip) Clipboard.remove(r.clip);
+                        if (win.confirmed(Cb.deleteKey(r), e.isAutoRepeat)) {
+                            if (r?.pin) Clipboard.unpin(r.pin.text);
+                            else if (r?.clip) Clipboard.remove(r.clip);
+                        }
                         e.accepted = true;
                     }
                     // (lib/launcher.js windowKey: Delete closes only with the cursor at the end)

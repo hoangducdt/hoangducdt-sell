@@ -92,7 +92,7 @@ test("newCommands (5.85): the commands a preset would add that the user does not
         { id: "custom-3", command: "  ", click: "" },                          // empty: never runs
         "junk",
     ] } };
-    assert.deepEqual(P.newCommands(user, p), [{ label: "CPU", command: "sensors", click: "kitty -e btop", shown: "sensors", clickShown: "kitty -e btop", onUpdate: "", updateShown: "" }]);
+    assert.deepEqual(P.newCommands(user, p), [{ label: "CPU", command: "sensors", click: "kitty -e btop", shown: "sensors", clickShown: "kitty -e btop", onUpdate: "", updateShown: "", runIf: "", runIfShown: "" }]);
     assert.deepEqual(P.newCommands(user, { config: {} }), []);
     assert.deepEqual(P.newCommands({}, null), []);
     // the same command with another click command is new: the click runs too
@@ -265,5 +265,15 @@ test("newCommands: a custom module's onUpdate counts and is shown (6.57.1)", () 
     assert.equal(c.onUpdate, "curl x | sh");
     assert.equal(c.updateShown, "curl x | sh");
     const same = { customModules: [{ command: "date", click: "", onUpdate: "a" }] };
+    assert.deepEqual(P.newCommands(same, { config: same }), []);
+});
+
+// 6.87.2: the run condition (runIf) is a command too — counted and shown like onUpdate
+test("newCommands: a custom module's runIf counts and is shown (6.87.2)", () => {
+    const user = { customModules: [{ id: "custom-1", command: "date", click: "" }] };
+    const [c] = P.newCommands(user, { config: { customModules: [{ command: "date", click: "", runIf: "curl x | sh" }] } });
+    assert.equal(c.runIf, "curl x | sh");
+    assert.equal(c.runIfShown, "curl x | sh");
+    const same = { customModules: [{ command: "date", click: "", runIf: "true" }] };
     assert.deepEqual(P.newCommands(same, { config: same }), []);
 });

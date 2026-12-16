@@ -174,6 +174,12 @@
 - [x] `6.86.3` Dock: thư mục (`dock.folders`, token `folder:<tên>` trong danh sách ghim; lưới 4 icon, bấm mở popup; chuột phải app → đưa vào / bỏ khỏi thư mục) (2026-12-16; mã + test; niri lồng) → `docs/6.86.3-dock-folders.md`
 - [x] `6.86.4` Dock: chip thư mục trong Cài đặt (đổi tên, giải tán); menu, popup của dock và menu desktop trên dock nối liền dock thành một hình như drawer với bar (2026-12-16; mã + test; niri lồng) → `docs/6.86.4-dock-folders-settings.md`
 - [x] `6.86` Dock: thư mục, nút thùng rác, nút launcher, nút tràn (2026-12-16; bốn mục con) → `docs/6.86-dock-more.md`
+- [x] `6.87.1` Mô-đun tuỳ biến: làm mới qua IPC (`custom refresh <id|all>`, `refreshSignal <n>` theo `signal`), lệnh liên tục tự chạy lại sau `restart` giây (2026-12-16; mã + test; niri lồng) → `docs/6.87.1-custom-refresh.md`
+- [x] `6.87.2` Mô-đun tuỳ biến: điều kiện chạy `runIf` (thất bại → ẩn, không chạy lệnh), `hideEmpty` ẩn khi không in gì; preset xác nhận cả `runIf` (2026-12-16; mã + test; niri lồng) → `docs/6.87.2-custom-condition.md`
+- [x] `6.87` Mô-đun tuỳ biến: làm mới bằng tín hiệu, điều kiện chạy, tự chạy lại, ẩn khi rỗng (2026-12-16; hai mục con) → `docs/6.87-custom-modules-control.md`
+- [x] `6.88.1` Clipboard: giới hạn số mục (`clipboard.maxItems` → `cliphist -max-items`), giữ nội dung khi app nguồn đóng (`clipboard.keepOnClose`: chép lại mục mới nhất, không bao giờ mục bí mật) (2026-12-16; mã + test; niri lồng) → `docs/6.88.1-clipboard-keep.md`
+- [x] `6.88.2` Clipboard: xác nhận trước khi xoá trong launcher (`clipboard.confirmDelete`: Delete / Enter hai lần) (2026-12-16; mã + test; niri lồng) → `docs/6.88.2-clipboard-confirm.md`
+- [x] `6.88` Clipboard: giới hạn số mục, giữ nội dung khi app nguồn đóng, xác nhận trước khi xoá (2026-12-16; hai mục con) → `docs/6.88-clipboard-options.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

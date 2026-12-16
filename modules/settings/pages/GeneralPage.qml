@@ -360,7 +360,7 @@ ColumnLayout {
                     Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.family: Theme.monoFamily; size: "small"
                     textFormat: Text.PlainText
                     // (shown: hidden / reordering characters made visible — audit 8 R2#H5)
-                    text: (modelData.label ? modelData.label + ": " : "") + modelData.shown + (modelData.click ? I18n.tr("  · khi bấm: ") + modelData.clickShown : "") + (modelData.onUpdate ? I18n.tr("  · khi cập nhật: ") + modelData.updateShown : "")
+                    text: (modelData.label ? modelData.label + ": " : "") + modelData.shown + (modelData.click ? I18n.tr("  · khi bấm: ") + modelData.clickShown : "") + (modelData.onUpdate ? I18n.tr("  · khi cập nhật: ") + modelData.updateShown : "") + (modelData.runIf ? I18n.tr("  · điều kiện: ") + modelData.runIfShown : "")
                 }
             }
             Flow {

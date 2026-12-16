@@ -118,6 +118,27 @@ ColumnLayout {
             onCommitted: t => Config.set("clipboard.excludeApps", C.excludeList(t))
         }
     }
+    // 6.88: history size (cliphist -max-items), keep the clipboard when the app that copied closes,
+    // a second key before deleting in the launcher (services/Clipboard.qml, lib/clipboard.js)
+    SettingRow {
+        icon: "format_list_numbered"; title: I18n.tr("Số mục lịch sử tối đa")
+        description: I18n.tr("Mục cũ nhất bị bỏ khi vượt; áp dụng từ lần chép kế tiếp")
+        Segmented {
+            options: [{ value: 0, label: I18n.tr("Mặc định (750)") }, { value: 100, label: "100" }, { value: 250, label: "250" }, { value: 1000, label: "1000" }, { value: 2500, label: "2500" }]
+            value: Clipboard.maxItems
+            onPicked: v => Config.set("clipboard.maxItems", v)
+        }
+    }
+    SettingRow {
+        icon: "content_paste_go"; title: I18n.tr("Giữ nội dung khi app nguồn đóng")
+        description: I18n.tr("Wayland xoá clipboard khi app đã chép thoát; bật thì chép lại mục mới nhất của lịch sử (không bao giờ mục bí mật)")
+        CfgSwitch { key: "clipboard.keepOnClose"; def: false }
+    }
+    SettingRow {
+        icon: "delete_forever"; title: I18n.tr("Xác nhận trước khi xoá")
+        description: I18n.tr("Trong launcher: nhấn Delete (hoặc Enter ở lệnh xoá lịch sử) hai lần")
+        CfgSwitch { key: "clipboard.confirmDelete"; def: false }
+    }
     // 6.40: tidy, export / import (services/Clipboard.qml, lib/cliptidy.js); pins are never wiped
     SettingRow {
         icon: "restart_alt"; title: I18n.tr("Xoá lịch sử mỗi lần đăng nhập"); description: I18n.tr("Mục đã ghim giữ nguyên; nạp lại shell không xoá")

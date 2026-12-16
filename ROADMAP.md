@@ -34,8 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.87` Mô-đun tuỳ biến: làm mới bằng tín hiệu, điều kiện chạy, tự chạy lại, ẩn khi rỗng
-- [ ] `6.88` Tuỳ chọn: giới hạn số mục, giữ nội dung khi app nguồn đóng, xác nhận trước khi xoá
 - [ ] `6.89` Màn khoá: nền là ảnh chụp màn hình làm mờ
 - [ ] `6.90` Gương thông báo điện thoại lên shell (icon thiết bị, gom theo thiết bị)
 - [ ] `6.91` Sao lưu/khôi phục cấu hình có phiên bản hoặc tự động bằng lệnh

@@ -109,6 +109,8 @@ Singleton {
         if (openPanel !== "tray") openPanel = "tray";
     }
     signal trayMenuRequested(int index)
+    // 6.87.1: refresh custom bar modules — by id, "all", or signal number (IPC custom; lib/custommods.js matches)
+    signal customRefresh(string id, int sig)
     // Settings → Đăng nhập: open the lock preview with its full-screen widget editor
     signal editLockLayout()
     // a slider dragged in a panel (brightness, mic, an app's volume): the OSD shows its level

@@ -35,7 +35,7 @@ ColumnLayout {
     }
     // custom modules (5.43): their own config section, edited below
     readonly property var custom: CM.normalize(Config.get("customModules", []))
-    readonly property var blankCustom: ({ id: "", icon: "terminal", label: "", command: "", click: "", onUpdate: "", interval: 60, stream: false, graph: "off" })
+    readonly property var blankCustom: ({ id: "", icon: "terminal", label: "", command: "", click: "", onUpdate: "", interval: 60, stream: false, graph: "off", runIf: "", hideEmpty: false, restart: 10, signal: 0 })
     function setCustom(list: var): void { Config.set("customModules", CM.normalize(list)); }
     function editCustom(i: int, key: string, value: var): void {
         const l = page.custom.map(m => Object.assign({}, m));
@@ -580,6 +580,31 @@ ColumnLayout {
                     icon: "stream"; title: I18n.tr("Lệnh chạy liên tục")
                     description: I18n.tr("Mỗi dòng lệnh in ra là chữ mới (vd. một vòng lặp có sleep)")
                     StyledSwitch { checked: cm.modelData.stream; onToggled: page.editCustom(cm.index, "stream", checked) }
+                }
+                // 6.87.1: a stream that ended starts again after this long (0 = it stays ended)
+                SettingRow {
+                    icon: "restart_alt"; title: I18n.tr("Chạy lại khi lệnh liên tục dừng sau")
+                    description: cm.modelData.restart > 0 ? "" : I18n.tr("0 = không tự chạy lại (chỉ khi làm mới)")
+                    enabled: cm.modelData.stream
+                    ValueSlider { from: 0; to: 600; stepSize: 1; suffix: I18n.tr(" giây"); value: cm.modelData.restart; onMoved: v => page.editCustom(cm.index, "restart", Math.round(v)) }
+                }
+                // 6.87.2: run condition — the command runs only when this one succeeds; else the module is hidden
+                SettingRow {
+                    icon: "rule"; title: I18n.tr("Chỉ chạy khi (tuỳ chọn)")
+                    description: I18n.tr("Lệnh này thành công (mã thoát 0) thì mới chạy lệnh chính; không thì ẩn mô-đun")
+                    TextBox { boxWidth: 360; placeholder: "pgrep -x mpd"; text: cm.modelData.runIf; onCommitted: t => page.editCustom(cm.index, "runIf", t) }
+                }
+                SettingRow {
+                    icon: "visibility_off"; title: I18n.tr("Ẩn khi lệnh không in gì")
+                    StyledSwitch { checked: cm.modelData.hideEmpty; onToggled: page.editCustom(cm.index, "hideEmpty", checked) }
+                }
+                // 6.87.1: refreshed from a script: qs -c hoangducdt ipc call custom refreshSignal N
+                SettingRow {
+                    icon: "notifications_active"; title: I18n.tr("Số tín hiệu làm mới")
+                    description: cm.modelData.signal > 0
+                        ? "qs -c hoangducdt ipc call custom refreshSignal " + cm.modelData.signal
+                        : I18n.tr("0 = không dùng; vẫn làm mới được bằng: ") + "qs -c hoangducdt ipc call custom refresh " + cm.modelData.id
+                    ValueSlider { from: 0; to: 64; stepSize: 1; value: cm.modelData.signal; onMoved: v => page.editCustom(cm.index, "signal", Math.round(v)) }
                 }
             }
         }

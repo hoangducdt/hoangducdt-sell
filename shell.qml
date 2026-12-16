@@ -43,6 +43,7 @@ import "lib/styles.js" as Styles
 import "lib/ipcset.js" as IpcSet
 import "lib/defaults.js" as Defaults
 import "lib/features.js" as Features
+import "lib/custommods.js" as CM
 
 ShellRoot {
     Component.onCompleted: {
@@ -97,6 +98,19 @@ ShellRoot {
         target: "phone"
         function send(payload: string): string { return KdeConnect.send("", payload) || "ok"; }
         function sendClipboard(): void { KdeConnect.sendClipboard(""); }
+    }
+    // 6.87.1: run a custom bar module again now — by id (custom-1), "all", or the signal number set on
+    // it (what `pkill -RTMIN+N` does elsewhere); returns how many modules that is
+    IpcHandler {
+        target: "custom"
+        function refresh(id: string): string {
+            ShellState.customRefresh(id, 0);
+            return String(CM.normalize(Config.get("customModules", [])).filter(m => CM.matches(m, id, 0)).length);
+        }
+        function refreshSignal(n: int): string {
+            ShellState.customRefresh("", n);
+            return String(CM.normalize(Config.get("customModules", [])).filter(m => CM.matches(m, "", n)).length);
+        }
     }
     IpcHandler {
         target: "undo"

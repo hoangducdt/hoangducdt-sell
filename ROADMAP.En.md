@@ -34,8 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.87` Custom module: refresh by signal, run condition, auto-restart, hide when empty
-- [ ] `6.88` Options: item count limit, keep content when source app closes, confirm before deleting
 - [ ] `6.89` Lock screen: blurred screenshot as background
 - [ ] `6.90` Mirror phone notifications to the shell (device icon, group by device)
 - [ ] `6.91` Versioned or command-driven automatic config backup/restore

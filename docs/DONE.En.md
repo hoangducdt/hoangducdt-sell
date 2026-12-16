@@ -174,6 +174,12 @@
 - [x] `6.86.3` Dock: folders (`dock.folders`, `folder:<name>` token in the pinned list; grid of 4 icons, click opens a popup; right-click an app → move into / take out of a folder) (2026-12-16, code and tests, nested niri) → `docs/6.86.3-dock-folders.En.md`
 - [x] `6.86.4` Dock: folder chips in Settings (rename, dissolve); the dock's menus and popups and the desktop menu over the dock join the dock as one shape, like drawers with the bar (2026-12-16, code and tests, nested niri) → `docs/6.86.4-dock-folders-settings.En.md`
 - [x] `6.86` Dock: folders, trash button, launcher button, overflow button (2026-12-16, four subitems) → `docs/6.86-dock-more.En.md`
+- [x] `6.87.1` Custom modules: IPC refresh (`custom refresh <id|all>`, `refreshSignal <n>` by `signal`), automatic stream restart after `restart` seconds (2026-12-16, code and tests, nested niri) → `docs/6.87.1-custom-refresh.En.md`
+- [x] `6.87.2` Custom modules: `runIf` hides the module and skips the command if the check fails, `hideEmpty` hides modules with no output, and preset imports require confirmation for `runIf` (2026-12-16, code and tests, nested niri) → `docs/6.87.2-custom-condition.En.md`
+- [x] `6.87` Custom modules: signal-based refresh, conditional execution, automatic restart, and hiding empty modules (2026-12-16, two subitems) → `docs/6.87-custom-modules-control.En.md`
+- [x] `6.88.1` Clipboard history limit (`clipboard.maxItems` → `cliphist -max-items`) and keeping contents when the source app closes (`clipboard.keepOnClose` restores the latest entry but never restores sensitive content) (2026-12-16, code + tests, nested niri) → `docs/6.88.1-clipboard-keep.En.md`
+- [x] `6.88.2` Confirm deletion in the launcher with `clipboard.confirmDelete` (press Delete or Enter twice) for clipboard entries and history (2026-12-16, code + tests, nested niri) → `docs/6.88.2-clipboard-confirm.En.md`
+- [x] `6.88` Clipboard history limit, keeping contents when the source app closes, and deletion confirmation (2026-12-16, two subtasks) → `docs/6.88-clipboard-options.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
