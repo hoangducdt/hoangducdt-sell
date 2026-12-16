@@ -163,6 +163,8 @@
 - [x] `6.77` 通过 KDE Connect 向手机发送文件、文本和链接，提供发送剪贴板内容按钮和 IPC 命令 `phone send`（2026-12-16，代码和测试，嵌套 niri，实际发送尚未验证） → `docs/6.77-send-to-phone.Zh.md`
 - [x] `6.78` 在系统面板中挂载 / 卸载网络与云盘（SMB / SFTP / WebDAV / rclone），在设置中管理列表（2026-12-16，代码和测试，嵌套 niri，实际挂载尚未验证） → `docs/6.78-network-drives.Zh.md`
 - [x] `6.79` 单声道音频在均衡器的音频接收端混合左右声道，支持通过“声音”中的开关和 IPC `eq mono` 控制（2026-12-16，代码和测试，已在嵌套 niri 中实际开启和关闭） → `docs/6.79-mono-audio.Zh.md`
+- [x] `6.80` 启动器词典，输入 `/define <từ>` → 查看 Wiktionary 释义，按 Enter 复制释义，支持斜杠命令 `/…`（2026-12-16，代码和测试，已在嵌套 niri 中联网实测） → `docs/6.80-define.Zh.md`
+- [x] `6.81` 启动器支持用 `/port` 查看监听端口及占用端口的进程，按名称或 `:cổng` 使用 `/kill`（按两次 Enter 发送 TERM，再按两次发送 KILL）（2026-12-16，代码和测试，已在嵌套 niri 中实测） → `docs/6.81-kill-port.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

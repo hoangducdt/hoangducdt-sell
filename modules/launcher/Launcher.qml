@@ -9,6 +9,7 @@ import qs.services
 import qs.components
 import "../../lib/fuzzy.js" as Fz
 import "../../lib/styles.js" as Styles
+import "../../lib/processes.js" as Ps
 import "../../lib/launcher.js" as L
 import "../../lib/emoji.js" as Em
 import "../../lib/wallpaper.js" as W
@@ -151,7 +152,9 @@ DrawerWindow {
                 .concat(term && !Dmenu.items.some(t => t === term) ? [{ title: term, subtitle: I18n.tr("Trả về chữ đã gõ"), icon: "keyboard", keep: true, run: () => { Dmenu.answer(term); win.close(); } }] : []);
         if (mode === "providers")
             return L.providerList(Config.get("launcher.providerOrder", []), provOff, scriptProvs).filter(p => p.on).map(p => ({ title: p.prefix + "   " + I18n.tr(p.label), subtitle: I18n.tr("Enter để dùng tiền tố ") + p.prefix, icon: p.icon, keep: true,
-                                           run: () => { search.text = p.prefix; } }));
+                                           run: () => { search.text = p.prefix; } }))
+                .concat(L.SLASH.map(c => ({ title: "/" + c.word + "   " + I18n.tr(c.label), subtitle: I18n.tr("Enter để gõ lệnh /") + c.word, icon: c.icon, keep: true,
+                                            run: () => { search.text = "/" + c.word + " "; } })));
         if (mode === "commands")
             return Fz.rank(term, commands, c => [c.title, c.subtitle], () => 0);
         if (mode === "windows") {
@@ -262,6 +265,60 @@ DrawerWindow {
                              : ScriptSearch.error ? I18n.tr("Lệnh lỗi: ") + ScriptSearch.error : I18n.tr("Không có kết quả"),
                       subtitle: sp.prefix + "  ·  " + sp.command, icon: done && ScriptSearch.error ? "error" : sp.icon, keep: true, run: () => {} }];
         }
+        if (mode === "port") {
+            // 6.81: listening ports (services/ProcList.qml); Enter on one of the user's → "/kill :port"
+            if (!ProcList.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
+            const hits = Ps.filterPorts(ProcList.ports, term);
+            if (!hits.length) return [{ title: I18n.tr("Không có cổng nào khớp"), subtitle: I18n.tr("Gõ số cổng hoặc tên tiến trình"), icon: "search_off", keep: true, run: () => {} }];
+            return hits.slice(0, 80).map(x => ({
+                title: ":" + x.port + "   " + x.proto.toUpperCase() + "   " + (x.name ? x.name + "  (pid " + x.pid + ")" : I18n.tr("tiến trình của người dùng khác")),
+                subtitle: x.addr + (x.pid ? "  ·  " + I18n.tr("Enter: /kill :%1").arg(x.port) : ""), icon: "lan", keep: true,
+                run: () => { if (x.pid) search.text = "/kill :" + x.port; } }));
+        }
+        if (mode === "kill") {
+            // 6.81: the user's processes by name / command line or :port; Enter twice sends TERM, once more KILL
+            if (!term.trim()) return [{ title: I18n.tr("Gõ tên tiến trình hoặc :cổng sau /kill"), subtitle: I18n.tr("Chỉ tiến trình của bạn; Enter hai lần để dừng"), icon: "dangerous", keep: true, run: () => {} }];
+            if (!ProcList.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
+            const ts = Ps.killTargets(ProcList.procs, ProcList.ports, term, ProcList.shellPid).slice(0, 60);
+            if (!ts.length) return [{ title: I18n.tr("Không có tiến trình nào của bạn khớp"), subtitle: term, icon: "search_off", keep: true, run: () => {} }];
+            const act = pids => {
+                const key = pids.join(",");
+                const force = pids.every(p => ProcList.termed[p]);
+                return {
+                    armed: killArmed === key, force,
+                    run: () => { if (win.killArmed !== key) { win.killArmed = key; return; } win.killArmed = ""; ProcList.kill(pids); }
+                };
+            };
+            const rows = ts.map(p => {
+                const a = act([p.pid]);
+                return { title: (a.armed ? (a.force ? I18n.tr("Enter lần nữa để buộc dừng (KILL): ") : I18n.tr("Enter lần nữa để dừng: ")) : a.force ? I18n.tr("Vẫn chạy — ") : "") + p.name + "  (pid " + p.pid + ")",
+                         subtitle: Ps.memText(p.rss) + "  ·  " + p.args, icon: a.armed ? "warning" : "dangerous", keep: true, run: a.run };
+            });
+            if (ts.length > 1) {
+                const a = act(ts.map(p => p.pid));
+                rows.unshift({ title: (a.armed ? I18n.tr("Enter lần nữa để dừng %1 tiến trình") : I18n.tr("Dừng cả %1 tiến trình")).arg(ts.length), subtitle: term,
+                               icon: a.armed ? "warning" : "dangerous", keep: true, run: a.run });
+            }
+            return rows;
+        }
+        if (mode === "define") {
+            // 6.80: Wiktionary definitions (services/Dict.qml); Enter copies a meaning, the last row opens the page
+            const w = Dict.word;
+            if (!w)
+                return [{ title: term.trim() ? I18n.tr("Chỉ gõ một từ hoặc cụm từ (chữ, số, dấu cách, - và ')") : I18n.tr("Gõ từ cần tra sau /define"),
+                          subtitle: I18n.tr("Nghĩa giải thích bằng tiếng Anh, từ Wiktionary"), icon: "dictionary", keep: true, run: () => {} }];
+            const page = { title: I18n.tr("Mở “%1” trên Wiktionary").arg(w), subtitle: "en.wiktionary.org", icon: "open_in_new", run: () => Dict.openPage(w) };
+            if (Dict.shown !== w || Dict.state === "busy")
+                return [{ title: I18n.tr("Đang tra…"), subtitle: w, icon: "hourglass_empty", keep: true, run: () => {} }];
+            if (Dict.state !== "ok")
+                return [{ title: Dict.state === "error" ? I18n.tr("Không tra được (mất mạng?)") : I18n.tr("Không có trong Wiktionary"), subtitle: w, icon: "search_off", keep: true, run: () => {} }, page];
+            const rows = [];
+            for (const g of Dict.groups)
+                for (const d of g.defs)
+                    rows.push({ title: d.text, subtitle: g.language + (g.pos ? " · " + g.pos : "") + (d.example ? "  ·  “" + d.example + "”" : "") + "  ·  " + I18n.tr("Enter để copy"),
+                                icon: "dictionary", run: () => Clipboard.copyText(d.text) });
+            return rows.concat([page]);
+        }
         if (mode === "snippets") {
             // 6.65: saved texts (services/Snippets.qml); Enter copies one, fields filled in
             const hits = Fz.rank(term, Snippets.list, x => [x.key, x.label, x.text], () => 0, true);
@@ -367,6 +424,7 @@ DrawerWindow {
         else if (r.alt.argv) Quickshell.execDetached(r.alt.argv);
     }
     property bool closeAllArmed: false   // the "close every filtered window" row asks for a second Enter
+    property string killArmed: ""        // 6.81: the pids ("1,2") a /kill row asks a second Enter for
     // a key of "#" mode → lib/launcher.js windowKey (Delete closes only with the cursor at the end)
     function windowKeyOf(key: int, ctrl: bool): var {
         const name = key === Qt.Key_Delete ? "Delete" : key === Qt.Key_F ? "F" : key === Qt.Key_S ? "S" : (key >= Qt.Key_1 && key <= Qt.Key_9 ? String(key - Qt.Key_0) : "");
@@ -405,6 +463,7 @@ DrawerWindow {
 
     onTextChanged: {
         closeAllArmed = false;
+        killArmed = "";
         resetSelection = true;
         sel = 0;
         menuEntry = null;
@@ -415,6 +474,7 @@ DrawerWindow {
         FileSearch.query(p.mode === "find" && !Dmenu.active ? p.term : "");
         PkgSearch.query(p.mode === "packages" && !Dmenu.active ? p.term : "");
         ScriptSearch.query(p.mode.startsWith("script:") && !Dmenu.active ? (scriptProvs.find(x => x.mode === p.mode) ?? null) : null, p.term);
+        Dict.query(p.mode === "define" && !Dmenu.active ? p.term : "");
         if (p.mode === "apps" && !Dmenu.active && p.term.trim().length >= 2) Places.ensure();
     }
     // (the text stays the same across close / open: turning "=" back on must evaluate it again; a script
@@ -445,6 +505,7 @@ DrawerWindow {
         if (mode === "clipboard") Clipboard.refresh();
         else if (mode === "files") RecentFiles.ensure();
         else if (mode === "agenda") Events.ensure();
+        else if (mode === "kill" || mode === "port") ProcList.refresh();
         else if (mode === "emoji") emojiGroup = Em.tabs(Emoji.recent)[0].id;
     }
     Binding { target: Clipboard; property: "viewing"; value: win.open && win.mode === "clipboard" }

@@ -222,3 +222,16 @@ test("toggleProvider adds or drops a mode in the off list", () => {
     assert.deepEqual(L.toggleProvider("junk", "find"), ["find"]);
     assert.deepEqual(L.toggleProvider(["web"], "bogus"), ["web"]);
 });
+
+test("slash commands (6.80, 6.81): /define, /kill, /port — the word then a space or the end; '/' alone still lists", () => {
+    assert.deepEqual(L.parsePrefix("/define  serendipity"), { mode: "define", term: "serendipity" });
+    assert.deepEqual(L.parsePrefix("/define"), { mode: "define", term: "" });
+    assert.deepEqual(L.parsePrefix("/kill firefox"), { mode: "kill", term: "firefox" });
+    assert.deepEqual(L.parsePrefix("/port 8080"), { mode: "port", term: "8080" });
+    assert.deepEqual(L.parsePrefix("/"), { mode: "providers", term: "" });
+    // a prefix of the word, another word, a path: the app search as before
+    assert.deepEqual(L.parsePrefix("/def"), { mode: "apps", term: "/def" });
+    assert.deepEqual(L.parsePrefix("/defineX"), { mode: "apps", term: "/defineX" });
+    assert.deepEqual(L.parsePrefix("/usr/bin"), { mode: "apps", term: "/usr/bin" });
+    assert.ok(L.SLASH.every(s => s.word && s.mode && s.label && s.icon));
+});
