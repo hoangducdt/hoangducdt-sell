@@ -7,6 +7,7 @@ import "../lib/proc.js" as Proc
 import "../lib/clipboard.js" as C
 import "../lib/gamemode.js" as G
 import "../lib/cliptidy.js" as T
+import "../lib/clipimg.js" as CI
 
 // Clipboard history via cliphist. Watchers store new text/images while the shell runs. The list is
 // read when the launcher opens (and on each copy while its clipboard view shows); image previews
@@ -48,6 +49,18 @@ Singleton {
     property var pins: []               // [{ text, at }] newest first (lib/clipboard.js)
     readonly property string pinsFile: Paths.stateDir + "/clip-pins.json"
 
+    // 6.97: editors for an image entry (launcher row buttons, Ctrl+E): those installed (lib/clipimg.js)
+    property var imageTools: []
+    function openImage(entry: var, tool: string): void {
+        if (!entry?.isImage) return;
+        const a = CI.openArgv(tool, imageFile(entry), CI.fileName(Paths.runtimeDir, Paths.appName, entry));
+        if (a.length) Quickshell.execDetached(a);
+    }
+    Process {
+        running: true
+        command: Proc.haveArgv(CI.NAMES)
+        stdout: StdioCollector { onStreamFinished: root.imageTools = CI.tools(Proc.present(text)) }
+    }
     function copyText(text: string): void { Quickshell.execDetached(["wl-copy", "--", text]); }
     // a one-time code / secret (5.77): marked sensitive (wl-clipboard 2.3+), so this history skips it;
     // an older wl-copy without --sensitive still copies it, then takes it out of the history (lib/clipboard.js)

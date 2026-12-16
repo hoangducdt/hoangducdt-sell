@@ -188,6 +188,7 @@
 - [x] `6.94` Alt-Tab styles via `switcher.style` (carousel / grid / compact), with ↑ ↓ moving by row in the grid (2026-12-16, code and tests, nested niri) → `docs/6.94-alt-tab-styles.En.md`
 - [x] `6.95` Focused window controls on the bar via the `winctl` module (maximize column / float / fullscreen / close) and `bar.winctl` (2026-12-16, code and tests, nested niri) → `docs/6.95-bar-window-controls.En.md`
 - [x] `6.96` Typo-tolerant search uses edit distance for each word and its prefixes and ranks typo matches below direct matches (2026-12-16, code and tests, nested niri) → `docs/6.96-fuzzy-typos.En.md`
+- [x] `6.97` Clipboard image rows in the launcher now have buttons for annotation (satty / swappy), GIMP, and Krita, plus a Ctrl+E shortcut (2026-12-16, code and tests, nested niri with swappy) → `docs/6.97-clipboard-image-actions.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

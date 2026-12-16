@@ -188,6 +188,7 @@
 - [x] `6.94` Alt-Tab nhiều kiểu: `switcher.style` băng chuyền / lưới / gọn, ↑ ↓ theo hàng ở lưới (2026-12-16; mã + test; niri lồng) → `docs/6.94-alt-tab-styles.md`
 - [x] `6.95` Nút cửa sổ đang focus trên bar: mô-đun `winctl` (phóng to cột / nổi / toàn màn hình / đóng), `bar.winctl` (2026-12-16; mã + test; niri lồng) → `docs/6.95-bar-window-controls.md`
 - [x] `6.96` Tìm kiếm chịu lỗi gõ: khoảng cách sửa với từng từ / phần đầu từ, xếp sau khớp thật (2026-12-16; mã + test; niri lồng) → `docs/6.96-fuzzy-typos.md`
+- [x] `6.97` Nút cho ảnh trong clipboard: ghi chú (satty / swappy), GIMP, Krita trên dòng ảnh của launcher, Ctrl+E (2026-12-16; mã + test; niri lồng, swappy) → `docs/6.97-clipboard-image-actions.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

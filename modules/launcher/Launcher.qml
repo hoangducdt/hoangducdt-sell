@@ -349,8 +349,10 @@ DrawerWindow {
                 icon: win.delArm.armed === "pin:" + p.text ? "warning" : "push_pin", pin: p, key: "pin:" + p.text, run: () => Clipboard.copyText(p.text) }));
             return paused.concat(pinned).concat(Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
                 const row = {
-                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview : I18n.tr("Ctrl+P ghim"), icon: "content_paste",
-                    image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, key: "clip:" + e.id, run: () => Clipboard.copy(e)
+                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview + (Clipboard.imageTools.length ? "  · " + I18n.tr("Ctrl+E sửa") : "") : I18n.tr("Ctrl+P ghim"), icon: "content_paste",
+                    image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, key: "clip:" + e.id, run: () => Clipboard.copy(e),
+                    // 6.97: open the image in an editor (lib/clipimg.js)
+                    buttons: e.isImage ? Clipboard.imageTools.map(t => ({ icon: t.icon, tip: I18n.tr(t.label), run: () => { Clipboard.openImage(e, t.id); win.close(); } })) : []
                 };
                 const r = e.isImage ? row : clipRow(Ck.classify(e.preview), Ck.whole(e.preview), row);
                 return win.delArm.armed === "clip:" + e.id ? Object.assign({}, r, { subtitle: I18n.tr("Nhấn Delete lần nữa để xoá"), icon: "warning" }) : r;
@@ -623,6 +625,11 @@ DrawerWindow {
                     }
                     // (lib/launcher.js windowKey: Delete closes only with the cursor at the end)
                     else if (win.mode === "windows" && win.windowKeyOf(e.key, ctrl)) { const k = win.windowKeyOf(e.key, ctrl); win.windowAct(k.act, k.n); e.accepted = true; }
+                    else if (e.key === Qt.Key_E && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
+                        const b = win.results[win.sel]?.buttons ?? [];
+                        if (b.length) b[0].run();
+                        e.accepted = true;
+                    }
                     else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
                         const r = win.results[win.sel];
                         if (r?.pin) Clipboard.unpin(r.pin.text);

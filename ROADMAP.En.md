@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.97` Action buttons for clipboard images (open satty/gimp)
 - [ ] `6.98` `journalctl` error log page filtered by level/service
 - [ ] `6.99` Wallpaper change conditions/playlist (time, dawn, weather, battery, plugged display; ANY/ALL) + time-of-day wallpapers
 - [ ] `6.100` Find phone / ping

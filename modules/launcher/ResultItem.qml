@@ -117,4 +117,22 @@ StyledRect {
         acceptedButtons: Qt.RightButton
         onClicked: root.menuRequested(root.index)
     }
+    // 6.97: actions of the row (an image in the clipboard: open it in an editor), over the row's own click
+    Row {
+        visible: (root.modelData.buttons ?? []).length > 0
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.padding.normal
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 2
+        Repeater {
+            model: root.modelData.buttons ?? []
+            IconButton {
+                required property var modelData
+                icon: modelData.icon
+                tooltip: modelData.tip ?? ""
+                type: "tonal"
+                onClicked: modelData.run()
+            }
+        }
+    }
 }
