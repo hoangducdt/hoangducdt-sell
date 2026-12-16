@@ -83,6 +83,7 @@ ShellRoot {
     PolkitDialog {}
     PairDialog {}
     BreakOverlay {}
+    LimitOverlay {}
     SettingsWindow {}
     OutsideClick {}
     Lock { id: lockScreen }

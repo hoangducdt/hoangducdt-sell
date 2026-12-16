@@ -34,7 +34,7 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.70` Giới hạn thời gian dùng app theo ngày + overlay chặn
+- [ ] `6.70.1` Trình sửa giới hạn thời gian dùng app trong Settings (thêm từ danh sách app dùng nhiều)
 - [ ] `6.71` Duyệt kho hình nền trực tuyến (Wallhaven, Bing daily, Wikimedia…) + tải
 - [ ] `6.72` Picker hình nền lọc theo màu chủ đạo/độ phân giải/yêu thích
 - [ ] `6.73` Widget desktop mới: nhãn, nút, sticker, trích dẫn, uptime, RSS, chất lượng không khí (AQI), bản đồ
