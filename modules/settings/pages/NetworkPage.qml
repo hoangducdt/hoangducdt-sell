@@ -6,6 +6,7 @@ import qs.theme
 import qs.services
 import qs.components
 import ".."
+import "../../../lib/vpnextra.js" as V
 
 ColumnLayout {
     id: page
@@ -121,6 +122,30 @@ ColumnLayout {
         text: page.showAllWifi ? I18n.tr("Thu gọn") : I18n.tr("Hiện tất cả (") + Network.networks.length + ")"
         icon: page.showAllWifi ? "expand_less" : "expand_more"
         onClicked: page.showAllWifi = !page.showAllWifi
+    }
+
+    // ── 6.101: DNS of the connection in use (also in the network popup's details, and the command palette) ──
+    SectionTitle { text: "DNS" }
+    SettingRow {
+        icon: "dns"; title: I18n.tr("DNS của kết nối đang dùng")
+        description: VpnExtra.dnsDev ? (VpnExtra.dnsError || (VpnExtra.dnsNow ? VpnExtra.dnsNow : I18n.tr("Máy chủ DNS mạng cấp"))) : I18n.tr("Không có kết nối mạng")
+        Component.onCompleted: VpnExtra.readDevDns()
+        Repeater {
+            model: V.DNS_PRESETS.concat([Object.assign({ servers: VpnExtra.dnsCustom }, V.DNS_CUSTOM)])
+            Chip {
+                required property var modelData
+                text: I18n.tr(modelData.label)
+                tooltip: modelData.servers || I18n.tr("Máy chủ DNS mạng cấp")
+                selected: VpnExtra.dnsChoice === modelData.id
+                enabled: VpnExtra.dnsDev !== "" && !VpnExtra.dnsBusy && (modelData.id !== "custom" || VpnExtra.dnsCustom !== "")
+                onClicked: { const e = VpnExtra.switchDns(modelData.id); if (e) VpnExtra.dnsError = e; }
+            }
+        }
+    }
+    SettingRow {
+        icon: "edit"; title: I18n.tr("Máy chủ DNS tuỳ chỉnh")
+        description: I18n.tr("IPv4 / IPv6, cách nhau bằng dấu phẩy; IP#tên cho DNS qua TLS")
+        TextBox { boxWidth: 340; placeholder: "94.140.14.14, 94.140.15.15"; text: Config.get("network.dnsCustom", ""); onCommitted: t => Config.set("network.dnsCustom", t.trim()) }
     }
 
     // ── VPN (6.27): NetworkManager vpn / wireguard profiles ──

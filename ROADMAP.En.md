@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.101` Quick DNS switch (Cloudflare/Google/Quad9/custom)
 - [ ] `6.102` Bluetooth: select A2DP codec (AAC/LDAC/aptX) + send files via OBEX
 - [ ] `6.103` Browser bookmarks (Firefox/Chromium) in the launcher
 - [ ] `6.104` SSH plugin (from `~/.ssh/config`/known_hosts), keys, run in terminal

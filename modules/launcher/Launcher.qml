@@ -29,6 +29,7 @@ import "../../lib/todos.js" as Td
 import "../../lib/snippets.js" as Sn
 import "../../lib/scriptprov.js" as Sp
 import "../../lib/kdeconnect.js" as K
+import "../../lib/vpnextra.js" as V
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
 // ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
@@ -138,6 +139,11 @@ DrawerWindow {
                 list.push({ title: I18n.tr("Ping điện thoại"), subtitle: I18n.tr("Gửi một thông báo tới điện thoại (KDE Connect)"), icon: "notifications_active", run: () => KdeConnect.find("", "ping") });
             }
         }
+        // 6.101: quick DNS for the connection in use
+        if (Network.primary)
+            for (const d of V.DNS_PRESETS.concat(Config.get("network.dnsCustom", "") ? [V.DNS_CUSTOM] : []))
+                list.push({ title: I18n.tr("DNS: ") + I18n.tr(d.label), subtitle: VpnExtra.dnsChoice === d.id ? I18n.tr("Đang dùng") : I18n.tr("Đổi DNS của kết nối đang dùng"), icon: "dns",
+                            run: () => VpnExtra.switchDns(d.id) });
         list.push({ title: I18n.tr("Chat với AI"), subtitle: I18n.tr("Mở trợ lý AI"), icon: "smart_toy", run: () => ShellState.toggle("ai", "") });
         list.push({ title: I18n.tr("Cài đặt"), subtitle: I18n.tr("Cài đặt shell và hệ thống"), icon: "settings", run: () => ShellState.settingsOpen = true });
         list.push({ title: I18n.tr("Tạo mã QR / mã vạch"), subtitle: I18n.tr("QR, Code 128, EAN-13, Data Matrix, PDF417 (zint)"), icon: "qr_code_2",

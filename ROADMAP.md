@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.101` Chuyển DNS nhanh (Cloudflare/Google/Quad9/tuỳ ý)
 - [ ] `6.102` Bluetooth: chọn codec A2DP (AAC/LDAC/aptX) + gửi tệp OBEX
 - [ ] `6.103` Bookmarks trình duyệt (Firefox/Chromium) trong launcher
 - [ ] `6.104` Plugin SSH (từ `~/.ssh/config`/known_hosts), keys, chạy trong terminal

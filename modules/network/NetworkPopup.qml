@@ -12,6 +12,7 @@ import qs.components
 import "../../lib/orbit.js" as Orbit
 import "../../lib/audiodev.js" as AD
 import "../../lib/proc.js" as Proc
+import "../../lib/vpnextra.js" as V
 
 // Wi-Fi / Bluetooth / sound popup in an orbit layout:
 // the connected network/device is the core (hold to disconnect), others orbit around it.
@@ -217,7 +218,7 @@ DrawerWindow {
                 toggled: win.showInfo
                 tooltip: I18n.tr("Chi tiết kết nối")
                 padding: 6
-                onClicked: { win.showInfo = !win.showInfo; if (win.showInfo) Network.loadDetails(); }
+                onClicked: { win.showInfo = !win.showInfo; if (win.showInfo) { Network.loadDetails(); VpnExtra.readDevDns(); } }
             }
             IconButton {
                 // share the Wi-Fi in use: QR code + its saved password (6.9)
@@ -248,7 +249,7 @@ DrawerWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: header.bottom
-            anchors.bottom: footer.top
+            anchors.bottom: dnsRow.visible ? dnsRow.top : footer.top
             readonly property real cx: width / 2
             readonly property real cy: height / 2
             // two circular rings like the sound tab (planets of 48 px, room below for their names);
@@ -653,6 +654,38 @@ DrawerWindow {
                 }
             }
             StyledText { text: Math.round((win.sel?.audio?.volume ?? 0) * 100) + "%"; size: "small"; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight }
+        }
+
+        // 6.101: quick DNS for the connection in use, with the connection details (lib/vpnextra.js DNS_PRESETS)
+        Flow {
+            id: dnsRow
+            visible: win.showInfo && win.wifi && Network.connected && VpnExtra.dnsDev !== ""
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: footer.top
+            anchors.leftMargin: Theme.padding.large * 2
+            anchors.rightMargin: Theme.padding.large * 2
+            anchors.bottomMargin: Theme.spacing.small
+            spacing: Theme.spacing.small
+            MaterialIcon { icon: "dns"; color: Theme.colors.m3primary; height: 34; verticalAlignment: Text.AlignVCenter }
+            Repeater {
+                model: V.DNS_PRESETS.concat(VpnExtra.dnsCustom ? [Object.assign({ servers: VpnExtra.dnsCustom }, V.DNS_CUSTOM)] : [])
+                Chip {
+                    required property var modelData
+                    text: I18n.tr(modelData.label)
+                    tooltip: modelData.servers || I18n.tr("Máy chủ DNS mạng cấp")
+                    selected: VpnExtra.dnsChoice === modelData.id
+                    enabled: !VpnExtra.dnsBusy
+                    onClicked: { const e = VpnExtra.switchDns(modelData.id); if (e) VpnExtra.dnsError = e; }
+                }
+            }
+            StyledText {
+                visible: VpnExtra.dnsChoice === "other" || VpnExtra.dnsError !== ""
+                height: 34; verticalAlignment: Text.AlignVCenter
+                size: "small"
+                color: VpnExtra.dnsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
+                text: VpnExtra.dnsError || VpnExtra.dnsNow
+            }
         }
 
         // Footer

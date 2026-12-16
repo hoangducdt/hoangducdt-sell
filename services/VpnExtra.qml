@@ -114,4 +114,44 @@ Singleton {
             onStreamFinished: { const d = Object.assign({}, root.dnsOf); d[dnsProc.uuid] = V.dnsText(text); root.dnsOf = d; }
         }
     }
+    // ── 6.101: quick DNS for the connection in use (network popup, command palette) ──
+    readonly property string dnsDev: Network.primary?.dev ?? ""
+    readonly property string dnsCustom: Config.get("network.dnsCustom", "")
+    property string dnsNow: ""            // the servers its profile sets ("" = the network's)
+    property bool dnsRead: false
+    property string dnsError: ""
+    readonly property string dnsChoice: dnsRead ? V.dnsCurrent(dnsNow, dnsCustom) : ""
+    readonly property bool dnsBusy: devDnsProc.running || devDnsSet.running
+    onDnsDevChanged: { dnsRead = false; if (dnsDev) readDevDns(); }
+    function readDevDns(): void {
+        const argv = V.dnsDevShowArgv(dnsDev);
+        if (!argv || devDnsProc.running) return;
+        devDnsProc.command = Proc.run(argv);
+        devDnsProc.running = true;
+    }
+    // id: auto | cloudflare | google | quad9 | custom → "" or why not
+    function switchDns(id: string): string {
+        const servers = V.dnsServersOf(id, dnsCustom);
+        if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | custom";
+        const argv = V.dnsApplyArgv(dnsDev, servers);
+        if (!argv) return I18n.tr("Không có kết nối mạng");
+        if (devDnsSet.running) return I18n.tr("Đang đổi DNS…");
+        dnsError = "";
+        devDnsSet.command = Proc.run(argv);
+        devDnsSet.running = true;
+        return "";
+    }
+    Process {
+        id: devDnsProc
+        stdout: StdioCollector { id: devDnsOut }
+        onExited: code => { root.dnsNow = code === 0 ? V.dnsText(devDnsOut.text) : ""; root.dnsRead = code === 0; }
+    }
+    Process {
+        id: devDnsSet
+        stderr: StdioCollector { id: devDnsErr }
+        onExited: code => {
+            if (code !== 0) root.dnsError = devDnsErr.text.trim().split("\n").pop() || ("nmcli: " + code);
+            root.readDevDns();
+        }
+    }
 }
