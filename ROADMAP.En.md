@@ -34,8 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.83` Combined "About this machine" page + rename machine (hostname)
-- [ ] `6.84` Custom commands at idle thresholds (on reach, on resume, before/after sleep)
 - [ ] `6.85` UI density (compact/spacious)
 - [ ] `6.86` Dock: popup folders, trash button, launcher button, overflow button
 - [ ] `6.87` Custom module: refresh by signal, run condition, auto-restart, hide when empty
@@ -88,6 +86,7 @@
 - [ ] `6.134` Built-in screenshot annotation/crop tool (arrows, boxes, text, blur)
 - [ ] `6.135` Crosshair overlay (dot/cross, Valorant code input)
 - [ ] `6.136` Window preview (thumbnail) on hover over dock/taskbar/switcher icons
+- [ ] `6.139` AI usage chips on the bar: limits per hour / week / model, one chip each for Claude Code · Codex · Antigravity, the option shown only when installed
 
 ## 5. Optimization & pre-release verification
 

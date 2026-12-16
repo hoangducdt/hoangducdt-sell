@@ -34,8 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.83` Trang "Giới thiệu máy" gộp + đổi tên máy (hostname)
-- [ ] `6.84` Lệnh tuỳ ý theo mốc idle (khi tới mốc, khi trở lại, trước/sau khi ngủ)
 - [ ] `6.85` Mật độ giao diện (compact/spacious)
 - [ ] `6.86` Dock: thư mục popup, nút thùng rác, nút launcher, nút tràn
 - [ ] `6.87` Mô-đun tuỳ biến: làm mới bằng tín hiệu, điều kiện chạy, tự chạy lại, ẩn khi rỗng
@@ -88,6 +86,7 @@
 - [ ] `6.134` Trình chú thích/cắt ảnh chụp tích hợp (mũi tên, hộp, chữ, làm mờ)
 - [ ] `6.135` Crosshair overlay (chấm/chữ thập, nhập mã Valorant)
 - [ ] `6.136` Xem trước cửa sổ (thumbnail) khi rê icon dock/taskbar/switcher
+- [ ] `6.139` Chip thống kê dùng AI trên bar: giới hạn theo giờ / tuần / model, mỗi loại Claude Code · Codex · Antigravity một chip riêng, chỉ hiện tuỳ chọn khi đã cài
 
 ## 5. Tối ưu & Kiểm định trước Release
 

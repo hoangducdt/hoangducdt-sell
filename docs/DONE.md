@@ -166,6 +166,8 @@
 - [x] `6.80` Từ điển trong launcher: `/define <từ>` → nghĩa trên Wiktionary, Enter chép nghĩa; lệnh gạch chéo `/…` (2026-12-16; mã + test; niri lồng, mạng thật) → `docs/6.80-define.md`
 - [x] `6.81` Launcher: `/port` (cổng đang nghe, tiến trình giữ cổng) và `/kill` theo tên hoặc `:cổng` (Enter hai lần: TERM, rồi KILL) (2026-12-16; mã + test; niri lồng) → `docs/6.81-kill-port.md`
 - [x] `6.82` Dashboard → Ổ đĩa: thanh dung lượng từng ổ, thư mục / tệp lớn trong thư mục nhà, dọn bộ đệm pacman, journal, ảnh thu nhỏ, thùng rác (2026-12-16; mã + test; niri lồng, nút dọn chưa kiểm chứng) → `docs/6.82-storage.md`
+- [x] `6.83` Cài đặt → Giới thiệu → "Máy này": OS, kernel, máy, CPU, GPU, RAM, thời gian chạy, phiên bản; đổi hostname; sao chép thông tin cho báo lỗi (2026-12-16; mã + test; niri lồng, đổi hostname thật chưa kiểm chứng) → `docs/6.83-about-machine.md`
+- [x] `6.84` Lệnh theo sự kiện: `sleep` / `wake` và mốc idle `hooks.idle` (lệnh khi tới mốc / khi quay lại, SELL_MINUTES) (2026-12-16; mã + test; niri lồng, sleep / wake chưa kiểm chứng) → `docs/6.84-idle-commands.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

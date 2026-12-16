@@ -386,7 +386,9 @@ ColumnLayout {
             { ev: "unlock", icon: "lock_open", title: I18n.tr("Mở khoá"), vars: "" },
             { ev: "power", icon: "power", title: I18n.tr("Cắm / rút sạc"), vars: "SELL_SOURCE=ac|battery" },
             { ev: "battery", icon: "battery_alert", title: I18n.tr("Pin yếu"), vars: "SELL_LEVEL, SELL_STATE=low|critical" },
-            { ev: "wifi", icon: "wifi", title: I18n.tr("Đổi mạng Wi-Fi"), vars: "SELL_SSID" }
+            { ev: "wifi", icon: "wifi", title: I18n.tr("Đổi mạng Wi-Fi"), vars: "SELL_SSID" },
+            { ev: "sleep", icon: "bedtime", title: I18n.tr("Máy sắp ngủ"), vars: I18n.tr("không chờ lệnh chạy xong") },
+            { ev: "wake", icon: "wb_twilight", title: I18n.tr("Máy thức dậy"), vars: "" }
         ]
         SettingRow {
             id: hookRow
@@ -410,6 +412,80 @@ ColumnLayout {
                     else delete next[hookRow.modelData.ev];
                     Config.set("hooks", next);
                 }
+            }
+        }
+    }
+
+    // 6.84: commands at idle thresholds (hooks.idle, lib/hooks.js; services/Hooks.qml)
+    function setIdle(list: var): void {
+        const cur = Config.get("hooks", ({}));
+        const next = Object.assign({}, cur);
+        const l = Hk.idleList(list);
+        if (l.length) next.idle = l; else delete next.idle;
+        Config.set("hooks", next);
+    }
+    readonly property var idleCmds: Hk.idleList(Config.get("hooks", ({})).idle)
+    StyledText {
+        Layout.fillWidth: true; Layout.topMargin: Theme.spacing.normal; wrapMode: Text.Wrap
+        text: I18n.tr("Theo thời gian không dùng máy: một lệnh khi tới mốc (SELL_EVENT=idle) và / hoặc khi bạn quay lại (SELL_EVENT=active), kèm SELL_MINUTES. Không chạy khi có thứ giữ màn hình sáng (Giữ màn hình, app phát video…).")
+        color: Theme.colors.m3onSurfaceVariant
+    }
+    Repeater {
+        model: page.idleCmds
+        SettingRow {
+            id: idleRow
+            required property var modelData
+            required property int index
+            icon: "hourglass_bottom"
+            title: I18n.tr("Sau %1 phút không dùng").arg(modelData.minutes)
+            InputPill {
+                id: idleRun
+                implicitWidth: 200; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                placeholder: I18n.tr("Lệnh khi tới mốc")
+                text: idleRow.modelData.run
+            }
+            InputPill {
+                id: idleResume
+                implicitWidth: 200; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                placeholder: I18n.tr("Lệnh khi quay lại")
+                text: idleRow.modelData.resume
+            }
+            Connections {
+                target: idleRun.field
+                function onEditingFinished(): void {
+                    if (idleRun.text === idleRow.modelData.run) return;
+                    page.setIdle(page.idleCmds.map((x, i) => i === idleRow.index ? Object.assign({}, x, { run: idleRun.text }) : x));
+                }
+            }
+            Connections {
+                target: idleResume.field
+                function onEditingFinished(): void {
+                    if (idleResume.text === idleRow.modelData.resume) return;
+                    page.setIdle(page.idleCmds.map((x, i) => i === idleRow.index ? Object.assign({}, x, { resume: idleResume.text }) : x));
+                }
+            }
+            IconButton {
+                icon: "delete"; padding: 4
+                onClicked: {
+                    const d = idleRow.modelData, all = page.idleCmds;
+                    page.setIdle(all.filter((x, i) => i !== idleRow.index));
+                    Undo.push(I18n.tr("Đã xoá mốc %1 phút").arg(d.minutes), () => page.setIdle(Hk.idleList(Config.get("hooks", ({})).idle).concat([d])));
+                }
+            }
+        }
+    }
+    SettingRow {
+        visible: page.idleCmds.length < Hk.MAX_IDLE
+        icon: "add"; title: I18n.tr("Thêm mốc"); description: I18n.tr("Số phút (1–600) và lệnh khi tới mốc")
+        TextBox { id: idleMin; boxWidth: 70; placeholder: I18n.tr("phút") }
+        TextBox { id: idleCmd; boxWidth: 220; placeholder: "playerctl pause"; onCommitted: idleAdd.clicked() }
+        Chip {
+            id: idleAdd
+            text: I18n.tr("Thêm"); icon: "add"
+            enabled: /^\d+$/.test(idleMin.text.trim()) && idleCmd.text.trim() !== "" && !page.idleCmds.some(x => x.minutes === Number(idleMin.text.trim()))
+            onClicked: {
+                page.setIdle(page.idleCmds.concat([{ minutes: Number(idleMin.text.trim()), run: idleCmd.text, resume: "" }]));
+                idleMin.text = ""; idleCmd.text = "";
             }
         }
     }

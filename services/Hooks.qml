@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import qs.config
 import "../lib/hooks.js" as H
+import qs.components
 
 // 6.56: the user's commands on shell events (config hooks.<event>, lib/hooks.js): run detached
 // through sh with SELL_EVENT + SELL_* data. Values the shell reads at start (wallpaper, power,
@@ -19,6 +20,24 @@ Singleton {
     }
 
     Timer { running: true; interval: 5000; onTriggered: { root.ready = true; root.fire("startup", {}); } }
+
+    // 6.84: commands at idle thresholds (hooks.idle): one monitor each, not while something keeps the
+    // screen on (caffeine, an app in idle.caffeineApps, a Wayland idle inhibitor)
+    readonly property var idleList: H.idleList(root.hooks.idle)
+    Instantiator {
+        model: root.idleList
+        delegate: IdleWatch {
+            id: iw
+            required property var modelData
+            enabled: root.ready && !Idle.keptOn
+            timeout: modelData.minutes * 60
+            respectInhibitors: true
+            onIsIdleChanged: {
+                const p = H.idlePlan(iw.modelData, isIdle);
+                if (p && enabled) Quickshell.execDetached(p);
+            }
+        }
+    }
 
     Connections {
         target: Wallpaper
