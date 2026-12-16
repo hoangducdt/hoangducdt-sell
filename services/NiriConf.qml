@@ -39,6 +39,7 @@ Singleton {
             if (N.userFlags(NiriCfg.text(k), Kdl.parse)[key] === true) NiriCfg.edit(k, t => N.stripFlag(t, key, Kdl));
     }
     Connections { target: NiriCfg; function onJobDone(key: string): void { userBindsProc.running = true; } }
+    Connections { target: NiriBinds; function onJobDone(key: string): void { userBindsProc.running = true; } }
     function includeLines(): string { return files.map(f => 'include "' + f + '"').join("\n"); }
     // Copy the include lines — after making sure every referenced fragment exists (a missing
     // included file makes niri reject the whole config).

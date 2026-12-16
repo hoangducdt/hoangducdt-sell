@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.53.1` Edit the user's own shortcuts in Settings (write their niri file through niri-cfg-write, conflict check)
 - [ ] `6.54` On-screen keyboard (OSK) in session, toggle chip
 - [ ] `6.55` Choose speaker/headphone audio port + per-app output
 - [ ] `6.56` Shell event hooks running commands (startup, wallpaper change, lock, battery, Wi-Fi…) with environment variables

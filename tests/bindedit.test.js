@@ -62,3 +62,12 @@ test("checkArgv: niri validate on a temp config holding only this key (a well fo
     assert.match(a[2], /rm -f/);
     assert.equal(E.checkArgv("Mod+D; rm -rf ~"), null);
 });
+
+test("6.53.1 rekey: the user's bind gets a new key in its own file; the rest untouched", () => {
+    const text = "// mine\nbinds {\n    Mod+T hotkey-overlay-title=\"Terminal\" { spawn \"kitty\"; }\n    Mod+E { spawn \"nautilus\"; }\n}\n";
+    const b = B.listBinds(text, K.parse).find(x => x.key === "Mod+E");
+    assert.equal(text.slice(b.start, b.start + 5), "Mod+E");
+    assert.equal(E.rekey(text, b, "Mod+Shift+E"), text.replace("Mod+E {", "Mod+Shift+E {"));
+    assert.equal(E.rekey(text.replace("Mod+E", "Mod+R"), b, "Mod+X"), null, "the file changed under it");
+    assert.equal(E.rekey(text, b, "Mod+X; spawn"), null);
+});

@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import qs.theme
 import qs.services
 import qs.components
@@ -28,7 +27,7 @@ ColumnLayout {
         return d.own ? d.text : d.text ? I18n.tr(d.text).replace("%1", d.arg) : "";
     }
     spacing: Theme.spacing.small
-    Component.onCompleted: NiriConf.checkIncludes()
+    Component.onCompleted: { NiriConf.checkIncludes(); NiriBinds.ensure(); }
 
     Chip {
         text: I18n.tr("Mở bảng phím tắt (Mod+/)")
@@ -52,7 +51,8 @@ ColumnLayout {
         if (k === null) delete m[orig]; else m[orig] = k;
         Config.set("shortcuts.keys", m);
     }
-    property string editing: ""
+    property string editing: ""      // the row being edited: "" · a shell bind's key in sell.kdl · "u:<user key>"
+    function labelled(c: var): var { return c ? Object.assign({ label: page.desc(c) || c.action }, c) : null; }
     Repeater {
         model: page.shell
         ColumnLayout {
@@ -60,10 +60,6 @@ ColumnLayout {
             required property var modelData
             readonly property string cur: page.keyOf(modelData)
             readonly property bool off: cur === ""
-            property string draft: ""
-            onDraftChanged: refused = false
-            property bool refused: false      // niri validate said no
-            readonly property var clash: draft && Be.valid(draft) ? Be.conflict(draft, modelData.key, page.shell, page.userBinds, page.keys, Binds.normKey) : null
             Layout.fillWidth: true
             spacing: 4
             BindRow {
@@ -76,58 +72,17 @@ ColumnLayout {
                 IconButton {
                     icon: "edit"
                     tooltip: I18n.tr("Đổi phím")
-                    onClicked: {
-                        page.editing = page.editing === sRow.modelData.key ? "" : sRow.modelData.key;
-                        sRow.draft = sRow.cur; sRow.refused = false;
-                    }
+                    onClicked: page.editing = page.editing === sRow.modelData.key ? "" : sRow.modelData.key
                 }
             }
-            RowLayout {
+            BindEditor {
                 visible: page.editing === sRow.modelData.key
-                // focus once it is shown and the click that opened it is over
-                onVisibleChanged: if (visible) focusLater.restart()
-                Timer { id: focusLater; interval: 100; onTriggered: { capture.field.forceActiveFocus(); capture.field.selectAll(); } }
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.padding.large
-                spacing: Theme.spacing.small
-                InputPill {
-                    id: capture
-                    Layout.preferredWidth: 220; implicitHeight: 36; fontSize: Theme.fontSize.normal
-                    placeholder: I18n.tr("Bấm tổ hợp phím hoặc gõ, vd Mod+Shift+D")
-                    text: sRow.draft
-                    error: sRow.draft !== "" && (!Be.valid(sRow.draft) || !!sRow.clash || sRow.refused)
-                    onTextChanged: sRow.draft = text
-                    // a combo niri does not take for itself reaches here: written as niri names it
-                    field.Keys.onPressed: e => {
-                        const k = Be.fromEvent(e.key, e.modifiers);
-                        if (k && e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier) || /^F\d+$/.test(k)) { sRow.draft = k; text = k; e.accepted = true; }
-                    }
-                    onAccepted: save.clicked()
-                }
-                Chip { id: save; text: I18n.tr("Lưu"); icon: "check"; enabled: Be.valid(sRow.draft) && !sRow.clash
-                       onClicked: {
-                           if (sRow.draft === sRow.modelData.key) { page.setKey(sRow.modelData.key, null); page.editing = ""; return; }
-                           if (checker.running) return;
-                           checker.key = sRow.draft;
-                           checker.command = Be.checkArgv(sRow.draft);
-                           checker.running = true;
-                       } }
-                Process {
-                    id: checker
-                    property string key: ""
-                    onExited: code => {
-                        if (code === 0 && key === sRow.draft) { page.setKey(sRow.modelData.key, key); page.editing = ""; }
-                        else sRow.refused = true;
-                    }
-                }
-                Chip { text: I18n.tr("Mặc định"); icon: "restart_alt"; onClicked: { page.setKey(sRow.modelData.key, null); page.editing = ""; } }
-                Chip { text: I18n.tr("Tắt"); icon: "block"; onClicked: { page.setKey(sRow.modelData.key, ""); page.editing = ""; } }
-                StyledText {
-                    Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
-                    text: sRow.draft && (!Be.valid(sRow.draft) || sRow.refused) ? I18n.tr("Phím không hợp lệ")
-                        : sRow.clash ? (sRow.clash.who === "user" ? I18n.tr("Trùng phím tắt của bạn: ") : I18n.tr("Trùng phím tắt của shell: "))
-                            + sRow.clash.key + " — " + (page.desc(sRow.clash) || sRow.clash.action) : ""
-                }
+                current: sRow.cur || sRow.modelData.key
+                shellRow: true
+                conflictOf: k => page.labelled(Be.conflict(k, sRow.modelData.key, page.shell, page.userBinds, page.keys, Binds.normKey))
+                onSaved: k => { page.setKey(sRow.modelData.key, k === sRow.modelData.key ? null : k); page.editing = ""; }
+                onReset: { page.setKey(sRow.modelData.key, null); page.editing = ""; }
+                onTurnedOff: { page.setKey(sRow.modelData.key, ""); page.editing = ""; }
             }
         }
     }
@@ -136,16 +91,44 @@ ColumnLayout {
     StyledText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: I18n.tr("Từ cấu hình niri của bạn (chỉ xem). Phím bạn tự thêm mà không có mô tả thì để trống.")
+        text: I18n.tr("Từ cấu hình niri của bạn. Bút chì: đổi phím ngay trong tệp chứa nó (niri kiểm tra trước, có sao lưu). Phím bạn tự thêm mà không có mô tả thì để trống.")
         size: "small"
         color: Theme.colors.m3onSurfaceVariant
     }
+    // 6.53.1: a user bind given a new key in the file that holds it (NiriBinds → niri-cfg-write.sh)
+    function userBindOf(b: var): var { return NiriBinds.binds.find(x => x.key === b.key && x.raw === b.raw) ?? null; }
     Repeater {
         model: page.own
-        BindRow {
+        ColumnLayout {
+            id: uRow
             required property var modelData
-            keys: modelData.key
-            text: page.desc(modelData)
+            readonly property var where: page.userBindOf(modelData)
+            readonly property string rowId: "u:" + modelData.key
+            Layout.fillWidth: true
+            spacing: 4
+            BindRow {
+                keys: uRow.modelData.key
+                text: page.desc(uRow.modelData)
+                IconButton {
+                    icon: "edit"
+                    visible: !!uRow.where
+                    tooltip: I18n.tr("Đổi phím")
+                    onClicked: page.editing = page.editing === uRow.rowId ? "" : uRow.rowId
+                }
+            }
+            BindEditor {
+                visible: page.editing === uRow.rowId
+                current: uRow.modelData.key
+                // the user's other keys, and the keys the shell holds now (it would give its own up)
+                conflictOf: k => page.labelled(Be.conflict(k, "", [], page.userBinds.filter(b => b.key !== uRow.modelData.key), {}, Binds.normKey)
+                                  ?? Be.conflict(k, "", page.shell, [], page.keys, Binds.normKey))
+                onSaved: k => { if (k !== uRow.modelData.key) NiriBinds.rekey(uRow.where, k); page.editing = ""; }
+            }
         }
+    }
+    StyledText {
+        Layout.fillWidth: true; visible: NiriBinds.message !== ""; wrapMode: Text.Wrap; size: "small"
+        text: NiriBinds.message
+        color: NiriBinds.messageOk ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3error
     }
 }
