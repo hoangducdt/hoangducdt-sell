@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.105` Tìm tệp có xem trước (ảnh/văn bản/PDF), kéo-thả file ra app → `docs/6.105-file-preview-drag.md`
 - [ ] `6.106` Phím soạn thảo kiểu Emacs trong ô nhập (Ctrl+A/E/W/U/K)
 - [ ] `6.107` Thông báo trên màn khoá (hiện/ẩn nội dung, nút trên lock)
 - [ ] `6.108` Cập nhật firmware (fwupd)

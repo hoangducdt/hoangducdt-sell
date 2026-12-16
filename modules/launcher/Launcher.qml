@@ -13,6 +13,7 @@ import "../../lib/processes.js" as Ps
 import "../../lib/launcher.js" as L
 import "../../lib/ssh.js" as SshL
 import "../../lib/storage.js" as Sto
+import "../../lib/filepreview.js" as Fp
 import "../../lib/emoji.js" as Em
 import "../../lib/wallpaper.js" as W
 import "../../lib/recentfiles.js" as Rf
@@ -608,6 +609,12 @@ DrawerWindow {
     })
 
     layerNamespace: "sell-launcher"
+    // 6.105.2: while a file is dragged out of the preview, the pointer passes through everywhere but the panel,
+    // so it can be dropped on the window under the launcher
+    property bool dragOut: false
+    property bool dropHome: false        // the drag ended on the panel itself (DropArea below): stay open
+    mask: dragOut ? dragMask : null
+    Region { id: dragMask; item: card.panel }
     panelCard: card
 
     MouseArea {
@@ -622,6 +629,12 @@ DrawerWindow {
         padding: 0
         panelWidth: Math.max(480, Math.min(1100, Config.get("launcher.width", 680)))
         panelHeight: column.implicitHeight + Theme.padding.large * 2
+
+        DropArea {
+            anchors.fill: column
+            enabled: win.dragOut
+            onDropped: win.dropHome = true
+        }
 
         ColumnLayout {
             id: column
@@ -788,6 +801,22 @@ DrawerWindow {
                 readonly property var pv: FilePreview.info
                 readonly property string pic: pv.state === "png" ? pv.png : pv.state === "image" ? FilePreview.path : ""
 
+                // 6.105.2: drag the card out to another app: the file as text/uri-list; dropped out → the launcher closes
+                Item {
+                    id: dragProxy
+                    anchors.fill: parent
+                    Drag.active: dragHandler.active
+                    Drag.dragType: Drag.Automatic
+                    Drag.supportedActions: Qt.CopyAction
+                    Drag.mimeData: ({ "text/uri-list": Fp.uriOf(FilePreview.path) + "\r\n", "text/plain": FilePreview.path })
+                    Drag.onDragStarted: { win.dropHome = false; win.dragOut = true; }
+                    // (on Wayland the action comes back as IgnoreAction even when the app took the file, so:
+                    // not dropped back on the panel = dropped out)
+                    Drag.onDragFinished: { win.dragOut = false; if (!win.dropHome) win.close(); }
+                }
+                DragHandler { id: dragHandler; target: null; enabled: FilePreview.path !== "" }
+                HoverHandler { cursorShape: Qt.OpenHandCursor }
+
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: Theme.padding.normal
@@ -817,6 +846,7 @@ DrawerWindow {
                             size: "small"
                             color: Theme.colors.m3onSurfaceVariant
                             text: Sto.human(pvCard.pv.size) + "  ·  " + Qt.formatDateTime(new Date(pvCard.pv.mtime), "dd/MM/yyyy hh:mm")
+                                  + I18n.tr("  ·  kéo ra app để thả tệp")
                         }
                         Text {
                             Layout.fillWidth: true

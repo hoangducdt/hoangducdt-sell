@@ -201,6 +201,8 @@
 - [x] `6.103` 启动器中的浏览器书签（`/bm`）：Firefox、Zen、LibreWolf、Floorp、Chromium、Chrome、Brave、Vivaldi、Edge（2026-12-17，已完成代码和测试，已在嵌套 niri 中测试，真实配置文件未验证） → `docs/6.103-browser-bookmarks.Zh.md`
 - [x] `6.104` 启动器中的 SSH（`/ssh`）— 从 `~/.ssh/config`（含 `Include` 引入的文件）和 known_hosts 读取主机，在终端中运行 SSH，复制公钥（2026-12-17，已完成代码和测试，已在嵌套 niri 中测试，与真实主机的连接未验证） → `docs/6.104-ssh.Zh.md`
 - [x] `6.105.1` 启动器 `@` / `*` 模式下的文件预览 — 图片、PDF 首页和文本前几行（2026-12-17，已完成代码和测试，已在嵌套 niri 中测试） → `docs/6.105.1-file-preview.Zh.md`
+- [x] `6.105.2` 将文件预览窗格拖到其他应用中即可放下文件（text/uri-list）。放在面板外时启动器关闭（2026-12-17，已完成代码和测试，已在嵌套 niri 中用 kitty 测试） → `docs/6.105.2-file-drag.Zh.md`
+- [x] `6.105` 文件搜索支持预览和将文件拖放到其他应用（2026-12-17，两个子条目） → `docs/6.105-file-preview-drag.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证
