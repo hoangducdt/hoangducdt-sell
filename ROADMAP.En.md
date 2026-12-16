@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.94` Alt-Tab in multiple styles (carousel, grid, compact), MRU, including minimized windows
 - [ ] `6.95` Focused window control buttons on the bar (close / fullscreen / floating)
 - [ ] `6.96` Levenshtein fuzzy matching for typos
 - [ ] `6.97` Action buttons for clipboard images (open satty/gimp)

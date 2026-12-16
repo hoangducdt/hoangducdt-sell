@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.94` Alt-Tab nhiều kiểu (carousel, lưới, compact), MRU, tính cả cửa sổ thu nhỏ
 - [ ] `6.95` Nút điều khiển cửa sổ đang focus trên bar (đóng / toàn màn hình / nổi)
 - [ ] `6.96` Fuzzy theo Levenshtein khi gõ sai
 - [ ] `6.97` Nút hành động cho ảnh clipboard (mở satty/gimp)

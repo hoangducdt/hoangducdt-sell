@@ -185,6 +185,7 @@
 - [x] `6.91` 配置的多版本备份与恢复（`configBackup.every` / `keep`，IPC `config backup | backups | restore`，设置 → 常规）（2026-12-16，代码和测试，嵌套 niri） → `docs/6.91-config-backup.Zh.md`
 - [x] `6.92` 工作区窗口数量角标（`bar.workspaces.windowCount` 在单元格右上角显示窗口数，超过 9 个时显示“9+”，“应用”和“列”样式除外）（2026-12-16，代码和测试，嵌套 niri） → `docs/6.92-ws-window-count.Zh.md`
 - [x] `6.93` 状态栏常驻滑块模块 `slider-volume` / `-mic` / `-brightness` / `-kbd`（拖动、滚轮调节、点击图标静音），`bar.sliderLength`（2026-12-16，代码和测试，嵌套 niri 中仅验证音量） → `docs/6.93-bar-sliders.Zh.md`
+- [x] `6.94` Alt-Tab 多种样式，`switcher.style` 可选轮播 / 网格 / 紧凑，网格中 ↑ ↓ 按行移动（2026-12-16，代码和测试，嵌套 niri） → `docs/6.94-alt-tab-styles.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证
