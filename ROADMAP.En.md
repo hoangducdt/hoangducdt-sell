@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.130` Cheatsheet with user-added entries (custom sections/rows)
 - [ ] `6.131` LAN file sharing (LocalSend compatible)
 - [ ] `6.132` Notch / Dynamic Island bar style
 - [ ] `6.133` Encrypt clipboard history on disk (Secret Service/gpg)

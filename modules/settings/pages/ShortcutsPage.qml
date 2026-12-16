@@ -34,6 +34,17 @@ ColumnLayout {
         icon: "keyboard"
         onClicked: { ShellState.settingsOpen = false; ShellState.toggle("cheatsheet", ""); }
     }
+    // 6.130: entries of your own in the cheatsheet (lib/binds.js customItems)
+    SettingRow {
+        icon: "note_add"; title: I18n.tr("Mục tự thêm vào bảng phím tắt")
+        description: I18n.tr("Mỗi mục: Nhóm | Phím | Việc (bỏ nhóm: vào nhóm Của tôi), vd. Vim | :wq | Lưu và thoát")
+    }
+    ListEditor {
+        Layout.fillWidth: true
+        values: Config.get("cheatsheet.custom", [])
+        placeholder: I18n.tr("+ Nhóm | Phím | Việc")
+        onEdited: list => Config.set("cheatsheet.custom", list)
+    }
     SectionTitle { text: "Phím tắt của shell" }
     IncludeHint { file: "sell-binds.kdl" }
     StyledText {

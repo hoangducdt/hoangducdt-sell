@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import qs.config
 import qs.theme
 import qs.services
 import qs.components
@@ -60,6 +61,10 @@ DrawerWindow {
                     label: it.own ? it.text : it.text ? I18n.tr(it.text).replace("%1", it.arg) : (it.command ? I18n.tr("Chạy %1").replace("%1", it.command) : ""),
                     groupLabel: I18n.tr(it.group)
                 }))
+                // 6.130: entries of your own (Settings → Phím tắt), after the binds, shown as typed
+                .concat(Binds.customItems(Config.get("cheatsheet.custom", [])).map(it => Object.assign({}, it, {
+                    label: it.text, groupLabel: it.mine ? I18n.tr(it.group) : it.group
+                })))
             readonly property var shown: Binds.filterSheet(items, search.text)
             // a header row before each group
             readonly property var rows: {

@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.130` Cheatsheet có mục tự thêm (section/row tuỳ ý)
 - [ ] `6.131` Chia sẻ tệp LAN (tương thích LocalSend)
 - [ ] `6.132` Kiểu bar Notch / Dynamic Island
 - [ ] `6.133` Mã hoá lịch sử clipboard khi lưu đĩa (Secret Service/gpg)
