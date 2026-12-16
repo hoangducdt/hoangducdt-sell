@@ -24,6 +24,7 @@ import "../../lib/clipkind.js" as Ck
 import "../../lib/highlight.js" as Hl
 import "../../lib/todos.js" as Td
 import "../../lib/snippets.js" as Sn
+import "../../lib/scriptprov.js" as Sp
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
 // ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
@@ -36,9 +37,12 @@ DrawerWindow {
     // 6.66: providers turned off (their prefix is plain text) and their order in "/"; a prefix the launcher was
     // opened with (a key / IPC: Mod+V → ";") works even when turned off, until it closes
     property string openedWith: ""
-    readonly property var provOff: [].concat(Config.get("launcher.providersOff", [])).filter(m => typeof m === "string").filter(m => !openedWith || L.PROVIDERS.find(p => p.mode === m)?.prefix !== openedWith)
+    // 6.66.1: the user's script providers (lib/scriptprov.js, services/ScriptSearch.qml), mode "script:<prefix>"
+    readonly property var scriptProvs: Sp.normalise(Config.get("launcher.scriptProviders", []), L.PROVIDERS.map(p => p.prefix))
+    readonly property var provOff: [].concat(Config.get("launcher.providersOff", [])).filter(m => typeof m === "string")
+        .filter(m => !openedWith || L.providerList([], [], scriptProvs).find(p => p.mode === m)?.prefix !== openedWith)
     readonly property bool calcOn: provOff.indexOf("apps") < 0     // ("=" is the calculator in the app search)
-    readonly property var pp: L.parsePrefix(text, provOff)
+    readonly property var pp: L.parsePrefix(text, provOff, scriptProvs)
     readonly property string mode: Dmenu.active ? "dmenu" : pp.mode   // 6.12: a list piped in, no prefixes
     readonly property string term: Dmenu.active ? text : pp.term
 
@@ -146,7 +150,7 @@ DrawerWindow {
             return Fz.rank(term, Dmenu.items, t => [t], () => 0).slice(0, 200).map(t => ({ title: t, icon: "list", keep: true, run: () => { Dmenu.answer(t); win.close(); } }))
                 .concat(term && !Dmenu.items.some(t => t === term) ? [{ title: term, subtitle: I18n.tr("Trả về chữ đã gõ"), icon: "keyboard", keep: true, run: () => { Dmenu.answer(term); win.close(); } }] : []);
         if (mode === "providers")
-            return L.providerList(Config.get("launcher.providerOrder", []), provOff).filter(p => p.on).map(p => ({ title: p.prefix + "   " + I18n.tr(p.label), subtitle: I18n.tr("Enter để dùng tiền tố ") + p.prefix, icon: p.icon, keep: true,
+            return L.providerList(Config.get("launcher.providerOrder", []), provOff, scriptProvs).filter(p => p.on).map(p => ({ title: p.prefix + "   " + I18n.tr(p.label), subtitle: I18n.tr("Enter để dùng tiền tố ") + p.prefix, icon: p.icon, keep: true,
                                            run: () => { search.text = p.prefix; } }));
         if (mode === "commands")
             return Fz.rank(term, commands, c => [c.title, c.subtitle], () => 0);
@@ -246,6 +250,17 @@ DrawerWindow {
                 subtitle: Ag.when(x, now) + (x.location ? "  ·  " + x.location : "") + (x.link ? "  ·  " + I18n.tr("Enter: mở link họp") : ""),
                 run: () => { if (/^https?:\/\//i.test(x.link)) Qt.openUrlExternally(x.link); }
             });
+        }
+        if (mode.startsWith("script:")) {
+            const sp = scriptProvs.find(p => p.mode === mode);
+            if (!sp) return [];
+            const done = ScriptSearch.shown === ScriptSearch.keyOf(sp, term);
+            const rows = done ? ScriptSearch.results.map(r => ({ title: r.title, subtitle: r.subtitle || (sp.run ? "" : I18n.tr("Enter để copy")),
+                                                                  icon: r.icon || sp.icon, run: () => ScriptSearch.run(sp, r.value) })) : [];
+            if (rows.length) return rows;
+            return [{ title: !done ? I18n.tr("Đang chạy…") : ScriptSearch.error === "timeout" ? I18n.tr("Lệnh chạy quá 5 giây, đã dừng")
+                             : ScriptSearch.error ? I18n.tr("Lệnh lỗi: ") + ScriptSearch.error : I18n.tr("Không có kết quả"),
+                      subtitle: sp.prefix + "  ·  " + sp.command, icon: done && ScriptSearch.error ? "error" : sp.icon, keep: true, run: () => {} }];
         }
         if (mode === "snippets") {
             // 6.65: saved texts (services/Snippets.qml); Enter copies one, fields filled in
@@ -395,14 +410,21 @@ DrawerWindow {
         menuEntry = null;
         // (parsed here: the `mode` / `term` bindings may not have caught up with `text` yet — the file search
         // ran one key behind and stayed on "Searching…")
-        const p = L.parsePrefix(text, provOff);
+        const p = L.parsePrefix(text, provOff, scriptProvs);
         Calc.evaluate(p.mode === "apps" && calcOn && !Dmenu.active ? text : "");
         FileSearch.query(p.mode === "find" && !Dmenu.active ? p.term : "");
         PkgSearch.query(p.mode === "packages" && !Dmenu.active ? p.term : "");
+        ScriptSearch.query(p.mode.startsWith("script:") && !Dmenu.active ? (scriptProvs.find(x => x.mode === p.mode) ?? null) : null, p.term);
         if (p.mode === "apps" && !Dmenu.active && p.term.trim().length >= 2) Places.ensure();
     }
-    // (the text stays the same across close / open: turning "=" back on must evaluate it again)
-    onCalcOnChanged: Calc.evaluate(pp.mode === "apps" && calcOn && !Dmenu.active ? text : "")
+    // (the text stays the same across close / open: turning "=" back on must evaluate it again; a script
+    // provider's command / the list edited in Settings: run the one shown again. Parsed here: these fire
+    // at start, before `pp` has a value)
+    onCalcOnChanged: Calc.evaluate(L.parsePrefix(text, provOff, scriptProvs).mode === "apps" && calcOn && !Dmenu.active ? text : "")
+    onScriptProvsChanged: {
+        const p = L.parsePrefix(text, provOff, scriptProvs);
+        ScriptSearch.query(p.mode.startsWith("script:") && !Dmenu.active ? (scriptProvs.find(x => x.mode === p.mode) ?? null) : null, p.term);
+    }
     onViewChanged: { sel = 0; menuEntry = null; }
     onCategoryChanged: sel = 0
     onEmojiGroupChanged: { sel = 0; resetSelection = true; emojiPicker.toTop(); }
@@ -415,6 +437,7 @@ DrawerWindow {
         search.text = ShellState.launcherPrefix;
         ShellState.launcherPrefix = "";
         if (mode === "files") RecentFiles.ensure();   // (re-read: the mode may not change)
+        if (mode.startsWith("script:")) ScriptSearch.rerun();
         Clipboard.refresh();               // (the list also feeds other views' results)
         Qt.callLater(() => search.field.forceActiveFocus());
     }

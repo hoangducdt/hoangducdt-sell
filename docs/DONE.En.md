@@ -135,6 +135,7 @@
 - [x] `6.137` Fix Settings bugs: "Layout switch key" row layout breaks, searching "Mouse actions" jumps to the wrong place (2026-12-16; code + tests; nested niri) → `docs/6.137-settings-bugs.En.md`
 - [x] `6.65` Snippets: launcher `&`, IPC, copy to the clipboard with date/time and clipboard content (2026-12-16; code + tests; nested niri) → `docs/6.65-snippets.En.md`
 - [x] `6.66` Turn launcher search providers (prefixes) on/off and reorder them; shortcuts opening a provider directly still work (2026-12-16; code + tests; nested niri) → `docs/6.66-launcher-providers.En.md`
+- [x] `6.66.1` Launcher search providers added by plugins (scripts): prefix → command, one result per line, Enter runs a command / copies; not carried by presets (2026-12-16; code + tests; nested niri) → `docs/6.66.1-script-providers.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

@@ -11,10 +11,24 @@ import ".."
 import "../../../lib/launcher.js" as L
 import "../../../lib/clipboard.js" as C
 import "../../../lib/snippets.js" as Sn
+import "../../../lib/scriptprov.js" as Sp
 
 ColumnLayout {
     id: page
     spacing: Theme.spacing.small
+
+    // 6.66.1: script providers as saved (an entry with a problem is kept, shown with it), and the usable ones
+    readonly property var builtinPrefixes: L.PROVIDERS.map(p => p.prefix)
+    readonly property var scriptList: { const l = Config.get("launcher.scriptProviders", []); return Array.isArray(l) ? l : []; }
+    readonly property var scriptProvs: Sp.normalise(scriptList, builtinPrefixes)
+    function editScript(i: int, key: string, v: string): void {
+        if ((scriptList[i]?.[key] ?? "") === v) return;
+        Config.set("launcher.scriptProviders", scriptList.map((e, j) => j === i ? Object.assign({}, e, { [key]: v }) : e));
+    }
+    function freePrefix(): string {
+        const used = builtinPrefixes.concat(scriptList.map(e => e?.prefix));
+        return Array.from("$^|,.<[{-_").find(c => used.indexOf(c) < 0) ?? "";
+    }
 
     SectionTitle { text: "Trình mở ứng dụng" }
     SettingRow {
@@ -223,21 +237,21 @@ ColumnLayout {
         Layout.fillWidth: true
     }
     Repeater {
-        model: L.providerList(Config.get("launcher.providerOrder", []), Config.get("launcher.providersOff", []))
+        model: L.providerList(Config.get("launcher.providerOrder", []), Config.get("launcher.providersOff", []), page.scriptProvs)
         SettingRow {
             id: prov
             required property var modelData
             required property int index
             icon: modelData.icon
-            title: modelData.prefix + "   " + I18n.tr(modelData.label)
+            title: modelData.prefix + "   " + (modelData.mode.startsWith("script:") ? modelData.label : I18n.tr(modelData.label))
             description: modelData.mode === "apps" ? I18n.tr("Tắt: không tính phép tính trong ô tìm kiếm") : modelData.mode === "web" ? I18n.tr("Tắt: cũng bỏ dòng “Tìm trên web” khi không có kết quả") : ""
             IconButton { icon: "arrow_upward"; padding: 4; enabled: prov.index > 0
-                onClicked: Config.set("launcher.providerOrder", L.moveProvider(Config.get("launcher.providerOrder", []), prov.modelData.mode, -1)) }
-            IconButton { icon: "arrow_downward"; padding: 4; enabled: prov.index < L.PROVIDERS.length - 1
-                onClicked: Config.set("launcher.providerOrder", L.moveProvider(Config.get("launcher.providerOrder", []), prov.modelData.mode, 1)) }
+                onClicked: Config.set("launcher.providerOrder", L.moveProvider(Config.get("launcher.providerOrder", []), prov.modelData.mode, -1, page.scriptProvs)) }
+            IconButton { icon: "arrow_downward"; padding: 4; enabled: prov.index < L.PROVIDERS.length + page.scriptProvs.length - 1
+                onClicked: Config.set("launcher.providerOrder", L.moveProvider(Config.get("launcher.providerOrder", []), prov.modelData.mode, 1, page.scriptProvs)) }
             StyledSwitch {
                 checked: prov.modelData.on
-                onToggled: Config.set("launcher.providersOff", L.toggleProvider(Config.get("launcher.providersOff", []), prov.modelData.mode))
+                onToggled: Config.set("launcher.providersOff", L.toggleProvider(Config.get("launcher.providersOff", []), prov.modelData.mode, page.scriptProvs))
             }
         }
     }
@@ -245,5 +259,78 @@ ColumnLayout {
         text: I18n.tr("Thứ tự mặc định, bật tất cả"); icon: "restart_alt"
         enabled: Config.get("launcher.providerOrder", []).length > 0 || Config.get("launcher.providersOff", []).length > 0
         onClicked: { Config.set("launcher.providerOrder", []); Config.set("launcher.providersOff", []); }
+    }
+
+    // 6.66.1: providers the user's scripts add (lib/scriptprov.js; services/ScriptSearch.qml runs them)
+    SectionTitle { text: "Nguồn do script thêm" }
+    SettingRow {
+        icon: "extension"; title: I18n.tr("Thêm nguồn tìm kiếm bằng lệnh")
+        description: I18n.tr("Gõ tiền tố rồi từ khoá: lệnh tìm chạy với từ khoá ở $1, mỗi dòng in ra là một kết quả (tiêu đề ⇥ mô tả ⇥ giá trị ⇥ icon, chỉ tiêu đề là bắt buộc). Enter chạy lệnh khi chọn với giá trị ở $1; để trống thì chép giá trị. Không đi theo preset.")
+        Chip {
+            text: I18n.tr("Thêm nguồn"); icon: "add"
+            enabled: page.scriptList.length < Sp.MAX && page.freePrefix() !== ""
+            onClicked: Config.set("launcher.scriptProviders", page.scriptList.concat([{ prefix: page.freePrefix(), label: "", icon: Sp.ICON, command: "", run: "" }]))
+        }
+    }
+    // (a model of the count, each row reading its entry — tests/settings-list-editors.test.js)
+    Repeater {
+        model: page.scriptList.length
+        StyledRect {
+            id: sp
+            required property int index
+            readonly property var modelData: page.scriptList[index] ?? ({})
+            readonly property string problem: Sp.problem(modelData, page.scriptList, page.builtinPrefixes)
+            property bool picking: false
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.padding.large * 2
+            implicitHeight: spCol.implicitHeight + Theme.padding.normal * 2
+            radius: Theme.rounding.normal
+            color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+            ColumnLayout {
+                id: spCol
+                anchors.fill: parent
+                anchors.margins: Theme.padding.normal
+                spacing: Theme.spacing.small
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    IconButton {
+                        icon: sp.modelData.icon || Sp.ICON
+                        type: sp.picking ? "filled" : "tonal"
+                        tooltip: I18n.tr("Chọn icon")
+                        onClicked: sp.picking = !sp.picking
+                    }
+                    TextBox { boxWidth: 60; placeholder: "$"; text: sp.modelData.prefix ?? ""; onCommitted: t => page.editScript(sp.index, "prefix", t.trim()) }
+                    TextBox { boxWidth: 220; placeholder: I18n.tr("Tên (tuỳ chọn)"); text: sp.modelData.label ?? ""; onCommitted: t => page.editScript(sp.index, "label", t) }
+                    Item { Layout.fillWidth: true }
+                    IconButton { icon: "delete"; tooltip: I18n.tr("Xoá"); onClicked: Config.set("launcher.scriptProviders", page.scriptList.filter((e, i) => i !== sp.index)) }
+                }
+                Loader {
+                    Layout.fillWidth: true
+                    active: sp.picking
+                    visible: active
+                    sourceComponent: IconPicker { value: sp.modelData.icon ?? ""; onPicked: n => { page.editScript(sp.index, "icon", n); sp.picking = false; } }
+                }
+                SettingRow {
+                    icon: "search"; title: I18n.tr("Lệnh tìm")
+                    TextBox { boxWidth: 360; placeholder: "grep -ril -- \"$1\" ~/Notes"; text: sp.modelData.command ?? ""; onCommitted: t => page.editScript(sp.index, "command", t) }
+                }
+                SettingRow {
+                    icon: "keyboard_return"; title: I18n.tr("Lệnh khi chọn"); description: I18n.tr("Trống: chép giá trị vào clipboard")
+                    TextBox { boxWidth: 360; placeholder: "xdg-open \"$1\""; text: sp.modelData.run ?? ""; onCommitted: t => page.editScript(sp.index, "run", t) }
+                }
+                StyledText {
+                    visible: sp.problem !== ""
+                    text: sp.problem === "prefix" ? I18n.tr("Tiền tố phải là một dấu câu ASCII, vd $ ^ | ,")
+                        : sp.problem === "builtin" ? I18n.tr("Tiền tố này đã dùng cho nguồn có sẵn")
+                        : sp.problem === "duplicate" ? I18n.tr("Tiền tố trùng với nguồn ở trên")
+                        : I18n.tr("Chưa có lệnh tìm — nguồn chưa dùng được")
+                    color: Theme.colors.m3error
+                    size: "small"
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+            }
+        }
     }
 }

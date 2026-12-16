@@ -173,8 +173,8 @@ test("launcher onTextChanged parses the new text itself (no stale mode / term)",
     const m = src.match(/\n    onTextChanged: \{([\s\S]*?)\n    \}/);
     assert.ok(m, "onTextChanged block");
     // (6.66: with the same providers turned off as the `pp` binding — a turned-off "@" still ran the file search)
-    assert.match(m[1], /L\.parsePrefix\(text, provOff\)/);
-    assert.match(src, /readonly property var pp: L\.parsePrefix\(text, provOff\)/);
+    assert.match(m[1], /L\.parsePrefix\(text, provOff, scriptProvs\)/);
+    assert.match(src, /readonly property var pp: L\.parsePrefix\(text, provOff, scriptProvs\)/);
     assert.doesNotMatch(m[1].replace(/\/\/.*/g, "").replace(/\b\w+\.(mode|term)\b/g, ""), /\b(mode|term)\b/);
 });
 
