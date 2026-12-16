@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import Quickshell
 import Quickshell.Widgets
 import qs.config
@@ -9,8 +10,10 @@ import qs.components
 import ".."
 import "../../../lib/launcher.js" as L
 import "../../../lib/clipboard.js" as C
+import "../../../lib/snippets.js" as Sn
 
 ColumnLayout {
+    id: page
     spacing: Theme.spacing.small
 
     SectionTitle { text: "Trình mở ứng dụng" }
@@ -126,6 +129,87 @@ ColumnLayout {
             text: I18n.tr("Nhập"); icon: "download"
             enabled: Clipboard.available && !FilePicker.busy
             onClicked: FilePicker.pick({ start: Paths.home, filters: [I18n.tr("Lịch sử clipboard") + " | clipboard-*.txt", I18n.tr("Mọi tệp") + " | *"] }, p => Clipboard.importFrom(p))
+        }
+    }
+
+    // 6.65: snippets (config snippets, lib/snippets.js, services/Snippets.qml) — launcher & or IPC copies one
+    SectionTitle { text: "Đoạn văn mẫu" }
+    SettingRow {
+        icon: "text_snippet"; title: I18n.tr("Thêm và sửa đoạn mẫu")
+        description: I18n.tr("Gõ & trong launcher, Enter để chép vào clipboard; phím tắt: qs ipc call snippets copy <khoá>. Trong nội dung: {date} {time} {datetime} {date:yyyy-MM-dd} {clipboard}; {{ }} = dấu ngoặc")
+        Chip {
+            text: I18n.tr("Thêm đoạn"); icon: "add"
+            enabled: Snippets.list.length < Sn.MAX
+            onClicked: Snippets.put(Snippets.list.concat([{ key: Sn.newKey(Snippets.list), label: "", text: I18n.tr("Ngày {date}") }]))
+        }
+    }
+    // (a model of the count, each row reading its entry: saving one field gives a new list, and a model
+    // of the list itself rebuilt every row — the field clicked next was gone before it was typed in)
+    Repeater {
+        model: Snippets.list.length
+        StyledRect {
+            id: snip
+            required property int index
+            readonly property var modelData: Snippets.list[index] ?? ({ key: "", label: "", text: "" })
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.padding.large * 2
+            implicitHeight: snipCol.implicitHeight + Theme.padding.normal * 2
+            radius: Theme.rounding.normal
+            color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+            // one field changed → the whole list written again (an emptied key or text drops the entry)
+            function put(key: string, v: string): void {
+                if ((snip.modelData[key] ?? "") === v) return;
+                Snippets.put(Snippets.list.map((e, i) => i === snip.index ? Object.assign({}, e, { [key]: v }) : e));
+            }
+            ColumnLayout {
+                id: snipCol
+                anchors.fill: parent
+                anchors.margins: Theme.padding.normal
+                spacing: Theme.spacing.small
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    StyledText { text: "&"; color: Theme.colors.m3primary; font.weight: Font.Bold }
+                    InputPill {
+                        id: snipKey
+                        implicitWidth: 140; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                        placeholder: I18n.tr("Khoá")
+                        text: snip.modelData.key
+                    }
+                    Connections { target: snipKey.field; function onEditingFinished(): void { snip.put("key", snipKey.text); } }
+                    InputPill {
+                        id: snipLabel
+                        Layout.fillWidth: true
+                        implicitHeight: 36; fontSize: Theme.fontSize.normal
+                        placeholder: I18n.tr("Tên (tuỳ chọn)")
+                        text: snip.modelData.label
+                    }
+                    Connections { target: snipLabel.field; function onEditingFinished(): void { snip.put("label", snipLabel.text); } }
+                    IconButton {
+                        icon: "content_copy"; padding: 4
+                        onClicked: Snippets.copy(snip.modelData)
+                    }
+                    IconButton {
+                        icon: "delete"; padding: 4
+                        onClicked: Snippets.put(Snippets.list.filter((e, i) => i !== snip.index))
+                    }
+                }
+                TextArea {
+                    id: snipText
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: 60
+                    wrapMode: TextEdit.Wrap
+                    text: snip.modelData.text
+                    color: Theme.colors.m3onSurface
+                    selectionColor: Theme.colors.m3primary
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize.normal
+                    placeholderText: I18n.tr("Nội dung")
+                    placeholderTextColor: Theme.colors.m3outline
+                    background: StyledRect { radius: Theme.rounding.small; color: Theme.tint(Theme.colors.m3surfaceContainerHighest) }
+                    onEditingFinished: snip.put("text", snipText.text)
+                }
+            }
         }
     }
 

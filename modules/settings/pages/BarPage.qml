@@ -35,6 +35,7 @@ ColumnLayout {
     }
     // custom modules (5.43): their own config section, edited below
     readonly property var custom: CM.normalize(Config.get("customModules", []))
+    readonly property var blankCustom: ({ id: "", icon: "terminal", label: "", command: "", click: "", onUpdate: "", interval: 60, stream: false, graph: "off" })
     function setCustom(list: var): void { Config.set("customModules", CM.normalize(list)); }
     function editCustom(i: int, key: string, value: var): void {
         const l = page.custom.map(m => Object.assign({}, m));
@@ -501,12 +502,14 @@ ColumnLayout {
         text: I18n.tr("Lệnh cũng có thể in JSON một dòng: {\"text\", \"tooltip\", \"alt\" (tên icon), \"class\" (warning / critical = tô nổi), \"percentage\" (vạch dưới chip)}")
         size: "small"; color: Theme.colors.m3onSurfaceVariant
     }
+    // (a model of the count, each card reading its entry: a model of the list rebuilt every card on each
+    // save — the field clicked next was gone before it was typed in, an open icon picker closed; 6.65)
     Repeater {
-        model: page.custom
+        model: page.custom.length
         StyledRect {
             id: cm
-            required property var modelData
             required property int index
+            readonly property var modelData: page.custom[index] ?? page.blankCustom
             property bool picking: false   // the icon picker below is open
             Layout.fillWidth: true
             implicitHeight: cmCol.implicitHeight + 2 * Theme.padding.normal
@@ -653,11 +656,11 @@ ColumnLayout {
         }
     }
     Repeater {
-        model: page.actMod ? page.actMenu : []
+        model: page.actMod ? page.actMenu.length : 0     // (a count: see the custom modules above)
         RowLayout {
             id: menuRow
-            required property var modelData
             required property int index
+            readonly property var modelData: page.actMenu[index] ?? ({ label: "", cmd: "" })
             Layout.fillWidth: true
             Layout.leftMargin: Theme.padding.large * 2
             spacing: Theme.spacing.small

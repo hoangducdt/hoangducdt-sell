@@ -23,6 +23,7 @@ import "../../lib/agenda.js" as Ag
 import "../../lib/clipkind.js" as Ck
 import "../../lib/highlight.js" as Hl
 import "../../lib/todos.js" as Td
+import "../../lib/snippets.js" as Sn
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
 // ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
@@ -240,6 +241,16 @@ DrawerWindow {
                 subtitle: Ag.when(x, now) + (x.location ? "  ·  " + x.location : "") + (x.link ? "  ·  " + I18n.tr("Enter: mở link họp") : ""),
                 run: () => { if (/^https?:\/\//i.test(x.link)) Qt.openUrlExternally(x.link); }
             });
+        }
+        if (mode === "snippets") {
+            // 6.65: saved texts (services/Snippets.qml); Enter copies one, fields filled in
+            const hits = Fz.rank(term, Snippets.list, x => [x.key, x.label, x.text], () => 0, true);
+            if (!hits.length)
+                return [{ title: Snippets.list.length ? I18n.tr("Không có kết quả") : I18n.tr("Chưa có đoạn văn mẫu nào"),
+                          subtitle: I18n.tr("Enter: thêm trong Cài đặt → Trình mở ứng dụng → Đoạn văn mẫu"), icon: "text_snippet", keep: !!Snippets.list.length,
+                          run: () => { if (!Snippets.list.length) { ShellState.settingsPage = "Trình mở ứng dụng"; ShellState.settingsOpen = true; } } }];
+            return hits.map(x => ({ title: (x.label || x.key) + "   ·   " + Sn.preview(x.text, 80),
+                                    subtitle: "&" + x.key + "  ·  " + I18n.tr("Enter để copy"), icon: "text_snippet", run: () => Snippets.copy(x) }));
         }
         if (mode === "emoji") {
             Emoji.ensure();

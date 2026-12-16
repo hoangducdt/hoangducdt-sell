@@ -175,7 +175,7 @@ bỏ qua và vì sao.
 
 | Phím | Việc |
 | --- | --- |
-| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard, `:` emoji, `*` tệp gần đây, `@` tìm tệp, `#` cửa sổ đang mở, `~` hình nền, `?` tìm web, `!` dịch nhanh, `+` cài gói, `%` lịch & việc cần làm) |
+| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard, `:` emoji, `*` tệp gần đây, `@` tìm tệp, `#` cửa sổ đang mở, `~` hình nền, `?` tìm web, `!` dịch nhanh, `+` cài gói, `%` lịch & việc cần làm, `&` đoạn văn mẫu) |
 | Mod+V | Lịch sử clipboard |
 | Mod+S | Bảng hệ thống (âm thanh, mạng…) |
 | Mod+D | Dashboard |

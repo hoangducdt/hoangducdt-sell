@@ -34,7 +34,7 @@
 
 ## 4. New features
 
-- [ ] `6.65` Snippets / text expansion (copied to clipboard)
+- [ ] `6.138` Check other Settings list editors (window rules, environment variables) for lost input when clicking another field (`MEDIUM`) → `docs/6.138-list-editor-focus.En.md`
 - [ ] `6.66` Enable/disable and reorder search sources (providers); plugin-added providers
 - [ ] `6.67` Pick the Nth action by keyboard on a popup
 - [ ] `6.68` Printer management (CUPS): list, queue, cancel jobs, add printer, chip when printing

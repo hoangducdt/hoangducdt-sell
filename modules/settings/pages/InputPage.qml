@@ -70,11 +70,11 @@ ColumnLayout {
                 description: I18n.tr("Cửa sổ của app được chọn thì chuyển sang kiểu đặt cho nó; quy tắc đầu khớp thắng, * = bất kỳ. Cần từ hai kiểu bàn phím trở lên")
             }
             Repeater {
-                model: page.kbRules
+                model: page.kbRules.length     // (a count, not the list: a save would rebuild every row — 6.65)
                 RowLayout {
                     id: kbRow
-                    required property var modelData
                     required property int index
+                    readonly property var modelData: page.kbRules[index] ?? ({ app: "", layout: "" })
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.padding.large * 2
                     spacing: Theme.spacing.small

@@ -133,6 +133,7 @@
 - [x] `6.63` Bố cục bàn phím theo cửa sổ / theo bàn phím vật lý (2026-12-16; mã + test; niri lồng; theo bàn phím vật lý: niri chưa hỗ trợ) → `docs/6.63-kb-layout-rules.md`
 - [x] `6.64` Treo/tiếp tục tiến trình (SIGSTOP/CONT), renice từ menu ngữ cảnh (2026-12-16; mã + test; niri lồng) → `docs/6.64-proc-pause-renice.md`
 - [x] `6.137` Sửa lỗi Settings: hàng "Phím chuyển kiểu bàn phím" vỡ bố cục, tìm "Hành động chuột" nhảy sai chỗ (2026-12-16; mã + test; niri lồng) → `docs/6.137-settings-bugs.md`
+- [x] `6.65` Đoạn văn mẫu (snippets): launcher `&`, IPC, chép vào clipboard với ngày giờ / clipboard (2026-12-16; mã + test; niri lồng) → `docs/6.65-snippets.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 

@@ -155,6 +155,12 @@ ShellRoot {
         function skip(): void { Breaks.finish(); }
     }
 
+    // 6.65: snippets — copy one by key (for a niri key: spawn "qs" "-c" "hoangducdt" "ipc" "call" "snippets" "copy" "addr")
+    IpcHandler {
+        target: "snippets"
+        function copy(key: string): bool { return Snippets.copyKey(key); }
+        function toggle(): void { ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher("&"); }
+    }
     IpcHandler {
         target: "clipboard"
         function toggle(): void { ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher(";"); }

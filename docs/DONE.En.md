@@ -133,6 +133,7 @@
 - [x] `6.63` Keyboard layout per window / per physical keyboard (2026-12-16; code + tests; nested niri; per physical keyboard: niri lacks it) → `docs/6.63-kb-layout-rules.En.md`
 - [x] `6.64` Suspend/resume processes (SIGSTOP/CONT), renice from the context menu (2026-12-16; code + tests; nested niri) → `docs/6.64-proc-pause-renice.En.md`
 - [x] `6.137` Fix Settings bugs: "Layout switch key" row layout breaks, searching "Mouse actions" jumps to the wrong place (2026-12-16; code + tests; nested niri) → `docs/6.137-settings-bugs.En.md`
+- [x] `6.65` Snippets: launcher `&`, IPC, copy to the clipboard with date/time and clipboard content (2026-12-16; code + tests; nested niri) → `docs/6.65-snippets.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 
