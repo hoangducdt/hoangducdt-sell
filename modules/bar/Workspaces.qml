@@ -65,6 +65,17 @@ Item {
     Component { id: traceC; Trace { ws: root } }
     Component { id: columnsC; Columns { ws: root } }
 
+    // 6.58: a right click renames the screen's active workspace (WsRename)
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        enabled: root.faceOverride === ""
+        onClicked: {
+            const p = root.mapToItem(null, root.width / 2, root.height / 2);
+            if (ShellState.openPanel === "wsrename") ShellState.close();
+            else ShellState.showWsRename(root.vertical ? p.y : p.x, root.screenName);
+        }
+    }
     WheelStepper {
         onStep: d => Niri.focusWorkspaceRelative(root.screenName, d > 0 ? "up" : "down")
     }

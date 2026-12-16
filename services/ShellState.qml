@@ -128,6 +128,12 @@ Singleton {
         panelScreen = screenName;
         openPanel = "castmenu";
     }
+    // 6.58: rename the active workspace of a screen (modules/bar/WsRename.qml; shares castX)
+    function showWsRename(x: real, screenName: string): void {
+        castX = x;
+        panelScreen = screenName;
+        openPanel = "wsrename";
+    }
 
     // Liquid merge between open drawers and the floating bar (frameless styles):
     // bar groups report their x-range, open top drawers report theirs.
