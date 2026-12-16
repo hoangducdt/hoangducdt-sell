@@ -2,12 +2,15 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Pipewire
+import Quickshell.Io
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 import ".."
 import "../../../lib/sounds.js" as SL
+import "../../../lib/audioports.js" as AP
+import "../../../lib/proc.js" as Proc
 
 ColumnLayout {
     id: page
@@ -97,6 +100,37 @@ ColumnLayout {
         icon: "keep"; title: I18n.tr("Trình phát ưu tiên")
         description: Media.pinned !== "" ? Media.pinned + I18n.tr(" · luôn được chọn khi đang chạy") : I18n.tr("Chưa ghim trình phát nào (ghim ở tab Media của bảng điều khiển)")
         Chip { visible: Media.pinned !== ""; text: I18n.tr("Bỏ ghim"); icon: "close"; onClicked: Config.set("media.pinnedPlayer", "") }
+    }
+
+    // 6.55: the port of each output that has a choice (speakers / headphones / line out…)
+    property var ports: []
+    Process {
+        id: portsRead
+        running: true
+        command: Proc.run(AP.listArgv())   // (always starts: no pactl still ends the streams)
+        stdout: StdioCollector { onStreamFinished: page.ports = AP.outputs(text) }
+    }
+    Process { id: portSet; onExited: portsRead.running = true }
+    Repeater {
+        model: page.ports
+        SettingRow {
+            id: portRow
+            required property var modelData
+            icon: "settings_input_hdmi"
+            title: I18n.tr("Cổng ra: ") + modelData.label
+            Repeater {
+                model: portRow.modelData.ports
+                Chip {
+                    required property var modelData
+                    text: modelData.label
+                    icon: modelData.name === portRow.modelData.active ? "check" : ""
+                    onClicked: if (!portSet.running && modelData.name !== portRow.modelData.active) {
+                        portSet.command = AP.setArgv(portRow.modelData.sink, modelData.name);
+                        portSet.running = true;
+                    }
+                }
+            }
+        }
     }
 
     SectionTitle { text: "Hiệu ứng âm thanh" }
