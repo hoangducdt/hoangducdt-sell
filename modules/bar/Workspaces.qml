@@ -7,7 +7,7 @@ import qs.components
 import "workspaces"
 
 // Workspace indicator. Look is chosen by bar.workspaces.face:
-// pills | sliding | numbers | dots | pacman | morph | trace | columns (5.60: the scrolling columns)
+// pills | sliding | numbers | dots | pacman | morph | trace | columns (5.60: the scrolling columns) | apps (6.60: app icons)
 Item {
     id: root
 
@@ -53,7 +53,7 @@ Item {
         id: loader
 
         anchors.centerIn: parent
-        sourceComponent: ({ pills: pillsC, sliding: slidingC, numbers: numbersC, dots: dotsC, pacman: pacmanC, morph: morphC, trace: traceC, columns: columnsC })[root.face] ?? pillsC
+        sourceComponent: ({ pills: pillsC, sliding: slidingC, numbers: numbersC, dots: dotsC, pacman: pacmanC, morph: morphC, trace: traceC, columns: columnsC, apps: appsC })[root.face] ?? pillsC
     }
 
     Component { id: pillsC; Pills { ws: root } }
@@ -64,6 +64,7 @@ Item {
     Component { id: morphC; Morph { ws: root } }
     Component { id: traceC; Trace { ws: root } }
     Component { id: columnsC; Columns { ws: root } }
+    Component { id: appsC; AppIcons { ws: root } }   // 6.60
 
     // 6.58: a right click renames the screen's active workspace (WsRename)
     MouseArea {

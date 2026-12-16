@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.60` App icon/text in workspace cells
 - [ ] `6.61` Detailed sensors on the bar: fan RPM, voltage, motherboard/per-core temperature, sensor selection + pinning
 - [ ] `6.62` Custom right-click menu per module (command list)
 - [ ] `6.63` Keyboard layout per window / per physical keyboard

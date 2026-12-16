@@ -125,6 +125,7 @@
 - [x] `6.57.1` A command run when a bar module updates (2026-12-16; code + tests; nested niri) → `docs/6.57.1-module-on-update.En.md`
 - [x] `6.58` Rename workspaces from the bar (2026-12-16; code + tests; nested niri) → `docs/6.58-ws-rename.En.md`
 - [x] `6.59` Album art / image in notification content (2026-12-16; code + tests; nested niri) → `docs/6.59-notif-pictures.En.md`
+- [x] `6.60` App icon/text in workspace cells (2026-12-16; code + tests; nested niri) → `docs/6.60-ws-app-icons.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 

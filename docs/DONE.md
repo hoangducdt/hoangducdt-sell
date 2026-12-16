@@ -125,6 +125,7 @@
 - [x] `6.57.1` Lệnh chạy khi module bar cập nhật (2026-12-16; mã + test; niri lồng) → `docs/6.57.1-module-on-update.md`
 - [x] `6.58` Đổi tên workspace từ bar (2026-12-16; mã + test; niri lồng) → `docs/6.58-ws-rename.md`
 - [x] `6.59` Ảnh bìa nhạc/ảnh trong nội dung thông báo (2026-12-16; mã + test; niri lồng) → `docs/6.59-notif-pictures.md`
+- [x] `6.60` Icon/chữ app trong ô workspace (2026-12-16; mã + test; niri lồng) → `docs/6.60-ws-app-icons.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 
