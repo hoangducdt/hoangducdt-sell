@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.95` Focused window control buttons on the bar (close / fullscreen / floating)
 - [ ] `6.96` Levenshtein fuzzy matching for typos
 - [ ] `6.97` Action buttons for clipboard images (open satty/gimp)
 - [ ] `6.98` `journalctl` error log page filtered by level/service

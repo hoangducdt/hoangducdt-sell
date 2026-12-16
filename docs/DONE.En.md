@@ -186,6 +186,7 @@
 - [x] `6.92` Workspace window count badge (`bar.workspaces.windowCount` displays the count in the corner of each cell, capped at "9+", except in Apps and Columns) (2026-12-16, code and tests, nested niri) → `docs/6.92-ws-window-count.En.md`
 - [x] `6.93` Always-visible bar sliders for `slider-volume` / `-mic` / `-brightness` / `-kbd` (drag, scroll, click the icon to mute), `bar.sliderLength` (2026-12-16, code and tests, nested niri for volume only) → `docs/6.93-bar-sliders.En.md`
 - [x] `6.94` Alt-Tab styles via `switcher.style` (carousel / grid / compact), with ↑ ↓ moving by row in the grid (2026-12-16, code and tests, nested niri) → `docs/6.94-alt-tab-styles.En.md`
+- [x] `6.95` Focused window controls on the bar via the `winctl` module (maximize column / float / fullscreen / close) and `bar.winctl` (2026-12-16, code and tests, nested niri) → `docs/6.95-bar-window-controls.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
