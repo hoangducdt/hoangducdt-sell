@@ -34,7 +34,7 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.71` Duyệt kho hình nền trực tuyến (Wallhaven, Bing daily, Wikimedia…) + tải
+- [ ] `6.71.1` Giao diện duyệt hình nền trực tuyến trong picker (tab "Trực tuyến")
 - [ ] `6.72` Picker hình nền lọc theo màu chủ đạo/độ phân giải/yêu thích
 - [ ] `6.73` Widget desktop mới: nhãn, nút, sticker, trích dẫn, uptime, RSS, chất lượng không khí (AQI), bản đồ
 - [ ] `6.74` Ghim thư mục/tệp + nút lối tắt lệnh tuỳ ý trên dashboard

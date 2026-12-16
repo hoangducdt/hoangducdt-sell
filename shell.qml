@@ -131,6 +131,12 @@ ShellRoot {
         // debug: per screen the file, what mpvpaper plays, whether it runs, whether the still frame covers it
         function status(): string { return JSON.stringify({ playback: Wallpaper.playback, scaled: { choice: ScaledVideos.choice, working: ScaledVideos.working, queue: ScaledVideos.queue.length, failed: Object.keys(ScaledVideos.done).filter(k => ScaledVideos.done[k] === false) } }); }
         function toggle(): void { ShellState.toggle("wallpaper", ""); }
+        // 6.71: wallpapers on the web — onlineLoad bing|wallhaven|wikimedia "<query>", onlineMore, onlineList (JSON),
+        // onlineGet <index> (download; apply "1": make it the wallpaper)
+        function onlineLoad(source: string, query: string): void { OnlineWalls.load(source, query); }
+        function onlineMore(): void { OnlineWalls.more(); }
+        function onlineList(): string { return JSON.stringify({ source: OnlineWalls.source, busy: OnlineWalls.busy, error: OnlineWalls.error, next: OnlineWalls.next, dir: OnlineWalls.dir, states: OnlineWalls.states, items: OnlineWalls.items }); }
+        function onlineGet(index: int, apply: string): void { const it = OnlineWalls.items[index]; if (it) OnlineWalls.download(it, apply === "1"); }
     }
 
     IpcHandler {

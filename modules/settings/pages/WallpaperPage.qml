@@ -55,6 +55,12 @@ ColumnLayout {
             })
         }
     }
+    // 6.71: where pictures downloaded from the web go (services/OnlineWalls.qml)
+    SettingRow {
+        icon: "cloud_download"; title: I18n.tr("Thư mục lưu hình tải từ web")
+        description: I18n.tr("Bing, Wallhaven, Wikimedia; để trống = thư mục online trong thư mục hình nền đầu tiên. Hiện: ") + OnlineWalls.dir
+        TextBox { boxWidth: 380; text: Config.get("wallpaper.onlineDir", ""); onCommitted: t => Config.set("wallpaper.onlineDir", t.trim()) }
+    }
     SettingRow {
         icon: "shuffle"; title: I18n.tr("Tự đổi hình nền"); description: I18n.tr("Ngẫu nhiên, không lặp lại cho tới khi hết vòng")
         CfgSlider { from: 1; to: 240; stepSize: 1; suffix: I18n.tr(" phút"); key: "wallpaper.rotate.minutes"; def: 30 }
