@@ -110,6 +110,7 @@
 - [x] `6.49` Launcher: thư mục hay dùng, ổ gắn (`down` → Downloads) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.49-launcher-places.md`
 - [x] `6.50` OSD thêm: touchpad, power profile, DND, workspace, idle inhibit, airplane (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.50-osd-toggles.md`
 - [x] `6.51` Xem trước theo loại (link, màu, mã tô cú pháp, tệp) + hành động theo mẫu (URL → QR, số điện thoại → gửi) (2026-12-16; mã + test; chạy thật trong niri lồng; tô màu cú pháp → 6.51.1) → `docs/6.51-clipboard-kinds.md`
+- [x] `6.51.1` Clipboard: xem trước mã có tô màu cú pháp (giải mã mục được chọn) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.51.1-clipboard-code-preview.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 

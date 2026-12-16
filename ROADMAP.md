@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.51.1` Clipboard: xem trước mã có tô màu cú pháp (giải mã mục được chọn)
 - [ ] `6.52` Quick Settings: ô bật/tắt tuỳ chọn, sắp xếp được, thêm ô (khoá xoay, định vị, desktop từ xa)
 - [ ] `6.53` Trình chỉnh phím tắt niri trong GUI có phát hiện xung đột
 - [ ] `6.54` Bàn phím ảo (OSK) trong phiên, chip bật/tắt

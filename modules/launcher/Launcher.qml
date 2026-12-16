@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
+import Quickshell.Io
 import qs.config
 import qs.theme
 import qs.services
@@ -20,6 +21,7 @@ import "../../lib/settingsindex.js" as SI
 import "../../lib/proc.js" as Proc
 import "../../lib/agenda.js" as Ag
 import "../../lib/clipkind.js" as Ck
+import "../../lib/highlight.js" as Hl
 import "../../lib/todos.js" as Td
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
@@ -303,6 +305,32 @@ DrawerWindow {
             subtitle: [name, row.subtitle, act ? "Ctrl+Enter: " + I18n.tr(act.label) : "", whole && c.kind === "url" ? I18n.tr("Ctrl+Q: mã QR") : ""].filter(x => x).join("  ·  ")
         });
     }
+    // 6.51.1: the selected clipboard text in full (a history entry is decoded; a pin has it), and
+    // code in it shown highlighted under the list (lib/highlight.js)
+    property var decoded: ({ line: "", text: "" })
+    readonly property var selRow: mode === "clipboard" ? (results[sel] ?? null) : null
+    readonly property string selText: !selRow ? "" : selRow.pin ? selRow.pin.text
+                                      : selRow.clip && !selRow.clip.isImage && decoded.line === selRow.clip.line ? decoded.text : ""
+    readonly property var selKind: selText ? Ck.classify(selText) : ({ kind: "text" })
+    readonly property string codeHtml: selKind.kind !== "code" ? "" : Hl.html(selText, selKind.lang,
+        { comment: Theme.colors.m3outline, string: Theme.colors.m3tertiary, number: Theme.colors.m3secondary, keyword: Theme.colors.m3primary }, 14)
+    onSelRowChanged: if (selRow?.clip && !selRow.clip.isImage && decoded.line !== selRow.clip.line) decodeLater.restart()
+    Timer {
+        id: decodeLater
+        interval: 150
+        onTriggered: {
+            const c = win.selRow?.clip;
+            if (!c || c.isImage || decoder.running) return;
+            decoder.line = c.line;
+            decoder.running = true;
+        }
+    }
+    Process {
+        id: decoder
+        property string line: ""
+        command: ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c 20000', "sh", line]
+        stdout: StdioCollector { onStreamFinished: win.decoded = { line: decoder.line, text: text } }
+    }
     function clipAlt(r: var): void {
         if (r.alt.copy) Clipboard.copyText(r.alt.copy);
         else if (r.alt.argv) Quickshell.execDetached(r.alt.argv);
@@ -551,6 +579,28 @@ DrawerWindow {
                 delegate: ResultItem {
                     onActivated: i => { win.sel = i; win.activate(i); }
                     onMenuRequested: i => win.openMenu(i)
+                }
+            }
+
+            // 6.51.1: code in the selected clipboard entry, highlighted
+            StyledRect {
+                Layout.fillWidth: true
+                visible: win.mode === "clipboard" && win.codeHtml !== ""
+                implicitHeight: codeText.implicitHeight + Theme.padding.normal * 2
+                radius: Theme.rounding.normal
+                color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                Text {
+                    id: codeText
+                    anchors.fill: parent
+                    anchors.margins: Theme.padding.normal
+                    textFormat: Text.RichText
+                    text: win.codeHtml
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideRight
+                    clip: true
+                    color: Theme.colors.m3onSurface
+                    font.family: Theme.monoFamily
+                    font.pixelSize: Theme.fontSize.small
                 }
             }
 
