@@ -29,7 +29,7 @@ mindmap
       settings/pages
       ai · syspanel · colorpick · cheatsheet
     services/
-      Niri · Audio · Network · VpnExtra – 按 VPN 的 DNS、代理 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
+      Niri · Audio · Network · VpnExtra – 按 VPN 的 DNS、代理 · Location – 定位开关 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
       Equalizer · Cava · Weather · SysInfo · Recorder – 录制、暂停、丢弃 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes

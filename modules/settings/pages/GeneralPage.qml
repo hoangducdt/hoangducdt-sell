@@ -9,6 +9,7 @@ import qs.components
 import ".."
 import "../../../lib/usage.js" as U
 import "../../../lib/features.js" as Features
+import "../../../lib/qstiles.js" as Qs
 
 ColumnLayout {
     id: page
@@ -112,6 +113,26 @@ ColumnLayout {
             icon: modelData.icon; title: I18n.tr(modelData.label)
             description: I18n.tr(modelData.desc)
             StyledSwitch { checked: Features.on(Config.get("features", {}), modelData.id); onToggled: Config.set("features." + modelData.id, checked) }
+        }
+    }
+
+    // 6.52: the system panel's tiles — shown or not, in which order (lib/qstiles.js)
+    SectionTitle { text: "Ô bảng hệ thống" }
+    StyledText {
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: I18n.tr("Ô bật / tắt nhanh trong bảng hệ thống: công tắc ẩn / hiện, mũi tên đổi thứ tự. Ô của thứ máy không có (máy bay, VPN, điểm phát…) tự ẩn.")
+    }
+    Repeater {
+        model: Qs.all(Config.get("syspanel.tiles", ({})), Qs.TILES.map(t => t.id))
+        SettingRow {
+            id: tileRow
+            required property var modelData
+            required property int index
+            readonly property var meta: Qs.TILES.find(t => t.id === modelData.id)
+            icon: meta.icon; title: I18n.tr(meta.label)
+            IconButton { icon: "arrow_upward"; enabled: tileRow.index > 0; onClicked: Config.set("syspanel.tiles", Qs.move(Config.get("syspanel.tiles", ({})), Qs.TILES.map(t => t.id), tileRow.modelData.id, -1)) }
+            IconButton { icon: "arrow_downward"; enabled: tileRow.index < Qs.TILES.length - 1; onClicked: Config.set("syspanel.tiles", Qs.move(Config.get("syspanel.tiles", ({})), Qs.TILES.map(t => t.id), tileRow.modelData.id, 1)) }
+            StyledSwitch { checked: !tileRow.modelData.hidden; onToggled: Config.set("syspanel.tiles", Qs.toggle(Config.get("syspanel.tiles", ({})), tileRow.modelData.id)) }
         }
     }
 

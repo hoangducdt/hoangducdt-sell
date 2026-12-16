@@ -34,7 +34,7 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.52` Quick Settings: ô bật/tắt tuỳ chọn, sắp xếp được, thêm ô (khoá xoay, định vị, desktop từ xa)
+- [ ] `6.52.1` Quick Settings: ô khoá xoay, desktop từ xa
 - [ ] `6.53` Trình chỉnh phím tắt niri trong GUI có phát hiện xung đột
 - [ ] `6.54` Bàn phím ảo (OSK) trong phiên, chip bật/tắt
 - [ ] `6.55` Chọn cổng (port) âm thanh loa/tai nghe + đầu ra riêng từng app

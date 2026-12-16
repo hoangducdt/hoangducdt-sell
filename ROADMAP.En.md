@@ -34,7 +34,7 @@
 
 ## 4. New features
 
-- [ ] `6.52` Quick Settings: toggle tiles, reorderable, add tiles (rotation lock, location, remote desktop)
+- [ ] `6.52.1` Quick Settings: rotation lock, remote desktop tiles
 - [ ] `6.53` GUI niri keybinding editor with conflict detection
 - [ ] `6.54` On-screen keyboard (OSK) in session, toggle chip
 - [ ] `6.55` Choose speaker/headphone audio port + per-app output
