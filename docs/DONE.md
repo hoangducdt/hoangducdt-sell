@@ -117,6 +117,7 @@
 - [x] `6.53` Trình chỉnh phím tắt niri trong GUI có phát hiện xung đột (2026-12-16; mã + test; chạy thật trong niri lồng; phím tắt riêng của người dùng → 6.53.1) → `docs/6.53-shortcut-editor.md`
 - [x] `6.53.1` Sửa phím tắt riêng của người dùng trong Cài đặt (ghi tệp niri qua niri-cfg-write, kiểm trùng) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.53.1-user-shortcut-editor.md`
 - [x] `6.54` Bàn phím ảo (OSK) trong phiên, chip bật/tắt (2026-12-16; mã + test; chạy thật trong niri lồng với wtype giả; chip trên bar → 6.54.1) → `docs/6.54-osk.md`
+- [x] `6.54.1` Chip bật/tắt bàn phím ảo trên bar (2026-12-16; chạy thật trong niri lồng) → `docs/6.54.1-osk-chip.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 

@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.54.1` On-screen keyboard toggle chip on the bar
 - [ ] `6.55` Choose speaker/headphone audio port + per-app output
 - [ ] `6.56` Shell event hooks running commands (startup, wallpaper change, lock, battery, Wi-Fi…) with environment variables
 - [ ] `6.57` Configurable mouse/scroll/event actions for every module (left/right/middle click, scroll, on update)
