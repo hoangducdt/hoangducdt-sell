@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.69` Lock screen: input field effects (color change on wrong/Caps/fail-timeout), enter/exit animations, dynamic labels
 - [ ] `6.70` Per-day app usage time limits + blocking overlay
 - [ ] `6.71` Browse online wallpaper sources (Wallhaven, Bing daily, Wikimedia…) + download
 - [ ] `6.72` Wallpaper picker filtered by dominant color/resolution/favorites

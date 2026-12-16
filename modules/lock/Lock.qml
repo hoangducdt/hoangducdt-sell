@@ -25,6 +25,7 @@ Scope {
     property bool busy: false
     property int fails: 0
     property real waitUntil: 0
+    property real waitTotal: 0        // the whole fail delay (ms), for the countdown bar (6.69)
     property real now: Date.now()
     readonly property int waitLeft: Math.max(0, Math.ceil((waitUntil - now) / 1000))
     property string pending: ""
@@ -36,7 +37,7 @@ Scope {
     property string pamNote: ""       // a non-prompt PAM message this try (e.g. pam_faillock's lockout)
     function submit(pw: string): void {
         if (previewing && !ShellState.locked) { message = I18n.tr("Xem trước — mật khẩu không được kiểm tra (Esc để đóng)"); messageIsError = false; return; }
-        if (busy || !pw) return;
+        if (busy || leaving || !pw) return;
         now = Date.now();
         if (waitLeft > 0) return;
         busy = true;
@@ -45,7 +46,17 @@ Scope {
         pending = pw;
         if (!pam.start()) { busy = false; pending = ""; message = I18n.tr("Không kiểm tra được mật khẩu — thử lại hoặc khởi động lại máy"); messageIsError = true; }
     }
-    function reset(): void { message = ""; busy = false; fails = 0; waitUntil = 0; pending = ""; }
+    function reset(): void { message = ""; busy = false; fails = 0; waitUntil = 0; waitTotal = 0; pending = ""; leaving = false; }
+
+    // 6.69: unlocking first fades every surface out (LockSurface watches `leaving`), then drops the lock.
+    // Theme.duration is 0 with reduce motion: the lock goes at once.
+    property bool leaving: false
+    function unlockNow(): void {
+        if (leaving) return;
+        leaving = true;
+        leaveTimer.restart();
+    }
+    Timer { id: leaveTimer; interval: Theme.duration("expressiveSlowEffects"); onTriggered: { root.reset(); ShellState.locked = false; } }
 
     PamContext {
         id: pam
@@ -57,14 +68,11 @@ Scope {
         onCompleted: result => {
             root.busy = false;
             root.pending = "";
-            if (result === PamResult.Success) {
-                root.reset();
-                ShellState.locked = false;
-                return;
-            }
+            if (result === PamResult.Success) { root.unlockNow(); return; }
             root.fails++;
             root.now = Date.now();
-            root.waitUntil = root.now + LK.failDelay(root.fails) * 1000;
+            root.waitTotal = LK.failDelay(root.fails) * 1000;
+            root.waitUntil = root.now + root.waitTotal;
             // keep what PAM said (pam_faillock: "account locked…") — a correct password would
             // otherwise look wrong while the account is locked
             root.message = root.pamNote ? root.pamNote : I18n.tr("Sai mật khẩu, thử lại");
@@ -100,7 +108,7 @@ Scope {
         // asks for an answer — if a changed stack did, give up instead of hanging
         onPamMessage: if (responseRequired) root.fpEvent("error")
         onCompleted: result => {
-            if (result === PamResult.Success) { if (pam.active) pam.abort(); root.reset(); ShellState.locked = false; return; }
+            if (result === PamResult.Success) { if (pam.active) pam.abort(); root.unlockNow(); return; }
             root.fpEvent("nomatch");
         }
         onError: root.fpEvent("error")   // timeout, device busy / gone, PAM file missing
@@ -233,6 +241,9 @@ Scope {
     Connections {
         target: ShellState
         function onLockedChanged() {
+            // a fade-out in flight must never drop a lock taken again meanwhile
+            leaveTimer.stop();
+            root.leaving = false;
             persist.locked = ShellState.locked;
             if (ShellState.locked) { root.previewing = false; flag.setText("1"); if (root.fpOn) fpList.running = true; }
             else { root.fpEvent("unlock"); Quickshell.execDetached(["rm", "-f", root.flagFile]); }

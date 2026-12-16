@@ -139,6 +139,7 @@
 - [x] `6.67` Pick a notification's Nth action by keyboard: IPC `notifs action <n>` (newest popup, numbered buttons), keys 1–9 in history (2026-12-16; code + tests; nested niri) → `docs/6.67-notif-action-n.En.md`
 - [x] `6.68` Printer management (CUPS) in the system panel: printers, queue, cancel a job / all, add a printer with the system tool (2026-12-16; code + tests; nested niri, fake CUPS) → `docs/6.68-printers.En.md`
 - [x] `6.68.1` A bar chip while printing (the `record` module's indicators; read every 10 s only with a printer) (2026-12-16; code + tests; nested niri, fake CUPS) → `docs/6.68.1-print-chip.En.md`
+- [x] `6.69` Lock screen: input field effects, enter/exit, dynamic labels (field state, shake on failure, countdown bar, fade-out before unlocking) (2026-12-16; code + tests; nested niri) → `docs/6.69-lock-effects.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

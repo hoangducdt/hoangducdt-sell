@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.69` Màn khoá: hiệu ứng ô nhập (đổi màu khi sai/Caps/fail-timeout), animation vào/ra, nhãn động
 - [ ] `6.70` Giới hạn thời gian dùng app theo ngày + overlay chặn
 - [ ] `6.71` Duyệt kho hình nền trực tuyến (Wallhaven, Bing daily, Wikimedia…) + tải
 - [ ] `6.72` Picker hình nền lọc theo màu chủ đạo/độ phân giải/yêu thích
