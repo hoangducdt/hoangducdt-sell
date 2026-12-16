@@ -114,6 +114,7 @@
 - [x] `6.52` Quick Settings: toggle tiles, reorderable, add tiles (rotation lock, location, remote desktop) (2026-12-16; code + tests; run for real in nested niri; rotation lock, remote desktop → 6.52.1) → `docs/6.52-quick-settings-tiles.En.md`
 - [x] `6.52.1` Quick Settings: rotation lock, remote desktop tiles (2026-12-16; code + tests; run for real in nested niri with a fake wayvnc; auto-rotation + rotation lock → 6.52.2) → `docs/6.52.1-remote-desktop-tile.En.md`
 - [x] `6.52.2` Auto-rotate the screen from the sensor (iio-sensor-proxy) + rotation lock tile (2026-12-16; code + tests; run for real in nested niri with a fake monitor-sensor) → `docs/6.52.2-auto-rotate.En.md`
+- [x] `6.53` GUI niri keybinding editor with conflict detection (2026-12-16; code + tests; run for real in nested niri; the user's own shortcuts → 6.53.1) → `docs/6.53-shortcut-editor.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 

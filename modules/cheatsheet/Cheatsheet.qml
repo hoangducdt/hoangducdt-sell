@@ -54,7 +54,7 @@ DrawerWindow {
             color: Theme.colors.m3surfaceContainer
             MouseArea { anchors.fill: parent }   // clicks inside don't close
 
-            readonly property var items: Binds.sheetItems(Binds.listBinds(NiriConf.sellKdl, Kdl.parse), NiriConf.shellBinds.applied,
+            readonly property var items: Binds.sheetItems(Binds.listBinds(NiriConf.shellBinds.text, Kdl.parse), NiriConf.shellBinds.applied,   // (6.53: the keys really bound, after Settings changed some)
                                                           Binds.listBinds(NiriConf.userKdl, Kdl.parse))
                 .map(it => Object.assign({}, it, {
                     label: it.own ? it.text : it.text ? I18n.tr(it.text).replace("%1", it.arg) : (it.command ? I18n.tr("Chạy %1").replace("%1", it.command) : ""),

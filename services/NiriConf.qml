@@ -114,7 +114,7 @@ Singleton {
     // are taken); the result lists both so Settings can show them.
     property string sellKdl: ""
     property string userKdl: ""
-    readonly property var shellBinds: sellKdl ? Binds.shellBinds(sellKdl, userKdl, Kdl.parse, { missing: missingCmds }) : ({ text: "", applied: [], skipped: [] })
+    readonly property var shellBinds: sellKdl ? Binds.shellBinds(sellKdl, userKdl, Kdl.parse, { missing: missingCmds, keys: Config.get("shortcuts.keys", ({})) }) : ({ text: "", applied: [], skipped: [], disabled: [] })
     // programs the user's binds start that aren't installed: those keys are free for the shell
     property var missingCmds: []
     readonly property var userCmds: userKdl ? Binds.commandsOf(userKdl, Kdl.parse) : []

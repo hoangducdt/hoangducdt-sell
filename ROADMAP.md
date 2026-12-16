@@ -34,7 +34,7 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.53` Trình chỉnh phím tắt niri trong GUI có phát hiện xung đột
+- [ ] `6.53.1` Sửa phím tắt riêng của người dùng trong Cài đặt (ghi tệp niri qua niri-cfg-write, kiểm trùng)
 - [ ] `6.54` Bàn phím ảo (OSK) trong phiên, chip bật/tắt
 - [ ] `6.55` Chọn cổng (port) âm thanh loa/tai nghe + đầu ra riêng từng app
 - [ ] `6.56` Hook sự kiện shell chạy lệnh (khởi động, đổi hình nền, khoá, pin, Wi-Fi…) kèm biến môi trường

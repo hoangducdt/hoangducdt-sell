@@ -114,6 +114,7 @@
 - [x] `6.52` Quick Settings: ô bật/tắt tuỳ chọn, sắp xếp được, thêm ô (khoá xoay, định vị, desktop từ xa) (2026-12-16; mã + test; chạy thật trong niri lồng; khoá xoay, desktop từ xa → 6.52.1) → `docs/6.52-quick-settings-tiles.md`
 - [x] `6.52.1` Quick Settings: ô khoá xoay, desktop từ xa (2026-12-16; mã + test; chạy thật trong niri lồng với wayvnc giả; tự xoay + khoá xoay → 6.52.2) → `docs/6.52.1-remote-desktop-tile.md`
 - [x] `6.52.2` Tự xoay màn hình theo cảm biến (iio-sensor-proxy) + ô khoá xoay (2026-12-16; mã + test; chạy thật trong niri lồng với monitor-sensor giả) → `docs/6.52.2-auto-rotate.md`
+- [x] `6.53` Trình chỉnh phím tắt niri trong GUI có phát hiện xung đột (2026-12-16; mã + test; chạy thật trong niri lồng; phím tắt riêng của người dùng → 6.53.1) → `docs/6.53-shortcut-editor.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 
