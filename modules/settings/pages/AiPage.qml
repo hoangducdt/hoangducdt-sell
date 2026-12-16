@@ -100,6 +100,16 @@ ColumnLayout {
             CfgSlider { from: 380; to: 1000; stepSize: 10; suffix: " px"; key: "ai.panelWidth"; def: 640 }
         }
 
+        // 6.113: the screen translation's language (services/OcrTranslate.qml)
+        SettingRow {
+            icon: "translate"; title: I18n.tr("Dịch chữ trên màn hình sang")
+            description: I18n.tr("Tự chọn: chữ Việt → English, còn lại → tiếng Việt · mở bằng launcher hoặc qs ipc call screenshot translate")
+            Segmented {
+                options: [{ value: "auto", label: I18n.tr("Tự chọn") }, { value: "vi", label: I18n.tr("Tiếng Việt") }, { value: "en", label: "English" }, { value: "zh", label: "中文" }, { value: "ja", label: "日本語" }, { value: "ko", label: "한국어" }]
+                value: String(Config.get("screenshot.translateTo", "auto")); onPicked: v => Config.set("screenshot.translateTo", v)
+            }
+        }
+
         SectionTitle { text: "Giọng nói (nút micro trong chat)" }
         SettingRow {
             icon: "record_voice_over"; title: I18n.tr("Nhận giọng nói bằng")

@@ -34,7 +34,7 @@
 
 ## 4. Features
 
-- [ ] `6.113` Translate whole screen/region via OCR, overlay translation in place (+ dictionary lookup/Anki card after OCR)
+- [ ] `6.113` Translate whole screen/region via OCR, overlay translation in place (+ dictionary lookup/Anki card after OCR) → `docs/6.113-screen-translate.En.md`
 - [ ] `6.114` In-game network metrics: ping Cloudflare/Google/router, jitter, packet loss
 - [ ] `6.115` Floating toolbar while gaming (volume mixer, notes, clock, mute Discord)
 - [ ] `6.116` Group notifications by topic, dismiss-group, scroll within group

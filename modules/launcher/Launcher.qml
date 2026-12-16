@@ -131,6 +131,8 @@ DrawerWindow {
             list.push({ title: I18n.tr("Quét mã QR trên màn hình"), subtitle: I18n.tr("Chọn vùng → copy nội dung (zbarimg)"), icon: "qr_code_scanner", run: () => Screenshot.later("qr") });
         if (Screenshot.canOcr)
             list.push({ title: I18n.tr("Nhận dạng chữ trên màn hình (OCR)"), subtitle: I18n.tr("Chọn vùng → copy chữ (tesseract)"), icon: "document_scanner", run: () => Screenshot.later("ocr") });
+        if (Screenshot.canOcr && Ai.enabled)   // 6.113: the translation laid over the screen
+            list.push({ title: I18n.tr("Dịch chữ trên màn hình"), subtitle: I18n.tr("OCR rồi dịch bằng AI, phủ bản dịch lên chỗ cũ"), icon: "translate", run: () => OcrTranslate.start() });
         // 6.100: find my phone (KDE Connect): one row for the first online phone, or a ring + a ping row per
         // phone when there are several (the list the system panel read last; ringing reads it again)
         if (KdeConnect.available || !KdeConnect.listed) {

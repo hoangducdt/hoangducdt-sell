@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.113` Dịch cả màn/vùng bằng OCR, phủ bản dịch lên chỗ cũ (+ tra từ điển/thẻ Anki sau OCR)
+- [ ] `6.113` Dịch cả màn/vùng bằng OCR, phủ bản dịch lên chỗ cũ (+ tra từ điển/thẻ Anki sau OCR) → `docs/6.113-screen-translate.md`
 - [ ] `6.114` Đo mạng trong game: ping Cloudflare/Google/router, jitter, mất gói
 - [ ] `6.115` Bàn công cụ nổi khi chơi (mixer âm lượng, ghi chú, đồng hồ, mute Discord)
 - [ ] `6.116` Gom nhóm thông báo theo chủ đề, dismiss-group, cuộn nhóm
