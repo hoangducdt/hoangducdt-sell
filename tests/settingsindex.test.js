@@ -60,3 +60,39 @@ test("the preferred-player row is always shown, so its search entry leads somewh
     assert.doesNotMatch(row, /visible:/);
     assert.match(s, /I18n\.tr\("Chưa ghim trình phát nào/);
 });
+
+// 6.137: the mouse-action rows (Bấm trái … Cuộn xuống, Menu bấm phải) exist only once a module is picked
+// (a Repeater over `page.actMod ? [...] : []`, a row with `visible: page.actMod …`): a search hit on them
+// found nothing to scroll to and left the page at its top. Such entries carry an anchor — the section
+// heading that is always there — and the jump falls back to it.
+test("rows shown only on a condition carry an anchor to their always-shown section (6.137)", () => {
+    for (const t of ["Bấm trái", "Bấm phải", "Bấm giữa", "Cuộn lên", "Cuộn xuống", "Menu bấm phải"]) {
+        const e = I.ENTRIES.find(x => x.title === t && x.page === "Thanh trạng thái");
+        assert.ok(e, t);
+        assert.equal(e.anchor, "Hành động chuột", t);
+    }
+    // an ordinary row has no anchor (the jump goes to the row itself)
+    assert.equal(I.ENTRIES.find(x => x.title === "Tự ẩn bar").anchor, undefined);
+});
+
+test("jumpTarget: the row, else the page top; an anchored row is tried first, then its anchor (6.137)", () => {
+    assert.deepEqual(I.jumpTarget({ page: "P", title: "P" }), { target: "", fallback: "", within: "" });
+    assert.deepEqual(I.jumpTarget({ page: "P", title: "Row" }), { target: "Row", fallback: "", within: "" });
+    assert.deepEqual(I.jumpTarget({ page: "P", title: "Row", anchor: "Sec" }), { target: "Row", fallback: "Sec", within: "" });
+    assert.deepEqual(I.jumpTarget({ page: "P", title: "Row", group: "G" }), { target: "Row", fallback: "", within: "G" });
+});
+
+// 6.137: no two index entries are the same (a page embedding a schema page twice listed its rows twice)
+test("the index has no duplicate entries (6.137)", () => {
+    const seen = new Set();
+    for (const e of I.ENTRIES) {
+        const k = JSON.stringify(e);
+        assert.ok(!seen.has(k), "twice: " + k);
+        seen.add(k);
+    }
+});
+
+test("a niri option label used in two groups names its group (6.137)", () => {
+    const two = I.ENTRIES.filter(e => e.title === "Bấm hai nút = nút giữa");
+    assert.deepEqual(two.map(e => e.group).sort(), ["Chuột thêm", "Touchpad thêm"]);
+});

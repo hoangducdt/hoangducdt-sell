@@ -23,16 +23,25 @@ function build() {
         });
         out.push({ page: label, icon, title: label, desc: "", section: "" });
         let section = "";
+        // inside a Repeater whose model is `cond ? [ … ] : []`: its rows exist only when cond holds
+        let condRep = false;
         const lines = src.split("\n");
         for (let i = 0; i < lines.length; i++) {
             const l = lines[i];
+            if (/model: [^;]*\? \[\s*$/.test(l)) condRep = true;
+            else if (condRep && /^\s*\] : \[\]/.test(l)) condRep = false;
             // a schema-drawn niri options page: its title, then every option of its schema
             const op = /NiriOptsPage \{.*fileKey: "(\w+)"; title: I18n\.tr\("([^"]+)"\)/.exec(l);
             if (op) {
                 section = op[2];
                 out.push({ page: label, icon, title: op[2], desc: "", section: "" });
                 const O = require("../lib/niriopts.js");
-                for (const it of ({ layout: O.LAYOUT, input: O.INPUT })[op[1]] ?? O.MISC) out.push({ page: label, icon, title: it.label, desc: it.desc, section });
+                const schema = ({ layout: O.LAYOUT, input: O.INPUT })[op[1]] ?? O.MISC;
+                // a label used in two groups (touchpad / mouse): the group tells them apart, and the
+                // jump looks for the row under that group's heading
+                const twice = l2 => schema.filter(x => x.label === l2).length > 1;
+                // (its rows exist only once the file is read: the jump falls back to the page's heading)
+                for (const it of schema) out.push(Object.assign({ page: label, icon, title: it.label, desc: it.desc, section, anchor: section }, twice(it.label) ? { group: it.group } : {}));
                 continue;
             }
             // the window open/close style pickers (AnimationsPage): drawn from lib/nirianim.js
@@ -46,14 +55,24 @@ function build() {
                 continue;
             }
             const st = /SectionTitle \{ text: (?:I18n\.tr\()?"([^"]+)"/.exec(l);
-            if (st) { section = st[1]; out.push({ page: label, icon, title: st[1], desc: "", section: "" }); continue; }
+            if (st) {
+                section = st[1];
+                if (st[1] !== label) out.push({ page: label, icon, title: st[1], desc: "", section: "" });  // else: the page entry itself
+                continue;
+            }
             const sub = /StyledText \{ text: (?:I18n\.tr\()?"([^"]+)"\)?; font\.weight: Font\.DemiBold/.exec(l);
             if (sub) { out.push({ page: label, icon, title: sub[1], desc: "", section }); continue; }
-            const t = /title: (?:I18n\.tr\()?"([^"]+)"/.exec(l);
-            if (t && /(SettingRow|icon:)/.test(lines.slice(Math.max(0, i - 2), i + 1).join(" "))) {
+            // (not a `title:` passed in a call, e.g. FilePicker.pick({ title: … }))
+            const t = /(?<!\(\{ )title: (?:I18n\.tr\()?"([^"]+)"/.exec(l);
+            const near = lines.slice(Math.max(0, i - 2), i + 1).join(" ");
+            if (t && /(SettingRow|icon:)/.test(near)) {
                 const D = /description: (?:I18n\.tr\()?"((?:[^"\\]|\\.)*)"/;
                 const d = D.exec(l) || D.exec(lines[i + 1] || "");
-                out.push({ page: label, icon, title: t[1], desc: d ? d[1].replace(/\\"/g, '"') : "", section });
+                const e = { page: label, icon, title: t[1], desc: d ? d[1].replace(/\\"/g, '"') : "", section };
+                // a row that may not be there (in a conditional Repeater, or `visible:` on a condition):
+                // the jump falls back to its section heading, which always is
+                if (section && (condRep || /\bvisible: /.test(near))) e.anchor = section;
+                out.push(e);
             }
         }
     }
