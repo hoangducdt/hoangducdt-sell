@@ -256,3 +256,36 @@ test("applyTo / currentFor: a port entry set while a twin was plugged in wins on
   // alone again on DP-3: its key is the id; the newer port entry is shown
   assert.equal(W.currentFor(r, "DP-3", "M V 1", "M V 1"), "/new.jpg");
 });
+
+// 6.72: resolution filter — sizes read in the background (scripts/wall-colors.sh --size)
+test("parseSizeLines: path TAB WxH; unreadable → 0×0", () => {
+  assert.deepEqual(W.parseSizeLines("/w/a b.jpg\t3840x2160\n/w/v.mp4\t1920x1080\n/w/x.png\t\n/w/y.png\tjunk\nbroken\n"),
+    { "/w/a b.jpg": [3840, 2160], "/w/v.mp4": [1920, 1080], "/w/x.png": [0, 0], "/w/y.png": [0, 0] });
+});
+
+test("meetsRes: the long side and the short side both reach the minimum (portrait counts turned)", () => {
+  assert.equal(W.meetsRes([3840, 2160], [2560, 1440]), true);
+  assert.equal(W.meetsRes([1920, 1080], [2560, 1440]), false);
+  assert.equal(W.meetsRes([2160, 3840], [3840, 2160]), true);
+  assert.equal(W.meetsRes([2560, 1080], [2560, 1440]), false);
+  assert.equal(W.meetsRes(undefined, [1920, 1080]), false);
+  assert.equal(W.meetsRes([0, 0], null), true);
+});
+
+test("filterItems: res keeps files at least that size; unknown size left out only while filtering", () => {
+  const paths = ["/w/a.jpg", "/w/b.jpg", "/w/c.jpg"];
+  const sizes = { "/w/a.jpg": [3840, 2160], "/w/b.jpg": [1920, 1080] };
+  assert.deepEqual(W.filterItems(paths, { res: [2560, 1440], sizes }), ["/w/a.jpg"]);
+  assert.deepEqual(W.filterItems(paths, { res: [1920, 1080], sizes }), ["/w/a.jpg", "/w/b.jpg"]);
+  assert.deepEqual(W.filterItems(paths, { res: null, sizes }), paths);
+});
+
+test("picker: the resolution chip feeds filterItems from WallColors.sizes (6.72.1)", () => {
+  const fs = require("node:fs");
+  const pick = fs.readFileSync(__dirname + "/../modules/wallpaper/WallpaperPicker.qml", "utf8");
+  const svc = fs.readFileSync(__dirname + "/../services/WallColors.qml", "utf8");
+  assert.match(pick, /res: resMin, sizes: WallColors\.sizes/);
+  assert.match(pick, /resId = "";/);                         // reset when the picker opens
+  assert.match(svc, /wall-colors\.sh", "--size"\]/);
+  assert.match(svc, /W\.parseSizeLines\(/);
+});

@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.72` Wallpaper picker filtered by dominant color/resolution/favorites
 - [ ] `6.73` New desktop widgets: label, button, sticker, quote, uptime, RSS, air quality (AQI), map
 - [ ] `6.74` Pin folders/files + custom command shortcut buttons on the dashboard
 - [ ] `6.75` Weather: multiple cities, weather alerts, UV, multi-day forecast

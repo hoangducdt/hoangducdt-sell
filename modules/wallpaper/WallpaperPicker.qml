@@ -55,10 +55,23 @@ DrawerWindow {
         { id: "blue", hex: "#1e88e5", label: I18n.tr("Lam") }, { id: "purple", hex: "#8e24aa", label: I18n.tr("Tím") },
         { id: "pink", hex: "#ec407a", label: I18n.tr("Hồng") }, { id: "gray", hex: "#9e9e9e", label: I18n.tr("Xám") }
     ]
+    // 6.72.1: the resolution filter — "screen": at least the (chosen / focused) screen's pixels
+    property string resId: ""
+    readonly property var resChoices: [
+        { id: "screen", label: I18n.tr("≥ màn hình") }, { id: "fhd", label: "FHD" }, { id: "qhd", label: "QHD" }, { id: "uhd", label: "4K" }
+    ]
+    readonly property var resMin: {
+        if (resId === "screen") {
+            const sc = Quickshell.screens.find(x => x.name === editScreen) ?? Quickshell.screens[0];
+            const d = sc?.devicePixelRatio ?? 1;
+            return sc ? [Math.round(sc.width * d), Math.round(sc.height * d)] : null;
+        }
+        return ({ fhd: [1920, 1080], qhd: [2560, 1440], uhd: [3840, 2160] })[resId] ?? null;
+    }
     function hueLabel(id: string): string { return hueSwatches.find(c => c.id === id)?.label ?? id; }
     readonly property var items: W.filterItems(Wallpaper.files, {
         filter: filter, query: search.text, favorites: Wallpaper.favorites, history: Wallpaper.history, folded: Wallpaper.folded,
-        color: hue, colors: WallColors.colors
+        color: hue, colors: WallColors.colors, res: resMin, sizes: WallColors.sizes
     })
 
     function close(): void {
@@ -86,6 +99,7 @@ DrawerWindow {
         search.text = "";
         filter = "all";
         hue = "";
+        resId = "";
         view.pinnedPreview = "";
         Wallpaper.refresh();
         Qt.callLater(() => {
@@ -153,6 +167,7 @@ DrawerWindow {
                         Layout.leftMargin: Theme.padding.normal
                         Layout.rightMargin: Theme.padding.small
                         text: (win.filters.find(f => f.id === win.filter)?.label ?? "") + (win.hue ? " · " + win.hueLabel(win.hue) : "")
+                            + (win.resId && !win.online ? " · " + (win.resChoices.find(c => c.id === win.resId)?.label ?? "") : "")
                             + "  " + (win.online ? OnlineWalls.items.length : win.items.length)
                         font.weight: Font.DemiBold
                     }
@@ -189,6 +204,40 @@ DrawerWindow {
                                 onClicked: { Sounds.play("tick"); win.hue = parent.sel ? "" : parent.modelData.id; WallColors.ensure(); }
                             }
                         }
+                    }
+                    // 6.72.1: at least this resolution (sizes: WallColors.sizes) — one small toggle like the dots:
+                    // a click steps through the choices, a right click clears it
+                    StyledRect {
+                        id: resChip
+                        visible: !win.online
+                        readonly property bool sel: win.resId !== ""
+                        implicitWidth: resLabel.implicitWidth + 14
+                        implicitHeight: 24
+                        radius: 7
+                        color: sel ? Theme.colors.m3primary : Theme.colors.m3surfaceContainerHighest
+                        scale: resMouse.containsMouse ? 1.06 : 1
+                        Behavior on scale { Anim { kind: "fastSpatial" } }
+                        StyledText {
+                            id: resLabel
+                            anchors.centerIn: parent
+                            text: win.resChoices.find(c => c.id === win.resId)?.label ?? I18n.tr("Mọi cỡ")
+                            size: "small"; font.weight: Font.DemiBold
+                            color: resChip.sel ? Theme.colors.m3onPrimary : Theme.colors.m3onSurfaceVariant
+                        }
+                        MouseArea {
+                            id: resMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: e => {
+                                Sounds.play("tick");
+                                const ids = [""].concat(win.resChoices.map(c => c.id));
+                                win.resId = e.button === Qt.RightButton ? "" : ids[(ids.indexOf(win.resId) + 1) % ids.length];
+                                WallColors.ensure();
+                            }
+                        }
+                        Tooltip { target: resChip; text: I18n.tr("Độ phân giải tối thiểu — bấm để đổi, chuột phải để bỏ"); hovered: resMouse.containsMouse }
                     }
                     Rectangle { implicitWidth: 1; implicitHeight: 22; color: Theme.colors.m3outlineVariant }
                     // Monitor selector: collapsed to one button, expands into a chip per screen
@@ -272,6 +321,13 @@ DrawerWindow {
                     }
                     }
                 }
+            }
+            StyledText {
+                visible: win.resId !== "" && WallColors.sizesMissing > 0
+                Layout.alignment: Qt.AlignHCenter
+                text: I18n.tr("Đang đọc kích thước… còn %1 hình").arg(WallColors.sizesMissing)
+                size: "small"
+                color: Theme.colors.m3outline
             }
             StyledText {
                 visible: win.hue !== "" && WallColors.missing > 0
