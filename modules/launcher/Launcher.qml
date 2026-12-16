@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as QQC
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Io
@@ -445,11 +446,11 @@ DrawerWindow {
             const paused = Clipboard.paused ? [{ title: I18n.tr("Đang tạm dừng ghi lịch sử"), subtitle: I18n.tr("Enter để tiếp tục ghi"), icon: "content_paste_off", run: () => Clipboard.setPaused(false) }] : [];
             // pinned texts first (5.57; Ctrl+P pins / unpins, Delete removes)
             const pinned = Fz.rank(term, Clipboard.pins, p => [p.text], () => 0, true).map(p => clipRow(Ck.classify(p.text), true, {
-                title: p.text, subtitle: win.delArm.armed === "pin:" + p.text ? I18n.tr("Nhấn Delete lần nữa để xoá") : I18n.tr("Đã ghim · Ctrl+P bỏ ghim"),
+                title: p.text, subtitle: win.delArm.armed === "pin:" + p.text ? I18n.tr("Nhấn Delete lần nữa để xoá") : I18n.tr("Đã ghim · Ctrl+P bỏ ghim · Ctrl+E sửa"),
                 icon: win.delArm.armed === "pin:" + p.text ? "warning" : "push_pin", pin: p, key: "pin:" + p.text, run: () => Clipboard.copyText(p.text) }));
             return paused.concat(pinned).concat(Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
                 const row = {
-                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview + (Clipboard.imageTools.length ? "  · " + I18n.tr("Ctrl+E sửa") : "") : I18n.tr("Ctrl+P ghim"), icon: "content_paste",
+                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview + (Clipboard.imageTools.length ? "  · " + I18n.tr("Ctrl+E sửa") : "") : I18n.tr("Ctrl+P ghim · Ctrl+E sửa"), icon: "content_paste",
                     image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, key: "clip:" + e.id, run: () => Clipboard.copy(e),
                     // 6.97: open the image in an editor (lib/clipimg.js)
                     buttons: e.isImage ? Clipboard.imageTools.map(t => ({ icon: t.icon, tip: I18n.tr(t.label), run: () => { Clipboard.openImage(e, t.id); win.close(); } })) : []
@@ -533,6 +534,35 @@ DrawerWindow {
         command: ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c 20000', "sh", line]
         stdout: StdioCollector { onStreamFinished: win.decoded = { line: decoder.line, text: text } }
     }
+    // 6.123.1: the selected text entry (history or pin) edited in a box under the list; Ctrl+S / Ctrl+Enter
+    // saves (lib/clipboard.js: a history entry is stored again as the newest), Esc goes back to the list
+    property var editRow: null
+    property string editNote: ""
+    function startEdit(): void {
+        const r = selRow;
+        if (!r || !(r.pin || (r.clip && !r.clip.isImage))) return;
+        if (!Cb.editable(selText)) {
+            editNote = selText === "" ? I18n.tr("Đang đọc nội dung, thử lại") : I18n.tr("Mục quá dài để sửa ở đây");
+            return;
+        }
+        editNote = "";
+        editRow = r;
+        editArea.text = selText;
+        editArea.cursorPosition = editArea.text.length;
+        editArea.forceActiveFocus();
+    }
+    function endEdit(save: bool): void {
+        const r = editRow;
+        if (save && r && editArea.text !== selTextOf(r)) {
+            if (r.pin) Clipboard.savePinEdit(r.pin.text, editArea.text);
+            else Clipboard.saveEdit(r.clip, editArea.text);
+        }
+        editRow = null;
+        search.field.forceActiveFocus();
+    }
+    function selTextOf(r: var): string { return r.pin ? r.pin.text : (decoded.line === r.clip.line ? decoded.text : ""); }
+    onSelChanged: editNote = ""
+
     function clipAlt(r: var): void {
         if (r.alt.copy) Clipboard.copyText(r.alt.copy);
         else if (r.alt.argv) Quickshell.execDetached(r.alt.argv);
@@ -620,7 +650,7 @@ DrawerWindow {
     onCategoryChanged: sel = 0
     onEmojiGroupChanged: { sel = 0; resetSelection = true; emojiPicker.toTop(); }
     onOpenChanged: {
-        if (!open) { menuEntry = null; openedWith = ""; Dmenu.answer(""); return; }   // (closed with no pick: dmenu gets nothing)
+        if (!open) { menuEntry = null; editRow = null; editNote = ""; openedWith = ""; Dmenu.answer(""); return; }   // (closed with no pick: dmenu gets nothing)
         Sounds.play("swoosh");
         view = startView();
         sel = 0;
@@ -633,6 +663,7 @@ DrawerWindow {
         Qt.callLater(() => search.field.forceActiveFocus());
     }
     onModeChanged: {
+        editRow = null; editNote = "";   // (6.123.1)
         if (mode === "clipboard") Clipboard.refresh();
         else if (mode === "files") RecentFiles.ensure();
         else if (mode === "agenda") Events.ensure();
@@ -772,6 +803,7 @@ DrawerWindow {
                     else if (e.key === Qt.Key_E && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
                         const b = win.results[win.sel]?.buttons ?? [];
                         if (b.length) b[0].run();
+                        else win.startEdit();   // 6.123.1: a text entry / pin is edited under the list
                         e.accepted = true;
                     }
                     else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
@@ -940,10 +972,50 @@ DrawerWindow {
                 }
             }
 
+            // 6.123.1: editing the selected clipboard text
+            StyledRect {
+                Layout.fillWidth: true
+                visible: win.editRow !== null || win.editNote !== ""
+                implicitHeight: editCol.implicitHeight + Theme.padding.normal * 2
+                radius: Theme.rounding.normal
+                color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                ColumnLayout {
+                    id: editCol
+                    anchors.fill: parent
+                    anchors.margins: Theme.padding.normal
+                    spacing: Theme.spacing.small
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: win.editRow ? I18n.tr("Sửa mục clipboard · Ctrl+S lưu · Esc bỏ") : win.editNote
+                        size: "small"
+                        color: Theme.colors.m3onSurfaceVariant
+                    }
+                    QQC.ScrollView {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.min(220, Math.max(60, editArea.implicitHeight))
+                        visible: win.editRow !== null
+                        QQC.TextArea {
+                            id: editArea
+                            wrapMode: TextEdit.Wrap
+                            color: Theme.colors.m3onSurface
+                            selectionColor: Theme.colors.m3primary
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize.normal
+                            background: null
+                            Keys.onPressed: e => {
+                                const ctrl = e.modifiers & Qt.ControlModifier;
+                                if (e.key === Qt.Key_Escape) { win.endEdit(false); e.accepted = true; }
+                                else if (ctrl && (e.key === Qt.Key_S || e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) { win.endEdit(true); e.accepted = true; }
+                            }
+                        }
+                    }
+                }
+            }
+
             // 6.51.1: code in the selected clipboard entry, highlighted
             StyledRect {
                 Layout.fillWidth: true
-                visible: win.mode === "clipboard" && win.codeHtml !== ""
+                visible: win.mode === "clipboard" && win.codeHtml !== "" && win.editRow === null
                 implicitHeight: codeText.implicitHeight + Theme.padding.normal * 2
                 radius: Theme.rounding.normal
                 color: Theme.tint(Theme.colors.m3surfaceContainerHigh)

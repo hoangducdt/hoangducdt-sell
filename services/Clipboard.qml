@@ -81,6 +81,22 @@ Singleton {
         else pinWriter.running = true;
     }
 
+    // 6.123.1: an edited text entry is stored as the newest, then the old one deleted (lib/clipboard.js);
+    // an edited pin keeps its place
+    function saveEdit(entry: var, text: string): void {
+        if (!entry || entry.isImage || !C.editable(text) || editSaver.running) return;
+        editSaver.command = C.editSaveCmd(entry.line, text);
+        editSaver.running = true;
+    }
+    function savePinEdit(oldText: string, text: string): void {
+        if (C.editable(text)) savePins(C.replacePin(pins, oldText, text));
+    }
+    Process {
+        id: editSaver
+        command: ["sh", "-c", "true"]
+        onExited: root.refresh()
+    }
+
     function refresh(): void {
         if (available) lister.running = true;
     }

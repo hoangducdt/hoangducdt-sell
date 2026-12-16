@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.123` Sửa nội dung + gắn thẻ mục clipboard
+- [ ] `6.123` Sửa nội dung + gắn thẻ mục clipboard → `docs/6.123-clip-edit-tags.md`
 - [ ] `6.124` Chuyển người dùng nhanh (switch user) + runner phiên
 - [ ] `6.125` Lời bài hát chạy từng dòng trên bar
 - [ ] `6.126` Tìm lịch sử lệnh fish/bash/zsh, Enter để chép

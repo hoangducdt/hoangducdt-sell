@@ -34,7 +34,7 @@
 
 ## 4. Features
 
-- [ ] `6.123` Edit content + tag clipboard entries
+- [ ] `6.123` Edit content + tag clipboard entries → `docs/6.123-clip-edit-tags.En.md`
 - [ ] `6.124` Fast user switching + session runner
 - [ ] `6.125` Scrolling line-by-line lyrics on the bar
 - [ ] `6.126` Search fish/bash/zsh command history, Enter to copy
