@@ -8,6 +8,7 @@ import qs.services
 import qs.components
 import ".."
 import "../../../lib/wallpaper.js" as W
+import "../../../lib/wallrules.js" as R
 
 ColumnLayout {
     spacing: Theme.spacing.small
@@ -156,6 +157,34 @@ ColumnLayout {
                     Config.set("wallpaper.fitPerScreen", p);
                 }
             }
+        }
+    }
+
+    // 6.99: rules — the first that holds picks the wallpaper from its playlist (lib/wallrules.js)
+    SectionTitle { text: "Quy tắc đổi hình nền" }
+    StyledText {
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: I18n.tr("Quy tắc đầu tiên đúng chọn hình từ danh sách của nó (Tự đổi hình nền xoay trong danh sách đó); không quy tắc nào đúng → trở lại hình trước. Mặt trời và thời tiết theo thành phố ở Cài đặt → Thời tiết.")
+    }
+    Repeater {
+        id: wrules
+        model: Wallpaper.rules
+        WallRuleCard {
+            required property var modelData
+            rule: modelData
+            count: wrules.count
+        }
+    }
+    RowLayout {
+        spacing: Theme.spacing.small
+        Chip {
+            text: I18n.tr("Thêm quy tắc"); icon: "add"
+            onClicked: Config.set("wallpaper.rules", Wallpaper.rules.concat([{ name: "", match: "all", conds: [], walls: [] }]))
+        }
+        Chip {
+            text: I18n.tr("Thêm bộ theo giờ trong ngày"); icon: "schedule"
+            tooltip: I18n.tr("Sáng, chiều, tối, đêm — mỗi phần một danh sách hình")
+            onClicked: Config.set("wallpaper.rules", Wallpaper.rules.concat(R.dayParts().map(r => Object.assign(r, { name: I18n.tr(r.name) }))))
         }
     }
 

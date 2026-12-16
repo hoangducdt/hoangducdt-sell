@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.99` Wallpaper change conditions/playlist (time, dawn, weather, battery, plugged display; ANY/ALL) + time-of-day wallpapers
 - [ ] `6.100` Find phone / ping
 - [ ] `6.101` Quick DNS switch (Cloudflare/Google/Quad9/custom)
 - [ ] `6.102` Bluetooth: select A2DP codec (AAC/LDAC/aptX) + send files via OBEX

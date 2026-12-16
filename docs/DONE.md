@@ -190,6 +190,9 @@
 - [x] `6.96` Tìm kiếm chịu lỗi gõ: khoảng cách sửa với từng từ / phần đầu từ, xếp sau khớp thật (2026-12-16; mã + test; niri lồng) → `docs/6.96-fuzzy-typos.md`
 - [x] `6.97` Nút cho ảnh trong clipboard: ghi chú (satty / swappy), GIMP, Krita trên dòng ảnh của launcher, Ctrl+E (2026-12-16; mã + test; niri lồng, swappy) → `docs/6.97-clipboard-image-actions.md`
 - [x] `6.98` Tab Nhật ký trong bảng điều khiển: `journalctl` theo mức, hệ thống / người dùng, khoảng thời gian, dịch vụ, tìm chữ; theo dõi trực tiếp trong terminal (2026-12-16; mã + test; niri lồng) → `docs/6.98-journal-viewer.md`
+- [x] `6.99.1` Quy tắc đổi hình nền: giờ, mặt trời, thời tiết, nguồn / pin, số màn, màn đang cắm; ALL / ANY; danh sách hình + thư mục; trả lại hình cũ (2026-12-16; mã + test; niri lồng) → `docs/6.99.1-wallpaper-rules-engine.md`
+- [x] `6.99.2` Trình sửa quy tắc hình nền ở Cài đặt + bộ theo giờ trong ngày (2026-12-16; mã + test; niri lồng) → `docs/6.99.2-wallpaper-rules-editor.md`
+- [x] `6.99` Quy tắc / danh sách đổi hình nền + nền theo giờ trong ngày (2026-12-16; hai mục con) → `docs/6.99-wallpaper-rules.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
