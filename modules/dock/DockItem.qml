@@ -17,6 +17,7 @@ Item {
     property string edge: "bottom"             // the dock's screen edge
     readonly property bool vert: edge === "left" || edge === "right"
     property real pointer: -1                  // pointer along the dock, in the rest layout; -1 = none
+    property bool merged: false                // a dock menu is drawn merged with the dock: no name tooltip
     // 6.86.1: "app", or one of the dock's own buttons: "launcher" | "trash" (lib/dock.js withButtons)
     readonly property string kind: modelData.kind ?? "app"
     readonly property bool isApp: kind === "app"
@@ -26,6 +27,7 @@ Item {
     readonly property int badgeCount: kind === "trash" ? (modelData.count ?? 0) : isApp && count > 1 ? count : 0
     readonly property string label: kind === "launcher" ? I18n.tr("Ứng dụng")
         : kind === "overflow" ? I18n.tr("%1 ứng dụng khác").arg(modelData.items?.length ?? 0)
+        : kind === "folder" ? (modelData.name ?? "")
         : kind === "trash" ? (badgeCount > 0 ? I18n.tr("Thùng rác") + " · " + badgeCount : I18n.tr("Thùng rác trống"))
         : (entry?.name ?? modelData.appId)
     property string screenName: ""          // the dock's screen (its own settings), "" = common
@@ -121,9 +123,35 @@ Item {
         Behavior on scale { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(120 * Theme.animScale); easing.type: Easing.OutCubic } }
     }
 
-    // The launcher / trash button: a round tile with a symbol, zoomed like an app icon
+    // 6.86.3: a folder — a rounded tile with its first four app icons, zoomed like an app icon
     StyledRect {
-        visible: !root.isApp
+        visible: root.kind === "folder"
+        x: icon.x; y: icon.y
+        width: icon.width; height: icon.height
+        scale: icon.scale
+        transformOrigin: icon.transformOrigin
+        radius: Math.round(width * 0.28)
+        color: Qt.alpha(Theme.colors.m3surfaceContainerHighest, 0.9)
+        border.width: 1
+        border.color: Qt.alpha(Theme.colors.m3outline, 0.4)
+        Grid {
+            anchors.centerIn: parent
+            columns: 2
+            spacing: Math.max(1, Math.round(parent.width * 0.06))
+            Repeater {
+                model: root.kind === "folder" ? (root.modelData.items ?? []).slice(0, 4) : []
+                IconImage {
+                    required property var modelData
+                    implicitSize: Math.round(root.size * 0.38)
+                    source: Icons.path(Apps.lookup(modelData.appId)?.icon ?? modelData.appId, "application-x-executable")
+                }
+            }
+        }
+    }
+
+    // The launcher / trash / "…" button: a round tile with a symbol, zoomed like an app icon
+    StyledRect {
+        visible: !root.isApp && root.kind !== "folder"
         x: icon.x; y: icon.y
         width: icon.width; height: icon.height
         scale: icon.scale
@@ -192,7 +220,7 @@ Item {
         preventStealing: root.dragging
         onPressed: m => { root.pressAt = root.along(m); }
         onPositionChanged: m => {
-            if (!pressed || !root.isApp || !root.modelData.pinned || m.buttons !== Qt.LeftButton) return;
+            if (!pressed || !(root.isApp || root.kind === "folder") || !root.modelData.pinned || m.buttons !== Qt.LeftButton) return;
             const d = root.along(m) - root.pressAt;
             if (!root.dragging && Math.abs(d) > 8) root.dragging = true;
             if (root.dragging) {
@@ -216,7 +244,7 @@ Item {
                 if (ShellState.openPanel === "launcher") ShellState.close(); else ShellState.openLauncher("");
                 return;
             }
-            if (root.kind === "overflow") { ShellState.showDockPopup(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? ""); return; }
+            if (root.kind === "overflow" || root.kind === "folder") { ShellState.showDockPopup(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? ""); return; }
             if (root.kind === "trash" && m.button !== Qt.RightButton) { Trash.open(); return; }
             if (m.button === Qt.RightButton) {
                 ShellState.showDockMenu(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? "");
@@ -231,7 +259,7 @@ Item {
 
     // App name beside the (magnified) icon, on the screen's side
     StyledRect {
-        visible: mouse.containsMouse
+        visible: mouse.containsMouse && !root.merged
         readonly property real reach: root.size * icon.scale + 9 + 6   // from the edge side
         x: !root.vert ? (parent.width - width) / 2 : root.edge === "left" ? reach : parent.width - reach - width
         y: root.vert ? (parent.height - height) / 2 : root.edge === "top" ? reach : parent.height - reach - height

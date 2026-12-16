@@ -10,7 +10,10 @@ Singleton {
 
     property string openPanel: ""
     property double wokeAt: 0          // last resume from suspend (clocks / calendars catch up)
-    onOpenPanelChanged: if (openPanel === "") openedByHover = false
+    onOpenPanelChanged: {
+        if (openPanel === "") openedByHover = false;
+        if (openPanel !== "desktopmenu") dockHold = "";
+    }
 
     // Hover-to-open (bar.hoverOpen): resting on a bar module opens its panel; it closes again
     // once the pointer has left both the module and the panel. A click on the module keeps it.
@@ -119,6 +122,29 @@ Singleton {
         dockX = x;
         panelScreen = screenName;
         openPanel = "dockmenu";
+    }
+    // Each screen's dock as drawn: reach = from the screen edge to its outer edge (0 = hidden),
+    // from / to = its span along the edge (screen coordinates). Its menus grow out of it.
+    property var dockSpans: ({})
+    function setDockSpan(screenName: string, sp: var): void {
+        const d = Object.assign({}, dockSpans);
+        d[screenName] = sp;
+        dockSpans = d;
+    }
+    // dock menus drawing the dock's shape with theirs (modules/dock/DockMerge.qml): key → screen;
+    // the dock of such a screen drops its own surface meanwhile
+    property var dockMerges: ({})
+    // a menu that grows out of this screen's dock but isn't the dock's own (the desktop menu): the
+    // dock shows meanwhile
+    property string dockHold: ""
+    function setDockMerge(key: string, screenName: string): void {
+        const d = Object.assign({}, dockMerges);
+        if (screenName) d[key] = screenName; else delete d[key];
+        dockMerges = d;
+    }
+    function dockMergedOn(screenName: string): bool {
+        for (const k in dockMerges) if (dockMerges[k] === screenName) return true;
+        return false;
     }
     // 6.86.2: the apps behind the dock's "…" button (6.86.3: a folder's) — dockItem.items
     function showDockPopup(item: var, x: real, screenName: string): void {

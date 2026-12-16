@@ -171,6 +171,9 @@
 - [x] `6.85` Interface density: Compact / Medium / Spacious (`appearance.density`: spacing and padding × 0.7 / 1 / 1.35), selector in Settings → General (2026-12-16, code and tests, tested in nested niri) → `docs/6.85-density.En.md`
 - [x] `6.86.1` Dock: Applications button (opens the launcher) and Trash button (item count, right-click to empty) — `dock.launcherButton`, `dock.trashButton` (2026-12-16, code and tests, nested niri) → `docs/6.86.1-dock-buttons.En.md`
 - [x] `6.86.2` Dock: "…" overflow button — past `dock.maxItems` cells (0 = what fits in 90% of the screen) the extra apps go into a popup grid of apps (2026-12-16, code and tests, nested niri) → `docs/6.86.2-dock-overflow.En.md`
+- [x] `6.86.3` Dock: folders (`dock.folders`, `folder:<name>` token in the pinned list; grid of 4 icons, click opens a popup; right-click an app → move into / take out of a folder) (2026-12-16, code and tests, nested niri) → `docs/6.86.3-dock-folders.En.md`
+- [x] `6.86.4` Dock: folder chips in Settings (rename, dissolve); the dock's menus and popups and the desktop menu over the dock join the dock as one shape, like drawers with the bar (2026-12-16, code and tests, nested niri) → `docs/6.86.4-dock-folders-settings.En.md`
+- [x] `6.86` Dock: folders, trash button, launcher button, overflow button (2026-12-16, four subitems) → `docs/6.86-dock-more.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

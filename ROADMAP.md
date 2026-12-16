@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.86` Dock: thư mục popup, nút thùng rác, nút launcher, nút tràn → `docs/6.86-dock-more.md`
 - [ ] `6.87` Mô-đun tuỳ biến: làm mới bằng tín hiệu, điều kiện chạy, tự chạy lại, ẩn khi rỗng
 - [ ] `6.88` Tuỳ chọn: giới hạn số mục, giữ nội dung khi app nguồn đóng, xác nhận trước khi xoá
 - [ ] `6.89` Màn khoá: nền là ảnh chụp màn hình làm mờ

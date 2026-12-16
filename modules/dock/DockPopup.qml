@@ -28,24 +28,26 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === ShellState.panelScreen) ?? Quickshell.screens[0]
     color: "transparent"
     WlrLayershell.namespace: "sell-dockpopup"
-    WlrLayershell.layer: WlrLayer.Overlay
+    // under the dock (Overlay): it draws the dock's shape with its own, the dock's icons on top (DockMerge)
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
-    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
-    Region {
-        id: cardBlur
-        Region { regions: [card.blurShape] }
-    }
+    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? (merge.active ? merge.blur : card.blurShape) : null
     anchors { top: true; bottom: true; left: true; right: true }
 
     MouseArea { anchors.fill: parent; onClicked: win.close() }
     Shortcut { sequence: "Escape"; enabled: win.open; onActivated: win.close() }
 
+    DockMerge { id: merge; panelCard: card }
+
     EdgePanel {
         id: card
+        drawShape: !merge.active
         edges: [Theme.dockEdgeFor(ShellState.panelScreen)]
         align: "at"
-        at: ShellState.dockX
+        at: ShellState.dockX   // centred on the clicked icon (the merged outline may reach past the dock)
+        // out of the dock's outer edge, joined to it (not from the screen edge over the dock)
+        lift: Math.max(0, (ShellState.dockSpans[ShellState.panelScreen]?.reach ?? 0) - (insets[from] ?? 0))
         open: win.open
         padding: Theme.padding.normal
         panelWidth: win.columns * (win.tileW + grid.columnSpacing) - grid.columnSpacing + Theme.padding.normal * 2
@@ -75,7 +77,8 @@ PanelWindow {
                     StyledRect {
                         id: tile
                         required property var modelData
-                        readonly property var entry: Apps.lookup(modelData.appId)
+                        readonly property bool isFolder: modelData.kind === "folder"   // (a folder pushed behind "…")
+                        readonly property var entry: isFolder ? null : Apps.lookup(modelData.appId)
                         readonly property int count: modelData.windows?.length ?? 0
                         width: win.tileW
                         height: 84
@@ -90,7 +93,15 @@ PanelWindow {
                             anchors.horizontalCenter: parent.horizontalCenter
                             y: 8
                             implicitSize: 40
-                            source: Icons.path(tile.entry?.icon ?? tile.modelData.appId, "application-x-executable")
+                            visible: !tile.isFolder
+                            source: tile.isFolder ? "" : Icons.path(tile.entry?.icon ?? tile.modelData.appId, "application-x-executable")
+                        }
+                        MaterialIcon {
+                            visible: tile.isFolder
+                            anchors.centerIn: icon
+                            icon: "folder"
+                            fill: 1
+                            font.pixelSize: 36
                         }
                         // running: a dot under the icon, as on the dock
                         StyledRect {
@@ -109,7 +120,7 @@ PanelWindow {
                             anchors.bottom: parent.bottom
                             anchors.margins: 4
                             horizontalAlignment: Text.AlignHCenter
-                            text: tile.entry?.name ?? tile.modelData.appId
+                            text: tile.isFolder ? tile.modelData.name : tile.entry?.name ?? tile.modelData.appId
                             size: "small"
                             elide: Text.ElideRight
                         }
@@ -120,6 +131,7 @@ PanelWindow {
                             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: m => {
+                                if (tile.isFolder) { ShellState.showDockPopup(tile.modelData, ShellState.dockX, ShellState.panelScreen); return; }
                                 if (m.button === Qt.RightButton) {
                                     ShellState.showDockMenu(tile.modelData, ShellState.dockX, ShellState.panelScreen);
                                     return;
