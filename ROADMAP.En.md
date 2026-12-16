@@ -34,7 +34,7 @@
 
 ## 4. New features
 
-- [ ] `6.61` Detailed sensors on the bar: fan RPM, voltage, motherboard/per-core temperature, sensor selection + pinning
+- [ ] `6.61.1` Pick / pin hwmon sensors in the Resources cell editor (bar, Performance, widgets) → `docs/6.61.1-sensor-picker.En.md`
 - [ ] `6.62` Custom right-click menu per module (command list)
 - [ ] `6.63` Keyboard layout per window / per physical keyboard
 - [ ] `6.64` Suspend/resume processes (SIGSTOP/CONT), renice from the context menu

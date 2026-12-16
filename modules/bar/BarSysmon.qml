@@ -10,6 +10,7 @@ import "../../lib/thresholds.js" as Th
 
 // The resources module: bar.sysmon.items in their order (the "Tài nguyên" widget's cells, as text —
 // lib/sysinfo.js resourceRead). Click: dashboard. Disk items past the low-space thresholds are tinted (6.37).
+// 6.61: "hw:…" items — any hwmon sensor (temperature, fan RPM, voltage), named in a tooltip.
 // 6.43: bar.sysmon.graph — a small line / bars of the last samples, or a gauge, beside each item.
 StyledRect {
     id: root
@@ -55,8 +56,12 @@ StyledRect {
         Repeater {
             model: root.items.map(k => Sys.resourceRead(k, SysInfo.readings))
             GridLayout {
+                id: cell
                 required property var modelData
                 Layout.alignment: Qt.AlignCenter
+                // 6.61: a hwmon sensor (fan, voltage, a board / core / NVMe temperature) is named on hover
+                HoverHandler { id: cellHover }
+                Tooltip { target: cell; text: Sys.hwTitle(SysInfo.hwList, cell.modelData.k); hovered: cellHover.hovered }
                 flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
                 rows: root.vertical ? -1 : 1
                 columns: root.vertical ? 1 : -1

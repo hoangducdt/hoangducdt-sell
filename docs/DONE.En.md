@@ -127,6 +127,7 @@
 - [x] `6.59` Album art / image in notification content (2026-12-16; code + tests; nested niri) → `docs/6.59-notif-pictures.En.md`
 - [x] `6.60` App icon/text in workspace cells (2026-12-16; code + tests; nested niri) → `docs/6.60-ws-app-icons.En.md`
 - [x] `6.60.1` Drag workspaces on the bar to reorder, close / kill a workspace's windows (2026-12-16; code + tests; nested niri) → `docs/6.60.1-ws-drag-kill.En.md`
+- [x] `6.61` hwmon sensors on the bar: motherboard/per-core/NVMe temperature, fan RPM, voltage (2026-12-16; code + tests; nested niri) → `docs/6.61-hw-sensors.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 
