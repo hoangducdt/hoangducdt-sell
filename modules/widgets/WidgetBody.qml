@@ -43,7 +43,7 @@ Item {
         anchors.fill: parent
         sourceComponent: ({ clock: clockC, calendar: calendarC, text: textC, timer: timerC, notes: notesC, media: mediaC, lyrics: lyricsC,
                             visualiser: visC, usage: usageC, weather: weatherC, image: imageC, user: userC,
-                            label: labelC, sticker: stickerC, button: buttonC, quote: quoteC, uptime: uptimeC })[win.wd.type] ?? null
+                            label: labelC, sticker: stickerC, button: buttonC, quote: quoteC, uptime: uptimeC, rss: rssC })[win.wd.type] ?? null
         }
     }
 
@@ -61,6 +61,7 @@ Component { id: stickerC; StickerView { body: win } }
 Component { id: buttonC; ButtonView { body: win } }
 Component { id: quoteC; QuoteView { body: win } }
 Component { id: uptimeC; UptimeView { body: win } }
+Component { id: rssC; RssView { body: win } }
 
 Component {
     id: clockC
