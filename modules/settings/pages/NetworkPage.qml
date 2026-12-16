@@ -97,6 +97,7 @@ ColumnLayout {
                     color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
                     TextInput {
                         id: pw
+                        Keys.onPressed: e => EmacsKeys.handle(pw, e, [], true)   // 6.106
                         anchors.fill: parent
                         anchors.leftMargin: Theme.padding.large
                         anchors.rightMargin: Theme.padding.large

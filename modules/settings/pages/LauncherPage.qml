@@ -236,6 +236,7 @@ ColumnLayout {
                 }
                 TextArea {
                     id: snipText
+                    Keys.onPressed: e => EmacsKeys.handle(snipText, e, [], false)   // 6.106
                     Layout.fillWidth: true
                     Layout.minimumHeight: 60
                     wrapMode: TextEdit.Wrap

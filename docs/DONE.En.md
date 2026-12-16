@@ -204,6 +204,8 @@
 - [x] `6.105.2` Drag the file preview pane into another app to drop the file (text/uri-list). The launcher closes on drops outside the panel (2026-12-17, code and tests complete, tested with kitty in nested niri) → `docs/6.105.2-file-drag.En.md`
 - [x] `6.105` File search with previews and drag and drop into other apps (2026-12-17, two subitems) → `docs/6.105-file-preview-drag.En.md`
 - [x] `6.106.1` Emacs keys (Ctrl+A/E/U/K/W/Y) in shared text fields (search fields, pill-shaped inputs, Settings text boxes) with a toggle in Input (2026-12-17, code and tests complete, tested in nested niri) → `docs/6.106.1-emacs-keys-core.En.md`
+- [x] `6.106.2` Emacs keys in individual text fields for AI, the lock screen, notification replies, notes, the calculator, Wi-Fi, API keys, text snippets and color codes (2026-12-17, tested in nested niri, lock screen untested) → `docs/6.106.2-emacs-keys-fields.En.md`
+- [x] `6.106` Emacs-style editing keys in text fields (2026-12-17, two subitems) → `docs/6.106-emacs-keys.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

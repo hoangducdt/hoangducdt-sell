@@ -627,6 +627,7 @@ DrawerWindow {
                                     anchors.rightMargin: Theme.padding.small
                                     TextInput {
                                         id: hsField
+                                        Keys.onPressed: e => EmacsKeys.handle(hsField, e, [], hsField.isPw)   // 6.106
                                         readonly property bool isPw: parent.parent.parent.modelData.id === "pw"
                                         Layout.fillWidth: true
                                         clip: true

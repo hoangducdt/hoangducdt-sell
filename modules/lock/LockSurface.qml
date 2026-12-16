@@ -278,6 +278,7 @@ Item {
                     }
                     TextInput {
                         id: pw
+                        Keys.onPressed: e => EmacsKeys.handle(pw, e, [], true)   // 6.106
                         anchors.fill: parent
                         anchors.leftMargin: 20
                         anchors.rightMargin: 56

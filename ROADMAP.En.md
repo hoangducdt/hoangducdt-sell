@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.106` Emacs-style editing keys in input fields (Ctrl+A/E/W/U/K) → `docs/6.106-emacs-keys.En.md`
 - [ ] `6.107` Notifications on the lock screen (show/hide content, buttons on lock)
 - [ ] `6.108` Firmware updates (fwupd)
 - [ ] `6.109` Quick desktop shortcuts (app/URL/command tiles)

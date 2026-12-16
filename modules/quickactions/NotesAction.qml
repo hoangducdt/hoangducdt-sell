@@ -29,6 +29,7 @@ ColumnLayout {
             anchors.margins: Theme.padding.normal
             TextArea {
                 id: area
+                Keys.onPressed: e => EmacsKeys.handle(area, e, [], false)   // 6.106
                 wrapMode: TextEdit.Wrap
                 color: Theme.colors.m3onSurface
                 selectionColor: Theme.colors.m3primary

@@ -29,6 +29,7 @@ ColumnLayout {
             spacing: 0
             TextInput {
                 id: input
+                Keys.onPressed: e => EmacsKeys.handle(input, e, [], false)   // 6.106
                 Layout.fillWidth: true
                 text: root.expr
                 onTextEdited: root.expr = text

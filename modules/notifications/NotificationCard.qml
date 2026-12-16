@@ -290,6 +290,7 @@ StyledRect {
 
                 TextInput {
                     id: reply
+                    Keys.onPressed: e => EmacsKeys.handle(reply, e, [], false)   // 6.106
                     anchors.fill: parent
                     anchors.leftMargin: Theme.padding.large
                     anchors.rightMargin: Theme.padding.large

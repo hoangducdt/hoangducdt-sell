@@ -115,6 +115,7 @@ ColumnLayout {
             color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
             TextInput {
                 id: hexIn
+                Keys.onPressed: e => EmacsKeys.handle(hexIn, e, [], false)   // 6.106
                 anchors.fill: parent
                 anchors.leftMargin: Theme.padding.large
                 verticalAlignment: TextInput.AlignVCenter

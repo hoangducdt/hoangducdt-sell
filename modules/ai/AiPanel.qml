@@ -553,6 +553,8 @@ DrawerWindow {
                                     if (e.key === Qt.Key_Tab || (enter && (win.popupKind !== "slash" || !A.parseSlash(input.text)))) { win.pick(win.popupIndex); e.accepted = true; return; }
                                     if (e.key === Qt.Key_Escape) { win.popupKind = ""; e.accepted = true; return; }
                                 }
+                                EmacsKeys.handle(input, e, [], false);   // 6.106
+                                if (e.accepted) return;
                                 // Ctrl+V: an image on the clipboard is attached; text pastes as usual
                                 if (e.matches(StandardKey.Paste)) {
                                     Ai.pasteClipboard(() => input.paste());

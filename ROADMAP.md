@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.106` Phím soạn thảo kiểu Emacs trong ô nhập (Ctrl+A/E/W/U/K) → `docs/6.106-emacs-keys.md`
 - [ ] `6.107` Thông báo trên màn khoá (hiện/ẩn nội dung, nút trên lock)
 - [ ] `6.108` Cập nhật firmware (fwupd)
 - [ ] `6.109` Lối tắt nhanh trên desktop (ô app/URL/lệnh)
