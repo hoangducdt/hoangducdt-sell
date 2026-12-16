@@ -12,6 +12,7 @@ import "../../lib/styles.js" as Styles
 import "../../lib/processes.js" as Ps
 import "../../lib/launcher.js" as L
 import "../../lib/ssh.js" as SshL
+import "../../lib/mux.js" as MuxL
 import "../../lib/storage.js" as Sto
 import "../../lib/filepreview.js" as Fp
 import "../../lib/emoji.js" as Em
@@ -321,6 +322,34 @@ DrawerWindow {
             return all.length ? all : [{ title: I18n.tr("Không thấy máy SSH nào"), subtitle: I18n.tr("Gõ user@máy để kết nối"),
                                          icon: "dns", keep: true, run: () => {} }];
         }
+        if (mode === "mux") {
+            // 6.110: tmux / zellij sessions (services/Mux.qml): Enter attaches in the terminal, Ctrl+R puts
+            // "<name> > " in the field to rename, Delete twice kills; a new name → a new session per tool
+            if (!Mux.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
+            if (!Mux.tools.length) return [{ title: I18n.tr("Chưa cài tmux hay zellij"), icon: "terminal", keep: true, run: () => {} }];
+            const pt = MuxL.parseTerm(term);
+            if (pt.rename !== null) {
+                const s = Mux.sessions.find(x => x.name === pt.query);
+                if (!s) return [{ title: I18n.tr("Không có phiên tên “%1”").arg(pt.query), subtitle: I18n.tr("Ctrl+R trên một phiên để đổi tên"), icon: "search_off", keep: true, run: () => {} }];
+                if (!MuxL.renameArgv(s, pt.rename))
+                    return [{ title: I18n.tr("Gõ tên mới sau dấu >"), subtitle: s.exited ? I18n.tr("Phiên zellij đã thoát: nối vào trước rồi mới đổi tên được") : I18n.tr("Tên mới: chữ, số, dấu gạch; tmux không nhận dấu : và ."),
+                              icon: "edit", keep: true, run: () => {} }];
+                return [{ title: I18n.tr("Đổi tên phiên %1 thành %2").arg(s.name).arg(pt.rename), subtitle: s.tool, icon: "edit", keep: true,
+                          run: () => { Mux.rename(s, pt.rename); search.text = "/tmux "; } }];
+            }
+            const rows = Fz.rank(pt.query, Mux.sessions, x => [x.name, x.tool], () => 0).slice(0, 100).map(x => {
+                const key = x.tool + ":" + x.name, armed = win.muxArmed === key;
+                const st = [x.tool, x.tool === "tmux" ? I18n.tr("%1 cửa sổ").arg(x.windows) : x.info,
+                            x.exited ? I18n.tr("đã thoát") : x.attached ? I18n.tr("đang có người nối") : ""].filter(v => v).join("  ·  ");
+                return { title: (armed ? I18n.tr("Del lần nữa để xoá phiên: ") : "") + x.name, icon: armed ? "warning" : "terminal", mux: x, armed,
+                         subtitle: st + "  ·  " + I18n.tr("Enter: nối vào · Ctrl+R: đổi tên · Del: xoá"), run: () => Mux.attach(x) };
+            });
+            const q = pt.query;
+            for (const t of Mux.tools)
+                if (MuxL.validName(t, q) && !Mux.sessions.some(x => x.tool === t && x.name === q))
+                    rows.push({ title: I18n.tr("Phiên %1 mới: %2").arg(t).arg(q), subtitle: I18n.tr("Tạo rồi nối vào trong terminal"), icon: "add", run: () => Mux.create(t, q) });
+            return rows.length ? rows : [{ title: I18n.tr("Không có phiên nào"), subtitle: I18n.tr("Gõ tên để tạo phiên mới"), icon: "terminal", keep: true, run: () => {} }];
+        }
         if (mode === "port") {
             // 6.81: listening ports (services/ProcList.qml); Enter on one of the user's → "/kill :port"
             if (!ProcList.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
@@ -490,6 +519,7 @@ DrawerWindow {
     }
     property bool closeAllArmed: false   // the "close every filtered window" row asks for a second Enter
     property string killArmed: ""        // 6.81: the pids ("1,2") a /kill row asks a second Enter for
+    property string muxArmed: ""         // 6.110: the "tool:name" session a Delete asks a second Delete for
     // 6.88 (clipboard.confirmDelete): a clipboard entry / the wipe command asks for a second key
     // (clipboard rows carry `key`, the list's ScriptModel objectProp: an armed row changes in place and
     // the selection stays on it — without, the row was replaced and the highlight moved one down)
@@ -543,6 +573,7 @@ DrawerWindow {
     onTextChanged: {
         closeAllArmed = false;
         killArmed = "";
+        muxArmed = "";
         delArm = Arm.initial();
         resetSelection = true;
         sel = 0;
@@ -588,6 +619,7 @@ DrawerWindow {
         else if (mode === "kill" || mode === "port") ProcList.refresh();
         else if (mode === "bookmarks") Bookmarks.ensure();
         else if (mode === "ssh") Ssh.ensure();
+        else if (mode === "mux") Mux.ensure();
         else if (mode === "emoji") emojiGroup = Em.tabs(Emoji.recent)[0].id;
     }
     Binding { target: Clipboard; property: "viewing"; value: win.open && win.mode === "clipboard" }
@@ -696,6 +728,17 @@ DrawerWindow {
                             if (r?.pin) Clipboard.unpin(r.pin.text);
                             else if (r?.clip) Clipboard.remove(r.clip);
                         }
+                        e.accepted = true;
+                    }
+                    // 6.110: Delete (cursor at the end) twice kills the session, Ctrl+R renames
+                    else if (win.mode === "mux" && e.key === Qt.Key_Delete && search.field.cursorPosition === search.text.length && win.results[win.sel]?.mux) {
+                        const m = win.results[win.sel].mux, key = m.tool + ":" + m.name;
+                        if (win.muxArmed === key && !e.isAutoRepeat) { win.muxArmed = ""; Mux.kill(m); }
+                        else if (!e.isAutoRepeat) win.muxArmed = key;
+                        e.accepted = true;
+                    }
+                    else if (win.mode === "mux" && e.key === Qt.Key_R && ctrl && win.results[win.sel]?.mux) {
+                        search.text = "/tmux " + MuxL.renameText(win.results[win.sel].mux);
                         e.accepted = true;
                     }
                     // (lib/launcher.js windowKey: Delete closes only with the cursor at the end)

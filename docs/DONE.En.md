@@ -209,6 +209,7 @@
 - [x] `6.107` Lock screen notifications widget with Show content / App names only / Count only, per-row dismissal, Clear all and optional action buttons (2026-12-17, code and tests complete, nested niri preview only, no actual lock) → `docs/6.107-lock-notifications.En.md`
 - [x] `6.108` Firmware updates via fwupd with a Firmware tab in Settings, update checks and installation in a terminal. The Settings index now includes `*Section` files (2026-12-17, code and tests complete, tested under nested niri, no firmware installed) → `docs/6.108-firmware.En.md`
 - [x] `6.109` Desktop shortcuts in a grid widget for apps, links, folders and commands, with one tile per line (2026-12-17, code and tests complete, tested under nested niri, tile clicks not tested) → `docs/6.109-desktop-shortcuts.En.md`
+- [x] `6.110` tmux / zellij sessions in the launcher via `/tmux` — attach, create, rename (Ctrl+R), and kill (press Del twice) (2026-12-17, code and tests complete, tested under nested niri with mock tools) → `docs/6.110-mux-sessions.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
