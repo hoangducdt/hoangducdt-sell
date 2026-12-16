@@ -30,6 +30,7 @@ import "../../lib/agenda.js" as Ag
 import "../../lib/clipkind.js" as Ck
 import "../../lib/clipboard.js" as Cb
 import "../../lib/cliptags.js" as Tg
+import "../../lib/rss.js" as Rss
 import "../../lib/session.js" as Arm
 import "../../lib/highlight.js" as Hl
 import "../../lib/todos.js" as Td
@@ -343,6 +344,18 @@ DrawerWindow {
                     subtitle: I18n.tr("Lịch sử · Enter: chạy · Ctrl+Enter: trong terminal · Tab: sửa · Del: quên"),
                     run: () => RunHistory.run(c, false), runNew: () => RunHistory.run(c, true) });
             return rows.length ? rows : [{ title: I18n.tr("Gõ lệnh shell sau $"), subtitle: I18n.tr("Chạy bằng sh từ thư mục nhà; thêm một dấu cách đầu để không lưu"), icon: "terminal", keep: true, run: () => {} }];
+        }
+        if (mode === "history") {
+            // 6.126: fish / bash / zsh history (services/ShellHistory.qml), newest first; Enter copies
+            if (!ShellHistory.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
+            if (!ShellHistory.entries.length) return [{ title: I18n.tr("Không có lịch sử lệnh"), subtitle: "fish · bash · zsh", icon: "manage_history", keep: true, run: () => {} }];
+            const now = Date.now();
+            return Fz.rank(term, ShellHistory.entries, x => [x.cmd], () => 0, true).slice(0, 100).map(x => {
+                const first = x.cmd.split("\n")[0], more = first !== x.cmd;
+                return { title: more ? first + " …" : x.cmd, icon: "manage_history",
+                         subtitle: x.shell + (x.when ? "  ·  " + Rss.ago(x.when * 1000, now, s => I18n.tr(s)) : "") + "  ·  " + I18n.tr("Enter: chép"),
+                         run: () => ShellHistory.copy(x.cmd) };
+            });
         }
         if (mode === "mux") {
             // 6.110: tmux / zellij sessions (services/Mux.qml): Enter attaches in the terminal, Ctrl+R puts
@@ -681,7 +694,7 @@ DrawerWindow {
     onCategoryChanged: sel = 0
     onEmojiGroupChanged: { sel = 0; resetSelection = true; emojiPicker.toTop(); }
     onOpenChanged: {
-        if (!open) { menuEntry = null; editRow = null; editNote = ""; openedWith = ""; Dmenu.answer(""); return; }   // (closed with no pick: dmenu gets nothing)
+        if (!open) { ShellHistory.drop(); menuEntry = null; editRow = null; editNote = ""; openedWith = ""; Dmenu.answer(""); return; }   // (closed with no pick: dmenu gets nothing)
         Sounds.play("swoosh");
         view = startView();
         sel = 0;
@@ -702,6 +715,7 @@ DrawerWindow {
         else if (mode === "bookmarks") Bookmarks.ensure();
         else if (mode === "ssh") Ssh.ensure();
         else if (mode === "mux") Mux.ensure();
+        else if (mode === "history") ShellHistory.ensure();
         else if (mode === "emoji") emojiGroup = Em.tabs(Emoji.recent)[0].id;
     }
     Binding { target: Clipboard; property: "viewing"; value: win.open && win.mode === "clipboard" }

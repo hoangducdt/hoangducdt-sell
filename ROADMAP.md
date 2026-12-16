@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.126` Tìm lịch sử lệnh fish/bash/zsh, Enter để chép
 - [ ] `6.127` Vùng & định dạng hệ thống (locale: ngày/số/tiền tệ)
 - [ ] `6.128` Màn khoá: khoảng ân hạn (grace) không cần mật khẩu ngay sau khi khoá
 - [ ] `6.129` Folder View / biểu tượng trên màn hình nền (kéo thả tệp/app/liên kết)

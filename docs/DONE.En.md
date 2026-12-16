@@ -234,6 +234,7 @@
 - [x] `6.124.2` Session runner in the launcher — type “tắt máy”, “reboot”, “khoá”, etc. to find the action directly. Irreversible actions require two presses of Enter (2026-12-17, code and tests, nested niri) → `docs/6.124.2-session-runner.En.md`
 - [x] `6.124` Fast user switching + session runner (2026-12-17, two subtasks) → `docs/6.124-switch-user-runner.En.md`
 - [x] `6.125` Line-by-line lyrics in the bar’s music module (`bar.media.lyrics`) (2026-12-17, code and tests, nested niri) → `docs/6.125-bar-lyrics.En.md`
+- [x] `6.126` Search fish / bash / zsh command history in the launcher (`/hist`, Enter copies) (2026-12-17, code and tests, nested niri) → `docs/6.126-shell-history.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
