@@ -143,6 +143,7 @@
 - [x] `6.70` Giới hạn thời gian dùng app theo ngày + overlay chặn (`usage.limits`, báo trước 5 phút, phủ màn: đóng app / thêm 5 phút / bỏ hôm nay) (2026-12-16; mã + test; niri lồng) → `docs/6.70-app-limits.md`
 - [x] `6.70.1` Trình sửa giới hạn thời gian dùng app trong Settings (⏱ ở danh sách app dùng nhiều, −/+, xoá) (2026-12-16; mã + test; niri lồng) → `docs/6.70.1-app-limits-settings.md`
 - [x] `6.71` Duyệt kho hình nền trực tuyến + tải — phần nền: Bing / Wallhaven SFW / Wikimedia, chỉ https + host của nguồn, IPC `wallpaper online*`, `wallpaper.onlineDir` (2026-12-16; mã + test; niri lồng, mạng thật) → `docs/6.71-online-walls.md`
+- [x] `6.71.1` Giao diện duyệt hình nền trực tuyến trong picker (bộ lọc ☁ "Trực tuyến", thẻ nghiêng như thư viện, tải + đặt) (2026-12-16; mã + test; niri lồng) → `docs/6.71.1-online-walls-ui.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

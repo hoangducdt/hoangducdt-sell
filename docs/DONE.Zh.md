@@ -143,6 +143,7 @@
 - [x] `6.70` 按天限制应用使用时长 + 拦截覆盖层（`usage.limits`、提前 5 分钟提醒、覆盖屏幕：关闭应用 / 再用 5 分钟 / 今天不限制）（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.70-app-limits.Zh.md`
 - [x] `6.70.1` 设置中的应用使用时长限制编辑器（最常用应用列表上的 ⏱、−/+、删除）（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.70.1-app-limits-settings.Zh.md`
 - [x] `6.71` 浏览在线壁纸库 + 下载 — 基础部分：Bing / Wallhaven SFW / Wikimedia，仅 https + 来源自身主机，IPC `wallpaper online*`，`wallpaper.onlineDir`（2026-12-16；代码 + 测试；嵌套 niri，真实网络） → `docs/6.71-online-walls.Zh.md`
+- [x] `6.71.1` 选择器中的在线壁纸浏览界面（☁ "在线" 筛选，与壁纸库相同的倾斜卡片，下载 + 应用）（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.71.1-online-walls-ui.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

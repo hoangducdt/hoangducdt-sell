@@ -143,6 +143,7 @@
 - [x] `6.70` Per-day app usage time limits + blocking overlay (`usage.limits`, 5-minute warning, screen cover: close the app / 5 more minutes / not today) (2026-12-16; code + tests; nested niri) → `docs/6.70-app-limits.En.md`
 - [x] `6.70.1` App usage time limit editor in Settings (⏱ on the most-used apps list, −/+, delete) (2026-12-16; code + tests; nested niri) → `docs/6.70.1-app-limits-settings.En.md`
 - [x] `6.71` Browse online wallpaper sources + download — the base: Bing / Wallhaven SFW / Wikimedia, https + the sources' hosts only, IPC `wallpaper online*`, `wallpaper.onlineDir` (2026-12-16; code + tests; nested niri, real network) → `docs/6.71-online-walls.En.md`
+- [x] `6.71.1` Online wallpaper browsing UI in the picker (☁ "Online" filter, skewed cards like the library, download + apply) (2026-12-16; code + tests; nested niri) → `docs/6.71.1-online-walls-ui.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

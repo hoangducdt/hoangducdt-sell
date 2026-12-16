@@ -18,7 +18,9 @@ DrawerWindow {
         { id: "images", label: I18n.tr("Ảnh"), icon: "image" },
         { id: "videos", label: "Video", icon: "movie" },
         { id: "favorites", label: I18n.tr("Yêu thích"), icon: "favorite" },
-        { id: "recent", label: I18n.tr("Gần đây"), icon: "history" }
+        { id: "recent", label: I18n.tr("Gần đây"), icon: "history" },
+        // 6.71.1: wallpapers from the web (OnlineStrip) — not in Tab's cycle: the network only when picked
+        { id: "online", label: I18n.tr("Trực tuyến"), icon: "cloud" }
     ]
     property string filter: "all"
     // Target screens: [] = all screens.
@@ -71,9 +73,12 @@ DrawerWindow {
         Wallpaper.set(items[i], win.targets);
     }
     function cycleFilter(d: int): void {
-        const i = filters.findIndex(f => f.id === filter);
-        filter = filters[(i + d + filters.length) % filters.length].id;
+        const fs = filters.filter(f => f.id !== "online");
+        const i = fs.findIndex(f => f.id === filter);
+        filter = fs[(i + d + fs.length) % fs.length].id;
     }
+    readonly property bool online: filter === "online"
+    onOnlineChanged: if (online) onlineStrip.start()
 
     onOpenChanged: {
         if (!open) return;
@@ -148,7 +153,7 @@ DrawerWindow {
                         Layout.leftMargin: Theme.padding.normal
                         Layout.rightMargin: Theme.padding.small
                         text: (win.filters.find(f => f.id === win.filter)?.label ?? "") + (win.hue ? " · " + win.hueLabel(win.hue) : "")
-                            + "  " + win.items.length
+                            + "  " + (win.online ? OnlineWalls.items.length : win.items.length)
                         font.weight: Font.DemiBold
                     }
                     Repeater {
@@ -164,7 +169,7 @@ DrawerWindow {
                     }
                     Rectangle { implicitWidth: 1; implicitHeight: 22; color: Theme.colors.m3outlineVariant }
                     Repeater {
-                        model: win.hueSwatches
+                        model: win.online ? [] : win.hueSwatches
                         Rectangle {
                             required property var modelData
                             readonly property bool sel: win.hue === modelData.id
@@ -252,6 +257,8 @@ DrawerWindow {
 
                     field.Keys.onPressed: e => {
                         if (e.key === Qt.Key_Escape) { win.close(); e.accepted = true; }
+                        else if (win.online && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) { onlineStrip.step(e.key === Qt.Key_Right ? 1 : -1); e.accepted = true; }
+                        else if (win.online && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) { onlineStrip.apply(); e.accepted = true; }
                         else if (e.key === Qt.Key_Left) { view.decrementCurrentIndex(); e.accepted = true; }
                         else if (e.key === Qt.Key_Right) { view.incrementCurrentIndex(); e.accepted = true; }
                         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { Wallpaper.set(win.items[view.currentIndex] ?? "", win.targets); e.accepted = true; }
@@ -274,12 +281,21 @@ DrawerWindow {
                 color: Theme.colors.m3outline
             }
 
+            OnlineStrip {
+                id: onlineStrip
+                visible: win.online
+                Layout.fillWidth: true
+                query: win.online ? search.text : ""
+                targets: win.targets
+            }
+
             ListView {
                 id: view
 
                 readonly property real cardW: 220
                 property string pinnedPreview: ""
 
+                visible: !win.online
                 Layout.fillWidth: true
                 Layout.preferredHeight: 140 * 1.6 + Theme.spacing.large + 28
                 orientation: ListView.Horizontal

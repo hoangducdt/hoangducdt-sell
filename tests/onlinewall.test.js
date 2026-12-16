@@ -98,3 +98,14 @@ test("onlinewall: download argv — https only, a size cap, .part then rename, p
     assert.deepEqual(O.fetchArgv("https://www.bing.com/x").slice(0, 2), ["curl", "-fsS"]);
     assert.ok(O.fetchArgv("https://www.bing.com/x").includes("=https"));
 });
+
+// 6.71.1: the picker's Online filter — the library's card shape, and never reached by Tab (no network unasked)
+test("picker: online tiles are the library's skewed cards; Tab skips the Online filter", () => {
+    const fs = require("node:fs");
+    const strip = fs.readFileSync(__dirname + "/../modules/wallpaper/OnlineStrip.qml", "utf8");
+    const pick = fs.readFileSync(__dirname + "/../modules/wallpaper/WallpaperPicker.qml", "utf8");
+    assert.match(strip, /SkewClip \{/);
+    assert.match(strip, /skew: -0\.28/);
+    assert.match(pick, /filters\.filter\(f => f\.id !== "online"\)/);
+    assert.match(pick, /OnlineStrip \{/);
+});

@@ -67,17 +67,17 @@ Singleton {
 
     // ── downloads, one at a time: { name: "queued" | "loading" | "done" | "failed" } ──
     property var states: ({})
-    property var queue: []           // [{ url, name, apply }]
+    property var queue: []           // [{ url, name, apply, screens }]
     function stateOf(item: var): string { return states[O.fileName(item)] ?? ""; }
     function pathOf(item: var): string { return dir + "/" + O.fileName(item); }
-    // apply: make it the wallpaper once it is here
-    function download(item: var, apply: bool): void {
+    // apply: make it the wallpaper once it is here, on `screens` (names; none = every screen)
+    function download(item: var, apply: bool, screens: var): void {
         const name = O.fileName(item);
         if (!name || !O.allowed(item.full)) return;
-        if (states[name] === "done") { if (apply) Wallpaper.set(dir + "/" + name); return; }
+        if (states[name] === "done") { if (apply) Wallpaper.set(dir + "/" + name, screens ?? []); return; }
         if (states[name] === "queued" || states[name] === "loading") return;
         mark(name, "queued");
-        queue = queue.concat([{ url: item.full, name, apply }]);
+        queue = queue.concat([{ url: item.full, name, apply, screens: screens ?? [] }]);
         pump();
     }
     function mark(name: string, st: string): void { states = Object.assign({}, states, { [name]: st }); }
@@ -98,7 +98,7 @@ Singleton {
             root.mark(j.name, code === 0 ? "done" : "failed");
             if (code === 0) {
                 Wallpaper.refresh();
-                if (j.apply) Wallpaper.set(root.dir + "/" + j.name);
+                if (j.apply) Wallpaper.set(root.dir + "/" + j.name, j.screens);
             }
             root.pump();
         }
