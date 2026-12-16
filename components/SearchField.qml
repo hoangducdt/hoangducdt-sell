@@ -11,6 +11,9 @@ StyledRect {
     property alias field: input
     property string placeholder: I18n.tr("Tìm kiếm…")
     property string icon: "search"     // "" = none
+    // 6.106: Emacs keys (services/EmacsKeys.qml); emacsSkip: the Ctrl+letters the owner's Keys handler uses
+    property bool emacs: true
+    property var emacsSkip: []
 
     implicitHeight: 44
     implicitWidth: 320
@@ -44,6 +47,7 @@ StyledRect {
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize.normal
                 clip: true
+                Keys.onPressed: e => { if (root.emacs) EmacsKeys.handle(input, e, root.emacsSkip, false); }
             }
             StyledText {
                 anchors.fill: parent

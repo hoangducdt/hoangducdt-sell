@@ -31,6 +31,7 @@ StyledRect {
         clip: true
         onAccepted: root.committed(text)
         onActiveFocusChanged: if (!activeFocus) root.committed(text)
+        Keys.onPressed: e => EmacsKeys.handle(input, e, [], false)   // 6.106
     }
     StyledText {
         anchors.fill: parent

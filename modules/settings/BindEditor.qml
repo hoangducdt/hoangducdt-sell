@@ -33,6 +33,7 @@ RowLayout {
         id: capture
         Layout.preferredWidth: 220; implicitHeight: 36; fontSize: Theme.fontSize.normal
         placeholder: I18n.tr("Bấm tổ hợp phím hoặc gõ, vd Mod+Shift+D")
+        emacs: false                     // (records key combos: Ctrl+letters are binds here)
         text: ed.draft
         error: ed.draft !== "" && (!Be.valid(ed.draft) || !!ed.clash || ed.refused)
         onTextChanged: ed.draft = text

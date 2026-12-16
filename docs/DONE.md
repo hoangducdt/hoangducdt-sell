@@ -203,6 +203,7 @@
 - [x] `6.105.1` Xem trước tệp ở `@` / `*` trong launcher: ảnh, trang đầu PDF, vài dòng đầu văn bản (2026-12-17; mã + test; niri lồng) → `docs/6.105.1-file-preview.md`
 - [x] `6.105.2` Kéo khung xem trước tệp ra app để thả tệp (text/uri-list), launcher đóng khi thả ra ngoài (2026-12-17; mã + test; niri lồng với kitty) → `docs/6.105.2-file-drag.md`
 - [x] `6.105` Tìm tệp có xem trước + kéo-thả tệp ra app (2026-12-17; hai mục con) → `docs/6.105-file-preview-drag.md`
+- [x] `6.106.1` Phím Emacs (Ctrl+A/E/U/K/W/Y) trong ô nhập dùng chung (tìm kiếm, ô viên thuốc, ô chữ Cài đặt), công tắc ở Nhập liệu (2026-12-17; mã + test; niri lồng) → `docs/6.106.1-emacs-keys-core.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

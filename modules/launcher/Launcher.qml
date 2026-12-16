@@ -650,6 +650,7 @@ DrawerWindow {
 
                 Layout.fillWidth: true
                 implicitHeight: 52
+                emacsSkip: ["k"]             // (Ctrl+J / Ctrl+K move through the results)
                 placeholder: Dmenu.active ? (Dmenu.prompt || I18n.tr("Chọn một dòng")) : I18n.tr("Tìm ứng dụng · / xem các tiền tố (> lệnh, # cửa sổ, ~ hình nền, ? web…)")
 
                 field.Keys.onPressed: e => {
