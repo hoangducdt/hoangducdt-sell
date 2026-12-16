@@ -234,4 +234,15 @@ ColumnLayout {
         icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Game có anti-cheat khó tính, trình duyệt… — layer bỏ qua hoàn toàn")
         HudExcludeEditor { Layout.preferredWidth: 460; names: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
     }
+
+    // 6.119: gamepads (services/Gamepads.qml)
+    SectionTitle { text: "Tay cầm" }
+    SettingRow {
+        icon: "sports_esports"; title: I18n.tr("Tay cầm đang cắm")
+        description: Gamepads.pads.length ? Gamepads.chip.tip.split("\n").join(" · ") : I18n.tr("Chưa thấy tay cầm nào")
+    }
+    SettingRow {
+        icon: "battery_horiz_050"; title: I18n.tr("Chip tay cầm trên bar"); description: I18n.tr("Khi có tay cầm: biểu tượng + pin thấp nhất (đỏ khi ≤ 15 %); bấm mở bàn công cụ chơi game")
+        CfgSwitch { key: "gamepad.chip"; def: true }
+    }
 }

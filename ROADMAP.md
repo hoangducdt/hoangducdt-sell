@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.119` Tay cầm game: ánh xạ nút, hiển thị pin
+- [ ] `6.119` Tay cầm game: ánh xạ nút, hiển thị pin → `docs/6.119-gamepad.md`
 - [ ] `6.120` Bật/tắt Orca (screen reader) + chỉ báo
 - [ ] `6.121` Chip số unit systemd lỗi (system + user)
 - [ ] `6.122` In cwd của cửa sổ đang focus (mở terminal tại đây)

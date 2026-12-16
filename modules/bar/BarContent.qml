@@ -207,7 +207,7 @@ Item {
     Component {
         id: recordC
         GridLayout {
-            visible: rec.shown || priv.shown || caf.shown || foc.shown || inh.shown || prn.shown
+            visible: rec.shown || priv.shown || caf.shown || foc.shown || inh.shown || prn.shown || pad.shown
             flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
             rowSpacing: Theme.spacing.small
             columnSpacing: Theme.spacing.small
@@ -217,6 +217,7 @@ Item {
             FocusIndicator { id: foc }
             InhibitIndicator { id: inh }   // 6.16
             PrintIndicator { id: prn }     // 6.68.1
+            GamepadIndicator { id: pad }   // 6.119.1
         }
     }
     Component { id: powerC; PowerButton { screenName: root.screenName } }
