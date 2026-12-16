@@ -153,6 +153,10 @@
 - [x] `6.73.5` Widget bản đồ OpenStreetMap (toạ độ riêng hoặc thành phố thời tiết, ô cache, bấm mở openstreetmap.org) (2026-12-16; mã + test; niri lồng, ô thật) → `docs/6.73.5-map-widget.md`
 - [x] `6.73` Widget desktop mới: nhãn, nút, sticker, trích dẫn, uptime, RSS, AQI, bản đồ (2026-12-16; năm mục con) → `docs/6.73-desk-widgets-more.md`
 - [x] `6.74` Ghim thư mục / tệp + nút lối tắt lệnh dưới tab Tổng quan của dashboard (2026-12-16; mã + test; niri lồng) → `docs/6.74-dashboard-pins.md`
+- [x] `6.75.1` Thời tiết: UV (hiện tại, theo ngày, mức WHO), dự báo 7 ngày với mưa và giờ mọc / lặn (2026-12-16; mã + test; niri lồng) → `docs/6.75.1-weather-uv-days.md`
+- [x] `6.75.2` Cảnh báo thời tiết suy từ dự báo (nóng, rét, UV, mưa, dông, gió, tuyết; hôm nay / ngày mai): dải trong tab + thông báo một lần (2026-12-16; mã + test; niri lồng) → `docs/6.75.2-weather-alerts.md`
+- [x] `6.75.3` Thời tiết nhiều thành phố: danh sách trong Cài đặt, mỗi nơi một thẻ trong tab Thời tiết (2026-12-16; mã + test; niri lồng) → `docs/6.75.3-weather-cities.md`
+- [x] `6.75` Thời tiết: nhiều thành phố, cảnh báo, UV, dự báo 7 ngày (2026-12-16; ba mục con) → `docs/6.75-weather-more.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

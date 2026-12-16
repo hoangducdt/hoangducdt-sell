@@ -10,6 +10,7 @@ import ".."
 import "../../../lib/usage.js" as U
 import "../../../lib/features.js" as Features
 import "../../../lib/qstiles.js" as Qs
+import "../../../lib/weather.js" as Wx
 import "../../../lib/hooks.js" as Hk
 
 ColumnLayout {
@@ -44,12 +45,20 @@ ColumnLayout {
         TextBox { boxWidth: 260; placeholder: I18n.tr("VD: Hà Nội"); text: Config.get("weather.city", ""); onCommitted: t => Config.set("weather.city", t.trim()) }
     }
     SettingRow {
+        icon: "travel_explore"; title: I18n.tr("Thành phố khác"); description: I18n.tr("Ngăn bằng dấu phẩy; mỗi nơi một thẻ trong tab Thời tiết của dashboard (tối đa 6)")
+        TextBox { boxWidth: 260; placeholder: I18n.tr("VD: Đà Nẵng, Tokyo"); text: (Config.get("weather.cities", []) ?? []).join(", "); onCommitted: t => Config.set("weather.cities", Wx.parseCities(t, Config.get("weather.city", ""))) }
+    }
+    SettingRow {
         icon: "thermostat"; title: I18n.tr("Đơn vị nhiệt độ")
         Segmented { options: [{ value: "c", label: "°C" }, { value: "f", label: "°F" }]; value: String(Config.get("weather.unit", "c")).toLowerCase(); onPicked: v => Config.set("weather.unit", v) }
     }
     SettingRow {
         icon: "update"; title: I18n.tr("Cập nhật mỗi")
         CfgSlider { from: 5; to: 180; stepSize: 5; suffix: I18n.tr(" phút"); key: "weather.interval"; def: 30 }
+    }
+    SettingRow {
+        icon: "warning"; title: I18n.tr("Thông báo cảnh báo thời tiết"); description: I18n.tr("Nóng, UV cao, mưa to, dông, gió mạnh, rét, tuyết — hôm nay và ngày mai, suy từ dự báo")
+        StyledSwitch { checked: Config.get("weather.alerts", true) === true; onToggled: Config.set("weather.alerts", checked) }
     }
 
     // replay buffer (5.42): gpu-screen-recorder only; saved from Quick settings, the bar chip or IPC

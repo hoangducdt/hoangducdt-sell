@@ -153,6 +153,10 @@
 - [x] `6.73.5` OpenStreetMap widget (custom coordinates or the city selected for weather, cached tiles, click to open openstreetmap.org) (2026-12-16, code + tests, nested niri with live tiles) → `docs/6.73.5-map-widget.En.md`
 - [x] `6.73` New desktop widgets: label, button, sticker, quote, uptime, RSS, AQI, map (2026-12-16, five subitems) → `docs/6.73-desk-widgets-more.En.md`
 - [x] `6.74` Pinned folders / files and command shortcut buttons under the dashboard’s Overview tab (2026-12-16; code + tests; nested niri) → `docs/6.74-dashboard-pins.En.md`
+- [x] `6.75.1` Weather: current and daily UV index, WHO levels, 7-day forecast with rain and sunrise / sunset times (2026-12-16; code + tests; nested niri) → `docs/6.75.1-weather-uv-days.En.md`
+- [x] `6.75.2` Forecast-based weather alerts for today and tomorrow (heat, cold, UV, rain, thunderstorms, wind and snow) with an in-tab banner and a one-time notification (2026-12-16; code + tests; nested niri) → `docs/6.75.2-weather-alerts.En.md`
+- [x] `6.75.3` Weather for multiple cities with a list in Settings and one card per city in the Weather tab (2026-12-16; code + tests; nested niri) → `docs/6.75.3-weather-cities.En.md`
+- [x] `6.75` Weather for multiple cities, alerts, UV index and a 7-day forecast (2026-12-16; three subitems) → `docs/6.75-weather-more.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
