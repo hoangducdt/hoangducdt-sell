@@ -22,14 +22,14 @@ mindmap
       dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
       breaks – full-screen break
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
-      notifications · osd · tray · outside – click another monitor → close
+      notifications · osd · osk – on-screen keyboard · tray · outside – click another monitor → close
       gamehud – Game HUD: game stats panel on the Overlay layer, click-through
       lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
       settings/pages
       ai · syspanel · colorpick · cheatsheet
     services/
-      Niri · Audio · Network · VpnExtra – DNS, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Media · PwLists – PipeWire lists copied by handler — 4.17
+      Niri · Audio · Network · VpnExtra – DNS, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Osk – on-screen keyboard via wtype · Media · PwLists – PipeWire lists copied by handler — 4.17
       Equalizer · Cava · Weather · SysInfo · Recorder – recording, pause, discard + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes

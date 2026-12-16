@@ -22,14 +22,14 @@ mindmap
       dashboard · media · network · bluetooth – 配对设备：PairDialog、BtAgent 的 PIN / 确认码
       breaks – 全屏休息遮罩
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
-      notifications · osd · tray · outside – 点击其他显示器 → 关闭
+      notifications · osd · osk – 屏幕键盘 · tray · outside – 点击其他显示器 → 关闭
       gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透
       lock – 密码 + 指纹 · session · polkit
       desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
       settings/pages
       ai · syspanel · colorpick · cheatsheet
     services/
-      Niri · Audio · Network · VpnExtra – 按 VPN 的 DNS、代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
+      Niri · Audio · Network · VpnExtra – 按 VPN 的 DNS、代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
       Equalizer · Cava · Weather · SysInfo · Recorder – 录制、暂停、丢弃 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes

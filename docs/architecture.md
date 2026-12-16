@@ -22,14 +22,14 @@ mindmap
       dashboard · media · network · bluetooth – ghép thiết bị: PairDialog, mã PIN / xác nhận cho BtAgent
       breaks – phủ màn hình lúc nghỉ
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
-      notifications · osd · tray · outside – bấm màn khác → đóng
+      notifications · osd · osk – bàn phím ảo · tray · outside – bấm màn khác → đóng
       gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột
       lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages
       ai · syspanel · colorpick · cheatsheet
     services/
-      Niri · Audio · Network · VpnExtra – DNS, proxy theo VPN · Location – công tắc định vị · RemoteDesktop – wayvnc · AutoRotate – tự xoay · NiriBinds – phím tắt người dùng theo tệp · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
+      Niri · Audio · Network · VpnExtra – DNS, proxy theo VPN · Location – công tắc định vị · RemoteDesktop – wayvnc · AutoRotate – tự xoay · NiriBinds – phím tắt người dùng theo tệp · Osk – bàn phím ảo qua wtype · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
       Equalizer · Cava · Weather · SysInfo · Recorder – quay, tạm dừng, huỷ + ghi lại liên tục
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes

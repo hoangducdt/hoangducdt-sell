@@ -116,6 +116,7 @@
 - [x] `6.52.2` Auto-rotate the screen from the sensor (iio-sensor-proxy) + rotation lock tile (2026-12-16; code + tests; run for real in nested niri with a fake monitor-sensor) → `docs/6.52.2-auto-rotate.En.md`
 - [x] `6.53` GUI niri keybinding editor with conflict detection (2026-12-16; code + tests; run for real in nested niri; the user's own shortcuts → 6.53.1) → `docs/6.53-shortcut-editor.En.md`
 - [x] `6.53.1` Edit the user's own shortcuts in Settings (write their niri file through niri-cfg-write, conflict check) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.53.1-user-shortcut-editor.En.md`
+- [x] `6.54` On-screen keyboard (OSK) in session, toggle chip (2026-12-16; code + tests; run for real in nested niri with a fake wtype; bar chip → 6.54.1) → `docs/6.54-osk.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 

@@ -18,6 +18,7 @@ import "modules/desktop"
 import "modules/dock"
 import "modules/widgets"
 import "modules/colorpick"
+import "modules/osk"
 import "modules/notifications"
 import "modules/outside"
 import "modules/launcher"
@@ -58,6 +59,7 @@ ShellRoot {
     Dock {}
     Toasts {}
     Osd {}
+    LazyLoader { active: Osk.open; OskPanel {} }   // 6.54: on-screen keyboard (created while shown)
     HudWindow {}
     WallpaperPicker {}
     Launcher {}
@@ -161,6 +163,10 @@ ShellRoot {
     }
 
     // 6.50: XF86TouchpadToggle → touchpad off / on (sell-input.kdl, niri reloads it; the OSD shows it)
+    IpcHandler {
+        target: "osk"
+        function toggle(): void { Osk.toggle(); }
+    }
     IpcHandler {
         target: "touchpad"
         function toggle(): void { NiriConf.set("input.touchpad.off", (NiriConf.inputCfg?.touchpad?.off ?? false) !== true); }
