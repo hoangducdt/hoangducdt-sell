@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.82` Storage & cleanup: disk chart, large files, clean pacman/journal cache
 - [ ] `6.83` Combined "About this machine" page + rename machine (hostname)
 - [ ] `6.84` Custom commands at idle thresholds (on reach, on resume, before/after sleep)
 - [ ] `6.85` UI density (compact/spacious)

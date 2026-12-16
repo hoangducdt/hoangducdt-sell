@@ -165,6 +165,7 @@
 - [x] `6.79` Mono audio mixes left and right channels in the equalizer sink, with a toggle in Sound and IPC `eq mono` (2026-12-16, code and tests, toggled on and off in nested niri) → `docs/6.79-mono-audio.En.md`
 - [x] `6.80` Launcher dictionary with `/define <từ>` → Wiktionary definitions, Enter to copy a definition, and `/…` slash commands (2026-12-16, code and tests, tested online in nested niri) → `docs/6.80-define.En.md`
 - [x] `6.81` Launcher commands `/port` (listening ports and the processes holding them) and `/kill` by name or `:cổng` (press Enter twice for TERM, then twice more for KILL) (2026-12-16, code and tests, tested in nested niri) → `docs/6.81-kill-port.En.md`
+- [x] `6.82` Dashboard → Disks: usage bars for each disk, large folders and files in the home directory, cleanup of the pacman cache, journal, thumbnails and trash (2026-12-16, code and tests, tested in nested niri, cleanup buttons unverified) → `docs/6.82-storage.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

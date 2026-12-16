@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.82` Dung lượng & dọn dẹp: biểu đồ ổ, tệp lớn, dọn cache pacman/journal
 - [ ] `6.83` Trang "Giới thiệu máy" gộp + đổi tên máy (hostname)
 - [ ] `6.84` Lệnh tuỳ ý theo mốc idle (khi tới mốc, khi trở lại, trước/sau khi ngủ)
 - [ ] `6.85` Mật độ giao diện (compact/spacious)
