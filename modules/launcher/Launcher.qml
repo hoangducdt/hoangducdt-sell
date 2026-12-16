@@ -29,6 +29,7 @@ import "../../lib/proc.js" as Proc
 import "../../lib/agenda.js" as Ag
 import "../../lib/clipkind.js" as Ck
 import "../../lib/clipboard.js" as Cb
+import "../../lib/cliptags.js" as Tg
 import "../../lib/session.js" as Arm
 import "../../lib/highlight.js" as Hl
 import "../../lib/todos.js" as Td
@@ -445,12 +446,15 @@ DrawerWindow {
             // private mode (6.4): say so first, Enter resumes
             const paused = Clipboard.paused ? [{ title: I18n.tr("Đang tạm dừng ghi lịch sử"), subtitle: I18n.tr("Enter để tiếp tục ghi"), icon: "content_paste_off", run: () => Clipboard.setPaused(false) }] : [];
             // pinned texts first (5.57; Ctrl+P pins / unpins, Delete removes)
-            const pinned = Fz.rank(term, Clipboard.pins, p => [p.text], () => 0, true).map(p => clipRow(Ck.classify(p.text), true, {
-                title: p.text, subtitle: win.delArm.armed === "pin:" + p.text ? I18n.tr("Nhấn Delete lần nữa để xoá") : I18n.tr("Đã ghim · Ctrl+P bỏ ghim · Ctrl+E sửa"),
+            // 6.123.2: "#tag" keeps the entries with that tag (lib/cliptags.js); the tags end the subtitle
+            const tq = Tg.query(term), tagged = t => Tg.matches(t, tq.tags), withTags = (s, t) => t.length ? s + "  · " + Tg.format(t) : s;
+            const pinned = Fz.rank(tq.text, Clipboard.pins.filter(p => tagged(Clipboard.pinTags(p.text))), p => [p.text], () => 0, true).map(p => clipRow(Ck.classify(p.text), true, {
+                title: p.text, subtitle: win.delArm.armed === "pin:" + p.text ? I18n.tr("Nhấn Delete lần nữa để xoá") : withTags(I18n.tr("Đã ghim · Ctrl+P bỏ ghim · Ctrl+E sửa · Ctrl+T thẻ"), Clipboard.pinTags(p.text)),
                 icon: win.delArm.armed === "pin:" + p.text ? "warning" : "push_pin", pin: p, key: "pin:" + p.text, run: () => Clipboard.copyText(p.text) }));
-            return paused.concat(pinned).concat(Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
+            return paused.concat(pinned).concat(Fz.rank(tq.text, Clipboard.entries.filter(e => tagged(Clipboard.entryTags(e))), e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
                 const row = {
-                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview + (Clipboard.imageTools.length ? "  · " + I18n.tr("Ctrl+E sửa") : "") : I18n.tr("Ctrl+P ghim · Ctrl+E sửa"), icon: "content_paste",
+                    title: e.isImage ? I18n.tr("Ảnh") : e.preview, icon: "content_paste",
+                    subtitle: withTags(e.isImage ? e.preview + (Clipboard.imageTools.length ? "  · " + I18n.tr("Ctrl+E sửa") : "") : I18n.tr("Ctrl+P ghim · Ctrl+E sửa · Ctrl+T thẻ"), Clipboard.entryTags(e)),
                     image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, key: "clip:" + e.id, run: () => Clipboard.copy(e),
                     // 6.97: open the image in an editor (lib/clipimg.js)
                     buttons: e.isImage ? Clipboard.imageTools.map(t => ({ icon: t.icon, tip: I18n.tr(t.label), run: () => { Clipboard.openImage(e, t.id); win.close(); } })) : []
@@ -538,22 +542,35 @@ DrawerWindow {
     // saves (lib/clipboard.js: a history entry is stored again as the newest), Esc goes back to the list
     property var editRow: null
     property string editNote: ""
-    function startEdit(): void {
+    function startEdit(kind: string): void {
         const r = selRow;
-        if (!r || !(r.pin || (r.clip && !r.clip.isImage))) return;
-        if (!Cb.editable(selText)) {
-            editNote = selText === "" ? I18n.tr("Đang đọc nội dung, thử lại") : I18n.tr("Mục quá dài để sửa ở đây");
-            return;
+        if (!r || !(r.pin || r.clip) || (kind === "text" && r.clip?.isImage)) return;
+        if (kind === "tags") {   // 6.123.2: the tags, one line, Enter saves
+            editNote = "";
+            editKind = kind;
+            editRow = r;
+            editArea.text = (r.pin ? Clipboard.pinTags(r.pin.text) : Clipboard.entryTags(r.clip)).join(" ");
+        } else {
+            if (!Cb.editable(selText)) {
+                editNote = selText === "" ? I18n.tr("Đang đọc nội dung, thử lại") : I18n.tr("Mục quá dài để sửa ở đây");
+                return;
+            }
+            editNote = "";
+            editKind = kind;
+            editRow = r;
+            editArea.text = selText;
         }
-        editNote = "";
-        editRow = r;
-        editArea.text = selText;
         editArea.cursorPosition = editArea.text.length;
         editArea.forceActiveFocus();
     }
+    property string editKind: "text"
     function endEdit(save: bool): void {
         const r = editRow;
-        if (save && r && editArea.text !== selTextOf(r)) {
+        if (save && r && editKind === "tags") {
+            const t = Tg.parseTags(editArea.text);
+            if (r.pin) Clipboard.setPinTags(r.pin.text, t);
+            else Clipboard.setEntryTags(r.clip, t);
+        } else if (save && r && editArea.text !== selTextOf(r)) {
             if (r.pin) Clipboard.savePinEdit(r.pin.text, editArea.text);
             else Clipboard.saveEdit(r.clip, editArea.text);
         }
@@ -803,9 +820,10 @@ DrawerWindow {
                     else if (e.key === Qt.Key_E && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
                         const b = win.results[win.sel]?.buttons ?? [];
                         if (b.length) b[0].run();
-                        else win.startEdit();   // 6.123.1: a text entry / pin is edited under the list
+                        else win.startEdit("text");   // 6.123.1: a text entry / pin is edited under the list
                         e.accepted = true;
                     }
+                    else if (e.key === Qt.Key_T && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") { win.startEdit("tags"); e.accepted = true; }
                     else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
                         const r = win.results[win.sel];
                         if (r?.pin) Clipboard.unpin(r.pin.text);
@@ -986,7 +1004,8 @@ DrawerWindow {
                     spacing: Theme.spacing.small
                     StyledText {
                         Layout.fillWidth: true
-                        text: win.editRow ? I18n.tr("Sửa mục clipboard · Ctrl+S lưu · Esc bỏ") : win.editNote
+                        text: !win.editRow ? win.editNote : win.editKind === "tags" ? I18n.tr("Thẻ (cách nhau dấu cách hoặc dấu phẩy) · Enter lưu · Esc bỏ · tìm: #thẻ")
+                                                                                  : I18n.tr("Sửa mục clipboard · Ctrl+S lưu · Esc bỏ")
                         size: "small"
                         color: Theme.colors.m3onSurfaceVariant
                     }
@@ -1005,7 +1024,7 @@ DrawerWindow {
                             Keys.onPressed: e => {
                                 const ctrl = e.modifiers & Qt.ControlModifier;
                                 if (e.key === Qt.Key_Escape) { win.endEdit(false); e.accepted = true; }
-                                else if (ctrl && (e.key === Qt.Key_S || e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) { win.endEdit(true); e.accepted = true; }
+                                else if ((ctrl || win.editKind === "tags") && (e.key === Qt.Key_S && ctrl || e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) { win.endEdit(true); e.accepted = true; }
                             }
                         }
                     }

@@ -8,6 +8,7 @@ import "../lib/clipboard.js" as C
 import "../lib/gamemode.js" as G
 import "../lib/cliptidy.js" as T
 import "../lib/clipimg.js" as CI
+import "../lib/cliptags.js" as Tg
 
 // Clipboard history via cliphist. Watchers store new text/images while the shell runs. The list is
 // read when the launcher opens (and on each copy while its clipboard view shows); image previews
@@ -85,11 +86,44 @@ Singleton {
     // an edited pin keeps its place
     function saveEdit(entry: var, text: string): void {
         if (!entry || entry.isImage || !C.editable(text) || editSaver.running) return;
+        saveTags(Tg.move(tags, Tg.key(entry.preview), Tg.keyOfText(text)));   // (6.123.2: its tags go along)
         editSaver.command = C.editSaveCmd(entry.line, text);
         editSaver.running = true;
     }
     function savePinEdit(oldText: string, text: string): void {
-        if (C.editable(text)) savePins(C.replacePin(pins, oldText, text));
+        if (!C.editable(text)) return;
+        savePins(C.replacePin(pins, oldText, text));
+        saveTags(Tg.move(tags, Tg.keyOfText(oldText), Tg.keyOfText(text)));
+    }
+    // 6.123.2: tags of an entry / a pin, by a hash of cliphist's preview of the text (lib/cliptags.js)
+    property var tags: ({})
+    property bool tagsLoaded: false
+    readonly property string tagsFile: Paths.stateDir + "/clip-tags.json"
+    function entryTags(entry: var): var { return tags[Tg.key(entry.preview)] ?? []; }
+    function pinTags(text: string): var { return tags[Tg.keyOfText(text)] ?? []; }
+    function setEntryTags(entry: var, list: var): void { saveTags(Tg.set(tags, Tg.key(entry.preview), list)); }
+    function setPinTags(text: string, list: var): void { saveTags(Tg.set(tags, Tg.keyOfText(text), list)); }
+    function saveTags(map: var): void {
+        if (JSON.stringify(map) === JSON.stringify(tags)) return;
+        tags = map;
+        tagWriter.pending = Tg.serialize(map);
+        if (tagWriter.running) tagWriter.again = true;
+        else tagWriter.running = true;
+    }
+    FileView {
+        path: root.tagsFile
+        printErrors: false
+        onLoaded: { root.tags = Tg.parse(text()); root.tagsLoaded = true; }
+        onLoadFailed: root.tagsLoaded = true
+    }
+    Process {
+        id: tagWriter
+        property string pending: ""
+        property bool again: false
+        command: C.writeCmd(root.tagsFile)
+        stdinEnabled: true
+        onStarted: { write(pending); stdinEnabled = false; }
+        onExited: { stdinEnabled = true; if (again) { again = false; running = true; } }
     }
     Process {
         id: editSaver
@@ -117,6 +151,7 @@ Singleton {
         // (6.76: with the copies kept for undo)
         Quickshell.execDetached(["sh", "-c", 'cliphist wipe; rm -rf "$1"; rm -f -- "$2"/clip-*', "sh", Paths.cacheDir + "/clip", Paths.stateDir + "/undo"]);
         entries = [];
+        saveTags(Tg.clean(tags, pins.map(p => Tg.keyOfText(p.text))));   // (6.123.2: the pins' stay)
     }
     // 6.40 (lib/cliptidy.js): wiped once per login (clipboard.clearOnStart) and/or every N hours
     // (clipboard.clearEveryHours, the last time in clearedFile); export / import of the text entries
@@ -276,7 +311,8 @@ Singleton {
         command: Proc.run(["cliphist", "list"])
         stdout: StdioCollector {
             onStreamFinished: {
-                root.entries = text.split("\n").filter(l => l.includes("\t")).slice(0, 200).map(l => {
+                const all = text.split("\n").filter(l => l.includes("\t"));
+                root.entries = all.slice(0, 200).map(l => {
                     const tab = l.indexOf("\t");
                     const preview = l.slice(tab + 1);
                     return { line: l, id: l.slice(0, tab), preview, isImage: /^\[\[ binary data .* (png|jpe?g|webp|gif|bmp)/i.test(preview) };
@@ -287,6 +323,10 @@ Singleton {
                     for (const e of root.entries.filter(e => e.isImage && !d[e.id]).slice(0, 50)) { root.ensureImage(e); d[e.id] = true; }
                     root.decoded = d;
                 }
+                // tags of entries no longer in the history nor pinned (not on an empty / failed list)
+                // (the whole list: only the first 200 are shown)
+                if (root.tagsLoaded && all.length > 0 && Object.keys(root.tags).length > 0)
+                    root.saveTags(Tg.clean(root.tags, all.map(l => Tg.key(l.slice(l.indexOf("\t") + 1))).concat(root.pins.map(p => Tg.keyOfText(p.text)))));
                 // decoded files of entries cliphist has dropped
                 pruner.keep = root.entries.filter(e => e.isImage).map(e => e.id + ".img").join("\n") + "\n";
                 pruner.running = true;

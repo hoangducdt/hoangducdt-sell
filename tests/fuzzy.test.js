@@ -79,7 +79,7 @@ test("keepOrder holds under an unstable sort (QML V4)", () => {
 
 test("launcher clipboard rows (history + pins) keep cliphist / pin order", () => {
   const src = require("fs").readFileSync(require("path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
-  const calls = src.split("\n").filter(l => /Fz\.rank\(term, Clipboard\.(entries|pins)/.test(l));
+  const calls = src.split("\n").filter(l => /Fz\.rank\((term|tq\.text), Clipboard\.(entries|pins)/.test(l));
   assert.equal(calls.length, 2);
   for (const l of calls) assert.match(l, /\(\) => 0, true\)/);
 });
