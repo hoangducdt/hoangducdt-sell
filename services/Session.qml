@@ -18,6 +18,7 @@ Singleton {
     // 6.13: hibernate, hybrid sleep, reboot into the firmware (UEFI) or a boot loader entry — only
     // what logind allows on this machine (read with refreshExtra(), when the power menu opens)
     property var caps: ({})
+    property bool capsRead: false
     readonly property var extra: S.extraActions(caps).map(a => Object.assign({}, a, ({
         hibernate: { label: I18n.tr("Ngủ đông"), icon: "ac_unit" },
         hybrid: { label: I18n.tr("Ngủ lai"), icon: "mode_night" },
@@ -61,7 +62,7 @@ Singleton {
     Process {
         id: capsProc
         command: ["sh", "-c", S.CAPS_SH]
-        stdout: StdioCollector { onStreamFinished: root.caps = S.parseCaps(text) }
+        stdout: StdioCollector { onStreamFinished: { root.caps = S.parseCaps(text); root.capsRead = true; } }
     }
 
     function run(id: string): void {

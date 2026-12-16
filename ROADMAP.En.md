@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.124` Fast user switching + session runner → `docs/6.124-switch-user-runner.En.md`
 - [ ] `6.125` Scrolling line-by-line lyrics on the bar
 - [ ] `6.126` Search fish/bash/zsh command history, Enter to copy
 - [ ] `6.127` System region & formats (locale: date/number/currency)

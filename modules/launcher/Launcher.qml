@@ -473,6 +473,15 @@ DrawerWindow {
             return pins.concat(rest).map(appRow);
         }
         const out = [];
+        // 6.124.2: a session action named in the search (lib/session.js runnerMatch), on top; what can't
+        // be undone asks for a second Enter
+        const sessActs = Session.actions.concat(Session.extra);
+        for (const id of Arm.runnerMatch(term, sessActs.map(a => a.id))) {
+            const a = sessActs.find(x => x.id === id), confirm = Arm.needsConfirm(id), armed = win.delArm.armed === "sess:" + id;
+            out.push({ title: armed ? I18n.tr("Enter lần nữa: %1").arg(a.label) : a.label, icon: armed ? "warning" : a.icon, key: "sess:" + id, keep: confirm,
+                       subtitle: confirm ? I18n.tr("Thao tác phiên · Enter hai lần") : I18n.tr("Thao tác phiên"),
+                       run: () => { if (confirm && !win.armPress("sess:" + id, false)) return; win.close(); Session.run(id); } });
+        }
         if (calcOn && Calc.result !== "" && Calc.query === text)
             out.push({ title: Calc.result, subtitle: Calc.expr + I18n.tr("  ·  Enter để copy"), icon: "calculate",
                        run: () => Quickshell.execDetached(["wl-copy", "--", Calc.result]) });
@@ -594,6 +603,10 @@ DrawerWindow {
     property var delArm: Arm.initial()
     function confirmed(key: string, repeat: bool): bool {
         if (!Clipboard.confirmDelete || !key) return !!key;
+        return armPress(key, repeat);
+    }
+    // (a second Enter whatever clipboard.confirmDelete says: 6.124.2's power off / reboot / log out)
+    function armPress(key: string, repeat: bool): bool {
         const r = Arm.press(delArm, key, Date.now(), repeat);
         delArm = r.state;
         if (r.action) return true;
@@ -654,6 +667,7 @@ DrawerWindow {
         ScriptSearch.query(p.mode.startsWith("script:") && !Dmenu.active ? (scriptProvs.find(x => x.mode === p.mode) ?? null) : null, p.term);
         Dict.query(p.mode === "define" && !Dmenu.active ? p.term : "");
         if (p.mode === "apps" && !Dmenu.active && p.term.trim().length >= 2) Places.ensure();
+        if (p.mode === "apps" && !Dmenu.active && p.term.trim().length >= 3 && !Session.capsRead) Session.refreshExtra();   // (6.124.2: hibernate, UEFI…)
     }
     // (the text stays the same across close / open: turning "=" back on must evaluate it again; a script
     // provider's command / the list edited in Settings: run the one shown again. Parsed here: these fire
