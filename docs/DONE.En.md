@@ -216,6 +216,8 @@
 - [x] `6.112` Location services — a bar chip when apps use location, plus location-based weather and time zone (2026-12-17) → `docs/6.112-location.En.md`
 - [x] `6.113.1` OCR with coordinates (Tesseract TSV) and AI translation (Ollama or API, no CLI agents), target language in Settings → AI (2026-12-17, code and tests, nested niri with Ollama) → `docs/6.113.1-ocr-translate.En.md`
 - [x] `6.113.2` Translation overlay — select a region on the frozen screen, overlay each line with its translation and press C to copy (2026-12-17, nested niri) → `docs/6.113.2-translate-overlay.En.md`
+- [x] `6.113.3` Look up words on the translation screen (Ctrl+click or middle-click → Wiktionary) and create Anki cards via AnkiConnect (2026-12-17, code and tests, nested niri) → `docs/6.113.3-ocr-dict-anki.En.md`
+- [x] `6.113` Translate on-screen text with OCR, overlay translations in place, look up words and create Anki cards (2026-12-17) → `docs/6.113-screen-translate.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

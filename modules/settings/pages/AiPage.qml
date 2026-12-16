@@ -110,6 +110,12 @@ ColumnLayout {
             }
         }
 
+        SettingRow {
+            icon: "style"; title: I18n.tr("Bộ thẻ Anki")
+            description: I18n.tr("Ctrl+bấm một từ trên màn dịch → tra nghĩa → Thẻ Anki (cần Anki đang mở + add-on AnkiConnect)")
+            TextBox { boxWidth: 200; placeholder: "Default"; text: Config.get("screenshot.ankiDeck", "Default"); onCommitted: t => Config.set("screenshot.ankiDeck", t.trim() || "Default") }
+        }
+
         SectionTitle { text: "Giọng nói (nút micro trong chat)" }
         SettingRow {
             icon: "record_voice_over"; title: I18n.tr("Nhận giọng nói bằng")

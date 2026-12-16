@@ -216,6 +216,8 @@
 - [x] `6.112` Dịch vụ định vị: chip khi app dùng vị trí; thời tiết và múi giờ theo vị trí (2026-12-17) → `docs/6.112-location.md`
 - [x] `6.113.1` OCR có toạ độ (tesseract TSV) + dịch bằng AI (Ollama / API, không agent CLI), ngôn ngữ đích trong Cài đặt → AI (2026-12-17; mã + test; niri lồng với Ollama) → `docs/6.113.1-ocr-translate.md`
 - [x] `6.113.2` Lớp phủ dịch: chọn vùng trên màn đóng băng, bản dịch đè lên từng dòng, C chép (2026-12-17; niri lồng) → `docs/6.113.2-translate-overlay.md`
+- [x] `6.113.3` Tra từ trên màn dịch (Ctrl+bấm / chuột giữa → Wiktionary) + thẻ Anki qua AnkiConnect (2026-12-17; mã + test; niri lồng) → `docs/6.113.3-ocr-dict-anki.md`
+- [x] `6.113` Dịch chữ trên màn hình bằng OCR, phủ bản dịch lên chỗ cũ, tra từ / Anki (2026-12-17) → `docs/6.113-screen-translate.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

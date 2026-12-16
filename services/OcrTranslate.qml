@@ -24,6 +24,9 @@ Singleton {
     property string to: ""
     readonly property string where: Tr.target(Ai.provider, Ai.cli)
     readonly property var trMod: ({ LANGS: Tr.LANGS, VI_RE: Tr.VI })
+    property var words: []               // 6.113.3: { text, x, y, w, h } (image px)
+    property var picked: null            // 6.113.3: the word looked up { text, x, y, w, h, line }
+    property string anki: ""             // "" | busy | added | <error>
     property var pendingRect: null       // a selection made before the reading ended
     property bool wantTranslate: false
 
@@ -37,7 +40,7 @@ Singleton {
     function close(): void {
         if (reader.running) reader.running = false;
         if (asker.running) asker.running = false;
-        image = ""; state = ""; error = ""; lines = []; shown = []; pendingRect = null; wantTranslate = false;
+        image = ""; state = ""; error = ""; lines = []; shown = []; words = []; picked = null; anki = ""; pendingRect = null; wantTranslate = false;
     }
     function translate(rect: var): void {
         if (!image) return;
@@ -63,6 +66,30 @@ Singleton {
         asker.running = true;
     }
 
+    // 6.113.3: the word at (image px) → Wiktionary (services/Dict.qml); false when no word is there
+    function pick(px: real, py: real): bool {
+        const w = O.wordAt(words, px, py), t = w ? O.cleanWord(w.text) : "";
+        if (!t) { picked = null; return false; }
+        picked = Object.assign({ line: O.lineOf(lines, w)?.text ?? "" }, w, { text: t });
+        anki = "";
+        Dict.query(t);
+        return true;
+    }
+    // a "Basic" note through AnkiConnect (the Anki add-on, 127.0.0.1:8765)
+    function addAnki(defs: var): void {
+        if (!picked || anki === "busy") return;
+        anki = "busy";
+        const xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            const r = O.ankiAnswer(xhr.responseText);
+            root.anki = r.ok ? "added" : (r.error || I18n.tr("Không thấy Anki (mở Anki, cài add-on AnkiConnect)"));
+        };
+        xhr.open("POST", O.ANKI_URL);
+        xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.send(O.ankiNote(String(Config.get("screenshot.ankiDeck", "Default")), picked.text, defs, picked.line));
+    }
+
     Process {
         id: freezer
         command: ["sh", "-c", 'R=$1; o=$(' + Proc.FOCUSED_OUTPUT_SH + '); f="$R/sell-ocrtr-$$.png"; rm -f "$R"/sell-ocrtr-*.png; grim ${o:+-o "$o"} "$f" && printf "%s\\n%s\\n" "$o" "$f"', "sh", Paths.runtimeDir]
@@ -84,6 +111,7 @@ Singleton {
             onStreamFinished: {
                 if (!root.image) return;
                 root.lines = O.parseTsv(text);
+                root.words = O.parseWords(text);
                 root.state = "ready";
                 if (root.wantTranslate) { root.wantTranslate = false; root.translate(root.pendingRect); }
             }
