@@ -189,6 +189,7 @@ bỏ qua và vì sao.
 | Mod+Ctrl+R | Nạp lại shell (QML; sau khi cập nhật hãy khởi động lại hẳn) |
 | Mod+/ | Bảng phím tắt |
 | Mod+Alt+L | Khoá màn hình |
+| Mod+Alt+S | Bật / tắt trình đọc màn hình Orca |
 | Print / Ctrl+Print / Alt+Print | Chụp vùng / màn hình / cửa sổ |
 | Mod+Shift+R / Mod+Alt+R | Quay màn hình (bắt đầu/dừng) / quay một vùng |
 | Mod+Shift+Alt+R | Lưu đoạn vừa qua (ghi lại liên tục, Cài đặt → Chung) |

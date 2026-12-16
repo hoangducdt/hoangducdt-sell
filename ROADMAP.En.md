@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.120` Toggle Orca (screen reader) + indicator
 - [ ] `6.121` Chip counting failed systemd units (system + user)
 - [ ] `6.122` Print the focused window's cwd (open terminal here)
 - [ ] `6.123` Edit content + tag clipboard entries

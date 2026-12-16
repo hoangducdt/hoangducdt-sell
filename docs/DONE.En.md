@@ -224,6 +224,7 @@
 - [x] `6.117` Resources widget supports Gauge, Graph (~2 minutes) and Panel looks per cell or as the default. Any hwmon sensor has been selectable since 6.61.1 (2026-12-17, code and tests, nested niri) → `docs/6.117-sysmon-looks.En.md`
 - [x] `6.118` Notes supports multiple tabs (one file per tab, renaming and deletion with Undo) and can pop out into a regular niri window (`qs ipc call notes popout`) (2026-12-17, code and tests, nested niri) → `docs/6.118-notes-tabs.En.md`
 - [x] `6.119` Gamepads — bar chip, battery level via UPower, low battery alerts and button combos bound to shell actions (recorded with a physical gamepad) (2026-12-17, code and tests, nested niri, physical button presses not verified) → `docs/6.119-gamepad.En.md`
+- [x] `6.120` Orca screen reader — toggle via the Accessibility menu or Mod+Alt+S, bar chip, automatic launch at login when the gsettings key is enabled (2026-12-17, code and tests, nested niri with mock Orca) → `docs/6.120-orca.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

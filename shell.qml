@@ -134,6 +134,12 @@ ShellRoot {
         function set(percent: int): void { Audio.setVolume(percent / 100); }
     }
 
+    // 6.120: the Orca screen reader on / off (Mod+Alt+S in niri/sell.kdl)
+    IpcHandler {
+        target: "a11y"
+        function orca(): void { A11y.toggleOrca(); }
+    }
+
     // 6.118.2: the notes window (again while open: focus it)
     IpcHandler {
         target: "notes"

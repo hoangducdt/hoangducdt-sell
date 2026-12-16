@@ -341,7 +341,7 @@ DrawerWindow {
                         QuickToggle {
                             icon: "accessibility_new"
                             label: I18n.tr("Trợ năng")
-                            sublabel: A11y.on.length === 0 ? I18n.tr("Tắt") : A11y.on.map(k => k === "large" ? I18n.tr("Chữ lớn") : k === "contrast" ? I18n.tr("Tương phản cao") : I18n.tr("Giảm chuyển động")).join(", ")
+                            sublabel: A11y.on.length === 0 ? I18n.tr("Tắt") : A11y.on.map(k => k === "large" ? I18n.tr("Chữ lớn") : k === "contrast" ? I18n.tr("Tương phản cao") : k === "orca" ? "Orca" : I18n.tr("Giảm chuyển động")).join(", ")
                             checked: A11y.on.length > 0
                             hasDetails: true
                             onToggled: A11y.setLarge(!A11y.largeText)
@@ -565,6 +565,7 @@ DrawerWindow {
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: win.page === "a11y"
+                    onVisibleChanged: if (visible) A11y.checkOrca()   // (6.120: installed / started elsewhere)
                     spacing: Theme.spacing.small
                     StyledText { text: I18n.tr("Trợ năng"); size: "larger"; font.weight: Font.DemiBold }
                     Repeater {
@@ -587,6 +588,28 @@ DrawerWindow {
                                 checked: A11y.on.indexOf(a11yRow.modelData.k) >= 0
                                 onToggled: a11yRow.modelData.k === "large" ? A11y.setLarge(checked) : a11yRow.modelData.k === "contrast" ? A11y.setContrast(checked) : A11y.setMotion(checked)
                             }
+                        }
+                    }
+                    // 6.120: the Orca screen reader (Mod+Alt+S)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.normal
+                        opacity: A11y.orca.installed ? 1 : 0.6
+                        MaterialIcon { icon: "record_voice_over"; font.pixelSize: 22; color: Theme.colors.m3primary }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText { Layout.fillWidth: true; text: I18n.tr("Trình đọc màn hình (Orca)"); elide: Text.ElideRight }
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: A11y.orca.installed ? I18n.tr("Đọc to nội dung trên màn hình · Mod+Alt+S") : I18n.tr("Chưa cài — cài gói orca rồi mở lại menu này")
+                                size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
+                            }
+                        }
+                        StyledSwitch {
+                            enabled: A11y.orca.installed
+                            checked: A11y.orca.running
+                            onToggled: A11y.setOrca(checked)
                         }
                     }
                 }

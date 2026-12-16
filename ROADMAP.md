@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.120` Bật/tắt Orca (screen reader) + chỉ báo
 - [ ] `6.121` Chip số unit systemd lỗi (system + user)
 - [ ] `6.122` In cwd của cửa sổ đang focus (mở terminal tại đây)
 - [ ] `6.123` Sửa nội dung + gắn thẻ mục clipboard

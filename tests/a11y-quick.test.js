@@ -24,3 +24,25 @@ test("summary: what is on, in order", () => {
     assert.deepEqual(A.active({ reduceMotion: true, highContrast: false, largeText: true }), ["motion", "large"]);
     assert.deepEqual(A.active({}), []);
 });
+
+// 6.120: the Orca screen reader
+test("parseOrca: running / the gsettings key / installed; broken output → all off", () => {
+    assert.deepEqual(A.parseOrca("on true yes\n"), { running: true, wanted: true, installed: true });
+    assert.deepEqual(A.parseOrca("off false yes"), { running: false, wanted: false, installed: true });
+    assert.deepEqual(A.parseOrca("off true no"), { running: false, wanted: true, installed: false });
+    assert.deepEqual(A.parseOrca(""), { running: false, wanted: false, installed: false });
+    assert.deepEqual(A.parseOrca("garbage"), { running: false, wanted: false, installed: false });
+});
+test("orcaArgv: on sets the key then runs orca --replace; off clears it and quits orca", () => {
+    const on = A.orcaArgv(true), off = A.orcaArgv(false);
+    assert.equal(on[0], "sh");
+    assert.match(on[2], /screen-reader-enabled true/);
+    assert.match(on[2], /exec orca --replace/);
+    assert.match(off[2], /screen-reader-enabled false/);
+    assert.match(off[2], /orca --quit/);
+    assert.doesNotMatch(off[2], /pkill -f/);
+});
+test("active: orca counts as on", () => {
+    assert.deepEqual(A.active({ orca: true }), ["orca"]);
+    assert.deepEqual(A.active({ largeText: true, orca: true }), ["large", "orca"]);
+});

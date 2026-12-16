@@ -175,6 +175,7 @@ hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/h
 | Mod+Ctrl+R | 重新加载外壳（QML；更新后请完全重启） |
 | Mod+/ | 快捷键表 |
 | Mod+Alt+L | 锁屏 |
+| Mod+Alt+S | 开关 Orca 屏幕阅读器 |
 | Print / Ctrl+Print / Alt+Print | 截取区域 / 整个屏幕 / 窗口 |
 | Mod+Shift+R / Mod+Alt+R | 录屏（开始/停止）/ 录制一个区域 |
 | Mod+Shift+Alt+R | 保存刚才的片段（持续录制，设置 → 通用） |
