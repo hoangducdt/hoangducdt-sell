@@ -29,3 +29,30 @@ test("outputs: broken / empty input → none", () => {
 test("setArgv: pactl set-sink-port", () => {
     assert.deepEqual(P.setArgv("s", "p"), ["pactl", "set-sink-port", "s", "p"]);
 });
+
+// 6.55.1: per-app output — `pactl -f json list sinks` + `list sink-inputs`, matched to the Pipewire node by object.id.
+const SINKS = JSON.stringify([
+    { index: 52, name: "spdif", description: "Digital (S/PDIF)" },
+    { index: 60, name: "hdmi", description: "HDMI" }
+]);
+const INPUTS = JSON.stringify([
+    { index: 1816, sink: 52, properties: { "object.id": "92", "application.name": "mpv" } },
+    { index: 1900, sink: 60, properties: { "object.id": "97" } }
+]);
+
+test("routes: Pipewire node id → sink-input index + current sink name", () => {
+    const r = P.routes(SINKS, INPUTS);
+    assert.deepEqual(r["92"], { input: 1816, sink: "spdif" });
+    assert.deepEqual(r["97"], { input: 1900, sink: "hdmi" });
+    assert.deepEqual(P.routes("", "x"), {});
+});
+
+test("sinks: name + label, only when there is a choice (2+)", () => {
+    assert.deepEqual(P.sinks(SINKS), [{ name: "spdif", label: "Digital (S/PDIF)" }, { name: "hdmi", label: "HDMI" }]);
+    assert.deepEqual(P.sinks(JSON.stringify([{ index: 1, name: "a" }])), []);
+    assert.deepEqual(P.sinks("bad"), []);
+});
+
+test("moveArgv: pactl move-sink-input", () => {
+    assert.deepEqual(P.moveArgv(1816, "hdmi"), ["pactl", "move-sink-input", "1816", "hdmi"]);
+});

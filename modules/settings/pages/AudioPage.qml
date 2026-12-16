@@ -108,9 +108,27 @@ ColumnLayout {
         id: portsRead
         running: true
         command: Proc.run(AP.listArgv())   // (always starts: no pactl still ends the streams)
-        stdout: StdioCollector { onStreamFinished: page.ports = AP.outputs(text) }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                page.ports = AP.outputs(text);
+                page.appSinks = AP.sinks(text);
+                page.sinksJson = text;
+                inputsRead.running = true;
+            }
+        }
     }
     Process { id: portSet; onExited: portsRead.running = true }
+    // 6.55.1: which output each app plays on (pactl sink-input ↔ Pipewire node by object.id)
+    property var appSinks: []
+    property string sinksJson: ""
+    property var routes: ({})
+    onStreamsChanged: if (!portsRead.running) portsRead.running = true
+    Process {
+        id: inputsRead
+        command: Proc.run(AP.inputsArgv())   // (always starts)
+        stdout: StdioCollector { onStreamFinished: page.routes = AP.routes(page.sinksJson, text) }
+    }
+    Process { id: appMove; onExited: portsRead.running = true }
     Repeater {
         model: page.ports
         SettingRow {
@@ -188,8 +206,14 @@ ColumnLayout {
     StyledText { visible: page.streams.length === 0; text: I18n.tr("Không có ứng dụng nào đang phát âm thanh"); color: Theme.colors.m3onSurfaceVariant }
     Repeater {
         model: page.streams
-        SettingRow {
-            required property var modelData
+        ColumnLayout {
+          id: appItem
+          required property var modelData
+          readonly property var route: page.routes[String(modelData.id)] ?? null
+          Layout.fillWidth: true
+          spacing: 0
+          SettingRow {
+            readonly property var modelData: appItem.modelData
             readonly property var app: Audio.streamApp(modelData)
             icon: "graphic_eq"
             image: app.image
@@ -197,6 +221,24 @@ ColumnLayout {
             description: app.media
             ValueSlider { from: 0; to: 100; suffix: "%"; value: (modelData.audio?.volume ?? 0) * 100; onMoved: v => { if (modelData.audio) modelData.audio.volume = v / 100; } }
             IconButton { icon: modelData.audio?.muted ? "volume_off" : "volume_up"; padding: 4; onClicked: modelData.audio.muted = !modelData.audio.muted }
+          }
+          SettingRow {
+            visible: appItem.route !== null && page.appSinks.length > 0
+            icon: "speaker_group"
+            title: I18n.tr("Phát ra")
+            Repeater {
+                model: page.appSinks
+                Chip {
+                    required property var modelData
+                    text: modelData.label
+                    icon: appItem.route && modelData.name === appItem.route.sink ? "check" : ""
+                    onClicked: if (!appMove.running && appItem.route && modelData.name !== appItem.route.sink) {
+                        appMove.command = AP.moveArgv(appItem.route.input, modelData.name);
+                        appMove.running = true;
+                    }
+                }
+            }
+          }
         }
     }
 }

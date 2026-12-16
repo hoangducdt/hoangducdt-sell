@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.55.1` Đầu ra âm thanh riêng từng ứng dụng
 - [ ] `6.56` Hook sự kiện shell chạy lệnh (khởi động, đổi hình nền, khoá, pin, Wi-Fi…) kèm biến môi trường
 - [ ] `6.57` Hành động chuột/cuộn/sự kiện cấu hình cho mọi module (bấm trái/phải/giữa, cuộn, khi cập nhật)
 - [ ] `6.58` Đổi tên workspace từ bar
