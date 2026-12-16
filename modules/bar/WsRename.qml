@@ -6,23 +6,39 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../lib/wsname.js" as W
+import "../../lib/wsops.js" as O
 
-// 6.58: rename the active workspace of a screen — a right click on the bar's workspaces opens it
-// (ShellState.showWsRename). Enter: named through niri (lib/wsname.js); empty = name removed.
+// 6.58: the menu of the workspace right-clicked on the bar (ShellState.showWsRename): its name (Enter:
+// named through niri, lib/wsname.js; empty = name removed) and, 6.60.1, close its windows or kill their
+// processes (lib/wsops.js; kill asks for a second click).
 PanelWindow {
     id: win
 
     readonly property bool open: ShellState.openPanel === "wsrename"
-    readonly property var ws: Niri.workspacesFor(ShellState.panelScreen).find(w => w.is_active) ?? null
+    readonly property var ws: Niri.workspaces.find(w => w.id === ShellState.wsMenuId)
+                              ?? Niri.workspacesFor(ShellState.panelScreen).find(w => w.is_active) ?? null
+    readonly property var wins: ws ? Niri.windowsOn(ws.id) : []
+    property bool killArmed: false
     readonly property string problem: ws ? W.check(Niri.workspaces, ws.id, field.text) : ""
 
     function close(): void { if (open) ShellState.close(); }
     function apply(): void {
         if (!ws || problem) return;
-        Quickshell.execDetached(W.argv(ws.output, field.text));
+        if (field.text !== (ws.name ?? "")) Quickshell.execDetached(W.argv(ws.output, ws.idx, field.text));
         close();
     }
-    onOpenChanged: if (open) { field.text = ws?.name ?? ""; focusLater.restart(); }
+    function closeAll(): void {
+        const a = O.closeArgv(wins);
+        if (a) Quickshell.execDetached(a);
+        close();
+    }
+    function kill(): void {
+        if (!killArmed) { killArmed = true; return; }
+        const a = O.killArgv(wins, 0);   // (the shell has no window of its own)
+        if (a) Quickshell.execDetached(a);
+        close();
+    }
+    onOpenChanged: if (open) { field.text = ws?.name ?? ""; killArmed = false; focusLater.restart(); }
     Timer { id: focusLater; interval: 100; onTriggered: { field.field.forceActiveFocus(); field.field.selectAll(); } }
 
     visible: open || card.shown
@@ -55,7 +71,7 @@ PanelWindow {
 
             StyledText {
                 Layout.fillWidth: true
-                text: I18n.tr("Đổi tên workspace ") + (win.ws?.idx ?? "")
+                text: I18n.tr("Workspace %1").arg(win.ws?.idx ?? "")
                 font.weight: Font.Bold
             }
             InputPill {
@@ -65,6 +81,21 @@ PanelWindow {
                 placeholder: I18n.tr("Tên · để trống = bỏ tên")
                 error: win.problem !== ""
                 onAccepted: win.apply()
+            }
+            MenuRow {
+                visible: win.wins.length > 0
+                Layout.fillWidth: true
+                icon: "close"
+                label: I18n.tr("Đóng cửa sổ (%1)").arg(win.wins.length)
+                onActivated: win.closeAll()
+            }
+            MenuRow {
+                visible: win.wins.length > 0
+                Layout.fillWidth: true
+                icon: "dangerous"
+                danger: true
+                label: win.killArmed ? I18n.tr("Bấm lần nữa để buộc tắt") : I18n.tr("Buộc tắt (kill)")
+                onActivated: win.kill()
             }
             StyledText {
                 visible: win.problem !== ""

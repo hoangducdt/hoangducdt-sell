@@ -19,7 +19,7 @@ test("check: another workspace already has that name (niri names are unique, any
     assert.equal(W.check(all, 2, "5"), "number");      // a bare number reads as an index in niri's references
 });
 
-test("argv: focus that screen, then name / unname its focused workspace", () => {
-    assert.deepEqual(W.argv("DP-1", "web"), ["sh", "-c", 'niri msg action focus-monitor "$1" && niri msg action set-workspace-name -- "$2"', "sh", "DP-1", "web"]);
-    assert.deepEqual(W.argv("DP-1", ""), ["sh", "-c", 'niri msg action focus-monitor "$1" && niri msg action unset-workspace-name', "sh", "DP-1"]);
+test("argv: focus that screen, then name / unname its workspace at idx", () => {
+    assert.deepEqual(W.argv("DP-1", 3, "web"), ["sh", "-c", 'niri msg action focus-monitor "$1" && niri msg action set-workspace-name --workspace "$2" -- "$3"', "sh", "DP-1", "3", "web"]);
+    assert.deepEqual(W.argv("DP-1", 3, ""), ["sh", "-c", 'niri msg action focus-monitor "$1" && niri msg action unset-workspace-name "$2"', "sh", "DP-1", "3"]);
 });

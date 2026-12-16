@@ -128,9 +128,12 @@ Singleton {
         panelScreen = screenName;
         openPanel = "castmenu";
     }
-    // 6.58: rename the active workspace of a screen (modules/bar/WsRename.qml; shares castX)
-    function showWsRename(x: real, screenName: string): void {
+    // 6.58 / 6.60.1: the menu of a workspace on the bar — rename, close / kill its windows
+    // (modules/bar/WsRename.qml; shares castX). id: the niri workspace id right-clicked
+    property int wsMenuId: -1
+    function showWsRename(x: real, screenName: string, id: int): void {
         castX = x;
+        wsMenuId = id;
         panelScreen = screenName;
         openPanel = "wsrename";
     }
