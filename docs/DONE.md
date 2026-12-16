@@ -108,6 +108,7 @@
 - [x] `6.47` Bar tự ẩn thông minh theo cửa sổ che (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.47-smart-bar-autohide.md`
 - [x] `6.48` Lịch/task trong launcher: xem sự kiện, tìm theo tên, đánh dấu task xong (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.48-launcher-agenda.md`
 - [x] `6.49` Launcher: thư mục hay dùng, ổ gắn (`down` → Downloads) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.49-launcher-places.md`
+- [x] `6.50` OSD thêm: touchpad, power profile, DND, workspace, idle inhibit, airplane (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.50-osd-toggles.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 

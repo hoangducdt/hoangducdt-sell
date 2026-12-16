@@ -5,6 +5,7 @@ import qs.theme
 import qs.services
 import qs.components
 import ".."
+import "../../../lib/osd.js" as O
 
 ColumnLayout {
     id: page
@@ -166,6 +167,22 @@ ColumnLayout {
             SettingRow {
                 icon: "mic_off"; title: I18n.tr("Tắt / bật micro")
                 CfgSwitch { key: "osd.mic"; def: true }
+            }
+            // 6.50: toggles (lib/osd.js toggleInfo)
+            Repeater {
+                model: [{ k: "touchpad", icon: "touchpad_mouse", t: I18n.tr("Bật / tắt touchpad") }, { k: "power", icon: "speed", t: I18n.tr("Đổi chế độ nguồn") },
+                        { k: "dnd", icon: "do_not_disturb_on", t: I18n.tr("Không làm phiền") }, { k: "caffeine", icon: "coffee", t: I18n.tr("Giữ màn hình sáng") },
+                        { k: "airplane", icon: "airplanemode_active", t: I18n.tr("Chế độ máy bay") }, { k: "workspace", icon: "view_carousel", t: I18n.tr("Chuyển workspace") }]
+                SettingRow {
+                    id: tgRow
+                    required property var modelData
+                    icon: modelData.icon; title: modelData.t
+                    StyledSwitch {
+                        readonly property var cur: O.toggles(Config.get("osd.toggles", ({})))
+                        checked: cur[tgRow.modelData.k]
+                        onToggled: { const c = Object.assign({}, cur); c[tgRow.modelData.k] = checked; Config.set("osd.toggles", c); }
+                    }
+                }
             }
         }
         ColumnLayout {

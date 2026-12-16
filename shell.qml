@@ -160,6 +160,11 @@ ShellRoot {
         function togglePause(): void { Clipboard.setPaused(!Clipboard.paused); }
     }
 
+    // 6.50: XF86TouchpadToggle → touchpad off / on (sell-input.kdl, niri reloads it; the OSD shows it)
+    IpcHandler {
+        target: "touchpad"
+        function toggle(): void { NiriConf.set("input.touchpad.off", (NiriConf.inputCfg?.touchpad?.off ?? false) !== true); }
+    }
     IpcHandler {
         target: "brightness"
         // Applies to every external monitor (DDC/CI).

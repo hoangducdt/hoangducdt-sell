@@ -248,3 +248,8 @@ test("shellBinds: the pause key of the recorder is Mod+Ctrl+Alt+R", () => {
     const sell = fs.readFileSync(path.join(__dirname, "../niri/sell.kdl"), "utf8");
     assert.match(sell, /Mod\+Ctrl\+Alt\+R \{ spawn "qs" "-c" "hoangducdt" "ipc" "call" "record" "togglePause"; \}/);
 });
+
+test("6.50: touchpad.off → `off` in the touchpad block (the touchpad toggle)", () => {
+    assert.ok(/touchpad \{\s*\n\s*off\n/.test(N.inputKdl({ touchpad: { off: true } })));
+    assert.ok(!/\boff\b/.test(N.inputKdl({ touchpad: { off: false, tap: true } })));
+});
