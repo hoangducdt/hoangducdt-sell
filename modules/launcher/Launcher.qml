@@ -19,6 +19,7 @@ import "../../lib/kdl.js" as Kdl
 import "../../lib/settingsindex.js" as SI
 import "../../lib/proc.js" as Proc
 import "../../lib/agenda.js" as Ag
+import "../../lib/clipkind.js" as Ck
 import "../../lib/todos.js" as Td
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
@@ -248,13 +249,14 @@ DrawerWindow {
             // private mode (6.4): say so first, Enter resumes
             const paused = Clipboard.paused ? [{ title: I18n.tr("Đang tạm dừng ghi lịch sử"), subtitle: I18n.tr("Enter để tiếp tục ghi"), icon: "content_paste_off", run: () => Clipboard.setPaused(false) }] : [];
             // pinned texts first (5.57; Ctrl+P pins / unpins, Delete removes)
-            const pinned = Fz.rank(term, Clipboard.pins, p => [p.text], () => 0, true).map(p => ({
+            const pinned = Fz.rank(term, Clipboard.pins, p => [p.text], () => 0, true).map(p => clipRow(Ck.classify(p.text), true, {
                 title: p.text, subtitle: I18n.tr("Đã ghim · Ctrl+P bỏ ghim"), icon: "push_pin", pin: p, run: () => Clipboard.copyText(p.text) }));
             return paused.concat(pinned).concat(Fz.rank(term, Clipboard.entries, e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
-                return {
+                const row = {
                     title: e.isImage ? I18n.tr("Ảnh") : e.preview, subtitle: e.isImage ? e.preview : I18n.tr("Ctrl+P ghim"), icon: "content_paste",
                     image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, run: () => Clipboard.copy(e)
                 };
+                return e.isImage ? row : clipRow(Ck.classify(e.preview), Ck.whole(e.preview), row);
             }));
         }
         // Apps: browsing views when the search is empty
@@ -289,6 +291,21 @@ DrawerWindow {
 
     function close(): void {
         ShellState.close();
+    }
+    // 6.51: a clipboard row by kind (lib/clipkind.js) — icon, swatch, what Ctrl+Enter / Ctrl+Q do
+    function clipRow(c: var, whole: bool, row: var): var {
+        const act = whole ? Ck.action(c) : null;
+        const name = Ck.NAMES[c.kind] ? I18n.tr(Ck.NAMES[c.kind]) + (c.kind === "code" ? " " + c.lang + " · " + c.lines + I18n.tr(" dòng") : c.kind === "url" ? " · " + c.host : "") : "";
+        return Object.assign({}, row, {
+            icon: row.pin ? row.icon : (Ck.ICONS[c.kind] ?? row.icon),
+            swatch: c.kind === "color" ? c.value : "",
+            alt: act, qr: whole && c.kind === "url" ? c.value : "",
+            subtitle: [name, row.subtitle, act ? "Ctrl+Enter: " + I18n.tr(act.label) : "", whole && c.kind === "url" ? I18n.tr("Ctrl+Q: mã QR") : ""].filter(x => x).join("  ·  ")
+        });
+    }
+    function clipAlt(r: var): void {
+        if (r.alt.copy) Clipboard.copyText(r.alt.copy);
+        else if (r.alt.argv) Quickshell.execDetached(r.alt.argv);
     }
     property bool closeAllArmed: false   // the "close every filtered window" row asks for a second Enter
     // a key of "#" mode → lib/launcher.js windowKey (Delete closes only with the cursor at the end)
@@ -420,6 +437,18 @@ DrawerWindow {
                         const f = win.results[win.sel].folder;   // recent / found file: open its folder
                         win.close();
                         RecentFiles.openFolder(f);
+                        e.accepted = true;
+                    }
+                    else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && ctrl && win.results[win.sel]?.alt) {
+                        const r = win.results[win.sel];   // 6.51: the clipboard entry's action by kind
+                        win.close();
+                        win.clipAlt(r);
+                        e.accepted = true;
+                    }
+                    else if (e.key === Qt.Key_Q && ctrl && win.results[win.sel]?.qr) {
+                        const q = win.results[win.sel].qr;
+                        win.close();
+                        Quickshell.execDetached(Ck.qrArgv(q, Paths.cacheDir + "/clip-qr.png"));
                         e.accepted = true;
                     }
                     else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && ctrl && win.results[win.sel]?.runNew) {

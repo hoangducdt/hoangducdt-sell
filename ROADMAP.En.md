@@ -34,7 +34,7 @@
 
 ## 4. New features
 
-- [ ] `6.51` Type-aware preview (link, color, syntax-highlighted code, file) + pattern actions (URL → QR, phone number → send)
+- [ ] `6.51.1` Clipboard: code preview with syntax highlighting (decode the selected entry)
 - [ ] `6.52` Quick Settings: toggle tiles, reorderable, add tiles (rotation lock, location, remote desktop)
 - [ ] `6.53` GUI niri keybinding editor with conflict detection
 - [ ] `6.54` On-screen keyboard (OSK) in session, toggle chip

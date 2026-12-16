@@ -109,6 +109,7 @@
 - [x] `6.48` Calendar/tasks in the launcher: view events, search by name, mark tasks done (2026-12-16; code + tests; run for real in nested niri) → `docs/6.48-launcher-agenda.En.md`
 - [x] `6.49` Launcher: frequent folders, mounted drives (`down` → Downloads) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.49-launcher-places.En.md`
 - [x] `6.50` More OSDs: touchpad, power profile, DND, workspace, idle inhibit, airplane (2026-12-16; code + tests; run for real in nested niri) → `docs/6.50-osd-toggles.En.md`
+- [x] `6.51` Type-aware preview (link, color, syntax-highlighted code, file) + pattern actions (URL → QR, phone number → send) (2026-12-16; code + tests; run for real in nested niri; syntax highlighting → 6.51.1) → `docs/6.51-clipboard-kinds.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 
