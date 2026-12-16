@@ -149,6 +149,7 @@
 - [x] `6.73.1` Label, sticker and button widgets (buttons run commands), new “Decor & shortcuts” group (2026-12-16; code + tests; nested niri) → `docs/6.73.1-label-sticker-button.En.md`
 - [x] `6.73.2` Quote (daily / hourly rotation, custom list) and uptime (elapsed time, boot time) widgets(2026-12-16; code + tests; nested niri) → `docs/6.73.2-quote-uptime.En.md`
 - [x] `6.73.3` RSS / Atom news widget (click to open links, fetches every 30 minutes while active) (2026-12-16; code + tests; nested niri with a live feed) → `docs/6.73.3-rss-widget.En.md`
+- [x] `6.73.4` Air quality widget (US / European AQI, PM2.5 / PM10, based on the city selected for weather) (2026-12-16, code + tests, nested niri with live data) → `docs/6.73.4-aqi-widget.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

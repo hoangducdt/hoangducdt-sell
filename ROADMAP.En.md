@@ -34,7 +34,7 @@
 
 ## 4. New features
 
-- [ ] `6.73` New desktop widgets: label, button, sticker, quote, uptime, RSS, air quality (AQI), map → `docs/6.73-desk-widgets-more.En.md` (completed `6.73.1`–`6.73.3`)
+- [ ] `6.73` New desktop widgets: label, button, sticker, quote, uptime, RSS, air quality (AQI), map → `docs/6.73-desk-widgets-more.En.md` (completed `6.73.1`–`6.73.4`)
 - [ ] `6.74` Pin folders/files + custom command shortcut buttons on the dashboard
 - [ ] `6.75` Weather: multiple cities, weather alerts, UV, multi-day forecast
 - [ ] `6.76` Global undo for deleting widgets/presets/clipboard/autostart/todo
