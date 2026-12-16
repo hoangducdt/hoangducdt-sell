@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.128` Màn khoá: khoảng ân hạn (grace) không cần mật khẩu ngay sau khi khoá
 - [ ] `6.129` Folder View / biểu tượng trên màn hình nền (kéo thả tệp/app/liên kết)
 - [ ] `6.130` Cheatsheet có mục tự thêm (section/row tuỳ ý)
 - [ ] `6.131` Chia sẻ tệp LAN (tương thích LocalSend)
@@ -44,6 +43,7 @@
 - [ ] `6.135` Crosshair overlay (chấm/chữ thập, nhập mã Valorant)
 - [ ] `6.136` Xem trước cửa sổ (thumbnail) khi rê icon dock/taskbar/switcher
 - [ ] `6.139` Chip thống kê dùng AI trên bar: giới hạn theo giờ / tuần / model, mỗi loại Claude Code · Codex · Antigravity một chip riêng, chỉ hiện tuỳ chọn khi đã cài
+- [ ] `6.140` `LOW` Test `fps-layer` "no 32-bit this time" chập chờn: hỏng 1 lần khi chạy cả bộ lúc máy bận, chạy riêng 15 lần không tái hiện
 
 ## 5. Tối ưu & Kiểm định trước Release
 

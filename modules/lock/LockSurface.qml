@@ -21,6 +21,22 @@ Item {
     id: root
 
     required property var ctl
+    // 6.128: in the grace after an idle lock, a click or a real pointer move unlocks (lib/lock.js graceMoved:
+    // not the pointer just being where it was when the lock came up)
+    property var graceFrom: null
+    HoverHandler {
+        enabled: !root.preview && root.interactive && root.ctl.graceLeft > 0
+        onPointChanged: {
+            const p = { x: point.position.x, y: point.position.y };
+            if (!root.graceFrom) root.graceFrom = p;
+            else if (LK.graceMoved(root.graceFrom, p)) root.ctl.graceInput();
+        }
+        onEnabledChanged: root.graceFrom = null
+    }
+    TapHandler {
+        enabled: !root.preview && root.interactive && root.ctl.graceLeft > 0
+        onTapped: root.ctl.graceInput()
+    }
     property bool preview: false
     property bool interactive: true          // false: a picture (Settings' layout editor)
     property bool shown: true                // false: its window is hidden (the preview, closed)
@@ -279,7 +295,7 @@ Item {
                     }
                     TextInput {
                         id: pw
-                        Keys.onPressed: e => EmacsKeys.handle(pw, e, [], true)   // 6.106
+                        Keys.onPressed: e => { if (!root.preview && root.ctl.graceInput?.()) { e.accepted = true; return; } EmacsKeys.handle(pw, e, [], true); }   // 6.106; 6.128: grace
                         anchors.fill: parent
                         anchors.leftMargin: 20
                         anchors.rightMargin: 56
@@ -329,7 +345,8 @@ Item {
                     visible: text !== ""
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    text: root.ctl.message || (Locks.caps ? I18n.tr("Caps Lock đang bật") : "")
+                    text: root.ctl.message || (!root.preview && root.ctl.graceLeft > 0 ? I18n.tr("Nhấn phím hoặc chạm để mở, không cần mật khẩu (%1 s)").arg(root.ctl.graceLeft)
+                                               : Locks.caps ? I18n.tr("Caps Lock đang bật") : "")
                     color: root.ctl.messageIsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                     size: "small"
                 }

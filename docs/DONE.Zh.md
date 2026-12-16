@@ -236,6 +236,7 @@
 - [x] `6.125` 状态栏音乐模块逐行显示歌词（`bar.media.lyrics`）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.125-bar-lyrics.Zh.md`
 - [x] `6.126` 在启动器中搜索 fish / bash / zsh 命令历史（`/hist`，按 Enter 复制）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.126-shell-history.Zh.md`
 - [x] `6.127` 所有应用的区域与格式（设置 → 通用，`~/.config/environment.d/60-sell-locale.conf`，无需管理员权限）（2026-12-17，代码和测试，嵌套 niri，重新登录后是否生效**未验证**） → `docs/6.127-locale.Zh.md`
+- [x] `6.128` 锁屏：因空闲自动锁定后的宽限期（`idle.lockGrace`，按键、点击或移动鼠标即可解锁，手动锁定、睡眠前或唤醒后始终需要密码）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.128-lock-grace.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

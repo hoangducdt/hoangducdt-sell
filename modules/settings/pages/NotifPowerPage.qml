@@ -5,6 +5,7 @@ import qs.theme
 import qs.services
 import qs.components
 import ".."
+import "../../../lib/lock.js" as LK
 import "../../../lib/osd.js" as O
 
 ColumnLayout {
@@ -334,6 +335,16 @@ ColumnLayout {
             SettingRow {
                 icon: "lock_clock"; title: I18n.tr("Khoá màn hình khi rảnh"); description: I18n.tr("0 = không tự khoá")
                 CfgSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); key: "idle.lockMinutes"; def: 0 }
+            }
+            // 6.128: the grace after a lock that came by itself (lib/lock.js)
+            SettingRow {
+                icon: "hourglass_bottom"; title: I18n.tr("Khoảng ân hạn sau khi tự khoá")
+                description: I18n.tr("Trong vài giây đầu sau khi màn hình tự khoá vì rảnh, nhấn phím, bấm hay di chuột là mở, không cần mật khẩu. Khoá bằng tay, trước khi ngủ hay sau khi thức dậy luôn cần mật khẩu")
+                ChipPicker {
+                    value: Config.get("idle.lockGrace", 0)
+                    options: LK.GRACE_CHOICES.map(n => ({ value: n, label: n === 0 ? I18n.tr("Tắt") : n + " s" }))
+                    onPicked: v => Config.set("idle.lockGrace", v)
+                }
             }
             // own timings on battery (5.79): a laptop only
             SettingRow {

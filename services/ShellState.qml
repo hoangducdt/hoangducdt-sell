@@ -48,7 +48,11 @@ Singleton {
     // 6.89 (lockScreen.screenshot): every screen is shot first (lib/lock.js shotArgv), then it locks —
     // at the latest after 1.5 s (a grim that hangs never keeps the screen unlocked); the lock screen
     // shows the shot of its screen blurred (modules/lock/LockSurface.qml). Removed after unlocking.
-    function lock(): void {
+    // 6.128: why the screen locked — "idle" (by itself: may have a grace, lib/lock.js graceUntil) or ""
+    property string lockReason: ""
+    function lock(): void { if (!locked) lockReason = ""; _lock(); }
+    function lockIdle(): void { if (!locked) lockReason = "idle"; _lock(); }
+    function _lock(): void {
         close();
         if (locked) return;
         if (Config.get("lockScreen.screenshot", false) !== true) { locked = true; return; }

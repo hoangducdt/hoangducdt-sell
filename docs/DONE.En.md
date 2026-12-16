@@ -236,6 +236,7 @@
 - [x] `6.125` Line-by-line lyrics in the bar’s music module (`bar.media.lyrics`) (2026-12-17, code and tests, nested niri) → `docs/6.125-bar-lyrics.En.md`
 - [x] `6.126` Search fish / bash / zsh command history in the launcher (`/hist`, Enter copies) (2026-12-17, code and tests, nested niri) → `docs/6.126-shell-history.En.md`
 - [x] `6.127` Region & formats for all apps (Settings → General, `~/.config/environment.d/60-sell-locale.conf`, no admin rights needed) (2026-12-17, code and tests, nested niri, effect after logging back in **not verified**) → `docs/6.127-locale.En.md`
+- [x] `6.128` Lock screen grace period after automatic locking due to inactivity (`idle.lockGrace`, press a key, click or move the mouse to unlock, password always required for manual locks, before sleep and after waking) (2026-12-17, code and tests, nested niri) → `docs/6.128-lock-grace.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

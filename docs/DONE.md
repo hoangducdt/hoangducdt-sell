@@ -236,6 +236,7 @@
 - [x] `6.125` Lời bài hát từng dòng trên module nhạc của bar (`bar.media.lyrics`) (2026-12-17; mã + test; niri lồng) → `docs/6.125-bar-lyrics.md`
 - [x] `6.126` Tìm lịch sử lệnh fish / bash / zsh trong launcher (`/hist`, Enter chép) (2026-12-17; mã + test; niri lồng) → `docs/6.126-shell-history.md`
 - [x] `6.127` Vùng & định dạng cho mọi ứng dụng (Cài đặt → Chung; `~/.config/environment.d/60-sell-locale.conf`, không cần quyền quản trị) (2026-12-17; mã + test; niri lồng; hiệu lực sau đăng nhập lại **chưa kiểm chứng**) → `docs/6.127-locale.md`
+- [x] `6.128` Màn khoá: khoảng ân hạn sau khi tự khoá vì rảnh (`idle.lockGrace`, phím / bấm / di chuột mở; khoá bằng tay, trước khi ngủ, sau khi thức luôn cần mật khẩu) (2026-12-17; mã + test; niri lồng) → `docs/6.128-lock-grace.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

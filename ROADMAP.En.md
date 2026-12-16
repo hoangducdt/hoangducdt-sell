@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.128` Lock screen: grace period without password right after locking
 - [ ] `6.129` Folder View / desktop icons (drag-and-drop files/apps/links)
 - [ ] `6.130` Cheatsheet with user-added entries (custom sections/rows)
 - [ ] `6.131` LAN file sharing (LocalSend compatible)
@@ -44,6 +43,7 @@
 - [ ] `6.135` Crosshair overlay (dot/cross, Valorant code input)
 - [ ] `6.136` Window preview (thumbnail) on hover over dock/taskbar/switcher icons
 - [ ] `6.139` AI usage chips on the bar: limits per hour / week / model, one chip each for Claude Code · Codex · Antigravity, the option shown only when installed
+- [ ] `6.140` `LOW` Flaky `fps-layer` test "no 32-bit this time": failed once in a full run on a busy machine, 15 runs alone did not reproduce it
 
 ## 5. Optimization & pre-release verification
 
