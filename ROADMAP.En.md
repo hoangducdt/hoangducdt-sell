@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.78` Mount/unmount network & cloud drives (SMB/SFTP/WebDAV/rclone) in the system panel
 - [ ] `6.79` Mono audio (downmix stereo → mono)
 - [ ] `6.80` Dictionary / word definitions (`define`)
 - [ ] `6.81` `/kill` by name or port + `/port`: who is listening on which port

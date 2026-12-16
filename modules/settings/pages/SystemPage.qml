@@ -21,7 +21,7 @@ ColumnLayout {
     readonly property var addMatches: addQuery.trim() ? Apps.query(addQuery).slice(0, 6) : []
 
     spacing: Theme.spacing.small
-    Component.onCompleted: SysTime.refresh()
+    Component.onCompleted: { SysTime.refresh(); NetDrives.listRemotes(); }
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
@@ -433,6 +433,46 @@ ColumnLayout {
                     icon: "apps"; title: modelData.name; description: modelData.id
                     // into niri's autostart (the session runs it; same place as the other startup apps)
                     Chip { text: I18n.tr("Thêm"); icon: "add"; onClicked: { const c = L.shellJoin(modelData.command ?? []) || modelData.id; NiriCfg.edit("autostart", t => NA.add(t, c)); page.addQuery = ""; } }
+                }
+            }
+
+            // 6.78: network / cloud drives (mounted from the system panel)
+            SectionTitle { text: "Ổ mạng & đám mây" }
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr("smb://, sftp://, ftp://, dav(s):// gắn qua gio (mật khẩu lấy từ keyring: mở một lần trong trình quản lý tệp để lưu); remote của rclone gắn vào ~/Cloud/<tên>. Gắn / ngắt trong bảng hệ thống.")
+            }
+            Repeater {
+                model: NetDrives.list
+                SettingRow {
+                    required property var modelData
+                    icon: modelData.url.indexOf("rclone:") === 0 ? "cloud" : "lan"
+                    title: modelData.name
+                    description: modelData.url
+                    IconButton {
+                        icon: "delete"; padding: 4
+                        onClicked: {
+                            const d = modelData, i = NetDrives.list.findIndex(x => x.url === d.url);
+                            NetDrives.remove(d.url);
+                            Undo.push(I18n.tr("Đã xoá ổ %1").arg(d.name), () => Config.set("netdrives", Un.putBack(NetDrives.list, d, i, x => x.url)));
+                        }
+                    }
+                }
+            }
+            SettingRow {
+                icon: "add"; title: I18n.tr("Thêm ổ"); description: I18n.tr("Tên (tuỳ chọn) và địa chỉ, vd smb://nas/chung · sftp://tôi@máy/thư-mục · rclone:onedrive:")
+                TextBox { id: ndName; boxWidth: 120; placeholder: I18n.tr("Tên") }
+                TextBox { id: ndUrl; boxWidth: 240; placeholder: "smb://… · rclone:…"; onCommitted: ndAdd.clicked() }
+                Chip { id: ndAdd; text: I18n.tr("Thêm"); icon: "add"; onClicked: { if (NetDrives.add(ndName.text, ndUrl.text)) { ndName.text = ""; ndUrl.text = ""; } } }
+            }
+            Flow {
+                visible: NetDrives.remotes.some(r => !NetDrives.list.some(d => d.url === "rclone:" + r + ":"))
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                StyledText { text: I18n.tr("Remote rclone:"); size: "small"; color: Theme.colors.m3onSurfaceVariant; height: 32 }
+                Repeater {
+                    model: NetDrives.remotes.filter(r => !NetDrives.list.some(d => d.url === "rclone:" + r + ":"))
+                    Chip { required property string modelData; text: modelData; icon: "add"; onClicked: NetDrives.add(modelData, "rclone:" + modelData + ":") }
                 }
             }
 

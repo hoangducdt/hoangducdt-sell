@@ -207,6 +207,13 @@ DrawerWindow {
                     }
                 }
 
+                // 6.78: network / cloud drives
+                NetDriveList {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && NetDrives.list.length > 0
+                    onOpened: win.close()
+                }
+
                 // 6.16: apps keeping the machine awake
                 InhibitorList {
                     Layout.fillWidth: true

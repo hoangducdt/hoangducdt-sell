@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.78` Gắn/ngắt ổ mạng & đám mây (SMB/SFTP/WebDAV/rclone) trong bảng hệ thống
 - [ ] `6.79` Âm thanh mono (gộp stereo → mono)
 - [ ] `6.80` Từ điển / định nghĩa từ (`define`)
 - [ ] `6.81` `/kill` theo tên hoặc cổng + `/port`: ai đang nghe cổng nào

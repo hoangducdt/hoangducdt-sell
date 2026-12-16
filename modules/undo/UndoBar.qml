@@ -40,7 +40,9 @@ PanelWindow {
                 implicitHeight: 34
                 radius: height / 2
                 color: "transparent"
-                StateLayer { color: Theme.colors.m3inversePrimary; onActivated: Undo.undo() }
+                // acts on the press: with Settings open (its layer has the keyboard), Qt cancels the press
+                // on this keyboard-less overlay right after it lands, so `clicked` never came
+                StateLayer { color: Theme.colors.m3inversePrimary; onPressedChanged: if (pressed) Undo.undo() }
                 StyledText { id: ul; anchors.centerIn: parent; text: I18n.tr("Hoàn tác"); font.weight: Font.Bold; color: Theme.colors.m3inversePrimary }
             }
         }
