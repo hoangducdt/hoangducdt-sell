@@ -91,7 +91,9 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 4
-                StyledText { Layout.fillWidth: true; text: I18n.tr(grp.modelData.app); size: "small"; font.weight: Font.Bold; color: Theme.colors.m3primary }
+                // 6.90: a phone's notifications (KDE Connect), grouped by phone
+                MaterialIcon { visible: grp.modelData.phone; icon: "smartphone"; font.pixelSize: 16; color: Theme.colors.m3primary }
+                StyledText { Layout.fillWidth: true; text: grp.modelData.phone ? grp.modelData.app : I18n.tr(grp.modelData.app); size: "small"; font.weight: Font.Bold; color: Theme.colors.m3primary }
                 StyledText { visible: grp.modelData.items.length > 1; text: grp.modelData.items.length; size: "small"; color: Theme.colors.m3onSurfaceVariant }
                 IconButton {
                     visible: grp.modelData.items.length > 1
@@ -101,7 +103,7 @@ ColumnLayout {
                 // mute this app for an hour (a rule: Settings → Notifications → Per app lists it); again = unmute
                 Item {
                     id: mute
-                    readonly property int idx: Notifs.appMuteRule(grp.modelData.app, Notifs.rules)
+                    readonly property int idx: Notifs.appMuteRule(grp.modelData.muteApp, Notifs.rules)
                     readonly property int minsLeft: idx >= 0 ? Notifs.minutesLeft(Notifs.activeRules(Notifs.rules)[idx]) : 0
                     visible: false
                 }
@@ -112,7 +114,7 @@ ColumnLayout {
                 }
                 IconButton {
                     icon: mute.idx >= 0 ? "notifications_paused" : "notifications_off"; tooltip: I18n.tr("Tắt tiếng ứng dụng này 1 giờ"); toggled: mute.idx >= 0; padding: 0
-                    onClicked: Notifs.toggleMuteFor(grp.modelData.app, 60)
+                    onClicked: Notifs.toggleMuteFor(grp.modelData.muteApp, 60)
                 }
                 IconButton { icon: "close"; padding: 0; onClicked: { for (const it of grp.modelData.items) Notifs.removeHistory(it.id); } }
             }

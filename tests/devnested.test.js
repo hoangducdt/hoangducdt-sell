@@ -39,6 +39,24 @@ test("dev-nested --env: NIRI_SOCKET is the nested niri's, never the session's", 
     } finally { fs.rmSync(rt, { recursive: true, force: true }); }
 });
 
+// 2026-12-16: --env left DBUS_SESSION_BUS_ADDRESS as it was — notify-send after eval reached the REAL
+// session's notification daemon; now the nested session's own bus (written by start.sh), or a dead path
+test("dev-nested --env: the session bus is the nested one's, never the session's", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const rt = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rt-"));
+    try {
+        const D = path.join(rt, "d");
+        const env = { ...process.env, XDG_RUNTIME_DIR: rt, DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/real-bus", SELL_NESTED_DIR: D };
+        const run = () => spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), "--env"], { encoding: "utf8", env }).stdout;
+        let out = run();
+        assert.match(out, /export DBUS_SESSION_BUS_ADDRESS=\S*nested-bus-not-running/, out);
+        assert.doesNotMatch(out, /real-bus/);
+        fs.mkdirSync(D, { recursive: true }); fs.writeFileSync(path.join(D, "bus"), "unix:path=/tmp/dbus-nested\n");
+        out = run();
+        assert.match(out, /export DBUS_SESSION_BUS_ADDRESS=unix:path=\/tmp\/dbus-nested/, out);
+    } finally { fs.rmSync(rt, { recursive: true, force: true }); }
+});
+
 // audit 5 R3#15: `eval "$(dev-nested.sh --env)"` twice put the runtime dir inside itself
 // (…/hoangducdt-nested/hoangducdt-nested); R5#5 + R1#7: --stop left the runtime dir (8.6 MB of
 // sockets and logs) and the `display` file — the next start's "wait for display" passed at once.

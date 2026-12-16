@@ -26,13 +26,15 @@ if [ "${1:-}" = --env ]; then
   # NIRI_SOCKET too: left as it was, `niri msg` reached the real session's niri
   sock=""; for f in "$R"/niri.*.sock; do if [ -e "$f" ]; then sock="$f"; break; fi; done
   printf 'export SELL_REPO=%q SELL_NESTED=%q SELL_NESTED_UNIT=%q XDG_RUNTIME_DIR=%q WAYLAND_DISPLAY=%q NIRI_SOCKET=%q\n' "$repo" "$D" "$UNIT" "$R" "$(cat "$D/display" 2>/dev/null)" "${sock:-$R/niri-not-running}"
+  # its own session bus too: left as it was, notify-send / gdbus reached the real session (2026-12-16)
+  printf 'export DBUS_SESSION_BUS_ADDRESS=%q\n' "$(cat "$D/bus" 2>/dev/null || echo "unix:path=$R/nested-bus-not-running")"
   exit 0
 fi
 if [ "${1:-}" = --stop ]; then
   systemctl --user stop "$UNIT" 2>/dev/null || true
   # (its runtime dir — sockets, logs — and the display file a next start waits for: audit 5 R5#5, R1#7)
   # (the FUSE mounts its gvfs / document portal made there stay mounted once their daemons are gone)
-  rm -f -- "$D/display"
+  rm -f -- "$D/display" "$D/bus"
   for m in "$R/gvfs" "$R/doc"; do mountpoint -q "$m" 2>/dev/null && { fusermount3 -uz "$m" 2>/dev/null || fusermount -uz "$m" 2>/dev/null || true; }; done
   rm -rf -- "$R" 2>/dev/null || true
   exit 0
@@ -46,7 +48,7 @@ if [ -z "${SELL_NESTED_SCOPED:-}" ]; then
   SELL_NESTED_SCOPED=1 exec systemd-run --user --scope --quiet --collect --unit="$UNIT" "$0" "$@"
 fi
 
-rm -f -- "$D/display"   # (written again once this niri is up: a waiting caller sees the new one)
+rm -f -- "$D/display" "$D/bus"   # (written again once this niri is up: a waiting caller sees the new one)
 if [ "${1:-}" = --fresh ] || [ ! -d "$D/config" ]; then
   rm -rf -- "${D:?}/config" "${D:?}/state" "${D:?}/cache"
   mkdir -p "$D/config/hoangducdt" "$D/state" "$D/cache/hoangducdt"
@@ -96,6 +98,7 @@ chmod +x "$D/bin/systemd-inhibit" "$D/bin/gdbus"
 cat > "$D/start.sh" <<SH
 #!/bin/sh
 echo "\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" > '$D/display'
+echo "\$DBUS_SESSION_BUS_ADDRESS" > '$D/bus'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
 ${SELL_NESTED_SYSTEM_BUS:+export DBUS_SYSTEM_BUS_ADDRESS='$SELL_NESTED_SYSTEM_BUS'}
 # SELL_NESTED_LOG_RULES (dev/frame-log.sh nested): Qt logging rules for this shell only

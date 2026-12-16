@@ -169,7 +169,8 @@ Singleton {
             n.tracked = true;
             const snap = {
                 id: n.id, appName: root.nameOf(n.appName, n.desktopEntry), appIcon: n.appIcon, image: n.image, desktopEntry: n.desktopEntry,
-                summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now(), progress: Nf.progress(n.hints)
+                summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now(), progress: Nf.progress(n.hints),
+                device: Nf.phoneDevice(n.appName, n.desktopEntry, n.hints)   // 6.90: mirrored from this phone
             };
             // rules (notifications.rules), muted apps, Do not disturb (by hand or automatic): lib/notifs.js decide
             const verdict = Nf.decide({ app: snap.appName, summary: snap.summary, body: snap.body,

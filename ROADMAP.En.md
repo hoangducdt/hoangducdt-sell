@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.90` Mirror phone notifications to the shell (device icon, group by device)
 - [ ] `6.91` Versioned or command-driven automatic config backup/restore
 - [ ] `6.92` Window count chip for a workspace
 - [ ] `6.93` Always-visible sliders on the bar (volume, brightness, mic, keyboard backlight)

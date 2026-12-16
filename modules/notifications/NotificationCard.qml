@@ -16,6 +16,8 @@ StyledRect {
     required property Notification modelData
     readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
     readonly property string appLabel: Notifs.nameOf(modelData.appName, modelData.desktopEntry)
+    // 6.90: a phone's notification (KDE Connect): the phone named, with a phone icon
+    readonly property string device: Nf.phoneDevice(modelData.appName, modelData.desktopEntry, modelData.hints)
     // 6.59: the notification's own picture, large enough → shown in the content, the app's icon on the left
     readonly property string pic: Config.get("notifications.largeImages", true) ? Nf.picture(modelData.image) : ""
     // its real size, read once from the first load (a sourceSize scales small pictures up too)
@@ -149,8 +151,14 @@ StyledRect {
                         font.weight: Font.DemiBold
                         size: "larger"
                     }
+                    MaterialIcon {
+                        visible: root.device !== ""
+                        icon: "smartphone"
+                        font.pixelSize: 14
+                        color: Theme.colors.m3onSurfaceVariant
+                    }
                     StyledText {
-                        text: root.appLabel
+                        text: root.device || root.appLabel
                         size: "small"
                         color: Theme.colors.m3onSurfaceVariant
                     }
