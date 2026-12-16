@@ -18,7 +18,10 @@ StyledRect {
     readonly property string appLabel: Notifs.nameOf(modelData.appName, modelData.desktopEntry)
     // 6.59: the notification's own picture, large enough → shown in the content, the app's icon on the left
     readonly property string pic: Config.get("notifications.largeImages", true) ? Nf.picture(modelData.image) : ""
-    readonly property bool bigPic: pic !== "" && picture.status === Image.Ready && Nf.bigPicture(picture.implicitWidth, picture.implicitHeight)
+    // its real size, read once from the first load (a sourceSize scales small pictures up too)
+    property size picSize: Qt.size(0, 0)
+    onPicChanged: picSize = Qt.size(0, 0)
+    readonly property bool bigPic: pic !== "" && Nf.bigPicture(picSize.width, picSize.height)
     readonly property string iconSrc: bigPic ? Notifs.iconOf("", modelData.appIcon, modelData.desktopEntry)
                                              : Notifs.iconOf(modelData.image, modelData.appIcon, modelData.desktopEntry)
     // a one-time code in the text (5.77): a "Copy code" button
@@ -175,11 +178,15 @@ StyledRect {
                 Image {
                     id: picture
                     Layout.fillWidth: true
-                    Layout.preferredHeight: root.bigPic ? Math.min(160, width * implicitHeight / Math.max(1, implicitWidth)) : 0
+                    Layout.preferredHeight: root.bigPic ? Math.min(160, width * root.picSize.height / Math.max(1, root.picSize.width)) : 0
                     visible: root.bigPic
                     source: root.pic
                     asynchronous: true
                     cache: false
+                    // first load: the real size; then loaded again at most 640 px wide (a 3000 px cover is
+                    // not kept whole — cache off, the first one released)
+                    sourceSize.width: root.picSize.width > 0 ? Math.min(640, root.picSize.width) : -1
+                    onStatusChanged: if (status === Image.Ready && root.picSize.width === 0) root.picSize = Qt.size(implicitWidth, implicitHeight)
                     fillMode: Image.PreserveAspectFit
                     horizontalAlignment: Image.AlignLeft
                 }
