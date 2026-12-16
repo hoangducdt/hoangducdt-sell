@@ -13,7 +13,17 @@ import "../lib/proc.js" as Proc
 Singleton {
     id: root
 
-    readonly property int prio: Config.get("journal.prio", 3)
+    readonly property int prio: prioOnce >= 0 ? prioOnce : Config.get("journal.prio", 3)
+    // 6.121: a level for one look (a failed unit's log down to info), not saved; picking a level or
+    // another source ends it
+    property int prioOnce: -1
+    property string prioFor: ""
+    function setPrio(p: int): void { prioOnce = -1; Config.set("journal.prio", p); }
+    function showUnit(scope: string, unit: string): void {
+        Config.set("journal.scope", scope);
+        prioOnce = 6; prioFor = unit;
+        source = unit; text = ""; range = "boot";
+    }
     readonly property string scope: Config.get("journal.scope", "system")
     readonly property int limit: Config.get("journal.limit", 300)
     property string range: "boot"
@@ -39,7 +49,7 @@ Singleton {
     onPrioChanged: if (loaded) refresh()
     onScopeChanged: if (loaded) refresh()
     onRangeChanged: if (loaded) refresh()
-    onSourceChanged: if (loaded) refresh()
+    onSourceChanged: { if (source !== prioFor) prioOnce = -1; if (loaded) refresh(); }
 
     Process {
         id: reader

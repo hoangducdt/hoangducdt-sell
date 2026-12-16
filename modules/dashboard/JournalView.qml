@@ -42,7 +42,7 @@ ColumnLayout {
                 required property int index
                 selected: Journal.prio === modelData.prio
                 tooltip: I18n.tr("Mức này và mọi mức nặng hơn")
-                onClicked: Config.set("journal.prio", modelData.prio)
+                onClicked: Journal.setPrio(modelData.prio)
             }
         }
         Item { width: Theme.spacing.large; height: 1 }
