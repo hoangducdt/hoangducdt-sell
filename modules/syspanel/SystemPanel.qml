@@ -17,13 +17,15 @@ import "../../lib/qstiles.js" as Qs
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 DrawerWindow {
     id: win
-    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, osk: tile_osk })
+    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, osk: tile_osk, printers: tile_printers })
     // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
     open: ShellState.openPanel === "syspanel"
     property string page: "main" // one of `pages` (sound: the network popup's tab)
-    readonly property var pages: ["main", "notifs", "wifi", "bluetooth", "recordings", "hotspot", "a11y"]
+    readonly property var pages: ["main", "notifs", "wifi", "bluetooth", "recordings", "hotspot", "a11y", "printers"]
+    // 6.68: the print queue is read only while its page or the tiles (the Printers tile's count) show
+    Binding { target: Printers; property: "watching"; value: win.open && (win.page === "printers" || win.page === "main") }
     // the hotspot page reads SSID + password only while it is shown (and forgets them after)
     readonly property bool hotspotPage: open && page === "hotspot"
     onHotspotPageChanged: if (hotspotPage) Hotspot.load(); else Hotspot.forget()
@@ -112,7 +114,7 @@ DrawerWindow {
 
                 // Back header for detail pages
                 RowLayout {
-                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings" || win.page === "hotspot" || win.page === "a11y"
+                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings" || win.page === "hotspot" || win.page === "a11y" || win.page === "printers"
                     IconButton { icon: "arrow_back"; padding: 6; onClicked: win.page = "main" }
                     StyledText { text: I18n.tr("Quay lại"); color: Theme.colors.m3onSurfaceVariant }
                 }
@@ -350,6 +352,20 @@ DrawerWindow {
                             hasDetails: true
                             onToggled: Hotspot.toggle()
                             onDetails: win.page = "hotspot"
+                        }
+                    }
+                    Component {
+                        id: tile_printers
+                        QuickToggle {
+                            avail: Printers.available
+                            icon: "print"
+                            label: I18n.tr("Máy in")
+                            sublabel: Printers.jobs.length ? I18n.tr("%1 lệnh in").arg(Printers.jobs.length)
+                                    : (Printers.printers.find(p => p.isDefault)?.name ?? (Printers.printers.length ? Printers.printers[0].name : I18n.tr("Chưa có máy in")))
+                            checked: Printers.jobs.length > 0
+                            hasDetails: true
+                            onToggled: win.page = "printers"
+                            onDetails: win.page = "printers"
                         }
                     }
                     Component {
@@ -637,6 +653,11 @@ DrawerWindow {
                 NotificationHistory {
                     Layout.fillWidth: true
                     visible: win.page === "notifs"
+                }
+
+                PrintersPage {
+                    Layout.fillWidth: true
+                    visible: win.page === "printers"
                 }
 
                 // Recordings (the screen recorder's folder), newest first: open one, or the folder

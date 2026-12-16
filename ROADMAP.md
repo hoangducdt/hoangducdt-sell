@@ -34,7 +34,7 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.68` Quản lý máy in (CUPS): danh sách, hàng đợi, huỷ lệnh, thêm máy in, chip khi có việc in
+- [ ] `6.68.1` Chip trên bar khi có việc in (sau `6.68`) → `docs/6.68-printers.md`
 - [ ] `6.69` Màn khoá: hiệu ứng ô nhập (đổi màu khi sai/Caps/fail-timeout), animation vào/ra, nhãn động
 - [ ] `6.70` Giới hạn thời gian dùng app theo ngày + overlay chặn
 - [ ] `6.71` Duyệt kho hình nền trực tuyến (Wallhaven, Bing daily, Wikimedia…) + tải
