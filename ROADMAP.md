@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.62` Menu chuột phải tuỳ biến theo module (danh sách lệnh)
 - [ ] `6.63` Bố cục bàn phím theo cửa sổ / theo bàn phím vật lý
 - [ ] `6.64` Treo/tiếp tục tiến trình (SIGSTOP/CONT), renice từ menu ngữ cảnh
 - [ ] `6.65` Snippets / mở rộng văn bản (chép vào clipboard)

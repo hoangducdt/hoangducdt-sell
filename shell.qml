@@ -72,6 +72,7 @@ ShellRoot {
     DockMenu {}
     CastMenu {}
     WsRename {}   // 6.58
+    BarMenu {}    // 6.62
     DesktopMenu {}
     LazyLoader { active: Features.on(Config.get("features", {}), "quickactions"); QuickActions {} }
     LazyLoader { active: Features.on(Config.get("features", {}), "ai"); AiPanel {} }

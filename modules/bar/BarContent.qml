@@ -139,7 +139,7 @@ Item {
                     sourceComponent: root.registry[modelData] ?? (modelData.startsWith("custom-") ? customC : modelData.startsWith("drawer-") ? drawerC : null)
                     onLoaded: if (modelData.startsWith("custom-") || modelData.startsWith("drawer-")) item.modId = modelData
                     visible: want
-                    BarActionArea { mod: parent.modelData }   // 6.57: the user's own click / scroll actions
+                    BarActionArea { mod: parent.modelData; screenName: root.screenName }   // 6.57: the user's own click / scroll actions
                 }
             }
         }
@@ -261,7 +261,7 @@ Item {
                     sourceComponent: root.registry[modelData] ?? (modelData.startsWith("custom-") ? customC : null)
                     onLoaded: if (modelData.startsWith("custom-")) item.modId = modelData
                     visible: want
-                    BarActionArea { mod: parent.modelData }   // 6.57: the user's own click / scroll actions
+                    BarActionArea { mod: parent.modelData; screenName: root.screenName }   // 6.57: the user's own click / scroll actions
                 }
             }
         }

@@ -38,3 +38,33 @@ test("set: one slot changed, blank removes it, an emptied module dropped", () =>
     A.set(src, "clock", "right", "b");
     assert.deepEqual(src, { clock: { left: "a" } }, "input left untouched");
 });
+
+// 6.62: a right-click menu of the user's own commands (bar.actions.<module>.menu = [{ label, cmd }])
+test("menu: entries with a command kept (label defaults to the command), at most 20; right click opens it", () => {
+    const m = { clock: { menu: [{ label: "Lịch", cmd: "gnome-calendar" }, { cmd: "  " }, { label: "x" }, { cmd: "date | wl-copy" }, "bad", null] } };
+    assert.deepEqual(A.of(m, "clock").menu, [{ label: "Lịch", cmd: "gnome-calendar" }, { label: "date | wl-copy", cmd: "date | wl-copy" }]);
+    assert.equal(A.of({ c: { menu: [] } }, "c").menu, undefined);
+    assert.equal(A.of({ c: { menu: "x" } }, "c").menu, undefined);
+    const many = { c: { menu: Array.from({ length: 30 }, (_, i) => ({ cmd: "c" + i })) } };
+    assert.equal(A.of(many, "c").menu.length, 20);
+    const s = A.of(m, "clock");
+    assert.equal(A.buttons(s), 2);
+    assert.equal(A.opensMenu(s, 2), true);
+    assert.equal(A.opensMenu(s, 1), false);
+    // a right-click command wins over the menu
+    assert.equal(A.opensMenu(A.of({ c: { right: "foot", menu: [{ cmd: "a" }] } }, "c"), 2), false);
+    assert.deepEqual(A.menuArgv({ label: "a", cmd: "foot -e htop" }), ["sh", "-c", "foot -e htop"]);
+    assert.equal(A.menuArgv({ label: "a", cmd: " " }), null);
+});
+
+test("setMenu: writes / clears a module's menu, other slots and modules kept", () => {
+    const all0 = { clock: { left: "foot" }, tray: { menu: [{ label: "a", cmd: "a" }] } };
+    const a = A.setMenu(all0, "clock", [{ label: "", cmd: "htop" }, { label: "n", cmd: "" }]);
+    assert.deepEqual(a.clock, { left: "foot", menu: [{ label: "htop", cmd: "htop" }] });
+    assert.deepEqual(a.tray, all0.tray);
+    assert.deepEqual(all0.clock, { left: "foot" });                // not changed in place
+    assert.deepEqual(A.setMenu(a, "tray", []).tray, undefined);    // nothing left: the module's entry goes
+    assert.deepEqual(A.setMenu(a, "clock", []).clock, { left: "foot" });
+    // set() keeps the menu too
+    assert.deepEqual(A.set(a, "clock", "left", "").clock, { menu: [{ label: "htop", cmd: "htop" }] });
+});

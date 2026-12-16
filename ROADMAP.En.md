@@ -34,7 +34,6 @@
 
 ## 4. New features
 
-- [ ] `6.62` Custom right-click menu per module (command list)
 - [ ] `6.63` Keyboard layout per window / per physical keyboard
 - [ ] `6.64` Suspend/resume processes (SIGSTOP/CONT), renice from the context menu
 - [ ] `6.65` Snippets / text expansion (copied to clipboard)

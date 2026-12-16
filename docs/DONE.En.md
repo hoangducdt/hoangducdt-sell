@@ -129,6 +129,7 @@
 - [x] `6.60.1` Drag workspaces on the bar to reorder, close / kill a workspace's windows (2026-12-16; code + tests; nested niri) → `docs/6.60.1-ws-drag-kill.En.md`
 - [x] `6.61` hwmon sensors on the bar: motherboard/per-core/NVMe temperature, fan RPM, voltage (2026-12-16; code + tests; nested niri) → `docs/6.61-hw-sensors.En.md`
 - [x] `6.61.1` Pick / pin hwmon sensors in the Resources cell editor (bar, Performance, widgets) (2026-12-16; code + tests; nested niri) → `docs/6.61.1-sensor-picker.En.md`
+- [x] `6.62` Custom right-click menu per module (command list) (2026-12-16; code + tests; nested niri) → `docs/6.62-bar-menu.En.md`
 
 ## 5. Optimisation & Pre-release Verification
 

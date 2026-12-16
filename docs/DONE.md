@@ -129,6 +129,7 @@
 - [x] `6.60.1` Kéo thả đổi vị trí workspace trên bar, đóng / buộc tắt cửa sổ của workspace (2026-12-16; mã + test; niri lồng) → `docs/6.60.1-ws-drag-kill.md`
 - [x] `6.61` Cảm biến hwmon trên bar: nhiệt mainboard/từng lõi/NVMe, quạt RPM, điện áp (2026-12-16; mã + test; niri lồng) → `docs/6.61-hw-sensors.md`
 - [x] `6.61.1` Chọn / ghim cảm biến hwmon trong trình sửa ô Tài nguyên (bar, Hiệu năng, widget) (2026-12-16; mã + test; niri lồng) → `docs/6.61.1-sensor-picker.md`
+- [x] `6.62` Menu chuột phải tuỳ biến theo module (danh sách lệnh) (2026-12-16; mã + test; niri lồng) → `docs/6.62-bar-menu.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 

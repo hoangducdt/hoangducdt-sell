@@ -137,6 +137,15 @@ Singleton {
         panelScreen = screenName;
         openPanel = "wsrename";
     }
+    // 6.62: the user's right-click menu of a bar module (modules/bar/BarMenu.qml; bar.actions.<mod>.menu,
+    // lib/baractions.js; shares castX)
+    property string barMenuMod: ""
+    function showBarMenu(x: real, screenName: string, mod: string): void {
+        castX = x;
+        barMenuMod = mod;
+        panelScreen = screenName;
+        openPanel = "barmenu";
+    }
 
     // Liquid merge between open drawers and the floating bar (frameless styles):
     // bar groups report their x-range, open top drawers report theirs.

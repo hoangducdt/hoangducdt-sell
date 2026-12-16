@@ -638,6 +638,56 @@ ColumnLayout {
             }
         }
     }
+    // 6.62: the module's own right-click menu (bar.actions.<mod>.menu; modules/bar/BarMenu.qml) — opens
+    // when "Bấm phải" above is empty
+    readonly property var actMenu: (page.barActions[page.actMod] ?? {}).menu ?? []
+    SettingRow {
+        visible: page.actMod !== ""
+        icon: "menu"; title: I18n.tr("Menu bấm phải")
+        description: I18n.tr("Danh sách lệnh hiện khi bấm phải module (khi ô Bấm phải để trống); bỏ trống lệnh = xoá mục")
+        Chip {
+            text: I18n.tr("Thêm mục")
+            icon: "add"
+            enabled: page.actMenu.length < BA.MENU_MAX
+            onClicked: Config.set("bar.actions", BA.setMenu(page.barActions, page.actMod, page.actMenu.concat([{ label: I18n.tr("Ngày giờ"), cmd: "notify-send \"$(date)\"" }])))
+        }
+    }
+    Repeater {
+        model: page.actMod ? page.actMenu : []
+        RowLayout {
+            id: menuRow
+            required property var modelData
+            required property int index
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.padding.large * 2
+            spacing: Theme.spacing.small
+            // one field changed → the whole list written again (an emptied command drops the entry)
+            function put(key: string, v: string): void {
+                if ((menuRow.modelData[key] ?? "") === v) return;
+                const l = page.actMenu.map((e, i) => i === menuRow.index ? Object.assign({}, e, { [key]: v }) : e);
+                Config.set("bar.actions", BA.setMenu(page.barActions, page.actMod, l));
+            }
+            InputPill {
+                id: menuLabel
+                implicitWidth: 160; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                placeholder: I18n.tr("Tên")
+                text: menuRow.modelData.label
+            }
+            Connections { target: menuLabel.field; function onEditingFinished(): void { menuRow.put("label", menuLabel.text); } }
+            InputPill {
+                id: menuCmd
+                Layout.fillWidth: true
+                implicitHeight: 36; fontSize: Theme.fontSize.normal
+                placeholder: I18n.tr("Lệnh sh")
+                text: menuRow.modelData.cmd
+            }
+            Connections { target: menuCmd.field; function onEditingFinished(): void { menuRow.put("cmd", menuCmd.text); } }
+            IconButton {
+                icon: "delete"; padding: 4
+                onClicked: Config.set("bar.actions", BA.setMenu(page.barActions, page.actMod, page.actMenu.filter((e, i) => i !== menuRow.index)))
+            }
+        }
+    }
 
     // 6.42: drawers — a button on the bar with other modules behind it
     SectionTitle { text: "Ngăn kéo" }
