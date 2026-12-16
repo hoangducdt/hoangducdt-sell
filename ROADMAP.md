@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.138` Rà trình sửa danh sách khác trong Settings (quy tắc cửa sổ, biến môi trường) mất chữ khi bấm sang ô khác (`MEDIUM`) → `docs/6.138-list-editor-focus.md`
 - [ ] `6.66` Bật/tắt và sắp xếp nguồn tìm kiếm (provider); provider do plugin thêm
 - [ ] `6.67` Chọn action thứ N bằng bàn phím trên popup
 - [ ] `6.68` Quản lý máy in (CUPS): danh sách, hàng đợi, huỷ lệnh, thêm máy in, chip khi có việc in
