@@ -12,11 +12,12 @@ import "../../../lib/features.js" as Features
 import "../../../lib/qstiles.js" as Qs
 import "../../../lib/weather.js" as Wx
 import "../../../lib/hooks.js" as Hk
+import "../../../lib/syslocale.js" as Lc
 
 ColumnLayout {
     id: page
     spacing: Theme.spacing.small
-    Component.onCompleted: Presets.refresh()
+    Component.onCompleted: { Presets.refresh(); SysLocale.ensure(); }   // (6.127: the locales)
 
     SectionTitle { text: "Chung" }
     StyledText { text: I18n.tr("Ngôn ngữ"); font.weight: Font.DemiBold }
@@ -28,6 +29,49 @@ ColumnLayout {
         options: I18n.langs.map(l => ({ value: l.id, label: l.label }))
         preview: StyledText { text: (I18n.langs.find(l => l.id === parent.optValue)?.sample ?? ""); size: "large"; font.weight: Font.Bold; color: Theme.colors.m3onSurface }
         onPicked: v => Config.set("appearance.language", v)
+    }
+    // 6.127: region & formats of every app (lib/syslocale.js, services/SysLocale.qml) — each category a
+    // row of tiles showing a sample in that locale; "" = the system's (/etc/locale.conf)
+    StyledText { text: I18n.tr("Vùng & định dạng"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.normal }
+    StyledText {
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: SysLocale.changed ? I18n.tr("Đã lưu — áp dụng cho mọi ứng dụng từ lần đăng nhập sau")
+            : I18n.tr("Cho mọi ứng dụng (ngày giờ, số, tiền tệ…), không cần quyền quản trị; áp dụng từ lần đăng nhập sau. Chỉ hiện các locale đã tạo trên máy (locale-gen).")
+    }
+    Repeater {
+        model: Lc.CATEGORIES
+        ColumnLayout {
+            id: cat
+            required property var modelData
+            Layout.fillWidth: true
+            spacing: 2
+            StyledText {
+                text: I18n.tr(cat.modelData.label) + "  ·  " + I18n.tr("đang dùng: ") + SysLocale.inUse(cat.modelData.key)
+                size: "small"; color: Theme.colors.m3onSurfaceVariant
+            }
+            TilePicker {
+                tileWidth: 150
+                previewHeight: 40
+                translate: false
+                value: SysLocale.choice[cat.modelData.key] ?? ""
+                options: [{ value: "", label: I18n.tr("Theo hệ thống") }].concat(SysLocale.locales.filter(l => l !== "C" && l !== "POSIX").map(l => ({ value: l, label: l })))
+                preview: StyledText {
+                    readonly property string loc: parent.optValue || SysLocale.inUse(cat.modelData.key)
+                    readonly property var q: Qt.locale(Lc.qtName(loc))
+                    text: ({
+                        LANG: q.nativeLanguageName || loc,
+                        LC_TIME: new Date(2026, 11, 31, 18, 5).toLocaleString(q, Locale.ShortFormat),
+                        LC_NUMERIC: Number(1234567.89).toLocaleString(q, "f", 2),
+                        LC_MONETARY: Number(1234.5).toLocaleCurrencyString(q),
+                        LC_PAPER: Lc.paper(loc),
+                        LC_MEASUREMENT: q.measurementSystem === Locale.MetricSystem ? "cm · kg · °C" : "in · lb · °F"
+                    })[cat.modelData.key] ?? ""
+                    font.weight: Font.Bold
+                    color: Theme.colors.m3onSurface
+                }
+                onPicked: v => SysLocale.set(cat.modelData.key, v)
+            }
+        }
     }
     SettingRow {
         icon: "zoom_in"; title: I18n.tr("Tỉ lệ giao diện"); description: I18n.tr("Phóng to / thu nhỏ bar, panel, chữ, bo góc (0.75 – 2)")

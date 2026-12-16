@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.127` System region & formats (locale: date/number/currency)
 - [ ] `6.128` Lock screen: grace period without password right after locking
 - [ ] `6.129` Folder View / desktop icons (drag-and-drop files/apps/links)
 - [ ] `6.130` Cheatsheet with user-added entries (custom sections/rows)

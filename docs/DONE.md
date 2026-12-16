@@ -235,6 +235,7 @@
 - [x] `6.124` Chuyển người dùng nhanh + runner phiên (2026-12-17; hai mục con) → `docs/6.124-switch-user-runner.md`
 - [x] `6.125` Lời bài hát từng dòng trên module nhạc của bar (`bar.media.lyrics`) (2026-12-17; mã + test; niri lồng) → `docs/6.125-bar-lyrics.md`
 - [x] `6.126` Tìm lịch sử lệnh fish / bash / zsh trong launcher (`/hist`, Enter chép) (2026-12-17; mã + test; niri lồng) → `docs/6.126-shell-history.md`
+- [x] `6.127` Vùng & định dạng cho mọi ứng dụng (Cài đặt → Chung; `~/.config/environment.d/60-sell-locale.conf`, không cần quyền quản trị) (2026-12-17; mã + test; niri lồng; hiệu lực sau đăng nhập lại **chưa kiểm chứng**) → `docs/6.127-locale.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
