@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.109` Quick desktop shortcuts (app/URL/command tiles)
 - [ ] `6.110` Tmux/zellij: list, attach, rename, delete sessions
 - [ ] `6.111` Run arbitrary shell commands (`$ cmd`) / run in terminal, with history
 - [ ] `6.112` Location service (GeoClue) with toggle + chip when apps use location; automatic timezone by location

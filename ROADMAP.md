@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.109` Lối tắt nhanh trên desktop (ô app/URL/lệnh)
 - [ ] `6.110` Tmux/zellij: liệt kê, nối vào, đổi tên, xoá phiên
 - [ ] `6.111` Chạy lệnh shell tự do (`$ cmd`) / chạy trong terminal, nhớ lịch sử
 - [ ] `6.112` Dịch vụ định vị (GeoClue) có công tắc + chip khi app dùng vị trí; múi giờ tự động theo vị trí

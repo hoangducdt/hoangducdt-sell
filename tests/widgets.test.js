@@ -59,7 +59,7 @@ test("every type declares an option schema whose defaults match options", () => 
         const d = W.TYPES[t];
         assert.ok(Array.isArray(d.schema), t + " has schema");
         for (const s of d.schema) {
-            assert.ok(["toggle", "choice", "multi", "text", "slider", "rows"].includes(s.kind), t + "." + s.key);
+            assert.ok(["toggle", "choice", "multi", "text", "lines", "slider", "rows"].includes(s.kind), t + "." + s.key);
             assert.ok(s.key in d.options, t + "." + s.key + " has default");
             if (s.kind === "choice" || s.kind === "multi" || s.kind === "rows") assert.ok(Array.isArray(s.choices) || s.source, t + "." + s.key + " choices");
         }
