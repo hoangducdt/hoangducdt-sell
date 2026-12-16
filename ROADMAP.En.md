@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.114` In-game network metrics: ping Cloudflare/Google/router, jitter, packet loss
 - [ ] `6.115` Floating toolbar while gaming (volume mixer, notes, clock, mute Discord)
 - [ ] `6.116` Group notifications by topic, dismiss-group, scroll within group
 - [ ] `6.117` Custom System Monitor widget: pick any sensor, display style (gauge/chart/table)

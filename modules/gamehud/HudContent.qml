@@ -2,6 +2,7 @@ import QtQuick
 import qs.theme
 import qs.services
 import "../../lib/gamehud.js" as H
+import "../../lib/netping.js" as N
 
 // The Game HUD, laid out as the sample overlay the user gave (docs/5.72-game-hud.md): one seamless
 // table on the game itself — two frames (GPU, CPU) touching, only the table's four outer corners round,
@@ -51,7 +52,15 @@ Item {
 
     readonly property real pad: cfg.opacity > 0 ? 3 * u : 0
     readonly property real gridW: 169 * u
-    readonly property real gridH: (upperH + (showC ? 16 : 0)) * u + (gameText.visible ? gameText.height : 0)
+    // 6.114: the network row (GameHud.net: ping, jitter, loss to GameHud.netHost)
+    readonly property bool showN: has("net")
+    property var net: GameHud.net
+    readonly property color netColor: {
+        const l = N.level(net);
+        return l === "bad" ? Theme.deskColors.m3error : l === "fair" ? Theme.deskColors.m3tertiary : textColor;
+    }
+    function ms(v: real): string { return v >= 0 ? (v < 10 ? v.toFixed(1) : String(Math.round(v))) : "–"; }
+    readonly property real gridH: (upperH + (showC ? 16 : 0) + (showN ? 16 : 0)) * u + (gameText.visible ? gameText.height : 0)
     implicitWidth: (strip ? stripBox.width : gridW) + 2 * pad
     implicitHeight: (strip ? stripBox.height : gridH) + 2 * pad
 
@@ -78,7 +87,7 @@ Item {
             color: "transparent"
             border.width: root.lw; border.color: root.gpuColor
             topLeftRadius: root.r; topRightRadius: root.r
-            bottomLeftRadius: root.showC ? 0 : root.r; bottomRightRadius: root.showC ? 0 : root.r
+            bottomLeftRadius: root.showC || root.showN ? 0 : root.r; bottomRightRadius: root.showC || root.showN ? 0 : root.r
         }
         Rectangle {
             visible: root.showC
@@ -87,6 +96,15 @@ Item {
             color: "transparent"
             border.width: root.lw; border.color: root.cpuColor
             topLeftRadius: root.upperH > 0 ? 0 : root.r; topRightRadius: root.upperH > 0 ? 0 : root.r
+            bottomLeftRadius: root.showN ? 0 : root.r; bottomRightRadius: root.showN ? 0 : root.r
+        }
+        Rectangle {
+            visible: root.showN
+            y: (root.upperH + (root.showC ? 16 : 0)) * root.u
+            width: parent.width; height: 16 * root.u
+            color: "transparent"
+            border.width: root.lw; border.color: root.gpuColor
+            topLeftRadius: root.upperH > 0 || root.showC ? 0 : root.r; topRightRadius: root.upperH > 0 || root.showC ? 0 : root.r
             bottomLeftRadius: root.r; bottomRightRadius: root.r
         }
 
@@ -129,6 +147,13 @@ Item {
                 HudTile { u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuTemp); unit: "°C"; accent: root.cpuColor }
                 HudTile { u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuPower); unit: "W"; accent: root.cpuColor }
                 HudTile { u: root.u; cols: 82; rows: 16; value: root.cpuName + " "; accent: root.cpuColor; valueColor: root.cpuColor; align: Text.AlignRight; rightLine: false }
+            }
+            Row {
+                visible: root.showN
+                HudTile { u: root.u; cols: 40; rows: 16; value: root.ms(root.net.ping); unit: "ms"; accent: root.gpuColor; valueColor: root.netColor }
+                HudTile { u: root.u; cols: 40; rows: 16; value: root.ms(root.net.jitter); unit: "±ms"; accent: root.gpuColor }
+                HudTile { u: root.u; cols: 36; rows: 16; value: root.net.loss >= 0 ? String(root.net.loss) : "–"; unit: "%"; accent: root.gpuColor; valueColor: root.net.loss > 0 ? Theme.deskColors.m3error : root.textColor }
+                HudTile { u: root.u; cols: 53; rows: 16; value: "PING " + (GameHud.netHost || "–") + " "; size: 80; bold: false; accent: root.gpuColor; align: Text.AlignRight; rightLine: false }
             }
             Text {
                 id: gameText
@@ -188,6 +213,9 @@ Item {
                         FrameGraph { anchors.fill: parent; anchors.margins: 2 * root.u; values: root.stat ? root.stat.ft : []; color: root.fpsColor; lineWidth: Math.max(1, root.u * 0.7) }
                         Rectangle { visible: !grp.last; x: parent.width - root.lw; width: root.lw; height: parent.height; color: root.gpuColor }
                     }
+                    HudTile { visible: grp.modelData === "net"; u: root.u; cols: 40; value: root.ms(root.net.ping); unit: "ms"; accent: root.gpuColor; valueColor: root.netColor }
+                    HudTile { visible: grp.modelData === "net"; u: root.u; cols: 40; value: root.ms(root.net.jitter); unit: "±ms"; accent: root.gpuColor }
+                    HudTile { visible: grp.modelData === "net"; u: root.u; cols: 34; value: root.net.loss >= 0 ? String(root.net.loss) : "–"; unit: "%"; accent: root.gpuColor; valueColor: root.net.loss > 0 ? Theme.deskColors.m3error : root.textColor; rightLine: !grp.last }
                     HudTile { visible: grp.modelData === "game" && root.game !== ""; u: root.u; cols: 80; value: root.game; size: 80; bold: false; align: Text.AlignLeft; accent: root.gpuColor; rightLine: !grp.last }
                 }
             }

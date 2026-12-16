@@ -94,6 +94,14 @@ ColumnLayout {
         icon: "view_list"; title: I18n.tr("Các khối"); description: I18n.tr("Kiểu Bảng giữ bố cục của mẫu, thứ tự chỉ đổi ở kiểu Dải; ✕ để ẩn, + để thêm lại")
         HudBlocksEditor { Layout.preferredWidth: 420; blocks: page.cfg.blocks; onEdited: l => page.put("blocks", l) }
     }
+    // 6.114: where the "net" block pings (lib/netping.js)
+    SettingRow {
+        icon: "network_ping"; title: I18n.tr("Ping tới"); description: I18n.tr("Khối Mạng: ping, độ dao động (jitter), mất gói trong 30 giây gần nhất; chỉ đo khi HUD đang hiện khối này")
+        Segmented {
+            options: [{ value: "cloudflare", label: "Cloudflare" }, { value: "google", label: "Google" }, { value: "router", label: I18n.tr("Router") }]
+            value: page.cfg.netTarget; onPicked: v => page.put("netTarget", v)
+        }
+    }
 
     SectionTitle { text: "Vị trí" }
     SettingRow {

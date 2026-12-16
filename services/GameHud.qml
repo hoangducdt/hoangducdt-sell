@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import "../lib/gamehud.js" as H
 import "../lib/proc.js" as Proc
+import "../lib/netping.js" as N
 
 // The Game HUD's numbers (5.72, docs/5.72-game-hud.md): frametimes from the Vulkan layer
 // (native/fps-layer, over ~/.local/state/hoangducdt/fps.sock — under HOME: Steam's container shares
@@ -60,6 +61,40 @@ Singleton {
         const n = r.exe.toLowerCase();
         if (n && seen.indexOf(n) < 0) seen = seen.concat([n]).slice(-20);
     }
+
+    // ── 6.114: the network (lib/netping.js) — ping once a second, only while the HUD shows the block ──
+    readonly property bool netOn: visible && cfg.blocks.indexOf("net") >= 0
+    property var netWin: []
+    readonly property var net: N.stats(netWin)
+    property string netHost: ""
+    onNetOnChanged: netStart()
+    readonly property string netTarget: cfg.netTarget
+    onNetTargetChanged: if (netOn) { pinger.running = false; netStart(); }
+    function netStart(): void {
+        netWin = [];
+        if (!netOn) { pinger.running = false; netHost = ""; return; }
+        if (netTarget === "router") { if (!gw.running) gw.running = true; }
+        else netPing(N.hostFor(netTarget, ""));
+    }
+    function netPing(h: string): void {
+        netHost = h;
+        const a = N.argv(h);
+        if (!a || !netOn) return;
+        pinger.command = Proc.guarded(a);
+        pinger.running = true;
+    }
+    Process {
+        id: gw
+        command: ["sh", "-c", "ip route show default 2>/dev/null"]
+        stdout: StdioCollector { onStreamFinished: root.netPing(N.gateway(text)) }
+    }
+    Process {
+        id: pinger
+        stdout: SplitParser { onRead: line => { const r = N.parseLine(line); if (r) root.netWin = N.add(root.netWin, r); } }
+        // (the network went away and ping gave up: try again in 5 s while still shown)
+        onExited: if (root.netOn) netRetry.restart()
+    }
+    Timer { id: netRetry; interval: 5000; onTriggered: if (root.netOn && !pinger.running) root.netStart() }
 
     // ── the socket the layer connects to ───────────────────────────────────────────────────────
     // scripts/fps-listen.py, not Quickshell's SocketServer: that logs a warning each time a game

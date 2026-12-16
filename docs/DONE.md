@@ -218,6 +218,7 @@
 - [x] `6.113.2` Lớp phủ dịch: chọn vùng trên màn đóng băng, bản dịch đè lên từng dòng, C chép (2026-12-17; niri lồng) → `docs/6.113.2-translate-overlay.md`
 - [x] `6.113.3` Tra từ trên màn dịch (Ctrl+bấm / chuột giữa → Wiktionary) + thẻ Anki qua AnkiConnect (2026-12-17; mã + test; niri lồng) → `docs/6.113.3-ocr-dict-anki.md`
 - [x] `6.113` Dịch chữ trên màn hình bằng OCR, phủ bản dịch lên chỗ cũ, tra từ / Anki (2026-12-17) → `docs/6.113-screen-translate.md`
+- [x] `6.114` Khối Mạng trên Game HUD: ping / jitter / mất gói tới Cloudflare, Google hoặc router, chỉ đo khi HUD hiện khối (2026-12-17; mã + test; niri lồng) → `docs/6.114-game-net.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

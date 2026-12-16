@@ -218,6 +218,7 @@
 - [x] `6.113.2` 翻译浮层：在定格画面上选区，用译文逐行覆盖原文，按 C 复制（2026-12-17，嵌套 niri） → `docs/6.113.2-translate-overlay.Zh.md`
 - [x] `6.113.3` 在翻译屏幕上查词（Ctrl+点击或鼠标中键点击 → Wiktionary）并通过 AnkiConnect 制作 Anki 卡片（2026-12-17，代码和测试，嵌套 niri） → `docs/6.113.3-ocr-dict-anki.Zh.md`
 - [x] `6.113` 用 OCR 翻译屏幕上的文字，原位覆盖译文，支持查词和制作 Anki 卡片（2026-12-17） → `docs/6.113-screen-translate.Zh.md`
+- [x] `6.114` Game HUD 网络区块仅在 HUD 显示该区块时测量到 Cloudflare、Google 或路由器的 ping、抖动和丢包率（2026-12-17，代码和测试，嵌套 niri） → `docs/6.114-game-net.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证
