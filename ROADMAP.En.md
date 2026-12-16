@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.119` Gamepad: button mapping, battery display → `docs/6.119-gamepad.En.md`
 - [ ] `6.120` Toggle Orca (screen reader) + indicator
 - [ ] `6.121` Chip counting failed systemd units (system + user)
 - [ ] `6.122` Print the focused window's cwd (open terminal here)

@@ -245,4 +245,9 @@ ColumnLayout {
         icon: "battery_horiz_050"; title: I18n.tr("Chip tay cầm trên bar"); description: I18n.tr("Khi có tay cầm: biểu tượng + pin thấp nhất (đỏ khi ≤ 15 %); bấm mở bàn công cụ chơi game")
         CfgSwitch { key: "gamepad.chip"; def: true }
     }
+    // 6.119.2: combos → actions
+    SettingRow {
+        icon: "gamepad"; title: I18n.tr("Gán nút tay cầm"); description: I18n.tr("Bấm tổ hợp trên tay cầm để chạy một thao tác của shell (không đổi nút trong game)")
+        GamepadBindings { Layout.preferredWidth: 520 }
+    }
 }

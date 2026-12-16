@@ -40,6 +40,58 @@ Singleton {
     Timer { id: settle; interval: 700; onTriggered: root.reread() }
     Timer { id: retry; interval: 30000; onTriggered: monitor.running = true }
 
+    // ── 6.119.2: button combos → shell actions (docs/6.119.2-gamepad-bindings.md) ──
+    readonly property var bindings: G.cleanBindings(Config.get("gamepad.bindings", []))
+    property bool recording: false
+    property var rec: ({ max: [], done: false })
+    signal recorded(var buttons)
+    function startRecording(): void { rec = { max: [], done: false }; recording = true; }
+    function stopRecording(): void { recording = false; }
+    function setBindings(list: var): void { Config.set("gamepad.bindings", G.cleanBindings(list)); }
+    function run(action: string): void {
+        switch (action) {
+        case "desk": GameHud.deskOpen = !GameHud.deskOpen; break;
+        case "hud": GameHud.toggle(); break;
+        case "screenshot": Screenshot.screen(); break;
+        case "launcher": ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher(""); break;
+        case "mic": Audio.toggleMicMute(); break;
+        case "record": Recorder.toggle("screen"); break;
+        }
+    }
+    // a pad's buttons changed (held: sorted numbers)
+    function handleHeld(prev: var, held: var): void {
+        if (recording) {
+            rec = G.recordStep(rec, held);
+            if (rec.done) { recording = false; recorded(rec.max); }
+            return;
+        }
+        for (const b of G.fired(prev, held, bindings)) run(b.action);
+    }
+    // one reader per pad, only while a combo is set or one is being recorded (stdbuf: od would hold the
+    // events back until 4 KiB of them)
+    readonly property bool listening: devices.length > 0 && (bindings.length > 0 || recording)
+    Instantiator {
+        model: root.listening ? root.devices : []
+        delegate: Process {
+            id: rd
+            required property var modelData
+            property var held: []
+            running: true
+            command: ["sh", "-c", 'exec stdbuf -oL od -An -v -tu1 -w8 "$1"', "sh", "/dev/input/" + modelData.js]
+            stdout: SplitParser {
+                onRead: line => {
+                    const ev = G.parseEvent(line);
+                    if (!ev || ev.kind !== "button") return;
+                    const next = G.press(rd.held, ev);
+                    if (next.join() === rd.held.join()) return;
+                    const prev = rd.held;
+                    rd.held = next;
+                    if (!ev.init) root.handleHeld(prev, next);
+                }
+            }
+        }
+    }
+
     // low battery, once per crossing, not while charging (lib/battery.js warn, as the laptop's)
     property var lastLevel: ({})
     onPadsChanged: {
