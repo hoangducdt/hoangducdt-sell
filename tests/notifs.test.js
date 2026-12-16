@@ -233,13 +233,44 @@ test("otpCode: ordinary messages offer nothing (no code word, prices, times, dat
 });
 
 // 5.82: keyboard in the notification history
-test("navIds: a group's latest item, all of it when expanded (max 15), groups max 12", () => {
+test("navIds: a group's latest item, all of it when expanded, groups max 12", () => {
     const groups = [{ key: "a", items: [{ id: 1 }, { id: 2 }] }, { key: "b", items: [{ id: 3 }] }];
     assert.deepEqual(N.navIds(groups, {}), [1, 3]);
     assert.deepEqual(N.navIds(groups, { a: true }), [1, 2, 3]);
     const many = Array.from({ length: 14 }, (_, k) => ({ key: "g" + k, items: [{ id: k }] }));
     assert.equal(N.navIds(many, {}).length, 12);
     assert.deepEqual(N.navIds(null, null), []);
+    // 6.116: no 15 cap (the group scrolls); topics keep their order
+    const big = [{ key: "a", items: Array.from({ length: 20 }, (_, k) => ({ id: k, summary: "x" })) }];
+    assert.equal(N.navIds(big, { a: true }).length, 20);
+    const t = [{ key: "a", items: [{ id: 1, summary: "Alice" }, { id: 2, summary: "Bob" }, { id: 3, summary: "Alice" }] }];
+    assert.deepEqual(N.navIds(t, { a: true }), [1, 3, 2]);
+});
+
+// 6.116: topics inside an app's group
+test("topicOf: the title without counts, case and accents folded", () => {
+    assert.equal(N.topicOf({ summary: "Alice (3)" }), N.topicOf({ summary: "alice" }));
+    assert.equal(N.topicOf({ summary: "3 new messages" }), N.topicOf({ summary: "12 new messages" }));
+    assert.equal(N.topicOf({ summary: "Đức" }), N.topicOf({ summary: "duc" }));
+    assert.notEqual(N.topicOf({ summary: "Alice" }), N.topicOf({ summary: "Bob" }));
+    assert.equal(N.topicOf({ summary: "" }), "");
+    assert.equal(N.topicOf(null), "");
+});
+
+test("groupRows: one row folded; open with 2+ topics → a header per topic (newest first) then its items", () => {
+    const g = { key: "a", items: [{ id: 1, summary: "Alice", time: 30 }, { id: 2, summary: "Bob (2)", time: 20 }, { id: 3, summary: "Alice", time: 10 }, { id: 4, summary: "Bob", time: 5 }] };
+    assert.deepEqual(N.groupRows(g, false), [{ kind: "item", item: g.items[0] }]);
+    const r = N.groupRows(g, true);
+    assert.deepEqual(r.map(x => x.kind === "topic" ? "T:" + x.title + ":" + x.ids.join(",") : x.item.id), ["T:Alice:1,3", 1, 3, "T:Bob (2):2,4", 2, 4]);
+    // one topic (or none): no headers
+    const one = { key: "b", items: [{ id: 5, summary: "Alice" }, { id: 6, summary: "Alice (2)" }] };
+    assert.deepEqual(N.groupRows(one, true).map(x => x.kind), ["item", "item"]);
+    assert.deepEqual(N.groupRows({ items: [] }, true), []);
+    assert.deepEqual(N.groupRows(null, true), []);
+    // a group handed through a Repeater's modelData: items is a QML sequence, not an Array
+    const seq = { key: "c", items: { length: 2, 0: { id: 7, summary: "A" }, 1: { id: 8, summary: "B" } } };
+    assert.deepEqual(N.groupRows(seq, true).filter(x => x.kind === "item").map(x => x.item.id), [7, 8]);
+    assert.deepEqual(N.groupRows(seq, false).map(x => x.item.id), [7]);
 });
 
 test("navMove: up / down without wrapping, home / end, a gone selection lands at its old place", () => {

@@ -220,6 +220,7 @@
 - [x] `6.113` Dịch chữ trên màn hình bằng OCR, phủ bản dịch lên chỗ cũ, tra từ / Anki (2026-12-17) → `docs/6.113-screen-translate.md`
 - [x] `6.114` Khối Mạng trên Game HUD: ping / jitter / mất gói tới Cloudflare, Google hoặc router, chỉ đo khi HUD hiện khối (2026-12-17; mã + test; niri lồng) → `docs/6.114-game-net.md`
 - [x] `6.115` Bàn công cụ nổi khi chơi: âm lượng từng app, mic / Discord một chạm, đồng hồ bấm giờ, ghi chú trên lớp Overlay (2026-12-17; mã + test; niri lồng) → `docs/6.115-game-desk.md`
+- [x] `6.116` Thông báo: chủ đề trong nhóm ứng dụng (tiêu đề + xoá chủ đề), nhóm mở ra cuộn không giới hạn, Ctrl+Delete xoá nhóm (2026-12-17; mã + test; niri lồng) → `docs/6.116-notif-topics.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

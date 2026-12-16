@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.116` Gom nhóm thông báo theo chủ đề, dismiss-group, cuộn nhóm
 - [ ] `6.117` Widget System Monitor tuỳ biến: chọn cảm biến bất kỳ, kiểu hiển thị (đồng hồ/biểu đồ/bảng)
 - [ ] `6.118` Ghi chú nhiều tab/tệp, popout thành cửa sổ nổi
 - [ ] `6.119` Tay cầm game: ánh xạ nút, hiển thị pin

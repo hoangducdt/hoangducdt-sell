@@ -220,6 +220,7 @@
 - [x] `6.113` 用 OCR 翻译屏幕上的文字，原位覆盖译文，支持查词和制作 Anki 卡片（2026-12-17） → `docs/6.113-screen-translate.Zh.md`
 - [x] `6.114` Game HUD 网络区块仅在 HUD 显示该区块时测量到 Cloudflare、Google 或路由器的 ping、抖动和丢包率（2026-12-17，代码和测试，嵌套 niri） → `docs/6.114-game-net.Zh.md`
 - [x] `6.115` 悬浮在 Overlay 层的游戏工具台提供各应用音量调节、麦克风 / Discord 一键控制、秒表和笔记（2026-12-17，代码和测试，嵌套 niri） → `docs/6.115-game-desk.Zh.md`
+- [x] `6.116` 通知按应用分组，组内按主题显示标题并支持清除整个主题，展开后可无限滚动，Ctrl+Delete 删除分组（2026-12-17，代码和测试，嵌套 niri） → `docs/6.116-notif-topics.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

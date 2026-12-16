@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.116` Group notifications by topic, dismiss-group, scroll within group
 - [ ] `6.117` Custom System Monitor widget: pick any sensor, display style (gauge/chart/table)
 - [ ] `6.118` Multi-tab/multi-file notes, pop out into a floating window
 - [ ] `6.119` Gamepad: button mapping, battery display
