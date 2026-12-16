@@ -10,6 +10,8 @@ StyledRect {
     property string placeholder: ""
     property int boxWidth: 220
     signal committed(string text)
+    // 6.118.1: type in it now, its text selected
+    function focusInput(): void { input.forceActiveFocus(); input.selectAll(); }
 
     implicitWidth: boxWidth
     implicitHeight: 36

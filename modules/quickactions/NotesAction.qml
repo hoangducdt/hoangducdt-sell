@@ -16,8 +16,58 @@ ColumnLayout {
 
     // one source for every notes editor (services/Notes.qml): a change elsewhere shows here unless
     // this one is being typed in
-    Component.onCompleted: area.text = Notes.text
-    Connections { target: Notes; function onTextChanged() { if (area.text !== Notes.text && !area.activeFocus) area.text = Notes.text; } }
+    // 6.118.1: the selected tab's text (Notes.shown); a tab switched or read replaces it even while typing here
+    Component.onCompleted: area.text = Notes.shown
+    Connections {
+        target: Notes
+        function onShownChanged() { if (area.text !== Notes.shown && !area.activeFocus) area.text = Notes.shown; }
+        function onSwapRevChanged() { if (area.text !== Notes.shown) area.text = Notes.shown; }
+    }
+
+    // 6.118.1: the tabs — a click selects, a click on the selected one renames it; + adds one; the bin
+    // removes the selected one (not the first: Undo brings it back)
+    property string renaming: ""
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing.small
+        Flickable {
+            Layout.fillWidth: true
+            implicitHeight: tabRow.implicitHeight
+            contentWidth: tabRow.implicitWidth
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            visible: notesRoot.renaming === ""
+            Row {
+                id: tabRow
+                spacing: 4
+                Repeater {
+                    model: Notes.tabs
+                    Chip {
+                        required property var modelData
+                        text: modelData.title || I18n.tr("(không tên)")
+                        maxWidth: 160
+                        selected: Notes.current === modelData.id
+                        tooltip: selected && modelData.id !== "main" ? I18n.tr("Bấm lần nữa để đổi tên") : ""
+                        onClicked: {
+                            if (!selected) Notes.select(modelData.id);
+                            else if (modelData.id !== "main") { notesRoot.renaming = modelData.id; renameBox.text = modelData.title; renameBox.focusInput(); }
+                        }
+                    }
+                }
+            }
+        }
+        TextBox {
+            id: renameBox
+            visible: notesRoot.renaming !== ""
+            Layout.fillWidth: true
+            boxWidth: 0
+            placeholder: I18n.tr("Tên tab")
+            // (Enter or a click elsewhere: an empty name keeps the old one)
+            onCommitted: t => { if (notesRoot.renaming !== "") Notes.renameTab(notesRoot.renaming, t); notesRoot.renaming = ""; }
+        }
+        IconButton { icon: "add"; padding: 2; tooltip: I18n.tr("Thêm tab ghi chú"); onClicked: Notes.addTab("") }
+        IconButton { visible: Notes.current !== "main"; icon: "delete"; padding: 2; tooltip: I18n.tr("Xoá tab này"); onClicked: Notes.removeCurrent() }
+    }
 
     StyledRect {
         Layout.fillWidth: true
@@ -38,7 +88,7 @@ ColumnLayout {
                 placeholderText: I18n.tr("Ghi chú nhanh… (tự lưu)")
                 placeholderTextColor: Theme.colors.m3outline
                 background: null
-                onTextChanged: Notes.set(text)
+                onTextChanged: Notes.setShown(text)
             }
         }
     }
@@ -46,7 +96,7 @@ ColumnLayout {
     readonly property var todos: Todo.parse(Notes.text)
     ColumnLayout {
         Layout.fillWidth: true
-        visible: notesRoot.todos.length > 0
+        visible: notesRoot.todos.length > 0 && Notes.current === "main"   // (6.118.1: the first tab's)
         spacing: 2
         StyledText {
             text: I18n.tr("Việc cần làm · %1/%2 xong").arg(notesRoot.todos.filter(t => t.done).length).arg(notesRoot.todos.length)
@@ -93,7 +143,7 @@ ColumnLayout {
                         Undo.push(I18n.tr("Đã xoá việc “%1”").arg(todo.m.title), () => {
                             const t = Un.putLine(Notes.text, at, r.line);
                             Notes.set(t);
-                            if (!area.activeFocus) area.text = t;
+                            if (!area.activeFocus && Notes.current === "main") area.text = t;
                         });
                     }
                 }
@@ -103,6 +153,7 @@ ColumnLayout {
     // 6.35: quick add — "in 5d at 15:00 > task", "tomorrow 9:30 > task", "!! task"
     TextBox {
         id: quickAdd
+        visible: Notes.current === "main"
         Layout.fillWidth: true
         boxWidth: 0
         placeholder: I18n.tr("Thêm việc: in 5d at 15:00 > việc · mai 9:00 > việc · !! việc gấp")

@@ -34,7 +34,7 @@
 
 ## 4. Features
 
-- [ ] `6.118` Multi-tab/multi-file notes, pop out into a floating window
+- [ ] `6.118` Multi-tab/multi-file notes, pop out into a floating window → `docs/6.118-notes-tabs.En.md`
 - [ ] `6.119` Gamepad: button mapping, battery display
 - [ ] `6.120` Toggle Orca (screen reader) + indicator
 - [ ] `6.121` Chip counting failed systemd units (system + user)
