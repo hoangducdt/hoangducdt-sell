@@ -11,6 +11,7 @@ import "../../lib/fuzzy.js" as Fz
 import "../../lib/styles.js" as Styles
 import "../../lib/processes.js" as Ps
 import "../../lib/launcher.js" as L
+import "../../lib/ssh.js" as SshL
 import "../../lib/emoji.js" as Em
 import "../../lib/wallpaper.js" as W
 import "../../lib/recentfiles.js" as Rf
@@ -300,6 +301,24 @@ DrawerWindow {
                 title: b.title, subtitle: b.url + "  ·  " + b.browser + (b.folder ? " › " + b.folder : ""), icon: "bookmark",
                 run: () => Bookmarks.open(b.url) }));
         }
+        if (mode === "ssh") {
+            // 6.104: hosts (services/Ssh.qml): Enter opens ssh in the terminal; a typed [user@]host[:port]
+            // not in the list after them; public keys: Enter copies the key
+            if (!Ssh.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
+            const hs = Fz.rank(term, Ssh.hosts, h => [h.name, h.host, h.user], () => 0).slice(0, 100).map(h => ({
+                title: h.name, subtitle: "ssh  ·  " + (h.user ? h.user + "@" : "") + (h.host || h.name) + (h.port ? ":" + h.port : "")
+                    + "  ·  " + (h.from === "config" ? "~/.ssh/config" : "known_hosts"),
+                icon: "dns", run: () => Ssh.connect(h) }));
+            const ty = SshL.typed(term);
+            if (ty && !Ssh.hosts.some(h => h.name === ty.name))
+                hs.push({ title: term.trim(), subtitle: I18n.tr("Kết nối SSH trong terminal"), icon: "terminal", run: () => Ssh.connect(ty) });
+            const ks = Fz.rank(term, Ssh.keys, k => [k.name, k.comment, k.type], () => 0).map(k => ({
+                title: k.name + ".pub", subtitle: k.type + (k.comment ? "  ·  " + k.comment : "") + "  ·  " + I18n.tr("Enter: chép khoá công khai"),
+                icon: "key", run: () => Clipboard.copyText(k.line) }));
+            const all = hs.concat(ks);
+            return all.length ? all : [{ title: I18n.tr("Không thấy máy SSH nào"), subtitle: I18n.tr("Gõ user@máy để kết nối"),
+                                         icon: "dns", keep: true, run: () => {} }];
+        }
         if (mode === "port") {
             // 6.81: listening ports (services/ProcList.qml); Enter on one of the user's → "/kill :port"
             if (!ProcList.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
@@ -561,6 +580,7 @@ DrawerWindow {
         else if (mode === "agenda") Events.ensure();
         else if (mode === "kill" || mode === "port") ProcList.refresh();
         else if (mode === "bookmarks") Bookmarks.ensure();
+        else if (mode === "ssh") Ssh.ensure();
         else if (mode === "emoji") emojiGroup = Em.tabs(Emoji.recent)[0].id;
     }
     Binding { target: Clipboard; property: "viewing"; value: win.open && win.mode === "clipboard" }

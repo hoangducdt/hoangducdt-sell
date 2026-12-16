@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.104` SSH plugin (from `~/.ssh/config`/known_hosts), keys, run in terminal
 - [ ] `6.105` File search with preview (image/text/PDF), drag-and-drop files to apps
 - [ ] `6.106` Emacs-style editing keys in input fields (Ctrl+A/E/W/U/K)
 - [ ] `6.107` Notifications on the lock screen (show/hide content, buttons on lock)

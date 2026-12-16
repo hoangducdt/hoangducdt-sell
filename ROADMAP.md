@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.104` Plugin SSH (từ `~/.ssh/config`/known_hosts), keys, chạy trong terminal
 - [ ] `6.105` Tìm tệp có xem trước (ảnh/văn bản/PDF), kéo-thả file ra app
 - [ ] `6.106` Phím soạn thảo kiểu Emacs trong ô nhập (Ctrl+A/E/W/U/K)
 - [ ] `6.107` Thông báo trên màn khoá (hiện/ẩn nội dung, nút trên lock)
