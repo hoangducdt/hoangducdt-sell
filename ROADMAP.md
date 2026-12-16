@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.96` Fuzzy theo Levenshtein khi gõ sai
 - [ ] `6.97` Nút hành động cho ảnh clipboard (mở satty/gimp)
 - [ ] `6.98` Trang nhật ký lỗi `journalctl` lọc theo mức/dịch vụ
 - [ ] `6.99` Điều kiện/playlist đổi hình nền (giờ, bình minh, thời tiết, pin, màn cắm; ANY/ALL) + nền theo giờ trong ngày
