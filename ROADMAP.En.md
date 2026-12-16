@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.89` Lock screen: blurred screenshot as background
 - [ ] `6.90` Mirror phone notifications to the shell (device icon, group by device)
 - [ ] `6.91` Versioned or command-driven automatic config backup/restore
 - [ ] `6.92` Window count chip for a workspace

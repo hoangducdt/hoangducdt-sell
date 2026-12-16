@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.89` Màn khoá: nền là ảnh chụp màn hình làm mờ
 - [ ] `6.90` Gương thông báo điện thoại lên shell (icon thiết bị, gom theo thiết bị)
 - [ ] `6.91` Sao lưu/khôi phục cấu hình có phiên bản hoặc tự động bằng lệnh
 - [ ] `6.92` Chip số cửa sổ của workspace

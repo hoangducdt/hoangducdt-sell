@@ -1,8 +1,10 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.config
 import "../lib/features.js" as Features
+import "../lib/lock.js" as LK
 
 // Which panel is open (one at a time) and on which screen.
 Singleton {
@@ -42,7 +44,31 @@ Singleton {
     property string launcherPrefix: ""
     property bool settingsOpen: false
     property bool locked: false        // the lock screen (modules/lock) is up
-    function lock(): void { close(); locked = true; }
+    // 6.89 (lockScreen.screenshot): every screen is shot first (lib/lock.js shotArgv), then it locks —
+    // at the latest after 1.5 s (a grim that hangs never keeps the screen unlocked); the lock screen
+    // shows the shot of its screen blurred (modules/lock/LockSurface.qml). Removed after unlocking.
+    function lock(): void {
+        close();
+        if (locked) return;
+        if (Config.get("lockScreen.screenshot", false) !== true) { locked = true; return; }
+        if (lockShooter.running) return;
+        lockShooter.stamp = Date.now();
+        lockShooter.command = LK.shotArgv(lockShotBase, lockShooter.stamp, Quickshell.screens.map(s => s.name));
+        lockShooter.running = true;
+        lockShotLate.restart();
+    }
+    readonly property string lockShotBase: Paths.runtimeDir + "/" + Paths.appName + "-lockshot"
+    property real lockShotStamp: 0     // the shots the lock screen shows (0: none)
+    Process {
+        id: lockShooter
+        property real stamp: 0
+        onExited: { root.lockShotStamp = stamp; lockShotLate.stop(); root.locked = true; }
+    }
+    Timer { id: lockShotLate; interval: 1500; onTriggered: root.locked = true }
+    onLockedChanged: if (!locked && lockShotStamp > 0) {
+        lockShotStamp = 0;
+        Quickshell.execDetached(LK.shotCleanArgv(lockShotBase));
+    }
     property string settingsQuery: ""   // pre-fills the Settings search (IPC shell settingsSearch)
     property string settingsPage: ""   // label of the page to open (e.g. "Trợ lý AI")
     property string syspanelPage: ""   // page to open the system panel on

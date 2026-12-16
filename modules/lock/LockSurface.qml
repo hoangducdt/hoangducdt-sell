@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import QtMultimedia
 import Quickshell
 import Quickshell.Widgets
@@ -105,7 +106,7 @@ Item {
         : videoPlay === "clip" ? PreviewClips.get(bgPath) : ""
     Loader {
         anchors.fill: parent
-        active: root.videoUrl !== ""
+        active: root.videoUrl !== "" && root.shotPath === ""
         sourceComponent: Video {
             source: root.videoUrl
             fillMode: VideoOutput.PreserveAspectCrop
@@ -114,7 +115,28 @@ Item {
             autoPlay: true
         }
     }
-    Rectangle { anchors.fill: parent; color: "black"; opacity: root.opts.background === "color" ? 0 : root.opts.dim }
+    // 6.89 (lockScreen.screenshot): what this screen showed just before locking, blurred, over the
+    // background (ShellState.lock shoots it; the preview and Settings' picture keep the background)
+    readonly property string shotPath: interactive ? LK.shotFile(ShellState.lockShotBase, ShellState.lockShotStamp, screenName) : ""
+    Image {
+        id: shot
+        anchors.fill: parent
+        visible: false
+        source: root.shotPath ? W.fileUrl(root.shotPath) : ""
+        cache: false
+        asynchronous: true
+        // (half the screen's pixels, as shot: blurred anyway)
+        sourceSize: Qt.size(Math.max(1, root.width) * root.dpr / 2, Math.max(1, root.height) * root.dpr / 2)
+        fillMode: Image.PreserveAspectCrop
+    }
+    MultiEffect {
+        anchors.fill: parent
+        visible: shot.status === Image.Ready
+        source: shot
+        blurEnabled: true; blur: 1.0; blurMax: 64
+        autoPaddingEnabled: false
+    }
+    Rectangle { anchors.fill: parent; color: "black"; opacity: root.opts.background === "color" && shot.status !== Image.Ready ? 0 : root.opts.dim }
 
     // ── widgets (by id: stable while one moves or changes) ──
     function tint(c: string): color { return c === "accent" ? Theme.colors.m3primary : c === "white" ? "white" : Theme.colors.m3onSurface; }

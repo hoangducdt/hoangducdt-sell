@@ -180,6 +180,7 @@
 - [x] `6.88.1` 剪贴板：限制历史记录条数（`clipboard.maxItems` → `cliphist -max-items`），来源应用关闭时保留内容（`clipboard.keepOnClose` 重新复制最新一条记录，绝不恢复敏感内容）（2026-12-16，代码 + 测试，嵌套 niri） → `docs/6.88.1-clipboard-keep.Zh.md`
 - [x] `6.88.2` 剪贴板：在启动器中删除前确认（`clipboard.confirmDelete`，按两次 Delete 或 Enter）（2026-12-16，代码 + 测试，嵌套 niri） → `docs/6.88.2-clipboard-confirm.Zh.md`
 - [x] `6.88` 剪贴板：限制历史记录条数、来源应用关闭时保留内容、删除前确认（2026-12-16，两个子任务） → `docs/6.88-clipboard-options.Zh.md`
+- [x] `6.89` 锁屏：使用模糊处理后的屏幕截图作为背景（启用 `lockScreen.screenshot` 后，锁屏前用 `grim` 并行截取各屏画面，最多等待 1.5 秒，解锁时删除截图）（2026-12-16，代码和测试，嵌套 niri） → `docs/6.89-lock-screenshot.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

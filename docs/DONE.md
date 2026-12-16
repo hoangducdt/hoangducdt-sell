@@ -180,6 +180,7 @@
 - [x] `6.88.1` Clipboard: giới hạn số mục (`clipboard.maxItems` → `cliphist -max-items`), giữ nội dung khi app nguồn đóng (`clipboard.keepOnClose`: chép lại mục mới nhất, không bao giờ mục bí mật) (2026-12-16; mã + test; niri lồng) → `docs/6.88.1-clipboard-keep.md`
 - [x] `6.88.2` Clipboard: xác nhận trước khi xoá trong launcher (`clipboard.confirmDelete`: Delete / Enter hai lần) (2026-12-16; mã + test; niri lồng) → `docs/6.88.2-clipboard-confirm.md`
 - [x] `6.88` Clipboard: giới hạn số mục, giữ nội dung khi app nguồn đóng, xác nhận trước khi xoá (2026-12-16; hai mục con) → `docs/6.88-clipboard-options.md`
+- [x] `6.89` Màn khoá: nền là ảnh chụp màn hình làm mờ (`lockScreen.screenshot`: `grim` từng màn trước khi khoá, tối đa 1,5 s; xoá khi mở khoá) (2026-12-16; mã + test; niri lồng) → `docs/6.89-lock-screenshot.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

@@ -49,6 +49,12 @@ ColumnLayout {
         preview: LoginPreview { background: parent.optValue; clock: "none"; width: parent.availWidth; height: parent.availHeight }
         onPicked: v => LoginTheme.set("background", v)
     }
+    // 6.89: the lock screen only (the login screen has no screen to shoot)
+    SettingRow {
+        icon: "blur_on"; title: I18n.tr("Màn khoá: nền là ảnh chụp màn hình làm mờ")
+        description: I18n.tr("Chụp từng màn ngay trước khi khoá (cần grim); màn đăng nhập vẫn dùng hình nền ở trên")
+        CfgSwitch { key: "lockScreen.screenshot"; def: false }
+    }
     SettingRow {
         visible: page.o.background === "file"
         icon: "folder_open"; title: I18n.tr("Tệp hình nền"); description: I18n.tr("Đường dẫn ảnh hoặc video (mp4, webm…); được chép vào thư mục theme khi áp dụng")

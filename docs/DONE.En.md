@@ -180,6 +180,7 @@
 - [x] `6.88.1` Clipboard history limit (`clipboard.maxItems` → `cliphist -max-items`) and keeping contents when the source app closes (`clipboard.keepOnClose` restores the latest entry but never restores sensitive content) (2026-12-16, code + tests, nested niri) → `docs/6.88.1-clipboard-keep.En.md`
 - [x] `6.88.2` Confirm deletion in the launcher with `clipboard.confirmDelete` (press Delete or Enter twice) for clipboard entries and history (2026-12-16, code + tests, nested niri) → `docs/6.88.2-clipboard-confirm.En.md`
 - [x] `6.88` Clipboard history limit, keeping contents when the source app closes, and deletion confirmation (2026-12-16, two subtasks) → `docs/6.88-clipboard-options.En.md`
+- [x] `6.89` Blurred screenshots as lock screen backgrounds (`lockScreen.screenshot` uses `grim` to capture each display before locking, waits up to 1.5 s, and deletes screenshots on unlock) (2026-12-16, code and tests, nested niri) → `docs/6.89-lock-screenshot.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
