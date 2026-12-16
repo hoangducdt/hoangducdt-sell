@@ -274,6 +274,8 @@ ShellRoot {
     IpcHandler {
         target: "session"
         function toggle(): void { ShellState.toggle("session", ""); }
+        // 6.124.1: lock, then the display manager's greeter (read now if the power menu never opened)
+        function switchUser(): string { return Session.switchUser(); }
     }
 
     IpcHandler {

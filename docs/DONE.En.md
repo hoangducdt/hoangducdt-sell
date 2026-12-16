@@ -230,6 +230,7 @@
 - [x] `6.123.1` Edit clipboard entries in the launcher (Ctrl+E, Ctrl+S saves, edited history entries become the newest entry, pins keep their position) (2026-12-17, code and tests, nested niri) → `docs/6.123.1-clip-edit.En.md`
 - [x] `6.123.2` Tag clipboard entries (Ctrl+T) and search by `#thẻ` (2026-12-17, code and tests, nested niri) → `docs/6.123.2-clip-tags.En.md`
 - [x] `6.123` Edit and tag clipboard entries (2026-12-17, two subtasks) → `docs/6.123-clip-edit-tags.En.md`
+- [x] `6.124.1` Fast user switching from the power menu — lock the screen, then open the SDDM / LightDM / GDM greeter or switch to another user’s session on the same seat, `qs ipc call session switchUser` (2026-12-17, code and tests, nested niri, actual switching **not verified**) → `docs/6.124.1-switch-user.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

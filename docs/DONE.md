@@ -230,6 +230,7 @@
 - [x] `6.123.1` Sửa nội dung mục clipboard trong launcher (Ctrl+E, Ctrl+S lưu; mục lịch sử lưu lại thành mới nhất, ghim giữ vị trí) (2026-12-17; mã + test; niri lồng) → `docs/6.123.1-clip-edit.md`
 - [x] `6.123.2` Gắn thẻ mục clipboard (Ctrl+T), tìm theo `#thẻ` (2026-12-17; mã + test; niri lồng) → `docs/6.123.2-clip-tags.md`
 - [x] `6.123` Sửa nội dung + gắn thẻ mục clipboard (2026-12-17; hai mục con) → `docs/6.123-clip-edit-tags.md`
+- [x] `6.124.1` Chuyển người dùng nhanh: menu nguồn → khoá rồi màn chào SDDM / LightDM / GDM, phiên người khác trên cùng seat; `qs ipc call session switchUser` (2026-12-17; mã + test; niri lồng; chuyển thật **chưa kiểm chứng**) → `docs/6.124.1-switch-user.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.124` Chuyển người dùng nhanh (switch user) + runner phiên
+- [ ] `6.124` Chuyển người dùng nhanh (switch user) + runner phiên → `docs/6.124-switch-user-runner.md`
 - [ ] `6.125` Lời bài hát chạy từng dòng trên bar
 - [ ] `6.126` Tìm lịch sử lệnh fish/bash/zsh, Enter để chép
 - [ ] `6.127` Vùng & định dạng hệ thống (locale: ngày/số/tiền tệ)

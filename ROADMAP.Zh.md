@@ -34,7 +34,7 @@
 
 ## 4. 功能
 
-- [ ] `6.124` 快速切换用户（switch user）+ 会话 runner
+- [ ] `6.124` 快速切换用户（switch user）+ 会话 runner → `docs/6.124-switch-user-runner.Zh.md`
 - [ ] `6.125` 栏上逐行滚动歌词
 - [ ] `6.126` 搜索 fish/bash/zsh 命令历史，Enter 复制
 - [ ] `6.127` 系统区域与格式（locale：日期/数字/货币）
