@@ -69,7 +69,7 @@ Singleton {
     Process {
         id: reader
         property string file: ""
-        command: ["cat", "--", root.dir + "/" + file]
+        command: Proc.run(["cat", "--", root.dir + "/" + file])
         stdout: StdioCollector {
             onStreamFinished: {
                 const o = B.parseBackup(text);
