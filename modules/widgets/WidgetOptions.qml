@@ -231,7 +231,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 6
                         Repeater {
-                            model: [{ v: "rings", t: I18n.tr("Vòng"), i: "donut_large" }, { v: "gauge", t: I18n.tr("Đồng hồ kim"), i: "speed" }, { v: "bars", t: I18n.tr("Thanh"), i: "bar_chart" }, { v: "text", t: I18n.tr("Số"), i: "tag" }, { v: "table", t: I18n.tr("Bảng"), i: "table_rows" }]
+                            model: [{ v: "rings", t: I18n.tr("Vòng"), i: "donut_large" }, { v: "gauge", t: I18n.tr("Đồng hồ kim"), i: "speed" }, { v: "graph", t: I18n.tr("Biểu đồ"), i: "show_chart" }, { v: "bars", t: I18n.tr("Thanh"), i: "bar_chart" }, { v: "text", t: I18n.tr("Số"), i: "tag" }, { v: "table", t: I18n.tr("Bảng"), i: "table_rows" }]
                             Chip {
                                 required property var modelData
                                 text: modelData.t; icon: modelData.i

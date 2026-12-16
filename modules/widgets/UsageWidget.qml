@@ -6,6 +6,7 @@ import qs.services
 import qs.components
 import "../../lib/sysinfo.js" as Sys
 import "../../lib/widgets.js" as W
+import "../../lib/sparkline.js" as Sp
 
 // Desktop "Tài nguyên" widget: cells arranged in rows (options.rows, e.g. [["cpu","vram","disk:/mnt/D"],["net"]]).
 // Each cell draws as a ring, a bar or a number (its own look: options.looks, else `layout`);
@@ -102,7 +103,7 @@ Item {
                         // the graph is wider than a ring
                         Layout.preferredWidth: isNet ? 3 : 1
                         readonly property string look: W.lookOf({ layout: root.layout, looks: root.looks }, modelData)
-                        sourceComponent: isNet ? graphC : look === "bars" ? barC : look === "text" ? numC : look === "gauge" ? gaugeC : look === "table" ? tableC : ringC
+                        sourceComponent: isNet ? graphC : look === "bars" ? barC : look === "text" ? numC : look === "gauge" ? gaugeC : look === "table" ? tableC : look === "graph" ? lineC : ringC
                     }
                 }
             }
@@ -202,6 +203,37 @@ Item {
                 spacing: 0
                 StyledText { Layout.alignment: Qt.AlignHCenter; text: gz.d.text ?? ""; font.pixelSize: Math.max(12, gz.r * 0.32); font.weight: Font.Bold; color: gz.c }
                 StyledText { Layout.alignment: Qt.AlignHCenter; text: gz.d.name ?? ""; size: "small"; color: root.pal.m3onSurfaceVariant; elide: Text.ElideRight; Layout.maximumWidth: gz.width }
+            }
+        }
+    }
+    // 6.117.2: a graph — the name and value over its last ~2 minutes (a sample each SysInfo refresh,
+    // 60 kept; kept by the cell only while it shows, never saved)
+    Component {
+        id: lineC
+        Item {
+            id: lz
+            readonly property var d: parent?.d ?? ({})
+            property var hist: []
+            Connections {
+                target: SysInfo
+                function onTickChanged() { if (lz.d && lz.d.v !== undefined) lz.hist = Sp.pushSample(lz.hist, lz.d.v * 100, 60); }
+            }
+            StyledRect { anchors.fill: parent; radius: Theme.rounding.normal; color: Qt.alpha(root.pal.m3onSurface, 0.05) }
+            RowLayout {
+                id: lzHead
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                anchors.margins: 8
+                spacing: 6
+                MaterialIcon { icon: lz.d.icon ?? ""; font.pixelSize: 16; color: lz.d.c ?? root.pal.m3primary }
+                StyledText { Layout.fillWidth: true; text: lz.d.name ?? ""; size: "small"; elide: Text.ElideRight }
+                StyledText { text: lz.d.text ?? ""; size: "small"; font.weight: Font.Bold; color: lz.d.c ?? root.pal.m3primary }
+            }
+            Sparkline {
+                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.top: lzHead.bottom
+                anchors.margins: 8
+                series: lz.hist
+                samples: 60
+                color: lz.d.c ?? root.pal.m3primary
             }
         }
     }

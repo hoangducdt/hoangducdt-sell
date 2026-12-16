@@ -207,3 +207,9 @@ test("gaugeAngle: 0 at the arc's start, 1 at its end, clamped", () => {
     assert.equal(W.gaugeAngle(7), W.GAUGE.start + W.GAUGE.sweep);
     assert.equal(W.gaugeAngle(NaN), W.GAUGE.start);
 });
+
+// 6.117.2: the graph look
+test("graph look: known, and it grows with the box like a ring", () => {
+    assert.equal(W.lookOf({ layout: "bars", looks: { ram: "graph" } }, "ram"), "graph");
+    assert.equal(W.rowGrows(["ram"], { looks: { ram: "graph" }, layout: "text" }), true);
+});
