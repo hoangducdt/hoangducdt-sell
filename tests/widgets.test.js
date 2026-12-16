@@ -172,3 +172,17 @@ test("rowGrows: rings and the network graph share the spare height; bars / numbe
     assert.equal(W.rowGrows(["cpu", "gpu"], { layout: "text" }), false);
     assert.equal(W.rowGrows([], {}), false);
 });
+
+// 6.73.1: label · sticker · button
+test("6.73.1: label, sticker and button types; the button runs its command through sh", () => {
+    for (const t of ["label", "sticker", "button"]) assert.ok(W.TYPES[t], t);
+    assert.equal(W.TYPES.button.interactive, true);
+    assert.ok(!W.TYPES.label.interactive && !W.TYPES.sticker.interactive);
+    assert.equal(W.TYPES.label.category, "deco");
+    assert.deepEqual(W.buttonArgv("  "), null);
+    assert.deepEqual(W.buttonArgv(null), null);
+    assert.deepEqual(W.buttonArgv(" kitty -e btop "), ["sh", "-c", "kitty -e btop"]);
+    // every new type has a view in WidgetBody (a type without one draws nothing)
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/widgets/WidgetBody.qml"), "utf8");
+    for (const t of Object.keys(W.TYPES)) assert.match(src, new RegExp("\\b" + t + ": \\w+C\\b"), t + " has a view");
+});

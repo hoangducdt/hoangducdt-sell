@@ -146,6 +146,7 @@
 - [x] `6.71.1` Giao diện duyệt hình nền trực tuyến trong picker (bộ lọc ☁ "Trực tuyến", thẻ nghiêng như thư viện, tải + đặt) (2026-12-16; mã + test; niri lồng) → `docs/6.71.1-online-walls-ui.md`
 - [x] `6.72` Picker hình nền lọc theo độ phân giải — đọc kích thước nền (`wall-colors.sh --size`, cache), `meetsRes` (màu, yêu thích đã có) (2026-12-16; mã + test; niri lồng) → `docs/6.72-wall-res.md`
 - [x] `6.72.1` Chip độ phân giải trong picker (Mọi cỡ / ≥ màn hình / FHD / QHD / 4K, chuột phải bỏ) (2026-12-16; mã + test; niri lồng) → `docs/6.72.1-wall-res-chip.md`
+- [x] `6.73.1` Widget nhãn, sticker, nút (chạy lệnh); nhóm "Trang trí & lối tắt" (2026-12-16; mã + test; niri lồng) → `docs/6.73.1-label-sticker-button.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

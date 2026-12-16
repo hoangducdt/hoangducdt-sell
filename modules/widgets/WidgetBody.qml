@@ -42,7 +42,8 @@ Item {
         Loader {
         anchors.fill: parent
         sourceComponent: ({ clock: clockC, calendar: calendarC, text: textC, timer: timerC, notes: notesC, media: mediaC, lyrics: lyricsC,
-                            visualiser: visC, usage: usageC, weather: weatherC, image: imageC, user: userC })[win.wd.type] ?? null
+                            visualiser: visC, usage: usageC, weather: weatherC, image: imageC, user: userC,
+                            label: labelC, sticker: stickerC, button: buttonC })[win.wd.type] ?? null
         }
     }
 
@@ -53,6 +54,11 @@ Item {
     border.width: 1
     border.color: Qt.alpha(Theme.colors.m3onSurface, 0.08)
 }
+
+// 6.73: the newer types, one file each
+Component { id: labelC; LabelView { body: win } }
+Component { id: stickerC; StickerView { body: win } }
+Component { id: buttonC; ButtonView { body: win } }
 
 Component {
     id: clockC

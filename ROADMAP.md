@@ -34,7 +34,7 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.73` Widget desktop mới: nhãn, nút, sticker, trích dẫn, uptime, RSS, chất lượng không khí (AQI), bản đồ
+- [ ] `6.73` Widget desktop mới: nhãn, nút, sticker, trích dẫn, uptime, RSS, chất lượng không khí (AQI), bản đồ → `docs/6.73-desk-widgets-more.md` (xong `6.73.1`)
 - [ ] `6.74` Ghim thư mục/tệp + nút lối tắt lệnh tuỳ ý trên dashboard
 - [ ] `6.75` Thời tiết: nhiều thành phố, cảnh báo thời tiết, UV, dự báo nhiều ngày
 - [ ] `6.76` Hoàn tác toàn cục (undo) cho xoá widget/preset/clipboard/autostart/todo
