@@ -12,7 +12,7 @@ Item {
     id: root
 
     required property var ws
-    readonly property int iconPx: Math.max(10, root.ws.slot - 6)
+    readonly property int iconPx: Math.max(10, root.ws.slot - 8)
 
     implicitWidth: grid.implicitWidth
     implicitHeight: grid.implicitHeight
@@ -37,8 +37,10 @@ Item {
                                           : active ? Theme.colors.m3onPrimary : Theme.colors.m3onSurfaceVariant
 
                 Layout.alignment: Qt.AlignCenter
-                implicitWidth: root.ws.vertical ? root.ws.slot : Math.max(root.ws.slot, cell.implicitWidth + root.ws.slot * 0.6)
-                implicitHeight: root.ws.vertical ? Math.max(root.ws.slot, cell.implicitHeight + root.ws.slot * 0.6) : root.ws.slot
+                // the number's disc sits 3 px inside the pill; the icons end 6 px before its far edge
+                readonly property real tail: apps.ids.length ? 6 : 3
+                implicitWidth: root.ws.vertical ? root.ws.slot : cell.implicitWidth + 3 + tail
+                implicitHeight: root.ws.vertical ? cell.implicitHeight + 3 + tail : root.ws.slot
                 radius: Theme.rounding.full
                 color: modelData.is_urgent ? Theme.colors.m3error
                      : active ? Theme.colors.m3primary
@@ -49,18 +51,32 @@ Item {
 
                 GridLayout {
                     id: cell
-                    anchors.centerIn: parent
+                    x: root.ws.vertical ? (parent.width - width) / 2 : 3
+                    y: root.ws.vertical ? 3 : (parent.height - height) / 2
                     rows: root.ws.vertical ? -1 : 1
                     columns: root.ws.vertical ? 1 : -1
-                    rowSpacing: 3
-                    columnSpacing: 3
+                    rowSpacing: 4
+                    columnSpacing: 4
 
-                    StyledText {
+                    // the number (or name) on a small disc of its own, in the pill's contrasting colour
+                    StyledRect {
                         Layout.alignment: Qt.AlignCenter
-                        text: item.modelData.name ?? item.modelData.idx
-                        font.pixelSize: root.ws.textPx
-                        font.weight: item.active ? Font.Bold : Font.Normal
-                        color: item.fg
+                        readonly property real d: root.ws.slot - 6
+                        implicitWidth: root.ws.vertical ? d : Math.max(d, num.implicitWidth + 8)
+                        implicitHeight: root.ws.vertical ? Math.max(d, num.implicitHeight + 4) : d
+                        radius: Theme.rounding.full
+                        color: item.modelData.is_urgent ? Theme.colors.m3onError
+                             : item.active ? Theme.colors.m3onPrimary
+                             : item.apps.ids.length ? Theme.colors.m3surfaceContainerLowest : "transparent"
+                        StyledText {
+                            id: num
+                            anchors.centerIn: parent
+                            text: item.modelData.name ?? item.modelData.idx
+                            font.pixelSize: Math.max(9, root.ws.textPx - 1)
+                            font.weight: Font.Bold
+                            color: item.modelData.is_urgent ? Theme.colors.m3error
+                                 : item.active ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
+                        }
                     }
                     Repeater {
                         model: item.apps.ids
