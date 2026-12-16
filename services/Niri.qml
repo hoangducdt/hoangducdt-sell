@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import "../lib/niri.js" as N
 import "../lib/proc.js" as Proc
+import "../lib/kbrules.js" as K
 
 // Live niri state from `niri msg --json event-stream`. Logic lives in lib/niri.js.
 Singleton {
@@ -43,6 +44,16 @@ Singleton {
     }
     readonly property var focusedWindow: N.focusedWindow(state)
     readonly property string keyboardLayout: N.keyboardLayout(state)
+    // 6.63: a keyboard layout per app (kbLayout.appRules, lib/kbrules.js) — switched when another
+    // window takes the focus (the focused window's state changing — title, size — does not count)
+    property real kbLastFocus: -1
+    onFocusedWindowChanged: {
+        const w = focusedWindow;
+        if (!w || w.id === kbLastFocus) return;
+        kbLastFocus = w.id;
+        const i = K.decide(Config.get("kbLayout.appRules", []), w, state.layouts ?? [], state.layoutIdx ?? 0);
+        if (i >= 0) action("switch-layout", i);
+    }
     readonly property bool overviewOpen: state.overviewOpen
     // True while the focused window covers its whole output (games, videos…).
     readonly property bool fullscreen: {

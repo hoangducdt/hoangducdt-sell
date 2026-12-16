@@ -6,6 +6,7 @@ import qs.services
 import qs.components
 import ".."
 import "../../../lib/lotus.js" as LO
+import "../../../lib/kbrules.js" as K
 
 // Keyboard, mouse and touchpad → ~/.config/niri/sell-input.kdl (niri reloads it live).
 ColumnLayout {
@@ -17,6 +18,10 @@ ColumnLayout {
         { value: "grp:win_space_toggle", label: "Super+Space" }, { value: "grp:ctrl_shift_toggle", label: "Ctrl+Shift" },
         { value: "grp:caps_toggle", label: "Caps Lock" }
     ]
+    // 6.63
+    readonly property var kbRules: K.clean(Config.get("kbLayout.appRules", []))
+    readonly property var layouts: Niri.state.layouts ?? []
+    function putRules(l: var): void { Config.set("kbLayout.appRules", K.clean(l)); }
     function options(sw: string, caps: bool): string { return [sw, caps ? "ctrl:nocaps" : ""].filter(x => x).join(","); }
 
     spacing: Theme.spacing.small
@@ -58,6 +63,67 @@ ColumnLayout {
             SettingRow {
                 icon: "dialpad"; title: I18n.tr("Bật Num Lock khi khởi động")
                 NiriFlagSwitch { key: "input.keyboard.numlock" }
+            }
+            // 6.63: a layout per app (kbLayout.appRules, lib/kbrules.js; switched by services/Niri.qml)
+            SettingRow {
+                icon: "keyboard_alt"; title: I18n.tr("Kiểu bàn phím theo app")
+                description: I18n.tr("Cửa sổ của app được chọn thì chuyển sang kiểu đặt cho nó; quy tắc đầu khớp thắng, * = bất kỳ. Cần từ hai kiểu bàn phím trở lên")
+            }
+            Repeater {
+                model: page.kbRules
+                RowLayout {
+                    id: kbRow
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.padding.large * 2
+                    spacing: Theme.spacing.small
+                    InputPill {
+                        id: kbApp
+                        implicitWidth: 220; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                        placeholder: I18n.tr("app_id (vd org.telegram.*)")
+                        text: kbRow.modelData.app
+                    }
+                    Connections {
+                        target: kbApp.field
+                        function onEditingFinished(): void {
+                            if (kbApp.text.trim() === kbRow.modelData.app) return;
+                            page.putRules(kbApp.text.trim() ? page.kbRules.map((r, i) => i === kbRow.index ? { app: kbApp.text.trim(), layout: r.layout } : r)
+                                                            : page.kbRules.filter((r, i) => i !== kbRow.index));
+                        }
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 4
+                        Repeater {
+                            model: page.layouts
+                            Chip {
+                                required property string modelData
+                                text: modelData
+                                maxWidth: 160
+                                selected: K.layoutIndex(page.layouts, kbRow.modelData.layout) === page.layouts.indexOf(modelData)
+                                onClicked: page.putRules(page.kbRules.map((r, i) => i === kbRow.index ? { app: r.app, layout: modelData } : r))
+                            }
+                        }
+                    }
+                    IconButton { icon: "delete"; padding: 4; onClicked: page.putRules(page.kbRules.filter((r, i) => i !== kbRow.index)) }
+                }
+            }
+            // add a rule: one of the apps open now (its layout: the one in use), or a blank one to fill in
+            Flow {
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding.large * 2
+                spacing: 4
+                visible: page.layouts.length > 1 && page.kbRules.length < K.MAX_RULES
+                StyledText { text: I18n.tr("Thêm:"); size: "small"; color: Theme.colors.m3onSurfaceVariant; height: 32; verticalAlignment: Text.AlignVCenter }
+                Repeater {
+                    model: [...new Set(Niri.windows.map(w => w.app_id).filter(a => a && !page.kbRules.some(r => r.app === a)))].slice(0, 8)
+                    Chip {
+                        required property string modelData
+                        text: modelData; icon: "add"; maxWidth: 200
+                        onClicked: page.putRules(page.kbRules.concat([{ app: modelData, layout: page.layouts[Niri.state.layoutIdx ?? 0] ?? page.layouts[0] }]))
+                    }
+                }
             }
         }
         ColumnLayout {

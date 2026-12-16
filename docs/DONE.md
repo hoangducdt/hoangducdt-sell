@@ -130,6 +130,7 @@
 - [x] `6.61` Cảm biến hwmon trên bar: nhiệt mainboard/từng lõi/NVMe, quạt RPM, điện áp (2026-12-16; mã + test; niri lồng) → `docs/6.61-hw-sensors.md`
 - [x] `6.61.1` Chọn / ghim cảm biến hwmon trong trình sửa ô Tài nguyên (bar, Hiệu năng, widget) (2026-12-16; mã + test; niri lồng) → `docs/6.61.1-sensor-picker.md`
 - [x] `6.62` Menu chuột phải tuỳ biến theo module (danh sách lệnh) (2026-12-16; mã + test; niri lồng) → `docs/6.62-bar-menu.md`
+- [x] `6.63` Bố cục bàn phím theo cửa sổ / theo bàn phím vật lý (2026-12-16; mã + test; niri lồng; theo bàn phím vật lý: niri chưa hỗ trợ) → `docs/6.63-kb-layout-rules.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 
