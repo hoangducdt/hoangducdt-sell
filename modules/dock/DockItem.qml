@@ -17,8 +17,16 @@ Item {
     property string edge: "bottom"             // the dock's screen edge
     readonly property bool vert: edge === "left" || edge === "right"
     property real pointer: -1                  // pointer along the dock, in the rest layout; -1 = none
-    readonly property var entry: Apps.lookup(modelData.appId)
+    // 6.86.1: "app", or one of the dock's own buttons: "launcher" | "trash" (lib/dock.js withButtons)
+    readonly property string kind: modelData.kind ?? "app"
+    readonly property bool isApp: kind === "app"
+    readonly property var entry: isApp ? Apps.lookup(modelData.appId) : null
     readonly property int count: modelData.windows.length
+    // the number on the icon: windows of an app (2+), items in the trash (1+)
+    readonly property int badgeCount: kind === "trash" ? (modelData.count ?? 0) : isApp && count > 1 ? count : 0
+    readonly property string label: kind === "launcher" ? I18n.tr("Ứng dụng")
+        : kind === "trash" ? (badgeCount > 0 ? I18n.tr("Thùng rác") + " · " + badgeCount : I18n.tr("Thùng rác trống"))
+        : (entry?.name ?? modelData.appId)
     property string screenName: ""          // the dock's screen (its own settings), "" = common
     property int size: Config.forScreen("dock", screenName, "iconSize", 30)
     property real magnify: Config.forScreen("dock", screenName, "magnify", 1.7)
@@ -108,13 +116,33 @@ Item {
         transformOrigin: ({ bottom: Item.Bottom, top: Item.Top, left: Item.Left, right: Item.Right })[root.edge] ?? Item.Bottom
         layer.enabled: true
         layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Qt.rgba(0, 0, 0, 0.45); shadowBlur: 0.6; shadowVerticalOffset: 2 }
-        source: Icons.path(root.entry?.icon ?? root.modelData.appId, "application-x-executable")
+        source: root.isApp ? Icons.path(root.entry?.icon ?? root.modelData.appId, "application-x-executable") : ""
         Behavior on scale { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(120 * Theme.animScale); easing.type: Easing.OutCubic } }
     }
 
-    // Window count badge (2+), rides on the icon's top-right corner
+    // The launcher / trash button: a round tile with a symbol, zoomed like an app icon
     StyledRect {
-        visible: root.count > 1 && Config.forScreen("dock", root.screenName, "badges", true)
+        visible: !root.isApp
+        x: icon.x; y: icon.y
+        width: icon.width; height: icon.height
+        scale: icon.scale
+        transformOrigin: icon.transformOrigin
+        radius: width / 2
+        color: Theme.colors.m3surfaceContainerHighest
+        border.width: 1
+        border.color: Qt.alpha(Theme.colors.m3outline, 0.4)
+        MaterialIcon {
+            anchors.centerIn: parent
+            icon: root.kind === "launcher" ? "apps" : "delete"   // (filled when the trash holds something)
+            fill: root.kind === "trash" && root.badgeCount > 0 ? 1 : 0
+            font.pixelSize: Math.round(parent.width * 0.6)
+            color: Theme.colors.m3onSurface
+        }
+    }
+
+    // Window count badge (2+) / items in the trash, rides on the icon's top-right corner
+    StyledRect {
+        visible: root.badgeCount > 0 && (root.kind === "trash" || Config.forScreen("dock", root.screenName, "badges", true))
         readonly property real d: Math.max(12, Math.min(20, root.size * 0.42))
         width: Math.max(d, badge.implicitWidth + 6)
         height: d
@@ -127,7 +155,7 @@ Item {
         color: Theme.colors.m3primary
         border.width: 2
         border.color: Theme.colors.m3surface
-        StyledText { id: badge; anchors.centerIn: parent; text: root.count; font.pixelSize: parent.d * 0.62; font.weight: Font.Bold; color: Theme.colors.m3onPrimary }
+        StyledText { id: badge; anchors.centerIn: parent; text: root.badgeCount > 99 ? "99+" : root.badgeCount; font.pixelSize: parent.d * 0.62; font.weight: Font.Bold; color: Theme.colors.m3onPrimary }
     }
 
     // Running indicator: dot (running) / short bar (focused) — dock.indicators
@@ -154,7 +182,7 @@ Item {
         preventStealing: root.dragging
         onPressed: m => { root.pressAt = root.along(m); }
         onPositionChanged: m => {
-            if (!pressed || !root.modelData.pinned || m.buttons !== Qt.LeftButton) return;
+            if (!pressed || !root.isApp || !root.modelData.pinned || m.buttons !== Qt.LeftButton) return;
             const d = root.along(m) - root.pressAt;
             if (!root.dragging && Math.abs(d) > 8) root.dragging = true;
             if (root.dragging) {
@@ -174,6 +202,11 @@ Item {
         onCanceled: { root.dragDelta = 0; root.dragging = false; }
         onClicked: m => {
             if (root.dragging) return;
+            if (root.kind === "launcher") {
+                if (ShellState.openPanel === "launcher") ShellState.close(); else ShellState.openLauncher("");
+                return;
+            }
+            if (root.kind === "trash" && m.button !== Qt.RightButton) { Trash.open(); return; }
             if (m.button === Qt.RightButton) {
                 // The dock window is centred along its edge: convert to a screen coordinate along it.
                 const p = root.mapToItem(null, root.width / 2, root.height / 2);
@@ -201,6 +234,6 @@ Item {
         radius: Theme.rounding.small
         color: Theme.colors.m3inverseSurface
         z: 10
-        StyledText { id: tip; anchors.centerIn: parent; text: root.entry?.name ?? root.modelData.appId; size: "small"; color: Theme.colors.m3inverseOnSurface }
+        StyledText { id: tip; anchors.centerIn: parent; text: root.label; size: "small"; color: Theme.colors.m3inverseOnSurface }
     }
 }

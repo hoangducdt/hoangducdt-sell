@@ -32,9 +32,9 @@
 
 - *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95` (real-run check 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` need hardware / a newer niri / SDDM, not checked), verified on the real machine 2026-12-09/10)*
 
-## 4. New features
+## 4. Features
 
-- [ ] `6.86` Dock: popup folders, trash button, launcher button, overflow button
+- [ ] `6.86` Dock: popup folders, trash button, launcher button, overflow button → `docs/6.86-dock-more.En.md`
 - [ ] `6.87` Custom module: refresh by signal, run condition, auto-restart, hide when empty
 - [ ] `6.88` Options: item count limit, keep content when source app closes, confirm before deleting
 - [ ] `6.89` Lock screen: blurred screenshot as background

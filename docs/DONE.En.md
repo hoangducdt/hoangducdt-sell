@@ -48,7 +48,7 @@
 - [x] `3.16` AI tab chat box in the Claude Code (VS Code) style → `docs/3.16-ai-chat-input.md`
 - [x] `3.17` Panel flashes its background right after opening → `docs/3.17-panel-flash.md`
 
-## 4. New features
+## 4. Features
 
 - [x] `6.1` Auto switch light/dark by time or sunrise/sunset (2026-12-15; code + tests; real run on niri not verified) → `docs/6.1-auto-light-dark.En.md`
 - [x] `6.2` Timed Caffeine + auto-enable per app + countdown on chip (2026-12-15; code + tests; real run on niri not verified) → `docs/6.2-timed-caffeine.En.md`
@@ -169,6 +169,7 @@
 - [x] `6.83` Settings → About → "This machine": OS, kernel, machine, CPU, GPU, RAM, uptime and versions, hostname changes and copying machine details for bug reports (2026-12-16, code and tests, tested in nested niri, actual hostname change unverified) → `docs/6.83-about-machine.En.md`
 - [x] `6.84` Event commands: `sleep` / `wake` and `hooks.idle` thresholds (commands on reaching a threshold / resuming activity, SELL_MINUTES) (2026-12-16, code and tests, tested in nested niri, sleep / wake unverified) → `docs/6.84-idle-commands.En.md`
 - [x] `6.85` Interface density: Compact / Medium / Spacious (`appearance.density`: spacing and padding × 0.7 / 1 / 1.35), selector in Settings → General (2026-12-16, code and tests, tested in nested niri) → `docs/6.85-density.En.md`
+- [x] `6.86.1` Dock: Applications button (opens the launcher) and Trash button (item count, right-click to empty) — `dock.launcherButton`, `dock.trashButton` (2026-12-16, code and tests, nested niri) → `docs/6.86.1-dock-buttons.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

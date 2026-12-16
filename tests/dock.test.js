@@ -159,3 +159,15 @@ test("pickWindow: an urgent window first, before the most recent / the cycle", (
   assert.equal(D.pickWindow(item, 3), 1);
   assert.equal(D.pickWindow(item, 1), 2);   // the urgent one focused (niri clears is_urgent soon after): cycle on
 });
+
+test("6.86.1 withButtons: launcher first, trash last (with its count), off = the items as they are", () => {
+  const items = D.buildItems(["kitty"], []);
+  assert.deepEqual(D.withButtons(items, {}).map(i => i.appId), ["kitty"]);
+  const all = D.withButtons(items, { launcher: true, trash: true, trashCount: 3 });
+  assert.deepEqual(all.map(i => i.appId), ["sell:launcher", "kitty", "sell:trash"]);
+  assert.deepEqual(all.map(i => i.kind), ["launcher", "app", "trash"]);
+  assert.equal(all[2].count, 3);
+  // a button is never pinned, has no window, never dragged or counted as running
+  for (const b of [all[0], all[2]]) { assert.equal(b.pinned, false); assert.deepEqual(b.windows, []); }
+  assert.equal(D.withButtons(items, { trash: true, trashCount: -2 })[1].count, 0);
+});

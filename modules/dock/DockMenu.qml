@@ -17,7 +17,11 @@ PanelWindow {
 
     readonly property bool open: ShellState.openPanel === "dockmenu" && !!ShellState.dockItem
     readonly property var item: ShellState.dockItem
-    readonly property var entry: item ? Apps.lookup(item.appId) : null
+    readonly property bool isTrash: item?.kind === "trash"   // 6.86.1: the dock's trash button
+    readonly property var entry: item && !isTrash ? Apps.lookup(item.appId) : null
+    // "Dọn sạch" asks twice (nothing comes back from an emptied trash); re-armed each time it opens
+    property bool emptyArmed: false
+    onOpenChanged: emptyArmed = false
     // the dock's screen: its own pinned list if it has one, else the common one
     readonly property string pinScreen: Config.screenHas("dock", ShellState.panelScreen, "pinned") ? ShellState.panelScreen : ""
     readonly property var pinnedList: Config.forScreen("dock", pinScreen, "pinned", [])
@@ -65,8 +69,23 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.margins: Theme.padding.small
                 spacing: Theme.spacing.normal
-                IconImage { implicitSize: 28; source: Icons.path(win.entry?.icon ?? win.item?.appId ?? "", "application-x-executable") }
-                StyledText { Layout.fillWidth: true; text: win.entry?.name ?? win.item?.appId ?? ""; font.weight: Font.Bold; elide: Text.ElideRight }
+                IconImage { visible: !win.isTrash; implicitSize: 28; source: win.isTrash ? "" : Icons.path(win.entry?.icon ?? win.item?.appId ?? "", "application-x-executable") }
+                MaterialIcon { visible: win.isTrash; icon: "delete"; Layout.preferredWidth: 28 }
+                StyledText {
+                    Layout.fillWidth: true; font.weight: Font.Bold; elide: Text.ElideRight
+                    text: win.isTrash ? I18n.tr("Thùng rác") + (Trash.count > 0 ? " · " + Trash.count : "") : win.entry?.name ?? win.item?.appId ?? ""
+                }
+            }
+            MenuRow {
+                visible: win.isTrash
+                icon: "folder_open"; label: I18n.tr("Mở thùng rác")
+                onActivated: win.act(() => Trash.open())
+            }
+            MenuRow {
+                visible: win.isTrash && Trash.count > 0
+                icon: "delete_forever"; danger: true
+                label: win.emptyArmed ? I18n.tr("Bấm lần nữa để xoá vĩnh viễn") : I18n.tr("Dọn sạch thùng rác")
+                onActivated: { if (win.emptyArmed) win.act(() => Trash.empty()); else win.emptyArmed = true; }
             }
             Repeater {
                 model: win.item?.windows ?? []
@@ -94,6 +113,7 @@ PanelWindow {
                 }
             }
             MenuRow {
+                visible: !win.isTrash
                 icon: win.pinned ? "keep_off" : "keep"; label: win.pinned ? I18n.tr("Bỏ ghim khỏi dock") : I18n.tr("Ghim vào dock")
                 onActivated: win.act(() => Config.setForScreen("dock", win.pinScreen, "pinned", D.togglePin(win.pinnedList, win.item.appId)))
             }

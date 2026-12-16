@@ -48,7 +48,7 @@
 - [x] `3.16` Ô chat tab AI theo kiểu Claude Code (VS Code) → `docs/3.16-ai-chat-input.md`
 - [x] `3.17` Panel chớp nền khi vừa mở xong → `docs/3.17-panel-flash.md`
 
-## 4. Tính năng mới
+## 4. Tính năng
 
 - [x] `6.1` Tự đổi sáng/tối theo giờ hoặc mặt trời mọc/lặn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.1-auto-light-dark.md`
 - [x] `6.2` Caffeine hẹn giờ + tự bật theo app + đếm ngược trên chip (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.2-timed-caffeine.md`
@@ -169,6 +169,7 @@
 - [x] `6.83` Cài đặt → Giới thiệu → "Máy này": OS, kernel, máy, CPU, GPU, RAM, thời gian chạy, phiên bản; đổi hostname; sao chép thông tin cho báo lỗi (2026-12-16; mã + test; niri lồng, đổi hostname thật chưa kiểm chứng) → `docs/6.83-about-machine.md`
 - [x] `6.84` Lệnh theo sự kiện: `sleep` / `wake` và mốc idle `hooks.idle` (lệnh khi tới mốc / khi quay lại, SELL_MINUTES) (2026-12-16; mã + test; niri lồng, sleep / wake chưa kiểm chứng) → `docs/6.84-idle-commands.md`
 - [x] `6.85` Mật độ giao diện gọn / vừa / thoáng (`appearance.density`: khoảng cách và lề × 0.7 / 1 / 1.35), ô chọn trong Cài đặt → Chung (2026-12-16; mã + test; niri lồng) → `docs/6.85-density.md`
+- [x] `6.86.1` Dock: nút ứng dụng (mở launcher) và nút thùng rác (số mục, chuột phải dọn sạch) — `dock.launcherButton`, `dock.trashButton` (2026-12-16; mã + test; niri lồng) → `docs/6.86.1-dock-buttons.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

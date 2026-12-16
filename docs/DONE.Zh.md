@@ -48,7 +48,7 @@
 - [x] `3.16` AI 标签页的聊天框采用 Claude Code (VS Code) 样式 → `docs/3.16-ai-chat-input.md`
 - [x] `3.17` 面板刚打开时背景闪烁 → `docs/3.17-panel-flash.md`
 
-## 4. 新功能
+## 4. 功能
 
 - [x] `6.1` 按时间或日出日落自动切换亮/暗主题 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.1-auto-light-dark.Zh.md`
 - [x] `6.2` 定时 Caffeine + 按应用自动开启 + 标签上倒计时 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.2-timed-caffeine.Zh.md`
@@ -169,6 +169,7 @@
 - [x] `6.83` 设置 → 关于 → “本机”：显示操作系统、内核、机器、CPU、GPU、内存、运行时间和版本，更改主机名，复制本机信息用于错误报告（2026-12-16，代码和测试，已在嵌套 niri 中实测，实际更改主机名尚未验证） → `docs/6.83-about-machine.Zh.md`
 - [x] `6.84` 事件命令：`sleep` / `wake` 和 `hooks.idle` 空闲阈值（达到阈值时 / 恢复活动时执行的命令，SELL_MINUTES）（2026-12-16，代码和测试，已在嵌套 niri 中实测，sleep / wake 尚未验证） → `docs/6.84-idle-commands.Zh.md`
 - [x] `6.85` 界面密度：紧凑 / 中等 / 宽松（`appearance.density`：间距和内边距 × 0.7 / 1 / 1.35），设置 → 常规中的选择器（2026-12-16，代码和测试，已在嵌套 niri 中实测） → `docs/6.85-density.Zh.md`
+- [x] `6.86.1` 程序坞：应用按钮（打开启动器）和回收站按钮（项目数，右键清空）— `dock.launcherButton`、`dock.trashButton`（2026-12-16，代码和测试，嵌套 niri） → `docs/6.86.1-dock-buttons.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

@@ -32,9 +32,9 @@
 
 - *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95` (kiểm thật 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` cần phần cứng / niri mới / SDDM, chưa kiểm), kiểm thật trên máy 2026-12-09/10)*
 
-## 4. Tính năng mới
+## 4. Tính năng
 
-- [ ] `6.86` Dock: thư mục popup, nút thùng rác, nút launcher, nút tràn
+- [ ] `6.86` Dock: thư mục popup, nút thùng rác, nút launcher, nút tràn → `docs/6.86-dock-more.md`
 - [ ] `6.87` Mô-đun tuỳ biến: làm mới bằng tín hiệu, điều kiện chạy, tự chạy lại, ẩn khi rỗng
 - [ ] `6.88` Tuỳ chọn: giới hạn số mục, giữ nội dung khi app nguồn đóng, xác nhận trước khi xoá
 - [ ] `6.89` Màn khoá: nền là ảnh chụp màn hình làm mờ

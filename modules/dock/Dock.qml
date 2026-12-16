@@ -50,9 +50,13 @@ Variants {
         // on this dock go to that same list
         readonly property var pinned: Config.forScreen("dock", (modelData?.name ?? ""), "pinned", [])
         function setPinned(v: var): void { Config.setForScreen("dock", Config.screenHas("dock", (modelData?.name ?? ""), "pinned") ? (modelData?.name ?? "") : "", "pinned", v); }
-        readonly property var items: D.buildItems(pinned,
+        readonly property var apps: D.buildItems(pinned,
             D.scopeWindows(Niri.windows, Niri.workspaces, Config.forScreen("dock", (modelData?.name ?? ""), "scope", "all"), (modelData?.name ?? "")),
             { showRunning: Config.forScreen("dock", (modelData?.name ?? ""), "showRunning", true), installed: id => !!Apps.lookup(id) })
+        // + the launcher and trash buttons (6.86.1; lib/dock.js withButtons)
+        readonly property bool trashOn: Config.forScreen("dock", (modelData?.name ?? ""), "trashButton", false)
+        readonly property var items: D.withButtons(apps, { launcher: Config.forScreen("dock", (modelData?.name ?? ""), "launcherButton", false),
+                                                            trash: trashOn, trashCount: trashOn ? Trash.count : 0 })
         readonly property bool showBackground: Config.forScreen("dock", (modelData?.name ?? ""), "background", true)
         // dock.style: auto | floating | attached | flat | glass | compact (lib/dock.js dockLook)
         readonly property var look: D.dockLook(Config.forScreen("dock", (modelData?.name ?? ""), "style", "auto"), Theme.frameOn)
@@ -187,12 +191,15 @@ Variants {
                             screenName: (win.modelData?.name ?? "")
                             size: win.iconSize
                             magnify: win.magnify
-                            onReorder: steps => win.setPinned(D.movePinned(win.pinned, modelData.appId, index + steps))
+                            // its place in the pinned list (the launcher button sits before it; an
+                            // uninstalled pinned app is not drawn)
+                            readonly property int pinIndex: win.pinned.indexOf(modelData.appId)
+                            onReorder: steps => win.setPinned(D.movePinned(win.pinned, modelData.appId, pinIndex + steps))
                             onDragSteps: steps => {
                                 win.dragFrom = dragging ? index : -1;
                                 // only among the pinned apps (where a drop can land)
                                 const last = Math.max(0, win.pinned.length - 1);
-                                win.dragBy = Math.max(-index, Math.min(last - index, steps));
+                                win.dragBy = Math.max(-pinIndex, Math.min(last - pinIndex, steps));
                             }
                             animateShift: win.dragFrom >= 0
                             // the icons between the dragged one and where it would land step aside

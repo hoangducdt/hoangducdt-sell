@@ -34,6 +34,14 @@ ColumnLayout {
                 icon: "photo_size_select_small"; title: I18n.tr("Kích thước icon")
                 ValueSlider { from: 16; to: 72; stepSize: 2; suffix: " px"; value: dsc.get("iconSize", 30); onMoved: v => dsc.put("iconSize", Math.round(v)) }
             }
+            SettingRow {
+                icon: "apps"; title: I18n.tr("Nút ứng dụng"); description: I18n.tr("Mở launcher, ở đầu dock")
+                StyledSwitch { checked: dsc.get("launcherButton", false); onToggled: dsc.put("launcherButton", checked) }
+            }
+            SettingRow {
+                icon: "delete"; title: I18n.tr("Nút thùng rác"); description: I18n.tr("Ở cuối dock: bấm mở thùng rác, chuột phải để dọn sạch; số trên icon là số mục")
+                StyledSwitch { checked: dsc.get("trashButton", false); onToggled: dsc.put("trashButton", checked) }
+            }
             SectionTitle { text: I18n.tr("Ứng dụng ghim") }
             PinnedApps { Layout.fillWidth: true; screen: dsc.scope }
 
