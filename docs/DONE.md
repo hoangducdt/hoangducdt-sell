@@ -212,6 +212,8 @@
 - [x] `6.110` Phiên tmux / zellij trong launcher `/tmux`: nối vào, tạo, đổi tên (Ctrl+R), xoá (Del hai lần) (2026-12-17; mã + test; niri lồng với công cụ giả) → `docs/6.110-mux-sessions.md`
 - [x] `6.111` Chạy lệnh shell từ launcher `$ lệnh`: nền hoặc terminal (Ctrl+Enter), nhớ lịch sử, dấu cách đầu không lưu (2026-12-17; mã + test; niri lồng) → `docs/6.111-run-command.md`
 - [x] `6.112.1` Chip trên bar khi app dùng vị trí (GeoClue `InUse` + client đang Active), không khởi động geoclue, không thăm dò (2026-12-17; mã + test; niri lồng với công cụ giả) → `docs/6.112.1-location-chip.md`
+- [x] `6.112.2` Vị trí tự động theo IP (tắt mặc định): thời tiết theo vị trí không cần gõ thành phố, múi giờ theo vị trí (tắt / hỏi / tự đổi) (2026-12-17; mã + test; niri lồng) → `docs/6.112.2-auto-location.md`
+- [x] `6.112` Dịch vụ định vị: chip khi app dùng vị trí; thời tiết và múi giờ theo vị trí (2026-12-17) → `docs/6.112-location.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

@@ -62,8 +62,21 @@ ColumnLayout {
     }
 
     SectionTitle { text: "Thời tiết" }
+    // 6.112.2: where the machine is, from its IP (services/AutoLocation.qml)
     SettingRow {
-        icon: "location_city"; title: I18n.tr("Thành phố"); description: Weather.place ? I18n.tr("Đang dùng: ") + Weather.place : (Weather.error || I18n.tr("Để trống để tắt thời tiết"))
+        icon: "my_location"; title: I18n.tr("Vị trí tự động")
+        description: AutoLocation.found ? I18n.tr("Đang ở: ") + [AutoLocation.found.city, AutoLocation.found.country].filter(x => x).join(", ")
+            : Config.get("location.auto", false) === true && Location.available && !Location.enabled ? I18n.tr("Dịch vụ định vị đang tắt (Cài đặt nhanh)")
+            : AutoLocation.error || I18n.tr("Theo địa chỉ IP (gửi tới ipinfo.io, dự phòng ipapi.co); dùng cho thời tiết và múi giờ")
+        CfgSwitch { key: "location.auto"; def: false }
+    }
+    SettingRow {
+        enabled: Config.get("location.auto", false) === true; opacity: enabled ? 1 : 0.4
+        icon: "near_me"; title: I18n.tr("Thời tiết theo vị trí"); description: I18n.tr("Không cần gõ thành phố; ô Thành phố dùng khi không tra được vị trí")
+        CfgSwitch { key: "location.weather"; def: true }
+    }
+    SettingRow {
+        icon: "location_city"; title: I18n.tr("Thành phố"); description: Weather.autoPlace ? I18n.tr("Đang theo vị trí: ") + (Weather.place || Weather.city) : Weather.place ? I18n.tr("Đang dùng: ") + Weather.place : (Weather.error || I18n.tr("Để trống để tắt thời tiết"))
         TextBox { boxWidth: 260; placeholder: I18n.tr("VD: Hà Nội"); text: Config.get("weather.city", ""); onCommitted: t => Config.set("weather.city", t.trim()) }
     }
     SettingRow {

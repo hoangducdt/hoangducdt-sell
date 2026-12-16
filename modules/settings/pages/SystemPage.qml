@@ -46,6 +46,16 @@ ColumnLayout {
                     Chip { visible: modelData !== SysTime.timezone; text: I18n.tr("Chọn"); icon: "check"; onClicked: { SysTime.setTimezone(modelData); tzBox.text = ""; } }
                 }
             }
+            // 6.112.2: the zone where the machine is (services/AutoLocation.qml)
+            SettingRow {
+                icon: "my_location"; title: I18n.tr("Múi giờ theo vị trí")
+                description: Config.get("location.auto", false) === true ? (AutoLocation.found?.timezone ? I18n.tr("Vị trí gợi ý: ") + AutoLocation.found.timezone : I18n.tr("Theo vị trí tự động"))
+                    : I18n.tr("Cần bật Vị trí tự động (Chung → Thời tiết)")
+                Segmented {
+                    options: [{ value: "off", label: I18n.tr("Tắt") }, { value: "ask", label: I18n.tr("Hỏi") }, { value: "auto", label: I18n.tr("Tự đổi") }]
+                    value: String(Config.get("location.timezone", "ask")); onPicked: v => Config.set("location.timezone", v)
+                }
+            }
             StyledText {
                 visible: tzBox.text.trim() !== "" && TZ.search(SysTime.zones, tzBox.text, 1).length === 0
                 Layout.leftMargin: Theme.padding.extraLarge
