@@ -153,13 +153,20 @@ ColumnLayout {
             const t = Object.assign({}, termed); t[p.pid] = true; termed = t;
         }
         Timer { id: askReset; interval: 4000; onTriggered: procs.asking = 0 }
+        // 6.64: a row's right-click actions — pause / resume (SIGSTOP / SIGCONT), lower its priority (renice)
+        property int menuPid: 0
+        function run(argv: var): void {
+            if (!argv || killer.running) return;
+            killer.command = argv;
+            killer.running = true;
+        }
         Process { running: true; command: ["sh", "-c", "echo $PPID"]; stdout: StdioCollector { onStreamFinished: procs.shellPid = parseInt(text) || 0 } }
         property int cores: 0             // top's %CPU is of one core: shown as a share of the whole machine
         Process { running: true; command: Proc.run(["nproc"]); stdout: StdioCollector { onStreamFinished: procs.cores = parseInt(text) || 0 } }
         Process { id: topProc; command: Proc.run(Ps.topArgv(Paths.user)); stdout: StdioCollector { onStreamFinished: if (procs.asking === 0) procs.all = Ps.parse(text) } }
         // paused while a stop is being confirmed (a run already going is dropped too): the rows, sorted by
         // CPU, must not move under the second click
-        Timer { running: procs.want && procs.asking === 0; repeat: true; triggeredOnStart: true; interval: 3000; onTriggered: if (!topProc.running) topProc.running = true }
+        Timer { running: procs.want && procs.asking === 0 && procs.menuPid === 0; repeat: true; triggeredOnStart: true; interval: 3000; onTriggered: if (!topProc.running) topProc.running = true }
         Process { id: killer; onExited: if (procs.want && !topProc.running) topProc.running = true }
 
         StyledText { text: I18n.tr("Tiến trình của bạn"); font.weight: Font.DemiBold }
@@ -181,22 +188,35 @@ ColumnLayout {
             Chip { id: stopW; visible: false; icon: "close"; text: I18n.tr("Dừng") }
         }
         Repeater {
-            model: procs.all.slice(0, 8)
+            model: Ps.shown(procs.all, 8)          // 6.64: + the paused ones
             StyledRect {
                 id: prow
                 required property var modelData
                 readonly property bool asked: procs.asking === modelData.pid
                 readonly property bool forced: !!procs.termed[modelData.pid]
+                readonly property bool menu: procs.menuPid === modelData.pid
+                readonly property bool paused: modelData.state === "T"
                 Layout.fillWidth: true
-                implicitHeight: 40
+                implicitHeight: 40 + (menu ? 40 : 0)
                 radius: Theme.rounding.small
                 color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
-                RowLayout {
+                // 6.64: right click — this row's actions below it
+                MouseArea {
                     anchors.fill: parent
+                    acceptedButtons: Qt.RightButton
+                    onClicked: procs.menuPid = prow.menu || Ps.protectedProc(prow.modelData) || prow.modelData.pid === procs.shellPid ? 0 : prow.modelData.pid
+                }
+                RowLayout {
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                    height: 40
                     anchors.leftMargin: Theme.padding.normal
                     anchors.rightMargin: Theme.padding.small
                     spacing: Theme.spacing.normal
-                    StyledText { Layout.fillWidth: true; text: prow.modelData.name; elide: Text.ElideRight }
+                    StyledText {
+                        Layout.fillWidth: true; elide: Text.ElideRight
+                        text: prow.modelData.name + (prow.paused ? "  · " + I18n.tr("đã tạm dừng") : "")
+                        color: prow.paused ? Theme.colors.m3tertiary : Theme.colors.m3onSurface
+                    }
                     StyledText { Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: prow.modelData.pid; size: "small"; color: Theme.colors.m3outline; font.family: Theme.monoFamily }
                     StyledText { Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight; text: Sys.cpuShare(prow.modelData.cpu, procs.cores).toFixed(1) + "%"; font.family: Theme.monoFamily }
                     StyledText { Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: Sys.formatBytes(prow.modelData.mem); color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily }
@@ -209,6 +229,28 @@ ColumnLayout {
                         text: prow.asked ? (prow.forced ? I18n.tr("Bấm lần nữa để buộc dừng") : I18n.tr("Bấm lần nữa để dừng")) : (prow.forced ? I18n.tr("Buộc dừng") : I18n.tr("Dừng"))
                         selected: prow.asked
                         onClicked: procs.stop(prow.modelData)
+                    }
+                }
+                Flow {
+                    visible: prow.menu
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                    anchors.leftMargin: Theme.padding.normal; anchors.bottomMargin: 4
+                    height: 34
+                    spacing: 4
+                    Chip {
+                        icon: prow.paused ? "play_arrow" : "pause"
+                        text: prow.paused ? I18n.tr("Tiếp tục") : I18n.tr("Tạm dừng")
+                        onClicked: { procs.run(Ps.signalArgv(prow.modelData.pid, prow.paused ? "CONT" : "STOP", procs.all, procs.shellPid)); procs.menuPid = 0; }
+                    }
+                    StyledText { text: I18n.tr("Ưu tiên (nice):"); size: "small"; color: Theme.colors.m3onSurfaceVariant; height: 32; verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
+                    Repeater {
+                        model: Ps.niceChoices(prow.modelData.nice)
+                        Chip {
+                            required property int modelData
+                            text: String(modelData)
+                            selected: modelData === prow.modelData.nice
+                            onClicked: { procs.run(Ps.reniceArgv(prow.modelData.pid, modelData, procs.all, procs.shellPid)); procs.menuPid = 0; }
+                        }
                     }
                 }
             }

@@ -280,8 +280,10 @@ ColumnLayout {
                                 selected: modelData.id === win.rowSel
                                 enabled: !shown
                                 onClicked: {
-                                    win.rowsSet(W.setCell(arr.rows, win.rowSel, modelData.id));
-                                    win.rowSel = modelData.id;
+                                    // (rowsSet rebuilds this chip: its context is gone after it — keep what's needed)
+                                    const w = win, id = modelData.id;
+                                    w.rowsSet(W.setCell(arr.rows, w.rowSel, id));
+                                    w.rowSel = id;
                                 }
                             }
                         }

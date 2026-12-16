@@ -34,7 +34,6 @@
 
 ## 4. Tính năng mới
 
-- [ ] `6.64` Treo/tiếp tục tiến trình (SIGSTOP/CONT), renice từ menu ngữ cảnh
 - [ ] `6.65` Snippets / mở rộng văn bản (chép vào clipboard)
 - [ ] `6.66` Bật/tắt và sắp xếp nguồn tìm kiếm (provider); provider do plugin thêm
 - [ ] `6.67` Chọn action thứ N bằng bàn phím trên popup

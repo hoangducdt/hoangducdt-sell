@@ -131,6 +131,7 @@
 - [x] `6.61.1` 在资源单元编辑器中选择 / 固定 hwmon 传感器（栏、性能、小组件） (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.61.1-sensor-picker.Zh.md`
 - [x] `6.62` 按模块自定义右键菜单（命令列表） (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.62-bar-menu.Zh.md`
 - [x] `6.63` 按窗口 / 按物理键盘的键盘布局 (2026-12-16; 代码 + 测试；嵌套 niri；按物理键盘：niri 尚不支持) → `docs/6.63-kb-layout-rules.Zh.md`
+- [x] `6.64` 暂停/继续进程（SIGSTOP/CONT），从上下文菜单 renice (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.64-proc-pause-renice.Zh.md`
 
 ## 5. 优化与发布前验证
 
