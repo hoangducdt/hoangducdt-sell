@@ -89,3 +89,10 @@ test("notifItem: summary as title, the first line of the body (tags stripped) un
     assert.equal(n.sub, "From Bob");
     assert.equal(I.notifItem(8, "Mail", "", "only body", "").title, "Mail");
 });
+
+test("notifItem: no angle bracket survives the tag stripping (nested / broken tags)", () => {
+    for (const b of ["<scr<script>ipt>alert(1)", "a <b>c</b> d", "x < y > z", "<<b>>"]) {
+        const n = I.notifItem(1, "App", "S", b, "");
+        assert.ok(!/[<>]/.test(n.sub), n.sub);
+    }
+});

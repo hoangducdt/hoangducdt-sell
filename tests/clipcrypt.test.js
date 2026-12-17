@@ -44,8 +44,12 @@ test("enable: key made, db moved to tmpfs, ~/.cache/cliphist a symlink, the gpg 
         assert.ok(fs.lstatSync(s.dirs.cache).isSymbolicLink());
         assert.equal(fs.readFileSync(path.join(s.dirs.run, "db"), "utf8"), "SECRET-CLIP-TEXT");
         assert.equal(fs.statSync(s.dirs.run).mode & 0o777, 0o700);
-        assert.equal(fs.statSync(s.dirs.enc).mode & 0o777, 0o600);
-        assert.ok(!fs.readFileSync(s.dirs.enc).includes("SECRET-CLIP-TEXT"));
+        // (one open file: its mode and its bytes, no stat-then-read)
+        const fd = fs.openSync(s.dirs.enc, "r");
+        try {
+            assert.equal(fs.fstatSync(fd).mode & 0o777, 0o600);
+            assert.ok(!fs.readFileSync(fd).includes("SECRET-CLIP-TEXT"));
+        } finally { fs.closeSync(fd); }
         assert.ok(fs.readFileSync(s.keyring, "utf8").length >= 40);
     } finally { s.done(); }
 });
