@@ -14,7 +14,8 @@ const read = f => { try { return fs.readFileSync(f); } catch (e) { return null; 
 const ls = d => { try { return fs.readdirSync(d); } catch (e) { return []; } };
 
 // [kind, value] of this machine: host and login names, machine-id, IP / MAC addresses, disk and partition
-// UUIDs, private mount paths (/mnt, /media, /run/media), monitor serials (EDID)
+// UUIDs, private mount paths (/mnt, /media, /run/media), monitor serials (EDID, niri), saved Wi-Fi names,
+// the weather place's coordinates
 function collect() {
     const t = [], add = (k, v) => { v = String(v || "").trim(); if (v) t.push([k, v]); };
     add("host", os.hostname()); add("host", os.hostname().split(".")[0]);
@@ -30,14 +31,50 @@ function collect() {
         const m = (l.split(" ")[1] || "").replace(/\\040/g, " ");
         if (/^\/(mnt|media|run\/media)\/./.test(m)) add("mount", m.replace(/\/?$/, "/"));
     }
-    for (const c of ls("/sys/class/drm")) {
-        const e = read(`/sys/class/drm/${c}/edid`);
-        if (!e || e.length < 128) continue;
-        // the four 18-byte descriptors; tag 0xff: the serial number as text
-        for (let i = 54; i < 126; i += 18) if (e[i] === 0 && e[i + 1] === 0 && e[i + 3] === 0xff)
-            add("monitor-serial", e.slice(i + 5, i + 18).toString("latin1").replace(/[\n\r].*$/s, ""));
-    }
+    for (const c of ls("/sys/class/drm")) for (const v of edidSerials(read(`/sys/class/drm/${c}/edid`))) add("monitor-serial", v);
+    // (niri's names: the shell keys a screen's settings by "make model serial" — audit 10 R2#10)
+    const run = (cmd, args) => { const r = spawnSync(cmd, args, { encoding: "utf8", timeout: 5000 }); return r.status === 0 ? r.stdout : ""; };
+    try { for (const [k, v] of niriTokens(JSON.parse(run("niri", ["msg", "--json", "outputs"]) || "{}"))) add(k, v); } catch (e) { /* no niri */ }
+    for (const [k, v] of ssidTokens(run("nmcli", ["-t", "-f", "NAME,TYPE", "connection", "show"]))) add(k, v);
+    const home = os.homedir(), cfgDir = process.env.XDG_CONFIG_HOME || path.join(home, ".config");
+    try { for (const [k, v] of configTokens(JSON.parse(read(path.join(cfgDir, "hoangducdt", "config.json")) || "{}"))) add(k, v); } catch (e) { /* none */ }
     return t;
+}
+// a monitor's serial numbers in its EDID: the text one (descriptor tag 0xff) and the number in bytes
+// 12–15, as niri prints it (0x%08X; 0 = none)
+function edidSerials(e) {
+    const out = [];
+    if (!e || e.length < 128) return out;
+    const n = e.readUInt32LE(12);
+    if (!genericSerial(n)) out.push("0x" + n.toString(16).toUpperCase().padStart(8, "0"));
+    for (let i = 54; i < 126; i += 18) if (e[i] === 0 && e[i + 1] === 0 && e[i + 3] === 0xff) {
+        const v = e.slice(i + 5, i + 18).toString("latin1").replace(/[\n\r].*$/s, "").trim();
+        if (v) out.push(v);
+    }
+    return out;
+}
+// a number many monitors share (0, 1, 0x01010101…): nobody's identity, and named in the docs
+function genericSerial(n) { return n < 0x100 || [1, 2, 3].every(i => ((n >>> (8 * i)) & 0xff) === (n & 0xff)); }
+// `niri msg --json outputs`: each serial, and "make model serial" (the shell's key for that screen)
+function niriTokens(outputs) {
+    const out = [];
+    for (const o of Object.values(outputs || {})) {
+        const sn = String((o && o.serial) || "").trim();
+        if (!sn || sn === "Unknown" || (/^0x[0-9a-f]{1,8}$/i.test(sn) && genericSerial(parseInt(sn, 16)))) continue;
+        out.push(["monitor-serial", sn], ["monitor", [o.make, o.model, sn].map(x => String(x || "").trim()).join(" ")]);
+    }
+    return out;
+}
+// saved Wi-Fi networks (nmcli -t -f NAME,TYPE connection show)
+function ssidTokens(text) {
+    return String(text || "").split("\n").map(l => /^(.*):802-11-wireless$/.exec(l)).filter(Boolean)
+        .map(m => ["ssid", m[1].replace(/\\:/g, ":")]);
+}
+// the weather place's coordinates (both spellings: "lat,lon", "lat, lon"). (Its name is a city's — the
+// examples in the code name big cities — not a token of its own.)
+function configTokens(cfg) {
+    const c = ((cfg && cfg.weather) || {}).coords;
+    return c && typeof c.lat === "number" && typeof c.lon === "number" ? [["coords", c.lat + "," + c.lon], ["coords", c.lat + ", " + c.lon]] : [];
 }
 
 // names every machine may have, or a build machine's: not anybody's identity, and common in the docs
@@ -90,4 +127,4 @@ if (require.main === module) {
     console.log(`${toks.length} identity tokens of this machine checked: ${hits.length ? hits.map(h => h.file + " (" + h.kind + ")").join(", ") : "none found"}`);
     process.exitCode = hits.length ? 1 : 0;
 }
-module.exports = { collect, publicWords, pick, scan, GENERIC };
+module.exports = { collect, edidSerials, niriTokens, ssidTokens, configTokens, publicWords, pick, scan, GENERIC };
