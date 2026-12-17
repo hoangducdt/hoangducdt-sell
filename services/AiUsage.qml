@@ -35,6 +35,31 @@ Singleton {
         if (have.agy && !agyProc.running) agyProc.running = true;
         if (have.claude) claudeView.reload();
     }
+    // 6.139.2: Claude Code's statusLine runs scripts/claude-statusline.sh (it keeps the limits, then runs
+    // the user's own statusline) — read / set through that script (backup via app-cfg-write.sh)
+    property bool claudeHooked: false
+    property bool hookBusy: false
+    property string hookError: ""
+    readonly property string hookScript: Quickshell.shellDir + "/scripts/claude-statusline.sh"
+    function checkHook(): void { if (!hookProc.running) { hookProc.command = [hookScript, "status"]; hookProc.running = true; } }
+    function setHook(on: bool): void {
+        if (hookProc.running) return;
+        hookBusy = true; hookError = "";
+        hookProc.command = [hookScript, on ? "enable" : "disable"]; hookProc.running = true;
+    }
+    Process {
+        id: hookProc
+        stdout: StdioCollector { id: hookOut }
+        stderr: StdioCollector { id: hookErr }
+        onExited: code => {
+            const mode = command[1];
+            if (mode === "status") { root.claudeHooked = hookOut.text.trim() === "on"; return; }
+            root.hookBusy = false;
+            root.hookError = code === 0 ? "" : (hookErr.text.trim() || ("exit " + code));
+            root.checkHook();
+        }
+    }
+
     // what each chip shows (lib/aiusage.js summary), for the IPC
     function state(): string {
         const out = {};

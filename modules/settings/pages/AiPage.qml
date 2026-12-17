@@ -119,6 +119,15 @@ ColumnLayout {
         // 6.139: AI usage limits (services/AiUsage.qml) — the bar's "aiusage" module shows them
         SectionTitle { text: "Hạn mức AI trên bar" }
         SettingRow {
+            id: hookRow
+            visible: !!AiUsage.have.claude
+            icon: "terminal"; title: I18n.tr("Lấy hạn mức Claude Code qua statusline")
+            description: AiUsage.hookError !== "" ? I18n.tr("Lỗi: ") + AiUsage.hookError
+                : I18n.tr("Claude Code chỉ đưa hạn mức cho lệnh statusline: bật thì statusLine trong ~/.claude/settings.json chạy script của shell (giữ hạn mức rồi chạy statusline cũ của bạn); tắt thì trả lại như cũ. Có bản sao lưu.")
+            Component.onCompleted: { AiUsage.refresh(); AiUsage.checkHook(); }
+            StyledSwitch { enabled: !AiUsage.hookBusy; checked: AiUsage.claudeHooked; onToggled: AiUsage.setHook(checked) }
+        }
+        SettingRow {
             icon: "schedule"; title: I18n.tr("Hỏi hạn mức Antigravity mỗi")
             description: I18n.tr("agy usage hỏi máy chủ của Antigravity; Codex đọc nhật ký phiên của nó mỗi phút")
             CfgSlider { from: 1; to: 30; stepSize: 1; suffix: I18n.tr(" phút"); key: "aiUsage.agyMinutes"; def: 5 }
