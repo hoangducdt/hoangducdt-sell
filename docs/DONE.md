@@ -273,6 +273,7 @@
 - [x] `6.144.2` Trình kiểm tra tay cầm: nút, cần, cò, D-pad theo mã evdev chuẩn, nhãn theo hãng (2026-12-17; mã + test; tay cầm Xbox 360) → `docs/6.144.2-gamepad-tester.md`
 - [x] `6.144.3` Rung thử tay cầm qua evdev force feedback (`scripts/pad-rumble.py`) (2026-12-17; mã + test; chạy trên tay cầm thật) → `docs/6.144.3-gamepad-rumble.md`
 - [x] `6.144` Trang "Gaming" dạng tab + cài đặt và trình kiểm tra tay cầm (2026-12-17) → `docs/6.144-gaming-tabs.md`
+- [x] `6.145` Kiểm hệ thống cho chơi game và lập trình: thêm `gamemode` (+ lib32) vào nhóm Game; CMake, Ninja, Meson, LLDB, Git LFS, Go, Java, uv vào nhóm Lập trình của dot (2026-12-17) → `docs/6.145-gaming-dev-check.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

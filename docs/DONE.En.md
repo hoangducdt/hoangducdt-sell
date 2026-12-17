@@ -273,6 +273,7 @@
 - [x] `6.144.2` Gamepad tester with standard evdev codes for buttons, sticks, triggers and D-pad and brand-specific labels (2026-12-17, code and tests, Xbox 360 gamepad) → `docs/6.144.2-gamepad-tester.En.md`
 - [x] `6.144.3` Gamepad rumble test via evdev force feedback (`scripts/pad-rumble.py`) (2026-12-17, code and tests, ran on a physical gamepad) → `docs/6.144.3-gamepad-rumble.En.md`
 - [x] `6.144` Tabbed "Gaming" page with gamepad settings and a gamepad tester (2026-12-17) → `docs/6.144-gaming-tabs.En.md`
+- [x] `6.145` Checked gaming and development support. Added `gamemode` (+ lib32) to dot’s Gaming group and CMake, Ninja, Meson, LLDB, Git LFS, Go, Java and uv to its Development group (2026-12-17) → `docs/6.145-gaming-dev-check.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

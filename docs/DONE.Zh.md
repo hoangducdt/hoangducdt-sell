@@ -273,6 +273,7 @@
 - [x] `6.144.2` 手柄测试器按标准 evdev 代码显示按键、摇杆、扳机和方向键，标签按品牌显示（2026-12-17，代码和测试，Xbox 360 手柄） → `docs/6.144.2-gamepad-tester.Zh.md`
 - [x] `6.144.3` 通过 evdev 力反馈测试手柄震动（`scripts/pad-rumble.py`）（2026-12-17，代码和测试，已在实体手柄上运行） → `docs/6.144.3-gamepad-rumble.Zh.md`
 - [x] `6.144` 带标签页的“游戏”页面、手柄设置和手柄测试器（2026-12-17） → `docs/6.144-gaming-tabs.Zh.md`
+- [x] `6.145` 检查系统对游戏和编程的支持。在 dot 的游戏组中添加 `gamemode`（含 lib32），在编程组中添加 CMake、Ninja、Meson、LLDB、Git LFS、Go、Java 和 uv（2026-12-17） → `docs/6.145-gaming-dev-check.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证
