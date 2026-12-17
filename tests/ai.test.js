@@ -244,7 +244,8 @@ test("safeMarkdown: nested / split tags don't survive a single pass", () => {
     const out = A.safeMarkdown(s);
     assert.ok(!/<\s*(img|script|iframe)\b/i.test(out) && !/<[^>]*\bsrc\s*=/i.test(out), s + " → " + out);
   }
-  assert.equal(A.safeMarkdown("a < b > c and `x<y>`"), "a < b > c and `x<y>`");
+  // (code spans keep their text: the zero-width space that makes their inside inert shows as nothing — audit 10 R2#1)
+  assert.equal(A.safeMarkdown("a < b > c and `x<y>`").replace(/\u200b/g, ""), "a < b > c and `x<y>`");
 });
 
 test("ollama: load / unload a model without chatting (keep_alive), and which models are loaded", () => {
@@ -390,7 +391,7 @@ test("safeMarkdown: quoted '>' cannot smuggle src/background/style (whitelist)",
   // plain tags, comparisons, autolinks, inline code and fenced code are left alone
   assert.equal(A.safeMarkdown("<b>ok</b> <br/> a < b"), "<b>ok</b> <br/> a < b");
   assert.equal(A.safeMarkdown("see <https://a.example/x>"), "see <https://a.example/x>");
-  assert.equal(A.safeMarkdown("`<img src=x>` and ``a <p style=x> b``"), "`<img src=x>` and ``a <p style=x> b``");
+  assert.equal(A.safeMarkdown("`<img src=x>` and ``a <p style=x> b``").replace(/\u200b/g, ""), "`<img src=x>` and ``a <p style=x> b``");
   assert.equal(A.safeMarkdown("```html\n<div style=\"x\">\n```"), "```html\n<div style=\"x\">\n```");
 });
 
@@ -427,3 +428,23 @@ function _outsideSpans(t) {
   }
   return out;
 }
+
+// Audit 10 R2#1: a code span read across a block boundary — md4c ends the paragraph at a blank line,
+// a heading, a list item, a quote, a thematic break, so there is no span and the image is real (Qt
+// fetched it). A span the filter skips never crosses a line end now: a multi-line span is filtered
+// too (only safe: the filter can only make text less able to load anything).
+test("safeMarkdown: code span không vượt dòng trống / tiêu đề / danh sách / trích dẫn / thematic break", () => {
+  for (const sep of ["\n\n", "\n# h\n", "\n- i\n", "\n> q\n", "\n---\n", "\n1. n\n", "\n\n\n", "\n"]) {
+    const out = A.safeMarkdown("`x" + sep + "![a](http://attacker/p.png)`");
+    assert.doesNotMatch(out, /!\[/, JSON.stringify(sep));
+  }
+  // a span read across a block break shifts every pairing after it: what md4c sees as outside code
+  // may be inside a "span" here — that inside is inert too
+  assert.doesNotMatch(A.safeMarkdown("`a\n\n`b` ![i](http://attacker/s.png) `c`"), /!\[/);
+  // a span on one line is still shown as written
+  const shown = x => A.safeMarkdown(x).replace(/\u200b/g, "");
+  assert.equal(shown("use `![a](b)` here"), "use `![a](b)` here");
+  assert.equal(shown("``a ` b`` and `<img>`"), "``a ` b`` and `<img>`");
+  // …but nothing inside a span can start an image or a tag
+  assert.doesNotMatch(A.safeMarkdown("`![a](b)` `<img src=x>`"), /!\[|<img/);
+});
