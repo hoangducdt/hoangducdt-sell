@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.154` `LOW` Wake-on-LAN tile in the system panel → `docs/6.154-wake-on-lan.En.md`
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 
 ## 5. Audit 10 fixes (2026-12-17)

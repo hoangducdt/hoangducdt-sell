@@ -27,7 +27,7 @@ Singleton {
 
     Process {
         id: reader
-        command: D.readArgv()
+        command: Proc.run(D.readArgv())
         stdout: StdioCollector { onStreamFinished: root.data = D.parse(text) }
     }
     function act(action: string, id: string): void {

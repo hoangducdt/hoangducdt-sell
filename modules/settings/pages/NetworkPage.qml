@@ -248,6 +248,28 @@ ColumnLayout {
     }
 
     // ── 6.52.1: remote desktop (wayvnc; the tile in the system panel) ──
+    // 6.154: Wake-on-LAN (services/Wol.qml): the machines the system panel's tile can wake
+    SectionTitle { text: "Wake-on-LAN" }
+    StyledText {
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: I18n.tr("Máy cần bật Wake-on-LAN trong BIOS và card mạng. Ô \"Wake-on-LAN\" trong bảng hệ thống gửi gói đánh thức (UDP, qua socat).")
+    }
+    Repeater {
+        model: Wol.machines
+        KeyRow {
+            required property var modelData
+            name: modelData.name
+            value: Wol.targetText(modelData)
+            onEdited: v => { if (!Wol.put(modelData.name, v)) wolMsg.text = I18n.tr("Sai định dạng: MAC [broadcast[:cổng]]"); else wolMsg.text = ""; }
+            onRemoved: Wol.remove(modelData.name)
+        }
+    }
+    AddRow {
+        hint: I18n.tr("tên + MAC [broadcast[:cổng]] (vd: NAS aa:bb:cc:dd:ee:ff 192.168.1.255)")
+        onAdded: (k, v) => { wolMsg.text = Wol.put(k, v) ? "" : I18n.tr("Sai định dạng: MAC [broadcast[:cổng]]"); }
+    }
+    StyledText { id: wolMsg; visible: text !== ""; size: "small"; color: Theme.colors.m3error }
+
     SectionTitle { text: "Desktop từ xa" }
     SettingRow {
         icon: "lan"

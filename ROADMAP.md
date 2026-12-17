@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.154` `LOW` Ô Wake-on-LAN trong bảng hệ thống → `docs/6.154-wake-on-lan.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
 ## 5. Sửa lỗi audit lần 10 (2026-12-17)

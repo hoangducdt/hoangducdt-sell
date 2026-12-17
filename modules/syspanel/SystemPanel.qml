@@ -17,7 +17,7 @@ import "../../lib/qstiles.js" as Qs
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 DrawerWindow {
     id: win
-    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, osk: tile_osk, printers: tile_printers })
+    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, wol: tile_wol, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, osk: tile_osk, printers: tile_printers })
     // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
@@ -289,6 +289,24 @@ DrawerWindow {
                             sublabel: Network.vpnBusy ? I18n.tr("Đang kết nối…") : Network.vpnError ? Network.vpnError : Network.activeVpn ? Network.activeVpn.name : I18n.tr("Tắt")
                             checked: !!Network.activeVpn
                             onToggled: Network.toggleVpn()
+                        }
+                    }
+                    // 6.154: wake the machine picked (Settings → Mạng → Wake-on-LAN); the side button picks the next
+                    Component {
+                        id: tile_wol
+                        QuickToggle {
+                            avail: Wol.machines.length > 0
+                            icon: "settings_power"
+                            label: "Wake-on-LAN"
+                            sublabel: !Wol.current ? "" : Wol.sentTo === Wol.current.name
+                                ? (Wol.failed ? I18n.tr("Không gửi được (cần socat)") : I18n.tr("Đã gửi tới %1").arg(Wol.current.name))
+                                : Wol.current.name
+                            checked: Wol.sentTo !== "" && !Wol.failed
+                            hasDetails: Wol.machines.length > 1
+                            detailsIcon: "swap_horiz"
+                            detailsTooltip: I18n.tr("Máy khác")
+                            onToggled: Wol.wake(Wol.current)
+                            onDetails: Wol.next()
                         }
                     }
                     Component {
