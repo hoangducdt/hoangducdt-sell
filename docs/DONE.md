@@ -280,6 +280,7 @@
 - [x] `6.150` Thư viện game trong launcher (`/game`): Steam (mọi thư viện), Heroic, Lutris; ảnh bìa từ cache, giờ chơi, lần chơi cuối (2026-12-17; mã + test; niri lồng với thư viện Steam thật 3 ổ — Heroic / Lutris thật chưa kiểm chứng) → `docs/6.150-game-library.md`
 - [x] `6.151` Chế độ sofa: menu toàn màn hình điều khiển bằng tay cầm — ô nhanh (âm lượng, khoá, ngủ, tắt máy, Steam Big Picture) + thư viện game; không mở khi game đang focus (2026-12-17; mã + test; niri lồng qua IPC — bấm tay cầm thật chưa kiểm chứng) → `docs/6.151-couch-mode.md`
 - [x] `6.152` Đèn RGB phản ứng: theo nhạc, theo nhiệt độ CPU / GPU, nháy khi có thông báo / pin tay cầm yếu, nhịp đỏ khi quay màn hình; màu qua một kết nối SDK OpenRGB (`scripts/rgb-direct.py`) (2026-12-17; mã + test; đèn thật: nhiệt độ + nháy thông báo, đọc lại màu) → `docs/6.152-rgb-reactive.md`
+- [x] `6.153` Tab Docker trong dashboard: container (chạy / dừng / khởi động lại, log), image, dung lượng, dọn image thừa (bấm hai lần); không tới được daemon thì báo lý do (2026-12-17; mã + test; niri lồng với container thử dựng tại chỗ) → `docs/6.153-docker-panel.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

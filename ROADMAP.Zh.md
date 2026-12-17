@@ -34,7 +34,6 @@
 
 ## 4. 功能
 
-- [ ] `6.153` `LOW` 仪表盘中的 Docker 面板（容器、日志、镜像） → `docs/6.153-docker-panel.Zh.md`
 - [ ] `6.154` `LOW` 系统面板中的 Wake-on-LAN 磁贴 → `docs/6.154-wake-on-lan.Zh.md`
 - [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
 

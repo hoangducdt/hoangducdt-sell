@@ -121,6 +121,7 @@ Singleton {
     function toggle(name: string, screenName: string): void {
         if (!Features.panelOn(Config.get("features", {}), name)) return;   // turned off (lib/features.js)
         if (name === "media") { openDashboard(1); return; }   // the media drawer lives in the dashboard
+        if (name === "docker") { openDashboard(6); return; }  // 6.153: the dashboard's Docker tab
         if (pinHovered(name)) return;
         if (openPanel === name) {
             openPanel = "";
