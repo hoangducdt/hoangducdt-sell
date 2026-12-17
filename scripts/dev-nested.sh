@@ -11,6 +11,7 @@
 # Bus hệ thống giả (vd UPower giả của dev/upower-mock.py): SELL_NESTED_SYSTEM_BUS=unix:path=… (chỉ shell lồng dùng)
 # Tắt hẳn (niri lồng, D-Bus lồng và mọi portal nó gọi lên — chạy trong scope systemd riêng):
 #   scripts/dev-nested.sh --stop
+#   scripts/dev-nested.sh --stop-all   (mọi niri lồng, kể cả cái mà thư mục đã bị xoá)
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 rt="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR}"
@@ -33,8 +34,24 @@ if [ "${1:-}" = --env ]; then
   printf 'export DBUS_SESSION_BUS_ADDRESS=%q\n' "$(cat "$D/bus" 2>/dev/null || echo "unix:path=$R/nested-bus-not-running")"
   exit 0
 fi
+# every nested scope, its folder gone or not (a scope is named by a hash of its folder: one whose
+# folder was removed could not be named any more — audit 10 R3#9)
+if [ "${1:-}" = --stop-all ]; then
+  rc=0
+  while read -r u _; do
+    case "$u" in hoangducdt-nested*.scope) ;; *) continue ;; esac
+    systemctl --user stop "$u" 2>/dev/null
+    if systemctl --user is-active --quiet "$u"; then echo "Không dừng được $u" >&2; rc=1; else echo "Đã dừng $u"; fi
+  done < <(systemctl --user list-units --type=scope --all --plain --no-legend 'hoangducdt-nested*' 2>/dev/null)
+  exit "$rc"
+fi
 if [ "${1:-}" = --stop ]; then
   systemctl --user stop "$UNIT" 2>/dev/null || true
+  # (a stop that did not take — another user manager, a bus it could not reach — said, its files kept
+  # for the next try: before, the scope lived on with its D-Bus and portals and --stop said 0 — R3#9)
+  if systemctl --user is-active --quiet "$UNIT"; then
+    echo "Không dừng được $UNIT — thử: systemctl --user stop $UNIT (hoặc $0 --stop-all)" >&2; exit 1
+  fi
   # (its runtime dir — sockets, logs — and the display file a next start waits for: audit 5 R5#5, R1#7)
   # (the FUSE mounts its gvfs / document portal made there stay mounted once their daemons are gone)
   rm -f -- "$D/display" "$D/bus"
