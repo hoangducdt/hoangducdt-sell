@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../lib/sdfailed.js" as F
+import "../lib/proc.js" as Proc
 
 // 6.121: failed systemd units, system and user (docs/6.121-failed-units.md): `systemctl --failed` read at
 // start and when the journal tells a unit failed (no polling); every minute only while some are failed
@@ -36,7 +37,7 @@ Singleton {
     Process {
         id: watcher
         running: true
-        command: ["sh", "-c", F.WATCH_SH]
+        command: Proc.guarded(["sh", "-c", F.WATCH_SH])   // (ends with the shell, even a crash: audit 10 R1#5)
         stdout: SplitParser { onRead: settle.restart() }
         onExited: retry.restart()
     }

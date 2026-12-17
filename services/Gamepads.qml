@@ -33,7 +33,7 @@ Singleton {
     Process {
         id: monitor
         running: true
-        command: ["sh", "-c", "exec udevadm monitor --udev --subsystem-match=input"]
+        command: Proc.guarded(["sh", "-c", "exec udevadm monitor --udev --subsystem-match=input"])   // (ends with the shell: audit 10 R1#5)
         stdout: SplitParser { onRead: line => { if (/\b(add|remove)\b/.test(line)) settle.restart(); } }
         onExited: retry.restart()
     }
@@ -77,7 +77,7 @@ Singleton {
             required property var modelData
             property var held: []
             running: true
-            command: ["sh", "-c", 'exec stdbuf -oL od -An -v -tu1 -w8 "$1"', "sh", "/dev/input/" + modelData.js]
+            command: Proc.guarded(["sh", "-c", 'exec stdbuf -oL od -An -v -tu1 -w8 "$1"', "sh", "/dev/input/" + modelData.js])
             stdout: SplitParser {
                 onRead: line => {
                     const ev = G.parseEvent(line);

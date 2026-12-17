@@ -100,3 +100,35 @@ test("a Process of an optional program goes through Proc.run / guarded / haveArg
     }
     assert.equal(bad.length, 0, "\n" + bad.join("\n"));
 });
+
+// audit 10 R1#5: a watcher that runs as long as the shell (journalctl -f, udevadm monitor, od of a device…)
+// outlives it when the shell crashes unless setpriv --pdeathsig ends it (lib/proc.js guarded): each crash
+// and restart left one more orphan. The command (in the block, or a lib/*.js constant it names) is
+// checked; a watcher starts with Proc.guarded / ["setpriv".
+const WATCH = /\b(udevadm|gdbus|dbus|busctl)"?,?\s*"?monitor\b|event-stream|\bsubscribe\b|\b(journalctl|tail)\b[^;|&]*\s(-f|--follow)\b|--watch\b|\s-lms\b|\bstdbuf\b|\bod\s+-An\b|inotifywait\s+-m|"monitor-sensor"\s*,/;
+test("every long-running watcher is guarded (audit 10 R1#5)", () => {
+    const bad = [];
+    for (const f of files) {
+        const src = fs.readFileSync(path.join(root, f), "utf8");
+        for (const b of blocks(src)) {
+            const cmds = [];
+            const own = b.body.match(/\bcommand\s*:\s*([^\n]*)/);
+            if (own) cmds.push(own[1]);
+            const id = (b.body.match(/\bid\s*:\s*(\w+)/) || [])[1];
+            if (id) for (const m of src.matchAll(new RegExp("\\b" + id + "\\.command\\s*=\\s*([^\\n]*)", "g"))) cmds.push(m[1]);
+            for (const c of cmds) {
+                // the text it runs: the line, plus any lib constant / function it names (F.WATCH_SH)
+                let text = c;
+                for (const m of c.matchAll(/\b([A-Z]\w*)\.([A-Za-z_]\w*)\b/g)) {
+                    const imp = new RegExp(`import\\s+"([^"]+\\.js)"\\s+as\\s+${m[1]}\\b`).exec(src);
+                    if (!imp) continue;
+                    const lib = fs.readFileSync(path.join(root, "lib", path.basename(imp[1])), "utf8");
+                    const def = new RegExp(`(?:const|function)\\s+${m[2]}\\b[^\\n]*`).exec(lib);
+                    if (def) text += " " + def[0];
+                }
+                if (WATCH.test(text) && !/^\s*((Proc|P)\.(guarded|haveArgv)\(|\[\s*"setpriv")/.test(c)) bad.push(f + ":" + b.line + "  " + c.slice(0, 80));
+            }
+        }
+    }
+    assert.equal(bad.length, 0, "\n" + bad.join("\n"));
+});
