@@ -5,6 +5,7 @@ import qs.theme
 import qs.services as Svc
 import qs.components
 import "../../lib/bardrawer.js" as BD
+import "../../lib/island.js" as Isl
 
 // Three groups (left / center / right) of modules named in bar.modules. On a vertical bar
 // (bar.position left/right) they run top / middle / bottom and each group stacks its modules.
@@ -20,6 +21,10 @@ Item {
     readonly property bool attached: separate && Theme.bar.attached
     readonly property string edge: Theme.barEdgeFor(screenName)
     readonly property var groups: Config.forScreen("bar", screenName, "modules", ({}))
+    // 6.132.1: bar.island — the centre group as a notch ("attached") or a floating pill ("pill"); "" = as the style
+    readonly property string islandShape: Isl.shapeOf(Config.forScreen("bar", screenName, "island", "off"),
+        { vertical: vertical, framed: framed, separate: separate, styleAttached: Theme.bar.attached })
+    property real edgeGap: 0   // the band's margin toward the screen edge (a notch reaches across it)
 
     readonly property var registry: ({
         actions: actionsC, workspaces: workspacesC, focus: focusC, taskbar: taskbarC, clock: clockC, visualiser: visualiserC, media: mediaC, tray: trayC,
@@ -43,6 +48,8 @@ Item {
         property string namesKey: "[]"
         readonly property var names: JSON.parse(namesKey)
         property string side: ""
+        // this group hangs from the edge (the "edge" style, or the centre group as a notch — 6.132.1)
+        readonly property bool att: side === "center" && root.islandShape !== "" ? root.islandShape === "attached" : root.attached
         // Report our x-range so open drawers can merge with us; when merged the pill's own
         // background fades out and the drawer's merged shape shows through.
         readonly property bool merged: root.separate && visible && Svc.ShellState.groupMerged(root.screenName, gx0, gx0 + width)
@@ -70,11 +77,11 @@ Item {
 
         // edge style: corners on the screen edge square, the others rounded
         readonly property real ir: Math.min(Theme.rounding.large, (root.vertical ? width : height) / 2)
-        radius: root.attached ? ir : Theme.rounding.full
+        radius: att ? ir : Theme.rounding.full
         // a group touching the start/end of the bar runs into the screen's side: square there too
         readonly property bool atStart: (root.vertical ? y : x) <= 0.5
         readonly property bool atEnd: (root.vertical ? y + height : x + width) >= (root.vertical ? root.height : root.width) - 0.5
-        readonly property bool sq: root.attached
+        readonly property bool sq: att
         topLeftRadius: sq && (root.edge === "top" || root.edge === "left" || (root.edge === "bottom" && atStart) || (root.edge === "right" && atStart)) ? 0 : radius
         topRightRadius: sq && (root.edge === "top" || root.edge === "right" || (root.edge === "bottom" && atEnd) || (root.edge === "left" && atStart)) ? 0 : radius
         bottomLeftRadius: sq && (root.edge === "bottom" || root.edge === "left" || (root.edge === "top" && atStart) || (root.edge === "right" && atEnd)) ? 0 : radius
@@ -89,7 +96,7 @@ Item {
         }
         Repeater {
             id: sideFillets
-            model: root.attached ? [false, true].filter(e => e ? group.atEnd : group.atStart) : []
+            model: group.att ? [false, true].filter(e => e ? group.atEnd : group.atStart) : []
             Fillet {
                 required property bool modelData   // true: the end of the bar
                 readonly property bool v: root.vertical
@@ -106,7 +113,7 @@ Item {
         }
         Repeater {
             id: innerFillets
-            model: root.attached ? [false, true] : []
+            model: group.att ? [false, true] : []
             Fillet {
                 required property bool modelData
                 visible: !group.merged && !(modelData ? group.atEnd : group.atStart)
@@ -171,7 +178,12 @@ Item {
         opacity: fits ? 1 : 0
         enabled: fits
         x: root.vertical ? 0 : along
-        y: root.vertical ? along : 0
+        // 6.132.1: a notch reaches across the band's margin to the screen edge; a pill on a style with
+        // no margin (Dính mép) stands off the edge a little
+        readonly property real reach: root.islandShape === "attached" && !root.attached ? root.edgeGap : 0
+        readonly property real inset: root.islandShape === "pill" && root.edgeGap === 0 ? Math.round(root.height * 0.12) : 0
+        y: root.vertical ? along : (root.edge === "top" ? -reach : 0) + inset
+        height: root.vertical ? row.implicitHeight + hPadding * 2 : root.height + reach - inset * 2
         namesKey: JSON.stringify(root.groups.center ?? [])
     }
     Group {

@@ -34,7 +34,7 @@
 
 ## 4. 功能
 
-- [ ] `6.132` Notch / Dynamic Island 样式栏
+- [ ] `6.132` Notch / Dynamic Island 样式栏 → `docs/6.132-bar-island.Zh.md`
 - [ ] `6.133` 磁盘上加密剪贴板历史（Secret Service/gpg）
 - [ ] `6.134` 内置截图标注/裁剪工具（箭头、方框、文字、模糊）
 - [ ] `6.135` 准星覆盖层（圆点/十字，输入 Valorant 代码）

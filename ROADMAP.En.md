@@ -34,7 +34,7 @@
 
 ## 4. Features
 
-- [ ] `6.132` Notch / Dynamic Island bar style
+- [ ] `6.132` Notch / Dynamic Island bar style → `docs/6.132-bar-island.En.md`
 - [ ] `6.133` Encrypt clipboard history on disk (Secret Service/gpg)
 - [ ] `6.134` Built-in screenshot annotation/crop tool (arrows, boxes, text, blur)
 - [ ] `6.135` Crosshair overlay (dot/cross, Valorant code input)

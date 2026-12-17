@@ -113,6 +113,20 @@ ColumnLayout {
         enabled: !sc.scoped && Config.get("bar.hoverOpen", true); opacity: enabled ? 1 : 0.4; icon: "timer"; title: I18n.tr("Chờ trước khi mở panel")
         CfgSlider { from: 0; to: 1000; stepSize: 20; suffix: " ms"; key: "bar.hoverOpenDelay"; def: 220 }
     }
+    // 6.132.1: the centre group as a notch / an island (horizontal bar, groups drawn apart)
+    StyledText { text: I18n.tr("Nhóm giữa: tai thỏ / đảo"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+    StyledText {
+        Layout.fillWidth: true; wrapMode: Text.WordWrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: I18n.tr("Tai thỏ: nhóm giữa dính vào mép màn. Đảo: viên thuốc nổi. Chỉ bar ngang, không áp dụng khi bật khung quanh màn hay style Phẳng")
+    }
+    TilePicker {
+        tileWidth: 170
+        previewHeight: 44
+        value: sc.get("island", "off")
+        options: [{ value: "off", label: I18n.tr("Theo kiểu") }, { value: "notch", label: I18n.tr("Tai thỏ") }, { value: "island", label: I18n.tr("Đảo") }]
+        preview: IslandPreview { mode: parent.optValue; width: parent.availWidth; height: parent.availHeight }
+        onPicked: v => sc.put("island", v)
+    }
     StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     // the dock's edge: picking it swaps the bar and the dock
     EdgePicker { which: "bar"; screen: sc.scope }

@@ -90,9 +90,9 @@ Scope {
                 id: pillBlur
                 // each group as drawn: its corner radii and fillets (GroupBlur.qml)
                 regions: [
-                    GroupBlur { group: content.leftGroup; attached: Theme.bar.attached },
-                    GroupBlur { group: content.centerGroup; attached: Theme.bar.attached },
-                    GroupBlur { group: content.rightGroup; attached: Theme.bar.attached }
+                    GroupBlur { group: content.leftGroup; attached: content.leftGroup.att },
+                    GroupBlur { group: content.centerGroup; attached: content.centerGroup.att },
+                    GroupBlur { group: content.rightGroup; attached: content.rightGroup.att }
                 ]
             }
 
@@ -138,6 +138,7 @@ Scope {
                     framed: win.framed
                     vertical: win.vertical
                     revealed: win.revealed
+                    edgeGap: win.gap
                 }
             }
         }

@@ -244,6 +244,7 @@
 - [x] `6.131.1` Gửi tệp qua LAN tới thiết bị LocalSend (`/lan`, IPC `localsend send`) (2026-12-17; mã + test; niri lồng, máy nhận giả) → `docs/6.131.1-localsend-send.md`
 - [x] `6.131.2` Nhận tệp qua LAN từ thiết bị LocalSend: máy chủ HTTPS cổng 53317, hỏi Nhận / Từ chối mỗi lần, lưu không ghi đè (2026-12-17; mã + test; niri lồng) → `docs/6.131.2-localsend-receive.md`
 - [x] `6.131` Chia sẻ tệp LAN (tương thích LocalSend) (2026-12-17; hai mục con) → `docs/6.131-localsend.md`
+- [x] `6.132.1` Bar: nhóm giữa dạng tai thỏ (dính mép, fillet) / đảo (viên thuốc nổi), `bar.island` (2026-12-17; mã + test; niri lồng) → `docs/6.132.1-island-shape.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
