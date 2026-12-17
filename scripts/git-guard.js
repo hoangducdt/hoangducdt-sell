@@ -288,7 +288,8 @@ function looseSegments(cmd) {
 // commands that only read or print: a word in them is text, not git's configuration
 const READS = /^(grep|rg|egrep|fgrep|cat|head|tail|less|more|wc|diff|echo|printf|ls|stat)$/;
 // `git config [--global|--local…] --get… / get / --list` only reads
-const CONFIG_READ = /\bconfig\s+(--(global|local|system|worktree)\s+)?(--get(-all|-regexp)?|get|--show-origin|-l|--list)\b/;
+// (`git config <key>` with no value is a read too — audit 10 R2#15)
+const CONFIG_READ = /\bconfig\s+(--(global|local|system|worktree)\s+)?((--get(-all|-regexp)?|get|--show-origin|-l|--list)\b|[\w-]+(\.[\w-]+)+\s*$)/;
 // text decoded (base64, base32, xxd -r, openssl -d) and handed to a shell: git-guard cannot read what
 // runs (audit 10 R2#9)
 const DECODES = /\b(base64|base32|basenc)\b[^|;&\n]*\s(-d|--decode)\b|\bxxd\b[^|;&\n]*\s-r|\bopenssl\s+(base64|enc)\b[^|;&\n]*\s-d\b/;
@@ -393,6 +394,9 @@ function forbidden(cmd) {
 const GUARDED = /(^|\/)(\.githooks(\/|$)|git-guard\.js$|\.git\/config(\.worktree)?$|\.gitconfig$|\.config\/git\/config$|\.claude\/settings(\.local)?\.json$)/;
 const GIT_CONFIG_FILE = /(^|\/)(\.gitconfig|\.config\/git\/config|\.git\/config(\.worktree)?)$/;
 const HURTS = /^(rm|rmdir|unlink|mv|chmod|chown|chgrp|chattr|truncate|shred|ln|tee|dd)$/;
+// what in an interpreter's one-liner changes a file or runs a command (open for writing, write_text,
+// writeFileSync, unlink, rename, chmod, a subprocess…); a guarded file it names and only reads is fine
+const INTERP_WRITES = /\bopen\s*\([^)]*,\s*['"`][^'"`]*[wax+]|\.open\s*\(\s*['"`][^'"`]*[wax+]|write|append|unlink|remove|\brm(dir|tree|Sync)?\b|\brename|\breplace\s*\(|chmod|chown|truncate|symlink|\blink|copy|move|shutil|\bsystem\b|popen|subprocess|spawn|\bexec|child_process|\beval\b|File\.(write|delete|open)|>\s*\$|\bmkdir/;
 // the commands of a line, unwrapped: a quoted string's only when a shell runs it (bash -c, eval, ssh…)
 function commands(cmd) {
     const segs = segments(cmd);
@@ -430,9 +434,15 @@ function hooksTouched(cmd) {
             const sync = srcs.length && srcs.every(a => hit(a));
             for (const x of [dest, eqT ? eqT[1] : ""]) if (x && !sync && (hit(x) || hit(x.replace(/\/+$/, "") + "/x"))) return x;
         }
-        // an interpreter's one-liner naming one (python -c "open('.githooks/…','w')", node -e …)
+        // an interpreter's one-liner naming one (python -c "open('.githooks/…','w')", node -e …) that
+        // writes, removes, re-modes or runs something — one that only reads it is fine (audit 10 R2#15)
         if (/^(python[0-9.]*|node|perl|ruby|php)$/.test(name)) {
-            for (const [i, a] of w.entries()) { if (i === 0 || !/^(-[a-zA-Z]*[ceEp]|--eval|--print)$/.test(w[i - 1])) continue; const m = /(?:^|[^\w.-])((?:[\w./-]*\/)?(?:\.githooks(?:\/[\w.-]*)?|\.git\/config|git-guard\.js|\.claude\/settings(?:\.local)?\.json))/.exec(a); if (m) return m[1]; }
+            const code = w.filter((a, i) => i > 0 && /^(-[a-zA-Z]*[ceEp]|--eval|--print)$/.test(w[i - 1])).join("\n");
+            const inPlace = w.some((a, i) => i > 0 && /^-[a-zA-Z]*i/.test(a) && !/^--/.test(a));
+            if (code || inPlace) {
+                const named = w.slice(1).map(a => /(?:^|[^\w.-])((?:[\w./-]*\/)?(?:\.githooks(?:\/[\w.-]*)?|\.git\/config|git-guard\.js|\.claude\/settings(?:\.local)?\.json))/.exec(a)).find(Boolean);
+                if (named && (inPlace || INTERP_WRITES.test(code))) return named[1];
+            }
         }
     }
     return "";

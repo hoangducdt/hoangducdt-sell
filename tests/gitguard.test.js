@@ -806,3 +806,20 @@ test("PreToolUse: decoded text run by a shell, a -c key built from a variable, a
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "docs/x.md"), content: off } }).status, 0);
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/s.sh", content: "#!/bin/sh\ngit status\n" } }).status, 0);
 });
+
+// audit 10 R2#15: reading was refused as if it changed something — `git config core.hooksPath` (no
+// value: a read) and an interpreter one-liner that only reads ~/.claude/settings.json
+test("pretool lets the read-only commands through", () => {
+    for (const c of ["git config core.hooksPath", "git config --local core.hooksPath", "git config --get core.hooksPath",
+        `python3 -c "import json; print(json.load(open('/home/u/.claude/settings.json'))['hooks'])"`,
+        `node -e "console.log(require('fs').readFileSync('.githooks/pre-commit', 'utf8'))"`,
+        `python3 -c "print(open('.git/config').read())"`])
+        assert.equal(G.forbidden(c), "", c);
+    // writing stays refused
+    for (const c of ["git config core.hooksPath /dev/null", `git config core.hooksPath ""`, "git config --unset core.hooksPath",
+        `python3 -c "open('.githooks/pre-commit','w').write('')"`, `python3 -c "import os; os.remove('.git/config')"`,
+        `python3 -c "from pathlib import Path; Path('.claude/settings.json').write_text('{}')"`,
+        `node -e "require('fs').writeFileSync('.githooks/pre-push', '')"`, `node -e "require('fs').unlinkSync('scripts/git-guard.js')"`,
+        `perl -i -pe 's/x/y/' .githooks/pre-commit`, `python3 -c "import subprocess; subprocess.run(['rm', '.git/config'])"`])
+        assert.notEqual(G.forbidden(c), "", c);
+});
