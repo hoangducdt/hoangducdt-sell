@@ -31,7 +31,8 @@ ColumnLayout {
         if (problem) { ready = false; err = ""; return; }
         if (gen.running) { again = true; return; }
         gen.input = content;
-        gen.command = B.argv(kind, out, "#000000", "#ffffff");
+        // (through sh: zint is optional — not installed, it exits 127 and says so, not silence: audit 10 R1#3)
+        gen.command = Proc.run(B.argv(kind, out, "#000000", "#ffffff"));
         gen.running = true;
     }
     property bool again: false
@@ -48,7 +49,8 @@ ColumnLayout {
         onExited: code => {
             stdinEnabled = true;
             root.ready = code === 0;
-            root.err = code === 0 ? "" : (B.error(genErr.text) || "zint: " + code);
+            root.err = code === 0 ? "" : code === 127 ? I18n.tr("Chưa cài zint — cài gói zint (nhóm Mã QR / mã vạch) để tạo mã")
+                : (B.error(genErr.text) || "zint: " + code);
             if (code === 0) root.rev++;
             if (root.again) { root.again = false; root.render(); }
         }
