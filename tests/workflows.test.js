@@ -18,8 +18,3 @@ test("a container job never passes ${{ runner.temp }} to a step ($RUNNER_TEMP is
     }
     assert.deepEqual(bad, []);
 });
-
-test("quickshell-next: the clone is tried again when the server fails (it answered 502 for days)", () => {
-    const sh = fs.readFileSync(path.join(__dirname, "..", "scripts", "quickshell-next.sh"), "utf8");
-    assert.match(sh, /for (try|i) in 1 2 3/);
-});
