@@ -24,7 +24,7 @@ test("bar modules that bind their own root visibility expose `shown`", () => {
 
 test("the record slot group in BarContent exposes `shown`", () => {
     const src = fs.readFileSync(path.join(dir, "BarContent.qml"), "utf8");
-    const m = src.match(/id: recordC\s*\n\s*GridLayout \{([\s\S]*?)RecordIndicator/);
+    const m = src.match(/id: recordC\s*\n\s*(?:Grid|GridLayout) \{([\s\S]*?)RecordIndicator/);
     assert.ok(m, "recordC found");
     assert.match(m[1], /property bool shown\b/);
 });

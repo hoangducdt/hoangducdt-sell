@@ -129,17 +129,17 @@ Item {
             }
         }
 
-        GridLayout {
+        Grid {
             id: row
 
             anchors.centerIn: parent
             opacity: group.contentOpacity
             visible: opacity > 0
-            flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
             rows: root.vertical ? -1 : 1
             columns: root.vertical ? 1 : -1
-            rowSpacing: Theme.spacing.normal
-            columnSpacing: Theme.spacing.normal
+            spacing: Theme.spacing.normal
+            verticalItemAlignment: Grid.AlignVCenter
+            horizontalItemAlignment: Grid.AlignHCenter
 
             Repeater {
                 id: mods
@@ -148,7 +148,6 @@ Item {
                 Loader {
                     required property string modelData
                     readonly property bool want: status === Loader.Ready && (item?.shown ?? true)
-                    Layout.alignment: Qt.AlignCenter
                     // custom-… : a user's command module (5.43); its id handed over once loaded
                     sourceComponent: root.registry[modelData] ?? (modelData.startsWith("custom-") ? customC : modelData.startsWith("drawer-") ? drawerC : null)
                     onLoaded: if (modelData.startsWith("custom-") || modelData.startsWith("drawer-") || modelData.startsWith("slider-")) item.modId = modelData
@@ -239,12 +238,14 @@ Item {
     // "an app blocks sleep" chip (6.16) share the "record" slot
     Component {
         id: recordC
-        GridLayout {
+        Grid {
             readonly property bool shown: rec.shown || priv.shown || caf.shown || foc.shown || inh.shown || prn.shown || pad.shown || orc.shown || fail.shown
             visible: shown
-            flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-            rowSpacing: Theme.spacing.small
-            columnSpacing: Theme.spacing.small
+            rows: root.vertical ? -1 : 1
+            columns: root.vertical ? 1 : -1
+            spacing: Theme.spacing.small
+            verticalItemAlignment: Grid.AlignVCenter
+            horizontalItemAlignment: Grid.AlignHCenter
             RecordIndicator { id: rec }
             PrivacyIndicator { id: priv }
             CaffeineIndicator { id: caf }
@@ -269,7 +270,7 @@ Item {
     readonly property var drawers: BD.normalize(Config.get("barDrawers", []))
     Component {
         id: drawerC
-        GridLayout {
+        Grid {
             id: dr
             property string modId: ""
             readonly property var cfg: root.drawers.find(d => d.id === modId) ?? null
@@ -279,9 +280,11 @@ Item {
             onCfgChanged: if (cfg && !dr.inited) { dr.open = cfg.open; dr.inited = true; }
             property bool inited: false
             readonly property bool showing: open || (cfg?.hover === true && hovered)
-            flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-            rowSpacing: Theme.spacing.normal
-            columnSpacing: Theme.spacing.normal
+            rows: root.vertical ? -1 : 1
+            columns: root.vertical ? 1 : -1
+            spacing: Theme.spacing.normal
+            verticalItemAlignment: Grid.AlignVCenter
+            horizontalItemAlignment: Grid.AlignHCenter
             HoverHandler {
                 enabled: dr.cfg?.hover === true
                 onHoveredChanged: if (hovered) { closeLater.stop(); dr.hovered = true; } else closeLater.restart()
@@ -301,7 +304,6 @@ Item {
                 Loader {
                     required property string modelData
                     readonly property bool want: status === Loader.Ready && (item?.shown ?? true)
-                    Layout.alignment: Qt.AlignCenter
                     sourceComponent: root.registry[modelData] ?? (modelData.startsWith("custom-") ? customC : null)
                     onLoaded: if (modelData.startsWith("custom-") || modelData.startsWith("slider-")) item.modId = modelData
                     visible: want

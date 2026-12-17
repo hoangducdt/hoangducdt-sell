@@ -125,6 +125,9 @@ ColumnLayout {
         readonly property var trigger: ({ lt: "M84 18 C86 6 98 0 112 2 C120 3 124 8 122 13 C110 13 96 15 84 18 Z",
                                           rt: "M326 18 C324 6 312 0 298 2 C290 3 286 8 288 13 C300 13 314 15 326 18 Z" })
         readonly property string cross: "M145 126 h14 v14 h14 v14 h-14 v14 h-14 v-14 h-14 v-14 h14 z"
+        function clear(g: var): void {
+            g.save(); g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000000"; g.fill(); g.restore();
+        }
         function line(g: var, on: bool, alpha: real): void {
             if (on) { g.fillStyle = String(tint); g.fill(); }
             g.strokeStyle = String(on ? tint : Qt.alpha(ink, alpha)); g.lineWidth = 2; g.stroke();
@@ -150,7 +153,7 @@ ColumnLayout {
             for (const k of [{ x: 150, y: 150, h: "lx", v: "ly", p: "l3" }, { x: 260, y: 150, h: "rx", v: "ry", p: "r3" }]) {
                 circle(g, k.x, k.y, 31); line(g, false, 0.35);
                 const cx = k.x + root.ax(k.h) * 8, cy = k.y + root.ax(k.v) * 8, on = root.held(k.p);
-                circle(g, cx, cy, 23); line(g, on, 1);
+                circle(g, cx, cy, 23); clear(g); line(g, on, 1);
                 circle(g, cx, cy, 14); g.strokeStyle = String(on ? accentText : Qt.alpha(ink, 0.5)); g.lineWidth = 2; g.stroke();
             }
             // PS button, mic
@@ -175,14 +178,13 @@ ColumnLayout {
             g.scale(width / 450, height / 330);
             g.translate(20, 14);
             g.lineCap = "round"; g.lineJoin = "round";
-            // triggers (filled as deep as pressed), bumpers
+            // triggers (filled as deep as pressed), behind the body and bumpers
             for (const t of ["lt", "rt"]) {
                 const v = root.ax(t);
                 g.path = trigger[t];
                 if (v > 0.01) { g.fillStyle = String(Qt.alpha(tint, 0.25 + 0.75 * v)); g.fill(); }
                 g.strokeStyle = String(v > 0.01 ? tint : ink); g.lineWidth = 2; g.stroke();
             }
-            for (const b of ["lb", "rb"]) { g.path = bumper[b]; line(g, root.held(b), 1); }
             // how far each trigger is pressed, beside it
             g.font = "bold 12px sans-serif"; g.textBaseline = "middle";
             for (const t of [{ a: "lt", x: 78, al: "right", l: "LT" }, { a: "rt", x: 332, al: "left", l: "RT" }]) {
@@ -190,18 +192,20 @@ ColumnLayout {
                 g.textAlign = t.al; g.fillStyle = String(v > 0.01 ? tint : ink);
                 g.fillText(t.l + " " + Math.round(v * 100) + "%", t.x, 8);
             }
-            // the body, and a faint line down each grip
-            g.path = bodyPath; g.fillStyle = String(Qt.alpha(ink, 0.03)); g.fill();
+            // the body (clears any trigger lines behind it), and a faint line down each grip
+            g.path = bodyPath; clear(g); g.fillStyle = String(Qt.alpha(ink, 0.03)); g.fill();
             g.strokeStyle = String(ink); g.lineWidth = 2; g.stroke();
             g.beginPath(); g.moveTo(44, 92); g.bezierCurveTo(24, 150, 18, 230, 38, 270);
             g.moveTo(366, 92); g.bezierCurveTo(386, 150, 392, 230, 372, 270);
             g.strokeStyle = String(Qt.alpha(ink, 0.35)); g.stroke();
+            // bumpers on top: clear trigger + body lines inside each bumper so no stray strokes cross them
+            for (const b of ["lb", "rb"]) { g.path = bumper[b]; clear(g); line(g, root.held(b), 1); }
             if (root.ps) { drawPs(g); return; }
             // sticks: the socket rings, the cap moved with the stick (pressed in: filled)
             for (const k of [{ x: 100, y: 83, h: "lx", v: "ly", p: "l3" }, { x: 248, y: 140, h: "rx", v: "ry", p: "r3" }]) {
                 circle(g, k.x, k.y, 34); line(g, false, 0.35);
                 const cx = k.x + root.ax(k.h) * 9, cy = k.y + root.ax(k.v) * 9, on = root.held(k.p);
-                circle(g, cx, cy, 25); line(g, on, 1);
+                circle(g, cx, cy, 25); clear(g); line(g, on, 1);
                 circle(g, cx, cy, 15); g.strokeStyle = String(on ? accentText : Qt.alpha(ink, 0.5)); g.lineWidth = 2; g.stroke();
             }
             // d-pad: the socket, the cross, the arm held filled
