@@ -85,3 +85,12 @@ test("shown: a chip per tool that is installed, switched on and has numbers", ()
     assert.deepEqual(U.shown(st, { codex: true }, {}), ["codex"]);   // (agy not installed)
     assert.deepEqual(U.shown(null, have, {}), []);
 });
+
+// audit 10 R5#3: `agy usage --json` (1.3 CPU-seconds and a network call each time) and the codex read
+// went on while the screens were off or locked — nobody sees the chips then
+test("the usage polls stop while the screens are off or locked", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/AiUsage.qml"), "utf8");
+    const timers = [...src.matchAll(/Timer \{[^{}]*running:([^\n;]*)[^{}]*onTriggered:[^\n]*(agyProc|codexProc)/g)];
+    assert.equal(timers.length, 2, "the agy and codex timers");
+    for (const t of timers) assert.match(t[1], /!Idle\.screensOff && !ShellState\.locked/, t[2]);
+});

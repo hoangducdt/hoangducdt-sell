@@ -107,12 +107,14 @@ Singleton {
         onFileChanged: reload()
         onLoaded: { try { root.put("claude", U.parseClaude(JSON.parse(text()), Date.now())); } catch (e) {} }
     }
+    // (not while the screens are off or locked: nobody sees the chips — agy usage costs ~1.3 CPU-s and a
+    // network call each time, audit 10 R5#3)
     Timer {
-        interval: 60000; repeat: true; running: root.users > 0
+        interval: 60000; repeat: true; running: root.users > 0 && !Idle.screensOff && !ShellState.locked
         onTriggered: if (root.have.codex && !codexProc.running) codexProc.running = true
     }
     Timer {
-        interval: root.agyMinutes * 60000; repeat: true; running: root.users > 0 && !!root.have.agy
+        interval: root.agyMinutes * 60000; repeat: true; running: root.users > 0 && !!root.have.agy && !Idle.screensOff && !ShellState.locked
         onTriggered: if (!agyProc.running) agyProc.running = true
     }
     // a reset passing shows at once (the chips read summary(…, now))
