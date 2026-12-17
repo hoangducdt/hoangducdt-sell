@@ -34,6 +34,14 @@
 
 ## 4. Tính năng
 
+- [ ] `6.147` `MEDIUM` Hồ sơ theo game (RGB, HUD, tâm ngắm, nguồn, Không làm phiền, kiểu bàn phím) → `docs/6.147-game-profiles.md`
+- [ ] `6.148` `MEDIUM` Báo cáo sau phiên chơi (thời gian, FPS, 1 % low, nhiệt độ, công suất) + lịch sử theo game → `docs/6.148-session-report.md`
+- [ ] `6.149` `MEDIUM` Chip GitHub trên bar: CI + cảnh báo code-scanning của PR đang mở → `docs/6.149-github-chip.md`
+- [ ] `6.150` `LOW` Thư viện game trong launcher (Steam, Heroic, Lutris; ảnh bìa, giờ chơi) → `docs/6.150-game-library.md`
+- [ ] `6.151` `LOW` Chế độ sofa: điều khiển shell bằng tay cầm → `docs/6.151-couch-mode.md`
+- [ ] `6.152` `LOW` Đèn RGB phản ứng theo sự kiện (nhạc, nhiệt độ, thông báo) → `docs/6.152-rgb-reactive.md`
+- [ ] `6.153` `LOW` Bảng Docker trong dashboard (container, log, image) → `docs/6.153-docker-panel.md`
+- [ ] `6.154` `LOW` Ô Wake-on-LAN trong bảng hệ thống → `docs/6.154-wake-on-lan.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
 ## 5. Sửa lỗi audit lần 10 (2026-12-17)

@@ -34,6 +34,14 @@
 
 ## 4. 功能
 
+- [ ] `6.147` `MEDIUM` 每款游戏的独立配置（RGB、HUD、准星、电源、勿扰模式、键盘布局） → `docs/6.147-game-profiles.Zh.md`
+- [ ] `6.148` `MEDIUM` 游戏结束后的报告（时长、FPS、1% low、温度、功耗）及各款游戏的历史记录 → `docs/6.148-session-report.Zh.md`
+- [ ] `6.149` `MEDIUM` 状态栏 GitHub 标签（开放中 PR 的 CI 状态和代码扫描警报） → `docs/6.149-github-chip.Zh.md`
+- [ ] `6.150` `LOW` 启动器中的游戏库（Steam、Heroic、Lutris、封面、游戏时长） → `docs/6.150-game-library.Zh.md`
+- [ ] `6.151` `LOW` 沙发模式（用手柄控制 shell） → `docs/6.151-couch-mode.Zh.md`
+- [ ] `6.152` `LOW` 随事件变化的 RGB 灯光（音乐、温度、通知） → `docs/6.152-rgb-reactive.Zh.md`
+- [ ] `6.153` `LOW` 仪表盘中的 Docker 面板（容器、日志、镜像） → `docs/6.153-docker-panel.Zh.md`
+- [ ] `6.154` `LOW` 系统面板中的 Wake-on-LAN 磁贴 → `docs/6.154-wake-on-lan.Zh.md`
 - [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
 
 ## 5. 第 10 次审核修复（2026-12-17）

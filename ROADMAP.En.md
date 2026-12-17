@@ -34,6 +34,14 @@
 
 ## 4. Features
 
+- [ ] `6.147` `MEDIUM` Per-game profiles (RGB, HUD, crosshair, power, Do Not Disturb, keyboard layout) → `docs/6.147-game-profiles.En.md`
+- [ ] `6.148` `MEDIUM` Post-session report (duration, FPS, 1% low, temperature, power draw) and per-game history → `docs/6.148-session-report.En.md`
+- [ ] `6.149` `MEDIUM` GitHub chip on the bar for CI and code scanning alerts on open PRs → `docs/6.149-github-chip.En.md`
+- [ ] `6.150` `LOW` Game library in the launcher (Steam, Heroic, Lutris, cover art and playtime) → `docs/6.150-game-library.En.md`
+- [ ] `6.151` `LOW` Couch mode for controlling the shell with a gamepad → `docs/6.151-couch-mode.En.md`
+- [ ] `6.152` `LOW` Event-driven RGB lighting (music, temperature, notifications) → `docs/6.152-rgb-reactive.En.md`
+- [ ] `6.153` `LOW` Docker panel in the dashboard (containers, logs, images) → `docs/6.153-docker-panel.En.md`
+- [ ] `6.154` `LOW` Wake-on-LAN tile in the system panel → `docs/6.154-wake-on-lan.En.md`
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 
 ## 5. Audit 10 fixes (2026-12-17)
