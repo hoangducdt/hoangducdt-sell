@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.150` `LOW` Game library in the launcher (Steam, Heroic, Lutris, cover art and playtime) → `docs/6.150-game-library.En.md`
 - [ ] `6.151` `LOW` Couch mode for controlling the shell with a gamepad → `docs/6.151-couch-mode.En.md`
 - [ ] `6.152` `LOW` Event-driven RGB lighting (music, temperature, notifications) → `docs/6.152-rgb-reactive.En.md`
 - [ ] `6.153` `LOW` Docker panel in the dashboard (containers, logs, images) → `docs/6.153-docker-panel.En.md`

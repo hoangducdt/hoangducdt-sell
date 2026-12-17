@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.150` `LOW` Thư viện game trong launcher (Steam, Heroic, Lutris; ảnh bìa, giờ chơi) → `docs/6.150-game-library.md`
 - [ ] `6.151` `LOW` Chế độ sofa: điều khiển shell bằng tay cầm → `docs/6.151-couch-mode.md`
 - [ ] `6.152` `LOW` Đèn RGB phản ứng theo sự kiện (nhạc, nhiệt độ, thông báo) → `docs/6.152-rgb-reactive.md`
 - [ ] `6.153` `LOW` Bảng Docker trong dashboard (container, log, image) → `docs/6.153-docker-panel.md`

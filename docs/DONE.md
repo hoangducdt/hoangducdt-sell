@@ -277,6 +277,7 @@
 - [x] `6.147` Hồ sơ theo game: Game HUD, tâm ngắm, đèn RGB, chế độ chơi game áp khi cửa sổ game mở, đóng là trở lại (không ghi vào cấu hình chung); tab "Hồ sơ game" trong trang Gaming (2026-12-17; mã + test; niri lồng) → `docs/6.147-game-profiles.md`
 - [x] `6.148` Báo cáo sau phiên chơi: thông báo thời gian, AVG / 1 % / 0.1 % low, nhiệt độ cao nhất, công suất trung bình khi tắt game (đo cả khi HUD ẩn); lịch sử theo game trong trang Gaming (2026-12-17; mã + test; niri lồng, khung hình giả) → `docs/6.148-session-report.md`
 - [x] `6.149` Chip GitHub trên bar: số PR đang mở, đỏ / vàng theo check và cảnh báo code scanning (`refs/pull/N/merge`), qua `gh`; tab GitHub trong Công cụ dòng lệnh (2026-12-17; mã + test; niri lồng, 0 PR mở — màu với PR thật chưa kiểm chứng) → `docs/6.149-github-chip.md`
+- [x] `6.150` Thư viện game trong launcher (`/game`): Steam (mọi thư viện), Heroic, Lutris; ảnh bìa từ cache, giờ chơi, lần chơi cuối (2026-12-17; mã + test; niri lồng với thư viện Steam thật 3 ổ — Heroic / Lutris thật chưa kiểm chứng) → `docs/6.150-game-library.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
