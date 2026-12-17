@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Widgets
 import qs.theme
 import qs.services
 
@@ -14,6 +15,7 @@ StyledRect {
 
     property string icon
     property string fallback: ""
+    property string image: ""            // an image (an app's icon file) in place of the Material icon
     property string text: ""
     property bool active: false
     property bool interactive: true      // false: only shows something (no hover, no click)
@@ -41,9 +43,15 @@ StyledRect {
         rowSpacing: 2
         columnSpacing: Theme.spacing.small
 
+        IconImage {
+            Layout.alignment: Qt.AlignCenter
+            visible: root.image !== ""
+            implicitSize: root.barS.iconSize
+            source: root.image
+        }
         MaterialIcon {
             Layout.alignment: Qt.AlignCenter
-            visible: root.icon !== ""
+            visible: root.icon !== "" && root.image === ""
             icon: root.icon
             fallback: root.fallback
             fill: root.active ? 1 : 0

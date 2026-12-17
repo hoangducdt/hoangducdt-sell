@@ -77,8 +77,11 @@ GridLayout {
             id: chip
             required property string modelData
             readonly property var sum: root.sums[modelData]
-            icon: "data_usage"
-            text: (root.vertical ? "" : root.names[modelData] + " ") + (sum ? sum.top + "%" : "–")
+            // the maker's icon + the percent (the name: the drawer's title)
+            readonly property var ic: U.icon(modelData, n => Icons.path(n, true))
+            image: ic.image
+            icon: ic.fallback
+            text: sum ? sum.top + "%" : "–"
             active: !!sum && sum.level !== "ok"
             color: !sum || sum.level === "ok" ? Theme.colors.m3surfaceContainerHighest : sum.level === "high" ? Theme.colors.m3error : Theme.colors.m3tertiary
             foreground: sum && sum.level === "high" ? Theme.colors.m3onError : Theme.colors.m3onTertiary

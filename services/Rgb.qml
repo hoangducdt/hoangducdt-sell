@@ -43,12 +43,9 @@ Singleton {
         if (setting) next[key] = setting; else delete next[key];
         Config.set("rgb.devices", next);
     }
-    // the same setting on every device that has its mode (a mode a device lacks leaves it as it is)
-    function setAll(setting: var): void {
-        const next = Object.assign({}, saved);
-        for (const d of devices) if (R.clean(setting, d)) next[d.key] = setting;
-        Config.set("rgb.devices", next);
-    }
+    // the same effect on every device, under its own name for it (lib/rgb.js allSettings: one with
+    // nothing like it is left as it is)
+    function setAll(setting: var): void { Config.set("rgb.devices", R.allSettings(devices, saved, setting)); }
     function rescan(): void { if (active) { status = "starting"; devices = []; lister.tries = 0; lister.running = true; } }
     function apply(): void { if (active && devices.length) applyLater.restart(); }
 

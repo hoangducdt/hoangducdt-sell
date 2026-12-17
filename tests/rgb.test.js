@@ -209,13 +209,41 @@ test("wantDark: lock screen (when asked) or sleep (when asked)", () => {
     assert.equal(R.wantDark({}), false);
 });
 
-test("overAll: a game profile's effect on every device that has the mode, the saved ones elsewhere (6.147)", () => {
+test("overAll: a game profile's effect on every device that has the mode or one like it (6.147)", () => {
     const devs = R.parseDevices(LD);
     const saved = { "Razer Kraken V3 X|AB12CD34": { mode: "Direct", colors: ["00FF00"] } };
     const s = R.overAll(devs, saved, { mode: "Static", colors: ["FF0000"] });
-    assert.deepEqual(s["Razer Mouse|#1"], { mode: "Static", colors: ["FF0000"] });
-    assert.deepEqual(s["Some Board GAMING WIFI|9876543210"], { mode: "Static", colors: ["FF0000"] });
-    assert.deepEqual(s["Razer Kraken V3 X|AB12CD34"], saved["Razer Kraken V3 X|AB12CD34"], "no Static: its own");
-    assert.equal(s["Corsair Vengeance RGB RS DDR4|0x58"], undefined, "the RAM has no Static, nothing saved");
+    const red = mode => ({ mode, colors: ["FF0000"], brightness: 100, speed: 50 });
+    assert.deepEqual(s["Razer Mouse|#1"], red("Static"));
+    assert.deepEqual(s["Some Board GAMING WIFI|9876543210"], red("Static"));
+    assert.deepEqual(s["Razer Kraken V3 X|AB12CD34"], red("Direct"), "no Static: the same color through Direct");
+    assert.deepEqual(s["Corsair Vengeance RGB RS DDR4|0x58"], red("Direct"), "the RAM: Direct too");
     assert.equal(R.overAll(devs, saved, null), saved);
+});
+
+// "All" + an effect: each maker names its effects its own way (máy đo: Corsair RAM "Rainbow Wave",
+// ASUS board "Spectrum Cycle Wave" / "Rainbow", Razer "Wave") — the same effect went to the RAM only
+const RAM = { key: "ram", modes: ["Direct", "Custom", "Color Shift", "Color Pulse", "Rainbow Wave", "Color Wave", "Visor", "Rain", "Marquee", "Rainbow", "Sequential"] };
+const BOARD = { key: "board", modes: ["Direct", "Off", "Static", "Breathing", "Flashing", "Spectrum Cycle", "Rainbow", "Chase Fade", "Chase", "Spectrum Cycle Breathing", "Spectrum Cycle Wave"] };
+const MOUSE = { key: "mouse", modes: ["Direct", "Off", "Static", "Spectrum Cycle", "Wave"] };
+const HEADSET = { key: "headset", modes: ["Wave", "Direct"] };
+test("forDevice: an effect a device names otherwise → its own name for it; one it has nothing like → null", () => {
+    const rw = { mode: "Rainbow Wave", colors: [], brightness: 80, speed: 40 };
+    assert.equal(R.forDevice(rw, RAM).mode, "Rainbow Wave");
+    assert.equal(R.forDevice(rw, BOARD).mode, "Spectrum Cycle Wave");
+    assert.equal(R.forDevice(rw, MOUSE).mode, "Wave");
+    assert.equal(R.forDevice(rw, HEADSET).mode, "Wave");
+    assert.equal(R.forDevice(rw, BOARD).brightness, 80);
+    assert.equal(R.forDevice({ mode: "Breathing" }, RAM).mode, "Color Pulse");
+    assert.equal(R.forDevice({ mode: "Spectrum Cycle" }, RAM).mode, "Color Shift");
+    assert.equal(R.forDevice({ mode: "Static", colors: ["FF0000"] }, HEADSET).mode, "Direct");
+    assert.equal(R.forDevice({ mode: "Off" }, RAM), null);
+    assert.equal(R.forDevice({ mode: "Visor" }, BOARD), null);
+    assert.equal(R.forDevice({ mode: "wave" }, HEADSET).mode, "Wave");   // (any case)
+});
+test("allSettings: \"all\" + an effect → every device that has it or one like it", () => {
+    const out = R.allSettings([RAM, BOARD, MOUSE, HEADSET], { other: { mode: "Static" } }, { mode: "Rainbow Wave" });
+    assert.deepEqual(Object.keys(out).sort(), ["board", "headset", "mouse", "other", "ram"]);
+    assert.equal(out.board.mode, "Spectrum Cycle Wave");
+    assert.equal(R.overAll([RAM, MOUSE], {}, { mode: "Rainbow Wave" }).mouse.mode, "Wave");   // (a game's profile: the same)
 });
