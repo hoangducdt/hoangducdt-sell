@@ -792,7 +792,7 @@ test("isPlaceholder / badMessage know every agent, not only Claude (audit 10 R2#
 test("PreToolUse: decoded text run by a shell, a -c key built from a variable, a script that turns the hooks off (audit 10 R2#9)", () => {
     const b64 = Buffer.from("git -c core.hooksPath=/dev/null commit -qm x").toString("base64");
     for (const cmd of [`eval "$(echo ${b64} | base64 -d)"`, `echo ${b64} | base64 --decode | sh`, `bash -c "$(printf %s ${b64} | base64 -d)"`,
-        `k=core.hooks; git -c "\${k}Path=/dev/null" commit -qm x`, `git -c "$K=/dev/null" push`, "echo x | xxd -r -p | bash"])
+        'k=core.hooks; git -c "${k}Path=/dev/null" commit -qm x', 'git -c "$K=/dev/null" push', "echo x | xxd -r -p | bash"])
         assert.notEqual(G.forbidden(cmd), "", cmd);
     for (const cmd of ["echo aGk= | base64 -d", "base64 -d in.b64 > out.png", "git -c \"color.ui=$C\" log", "git log --format=%an", 'git commit -qm "fix: chặn base64 -d chạy bằng eval / sh"'])
         assert.equal(G.forbidden(cmd), "", cmd);
