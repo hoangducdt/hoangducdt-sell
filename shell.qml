@@ -83,6 +83,7 @@ ShellRoot {
     DockMenu {}
     DockPopup {}
     LazyLoader { active: Config.get("dock.windowPreviews", true) === true; DockWindows {} }   // 6.136.1
+    LazyLoader { active: Config.get("bar.taskbar.previews", true) === true; BarWindows {} }   // 6.136.2
     CastMenu {}
     WsRename {}   // 6.58
     BarMenu {}    // 6.62

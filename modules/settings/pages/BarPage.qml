@@ -224,6 +224,11 @@ ColumnLayout {
         StyledSwitch { checked: sc.get("taskbar.titles", true); onToggled: sc.put("taskbar.titles", checked) }
     }
     SettingRow {
+        icon: "preview"; title: I18n.tr("Thanh tác vụ: xem trước cửa sổ khi rê")
+        description: I18n.tr("Thay cho chú thích tên: cửa sổ mọc ra từ bar; Alt+Tab dùng ảnh gần nhất đã xem trước")
+        CfgSwitch { key: "bar.taskbar.previews"; def: true }
+    }
+    SettingRow {
         icon: "width"; title: I18n.tr("Thanh tác vụ: độ rộng tối đa mỗi nút")
         ValueSlider { from: 80; to: 400; stepSize: 10; suffix: " px"; value: sc.get("taskbar.maxWidth", 160); onMoved: v => sc.put("taskbar.maxWidth", Math.round(v)) }
     }

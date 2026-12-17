@@ -187,6 +187,22 @@ Singleton {
     // still on that icon (the preview stays while it is on the icon or on the preview)
     property var winPreview: null
     property bool winPreviewIcon: false
+    // the last picture of each window a preview showed (a grab result: .url), for the Alt+Tab switcher —
+    // kept only for windows still open
+    property var winShots: ({})
+    function putWinShot(id: int, shot: var): void {
+        const open = new Set(Niri.windows.map(w => w.id)), d = {};
+        for (const k in winShots) if (open.has(Number(k))) d[k] = winShots[k];
+        d[id] = shot;
+        winShots = d;
+    }
+    // 6.136.2: the same for a taskbar button on the bar (modules/bar/BarWindows.qml): { id, x, screen }
+    property var barPreview: null
+    property bool barPreviewIcon: false
+    function hoverBarWindow(id: int, x: real, screenName: string): void {
+        barPreview = { id, x, screen: screenName };
+        barPreviewIcon = true;
+    }
     function hoverDockApp(item: var, x: real, screenName: string): void {
         winPreview = { item, x, screen: screenName };
         winPreviewIcon = true;

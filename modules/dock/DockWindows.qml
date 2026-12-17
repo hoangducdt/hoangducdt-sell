@@ -19,19 +19,15 @@ PanelWindow {
     readonly property var req: ShellState.winPreview
     readonly property string appKey: String(req?.item?.appId ?? "").toLowerCase()
     readonly property var wins: appKey ? T.windowsOf(Niri.windows.filter(w => String(w.app_id ?? "").toLowerCase() === appKey).map(w => w.id), Niri.windows) : []
-    // the pointer on the icon or on the row; crossing between them (or a short slip off) keeps it a moment
-    readonly property bool pointerIn: ShellState.winPreviewIcon || hover.hovered
-    onPointerInChanged: if (pointerIn) linger.stop(); else linger.restart()
-    readonly property bool wanted: !!req && wins.length > 0 && ShellState.openPanel === "" && (pointerIn || linger.running)
-    // every picture in (or a short wait): then slide in
-    property bool waited: false
-    readonly property bool ready: waited || thumbs.every(t => t.ready)
-    property var thumbs: []
-    readonly property bool open: wanted && ready
-    onReqChanged: { waited = false; wait.restart(); }
-
-    Timer { id: wait; interval: 350; onTriggered: win.waited = true }
-    Timer { id: linger; interval: 280; onTriggered: if (!win.pointerIn) ShellState.winPreview = null }
+    PreviewHold {
+        id: hold
+        req: win.req
+        iconIn: ShellState.winPreviewIcon
+        cardIn: hover.hovered
+        allowed: win.wins.length > 0 && ShellState.openPanel === ""
+        onExpired: ShellState.winPreview = null
+    }
+    readonly property bool open: hold.open
 
     visible: open || card.shown
     screen: Quickshell.screens.find(s => s.name === (win.req?.screen ?? "")) ?? Quickshell.screens[0]
@@ -65,8 +61,8 @@ PanelWindow {
             spacing: Theme.spacing.small
             Repeater {
                 model: win.wins
-                onItemAdded: (i, it) => win.thumbs = win.thumbs.concat([it])
-                onItemRemoved: (i, it) => win.thumbs = win.thumbs.filter(t => t !== it)
+                onItemAdded: (i, it) => hold.thumbs = hold.thumbs.concat([it])
+                onItemRemoved: (i, it) => hold.thumbs = hold.thumbs.filter(t => t !== it)
                 WinThumb {
                     required property var modelData
                     win: modelData

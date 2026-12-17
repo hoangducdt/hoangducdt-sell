@@ -71,7 +71,27 @@ GridLayout {
                     else Niri.focusWindow(item.modelData.id);
                 }
             }
-            Tooltip { target: item; text: item.title; hovered: layer.hovered }
+            // 6.136.2: hovering a moment shows the window (modules/bar/BarWindows.qml) instead of its title
+            readonly property bool previews: Config.get("bar.taskbar.previews", true) === true
+            Tooltip { target: item; text: item.title; hovered: layer.hovered && !item.previews }
+            Timer {
+                id: previewDelay
+                interval: ShellState.barPreview ? 120 : 450
+                onTriggered: {
+                    if (!layer.hovered || !item.previews || ShellState.openPanel !== "") return;
+                    const sn = QsWindow.window?.screen?.name ?? "";
+                    const p = item.mapToItem(null, item.width / 2, item.height / 2);
+                    ShellState.hoverBarWindow(item.modelData.id, Theme.barVerticalFor(sn) ? p.y : p.x, sn);
+                }
+            }
+            Connections {
+                target: layer
+                function onHoveredChanged(): void {
+                    if (layer.hovered) { previewDelay.restart(); return; }
+                    previewDelay.stop();
+                    if (ShellState.barPreview?.id === item.modelData.id) ShellState.barPreviewIcon = false;
+                }
+            }
         }
     }
 }

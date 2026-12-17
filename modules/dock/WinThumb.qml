@@ -21,6 +21,19 @@ Item {
     // ready to be shown: the frame came, or there is none to wait for
     readonly property bool ready: !shot || view.hasContent
     signal picked()
+    // once shown, the picture is kept for the switcher (ShellState.winShots); a few tries while the
+    // preview slides in (a hidden window cannot be grabbed)
+    Timer {
+        id: keep
+        property int tries: 0
+        interval: 150
+        repeat: true
+        running: view.hasContent && !!root.win
+        onTriggered: {
+            if (picBox.visible && picBox.width > 0 && picBox.grabToImage(r => ShellState.putWinShot(root.win.id, r))) { stop(); return; }
+            if (++tries > 10) stop();
+        }
+    }
 
     implicitWidth: boxW + Theme.padding.small * 2
     implicitHeight: boxH + title.implicitHeight + sub.implicitHeight + Theme.padding.small * 3
@@ -36,6 +49,7 @@ Item {
         width: root.boxW; height: root.boxH
         // the picture: the screen's frame, scaled, cut to the window
         Item {
+            id: picBox
             visible: !!root.shot && view.hasContent
             x: root.fit?.x ?? 0; y: root.fit?.y ?? 0
             width: root.fit?.w ?? 0; height: root.fit?.h ?? 0
