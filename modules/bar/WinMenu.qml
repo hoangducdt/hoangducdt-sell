@@ -24,7 +24,12 @@ Variants {
         property bool killArmed: false
 
         function close(): void { if (open) ShellState.close(); }
-        function act(fn: var): void { if (!target) return; fn(target); close(); }
+        function act(fn: var): void {
+        const w = target;
+        if (!w) return;
+        close();
+        Qt.callLater(() => fn(w));
+    }
         function kill(): void {
             if (!target) return;
             if (!killArmed) { killArmed = true; return; }
@@ -39,8 +44,8 @@ Variants {
         screen: modelData
         color: "transparent"
         WlrLayershell.namespace: "sell-winmenu"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }
 

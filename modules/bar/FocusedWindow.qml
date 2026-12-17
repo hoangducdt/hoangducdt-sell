@@ -75,6 +75,8 @@ Item {
                     radius: item.radius
                     onActivated: m => {
                         if (m.button === Qt.RightButton) {
+                            ShellState.barPreview = null;
+                            ShellState.barPreviewIcon = false;
                             const p = item.mapToItem(null, item.width / 2, item.height / 2);
                             ShellState.showWinMenu(root.vertical ? p.y : p.x, root.screenName, item.modelData.id);
                         } else if (m.button === Qt.MiddleButton) {
