@@ -72,6 +72,15 @@ ColumnLayout {
         color: Theme.colors.m3onSurfaceVariant
     }
 
+    // the drawing: by the pad's maker (Sony → PlayStation), or picked here to look at the other one
+    property string drawStyle: ""
+    readonly property bool ps: drawStyle ? drawStyle === "ps" : (pad?.vendor === "054c")
+    Row {
+        visible: root.pad !== null
+        spacing: Theme.spacing.small
+        Chip { text: "Xbox"; icon: "sports_esports"; selected: !root.ps; onClicked: root.drawStyle = "xbox" }
+        Chip { text: "PlayStation"; icon: "sports_esports"; selected: root.ps; onClicked: root.drawStyle = "ps" }
+    }
     // the pad, drawn as line art (an Xbox-style controller, 450 × 330 units): triggers filling as pressed,
     // bumpers, sticks (the cap follows the stick), d-pad, face buttons, guide / view / menu; held → the accent
     Canvas {
@@ -80,6 +89,8 @@ ColumnLayout {
         Layout.preferredWidth: 450
         Layout.preferredHeight: 330
         readonly property var stRef: root.st
+        readonly property bool psRef: root.ps
+        onPsRefChanged: requestPaint()
         readonly property color ink: Theme.colors.m3onSurface
         readonly property color tint: Theme.colors.m3primary
         readonly property color accentText: Theme.colors.m3onPrimary
@@ -97,6 +108,45 @@ ColumnLayout {
             g.strokeStyle = String(on ? tint : Qt.alpha(ink, alpha)); g.lineWidth = 2; g.stroke();
         }
         function circle(g: var, x: real, y: real, r: real): void { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); }
+        // PlayStation (DualSense-style) controls: touchpad, d-pad arrows, sticks side by side, △ ○ ✕ □
+        function drawPs(g: var): void {
+            // touchpad, create, options
+            g.beginPath(); g.moveTo(152, 30); g.lineTo(258, 30); g.arcTo(270, 30, 270, 42, 12); g.lineTo(268, 88); g.arcTo(268, 100, 256, 100, 12);
+            g.lineTo(154, 100); g.arcTo(142, 100, 142, 88, 12); g.lineTo(140, 42); g.arcTo(140, 30, 152, 30, 12); g.closePath(); line(g, false, 1);
+            for (const b of [{ x: 124, c: "select" }, { x: 286, c: "start" }]) {
+                g.beginPath(); g.moveTo(b.x - 3.5, 38); g.arcTo(b.x + 3.5, 38, b.x + 3.5, 56, 3.5); g.arcTo(b.x + 3.5, 56, b.x - 3.5, 56, 3.5);
+                g.arcTo(b.x - 3.5, 56, b.x - 3.5, 38, 3.5); g.arcTo(b.x - 3.5, 38, b.x + 3.5, 38, 3.5); g.closePath(); line(g, root.held(b.c), 1);
+            }
+            // d-pad: four arrow keys pointing out from the middle
+            const dx = 86, dy = 84;
+            for (const d of [{ k: "up", a: -90 }, { k: "right", a: 0 }, { k: "down", a: 90 }, { k: "left", a: 180 }]) {
+                g.save(); g.translate(dx, dy); g.rotate(d.a * Math.PI / 180);
+                g.beginPath(); g.moveTo(8, 0); g.lineTo(14, -9); g.lineTo(30, -9); g.arcTo(34, -9, 34, -5, 4); g.lineTo(34, 5); g.arcTo(34, 9, 30, 9, 4); g.lineTo(14, 9); g.closePath();
+                line(g, root.dp[d.k], 1); g.restore();
+            }
+            // sticks side by side, low
+            for (const k of [{ x: 150, y: 150, h: "lx", v: "ly", p: "l3" }, { x: 260, y: 150, h: "rx", v: "ry", p: "r3" }]) {
+                circle(g, k.x, k.y, 31); line(g, false, 0.35);
+                const cx = k.x + root.ax(k.h) * 8, cy = k.y + root.ax(k.v) * 8, on = root.held(k.p);
+                circle(g, cx, cy, 23); line(g, on, 1);
+                circle(g, cx, cy, 14); g.strokeStyle = String(on ? accentText : Qt.alpha(ink, 0.5)); g.lineWidth = 2; g.stroke();
+            }
+            // PS button, mic
+            circle(g, 205, 140, 9); line(g, root.held("mode"), 1);
+            g.beginPath(); g.moveTo(199, 160); g.lineTo(211, 160); g.arcTo(214, 160, 214, 163, 3); g.arcTo(214, 166, 211, 166, 3); g.lineTo(199, 166);
+            g.arcTo(196, 166, 196, 163, 3); g.arcTo(196, 160, 199, 160, 3); g.closePath(); line(g, false, 1);
+            // face buttons: △ ○ ✕ □ drawn with lines
+            for (const f of [{ c: "north", x: 324, y: 56 }, { c: "west", x: 297, y: 84 }, { c: "east", x: 351, y: 84 }, { c: "south", x: 324, y: 112 }]) {
+                const on = root.held(f.c);
+                circle(g, f.x, f.y, 13); line(g, on, 1);
+                g.strokeStyle = String(on ? accentText : ink); g.lineWidth = 1.8; g.beginPath();
+                if (f.c === "north") { g.moveTo(f.x, f.y - 6); g.lineTo(f.x + 6, f.y + 4.5); g.lineTo(f.x - 6, f.y + 4.5); g.closePath(); }
+                else if (f.c === "east") g.arc(f.x, f.y, 5.5, 0, 2 * Math.PI);
+                else if (f.c === "south") { g.moveTo(f.x - 5, f.y - 5); g.lineTo(f.x + 5, f.y + 5); g.moveTo(f.x + 5, f.y - 5); g.lineTo(f.x - 5, f.y + 5); }
+                else { g.moveTo(f.x - 5, f.y - 5); g.lineTo(f.x + 5, f.y - 5); g.lineTo(f.x + 5, f.y + 5); g.lineTo(f.x - 5, f.y + 5); g.closePath(); }
+                g.stroke();
+            }
+        }
         onPaint: {
             const g = getContext("2d");
             g.reset();
@@ -117,6 +167,7 @@ ColumnLayout {
             g.beginPath(); g.moveTo(44, 92); g.bezierCurveTo(24, 150, 18, 230, 38, 270);
             g.moveTo(366, 92); g.bezierCurveTo(386, 150, 392, 230, 372, 270);
             g.strokeStyle = String(Qt.alpha(ink, 0.35)); g.stroke();
+            if (root.ps) { drawPs(g); return; }
             // sticks: the socket rings, the cap moved with the stick (pressed in: filled)
             for (const k of [{ x: 100, y: 83, h: "lx", v: "ly", p: "l3" }, { x: 248, y: 140, h: "rx", v: "ry", p: "r3" }]) {
                 circle(g, k.x, k.y, 34); line(g, false, 0.35);
