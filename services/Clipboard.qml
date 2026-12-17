@@ -63,7 +63,7 @@ Singleton {
         command: Proc.haveArgv(CI.NAMES)
         stdout: StdioCollector { onStreamFinished: root.imageTools = CI.tools(Proc.present(text)) }
     }
-    function copyText(text: string): void { Quickshell.execDetached(["wl-copy", "--", text]); }
+    function copyText(text: string): void { Quickshell.execDetached(C.copyTextCmd(text)); }
     // a one-time code / secret (5.77): marked sensitive (wl-clipboard 2.3+), so this history skips it;
     // an older wl-copy without --sensitive still copies it, then takes it out of the history (lib/clipboard.js)
     function copySecret(text: string): void {

@@ -136,7 +136,7 @@ ColumnLayout {
                     StyledText { visible: copied.running; anchors.verticalCenter: parent.verticalCenter; text: I18n.tr("Đã chép"); size: "small"; color: Theme.colors.m3primary }
                     IconButton {
                         icon: copied.running ? "check" : "content_copy"; padding: 3; iconSize: 15
-                        onClicked: { Quickshell.execDetached(["wl-copy", "--", cb.parent.seg.text]); copied.restart(); }
+                        onClicked: { Clipboard.copyText(cb.parent.seg.text); copied.restart(); }
                     }
                 }
                 Timer { id: copied; interval: 1500 }

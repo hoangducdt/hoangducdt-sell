@@ -226,7 +226,7 @@ Singleton {
         }
         case "copy": {
             const a = (current?.messages ?? []).filter(m => m.role === "assistant" && !m.error).slice(-1)[0];
-            if (a) Quickshell.execDetached(["wl-copy", "--", a.text]);
+            if (a) Clipboard.copyText(a.text);
             break;
         }
         case "export": exportChat(); break;

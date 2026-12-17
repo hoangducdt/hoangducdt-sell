@@ -344,6 +344,6 @@ ColumnLayout {
             boxWidth: 320; text: page.xCode; placeholder: "0;P;c;1;…"
             onCommitted: t => { if (C.parse(t)) { Config.set("crosshair.code", t.trim()); page.xBad = false; } else page.xBad = true; }
         }
-        Chip { text: I18n.tr("Chép mã"); icon: "content_copy"; onClicked: Quickshell.execDetached(["wl-copy", "--", page.xCode]) }
+        Chip { text: I18n.tr("Chép mã"); icon: "content_copy"; onClicked: Clipboard.copyText(page.xCode) }
     }
 }

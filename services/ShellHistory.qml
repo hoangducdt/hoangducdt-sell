@@ -19,7 +19,7 @@ Singleton {
         lister.running = true;
     }
     function drop(): void { entries = []; loaded = false; }
-    function copy(cmd: string): void { Quickshell.execDetached(["wl-copy", "--", cmd]); }
+    function copy(cmd: string): void { Clipboard.copyText(cmd); }
 
     Process {
         id: lister

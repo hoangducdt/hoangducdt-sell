@@ -520,7 +520,7 @@ DrawerWindow {
         }
         if (calcOn && Calc.result !== "" && Calc.query === text)
             out.push({ title: Calc.result, subtitle: Calc.expr + I18n.tr("  ·  Enter để copy"), icon: "calculate",
-                       run: () => Quickshell.execDetached(["wl-copy", "--", Calc.result]) });
+                       run: () => Clipboard.copyText(Calc.result) });
         for (const a of Apps.query(term).slice(0, 60)) out.push(appRow(a));
         // 6.49: folders and drives matching 2+ letters, after the best few apps (services/Places)
         if (term.trim().length >= 2) {
