@@ -3,6 +3,26 @@ const assert = require("node:assert/strict");
 const P = require("../lib/presets.js");
 const KNOWN = Object.keys(require("../lib/defaults.js").DEFAULTS);
 
+
+// the shell's files git tracks (tests/ left out), paths relative to the repo
+function shellFiles(re) {
+    const out = require("node:child_process").execSync("git ls-files", { cwd: require("node:path").join(__dirname, ".."), encoding: "utf8" });
+    return out.split("\n").filter(f => f && re.test(f) && !f.startsWith("tests/"));
+}
+// the keys a QML file saves by monitor: a Config.set / page.put("key" whose enclosing block uses
+// screenKey / keysOf (on its line or not)
+function monitorSaves(src) {
+    const out = [];
+    for (const m of src.matchAll(/(?:Config\.set|page\.put)\("([\w.]+)"/g)) {
+        let a = m.index, d = 0;
+        for (; a > 0; a--) { const c = src[a - 1]; if (c === "}") d++; else if (c === "{") { if (d === 0) break; d--; } }
+        let b = m.index; d = 0;
+        for (; b < src.length; b++) { const c = src[b]; if (c === "{") d++; else if (c === "}") { if (d === 0) break; d--; } }
+        if (/\b(?:screenKey|keysOf)\b/.test(src.slice(a, b))) out.push(m[1]);
+    }
+    return out;
+}
+
 test("makePreset copies the user config without secrets", () => {
     const user = { appearance: { style: "glass" }, bar: { position: "top" }, ai: { keys: { openai: "sk-x" } } };
     const p = P.makePreset(user, "Kính tối", 1000, KNOWN);
@@ -59,13 +79,10 @@ test("every config section the shell reads is in a preset (DEFAULTS or presets E
     const fs = require("node:fs"), path = require("node:path");
     const root = path.join(__dirname, "..");
     const used = new Set();
-    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-        if (e.name.startsWith(".") || e.name === "node_modules" || e.name === "tests") continue;
-        const f = path.join(d, e.name);
-        if (e.isDirectory()) walk(f);
-        else if (/\.(qml|js)$/.test(e.name)) for (const m of fs.readFileSync(f, "utf8").matchAll(/Config\.(?:get|set)\("([a-zA-Z]+)[".]/g)) used.add(m[1]);
-    } };
-    walk(root);
+    // (the files git tracks: a helper script left in temp/ — audit work — no longer fails it, audit 10 R4#6)
+    const list = shellFiles(/\.(qml|js)$/);
+    assert.ok(!list.some(f => /^(temp|tests|node_modules)\//.test(f)), "only the shell's own files");
+    for (const f of list) for (const m of fs.readFileSync(path.join(root, f), "utf8").matchAll(/Config\.(?:get|set)\("([a-zA-Z]+)[".]/g)) used.add(m[1]);
     const ok = P.sections(KNOWN).concat(P.EXCLUDE);
     assert.deepEqual([...used].filter(k => ok.indexOf(k) < 0), []);
 });
@@ -201,12 +218,9 @@ test("makePreset: no monitor key anywhere, whatever key holds it (audit 9 R2-H2)
     // every place the shell saves a monitor key is one of the keys this covers
     const fs = require("node:fs"), path = require("node:path");
     const where = [];
-    const walk = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) {
-        const q = path.join(d, f.name);
-        if (f.isDirectory()) { if (!/^(node_modules|tests|\.git|temp)$/.test(f.name)) walk(q); }
-        else if (/\.qml$/.test(f.name)) for (const m of fs.readFileSync(q, "utf8").matchAll(/(?:Config\.set|page\.put)\("([\w.]+)"[^\n]*(?:screenKey|keysOf)/g)) where.push(m[1]);
-    } };
-    walk(path.join(__dirname, ".."));
+    for (const f of shellFiles(/\.qml$/)) where.push(...monitorSaves(fs.readFileSync(path.join(__dirname, "..", f), "utf8")));
+    // (the check reads the whole block around a save, not its line — audit 10 R1#7)
+    assert.deepEqual(monitorSaves('function f(s) {\n    const k = Config.screenKey(s)\n    const m = {}; m[k] = 1\n    Config.set("a.perOut", m)\n}\nfunction g() { Config.set("b.plain", 1) }\n'), ["a.perOut"]);
     for (const k of where) assert.ok(P.screenKeyed(k), k + ": a key saved by monitor that makePreset does not clean");
 });
 
