@@ -259,6 +259,7 @@
 - [x] `6.136.1` Window previews on hover: a panel attached to the dock shows images for floating and nearly full-screen windows (captured before the panel appears) and icon cards for other windows. Click to switch windows (2026-12-17; code + tests; nested niri) → `docs/6.136.1-window-previews-dock.En.md`
 - [x] `6.136.2` Window previews: hovering over a taskbar button opens a panel attached to the bar. Alt+Tab uses the latest preview image. The dock and bar share the logic for keeping the panel open and waiting for images (PreviewHold) (2026-12-17; code; nested niri) → `docs/6.136.2-window-previews-bar-switcher.En.md`
 - [x] `6.136` Window previews on hover (2026-12-17; two subtasks) → `docs/6.136-window-previews.En.md`
+- [x] `6.139.1` AI usage limits — data from Codex (session logs), Antigravity (`agy usage --json`) and Claude (file written by the statusline), IPC `aiusage state` / `refresh` (2026-12-17; code + tests; nested niri) → `docs/6.139.1-ai-usage-data.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

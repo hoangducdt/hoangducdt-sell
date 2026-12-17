@@ -259,6 +259,7 @@
 - [x] `6.136.1` 悬停程序坞图标时预览窗口：与程序坞相连的面板为浮动窗口和几乎占满屏幕的窗口显示图像（面板显示前截图），为其他窗口显示图标卡片，点击即可切换窗口（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.136.1-window-previews-dock.Zh.md`
 - [x] `6.136.2` 窗口预览：悬停在任务栏按钮上时展开与顶栏相连的面板，Alt+Tab 使用最近的预览图像，程序坞和顶栏共用保持面板打开和等待图像的逻辑（PreviewHold）（2026-12-17；代码；嵌套 niri） → `docs/6.136.2-window-previews-bar-switcher.Zh.md`
 - [x] `6.136` 悬停时预览窗口（2026-12-17；两个子任务） → `docs/6.136-window-previews.Zh.md`
+- [x] `6.139.1` AI 用量限额 — 数据来源为 Codex（会话日志）、Antigravity（`agy usage --json`）、Claude（状态栏写入的文件），IPC `aiusage state` / `refresh`（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.139.1-ai-usage-data.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

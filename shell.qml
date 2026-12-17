@@ -165,6 +165,12 @@ ShellRoot {
         function popout(): void { Notes.popout(); }
     }
 
+    // 6.139: AI usage limits as the chips show them
+    IpcHandler {
+        target: "aiusage"
+        function state(): string { return AiUsage.state(); }
+        function refresh(): void { AiUsage.acquire(); AiUsage.refresh(); AiUsage.release(); }
+    }
     // 6.135: the crosshair overlay — on / off, a "0;P;…" code (a broken code is refused)
     IpcHandler {
         target: "crosshair"

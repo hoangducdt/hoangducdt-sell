@@ -116,6 +116,14 @@ ColumnLayout {
             TextBox { boxWidth: 200; placeholder: "Default"; text: Config.get("screenshot.ankiDeck", "Default"); onCommitted: t => Config.set("screenshot.ankiDeck", t.trim() || "Default") }
         }
 
+        // 6.139: AI usage limits (services/AiUsage.qml) — the bar's "aiusage" module shows them
+        SectionTitle { text: "Hạn mức AI trên bar" }
+        SettingRow {
+            icon: "schedule"; title: I18n.tr("Hỏi hạn mức Antigravity mỗi")
+            description: I18n.tr("agy usage hỏi máy chủ của Antigravity; Codex đọc nhật ký phiên của nó mỗi phút")
+            CfgSlider { from: 1; to: 30; stepSize: 1; suffix: I18n.tr(" phút"); key: "aiUsage.agyMinutes"; def: 5 }
+        }
+
         SectionTitle { text: "Giọng nói (nút micro trong chat)" }
         SettingRow {
             icon: "record_voice_over"; title: I18n.tr("Nhận giọng nói bằng")

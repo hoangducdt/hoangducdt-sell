@@ -259,6 +259,7 @@
 - [x] `6.136.1` Xem trước cửa sổ khi rê icon dock: khung nối liền dock, ảnh cho cửa sổ nổi / gần kín màn (chụp trước khi khung hiện), thẻ icon cho cửa sổ khác, bấm để chuyển tới (2026-12-17; mã + test; niri lồng) → `docs/6.136.1-window-previews-dock.md`
 - [x] `6.136.2` Xem trước cửa sổ: rê nút taskbar → khung nối liền bar; Alt+Tab dùng ảnh gần nhất đã xem trước; phần giữ / chờ ảnh dùng chung (PreviewHold) (2026-12-17; mã; niri lồng) → `docs/6.136.2-window-previews-bar-switcher.md`
 - [x] `6.136` Xem trước cửa sổ khi rê chuột (2026-12-17; hai mục con) → `docs/6.136-window-previews.md`
+- [x] `6.139.1` Hạn mức AI — dữ liệu: Codex (nhật ký phiên), Antigravity (`agy usage --json`), Claude (tệp do statusline ghi); IPC `aiusage state` / `refresh` (2026-12-17; mã + test; niri lồng) → `docs/6.139.1-ai-usage-data.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

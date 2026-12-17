@@ -34,7 +34,7 @@
 
 ## 4. 功能
 
-- [ ] `6.139` 栏上的 AI 用量标签：按小时 / 周 / 模型的限额，Claude Code · Codex · Antigravity 各一个标签，仅在已安装时显示选项
+- [ ] `6.139` 栏上的 AI 用量标签：按小时 / 周 / 模型的限额，Claude Code · Codex · Antigravity 各一个标签，仅在已安装时显示选项 → `docs/6.139-ai-usage.Zh.md`
 - [ ] `6.140` `LOW` `fps-layer` 测试“no 32-bit this time”偶发失败：机器繁忙时整套运行失败过一次，单独运行 15 次未复现
 - [ ] `6.141` `LOW` 设置 → 搜索 → 点击结果：滚动后上方内容（Wi-Fi 列表）变长，页面停在目标项之前
 - [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面：等待 niri 提供平铺窗口位置或单窗口截图（`ext-image-copy-capture` toplevel），然后取消 `docs/6.136-window-previews.Zh.md` 中的限制
