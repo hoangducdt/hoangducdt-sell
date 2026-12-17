@@ -8,200 +8,206 @@ import qs.services
 import qs.components
 
 // 6.155.2: a bar chip's hover info (components/BarInfo.qml) as a drawer out of the bar under the chip —
-// the tray's drawer style (modules/tray/TrayDrawer.qml): icon + title, the lines, rows with a meter,
-// what the clicks do, buttons. Leaving the chip and the drawer closes it; any panel opening too.
-PanelWindow {
-    id: root
+// the tray's drawer style (modules/tray/TrayDrawer.qml). One PanelWindow per screen (Variants) so
+// `screen` is never reassigned while a Wayland surface is visible (Qt 6.12).
+Variants {
+    model: Quickshell.screens
 
-    readonly property var src: ShellState.barInfo
-    readonly property bool open: src !== null && ShellState.openPanel === ""
-    // (the last one shown stays drawn while the drawer slides back in)
-    property var last: null
-    onSrcChanged: if (src) last = src
-    readonly property var s: src ?? last
+    PanelWindow {
+        id: root
+        required property ShellScreen modelData
 
-    readonly property bool hovered: ShellState.barInfoHovered || panelHover.hovered
-    onHoveredChanged: if (hovered) closeTimer.stop(); else closeTimer.restart()
-    Timer { id: closeTimer; interval: 300; onTriggered: if (!root.hovered && root.src) ShellState.hideBarInfo(root.src) }
-    Connections {
-        target: ShellState
-        function onOpenPanelChanged() { if (ShellState.openPanel !== "" && root.src) ShellState.hideBarInfo(root.src); }
-    }
+        readonly property var src: ShellState.barInfo && ShellState.barInfoScreen === modelData.name ? ShellState.barInfo : null
+        readonly property bool open: src !== null && ShellState.openPanel === ""
+        // (the last one shown stays drawn while the drawer slides back in)
+        property var last: null
+        property real lastX: 0
+        onSrcChanged: if (src) { last = src; lastX = ShellState.barInfoX; }
+        readonly property var s: src ?? last
 
-    visible: open || card.shown
-    screen: Quickshell.screens.find(x => x.name === ShellState.barInfoScreen) ?? Quickshell.screens[0]
-    color: "transparent"
-    WlrLayershell.namespace: "sell-barinfo"
-    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
-    exclusionMode: ExclusionMode.Ignore
-    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
-    Region { id: cardBlur; Region { regions: [card.blurShape] } }
-    anchors { top: true; bottom: true; left: true; right: true }
-    mask: Region { item: card.panel }
+        readonly property bool hovered: (root.src !== null && ShellState.barInfoHovered) || panelHover.hovered
+        onHoveredChanged: if (hovered) closeTimer.stop(); else closeTimer.restart()
+        Timer { id: closeTimer; interval: 300; onTriggered: if (!root.hovered && root.src) ShellState.hideBarInfo(root.src) }
+        Connections {
+            target: ShellState
+            function onOpenPanelChanged() { if (ShellState.openPanel !== "" && root.src) ShellState.hideBarInfo(root.src); }
+        }
 
-    function levelColor(l: string): color {
-        return l === "high" ? Theme.colors.m3error : l === "warn" ? Theme.colors.m3tertiary : Theme.colors.m3primary;
-    }
+        visible: open || card.shown
+        screen: modelData
+        color: "transparent"
+        WlrLayershell.namespace: "sell-barinfo"
+        WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+        exclusionMode: ExclusionMode.Ignore
+        BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
+        Region { id: cardBlur; Region { regions: [card.blurShape] } }
+        anchors { top: true; bottom: true; left: true; right: true }
+        mask: Region { item: card.panel }
 
-    EdgePanel {
-        id: card
-        edges: [Theme.barEdgeFor(ShellState.barInfoScreen)]
-        align: "at"
-        at: ShellState.barInfoX
-        open: root.open
-        padding: 0
-        panelWidth: Math.max(220, Math.min(360, col.implicitWidth + Theme.padding.large * 2))
-        panelHeight: Math.min(height, col.implicitHeight + Theme.padding.large * 2)
+        function levelColor(l: string): color {
+            return l === "high" ? Theme.colors.m3error : l === "warn" ? Theme.colors.m3tertiary : Theme.colors.m3primary;
+        }
 
-        HoverHandler { id: panelHover }
+        EdgePanel {
+            id: card
+            edges: [Theme.barEdgeFor(root.modelData.name)]
+            align: "at"
+            at: root.src ? ShellState.barInfoX : root.lastX
+            open: root.open
+            padding: 0
+            panelWidth: Math.max(220, Math.min(360, col.implicitWidth + Theme.padding.large * 2))
+            panelHeight: Math.min(height, col.implicitHeight + Theme.padding.large * 2)
 
-        ColumnLayout {
-            id: col
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Theme.padding.large
-            spacing: Theme.spacing.normal
+            HoverHandler { id: panelHover }
 
-            RowLayout {
-                Layout.fillWidth: true
+            ColumnLayout {
+                id: col
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: Theme.padding.large
                 spacing: Theme.spacing.normal
-                Rectangle {
-                    visible: (root.s?.icon ?? "") !== ""
-                    Layout.alignment: Qt.AlignTop
-                    implicitWidth: 30
-                    implicitHeight: 30
-                    radius: Theme.rounding.full
-                    color: Theme.colors.m3secondaryContainer
-                    MaterialIcon {
-                        anchors.centerIn: parent
-                        icon: root.s?.icon ?? ""
-                        font.pixelSize: 18
-                        color: Theme.colors.m3onSecondaryContainer
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 1
-                    StyledText {
-                        Layout.fillWidth: true
-                        Layout.maximumWidth: 300
-                        text: root.s?.shownTitle ?? ""
-                        textFormat: Text.PlainText
-                        font.weight: Font.Bold
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 3
-                        elide: Text.ElideRight
-                    }
-                    StyledText {
-                        visible: text !== ""
-                        Layout.fillWidth: true
-                        Layout.maximumWidth: 300
-                        text: root.s?.body ?? ""
-                        textFormat: Text.PlainText
-                        size: "small"
-                        color: Theme.colors.m3onSurfaceVariant
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 12
-                        elide: Text.ElideRight
-                    }
-                }
-            }
 
-            Repeater {
-                model: root.s?.cleanRows ?? []
-                ColumnLayout {
-                    id: rowItem
-                    required property var modelData
+                RowLayout {
                     Layout.fillWidth: true
-                    spacing: 3
-                    RowLayout {
+                    spacing: Theme.spacing.normal
+                    Rectangle {
+                        visible: (root.s?.icon ?? "") !== ""
+                        Layout.alignment: Qt.AlignTop
+                        implicitWidth: 30
+                        implicitHeight: 30
+                        radius: Theme.rounding.full
+                        color: Theme.colors.m3secondaryContainer
+                        MaterialIcon {
+                            anchors.centerIn: parent
+                            icon: root.s?.icon ?? ""
+                            font.pixelSize: 18
+                            color: Theme.colors.m3onSecondaryContainer
+                        }
+                    }
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: Theme.spacing.normal
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 1
                         StyledText {
                             Layout.fillWidth: true
-                            text: rowItem.modelData.label
+                            Layout.maximumWidth: 300
+                            text: root.s?.shownTitle ?? ""
                             textFormat: Text.PlainText
-                            size: "small"
-                            color: Theme.colors.m3onSurfaceVariant
+                            font.weight: Font.Bold
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 3
                             elide: Text.ElideRight
                         }
                         StyledText {
-                            text: rowItem.modelData.value
+                            visible: text !== ""
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: 300
+                            text: root.s?.body ?? ""
                             textFormat: Text.PlainText
                             size: "small"
-                            font.weight: Font.DemiBold
-                            color: rowItem.modelData.level === "ok" ? Theme.colors.m3onSurface : root.levelColor(rowItem.modelData.level)
+                            color: Theme.colors.m3onSurfaceVariant
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 12
+                            elide: Text.ElideRight
                         }
                     }
-                    Rectangle {
-                        visible: rowItem.modelData.progress >= 0
+                }
+
+                Repeater {
+                    model: root.s?.cleanRows ?? []
+                    ColumnLayout {
+                        id: rowItem
+                        required property var modelData
                         Layout.fillWidth: true
-                        implicitHeight: 6
-                        radius: 3
-                        color: Theme.colors.m3surfaceContainerHighest
+                        spacing: 3
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing.normal
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: rowItem.modelData.label
+                                textFormat: Text.PlainText
+                                size: "small"
+                                color: Theme.colors.m3onSurfaceVariant
+                                elide: Text.ElideRight
+                            }
+                            StyledText {
+                                text: rowItem.modelData.value
+                                textFormat: Text.PlainText
+                                size: "small"
+                                font.weight: Font.DemiBold
+                                color: rowItem.modelData.level === "ok" ? Theme.colors.m3onSurface : root.levelColor(rowItem.modelData.level)
+                            }
+                        }
                         Rectangle {
-                            width: parent.width * Math.max(0, rowItem.modelData.progress)
-                            height: parent.height
-                            radius: parent.radius
-                            color: root.levelColor(rowItem.modelData.level)
-                            Behavior on width { Anim { kind: "effects" } }
+                            visible: rowItem.modelData.progress >= 0
+                            Layout.fillWidth: true
+                            implicitHeight: 6
+                            radius: 3
+                            color: Theme.colors.m3surfaceContainerHighest
+                            Rectangle {
+                                width: parent.width * Math.max(0, rowItem.modelData.progress)
+                                height: parent.height
+                                radius: parent.radius
+                                color: root.levelColor(rowItem.modelData.level)
+                                Behavior on width { Anim { kind: "effects" } }
+                            }
+                        }
+                        StyledText {
+                            visible: rowItem.modelData.note !== ""
+                            text: rowItem.modelData.note
+                            textFormat: Text.PlainText
+                            font.pixelSize: Theme.fontSize.small - 1
+                            color: Theme.colors.m3outline
                         }
                     }
+                }
+
+                RowLayout {
+                    visible: (root.s?.actions ?? []).length > 0
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    Repeater {
+                        model: root.s?.actions ?? []
+                        StyledRect {
+                            id: btn
+                            required property var modelData
+                            required property int index
+                            implicitHeight: 32
+                            implicitWidth: btnRow.implicitWidth + Theme.padding.large * 2
+                            radius: Theme.rounding.full
+                            color: Theme.colors.m3primary
+                            RowLayout {
+                                id: btnRow
+                                anchors.centerIn: parent
+                                spacing: Theme.spacing.small
+                                MaterialIcon { visible: (btn.modelData.icon ?? "") !== ""; icon: btn.modelData.icon ?? ""; font.pixelSize: 16; color: Theme.colors.m3onPrimary }
+                                StyledText { text: btn.modelData.label ?? ""; size: "small"; color: Theme.colors.m3onPrimary; font.weight: Font.DemiBold }
+                            }
+                            StateLayer {
+                                radius: btn.radius
+                                color: Theme.colors.m3onPrimary
+                                onActivated: root.s?.triggered(btn.index)
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    visible: (root.s?.hint ?? "") !== ""
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    MaterialIcon { icon: "mouse"; font.pixelSize: 14; color: Theme.colors.m3outline }
                     StyledText {
-                        visible: rowItem.modelData.note !== ""
-                        text: rowItem.modelData.note
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: 300
+                        text: root.s?.hint ?? ""
                         textFormat: Text.PlainText
                         font.pixelSize: Theme.fontSize.small - 1
                         color: Theme.colors.m3outline
+                        wrapMode: Text.Wrap
                     }
-                }
-            }
-
-            RowLayout {
-                visible: (root.s?.actions ?? []).length > 0
-                Layout.fillWidth: true
-                spacing: Theme.spacing.small
-                Repeater {
-                    model: root.s?.actions ?? []
-                    StyledRect {
-                        id: btn
-                        required property var modelData
-                        required property int index
-                        implicitHeight: 32
-                        implicitWidth: btnRow.implicitWidth + Theme.padding.large * 2
-                        radius: Theme.rounding.full
-                        color: Theme.colors.m3primary
-                        RowLayout {
-                            id: btnRow
-                            anchors.centerIn: parent
-                            spacing: Theme.spacing.small
-                            MaterialIcon { visible: (btn.modelData.icon ?? "") !== ""; icon: btn.modelData.icon ?? ""; font.pixelSize: 16; color: Theme.colors.m3onPrimary }
-                            StyledText { text: btn.modelData.label ?? ""; size: "small"; color: Theme.colors.m3onPrimary; font.weight: Font.DemiBold }
-                        }
-                        StateLayer {
-                            radius: btn.radius
-                            color: Theme.colors.m3onPrimary
-                            onActivated: root.s?.triggered(btn.index)
-                        }
-                    }
-                }
-            }
-
-            RowLayout {
-                visible: (root.s?.hint ?? "") !== ""
-                Layout.fillWidth: true
-                spacing: Theme.spacing.small
-                MaterialIcon { icon: "mouse"; font.pixelSize: 14; color: Theme.colors.m3outline }
-                StyledText {
-                    Layout.fillWidth: true
-                    Layout.maximumWidth: 300
-                    text: root.s?.hint ?? ""
-                    textFormat: Text.PlainText
-                    font.pixelSize: Theme.fontSize.small - 1
-                    color: Theme.colors.m3outline
-                    wrapMode: Text.Wrap
                 }
             }
         }

@@ -24,3 +24,16 @@ test("hasContent", () => {
     assert.equal(B.hasContent("", "", [{ label: "a" }]), true);
     assert.equal(B.hasContent("t", "", null), true);
 });
+
+// Qt 6.12 Wayland segfaults in QWaylandWindow::calculateScreenFromSurfaceEvents when a visible
+// PanelWindow reassigns its `screen` (e.g. req becomes null while the close animation is running).
+// Keep one PanelWindow per screen via Variants { model: Quickshell.screens }.
+test("bar/dock transient drawers bind PanelWindow per screen via Variants (never reassign screen)", () => {
+    const fs = require("node:fs");
+    const path = require("node:path");
+    for (const rel of ["modules/bar/BarWindows.qml", "modules/dock/DockWindows.qml", "modules/bar/BarInfoDrawer.qml", "modules/bar/WinMenu.qml"]) {
+        const src = fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
+        assert.match(src, /Variants\s*\{[\s\S]*model:\s*Quickshell\.screens/, rel);
+        assert.match(src, /screen:\s*modelData\b/, rel);
+    }
+});
