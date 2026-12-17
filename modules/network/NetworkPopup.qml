@@ -182,7 +182,7 @@ DrawerWindow {
     }
 
     onOpenChanged: {
-        if (open) { askFor = ""; Sounds.play("swoosh"); if (wifi) Network.scan(); }
+        if (open) { askFor = ""; Sounds.play("swoosh"); if (wifi) Network.scan(); wake(); }
         else if (adapter?.discovering) adapter.discovering = false;
     }
     onModeChanged: { askFor = ""; selNode = null; pickKey = ""; pickBt = ""; if (open && wifi) Network.scan(); }
@@ -193,6 +193,13 @@ DrawerWindow {
     MouseArea { anchors.fill: parent; onClicked: win.close() }
     Shortcut { sequence: "Escape"; onActivated: win.askFor ? win.askFor = "" : win.close() }
 
+    // Left open with nobody touching it (a Wi-Fi list looked at, then forgotten), the orbit and the links'
+    // sparks rest after a while: they cost 2.8–4.6 % of the shell's CPU (audit 10 R5#4); a move over the
+    // popup wakes them
+    property bool lively: true
+    function wake(): void { lively = true; restT.restart(); }
+    Timer { id: restT; interval: 20000; running: win.open; onTriggered: win.lively = false }
+
     // Slow orbit; pauses while hovering the orbit area.
     NumberAnimation on angle {
         id: orbit
@@ -201,7 +208,7 @@ DrawerWindow {
         readonly property int orbitPeriod: 90000
         duration: orbit.orbitPeriod
         loops: Animation.Infinite
-        running: win.open && !orbitHover.hovered && !audioHover.hovered && !Theme.calm
+        running: win.open && win.lively && !orbitHover.hovered && !audioHover.hovered && !Theme.calm
     }
 
     EdgePanel {
@@ -211,6 +218,7 @@ DrawerWindow {
         open: win.open
         padding: 0
         panelWidth: 600
+        HoverHandler { onPointChanged: win.wake() }
         // sound: taller by its profile chips + slider, so its orbits are as large as Wi-Fi's
         panelHeight: Math.min(height, 680 + (win.audio ? profRow.height + profRow.anchors.bottomMargin + volRow.height + volRow.anchors.bottomMargin : 0))
 
@@ -292,7 +300,7 @@ DrawerWindow {
                 anchors.fill: parent
                 z: -1
                 cr: core.width / 2
-                running: win.open && !win.audio
+                running: win.open && win.lively && !win.audio
                 // the centre's own network: the "picked" colour; other live connections: the "active" one
                 links: win.orbit.map((it, i) => it.connected || it.picked ? Object.assign({ r: 24, picked: it.picked === true }, orbitArea.posOf(i)) : null).filter(x => x)
             }
@@ -344,7 +352,7 @@ DrawerWindow {
                     y: p.y - height / 2
                     depth: p.depth
                     size: 48
-                    running: win.open
+                    running: win.open && win.lively
                     selected: modelData.picked === true
                     connected: modelData.connected === true && modelData.picked !== true
                     icon: modelData.icon
@@ -375,7 +383,7 @@ DrawerWindow {
                     radius: parent.width / 2 + 7
                     amplitude: win.connected ? 4 : 2
                     color: win.connected ? Theme.colors.m3primary : Theme.colors.m3outline
-                    running: win.open
+                    running: win.open && win.lively
                 }
                 StyledRect {
                     anchors.fill: parent
@@ -502,7 +510,7 @@ DrawerWindow {
                 anchors.fill: parent
                 z: -1
                 cr: aCore.width / 2
-                running: win.open && win.audio
+                running: win.open && win.lively && win.audio
                 links: win.devOrbit.map((it, i) => win.isDefault(it.node) || win.sel === it.node
                         ? Object.assign({ r: 24, picked: win.sel === it.node }, Orbit.place(audioArea.cx, audioArea.cy, audioArea.rI, win.angle * 1.3, i, win.devOrbit.length)) : null)
                     .concat(win.appOrbit.map((it, i) => win.sel === it.node || Audio.isPlaying(it.node)
@@ -520,7 +528,7 @@ DrawerWindow {
                     y: p.y - height / 2
                     depth: p.depth
                     size: 48
-                    running: win.open
+                    running: win.open && win.lively
                     icon: win.devIcon(modelData.node)
                     label: win.devLabel(modelData.node)
                     selected: win.sel === modelData.node
@@ -543,7 +551,7 @@ DrawerWindow {
                     y: p.y - height / 2
                     depth: p.depth
                     size: 48
-                    running: win.open
+                    running: win.open && win.lively
                     icon: "graphic_eq"
                     image: app.image
                     label: app.name
@@ -570,7 +578,7 @@ DrawerWindow {
                     radius: parent.width / 2 + 7
                     amplitude: aCore.muted ? 1.5 : 2 + 4 * (win.sel?.audio?.volume ?? 0)
                     color: aCore.muted ? Theme.colors.m3outline : Theme.colors.m3primary
-                    running: win.open && win.audio
+                    running: win.open && win.lively && win.audio
                 }
                 StyledRect {
                     anchors.fill: parent
