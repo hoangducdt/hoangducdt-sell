@@ -119,6 +119,24 @@ ColumnLayout {
         // 6.139: AI usage limits (services/AiUsage.qml) — the bar's "aiusage" module shows them
         SectionTitle { text: "Hạn mức AI trên bar" }
         SettingRow {
+            visible: !!AiUsage.have.claude
+            icon: "data_usage"; title: I18n.tr("Chip Claude Code")
+            description: I18n.tr("Mô-đun bar \"Hạn mức AI\": % cửa sổ căng nhất (5 giờ / tuần), cần bật statusline bên dưới")
+            CfgSwitch { key: "aiUsage.claude"; def: true }
+        }
+        SettingRow {
+            visible: !!AiUsage.have.codex
+            icon: "data_usage"; title: I18n.tr("Chip Codex")
+            description: I18n.tr("Đọc từ nhật ký phiên của Codex trên máy, không gọi mạng")
+            CfgSwitch { key: "aiUsage.codex"; def: true }
+        }
+        SettingRow {
+            visible: !!AiUsage.have.agy
+            icon: "data_usage"; title: I18n.tr("Chip Antigravity")
+            description: I18n.tr("agy usage — cần đăng nhập Antigravity CLI")
+            CfgSwitch { key: "aiUsage.antigravity"; def: true }
+        }
+        SettingRow {
             id: hookRow
             visible: !!AiUsage.have.claude
             icon: "terminal"; title: I18n.tr("Lấy hạn mức Claude Code qua statusline")
@@ -128,6 +146,7 @@ ColumnLayout {
             StyledSwitch { enabled: !AiUsage.hookBusy; checked: AiUsage.claudeHooked; onToggled: AiUsage.setHook(checked) }
         }
         SettingRow {
+            visible: !!AiUsage.have.agy
             icon: "schedule"; title: I18n.tr("Hỏi hạn mức Antigravity mỗi")
             description: I18n.tr("agy usage hỏi máy chủ của Antigravity; Codex đọc nhật ký phiên của nó mỗi phút")
             CfgSlider { from: 1; to: 30; stepSize: 1; suffix: I18n.tr(" phút"); key: "aiUsage.agyMinutes"; def: 5 }

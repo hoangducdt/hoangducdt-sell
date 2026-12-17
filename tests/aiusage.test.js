@@ -67,3 +67,21 @@ test("summary: the tightest window, its level, windows in order (5 hours, week, 
     assert.equal(U.summary(U.parseAgy(agy, NOW), NOW).top, 75);
     assert.equal(U.summary(null, NOW), null);
 });
+
+test("left: time until a reset as days / hours / minutes, null when unknown or past", () => {
+    const H = 3600e3, M = 60e3;
+    assert.deepEqual(U.left(NOW + 2 * H + 13 * M + 20e3, NOW), { d: 0, h: 2, m: 14 });   // rounded up to the minute
+    assert.deepEqual(U.left(NOW + 3 * 24 * H + 4 * H, NOW), { d: 3, h: 4, m: 0 });
+    assert.deepEqual(U.left(NOW + 30e3, NOW), { d: 0, h: 0, m: 1 });
+    assert.equal(U.left(0, NOW), null);
+    assert.equal(U.left(NOW - 1, NOW), null);
+});
+
+test("shown: a chip per tool that is installed, switched on and has numbers", () => {
+    const st = { claude: null, codex: { top: 71 }, antigravity: { top: 10 } };
+    const have = { claude: true, codex: true, agy: true };
+    assert.deepEqual(U.shown(st, have, { codex: true, antigravity: true, claude: true }), ["codex", "antigravity"]);
+    assert.deepEqual(U.shown(st, have, { codex: false }), ["antigravity"]);
+    assert.deepEqual(U.shown(st, { codex: true }, {}), ["codex"]);   // (agy not installed)
+    assert.deepEqual(U.shown(null, have, {}), []);
+});

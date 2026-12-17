@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.139` Chip thống kê dùng AI trên bar: giới hạn theo giờ / tuần / model, mỗi loại Claude Code · Codex · Antigravity một chip riêng, chỉ hiện tuỳ chọn khi đã cài → `docs/6.139-ai-usage.md`
 - [ ] `6.140` `LOW` Test `fps-layer` "no 32-bit this time" chập chờn: hỏng 1 lần khi chạy cả bộ lúc máy bận, chạy riêng 15 lần không tái hiện
 - [ ] `6.141` `LOW` Cài đặt → tìm kiếm → bấm kết quả: trang cuộn dừng trước mục khi phần trên (danh sách Wi-Fi) dài ra sau lúc cuộn
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác: chờ niri cho vị trí cửa sổ xếp ô hoặc chụp từng cửa sổ (`ext-image-copy-capture` toplevel), rồi bỏ giới hạn ở `docs/6.136-window-previews.md`

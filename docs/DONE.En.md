@@ -261,6 +261,8 @@
 - [x] `6.136` Window previews on hover (2026-12-17; two subtasks) → `docs/6.136-window-previews.En.md`
 - [x] `6.139.1` AI usage limits — data from Codex (session logs), Antigravity (`agy usage --json`) and Claude (file written by the statusline), IPC `aiusage state` / `refresh` (2026-12-17; code + tests; nested niri) → `docs/6.139.1-ai-usage-data.En.md`
 - [x] `6.139.2` AI usage limits — Claude Code uses `scripts/claude-statusline.sh` as its statusLine command (saves `rate_limits`, then runs the previous statusline command). Enable or disable it in Settings → AI via `app-cfg-write.sh` (2026-12-17; code + tests; nested niri, left disabled on the test machine) → `docs/6.139.2-ai-usage-claude-statusline.En.md`
+- [x] `6.139.3` AI usage limits — the `aiusage` bar module shows one chip per tool (highest usage percentage across windows, color by usage level, tooltip with usage and reset time for each window). Settings → AI lets you toggle each chip for installed tools (2026-12-17; code + tests; nested niri) → `docs/6.139.3-ai-usage-chips.En.md`
+- [x] `6.139` AI usage limit chips on the bar for Claude Code · Codex · Antigravity (2026-12-17; three subtasks) → `docs/6.139-ai-usage.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
