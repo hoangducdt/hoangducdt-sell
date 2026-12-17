@@ -288,3 +288,22 @@ test("dock menu merge: mergeSpans — the dock and the menu (only the part out p
   assert.deepEqual(D.mergeSpans({ from: 300, to: 700, reach: 60 }, { a0: 350, a1: 650, depth: 40 }, 10), [{ x0: 300, x1: 700, d: 50 }]);
   assert.deepEqual(D.mergeSpans(null, { a0: 0, a1: 1, depth: 5 }, 0), []);
 });
+
+test("dropOnto: the middle of another cell is a drop onto it; between cells (or its own) is not", () => {
+    assert.equal(D.dropOnto(100, 50), 2);
+    assert.equal(D.dropOnto(110, 50), 2);
+    assert.equal(D.dropOnto(-52, 50), -1);
+    assert.equal(D.dropOnto(75, 50), 0);     // (half way: between two cells)
+    assert.equal(D.dropOnto(10, 50), 0);     // (its own cell)
+    assert.equal(D.dropOnto(100, 0), 0);
+});
+
+test("moveInFolder: an app to another place in its folder; others left as they are", () => {
+    const f = { Game: ["a", "b", "c"], Work: ["x"] };
+    assert.deepEqual(D.moveInFolder(f, "Game", "a", 2), { Game: ["b", "c", "a"], Work: ["x"] });
+    assert.deepEqual(D.moveInFolder(f, "Game", "c", 0), { Game: ["c", "a", "b"], Work: ["x"] });
+    assert.deepEqual(D.moveInFolder(f, "Game", "c", 99), { Game: ["a", "b", "c"], Work: ["x"] });
+    assert.deepEqual(D.moveInFolder(f, "Game", "zz", 0), f);
+    assert.deepEqual(D.moveInFolder(f, "None", "a", 0), f);
+    assert.deepEqual(f.Game, ["a", "b", "c"]);   // (not changed in place)
+});

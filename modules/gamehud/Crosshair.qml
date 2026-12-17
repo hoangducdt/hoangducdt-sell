@@ -4,13 +4,14 @@ import Quickshell.Wayland
 import qs.services
 import qs.config
 import "../../lib/crosshair.js" as C
+import "../../lib/gameprofiles.js" as GP
 
 // 6.135.1: the crosshair (docs/6.135.1-crosshair-overlay.md) — a click-through square on the Overlay
 // layer (above fullscreen games), unanchored so the compositor centres it on the game's screen. Never
 // takes the keyboard or the pointer; nothing goes into the game.
 PanelWindow {
     id: win
-    readonly property var cfg: Config.get("crosshair", ({}))
+    readonly property var cfg: GP.over(Config.get("crosshair", ({})), GameProfiles.crosshair)   // (6.147: the game's profile over it)
     readonly property var style: C.parse(String(cfg.code ?? "")) ?? C.DEFAULT
     visible: C.shown(cfg, GameMode.active || GameHud.hasSource)
     // (the game's screen — one with a fullscreen window —, not merely the focused one: audit 10 R3#12)

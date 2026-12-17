@@ -18,11 +18,17 @@ ColumnLayout {
 
     property int pick: 0
     readonly property var pad: Gamepads.pads[Math.min(pick, Gamepads.pads.length - 1)] ?? null
-    readonly property var map: pad ? G.jsMap(G.bits(pad.key), G.bits(pad.abs)) : ({ buttons: [], axes: [] })
+    readonly property var map: pad ? G.jsMap(G.bits(pad.key), G.bits(pad.abs), pad.vendor) : ({ buttons: [], axes: [] })
     readonly property var face: G.faceLabels(pad ? pad.vendor : "")
     property var st: G.TESTER0
     readonly property var dp: G.dpad(st)
-    onPadChanged: st = G.TESTER0
+    onPadChanged: { st = G.TESTER0; raw = G.RAW0; circL = null; circR = null; }
+    // the details (every js button / axis by number) and the circularity test
+    property var raw: G.RAW0
+    property bool circ: false
+    property var circL: null
+    property var circR: null
+    function circReset(): void { circL = null; circR = null; }
 
     readonly property color on: Theme.colors.m3primary
     readonly property color off: Qt.alpha(Theme.colors.m3onSurface, 0.12)
@@ -32,7 +38,17 @@ ColumnLayout {
     Process {
         running: root.visible && root.pad !== null
         command: Proc.guarded(["sh", "-c", 'exec stdbuf -oL od -An -v -tu1 -w8 "$1"', "sh", "/dev/input/" + (root.pad ? root.pad.js : "")])
-        stdout: SplitParser { onRead: line => root.st = G.testerStep(root.st, G.parseEvent(line), root.map) }
+        stdout: SplitParser {
+            onRead: line => {
+                const ev = G.parseEvent(line);
+                root.st = G.testerStep(root.st, ev, root.map);
+                root.raw = G.rawStep(root.raw, ev);
+                if (root.circ && ev && ev.kind === "axis") {
+                    root.circL = G.circleStep(root.circL, root.ax("lx"), root.ax("ly"));
+                    root.circR = G.circleStep(root.circR, root.ax("rx"), root.ax("ry"));
+                }
+            }
+        }
     }
 
     Flow {
@@ -56,79 +72,137 @@ ColumnLayout {
         color: Theme.colors.m3onSurfaceVariant
     }
 
-    // the pad, drawn
-    Item {
+    // the drawing: by the pad's maker (Sony → PlayStation), or picked here to look at the other one
+    property string drawStyle: ""
+    readonly property bool ps: drawStyle ? drawStyle === "ps" : (pad?.vendor === "054c")
+    Row {
         visible: root.pad !== null
-        Layout.preferredWidth: 440
-        Layout.preferredHeight: 250
-
-        // shoulders: the bumper, and the trigger filling as it is pressed
-        Repeater {
-            model: [{ b: "lb", t: "lt", x: 20, l: "LB" }, { b: "rb", t: "rt", x: 300, l: "RB" }]
-            Item {
-                required property var modelData
-                x: modelData.x; y: 0; width: 120; height: 46
-                StyledRect {
-                    y: 24; width: parent.width; height: 22; radius: 11
-                    color: root.held(parent.modelData.b) ? root.on : root.off
-                    StyledText { anchors.centerIn: parent; text: parent.parent.modelData.l; size: "small"; color: root.held(parent.parent.modelData.b) ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface }
-                }
-                StyledRect {
-                    width: parent.width; height: 18; radius: 9; color: root.off
-                    StyledRect {
-                        width: parent.width * root.ax(parent.parent.modelData.t); height: parent.height; radius: 9; color: root.on
-                    }
-                    StyledText { anchors.centerIn: parent; size: "small"; text: (parent.parent.modelData.t === "lt" ? "LT " : "RT ") + Math.round(root.ax(parent.parent.modelData.t) * 100) + "%" }
-                }
+        spacing: Theme.spacing.small
+        Chip { text: "Xbox"; icon: "sports_esports"; selected: !root.ps; onClicked: root.drawStyle = "xbox" }
+        Chip { text: "PlayStation"; icon: "sports_esports"; selected: root.ps; onClicked: root.drawStyle = "ps" }
+    }
+    // the pad, drawn as line art (an Xbox-style controller, 450 × 330 units): triggers filling as pressed,
+    // bumpers, sticks (the cap follows the stick), d-pad, face buttons, guide / view / menu; held → the accent
+    Canvas {
+        id: padArt
+        visible: root.pad !== null
+        Layout.preferredWidth: 450
+        Layout.preferredHeight: 330
+        readonly property var stRef: root.st
+        readonly property bool psRef: root.ps
+        onPsRefChanged: requestPaint()
+        readonly property color ink: Theme.colors.m3onSurface
+        readonly property color tint: Theme.colors.m3primary
+        readonly property color accentText: Theme.colors.m3onPrimary
+        onStRefChanged: requestPaint()
+        onInkChanged: requestPaint()
+        onTintChanged: requestPaint()
+        readonly property string bodyPath: "M205 32 C160 32, 120 26, 100 24 C85 22, 75 26, 66 36 C40 62, 22 110, 12 170 C4 220, 8 265, 30 282 C48 295, 70 285, 84 265 C98 245, 112 222, 130 212 C160 198, 180 196, 205 196 C230 196, 250 198, 280 212 C298 222, 312 245, 326 265 C340 285, 362 295, 380 282 C402 265, 406 220, 398 170 C388 110, 370 62, 344 36 C335 26, 325 22, 310 24 C290 26, 250 32, 205 32 Z"
+        readonly property var bumper: ({ lb: "M60 42 C66 22 90 10 118 13 C132 15 140 22 134 29 C110 25 88 28 66 46 Z",
+                                         rb: "M350 42 C344 22 320 10 292 13 C278 15 270 22 276 29 C300 25 322 28 344 46 Z" })
+        readonly property var trigger: ({ lt: "M84 18 C86 6 98 0 112 2 C120 3 124 8 122 13 C110 13 96 15 84 18 Z",
+                                          rt: "M326 18 C324 6 312 0 298 2 C290 3 286 8 288 13 C300 13 314 15 326 18 Z" })
+        readonly property string cross: "M145 126 h14 v14 h14 v14 h-14 v14 h-14 v-14 h-14 v-14 h14 z"
+        function line(g: var, on: bool, alpha: real): void {
+            if (on) { g.fillStyle = String(tint); g.fill(); }
+            g.strokeStyle = String(on ? tint : Qt.alpha(ink, alpha)); g.lineWidth = 2; g.stroke();
+        }
+        function circle(g: var, x: real, y: real, r: real): void { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); }
+        // PlayStation (DualSense-style) controls: touchpad, d-pad arrows, sticks side by side, △ ○ ✕ □
+        function drawPs(g: var): void {
+            // touchpad, create, options
+            g.beginPath(); g.moveTo(152, 30); g.lineTo(258, 30); g.arcTo(270, 30, 270, 42, 12); g.lineTo(268, 88); g.arcTo(268, 100, 256, 100, 12);
+            g.lineTo(154, 100); g.arcTo(142, 100, 142, 88, 12); g.lineTo(140, 42); g.arcTo(140, 30, 152, 30, 12); g.closePath(); line(g, false, 1);
+            for (const b of [{ x: 124, c: "select" }, { x: 286, c: "start" }]) {
+                g.beginPath(); g.moveTo(b.x - 3.5, 38); g.arcTo(b.x + 3.5, 38, b.x + 3.5, 56, 3.5); g.arcTo(b.x + 3.5, 56, b.x - 3.5, 56, 3.5);
+                g.arcTo(b.x - 3.5, 56, b.x - 3.5, 38, 3.5); g.arcTo(b.x - 3.5, 38, b.x + 3.5, 38, 3.5); g.closePath(); line(g, root.held(b.c), 1);
+            }
+            // d-pad: four arrow keys pointing out from the middle
+            const dx = 86, dy = 84;
+            for (const d of [{ k: "up", a: -90 }, { k: "right", a: 0 }, { k: "down", a: 90 }, { k: "left", a: 180 }]) {
+                g.save(); g.translate(dx, dy); g.rotate(d.a * Math.PI / 180);
+                g.beginPath(); g.moveTo(8, 0); g.lineTo(14, -9); g.lineTo(30, -9); g.arcTo(34, -9, 34, -5, 4); g.lineTo(34, 5); g.arcTo(34, 9, 30, 9, 4); g.lineTo(14, 9); g.closePath();
+                line(g, root.dp[d.k], 1); g.restore();
+            }
+            // sticks side by side, low
+            for (const k of [{ x: 150, y: 150, h: "lx", v: "ly", p: "l3" }, { x: 260, y: 150, h: "rx", v: "ry", p: "r3" }]) {
+                circle(g, k.x, k.y, 31); line(g, false, 0.35);
+                const cx = k.x + root.ax(k.h) * 8, cy = k.y + root.ax(k.v) * 8, on = root.held(k.p);
+                circle(g, cx, cy, 23); line(g, on, 1);
+                circle(g, cx, cy, 14); g.strokeStyle = String(on ? accentText : Qt.alpha(ink, 0.5)); g.lineWidth = 2; g.stroke();
+            }
+            // PS button, mic
+            circle(g, 205, 140, 9); line(g, root.held("mode"), 1);
+            g.beginPath(); g.moveTo(199, 160); g.lineTo(211, 160); g.arcTo(214, 160, 214, 163, 3); g.arcTo(214, 166, 211, 166, 3); g.lineTo(199, 166);
+            g.arcTo(196, 166, 196, 163, 3); g.arcTo(196, 160, 199, 160, 3); g.closePath(); line(g, false, 1);
+            // face buttons: △ ○ ✕ □ drawn with lines
+            for (const f of [{ c: "north", x: 324, y: 56 }, { c: "west", x: 297, y: 84 }, { c: "east", x: 351, y: 84 }, { c: "south", x: 324, y: 112 }]) {
+                const on = root.held(f.c);
+                circle(g, f.x, f.y, 13); line(g, on, 1);
+                g.strokeStyle = String(on ? accentText : ink); g.lineWidth = 1.8; g.beginPath();
+                if (f.c === "north") { g.moveTo(f.x, f.y - 6); g.lineTo(f.x + 6, f.y + 4.5); g.lineTo(f.x - 6, f.y + 4.5); g.closePath(); }
+                else if (f.c === "east") g.arc(f.x, f.y, 5.5, 0, 2 * Math.PI);
+                else if (f.c === "south") { g.moveTo(f.x - 5, f.y - 5); g.lineTo(f.x + 5, f.y + 5); g.moveTo(f.x + 5, f.y - 5); g.lineTo(f.x - 5, f.y + 5); }
+                else { g.moveTo(f.x - 5, f.y - 5); g.lineTo(f.x + 5, f.y - 5); g.lineTo(f.x + 5, f.y + 5); g.lineTo(f.x - 5, f.y + 5); g.closePath(); }
+                g.stroke();
             }
         }
-
-        // sticks: the dot where the stick is, the ring lit when it is pressed in
-        Repeater {
-            model: [{ x: 70, y: 110, h: "lx", v: "ly", p: "l3" }, { x: 290, y: 180, h: "rx", v: "ry", p: "r3" }]
-            Rectangle {
-                required property var modelData
-                x: modelData.x - 36; y: modelData.y - 36; width: 72; height: 72; radius: 36
-                color: "transparent"
-                border.width: root.held(modelData.p) ? 4 : 2
-                border.color: root.held(modelData.p) ? root.on : Qt.alpha(Theme.colors.m3onSurface, 0.3)
-                Rectangle {
-                    width: 18; height: 18; radius: 9; color: root.on
-                    x: parent.width / 2 - 9 + root.ax(parent.modelData.h) * 27
-                    y: parent.height / 2 - 9 + root.ax(parent.modelData.v) * 27
-                }
+        onPaint: {
+            const g = getContext("2d");
+            g.reset();
+            g.scale(width / 450, height / 330);
+            g.translate(20, 14);
+            g.lineCap = "round"; g.lineJoin = "round";
+            // triggers (filled as deep as pressed), bumpers
+            for (const t of ["lt", "rt"]) {
+                const v = root.ax(t);
+                g.path = trigger[t];
+                if (v > 0.01) { g.fillStyle = String(Qt.alpha(tint, 0.25 + 0.75 * v)); g.fill(); }
+                g.strokeStyle = String(v > 0.01 ? tint : ink); g.lineWidth = 2; g.stroke();
             }
-        }
-
-        // d-pad
-        Repeater {
-            model: [{ k: "up", x: 140, y: 160 }, { k: "down", x: 140, y: 208 }, { k: "left", x: 116, y: 184 }, { k: "right", x: 164, y: 184 }]
-            StyledRect {
-                required property var modelData
-                x: modelData.x - 12; y: modelData.y - 12; width: 24; height: 24; radius: 5
-                color: root.dp[modelData.k] ? root.on : root.off
+            for (const b of ["lb", "rb"]) { g.path = bumper[b]; line(g, root.held(b), 1); }
+            // how far each trigger is pressed, beside it
+            g.font = "bold 12px sans-serif"; g.textBaseline = "middle";
+            for (const t of [{ a: "lt", x: 78, al: "right", l: "LT" }, { a: "rt", x: 332, al: "left", l: "RT" }]) {
+                const v = root.ax(t.a);
+                g.textAlign = t.al; g.fillStyle = String(v > 0.01 ? tint : ink);
+                g.fillText(t.l + " " + Math.round(v * 100) + "%", t.x, 8);
             }
-        }
-
-        // select · mode · start
-        Repeater {
-            model: [{ c: "select", x: 180, i: "view_agenda" }, { c: "mode", x: 220, i: "radio_button_checked" }, { c: "start", x: 260, i: "menu" }]
-            StyledRect {
-                required property var modelData
-                x: modelData.x - 15; y: 95; width: 30; height: 30; radius: 15
-                color: root.held(modelData.c) ? root.on : root.off
-                MaterialIcon { anchors.centerIn: parent; icon: parent.modelData.i; font.pixelSize: 16; color: root.held(parent.modelData.c) ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface }
+            // the body, and a faint line down each grip
+            g.path = bodyPath; g.fillStyle = String(Qt.alpha(ink, 0.03)); g.fill();
+            g.strokeStyle = String(ink); g.lineWidth = 2; g.stroke();
+            g.beginPath(); g.moveTo(44, 92); g.bezierCurveTo(24, 150, 18, 230, 38, 270);
+            g.moveTo(366, 92); g.bezierCurveTo(386, 150, 392, 230, 372, 270);
+            g.strokeStyle = String(Qt.alpha(ink, 0.35)); g.stroke();
+            if (root.ps) { drawPs(g); return; }
+            // sticks: the socket rings, the cap moved with the stick (pressed in: filled)
+            for (const k of [{ x: 100, y: 83, h: "lx", v: "ly", p: "l3" }, { x: 248, y: 140, h: "rx", v: "ry", p: "r3" }]) {
+                circle(g, k.x, k.y, 34); line(g, false, 0.35);
+                const cx = k.x + root.ax(k.h) * 9, cy = k.y + root.ax(k.v) * 9, on = root.held(k.p);
+                circle(g, cx, cy, 25); line(g, on, 1);
+                circle(g, cx, cy, 15); g.strokeStyle = String(on ? accentText : Qt.alpha(ink, 0.5)); g.lineWidth = 2; g.stroke();
             }
-        }
-
-        // face buttons
-        Repeater {
-            model: [{ c: "north", x: 370, y: 78 }, { c: "west", x: 340, y: 108 }, { c: "east", x: 400, y: 108 }, { c: "south", x: 370, y: 138 }]
-            StyledRect {
-                required property var modelData
-                x: modelData.x - 15; y: modelData.y - 15; width: 30; height: 30; radius: 15
-                color: root.held(modelData.c) ? root.on : root.off
-                StyledText { anchors.centerIn: parent; text: root.face[parent.modelData.c]; font.weight: Font.Bold; color: root.held(parent.modelData.c) ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface }
+            // d-pad: the socket, the cross, the arm held filled
+            circle(g, 152, 147, 30); line(g, false, 1);
+            g.save(); g.path = cross; g.clip(); g.fillStyle = String(tint);
+            if (root.dp.up) g.fillRect(145, 126, 14, 14);
+            if (root.dp.down) g.fillRect(145, 154, 14, 14);
+            if (root.dp.left) g.fillRect(131, 140, 14, 14);
+            if (root.dp.right) g.fillRect(159, 140, 14, 14);
+            g.restore();
+            g.path = cross; g.strokeStyle = String(ink); g.lineWidth = 2; g.stroke();
+            // guide, view, menu, share
+            circle(g, 205, 52, 15); line(g, root.held("mode"), 1);
+            circle(g, 174, 84, 7); line(g, root.held("select"), 1);
+            circle(g, 236, 84, 7); line(g, root.held("start"), 1);
+            g.beginPath(); g.moveTo(201.5, 100); g.arcTo(213, 100, 213, 109, 4.5); g.arcTo(213, 109, 197, 109, 4.5);
+            g.arcTo(197, 109, 197, 100, 4.5); g.arcTo(197, 100, 213, 100, 4.5); g.closePath(); line(g, false, 1);
+            // face buttons with their letters
+            g.font = "bold 13px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+            for (const f of [{ c: "north", x: 303, y: 55 }, { c: "west", x: 276, y: 82 }, { c: "east", x: 330, y: 82 }, { c: "south", x: 303, y: 109 }]) {
+                const on = root.held(f.c);
+                circle(g, f.x, f.y, 12); line(g, on, 1);
+                g.fillStyle = String(on ? accentText : ink); g.fillText(root.face[f.c] ?? "", f.x, f.y + 1);
             }
         }
     }
@@ -151,5 +225,156 @@ ColumnLayout {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
         text: I18n.tr("Cần trái %1, %2 · cần phải %3, %4").arg(root.ax("lx").toFixed(2)).arg(root.ax("ly").toFixed(2)).arg(root.ax("rx").toFixed(2)).arg(root.ax("ry").toFixed(2))
               + (root.st.extra.length ? " · " + I18n.tr("Nút khác: %1").arg(root.st.extra.join(", ")) : "")
+    }
+
+    // ── details: the device, every js button / axis raw, circularity ──
+    SectionTitle { text: "Thông số"; visible: root.pad !== null }
+    Flow {
+        visible: root.pad !== null
+        Layout.fillWidth: true
+        spacing: Theme.spacing.large
+        Repeater {
+            model: root.pad ? [
+                { k: I18n.tr("Mã thiết bị"), v: root.pad.vendor + "-" + root.pad.product },
+                { k: I18n.tr("Thiết bị"), v: "/dev/input/" + root.pad.js + (root.pad.event ? " · " + root.pad.event : "") },
+                { k: I18n.tr("Nút · trục"), v: root.map.buttons.length + " · " + root.map.axes.length },
+                { k: I18n.tr("Thời điểm"), v: (root.raw.time / 1000).toFixed(3) + " s" },
+                { k: I18n.tr("Rung"), v: root.pad.rumble ? I18n.tr("Có") : I18n.tr("Không") },
+                { k: I18n.tr("Pin"), v: root.pad.battery ? Math.round(root.pad.battery.level * 100) + "%" + (root.pad.battery.charging ? " · " + I18n.tr("đang sạc") : "") : "—" }
+            ] : []
+            Column {
+                required property var modelData
+                StyledText { text: modelData.k; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                StyledText { text: modelData.v; font.family: Theme.monoFamily ?? Theme.fontFamily }
+            }
+        }
+    }
+    Flow {
+        visible: root.pad !== null
+        Layout.fillWidth: true
+        spacing: 6
+        Repeater {
+            model: root.map.buttons.length
+            StyledRect {
+                id: bcell
+                required property int index
+                readonly property bool down: root.raw.buttons[index] === 1
+                readonly property string nm: G.buttonName(root.map, index)
+                width: 64; height: 44; radius: 8
+                color: down ? root.on : root.off
+                Column {
+                    anchors.left: parent.left; anchors.leftMargin: 8; anchors.verticalCenter: parent.verticalCenter
+                    StyledText {
+                        text: "B" + bcell.index + (bcell.nm ? " " + (root.face[bcell.nm] ?? bcell.nm.toUpperCase()) : "")
+                        size: "small"; color: bcell.down ? Theme.colors.m3onPrimary : Theme.colors.m3onSurfaceVariant
+                    }
+                    StyledText {
+                        text: (bcell.down ? 1 : 0).toFixed(2)
+                        font.family: Theme.monoFamily ?? Theme.fontFamily
+                        color: bcell.down ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface
+                    }
+                }
+            }
+        }
+    }
+    Flow {
+        visible: root.pad !== null
+        Layout.fillWidth: true
+        spacing: 6
+        Repeater {
+            model: root.map.axes.length
+            StyledRect {
+                id: acell
+                required property int index
+                readonly property real v: root.raw.axes[index] ?? 0
+                width: 120; height: 44; radius: 8
+                color: root.off
+                StyledRect {   // (how far, from the middle)
+                    height: 4; radius: 2; y: parent.height - 6
+                    x: parent.width / 2 + Math.min(0, acell.v) * (parent.width / 2 - 8)
+                    width: Math.abs(acell.v) * (parent.width / 2 - 8)
+                    color: root.on
+                }
+                Column {
+                    anchors.left: parent.left; anchors.leftMargin: 8; anchors.top: parent.top; anchors.topMargin: 4
+                    StyledText { text: "A" + acell.index + " " + G.axisName(root.map, acell.index).toUpperCase(); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                    StyledText { text: acell.v.toFixed(5); font.family: Theme.monoFamily ?? Theme.fontFamily }
+                }
+            }
+        }
+    }
+    RowLayout {
+        visible: root.pad !== null
+        spacing: Theme.spacing.small
+        Chip {
+            text: I18n.tr("Kiểm độ tròn"); icon: "radio_button_unchecked"
+            selected: root.circ
+            onClicked: { root.circ = !root.circ; root.circReset(); }
+        }
+        StyledText {
+            visible: root.circ
+            size: "small"; color: Theme.colors.m3onSurfaceVariant
+            text: I18n.tr("Xoay mỗi cần sát mép vài vòng")
+        }
+    }
+    Row {
+        visible: root.pad !== null && root.circ
+        spacing: Theme.spacing.large
+        Repeater {
+            model: [{ l: I18n.tr("Cần trái"), c: "circL", h: "lx", v: "ly" }, { l: I18n.tr("Cần phải"), c: "circR", h: "rx", v: "ry" }]
+            Column {
+                id: ccol
+                required property var modelData
+                readonly property var circData: root[modelData.c]
+                readonly property var stats: G.circleStats(circData)
+                spacing: 4
+                Canvas {
+                    id: cv
+                    width: 160; height: 160
+                    readonly property var dataRef: ccol.circData
+                    readonly property real px: root.ax(ccol.modelData.h)
+                    readonly property real py: root.ax(ccol.modelData.v)
+                    onDataRefChanged: requestPaint()
+                    onPxChanged: requestPaint()
+                    onPyChanged: requestPaint()
+                    onPaint: {
+                        const g = getContext("2d"), r = 70, cx = 80, cy = 80;
+                        const pri = Theme.colors.m3primary;
+                        g.reset();
+                        g.fillStyle = String(Qt.alpha(Theme.colors.m3onSurface, 0.06));
+                        g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI); g.fill();
+                        // each 10° the farthest the stick reached, as a filled wedge
+                        const m = ccol.circData ? ccol.circData.max : [];
+                        g.fillStyle = String(Qt.alpha(pri, 0.55));
+                        g.strokeStyle = String(Qt.alpha(pri, 0.85)); g.lineWidth = 0.5;
+                        for (let i = 0; i < m.length; i++) {
+                            if (!m[i]) continue;
+                            const a0 = i / m.length * 2 * Math.PI, a1 = (i + 1) / m.length * 2 * Math.PI;
+                            g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, Math.min(1.08, m[i]) * r, a0, a1); g.closePath(); g.fill(); g.stroke();
+                        }
+                        g.strokeStyle = String(Qt.alpha(Theme.colors.m3onSurface, 0.35)); g.lineWidth = 1;
+                        g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI); g.stroke();
+                        g.beginPath(); g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.moveTo(cx, cy - r); g.lineTo(cx, cy + r); g.stroke();
+                        // where the stick is now
+                        g.strokeStyle = String(Theme.colors.m3onPrimaryContainer); g.lineWidth = 2;
+                        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + px * r, cy + py * r); g.stroke();
+                        g.fillStyle = String(Theme.colors.m3onPrimaryContainer);
+                        g.beginPath(); g.arc(cx + px * r, cy + py * r, 4, 0, 2 * Math.PI); g.fill();
+                    }
+                    Column {   // the average error, in the middle
+                        visible: ccol.stats.error >= 0
+                        anchors.centerIn: parent
+                        StyledText { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.tr("Sai lệch TB"); size: "small"; font.weight: Font.DemiBold; color: Theme.colors.m3onSurface }
+                        StyledText { anchors.horizontalCenter: parent.horizontalCenter; text: ccol.stats.error.toFixed(1) + "%"; font.pixelSize: 22; font.weight: Font.Bold; color: Theme.colors.m3onSurface }
+                    }
+                }
+                StyledText { text: ccol.modelData.l; size: "small"; font.weight: Font.DemiBold }
+                StyledText {
+                    size: "small"; color: Theme.colors.m3onSurfaceVariant
+                    text: (ccol.stats.error < 0 ? I18n.tr("Chưa có số đo") : I18n.tr("Đã quét %1%").arg(Math.round(ccol.stats.coverage * 100)))
+                        + "  ·  " + root.ax(ccol.modelData.h).toFixed(5) + ", " + root.ax(ccol.modelData.v).toFixed(5)
+                }
+            }
+        }
     }
 }

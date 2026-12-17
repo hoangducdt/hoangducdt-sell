@@ -92,7 +92,9 @@ Singleton {
         id: applyLater
         interval: 150
         onTriggered: {
-            const settings = root.restore ? R.withCurrent(root.devices, root.saved) : root.saved;
+            if (RgbReact.engaged && !root.dark) return;   // (6.152: reacting — set back when it stops)
+            const own = R.overAll(root.devices, root.saved, GameProfiles.rgb);   // (6.147: a game's profile over them)
+            const settings = root.restore ? R.withCurrent(root.devices, own) : own;
             const argv = root.dark ? R.offArgv(root.devices)
                 : R.applyArgv(root.devices, settings, root.followTheme ? String(Theme.colors.m3primary) : "");
             if (!argv) { root.restore = false; return; }
@@ -106,6 +108,10 @@ Singleton {
 
     onSavedKeyChanged: apply()
     onFollowThemeChanged: apply()
+    // a game with an RGB profile opens / closes: set it, or back (devices with no setting of their own
+    // go back to the mode they were in)
+    readonly property string profileKey: JSON.stringify(GameProfiles.rgb)
+    onProfileKeyChanged: { restore = GameProfiles.rgb === null; apply(); }
     readonly property color themeColor: Theme.colors.m3primary
     onThemeColorChanged: if (followTheme) apply()
 }

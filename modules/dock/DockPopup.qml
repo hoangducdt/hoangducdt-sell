@@ -18,7 +18,49 @@ PanelWindow {
 
     readonly property bool open: ShellState.openPanel === "dockpopup" && !!ShellState.dockItem
     readonly property var item: ShellState.dockItem
-    readonly property var apps: item?.items ?? []
+    readonly property bool isFolder: item?.kind === "folder"
+    // a folder: its apps in the folder's saved order (dragged here: kept even before the dock redraws)
+    readonly property string pinScreen: Config.screenHas("dock", ShellState.panelScreen, "pinned") ? ShellState.panelScreen : ""
+    readonly property string folderScreen: Config.screenHas("dock", ShellState.panelScreen, "folders") ? ShellState.panelScreen : ""
+    readonly property var folders: Config.forScreen("dock", folderScreen, "folders", {})
+    readonly property var order: isFolder ? (folders[item.name] ?? []) : []
+    readonly property var apps: {
+        const l = (item?.items ?? []).slice();
+        if (isFolder) l.sort((a, b) => order.indexOf(a.appId) - order.indexOf(b.appId));
+        return l;
+    }
+    // dragging a tile to another place in the folder
+    property int dragFrom: -1
+    property int dropAt: -1
+    function moveTo(appId: string, to: int): void {
+        Config.setForScreen("dock", folderScreen, "folders", D.moveInFolder(folders, item.name, appId, to));
+    }
+    // rename (the title becomes a field)
+    property bool renaming: false
+    property string renameError: ""
+    onOpenChanged: {
+        renaming = false; renameError = "";
+        if (open && ShellState.dockPopupRename) { ShellState.dockPopupRename = false; Qt.callLater(startRename); }
+    }
+    function startRename(): void {
+        nameField.text = item?.name ?? ""; renaming = true;
+        nameField.forceActiveFocus(); nameField.selectAll();
+    }
+    function rename(to: string): void {
+        const r = D.renameFolder(Config.forScreen("dock", pinScreen, "pinned", []), folders, item.name, to);
+        if (!r.ok) { renameError = I18n.tr("Tên trống hoặc đã có thư mục tên này"); return; }
+        Config.setForScreen("dock", pinScreen, "pinned", r.pinned);
+        Config.setForScreen("dock", folderScreen, "folders", r.folders);
+        const n = D.folderName(to);
+        ShellState.dockItem = Object.assign({}, item, { name: n, appId: "folder:" + n });
+        renaming = false; renameError = "";
+    }
+    // opened by hovering the folder: closes once the pointer has left both it and this card
+    Timer {
+        interval: 450
+        running: win.open && ShellState.dockPopupHover && !cardHover.hovered && !ShellState.dockFolderHover && !win.renaming && win.dragFrom < 0
+        onTriggered: win.close()
+    }
     readonly property int columns: Math.max(1, Math.min(5, apps.length))
     readonly property int tileW: 88
 
@@ -30,7 +72,7 @@ PanelWindow {
     WlrLayershell.namespace: "sell-dockpopup"
     // under the dock (Overlay): it draws the dock's shape with its own, the dock's icons on top (DockMerge)
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: open ? (renaming ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None   // (naming: typed at once)
     exclusionMode: ExclusionMode.Ignore
     BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? (merge.active ? merge.blur : card.blurShape) : null
     anchors { top: true; bottom: true; left: true; right: true }
@@ -52,6 +94,7 @@ PanelWindow {
         padding: Theme.padding.normal
         panelWidth: win.columns * (win.tileW + grid.columnSpacing) - grid.columnSpacing + Theme.padding.normal * 2
         panelHeight: Math.min(height, col.implicitHeight + Theme.padding.normal * 2)
+        HoverHandler { id: cardHover }
 
         ColumnLayout {
             id: col
@@ -59,13 +102,47 @@ PanelWindow {
             anchors.right: parent.right
             spacing: Theme.spacing.small
 
-            StyledText {
+            RowLayout {
                 Layout.fillWidth: true
                 Layout.margins: Theme.padding.small
-                text: win.item?.name ?? I18n.tr("Ứng dụng khác")
-                font.weight: Font.Bold
-                elide: Text.ElideRight
+                StyledText {
+                    visible: !win.renaming
+                    Layout.fillWidth: true
+                    text: win.item?.name ?? I18n.tr("Ứng dụng khác")
+                    font.weight: Font.Bold
+                    elide: Text.ElideRight
+                }
+                // 6.86.5: a folder's name, edited here (Enter saves, Esc cancels)
+                StyledRect {
+                    visible: win.renaming
+                    Layout.fillWidth: true
+                    implicitHeight: nameField.implicitHeight + 10
+                    radius: Theme.rounding.small
+                    color: Qt.alpha(Theme.colors.m3onSurface, 0.08)
+                    TextInput {
+                        id: nameField
+                        anchors.fill: parent; anchors.margins: 5
+                        color: Theme.colors.m3onSurface
+                        font.family: Theme.fontFamily; font.weight: Font.Bold; font.pixelSize: Theme.fontSize.normal
+                        selectByMouse: true
+                        maximumLength: 32
+                        Keys.onReturnPressed: win.rename(text)
+                        Keys.onEnterPressed: win.rename(text)
+                        Keys.onEscapePressed: e => { win.renaming = false; win.renameError = ""; e.accepted = true; }
+                    }
+                }
+                IconButton {
+                    visible: win.isFolder
+                    icon: win.renaming ? "check" : "edit"
+                    tooltip: win.renaming ? I18n.tr("Lưu") : I18n.tr("Đổi tên thư mục")
+                    onClicked: {
+                        ShellState.dockPopupHover = false;   // (used: it stays open)
+                        if (win.renaming) { win.rename(nameField.text); return; }
+                        win.startRename();
+                    }
+                }
             }
+            StyledText { visible: win.renameError !== ""; Layout.leftMargin: Theme.padding.small; text: win.renameError; size: "small"; color: Theme.colors.m3error }
             Grid {
                 id: grid
                 columns: win.columns
@@ -77,6 +154,11 @@ PanelWindow {
                     StyledRect {
                         id: tile
                         required property var modelData
+                        required property int index
+                        // dragged: follows the pointer; the tile it would land on is outlined
+                        property point dragOff: Qt.point(0, 0)
+                        transform: Translate { x: tile.dragOff.x; y: tile.dragOff.y }
+                        z: win.dragFrom === index ? 2 : 0
                         readonly property bool isFolder: modelData.kind === "folder"   // (a folder pushed behind "…")
                         readonly property var entry: isFolder ? null : Apps.lookup(modelData.appId)
                         readonly property int count: modelData.windows?.length ?? 0
@@ -85,8 +167,8 @@ PanelWindow {
                         radius: Theme.rounding.normal
                         color: modelData.focused ? Qt.alpha(Theme.colors.m3primary, 0.18)
                              : mouse.containsMouse ? Qt.alpha(Theme.colors.m3onSurface, 0.08) : "transparent"
-                        border.width: modelData.urgent ? 2 : 0
-                        border.color: Theme.colors.m3error
+                        border.width: win.dropAt === index && win.dragFrom !== index ? 2 : modelData.urgent ? 2 : 0
+                        border.color: win.dropAt === index && win.dragFrom !== index ? Theme.colors.m3primary : Theme.colors.m3error
 
                         IconImage {
                             id: icon
@@ -129,8 +211,34 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                            cursorShape: Qt.PointingHandCursor
+                            cursorShape: win.dragFrom === tile.index ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                            preventStealing: win.dragFrom >= 0
+                            property point pressAt
+                            property bool dragged: false
+                            onPressed: m => { pressAt = Qt.point(m.x, m.y); dragged = false; }
+                            onPositionChanged: m => {
+                                if (!pressed || !win.isFolder || tile.isFolder || m.buttons !== Qt.LeftButton) return;
+                                const dx = m.x - pressAt.x, dy = m.y - pressAt.y;
+                                if (!dragged && Math.hypot(dx, dy) > 8) { dragged = true; win.dragFrom = tile.index; ShellState.dockPopupHover = false; }
+                                if (!dragged) return;
+                                tile.dragOff = Qt.point(dx, dy);
+                                // the cell under the pointer
+                                const p = tile.mapToItem(grid, m.x, m.y);
+                                const c = Math.max(0, Math.min(win.columns - 1, Math.floor(p.x / (win.tileW + grid.columnSpacing))));
+                                const r = Math.max(0, Math.floor(p.y / (84 + grid.rowSpacing)));
+                                win.dropAt = Math.min(win.apps.length - 1, r * win.columns + c);
+                            }
+                            onReleased: {
+                                if (!dragged) return;
+                                const to = win.dropAt;
+                                tile.dragOff = Qt.point(0, 0);
+                                win.dragFrom = -1; win.dropAt = -1;
+                                if (to >= 0 && to !== tile.index) win.moveTo(tile.modelData.appId, to);
+                                Qt.callLater(() => { dragged = false; });
+                            }
+                            onCanceled: { tile.dragOff = Qt.point(0, 0); win.dragFrom = -1; win.dropAt = -1; dragged = false; }
                             onClicked: m => {
+                                if (dragged) return;
                                 if (tile.isFolder) { ShellState.showDockPopup(tile.modelData, ShellState.dockX, ShellState.panelScreen); return; }
                                 if (m.button === Qt.RightButton) {
                                     ShellState.showDockMenu(tile.modelData, ShellState.dockX, ShellState.panelScreen);

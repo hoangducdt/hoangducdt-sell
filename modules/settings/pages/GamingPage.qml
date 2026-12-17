@@ -37,7 +37,7 @@ ColumnLayout {
 
     // 6.144.1: one page for gaming, in tabs (docs/6.144.1-gaming-tabs.md)
     SettingTabs {
-        tabs: [{ label: "Game HUD", icon: "monitoring" }, { label: I18n.tr("Tay cầm"), icon: "sports_esports" }, { label: I18n.tr("Tâm ngắm"), icon: "point_scan" }]
+        tabs: [{ label: "Game HUD", icon: "monitoring" }, { label: I18n.tr("Tay cầm"), icon: "sports_esports" }, { label: I18n.tr("Tâm ngắm"), icon: "point_scan" }, { label: I18n.tr("Hồ sơ game"), icon: "tune" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -251,6 +251,22 @@ ColumnLayout {
             HudExcludeEditor { Layout.preferredWidth: 460; names: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
         }
 
+            // 6.148: the report after a play session (services/GameSessions.qml)
+            SectionTitle { text: "Phiên chơi" }
+            SettingRow {
+                icon: "notifications"; title: I18n.tr("Báo cáo khi tắt game")
+                description: I18n.tr("Thời gian chơi, AVG / 1% / 0.1% low, nhiệt độ cao nhất, công suất trung bình — đo cả khi bảng thông số đang ẩn")
+                CfgSwitch { key: "gameSessions.notify"; def: true }
+            }
+            SettingRow {
+                icon: "history"; title: I18n.tr("Lưu lịch sử phiên chơi"); description: I18n.tr("20 phiên gần nhất mỗi game, chỉ trên máy này")
+                CfgSwitch { key: "gameSessions.enabled"; def: true }
+            }
+            SettingRow {
+                icon: "timer"; title: I18n.tr("Bỏ qua phiên ngắn hơn")
+                ValueSlider { from: 1; to: 30; stepSize: 1; suffix: I18n.tr(" phút"); value: Config.get("gameSessions.minMinutes", 2); onMoved: v => Config.set("gameSessions.minMinutes", Math.round(v)) }
+            }
+            GameSessionHistory { Layout.fillWidth: true }
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -365,6 +381,39 @@ ColumnLayout {
             }
             Chip { text: I18n.tr("Chép mã"); icon: "content_copy"; onClicked: Clipboard.copyText(page.xCode) }
         }
+        }
+        // 6.147: per-game profiles (services/GameProfiles.qml)
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr("Khi cửa sổ của game đang mở, hồ sơ của nó thay cài đặt chung (Game HUD, tâm ngắm, đèn RGB, chế độ chơi game); đóng game là trở lại như cũ. Game qua Steam có app_id dạng steam_app_<số>; dùng * cho nhiều game.")
+            }
+            SettingRow {
+                icon: "add"; title: I18n.tr("Thêm hồ sơ")
+                description: I18n.tr("Bấm một cửa sổ đang mở, hoặc nhập app_id / mẫu rồi Enter")
+                ColumnLayout {
+                    Layout.maximumWidth: 420
+                    spacing: Theme.spacing.small
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.small
+                        Repeater {
+                            model: [...new Set((Niri.windows ?? []).map(w => w.app_id).filter(a => a && GameProfiles.profiles[a] === undefined))]
+                            Chip { required property string modelData; text: modelData; icon: "add"; maxWidth: 200; onClicked: GameProfiles.set(modelData, {}) }
+                        }
+                    }
+                    TextBox {
+                        boxWidth: 320; placeholder: "steam_app_1245620"
+                        onCommitted: t => { if (t.trim()) { GameProfiles.set(t.trim(), {}); text = ""; } }
+                    }
+                }
+            }
+            Repeater {
+                model: Object.keys(GameProfiles.profiles)
+                GameProfileCard { required property string modelData; key: modelData }
+            }
         }
     }
 }

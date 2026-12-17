@@ -56,6 +56,7 @@ Singleton {
         case "launcher": ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher(""); break;
         case "mic": Audio.toggleMicMute(); break;
         case "record": Recorder.toggle("screen"); break;
+        case "couch": Couch.toggle(); break;   // 6.151
         }
     }
     // a pad's buttons changed (held: sorted numbers)
@@ -67,20 +68,22 @@ Singleton {
         }
         for (const b of G.fired(prev, held, bindings)) run(b.action);
     }
-    // one reader per pad, only while a combo is set or one is being recorded (stdbuf: od would hold the
+    // one reader per pad, only while a combo is set, one is being recorded or couch mode is open (stdbuf: od would hold the
     // events back until 4 KiB of them)
-    readonly property bool listening: devices.length > 0 && (bindings.length > 0 || recording)
+    readonly property bool listening: devices.length > 0 && (bindings.length > 0 || recording || Couch.open)
     Instantiator {
         model: root.listening ? root.devices : []
         delegate: Process {
             id: rd
             required property var modelData
             property var held: []
+            readonly property var map: G.jsMap(G.bits(modelData.key), G.bits(modelData.abs), modelData.vendor)   // (6.151: couch mode reads controls by name)
             running: true
             command: Proc.guarded(["sh", "-c", 'exec stdbuf -oL od -An -v -tu1 -w8 "$1"', "sh", "/dev/input/" + modelData.js])
             stdout: SplitParser {
                 onRead: line => {
                     const ev = G.parseEvent(line);
+                    if (ev && Couch.open) Couch.input(ev, rd.map);
                     if (!ev || ev.kind !== "button") return;
                     const next = G.press(rd.held, ev);
                     if (next.join() === rd.held.join()) return;
@@ -93,6 +96,7 @@ Singleton {
     }
 
     // low battery, once per crossing, not while charging (lib/battery.js warn, as the laptop's)
+    signal batteryLow()
     property var lastLevel: ({})
     onPadsChanged: {
         const next = {};
@@ -102,6 +106,7 @@ Singleton {
             const prev = lastLevel[k] ?? -1, cur = p.battery.level;
             next[k] = cur;
             const w = B.warn(prev, cur, p.battery.charging);
+            if (w) batteryLow();   // (6.152: the RGB lights flash)
             if (w) Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Pin tay cầm yếu (%1%)").arg(Math.round(cur * 100)), p.name,
                 { urgency: w === "critical" ? "critical" : "normal", icon: "input-gaming" }));
         }

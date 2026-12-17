@@ -121,6 +121,7 @@ Singleton {
     function toggle(name: string, screenName: string): void {
         if (!Features.panelOn(Config.get("features", {}), name)) return;   // turned off (lib/features.js)
         if (name === "media") { openDashboard(1); return; }   // the media drawer lives in the dashboard
+        if (name === "docker") { openDashboard(6); return; }  // 6.153: the dashboard's Docker tab
         if (pinHovered(name)) return;
         if (openPanel === name) {
             openPanel = "";
@@ -208,7 +209,27 @@ Singleton {
         winPreviewIcon = true;
     }
     // 6.86.2: the apps behind the dock's "…" button (6.86.3: a folder's) — dockItem.items
+    // 6.86.5: a folder opened by hovering it (closes when the pointer leaves it and the popup); a click
+    // on it then keeps it open
+    property bool dockPopupHover: false
+    property bool dockFolderHover: false
+    function hoverDockFolder(item: var, x: real, screenName: string): void {
+        if (openPanel === "dockpopup" && dockItem?.appId === item?.appId) return;
+        if (openPanel !== "" && openPanel !== "dockpopup") return;   // (another panel open: leave it)
+        dockItem = item; dockX = x; panelScreen = screenName;
+        dockPopupHover = true;
+        openPanel = "dockpopup";
+    }
+    // a new folder: its popup opened with the name being edited
+    property bool dockPopupRename: false
+    function renameDockFolder(item: var, x: real, screenName: string): void {
+        dockItem = item; dockX = x; panelScreen = screenName;
+        dockPopupHover = false; dockPopupRename = true;
+        openPanel = "dockpopup";
+    }
     function showDockPopup(item: var, x: real, screenName: string): void {
+        if (openPanel === "dockpopup" && dockItem?.appId === item?.appId && dockPopupHover) { dockPopupHover = false; return; }
+        dockPopupHover = false;
         if (openPanel === "dockpopup" && dockItem?.appId === item?.appId) { close(); return; }
         dockItem = item;
         dockX = x;

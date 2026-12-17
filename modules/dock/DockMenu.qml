@@ -139,7 +139,13 @@ PanelWindow {
             MenuRow {
                 visible: !win.isTrash && !win.inFolder
                 icon: "create_new_folder"; label: I18n.tr("Thư mục mới trên dock")
-                onActivated: win.act(() => win.applyFolders(D.addToFolder(win.pinnedList, win.folders, win.item.appId, D.newFolderName(win.folders, I18n.tr("Thư mục")))))
+                // 6.86.5: made with a free name, then its popup opens with the name selected to type over
+                onActivated: {
+                    const n = D.newFolderName(win.folders, I18n.tr("Thư mục")), app = win.item, x = ShellState.dockX, scr = ShellState.panelScreen;
+                    win.applyFolders(D.addToFolder(win.pinnedList, win.folders, app.appId, n));
+                    win.close();
+                    Qt.callLater(() => ShellState.renameDockFolder({ appId: "folder:" + n, kind: "folder", name: n, pinned: true, windows: [], items: [app] }, x, scr));
+                }
             }
             MenuRow {
                 visible: !win.isTrash && !win.inFolder

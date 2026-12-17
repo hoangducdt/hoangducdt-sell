@@ -21,7 +21,7 @@ DrawerWindow {
         { label: I18n.tr("Tổng quan"), icon: "dashboard" }, { label: "Media", icon: "music_note" },
         { label: I18n.tr("Hiệu năng"), icon: "speed" }, { label: I18n.tr("Thời tiết"), icon: "partly_cloudy_day" },
         { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Nhật ký"), icon: "receipt_long" }
-    ]
+    ].concat(Docker.installed ? [{ label: "Docker", icon: "deployed_code" }] : [])   // 6.153: only with Docker installed
 
     function close(): void { ShellState.close(); }
     onOpenChanged: if (open) Sounds.play("swoosh")
@@ -90,6 +90,8 @@ DrawerWindow {
                 StorageView { visible: win.tab === 4; Layout.fillWidth: true; active: win.open && win.tab === 4 }
                 // 6.98: the systemd journal, by level / service
                 JournalView { visible: win.tab === 5; Layout.fillWidth: true; active: win.open && win.tab === 5 }
+                // 6.153: containers, images (only with Docker installed)
+                Loader { active: Docker.installed; visible: win.tab === 6; Layout.fillWidth: true; sourceComponent: DockerView { active: win.open && win.tab === 6 } }
             }
         }
     }

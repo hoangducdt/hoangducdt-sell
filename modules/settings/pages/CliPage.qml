@@ -29,7 +29,7 @@ ColumnLayout {
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
-        tabs: [{ label: "Starship", icon: "terminal" }, { label: "Fish", icon: "set_meal" }, { label: "Kitty", icon: "pets" }]
+        tabs: [{ label: "Starship", icon: "terminal" }, { label: "Fish", icon: "set_meal" }, { label: "Kitty", icon: "pets" }, { label: "GitHub", icon: "merge" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -132,6 +132,30 @@ ColumnLayout {
                 onAdded: (k, v) => AppCfg.edit("kitty", t => C.kitty.add(t, k, v))
             }
             StyledText { text: I18n.tr("kitty áp dụng khi mở cửa sổ mới (hoặc ctrl+shift+F5 để nạp lại)."); size: "small"; color: Theme.colors.m3outline }
+        }
+        // 6.149: the bar's GitHub chip (services/GitHub.qml, bar module "github")
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            SectionTitle { text: "GitHub" }
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr("Chip trên bar (thêm mô-đun \"GitHub\" trong Cài đặt → Thanh trạng thái): số PR đang mở của bạn, đỏ khi check lỗi hoặc có cảnh báo code scanning, vàng khi check đang chạy. Dùng đăng nhập của GitHub CLI (gh), không lưu token.")
+            }
+            SettingRow {
+                icon: GitHub.ready ? "check_circle" : "error"
+                title: I18n.tr("GitHub CLI")
+                description: !GitHub.installed ? I18n.tr("Cần gói github-cli (lệnh gh)") : !GitHub.signedIn ? I18n.tr("Chưa đăng nhập — chạy: gh auth login") : I18n.tr("Đã đăng nhập")
+                IconButton { icon: "refresh"; tooltip: I18n.tr("Kiểm tra lại"); onClicked: { GitHub.acquire(); GitHub.release(); } }
+            }
+            SettingRow {
+                icon: "schedule"; title: I18n.tr("Hỏi GitHub mỗi"); description: I18n.tr("Chỉ khi chip đang hiện; mỗi lần: 1 truy vấn + 1 lần mỗi PR (tối đa 10)")
+                CfgSlider { from: 2; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); key: "github.minutes"; def: 5 }
+            }
+            SettingRow {
+                icon: "notifications"; title: I18n.tr("Báo khi một PR chuyển đỏ")
+                CfgSwitch { key: "github.notify"; def: true }
+            }
         }
     }
 }

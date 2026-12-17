@@ -173,6 +173,7 @@
 - [x] `6.86.2` Dock: nút tràn "…" — quá `dock.maxItems` ô (0 = vừa 90% màn) thì app thừa vào popup lưới app (2026-12-16; mã + test; niri lồng) → `docs/6.86.2-dock-overflow.md`
 - [x] `6.86.3` Dock: thư mục (`dock.folders`, token `folder:<tên>` trong danh sách ghim; lưới 4 icon, bấm mở popup; chuột phải app → đưa vào / bỏ khỏi thư mục) (2026-12-16; mã + test; niri lồng) → `docs/6.86.3-dock-folders.md`
 - [x] `6.86.4` Dock: chip thư mục trong Cài đặt (đổi tên, giải tán); menu, popup của dock và menu desktop trên dock nối liền dock thành một hình như drawer với bar (2026-12-16; mã + test; niri lồng) → `docs/6.86.4-dock-folders-settings.md`
+- [x] `6.86.5` Dock: đặt / đổi tên thư mục trên dock (tạo mới có ô tên), kéo app thả vào thư mục, rê chuột là bung / rời là đóng, kéo sắp xếp trong thư mục (2026-12-18; mã + test; niri lồng) → `docs/6.86.5-dock-folders-ux.md`
 - [x] `6.86` Dock: thư mục, nút thùng rác, nút launcher, nút tràn (2026-12-16; bốn mục con) → `docs/6.86-dock-more.md`
 - [x] `6.87.1` Mô-đun tuỳ biến: làm mới qua IPC (`custom refresh <id|all>`, `refreshSignal <n>` theo `signal`), lệnh liên tục tự chạy lại sau `restart` giây (2026-12-16; mã + test; niri lồng) → `docs/6.87.1-custom-refresh.md`
 - [x] `6.87.2` Mô-đun tuỳ biến: điều kiện chạy `runIf` (thất bại → ẩn, không chạy lệnh), `hideEmpty` ẩn khi không in gì; preset xác nhận cả `runIf` (2026-12-16; mã + test; niri lồng) → `docs/6.87.2-custom-condition.md`
@@ -274,6 +275,14 @@
 - [x] `6.144.3` Rung thử tay cầm qua evdev force feedback (`scripts/pad-rumble.py`) (2026-12-17; mã + test; chạy trên tay cầm thật) → `docs/6.144.3-gamepad-rumble.md`
 - [x] `6.144` Trang "Gaming" dạng tab + cài đặt và trình kiểm tra tay cầm (2026-12-17) → `docs/6.144-gaming-tabs.md`
 - [x] `6.145` Kiểm hệ thống cho chơi game và lập trình: thêm `gamemode` (+ lib32) vào nhóm Game; CMake, Ninja, Meson, LLDB, Git LFS, Go, Java, uv vào nhóm Lập trình của dot (2026-12-17) → `docs/6.145-gaming-dev-check.md`
+- [x] `6.147` Hồ sơ theo game: Game HUD, tâm ngắm, đèn RGB, chế độ chơi game áp khi cửa sổ game mở, đóng là trở lại (không ghi vào cấu hình chung); tab "Hồ sơ game" trong trang Gaming (2026-12-17; mã + test; niri lồng) → `docs/6.147-game-profiles.md`
+- [x] `6.148` Báo cáo sau phiên chơi: thông báo thời gian, AVG / 1 % / 0.1 % low, nhiệt độ cao nhất, công suất trung bình khi tắt game (đo cả khi HUD ẩn); lịch sử theo game trong trang Gaming (2026-12-17; mã + test; niri lồng, khung hình giả) → `docs/6.148-session-report.md`
+- [x] `6.149` Chip GitHub trên bar: số PR đang mở, đỏ / vàng theo check và cảnh báo code scanning (`refs/pull/N/merge`), qua `gh`; tab GitHub trong Công cụ dòng lệnh (2026-12-17; mã + test; niri lồng, 0 PR mở — màu với PR thật chưa kiểm chứng) → `docs/6.149-github-chip.md`
+- [x] `6.150` Thư viện game trong launcher (`/game`): Steam (mọi thư viện), Heroic, Lutris; ảnh bìa từ cache, giờ chơi, lần chơi cuối (2026-12-17; mã + test; niri lồng với thư viện Steam thật 3 ổ — Heroic / Lutris thật chưa kiểm chứng) → `docs/6.150-game-library.md`
+- [x] `6.151` Chế độ sofa: menu toàn màn hình điều khiển bằng tay cầm — ô nhanh (âm lượng, khoá, ngủ, tắt máy, Steam Big Picture) + thư viện game; không mở khi game đang focus (2026-12-17; mã + test; niri lồng qua IPC — bấm tay cầm thật chưa kiểm chứng) → `docs/6.151-couch-mode.md`
+- [x] `6.152` Đèn RGB phản ứng: theo nhạc, theo nhiệt độ CPU / GPU, nháy khi có thông báo / pin tay cầm yếu, nhịp đỏ khi quay màn hình; màu qua một kết nối SDK OpenRGB (`scripts/rgb-direct.py`) (2026-12-17; mã + test; đèn thật: nhiệt độ + nháy thông báo, đọc lại màu) → `docs/6.152-rgb-reactive.md`
+- [x] `6.153` Tab Docker trong dashboard: container (chạy / dừng / khởi động lại, log), image, dung lượng, dọn image thừa (bấm hai lần); không tới được daemon thì báo lý do (2026-12-17; mã + test; niri lồng với container thử dựng tại chỗ) → `docs/6.153-docker-panel.md`
+- [x] `6.154` Wake-on-LAN: danh sách máy trong Cài đặt → Mạng, ô trong bảng hệ thống gửi magic packet qua socat (2026-12-17; mã + test gửi gói thật tới cổng cục bộ; niri lồng — tcpdump / đánh thức máy thật chưa kiểm chứng) → `docs/6.154-wake-on-lan.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

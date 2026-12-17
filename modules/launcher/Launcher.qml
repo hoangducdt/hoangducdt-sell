@@ -13,6 +13,7 @@ import "../../lib/styles.js" as Styles
 import "../../lib/processes.js" as Ps
 import "../../lib/launcher.js" as L
 import "../../lib/ssh.js" as SshL
+import "../../lib/games.js" as GamesL
 import "../../lib/mux.js" as MuxL
 import "../../lib/run.js" as RunL
 import "../../lib/storage.js" as Sto
@@ -314,6 +315,20 @@ DrawerWindow {
             return Fz.rank(term, Bookmarks.items, b => [b.title, b.url, b.folder], () => 0).slice(0, 100).map(b => ({
                 title: b.title, subtitle: b.url + "  ·  " + b.browser + (b.folder ? " › " + b.folder : ""), icon: "bookmark",
                 run: () => Bookmarks.open(b.url) }));
+        }
+        if (mode === "games") {
+            // 6.150: installed games (services/Games.qml): Steam, Heroic, Lutris — covers from their caches
+            if (!Games.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
+            if (!Games.list.length)
+                return [{ title: I18n.tr("Không thấy game nào đã cài"), subtitle: "Steam, Heroic, Lutris", icon: "sports_esports", keep: true, run: () => {} }];
+            return Fz.rank(term, Games.list, g => [g.title, GamesL.SOURCES[g.source]], () => 0, true).slice(0, 100).map(g => {
+                const pt = GamesL.playtime(g.minutes);
+                return { title: g.title, image: g.cover, icon: "sports_esports",
+                         subtitle: [GamesL.SOURCES[g.source],
+                                    pt ? (pt.unit === "h" ? I18n.tr("%1 giờ").arg(pt.n) : I18n.tr("%1 phút").arg(pt.n)) : g.last ? "" : I18n.tr("Chưa chơi"),
+                                    g.last ? I18n.tr("chơi lần cuối %1").arg(Qt.formatDate(new Date(g.last * 1000), "dd/MM/yyyy")) : ""].filter(x => x).join("  ·  "),
+                         run: () => Games.launch(g) };
+            });
         }
         if (mode === "ssh") {
             // 6.104: hosts (services/Ssh.qml): Enter opens ssh in the terminal; a typed [user@]host[:port]
@@ -738,6 +753,7 @@ DrawerWindow {
         else if (mode === "kill" || mode === "port") ProcList.refresh();
         else if (mode === "bookmarks") Bookmarks.ensure();
         else if (mode === "ssh") Ssh.ensure();
+        else if (mode === "games") Games.ensure();
         else if (mode === "mux") Mux.ensure();
         else if (mode === "lan") LocalSend.ensure();
         else if (mode === "history") ShellHistory.ensure();

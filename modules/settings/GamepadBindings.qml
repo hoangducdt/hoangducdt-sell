@@ -15,7 +15,8 @@ ColumnLayout {
         { v: "screenshot", t: I18n.tr("Chụp màn hình"), i: "screenshot_monitor" },
         { v: "launcher", t: I18n.tr("Launcher"), i: "search" },
         { v: "mic", t: I18n.tr("Tắt / bật mic"), i: "mic_off" },
-        { v: "record", t: I18n.tr("Quay màn hình"), i: "radio_button_checked" }
+        { v: "record", t: I18n.tr("Quay màn hình"), i: "radio_button_checked" },
+        { v: "couch", t: I18n.tr("Chế độ sofa"), i: "weekend" }   // 6.151
     ]
     function comboText(b: var): string { return b.map(n => I18n.tr("Nút %1").arg(n)).join(" + "); }
     function setAction(i: int, v: string): void {
