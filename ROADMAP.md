@@ -38,8 +38,7 @@
 
 ## 5. Sửa lỗi audit lần 10 (2026-12-17)
 
-- [ ] `4.36` `HIGH` Sửa lỗi audit lần 10 — shell + git-guard: HIGH 8, MEDIUM 11 (LocalSend, lọc markdown AI, `shortcuts.keys`, preset, setting theo màn, git-guard) → `docs/4.36-audit10-fixes.md`
-- [ ] `4.36.1` `LOW` Sửa lỗi audit lần 10 — LOW 21 (shell + git-guard) → `docs/4.36.1-audit10-low.md`
+- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
 
 ## 6. Tối ưu & Kiểm định trước Release
 
