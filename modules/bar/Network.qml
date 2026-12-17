@@ -14,9 +14,10 @@ BarChip {
     HoverOpen { isOpen: ShellState.openPanel === "network" && ShellState.networkMode === "wifi"; onOpen: ShellState.openNetwork("wifi") }
     // 6.18: details on hover — only when hovering does not open the panel (bar.hoverOpen off)
     HoverHandler { id: hover; enabled: !Config.get("bar.hoverOpen", true); onHoveredChanged: if (hovered) Network.loadDetails() }
-    Tooltip {
+    BarInfo {
         target: chip
         hovered: hover.hovered && Network.connected
-        text: Network.detailLines.map(l => l[0] + ": " + l[1]).join("\n")
+        title: chip.text
+        rows: Network.detailLines.map(l => ({ label: l[0], value: l[1] }))
     }
 }

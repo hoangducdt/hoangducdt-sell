@@ -212,11 +212,17 @@ ColumnLayout {
                 }
             }
 
-            SettingRow {
-                icon: "add"; title: I18n.tr("Tắt thông báo của ứng dụng"); description: I18n.tr("Tên ứng dụng như trong thông báo (VD: discord, Spotify)")
-                TextBox {
-                    placeholder: I18n.tr("Tên ứng dụng")
-                    onCommitted: t => { if (t.trim() && !Notifs.isMuted(t)) Notifs.toggleMuted(t); text = ""; }
+            AppPicker {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacing.small
+                title: I18n.tr("Tắt thông báo của ứng dụng")
+                placeholder: I18n.tr("Chọn ứng dụng hoặc nhập tên như trong thông báo (VD: discord, Spotify)")
+                maxListHeight: 220
+                exclude: Notifs.muted
+                onPicked: id => {
+                    const e = Apps.lookup(id);
+                    const k = (e?.name || id).trim();
+                    if (k && !Notifs.isMuted(k)) Notifs.toggleMuted(k);
                 }
             }
 
@@ -305,8 +311,28 @@ ColumnLayout {
             SettingRow {
                 visible: GameMode.autoCfg.mode === "apps"
                 icon: "list"; title: I18n.tr("Danh sách app")
-                description: I18n.tr("App id của niri, cách nhau bằng dấu phẩy; * thay cho chuỗi bất kỳ (vd. steam_app_*)")
-                TextBox { boxWidth: 260; text: GameMode.autoCfg.apps.join(", "); onCommitted: t => Config.set("gameMode.apps", t.split(",").map(x => x.trim()).filter(x => x)) }
+                description: I18n.tr("Chọn game / ứng dụng bên dưới, hoặc gõ mẫu * (vd. steam_app_*) rồi Enter")
+                onVisibleChanged: if (visible) Games.ensure()
+                Component.onCompleted: if (visible) Games.ensure()
+            }
+            AppListPicker {
+                visible: GameMode.autoCfg.mode === "apps"
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding.extraLarge
+                title: ""
+                items: GameMode.autoCfg.apps
+                extra: Games.list.map(g => ({
+                    id: g.source === "steam" ? "steam_app_" + g.id : g.id,
+                    name: g.title,
+                    comment: g.source === "steam" ? "Steam" : (g.runner || g.source),
+                    icon: "sports_esports",
+                    image: g.cover ? "file://" + g.cover : ""
+                }))
+                onAdded: id => {
+                    const cur = GameMode.autoCfg.apps;
+                    if (cur.indexOf(id) < 0) Config.set("gameMode.apps", cur.concat([id]));
+                }
+                onRemoved: id => Config.set("gameMode.apps", GameMode.autoCfg.apps.filter(x => x !== id))
             }
             // charge limit (5.48): UPower's thresholds (laptop with firmware support); read when shown
             SettingRow {
@@ -389,8 +415,18 @@ ColumnLayout {
             // 6.2: keep the screen on while a window of one of these apps is open (lib/caffeine.js)
             SettingRow {
                 icon: "coffee"; title: I18n.tr("Giữ màn hình sáng khi mở app")
-                description: I18n.tr("App id của niri, cách nhau bằng dấu phẩy; * thay cho chuỗi bất kỳ (vd. mpv, *totem)")
-                TextBox { boxWidth: 260; text: Config.get("idle.caffeineApps", []).join(", "); onCommitted: t => Config.set("idle.caffeineApps", t.split(",").map(x => x.trim()).filter(x => x)) }
+                description: I18n.tr("Chọn ứng dụng bên dưới, hoặc gõ mẫu * (vd. mpv, *totem) rồi Enter")
+            }
+            AppListPicker {
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding.extraLarge
+                title: ""
+                items: Config.get("idle.caffeineApps", [])
+                onAdded: id => {
+                    const cur = Config.get("idle.caffeineApps", []);
+                    if (cur.indexOf(id) < 0) Config.set("idle.caffeineApps", cur.concat([id]));
+                }
+                onRemoved: id => Config.set("idle.caffeineApps", Config.get("idle.caffeineApps", []).filter(x => x !== id))
             }
             SettingRow {
                 icon: "power"; title: I18n.tr("Tự động tắt màn hình / ngủ")

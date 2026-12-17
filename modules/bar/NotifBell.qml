@@ -17,9 +17,10 @@ BarChip {
         else ShellState.openSyspanel("notifs");
     }
     HoverHandler { id: hover }
-    Tooltip {
+    BarInfo {
         target: chip
         hovered: hover.hovered
-        text: (Notifs.dnd ? I18n.tr("Không làm phiền đang bật") + " · " : "") + I18n.tr("Bấm: thông báo · chuột phải: Không làm phiền")
+        title: Notifs.dnd ? I18n.tr("Không làm phiền đang bật") : I18n.tr("Thông báo") + (Notifs.history.length ? " · " + Notifs.history.length : "")
+        hint: I18n.tr("Bấm: thông báo · chuột phải: Không làm phiền")
     }
 }

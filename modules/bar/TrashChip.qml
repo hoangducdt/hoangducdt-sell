@@ -6,7 +6,8 @@ import qs.components
 // the file manager; right click: Settings → General (restore, empty).
 BarChip {
     id: chip
-    visible: Trash.count > 0
+    readonly property bool shown: Trash.count > 0
+    visible: shown
     icon: "delete"
     text: String(Trash.count)
     onClicked: m => {
@@ -14,9 +15,10 @@ BarChip {
         else Trash.open();
     }
     HoverHandler { id: hover }
-    Tooltip {
+    BarInfo {
         target: chip
         hovered: hover.hovered
-        text: I18n.tr("Thùng rác: %1 mục").arg(Trash.count) + " · " + I18n.tr("Bấm: mở · chuột phải: khôi phục / đổ")
+        title: I18n.tr("Thùng rác: %1 mục").arg(Trash.count)
+        hint: I18n.tr("Bấm: mở · chuột phải: khôi phục / đổ")
     }
 }

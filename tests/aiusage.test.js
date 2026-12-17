@@ -86,6 +86,16 @@ test("shown: a chip per tool that is installed, switched on and has numbers", ()
     assert.deepEqual(U.shown(null, have, {}), []);
 });
 
+// 6.155.2: Claude Code has numbers only once its statusline hook runs — its chip shows anyway (installed,
+// switched on), so the drawer can say how to connect it
+test("shown: Claude without numbers when asked to keep it", () => {
+    const st = { claude: null, codex: { top: 71 }, antigravity: null };
+    const have = { claude: true, codex: true, agy: true };
+    assert.deepEqual(U.shown(st, have, {}, ["claude"]), ["claude", "codex"]);
+    assert.deepEqual(U.shown(st, have, { claude: false }, ["claude"]), ["codex"]);
+    assert.deepEqual(U.shown(st, { codex: true }, {}, ["claude"]), ["codex"]);   // (not installed)
+});
+
 // audit 10 R5#3: `agy usage --json` (1.3 CPU-seconds and a network call each time) and the codex read
 // went on while the screens were off or locked — nobody sees the chips then
 test("the usage polls stop while the screens are off or locked", () => {

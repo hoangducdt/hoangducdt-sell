@@ -18,9 +18,10 @@ BarChip {
     Component.onCompleted: Printers.chip = true
     onClicked: ShellState.openSyspanel("printers")
     HoverHandler { id: hover }
-    Tooltip {
+    BarInfo {
         target: chip
         hovered: hover.hovered
-        text: P.chipTip(Printers.jobs, x => I18n.tr(x)) + " · " + I18n.tr("bấm để xem hàng đợi")
+        title: P.chipTip(Printers.jobs, x => I18n.tr(x))
+        hint: I18n.tr("bấm để xem hàng đợi")
     }
 }

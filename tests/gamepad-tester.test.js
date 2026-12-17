@@ -115,3 +115,13 @@ test("circularity: farthest reach per 10°, error from the ideal circle, coverag
     assert.equal(s.coverage, 1 / G.BINS);
     assert.ok(Math.abs(s.error - 10) < 1e-9);
 });
+
+// 6.155.4: high-rate js events must be coalesced per frame (FrameAnimation) and never rebuild the
+// info Repeater on every event (raw.time inside its model recreated 6 columns hundreds of times/s)
+test("GamepadTester.qml: coalesces events on FrameAnimation and keeps info Repeater stable", () => {
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const src = fs.readFileSync(path.join(__dirname, "..", "modules", "settings", "GamepadTester.qml"), "utf8");
+    assert.match(src, /FrameAnimation\s*\{/);
+    assert.doesNotMatch(src, /model:[\s\S]{0,400}root\.raw\.time/);
+});

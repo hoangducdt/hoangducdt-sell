@@ -67,13 +67,19 @@ GridLayout {
                 id: layer
                 radius: item.radius
                 onActivated: m => {
-                    if (m.button === Qt.MiddleButton) Niri.action("close-window", "--id", item.modelData.id);
-                    else Niri.focusWindow(item.modelData.id);
+                    if (m.button === Qt.RightButton) {
+                        const p = item.mapToItem(null, item.width / 2, item.height / 2);
+                        ShellState.showWinMenu(root.vertical ? p.y : p.x, root.screenName, item.modelData.id);
+                    } else if (m.button === Qt.MiddleButton) {
+                        Niri.action("close-window", "--id", String(item.modelData.id));
+                    } else {
+                        Niri.focusWindow(item.modelData.id);
+                    }
                 }
             }
             // 6.136.2: hovering a moment shows the window (modules/bar/BarWindows.qml) instead of its title
             readonly property bool previews: Config.get("bar.taskbar.previews", true) === true
-            Tooltip { target: item; text: item.title; hovered: layer.hovered && !item.previews }
+            BarInfo { target: item; icon: ""; text: item.title; hovered: layer.hovered && !item.previews }
             Timer {
                 id: previewDelay
                 interval: ShellState.barPreview ? 120 : 450

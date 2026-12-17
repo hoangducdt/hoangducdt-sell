@@ -17,8 +17,6 @@ import "../../../lib/diskwarn.js" as D
 // Date & time, startup applications.
 ColumnLayout {
     id: page
-    property string addQuery: ""
-    readonly property var addMatches: addQuery.trim() ? Apps.query(addQuery).slice(0, 6) : []
 
     spacing: Theme.spacing.small
     Component.onCompleted: { SysTime.refresh(); NetDrives.listRemotes(); }
@@ -436,19 +434,17 @@ ColumnLayout {
                     StyledSwitch { checked: modelData.enabled; onToggled: SysTime.asCmd(["set", modelData.id, checked ? "1" : "0"]) }
                 }
             }
-            SettingRow {
-                icon: "add"; title: I18n.tr("Thêm ứng dụng"); description: I18n.tr("Gõ tên ứng dụng rồi chọn, hoặc gõ một lệnh rồi bấm Thêm lệnh")
-                TextBox { id: addBox; boxWidth: 220; placeholder: I18n.tr("Tìm ứng dụng / lệnh…"); onCommitted: t => page.addQuery = t }
-                Chip { text: I18n.tr("Thêm lệnh"); icon: "terminal"; onClicked: { const c = addBox.text.trim(); if (c) { NiriCfg.edit("autostart", t => NA.add(t, c)); addBox.text = ""; page.addQuery = ""; } } }
-            }
-            Repeater {
-                model: page.addMatches
-                SettingRow {
-                    required property var modelData
-                    Layout.leftMargin: Theme.padding.extraLarge
-                    icon: "apps"; title: modelData.name; description: modelData.id
-                    // into niri's autostart (the session runs it; same place as the other startup apps)
-                    Chip { text: I18n.tr("Thêm"); icon: "add"; onClicked: { const c = L.shellJoin(modelData.command ?? []) || modelData.id; NiriCfg.edit("autostart", t => NA.add(t, c)); page.addQuery = ""; } }
+            AppPicker {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacing.small
+                title: I18n.tr("Thêm ứng dụng")
+                placeholder: I18n.tr("Chọn ứng dụng để khởi động cùng máy, hoặc gõ lệnh rồi Enter")
+                includeRunning: false
+                maxListHeight: 240
+                onPicked: id => {
+                    const e = Apps.lookup(id);
+                    const c = e ? (L.shellJoin(e.command ?? []) || e.id) : id;
+                    if (c) NiriCfg.edit("autostart", t => NA.add(t, c));
                 }
             }
 

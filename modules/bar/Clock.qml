@@ -336,6 +336,6 @@ Item {
             }
         }
     }
-    Tooltip { target: root; text: root.zoneText; hovered: area.containsMouse && root.zoneText !== "" }
+    BarInfo { target: root; icon: "schedule"; text: root.zoneText; hovered: area.containsMouse && root.zoneText !== "" }
     HoverOpen { isOpen: ShellState.openPanel === "dashboard" && ShellState.dashboardTab === 0; onOpen: ShellState.openDashboard(0) }
 }

@@ -79,6 +79,7 @@ ShellRoot {
     // big optional parts (lib/features.js): created only while turned on (Settings → Chung → Tính năng)
     LazyLoader { active: Features.on(Config.get("features", {}), "dashboard"); Dashboard {} }
     TrayDrawer {}
+    BarInfoDrawer {}   // 6.155.2
     Corners {}
     EdgeHints {}
     Switcher { id: switcher }
@@ -88,6 +89,7 @@ ShellRoot {
     LazyLoader { active: Config.get("bar.taskbar.previews", true) === true; BarWindows {} }   // 6.136.2
     CastMenu {}
     WsRename {}   // 6.58
+    WinMenu {}
     BarMenu {}    // 6.62
     DesktopMenu {}
     LazyLoader { active: Features.on(Config.get("features", {}), "quickactions"); QuickActions {} }

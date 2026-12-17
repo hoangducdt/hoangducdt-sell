@@ -23,12 +23,12 @@ BarChip {
         onWheel: e => { if (e.angleDelta.y !== 0) Idle.scrollCaffeine(e.angleDelta.y > 0 ? 1 : -1); }
     }
     HoverHandler { id: hover }
-    Tooltip {
+    BarInfo {
         target: chip
         hovered: hover.hovered
-        text: Idle.caffeine
+        title: Idle.caffeine
             ? (Idle.caffeineLeft > 0 ? I18n.tr("Giữ màn hình sáng thêm ") + Caf.label(Idle.caffeineLeft) : I18n.tr("Giữ màn hình sáng tới khi tắt"))
-              + " · " + I18n.tr("bấm để tắt, cuộn ±15 phút")
             : I18n.tr("Giữ màn hình sáng vì đang mở ứng dụng trong danh sách")
+        hint: Idle.caffeine ? I18n.tr("bấm để tắt, cuộn ±15 phút") : ""
     }
 }

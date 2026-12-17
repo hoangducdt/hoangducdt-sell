@@ -10,9 +10,10 @@ BarChip {
     active: Osk.open
     onClicked: Osk.toggle()
     HoverHandler { id: hover }
-    Tooltip {
+    BarInfo {
         target: root
         hovered: hover.hovered
-        text: (Osk.open ? I18n.tr("Tắt bàn phím ảo") : I18n.tr("Bật bàn phím ảo")) + (Osk.available ? "" : " · " + I18n.tr("Cần wtype"))
+        title: Osk.open ? I18n.tr("Tắt bàn phím ảo") : I18n.tr("Bật bàn phím ảo")
+        text: Osk.available ? "" : I18n.tr("Cần wtype")
     }
 }

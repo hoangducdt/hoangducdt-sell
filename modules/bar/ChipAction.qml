@@ -19,5 +19,5 @@ StyledRect {
     color: "transparent"
     MaterialIcon { anchors.centerIn: parent; icon: root.icon; fill: 1; font.pixelSize: root.iconSize; color: root.tint }
     StateLayer { id: hover; color: root.tint; onActivated: { Sounds.play("click"); root.clicked(); } }
-    Tooltip { target: root; text: root.tooltip; hovered: hover.hovered }
+    BarInfo { target: root; text: root.tooltip; hovered: hover.hovered }
 }

@@ -144,6 +144,18 @@ Singleton {
         if (openPanel !== "tray") openPanel = "tray";
     }
     signal trayMenuRequested(int index)
+    // 6.155.2: a bar chip's hover info as a drawer out of the bar (components/BarInfo.qml →
+    // modules/bar/BarInfoDrawer.qml), like the tray's: the BarInfo pointed at, its x on screen, the screen
+    property var barInfo: null
+    property real barInfoX: 0
+    property string barInfoScreen: ""
+    property bool barInfoHovered: false
+    function showBarInfo(src: var, x: real, screenName: string): void {
+        barInfoX = x;
+        barInfoScreen = screenName;
+        barInfo = src;
+    }
+    function hideBarInfo(src: var): void { if (barInfo === src) { barInfo = null; barInfoHovered = false; } }
     // 6.87.1: refresh custom bar modules — by id, "all", or signal number (IPC custom; lib/custommods.js matches)
     signal customRefresh(string id, int sig)
     // Settings → Đăng nhập: open the lock preview with its full-screen widget editor
@@ -254,6 +266,14 @@ Singleton {
         wsMenuId = id;
         panelScreen = screenName;
         openPanel = "wsrename";
+    }
+    // Right-click menu of a window chip on the bar (modules/bar/WinMenu.qml; shares castX)
+    property int winMenuId: -1
+    function showWinMenu(x: real, screenName: string, id: int): void {
+        castX = x;
+        winMenuId = id;
+        panelScreen = screenName;
+        openPanel = "winmenu";
     }
     // 6.62: the user's right-click menu of a bar module (modules/bar/BarMenu.qml; bar.actions.<mod>.menu,
     // lib/baractions.js; shares castX)
