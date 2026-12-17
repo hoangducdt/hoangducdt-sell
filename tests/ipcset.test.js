@@ -53,3 +53,24 @@ test("config set: a key the shell doesn't know, or a value of another kind, is r
         assert.equal(S.checkKey(k, k.endsWith("model") ? "m" : 1, DEFAULTS), "", k);
     assert.match(S.checkKey("bar..x", 1, DEFAULTS), /not a setting path/);
 });
+
+// audit 10 R4#7: Settings writes bar.clock.dateStyle, but it wasn't in DEFAULTS — `config set` refused it
+test("bar.clock.dateStyle is a known setting", () => {
+    const S = require("../lib/ipcset.js"), { DEFAULTS } = require("../lib/defaults.js"), SC = require("../lib/screencfg.js");
+    assert.equal(S.checkKey("bar.clock.dateStyle", "vi-long", DEFAULTS), "");
+    assert.equal(DEFAULTS.bar.clock.dateStyle, "", "empty: the rule of lib/screencfg.js dateStyle");
+    assert.equal(SC.dateStyle({ bar: { clock: { dateStyle: "" } } }, "", []), "en", "empty reads as not set");
+});
+
+// audit 10 R4#9: desktop.clock / weather / visualiser .enabled shape only the first widget layout —
+// once desktop.widgets exists, `config set` said "ok" and nothing changed
+test("a legacy desktop.<widget>.enabled is refused once desktop.widgets exists", () => {
+    const S = require("../lib/ipcset.js"), { DEFAULTS } = require("../lib/defaults.js");
+    const withWidgets = p => p === "desktop.widgets" ? [{ id: "clock" }] : null, without = () => null;
+    for (const k of ["desktop.clock.enabled", "desktop.clock.face", "desktop.weather.enabled", "desktop.visualiser.enabled"]) {
+        assert.match(S.checkKey(k, k.endsWith("face") ? "big" : false, DEFAULTS, withWidgets), /obsolete.*desktop\.widgets/, k);
+        assert.equal(S.checkKey(k, k.endsWith("face") ? "big" : false, DEFAULTS, without), "", k + " (before the first layout)");
+    }
+    assert.equal(S.checkKey("desktop.visualiser.bars", 200, DEFAULTS, withWidgets), "", "bars is still read (Cava)");
+    assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "../shell.qml"), "utf8"), /IpcSet\.checkKey\(path, r\.value, Defaults\.DEFAULTS, p => Config\.get\(p, null\)\)/);
+});

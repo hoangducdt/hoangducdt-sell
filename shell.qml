@@ -472,7 +472,7 @@ ShellRoot {
         function set(path: string, value: string): string {
             const r = IpcSet.parseValue(value, Config.get(path, null));
             if (!r.ok) return r.error;
-            const bad = IpcSet.checkKey(path, r.value, Defaults.DEFAULTS);
+            const bad = IpcSet.checkKey(path, r.value, Defaults.DEFAULTS, p => Config.get(p, null));
             if (bad) return bad;
             Config.set(path, r.value);
             return "ok";
