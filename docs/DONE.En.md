@@ -264,6 +264,7 @@
 - [x] `6.139.3` AI usage limits — the `aiusage` bar module shows one chip per tool (highest usage percentage across windows, color by usage level, tooltip with usage and reset time for each window). Settings → AI lets you toggle each chip for installed tools (2026-12-17; code + tests; nested niri) → `docs/6.139.3-ai-usage-chips.En.md`
 - [x] `6.139` AI usage limit chips on the bar for Claude Code · Codex · Antigravity (2026-12-17; three subtasks) → `docs/6.139-ai-usage.En.md`
 - [x] `6.140` Flaky `fps-layer` test: root cause — the header probe ran `printf | "$cc" -E` under `set -o pipefail`; a compiler (the test's fake cc) done before reading killed `printf` with SIGPIPE → a false "missing vulkan-headers" (reproduced 20/20 with a late writer); fix: a here-string, test kept (2026-12-17; code + test)
+- [x] `6.141` Settings → search → click a result: the row stays in view when the part above it (the Wi-Fi list) grows after the scroll — follows the row for up to 4 seconds while the page height changes, stops as soon as the user drags / flicks / scrolls the wheel / drags the scrollbar (the view moving `contentY` itself is not taken as the user scrolling); `lib/settingsjump.js` (2026-12-17; code + test; nested niri)
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

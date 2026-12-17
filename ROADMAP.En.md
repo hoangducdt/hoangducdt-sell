@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.141` `LOW` Settings → search → click a result: the page stops scrolling short of the row when content above it (the Wi-Fi list) grows after the scroll
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows: wait for niri to expose tiled window positions or per-window capture (`ext-image-copy-capture` toplevel), then lift the limit in `docs/6.136-window-previews.En.md`
 
 ## 5. Optimization & pre-release verification

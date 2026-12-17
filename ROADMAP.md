@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.141` `LOW` Cài đặt → tìm kiếm → bấm kết quả: trang cuộn dừng trước mục khi phần trên (danh sách Wi-Fi) dài ra sau lúc cuộn
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác: chờ niri cho vị trí cửa sổ xếp ô hoặc chụp từng cửa sổ (`ext-image-copy-capture` toplevel), rồi bỏ giới hạn ở `docs/6.136-window-previews.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

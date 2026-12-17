@@ -10,6 +10,7 @@ import qs.services
 import qs.components
 import "../../lib/settingsindex.js" as SI
 import "../../lib/collapse.js" as Col
+import "../../lib/settingsjump.js" as J
 import "pages"
 
 // Settings drawer (like the AI panel): slides out of the right screen edge, full height,
@@ -87,7 +88,7 @@ PanelWindow {
         if (i < 0) return;
         const j = SI.jumpTarget(r);
         target = j.target; targetFallback = j.fallback; targetWithin = j.within;
-        revealTries = 0; revealRetry.stop();
+        revealTries = 0; revealRetry.stop(); pinHit = null;
         search.text = "";
         if (page === i) revealTarget(); else page = i;
     }
@@ -95,10 +96,23 @@ PanelWindow {
     // (rows of embedded pages appear only after they read their file: try again for a moment)
     property int revealTries: 0
     function scrollToHit(hit: var): void {
-        const y = hit.mapToItem(loader.item, 0, 0).y;
-        flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, y - 40));
+        flick.contentY = J.scrollFor(hit.mapToItem(loader.item, 0, 0).y, flick.contentHeight, flick.height);
     }
-    Timer { id: settle; property var hit: null; interval: 600; onTriggered: if (hit) win.scrollToHit(hit) }
+    // 6.141: the hit stays in view while rows above it fill in (a Wi-Fi list growing after the jump),
+    // until the user scrolls or the pin runs out (lib/settingsjump.js)
+    property var pinHit: null
+    property var pinState: null
+    function pinTo(hit: var): void { pinHit = hit; pinState = J.pin(Date.now()); pinCheck.restart(); }
+    function followPin(): void {
+        if (!pinHit || !pinState) return;
+        const user = flick.dragging || flick.flicking || vbar.pressed || wheel.last > pinState.at;
+        const s = J.pinStep(pinState, Date.now(), user, flick.contentY, pinHit.mapToItem(loader.item, 0, 0).y, flick.contentHeight, flick.height);
+        if (!s.keep) { pinHit = null; pinState = null; return; }
+        if (s.y !== null) flick.contentY = s.y;
+    }
+    // (a row moving without the page height changing — a section folding above it — is caught by the tick)
+    Timer { id: pinCheck; interval: 250; repeat: true; running: win.pinHit !== null; onTriggered: win.followPin() }
+    Connections { target: flick; function onContentHeightChanged() { win.followPin(); } }
     Timer { id: revealRetry; interval: 150; onTriggered: win.revealTarget() }
     // the item titled `want` even when hidden (rows in a closed tab)
     function findAny(it: var, want: string, wantTr: string): var {
@@ -175,7 +189,7 @@ PanelWindow {
             if (host?.isSettingTabs && x.parent !== host.stackItem && x.index !== undefined) { host.current = x.index; break; }
         }
         scrollToHit(hit);
-        settle.hit = hit; settle.restart();    // rows above may still be filling in: scroll again then
+        pinTo(hit);    // rows above may still be filling in: keep the row in view a moment
         flash.target = hit;
         flash.restart();
     }
@@ -400,14 +414,14 @@ PanelWindow {
             // Page
             Flickable {
                 id: flick
-                SmoothWheel { view: flick }
+                SmoothWheel { id: wheel; view: flick }
                 visible: !resFlick.visible
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 contentHeight: loader.height + Theme.padding.extraLarge * 2
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Qt.alpha(Theme.colors.m3onSurface, 0.35) } background: null }
+                ScrollBar.vertical: ScrollBar { id: vbar; contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Qt.alpha(Theme.colors.m3onSurface, 0.35) } background: null }
 
                 Loader {
                     id: loader
@@ -417,7 +431,7 @@ PanelWindow {
                     sourceComponent: win.pages[win.page].comp
                     active: win.visible            // a closed Settings keeps no page (and its processes) alive
                     // the page is exactly as wide as the view (wide children wrap/shrink, never overflow)
-                    onLoaded: { flick.contentY = 0; item.width = Qt.binding(() => loader.width); if (win.target) Qt.callLater(win.revealTarget); }
+                    onLoaded: { win.pinHit = null; flick.contentY = 0; item.width = Qt.binding(() => loader.width); if (win.target) Qt.callLater(win.revealTarget); }
                 }
             }
         }
