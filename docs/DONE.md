@@ -275,6 +275,7 @@
 - [x] `6.144` Trang "Gaming" dạng tab + cài đặt và trình kiểm tra tay cầm (2026-12-17) → `docs/6.144-gaming-tabs.md`
 - [x] `6.145` Kiểm hệ thống cho chơi game và lập trình: thêm `gamemode` (+ lib32) vào nhóm Game; CMake, Ninja, Meson, LLDB, Git LFS, Go, Java, uv vào nhóm Lập trình của dot (2026-12-17) → `docs/6.145-gaming-dev-check.md`
 - [x] `6.147` Hồ sơ theo game: Game HUD, tâm ngắm, đèn RGB, chế độ chơi game áp khi cửa sổ game mở, đóng là trở lại (không ghi vào cấu hình chung); tab "Hồ sơ game" trong trang Gaming (2026-12-17; mã + test; niri lồng) → `docs/6.147-game-profiles.md`
+- [x] `6.148` Báo cáo sau phiên chơi: thông báo thời gian, AVG / 1 % / 0.1 % low, nhiệt độ cao nhất, công suất trung bình khi tắt game (đo cả khi HUD ẩn); lịch sử theo game trong trang Gaming (2026-12-17; mã + test; niri lồng, khung hình giả) → `docs/6.148-session-report.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

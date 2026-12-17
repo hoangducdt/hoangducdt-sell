@@ -60,6 +60,7 @@ Singleton {
         const r = H.parseLine(line);
         if (!r) return;
         H.feed(sources, r, Date.now());   // in place: the Timer below reads it
+        GameSessions.feed(r.exe, r.ft);   // 6.148: the session's report, whether the HUD shows or not
         live = true;
         const n = r.exe.toLowerCase();
         if (n && seen.indexOf(n) < 0) seen = seen.concat([n]).slice(-20);

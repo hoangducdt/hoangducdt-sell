@@ -251,6 +251,22 @@ ColumnLayout {
             HudExcludeEditor { Layout.preferredWidth: 460; names: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
         }
 
+            // 6.148: the report after a play session (services/GameSessions.qml)
+            SectionTitle { text: "Phiên chơi" }
+            SettingRow {
+                icon: "notifications"; title: I18n.tr("Báo cáo khi tắt game")
+                description: I18n.tr("Thời gian chơi, AVG / 1% / 0.1% low, nhiệt độ cao nhất, công suất trung bình — đo cả khi bảng thông số đang ẩn")
+                CfgSwitch { key: "gameSessions.notify"; def: true }
+            }
+            SettingRow {
+                icon: "history"; title: I18n.tr("Lưu lịch sử phiên chơi"); description: I18n.tr("20 phiên gần nhất mỗi game, chỉ trên máy này")
+                CfgSwitch { key: "gameSessions.enabled"; def: true }
+            }
+            SettingRow {
+                icon: "timer"; title: I18n.tr("Bỏ qua phiên ngắn hơn")
+                ValueSlider { from: 1; to: 30; stepSize: 1; suffix: I18n.tr(" phút"); value: Config.get("gameSessions.minMinutes", 2); onMoved: v => Config.set("gameSessions.minMinutes", Math.round(v)) }
+            }
+            GameSessionHistory { Layout.fillWidth: true }
         }
         ColumnLayout {
             Layout.fillWidth: true
