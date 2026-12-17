@@ -23,6 +23,7 @@ Scope {
         case "ai": ShellState.toggle("ai", ""); break;
         case "wallpaper": ShellState.toggle("wallpaper", ""); break;
         case "session": ShellState.toggle("session", screenName); break;
+        case "scratch": ScratchTerm.toggle(); break;
         }
     }
 

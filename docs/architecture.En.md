@@ -18,27 +18,28 @@ mindmap
       ShellRoot loads every panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar has custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target
+      bar · dock · corners – bar has a taskbar, module drawers, a notification bell, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target · dock: window previews on hover
       dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
-      launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + source time, notes with checkboxes, QR code
-      notifications · osd · tray · outside – click another monitor → close
-      gamehud – Game HUD: game stats panel on the Overlay layer, click-through
+      breaks – full-screen break, app time limit
+      launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
+      notifications · undo – Undo bar · osd · osk – on-screen keyboard · tray · outside – click another monitor → close
+      gamehud – Game HUD: game stats panel on the Overlay layer, click-through · crosshair – crosshair overlay: 0;P;… codes
       lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
       settings/pages
-      ai · syspanel · colorpick · cheatsheet
+      ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – screenshot annotation
     services/
-      Niri · Audio · Network · Media · PwLists – PipeWire lists copied by handler — 4.17
-      Equalizer · Cava · Weather · SysInfo · Recorder – recording, pause, discard + continuous capture
+      Niri · Audio · Network · VpnExtra – DNS, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Osk – on-screen keyboard via wtype · Hooks – user commands on events · Media · PwLists – PipeWire lists copied by handler — 4.17
+      Equalizer – EQ + mono audio · Cava · Weather · AutoLocation – location from IP: weather, time zone · OcrTranslate – screen translation: OCR + AI, laid over the original · Feeds – RSS for widgets · AirQuality – air quality · MapTiles – cached OSM map tiles · SysInfo · Gamepads – gamepads + battery · FailedUnits – failed systemd units · WindowCwd – focused window folder · SysLocale – region & formats for every app: environment.d · LocalSend – LAN file sending · Island – bar island activity · ClipCrypt – clipboard history encrypted on disk · AiUsage – AI usage limits: Codex, Antigravity, Claude Code · Recorder – recording, pause, discard + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
-      NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · FileSearch – launcher @: plocate / fd · Drives · Hotspot · Events – .ics, reminders + meeting link · Usage · LoginEnv – login shell environment for apps the shell launches – Apps.exec
+      NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes · Undo – undo the latest deletion
+      ShellState · I18n · EmacsKeys – Emacs keys in text fields · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · FileSearch – launcher @: plocate / fd · FilePreview – file preview in @ / *: image, PDF, text · Dict – launcher /define: Wiktionary · Bookmarks – launcher /bm: browser bookmarks · Ssh – launcher /ssh: hosts, keys · Mux – launcher /tmux: tmux, zellij sessions · ShellHistory – launcher /hist: fish, bash, zsh command history · RunHistory – launcher $: shell commands, history · ProcList – launcher /kill, /port: ps + ss · Places – folders, drives in the launcher · Drives · NetDrives – network / cloud drives: gio, rclone · Hotspot · Events – .ics, reminders + meeting link · Usage – app usage time, daily limits · LoginEnv – login shell environment for apps the shell launches – Apps.exec · OnlineWalls – wallpapers from the web: Bing, Wallhaven, Wikimedia
       GameHud – FPS from the Vulkan layer + hardware from SysInfo
-      Ai · Voice – speech to text · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
-      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video wallpaper · Widgets · Presets – export / import, asks before unfamiliar commands · Fingerprint – enroll / delete fingerprints · ThemeExport · Templates – your colour templates · SysLook · Icons – app icons of the set in use · NightLight
-      Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – writes sell-*.kdl
+      Ai · Voice – speech to text · Lyrics · Calc · Dmenu – pick from a piped list · Emoji · Clipboard · Snippets – saved texts, launcher & · ScriptSearch – search providers added by scripts · Printers – CUPS printers, queue · FilePicker · Countdown · Stopwatch · Inhibitors – apps blocking sleep · Breaks – break reminders · Alarms – alarm clock · ScratchTerm – drop-down terminal · Trash – the trash · KdeConnect – phones · A11y – quick accessibility · WinSession – save/restore windows · Software – installed software · PkgSearch – find & install packages, launcher + · DiskWarn – low disk space · Firmware – firmware updates via fwupd · Storage – dashboard Disks: big folders / files, cleanup · Journal – dashboard Journal: journalctl by level / service · MemPressure – memory pressure, PSI · Sticky – sticky windows across workspaces · Notifs
+      Wallpaper – rules: time, sun, weather, battery, screens · WallColors – wallpaper colours, sizes · Thumbs · ScaledVideos · PreviewClips – video wallpaper · Widgets · Presets – export / import, asks before unfamiliar commands · ConfigBackup – versioned config.json backups · Fingerprint – enroll / delete fingerprints · ThemeExport · BrowserColors – colours for VS Code, Firefox/Zen · Templates – your colour templates · SysLook · Icons – app icons of the set in use · NightLight · AutoMode – auto light/dark by time / sun
+      Idle · Session · Screenshot · Polkit · BtAgent · BtSend – send files over Bluetooth, OBEX · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – writes sell-*.kdl
     components/
-      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
+      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline
       DrawerWindow – drawer + dialog window frame
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
@@ -53,7 +54,7 @@ mindmap
       screencfg per monitor: key = monitor identity – make model serial
       dispprofiles display profiles by connected set – niri msg output
       nmcli main network · ai MODES
-      sounds · translate · clipboard – skips passwords, pins · custommods · worldclock · todos · pomodoro · kbdlight · notifs – quiet hours
+      sounds · translate · clipboard – skips passwords, pins · custommods · worldclock · todos · pomodoro · kbdlight · notifs – quiet hours · automode – sun times · caffeine – timed keep-awake, per app · lunar – lunar dates, week numbers, holidays
       loginenv – login shell environment: probe command, env -0 parsing, what to add
       features – switch AI, dashboard, quick tools, keyboard shortcuts on/off as a whole
       widgetedit – widget editor geometry: drag, resize, grid snapping, px ↔ ratio

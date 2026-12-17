@@ -52,7 +52,7 @@
 - **换机器**：设置 → 通用 → 已保存的配置 可把全部配置导出为一个文件 `~/sell-config-<日期>.json`（AI 的 API key 永远不会随附；带命令的 bar 模块只有在选择“包含命令”时才随附）；导入含有新命令的文件时，外壳会逐条列出命令，只有你同意才会运行。
 - **通知与音乐**：通知含 OTP / 2FA 验证码时显示“复制验证码”按钮；用键盘操作通知历史；有多个 MPRIS 播放器时可选择播放器并固定首选；有待更新软件包时在系统面板显示 Arch 新闻；日历事件前提醒（默认 10 分钟），带打开会议链接的按钮。
 - **窗口与空闲**：启动器 `#` 过滤窗口（`ws:2`、`app:firefox`），可关闭 / 浮动 / 移到其他工作区；niri 列在屏幕外时在屏幕边缘显示箭头（需要比 26.04 更新的 niri）；使用电池时单独设置关屏 / 睡眠 / 锁屏时间；可在栏上的屏幕共享标签切换来源；在设置中管理指纹。
-- **配色**：取自壁纸（matugen）、预设调色板或自选；导出到 kitty、GTK、Qt、niri、starship；也可为任意应用编写自己的配色模板（`~/.config/hoangducdt/templates`，附 btop、fuzzel、Vesktop、fzf 示例）。
+- **配色**：取自壁纸（matugen）、预设调色板或自选；导出到 kitty、GTK、Qt、niri、starship；也可为任意应用编写自己的配色模板（`~/.config/hoangducdt/templates`，附 btop、fuzzel、Vesktop、fzf、Alacritty、foot、Ghostty、WezTerm、nvim、pywal 示例）。
 
 ## 系统要求
 
@@ -161,7 +161,7 @@ hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/h
 
 | 按键 | 作用 |
 | --- | --- |
-| Mod+Space | 启动器（`=` 计算器，`>` 命令，`;` 剪贴板，`:` 表情，`*` 最近文件，`@` 查找文件，`#` 已打开的窗口，`~` 壁纸，`?` 网页搜索，`!` 快速翻译） |
+| Mod+Space | 启动器（`=` 计算器，`>` 命令，`;` 剪贴板，`:` 表情，`*` 最近文件，`@` 查找文件，`#` 已打开的窗口，`~` 壁纸，`?` 网页搜索，`!` 快速翻译，`+` 安装软件包，`%` 日历与待办，`&` 文本片段） |
 | Mod+V | 剪贴板历史 |
 | Mod+S | 系统面板（声音、网络…） |
 | Mod+D | 仪表盘 |
@@ -175,6 +175,8 @@ hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/h
 | Mod+Ctrl+R | 重新加载外壳（QML；更新后请完全重启） |
 | Mod+/ | 快捷键表 |
 | Mod+Alt+L | 锁屏 |
+| Mod+Alt+S | 开关 Orca 屏幕阅读器 |
+| Mod+Alt+Return | 在当前窗口的目录中打开终端 |
 | Print / Ctrl+Print / Alt+Print | 截取区域 / 整个屏幕 / 窗口 |
 | Mod+Shift+R / Mod+Alt+R | 录屏（开始/停止）/ 录制一个区域 |
 | Mod+Shift+Alt+R | 保存刚才的片段（持续录制，设置 → 通用） |
@@ -199,6 +201,7 @@ qs -c hoangducdt ipc call lock edit                        # 编辑锁屏 / 登�
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
 qs -c hoangducdt ipc call notifs activateLatest            # 还有：dismissLatest、copyCode（最新一条通知）
+qs -c hoangducdt ipc call notifs action 2                  # 最新弹窗的第 2 个按钮（按钮上显示的编号）
 qs -c hoangducdt ipc call media nextPlayer                 # 还有：prevPlayer、pinPlayer（音乐播放器）
 qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # 一个参数；列表需前导空格（qs 会拆分以 [ 开头的参数）
 ```

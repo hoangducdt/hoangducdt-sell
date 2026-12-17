@@ -133,6 +133,8 @@ test("windowKey: Delete closes only with the cursor at the end; Ctrl+F floats; C
     assert.deepEqual(L.windowKey("Delete", false, true), { act: "close", n: 0 });
     assert.equal(L.windowKey("Delete", false, false), null, "a letter after the cursor: deleted, no window closed");
     assert.deepEqual(L.windowKey("F", true, false), { act: "float", n: 0 });
+    assert.deepEqual(L.windowKey("S", true, false), { act: "sticky", n: 0 }, "6.38: Ctrl+S pins the window to every workspace");
+    assert.equal(L.windowKey("S", false, true), null);
     assert.equal(L.windowKey("F", false, true), null);
     assert.deepEqual(L.windowKey("3", true, false), { act: "ws", n: 3 });
     assert.equal(L.windowKey("0", true, true), null);
@@ -170,6 +172,75 @@ test("launcher onTextChanged parses the new text itself (no stale mode / term)",
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
     const m = src.match(/\n    onTextChanged: \{([\s\S]*?)\n    \}/);
     assert.ok(m, "onTextChanged block");
-    assert.match(m[1], /L\.parsePrefix\(text\)/);
+    // (6.66: with the same providers turned off as the `pp` binding — a turned-off "@" still ran the file search)
+    assert.match(m[1], /L\.parsePrefix\(text, provOff, scriptProvs\)/);
+    assert.match(src, /readonly property var pp: L\.parsePrefix\(text, provOff, scriptProvs\)/);
     assert.doesNotMatch(m[1].replace(/\/\/.*/g, "").replace(/\b\w+\.(mode|term)\b/g, ""), /\b(mode|term)\b/);
+});
+
+// 6.66: providers turned off / reordered (launcher.providersOff / launcher.providerOrder)
+test("parsePrefix skips a provider that is turned off", () => {
+    assert.deepEqual(L.parsePrefix("+firefox", ["packages"]), { mode: "apps", term: "+firefox" });
+    assert.deepEqual(L.parsePrefix("@notes", ["find", "web"]), { mode: "apps", term: "@notes" });
+    assert.deepEqual(L.parsePrefix("+firefox", ["find"]), { mode: "packages", term: "firefox" });
+    // garbage in the config: nothing turned off
+    assert.deepEqual(L.parsePrefix(">x", "commands"), { mode: "commands", term: "x" });
+    assert.deepEqual(L.parsePrefix(">x", [null, 3]), { mode: "commands", term: "x" });
+    // "/" (the list of providers) cannot be turned off
+    assert.deepEqual(L.parsePrefix("/", ["providers"]), { mode: "providers", term: "" });
+});
+
+test("providerList orders by the user's list, the rest after in the built-in order", () => {
+    const all = L.PROVIDERS.map(p => p.mode);
+    assert.deepEqual(L.providerList().map(p => p.mode), all);
+    assert.ok(L.providerList().every(p => p.on));
+    const l = L.providerList(["web", "bogus", "clipboard", "web", 5], ["clipboard", "nope"]);
+    assert.deepEqual(l.map(p => p.mode).slice(0, 2), ["web", "clipboard"]);
+    assert.equal(l.length, L.PROVIDERS.length);
+    assert.deepEqual(l.map(p => p.mode).slice(2), all.filter(m => m !== "web" && m !== "clipboard"));
+    assert.equal(l.find(p => p.mode === "clipboard").on, false);
+    assert.equal(l.find(p => p.mode === "web").on, true);
+    assert.equal(L.providerList("x", null).length, L.PROVIDERS.length);
+    // the built-in entries are not changed
+    assert.ok(L.PROVIDERS.every(p => p.on === undefined));
+});
+
+test("moveProvider swaps a provider with its neighbour and gives the whole order", () => {
+    const all = L.PROVIDERS.map(p => p.mode);
+    const up = L.moveProvider([], all[2], -1);
+    assert.deepEqual(up.slice(0, 3), [all[0], all[2], all[1]]);
+    assert.equal(up.length, all.length);
+    assert.deepEqual(L.moveProvider([], all[0], -1), all);
+    assert.deepEqual(L.moveProvider([], all[all.length - 1], 1), all);
+    assert.deepEqual(L.moveProvider(["web"], "web", 1).slice(0, 2), ["web", all[0]].reverse());
+    assert.deepEqual(L.moveProvider([], "bogus", 1), all);
+});
+
+test("toggleProvider adds or drops a mode in the off list", () => {
+    assert.deepEqual(L.toggleProvider([], "web"), ["web"]);
+    assert.deepEqual(L.toggleProvider(["web", "find"], "web"), ["find"]);
+    assert.deepEqual(L.toggleProvider("junk", "find"), ["find"]);
+    assert.deepEqual(L.toggleProvider(["web"], "bogus"), ["web"]);
+});
+
+test("slash commands (6.80, 6.81): /define, /kill, /port — the word then a space or the end; '/' alone still lists", () => {
+    assert.deepEqual(L.parsePrefix("/define  serendipity"), { mode: "define", term: "serendipity" });
+    assert.deepEqual(L.parsePrefix("/define"), { mode: "define", term: "" });
+    assert.deepEqual(L.parsePrefix("/kill firefox"), { mode: "kill", term: "firefox" });
+    assert.deepEqual(L.parsePrefix("/port 8080"), { mode: "port", term: "8080" });
+    assert.deepEqual(L.parsePrefix("/"), { mode: "providers", term: "" });
+    // a prefix of the word, another word, a path: the app search as before
+    assert.deepEqual(L.parsePrefix("/def"), { mode: "apps", term: "/def" });
+    assert.deepEqual(L.parsePrefix("/defineX"), { mode: "apps", term: "/defineX" });
+    assert.deepEqual(L.parsePrefix("/usr/bin"), { mode: "apps", term: "/usr/bin" });
+    assert.ok(L.SLASH.every(s => s.word && s.mode && s.label && s.icon));
+});
+
+test("6.111: \"$\" runs a shell command unless a script provider already uses \"$\"", () => {
+    assert.deepEqual(L.parsePrefix("$ ls -la"), { mode: "run", term: "ls -la" });
+    const sp = [{ prefix: "$", mode: "script:$", label: "Notes", icon: "x" }];
+    assert.equal(L.parsePrefix("$ be", [], sp).mode, "script:$");
+    assert.ok(!L.builtinPrefixes().includes("$"));
+    assert.ok(L.builtinPrefixes().includes(">"));
+    assert.deepEqual(L.providerList([], [], sp).filter(p => p.prefix === "$").map(p => p.mode), ["script:$"]);
 });

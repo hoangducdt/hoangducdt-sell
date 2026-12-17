@@ -8,7 +8,7 @@
 
 > **QUY TẮC VẬN HÀNH & TIẾT KIỆM TOKEN (BẮT BUỘC CHO AI AGENT):**
 >
-> 1. **Trạng thái:** `[ ]` = chưa làm / đang làm (ở các mục 1–4). Xong và đã kiểm thử → đánh `[x]` và **chuyển dòng sang `docs/DONE.md`** (không đọc file đó khi làm việc mới); nhật ký trong `docs/X.Y-*.md`.
+> 1. **Trạng thái:** `[ ]` = chưa làm / đang làm (ở các mục 1–5). Xong và đã kiểm thử → đánh `[x]` và **chuyển dòng sang `docs/DONE.md`** (không đọc file đó khi làm việc mới); nhật ký trong `docs/X.Y-*.md`.
 > 2. **Nguyên tắc chỉ đọc tối thiểu (Strict Context Isolation):** Khi được yêu cầu làm mục `X.Y`, **CHỈ** đọc file spec được liên kết tại mục đó (`docs/X.Y-*.md`) và các file mã nguồn được liệt kê bên trong nó. **TUYỆT ĐỐI KHÔNG** đọc toàn bộ thư mục `docs/` hay các mục không liên quan. Cần tìm file khác: tra `docs/architecture.md` trước.
 > 3. **Quy tắc giới hạn kích thước & Chia nhỏ (Atomic Task Rule):**
 >    - Mỗi file trong `docs/` chỉ phục vụ **1 mục tiêu duy nhất**, độ dài tối đa **<= 120 dòng và <= 15KB** (hoặc phạm vi tác động **<= 3 file code/config**).
@@ -16,6 +16,7 @@
 > 4. **Cập nhật sau khi hoàn thành:** Ghi tiến độ/ghi chú kỹ thuật vào file `docs/X.Y-*.md` tương ứng (trạng thái `[x] Đã xong`), đánh `[x]` và chuyển dòng sang `docs/DONE.md`. Mẫu mục mới: `docs/_TEMPLATE.md`.
 > 5. **Nhãn `CRITICAL`/`HIGH`/`MEDIUM`/`LOW`** cạnh một mục = mức độ theo `docs/4.3-pre-release-audit.md`; làm từ cao xuống thấp.
 > 6. **Việc nhiều bước/nhiều phiên:** tệp mục có phần **"▶ LÀM TIẾP TỪ ĐÂY"** (đã xong, đang dở, tiến trình đang chạy, lệnh bước kế) — cập nhật mỗi lần commit và trước khi dừng. Không đánh lại số mục cũ; việc phát sinh ghi vào tệp của chính mục đó. Quy tắc chung đầy đủ: `AGENTS.md`.
+> 7. **Thứ tự mục:** "Tối ưu & Kiểm định trước Release" luôn là mục cuối cùng; mục mới chèn trước nó.
 
 ---
 
@@ -31,6 +32,10 @@
 
 - *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95` (kiểm thật 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` cần phần cứng / niri mới / SDDM, chưa kiểm), kiểm thật trên máy 2026-12-09/10)*
 
-## 4. Tối ưu & Kiểm định trước Release
+## 4. Tính năng
+
+- [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
+
+## 5. Tối ưu & Kiểm định trước Release
 
 - *(đã xong: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.md`)*

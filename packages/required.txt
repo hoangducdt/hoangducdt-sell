@@ -22,6 +22,7 @@ networkmanager
 iw                        # đếm thiết bị nối vào điểm phát Wi-Fi (lib/hotspot.js)
 bluez                     # dịch vụ Bluetooth
 bluez-utils
+bluez-obex                # gửi tệp qua Bluetooth (OBEX, 6.102.2)
 libsecret                 # khoá API (secret-tool)
 gnome-keyring             # nơi giữ khoá API (Secret Service)
 brightnessctl

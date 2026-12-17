@@ -12,6 +12,7 @@ import qs.components
 import "../../lib/orbit.js" as Orbit
 import "../../lib/audiodev.js" as AD
 import "../../lib/proc.js" as Proc
+import "../../lib/vpnextra.js" as V
 
 // Wi-Fi / Bluetooth / sound popup in an orbit layout:
 // the connected network/device is the core (hold to disconnect), others orbit around it.
@@ -26,10 +27,13 @@ DrawerWindow {
     open: ShellState.openPanel === "network"
     readonly property string mode: ShellState.networkMode
     readonly property bool wifi: mode === "wifi"
+    property bool showInfo: false      // 6.18
     readonly property bool audio: mode === "audio"
 
     // ── sound ──
-    readonly property var devNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.name !== "sell_eq_input")
+    // (outputs the user hid, audio.ignoredSinks — 6.45 — are left out; the default one always shows)
+    readonly property var devNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.name !== "sell_eq_input"
+        && (!n.isSink || Audio.prefs.ignored.indexOf(n.name) < 0 || n === Pipewire.defaultAudioSink))
     PwObjectTracker { objects: win.devNodes }
     readonly property string outName: Audio.outputName
     readonly property string inName: Pipewire.defaultAudioSource?.name ?? ""
@@ -71,6 +75,25 @@ DrawerWindow {
         profileProc.command = AD.setProfileArgv(selProfiles.card, name);
         profileProc.running = true;
     }
+    // 6.102.1: a Bluetooth card in A2DP: its codecs (SBC, AAC, LDAC, aptX… — what the device and PipeWire share)
+    property var codecs: ({ list: [], current: "" })
+    readonly property string codecCard: cardsWanted && AD.isBluez(selProfiles.card) && /^a2dp/.test(selProfiles.active) ? selProfiles.card : ""
+    onCodecCardChanged: readCodecs()
+    function readCodecs(): void {
+        codecs = { list: [], current: "" };
+        const a = AD.codecReadArgv(codecCard);
+        if (!a || codecProc.running) return;
+        codecProc.command = Proc.run(a);
+        codecProc.running = true;
+    }
+    function setCodec(name: string): void {
+        const a = AD.codecSetArgv(codecCard, name);
+        if (!a || codecSet.running || name === codecs.current) return;
+        codecSet.command = Proc.run(a);
+        codecSet.running = true;
+    }
+    Process { id: codecProc; stdout: StdioCollector { onStreamFinished: win.codecs = AD.parseCodecs(text) } }
+    Process { id: codecSet; onExited: win.readCodecs() }
     readonly property bool selIsApp: !!sel && Audio.appStreams.indexOf(sel) >= 0
     readonly property var selApp: selIsApp ? Audio.streamApp(sel) : null
     readonly property var devOrbit: devNodes.map(n => ({ key: n.name, node: n }))
@@ -208,6 +231,23 @@ DrawerWindow {
             Chip { visible: win.audio; text: I18n.tr("Bộ cân bằng âm") + (Equalizer.enabled ? " · " + Equalizer.preset : ""); icon: "equalizer"; selected: Equalizer.enabled; onClicked: { win.close(); ShellState.toggle("media", ""); } }
             IconButton { visible: win.audio; icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsPage = "Âm thanh"; ShellState.settingsOpen = true; } }
             IconButton {
+                // connection details (6.18): IP, gateway, DNS, BSSID, band… in place of the footer hint
+                visible: !win.audio && win.wifi && Network.connected
+                icon: "info"
+                toggled: win.showInfo
+                tooltip: I18n.tr("Chi tiết kết nối")
+                padding: 6
+                onClicked: { win.showInfo = !win.showInfo; if (win.showInfo) { Network.loadDetails(); VpnExtra.readDevDns(); } }
+            }
+            IconButton {
+                // share the Wi-Fi in use: QR code + its saved password (6.9)
+                visible: win.wifi && Network.kind === "wifi" && Network.known.indexOf(Network.ssid) >= 0
+                icon: "qr_code_2"
+                tooltip: I18n.tr("Chia sẻ Wi-Fi (mã QR, mật khẩu)")
+                padding: 6
+                onClicked: Network.shareWifi(Network.ssid)
+            }
+            IconButton {
                 visible: !win.audio
                 icon: win.scanning ? "stop_circle" : "radar"
                 tooltip: win.scanning ? I18n.tr("Dừng quét") : I18n.tr("Quét lại")
@@ -228,7 +268,7 @@ DrawerWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: header.bottom
-            anchors.bottom: footer.top
+            anchors.bottom: dnsRow.visible ? dnsRow.top : footer.top
             readonly property real cx: width / 2
             readonly property real cy: height / 2
             // two circular rings like the sound tab (planets of 48 px, room below for their names);
@@ -573,7 +613,7 @@ DrawerWindow {
         // lines, a long name elided (full name as a tooltip)
         Flow {
             id: profRow
-            visible: win.audio && win.selProfiles.list.length > 0
+            visible: win.audio && (win.selProfiles.list.length > 0 || win.codecs.list.length > 0)
             height: visible ? implicitHeight : 0
             anchors.left: parent.left
             anchors.right: parent.right
@@ -591,6 +631,18 @@ DrawerWindow {
                     icon: /headset|hfp|hsp/i.test(modelData.name) ? "headset_mic" : /a2dp/i.test(modelData.name) ? "headphones" : ""
                     selected: modelData.name === win.selProfiles.active
                     onClicked: win.setProfile(modelData.name)
+                }
+            }
+            Repeater {
+                model: win.codecs.list
+                Chip {
+                    required property var modelData
+                    text: modelData.label
+                    icon: "graphic_eq"
+                    tooltip: I18n.tr("Codec Bluetooth")
+                    selected: modelData.name === win.codecs.current
+                    enabled: !codecSet.running
+                    onClicked: win.setCodec(modelData.name)
                 }
             }
         }
@@ -635,6 +687,38 @@ DrawerWindow {
             StyledText { text: Math.round((win.sel?.audio?.volume ?? 0) * 100) + "%"; size: "small"; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight }
         }
 
+        // 6.101: quick DNS for the connection in use, with the connection details (lib/vpnextra.js DNS_PRESETS)
+        Flow {
+            id: dnsRow
+            visible: win.showInfo && win.wifi && Network.connected && VpnExtra.dnsDev !== ""
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: footer.top
+            anchors.leftMargin: Theme.padding.large * 2
+            anchors.rightMargin: Theme.padding.large * 2
+            anchors.bottomMargin: Theme.spacing.small
+            spacing: Theme.spacing.small
+            MaterialIcon { icon: "dns"; color: Theme.colors.m3primary; height: 34; verticalAlignment: Text.AlignVCenter }
+            Repeater {
+                model: V.DNS_PRESETS.concat(VpnExtra.dnsCustom ? [Object.assign({ servers: VpnExtra.dnsCustom }, V.DNS_CUSTOM)] : [])
+                Chip {
+                    required property var modelData
+                    text: I18n.tr(modelData.label)
+                    tooltip: modelData.servers || I18n.tr("Máy chủ DNS mạng cấp")
+                    selected: VpnExtra.dnsChoice === modelData.id
+                    enabled: !VpnExtra.dnsBusy
+                    onClicked: { const e = VpnExtra.switchDns(modelData.id); if (e) VpnExtra.dnsError = e; }
+                }
+            }
+            StyledText {
+                visible: VpnExtra.dnsChoice === "other" || VpnExtra.dnsError !== ""
+                height: 34; verticalAlignment: Text.AlignVCenter
+                size: "small"
+                color: VpnExtra.dnsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
+                text: VpnExtra.dnsError || VpnExtra.dnsNow
+            }
+        }
+
         // Footer
         StyledText {
             id: footer
@@ -644,7 +728,8 @@ DrawerWindow {
             anchors.margins: Theme.padding.large
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: win.audio ? I18n.tr("Bấm thiết bị/ứng dụng để chỉnh âm lượng · giữ thiết bị để dùng làm mặc định · bấm vòng giữa để tắt tiếng")
+            text: win.showInfo && win.wifi && Network.connected ? Network.detailLines.map(l => l[0] + ": " + l[1]).join("\n")
+                : win.audio ? I18n.tr("Bấm thiết bị/ứng dụng để chỉnh âm lượng · giữ thiết bị để dùng làm mặc định · bấm vòng giữa để tắt tiếng")
                 : win.wifi && Network.lastError ? Network.lastError : (win.canDisconnect ? I18n.tr("Bấm mạng/thiết bị đang nối để đưa vào giữa · giữ vòng giữa để ngắt · bấm thẻ khác để kết nối") : I18n.tr("Bấm một thẻ để kết nối"))
             color: win.wifi && Network.lastError ? Theme.colors.m3error : Theme.colors.m3outline
             size: "small"

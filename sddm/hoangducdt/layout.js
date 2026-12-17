@@ -11,7 +11,7 @@ var DESK = ["clock", "calendar", "text", "usage", "weather", "media", "lyrics", 
 // default box (px on a 1920×1080 screen)
 var DESK_SIZE = { clock: [420, 200], calendar: [300, 300], text: [360, 90], usage: [420, 160], weather: [360, 130],
                   media: [440, 170], lyrics: [520, 220], visualiser: [900, 220], user: [340, 110], image: [300, 300] };
-var TYPES = ["date", "card", "buttons"].concat(DESK);
+var TYPES = ["date", "card", "buttons", "notifs"].concat(DESK);
 // what the login screen (SDDM) can draw; the rest only shows on the lock screen
 var SDDM_TYPES = ["date", "card", "buttons", "clock", "calendar", "text"];
 function lockOnly(type) { return SDDM_TYPES.indexOf(type) < 0; }
@@ -43,7 +43,13 @@ var SCHEMA = {
     buttons: { label: "Nút nguồn", icon: "power_settings_new", fields: [
         { key: "layout", label: "Xếp", kind: "choice", def: "row", choices: [_c("row", "Hàng ngang"), _c("column", "Cột dọc")] },
         { key: "labels", label: "Hiện nhãn", kind: "toggle", def: false },
-        { key: "size", label: "Cỡ nút", kind: "slider", def: 44, from: 32, to: 72, step: 2 }] }
+        { key: "size", label: "Cỡ nút", kind: "slider", def: 44, from: 32, to: 72, step: 2 }] },
+    // 6.107: notifications since the lock (lock screen only; lib/locknotifs.js)
+    notifs: { label: "Thông báo", icon: "notifications", fields: [
+        { key: "content", label: "Nội dung", kind: "choice", def: "app", choices: [_c("show", "Hiện nội dung"), _c("app", "Chỉ tên app"), _c("count", "Chỉ số lượng")] },
+        { key: "max", label: "Số dòng tối đa", kind: "slider", def: 4, from: 1, to: 8, step: 1 },
+        { key: "width", label: "Độ rộng", kind: "slider", def: 380, from: 280, to: 560, step: 10 },
+        { key: "actions", label: "Nút hành động của thông báo", kind: "toggle", def: false }] }
 };
 // desktop widget labels (the editor shows the desktop schema for their options)
 var DESK_LABEL = { clock: "Đồng hồ", calendar: "Lịch", text: "Chữ", usage: "Tài nguyên", weather: "Thời tiết", media: "Nhạc",

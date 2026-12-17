@@ -1,15 +1,38 @@
 #!/usr/bin/env bash
 # Safely rewrite an app config edited from Settings.
-#   app-cfg-write.sh <kind> [--expect <md5>|none]  < new-content
-#     kind: claude | claudemd | starship | fish | kitty | gtk3 | gtk4
+#   app-cfg-write.sh <kind> [--expect <md5>|none] [--path <file>]  < new-content
+#     kind: claude | claudemd | starship | fish | kitty | gtk3 | gtk4 | vscode | vscodium | code-oss
+#           | firefox-chrome | firefox-userjs (6.15.1: --path = <profile>/chrome/userChrome.css or
+#             <profile>/user.js, the profile inside ~/.mozilla/firefox, ~/.config/mozilla/firefox,
+#             ~/.zen or ~/.config/zen — anything else is refused)
 #     --expect: write only if the file still is what the writer read (md5 of it, "none" = missing);
 #     otherwise exit 3 and nothing written — the writer reads again (two writers never lose an edit).
 # Only these files; symlinks are kept (the target is written in place). The new content is
 # checked BEFORE it replaces the file (exit 2 + message when invalid); backup in
 # ~/.local/state/hoangducdt/cfg-backups.
 set -euo pipefail
-kind="$1"; expect=""
-[ "${2:-}" = --expect ] && expect="${3:-}"
+kind="$1"; expect=""; path=""
+shift
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --expect) expect="${2:-}"; shift 2 ;;
+    --path)   path="${2:-}"; shift 2 ;;
+    *) echo "tham số lạ: $1" >&2; exit 1 ;;
+  esac
+done
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+# 6.15.1: a browser profile file — only inside a profile root, only these two names, no ".." anywhere
+browser_file() {
+  local want="$1" p
+  case "$path" in *"/../"*|*"/./"*|"") echo "đường dẫn không hợp lệ" >&2; exit 1 ;; esac
+  p="$(realpath -m -s -- "$path")"   # (-s: the path as written — a userChrome.css symlinked into dotfiles is fine)
+  case "$p" in
+    "$HOME/.mozilla/firefox/"*|"$cfg/mozilla/firefox/"*|"$HOME/.zen/"*|"$cfg/zen/"*) ;;
+    *) echo "không phải thư mục hồ sơ Firefox/Zen" >&2; exit 1 ;;
+  esac
+  case "$p" in */"$want") ;; *) echo "chỉ ghi $want" >&2; exit 1 ;; esac
+  file="$p"
+}
 case "$kind" in
   claude)   file="$HOME/.claude/settings.json" ;;
   claudemd) file="$HOME/.claude/CLAUDE.md" ;;
@@ -18,6 +41,11 @@ case "$kind" in
   kitty)    file="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/kitty.conf" ;;
   gtk3)     file="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css" ;;
   gtk4)     file="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0/gtk.css" ;;
+  vscode)   file="$cfg/Code/User/settings.json" ;;
+  vscodium) file="$cfg/VSCodium/User/settings.json" ;;
+  code-oss) file="$cfg/Code - OSS/User/settings.json" ;;
+  firefox-chrome) browser_file "chrome/userChrome.css" ;;
+  firefox-userjs) browser_file "user.js" ;;
   *) echo "kind không hợp lệ" >&2; exit 1 ;;
 esac
 work="$(mktemp -d)"; tmp=""

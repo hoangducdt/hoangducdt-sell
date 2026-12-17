@@ -5,9 +5,13 @@ import qs.theme
 import qs.services
 import qs.components
 import ".."
+import "../../../lib/lock.js" as LK
+import "../../../lib/osd.js" as O
 
 ColumnLayout {
+    id: page
     spacing: Theme.spacing.small
+    readonly property var breakSteps: [0, 20, 30, 45, 60, 90].map(m => ({ value: m, label: m ? m + I18n.tr(" phút") : I18n.tr("Tắt") }))   // 6.21
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
@@ -19,6 +23,35 @@ ColumnLayout {
             SettingRow {
                 icon: "do_not_disturb_on"; title: I18n.tr("Không làm phiền"); description: I18n.tr("Vẫn lưu lịch sử, chỉ ẩn popup (trừ thông báo khẩn)")
                 StyledSwitch { checked: Notifs.dnd; onToggled: Notifs.toggleDnd() }
+            }
+            // 6.21 break reminders (services/Breaks.qml)
+            SettingRow {
+                icon: "visibility"; title: I18n.tr("Nhắc nghỉ mắt (20-20-20)"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")
+                Segmented { options: page.breakSteps; value: Config.get("breaks.eyes", 0); onPicked: v => Config.set("breaks.eyes", v) }
+            }
+            SettingRow {
+                icon: "directions_walk"; title: I18n.tr("Nhắc đứng dậy vận động"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")
+                Segmented { options: page.breakSteps; value: Config.get("breaks.stand", 0); onPicked: v => Config.set("breaks.stand", v) }
+            }
+            SettingRow {
+                icon: "water_drop"; title: I18n.tr("Nhắc uống nước"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")
+                Segmented { options: page.breakSteps; value: Config.get("breaks.water", 0); onPicked: v => Config.set("breaks.water", v) }
+            }
+            // 6.21.1: a full-screen cover with a countdown instead of the notification (modules/breaks)
+            SettingRow {
+                enabled: Breaks.on; opacity: enabled ? 1 : 0.4
+                icon: "timer"; title: I18n.tr("Phủ màn hình khi đến giờ nghỉ")
+                description: I18n.tr("Làm tối mọi màn hình kèm đếm ngược (mắt 20 giây, vận động 1 phút, nước 15 giây); Esc hoặc Bỏ qua để đóng. Đang toàn màn hình (game, phim) thì chỉ thông báo")
+                CfgSwitch { key: "breaks.overlay"; def: false }
+                IconButton { icon: "play_arrow"; padding: 4; tooltip: I18n.tr("Thử ngay"); onClicked: Breaks.start(["eyes"]) }
+            }
+            SettingRow {
+                icon: "notification_important"; title: I18n.tr("Báo khi cửa sổ khuất cần chú ý"); description: I18n.tr("Tải xong, build xong, terminal kêu chuông… — bấm Mở để tới cửa sổ đó")
+                CfgSwitch { key: "notifications.urgentWindows"; def: true }
+            }
+            SettingRow {
+                icon: "image"; title: I18n.tr("Ảnh lớn trong thông báo"); description: I18n.tr("Bìa nhạc, ảnh chụp màn hình… hiện lớn dưới nội dung; ảnh nhỏ (avatar) vẫn làm icon")
+                CfgSwitch { key: "notifications.largeImages"; def: true }
             }
             SettingRow {
                 icon: "screen_record"; title: I18n.tr("Tự Không làm phiền khi quay / chia sẻ màn hình"); description: I18n.tr("Thông báo không lọt vào video hay màn hình đang chia sẻ (vẫn lưu lịch sử)")
@@ -139,6 +172,22 @@ ColumnLayout {
             SettingRow {
                 icon: "mic_off"; title: I18n.tr("Tắt / bật micro")
                 CfgSwitch { key: "osd.mic"; def: true }
+            }
+            // 6.50: toggles (lib/osd.js toggleInfo)
+            Repeater {
+                model: [{ k: "touchpad", icon: "touchpad_mouse", t: I18n.tr("Bật / tắt touchpad") }, { k: "power", icon: "speed", t: I18n.tr("Đổi chế độ nguồn") },
+                        { k: "dnd", icon: "do_not_disturb_on", t: I18n.tr("Không làm phiền") }, { k: "caffeine", icon: "coffee", t: I18n.tr("Giữ màn hình sáng") },
+                        { k: "airplane", icon: "airplanemode_active", t: I18n.tr("Chế độ máy bay") }, { k: "workspace", icon: "view_carousel", t: I18n.tr("Chuyển workspace") }]
+                SettingRow {
+                    id: tgRow
+                    required property var modelData
+                    icon: modelData.icon; title: modelData.t
+                    StyledSwitch {
+                        readonly property var cur: O.toggles(Config.get("osd.toggles", ({})))
+                        checked: cur[tgRow.modelData.k]
+                        onToggled: { const c = Object.assign({}, cur); c[tgRow.modelData.k] = checked; Config.set("osd.toggles", c); }
+                    }
+                }
             }
         }
         ColumnLayout {
@@ -287,6 +336,16 @@ ColumnLayout {
                 icon: "lock_clock"; title: I18n.tr("Khoá màn hình khi rảnh"); description: I18n.tr("0 = không tự khoá")
                 CfgSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); key: "idle.lockMinutes"; def: 0 }
             }
+            // 6.128: the grace after a lock that came by itself (lib/lock.js)
+            SettingRow {
+                icon: "hourglass_bottom"; title: I18n.tr("Khoảng ân hạn sau khi tự khoá")
+                description: I18n.tr("Trong vài giây đầu sau khi màn hình tự khoá vì rảnh, nhấn phím, bấm hay di chuột là mở, không cần mật khẩu. Khoá bằng tay, trước khi ngủ hay sau khi thức dậy luôn cần mật khẩu")
+                ChipPicker {
+                    value: Config.get("idle.lockGrace", 0)
+                    options: LK.GRACE_CHOICES.map(n => ({ value: n, label: n === 0 ? I18n.tr("Tắt") : n + " s" }))
+                    onPicked: v => Config.set("idle.lockGrace", v)
+                }
+            }
             // own timings on battery (5.79): a laptop only
             SettingRow {
                 visible: Battery.present
@@ -326,6 +385,12 @@ ColumnLayout {
             SettingRow {
                 icon: "play_circle"; title: I18n.tr("Không tắt màn hình khi phát media")
                 CfgSwitch { key: "idle.inhibitWhenMedia"; def: true }
+            }
+            // 6.2: keep the screen on while a window of one of these apps is open (lib/caffeine.js)
+            SettingRow {
+                icon: "coffee"; title: I18n.tr("Giữ màn hình sáng khi mở app")
+                description: I18n.tr("App id của niri, cách nhau bằng dấu phẩy; * thay cho chuỗi bất kỳ (vd. mpv, *totem)")
+                TextBox { boxWidth: 260; text: Config.get("idle.caffeineApps", []).join(", "); onCommitted: t => Config.set("idle.caffeineApps", t.split(",").map(x => x.trim()).filter(x => x)) }
             }
             SettingRow {
                 icon: "power"; title: I18n.tr("Tự động tắt màn hình / ngủ")

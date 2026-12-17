@@ -11,6 +11,7 @@ StyledRect {
     property string icon
     property string label
     property string sublabel: ""
+    property bool avail: true         // 6.52: false = this tile is left out (its service is missing here)
     property bool checked: false
     property bool hasDetails: false
     property string detailsIcon: "chevron_right"   // the side button: details by default, or another action

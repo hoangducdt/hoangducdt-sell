@@ -59,7 +59,7 @@ test("every type declares an option schema whose defaults match options", () => 
         const d = W.TYPES[t];
         assert.ok(Array.isArray(d.schema), t + " has schema");
         for (const s of d.schema) {
-            assert.ok(["toggle", "choice", "multi", "text", "slider", "rows"].includes(s.kind), t + "." + s.key);
+            assert.ok(["toggle", "choice", "multi", "text", "lines", "slider", "rows"].includes(s.kind), t + "." + s.key);
             assert.ok(s.key in d.options, t + "." + s.key + " has default");
             if (s.kind === "choice" || s.kind === "multi" || s.kind === "rows") assert.ok(Array.isArray(s.choices) || s.source, t + "." + s.key + " choices");
         }
@@ -171,4 +171,45 @@ test("rowGrows: rings and the network graph share the spare height; bars / numbe
     assert.equal(W.rowGrows(["net"], { layout: "bars" }), true);
     assert.equal(W.rowGrows(["cpu", "gpu"], { layout: "text" }), false);
     assert.equal(W.rowGrows([], {}), false);
+});
+
+// 6.73.1: label · sticker · button
+test("6.73.1: label, sticker and button types; the button runs its command through sh", () => {
+    for (const t of ["label", "sticker", "button"]) assert.ok(W.TYPES[t], t);
+    assert.equal(W.TYPES.button.interactive, true);
+    assert.ok(!W.TYPES.label.interactive && !W.TYPES.sticker.interactive);
+    assert.equal(W.TYPES.label.category, "deco");
+    assert.deepEqual(W.buttonArgv("  "), null);
+    assert.deepEqual(W.buttonArgv(null), null);
+    assert.deepEqual(W.buttonArgv(" kitty -e btop "), ["sh", "-c", "kitty -e btop"]);
+    // every new type has a view in WidgetBody (a type without one draws nothing)
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/widgets/WidgetBody.qml"), "utf8");
+    for (const t of Object.keys(W.TYPES)) assert.match(src, new RegExp("\\b" + t + ": \\w+C\\b"), t + " has a view");
+});
+
+// 6.117.1: gauge and table looks
+test("lookOf: an unknown look falls back to the widget's layout; gauge and table are known", () => {
+    assert.equal(W.lookOf({ layout: "bars", looks: { cpu: "gauge" } }, "cpu"), "gauge");
+    assert.equal(W.lookOf({ layout: "bars", looks: { cpu: "table" } }, "cpu"), "table");
+    assert.equal(W.lookOf({ layout: "bars", looks: { cpu: "dial9" } }, "cpu"), "bars");
+    assert.equal(W.lookOf({ layout: "weird" }, "cpu"), "rings");
+    assert.ok(W.LOOKS.includes("gauge") && W.LOOKS.includes("table"));
+});
+test("rowGrows: a gauge grows like a ring; a table line keeps its height", () => {
+    assert.equal(W.rowGrows(["cpu"], { looks: { cpu: "gauge" }, layout: "bars" }), true);
+    assert.equal(W.rowGrows(["cpu", "ram"], { layout: "table" }), false);
+});
+test("gaugeAngle: 0 at the arc's start, 1 at its end, clamped", () => {
+    assert.equal(W.gaugeAngle(0), W.GAUGE.start);
+    assert.equal(W.gaugeAngle(1), W.GAUGE.start + W.GAUGE.sweep);
+    assert.equal(W.gaugeAngle(0.5), W.GAUGE.start + W.GAUGE.sweep / 2);
+    assert.equal(W.gaugeAngle(-3), W.GAUGE.start);
+    assert.equal(W.gaugeAngle(7), W.GAUGE.start + W.GAUGE.sweep);
+    assert.equal(W.gaugeAngle(NaN), W.GAUGE.start);
+});
+
+// 6.117.2: the graph look
+test("graph look: known, and it grows with the box like a ring", () => {
+    assert.equal(W.lookOf({ layout: "bars", looks: { ram: "graph" } }, "ram"), "graph");
+    assert.equal(W.rowGrows(["ram"], { looks: { ram: "graph" }, layout: "text" }), true);
 });

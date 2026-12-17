@@ -14,8 +14,18 @@ Flow {
     property var value
     signal picked(var value)
 
+    // all chips on one line: a Flow's own implicitWidth depends on the width it got, so a row that
+    // first laid it out narrow (a tab not yet shown) kept it one chip wide, chips stacked down and
+    // past the edge (6.137). This width does not change with the layout: SettingRow puts the chips
+    // under the text when it is too wide, and the Flow wraps them there.
+    readonly property real naturalWidth: {
+        let w = 0, n = 0;
+        for (const c of root.children) if (c.implicitWidth > 0) { w += c.implicitWidth; n++; }
+        return w + Math.max(0, n - 1) * root.spacing;
+    }
+
     Layout.fillWidth: true
-    Layout.preferredWidth: 1
+    Layout.preferredWidth: naturalWidth
     spacing: Theme.spacing.small
 
     Repeater {

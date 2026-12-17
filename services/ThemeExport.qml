@@ -84,6 +84,8 @@ Singleton {
             // the apps' own configs pick the colours up (only what's missing is added)
             if (Config.get("appearance.export.kitty", true)) kittyWire.apply();
             if (Config.get("appearance.export.gtk", true)) { gtk3Wire.apply(); gtk4Wire.apply(); }
+            // 6.15.1: VS Code, Firefox / Zen (off by default; also run when off: to take the colours out)
+            BrowserColors.apply();
             // starship: a coloured copy of the user's starship.toml in the cache (the user's file is never
             // rewritten); config.fish is told once to use it when it exists
             if (Config.get("appearance.export.starship", true)) { fishWire.apply(); starshipSrc.reload(); }

@@ -64,3 +64,26 @@ test("audiodev: profile switch is argv (card and profile as arguments)", () => {
     assert.deepEqual(D.setProfileArgv("bluez_card.AA_BB", "headset-head-unit"), ["pactl", "set-card-profile", "bluez_card.AA_BB", "headset-head-unit"]);
     assert.deepEqual(D.CARDS_ARGV, ["pactl", "-f", "json", "list", "cards"]);
 });
+
+// 6.102.1: the A2DP codec of a Bluetooth card (pipewire-pulse messages on /card/<card>/bluez)
+const AD = require("../lib/audiodev.js");
+test("codecArgv: list + current in one call, switch with the codec as a JSON string; only bluez cards", () => {
+    const r = AD.codecReadArgv("bluez_card.AA_BB_CC_DD_EE_FF");
+    assert.deepEqual(r.slice(0, 2), ["sh", "-c"]);
+    assert.deepEqual(r.slice(3), ["sh", "/card/bluez_card.AA_BB_CC_DD_EE_FF/bluez"]);
+    assert.deepEqual(AD.codecSetArgv("bluez_card.AA_BB_CC_DD_EE_FF", "ldac"),
+        ["pactl", "send-message", "/card/bluez_card.AA_BB_CC_DD_EE_FF/bluez", "switch-codec", '"ldac"']);
+    assert.equal(AD.codecReadArgv("alsa_card.pci-0000_08_00.1"), null);
+    assert.equal(AD.codecReadArgv("bluez_card.x;rm -rf"), null);
+    assert.equal(AD.codecSetArgv("bluez_card.AA", ""), null);
+    assert.equal(AD.isBluez("bluez_card.AA_BB"), true);
+    assert.equal(AD.isBluez("alsa_card.x"), false);
+});
+
+test("parseCodecs: the list (first line) and the codec in use (second line)", () => {
+    const t = '[{"name":"sbc","description":"SBC"},{"name":"aac","description":"AAC"},{"name":"ldac","description":"LDAC"}]\n"aac"\n';
+    assert.deepEqual(AD.parseCodecs(t), { list: [{ name: "sbc", label: "SBC" }, { name: "aac", label: "AAC" }, { name: "ldac", label: "LDAC" }], current: "aac" });
+    assert.deepEqual(AD.parseCodecs('[{"name":"1","description":"SBC"}]\n1\n'), { list: [], current: "1" });   // one codec: nothing to choose
+    assert.deepEqual(AD.parseCodecs('junk\nnull'), { list: [], current: "" });
+    assert.deepEqual(AD.parseCodecs(""), { list: [], current: "" });
+});

@@ -15,6 +15,9 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 rt="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR}"
 rt="${rt%/hoangducdt-nested*}"   # (run from a shell that already ran `eval "$(… --env)"` — audit 5 R3#15)
+# (and its systemctl --user too: with the nested runtime dir / bus it never reached the user manager, so
+# `--stop` from such a shell left the nested niri running without its socket — 2026-12-17)
+if [ "$rt" != "$XDG_RUNTIME_DIR" ]; then export XDG_RUNTIME_DIR="$rt"; unset DBUS_SESSION_BUS_ADDRESS; fi
 D="${SELL_NESTED_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt-nested}"
 # another SELL_NESTED_DIR: its own runtime dir and scope too — with the same ones, `--stop` of one nested
 # niri stopped another's (two sessions at once — audit 6 R1#M3); the default keeps its names
@@ -26,13 +29,15 @@ if [ "${1:-}" = --env ]; then
   # NIRI_SOCKET too: left as it was, `niri msg` reached the real session's niri
   sock=""; for f in "$R"/niri.*.sock; do if [ -e "$f" ]; then sock="$f"; break; fi; done
   printf 'export SELL_REPO=%q SELL_NESTED=%q SELL_NESTED_UNIT=%q XDG_RUNTIME_DIR=%q WAYLAND_DISPLAY=%q NIRI_SOCKET=%q\n' "$repo" "$D" "$UNIT" "$R" "$(cat "$D/display" 2>/dev/null)" "${sock:-$R/niri-not-running}"
+  # its own session bus too: left as it was, notify-send / gdbus reached the real session (2026-12-16)
+  printf 'export DBUS_SESSION_BUS_ADDRESS=%q\n' "$(cat "$D/bus" 2>/dev/null || echo "unix:path=$R/nested-bus-not-running")"
   exit 0
 fi
 if [ "${1:-}" = --stop ]; then
   systemctl --user stop "$UNIT" 2>/dev/null || true
   # (its runtime dir — sockets, logs — and the display file a next start waits for: audit 5 R5#5, R1#7)
   # (the FUSE mounts its gvfs / document portal made there stay mounted once their daemons are gone)
-  rm -f -- "$D/display"
+  rm -f -- "$D/display" "$D/bus"
   for m in "$R/gvfs" "$R/doc"; do mountpoint -q "$m" 2>/dev/null && { fusermount3 -uz "$m" 2>/dev/null || fusermount -uz "$m" 2>/dev/null || true; }; done
   rm -rf -- "$R" 2>/dev/null || true
   exit 0
@@ -46,7 +51,7 @@ if [ -z "${SELL_NESTED_SCOPED:-}" ]; then
   SELL_NESTED_SCOPED=1 exec systemd-run --user --scope --quiet --collect --unit="$UNIT" "$0" "$@"
 fi
 
-rm -f -- "$D/display"   # (written again once this niri is up: a waiting caller sees the new one)
+rm -f -- "$D/display" "$D/bus"   # (written again once this niri is up: a waiting caller sees the new one)
 if [ "${1:-}" = --fresh ] || [ ! -d "$D/config" ]; then
   rm -rf -- "${D:?}/config" "${D:?}/state" "${D:?}/cache"
   mkdir -p "$D/config/hoangducdt" "$D/state" "$D/cache/hoangducdt"
@@ -58,6 +63,10 @@ if [ "${1:-}" = --fresh ] || [ ! -d "$D/config" ]; then
   rm -f -- "$D/state/hoangducdt/ai.json"          # (lịch sử AI không cần cho thử giao diện)
   ca="${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt"
   for x in thumbs previews scheme-previews cursors wallcolors.json; do [ -e "$ca/$x" ] && cp -RL -- "$ca/$x" "$D/cache/hoangducdt/"; done
+  # thư mục người dùng + bookmark GTK (6.49: thư mục trong launcher) — bản sao, không liên kết
+  cf="${XDG_CONFIG_HOME:-$HOME/.config}"
+  [ -f "$cf/user-dirs.dirs" ] && cp -L -- "$cf/user-dirs.dirs" "$D/config/"
+  [ -f "$cf/gtk-3.0/bookmarks" ] && mkdir -p "$D/config/gtk-3.0" && cp -L -- "$cf/gtk-3.0/bookmarks" "$D/config/gtk-3.0/"
 fi
 
 mkdir -p "$R" "$D/bin"; chmod 700 "$R"
@@ -92,8 +101,14 @@ chmod +x "$D/bin/systemd-inhibit" "$D/bin/gdbus"
 cat > "$D/start.sh" <<SH
 #!/bin/sh
 echo "\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" > '$D/display'
+echo "\$DBUS_SESSION_BUS_ADDRESS" > '$D/bus'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
 ${SELL_NESTED_SYSTEM_BUS:+export DBUS_SYSTEM_BUS_ADDRESS='$SELL_NESTED_SYSTEM_BUS'}
+# a keyring of its own, unlocked (the shell's secret-tool: AI keys, the clipboard key): else D-Bus
+# activation starts gnome-keyring on the REAL ~/.local/share/keyrings — locked, an unlock prompt
+if command -v gnome-keyring-daemon >/dev/null 2>&1; then
+  mkdir -p '$D/data' && printf 'nested' | XDG_DATA_HOME='$D/data' gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1
+fi
 # SELL_NESTED_LOG_RULES (dev/frame-log.sh nested): Qt logging rules for this shell only
 [ -n "\${SELL_NESTED_LOG_RULES:-}" ] && exec qs -p '$repo/shell.qml' --log-rules "\$SELL_NESTED_LOG_RULES"
 exec qs -p '$repo/shell.qml'

@@ -19,6 +19,7 @@ Singleton {
     property string message: ""    // last result, shown in Settings
     // a preset waiting for the user's yes / no on its commands: { name, preset, commands: [{ label, command, click }] }
     property var pending: null
+    property string last: ""       // file name of the preset applied last (6.46: the bar's look chip)
 
     function refresh(): void { lister.rerun(); }
     // A file name not used by another preset (different names can fold to the same file);
@@ -54,15 +55,23 @@ Singleton {
         const next = P.applyPreset(Config.user, q.preset, Object.keys(D.DEFAULTS), { commands: withCommands, home: Paths.home });
         if (!next) return;
         Config.replaceUser(next);
+        last = q.file;
         message = I18n.tr("Đã áp dụng preset “") + q.name + "”" + (withCommands ? "" : I18n.tr(" (không kèm lệnh)"));
     }
     function cancel(): void { pending = null; message = ""; }
     function apply(file: string): void { reader.target = file; reader.mode = "apply"; reader.running = true; }
     function importFile(path: string): void { reader.target = path.replace(/^~(?=\/)/, Paths.home); reader.mode = "import"; reader.running = true; }
+    // 6.76: the file is moved aside (state dir), not deleted, so Undo can bring it back
     function remove(file: string): void {
-        writer.command = ["rm", "-f", "--", file];
+        const kept = Paths.stateDir + "/undo/" + Date.now() + "-" + file.split("/").pop();
+        writer.command = ["sh", "-c", 'mkdir -p -- "${2%/*}" && mv -f -- "$1" "$2"', "sh", file, kept];
         writer.after = I18n.tr("Đã xoá preset");
         writer.running = true;
+        Undo.push(I18n.tr("Đã xoá preset %1").arg(file.split("/").pop().replace(/\.json$/, "")), () => {
+            writer.command = ["mv", "-n", "--", kept, file];
+            writer.after = I18n.tr("Đã khôi phục preset");
+            writer.running = true;
+        });
     }
     // Copies a preset next to the user's files (~/sell-preset-<name>.json) for sharing.
     function exportFile(file: string): void {
@@ -116,10 +125,11 @@ Singleton {
                     writer.running = true;
                 } else if (cmds.length) {
                     // never run a command the user hasn't seen: ask first (Settings shows them)
-                    root.pending = { name: P.shown(name, A.commandPreview), preset: p, commands: cmds };
+                    root.pending = { name: P.shown(name, A.commandPreview), preset: p, commands: cmds, file: reader.target.split("/").pop() };
                     root.message = "";
                 } else {
                     Config.replaceUser(P.applyPreset(Config.user, p, Object.keys(D.DEFAULTS), { commands: true, home: Paths.home }));
+                    root.last = reader.target.split("/").pop();
                     root.message = I18n.tr("Đã áp dụng preset “") + name + "”";
                 }
             }

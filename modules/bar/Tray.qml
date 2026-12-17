@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.SystemTray
+import qs.config
 import qs.theme
 import qs.components
 import qs.services
@@ -11,7 +12,12 @@ import "../../lib/traytip.js" as TT
 GridLayout {
     id: root
 
-    readonly property bool shown: SystemTray.items.values.length > 0
+    // 6.19: the user's order first; hidden ones behind a "…" button; passive icons only when asked (lib/traytip.js arrange)
+    readonly property var all: SystemTray.items.values
+    readonly property var arranged: TT.arrange(all.map(it => ({ id: it.id, passive: it.status === Status.Passive })), Config.get("bar.tray", ({})))
+    property bool expanded: false
+    readonly property var items: arranged.shown.concat(expanded ? arranged.hidden : []).map(i => all[i])
+    readonly property bool shown: items.length > 0 || arranged.hidden.length > 0
     visible: shown
     flow: Theme.barVerticalFor(root.screenName) ? GridLayout.TopToBottom : GridLayout.LeftToRight
     rows: Theme.barVerticalFor(root.screenName) ? -1 : 1
@@ -46,7 +52,7 @@ GridLayout {
 
     Repeater {
         id: trayRepeater
-        model: SystemTray.items
+        model: root.items
 
         Item {
             id: trayItem
@@ -55,10 +61,21 @@ GridLayout {
             implicitWidth: root.barS.iconSize + 2
             implicitHeight: implicitWidth
 
+            // 6.19.1: the user's icon for this app (bar.tray.icons), else the app's own
+            readonly property var custom: TT.customIcon(Config.get("bar.tray.icons", ({})), modelData.id)
             IconImage {
+                visible: trayItem.custom?.kind !== "symbol"
                 anchors.centerIn: parent
                 implicitSize: trayItem.implicitWidth   // a size from the start (4.26)
-                source: Icons.source(TT.iconSource(trayItem.modelData.icon))   // ("icon?path=…" → the file)
+                source: trayItem.custom?.kind === "file" ? trayItem.custom.url
+                      : Icons.source(TT.iconSource(trayItem.modelData.icon))   // ("icon?path=…" → the file)
+            }
+            MaterialIcon {
+                visible: trayItem.custom?.kind === "symbol"
+                anchors.centerIn: parent
+                icon: trayItem.custom?.name ?? ""
+                font.pixelSize: trayItem.implicitWidth - 2
+                color: Theme.colors.m3onSurface
             }
 
             MouseArea {
@@ -94,5 +111,13 @@ GridLayout {
                 onWheel: w => trayItem.modelData.scroll(w.angleDelta.y / 120, false)
             }
         }
+    }
+
+    IconButton {
+        visible: root.arranged.hidden.length > 0
+        icon: root.expanded ? (Theme.barVerticalFor(root.screenName) ? "unfold_less" : "chevron_right") : "more_horiz"
+        padding: 2
+        tooltip: root.expanded ? I18n.tr("Thu gọn") : I18n.tr("Icon khay đã ẩn (%1)").arg(root.arranged.hidden.length)
+        onClicked: root.expanded = !root.expanded
     }
 }

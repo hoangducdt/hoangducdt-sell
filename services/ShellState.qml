@@ -1,8 +1,10 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.config
 import "../lib/features.js" as Features
+import "../lib/lock.js" as LK
 
 // Which panel is open (one at a time) and on which screen.
 Singleton {
@@ -10,7 +12,10 @@ Singleton {
 
     property string openPanel: ""
     property double wokeAt: 0          // last resume from suspend (clocks / calendars catch up)
-    onOpenPanelChanged: if (openPanel === "") openedByHover = false
+    onOpenPanelChanged: {
+        if (openPanel === "") openedByHover = false;
+        if (openPanel !== "desktopmenu") dockHold = "";
+    }
 
     // Hover-to-open (bar.hoverOpen): resting on a bar module opens its panel; it closes again
     // once the pointer has left both the module and the panel. A click on the module keeps it.
@@ -39,7 +44,39 @@ Singleton {
     property string launcherPrefix: ""
     property bool settingsOpen: false
     property bool locked: false        // the lock screen (modules/lock) is up
-    function lock(): void { close(); locked = true; }
+    property real lockedAt: 0          // 6.107: when it came up (the lock's notifications widget shows what came after)
+    // 6.89 (lockScreen.screenshot): every screen is shot first (lib/lock.js shotArgv), then it locks —
+    // at the latest after 1.5 s (a grim that hangs never keeps the screen unlocked); the lock screen
+    // shows the shot of its screen blurred (modules/lock/LockSurface.qml). Removed after unlocking.
+    // 6.128: why the screen locked — "idle" (by itself: may have a grace, lib/lock.js graceUntil) or ""
+    property string lockReason: ""
+    function lock(): void { if (!locked) lockReason = ""; _lock(); }
+    function lockIdle(): void { if (!locked) lockReason = "idle"; _lock(); }
+    function _lock(): void {
+        close();
+        if (locked) return;
+        if (Config.get("lockScreen.screenshot", false) !== true) { locked = true; return; }
+        if (lockShooter.running) return;
+        lockShooter.stamp = Date.now();
+        lockShooter.command = LK.shotArgv(lockShotBase, lockShooter.stamp, Quickshell.screens.map(s => s.name));
+        lockShooter.running = true;
+        lockShotLate.restart();
+    }
+    readonly property string lockShotBase: Paths.runtimeDir + "/" + Paths.appName + "-lockshot"
+    property real lockShotStamp: 0     // the shots the lock screen shows (0: none)
+    Process {
+        id: lockShooter
+        property real stamp: 0
+        onExited: { root.lockShotStamp = stamp; lockShotLate.stop(); root.locked = true; }
+    }
+    Timer { id: lockShotLate; interval: 1500; onTriggered: root.locked = true }
+    onLockedChanged: {
+        if (locked) lockedAt = Date.now();
+        else if (lockShotStamp > 0) {
+            lockShotStamp = 0;
+            Quickshell.execDetached(LK.shotCleanArgv(lockShotBase));
+        }
+    }
     property string settingsQuery: ""   // pre-fills the Settings search (IPC shell settingsSearch)
     property string settingsPage: ""   // label of the page to open (e.g. "Trợ lý AI")
     property string syspanelPage: ""   // page to open the system panel on
@@ -79,6 +116,7 @@ Singleton {
 
     // Quick tools: the tab to show next (IPC powertimer show); the panel resets it to -1
     property int quickTab: -1
+    property string quickCode: ""     // Quick tools: open the QR tab with this text (Wi-Fi sharing, 6.9)
     property bool quickPower: false   // Quick tools: open on Timer → power timer
     function toggle(name: string, screenName: string): void {
         if (!Features.panelOn(Config.get("features", {}), name)) return;   // turned off (lib/features.js)
@@ -105,6 +143,8 @@ Singleton {
         if (openPanel !== "tray") openPanel = "tray";
     }
     signal trayMenuRequested(int index)
+    // 6.87.1: refresh custom bar modules — by id, "all", or signal number (IPC custom; lib/custommods.js matches)
+    signal customRefresh(string id, int sig)
     // Settings → Đăng nhập: open the lock preview with its full-screen widget editor
     signal editLockLayout()
     // a slider dragged in a panel (brightness, mic, an app's volume): the OSD shows its level
@@ -119,6 +159,62 @@ Singleton {
         panelScreen = screenName;
         openPanel = "dockmenu";
     }
+    // Each screen's dock as drawn: reach = from the screen edge to its outer edge (0 = hidden),
+    // from / to = its span along the edge (screen coordinates). Its menus grow out of it.
+    property var dockSpans: ({})
+    function setDockSpan(screenName: string, sp: var): void {
+        const d = Object.assign({}, dockSpans);
+        d[screenName] = sp;
+        dockSpans = d;
+    }
+    // dock menus drawing the dock's shape with theirs (modules/dock/DockMerge.qml): key → screen;
+    // the dock of such a screen drops its own surface meanwhile
+    property var dockMerges: ({})
+    // a menu that grows out of this screen's dock but isn't the dock's own (the desktop menu): the
+    // dock shows meanwhile
+    property string dockHold: ""
+    function setDockMerge(key: string, screenName: string): void {
+        const d = Object.assign({}, dockMerges);
+        if (screenName) d[key] = screenName; else delete d[key];
+        dockMerges = d;
+    }
+    function dockMergedOn(screenName: string): bool {
+        for (const k in dockMerges) if (dockMerges[k] === screenName) return true;
+        return false;
+    }
+    // 6.136.1: the windows of a dock app, shown while its icon is hovered (modules/dock/DockWindows.qml):
+    // { item, x, screen } — x along the dock (screen coordinates) — or null; iconHovered: the pointer is
+    // still on that icon (the preview stays while it is on the icon or on the preview)
+    property var winPreview: null
+    property bool winPreviewIcon: false
+    // the last picture of each window a preview showed (a grab result: .url), for the Alt+Tab switcher —
+    // kept only for windows still open
+    property var winShots: ({})
+    function putWinShot(id: int, shot: var): void {
+        const open = new Set(Niri.windows.map(w => w.id)), d = {};
+        for (const k in winShots) if (open.has(Number(k))) d[k] = winShots[k];
+        d[id] = shot;
+        winShots = d;
+    }
+    // 6.136.2: the same for a taskbar button on the bar (modules/bar/BarWindows.qml): { id, x, screen }
+    property var barPreview: null
+    property bool barPreviewIcon: false
+    function hoverBarWindow(id: int, x: real, screenName: string): void {
+        barPreview = { id, x, screen: screenName };
+        barPreviewIcon = true;
+    }
+    function hoverDockApp(item: var, x: real, screenName: string): void {
+        winPreview = { item, x, screen: screenName };
+        winPreviewIcon = true;
+    }
+    // 6.86.2: the apps behind the dock's "…" button (6.86.3: a folder's) — dockItem.items
+    function showDockPopup(item: var, x: real, screenName: string): void {
+        if (openPanel === "dockpopup" && dockItem?.appId === item?.appId) { close(); return; }
+        dockItem = item;
+        dockX = x;
+        panelScreen = screenName;
+        openPanel = "dockpopup";
+    }
 
     // Screen-share menu (5.76): opened from the bar's privacy chip while a screencast runs
     property real castX: 0
@@ -126,6 +222,24 @@ Singleton {
         castX = x;
         panelScreen = screenName;
         openPanel = "castmenu";
+    }
+    // 6.58 / 6.60.1: the menu of a workspace on the bar — rename, close / kill its windows
+    // (modules/bar/WsRename.qml; shares castX). id: the niri workspace id right-clicked
+    property int wsMenuId: -1
+    function showWsRename(x: real, screenName: string, id: int): void {
+        castX = x;
+        wsMenuId = id;
+        panelScreen = screenName;
+        openPanel = "wsrename";
+    }
+    // 6.62: the user's right-click menu of a bar module (modules/bar/BarMenu.qml; bar.actions.<mod>.menu,
+    // lib/baractions.js; shares castX)
+    property string barMenuMod: ""
+    function showBarMenu(x: real, screenName: string, mod: string): void {
+        castX = x;
+        barMenuMod = mod;
+        panelScreen = screenName;
+        openPanel = "barmenu";
     }
 
     // Liquid merge between open drawers and the floating bar (frameless styles):

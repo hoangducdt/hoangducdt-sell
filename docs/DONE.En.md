@@ -48,7 +48,226 @@
 - [x] `3.16` AI tab chat box in the Claude Code (VS Code) style → `docs/3.16-ai-chat-input.md`
 - [x] `3.17` Panel flashes its background right after opening → `docs/3.17-panel-flash.md`
 
-## 4. Optimisation & Pre-release Verification
+## 4. Features
+
+- [x] `6.1` Auto switch light/dark by time or sunrise/sunset (2026-12-15; code + tests; real run on niri not verified) → `docs/6.1-auto-light-dark.En.md`
+- [x] `6.2` Timed Caffeine + auto-enable per app + countdown on chip (2026-12-15; code + tests; real run on niri not verified) → `docs/6.2-timed-caffeine.En.md`
+- [x] `6.3` Dock highlights the button when a window needs attention (urgent) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.3-dock-urgent.En.md`
+- [x] `6.4` Privacy mode: pause clipboard history recording (2026-12-15; code + tests; real run on niri not verified) → `docs/6.4-clipboard-private.En.md`
+- [x] `6.5` Calendar: ISO week numbers, holidays, lunar calendar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.5-calendar-lunar.En.md`
+- [x] `6.6` Full taskbar on the bar (2026-12-15; code + tests; real run on niri not verified) → `docs/6.6-taskbar.En.md`
+- [x] `6.7` Quick DND presets: 15 minutes / 1 hour / until morning (2026-12-15; code + tests; real run on niri not verified) → `docs/6.7-dnd-presets.En.md`
+- [x] `6.8` Captive portal Wi-Fi → notification + open browser (2026-12-15; code + tests; real run on niri not verified) → `docs/6.8-captive-portal.En.md`
+- [x] `6.9` QR to share the current Wi-Fi + view saved passwords (2026-12-15; code + tests; real run on niri not verified) → `docs/6.9-wifi-share.En.md`
+- [x] `6.10` Open app: jump to it if running, cycle through windows of the same app on repeat (2026-12-15; code + tests; real run on niri not verified) → `docs/6.10-launch-or-focus.En.md`
+- [x] `6.11` Currency / exchange rate conversion in the launcher (`100 usd to vnd`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.11-currency.En.md`
+- [x] `6.12` dmenu mode: feed a list from stdin into the launcher, return the selection (2026-12-15; code + tests; real run on niri not verified) → `docs/6.12-dmenu.En.md`
+- [x] `6.13` Extended power menu: hibernate, hybrid sleep, reboot into UEFI firmware, reboot into a boot entry (BootNext) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.13-power-menu.En.md`
+- [x] `6.14` Alarms at specific times, repeating on weekdays, with ringtone (2026-12-15; code + tests; real run on niri not verified) → `docs/6.14-alarms.En.md`
+- [x] `6.15` Export colors to more apps: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal (2026-12-15; code + tests; real run on niri not verified) → `docs/6.15-more-color-exports.En.md`
+- [x] `6.3.1` "Ready" notification when a hidden window needs attention (split from `6.3`; the taskbar button comes with `6.6`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.3.1-urgent-notice.En.md`
+- [x] `6.5.1` Whole-year calendar view (split from `6.5`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.5.1-year-calendar.En.md`
+- [x] `6.14.1` An alarm ringtone of its own (changeable), ringing until answered (split from `6.14`) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.14.1-alarm-sound.En.md`
+- [x] `6.16` systemd inhibitor chip + list of apps blocking sleep/lock (button to release) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.16-inhibitors.En.md`
+- [x] `6.17` Lock screen: keyboard layout, Caps, battery indicators (2026-12-15; code + tests; real run on niri not verified) → `docs/6.17-lock-indicators.En.md`
+- [x] `6.18` Detailed network tooltip (SSID, BSSID, frequency, IP, gateway, netmask, signal strength) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.18-network-details.En.md`
+- [x] `6.19` Tray: ignore-list, ordering, custom icons, hide/pin each item, show-passive, overflow (2026-12-15; code + tests; real run on niri not verified) → `docs/6.19-tray-order.En.md`
+- [x] `6.20` Notification bell chip on the bar (notification count + DND, right-click to toggle) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.20-notif-bell.En.md`
+- [x] `6.21` Eye/movement break reminders (20-20-20, stand up, drink water) + break mode covering the screen (2026-12-15; code + tests; real run on niri not verified) → `docs/6.21-break-reminders.En.md`
+- [x] `6.22` Stopwatch with laps (2026-12-15; code + tests; real run on niri not verified) → `docs/6.22-stopwatch.En.md`
+- [x] `6.23` Choose multiple default apps: PDF, music, text editing, custom MIME (2026-12-15; code + tests; real run on niri not verified) → `docs/6.23-default-apps.En.md`
+- [x] `6.24` Remote calendars via `.ics` URL (Google/Outlook/Nextcloud) with periodic sync, per-source colors (2026-12-15; code + tests; real run on niri not verified) → `docs/6.24-remote-calendars.En.md`
+- [x] `6.25` Scratchpad / drop-down terminal (2026-12-15; code + tests; real run on niri not verified) → `docs/6.25-dropdown-terminal.En.md`
+- [x] `6.26` Exclude by focused app (2026-12-15; code + tests; real run on niri not verified) → `docs/6.26-clipboard-exclude.En.md`
+- [x] `6.27` Multi-profile VPN: import WireGuard/OpenVPN, select, system proxy, custom DNS (2026-12-15; code + tests; real run on niri not verified) → `docs/6.27-vpn-profiles.En.md`
+- [x] `6.28` Trash: item count, open, empty, restore, auto-empty after N days (2026-12-15; code + tests; real run on niri not verified) → `docs/6.28-trash.En.md`
+- [x] `6.29` KDE Connect / GSConnect: phone status, battery, paired device list (2026-12-15; code + tests; real run on niri not verified) → `docs/6.29-kdeconnect.En.md`
+- [x] `6.30` Combined quick Accessibility menu + system-wide large text (GTK/Qt text scaling) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.30-quick-a11y.En.md`
+- [x] `6.31` Custom modules returning JSON {text, alt, tooltip, class, percentage} (2026-12-15; code + tests; real run on niri not verified) → `docs/6.31-custom-json.En.md`
+- [x] `6.32` Save/restore session: windows + workspaces + launch commands (2026-12-15; code + tests; real run on niri not verified) → `docs/6.32-window-session.En.md`
+- [x] `6.34` Search Unicode characters/symbols/arrows/math by name (2026-12-15; code + tests; real run on niri not verified) → `docs/6.34-unicode-search.En.md`
+- [x] `6.35` Todo with due dates ("in 5d at 15:00 > task") + priority marks + reminders (2026-12-15; code + tests; real run on niri not verified) → `docs/6.35-todo-due.En.md`
+- [x] `6.33` System updates run inside the shell (live log) + manage installed software/Flatpak (2026-12-15; code + tests; real run on niri not verified) → `docs/6.33-software.En.md`
+- [x] `6.36` Task progress in notifications (% bar, cancel/pause) (2026-12-15; code + tests; real run on niri not verified) → `docs/6.36-notif-progress.En.md`
+- [x] `6.33.1` Update pacman/AUR inside the shell through pkexec, live log (2026-12-15; code + tests; real run on niri not verified) → `docs/6.33.1-shell-upgrade.En.md`
+- [x] `6.37` Disk space chip for multiple paths + disk-full warning (2026-12-15; code + tests; real run on niri not verified) → `docs/6.37-disk-warn.En.md`
+- [x] `6.38` Sticky windows: window follows across workspaces (PiP, chat) (2026-12-16; code + tests; real run in nested niri, several screens not verified) → `docs/6.38-sticky.En.md`
+- [x] `6.39` Search pacman/AUR/Flatpak packages in the launcher + one-click install (2026-12-16; code + tests; search run for real, real install not verified) → `docs/6.39-pkg-search.En.md`
+- [x] `6.40` Auto-clear clipboard history on a schedule/at startup; export/import history (2026-12-16; code + tests, real cliphist on a temporary DB; file dialog not verified) → `docs/6.40-clip-tidy.En.md`
+- [x] `6.41` Memory pressure warning (PSI) (2026-12-16; code + tests; the notice under real stalls not verified) → `docs/6.41-mem-pressure.En.md`
+- [x] `6.15.1` Colour export for VS Code (settings.json) and Firefox/Zen (userChrome.css per profile) (split from `6.15`) (2026-12-16; code + tests; nested niri on stand-in files, real apps not verified) → `docs/6.15.1-vscode-firefox-colors.En.md`
+- [x] `6.19.1` Tray: a custom icon per app (split from `6.19`) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.19.1-tray-icons.En.md`
+- [x] `6.21.1` A full-screen break overlay with a countdown (split from `6.21`) (2026-12-16; code + tests; run for real in nested niri, several screens not verified) → `docs/6.21.1-break-overlay.En.md`
+- [x] `6.27.1` VPN: system proxy and per-profile DNS (split from `6.27`) (2026-12-16; code + tests; a real VPN profile not verified) → `docs/6.27.1-vpn-dns-proxy.En.md`
+- [x] `6.42` Generic drawer-style module groups (click or hover to open, open by default) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.42-bar-drawers.En.md`
+- [x] `6.43` Sparklines (line/bar/gauge) on the bar for CPU/RAM/swap/network/custom (2026-12-16; code + tests; run for real in nested niri) → `docs/6.43-bar-sparklines.En.md`
+- [x] `6.43.1` Small graphs for custom modules (from the `percentage` the command prints; split from `6.43`) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.43.1-custom-module-graphs.En.md`
+- [x] `6.44` Warning/critical thresholds for chips (2026-12-16; code + tests; run for real in nested niri) → `docs/6.44-chip-thresholds.En.md`
+- [x] `6.45` Scroll options for volume/brightness: ceiling >100%, scroll-step, ignored-sinks, reverse direction, show dB, min-brightness (2026-12-16; code + tests; run for real in nested niri, changing the real volume / brightness not verified) → `docs/6.45-volume-brightness-options.En.md`
+- [x] `6.46` Chip for quick theme/preset/light-dark switch (2026-12-16; code + tests; run for real in nested niri) → `docs/6.46-quick-look-chip.En.md`
+- [x] `6.47` Smart auto-hide bar based on covering windows (2026-12-16; code + tests; run for real in nested niri) → `docs/6.47-smart-bar-autohide.En.md`
+- [x] `6.48` Calendar/tasks in the launcher: view events, search by name, mark tasks done (2026-12-16; code + tests; run for real in nested niri) → `docs/6.48-launcher-agenda.En.md`
+- [x] `6.49` Launcher: frequent folders, mounted drives (`down` → Downloads) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.49-launcher-places.En.md`
+- [x] `6.50` More OSDs: touchpad, power profile, DND, workspace, idle inhibit, airplane (2026-12-16; code + tests; run for real in nested niri) → `docs/6.50-osd-toggles.En.md`
+- [x] `6.51` Type-aware preview (link, color, syntax-highlighted code, file) + pattern actions (URL → QR, phone number → send) (2026-12-16; code + tests; run for real in nested niri; syntax highlighting → 6.51.1) → `docs/6.51-clipboard-kinds.En.md`
+- [x] `6.51.1` Clipboard: code preview with syntax highlighting (decode the selected entry) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.51.1-clipboard-code-preview.En.md`
+- [x] `6.52` Quick Settings: toggle tiles, reorderable, add tiles (rotation lock, location, remote desktop) (2026-12-16; code + tests; run for real in nested niri; rotation lock, remote desktop → 6.52.1) → `docs/6.52-quick-settings-tiles.En.md`
+- [x] `6.52.1` Quick Settings: rotation lock, remote desktop tiles (2026-12-16; code + tests; run for real in nested niri with a fake wayvnc; auto-rotation + rotation lock → 6.52.2) → `docs/6.52.1-remote-desktop-tile.En.md`
+- [x] `6.52.2` Auto-rotate the screen from the sensor (iio-sensor-proxy) + rotation lock tile (2026-12-16; code + tests; run for real in nested niri with a fake monitor-sensor) → `docs/6.52.2-auto-rotate.En.md`
+- [x] `6.53` GUI niri keybinding editor with conflict detection (2026-12-16; code + tests; run for real in nested niri; the user's own shortcuts → 6.53.1) → `docs/6.53-shortcut-editor.En.md`
+- [x] `6.53.1` Edit the user's own shortcuts in Settings (write their niri file through niri-cfg-write, conflict check) (2026-12-16; code + tests; run for real in nested niri) → `docs/6.53.1-user-shortcut-editor.En.md`
+- [x] `6.54` On-screen keyboard (OSK) in session, toggle chip (2026-12-16; code + tests; run for real in nested niri with a fake wtype; bar chip → 6.54.1) → `docs/6.54-osk.En.md`
+- [x] `6.54.1` On-screen keyboard toggle chip on the bar (2026-12-16; run for real in nested niri) → `docs/6.54.1-osk-chip.En.md`
+- [x] `6.55` Choose speaker/headphone audio port + per-app output (2026-12-16; code + tests; real pactl data; per-app output → 6.55.1) → `docs/6.55-audio-ports.En.md`
+- [x] `6.55.1` Per-app audio output (2026-12-16; code + tests; real pactl data) → `docs/6.55.1-per-app-output.En.md`
+- [x] `6.56` Shell event hooks running commands (startup, wallpaper change, lock, battery, Wi-Fi…) with environment variables (2026-12-16; code + tests; nested niri; AutoRotate start fixed too) → `docs/6.56-event-hooks.En.md`
+- [x] `6.57` Configurable mouse/scroll/event actions for every module (left/right/middle click, scroll, on update) (2026-12-16; code + tests; nested niri; on update → 6.57.1) → `docs/6.57-bar-actions.En.md`
+- [x] `6.57.1` A command run when a bar module updates (2026-12-16; code + tests; nested niri) → `docs/6.57.1-module-on-update.En.md`
+- [x] `6.58` Rename workspaces from the bar (2026-12-16; code + tests; nested niri) → `docs/6.58-ws-rename.En.md`
+- [x] `6.59` Album art / image in notification content (2026-12-16; code + tests; nested niri) → `docs/6.59-notif-pictures.En.md`
+- [x] `6.60` App icon/text in workspace cells (2026-12-16; code + tests; nested niri) → `docs/6.60-ws-app-icons.En.md`
+- [x] `6.60.1` Drag workspaces on the bar to reorder, close / kill a workspace's windows (2026-12-16; code + tests; nested niri) → `docs/6.60.1-ws-drag-kill.En.md`
+- [x] `6.61` hwmon sensors on the bar: motherboard/per-core/NVMe temperature, fan RPM, voltage (2026-12-16; code + tests; nested niri) → `docs/6.61-hw-sensors.En.md`
+- [x] `6.61.1` Pick / pin hwmon sensors in the Resources cell editor (bar, Performance, widgets) (2026-12-16; code + tests; nested niri) → `docs/6.61.1-sensor-picker.En.md`
+- [x] `6.62` Custom right-click menu per module (command list) (2026-12-16; code + tests; nested niri) → `docs/6.62-bar-menu.En.md`
+- [x] `6.63` Keyboard layout per window / per physical keyboard (2026-12-16; code + tests; nested niri; per physical keyboard: niri lacks it) → `docs/6.63-kb-layout-rules.En.md`
+- [x] `6.64` Suspend/resume processes (SIGSTOP/CONT), renice from the context menu (2026-12-16; code + tests; nested niri) → `docs/6.64-proc-pause-renice.En.md`
+- [x] `6.137` Fix Settings bugs: "Layout switch key" row layout breaks, searching "Mouse actions" jumps to the wrong place (2026-12-16; code + tests; nested niri) → `docs/6.137-settings-bugs.En.md`
+- [x] `6.65` Snippets: launcher `&`, IPC, copy to the clipboard with date/time and clipboard content (2026-12-16; code + tests; nested niri) → `docs/6.65-snippets.En.md`
+- [x] `6.66` Turn launcher search providers (prefixes) on/off and reorder them; shortcuts opening a provider directly still work (2026-12-16; code + tests; nested niri) → `docs/6.66-launcher-providers.En.md`
+- [x] `6.66.1` Launcher search providers added by plugins (scripts): prefix → command, one result per line, Enter runs a command / copies; not carried by presets (2026-12-16; code + tests; nested niri) → `docs/6.66.1-script-providers.En.md`
+- [x] `6.67` Pick a notification's Nth action by keyboard: IPC `notifs action <n>` (newest popup, numbered buttons), keys 1–9 in history (2026-12-16; code + tests; nested niri) → `docs/6.67-notif-action-n.En.md`
+- [x] `6.68` Printer management (CUPS) in the system panel: printers, queue, cancel a job / all, add a printer with the system tool (2026-12-16; code + tests; nested niri, fake CUPS) → `docs/6.68-printers.En.md`
+- [x] `6.68.1` A bar chip while printing (the `record` module's indicators; read every 10 s only with a printer) (2026-12-16; code + tests; nested niri, fake CUPS) → `docs/6.68.1-print-chip.En.md`
+- [x] `6.69` Lock screen: input field effects, enter/exit, dynamic labels (field state, shake on failure, countdown bar, fade-out before unlocking) (2026-12-16; code + tests; nested niri) → `docs/6.69-lock-effects.En.md`
+- [x] `6.70` Per-day app usage time limits + blocking overlay (`usage.limits`, 5-minute warning, screen cover: close the app / 5 more minutes / not today) (2026-12-16; code + tests; nested niri) → `docs/6.70-app-limits.En.md`
+- [x] `6.70.1` App usage time limit editor in Settings (⏱ on the most-used apps list, −/+, delete) (2026-12-16; code + tests; nested niri) → `docs/6.70.1-app-limits-settings.En.md`
+- [x] `6.71` Browse online wallpaper sources + download — the base: Bing / Wallhaven SFW / Wikimedia, https + the sources' hosts only, IPC `wallpaper online*`, `wallpaper.onlineDir` (2026-12-16; code + tests; nested niri, real network) → `docs/6.71-online-walls.En.md`
+- [x] `6.71.1` Online wallpaper browsing UI in the picker (☁ "Online" filter, skewed cards like the library, download + apply) (2026-12-16; code + tests; nested niri) → `docs/6.71.1-online-walls-ui.En.md`
+- [x] `6.72` Wallpaper picker filtered by resolution — sizes read in the background (`wall-colors.sh --size`, cache), `meetsRes` (colour, favourites already there) (2026-12-16; code + tests; nested niri) → `docs/6.72-wall-res.En.md`
+- [x] `6.72.1` Resolution chip in the picker (Any size / ≥ screen / FHD / QHD / 4K, right click clears) (2026-12-16; code + tests; nested niri) → `docs/6.72.1-wall-res-chip.En.md`
+- [x] `6.73.1` Label, sticker and button widgets (buttons run commands), new “Decor & shortcuts” group (2026-12-16; code + tests; nested niri) → `docs/6.73.1-label-sticker-button.En.md`
+- [x] `6.73.2` Quote (daily / hourly rotation, custom list) and uptime (elapsed time, boot time) widgets(2026-12-16; code + tests; nested niri) → `docs/6.73.2-quote-uptime.En.md`
+- [x] `6.73.3` RSS / Atom news widget (click to open links, fetches every 30 minutes while active) (2026-12-16; code + tests; nested niri with a live feed) → `docs/6.73.3-rss-widget.En.md`
+- [x] `6.73.4` Air quality widget (US / European AQI, PM2.5 / PM10, based on the city selected for weather) (2026-12-16, code + tests, nested niri with live data) → `docs/6.73.4-aqi-widget.En.md`
+- [x] `6.73.5` OpenStreetMap widget (custom coordinates or the city selected for weather, cached tiles, click to open openstreetmap.org) (2026-12-16, code + tests, nested niri with live tiles) → `docs/6.73.5-map-widget.En.md`
+- [x] `6.73` New desktop widgets: label, button, sticker, quote, uptime, RSS, AQI, map (2026-12-16, five subitems) → `docs/6.73-desk-widgets-more.En.md`
+- [x] `6.74` Pinned folders / files and command shortcut buttons under the dashboard’s Overview tab (2026-12-16; code + tests; nested niri) → `docs/6.74-dashboard-pins.En.md`
+- [x] `6.75.1` Weather: current and daily UV index, WHO levels, 7-day forecast with rain and sunrise / sunset times (2026-12-16; code + tests; nested niri) → `docs/6.75.1-weather-uv-days.En.md`
+- [x] `6.75.2` Forecast-based weather alerts for today and tomorrow (heat, cold, UV, rain, thunderstorms, wind and snow) with an in-tab banner and a one-time notification (2026-12-16; code + tests; nested niri) → `docs/6.75.2-weather-alerts.En.md`
+- [x] `6.75.3` Weather for multiple cities with a list in Settings and one card per city in the Weather tab (2026-12-16; code + tests; nested niri) → `docs/6.75.3-weather-cities.En.md`
+- [x] `6.75` Weather for multiple cities, alerts, UV index and a 7-day forecast (2026-12-16; three subitems) → `docs/6.75-weather-more.En.md`
+- [x] `6.76.1` Undo for desktop widget and to-do deletions, including the core service (`Undo`, Undo bar, IPC `undo apply`) (2026-12-16, code and tests, nested niri) → `docs/6.76.1-undo-core.En.md`
+- [x] `6.76.2` Undo for presets, clipboard entries and niri startup commands (2026-12-16, code, shell commands tested on copies) → `docs/6.76.2-undo-more.En.md`
+- [x] `6.76` Global undo for deletions (2026-12-16, two subitems) → `docs/6.76-undo.En.md`
+- [x] `6.77` Send files, text and links to a phone via KDE Connect, with a send clipboard button and `phone send` IPC (2026-12-16, code and tests, nested niri, delivery to a phone unverified) → `docs/6.77-send-to-phone.En.md`
+- [x] `6.78` Mount / unmount network & cloud drives (SMB / SFTP / WebDAV / rclone) in the system panel and manage the list in Settings (2026-12-16, code and tests, nested niri, actual mounts unverified) → `docs/6.78-network-drives.En.md`
+- [x] `6.79` Mono audio mixes left and right channels in the equalizer sink, with a toggle in Sound and IPC `eq mono` (2026-12-16, code and tests, toggled on and off in nested niri) → `docs/6.79-mono-audio.En.md`
+- [x] `6.80` Launcher dictionary with `/define <từ>` → Wiktionary definitions, Enter to copy a definition, and `/…` slash commands (2026-12-16, code and tests, tested online in nested niri) → `docs/6.80-define.En.md`
+- [x] `6.81` Launcher commands `/port` (listening ports and the processes holding them) and `/kill` by name or `:cổng` (press Enter twice for TERM, then twice more for KILL) (2026-12-16, code and tests, tested in nested niri) → `docs/6.81-kill-port.En.md`
+- [x] `6.82` Dashboard → Disks: usage bars for each disk, large folders and files in the home directory, cleanup of the pacman cache, journal, thumbnails and trash (2026-12-16, code and tests, tested in nested niri, cleanup buttons unverified) → `docs/6.82-storage.En.md`
+- [x] `6.83` Settings → About → "This machine": OS, kernel, machine, CPU, GPU, RAM, uptime and versions, hostname changes and copying machine details for bug reports (2026-12-16, code and tests, tested in nested niri, actual hostname change unverified) → `docs/6.83-about-machine.En.md`
+- [x] `6.84` Event commands: `sleep` / `wake` and `hooks.idle` thresholds (commands on reaching a threshold / resuming activity, SELL_MINUTES) (2026-12-16, code and tests, tested in nested niri, sleep / wake unverified) → `docs/6.84-idle-commands.En.md`
+- [x] `6.85` Interface density: Compact / Medium / Spacious (`appearance.density`: spacing and padding × 0.7 / 1 / 1.35), selector in Settings → General (2026-12-16, code and tests, tested in nested niri) → `docs/6.85-density.En.md`
+- [x] `6.86.1` Dock: Applications button (opens the launcher) and Trash button (item count, right-click to empty) — `dock.launcherButton`, `dock.trashButton` (2026-12-16, code and tests, nested niri) → `docs/6.86.1-dock-buttons.En.md`
+- [x] `6.86.2` Dock: "…" overflow button — past `dock.maxItems` cells (0 = what fits in 90% of the screen) the extra apps go into a popup grid of apps (2026-12-16, code and tests, nested niri) → `docs/6.86.2-dock-overflow.En.md`
+- [x] `6.86.3` Dock: folders (`dock.folders`, `folder:<name>` token in the pinned list; grid of 4 icons, click opens a popup; right-click an app → move into / take out of a folder) (2026-12-16, code and tests, nested niri) → `docs/6.86.3-dock-folders.En.md`
+- [x] `6.86.4` Dock: folder chips in Settings (rename, dissolve); the dock's menus and popups and the desktop menu over the dock join the dock as one shape, like drawers with the bar (2026-12-16, code and tests, nested niri) → `docs/6.86.4-dock-folders-settings.En.md`
+- [x] `6.86` Dock: folders, trash button, launcher button, overflow button (2026-12-16, four subitems) → `docs/6.86-dock-more.En.md`
+- [x] `6.87.1` Custom modules: IPC refresh (`custom refresh <id|all>`, `refreshSignal <n>` by `signal`), automatic stream restart after `restart` seconds (2026-12-16, code and tests, nested niri) → `docs/6.87.1-custom-refresh.En.md`
+- [x] `6.87.2` Custom modules: `runIf` hides the module and skips the command if the check fails, `hideEmpty` hides modules with no output, and preset imports require confirmation for `runIf` (2026-12-16, code and tests, nested niri) → `docs/6.87.2-custom-condition.En.md`
+- [x] `6.87` Custom modules: signal-based refresh, conditional execution, automatic restart, and hiding empty modules (2026-12-16, two subitems) → `docs/6.87-custom-modules-control.En.md`
+- [x] `6.88.1` Clipboard history limit (`clipboard.maxItems` → `cliphist -max-items`) and keeping contents when the source app closes (`clipboard.keepOnClose` restores the latest entry but never restores sensitive content) (2026-12-16, code + tests, nested niri) → `docs/6.88.1-clipboard-keep.En.md`
+- [x] `6.88.2` Confirm deletion in the launcher with `clipboard.confirmDelete` (press Delete or Enter twice) for clipboard entries and history (2026-12-16, code + tests, nested niri) → `docs/6.88.2-clipboard-confirm.En.md`
+- [x] `6.88` Clipboard history limit, keeping contents when the source app closes, and deletion confirmation (2026-12-16, two subtasks) → `docs/6.88-clipboard-options.En.md`
+- [x] `6.89` Blurred screenshots as lock screen backgrounds (`lockScreen.screenshot` uses `grim` to capture each display before locking, waits up to 1.5 s, and deletes screenshots on unlock) (2026-12-16, code and tests, nested niri) → `docs/6.89-lock-screenshot.En.md`
+- [x] `6.90` Phone notifications (KDE Connect, `x-kde-origin-name` hint) display the phone’s name and icon in pop-ups and are grouped by phone in history. `dev-nested.sh --env` exports the D-Bus session address for nested niri (2026-12-16, code and tests, nested niri, untested with a real phone) → `docs/6.90-phone-notifications.En.md`
+- [x] `6.91` Versioned configuration backups and restores (`configBackup.every` / `keep`, IPC `config backup | backups | restore`, Settings → General) (2026-12-16, code and tests, nested niri) → `docs/6.91-config-backup.En.md`
+- [x] `6.92` Workspace window count badge (`bar.workspaces.windowCount` displays the count in the corner of each cell, capped at "9+", except in Apps and Columns) (2026-12-16, code and tests, nested niri) → `docs/6.92-ws-window-count.En.md`
+- [x] `6.93` Always-visible bar sliders for `slider-volume` / `-mic` / `-brightness` / `-kbd` (drag, scroll, click the icon to mute), `bar.sliderLength` (2026-12-16, code and tests, nested niri for volume only) → `docs/6.93-bar-sliders.En.md`
+- [x] `6.94` Alt-Tab styles via `switcher.style` (carousel / grid / compact), with ↑ ↓ moving by row in the grid (2026-12-16, code and tests, nested niri) → `docs/6.94-alt-tab-styles.En.md`
+- [x] `6.95` Focused window controls on the bar via the `winctl` module (maximize column / float / fullscreen / close) and `bar.winctl` (2026-12-16, code and tests, nested niri) → `docs/6.95-bar-window-controls.En.md`
+- [x] `6.96` Typo-tolerant search uses edit distance for each word and its prefixes and ranks typo matches below direct matches (2026-12-16, code and tests, nested niri) → `docs/6.96-fuzzy-typos.En.md`
+- [x] `6.97` Clipboard image rows in the launcher now have buttons for annotation (satty / swappy), GIMP, and Krita, plus a Ctrl+E shortcut (2026-12-16, code and tests, nested niri with swappy) → `docs/6.97-clipboard-image-actions.En.md`
+- [x] `6.98` The dashboard’s Journal tab supports `journalctl` filters for priority, system or user scope, time range, and service, plus text search and live monitoring in the terminal (2026-12-16, code and tests, nested niri) → `docs/6.98-journal-viewer.En.md`
+- [x] `6.99.1` Wallpaper rules support time, sun position, weather, power source, battery level, display count and connected displays, ALL / ANY matching, image and folder lists, and restoration of the previous wallpaper (2026-12-16, code and tests, nested niri) → `docs/6.99.1-wallpaper-rules-engine.En.md`
+- [x] `6.99.2` Wallpaper rule editor in Settings and a time-of-day set (2026-12-16, code and tests, nested niri) → `docs/6.99.2-wallpaper-rules-editor.En.md`
+- [x] `6.99` Wallpaper rules, wallpaper lists and time-of-day wallpapers (2026-12-16, two subitems) → `docs/6.99-wallpaper-rules.En.md`
+- [x] `6.100` Find or ping a phone from the launcher command palette or via IPC `phone ring|ping`, with a notification showing the result (2026-12-16, code + tests, tested in nested niri, not yet tested with a real phone) → `docs/6.100-find-phone.En.md`
+- [x] `6.101` Quickly switch DNS for the active connection to Automatic (from the network), Cloudflare, Google, Quad9 or Custom from the network popup, Settings or the command palette (2026-12-16, code + tests, tested in nested niri, switching DNS on a real machine not verified) → `docs/6.101-dns-switch.En.md`
+- [x] `6.102.1` Bluetooth: A2DP codec chip (SBC / AAC / LDAC / aptX) in the audio popup (2026-12-16, code + tests, not verified on a real device) → `docs/6.102.1-bluetooth-codec.En.md`
+- [x] `6.102.2` Bluetooth: Send a file to a paired device via OBEX from Settings and receive a notification with the result (2026-12-16, code + tests with mock gdbus, not verified on a real device) → `docs/6.102.2-bluetooth-send-file.En.md`
+- [x] `6.102` Bluetooth: A2DP codec selection and OBEX file transfer (2026-12-16, two subitems) → `docs/6.102-bluetooth-codec-obex.En.md`
+- [x] `6.103` Browser bookmarks in the launcher (`/bm`): Firefox, Zen, LibreWolf, Floorp, Chromium, Chrome, Brave, Vivaldi, Edge (2026-12-17, code and tests complete, tested in nested niri, real profiles not verified) → `docs/6.103-browser-bookmarks.En.md`
+- [x] `6.104` SSH in the launcher (`/ssh`) — list hosts from `~/.ssh/config` (including `Include` files) and known_hosts, run SSH in a terminal, and copy public keys (2026-12-17, code and tests complete, tested in nested niri, connections to real hosts not verified) → `docs/6.104-ssh.En.md`
+- [x] `6.105.1` File preview in the launcher’s `@` / `*` modes — images, the first page of a PDF, and the first few lines of text (2026-12-17, code and tests complete, tested in nested niri) → `docs/6.105.1-file-preview.En.md`
+- [x] `6.105.2` Drag the file preview pane into another app to drop the file (text/uri-list). The launcher closes on drops outside the panel (2026-12-17, code and tests complete, tested with kitty in nested niri) → `docs/6.105.2-file-drag.En.md`
+- [x] `6.105` File search with previews and drag and drop into other apps (2026-12-17, two subitems) → `docs/6.105-file-preview-drag.En.md`
+- [x] `6.106.1` Emacs keys (Ctrl+A/E/U/K/W/Y) in shared text fields (search fields, pill-shaped inputs, Settings text boxes) with a toggle in Input (2026-12-17, code and tests complete, tested in nested niri) → `docs/6.106.1-emacs-keys-core.En.md`
+- [x] `6.106.2` Emacs keys in individual text fields for AI, the lock screen, notification replies, notes, the calculator, Wi-Fi, API keys, text snippets and color codes (2026-12-17, tested in nested niri, lock screen untested) → `docs/6.106.2-emacs-keys-fields.En.md`
+- [x] `6.106` Emacs-style editing keys in text fields (2026-12-17, two subitems) → `docs/6.106-emacs-keys.En.md`
+- [x] `6.107` Lock screen notifications widget with Show content / App names only / Count only, per-row dismissal, Clear all and optional action buttons (2026-12-17, code and tests complete, nested niri preview only, no actual lock) → `docs/6.107-lock-notifications.En.md`
+- [x] `6.108` Firmware updates via fwupd with a Firmware tab in Settings, update checks and installation in a terminal. The Settings index now includes `*Section` files (2026-12-17, code and tests complete, tested under nested niri, no firmware installed) → `docs/6.108-firmware.En.md`
+- [x] `6.109` Desktop shortcuts in a grid widget for apps, links, folders and commands, with one tile per line (2026-12-17, code and tests complete, tested under nested niri, tile clicks not tested) → `docs/6.109-desktop-shortcuts.En.md`
+- [x] `6.110` tmux / zellij sessions in the launcher via `/tmux` — attach, create, rename (Ctrl+R), and kill (press Del twice) (2026-12-17, code and tests complete, tested under nested niri with mock tools) → `docs/6.110-mux-sessions.En.md`
+- [x] `6.111` Run shell commands from the launcher with `$ lệnh` in the background or in a terminal (Ctrl+Enter). Commands are saved to history unless prefixed with an extra space (2026-12-17, code and tests complete, tested under nested niri) → `docs/6.111-run-command.En.md`
+- [x] `6.112.1` Show a bar chip when an app uses location (GeoClue `InUse` and active clients) without starting geoclue or polling (2026-12-17, code and tests complete, tested under nested niri with mock tools) → `docs/6.112.1-location-chip.En.md`
+- [x] `6.112.2` Automatic location by IP (off by default) provides local weather without entering a city and sets the time zone by location (Off / Ask / Automatic) (2026-12-17, code and tests complete, tested under nested niri) → `docs/6.112.2-auto-location.En.md`
+- [x] `6.112` Location services — a bar chip when apps use location, plus location-based weather and time zone (2026-12-17) → `docs/6.112-location.En.md`
+- [x] `6.113.1` OCR with coordinates (Tesseract TSV) and AI translation (Ollama or API, no CLI agents), target language in Settings → AI (2026-12-17, code and tests, nested niri with Ollama) → `docs/6.113.1-ocr-translate.En.md`
+- [x] `6.113.2` Translation overlay — select a region on the frozen screen, overlay each line with its translation and press C to copy (2026-12-17, nested niri) → `docs/6.113.2-translate-overlay.En.md`
+- [x] `6.113.3` Look up words on the translation screen (Ctrl+click or middle-click → Wiktionary) and create Anki cards via AnkiConnect (2026-12-17, code and tests, nested niri) → `docs/6.113.3-ocr-dict-anki.En.md`
+- [x] `6.113` Translate on-screen text with OCR, overlay translations in place, look up words and create Anki cards (2026-12-17) → `docs/6.113-screen-translate.En.md`
+- [x] `6.114` Game HUD Network block measures ping, jitter and packet loss to Cloudflare, Google or the router only while the HUD displays the block (2026-12-17, code and tests, nested niri) → `docs/6.114-game-net.En.md`
+- [x] `6.115` Floating Game desk on the Overlay layer with per-app volume, one-click mic and Discord controls, a stopwatch and notes (2026-12-17, code and tests, nested niri) → `docs/6.115-game-desk.En.md`
+- [x] `6.116` Notifications grouped by topic within each app, with topic headers and dismissal, unlimited scrolling in expanded groups and Ctrl+Delete to remove a group (2026-12-17, code and tests, nested niri) → `docs/6.116-notif-topics.En.md`
+- [x] `6.117` Resources widget supports Gauge, Graph (~2 minutes) and Panel looks per cell or as the default. Any hwmon sensor has been selectable since 6.61.1 (2026-12-17, code and tests, nested niri) → `docs/6.117-sysmon-looks.En.md`
+- [x] `6.118` Notes supports multiple tabs (one file per tab, renaming and deletion with Undo) and can pop out into a regular niri window (`qs ipc call notes popout`) (2026-12-17, code and tests, nested niri) → `docs/6.118-notes-tabs.En.md`
+- [x] `6.119` Gamepads — bar chip, battery level via UPower, low battery alerts and button combos bound to shell actions (recorded with a physical gamepad) (2026-12-17, code and tests, nested niri, physical button presses not verified) → `docs/6.119-gamepad.En.md`
+- [x] `6.120` Orca screen reader — toggle via the Accessibility menu or Mod+Alt+S, bar chip, automatic launch at login when the gsettings key is enabled (2026-12-17, code and tests, nested niri with mock Orca) → `docs/6.120-orca.En.md`
+- [x] `6.121` Failed systemd units (system + user) — journal events update the chip, click to see the log for the unit (2026-12-17, code and tests, nested niri) → `docs/6.121-failed-units.En.md`
+- [x] `6.122` The focused window's folder (`qs ipc call window cwd`), open a terminal there (Mod+Alt+Return, launcher) (2026-12-17, code and tests, nested niri) → `docs/6.122-window-cwd.En.md`
+- [x] `6.123.1` Edit clipboard entries in the launcher (Ctrl+E, Ctrl+S saves, edited history entries become the newest entry, pins keep their position) (2026-12-17, code and tests, nested niri) → `docs/6.123.1-clip-edit.En.md`
+- [x] `6.123.2` Tag clipboard entries (Ctrl+T) and search by `#thẻ` (2026-12-17, code and tests, nested niri) → `docs/6.123.2-clip-tags.En.md`
+- [x] `6.123` Edit and tag clipboard entries (2026-12-17, two subtasks) → `docs/6.123-clip-edit-tags.En.md`
+- [x] `6.124.1` Fast user switching from the power menu — lock the screen, then open the SDDM / LightDM / GDM greeter or switch to another user’s session on the same seat, `qs ipc call session switchUser` (2026-12-17, code and tests, nested niri, actual switching **not verified**) → `docs/6.124.1-switch-user.En.md`
+- [x] `6.124.2` Session runner in the launcher — type “tắt máy”, “reboot”, “khoá”, etc. to find the action directly. Irreversible actions require two presses of Enter (2026-12-17, code and tests, nested niri) → `docs/6.124.2-session-runner.En.md`
+- [x] `6.124` Fast user switching + session runner (2026-12-17, two subtasks) → `docs/6.124-switch-user-runner.En.md`
+- [x] `6.125` Line-by-line lyrics in the bar’s music module (`bar.media.lyrics`) (2026-12-17, code and tests, nested niri) → `docs/6.125-bar-lyrics.En.md`
+- [x] `6.126` Search fish / bash / zsh command history in the launcher (`/hist`, Enter copies) (2026-12-17, code and tests, nested niri) → `docs/6.126-shell-history.En.md`
+- [x] `6.127` Region & formats for all apps (Settings → General, `~/.config/environment.d/60-sell-locale.conf`, no admin rights needed) (2026-12-17, code and tests, nested niri, effect after logging back in **not verified**) → `docs/6.127-locale.En.md`
+- [x] `6.128` Lock screen grace period after automatic locking due to inactivity (`idle.lockGrace`, press a key, click or move the mouse to unlock, password always required for manual locks, before sleep and after waking) (2026-12-17, code and tests, nested niri) → `docs/6.128-lock-grace.En.md`
+- [x] `6.129.1` **Folder** desktop widget (Folder View): shows a folder’s contents as icons, defaults to the Desktop folder, updates automatically and opens items on click (2026-12-17, code and tests, nested niri) → `docs/6.129.1-folder-widget.En.md`
+- [x] `6.129.2` Folder View drag and drop: drop files, folders and apps (copied without overwriting) and web links (`.desktop` files of type Link) onto the widget and drag icons to other apps (2026-12-17, code and tests, nested niri) → `docs/6.129.2-folder-dnd.En.md`
+- [x] `6.129` Folder View / desktop icons (2026-12-17, two subtasks) → `docs/6.129-folder-view.En.md`
+- [x] `6.130` Custom cheatsheet entries (`Nhóm | Phím | Việc`, Settings → Shortcuts) (2026-12-17, code and tests, nested niri) → `docs/6.130-cheatsheet-custom.En.md`
+- [x] `6.131.1` Send files over the LAN to LocalSend devices (`/lan`, IPC `localsend send`) (2026-12-17, code and tests, nested niri, mock receiver) → `docs/6.131.1-localsend-send.En.md`
+- [x] `6.131.2` Receive files over the LAN from LocalSend devices via HTTPS on port 53317, prompt to Accept / Reject each transfer and save without overwriting files (2026-12-17, code and tests, nested niri) → `docs/6.131.2-localsend-receive.En.md`
+- [x] `6.131` LAN file sharing (LocalSend compatible) (2026-12-17, two subtasks) → `docs/6.131-localsend.En.md`
+- [x] `6.132.1` Bar: centre group as a notch (attached with fillets) / island (floating pill), `bar.island` (2026-12-17, code + tests, nested niri) → `docs/6.132.1-island-shape.En.md`
+- [x] `6.132.2` Bar: the island expands for a few seconds on notifications, track changes, screen recording events and charger connections / disconnections (2026-12-17, code + tests, nested niri) → `docs/6.132.2-island-activity.En.md`
+- [x] `6.132` Notch / Dynamic Island bar styles (2026-12-17, two subtasks) → `docs/6.132-bar-island.En.md`
+- [x] `6.133.1` Encrypted clipboard: scripts to enable, load, save and disable encryption (cliphist database on tmpfs, gpg file, key in Secret Service) (2026-12-17, code + tests) → `docs/6.133.1-clip-crypt-scripts.En.md`
+- [x] `6.133.2` Encrypted clipboard: load before recording, save periodically, on screen lock and before suspend, add a Settings toggle and give nested niri its own keyring (2026-12-17, code + tests, nested niri) → `docs/6.133.2-clip-crypt-service.En.md`
+- [x] `6.133` Encrypt clipboard history on disk (2026-12-17, two subtasks) → `docs/6.133-clip-encrypt.En.md`
+- [x] `6.134.1` Screenshot annotation: arrows / boxes / pen / text, color, stroke width, undo / redo, save next to the original at full resolution and copy to the clipboard (2026-12-17, code + tests, nested niri) → `docs/6.134.1-annotate-draw.En.md`
+- [x] `6.134.2` Screenshot annotation: blur (pixelation), crop, “Edit the latest screenshot” opens the built-in editor (optional satty / swappy), IPC `screenshot edit` (2026-12-17, code + tests, nested niri) → `docs/6.134.2-annotate-crop-blur.En.md`
+- [x] `6.134` Built-in screenshot annotation and cropping editor (2026-12-17, two subtasks) → `docs/6.134-annotate.En.md`
+- [x] `6.135.1` Crosshair: parse and generate `0;P;…` codes, draw a centered click-through window on the Overlay layer, show it automatically when a game is running, and support `crosshair` IPC (2026-12-17; code + tests; nested niri) → `docs/6.135.1-crosshair-overlay.En.md`
+- [x] `6.135.2` Crosshair: Settings → Game HUD → Crosshair — enable the overlay, show it only when gaming, preview presets, adjust color, length, thickness, gap, center dot, and outline, and paste or copy codes (2026-12-17; code + tests; nested niri) → `docs/6.135.2-crosshair-settings.En.md`
+- [x] `6.135` Crosshair overlay (2026-12-17; two subtasks) → `docs/6.135-crosshair.En.md`
+- [x] `6.136.1` Window previews on hover: a panel attached to the dock shows images for floating and nearly full-screen windows (captured before the panel appears) and icon cards for other windows. Click to switch windows (2026-12-17; code + tests; nested niri) → `docs/6.136.1-window-previews-dock.En.md`
+- [x] `6.136.2` Window previews: hovering over a taskbar button opens a panel attached to the bar. Alt+Tab uses the latest preview image. The dock and bar share the logic for keeping the panel open and waiting for images (PreviewHold) (2026-12-17; code; nested niri) → `docs/6.136.2-window-previews-bar-switcher.En.md`
+- [x] `6.136` Window previews on hover (2026-12-17; two subtasks) → `docs/6.136-window-previews.En.md`
+- [x] `6.139.1` AI usage limits — data from Codex (session logs), Antigravity (`agy usage --json`) and Claude (file written by the statusline), IPC `aiusage state` / `refresh` (2026-12-17; code + tests; nested niri) → `docs/6.139.1-ai-usage-data.En.md`
+- [x] `6.139.2` AI usage limits — Claude Code uses `scripts/claude-statusline.sh` as its statusLine command (saves `rate_limits`, then runs the previous statusline command). Enable or disable it in Settings → AI via `app-cfg-write.sh` (2026-12-17; code + tests; nested niri, left disabled on the test machine) → `docs/6.139.2-ai-usage-claude-statusline.En.md`
+- [x] `6.139.3` AI usage limits — the `aiusage` bar module shows one chip per tool (highest usage percentage across windows, color by usage level, tooltip with usage and reset time for each window). Settings → AI lets you toggle each chip for installed tools (2026-12-17; code + tests; nested niri) → `docs/6.139.3-ai-usage-chips.En.md`
+- [x] `6.139` AI usage limit chips on the bar for Claude Code · Codex · Antigravity (2026-12-17; three subtasks) → `docs/6.139-ai-usage.En.md`
+- [x] `6.140` Flaky `fps-layer` test: root cause — the header probe ran `printf | "$cc" -E` under `set -o pipefail`; a compiler (the test's fake cc) done before reading killed `printf` with SIGPIPE → a false "missing vulkan-headers" (reproduced 20/20 with a late writer); fix: a here-string, test kept (2026-12-17; code + test)
+- [x] `6.141` Settings → search → click a result: the row stays in view when the part above it (the Wi-Fi list) grows after the scroll — follows the row for up to 4 seconds while the page height changes, stops as soon as the user drags / flicks / scrolls the wheel / drags the scrollbar (the view moving `contentY` itself is not taken as the user scrolling); `lib/settingsjump.js` (2026-12-17; code + test; nested niri)
+- [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
+
+## 5. Optimisation & Pre-release Verification
 
 - [x] `4.1` Separating the core config from personal customisation → `docs/4.1-local-overrides.md`
 - [x] `4.2` README: requirements, shortcuts, updating, uninstalling, troubleshooting → `docs/4.2-docs-onboarding.md`

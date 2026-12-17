@@ -8,6 +8,7 @@ import qs.components
 import ".."
 import "../../gamehud"
 import "../../../lib/gamehud.js" as H
+import "../../../lib/crosshair.js" as C
 
 // Game HUD (5.72, docs/5.72-game-hud.md): the panel of game numbers drawn by the shell — what shows,
 // where, how it looks, and the Vulkan layer that measures FPS. Every change shows in the preview.
@@ -93,6 +94,14 @@ ColumnLayout {
     SettingRow {
         icon: "view_list"; title: I18n.tr("Các khối"); description: I18n.tr("Kiểu Bảng giữ bố cục của mẫu, thứ tự chỉ đổi ở kiểu Dải; ✕ để ẩn, + để thêm lại")
         HudBlocksEditor { Layout.preferredWidth: 420; blocks: page.cfg.blocks; onEdited: l => page.put("blocks", l) }
+    }
+    // 6.114: where the "net" block pings (lib/netping.js)
+    SettingRow {
+        icon: "network_ping"; title: I18n.tr("Ping tới"); description: I18n.tr("Khối Mạng: ping, độ dao động (jitter), mất gói trong 30 giây gần nhất; chỉ đo khi HUD đang hiện khối này")
+        Segmented {
+            options: [{ value: "cloudflare", label: "Cloudflare" }, { value: "google", label: "Google" }, { value: "router", label: I18n.tr("Router") }]
+            value: page.cfg.netTarget; onPicked: v => page.put("netTarget", v)
+        }
     }
 
     SectionTitle { text: "Vị trí" }
@@ -225,5 +234,116 @@ ColumnLayout {
     SettingRow {
         icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Game có anti-cheat khó tính, trình duyệt… — layer bỏ qua hoàn toàn")
         HudExcludeEditor { Layout.preferredWidth: 460; names: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
+    }
+
+    // 6.119: gamepads (services/Gamepads.qml)
+    SectionTitle { text: "Tay cầm" }
+    SettingRow {
+        icon: "sports_esports"; title: I18n.tr("Tay cầm đang cắm")
+        description: Gamepads.pads.length ? Gamepads.chip.tip.split("\n").join(" · ") : I18n.tr("Chưa thấy tay cầm nào")
+    }
+    SettingRow {
+        icon: "battery_horiz_050"; title: I18n.tr("Chip tay cầm trên bar"); description: I18n.tr("Khi có tay cầm: biểu tượng + pin thấp nhất (đỏ khi ≤ 15 %); bấm mở bàn công cụ chơi game")
+        CfgSwitch { key: "gamepad.chip"; def: true }
+    }
+    // 6.119.2: combos → actions
+    SettingRow {
+        icon: "gamepad"; title: I18n.tr("Gán nút tay cầm"); description: I18n.tr("Bấm tổ hợp trên tay cầm để chạy một thao tác của shell (không đổi nút trong game)")
+        GamepadBindings { Layout.preferredWidth: 520 }
+    }
+
+    // 6.135.2: the crosshair (modules/gamehud/Crosshair.qml, lib/crosshair.js) — every change is a new code
+    SectionTitle { text: "Tâm ngắm" }
+    readonly property string xCode: String(Config.get("crosshair.code", "0;P;c;1;h;0;0l;4;0o;2;0a;1;1b;0"))
+    readonly property var xStyle: C.parse(xCode) ?? C.DEFAULT
+    property bool xBad: false
+    function putX(style: var): void { Config.set("crosshair.code", C.encode(style)); page.xBad = false; }
+    SettingRow {
+        icon: "point_scan"; title: I18n.tr("Tâm ngắm phủ màn hình")
+        description: I18n.tr("Vẽ bởi shell giữa màn, trên cả game toàn màn hình, xuyên chuột; không chạm vào game · qs -c hoangducdt ipc call crosshair toggle")
+        CfgSwitch { key: "crosshair.enabled"; def: false }
+    }
+    SettingRow {
+        enabled: Config.get("crosshair.enabled", false) === true; opacity: enabled ? 1 : 0.4
+        icon: "auto_awesome"; title: I18n.tr("Chỉ hiện khi chơi game"); description: I18n.tr("Khi chế độ chơi game bật hoặc Game HUD đang theo dõi một game")
+        CfgSwitch { key: "crosshair.auto"; def: true }
+    }
+    // big previews, on light and dark
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing.small
+        Repeater {
+            model: ["#d9d4c7", "#1d2733"]
+            Rectangle {
+                required property string modelData
+                Layout.fillWidth: true
+                implicitHeight: 120
+                radius: Theme.rounding.normal
+                color: modelData
+                CrosshairView { anchors.centerIn: parent; style: page.xStyle; zoom: 3; width: implicitWidth; height: implicitHeight }
+            }
+        }
+    }
+    TilePicker {
+        tileWidth: 120
+        previewHeight: 64
+        value: C.presetOf(page.xStyle)
+        options: C.PRESETS.map(p => ({ value: p.id, label: p.label }))
+        preview: Rectangle {
+            width: parent.availWidth; height: parent.availHeight; radius: Theme.rounding.small
+            color: "#1d2733"
+            CrosshairView {
+                anchors.centerIn: parent; zoom: 2; width: implicitWidth; height: implicitHeight
+                style: C.parse(C.applyPreset(page.xStyle, parent.parent.optValue)) ?? C.DEFAULT
+            }
+        }
+        onPicked: v => Config.set("crosshair.code", C.applyPreset(page.xStyle, v))
+    }
+    SettingRow {
+        icon: "palette"; title: I18n.tr("Màu tâm ngắm")
+        Row {
+            spacing: Theme.spacing.small
+            Repeater {
+                model: C.COLORS
+                Rectangle {
+                    required property string modelData
+                    width: 26; height: 26; radius: 13
+                    color: modelData
+                    border.width: page.xStyle.color === modelData ? 3 : 1
+                    border.color: page.xStyle.color === modelData ? Theme.colors.m3primary : Theme.colors.m3outline
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.putX(C.withValue(page.xStyle, "color", parent.modelData)) }
+                }
+            }
+        }
+    }
+    SettingRow {
+        icon: "straighten"; title: I18n.tr("Độ dài vạch")
+        ValueSlider { from: 0; to: 20; stepSize: 1; suffix: " px"; value: page.xStyle.inner.length; onMoved: v => page.putX(C.withValue(page.xStyle, "inner.length", Math.round(v))) }
+    }
+    SettingRow {
+        icon: "line_weight"; title: I18n.tr("Độ dày vạch")
+        ValueSlider { from: 1; to: 10; stepSize: 1; suffix: " px"; value: page.xStyle.inner.thickness; onMoved: v => page.putX(C.withValue(page.xStyle, "inner.thickness", Math.round(v))) }
+    }
+    SettingRow {
+        icon: "open_in_full"; title: I18n.tr("Khoảng hở giữa")
+        ValueSlider { from: 0; to: 20; stepSize: 1; suffix: " px"; value: page.xStyle.inner.offset; onMoved: v => page.putX(C.withValue(page.xStyle, "inner.offset", Math.round(v))) }
+    }
+    SettingRow {
+        icon: "fiber_manual_record"; title: I18n.tr("Chấm giữa")
+        StyledSwitch { checked: page.xStyle.dot; onToggled: page.putX(C.withValue(page.xStyle, "dot", checked)) }
+    }
+    SettingRow {
+        icon: "border_outer"; title: I18n.tr("Viền đen")
+        description: I18n.tr("Dễ thấy trên nền sáng")
+        StyledSwitch { checked: page.xStyle.outline; onToggled: page.putX(C.withValue(page.xStyle, "outline", checked)) }
+    }
+    SettingRow {
+        icon: "code"; title: I18n.tr("Mã tâm ngắm")
+        description: page.xBad ? I18n.tr("Mã không đọc được — giữ mã cũ") : I18n.tr("Dán mã dạng 0;P;… từ game bắn súng (Enter để áp dụng)")
+        TextBox {
+            boxWidth: 320; text: page.xCode; placeholder: "0;P;c;1;…"
+            onCommitted: t => { if (C.parse(t)) { Config.set("crosshair.code", t.trim()); page.xBad = false; } else page.xBad = true; }
+        }
+        Chip { text: I18n.tr("Chép mã"); icon: "content_copy"; onClicked: Quickshell.execDetached(["wl-copy", "--", page.xCode]) }
     }
 }

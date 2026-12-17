@@ -2,8 +2,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
+import qs.config
 import "../lib/audiostreams.js" as AS
 import "../lib/audiodev.js" as AD
+import "../lib/volprefs.js" as VP
 
 Singleton {
     id: root
@@ -33,13 +35,13 @@ Singleton {
     }
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
-    // The output in use: the device the equalizer feeds when it is on, else the default sink.
-    readonly property var outputs: Equalizer.realSinks() ?? []
-    readonly property string outputName: Equalizer.enabled ? (Equalizer.activeTarget || Equalizer.target) : (sink?.name ?? "")
-    readonly property string outputLabel: AD.label(outputs.find(n => n.name === outputName) ?? (Equalizer.enabled ? null : sink))
+    // The output in use: the device the equalizer / mono sink feeds when it is on, else the default sink.
+    readonly property var outputs: VP.outputs(Equalizer.realSinks() ?? [], prefs.ignored)
+    readonly property string outputName: Equalizer.active ? (Equalizer.activeTarget || Equalizer.target) : (sink?.name ?? "")
+    readonly property string outputLabel: AD.label(outputs.find(n => n.name === outputName) ?? (Equalizer.active ? null : sink))
     function setOutput(n: var): void {
         if (!n) return;
-        if (Equalizer.enabled) Equalizer.retarget(n.name);     // (moved live: playback goes on)
+        if (Equalizer.active) Equalizer.retarget(n.name);     // (moved live: playback goes on)
         else Pipewire.preferredDefaultAudioSink = n;
     }
     // to the next / previous output (key, IPC `audio nextOutput`); the OSD names it
@@ -53,8 +55,11 @@ Singleton {
     readonly property bool muted: sink?.audio?.muted ?? false
     readonly property real micVolume: source?.audio?.volume ?? 0
     readonly property bool micMuted: source?.audio?.muted ?? false
-    readonly property real step: 0.05
-    readonly property real maxVolume: 1.0
+    // 6.45: ceiling (up to 150 %), step, reversed wheel, dB, sinks left out (lib/volprefs.js)
+    readonly property var prefs: VP.audio(Config.get("audio", ({})))
+    readonly property real step: prefs.step
+    readonly property real maxVolume: prefs.max
+    readonly property string label: VP.label(volume, muted, prefs)
 
     function setVolume(v: real): void {
         if (sink?.audio) {
@@ -62,15 +67,15 @@ Singleton {
             sink.audio.volume = Math.max(0, Math.min(maxVolume, v));
         }
     }
-    function up(): void {
-        if (sink?.audio) {
-            sink.audio.muted = false;
-            sink.audio.volume = Math.min(Math.max(maxVolume, volume), volume + step);
-        }
+    function stepBy(dir: int, wheel: bool): void {
+        if (!sink?.audio) return;
+        const v = VP.stepTo(volume, dir, prefs, wheel);
+        if (v > volume) sink.audio.muted = false;
+        sink.audio.volume = v;
     }
-    function down(): void {
-        setVolume(volume - step);
-    }
+    function up(): void { stepBy(1, false); }
+    function down(): void { stepBy(-1, false); }
+    function wheel(dir: int): void { stepBy(dir, true); }
     function toggleMute(): void {
         if (sink?.audio)
             sink.audio.muted = !sink.audio.muted;

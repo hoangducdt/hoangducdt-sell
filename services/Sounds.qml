@@ -55,6 +55,15 @@ Singleton {
         fx.play();
     }
 
+    // An alarm (6.14.1): rings even with UI sounds off, never quieter than 60 %
+    function ring(name: string): void {
+        const file = L.sourceOf(name, pack, custom, Quickshell.shellDir, Paths.stateDir);
+        if (!file) return;
+        const fx = effect(file);
+        fx.volume = Math.max(volume, 0.6);
+        fx.play();
+    }
+
     // Settings: hear an event (in a pack other than the current one too), even with sounds off
     function preview(name: string, inPack: string): void {
         const file = L.sourceOf(name, inPack || pack, inPack ? {} : custom, Quickshell.shellDir, Paths.stateDir);

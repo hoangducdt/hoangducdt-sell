@@ -42,7 +42,7 @@ test("encode/decode: survives theme.conf (base64, no commas or quotes), any text
 
 test("addable: widgets that can be added (one each), the card never removable", () => {
     const lay = L.normalize({ widgets: [{ type: "card", x: 0.5, y: 0.5 }] });
-    assert.deepEqual(L.addable(lay).sort(), ["buttons", "date"].concat(L.DESK).sort());
+    assert.deepEqual(L.addable(lay).sort(), ["buttons", "date", "notifs"].concat(L.DESK).sort());
     assert.equal(L.removable("card"), false);
     assert.equal(L.removable("clock"), true);
     const added = L.add(lay, "date");

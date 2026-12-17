@@ -4,6 +4,7 @@ import qs.config
 import qs.theme
 import qs.services
 import qs.components
+import "../../lib/lyrics.js" as Ly
 
 // Click: play/pause · right click: next · middle click: previous
 Item {
@@ -17,6 +18,15 @@ Item {
     readonly property bool shown: !!player && (player.trackTitle ?? "") !== ""
         && (!Config.forScreen("bar", root.screenName, "media.hideWhenIdle", false) || player.isPlaying)
     visible: shown
+    readonly property bool showTitle: Config.forScreen("bar", root.screenName, "media.showTitle", true) && !Theme.barVerticalFor(root.screenName)
+    readonly property int maxW: Config.forScreen("bar", root.screenName, "media.maxWidth", 260)
+    readonly property string titleLine: (player?.trackTitle ?? "") + (player?.trackArtist ? "  •  " + player.trackArtist : "")
+    // 6.125 (bar.media.lyrics): the synced lyric line while it plays, else the title (lib/lyrics.js
+    // barLine); lyrics are fetched only then (services/Lyrics.qml, media.lyrics)
+    readonly property bool lyricsOn: Config.forScreen("bar", root.screenName, "media.lyrics", false) && Lyrics.enabled
+                                     && shown && showTitle && (player?.isPlaying ?? false)
+    Hold { service: Lyrics; want: root.lyricsOn }
+    readonly property string shownLine: lyricsOn && Lyrics.lines.length ? Ly.barLine(Lyrics.lines, Lyrics.index, titleLine) : titleLine
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
 
@@ -34,10 +44,17 @@ Item {
             color: Theme.colors.m3tertiary
         }
         StyledText {
-            visible: Config.forScreen("bar", root.screenName, "media.showTitle", true) && !Theme.barVerticalFor(root.screenName)
-            Layout.maximumWidth: Config.forScreen("bar", root.screenName, "media.maxWidth", 260)
+            id: titleText
+            visible: root.showTitle
+            Layout.maximumWidth: root.maxW
+            // (lyrics: the whole width, so the bar doesn't grow and shrink at every line)
+            Layout.preferredWidth: root.lyricsOn && Lyrics.lines.length ? root.maxW : -1
+            horizontalAlignment: Text.AlignHCenter
             size: "small"
-            text: (root.player?.trackTitle ?? "") + (root.player?.trackArtist ? "  •  " + root.player.trackArtist : "")
+            text: root.shownLine
+            // 6.125: a new lyric line fades in
+            onTextChanged: if (root.lyricsOn) fadeIn.restart()
+            NumberAnimation on opacity { id: fadeIn; running: false; from: 0.2; to: 1; duration: Theme.duration("expressiveDefaultEffects") }
         }
     }
 

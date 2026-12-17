@@ -25,18 +25,30 @@ Scope {
     property bool busy: false
     property int fails: 0
     property real waitUntil: 0
+    property real waitTotal: 0        // the whole fail delay (ms), for the countdown bar (6.69)
     property real now: Date.now()
     readonly property int waitLeft: Math.max(0, Math.ceil((waitUntil - now) / 1000))
     property string pending: ""
     // the user's full name (passwd GECOS), for {name} in text widgets
     readonly property string realName: Paths.realName
     property bool previewing: false
-    Timer { running: root.waitLeft > 0; interval: 250; repeat: true; onTriggered: root.now = Date.now() }
+    Timer { running: root.waitLeft > 0 || root.graceLeft > 0; interval: 250; repeat: true; onTriggered: root.now = Date.now() }
+    // 6.128 (idle.lockGrace): after a lock that came by itself, a key, a click or a real pointer move
+    // unlocks without the password until graceUntil (lib/lock.js); 0 = none
+    readonly property int graceSec: Config.get("idle.lockGrace", 0)
+    property real graceUntil: 0
+    readonly property int graceLeft: LK.graceLeft(graceUntil, now)
+    function graceInput(): bool {
+        if (!ShellState.locked || graceUntil <= Date.now()) return false;
+        graceUntil = 0;
+        unlockNow();
+        return true;
+    }
 
     property string pamNote: ""       // a non-prompt PAM message this try (e.g. pam_faillock's lockout)
     function submit(pw: string): void {
         if (previewing && !ShellState.locked) { message = I18n.tr("Xem trước — mật khẩu không được kiểm tra (Esc để đóng)"); messageIsError = false; return; }
-        if (busy || !pw) return;
+        if (busy || leaving || !pw) return;
         now = Date.now();
         if (waitLeft > 0) return;
         busy = true;
@@ -45,7 +57,17 @@ Scope {
         pending = pw;
         if (!pam.start()) { busy = false; pending = ""; message = I18n.tr("Không kiểm tra được mật khẩu — thử lại hoặc khởi động lại máy"); messageIsError = true; }
     }
-    function reset(): void { message = ""; busy = false; fails = 0; waitUntil = 0; pending = ""; }
+    function reset(): void { message = ""; busy = false; fails = 0; waitUntil = 0; waitTotal = 0; pending = ""; leaving = false; }
+
+    // 6.69: unlocking first fades every surface out (LockSurface watches `leaving`), then drops the lock.
+    // Theme.duration is 0 with reduce motion: the lock goes at once.
+    property bool leaving: false
+    function unlockNow(): void {
+        if (leaving) return;
+        leaving = true;
+        leaveTimer.restart();
+    }
+    Timer { id: leaveTimer; interval: Theme.duration("expressiveSlowEffects"); onTriggered: { root.reset(); ShellState.locked = false; } }
 
     PamContext {
         id: pam
@@ -57,14 +79,11 @@ Scope {
         onCompleted: result => {
             root.busy = false;
             root.pending = "";
-            if (result === PamResult.Success) {
-                root.reset();
-                ShellState.locked = false;
-                return;
-            }
+            if (result === PamResult.Success) { root.unlockNow(); return; }
             root.fails++;
             root.now = Date.now();
-            root.waitUntil = root.now + LK.failDelay(root.fails) * 1000;
+            root.waitTotal = LK.failDelay(root.fails) * 1000;
+            root.waitUntil = root.now + root.waitTotal;
             // keep what PAM said (pam_faillock: "account locked…") — a correct password would
             // otherwise look wrong while the account is locked
             root.message = root.pamNote ? root.pamNote : I18n.tr("Sai mật khẩu, thử lại");
@@ -100,7 +119,7 @@ Scope {
         // asks for an answer — if a changed stack did, give up instead of hanging
         onPamMessage: if (responseRequired) root.fpEvent("error")
         onCompleted: result => {
-            if (result === PamResult.Success) { if (pam.active) pam.abort(); root.reset(); ShellState.locked = false; return; }
+            if (result === PamResult.Success) { if (pam.active) pam.abort(); root.unlockNow(); return; }
             root.fpEvent("nomatch");
         }
         onError: root.fpEvent("error")   // timeout, device busy / gone, PAM file missing
@@ -171,7 +190,7 @@ Scope {
         enabled: Idle.lockAfter > 0 && !ShellState.locked && Idle.active   // (on battery: idle.battery — 5.79)
         timeout: Math.max(1, Idle.lockAfter) * 60
         respectInhibitors: true
-        onIsIdleChanged: if (isIdle) ShellState.lock()
+        onIsIdleChanged: if (isIdle) ShellState.lockIdle()   // (6.128: may have a grace)
     }
     // logind: `loginctl lock-session` on this session, and suspend (idle.lockBeforeSleep). A
     // sleep delay inhibitor is held while unlocked so the lock is up before the machine sleeps,
@@ -191,6 +210,9 @@ Scope {
         stdout: SplitParser {
             onRead: line => {
                 const s = G.signal(line, root.mySession);
+                if (s === "sleep" || s === "wake") Hooks.fire(s, {});   // 6.84: the user's commands (not waited for)
+                if (s === "sleep") ClipCrypt.save();   // 6.133.2: the encrypted clipboard history, before the machine sleeps
+                if (s === "sleep" || s === "wake") root.graceUntil = 0;   // 6.128: never after sleeping
                 if (s === "lock") ShellState.lock();
                 else if (s === "sleep" && root.lockBeforeSleep) { ShellState.lock(); root.sleepState = G.sleepStep(root.sleepState, "sleep"); sleepFallback.restart(); }
                 else if (s === "wake") { root.sleepState = G.sleepStep(root.sleepState, "wake"); ShellState.wokeAt = Date.now(); }
@@ -233,7 +255,12 @@ Scope {
     Connections {
         target: ShellState
         function onLockedChanged() {
+            // a fade-out in flight must never drop a lock taken again meanwhile
+            leaveTimer.stop();
+            root.leaving = false;
             persist.locked = ShellState.locked;
+            root.graceUntil = ShellState.locked ? LK.graceUntil(ShellState.lockReason, Date.now(), root.graceSec) : 0;
+            if (root.graceUntil > 0) root.now = Date.now();
             if (ShellState.locked) { root.previewing = false; flag.setText("1"); if (root.fpOn) fpList.running = true; }
             else { root.fpEvent("unlock"); Quickshell.execDetached(["rm", "-f", root.flagFile]); }
         }

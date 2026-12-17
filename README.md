@@ -63,7 +63,7 @@ style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao d
   mũi tên ở mép màn khi còn cột niri ngoài màn (cần niri mới hơn 26.04); mốc tắt màn / ngủ / khoá riêng khi chạy pin; chia sẻ màn
   hình đổi nguồn ngay từ chip trên bar; quản lý vân tay trong Cài đặt.
 - **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
-  starship; template màu của bạn cho app bất kỳ (`~/.config/hoangducdt/templates`, có mẫu btop, fuzzel, Vesktop, fzf).
+  starship; template màu của bạn cho app bất kỳ (`~/.config/hoangducdt/templates`, có mẫu btop, fuzzel, Vesktop, fzf, Alacritty, foot, Ghostty, WezTerm, nvim, pywal).
 
 ## Yêu cầu
 
@@ -175,7 +175,7 @@ bỏ qua và vì sao.
 
 | Phím | Việc |
 | --- | --- |
-| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard, `:` emoji, `*` tệp gần đây, `@` tìm tệp, `#` cửa sổ đang mở, `~` hình nền, `?` tìm web, `!` dịch nhanh) |
+| Mod+Space | Launcher (`=` máy tính, `>` lệnh, `;` clipboard, `:` emoji, `*` tệp gần đây, `@` tìm tệp, `#` cửa sổ đang mở, `~` hình nền, `?` tìm web, `!` dịch nhanh, `+` cài gói, `%` lịch & việc cần làm, `&` đoạn văn mẫu) |
 | Mod+V | Lịch sử clipboard |
 | Mod+S | Bảng hệ thống (âm thanh, mạng…) |
 | Mod+D | Dashboard |
@@ -189,6 +189,8 @@ bỏ qua và vì sao.
 | Mod+Ctrl+R | Nạp lại shell (QML; sau khi cập nhật hãy khởi động lại hẳn) |
 | Mod+/ | Bảng phím tắt |
 | Mod+Alt+L | Khoá màn hình |
+| Mod+Alt+S | Bật / tắt trình đọc màn hình Orca |
+| Mod+Alt+Return | Terminal tại thư mục của cửa sổ đang dùng |
 | Print / Ctrl+Print / Alt+Print | Chụp vùng / màn hình / cửa sổ |
 | Mod+Shift+R / Mod+Alt+R | Quay màn hình (bắt đầu/dừng) / quay một vùng |
 | Mod+Shift+Alt+R | Lưu đoạn vừa qua (ghi lại liên tục, Cài đặt → Chung) |
@@ -214,6 +216,7 @@ qs -c hoangducdt ipc call lock edit                        # chỉnh widget màn
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
 qs -c hoangducdt ipc call notifs activateLatest            # cũng: dismissLatest, copyCode (thông báo mới nhất)
+qs -c hoangducdt ipc call notifs action 2                  # nút thứ 2 của popup mới nhất (số hiện trên nút)
 qs -c hoangducdt ipc call media nextPlayer                 # cũng: prevPlayer, pinPlayer (trình phát nhạc)
 qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # JSON một đối số; danh sách cần dấu cách đầu (qs tách đối số bắt đầu bằng [)
 ```

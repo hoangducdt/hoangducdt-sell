@@ -10,6 +10,7 @@ import qs.services
 import qs.components
 import "../../lib/settingsindex.js" as SI
 import "../../lib/collapse.js" as Col
+import "../../lib/settingsjump.js" as J
 import "pages"
 
 // Settings drawer (like the AI panel): slides out of the right screen edge, full height,
@@ -80,11 +81,14 @@ PanelWindow {
     // Settings search
     readonly property var results: SI.search(search.text, x => I18n.tr(x))
     property string target: ""          // row title to scroll to after a jump
+    property string targetFallback: ""  // its always-shown section heading, when the row may not be there (6.137)
+    property string targetWithin: ""    // the group heading a twice-used title sits under
     function goTo(r: var): void {
         const i = pages.findIndex(p => p.label === r.page);
         if (i < 0) return;
-        target = r.title === r.page ? "" : r.title;
-        revealTries = 0; revealRetry.stop();
+        const j = SI.jumpTarget(r);
+        target = j.target; targetFallback = j.fallback; targetWithin = j.within;
+        revealTries = 0; revealRetry.stop(); pinHit = null;
         search.text = "";
         if (page === i) revealTarget(); else page = i;
     }
@@ -92,10 +96,23 @@ PanelWindow {
     // (rows of embedded pages appear only after they read their file: try again for a moment)
     property int revealTries: 0
     function scrollToHit(hit: var): void {
-        const y = hit.mapToItem(loader.item, 0, 0).y;
-        flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, y - 40));
+        flick.contentY = J.scrollFor(hit.mapToItem(loader.item, 0, 0).y, flick.contentHeight, flick.height);
     }
-    Timer { id: settle; property var hit: null; interval: 600; onTriggered: if (hit) win.scrollToHit(hit) }
+    // 6.141: the hit stays in view while rows above it fill in (a Wi-Fi list growing after the jump),
+    // until the user scrolls or the pin runs out (lib/settingsjump.js)
+    property var pinHit: null
+    property var pinState: null
+    function pinTo(hit: var): void { pinHit = hit; pinState = J.pin(Date.now()); pinCheck.restart(); }
+    function followPin(): void {
+        if (!pinHit || !pinState) return;
+        const user = flick.dragging || flick.flicking || vbar.pressed || wheel.last > pinState.at;
+        const s = J.pinStep(pinState, Date.now(), user, flick.contentY, pinHit.mapToItem(loader.item, 0, 0).y, flick.contentHeight, flick.height);
+        if (!s.keep) { pinHit = null; pinState = null; return; }
+        if (s.y !== null) flick.contentY = s.y;
+    }
+    // (a row moving without the page height changing — a section folding above it — is caught by the tick)
+    Timer { id: pinCheck; interval: 250; repeat: true; running: win.pinHit !== null; onTriggered: win.followPin() }
+    Connections { target: flick; function onContentHeightChanged() { win.followPin(); } }
     Timer { id: revealRetry; interval: 150; onTriggered: win.revealTarget() }
     // the item titled `want` even when hidden (rows in a closed tab)
     function findAny(it: var, want: string, wantTr: string): var {
@@ -129,9 +146,24 @@ PanelWindow {
         }
         return false;
     }
+    // tries before giving up on the target: shorter when there is a section heading to fall back on
+    function revealMax(): int { return targetFallback ? 6 : 15; }
+    // the target failed: try its section heading instead, else give up
+    function revealFallback(): void {
+        revealTries = 0;
+        target = targetFallback; targetFallback = ""; targetWithin = "";
+        if (target) revealRetry.restart();
+    }
     function revealTarget(): void {
         const want = target, wantTr = I18n.tr(target);   // rows show the translated title
         if (!want || !loader.item) { target = ""; return; }
+        // a twice-used title: look only under its group's heading (the heading's parent)
+        let root = loader.item;
+        if (targetWithin) {
+            const head = findAny(loader.item, targetWithin, I18n.tr(targetWithin));
+            if (!head) { if (++revealTries < revealMax()) revealRetry.restart(); else revealFallback(); return; }
+            root = head.parent;
+        }
         const find = it => {
             for (const c of it.children ?? []) {
                 if ((c.title === want || c.title === wantTr || ((c.text === want || c.text === wantTr) && c.font)) && c.visible) return c;
@@ -140,22 +172,24 @@ PanelWindow {
             }
             return null;
         };
-        const hit = find(loader.item);
+        const hit = find(root);
         // not shown: maybe in a tab that isn't open (SettingTabs) — open it, then look again
-        const hidden = hit ? null : findAny(loader.item, want, wantTr);
+        const hidden = hit ? null : findAny(root, want, wantTr);
         if (!hit && (openTabOf(hidden) || expandSectionOf(hidden))) { revealRetry.restart(); return; }
         if (!hit) {
-            if (++revealTries < 15) revealRetry.restart(); else { target = ""; revealTries = 0; }
+            // a row that may not be there (shown on a condition): its section after a short wait,
+            // else keep trying while embedded pages read their files
+            if (++revealTries < revealMax()) revealRetry.restart(); else revealFallback();
             return;
         }
-        target = ""; revealTries = 0;
+        target = ""; targetFallback = ""; targetWithin = ""; revealTries = 0;
         // a tab's own chip (a section shown as a tab): open that tab
         for (let x = hit; x && x !== loader.item; x = x.parent) {
             const host = x.parent?.parent;
             if (host?.isSettingTabs && x.parent !== host.stackItem && x.index !== undefined) { host.current = x.index; break; }
         }
         scrollToHit(hit);
-        settle.hit = hit; settle.restart();    // rows above may still be filling in: scroll again then
+        pinTo(hit);    // rows above may still be filling in: keep the row in view a moment
         flash.target = hit;
         flash.restart();
     }
@@ -367,7 +401,7 @@ PanelWindow {
                                 ColumnLayout {
                                     Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 0
                                     StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.title); font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                                    StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.page) + (res.modelData.section ? " › " + I18n.tr(res.modelData.section) : "") + (res.modelData.desc ? " · " + I18n.tr(res.modelData.desc) : ""); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
+                                    StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.page) + (res.modelData.section ? " › " + I18n.tr(res.modelData.section) : "") + (res.modelData.group ? " › " + I18n.tr(res.modelData.group) : "") + (res.modelData.desc ? " · " + I18n.tr(res.modelData.desc) : ""); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
                                 }
                                 MaterialIcon { icon: "arrow_forward"; color: Theme.colors.m3onSurfaceVariant }
                             }
@@ -380,14 +414,14 @@ PanelWindow {
             // Page
             Flickable {
                 id: flick
-                SmoothWheel { view: flick }
+                SmoothWheel { id: wheel; view: flick }
                 visible: !resFlick.visible
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 contentHeight: loader.height + Theme.padding.extraLarge * 2
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Qt.alpha(Theme.colors.m3onSurface, 0.35) } background: null }
+                ScrollBar.vertical: ScrollBar { id: vbar; contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Qt.alpha(Theme.colors.m3onSurface, 0.35) } background: null }
 
                 Loader {
                     id: loader
@@ -397,7 +431,7 @@ PanelWindow {
                     sourceComponent: win.pages[win.page].comp
                     active: win.visible            // a closed Settings keeps no page (and its processes) alive
                     // the page is exactly as wide as the view (wide children wrap/shrink, never overflow)
-                    onLoaded: { flick.contentY = 0; item.width = Qt.binding(() => loader.width); if (win.target) Qt.callLater(win.revealTarget); }
+                    onLoaded: { win.pinHit = null; flick.contentY = 0; item.width = Qt.binding(() => loader.width); if (win.target) Qt.callLater(win.revealTarget); }
                 }
             }
         }

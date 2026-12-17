@@ -9,6 +9,7 @@ StyledRect {
     property string keys: ""
     property string text: ""
     property string note: ""          // e.g. why a shell shortcut is off
+    default property alias actions: rl.data   // 6.53: buttons at the end of the row (edit)
     Layout.fillWidth: true
     implicitHeight: Math.max(42, rl.implicitHeight + 12)
     radius: Theme.rounding.small

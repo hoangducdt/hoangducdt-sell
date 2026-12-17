@@ -35,11 +35,11 @@ test("the bundled example templates parse and render with the real palette roles
     const roles = require("../lib/palette.js");
     const files = fs.readdirSync(dir);
     assert.ok(files.length >= 3);
-    const sample = roles.DEFAULT_DARK;
+    const sample = roles.DEFAULT_DARK, term = require("../lib/export.js").terminalPalette(sample, "dark");
     for (const f of files) {
         const p = T.parse(fs.readFileSync(path.join(dir, f), "utf8"));
         assert.ok(T.resolveOutput(p.output, "/home/u", "/home/u/.config/hoangducdt/templates"), f + ": output");
-        assert.deepEqual(T.render(p.body, sample, "dark").unknown, [], f + ": unknown names");
+        assert.deepEqual(T.render(p.body, sample, "dark", term).unknown, [], f + ": unknown names");
     }
 });
 
@@ -190,4 +190,19 @@ test("template-write: killed, it leaves nothing behind; --prune waits for the lo
         const pr = s.slice(s.indexOf('= --prune ]'));
         assert.ok(pr.indexOf("lock") < pr.indexOf('[ -f "$rec" ]'), "lock before the record is read");
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+test("terminal colours (6.15): term0…term15 for templates, the same ones kitty gets", () => {
+    const E = require("../lib/export.js");
+    const roles = require("../lib/palette.js");
+    const t = E.terminalPalette(roles.DEFAULT_DARK, "dark");
+    assert.equal(Object.keys(t).length, 16);
+    const kittyLines = E.kitty(roles.DEFAULT_DARK, "dark").split("\n");
+    for (let i = 0; i < 16; i++) assert.ok(kittyLines.indexOf("color" + i + " " + t["term" + i]) >= 0, "term" + i);
+    assert.equal(T.render("{{term1.strip}}", roles.DEFAULT_DARK, "dark", t).text, t.term1.slice(1));
+});
+
+test("6.15: the bundled examples cover the terminals, nvim and pywal", () => {
+    const files = fs.readdirSync(path.join(__dirname, "..", "templates", "apps"));
+    for (const f of ["alacritty.toml", "foot.ini", "ghostty", "wezterm.toml", "nvim.lua", "pywal.json"]) assert.ok(files.indexOf(f) >= 0, f);
 });

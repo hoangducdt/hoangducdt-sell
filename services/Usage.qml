@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import qs.components
 import "../lib/usage.js" as U
+import "../lib/proc.js" as Proc
 
 // App usage time, opt-in (usage.enabled, off by default). Counts the focused window's app id
 // (never its title) while the user is there: not while locked or idle 5 min (media inhibitors keep
@@ -33,7 +34,7 @@ Singleton {
         current = app;
         since = Date.now();
     }
-    onAppChanged: tick(Date.now())
+    onAppChanged: { tick(Date.now()); now = Date.now(); hold(); }
     onEnabledChanged: if (!enabled) flush()
 
     IdleWatch {
@@ -63,6 +64,55 @@ Singleton {
     function top(days: int, n: int): var {
         return U.top(data, Date.now(), days, n);
     }
+
+    // ── 6.70: per-day limits (usage.limits { app_id: minutes }; needs usage.enabled). The focused app over
+    // its limit is `blocked` (modules/breaks/LimitOverlay.qml covers its screen); 5 minutes before, a
+    // notification. "+5 min" and "not today" last until midnight, in memory (a restart forgets them). ──
+    readonly property var limits: U.cleanLimits(Config.get("usage.limits", {}))
+    property double now: Date.now()
+    property string today: U.dayKey(Date.now())
+    property var extra: ({})        // today's extra minutes { app: minutes }
+    property var skipped: ({})      // apps let go for today { app: true }
+    property var warned: ({})       // apps already warned today
+    readonly property var limit: U.limitCheck(limits, app, U.usedToday(data, now, app, { app: current, since }), { extra, skipped })
+    // held while the cover has the keyboard (niri then has no focused window: app is ""), with the window to close
+    property string blocked: ""
+    property var blockedWindow: null
+    function hold(): void {
+        const b = U.holdStep(blocked, { app, over: limit.state === "over" });
+        if (b && b !== blocked) blockedWindow = Niri.focusedWindow?.id ?? null;
+        blocked = b;
+    }
+    Timer {
+        interval: 10000; repeat: true
+        running: root.enabled && root.loaded && root.app !== "" && (root.limits[root.app] ?? 0) > 0
+        onTriggered: root.now = Date.now()
+    }
+    onNowChanged: {
+        const d = U.dayKey(now);
+        if (d !== today) { today = d; extra = {}; skipped = {}; warned = {}; }
+    }
+    onLimitChanged: {
+        hold();
+        if (limit.state !== "warn" || warned[app]) return;
+        warned = Object.assign({}, warned, { [app]: true });
+        Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Sắp hết giờ dùng hôm nay"),
+            I18n.tr("%1: còn %2 phút").arg(Apps.lookup(app)?.name ?? app).arg(Math.max(1, Math.ceil(limit.left / 60))), { icon: "appointment-soon" }));
+    }
+    function grant(a: string, mins: int): void {
+        if (!a) return;
+        extra = Object.assign({}, extra, { [a]: (extra[a] ?? 0) + mins });
+        now = Date.now();
+        release();
+    }
+    function skipToday(a: string): void { if (a) skipped = Object.assign({}, skipped, { [a]: true }); release(); }
+    // close the blocked window (by id: the cover has the focus, niri's focused window is none)
+    function closeBlocked(): void {
+        if (blockedWindow !== null) Niri.action("close-window", "--id", String(blockedWindow));
+        release();
+    }
+    // the cover goes; focus returns to the window, and hold() blocks again if it is still over
+    function release(): void { blocked = ""; blockedWindow = null; }
 
     FileView {
         path: root.enabled ? root.file : ""

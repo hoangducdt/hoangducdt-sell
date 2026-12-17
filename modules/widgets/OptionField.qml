@@ -73,6 +73,30 @@ ColumnLayout {
             if (v !== of.cur) of.picked(v);
         }
     }
+    // 6.109: lines — a multi-line text (one item per line), kept when the field loses focus
+    StyledRect {
+        visible: of.kind === "lines"
+        Layout.fillWidth: true
+        implicitHeight: Math.max(96, linesArea.implicitHeight + 16)
+        radius: Theme.rounding.normal
+        color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
+        border.width: linesArea.activeFocus ? 2 : 0
+        border.color: Theme.colors.m3primary
+        TextEdit {
+            id: linesArea
+            anchors.fill: parent
+            anchors.margins: 8
+            text: of.kind === "lines" ? String(of.cur ?? "") : ""
+            wrapMode: TextEdit.NoWrap
+            color: Theme.colors.m3onSurface
+            selectionColor: Theme.colors.m3primary
+            selectByMouse: true
+            font.family: Theme.monoFamily
+            font.pixelSize: Theme.fontSize.small
+            Keys.onPressed: e => EmacsKeys.handle(linesArea, e, [], false)
+            onActiveFocusChanged: if (!activeFocus && text !== of.cur) of.picked(text)
+        }
+    }
     ValueSlider {
         visible: of.kind === "slider"
         Layout.fillWidth: true

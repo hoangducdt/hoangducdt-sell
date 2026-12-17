@@ -71,11 +71,16 @@ ColumnLayout {
                         const m = SysInfo.mountList.find(x => x.path === id.slice(5));
                         return I18n.tr("Ổ") + " " + (m?.label || id.slice(5));
                     }
+                    if (Sys.isHw(id)) return Sys.hwTitle(SysInfo.hwList, id);      // 6.61.1: a hwmon sensor
                     return labels[id] ?? id;
                 }
                 // every metric once; disks as many as there are (each a separate cell)
                 readonly property var freeDisks: SysInfo.mountList.filter(m => !rows.some(r => r.indexOf("disk:" + m.path) >= 0))
-                readonly property var unused: (so.modelData.choices ?? []).filter(c => c.value === "disk" ? freeDisks.length > 0 : !rows.some(r => r.indexOf(c.value) >= 0))
+                // 6.61.1: "hw" adds the first sensor not shown yet (pick another on the cell)
+                readonly property string freeHw: W.freeSensor(rows, SysInfo.hwList)
+                readonly property var unused: (so.modelData.choices ?? []).filter(c => c.value === "disk" ? freeDisks.length > 0 : c.value === "hw" ? freeHw !== ""
+                                                                                  : !rows.some(r => r.indexOf(c.value) >= 0))
+                Component.onCompleted: if (so.modelData.kind === "rows" && !SysInfo.hwProbed) SysInfo.loadSensors()
                 // Drag as in Settings (the bar's modules, the dock's pinned apps): the chip stays dimmed in
                 // place, a ghost follows the pointer, a line shows where it lands; "new row" lights up
                 property string dragId: ""
@@ -226,7 +231,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 6
                         Repeater {
-                            model: [{ v: "rings", t: I18n.tr("Vòng"), i: "donut_large" }, { v: "bars", t: I18n.tr("Thanh"), i: "bar_chart" }, { v: "text", t: I18n.tr("Số"), i: "tag" }]
+                            model: [{ v: "rings", t: I18n.tr("Vòng"), i: "donut_large" }, { v: "gauge", t: I18n.tr("Đồng hồ kim"), i: "speed" }, { v: "graph", t: I18n.tr("Biểu đồ"), i: "show_chart" }, { v: "bars", t: I18n.tr("Thanh"), i: "bar_chart" }, { v: "text", t: I18n.tr("Số"), i: "tag" }, { v: "table", t: I18n.tr("Bảng"), i: "table_rows" }]
                             Chip {
                                 required property var modelData
                                 text: modelData.t; icon: modelData.i
@@ -251,6 +256,38 @@ ColumnLayout {
                             win.rowSel = next;
                         }
                     }
+                    // 6.61.1: a sensor cell — every hwmon sensor with its reading now (all read while this shows)
+                    Flow {
+                        id: hwPick
+                        visible: Sys.isHw(win.rowSel)
+                        Layout.fillWidth: true
+                        spacing: 6
+                        property int held: 0
+                        function sync(): void {
+                            if (held) { SysInfo.release(held); held = 0; }
+                            if (visible && SysInfo.hwList.length) held = SysInfo.acquire(SysInfo.hwList.map(x => x.id), false);
+                        }
+                        onVisibleChanged: sync()
+                        Connections { target: SysInfo; function onHwListChanged() { hwPick.sync(); } }
+                        Component.onDestruction: if (held) SysInfo.release(held)
+                        Repeater {
+                            model: hwPick.visible ? SysInfo.hwList : []
+                            Chip {
+                                required property var modelData
+                                readonly property bool shown: modelData.id !== win.rowSel && arr.rows.some(r => r.indexOf(modelData.id) >= 0)
+                                text: Sys.hwTitle(SysInfo.hwList, modelData.id) + "  " + Sys.resourceRead(modelData.id, SysInfo.readings).text
+                                icon: Sys.resourceRead(modelData.id, {}).icon
+                                selected: modelData.id === win.rowSel
+                                enabled: !shown
+                                onClicked: {
+                                    // (rowsSet rebuilds this chip: its context is gone after it — keep what's needed)
+                                    const w = win, id = modelData.id;
+                                    w.rowsSet(W.setCell(arr.rows, w.rowSel, id));
+                                    w.rowSel = id;
+                                }
+                            }
+                        }
+                    }
                 }
                 Flow {
                     visible: arr.unused.length > 0
@@ -263,7 +300,7 @@ ColumnLayout {
                             required property var modelData
                             text: I18n.tr(modelData.label)
                             icon: "add"
-                            onClicked: win.rowsSet(W.toggleMetric(arr.rows, modelData.value === "disk" ? "disk:" + arr.freeDisks[0].path : modelData.value))
+                            onClicked: win.rowsSet(W.toggleMetric(arr.rows, modelData.value === "disk" ? "disk:" + arr.freeDisks[0].path : modelData.value === "hw" ? arr.freeHw : modelData.value))
                         }
                     }
                 }

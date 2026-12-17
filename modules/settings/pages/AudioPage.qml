@@ -2,12 +2,15 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Pipewire
+import Quickshell.Io
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 import ".."
 import "../../../lib/sounds.js" as SL
+import "../../../lib/audioports.js" as AP
+import "../../../lib/proc.js" as Proc
 
 ColumnLayout {
     id: page
@@ -29,22 +32,66 @@ ColumnLayout {
         ChipPicker {
             // With the equaliser on, the default sink is the EQ; this picks the device it feeds.
             options: page.sinks.map((n, i) => ({ value: i, label: page.label(n), icon: /hdmi|displayport/i.test(n.name + n.description) ? "tv" : /bluez|headset|headphone/i.test(n.name + n.description) ? "headphones" : "speaker" }))
-            value: Equalizer.enabled ? page.sinks.findIndex(n => n.name === (Equalizer.activeTarget || Equalizer.target)) : page.sinks.indexOf(Pipewire.defaultAudioSink)
+            value: Equalizer.active ? page.sinks.findIndex(n => n.name === (Equalizer.activeTarget || Equalizer.target)) : page.sinks.indexOf(Pipewire.defaultAudioSink)
             onPicked: i => {
-                if (Equalizer.enabled) Equalizer.retarget(page.sinks[i].name);
+                if (Equalizer.active) Equalizer.retarget(page.sinks[i].name);
                 else Pipewire.preferredDefaultAudioSink = page.sinks[i];
             }
         }
     }
     SettingRow {
         icon: Audio.icon(); title: I18n.tr("Âm lượng")
-        ValueSlider { from: 0; to: 100; suffix: "%"; value: Audio.volume * 100; onMoved: v => Audio.setVolume(v / 100) }
+        ValueSlider { from: 0; to: Audio.maxVolume * 100; suffix: "%"; value: Audio.volume * 100; onMoved: v => Audio.setVolume(v / 100) }
         StyledSwitch { checked: !Audio.muted; onToggled: Audio.toggleMute() }
+    }
+    // 6.45: scroll / key options (lib/volprefs.js)
+    SettingRow {
+        icon: "volume_up"; title: I18n.tr("Âm lượng tối đa")
+        description: I18n.tr("Trên 100 % khuếch đại thêm (có thể méo tiếng); phím và cuộn chuột không vượt mức này")
+        CfgSlider { from: 100; to: 150; stepSize: 5; suffix: "%"; key: "audio.maxPct"; def: 100 }
+    }
+    SettingRow {
+        icon: "linear_scale"; title: I18n.tr("Bước âm lượng"); description: I18n.tr("Mỗi nấc cuộn chuột trên bar hoặc mỗi lần bấm phím âm lượng")
+        CfgSlider { from: 1; to: 20; suffix: "%"; key: "audio.stepPct"; def: 5 }
+    }
+    SettingRow {
+        icon: "swap_vert"; title: I18n.tr("Đảo chiều cuộn âm lượng"); description: I18n.tr("Cuộn xuống để tăng")
+        CfgSwitch { key: "audio.invertScroll"; def: false }
+    }
+    SettingRow {
+        icon: "graphic_eq"; title: I18n.tr("Hiện âm lượng bằng dB"); description: I18n.tr("Trên bar: 0 dB = 100 %")
+        CfgSwitch { key: "audio.showDb"; def: false }
+    }
+    SettingRow {
+        icon: "visibility_off"; title: I18n.tr("Thiết bị phát ẩn khỏi danh sách nhanh")
+        description: I18n.tr("Bấm để ẩn / hiện ở danh sách đầu ra của bảng âm thanh và khi chuyển đầu ra nhanh")
+        Flow {
+            Layout.preferredWidth: 420
+            spacing: Theme.spacing.small
+            Repeater {
+                model: page.sinks
+                Chip {
+                    required property var modelData
+                    readonly property var ign: Audio.prefs.ignored
+                    readonly property bool hidden: ign.indexOf(modelData.name) >= 0
+                    text: page.label(modelData)
+                    icon: hidden ? "visibility_off" : "visibility"
+                    selected: !hidden
+                    onClicked: Config.set("audio.ignoredSinks", hidden ? ign.filter(x => x !== modelData.name) : ign.concat([modelData.name]))
+                }
+            }
+        }
     }
 
     SettingRow {
         icon: "equalizer"; title: I18n.tr("Equalizer 10 băng"); description: Equalizer.enabled ? "Preset: " + Equalizer.preset + I18n.tr(" · chỉnh trong trình phát nhạc (bấm bài hát trên bar)") : I18n.tr("Tắt")
         StyledSwitch { checked: Equalizer.enabled; onToggled: Equalizer.setEnabled(checked) }
+    }
+
+    // 6.79: one ear / one speaker hears everything (L + R mixed in the equaliser's sink)
+    SettingRow {
+        icon: "hearing"; title: I18n.tr("Âm thanh mono"); description: I18n.tr("Gộp kênh trái và phải thành một, phát như nhau ở hai bên — khi chỉ nghe được một bên tai nghe / loa")
+        StyledSwitch { checked: Equalizer.mono; onToggled: Equalizer.setMono(checked) }
     }
 
     SettingRow {
@@ -59,6 +106,55 @@ ColumnLayout {
         icon: "keep"; title: I18n.tr("Trình phát ưu tiên")
         description: Media.pinned !== "" ? Media.pinned + I18n.tr(" · luôn được chọn khi đang chạy") : I18n.tr("Chưa ghim trình phát nào (ghim ở tab Media của bảng điều khiển)")
         Chip { visible: Media.pinned !== ""; text: I18n.tr("Bỏ ghim"); icon: "close"; onClicked: Config.set("media.pinnedPlayer", "") }
+    }
+
+    // 6.55: the port of each output that has a choice (speakers / headphones / line out…)
+    property var ports: []
+    Process {
+        id: portsRead
+        running: true
+        command: Proc.run(AP.listArgv())   // (always starts: no pactl still ends the streams)
+        stdout: StdioCollector {
+            onStreamFinished: {
+                page.ports = AP.outputs(text);
+                page.appSinks = AP.sinks(text);
+                page.sinksJson = text;
+                inputsRead.running = true;
+            }
+        }
+    }
+    Process { id: portSet; onExited: portsRead.running = true }
+    // 6.55.1: which output each app plays on (pactl sink-input ↔ Pipewire node by object.id)
+    property var appSinks: []
+    property string sinksJson: ""
+    property var routes: ({})
+    onStreamsChanged: if (!portsRead.running) portsRead.running = true
+    Process {
+        id: inputsRead
+        command: Proc.run(AP.inputsArgv())   // (always starts)
+        stdout: StdioCollector { onStreamFinished: page.routes = AP.routes(page.sinksJson, text) }
+    }
+    Process { id: appMove; onExited: portsRead.running = true }
+    Repeater {
+        model: page.ports
+        SettingRow {
+            id: portRow
+            required property var modelData
+            icon: "settings_input_hdmi"
+            title: I18n.tr("Cổng ra: ") + modelData.label
+            Repeater {
+                model: portRow.modelData.ports
+                Chip {
+                    required property var modelData
+                    text: modelData.label
+                    icon: modelData.name === portRow.modelData.active ? "check" : ""
+                    onClicked: if (!portSet.running && modelData.name !== portRow.modelData.active) {
+                        portSet.command = AP.setArgv(portRow.modelData.sink, modelData.name);
+                        portSet.running = true;
+                    }
+                }
+            }
+        }
     }
 
     SectionTitle { text: "Hiệu ứng âm thanh" }
@@ -116,8 +212,14 @@ ColumnLayout {
     StyledText { visible: page.streams.length === 0; text: I18n.tr("Không có ứng dụng nào đang phát âm thanh"); color: Theme.colors.m3onSurfaceVariant }
     Repeater {
         model: page.streams
-        SettingRow {
-            required property var modelData
+        ColumnLayout {
+          id: appItem
+          required property var modelData
+          readonly property var route: page.routes[String(modelData.id)] ?? null
+          Layout.fillWidth: true
+          spacing: 0
+          SettingRow {
+            readonly property var modelData: appItem.modelData
             readonly property var app: Audio.streamApp(modelData)
             icon: "graphic_eq"
             image: app.image
@@ -125,6 +227,24 @@ ColumnLayout {
             description: app.media
             ValueSlider { from: 0; to: 100; suffix: "%"; value: (modelData.audio?.volume ?? 0) * 100; onMoved: v => { if (modelData.audio) modelData.audio.volume = v / 100; } }
             IconButton { icon: modelData.audio?.muted ? "volume_off" : "volume_up"; padding: 4; onClicked: modelData.audio.muted = !modelData.audio.muted }
+          }
+          SettingRow {
+            visible: appItem.route !== null && page.appSinks.length > 0
+            icon: "speaker_group"
+            title: I18n.tr("Phát ra")
+            Repeater {
+                model: page.appSinks
+                Chip {
+                    required property var modelData
+                    text: modelData.label
+                    icon: appItem.route && modelData.name === appItem.route.sink ? "check" : ""
+                    onClicked: if (!appMove.running && appItem.route && modelData.name !== appItem.route.sink) {
+                        appMove.command = AP.moveArgv(appItem.route.input, modelData.name);
+                        appMove.running = true;
+                    }
+                }
+            }
+          }
         }
     }
 }

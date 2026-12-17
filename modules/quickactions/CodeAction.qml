@@ -25,6 +25,7 @@ ColumnLayout {
     spacing: Theme.spacing.normal
 
     function focusInput(): void { field.forceActiveFocus(); }
+    function show(text: string): void { kind = "qr"; field.text = text; }
     function render(): void {
         saved = "";
         if (problem) { ready = false; err = ""; return; }

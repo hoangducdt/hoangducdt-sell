@@ -16,7 +16,16 @@ StyledRect {
     required property Notification modelData
     readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
     readonly property string appLabel: Notifs.nameOf(modelData.appName, modelData.desktopEntry)
-    readonly property string iconSrc: Notifs.iconOf(modelData.image, modelData.appIcon, modelData.desktopEntry)
+    // 6.90: a phone's notification (KDE Connect): the phone named, with a phone icon
+    readonly property string device: Nf.phoneDevice(modelData.appName, modelData.desktopEntry, modelData.hints)
+    // 6.59: the notification's own picture, large enough → shown in the content, the app's icon on the left
+    readonly property string pic: Config.get("notifications.largeImages", true) ? Nf.picture(modelData.image) : ""
+    // its real size, read once from the first load (a sourceSize scales small pictures up too)
+    property size picSize: Qt.size(0, 0)
+    onPicChanged: picSize = Qt.size(0, 0)
+    readonly property bool bigPic: pic !== "" && Nf.bigPicture(picSize.width, picSize.height)
+    readonly property string iconSrc: bigPic ? Notifs.iconOf("", modelData.appIcon, modelData.desktopEntry)
+                                             : Notifs.iconOf(modelData.image, modelData.appIcon, modelData.desktopEntry)
     // a one-time code in the text (5.77): a "Copy code" button
     readonly property string otp: Nf.otpCode(modelData.summary, modelData.body)
     property bool otpCopied: false
@@ -87,7 +96,9 @@ StyledRect {
         id: hover
     }
 
-    readonly property int lifetime: Notifs.timeoutFor(modelData)
+    // a task still running (6.36: the "value" hint < 100) stays up; at 100 the usual timeout starts
+    readonly property int progress: Nf.progress(root.modelData.hints)
+    readonly property int lifetime: Nf.running(root.modelData.hints) ? 0 : Notifs.timeoutFor(modelData)
     Timer {
         running: root.lifetime > 0 && !root.hovered && !root.replying
         interval: root.lifetime
@@ -140,8 +151,14 @@ StyledRect {
                         font.weight: Font.DemiBold
                         size: "larger"
                     }
+                    MaterialIcon {
+                        visible: root.device !== ""
+                        icon: "smartphone"
+                        font.pixelSize: 14
+                        color: Theme.colors.m3onSurfaceVariant
+                    }
                     StyledText {
-                        text: root.appLabel
+                        text: root.device || root.appLabel
                         size: "small"
                         color: Theme.colors.m3onSurfaceVariant
                     }
@@ -164,6 +181,41 @@ StyledRect {
                     onLinkActivated: link => {
                         if (/^https?:\/\//i.test(link)) Qt.openUrlExternally(link);
                     }
+                }
+                // 6.59: album art / a screenshot — at most 160 px high, its own proportions
+                Image {
+                    id: picture
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.bigPic ? Math.min(160, width * root.picSize.height / Math.max(1, root.picSize.width)) : 0
+                    visible: root.bigPic
+                    source: root.pic
+                    asynchronous: true
+                    cache: false
+                    // first load: the real size; then loaded again at most 640 px wide (a 3000 px cover is
+                    // not kept whole — cache off, the first one released)
+                    sourceSize.width: root.picSize.width > 0 ? Math.min(640, root.picSize.width) : -1
+                    onStatusChanged: if (status === Image.Ready && root.picSize.width === 0) root.picSize = Qt.size(implicitWidth, implicitHeight)
+                    fillMode: Image.PreserveAspectFit
+                    horizontalAlignment: Image.AlignLeft
+                }
+                // 6.36: the task's progress (pause / cancel are the app's own action buttons below)
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.progress >= 0
+                    spacing: Theme.spacing.small
+                    StyledRect {
+                        Layout.fillWidth: true
+                        implicitHeight: 6
+                        radius: 3
+                        color: Theme.colors.m3surfaceContainerHighest
+                        StyledRect {
+                            width: parent.width * Math.max(0, root.progress) / 100
+                            height: parent.height
+                            radius: 3
+                            color: Theme.colors.m3primary
+                        }
+                    }
+                    StyledText { text: root.progress + "%"; size: "small"; color: Theme.colors.m3onSurfaceVariant }
                 }
             }
         }
@@ -199,10 +251,11 @@ StyledRect {
             Repeater {
                 id: actionsRepeater
 
-                model: root.modelData.actions.filter(a => a.identifier !== "default")
+                model: Nf.buttonActions(root.modelData.actions)
 
                 StyledRect {
                     required property var modelData
+                    required property int index
                     Layout.fillWidth: true
                     implicitHeight: actionText.implicitHeight + Theme.padding.normal * 2
                     radius: Theme.rounding.full
@@ -211,7 +264,8 @@ StyledRect {
                     StyledText {
                         id: actionText
                         anchors.centerIn: parent
-                        text: parent.modelData.text
+                        // 6.67: numbered on the newest popup — IPC "notifs action <n>" (a niri key) picks it
+                        text: (Notifs.latestToast?.id === root.modelData.id ? (parent.index + 1) + " · " : "") + parent.modelData.text
                         color: Theme.colors.m3onSecondaryContainer
                     }
                     StateLayer {
@@ -236,6 +290,7 @@ StyledRect {
 
                 TextInput {
                     id: reply
+                    Keys.onPressed: e => EmacsKeys.handle(reply, e, [], false)   // 6.106
                     anchors.fill: parent
                     anchors.leftMargin: Theme.padding.large
                     anchors.rightMargin: Theme.padding.large

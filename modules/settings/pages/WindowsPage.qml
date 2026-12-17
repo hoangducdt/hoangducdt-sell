@@ -6,6 +6,9 @@ import qs.services
 import qs.components
 import ".."
 import "../../../lib/niriconf.js" as N
+import "../../../lib/sticky.js" as St
+import "../../../lib/launcher.js" as L
+import "../../../lib/switcher.js" as Sw
 
 // niri window layout → ~/.config/niri/sell-layout.kdl.
 ColumnLayout {
@@ -55,6 +58,88 @@ ColumnLayout {
                     ? I18n.tr("Bản niri đang chạy không gửi vị trí cột trên màn (niri 26.04): mũi tên và viền bản đồ Cột chưa hiện được — cần niri mới hơn")
                     : I18n.tr("Ở mép màn khi còn cột nằm ngoài màn bên đó; bấm để tới cột gần nhất")
                 CfgSwitch { key: "windows.edgeHints"; def: true }
+            }
+
+            // 6.94: the Alt+Tab switcher's look (modules/switcher/Switcher.qml, lib/switcher.js)
+            SectionTitle { text: "Chuyển cửa sổ (Alt+Tab)" }
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr("Cửa sổ dùng gần nhất trước, mọi workspace. Tab / mũi tên để chọn, thả Alt để chuyển, Esc để huỷ")
+            }
+            TilePicker {
+                tileWidth: 150; previewHeight: 70
+                value: Sw.style(Config.get("switcher.style", "carousel"))
+                options: [{ value: "carousel", label: I18n.tr("Băng chuyền") }, { value: "grid", label: I18n.tr("Lưới") }, { value: "compact", label: I18n.tr("Gọn") }]
+                preview: Item {
+                    id: swp
+                    readonly property string st: parent.optValue
+                    width: parent.availWidth; height: parent.availHeight
+                    Repeater {
+                        model: swp.st === "grid" ? 6 : 4
+                        Rectangle {
+                            required property int index
+                            readonly property int c: swp.st === "grid" ? index % 3 : swp.st === "carousel" ? index : 0
+                            readonly property int r: swp.st === "grid" ? Math.floor(index / 3) : swp.st === "compact" ? index : 0
+                            readonly property real w: swp.st === "compact" ? swp.width * 0.8 : swp.st === "grid" ? swp.width * 0.22 : swp.width * 0.19
+                            readonly property real h: swp.st === "compact" ? swp.height * 0.15 : swp.st === "grid" ? swp.height * 0.36 : swp.height * 0.6
+                            x: swp.st === "compact" ? swp.width * 0.1 : swp.width * (swp.st === "grid" ? 0.14 : 0.07) + c * (w + swp.width * 0.04)
+                            y: swp.st === "compact" ? swp.height * 0.12 + r * (h + swp.height * 0.06) : swp.st === "grid" ? swp.height * 0.1 + r * (h + swp.height * 0.08) : swp.height * 0.2
+                            width: w; height: h
+                            radius: 4
+                            color: index === 1 ? Qt.alpha(Theme.colors.m3primary, 0.45) : Theme.colors.m3surfaceContainerHighest
+                            border.width: index === 1 ? 1 : 0
+                            border.color: Theme.colors.m3primary
+                        }
+                    }
+                }
+                onPicked: v => Config.set("switcher.style", v)
+            }
+
+            // 6.38: sticky windows (services/Sticky.qml)
+            SectionTitle { text: "Cửa sổ dính" }
+            SettingRow {
+                icon: "keep"; title: I18n.tr("Cửa sổ dính đi theo workspace")
+                description: I18n.tr("Khi đổi workspace trên một màn, cửa sổ dính của màn đó chuyển theo. Bật/tắt cho một cửa sổ: launcher # rồi Ctrl+S, hoặc phím gắn với qs ipc call sticky toggle")
+                CfgSwitch { key: "sticky.enabled"; def: true }
+            }
+            SettingRow {
+                id: stickyAdd
+                enabled: Sticky.on; opacity: enabled ? 1 : 0.4; icon: "add"; title: I18n.tr("Luôn dính")
+                description: I18n.tr("Chọn app đang mở, hoặc cửa sổ xem video nổi (Picture-in-Picture) của trình duyệt")
+                function add(rule: string): void { Config.set("sticky.apps", St.clean(Sticky.ruleList.concat([rule]))); }
+                Chip {
+                    text: I18n.tr("Video nổi (PiP)"); icon: "picture_in_picture"
+                    visible: Sticky.ruleList.indexOf("title:Picture-in-Picture") < 0
+                    onClicked: stickyAdd.add("title:Picture-in-Picture")
+                }
+            }
+            Flow {
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding.extraLarge
+                spacing: Theme.spacing.small
+                visible: Sticky.on
+                Repeater {
+                    // the apps of the open windows not yet in the list
+                    model: [...new Set((Niri.windows ?? []).map(w => w.app_id).filter(a => a && Sticky.ruleList.indexOf(a) < 0))].sort()
+                    Chip {
+                        required property string modelData
+                        text: modelData; icon: "add"
+                        onClicked: stickyAdd.add(modelData)
+                    }
+                }
+            }
+            Repeater {
+                model: Sticky.ruleList
+                SettingRow {
+                    id: stickyRule
+                    required property string modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    enabled: Sticky.on; opacity: enabled ? 1 : 0.4
+                    readonly property var rule: St.describe(modelData)
+                    icon: rule.byTitle ? "title" : "apps"
+                    title: rule.byTitle ? I18n.tr("Tiêu đề có \"%1\"").arg(rule.text) : rule.text
+                    IconButton { icon: "close"; padding: 4; onClicked: Config.set("sticky.apps", L.togglePin(Sticky.ruleList, stickyRule.modelData)) }
+                }
             }
 
             SectionTitle { text: "Viền" }

@@ -11,6 +11,7 @@ Singleton {
     property string query: ""
     property string expr: ""
     property string result: ""
+    property real ratesAt: 0          // 6.11: when qalc last fetched exchange rates (this session)
 
     function evaluate(q: string): void {
         query = q;
@@ -42,10 +43,15 @@ Singleton {
         function start(): void {
             if (!root.expr) return;
             forExpr = root.expr;
-            command = C.argv(root.expr);
+            refresh = C.isCurrency(root.expr) && C.ratesStale(root.ratesAt, Date.now());
+            command = C.argv(root.expr, refresh);
             running = true;
         }
-        onExited: if (forExpr !== root.expr) start()
+        property bool refresh: false
+        onExited: code => {
+            if (refresh && code === 0) root.ratesAt = Date.now();
+            if (forExpr !== root.expr) start();
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 if (proc.forExpr !== root.expr) return;

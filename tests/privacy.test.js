@@ -132,3 +132,9 @@ test("niri/sell.kdl: the screen-share menu is blocked out of screencasts (audit 
     const k = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "niri/sell.kdl"), "utf8");
     assert.match(k, /layer-rule \{\s*match namespace="\^sell-castmenu\$"\s*match namespace="\^sell-launcher\$"\s*block-out-from "screencast"\s*\}/);
 });
+
+test("6.112.1: location is the least sensitive kind; its apps join the others", () => {
+    assert.deepEqual(P.summary({ mic: [], camera: [], screen: [], location: ["firefox"] }), { kind: "location", icon: "location_on", apps: ["firefox"] });
+    assert.deepEqual(P.summary({ mic: ["Discord"], camera: [], screen: [], location: ["firefox"] }), { kind: "mic", icon: "mic", apps: ["Discord", "firefox"] });
+    assert.equal(P.summary({ mic: [], camera: [], screen: [], location: [] }), null);
+});

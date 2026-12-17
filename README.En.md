@@ -69,7 +69,7 @@ English and 中文.
   arrows at the screen edge when niri columns are off-screen (needs niri newer than 26.04); separate screen-off / sleep / lock timeouts on battery;
   screen-share chip on the bar switches the cast source; fingerprint management in Settings.
 - **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
-  Qt, niri, starship; your own colour templates for any app (`~/.config/hoangducdt/templates`, with examples for btop, fuzzel, Vesktop, fzf).
+  Qt, niri, starship; your own colour templates for any app (`~/.config/hoangducdt/templates`, with examples for btop, fuzzel, Vesktop, fzf, Alacritty, foot, Ghostty, WezTerm, nvim, pywal).
 
 ## Requirements
 
@@ -186,7 +186,7 @@ which were skipped and why.
 
 | Key | Action |
 | --- | --- |
-| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard, `:` emoji, `*` recent files, `@` find files, `#` open windows, `~` wallpapers, `?` web search, `!` quick translate) |
+| Mod+Space | Launcher (`=` calculator, `>` command, `;` clipboard, `:` emoji, `*` recent files, `@` find files, `#` open windows, `~` wallpapers, `?` web search, `!` quick translate, `+` install packages, `%` calendar & tasks, `&` snippets) |
 | Mod+V | Clipboard history |
 | Mod+S | System panel (sound, network…) |
 | Mod+D | Dashboard |
@@ -200,6 +200,8 @@ which were skipped and why.
 | Mod+Ctrl+R | Reload the shell (QML; after an update restart it fully) |
 | Mod+/ | Shortcut sheet |
 | Mod+Alt+L | Lock the screen |
+| Mod+Alt+S | Turn the Orca screen reader on / off |
+| Mod+Alt+Return | A terminal in the focused window's folder |
 | Print / Ctrl+Print / Alt+Print | Screenshot of a region / the screen / a window |
 | Mod+Shift+R / Mod+Alt+R | Screen recording (start/stop) / record a region |
 | Mod+Shift+Alt+R | Save the last seconds (replay buffer, Settings → General) |
@@ -225,6 +227,7 @@ qs -c hoangducdt ipc call lock edit                        # edit the lock / log
 qs -c hoangducdt ipc call wallpaper set ~/Pictures/a.jpg
 qs -c hoangducdt ipc call config set bar.position '"left"'
 qs -c hoangducdt ipc call notifs activateLatest            # also: dismissLatest, copyCode (the newest notification)
+qs -c hoangducdt ipc call notifs action 2                  # the newest popup's 2nd button (the number shown on it)
 qs -c hoangducdt ipc call media nextPlayer                 # also: prevPlayer, pinPlayer (music players)
 qs -c hoangducdt ipc call config set desktop.widgets " $(jq -c '.desktop.widgets' file.json)"   # one argument; a list needs a leading space (qs splits an argument starting with [)
 ```

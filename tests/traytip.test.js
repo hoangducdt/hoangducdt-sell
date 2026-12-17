@@ -39,3 +39,33 @@ test("iconSource: \"name?path=/dir\" → the file in that folder", () => {
     assert.equal(T.iconSource("image://icon/tray-icon?path=/opt/app/icons"), "file:///opt/app/icons/tray-icon");
     assert.equal(T.iconSource(undefined), "");
 });
+
+test("arrange (6.19): own order first, hidden ones to the overflow, passive ones only when asked", () => {
+    const T = require("../lib/traytip.js");
+    const items = [{ id: "nm-applet", passive: false }, { id: "steam", passive: false }, { id: "discord", passive: true }, { id: "Telegram", passive: false }];
+    assert.deepEqual(T.arrange(items, { order: ["telegram", "steam"], hidden: [], showPassive: true }), { shown: [3, 1, 0, 2], hidden: [] });
+    assert.deepEqual(T.arrange(items, { order: [], hidden: ["steam"], showPassive: false }), { shown: [0, 3], hidden: [1] });
+    assert.deepEqual(T.arrange(items, {}), { shown: [0, 1, 2, 3], hidden: [] });
+    assert.deepEqual(T.arrange([], null), { shown: [], hidden: [] });
+});
+
+test("move (6.19): an id one step earlier / later in the saved order (unknown ids added in tray order)", () => {
+    const T = require("../lib/traytip.js");
+    assert.deepEqual(T.move(["a", "b", "c"], ["a", "b", "c"], "c", -1), ["a", "c", "b"]);
+    assert.deepEqual(T.move([], ["a", "b", "c"], "a", 1), ["b", "a", "c"]);
+    assert.deepEqual(T.move(["a", "b"], ["a", "b"], "a", -1), ["a", "b"]);
+});
+
+test("6.19.1 customIcon: a Material symbol or an image file per app id (case ignored); junk ignored", () => {
+    const icons = { "discord": "symbol:forum", "Telegram": "/home/u/pics/tg.png", "x": "symbol:Bad Name", "y": "rel/a.png", "z": "/a\nb.png", "w": "/etc/passwd" };
+    assert.deepEqual(T.customIcon(icons, "Discord"), { kind: "symbol", name: "forum" });
+    assert.deepEqual(T.customIcon(icons, "telegram"), { kind: "file", url: "file:///home/u/pics/tg.png" });
+    for (const id of ["x", "y", "z", "w", "none"]) assert.equal(T.customIcon(icons, id), null, id);
+    assert.equal(T.customIcon(null, "discord"), null);
+});
+
+test("6.19.1 setIcon: stored under the lower-case id; empty removes", () => {
+    assert.deepEqual(T.setIcon({ a: "symbol:x" }, "Discord", "symbol:forum"), { a: "symbol:x", discord: "symbol:forum" });
+    assert.deepEqual(T.setIcon({ discord: "symbol:forum" }, "DISCORD", ""), {});
+    assert.deepEqual(T.setIcon(undefined, "a", "symbol:b"), { a: "symbol:b" });
+});

@@ -7,6 +7,7 @@ import qs.config
 import qs.theme
 import qs.services
 import "../../lib/edgeshape.js" as Edge
+import "../../lib/smarthide.js" as SH
 
 // One bar per screen. With the screen frame on the window covers the whole
 // screen and draws the frame (bar band + thin border with rounded inner corners); only the bar
@@ -44,8 +45,11 @@ Scope {
             // bar.autoHide (frameless styles): slides off the edge, back when the pointer touches
             // the edge or while a panel is open; windows then use the whole screen.
             readonly property bool autoHide: (Config.forScreen("bar", (modelData?.name ?? ""), "autoHide", false) || Focus.hidesBars) && !framed   // (focus mode tucks it away too, 5.54)
+            // bar.smartHide (6.47): shown while no window of this screen's active workspace reaches into the bar's strip
+            readonly property bool smartClear: Config.forScreen("bar", (modelData?.name ?? ""), "smartHide", false) && !Focus.hidesBars
+                && !SH.covered(Niri.state, (modelData?.name ?? ""), edge, thick, { width: modelData?.width ?? 0, height: modelData?.height ?? 0 })
             property bool revealed: wantShown   // start hidden when auto-hide is on
-            readonly property bool wantShown: !autoHide || edgeHover.hovered || ShellState.openPanel !== "" || ShellState.settingsOpen
+            readonly property bool wantShown: !autoHide || smartClear || edgeHover.hovered || ShellState.openPanel !== "" || ShellState.settingsOpen
             onWantShownChanged: { if (wantShown) { hideTimer.stop(); revealed = true; } else hideTimer.restart(); }
             Timer { id: hideTimer; interval: Config.forScreen("bar", (modelData?.name ?? ""), "autoHideDelay", 600); onTriggered: win.revealed = win.wantShown }
             HoverHandler { id: edgeHover }
@@ -86,9 +90,9 @@ Scope {
                 id: pillBlur
                 // each group as drawn: its corner radii and fillets (GroupBlur.qml)
                 regions: [
-                    GroupBlur { group: content.leftGroup; attached: Theme.bar.attached },
-                    GroupBlur { group: content.centerGroup; attached: Theme.bar.attached },
-                    GroupBlur { group: content.rightGroup; attached: Theme.bar.attached }
+                    GroupBlur { group: content.leftGroup; attached: content.leftGroup.att },
+                    GroupBlur { group: content.centerGroup; attached: content.centerGroup.att },
+                    GroupBlur { group: content.rightGroup; attached: content.rightGroup.att }
                 ]
             }
 
@@ -134,6 +138,7 @@ Scope {
                     framed: win.framed
                     vertical: win.vertical
                     revealed: win.revealed
+                    edgeGap: win.gap
                 }
             }
         }

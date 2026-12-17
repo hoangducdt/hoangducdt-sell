@@ -48,7 +48,226 @@
 - [x] `3.16` AI 标签页的聊天框采用 Claude Code (VS Code) 样式 → `docs/3.16-ai-chat-input.md`
 - [x] `3.17` 面板刚打开时背景闪烁 → `docs/3.17-panel-flash.md`
 
-## 4. 优化与发布前验证
+## 4. 功能
+
+- [x] `6.1` 按时间或日出日落自动切换亮/暗主题 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.1-auto-light-dark.Zh.md`
+- [x] `6.2` 定时 Caffeine + 按应用自动开启 + 标签上倒计时 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.2-timed-caffeine.Zh.md`
+- [x] `6.3` Dock 在窗口需要关注（紧急）时高亮按钮 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.3-dock-urgent.Zh.md`
+- [x] `6.4` 隐私模式：暂停记录剪贴板历史 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.4-clipboard-private.Zh.md`
+- [x] `6.5` 日历：ISO 周数、节假日、农历 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.5-calendar-lunar.Zh.md`
+- [x] `6.6` 栏上完整任务栏 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.6-taskbar.Zh.md`
+- [x] `6.7` 快速勿扰预设：15 分钟 / 1 小时 / 到早晨 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.7-dnd-presets.Zh.md`
+- [x] `6.8` 强制门户 Wi-Fi（captive portal）→ 通知 + 打开浏览器 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.8-captive-portal.Zh.md`
+- [x] `6.9` 当前 Wi-Fi 的分享二维码 + 查看已保存密码 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.9-wifi-share.Zh.md`
+- [x] `6.10` 打开应用：已运行则跳转，重复触发则在同应用窗口间循环 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.10-launch-or-focus.Zh.md`
+- [x] `6.11` 启动器内货币/汇率换算（`100 usd to vnd`） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.11-currency.Zh.md`
+- [x] `6.12` dmenu 模式：从 stdin 向启动器传入列表，返回所选项 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.12-dmenu.Zh.md`
+- [x] `6.13` 扩展电源菜单：休眠、混合睡眠、重启进入 UEFI 固件、重启进入指定启动项（BootNext） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.13-power-menu.Zh.md`
+- [x] `6.14` 指定时间闹钟，按星期重复，铃声 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.14-alarms.Zh.md`
+- [x] `6.15` 为更多应用导出配色：Firefox/Zen、VSCode、Discord、nvim、WezTerm/Alacritty/Foot/Ghostty、Pywal (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.15-more-color-exports.Zh.md`
+- [x] `6.3.1` 隐藏窗口需要关注时发出“已就绪”通知（从 `6.3` 拆出；任务栏按钮随 `6.6` 一起做） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.3.1-urgent-notice.Zh.md`
+- [x] `6.5.1` 全年日历视图（从 `6.5` 拆出） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.5.1-year-calendar.Zh.md`
+- [x] `6.14.1` 独立的闹钟铃声（可更换），响到应答为止（从 `6.14` 拆出） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.14.1-alarm-sound.Zh.md`
+- [x] `6.16` systemd inhibitor 标签 + 阻止睡眠/锁屏的应用列表（解除按钮） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.16-inhibitors.Zh.md`
+- [x] `6.17` 锁屏：键盘布局、Caps、电量指示 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.17-lock-indicators.Zh.md`
+- [x] `6.18` 详细网络提示（SSID、BSSID、频率、IP、网关、子网掩码、信号强度） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.18-network-details.Zh.md`
+- [x] `6.19` 托盘：忽略列表、排序、自定义图标、逐项隐藏/固定、show-passive、溢出 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.19-tray-order.Zh.md`
+- [x] `6.20` 栏上通知铃铛标签（通知数 + 勿扰，右键切换） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.20-notif-bell.Zh.md`
+- [x] `6.21` 护眼/活动提醒（20-20-20、起身、喝水）+ 覆盖屏幕的休息模式 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.21-break-reminders.Zh.md`
+- [x] `6.22` 带分段（lap）的秒表 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.22-stopwatch.Zh.md`
+- [x] `6.23` 选择多种默认应用：PDF、音乐、文本编辑、自定义 MIME (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.23-default-apps.Zh.md`
+- [x] `6.24` 通过 `.ics` URL 的远程日历（Google/Outlook/Nextcloud）定期同步，按来源着色 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.24-remote-calendars.Zh.md`
+- [x] `6.25` Scratchpad / 下拉终端 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.25-dropdown-terminal.Zh.md`
+- [x] `6.26` 按当前聚焦应用排除 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.26-clipboard-exclude.Zh.md`
+- [x] `6.27` 多配置 VPN：导入 WireGuard/OpenVPN、选择、系统代理、独立 DNS (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.27-vpn-profiles.Zh.md`
+- [x] `6.28` 回收站：项目数、打开、清空、还原、N 天后自动清空 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.28-trash.Zh.md`
+- [x] `6.29` KDE Connect / GSConnect：手机状态、电量、已配对设备列表 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.29-kdeconnect.Zh.md`
+- [x] `6.30` 合并的快捷无障碍菜单 + 全系统大字体（GTK/Qt 文字缩放） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.30-quick-a11y.Zh.md`
+- [x] `6.31` 返回 JSON {text, alt, tooltip, class, percentage} 的自定义模块 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.31-custom-json.Zh.md`
+- [x] `6.32` 保存/恢复会话：窗口 + 工作区 + 启动命令 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.32-window-session.Zh.md`
+- [x] `6.34` 按名称搜索 Unicode 字符/符号/箭头/数学符号 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.34-unicode-search.Zh.md`
+- [x] `6.35` 带截止时间的待办（"in 5d at 15:00 > task"）+ 优先级标记 + 提醒 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.35-todo-due.Zh.md`
+- [x] `6.33` 在 shell 内直接运行系统更新（实时日志）+ 管理已安装软件/Flatpak (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.33-software.Zh.md`
+- [x] `6.36` 通知中的任务进度（百分比条、取消/暂停） (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.36-notif-progress.Zh.md`
+- [x] `6.33.1` 通过 pkexec 在 shell 内更新 pacman/AUR，实时日志 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.33.1-shell-upgrade.Zh.md`
+- [x] `6.37` 多路径磁盘空间标签 + 磁盘已满警告 (2026-12-15; 代码 + 测试；在 niri 上实际运行尚未验证) → `docs/6.37-disk-warn.Zh.md`
+- [x] `6.38` 粘性窗口：窗口跟随跨工作区（画中画、聊天） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行，多屏尚未验证) → `docs/6.38-sticky.Zh.md`
+- [x] `6.39` 在启动器中搜索 pacman/AUR/Flatpak 软件包 + 一键安装 (2026-12-16; 代码 + 测试；搜索已实际运行，实际安装尚未验证) → `docs/6.39-pkg-search.Zh.md`
+- [x] `6.40` 按计划/启动时自动清除剪贴板历史；导出/导入历史 (2026-12-16; 代码 + 测试，真实 cliphist 在临时数据库上；文件对话框尚未验证) → `docs/6.40-clip-tidy.Zh.md`
+- [x] `6.41` 内存压力警告（PSI） (2026-12-16; 代码 + 测试；真实卡顿时的通知尚未验证) → `docs/6.41-mem-pressure.Zh.md`
+- [x] `6.15.1` 为 VS Code（settings.json）和 Firefox/Zen（按配置文件的 userChrome.css）导出配色（从 `6.15` 拆出） (2026-12-16; 代码 + 测试；嵌套 niri 中使用替代文件，真实应用尚未验证) → `docs/6.15.1-vscode-firefox-colors.Zh.md`
+- [x] `6.19.1` 托盘：为每个应用自定义图标（从 `6.19` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.19.1-tray-icons.Zh.md`
+- [x] `6.21.1` 带倒计时的全屏休息遮罩（从 `6.21` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行，多屏尚未验证) → `docs/6.21.1-break-overlay.Zh.md`
+- [x] `6.27.1` VPN：系统代理与每个配置的独立 DNS（从 `6.27` 拆出） (2026-12-16; 代码 + 测试；真实 VPN 配置尚未验证) → `docs/6.27.1-vpn-dns-proxy.Zh.md`
+- [x] `6.42` 通用抽屉式模块组（点击或悬停展开，默认展开） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.42-bar-drawers.Zh.md`
+- [x] `6.43` 栏上迷你图（折线/柱状/仪表）用于 CPU/RAM/swap/网络/自定义 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.43-bar-sparklines.Zh.md`
+- [x] `6.43.1` 自定义模块的小图表（依据命令输出的 `percentage`；从 `6.43` 拆出） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.43.1-custom-module-graphs.Zh.md`
+- [x] `6.44` 标签的警告/严重阈值 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.44-chip-thresholds.Zh.md`
+- [x] `6.45` 音量/亮度滚动选项：上限 >100%、滚动步长、ignored-sinks、反向、显示 dB、最低亮度 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行，改变真实音量 / 亮度尚未验证) → `docs/6.45-volume-brightness-options.Zh.md`
+- [x] `6.46` 快速切换主题/预设/亮暗的标签 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.46-quick-look-chip.Zh.md`
+- [x] `6.47` 按窗口遮挡智能自动隐藏栏 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.47-smart-bar-autohide.Zh.md`
+- [x] `6.48` 启动器中的日历/任务：查看事件、按名称搜索、标记任务完成 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.48-launcher-agenda.Zh.md`
+- [x] `6.49` 启动器：常用文件夹、已挂载磁盘（`down` → Downloads） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.49-launcher-places.Zh.md`
+- [x] `6.50` 更多 OSD：触控板、电源模式、勿扰、工作区、idle inhibit、飞行模式 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.50-osd-toggles.Zh.md`
+- [x] `6.51` 按类型预览（链接、颜色、语法高亮代码、文件）+ 按模式操作（URL → 二维码、电话号码 → 发送） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行；语法高亮 → 6.51.1) → `docs/6.51-clipboard-kinds.Zh.md`
+- [x] `6.51.1` 剪贴板：带语法高亮的代码预览（解码所选条目） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.51.1-clipboard-code-preview.Zh.md`
+- [x] `6.52` Quick Settings：开关磁贴、可排序、添加磁贴（旋转锁定、定位、远程桌面） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行；旋转锁定、远程桌面 → 6.52.1) → `docs/6.52-quick-settings-tiles.Zh.md`
+- [x] `6.52.1` Quick Settings：旋转锁定、远程桌面磁贴 (2026-12-16; 代码 + 测试；已在嵌套 niri 中用假 wayvnc 实际运行；自动旋转 + 旋转锁定 → 6.52.2) → `docs/6.52.1-remote-desktop-tile.Zh.md`
+- [x] `6.52.2` 根据传感器自动旋转屏幕（iio-sensor-proxy）+ 旋转锁定磁贴 (2026-12-16; 代码 + 测试；已在嵌套 niri 中用假 monitor-sensor 实际运行) → `docs/6.52.2-auto-rotate.Zh.md`
+- [x] `6.53` 带冲突检测的 niri 快捷键图形编辑器 (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行；用户自己的快捷键 → 6.53.1) → `docs/6.53-shortcut-editor.Zh.md`
+- [x] `6.53.1` 在设置中编辑用户自己的快捷键（通过 niri-cfg-write 写入其 niri 文件，检查冲突） (2026-12-16; 代码 + 测试；已在嵌套 niri 中实际运行) → `docs/6.53.1-user-shortcut-editor.Zh.md`
+- [x] `6.54` 会话内屏幕键盘（OSK），开关标签 (2026-12-16; 代码 + 测试；已在嵌套 niri 中用假 wtype 实际运行；状态栏芯片 → 6.54.1) → `docs/6.54-osk.Zh.md`
+- [x] `6.54.1` 状态栏上的屏幕键盘开关芯片 (2026-12-16; 已在嵌套 niri 中实际运行) → `docs/6.54.1-osk-chip.Zh.md`
+- [x] `6.55` 选择扬声器/耳机音频端口 + 每个应用独立输出 (2026-12-16; 代码 + 测试；真实 pactl 数据；按应用输出 → 6.55.1) → `docs/6.55-audio-ports.Zh.md`
+- [x] `6.55.1` 按应用设置音频输出 (2026-12-16; 代码 + 测试；真实 pactl 数据) → `docs/6.55.1-per-app-output.Zh.md`
+- [x] `6.56` 执行命令的 shell 事件钩子（启动、更换壁纸、锁屏、电池、Wi-Fi…）并带环境变量 (2026-12-16; 代码 + 测试；嵌套 niri；同时修复 AutoRotate 未创建) → `docs/6.56-event-hooks.Zh.md`
+- [x] `6.57` 为所有模块配置鼠标/滚动/事件动作（左/右/中键点击、滚动、更新时） (2026-12-16; 代码 + 测试；嵌套 niri；更新时 → 6.57.1) → `docs/6.57-bar-actions.Zh.md`
+- [x] `6.57.1` 栏模块更新时运行命令 (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.57.1-module-on-update.Zh.md`
+- [x] `6.58` 从栏上重命名工作区 (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.58-ws-rename.Zh.md`
+- [x] `6.59` 通知内容中的专辑封面/图片 (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.59-notif-pictures.Zh.md`
+- [x] `6.60` 工作区格子中的应用图标/文字 (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.60-ws-app-icons.Zh.md`
+- [x] `6.60.1` 在栏上拖放调整工作区位置，关闭 / 强制结束工作区的窗口 (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.60.1-ws-drag-kill.Zh.md`
+- [x] `6.61` 栏上的 hwmon 传感器：主板/每核/NVMe 温度、风扇转速、电压 (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.61-hw-sensors.Zh.md`
+- [x] `6.61.1` 在资源单元编辑器中选择 / 固定 hwmon 传感器（栏、性能、小组件） (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.61.1-sensor-picker.Zh.md`
+- [x] `6.62` 按模块自定义右键菜单（命令列表） (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.62-bar-menu.Zh.md`
+- [x] `6.63` 按窗口 / 按物理键盘的键盘布局 (2026-12-16; 代码 + 测试；嵌套 niri；按物理键盘：niri 尚不支持) → `docs/6.63-kb-layout-rules.Zh.md`
+- [x] `6.64` 暂停/继续进程（SIGSTOP/CONT），从上下文菜单 renice (2026-12-16; 代码 + 测试；嵌套 niri) → `docs/6.64-proc-pause-renice.Zh.md`
+- [x] `6.137` 修复设置问题："切换布局的按键"一行布局错乱，搜索"鼠标操作"跳错位置（2026-12-16；代码 + 测试；嵌套 niri）→ `docs/6.137-settings-bugs.Zh.md`
+- [x] `6.65` 文本片段：启动器 `&`、IPC，填入日期时间和剪贴板内容后复制到剪贴板（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.65-snippets.Zh.md`
+- [x] `6.66` 启用/禁用并排序启动器的搜索来源（前缀）；直接打开来源的快捷键仍可用（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.66-launcher-providers.Zh.md`
+- [x] `6.66.1` 由插件（脚本）添加的启动器搜索来源：前缀 → 命令，每行一个结果，Enter 运行命令 / 复制；不随预设导出（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.66.1-script-providers.Zh.md`
+- [x] `6.67` 用键盘选择通知的第 N 个操作：IPC `notifs action <n>`（最新弹窗，按钮带编号），历史中按 1–9（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.67-notif-action-n.Zh.md`
+- [x] `6.68` 系统面板中的打印机管理（CUPS）：打印机、队列、取消任务 / 全部取消、用系统工具添加打印机（2026-12-16；代码 + 测试；嵌套 niri，假 CUPS） → `docs/6.68-printers.Zh.md`
+- [x] `6.68.1` 打印时栏上的芯片（`record` 模块的指示器；仅在有打印机时每 10 秒读取）（2026-12-16；代码 + 测试；嵌套 niri，假 CUPS） → `docs/6.68.1-print-chip.Zh.md`
+- [x] `6.69` 锁屏：输入框效果、进入/退出、动态标签（输入框状态、失败抖动、倒计时条、解锁前淡出）（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.69-lock-effects.Zh.md`
+- [x] `6.70` 按天限制应用使用时长 + 拦截覆盖层（`usage.limits`、提前 5 分钟提醒、覆盖屏幕：关闭应用 / 再用 5 分钟 / 今天不限制）（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.70-app-limits.Zh.md`
+- [x] `6.70.1` 设置中的应用使用时长限制编辑器（最常用应用列表上的 ⏱、−/+、删除）（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.70.1-app-limits-settings.Zh.md`
+- [x] `6.71` 浏览在线壁纸库 + 下载 — 基础部分：Bing / Wallhaven SFW / Wikimedia，仅 https + 来源自身主机，IPC `wallpaper online*`，`wallpaper.onlineDir`（2026-12-16；代码 + 测试；嵌套 niri，真实网络） → `docs/6.71-online-walls.Zh.md`
+- [x] `6.71.1` 选择器中的在线壁纸浏览界面（☁ "在线" 筛选，与壁纸库相同的倾斜卡片，下载 + 应用）（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.71.1-online-walls-ui.Zh.md`
+- [x] `6.72` 壁纸选择器按分辨率筛选 — 后台读取尺寸（`wall-colors.sh --size`，缓存），`meetsRes`（颜色、收藏已有）（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.72-wall-res.Zh.md`
+- [x] `6.72.1` 选择器中的分辨率芯片（任意尺寸 / ≥ 屏幕 / FHD / QHD / 4K，右键清除）（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.72.1-wall-res-chip.Zh.md`
+- [x] `6.73.1` 标签、贴纸、按钮（运行命令）小部件，新增“装饰与快捷方式”分组（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.73.1-label-sticker-button.Zh.md`
+- [x] `6.73.2` 引言（每天 / 每小时轮换，自定义列表）和运行时间（已运行时长、启动时间）小部件（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.73.2-quote-uptime.Zh.md`
+- [x] `6.73.3` RSS / Atom 新闻小部件（点击打开链接，运行时每 30 分钟抓取一次）（2026-12-16；代码 + 测试；嵌套 niri，真实订阅源） → `docs/6.73.3-rss-widget.Zh.md`
+- [x] `6.73.4` 空气质量小部件（美国 / 欧洲 AQI、PM2.5 / PM10，按天气设置中的城市显示）（2026-12-16，代码 + 测试，嵌套 niri，真实数据） → `docs/6.73.4-aqi-widget.Zh.md`
+- [x] `6.73.5` OpenStreetMap 地图小部件（自定义坐标或天气设置中的城市，缓存瓦片，点击打开 openstreetmap.org）（2026-12-16，代码 + 测试，嵌套 niri，真实瓦片） → `docs/6.73.5-map-widget.Zh.md`
+- [x] `6.73` 新桌面小部件：标签、按钮、贴纸、引言、运行时间、RSS、AQI、地图（2026-12-16，五个子项） → `docs/6.73-desk-widgets-more.Zh.md`
+- [x] `6.74` 在仪表盘的“概览”选项卡下固定文件夹 / 文件和命令快捷按钮（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.74-dashboard-pins.Zh.md`
+- [x] `6.75.1` 天气：当前和每日紫外线指数、WHO 分级、含降雨和日出 / 日落时间的 7 天预报（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.75.1-weather-uv-days.Zh.md`
+- [x] `6.75.2` 根据预报生成今天和明天的天气预警（高温、严寒、紫外线、降雨、雷暴、大风、降雪），在选项卡中显示横幅并通知一次（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.75.2-weather-alerts.Zh.md`
+- [x] `6.75.3` 多城市天气：“设置”中提供城市列表，“天气”选项卡中每个城市显示一张卡片（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.75.3-weather-cities.Zh.md`
+- [x] `6.75` 天气：多个城市、天气预警、紫外线指数和 7 天预报（2026-12-16；三个子条目） → `docs/6.75-weather-more.Zh.md`
+- [x] `6.76.1` 撤销功能的核心（`Undo`、撤销栏、IPC `undo apply`）及桌面小部件和待办事项的删除撤销（2026-12-16，代码和测试，嵌套 niri） → `docs/6.76.1-undo-core.Zh.md`
+- [x] `6.76.2` 撤销删除预设、剪贴板条目和 niri 启动命令（2026-12-16，代码，已在副本上验证 shell 命令） → `docs/6.76.2-undo-more.Zh.md`
+- [x] `6.76` 全局撤销删除操作（2026-12-16，两个子条目） → `docs/6.76-undo.Zh.md`
+- [x] `6.77` 通过 KDE Connect 向手机发送文件、文本和链接，提供发送剪贴板内容按钮和 IPC 命令 `phone send`（2026-12-16，代码和测试，嵌套 niri，实际发送尚未验证） → `docs/6.77-send-to-phone.Zh.md`
+- [x] `6.78` 在系统面板中挂载 / 卸载网络与云盘（SMB / SFTP / WebDAV / rclone），在设置中管理列表（2026-12-16，代码和测试，嵌套 niri，实际挂载尚未验证） → `docs/6.78-network-drives.Zh.md`
+- [x] `6.79` 单声道音频在均衡器的音频接收端混合左右声道，支持通过“声音”中的开关和 IPC `eq mono` 控制（2026-12-16，代码和测试，已在嵌套 niri 中实际开启和关闭） → `docs/6.79-mono-audio.Zh.md`
+- [x] `6.80` 启动器词典，输入 `/define <từ>` → 查看 Wiktionary 释义，按 Enter 复制释义，支持斜杠命令 `/…`（2026-12-16，代码和测试，已在嵌套 niri 中联网实测） → `docs/6.80-define.Zh.md`
+- [x] `6.81` 启动器支持用 `/port` 查看监听端口及占用端口的进程，按名称或 `:cổng` 使用 `/kill`（按两次 Enter 发送 TERM，再按两次发送 KILL）（2026-12-16，代码和测试，已在嵌套 niri 中实测） → `docs/6.81-kill-port.Zh.md`
+- [x] `6.82` 仪表盘 → 磁盘：显示各磁盘的容量条、主目录中的大文件夹和大文件，清理 pacman 缓存、系统日志、缩略图和回收站（2026-12-16，代码和测试，已在嵌套 niri 中实测，清理按钮尚未验证） → `docs/6.82-storage.Zh.md`
+- [x] `6.83` 设置 → 关于 → “本机”：显示操作系统、内核、机器、CPU、GPU、内存、运行时间和版本，更改主机名，复制本机信息用于错误报告（2026-12-16，代码和测试，已在嵌套 niri 中实测，实际更改主机名尚未验证） → `docs/6.83-about-machine.Zh.md`
+- [x] `6.84` 事件命令：`sleep` / `wake` 和 `hooks.idle` 空闲阈值（达到阈值时 / 恢复活动时执行的命令，SELL_MINUTES）（2026-12-16，代码和测试，已在嵌套 niri 中实测，sleep / wake 尚未验证） → `docs/6.84-idle-commands.Zh.md`
+- [x] `6.85` 界面密度：紧凑 / 中等 / 宽松（`appearance.density`：间距和内边距 × 0.7 / 1 / 1.35），设置 → 常规中的选择器（2026-12-16，代码和测试，已在嵌套 niri 中实测） → `docs/6.85-density.Zh.md`
+- [x] `6.86.1` 程序坞：应用按钮（打开启动器）和回收站按钮（项目数，右键清空）— `dock.launcherButton`、`dock.trashButton`（2026-12-16，代码和测试，嵌套 niri） → `docs/6.86.1-dock-buttons.Zh.md`
+- [x] `6.86.2` 程序坞：“…”溢出按钮——超过 `dock.maxItems` 格（0 = 屏幕 90% 能放下的数量）时，多余的应用进入弹出的应用网格（2026-12-16，代码和测试，嵌套 niri） → `docs/6.86.2-dock-overflow.Zh.md`
+- [x] `6.86.3` 程序坞：文件夹（`dock.folders`，固定列表中的 `folder:<名称>` 标记；4 图标网格，点击打开弹窗；右键应用 → 移入 / 移出文件夹）（2026-12-16，代码和测试，嵌套 niri） → `docs/6.86.3-dock-folders.Zh.md`
+- [x] `6.86.4` 程序坞：设置中的文件夹标签（重命名、解散）；程序坞的菜单、弹窗以及程序坞上方的桌面菜单与程序坞连成一体，如抽屉与状态栏（2026-12-16，代码和测试，嵌套 niri） → `docs/6.86.4-dock-folders-settings.Zh.md`
+- [x] `6.86` 程序坞：文件夹、回收站按钮、启动器按钮、溢出按钮（2026-12-16，四个子条目） → `docs/6.86-dock-more.Zh.md`
+- [x] `6.87.1` 自定义模块：通过 IPC 刷新（`custom refresh <id|all>`、按 `signal` 编号调用 `refreshSignal <n>`），持续命令停止 `restart` 秒后自动重启（2026-12-16，代码和测试，嵌套 niri） → `docs/6.87.1-custom-refresh.Zh.md`
+- [x] `6.87.2` 自定义模块：运行条件 `runIf`（检查失败时隐藏模块并跳过主命令），`hideEmpty` 在无输出时隐藏模块，导入预设时也需确认 `runIf`（2026-12-16，代码和测试，嵌套 niri） → `docs/6.87.2-custom-condition.Zh.md`
+- [x] `6.87` 自定义模块：信号刷新、运行条件、自动重启、空输出时隐藏（2026-12-16，两个子条目） → `docs/6.87-custom-modules-control.Zh.md`
+- [x] `6.88.1` 剪贴板：限制历史记录条数（`clipboard.maxItems` → `cliphist -max-items`），来源应用关闭时保留内容（`clipboard.keepOnClose` 重新复制最新一条记录，绝不恢复敏感内容）（2026-12-16，代码 + 测试，嵌套 niri） → `docs/6.88.1-clipboard-keep.Zh.md`
+- [x] `6.88.2` 剪贴板：在启动器中删除前确认（`clipboard.confirmDelete`，按两次 Delete 或 Enter）（2026-12-16，代码 + 测试，嵌套 niri） → `docs/6.88.2-clipboard-confirm.Zh.md`
+- [x] `6.88` 剪贴板：限制历史记录条数、来源应用关闭时保留内容、删除前确认（2026-12-16，两个子任务） → `docs/6.88-clipboard-options.Zh.md`
+- [x] `6.89` 锁屏：使用模糊处理后的屏幕截图作为背景（启用 `lockScreen.screenshot` 后，锁屏前用 `grim` 并行截取各屏画面，最多等待 1.5 秒，解锁时删除截图）（2026-12-16，代码和测试，嵌套 niri） → `docs/6.89-lock-screenshot.Zh.md`
+- [x] `6.90` 手机通知（KDE Connect，`x-kde-origin-name` 提示字段）：弹出通知显示手机名称和图标，通知历史按手机分组。`dev-nested.sh --env` 导出嵌套 niri 的 D-Bus 会话总线地址（2026-12-16，代码和测试，嵌套 niri，尚未使用真实手机测试） → `docs/6.90-phone-notifications.Zh.md`
+- [x] `6.91` 配置的多版本备份与恢复（`configBackup.every` / `keep`，IPC `config backup | backups | restore`，设置 → 常规）（2026-12-16，代码和测试，嵌套 niri） → `docs/6.91-config-backup.Zh.md`
+- [x] `6.92` 工作区窗口数量角标（`bar.workspaces.windowCount` 在单元格右上角显示窗口数，超过 9 个时显示“9+”，“应用”和“列”样式除外）（2026-12-16，代码和测试，嵌套 niri） → `docs/6.92-ws-window-count.Zh.md`
+- [x] `6.93` 状态栏常驻滑块模块 `slider-volume` / `-mic` / `-brightness` / `-kbd`（拖动、滚轮调节、点击图标静音），`bar.sliderLength`（2026-12-16，代码和测试，嵌套 niri 中仅验证音量） → `docs/6.93-bar-sliders.Zh.md`
+- [x] `6.94` Alt-Tab 多种样式，`switcher.style` 可选轮播 / 网格 / 紧凑，网格中 ↑ ↓ 按行移动（2026-12-16，代码和测试，嵌套 niri） → `docs/6.94-alt-tab-styles.Zh.md`
+- [x] `6.95` 状态栏当前窗口按钮，`winctl` 模块（最大化当前列 / 浮动 / 全屏 / 关闭）及配置项 `bar.winctl`（2026-12-16，代码和测试，嵌套 niri） → `docs/6.95-bar-window-controls.Zh.md`
+- [x] `6.96` 容错搜索，按每个单词及其前缀计算编辑距离，容错匹配的结果排在直接匹配的结果之后（2026-12-16，代码和测试，嵌套 niri） → `docs/6.96-fuzzy-typos.Zh.md`
+- [x] `6.97` 启动器的剪贴板图片行新增标注（satty / swappy）、GIMP 和 Krita 按钮，支持 Ctrl+E 快捷键（2026-12-16，代码和测试，嵌套 niri 中验证了 swappy） → `docs/6.97-clipboard-image-actions.Zh.md`
+- [x] `6.98` 控制面板新增日志选项卡，支持按级别、系统 / 用户范围、时间段和服务筛选 `journalctl` 日志，支持搜索正文和在终端中实时跟踪日志（2026-12-16，代码和测试，嵌套 niri） → `docs/6.98-journal-viewer.Zh.md`
+- [x] `6.99.1` 壁纸规则支持时间、太阳位置、天气、电源、电量、显示器数量和已连接的显示器条件，支持 ALL / ANY 匹配、图片与文件夹列表及恢复原壁纸（2026-12-16，代码和测试，嵌套 niri） → `docs/6.99.1-wallpaper-rules-engine.Zh.md`
+- [x] `6.99.2` 设置中的壁纸规则编辑器和按时段的规则组（2026-12-16，代码和测试，嵌套 niri） → `docs/6.99.2-wallpaper-rules-editor.Zh.md`
+- [x] `6.99` 壁纸规则、壁纸列表和按时段切换壁纸（2026-12-16，两个子条目） → `docs/6.99-wallpaper-rules.Zh.md`
+- [x] `6.100` 通过启动器命令面板或 IPC `phone ring|ping` 查找手机或发送 ping，并通过通知显示结果（2026-12-16，代码 + 测试，已在嵌套 niri 中测试，尚未用真实手机测试） → `docs/6.100-find-phone.Zh.md`
+- [x] `6.101` 在网络弹窗、设置或命令面板中快速切换当前连接的 DNS，可选自动（由网络提供）、Cloudflare、Google、Quad9 或自定义（2026-12-16，代码 + 测试，已在嵌套 niri 中测试，尚未在真机上点击切换） → `docs/6.101-dns-switch.Zh.md`
+- [x] `6.102.1` 蓝牙：音频弹窗中的 A2DP 编解码器标签（SBC / AAC / LDAC / aptX）（2026-12-16，代码 + 测试，真机未验证） → `docs/6.102.1-bluetooth-codec.Zh.md`
+- [x] `6.102.2` 蓝牙：通过设置中的按钮经 OBEX 向已配对设备发送文件并通知发送结果（2026-12-16，代码 + 模拟 gdbus 测试，真机未验证） → `docs/6.102.2-bluetooth-send-file.Zh.md`
+- [x] `6.102` 蓝牙：选择 A2DP 编解码器与通过 OBEX 发送文件（2026-12-16，两个子条目） → `docs/6.102-bluetooth-codec-obex.Zh.md`
+- [x] `6.103` 启动器中的浏览器书签（`/bm`）：Firefox、Zen、LibreWolf、Floorp、Chromium、Chrome、Brave、Vivaldi、Edge（2026-12-17，已完成代码和测试，已在嵌套 niri 中测试，真实配置文件未验证） → `docs/6.103-browser-bookmarks.Zh.md`
+- [x] `6.104` 启动器中的 SSH（`/ssh`）— 从 `~/.ssh/config`（含 `Include` 引入的文件）和 known_hosts 读取主机，在终端中运行 SSH，复制公钥（2026-12-17，已完成代码和测试，已在嵌套 niri 中测试，与真实主机的连接未验证） → `docs/6.104-ssh.Zh.md`
+- [x] `6.105.1` 启动器 `@` / `*` 模式下的文件预览 — 图片、PDF 首页和文本前几行（2026-12-17，已完成代码和测试，已在嵌套 niri 中测试） → `docs/6.105.1-file-preview.Zh.md`
+- [x] `6.105.2` 将文件预览窗格拖到其他应用中即可放下文件（text/uri-list）。放在面板外时启动器关闭（2026-12-17，已完成代码和测试，已在嵌套 niri 中用 kitty 测试） → `docs/6.105.2-file-drag.Zh.md`
+- [x] `6.105` 文件搜索支持预览和将文件拖放到其他应用（2026-12-17，两个子条目） → `docs/6.105-file-preview-drag.Zh.md`
+- [x] `6.106.1` 共用输入框（搜索框、胶囊形输入框、设置文本框）支持 Emacs 按键（Ctrl+A/E/U/K/W/Y），可在“输入”中开关（2026-12-17，已完成代码和测试，已在嵌套 niri 中测试） → `docs/6.106.1-emacs-keys-core.Zh.md`
+- [x] `6.106.2` 独立输入框支持 Emacs 按键，涵盖 AI、锁屏、通知回复、笔记、计算器、Wi-Fi、API 密钥、文本片段和颜色代码（2026-12-17，已在嵌套 niri 中测试，锁屏尚未测试） → `docs/6.106.2-emacs-keys-fields.Zh.md`
+- [x] `6.106` 输入框中的 Emacs 风格编辑键（2026-12-17，两个子条目） → `docs/6.106-emacs-keys.Zh.md`
+- [x] `6.107` 锁屏通知小组件支持显示内容 / 仅显示应用名称 / 仅显示数量、逐行清除、全部清除和可选的操作按钮（2026-12-17，代码和测试均已完成，已在嵌套 niri 中预览，未实际锁屏） → `docs/6.107-lock-notifications.Zh.md`
+- [x] `6.108` 通过 fwupd 更新固件，设置中的 Firmware 选项卡支持检查更新并在终端中安装更新，设置索引也收录了 `*Section` 文件（2026-12-17，代码和测试均已完成，已在嵌套 niri 中验证，未实际安装固件） → `docs/6.108-firmware.Zh.md`
+- [x] `6.109` 桌面快捷方式，网格小组件支持应用、链接、文件夹和命令，每行对应一个格子（2026-12-17，代码和测试均已完成，已在嵌套 niri 中验证，未测试点击操作） → `docs/6.109-desktop-shortcuts.Zh.md`
+- [x] `6.110` 启动器中的 tmux / zellij 会话，使用 `/tmux` 连接、创建、重命名（Ctrl+R）和删除（连按两次 Del）会话（2026-12-17，代码和测试均已完成，已在嵌套 niri 中使用模拟工具验证） → `docs/6.110-mux-sessions.Zh.md`
+- [x] `6.111` 在启动器中使用 `$ lệnh` 在后台或终端中（Ctrl+Enter）运行 shell 命令，保留历史，开头多加一个空格则不保存（2026-12-17，代码和测试均已完成，已在嵌套 niri 中验证） → `docs/6.111-run-command.Zh.md`
+- [x] `6.112.1` 应用使用位置时在状态栏显示指示标签（GeoClue `InUse` 和已激活的客户端），不启动 geoclue，也不轮询（2026-12-17，代码和测试均已完成，已在嵌套 niri 中使用模拟工具验证） → `docs/6.112.1-location-chip.Zh.md`
+- [x] `6.112.2` 根据 IP 自动定位（默认关闭），按位置显示天气，无需输入城市，并按位置设置时区（关闭 / 询问 / 自动）（2026-12-17，已完成代码和测试，已在嵌套 niri 中验证） → `docs/6.112.2-auto-location.Zh.md`
+- [x] `6.112` 定位服务：应用使用位置时在状态栏显示指示标签，按位置显示天气和设置时区（2026-12-17） → `docs/6.112-location.Zh.md`
+- [x] `6.113.1` 带坐标的 OCR（Tesseract TSV）与 AI 翻译（Ollama 或 API，不使用 CLI 智能体），在设置 → AI 中选择目标语言（2026-12-17，代码和测试，在嵌套 niri 中使用 Ollama） → `docs/6.113.1-ocr-translate.Zh.md`
+- [x] `6.113.2` 翻译浮层：在定格画面上选区，用译文逐行覆盖原文，按 C 复制（2026-12-17，嵌套 niri） → `docs/6.113.2-translate-overlay.Zh.md`
+- [x] `6.113.3` 在翻译屏幕上查词（Ctrl+点击或鼠标中键点击 → Wiktionary）并通过 AnkiConnect 制作 Anki 卡片（2026-12-17，代码和测试，嵌套 niri） → `docs/6.113.3-ocr-dict-anki.Zh.md`
+- [x] `6.113` 用 OCR 翻译屏幕上的文字，原位覆盖译文，支持查词和制作 Anki 卡片（2026-12-17） → `docs/6.113-screen-translate.Zh.md`
+- [x] `6.114` Game HUD 网络区块仅在 HUD 显示该区块时测量到 Cloudflare、Google 或路由器的 ping、抖动和丢包率（2026-12-17，代码和测试，嵌套 niri） → `docs/6.114-game-net.Zh.md`
+- [x] `6.115` 悬浮在 Overlay 层的游戏工具台提供各应用音量调节、麦克风 / Discord 一键控制、秒表和笔记（2026-12-17，代码和测试，嵌套 niri） → `docs/6.115-game-desk.Zh.md`
+- [x] `6.116` 通知按应用分组，组内按主题显示标题并支持清除整个主题，展开后可无限滚动，Ctrl+Delete 删除分组（2026-12-17，代码和测试，嵌套 niri） → `docs/6.116-notif-topics.Zh.md`
+- [x] `6.117` 资源小部件支持为单个单元格选择仪表、图表（约 2 分钟）或面板样式，也可设为默认样式。自 6.61.1 起即可选择任意 hwmon 传感器（2026-12-17，代码和测试，嵌套 niri） → `docs/6.117-sysmon-looks.Zh.md`
+- [x] `6.118` 笔记支持多个标签（每个标签对应一个文件，可重命名、删除和撤销删除），也可弹出为普通 niri 窗口（`qs ipc call notes popout`）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.118-notes-tabs.Zh.md`
+- [x] `6.119` 手柄：栏上标记、UPower 电量、低电量提醒，将组合键绑定到 shell 操作（用实体手柄录制）（2026-12-17，代码和测试，嵌套 niri，实体按键操作未验证） → `docs/6.119-gamepad.Zh.md`
+- [x] `6.120` Orca 屏幕阅读器：通过无障碍菜单或 Mod+Alt+S 开关，栏上显示标记，gsettings 键开启时登录后自动启动（2026-12-17，代码和测试，在嵌套 niri 中使用模拟的 Orca） → `docs/6.120-orca.Zh.md`
+- [x] `6.121` 失败的 systemd 单元（系统 + 用户）标记随日志事件更新，点击查看单元日志（2026-12-17，代码和测试，嵌套 niri） → `docs/6.121-failed-units.Zh.md`
+- [x] `6.122` 当前窗口的目录（`qs ipc call window cwd`），在该目录中打开终端（Mod+Alt+Return、启动器）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.122-window-cwd.Zh.md`
+- [x] `6.123.1` 在启动器中编辑剪贴板条目（Ctrl+E，Ctrl+S 保存，编辑后的历史条目成为最新条目，置顶条目保留原位置）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.123.1-clip-edit.Zh.md`
+- [x] `6.123.2` 为剪贴板条目添加标签（Ctrl+T），按 `#thẻ` 搜索（2026-12-17，代码和测试，嵌套 niri） → `docs/6.123.2-clip-tags.Zh.md`
+- [x] `6.123` 编辑剪贴板内容并添加标签（2026-12-17，两个子任务） → `docs/6.123-clip-edit-tags.Zh.md`
+- [x] `6.124.1` 快速切换用户，电源菜单先锁屏，再打开 SDDM / LightDM / GDM 登录界面或切换到同一座席上其他用户的会话，`qs ipc call session switchUser`（2026-12-17，代码和测试，嵌套 niri，实际切换**未验证**） → `docs/6.124.1-switch-user.Zh.md`
+- [x] `6.124.2` 启动器中的会话运行器，输入“tắt máy”、“reboot”、“khoá”等即可直接找到对应操作，不可撤销的操作需按两次 Enter（2026-12-17，代码和测试，嵌套 niri） → `docs/6.124.2-session-runner.Zh.md`
+- [x] `6.124` 快速切换用户 + 会话运行器（2026-12-17，两个子任务） → `docs/6.124-switch-user-runner.Zh.md`
+- [x] `6.125` 状态栏音乐模块逐行显示歌词（`bar.media.lyrics`）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.125-bar-lyrics.Zh.md`
+- [x] `6.126` 在启动器中搜索 fish / bash / zsh 命令历史（`/hist`，按 Enter 复制）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.126-shell-history.Zh.md`
+- [x] `6.127` 所有应用的区域与格式（设置 → 通用，`~/.config/environment.d/60-sell-locale.conf`，无需管理员权限）（2026-12-17，代码和测试，嵌套 niri，重新登录后是否生效**未验证**） → `docs/6.127-locale.Zh.md`
+- [x] `6.128` 锁屏：因空闲自动锁定后的宽限期（`idle.lockGrace`，按键、点击或移动鼠标即可解锁，手动锁定、睡眠前或唤醒后始终需要密码）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.128-lock-grace.Zh.md`
+- [x] `6.129.1` **文件夹**桌面小组件（Folder View）：以图标显示文件夹内容，默认为桌面文件夹，自动更新，点击即可打开（2026-12-17，代码和测试，嵌套 niri） → `docs/6.129.1-folder-widget.Zh.md`
+- [x] `6.129.2` Folder View 拖放：将文件、文件夹、应用（复制且不覆盖）和网页链接（Link 类型的 `.desktop` 文件）拖入小组件，将图标拖到其他应用（2026-12-17，代码和测试，嵌套 niri） → `docs/6.129.2-folder-dnd.Zh.md`
+- [x] `6.129` Folder View / 桌面图标（2026-12-17，两个子任务） → `docs/6.129-folder-view.Zh.md`
+- [x] `6.130` 快捷键备忘单自定义条目（`Nhóm | Phím | Việc`，设置 → 快捷键）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.130-cheatsheet-custom.Zh.md`
+- [x] `6.131.1` 通过局域网向 LocalSend 设备发送文件（`/lan`，IPC `localsend send`）（2026-12-17，代码和测试，嵌套 niri，模拟接收端） → `docs/6.131.1-localsend-send.Zh.md`
+- [x] `6.131.2` 通过局域网接收 LocalSend 设备发送的文件：HTTPS 服务器监听端口 53317，每次询问接收 / 拒绝，保存时不覆盖已有文件（2026-12-17，代码和测试，嵌套 niri） → `docs/6.131.2-localsend-receive.Zh.md`
+- [x] `6.131` 局域网文件共享（兼容 LocalSend）（2026-12-17，两个子任务） → `docs/6.131-localsend.Zh.md`
+- [x] `6.132.1` 状态栏：中间组采用刘海（贴边，带内凹圆角）/ 灵动岛（悬浮胶囊）形状，`bar.island`（2026-12-17，代码 + 测试，嵌套 niri） → `docs/6.132.1-island-shape.Zh.md`
+- [x] `6.132.2` 状态栏：收到通知、切歌、录屏、接入或拔出充电器时，灵动岛展开几秒钟（2026-12-17，代码 + 测试，嵌套 niri） → `docs/6.132.2-island-activity.Zh.md`
+- [x] `6.132` 状态栏样式：刘海 / 灵动岛（2026-12-17，两个子任务） → `docs/6.132-bar-island.Zh.md`
+- [x] `6.133.1` 剪贴板加密：启用 / 加载 / 保存 / 停用脚本（cliphist 数据库位于 tmpfs，使用 gpg 文件，密钥存于 Secret Service）（2026-12-17，代码 + 测试） → `docs/6.133.1-clip-crypt-scripts.Zh.md`
+- [x] `6.133.2` 剪贴板加密：先加载再记录，定期保存并在锁屏时和挂起前保存，在设置中添加开关，嵌套 niri 使用独立 keyring（2026-12-17，代码 + 测试，嵌套 niri） → `docs/6.133.2-clip-crypt-service.Zh.md`
+- [x] `6.133` 剪贴板历史记录加密存盘（2026-12-17，两个子任务） → `docs/6.133-clip-encrypt.Zh.md`
+- [x] `6.134.1` 截图标注：箭头 / 方框 / 画笔 / 文字、颜色、线宽、撤销 / 重做、以原始分辨率保存到原图旁、复制到剪贴板（2026-12-17，代码 + 测试，嵌套 niri） → `docs/6.134.1-annotate-draw.Zh.md`
+- [x] `6.134.2` 截图标注：模糊（像素化）、裁剪、“编辑最近的截图”打开内置编辑器（可选 satty / swappy）、IPC `screenshot edit`（2026-12-17，代码 + 测试，嵌套 niri） → `docs/6.134.2-annotate-crop-blur.Zh.md`
+- [x] `6.134` 内置截图标注与裁剪工具（2026-12-17，两个子任务） → `docs/6.134-annotate.Zh.md`
+- [x] `6.135.1` 准星：解析和生成 `0;P;…` 代码，在 Overlay 层显示居中且可穿透点击的窗口，游戏运行时自动显示，支持 IPC `crosshair`（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.135.1-crosshair-overlay.Zh.md`
+- [x] `6.135.2` 准星：设置 → 游戏 HUD → 准星 — 启用、仅在游戏运行时显示、预设预览、颜色、长度 / 粗细 / 中心间距、中心点、轮廓、粘贴 / 复制代码（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.135.2-crosshair-settings.Zh.md`
+- [x] `6.135` 准星覆盖层（2026-12-17；两个子任务） → `docs/6.135-crosshair.Zh.md`
+- [x] `6.136.1` 悬停程序坞图标时预览窗口：与程序坞相连的面板为浮动窗口和几乎占满屏幕的窗口显示图像（面板显示前截图），为其他窗口显示图标卡片，点击即可切换窗口（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.136.1-window-previews-dock.Zh.md`
+- [x] `6.136.2` 窗口预览：悬停在任务栏按钮上时展开与顶栏相连的面板，Alt+Tab 使用最近的预览图像，程序坞和顶栏共用保持面板打开和等待图像的逻辑（PreviewHold）（2026-12-17；代码；嵌套 niri） → `docs/6.136.2-window-previews-bar-switcher.Zh.md`
+- [x] `6.136` 悬停时预览窗口（2026-12-17；两个子任务） → `docs/6.136-window-previews.Zh.md`
+- [x] `6.139.1` AI 用量限额 — 数据来源为 Codex（会话日志）、Antigravity（`agy usage --json`）、Claude（状态栏写入的文件），IPC `aiusage state` / `refresh`（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.139.1-ai-usage-data.Zh.md`
+- [x] `6.139.2` AI 用量限额 — Claude Code 使用 `scripts/claude-statusline.sh` 作为 statusLine 命令（保存 `rate_limits` 后运行原状态栏命令），在设置 → AI 中通过 `app-cfg-write.sh` 启用或停用（2026-12-17；代码 + 测试；嵌套 niri，未实际启用） → `docs/6.139.2-ai-usage-claude-statusline.Zh.md`
+- [x] `6.139.3` AI 用量限额 — 栏模块 `aiusage` 为每个工具显示一个芯片（显示各窗口中最高的用量百分比，按用量级别着色，提示框列出各窗口的用量和重置时间），设置 → AI 可单独开关各芯片（仅显示已安装的工具）（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.139.3-ai-usage-chips.Zh.md`
+- [x] `6.139` 栏上的 AI 用量限额芯片：Claude Code · Codex · Antigravity（2026-12-17；三个子任务） → `docs/6.139-ai-usage.Zh.md`
+- [x] `6.140` `fps-layer` 测试时好时坏：根因——头文件探测在 `set -o pipefail` 下运行 `printf | "$cc" -E`；编译器（测试的假 cc）在读取前就结束，`printf` 因 SIGPIPE 退出 → 误报 "missing vulkan-headers"（写端延迟时 20/20 复现）；修复：改用 here-string，保留测试（2026-12-17；代码 + 测试）
+- [x] `6.141` 设置 → 搜索 → 点击结果：上方内容（Wi-Fi 列表）在滚动后变长时，目标行仍保持可见——页面高度变化时最多跟随 4 秒，用户拖动 / 轻扫 / 滚轮 / 拖动滚动条时立即停止（视图自行移动 `contentY` 不算用户滚动）；`lib/settingsjump.js`（2026-12-17；代码 + 测试；嵌套 niri）
+- [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
+
+## 5. 优化与发布前验证
 
 - [x] `4.1` 分离核心配置与个人自定义 → `docs/4.1-local-overrides.md`
 - [x] `4.2` README：要求、快捷键、更新、卸载、故障排查 → `docs/4.2-docs-onboarding.md`

@@ -23,6 +23,12 @@ Item {
     property real padding: Theme.padding.large
     property real progress: open ? 1 : 0
     property bool useInsets: true          // false when the hosting window is already placed
+    // Extra room on the `from` edge: the panel grows out of something standing there (the dock's
+    // menus sprout from the dock's outer edge, joined to it like a drawer to the bar)
+    property real lift: 0
+    // false: the host draws the panel's surface itself (a dock menu merged with the dock draws one
+    // outline for both — modules/dock/DockMerge.qml)
+    property bool drawShape: true
     // Floating pill instead of an edge-attached drawer (e.g. the dock in frameless styles):
     // kept `floatMargin` away from the edge, fully rounded, same surface as the bar pills.
     property bool floating: false
@@ -49,10 +55,10 @@ Item {
     readonly property real clearLeft: e.left ? clearance.left : 0
     readonly property real clearRight: e.right ? clearance.right : 0
     anchors.fill: parent
-    anchors.topMargin: useInsets ? insets.top : 0
-    anchors.bottomMargin: useInsets ? insets.bottom : 0
-    anchors.leftMargin: useInsets ? insets.left : 0
-    anchors.rightMargin: useInsets ? insets.right : 0
+    anchors.topMargin: (useInsets ? insets.top : 0) + (from === "top" ? lift : 0)
+    anchors.bottomMargin: (useInsets ? insets.bottom : 0) + (from === "bottom" ? lift : 0)
+    anchors.leftMargin: (useInsets ? insets.left : 0) + (from === "left" ? lift : 0)
+    anchors.rightMargin: (useInsets ? insets.right : 0) + (from === "right" ? lift : 0)
     clip: true
 
     // easeSlide: plain ease-out slide (no overshoot) for small strips like the dock
@@ -179,7 +185,7 @@ Item {
             layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Qt.rgba(0, 0, 0, 0.35); shadowBlur: 0.8; shadowVerticalOffset: 3 }
         }
         EdgeShape {
-            visible: !root.merging && !root.floating
+            visible: !root.merging && !root.floating && root.drawShape
             width: parent.width
             height: parent.height
             edges: root.e

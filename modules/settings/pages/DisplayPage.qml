@@ -247,6 +247,16 @@ ColumnLayout {
         Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; onClicked: page.apply() }
     }
 
+    // 6.45: the brightness keys' step and the lowest level (lib/volprefs.js)
+    SettingRow {
+        icon: "brightness_low"; title: I18n.tr("Độ sáng thấp nhất"); description: I18n.tr("Phím, thanh trượt và hồ sơ không hạ màn hình dưới mức này")
+        CfgSlider { from: 1; to: 50; suffix: "%"; key: "brightness.minPct"; def: 1 }
+    }
+    SettingRow {
+        icon: "linear_scale"; title: I18n.tr("Bước độ sáng"); description: I18n.tr("Mỗi lần bấm phím độ sáng")
+        CfgSlider { from: 1; to: 20; suffix: "%"; key: "brightness.stepPct"; def: 5 }
+    }
+
     SectionTitle { text: "Hồ sơ màn hình" }
     SettingRow {
         icon: "dock"; title: I18n.tr("Tự áp hồ sơ khi cắm/rút màn")
@@ -268,6 +278,15 @@ ColumnLayout {
             description: Object.keys(p).map(k => k + ": " + (p[k].on ? (p[k].mode || "") + " ×" + (p[k].scale ?? 1) : I18n.tr("tắt"))).join(" · ")
             Chip { text: I18n.tr("Xoá"); icon: "delete"; onClicked: DisplayProfiles.forget(modelData) }
         }
+    }
+
+    // 6.52.2: auto-rotation (only with an accelerometer — iio-sensor-proxy)
+    SettingRow {
+        visible: AutoRotate.available
+        icon: "screen_rotation"
+        title: I18n.tr("Tự xoay màn hình")
+        description: I18n.tr("Xoay màn tích hợp theo cảm biến gia tốc. Ô Khoá xoay trong bảng hệ thống giữ hướng hiện tại.")
+        StyledSwitch { checked: !AutoRotate.locked; onToggled: AutoRotate.toggleLock() }
     }
 
     SectionTitle { text: "Ánh sáng đêm" }

@@ -23,4 +23,11 @@ function search(q, tr) {
     return out.sort((a, b) => b.score - a.score).slice(0, 30);
 }
 
-if (typeof module !== "undefined") module.exports = { ENTRIES, search };
+// where a search hit jumps: the row (none: the page top); `fallback` is the always-shown section
+// heading of a row that may not exist / be shown (6.137); `within` is the group heading a twice-used
+// row title sits under
+function jumpTarget(e) {
+    return { target: e.title === e.page ? "" : e.title, fallback: e.anchor ?? "", within: e.group ?? "" };
+}
+
+if (typeof module !== "undefined") module.exports = { ENTRIES, search, jumpTarget };

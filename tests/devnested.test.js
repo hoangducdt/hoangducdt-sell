@@ -39,6 +39,24 @@ test("dev-nested --env: NIRI_SOCKET is the nested niri's, never the session's", 
     } finally { fs.rmSync(rt, { recursive: true, force: true }); }
 });
 
+// 2026-12-16: --env left DBUS_SESSION_BUS_ADDRESS as it was — notify-send after eval reached the REAL
+// session's notification daemon; now the nested session's own bus (written by start.sh), or a dead path
+test("dev-nested --env: the session bus is the nested one's, never the session's", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const rt = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rt-"));
+    try {
+        const D = path.join(rt, "d");
+        const env = { ...process.env, XDG_RUNTIME_DIR: rt, DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/real-bus", SELL_NESTED_DIR: D };
+        const run = () => spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), "--env"], { encoding: "utf8", env }).stdout;
+        let out = run();
+        assert.match(out, /export DBUS_SESSION_BUS_ADDRESS=\S*nested-bus-not-running/, out);
+        assert.doesNotMatch(out, /real-bus/);
+        fs.mkdirSync(D, { recursive: true }); fs.writeFileSync(path.join(D, "bus"), "unix:path=/tmp/dbus-nested\n");
+        out = run();
+        assert.match(out, /export DBUS_SESSION_BUS_ADDRESS=unix:path=\/tmp\/dbus-nested/, out);
+    } finally { fs.rmSync(rt, { recursive: true, force: true }); }
+});
+
 // audit 5 R3#15: `eval "$(dev-nested.sh --env)"` twice put the runtime dir inside itself
 // (…/hoangducdt-nested/hoangducdt-nested); R5#5 + R1#7: --stop left the runtime dir (8.6 MB of
 // sockets and logs) and the `display` file — the next start's "wait for display" passed at once.
@@ -83,4 +101,16 @@ test("dev-nested: another SELL_NESTED_DIR → its own runtime dir and scope; the
     // run again from a shell that ran `eval "$(… --env)"`: the same names
     const again = spawnSync("bash", [S, "--env"], { encoding: "utf8", env: { ...process.env, XDG_RUNTIME_DIR: rt(a), SELL_NESTED_DIR: "/tmp/a-nested" } }).stdout;
     assert.equal(rt(again), rt(a));
+});
+
+// 2026-12-17 (6.133.2): the shell's secret-tool calls (AI keys, the clipboard key) on the nested bus
+// D-Bus-activated gnome-keyring on the REAL ~/.local/share/keyrings — locked there, so an unlock prompt
+// came up and a store would have written the real login keyring. The nested session now starts a
+// keyring of its own, unlocked, in its own data folder, before the shell.
+test("dev-nested: its own unlocked keyring in the nested data folder, started before the shell", () => {
+    const start = s.slice(s.indexOf('cat > "$D/start.sh"'), s.indexOf('chmod +x "$D/start.sh"'));
+    const k = start.indexOf("gnome-keyring-daemon --unlock --components=secrets");
+    assert.ok(k > 0, "start.sh starts gnome-keyring-daemon --unlock");
+    assert.match(start, /XDG_DATA_HOME='\$D\/data' gnome-keyring-daemon --unlock/);
+    assert.ok(k < start.indexOf("exec qs"), "before the shell");
 });

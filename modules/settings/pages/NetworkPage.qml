@@ -6,6 +6,7 @@ import qs.theme
 import qs.services
 import qs.components
 import ".."
+import "../../../lib/vpnextra.js" as V
 
 ColumnLayout {
     id: page
@@ -96,6 +97,7 @@ ColumnLayout {
                     color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
                     TextInput {
                         id: pw
+                        Keys.onPressed: e => EmacsKeys.handle(pw, e, [], true)   // 6.106
                         anchors.fill: parent
                         anchors.leftMargin: Theme.padding.large
                         anchors.rightMargin: Theme.padding.large
@@ -121,6 +123,173 @@ ColumnLayout {
         text: page.showAllWifi ? I18n.tr("Thu gọn") : I18n.tr("Hiện tất cả (") + Network.networks.length + ")"
         icon: page.showAllWifi ? "expand_less" : "expand_more"
         onClicked: page.showAllWifi = !page.showAllWifi
+    }
+
+    // ── 6.101: DNS of the connection in use (also in the network popup's details, and the command palette) ──
+    SectionTitle { text: "DNS" }
+    SettingRow {
+        icon: "dns"; title: I18n.tr("DNS của kết nối đang dùng")
+        description: VpnExtra.dnsDev ? (VpnExtra.dnsError || (VpnExtra.dnsNow ? VpnExtra.dnsNow : I18n.tr("Máy chủ DNS mạng cấp"))) : I18n.tr("Không có kết nối mạng")
+        Component.onCompleted: VpnExtra.readDevDns()
+        Repeater {
+            model: V.DNS_PRESETS.concat([Object.assign({ servers: VpnExtra.dnsCustom }, V.DNS_CUSTOM)])
+            Chip {
+                required property var modelData
+                text: I18n.tr(modelData.label)
+                tooltip: modelData.servers || I18n.tr("Máy chủ DNS mạng cấp")
+                selected: VpnExtra.dnsChoice === modelData.id
+                enabled: VpnExtra.dnsDev !== "" && !VpnExtra.dnsBusy && (modelData.id !== "custom" || VpnExtra.dnsCustom !== "")
+                onClicked: { const e = VpnExtra.switchDns(modelData.id); if (e) VpnExtra.dnsError = e; }
+            }
+        }
+    }
+    SettingRow {
+        icon: "edit"; title: I18n.tr("Máy chủ DNS tuỳ chỉnh")
+        description: I18n.tr("IPv4 / IPv6, cách nhau bằng dấu phẩy; IP#tên cho DNS qua TLS")
+        TextBox { boxWidth: 340; placeholder: "94.140.14.14, 94.140.15.15"; text: Config.get("network.dnsCustom", ""); onCommitted: t => Config.set("network.dnsCustom", t.trim()) }
+    }
+
+    // ── VPN (6.27): NetworkManager vpn / wireguard profiles ──
+    SectionTitle { text: "VPN" }
+    SettingRow {
+        icon: "vpn_lock"; title: I18n.tr("Nhập hồ sơ VPN")
+        description: Network.vpnBusy ? I18n.tr("Đang thực hiện…") : Network.vpnError ? Network.vpnError
+            : I18n.tr("WireGuard (.conf) hoặc OpenVPN (.ovpn, cần networkmanager-openvpn)")
+        Chip {
+            text: I18n.tr("Chọn tệp"); icon: "upload_file"
+            enabled: !FilePicker.busy && !Network.vpnBusy
+            onClicked: FilePicker.pick({ title: I18n.tr("Nhập hồ sơ VPN"), start: "~", filters: ["VPN | *.conf *.ovpn"] }, p => { if (p) Network.vpnImport(p); })
+        }
+    }
+    Repeater {
+        model: Network.vpns
+        ColumnLayout {
+            id: vpnEntry
+            required property var modelData
+            property bool tuning: false
+            property bool dnsBad: false
+            property bool proxyBad: false
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+        SettingRow {
+            id: vpnRow
+            readonly property var modelData: vpnEntry.modelData
+            property bool confirmDelete: false
+            Layout.leftMargin: Theme.padding.extraLarge
+            icon: modelData.active ? "vpn_lock" : "vpn_key"
+            title: modelData.name
+            description: (modelData.type === "wireguard" ? "WireGuard" : I18n.tr("VPN")) + (modelData.active ? " · " + I18n.tr("Đang kết nối") : "")
+                + (VpnExtra.proxies[modelData.uuid] ? " · " + I18n.tr("proxy") + " " + VpnExtra.proxies[modelData.uuid] : "")
+            // 6.27.1: its own DNS servers and system proxy
+            IconButton {
+                icon: "tune"; padding: 4
+                tooltip: I18n.tr("DNS và proxy riêng")
+                onClicked: { vpnEntry.tuning = !vpnEntry.tuning; if (vpnEntry.tuning) VpnExtra.loadDns(vpnRow.modelData.uuid); }
+            }
+            IconButton {
+                icon: vpnRow.confirmDelete ? "delete_forever" : "delete"; padding: 4
+                enabled: !Network.vpnBusy
+                onClicked: { if (vpnRow.confirmDelete) Network.vpnDelete(vpnRow.modelData.uuid); else vpnRow.confirmDelete = true; }
+            }
+            Chip { visible: vpnRow.confirmDelete; text: I18n.tr("Huỷ"); onClicked: vpnRow.confirmDelete = false }
+            StyledSwitch {
+                checked: vpnRow.modelData.active
+                enabled: !Network.vpnBusy
+                onToggled: checked ? Network.vpnUp(vpnRow.modelData.uuid) : Network.vpnDown(vpnRow.modelData.uuid)
+            }
+        }
+            GridLayout {
+                visible: vpnEntry.tuning
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding.extraLarge * 2
+                columns: 3
+                columnSpacing: Theme.spacing.small
+                rowSpacing: Theme.spacing.small
+                StyledText { text: I18n.tr("DNS") }
+                InputPill {
+                    id: dnsField
+                    Layout.fillWidth: true; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                    placeholder: I18n.tr("Trống = DNS của mạng · vd 1.1.1.1, 9.9.9.9")
+                    error: vpnEntry.dnsBad
+                    text: VpnExtra.dnsOf[vpnEntry.modelData.uuid] ?? ""
+                    onAccepted: dnsApply.clicked()
+                }
+                Chip {
+                    id: dnsApply
+                    text: I18n.tr("Lưu"); icon: "check"
+                    enabled: !Network.vpnBusy
+                    onClicked: vpnEntry.dnsBad = !VpnExtra.setDns(vpnEntry.modelData.uuid, dnsField.text, vpnEntry.modelData.active)
+                }
+                StyledText { text: I18n.tr("Proxy") }
+                InputPill {
+                    id: proxyField
+                    Layout.fillWidth: true; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                    placeholder: I18n.tr("Trống = không · vd 10.0.0.1:3128 hoặc socks5://host:1080")
+                    error: vpnEntry.proxyBad
+                    text: VpnExtra.proxies[vpnEntry.modelData.uuid] ?? ""
+                    onAccepted: proxyApply.clicked()
+                }
+                Chip {
+                    id: proxyApply
+                    text: I18n.tr("Lưu"); icon: "check"
+                    onClicked: vpnEntry.proxyBad = !VpnExtra.setProxy(vpnEntry.modelData.uuid, proxyField.text)
+                }
+                StyledText {
+                    Layout.columnSpan: 3
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: VpnExtra.error ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
+                    font.pixelSize: Theme.fontSize.small
+                    text: VpnExtra.error ? VpnExtra.error
+                        : I18n.tr("DNS lưu trong hồ sơ NetworkManager (đang kết nối thì kết nối lại). Proxy hệ thống (cài đặt proxy GNOME: GTK, Chromium, Firefox dùng proxy hệ thống) bật khi hồ sơ này kết nối, ngắt thì trả lại như cũ")
+                }
+            }
+        }
+    }
+
+    // ── 6.52.1: remote desktop (wayvnc; the tile in the system panel) ──
+    SectionTitle { text: "Desktop từ xa" }
+    SettingRow {
+        icon: "lan"
+        title: I18n.tr("Cho máy khác trong mạng kết nối")
+        description: I18n.tr("Tắt: chỉ máy này (127.0.0.1, dùng qua đường hầm SSH). Bật: mọi địa chỉ — chỉ chạy khi ~/.config/wayvnc/config có enable_auth=true và mật khẩu.")
+        StyledSwitch { checked: Config.get("remoteDesktop.lan", false); onToggled: Config.set("remoteDesktop.lan", checked) }
+    }
+    SettingRow {
+        icon: "pin"
+        title: I18n.tr("Cổng VNC")
+        InputPill {
+            implicitWidth: 110; implicitHeight: 36; fontSize: Theme.fontSize.normal
+            text: String(Config.get("remoteDesktop.port", 5900))
+            error: !(parseInt(text) > 0 && parseInt(text) < 65536)
+            onAccepted: if (!error) Config.set("remoteDesktop.port", parseInt(text))
+        }
+    }
+
+    // ── 6.131: LAN file sharing (LocalSend protocol; send from the launcher's /lan) ──
+    SectionTitle { text: "Chia sẻ tệp LAN (LocalSend)" }
+    SettingRow {
+        icon: "badge"
+        title: I18n.tr("Tên máy khi chia sẻ")
+        description: I18n.tr("Tên thiết bị LocalSend khác thấy. Trống = tên máy (hostname). Gửi tệp: gõ /lan trong launcher")
+        InputPill {
+            implicitWidth: 200; implicitHeight: 36; fontSize: Theme.fontSize.normal
+            text: Config.get("localsend.alias", "")
+            placeholder: I18n.tr("Tên máy")
+            onAccepted: Config.set("localsend.alias", text.trim().slice(0, 64))
+        }
+    }
+    SettingRow {
+        icon: "download"
+        title: I18n.tr("Nhận tệp từ thiết bị khác")
+        description: LocalSend.serverError || I18n.tr("Mở cổng 53317 (HTTPS) trong mạng, máy khác thấy máy này. Mỗi lần nhận đều hỏi (Nhận / Từ chối, không trả lời trong 60 giây là từ chối). Tường lửa phải mở cổng 53317 (UDP, TCP)")
+        StyledSwitch { checked: Config.get("localsend.receive", false); onToggled: Config.set("localsend.receive", checked) }
+    }
+    SettingRow {
+        icon: "folder"
+        title: I18n.tr("Lưu tệp nhận được vào")
+        description: I18n.tr("Trống = thư mục Tải về. Tên trùng thì thêm (1), (2)…, không ghi đè")
+        PathBox { boxWidth: 260; folder: true; placeholder: "~/Downloads"; text: Config.get("localsend.folder", ""); onCommitted: t => Config.set("localsend.folder", t.trim()) }
     }
 
     // ── Bluetooth ──
@@ -153,6 +322,13 @@ ColumnLayout {
             description: [modelData.connected ? I18n.tr("Đã kết nối") : "", modelData.state === BluetoothDeviceState.Connecting ? I18n.tr("Đang kết nối…") : "",
                           modelData.batteryAvailable ? "Pin " + Math.round(modelData.battery * 100) + "%" : "",
                           modelData.trusted ? I18n.tr("Tin cậy") : ""].filter(x => x).join(" · ") || modelData.address
+            // 6.102.2: a file over OBEX Object Push (the device needs no audio / input connection for it)
+            IconButton {
+                icon: BtSend.sending === modelData.address ? "sync" : "upload_file"; padding: 4
+                tooltip: I18n.tr("Gửi tệp qua Bluetooth")
+                disabled: BtSend.busy
+                onClicked: BtSend.send(modelData.address, modelData.name || modelData.address)
+            }
             IconButton { icon: modelData.trusted ? "verified_user" : "shield"; toggled: modelData.trusted; padding: 4; onClicked: modelData.trusted = !modelData.trusted }
             IconButton { icon: "delete"; padding: 4; onClicked: { Sounds.play("disconnect"); modelData.forget(); } }
             Chip {

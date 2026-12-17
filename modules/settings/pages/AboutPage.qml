@@ -12,6 +12,8 @@ import "../../../lib/welcome.js" as Wl
 import "../../../lib/nextsteps.js" as Ns
 import "../../../lib/launcher.js" as L
 import "../../../lib/proc.js" as Proc
+import "../../../lib/machine.js" as Mc
+import "../../../lib/deskinfo.js" as Di
 
 ColumnLayout {
     id: page
@@ -65,6 +67,80 @@ ColumnLayout {
                 StyledText { text: Quickshell.shellDir; size: "small"; color: Theme.colors.m3onPrimaryContainer }
             }
         }
+    }
+
+    // 6.83: this machine (lib/machine.js) — read when the page opens; the host name changed with hostnamectl
+    property var machine: Mc.parseInfo("")
+    property string hostError: ""
+    Process {
+        id: machineProc
+        running: true
+        command: ["sh", "-c", Mc.INFO_SCRIPT]
+        stdout: StdioCollector { onStreamFinished: page.machine = Mc.parseInfo(text) }
+    }
+    Process {
+        id: hostProc
+        stderr: StdioCollector { id: hostErr }
+        onExited: code => {
+            // pkexec / polkit: the dialog dismissed is no error
+            page.hostError = code === 0 ? "" : (hostErr.text.trim().split("\n").pop() || "exit " + code);
+            if (!machineProc.running) machineProc.running = true;
+        }
+    }
+    SectionTitle { text: "Máy này" }
+    StyledRect {
+        Layout.fillWidth: true
+        implicitHeight: infoGrid.implicitHeight + Theme.padding.large * 2
+        radius: Theme.rounding.normal
+        color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+        ColumnLayout {
+            id: infoGrid
+            anchors.fill: parent
+            anchors.margins: Theme.padding.large
+            spacing: 6
+            Repeater {
+                model: [
+                    { k: I18n.tr("Hệ điều hành"), v: page.machine.os },
+                    { k: "Kernel", v: page.machine.kernel },
+                    { k: I18n.tr("Máy"), v: page.machine.model },
+                    { k: "CPU", v: page.machine.cpu + (page.machine.threads ? I18n.tr(" · %1 luồng").arg(page.machine.threads) : "") },
+                    { k: "GPU", v: page.machine.gpus.join("\n") },
+                    { k: "RAM", v: page.machine.memBytes ? (Math.round(page.machine.memBytes / 1073741824 * 10) / 10) + " GiB" : "" },
+                    { k: I18n.tr("Đã chạy"), v: Di.uptimeText(page.machine.uptimeSec, s => I18n.tr(s)) },
+                    { k: "niri · Quickshell", v: page.machine.niri + " · " + page.machine.quickshell }
+                ].filter(r => r.v && r.v !== " · ")
+                delegate: Item {
+                    id: cell
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    implicitHeight: Math.max(kText.implicitHeight, vText.implicitHeight)
+                    StyledText { id: kText; width: 150; text: cell.modelData.k; color: Theme.colors.m3onSurfaceVariant; size: "small" }
+                    StyledText { id: vText; x: 150 + Theme.spacing.large; width: parent.width - x; wrapMode: Text.Wrap; text: cell.modelData.v; textFormat: Text.PlainText }
+                }
+            }
+        }
+    }
+    SettingRow {
+        icon: "dns"; title: I18n.tr("Tên máy (hostname)")
+        description: page.hostError || I18n.tr("Tên trên mạng và trong dấu nhắc terminal: chữ, số và -; đổi qua hostnamectl (có thể hỏi mật khẩu)")
+        TextBox {
+            id: hostBox
+            boxWidth: 200
+            text: page.machine.host
+            placeholder: page.machine.host
+            onCommitted: hostSet.clicked()
+        }
+        Chip {
+            id: hostSet
+            text: I18n.tr("Đổi"); icon: "edit"
+            enabled: !hostProc.running && !!Mc.validHostname(hostBox.text) && Mc.validHostname(hostBox.text) !== page.machine.host
+            onClicked: { const a = Mc.hostnameArgv(hostBox.text); if (!a) return; page.hostError = ""; hostProc.command = a; hostProc.running = true; }
+        }
+    }
+    SettingRow {
+        icon: "content_copy"; title: I18n.tr("Sao chép thông tin máy"); description: I18n.tr("Để dán vào báo lỗi: hệ điều hành, kernel, CPU, GPU, RAM, phiên bản niri và Quickshell")
+        Chip { text: I18n.tr("Sao chép"); icon: "content_copy"; onClicked: Clipboard.copyText(Mc.report(page.machine)) }
     }
 
     // what the installer couldn't do by itself (4.16.1, lib/nextsteps.js): do it; each one leaves

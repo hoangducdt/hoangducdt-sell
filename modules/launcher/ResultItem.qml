@@ -40,10 +40,19 @@ StyledRect {
             }
             MaterialIcon {
                 anchors.centerIn: parent
-                visible: !root.modelData.appIcon && !root.modelData.image
+                visible: !root.modelData.appIcon && !root.modelData.image && !root.modelData.swatch
                 icon: root.modelData.icon ?? "chevron_right"
                 font.pixelSize: Theme.fontSize.extraLarge
                 color: root.selected ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3primary
+            }
+            // 6.51: a colour in the clipboard, as a swatch
+            Rectangle {
+                anchors.centerIn: parent
+                visible: !!root.modelData.swatch
+                width: 30; height: 30; radius: 15
+                color: root.modelData.swatch || "transparent"
+                border.width: 1
+                border.color: Theme.colors.m3outline
             }
             Image {
                 id: preview
@@ -75,6 +84,7 @@ StyledRect {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: root.modelData.title ?? ""
+                maximumLineCount: 1        // a pinned text of several lines (6.51): the first one, cut
                 size: "larger"
                 font.weight: root.selected ? Font.DemiBold : Font.Normal
                 color: root.selected ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurface
@@ -106,5 +116,23 @@ StyledRect {
         anchors.fill: parent
         acceptedButtons: Qt.RightButton
         onClicked: root.menuRequested(root.index)
+    }
+    // 6.97: actions of the row (an image in the clipboard: open it in an editor), over the row's own click
+    Row {
+        visible: (root.modelData.buttons ?? []).length > 0
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.padding.normal
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 2
+        Repeater {
+            model: root.modelData.buttons ?? []
+            IconButton {
+                required property var modelData
+                icon: modelData.icon
+                tooltip: modelData.tip ?? ""
+                type: "tonal"
+                onClicked: modelData.run()
+            }
+        }
     }
 }

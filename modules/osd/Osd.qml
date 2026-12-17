@@ -20,11 +20,11 @@ PanelWindow {
 
     property bool shown: false
     property bool armed: false
-    property string kind: "volume"  // volume | mic | brightness | caps | num | layout | im | level | output
+    property string kind: "volume"  // volume | mic | brightness | caps | num | layout | im | level | output | toggle
     property bool lockOn: false
     readonly property bool atTop: Config.get("osd.position", "bottom") === "top"
     // Text-only kinds (no level bar)
-    readonly property bool textKind: ["caps", "num", "layout", "mic", "im", "output"].includes(kind)
+    readonly property bool textKind: ["caps", "num", "layout", "mic", "im", "output", "toggle"].includes(kind)
     function pop(k: string): void {
         if (!Config.get("osd.enabled", true)) return;
         kind = k;
@@ -141,6 +141,32 @@ PanelWindow {
             win.pop(key);
         }
     }
+    // 6.50: toggles — touchpad, power profile, Do not disturb, workspace, keep-awake, airplane mode
+    // (lib/osd.js toggleInfo; which ones: osd.toggles). Not in the first seconds: the initial values.
+    property bool togglesArmed: false
+    Timer { interval: 3000; running: !win.togglesArmed; onTriggered: win.togglesArmed = true }
+    property var tInfo: null
+    function popToggle(k: string, v: var): void {
+        if (!togglesArmed || !O.toggles(Config.get("osd.toggles", ({})))[k]) return;
+        const info = O.toggleInfo(k, v);
+        if (!info || info.value === "") return;
+        tInfo = info;
+        pop("toggle");
+    }
+    readonly property bool touchpadOff: (NiriConf.inputCfg?.touchpad?.off ?? false) === true
+    onTouchpadOffChanged: popToggle("touchpad", touchpadOff)
+    readonly property bool dndOn: Notifs.dnd
+    onDndOnChanged: popToggle("dnd", dndOn)
+    readonly property bool caffeineOn: Idle.caffeine
+    onCaffeineOnChanged: popToggle("caffeine", caffeineOn)
+    readonly property bool airplaneOn: Airplane.active
+    onAirplaneOnChanged: popToggle("airplane", airplaneOn)
+    readonly property string powerNow: PowerProfile.current
+    onPowerNowChanged: popToggle("power", powerNow)
+    readonly property var wsNow: (Niri.workspaces ?? []).find(w => w.is_focused) ?? null
+    readonly property string wsKey: wsNow ? wsNow.output + "/" + wsNow.idx : ""
+    onWsKeyChanged: if (wsNow) popToggle("workspace", { idx: wsNow.idx, name: wsNow.name })
+
     // Keyboard layout switches (niri), not the initial value
     property string lastLayout: ""
     readonly property string layoutNow: Niri.keyboardLayout
@@ -187,16 +213,17 @@ PanelWindow {
             }
             MaterialIcon {
                 visible: !(win.kind === "level" && win.levelImage !== "")
-                icon: win.kind === "level" ? win.levelIcon : ({ brightness: "brightness_6", caps: "keyboard_capslock", num: "dialpad", layout: "language", im: "translate", output: /bluez|headset|headphone|usb/i.test(Audio.outputName) ? "headphones" : "speaker",
+                icon: win.kind === "level" ? win.levelIcon : win.kind === "toggle" ? (win.tInfo?.icon ?? "") : ({ brightness: "brightness_6", caps: "keyboard_capslock", num: "dialpad", layout: "language", im: "translate", output: /bluez|headset|headphone|usb/i.test(Audio.outputName) ? "headphones" : "speaker",
                          mic: Audio.micMuted ? "mic_off" : "mic" })[win.kind] ?? Audio.icon()
-                fill: win.textKind && (win.kind === "layout" || win.kind === "im" || win.kind === "output" || win.lockOn || (win.kind === "mic" && !Audio.micMuted)) ? 1 : 0
+                fill: win.textKind && ((win.kind === "toggle" && (win.tInfo?.on ?? false)) || win.kind === "layout" || win.kind === "im" || win.kind === "output" || win.lockOn || (win.kind === "mic" && !Audio.micMuted)) ? 1 : 0
                 fallback: Audio.muted ? "󰝟" : "󰕾"
-                color: win.textKind && win.kind !== "layout" && win.kind !== "im" && win.kind !== "output" && !(win.kind === "mic" ? !Audio.micMuted : win.lockOn) ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3primary
+                color: win.textKind && win.kind !== "layout" && win.kind !== "im" && win.kind !== "output"
+                       && !(win.kind === "toggle" ? (win.tInfo?.on ?? false) : win.kind === "mic" ? !Audio.micMuted : win.lockOn) ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3primary
             }
             StyledText {
                 visible: win.textKind
                 Layout.fillWidth: true
-                text: win.kind === "caps" ? "Caps Lock" : win.kind === "num" ? "Num Lock" : win.kind === "mic" ? I18n.tr("Micro") : win.kind === "layout" ? I18n.tr("Bàn phím") : win.kind === "im" ? I18n.tr("Bộ gõ") : win.kind === "output" ? I18n.tr("Đầu ra") : ""
+                text: win.kind === "caps" ? "Caps Lock" : win.kind === "num" ? "Num Lock" : win.kind === "mic" ? I18n.tr("Micro") : win.kind === "layout" ? I18n.tr("Bàn phím") : win.kind === "im" ? I18n.tr("Bộ gõ") : win.kind === "output" ? I18n.tr("Đầu ra") : win.kind === "toggle" ? I18n.tr(win.tInfo?.label ?? "") : ""
                 font.weight: Font.DemiBold
             }
             StyledRect {
@@ -227,6 +254,7 @@ PanelWindow {
                     : win.kind === "layout" ? Niri.keyboardLayout
                     : win.kind === "im" ? O.imLabel(win.imNow)
                     : win.kind === "output" ? Audio.outputLabel
+                    : win.kind === "toggle" ? (win.tInfo?.label === "Workspace" ? win.tInfo.value : I18n.tr(win.tInfo?.value ?? ""))
                     : win.kind === "level" ? Math.round(win.levelValue * 100) + "%"
                     : win.kind === "brightness" ? Math.round(Brightness.get(win.brightnessOutput)) + "%"
                     : Audio.muted ? I18n.tr("Tắt") : Math.round(Audio.volume * 100) + "%"

@@ -31,6 +31,7 @@ ColumnLayout {
         return t;
     }
     readonly property var values: loaded ? O.read(text, schema, Kdl) : ({})
+    readonly property var env: values.environment ?? []
     readonly property var groups: schema.map(i => i.group).filter((g, i, a) => a.indexOf(g) === i)
     function edit(key: string, fn: var): void { const p = Object.assign({}, pending); p[key] = fn; pending = p; flush.restart(); }
     // what was sent is in NiriCfg's text once its job is done (or it was dropped): stop re-applying it
@@ -84,11 +85,14 @@ ColumnLayout {
         id: envC
         ColumnLayout {
             spacing: 4
+            // (a model of the count, each row reading its variable: a model of the list rebuilt every
+            // row on each edit — the value box clicked next lost what was typed in it; 6.138)
             Repeater {
-                model: page.values.environment ?? []
+                model: page.env.length
                 RowLayout {
                     id: er
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: page.env[index] ?? ["", ""]
                     Layout.fillWidth: true
                     StyledText { text: er.modelData[0]; font.family: Theme.monoFamily; Layout.preferredWidth: 300; elide: Text.ElideRight }
                     TextBox {

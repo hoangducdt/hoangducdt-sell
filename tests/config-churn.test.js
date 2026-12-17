@@ -30,7 +30,7 @@ test("Events.ensure(): works before the folder list is there (start-up order)", 
     const body = /function ensure\(\): void \{([\s\S]*?)\n    \}/.exec(ev)[1];
     const run = dirsKey => {
         const reader = { running: false };
-        new Function("reader", "dirsKey", "dirs", "readAt", "Proc", "Ics", "events", body)(reader, dirsKey, undefined, 0, { run: a => a }, { readArgv: d => d }, []);
+        new Function("reader", "dirsKey", "dirs", "readAt", "Proc", "Ics", "localEvents", "syncIfDue", body)(reader, dirsKey, undefined, 0, { run: a => a }, { readArgv: d => d }, [], () => {});
         return reader;
     };
     assert.equal(run("").running, false);

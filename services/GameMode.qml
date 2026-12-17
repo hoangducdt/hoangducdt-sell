@@ -37,7 +37,7 @@ Singleton {
     function current(): var { return { dnd: Notifs.dnd, caffeine: Idle.caffeine, profile: PowerProfile.current }; }
     function apply(v: var): void {
         if (v.dnd !== undefined && v.dnd !== Notifs.dnd) Config.set("notifications.dnd", v.dnd);
-        if (v.caffeine !== undefined) Idle.caffeine = v.caffeine;
+        if (v.caffeine !== undefined) Idle.setCaffeine(v.caffeine, 0);
         if (v.profile && v.profile !== PowerProfile.current) PowerProfile.set(v.profile);
     }
     // focus mode hands its state over when it ends while game mode is on (Focus.stop → handOver)
@@ -81,7 +81,7 @@ Singleton {
             if (!s) return;
             root.state = s;
             // the caffeine flag lives in memory only: on again after a restart mid-game
-            if (s.applied.caffeine) Idle.caffeine = true;
+            if (s.applied.caffeine) Idle.setCaffeine(true, 0);
             if (s.auto) settle.restart();   // (turned on by the auto rule: off again if the game is gone)
         }
     }

@@ -2,13 +2,16 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import "../lib/ddc.js" as Ddc
+import "../lib/volprefs.js" as VP
 
 // Screen brightness: external monitors via DDC/CI (ddcutil), a laptop panel via its backlight
 // (/sys/class/backlight, written with brightnessctl — no root needed). One worker per display;
 // slider changes are debounced and coalesced so writes never pile up.
 Singleton {
     id: root
+    readonly property var prefs: VP.bright(Config.get("brightness", ({})))   // 6.45: step of the keys / IPC, the lowest level
 
     property bool available: false
     property var ddc: []                // [{ output, bus, model }]
@@ -24,7 +27,7 @@ Singleton {
         return values[output] ?? -1;
     }
     function set(output: string, pct: real, silent: bool): void {
-        pct = Math.round(Math.max(1, Math.min(100, pct)));
+        pct = VP.clampBright(pct, root.prefs);   // never below brightness.minPct (6.45)
         const v = Object.assign({}, values);
         v[output] = pct;
         values = v;

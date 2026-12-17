@@ -57,6 +57,7 @@ ColumnLayout {
                 color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
                 TextInput {
                     id: keyInput
+                    Keys.onPressed: e => EmacsKeys.handle(keyInput, e, [], true)   // 6.106
                     anchors.fill: parent
                     anchors.leftMargin: Theme.padding.large
                     anchors.rightMargin: Theme.padding.large
@@ -97,6 +98,58 @@ ColumnLayout {
         SettingRow {
             icon: "width"; title: I18n.tr("Độ rộng panel AI")
             CfgSlider { from: 380; to: 1000; stepSize: 10; suffix: " px"; key: "ai.panelWidth"; def: 640 }
+        }
+
+        // 6.113: the screen translation's language (services/OcrTranslate.qml)
+        SettingRow {
+            icon: "translate"; title: I18n.tr("Dịch chữ trên màn hình sang")
+            description: I18n.tr("Tự chọn: chữ Việt → English, còn lại → tiếng Việt · mở bằng launcher hoặc qs ipc call screenshot translate")
+            Segmented {
+                options: [{ value: "auto", label: I18n.tr("Tự chọn") }, { value: "vi", label: I18n.tr("Tiếng Việt") }, { value: "en", label: "English" }, { value: "zh", label: "中文" }, { value: "ja", label: "日本語" }, { value: "ko", label: "한국어" }]
+                value: String(Config.get("screenshot.translateTo", "auto")); onPicked: v => Config.set("screenshot.translateTo", v)
+            }
+        }
+
+        SettingRow {
+            icon: "style"; title: I18n.tr("Bộ thẻ Anki")
+            description: I18n.tr("Ctrl+bấm một từ trên màn dịch → tra nghĩa → Thẻ Anki (cần Anki đang mở + add-on AnkiConnect)")
+            TextBox { boxWidth: 200; placeholder: "Default"; text: Config.get("screenshot.ankiDeck", "Default"); onCommitted: t => Config.set("screenshot.ankiDeck", t.trim() || "Default") }
+        }
+
+        // 6.139: AI usage limits (services/AiUsage.qml) — the bar's "aiusage" module shows them
+        SectionTitle { text: "Hạn mức AI trên bar" }
+        SettingRow {
+            visible: !!AiUsage.have.claude
+            icon: "data_usage"; title: I18n.tr("Chip Claude Code")
+            description: I18n.tr("Mô-đun bar \"Hạn mức AI\": % cửa sổ căng nhất (5 giờ / tuần), cần bật statusline bên dưới")
+            CfgSwitch { key: "aiUsage.claude"; def: true }
+        }
+        SettingRow {
+            visible: !!AiUsage.have.codex
+            icon: "data_usage"; title: I18n.tr("Chip Codex")
+            description: I18n.tr("Đọc từ nhật ký phiên của Codex trên máy, không gọi mạng")
+            CfgSwitch { key: "aiUsage.codex"; def: true }
+        }
+        SettingRow {
+            visible: !!AiUsage.have.agy
+            icon: "data_usage"; title: I18n.tr("Chip Antigravity")
+            description: I18n.tr("agy usage — cần đăng nhập Antigravity CLI")
+            CfgSwitch { key: "aiUsage.antigravity"; def: true }
+        }
+        SettingRow {
+            id: hookRow
+            visible: !!AiUsage.have.claude
+            icon: "terminal"; title: I18n.tr("Lấy hạn mức Claude Code qua statusline")
+            description: AiUsage.hookError !== "" ? I18n.tr("Lỗi: ") + AiUsage.hookError
+                : I18n.tr("Claude Code chỉ đưa hạn mức cho lệnh statusline: bật thì statusLine trong ~/.claude/settings.json chạy script của shell (giữ hạn mức rồi chạy statusline cũ của bạn); tắt thì trả lại như cũ. Có bản sao lưu.")
+            Component.onCompleted: { AiUsage.refresh(); AiUsage.checkHook(); }
+            StyledSwitch { enabled: !AiUsage.hookBusy; checked: AiUsage.claudeHooked; onToggled: AiUsage.setHook(checked) }
+        }
+        SettingRow {
+            visible: !!AiUsage.have.agy
+            icon: "schedule"; title: I18n.tr("Hỏi hạn mức Antigravity mỗi")
+            description: I18n.tr("agy usage hỏi máy chủ của Antigravity; Codex đọc nhật ký phiên của nó mỗi phút")
+            CfgSlider { from: 1; to: 30; stepSize: 1; suffix: I18n.tr(" phút"); key: "aiUsage.agyMinutes"; def: 5 }
         }
 
         SectionTitle { text: "Giọng nói (nút micro trong chat)" }

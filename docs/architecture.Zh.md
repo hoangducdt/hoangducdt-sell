@@ -18,27 +18,28 @@ mindmap
       ShellRoot 加载所有 panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar 有自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源
+      bar · dock · corners – bar 有任务栏、模块抽屉、通知铃铛、自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源 · dock: 悬停图标预览窗口
       dashboard · media · network · bluetooth – 配对设备：PairDialog、BtAgent 的 PIN / 确认码
-      launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 源时间，带勾选框的笔记，二维码
-      notifications · osd · tray · outside – 点击其他显示器 → 关闭
-      gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透
+      breaks – 全屏休息遮罩、应用时长用尽
+      launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
+      notifications · undo – 撤销提示条 · osd · osk – 屏幕键盘 · tray · outside – 点击其他显示器 → 关闭
+      gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透 · crosshair – 准星覆盖层：0;P;… 代码
       lock – 密码 + 指纹 · session · polkit
       desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
       settings/pages
-      ai · syspanel · colorpick · cheatsheet
+      ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – 截图标注
     services/
-      Niri · Audio · Network · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
-      Equalizer · Cava · Weather · SysInfo · Recorder – 录制、暂停、丢弃 + 持续录制
+      Niri · Audio · Network · VpnExtra – 按 VPN 的 DNS、代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
+      Equalizer – 均衡器 + 单声道 · Cava · Weather · AutoLocation – 按 IP 定位：天气、时区 · OcrTranslate – 屏幕翻译：OCR + AI，覆盖原处 · Feeds – 小部件 RSS · AirQuality – 空气质量 · MapTiles – OSM 地图瓦片缓存 · SysInfo · Gamepads – 手柄 + 电量 · FailedUnits – 失败的 systemd 单元 · WindowCwd – 当前窗口目录 · SysLocale – 所有应用的区域与格式：environment.d · LocalSend – 局域网发送文件 · Island – 栏灵动岛活动 · ClipCrypt – 磁盘上加密的剪贴板历史 · AiUsage – AI 用量限额：Codex、Antigravity、Claude Code · Recorder – 录制、暂停、丢弃 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
-      NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · FileSearch – 启动器 @：plocate / fd · Drives · Hotspot · Events – .ics、提前提醒 + 会议链接 · Usage · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec
+      NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes · Undo – 撤销最近的删除
+      ShellState · I18n · EmacsKeys – 输入框中的 Emacs 按键 · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · FileSearch – 启动器 @：plocate / fd · FilePreview – @ / * 中的文件预览：图片、PDF、文本 · Dict – 启动器 /define：Wiktionary · Bookmarks – 启动器 /bm：浏览器书签 · Ssh – 启动器 /ssh：主机、密钥 · Mux – 启动器 /tmux：tmux、zellij 会话 · ShellHistory – 启动器 /hist：fish、bash、zsh 命令历史 · RunHistory – 启动器 $：运行 shell 命令、历史 · ProcList – 启动器 /kill、/port：ps + ss · Places – 启动器中的文件夹、驱动器 · Drives · NetDrives – 网络/云盘：gio、rclone · Hotspot · Events – .ics、提前提醒 + 会议链接 · Usage – 应用使用时长、每日限制 · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec · OnlineWalls – 网络壁纸：Bing、Wallhaven、Wikimedia
       GameHud – 来自 Vulkan layer 的 FPS + 来自 SysInfo 的硬件数据
-      Ai · Voice – 语音转文字 · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
-      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · Fingerprint – 录入 / 删除指纹 · ThemeExport · Templates – 你的配色模板 · SysLook · Icons – 按当前图标集显示应用图标 · NightLight
-      Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – 生成 sell-*.kdl
+      Ai · Voice – 语音转文字 · Lyrics · Calc · Dmenu – 从管道列表中选择 · Emoji · Clipboard · Snippets – 文本片段，启动器 & · ScriptSearch – 脚本添加的搜索来源 · Printers – CUPS 打印机、队列 · FilePicker · Countdown · Stopwatch · Inhibitors – 阻止睡眠的应用 · Breaks – 休息提醒 · Alarms – 闹钟 · ScratchTerm – 下拉终端 · Trash – 回收站 · KdeConnect – 手机 · A11y – 快速无障碍 · WinSession – 保存/恢复窗口 · Software – 已安装软件 · PkgSearch – 查找并安装软件包，启动器 + · DiskWarn – 磁盘空间不足提醒 · Firmware – 通过 fwupd 更新固件 · Storage – 仪表盘磁盘：大文件夹 / 文件、清理 · Journal – 仪表盘日志：按级别 / 服务查看 journalctl · MemPressure – 内存压力，PSI · Sticky – 跨工作区窗口 · Notifs
+      Wallpaper – 规则：时间、太阳、天气、电池、屏幕 · WallColors – 壁纸颜色、尺寸 · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · ConfigBackup – config.json 版本备份 · Fingerprint – 录入 / 删除指纹 · ThemeExport · BrowserColors – VS Code、Firefox/Zen 配色 · Templates – 你的配色模板 · SysLook · Icons – 按当前图标集显示应用图标 · NightLight · AutoMode – 按时间 / 日出日落自动切换亮暗
+      Idle · Session · Screenshot · Polkit · BtAgent · BtSend – 蓝牙发送文件 OBEX · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – 生成 sell-*.kdl
     components/
-      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
+      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline
       DrawerWindow – 抽屉 + 对话框窗口框架
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
@@ -53,7 +54,7 @@ mindmap
       screencfg 按显示器：键 = 显示器标识 – make model serial
       dispprofiles 按已连接显示器组合的配置 – niri msg output
       nmcli 主要网络 · ai MODES
-      sounds · translate · clipboard – 跳过密码、固定 · custommods · worldclock · todos · pomodoro · kbdlight · notifs – 安静时段
+      sounds · translate · clipboard – 跳过密码、固定 · custommods · worldclock · todos · pomodoro · kbdlight · notifs – 安静时段 · automode – 日出日落时间 · caffeine – 定时常亮、按应用 · lunar – 农历、周数、节日
       loginenv – 登录 shell 环境：探测命令、解析 env -0、需添加的部分
       features – 整体开关 AI、仪表板、快捷工具、快捷键一览
       widgetedit – 小组件编辑器几何：拖动、调整大小、吸附网格、px ↔ 比例

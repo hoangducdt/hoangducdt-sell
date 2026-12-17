@@ -83,6 +83,7 @@ test("labels that lib/*.js hands to the UI are all translated", () => {
     ["volume", "wallpaper_next", "style", "open_app", "run"].forEach(action => A.describeAction({ action, value: "1" }, tr));
     s.push(...asked);
     for (let c = 0; c < 100; c++) s.push(Wx.describe(c, true).label);
+    Wx.ALERTS.forEach(a => s.push(...a.labels)); Wx.UV_LEVELS.forEach(l => s.push(l));   // 6.75
     St.names().forEach(n => s.push(St.label(n)));
     D.PRESETS.filter(p => !p.pattern).forEach(p => s.push(p.label));  // the others are date samples
     s.push("Hệ thống");  // lib/notifs.js fallback app group
@@ -113,7 +114,8 @@ test("no raw English display word outside I18n.tr unless it is a name, a unit or
     const fs = require("fs"), path = require("path");
     const { DICT } = require("../lib/i18n.js");
     const ALLOW = new Set(["RAM: ", "PID", "CPU", "RAM", "Wi-Fi", "Bluetooth", "ms", "transparent", "blur", "xray",
-        "Starship · ", "Kitty · kitty.conf", "niri · ", "fcitx5", "Lotus Settings"]);
+        "Starship · ", "Kitty · kitty.conf", "niri · ", "fcitx5", "Lotus Settings",
+        "UV "]);   // (6.75.1: the index's name, the same in every language)
     const files = [];
     const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
     for (const d of ["modules", "components"]) walk(path.join(__dirname, "..", d));

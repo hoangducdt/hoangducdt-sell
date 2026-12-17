@@ -21,7 +21,54 @@ Singleton {
         if (!loaded) return;
         if (proc.running) pending = true;
         else startBatch();
+        if (sizesLoaded && !sizer.running) sizeBatch();
     }
+
+    // ── 6.72: each file's size [w, h] for the picker's resolution filter (scripts/wall-colors.sh --size:
+    // headers only, fast), cached in ~/.cache/hoangducdt/wallsizes.json; [0, 0] = unreadable ──
+    property var sizes: ({})
+    property bool sizesLoaded: false
+    readonly property int sizesMissing: Wallpaper.files.filter(p => sizes[p] === undefined).length
+    function sizeBatch(): void {
+        const todo = Wallpaper.files.filter(p => root.sizes[p] === undefined && !/[\n\t]/.test(p)).slice(0, 500);
+        if (todo.length === 0) return;
+        sizer.batch = todo;
+        sizer.input = todo.join("\n") + "\n";
+        sizer.running = true;
+    }
+    FileView {
+        id: sizeCache
+        path: Paths.cacheDir + "/wallsizes.json"
+        printErrors: false
+        atomicWrites: true
+        onLoaded: {
+            try { root.sizes = JSON.parse(text()) || {}; } catch (e) { root.sizes = {}; }
+            root.sizesLoaded = true;
+        }
+        onLoadFailed: root.sizesLoaded = true
+    }
+    Process {
+        id: sizer
+        property string input: ""
+        property var batch: []
+        command: ["setpriv", "--pdeathsig", "KILL", Quickshell.shellDir + "/scripts/wall-colors.sh", "--size"]
+        stdinEnabled: true
+        onStarted: { write(input); stdinEnabled = false; }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const got = W.parseSizeLines(text);
+                const merged = {};
+                const live = new Set(Wallpaper.files);
+                for (const k in root.sizes) if (live.size === 0 || live.has(k)) merged[k] = root.sizes[k];
+                for (const p of sizer.batch) merged[p] = got[p] ?? [0, 0];
+                root.sizes = merged;
+                sizeCache.setText(JSON.stringify(merged));
+            }
+        }
+        // the next batch while the script works; a failed run waits for the next ensure()
+        onExited: code => { stdinEnabled = true; if (code === 0) sizeNext.start(); }
+    }
+    Timer { id: sizeNext; interval: 500; onTriggered: root.sizeBatch() }
 
     function startBatch(): void {
         const todo = Wallpaper.files.filter(p => root.colors[p] === undefined && !/[\n\t]/.test(p)).slice(0, 150);
@@ -44,7 +91,7 @@ Singleton {
     }
 
     Timer {
-        running: root.loaded && Wallpaper.files.length > 0
+        running: root.loaded && root.sizesLoaded && Wallpaper.files.length > 0
         interval: 20000
         onTriggered: root.ensure()
     }

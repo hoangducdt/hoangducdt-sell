@@ -5,6 +5,7 @@ import qs.config
 import qs.theme
 import "../lib/widgets.js" as W
 import "../lib/widgetedit.js" as E
+import "../lib/undo.js" as U
 
 // Desktop widgets: stored in desktop.widgets as
 // [{ id, type, screen, x, y, w, h, opacity, options }]. While dragging in the editor the
@@ -35,7 +36,17 @@ Singleton {
         save(list.concat([nw]));
         selected = nw.id;
     }
-    function remove(id: string): void { save(list.filter(w => w.id !== id)); if (selected === id) selected = ""; }
+    function remove(id: string): void {
+        const i = list.findIndex(w => w.id === id);
+        if (i < 0) return;
+        const w = list[i];
+        save(list.filter(x => x.id !== id));
+        if (selected === id) selected = "";
+        // 6.76: undo puts it back (same id, place and options), on the monitor it was on
+        const key = Config.screenKey(w.screen);
+        Undo.push(I18n.tr("Đã xoá widget %1").arg(I18n.tr(types[w.type]?.label ?? w.type)),
+                  () => root.save(U.putBack(root.list, Object.assign({}, w, { screen: Config.portOf(key) }), i, x => x.id)));
+    }
     function update(id: string, patch: var): void { save(list.map(w => w.id === id ? Object.assign({}, w, patch) : w)); }
     function setOption(id: string, key: string, value: var): void {
         save(list.map(w => {

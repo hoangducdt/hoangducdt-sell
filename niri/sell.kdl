@@ -13,6 +13,7 @@ binds {
     Mod+Shift+Return { spawn "qs" "-c" "hoangducdt" "ipc" "call" "wallpaper" "toggle"; }
     XF86MonBrightnessUp   allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "brightness" "up"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "brightness" "down"; }
+    XF86TouchpadToggle    { spawn "qs" "-c" "hoangducdt" "ipc" "call" "touchpad" "toggle"; }
     XF86KbdBrightnessUp   allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "kbdlight" "up"; }
     XF86KbdBrightnessDown allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "kbdlight" "down"; }
     Print       { spawn "qs" "-c" "hoangducdt" "ipc" "call" "screenshot" "region"; }
@@ -31,6 +32,8 @@ binds {
     Mod+S       { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "toggle" "syspanel"; }
     Mod+Shift+Q { spawn "qs" "-c" "hoangducdt" "ipc" "call" "session" "toggle"; }
     Mod+Alt+L   allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "lock" "lock"; }
+    Mod+Alt+S   allow-when-locked=true { spawn "qs" "-c" "hoangducdt" "ipc" "call" "a11y" "orca"; }
+    Mod+Alt+Return { spawn "qs" "-c" "hoangducdt" "ipc" "call" "window" "terminal"; }
     Mod+Shift+N { spawn "qs" "-c" "hoangducdt" "ipc" "call" "notifs" "toggleDnd"; }
     Mod+Slash   { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "toggle" "cheatsheet"; }
     Mod+Shift+F12 { spawn "qs" "-c" "hoangducdt" "ipc" "call" "gamehud" "toggle"; }

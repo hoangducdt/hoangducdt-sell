@@ -27,7 +27,7 @@ ColumnLayout {
     }
 
     // Grouped by app: newest group first; a group shows its latest
-    // notification, the rest on expand.
+    // notification, the rest on expand (by topic, scrolling: 6.116).
     property var expanded: ({})
     readonly property var groups: N.groupByApp(Notifs.history)
 
@@ -55,7 +55,19 @@ ColumnLayout {
     onClearArmedChanged: if (clearArmed) disarm.restart()
     Timer { id: disarm; interval: 3000; onTriggered: histRoot.clearArmed = false }
     Shortcut { enabled: histRoot.keys; sequence: "Shift+Delete"; onActivated: { if (histRoot.clearArmed) { histRoot.clearArmed = false; Notifs.clear(); } else histRoot.clearArmed = true; } }
+    // 6.116: Ctrl+Delete = the selected row's whole group
+    Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequence: "Ctrl+Delete"; onActivated: { const g = histRoot.selGroup(); if (g) for (const it of g.items) Notifs.removeHistory(it.id); } }
     Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequence: "C"; onActivated: Notifs.copyCode(histRoot.sel) }
+    // 6.67: 1–9 = the selected notification's Nth action button (while it is still showing)
+    Instantiator {
+        model: 9
+        delegate: Shortcut {
+            required property int index
+            enabled: histRoot.keys && histRoot.sel !== null
+            sequence: String(index + 1)
+            onActivated: Notifs.invokeAction(histRoot.sel, index + 1)
+        }
+    }
     Shortcut {
         enabled: histRoot.keys && histRoot.sel !== null; sequence: "Space"
         onActivated: { const g = histRoot.selGroup(); if (!g || g.items.length < 2) return; const e = Object.assign({}, histRoot.expanded); e[g.key] = !e[g.key]; histRoot.expanded = e; }
@@ -64,7 +76,7 @@ ColumnLayout {
         visible: histRoot.keys
         Layout.fillWidth: true
         text: histRoot.clearArmed ? I18n.tr("Nhấn Shift+Delete lần nữa để xoá hết")
-            : I18n.tr("↑ ↓ chọn · Enter mở · Delete xoá · C chép mã · Space mở nhóm")
+            : I18n.tr("↑ ↓ chọn · Enter mở · 1–9 nút · Delete xoá · Ctrl+Delete xoá nhóm · C chép mã · Space mở nhóm")
         size: "small"
         color: histRoot.clearArmed ? Theme.colors.m3error : Theme.colors.m3outline
         elide: Text.ElideRight
@@ -81,7 +93,9 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 4
-                StyledText { Layout.fillWidth: true; text: I18n.tr(grp.modelData.app); size: "small"; font.weight: Font.Bold; color: Theme.colors.m3primary }
+                // 6.90: a phone's notifications (KDE Connect), grouped by phone
+                MaterialIcon { visible: grp.modelData.phone; icon: "smartphone"; font.pixelSize: 16; color: Theme.colors.m3primary }
+                StyledText { Layout.fillWidth: true; text: grp.modelData.phone ? grp.modelData.app : I18n.tr(grp.modelData.app); size: "small"; font.weight: Font.Bold; color: Theme.colors.m3primary }
                 StyledText { visible: grp.modelData.items.length > 1; text: grp.modelData.items.length; size: "small"; color: Theme.colors.m3onSurfaceVariant }
                 IconButton {
                     visible: grp.modelData.items.length > 1
@@ -91,7 +105,7 @@ ColumnLayout {
                 // mute this app for an hour (a rule: Settings → Notifications → Per app lists it); again = unmute
                 Item {
                     id: mute
-                    readonly property int idx: Notifs.appMuteRule(grp.modelData.app, Notifs.rules)
+                    readonly property int idx: Notifs.appMuteRule(grp.modelData.muteApp, Notifs.rules)
                     readonly property int minsLeft: idx >= 0 ? Notifs.minutesLeft(Notifs.activeRules(Notifs.rules)[idx]) : 0
                     visible: false
                 }
@@ -102,66 +116,113 @@ ColumnLayout {
                 }
                 IconButton {
                     icon: mute.idx >= 0 ? "notifications_paused" : "notifications_off"; tooltip: I18n.tr("Tắt tiếng ứng dụng này 1 giờ"); toggled: mute.idx >= 0; padding: 0
-                    onClicked: Notifs.toggleMuteFor(grp.modelData.app, 60)
+                    onClicked: Notifs.toggleMuteFor(grp.modelData.muteApp, 60)
                 }
                 IconButton { icon: "close"; padding: 0; onClicked: { for (const it of grp.modelData.items) Notifs.removeHistory(it.id); } }
             }
-            Repeater {
-                model: grp.open ? grp.modelData.items.slice(0, 15) : grp.modelData.items.slice(0, 1)
-                StyledRect {
-                    id: item
-                    required property var modelData
-                    Layout.fillWidth: true
-                    implicitHeight: col.implicitHeight + Theme.padding.normal * 2
-                    radius: Theme.rounding.normal
-                    color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
-                    // the keyboard's row (5.82)
-                    border.width: histRoot.sel === item.modelData.id ? 2 : 0
-                    border.color: Theme.colors.m3primary
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: Theme.padding.normal
-                        spacing: Theme.spacing.normal
-
-                        NotifIcon {
-                            Layout.alignment: Qt.AlignTop
-                            size: 28
-                            // Notification image data (image://qsimage…) dies with the notification; files and icons persist.
-                            source: Notifs.iconOf(item.modelData.image?.startsWith("image://") && !item.modelData.image.startsWith("image://icon/") ? "" : item.modelData.image ?? "",
-                                                  item.modelData.appIcon ?? "", item.modelData.desktopEntry ?? "")
-                        }
+            // 6.116: an open group scrolls (no cap on its items); with two topics or more (a chat's
+            // sender / channel) each has a header — its count, and a button dismissing just that topic
+            Flickable {
+                id: flick
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(rowsCol.implicitHeight, 420)
+                contentHeight: rowsCol.implicitHeight
+                interactive: contentHeight > height
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                // the keyboard's row stays in sight
+                function reveal(it: Item): void {
+                    const y = it.mapToItem(rowsCol, 0, 0).y;
+                    if (y < contentY) contentY = y;
+                    else if (y + it.height > contentY + height) contentY = Math.min(contentHeight - height, y + it.height - height);
+                }
+                ColumnLayout {
+                    id: rowsCol
+                    width: flick.width
+                    spacing: 4
+                    Repeater {
+                        model: N.groupRows(grp.modelData, grp.open)
                         ColumnLayout {
-                            id: col
+                            id: row
+                            required property var modelData
                             Layout.fillWidth: true
-                            spacing: 2
+                            spacing: 0
                             RowLayout {
+                                visible: row.modelData.kind === "topic"
                                 Layout.fillWidth: true
-                                StyledText { Layout.fillWidth: true; text: item.modelData.summary || item.modelData.appName; font.weight: Font.DemiBold }
-                                StyledText { text: Theme.fmtTime(new Date(item.modelData.time), false); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                                Layout.topMargin: 2
+                                Layout.leftMargin: Theme.padding.small
+                                StyledText { Layout.fillWidth: true; text: row.modelData.title ?? ""; size: "small"; font.weight: Font.DemiBold; color: Theme.colors.m3onSurfaceVariant; elide: Text.ElideRight }
+                                StyledText { text: (row.modelData.ids ?? []).length; size: "small"; color: Theme.colors.m3outline }
+                                IconButton { icon: "close"; padding: 0; tooltip: I18n.tr("Xoá chủ đề này"); onClicked: { for (const id of row.modelData.ids) Notifs.removeHistory(id); } }
                             }
-                            StyledText {
+                            StyledRect {
+                                id: item
+                                readonly property var modelData: row.modelData.item ?? ({})
+                                visible: row.modelData.kind === "item"
                                 Layout.fillWidth: true
-                                visible: text !== ""
-                                text: item.modelData.body.replace(/<[^>]*>/g, "")
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 3
-                                size: "small"
-                                color: Theme.colors.m3onSurfaceVariant
+                                implicitHeight: col.implicitHeight + Theme.padding.normal * 2
+                                radius: Theme.rounding.normal
+                                color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+                                // the keyboard's row (5.82)
+                                readonly property bool chosen: visible && histRoot.sel === modelData.id
+                                onChosenChanged: if (chosen) Qt.callLater(flick.reveal, item)
+                                border.width: chosen ? 2 : 0
+                                border.color: Theme.colors.m3primary
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: Theme.padding.normal
+                                    spacing: Theme.spacing.normal
+
+                                    NotifIcon {
+                                        Layout.alignment: Qt.AlignTop
+                                        size: 28
+                                        // Notification image data (image://qsimage…) dies with the notification; files and icons persist.
+                                        source: Notifs.iconOf(item.modelData.image?.startsWith("image://") && !item.modelData.image.startsWith("image://icon/") ? "" : item.modelData.image ?? "",
+                                                              item.modelData.appIcon ?? "", item.modelData.desktopEntry ?? "")
+                                    }
+                                    ColumnLayout {
+                                        id: col
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            StyledText { Layout.fillWidth: true; text: item.modelData.summary || item.modelData.appName; font.weight: Font.DemiBold }
+                                            StyledText { text: Theme.fmtTime(new Date(item.modelData.time), false); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                                        }
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            visible: text !== ""
+                                            text: item.modelData.body.replace(/<[^>]*>/g, "")
+                                            wrapMode: Text.Wrap
+                                            maximumLineCount: 3
+                                            size: "small"
+                                            color: Theme.colors.m3onSurfaceVariant
+                                        }
+                                        // 6.36: a task still running (the app keeps updating this notification)
+                                        StyledRect {
+                                            Layout.fillWidth: true
+                                            visible: (item.modelData.progress ?? -1) >= 0 && item.modelData.progress < 100
+                                            implicitHeight: 4; radius: 2
+                                            color: Theme.colors.m3surfaceContainerHighest
+                                            StyledRect { width: parent.width * Math.max(0, item.modelData.progress ?? 0) / 100; height: parent.height; radius: 2; color: Theme.colors.m3primary }
+                                        }
+                                    }
+                                    IconButton {
+                                        // a one-time code in the text (5.77)
+                                        readonly property string otp: N.otpCode(item.modelData.summary, item.modelData.body)
+                                        visible: otp !== ""
+                                        Layout.alignment: Qt.AlignTop; icon: "content_copy"; padding: 0
+                                        tooltip: I18n.tr("Chép mã ") + otp
+                                        onClicked: Clipboard.copySecret(otp)
+                                    }
+                                    IconButton { Layout.alignment: Qt.AlignTop; icon: "close"; padding: 0; onClicked: Notifs.removeHistory(item.modelData.id) }
+                                }
                             }
                         }
-                        IconButton {
-                            // a one-time code in the text (5.77)
-                            readonly property string otp: N.otpCode(item.modelData.summary, item.modelData.body)
-                            visible: otp !== ""
-                            Layout.alignment: Qt.AlignTop; icon: "content_copy"; padding: 0
-                            tooltip: I18n.tr("Chép mã ") + otp
-                            onClicked: Clipboard.copySecret(otp)
-                        }
-                        IconButton { Layout.alignment: Qt.AlignTop; icon: "close"; padding: 0; onClicked: Notifs.removeHistory(item.modelData.id) }
                     }
                 }
-
             }
         }
     }

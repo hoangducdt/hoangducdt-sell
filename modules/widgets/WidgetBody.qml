@@ -26,7 +26,7 @@ Item {
     function op(k: string): var { return W.opt(win.wd, k); }
     // Content scaling: "fit" types are laid out at their design size and scaled uniformly to
     // the box (min of both ratios); the others fill the box with their own layout.
-    readonly property bool fit: ["calendar", "timer", "media", "lyrics", "usage", "weather", "user"].includes(wd.type)
+    readonly property bool fit: ["calendar", "timer", "media", "lyrics", "usage", "weather", "user", "uptime", "aqi"].includes(wd.type)
     readonly property real k: fit ? Math.max(0.3, Math.min(r.w / (info.w || r.w), r.h / (info.h || r.h))) : 1
     // text drawn straight on the wallpaper keeps the dark palette in light mode (Theme.deskColors);
     // on a card it follows the mode like the rest of the shell
@@ -42,7 +42,8 @@ Item {
         Loader {
         anchors.fill: parent
         sourceComponent: ({ clock: clockC, calendar: calendarC, text: textC, timer: timerC, notes: notesC, media: mediaC, lyrics: lyricsC,
-                            visualiser: visC, usage: usageC, weather: weatherC, image: imageC, user: userC })[win.wd.type] ?? null
+                            visualiser: visC, usage: usageC, weather: weatherC, image: imageC, user: userC,
+                            label: labelC, sticker: stickerC, button: buttonC, shortcuts: shortcutsC, folder: folderC, quote: quoteC, uptime: uptimeC, rss: rssC, aqi: aqiC, map: mapC })[win.wd.type] ?? null
         }
     }
 
@@ -53,6 +54,18 @@ Item {
     border.width: 1
     border.color: Qt.alpha(Theme.colors.m3onSurface, 0.08)
 }
+
+// 6.73: the newer types, one file each
+Component { id: labelC; LabelView { body: win } }
+Component { id: stickerC; StickerView { body: win } }
+Component { id: buttonC; ButtonView { body: win } }
+Component { id: shortcutsC; ShortcutsView { body: win } }
+Component { id: folderC; FolderView { body: win } }
+Component { id: quoteC; QuoteView { body: win } }
+Component { id: uptimeC; UptimeView { body: win } }
+Component { id: rssC; RssView { body: win } }
+Component { id: aqiC; AqiView { body: win } }
+Component { id: mapC; MapView { body: win } }
 
 Component {
     id: clockC

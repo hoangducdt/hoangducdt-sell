@@ -8,7 +8,7 @@ import qs.components
 StyledRect {
     id: root
 
-    property string type: ""        // widget type: clock | visualiser
+    property string type: ""        // widget type: clock | visualiser | sparkline (6.43: the bar's resource graphs)
     property string value: ""
     property string label: ""
     property bool selected: false
@@ -49,14 +49,32 @@ StyledRect {
         // visualiser styles: a still frame of each
         Canvas {
             anchors.fill: parent
-            visible: root.type === "visualiser"
+            visible: root.type === "visualiser" || root.type === "sparkline"
             readonly property color c: Theme.colors.m3primary
             onCChanged: requestPaint()
+            Component.onCompleted: requestPaint()
             onPaint: {
                 const ctx = getContext("2d");
                 ctx.reset();
                 ctx.fillStyle = c;
                 const v = root.sample, n = v.length, w = width / n, mid = height / 2;
+                if (root.type === "sparkline") {
+                    ctx.strokeStyle = c; ctx.lineWidth = 2;
+                    if (root.value === "off") { ctx.font = "bold 18px sans-serif"; ctx.textBaseline = "middle"; ctx.fillText("42%", width / 2 - 20, mid); return; }
+                    if (root.value === "gauge") {
+                        ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(width / 2, mid, mid - 3, 0, 2 * Math.PI); ctx.stroke();
+                        ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(width / 2, mid, mid - 3, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * 0.62); ctx.stroke();
+                        return;
+                    }
+                    if (root.value === "line") {
+                        ctx.beginPath();
+                        for (let i = 0; i < n; i++) { const x = i * width / (n - 1), y = height - v[i] * height; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+                        ctx.stroke();
+                        return;
+                    }
+                    for (let i = 0; i < n; i++) ctx.fillRect(i * w + 1, height - v[i] * height, w - 2, v[i] * height);
+                    return;
+                }
                 if (root.value === "wave") {
                     ctx.beginPath();
                     ctx.moveTo(0, mid);

@@ -79,7 +79,41 @@ test("keepOrder holds under an unstable sort (QML V4)", () => {
 
 test("launcher clipboard rows (history + pins) keep cliphist / pin order", () => {
   const src = require("fs").readFileSync(require("path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
-  const calls = src.split("\n").filter(l => /Fz\.rank\(term, Clipboard\.(entries|pins)/.test(l));
+  const calls = src.split("\n").filter(l => /Fz\.rank\((term|tq\.text), Clipboard\.(entries|pins)/.test(l));
   assert.equal(calls.length, 2);
   for (const l of calls) assert.match(l, /\(\) => 0, true\)/);
+});
+
+// 6.96: a typo (one wrong / missing / extra / swapped letter, two in long words) still finds the item,
+// ranked after every real match
+test("edits: Damerau-Levenshtein (adjacent swap = 1)", () => {
+  assert.equal(F.edits("firefox", "firefox"), 0);
+  assert.equal(F.edits("fierfox", "firefox"), 1);
+  assert.equal(F.edits("firfox", "firefox"), 1);
+  assert.equal(F.edits("fireefox", "firefox"), 1);
+  assert.equal(F.edits("ferefox", "firefox"), 1);
+  assert.equal(F.edits("", "abc"), 3);
+  assert.equal(F.edits("kitten", "sitting"), 3);
+});
+
+test("score: typo match is a small positive score, below any real match", () => {
+  const typo = F.score("fierfox", "Firefox");
+  assert.ok(typo > 0 && typo < 1, String(typo));
+  assert.ok(F.score("fierfox", "Firefox Web Browser") > 0);        // first word
+  assert.ok(F.score("thnderbird", "Mozilla Thunderbird") > 0);     // a later word
+  assert.ok(F.score("libreofice", "LibreOffice Writer") > 0);
+  assert.ok(F.score("fierfox", "Firefox") < F.score("ff", "Firefox"));
+});
+
+test("score: no typo match for short queries, far words or long texts", () => {
+  assert.equal(F.score("fxe", "Firefox"), 0);                       // < 4 letters: exact only
+  assert.equal(F.score("chrome", "Firefox"), 0);
+  assert.equal(F.score("termnial", "x".repeat(200) + " terminal"), 0);
+  assert.equal(F.score("abcd", "wxyz"), 0);
+});
+
+test("rank: typo results come after real matches", () => {
+  const items = ["Firefox", "Fire Manager", "Files"];
+  assert.deepEqual(F.rank("fierfox", items, t => [t], () => 0), ["Firefox"]);
+  assert.deepEqual(F.rank("file", items, t => [t], () => 0)[0], "Files");
 });

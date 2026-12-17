@@ -11,6 +11,7 @@ Scope {
     id: root
     property string kind: ""
     property string file: ""
+    property string path: ""           // 6.15.1: the file for a kind that takes --path (Firefox / Zen profiles)
     property bool needFile: false
     property var edit: null            // (text) => text
     property string lastWritten: ""
@@ -43,7 +44,7 @@ Scope {
         property string content: ""
         function start(job: var): void {
             content = job.content;
-            command = [Quickshell.shellDir + "/scripts/app-cfg-write.sh", root.kind, "--expect", job.expect];
+            command = [Quickshell.shellDir + "/scripts/app-cfg-write.sh", root.kind, "--expect", job.expect].concat(root.path ? ["--path", root.path] : []);
             stdinEnabled = true;
             running = true;
         }

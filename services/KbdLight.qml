@@ -19,6 +19,14 @@ Singleton {
         devs = [Object.assign({}, d, { cur: lv })].concat(devs.slice(1));
         ShellState.osdLevel("keyboard", "", I18n.tr("Đèn bàn phím"), lv / d.max);
     }
+    // 6.93: a level from the bar's slider (no OSD: the slider shows it)
+    function set(level: int): void {
+        if (!available) return;
+        const d = devs[0], lv = Math.max(0, Math.min(d.max, level));
+        if (lv === d.cur) return;
+        Quickshell.execDetached(K.setArgv(d.name, lv));
+        devs = [Object.assign({}, d, { cur: lv })].concat(devs.slice(1));
+    }
     // read again before a step: the firmware (Fn key) may have changed it meanwhile
     function press(delta: int): void { pending = delta; if (!lister.running) lister.running = true; }
     property int pending: 0

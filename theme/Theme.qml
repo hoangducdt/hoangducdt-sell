@@ -33,8 +33,10 @@ Singleton {
     // appearance.scale: UI scale applied to every size of the style
     readonly property real uiScale: Config.get("appearance.scale", 1.0)
     // bar.thickness / bar.iconSize (null = the style's own) are applied before the UI scale.
-    readonly property var style: Styles.scaled(Styles.withBar(Styles.resolve(styleName),
-        { height: Config.get("bar.thickness", null), iconSize: Config.get("bar.iconSize", null) }), uiScale)
+    // 6.85: appearance.density (compact | normal | spacious) — the gaps only, after the scale
+    readonly property string density: Config.get("appearance.density", "normal")
+    readonly property var style: Styles.withDensity(Styles.scaled(Styles.withBar(Styles.resolve(styleName),
+        { height: Config.get("bar.thickness", null), iconSize: Config.get("bar.iconSize", null) }), uiScale), density)
     readonly property var styleBar: Styles.resolve(styleName).bar   // the style's own bar size (Settings)
     readonly property var rounding: style.rounding
     readonly property var spacing: style.spacing

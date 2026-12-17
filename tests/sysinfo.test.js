@@ -84,9 +84,9 @@ test("SysInfo runs a single df for every path (no sh loop)", () => {
 });
 
 test("needsOf: only what the cells show is read (audit R5#5)", () => {
-    assert.deepEqual(S.needsOf(["cpu", "ram"]), { gpu: false, temp: false, disk: false, power: false, paths: [], fast: true });
-    assert.deepEqual(S.needsOf(["vram", "disk:/mnt/D", "temp"]), { gpu: true, temp: true, disk: true, power: false, paths: ["/mnt/D"], fast: true });
-    assert.deepEqual(S.needsOf(null), { gpu: true, temp: true, disk: true, power: false, paths: ["/"], fast: true });     // everything (the dashboard)
+    assert.deepEqual(S.needsOf(["cpu", "ram"]), { gpu: false, temp: false, disk: false, power: false, paths: [], hw: [], fast: true });
+    assert.deepEqual(S.needsOf(["vram", "disk:/mnt/D", "temp"]), { gpu: true, temp: true, disk: true, power: false, paths: ["/mnt/D"], hw: [], fast: true });
+    assert.deepEqual(S.needsOf(null), { gpu: true, temp: true, disk: true, power: false, paths: ["/"], hw: [], fast: true });     // everything (the dashboard)
 });
 
 test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi exists", () => {

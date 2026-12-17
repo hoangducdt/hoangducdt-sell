@@ -34,6 +34,18 @@ ColumnLayout {
                 icon: "photo_size_select_small"; title: I18n.tr("Kích thước icon")
                 ValueSlider { from: 16; to: 72; stepSize: 2; suffix: " px"; value: dsc.get("iconSize", 30); onMoved: v => dsc.put("iconSize", Math.round(v)) }
             }
+            SettingRow {
+                icon: "apps"; title: I18n.tr("Nút ứng dụng"); description: I18n.tr("Mở launcher, ở đầu dock")
+                StyledSwitch { checked: dsc.get("launcherButton", false); onToggled: dsc.put("launcherButton", checked) }
+            }
+            SettingRow {
+                icon: "delete"; title: I18n.tr("Nút thùng rác"); description: I18n.tr("Ở cuối dock: bấm mở thùng rác, chuột phải để dọn sạch; số trên icon là số mục")
+                StyledSwitch { checked: dsc.get("trashButton", false); onToggled: dsc.put("trashButton", checked) }
+            }
+            SettingRow {
+                icon: "more_horiz"; title: I18n.tr("Số ô tối đa trên dock"); description: I18n.tr("Phần dư vào nút … (bấm mở lưới app); 0 = vừa 90% chiều dài màn hình")
+                ValueSlider { from: 0; to: 40; stepSize: 1; value: dsc.get("maxItems", 0); onMoved: v => dsc.put("maxItems", Math.round(v)) }
+            }
             SectionTitle { text: I18n.tr("Ứng dụng ghim") }
             PinnedApps { Layout.fillWidth: true; screen: dsc.scope }
 
@@ -61,6 +73,12 @@ ColumnLayout {
             SettingRow {
                 icon: "zoom_in"; title: I18n.tr("Phóng to khi rê chuột"); description: I18n.tr("1 = tắt")
                 ValueSlider { from: 1; to: 2.5; stepSize: 0.05; decimals: 2; suffix: "×"; value: dsc.get("magnify", 1.7); onMoved: v => dsc.put("magnify", Math.round(v * 100) / 100) }
+            }
+            // 6.136.1: modules/dock/DockWindows.qml (one setting for every screen)
+            SettingRow {
+                icon: "preview"; title: I18n.tr("Xem trước cửa sổ khi rê icon")
+                description: I18n.tr("Các cửa sổ của app mọc ra từ dock; có ảnh khi biết cửa sổ nằm đâu trên màn (cửa sổ nổi, cửa sổ gần kín màn), còn lại là thẻ icon")
+                CfgSwitch { key: "dock.windowPreviews"; def: true }
             }
             SettingRow {
                 icon: "filter_center_focus"; title: I18n.tr("Cửa sổ được tính"); description: I18n.tr("Ứng dụng đang chạy hiện trên dock")
@@ -135,8 +153,8 @@ ColumnLayout {
                 SettingRow {
                     id: hcRow
                     required property var modelData
-                    readonly property var acts: ["", "overview", "launcher", "dashboard", "syspanel", "ai", "wallpaper", "session"]
-                    readonly property var labels: [I18n.tr("Không"), I18n.tr("Tổng quan niri"), "Launcher", "Dashboard", I18n.tr("Bảng hệ thống"), "AI", I18n.tr("Hình nền"), I18n.tr("Menu nguồn")]
+                    readonly property var acts: ["", "overview", "launcher", "dashboard", "syspanel", "ai", "wallpaper", "session", "scratch"]
+                    readonly property var labels: [I18n.tr("Không"), I18n.tr("Tổng quan niri"), "Launcher", "Dashboard", I18n.tr("Bảng hệ thống"), "AI", I18n.tr("Hình nền"), I18n.tr("Menu nguồn"), I18n.tr("Terminal thả xuống")]
                     // an edge midpoint is off while the bar or the dock sits on that edge
                     readonly property bool blocked: ["top", "bottom", "left", "right"].includes(modelData.k)
                         && ((Theme.barOn && Theme.barEdge === modelData.k) || (Config.get("dock.enabled", true) && Theme.dockEdge === modelData.k))
@@ -145,7 +163,7 @@ ColumnLayout {
                     icon: modelData.i; title: I18n.tr("Góc nóng: ") + modelData.t
                     description: blocked ? I18n.tr("Không dùng được: bar hoặc dock đang ở cạnh này") : I18n.tr("Đưa chuột vào góc để kích hoạt")
                     ChipPicker {
-                        readonly property var icons: ["block", "grid_view", "search", "dashboard", "tune", "smart_toy", "wallpaper", "power_settings_new"]
+                        readonly property var icons: ["block", "grid_view", "search", "dashboard", "tune", "smart_toy", "wallpaper", "power_settings_new", "terminal"]
                         options: hcRow.acts.map((a, i) => ({ value: a, label: hcRow.labels[i], icon: icons[i] }))
                         value: Config.get("hotCorners." + hcRow.modelData.k, "")
                         onPicked: v => Config.set("hotCorners." + hcRow.modelData.k, v)

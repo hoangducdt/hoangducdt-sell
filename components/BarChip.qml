@@ -19,6 +19,7 @@ StyledRect {
     property bool interactive: true      // false: only shows something (no hover, no click)
     property color foreground: Theme.colors.m3onPrimary     // icon and text while active
     property int maxTextWidth: 140
+    property Component trailing: null    // something after the label (6.43.1: a custom module's graph)
     // vertical bar: a column (icon over a short label; the label only when it fits the bar)
     property bool vertical: Theme.barVerticalFor(root.barScreen)
     readonly property real thick: root.barS.height - Theme.padding.normal
@@ -59,6 +60,12 @@ StyledRect {
             font.pixelSize: root.vertical ? Theme.fontSize.small - 1 : Theme.fontSize.small
             font.weight: Font.DemiBold
             color: root.active ? root.foreground : Theme.colors.m3onSurfaceVariant
+        }
+        Loader {
+            Layout.alignment: Qt.AlignCenter
+            active: root.trailing !== null
+            visible: active
+            sourceComponent: root.trailing
         }
     }
 

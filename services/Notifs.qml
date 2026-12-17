@@ -11,6 +11,7 @@ Singleton {
     id: root
 
     readonly property bool dnd: Config.get("notifications.dnd", false)
+    signal shown(var snap)   // 6.132.2: a notification shown as a toast (not dropped, muted or held back by DND)
     readonly property int maxHistory: Config.get("notifications.history", 100)
     readonly property int defaultTimeout: Config.get("notifications.timeout", 5000)
     readonly property var timeouts: ({ low: Config.get("notifications.timeoutLow", 3000), normal: defaultTimeout,
@@ -69,7 +70,30 @@ Singleton {
     }
 
     function toggleDnd(): void {
+        Config.set("notifications.dndUntil", 0);   // by hand: no limit (either way)
         Config.set("notifications.dnd", !dnd);
+    }
+    // turned off by anything (game / focus mode leaving, IPC): an old limit must not end a later DND
+    onDndChanged: if (!dnd && dndUntil > 0) Config.set("notifications.dndUntil", 0)
+    // 6.7 DND for a while: minutes, or "morning" (quiet hours' end, else 07:00) — lib/notifs.js dndUntil
+    readonly property real dndUntil: Config.get("notifications.dndUntil", 0)
+    property string dndChoice: ""       // the last preset picked (the tile's side button steps from it)
+    property real clock: Date.now()     // ticks each 30 s only while a limit runs
+    readonly property int dndLeft: dnd && dndUntil > clock ? Math.ceil((dndUntil - clock) / 60000) : 0
+    function setDndFor(choice: var): void {
+        const until = Nf.dndUntil(choice, Date.now(), quietCfg.to);
+        dndChoice = String(choice);
+        clock = Date.now();
+        Config.set("notifications.dndUntil", until);
+        Config.set("notifications.dnd", true);
+    }
+    Timer {
+        running: root.dnd && root.dndUntil > 0
+        interval: 30000; repeat: true; triggeredOnStart: true
+        onTriggered: {
+            root.clock = Date.now();
+            if (root.clock >= root.dndUntil) { Config.set("notifications.dndUntil", 0); Config.set("notifications.dnd", false); }
+        }
     }
     readonly property int maxToasts: Config.get("notifications.maxToasts", 5)
 
@@ -93,6 +117,12 @@ Singleton {
         const w = app ? Niri.windows.find(x => String(x.app_id ?? "").toLowerCase() === app || String(x.app_id ?? "").toLowerCase().endsWith("." + app)) : null;
         if (w) Niri.focusWindow(w.id);
     }
+    // 6.67: the Nth action button of a notification still showing (1-based; lib/notifs.js actionAt)
+    function invokeAction(id: int, n: var): bool {
+        const a = Nf.actionAt(live(id)?.actions, n);
+        if (a) a.invoke();
+        return !!a;
+    }
     function copyCode(id: int): bool {
         const h = history.find(x => x.id === id);
         const code = h ? Nf.otpCode(h.summary, h.body) : "";
@@ -103,9 +133,22 @@ Singleton {
     readonly property var latestToast: toasts.length ? toasts[toasts.length - 1] : null
     function activateLatest(): void { if (latestToast) activate(latestToast.id); }
     function dismissLatest(): void { if (latestToast) latestToast.dismiss(); }
+    function actionLatest(n: var): bool { return latestToast ? invokeAction(latestToast.id, n) : false; }
     function copyLatestCode(): void {
         const n = latestToast ?? (history.length ? history[0] : null);
         if (n) copyCode(n.id);
+    }
+    function refreshSnap(n: var): void {
+        if (!n) return;
+        const i = history.findIndex(h => h.id === n.id);
+        if (i < 0) return;
+        const h = Object.assign({}, history[i], { summary: n.summary, body: n.body, progress: Nf.progress(n.hints) });
+        history = history.slice(0, i).concat([h], history.slice(i + 1));
+    }
+    // 6.107: the lock screen's notifications widget: these gone from the history and from the screen
+    function dismissIds(ids: var): void {
+        for (const id of ids || []) live(id)?.dismiss();
+        history = history.filter(h => (ids || []).indexOf(h.id) < 0);
     }
     function removeHistory(id: int): void {
         history = history.filter(h => h.id !== id);
@@ -132,7 +175,8 @@ Singleton {
             n.tracked = true;
             const snap = {
                 id: n.id, appName: root.nameOf(n.appName, n.desktopEntry), appIcon: n.appIcon, image: n.image, desktopEntry: n.desktopEntry,
-                summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now()
+                summary: n.summary, body: n.body, urgency: n.urgency, time: Date.now(), progress: Nf.progress(n.hints),
+                device: Nf.phoneDevice(n.appName, n.desktopEntry, n.hints)   // 6.90: mirrored from this phone
             };
             // rules (notifications.rules), muted apps, Do not disturb (by hand or automatic): lib/notifs.js decide
             const verdict = Nf.decide({ app: snap.appName, summary: snap.summary, body: snap.body,
@@ -140,9 +184,16 @@ Singleton {
                                       root.rules, Date.now(), { dnd: root.dnd, muted: root.muted, autoDnd: root.autoDnd });
             if (verdict === "drop") { n.expire(); return; }
             root.history = [snap].concat(root.history).slice(0, root.maxHistory);
+            // 6.36: an app updating the same notification (a progress, a new text): its history row follows
+            // (Quickshell sends no new notification for a replace — only the properties change)
+            const follow = () => Qt.callLater(root.refreshSnap, n);
+            n.hintsChanged.connect(follow);
+            n.summaryChanged.connect(follow);
+            n.bodyChanged.connect(follow);
             n.closed.connect(() => root.removeToast(n));
             if (verdict === "show") {
                 root.toasts = root.toasts.concat([n]);
+                root.shown(snap);
                 // sound: off entirely, or skipped for low-urgency notifications
                 if (Config.get("notifications.sound", true) && (n.urgency !== NotificationUrgency.Low || Config.get("notifications.soundLow", false)))
                     Sounds.play("notification");

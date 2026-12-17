@@ -11,7 +11,8 @@ import "../lib/proc.js" as Proc
 
 // Package updates waiting (lib/updates.js): checked 3 min after start, then every
 // updates.intervalHours (6), and when the system panel opens if the last check is > 30 min old.
-// One short process per check; nothing runs in between. Upgrading opens a terminal. With updates.news
+// One short process per check; nothing runs in between. Upgrading opens a terminal (upgrade) or runs
+// inside the shell (Software.upgradeSystem, 6.33.1). With updates.news
 // the same check reads the Arch news feed and the last full upgrade's time (5.81).
 Singleton {
     id: root

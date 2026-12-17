@@ -10,16 +10,22 @@ import qs.components
 import "../../lib/sysinfo.js" as Si
 import "../../lib/opener.js" as Open
 import "../../lib/edgeshape.js" as Edge
+import "../../lib/caffeine.js" as Caf
+import "../../lib/notifs.js" as Nf
+import "../../lib/qstiles.js" as Qs
 
 // Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 DrawerWindow {
     id: win
+    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, osk: tile_osk, printers: tile_printers })
     // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
     open: ShellState.openPanel === "syspanel"
     property string page: "main" // one of `pages` (sound: the network popup's tab)
-    readonly property var pages: ["main", "notifs", "wifi", "bluetooth", "recordings", "hotspot"]
+    readonly property var pages: ["main", "notifs", "wifi", "bluetooth", "recordings", "hotspot", "a11y", "printers"]
+    // 6.68: the print queue is read only while its page or the tiles (the Printers tile's count) show
+    Binding { target: Printers; property: "watching"; value: win.open && (win.page === "printers" || win.page === "main") }
     // the hotspot page reads SSID + password only while it is shown (and forgets them after)
     readonly property bool hotspotPage: open && page === "hotspot"
     onHotspotPageChanged: if (hotspotPage) Hotspot.load(); else Hotspot.forget()
@@ -34,6 +40,8 @@ DrawerWindow {
         if (!win.pages.includes(p)) console.warn("system panel: no page \"" + p + "\" (" + win.pages.join(", ") + ", audio)");
         page = win.pages.includes(p) ? p : "main";
         Updates.check(true);   // only when the last check is > 30 min old
+        Inhibitors.refresh();
+        KdeConnect.refresh();
         Airplane.refresh();
         Sounds.play("swoosh");
     }
@@ -106,7 +114,7 @@ DrawerWindow {
 
                 // Back header for detail pages
                 RowLayout {
-                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings" || win.page === "hotspot"
+                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings" || win.page === "hotspot" || win.page === "a11y" || win.page === "printers"
                     IconButton { icon: "arrow_back"; padding: 6; onClicked: win.page = "main" }
                     StyledText { text: I18n.tr("Quay lại"); color: Theme.colors.m3onSurfaceVariant }
                 }
@@ -199,6 +207,25 @@ DrawerWindow {
                     }
                 }
 
+                // 6.78: network / cloud drives
+                NetDriveList {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && NetDrives.list.length > 0
+                    onOpened: win.close()
+                }
+
+                // 6.16: apps keeping the machine awake
+                InhibitorList {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && Inhibitors.list.length > 0
+                }
+
+                // 6.29: phones over KDE Connect
+                PhoneList {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && KdeConnect.devices.length > 0
+                }
+
                 // Quick toggles
                 GridLayout {
                     Layout.fillWidth: true
@@ -207,174 +234,318 @@ DrawerWindow {
                     columnSpacing: Theme.spacing.small
                     rowSpacing: Theme.spacing.small
 
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        icon: Network.kind === "ethernet" ? "lan" : "wifi"
-                        label: Network.kind === "ethernet" ? I18n.tr("Mạng dây") : "Wi-Fi"
-                        sublabel: Network.connected ? Network.ssid : (Network.wifiEnabled ? I18n.tr("Chưa kết nối") : I18n.tr("Tắt"))
-                        checked: Network.kind === "ethernet" ? true : Network.wifiEnabled
-                        hasDetails: true
-                        onToggled: Network.kind === "ethernet" ? ShellState.openNetwork("wifi") : Network.setWifi(!Network.wifiEnabled)
-                        onDetails: { win.close(); ShellState.openNetwork("wifi"); }
+                    // 6.52: the tiles in the user's order, hidden ones left out (lib/qstiles.js; Settings → Bảng hệ thống)
+                    Repeater {
+                        model: Qs.order(Config.get("syspanel.tiles", ({})), Qs.TILES.map(t => t.id))
+                        Loader {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            sourceComponent: win.tiles[modelData] ?? null
+                            visible: !!item && item.avail
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        readonly property var adapter: Bluetooth.defaultAdapter
-                        icon: "bluetooth"
-                        label: "Bluetooth"
-                        sublabel: { const n = Bluetooth.devices.values.filter(d => d.connected); return n.length ? n[0].name : (adapter?.enabled ? I18n.tr("Bật") : I18n.tr("Tắt")); }
-                        checked: adapter?.enabled ?? false
-                        hasDetails: true
-                        onToggled: if (adapter) adapter.enabled = !adapter.enabled
-                        onDetails: { win.close(); ShellState.openNetwork("bluetooth"); }
+                    Component {
+                        id: tile_wifi
+                        QuickToggle {
+                            icon: Network.kind === "ethernet" ? "lan" : "wifi"
+                            label: Network.kind === "ethernet" ? I18n.tr("Mạng dây") : "Wi-Fi"
+                            sublabel: Network.connected ? Network.ssid : (Network.wifiEnabled ? I18n.tr("Chưa kết nối") : I18n.tr("Tắt"))
+                            checked: Network.kind === "ethernet" ? true : Network.wifiEnabled
+                            hasDetails: true
+                            onToggled: Network.kind === "ethernet" ? ShellState.openNetwork("wifi") : Network.setWifi(!Network.wifiEnabled)
+                            onDetails: { win.close(); ShellState.openNetwork("wifi"); }
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        visible: Airplane.available
-                        icon: "flight"
-                        label: I18n.tr("Chế độ máy bay")
-                        sublabel: Airplane.state.hard > 0 ? I18n.tr("Bị khoá bằng công tắc") : Airplane.active ? I18n.tr("Bật — tắt mọi sóng") : I18n.tr("Tắt")
-                        checked: Airplane.active
-                        onToggled: Airplane.toggle()
+                    Component {
+                        id: tile_bluetooth
+                        QuickToggle {
+                            readonly property var adapter: Bluetooth.defaultAdapter
+                            icon: "bluetooth"
+                            label: "Bluetooth"
+                            sublabel: { const n = Bluetooth.devices.values.filter(d => d.connected); return n.length ? n[0].name : (adapter?.enabled ? I18n.tr("Bật") : I18n.tr("Tắt")); }
+                            checked: adapter?.enabled ?? false
+                            hasDetails: true
+                            onToggled: if (adapter) adapter.enabled = !adapter.enabled
+                            onDetails: { win.close(); ShellState.openNetwork("bluetooth"); }
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        visible: Network.vpns.length > 0
-                        icon: "vpn_lock"
-                        label: "VPN"
-                        sublabel: Network.vpnBusy ? I18n.tr("Đang kết nối…") : Network.vpnError ? Network.vpnError : Network.activeVpn ? Network.activeVpn.name : I18n.tr("Tắt")
-                        checked: !!Network.activeVpn
-                        onToggled: Network.toggleVpn()
+                    Component {
+                        id: tile_airplane
+                        QuickToggle {
+                            avail: Airplane.available
+                            icon: "flight"
+                            label: I18n.tr("Chế độ máy bay")
+                            sublabel: Airplane.state.hard > 0 ? I18n.tr("Bị khoá bằng công tắc") : Airplane.active ? I18n.tr("Bật — tắt mọi sóng") : I18n.tr("Tắt")
+                            checked: Airplane.active
+                            onToggled: Airplane.toggle()
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        visible: Hotspot.available
-                        icon: "wifi_tethering"
-                        label: I18n.tr("Điểm phát Wi-Fi")
-                        sublabel: Hotspot.busy ? I18n.tr("Đang xử lý…") : Hotspot.error ? Hotspot.error : Hotspot.active ? I18n.tr("Đang phát") : I18n.tr("Tắt")
-                        checked: Hotspot.active
-                        hasDetails: true
-                        onToggled: Hotspot.toggle()
-                        onDetails: win.page = "hotspot"
+                    Component {
+                        id: tile_vpn
+                        QuickToggle {
+                            avail: Network.vpns.length > 0
+                            icon: "vpn_lock"
+                            label: "VPN"
+                            sublabel: Network.vpnBusy ? I18n.tr("Đang kết nối…") : Network.vpnError ? Network.vpnError : Network.activeVpn ? Network.activeVpn.name : I18n.tr("Tắt")
+                            checked: !!Network.activeVpn
+                            onToggled: Network.toggleVpn()
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        icon: "nightlight"
-                        label: I18n.tr("Ánh sáng đêm")
-                        sublabel: NightLight.enabled ? (NightLight.mode === "always" ? I18n.tr("Luôn bật") : I18n.tr("Theo lịch")) : I18n.tr("Tắt")
-                        checked: NightLight.enabled
-                        onToggled: NightLight.toggle()
+                    Component {
+                        id: tile_location
+                        QuickToggle {
+                            avail: Location.available
+                            icon: Location.enabled ? "location_on" : "location_off"
+                            label: I18n.tr("Định vị")
+                            sublabel: Location.enabled ? I18n.tr("Ứng dụng được hỏi vị trí") : I18n.tr("Tắt")
+                            checked: Location.enabled
+                            onToggled: Location.toggle()
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        icon: "do_not_disturb_on"
-                        label: I18n.tr("Không làm phiền")
-                        checked: Notifs.dnd
-                        onToggled: Notifs.toggleDnd()
+                    Component {
+                        id: tile_remote
+                        QuickToggle {
+                            avail: RemoteDesktop.available
+                            icon: "screen_share"
+                            label: I18n.tr("Desktop từ xa")
+                            sublabel: RemoteDesktop.error === "noauth" ? I18n.tr("Cần mật khẩu trong cấu hình wayvnc")
+                                    : RemoteDesktop.error === "exit" ? I18n.tr("Không chạy được wayvnc")
+                                    : RemoteDesktop.running ? "VNC " + RemoteDesktop.where : I18n.tr("Tắt")
+                            checked: RemoteDesktop.running
+                            onToggled: RemoteDesktop.toggle()
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        icon: "coffee"
-                        label: I18n.tr("Giữ màn hình sáng")
-                        checked: Idle.caffeine
-                        onToggled: Idle.caffeine = !Idle.caffeine
+                    Component {
+                        id: tile_rotation
+                        QuickToggle {
+                            avail: AutoRotate.available
+                            icon: AutoRotate.locked ? "screen_lock_rotation" : "screen_rotation"
+                            label: I18n.tr("Khoá xoay")
+                            sublabel: AutoRotate.locked ? I18n.tr("Giữ hướng hiện tại") : I18n.tr("Tự xoay theo cảm biến")
+                            checked: AutoRotate.locked
+                            onToggled: AutoRotate.toggleLock()
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        icon: "sports_esports"
-                        label: I18n.tr("Chơi game")
-                        sublabel: GameMode.active ? I18n.tr("Im lặng, hiệu năng, tắt hiệu ứng") : I18n.tr("Tắt")
-                        checked: GameMode.active
-                        onToggled: GameMode.toggle()
+                    Component {
+                        id: tile_osk
+                        QuickToggle {
+                            icon: "keyboard"
+                            label: I18n.tr("Bàn phím ảo")
+                            sublabel: !Osk.available ? I18n.tr("Cần wtype") : Osk.open ? I18n.tr("Bật") : I18n.tr("Tắt")
+                            checked: Osk.open
+                            onToggled: Osk.toggle()
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        icon: "center_focus_strong"
-                        label: I18n.tr("Tập trung")
-                        sublabel: Focus.active ? I18n.tr("Im lặng, ẩn bar/dock, Pomodoro") : I18n.tr("Tắt")
-                        checked: Focus.active
-                        onToggled: Focus.toggle()
+                    Component {
+                        id: tile_a11y
+                        QuickToggle {
+                            icon: "accessibility_new"
+                            label: I18n.tr("Trợ năng")
+                            sublabel: A11y.on.length === 0 ? I18n.tr("Tắt") : A11y.on.map(k => k === "large" ? I18n.tr("Chữ lớn") : k === "contrast" ? I18n.tr("Tương phản cao") : k === "orca" ? "Orca" : I18n.tr("Giảm chuyển động")).join(", ")
+                            checked: A11y.on.length > 0
+                            hasDetails: true
+                            onToggled: A11y.setLarge(!A11y.largeText)
+                            onDetails: win.page = "a11y"
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        visible: PowerProfile.available
-                        icon: PowerProfile.icon(PowerProfile.current)
-                        label: I18n.tr("Năng lượng")
-                        sublabel: PowerProfile.label(PowerProfile.current)
-                        checked: PowerProfile.current !== "balanced"
-                        onToggled: PowerProfile.cycle()
+                    Component {
+                        id: tile_hotspot
+                        QuickToggle {
+                            avail: Hotspot.available
+                            icon: "wifi_tethering"
+                            label: I18n.tr("Điểm phát Wi-Fi")
+                            sublabel: Hotspot.busy ? I18n.tr("Đang xử lý…") : Hotspot.error ? Hotspot.error : Hotspot.active ? I18n.tr("Đang phát") : I18n.tr("Tắt")
+                            checked: Hotspot.active
+                            hasDetails: true
+                            onToggled: Hotspot.toggle()
+                            onDetails: win.page = "hotspot"
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        icon: Theme.light ? "light_mode" : "dark_mode"
-                        label: Theme.light ? I18n.tr("Chế độ sáng") : I18n.tr("Chế độ tối")
-                        checked: !Theme.light
-                        onToggled: Config.set("appearance.mode", Theme.light ? "dark" : "light")
+                    Component {
+                        id: tile_printers
+                        QuickToggle {
+                            avail: Printers.available
+                            icon: "print"
+                            label: I18n.tr("Máy in")
+                            sublabel: Printers.jobs.length ? I18n.tr("%1 lệnh in").arg(Printers.jobs.length)
+                                    : (Printers.printers.find(p => p.isDefault)?.name ?? (Printers.printers.length ? Printers.printers[0].name : I18n.tr("Chưa có máy in")))
+                            checked: Printers.jobs.length > 0
+                            hasDetails: true
+                            onToggled: win.page = "printers"
+                            onDetails: win.page = "printers"
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        visible: Updates.enabled
-                        icon: "system_update"
-                        label: I18n.tr("Cập nhật")
-                        sublabel: Updates.checking ? I18n.tr("Đang kiểm…") : Updates.failed ? I18n.tr("Không kiểm được") : Updates.count ? I18n.tr("%1 gói").replace("%1", Updates.count) + (Updates.news.length ? I18n.tr(" · %1 tin").replace("%1", Updates.news.length) : "") : I18n.tr("Đã mới nhất")
-                        checked: Updates.count > 0
-                        // with updates: upgrade in a terminal (sudo asks there); else: check now
-                        onToggled: { if (Updates.count > 0) { win.close(); Updates.upgrade(I18n.tr("Xong — Enter để đóng cửa sổ này.")); } else { Updates.lastCheck = 0; Updates.check(false); } }
+                    Component {
+                        id: tile_nightlight
+                        QuickToggle {
+                            icon: "nightlight"
+                            label: I18n.tr("Ánh sáng đêm")
+                            sublabel: NightLight.enabled ? (NightLight.mode === "always" ? I18n.tr("Luôn bật") : I18n.tr("Theo lịch")) : I18n.tr("Tắt")
+                            checked: NightLight.enabled
+                            onToggled: NightLight.toggle()
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        icon: "colorize"
-                        label: I18n.tr("Lấy màu")
-                        onToggled: Screenshot.later("color")
+                    Component {
+                        id: tile_dnd
+                        QuickToggle {
+                            icon: "do_not_disturb_on"
+                            label: I18n.tr("Không làm phiền")
+                            // 6.7: the side button steps 15 min → 1 hour → until morning
+                            sublabel: Notifs.dnd && Notifs.dndLeft > 0 ? (Notifs.dndChoice === "morning" ? I18n.tr("Tới ") + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") : I18n.tr("Còn ") + Caf.label(Notifs.dndLeft)) : ""
+                            checked: Notifs.dnd
+                            onToggled: Notifs.toggleDnd()
+                            hasDetails: true
+                            detailsIcon: "timer"
+                            detailsTooltip: I18n.tr("Không làm phiền trong một khoảng")
+                            onDetails: Notifs.setDndFor(Nf.dndNext(Notifs.dnd && Notifs.dndUntil > 0 ? (Notifs.dndChoice === "morning" ? "morning" : parseInt(Notifs.dndChoice)) : ""))
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        icon: Recorder.recording ? "stop_circle" : "screen_record"
-                        label: Recorder.recording ? I18n.tr("Dừng quay") : I18n.tr("Quay màn hình")
-                        sublabel: Recorder.available ? (Recorder.recording ? (Recorder.paused ? I18n.tr("Đã tạm dừng") : I18n.tr("Đang quay…")) : I18n.tr("Toàn màn hình")) : I18n.tr("Cần wf-recorder")
-                        checked: Recorder.recording
-                        onToggled: { if (!Recorder.available) return; if (!Recorder.recording) ShellState.close(); Recorder.toggle("screen"); }
-                        hasDetails: Recorder.available
-                        onDetails: { Recorder.listRecordings(); win.page = "recordings"; }
+                    Component {
+                        id: tile_caffeine
+                        QuickToggle {
+                            icon: "coffee"
+                            label: I18n.tr("Giữ màn hình sáng")
+                            // 6.2: the side button steps the limit: 15 → 30 → 60 → 120 min → until turned off
+                            sublabel: Idle.caffeine ? (Idle.caffeineLeft > 0 ? I18n.tr("Còn ") + Caf.label(Idle.caffeineLeft) : I18n.tr("Tới khi tắt"))
+                                : Idle.autoCaffeine ? I18n.tr("Theo ứng dụng đang mở") : ""
+                            checked: Idle.keptOn
+                            onToggled: Idle.setCaffeine(!Idle.caffeine, 0)
+                            hasDetails: true
+                            detailsIcon: "timer"
+                            detailsTooltip: I18n.tr("Giữ sáng trong một khoảng")
+                            onDetails: {
+                                const d = Caf.DURATIONS, cur = Idle.caffeine && Idle.caffeineUntil > 0 ? Idle.caffeineLeft : 0;
+                                const next = d.find(m => m > cur) ?? 0;   // past the longest → until turned off
+                                Idle.setCaffeine(true, next);
+                            }
+                        }
                     }
-                    // while recording (5.75): pause / resume (gsr only) and discard
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        visible: Recorder.recording && Recorder.canPause
-                        icon: Recorder.paused ? "play_circle" : "pause_circle"
-                        label: Recorder.paused ? I18n.tr("Quay tiếp") : I18n.tr("Tạm dừng quay")
-                        checked: Recorder.paused
-                        onToggled: Recorder.togglePause()
+                    Component {
+                        id: tile_game
+                        QuickToggle {
+                            icon: "sports_esports"
+                            label: I18n.tr("Chơi game")
+                            sublabel: GameMode.active ? I18n.tr("Im lặng, hiệu năng, tắt hiệu ứng") : I18n.tr("Tắt")
+                            checked: GameMode.active
+                            onToggled: GameMode.toggle()
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        visible: Recorder.recording
-                        icon: "delete"
-                        label: I18n.tr("Huỷ bản ghi")
-                        sublabel: I18n.tr("Dừng, không lưu")
-                        onToggled: Recorder.discard()
+                    Component {
+                        id: tile_focus
+                        QuickToggle {
+                            icon: "center_focus_strong"
+                            label: I18n.tr("Tập trung")
+                            sublabel: Focus.active ? I18n.tr("Im lặng, ẩn bar/dock, Pomodoro") : I18n.tr("Tắt")
+                            checked: Focus.active
+                            onToggled: Focus.toggle()
+                        }
                     }
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        visible: Recorder.available && !Recorder.recording
-                        icon: "crop_free"
-                        label: I18n.tr("Quay một vùng")
-                        onToggled: { ShellState.close(); Recorder.toggle("region"); }
+                    Component {
+                        id: tile_power
+                        QuickToggle {
+                            avail: PowerProfile.available
+                            icon: PowerProfile.icon(PowerProfile.current)
+                            label: I18n.tr("Năng lượng")
+                            sublabel: PowerProfile.label(PowerProfile.current)
+                            checked: PowerProfile.current !== "balanced"
+                            onToggled: PowerProfile.cycle()
+                        }
                     }
-                    // replay buffer (5.42): on = the last N seconds kept in RAM; details = save them now
-                    QuickToggle {
-                        Layout.fillWidth: true
-                        visible: Recorder.replayAvailable && !Recorder.recording
-                        icon: "replay"
-                        label: I18n.tr("Ghi lại liên tục")
-                        sublabel: Recorder.replaying ? I18n.tr("Giữ %1 giây vừa qua").arg(Recorder.replaySeconds)
-                                : Recorder.replayEnabled ? I18n.tr("Tạm dừng (khoá màn / chạy pin)") : I18n.tr("Tắt")
-                        checked: Recorder.replayEnabled
-                        onToggled: Config.set("recorder.replay", !Recorder.replayEnabled)
-                        hasDetails: Recorder.replaying
-                        detailsIcon: "save"
-                        detailsTooltip: I18n.tr("Lưu đoạn vừa qua")
-                        onDetails: { ShellState.close(); Recorder.saveReplay(); }
+                    Component {
+                        id: tile_theme
+                        QuickToggle {
+                            icon: Theme.light ? "light_mode" : "dark_mode"
+                            label: Theme.light ? I18n.tr("Chế độ sáng") : I18n.tr("Chế độ tối")
+                            checked: !Theme.light
+                            onToggled: Config.set("appearance.mode", Theme.light ? "dark" : "light")
+                        }
+                    }
+                    Component {
+                        id: tile_updates
+                        QuickToggle {
+                            avail: Updates.enabled
+                            icon: "system_update"
+                            label: I18n.tr("Cập nhật")
+                            sublabel: Updates.checking ? I18n.tr("Đang kiểm…") : Updates.failed ? I18n.tr("Không kiểm được") : Updates.count ? I18n.tr("%1 gói").replace("%1", Updates.count) + (Updates.news.length ? I18n.tr(" · %1 tin").replace("%1", Updates.news.length) : "") : I18n.tr("Đã mới nhất")
+                            checked: Updates.count > 0
+                            // with updates: upgrade inside the shell (6.33.1: pkexec, log in Settings → Hệ thống → Phần mềm)
+                            // or in a terminal (sudo asks there); else: check now
+                            onToggled: {
+                                if (Updates.count === 0) { Updates.lastCheck = 0; Updates.check(false); return; }
+                                win.close();
+                                if (Config.get("updates.inShell", true)) {
+                                    Software.upgradeSystem();
+                                    ShellState.settingsPage = "Hệ thống › Cập nhật hệ thống"; ShellState.settingsOpen = true;
+                                } else Updates.upgrade(I18n.tr("Xong — Enter để đóng cửa sổ này."));
+                            }
+                        }
+                    }
+                    Component {
+                        id: tile_colorpick
+                        QuickToggle {
+                            icon: "colorize"
+                            label: I18n.tr("Lấy màu")
+                            onToggled: Screenshot.later("color")
+                        }
+                    }
+                    Component {
+                        id: tile_record
+                        QuickToggle {
+                            icon: Recorder.recording ? "stop_circle" : "screen_record"
+                            label: Recorder.recording ? I18n.tr("Dừng quay") : I18n.tr("Quay màn hình")
+                            sublabel: Recorder.available ? (Recorder.recording ? (Recorder.paused ? I18n.tr("Đã tạm dừng") : I18n.tr("Đang quay…")) : I18n.tr("Toàn màn hình")) : I18n.tr("Cần wf-recorder")
+                            checked: Recorder.recording
+                            onToggled: { if (!Recorder.available) return; if (!Recorder.recording) ShellState.close(); Recorder.toggle("screen"); }
+                            hasDetails: Recorder.available
+                            onDetails: { Recorder.listRecordings(); win.page = "recordings"; }
+                        }
+                    }
+                    Component {
+                        id: tile_recpause
+                        // while recording (5.75): pause / resume (gsr only) and discard
+                        QuickToggle {
+                            avail: Recorder.recording && Recorder.canPause
+                            icon: Recorder.paused ? "play_circle" : "pause_circle"
+                            label: Recorder.paused ? I18n.tr("Quay tiếp") : I18n.tr("Tạm dừng quay")
+                            checked: Recorder.paused
+                            onToggled: Recorder.togglePause()
+                        }
+                    }
+                    Component {
+                        id: tile_recdiscard
+                        QuickToggle {
+                            avail: Recorder.recording
+                            icon: "delete"
+                            label: I18n.tr("Huỷ bản ghi")
+                            sublabel: I18n.tr("Dừng, không lưu")
+                            onToggled: Recorder.discard()
+                        }
+                    }
+                    Component {
+                        id: tile_region
+                        QuickToggle {
+                            avail: Recorder.available && !Recorder.recording
+                            icon: "crop_free"
+                            label: I18n.tr("Quay một vùng")
+                            onToggled: { ShellState.close(); Recorder.toggle("region"); }
+                        }
+                    }
+                    Component {
+                        id: tile_replay
+                        // replay buffer (5.42): on = the last N seconds kept in RAM; details = save them now
+                        QuickToggle {
+                            avail: Recorder.replayAvailable && !Recorder.recording
+                            icon: "replay"
+                            label: I18n.tr("Ghi lại liên tục")
+                            sublabel: Recorder.replaying ? I18n.tr("Giữ %1 giây vừa qua").arg(Recorder.replaySeconds)
+                                    : Recorder.replayEnabled ? I18n.tr("Tạm dừng (khoá màn / chạy pin)") : I18n.tr("Tắt")
+                            checked: Recorder.replayEnabled
+                            onToggled: Config.set("recorder.replay", !Recorder.replayEnabled)
+                            hasDetails: Recorder.replaying
+                            detailsIcon: "save"
+                            detailsTooltip: I18n.tr("Lưu đoạn vừa qua")
+                            onDetails: { ShellState.close(); Recorder.saveReplay(); }
+                        }
                     }
                 }
 
@@ -389,6 +560,59 @@ DrawerWindow {
                     }
                 }
 
+
+                // 6.30: quick accessibility menu (services/A11y.qml)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: win.page === "a11y"
+                    onVisibleChanged: if (visible) A11y.checkOrca()   // (6.120: installed / started elsewhere)
+                    spacing: Theme.spacing.small
+                    StyledText { text: I18n.tr("Trợ năng"); size: "larger"; font.weight: Font.DemiBold }
+                    Repeater {
+                        model: [{ k: "large", icon: "format_size", t: I18n.tr("Chữ lớn"), d: I18n.tr("Shell và ứng dụng GTK ×1,25; tắt thì trả cỡ cũ") },
+                                { k: "contrast", icon: "contrast", t: I18n.tr("Tương phản cao"), d: I18n.tr("Chữ 7:1, bỏ kính mờ") },
+                                { k: "motion", icon: "motion_photos_paused", t: I18n.tr("Giảm chuyển động"), d: I18n.tr("Hiệu ứng tức thì, dừng chuyển động trang trí") }]
+                        RowLayout {
+                            id: a11yRow
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing.normal
+                            MaterialIcon { icon: a11yRow.modelData.icon; font.pixelSize: 22; color: Theme.colors.m3primary }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 0
+                                StyledText { Layout.fillWidth: true; text: a11yRow.modelData.t; elide: Text.ElideRight }
+                                StyledText { Layout.fillWidth: true; text: a11yRow.modelData.d; size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
+                            }
+                            StyledSwitch {
+                                checked: A11y.on.indexOf(a11yRow.modelData.k) >= 0
+                                onToggled: a11yRow.modelData.k === "large" ? A11y.setLarge(checked) : a11yRow.modelData.k === "contrast" ? A11y.setContrast(checked) : A11y.setMotion(checked)
+                            }
+                        }
+                    }
+                    // 6.120: the Orca screen reader (Mod+Alt+S)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.normal
+                        opacity: A11y.orca.installed ? 1 : 0.6
+                        MaterialIcon { icon: "record_voice_over"; font.pixelSize: 22; color: Theme.colors.m3primary }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText { Layout.fillWidth: true; text: I18n.tr("Trình đọc màn hình (Orca)"); elide: Text.ElideRight }
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: A11y.orca.installed ? I18n.tr("Đọc to nội dung trên màn hình · Mod+Alt+S") : I18n.tr("Chưa cài — cài gói orca rồi mở lại menu này")
+                                size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
+                            }
+                        }
+                        StyledSwitch {
+                            enabled: A11y.orca.installed
+                            checked: A11y.orca.running
+                            onToggled: A11y.setOrca(checked)
+                        }
+                    }
+                }
 
                 // Wi-Fi hotspot: on / off, name + password (password shown only on demand), clients
                 ColumnLayout {
@@ -426,6 +650,7 @@ DrawerWindow {
                                     anchors.rightMargin: Theme.padding.small
                                     TextInput {
                                         id: hsField
+                                        Keys.onPressed: e => EmacsKeys.handle(hsField, e, [], hsField.isPw)   // 6.106
                                         readonly property bool isPw: parent.parent.parent.modelData.id === "pw"
                                         Layout.fillWidth: true
                                         clip: true
@@ -459,6 +684,11 @@ DrawerWindow {
                 NotificationHistory {
                     Layout.fillWidth: true
                     visible: win.page === "notifs"
+                }
+
+                PrintersPage {
+                    Layout.fillWidth: true
+                    visible: win.page === "printers"
                 }
 
                 // Recordings (the screen recorder's folder), newest first: open one, or the folder

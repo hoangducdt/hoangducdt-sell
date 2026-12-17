@@ -17,8 +17,19 @@ Item {
     property string edge: "bottom"             // the dock's screen edge
     readonly property bool vert: edge === "left" || edge === "right"
     property real pointer: -1                  // pointer along the dock, in the rest layout; -1 = none
-    readonly property var entry: Apps.lookup(modelData.appId)
+    property bool merged: false                // a dock menu is drawn merged with the dock: no name tooltip
+    // 6.86.1: "app", or one of the dock's own buttons: "launcher" | "trash" (lib/dock.js withButtons)
+    readonly property string kind: modelData.kind ?? "app"
+    readonly property bool isApp: kind === "app"
+    readonly property var entry: isApp ? Apps.lookup(modelData.appId) : null
     readonly property int count: modelData.windows.length
+    // the number on the icon: windows of an app (2+), items in the trash (1+)
+    readonly property int badgeCount: kind === "trash" ? (modelData.count ?? 0) : isApp && count > 1 ? count : 0
+    readonly property string label: kind === "launcher" ? I18n.tr("Ứng dụng")
+        : kind === "overflow" ? I18n.tr("%1 ứng dụng khác").arg(modelData.items?.length ?? 0)
+        : kind === "folder" ? (modelData.name ?? "")
+        : kind === "trash" ? (badgeCount > 0 ? I18n.tr("Thùng rác") + " · " + badgeCount : I18n.tr("Thùng rác trống"))
+        : (entry?.name ?? modelData.appId)
     property string screenName: ""          // the dock's screen (its own settings), "" = common
     property int size: Config.forScreen("dock", screenName, "iconSize", 30)
     property real magnify: Config.forScreen("dock", screenName, "magnify", 1.7)
@@ -76,6 +87,27 @@ Item {
         visible: root.modelData.focused
     }
 
+    // 6.3: a window of this app asks for attention (niri is_urgent): an error-tinted halo that
+    // breathes (still under reduced motion); a click goes to that window first (lib/dock.js pickWindow)
+    StyledRect {
+        id: urgentHalo
+        anchors.centerIn: icon
+        width: icon.width + 10
+        height: width
+        radius: Theme.rounding.normal
+        visible: root.modelData.urgent ?? false
+        color: Qt.alpha(Theme.colors.m3error, 0.28)
+        border.width: 2
+        border.color: Theme.colors.m3error
+        SequentialAnimation on opacity {
+            running: urgentHalo.visible && !Theme.calm
+            loops: Animation.Infinite
+            NumberAnimation { to: 0.35; duration: Theme.duration("large"); easing.type: Easing.InOutSine }
+            NumberAnimation { to: 1; duration: Theme.duration("large"); easing.type: Easing.InOutSine }
+            onStopped: urgentHalo.opacity = 1
+        }
+    }
+
     IconImage {
         id: icon
         // sits against the dock's edge side and grows away from it
@@ -87,13 +119,59 @@ Item {
         transformOrigin: ({ bottom: Item.Bottom, top: Item.Top, left: Item.Left, right: Item.Right })[root.edge] ?? Item.Bottom
         layer.enabled: true
         layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Qt.rgba(0, 0, 0, 0.45); shadowBlur: 0.6; shadowVerticalOffset: 2 }
-        source: Icons.path(root.entry?.icon ?? root.modelData.appId, "application-x-executable")
+        source: root.isApp ? Icons.path(root.entry?.icon ?? root.modelData.appId, "application-x-executable") : ""
         Behavior on scale { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(120 * Theme.animScale); easing.type: Easing.OutCubic } }
     }
 
-    // Window count badge (2+), rides on the icon's top-right corner
+    // 6.86.3: a folder — a rounded tile with its first four app icons, zoomed like an app icon
     StyledRect {
-        visible: root.count > 1 && Config.forScreen("dock", root.screenName, "badges", true)
+        visible: root.kind === "folder"
+        x: icon.x; y: icon.y
+        width: icon.width; height: icon.height
+        scale: icon.scale
+        transformOrigin: icon.transformOrigin
+        radius: Math.round(width * 0.28)
+        color: Qt.alpha(Theme.colors.m3surfaceContainerHighest, 0.9)
+        border.width: 1
+        border.color: Qt.alpha(Theme.colors.m3outline, 0.4)
+        Grid {
+            anchors.centerIn: parent
+            columns: 2
+            spacing: Math.max(1, Math.round(parent.width * 0.06))
+            Repeater {
+                model: root.kind === "folder" ? (root.modelData.items ?? []).slice(0, 4) : []
+                IconImage {
+                    required property var modelData
+                    implicitSize: Math.round(root.size * 0.38)
+                    source: Icons.path(Apps.lookup(modelData.appId)?.icon ?? modelData.appId, "application-x-executable")
+                }
+            }
+        }
+    }
+
+    // The launcher / trash / "…" button: a round tile with a symbol, zoomed like an app icon
+    StyledRect {
+        visible: !root.isApp && root.kind !== "folder"
+        x: icon.x; y: icon.y
+        width: icon.width; height: icon.height
+        scale: icon.scale
+        transformOrigin: icon.transformOrigin
+        radius: width / 2
+        color: Theme.colors.m3surfaceContainerHighest
+        border.width: 1
+        border.color: Qt.alpha(Theme.colors.m3outline, 0.4)
+        MaterialIcon {
+            anchors.centerIn: parent
+            icon: root.kind === "launcher" ? "apps" : root.kind === "overflow" ? "more_horiz" : "delete"   // (trash: filled when it holds something)
+            fill: root.kind === "trash" && root.badgeCount > 0 ? 1 : 0
+            font.pixelSize: Math.round(parent.width * 0.6)
+            color: Theme.colors.m3onSurface
+        }
+    }
+
+    // Window count badge (2+) / items in the trash, rides on the icon's top-right corner
+    StyledRect {
+        visible: root.badgeCount > 0 && (root.kind === "trash" || Config.forScreen("dock", root.screenName, "badges", true))
         readonly property real d: Math.max(12, Math.min(20, root.size * 0.42))
         width: Math.max(d, badge.implicitWidth + 6)
         height: d
@@ -106,7 +184,7 @@ Item {
         color: Theme.colors.m3primary
         border.width: 2
         border.color: Theme.colors.m3surface
-        StyledText { id: badge; anchors.centerIn: parent; text: root.count; font.pixelSize: parent.d * 0.62; font.weight: Font.Bold; color: Theme.colors.m3onPrimary }
+        StyledText { id: badge; anchors.centerIn: parent; text: root.badgeCount > 99 ? "99+" : root.badgeCount; font.pixelSize: parent.d * 0.62; font.weight: Font.Bold; color: Theme.colors.m3onPrimary }
     }
 
     // Running indicator: dot (running) / short bar (focused) — dock.indicators
@@ -124,6 +202,15 @@ Item {
         Behavior on height { Anim { kind: "fastSpatial" } }
     }
 
+    // The dock window is centred along its edge: the icon's centre as a screen coordinate along it
+    // (where the menu / popup opens).
+    function alongScreen(): real {
+        const p = root.mapToItem(null, root.width / 2, root.height / 2);
+        const w = QsWindow.window;
+        return root.vert ? ((w?.screen?.height ?? 0) - (w?.height ?? 0)) / 2 + p.y
+                         : ((w?.screen?.width ?? 0) - (w?.width ?? 0)) / 2 + p.x;
+    }
+
     MouseArea {
         id: mouse
         anchors.fill: parent
@@ -133,7 +220,7 @@ Item {
         preventStealing: root.dragging
         onPressed: m => { root.pressAt = root.along(m); }
         onPositionChanged: m => {
-            if (!pressed || !root.modelData.pinned || m.buttons !== Qt.LeftButton) return;
+            if (!pressed || !(root.isApp || root.kind === "folder") || !root.modelData.pinned || m.buttons !== Qt.LeftButton) return;
             const d = root.along(m) - root.pressAt;
             if (!root.dragging && Math.abs(d) > 8) root.dragging = true;
             if (root.dragging) {
@@ -153,13 +240,14 @@ Item {
         onCanceled: { root.dragDelta = 0; root.dragging = false; }
         onClicked: m => {
             if (root.dragging) return;
+            if (root.kind === "launcher") {
+                if (ShellState.openPanel === "launcher") ShellState.close(); else ShellState.openLauncher("");
+                return;
+            }
+            if (root.kind === "overflow" || root.kind === "folder") { ShellState.showDockPopup(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? ""); return; }
+            if (root.kind === "trash" && m.button !== Qt.RightButton) { Trash.open(); return; }
             if (m.button === Qt.RightButton) {
-                // The dock window is centred along its edge: convert to a screen coordinate along it.
-                const p = root.mapToItem(null, root.width / 2, root.height / 2);
-                const w = QsWindow.window;
-                const along = root.vert ? ((w?.screen?.height ?? 0) - (w?.height ?? 0)) / 2 + p.y
-                                        : ((w?.screen?.width ?? 0) - (w?.width ?? 0)) / 2 + p.x;
-                ShellState.showDockMenu(root.modelData, along, w?.screen?.name ?? "");
+                ShellState.showDockMenu(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? "");
             } else if (m.button === Qt.MiddleButton || root.count === 0) {
                 root.launch();
             } else {
@@ -169,9 +257,30 @@ Item {
         }
     }
 
+    // 6.136.1: hovering an open app a moment shows its windows (modules/dock/DockWindows.qml); quicker
+    // when a preview is already up (moving along the dock)
+    Timer {
+        id: previewDelay
+        interval: ShellState.winPreview ? 120 : 450
+        onTriggered: {
+            if (!mouse.containsMouse || !root.isApp || root.count === 0 || root.dragging || mouse.pressed || ShellState.openPanel !== "") return;
+            if (!Config.get("dock.windowPreviews", true)) return;
+            ShellState.hoverDockApp(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? "");
+        }
+    }
+    Connections {
+        target: mouse
+        function onContainsMouseChanged(): void {
+            if (mouse.containsMouse) { previewDelay.restart(); return; }
+            previewDelay.stop();
+            if (ShellState.winPreview?.item?.appId === root.modelData.appId) ShellState.winPreviewIcon = false;
+        }
+        function onPressedChanged(): void { if (mouse.pressed) { previewDelay.stop(); ShellState.winPreview = null; } }
+    }
+
     // App name beside the (magnified) icon, on the screen's side
     StyledRect {
-        visible: mouse.containsMouse
+        visible: mouse.containsMouse && !root.merged
         readonly property real reach: root.size * icon.scale + 9 + 6   // from the edge side
         x: !root.vert ? (parent.width - width) / 2 : root.edge === "left" ? reach : parent.width - reach - width
         y: root.vert ? (parent.height - height) / 2 : root.edge === "top" ? reach : parent.height - reach - height
@@ -180,6 +289,6 @@ Item {
         radius: Theme.rounding.small
         color: Theme.colors.m3inverseSurface
         z: 10
-        StyledText { id: tip; anchors.centerIn: parent; text: root.entry?.name ?? root.modelData.appId; size: "small"; color: Theme.colors.m3inverseOnSurface }
+        StyledText { id: tip; anchors.centerIn: parent; text: root.label; size: "small"; color: Theme.colors.m3inverseOnSurface }
     }
 }

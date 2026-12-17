@@ -6,6 +6,8 @@ import qs.config
 import "../lib/wallpaper.js" as W
 import "../lib/period.js" as P
 import "../lib/proc.js" as Proc
+import "../lib/wallrules.js" as R
+import "../lib/automode.js" as A
 
 // Wallpaper library + current selection. State persists in ~/.local/state/hoangducdt/wallpaper.json.
 Singleton {
@@ -59,7 +61,10 @@ Singleton {
         return favorites.indexOf(path) >= 0;
     }
     function next(): void {
-        const r = W.nextRotation(files, shown, Math.random);
+        // 6.99: while a rule holds, rotate inside its playlist
+        const rule = rules[ruleIdx];
+        const list = rule ? R.pool(rule.walls, files) : files;
+        const r = W.nextRotation(list.length ? list : files, shown, Math.random);
         if (!r.pick) return;
         shown = r.shown;
         set(r.pick);
@@ -84,7 +89,7 @@ Singleton {
     }
     function save(): void {
         if (!stateLoaded) return; // never overwrite favourites/history we haven't read yet
-        stateFile.setText(JSON.stringify({ current, perScreen, favorites, history, shown }, null, 1));
+        stateFile.setText(JSON.stringify({ current, perScreen, favorites, history, shown, ruleKey, beforeRule }, null, 1));
     }
 
     onDirsKeyChanged: refresh()
@@ -133,6 +138,8 @@ Singleton {
                 root.favorites = Array.isArray(d.favorites) ? d.favorites : [];
                 root.history = Array.isArray(d.history) ? d.history : [];
                 root.shown = Array.isArray(d.shown) ? d.shown : [];
+                root.ruleKey = typeof d.ruleKey === "string" ? d.ruleKey : "";
+                root.beforeRule = typeof d.beforeRule === "string" ? d.beforeRule : "";
                 root.stateLoaded = true;
             } catch (e) {
                 // Leave stateLoaded false: don't overwrite a file we couldn't parse.
@@ -141,6 +148,48 @@ Singleton {
         }
         onLoadFailed: root.stateLoaded = true
     }
+
+    // ── 6.99: rules (lib/wallrules.js) — the first that holds picks from its playlist; none → back to
+    // the wallpaper that was there before. Checked each minute and when the weather / power / screens change.
+    readonly property var rules: R.normalize(Config.get("wallpaper.rules", []))
+    readonly property bool usesWeather: rules.some(r => !r.off && r.conds.some(c => c.kind === "weather"))
+    readonly property string weatherNow: R.weatherKind(Weather.forecast?.icon ?? "")
+    readonly property var outputs: Quickshell.screens.map(s => (s.name + " " + (Config.screenIds[s.name] ?? "")).trim())   // name + make model serial
+    property int ruleIdx: -1
+    property string ruleKey: ""          // JSON of the rule that picked the current wallpaper ("" = none)
+    property string beforeRule: ""       // the wallpaper to come back to when no rule holds
+    function ruleCtx(): var {
+        const c = Config.get("weather.coords", null);
+        const now = new Date();
+        return {
+            now, weather: weatherNow, onBattery: Battery.onBattery, battery: Battery.present ? Battery.level : 1, outputs,
+            sun: c && typeof c.lat === "number" && typeof c.lon === "number" ? A.sunTimes(now, c.lat, c.lon) : null
+        };
+    }
+    function checkRules(): void {
+        if (!stateLoaded || !files.length) return;
+        const i = R.active(rules, ruleCtx());
+        ruleIdx = i;
+        const key = i >= 0 ? JSON.stringify(rules[i]) : "";
+        if (key === ruleKey) return;
+        if (i < 0) {
+            const back = beforeRule;
+            ruleKey = "";
+            beforeRule = "";
+            save();
+            if (back) trySet(back);   // (still there: it may be outside the library — a download, a file picked by hand)
+            return;
+        }
+        if (!ruleKey) beforeRule = current;
+        ruleKey = key;
+        const r = W.nextRotation(R.pool(rules[i].walls, files), shown, Math.random);
+        if (r.pick) { shown = r.shown; set(r.pick); } else save();
+    }
+    onUsesWeatherChanged: usesWeather ? Weather.acquire() : Weather.release()
+    readonly property string ruleInputs: JSON.stringify([rules, weatherNow, Battery.onBattery, Math.floor(Battery.level * 100), outputs, stateLoaded, files.length])
+    onRuleInputsChanged: ruleKick.restart()
+    Timer { id: ruleKick; interval: 1500; onTriggered: root.checkRules() }
+    Timer { running: root.rules.length > 0 && root.stateLoaded; interval: 60000; repeat: true; onTriggered: root.checkRules() }
 
     // Auto rotation
     Timer {

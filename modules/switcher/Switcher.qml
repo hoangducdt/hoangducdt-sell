@@ -5,10 +5,14 @@ import Quickshell.Widgets
 import qs.theme
 import qs.services
 import qs.components
+import qs.config
 import "../../lib/niri.js" as N
+import "../../lib/switcher.js" as Sw
 
 // Alt+Tab window switcher (most-recently-used order). niri binds Alt+Tab / Alt+Shift+Tab to
 // `switcher next|prev`; releasing Alt focuses the selected window, Esc cancels.
+// 6.94 (switcher.style, lib/switcher.js): carousel (a row of cards), grid (rows; Up / Down move a
+// row), compact (a list) — every window on every workspace.
 DrawerWindow {
     id: win
 
@@ -31,8 +35,15 @@ DrawerWindow {
             ShellState.toggle("switcher", "");
             return;
         }
-        if (list.length) index = (index + d + list.length) % list.length;
+        if (list.length) index = Sw.move(index, d > 0 ? "next" : "prev", list.length, cols, style);
     }
+    function moveBy(dir: string): void {
+        autoCommit.restart();
+        if (list.length) index = Sw.move(index, dir, list.length, cols, style);
+    }
+    readonly property string style: Sw.style(Config.get("switcher.style", "carousel"))
+    readonly property int cellW: 160
+    readonly property int cols: style === "grid" ? Sw.cols(list.length, width - 160, cellW) : list.length
     function commit(): void {
         const w = list[index];
         ShellState.close();
@@ -58,6 +69,8 @@ DrawerWindow {
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { win.commit(); e.accepted = true; }
             else if (e.key === Qt.Key_Right || e.key === Qt.Key_Tab) { win.step(1); e.accepted = true; }
             else if (e.key === Qt.Key_Left || e.key === Qt.Key_Backtab) { win.step(-1); e.accepted = true; }
+            else if (e.key === Qt.Key_Down) { win.moveBy("down"); e.accepted = true; }
+            else if (e.key === Qt.Key_Up) { win.moveBy("up"); e.accepted = true; }
         }
     }
     MouseArea { anchors.fill: parent; onClicked: ShellState.close() }
@@ -67,39 +80,59 @@ DrawerWindow {
         edges: ["top"]
         open: win.open
         padding: Theme.padding.large
-        panelWidth: Math.min(width - 120, row.implicitWidth + Theme.padding.large * 2)
-        panelHeight: 170
+        readonly property int rows: Math.ceil(Math.max(1, win.list.length) / Math.max(1, win.cols))
+        panelWidth: win.style === "compact" ? Math.min(width - 120, 560)
+            : win.style === "grid" ? win.cols * win.cellW + Theme.padding.large * 2
+            : Math.min(width - 120, win.list.length * win.cellW - Theme.spacing.normal + Theme.padding.large * 2)
+        panelHeight: win.style === "compact" ? Math.min(10, Math.max(1, win.list.length)) * 48 - 4 + Theme.padding.large * 2
+            : win.style === "grid" ? Math.min(4, rows) * 160 + Theme.padding.large * 2
+            : 170
 
+        // carousel: one row of cards
         ListView {
-            id: row
+            visible: win.style === "carousel"
             anchors.fill: parent
             orientation: ListView.Horizontal
             spacing: Theme.spacing.normal
-            implicitWidth: Math.max(1, contentWidth)
-            model: win.list
+            model: win.style === "carousel" ? win.list : []
             currentIndex: win.index
             highlightMoveDuration: 120
             clip: true
-            delegate: StyledRect {
-                id: cell
-                required property var modelData
-                required property int index
-                readonly property bool sel: index === win.index
-                width: 150
-                height: row.height
-                radius: Theme.rounding.large
-                color: sel ? Qt.alpha(Theme.colors.m3primary, 0.2) : Theme.colors.m3surfaceContainerHigh
-                border.width: sel ? 2 : 0
-                border.color: Theme.colors.m3primary
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: Theme.padding.normal
-                    spacing: 6
-                    IconImage { Layout.alignment: Qt.AlignHCenter; implicitSize: 56; source: win.iconFor(cell.modelData) }
-                    StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: cell.modelData.title ?? ""; size: "small"; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap }
-                    StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: cell.modelData.app_id ?? ""; size: "small"; color: Theme.colors.m3outline; elide: Text.ElideRight }
-                }
-                MouseArea { anchors.fill: parent; onClicked: { win.index = cell.index; win.commit(); } }
+            delegate: SwitcherCard {
+                width: 150; height: ListView.view.height
+                sel: index === win.index; iconSource: win.iconFor(modelData)
+                onChosen: i => { win.index = i; win.commit(); }
+            }
+        }
+        // grid: rows of cards (Up / Down a row)
+        GridView {
+            visible: win.style === "grid"
+            anchors.fill: parent
+            cellWidth: win.cellW; cellHeight: 160
+            model: win.style === "grid" ? win.list : []
+            currentIndex: win.index
+            highlightMoveDuration: 120
+            clip: true
+            delegate: SwitcherCard {
+                width: 150; height: 150
+                sel: index === win.index; iconSource: win.iconFor(modelData)
+                onChosen: i => { win.index = i; win.commit(); }
+            }
+        }
+        // compact: a list of rows
+        ListView {
+            visible: win.style === "compact"
+            anchors.fill: parent
+            spacing: 4
+            model: win.style === "compact" ? win.list : []
+            currentIndex: win.index
+            highlightMoveDuration: 120
+            clip: true
+            delegate: SwitcherCard {
+                width: ListView.view.width; height: 44
+                compact: true
+                sel: index === win.index; iconSource: win.iconFor(modelData)
+                onChosen: i => { win.index = i; win.commit(); }
             }
         }
     }

@@ -10,12 +10,12 @@ BarChip {
     visible: shown
     icon: Audio.icon()
     fallback: Audio.muted ? "󰝟" : "󰕾"
-    text: Audio.muted ? "Mute" : Math.round(Audio.volume * 100) + "%"
+    text: Audio.label   // percent or dB (6.45)
     active: !Audio.muted
     onClicked: m => m.button === Qt.RightButton ? Audio.toggleMute() : ShellState.openNetwork("audio")
 
     WheelStepper {
-        onStep: d => d > 0 ? Audio.up() : Audio.down()
+        onStep: d => Audio.wheel(d > 0 ? 1 : -1)   // (reversed when audio.invertScroll)
     }
     HoverOpen { isOpen: ShellState.openPanel === "network" && ShellState.networkMode === "audio"; onOpen: ShellState.openNetwork("audio") }
 }

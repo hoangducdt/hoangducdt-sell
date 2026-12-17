@@ -14,7 +14,7 @@ ColumnLayout {
     spacing: Theme.spacing.small
 
     readonly property var names: ({ fps: I18n.tr("FPS"), frametime: I18n.tr("Đồ thị frametime"), gpu: "GPU", cpu: "CPU",
-                                    ram: "RAM", vram: "VRAM", game: I18n.tr("Tên game") })
+                                    ram: "RAM", vram: "VRAM", net: I18n.tr("Mạng (ping)"), game: I18n.tr("Tên game") })
     function moved(i: int, d: int): void {
         const l = blocks.slice(), j = i + d;
         if (j < 0 || j >= l.length) return;

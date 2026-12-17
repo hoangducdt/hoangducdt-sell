@@ -12,12 +12,16 @@ import qs.services
 import "modules/ai"
 import "modules/background"
 import "modules/bar"
+import "modules/undo"
 import "modules/lock"
 import "modules/dashboard"
 import "modules/desktop"
 import "modules/dock"
 import "modules/widgets"
 import "modules/colorpick"
+import "modules/ocrtranslate"
+import "modules/annotate"
+import "modules/osk"
 import "modules/notifications"
 import "modules/outside"
 import "modules/launcher"
@@ -26,6 +30,7 @@ import "modules/osd"
 import "modules/gamehud"
 import "modules/polkit"
 import "modules/bluetooth"
+import "modules/breaks"
 import "modules/cheatsheet"
 import "modules/tray"
 import "modules/corners"
@@ -39,25 +44,34 @@ import "modules/wallpaper"
 import "lib/styles.js" as Styles
 import "lib/ipcset.js" as IpcSet
 import "lib/defaults.js" as Defaults
+import "lib/crosshair.js" as CH
 import "lib/features.js" as Features
+import "lib/custommods.js" as CM
 
 ShellRoot {
     Component.onCompleted: {
         ThemeExport.init();
         Clipboard.refresh();
         // Instantiate background services.
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn];
     }
 
     Background {}
     WidgetHost {}
     WidgetEditor {}
     ColorPickOverlay {}
+    LazyLoader { active: OcrTranslate.image !== ""; OcrTranslateOverlay {} }   // 6.113.2
+    LazyLoader { active: Screenshot.annotateFile !== ""; Annotate {} }   // 6.134
     Bar {}
     Dock {}
     Toasts {}
+    UndoBar {}    // 6.76
     Osd {}
+    LazyLoader { active: Osk.open; OskPanel {} }   // 6.54: on-screen keyboard (created while shown)
     HudWindow {}
+    LazyLoader { active: GameHud.deskOpen; GameDesk {} }   // 6.115
+    LazyLoader { active: Config.get("crosshair.enabled", false) === true; Crosshair {} }   // 6.135
+    LazyLoader { active: Notes.popped; NotesWindow {} }   // 6.118.2
     WallpaperPicker {}
     Launcher {}
     // big optional parts (lib/features.js): created only while turned on (Settings → Chung → Tính năng)
@@ -67,7 +81,12 @@ ShellRoot {
     EdgeHints {}
     Switcher { id: switcher }
     DockMenu {}
+    DockPopup {}
+    LazyLoader { active: Config.get("dock.windowPreviews", true) === true; DockWindows {} }   // 6.136.1
+    LazyLoader { active: Config.get("bar.taskbar.previews", true) === true; BarWindows {} }   // 6.136.2
     CastMenu {}
+    WsRename {}   // 6.58
+    BarMenu {}    // 6.62
     DesktopMenu {}
     LazyLoader { active: Features.on(Config.get("features", {}), "quickactions"); QuickActions {} }
     LazyLoader { active: Features.on(Config.get("features", {}), "ai"); AiPanel {} }
@@ -77,10 +96,45 @@ ShellRoot {
     LazyLoader { active: Features.on(Config.get("features", {}), "cheatsheet"); Cheatsheet {} }
     PolkitDialog {}
     PairDialog {}
+    BreakOverlay {}
+    LimitOverlay {}
     SettingsWindow {}
     OutsideClick {}
     Lock { id: lockScreen }
 
+    // 6.76: undo the newest deletion (widget, preset, clipboard entry, autostart line, to-do)
+    // 6.77: text, a link or a file path to the first phone online (KDE Connect); "" = sent
+    IpcHandler {
+        target: "phone"
+        function send(payload: string): string { return KdeConnect.send("", payload) || "ok"; }
+        function sendClipboard(): void { KdeConnect.sendClipboard(""); }
+        // 6.100: find my phone — ring / ping a phone by id, "" = the first online
+        function ring(id: string): string { return KdeConnect.find(id, "ring") || "ok"; }
+        function ping(id: string): string { return KdeConnect.find(id, "ping") || "ok"; }
+    }
+    // 6.87.1: run a custom bar module again now — by id (custom-1), "all", or the signal number set on
+    // it (what `pkill -RTMIN+N` does elsewhere); returns how many modules that is
+    IpcHandler {
+        target: "custom"
+        function refresh(id: string): string {
+            ShellState.customRefresh(id, 0);
+            return String(CM.normalize(Config.get("customModules", [])).filter(m => CM.matches(m, id, 0)).length);
+        }
+        function refreshSignal(n: int): string {
+            ShellState.customRefresh("", n);
+            return String(CM.normalize(Config.get("customModules", [])).filter(m => CM.matches(m, "", n)).length);
+        }
+    }
+    // 6.131.1: a file to a LocalSend device by address (port 53317, https); "" = started
+    IpcHandler {
+        target: "localsend"
+        function send(ip: string, path: string): string { return LocalSend.send({ ip, alias: ip, port: 53317, protocol: "https" }, [path]) || "ok"; }
+        function sendHttp(ip: string, path: string): string { return LocalSend.send({ ip, alias: ip, port: 53317, protocol: "http" }, [path]) || "ok"; }
+    }
+    IpcHandler {
+        target: "undo"
+        function apply(): string { return Undo.undo() ? "ok" : "nothing"; }
+    }
     IpcHandler {
         target: "audio"
         function up(): void { Audio.up(); }
@@ -92,12 +146,50 @@ ShellRoot {
         function set(percent: int): void { Audio.setVolume(percent / 100); }
     }
 
+    // 6.122: the focused window's working directory; a terminal there (Mod+Alt+Return)
+    IpcHandler {
+        target: "window"
+        function cwd(): string { const d = WindowCwd.dir || WindowCwd.home; WindowCwd.refresh(); return d; }
+        function terminal(): void { WindowCwd.terminal(); }
+    }
+
+    // 6.120: the Orca screen reader on / off (Mod+Alt+S in niri/sell.kdl)
+    IpcHandler {
+        target: "a11y"
+        function orca(): void { A11y.toggleOrca(); }
+    }
+
+    // 6.118.2: the notes window (again while open: focus it)
+    IpcHandler {
+        target: "notes"
+        function popout(): void { Notes.popout(); }
+    }
+
+    // 6.139: AI usage limits as the chips show them
+    IpcHandler {
+        target: "aiusage"
+        function state(): string { return AiUsage.state(); }
+        function refresh(): void { AiUsage.acquire(); AiUsage.refresh(); AiUsage.release(); }
+    }
+    // 6.135: the crosshair overlay — on / off, a "0;P;…" code (a broken code is refused)
+    IpcHandler {
+        target: "crosshair"
+        function toggle(): void { Config.set("crosshair.enabled", Config.get("crosshair.enabled", false) !== true); }
+        function on(): void { Config.set("crosshair.enabled", true); }
+        function off(): void { Config.set("crosshair.enabled", false); }
+        function code(c: string): string {
+            if (!CH.parse(c)) return "bad code";
+            Config.set("crosshair.code", c.trim());
+            return "ok";
+        }
+    }
     IpcHandler {
         target: "gamehud"
         function toggle(): void { GameHud.toggle(); }
         function on(): void { GameHud.on(); }
         function off(): void { GameHud.off(); }
         function reset(): void { GameHud.reset(); }
+        function desk(): void { GameHud.deskOpen = !GameHud.deskOpen; }   // 6.115: the game desk
         // what the HUD would show, as JSON (checks; docs/5.72-game-hud.md)
         // (stat from the frames also while the HUD is hidden: measuring what the HUD itself costs)
         function info(): string { const st = GameHud.measure(); return JSON.stringify({ visible: GameHud.visible, layer: GameHud.layerState, source: GameHud.source, stat: st ? Object.assign({}, st, { ft: st.ft.length }) : null, hw: GameHud.hw }); }
@@ -124,26 +216,68 @@ ShellRoot {
         // debug: per screen the file, what mpvpaper plays, whether it runs, whether the still frame covers it
         function status(): string { return JSON.stringify({ playback: Wallpaper.playback, scaled: { choice: ScaledVideos.choice, working: ScaledVideos.working, queue: ScaledVideos.queue.length, failed: Object.keys(ScaledVideos.done).filter(k => ScaledVideos.done[k] === false) } }); }
         function toggle(): void { ShellState.toggle("wallpaper", ""); }
+        // 6.71: wallpapers on the web — onlineLoad bing|wallhaven|wikimedia "<query>", onlineMore, onlineList (JSON),
+        // onlineGet <index> (download; apply "1": make it the wallpaper)
+        function onlineLoad(source: string, query: string): void { OnlineWalls.load(source, query); }
+        function onlineMore(): void { OnlineWalls.more(); }
+        function onlineList(): string { return JSON.stringify({ source: OnlineWalls.source, busy: OnlineWalls.busy, error: OnlineWalls.error, next: OnlineWalls.next, dir: OnlineWalls.dir, states: OnlineWalls.states, items: OnlineWalls.items }); }
+        function onlineGet(index: int, apply: string): void { const it = OnlineWalls.items[index]; if (it) OnlineWalls.download(it, apply === "1"); }
     }
 
     IpcHandler {
         target: "launcher"
         function toggle(): void { ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher(""); }
         function open(prefix: string): void { ShellState.openLauncher(prefix); }
+        // 6.12 dmenu mode: scripts/dmenu.sh calls this (folder: its list + FIFO)
+        function dmenu(folder: string, prompt: string): void { Dmenu.start(folder, prompt); }
     }
 
+    // 6.38: sticky windows (services/Sticky.qml) — bind a niri key to `qs ipc call sticky toggle`
+    IpcHandler {
+        target: "sticky"
+        function toggle(): void { Sticky.toggleFocused(); }
+        // the sticky windows now, as JSON [{ id, app_id, title }]
+        function list(): string { return JSON.stringify((Niri.windows ?? []).filter(w => Sticky.has(w)).map(w => ({ id: w.id, app_id: w.app_id, title: w.title }))); }
+    }
+
+    // 6.21.1: the full-screen break now (to try it), or ended
+    IpcHandler {
+        target: "breaks"
+        function now(): void { Breaks.start(["eyes"]); }
+        function skip(): void { Breaks.finish(); }
+    }
+
+    // 6.65: snippets — copy one by key (for a niri key: spawn "qs" "-c" "hoangducdt" "ipc" "call" "snippets" "copy" "addr")
+    IpcHandler {
+        target: "snippets"
+        function copy(key: string): bool { return Snippets.copyKey(key); }
+        function toggle(): void { ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher("&"); }
+    }
     IpcHandler {
         target: "clipboard"
         function toggle(): void { ShellState.openPanel === "launcher" ? ShellState.close() : ShellState.openLauncher(";"); }
+        // 6.4 private mode
+        function pause(): void { Clipboard.setPaused(true); }
+        function resume(): void { Clipboard.setPaused(false); }
+        function togglePause(): void { Clipboard.setPaused(!Clipboard.paused); }
     }
 
+    // 6.50: XF86TouchpadToggle → touchpad off / on (sell-input.kdl, niri reloads it; the OSD shows it)
+    IpcHandler {
+        target: "osk"
+        function toggle(): void { Osk.toggle(); }
+    }
+    IpcHandler {
+        target: "touchpad"
+        function toggle(): void { NiriConf.set("input.touchpad.off", (NiriConf.inputCfg?.touchpad?.off ?? false) !== true); }
+    }
     IpcHandler {
         target: "brightness"
         // Applies to every external monitor (DDC/CI).
         // The focused screen (a laptop panel's backlight or a DDC monitor); every screen when the
         // focused one can't be set; brightnessctl as the last resort when nothing was found.
-        function up(): void { Brightness.stepKey(5); }
-        function down(): void { Brightness.stepKey(-5); }
+        function up(): void { Brightness.stepKey(Brightness.prefs.step); }
+        function down(): void { Brightness.stepKey(-Brightness.prefs.step); }
         function set(percent: int): void { Brightness.setAll(percent); }
     }
 
@@ -155,11 +289,25 @@ ShellRoot {
         function color(): void { Screenshot.pickColor(); }
         function qr(): void { Screenshot.scan("qr"); }
         function ocr(): void { Screenshot.scan("ocr"); }
+        function translate(): void { OcrTranslate.start(); }   // 6.113: translate the text on the screen
+        function annotate(path: string): void { Screenshot.annotate(path); }   // 6.134: a picture in the annotation window
+        function edit(): void { Screenshot.editLatest(); }   // 6.134.2: the newest screenshot in the editor picked in Settings (screenshot.editor)
     }
 
     IpcHandler {
+        target: "winsession"
+        function save(): void { WinSession.save(); }
+        function restore(): void { WinSession.restore(); }
+    }
+    IpcHandler {
+        target: "scratchterm"
+        function toggle(): void { ScratchTerm.toggle(); }
+    }
+    IpcHandler {
         target: "session"
         function toggle(): void { ShellState.toggle("session", ""); }
+        // 6.124.1: lock, then the display manager's greeter (read now if the power menu never opened)
+        function switchUser(): string { return Session.switchUser(); }
     }
 
     IpcHandler {
@@ -207,16 +355,22 @@ ShellRoot {
 
     IpcHandler {
         target: "idle"
-        function toggleCaffeine(): void { Idle.caffeine = !Idle.caffeine; }
+        function toggleCaffeine(): void { Idle.setCaffeine(!Idle.caffeine, 0); }
+        // 6.2: keep the screen on for N minutes (0 = until turned off)
+        function caffeineFor(minutes: string): string { const m = parseInt(minutes); if (!(m >= 0)) return "bad minutes"; Idle.setCaffeine(true, m); return "ok"; }
     }
 
     IpcHandler {
         target: "notifs"
         function toggleDnd(): void { Notifs.toggleDnd(); }
+        // 6.7: DND for N minutes, or "morning"
+        function dndFor(choice: string): string { if (choice === "morning") { Notifs.setDndFor("morning"); return "ok"; } const m = parseInt(choice); if (!(m > 0)) return "bad: minutes or morning"; Notifs.setDndFor(m); return "ok"; }
         function clear(): void { Notifs.clear(); }
         // the newest popup from the keyboard (5.82): its default action, close it, copy its one-time code
         function activateLatest(): void { Notifs.activateLatest(); }
         function dismissLatest(): void { Notifs.dismissLatest(); }
+        // 6.67: its Nth action button (1-based, the number shown on the popup's buttons)
+        function action(n: string): string { return Notifs.actionLatest(n) ? "ok" : "none"; }
         function copyCode(): void { Notifs.copyLatestCode(); }
     }
 
@@ -274,7 +428,8 @@ ShellRoot {
         function toggle(): void { Equalizer.setEnabled(!Equalizer.enabled); }
         function enable(on: bool): void { Equalizer.setEnabled(on); }
         function preset(name: string): void { Equalizer.applyPreset(name); }
-        function status(): string { return JSON.stringify({ enabled: Equalizer.enabled, preset: Equalizer.preset, target: Equalizer.target, gains: Equalizer.gains }); }
+        function mono(on: bool): void { Equalizer.setMono(on); }   // 6.79: L + R mixed into both
+        function status(): string { return JSON.stringify({ enabled: Equalizer.enabled, mono: Equalizer.mono, preset: Equalizer.preset, target: Equalizer.target, gains: Equalizer.gains }); }
     }
 
     IpcHandler {
@@ -323,6 +478,11 @@ ShellRoot {
             return "ok";
         }
         function get(path: string): string { return JSON.stringify(Config.get(path, null)); }
+        // 6.91: a version of config.json now (state dir, config-backups/); the versions, newest first;
+        // restore one by its name (the current config is kept as a version first)
+        function backup(): string { return ConfigBackup.backup() ? "ok" : "busy"; }
+        function backups(): string { return ConfigBackup.list.map(b => b.file).join("\n"); }
+        function restore(name: string): string { return ConfigBackup.restore(name) || "ok"; }
     }
 
     IpcHandler {

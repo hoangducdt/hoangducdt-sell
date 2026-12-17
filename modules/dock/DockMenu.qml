@@ -17,11 +17,25 @@ PanelWindow {
 
     readonly property bool open: ShellState.openPanel === "dockmenu" && !!ShellState.dockItem
     readonly property var item: ShellState.dockItem
-    readonly property var entry: item ? Apps.lookup(item.appId) : null
+    readonly property bool isTrash: item?.kind === "trash"   // 6.86.1: the dock's trash button
+    readonly property var entry: item && !isTrash ? Apps.lookup(item.appId) : null
+    // "Dọn sạch" asks twice (nothing comes back from an emptied trash); re-armed each time it opens
+    property bool emptyArmed: false
+    onOpenChanged: emptyArmed = false
     // the dock's screen: its own pinned list if it has one, else the common one
     readonly property string pinScreen: Config.screenHas("dock", ShellState.panelScreen, "pinned") ? ShellState.panelScreen : ""
     readonly property var pinnedList: Config.forScreen("dock", pinScreen, "pinned", [])
     readonly property bool pinned: item ? pinnedList.indexOf(item.appId) >= 0 : false
+    // 6.86.3: dock folders (the screen's own set if it has one, like the pinned list) and the one this
+    // app is in ("" = none)
+    readonly property string folderScreen: Config.screenHas("dock", ShellState.panelScreen, "folders") ? ShellState.panelScreen : ""
+    readonly property var folders: Config.forScreen("dock", folderScreen, "folders", {})
+    readonly property var folderNames: Object.keys(folders)
+    readonly property string inFolder: item && !isTrash ? D.folderOf(folders, item.appId) : ""
+    function applyFolders(r: var): void {
+        Config.setForScreen("dock", pinScreen, "pinned", r.pinned);
+        Config.setForScreen("dock", folderScreen, "folders", r.folders);
+    }
 
     function close(): void { ShellState.close(); }
     function act(fn: var): void { fn(); close(); }
@@ -30,26 +44,27 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === ShellState.panelScreen) ?? Quickshell.screens[0]
     color: "transparent"
     WlrLayershell.namespace: "sell-dockmenu"
-    WlrLayershell.layer: WlrLayer.Overlay
+    // under the dock (Overlay): it draws the dock's shape with its own, the dock's icons on top (DockMerge)
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     // Frosted drawer when the theme is translucent (niri blurs behind the panel).
-    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
-    Region {
-        id: cardBlur
-        // the panel plus the bar strips merged into it, blurred as one surface
-        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
-    }
+    BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? (merge.active ? merge.blur : card.blurShape) : null
     anchors { top: true; bottom: true; left: true; right: true }
 
     MouseArea { anchors.fill: parent; onClicked: win.close() }
     Shortcut { sequence: "Escape"; enabled: win.open; onActivated: win.close() }
 
+    DockMerge { id: merge; panelCard: card }
+
     EdgePanel {
         id: card
+        drawShape: !merge.active
         edges: [Theme.dockEdgeFor(ShellState.panelScreen)]   // that screen's own dock edge
         align: "at"
-        at: ShellState.dockX
+        at: ShellState.dockX   // centred on the clicked icon (the merged outline may reach past the dock)
+        // out of the dock's outer edge, joined to it (not from the screen edge over the dock)
+        lift: Math.max(0, (ShellState.dockSpans[ShellState.panelScreen]?.reach ?? 0) - (insets[from] ?? 0))
         open: win.open
         padding: Theme.padding.normal
         panelWidth: 300
@@ -65,8 +80,23 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.margins: Theme.padding.small
                 spacing: Theme.spacing.normal
-                IconImage { implicitSize: 28; source: Icons.path(win.entry?.icon ?? win.item?.appId ?? "", "application-x-executable") }
-                StyledText { Layout.fillWidth: true; text: win.entry?.name ?? win.item?.appId ?? ""; font.weight: Font.Bold; elide: Text.ElideRight }
+                IconImage { visible: !win.isTrash; implicitSize: 28; source: win.isTrash ? "" : Icons.path(win.entry?.icon ?? win.item?.appId ?? "", "application-x-executable") }
+                MaterialIcon { visible: win.isTrash; icon: "delete"; Layout.preferredWidth: 28 }
+                StyledText {
+                    Layout.fillWidth: true; font.weight: Font.Bold; elide: Text.ElideRight
+                    text: win.isTrash ? I18n.tr("Thùng rác") + (Trash.count > 0 ? " · " + Trash.count : "") : win.entry?.name ?? win.item?.appId ?? ""
+                }
+            }
+            MenuRow {
+                visible: win.isTrash
+                icon: "folder_open"; label: I18n.tr("Mở thùng rác")
+                onActivated: win.act(() => Trash.open())
+            }
+            MenuRow {
+                visible: win.isTrash && Trash.count > 0
+                icon: "delete_forever"; danger: true
+                label: win.emptyArmed ? I18n.tr("Bấm lần nữa để xoá vĩnh viễn") : I18n.tr("Dọn sạch thùng rác")
+                onActivated: { if (win.emptyArmed) win.act(() => Trash.empty()); else win.emptyArmed = true; }
             }
             Repeater {
                 model: win.item?.windows ?? []
@@ -94,6 +124,25 @@ PanelWindow {
                 }
             }
             MenuRow {
+                visible: !!win.inFolder
+                icon: "drive_file_move"; label: I18n.tr("Bỏ khỏi thư mục %1").arg(win.inFolder)
+                onActivated: win.act(() => win.applyFolders(D.removeFromFolder(win.pinnedList, win.folders, win.item.appId)))
+            }
+            Repeater {
+                model: win.item && !win.isTrash ? win.folderNames.filter(n => n !== win.inFolder) : []
+                MenuRow {
+                    required property string modelData
+                    icon: "folder"; label: I18n.tr("Đưa vào thư mục %1").arg(modelData)
+                    onActivated: win.act(() => win.applyFolders(D.addToFolder(win.pinnedList, win.folders, win.item.appId, modelData)))
+                }
+            }
+            MenuRow {
+                visible: !win.isTrash && !win.inFolder
+                icon: "create_new_folder"; label: I18n.tr("Thư mục mới trên dock")
+                onActivated: win.act(() => win.applyFolders(D.addToFolder(win.pinnedList, win.folders, win.item.appId, D.newFolderName(win.folders, I18n.tr("Thư mục")))))
+            }
+            MenuRow {
+                visible: !win.isTrash && !win.inFolder
                 icon: win.pinned ? "keep_off" : "keep"; label: win.pinned ? I18n.tr("Bỏ ghim khỏi dock") : I18n.tr("Ghim vào dock")
                 onActivated: win.act(() => Config.setForScreen("dock", win.pinScreen, "pinned", D.togglePin(win.pinnedList, win.item.appId)))
             }

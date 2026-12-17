@@ -44,7 +44,41 @@ Singleton {
     // network rate of every up interface (bytes/s), for the "net" resource
     readonly property var net: root.rate("auto")
     // the readings lib/sysinfo.js resourceRead takes
-    readonly property var readings: ({ cpu: root.cpu, cpuTemp: root.cpuTemp, mem: root.mem, gpu: root.gpu, disks: root.disks, net: root.net })
+    readonly property var readings: ({ cpu: root.cpu, cpuTemp: root.cpuTemp, mem: root.mem, gpu: root.gpu, disks: root.disks, net: root.net, hw: root.hw })
+    // 6.61: hwmon sensors (temperatures, fans, voltages: lib/sysinfo.js hwSensors) — listed once, when a
+    // holder shows one ("hw:…" ids) or Settings asks (loadSensors); only the shown ones are read, a
+    // FileView each (no process per sample)
+    property var hwList: []
+    property bool hwProbed: false
+    property var hw: ({})             // id → °C / RPM / V (null: not read)
+    readonly property var hwWant: Sys.hwWanted(root.holders)
+    function loadSensors(): void { if (!hwProbe.running) hwProbe.running = true; }
+    onHwWantChanged: if (hwWant.length && !hwProbed) loadSensors()
+    Process {
+        id: hwProbe
+        command: ["sh", "-c", 'for f in /sys/class/hwmon/hwmon*/temp*_input /sys/class/hwmon/hwmon*/fan*_input /sys/class/hwmon/hwmon*/in*_input; do [ -e "$f" ] || continue; h=${f%/*}; d=$(readlink -f "$h/device" 2>/dev/null); printf "%s\t%s\t%s\t%s\n" "$(cat "$h/name" 2>/dev/null)" "${d##*/}" "$f" "$(cat "${f%_input}_label" 2>/dev/null)"; done']
+        stdout: StdioCollector { onStreamFinished: { root.hwList = Sys.hwSensors(text); root.hwProbed = true; root.readHw(); } }
+    }
+    Instantiator {
+        id: hwFiles
+        model: root.hwWant.map(id => root.hwList.find(x => x.id === id)).filter(x => !!x)
+        delegate: FileView {
+            required property var modelData
+            path: modelData.path
+            blockLoading: true
+            printErrors: false
+        }
+    }
+    function readHw(): void {
+        const o = {};
+        for (let i = 0; i < hwFiles.count; i++) {
+            const f = hwFiles.objectAt(i);
+            if (!f) continue;
+            f.reload();
+            o[f.modelData.id] = Sys.hwValue(f.modelData.kind, f.text());
+        }
+        hw = o;
+    }
     // the mounted disks (Settings lists one item per disk): read now if nobody uses SysInfo yet
     function loadMounts(): void { if (!mountsProc.running) mountsProc.running = true; }
     property string lastCpu: ""
@@ -105,6 +139,7 @@ Singleton {
         if (users <= 0) { lastCpu = ""; netPrev = null; netCur = null; netSnaps = []; } // next samples start fresh
         if (!needGpu) { gpu = null; nvLast = null; }
         if (!needPower) { cpuPower = -1; raplPrev = null; }
+        if (!hwWant.length) hw = ({});
         if (fastMs === 0) { fastCpu = -1; fastMem = null; fastGpu = null; fastCpuTemp = -1; fastLastCpu = ""; nvLatest = null; }
     }
     function readGpu(): void {
@@ -193,11 +228,12 @@ Singleton {
                 else sensors.running = true;                    // no known hwmon file: sensors -j
             }
             if (root.needGpu) root.readGpu();
+            if (root.hwWant.length) root.readHw();
             if (root.needPower && root.fastMs === 0) root.readPower();
             if (root.needDisk && root.tick % 15 === 0) df.running = true;     // every 30 s
             // the Performance tab's graph: one sample per source each beat (the last 2 minutes)
             const r = root.readings, sample = {};
-            for (const k of Sys.RESOURCES.concat(Object.keys(root.disks).map(p => "disk:" + p))) sample[k] = Sys.resourceRead(k, r).value;
+            for (const k of Sys.RESOURCES.concat(Object.keys(root.disks).map(p => "disk:" + p), root.hwWant)) sample[k] = Sys.resourceRead(k, r).value;
             root.perfHistory = Sys.pushHistory(root.perfHistory, sample, 60);
             root.tick++;
         }

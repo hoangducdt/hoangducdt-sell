@@ -28,6 +28,7 @@ pkgbase = hoangducdt-sell-git
 	depends = iw
 	depends = bluez
 	depends = bluez-utils
+	depends = bluez-obex
 	depends = libsecret
 	depends = gnome-keyring
 	depends = brightnessctl

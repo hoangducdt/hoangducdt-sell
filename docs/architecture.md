@@ -18,27 +18,28 @@ mindmap
       ShellRoot nạp mọi panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar có mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · edgehints: mũi tên cột khuất ở mép màn · đồng hồ thế giới · menu chia sẻ màn: đổi nguồn cast động niri
+      bar · dock · corners – bar có thanh tác vụ, ngăn kéo mô-đun, chuông thông báo, mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · edgehints: mũi tên cột khuất ở mép màn · đồng hồ thế giới · menu chia sẻ màn: đổi nguồn cast động niri · dock: xem trước cửa sổ khi rê icon
       dashboard · media · network · bluetooth – ghép thiết bị: PairDialog, mã PIN / xác nhận cho BtAgent
-      launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + giờ nguồn, ghi chú có ô tick, mã QR
-      notifications · osd · tray · outside – bấm màn khác → đóng
-      gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột
+      breaks – phủ màn hình lúc nghỉ, hết giờ dùng app
+      launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
+      notifications · undo – thanh Hoàn tác · osd · osk – bàn phím ảo · tray · outside – bấm màn khác → đóng
+      gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột · crosshair – tâm ngắm phủ màn: mã 0;P;…
       lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages
-      ai · syspanel · colorpick · cheatsheet
+      ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – chú thích ảnh chụp
     services/
-      Niri · Audio · Network · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
-      Equalizer · Cava · Weather · SysInfo · Recorder – quay, tạm dừng, huỷ + ghi lại liên tục
+      Niri · Audio · Network · VpnExtra – DNS, proxy theo VPN · Location – công tắc định vị · RemoteDesktop – wayvnc · AutoRotate – tự xoay · NiriBinds – phím tắt người dùng theo tệp · Osk – bàn phím ảo qua wtype · Hooks – lệnh người dùng theo sự kiện · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
+      Equalizer – EQ + âm thanh mono · Cava · Weather · AutoLocation – vị trí theo IP: thời tiết, múi giờ · OcrTranslate – dịch chữ trên màn: OCR + AI, phủ lên chỗ cũ · Feeds – tin RSS cho widget · AirQuality – chất lượng không khí · MapTiles – ô bản đồ OSM, cache · SysInfo · Gamepads – tay cầm + pin · FailedUnits – unit systemd lỗi · WindowCwd – thư mục của cửa sổ đang dùng · SysLocale – vùng & định dạng cho mọi app: environment.d · LocalSend – gửi tệp LAN · Island – hoạt động trên đảo của bar · ClipCrypt – lịch sử clipboard mã hoá trên đĩa · AiUsage – hạn mức AI: Codex, Antigravity, Claude Code · Recorder – quay, tạm dừng, huỷ + ghi lại liên tục
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
-      NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes
-      ShellState · I18n · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · FileSearch – launcher @: plocate / fd · Drives · Hotspot · Events – .ics, nhắc trước + link họp · Usage · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec
+      NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes · Undo – hoàn tác lần xoá gần nhất
+      ShellState · I18n · EmacsKeys – phím Emacs trong ô nhập · Sounds – 5 bộ âm thanh + tệp riêng từng sự kiện · Paths · Privacy · Updates · GameMode · Focus – tập trung: Không làm phiền + ẩn bar/dock + Pomodoro · Welcome · NextSteps – việc còn lại sau cài, Qt/Quickshell lệch bản · RecentFiles · FileSearch – launcher @: plocate / fd · FilePreview – xem trước tệp ở @ / *: ảnh, PDF, văn bản · Dict – launcher /define: Wiktionary · Bookmarks – launcher /bm: bookmark trình duyệt · Ssh – launcher /ssh: máy, khoá · Mux – launcher /tmux: phiên tmux, zellij · ShellHistory – launcher /hist: lịch sử lệnh fish, bash, zsh · RunHistory – launcher $: chạy lệnh shell, lịch sử · ProcList – launcher /kill, /port: ps + ss · Places – thư mục, ổ trong launcher · Drives · NetDrives – ổ mạng / đám mây: gio, rclone · Hotspot · Events – .ics, nhắc trước + link họp · Usage – thời gian dùng app, giới hạn mỗi ngày · LoginEnv – môi trường login shell cho app mở từ shell – Apps.exec · OnlineWalls – hình nền từ web: Bing, Wallhaven, Wikimedia
       GameHud – FPS từ Vulkan layer + phần cứng từ SysInfo
-      Ai · Voice – nói thành chữ · Lyrics · Calc · Emoji · Clipboard · FilePicker · Countdown · Notifs
-      Wallpaper · WallColors · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets – xuất / nhập, hỏi trước lệnh lạ · Fingerprint – đăng ký / xoá vân tay · ThemeExport · Templates – mẫu màu của bạn · SysLook · Icons – icon app theo bộ đang chọn · NightLight
-      Idle · Session · Screenshot · Polkit · BtAgent · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – sinh sell-*.kdl
+      Ai · Voice – nói thành chữ · Lyrics · Calc · Dmenu – chọn một dòng từ stdin · Emoji · Clipboard · Snippets – đoạn văn mẫu, launcher & · ScriptSearch – nguồn tìm kiếm do script thêm · Printers – máy in CUPS, hàng đợi · FilePicker · Countdown · Stopwatch · Inhibitors – app chặn ngủ · Breaks – nhắc nghỉ · Alarms – báo thức · ScratchTerm – terminal thả xuống · Trash – thùng rác · KdeConnect – điện thoại · A11y – trợ năng nhanh · WinSession – lưu/mở lại cửa sổ · Software – phần mềm đã cài · PkgSearch – tìm & cài gói ở launcher + · DiskWarn – báo ổ gần đầy · Firmware – cập nhật firmware qua fwupd · Storage – dashboard Ổ đĩa: thư mục / tệp lớn, dọn dẹp · Journal – dashboard Nhật ký: journalctl theo mức / dịch vụ · MemPressure – báo bộ nhớ căng, PSI · Sticky – cửa sổ dính theo workspace · Notifs
+      Wallpaper – quy tắc đổi hình: giờ, mặt trời, thời tiết, pin, màn · WallColors – màu, kích thước hình nền · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets – xuất / nhập, hỏi trước lệnh lạ · ConfigBackup – sao lưu config.json theo phiên bản · Fingerprint – đăng ký / xoá vân tay · ThemeExport · BrowserColors – màu cho VS Code, Firefox/Zen · Templates – mẫu màu của bạn · SysLook · Icons – icon app theo bộ đang chọn · NightLight · AutoMode – tự đổi sáng/tối theo giờ / mặt trời
+      Idle · Session · Screenshot · Polkit · BtAgent · BtSend – gửi tệp Bluetooth, OBEX · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – sinh sell-*.kdl
     components/
-      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip
+      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline
       DrawerWindow – khung cửa sổ drawer + hộp thoại
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
@@ -53,7 +54,7 @@ mindmap
       screencfg theo màn: khoá = định danh màn – make model serial
       dispprofiles hồ sơ màn theo bộ màn đang cắm – niri msg output
       nmcli mạng chính · ai MODES
-      sounds · translate · clipboard – bỏ qua mật khẩu, ghim · custommods · worldclock · todos · pomodoro · kbdlight · notifs – giờ yên lặng
+      sounds · translate · clipboard – bỏ qua mật khẩu, ghim · custommods · worldclock · todos · pomodoro · kbdlight · notifs – giờ yên lặng · automode – giờ mặt trời · caffeine – giữ sáng hẹn giờ, theo app · lunar – âm lịch, số tuần, ngày lễ
       loginenv – môi trường login shell: lệnh dò, đọc env -0, phần thêm
       features – bật/tắt nguyên AI, dashboard, công cụ nhanh, bảng phím tắt
       widgetedit – hình học trình chỉnh widget: kéo, đổi cỡ, bắt lưới, px ↔ tỉ lệ

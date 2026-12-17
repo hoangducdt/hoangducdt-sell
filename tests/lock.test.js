@@ -88,7 +88,42 @@ test("fingerprint unlock: its own PAM file asks only pam_fprintd (no password pr
 // (fails++, a wait at the next lock); the scan is a pure step now: the password conversation is cancelled
 test("Lock: a fingerprint unlock cancels the password check still running; one fprintd-list parser (audit 7)", () => {
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "modules/lock/Lock.qml"), "utf8");
-    assert.match(src, /if \(result === PamResult\.Success\) \{ if \(pam\.active\) pam\.abort\(\); root\.reset\(\); ShellState\.locked = false; return; \}/);
+    assert.match(src, /if \(result === PamResult\.Success\) \{ if \(pam\.active\) pam\.abort\(\); root\.unlockNow\(\); return; \}/);
     assert.doesNotMatch(src, /fprintEnrolled/);
     assert.equal(L.fprintEnrolled, undefined, "one parser: lib/fprint.js parseList");
+});
+
+// 6.69: the password field's look follows one state, most urgent first.
+test("fieldState: busy > wait > error > caps > focus > idle", () => {
+    const base = { busy: false, waitLeft: 0, error: false, caps: false, focus: false };
+    assert.equal(L.fieldState(base), "idle");
+    assert.equal(L.fieldState({ ...base, focus: true }), "focus");
+    assert.equal(L.fieldState({ ...base, focus: true, caps: true }), "caps");
+    assert.equal(L.fieldState({ ...base, caps: true, error: true }), "error");
+    assert.equal(L.fieldState({ ...base, error: true, waitLeft: 5 }), "wait");
+    assert.equal(L.fieldState({ ...base, waitLeft: 5, busy: true }), "busy");
+    assert.equal(L.fieldState(null), "idle");
+});
+
+test("waitProgress: the share of the fail wait still left, 0 when none", () => {
+    assert.equal(L.waitProgress(0, 0, 1000), 0);
+    assert.equal(L.waitProgress(11000, 10000, 1000), 1);
+    assert.equal(L.waitProgress(11000, 10000, 6000), 0.5);
+    assert.equal(L.waitProgress(11000, 10000, 20000), 0);
+    assert.equal(L.waitProgress(11000, 0, 1000), 0);
+});
+
+// 6.69: unlocking fades the surfaces out first; the timer that then drops the lock is cancelled by any
+// lock change meanwhile (it must never drop a lock taken again), and both PAM paths go through it.
+test("Lock: unlock waits for the fade-out, which a lock change cancels", () => {
+    const fs = require("node:fs");
+    const src = fs.readFileSync(__dirname + "/../modules/lock/Lock.qml", "utf8");
+    const surf = fs.readFileSync(__dirname + "/../modules/lock/LockSurface.qml", "utf8");
+    assert.equal((src.match(/root\.unlockNow\(\)/g) || []).length, 2);
+    assert.doesNotMatch(src, /Success\) \{[^}]*ShellState\.locked = false/);
+    assert.match(src, /id: leaveTimer; interval: Theme\.duration\([^)]*\); onTriggered: \{ root\.reset\(\); ShellState\.locked = false; \}/);
+    assert.match(src, /function onLockedChanged\(\) \{\s*\/\/[^\n]*\n\s*leaveTimer\.stop\(\);\s*root\.leaving = false;/);
+    assert.match(src, /if \(busy \|\| leaving \|\| !pw\) return;/);
+    assert.match(surf, /function onLeavingChanged\(\)/);
+    assert.match(surf, /LK\.fieldState\(/);
 });

@@ -2,14 +2,33 @@ import QtQuick
 import qs.theme
 import qs.services
 import qs.components
+import "../../lib/caffeine.js" as Caf
 
-// While "keep the screen on" (Idle.caffeine) is on: a coffee chip, so it isn't forgotten; click turns it
-// off. Sits with the REC / privacy chips (bar module "record").
+// While "keep the screen on" is on (Idle.caffeine, or by itself for an app in idle.caffeineApps —
+// 6.2): a coffee chip, so it isn't forgotten, with the time left when it has a limit. Click turns it
+// off (by hand only: the app rule follows its windows); scroll ±15 min. Sits with the REC / privacy
+// chips (bar module "record").
 BarChip {
-    readonly property bool shown: Idle.caffeine
+    id: chip
+    readonly property bool shown: Idle.keptOn
     visible: shown
     icon: "coffee"
     active: true
     color: Theme.colors.m3secondary
-    onClicked: Idle.caffeine = false
+    text: Idle.caffeine ? Caf.label(Idle.caffeineLeft) : ""
+    onClicked: if (Idle.caffeine) Idle.setCaffeine(false, 0)
+    WheelHandler {
+        enabled: Idle.caffeine
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: e => { if (e.angleDelta.y !== 0) Idle.scrollCaffeine(e.angleDelta.y > 0 ? 1 : -1); }
+    }
+    HoverHandler { id: hover }
+    Tooltip {
+        target: chip
+        hovered: hover.hovered
+        text: Idle.caffeine
+            ? (Idle.caffeineLeft > 0 ? I18n.tr("Giữ màn hình sáng thêm ") + Caf.label(Idle.caffeineLeft) : I18n.tr("Giữ màn hình sáng tới khi tắt"))
+              + " · " + I18n.tr("bấm để tắt, cuộn ±15 phút")
+            : I18n.tr("Giữ màn hình sáng vì đang mở ứng dụng trong danh sách")
+    }
 }

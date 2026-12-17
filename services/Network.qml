@@ -61,6 +61,29 @@ Singleton {
         stderr: StdioCollector { onStreamFinished: if (text.trim()) root.lastError = text.trim().replace(/^Error:\s*/, "") }
         onExited: { root.refresh(); root.scan(); }
     }
+    // Share a saved Wi-Fi (6.9): read its password, then show the WIFI: QR code in Quick tools
+    // (its text field shows the password too). Enterprise (802.1X) networks have none to share.
+    function shareWifi(ssid: string): void {
+        const uuid = Nm.savedUuid(saved, ssid);
+        if (!uuid) { lastError = I18n.tr("Mạng này chưa được lưu"); return; }
+        if (secretProc.running) return;
+        secretProc.ssid = ssid;
+        secretProc.command = Proc.run(Nm.wifiSecretArgv(uuid));
+        secretProc.running = true;
+    }
+    Process {
+        id: secretProc
+        property string ssid: ""
+        stdout: StdioCollector { id: secretOut }
+        onExited: code => {
+            const s = Nm.parseWifiSecret(secretOut.text);
+            const qr = code === 0 ? Nm.wifiQr(ssid, s.security, s.password) : "";
+            if (!qr) { root.lastError = code === 0 ? I18n.tr("Mạng doanh nghiệp (802.1X): không chia sẻ được bằng QR") : I18n.tr("Không đọc được mật khẩu đã lưu"); return; }
+            ShellState.quickCode = qr;
+            ShellState.quickTab = 5;
+            ShellState.toggle("quickactions", "");
+        }
+    }
     function disconnect(): void {
         const argv = Nm.wifiDisconnectArgv(devices);   // the connected Wi-Fi card(s), not the first one listed
         if (!argv) return;
@@ -147,6 +170,7 @@ Singleton {
     function refresh(): void {
         devProc.rerun();
         radioProc.rerun();
+        connectivityProc.rerun();
         if (ShellState.openPanel === "network") knownProc.rerun();     // saved networks: for the panel
     }
 
@@ -166,6 +190,24 @@ Singleton {
         vpnQueue = Nm.vpnToggle(vpns, preferredVpn);
         runVpnQueue();
     }
+    // 6.27: one profile at a time (Settings → Network → VPN)
+    function vpnRun(argv: var): void {
+        if (!argv || vpnProc.running) return;
+        vpnError = "";
+        vpnQueue = [argv];
+        runVpnQueue();
+    }
+    // 6.27.1: several in a row (a profile changed, then brought up again)
+    function vpnRunAll(list: var): void {
+        if (!list || !list.length || vpnProc.running) return;
+        vpnError = "";
+        vpnQueue = list;
+        runVpnQueue();
+    }
+    function vpnUp(uuid: string): void { preferredVpn = uuid; vpnRun(Nm.vpnUpArgv(uuid)); }
+    function vpnDown(uuid: string): void { vpnRun(Nm.vpnDownArgv(uuid)); }
+    function vpnDelete(uuid: string): void { vpnRun(Nm.vpnDeleteArgv(uuid)); }
+    function vpnImport(file: string): void { vpnRun(Nm.vpnImportArgv(file)); }
     function runVpnQueue(): void {
         if (!vpnQueue.length) { refresh(); return; }
         vpnProc.command = vpnQueue[0];
@@ -219,6 +261,69 @@ Singleton {
         command: Proc.run(["nmcli", "-t", "radio", "wifi"])
         stdout: StdioCollector {
             onStreamFinished: root.wifiEnabled = text.trim() === "enabled"
+        }
+    }
+
+    // Connection details (6.18): read on demand (the popup's info button, the bar chip's tooltip)
+    property var details: Nm.parseDetails("")
+    property var ap: null              // { bssid, freq, band, signal, rate } of the Wi-Fi in use
+    function loadDetails(): void {
+        if (!primary) { details = Nm.parseDetails(""); ap = null; return; }
+        detailsProc.command = Proc.run(Nm.detailsArgv(primary.dev));
+        detailsProc.rerun();
+        if (primary.type === "wifi") apProc.rerun(); else ap = null;
+    }
+    RerunProcess {
+        id: detailsProc
+        stdout: StdioCollector { onStreamFinished: root.details = Nm.parseDetails(text) }
+    }
+    RerunProcess {
+        id: apProc
+        command: Proc.run(Nm.AP_ARGV)
+        stdout: StdioCollector { onStreamFinished: root.ap = Nm.activeAp(text) }
+    }
+    // the lines shown (label: value), for the popup and the tooltip
+    readonly property var detailLines: {
+        const d = details, out = [];
+        if (ap) out.push(["BSSID", ap.bssid], [I18n.tr("Băng tần"), ap.band + " · " + ap.freq], [I18n.tr("Cường độ"), ap.signal + "% · " + ap.rate]);
+        if (d.ip) out.push(["IP", d.ip], [I18n.tr("Mặt nạ mạng"), d.netmask]);
+        if (d.gateway) out.push([I18n.tr("Cổng mặc định"), d.gateway]);
+        if (d.dns.length) out.push(["DNS", d.dns.join(", ")]);
+        if (d.ip6) out.push(["IPv6", d.ip6]);
+        if (d.mac) out.push(["MAC", d.mac]);
+        return out;
+    }
+
+    // Captive portal (6.8): the step into "portal" → a notification whose "Sign in" button opens
+    // NetworkManager's check URL (the portal answers it with its sign-in page)
+    property string connectivity: "unknown"   // none | portal | limited | full | unknown
+    RerunProcess {
+        id: connectivityProc
+        command: Proc.run(["nmcli", "networking", "connectivity"])
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const c = text.trim() || "unknown";
+                if (Nm.portalNotice(root.connectivity, c)) portalUri.running = true;
+                root.connectivity = c;
+            }
+        }
+    }
+    Process {
+        id: portalUri
+        command: Proc.run(["busctl", "get-property", "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
+                           "org.freedesktop.NetworkManager", "ConnectivityCheckUri"])
+        stdout: StdioCollector {
+            onStreamFinished: { portalNote.url = Nm.checkUri(text); portalNote.running = true; }
+        }
+    }
+    Process {
+        id: portalNote
+        property string url: ""
+        command: Proc.run(Proc.notifyArgv(I18n.tr("Mạng cần đăng nhập"),
+            I18n.tr("Wi-Fi này có trang đăng nhập (cổng bắt buộc) trước khi vào Internet."),
+            { icon: "network-wireless", actions: url ? ["open=" + I18n.tr("Đăng nhập")] : [] }))
+        stdout: StdioCollector {
+            onStreamFinished: { if (text.trim() === "open" && portalNote.url) Qt.openUrlExternally(portalNote.url); }
         }
     }
 

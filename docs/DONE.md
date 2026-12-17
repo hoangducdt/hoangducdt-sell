@@ -48,7 +48,226 @@
 - [x] `3.16` Ô chat tab AI theo kiểu Claude Code (VS Code) → `docs/3.16-ai-chat-input.md`
 - [x] `3.17` Panel chớp nền khi vừa mở xong → `docs/3.17-panel-flash.md`
 
-## 4. Tối ưu & Kiểm định trước Release
+## 4. Tính năng
+
+- [x] `6.1` Tự đổi sáng/tối theo giờ hoặc mặt trời mọc/lặn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.1-auto-light-dark.md`
+- [x] `6.2` Caffeine hẹn giờ + tự bật theo app + đếm ngược trên chip (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.2-timed-caffeine.md`
+- [x] `6.3` Dock làm nổi nút khi cửa sổ cần chú ý (urgent) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.3-dock-urgent.md`
+- [x] `6.4` Chế độ riêng tư: tạm ngưng ghi lịch sử clipboard (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.4-clipboard-private.md`
+- [x] `6.5` Lịch: số tuần ISO, ngày lễ, âm lịch (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.5-calendar-lunar.md`
+- [x] `6.6` Taskbar đầy đủ trên bar (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.6-taskbar.md`
+- [x] `6.7` DND đặt trước nhanh: 15 phút / 1 giờ / đến sáng (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.7-dnd-presets.md`
+- [x] `6.8` Cổng Wi-Fi bắt buộc (captive portal) → thông báo + mở trình duyệt (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.8-captive-portal.md`
+- [x] `6.9` QR chia sẻ Wi-Fi mạng đang dùng + xem mật khẩu đã lưu (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.9-wifi-share.md`
+- [x] `6.10` Mở app, có rồi thì nhảy tới, lặp thì chu kỳ qua cửa sổ cùng app (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.10-launch-or-focus.md`
+- [x] `6.11` Đổi tiền tệ / tỉ giá trong launcher (`100 usd to vnd`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.11-currency.md`
+- [x] `6.12` Chế độ dmenu: đưa danh sách từ stdin vào launcher, trả lựa chọn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.12-dmenu.md`
+- [x] `6.13` Menu nguồn mở rộng: ngủ đông, ngủ lai, khởi động vào firmware UEFI, khởi động lại vào mục boot (BootNext) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.13-power-menu.md`
+- [x] `6.14` Báo thức theo giờ cụ thể, lặp theo thứ trong tuần, tiếng chuông (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.14-alarms.md`
+- [x] `6.15` Xuất màu cho thêm app: Firefox/Zen, VSCode, Discord, nvim, WezTerm/Alacritty/Foot/Ghostty, Pywal (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.15-more-color-exports.md`
+- [x] `6.3.1` Thông báo "đã sẵn sàng" khi cửa sổ khuất cần chú ý (tách từ `6.3`; nút trên taskbar đi cùng `6.6`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.3.1-urgent-notice.md`
+- [x] `6.5.1` Lịch dạng cả năm (tách từ `6.5`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.5.1-year-calendar.md`
+- [x] `6.14.1` Tiếng chuông báo thức riêng (đổi được), kêu lặp tới khi trả lời (tách từ `6.14`) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.14.1-alarm-sound.md`
+- [x] `6.16` Chip systemd inhibitor + danh sách app đang chặn ngủ/khoá (nút bỏ chặn) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.16-inhibitors.md`
+- [x] `6.17` Màn khoá: chỉ báo bố cục bàn phím, Caps, pin (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.17-lock-indicators.md`
+- [x] `6.18` Tooltip mạng chi tiết (SSID, BSSID, tần số, IP, gateway, netmask, cường độ) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.18-network-details.md`
+- [x] `6.19` Tray: ignore-list, thứ tự, icon tuỳ chỉnh, ẩn/ghim từng mục, show-passive, overflow (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.19-tray-order.md`
+- [x] `6.20` Chip chuông thông báo trên bar (số thông báo + DND, chuột phải đổi) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.20-notif-bell.md`
+- [x] `6.21` Nhắc nghỉ mắt/vận động (20-20-20, đứng dậy, uống nước) + chế độ nghỉ phủ màn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.21-break-reminders.md`
+- [x] `6.22` Đồng hồ bấm giờ (stopwatch) có vòng (lap) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.22-stopwatch.md`
+- [x] `6.23` Chọn nhiều ứng dụng mặc định: PDF, nhạc, soạn văn bản, MIME tuỳ ý (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.23-default-apps.md`
+- [x] `6.24` Lịch từ xa qua URL `.ics` (Google/Outlook/Nextcloud) đồng bộ định kỳ, tô màu từng nguồn (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.24-remote-calendars.md`
+- [x] `6.25` Scratchpad / drop-down terminal (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.25-dropdown-terminal.md`
+- [x] `6.26` Loại trừ theo app đang focus (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.26-clipboard-exclude.md`
+- [x] `6.27` VPN nhiều hồ sơ: nhập WireGuard/OpenVPN, chọn, proxy hệ thống, DNS riêng (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.27-vpn-profiles.md`
+- [x] `6.28` Thùng rác: số mục, mở, đổ, khôi phục, tự đổ sau N ngày (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.28-trash.md`
+- [x] `6.29` KDE Connect / GSConnect: trạng thái điện thoại, pin, danh sách thiết bị ghép đôi (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.29-kdeconnect.md`
+- [x] `6.30` Menu Trợ năng nhanh gộp + chữ lớn toàn hệ thống (text scaling GTK/Qt) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.30-quick-a11y.md`
+- [x] `6.31` Mô-đun tuỳ biến trả JSON {text, alt, tooltip, class, percentage} (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.31-custom-json.md`
+- [x] `6.32` Lưu/khôi phục phiên: cửa sổ + workspace + lệnh mở (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.32-window-session.md`
+- [x] `6.34` Tìm ký tự Unicode/ký hiệu/mũi tên/toán theo tên (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.34-unicode-search.md`
+- [x] `6.35` Todo có hạn ("in 5d at 15:00 > task") + đánh dấu ưu tiên + nhắc (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.35-todo-due.md`
+- [x] `6.33` Cập nhật hệ thống chạy ngay trong shell (log trực tiếp) + quản lý phần mềm đã cài/Flatpak (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.33-software.md`
+- [x] `6.36` Tiến trình tác vụ trong thông báo (thanh %, huỷ/tạm dừng) (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.36-notif-progress.md`
+- [x] `6.33.1` Cập nhật pacman/AUR ngay trong shell qua pkexec, log trực tiếp (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.33.1-shell-upgrade.md`
+- [x] `6.37` Chip dung lượng ổ cho nhiều đường dẫn + cảnh báo ổ đầy (2026-12-15; mã + test; chạy thật trên niri chưa kiểm chứng) → `docs/6.37-disk-warn.md`
+- [x] `6.38` Cửa sổ dính: cửa sổ đi theo qua các workspace (PiP, chat) (2026-12-16; mã + test; chạy thật trong niri lồng, nhiều màn chưa kiểm chứng) → `docs/6.38-sticky.md`
+- [x] `6.39` Tìm gói pacman/AUR/Flatpak trong launcher + cài một cú (2026-12-16; mã + test; tìm chạy thật, cài thật chưa kiểm chứng) → `docs/6.39-pkg-search.md`
+- [x] `6.40` Tự xoá lịch sử clipboard theo lịch/lúc khởi động; xuất/nhập lịch sử (2026-12-16; mã + test, cliphist thật trên DB tạm; hộp chọn tệp chưa kiểm chứng) → `docs/6.40-clip-tidy.md`
+- [x] `6.41` Cảnh báo áp lực bộ nhớ (PSI) (2026-12-16; mã + test; thông báo khi nghẽn thật chưa kiểm chứng) → `docs/6.41-mem-pressure.md`
+- [x] `6.15.1` Xuất màu cho VS Code (settings.json) và Firefox/Zen (userChrome.css theo hồ sơ) (tách từ `6.15`) (2026-12-16; mã + test; niri lồng trên tệp giả, mở app thật chưa kiểm chứng) → `docs/6.15.1-vscode-firefox-colors.md`
+- [x] `6.19.1` Tray: icon tuỳ chỉnh cho từng app (tách từ `6.19`) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.19.1-tray-icons.md`
+- [x] `6.21.1` Chế độ nghỉ phủ màn hình có đếm ngược (tách từ `6.21`) (2026-12-16; mã + test; chạy thật trong niri lồng, nhiều màn chưa kiểm chứng) → `docs/6.21.1-break-overlay.md`
+- [x] `6.27.1` VPN: proxy hệ thống và DNS riêng cho từng hồ sơ (tách từ `6.27`) (2026-12-16; mã + test; hồ sơ VPN thật chưa kiểm chứng) → `docs/6.27.1-vpn-dns-proxy.md`
+- [x] `6.42` Nhóm module dạng ngăn kéo tổng quát (bấm hoặc rê để mở, mặc định mở) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.42-bar-drawers.md`
+- [x] `6.43` Đồ thị nhỏ (sparkline line/bar/gauge) trên bar cho CPU/RAM/swap/mạng/tuỳ biến (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.43-bar-sparklines.md`
+- [x] `6.43.1` Đồ thị nhỏ cho mô-đun tuỳ biến (theo `percentage` lệnh in ra; tách từ `6.43`) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.43.1-custom-module-graphs.md`
+- [x] `6.44` Ngưỡng cảnh báo/nghiêm trọng cho chip (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.44-chip-thresholds.md`
+- [x] `6.45` Tuỳ chọn cuộn cho âm lượng/độ sáng: trần >100 %, scroll-step, ignored-sinks, đảo chiều, hiện dB, min-brightness (2026-12-16; mã + test; chạy thật trong niri lồng, đổi âm lượng / độ sáng thật chưa kiểm chứng) → `docs/6.45-volume-brightness-options.md`
+- [x] `6.46` Chip chuyển theme/preset/sáng-tối nhanh (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.46-quick-look-chip.md`
+- [x] `6.47` Bar tự ẩn thông minh theo cửa sổ che (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.47-smart-bar-autohide.md`
+- [x] `6.48` Lịch/task trong launcher: xem sự kiện, tìm theo tên, đánh dấu task xong (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.48-launcher-agenda.md`
+- [x] `6.49` Launcher: thư mục hay dùng, ổ gắn (`down` → Downloads) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.49-launcher-places.md`
+- [x] `6.50` OSD thêm: touchpad, power profile, DND, workspace, idle inhibit, airplane (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.50-osd-toggles.md`
+- [x] `6.51` Xem trước theo loại (link, màu, mã tô cú pháp, tệp) + hành động theo mẫu (URL → QR, số điện thoại → gửi) (2026-12-16; mã + test; chạy thật trong niri lồng; tô màu cú pháp → 6.51.1) → `docs/6.51-clipboard-kinds.md`
+- [x] `6.51.1` Clipboard: xem trước mã có tô màu cú pháp (giải mã mục được chọn) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.51.1-clipboard-code-preview.md`
+- [x] `6.52` Quick Settings: ô bật/tắt tuỳ chọn, sắp xếp được, thêm ô (khoá xoay, định vị, desktop từ xa) (2026-12-16; mã + test; chạy thật trong niri lồng; khoá xoay, desktop từ xa → 6.52.1) → `docs/6.52-quick-settings-tiles.md`
+- [x] `6.52.1` Quick Settings: ô khoá xoay, desktop từ xa (2026-12-16; mã + test; chạy thật trong niri lồng với wayvnc giả; tự xoay + khoá xoay → 6.52.2) → `docs/6.52.1-remote-desktop-tile.md`
+- [x] `6.52.2` Tự xoay màn hình theo cảm biến (iio-sensor-proxy) + ô khoá xoay (2026-12-16; mã + test; chạy thật trong niri lồng với monitor-sensor giả) → `docs/6.52.2-auto-rotate.md`
+- [x] `6.53` Trình chỉnh phím tắt niri trong GUI có phát hiện xung đột (2026-12-16; mã + test; chạy thật trong niri lồng; phím tắt riêng của người dùng → 6.53.1) → `docs/6.53-shortcut-editor.md`
+- [x] `6.53.1` Sửa phím tắt riêng của người dùng trong Cài đặt (ghi tệp niri qua niri-cfg-write, kiểm trùng) (2026-12-16; mã + test; chạy thật trong niri lồng) → `docs/6.53.1-user-shortcut-editor.md`
+- [x] `6.54` Bàn phím ảo (OSK) trong phiên, chip bật/tắt (2026-12-16; mã + test; chạy thật trong niri lồng với wtype giả; chip trên bar → 6.54.1) → `docs/6.54-osk.md`
+- [x] `6.54.1` Chip bật/tắt bàn phím ảo trên bar (2026-12-16; chạy thật trong niri lồng) → `docs/6.54.1-osk-chip.md`
+- [x] `6.55` Chọn cổng (port) âm thanh loa/tai nghe + đầu ra riêng từng app (2026-12-16; mã + test; dữ liệu pactl thật; đầu ra từng app → 6.55.1) → `docs/6.55-audio-ports.md`
+- [x] `6.55.1` Đầu ra âm thanh riêng từng ứng dụng (2026-12-16; mã + test; dữ liệu pactl thật) → `docs/6.55.1-per-app-output.md`
+- [x] `6.56` Hook sự kiện shell chạy lệnh (khởi động, đổi hình nền, khoá, pin, Wi-Fi…) kèm biến môi trường (2026-12-16; mã + test; niri lồng; kèm sửa AutoRotate chưa khởi tạo) → `docs/6.56-event-hooks.md`
+- [x] `6.57` Hành động chuột/cuộn/sự kiện cấu hình cho mọi module (bấm trái/phải/giữa, cuộn, khi cập nhật) (2026-12-16; mã + test; niri lồng; khi cập nhật → 6.57.1) → `docs/6.57-bar-actions.md`
+- [x] `6.57.1` Lệnh chạy khi module bar cập nhật (2026-12-16; mã + test; niri lồng) → `docs/6.57.1-module-on-update.md`
+- [x] `6.58` Đổi tên workspace từ bar (2026-12-16; mã + test; niri lồng) → `docs/6.58-ws-rename.md`
+- [x] `6.59` Ảnh bìa nhạc/ảnh trong nội dung thông báo (2026-12-16; mã + test; niri lồng) → `docs/6.59-notif-pictures.md`
+- [x] `6.60` Icon/chữ app trong ô workspace (2026-12-16; mã + test; niri lồng) → `docs/6.60-ws-app-icons.md`
+- [x] `6.60.1` Kéo thả đổi vị trí workspace trên bar, đóng / buộc tắt cửa sổ của workspace (2026-12-16; mã + test; niri lồng) → `docs/6.60.1-ws-drag-kill.md`
+- [x] `6.61` Cảm biến hwmon trên bar: nhiệt mainboard/từng lõi/NVMe, quạt RPM, điện áp (2026-12-16; mã + test; niri lồng) → `docs/6.61-hw-sensors.md`
+- [x] `6.61.1` Chọn / ghim cảm biến hwmon trong trình sửa ô Tài nguyên (bar, Hiệu năng, widget) (2026-12-16; mã + test; niri lồng) → `docs/6.61.1-sensor-picker.md`
+- [x] `6.62` Menu chuột phải tuỳ biến theo module (danh sách lệnh) (2026-12-16; mã + test; niri lồng) → `docs/6.62-bar-menu.md`
+- [x] `6.63` Bố cục bàn phím theo cửa sổ / theo bàn phím vật lý (2026-12-16; mã + test; niri lồng; theo bàn phím vật lý: niri chưa hỗ trợ) → `docs/6.63-kb-layout-rules.md`
+- [x] `6.64` Treo/tiếp tục tiến trình (SIGSTOP/CONT), renice từ menu ngữ cảnh (2026-12-16; mã + test; niri lồng) → `docs/6.64-proc-pause-renice.md`
+- [x] `6.137` Sửa lỗi Settings: hàng "Phím chuyển kiểu bàn phím" vỡ bố cục, tìm "Hành động chuột" nhảy sai chỗ (2026-12-16; mã + test; niri lồng) → `docs/6.137-settings-bugs.md`
+- [x] `6.65` Đoạn văn mẫu (snippets): launcher `&`, IPC, chép vào clipboard với ngày giờ / clipboard (2026-12-16; mã + test; niri lồng) → `docs/6.65-snippets.md`
+- [x] `6.66` Bật/tắt và sắp xếp nguồn tìm kiếm (tiền tố) của launcher; phím tắt mở thẳng nguồn vẫn dùng được (2026-12-16; mã + test; niri lồng) → `docs/6.66-launcher-providers.md`
+- [x] `6.66.1` Nguồn tìm kiếm do plugin (script) thêm vào launcher: tiền tố → lệnh, mỗi dòng một kết quả, Enter chạy lệnh / chép; không đi theo preset (2026-12-16; mã + test; niri lồng) → `docs/6.66.1-script-providers.md`
+- [x] `6.67` Chọn action thứ N của thông báo bằng bàn phím: IPC `notifs action <n>` (popup mới nhất, nút đánh số), phím 1–9 trong lịch sử (2026-12-16; mã + test; niri lồng) → `docs/6.67-notif-action-n.md`
+- [x] `6.68` Quản lý máy in (CUPS) trong Bảng hệ thống: máy in, hàng đợi, huỷ lệnh / huỷ hết, thêm máy in qua công cụ hệ thống (2026-12-16; mã + test; niri lồng, CUPS giả) → `docs/6.68-printers.md`
+- [x] `6.68.1` Chip trên bar khi có việc in (nhóm chỉ báo của module `record`; đọc nền 10 s chỉ khi có máy in) (2026-12-16; mã + test; niri lồng, CUPS giả) → `docs/6.68.1-print-chip.md`
+- [x] `6.69` Màn khoá: hiệu ứng ô nhập, vào/ra, nhãn động (trạng thái ô, rung khi sai, thanh đếm ngược, mờ ra trước khi mở khoá) (2026-12-16; mã + test; niri lồng) → `docs/6.69-lock-effects.md`
+- [x] `6.70` Giới hạn thời gian dùng app theo ngày + overlay chặn (`usage.limits`, báo trước 5 phút, phủ màn: đóng app / thêm 5 phút / bỏ hôm nay) (2026-12-16; mã + test; niri lồng) → `docs/6.70-app-limits.md`
+- [x] `6.70.1` Trình sửa giới hạn thời gian dùng app trong Settings (⏱ ở danh sách app dùng nhiều, −/+, xoá) (2026-12-16; mã + test; niri lồng) → `docs/6.70.1-app-limits-settings.md`
+- [x] `6.71` Duyệt kho hình nền trực tuyến + tải — phần nền: Bing / Wallhaven SFW / Wikimedia, chỉ https + host của nguồn, IPC `wallpaper online*`, `wallpaper.onlineDir` (2026-12-16; mã + test; niri lồng, mạng thật) → `docs/6.71-online-walls.md`
+- [x] `6.71.1` Giao diện duyệt hình nền trực tuyến trong picker (bộ lọc ☁ "Trực tuyến", thẻ nghiêng như thư viện, tải + đặt) (2026-12-16; mã + test; niri lồng) → `docs/6.71.1-online-walls-ui.md`
+- [x] `6.72` Picker hình nền lọc theo độ phân giải — đọc kích thước nền (`wall-colors.sh --size`, cache), `meetsRes` (màu, yêu thích đã có) (2026-12-16; mã + test; niri lồng) → `docs/6.72-wall-res.md`
+- [x] `6.72.1` Chip độ phân giải trong picker (Mọi cỡ / ≥ màn hình / FHD / QHD / 4K, chuột phải bỏ) (2026-12-16; mã + test; niri lồng) → `docs/6.72.1-wall-res-chip.md`
+- [x] `6.73.1` Widget nhãn, sticker, nút (chạy lệnh); nhóm "Trang trí & lối tắt" (2026-12-16; mã + test; niri lồng) → `docs/6.73.1-label-sticker-button.md`
+- [x] `6.73.2` Widget trích dẫn (theo ngày / giờ, danh sách riêng) và thời gian chạy (uptime, giờ khởi động) (2026-12-16; mã + test; niri lồng) → `docs/6.73.2-quote-uptime.md`
+- [x] `6.73.3` Widget tin RSS / Atom (bấm mở link; tải khi widget chạy, 30 phút) (2026-12-16; mã + test; niri lồng, nguồn thật) → `docs/6.73.3-rss-widget.md`
+- [x] `6.73.4` Widget chất lượng không khí (US / European AQI, PM2.5 / PM10, theo thành phố thời tiết) (2026-12-16; mã + test; niri lồng, dữ liệu thật) → `docs/6.73.4-aqi-widget.md`
+- [x] `6.73.5` Widget bản đồ OpenStreetMap (toạ độ riêng hoặc thành phố thời tiết, ô cache, bấm mở openstreetmap.org) (2026-12-16; mã + test; niri lồng, ô thật) → `docs/6.73.5-map-widget.md`
+- [x] `6.73` Widget desktop mới: nhãn, nút, sticker, trích dẫn, uptime, RSS, AQI, bản đồ (2026-12-16; năm mục con) → `docs/6.73-desk-widgets-more.md`
+- [x] `6.74` Ghim thư mục / tệp + nút lối tắt lệnh dưới tab Tổng quan của dashboard (2026-12-16; mã + test; niri lồng) → `docs/6.74-dashboard-pins.md`
+- [x] `6.75.1` Thời tiết: UV (hiện tại, theo ngày, mức WHO), dự báo 7 ngày với mưa và giờ mọc / lặn (2026-12-16; mã + test; niri lồng) → `docs/6.75.1-weather-uv-days.md`
+- [x] `6.75.2` Cảnh báo thời tiết suy từ dự báo (nóng, rét, UV, mưa, dông, gió, tuyết; hôm nay / ngày mai): dải trong tab + thông báo một lần (2026-12-16; mã + test; niri lồng) → `docs/6.75.2-weather-alerts.md`
+- [x] `6.75.3` Thời tiết nhiều thành phố: danh sách trong Cài đặt, mỗi nơi một thẻ trong tab Thời tiết (2026-12-16; mã + test; niri lồng) → `docs/6.75.3-weather-cities.md`
+- [x] `6.75` Thời tiết: nhiều thành phố, cảnh báo, UV, dự báo 7 ngày (2026-12-16; ba mục con) → `docs/6.75-weather-more.md`
+- [x] `6.76.1` Hoàn tác: lõi (`Undo`, thanh Hoàn tác, IPC `undo apply`), xoá widget desktop, xoá việc cần làm (2026-12-16; mã + test; niri lồng) → `docs/6.76.1-undo-core.md`
+- [x] `6.76.2` Hoàn tác: preset, mục clipboard, lệnh khởi động niri (2026-12-16; mã; lệnh shell kiểm trên bản sao) → `docs/6.76.2-undo-more.md`
+- [x] `6.76` Hoàn tác toàn cục cho các lần xoá (2026-12-16; hai mục con) → `docs/6.76-undo.md`
+- [x] `6.77` Gửi tệp / văn bản / link sang điện thoại (KDE Connect): nút gửi clipboard, IPC `phone send` (2026-12-16; mã + test; niri lồng, gửi thật chưa kiểm chứng) → `docs/6.77-send-to-phone.md`
+- [x] `6.78` Gắn / ngắt ổ mạng & đám mây (SMB / SFTP / WebDAV / rclone) trong bảng hệ thống, danh sách trong Cài đặt (2026-12-16; mã + test; niri lồng, gắn thật chưa kiểm chứng) → `docs/6.78-network-drives.md`
+- [x] `6.79` Âm thanh mono: trái + phải trộn trong sink của bộ cân bằng, công tắc trong Âm thanh, IPC `eq mono` (2026-12-16; mã + test; bật / tắt thật qua niri lồng) → `docs/6.79-mono-audio.md`
+- [x] `6.80` Từ điển trong launcher: `/define <từ>` → nghĩa trên Wiktionary, Enter chép nghĩa; lệnh gạch chéo `/…` (2026-12-16; mã + test; niri lồng, mạng thật) → `docs/6.80-define.md`
+- [x] `6.81` Launcher: `/port` (cổng đang nghe, tiến trình giữ cổng) và `/kill` theo tên hoặc `:cổng` (Enter hai lần: TERM, rồi KILL) (2026-12-16; mã + test; niri lồng) → `docs/6.81-kill-port.md`
+- [x] `6.82` Dashboard → Ổ đĩa: thanh dung lượng từng ổ, thư mục / tệp lớn trong thư mục nhà, dọn bộ đệm pacman, journal, ảnh thu nhỏ, thùng rác (2026-12-16; mã + test; niri lồng, nút dọn chưa kiểm chứng) → `docs/6.82-storage.md`
+- [x] `6.83` Cài đặt → Giới thiệu → "Máy này": OS, kernel, máy, CPU, GPU, RAM, thời gian chạy, phiên bản; đổi hostname; sao chép thông tin cho báo lỗi (2026-12-16; mã + test; niri lồng, đổi hostname thật chưa kiểm chứng) → `docs/6.83-about-machine.md`
+- [x] `6.84` Lệnh theo sự kiện: `sleep` / `wake` và mốc idle `hooks.idle` (lệnh khi tới mốc / khi quay lại, SELL_MINUTES) (2026-12-16; mã + test; niri lồng, sleep / wake chưa kiểm chứng) → `docs/6.84-idle-commands.md`
+- [x] `6.85` Mật độ giao diện gọn / vừa / thoáng (`appearance.density`: khoảng cách và lề × 0.7 / 1 / 1.35), ô chọn trong Cài đặt → Chung (2026-12-16; mã + test; niri lồng) → `docs/6.85-density.md`
+- [x] `6.86.1` Dock: nút ứng dụng (mở launcher) và nút thùng rác (số mục, chuột phải dọn sạch) — `dock.launcherButton`, `dock.trashButton` (2026-12-16; mã + test; niri lồng) → `docs/6.86.1-dock-buttons.md`
+- [x] `6.86.2` Dock: nút tràn "…" — quá `dock.maxItems` ô (0 = vừa 90% màn) thì app thừa vào popup lưới app (2026-12-16; mã + test; niri lồng) → `docs/6.86.2-dock-overflow.md`
+- [x] `6.86.3` Dock: thư mục (`dock.folders`, token `folder:<tên>` trong danh sách ghim; lưới 4 icon, bấm mở popup; chuột phải app → đưa vào / bỏ khỏi thư mục) (2026-12-16; mã + test; niri lồng) → `docs/6.86.3-dock-folders.md`
+- [x] `6.86.4` Dock: chip thư mục trong Cài đặt (đổi tên, giải tán); menu, popup của dock và menu desktop trên dock nối liền dock thành một hình như drawer với bar (2026-12-16; mã + test; niri lồng) → `docs/6.86.4-dock-folders-settings.md`
+- [x] `6.86` Dock: thư mục, nút thùng rác, nút launcher, nút tràn (2026-12-16; bốn mục con) → `docs/6.86-dock-more.md`
+- [x] `6.87.1` Mô-đun tuỳ biến: làm mới qua IPC (`custom refresh <id|all>`, `refreshSignal <n>` theo `signal`), lệnh liên tục tự chạy lại sau `restart` giây (2026-12-16; mã + test; niri lồng) → `docs/6.87.1-custom-refresh.md`
+- [x] `6.87.2` Mô-đun tuỳ biến: điều kiện chạy `runIf` (thất bại → ẩn, không chạy lệnh), `hideEmpty` ẩn khi không in gì; preset xác nhận cả `runIf` (2026-12-16; mã + test; niri lồng) → `docs/6.87.2-custom-condition.md`
+- [x] `6.87` Mô-đun tuỳ biến: làm mới bằng tín hiệu, điều kiện chạy, tự chạy lại, ẩn khi rỗng (2026-12-16; hai mục con) → `docs/6.87-custom-modules-control.md`
+- [x] `6.88.1` Clipboard: giới hạn số mục (`clipboard.maxItems` → `cliphist -max-items`), giữ nội dung khi app nguồn đóng (`clipboard.keepOnClose`: chép lại mục mới nhất, không bao giờ mục bí mật) (2026-12-16; mã + test; niri lồng) → `docs/6.88.1-clipboard-keep.md`
+- [x] `6.88.2` Clipboard: xác nhận trước khi xoá trong launcher (`clipboard.confirmDelete`: Delete / Enter hai lần) (2026-12-16; mã + test; niri lồng) → `docs/6.88.2-clipboard-confirm.md`
+- [x] `6.88` Clipboard: giới hạn số mục, giữ nội dung khi app nguồn đóng, xác nhận trước khi xoá (2026-12-16; hai mục con) → `docs/6.88-clipboard-options.md`
+- [x] `6.89` Màn khoá: nền là ảnh chụp màn hình làm mờ (`lockScreen.screenshot`: `grim` từng màn trước khi khoá, tối đa 1,5 s; xoá khi mở khoá) (2026-12-16; mã + test; niri lồng) → `docs/6.89-lock-screenshot.md`
+- [x] `6.90` Thông báo điện thoại (KDE Connect, gợi ý `x-kde-origin-name`): thông báo nổi ghi tên điện thoại + icon, lịch sử gom theo điện thoại; `dev-nested.sh --env` xuất bus D-Bus của niri lồng (2026-12-16; mã + test; niri lồng, chưa thử điện thoại thật) → `docs/6.90-phone-notifications.md`
+- [x] `6.91` Sao lưu / khôi phục cấu hình theo phiên bản (`configBackup.every` / `keep`; IPC `config backup | backups | restore`; Cài đặt → Chung) (2026-12-16; mã + test; niri lồng) → `docs/6.91-config-backup.md`
+- [x] `6.92` Chip số cửa sổ của workspace (`bar.workspaces.windowCount`: chấm số ở góc ô, "9+"; trừ kiểu Ứng dụng / Cột) (2026-12-16; mã + test; niri lồng) → `docs/6.92-ws-window-count.md`
+- [x] `6.93` Thanh trượt luôn hiện trên bar: mô-đun `slider-volume` / `-mic` / `-brightness` / `-kbd` (kéo, cuộn, bấm icon tắt tiếng), `bar.sliderLength` (2026-12-16; mã + test; niri lồng, chỉ âm lượng) → `docs/6.93-bar-sliders.md`
+- [x] `6.94` Alt-Tab nhiều kiểu: `switcher.style` băng chuyền / lưới / gọn, ↑ ↓ theo hàng ở lưới (2026-12-16; mã + test; niri lồng) → `docs/6.94-alt-tab-styles.md`
+- [x] `6.95` Nút cửa sổ đang focus trên bar: mô-đun `winctl` (phóng to cột / nổi / toàn màn hình / đóng), `bar.winctl` (2026-12-16; mã + test; niri lồng) → `docs/6.95-bar-window-controls.md`
+- [x] `6.96` Tìm kiếm chịu lỗi gõ: khoảng cách sửa với từng từ / phần đầu từ, xếp sau khớp thật (2026-12-16; mã + test; niri lồng) → `docs/6.96-fuzzy-typos.md`
+- [x] `6.97` Nút cho ảnh trong clipboard: ghi chú (satty / swappy), GIMP, Krita trên dòng ảnh của launcher, Ctrl+E (2026-12-16; mã + test; niri lồng, swappy) → `docs/6.97-clipboard-image-actions.md`
+- [x] `6.98` Tab Nhật ký trong bảng điều khiển: `journalctl` theo mức, hệ thống / người dùng, khoảng thời gian, dịch vụ, tìm chữ; theo dõi trực tiếp trong terminal (2026-12-16; mã + test; niri lồng) → `docs/6.98-journal-viewer.md`
+- [x] `6.99.1` Quy tắc đổi hình nền: giờ, mặt trời, thời tiết, nguồn / pin, số màn, màn đang cắm; ALL / ANY; danh sách hình + thư mục; trả lại hình cũ (2026-12-16; mã + test; niri lồng) → `docs/6.99.1-wallpaper-rules-engine.md`
+- [x] `6.99.2` Trình sửa quy tắc hình nền ở Cài đặt + bộ theo giờ trong ngày (2026-12-16; mã + test; niri lồng) → `docs/6.99.2-wallpaper-rules-editor.md`
+- [x] `6.99` Quy tắc / danh sách đổi hình nền + nền theo giờ trong ngày (2026-12-16; hai mục con) → `docs/6.99-wallpaper-rules.md`
+- [x] `6.100` Tìm điện thoại / ping từ bảng lệnh launcher và IPC `phone ring|ping`, thông báo kết quả (2026-12-16; mã + test; niri lồng, chưa thử với điện thoại thật) → `docs/6.100-find-phone.md`
+- [x] `6.101` Chuyển DNS nhanh cho kết nối đang dùng: Tự động / Cloudflare / Google / Quad9 / Tuỳ chỉnh trong popup mạng, Cài đặt, bảng lệnh (2026-12-16; mã + test; niri lồng, chưa bấm đổi trên máy thật) → `docs/6.101-dns-switch.md`
+- [x] `6.102.1` Bluetooth: chip codec A2DP (SBC / AAC / LDAC / aptX) trong popup âm thanh (2026-12-16; mã + test; chưa thử thiết bị thật) → `docs/6.102.1-bluetooth-codec.md`
+- [x] `6.102.2` Bluetooth: gửi tệp OBEX tới thiết bị đã ghép, nút ở Cài đặt, thông báo kết quả (2026-12-16; mã + test với gdbus giả; chưa thử thiết bị thật) → `docs/6.102.2-bluetooth-send-file.md`
+- [x] `6.102` Bluetooth: chọn codec A2DP + gửi tệp OBEX (2026-12-16; hai mục con) → `docs/6.102-bluetooth-codec-obex.md`
+- [x] `6.103` Bookmark trình duyệt trong launcher (`/bm`): Firefox, Zen, LibreWolf, Floorp, Chromium, Chrome, Brave, Vivaldi, Edge (2026-12-17; mã + test; niri lồng, chưa thử hồ sơ thật) → `docs/6.103-browser-bookmarks.md`
+- [x] `6.104` SSH trong launcher (`/ssh`): máy từ `~/.ssh/config` (+ `Include`) và known_hosts, chạy trong terminal, chép khoá công khai (2026-12-17; mã + test; niri lồng, chưa thử máy thật) → `docs/6.104-ssh.md`
+- [x] `6.105.1` Xem trước tệp ở `@` / `*` trong launcher: ảnh, trang đầu PDF, vài dòng đầu văn bản (2026-12-17; mã + test; niri lồng) → `docs/6.105.1-file-preview.md`
+- [x] `6.105.2` Kéo khung xem trước tệp ra app để thả tệp (text/uri-list), launcher đóng khi thả ra ngoài (2026-12-17; mã + test; niri lồng với kitty) → `docs/6.105.2-file-drag.md`
+- [x] `6.105` Tìm tệp có xem trước + kéo-thả tệp ra app (2026-12-17; hai mục con) → `docs/6.105-file-preview-drag.md`
+- [x] `6.106.1` Phím Emacs (Ctrl+A/E/U/K/W/Y) trong ô nhập dùng chung (tìm kiếm, ô viên thuốc, ô chữ Cài đặt), công tắc ở Nhập liệu (2026-12-17; mã + test; niri lồng) → `docs/6.106.1-emacs-keys-core.md`
+- [x] `6.106.2` Phím Emacs trong các ô nhập riêng lẻ: AI, màn khoá, trả lời thông báo, ghi chú, máy tính, Wi-Fi, khoá API, đoạn văn mẫu, mã màu (2026-12-17; niri lồng; màn khoá chưa thử) → `docs/6.106.2-emacs-keys-fields.md`
+- [x] `6.106` Phím soạn thảo kiểu Emacs trong ô nhập (2026-12-17; hai mục con) → `docs/6.106-emacs-keys.md`
+- [x] `6.107` Thông báo trên màn khoá: widget hiện nội dung / chỉ tên app / chỉ số lượng, bỏ từng dòng, xoá hết, nút hành động tuỳ chọn (2026-12-17; mã + test; niri lồng, chưa khoá thật) → `docs/6.107-lock-notifications.md`
+- [x] `6.108` Cập nhật firmware qua fwupd: tab Firmware trong Cài đặt, kiểm tra, cập nhật trong terminal; chỉ mục Cài đặt nhúng cả tệp `*Section` (2026-12-17; mã + test; niri lồng, chưa cài firmware thật) → `docs/6.108-firmware.md`
+- [x] `6.109` Lối tắt nhanh trên desktop: widget lưới ô app / link / thư mục / lệnh, mỗi dòng một ô (2026-12-17; mã + test; niri lồng, chưa bấm thử) → `docs/6.109-desktop-shortcuts.md`
+- [x] `6.110` Phiên tmux / zellij trong launcher `/tmux`: nối vào, tạo, đổi tên (Ctrl+R), xoá (Del hai lần) (2026-12-17; mã + test; niri lồng với công cụ giả) → `docs/6.110-mux-sessions.md`
+- [x] `6.111` Chạy lệnh shell từ launcher `$ lệnh`: nền hoặc terminal (Ctrl+Enter), nhớ lịch sử, dấu cách đầu không lưu (2026-12-17; mã + test; niri lồng) → `docs/6.111-run-command.md`
+- [x] `6.112.1` Chip trên bar khi app dùng vị trí (GeoClue `InUse` + client đang Active), không khởi động geoclue, không thăm dò (2026-12-17; mã + test; niri lồng với công cụ giả) → `docs/6.112.1-location-chip.md`
+- [x] `6.112.2` Vị trí tự động theo IP (tắt mặc định): thời tiết theo vị trí không cần gõ thành phố, múi giờ theo vị trí (tắt / hỏi / tự đổi) (2026-12-17; mã + test; niri lồng) → `docs/6.112.2-auto-location.md`
+- [x] `6.112` Dịch vụ định vị: chip khi app dùng vị trí; thời tiết và múi giờ theo vị trí (2026-12-17) → `docs/6.112-location.md`
+- [x] `6.113.1` OCR có toạ độ (tesseract TSV) + dịch bằng AI (Ollama / API, không agent CLI), ngôn ngữ đích trong Cài đặt → AI (2026-12-17; mã + test; niri lồng với Ollama) → `docs/6.113.1-ocr-translate.md`
+- [x] `6.113.2` Lớp phủ dịch: chọn vùng trên màn đóng băng, bản dịch đè lên từng dòng, C chép (2026-12-17; niri lồng) → `docs/6.113.2-translate-overlay.md`
+- [x] `6.113.3` Tra từ trên màn dịch (Ctrl+bấm / chuột giữa → Wiktionary) + thẻ Anki qua AnkiConnect (2026-12-17; mã + test; niri lồng) → `docs/6.113.3-ocr-dict-anki.md`
+- [x] `6.113` Dịch chữ trên màn hình bằng OCR, phủ bản dịch lên chỗ cũ, tra từ / Anki (2026-12-17) → `docs/6.113-screen-translate.md`
+- [x] `6.114` Khối Mạng trên Game HUD: ping / jitter / mất gói tới Cloudflare, Google hoặc router, chỉ đo khi HUD hiện khối (2026-12-17; mã + test; niri lồng) → `docs/6.114-game-net.md`
+- [x] `6.115` Bàn công cụ nổi khi chơi: âm lượng từng app, mic / Discord một chạm, đồng hồ bấm giờ, ghi chú trên lớp Overlay (2026-12-17; mã + test; niri lồng) → `docs/6.115-game-desk.md`
+- [x] `6.116` Thông báo: chủ đề trong nhóm ứng dụng (tiêu đề + xoá chủ đề), nhóm mở ra cuộn không giới hạn, Ctrl+Delete xoá nhóm (2026-12-17; mã + test; niri lồng) → `docs/6.116-notif-topics.md`
+- [x] `6.117` Widget Tài nguyên: kiểu ô Đồng hồ kim, Biểu đồ (~2 phút) và Bảng, cho từng ô hoặc làm dạng mặc định; cảm biến hwmon bất kỳ đã có từ 6.61.1 (2026-12-17; mã + test; niri lồng) → `docs/6.117-sysmon-looks.md`
+- [x] `6.118` Ghi chú nhiều tab (mỗi tab một tệp, đổi tên, xoá có Hoàn tác) và tách ra cửa sổ niri thường (`qs ipc call notes popout`) (2026-12-17; mã + test; niri lồng) → `docs/6.118-notes-tabs.md`
+- [x] `6.119` Tay cầm: chip trên bar + pin UPower + báo pin yếu, gán tổ hợp nút cho thao tác của shell (ghi bằng tay cầm thật) (2026-12-17; mã + test; niri lồng; bấm nút thật chưa kiểm chứng) → `docs/6.119-gamepad.md`
+- [x] `6.120` Trình đọc màn hình Orca: bật / tắt ở menu Trợ năng, Mod+Alt+S, chip trên bar, tự mở lúc đăng nhập khi khoá gsettings bật (2026-12-17; mã + test; niri lồng với Orca giả) → `docs/6.120-orca.md`
+- [x] `6.121` Chip unit systemd lỗi (system + user) theo sự kiện journal, bấm → nhật ký của unit (2026-12-17; mã + test; niri lồng) → `docs/6.121-failed-units.md`
+- [x] `6.122` Thư mục của cửa sổ đang dùng (`qs ipc call window cwd`), terminal tại đó (Mod+Alt+Return, launcher) (2026-12-17; mã + test; niri lồng) → `docs/6.122-window-cwd.md`
+- [x] `6.123.1` Sửa nội dung mục clipboard trong launcher (Ctrl+E, Ctrl+S lưu; mục lịch sử lưu lại thành mới nhất, ghim giữ vị trí) (2026-12-17; mã + test; niri lồng) → `docs/6.123.1-clip-edit.md`
+- [x] `6.123.2` Gắn thẻ mục clipboard (Ctrl+T), tìm theo `#thẻ` (2026-12-17; mã + test; niri lồng) → `docs/6.123.2-clip-tags.md`
+- [x] `6.123` Sửa nội dung + gắn thẻ mục clipboard (2026-12-17; hai mục con) → `docs/6.123-clip-edit-tags.md`
+- [x] `6.124.1` Chuyển người dùng nhanh: menu nguồn → khoá rồi màn chào SDDM / LightDM / GDM, phiên người khác trên cùng seat; `qs ipc call session switchUser` (2026-12-17; mã + test; niri lồng; chuyển thật **chưa kiểm chứng**) → `docs/6.124.1-switch-user.md`
+- [x] `6.124.2` Runner phiên trong launcher: gõ "tắt máy", "reboot", "khoá"… ra thẳng thao tác, thao tác không hoàn tác được cần Enter hai lần (2026-12-17; mã + test; niri lồng) → `docs/6.124.2-session-runner.md`
+- [x] `6.124` Chuyển người dùng nhanh + runner phiên (2026-12-17; hai mục con) → `docs/6.124-switch-user-runner.md`
+- [x] `6.125` Lời bài hát từng dòng trên module nhạc của bar (`bar.media.lyrics`) (2026-12-17; mã + test; niri lồng) → `docs/6.125-bar-lyrics.md`
+- [x] `6.126` Tìm lịch sử lệnh fish / bash / zsh trong launcher (`/hist`, Enter chép) (2026-12-17; mã + test; niri lồng) → `docs/6.126-shell-history.md`
+- [x] `6.127` Vùng & định dạng cho mọi ứng dụng (Cài đặt → Chung; `~/.config/environment.d/60-sell-locale.conf`, không cần quyền quản trị) (2026-12-17; mã + test; niri lồng; hiệu lực sau đăng nhập lại **chưa kiểm chứng**) → `docs/6.127-locale.md`
+- [x] `6.128` Màn khoá: khoảng ân hạn sau khi tự khoá vì rảnh (`idle.lockGrace`, phím / bấm / di chuột mở; khoá bằng tay, trước khi ngủ, sau khi thức luôn cần mật khẩu) (2026-12-17; mã + test; niri lồng) → `docs/6.128-lock-grace.md`
+- [x] `6.129.1` Widget desktop **Thư mục** (Folder View): biểu tượng các mục của một thư mục, mặc định thư mục Desktop, tự cập nhật, nhấp để mở (2026-12-17; mã + test; niri lồng) → `docs/6.129.1-folder-widget.md`
+- [x] `6.129.2` Folder View kéo thả: thả tệp / thư mục / ứng dụng (chép, không ghi đè) và liên kết web (tệp `.desktop` Link) vào widget, kéo biểu tượng ra ứng dụng khác (2026-12-17; mã + test; niri lồng) → `docs/6.129.2-folder-dnd.md`
+- [x] `6.129` Folder View / biểu tượng trên màn hình nền (2026-12-17; hai mục con) → `docs/6.129-folder-view.md`
+- [x] `6.130` Bảng phím tắt có mục tự thêm (`Nhóm | Phím | Việc`, Cài đặt → Phím tắt) (2026-12-17; mã + test; niri lồng) → `docs/6.130-cheatsheet-custom.md`
+- [x] `6.131.1` Gửi tệp qua LAN tới thiết bị LocalSend (`/lan`, IPC `localsend send`) (2026-12-17; mã + test; niri lồng, máy nhận giả) → `docs/6.131.1-localsend-send.md`
+- [x] `6.131.2` Nhận tệp qua LAN từ thiết bị LocalSend: máy chủ HTTPS cổng 53317, hỏi Nhận / Từ chối mỗi lần, lưu không ghi đè (2026-12-17; mã + test; niri lồng) → `docs/6.131.2-localsend-receive.md`
+- [x] `6.131` Chia sẻ tệp LAN (tương thích LocalSend) (2026-12-17; hai mục con) → `docs/6.131-localsend.md`
+- [x] `6.132.1` Bar: nhóm giữa dạng tai thỏ (dính mép, fillet) / đảo (viên thuốc nổi), `bar.island` (2026-12-17; mã + test; niri lồng) → `docs/6.132.1-island-shape.md`
+- [x] `6.132.2` Bar: đảo nở ra vài giây khi có thông báo, đổi bài, ghi màn hình, cắm / rút sạc (2026-12-17; mã + test; niri lồng) → `docs/6.132.2-island-activity.md`
+- [x] `6.132` Kiểu bar Notch / Dynamic Island (2026-12-17; hai mục con) → `docs/6.132-bar-island.md`
+- [x] `6.133.1` Clipboard mã hoá: script bật / nạp / lưu / tắt (CSDL cliphist trên tmpfs, tệp gpg, khoá trong Secret Service) (2026-12-17; mã + test) → `docs/6.133.1-clip-crypt-scripts.md`
+- [x] `6.133.2` Clipboard mã hoá: nạp trước khi ghi, lưu định kỳ / khoá màn / trước khi ngủ, công tắc ở Cài đặt; niri lồng có keyring riêng (2026-12-17; mã + test; niri lồng) → `docs/6.133.2-clip-crypt-service.md`
+- [x] `6.133` Mã hoá lịch sử clipboard khi lưu đĩa (2026-12-17; hai mục con) → `docs/6.133-clip-encrypt.md`
+- [x] `6.134.1` Chú thích ảnh chụp: mũi tên / hộp / bút / chữ, màu, độ dày, hoàn tác / làm lại, lưu cạnh ảnh gốc ở độ phân giải gốc, chép vào clipboard (2026-12-17; mã + test; niri lồng) → `docs/6.134.1-annotate-draw.md`
+- [x] `6.134.2` Chú thích ảnh chụp: làm mờ (pixel hoá), cắt, "Chỉnh sửa ảnh chụp gần nhất" mở trình dựng sẵn (tuỳ chọn satty / swappy), IPC `screenshot edit` (2026-12-17; mã + test; niri lồng) → `docs/6.134.2-annotate-crop-blur.md`
+- [x] `6.134` Trình chú thích / cắt ảnh chụp tích hợp (2026-12-17; hai mục con) → `docs/6.134-annotate.md`
+- [x] `6.135.1` Tâm ngắm: đọc / ghi mã `0;P;…`, lớp phủ giữa màn xuyên chuột trên lớp Overlay, tự hiện khi có game, IPC `crosshair` (2026-12-17; mã + test; niri lồng) → `docs/6.135.1-crosshair-overlay.md`
+- [x] `6.135.2` Tâm ngắm: Cài đặt → Game HUD → Tâm ngắm — bật, chỉ khi chơi game, ô xem trước kiểu dựng sẵn, màu, độ dài / dày / khoảng hở, chấm giữa, viền, dán / chép mã (2026-12-17; mã + test; niri lồng) → `docs/6.135.2-crosshair-settings.md`
+- [x] `6.135` Tâm ngắm phủ màn hình (2026-12-17; hai mục con) → `docs/6.135-crosshair.md`
+- [x] `6.136.1` Xem trước cửa sổ khi rê icon dock: khung nối liền dock, ảnh cho cửa sổ nổi / gần kín màn (chụp trước khi khung hiện), thẻ icon cho cửa sổ khác, bấm để chuyển tới (2026-12-17; mã + test; niri lồng) → `docs/6.136.1-window-previews-dock.md`
+- [x] `6.136.2` Xem trước cửa sổ: rê nút taskbar → khung nối liền bar; Alt+Tab dùng ảnh gần nhất đã xem trước; phần giữ / chờ ảnh dùng chung (PreviewHold) (2026-12-17; mã; niri lồng) → `docs/6.136.2-window-previews-bar-switcher.md`
+- [x] `6.136` Xem trước cửa sổ khi rê chuột (2026-12-17; hai mục con) → `docs/6.136-window-previews.md`
+- [x] `6.139.1` Hạn mức AI — dữ liệu: Codex (nhật ký phiên), Antigravity (`agy usage --json`), Claude (tệp do statusline ghi); IPC `aiusage state` / `refresh` (2026-12-17; mã + test; niri lồng) → `docs/6.139.1-ai-usage-data.md`
+- [x] `6.139.2` Hạn mức AI — Claude Code: `scripts/claude-statusline.sh` làm lệnh statusLine (giữ `rate_limits` rồi chạy statusline cũ), bật / tắt trong Cài đặt → AI qua `app-cfg-write.sh` (2026-12-17; mã + test; niri lồng, chưa bật thật) → `docs/6.139.2-ai-usage-claude-statusline.md`
+- [x] `6.139.3` Hạn mức AI — mô-đun bar `aiusage`: mỗi công cụ một chip (% cửa sổ căng nhất, màu theo mức, chú thích từng cửa sổ + giờ đặt lại), Cài đặt → AI bật từng chip (chỉ công cụ đã cài) (2026-12-17; mã + test; niri lồng) → `docs/6.139.3-ai-usage-chips.md`
+- [x] `6.139` Chip hạn mức AI trên bar: Claude Code · Codex · Antigravity (2026-12-17; ba mục con) → `docs/6.139-ai-usage.md`
+- [x] `6.140` Test `fps-layer` chập chờn: nguyên nhân gốc — dò header bằng `printf | "$cc" -E` dưới `set -o pipefail`; trình biên dịch (cc giả của test) xong trước khi đọc → `printf` chết vì SIGPIPE → báo nhầm "missing vulkan-headers" (tái hiện 20/20 khi trễ bên ghi); sửa: here-string, test giữ (2026-12-17; mã + test)
+- [x] `6.141` Cài đặt → tìm kiếm → bấm kết quả: mục được giữ trong khung khi phần trên (danh sách Wi-Fi) dài ra sau lúc cuộn — đi theo mục tối đa 4 giây khi trang đổi chiều cao, thôi ngay khi người dùng kéo / vuốt / lăn chuột / kéo thanh cuộn (không coi việc khung tự dời `contentY` là người dùng cuộn); `lib/settingsjump.js` (2026-12-17; mã + test; niri lồng)
+- [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
+
+## 5. Tối ưu & Kiểm định trước Release
 
 - [x] `4.1` Tách cấu hình lõi và tuỳ biến cá nhân → `docs/4.1-local-overrides.md`
 - [x] `4.2` README: yêu cầu, phím tắt, cập nhật, gỡ, xử lý sự cố → `docs/4.2-docs-onboarding.md`

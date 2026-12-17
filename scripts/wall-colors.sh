@@ -6,6 +6,25 @@
 . "$(dirname "$0")/lib.sh"
 renice -n 19 $$ >/dev/null 2>&1
 ionice -c3 -p $$ >/dev/null 2>&1
+# 6.72: `--size`: "<path>\t<W>x<H>" per line instead (headers only: identify -ping, ffprobe); empty if unreadable.
+coder_of() {
+    case "${1,,}" in
+        *.jpg|*.jpeg) echo jpeg ;; *.png) echo png ;; *.webp) echo webp ;; *.bmp) echo bmp ;; *.gif) echo gif ;; *) return 1 ;;
+    esac
+}
+if [ "${1:-}" = --size ]; then
+    while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        case "${f,,}" in
+            *.mp4|*.webm|*.mkv|*.mov)
+                wh=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 -- "$f" 2>/dev/null | head -n1) ;;
+            *)
+                if coder=$(coder_of "$f"); then wh=$(magick identify -ping -format '%wx%h' "$coder:${f}[0]" 2>/dev/null); else wh=""; fi ;;
+        esac
+        printf '%s\t%s\n' "$f" "$wh"
+    done
+    exit 0
+fi
 sample() { magick "jpeg:$1" -scale 6x6! -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-Fa-f]\{6\}' | tr '\n' ' '; }
 while IFS= read -r f; do
     [ -n "$f" ] || continue

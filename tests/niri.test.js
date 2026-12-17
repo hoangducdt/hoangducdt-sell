@@ -211,3 +211,38 @@ test("events that change nothing return the same state; a change keeps the other
   assert.equal(N.apply(s, { WorkspaceActiveWindowChanged: { workspace_id: 1, active_window_id: null } }), s);
   assert.equal(N.apply(s, { OverviewOpenedOrClosed: { is_open: false } }), s);
 });
+
+// 6.6: the taskbar's windows — the active workspace, every workspace of this output, or all
+test("taskbarWindows: scope workspace / output / all, ordered by output, workspace index, then column", () => {
+  const s = {
+    workspaces: [{ id: 1, idx: 1, output: "A", is_active: true }, { id: 2, idx: 2, output: "A", is_active: false }, { id: 3, idx: 1, output: "B", is_active: true }],
+    windows: [
+      { id: 9, workspace_id: 2, layout: { pos_in_scrolling_layout: [1, 1] } },
+      { id: 5, workspace_id: 1, layout: { pos_in_scrolling_layout: [2, 1] } },
+      { id: 8, workspace_id: 1, layout: { pos_in_scrolling_layout: [1, 1] } },
+      { id: 10, workspace_id: 3 },
+      { id: 11, workspace_id: null }
+    ]
+  };
+  assert.deepEqual(N.taskbarWindows(s, "A", "workspace").map(w => w.id), [8, 5]);
+  assert.deepEqual(N.taskbarWindows(s, "A", "output").map(w => w.id), [8, 5, 9]);
+  assert.deepEqual(N.taskbarWindows(s, "A", "all").map(w => w.id), [8, 5, 9, 10]);
+  assert.deepEqual(N.taskbarWindows(s, "B", "bogus").map(w => w.id), [10]);   // unknown scope → workspace
+  assert.deepEqual(N.taskbarWindows({ workspaces: [], windows: [] }, "A", "all"), []);
+});
+
+test("newlyUrgent (6.3.1): windows that just asked for attention and are not focused", () => {
+    const N = require("../lib/niri.js");
+    const prev = [{ id: 1, is_urgent: false }, { id: 2, is_urgent: true }, { id: 3, is_urgent: false, is_focused: false }];
+    const cur = [{ id: 1, is_urgent: true }, { id: 2, is_urgent: true }, { id: 3, is_urgent: true, is_focused: true }, { id: 4, is_urgent: true }];
+    assert.deepEqual(N.newlyUrgent(prev, cur).map(w => w.id), [1, 4]);
+    assert.deepEqual(N.newlyUrgent(cur, cur), []);
+    assert.deepEqual(N.newlyUrgent(null, null), []);
+});
+
+test("layoutShort (6.17): the two-letter layout name the bar chip and the lock screen show", () => {
+    const N = require("../lib/niri.js");
+    assert.equal(N.layoutShort("English (US)"), "EN");
+    assert.equal(N.layoutShort("Vietnamese"), "VI");
+    assert.equal(N.layoutShort(""), "");
+});

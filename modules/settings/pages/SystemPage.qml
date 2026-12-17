@@ -7,9 +7,12 @@ import qs.services
 import qs.components
 import ".."
 import "../../../lib/niriautostart.js" as NA
+import "../../../lib/undo.js" as Un
 import "../../../lib/launcher.js" as L
 import "../../../lib/plymouth.js" as P
 import "../../../lib/timezones.js" as TZ
+import "../../../lib/icsremote.js" as R
+import "../../../lib/diskwarn.js" as D
 
 // Date & time, startup applications.
 ColumnLayout {
@@ -18,11 +21,11 @@ ColumnLayout {
     readonly property var addMatches: addQuery.trim() ? Apps.query(addQuery).slice(0, 6) : []
 
     spacing: Theme.spacing.small
-    Component.onCompleted: SysTime.refresh()
+    Component.onCompleted: { SysTime.refresh(); NetDrives.listRemotes(); }
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
-        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }]
+        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -41,6 +44,16 @@ ColumnLayout {
                     icon: modelData === SysTime.timezone ? "check_circle" : "location_on"
                     title: TZ.label(modelData)
                     Chip { visible: modelData !== SysTime.timezone; text: I18n.tr("Chọn"); icon: "check"; onClicked: { SysTime.setTimezone(modelData); tzBox.text = ""; } }
+                }
+            }
+            // 6.112.2: the zone where the machine is (services/AutoLocation.qml)
+            SettingRow {
+                icon: "my_location"; title: I18n.tr("Múi giờ theo vị trí")
+                description: Config.get("location.auto", false) === true ? (AutoLocation.found?.timezone ? I18n.tr("Vị trí gợi ý: ") + AutoLocation.found.timezone : I18n.tr("Theo vị trí tự động"))
+                    : I18n.tr("Cần bật Vị trí tự động (Chung → Thời tiết)")
+                Segmented {
+                    options: [{ value: "off", label: I18n.tr("Tắt") }, { value: "ask", label: I18n.tr("Hỏi") }, { value: "auto", label: I18n.tr("Tự đổi") }]
+                    value: String(Config.get("location.timezone", "ask")); onPicked: v => Config.set("location.timezone", v)
                 }
             }
             StyledText {
@@ -62,9 +75,85 @@ ColumnLayout {
                 description: I18n.tr("Cùng lần kiểm, tải tin từ archlinux.org; hiện các tin từ lần cập nhật trước (có tin cần làm tay)")
                 CfgSwitch { key: "updates.news"; def: true }
             }
+            // 6.33.1: the upgrade inside the shell (Phần mềm tab), pacman through pkexec
+            SettingRow {
+                enabled: Updates.enabled; opacity: enabled ? 1 : 0.4; icon: "terminal"; title: I18n.tr("Cập nhật ngay trong shell")
+                description: I18n.tr("Ô Cập nhật chạy pacman qua pkexec, log ở thẻ Phần mềm; tắt thì mở terminal")
+                CfgSwitch { key: "updates.inShell"; def: true }
+            }
+            SettingRow {
+                enabled: Updates.enabled && Config.get("updates.inShell", true); opacity: enabled ? 1 : 0.4; icon: "construction"; title: I18n.tr("Cập nhật cả gói AUR trong shell")
+                description: I18n.tr("Build không xem PKGBUILD; tắt thì phần AUR làm trong terminal")
+                CfgSwitch { key: "updates.aurInShell"; def: false }
+            }
+            // 6.39: the launcher's package search ("+")
+            SettingRow {
+                icon: "deployed_code"; title: I18n.tr("Tìm cả gói AUR trong launcher (+)")
+                description: I18n.tr("Gửi từ khoá tới aur.archlinux.org; gói AUR cài trong terminal để xem PKGBUILD")
+                CfgSwitch { key: "software.searchAur"; def: true }
+            }
             SettingRow {
                 icon: "usb"; title: I18n.tr("Báo khi cắm ổ USB / thẻ nhớ"); description: I18n.tr("Thông báo có nút Mở; gắn, mở, tháo ổ ở Bảng hệ thống")
                 CfgSwitch { key: "drives.notify"; def: true }
+            }
+            // 6.41: memory pressure (services/MemPressure.qml)
+            SettingRow {
+                icon: "memory"; title: I18n.tr("Báo khi bộ nhớ căng (PSI)")
+                description: MemPressure.missing ? I18n.tr("Kernel không có /proc/pressure/memory")
+                    : I18n.tr("Kèm 3 tiến trình dùng nhiều RAM nhất; báo lại sau khi đã dịu và qua 10 phút")
+                CfgSwitch { key: "memPressure.warn"; def: true }
+            }
+            SettingRow {
+                enabled: MemPressure.on; opacity: enabled ? 1 : 0.4; icon: "warning"; title: I18n.tr("Cảnh báo khi phải chờ bộ nhớ")
+                description: I18n.tr("Phần thời gian có tác vụ chờ bộ nhớ (some avg10)")
+                CfgSlider { from: 5; to: 80; stepSize: 1; suffix: " %"; key: "memPressure.warnPct"; def: 20 }
+            }
+            SettingRow {
+                enabled: MemPressure.on; opacity: enabled ? 1 : 0.4; icon: "error"; title: I18n.tr("Nghiêm trọng khi mọi tác vụ phải chờ")
+                description: I18n.tr("Phần thời gian mọi tác vụ đều chờ bộ nhớ (full avg10)")
+                CfgSlider { from: 1; to: 60; stepSize: 1; suffix: " %"; key: "memPressure.critPct"; def: 10 }
+            }
+            // 6.98: dashboard → Nhật ký (services/Journal.qml); its level / scope are chosen on the tab
+            SettingRow {
+                icon: "receipt_long"; title: I18n.tr("Số dòng nhật ký đọc mỗi lần")
+                description: I18n.tr("Bảng điều khiển → Nhật ký: các dòng mới nhất khớp bộ lọc")
+                CfgSlider { from: 50; to: 1000; stepSize: 50; key: "journal.limit"; def: 300 }
+            }
+            // 6.37: low disk space (services/DiskWarn.qml)
+            SettingRow {
+                icon: "hard_drive"; title: I18n.tr("Báo ổ đĩa gần đầy")
+                description: I18n.tr("Kiểm / và các thư mục dưới mỗi 10 phút; mục ổ trên module tài nguyên đổi màu")
+                CfgSwitch { key: "disks.warn"; def: true }
+            }
+            SettingRow {
+                enabled: DiskWarn.on; opacity: enabled ? 1 : 0.4; icon: "warning"; title: I18n.tr("Ngưỡng cảnh báo")
+                CfgSlider { from: 50; to: 99; stepSize: 1; suffix: " %"; key: "disks.warnPct"; def: 90 }
+            }
+            SettingRow {
+                enabled: DiskWarn.on; opacity: enabled ? 1 : 0.4; icon: "error"; title: I18n.tr("Ngưỡng nghiêm trọng")
+                CfgSlider { from: 50; to: 100; stepSize: 1; suffix: " %"; key: "disks.critPct"; def: 97 }
+            }
+            SettingRow {
+                enabled: DiskWarn.on; opacity: enabled ? 1 : 0.4; icon: "create_new_folder"; title: I18n.tr("Theo dõi thêm ổ / thư mục")
+                Chip {
+                    text: I18n.tr("Thêm thư mục"); icon: "create_new_folder"
+                    enabled: !FilePicker.busy
+                    onClicked: FilePicker.pick({ folder: true, start: "/" }, p => {
+                        const list = Config.get("disks.watch", []);
+                        if (p && p !== "/" && list.indexOf(p) < 0) Config.set("disks.watch", list.concat([p]));
+                    })
+                }
+            }
+            Repeater {
+                model: Config.get("disks.watch", [])
+                SettingRow {
+                    id: watchDir
+                    required property string modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "folder"; title: modelData
+                    description: DiskWarn.disks[modelData] ? I18n.tr("Đã dùng %1%, còn trống %2.").arg(Math.round(DiskWarn.disks[modelData].usage * 100)).arg(D.gb(DiskWarn.disks[modelData].avail)) : ""
+                    IconButton { icon: "close"; padding: 4; onClicked: Config.set("disks.watch", L.togglePin(Config.get("disks.watch", []), watchDir.modelData)) }
+                }
             }
             SettingRow {
                 icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")
@@ -77,6 +166,20 @@ ColumnLayout {
                     value: Theme.hour12
                     onPicked: v => Config.set("time.hour12", v)
                 }
+            }
+            // 6.5: the month calendar's extras (components/MonthCalendar.qml, lib/lunar.js)
+            SettingRow {
+                icon: "calendar_month"; title: I18n.tr("Âm lịch & ngày lễ trên lịch")
+                description: I18n.tr("Ngày âm dưới mỗi ngày, ngày lễ tô màu; Tự động = theo ngôn ngữ giao diện")
+                Segmented {
+                    options: [{ value: "auto", label: I18n.tr("Tự động") }, { value: "vn", label: I18n.tr("Việt Nam") }, { value: "cn", label: I18n.tr("Trung Quốc") }, { value: "off", label: I18n.tr("Tắt") }]
+                    value: Config.get("calendar.region", "auto")
+                    onPicked: v => Config.set("calendar.region", v)
+                }
+            }
+            SettingRow {
+                icon: "view_week"; title: I18n.tr("Số tuần trên lịch"); description: I18n.tr("Tuần ISO 8601, bắt đầu từ thứ Hai")
+                CfgSwitch { key: "calendar.weekNumbers"; def: false }
             }
             // local calendars (.ics folders): events on the dashboard / desktop calendar
             SettingRow {
@@ -104,6 +207,58 @@ ColumnLayout {
                     Layout.leftMargin: Theme.padding.extraLarge
                     icon: "folder"; title: modelData
                     IconButton { icon: "close"; padding: 4; onClicked: Config.set("calendar.paths", L.togglePin(Config.get("calendar.paths", []), calDir.modelData)) }
+                }
+            }
+            // 6.24: remote calendars (.ics URLs), fetched every N hours into the cache (services/Events.qml)
+            SettingRow {
+                icon: "cloud_sync"; title: I18n.tr("Lịch từ xa (URL .ics)")
+                description: I18n.tr("Địa chỉ .ics của Google (địa chỉ bí mật), Outlook, Nextcloud…; chỉ đọc, tải lại định kỳ") + (Events.syncing ? " · " + I18n.tr("đang đồng bộ…") : "")
+                TextBox {
+                    id: icsUrl
+                    boxWidth: 240
+                    placeholder: "https://…/calendar.ics"
+                    onCommitted: t => {
+                        const cur = Config.get("calendar.remote", []), next = R.add(cur, t);
+                        if (next.length > cur.length) { Config.set("calendar.remote", next); icsUrl.text = ""; }
+                    }
+                }
+                IconButton { icon: "sync"; padding: 4; enabled: Events.remote.length > 0 && !Events.syncing; onClicked: { Events.syncedAt = 0; Events.sync(); } }
+            }
+            SettingRow {
+                icon: "update"; title: I18n.tr("Tải lại lịch từ xa mỗi")
+                CfgSlider { from: 1; to: 24; stepSize: 1; suffix: I18n.tr(" giờ"); key: "calendar.remoteHours"; def: 1 }
+            }
+            Repeater {
+                model: Events.remote
+                SettingRow {
+                    id: remoteCal
+                    required property var modelData
+                    readonly property var st: Events.remoteStatus[modelData.key]
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "event"; title: modelData.name
+                    description: !st ? I18n.tr("Chưa tải")
+                        : st.ok ? I18n.tr("Cập nhật lúc %1").arg(Qt.formatTime(new Date(st.at), "hh:mm"))
+                        : I18n.tr("Không tải được") + (st.at ? " · " + I18n.tr("dùng bản lúc %1").arg(Qt.formatTime(new Date(st.at), "hh:mm")) : "")
+                    Row {
+                        spacing: 4
+                        Repeater {
+                            model: R.PALETTE
+                            Rectangle {
+                                id: swatch
+                                required property string modelData
+                                width: 18; height: 18; radius: 9
+                                color: modelData
+                                border.width: remoteCal.modelData.color === modelData ? 2 : 0
+                                border.color: Theme.colors.m3onSurface
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Config.set("calendar.remote", R.recolor(Config.get("calendar.remote", []), remoteCal.modelData.url, swatch.modelData))
+                                }
+                            }
+                        }
+                    }
+                    IconButton { icon: "close"; padding: 4; onClicked: Config.set("calendar.remote", R.remove(Config.get("calendar.remote", []), remoteCal.modelData.url)) }
                 }
             }
         }
@@ -255,7 +410,16 @@ ColumnLayout {
                     icon: app ? "rocket_launch" : "terminal"
                     title: app ? app.name : (modelData.cmd.length > 60 ? modelData.cmd.slice(0, 60) + "…" : modelData.cmd)
                     description: "niri · " + (modelData.cmd.length > 90 ? modelData.cmd.slice(0, 90) + "…" : modelData.cmd)
-                    IconButton { icon: "delete"; padding: 4; onClicked: { const l = modelData.line; NiriCfg.edit("autostart", t => NA.remove(t, l)); } }
+                    IconButton {
+                        icon: "delete"; padding: 4
+                        // 6.76: Undo puts the line back where it was
+                        onClicked: {
+                            const l = modelData.line, cmd = modelData.cmd ?? "";
+                            let raw = null;
+                            NiriCfg.edit("autostart", t => { const n = NA.remove(t, l); raw = n !== t ? (Un.cutLine(t, l)?.line ?? null) : null; return n; });
+                            Undo.push(I18n.tr("Đã xoá lệnh khởi động %1").arg(cmd), () => { if (raw !== null) NiriCfg.edit("autostart", t => Un.putLine(t, l, raw)); });
+                        }
+                    }
                     StyledSwitch { checked: modelData.enabled; onToggled: { const l = modelData.line, on = checked; NiriCfg.edit("autostart", t => NA.setEnabled(t, l, on)); } }
                 }
             }
@@ -288,10 +452,54 @@ ColumnLayout {
                 }
             }
 
+            // 6.78: network / cloud drives (mounted from the system panel)
+            SectionTitle { text: "Ổ mạng & đám mây" }
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr("smb://, sftp://, ftp://, dav(s):// gắn qua gio (mật khẩu lấy từ keyring: mở một lần trong trình quản lý tệp để lưu); remote của rclone gắn vào ~/Cloud/<tên>. Gắn / ngắt trong bảng hệ thống.")
+            }
+            Repeater {
+                model: NetDrives.list
+                SettingRow {
+                    required property var modelData
+                    icon: modelData.url.indexOf("rclone:") === 0 ? "cloud" : "lan"
+                    title: modelData.name
+                    description: modelData.url
+                    IconButton {
+                        icon: "delete"; padding: 4
+                        onClicked: {
+                            const d = modelData, i = NetDrives.list.findIndex(x => x.url === d.url);
+                            NetDrives.remove(d.url);
+                            Undo.push(I18n.tr("Đã xoá ổ %1").arg(d.name), () => Config.set("netdrives", Un.putBack(NetDrives.list, d, i, x => x.url)));
+                        }
+                    }
+                }
+            }
+            SettingRow {
+                icon: "add"; title: I18n.tr("Thêm ổ"); description: I18n.tr("Tên (tuỳ chọn) và địa chỉ, vd smb://nas/chung · sftp://tôi@máy/thư-mục · rclone:onedrive:")
+                TextBox { id: ndName; boxWidth: 120; placeholder: I18n.tr("Tên") }
+                TextBox { id: ndUrl; boxWidth: 240; placeholder: "smb://… · rclone:…"; onCommitted: ndAdd.clicked() }
+                Chip { id: ndAdd; text: I18n.tr("Thêm"); icon: "add"; onClicked: { if (NetDrives.add(ndName.text, ndUrl.text)) { ndName.text = ""; ndUrl.text = ""; } } }
+            }
+            Flow {
+                visible: NetDrives.remotes.some(r => !NetDrives.list.some(d => d.url === "rclone:" + r + ":"))
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                StyledText { text: I18n.tr("Remote rclone:"); size: "small"; color: Theme.colors.m3onSurfaceVariant; height: 32 }
+                Repeater {
+                    model: NetDrives.remotes.filter(r => !NetDrives.list.some(d => d.url === "rclone:" + r + ":"))
+                    Chip { required property string modelData; text: modelData; icon: "add"; onClicked: NetDrives.add(modelData, "rclone:" + modelData + ":") }
+                }
+            }
+
             // niri's other options, visually (environment, screenshots, cursor hiding, blur, overview…)
             NiriOptsPage { Layout.fillWidth: true; fileKey: "misc"; title: I18n.tr("Cấu hình niri: khác"); intro: I18n.tr("Biến môi trường, ảnh chụp, ẩn con trỏ, làm mờ, tổng quan, clipboard.") }
             StyledText { text: I18n.tr("Mọi dòng của file (nâng cao)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             NiriTree { file: "misc"; root: [] }
         }
+        // 6.33: installed software, Flatpak updates with a live log
+        SoftwareSection { Layout.fillWidth: true }
+        // 6.108: firmware updates through fwupd
+        FirmwareSection { Layout.fillWidth: true }
     }
 }

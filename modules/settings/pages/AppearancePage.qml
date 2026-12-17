@@ -24,6 +24,25 @@ ColumnLayout {
                 icon: "dark_mode"; title: I18n.tr("Sáng / tối")
                 Segmented { options: [{ value: "dark", label: I18n.tr("Tối") }, { value: "light", label: I18n.tr("Sáng") }]; value: Theme.mode; onPicked: v => Config.set("appearance.mode", v) }
             }
+            // 6.1: services/AutoMode.qml switches at the next time; a pick above stays until then
+            SettingRow {
+                icon: "brightness_auto"; title: I18n.tr("Tự đổi sáng / tối")
+                description: AutoMode.nextAt > 0 ? I18n.tr("Lần đổi tới: ") + Qt.formatTime(new Date(AutoMode.nextAt), "HH:mm")
+                    : AutoMode.mode === "sun" && !Weather.city ? I18n.tr("Cần thành phố ở Chung → Thời tiết")
+                    : I18n.tr("Theo giờ, hoặc theo mặt trời mọc / lặn ở thành phố thời tiết")
+                Segmented {
+                    options: [{ value: "off", label: I18n.tr("Tắt") }, { value: "schedule", label: I18n.tr("Theo giờ") }, { value: "sun", label: I18n.tr("Theo mặt trời") }]
+                    value: AutoMode.mode
+                    onPicked: v => Config.set("appearance.auto.mode", v)
+                }
+            }
+            SettingRow {
+                visible: AutoMode.mode === "schedule"
+                icon: "schedule"; title: I18n.tr("Giờ đổi"); description: I18n.tr("Giờ sáng → giờ tối (HH:MM)")
+                TextBox { boxWidth: 90; text: Config.get("appearance.auto.light", "07:00"); onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("appearance.auto.light", t); } }
+                StyledText { text: "→" }
+                TextBox { boxWidth: 90; text: Config.get("appearance.auto.dark", "19:00"); onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("appearance.auto.dark", t); } }
+            }
 
             SectionTitle { text: "Màu sắc" }
             SettingRow {
@@ -232,10 +251,10 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing.small
                     Repeater {
-                        model: [{ k: "kitty", l: I18n.tr("Terminal") }, { k: "starship", l: I18n.tr("Dòng lệnh") }, { k: "niri", l: I18n.tr("Viền cửa sổ") }, { k: "gtk", l: I18n.tr("Ứng dụng GTK") }, { k: "qt", l: I18n.tr("Ứng dụng Qt") }, { k: "templates", l: I18n.tr("Template của bạn") }]
+                        model: [{ k: "kitty", l: I18n.tr("Terminal") }, { k: "starship", l: I18n.tr("Dòng lệnh") }, { k: "niri", l: I18n.tr("Viền cửa sổ") }, { k: "gtk", l: I18n.tr("Ứng dụng GTK") }, { k: "qt", l: I18n.tr("Ứng dụng Qt") }, { k: "templates", l: I18n.tr("Template của bạn") }, { k: "vscode", l: "VS Code", d: false }, { k: "firefox", l: "Firefox / Zen", d: false }]
                         Chip {
                             required property var modelData
-                            readonly property bool on: Config.get("appearance.export." + modelData.k, true)
+                            readonly property bool on: Config.get("appearance.export." + modelData.k, modelData.d ?? true)
                             text: modelData.l
                             icon: on ? "check" : "close"
                             selected: on
@@ -243,6 +262,15 @@ ColumnLayout {
                         }
                     }
                 }
+            }
+            // 6.15.1 (services/BrowserColors.qml): what the two off-by-default chips change
+            StyledText {
+                visible: BrowserColors.vscodeOn || BrowserColors.firefoxOn
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                size: "small"
+                color: Theme.colors.m3outline
+                text: I18n.tr("VS Code: thêm màu vào workbench.colorCustomizations trong settings.json (giữ màu bạn tự đặt). Firefox / Zen: sell-colors.css + một dòng @import trong userChrome.css của %1 hồ sơ — khởi động lại trình duyệt để thấy. Bản cũ sao lưu ở ~/.local/state/hoangducdt/cfg-backups.").arg(BrowserColors.profiles.length)
             }
             // colour templates of your own (5.83, services/Templates)
             SettingRow {

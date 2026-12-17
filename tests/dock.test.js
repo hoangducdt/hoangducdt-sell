@@ -120,7 +120,8 @@ test("dock look: no opacity of its own — one transparency for bar, dock and pa
   for (const st of D.STYLES) assert.equal("opacity" in D.dockLook(st, false), false, st);
   assert.equal(D.dockOpacity, undefined);
   const dock = require("fs").readFileSync(require("path").join(__dirname, "../modules/dock/Dock.qml"), "utf8");
-  assert.match(dock, /fillColor: !win\.showBackground \? "transparent" : Theme\.frameColor/);
+  // (transparent also while a menu draws the dock's surface merged with its own — DockMerge)
+  assert.match(dock, /fillColor: !win\.showBackground \|\| win\.merged \? "transparent" : Theme\.frameColor/);
 });
 
 test("buildItems: a pinned app that isn't installed (no desktop entry) and has no window is left out — never a dead icon (audit 3 R4#11)", () => {
@@ -145,4 +146,145 @@ test("the dock never runs an app_id that has no desktop entry (audit 9)", () => 
     }
     const menu = fs.readFileSync(path.join(__dirname, "../modules/dock/DockMenu.qml"), "utf8");
     assert.match(menu, /label: I18n\.tr\("Cửa sổ mới"\)[\s\S]{0,80}visible: !!win\.entry|visible: !!win\.entry[\s\S]{0,120}"Cửa sổ mới"/, "the row shows only with an entry");
+});
+
+// 6.3: a window asking for attention (niri is_urgent) lights its dock icon; a click goes to it first
+test("buildItems: urgent when one of the app's windows is urgent", () => {
+  const items = D.buildItems(["kitty"], [{ id: 1, app_id: "kitty" }, { id: 2, app_id: "kitty", is_urgent: true }, { id: 3, app_id: "code" }]);
+  assert.equal(items.find(i => i.appId === "kitty").urgent, true);
+  assert.equal(items.find(i => i.appId === "code").urgent, false);
+});
+test("pickWindow: an urgent window first, before the most recent / the cycle", () => {
+  const item = { windows: [{ id: 3 }, { id: 1, is_urgent: true }, { id: 2 }] };
+  assert.equal(D.pickWindow(item, 99), 1);
+  assert.equal(D.pickWindow(item, 3), 1);
+  assert.equal(D.pickWindow(item, 1), 2);   // the urgent one focused (niri clears is_urgent soon after): cycle on
+});
+
+test("6.86.1 withButtons: launcher first, trash last (with its count), off = the items as they are", () => {
+  const items = D.buildItems(["kitty"], []);
+  assert.deepEqual(D.withButtons(items, {}).map(i => i.appId), ["kitty"]);
+  const all = D.withButtons(items, { launcher: true, trash: true, trashCount: 3 });
+  assert.deepEqual(all.map(i => i.appId), ["sell:launcher", "kitty", "sell:trash"]);
+  assert.deepEqual(all.map(i => i.kind), ["launcher", "app", "trash"]);
+  assert.equal(all[2].count, 3);
+  // a button is never pinned, has no window, never dragged or counted as running
+  for (const b of [all[0], all[2]]) { assert.equal(b.pinned, false); assert.deepEqual(b.windows, []); }
+  assert.equal(D.withButtons(items, { trash: true, trashCount: -2 })[1].count, 0);
+});
+
+test("6.86.2 withOverflow: apps past the limit go into one '…' button; the dock's buttons stay", () => {
+  const apps = D.buildItems(["a", "b", "c", "d", "e"], [{ id: 1, app_id: "e", is_focused: true, is_urgent: true, focus_timestamp: { secs: 1 } }]);
+  const all = D.withButtons(apps, { launcher: true, trash: true });
+  // 7 slots, room for 5: launcher, a, b, …, trash — the button takes the last app slot
+  const out = D.withOverflow(all, 5);
+  assert.deepEqual(out.map(i => i.appId), ["sell:launcher", "a", "b", "sell:overflow", "sell:trash"]);
+  const more = out[3];
+  assert.equal(more.kind, "overflow");
+  assert.deepEqual(more.items.map(i => i.appId), ["c", "d", "e"]);
+  assert.equal(more.focused, true);   // a hidden app is focused / urgent: the button says so
+  assert.equal(more.urgent, true);
+  assert.equal(more.pinned, false);
+  // it all fits, or no limit: as it is
+  assert.deepEqual(D.withOverflow(all, 7).map(i => i.appId), all.map(i => i.appId));
+  assert.deepEqual(D.withOverflow(all, 0).map(i => i.appId), all.map(i => i.appId));
+  // never fewer than one app beside the button
+  assert.deepEqual(D.withOverflow(D.buildItems(["a", "b", "c"], []), 1).map(i => i.appId), ["a", "sell:overflow"]);
+});
+
+test("6.86.2 fitCount: how many cells fit along the screen (90% of it)", () => {
+  assert.equal(D.fitCount(1000, 42), Math.floor((900 - 12) / 44));
+  assert.equal(D.fitCount(0, 42), 0);
+});
+
+test("6.86.3 expandPinned + foldFolders: a folder token becomes one item holding its apps, where it is pinned", () => {
+  const pinned = ["kitty", "folder:Dev", "firefox"];
+  const folders = { Dev: ["code", "rider"], Empty: [] };
+  const exp = D.expandPinned(pinned, folders);
+  assert.deepEqual(exp, ["kitty", "code", "rider", "firefox"]);
+  const wins = [{ id: 1, app_id: "code", is_focused: true, focus_timestamp: { secs: 1 } }];
+  const items = D.foldFolders(D.buildItems(exp, wins), pinned, folders);
+  assert.deepEqual(items.map(i => i.appId), ["kitty", "folder:Dev", "firefox"]);
+  const f = items[1];
+  assert.equal(f.kind, "folder");
+  assert.equal(f.name, "Dev");
+  assert.equal(f.pinned, true);            // dragged along the dock like an app
+  assert.deepEqual(f.items.map(i => i.appId), ["code", "rider"]);
+  assert.equal(f.focused, true);
+  // a folder whose apps are all gone (not installed) is not drawn; a token without a folder neither
+  const none = D.foldFolders(D.buildItems(D.expandPinned(["folder:Empty", "folder:Gone", "a"], folders), []), ["folder:Empty", "folder:Gone", "a"], folders);
+  assert.deepEqual(none.map(i => i.appId), ["a"]);
+});
+
+test("6.86.3 addToFolder / removeFromFolder / folderOf", () => {
+  // a new folder takes the app's place in the pinned list
+  let r = D.addToFolder(["kitty", "code", "firefox"], {}, "code", "Dev");
+  assert.deepEqual(r.pinned, ["kitty", "folder:Dev", "firefox"]);
+  assert.deepEqual(r.folders, { Dev: ["code"] });
+  // into an existing folder: leaves the pinned list, no duplicate
+  r = D.addToFolder(r.pinned, r.folders, "firefox", "Dev");
+  assert.deepEqual(r.pinned, ["kitty", "folder:Dev"]);
+  assert.deepEqual(r.folders.Dev, ["code", "firefox"]);
+  assert.deepEqual(D.addToFolder(r.pinned, r.folders, "firefox", "Dev").folders.Dev, ["code", "firefox"]);
+  // an app not pinned (only running) joins too; moving between folders leaves the old one
+  r = D.addToFolder(r.pinned, r.folders, "gimp", "Art");
+  assert.deepEqual(r.pinned, ["kitty", "folder:Dev", "folder:Art"]);
+  r = D.addToFolder(r.pinned, r.folders, "code", "Art");
+  assert.deepEqual(r.folders, { Dev: ["firefox"], Art: ["gimp", "code"] });
+  assert.equal(D.folderOf(r.folders, "code"), "Art");
+  assert.equal(D.folderOf(r.folders, "kitty"), "");
+  // out of a folder: back to the pinned list right after the folder; the last one out removes it
+  r = D.removeFromFolder(r.pinned, r.folders, "firefox");
+  assert.deepEqual(r.pinned, ["kitty", "firefox", "folder:Art"]);
+  assert.deepEqual(Object.keys(r.folders), ["Art"]);
+  // a bad name changes nothing
+  assert.deepEqual(D.addToFolder(["a"], {}, "a", "  ").pinned, ["a"]);
+  assert.equal(D.folderName("  Dev  "), "Dev");
+  assert.equal(D.folderName("x".repeat(40)).length, 32);
+});
+
+test("6.86.3 newFolderName: the first free 'base N'", () => {
+  assert.equal(D.newFolderName({}, "Thư mục"), "Thư mục 1");
+  assert.equal(D.newFolderName({ "Thư mục 1": ["a"] }, "Thư mục"), "Thư mục 2");
+});
+
+test("6.86.4 renameFolder: key and token renamed; a taken or empty name changes nothing", () => {
+  const pinned = ["a", "folder:Dev", "b"], folders = { Dev: ["x"], Art: ["y"] };
+  const r = D.renameFolder(pinned, folders, "Dev", "  Code ");
+  assert.deepEqual(r.pinned, ["a", "folder:Code", "b"]);
+  assert.deepEqual(r.folders, { Art: ["y"], Code: ["x"] });
+  assert.equal(r.ok, true);
+  assert.equal(D.renameFolder(pinned, folders, "Dev", "Art").ok, false);
+  assert.deepEqual(D.renameFolder(pinned, folders, "Dev", " ").pinned, pinned);
+  assert.equal(D.renameFolder(pinned, folders, "Nope", "Z").ok, false);
+  assert.equal(D.renameFolder(pinned, folders, "Dev", "Dev").ok, true);   // same name: nothing to do
+});
+
+test("6.86.4 dissolveFolder: its apps back in the pinned list where the folder was", () => {
+  const r = D.dissolveFolder(["a", "folder:Dev", "b"], { Dev: ["x", "a", "y"], Art: ["z"] }, "Dev");
+  assert.deepEqual(r.pinned, ["a", "x", "y", "b"]);   // (an app already pinned isn't doubled)
+  assert.deepEqual(r.folders, { Art: ["z"] });
+});
+
+test("dock menu merge: skyline space (along, depth from the attach line) → window, per edge", () => {
+  const W = 1000, H = 800, E = 10;
+  const pt = (m, a, d) => [m[0] * a + m[1] * d + m[3], m[4] * a + m[5] * d + m[7]];
+  assert.deepEqual(pt(D.edgeMatrix("bottom", W, H, E), 100, 30), [100, 760]);
+  assert.deepEqual(pt(D.edgeMatrix("top", W, H, E), 100, 30), [100, 40]);
+  assert.deepEqual(pt(D.edgeMatrix("left", W, H, E), 100, 30), [40, 100]);
+  assert.deepEqual(pt(D.edgeMatrix("right", W, H, E), 100, 30), [960, 100]);
+  // rects map the same way (blur pieces); ops and shapes kept
+  const p = [{ shape: "rect", op: "add", x: 100, y: 0, w: 50, h: 30 }];
+  assert.deepEqual(D.edgePieces(p, "bottom", W, H, E), [{ shape: "rect", op: "add", x: 100, y: 760, w: 50, h: 30 }]);
+  assert.deepEqual(D.edgePieces(p, "top", W, H, E)[0], { shape: "rect", op: "add", x: 100, y: 10, w: 50, h: 30 });
+  assert.deepEqual(D.edgePieces(p, "left", W, H, E)[0], { shape: "rect", op: "add", x: 10, y: 100, w: 30, h: 50 });
+  assert.deepEqual(D.edgePieces(p, "right", W, H, E)[0], { shape: "rect", op: "add", x: 960, y: 100, w: 30, h: 50 });
+});
+
+test("dock menu merge: mergeSpans — the dock and the menu (only the part out past the dock)", () => {
+  const s = D.mergeSpans({ from: 300, to: 700, reach: 60 }, { a0: 350, a1: 650, depth: 260 }, 10);
+  assert.deepEqual(s, [{ x0: 300, x1: 700, d: 50 }, { x0: 350, x1: 650, d: 250 }]);
+  // still behind the dock (sliding out): only the dock
+  assert.deepEqual(D.mergeSpans({ from: 300, to: 700, reach: 60 }, { a0: 350, a1: 650, depth: 40 }, 10), [{ x0: 300, x1: 700, d: 50 }]);
+  assert.deepEqual(D.mergeSpans(null, { a0: 0, a1: 1, depth: 5 }, 0), []);
 });
