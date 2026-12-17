@@ -34,7 +34,6 @@
 
 ## 4. 功能
 
-- [ ] `6.151` `LOW` 沙发模式（用手柄控制 shell） → `docs/6.151-couch-mode.Zh.md`
 - [ ] `6.152` `LOW` 随事件变化的 RGB 灯光（音乐、温度、通知） → `docs/6.152-rgb-reactive.Zh.md`
 - [ ] `6.153` `LOW` 仪表盘中的 Docker 面板（容器、日志、镜像） → `docs/6.153-docker-panel.Zh.md`
 - [ ] `6.154` `LOW` 系统面板中的 Wake-on-LAN 磁贴 → `docs/6.154-wake-on-lan.Zh.md`

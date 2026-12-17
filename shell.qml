@@ -28,6 +28,7 @@ import "modules/launcher"
 import "modules/network"
 import "modules/osd"
 import "modules/gamehud"
+import "modules/couch"
 import "modules/polkit"
 import "modules/bluetooth"
 import "modules/breaks"
@@ -70,6 +71,7 @@ ShellRoot {
     LazyLoader { active: Osk.open; OskPanel {} }   // 6.54: on-screen keyboard (created while shown)
     HudWindow {}
     LazyLoader { active: GameHud.deskOpen; GameDesk {} }   // 6.115
+    LazyLoader { active: Couch.open; CouchMode {} }   // 6.151: couch mode
     LazyLoader { active: (GameProfiles.crosshair?.enabled ?? Config.get("crosshair.enabled", false)) === true; Crosshair {} }   // 6.135 (6.147: or the open game's profile)
     LazyLoader { active: Notes.popped; NotesWindow {} }   // 6.118.2
     WallpaperPicker {}
@@ -182,6 +184,12 @@ ShellRoot {
             Config.set("crosshair.code", c.trim());
             return "ok";
         }
+    }
+    IpcHandler {
+        target: "couch"   // 6.151: couch mode (services/Couch.qml)
+        function toggle(): void { Couch.toggle(); }
+        function nav(step: string): void { if (["up", "down", "left", "right", "select", "back", "close"].indexOf(step) >= 0) Couch.nav(step); }   // (as the pad would: checks, other devices)
+        function state(): string { return JSON.stringify({ open: Couch.open, index: Couch.index, armed: Couch.armed, count: Couch.count, gameFocused: Couch.gameFocused }); }
     }
     IpcHandler {
         target: "gamehud"

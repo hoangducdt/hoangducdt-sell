@@ -278,6 +278,7 @@
 - [x] `6.148` Post-session report. When a game exits, a notification shows session duration, AVG, 1% / 0.1% lows, peak temperatures and average power draw. Metrics are recorded even with the HUD hidden. The Gaming page shows per-game history (2026-12-17, code and tests, simulated frames in nested niri) → `docs/6.148-session-report.En.md`
 - [x] `6.149` GitHub chip on the bar. It shows the number of open PRs, red / amber by checks and code scanning alerts (`refs/pull/N/merge`), through `gh`. A GitHub tab in Command-line tools (2026-12-17, code and tests, nested niri with 0 open PRs; colours on a real PR unverified) → `docs/6.149-github-chip.En.md`
 - [x] `6.150` Game library in the launcher (`/game`). Steam (every library), Heroic and Lutris, with covers from their caches, playtime and last played (2026-12-17, code and tests, nested niri with a real Steam library on 3 drives; real Heroic / Lutris data unverified) → `docs/6.150-game-library.En.md`
+- [x] `6.151` Couch mode. A full-screen menu driven by the gamepad, with quick tiles (volume, lock, sleep, power off, Steam Big Picture) and the game library. It does not open while a game has the focus (2026-12-17, code and tests, nested niri through IPC; pressing a real gamepad unverified) → `docs/6.151-couch-mode.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
