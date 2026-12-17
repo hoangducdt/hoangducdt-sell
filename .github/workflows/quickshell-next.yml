@@ -23,7 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build Quickshell ${{ matrix.ref }}, start the shell with it
-        run: QS_REF=${{ matrix.ref }} SMOKE_LOG=${{ runner.temp }}/smoke.log scripts/quickshell-next.sh
+        # ($RUNNER_TEMP: the container's own path — the runner.temp expression is the host's: audit 10 R3#4)
+        run: QS_REF=${{ matrix.ref }} SMOKE_LOG="$RUNNER_TEMP/smoke.log" scripts/quickshell-next.sh
       - name: Log
         if: always()
-        run: sed 's/\x1b\[[0-9;]*m//g' ${{ runner.temp }}/smoke.log || true
+        run: sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/smoke.log" || true
