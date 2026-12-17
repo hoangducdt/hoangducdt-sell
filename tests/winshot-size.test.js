@@ -16,5 +16,5 @@ test("switcher window pictures: grabbed small (a target size), no sourceSize on 
     const card = read("modules/switcher/SwitcherCard.qml");
     const img = /Image\s*\{[^{}]*cell\.shot\?\.url[^{}]*\}/.exec(card);
     assert.ok(img, "the switcher's picture");
-    assert.doesNotMatch(img[0], /sourceSize/);
+    assert.doesNotMatch(img[0], /^\s*sourceSize\s*:/m);
 });

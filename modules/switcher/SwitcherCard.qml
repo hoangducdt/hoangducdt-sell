@@ -34,6 +34,7 @@ StyledRect {
             Layout.preferredHeight: 64
             Image {
                 anchors.fill: parent
+                // full size: a grabbed picture, made at the switcher's size already (WinThumb) — sourceSize does nothing for one
                 source: cell.shot?.url ?? ""
                 fillMode: Image.PreserveAspectFit
                 cache: false
