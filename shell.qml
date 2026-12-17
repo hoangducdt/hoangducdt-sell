@@ -53,7 +53,7 @@ ShellRoot {
         ThemeExport.init();
         Clipboard.refresh();
         // Instantiate background services.
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn, Rgb.enabled];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn, Rgb.enabled, GameProfiles.key];
     }
 
     Background {}
@@ -70,7 +70,7 @@ ShellRoot {
     LazyLoader { active: Osk.open; OskPanel {} }   // 6.54: on-screen keyboard (created while shown)
     HudWindow {}
     LazyLoader { active: GameHud.deskOpen; GameDesk {} }   // 6.115
-    LazyLoader { active: Config.get("crosshair.enabled", false) === true; Crosshair {} }   // 6.135
+    LazyLoader { active: (GameProfiles.crosshair?.enabled ?? Config.get("crosshair.enabled", false)) === true; Crosshair {} }   // 6.135 (6.147: or the open game's profile)
     LazyLoader { active: Notes.popped; NotesWindow {} }   // 6.118.2
     WallpaperPicker {}
     Launcher {}

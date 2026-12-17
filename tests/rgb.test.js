@@ -208,3 +208,14 @@ test("wantDark: lock screen (when asked) or sleep (when asked)", () => {
     assert.equal(R.wantDark({ asleep: true, offOnSleep: false, locked: true, offOnLock: false }), false);
     assert.equal(R.wantDark({}), false);
 });
+
+test("overAll: a game profile's effect on every device that has the mode, the saved ones elsewhere (6.147)", () => {
+    const devs = R.parseDevices(LD);
+    const saved = { "Razer Kraken V3 X|AB12CD34": { mode: "Direct", colors: ["00FF00"] } };
+    const s = R.overAll(devs, saved, { mode: "Static", colors: ["FF0000"] });
+    assert.deepEqual(s["Razer Mouse|#1"], { mode: "Static", colors: ["FF0000"] });
+    assert.deepEqual(s["Some Board GAMING WIFI|9876543210"], { mode: "Static", colors: ["FF0000"] });
+    assert.deepEqual(s["Razer Kraken V3 X|AB12CD34"], saved["Razer Kraken V3 X|AB12CD34"], "no Static: its own");
+    assert.equal(s["Corsair Vengeance RGB RS DDR4|0x58"], undefined, "the RAM has no Static, nothing saved");
+    assert.equal(R.overAll(devs, saved, null), saved);
+});

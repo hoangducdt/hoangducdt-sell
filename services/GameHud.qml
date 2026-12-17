@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import "../lib/gamehud.js" as H
+import "../lib/gameprofiles.js" as GP
 import "../lib/proc.js" as Proc
 import "../lib/netping.js" as N
 
@@ -13,7 +14,8 @@ import "../lib/netping.js" as N
 Singleton {
     id: root
 
-    readonly property var cfg: H.settings(Config.get("gameHud", ({})))
+    // (6.147: a game's profile laid over the settings while it is open)
+    readonly property var cfg: H.settings(GP.over(Config.get("gameHud", ({})), GameProfiles.gameHud))
     property var forced: null          // a hand choice (toggle / IPC / bind): true | false | null
     property var sources: ({})         // lib/gamehud.js feed
     property string sourceKey: ""

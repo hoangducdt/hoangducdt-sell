@@ -34,7 +34,6 @@
 
 ## 4. 功能
 
-- [ ] `6.147` `MEDIUM` 每款游戏的独立配置（RGB、HUD、准星、电源、勿扰模式、键盘布局） → `docs/6.147-game-profiles.Zh.md`
 - [ ] `6.148` `MEDIUM` 游戏结束后的报告（时长、FPS、1% low、温度、功耗）及各款游戏的历史记录 → `docs/6.148-session-report.Zh.md`
 - [ ] `6.149` `MEDIUM` 状态栏 GitHub 标签（开放中 PR 的 CI 状态和代码扫描警报） → `docs/6.149-github-chip.Zh.md`
 - [ ] `6.150` `LOW` 启动器中的游戏库（Steam、Heroic、Lutris、封面、游戏时长） → `docs/6.150-game-library.Zh.md`

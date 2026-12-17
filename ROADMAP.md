@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.147` `MEDIUM` Hồ sơ theo game (RGB, HUD, tâm ngắm, nguồn, Không làm phiền, kiểu bàn phím) → `docs/6.147-game-profiles.md`
 - [ ] `6.148` `MEDIUM` Báo cáo sau phiên chơi (thời gian, FPS, 1 % low, nhiệt độ, công suất) + lịch sử theo game → `docs/6.148-session-report.md`
 - [ ] `6.149` `MEDIUM` Chip GitHub trên bar: CI + cảnh báo code-scanning của PR đang mở → `docs/6.149-github-chip.md`
 - [ ] `6.150` `LOW` Thư viện game trong launcher (Steam, Heroic, Lutris; ảnh bìa, giờ chơi) → `docs/6.150-game-library.md`
