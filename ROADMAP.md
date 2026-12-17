@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.149` `MEDIUM` Chip GitHub trên bar: CI + cảnh báo code-scanning của PR đang mở → `docs/6.149-github-chip.md`
 - [ ] `6.150` `LOW` Thư viện game trong launcher (Steam, Heroic, Lutris; ảnh bìa, giờ chơi) → `docs/6.150-game-library.md`
 - [ ] `6.151` `LOW` Chế độ sofa: điều khiển shell bằng tay cầm → `docs/6.151-couch-mode.md`
 - [ ] `6.152` `LOW` Đèn RGB phản ứng theo sự kiện (nhạc, nhiệt độ, thông báo) → `docs/6.152-rgb-reactive.md`

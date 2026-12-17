@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.149` `MEDIUM` GitHub chip on the bar for CI and code scanning alerts on open PRs → `docs/6.149-github-chip.En.md`
 - [ ] `6.150` `LOW` Game library in the launcher (Steam, Heroic, Lutris, cover art and playtime) → `docs/6.150-game-library.En.md`
 - [ ] `6.151` `LOW` Couch mode for controlling the shell with a gamepad → `docs/6.151-couch-mode.En.md`
 - [ ] `6.152` `LOW` Event-driven RGB lighting (music, temperature, notifications) → `docs/6.152-rgb-reactive.En.md`

@@ -34,7 +34,6 @@
 
 ## 4. 功能
 
-- [ ] `6.149` `MEDIUM` 状态栏 GitHub 标签（开放中 PR 的 CI 状态和代码扫描警报） → `docs/6.149-github-chip.Zh.md`
 - [ ] `6.150` `LOW` 启动器中的游戏库（Steam、Heroic、Lutris、封面、游戏时长） → `docs/6.150-game-library.Zh.md`
 - [ ] `6.151` `LOW` 沙发模式（用手柄控制 shell） → `docs/6.151-couch-mode.Zh.md`
 - [ ] `6.152` `LOW` 随事件变化的 RGB 灯光（音乐、温度、通知） → `docs/6.152-rgb-reactive.Zh.md`

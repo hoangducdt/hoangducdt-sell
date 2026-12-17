@@ -50,7 +50,7 @@ Singleton {
             onStreamFinished: {
                 root.prs = G.parse(text);
                 const a = G.alertsArgv(root.prs);
-                if (a) { alerter.command = a; alerter.running = true; }
+                if (a) { alerter.command = Proc.run(a); alerter.running = true; }   // (a: sh -c …; Proc.run so test 4.20.1 sees it always starts)
                 else root.settle({});
             }
         }

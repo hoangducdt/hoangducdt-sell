@@ -276,6 +276,7 @@
 - [x] `6.145` Checked gaming and development support. Added `gamemode` (+ lib32) to dot’s Gaming group and CMake, Ninja, Meson, LLDB, Git LFS, Go, Java and uv to its Development group (2026-12-17) → `docs/6.145-gaming-dev-check.En.md`
 - [x] `6.147` Per-game profiles apply Game HUD, crosshair, RGB lighting and game mode settings when a game window opens and restore previous settings when it closes without writing to the global configuration. Added the “Game profiles” tab to the Gaming page (2026-12-17, code and tests, nested niri) → `docs/6.147-game-profiles.En.md`
 - [x] `6.148` Post-session report. When a game exits, a notification shows session duration, AVG, 1% / 0.1% lows, peak temperatures and average power draw. Metrics are recorded even with the HUD hidden. The Gaming page shows per-game history (2026-12-17, code and tests, simulated frames in nested niri) → `docs/6.148-session-report.En.md`
+- [x] `6.149` GitHub chip on the bar. It shows the number of open PRs, red / amber by checks and code scanning alerts (`refs/pull/N/merge`), through `gh`. A GitHub tab in Command-line tools (2026-12-17, code and tests, nested niri with 0 open PRs; colours on a real PR unverified) → `docs/6.149-github-chip.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
