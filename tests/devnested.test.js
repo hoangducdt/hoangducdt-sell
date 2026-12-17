@@ -114,3 +114,25 @@ test("dev-nested: its own unlocked keyring in the nested data folder, started be
     assert.match(start, /XDG_DATA_HOME='\$D\/data' gnome-keyring-daemon --unlock/);
     assert.ok(k < start.indexOf("exec qs"), "before the shell");
 });
+
+// audit 10 R3#5: --stop stopped the scope first — gvfsd-fuse gone, its mount answers ENOTCONN and
+// `mountpoint -q` says "not a mount point" — so the dead FUSE mount and the runtime dir stayed. A mount is
+// read from the mount table, not by touching it.
+test("dev-nested --stop unmounts a dead gvfs / doc FUSE mount (read from the mount table)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const rt = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rt-")), bin = path.join(rt, "bin"), log = path.join(rt, "fuse.log");
+    try {
+        fs.mkdirSync(bin);
+        const fake = (n, body) => { fs.writeFileSync(path.join(bin, n), "#!/bin/sh\n" + body + "\n"); fs.chmodSync(path.join(bin, n), 0o755); };
+        fake("systemctl", "exit 0");
+        fake("mountpoint", "exit 1");   // (what a dead FUSE mount answers)
+        fake("fusermount3", `echo "$@" >> ${log}`);
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, XDG_RUNTIME_DIR: rt, SELL_NESTED_DIR: path.join(rt, "d") };
+        const R = /XDG_RUNTIME_DIR=(\S+)/.exec(spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), "--env"], { encoding: "utf8", env }).stdout)[1];
+        const mounts = path.join(rt, "mounts");
+        fs.writeFileSync(mounts, `proc /proc proc rw 0 0\ngvfsd-fuse ${R}/gvfs fuse.gvfsd-fuse rw,nosuid,nodev 0 0\n`);
+        const r = spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), "--stop"], { encoding: "utf8", env: { ...env, SELL_NESTED_MOUNTS: mounts } });
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(log, "utf8").trim(), `-uz ${R}/gvfs`);
+    } finally { fs.rmSync(rt, { recursive: true, force: true }); }
+});

@@ -38,7 +38,12 @@ if [ "${1:-}" = --stop ]; then
   # (its runtime dir — sockets, logs — and the display file a next start waits for: audit 5 R5#5, R1#7)
   # (the FUSE mounts its gvfs / document portal made there stay mounted once their daemons are gone)
   rm -f -- "$D/display" "$D/bus"
-  for m in "$R/gvfs" "$R/doc"; do mountpoint -q "$m" 2>/dev/null && { fusermount3 -uz "$m" 2>/dev/null || fusermount -uz "$m" 2>/dev/null || true; }; done
+  # (read from the mount table: the scope just stopped killed gvfsd-fuse, so its mount answers ENOTCONN and
+  # `mountpoint -q` says "not a mount point" — audit 10 R3#5. SELL_NESTED_MOUNTS: a test's table.)
+  for m in "$R/gvfs" "$R/doc"; do
+    awk -v m="$m" '$2 == m { f = 1 } END { exit !f }' "${SELL_NESTED_MOUNTS:-/proc/self/mounts}" 2>/dev/null \
+      && { fusermount3 -uz "$m" 2>/dev/null || fusermount -uz "$m" 2>/dev/null || true; }
+  done
   rm -rf -- "$R" 2>/dev/null || true
   exit 0
 fi
