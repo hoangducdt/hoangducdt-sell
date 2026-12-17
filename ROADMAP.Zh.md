@@ -34,7 +34,7 @@
 
 ## 4. 功能
 
-- [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面：等待 niri 提供平铺窗口位置或单窗口截图（`ext-image-copy-capture` toplevel），然后取消 `docs/6.136-window-previews.Zh.md` 中的限制
+- [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
 
 ## 5. 优化与发布前审核
 

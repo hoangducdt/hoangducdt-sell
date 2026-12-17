@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác: chờ niri cho vị trí cửa sổ xếp ô hoặc chụp từng cửa sổ (`ext-image-copy-capture` toplevel), rồi bỏ giới hạn ở `docs/6.136-window-previews.md`
+- [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 
