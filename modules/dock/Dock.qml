@@ -218,7 +218,13 @@ Variants {
                             // 6.86.5: an app dropped onto a folder goes into it (onto anything else: a reorder)
                             readonly property bool canFold: modelData.kind === "app" || !modelData.kind
                             function action(f: real): var { return D.dropAction(f, n => win.items[index + n]?.kind ?? "", canFold); }
-                            onDragAt: f => { const a = action(f); win.dropOnto = a.kind === "fold" ? index + a.by : -1; }
+                            // where it would land (6.86.5: dropAction — a folder's near side moves nothing): the
+                            // others step aside by that much, only among the pinned apps (where a drop can land)
+                            onDragAt: f => {
+                                const a = action(f), last = Math.max(0, win.pinned.length - 1);
+                                win.dropOnto = a.kind === "fold" ? index + a.by : -1;
+                                win.dragBy = a.kind === "move" ? Math.max(-pinIndex, Math.min(last - pinIndex, a.by)) : 0;
+                            }
                             onDropAt: f => {
                                 const a = action(f), t = win.items[index + a.by];
                                 win.dropOnto = -1;
@@ -230,12 +236,7 @@ Variants {
                             }
                             dropTarget: win.dropOnto === index
                             overFolder: win.dropOnto >= 0 && win.dragFrom === index
-                            onDragSteps: steps => {
-                                win.dragFrom = dragging ? index : -1;
-                                // only among the pinned apps (where a drop can land)
-                                const last = Math.max(0, win.pinned.length - 1);
-                                win.dragBy = Math.max(-pinIndex, Math.min(last - pinIndex, steps));
-                            }
+                            onDragSteps: steps => { win.dragFrom = dragging ? index : -1; if (!dragging) { win.dragBy = 0; win.dropOnto = -1; } }
                             animateShift: win.dragFrom >= 0
                             // the icons between the dragged one and where it would land step aside
                             shift: {
