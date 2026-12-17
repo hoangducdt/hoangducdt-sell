@@ -247,6 +247,7 @@
 - [x] `6.132.1` Bar: centre group as a notch (attached with fillets) / island (floating pill), `bar.island` (2026-12-17, code + tests, nested niri) → `docs/6.132.1-island-shape.En.md`
 - [x] `6.132.2` Bar: the island expands for a few seconds on notifications, track changes, screen recording events and charger connections / disconnections (2026-12-17, code + tests, nested niri) → `docs/6.132.2-island-activity.En.md`
 - [x] `6.132` Notch / Dynamic Island bar styles (2026-12-17, two subtasks) → `docs/6.132-bar-island.En.md`
+- [x] `6.133.1` Encrypted clipboard: scripts to enable, load, save and disable encryption (cliphist database on tmpfs, gpg file, key in Secret Service) (2026-12-17, code + tests) → `docs/6.133.1-clip-crypt-scripts.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
