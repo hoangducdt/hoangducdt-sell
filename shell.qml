@@ -44,6 +44,7 @@ import "modules/wallpaper"
 import "lib/styles.js" as Styles
 import "lib/ipcset.js" as IpcSet
 import "lib/defaults.js" as Defaults
+import "lib/crosshair.js" as CH
 import "lib/features.js" as Features
 import "lib/custommods.js" as CM
 
@@ -69,6 +70,7 @@ ShellRoot {
     LazyLoader { active: Osk.open; OskPanel {} }   // 6.54: on-screen keyboard (created while shown)
     HudWindow {}
     LazyLoader { active: GameHud.deskOpen; GameDesk {} }   // 6.115
+    LazyLoader { active: Config.get("crosshair.enabled", false) === true; Crosshair {} }   // 6.135
     LazyLoader { active: Notes.popped; NotesWindow {} }   // 6.118.2
     WallpaperPicker {}
     Launcher {}
@@ -161,6 +163,18 @@ ShellRoot {
         function popout(): void { Notes.popout(); }
     }
 
+    // 6.135: the crosshair overlay — on / off, a "0;P;…" code (a broken code is refused)
+    IpcHandler {
+        target: "crosshair"
+        function toggle(): void { Config.set("crosshair.enabled", Config.get("crosshair.enabled", false) !== true); }
+        function on(): void { Config.set("crosshair.enabled", true); }
+        function off(): void { Config.set("crosshair.enabled", false); }
+        function code(c: string): string {
+            if (!CH.parse(c)) return "bad code";
+            Config.set("crosshair.code", c.trim());
+            return "ok";
+        }
+    }
     IpcHandler {
         target: "gamehud"
         function toggle(): void { GameHud.toggle(); }

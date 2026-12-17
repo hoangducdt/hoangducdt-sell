@@ -23,7 +23,7 @@ mindmap
       breaks – full-screen break, app time limit
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
       notifications · undo – Undo bar · osd · osk – on-screen keyboard · tray · outside – click another monitor → close
-      gamehud – Game HUD: game stats panel on the Overlay layer, click-through
+      gamehud – Game HUD: game stats panel on the Overlay layer, click-through · crosshair – crosshair overlay: 0;P;… codes
       lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
       settings/pages

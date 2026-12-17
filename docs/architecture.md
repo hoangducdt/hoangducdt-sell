@@ -23,7 +23,7 @@ mindmap
       breaks – phủ màn hình lúc nghỉ, hết giờ dùng app
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · undo – thanh Hoàn tác · osd · osk – bàn phím ảo · tray · outside – bấm màn khác → đóng
-      gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột
+      gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột · crosshair – tâm ngắm phủ màn: mã 0;P;…
       lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages

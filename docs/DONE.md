@@ -253,6 +253,7 @@
 - [x] `6.134.1` Chú thích ảnh chụp: mũi tên / hộp / bút / chữ, màu, độ dày, hoàn tác / làm lại, lưu cạnh ảnh gốc ở độ phân giải gốc, chép vào clipboard (2026-12-17; mã + test; niri lồng) → `docs/6.134.1-annotate-draw.md`
 - [x] `6.134.2` Chú thích ảnh chụp: làm mờ (pixel hoá), cắt, "Chỉnh sửa ảnh chụp gần nhất" mở trình dựng sẵn (tuỳ chọn satty / swappy), IPC `screenshot edit` (2026-12-17; mã + test; niri lồng) → `docs/6.134.2-annotate-crop-blur.md`
 - [x] `6.134` Trình chú thích / cắt ảnh chụp tích hợp (2026-12-17; hai mục con) → `docs/6.134-annotate.md`
+- [x] `6.135.1` Tâm ngắm: đọc / ghi mã `0;P;…`, lớp phủ giữa màn xuyên chuột trên lớp Overlay, tự hiện khi có game, IPC `crosshair` (2026-12-17; mã + test; niri lồng) → `docs/6.135.1-crosshair-overlay.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
