@@ -10,7 +10,9 @@ import "../lib/island.js" as Isl
 Singleton {
     id: root
 
-    readonly property bool wanted: Config.get("bar.island", "off") !== "off" && Config.get("bar.islandActivity", true)
+    // bar.island is per screen (audit 10 R3#1): on as soon as one screen has an island
+    readonly property bool islandOn: Quickshell.screens.some(s => Config.forScreen("bar", s.name, "island", "off") !== "off")
+    readonly property bool wanted: islandOn && Config.get("bar.islandActivity", true)
     property var st: Isl.empty()
     readonly property var current: st.cur
     readonly property real bornAt: Date.now()   // (the first values at start-up are not news)
