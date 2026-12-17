@@ -448,3 +448,24 @@ test("safeMarkdown: code span không vượt dòng trống / tiêu đề / danh 
   // …but nothing inside a span can start an image or a tag
   assert.doesNotMatch(A.safeMarkdown("`![a](b)` `<img src=x>`"), /!\[|<img/);
 });
+
+// audit 10 R1#11: saving a chat to ~/Documents that failed (a read-only folder, a full disk) said nothing
+test("exportArgv: saved → a notification with the path; failed → an error notification, exit ≠ 0, no half file", () => {
+    const A = require("../lib/ai.js");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "ai-exp-")), bin = path.join(d, "bin"), log = path.join(d, "notes");
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, "notify-send"), `#!/bin/sh\necho "$*" >> "${log}"\n`, { mode: 0o755 });
+    const env = { ...process.env, PATH: bin + ":" + process.env.PATH };
+    try {
+        const a = A.exportArgv(path.join(d, "Docs"), "c.md", "Saved", "Not saved", "sell");
+        let r = spawnSync(a[0], a.slice(1), { input: "# hi\n", env, encoding: "utf8" });
+        assert.equal(r.status, 0);
+        assert.equal(fs.readFileSync(path.join(d, "Docs/c.md"), "utf8"), "# hi\n");
+        assert.match(fs.readFileSync(log, "utf8"), /-a sell -- Saved .*Docs\/c\.md/);
+        fs.writeFileSync(path.join(d, "file"), "");                   // a folder that can't be made
+        r = spawnSync(...((b => [b[0], b.slice(1)])(A.exportArgv(path.join(d, "file/sub"), "c.md", "Saved", "Not saved", "sell"))), { input: "x", env, encoding: "utf8" });
+        assert.notEqual(r.status, 0);
+        assert.match(fs.readFileSync(log, "utf8"), /-u critical -a sell -- Not saved .*file\/sub\/c\.md/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
