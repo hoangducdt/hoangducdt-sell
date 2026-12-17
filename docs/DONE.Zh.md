@@ -263,6 +263,7 @@
 - [x] `6.139.2` AI 用量限额 — Claude Code 使用 `scripts/claude-statusline.sh` 作为 statusLine 命令（保存 `rate_limits` 后运行原状态栏命令），在设置 → AI 中通过 `app-cfg-write.sh` 启用或停用（2026-12-17；代码 + 测试；嵌套 niri，未实际启用） → `docs/6.139.2-ai-usage-claude-statusline.Zh.md`
 - [x] `6.139.3` AI 用量限额 — 栏模块 `aiusage` 为每个工具显示一个芯片（显示各窗口中最高的用量百分比，按用量级别着色，提示框列出各窗口的用量和重置时间），设置 → AI 可单独开关各芯片（仅显示已安装的工具）（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.139.3-ai-usage-chips.Zh.md`
 - [x] `6.139` 栏上的 AI 用量限额芯片：Claude Code · Codex · Antigravity（2026-12-17；三个子任务） → `docs/6.139-ai-usage.Zh.md`
+- [x] `6.140` `fps-layer` 测试时好时坏：根因——头文件探测在 `set -o pipefail` 下运行 `printf | "$cc" -E`；编译器（测试的假 cc）在读取前就结束，`printf` 因 SIGPIPE 退出 → 误报 "missing vulkan-headers"（写端延迟时 20/20 复现）；修复：改用 here-string，保留测试（2026-12-17；代码 + 测试）
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

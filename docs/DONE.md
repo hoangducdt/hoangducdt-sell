@@ -263,6 +263,7 @@
 - [x] `6.139.2` Hạn mức AI — Claude Code: `scripts/claude-statusline.sh` làm lệnh statusLine (giữ `rate_limits` rồi chạy statusline cũ), bật / tắt trong Cài đặt → AI qua `app-cfg-write.sh` (2026-12-17; mã + test; niri lồng, chưa bật thật) → `docs/6.139.2-ai-usage-claude-statusline.md`
 - [x] `6.139.3` Hạn mức AI — mô-đun bar `aiusage`: mỗi công cụ một chip (% cửa sổ căng nhất, màu theo mức, chú thích từng cửa sổ + giờ đặt lại), Cài đặt → AI bật từng chip (chỉ công cụ đã cài) (2026-12-17; mã + test; niri lồng) → `docs/6.139.3-ai-usage-chips.md`
 - [x] `6.139` Chip hạn mức AI trên bar: Claude Code · Codex · Antigravity (2026-12-17; ba mục con) → `docs/6.139-ai-usage.md`
+- [x] `6.140` Test `fps-layer` chập chờn: nguyên nhân gốc — dò header bằng `printf | "$cc" -E` dưới `set -o pipefail`; trình biên dịch (cc giả của test) xong trước khi đọc → `printf` chết vì SIGPIPE → báo nhầm "missing vulkan-headers" (tái hiện 20/20 khi trễ bên ghi); sửa: here-string, test giữ (2026-12-17; mã + test)
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

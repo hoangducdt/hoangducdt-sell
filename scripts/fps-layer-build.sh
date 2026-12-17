@@ -44,7 +44,9 @@ if [ "$check" = 1 ]; then
 fi
 
 if ! command -v "$cc" >/dev/null 2>&1; then echo "missing compiler"; exit 4; fi
-if ! printf '#include <vulkan/vk_layer.h>\n' | "$cc" -E -x c - >/dev/null 2>&1; then
+# (a here-string, not printf | cc: under pipefail a compiler done before reading killed printf with
+# SIGPIPE — a false "missing vulkan-headers": 6.140)
+if ! "$cc" -E -x c - <<< '#include <vulkan/vk_layer.h>' >/dev/null 2>&1; then
     echo "missing vulkan-headers"; exit 3
 fi
 

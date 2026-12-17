@@ -140,3 +140,19 @@ test("build: no 32-bit this time → the old 32-bit layer and manifest go; --che
     assert.notEqual(r.status, 0); assert.match(r.stdout, /missing|stale/);
     fs.rmSync(d, { recursive: true });
 });
+
+// 6.140: the header probe piped printf into the compiler under `set -o pipefail` — a compiler done
+// before reading its input (the tests' fake cc, a busy machine) killed printf with SIGPIPE: the build
+// said "missing vulkan-headers" (exit 3) once in a while. The input goes in as a here-string instead.
+test("the header probe never pipes into the compiler (pipefail + an early exit = a false 'missing headers')", () => {
+    const text = fs.readFileSync(script, "utf8");
+    assert.doesNotMatch(text, /\|\s*"\$cc"/);
+    const d = scratch();
+    // a compiler that answers -E at once without reading stdin, slowly enough to be done first
+    fs.writeFileSync(path.join(d, "cc"), '#!/bin/sh\nfor a; do [ "$a" = -E ] && { exec 0<&-; exit 0; }; [ "$a" = -m32 ] && exit 1; done\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done\necho so > "$out"\n', { mode: 0o755 });
+    for (let i = 0; i < 5; i++) {
+        const r = run(d, ["--prefix", "p", "--manifests", "m"], { CC: path.join(d, "cc") });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+    }
+    fs.rmSync(d, { recursive: true });
+});
