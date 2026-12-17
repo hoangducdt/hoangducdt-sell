@@ -267,6 +267,8 @@
 - [x] `6.141` Cài đặt → tìm kiếm → bấm kết quả: mục được giữ trong khung khi phần trên (danh sách Wi-Fi) dài ra sau lúc cuộn — đi theo mục tối đa 4 giây khi trang đổi chiều cao, thôi ngay khi người dùng kéo / vuốt / lăn chuột / kéo thanh cuộn (không coi việc khung tự dời `contentY` là người dùng cuộn); `lib/settingsjump.js` (2026-12-17; mã + test; niri lồng)
 - [x] `6.143.1` Đèn RGB / ARGB — backend OpenRGB: shell chạy server, client `openrgb --nodetect` (~40 ms), đọc tới khi số thiết bị ổn định, khoá thiết bị ổn định qua lần khởi động, theo màu theme, tắt khi khoá màn (2026-12-17; mã + test; máy đo 7 thiết bị, niri lồng) → `docs/6.143.1-rgb-backend.md`
 - [x] `6.143.2` Trang Settings "Đèn RGB": thiết bị / Tất cả, ô hiệu ứng chạy thử, màu, độ sáng, tốc độ (2026-12-17; niri lồng + phần cứng thật) → `docs/6.143.2-rgb-page.md`
+- [x] `6.143.3` Đèn RGB — tắt khi máy ngủ, đặt lại khi thức (`rgb.offOnSleep`); dot mô-đun `56-rgb` (openrgb + `i2c-dev` lúc khởi động) (2026-12-17; mã + test; ngủ thật chưa kiểm chứng) → `docs/6.143.3-rgb-dot.md`
+- [x] `6.143` Chỉnh màu / hiệu ứng RGB / ARGB cho các thiết bị hỗ trợ trên hệ thống (2026-12-17; 7 thiết bị trên máy đo) → `docs/6.143-rgb-lighting.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

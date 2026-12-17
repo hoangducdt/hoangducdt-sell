@@ -19,12 +19,24 @@ Singleton {
     readonly property bool enabled: Config.get("rgb.enabled", false)
     readonly property bool followTheme: Config.get("rgb.followTheme", false)
     readonly property bool offOnLock: Config.get("rgb.offOnLock", false)
-    readonly property var saved: Config.get("rgb.devices", ({}))
+    readonly property bool offOnSleep: Config.get("rgb.offOnSleep", true)
+    // (by its text: any Config.set re-evaluates Config.get and hands back a new object — audit 10 R5)
+    readonly property string savedKey: JSON.stringify(Config.get("rgb.devices", ({})))
+    readonly property var saved: JSON.parse(savedKey)
     readonly property bool active: enabled && installed
     property var devices: []          // lib/rgb.js parseDevices
     property string status: "idle"    // idle | starting | ready | none (no device) | error
-    property bool dark: false         // set dark (lock screen)
+    property bool asleep: false       // between logind's PrepareForSleep true and false (modules/lock/Lock.qml)
+    readonly property bool dark: R.wantDark({ locked: ShellState.locked, offOnLock, asleep, offOnSleep })
     property bool restore: false      // after dark: devices with no setting go back to the mode they had
+    onDarkChanged: { restore = !dark; apply(); }
+    // logind: the machine goes to sleep / wakes up. On waking, set everything again (USB devices lose
+    // what was set while they had no power)
+    function sleeping(on: bool): void {
+        if (asleep === on) { if (!on) apply(); return; }
+        asleep = on;
+        if (!on && !dark) apply();
+    }
 
     function setDevice(key: string, setting: var): void {
         const next = Object.assign({}, saved);
@@ -83,27 +95,17 @@ Singleton {
             const settings = root.restore ? R.withCurrent(root.devices, root.saved) : root.saved;
             const argv = root.dark ? R.offArgv(root.devices)
                 : R.applyArgv(root.devices, settings, root.followTheme ? String(Theme.colors.m3primary) : "");
+            if (!argv) { root.restore = false; return; }
+            if (applier.running) { applyLater.restart(); return; }   // (restore kept for that next try)
             root.restore = false;
-            if (!argv) return;
-            if (applier.running) { applyLater.restart(); return; }
             applier.command = Proc.run(argv);
             applier.running = true;
         }
     }
     Process { id: applier }
 
-    onSavedChanged: apply()
+    onSavedKeyChanged: apply()
     onFollowThemeChanged: apply()
     readonly property color themeColor: Theme.colors.m3primary
     onThemeColorChanged: if (followTheme) apply()
-    Connections {
-        target: ShellState
-        function onLockedChanged(): void {
-            const d = ShellState.locked && root.offOnLock;
-            if (d === root.dark) return;
-            root.dark = d;
-            root.restore = !d;
-            root.apply();
-        }
-    }
 }

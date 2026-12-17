@@ -200,3 +200,11 @@ test("label: devices that share a name are numbered, the others keep theirs", ()
     // QML hands a delegate a copy of the object (modelData), not the one in the list
     assert.equal(R.label(Object.assign({}, devs[1]), devs), "Corsair Vengeance RGB RS DDR4 · 2");
 });
+
+test("wantDark: lock screen (when asked) or sleep (when asked)", () => {
+    assert.equal(R.wantDark({ locked: true, offOnLock: true }), true);
+    assert.equal(R.wantDark({ locked: true, offOnLock: false }), false);
+    assert.equal(R.wantDark({ asleep: true, offOnSleep: true }), true);
+    assert.equal(R.wantDark({ asleep: true, offOnSleep: false, locked: true, offOnLock: false }), false);
+    assert.equal(R.wantDark({}), false);
+});

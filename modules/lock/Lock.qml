@@ -212,6 +212,7 @@ Scope {
                 const s = G.signal(line, root.mySession);
                 if (s === "sleep" || s === "wake") Hooks.fire(s, {});   // 6.84: the user's commands (not waited for)
                 if (s === "sleep") ClipCrypt.save();   // 6.133.2: the encrypted clipboard history, before the machine sleeps
+                if (s === "sleep" || s === "wake") Rgb.sleeping(s === "sleep");   // 6.143.3: RGB lights off while asleep
                 if (s === "sleep" || s === "wake") root.graceUntil = 0;   // 6.128: never after sleeping
                 if (s === "lock") ShellState.lock();
                 else if (s === "sleep" && root.lockBeforeSleep) { ShellState.lock(); root.sleepState = G.sleepStep(root.sleepState, "sleep"); sleepFallback.restart(); }

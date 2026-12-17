@@ -64,6 +64,11 @@ ColumnLayout {
         icon: "lock"; title: I18n.tr("Tắt đèn khi khoá màn hình"); description: I18n.tr("Mở khoá thì đèn trở lại như trước")
         CfgSwitch { key: "rgb.offOnLock"; def: false }
     }
+    SettingRow {
+        visible: Rgb.active
+        icon: "bedtime"; title: I18n.tr("Tắt đèn khi máy ngủ"); description: I18n.tr("Thức dậy thì đặt lại hiệu ứng (thiết bị USB mất cài đặt khi mất điện)")
+        CfgSwitch { key: "rgb.offOnSleep"; def: true }
+    }
 
     SectionTitle { text: "Thiết bị"; visible: Rgb.devices.length > 0 }
     Flow {

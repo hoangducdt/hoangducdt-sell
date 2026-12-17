@@ -267,6 +267,8 @@
 - [x] `6.141` Settings → search → click a result: the row stays in view when the part above it (the Wi-Fi list) grows after the scroll — follows the row for up to 4 seconds while the page height changes, stops as soon as the user drags / flicks / scrolls the wheel / drags the scrollbar (the view moving `contentY` itself is not taken as the user scrolling); `lib/settingsjump.js` (2026-12-17; code + test; nested niri)
 - [x] `6.143.1` RGB / ARGB lighting — OpenRGB backend with a shell-managed server and `openrgb --nodetect` client (~40 ms). Polls until the device count stabilizes, keeps device keys stable across boots, follows the theme color and turns lights off on screen lock (2026-12-17, code and tests, 7 devices on the test machine, nested niri) → `docs/6.143.1-rgb-backend.En.md`
 - [x] `6.143.2` “RGB lighting” Settings page with individual device / All selection, effect preview tiles, colors, brightness and speed (2026-12-17, nested niri and real hardware) → `docs/6.143.2-rgb-page.En.md`
+- [x] `6.143.3` RGB lighting — turn lights off on sleep and restore settings on wake (`rgb.offOnSleep`). The dot module `56-rgb` installs openrgb and loads `i2c-dev` at boot (2026-12-17, code and tests, actual sleep unverified) → `docs/6.143.3-rgb-dot.En.md`
+- [x] `6.143` Adjust RGB / ARGB colors and effects for supported devices on the system (2026-12-17, 7 devices on the test machine) → `docs/6.143-rgb-lighting.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
