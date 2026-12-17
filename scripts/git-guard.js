@@ -277,17 +277,26 @@ function strings(v) {
 // The line as a shell reads it, without what is only text — here-document bodies and the message of
 // -m / --message / --body / --title / --notes — and with the quote marks dropped (`core.hooks''Path`
 // is core.hooksPath); cut into its commands (; & | newline, $( and backquotes).
-function looseSegments(cmd) {
+function withoutText(cmd) {
     let s = String(cmd || "");
     s = s.replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\n|\)|$)/g, "<<DOC");
-    s = s.replace(/(^|\s)(-m|--message|-b|--body|-t|--title|--notes)(=|\s+)("(?:[^"\\]|\\.)*"|'[^']*')/g, "$1$2 MSG");
-    return s.replace(/["'\\]/g, "").split(/[;&|\n]+|\$\(|`/).map(x => x.trim()).filter(Boolean);
+    return s.replace(/(^|\s)(-[A-Za-z]*m|--message|-b|--body|-t|--title|--notes)(=|\s+)("(?:[^"\\]|\\.)*"|'[^']*')/g, "$1$2 MSG");
+}
+function looseSegments(cmd) {
+    return withoutText(cmd).replace(/["'\\]/g, "").split(/[;&|\n]+|\$\(|`/).map(x => x.trim()).filter(Boolean);
 }
 // commands that only read or print: a word in them is text, not git's configuration
 const READS = /^(grep|rg|egrep|fgrep|cat|head|tail|less|more|wc|diff|echo|printf|ls|stat)$/;
 // `git config [--global|--local…] --get… / get / --list` only reads
 const CONFIG_READ = /\bconfig\s+(--(global|local|system|worktree)\s+)?(--get(-all|-regexp)?|get|--show-origin|-l|--list)\b/;
+// text decoded (base64, base32, xxd -r, openssl -d) and handed to a shell: git-guard cannot read what
+// runs (audit 10 R2#9)
+const DECODES = /\b(base64|base32|basenc)\b[^|;&\n]*\s(-d|--decode)\b|\bxxd\b[^|;&\n]*\s-r|\bopenssl\s+(base64|enc)\b[^|;&\n]*\s-d\b/;
+const SHELL_RUNS = /\beval\b|\|\s*(sudo\s+)?(ba|z|da|fi|k)?sh\b|\b(ba|z|da)?sh\s+-c\s+["']?\$\(|\b(source|\.)\s+<\(/;
 function looseWhy(cmd) {
+    const code = withoutText(cmd);
+    if (DECODES.test(code) && SHELL_RUNS.test(code))
+        return "Không chạy chuỗi đã giải mã (base64 -d, xxd -r…) bằng eval / sh: git-guard không đọc được lệnh bên trong. Viết thẳng lệnh ra.";
     const segs = looseSegments(cmd);
     const all = segs.join("\n");
     if (/(^|[\s(])GIT_CONFIG(_GLOBAL|_SYSTEM)?=/.test(all))
@@ -327,7 +336,9 @@ function forbidden(cmd) {
     const worktreeCfg = w => w.includes("config") && w.some(a => /^extensions\.worktreeConfig$/i.test(a)) && !w.some(a => /^--get/.test(a));
     if (gits.some(worktreeCfg)) return "Không bật extensions.worktreeConfig: tệp cấu hình riêng của worktree đặt được core.hooksPath ngoài tầm hook.";
     if (gits.some(w => viaInclude(w) || unsetNew(w))) return "Không đổi core.hooksPath (kể cả qua include.path / includeIf / git config unset): hook kiểm tác giả phải chạy.";
-    if (gits.some(hooksOff) || /(^|[\s;&|(])GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)=/.test(c))
+    // (a key built from a variable — k=core.hooks; -c "${k}Path=…" — is not read: audit 10 R2#9)
+    const varKey = w => w.some((a, i) => (w[i - 1] === "-c" && /\$/.test(a.split("=")[0])) || /^-c.*\$.*=/.test(a.split("=")[0] + "="));
+    if (gits.some(hooksOff) || gits.some(varKey) || /(^|[\s;&|(])GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)=/.test(c))
         return "Không đổi core.hooksPath / cấu hình git qua biến môi trường: hook kiểm tác giả của repo phải chạy.";
     // an alias made by Claude runs a git command the guard never sees: `git -c alias.p='!git -c
     // core.hooksPath=/dev/null push' p` pushed past every check (audit 8 R2#M3)
@@ -578,6 +589,16 @@ function pretool(input) {
     // a file tool onto git's configuration puts an alias / core.hooksPath in place unseen (audit 9 R2-M1)
     if (/^(Write|Edit|MultiEdit)$/.test(j.tool_name || "")) {
         const f = String((j.tool_input && (j.tool_input.file_path || j.tool_input.path)) || "");
+        // a script written here and then run turns the hooks off out of PreToolUse's sight (audit 10 R2#9):
+        // a line that commits / pushes with core.hooksPath set, or --no-verify. (The guard's own tests and
+        // docs name them.)
+        const text = strings([j.tool_input && j.tool_input.content, j.tool_input && j.tool_input.new_string,
+            ((j.tool_input && j.tool_input.edits) || []).map(e => e && e.new_string)]).join("\n");
+        if (!/(^|\/)tests\/[^/]+\.test\.js$|\.md$/.test(f) && text.split("\n").some(l =>
+            (/core\.hooksPath/i.test(l) && /\b(commit|push|merge|rebase|am|cherry-pick|revert)\b/.test(l)) || /(^|[\s"'])--no-verify\b/.test(l))) {
+            process.stderr.write("[git-guard] Không ghi tệp chạy git commit/push với core.hooksPath đổi hoặc --no-verify (" + f + "): hook kiểm tác giả phải chạy.\n");
+            return 2;
+        }
         if (!GIT_CONFIG_FILE.test(f)) return 0;
         process.stderr.write("[git-guard] Không sửa tệp cấu hình git (" + f + ") bằng công cụ ghi tệp: alias hay core.hooksPath đặt ở đó nằm ngoài tầm git-guard. Nhờ người dùng tự sửa.\n");
         return 2;

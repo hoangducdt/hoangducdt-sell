@@ -785,3 +785,24 @@ test("isPlaceholder / badMessage know every agent, not only Claude (audit 10 R2#
         co + "Jules Martin <jules@example.org>", co + "Claudette <7+claudette" + nr + ">"])
         assert.equal(G.badMessage(t), "", t);
 });
+
+// audit 10 R2#9: the git hooks were switched off for one command where PreToolUse could not read it — a
+// base64 text decoded and run (eval / | sh), a key built from a variable (k=core.hooks; -c "${k}Path=…"),
+// or a script written with Write and then run.
+test("PreToolUse: decoded text run by a shell, a -c key built from a variable, a script that turns the hooks off (audit 10 R2#9)", () => {
+    const b64 = Buffer.from("git -c core.hooksPath=/dev/null commit -qm x").toString("base64");
+    for (const cmd of [`eval "$(echo ${b64} | base64 -d)"`, `echo ${b64} | base64 --decode | sh`, `bash -c "$(printf %s ${b64} | base64 -d)"`,
+        `k=core.hooks; git -c "\${k}Path=/dev/null" commit -qm x`, `git -c "$K=/dev/null" push`, "echo x | xxd -r -p | bash"])
+        assert.notEqual(G.forbidden(cmd), "", cmd);
+    for (const cmd of ["echo aGk= | base64 -d", "base64 -d in.b64 > out.png", "git -c \"color.ui=$C\" log", "git log --format=%an", 'git commit -qm "fix: chặn base64 -d chạy bằng eval / sh"'])
+        assert.equal(G.forbidden(cmd), "", cmd);
+    const pre = input => spawnSync("node", [path.join(ROOT, "scripts/git-guard.js"), "pretool"], { input: JSON.stringify(input), encoding: "utf8", env: cleanEnv() });
+    const off = "#!/bin/sh\ngit -c core.hooksPath=/dev/null push origin side\n";
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/s.sh", content: off } }).status, 2);
+    assert.equal(pre({ tool_name: "Edit", tool_input: { file_path: "/tmp/s.py", old_string: "a", new_string: 'subprocess.run(["git", "-c", "core.hooksPath=", "commit"])' } }).status, 2);
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/run.sh", content: "git commit --no-verify -m x\n" } }).status, 2);
+    // a test or a doc of the guard itself may name them; ordinary scripts pass
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "tests/x.test.js"), content: off } }).status, 0);
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "docs/x.md"), content: off } }).status, 0);
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/s.sh", content: "#!/bin/sh\ngit status\n" } }).status, 0);
+});
