@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import "../lib/localsend.js" as LS
 import "../lib/proc.js" as Proc
+import "../lib/reveal.js" as Rv
 
 // 6.131.1: LAN file sharing that LocalSend devices understand (lib/localsend.js, scripts/localsend.py).
 // Devices are looked for only while the launcher's "/lan" is open (a few seconds of multicast, again on
@@ -119,7 +120,7 @@ Singleton {
     // answered the newest ask, so "Accept" on an expired notification took another device's files.
     property var askers: ({})
     function ask(a: var): void {
-        const argv = LS.askArgv(a.id, Proc.notifyArgv(I18n.tr("%1 muốn gửi %2 tệp").arg(a.alias).arg(a.files.length), LS.askBody(a),
+        const argv = LS.askArgv(a.id, Proc.notifyArgv(I18n.tr("%1 muốn gửi %2 tệp").arg(LS.askAlias(a, Rv.reveal)).arg(a.files.length), LS.askBody(a, Rv.reveal),
                                         { urgency: "critical", icon: "document-save", actions: ["accept=" + I18n.tr("Nhận"), "reject=" + I18n.tr("Từ chối")] }));
         if (!argv) return;
         const m = Object.assign({}, askers);

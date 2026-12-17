@@ -34,6 +34,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 import uuid
 from urllib.parse import quote
 
@@ -212,9 +213,11 @@ def cert(state):
 
 
 def safe_name(name):
-    """The last part of a sent name, without control characters; never empty, ".", ".."."""
+    """The last part of a sent name, without control characters nor format / line / paragraph
+    separators (Cc, Cf — bidi controls, zero-width —, Zl, Zp: "photo\u202egnp.desktop" would read as
+    "photoptoksed.png" — audit 10 R1#6); never empty, ".", ".."."""
     n = str(name).replace("\\", "/").split("/")[-1]
-    n = "".join(c for c in n if c >= " " and c != "\x7f").strip()[:200]
+    n = "".join(c for c in n if unicodedata.category(c) not in ("Cc", "Cf", "Zl", "Zp")).strip()[:200]
     return n if n not in ("", ".", "..") else "file"
 
 

@@ -7,6 +7,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../settings"
+import "../../lib/reveal.js" as Rv
 
 DrawerWindow {
     id: win
@@ -73,7 +74,7 @@ DrawerWindow {
             }
             StyledText {
                 Layout.fillWidth: true
-                text: win.flow?.message ?? ""
+                text: Rv.reveal(win.flow?.message ?? "").text   // (pkexec puts the caller's program in it: audit 10 R1#6)
                 wrapMode: Text.Wrap
                 elide: Text.ElideNone
             }

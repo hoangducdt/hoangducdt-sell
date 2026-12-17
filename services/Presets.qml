@@ -6,7 +6,7 @@ import qs.components
 import qs.config
 import "../lib/presets.js" as P
 import "../lib/defaults.js" as D
-import "../lib/ai.js" as A
+import "../lib/reveal.js" as Rv
 
 // Config presets in ~/.config/hoangducdt/presets/*.json ({ name, created, config }); the "ai" section
 // (API keys) is never saved nor overwritten. Custom bar modules (commands) go in only with "kèm lệnh", and
@@ -118,14 +118,14 @@ Singleton {
                 const next = P.applyPreset(Config.user, p, Object.keys(D.DEFAULTS), { home: Paths.home });
                 if (!next) { root.message = I18n.tr("Tệp không phải preset hợp lệ"); return; }
                 const name = p.name || reader.target.split("/").pop().replace(/\.json$/, "");
-                const cmds = P.newCommands(Config.user, p, A.commandPreview);
+                const cmds = P.newCommands(Config.user, p, Rv.reveal);
                 if (reader.mode === "import") {
                     writer.command = ["sh", "-c", 'mkdir -p "$1" && cp -- "$2" "$1/$3"', "sh", root.dir, reader.target, root.freeFile(name)];
                     writer.after = I18n.tr("Đã nhập preset “") + name + "”" + (cmds.length ? I18n.tr(" — có lệnh, sẽ hỏi lại khi áp dụng") : "");
                     writer.running = true;
                 } else if (cmds.length) {
                     // never run a command the user hasn't seen: ask first (Settings shows them)
-                    root.pending = { name: P.shown(name, A.commandPreview), preset: p, commands: cmds, file: reader.target.split("/").pop() };
+                    root.pending = { name: P.shown(name, Rv.reveal), preset: p, commands: cmds, file: reader.target.split("/").pop() };
                     root.message = "";
                 } else {
                     Config.replaceUser(P.applyPreset(Config.user, p, Object.keys(D.DEFAULTS), { commands: true, home: Paths.home }));
