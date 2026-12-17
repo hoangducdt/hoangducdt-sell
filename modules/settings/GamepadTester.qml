@@ -72,76 +72,79 @@ ColumnLayout {
         color: Theme.colors.m3onSurfaceVariant
     }
 
-    // the pad, drawn as light line art (430 × 340 units): triggers filling as pressed, bumpers, sticks (the cap
-    // follows the stick), d-pad petals, lettered face buttons, view / menu; what is held filled with the accent
+    // the pad, drawn as line art (an Xbox-style controller, 450 × 330 units): triggers filling as pressed,
+    // bumpers, sticks (the cap follows the stick), d-pad, face buttons, guide / view / menu; held → the accent
     Canvas {
         id: padArt
         visible: root.pad !== null
-        Layout.preferredWidth: 430
-        Layout.preferredHeight: 340
+        Layout.preferredWidth: 450
+        Layout.preferredHeight: 330
         readonly property var stRef: root.st
         readonly property color ink: Theme.colors.m3onSurface
-        readonly property color bodyFill: Theme.colors.m3surfaceContainerLow
-        readonly property color edge: Theme.colors.m3outlineVariant   // (the body's outline, rings, shadow: neutral, as the reference)
         readonly property color tint: Theme.colors.m3primary
         readonly property color accentText: Theme.colors.m3onPrimary
         onStRefChanged: requestPaint()
         onInkChanged: requestPaint()
         onTintChanged: requestPaint()
-        onEdgeChanged: requestPaint()
-        onBodyFillChanged: requestPaint()
-        readonly property string bodyPath: "M95 128 C150 120 280 120 335 128 C360 132 372 150 378 175 C386 215 392 270 390 320 C389 348 372 360 352 352 C335 345 315 312 300 296 C285 288 270 286 215 286 C160 286 145 288 130 296 C115 312 95 345 78 352 C58 360 41 348 40 320 C38 270 44 215 52 175 C58 150 70 132 95 128 Z"
-        function rrect(g: var, x: real, y: real, w: real, h: real, r: real): void {
-            g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
-            g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
-        }
-        function ink2(g: var, on: bool): void {
+        readonly property string bodyPath: "M205 32 C160 32, 120 26, 100 24 C85 22, 75 26, 66 36 C40 62, 22 110, 12 170 C4 220, 8 265, 30 282 C48 295, 70 285, 84 265 C98 245, 112 222, 130 212 C160 198, 180 196, 205 196 C230 196, 250 198, 280 212 C298 222, 312 245, 326 265 C340 285, 362 295, 380 282 C402 265, 406 220, 398 170 C388 110, 370 62, 344 36 C335 26, 325 22, 310 24 C290 26, 250 32, 205 32 Z"
+        readonly property var bumper: ({ lb: "M60 42 C66 22 90 10 118 13 C132 15 140 22 134 29 C110 25 88 28 66 46 Z",
+                                         rb: "M350 42 C344 22 320 10 292 13 C278 15 270 22 276 29 C300 25 322 28 344 46 Z" })
+        readonly property var trigger: ({ lt: "M84 18 C86 6 98 0 112 2 C120 3 124 8 122 13 C110 13 96 15 84 18 Z",
+                                          rt: "M326 18 C324 6 312 0 298 2 C290 3 286 8 288 13 C300 13 314 15 326 18 Z" })
+        readonly property string cross: "M145 126 h14 v14 h14 v14 h-14 v14 h-14 v-14 h-14 v-14 h14 z"
+        function line(g: var, on: bool, alpha: real): void {
             if (on) { g.fillStyle = String(tint); g.fill(); }
-            g.strokeStyle = String(on ? tint : ink); g.lineWidth = 2; g.stroke();
+            g.strokeStyle = String(on ? tint : Qt.alpha(ink, alpha)); g.lineWidth = 2; g.stroke();
         }
-        // a d-pad arm: a small rounded wedge pointing at the middle
-        function petal(g: var, cx: real, cy: real, deg: real): void {
-            const t = deg * Math.PI / 180, P = (d, a) => [cx + d * Math.cos(t + a * Math.PI / 180), cy + d * Math.sin(t + a * Math.PI / 180)];
-            const i = P(7, 0), l = P(18, -28), r = P(18, 28), m = P(21.5, 0);
-            g.beginPath(); g.moveTo(i[0], i[1]); g.lineTo(l[0], l[1]); g.quadraticCurveTo(m[0], m[1], r[0], r[1]); g.closePath();
-        }
+        function circle(g: var, x: real, y: real, r: real): void { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); }
         onPaint: {
             const g = getContext("2d");
             g.reset();
-            g.scale(width / 430, height / 340);
-            g.translate(0, -48);
+            g.scale(width / 450, height / 330);
+            g.translate(20, 14);
             g.lineCap = "round"; g.lineJoin = "round";
-            // triggers (filled from the bottom as pressed), bumpers
-            for (const t of [{ x: 121, a: "lt", b: "lb" }, { x: 281, a: "rt", b: "rb" }]) {
-                const v = root.ax(t.a);
-                if (v > 0.01) { g.save(); rrect(g, t.x, 58, 28, 36, 14); g.clip(); g.fillStyle = String(tint); g.fillRect(t.x, 94 - 36 * v, 28, 36 * v); g.restore(); }
-                rrect(g, t.x, 58, 28, 36, 14); g.strokeStyle = String(v > 0.01 ? tint : ink); g.lineWidth = 2; g.stroke();
-                rrect(g, t.x - 4, 104, 36, 11, 5.5); ink2(g, root.held(t.b));
+            // triggers (filled as deep as pressed), bumpers
+            for (const t of ["lt", "rt"]) {
+                const v = root.ax(t);
+                g.path = trigger[t];
+                if (v > 0.01) { g.fillStyle = String(Qt.alpha(tint, 0.25 + 0.75 * v)); g.fill(); }
+                g.strokeStyle = String(v > 0.01 ? tint : ink); g.lineWidth = 2; g.stroke();
             }
-            // the body: its shadow, the fill, a light outline, two faint lines down the grips
-            g.save(); g.translate(0, 14); g.path = bodyPath; g.fillStyle = String(Qt.alpha(edge, 0.45)); g.fill(); g.restore();
-            g.path = bodyPath; g.fillStyle = String(bodyFill); g.fill();
-            g.strokeStyle = String(edge); g.lineWidth = 2; g.stroke();
-            g.beginPath(); g.moveTo(58, 222); g.lineTo(128, 292); g.moveTo(372, 222); g.lineTo(302, 292);
-            g.strokeStyle = String(Qt.alpha(edge, 0.35)); g.lineWidth = 1.5; g.stroke();
-            // the rings round the sticks, the face buttons and the d-pad
-            g.strokeStyle = String(Qt.alpha(edge, 0.8)); g.lineWidth = 3;
-            for (const c of [[120, 183], [290, 183], [162, 243], [252, 243]]) { g.beginPath(); g.arc(c[0], c[1], 27, 0, 2 * Math.PI); g.stroke(); }
-            // sticks: the cap moves with the stick; pressed in → filled
-            for (const k of [{ x: 120, y: 183, h: "lx", v: "ly", p: "l3" }, { x: 252, y: 243, h: "rx", v: "ry", p: "r3" }]) {
-                g.beginPath(); g.arc(k.x + root.ax(k.h) * 7, k.y + root.ax(k.v) * 7, 20, 0, 2 * Math.PI); ink2(g, root.held(k.p));
+            for (const b of ["lb", "rb"]) { g.path = bumper[b]; line(g, root.held(b), 1); }
+            // the body, and a faint line down each grip
+            g.path = bodyPath; g.fillStyle = String(Qt.alpha(ink, 0.03)); g.fill();
+            g.strokeStyle = String(ink); g.lineWidth = 2; g.stroke();
+            g.beginPath(); g.moveTo(44, 92); g.bezierCurveTo(24, 150, 18, 230, 38, 270);
+            g.moveTo(366, 92); g.bezierCurveTo(386, 150, 392, 230, 372, 270);
+            g.strokeStyle = String(Qt.alpha(ink, 0.35)); g.stroke();
+            // sticks: the socket rings, the cap moved with the stick (pressed in: filled)
+            for (const k of [{ x: 100, y: 83, h: "lx", v: "ly", p: "l3" }, { x: 248, y: 140, h: "rx", v: "ry", p: "r3" }]) {
+                circle(g, k.x, k.y, 34); line(g, false, 0.35);
+                const cx = k.x + root.ax(k.h) * 9, cy = k.y + root.ax(k.v) * 9, on = root.held(k.p);
+                circle(g, cx, cy, 25); line(g, on, 1);
+                circle(g, cx, cy, 15); g.strokeStyle = String(on ? accentText : Qt.alpha(ink, 0.5)); g.lineWidth = 2; g.stroke();
             }
-            // view, menu
-            g.beginPath(); g.arc(178, 185, 7, 0, 2 * Math.PI); ink2(g, root.held("select"));
-            g.beginPath(); g.arc(236, 185, 7, 0, 2 * Math.PI); ink2(g, root.held("start"));
-            // d-pad
-            for (const d of [{ k: "up", a: -90 }, { k: "right", a: 0 }, { k: "down", a: 90 }, { k: "left", a: 180 }]) { petal(g, 162, 243, d.a); ink2(g, root.dp[d.k]); }
+            // d-pad: the socket, the cross, the arm held filled
+            circle(g, 152, 147, 30); line(g, false, 1);
+            g.save(); g.path = cross; g.clip(); g.fillStyle = String(tint);
+            if (root.dp.up) g.fillRect(145, 126, 14, 14);
+            if (root.dp.down) g.fillRect(145, 154, 14, 14);
+            if (root.dp.left) g.fillRect(131, 140, 14, 14);
+            if (root.dp.right) g.fillRect(159, 140, 14, 14);
+            g.restore();
+            g.path = cross; g.strokeStyle = String(ink); g.lineWidth = 2; g.stroke();
+            // guide, view, menu, share
+            circle(g, 205, 52, 15); line(g, root.held("mode"), 1);
+            circle(g, 174, 84, 7); line(g, root.held("select"), 1);
+            circle(g, 236, 84, 7); line(g, root.held("start"), 1);
+            g.beginPath(); g.moveTo(201.5, 100); g.arcTo(213, 100, 213, 109, 4.5); g.arcTo(213, 109, 197, 109, 4.5);
+            g.arcTo(197, 109, 197, 100, 4.5); g.arcTo(197, 100, 213, 100, 4.5); g.closePath(); line(g, false, 1);
             // face buttons with their letters
-            g.font = "bold 10px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-            for (const f of [{ c: "north", x: 290, y: 169 }, { c: "west", x: 276, y: 183 }, { c: "east", x: 304, y: 183 }, { c: "south", x: 290, y: 197 }]) {
+            g.font = "bold 13px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+            for (const f of [{ c: "north", x: 303, y: 55 }, { c: "west", x: 276, y: 82 }, { c: "east", x: 330, y: 82 }, { c: "south", x: 303, y: 109 }]) {
                 const on = root.held(f.c);
-                g.beginPath(); g.arc(f.x, f.y, 7.5, 0, 2 * Math.PI); ink2(g, on);
-                g.fillStyle = String(on ? accentText : ink); g.fillText(root.face[f.c] ?? "", f.x, f.y + 0.5);
+                circle(g, f.x, f.y, 12); line(g, on, 1);
+                g.fillStyle = String(on ? accentText : ink); g.fillText(root.face[f.c] ?? "", f.x, f.y + 1);
             }
         }
     }
