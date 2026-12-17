@@ -26,7 +26,9 @@ import http.client
 import http.server
 import json
 import mimetypes
+import re
 import os
+import secrets
 import socket
 import ssl
 import struct
@@ -465,7 +467,7 @@ def receive(port, protocol, alias, folder, state, multicast):
         crt, key, FINGERPRINT = cert(state)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(crt, key)
-    me = info(alias, port, protocol)
+    me = info(name(alias, FINGERPRINT or ""), port, protocol)
     rcv = Receiver(me, folder)
     srv = TLSServer(("", port), make_handler(rcv))
     srv.daemon_threads = True
@@ -479,8 +481,14 @@ def receive(port, protocol, alias, folder, state, multicast):
     return 0
 
 
-def name(alias):
-    return alias.strip() or socket.gethostname() or "Linux"
+def name(alias, fingerprint=""):
+    """The name other devices see: the alias, else one made from the certificate's fingerprint (the
+    same at every start), else a random one — never the hostname, often its owner's name (audit 10 R2#14)."""
+    a = alias.strip()
+    if a:
+        return a
+    fp = re.sub(r"[^0-9A-Fa-f]", "", fingerprint or "")[:6]
+    return "Linux-" + (fp.upper() if len(fp) == 6 else secrets.token_hex(3).upper())
 
 
 def main(argv):
@@ -491,7 +499,7 @@ def main(argv):
         return send(argv[1], int(argv[2]), argv[3], name(argv[4]), argv[5:])
     if len(argv) >= 6 and argv[0] == "receive":
         try:
-            return receive(int(argv[1]), argv[2], name(argv[3]), argv[4], argv[5], argv[6:7] != ["nomc"])
+            return receive(int(argv[1]), argv[2], argv[3], argv[4], argv[5], argv[6:7] != ["nomc"])
         except OSError:
             say("error", code="port")
             return 1

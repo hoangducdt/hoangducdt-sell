@@ -153,3 +153,19 @@ time.sleep(30)`];
     assert.equal(fs.existsSync(mark), true, "notify-send was not told to close");
     fs.rmSync(d, { recursive: true });
 });
+
+// audit 10 R2#14: with no alias (the default) the machine's hostname went out to every device on the
+// LAN (often the owner's name). A name made from the certificate's fingerprint instead (random when
+// there is none), never the hostname.
+test("name('') does not give the hostname", () => {
+    const os = require("node:os"), { spawnSync } = require("node:child_process");
+    const py = `import importlib.util, sys
+s = importlib.util.spec_from_file_location("ls", sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+print(m.name(""), m.name("  "), m.name("", "ab12cd34ef"), m.name(" Mine "), sep="|")`;
+    const r = spawnSync("python3", ["-I", "-c", py, PY], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    const [a, b, c, d] = r.stdout.trim().split("|");
+    for (const n of [a, b, c]) { assert.ok(n && !n.includes(os.hostname()), n); assert.match(n, /^Linux-[0-9A-F]{6}$/); }
+    assert.equal(c, "Linux-AB12CD", "from the fingerprint: the same at every start");
+    assert.equal(d, "Mine");
+});

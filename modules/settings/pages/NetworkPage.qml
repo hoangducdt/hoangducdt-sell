@@ -271,7 +271,7 @@ ColumnLayout {
     SettingRow {
         icon: "badge"
         title: I18n.tr("Tên máy khi chia sẻ")
-        description: I18n.tr("Tên thiết bị LocalSend khác thấy. Trống = tên máy (hostname). Gửi tệp: gõ /lan trong launcher")
+        description: I18n.tr("Tên thiết bị LocalSend khác thấy. Trống = một tên Linux-XXXXXX (không lộ tên máy). Gửi tệp: gõ /lan trong launcher")
         InputPill {
             implicitWidth: 200; implicitHeight: 36; fontSize: Theme.fontSize.normal
             text: Config.get("localsend.alias", "")
