@@ -21,3 +21,5 @@ Ideas that inspired parts of it:
   [serpantinum](https://github.com/ilyamiro/serpantinum).
 - The wheel-momentum idea in `components/SmoothWheel.qml` (wheel deltas fed to `Flickable.flick()`, the
   event released at an edge so an outer panel scrolls): [ArchEclipse](https://github.com/AymanLyesri/ArchEclipse).
+- `scripts/localsend.py` speaks the [LocalSend protocol](https://github.com/localsend/protocol) v2 (its public
+  specification; no code taken), so files go to and from devices running LocalSend.

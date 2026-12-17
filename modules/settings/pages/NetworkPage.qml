@@ -266,6 +266,20 @@ ColumnLayout {
         }
     }
 
+    // ── 6.131: LAN file sharing (LocalSend protocol; send from the launcher's /lan) ──
+    SectionTitle { text: "Chia sẻ tệp LAN (LocalSend)" }
+    SettingRow {
+        icon: "badge"
+        title: I18n.tr("Tên máy khi chia sẻ")
+        description: I18n.tr("Tên thiết bị LocalSend khác thấy. Trống = tên máy (hostname). Gửi tệp: gõ /lan trong launcher")
+        InputPill {
+            implicitWidth: 200; implicitHeight: 36; fontSize: Theme.fontSize.normal
+            text: Config.get("localsend.alias", "")
+            placeholder: I18n.tr("Tên máy")
+            onAccepted: Config.set("localsend.alias", text.trim().slice(0, 64))
+        }
+    }
+
     // ── Bluetooth ──
     SectionTitle { text: "Bluetooth" }
     StyledText { visible: !page.adapter; text: I18n.tr("Không tìm thấy bộ điều hợp Bluetooth"); color: Theme.colors.m3onSurfaceVariant }

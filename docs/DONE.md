@@ -241,6 +241,7 @@
 - [x] `6.129.2` Folder View kéo thả: thả tệp / thư mục / ứng dụng (chép, không ghi đè) và liên kết web (tệp `.desktop` Link) vào widget, kéo biểu tượng ra ứng dụng khác (2026-12-17; mã + test; niri lồng) → `docs/6.129.2-folder-dnd.md`
 - [x] `6.129` Folder View / biểu tượng trên màn hình nền (2026-12-17; hai mục con) → `docs/6.129-folder-view.md`
 - [x] `6.130` Bảng phím tắt có mục tự thêm (`Nhóm | Phím | Việc`, Cài đặt → Phím tắt) (2026-12-17; mã + test; niri lồng) → `docs/6.130-cheatsheet-custom.md`
+- [x] `6.131.1` Gửi tệp qua LAN tới thiết bị LocalSend (`/lan`, IPC `localsend send`) (2026-12-17; mã + test; niri lồng, máy nhận giả) → `docs/6.131.1-localsend-send.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

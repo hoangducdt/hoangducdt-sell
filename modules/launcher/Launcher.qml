@@ -38,6 +38,7 @@ import "../../lib/snippets.js" as Sn
 import "../../lib/scriptprov.js" as Sp
 import "../../lib/kdeconnect.js" as K
 import "../../lib/vpnextra.js" as V
+import "../../lib/localsend.js" as LS
 
 // Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
 // ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
@@ -356,6 +357,26 @@ DrawerWindow {
                          subtitle: x.shell + (x.when ? "  ·  " + Rss.ago(x.when * 1000, now, s => I18n.tr(s)) : "") + "  ·  " + I18n.tr("Enter: chép"),
                          run: () => ShellHistory.copy(x.cmd) };
             });
+        }
+        if (mode === "lan") {
+            // 6.131.1: LocalSend devices on the network (services/LocalSend.qml); Enter picks a file and
+            // sends it; an address typed (devices that do not answer multicast) is a row too
+            const rows = [];
+            const ip = term.trim();
+            if (/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/.test(ip))
+                rows.push({ title: I18n.tr("Gửi tới %1").arg(ip), subtitle: I18n.tr("Enter: chọn tệp"), icon: "send",
+                            run: () => LocalSend.pickAndSend({ ip, alias: ip, port: 53317, protocol: "https" }) });
+            for (const d of Fz.rank(ip, LocalSend.devices, x => [x.alias, x.deviceModel, x.ip], () => 0))
+                rows.push({ title: d.alias, icon: LS.iconOf(d.deviceType),
+                            subtitle: [d.deviceModel, d.ip].filter(v => v).join("  ·  ") + "  ·  " + I18n.tr("Enter: chọn tệp để gửi"),
+                            run: () => LocalSend.pickAndSend(d) });
+            if (LocalSend.sending)
+                rows.unshift({ title: I18n.tr("Đang gửi tới %1: %2%").arg(LocalSend.target).arg(Math.round(LocalSend.progress * 100)), icon: "upload", keep: true, run: () => {} });
+            rows.push(LocalSend.scanning
+                ? { title: I18n.tr("Đang tìm thiết bị LocalSend…"), subtitle: I18n.tr("Thiết bị cần mở LocalSend, cùng mạng"), icon: "hourglass_empty", keep: true, run: () => {} }
+                : { title: LocalSend.devices.length ? I18n.tr("Tìm lại") : I18n.tr("Không thấy thiết bị nào — tìm lại"),
+                    subtitle: I18n.tr("Thiết bị cần mở LocalSend, cùng mạng; tường lửa mở cổng 53317 (UDP, TCP); hoặc gõ địa chỉ IP"), icon: "refresh", keep: true, run: () => LocalSend.scan() });
+            return rows;
         }
         if (mode === "mux") {
             // 6.110: tmux / zellij sessions (services/Mux.qml): Enter attaches in the terminal, Ctrl+R puts
@@ -694,7 +715,7 @@ DrawerWindow {
     onCategoryChanged: sel = 0
     onEmojiGroupChanged: { sel = 0; resetSelection = true; emojiPicker.toTop(); }
     onOpenChanged: {
-        if (!open) { ShellHistory.drop(); menuEntry = null; editRow = null; editNote = ""; openedWith = ""; Dmenu.answer(""); return; }   // (closed with no pick: dmenu gets nothing)
+        if (!open) { ShellHistory.drop(); LocalSend.drop(); menuEntry = null; editRow = null; editNote = ""; openedWith = ""; Dmenu.answer(""); return; }   // (closed with no pick: dmenu gets nothing)
         Sounds.play("swoosh");
         view = startView();
         sel = 0;
@@ -702,6 +723,7 @@ DrawerWindow {
         search.text = ShellState.launcherPrefix;
         ShellState.launcherPrefix = "";
         if (mode === "files") RecentFiles.ensure();   // (re-read: the mode may not change)
+        else if (mode === "lan") LocalSend.ensure();
         if (mode.startsWith("script:")) ScriptSearch.rerun();
         Clipboard.refresh();               // (the list also feeds other views' results)
         Qt.callLater(() => search.field.forceActiveFocus());
@@ -715,6 +737,7 @@ DrawerWindow {
         else if (mode === "bookmarks") Bookmarks.ensure();
         else if (mode === "ssh") Ssh.ensure();
         else if (mode === "mux") Mux.ensure();
+        else if (mode === "lan") LocalSend.ensure();
         else if (mode === "history") ShellHistory.ensure();
         else if (mode === "emoji") emojiGroup = Em.tabs(Emoji.recent)[0].id;
     }

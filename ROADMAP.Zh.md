@@ -34,7 +34,7 @@
 
 ## 4. 功能
 
-- [ ] `6.131` 局域网文件共享（兼容 LocalSend）
+- [ ] `6.131` 局域网文件共享（兼容 LocalSend） → `docs/6.131-localsend.Zh.md`
 - [ ] `6.132` Notch / Dynamic Island 样式栏
 - [ ] `6.133` 磁盘上加密剪贴板历史（Secret Service/gpg）
 - [ ] `6.134` 内置截图标注/裁剪工具（箭头、方框、文字、模糊）

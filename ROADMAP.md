@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.131` Chia sẻ tệp LAN (tương thích LocalSend)
+- [ ] `6.131` Chia sẻ tệp LAN (tương thích LocalSend) → `docs/6.131-localsend.md`
 - [ ] `6.132` Kiểu bar Notch / Dynamic Island
 - [ ] `6.133` Mã hoá lịch sử clipboard khi lưu đĩa (Secret Service/gpg)
 - [ ] `6.134` Trình chú thích/cắt ảnh chụp tích hợp (mũi tên, hộp, chữ, làm mờ)

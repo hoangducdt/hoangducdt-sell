@@ -241,6 +241,7 @@
 - [x] `6.129.2` Folder View drag and drop: drop files, folders and apps (copied without overwriting) and web links (`.desktop` files of type Link) onto the widget and drag icons to other apps (2026-12-17, code and tests, nested niri) → `docs/6.129.2-folder-dnd.En.md`
 - [x] `6.129` Folder View / desktop icons (2026-12-17, two subtasks) → `docs/6.129-folder-view.En.md`
 - [x] `6.130` Custom cheatsheet entries (`Nhóm | Phím | Việc`, Settings → Shortcuts) (2026-12-17, code and tests, nested niri) → `docs/6.130-cheatsheet-custom.En.md`
+- [x] `6.131.1` Send files over the LAN to LocalSend devices (`/lan`, IPC `localsend send`) (2026-12-17, code and tests, nested niri, mock receiver) → `docs/6.131.1-localsend-send.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

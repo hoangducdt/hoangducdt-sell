@@ -119,6 +119,12 @@ ShellRoot {
             return String(CM.normalize(Config.get("customModules", [])).filter(m => CM.matches(m, "", n)).length);
         }
     }
+    // 6.131.1: a file to a LocalSend device by address (port 53317, https); "" = started
+    IpcHandler {
+        target: "localsend"
+        function send(ip: string, path: string): string { return LocalSend.send({ ip, alias: ip, port: 53317, protocol: "https" }, [path]) || "ok"; }
+        function sendHttp(ip: string, path: string): string { return LocalSend.send({ ip, alias: ip, port: 53317, protocol: "http" }, [path]) || "ok"; }
+    }
     IpcHandler {
         target: "undo"
         function apply(): string { return Undo.undo() ? "ok" : "nothing"; }
