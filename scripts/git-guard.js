@@ -539,11 +539,19 @@ function session(cwd) {
     else console.log(`[git-guard] Danh tính git hiện là "${id.name || "(trống)"} <${id.email}>", không phải người dùng — commit/push sẽ bị chặn. ${HOW}`);
 }
 
+// A GitHub MCP tool that writes text to GitHub: by its server's name, else by the operation (the GitHub
+// MCP server's writing tools — another connector's "update" or "write_file" is not GitHub's)
+const GH_OPS = /^(create|update|merge)_pull_request|^(create|update)_issue$|^(sub_)?issue_write$|^(add|update)_issue_comment$|^add_comment_to_pending_review$|^add_reply_to_pull_request_comment$|pull_request_review|^create_or_update_file$|^push_files$|^(create|update)_gist$|^create_release$|^(create|add)_discussion(_comment)?$|^create_branch$|^create_repository$/;
+function isGithubTool(name) {
+    const m = /^mcp__(.*)__([^_].*?)$/.exec(String(name || ""));
+    return !!m && (/github/i.test(m[1]) || GH_OPS.test(m[2]));
+}
 function pretool(input) {
     let j = {};
     try { j = JSON.parse(input || "{}"); } catch (e) { return 0; }
-    // the GitHub MCP tools write PR / issue / comment text straight to GitHub (audit 5 R2#4)
-    if (/^mcp__.*github/i.test(j.tool_name || "")) {
+    // the GitHub MCP tools write PR / issue / comment text straight to GitHub (audit 5 R2#4), whatever
+    // the server is called: a claude.ai / desktop connector is named by a UUID (audit 10 R2#5)
+    if (isGithubTool(j.tool_name)) {
         const bad = badMessage(strings(j.tool_input).join("\n"));
         if (bad) { process.stderr.write("[git-guard] " + bad + "\n"); return 2; }
         return 0;
@@ -756,4 +764,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { judgeCommits, ciCommits, skipsHooks, identity, session, hooksTouched, isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };
+module.exports = { isGithubTool, judgeCommits, ciCommits, skipsHooks, identity, session, hooksTouched, isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };

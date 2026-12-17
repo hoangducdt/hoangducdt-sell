@@ -737,3 +737,24 @@ test("CI identity runs on a push to any branch; a new branch is judged from the 
     assert.match(y, /node "\$guard" ci /);
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8"), /^  identity:/m, "one identity job");
 });
+
+// audit 10 R2#5: a connector added in claude.ai / the desktop app names its tools by a UUID
+// (mcp__9e537c9d-…__create_pull_request): neither the hook matcher (mcp__.*github.*) nor pretool saw
+// them, so a PR body, a comment or a commit made on GitHub's side carried Claude's signature unchecked.
+test("PreToolUse: GitHub tools of a connector named by a UUID are checked (audit 10 R2#5)", () => {
+    const uuid = "mcp__9e537c9d-4d9e-4b92-a39a-8dea154a8164__";
+    const GENW = "Generated " + "with [Claude Code](https://claude.com/claude-code)";
+    const mcp = input => spawnSync("node", [path.join(ROOT, "scripts/git-guard.js"), "pretool"], { input: JSON.stringify(input), encoding: "utf8", env: cleanEnv() });
+    for (const [op, inp] of [["create_pull_request", { title: "t", body: "x\n\n" + GENW }], ["add_issue_comment", { body: "ok\n\n" + GENW }],
+        ["create_or_update_file", { path: "a", content: "x", message: "m\n\nCo-Authored-" + "By: Claude <x>" }], ["push_files", { message: "m\n\n" + GENW, files: [] }],
+        ["pull_request_review_write", { body: GENW }], ["update_issue_comment", { body: GENW }], ["issue_write", { body: GENW }]]) {
+        const r = mcp({ tool_name: uuid + op, tool_input: inp });
+        assert.equal(r.status, 2, op + ": " + r.stderr);
+    }
+    assert.equal(mcp({ tool_name: uuid + "create_pull_request", tool_input: { title: "t", body: "x" } }).status, 0);
+    // another connector's tools are not GitHub's: a doc that quotes a trailer is not refused
+    assert.equal(mcp({ tool_name: "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__update", tool_input: { payload: GENW } }).status, 0);
+    const s = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude/settings.json"), "utf8"));
+    for (const name of [uuid + "create_pull_request", uuid + "push_files", "mcp__github__add_issue_comment"])
+        assert.ok(s.hooks.PreToolUse.some(h => new RegExp("^(?:" + h.matcher + ")$").test(name)), "matcher: " + name);
+});
