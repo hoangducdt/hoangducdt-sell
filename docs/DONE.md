@@ -265,6 +265,8 @@
 - [x] `6.139` Chip hạn mức AI trên bar: Claude Code · Codex · Antigravity (2026-12-17; ba mục con) → `docs/6.139-ai-usage.md`
 - [x] `6.140` Test `fps-layer` chập chờn: nguyên nhân gốc — dò header bằng `printf | "$cc" -E` dưới `set -o pipefail`; trình biên dịch (cc giả của test) xong trước khi đọc → `printf` chết vì SIGPIPE → báo nhầm "missing vulkan-headers" (tái hiện 20/20 khi trễ bên ghi); sửa: here-string, test giữ (2026-12-17; mã + test)
 - [x] `6.141` Cài đặt → tìm kiếm → bấm kết quả: mục được giữ trong khung khi phần trên (danh sách Wi-Fi) dài ra sau lúc cuộn — đi theo mục tối đa 4 giây khi trang đổi chiều cao, thôi ngay khi người dùng kéo / vuốt / lăn chuột / kéo thanh cuộn (không coi việc khung tự dời `contentY` là người dùng cuộn); `lib/settingsjump.js` (2026-12-17; mã + test; niri lồng)
+- [x] `6.143.1` Đèn RGB / ARGB — backend OpenRGB: shell chạy server, client `openrgb --nodetect` (~40 ms), đọc tới khi số thiết bị ổn định, khoá thiết bị ổn định qua lần khởi động, theo màu theme, tắt khi khoá màn (2026-12-17; mã + test; máy đo 7 thiết bị, niri lồng) → `docs/6.143.1-rgb-backend.md`
+- [x] `6.143.2` Trang Settings "Đèn RGB": thiết bị / Tất cả, ô hiệu ứng chạy thử, màu, độ sáng, tốc độ (2026-12-17; niri lồng + phần cứng thật) → `docs/6.143.2-rgb-page.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

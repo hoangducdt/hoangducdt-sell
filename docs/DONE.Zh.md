@@ -265,6 +265,8 @@
 - [x] `6.139` 栏上的 AI 用量限额芯片：Claude Code · Codex · Antigravity（2026-12-17；三个子任务） → `docs/6.139-ai-usage.Zh.md`
 - [x] `6.140` `fps-layer` 测试时好时坏：根因——头文件探测在 `set -o pipefail` 下运行 `printf | "$cc" -E`；编译器（测试的假 cc）在读取前就结束，`printf` 因 SIGPIPE 退出 → 误报 "missing vulkan-headers"（写端延迟时 20/20 复现）；修复：改用 here-string，保留测试（2026-12-17；代码 + 测试）
 - [x] `6.141` 设置 → 搜索 → 点击结果：上方内容（Wi-Fi 列表）在滚动后变长时，目标行仍保持可见——页面高度变化时最多跟随 4 秒，用户拖动 / 轻扫 / 滚轮 / 拖动滚动条时立即停止（视图自行移动 `contentY` 不算用户滚动）；`lib/settingsjump.js`（2026-12-17；代码 + 测试；嵌套 niri）
+- [x] `6.143.1` RGB / ARGB 灯光 — OpenRGB 后端：shell 运行服务器，客户端使用 `openrgb --nodetect`（约 40 ms），持续读取直到设备数稳定，设备键在重启后保持不变，跟随主题色，锁屏时关灯（2026-12-17；代码和测试；测试机 7 台设备，嵌套 niri） → `docs/6.143.1-rgb-backend.Zh.md`
+- [x] `6.143.2` “RGB 灯光”设置页：单台设备 / 全部、灯效预览方块、颜色、亮度、速度（2026-12-17；嵌套 niri 和真实硬件） → `docs/6.143.2-rgb-page.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

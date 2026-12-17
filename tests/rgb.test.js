@@ -1,0 +1,202 @@
+// 6.143.1: RGB / ARGB lighting through OpenRGB (lib/rgb.js)
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const R = require("../lib/rgb.js");
+
+// `openrgb --client … -ld` (shortened; serials made up)
+const LD = `0: Corsair Vengeance RGB RS DDR4
+  Type:           DRAM
+  Description:    Corsair DRAM RGB Device
+  Version:        0.6.36
+  Location:       I2C: SMBus PIIX4 adapter port 0 at 0b00 (/dev/i2c-1), address 0x58
+  Modes: [Direct] Custom 'Color Shift' 'Color Pulse' 'Rainbow Wave' 'Color Wave' Visor Rain Marquee Rainbow Sequential
+  Zones: 'Corsair DRAM'
+  LEDs: 'Corsair DRAM LED 0' 'Corsair DRAM LED 1' 'Corsair DRAM LED 2'
+
+1: Corsair Vengeance RGB RS DDR4
+  Type:           DRAM
+  Description:    Corsair DRAM RGB Device
+  Location:       I2C: SMBus PIIX4 adapter port 0 at 0b00 (/dev/i2c-1), address 0x59
+  Modes: Direct Custom [Rainbow]
+  Zones: 'Corsair DRAM'
+  LEDs: 'Corsair DRAM LED 0'
+
+4: Some Board GAMING WIFI
+  Type:           Motherboard
+  Description:    ASUS Aura USB Mainboard Device
+  Location:       HID: /dev/hidraw3
+  Serial:         9876543210
+  Modes: [Direct] Off Static Breathing Flashing 'Spectrum Cycle' 'Chase Fade'
+  Zones: 'Aura Mainboard' 'Addressable RGB Header 1' 'Addressable RGB Header 2'
+  LEDs: 'Aura Mainboard, LED 1' 'Aura Mainboard, RGB Header 1'
+
+5: Razer Kraken V3 X
+  Type:           Headset
+  Location:       HID: /dev/hidraw11
+  Serial:         AB12CD34
+  Modes: [Wave] Direct
+  Zones: Headset
+  LEDs: Headset
+
+6: Razer Mouse
+  Type:           Mouse
+  Location:       HID: /dev/hidraw7
+  Serial:
+  Modes: [Direct] Off Static 'Spectrum Cycle' Wave
+  Zones: Logo 'Scroll Wheel' 'LED Strip'
+  LEDs: Logo 'Scroll Wheel' 'LED Strip LED 1'
+`;
+
+test("words: bare and quoted names, the [current] one marked", () => {
+    assert.deepEqual(R.words("[Direct] Custom 'Color Shift' Rain"),
+        [{ name: "Direct", current: true }, { name: "Custom", current: false },
+         { name: "Color Shift", current: false }, { name: "Rain", current: false }]);
+    assert.deepEqual(R.words(""), []);
+    assert.deepEqual(R.words("'Aura Mainboard, LED 1' Logo"), [{ name: "Aura Mainboard, LED 1", current: false }, { name: "Logo", current: false }]);
+});
+
+test("parseDevices: index, name, type, modes, current mode, zones, led count", () => {
+    const d = R.parseDevices(LD);
+    assert.equal(d.length, 5);
+    assert.deepEqual(d.map(x => x.index), [0, 1, 4, 5, 6]);
+    assert.equal(d[0].name, "Corsair Vengeance RGB RS DDR4");
+    assert.equal(d[0].type, "DRAM");
+    assert.equal(d[0].modes.length, 11);
+    assert.equal(d[0].modes[2], "Color Shift");
+    assert.equal(d[0].current, "Direct");
+    assert.equal(d[1].current, "Rainbow");
+    assert.deepEqual(d[2].zones, ["Aura Mainboard", "Addressable RGB Header 1", "Addressable RGB Header 2"]);
+    assert.equal(d[2].leds, 2);
+    assert.equal(d[3].current, "Wave");
+});
+
+test("parseDevices: garbage, empty, a header without fields", () => {
+    assert.deepEqual(R.parseDevices(""), []);
+    assert.deepEqual(R.parseDevices("Connection attempt failed\n"), []);
+    assert.deepEqual(R.parseDevices(null), []);
+    const d = R.parseDevices("3: Lonely\n");
+    assert.equal(d.length, 1);
+    assert.deepEqual(d[0].modes, []);
+});
+
+test("keys stay the same when the device numbers / hidraw nodes change", () => {
+    const d = R.parseDevices(LD);
+    const keys = d.map(x => x.key);
+    assert.equal(new Set(keys).size, keys.length, "unique");
+    assert.equal(keys[0], "Corsair Vengeance RGB RS DDR4|0x58");   // i2c: the address
+    assert.equal(keys[1], "Corsair Vengeance RGB RS DDR4|0x59");
+    assert.equal(keys[2], "Some Board GAMING WIFI|9876543210");     // hid: the serial
+    assert.equal(keys[3], "Razer Kraken V3 X|AB12CD34");            // trailing spaces trimmed
+    assert.equal(keys[4], "Razer Mouse|#1");                        // no serial: the n-th of that name
+    const moved = R.parseDevices(LD.replace(/hidraw7/, "hidraw9").replace(/^6:/m, "9:"));
+    assert.equal(moved[4].key, keys[4]);
+});
+
+test("kind: a mode name → the preview it gets", () => {
+    assert.equal(R.kind("Off"), "off");
+    assert.equal(R.kind("Static"), "static");
+    assert.equal(R.kind("Direct"), "static");
+    assert.equal(R.kind("Breathing"), "breathing");
+    assert.equal(R.kind("Color Pulse"), "breathing");
+    assert.equal(R.kind("Flashing"), "flashing");
+    assert.equal(R.kind("Spectrum Cycle"), "spectrum");
+    assert.equal(R.kind("Color Shift"), "spectrum");
+    assert.equal(R.kind("Rainbow Wave"), "rainbow");
+    assert.equal(R.kind("Rainbow"), "rainbow");
+    assert.equal(R.kind("Wave"), "wave");
+    assert.equal(R.kind("Chase Fade"), "chase");
+    assert.equal(R.kind("Marquee"), "chase");
+    assert.equal(R.kind("Visor"), "other");
+});
+
+test("usesColor: modes that take the colors given", () => {
+    assert.equal(R.usesColor("Static"), true);
+    assert.equal(R.usesColor("Breathing"), true);
+    assert.equal(R.usesColor("Color Wave"), true);
+    assert.equal(R.usesColor("Spectrum Cycle"), false);
+    assert.equal(R.usesColor("Rainbow Wave"), false);
+    assert.equal(R.usesColor("Off"), false);
+});
+
+test("hex: Qt / css colors → RRGGBB, anything else → ''", () => {
+    assert.equal(R.hex("#00aaff"), "00AAFF");
+    assert.equal(R.hex("#ff00aaff"), "00AAFF");    // Qt #AARRGGBB
+    assert.equal(R.hex("00aaff"), "00AAFF");
+    assert.equal(R.hex("#0af"), "00AAFF");
+    assert.equal(R.hex("red"), "");
+    assert.equal(R.hex("; rm -rf /"), "");
+    assert.equal(R.hex(undefined), "");
+});
+
+test("clean: a saved setting checked against the device (mode it has, colors, 0–100)", () => {
+    const dev = R.parseDevices(LD)[2];
+    assert.deepEqual(R.clean({ mode: "Breathing", colors: ["#ff0000", "nope", "00ff00"], brightness: 140, speed: -3 }, dev),
+        { mode: "Breathing", colors: ["FF0000", "00FF00"], brightness: 100, speed: 0 });
+    assert.equal(R.clean({ mode: "Disco" }, dev), null);
+    assert.equal(R.clean(null, dev), null);
+    assert.deepEqual(R.clean({ mode: "Static" }, dev), { mode: "Static", colors: [], brightness: 100, speed: 50 });
+    // at most 8 colors
+    assert.equal(R.clean({ mode: "Static", colors: Array(20).fill("#123456") }, dev).colors.length, 8);
+});
+
+test("applyArgv: one openrgb client call for every device set, by its current number", () => {
+    const devs = R.parseDevices(LD);
+    const argv = R.applyArgv(devs, {
+        "Some Board GAMING WIFI|9876543210": { mode: "Breathing", colors: ["FF00AA"], brightness: 80, speed: 30 },
+        "Razer Mouse|#1": { mode: "Spectrum Cycle", colors: ["FF00AA"], brightness: 100, speed: 50 },
+        "gone|x": { mode: "Static", colors: ["FFFFFF"] },
+    });
+    assert.deepEqual(argv, ["openrgb", "--nodetect",
+        "-d", "4", "-m", "Breathing", "-c", "FF00AA", "-b", "80", "-s", "30",
+        "-d", "6", "-m", "Spectrum Cycle", "-b", "100", "-s", "50"]);
+});
+
+test("applyArgv: nothing to set → null; a bad setting is skipped, not sent", () => {
+    const devs = R.parseDevices(LD);
+    assert.equal(R.applyArgv(devs, {}), null);
+    assert.equal(R.applyArgv(devs, { "Razer Mouse|#1": { mode: "Disco" } }), null);
+    assert.equal(R.applyArgv([], { "Razer Mouse|#1": { mode: "Static" } }), null);
+});
+
+test("applyArgv: the theme color replaces the colors of a mode that takes colors", () => {
+    const devs = R.parseDevices(LD);
+    const argv = R.applyArgv(devs, {
+        "Razer Mouse|#1": { mode: "Static", colors: ["FF0000"], brightness: 100, speed: 50 },
+        "Some Board GAMING WIFI|9876543210": { mode: "Spectrum Cycle", colors: [], brightness: 100, speed: 50 },
+    }, "#336699");
+    // in the order of the devices: the board first, its spectrum mode takes no color
+    assert.deepEqual(argv.slice(2), ["-d", "4", "-m", "Spectrum Cycle", "-b", "100", "-s", "50",
+        "-d", "6", "-m", "Static", "-c", "336699", "-b", "100", "-s", "50"]);
+});
+
+test("offArgv: every device to Off when it has it, else Static black", () => {
+    const devs = R.parseDevices(LD);
+    const argv = R.offArgv(devs);
+    assert.deepEqual(argv.slice(0, 2), ["openrgb", "--nodetect"]);
+    assert.deepEqual(R.listArgv(), ["openrgb", "--nodetect", "-ld"]);
+    const tail = argv.slice(2).join(" ");
+    assert.match(tail, /-d 4 -m Off/);
+    assert.match(tail, /-d 6 -m Off/);
+    assert.match(tail, /-d 0 -m Direct -c 000000/);   // the RAM has no Off: Direct black
+    assert.match(tail, /-d 5 -m Direct -c 000000/);
+    assert.equal(R.offArgv([]), null);
+});
+
+test("withCurrent: devices with no setting keep the mode they had when read (unlock after going dark)", () => {
+    const devs = R.parseDevices(LD);
+    const saved = { "Razer Mouse|#1": { mode: "Static", colors: ["FF0000"] }, "Razer Kraken V3 X|AB12CD34": { mode: "Disco" } };
+    const s = R.withCurrent(devs, saved);
+    assert.deepEqual(s["Razer Mouse|#1"], saved["Razer Mouse|#1"]);
+    assert.deepEqual(s["Corsair Vengeance RGB RS DDR4|0x59"], { mode: "Rainbow" });
+    assert.deepEqual(s["Razer Kraken V3 X|AB12CD34"], { mode: "Wave" });   // its setting is not valid
+    assert.equal(Object.keys(s).length, 5);
+    assert.deepEqual(saved["Razer Kraken V3 X|AB12CD34"], { mode: "Disco" }, "saved not changed");
+});
+
+test("label: devices that share a name are numbered, the others keep theirs", () => {
+    const devs = R.parseDevices(LD);
+    assert.deepEqual(devs.map(d => R.label(d, devs)),
+        ["Corsair Vengeance RGB RS DDR4 · 1", "Corsair Vengeance RGB RS DDR4 · 2", "Some Board GAMING WIFI", "Razer Kraken V3 X", "Razer Mouse"]);
+    // QML hands a delegate a copy of the object (modelData), not the one in the list
+    assert.equal(R.label(Object.assign({}, devs[1]), devs), "Corsair Vengeance RGB RS DDR4 · 2");
+});

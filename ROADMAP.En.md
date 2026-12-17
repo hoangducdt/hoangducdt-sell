@@ -34,7 +34,7 @@
 
 ## 4. Features
 
-- [ ] `6.143` `MEDIUM` Adjust RGB / ARGB colors and effects for supported devices on the system → `docs/6.143-rgb-lighting.En.md`
+- [ ] `6.143` `MEDIUM` Adjust RGB / ARGB colors and effects for supported devices on the system — `6.143.3` remains (dot and system sleep) → `docs/6.143-rgb-lighting.En.md`
 - [ ] `6.144` `MEDIUM` Tabbed "Gaming" page replacing "Game HUD" with full gamepad settings and a gamepad tester → `docs/6.144-gaming-tabs.En.md`
 - [ ] `6.145` `MEDIUM` Check the system (sell + dot) for gaps in gaming and development support and create items for any gaps → `docs/6.145-gaming-dev-check.En.md`
 - [ ] `6.146` `LOW` Ultrawide patches on the Gaming page for games without native support (Sekiro, Elden Ring…) → `docs/6.146-ultrawide-patch.En.md`

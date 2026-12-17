@@ -31,6 +31,7 @@ PanelWindow {
         { label: "Mạng & Bluetooth", icon: "wifi", comp: networkC },
         { label: "Màn hình", icon: "monitor", comp: displayC },
         { label: "Bàn phím & chuột", icon: "keyboard", comp: inputC },
+        { label: "Đèn RGB", icon: "lightbulb", comp: rgbC },
         { label: "Phím tắt", icon: "keyboard_command_key", comp: keysC },
         { label: "Cửa sổ", icon: "select_window", comp: windowsC },
         { label: "Thông báo & Nguồn", icon: "notifications", comp: notifC },
@@ -451,6 +452,7 @@ PanelWindow {
     Component { id: windowsC; WindowsPage {} }
     Component { id: notifC; NotifPowerPage {} }
     Component { id: gameHudC; GameHudPage {} }
+    Component { id: rgbC; RgbPage {} }
     Component { id: appsC; AppsPage {} }
     Component { id: launcherC; LauncherPage {} }
     Component { id: generalC; GeneralPage {} }

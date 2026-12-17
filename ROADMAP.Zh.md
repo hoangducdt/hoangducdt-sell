@@ -34,7 +34,7 @@
 
 ## 4. 功能
 
-- [ ] `6.143` `MEDIUM` 调整系统中受支持设备的 RGB / ARGB 颜色和灯效 → `docs/6.143-rgb-lighting.Zh.md`
+- [ ] `6.143` `MEDIUM` 调整系统中受支持设备的 RGB / ARGB 颜色和灯效 — 剩余 `6.143.3`（dot 与系统睡眠） → `docs/6.143-rgb-lighting.Zh.md`
 - [ ] `6.144` `MEDIUM` 用带标签页的“游戏”页面取代“游戏 HUD”，提供完整的手柄设置和手柄测试器 → `docs/6.144-gaming-tabs.Zh.md`
 - [ ] `6.145` `MEDIUM` 检查系统（sell + dot）在游戏和编程方面还缺什么，为每项缺失内容立项 → `docs/6.145-gaming-dev-check.Zh.md`
 - [ ] `6.146` `LOW` 在游戏页面为原生不支持超宽屏的游戏（《只狼》《艾尔登法环》等）提供超宽屏补丁 → `docs/6.146-ultrawide-patch.Zh.md`
