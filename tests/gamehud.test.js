@@ -209,7 +209,7 @@ test("outputFor: the saved monitor's port; not connected → the focused screen"
     assert.equal(H.outputFor("", names, ""), "DP-1", "nothing known: the first");
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/gamehud/HudWindow.qml"), "utf8");
     assert.match(src, /H\.outputFor\(Config\.portOf\(cfg\.output \|\| ""\)/);
-    const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/pages/GameHudPage.qml"), "utf8");
+    const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/pages/GamingPage.qml"), "utf8");
     assert.match(page, /page\.put\("output", v \? Config\.screenKey\(v\) : ""\)/);
 });
 

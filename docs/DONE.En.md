@@ -269,6 +269,10 @@
 - [x] `6.143.2` “RGB lighting” Settings page with individual device / All selection, effect preview tiles, colors, brightness and speed (2026-12-17, nested niri and real hardware) → `docs/6.143.2-rgb-page.En.md`
 - [x] `6.143.3` RGB lighting — turn lights off on sleep and restore settings on wake (`rgb.offOnSleep`). The dot module `56-rgb` installs openrgb and loads `i2c-dev` at boot (2026-12-17, code and tests, actual sleep unverified) → `docs/6.143.3-rgb-dot.En.md`
 - [x] `6.143` Adjust RGB / ARGB colors and effects for supported devices on the system (2026-12-17, 7 devices on the test machine) → `docs/6.143-rgb-lighting.En.md`
+- [x] `6.144.1` The tabbed "Gaming" page in Settings (Game HUD · Gamepads · Crosshair) replaces "Game HUD". The "Strip" preview no longer overflows (2026-12-17, nested niri) → `docs/6.144.1-gaming-tabs.En.md`
+- [x] `6.144.2` Gamepad tester with standard evdev codes for buttons, sticks, triggers and D-pad and brand-specific labels (2026-12-17, code and tests, Xbox 360 gamepad) → `docs/6.144.2-gamepad-tester.En.md`
+- [x] `6.144.3` Gamepad rumble test via evdev force feedback (`scripts/pad-rumble.py`) (2026-12-17, code and tests, ran on a physical gamepad) → `docs/6.144.3-gamepad-rumble.En.md`
+- [x] `6.144` Tabbed "Gaming" page with gamepad settings and a gamepad tester (2026-12-17) → `docs/6.144-gaming-tabs.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

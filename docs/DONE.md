@@ -269,6 +269,10 @@
 - [x] `6.143.2` Trang Settings "Đèn RGB": thiết bị / Tất cả, ô hiệu ứng chạy thử, màu, độ sáng, tốc độ (2026-12-17; niri lồng + phần cứng thật) → `docs/6.143.2-rgb-page.md`
 - [x] `6.143.3` Đèn RGB — tắt khi máy ngủ, đặt lại khi thức (`rgb.offOnSleep`); dot mô-đun `56-rgb` (openrgb + `i2c-dev` lúc khởi động) (2026-12-17; mã + test; ngủ thật chưa kiểm chứng) → `docs/6.143.3-rgb-dot.md`
 - [x] `6.143` Chỉnh màu / hiệu ứng RGB / ARGB cho các thiết bị hỗ trợ trên hệ thống (2026-12-17; 7 thiết bị trên máy đo) → `docs/6.143-rgb-lighting.md`
+- [x] `6.144.1` Trang Settings "Gaming" dạng tab (Game HUD · Tay cầm · Tâm ngắm) thay "Game HUD"; ô mẫu "Dải" không còn tràn (2026-12-17; niri lồng) → `docs/6.144.1-gaming-tabs.md`
+- [x] `6.144.2` Trình kiểm tra tay cầm: nút, cần, cò, D-pad theo mã evdev chuẩn, nhãn theo hãng (2026-12-17; mã + test; tay cầm Xbox 360) → `docs/6.144.2-gamepad-tester.md`
+- [x] `6.144.3` Rung thử tay cầm qua evdev force feedback (`scripts/pad-rumble.py`) (2026-12-17; mã + test; chạy trên tay cầm thật) → `docs/6.144.3-gamepad-rumble.md`
+- [x] `6.144` Trang "Gaming" dạng tab + cài đặt và trình kiểm tra tay cầm (2026-12-17) → `docs/6.144-gaming-tabs.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
