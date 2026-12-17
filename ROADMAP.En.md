@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.135` Crosshair overlay (dot/cross, Valorant code input) → `docs/6.135-crosshair.En.md`
 - [ ] `6.136` Window preview (thumbnail) on hover over dock/taskbar/switcher icons
 - [ ] `6.139` AI usage chips on the bar: limits per hour / week / model, one chip each for Claude Code · Codex · Antigravity, the option shown only when installed
 - [ ] `6.140` `LOW` Flaky `fps-layer` test "no 32-bit this time": failed once in a full run on a busy machine, 15 runs alone did not reproduce it

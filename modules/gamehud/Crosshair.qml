@@ -11,7 +11,7 @@ import "../../lib/crosshair.js" as C
 PanelWindow {
     id: win
     readonly property var cfg: Config.get("crosshair", ({}))
-    readonly property var style: C.parse(String(cfg.code ?? "0;P")) ?? C.DEFAULT
+    readonly property var style: C.parse(String(cfg.code ?? "")) ?? C.DEFAULT
     visible: C.shown(cfg, GameMode.active || GameHud.hasSource)
     screen: Quickshell.screens.find(s => s.name === Niri.focusedOutput) ?? Quickshell.screens[0]
     color: "transparent"

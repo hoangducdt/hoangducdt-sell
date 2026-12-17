@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.135` Crosshair overlay (chấm/chữ thập, nhập mã Valorant) → `docs/6.135-crosshair.md`
 - [ ] `6.136` Xem trước cửa sổ (thumbnail) khi rê icon dock/taskbar/switcher
 - [ ] `6.139` Chip thống kê dùng AI trên bar: giới hạn theo giờ / tuần / model, mỗi loại Claude Code · Codex · Antigravity một chip riêng, chỉ hiện tuỳ chọn khi đã cài
 - [ ] `6.140` `LOW` Test `fps-layer` "no 32-bit this time" chập chờn: hỏng 1 lần khi chạy cả bộ lúc máy bận, chạy riêng 15 lần không tái hiện

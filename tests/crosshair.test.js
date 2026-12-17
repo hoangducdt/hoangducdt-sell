@@ -85,3 +85,39 @@ test("shown: on, and (not auto, or a game running)", () => {
     assert.equal(C.shown({ enabled: true, auto: true }, true), true);
     assert.equal(C.shown({ enabled: false, auto: true }, true), false);
 });
+
+// 6.135.2: the Settings page
+test("PRESETS: every preset's code reads back, and is recognised whatever its colour", () => {
+    assert.ok(C.PRESETS.length >= 4);
+    for (const p of C.PRESETS) {
+        const s = C.parse(p.code);
+        assert.ok(s, p.id);
+        assert.equal(C.presetOf(s), p.id);
+        assert.equal(C.presetOf(C.withValue(s, "color", "#ff0000")), p.id);   // a colour change keeps the preset
+    }
+    assert.equal(C.presetOf(C.parse("0;P;0l;17;0o;13")), "");
+});
+
+test("applyPreset: the preset's shape, the colour kept", () => {
+    const now = C.parse("0;P;c;5;0l;9");
+    const s = C.parse(C.applyPreset(now, "dot"));
+    assert.equal(s.color, "#00ffff");
+    assert.equal(C.presetOf(s), "dot");
+    assert.equal(C.applyPreset(now, "nope"), C.encode(now));
+});
+
+test("withValue: one field changed (paths with dots), the rest untouched, the input not mutated", () => {
+    const s = C.parse("0;P");
+    const t = C.withValue(s, "inner.length", 12);
+    assert.equal(t.inner.length, 12);
+    assert.equal(t.inner.vlength, 12);   // not split: the vertical arms follow
+    assert.equal(s.inner.length, 6);
+    assert.equal(C.withValue(s, "dot", true).dot, true);
+});
+
+test("the default code (lib/defaults.js) is the Cross preset in green", () => {
+    const D = require("../lib/defaults.js");
+    const code = (D.DEFAULTS || D).crosshair.code;
+    assert.equal(C.presetOf(C.parse(code)), "cross");
+    assert.equal(C.parse(code).color, "#00ff00");
+});

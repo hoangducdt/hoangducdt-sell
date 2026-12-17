@@ -254,6 +254,8 @@
 - [x] `6.134.2` Chú thích ảnh chụp: làm mờ (pixel hoá), cắt, "Chỉnh sửa ảnh chụp gần nhất" mở trình dựng sẵn (tuỳ chọn satty / swappy), IPC `screenshot edit` (2026-12-17; mã + test; niri lồng) → `docs/6.134.2-annotate-crop-blur.md`
 - [x] `6.134` Trình chú thích / cắt ảnh chụp tích hợp (2026-12-17; hai mục con) → `docs/6.134-annotate.md`
 - [x] `6.135.1` Tâm ngắm: đọc / ghi mã `0;P;…`, lớp phủ giữa màn xuyên chuột trên lớp Overlay, tự hiện khi có game, IPC `crosshair` (2026-12-17; mã + test; niri lồng) → `docs/6.135.1-crosshair-overlay.md`
+- [x] `6.135.2` Tâm ngắm: Cài đặt → Game HUD → Tâm ngắm — bật, chỉ khi chơi game, ô xem trước kiểu dựng sẵn, màu, độ dài / dày / khoảng hở, chấm giữa, viền, dán / chép mã (2026-12-17; mã + test; niri lồng) → `docs/6.135.2-crosshair-settings.md`
+- [x] `6.135` Tâm ngắm phủ màn hình (2026-12-17; hai mục con) → `docs/6.135-crosshair.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
