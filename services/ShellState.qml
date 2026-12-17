@@ -182,6 +182,15 @@ Singleton {
         for (const k in dockMerges) if (dockMerges[k] === screenName) return true;
         return false;
     }
+    // 6.136.1: the windows of a dock app, shown while its icon is hovered (modules/dock/DockWindows.qml):
+    // { item, x, screen } — x along the dock (screen coordinates) — or null; iconHovered: the pointer is
+    // still on that icon (the preview stays while it is on the icon or on the preview)
+    property var winPreview: null
+    property bool winPreviewIcon: false
+    function hoverDockApp(item: var, x: real, screenName: string): void {
+        winPreview = { item, x, screen: screenName };
+        winPreviewIcon = true;
+    }
     // 6.86.2: the apps behind the dock's "…" button (6.86.3: a folder's) — dockItem.items
     function showDockPopup(item: var, x: real, screenName: string): void {
         if (openPanel === "dockpopup" && dockItem?.appId === item?.appId) { close(); return; }

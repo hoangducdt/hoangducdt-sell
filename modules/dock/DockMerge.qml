@@ -17,7 +17,7 @@ Item {
     id: root
 
     required property EdgePanel panelCard
-    readonly property string screenName: ShellState.panelScreen
+    property string screenName: ShellState.panelScreen   // (a hover preview names its own: ShellState.winPreview)
     readonly property string edge: Theme.dockEdgeFor(screenName)
     readonly property bool vert: edge === "left" || edge === "right"
     readonly property real attach: panelCard.insets[edge] ?? 0          // the attach line (frame / screen edge)

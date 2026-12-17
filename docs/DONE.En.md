@@ -256,6 +256,7 @@
 - [x] `6.135.1` Crosshair: parse and generate `0;P;…` codes, draw a centered click-through window on the Overlay layer, show it automatically when a game is running, and support `crosshair` IPC (2026-12-17; code + tests; nested niri) → `docs/6.135.1-crosshair-overlay.En.md`
 - [x] `6.135.2` Crosshair: Settings → Game HUD → Crosshair — enable the overlay, show it only when gaming, preview presets, adjust color, length, thickness, gap, center dot, and outline, and paste or copy codes (2026-12-17; code + tests; nested niri) → `docs/6.135.2-crosshair-settings.En.md`
 - [x] `6.135` Crosshair overlay (2026-12-17; two subtasks) → `docs/6.135-crosshair.En.md`
+- [x] `6.136.1` Window previews on hover: a panel attached to the dock shows images for floating and nearly full-screen windows (captured before the panel appears) and icon cards for other windows. Click to switch windows (2026-12-17; code + tests; nested niri) → `docs/6.136.1-window-previews-dock.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

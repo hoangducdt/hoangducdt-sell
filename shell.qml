@@ -82,6 +82,7 @@ ShellRoot {
     Switcher { id: switcher }
     DockMenu {}
     DockPopup {}
+    LazyLoader { active: Config.get("dock.windowPreviews", true) === true; DockWindows {} }   // 6.136.1
     CastMenu {}
     WsRename {}   // 6.58
     BarMenu {}    // 6.62

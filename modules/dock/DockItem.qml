@@ -257,6 +257,27 @@ Item {
         }
     }
 
+    // 6.136.1: hovering an open app a moment shows its windows (modules/dock/DockWindows.qml); quicker
+    // when a preview is already up (moving along the dock)
+    Timer {
+        id: previewDelay
+        interval: ShellState.winPreview ? 120 : 450
+        onTriggered: {
+            if (!mouse.containsMouse || !root.isApp || root.count === 0 || root.dragging || mouse.pressed || ShellState.openPanel !== "") return;
+            if (!Config.get("dock.windowPreviews", true)) return;
+            ShellState.hoverDockApp(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? "");
+        }
+    }
+    Connections {
+        target: mouse
+        function onContainsMouseChanged(): void {
+            if (mouse.containsMouse) { previewDelay.restart(); return; }
+            previewDelay.stop();
+            if (ShellState.winPreview?.item?.appId === root.modelData.appId) ShellState.winPreviewIcon = false;
+        }
+        function onPressedChanged(): void { if (mouse.pressed) { previewDelay.stop(); ShellState.winPreview = null; } }
+    }
+
     // App name beside the (magnified) icon, on the screen's side
     StyledRect {
         visible: mouse.containsMouse && !root.merged

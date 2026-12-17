@@ -74,6 +74,12 @@ ColumnLayout {
                 icon: "zoom_in"; title: I18n.tr("Phóng to khi rê chuột"); description: I18n.tr("1 = tắt")
                 ValueSlider { from: 1; to: 2.5; stepSize: 0.05; decimals: 2; suffix: "×"; value: dsc.get("magnify", 1.7); onMoved: v => dsc.put("magnify", Math.round(v * 100) / 100) }
             }
+            // 6.136.1: modules/dock/DockWindows.qml (one setting for every screen)
+            SettingRow {
+                icon: "preview"; title: I18n.tr("Xem trước cửa sổ khi rê icon")
+                description: I18n.tr("Các cửa sổ của app mọc ra từ dock; có ảnh khi biết cửa sổ nằm đâu trên màn (cửa sổ nổi, cửa sổ gần kín màn), còn lại là thẻ icon")
+                CfgSwitch { key: "dock.windowPreviews"; def: true }
+            }
             SettingRow {
                 icon: "filter_center_focus"; title: I18n.tr("Cửa sổ được tính"); description: I18n.tr("Ứng dụng đang chạy hiện trên dock")
                 Segmented {

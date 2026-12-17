@@ -34,7 +34,7 @@
 
 ## 4. Features
 
-- [ ] `6.136` Window preview (thumbnail) on hover over dock/taskbar/switcher icons
+- [ ] `6.136` Window preview (thumbnail) on hover over dock/taskbar/switcher icons → `docs/6.136-window-previews.En.md`
 - [ ] `6.139` AI usage chips on the bar: limits per hour / week / model, one chip each for Claude Code · Codex · Antigravity, the option shown only when installed
 - [ ] `6.140` `LOW` Flaky `fps-layer` test "no 32-bit this time": failed once in a full run on a busy machine, 15 runs alone did not reproduce it
 - [ ] `6.141` `LOW` Settings → search → click a result: the page stops scrolling short of the row when content above it (the Wi-Fi list) grows after the scroll
