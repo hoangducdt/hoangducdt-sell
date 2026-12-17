@@ -56,3 +56,21 @@ test("sinks: name + label, only when there is a choice (2+)", () => {
 test("moveArgv: pactl move-sink-input", () => {
     assert.deepEqual(P.moveArgv(1816, "hdmi"), ["pactl", "move-sink-input", "1816", "hdmi"]);
 });
+
+// audit 10 R1#14: edge cases
+test("edge: pactl list commands distinguish sinks from sink inputs", () => {
+    assert.deepEqual(P.listArgv(), ["pactl", "-f", "json", "list", "sinks"]);
+    assert.deepEqual(P.inputsArgv(), ["pactl", "-f", "json", "list", "sink-inputs"]);
+});
+
+test("edge: unnamed ports drop out and missing descriptions use names", () => {
+    const ports = [null, {}, { name: "a" }, { name: "b" }];
+    assert.deepEqual(P.outputs(JSON.stringify([{}, { name: "usb", ports }])), [
+        { sink: "usb", label: "usb", active: "", ports: [{ name: "a", label: "a" }, { name: "b", label: "b" }] }
+    ]);
+});
+
+// audit 10 R1#14 (found by the edge tests): a null entry in pactl's list threw instead of being skipped
+test("outputs: null / non-object entries are skipped", () => {
+    assert.deepEqual(require("../lib/audioports.js").outputs("[null, 3]"), []);
+});

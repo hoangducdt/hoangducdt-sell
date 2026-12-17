@@ -138,3 +138,18 @@ test("6.112.1: location is the least sensitive kind; its apps join the others", 
     assert.deepEqual(P.summary({ mic: ["Discord"], camera: [], screen: [], location: ["firefox"] }), { kind: "mic", icon: "mic", apps: ["Discord", "firefox"] });
     assert.equal(P.summary({ mic: [], camera: [], screen: [], location: [] }), null);
 });
+
+// audit 10 R1#14: edge cases
+test("edge: incomplete links and targetless casts", () => {
+    const links = [null, { active: true }, { active: true, source: {} }, { active: true, source: {}, target: {} }];
+    assert.deepEqual(P.usage(links, [null, { is_active: true, stream_id: 0 }]),
+        { mic: [], camera: [], screen: [{ id: 0, output: "", window: null }] });
+    assert.equal(P.summary({}), null);
+});
+
+test("edge: dynamic cast without a target or available windows", () => {
+    const menu = P.castMenu([null, {}, { stream_id: 0, is_dynamic_target: true }]);
+    assert.equal(menu.count, 1);
+    assert.deepEqual(menu.target, { kind: "nothing" });
+    assert.deepEqual(menu.items.map(i => [i.kind, i.current]), [["clear", true]]);
+});

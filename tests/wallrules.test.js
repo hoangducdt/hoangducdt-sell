@@ -113,3 +113,18 @@ test("dayParts: the time-of-day set — four rules that cover the whole day", ()
     for (let h = 0; h < 24; h++) assert.equal(d.filter(r => R.ruleOk(r, ctx({ now: at(h, 15) }))).length, 1, "hour " + h);
     for (const r of d) assert.ok(r.name && Array.isArray(r.walls));
 });
+
+// audit 10 R1#14: edge cases
+test("edge: screens round and clamp, invalid conditions drop out", () => {
+    const conds = [0, "2.5", 9, "bad"].map(min => ({ kind: "screens", min }));
+    assert.deepEqual(R.normalize([{ conds: conds.concat({ kind: "unknown" }) }])[0].conds, [
+        { kind: "screens", min: 1 }, { kind: "screens", min: 3 }, { kind: "screens", min: 8 }
+    ]);
+});
+
+test("edge: output trims before truncation and defaults to empty", () => {
+    const conds = ["  DP-1  ", " " + "x".repeat(81), 42].map(has => ({ kind: "output", has }));
+    assert.deepEqual(R.normalize([{ conds }])[0].conds, [
+        { kind: "output", has: "DP-1" }, { kind: "output", has: "x".repeat(80) }, { kind: "output", has: "" }
+    ]);
+});

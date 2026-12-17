@@ -145,3 +145,16 @@ test("argv: plocate searches with indexed patterns, the name regex runs on its o
         assert.deepEqual(out.trim().split("\n"), [`${home}/docs/report.md`, `${home}/x/REPLY`]);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
+
+// audit 10 R1#14: edge cases
+test("edge: missing home keeps absolute directories and filters hidden paths", () => {
+    assert.deepEqual(F.parse(null), []);
+    assert.deepEqual(F.parse("/.hidden\n/file\n/tmp/a"), [
+        { path: "/file", name: "file", dir: "/" }, { path: "/tmp/a", name: "a", dir: "/tmp" }
+    ]);
+});
+
+test("edge: omitted search arguments and negative limits use a single result", () => {
+    assert.deepEqual(F.argv().slice(4, 7), ["", "", "1"]);
+    assert.equal(F.argv("/home/u", "x", -5)[6], "1");
+});

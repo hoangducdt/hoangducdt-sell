@@ -43,3 +43,28 @@ test("LIST_SH: says @missing without fwupdmgr", () => {
     const r = require("node:child_process").spawnSync("/bin/sh", ["-c", F.LIST_SH, "sh", "0"], { env: { PATH: "/nonexistent" }, encoding: "utf8" });
     assert.equal(r.stdout.trim(), "@missing");
 });
+
+// audit 10 R1#14: edge cases
+test("edge: device list without updates or valid flags", () => {
+    assert.deepEqual(F.parse(null), { missing: false, devices: [], count: 0 });
+    assert.deepEqual(F.parse('@devices\n{"Devices":{}}').devices, []);
+    const d = { Name: "Dock", DeviceId: "a".repeat(40), Flags: "updatable" };
+    assert.deepEqual(F.parse("@devices\n" + JSON.stringify({ Devices: [d] })).devices, []);
+});
+
+test("edge: missing releases and optional release fields", () => {
+    const a = "a".repeat(40), b = "b".repeat(40);
+    const devs = [a, b].map(DeviceId => ({ DeviceId, Name: DeviceId[0], Flags: ["updatable"] }));
+    const ups = [{ DeviceId: a }, { DeviceId: b, Releases: [{ Version: "2" }] }];
+    const r = F.parse("@devices\n" + JSON.stringify({ Devices: devs }) + "\n@updates\n" + JSON.stringify({ Devices: ups }));
+    assert.equal(r.count, 1);
+    assert.deepEqual(r.devices[0], { id: b, name: "b", vendor: "", version: "",
+        update: { version: "2", summary: "", urgency: "", reboot: false } });
+    assert.equal(r.devices[1].update, null);
+});
+
+// audit 10 R1#14 (found by the edge tests): a null device / update in fwupdmgr's JSON threw
+test("parse: null devices and updates are skipped", () => {
+    const r = require("../lib/firmware.js").parse('@devices\n{"Devices":[null]}\n@updates\n{"Devices":[null]}');
+    assert.deepEqual(r.devices, []);
+});
