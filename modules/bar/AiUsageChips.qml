@@ -23,7 +23,7 @@ GridLayout {
         return out;
     }
     readonly property var tools: U.shown(sums, AiUsage.have, {
-        claude: Config.get("aiUsage.claude", true), codex: Config.get("aiUsage.codex", true), antigravity: Config.get("aiUsage.antigravity", true) }, ["claude"])
+        claude: Config.get("aiUsage.claude", true), codex: Config.get("aiUsage.codex", true), antigravity: Config.get("aiUsage.antigravity", true) }, U.KEEP)
     readonly property var names: ({ claude: "Claude Code", codex: "Codex", antigravity: "Antigravity" })
 
     function kindName(w: var): string {
@@ -53,6 +53,8 @@ GridLayout {
             const at = AiUsage.usage[t]?.at;
             return at ? I18n.tr("Cập nhật lúc %1").arg(Qt.formatTime(new Date(at), "HH:mm")) : "";
         }
+        // Codex without numbers (kept by U.shown): it writes its limits into a session's log
+        if (t === "codex") return I18n.tr("Chưa có số liệu: Codex ghi hạn mức vào log của phiên làm việc — hạn mức hiện sau phiên Codex đầu tiên (vd hỏi trong tab AI).");
         // Claude Code without numbers (kept by U.shown): how to connect it
         if (AiUsage.hookError !== "") return I18n.tr("Không bật được statusline: %1").arg(AiUsage.hookError);
         return AiUsage.claudeHooked
@@ -89,7 +91,7 @@ GridLayout {
                 text: root.body(chip.modelData)
                 rows: root.winRows(chip.modelData)
                 hint: chip.sum ? I18n.tr("Bấm: cập nhật") : I18n.tr("Bấm: Cài đặt → Trợ lý AI")
-                actions: !chip.sum && !AiUsage.claudeHooked && !AiUsage.hookBusy ? [{ icon: "link", label: I18n.tr("Bật statusline") }] : []
+                actions: chip.modelData === "claude" && !chip.sum && !AiUsage.claudeHooked && !AiUsage.hookBusy ? [{ icon: "link", label: I18n.tr("Bật statusline") }] : []
                 onTriggered: AiUsage.setHook(true)
             }
         }
