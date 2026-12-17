@@ -161,6 +161,13 @@ ColumnLayout {
                 g.strokeStyle = String(v > 0.01 ? tint : ink); g.lineWidth = 2; g.stroke();
             }
             for (const b of ["lb", "rb"]) { g.path = bumper[b]; line(g, root.held(b), 1); }
+            // how far each trigger is pressed, beside it
+            g.font = "bold 12px sans-serif"; g.textBaseline = "middle";
+            for (const t of [{ a: "lt", x: 78, al: "right", l: "LT" }, { a: "rt", x: 332, al: "left", l: "RT" }]) {
+                const v = root.ax(t.a);
+                g.textAlign = t.al; g.fillStyle = String(v > 0.01 ? tint : ink);
+                g.fillText(t.l + " " + Math.round(v * 100) + "%", t.x, 8);
+            }
             // the body, and a faint line down each grip
             g.path = bodyPath; g.fillStyle = String(Qt.alpha(ink, 0.03)); g.fill();
             g.strokeStyle = String(ink); g.lineWidth = 2; g.stroke();
