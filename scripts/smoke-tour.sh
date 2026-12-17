@@ -66,6 +66,11 @@ if [ "${1:-}" = --inside ]; then    # (started by the headless niri)
         ipc record discard >/dev/null; sleep 1       # (no settle: it would take the picture again, bar on top)
         [[ "$(ipc record status)" == *'"recording":false'* ]] || fail "recording: not discarded"
         step "game hud"; ipc gamehud on >/dev/null; settle; ipc gamehud off >/dev/null
+        # (a drawer a LazyLoader makes again — its screen binding looped: audit 10 R4#5)
+        for f in dashboard quickactions; do
+            step "feature $f off / on"; ipc config set "features.$f" false >/dev/null; settle; ipc config set "features.$f" true >/dev/null; settle
+            ipc shell toggle "$f" >/dev/null; settle; ipc shell toggle "$f" >/dev/null
+        done
         step "widget editor"; ipc widgets edit >/dev/null; settle; ipc widgets select clock >/dev/null; settle; ipc widgets edit >/dev/null
         IFS=',' read -ra styles <<< "$(ipc theme styles)"
         [ "${#styles[@]}" -gt 1 ] || fail "theme styles: ${styles[*]}"
