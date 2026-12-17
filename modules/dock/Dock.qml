@@ -92,6 +92,7 @@ Variants {
         // a pinned icon being dragged: its index and how many cells it has moved
         property int dragFrom: -1
         property int dragBy: 0
+        property int dropOnto: -1   // 6.86.5: the folder an app would be dropped into (its index; -1 none)
 
         screen: modelData
         color: "transparent"
@@ -214,6 +215,23 @@ Variants {
                             // uninstalled pinned app is not drawn)
                             readonly property int pinIndex: win.pinned.indexOf(modelData.appId)
                             onReorder: steps => win.setPinned(D.movePinned(win.pinned, modelData.appId, pinIndex + steps))
+                            // 6.86.5: an app dropped onto a folder goes into it (onto anything else: a reorder)
+                            readonly property bool canFold: modelData.kind === "app" || !modelData.kind
+                            onDragOnto: steps => {
+                                const t = win.items[index + steps];
+                                win.dropOnto = steps !== 0 && canFold && t?.kind === "folder" ? index + steps : -1;
+                            }
+                            onDropInto: steps => {
+                                const t = win.items[index + steps];
+                                win.dropOnto = -1;
+                                if (canFold && t?.kind === "folder") {
+                                    const r = D.addToFolder(win.pinned, win.folders, modelData.appId, t.name);
+                                    win.setPinned(r.pinned);
+                                    Config.setForScreen("dock", Config.screenHas("dock", (win.modelData?.name ?? ""), "folders") ? (win.modelData?.name ?? "") : "", "folders", r.folders);
+                                } else win.setPinned(D.movePinned(win.pinned, modelData.appId, pinIndex + steps));
+                            }
+                            dropTarget: win.dropOnto === index
+                            overFolder: win.dropOnto >= 0 && win.dragFrom === index
                             onDragSteps: steps => {
                                 win.dragFrom = dragging ? index : -1;
                                 // only among the pinned apps (where a drop can land)
@@ -224,7 +242,7 @@ Variants {
                             // the icons between the dragged one and where it would land step aside
                             shift: {
                                 const f = win.dragFrom, t = f + win.dragBy;
-                                if (f < 0 || index === f) return 0;
+                                if (f < 0 || index === f || win.dropOnto >= 0) return 0;
                                 if (t > f && index > f && index <= t) return -step;
                                 if (t < f && index < f && index >= t) return step;
                                 return 0;

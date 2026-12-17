@@ -41,6 +41,10 @@ Item {
     property real shift: 0                      // set by the dock: make room for a dragged icon
     signal reorder(int steps)
     signal dragSteps(int steps)                 // live: how many cells the dragged icon has moved
+    signal dragOnto(int steps)                  // live: the cell it would be dropped onto (0 none; 6.86.5)
+    signal dropInto(int steps)                  // released onto another cell's middle (a folder takes an app)
+    property bool dropTarget: false             // an app would be dropped into this folder
+    property bool overFolder: false             // this icon, dragged, is over a folder (see-through: the folder shows)
     onDraggingChanged: if (!dragging) dragSteps(0)   // tells the dock the drag is over
     z: dragging ? 10 : 0
     // window coordinate along the dock (the window doesn't move; the icon does while dragged)
@@ -115,7 +119,7 @@ Item {
         y: root.vert ? (parent.height - height) / 2 : (root.edge === "top" ? 9 : parent.height - height - 9)
         implicitSize: root.size
         scale: root.zoom * (root.dragging ? 1 : root.restScale)
-        opacity: root.modelData.focused || root.zoom > 1.05 ? 1 : 0.88
+        opacity: root.overFolder ? 0.45 : root.modelData.focused || root.zoom > 1.05 ? 1 : 0.88
         transformOrigin: ({ bottom: Item.Bottom, top: Item.Top, left: Item.Left, right: Item.Right })[root.edge] ?? Item.Bottom
         layer.enabled: true
         layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Qt.rgba(0, 0, 0, 0.45); shadowBlur: 0.6; shadowVerticalOffset: 2 }
@@ -131,9 +135,9 @@ Item {
         scale: icon.scale
         transformOrigin: icon.transformOrigin
         radius: Math.round(width * 0.28)
-        color: Qt.alpha(Theme.colors.m3surfaceContainerHighest, 0.9)
-        border.width: 1
-        border.color: Qt.alpha(Theme.colors.m3outline, 0.4)
+        color: root.dropTarget ? Qt.alpha(Theme.colors.m3primary, 0.35) : Qt.alpha(Theme.colors.m3surfaceContainerHighest, 0.9)
+        border.width: root.dropTarget ? 2 : 1
+        border.color: root.dropTarget ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3outline, 0.4)
         Grid {
             anchors.centerIn: parent
             columns: 2
@@ -226,18 +230,21 @@ Item {
             if (root.dragging) {
                 root.dragDelta = d;
                 root.dragSteps(Math.round(d / root.step));
+                root.dragOnto(D.dropOnto(d, root.step));
             }
         }
         onReleased: {
             if (!root.dragging) return;
-            const steps = Math.round(root.dragDelta / root.step);
+            const steps = Math.round(root.dragDelta / root.step), onto = D.dropOnto(root.dragDelta, root.step);
             root.dragDelta = 0;
+            root.dragOnto(0);
             // the click that ends a drag is not a click
             Qt.callLater(() => { root.dragging = false; });
-            if (steps !== 0) root.reorder(steps);
+            if (onto !== 0) root.dropInto(onto);
+            else if (steps !== 0) root.reorder(steps);
         }
         // the compositor took the pointer away mid-drag (overview, a hot spot…): drop nothing
-        onCanceled: { root.dragDelta = 0; root.dragging = false; }
+        onCanceled: { root.dragDelta = 0; root.dragging = false; root.dragOnto(0); }
         onClicked: m => {
             if (root.dragging) return;
             if (root.kind === "launcher") {
@@ -268,9 +275,20 @@ Item {
             ShellState.hoverDockApp(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? "");
         }
     }
+    // 6.86.5: hovering a folder a moment opens it
+    Timer {
+        id: folderDelay
+        interval: 280
+        onTriggered: if (mouse.containsMouse && root.kind === "folder" && !root.dragging && !mouse.pressed)
+            ShellState.hoverDockFolder(root.modelData, root.alongScreen(), QsWindow.window?.screen?.name ?? "")
+    }
     Connections {
         target: mouse
         function onContainsMouseChanged(): void {
+            if (root.kind === "folder") {
+                ShellState.dockFolderHover = mouse.containsMouse;
+                if (mouse.containsMouse) folderDelay.restart(); else folderDelay.stop();
+            }
             if (mouse.containsMouse) { previewDelay.restart(); return; }
             previewDelay.stop();
             if (ShellState.winPreview?.item?.appId === root.modelData.appId) ShellState.winPreviewIcon = false;
