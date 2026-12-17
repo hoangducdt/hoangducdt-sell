@@ -72,100 +72,76 @@ ColumnLayout {
         color: Theme.colors.m3onSurfaceVariant
     }
 
-    // the pad, drawn as line art on one canvas: triggers filling as pressed, bumpers, sticks (the cap
-    // following the stick), d-pad, face buttons, middle buttons; what is held filled with the accent
+    // the pad, drawn as light line art (430 × 340 units): triggers filling as pressed, bumpers, sticks (the cap
+    // follows the stick), d-pad petals, lettered face buttons, view / menu; what is held filled with the accent
     Canvas {
         id: padArt
         visible: root.pad !== null
-        Layout.preferredWidth: 446
+        Layout.preferredWidth: 430
         Layout.preferredHeight: 340
         readonly property var stRef: root.st
-        readonly property color line: Qt.alpha(Theme.colors.m3onSurface, 0.55)
-        readonly property color faint: Qt.alpha(Theme.colors.m3onSurface, 0.06)
-        readonly property color accent: Theme.colors.m3primary
+        readonly property color ink: Theme.colors.m3onSurface
+        readonly property color bodyFill: Theme.colors.m3surfaceContainerLow
+        readonly property color edge: Theme.colors.m3outlineVariant   // (the body's outline, rings, shadow: neutral, as the reference)
+        readonly property color tint: Theme.colors.m3primary
         readonly property color accentText: Theme.colors.m3onPrimary
         onStRefChanged: requestPaint()
-        onLineChanged: requestPaint()
-        onAccentChanged: requestPaint()
-        function body(g: var, dy: real): void {
-            const C = (a, b2, c) => g.bezierCurveTo(a[0], a[1] + dy, b2[0], b2[1] + dy, c[0], c[1] + dy);
-            g.beginPath();
-            g.moveTo(223, 68 + dy);
-            C([290, 68], [338, 66], [372, 76]); C([414, 88], [436, 120], [440, 166]); C([446, 226], [440, 282], [418, 310]);
-            C([402, 330], [366, 328], [354, 304]); C([338, 272], [312, 252], [274, 250]); C([248, 249], [198, 249], [172, 250]);
-            C([134, 252], [108, 272], [92, 304]); C([80, 328], [44, 330], [28, 310]); C([6, 282], [0, 226], [6, 166]);
-            C([10, 120], [32, 88], [74, 76]); C([108, 66], [156, 68], [223, 68]);
-            g.closePath();
-        }
+        onInkChanged: requestPaint()
+        onTintChanged: requestPaint()
+        onEdgeChanged: requestPaint()
+        onBodyFillChanged: requestPaint()
+        readonly property string bodyPath: "M95 128 C150 120 280 120 335 128 C360 132 372 150 378 175 C386 215 392 270 390 320 C389 348 372 360 352 352 C335 345 315 312 300 296 C285 288 270 286 215 286 C160 286 145 288 130 296 C115 312 95 345 78 352 C58 360 41 348 40 320 C38 270 44 215 52 175 C58 150 70 132 95 128 Z"
         function rrect(g: var, x: real, y: real, w: real, h: real, r: real): void {
             g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
             g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
         }
-        function circle(g: var, x: real, y: real, r: real): void { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); }
-        // a shape: stroked, filled with the accent when held
-        function mark(g: var, on: bool): void {
-            g.fillStyle = String(on ? accent : faint); g.fill();
-            g.strokeStyle = String(on ? accent : line); g.lineWidth = 2; g.stroke();
+        function ink2(g: var, on: bool): void {
+            if (on) { g.fillStyle = String(tint); g.fill(); }
+            g.strokeStyle = String(on ? tint : ink); g.lineWidth = 2; g.stroke();
+        }
+        // a d-pad arm: a small rounded wedge pointing at the middle
+        function petal(g: var, cx: real, cy: real, deg: real): void {
+            const t = deg * Math.PI / 180, P = (d, a) => [cx + d * Math.cos(t + a * Math.PI / 180), cy + d * Math.sin(t + a * Math.PI / 180)];
+            const i = P(7, 0), l = P(18, -28), r = P(18, 28), m = P(21.5, 0);
+            g.beginPath(); g.moveTo(i[0], i[1]); g.lineTo(l[0], l[1]); g.quadraticCurveTo(m[0], m[1], r[0], r[1]); g.closePath();
         }
         onPaint: {
             const g = getContext("2d");
             g.reset();
-            g.lineJoin = "round"; g.lineCap = "round";
-            // triggers: the part pressed filled from the bottom
-            for (const t of [{ x: 104, a: "lt" }, { x: 306, a: "rt" }]) {
+            g.scale(width / 430, height / 340);
+            g.translate(0, -48);
+            g.lineCap = "round"; g.lineJoin = "round";
+            // triggers (filled from the bottom as pressed), bumpers
+            for (const t of [{ x: 121, a: "lt", b: "lb" }, { x: 281, a: "rt", b: "rb" }]) {
                 const v = root.ax(t.a);
-                rrect(g, t.x, 14, 36, 50, 18); g.fillStyle = String(faint); g.fill();
-                if (v > 0.01) {
-                    g.save(); rrect(g, t.x, 14, 36, 50, 18); g.clip();
-                    g.fillStyle = String(accent); g.fillRect(t.x, 64 - 50 * v, 36, 50 * v); g.restore();
-                }
-                rrect(g, t.x, 14, 36, 50, 18); g.strokeStyle = String(line); g.lineWidth = 2; g.stroke();
+                if (v > 0.01) { g.save(); rrect(g, t.x, 58, 28, 36, 14); g.clip(); g.fillStyle = String(tint); g.fillRect(t.x, 94 - 36 * v, 28, 36 * v); g.restore(); }
+                rrect(g, t.x, 58, 28, 36, 14); g.strokeStyle = String(v > 0.01 ? tint : ink); g.lineWidth = 2; g.stroke();
+                rrect(g, t.x - 4, 104, 36, 11, 5.5); ink2(g, root.held(t.b));
             }
-            // bumpers
-            rrect(g, 86, 60, 72, 16, 8); mark(g, root.held("lb"));
-            rrect(g, 288, 60, 72, 16, 8); mark(g, root.held("rb"));
-            // the body, and an inner line along it
-            body(g, 0);
-            g.fillStyle = String(faint); g.fill();
-            g.strokeStyle = String(line); g.lineWidth = 2; g.stroke();
-            g.save(); g.translate(223, 200); g.scale(0.94, 0.92); g.translate(-223, -200);
-            body(g, 0); g.strokeStyle = String(Qt.alpha(Theme.colors.m3onSurface, 0.14)); g.lineWidth = 1.5; g.stroke(); g.restore();
-            // sticks: the ring, the cap moved with the stick
-            for (const k of [{ x: 92, y: 138, h: "lx", v: "ly", p: "l3" }, { x: 290, y: 206, h: "rx", v: "ry", p: "r3" }]) {
-                circle(g, k.x, k.y, 34); g.fillStyle = String(faint); g.fill(); g.strokeStyle = String(line); g.lineWidth = 2; g.stroke();
-                circle(g, k.x + root.ax(k.h) * 12, k.y + root.ax(k.v) * 12, 22); mark(g, root.held(k.p));
-                circle(g, k.x + root.ax(k.h) * 12, k.y + root.ax(k.v) * 12, 15);
-                g.strokeStyle = String(root.held(k.p) ? accentText : Qt.alpha(Theme.colors.m3onSurface, 0.25)); g.lineWidth = 1.5; g.stroke();
+            // the body: its shadow, the fill, a light outline, two faint lines down the grips
+            g.save(); g.translate(0, 14); g.path = bodyPath; g.fillStyle = String(Qt.alpha(edge, 0.45)); g.fill(); g.restore();
+            g.path = bodyPath; g.fillStyle = String(bodyFill); g.fill();
+            g.strokeStyle = String(edge); g.lineWidth = 2; g.stroke();
+            g.beginPath(); g.moveTo(58, 222); g.lineTo(128, 292); g.moveTo(372, 222); g.lineTo(302, 292);
+            g.strokeStyle = String(Qt.alpha(edge, 0.35)); g.lineWidth = 1.5; g.stroke();
+            // the rings round the sticks, the face buttons and the d-pad
+            g.strokeStyle = String(Qt.alpha(edge, 0.8)); g.lineWidth = 3;
+            for (const c of [[120, 183], [290, 183], [162, 243], [252, 243]]) { g.beginPath(); g.arc(c[0], c[1], 27, 0, 2 * Math.PI); g.stroke(); }
+            // sticks: the cap moves with the stick; pressed in → filled
+            for (const k of [{ x: 120, y: 183, h: "lx", v: "ly", p: "l3" }, { x: 252, y: 243, h: "rx", v: "ry", p: "r3" }]) {
+                g.beginPath(); g.arc(k.x + root.ax(k.h) * 7, k.y + root.ax(k.v) * 7, 20, 0, 2 * Math.PI); ink2(g, root.held(k.p));
             }
-            // d-pad: one cross; the arm held filled
-            const dx = 156, dy = 206, w = 22, l = 26, h = w / 2;
-            const cross = () => {
-                g.beginPath();
-                g.moveTo(dx - h, dy - h - l + 4); g.arcTo(dx - h, dy - h - l, dx + h, dy - h - l, 4); g.arcTo(dx + h, dy - h - l, dx + h, dy - h, 4);
-                g.lineTo(dx + h, dy - h); g.lineTo(dx + h + l - 4, dy - h); g.arcTo(dx + h + l, dy - h, dx + h + l, dy + h, 4); g.arcTo(dx + h + l, dy + h, dx + h, dy + h, 4);
-                g.lineTo(dx + h, dy + h); g.lineTo(dx + h, dy + h + l - 4); g.arcTo(dx + h, dy + h + l, dx - h, dy + h + l, 4); g.arcTo(dx - h, dy + h + l, dx - h, dy + h, 4);
-                g.lineTo(dx - h, dy + h); g.lineTo(dx - h - l + 4, dy + h); g.arcTo(dx - h - l, dy + h, dx - h - l, dy - h, 4); g.arcTo(dx - h - l, dy - h, dx - h, dy - h, 4);
-                g.lineTo(dx - h, dy - h); g.closePath();
-            };
-            cross(); g.fillStyle = String(faint); g.fill();
-            g.save(); cross(); g.clip(); g.fillStyle = String(accent);
-            if (root.dp.up) g.fillRect(dx - h, dy - h - l, w, l);
-            if (root.dp.down) g.fillRect(dx - h, dy + h, w, l);
-            if (root.dp.left) g.fillRect(dx - h - l, dy - h, l, w);
-            if (root.dp.right) g.fillRect(dx + h, dy - h, l, w);
-            g.restore();
-            cross(); g.strokeStyle = String(line); g.lineWidth = 2; g.stroke();
-            circle(g, dx, dy, 5); g.strokeStyle = String(Qt.alpha(Theme.colors.m3onSurface, 0.25)); g.lineWidth = 1.5; g.stroke();
-            // middle: view · guide · menu
-            circle(g, 192, 138, 9); mark(g, root.held("select"));
-            circle(g, 223, 112, 15); mark(g, root.held("mode"));
-            circle(g, 254, 138, 9); mark(g, root.held("start"));
+            // view, menu
+            g.beginPath(); g.arc(178, 185, 7, 0, 2 * Math.PI); ink2(g, root.held("select"));
+            g.beginPath(); g.arc(236, 185, 7, 0, 2 * Math.PI); ink2(g, root.held("start"));
+            // d-pad
+            for (const d of [{ k: "up", a: -90 }, { k: "right", a: 0 }, { k: "down", a: 90 }, { k: "left", a: 180 }]) { petal(g, 162, 243, d.a); ink2(g, root.dp[d.k]); }
             // face buttons with their letters
-            g.font = "bold 14px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-            for (const f of [{ c: "north", x: 356, y: 108 }, { c: "west", x: 328, y: 136 }, { c: "east", x: 384, y: 136 }, { c: "south", x: 356, y: 164 }]) {
+            g.font = "bold 10px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+            for (const f of [{ c: "north", x: 290, y: 169 }, { c: "west", x: 276, y: 183 }, { c: "east", x: 304, y: 183 }, { c: "south", x: 290, y: 197 }]) {
                 const on = root.held(f.c);
-                circle(g, f.x, f.y, 15); mark(g, on);
-                g.fillStyle = String(on ? accentText : Theme.colors.m3onSurface); g.fillText(root.face[f.c] ?? "", f.x, f.y + 1);
+                g.beginPath(); g.arc(f.x, f.y, 7.5, 0, 2 * Math.PI); ink2(g, on);
+                g.fillStyle = String(on ? accentText : ink); g.fillText(root.face[f.c] ?? "", f.x, f.y + 0.5);
             }
         }
     }
