@@ -54,3 +54,20 @@ test("scripts/dmenu.sh: the list reaches the shell, its answer is printed, the f
     assert.deepEqual(fs.readdirSync(run), []);
     fs.rmSync(run, { recursive: true }); fs.rmSync(bin, { recursive: true });
 });
+
+// audit 10 R1#10: the shell reloaded / crashed while the launcher waited for a pick — nobody ever
+// wrote the FIFO and the script (and whatever piped into it) hung for ever
+test("scripts/dmenu.sh: no answer (the shell went away) → gives up, exit 1, folder removed; the shell answers \"\" when it goes", () => {
+    const run = fs.mkdtempSync(path.join(os.tmpdir(), "sell-run-"));
+    const bin = fs.mkdtempSync(path.join(os.tmpdir(), "sell-bin-"));
+    fs.writeFileSync(path.join(bin, "qs"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+    const env = Object.assign({}, process.env, { PATH: bin + ":" + process.env.PATH, XDG_RUNTIME_DIR: run, SELL_DMENU_TIMEOUT: "1" });
+    const r = require("node:child_process").spawnSync(path.join(__dirname, "..", "scripts", "dmenu.sh"), [], { input: "a\n", env, encoding: "utf8", timeout: 15000 });
+    assert.equal(r.signal, null, "hung");
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, "");
+    assert.deepEqual(fs.readdirSync(run), []);
+    fs.rmSync(run, { recursive: true }); fs.rmSync(bin, { recursive: true });
+    const qml = fs.readFileSync(path.join(__dirname, "..", "services", "Dmenu.qml"), "utf8");
+    assert.match(qml, /Component\.onDestruction:\s*answer\(""\)/, "a reload answers the waiting script at once");
+});
