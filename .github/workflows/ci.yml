@@ -28,7 +28,7 @@ jobs:
       - name: QML lint
         run: scripts/lint.sh
       - name: Shellcheck (errors)
-        run: shellcheck -S error scripts/*.sh
+        run: shellcheck -S warning scripts/*.sh
   shell:
     # The shell started in a real niri (headless) and every part of it opened: a property set twice, a
     # method QML's engine lacks… pass the tests and qmllint above, and a clean install had no shell
