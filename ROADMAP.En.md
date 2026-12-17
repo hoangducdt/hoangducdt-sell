@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.131` LAN file sharing (LocalSend compatible) → `docs/6.131-localsend.En.md`
 - [ ] `6.132` Notch / Dynamic Island bar style
 - [ ] `6.133` Encrypt clipboard history on disk (Secret Service/gpg)
 - [ ] `6.134` Built-in screenshot annotation/crop tool (arrows, boxes, text, blur)
@@ -42,6 +41,7 @@
 - [ ] `6.136` Window preview (thumbnail) on hover over dock/taskbar/switcher icons
 - [ ] `6.139` AI usage chips on the bar: limits per hour / week / model, one chip each for Claude Code · Codex · Antigravity, the option shown only when installed
 - [ ] `6.140` `LOW` Flaky `fps-layer` test "no 32-bit this time": failed once in a full run on a busy machine, 15 runs alone did not reproduce it
+- [ ] `6.141` `LOW` Settings → search → click a result: the page stops scrolling short of the row when content above it (the Wi-Fi list) grows after the scroll
 
 ## 5. Optimization & pre-release verification
 

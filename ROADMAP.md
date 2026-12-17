@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.131` Chia sẻ tệp LAN (tương thích LocalSend) → `docs/6.131-localsend.md`
 - [ ] `6.132` Kiểu bar Notch / Dynamic Island
 - [ ] `6.133` Mã hoá lịch sử clipboard khi lưu đĩa (Secret Service/gpg)
 - [ ] `6.134` Trình chú thích/cắt ảnh chụp tích hợp (mũi tên, hộp, chữ, làm mờ)
@@ -42,6 +41,7 @@
 - [ ] `6.136` Xem trước cửa sổ (thumbnail) khi rê icon dock/taskbar/switcher
 - [ ] `6.139` Chip thống kê dùng AI trên bar: giới hạn theo giờ / tuần / model, mỗi loại Claude Code · Codex · Antigravity một chip riêng, chỉ hiện tuỳ chọn khi đã cài
 - [ ] `6.140` `LOW` Test `fps-layer` "no 32-bit this time" chập chờn: hỏng 1 lần khi chạy cả bộ lúc máy bận, chạy riêng 15 lần không tái hiện
+- [ ] `6.141` `LOW` Cài đặt → tìm kiếm → bấm kết quả: trang cuộn dừng trước mục khi phần trên (danh sách Wi-Fi) dài ra sau lúc cuộn
 
 ## 5. Tối ưu & Kiểm định trước Release
 

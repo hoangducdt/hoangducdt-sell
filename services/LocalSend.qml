@@ -8,7 +8,9 @@ import "../lib/proc.js" as Proc
 
 // 6.131.1: LAN file sharing that LocalSend devices understand (lib/localsend.js, scripts/localsend.py).
 // Devices are looked for only while the launcher's "/lan" is open (a few seconds of multicast, again on
-// demand); one send at a time, its result in a notification.
+// demand); one send at a time, its result in a notification. 6.131.2: receiving (localsend.receive, off by
+// default) runs the helper's server while on; every transfer is asked in a notification (Nhận / Từ chối,
+// no answer = refused), files go to localsend.folder ("" = the Downloads folder).
 Singleton {
     id: root
 
@@ -21,6 +23,23 @@ Singleton {
     property var result: null         // the last { t: "done" } / { t: "error", code }
 
     readonly property string alias: Config.get("localsend.alias", "")
+    readonly property bool receiveOn: Config.get("localsend.receive", false)
+    readonly property string folder: Config.get("localsend.folder", "")
+    readonly property bool receiving: server.running
+    property string myFingerprint: ""     // (our own server, left out of the device list)
+    property string serverError: ""
+    property var asked: null              // the transfer being asked about
+
+    onReceiveOnChanged: restart()
+    onAliasChanged: if (server.running) restart()
+    onFolderChanged: if (server.running) restart()
+    Component.onCompleted: restart()
+    function restart(): void {
+        server.running = false;
+        serverError = "";
+        if (receiveOn) restartLater.restart();
+    }
+    Timer { id: restartLater; interval: 300; onTriggered: if (root.receiveOn && !server.running) { server.stdinEnabled = true; server.running = true; } }
 
     function scan(): void {
         if (finder.running) return;
@@ -57,7 +76,7 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 const r = LS.parseLine(line);
-                if (r && r.t === "device") root.devices = LS.addDevice(root.devices, r);
+                if (r && r.t === "device" && r.fingerprint !== root.myFingerprint) root.devices = LS.addDevice(root.devices, r);
             }
         }
         onExited: root.scanned = true
@@ -76,6 +95,49 @@ Singleton {
             const r = root.result;
             if (r && r.t === "done") root.notify(I18n.tr("Đã gửi tới %1").arg(root.target), "", "document-send");
             else root.notify(I18n.tr("Không gửi được tới %1").arg(root.target), I18n.tr(LS.errorLabel(r ? r.code : "")), "dialog-error");
+        }
+    }
+
+    Process {
+        id: server
+        command: LS.receiveArgv(Quickshell.shellDir, root.alias, root.folder, Paths.stateDir)
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: line => {
+                const r = LS.parseLine(line);
+                if (!r) return;
+                if (r.t === "ready") root.myFingerprint = r.fingerprint;
+                else if (r.t === "ask") root.ask(r);
+                else if (r.t === "finished") { root.received = r; doneNote.running = true; }
+                else if (r.t === "cancelled") root.notify(I18n.tr("Bên gửi đã huỷ"), "", "dialog-information");
+                else if ((r.t === "error" || r.t === "warn") && r.code === "port") root.serverError = I18n.tr("Cổng 53317 đang bận (LocalSend đang chạy?)");
+            }
+        }
+        onExited: code => { if (root.receiveOn && code !== 0 && !root.serverError) root.serverError = I18n.tr("Máy nhận dừng (mã %1)").arg(code); }
+    }
+    function ask(a: var): void {
+        asked = a;
+        asker.command = Proc.run(Proc.notifyArgv(I18n.tr("%1 muốn gửi %2 tệp").arg(a.alias).arg(a.files.length), LS.askBody(a),
+                                        { urgency: "critical", icon: "document-save", actions: ["accept=" + I18n.tr("Nhận"), "reject=" + I18n.tr("Từ chối")] }));
+        asker.running = true;
+    }
+    Process {
+        id: asker
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const a = root.asked;
+                root.asked = null;
+                if (a && server.running) server.write((text.trim() === "accept" ? "accept " : "reject ") + a.id + "\n");
+            }
+        }
+    }
+    property var received: null
+    Process {
+        id: doneNote
+        command: Proc.run(Proc.notifyArgv(I18n.tr("Đã nhận %1 tệp").arg(root.received ? root.received.count : 0), root.received ? root.received.dir : "",
+                                 { icon: "document-save", actions: ["open=" + I18n.tr("Mở thư mục")] }))
+        stdout: StdioCollector {
+            onStreamFinished: if (text.trim() === "open" && root.received) Quickshell.execDetached(["xdg-open", root.received.dir]);
         }
     }
 }

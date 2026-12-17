@@ -3,6 +3,8 @@
 
   localsend.py discover <seconds> <alias>          devices on the network, one JSON line each
   localsend.py send <ip> <port> <http|https> <alias> <file>...
+  localsend.py receive <port> <http|https> <alias> <folder|""> <state folder> [nomc]
+  localsend.py cert <state folder>                 make the certificate once; print its fingerprint
 
 Every line on stdout is one JSON object with "t":
   device    {ip, alias, deviceType, deviceModel, port, protocol, fingerprint}
@@ -10,16 +12,27 @@ Every line on stdout is one JSON object with "t":
   done      {}                       (sent, or nothing to send: the receiver already had it)
   error     {code}                   rejected | pin | busy | unreachable | bad-file | http-<status>
   warn      {code}                   port (53317 taken: answers only from devices that reply by multicast)
+receive also prints
+  ready     {port, fingerprint}
+  ask       {id, alias, ip, files: [{name, size}], total}   answered on stdin: "accept <id>" | "reject <id>"
+                                     (no answer in 60 s = reject)
+  recv      {id, name, path}         one file saved
+  finished  {id, count, dir}         every accepted file of that transfer is saved
+  cancelled {id}
 Standard library only. Docs: docs/6.131-localsend.md.
 """
+import hashlib
 import http.client
+import http.server
 import json
 import mimetypes
 import os
 import socket
 import ssl
 import struct
+import subprocess
 import sys
+import threading
 import time
 import uuid
 from urllib.parse import quote
@@ -173,6 +186,271 @@ def send(ip, port, protocol, alias, paths):
     return 0
 
 
+# ── receiving ──
+
+ASK_SECONDS = 60
+MAX_FILES = 10000
+MAX_JSON = 4 * 1024 * 1024
+
+
+def cert(state):
+    """The certificate (made once, its key 0600) → (cert path, key path, fingerprint)."""
+    os.makedirs(state, exist_ok=True)
+    crt, key = os.path.join(state, "localsend-cert.pem"), os.path.join(state, "localsend-key.pem")
+    if not (os.path.isfile(crt) and os.path.isfile(key)):
+        old = os.umask(0o077)
+        try:
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", crt,
+                            "-days", "3650", "-subj", "/CN=LocalSend User"], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        finally:
+            os.umask(old)
+    os.chmod(key, 0o600)
+    with open(crt) as f:
+        der = ssl.PEM_cert_to_DER_cert(f.read())
+    return crt, key, hashlib.sha256(der).hexdigest().upper()
+
+
+def safe_name(name):
+    """The last part of a sent name, without control characters; never empty, ".", ".."."""
+    n = str(name).replace("\\", "/").split("/")[-1]
+    n = "".join(c for c in n if c >= " " and c != "\x7f").strip()[:200]
+    return n if n not in ("", ".", "..") else "file"
+
+
+def open_free(folder, name):
+    """A new file in folder under name, or name (1), name (2)… — never an existing one (O_EXCL)."""
+    base, ext = os.path.splitext(name)
+    if base == "":
+        base, ext = name, ""
+    for i in range(0, 10000):
+        p = os.path.join(folder, name if i == 0 else "%s (%d)%s" % (base, i, ext))
+        try:
+            return p, os.fdopen(os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644), "wb")
+        except FileExistsError:
+            continue
+    raise OSError("no free name")
+
+
+def download_dir():
+    try:
+        d = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        d = ""
+    if not d or d == os.path.expanduser("~") or not os.path.isdir(d):
+        d = os.path.expanduser("~/Downloads")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+class Receiver:
+    def __init__(self, me, folder):
+        self.me, self.folder = me, folder
+        self.lock = threading.Lock()
+        self.session = None          # {id, ip, files, tokens, left, count, at}
+        self.asking = None           # {id, event, answer}
+
+    def busy(self):
+        s = self.session
+        if s and time.monotonic() - s["at"] > 600:   # (a sender that went away)
+            self.session = None
+        return self.asking is not None or self.session is not None
+
+    def answer(self, line):
+        parts = line.split()
+        a = self.asking
+        if len(parts) == 2 and a and parts[1] == a["id"] and parts[0] in ("accept", "reject"):
+            a["answer"] = parts[0]
+            a["event"].set()
+
+
+def make_handler(rcv):
+    class H(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        server_version = "LocalSend"
+        timeout = 60   # (a peer that stops sending mid-request frees its thread)
+
+        def log_message(self, *a):
+            pass
+
+        def reply(self, code, obj=None):
+            body = b"" if obj is None else json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            if code >= 400:
+                self.send_header("Connection", "close")
+                self.close_connection = True
+            self.end_headers()
+            self.wfile.write(body)
+
+        def body_json(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= 0 or n > MAX_JSON:
+                return None
+            try:
+                return json.loads(self.rfile.read(n))
+            except ValueError:
+                return None
+
+        def do_GET(self):
+            u = self.path.split("?")[0]
+            if u in ("/api/localsend/v2/info", "/api/localsend/v1/info"):
+                return self.reply(200, rcv.me)
+            self.reply(404)
+
+        def do_POST(self):
+            u, _, q = self.path.partition("?")
+            qs = dict(x.split("=", 1) for x in q.split("&") if "=" in x)
+            if u == "/api/localsend/v2/register":
+                self.body_json()
+                return self.reply(200, rcv.me)
+            if u == "/api/localsend/v2/prepare-upload":
+                return self.prepare()
+            if u == "/api/localsend/v2/upload":
+                return self.upload(qs)
+            if u == "/api/localsend/v2/cancel":
+                with rcv.lock:
+                    s = rcv.session
+                    if s and s["ip"] == self.client_address[0]:
+                        rcv.session = None
+                        say("cancelled", id=s["id"])
+                return self.reply(200)
+            self.reply(404)
+
+        def prepare(self):
+            b = self.body_json()
+            info = b.get("info") if isinstance(b, dict) else None
+            files = b.get("files") if isinstance(b, dict) else None
+            if not isinstance(info, dict) or not isinstance(files, dict) or not 0 < len(files) <= MAX_FILES:
+                return self.reply(400)
+            clean = {}
+            for fid, m in files.items():
+                if not isinstance(m, dict) or not isinstance(m.get("size"), int) or m["size"] < 0:
+                    return self.reply(400)
+                clean[str(fid)[:128]] = {"name": safe_name(m.get("fileName", "file")), "size": m["size"],
+                                         "sha256": m.get("sha256") if isinstance(m.get("sha256"), str) else None}
+            ip = self.client_address[0]
+            with rcv.lock:
+                if rcv.busy():
+                    return self.reply(409)
+                aid = uuid.uuid4().hex[:12]
+                rcv.asking = {"id": aid, "event": threading.Event(), "answer": "reject"}
+            say("ask", id=aid, alias=str(info.get("alias") or ip)[:64], ip=ip,
+                files=[{"name": m["name"], "size": m["size"]} for m in clean.values()],
+                total=sum(m["size"] for m in clean.values()))
+            rcv.asking["event"].wait(ASK_SECONDS)
+            with rcv.lock:
+                ok = rcv.asking["answer"] == "accept"
+                rcv.asking = None
+                if not ok:
+                    return self.reply(403)
+                tokens = {fid: uuid.uuid4().hex for fid in clean}
+                rcv.session = {"id": aid, "ip": ip, "files": clean, "tokens": tokens, "left": set(clean),
+                               "count": 0, "at": time.monotonic()}
+            self.reply(200, {"sessionId": aid, "files": tokens})
+
+        def upload(self, qs):
+            sid, fid, tok = qs.get("sessionId"), qs.get("fileId"), qs.get("token")
+            if not (sid and fid and tok):
+                return self.reply(400)
+            with rcv.lock:
+                s = rcv.session
+                if not s or s["id"] != sid or s["ip"] != self.client_address[0] or s["tokens"].get(fid) != tok or fid not in s["left"]:
+                    return self.reply(403)
+                s["left"].discard(fid)   # (one upload per file)
+                s["at"] = time.monotonic()
+                meta = s["files"][fid]
+            size = meta["size"]
+            n = self.headers.get("Content-Length")
+            if n is None or not n.isdigit() or int(n) != size:
+                return self.reply(400)
+            try:
+                path, f = open_free(rcv.folder, meta["name"])
+            except OSError:
+                return self.reply(500)
+            h, got = hashlib.sha256(), 0
+            try:
+                with f:
+                    while got < size:
+                        chunk = self.rfile.read(min(256 * 1024, size - got))
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        h.update(chunk)
+                        got += len(chunk)
+            except OSError:
+                got = -1
+            if got != size or (meta["sha256"] and meta["sha256"].lower() != h.hexdigest()):
+                os.unlink(path)
+                return self.reply(422 if got == size else 400)
+            say("recv", id=sid, name=os.path.basename(path), path=path)
+            with rcv.lock:
+                s = rcv.session
+                if s and s["id"] == sid:
+                    s["count"] += 1
+                    if not s["left"]:
+                        say("finished", id=sid, count=s["count"], dir=rcv.folder)
+                        rcv.session = None
+            self.reply(200)
+    return H
+
+
+def answer_multicast(me):
+    """Answers announcements (announce: true) by multicast (announce: false), as LocalSend's fallback."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    if hasattr(socket, "SO_REUSEPORT"):
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+    try:
+        s.bind(("", PORT))
+        s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, struct.pack("4sl", socket.inet_aton(GROUP), socket.INADDR_ANY))
+    except OSError:
+        say("warn", code="port")
+        return
+    s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
+    reply = json.dumps(dict(me, announce=False)).encode()
+    try:
+        s.sendto(json.dumps(dict(me, announce=True)).encode(), (GROUP, PORT))
+    except OSError:
+        pass
+    while True:
+        try:
+            msg, _ = s.recvfrom(65535)
+            d = json.loads(msg.decode("utf-8"))
+        except (OSError, ValueError, UnicodeDecodeError):
+            continue
+        if isinstance(d, dict) and d.get("announce") is True and d.get("fingerprint") != me["fingerprint"]:
+            try:
+                s.sendto(reply, (GROUP, PORT))
+            except OSError:
+                pass
+
+
+def receive(port, protocol, alias, folder, state, multicast):
+    global FINGERPRINT
+    folder = os.path.abspath(os.path.expanduser(folder)) if folder else download_dir()
+    os.makedirs(folder, exist_ok=True)
+    ctx = None
+    if protocol == "https":
+        crt, key, FINGERPRINT = cert(state)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(crt, key)
+    me = info(alias, port, protocol)
+    rcv = Receiver(me, folder)
+    srv = http.server.ThreadingHTTPServer(("", port), make_handler(rcv))
+    srv.daemon_threads = True
+    if ctx:
+        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    if multicast:
+        threading.Thread(target=answer_multicast, args=(me,), daemon=True).start()
+    say("ready", port=port, fingerprint=FINGERPRINT)
+    for line in sys.stdin:   # (stdin closed: the shell went away → stop)
+        rcv.answer(line)
+    return 0
+
+
 def name(alias):
     return alias.strip() or socket.gethostname() or "Linux"
 
@@ -183,6 +461,15 @@ def main(argv):
         return 0
     if len(argv) >= 6 and argv[0] == "send":
         return send(argv[1], int(argv[2]), argv[3], name(argv[4]), argv[5:])
+    if len(argv) >= 6 and argv[0] == "receive":
+        try:
+            return receive(int(argv[1]), argv[2], name(argv[3]), argv[4], argv[5], argv[6:7] != ["nomc"])
+        except OSError:
+            say("error", code="port")
+            return 1
+    if len(argv) == 2 and argv[0] == "cert":
+        print(cert(argv[1])[2])
+        return 0
     sys.stderr.write(__doc__)
     return 2
 

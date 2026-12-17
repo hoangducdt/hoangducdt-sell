@@ -242,6 +242,8 @@
 - [x] `6.129` Folder View / 桌面图标（2026-12-17，两个子任务） → `docs/6.129-folder-view.Zh.md`
 - [x] `6.130` 快捷键备忘单自定义条目（`Nhóm | Phím | Việc`，设置 → 快捷键）（2026-12-17，代码和测试，嵌套 niri） → `docs/6.130-cheatsheet-custom.Zh.md`
 - [x] `6.131.1` 通过局域网向 LocalSend 设备发送文件（`/lan`，IPC `localsend send`）（2026-12-17，代码和测试，嵌套 niri，模拟接收端） → `docs/6.131.1-localsend-send.Zh.md`
+- [x] `6.131.2` 通过局域网接收 LocalSend 设备发送的文件：HTTPS 服务器监听端口 53317，每次询问接收 / 拒绝，保存时不覆盖已有文件（2026-12-17，代码和测试，嵌套 niri） → `docs/6.131.2-localsend-receive.Zh.md`
+- [x] `6.131` 局域网文件共享（兼容 LocalSend）（2026-12-17，两个子任务） → `docs/6.131-localsend.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

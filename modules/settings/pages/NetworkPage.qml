@@ -279,6 +279,18 @@ ColumnLayout {
             onAccepted: Config.set("localsend.alias", text.trim().slice(0, 64))
         }
     }
+    SettingRow {
+        icon: "download"
+        title: I18n.tr("Nhận tệp từ thiết bị khác")
+        description: LocalSend.serverError || I18n.tr("Mở cổng 53317 (HTTPS) trong mạng, máy khác thấy máy này. Mỗi lần nhận đều hỏi (Nhận / Từ chối, không trả lời trong 60 giây là từ chối). Tường lửa phải mở cổng 53317 (UDP, TCP)")
+        StyledSwitch { checked: Config.get("localsend.receive", false); onToggled: Config.set("localsend.receive", checked) }
+    }
+    SettingRow {
+        icon: "folder"
+        title: I18n.tr("Lưu tệp nhận được vào")
+        description: I18n.tr("Trống = thư mục Tải về. Tên trùng thì thêm (1), (2)…, không ghi đè")
+        PathBox { boxWidth: 260; folder: true; placeholder: "~/Downloads"; text: Config.get("localsend.folder", ""); onCommitted: t => Config.set("localsend.folder", t.trim()) }
+    }
 
     // ── Bluetooth ──
     SectionTitle { text: "Bluetooth" }
