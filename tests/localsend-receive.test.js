@@ -14,10 +14,10 @@ function freePort() {
     return new Promise(r => { const s = http.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); });
 }
 // A receiver that answers every ask with `answer` ("accept" | "reject" | null = never)
-async function receiver(answer, env) {
+async function receiver(answer, env, protocol) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lsr-")), state = fs.mkdtempSync(path.join(os.tmpdir(), "lss-"));
     const port = await freePort();
-    const p = spawn("python3", ["-I", PY, "receive", String(port), "http", "Recv", dir, state, "nomc"], { env: Object.assign({}, process.env, env || {}) });
+    const p = spawn("python3", ["-I", PY, "receive", String(port), protocol || "http", "Recv", dir, state, "nomc"], { env: Object.assign({}, process.env, env || {}) });
     const events = [];
     readline.createInterface({ input: p.stdout }).on("line", l => {
         const e = LS.parseLine(l);
@@ -31,9 +31,9 @@ async function receiver(answer, env) {
     });
     return { p, dir, state, port, events, stop() { p.kill(); fs.rmSync(dir, { recursive: true }); fs.rmSync(state, { recursive: true }); } };
 }
-function send(port, files) {
+function send(port, files, protocol) {
     return new Promise(r => {
-        const p = spawn("python3", ["-I", PY, "send", "127.0.0.1", String(port), "http", "Sender"].concat(files));
+        const p = spawn("python3", ["-I", PY, "send", "127.0.0.1", String(port), protocol || "http", "Sender"].concat(files));
         let out = "";
         p.stdout.on("data", d => out += d);
         p.on("close", code => r({ code, lines: out.trim().split("\n").map(LS.parseLine).filter(Boolean) }));
@@ -144,4 +144,35 @@ test("certificate: made once (0600 key) in the state folder; the fingerprint is 
         assert.equal((fs.statSync(path.join(st, "localsend-key.pem")).mode & 0o777), 0o600);
         assert.equal(spawnSync("python3", ["-I", PY, "cert", st], { encoding: "utf8" }).stdout.trim(), fp);
     } finally { fs.rmSync(st, { recursive: true }); }
+});
+
+// audit 10 R2#7: the TLS handshake ran in the listening thread's accept() (the listening socket was
+// wrapped), with no timeout — one TCP connection that sends nothing stopped every other device.
+test("a silent TCP connection does not block /info of another one (https, < 2 s)", async () => {
+    const r = await receiver(null, null, "https");
+    const net = require("node:net"), https = require("node:https");
+    const silent = net.connect(r.port, "127.0.0.1");
+    try {
+        await new Promise(ok => silent.on("connect", ok));
+        const t0 = Date.now();
+        const status = await new Promise(ok => {
+            const q = https.get({ host: "127.0.0.1", port: r.port, path: "/api/localsend/v2/info", rejectUnauthorized: false, timeout: 4000 },
+                res => { res.resume(); ok(res.statusCode); });
+            q.on("timeout", () => { q.destroy(); ok(0); });
+            q.on("error", () => ok(0));
+        });
+        assert.equal(status, 200);
+        assert.ok(Date.now() - t0 < 2000, "answered in " + (Date.now() - t0) + " ms");
+    } finally { silent.destroy(); r.stop(); }
+});
+
+test("over https a file still arrives (TLS per connection)", async () => {
+    const r = await receiver("accept", null, "https");
+    const src = fs.mkdtempSync(path.join(os.tmpdir(), "lsx-"));
+    try {
+        fs.writeFileSync(path.join(src, "a.txt"), "hello");
+        const res = await send(r.port, [path.join(src, "a.txt")], "https");
+        assert.equal(res.code, 0, JSON.stringify(res.lines));
+        assert.equal(fs.readFileSync(path.join(r.dir, "a.txt"), "utf8"), "hello");
+    } finally { r.stop(); fs.rmSync(src, { recursive: true, force: true }); }
 });

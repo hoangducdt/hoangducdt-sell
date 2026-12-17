@@ -432,6 +432,30 @@ def answer_multicast(me):
                 pass
 
 
+class TLSServer(http.server.ThreadingHTTPServer):
+    """TLS per connection, in that connection's own thread and within HANDSHAKE_SECONDS: with the
+    listening socket wrapped, the handshake ran in accept() with no timeout and one TCP connection that
+    sends nothing stopped every other device (audit 10 R2#7)."""
+    tls = None
+
+    def finish_request(self, request, client_address):
+        if not self.tls:
+            return super().finish_request(request, client_address)
+        request.settimeout(HANDSHAKE_SECONDS)
+        try:
+            conn = self.tls.wrap_socket(request, server_side=True)
+        except (OSError, ssl.SSLError):
+            return None
+        try:
+            conn.settimeout(None)
+            return super().finish_request(conn, client_address)
+        finally:
+            conn.close()
+
+
+HANDSHAKE_SECONDS = 10
+
+
 def receive(port, protocol, alias, folder, state, multicast):
     global FINGERPRINT
     folder = os.path.abspath(os.path.expanduser(folder)) if folder else download_dir()
@@ -443,10 +467,9 @@ def receive(port, protocol, alias, folder, state, multicast):
         ctx.load_cert_chain(crt, key)
     me = info(alias, port, protocol)
     rcv = Receiver(me, folder)
-    srv = http.server.ThreadingHTTPServer(("", port), make_handler(rcv))
+    srv = TLSServer(("", port), make_handler(rcv))
     srv.daemon_threads = True
-    if ctx:
-        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+    srv.tls = ctx
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     if multicast:
         threading.Thread(target=answer_multicast, args=(me,), daemon=True).start()
