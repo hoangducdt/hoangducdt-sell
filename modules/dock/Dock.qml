@@ -217,18 +217,16 @@ Variants {
                             onReorder: steps => win.setPinned(D.movePinned(win.pinned, modelData.appId, pinIndex + steps))
                             // 6.86.5: an app dropped onto a folder goes into it (onto anything else: a reorder)
                             readonly property bool canFold: modelData.kind === "app" || !modelData.kind
-                            onDragOnto: steps => {
-                                const t = win.items[index + steps];
-                                win.dropOnto = steps !== 0 && canFold && t?.kind === "folder" ? index + steps : -1;
-                            }
-                            onDropInto: steps => {
-                                const t = win.items[index + steps];
+                            function action(f: real): var { return D.dropAction(f, n => win.items[index + n]?.kind ?? "", canFold); }
+                            onDragAt: f => { const a = action(f); win.dropOnto = a.kind === "fold" ? index + a.by : -1; }
+                            onDropAt: f => {
+                                const a = action(f), t = win.items[index + a.by];
                                 win.dropOnto = -1;
-                                if (canFold && t?.kind === "folder") {
+                                if (a.kind === "fold") {
                                     const r = D.addToFolder(win.pinned, win.folders, modelData.appId, t.name);
                                     win.setPinned(r.pinned);
                                     Config.setForScreen("dock", Config.screenHas("dock", (win.modelData?.name ?? ""), "folders") ? (win.modelData?.name ?? "") : "", "folders", r.folders);
-                                } else win.setPinned(D.movePinned(win.pinned, modelData.appId, pinIndex + steps));
+                                } else if (a.kind === "move") reorder(a.by);
                             }
                             dropTarget: win.dropOnto === index
                             overFolder: win.dropOnto >= 0 && win.dragFrom === index

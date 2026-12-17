@@ -289,13 +289,14 @@ test("dock menu merge: mergeSpans — the dock and the menu (only the part out p
   assert.deepEqual(D.mergeSpans(null, { a0: 0, a1: 1, depth: 5 }, 0), []);
 });
 
-test("dropOnto: the middle of another cell is a drop onto it; between cells (or its own) is not", () => {
-    assert.equal(D.dropOnto(100, 50), 2);
-    assert.equal(D.dropOnto(110, 50), 2);
-    assert.equal(D.dropOnto(-52, 50), -1);
-    assert.equal(D.dropOnto(75, 50), 0);     // (half way: between two cells)
-    assert.equal(D.dropOnto(10, 50), 0);     // (its own cell)
-    assert.equal(D.dropOnto(100, 0), 0);
+test("dropAction: over a folder cell (an app): into it; elsewhere a move; its own cell nothing", () => {
+    const kinds = { 1: "folder", 2: "app", "-1": "app" };
+    const at = n => kinds[n];
+    assert.deepEqual(D.dropAction(0.4, at, true), { kind: "none", by: 0 });
+    for (const f of [0.55, 0.8, 1.0, 1.45]) assert.deepEqual(D.dropAction(f, at, true), { kind: "fold", by: 1 }, String(f));
+    assert.deepEqual(D.dropAction(1.6, at, true), { kind: "move", by: 2 });
+    assert.deepEqual(D.dropAction(-1, at, true), { kind: "move", by: -1 });
+    assert.deepEqual(D.dropAction(1, at, false), { kind: "move", by: 1 });   // (a folder dragged onto a folder: a move)
 });
 
 test("moveInFolder: an app to another place in its folder; others left as they are", () => {
