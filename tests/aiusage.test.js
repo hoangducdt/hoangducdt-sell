@@ -104,3 +104,10 @@ test("the usage polls stop while the screens are off or locked", () => {
     assert.equal(timers.length, 2, "the agy and codex timers");
     for (const t of timers) assert.match(t[1], /!Idle\.screensOff && !ShellState\.locked/, t[2]);
 });
+
+test("shown: Codex installed, no session yet → its chip stays (says how its numbers come); Antigravity does not", () => {
+    const have = { claude: true, codex: true, agy: true };
+    assert.deepEqual(U.shown({}, have, {}, U.KEEP), ["claude", "codex"]);
+    assert.deepEqual(U.shown({}, have, { codex: false }, U.KEEP), ["claude"]);
+    assert.deepEqual(U.shown({}, { agy: true }, {}, U.KEEP), []);
+});

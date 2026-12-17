@@ -84,6 +84,15 @@ Singleton {
         path: (Quickshell.env("CODEX_HOME") || Paths.home + "/.codex") + "/models_cache.json"
         printErrors: false
         onLoaded: root.cliModelsLoaded("codex", text())
+        // no cache yet (signed in, no session run): Codex writes it on its first turn — ask it now
+        onLoadFailed: if (!codexDebugModelsProc.running) codexDebugModelsProc.running = true
+    }
+    // the same catalog straight from Codex (`codex debug models`: one JSON object, the cache's shape;
+    // capped, ends with the shell — it asks the network)
+    Process {
+        id: codexDebugModelsProc
+        command: Proc.guarded(Proc.run(["timeout", "30", "codex", "debug", "models"]))
+        stdout: StdioCollector { onStreamFinished: root.cliModelsLoaded("codex", text) }
     }
     // Claude Code: the newest model catalog its picker shows (one file per account), else its
     // config (the extra models offered, e.g. Fable) — lib/ai.js cliModels
