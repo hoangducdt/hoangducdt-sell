@@ -18,7 +18,7 @@ ColumnLayout {
 
     property int pick: 0
     readonly property var pad: Gamepads.pads[Math.min(pick, Gamepads.pads.length - 1)] ?? null
-    readonly property var map: pad ? G.jsMap(G.bits(pad.key), G.bits(pad.abs)) : ({ buttons: [], axes: [] })
+    readonly property var map: pad ? G.jsMap(G.bits(pad.key), G.bits(pad.abs), pad.vendor) : ({ buttons: [], axes: [] })
     readonly property var face: G.faceLabels(pad ? pad.vendor : "")
     property var st: G.TESTER0
     readonly property var dp: G.dpad(st)
@@ -78,7 +78,7 @@ ColumnLayout {
                     StyledRect {
                         width: parent.width * root.ax(parent.parent.modelData.t); height: parent.height; radius: 9; color: root.on
                     }
-                    StyledText { anchors.centerIn: parent; size: "small"; text: (parent.parent.modelData.t === "lt" ? "LT " : "RT ") + Math.round(root.ax(parent.parent.modelData.t) * 100) + "%" }
+                    StyledText { anchors.centerIn: parent; size: "small"; color: root.ax(parent.parent.modelData.t) >= 0.5 ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface; text: (parent.parent.modelData.t === "lt" ? "LT " : "RT ") + Math.round(root.ax(parent.parent.modelData.t) * 100) + "%" }
                 }
             }
         }

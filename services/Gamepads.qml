@@ -77,7 +77,7 @@ Singleton {
             id: rd
             required property var modelData
             property var held: []
-            readonly property var map: G.jsMap(G.bits(modelData.key), G.bits(modelData.abs))   // (6.151: couch mode reads controls by name)
+            readonly property var map: G.jsMap(G.bits(modelData.key), G.bits(modelData.abs), modelData.vendor)   // (6.151: couch mode reads controls by name)
             running: true
             command: Proc.guarded(["sh", "-c", 'exec stdbuf -oL od -An -v -tu1 -w8 "$1"', "sh", "/dev/input/" + modelData.js])
             stdout: SplitParser {
@@ -96,6 +96,7 @@ Singleton {
     }
 
     // low battery, once per crossing, not while charging (lib/battery.js warn, as the laptop's)
+    signal batteryLow()
     property var lastLevel: ({})
     onPadsChanged: {
         const next = {};
@@ -105,6 +106,7 @@ Singleton {
             const prev = lastLevel[k] ?? -1, cur = p.battery.level;
             next[k] = cur;
             const w = B.warn(prev, cur, p.battery.charging);
+            if (w) batteryLow();   // (6.152: the RGB lights flash)
             if (w) Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Pin tay cầm yếu (%1%)").arg(Math.round(cur * 100)), p.name,
                 { urgency: w === "critical" ? "critical" : "normal", icon: "input-gaming" }));
         }
