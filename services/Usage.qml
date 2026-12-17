@@ -123,7 +123,7 @@ Singleton {
     Process {
         id: writer
         property string input: ""
-        command: U.writeArgv(root.file)
+        command: Proc.atomicWriteArgv(root.file)
         stdinEnabled: true
         onStarted: { write(input); input = ""; stdinEnabled = false; }
         onExited: stdinEnabled = true

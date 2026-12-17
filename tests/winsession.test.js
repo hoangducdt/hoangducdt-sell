@@ -65,3 +65,18 @@ test("moveArgvs: monitor first (when another), then the workspace, focus stays",
     ]);
     assert.deepEqual(W.moveArgvs(30, { output: "", ws: "" }, "DP-1"), []);
 });
+
+// audit 10 R1#14: edge cases
+test("edge: empty sessions and missing workspace metadata", () => {
+    assert.deepEqual(W.snapshot(null, null, 0), { version: 1, at: 0, windows: [] });
+    assert.deepEqual(W.plan(null, null), []);
+    assert.deepEqual(W.parse(JSON.stringify({ version: 1, windows: [null, {}, { app: "term" }, { app: "term", ws: 1 }] })),
+        { version: 1, at: 0, windows: [{ app: "term", ws: "1", output: "", title: "", floating: false }] });
+});
+
+test("edge: pending windows expire just after WAIT", () => {
+    const p = { app: "term", since: 10 }, win = { app_id: "term" };
+    assert.deepEqual(W.assign([p], win, 10 + W.WAIT), { target: p, pending: [] });
+    assert.deepEqual(W.assign([p], win, 11 + W.WAIT), { target: null, pending: [] });
+    assert.deepEqual(W.assign(null, win, 10), { target: null, pending: [] });
+});

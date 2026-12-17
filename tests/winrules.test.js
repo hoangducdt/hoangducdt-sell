@@ -195,3 +195,23 @@ test("review: setConds / addRule / removeRule edit a copy and keep the other rul
   const m3 = R.setConds(m2, 1, [{ "app-id": "^c$", title: "^x$" }], [{ "is-floating": true }]);
   assert.match(R.serialize(m3), /match app-id="\^c\$" title="\^x\$"\n    exclude is-floating=true/);
 });
+
+// audit 10 R1#14: edge cases
+test("edge: defaultOf scalar properties and unknown keys", () => {
+    assert.equal(R.defaultOf("open-floating"), true);
+    assert.equal(R.defaultOf("opacity"), 0.9);
+    assert.equal(R.defaultOf("scroll-factor"), 1);
+    assert.equal(R.defaultOf("geometry-corner-radius"), 12);
+    assert.equal(R.defaultOf("min-width"), 400);
+    assert.equal(R.defaultOf("open-on-output"), "");
+    assert.equal(R.defaultOf("default-column-display"), "normal");
+    assert.equal(R.defaultOf("unknown"), true);
+});
+
+test("edge: defaultOf structured properties", () => {
+    assert.deepEqual(R.defaultOf("default-column-width"), { proportion: 0.5 });
+    assert.deepEqual(R.defaultOf("default-floating-position"), { x: 32, y: 32, "relative-to": "top-left" });
+    assert.deepEqual(R.defaultOf("border"), { on: true, width: 2 });
+    assert.deepEqual(R.defaultOf("shadow"), { on: true, softness: 30, spread: 5 });
+    assert.deepEqual(R.defaultOf("background-effect"), { blur: true, xray: false });
+});

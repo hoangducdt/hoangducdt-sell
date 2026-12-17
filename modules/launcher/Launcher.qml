@@ -53,6 +53,8 @@ DrawerWindow {
     property string openedWith: ""
     // 6.66.1: the user's script providers (lib/scriptprov.js, services/ScriptSearch.qml), mode "script:<prefix>"
     readonly property var scriptProvs: Sp.normalise(Config.get("launcher.scriptProviders", []), L.builtinPrefixes())
+    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
+    readonly property string scriptProvsKey: JSON.stringify(scriptProvs)
     readonly property var provOff: [].concat(Config.get("launcher.providersOff", [])).filter(m => typeof m === "string")
         .filter(m => !openedWith || L.providerList([], [], scriptProvs).find(p => p.mode === m)?.prefix !== openedWith)
     readonly property bool calcOn: provOff.indexOf("apps") < 0     // ("=" is the calculator in the app search)
@@ -518,7 +520,7 @@ DrawerWindow {
         }
         if (calcOn && Calc.result !== "" && Calc.query === text)
             out.push({ title: Calc.result, subtitle: Calc.expr + I18n.tr("  ·  Enter để copy"), icon: "calculate",
-                       run: () => Quickshell.execDetached(["wl-copy", "--", Calc.result]) });
+                       run: () => Clipboard.copyText(Calc.result) });
         for (const a of Apps.query(term).slice(0, 60)) out.push(appRow(a));
         // 6.49: folders and drives matching 2+ letters, after the best few apps (services/Places)
         if (term.trim().length >= 2) {
@@ -707,7 +709,7 @@ DrawerWindow {
     // provider's command / the list edited in Settings: run the one shown again. Parsed here: these fire
     // at start, before `pp` has a value)
     onCalcOnChanged: Calc.evaluate(L.parsePrefix(text, provOff, scriptProvs).mode === "apps" && calcOn && !Dmenu.active ? text : "")
-    onScriptProvsChanged: {
+    onScriptProvsKeyChanged: {
         const p = L.parsePrefix(text, provOff, scriptProvs);
         ScriptSearch.query(p.mode.startsWith("script:") && !Dmenu.active ? (scriptProvs.find(x => x.mode === p.mode) ?? null) : null, p.term);
     }

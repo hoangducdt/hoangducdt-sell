@@ -17,6 +17,8 @@ StyledRect {
     property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
     readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
     readonly property var items: Sys.resourceList(Config.forScreen("bar", root.screenName, "sysmon.items", ["cpu", "ram"]), ["cpu", "ram"])
+    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
+    readonly property string itemsKey: JSON.stringify(items)
     readonly property bool shown: items.length > 0
     // 6.44: warning / critical thresholds per item (disks: disks.warnPct / critPct, 6.37)
     readonly property var limits: Th.settings(Config.forScreen("bar", root.screenName, "sysmon.thresholds", ({})))
@@ -41,7 +43,7 @@ StyledRect {
         if (held) { SysInfo.release(held); held = 0; }
         if (shown) held = SysInfo.acquire(items, true);
     }
-    onItemsChanged: sync()
+    onItemsKeyChanged: sync()
     Component.onCompleted: sync()
     Component.onDestruction: if (held) SysInfo.release(held)
 

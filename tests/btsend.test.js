@@ -61,3 +61,42 @@ test("bt-sendfile.sh: error / gone without complete → rejected; a missing file
     assert.equal(m.out.trim(), "@fail no-file");
     assert.equal(m.log, "");
 });
+
+// audit 10 R1#9: stopped half-way (TERM / INT / HUP: the shell quitting, a send cancelled) the script
+// left `gdbus monitor` running, its temp file and obexd's session behind
+test("bt-sendfile.sh: stopped while waiting → no monitor left, no temp file, the session removed", async () => {
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), "btsend-"));
+        const calls = path.join(dir, "calls"), mon = path.join(dir, "mon");
+        fs.writeFileSync(path.join(dir, "gdbus"), `#!/bin/sh
+echo "$*" >> "${calls}"
+case "$*" in
+  monitor*) echo $$ > "${mon}"; exec sleep 977 ;;
+  *CreateSession*) echo "(objectpath '/org/bluez/obex/client/session3',)" ;;
+  *SendFile*) echo "(objectpath '/org/bluez/obex/client/session3/transfer7', {'Status': <'queued'>})" ;;
+  *Transfer1\\ Status*) echo "(<'active'>,)" ;;
+  *RemoveSession*) echo "()" ;;
+esac
+`, { mode: 0o755 });
+        const ch = require("node:child_process").spawn("sh", [SCRIPT, "AA:BB:CC:DD:EE:FF", __filename], { env: Object.assign({}, process.env, { PATH: dir + ":" + process.env.PATH, XDG_RUNTIME_DIR: dir }), stdio: ["ignore", "pipe", "pipe"] });
+        let out = ""; ch.stdout.on("data", d => out += d);
+        const done = new Promise(r => ch.on("exit", () => r()));
+        for (let i = 0; i < 200 && !fs.existsSync(mon); i++) await sleep(25);
+        await sleep(200);
+        const p = Number(fs.readFileSync(mon, "utf8"));
+        ch.kill(sig);
+        await Promise.race([done, sleep(5000)]);
+        await sleep(100);
+        let alive = false; try { process.kill(p, 0); alive = !/ Z /.test(fs.readFileSync(`/proc/${p}/stat`, "utf8")); } catch { /* gone */ }
+        if (alive) process.kill(p, "SIGKILL");
+        const log = fs.readFileSync(calls, "utf8"), left = fs.readdirSync(dir).filter(f => f.startsWith("sell-btsend"));
+        fs.rmSync(dir, { recursive: true, force: true });
+        assert.ok(!alive, sig + ": gdbus monitor left running");
+        assert.deepEqual(left, [], sig + ": temp file left");
+        assert.match(log, /RemoveSession/, sig + ": obexd's session left");
+        assert.match(out, /@fail cancelled/, sig);
+    }
+    const qml = fs.readFileSync(path.join(__dirname, "..", "services", "BtSend.qml"), "utf8");
+    assert.match(qml, /proc\.command = Proc\.guarded\(a\)/, "the script dies with the shell");
+});

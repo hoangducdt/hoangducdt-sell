@@ -26,8 +26,10 @@ Item {
     property int held: 0                  // SysInfo token (0 = not held): only the cells shown are read
     readonly property bool want: visible && active
     readonly property var cells: rows.reduce((a, r) => a.concat(r), [])
+    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
+    readonly property string cellsKey: JSON.stringify(cells)
     onWantChanged: sync()
-    onCellsChanged: if (held) { SysInfo.release(held); held = 0; sync(); }
+    onCellsKeyChanged: if (held) { SysInfo.release(held); held = 0; sync(); }
     Component.onCompleted: sync()
     Component.onDestruction: if (held) SysInfo.release(held)
     function sync(): void {

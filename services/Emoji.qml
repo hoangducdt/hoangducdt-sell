@@ -21,7 +21,7 @@ Singleton {
         requested = true;
     }
     function copy(ch: string): void {
-        Quickshell.execDetached(["wl-copy", "--", ch]);
+        Clipboard.copyText(ch);
         recent = E.addRecent(recent, ch);
         recentStore.setText(JSON.stringify(recent));
     }

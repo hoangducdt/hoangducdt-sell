@@ -116,6 +116,8 @@ Singleton {
     property string sellKdl: ""
     property string userKdl: ""
     readonly property var shellBinds: sellKdl ? Binds.shellBinds(sellKdl, userKdl, Kdl.parse, { missing: missingCmds, keys: Config.get("shortcuts.keys", ({})) }) : ({ text: "", applied: [], skipped: [], disabled: [] })
+    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
+    readonly property string shellBindsKey: JSON.stringify(shellBinds)
     // programs the user's binds start that aren't installed: those keys are free for the shell
     property var missingCmds: []
     readonly property var userCmds: userKdl ? Binds.commandsOf(userKdl, Kdl.parse) : []
@@ -136,7 +138,7 @@ Singleton {
             bindsWriter.running = true;
         }
     }
-    onShellBindsChanged: writeBinds()
+    onShellBindsKeyChanged: writeBinds()
     FileView {
         path: Quickshell.shellDir + "/niri/sell.kdl"
         watchChanges: true

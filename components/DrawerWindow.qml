@@ -24,11 +24,19 @@ PanelWindow {
     // The screen is chosen when the window opens and kept while it is visible: with
     // focus-follows-mouse, moving to another monitor must not drag an open panel along.
     property string pinnedOutput: ""
-    onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
+    onFocusedOutputChanged: { if (!visible) pinnedOutput = focusedOutput; _pickScreen(); }
     onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    onPinnedOutputChanged: _pickScreen()
+    // The screen is set, not bound: a window a LazyLoader made again (Settings → Features off, then on)
+    // re-read its own binding while setting it — "Binding loop detected for property screen" (audit 10 R4#5)
+    function _pickScreen(): void {
+        const s = Quickshell.screens.find(x => x.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0];
+        if (s && screen !== s) screen = s;
+    }
+    Connections { target: Quickshell; function onScreensChanged() { dw._pickScreen(); } }
+    Component.onCompleted: { pinnedOutput = focusedOutput; _pickScreen(); }
 
     visible: open || (panelCard?.shown ?? false)
-    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
     color: "transparent"
     WlrLayershell.namespace: dw.layerNamespace
     WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)

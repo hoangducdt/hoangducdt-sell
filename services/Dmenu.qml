@@ -32,6 +32,9 @@ Singleton {
         list.path = "";
     }
 
+    // the shell reloading / quitting while a script waits: answered "" (cancelled) at once (audit 10 R1#10)
+    Component.onDestruction: answer("")
+
     FileView {
         id: list
         printErrors: false

@@ -16,22 +16,22 @@ Singleton {
     readonly property bool vscodeOn: Config.get("appearance.export.vscode", false) === true
     readonly property bool firefoxOn: Config.get("appearance.export.firefox", false) === true
     readonly property string prevFile: Paths.stateDir + "/vscode-colors.json"
-    property var prev: null               // the VS Code colours the shell wrote last
+    property var prev: null               // the VS Code colours the shell wrote last, per variant (B.vscodePrevFor)
     property var profiles: []             // Firefox / Zen profile folders
 
     function apply(): void {
-        if (root.vscodeOn || root.prev) { codeWire.apply(); codiumWire.apply(); ossWire.apply(); }
+        if (root.vscodeOn || B.vscodePrevAny(root.prev)) { codeWire.apply(); codiumWire.apply(); ossWire.apply(); }
         lister.running = true;
     }
-    function vsEdit(t: string): string {
-        const r = B.vscodeApply(t, root.vscodeOn ? B.vscodeColors(Theme.colors) : null, root.prev);
+    function vsEdit(kind: string, t: string): string {
+        const r = B.vscodeApply(t, root.vscodeOn ? B.vscodeColors(Theme.colors) : null, B.vscodePrevFor(root.prev, kind));
         return r === null ? t : r;
     }
-    function vsWritten(): void {
-        const now = root.vscodeOn ? B.vscodeColors(Theme.colors) : null;
-        if (JSON.stringify(now) === JSON.stringify(root.prev)) return;
-        root.prev = now;
-        prevView.setText(JSON.stringify(now) + "\n");
+    function vsWritten(kind: string): void {
+        const next = B.vscodePrevSet(root.prev, kind, root.vscodeOn ? B.vscodeColors(Theme.colors) : null);
+        if (JSON.stringify(next) === JSON.stringify(root.prev)) return;
+        root.prev = next;
+        prevView.setText(JSON.stringify(next) + "\n");
     }
 
     FileView {
@@ -40,9 +40,9 @@ Singleton {
         printErrors: false
         onLoaded: { try { const v = JSON.parse(text()); root.prev = v && typeof v === "object" ? v : null; } catch (e) { root.prev = null; } }
     }
-    AppWire { id: codeWire; kind: "vscode"; file: Paths.configHome + "/Code/User/settings.json"; needFile: true; edit: t => root.vsEdit(t); onWritten: root.vsWritten() }
-    AppWire { id: codiumWire; kind: "vscodium"; file: Paths.configHome + "/VSCodium/User/settings.json"; needFile: true; edit: t => root.vsEdit(t); onWritten: root.vsWritten() }
-    AppWire { id: ossWire; kind: "code-oss"; file: Paths.configHome + "/Code - OSS/User/settings.json"; needFile: true; edit: t => root.vsEdit(t); onWritten: root.vsWritten() }
+    AppWire { id: codeWire; kind: "vscode"; file: Paths.configHome + "/Code/User/settings.json"; needFile: true; edit: t => root.vsEdit("vscode", t); onWritten: root.vsWritten("vscode") }
+    AppWire { id: codiumWire; kind: "vscodium"; file: Paths.configHome + "/VSCodium/User/settings.json"; needFile: true; edit: t => root.vsEdit("vscodium", t); onWritten: root.vsWritten("vscodium") }
+    AppWire { id: ossWire; kind: "code-oss"; file: Paths.configHome + "/Code - OSS/User/settings.json"; needFile: true; edit: t => root.vsEdit("code-oss", t); onWritten: root.vsWritten("code-oss") }
 
     Process {
         id: lister

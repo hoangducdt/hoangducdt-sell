@@ -36,6 +36,10 @@
 
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
-## 5. Tối ưu & Kiểm định trước Release
+## 5. Sửa lỗi audit lần 10 (2026-12-17)
+
+- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
+
+## 6. Tối ưu & Kiểm định trước Release
 
 - *(đã xong: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.md`)*

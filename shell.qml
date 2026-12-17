@@ -53,7 +53,7 @@ ShellRoot {
         ThemeExport.init();
         Clipboard.refresh();
         // Instantiate background services.
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn, Rgb.enabled];
     }
 
     Background {}
@@ -472,7 +472,7 @@ ShellRoot {
         function set(path: string, value: string): string {
             const r = IpcSet.parseValue(value, Config.get(path, null));
             if (!r.ok) return r.error;
-            const bad = IpcSet.checkKey(path, r.value, Defaults.DEFAULTS);
+            const bad = IpcSet.checkKey(path, r.value, Defaults.DEFAULTS, p => Config.get(p, null));
             if (bad) return bad;
             Config.set(path, r.value);
             return "ok";

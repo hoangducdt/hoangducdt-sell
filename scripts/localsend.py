@@ -26,7 +26,9 @@ import http.client
 import http.server
 import json
 import mimetypes
+import re
 import os
+import secrets
 import socket
 import ssl
 import struct
@@ -34,6 +36,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 import uuid
 from urllib.parse import quote
 
@@ -188,7 +191,7 @@ def send(ip, port, protocol, alias, paths):
 
 # ── receiving ──
 
-ASK_SECONDS = 60
+ASK_SECONDS = int(os.environ.get("SELL_LS_ASK_SECONDS", "60"))   # (the env: tests only)
 MAX_FILES = 10000
 MAX_JSON = 4 * 1024 * 1024
 
@@ -212,9 +215,11 @@ def cert(state):
 
 
 def safe_name(name):
-    """The last part of a sent name, without control characters; never empty, ".", ".."."""
+    """The last part of a sent name, without control characters nor format / line / paragraph
+    separators (Cc, Cf — bidi controls, zero-width —, Zl, Zp: "photo\u202egnp.desktop" would read as
+    "photoptoksed.png" — audit 10 R1#6); never empty, ".", ".."."""
     n = str(name).replace("\\", "/").split("/")[-1]
-    n = "".join(c for c in n if c >= " " and c != "\x7f").strip()[:200]
+    n = "".join(c for c in n if unicodedata.category(c) not in ("Cc", "Cf", "Zl", "Zp")).strip()[:200]
     return n if n not in ("", ".", "..") else "file"
 
 
@@ -339,7 +344,9 @@ def make_handler(rcv):
             say("ask", id=aid, alias=str(info.get("alias") or ip)[:64], ip=ip,
                 files=[{"name": m["name"], "size": m["size"]} for m in clean.values()],
                 total=sum(m["size"] for m in clean.values()))
-            rcv.asking["event"].wait(ASK_SECONDS)
+            answered = rcv.asking["event"].wait(ASK_SECONDS)
+            if not answered:   # (the shell drops that ask's notification — audit 10 R1#1)
+                say("expired", id=aid)
             with rcv.lock:
                 ok = rcv.asking["answer"] == "accept"
                 rcv.asking = None
@@ -427,6 +434,30 @@ def answer_multicast(me):
                 pass
 
 
+class TLSServer(http.server.ThreadingHTTPServer):
+    """TLS per connection, in that connection's own thread and within HANDSHAKE_SECONDS: with the
+    listening socket wrapped, the handshake ran in accept() with no timeout and one TCP connection that
+    sends nothing stopped every other device (audit 10 R2#7)."""
+    tls = None
+
+    def finish_request(self, request, client_address):
+        if not self.tls:
+            return super().finish_request(request, client_address)
+        request.settimeout(HANDSHAKE_SECONDS)
+        try:
+            conn = self.tls.wrap_socket(request, server_side=True)
+        except (OSError, ssl.SSLError):
+            return None
+        try:
+            conn.settimeout(None)
+            return super().finish_request(conn, client_address)
+        finally:
+            conn.close()
+
+
+HANDSHAKE_SECONDS = 10
+
+
 def receive(port, protocol, alias, folder, state, multicast):
     global FINGERPRINT
     folder = os.path.abspath(os.path.expanduser(folder)) if folder else download_dir()
@@ -436,12 +467,11 @@ def receive(port, protocol, alias, folder, state, multicast):
         crt, key, FINGERPRINT = cert(state)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(crt, key)
-    me = info(alias, port, protocol)
+    me = info(name(alias, FINGERPRINT or ""), port, protocol)
     rcv = Receiver(me, folder)
-    srv = http.server.ThreadingHTTPServer(("", port), make_handler(rcv))
+    srv = TLSServer(("", port), make_handler(rcv))
     srv.daemon_threads = True
-    if ctx:
-        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+    srv.tls = ctx
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     if multicast:
         threading.Thread(target=answer_multicast, args=(me,), daemon=True).start()
@@ -451,8 +481,14 @@ def receive(port, protocol, alias, folder, state, multicast):
     return 0
 
 
-def name(alias):
-    return alias.strip() or socket.gethostname() or "Linux"
+def name(alias, fingerprint=""):
+    """The name other devices see: the alias, else one made from the certificate's fingerprint (the
+    same at every start), else a random one — never the hostname, often its owner's name (audit 10 R2#14)."""
+    a = alias.strip()
+    if a:
+        return a
+    fp = re.sub(r"[^0-9A-Fa-f]", "", fingerprint or "")[:6]
+    return "Linux-" + (fp.upper() if len(fp) == 6 else secrets.token_hex(3).upper())
 
 
 def main(argv):
@@ -463,7 +499,7 @@ def main(argv):
         return send(argv[1], int(argv[2]), argv[3], name(argv[4]), argv[5:])
     if len(argv) >= 6 and argv[0] == "receive":
         try:
-            return receive(int(argv[1]), argv[2], name(argv[3]), argv[4], argv[5], argv[6:7] != ["nomc"])
+            return receive(int(argv[1]), argv[2], argv[3], argv[4], argv[5], argv[6:7] != ["nomc"])
         except OSError:
             say("error", code="port")
             return 1

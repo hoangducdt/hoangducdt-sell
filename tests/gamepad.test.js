@@ -38,7 +38,7 @@ test("hasGameButtons: a joystick / gamepad button bit in KEY=", () => {
 });
 
 test("parseDevices: only js devices with game buttons; name trimmed, nodes, uniq", () => {
-    const d = G.parseDevices(PROC);
+    const d = G.parseDevices(PROC).map(({ name, js, event, uniq }) => ({ name, js, event, uniq }));   // (+ key, abs, vendor: 6.144.2)
     assert.deepEqual(d, [
         { name: "Flydigi Flydigi VADER4", js: "js0", event: "event19", uniq: "" },
         { name: "DualSense Wireless Controller", js: "js2", event: "event25", uniq: "a0:b1:c2:d3:e4:f5" }

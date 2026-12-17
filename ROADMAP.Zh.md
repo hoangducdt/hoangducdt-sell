@@ -36,6 +36,10 @@
 
 - [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
 
-## 5. 优化与发布前审核
+## 5. 第 10 次审核修复（2026-12-17）
+
+- *（无进行中的工作——已完成：`docs/DONE.md`）*
+
+## 6. 优化与发布前审核
 
 - *（无进行中的工作——已完成：`docs/DONE.md`；tag `v1.0.0` + Release + Discussions：`../hoangducdt-dot/docs/5.9-community-release.Zh.md`）*

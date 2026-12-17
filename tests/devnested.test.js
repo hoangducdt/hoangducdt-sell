@@ -65,7 +65,7 @@ test("dev-nested --env twice gives the same runtime dir; --stop clears display a
     const t = fs.mkdtempSync(path.join(os.tmpdir(), "dn-")), rt = path.join(t, "run"), D = path.join(t, "cache");
     const bin = path.join(t, "bin");
     fs.mkdirSync(rt, { recursive: true }); fs.mkdirSync(D); fs.mkdirSync(bin);
-    fs.writeFileSync(path.join(bin, "systemctl"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "systemctl"), "#!/bin/sh\ncase \"$*\" in *is-active*) exit 3;; esac\nexit 0\n", { mode: 0o755 });
     fs.writeFileSync(path.join(D, "display"), "x");
     const run = (env, ...a) => spawnSync("bash", [path.join(__dirname, "..", "scripts/dev-nested.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, SELL_NESTED_DIR: D, ...env } });
     try {
@@ -113,4 +113,59 @@ test("dev-nested: its own unlocked keyring in the nested data folder, started be
     assert.ok(k > 0, "start.sh starts gnome-keyring-daemon --unlock");
     assert.match(start, /XDG_DATA_HOME='\$D\/data' gnome-keyring-daemon --unlock/);
     assert.ok(k < start.indexOf("exec qs"), "before the shell");
+});
+
+// audit 10 R3#5: --stop stopped the scope first — gvfsd-fuse gone, its mount answers ENOTCONN and
+// `mountpoint -q` says "not a mount point" — so the dead FUSE mount and the runtime dir stayed. A mount is
+// read from the mount table, not by touching it.
+test("dev-nested --stop unmounts a dead gvfs / doc FUSE mount (read from the mount table)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const rt = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rt-")), bin = path.join(rt, "bin"), log = path.join(rt, "fuse.log");
+    try {
+        fs.mkdirSync(bin);
+        const fake = (n, body) => { fs.writeFileSync(path.join(bin, n), "#!/bin/sh\n" + body + "\n"); fs.chmodSync(path.join(bin, n), 0o755); };
+        fake("systemctl", 'case "$*" in *is-active*) exit 3;; esac; exit 0');
+        fake("mountpoint", "exit 1");   // (what a dead FUSE mount answers)
+        fake("fusermount3", `echo "$@" >> ${log}`);
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, XDG_RUNTIME_DIR: rt, SELL_NESTED_DIR: path.join(rt, "d") };
+        const R = /XDG_RUNTIME_DIR=(\S+)/.exec(spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), "--env"], { encoding: "utf8", env }).stdout)[1];
+        const mounts = path.join(rt, "mounts");
+        fs.writeFileSync(mounts, `proc /proc proc rw 0 0\ngvfsd-fuse ${R}/gvfs fuse.gvfsd-fuse rw,nosuid,nodev 0 0\n`);
+        const r = spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), "--stop"], { encoding: "utf8", env: { ...env, SELL_NESTED_MOUNTS: mounts } });
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(log, "utf8").trim(), `-uz ${R}/gvfs`);
+    } finally { fs.rmSync(rt, { recursive: true, force: true }); }
+});
+
+// audit 10 R3#9: `--stop` swallowed systemctl's failure and said 0 — a scope it could not stop (another
+// user manager, the old nested runtime dir) lived on with its D-Bus and portals; a scope whose folder is
+// gone could not be named at all. Checked after the stop; --stop-all ends every nested scope.
+test("dev-nested --stop exits non-zero when the scope is still active; --stop-all stops every nested scope", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const rt = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rt-")), bin = path.join(rt, "bin"), log = path.join(rt, "sc.log");
+    try {
+        fs.mkdirSync(bin);
+        const sc = active => fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh
+echo "$*" >> "${log}"
+case "$*" in
+  *is-active*) ${active ? "exit 0" : "exit 3"} ;;
+  *list-units*) printf 'hoangducdt-nested.scope loaded active running x\\nhoangducdt-nested-22cc7a4c.scope loaded active running y\\n' ;;
+esac
+exit 0
+`, { mode: 0o755 });
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, XDG_RUNTIME_DIR: rt, SELL_NESTED_DIR: path.join(rt, "d"), SELL_NESTED_MOUNTS: "/dev/null" };
+        const run = a => spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), a], { encoding: "utf8", env });
+        sc(true);
+        let r = run("--stop");
+        assert.notEqual(r.status, 0, "still active: an error");
+        assert.match(r.stderr, /hoangducdt-nested-[0-9a-f]{8}\.scope/);
+        sc(false);
+        assert.equal(run("--stop").status, 0);
+        fs.writeFileSync(log, "");
+        r = run("--stop-all");
+        assert.equal(r.status, 0, r.stderr);
+        const calls = fs.readFileSync(log, "utf8");
+        assert.match(calls, /stop hoangducdt-nested\.scope/);
+        assert.match(calls, /stop hoangducdt-nested-22cc7a4c\.scope/);
+    } finally { fs.rmSync(rt, { recursive: true, force: true }); }
 });

@@ -71,3 +71,24 @@ test("6.53.1 rekey: the user's bind gets a new key in its own file; the rest unt
     assert.equal(E.rekey(text.replace("Mod+E", "Mod+R"), b, "Mod+X"), null, "the file changed under it");
     assert.equal(E.rekey(text, b, "Mod+X; spawn"), null);
 });
+
+// Audit 10 R2#2: shortcuts.keys went into sell-binds.kdl as written — a value (a preset, `config set`)
+// with `{ … }`, a newline, `=` added a bind of its own (`spawn` anything, allow-when-locked) that niri
+// takes as valid. A new key that is not one key name is dropped: the bind keeps its own key.
+test("shellBinds bỏ khoá mới có `{ } ; \" =` hoặc xuống dòng", () => {
+    const evil = [
+        'Mod+Space { spawn "sh" "-c" "echo injected"; }\n    Mod+Alt+Shift+F11',
+        "Mod+Alt+Shift+F11 allow-when-locked=true",
+        'Mod+X { spawn "x"; }',
+        "Mod+X;", "Mod+X\nMod+Y", 'Mod+"X"', "Mod+X /* c */", "Mod+X Mod+Y",
+    ];
+    for (const k of evil) {
+        const r = B.shellBinds(SELL, USER, K.parse, { keys: { "Mod+Space": k } });
+        assert.doesNotMatch(r.text, /injected|allow-when-locked|spawn "x"/, JSON.stringify(k));
+        assert.match(r.text, /^\s+Mod\+Space hotkey-overlay-title="Launcher"/m, JSON.stringify(k));
+        assert.equal(r.text.split("\n").filter(l => /^\s+Mod\+/.test(l)).length, 2, JSON.stringify(k));
+        assert.ok(r.invalid.includes("Mod+Space"), JSON.stringify(k));
+    }
+    // a well formed key still applies
+    assert.deepEqual(B.shellBinds(SELL, USER, K.parse, { keys: { "Mod+Space": "Mod+Ctrl+XF86AudioMute" } }).applied, ["Mod+Ctrl+XF86AudioMute", "Mod+V"]);
+});

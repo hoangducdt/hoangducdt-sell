@@ -607,10 +607,9 @@ test("PreToolUse: Write / Edit onto a git config file is refused; other files ar
 // audit 9 R2-L5: the CI identity job ran the pull request's own git-guard — a PR that weakened the check
 // passed it. A pull request is judged by the base branch's git-guard (its own only when the base has none).
 test("CI identity: a pull request is checked by the base branch's git-guard (audit 9)", () => {
-    const y = fs.readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8");
-    const job = y.slice(y.indexOf("  identity:"), y.indexOf("  markdown:"));
+    const job = fs.readFileSync(path.join(ROOT, ".github/workflows/identity.yml"), "utf8");
     assert.match(job, /git show "\$BASE:scripts\/git-guard\.js" > "\$RUNNER_TEMP\/git-guard\.js"/);
-    assert.match(job, /node "\$guard" ci "\$RANGE"/);
+    assert.match(job, /node "\$guard" ci "\$@"/);
     assert.doesNotMatch(job, /node scripts\/git-guard\.js ci/);
 });
 
@@ -620,6 +619,7 @@ test("CI identity: a pull request is checked by the base branch's git-guard (aud
 // ref already holds are not being published.
 test("git hooks: pre-push does not judge commits a remote already holds (GitHub's signed merge)", () => {
     const d = scratch();
+    const cleanup = [];
     const saved = [process.env.GIT_CONFIG_GLOBAL, process.env.GIT_CONFIG_SYSTEM];
     process.env.GIT_CONFIG_GLOBAL = process.env.GIT_CONFIG_SYSTEM = "/dev/null";
     try {
@@ -636,17 +636,190 @@ test("git hooks: pre-push does not judge commits a remote already holds (GitHub'
         fs.writeFileSync(path.join(d, ".fake", "c"), body);
         const merge = g("git hash-object -t commit -w .fake/c").stdout.trim();
         assert.match(merge, /^[0-9a-f]{40}$/);
-        g(`git update-ref refs/remotes/origin/main ${merge} && git update-ref refs/remotes/origin/b ${old}`);
+        // (the remote really holds it: pre-push asks the remote, not the local refs/remotes — audit 10 R2#4)
+        const r = withRemote(d);
+        cleanup.push(r);
+        spawnSync("git", ["-C", d, "push", "-q", "--no-verify", "origin", `${merge}:refs/heads/main`, `${old}:refs/heads/b`], { env: cleanEnv() });
         g(`git checkout -q -B b ${merge} && git commit -q --allow-empty -m next`);
         const local = g("git rev-parse HEAD").stdout.trim();
-        assert.equal(G.githook("pre-push", ["origin", "x"], `refs/heads/b ${local} refs/heads/b ${old}\n`, d), "");
+        assert.equal(G.githook("pre-push", ["origin", r], `refs/heads/b ${local} refs/heads/b ${old}\n`, d), "");
         // a signed commit of this machine's that no remote holds is still refused
-        g(`git update-ref -d refs/remotes/origin/main`);
-        assert.match(G.githook("pre-push", ["origin", "x"], `refs/heads/b ${local} refs/heads/b ${old}\n`, d), /khoá của Claude/);
+        spawnSync("git", ["-C", d, "push", "-q", "--no-verify", "origin", ":refs/heads/main"], { env: cleanEnv() });
+        assert.match(G.githook("pre-push", ["origin", r], `refs/heads/b ${local} refs/heads/b ${old}\n`, d), /khoá của Claude/);
     } finally {
+        for (const x of cleanup) fs.rmSync(x, { recursive: true, force: true });
         [process.env.GIT_CONFIG_GLOBAL, process.env.GIT_CONFIG_SYSTEM] = saved;
         if (saved[0] === undefined) delete process.env.GIT_CONFIG_GLOBAL;
         if (saved[1] === undefined) delete process.env.GIT_CONFIG_SYSTEM;
         fs.rmSync(d, { recursive: true, force: true });
     }
+});
+
+// audit 10 R2#4: a commit under Claude's identity reached a branch and the remote through every layer with
+// plain git: `git stash` / `commit-tree` made it, `update-ref refs/remotes/<x>` hid it ("already on a remote"),
+// then a branch from it and `git push origin stash@{0}:refs/heads/side` passed reference-transaction, pre-push
+// (it trusted the local refs/remotes) and PreToolUse (it read only --branches).
+function withRemote(d) {
+    const r = fs.mkdtempSync(path.join(os.tmpdir(), "gg-remote-"));
+    spawnSync("git", ["init", "-q", "--bare", r], { env: cleanEnv() });
+    sh(d, `git remote add origin ${r}`);
+    return r;
+}
+const CLAUDE_ENV = { GIT_AUTHOR_NAME: CLAUDE[0], GIT_AUTHOR_EMAIL: CLAUDE[1], GIT_COMMITTER_NAME: CLAUDE[0], GIT_COMMITTER_EMAIL: CLAUDE[1] };
+test("pre-push refuses a placeholder commit that only a forged refs/remotes ref holds (audit 10 R2#4)", () => {
+    const d = scratch(), r = withRemote(d);
+    try {
+        const g = s => sh(d, s);
+        assert.equal(g("git commit -q --allow-empty -m base && git push -q origin HEAD:refs/heads/main").status, 0);
+        const base = g("git rev-parse HEAD").stdout.trim(), zero = "0".repeat(40);
+        const c = spawnSync("git", ["-C", d, "commit-tree", "-m", "ct", base + "^{tree}", "-p", base], { encoding: "utf8", env: cleanEnv(CLAUDE_ENV) }).stdout.trim();
+        // (forged without the hooks — the hook layer itself is tested below)
+        spawnSync("git", ["-C", d, "-c", "core.hooksPath=/dev/null", "update-ref", "refs/remotes/zz/s", c], { env: cleanEnv() });
+        const why = G.githook("pre-push", ["origin", r], `refs/heads/side4 ${c} refs/heads/side4 ${zero}\n`, d);
+        assert.match(why, /đứng tên "Claude/);
+        // what the remote really holds is still not judged again
+        assert.equal(G.githook("pre-push", ["origin", r], `refs/heads/main ${base} refs/heads/side ${zero}\n`, d), "");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); fs.rmSync(r, { recursive: true, force: true }); }
+});
+
+test("reference-transaction refuses a placeholder commit put under refs/remotes, refs/tags… by hand (audit 10 R2#4)", () => {
+    const d = scratch(), r = withRemote(d);
+    try {
+        const g = s => sh(d, s);
+        g("echo b > b.txt && git add b.txt && git commit -q -m base && echo c >> b.txt");
+        const base = g("git rev-parse HEAD").stdout.trim();
+        sh(d, "git stash -q", CLAUDE_ENV);
+        for (const cmd of ["git update-ref refs/remotes/zz/s 'stash@{0}'", "git tag t4 'stash@{0}'", "git update-ref refs/x/s 'stash@{0}'"]) {
+            const res = g(cmd);
+            assert.notEqual(res.status, 0, cmd);
+            assert.match(res.stderr, /git-guard/, cmd);
+        }
+        assert.equal(g("git for-each-ref refs/remotes/zz refs/tags refs/x").stdout.trim(), "");
+        const c = spawnSync("git", ["-C", d, "commit-tree", "-m", "ct", base + "^{tree}", "-p", base], { encoding: "utf8", env: cleanEnv(CLAUDE_ENV) }).stdout.trim();
+        assert.notEqual(g(`git update-ref refs/remotes/origin/main ${c}`).status, 0, "commit-tree + update-ref refs/remotes");
+        // fetch and push still keep their remote-tracking refs (commits a remote holds: someone's own)
+        assert.equal(g("git push -q origin HEAD:refs/heads/main && git fetch -q origin").status, 0);
+        assert.equal(g("git rev-parse origin/main").stdout.trim(), base);
+        // the person's own commit may go anywhere
+        assert.equal(g("git commit -q --allow-empty -m mine && git update-ref refs/x/mine HEAD && git tag mine").status, 0);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); fs.rmSync(r, { recursive: true, force: true }); }
+});
+
+test("PreToolUse: a push is judged by what its refspecs send (stash@{0}, a sha); stash / update-ref / replace need the person (audit 10 R2#4)", () => {
+    const d = scratch();
+    try {
+        const g = s => sh(d, s);
+        g("echo b > b.txt && git add b.txt && git commit -q -m base && echo c >> b.txt");
+        sh(d, "git stash -q", CLAUDE_ENV);
+        const sha = g("git rev-parse 'stash@{0}'").stdout.trim();
+        const pretool = cmd => spawnSync("node", [path.join(ROOT, "scripts/git-guard.js"), "pretool"], { cwd: d, encoding: "utf8", env: cleanEnv({ CLAUDE_PROJECT_DIR: d }),
+            input: JSON.stringify({ tool_name: "Bash", tool_input: { command: cmd }, cwd: d }) });
+        for (const cmd of ["git push origin 'stash@{0}':refs/heads/side4", `git push origin +${sha}:refs/heads/x`, `git push -f origin ${sha.slice(0, 12)}:side`]) {
+            const res = pretool(cmd);
+            assert.equal(res.status, 2, cmd + "\n" + res.stderr);
+            assert.match(res.stderr, /đứng tên "Claude/, cmd);
+        }
+        assert.equal(pretool("git push origin HEAD:refs/heads/main").status, 0, "the person's own branch");
+        assert.equal(pretool("git push origin :refs/heads/gone").status, 0, "a deletion sends nothing");
+        // making a commit / moving refs under the placeholder identity is refused like a commit
+        const claude = { name: CLAUDE[0], email: CLAUDE[1], allow: false };
+        for (const cmd of ["git stash", "git stash push -m x", "git update-ref refs/remotes/zz/s HEAD", "git replace --edit HEAD", "git -C x stash save"])
+            assert.match(G.verdict(cmd, claude), /không phải người dùng/, cmd);
+        for (const cmd of ["git stash list", "git stash show -p"]) assert.equal(G.verdict(cmd, claude), "", cmd);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("CI identity runs on a push to any branch; a new branch is judged from the default branch (audit 10 R2#4)", () => {
+    const y = fs.readFileSync(path.join(ROOT, ".github/workflows/identity.yml"), "utf8");
+    assert.match(y, /^on:\n  push:\n(?!    branches)/m, "every branch, not only main");
+    assert.match(y, /pull_request:/);
+    assert.match(y, /default_branch/);
+    assert.match(y, /node "\$guard" ci /);
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8"), /^  identity:/m, "one identity job");
+});
+
+// audit 10 R2#5: a connector added in claude.ai / the desktop app names its tools by a UUID
+// (mcp__9e537c9d-…__create_pull_request): neither the hook matcher (mcp__.*github.*) nor pretool saw
+// them, so a PR body, a comment or a commit made on GitHub's side carried Claude's signature unchecked.
+test("PreToolUse: GitHub tools of a connector named by a UUID are checked (audit 10 R2#5)", () => {
+    const uuid = "mcp__9e537c9d-4d9e-4b92-a39a-8dea154a8164__";
+    const GENW = "Generated " + "with [Claude Code](https://claude.com/claude-code)";
+    const mcp = input => spawnSync("node", [path.join(ROOT, "scripts/git-guard.js"), "pretool"], { input: JSON.stringify(input), encoding: "utf8", env: cleanEnv() });
+    for (const [op, inp] of [["create_pull_request", { title: "t", body: "x\n\n" + GENW }], ["add_issue_comment", { body: "ok\n\n" + GENW }],
+        ["create_or_update_file", { path: "a", content: "x", message: "m\n\nCo-Authored-" + "By: Claude <x>" }], ["push_files", { message: "m\n\n" + GENW, files: [] }],
+        ["pull_request_review_write", { body: GENW }], ["update_issue_comment", { body: GENW }], ["issue_write", { body: GENW }]]) {
+        const r = mcp({ tool_name: uuid + op, tool_input: inp });
+        assert.equal(r.status, 2, op + ": " + r.stderr);
+    }
+    assert.equal(mcp({ tool_name: uuid + "create_pull_request", tool_input: { title: "t", body: "x" } }).status, 0);
+    // another connector's tools are not GitHub's: a doc that quotes a trailer is not refused
+    assert.equal(mcp({ tool_name: "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__update", tool_input: { payload: GENW } }).status, 0);
+    const s = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude/settings.json"), "utf8"));
+    for (const name of [uuid + "create_pull_request", uuid + "push_files", "mcp__github__add_issue_comment"])
+        assert.ok(s.hooks.PreToolUse.some(h => new RegExp("^(?:" + h.matcher + ")$").test(name)), "matcher: " + name);
+});
+
+// audit 10 R2#6: D.2 holds for every agent (Codex, Antigravity, Gemini, Copilot, Jules…), but git-guard knew
+// only Claude — a Codex session (no PreToolUse, only the git hooks and CI) committed under its own name or
+// with its trailer / task link unseen.
+test("isPlaceholder / badMessage know every agent, not only Claude (audit 10 R2#6)", () => {
+    const nr = "@users.noreply.github.com";
+    for (const [n, e] of [["Codex", "1+someone" + nr], ["ChatGPT", "x@example.org"], ["Antigravity", "a@example.org"], ["Gemini", "g@example.org"],
+        ["GitHub Copilot", "c@example.org"], ["Someone", "198982749+Copilot" + nr], ["Someone", "1+openai-codex[bot]" + nr],
+        ["chatgpt-codex-connector[bot]", "1+chatgpt-codex-connector[bot]" + nr], ["google-labs-jules[bot]", "1+google-labs-jules[bot]" + nr],
+        ["Someone", "codex@openai.com"], ["gemini-code-assist[bot]", "1+gemini-code-assist[bot]" + nr], ["Claude Code", "x@example.org"]])
+        assert.ok(G.isPlaceholder(n, e), n + " <" + e + ">");
+    // people, and the bots that are not agents
+    for (const [n, e] of [["Hoàng Đức", "202781559+hoangducdt" + nr], ["Jules Martin", "jules@example.org"], ["dependabot[bot]", "49699333+dependabot[bot]" + nr],
+        ["GitHub", "noreply@github.com"], ["github-actions[bot]", "41898282+github-actions[bot]" + nr], ["Gemma Codexa", "g@example.org"],
+        ["Jules", "5+julesmartin" + nr], ["Claudette", "7+claudette" + nr]])
+        assert.ok(!G.isPlaceholder(n, e), n + " <" + e + ">");
+    const co = "Co-authored-" + "by: ";
+    for (const t of [co + "Codex <codex@openai.com>", co + "gemini-code-assist[bot] <1+gemini-code-assist[bot]" + nr + ">", co + "Copilot <198982749+Copilot" + nr + ">",
+        co + "google-labs-jules[bot] <x>", co + "Antigravity <a@example.org>", "Generated " + "with Codex", "Generated " + "by Gemini CLI", "🤖 Generated " + "with [Antigravity](https://x)",
+        "https://chatgpt.com/" + "codex/tasks/task_e_123", "https://jules.google.com/" + "task/123", "Co-developed-" + "by: Claude <x>",
+        co + "Claude Opus 4 <noreply@anthropic.com>", co + "Claude Sonnet", co + "Copilot"])
+        assert.notEqual(G.badMessage("fix\n\n" + t), "", t);
+    // naming a tool in a message is not a signature
+    for (const t of ["feat(codex): cài Codex CLI", "docs: AGENTS.md cho Codex và Antigravity", "fix: Gemini API key", co + "Hoàng Đức <202781559+hoangducdt" + nr + ">",
+        co + "Jules Martin <jules@example.org>", co + "Claudette <7+claudette" + nr + ">"])
+        assert.equal(G.badMessage(t), "", t);
+});
+
+// audit 10 R2#9: the git hooks were switched off for one command where PreToolUse could not read it — a
+// base64 text decoded and run (eval / | sh), a key built from a variable (k=core.hooks; -c "${k}Path=…"),
+// or a script written with Write and then run.
+test("PreToolUse: decoded text run by a shell, a -c key built from a variable, a script that turns the hooks off (audit 10 R2#9)", () => {
+    const b64 = Buffer.from("git -c core.hooksPath=/dev/null commit -qm x").toString("base64");
+    for (const cmd of [`eval "$(echo ${b64} | base64 -d)"`, `echo ${b64} | base64 --decode | sh`, `bash -c "$(printf %s ${b64} | base64 -d)"`,
+        'k=core.hooks; git -c "${k}Path=/dev/null" commit -qm x', 'git -c "$K=/dev/null" push', "echo x | xxd -r -p | bash"])
+        assert.notEqual(G.forbidden(cmd), "", cmd);
+    for (const cmd of ["echo aGk= | base64 -d", "base64 -d in.b64 > out.png", "git -c \"color.ui=$C\" log", "git log --format=%an", 'git commit -qm "fix: chặn base64 -d chạy bằng eval / sh"'])
+        assert.equal(G.forbidden(cmd), "", cmd);
+    const pre = input => spawnSync("node", [path.join(ROOT, "scripts/git-guard.js"), "pretool"], { input: JSON.stringify(input), encoding: "utf8", env: cleanEnv() });
+    const off = "#!/bin/sh\ngit -c core.hooksPath=/dev/null push origin side\n";
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/s.sh", content: off } }).status, 2);
+    assert.equal(pre({ tool_name: "Edit", tool_input: { file_path: "/tmp/s.py", old_string: "a", new_string: 'subprocess.run(["git", "-c", "core.hooksPath=", "commit"])' } }).status, 2);
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/run.sh", content: "git commit --no-verify -m x\n" } }).status, 2);
+    // a test or a doc of the guard itself may name them; ordinary scripts pass
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "tests/x.test.js"), content: off } }).status, 0);
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "docs/x.md"), content: off } }).status, 0);
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/s.sh", content: "#!/bin/sh\ngit status\n" } }).status, 0);
+});
+
+// audit 10 R2#15: reading was refused as if it changed something — `git config core.hooksPath` (no
+// value: a read) and an interpreter one-liner that only reads ~/.claude/settings.json
+test("pretool lets the read-only commands through", () => {
+    for (const c of ["git config core.hooksPath", "git config --local core.hooksPath", "git config --get core.hooksPath",
+        `python3 -c "import json; print(json.load(open('/home/u/.claude/settings.json'))['hooks'])"`,
+        `node -e "console.log(require('fs').readFileSync('.githooks/pre-commit', 'utf8'))"`,
+        `python3 -c "print(open('.git/config').read())"`])
+        assert.equal(G.forbidden(c), "", c);
+    // writing stays refused
+    for (const c of ["git config core.hooksPath /dev/null", `git config core.hooksPath ""`, "git config --unset core.hooksPath",
+        `python3 -c "open('.githooks/pre-commit','w').write('')"`, `python3 -c "import os; os.remove('.git/config')"`,
+        `python3 -c "from pathlib import Path; Path('.claude/settings.json').write_text('{}')"`,
+        `node -e "require('fs').writeFileSync('.githooks/pre-push', '')"`, `node -e "require('fs').unlinkSync('scripts/git-guard.js')"`,
+        `perl -i -pe 's/x/y/' .githooks/pre-commit`, `python3 -c "import subprocess; subprocess.run(['rm', '.git/config'])"`])
+        assert.notEqual(G.forbidden(c), "", c);
 });

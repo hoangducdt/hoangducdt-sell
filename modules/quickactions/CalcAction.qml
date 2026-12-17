@@ -88,6 +88,6 @@ ColumnLayout {
         visible: root.result !== ""
         text: I18n.tr("Copy kết quả")
         icon: "content_copy"
-        onClicked: Quickshell.execDetached(["wl-copy", "--", root.result])
+        onClicked: Clipboard.copyText(root.result)
     }
 }

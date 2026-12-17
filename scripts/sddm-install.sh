@@ -55,7 +55,7 @@ stage)
     [ "$(basename "$dir")" = "$THEME" ] || die "stage dir must end in /$THEME"
     rm -rf -- "$dir"
     mkdir -p -- "$(dirname "$dir")"
-    cp -r -- "$SRC" "$dir"
+    cp -R -- "$SRC" "$dir"
     printf '%s' "$conf" > "$dir/theme.conf.user"
     # the shell's logic the greeter shares (it can't read lib/): the LCD clock's segment geometry
     # (LcdClock.qml) and the date formats / names (Main.qml)

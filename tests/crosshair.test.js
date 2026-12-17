@@ -121,3 +121,17 @@ test("the default code (lib/defaults.js) is the Cross preset in green", () => {
     assert.equal(C.presetOf(C.parse(code)), "cross");
     assert.equal(C.parse(code).color, "#00ff00");
 });
+
+// audit 10 R3#12: the crosshair followed the focused screen — a click on Discord on another monitor
+// moved it off the game. It stays on the screen with a fullscreen window (the game), the focused one first.
+test("outputFor: the screen with the fullscreen game, not merely the focused one", () => {
+    const C = require("../lib/crosshair.js");
+    const names = ["DP-1", "DP-3"], fs = on => n => on.indexOf(n) >= 0;
+    assert.equal(C.outputFor(names, "DP-3", fs(["DP-1"])), "DP-1", "game on DP-1, focus moved to DP-3");
+    assert.equal(C.outputFor(names, "DP-3", fs(["DP-1", "DP-3"])), "DP-3", "fullscreen on both: the focused one");
+    assert.equal(C.outputFor(names, "DP-3", fs([])), "DP-3", "no fullscreen window: the focused screen");
+    assert.equal(C.outputFor(names, "", fs([])), "DP-1");
+    assert.equal(C.outputFor([], "", fs([])), "");
+    const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/gamehud/Crosshair.qml"), "utf8");
+    assert.match(qml, /C\.outputFor\(Quickshell\.screens\.map\(x => x\.name\), Niri\.focusedOutput, n => Niri\.fullscreenOn\(n\)\)/);
+});

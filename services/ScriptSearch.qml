@@ -29,7 +29,8 @@ Singleton {
     }
     // the same term again (the launcher opened again: what the script lists may have changed)
     function rerun(): void { if (entry) debounce.restart(); }
-    function run(e: var, value: string): void { Quickshell.execDetached(S.runArgv(e, value)); }
+    // (no command of its own: the value copied — through Clipboard, never in wl-copy's argv, audit 10 R2#13)
+    function run(e: var, value: string): void { const a = S.runArgv(e, value); if (a[0] === "wl-copy") Clipboard.copyText(value); else Quickshell.execDetached(a); }
 
     property bool pending: false
     function start(): void {

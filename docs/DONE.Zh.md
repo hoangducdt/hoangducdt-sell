@@ -265,6 +265,15 @@
 - [x] `6.139` 栏上的 AI 用量限额芯片：Claude Code · Codex · Antigravity（2026-12-17；三个子任务） → `docs/6.139-ai-usage.Zh.md`
 - [x] `6.140` `fps-layer` 测试时好时坏：根因——头文件探测在 `set -o pipefail` 下运行 `printf | "$cc" -E`；编译器（测试的假 cc）在读取前就结束，`printf` 因 SIGPIPE 退出 → 误报 "missing vulkan-headers"（写端延迟时 20/20 复现）；修复：改用 here-string，保留测试（2026-12-17；代码 + 测试）
 - [x] `6.141` 设置 → 搜索 → 点击结果：上方内容（Wi-Fi 列表）在滚动后变长时，目标行仍保持可见——页面高度变化时最多跟随 4 秒，用户拖动 / 轻扫 / 滚轮 / 拖动滚动条时立即停止（视图自行移动 `contentY` 不算用户滚动）；`lib/settingsjump.js`（2026-12-17；代码 + 测试；嵌套 niri）
+- [x] `6.143.1` RGB / ARGB 灯光 — OpenRGB 后端：shell 运行服务器，客户端使用 `openrgb --nodetect`（约 40 ms），持续读取直到设备数稳定，设备键在重启后保持不变，跟随主题色，锁屏时关灯（2026-12-17；代码和测试；测试机 7 台设备，嵌套 niri） → `docs/6.143.1-rgb-backend.Zh.md`
+- [x] `6.143.2` “RGB 灯光”设置页：单台设备 / 全部、灯效预览方块、颜色、亮度、速度（2026-12-17；嵌套 niri 和真实硬件） → `docs/6.143.2-rgb-page.Zh.md`
+- [x] `6.143.3` RGB 灯光 — 睡眠时关灯，唤醒时恢复设置（`rgb.offOnSleep`）。dot 模块 `56-rgb` 安装 openrgb 并在启动时加载 `i2c-dev`（2026-12-17，代码和测试，实际睡眠尚未验证） → `docs/6.143.3-rgb-dot.Zh.md`
+- [x] `6.143` 调整系统中受支持设备的 RGB / ARGB 颜色和灯效（2026-12-17，测试机上有 7 台设备） → `docs/6.143-rgb-lighting.Zh.md`
+- [x] `6.144.1` 设置中的“游戏”页面（游戏 HUD · 手柄 · 准星三个标签页）取代“游戏 HUD”，“条带”预览不再溢出（2026-12-17，嵌套 niri） → `docs/6.144.1-gaming-tabs.Zh.md`
+- [x] `6.144.2` 手柄测试器按标准 evdev 代码显示按键、摇杆、扳机和方向键，标签按品牌显示（2026-12-17，代码和测试，Xbox 360 手柄） → `docs/6.144.2-gamepad-tester.Zh.md`
+- [x] `6.144.3` 通过 evdev 力反馈测试手柄震动（`scripts/pad-rumble.py`）（2026-12-17，代码和测试，已在实体手柄上运行） → `docs/6.144.3-gamepad-rumble.Zh.md`
+- [x] `6.144` 带标签页的“游戏”页面、手柄设置和手柄测试器（2026-12-17） → `docs/6.144-gaming-tabs.Zh.md`
+- [x] `6.145` 检查系统对游戏和编程的支持。在 dot 的游戏组中添加 `gamemode`（含 lib32），在编程组中添加 CMake、Ninja、Meson、LLDB、Git LFS、Go、Java 和 uv（2026-12-17） → `docs/6.145-gaming-dev-check.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证
@@ -470,6 +479,9 @@
 - [x] `4.35.1` 每台机器上的 C.6：加盐 scrypt 哈希；测试读取正在运行的机器自己的信息（主机名、登录名、IP/MAC、UUID、挂载点、显示器序列号）并在仓库中查找——无需任何人输入 token（2026-12-15）→ `docs/4.35.1-c6-hashes.Zh.md`
 - [x] `4.34.1` 第 8 次审计——剩余 LOW：plocate 按索引搜索（1.6 秒 → 0.04 秒），LoginEnv 不变（5–15 毫秒），重新运行逻辑保持独立并记录原因，CI `identity` 不拦截贡献者（2026-12-15）→ `docs/4.34.1-audit8-low-left.Zh.md`
 - [x] `4.35` 第 9 轮审计修复——shell + 共同工作：HIGH/MEDIUM/LOW（预设：按显示器的键、RTL/隐藏字符；git-guard 绕过；dock 不再运行 app_id；稀疏的 Antigravity 检查；OTP 经 stdin；CI identity 使用基础分支的 git-guard）（2026-12-15，测试先失败；未在真机验证） → `docs/4.35-audit9-fixes.Zh.md`
+- [x] `4.36` 第 10 次审核修复 — shell + git-guard：HIGH 8、MEDIUM 11（LocalSend、AI markdown 过滤、`shortcuts.keys`、预设、按屏幕设置、git-guard）（2026-12-17，测试先失败；本机跑完全部 CI 检查） → `docs/4.36-audit10-fixes.Zh.md`
+- [x] `4.36.1` 第 10 次审核修复 — LOW 21（shell + git-guard） + 边界测试发现的 3 个问题；审计清单补充了漏检项，拆分出 `4.3.3`（2026-12-17） → `docs/4.36.1-audit10-low.Zh.md`
+- [x] `4.3` 发布前审计——第 10 轮（2026-12-17，真实机器，R1→R5 依次进行；虚拟机全新安装）`NEEDS FIXES` → 在 `4.36`、`4.36.1`、dot `4.36` 中修复 → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 9 轮（2026-12-15，检查修复第 8 轮审计的提交）`NEEDS FIXES` → 在 `4.35`、dot `4.35` 中修复；剩余 C.6 `4.35.1` → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 8 轮（2026-12-15，5.75–5.94 + dot 的改动）`NEEDS FIXES` → 在 `4.34`、dot `4.34` 中修复；剩余 LOW `4.34.1` → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 7 轮（2026-12-14）`NEEDS FIXES` → 在 `4.32*`、dot `4.33` 中修复 → `docs/4.3.2-audit-log.Zh.md`

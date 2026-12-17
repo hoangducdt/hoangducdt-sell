@@ -21,15 +21,19 @@ out=$(obex --object-path /org/bluez/obex --method org.bluez.obex.Client1.CreateS
 sess=$(printf '%s' "$out" | sed -n "s/^(objectpath '\([^']*\)'.*/\1/p")
 [ -n "$sess" ] || { echo "@fail $(first "$out")"; exit 1; }
 
-log=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/sell-btsend.XXXXXX") || { echo "@fail mktemp"; exit 1; }
-mpid=""
+log="" mpid=""
 end() {
+    trap - INT TERM HUP
     [ -n "$mpid" ] && kill "$mpid" 2>/dev/null
     obex --object-path /org/bluez/obex --method org.bluez.obex.Client1.RemoveSession "$sess" >/dev/null 2>&1
-    rm -f "$log"
+    [ -n "$log" ] && rm -f "$log"
     echo "$1"
     exit "$2"
 }
+# stopped half-way (the shell quitting, the send cancelled): nothing left behind — the monitor, the temp
+# file, obexd's session (audit 10 R1#9)
+trap 'end "@fail cancelled" 1' INT TERM HUP
+log=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/sell-btsend.XXXXXX") || end "@fail mktemp" 1
 
 out=$(obex --object-path "$sess" --method org.bluez.obex.ObjectPush1.SendFile "$file" 2>&1) || end "@fail $(first "$out")" 1
 tr=$(printf '%s' "$out" | sed -n "s/^(objectpath '\([^']*\)'.*/\1/p")

@@ -11,6 +11,8 @@ Singleton {
     id: root
 
     readonly property var coords: Config.get("weather.coords", null)
+    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
+    readonly property string coordsKey: JSON.stringify(coords)
     property var now: ({})
     property string error: ""
     property var scales: ({})        // scale → widgets holding it
@@ -52,7 +54,7 @@ Singleton {
         xhr.send();
     }
     // a new city: fetch again for every scale shown
-    onCoordsChanged: { for (const s of Object.keys(scales)) refresh(s); }
+    onCoordsKeyChanged: { for (const s of Object.keys(scales)) refresh(s); }
     Timer {
         interval: 60000
         repeat: true

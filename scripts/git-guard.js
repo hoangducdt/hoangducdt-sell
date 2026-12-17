@@ -25,9 +25,25 @@ const { execFileSync } = require("node:child_process");
 const ALLOW_KEY = "gitguard.allowClaudeAuthor";
 const ALLOWS = /^gitguard\.(allowClaudeAuthor|allowEmail)$/i, ALLOWS_SET = /^gitguard\.(allowClaudeAuthor|allowEmail)=/i;
 
+// An agent's identity, not a person's (AGENTS.md D.2: any agent — audit 10 R2#6): its name, its company's
+// address, or its GitHub account / app (<id>+<login>[bot]@users.noreply.github.com). Bots that are not
+// agents (dependabot, github-actions) and people whose name only contains such a word are not.
+const AGENT = "claude|codex|chatgpt|openai|antigravity|gemini|jules|copilot";
+const AGENT_NAME = new RegExp(`^(claude( code)?|(openai )?codex( cli)?|chatgpt|antigravity|gemini( cli| code assist)?|(github )?copilot)$`, "i");
+// (a login that IS the agent's, or an app — [bot] — named after one; "julesmartin" is a person)
+const AGENT_LOGIN = new RegExp(`^([0-9]+\\+)?((${AGENT})|[a-z-]*(${AGENT})[a-z-]*\\[bot\\])@users\\.noreply\\.github\\.com$`, "i");
+const AGENT_BOT = new RegExp(`(${AGENT})[a-z-]*\\[bot\\]$`, "i");
 function isPlaceholder(name, email) {
     const n = String(name || "").trim(), e = String(email || "").trim();
-    return !n || !e || /^claude$/i.test(n) || /@anthropic\.com$/i.test(e);
+    return !n || !e || AGENT_NAME.test(n) || AGENT_BOT.test(n) || /@(anthropic|openai)\.com$/i.test(e) || AGENT_LOGIN.test(e);
+}
+// a trailer's "Name <email>" (or a bare name) that is an agent: its identity, or a name starting with an
+// agent's ("Claude Opus 4"; not "Jules …", a person's first name)
+const AGENT_LEAD = /^(claude|codex|chatgpt|openai|antigravity|gemini|copilot)\b/i;
+function agentTrailer(who) {
+    const m = /^(.*?)\s*<([^>]*)>/.exec(who);
+    const n = (m ? m[1] : who).trim();
+    return AGENT_LEAD.test(n) || (m ? isPlaceholder(n, m[2]) && !!n && !!m[2].trim() : AGENT_NAME.test(n) || AGENT_BOT.test(n));
 }
 // A person's own address goes into public history with every commit: only GitHub's noreply address
 // is taken, unless the person allows theirs (git config gitguard.allowEmail true) — cloud sessions
@@ -152,8 +168,10 @@ function unwrap(seg) {
     }
 }
 
-// Subcommands that make a commit (carry an author) — and push
-const MAKES = /^(commit|merge|revert|cherry-pick|am|rebase|pull|commit-tree|notes)$/;
+// Subcommands that make a commit (carry an author) or point a ref at one — and push. stash makes commits
+// under the identity, update-ref / replace put one anywhere (audit 10 R2#4); `stash list|show` only read.
+const MAKES = /^(commit|merge|revert|cherry-pick|am|rebase|pull|commit-tree|notes|update-ref|replace)$/;
+const STASH_READS = /^(list|show)$/;
 // { kind: "commit"|"push", dir } for each git command of a line; dir: the repo it works on
 // (`cd <dir>` earlier in the line, `env -C <dir>`, GIT_DIR=, then each `-C <dir>`, resolved against
 // cwd; $VAR / ${VAR} from an assignment earlier in the line, else the environment — one left
@@ -179,12 +197,30 @@ function ops(cmd, cwd) {
             i += /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(w[i]) ? 2 : 1;
         }
         const sub = w[i] || "", rest = w.slice(i + 1);
-        if (sub === "push") res.push({ kind: "push", dir });
+        if (sub === "push") res.push({ kind: "push", dir, refs: pushSources(rest) });
+        else if (sub === "stash" && STASH_READS.test(rest[0] || "")) continue;
+        else if (sub === "stash") res.push({ kind: "commit", dir });
         else if (sub === "pull" && rest.includes("--ff-only")) continue;   // fast-forward only: makes no commit
         else if (MAKES.test(sub) || (sub === "tag" && rest.some(a => /^-(a|s|m|F|-annotate|-sign|-message)/.test(a))))
             res.push({ kind: "commit", dir });
     }
     return res;
+}
+// What a push sends, from its arguments: the source of each refspec after the remote ("+src:dst", "src";
+// ":dst" deletes: nothing sent); null = the push's default (branches) — --all / --mirror / no refspec
+const PUSH_VALUED = /^(--repo|--receive-pack|--exec|-o|--push-option|--signed|--recurse-submodules)$/;
+function pushSources(args) {
+    const pos = [];
+    let all = false;
+    for (let i = 0; i < args.length; i++) {
+        const a = args[i];
+        if (a === "--") { pos.push(...args.slice(i + 1)); break; }
+        if (/^(--all|--mirror|--branches|--tags)$/.test(a)) all = true;
+        if (a.startsWith("-")) { if (PUSH_VALUED.test(a)) i++; continue; }
+        pos.push(a);
+    }
+    if (all || pos.length < 2) return null;
+    return pos.slice(1).map(r => r.replace(/^\+/, "").split(":")[0]).filter(Boolean);
 }
 const isCommit = cmd => ops(cmd).some(o => o.kind === "commit");
 const isPush = cmd => ops(cmd).some(o => o.kind === "push");
@@ -192,11 +228,14 @@ const isPush = cmd => ops(cmd).some(o => o.kind === "push");
 // Claude trailers / session links in a commit message or PR text ("" = none)
 function badMessage(text) {
     const c = String(text || "");
-    if (/Co-Authored-By:[^\n"']*(claude|anthropic)/i.test(c)) return "Không thêm dòng Co-Authored-By: Claude.";
+    // (any agent, not only Claude — audit 10 R2#6; a trailer naming a person passes)
+    for (const tr of c.matchAll(/^(Co-Authored|Co-Developed|Assisted|Generated)-By:[ \t]*([^\n]*)/gim))
+        if (agentTrailer(tr[2])) return `Không thêm dòng ${tr[1]}-By của agent (${tr[2].trim()}).`;
     // (with / by, a markdown link or not; a cloud project adds a thread link and "Requested by **name**"
     // — audit 5 R2#4)
-    if (/Generated (with|by) \[?Claude/i.test(c)) return "Không thêm dòng \"Generated with/by Claude\".";
-    if (/claude\.ai\/code\/(session|project)/i.test(c)) return "Không ghi link phiên / project thread của Claude vào commit/PR.";
+    const gen = new RegExp(`Generated (with|by) \\[?(${AGENT})`, "i").exec(c);
+    if (gen) return `Không thêm dòng "Generated with/by ${gen[2]}".`;
+    if (/claude\.ai\/code\/(session|project)|chatgpt\.com\/codex\/tasks|jules\.google\.com\/task/i.test(c)) return "Không ghi link phiên / task của agent (Claude, Codex, Jules…) vào commit/PR.";
     if (/Requested by \*\*/i.test(c)) return "Không ghi dòng \"Requested by **…**\" (tên người dùng) vào commit/PR.";
     return "";
 }
@@ -238,17 +277,27 @@ function strings(v) {
 // The line as a shell reads it, without what is only text — here-document bodies and the message of
 // -m / --message / --body / --title / --notes — and with the quote marks dropped (`core.hooks''Path`
 // is core.hooksPath); cut into its commands (; & | newline, $( and backquotes).
-function looseSegments(cmd) {
+function withoutText(cmd) {
     let s = String(cmd || "");
     s = s.replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\n|\)|$)/g, "<<DOC");
-    s = s.replace(/(^|\s)(-m|--message|-b|--body|-t|--title|--notes)(=|\s+)("(?:[^"\\]|\\.)*"|'[^']*')/g, "$1$2 MSG");
-    return s.replace(/["'\\]/g, "").split(/[;&|\n]+|\$\(|`/).map(x => x.trim()).filter(Boolean);
+    return s.replace(/(^|\s)(-[A-Za-z]*m|--message|-b|--body|-t|--title|--notes)(=|\s+)("(?:[^"\\]|\\.)*"|'[^']*')/g, "$1$2 MSG");
+}
+function looseSegments(cmd) {
+    return withoutText(cmd).replace(/["'\\]/g, "").split(/[;&|\n]+|\$\(|`/).map(x => x.trim()).filter(Boolean);
 }
 // commands that only read or print: a word in them is text, not git's configuration
 const READS = /^(grep|rg|egrep|fgrep|cat|head|tail|less|more|wc|diff|echo|printf|ls|stat)$/;
 // `git config [--global|--local…] --get… / get / --list` only reads
-const CONFIG_READ = /\bconfig\s+(--(global|local|system|worktree)\s+)?(--get(-all|-regexp)?|get|--show-origin|-l|--list)\b/;
+// (`git config <key>` with no value is a read too — audit 10 R2#15)
+const CONFIG_READ = /\bconfig\s+(--(global|local|system|worktree)\s+)?((--get(-all|-regexp)?|get|--show-origin|-l|--list)\b|[\w-]+(\.[\w-]+)+\s*$)/;
+// text decoded (base64, base32, xxd -r, openssl -d) and handed to a shell: git-guard cannot read what
+// runs (audit 10 R2#9)
+const DECODES = /\b(base64|base32|basenc)\b[^|;&\n]*\s(-d|--decode)\b|\bxxd\b[^|;&\n]*\s-r|\bopenssl\s+(base64|enc)\b[^|;&\n]*\s-d\b/;
+const SHELL_RUNS = /\beval\b|\|\s*(sudo\s+)?(ba|z|da|fi|k)?sh\b|\b(ba|z|da)?sh\s+-c\s+["']?\$\(|\b(source|\.)\s+<\(/;
 function looseWhy(cmd) {
+    const code = withoutText(cmd);
+    if (DECODES.test(code) && SHELL_RUNS.test(code))
+        return "Không chạy chuỗi đã giải mã (base64 -d, xxd -r…) bằng eval / sh: git-guard không đọc được lệnh bên trong. Viết thẳng lệnh ra.";
     const segs = looseSegments(cmd);
     const all = segs.join("\n");
     if (/(^|[\s(])GIT_CONFIG(_GLOBAL|_SYSTEM)?=/.test(all))
@@ -288,7 +337,9 @@ function forbidden(cmd) {
     const worktreeCfg = w => w.includes("config") && w.some(a => /^extensions\.worktreeConfig$/i.test(a)) && !w.some(a => /^--get/.test(a));
     if (gits.some(worktreeCfg)) return "Không bật extensions.worktreeConfig: tệp cấu hình riêng của worktree đặt được core.hooksPath ngoài tầm hook.";
     if (gits.some(w => viaInclude(w) || unsetNew(w))) return "Không đổi core.hooksPath (kể cả qua include.path / includeIf / git config unset): hook kiểm tác giả phải chạy.";
-    if (gits.some(hooksOff) || /(^|[\s;&|(])GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)=/.test(c))
+    // (a key built from a variable — k=core.hooks; -c "${k}Path=…" — is not read: audit 10 R2#9)
+    const varKey = w => w.some((a, i) => (w[i - 1] === "-c" && /\$/.test(a.split("=")[0])) || /^-c.*\$.*=/.test(a.split("=")[0] + "="));
+    if (gits.some(hooksOff) || gits.some(varKey) || /(^|[\s;&|(])GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)=/.test(c))
         return "Không đổi core.hooksPath / cấu hình git qua biến môi trường: hook kiểm tác giả của repo phải chạy.";
     // an alias made by Claude runs a git command the guard never sees: `git -c alias.p='!git -c
     // core.hooksPath=/dev/null push' p` pushed past every check (audit 8 R2#M3)
@@ -343,6 +394,9 @@ function forbidden(cmd) {
 const GUARDED = /(^|\/)(\.githooks(\/|$)|git-guard\.js$|\.git\/config(\.worktree)?$|\.gitconfig$|\.config\/git\/config$|\.claude\/settings(\.local)?\.json$)/;
 const GIT_CONFIG_FILE = /(^|\/)(\.gitconfig|\.config\/git\/config|\.git\/config(\.worktree)?)$/;
 const HURTS = /^(rm|rmdir|unlink|mv|chmod|chown|chgrp|chattr|truncate|shred|ln|tee|dd)$/;
+// what in an interpreter's one-liner changes a file or runs a command (open for writing, write_text,
+// writeFileSync, unlink, rename, chmod, a subprocess…); a guarded file it names and only reads is fine
+const INTERP_WRITES = /\bopen\s*\([^)]*,\s*['"`][^'"`]*[wax+]|\.open\s*\(\s*['"`][^'"`]*[wax+]|write|append|unlink|remove|\brm(dir|tree|Sync)?\b|\brename|\breplace\s*\(|chmod|chown|truncate|symlink|\blink|copy|move|shutil|\bsystem\b|popen|subprocess|spawn|\bexec|child_process|\beval\b|File\.(write|delete|open)|>\s*\$|\bmkdir/;
 // the commands of a line, unwrapped: a quoted string's only when a shell runs it (bash -c, eval, ssh…)
 function commands(cmd) {
     const segs = segments(cmd);
@@ -380,9 +434,15 @@ function hooksTouched(cmd) {
             const sync = srcs.length && srcs.every(a => hit(a));
             for (const x of [dest, eqT ? eqT[1] : ""]) if (x && !sync && (hit(x) || hit(x.replace(/\/+$/, "") + "/x"))) return x;
         }
-        // an interpreter's one-liner naming one (python -c "open('.githooks/…','w')", node -e …)
+        // an interpreter's one-liner naming one (python -c "open('.githooks/…','w')", node -e …) that
+        // writes, removes, re-modes or runs something — one that only reads it is fine (audit 10 R2#15)
         if (/^(python[0-9.]*|node|perl|ruby|php)$/.test(name)) {
-            for (const [i, a] of w.entries()) { if (i === 0 || !/^(-[a-zA-Z]*[ceEp]|--eval|--print)$/.test(w[i - 1])) continue; const m = /(?:^|[^\w.-])((?:[\w./-]*\/)?(?:\.githooks(?:\/[\w.-]*)?|\.git\/config|git-guard\.js|\.claude\/settings(?:\.local)?\.json))/.exec(a); if (m) return m[1]; }
+            const code = w.filter((a, i) => i > 0 && /^(-[a-zA-Z]*[ceEp]|--eval|--print)$/.test(w[i - 1])).join("\n");
+            const inPlace = w.some((a, i) => i > 0 && /^-[a-zA-Z]*i/.test(a) && !/^--/.test(a));
+            if (code || inPlace) {
+                const named = w.slice(1).map(a => /(?:^|[^\w.-])((?:[\w./-]*\/)?(?:\.githooks(?:\/[\w.-]*)?|\.git\/config|git-guard\.js|\.claude\/settings(?:\.local)?\.json))/.exec(a)).find(Boolean);
+                if (named && (inPlace || INTERP_WRITES.test(code))) return named[1];
+            }
         }
     }
     return "";
@@ -400,7 +460,7 @@ function verdict(cmd, id, cwd) {
     const f = forbidden(cmd);
     if (f) return f;
     for (const op of ops(cmd, cwd || ".")) {
-        const me = typeof id === "function" ? id(op.dir, op.kind) : id;
+        const me = typeof id === "function" ? id(op.dir, op.kind, op) : id;
         if (me.allow || me.unknown) continue;   // (not a repo here, e.g. `cd $x`: git's own hooks judge it)
         const where = typeof id === "function" ? (me.global ? ` (${op.dir} chưa là repo — danh tính git toàn cục; tách lệnh: clone/init trước, chạy \`node <repo>/scripts/git-guard.js session\` trong repo mới rồi mới commit/push)` : ` (repo ${op.dir})`) : "";
         if (op.kind === "commit" && isPlaceholder(me.name, me.email))
@@ -427,8 +487,8 @@ function fromGithub(u) {
 }
 
 // ── running as a hook ──
-function git(cwd, args) {
-    try { return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 }).trim(); }
+function git(cwd, args, timeout) {
+    try { return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: timeout || 5000 }).trim(); }
     catch (e) { return null; }
 }
 // the identity a commit made here gets: what git itself resolves (config, -c, env, includes…)
@@ -450,9 +510,10 @@ function identity(cwd) {
     const pick = isPlaceholder(a.name, a.email) || (!isPlaceholder(c.name, c.email) && (isPersonalEmail(a.email) || !isPersonalEmail(c.email))) ? a : c;
     return Object.assign(pick, { allow, allowEmail });
 }
-// commits on local branches that no remote has yet
-function unpushed(cwd) {
-    const out = git(cwd, ["log", "--branches", "--not", "--remotes", "--format=%an%x00%ae"]) || "";
+// commits a push would send that no remote has yet: its refspecs' sources (stash@{0}, a sha…), else the
+// local branches (audit 10 R2#4). (refs/remotes can be forged — pre-push asks the remote itself.)
+function unpushed(cwd, refs) {
+    const out = git(cwd, ["log", "--ignore-missing", ...(refs && refs.length ? refs : ["--branches"]), "--not", "--remotes", "--format=%an%x00%ae"]) || "";
     return out.split("\n").filter(Boolean).map(l => { const [name, email] = l.split("\0"); return { name, email }; });
 }
 
@@ -518,11 +579,19 @@ function session(cwd) {
     else console.log(`[git-guard] Danh tính git hiện là "${id.name || "(trống)"} <${id.email}>", không phải người dùng — commit/push sẽ bị chặn. ${HOW}`);
 }
 
+// A GitHub MCP tool that writes text to GitHub: by its server's name, else by the operation (the GitHub
+// MCP server's writing tools — another connector's "update" or "write_file" is not GitHub's)
+const GH_OPS = /^(create|update|merge)_pull_request|^(create|update)_issue$|^(sub_)?issue_write$|^(add|update)_issue_comment$|^add_comment_to_pending_review$|^add_reply_to_pull_request_comment$|pull_request_review|^create_or_update_file$|^push_files$|^(create|update)_gist$|^create_release$|^(create|add)_discussion(_comment)?$|^create_branch$|^create_repository$/;
+function isGithubTool(name) {
+    const m = /^mcp__(.*)__([^_].*?)$/.exec(String(name || ""));
+    return !!m && (/github/i.test(m[1]) || GH_OPS.test(m[2]));
+}
 function pretool(input) {
     let j = {};
     try { j = JSON.parse(input || "{}"); } catch (e) { return 0; }
-    // the GitHub MCP tools write PR / issue / comment text straight to GitHub (audit 5 R2#4)
-    if (/^mcp__.*github/i.test(j.tool_name || "")) {
+    // the GitHub MCP tools write PR / issue / comment text straight to GitHub (audit 5 R2#4), whatever
+    // the server is called: a claude.ai / desktop connector is named by a UUID (audit 10 R2#5)
+    if (isGithubTool(j.tool_name)) {
         const bad = badMessage(strings(j.tool_input).join("\n"));
         if (bad) { process.stderr.write("[git-guard] " + bad + "\n"); return 2; }
         return 0;
@@ -530,6 +599,16 @@ function pretool(input) {
     // a file tool onto git's configuration puts an alias / core.hooksPath in place unseen (audit 9 R2-M1)
     if (/^(Write|Edit|MultiEdit)$/.test(j.tool_name || "")) {
         const f = String((j.tool_input && (j.tool_input.file_path || j.tool_input.path)) || "");
+        // a script written here and then run turns the hooks off out of PreToolUse's sight (audit 10 R2#9):
+        // a line that commits / pushes with core.hooksPath set, or --no-verify. (The guard's own tests and
+        // docs name them.)
+        const text = strings([j.tool_input && j.tool_input.content, j.tool_input && j.tool_input.new_string,
+            ((j.tool_input && j.tool_input.edits) || []).map(e => e && e.new_string)]).join("\n");
+        if (!/(^|\/)tests\/[^/]+\.test\.js$|\.md$/.test(f) && text.split("\n").some(l =>
+            (/core\.hooksPath/i.test(l) && /\b(commit|push|merge|rebase|am|cherry-pick|revert)\b/.test(l)) || /(^|[\s"'])--no-verify\b/.test(l))) {
+            process.stderr.write("[git-guard] Không ghi tệp chạy git commit/push với core.hooksPath đổi hoặc --no-verify (" + f + "): hook kiểm tác giả phải chạy.\n");
+            return 2;
+        }
         if (!GIT_CONFIG_FILE.test(f)) return 0;
         process.stderr.write("[git-guard] Không sửa tệp cấu hình git (" + f + ") bằng công cụ ghi tệp: alias hay core.hooksPath đặt ở đó nằm ngoài tầm git-guard. Nhờ người dùng tự sửa.\n");
         return 2;
@@ -545,7 +624,7 @@ function pretool(input) {
         if (w) { process.stderr.write(w + " Đặt lại: git config --local core.hooksPath .githooks (và gỡ chỗ đặt khác).\n"); return 2; }
     }
     // each git command is judged by the repo it writes to (git -C …, cd … &&), not the cwd
-    const why = verdict(cmd, (dir, kind) => Object.assign(identity(dir), kind === "push" ? { authors: unpushed(dir) } : {}), cwd);
+    const why = verdict(cmd, (dir, kind, op) => Object.assign(identity(dir), kind === "push" ? { authors: unpushed(dir, op && op.refs) } : {}), cwd);
     if (!why) return 0;
     process.stderr.write("[git-guard] " + why + "\n");
     return 2;   // exit 2: Claude Code refuses the tool call and shows Claude the reason
@@ -613,6 +692,10 @@ function githook(name, args, stdin, cwd) {
         return badMessage(text.split("\n").filter(l => !l.startsWith("#")).join("\n"));
     }
     if (name === "pre-push") {
+        // what the remote really holds — not the local refs/remotes, which update-ref forges (audit 10 R2#4);
+        // unreachable: nothing counts as published (the push fails anyway)
+        const held = (git(cwd, ["ls-remote", args[1] || args[0] || "origin"], 30000) || "").split("\n")
+            .map(l => l.split(/\s+/)[0]).filter(h => /^[0-9a-f]{40,64}$/.test(h));
         for (const line of String(stdin || "").split("\n")) {
             const [, local, , remote] = line.trim().split(/\s+/);
             if (!local || ZERO.test(local)) continue;
@@ -621,7 +704,7 @@ function githook(name, args, stdin, cwd) {
             if (tagWhy) return tagWhy;
             // (what no remote holds yet: a commit already on another remote branch — GitHub's signed merge on
             // main, under a branch restarted from it — is not being published by this push)
-            const range = remote && !ZERO.test(remote) ? [local, "^" + remote, "--not", "--remotes"] : [local, "--not", "--remotes"];
+            const range = ["--ignore-missing", local, ...(remote && !ZERO.test(remote) ? ["^" + remote] : []), "--not", ...new Set(held)];
             const why = judgeLog(cwd, range, allow, allowEmail, "Sửa rồi mới push.");
             if (why) return why;
         }
@@ -629,17 +712,39 @@ function githook(name, args, stdin, cwd) {
     // every ref update, before it is written ("prepared"; exit 1 aborts it): the commits a branch or
     // HEAD moves to that no ref reaches yet — what revert / cherry-pick / am / rebase / commit-tree +
     // update-ref just made (audit 5 R2#7)
+    // Every ref, not only branches: a commit under refs/remotes, refs/tags or any other ref counted as
+    // "already there" and a branch / push from it passed (audit 10 R2#4). Only refs/stash (judged when its
+    // commit moves elsewhere — audit 7 R2#M1) and, for fetch / push / remote, what they bring from or
+    // confirm on a remote (remote-tracking refs, tags: someone's commits) are left out.
     if (name === "reference-transaction" && args[0] === "prepared") {
-        const news = new Set();
+        const news = new Set(), remote = FETCHES.test(parentGit());
         for (const line of String(stdin || "").split("\n")) {
             const [, nw, ref] = line.trim().split(/\s+/);
-            if (nw && /^[0-9a-f]{40,64}$/.test(nw) && !ZERO.test(nw) && /^(HEAD$|refs\/heads\/)/.test(ref || "")) news.add(nw);
+            if (!nw || !/^[0-9a-f]{40,64}$/.test(nw) || ZERO.test(nw) || !ref || ref === "refs/stash") continue;
+            if (remote && !/^(HEAD$|refs\/heads\/)/.test(ref)) continue;
+            news.add(nw);
         }
         if (!news.size) return "";
         const me = parseIdent(git(cwd, ["var", "GIT_COMMITTER_IDENT"])).email.toLowerCase();
         // (not --all: refs/stash would count a Claude commit made by `git stash` as already there, and
         // `git branch x stash@{0}` would then pass — audit 7 R2#M1)
         return judgeLog(cwd, [...news, "--not", "--branches", "--remotes", "--tags"], allow, allowEmail, "Không đưa commit đó lên nhánh.", e => String(e).toLowerCase() === me);
+    }
+    return "";
+}
+
+// the git subcommand that runs this hook (GG_GIT_PID from .githooks/reference-transaction, else the
+// parent), "" = unknown
+const FETCHES = /^(fetch|pull|push|remote|clone|fetch-pack|send-pack|receive-pack)$/;
+function parentGit() {
+    let argv = [];
+    const pid = /^[0-9]+$/.test(process.env.GG_GIT_PID || "") ? process.env.GG_GIT_PID : process.ppid;
+    try { argv = require("node:fs").readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").filter(Boolean); } catch (e) { return ""; }
+    if (!/(^|\/)git$/.test(argv[0] || "")) return /(^|\/)git-([a-z-]+)$/.exec(argv[0] || "")?.[2] || "";
+    for (let i = 1; i < argv.length; i++) {
+        if (/^(-C|-c|--git-dir|--work-tree|--namespace|--exec-path|--config-env)$/.test(argv[i])) { i++; continue; }
+        if (argv[i].startsWith("-")) continue;
+        return argv[i];
     }
     return "";
 }
@@ -709,4 +814,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { judgeCommits, ciCommits, skipsHooks, identity, session, hooksTouched, isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };
+module.exports = { isGithubTool, judgeCommits, ciCommits, skipsHooks, identity, session, hooksTouched, isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };

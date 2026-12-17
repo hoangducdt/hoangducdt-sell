@@ -190,3 +190,24 @@ test("tracked files and commit messages carry none of this machine's identity (C
     // (the hit's kind and file only: the value is what must stay private)
     assert.deepEqual(L.scan(root, toks).map(h => h.file + " " + h.kind), []);
 });
+
+// audit 10 R2#10: C.6 read only the EDID's text serial (descriptor 0xff); monitors that have none carry
+// it in bytes 12–15, and niri prints that as 0x%08X — the very key the shell writes into config.json
+// ("make model serial"). Saved Wi-Fi names and the weather place / coordinates were not read either.
+test("c6-local: the EDID's numeric serial as niri prints it, niri's own names, saved SSIDs, the weather coordinates (audit 10 R2#10)", () => {
+    const e = Buffer.alloc(128);
+    e.writeUInt32LE(0x00C0FFEE, 12);
+    assert.deepEqual(L.edidSerials(e), ["0x00C0FFEE"]);
+    for (const n of [1, 0x01010101, 0x55555555]) { e.writeUInt32LE(n, 12); assert.deepEqual(L.edidSerials(e), [], "generic " + n); }
+    const t = Buffer.alloc(128);
+    t.set([0, 0, 0, 0xff, 0], 54); t.write("ZX42Q7\n  ", 59, "latin1");
+    assert.deepEqual(L.edidSerials(t), ["ZX42Q7"]);
+    assert.deepEqual(L.edidSerials(Buffer.alloc(128)), [], "no serial: nothing");
+    assert.deepEqual(L.niriTokens({ "DP-1": { make: "Acme Displays", model: "AX27", serial: "0x00C0FFEE" }, "HDMI-A-1": { make: "X", model: "Y", serial: "Unknown" },
+        "DP-2": { make: "X", model: "Y", serial: "0x01010101" } }),
+        [["monitor-serial", "0x00C0FFEE"], ["monitor", "Acme Displays AX27 0x00C0FFEE"]]);
+    assert.deepEqual(L.ssidTokens("Home Wifi 5G:802-11-wireless\nWired connection 1:802-3-ethernet\nlo:loopback\n"), [["ssid", "Home Wifi 5G"]]);
+    assert.deepEqual(L.configTokens({ weather: { city: "Đà Lạt", coords: { lat: 11.94, lon: 108.44 }, cities: ["Huế"] } }),
+        [["coords", "11.94,108.44"], ["coords", "11.94, 108.44"]]);
+    assert.deepEqual(L.configTokens({}), []);
+});

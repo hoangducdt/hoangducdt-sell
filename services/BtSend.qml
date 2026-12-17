@@ -23,7 +23,7 @@ Singleton {
         proc.name = name;
         proc.file = file.split("/").pop();
         sending = mac;
-        proc.command = a;
+        proc.command = Proc.guarded(a);     // (ends with the shell: the script then cleans up — audit 10 R1#9)
         proc.running = true;
         Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đang gửi qua Bluetooth"), I18n.tr("%1 → %2 — chấp nhận trên thiết bị").arg(proc.file).arg(name), { icon: "bluetooth" }));
     }

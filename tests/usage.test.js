@@ -42,11 +42,7 @@ test("usage: top apps over the last N days, with a share of the total", () => {
 test("usage: hours / minutes for display; write argv keeps the file 0600 and the path an argument", () => {
     assert.deepEqual(U.hm(3725), { h: 1, m: 2 });
     assert.deepEqual(U.hm(59), { h: 0, m: 0 });
-    const a = U.writeArgv("/s/usage.json");
-    assert.equal(a[0], "sh");
-    assert.match(a[2], /umask 077/);
-    assert.match(a[2], /t="\$1\.tmp\.\$\$"; cat > "\$t" && mv -f "\$t" "\$1"/);
-    assert.deepEqual(a.slice(3), ["sh", "/s/usage.json"]);
+    assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Usage.qml"), "utf8"), /command: Proc\.atomicWriteArgv\(root\.file\)/);
     assert.deepEqual(require("../lib/defaults.js").DEFAULTS.usage, { enabled: false, keepDays: 30, limits: {} });
 });
 

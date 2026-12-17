@@ -21,9 +21,9 @@
         ]
       },
       {
-        "matcher": "mcp__.*github.*",
+        "matcher": "mcp__.*",
         "hooks": [
-          { "type": "command", "command": "command -v node >/dev/null 2>&1 || { echo '[git-guard] node not found: GitHub text is not checked' >&2; exit 2; }; node \"$CLAUDE_PROJECT_DIR/scripts/git-guard.js\" pretool", "timeout": 20 }
+          { "type": "command", "command": "command -v node >/dev/null 2>&1 || { grep -qiE '\"tool_name\" *: *\"mcp__[^\"]*(github|pull_request|issue|review|push_files|create_or_update_file|gist|release|discussion)' || exit 0; echo '[git-guard] node not found: GitHub text is not checked' >&2; exit 2; }; node \"$CLAUDE_PROJECT_DIR/scripts/git-guard.js\" pretool", "timeout": 20 }
         ]
       }
     ]

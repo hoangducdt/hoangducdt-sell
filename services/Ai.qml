@@ -226,7 +226,7 @@ Singleton {
         }
         case "copy": {
             const a = (current?.messages ?? []).filter(m => m.role === "assistant" && !m.error).slice(-1)[0];
-            if (a) Quickshell.execDetached(["wl-copy", "--", a.text]);
+            if (a) Clipboard.copyText(a.text);
             break;
         }
         case "export": exportChat(); break;
@@ -240,7 +240,7 @@ Singleton {
         const dir = Paths.home + "/Documents";
         // the chat through stdin (a long one would pass the argv limit)
         exporter.content = md;
-        exporter.command = ["sh", "-c", 'mkdir -p "$1" && cat > "$1/$2" && notify-send -a "$4" -- "$3" "$1/$2"', "sh", dir, "sell-chat-" + current.id + ".md", I18n.tr("Đã lưu"), Proc.APP];
+        exporter.command = A.exportArgv(dir, "sell-chat-" + current.id + ".md", I18n.tr("Đã lưu"), I18n.tr("Không lưu được cuộc trò chuyện"), Proc.APP);
         exporter.stdinEnabled = true;
         exporter.running = true;
     }

@@ -51,7 +51,7 @@ test("the pins file is written readable by the user only (0600), atomically", ()
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clip-"));
     try {
         const f = path.join(d, "sub", "clip-pins.json");
-        const argv = C.writeCmd(f);
+        const argv = require("../lib/proc.js").atomicWriteArgv(f);
         const r = spawnSync(argv[0], argv.slice(1), { input: "[1]\n" });
         assert.equal(r.status, 0, String(r.stderr));
         assert.equal(fs.readFileSync(f, "utf8"), "[1]\n");
@@ -93,4 +93,27 @@ test("recording: the watchers run only with cliphist + wl-paste and not paused",
     assert.equal(C2.recording(true, false), true);
     assert.equal(C2.recording(true, true), false);
     assert.equal(C2.recording(false, false), false);
+});
+
+// audit 10 R2#13: a copied text (a journal line, a pin, a password-like snippet) sat in wl-copy's argv —
+// readable by every user in /proc/<pid>/cmdline for as long as wl-copy serves it. In the environment
+// (its owner only) and on stdin instead, like copySecretCmd.
+test("copyText does not put the text in argv", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clipcp-"));
+    try {
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, "wl-copy"), `#!/bin/sh\nprintf '%s\\n' "$*" > "${d}/argv"; cat > "${d}/in"\n`, { mode: 0o755 });
+        const o = C.copyTextCmd("s3cret -- line\nzwei");
+        assert.ok(!o.command.some(a => a.includes("s3cret")), "the text in argv: " + JSON.stringify(o.command));
+        const r = spawnSync(o.command[0], o.command.slice(1), { env: { ...process.env, ...o.environment, PATH: bin + ":" + process.env.PATH } });
+        assert.equal(r.status, 0, String(r.stderr));
+        assert.equal(fs.readFileSync(path.join(d, "in"), "utf8"), "s3cret -- line\nzwei");
+        assert.doesNotMatch(fs.readFileSync(path.join(d, "argv"), "utf8"), /s3cret/);
+        const src = fs.readFileSync(path.join(__dirname, "..", "services", "Clipboard.qml"), "utf8");
+        assert.match(src, /function copyText\(text: string\): void \{ Quickshell\.execDetached\(C\.copyTextCmd\(text\)\); \}/);
+        // and no other place copies with the text in wl-copy's argv
+        const left = require("node:child_process").execSync("git ls-files '*.qml'", { cwd: path.join(__dirname, ".."), encoding: "utf8" }).trim().split("\n")
+            .filter(f => /\[\s*"wl-copy"\s*,\s*"--"/.test(fs.readFileSync(path.join(__dirname, "..", f), "utf8")));
+        assert.deepEqual(left, []);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

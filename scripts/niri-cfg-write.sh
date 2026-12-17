@@ -33,7 +33,7 @@ if [ -n "$expect" ]; then
 fi
 # (links followed; a broken one somewhere in the dir is skipped — cp goes on with the rest — and
 # the validate below is what decides: an include that is really missing fails it)
-cp -rL "$cfgdir" "$work/cfg" 2>/dev/null || true
+cp -RL "$cfgdir" "$work/cfg" 2>/dev/null || true
 [ -f "$work/cfg/config.kdl" ] || [ "${abs#"$cfgdir"/}" = config.kdl ] || { echo "không đọc được $cfgdir/config.kdl" >&2; exit 1; }
 cp "$work/new" "$work/cfg/${abs#"$cfgdir"/}"
 if ! out=$(niri validate -c "$work/cfg/config.kdl" 2>&1); then

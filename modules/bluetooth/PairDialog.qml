@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.theme
 import qs.services
 import qs.components
+import "../../lib/reveal.js" as Rv
 
 // Answers BtAgent prompts: confirm passkey, PIN / passkey entry, authorize pairing or a service.
 DrawerWindow {
@@ -71,7 +72,7 @@ DrawerWindow {
                 ColumnLayout {
                     spacing: 0
                     StyledText { text: I18n.tr("Ghép đôi Bluetooth"); size: "large"; font.weight: Font.DemiBold }
-                    StyledText { text: win.open ? BtAgent.deviceName() : ""; color: Theme.colors.m3onSurfaceVariant }
+                    StyledText { text: win.open ? Rv.reveal(BtAgent.deviceName()).text : ""; color: Theme.colors.m3onSurfaceVariant }
                 }
             }
             StyledText {

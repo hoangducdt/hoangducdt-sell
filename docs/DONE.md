@@ -265,6 +265,15 @@
 - [x] `6.139` Chip hạn mức AI trên bar: Claude Code · Codex · Antigravity (2026-12-17; ba mục con) → `docs/6.139-ai-usage.md`
 - [x] `6.140` Test `fps-layer` chập chờn: nguyên nhân gốc — dò header bằng `printf | "$cc" -E` dưới `set -o pipefail`; trình biên dịch (cc giả của test) xong trước khi đọc → `printf` chết vì SIGPIPE → báo nhầm "missing vulkan-headers" (tái hiện 20/20 khi trễ bên ghi); sửa: here-string, test giữ (2026-12-17; mã + test)
 - [x] `6.141` Cài đặt → tìm kiếm → bấm kết quả: mục được giữ trong khung khi phần trên (danh sách Wi-Fi) dài ra sau lúc cuộn — đi theo mục tối đa 4 giây khi trang đổi chiều cao, thôi ngay khi người dùng kéo / vuốt / lăn chuột / kéo thanh cuộn (không coi việc khung tự dời `contentY` là người dùng cuộn); `lib/settingsjump.js` (2026-12-17; mã + test; niri lồng)
+- [x] `6.143.1` Đèn RGB / ARGB — backend OpenRGB: shell chạy server, client `openrgb --nodetect` (~40 ms), đọc tới khi số thiết bị ổn định, khoá thiết bị ổn định qua lần khởi động, theo màu theme, tắt khi khoá màn (2026-12-17; mã + test; máy đo 7 thiết bị, niri lồng) → `docs/6.143.1-rgb-backend.md`
+- [x] `6.143.2` Trang Settings "Đèn RGB": thiết bị / Tất cả, ô hiệu ứng chạy thử, màu, độ sáng, tốc độ (2026-12-17; niri lồng + phần cứng thật) → `docs/6.143.2-rgb-page.md`
+- [x] `6.143.3` Đèn RGB — tắt khi máy ngủ, đặt lại khi thức (`rgb.offOnSleep`); dot mô-đun `56-rgb` (openrgb + `i2c-dev` lúc khởi động) (2026-12-17; mã + test; ngủ thật chưa kiểm chứng) → `docs/6.143.3-rgb-dot.md`
+- [x] `6.143` Chỉnh màu / hiệu ứng RGB / ARGB cho các thiết bị hỗ trợ trên hệ thống (2026-12-17; 7 thiết bị trên máy đo) → `docs/6.143-rgb-lighting.md`
+- [x] `6.144.1` Trang Settings "Gaming" dạng tab (Game HUD · Tay cầm · Tâm ngắm) thay "Game HUD"; ô mẫu "Dải" không còn tràn (2026-12-17; niri lồng) → `docs/6.144.1-gaming-tabs.md`
+- [x] `6.144.2` Trình kiểm tra tay cầm: nút, cần, cò, D-pad theo mã evdev chuẩn, nhãn theo hãng (2026-12-17; mã + test; tay cầm Xbox 360) → `docs/6.144.2-gamepad-tester.md`
+- [x] `6.144.3` Rung thử tay cầm qua evdev force feedback (`scripts/pad-rumble.py`) (2026-12-17; mã + test; chạy trên tay cầm thật) → `docs/6.144.3-gamepad-rumble.md`
+- [x] `6.144` Trang "Gaming" dạng tab + cài đặt và trình kiểm tra tay cầm (2026-12-17) → `docs/6.144-gaming-tabs.md`
+- [x] `6.145` Kiểm hệ thống cho chơi game và lập trình: thêm `gamemode` (+ lib32) vào nhóm Game; CMake, Ninja, Meson, LLDB, Git LFS, Go, Java, uv vào nhóm Lập trình của dot (2026-12-17) → `docs/6.145-gaming-dev-check.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
@@ -470,6 +479,9 @@
 - [x] `4.35.1` C.6 trên mọi máy: băm scrypt có muối; test tự đọc thông tin của máy đang chạy (tên máy, đăng nhập, IP/MAC, UUID, mount, serial màn) và tìm trong repo — không cần ai nhập token (2026-12-15) → `docs/4.35.1-c6-hashes.md`
 - [x] `4.34.1` Audit lần 8 — LOW còn lại: plocate tra theo chỉ mục (1,6 s → 0,04 s), LoginEnv giữ nguyên (5–15 ms), logic chạy lại giữ riêng có lý do, CI `identity` không chặn người đóng góp (2026-12-15) → `docs/4.34.1-audit8-low-left.md`
 - [x] `4.35` Sửa lỗi audit lần 9 — shell + việc chung: HIGH/MEDIUM/LOW (preset: khoá theo màn, ký tự RTL/ẩn; git-guard đường vòng; dock không chạy app_id; kiểm Antigravity thưa; OTP qua stdin; CI identity dùng git-guard nhánh gốc) (2026-12-15, test fail trước; chưa kiểm chứng trên máy thật) → `docs/4.35-audit9-fixes.md`
+- [x] `4.36` Sửa lỗi audit lần 10 — shell + git-guard: HIGH 8, MEDIUM 11 (LocalSend, lọc markdown AI, `shortcuts.keys`, preset, setting theo màn, git-guard) (2026-12-17, test fail trước; CI đủ trên máy) → `docs/4.36-audit10-fixes.md`
+- [x] `4.36.1` Sửa lỗi audit lần 10 — LOW 21 (shell + git-guard) + 3 lỗi test ca biên tìm ra; bảng kiểm audit thêm dòng cho lỗi đã lọt, tách `4.3.3` (2026-12-17) → `docs/4.36.1-audit10-low.md`
+- [x] `4.3` Audit trước release — lần 10 (2026-12-17, máy thật, lần lượt R1→R5; cài sạch máy ảo) `NEEDS FIXES` → sửa ở `4.36`, `4.36.1`, dot `4.36` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 9 (2026-12-15, kiểm các commit sửa audit 8) `NEEDS FIXES` → sửa ở `4.35`, dot `4.35`; C.6 còn lại `4.35.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 8 (2026-12-15, thay đổi 5.75–5.94 + dot) `NEEDS FIXES` → sửa ở `4.34`, dot `4.34`; LOW còn lại `4.34.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 7 (2026-12-14) `NEEDS FIXES` → sửa ở `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.md`
