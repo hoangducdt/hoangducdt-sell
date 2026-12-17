@@ -13,6 +13,11 @@ from another project is included, except:
   (Apache-2.0), taken from the npm packages `@material-symbols/metadata` and `@iconify-json/material-symbols`
   by `scripts/gen-material-icons.js`. Names only, for the icon picker; the font itself is not included.
 
+Protocols it speaks, written from their public specifications (no code taken):
+
+- `scripts/localsend.py` speaks the [LocalSend protocol](https://github.com/localsend/protocol) v2 (its public
+  specification; no code taken), so files go to and from devices running LocalSend.
+
 Ideas that inspired parts of it:
 
 - Visual style: [caelestia-shell](https://github.com/caelestia-dots/shell). Shape, type scale and motion
@@ -21,5 +26,3 @@ Ideas that inspired parts of it:
   [serpantinum](https://github.com/ilyamiro/serpantinum).
 - The wheel-momentum idea in `components/SmoothWheel.qml` (wheel deltas fed to `Flickable.flick()`, the
   event released at an edge so an outer panel scrolls): [ArchEclipse](https://github.com/AymanLyesri/ArchEclipse).
-- `scripts/localsend.py` speaks the [LocalSend protocol](https://github.com/localsend/protocol) v2 (its public
-  specification; no code taken), so files go to and from devices running LocalSend.

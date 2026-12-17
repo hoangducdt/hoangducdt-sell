@@ -52,8 +52,7 @@ function receiver(status) {
             if (u.pathname === "/api/localsend/v2/prepare-upload") {
                 seen.prepare = JSON.parse(body.toString());
                 if (status !== 200) { res.writeHead(status); return res.end(); }
-                const files = {};
-                for (const id of Object.keys(seen.prepare.files)) files[id] = "tok-" + id;
+                const files = Object.fromEntries(Object.keys(seen.prepare.files).map(id => [id, "tok-" + id]));
                 res.writeHead(200, { "Content-Type": "application/json" });
                 return res.end(JSON.stringify({ sessionId: "S1", files }));
             }
