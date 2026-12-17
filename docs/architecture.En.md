@@ -27,7 +27,7 @@ mindmap
       lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
       settings/pages
-      ai · syspanel · colorpick · ocrtranslate · cheatsheet
+      ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – screenshot annotation
     services/
       Niri · Audio · Network · VpnExtra – DNS, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Osk – on-screen keyboard via wtype · Hooks – user commands on events · Media · PwLists – PipeWire lists copied by handler — 4.17
       Equalizer – EQ + mono audio · Cava · Weather · AutoLocation – location from IP: weather, time zone · OcrTranslate – screen translation: OCR + AI, laid over the original · Feeds – RSS for widgets · AirQuality – air quality · MapTiles – cached OSM map tiles · SysInfo · Gamepads – gamepads + battery · FailedUnits – failed systemd units · WindowCwd – focused window folder · SysLocale – region & formats for every app: environment.d · LocalSend – LAN file sending · Island – bar island activity · ClipCrypt – clipboard history encrypted on disk · Recorder – recording, pause, discard + continuous capture

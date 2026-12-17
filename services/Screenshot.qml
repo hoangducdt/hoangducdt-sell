@@ -32,6 +32,10 @@ Singleton {
             root.pending = "";
         }
     }
+    // 6.134: the picture open in the built-in annotation window (modules/annotate/Annotate.qml), "" = closed
+    property string annotateFile: ""
+    function annotate(path: string): void { annotateFile = String(path || "").replace(/^file:\/\//, ""); }
+
     // Open the newest screenshot (niri's screenshot dir) in satty / swappy, else the default viewer.
     function editLatest(): void {
         // niri saves to ~/Pictures/Screenshots unless its screenshot-path is null — then the last

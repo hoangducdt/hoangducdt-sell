@@ -27,7 +27,7 @@ mindmap
       lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages
-      ai · syspanel · colorpick · ocrtranslate · cheatsheet
+      ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – chú thích ảnh chụp
     services/
       Niri · Audio · Network · VpnExtra – DNS, proxy theo VPN · Location – công tắc định vị · RemoteDesktop – wayvnc · AutoRotate – tự xoay · NiriBinds – phím tắt người dùng theo tệp · Osk – bàn phím ảo qua wtype · Hooks – lệnh người dùng theo sự kiện · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
       Equalizer – EQ + âm thanh mono · Cava · Weather · AutoLocation – vị trí theo IP: thời tiết, múi giờ · OcrTranslate – dịch chữ trên màn: OCR + AI, phủ lên chỗ cũ · Feeds – tin RSS cho widget · AirQuality – chất lượng không khí · MapTiles – ô bản đồ OSM, cache · SysInfo · Gamepads – tay cầm + pin · FailedUnits – unit systemd lỗi · WindowCwd – thư mục của cửa sổ đang dùng · SysLocale – vùng & định dạng cho mọi app: environment.d · LocalSend – gửi tệp LAN · Island – hoạt động trên đảo của bar · ClipCrypt – lịch sử clipboard mã hoá trên đĩa · Recorder – quay, tạm dừng, huỷ + ghi lại liên tục

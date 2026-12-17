@@ -27,7 +27,7 @@ mindmap
       lock – 密码 + 指纹 · session · polkit
       desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
       settings/pages
-      ai · syspanel · colorpick · ocrtranslate · cheatsheet
+      ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – 截图标注
     services/
       Niri · Audio · Network · VpnExtra – 按 VPN 的 DNS、代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
       Equalizer – 均衡器 + 单声道 · Cava · Weather · AutoLocation – 按 IP 定位：天气、时区 · OcrTranslate – 屏幕翻译：OCR + AI，覆盖原处 · Feeds – 小部件 RSS · AirQuality – 空气质量 · MapTiles – OSM 地图瓦片缓存 · SysInfo · Gamepads – 手柄 + 电量 · FailedUnits – 失败的 systemd 单元 · WindowCwd – 当前窗口目录 · SysLocale – 所有应用的区域与格式：environment.d · LocalSend – 局域网发送文件 · Island – 栏灵动岛活动 · ClipCrypt – 磁盘上加密的剪贴板历史 · Recorder – 录制、暂停、丢弃 + 持续录制

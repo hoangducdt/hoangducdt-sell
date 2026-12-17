@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.134` Trình chú thích/cắt ảnh chụp tích hợp (mũi tên, hộp, chữ, làm mờ)
+- [ ] `6.134` Trình chú thích/cắt ảnh chụp tích hợp (mũi tên, hộp, chữ, làm mờ) → `docs/6.134-annotate.md`
 - [ ] `6.135` Crosshair overlay (chấm/chữ thập, nhập mã Valorant)
 - [ ] `6.136` Xem trước cửa sổ (thumbnail) khi rê icon dock/taskbar/switcher
 - [ ] `6.139` Chip thống kê dùng AI trên bar: giới hạn theo giờ / tuần / model, mỗi loại Claude Code · Codex · Antigravity một chip riêng, chỉ hiện tuỳ chọn khi đã cài

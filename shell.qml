@@ -20,6 +20,7 @@ import "modules/dock"
 import "modules/widgets"
 import "modules/colorpick"
 import "modules/ocrtranslate"
+import "modules/annotate"
 import "modules/osk"
 import "modules/notifications"
 import "modules/outside"
@@ -59,6 +60,7 @@ ShellRoot {
     WidgetEditor {}
     ColorPickOverlay {}
     LazyLoader { active: OcrTranslate.image !== ""; OcrTranslateOverlay {} }   // 6.113.2
+    LazyLoader { active: Screenshot.annotateFile !== ""; Annotate {} }   // 6.134
     Bar {}
     Dock {}
     Toasts {}
@@ -266,6 +268,7 @@ ShellRoot {
         function qr(): void { Screenshot.scan("qr"); }
         function ocr(): void { Screenshot.scan("ocr"); }
         function translate(): void { OcrTranslate.start(); }   // 6.113: translate the text on the screen
+        function annotate(path: string): void { Screenshot.annotate(path); }   // 6.134: a picture in the annotation window
     }
 
     IpcHandler {
