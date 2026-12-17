@@ -12,50 +12,10 @@ const { execSync } = require("child_process");
 const root = path.join(__dirname, "..");
 const files = execSync("git ls-files '*.qml'", { cwd: root, encoding: "utf8" }).trim().split("\n").filter(f => f && !f.startsWith("sddm/"));
 
-function skipString(s, i) { const q = s[i]; i++; while (i < s.length && s[i] !== q) { if (s[i] === "\\") i++; i++; } return i + 1; }
-// the own text of each `Kind { … }` block: nested blocks cut out, strings skipped when matching braces
+const Q = require("./lib/qmlblocks.js");
+// each block of these kinds, with the blocks around it (the Loader a media block sits in)
 function blocks(src, kinds) {
-    // ("NumberAnimation on rotation {" too — audit 7)
-    const out = [], re = new RegExp("\\b(" + kinds + ")(?:\\s+on\\s+[\\w.]+)?\\s*\\{", "g");
-    let m;
-    while ((m = re.exec(src))) {
-        let i = m.index + m[0].length, d = 1, own = "";
-        while (i < src.length && d) {
-            const c = src[i];
-            if (c === '"' || c === "'" || c === "`") { const j = skipString(src, i); if (d === 1) own += src.slice(i, j); i = j; continue; }
-            if (c === "{") d++; else if (c === "}") d--;
-            if (d === 1 && c !== "}") own += c;
-            i++;
-        }
-        const ancestors = ancestorsAt(src, m.index).map(a => ({ kind: a.kind, own: ownAt(src, a.brace) }));
-        out.push({ kind: m[1], line: src.slice(0, m.index).split("\n").length, own, ancestors });
-    }
-    return out;
-}
-// the blocks around position `pos` (innermost last): { kind, brace } — strings and comments skipped
-function ancestorsAt(src, pos) {
-    const st = [];
-    for (let i = 0; i < pos; i++) {
-        const c = src[i];
-        if (c === '"' || c === "'" || c === "`") { i = skipString(src, i) - 1; continue; }
-        if (c === "/" && src[i + 1] === "/") { i = src.indexOf("\n", i); if (i < 0) break; continue; }
-        if (c === "/" && src[i + 1] === "*") { i = src.indexOf("*/", i) + 1; if (i <= 0) break; continue; }
-        if (c === "{") st.push({ kind: (/([A-Za-z_][\w.]*)(?:\s+on\s+[\w.]+)?\s*$/.exec(src.slice(Math.max(0, i - 80), i)) || [])[1] || "", brace: i });
-        else if (c === "}") st.pop();
-    }
-    return st;
-}
-// a block's own text from its "{" (nested blocks cut out)
-function ownAt(src, brace) {
-    let i = brace + 1, d = 1, own = "";
-    while (i < src.length && d) {
-        const c = src[i];
-        if (c === '"' || c === "'" || c === "`") { const j = skipString(src, i); if (d === 1) own += src.slice(i, j); i = j; continue; }
-        if (c === "{") d++; else if (c === "}") d--;
-        if (d === 1 && c !== "}") own += c;
-        i++;
-    }
-    return own;
+    return Q.blocks(src, kinds).map(b => Object.assign(b, { ancestors: Q.ancestorsAt(src, b.start) }));
 }
 // media that plays for ever (audit 10 R1#7): a looping Video / MediaPlayer (autoPlay), an AnimatedImage
 // (playing, on by default), an AnimatedSprite (running, on by default, loops for ever by default) —

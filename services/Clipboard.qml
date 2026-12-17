@@ -121,7 +121,7 @@ Singleton {
         id: tagWriter
         property string pending: ""
         property bool again: false
-        command: C.writeCmd(root.tagsFile)
+        command: Proc.atomicWriteArgv(root.tagsFile)
         stdinEnabled: true
         onStarted: { write(pending); stdinEnabled = false; }
         onExited: { stdinEnabled = true; if (again) { again = false; running = true; } }
@@ -352,13 +352,13 @@ Singleton {
             onStreamFinished: root.savePins(C.addPin(root.pins, text, Date.now()))
         }
     }
-    // written with umask 077 through a temp file (lib/clipboard.js writeCmd); a save asked while
+    // written with umask 077 through a temp file (lib/proc.js atomicWriteArgv); a save asked while
     // one runs is written right after it
     Process {
         id: pinWriter
         property string pending: ""
         property bool again: false
-        command: C.writeCmd(root.pinsFile)
+        command: Proc.atomicWriteArgv(root.pinsFile)
         stdinEnabled: true
         onStarted: { write(pending); stdinEnabled = false; }
         onExited: { stdinEnabled = true; if (again) { again = false; running = true; } }

@@ -7,16 +7,9 @@ const fs = require("node:fs"), path = require("node:path");
 // draws an SVG icon at a huge size (≥ 4096 px: slow, big) and qtsvg drops its blur filters with
 // "qt.svg.draw: The requested buffer size is too big" (4.26). So an IconImage has a size from the start:
 // implicitSize (a constant or a value known at creation, not the parent's size), never anchors.fill.
-// The body of `IconImage {…}`: from its brace to the matching one.
-function blocks(text) {
-    const out = [], re = /\bIconImage\s*\{/g; let m;
-    while ((m = re.exec(text))) {
-        let depth = 0, i = m.index + m[0].length - 1;
-        for (; i < text.length; i++) { if (text[i] === "{") depth++; else if (text[i] === "}" && --depth === 0) break; }
-        out.push({ at: text.slice(0, m.index).split("\n").length, body: text.slice(m.index + m[0].length, i) });
-    }
-    return out;
-}
+// The body of `IconImage {…}`: from its brace to the matching one (tests/lib/qmlblocks.js)
+const Q = require("./lib/qmlblocks.js");
+const blocks = text => Q.blocks(text, "IconImage").map(b => ({ at: b.line, body: text.slice(b.brace + 1, b.end - 1) }));
 const problem = body => !/\bimplicitSize\s*:/.test(body) ? "no implicitSize"
     : /\banchors\.fill\s*:/.test(body) ? "anchors.fill"
     : /\bimplicitSize\s*:[^;\n]*\bparent\./.test(body) ? "implicitSize from the parent's size" : "";
@@ -43,15 +36,7 @@ test("every IconImage has a size when it is created (no 0-size first load: 4.26)
 // audit 6 R5#P5: an Image without sourceSize decodes the whole file (an 8K wallpaper, a 3000 px album
 // cover) for a small item. Each Image sets sourceSize, or says in a "// full size:" comment why not
 // (the colour picker samples real pixels; a QR code must stay sharp).
-function imageBlocks(text) {
-    const out = [], re = /(^|[^A-Za-z.])Image\s*\{/g; let m;
-    while ((m = re.exec(text))) {
-        let depth = 0, i = text.indexOf("{", m.index);
-        for (; i < text.length; i++) { if (text[i] === "{") depth++; else if (text[i] === "}" && --depth === 0) break; }
-        out.push({ at: text.slice(0, m.index + m[1].length).split("\n").length, body: text.slice(m.index, i) });
-    }
-    return out;
-}
+const imageBlocks = text => Q.blocks(text, "Image").map(b => ({ at: b.line, body: b.body }));
 test("every Image has a sourceSize (or says why it needs the full file)", () => {
     const root = path.join(__dirname, ".."), bad = [];
     const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name);

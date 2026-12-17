@@ -6,7 +6,6 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const U = require("../lib/usage.js");
 const I = require("../lib/ics.js");
 
 // Each writer runs in the test's own folder (cwd) on relative names: the command never carries an
@@ -23,9 +22,9 @@ function run(argv, cwd, input, env) {
 const big = c => c.repeat(400000) + "\n";
 const small = c => c.repeat(100000) + "\n";   // (one argv string: < 128 KiB)
 
-test("usage writeArgv: concurrent writes each land whole", async () => {
+test("Proc.atomicWriteArgv (usage, clipboard): concurrent writes each land whole", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-race-")), f = path.join(dir, "usage.json");
-    const argv = U.writeArgv("usage.json");
+    const argv = require("../lib/proc.js").atomicWriteArgv("usage.json");
     for (let i = 0; i < 8; i++) {
         const [a, b] = await Promise.all([run(argv, dir, big("a")), run(argv, dir, big("b"))]);
         assert.equal(a.code, 0, a.err); assert.equal(b.code, 0, b.err);
@@ -65,4 +64,23 @@ test("autostart.sh set: concurrent toggles leave a whole entry", async () => {
     }
     assert.deepEqual(fs.readdirSync(ud), ["x.desktop"]);
     fs.rmSync(home, { recursive: true });
+});
+
+// audit 10 R1#13: the shared write — a folder it cannot make / a write that fails leaves no temp file
+test("Proc.atomicWriteArgv: a failed write exits 1 and leaves nothing behind", () => {
+    const P = require("../lib/proc.js"), { spawnSync } = require("node:child_process");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-aw-"));
+    try {
+        fs.writeFileSync(path.join(dir, "file"), "");
+        let a = P.atomicWriteArgv(path.join(dir, "file/sub/x.json"));
+        assert.equal(spawnSync(a[0], a.slice(1), { input: "x" }).status, 1);
+        fs.mkdirSync(path.join(dir, "ro")); fs.writeFileSync(path.join(dir, "ro/x.json"), "old");
+        fs.chmodSync(path.join(dir, "ro"), 0o500);
+        a = P.atomicWriteArgv(path.join(dir, "ro/x.json"));
+        if (process.getuid() !== 0) {
+            assert.equal(spawnSync(a[0], a.slice(1), { input: "new" }).status, 1);
+            assert.deepEqual(fs.readdirSync(path.join(dir, "ro")), ["x.json"]);
+            assert.equal(fs.readFileSync(path.join(dir, "ro/x.json"), "utf8"), "old");
+        }
+    } finally { try { fs.chmodSync(path.join(dir, "ro"), 0o700); } catch { /* none */ } fs.rmSync(dir, { recursive: true, force: true }); }
 });

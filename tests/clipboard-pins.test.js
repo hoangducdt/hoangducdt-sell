@@ -51,7 +51,7 @@ test("the pins file is written readable by the user only (0600), atomically", ()
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clip-"));
     try {
         const f = path.join(d, "sub", "clip-pins.json");
-        const argv = C.writeCmd(f);
+        const argv = require("../lib/proc.js").atomicWriteArgv(f);
         const r = spawnSync(argv[0], argv.slice(1), { input: "[1]\n" });
         assert.equal(r.status, 0, String(r.stderr));
         assert.equal(fs.readFileSync(f, "utf8"), "[1]\n");

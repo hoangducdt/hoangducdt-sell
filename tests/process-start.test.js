@@ -14,23 +14,9 @@ const P = require("../lib/proc.js");
 const root = path.join(__dirname, "..");
 const files = execSync("git ls-files '*.qml'", { cwd: root, encoding: "utf8" }).trim().split("\n").filter(Boolean);
 
-function skipString(s, i) { const q = s[i]; i++; while (i < s.length && s[i] !== q) { if (s[i] === "\\") i++; i++; } return i + 1; }
-// the `Process { … }` / `RerunProcess { … }` blocks of a file (strings skipped when matching braces)
-function blocks(src) {
-    const out = [], re = /\b(Process|RerunProcess)\s*\{/g;
-    let m;
-    while ((m = re.exec(src))) {
-        let i = m.index + m[0].length, d = 1;
-        while (i < src.length && d) {
-            const c = src[i];
-            if (c === '"' || c === "'" || c === "`") { i = skipString(src, i); continue; }
-            if (c === "{") d++; else if (c === "}") d--;
-            i++;
-        }
-        out.push({ line: src.slice(0, m.index).split("\n").length, body: src.slice(m.index, i) });
-    }
-    return out;
-}
+const Q = require("./lib/qmlblocks.js");
+// the `Process { … }` / `RerunProcess { … }` blocks of a file
+const blocks = src => Q.blocks(src, "Process|RerunProcess");
 const SAFE = /^\s*(\[\s*"(sh|bash)"|(Proc|P)\.(run|guarded|haveArgv)\(|\[\s*Quickshell\.shellDir\s*\+\s*"\/scripts\/)/;
 
 test("lib/proc.js run(): a missing program still ends, with 127 and closed streams", () => {
