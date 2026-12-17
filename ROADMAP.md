@@ -36,6 +36,11 @@
 
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
-## 5. Tối ưu & Kiểm định trước Release
+## 5. Sửa lỗi audit lần 10 (2026-12-17)
+
+- [ ] `4.36` `HIGH` Sửa lỗi audit lần 10 — shell + git-guard: HIGH 8, MEDIUM 11 (LocalSend, lọc markdown AI, `shortcuts.keys`, preset, setting theo màn, git-guard) → `docs/4.36-audit10-fixes.md`
+- [ ] `4.36.1` `LOW` Sửa lỗi audit lần 10 — LOW 21 (shell + git-guard) → `docs/4.36.1-audit10-low.md`
+
+## 6. Tối ưu & Kiểm định trước Release
 
 - *(đã xong: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.md`)*

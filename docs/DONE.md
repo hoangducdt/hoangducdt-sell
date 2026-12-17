@@ -470,6 +470,7 @@
 - [x] `4.35.1` C.6 trên mọi máy: băm scrypt có muối; test tự đọc thông tin của máy đang chạy (tên máy, đăng nhập, IP/MAC, UUID, mount, serial màn) và tìm trong repo — không cần ai nhập token (2026-12-15) → `docs/4.35.1-c6-hashes.md`
 - [x] `4.34.1` Audit lần 8 — LOW còn lại: plocate tra theo chỉ mục (1,6 s → 0,04 s), LoginEnv giữ nguyên (5–15 ms), logic chạy lại giữ riêng có lý do, CI `identity` không chặn người đóng góp (2026-12-15) → `docs/4.34.1-audit8-low-left.md`
 - [x] `4.35` Sửa lỗi audit lần 9 — shell + việc chung: HIGH/MEDIUM/LOW (preset: khoá theo màn, ký tự RTL/ẩn; git-guard đường vòng; dock không chạy app_id; kiểm Antigravity thưa; OTP qua stdin; CI identity dùng git-guard nhánh gốc) (2026-12-15, test fail trước; chưa kiểm chứng trên máy thật) → `docs/4.35-audit9-fixes.md`
+- [x] `4.3` Audit trước release — lần 10 (2026-12-17, máy thật, lần lượt R1→R5; cài sạch máy ảo) `NEEDS FIXES` → sửa ở `4.36`, `4.36.1`, dot `4.36` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 9 (2026-12-15, kiểm các commit sửa audit 8) `NEEDS FIXES` → sửa ở `4.35`, dot `4.35`; C.6 còn lại `4.35.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 8 (2026-12-15, thay đổi 5.75–5.94 + dot) `NEEDS FIXES` → sửa ở `4.34`, dot `4.34`; LOW còn lại `4.34.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 7 (2026-12-14) `NEEDS FIXES` → sửa ở `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.md`

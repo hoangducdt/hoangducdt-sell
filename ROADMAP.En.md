@@ -36,6 +36,11 @@
 
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 
-## 5. Optimization & pre-release verification
+## 5. Audit 10 fixes (2026-12-17)
+
+- [ ] `4.36` `HIGH` Audit 10 fixes — shell + git-guard: HIGH 8, MEDIUM 11 (LocalSend, AI markdown filter, `shortcuts.keys`, presets, per-screen settings, git-guard) → `docs/4.36-audit10-fixes.En.md`
+- [ ] `4.36.1` `LOW` Audit 10 fixes — LOW 21 (shell + git-guard) → `docs/4.36.1-audit10-low.En.md`
+
+## 6. Optimization & pre-release verification
 
 - *(no open work — done: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.En.md`)*
