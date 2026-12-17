@@ -38,8 +38,7 @@
 
 ## 5. 第 10 次审核修复（2026-12-17）
 
-- [ ] `4.36` `HIGH` 第 10 次审核修复 — shell + git-guard：HIGH 8、MEDIUM 11（LocalSend、AI markdown 过滤、`shortcuts.keys`、预设、按屏幕设置、git-guard）→ `docs/4.36-audit10-fixes.Zh.md`
-- [ ] `4.36.1` `LOW` 第 10 次审核修复 — LOW 21（shell + git-guard）→ `docs/4.36.1-audit10-low.Zh.md`
+- *（无进行中的工作——已完成：`docs/DONE.md`）*
 
 ## 6. 优化与发布前审核
 

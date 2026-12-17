@@ -38,8 +38,7 @@
 
 ## 5. Audit 10 fixes (2026-12-17)
 
-- [ ] `4.36` `HIGH` Audit 10 fixes — shell + git-guard: HIGH 8, MEDIUM 11 (LocalSend, AI markdown filter, `shortcuts.keys`, presets, per-screen settings, git-guard) → `docs/4.36-audit10-fixes.En.md`
-- [ ] `4.36.1` `LOW` Audit 10 fixes — LOW 21 (shell + git-guard) → `docs/4.36.1-audit10-low.En.md`
+- *(no open work — done: `docs/DONE.md`)*
 
 ## 6. Optimization & pre-release verification
 
