@@ -26,7 +26,7 @@ ColumnLayout {
         else if (!want && held) { SysInfo.release(held); held = 0; }
     }
     onWantChanged: syncHold()
-    onCellsChanged: if (held) { SysInfo.release(held); held = 0; syncHold(); }
+    onCellsKeyChanged: if (held) { SysInfo.release(held); held = 0; syncHold(); }
     Component.onCompleted: syncHold()
     Component.onDestruction: if (held) SysInfo.release(held)
 
@@ -38,6 +38,8 @@ ColumnLayout {
     readonly property var opts: Sys.perfOptions(Config.get("dashboard.perf", ({})))
     readonly property var rows: root.compact ? root.opts.rows.slice(0, 1) : root.opts.rows
     readonly property var cells: root.rows.reduce((a, r) => a.concat(r), [])
+    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
+    readonly property string cellsKey: JSON.stringify(cells)
     // the graph: one line per cell with a 0..1 value (not the network, it has its own graph)
     // (a fan / voltage sensor has no 0..1 value: no line)
     readonly property var sources: root.cells.filter(id => id !== "net" && ((id !== "gpu" && id !== "vram" && id !== "gputemp") || !!SysInfo.gpu)

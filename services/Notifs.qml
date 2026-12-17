@@ -23,6 +23,8 @@ Singleton {
     // quiet hours (5.46): DND by itself between two times of day — one timer to the next start / end
     // (at most an hour ahead, so a suspend that slept past it is caught up soon)
     readonly property var quietCfg: Config.get("notifications.quiet", ({ enabled: false, from: "22:00", to: "07:00" }))
+    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
+    readonly property string quietCfgKey: JSON.stringify(quietCfg)
     property bool quiet: false
     function updateQuiet(): void {
         const on = !!quietCfg.enabled, now = new Date();
@@ -31,7 +33,7 @@ Singleton {
         quietTimer.stop();
         if (ms > 0) { quietTimer.interval = Math.min(ms + 1000, 3600000); quietTimer.start(); }
     }
-    onQuietCfgChanged: updateQuiet()
+    onQuietCfgKeyChanged: updateQuiet()
     Component.onCompleted: updateQuiet()
     Timer { id: quietTimer; onTriggered: root.updateQuiet() }
     readonly property bool autoDnd: Nf.autoDnd({ recording: Recorder.recording || (Privacy.usage?.screen?.length ?? 0) > 0, fullscreen: Niri.fullscreen, quiet: root.quiet },

@@ -319,8 +319,10 @@ Item {
     }
     // bar.clock.zones: "Asia/Tokyo, Europe/London=London" (lib/worldclock.js)
     readonly property var zones: W.zones(Config.forScreen("bar", root.screenName, "clock.zones", ""))
+    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
+    readonly property string zonesKey: JSON.stringify(zones)
     property string zoneText: ""
-    onZonesChanged: zoneText = ""
+    onZonesKeyChanged: zoneText = ""
     Process {
         id: zoneProc
         stdout: StdioCollector {

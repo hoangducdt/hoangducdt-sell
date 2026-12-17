@@ -44,3 +44,28 @@ test("EdgeHints: the model follows a bool, not Config.get itself", () => {
     assert.match(s, /readonly property bool on: Config\.get\("windows\.edgeHints", true\)/);
     assert.match(s, /model: root\.on \?/);
 });
+
+// audit 10 R5#1 / R5#2: the same, for every `property var` read from the config (or from a widget's options)
+// with an on…Changed handler: each slider step re-fetched every extra weather city (2 HTTPS calls each),
+// reloaded every air-quality scale, and made the resource widget give SysInfo up and take it again (its
+// mounts process re-run, CPU / network samples lost). Such a handler watches a string key of the value.
+const { execSync } = require("node:child_process");
+const root = path.join(__dirname, "..");
+const files = execSync("git ls-files '*.qml'", { cwd: root, encoding: "utf8" }).trim().split("\n").filter(Boolean);
+
+// handlers that only copy the value or are cheap and idempotent (checked by hand)
+const ALLOW = new Set([]);
+
+test("no on…Changed handler on an object read from the config (watch a string key of it)", () => {
+    const bad = [];
+    for (const f of files) {
+        const src = fs.readFileSync(path.join(root, f), "utf8");
+        for (const m of src.matchAll(/property\s+var\s+(\w+)\s*:\s*([^\n]*)/g)) {
+            const [, name, expr] = m;
+            if (!/\bConfig\.(get|forScreen|data|user)\b|\.options\b|\bwd\.|\brows\b|\bcells\b/.test(expr)) continue;
+            const h = "on" + name[0].toUpperCase() + name.slice(1) + "Changed";
+            if (new RegExp("\\b" + h + "\\s*:").test(src) && !ALLOW.has(f + ":" + name)) bad.push(f + ": " + name);
+        }
+    }
+    assert.deepEqual(bad, []);
+});

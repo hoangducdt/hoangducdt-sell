@@ -113,8 +113,10 @@ Singleton {
     }
     // 6.75.3: more cities (weather.cities): a card each — now + today's high / low, fetched with the main one
     readonly property var cities: Wx.parseCities(Config.get("weather.cities", []), city)
+    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
+    readonly property string citiesKey: JSON.stringify(cities)
     property var others: ({})        // name → { place, temp, icon, label, max, min } | { error: true }
-    onCitiesChanged: if (users > 0) refreshOthers()
+    onCitiesKeyChanged: if (users > 0) refreshOthers()
     function refreshOthers(): void {
         const keep = {};
         for (const n of cities) if (others[n]) keep[n] = others[n];
