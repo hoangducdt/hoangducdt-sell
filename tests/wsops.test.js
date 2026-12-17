@@ -19,3 +19,12 @@ test("killArgv: SIGKILL to each window's process once, never pid ≤ 1 or the sh
     assert.deepEqual(O.killArgv([{ pid: 50 }, { pid: 50 }, { pid: 61 }, { pid: 1 }, { pid: null }, { pid: 999 }], 999), ["kill", "-KILL", "50", "61"]);
     assert.equal(O.killArgv([{ pid: 1 }], 999), null);
 });
+
+test("colIndex & moveColArgv: tiled window column index and move command", () => {
+    assert.equal(O.colIndex({ layout: { pos_in_scrolling_layout: [3, 1] }, is_floating: false }), 3);
+    assert.equal(O.colIndex({ layout: { pos_in_scrolling_layout: [2, 1] }, is_floating: true }), 0);
+    assert.equal(O.colIndex({}), 0);
+    assert.deepEqual(O.moveColArgv(42, 2), ["sh", "-c", 'niri msg action focus-window --id "$1" && niri msg action move-column-to-index "$2"', "sh", "42", "2"]);
+    assert.equal(O.moveColArgv(42, 0), null);
+    assert.equal(O.moveColArgv(null, 2), null);
+});

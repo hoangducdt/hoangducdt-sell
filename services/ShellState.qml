@@ -267,6 +267,14 @@ Singleton {
         panelScreen = screenName;
         openPanel = "wsrename";
     }
+    // Right-click menu of a window chip on the bar (modules/bar/WinMenu.qml; shares castX)
+    property int winMenuId: -1
+    function showWinMenu(x: real, screenName: string, id: int): void {
+        castX = x;
+        winMenuId = id;
+        panelScreen = screenName;
+        openPanel = "winmenu";
+    }
     // 6.62: the user's right-click menu of a bar module (modules/bar/BarMenu.qml; bar.actions.<mod>.menu,
     // lib/baractions.js; shares castX)
     property string barMenuMod: ""

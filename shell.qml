@@ -89,6 +89,7 @@ ShellRoot {
     LazyLoader { active: Config.get("bar.taskbar.previews", true) === true; BarWindows {} }   // 6.136.2
     CastMenu {}
     WsRename {}   // 6.58
+    WinMenu {}
     BarMenu {}    // 6.62
     DesktopMenu {}
     LazyLoader { active: Features.on(Config.get("features", {}), "quickactions"); QuickActions {} }
