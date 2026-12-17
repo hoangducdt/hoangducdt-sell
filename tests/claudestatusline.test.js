@@ -64,15 +64,21 @@ test("the run keeps only rate_limits, mode 600, and a broken input changes nothi
     const h = home();
     try {
         assert.equal(h.run([], JSON.stringify(SAMPLE)).status, 0);
-        const kept = JSON.parse(fs.readFileSync(h.cache, "utf8"));
+        // mode and content from one open file (CodeQL js/file-system-race)
+        const readKept = () => {
+            const fd = fs.openSync(h.cache, "r");
+            try { return { mode: fs.fstatSync(fd).mode & 0o777, data: JSON.parse(fs.readFileSync(fd, "utf8")) }; }
+            finally { fs.closeSync(fd); }
+        };
+        const first = readKept(), kept = first.data;
         assert.deepEqual(kept.rate_limits, SAMPLE.rate_limits);
         assert.equal(kept.cwd, undefined);
         assert.equal(kept.session_id, undefined);
         assert.equal(kept.cost, undefined);
-        assert.equal(fs.statSync(h.cache).mode & 0o777, 0o600);
+        assert.equal(first.mode, 0o600);
         assert.equal(h.run([], "{not json").status, 0);
         assert.equal(h.run([], JSON.stringify({ cwd: "/x" })).status, 0);   // no rate_limits (API key users)
-        assert.deepEqual(JSON.parse(fs.readFileSync(h.cache, "utf8")).rate_limits, SAMPLE.rate_limits);
+        assert.deepEqual(readKept().data.rate_limits, SAMPLE.rate_limits);
     } finally { h.done(); }
 });
 
