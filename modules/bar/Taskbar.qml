@@ -73,7 +73,7 @@ GridLayout {
             }
             // 6.136.2: hovering a moment shows the window (modules/bar/BarWindows.qml) instead of its title
             readonly property bool previews: Config.get("bar.taskbar.previews", true) === true
-            Tooltip { target: item; text: item.title; hovered: layer.hovered && !item.previews }
+            BarInfo { target: item; icon: ""; text: item.title; hovered: layer.hovered && !item.previews }
             Timer {
                 id: previewDelay
                 interval: ShellState.barPreview ? 120 : 450

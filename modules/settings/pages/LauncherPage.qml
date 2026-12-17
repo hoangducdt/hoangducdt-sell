@@ -121,12 +121,18 @@ ColumnLayout {
     }
     SettingRow {
         icon: "password"; title: I18n.tr("Không ghi khi app này đang focus")
-        description: I18n.tr("App id niri, cách nhau dấu phẩy, * ? được; mặc định: trình quản lý mật khẩu") + (Clipboard.skipping ? " · " + I18n.tr("đang bỏ qua") : "")
-        TextBox {
-            boxWidth: 260
-            text: Config.get("clipboard.excludeApps", []).join(", ")
-            onCommitted: t => Config.set("clipboard.excludeApps", C.excludeList(t))
+        description: I18n.tr("Chọn ứng dụng bên dưới hoặc gõ mẫu * ? rồi Enter; mặc định: trình quản lý mật khẩu") + (Clipboard.skipping ? " · " + I18n.tr("đang bỏ qua") : "")
+    }
+    AppListPicker {
+        Layout.fillWidth: true
+        Layout.leftMargin: Theme.padding.extraLarge
+        title: ""
+        items: Config.get("clipboard.excludeApps", [])
+        onAdded: id => {
+            const cur = Config.get("clipboard.excludeApps", []);
+            if (cur.indexOf(id) < 0) Config.set("clipboard.excludeApps", cur.concat([id]));
         }
+        onRemoved: id => Config.set("clipboard.excludeApps", Config.get("clipboard.excludeApps", []).filter(x => x !== id))
     }
     // 6.88: history size (cliphist -max-items), keep the clipboard when the app that copied closes,
     // a second key before deleting in the launcher (services/Clipboard.qml, lib/clipboard.js)

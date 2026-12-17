@@ -79,6 +79,7 @@ ShellRoot {
     // big optional parts (lib/features.js): created only while turned on (Settings → Chung → Tính năng)
     LazyLoader { active: Features.on(Config.get("features", {}), "dashboard"); Dashboard {} }
     TrayDrawer {}
+    BarInfoDrawer {}   // 6.155.2
     Corners {}
     EdgeHints {}
     Switcher { id: switcher }

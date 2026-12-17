@@ -14,5 +14,5 @@ BarChip {
     color: Theme.colors.m3tertiary
     onClicked: ShellState.openSyspanel("a11y")
     HoverHandler { id: hover }
-    Tooltip { target: chip; hovered: hover.hovered; text: I18n.tr("Orca đang đọc màn hình · Mod+Alt+S để tắt") }
+    BarInfo { target: chip; hovered: hover.hovered; text: I18n.tr("Orca đang đọc màn hình · Mod+Alt+S để tắt") }
 }

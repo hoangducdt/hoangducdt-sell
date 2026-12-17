@@ -142,5 +142,5 @@ BarChip {
         color: chip.active ? chip.foreground : Theme.colors.m3primary
     }
     HoverHandler { id: hover }
-    Tooltip { target: chip; hovered: hover.hovered && chip.res.tooltip !== ""; text: chip.res.tooltip }
+    BarInfo { target: chip; hovered: hover.hovered && chip.res.tooltip !== ""; text: chip.res.tooltip }
 }

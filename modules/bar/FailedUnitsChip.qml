@@ -16,9 +16,11 @@ BarChip {
     text: String(FailedUnits.units.length)
     onClicked: FailedUnits.showLog()
     HoverHandler { id: hover }
-    Tooltip {
+    BarInfo {
         target: chip
         hovered: hover.hovered
-        text: I18n.tr("Unit systemd lỗi:") + "\n" + FailedUnits.tip + "\n" + I18n.tr("bấm để xem nhật ký")
+        title: I18n.tr("Unit systemd lỗi:")
+        text: FailedUnits.tip
+        hint: I18n.tr("bấm để xem nhật ký")
     }
 }

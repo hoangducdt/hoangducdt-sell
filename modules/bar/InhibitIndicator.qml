@@ -17,9 +17,10 @@ BarChip {
     Component.onCompleted: Inhibitors.users++
     Component.onDestruction: Inhibitors.users--
     HoverHandler { id: hover }
-    Tooltip {
+    BarInfo {
         target: chip
         hovered: hover.hovered
-        text: I18n.tr("Đang chặn ngủ / tắt màn hình: ") + Inhibitors.list.map(x => x.who + (x.why ? " (" + x.why + ")" : "")).join(", ")
+        title: I18n.tr("Đang chặn ngủ / tắt màn hình")
+        rows: Inhibitors.list.map(x => ({ label: x.who, value: x.why ?? "" }))
     }
 }

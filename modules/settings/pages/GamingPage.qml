@@ -368,6 +368,20 @@ ColumnLayout {
             StyledSwitch { checked: page.xStyle.dot; onToggled: page.putX(C.withValue(page.xStyle, "dot", checked)) }
         }
         SettingRow {
+            icon: "radio_button_unchecked"; title: I18n.tr("Vòng tròn")
+            StyledSwitch { checked: page.xStyle.ring?.show === true; onToggled: page.putX(C.withValue(page.xStyle, "ring.show", checked)) }
+        }
+        SettingRow {
+            visible: page.xStyle.ring?.show === true
+            icon: "adjust"; title: I18n.tr("Bán kính vòng")
+            ValueSlider { from: 2; to: 40; stepSize: 1; suffix: " px"; value: page.xStyle.ring?.radius ?? 8; onMoved: v => page.putX(C.withValue(page.xStyle, "ring.radius", Math.round(v))) }
+        }
+        SettingRow {
+            visible: page.xStyle.ring?.show === true
+            icon: "line_weight"; title: I18n.tr("Độ dày vòng")
+            ValueSlider { from: 1; to: 10; stepSize: 1; suffix: " px"; value: page.xStyle.ring?.thickness ?? 2; onMoved: v => page.putX(C.withValue(page.xStyle, "ring.thickness", Math.round(v))) }
+        }
+        SettingRow {
             icon: "border_outer"; title: I18n.tr("Viền đen")
             description: I18n.tr("Dễ thấy trên nền sáng")
             StyledSwitch { checked: page.xStyle.outline; onToggled: page.putX(C.withValue(page.xStyle, "outline", checked)) }
@@ -386,33 +400,29 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
+            Component.onCompleted: Games.ensure()
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
                 text: I18n.tr("Khi cửa sổ của game đang mở, hồ sơ của nó thay cài đặt chung (Game HUD, tâm ngắm, đèn RGB, chế độ chơi game); đóng game là trở lại như cũ. Game qua Steam có app_id dạng steam_app_<số>; dùng * cho nhiều game.")
             }
-            SettingRow {
-                icon: "add"; title: I18n.tr("Thêm hồ sơ")
-                description: I18n.tr("Bấm một cửa sổ đang mở, hoặc nhập app_id / mẫu rồi Enter")
-                ColumnLayout {
-                    Layout.maximumWidth: 420
-                    spacing: Theme.spacing.small
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Theme.spacing.small
-                        Repeater {
-                            model: [...new Set((Niri.windows ?? []).map(w => w.app_id).filter(a => a && GameProfiles.profiles[a] === undefined))]
-                            Chip { required property string modelData; text: modelData; icon: "add"; maxWidth: 200; onClicked: GameProfiles.set(modelData, {}) }
-                        }
-                    }
-                    TextBox {
-                        boxWidth: 320; placeholder: "steam_app_1245620"
-                        onCommitted: t => { if (t.trim()) { GameProfiles.set(t.trim(), {}); text = ""; } }
-                    }
-                }
-            }
             Repeater {
                 model: Object.keys(GameProfiles.profiles)
                 GameProfileCard { required property string modelData; key: modelData }
+            }
+            AppPicker {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacing.small
+                title: I18n.tr("Thêm hồ sơ game")
+                placeholder: I18n.tr("Gõ tên game / ứng dụng để lọc, hoặc app_id / mẫu (*) rồi Enter")
+                exclude: Object.keys(GameProfiles.profiles)
+                extra: Games.list.map(g => ({
+                    id: g.source === "steam" ? "steam_app_" + g.id : g.id,
+                    name: g.title,
+                    comment: g.source === "steam" ? "Steam" : (g.runner || g.source),
+                    icon: "sports_esports",
+                    image: g.cover ? "file://" + g.cover : ""
+                }))
+                onPicked: id => GameProfiles.set(id, {})
             }
         }
     }

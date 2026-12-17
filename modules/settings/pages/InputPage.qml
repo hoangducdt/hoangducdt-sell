@@ -115,21 +115,14 @@ ColumnLayout {
                     IconButton { icon: "delete"; padding: 4; onClicked: page.putRules(page.kbRules.filter((r, i) => i !== kbRow.index)) }
                 }
             }
-            // add a rule: one of the apps open now (its layout: the one in use), or a blank one to fill in
-            Flow {
+            // add a rule: pick from installed apps / open windows, or type an app-id / wildcard
+            AppPicker {
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.padding.large * 2
-                spacing: 4
                 visible: page.layouts.length > 1 && page.kbRules.length < K.MAX_RULES
-                StyledText { text: I18n.tr("Thêm:"); size: "small"; color: Theme.colors.m3onSurfaceVariant; height: 32; verticalAlignment: Text.AlignVCenter }
-                Repeater {
-                    model: [...new Set(Niri.windows.map(w => w.app_id).filter(a => a && !page.kbRules.some(r => r.app === a)))].slice(0, 8)
-                    Chip {
-                        required property string modelData
-                        text: modelData; icon: "add"; maxWidth: 200
-                        onClicked: page.putRules(page.kbRules.concat([{ app: modelData, layout: page.layouts[Niri.state.layoutIdx ?? 0] ?? page.layouts[0] }]))
-                    }
-                }
+                maxListHeight: 220
+                exclude: page.kbRules.map(r => r.app)
+                onPicked: id => page.putRules(page.kbRules.concat([{ app: id, layout: page.layouts[Niri.state.layoutIdx ?? 0] ?? page.layouts[0] }]))
             }
         }
         ColumnLayout {

@@ -10,7 +10,8 @@ import qs.components
 BarChip {
     id: chip
     readonly property var s: GitHub.sum
-    visible: GitHub.ready
+    readonly property bool shown: GitHub.ready
+    visible: shown
     icon: "merge"
     text: String(s.count)
     active: s.level === "fail" || s.level === "running"
@@ -32,11 +33,12 @@ BarChip {
         Qt.openUrlExternally(f ? f.url + (f.checks === "fail" ? "/checks" : "") : "https://github.com/pulls");
     }
     HoverHandler { id: hover }
-    Tooltip {
+    BarInfo {
         target: chip
         hovered: hover.hovered
-        text: (GitHub.prs.length ? GitHub.prs.map(p => chip.mark(p)).join("\n") : I18n.tr("Không có PR nào đang mở"))
-              + (GitHub.at ? "\n" + I18n.tr("Cập nhật lúc %1").arg(Qt.formatTime(new Date(GitHub.at), "HH:mm")) : "")
-              + "\n" + I18n.tr("Bấm: mở PR cần xem · chuột phải: cập nhật")
+        title: GitHub.prs.length ? "GitHub · " + GitHub.prs.length + " PR" : I18n.tr("Không có PR nào đang mở")
+        text: GitHub.prs.map(p => chip.mark(p)).join("\n")
+              + (GitHub.at ? (GitHub.prs.length ? "\n" : "") + I18n.tr("Cập nhật lúc %1").arg(Qt.formatTime(new Date(GitHub.at), "HH:mm")) : "")
+        hint: I18n.tr("Bấm: mở PR cần xem · chuột phải: cập nhật")
     }
 }

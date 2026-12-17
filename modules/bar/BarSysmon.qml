@@ -63,7 +63,7 @@ StyledRect {
                 Layout.alignment: Qt.AlignCenter
                 // 6.61: a hwmon sensor (fan, voltage, a board / core / NVMe temperature) is named on hover
                 HoverHandler { id: cellHover }
-                Tooltip { target: cell; text: Sys.hwTitle(SysInfo.hwList, cell.modelData.k); hovered: cellHover.hovered }
+                BarInfo { target: cell; text: Sys.hwTitle(SysInfo.hwList, cell.modelData.k); hovered: cellHover.hovered }
                 flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
                 rows: root.vertical ? -1 : 1
                 columns: root.vertical ? 1 : -1

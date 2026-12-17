@@ -342,3 +342,13 @@ test("outOfFolder: an app dragged from its folder onto the dock is pinned at tha
     // not in a folder: nothing changes
     assert.deepEqual(D.outOfFolder(pinned, folders, "q", ids, 1), { pinned, folders });
 });
+
+// 6.155.3: opening a folder popup (or dock menu) on one screen must not reveal auto-hidden docks on other screens
+test("Dock.qml: dockmenu / dockpopup only holds open the dock of panelScreen", () => {
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const src = fs.readFileSync(path.join(__dirname, "..", "modules", "dock", "Dock.qml"), "utf8");
+    const line = src.split("\n").find(l => l.includes("property bool wantShown:"));
+    assert.ok(line, "wantShown line found");
+    assert.match(line, /\(ShellState\.openPanel === "dockmenu" \|\| ShellState\.openPanel === "dockpopup"\) && ShellState\.panelScreen ===/);
+});

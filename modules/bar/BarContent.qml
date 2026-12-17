@@ -240,7 +240,8 @@ Item {
     Component {
         id: recordC
         GridLayout {
-            visible: rec.shown || priv.shown || caf.shown || foc.shown || inh.shown || prn.shown || pad.shown || orc.shown || fail.shown
+            readonly property bool shown: rec.shown || priv.shown || caf.shown || foc.shown || inh.shown || prn.shown || pad.shown || orc.shown || fail.shown
+            visible: shown
             flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
             rowSpacing: Theme.spacing.small
             columnSpacing: Theme.spacing.small

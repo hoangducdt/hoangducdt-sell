@@ -16,7 +16,8 @@ GridLayout {
     readonly property bool vertical: Theme.barVerticalFor(barScreen)
     readonly property var win: Niri.focusedWindow
     readonly property var tips: ({ maximize: I18n.tr("Phóng to cột"), float: I18n.tr("Nổi / xếp lại"), fullscreen: I18n.tr("Toàn màn hình"), close: I18n.tr("Đóng cửa sổ") })
-    visible: !!win && buttons.count > 0
+    readonly property bool shown: !!win && buttons.count > 0   // BarContent drops the slot (no gap)
+    visible: shown
     flow: vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
     rows: vertical ? -1 : 1
     columns: vertical ? 1 : -1

@@ -31,9 +31,10 @@ BarChip {
         }
     }
     HoverHandler { id: hover }
-    Tooltip {
+    BarInfo {
         target: root
         hovered: hover.hovered
-        text: I18n.tr("Bấm: sáng / tối · cuộn: bảng màu / preset kế tiếp · chuột phải: Giao diện")
+        title: (root.dark ? I18n.tr("Tối") : I18n.tr("Sáng")) + (root.text !== "" ? " · " + root.text : "")
+        hint: I18n.tr("Bấm: sáng / tối · cuộn: bảng màu / preset kế tiếp · chuột phải: Giao diện")
     }
 }

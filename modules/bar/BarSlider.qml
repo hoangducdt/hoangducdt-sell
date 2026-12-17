@@ -115,5 +115,5 @@ StyledRect {
         onStep: d => root.setValue(BS.wheel(root.value, d > 0 ? 1 : -1))
     }
     HoverHandler { id: hover }
-    Tooltip { target: root; hovered: hover.hovered && !area.pressed; text: I18n.tr(root.spec.label) + " · " + Math.round(root.value * 100) + " %" }
+    BarInfo { target: root; hovered: hover.hovered && !area.pressed; title: I18n.tr(root.spec.label); rows: [{ label: I18n.tr(root.spec.label), value: Math.round(root.value * 100) + " %", progress: root.value }] }
 }

@@ -17,5 +17,5 @@ BarChip {
     text: Gamepads.chip.text
     onClicked: GameHud.deskOpen = true
     HoverHandler { id: hover }
-    Tooltip { target: chip; hovered: hover.hovered; text: Gamepads.chip.tip }
+    BarInfo { target: chip; hovered: hover.hovered; text: Gamepads.chip.tip }
 }

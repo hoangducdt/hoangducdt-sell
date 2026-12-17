@@ -42,7 +42,7 @@ Variants {
             for (const k in d) if (d[k].screen === (modelData?.name ?? "") && d[k].full && d[k].x0 < dockX0 + dockW && d[k].x1 > dockX0) return true;
             return false;
         }
-        readonly property bool wantShown: !coveredByDrawer && (!autoHide || hover.hovered || (Config.forScreen("dock", (modelData?.name ?? ""), "smartHide", false) && desktopEmpty) || ShellState.openPanel === "dockmenu" || ShellState.openPanel === "dockpopup" || ShellState.dockHold === (modelData?.name ?? ""))
+        readonly property bool wantShown: !coveredByDrawer && (!autoHide || hover.hovered || (Config.forScreen("dock", (modelData?.name ?? ""), "smartHide", false) && desktopEmpty) || ((ShellState.openPanel === "dockmenu" || ShellState.openPanel === "dockpopup") && ShellState.panelScreen === (modelData?.name ?? "")) || ShellState.dockHold === (modelData?.name ?? ""))
         property bool revealed: wantShown
         onWantShownChanged: { if (wantShown) { hideDelay.stop(); revealed = true; } else hideDelay.restart(); }
         Timer { id: hideDelay; interval: Config.forScreen("dock", (modelData?.name ?? ""), "autoHideDelay", 400); onTriggered: win.revealed = win.wantShown }

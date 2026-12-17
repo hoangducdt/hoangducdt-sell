@@ -135,3 +135,21 @@ test("outputFor: the screen with the fullscreen game, not merely the focused one
     const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/gamehud/Crosshair.qml"), "utf8");
     assert.match(qml, /C\.outputFor\(Quickshell\.screens\.map\(x => x\.name\), Niri\.focusedOutput, n => Niri\.fullscreenOn\(n\)\)/);
 });
+
+// 6.155.5: circle crosshair presets & ring encoding
+test("ring: parse / encode roundtrip, extent includes ring radius, circle presets exist", () => {
+    const s = C.parse("0;P;h;1;0b;0;1b;0;rb;1;rr;10;rt;2;ra;0.9");
+    assert.equal(s.ring.show, true);
+    assert.equal(s.ring.radius, 10);
+    assert.equal(s.ring.thickness, 2);
+    assert.equal(s.ring.opacity, 0.9);
+    assert.deepEqual(C.parse(C.encode(s)), s);
+    // radius 10 + thickness/2 (1) + outlineThickness (1) = 12
+    assert.ok(C.extent(s) >= 12);
+    // circle presets present and distinct
+    for (const id of ["circle", "circleDot", "circleCross", "circleCrossDot", "shotgun"]) {
+        const p = C.PRESETS.find(x => x.id === id);
+        assert.ok(p, id);
+        assert.equal(C.parse(p.code).ring.show, true, id);
+    }
+});

@@ -105,27 +105,12 @@ ColumnLayout {
             SettingRow {
                 id: stickyAdd
                 enabled: Sticky.on; opacity: enabled ? 1 : 0.4; icon: "add"; title: I18n.tr("Luôn dính")
-                description: I18n.tr("Chọn app đang mở, hoặc cửa sổ xem video nổi (Picture-in-Picture) của trình duyệt")
+                description: I18n.tr("Chọn ứng dụng bên dưới, hoặc cửa sổ xem video nổi (Picture-in-Picture) của trình duyệt")
                 function add(rule: string): void { Config.set("sticky.apps", St.clean(Sticky.ruleList.concat([rule]))); }
                 Chip {
                     text: I18n.tr("Video nổi (PiP)"); icon: "picture_in_picture"
                     visible: Sticky.ruleList.indexOf("title:Picture-in-Picture") < 0
                     onClicked: stickyAdd.add("title:Picture-in-Picture")
-                }
-            }
-            Flow {
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.padding.extraLarge
-                spacing: Theme.spacing.small
-                visible: Sticky.on
-                Repeater {
-                    // the apps of the open windows not yet in the list
-                    model: [...new Set((Niri.windows ?? []).map(w => w.app_id).filter(a => a && Sticky.ruleList.indexOf(a) < 0))].sort()
-                    Chip {
-                        required property string modelData
-                        text: modelData; icon: "add"
-                        onClicked: stickyAdd.add(modelData)
-                    }
                 }
             }
             Repeater {
@@ -137,9 +122,18 @@ ColumnLayout {
                     enabled: Sticky.on; opacity: enabled ? 1 : 0.4
                     readonly property var rule: St.describe(modelData)
                     icon: rule.byTitle ? "title" : "apps"
-                    title: rule.byTitle ? I18n.tr("Tiêu đề có \"%1\"").arg(rule.text) : rule.text
+                    title: rule.byTitle ? I18n.tr("Tiêu đề có \"%1\"").arg(rule.text) : (Apps.lookup(rule.text)?.name ?? rule.text)
+                    description: !rule.byTitle && Apps.lookup(rule.text) ? rule.text : ""
                     IconButton { icon: "close"; padding: 4; onClicked: Config.set("sticky.apps", L.togglePin(Sticky.ruleList, stickyRule.modelData)) }
                 }
+            }
+            AppPicker {
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding.extraLarge
+                visible: Sticky.on
+                maxListHeight: 220
+                exclude: Sticky.ruleList
+                onPicked: id => stickyAdd.add(id)
             }
 
             SectionTitle { text: "Viền" }

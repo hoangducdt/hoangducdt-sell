@@ -22,18 +22,37 @@ ColumnLayout {
     readonly property var face: G.faceLabels(pad ? pad.vendor : "")
     property var st: G.TESTER0
     readonly property var dp: G.dpad(st)
-    onPadChanged: { st = G.TESTER0; raw = G.RAW0; circL = null; circR = null; }
+    onPadChanged: { st = G.TESTER0; raw = G.RAW0; circL = null; circR = null; pending.st = G.TESTER0; pending.raw = G.RAW0; pending.circL = null; pending.circR = null; pending.dirty = false; }
     // the details (every js button / axis by number) and the circularity test
     property var raw: G.RAW0
     property bool circ: false
     property var circL: null
     property var circR: null
-    function circReset(): void { circL = null; circR = null; }
+    function circReset(): void { circL = null; circR = null; pending.circL = null; pending.circR = null; }
 
     readonly property color on: Theme.colors.m3primary
     readonly property color off: Qt.alpha(Theme.colors.m3onSurface, 0.12)
     function held(c: string): bool { return st.held[c] === true; }
     function ax(a: string): real { return st.axes[a] ?? 0; }
+
+    // 6.155.4: coalesce high-rate (250–1000 Hz) js events and publish once per display frame
+    QtObject {
+        id: pending
+        property var st: G.TESTER0
+        property var raw: G.RAW0
+        property var circL: null
+        property var circR: null
+        property bool dirty: false
+    }
+    FrameAnimation {
+        running: root.visible && root.pad !== null && pending.dirty
+        onTriggered: {
+            root.st = pending.st;
+            root.raw = pending.raw;
+            if (root.circ) { root.circL = pending.circL; root.circR = pending.circR; }
+            pending.dirty = false;
+        }
+    }
 
     Process {
         running: root.visible && root.pad !== null
@@ -41,12 +60,15 @@ ColumnLayout {
         stdout: SplitParser {
             onRead: line => {
                 const ev = G.parseEvent(line);
-                root.st = G.testerStep(root.st, ev, root.map);
-                root.raw = G.rawStep(root.raw, ev);
-                if (root.circ && ev && ev.kind === "axis") {
-                    root.circL = G.circleStep(root.circL, root.ax("lx"), root.ax("ly"));
-                    root.circR = G.circleStep(root.circR, root.ax("rx"), root.ax("ry"));
+                if (!ev) return;
+                pending.st = G.testerStep(pending.st, ev, root.map);
+                pending.raw = G.rawStep(pending.raw, ev);
+                if (root.circ && ev.kind === "axis") {
+                    const a = pending.st.axes;
+                    pending.circL = G.circleStep(pending.circL, a.lx ?? 0, a.ly ?? 0);
+                    pending.circR = G.circleStep(pending.circR, a.rx ?? 0, a.ry ?? 0);
                 }
+                pending.dirty = true;
             }
         }
     }
@@ -234,18 +256,29 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.large
         Repeater {
-            model: root.pad ? [
-                { k: I18n.tr("Mã thiết bị"), v: root.pad.vendor + "-" + root.pad.product },
-                { k: I18n.tr("Thiết bị"), v: "/dev/input/" + root.pad.js + (root.pad.event ? " · " + root.pad.event : "") },
-                { k: I18n.tr("Nút · trục"), v: root.map.buttons.length + " · " + root.map.axes.length },
-                { k: I18n.tr("Thời điểm"), v: (root.raw.time / 1000).toFixed(3) + " s" },
-                { k: I18n.tr("Rung"), v: root.pad.rumble ? I18n.tr("Có") : I18n.tr("Không") },
-                { k: I18n.tr("Pin"), v: root.pad.battery ? Math.round(root.pad.battery.level * 100) + "%" + (root.pad.battery.charging ? " · " + I18n.tr("đang sạc") : "") : "—" }
-            ] : []
+            // static keys so raw.time updates never destroy & recreate the 6 delegates
+            model: ["id", "dev", "cnt", "time", "rumble", "bat"]
             Column {
-                required property var modelData
-                StyledText { text: modelData.k; size: "small"; color: Theme.colors.m3onSurfaceVariant }
-                StyledText { text: modelData.v; font.family: Theme.monoFamily ?? Theme.fontFamily }
+                required property string modelData
+                StyledText {
+                    text: modelData === "id" ? I18n.tr("Mã thiết bị")
+                        : modelData === "dev" ? I18n.tr("Thiết bị")
+                        : modelData === "cnt" ? I18n.tr("Nút · trục")
+                        : modelData === "time" ? I18n.tr("Thời điểm")
+                        : modelData === "rumble" ? I18n.tr("Rung")
+                        : I18n.tr("Pin")
+                    size: "small"; color: Theme.colors.m3onSurfaceVariant
+                }
+                StyledText {
+                    text: !root.pad ? ""
+                        : modelData === "id" ? root.pad.vendor + "-" + root.pad.product
+                        : modelData === "dev" ? "/dev/input/" + root.pad.js + (root.pad.event ? " · " + root.pad.event : "")
+                        : modelData === "cnt" ? root.map.buttons.length + " · " + root.map.axes.length
+                        : modelData === "time" ? (root.raw.time / 1000).toFixed(3) + " s"
+                        : modelData === "rumble" ? (root.pad.rumble ? I18n.tr("Có") : I18n.tr("Không"))
+                        : (root.pad.battery ? Math.round(root.pad.battery.level * 100) + "%" + (root.pad.battery.charging ? " · " + I18n.tr("đang sạc") : "") : "—")
+                    font.family: Theme.monoFamily ?? Theme.fontFamily
+                }
             }
         }
     }
@@ -255,7 +288,7 @@ ColumnLayout {
         spacing: 6
         Repeater {
             model: root.map.buttons.length
-            StyledRect {
+            Rectangle {
                 id: bcell
                 required property int index
                 readonly property bool down: root.raw.buttons[index] === 1
@@ -265,10 +298,12 @@ ColumnLayout {
                 Column {
                     anchors.left: parent.left; anchors.leftMargin: 8; anchors.verticalCenter: parent.verticalCenter
                     StyledText {
+                        animateColor: false
                         text: "B" + bcell.index + (bcell.nm ? " " + (root.face[bcell.nm] ?? bcell.nm.toUpperCase()) : "")
                         size: "small"; color: bcell.down ? Theme.colors.m3onPrimary : Theme.colors.m3onSurfaceVariant
                     }
                     StyledText {
+                        animateColor: false
                         text: (bcell.down ? 1 : 0).toFixed(2)
                         font.family: Theme.monoFamily ?? Theme.fontFamily
                         color: bcell.down ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface
@@ -283,13 +318,13 @@ ColumnLayout {
         spacing: 6
         Repeater {
             model: root.map.axes.length
-            StyledRect {
+            Rectangle {
                 id: acell
                 required property int index
                 readonly property real v: root.raw.axes[index] ?? 0
                 width: 120; height: 44; radius: 8
                 color: root.off
-                StyledRect {   // (how far, from the middle)
+                Rectangle {   // (how far, from the middle)
                     height: 4; radius: 2; y: parent.height - 6
                     x: parent.width / 2 + Math.min(0, acell.v) * (parent.width / 2 - 8)
                     width: Math.abs(acell.v) * (parent.width / 2 - 8)
