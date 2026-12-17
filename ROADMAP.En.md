@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.134` Built-in screenshot annotation/crop tool (arrows, boxes, text, blur) → `docs/6.134-annotate.En.md`
 - [ ] `6.135` Crosshair overlay (dot/cross, Valorant code input)
 - [ ] `6.136` Window preview (thumbnail) on hover over dock/taskbar/switcher icons
 - [ ] `6.139` AI usage chips on the bar: limits per hour / week / model, one chip each for Claude Code · Codex · Antigravity, the option shown only when installed

@@ -12,6 +12,7 @@ import "../../lib/proc.js" as Proc
 // 6.134.1: annotate a screenshot (services/Screenshot.qml annotate(path)). The image fitted to the screen,
 // shapes kept in its own pixels (lib/annotate.js); the saved / copied PNG is full size. Esc closes,
 // Ctrl+Z / Ctrl+Shift+Z undo / redo, Ctrl+S saves next to the original, Ctrl+C copies.
+// 6.134.2: blur (pixelate a region) and crop (only the framed part is saved / copied).
 PanelWindow {
     id: win
 
@@ -25,6 +26,11 @@ PanelWindow {
     property var drawing: null
     property var textAt: null            // the image point a text is being typed at
     readonly property var fitR: A.fit(img.sourceSize.width, img.sourceSize.height, area.width, area.height)
+    readonly property real imgW: img.sourceSize.width
+    readonly property real imgH: img.sourceSize.height
+    // the part kept (the crop being dragged shows at once)
+    readonly property var cropR: A.cropOf(drawing?.kind === "crop" ? A.add(hist, A.finish(drawing)) : hist, imgW, imgH)
+    readonly property bool cropped: A.isCropped(cropR, imgW, imgH)
 
     visible: open
     screen: Quickshell.screens.find(s => s.name === Niri.focusedOutput) ?? Quickshell.screens[0]
@@ -52,9 +58,31 @@ PanelWindow {
             Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã chép ảnh chú thích"), "", { icon: "edit" }));
         });
     }
+    // the full-size picture; cropped: that grab loaded into an off-screen Image clipped to the crop,
+    // grabbed again (nothing on screen moves)
     function grab(path: string, then: var): void {
         win.commitText();
-        canvas.grabToImage(r => { if (r.saveToFile(path)) then(); }, Qt.size(img.sourceSize.width, img.sourceSize.height));
+        const c = A.cropOf(win.hist, win.imgW, win.imgH);
+        canvas.grabToImage(r => {
+            if (!A.isCropped(c, win.imgW, win.imgH)) { if (r.saveToFile(path)) then(); return; }
+            cut.job = { path, then, size: Qt.size(c.w, c.h), keep: r };
+            cut.sourceClipRect = Qt.rect(c.x, c.y, c.w, c.h);
+            cut.source = r.url;
+            cut.check();
+        }, Qt.size(win.imgW, win.imgH));
+    }
+    Image {
+        id: cut
+        property var job: null
+        x: -100000
+        cache: false
+        // full size: the crop of the saved picture, at its own resolution
+        function check(): void {
+            if (!job || status !== Image.Ready) return;
+            const j = job; job = null;
+            cut.grabToImage(r => { if (r.saveToFile(j.path)) j.then(); cut.source = ""; }, j.size);
+        }
+        onStatusChanged: check()
     }
     Process {
         id: namer
@@ -103,8 +131,24 @@ PanelWindow {
             cache: false
             // full size: the annotated picture is saved at the screenshot's own resolution
         }
-        Repeater { model: win.hist.shapes; ShapeView { required property var modelData; shape: modelData } }
-        ShapeView { shape: win.drawing ? A.finish(win.drawing) : null }
+        Repeater { model: win.hist.shapes; ShapeView { required property var modelData; shape: modelData; src: img; imgW: win.imgW; imgH: win.imgH } }
+        ShapeView { shape: win.drawing ? A.finish(win.drawing) : null; src: img; imgW: win.imgW; imgH: win.imgH }
+    }
+    // the crop: the rest dimmed, the frame outlined (on screen only: not part of what is grabbed)
+    Item {
+        id: cropView
+        visible: win.cropped
+        readonly property real k: win.fitR.scale
+        x: canvas.x; y: canvas.y; width: win.fitR.w; height: win.fitR.h
+        readonly property real fx: win.cropR.x * k
+        readonly property real fy: win.cropR.y * k
+        readonly property real fw: win.cropR.w * k
+        readonly property real fh: win.cropR.h * k
+        Rectangle { color: Qt.rgba(0, 0, 0, 0.6); x: 0; y: 0; width: parent.width; height: parent.fy }
+        Rectangle { color: Qt.rgba(0, 0, 0, 0.6); x: 0; y: parent.fy + parent.fh; width: parent.width; height: parent.height - y }
+        Rectangle { color: Qt.rgba(0, 0, 0, 0.6); x: 0; y: parent.fy; width: parent.fx; height: parent.fh }
+        Rectangle { color: Qt.rgba(0, 0, 0, 0.6); x: parent.fx + parent.fw; y: parent.fy; width: parent.width - x; height: parent.fh }
+        Rectangle { x: parent.fx; y: parent.fy; width: parent.fw; height: parent.fh; color: "transparent"; border.width: 2; border.color: "white" }
     }
     MouseArea {
         x: canvas.x; y: canvas.y
@@ -150,7 +194,8 @@ PanelWindow {
             spacing: Theme.spacing.small
             Repeater {
                 model: [{ id: "arrow", icon: "arrow_outward", tip: I18n.tr("Mũi tên") }, { id: "box", icon: "crop_square", tip: I18n.tr("Hộp") },
-                        { id: "pen", icon: "draw", tip: I18n.tr("Bút") }, { id: "text", icon: "title", tip: I18n.tr("Chữ") }]
+                        { id: "pen", icon: "draw", tip: I18n.tr("Bút") }, { id: "text", icon: "title", tip: I18n.tr("Chữ") },
+                        { id: "blur", icon: "blur_on", tip: I18n.tr("Làm mờ (pixel hoá)") }, { id: "crop", icon: "crop", tip: I18n.tr("Cắt: chỉ lưu phần trong khung") }]
                 IconButton {
                     required property var modelData
                     icon: modelData.icon; tooltip: modelData.tip

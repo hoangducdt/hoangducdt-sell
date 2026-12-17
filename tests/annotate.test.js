@@ -73,3 +73,56 @@ test("styleFor: widths and text size are what the user sees on screen, in the pi
     assert.equal(A.styleFor("#fff", 0, 1).width, A.WIDTHS[0]);
     assert.equal(A.styleFor("#fff", 9, 0).width, A.WIDTHS[A.WIDTHS.length - 1]);   // bad index / scale: clamped, no NaN
 });
+
+// 6.134.2: crop + blur
+test("rectOf: a dragged rectangle, either direction, clamped to the picture, whole pixels", () => {
+    assert.deepEqual(A.rectOf({ x1: 50, y1: 80, x2: 10.4, y2: 20.6 }, 100, 100), { x: 10, y: 21, w: 40, h: 59 });
+    assert.deepEqual(A.rectOf({ x1: -20, y1: -5, x2: 300, y2: 40 }, 200, 100), { x: 0, y: 0, w: 200, h: 40 });
+});
+
+test("finish: a blur / crop needs some width AND height (a thin line is a click)", () => {
+    const thin = A.drag(A.begin("crop", { x: 0, y: 0 }), { x: 200, y: 2 });
+    assert.equal(A.finish(thin), null);
+    const ok = A.finish(A.drag(A.begin("blur", { x: 0, y: 0 }), { x: 30, y: 20 }));
+    assert.equal(ok.kind, "blur");
+});
+
+test("cropOf: the last crop in the history, or the whole picture", () => {
+    let h = A.history();
+    assert.deepEqual(A.cropOf(h, 800, 500), { x: 0, y: 0, w: 800, h: 500 });
+    h = A.add(h, A.finish(A.drag(A.begin("crop", { x: 10, y: 10 }), { x: 110, y: 60 })));
+    h = A.add(h, A.finish(A.drag(A.begin("arrow", { x: 0, y: 0 }), { x: 50, y: 50 })));
+    h = A.add(h, A.finish(A.drag(A.begin("crop", { x: 700, y: 400 }), { x: 900, y: 600 })));
+    assert.deepEqual(A.cropOf(h, 800, 500), { x: 700, y: 400, w: 100, h: 100 });
+    assert.deepEqual(A.cropOf(A.undo(h), 800, 500), { x: 10, y: 10, w: 100, h: 50 });
+    // a crop that ends up (nearly) outside the picture: the whole picture, not an empty file
+    const out = A.add(A.history(), { kind: "crop", x1: 900, y1: 600, x2: 1000, y2: 700 });
+    assert.deepEqual(A.cropOf(out, 800, 500), { x: 0, y: 0, w: 800, h: 500 });
+    assert.equal(A.isCropped(A.cropOf(h, 800, 500), 800, 500), true);
+    assert.equal(A.isCropped(A.cropOf(A.history(), 800, 500), 800, 500), false);
+});
+
+test("pixelGrid: big square cells, at least 1×1, the same look for small and large regions", () => {
+    const g = A.pixelGrid(400, 100);
+    assert.ok(g.cell >= 8);
+    assert.equal(g.w, Math.ceil(400 / g.cell));
+    assert.equal(g.h, Math.ceil(100 / g.cell));
+    const t = A.pixelGrid(3, 2);
+    assert.ok(t.w >= 1 && t.h >= 1);
+});
+
+test("LATEST_SH: the newest screenshot of the folders given, else nothing (exit 1)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), cp = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "annot-"));
+    try {
+        const shots = path.join(d, "Screenshots"); fs.mkdirSync(shots);
+        const env = { PATH: process.env.PATH, HOME: d };   // no WAYLAND_DISPLAY: wl-paste finds no clipboard image
+        const run = () => cp.spawnSync("sh", ["-c", A.LATEST_SH, "sh", d, shots, path.join(d, "none")], { env, encoding: "utf8" });
+        let r = run();
+        assert.equal(r.status, 1); assert.equal(r.stdout, "");
+        fs.writeFileSync(path.join(shots, "a.png"), "x"); fs.utimesSync(path.join(shots, "a.png"), 1000, 1000);
+        fs.writeFileSync(path.join(shots, "b c.png"), "x");
+        r = run();
+        assert.equal(r.status, 0); assert.equal(r.stdout, path.join(shots, "b c.png"));
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

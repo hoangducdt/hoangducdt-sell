@@ -269,6 +269,7 @@ ShellRoot {
         function ocr(): void { Screenshot.scan("ocr"); }
         function translate(): void { OcrTranslate.start(); }   // 6.113: translate the text on the screen
         function annotate(path: string): void { Screenshot.annotate(path); }   // 6.134: a picture in the annotation window
+        function edit(): void { Screenshot.editLatest(); }   // 6.134.2: the newest screenshot in the editor picked in Settings (screenshot.editor)
     }
 
     IpcHandler {

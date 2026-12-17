@@ -21,6 +21,16 @@ ColumnLayout {
         icon: "terminal"; title: "Terminal"; description: I18n.tr("Dùng cho mọi lệnh mở terminal của shell, kể cả launcher")
         TextBox { boxWidth: 200; text: Config.terminal(); onCommitted: t => Config.set("general.terminal", t.trim() || "kitty") }
     }
+    // 6.134.2: what "Edit the latest screenshot" opens
+    SettingRow {
+        icon: "edit"; title: I18n.tr("Trình chỉnh ảnh chụp")
+        description: I18n.tr("Dựng sẵn: mũi tên, hộp, bút, chữ, làm mờ, cắt — không cần cài gì · Ngoài: satty / swappy nếu có")
+        Segmented {
+            options: [{ value: "builtin", label: I18n.tr("Dựng sẵn") }, { value: "external", label: "satty / swappy" }]
+            value: String(Config.get("screenshot.editor", "builtin"))
+            onPicked: v => Config.set("screenshot.editor", v)
+        }
+    }
     // 6.25: drop-down terminal (kitty quick-access-terminal, services/ScratchTerm.qml)
     SettingRow {
         icon: "vertical_align_top"; title: I18n.tr("Terminal thả xuống")

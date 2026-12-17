@@ -2,8 +2,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import "../lib/scan.js" as Scan
 import "../lib/proc.js" as Proc
+import "../lib/annotate.js" as A
 
 // Uses niri's built-in screenshot tools (saved to its screenshot dir + clipboard).
 Singleton {
@@ -36,11 +38,27 @@ Singleton {
     property string annotateFile: ""
     function annotate(path: string): void { annotateFile = String(path || "").replace(/^file:\/\//, ""); }
 
-    // Open the newest screenshot (niri's screenshot dir) in satty / swappy, else the default viewer.
+    // Open the newest screenshot (niri's screenshot dir): in the built-in annotation window
+    // (screenshot.editor "builtin", 6.134.2), or in satty / swappy, else the default viewer ("external").
+    // niri saves to ~/Pictures/Screenshots unless its screenshot-path is null — then the last screenshot
+    // is the one on the clipboard (niri always copies it)
     function editLatest(): void {
-        // niri saves to ~/Pictures/Screenshots unless its screenshot-path is null — then the last
-        // screenshot is the one on the clipboard (niri always copies it)
+        if (String(Config.get("screenshot.editor", "builtin")) === "builtin") {
+            if (latest.running) return;
+            latest.command = ["sh", "-c", 'p=$(xdg-user-dir PICTURES 2>/dev/null); exec sh -c "$0" sh "$1" "${p:-$HOME/Pictures}/Screenshots" "$HOME/Pictures/Screenshots"', A.LATEST_SH, Paths.runtimeDir];
+            latest.running = true;
+            return;
+        }
         Quickshell.execDetached(["sh", "-c", 'f=$(ls -t "$(xdg-user-dir PICTURES)"/Screenshots/*.png "$HOME"/Pictures/Screenshots/*.png 2>/dev/null | head -1); if [ -z "$f" ] && wl-paste -l 2>/dev/null | grep -qx image/png; then f="$1/sell-edit-$$.png"; wl-paste -t image/png > "$f"; fi; [ -n "$f" ] || { notify-send -a sell "$2"; exit 0; }; if command -v satty >/dev/null; then satty --filename "$f"; elif command -v swappy >/dev/null; then swappy -f "$f"; else xdg-open "$f"; fi', "sh", Paths.runtimeDir, I18n.tr("Chưa có ảnh chụp nào")]);
+    }
+    Process {
+        id: latest
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text) root.annotate(text);
+                else Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Chưa có ảnh chụp nào"), "", { icon: "edit" }));
+            }
+        }
     }
     // Colour picking: freeze the focused screen with grim, then
     // the ColorPickOverlay shows it with a magnifier; a click picks, Esc cancels.

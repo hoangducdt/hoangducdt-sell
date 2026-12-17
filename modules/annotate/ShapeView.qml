@@ -6,6 +6,9 @@ import "../../lib/annotate.js" as A
 Item {
     id: root
     property var shape: null
+    property Item src: null              // the picture (blur reads it)
+    property real imgW: 0
+    property real imgH: 0
     readonly property string kind: shape?.kind ?? ""
     readonly property color col: shape?.color ?? "red"
     readonly property real w: shape?.width ?? 3
@@ -43,6 +46,17 @@ Item {
                 path: root.hasHead ? [Qt.point(root.shape.x2, root.shape.y2), Qt.point(root.head[0].x, root.head[0].y), Qt.point(root.head[1].x, root.head[1].y), Qt.point(root.shape.x2, root.shape.y2)] : []
             }
         }
+    }
+    // 6.134.2: blur — the picture under the region drawn from a texture of a few big cells, unsmoothed
+    ShaderEffectSource {
+        readonly property var r: root.kind === "blur" ? A.rectOf(root.shape, root.imgW, root.imgH) : ({ x: 0, y: 0, w: 0, h: 0 })
+        readonly property var g: A.pixelGrid(r.w, r.h)
+        visible: root.kind === "blur" && r.w > 0 && r.h > 0
+        x: r.x; y: r.y; width: r.w; height: r.h
+        sourceItem: visible ? root.src : null
+        sourceRect: Qt.rect(r.x, r.y, r.w, r.h)
+        textureSize: Qt.size(g.w, g.h)
+        smooth: false
     }
     Text {
         visible: root.kind === "text"

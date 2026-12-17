@@ -111,7 +111,7 @@ DrawerWindow {
             { title: I18n.tr("Chụp màn hình (vùng)"), subtitle: "niri screenshot", icon: "screenshot_region", run: () => Screenshot.later("region") },
             { title: I18n.tr("Chụp toàn màn hình"), subtitle: "niri screenshot-screen", icon: "fullscreen", run: () => Screenshot.later("screen") },
             { title: I18n.tr("Chụp cửa sổ"), subtitle: "niri screenshot-window", icon: "web_asset", run: () => Screenshot.later("window") },
-            { title: I18n.tr("Chỉnh sửa ảnh chụp gần nhất"), subtitle: I18n.tr("satty / swappy nếu có"), icon: "edit", run: () => Screenshot.editLatest() },
+            { title: I18n.tr("Chỉnh sửa ảnh chụp gần nhất"), subtitle: I18n.tr("Mũi tên, chữ, làm mờ, cắt — đổi trình ở Cài đặt → Ứng dụng mặc định"), icon: "edit", run: () => Screenshot.editLatest() },
             { title: I18n.tr("Lấy màu trên màn hình"), subtitle: I18n.tr("Copy mã hex"), icon: "colorize", run: () => Screenshot.later("color") },
             { title: NightLight.enabled ? I18n.tr("Tắt ánh sáng đêm") : I18n.tr("Bật ánh sáng đêm"), subtitle: "wlsunset", icon: "nightlight", run: () => NightLight.toggle() },
             { title: Idle.caffeine ? I18n.tr("Tắt giữ màn hình sáng") : I18n.tr("Giữ màn hình sáng"), subtitle: I18n.tr("Chặn tắt màn hình"), icon: "coffee", run: () => Idle.setCaffeine(!Idle.caffeine, 0) },
