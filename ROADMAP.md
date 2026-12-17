@@ -34,6 +34,10 @@
 
 ## 4. Tính năng
 
+- [ ] `6.143` `MEDIUM` Chỉnh màu / hiệu ứng RGB / ARGB cho các thiết bị hỗ trợ trên hệ thống → `docs/6.143-rgb-lighting.md`
+- [ ] `6.144` `MEDIUM` Trang "Gaming" dạng tab (thay "Game HUD"): tay cầm đủ cài đặt + trình kiểm tra tay cầm → `docs/6.144-gaming-tabs.md`
+- [ ] `6.145` `MEDIUM` Kiểm hệ thống (sell + dot) còn thiếu gì cho chơi game và lập trình, thiếu thì lập mục → `docs/6.145-gaming-dev-check.md`
+- [ ] `6.146` `LOW` Patch ultrawide cho game không hỗ trợ (Sekiro, Elden Ring…) trong trang Gaming → `docs/6.146-ultrawide-patch.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
 ## 5. Sửa lỗi audit lần 10 (2026-12-17)
