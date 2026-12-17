@@ -111,3 +111,13 @@ test("shown: Codex installed, no session yet → its chip stays (says how its nu
     assert.deepEqual(U.shown({}, have, { codex: false }, U.KEEP), ["claude"]);
     assert.deepEqual(U.shown({}, { agy: true }, {}, U.KEEP), []);
 });
+
+// the chip: the maker's icon (from the icon theme, the first name it has) + the percent, no name
+test("icon: theme names to try per tool, then a Material icon when the theme has none", () => {
+    assert.equal(U.icon("claude", n => n === "claude" ? "/i/claude.svg" : "").image, "/i/claude.svg");
+    assert.equal(U.icon("antigravity", n => n === "antigravity" ? "/i/a.png" : "").image, "/i/a.png");
+    const none = U.icon("codex", () => "");
+    assert.equal(none.image, "");
+    assert.ok(none.fallback.length > 0);
+    assert.equal(U.icon("codex", n => n === "chatgpt" ? "/i/c.svg" : "").image, "/i/c.svg");   // (Codex is ChatGPT's: its icon)
+});

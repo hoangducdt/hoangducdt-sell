@@ -190,8 +190,9 @@ ColumnLayout {
                 // resolution, then the refresh rates that resolution offers (picks the fastest on a new resolution)
                 ColumnLayout {
                     id: modePick
+                    // (no preferredWidth: 1 — SettingRow then saw a 1 px control and kept the chips in a
+                    // sliver beside the title, one per line past the edge; their own width puts them under it)
                     Layout.fillWidth: true
-                    Layout.preferredWidth: 1
                     readonly property var all: out.o.modes.map(Out.modeString)
                     readonly property string res: String(out.e.mode || "").split("@")[0]
                     readonly property var resList: all.map(m => m.split("@")[0]).filter((r, i, a) => a.indexOf(r) === i)
