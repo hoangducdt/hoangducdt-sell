@@ -127,6 +127,12 @@ ColumnLayout {
         preview: IslandPreview { mode: parent.optValue; width: parent.availWidth; height: parent.availHeight }
         onPicked: v => sc.put("island", v)
     }
+    SettingRow {
+        enabled: !sc.scoped && Config.get("bar.island", "off") !== "off"; opacity: enabled ? 1 : 0.4
+        icon: "animation"; title: I18n.tr("Hoạt động trên đảo")
+        description: I18n.tr("Đảo / tai thỏ nở ra vài giây khi có thông báo, đổi bài, bắt đầu hay dừng ghi màn hình, cắm hay rút sạc; bấm để bỏ qua")
+        CfgSwitch { key: "bar.islandActivity"; def: true }
+    }
     StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
     // the dock's edge: picking it swaps the bar and the dock
     EdgePicker { which: "bar"; screen: sc.scope }

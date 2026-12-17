@@ -71,8 +71,10 @@ Item {
         // band is hidden — the group would then never show again; tests/qml-visible-loop.test.js)
         readonly property int shownCount: { let n = 0; for (let i = 0; i < mods.count; i++) if (mods.itemAt(i)?.want) n++; return n; }
         visible: names.length > 0 && shownCount > 0
-        width: root.vertical ? parent.width : row.implicitWidth + hPadding * 2
+        width: root.vertical ? parent.width : rowLen
         readonly property real stackLen: row.implicitHeight + hPadding * 2   // (a vertical bar's group length)
+        readonly property real rowLen: row.implicitWidth + hPadding * 2      // (a horizontal bar's)
+        property real contentOpacity: 1                                     // (6.132.2: the island's modules fade out under an activity)
         height: root.vertical ? stackLen : parent.height
         color: root.separate && !merged ? Theme.layer(Theme.colors.m3surface, 0) : "transparent"
 
@@ -131,6 +133,8 @@ Item {
             id: row
 
             anchors.centerIn: parent
+            opacity: group.contentOpacity
+            visible: opacity > 0
             flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
             rows: root.vertical ? -1 : 1
             columns: root.vertical ? 1 : -1
@@ -185,6 +189,22 @@ Item {
         readonly property real inset: root.islandShape === "pill" && root.edgeGap === 0 ? Math.round(root.height * 0.12) : 0
         y: root.vertical ? along : (root.edge === "top" ? -reach : 0) + inset
         height: root.vertical ? stackLen : root.height + reach - inset * 2
+        // 6.132.2: an activity (services/Island.qml) takes the island's place for a moment, wider if it needs
+        readonly property var act: root.islandShape !== "" && !root.vertical ? Svc.Island.current : null
+        readonly property bool acting: act !== null
+        width: root.vertical ? parent.width : Math.max(rowLen, acting ? activity.implicitWidth + hPadding * 2 : 0)
+        contentOpacity: acting ? 0 : 1
+        Behavior on width { enabled: Theme.animScale > 0 && root.islandShape !== ""; NumberAnimation { duration: Theme.duration("expressiveDefaultSpatial"); easing.type: Easing.OutCubic } }
+        Behavior on contentOpacity { enabled: Theme.animScale > 0; NumberAnimation { duration: Theme.duration("expressiveFastEffects") } }
+        IslandActivity {
+            id: activity
+            anchors.centerIn: parent
+            item: gCenter.act
+            barHeight: gCenter.height
+            opacity: gCenter.acting ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { enabled: Theme.animScale > 0; NumberAnimation { duration: Theme.duration("expressiveFastEffects") } }
+        }
         namesKey: JSON.stringify(root.groups.center ?? [])
     }
     Group {

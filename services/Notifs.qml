@@ -11,6 +11,7 @@ Singleton {
     id: root
 
     readonly property bool dnd: Config.get("notifications.dnd", false)
+    signal shown(var snap)   // 6.132.2: a notification shown as a toast (not dropped, muted or held back by DND)
     readonly property int maxHistory: Config.get("notifications.history", 100)
     readonly property int defaultTimeout: Config.get("notifications.timeout", 5000)
     readonly property var timeouts: ({ low: Config.get("notifications.timeoutLow", 3000), normal: defaultTimeout,
@@ -192,6 +193,7 @@ Singleton {
             n.closed.connect(() => root.removeToast(n));
             if (verdict === "show") {
                 root.toasts = root.toasts.concat([n]);
+                root.shown(snap);
                 // sound: off entirely, or skipped for low-urgency notifications
                 if (Config.get("notifications.sound", true) && (n.urgency !== NotificationUrgency.Low || Config.get("notifications.soundLow", false)))
                     Sounds.play("notification");

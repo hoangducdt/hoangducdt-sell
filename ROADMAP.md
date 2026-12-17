@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.132` Kiểu bar Notch / Dynamic Island → `docs/6.132-bar-island.md`
 - [ ] `6.133` Mã hoá lịch sử clipboard khi lưu đĩa (Secret Service/gpg)
 - [ ] `6.134` Trình chú thích/cắt ảnh chụp tích hợp (mũi tên, hộp, chữ, làm mờ)
 - [ ] `6.135` Crosshair overlay (chấm/chữ thập, nhập mã Valorant)
