@@ -72,7 +72,8 @@ Item {
         readonly property int shownCount: { let n = 0; for (let i = 0; i < mods.count; i++) if (mods.itemAt(i)?.want) n++; return n; }
         visible: names.length > 0 && shownCount > 0
         width: root.vertical ? parent.width : row.implicitWidth + hPadding * 2
-        height: root.vertical ? row.implicitHeight + hPadding * 2 : parent.height
+        readonly property real stackLen: row.implicitHeight + hPadding * 2   // (a vertical bar's group length)
+        height: root.vertical ? stackLen : parent.height
         color: root.separate && !merged ? Theme.layer(Theme.colors.m3surface, 0) : "transparent"
 
         // edge style: corners on the screen edge square, the others rounded
@@ -183,7 +184,7 @@ Item {
         readonly property real reach: root.islandShape === "attached" && !root.attached ? root.edgeGap : 0
         readonly property real inset: root.islandShape === "pill" && root.edgeGap === 0 ? Math.round(root.height * 0.12) : 0
         y: root.vertical ? along : (root.edge === "top" ? -reach : 0) + inset
-        height: root.vertical ? row.implicitHeight + hPadding * 2 : root.height + reach - inset * 2
+        height: root.vertical ? stackLen : root.height + reach - inset * 2
         namesKey: JSON.stringify(root.groups.center ?? [])
     }
     Group {
