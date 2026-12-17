@@ -173,7 +173,7 @@
 - [x] `6.86.2` Dock: nút tràn "…" — quá `dock.maxItems` ô (0 = vừa 90% màn) thì app thừa vào popup lưới app (2026-12-16; mã + test; niri lồng) → `docs/6.86.2-dock-overflow.md`
 - [x] `6.86.3` Dock: thư mục (`dock.folders`, token `folder:<tên>` trong danh sách ghim; lưới 4 icon, bấm mở popup; chuột phải app → đưa vào / bỏ khỏi thư mục) (2026-12-16; mã + test; niri lồng) → `docs/6.86.3-dock-folders.md`
 - [x] `6.86.4` Dock: chip thư mục trong Cài đặt (đổi tên, giải tán); menu, popup của dock và menu desktop trên dock nối liền dock thành một hình như drawer với bar (2026-12-16; mã + test; niri lồng) → `docs/6.86.4-dock-folders-settings.md`
-- [x] `6.86.5` Dock: đặt / đổi tên thư mục trên dock (tạo mới có ô tên), kéo app thả vào thư mục, rê chuột là bung / rời là đóng, kéo sắp xếp trong thư mục (2026-12-18; mã + test; niri lồng) → `docs/6.86.5-dock-folders-ux.md`
+- [x] `6.86.5` Dock: đặt / đổi tên thư mục trên dock (tạo mới có ô tên), kéo app thả vào thư mục, rê chuột là bung / rời là đóng, kéo sắp xếp trong thư mục, kéo app từ thư mục ra dock (2026-12-18; mã + test; niri lồng) → `docs/6.86.5-dock-folders-ux.md`
 - [x] `6.86` Dock: thư mục, nút thùng rác, nút launcher, nút tràn (2026-12-16; bốn mục con) → `docs/6.86-dock-more.md`
 - [x] `6.87.1` Mô-đun tuỳ biến: làm mới qua IPC (`custom refresh <id|all>`, `refreshSignal <n>` theo `signal`), lệnh liên tục tự chạy lại sau `restart` giây (2026-12-16; mã + test; niri lồng) → `docs/6.87.1-custom-refresh.md`
 - [x] `6.87.2` Mô-đun tuỳ biến: điều kiện chạy `runIf` (thất bại → ẩn, không chạy lệnh), `hideEmpty` ẩn khi không in gì; preset xác nhận cả `runIf` (2026-12-16; mã + test; niri lồng) → `docs/6.87.2-custom-condition.md`

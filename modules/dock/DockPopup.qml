@@ -32,8 +32,18 @@ PanelWindow {
     // dragging a tile to another place in the folder
     property int dragFrom: -1
     property int dropAt: -1
+    property int outSlot: -1   // dragged out onto the dock: the gap there it would land in (-1: not on the dock)
+    onOutSlotChanged: ShellState.dockOutSlot = outSlot >= 0 ? { screen: ShellState.panelScreen, slot: outSlot } : null
     function moveTo(appId: string, to: int): void {
         Config.setForScreen("dock", folderScreen, "folders", D.moveInFolder(folders, item.name, appId, to));
+    }
+    // 6.86.5: dropped on the dock — out of the folder, pinned in that gap (the popup's list is gone: it closes)
+    function moveOut(appId: string, slot: int): void {
+        const r = D.outOfFolder(Config.forScreen("dock", pinScreen, "pinned", []), folders, appId,
+                                ShellState.dockSpans[ShellState.panelScreen]?.ids ?? [], slot);
+        Config.setForScreen("dock", pinScreen, "pinned", r.pinned);
+        Config.setForScreen("dock", folderScreen, "folders", r.folders);
+        close();
     }
     // rename (the title becomes a field)
     property bool renaming: false
@@ -72,7 +82,12 @@ PanelWindow {
     WlrLayershell.namespace: "sell-dockpopup"
     // under the dock (Overlay): it draws the dock's shape with its own, the dock's icons on top (DockMerge)
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: open ? (renaming ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None   // (naming: typed at once)
+    // The keyboard only while naming (typed at once) or while the pointer is on the card (Esc): holding it
+    // otherwise, a press on the dock moved the keyboard away from this window and Qt cancelled that
+    // press — the dock's icons could not be dragged while the popup was open (6.86.5); and a popup
+    // opened by hovering took the keyboard from the app being typed in.
+    WlrLayershell.keyboardFocus: !open ? WlrKeyboardFocus.None : renaming ? WlrKeyboardFocus.Exclusive
+        : cardHover.hovered ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? (merge.active ? merge.blur : card.blurShape) : null
     anchors { top: true; bottom: true; left: true; right: true }
@@ -85,6 +100,7 @@ PanelWindow {
     EdgePanel {
         id: card
         drawShape: !merge.active
+        clip: win.dragFrom < 0   // (a tile dragged out onto the dock is still drawn)
         edges: [Theme.dockEdgeFor(ShellState.panelScreen)]
         align: "at"
         at: ShellState.dockX   // centred on the clicked icon (the merged outline may reach past the dock)
@@ -157,7 +173,24 @@ PanelWindow {
                         required property int index
                         // dragged: follows the pointer; the tile it would land on is outlined
                         property point dragOff: Qt.point(0, 0)
-                        transform: Translate { x: tile.dragOff.x; y: tile.dragOff.y }
+                        // where this tile shows while another is dragged: one cell toward the gap (as on the dock)
+                        readonly property int showAt: {
+                            const f = win.dragFrom, t = win.dropAt;
+                            if (f < 0 || t < 0 || index === f) return index;
+                            if (t > f && index > f && index <= t) return index - 1;
+                            if (t < f && index < f && index >= t) return index + 1;
+                            return index;
+                        }
+                        readonly property real shiftX: (showAt % win.columns - index % win.columns) * (win.tileW + grid.columnSpacing)
+                        readonly property real shiftY: (Math.floor(showAt / win.columns) - Math.floor(index / win.columns)) * (84 + grid.rowSpacing)
+                        transform: Translate {
+                            x: win.dragFrom === tile.index ? tile.dragOff.x : tile.shiftX
+                            y: win.dragFrom === tile.index ? tile.dragOff.y : tile.shiftY
+                            Behavior on x { enabled: win.dragFrom >= 0 && win.dragFrom !== tile.index && Theme.animScale > 0; NumberAnimation { duration: Math.round(140 * Theme.animScale); easing.type: Easing.OutCubic } }
+                            Behavior on y { enabled: win.dragFrom >= 0 && win.dragFrom !== tile.index && Theme.animScale > 0; NumberAnimation { duration: Math.round(140 * Theme.animScale); easing.type: Easing.OutCubic } }
+                        }
+                        scale: win.dragFrom === index ? 1.08 : 1
+                        opacity: win.dragFrom === index ? 0.9 : 1
                         z: win.dragFrom === index ? 2 : 0
                         readonly property bool isFolder: modelData.kind === "folder"   // (a folder pushed behind "…")
                         readonly property var entry: isFolder ? null : Apps.lookup(modelData.appId)
@@ -167,8 +200,8 @@ PanelWindow {
                         radius: Theme.rounding.normal
                         color: modelData.focused ? Qt.alpha(Theme.colors.m3primary, 0.18)
                              : mouse.containsMouse ? Qt.alpha(Theme.colors.m3onSurface, 0.08) : "transparent"
-                        border.width: win.dropAt === index && win.dragFrom !== index ? 2 : modelData.urgent ? 2 : 0
-                        border.color: win.dropAt === index && win.dragFrom !== index ? Theme.colors.m3primary : Theme.colors.m3error
+                        border.width: modelData.urgent ? 2 : 0
+                        border.color: Theme.colors.m3error
 
                         IconImage {
                             id: icon
@@ -215,28 +248,34 @@ PanelWindow {
                             preventStealing: win.dragFrom >= 0
                             property point pressAt
                             property bool dragged: false
-                            onPressed: m => { pressAt = Qt.point(m.x, m.y); dragged = false; }
+                            // positions in the grid's space: the tile itself moves while dragged (its own coordinates
+                            // would follow it, and the offset would jump back and forth)
+                            onPressed: m => { pressAt = mapToItem(grid, m.x, m.y); dragged = false; }
                             onPositionChanged: m => {
                                 if (!pressed || !win.isFolder || tile.isFolder || m.buttons !== Qt.LeftButton) return;
-                                const dx = m.x - pressAt.x, dy = m.y - pressAt.y;
+                                const p = mapToItem(grid, m.x, m.y), dx = p.x - pressAt.x, dy = p.y - pressAt.y;
                                 if (!dragged && Math.hypot(dx, dy) > 8) { dragged = true; win.dragFrom = tile.index; ShellState.dockPopupHover = false; }
                                 if (!dragged) return;
                                 tile.dragOff = Qt.point(dx, dy);
+                                // over the dock: out of the folder, to that place (the window covers the screen)
+                                const g = grid.mapToItem(null, p.x, p.y);   // (from p: the tile itself has just moved)
+                                win.outSlot = D.dockSlotAt(ShellState.dockSpans[ShellState.panelScreen] ?? null, g.x, g.y, win.width, win.height);
+                                if (win.outSlot >= 0) { win.dropAt = -1; return; }
                                 // the cell under the pointer
-                                const p = tile.mapToItem(grid, m.x, m.y);
                                 const c = Math.max(0, Math.min(win.columns - 1, Math.floor(p.x / (win.tileW + grid.columnSpacing))));
                                 const r = Math.max(0, Math.floor(p.y / (84 + grid.rowSpacing)));
                                 win.dropAt = Math.min(win.apps.length - 1, r * win.columns + c);
                             }
                             onReleased: {
                                 if (!dragged) return;
-                                const to = win.dropAt;
+                                const to = win.dropAt, out = win.outSlot;
                                 tile.dragOff = Qt.point(0, 0);
-                                win.dragFrom = -1; win.dropAt = -1;
-                                if (to >= 0 && to !== tile.index) win.moveTo(tile.modelData.appId, to);
+                                win.dragFrom = -1; win.dropAt = -1; win.outSlot = -1;
+                                if (out >= 0) win.moveOut(tile.modelData.appId, out);
+                                else if (to >= 0 && to !== tile.index) win.moveTo(tile.modelData.appId, to);
                                 Qt.callLater(() => { dragged = false; });
                             }
-                            onCanceled: { tile.dragOff = Qt.point(0, 0); win.dragFrom = -1; win.dropAt = -1; dragged = false; }
+                            onCanceled: { tile.dragOff = Qt.point(0, 0); win.dragFrom = -1; win.dropAt = -1; win.outSlot = -1; dragged = false; }
                             onClicked: m => {
                                 if (dragged) return;
                                 if (tile.isFolder) { ShellState.showDockPopup(tile.modelData, ShellState.dockX, ShellState.panelScreen); return; }

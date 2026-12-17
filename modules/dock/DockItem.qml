@@ -41,8 +41,8 @@ Item {
     property real shift: 0                      // set by the dock: make room for a dragged icon
     signal reorder(int steps)
     signal dragSteps(int steps)                 // live: how many cells the dragged icon has moved
-    signal dragOnto(int steps)                  // live: the cell it would be dropped onto (0 none; 6.86.5)
-    signal dropInto(int steps)                  // released onto another cell's middle (a folder takes an app)
+    signal dragAt(real cells)                   // live: how far the dragged icon is, in cells (6.86.5)
+    signal dropAt(real cells)                   // released there (the dock decides: into a folder, or a move)
     property bool dropTarget: false             // an app would be dropped into this folder
     property bool overFolder: false             // this icon, dragged, is over a folder (see-through: the folder shows)
     onDraggingChanged: if (!dragging) dragSteps(0)   // tells the dock the drag is over
@@ -132,7 +132,9 @@ Item {
         visible: root.kind === "folder"
         x: icon.x; y: icon.y
         width: icon.width; height: icon.height
-        scale: icon.scale
+        // an app dragged over it: it grows (the drop goes in), back once the app moves on
+        scale: icon.scale * (root.dropTarget ? 1.3 : 1)
+        Behavior on scale { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(140 * Theme.animScale); easing.type: Easing.OutBack } }
         transformOrigin: icon.transformOrigin
         radius: Math.round(width * 0.28)
         color: root.dropTarget ? Qt.alpha(Theme.colors.m3primary, 0.35) : Qt.alpha(Theme.colors.m3surfaceContainerHighest, 0.9)
@@ -226,25 +228,27 @@ Item {
         onPositionChanged: m => {
             if (!pressed || !(root.isApp || root.kind === "folder") || !root.modelData.pinned || m.buttons !== Qt.LeftButton) return;
             const d = root.along(m) - root.pressAt;
-            if (!root.dragging && Math.abs(d) > 8) root.dragging = true;
+            if (!root.dragging && Math.abs(d) > 8) {
+                root.dragging = true;
+                // a folder dragged away: its popup (opened beside where it was) closes
+                if (ShellState.openPanel === "dockpopup" && ShellState.dockItem?.appId === root.modelData.appId) ShellState.close();
+            }
             if (root.dragging) {
                 root.dragDelta = d;
                 root.dragSteps(Math.round(d / root.step));
-                root.dragOnto(D.dropOnto(d, root.step));
+                root.dragAt(d / root.step);
             }
         }
         onReleased: {
             if (!root.dragging) return;
-            const steps = Math.round(root.dragDelta / root.step), onto = D.dropOnto(root.dragDelta, root.step);
+            const cells = root.dragDelta / root.step;
             root.dragDelta = 0;
-            root.dragOnto(0);
             // the click that ends a drag is not a click
             Qt.callLater(() => { root.dragging = false; });
-            if (onto !== 0) root.dropInto(onto);
-            else if (steps !== 0) root.reorder(steps);
+            root.dropAt(cells);
         }
         // the compositor took the pointer away mid-drag (overview, a hot spot…): drop nothing
-        onCanceled: { root.dragDelta = 0; root.dragging = false; root.dragOnto(0); }
+        onCanceled: { root.dragDelta = 0; root.dragging = false; root.dragAt(0); }
         onClicked: m => {
             if (root.dragging) return;
             if (root.kind === "launcher") {

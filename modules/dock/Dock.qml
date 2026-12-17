@@ -85,7 +85,9 @@ Variants {
         readonly property real cell: iconSize + 12
         // the dock as drawn, for its menus to grow out of (ShellState.dockSpans)
         readonly property real alongX0: ((vert ? (modelData?.height ?? 0) : (modelData?.width ?? 0)) - dockL) / 2
-        readonly property var span: ({ reach: dockT + inset + gap, from: alongX0, to: alongX0 + dockL, shown: revealed, edge: edge })
+        // (+ one cell's step and the items drawn: an app dragged out of a folder popup lands between them)
+        readonly property var span: ({ reach: dockT + inset + gap, from: alongX0, to: alongX0 + dockL, shown: revealed, edge: edge,
+                                       step: cell + 2, ids: items.map(i => i.appId) })
         onSpanChanged: ShellState.setDockSpan(modelData?.name ?? "", span)
         Component.onCompleted: ShellState.setDockSpan(modelData?.name ?? "", span)
         Component.onDestruction: ShellState.setDockSpan(modelData?.name ?? "", null)
@@ -217,30 +219,32 @@ Variants {
                             onReorder: steps => win.setPinned(D.movePinned(win.pinned, modelData.appId, pinIndex + steps))
                             // 6.86.5: an app dropped onto a folder goes into it (onto anything else: a reorder)
                             readonly property bool canFold: modelData.kind === "app" || !modelData.kind
-                            onDragOnto: steps => {
-                                const t = win.items[index + steps];
-                                win.dropOnto = steps !== 0 && canFold && t?.kind === "folder" ? index + steps : -1;
+                            function action(f: real): var { return D.dropAction(f, n => win.items[index + n]?.kind ?? "", canFold); }
+                            // where it would land (6.86.5: dropAction — a folder's near side moves nothing): the
+                            // others step aside by that much, only among the pinned apps (where a drop can land)
+                            onDragAt: f => {
+                                const a = action(f), last = Math.max(0, win.pinned.length - 1);
+                                win.dropOnto = a.kind === "fold" ? index + a.by : -1;
+                                win.dragBy = a.kind === "move" ? Math.max(-pinIndex, Math.min(last - pinIndex, a.by)) : 0;
                             }
-                            onDropInto: steps => {
-                                const t = win.items[index + steps];
+                            onDropAt: f => {
+                                const a = action(f), t = win.items[index + a.by];
                                 win.dropOnto = -1;
-                                if (canFold && t?.kind === "folder") {
+                                if (a.kind === "fold") {
                                     const r = D.addToFolder(win.pinned, win.folders, modelData.appId, t.name);
                                     win.setPinned(r.pinned);
                                     Config.setForScreen("dock", Config.screenHas("dock", (win.modelData?.name ?? ""), "folders") ? (win.modelData?.name ?? "") : "", "folders", r.folders);
-                                } else win.setPinned(D.movePinned(win.pinned, modelData.appId, pinIndex + steps));
+                                } else if (a.kind === "move") reorder(a.by);
                             }
                             dropTarget: win.dropOnto === index
                             overFolder: win.dropOnto >= 0 && win.dragFrom === index
-                            onDragSteps: steps => {
-                                win.dragFrom = dragging ? index : -1;
-                                // only among the pinned apps (where a drop can land)
-                                const last = Math.max(0, win.pinned.length - 1);
-                                win.dragBy = Math.max(-pinIndex, Math.min(last - pinIndex, steps));
-                            }
-                            animateShift: win.dragFrom >= 0
+                            onDragSteps: steps => { win.dragFrom = dragging ? index : -1; if (!dragging) { win.dragBy = 0; win.dropOnto = -1; } }
+                            animateShift: win.dragFrom >= 0 || !!ShellState.dockOutSlot
                             // the icons between the dragged one and where it would land step aside
                             shift: {
+                                // an app dragged out of a folder popup: the icons part around the gap it would land in
+                                const o = ShellState.dockOutSlot;
+                                if (o && o.screen === (win.modelData?.name ?? "")) return index < o.slot ? -step / 2 : step / 2;
                                 const f = win.dragFrom, t = f + win.dragBy;
                                 if (f < 0 || index === f || win.dropOnto >= 0) return 0;
                                 if (t > f && index > f && index <= t) return -step;
