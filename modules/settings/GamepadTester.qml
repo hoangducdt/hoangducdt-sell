@@ -31,7 +31,7 @@ ColumnLayout {
 
     Process {
         running: root.visible && root.pad !== null
-        command: root.pad ? Proc.guarded(["sh", "-c", 'exec stdbuf -oL od -An -v -tu1 -w8 "$1"', "sh", "/dev/input/" + root.pad.js]) : []
+        command: Proc.guarded(["sh", "-c", 'exec stdbuf -oL od -An -v -tu1 -w8 "$1"', "sh", "/dev/input/" + (root.pad ? root.pad.js : "")])
         stdout: SplitParser { onRead: line => root.st = G.testerStep(root.st, G.parseEvent(line), root.map) }
     }
 
