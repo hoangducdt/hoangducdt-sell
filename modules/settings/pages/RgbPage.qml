@@ -70,6 +70,35 @@ ColumnLayout {
         CfgSwitch { key: "rgb.offOnSleep"; def: true }
     }
 
+    // 6.152: lights that react (services/RgbReact.qml)
+    SectionTitle { text: "Phản ứng theo sự kiện"; visible: Rgb.active }
+    StyledText {
+        visible: Rgb.active
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: I18n.tr("Chỉ thiết bị có chế độ Direct (%1 thiết bị); xong thì đèn trở lại hiệu ứng đã đặt").arg(Rgb.devices.filter(d => d.modes.includes("Direct") && d.leds > 0).length)
+    }
+    Segmented {
+        visible: Rgb.active
+        options: [{ value: "off", label: I18n.tr("Tắt") }, { value: "music", label: I18n.tr("Theo nhạc") }, { value: "temp", label: I18n.tr("Theo nhiệt độ CPU / GPU") }]
+        value: RgbReact.set.mode
+        onPicked: v => Config.set("rgb.react.mode", v)
+    }
+    SettingRow {
+        visible: Rgb.active
+        icon: "notifications"; title: I18n.tr("Nháy khi có thông báo"); description: I18n.tr("Ba lần màu chính; đỏ với thông báo khẩn")
+        CfgSwitch { key: "rgb.react.notify"; def: false }
+    }
+    SettingRow {
+        visible: Rgb.active
+        icon: "battery_alert"; title: I18n.tr("Nháy khi pin tay cầm yếu")
+        CfgSwitch { key: "rgb.react.padLow"; def: false }
+    }
+    SettingRow {
+        visible: Rgb.active
+        icon: "radio_button_checked"; title: I18n.tr("Nhịp đỏ khi đang quay màn hình")
+        CfgSwitch { key: "rgb.react.recording"; def: false }
+    }
+
     SectionTitle { text: "Thiết bị"; visible: Rgb.devices.length > 0 }
     Flow {
         visible: Rgb.devices.length > 0

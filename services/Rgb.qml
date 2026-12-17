@@ -92,6 +92,7 @@ Singleton {
         id: applyLater
         interval: 150
         onTriggered: {
+            if (RgbReact.engaged && !root.dark) return;   // (6.152: reacting — set back when it stops)
             const own = R.overAll(root.devices, root.saved, GameProfiles.rgb);   // (6.147: a game's profile over them)
             const settings = root.restore ? R.withCurrent(root.devices, own) : own;
             const argv = root.dark ? R.offArgv(root.devices)

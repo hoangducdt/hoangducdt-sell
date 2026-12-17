@@ -279,6 +279,7 @@
 - [x] `6.149` 状态栏 GitHub 芯片：显示打开的 PR 数，按检查和代码扫描警报（`refs/pull/N/merge`）显示红色 / 黄色，通过 `gh`；命令行工具中的 GitHub 标签页（2026-12-17，代码及测试，嵌套 niri，0 个打开的 PR——真实 PR 上的颜色尚未验证） → `docs/6.149-github-chip.Zh.md`
 - [x] `6.150` 启动器中的游戏库（`/game`）：Steam（所有游戏库）、Heroic、Lutris；封面来自缓存，显示游戏时长和上次游玩时间（2026-12-17，代码及测试，嵌套 niri 中使用 3 个盘上的真实 Steam 游戏库——Heroic / Lutris 真实数据尚未验证） → `docs/6.150-game-library.Zh.md`
 - [x] `6.151` 沙发模式：用手柄操作的全屏菜单——快捷方块（音量、锁定、睡眠、关机、Steam Big Picture）+ 游戏库；游戏获得焦点时不打开（2026-12-17，代码及测试，嵌套 niri 中通过 IPC——真实手柄按键尚未验证） → `docs/6.151-couch-mode.Zh.md`
+- [x] `6.152` 随事件变化的 RGB 灯光：随音乐、随 CPU / GPU 温度，收到通知 / 手柄电量低时闪烁，录屏时红色呼吸；颜色通过一个 OpenRGB SDK 连接发送（`scripts/rgb-direct.py`）（2026-12-17，代码及测试；真实灯光：温度 + 通知闪烁，读回颜色） → `docs/6.152-rgb-reactive.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证
