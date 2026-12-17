@@ -248,6 +248,8 @@
 - [x] `6.132.2` Bar: đảo nở ra vài giây khi có thông báo, đổi bài, ghi màn hình, cắm / rút sạc (2026-12-17; mã + test; niri lồng) → `docs/6.132.2-island-activity.md`
 - [x] `6.132` Kiểu bar Notch / Dynamic Island (2026-12-17; hai mục con) → `docs/6.132-bar-island.md`
 - [x] `6.133.1` Clipboard mã hoá: script bật / nạp / lưu / tắt (CSDL cliphist trên tmpfs, tệp gpg, khoá trong Secret Service) (2026-12-17; mã + test) → `docs/6.133.1-clip-crypt-scripts.md`
+- [x] `6.133.2` Clipboard mã hoá: nạp trước khi ghi, lưu định kỳ / khoá màn / trước khi ngủ, công tắc ở Cài đặt; niri lồng có keyring riêng (2026-12-17; mã + test; niri lồng) → `docs/6.133.2-clip-crypt-service.md`
+- [x] `6.133` Mã hoá lịch sử clipboard khi lưu đĩa (2026-12-17; hai mục con) → `docs/6.133-clip-encrypt.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

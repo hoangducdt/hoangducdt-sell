@@ -21,7 +21,8 @@ Singleton {
     property bool available: false
     // 6.4 private mode: while paused nothing new is stored (the watchers are stopped)
     readonly property bool paused: Config.get("clipboard.paused", false)
-    readonly property bool recording: C.recording(available, paused)
+    // 6.133.2: with the history encrypted, only once it is loaded (services/ClipCrypt.qml)
+    readonly property bool recording: C.recording(available, paused) && ClipCrypt.ready
     function setPaused(on: bool): void { Config.set("clipboard.paused", on); }
 
     // 6.26: while an excluded app (password managers by default) has the focus, a flag file tells the
@@ -234,13 +235,18 @@ Singleton {
             onStreamFinished: {
                 const h = Proc.present(text);
                 root.available = !!h["cliphist"] && !!h["wl-paste"];
-                // 6.40: once per login (the flag in the runtime dir survives a shell reload, not a log out)
-                if (root.available && root.clearOnStart) {
-                    starter.command = T.startArgv(Paths.runtimeDir + "/" + Paths.appName + "-clip-started", Paths.cacheDir + "/clip");
-                    starter.running = true;
-                }
             }
         }
+    }
+
+    // 6.40: once per login (the flag in the runtime dir survives a shell reload, not a log out) — 6.133.2:
+    // after the encrypted history is loaded (else the load would bring the wiped history back)
+    readonly property bool canClearStart: available && clearOnStart && ClipCrypt.ready
+    property bool clearStartDone: false
+    onCanClearStartChanged: if (canClearStart && !clearStartDone) {
+        clearStartDone = true;
+        starter.command = T.startArgv(Paths.runtimeDir + "/" + Paths.appName + "-clip-started", Paths.cacheDir + "/clip");
+        starter.running = true;
     }
 
     // the watchers are started again when one dies (compositor reset, wl-clipboard updated, OOM):

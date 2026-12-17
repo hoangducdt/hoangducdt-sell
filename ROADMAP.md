@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.133` Mã hoá lịch sử clipboard khi lưu đĩa (Secret Service/gpg) → `docs/6.133-clip-encrypt.md`
 - [ ] `6.134` Trình chú thích/cắt ảnh chụp tích hợp (mũi tên, hộp, chữ, làm mờ)
 - [ ] `6.135` Crosshair overlay (chấm/chữ thập, nhập mã Valorant)
 - [ ] `6.136` Xem trước cửa sổ (thumbnail) khi rê icon dock/taskbar/switcher

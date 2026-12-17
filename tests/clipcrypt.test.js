@@ -138,3 +138,17 @@ test("the key never reaches argv: secret-tool store reads it from stdin, gpg fro
     }
     assert.deepEqual(CC.argv(CC.SAVE_SH, "/c", "/r", "/e"), ["sh", "-c", CC.SAVE_SH, "sh", "/c", "/r", "/e"]);
 });
+
+test("save: nothing newer than the last save → the file is not written again; discard drops file and key", { skip: !haveGpg }, () => {
+    const s = sandbox();
+    try {
+        fs.writeFileSync(path.join(s.dirs.cache, "db"), "x");
+        assert.equal(s.run(CC.ENABLE_SH), 0);
+        const t = fs.statSync(s.dirs.enc).mtimeMs;
+        assert.equal(s.run(CC.SAVE_SH), 0);
+        assert.equal(fs.statSync(s.dirs.enc).mtimeMs, t);
+        assert.equal(s.run(CC.DISCARD_SH), 0);
+        assert.ok(!fs.existsSync(s.dirs.enc));
+        assert.ok(!fs.existsSync(s.keyring));
+    } finally { s.done(); }
+});

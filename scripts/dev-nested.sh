@@ -104,6 +104,11 @@ echo "\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" > '$D/display'
 echo "\$DBUS_SESSION_BUS_ADDRESS" > '$D/bus'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
 ${SELL_NESTED_SYSTEM_BUS:+export DBUS_SYSTEM_BUS_ADDRESS='$SELL_NESTED_SYSTEM_BUS'}
+# a keyring of its own, unlocked (the shell's secret-tool: AI keys, the clipboard key): else D-Bus
+# activation starts gnome-keyring on the REAL ~/.local/share/keyrings — locked, an unlock prompt
+if command -v gnome-keyring-daemon >/dev/null 2>&1; then
+  mkdir -p '$D/data' && printf 'nested' | XDG_DATA_HOME='$D/data' gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1
+fi
 # SELL_NESTED_LOG_RULES (dev/frame-log.sh nested): Qt logging rules for this shell only
 [ -n "\${SELL_NESTED_LOG_RULES:-}" ] && exec qs -p '$repo/shell.qml' --log-rules "\$SELL_NESTED_LOG_RULES"
 exec qs -p '$repo/shell.qml'

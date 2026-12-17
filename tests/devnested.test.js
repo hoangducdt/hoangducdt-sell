@@ -102,3 +102,15 @@ test("dev-nested: another SELL_NESTED_DIR → its own runtime dir and scope; the
     const again = spawnSync("bash", [S, "--env"], { encoding: "utf8", env: { ...process.env, XDG_RUNTIME_DIR: rt(a), SELL_NESTED_DIR: "/tmp/a-nested" } }).stdout;
     assert.equal(rt(again), rt(a));
 });
+
+// 2026-12-17 (6.133.2): the shell's secret-tool calls (AI keys, the clipboard key) on the nested bus
+// D-Bus-activated gnome-keyring on the REAL ~/.local/share/keyrings — locked there, so an unlock prompt
+// came up and a store would have written the real login keyring. The nested session now starts a
+// keyring of its own, unlocked, in its own data folder, before the shell.
+test("dev-nested: its own unlocked keyring in the nested data folder, started before the shell", () => {
+    const start = s.slice(s.indexOf('cat > "$D/start.sh"'), s.indexOf('chmod +x "$D/start.sh"'));
+    const k = start.indexOf("gnome-keyring-daemon --unlock --components=secrets");
+    assert.ok(k > 0, "start.sh starts gnome-keyring-daemon --unlock");
+    assert.match(start, /XDG_DATA_HOME='\$D\/data' gnome-keyring-daemon --unlock/);
+    assert.ok(k < start.indexOf("exec qs"), "before the shell");
+});

@@ -149,6 +149,22 @@ ColumnLayout {
         description: I18n.tr("Trong launcher: nhấn Delete (hoặc Enter ở lệnh xoá lịch sử) hai lần")
         CfgSwitch { key: "clipboard.confirmDelete"; def: false }
     }
+    // 6.133: the history on disk only encrypted (services/ClipCrypt.qml, lib/clipcrypt.js)
+    SettingRow {
+        icon: "enhanced_encryption"; title: I18n.tr("Mã hoá lịch sử khi lưu đĩa")
+        description: ClipCrypt.on && ClipCrypt.error !== "" ? I18n.tr(ClipCrypt.error)
+            : ClipCrypt.on && !ClipCrypt.ready ? I18n.tr("Đang mở lịch sử đã mã hoá…")
+            : I18n.tr("Lịch sử chỉ nằm trong RAM khi đang dùng; trên đĩa là tệp mã hoá (gpg), khoá giữ trong keyring (Secret Service). Lưu mỗi 10 phút, khi khoá màn và trước khi ngủ")
+        RowLayout {
+            spacing: Theme.spacing.small
+            Chip {
+                visible: ClipCrypt.on && ClipCrypt.errorCode === 4
+                text: I18n.tr("Bỏ lịch sử đã lưu"); icon: "delete"
+                onClicked: ClipCrypt.discard()
+            }
+            CfgSwitch { key: "clipboard.encrypt"; def: false }
+        }
+    }
     // 6.40: tidy, export / import (services/Clipboard.qml, lib/cliptidy.js); pins are never wiped
     SettingRow {
         icon: "restart_alt"; title: I18n.tr("Xoá lịch sử mỗi lần đăng nhập"); description: I18n.tr("Mục đã ghim giữ nguyên; nạp lại shell không xoá")
