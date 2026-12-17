@@ -758,3 +758,30 @@ test("PreToolUse: GitHub tools of a connector named by a UUID are checked (audit
     for (const name of [uuid + "create_pull_request", uuid + "push_files", "mcp__github__add_issue_comment"])
         assert.ok(s.hooks.PreToolUse.some(h => new RegExp("^(?:" + h.matcher + ")$").test(name)), "matcher: " + name);
 });
+
+// audit 10 R2#6: D.2 holds for every agent (Codex, Antigravity, Gemini, Copilot, Jules…), but git-guard knew
+// only Claude — a Codex session (no PreToolUse, only the git hooks and CI) committed under its own name or
+// with its trailer / task link unseen.
+test("isPlaceholder / badMessage know every agent, not only Claude (audit 10 R2#6)", () => {
+    const nr = "@users.noreply.github.com";
+    for (const [n, e] of [["Codex", "1+someone" + nr], ["ChatGPT", "x@example.org"], ["Antigravity", "a@example.org"], ["Gemini", "g@example.org"],
+        ["GitHub Copilot", "c@example.org"], ["Someone", "198982749+Copilot" + nr], ["Someone", "1+openai-codex[bot]" + nr],
+        ["chatgpt-codex-connector[bot]", "1+chatgpt-codex-connector[bot]" + nr], ["google-labs-jules[bot]", "1+google-labs-jules[bot]" + nr],
+        ["Someone", "codex@openai.com"], ["gemini-code-assist[bot]", "1+gemini-code-assist[bot]" + nr], ["Claude Code", "x@example.org"]])
+        assert.ok(G.isPlaceholder(n, e), n + " <" + e + ">");
+    // people, and the bots that are not agents
+    for (const [n, e] of [["Hoàng Đức", "202781559+hoangducdt" + nr], ["Jules Martin", "jules@example.org"], ["dependabot[bot]", "49699333+dependabot[bot]" + nr],
+        ["GitHub", "noreply@github.com"], ["github-actions[bot]", "41898282+github-actions[bot]" + nr], ["Gemma Codexa", "g@example.org"],
+        ["Jules", "5+julesmartin" + nr], ["Claudette", "7+claudette" + nr]])
+        assert.ok(!G.isPlaceholder(n, e), n + " <" + e + ">");
+    const co = "Co-authored-" + "by: ";
+    for (const t of [co + "Codex <codex@openai.com>", co + "gemini-code-assist[bot] <1+gemini-code-assist[bot]" + nr + ">", co + "Copilot <198982749+Copilot" + nr + ">",
+        co + "google-labs-jules[bot] <x>", co + "Antigravity <a@example.org>", "Generated " + "with Codex", "Generated " + "by Gemini CLI", "🤖 Generated " + "with [Antigravity](https://x)",
+        "https://chatgpt.com/" + "codex/tasks/task_e_123", "https://jules.google.com/" + "task/123", "Co-developed-" + "by: Claude <x>",
+        co + "Claude Opus 4 <noreply@anthropic.com>", co + "Claude Sonnet", co + "Copilot"])
+        assert.notEqual(G.badMessage("fix\n\n" + t), "", t);
+    // naming a tool in a message is not a signature
+    for (const t of ["feat(codex): cài Codex CLI", "docs: AGENTS.md cho Codex và Antigravity", "fix: Gemini API key", co + "Hoàng Đức <202781559+hoangducdt" + nr + ">",
+        co + "Jules Martin <jules@example.org>", co + "Claudette <7+claudette" + nr + ">"])
+        assert.equal(G.badMessage(t), "", t);
+});

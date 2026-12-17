@@ -25,9 +25,25 @@ const { execFileSync } = require("node:child_process");
 const ALLOW_KEY = "gitguard.allowClaudeAuthor";
 const ALLOWS = /^gitguard\.(allowClaudeAuthor|allowEmail)$/i, ALLOWS_SET = /^gitguard\.(allowClaudeAuthor|allowEmail)=/i;
 
+// An agent's identity, not a person's (AGENTS.md D.2: any agent — audit 10 R2#6): its name, its company's
+// address, or its GitHub account / app (<id>+<login>[bot]@users.noreply.github.com). Bots that are not
+// agents (dependabot, github-actions) and people whose name only contains such a word are not.
+const AGENT = "claude|codex|chatgpt|openai|antigravity|gemini|jules|copilot";
+const AGENT_NAME = new RegExp(`^(claude( code)?|(openai )?codex( cli)?|chatgpt|antigravity|gemini( cli| code assist)?|(github )?copilot)$`, "i");
+// (a login that IS the agent's, or an app — [bot] — named after one; "julesmartin" is a person)
+const AGENT_LOGIN = new RegExp(`^([0-9]+\\+)?((${AGENT})|[a-z-]*(${AGENT})[a-z-]*\\[bot\\])@users\\.noreply\\.github\\.com$`, "i");
+const AGENT_BOT = new RegExp(`(${AGENT})[a-z-]*\\[bot\\]$`, "i");
 function isPlaceholder(name, email) {
     const n = String(name || "").trim(), e = String(email || "").trim();
-    return !n || !e || /^claude$/i.test(n) || /@anthropic\.com$/i.test(e);
+    return !n || !e || AGENT_NAME.test(n) || AGENT_BOT.test(n) || /@(anthropic|openai)\.com$/i.test(e) || AGENT_LOGIN.test(e);
+}
+// a trailer's "Name <email>" (or a bare name) that is an agent: its identity, or a name starting with an
+// agent's ("Claude Opus 4"; not "Jules …", a person's first name)
+const AGENT_LEAD = /^(claude|codex|chatgpt|openai|antigravity|gemini|copilot)\b/i;
+function agentTrailer(who) {
+    const m = /^(.*?)\s*<([^>]*)>/.exec(who);
+    const n = (m ? m[1] : who).trim();
+    return AGENT_LEAD.test(n) || (m ? isPlaceholder(n, m[2]) && !!n && !!m[2].trim() : AGENT_NAME.test(n) || AGENT_BOT.test(n));
 }
 // A person's own address goes into public history with every commit: only GitHub's noreply address
 // is taken, unless the person allows theirs (git config gitguard.allowEmail true) — cloud sessions
@@ -212,11 +228,14 @@ const isPush = cmd => ops(cmd).some(o => o.kind === "push");
 // Claude trailers / session links in a commit message or PR text ("" = none)
 function badMessage(text) {
     const c = String(text || "");
-    if (/Co-Authored-By:[^\n"']*(claude|anthropic)/i.test(c)) return "Không thêm dòng Co-Authored-By: Claude.";
+    // (any agent, not only Claude — audit 10 R2#6; a trailer naming a person passes)
+    for (const tr of c.matchAll(/^(Co-Authored|Co-Developed|Assisted|Generated)-By:[ \t]*([^\n]*)/gim))
+        if (agentTrailer(tr[2])) return `Không thêm dòng ${tr[1]}-By của agent (${tr[2].trim()}).`;
     // (with / by, a markdown link or not; a cloud project adds a thread link and "Requested by **name**"
     // — audit 5 R2#4)
-    if (/Generated (with|by) \[?Claude/i.test(c)) return "Không thêm dòng \"Generated with/by Claude\".";
-    if (/claude\.ai\/code\/(session|project)/i.test(c)) return "Không ghi link phiên / project thread của Claude vào commit/PR.";
+    const gen = new RegExp(`Generated (with|by) \\[?(${AGENT})`, "i").exec(c);
+    if (gen) return `Không thêm dòng "Generated with/by ${gen[2]}".`;
+    if (/claude\.ai\/code\/(session|project)|chatgpt\.com\/codex\/tasks|jules\.google\.com\/task/i.test(c)) return "Không ghi link phiên / task của agent (Claude, Codex, Jules…) vào commit/PR.";
     if (/Requested by \*\*/i.test(c)) return "Không ghi dòng \"Requested by **…**\" (tên người dùng) vào commit/PR.";
     return "";
 }
