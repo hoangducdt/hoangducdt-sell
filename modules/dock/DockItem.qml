@@ -228,7 +228,11 @@ Item {
         onPositionChanged: m => {
             if (!pressed || !(root.isApp || root.kind === "folder") || !root.modelData.pinned || m.buttons !== Qt.LeftButton) return;
             const d = root.along(m) - root.pressAt;
-            if (!root.dragging && Math.abs(d) > 8) root.dragging = true;
+            if (!root.dragging && Math.abs(d) > 8) {
+                root.dragging = true;
+                // a folder dragged away: its popup (opened beside where it was) closes
+                if (ShellState.openPanel === "dockpopup" && ShellState.dockItem?.appId === root.modelData.appId) ShellState.close();
+            }
             if (root.dragging) {
                 root.dragDelta = d;
                 root.dragSteps(Math.round(d / root.step));

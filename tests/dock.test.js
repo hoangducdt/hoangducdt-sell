@@ -312,3 +312,33 @@ test("moveInFolder: an app to another place in its folder; others left as they a
     assert.deepEqual(D.moveInFolder(f, "None", "a", 0), f);
     assert.deepEqual(f.Game, ["a", "b", "c"]);   // (not changed in place)
 });
+
+test("dockSlotAt: a point over the dock → the gap it falls in (0 = before the first cell); off the dock → -1", () => {
+    // bottom dock on a 1000×600 screen: drawn from 300 to 500 along, 60 deep; 4 cells of 44 from 306
+    const span = { from: 300, to: 500, reach: 60, edge: "bottom", step: 44, ids: ["a", "b", "c", "d"] };
+    assert.equal(D.dockSlotAt(span, 300, 580, 1000, 600), 0);
+    assert.equal(D.dockSlotAt(span, 330, 580, 1000, 600), 1);    // (past the first cell's middle)
+    assert.equal(D.dockSlotAt(span, 400, 580, 1000, 600), 2);
+    assert.equal(D.dockSlotAt(span, 499, 580, 1000, 600), 4);
+    assert.equal(D.dockSlotAt(span, 400, 400, 1000, 600), -1);   // (above the dock)
+    assert.equal(D.dockSlotAt(span, 100, 580, 1000, 600), -1);   // (beside it)
+    // left dock: along y, depth from x = 0
+    const left = Object.assign({}, span, { edge: "left" });
+    assert.equal(D.dockSlotAt(left, 20, 400, 1000, 600), 2);
+    assert.equal(D.dockSlotAt(left, 200, 400, 1000, 600), -1);
+    assert.equal(D.dockSlotAt(null, 0, 0, 1, 1), -1);
+});
+
+test("outOfFolder: an app dragged from its folder onto the dock is pinned at that place", () => {
+    const pinned = ["a", "folder:G", "b"], folders = { G: ["x", "y"] };
+    // dock drawn: launcher, a, the folder, b, a running app r
+    const ids = ["launcher", "a", "folder:G", "b", "r"];
+    assert.deepEqual(D.outOfFolder(pinned, folders, "x", ids, 1), { pinned: ["x", "a", "folder:G", "b"], folders: { G: ["y"] } });
+    assert.deepEqual(D.outOfFolder(pinned, folders, "x", ids, 0), { pinned: ["x", "a", "folder:G", "b"], folders: { G: ["y"] } });
+    assert.deepEqual(D.outOfFolder(pinned, folders, "x", ids, 3), { pinned: ["a", "folder:G", "x", "b"], folders: { G: ["y"] } });
+    assert.deepEqual(D.outOfFolder(pinned, folders, "x", ids, 5), { pinned: ["a", "folder:G", "b", "x"], folders: { G: ["y"] } });
+    // the last app out: the folder goes
+    assert.deepEqual(D.outOfFolder(pinned, { G: ["x"] }, "x", ids, 1), { pinned: ["x", "a", "b"], folders: {} });
+    // not in a folder: nothing changes
+    assert.deepEqual(D.outOfFolder(pinned, folders, "q", ids, 1), { pinned, folders });
+});

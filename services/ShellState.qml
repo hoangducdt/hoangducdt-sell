@@ -153,6 +153,8 @@ Singleton {
     property real desktopX: 0
     // Dock context menu
     property var dockItem: null
+    // 6.86.5: an app dragged out of a folder popup over the dock: { screen, slot } (the gap it would land in) or null
+    property var dockOutSlot: null
     property real dockX: 0
     function showDockMenu(item: var, x: real, screenName: string): void {
         dockItem = item;

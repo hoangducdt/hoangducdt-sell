@@ -85,7 +85,9 @@ Variants {
         readonly property real cell: iconSize + 12
         // the dock as drawn, for its menus to grow out of (ShellState.dockSpans)
         readonly property real alongX0: ((vert ? (modelData?.height ?? 0) : (modelData?.width ?? 0)) - dockL) / 2
-        readonly property var span: ({ reach: dockT + inset + gap, from: alongX0, to: alongX0 + dockL, shown: revealed, edge: edge })
+        // (+ one cell's step and the items drawn: an app dragged out of a folder popup lands between them)
+        readonly property var span: ({ reach: dockT + inset + gap, from: alongX0, to: alongX0 + dockL, shown: revealed, edge: edge,
+                                       step: cell + 2, ids: items.map(i => i.appId) })
         onSpanChanged: ShellState.setDockSpan(modelData?.name ?? "", span)
         Component.onCompleted: ShellState.setDockSpan(modelData?.name ?? "", span)
         Component.onDestruction: ShellState.setDockSpan(modelData?.name ?? "", null)
@@ -237,9 +239,12 @@ Variants {
                             dropTarget: win.dropOnto === index
                             overFolder: win.dropOnto >= 0 && win.dragFrom === index
                             onDragSteps: steps => { win.dragFrom = dragging ? index : -1; if (!dragging) { win.dragBy = 0; win.dropOnto = -1; } }
-                            animateShift: win.dragFrom >= 0
+                            animateShift: win.dragFrom >= 0 || !!ShellState.dockOutSlot
                             // the icons between the dragged one and where it would land step aside
                             shift: {
+                                // an app dragged out of a folder popup: the icons part around the gap it would land in
+                                const o = ShellState.dockOutSlot;
+                                if (o && o.screen === (win.modelData?.name ?? "")) return index < o.slot ? -step / 2 : step / 2;
                                 const f = win.dragFrom, t = f + win.dragBy;
                                 if (f < 0 || index === f || win.dropOnto >= 0) return 0;
                                 if (t > f && index > f && index <= t) return -step;
