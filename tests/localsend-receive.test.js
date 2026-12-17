@@ -14,10 +14,10 @@ function freePort() {
     return new Promise(r => { const s = http.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); });
 }
 // A receiver that answers every ask with `answer` ("accept" | "reject" | null = never)
-async function receiver(answer) {
+async function receiver(answer, env) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lsr-")), state = fs.mkdtempSync(path.join(os.tmpdir(), "lss-"));
     const port = await freePort();
-    const p = spawn("python3", ["-I", PY, "receive", String(port), "http", "Recv", dir, state, "nomc"]);
+    const p = spawn("python3", ["-I", PY, "receive", String(port), "http", "Recv", dir, state, "nomc"], { env: Object.assign({}, process.env, env || {}) });
     const events = [];
     readline.createInterface({ input: p.stdout }).on("line", l => {
         const e = LS.parseLine(l);
@@ -83,6 +83,22 @@ test("receive: rejected → 403 for the sender, nothing written", async () => {
         const s = await send(r.port, [f]);
         assert.deepEqual(s.lines.pop(), { t: "error", code: "rejected" });
         assert.deepEqual(fs.readdirSync(r.dir), []);
+        fs.rmSync(d, { recursive: true });
+    } finally { r.stop(); }
+});
+
+// Audit 10 R1#1: an ask nobody answers ends with an "expired" line (its id), so the shell drops that
+// ask's notification instead of leaving its buttons live for the next device.
+test("receive: an ask nobody answers expires — 403 for the sender, an expired line with its id", async () => {
+    const r = await receiver(null, { SELL_LS_ASK_SECONDS: "1" });
+    try {
+        const d = fs.mkdtempSync(path.join(os.tmpdir(), "lsf-")), f = path.join(d, "x.txt");
+        fs.writeFileSync(f, "x");
+        const s = await send(r.port, [f]);
+        assert.deepEqual(s.lines.pop(), { t: "error", code: "rejected" });
+        const ask = r.events.find(e => e.t === "ask");
+        assert.ok(ask);
+        assert.ok(r.events.some(e => e.t === "expired" && e.id === ask.id), JSON.stringify(r.events));
         fs.rmSync(d, { recursive: true });
     } finally { r.stop(); }
 });

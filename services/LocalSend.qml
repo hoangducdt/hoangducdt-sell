@@ -28,7 +28,6 @@ Singleton {
     readonly property bool receiving: server.running
     property string myFingerprint: ""     // (our own server, left out of the device list)
     property string serverError: ""
-    property var asked: null              // the transfer being asked about
 
     onReceiveOnChanged: restart()
     onAliasChanged: if (server.running) restart()
@@ -108,6 +107,7 @@ Singleton {
                 if (!r) return;
                 if (r.t === "ready") root.myFingerprint = r.fingerprint;
                 else if (r.t === "ask") root.ask(r);
+                else if (r.t === "expired") root.expire(r.id);
                 else if (r.t === "finished") { root.received = r; doneNote.running = true; }
                 else if (r.t === "cancelled") root.notify(I18n.tr("Bên gửi đã huỷ"), "", "dialog-information");
                 else if ((r.t === "error" || r.t === "warn") && r.code === "port") root.serverError = I18n.tr("Cổng 53317 đang bận (LocalSend đang chạy?)");
@@ -115,20 +115,40 @@ Singleton {
         }
         onExited: code => { if (root.receiveOn && code !== 0 && !root.serverError) root.serverError = I18n.tr("Máy nhận dừng (mã %1)").arg(code); }
     }
+    // Audit 10 R1#1: one Process per ask, its answer names its own ask (LS.askArgv) — a shared asker
+    // answered the newest ask, so "Accept" on an expired notification took another device's files.
+    property var askers: ({})
     function ask(a: var): void {
-        asked = a;
-        asker.command = Proc.run(Proc.notifyArgv(I18n.tr("%1 muốn gửi %2 tệp").arg(a.alias).arg(a.files.length), LS.askBody(a),
+        const argv = LS.askArgv(a.id, Proc.notifyArgv(I18n.tr("%1 muốn gửi %2 tệp").arg(a.alias).arg(a.files.length), LS.askBody(a),
                                         { urgency: "critical", icon: "document-save", actions: ["accept=" + I18n.tr("Nhận"), "reject=" + I18n.tr("Từ chối")] }));
-        asker.running = true;
+        if (!argv) return;
+        const m = Object.assign({}, askers);
+        m[a.id] = askProc.createObject(root, { askId: a.id, command: Proc.guarded(argv) });
+        askers = m;
     }
-    Process {
-        id: asker
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const a = root.asked;
-                root.asked = null;
-                if (a && server.running) server.write((text.trim() === "accept" ? "accept " : "reject ") + a.id + "\n");
+    // the receiver gave up on that ask (no answer in time): its buttons stop answering anything
+    function expire(id: string): void {
+        const p = askers[id];
+        if (p) p.running = false;
+    }
+    function forget(id: string): void {
+        const m = Object.assign({}, askers);
+        delete m[id];
+        askers = m;
+    }
+    Component {
+        id: askProc
+        Process {
+            id: ap
+            property string askId: ""
+            running: true
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    const line = LS.answerLine(text);
+                    if (line && server.running) server.write(line);
+                }
             }
+            onExited: { root.forget(ap.askId); ap.destroy(); }
         }
     }
     property var received: null

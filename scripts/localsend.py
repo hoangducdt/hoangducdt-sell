@@ -188,7 +188,7 @@ def send(ip, port, protocol, alias, paths):
 
 # ── receiving ──
 
-ASK_SECONDS = 60
+ASK_SECONDS = int(os.environ.get("SELL_LS_ASK_SECONDS", "60"))   # (the env: tests only)
 MAX_FILES = 10000
 MAX_JSON = 4 * 1024 * 1024
 
@@ -339,7 +339,9 @@ def make_handler(rcv):
             say("ask", id=aid, alias=str(info.get("alias") or ip)[:64], ip=ip,
                 files=[{"name": m["name"], "size": m["size"]} for m in clean.values()],
                 total=sum(m["size"] for m in clean.values()))
-            rcv.asking["event"].wait(ASK_SECONDS)
+            answered = rcv.asking["event"].wait(ASK_SECONDS)
+            if not answered:   # (the shell drops that ask's notification — audit 10 R1#1)
+                say("expired", id=aid)
             with rcv.lock:
                 ok = rcv.asking["answer"] == "accept"
                 rcv.asking = None
