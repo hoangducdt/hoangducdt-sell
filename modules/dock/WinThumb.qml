@@ -30,7 +30,9 @@ Item {
         repeat: true
         running: view.hasContent && !!root.win
         onTriggered: {
-            if (picBox.visible && picBox.width > 0 && picBox.grabToImage(r => ShellState.putWinShot(root.win.id, r))) { stop(); return; }
+            // (at the switcher's size, aspect kept: sourceSize can't shrink a grabbed image — audit 10 R1#8)
+            const k = Math.min(1, 240 / picBox.width, 128 / Math.max(1, picBox.height));
+            if (picBox.visible && picBox.width > 0 && picBox.grabToImage(r => ShellState.putWinShot(root.win.id, r), Qt.size(Math.max(1, Math.round(picBox.width * k)), Math.max(1, Math.round(picBox.height * k))))) { stop(); return; }
             if (++tries > 10) stop();
         }
     }

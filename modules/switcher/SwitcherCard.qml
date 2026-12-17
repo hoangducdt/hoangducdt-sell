@@ -37,7 +37,6 @@ StyledRect {
                 source: cell.shot?.url ?? ""
                 fillMode: Image.PreserveAspectFit
                 cache: false
-                sourceSize: Qt.size(240, 128)
             }
             IconImage { anchors.right: parent.right; anchors.bottom: parent.bottom; implicitSize: 24; source: cell.shot ? cell.iconSource : "" }
         }
