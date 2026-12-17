@@ -89,3 +89,29 @@ test("jsMap: an Xbox-style pad's X / Y by position; Sony / Nintendo as they are"
     assert.deepEqual(names("054c"), ["south", "east", "north", "west"]);
     assert.deepEqual(names("057e"), ["south", "east", "north", "west"]);
 });
+
+test("details: raw buttons / axes by js number with their names, the event time", () => {
+    const map = G.jsMap(G.bits("7cdb000000000000 0 0 0 0"), G.bits("3003f"), "054c");
+    const ev = G.parseEvent("16 39 0 0 255 127 2 3");
+    assert.equal(ev.time, 16 + 39 * 256);
+    let r = G.rawStep(G.RAW0, ev);
+    r = G.rawStep(r, G.parseEvent("17 39 0 0 1 0 1 2"));
+    assert.deepEqual(r, { buttons: { 2: 1 }, axes: { 3: 1 }, time: 17 + 39 * 256 });
+    assert.deepEqual(G.rawStep(r, null), r);
+    assert.equal(G.buttonName(map, 2), "north");
+    assert.equal(G.axisName(map, 3), "rx");
+    assert.equal(G.buttonName(map, 40), "");
+});
+
+test("circularity: farthest reach per 10°, error from the ideal circle, coverage", () => {
+    assert.deepEqual(G.circleStats(null), { coverage: 0, error: -1 });
+    let c = null;
+    for (let d = 0; d < 360; d += 5) c = G.circleStep(c, Math.cos(d * Math.PI / 180), Math.sin(d * Math.PI / 180));
+    let s = G.circleStats(c);
+    assert.equal(s.coverage, 1);
+    assert.ok(s.error < 0.01);
+    c = G.circleStep(G.circleStep(null, 0.1, 0), 0.9, 0);   // (the centre is not counted)
+    s = G.circleStats(c);
+    assert.equal(s.coverage, 1 / G.BINS);
+    assert.ok(Math.abs(s.error - 10) < 1e-9);
+});

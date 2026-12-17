@@ -75,10 +75,10 @@ test("chip: the lowest battery as text, low under 15 %, a tooltip line per pad",
 
 // 6.119.2: button combos from /dev/input/jsN (od -An -v -tu1 -w8: time ×4, value ×2 LE, type, number)
 test("parseEvent: button / axis / init events; broken lines → null", () => {
-    assert.deepEqual(G.parseEvent("  12  34  56  78   1   0   1   7"), { kind: "button", init: false, number: 7, value: 1 });
-    assert.deepEqual(G.parseEvent("0 0 0 0 0 0 1 3"), { kind: "button", init: false, number: 3, value: 0 });
-    assert.deepEqual(G.parseEvent("0 0 0 0 1 0 129 2"), { kind: "button", init: true, number: 2, value: 1 });
-    assert.deepEqual(G.parseEvent("0 0 0 0 1 128 2 5"), { kind: "axis", init: false, number: 5, value: -32767 });
+    assert.deepEqual(G.parseEvent("  12  34  56  78   1   0   1   7"), { kind: "button", init: false, number: 7, value: 1, time: 12 + 34 * 256 + 56 * 65536 + 78 * 16777216 });
+    assert.deepEqual(G.parseEvent("0 0 0 0 0 0 1 3"), { kind: "button", init: false, number: 3, value: 0, time: 0 });
+    assert.deepEqual(G.parseEvent("0 0 0 0 1 0 129 2"), { kind: "button", init: true, number: 2, value: 1, time: 0 });
+    assert.deepEqual(G.parseEvent("0 0 0 0 1 128 2 5"), { kind: "axis", init: false, number: 5, value: -32767, time: 0 });
     assert.equal(G.parseEvent("0 0 0 1 0 1"), null);
     assert.equal(G.parseEvent("a b c d e f g h"), null);
     assert.equal(G.parseEvent(""), null);
