@@ -152,8 +152,10 @@ function unwrap(seg) {
     }
 }
 
-// Subcommands that make a commit (carry an author) — and push
-const MAKES = /^(commit|merge|revert|cherry-pick|am|rebase|pull|commit-tree|notes)$/;
+// Subcommands that make a commit (carry an author) or point a ref at one — and push. stash makes commits
+// under the identity, update-ref / replace put one anywhere (audit 10 R2#4); `stash list|show` only read.
+const MAKES = /^(commit|merge|revert|cherry-pick|am|rebase|pull|commit-tree|notes|update-ref|replace)$/;
+const STASH_READS = /^(list|show)$/;
 // { kind: "commit"|"push", dir } for each git command of a line; dir: the repo it works on
 // (`cd <dir>` earlier in the line, `env -C <dir>`, GIT_DIR=, then each `-C <dir>`, resolved against
 // cwd; $VAR / ${VAR} from an assignment earlier in the line, else the environment — one left
@@ -179,12 +181,30 @@ function ops(cmd, cwd) {
             i += /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(w[i]) ? 2 : 1;
         }
         const sub = w[i] || "", rest = w.slice(i + 1);
-        if (sub === "push") res.push({ kind: "push", dir });
+        if (sub === "push") res.push({ kind: "push", dir, refs: pushSources(rest) });
+        else if (sub === "stash" && STASH_READS.test(rest[0] || "")) continue;
+        else if (sub === "stash") res.push({ kind: "commit", dir });
         else if (sub === "pull" && rest.includes("--ff-only")) continue;   // fast-forward only: makes no commit
         else if (MAKES.test(sub) || (sub === "tag" && rest.some(a => /^-(a|s|m|F|-annotate|-sign|-message)/.test(a))))
             res.push({ kind: "commit", dir });
     }
     return res;
+}
+// What a push sends, from its arguments: the source of each refspec after the remote ("+src:dst", "src";
+// ":dst" deletes: nothing sent); null = the push's default (branches) — --all / --mirror / no refspec
+const PUSH_VALUED = /^(--repo|--receive-pack|--exec|-o|--push-option|--signed|--recurse-submodules)$/;
+function pushSources(args) {
+    const pos = [];
+    let all = false;
+    for (let i = 0; i < args.length; i++) {
+        const a = args[i];
+        if (a === "--") { pos.push(...args.slice(i + 1)); break; }
+        if (/^(--all|--mirror|--branches|--tags)$/.test(a)) all = true;
+        if (a.startsWith("-")) { if (PUSH_VALUED.test(a)) i++; continue; }
+        pos.push(a);
+    }
+    if (all || pos.length < 2) return null;
+    return pos.slice(1).map(r => r.replace(/^\+/, "").split(":")[0]).filter(Boolean);
 }
 const isCommit = cmd => ops(cmd).some(o => o.kind === "commit");
 const isPush = cmd => ops(cmd).some(o => o.kind === "push");
@@ -400,7 +420,7 @@ function verdict(cmd, id, cwd) {
     const f = forbidden(cmd);
     if (f) return f;
     for (const op of ops(cmd, cwd || ".")) {
-        const me = typeof id === "function" ? id(op.dir, op.kind) : id;
+        const me = typeof id === "function" ? id(op.dir, op.kind, op) : id;
         if (me.allow || me.unknown) continue;   // (not a repo here, e.g. `cd $x`: git's own hooks judge it)
         const where = typeof id === "function" ? (me.global ? ` (${op.dir} chưa là repo — danh tính git toàn cục; tách lệnh: clone/init trước, chạy \`node <repo>/scripts/git-guard.js session\` trong repo mới rồi mới commit/push)` : ` (repo ${op.dir})`) : "";
         if (op.kind === "commit" && isPlaceholder(me.name, me.email))
@@ -427,8 +447,8 @@ function fromGithub(u) {
 }
 
 // ── running as a hook ──
-function git(cwd, args) {
-    try { return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 }).trim(); }
+function git(cwd, args, timeout) {
+    try { return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: timeout || 5000 }).trim(); }
     catch (e) { return null; }
 }
 // the identity a commit made here gets: what git itself resolves (config, -c, env, includes…)
@@ -450,9 +470,10 @@ function identity(cwd) {
     const pick = isPlaceholder(a.name, a.email) || (!isPlaceholder(c.name, c.email) && (isPersonalEmail(a.email) || !isPersonalEmail(c.email))) ? a : c;
     return Object.assign(pick, { allow, allowEmail });
 }
-// commits on local branches that no remote has yet
-function unpushed(cwd) {
-    const out = git(cwd, ["log", "--branches", "--not", "--remotes", "--format=%an%x00%ae"]) || "";
+// commits a push would send that no remote has yet: its refspecs' sources (stash@{0}, a sha…), else the
+// local branches (audit 10 R2#4). (refs/remotes can be forged — pre-push asks the remote itself.)
+function unpushed(cwd, refs) {
+    const out = git(cwd, ["log", "--ignore-missing", ...(refs && refs.length ? refs : ["--branches"]), "--not", "--remotes", "--format=%an%x00%ae"]) || "";
     return out.split("\n").filter(Boolean).map(l => { const [name, email] = l.split("\0"); return { name, email }; });
 }
 
@@ -545,7 +566,7 @@ function pretool(input) {
         if (w) { process.stderr.write(w + " Đặt lại: git config --local core.hooksPath .githooks (và gỡ chỗ đặt khác).\n"); return 2; }
     }
     // each git command is judged by the repo it writes to (git -C …, cd … &&), not the cwd
-    const why = verdict(cmd, (dir, kind) => Object.assign(identity(dir), kind === "push" ? { authors: unpushed(dir) } : {}), cwd);
+    const why = verdict(cmd, (dir, kind, op) => Object.assign(identity(dir), kind === "push" ? { authors: unpushed(dir, op && op.refs) } : {}), cwd);
     if (!why) return 0;
     process.stderr.write("[git-guard] " + why + "\n");
     return 2;   // exit 2: Claude Code refuses the tool call and shows Claude the reason
@@ -613,6 +634,10 @@ function githook(name, args, stdin, cwd) {
         return badMessage(text.split("\n").filter(l => !l.startsWith("#")).join("\n"));
     }
     if (name === "pre-push") {
+        // what the remote really holds — not the local refs/remotes, which update-ref forges (audit 10 R2#4);
+        // unreachable: nothing counts as published (the push fails anyway)
+        const held = (git(cwd, ["ls-remote", args[1] || args[0] || "origin"], 30000) || "").split("\n")
+            .map(l => l.split(/\s+/)[0]).filter(h => /^[0-9a-f]{40,64}$/.test(h));
         for (const line of String(stdin || "").split("\n")) {
             const [, local, , remote] = line.trim().split(/\s+/);
             if (!local || ZERO.test(local)) continue;
@@ -621,7 +646,7 @@ function githook(name, args, stdin, cwd) {
             if (tagWhy) return tagWhy;
             // (what no remote holds yet: a commit already on another remote branch — GitHub's signed merge on
             // main, under a branch restarted from it — is not being published by this push)
-            const range = remote && !ZERO.test(remote) ? [local, "^" + remote, "--not", "--remotes"] : [local, "--not", "--remotes"];
+            const range = ["--ignore-missing", local, ...(remote && !ZERO.test(remote) ? ["^" + remote] : []), "--not", ...new Set(held)];
             const why = judgeLog(cwd, range, allow, allowEmail, "Sửa rồi mới push.");
             if (why) return why;
         }
@@ -629,17 +654,39 @@ function githook(name, args, stdin, cwd) {
     // every ref update, before it is written ("prepared"; exit 1 aborts it): the commits a branch or
     // HEAD moves to that no ref reaches yet — what revert / cherry-pick / am / rebase / commit-tree +
     // update-ref just made (audit 5 R2#7)
+    // Every ref, not only branches: a commit under refs/remotes, refs/tags or any other ref counted as
+    // "already there" and a branch / push from it passed (audit 10 R2#4). Only refs/stash (judged when its
+    // commit moves elsewhere — audit 7 R2#M1) and, for fetch / push / remote, what they bring from or
+    // confirm on a remote (remote-tracking refs, tags: someone's commits) are left out.
     if (name === "reference-transaction" && args[0] === "prepared") {
-        const news = new Set();
+        const news = new Set(), remote = FETCHES.test(parentGit());
         for (const line of String(stdin || "").split("\n")) {
             const [, nw, ref] = line.trim().split(/\s+/);
-            if (nw && /^[0-9a-f]{40,64}$/.test(nw) && !ZERO.test(nw) && /^(HEAD$|refs\/heads\/)/.test(ref || "")) news.add(nw);
+            if (!nw || !/^[0-9a-f]{40,64}$/.test(nw) || ZERO.test(nw) || !ref || ref === "refs/stash") continue;
+            if (remote && !/^(HEAD$|refs\/heads\/)/.test(ref)) continue;
+            news.add(nw);
         }
         if (!news.size) return "";
         const me = parseIdent(git(cwd, ["var", "GIT_COMMITTER_IDENT"])).email.toLowerCase();
         // (not --all: refs/stash would count a Claude commit made by `git stash` as already there, and
         // `git branch x stash@{0}` would then pass — audit 7 R2#M1)
         return judgeLog(cwd, [...news, "--not", "--branches", "--remotes", "--tags"], allow, allowEmail, "Không đưa commit đó lên nhánh.", e => String(e).toLowerCase() === me);
+    }
+    return "";
+}
+
+// the git subcommand that runs this hook (GG_GIT_PID from .githooks/reference-transaction, else the
+// parent), "" = unknown
+const FETCHES = /^(fetch|pull|push|remote|clone|fetch-pack|send-pack|receive-pack)$/;
+function parentGit() {
+    let argv = [];
+    const pid = /^[0-9]+$/.test(process.env.GG_GIT_PID || "") ? process.env.GG_GIT_PID : process.ppid;
+    try { argv = require("node:fs").readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").filter(Boolean); } catch (e) { return ""; }
+    if (!/(^|\/)git$/.test(argv[0] || "")) return /(^|\/)git-([a-z-]+)$/.exec(argv[0] || "")?.[2] || "";
+    for (let i = 1; i < argv.length; i++) {
+        if (/^(-C|-c|--git-dir|--work-tree|--namespace|--exec-path|--config-env)$/.test(argv[i])) { i++; continue; }
+        if (argv[i].startsWith("-")) continue;
+        return argv[i];
     }
     return "";
 }

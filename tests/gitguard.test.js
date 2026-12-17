@@ -607,10 +607,9 @@ test("PreToolUse: Write / Edit onto a git config file is refused; other files ar
 // audit 9 R2-L5: the CI identity job ran the pull request's own git-guard — a PR that weakened the check
 // passed it. A pull request is judged by the base branch's git-guard (its own only when the base has none).
 test("CI identity: a pull request is checked by the base branch's git-guard (audit 9)", () => {
-    const y = fs.readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8");
-    const job = y.slice(y.indexOf("  identity:"), y.indexOf("  markdown:"));
+    const job = fs.readFileSync(path.join(ROOT, ".github/workflows/identity.yml"), "utf8");
     assert.match(job, /git show "\$BASE:scripts\/git-guard\.js" > "\$RUNNER_TEMP\/git-guard\.js"/);
-    assert.match(job, /node "\$guard" ci "\$RANGE"/);
+    assert.match(job, /node "\$guard" ci "\$@"/);
     assert.doesNotMatch(job, /node scripts\/git-guard\.js ci/);
 });
 
@@ -620,6 +619,7 @@ test("CI identity: a pull request is checked by the base branch's git-guard (aud
 // ref already holds are not being published.
 test("git hooks: pre-push does not judge commits a remote already holds (GitHub's signed merge)", () => {
     const d = scratch();
+    const cleanup = [];
     const saved = [process.env.GIT_CONFIG_GLOBAL, process.env.GIT_CONFIG_SYSTEM];
     process.env.GIT_CONFIG_GLOBAL = process.env.GIT_CONFIG_SYSTEM = "/dev/null";
     try {
@@ -636,17 +636,104 @@ test("git hooks: pre-push does not judge commits a remote already holds (GitHub'
         fs.writeFileSync(path.join(d, ".fake", "c"), body);
         const merge = g("git hash-object -t commit -w .fake/c").stdout.trim();
         assert.match(merge, /^[0-9a-f]{40}$/);
-        g(`git update-ref refs/remotes/origin/main ${merge} && git update-ref refs/remotes/origin/b ${old}`);
+        // (the remote really holds it: pre-push asks the remote, not the local refs/remotes — audit 10 R2#4)
+        const r = withRemote(d);
+        cleanup.push(r);
+        spawnSync("git", ["-C", d, "push", "-q", "--no-verify", "origin", `${merge}:refs/heads/main`, `${old}:refs/heads/b`], { env: cleanEnv() });
         g(`git checkout -q -B b ${merge} && git commit -q --allow-empty -m next`);
         const local = g("git rev-parse HEAD").stdout.trim();
-        assert.equal(G.githook("pre-push", ["origin", "x"], `refs/heads/b ${local} refs/heads/b ${old}\n`, d), "");
+        assert.equal(G.githook("pre-push", ["origin", r], `refs/heads/b ${local} refs/heads/b ${old}\n`, d), "");
         // a signed commit of this machine's that no remote holds is still refused
-        g(`git update-ref -d refs/remotes/origin/main`);
-        assert.match(G.githook("pre-push", ["origin", "x"], `refs/heads/b ${local} refs/heads/b ${old}\n`, d), /khoá của Claude/);
+        spawnSync("git", ["-C", d, "push", "-q", "--no-verify", "origin", ":refs/heads/main"], { env: cleanEnv() });
+        assert.match(G.githook("pre-push", ["origin", r], `refs/heads/b ${local} refs/heads/b ${old}\n`, d), /khoá của Claude/);
     } finally {
+        for (const x of cleanup) fs.rmSync(x, { recursive: true, force: true });
         [process.env.GIT_CONFIG_GLOBAL, process.env.GIT_CONFIG_SYSTEM] = saved;
         if (saved[0] === undefined) delete process.env.GIT_CONFIG_GLOBAL;
         if (saved[1] === undefined) delete process.env.GIT_CONFIG_SYSTEM;
         fs.rmSync(d, { recursive: true, force: true });
     }
+});
+
+// audit 10 R2#4: a commit under Claude's identity reached a branch and the remote through every layer with
+// plain git: `git stash` / `commit-tree` made it, `update-ref refs/remotes/<x>` hid it ("already on a remote"),
+// then a branch from it and `git push origin stash@{0}:refs/heads/side` passed reference-transaction, pre-push
+// (it trusted the local refs/remotes) and PreToolUse (it read only --branches).
+function withRemote(d) {
+    const r = fs.mkdtempSync(path.join(os.tmpdir(), "gg-remote-"));
+    spawnSync("git", ["init", "-q", "--bare", r], { env: cleanEnv() });
+    sh(d, `git remote add origin ${r}`);
+    return r;
+}
+const CLAUDE_ENV = { GIT_AUTHOR_NAME: CLAUDE[0], GIT_AUTHOR_EMAIL: CLAUDE[1], GIT_COMMITTER_NAME: CLAUDE[0], GIT_COMMITTER_EMAIL: CLAUDE[1] };
+test("pre-push refuses a placeholder commit that only a forged refs/remotes ref holds (audit 10 R2#4)", () => {
+    const d = scratch(), r = withRemote(d);
+    try {
+        const g = s => sh(d, s);
+        assert.equal(g("git commit -q --allow-empty -m base && git push -q origin HEAD:refs/heads/main").status, 0);
+        const base = g("git rev-parse HEAD").stdout.trim(), zero = "0".repeat(40);
+        const c = spawnSync("git", ["-C", d, "commit-tree", "-m", "ct", base + "^{tree}", "-p", base], { encoding: "utf8", env: cleanEnv(CLAUDE_ENV) }).stdout.trim();
+        // (forged without the hooks — the hook layer itself is tested below)
+        spawnSync("git", ["-C", d, "-c", "core.hooksPath=/dev/null", "update-ref", "refs/remotes/zz/s", c], { env: cleanEnv() });
+        const why = G.githook("pre-push", ["origin", r], `refs/heads/side4 ${c} refs/heads/side4 ${zero}\n`, d);
+        assert.match(why, /đứng tên "Claude/);
+        // what the remote really holds is still not judged again
+        assert.equal(G.githook("pre-push", ["origin", r], `refs/heads/main ${base} refs/heads/side ${zero}\n`, d), "");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); fs.rmSync(r, { recursive: true, force: true }); }
+});
+
+test("reference-transaction refuses a placeholder commit put under refs/remotes, refs/tags… by hand (audit 10 R2#4)", () => {
+    const d = scratch(), r = withRemote(d);
+    try {
+        const g = s => sh(d, s);
+        g("echo b > b.txt && git add b.txt && git commit -q -m base && echo c >> b.txt");
+        const base = g("git rev-parse HEAD").stdout.trim();
+        sh(d, "git stash -q", CLAUDE_ENV);
+        for (const cmd of ["git update-ref refs/remotes/zz/s 'stash@{0}'", "git tag t4 'stash@{0}'", "git update-ref refs/x/s 'stash@{0}'"]) {
+            const res = g(cmd);
+            assert.notEqual(res.status, 0, cmd);
+            assert.match(res.stderr, /git-guard/, cmd);
+        }
+        assert.equal(g("git for-each-ref refs/remotes/zz refs/tags refs/x").stdout.trim(), "");
+        const c = spawnSync("git", ["-C", d, "commit-tree", "-m", "ct", base + "^{tree}", "-p", base], { encoding: "utf8", env: cleanEnv(CLAUDE_ENV) }).stdout.trim();
+        assert.notEqual(g(`git update-ref refs/remotes/origin/main ${c}`).status, 0, "commit-tree + update-ref refs/remotes");
+        // fetch and push still keep their remote-tracking refs (commits a remote holds: someone's own)
+        assert.equal(g("git push -q origin HEAD:refs/heads/main && git fetch -q origin").status, 0);
+        assert.equal(g("git rev-parse origin/main").stdout.trim(), base);
+        // the person's own commit may go anywhere
+        assert.equal(g("git commit -q --allow-empty -m mine && git update-ref refs/x/mine HEAD && git tag mine").status, 0);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); fs.rmSync(r, { recursive: true, force: true }); }
+});
+
+test("PreToolUse: a push is judged by what its refspecs send (stash@{0}, a sha); stash / update-ref / replace need the person (audit 10 R2#4)", () => {
+    const d = scratch();
+    try {
+        const g = s => sh(d, s);
+        g("echo b > b.txt && git add b.txt && git commit -q -m base && echo c >> b.txt");
+        sh(d, "git stash -q", CLAUDE_ENV);
+        const sha = g("git rev-parse 'stash@{0}'").stdout.trim();
+        const pretool = cmd => spawnSync("node", [path.join(ROOT, "scripts/git-guard.js"), "pretool"], { cwd: d, encoding: "utf8", env: cleanEnv({ CLAUDE_PROJECT_DIR: d }),
+            input: JSON.stringify({ tool_name: "Bash", tool_input: { command: cmd }, cwd: d }) });
+        for (const cmd of ["git push origin 'stash@{0}':refs/heads/side4", `git push origin +${sha}:refs/heads/x`, `git push -f origin ${sha.slice(0, 12)}:side`]) {
+            const res = pretool(cmd);
+            assert.equal(res.status, 2, cmd + "\n" + res.stderr);
+            assert.match(res.stderr, /đứng tên "Claude/, cmd);
+        }
+        assert.equal(pretool("git push origin HEAD:refs/heads/main").status, 0, "the person's own branch");
+        assert.equal(pretool("git push origin :refs/heads/gone").status, 0, "a deletion sends nothing");
+        // making a commit / moving refs under the placeholder identity is refused like a commit
+        const claude = { name: CLAUDE[0], email: CLAUDE[1], allow: false };
+        for (const cmd of ["git stash", "git stash push -m x", "git update-ref refs/remotes/zz/s HEAD", "git replace --edit HEAD", "git -C x stash save"])
+            assert.match(G.verdict(cmd, claude), /không phải người dùng/, cmd);
+        for (const cmd of ["git stash list", "git stash show -p"]) assert.equal(G.verdict(cmd, claude), "", cmd);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("CI identity runs on a push to any branch; a new branch is judged from the default branch (audit 10 R2#4)", () => {
+    const y = fs.readFileSync(path.join(ROOT, ".github/workflows/identity.yml"), "utf8");
+    assert.match(y, /^on:\n  push:\n(?!    branches)/m, "every branch, not only main");
+    assert.match(y, /pull_request:/);
+    assert.match(y, /default_branch/);
+    assert.match(y, /node "\$guard" ci /);
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8"), /^  identity:/m, "one identity job");
 });
