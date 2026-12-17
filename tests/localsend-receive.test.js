@@ -156,7 +156,11 @@ test("a silent TCP connection does not block /info of another one (https, < 2 s)
         await new Promise(ok => silent.on("connect", ok));
         const t0 = Date.now();
         const status = await new Promise(ok => {
-            const q = https.get({ host: "127.0.0.1", port: r.port, path: "/api/localsend/v2/info", rejectUnauthorized: false, timeout: 4000 },
+            // (the receiver's own self-signed certificate, pinned by its fingerprint — as a LocalSend sender does)
+            const ca = fs.readFileSync(path.join(r.state, "localsend-cert.pem"));
+            const fp = r.events.find(e => e.t === "ready").fingerprint;
+            const pinned = (host, cert) => cert.fingerprint256.replace(/:/g, "") === fp ? undefined : new Error("not the receiver's certificate");
+            const q = https.get({ host: "127.0.0.1", port: r.port, path: "/api/localsend/v2/info", ca, checkServerIdentity: pinned, timeout: 4000 },
                 res => { res.resume(); ok(res.statusCode); });
             q.on("timeout", () => { q.destroy(); ok(0); });
             q.on("error", () => ok(0));
