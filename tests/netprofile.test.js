@@ -63,17 +63,17 @@ test("methods: the profile's own odd one is offered too", () => {
 });
 
 test("sameSubnet", () => {
-    assert.ok(P.sameSubnet("192.168.1.2/24", "192.168.1.1"));
-    assert.ok(!P.sameSubnet("192.186.7.20/24", "192.168.1.1"));
+    assert.ok(P.sameSubnet("192.0.2.10/24", "192.0.2.1"));
+    assert.ok(!P.sameSubnet("192.186.7.20/24", "192.0.2.1"));
     assert.ok(P.sameSubnet("10.0.0.5/8", "10.200.0.1"));
     assert.ok(!P.sameSubnet("10.0.0.5/30", "10.0.0.9"));
 });
 
 test("checkFam: bad address / gateway / other subnet / DNS / metric", () => {
-    const ok = { method: "manual", addresses: "192.168.1.2/24", gateway: "192.168.1.1", dns: "1.1.1.1", metric: "" };
+    const ok = { method: "manual", addresses: "192.0.2.10/24", gateway: "192.0.2.1", dns: "1.1.1.1", metric: "" };
     assert.strictEqual(P.checkFam(ok, 4), "");
     assert.strictEqual(P.checkFam({ ...ok, addresses: "" }, 4), "addresses");
-    assert.strictEqual(P.checkFam({ ...ok, addresses: "192.168.1.2" }, 4), "addresses");
+    assert.strictEqual(P.checkFam({ ...ok, addresses: "192.0.2.10" }, 4), "addresses");
     assert.strictEqual(P.checkFam({ ...ok, addresses: "192.168.1.300/24" }, 4), "addresses");
     assert.strictEqual(P.checkFam({ ...ok, gateway: "192.168.1" }, 4), "gateway");
     assert.strictEqual(P.checkFam({ ...ok, gateway: "192.186.7.1" }, 4), "subnet");
@@ -89,9 +89,9 @@ test("checkFam: bad address / gateway / other subnet / DNS / metric", () => {
 test("applyArgvs: the typo fixed → only the changed fields, then up again (in use)", () => {
     const w = P.parse(SHOW)[0], form = P.formOf(w);
     assert.deepStrictEqual(P.applyArgvs(w, form), []);
-    form.v4.addresses = "192.168.1.2/24"; form.v4.gateway = "192.168.1.1";
+    form.v4.addresses = "192.0.2.10/24"; form.v4.gateway = "192.0.2.1";
     assert.deepStrictEqual(P.applyArgvs(w, form), [
-        ["nmcli", "connection", "modify", "uuid", w.uuid, "ipv4.addresses", "192.168.1.2/24", "ipv4.gateway", "192.168.1.1"],
+        ["nmcli", "connection", "modify", "uuid", w.uuid, "ipv4.addresses", "192.0.2.10/24", "ipv4.gateway", "192.0.2.1"],
         ["nmcli", "-w", "30", "connection", "up", "uuid", w.uuid]]);
     assert.ok(form.v4.addresses !== w.v4.addresses, "the form is a copy");
 });
@@ -104,11 +104,11 @@ test("applyArgvs: back to DHCP drops the static address and gateway", () => {
 
 test("applyArgvs: static IPv4 with no DNS → the gateway; MTU, metric, autoconnect; not in use → no up", () => {
     const f = P.parse(SHOW)[1], form = P.formOf(f);
-    Object.assign(form.v4, { method: "manual", addresses: "192.168.1.9/24", gateway: "192.168.1.1", metric: "" });
+    Object.assign(form.v4, { method: "manual", addresses: "192.0.2.9/24", gateway: "192.0.2.1", metric: "" });
     form.mtu = ""; form.autoconnect = true;
     assert.deepStrictEqual(P.applyArgvs(f, form), [["nmcli", "connection", "modify", "uuid", f.uuid,
         "connection.autoconnect", "yes", "802-11-wireless.mtu", "0",
-        "ipv4.method", "manual", "ipv4.addresses", "192.168.1.9/24", "ipv4.gateway", "192.168.1.1", "ipv4.dns", "192.168.1.1", "ipv4.route-metric", "-1"]]);
+        "ipv4.method", "manual", "ipv4.addresses", "192.0.2.9/24", "ipv4.gateway", "192.0.2.1", "ipv4.dns", "192.0.2.1", "ipv4.route-metric", "-1"]]);
 });
 
 test("applyArgvs: a bad field or uuid → null", () => {
