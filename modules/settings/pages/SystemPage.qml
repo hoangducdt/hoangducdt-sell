@@ -497,6 +497,8 @@ ColumnLayout {
                 }
             }
 
+            // ── 6.159.8.1: Sell's own OneDrive daemon — only when sell-onedrive is installed ──
+            OneDriveSellSection { Layout.fillWidth: true }
             // ── 6.157.3: OneDrive — only when the client is installed (OneDriveSection.qml) ──
             OneDriveSection { Layout.fillWidth: true }
         }
