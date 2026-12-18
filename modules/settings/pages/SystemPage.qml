@@ -24,7 +24,7 @@ ColumnLayout {
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
-        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Ổ mạng & OneDrive"), icon: "cloud" }, { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Sao lưu"), icon: "backup", visible: Backup.installed }, { label: I18n.tr("Máy in"), icon: "print", visible: Printers.available }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
+        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Ổ mạng & OneDrive"), icon: "cloud" }, { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Sao lưu"), icon: "backup", visible: Backup.installed }, { label: I18n.tr("Máy in"), icon: "print", visible: Printers.available }, { label: I18n.tr("Hệ thống"), icon: "settings_applications" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -506,6 +506,8 @@ ColumnLayout {
         BackupSection { Layout.fillWidth: true }
         // 6.157.9: printers — their own tab, only when CUPS is installed
         PrintersSection { Layout.fillWidth: true }
+        // 6.157.11: system language, console keyboard, Secure Boot, system services
+        SysCfgSection { Layout.fillWidth: true }
         // 6.33: installed software, Flatpak updates with a live log
         SoftwareSection { Layout.fillWidth: true }
         // 6.108: firmware updates through fwupd

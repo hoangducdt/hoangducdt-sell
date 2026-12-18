@@ -295,6 +295,8 @@
 - [x] `6.157.8` 在设置中管理开机自动挂载的数据盘：shell / 安装程序添加的磁盘（取消自动挂载），添加数据分区并自选挂载点——通过 root helper `drives` 写 /etc/fstab（`findmnt --verify` 检查、备份、仅限安装程序格式的行）（2026-12-18；代码 + 在模拟 fstab 上的 helper 测试；读取真实 fstab——真实更改尚未验证） → `docs/6.157.8-data-drives.Zh.md`
 - [x] `6.157.9` 在设置中管理打印机（仅在有 CUPS 时）：状态、等待中的打印任务、设置默认打印机（lpoptions，无需 root）、打印测试页、通过系统工具添加打印机（2026-12-18；代码 + 测试；嵌套 niri——真实打印机尚未验证） → `docs/6.157.9-printers.Zh.md`
 - [x] `6.157.10` 在设置中管理 Steam 库（仅在有 Steam 时）：库列表，添加其他磁盘上已有的游戏文件夹（保留 contentid → Steam 重新识别游戏），删除空库——通过 app-cfg-write.sh 写 libraryfolders.vdf，仅在 Steam 未运行时（2026-12-18；代码 + 临时 HOME 上的测试；嵌套 niri 读取真实文件——真实写入尚未验证） → `docs/6.157.10-steam-libraries.Zh.md`
+- [x] `6.157.11` 在设置中管理系统语言、控制台键盘、安全启动状态、系统服务（蓝牙、电源模式、CUPS、Avahi、SSH）——通过 polkit 运行 localectl / systemctl，在终端中用 sudo 运行 locale-gen（2026-12-18；代码 + 测试；真实读取，嵌套 niri——真实更改尚未验证） → `docs/6.157.11-system.Zh.md`
+- [x] `6.157` 缺少的设置——安装程序 / 系统设置的所有内容都能在设置中修改（11 个子条目 6.157.1–6.157.11，2026-12-18） → `docs/6.157-settings-gaps.Zh.md`
 - [x] `6.158` 将过长的设置页面拆分为标签页：网络与蓝牙、音频、常规、状态栏、应用启动器、关于；网络驱动器与 OneDrive、Ollama 独立标签页（仅在已安装时显示）；修复打开设置时跳转到条目的问题（2026-12-18；嵌套 niri：搜索打开正确的标签页） → `docs/6.158-settings-tabs.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
