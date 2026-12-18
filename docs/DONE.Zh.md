@@ -292,6 +292,7 @@
 - [x] `6.157.5` 在设置中管理 ufw 防火墙（仅在已安装 ufw 时）：开 / 关，为局域网快速开放 LocalSend / KDE Connect / VNC / SSH，已开放的端口（删除），手动开放端口——通过 root helper `firewall`（pkexec）（2026-12-18；代码 + 使用模拟 ufw 的 helper 测试；读取真实规则，嵌套 niri——真实更改尚未验证） → `docs/6.157.5-firewall.Zh.md`
 - [x] `6.157.6` 在设置中管理账户：更改密码、显示名称、登录 shell（在终端中运行 passwd / chfn / chsh），通过 root helper `autologin` 设置 SDDM 自动登录（2026-12-18；代码 + helper 在隔离目录树上的测试；嵌套 niri——真实更改尚未验证） → `docs/6.157.6-account.Zh.md`
 - [x] `6.157.7` 在设置中设置笔记本合盖（仅限笔记本）：使用电池时 / 接通电源时 / 扩展坞——睡眠、休眠、锁定、不执行任何操作；从 logind 读取，通过 root helper `lid` 写入并重新加载 logind（2026-12-18；代码 + helper 在隔离目录树上的测试；嵌套 niri 强制开启笔记本检测——真实笔记本尚未验证） → `docs/6.157.7-lid.Zh.md`
+- [x] `6.157.8` 在设置中管理开机自动挂载的数据盘：shell / 安装程序添加的磁盘（取消自动挂载），添加数据分区并自选挂载点——通过 root helper `drives` 写 /etc/fstab（`findmnt --verify` 检查、备份、仅限安装程序格式的行）（2026-12-18；代码 + 在模拟 fstab 上的 helper 测试；读取真实 fstab——真实更改尚未验证） → `docs/6.157.8-data-drives.Zh.md`
 - [x] `6.158` 将过长的设置页面拆分为标签页：网络与蓝牙、音频、常规、状态栏、应用启动器、关于；网络驱动器与 OneDrive、Ollama 独立标签页（仅在已安装时显示）；修复打开设置时跳转到条目的问题（2026-12-18；嵌套 niri：搜索打开正确的标签页） → `docs/6.158-settings-tabs.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 

@@ -54,6 +54,7 @@ HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
     "scripts/firewall.sh:$SYSROOT/usr/lib/hoangducdt/firewall:755"
     "scripts/autologin.sh:$SYSROOT/usr/lib/hoangducdt/autologin:755"
     "scripts/lid.sh:$SYSROOT/usr/lib/hoangducdt/lid:755"
+    "scripts/drives.sh:$SYSROOT/usr/lib/hoangducdt/drives:755"
     "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
 
 case "$MODE" in
@@ -115,7 +116,7 @@ if [ "$MODE" = uninstall ]; then
         && ask "$(t "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)")"; then
         run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
     fi
-    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
     for h in "${helpers[@]}"; do
         [ -e "$h" ] || continue
         say "$(t "Gỡ trợ giúp hệ thống của shell (/usr/lib/hoangducdt, polkit) — cần sudo")"

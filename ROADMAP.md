@@ -35,7 +35,6 @@
 ## 4. Tính năng
 
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
-- [ ] `6.157.8` `LOW` Ổ dữ liệu tự gắn lúc khởi động → `docs/6.157-settings-gaps.md`
 - [ ] `6.157.9` `LOW` Máy in trong Cài đặt → `docs/6.157-settings-gaps.md`
 - [ ] `6.157.10` `LOW` Thư viện Steam trên ổ khác → `docs/6.157-settings-gaps.md`
 - [ ] `6.157.11` `LOW` Ngôn ngữ hệ thống, Secure Boot, dịch vụ → `docs/6.157-settings-gaps.md`
