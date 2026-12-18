@@ -31,6 +31,10 @@ Singleton {
         canceller.running = true;
     }
     function add(): void { Quickshell.execDetached(P.addArgv(haveTool)); }
+    // 6.157.9: Settings → Máy in
+    property string notice: ""          // the last test page sent ("" = none)
+    function setDefault(printer: string): void { run(P.defaultArgv(printer)); }
+    function testPage(printer: string): void { notice = ""; run(P.testArgv(printer)); if (P.testArgv(printer)) notice = printer; }
 
     onWatchingChanged: refresh()
 
@@ -64,7 +68,7 @@ Singleton {
         id: canceller
         stderr: StdioCollector { id: cancelErr }
         onExited: code => {
-            if (code !== 0) root.error = cancelErr.text.trim().split("\n").pop() || ("cancel: " + code);
+            if (code !== 0) { root.error = cancelErr.text.trim().split("\n").pop() || ("cancel: " + code); root.notice = ""; }
             root.refresh();
         }
     }
