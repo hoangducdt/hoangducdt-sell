@@ -32,15 +32,19 @@ type FS struct {
 	C *content.Cache
 	// Quota, if set, gives total and used bytes for statfs (df).
 	Quota func() (total, used int64)
+	// Changed, if set, is called after a change made here was queued (to wake the uploader).
+	Changed func()
 
-	mu    sync.Mutex
-	nodes map[uint64]*fs.Inode // inodes the kernel knows, for invalidation
-	root  *node
+	mu      sync.Mutex
+	nodes   map[uint64]*fs.Inode // inodes the kernel knows, for invalidation
+	root    *node
+	writers map[uint64]*writer // files open for writing
 }
 
 // Root returns the root node to mount.
 func (f *FS) Root() fs.InodeEmbedder {
 	f.nodes = map[uint64]*fs.Inode{}
+	f.writers = map[uint64]*writer{}
 	f.root = &node{fsys: f}
 	return f.root
 }
@@ -111,6 +115,7 @@ func dirOf(it *store.Item) (string, string) {
 }
 
 func (f *FS) fill(it *store.Item, cached int64, out *fuse.Attr) {
+	it = f.overlay(it)
 	out.Ino = it.Inode
 	if it.Dir {
 		out.Mode = fuse.S_IFDIR | 0o755
@@ -241,10 +246,14 @@ func (n *node) Getattr(ctx context.Context, _ fs.FileHandle, out *fuse.AttrOut) 
 	return 0
 }
 
-// Open allows reading only, for now.
+// Open: reading goes through the content cache; writing prepares the file here (write.go).
 func (n *node) Open(ctx context.Context, flags uint32) (fs.FileHandle, uint32, syscall.Errno) {
 	if flags&(syscall.O_WRONLY|syscall.O_RDWR|syscall.O_TRUNC) != 0 {
-		return nil, 0, syscall.EROFS
+		h, e := n.openWrite(ctx, flags)
+		if e != 0 {
+			return nil, 0, e
+		}
+		return h, 0, 0
 	}
 	return nil, fuse.FOPEN_KEEP_CACHE, 0 // (Invalidate drops the page cache when the content changes)
 }
@@ -258,7 +267,7 @@ func (n *node) Read(ctx context.Context, _ fs.FileHandle, dest []byte, off int64
 	if it == nil || it.Dir {
 		return nil, syscall.EISDIR
 	}
-	got, err := n.fsys.C.ReadAt(ctx, it, dest, off)
+	got, err := n.fsys.C.ReadAt(ctx, n.fsys.overlay(it), dest, off)
 	if err != nil && !errors.Is(err, io.EOF) {
 		if errors.Is(err, context.Canceled) {
 			return nil, syscall.EINTR

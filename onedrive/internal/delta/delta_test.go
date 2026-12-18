@@ -388,3 +388,37 @@ func TestPinnedFolderPinsNewItems(t *testing.T) {
 		return nil
 	})
 }
+
+func TestLocalChangesSurviveDelta(t *testing.T) {
+	e := setup(t)
+	a := e.me.AddFile(e.me.RootID, "a.txt", "a")
+	b := e.me.AddFile(e.me.RootID, "b.txt", "b")
+	e.sync(t)
+	_ = e.st.Update(ctx, func(tx *store.Tx) error {
+		ai, _ := tx.Get(meNorm, norm(a)) // renamed here, not sent yet
+		ai.Name, ai.LocalMeta = "renamed-here.txt", true
+		_ = tx.Put(ai)
+		bi, _ := tx.Get(meNorm, norm(b)) // deleted here, not sent yet
+		bi.LocalDeleted = true
+		_ = tx.Put(bi)
+		root, _ := tx.Get(meNorm, norm(e.me.RootID)) // made here, never uploaded
+		return tx.Put(&store.Item{DriveID: meNorm, ID: store.NewLocalID(), ParentDrive: meNorm, ParentID: root.ID,
+			Name: "new-here.txt", Scope: MeScope, Dirty: true})
+	})
+	e.me.Rename(a, "renamed-there.txt")
+	e.me.Write(b, "changed there")
+	e.me.ExpireTokens() // and a full enumeration with its sweep
+	e.sync(t)
+	eq(t, e.paths(t), "/b.txt", "/new-here.txt", "/renamed-here.txt")
+	_ = e.st.View(ctx, func(tx *store.Tx) error {
+		vis, _ := tx.VisibleChildren(meNorm, norm(e.me.RootID))
+		var names []string
+		for _, v := range vis {
+			names = append(names, v.Name)
+		}
+		if strings.Join(names, ",") != "new-here.txt,renamed-here.txt" {
+			t.Fatalf("visible: %v (a deletion made here stays hidden)", names)
+		}
+		return nil
+	})
+}

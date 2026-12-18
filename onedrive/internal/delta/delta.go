@@ -276,6 +276,10 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, di *graph.DriveItem, st *S
 		it.Inode = cur.Inode
 	}
 	it.Content, it.Pinned, it.Dirty, it.Conflict = cur.Content, cur.Pinned, cur.Dirty, cur.Conflict
+	it.LocalDeleted, it.LocalMeta = cur.LocalDeleted, cur.LocalMeta
+	if cur.LocalMeta { // renamed / moved here and not sent yet: the local name and place win
+		it.Name, it.ParentDrive, it.ParentID = cur.Name, cur.ParentDrive, cur.ParentID
+	}
 	changed := !it.Dir && contentChanged(cur, it)
 	switch {
 	case cur.Dirty && changed:
@@ -387,7 +391,7 @@ func (y *Syncer) sweep(tx *store.Tx, sc *store.Scope, st *Stats) error {
 		return err
 	}
 	for _, it := range gone {
-		if it.Orphan { // already local-only
+		if it.Orphan || it.IsLocal() { // local-only: the cloud never reported it
 			continue
 		}
 		if _, err := y.remove(tx, it.DriveID, it.ID, st); err != nil {

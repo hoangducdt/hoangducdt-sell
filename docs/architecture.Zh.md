@@ -74,6 +74,7 @@ mindmap
       OneDrive Go 守护进程 – cmd/sell-onedrive · graph: HTTP 重试、429 · auth: device code、token 0600 · quickxor · graphtest: 用于测试的模拟 Graph 服务器和模拟网盘
       store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改
       content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
+      fusefs/write: 先在本地应用更改，再将 upload、mkdir、move、delete 加入队列 · names: OneDrive 接受的名称
     资源
       assets – sounds/<套>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – 由 gen-aur 生成的 PKGBUILD

@@ -189,11 +189,17 @@ func TestNewerDatabaseRefused(t *testing.T) {
 func TestMigratesV1AndCacheRecords(t *testing.T) {
 	s, p := open(t)
 	// back to a version 1 database (as 6.159.3 left it), with an item in it
-	if _, err := s.db.Exec(`DROP TABLE cache_files; DROP INDEX items_parent_name; DROP INDEX items_remote;
-		CREATE INDEX items_parent ON items (parent_drive, parent_id); PRAGMA user_version = 1`); err != nil {
+	if err := s.Update(ctx, func(tx *Tx) error { return tx.Put(&Item{DriveID: "d", ID: "f", Name: "f", Scope: "me", Size: 5 << 20}) }); err != nil {
 		t.Fatal(err)
 	}
-	_ = s.Update(ctx, func(tx *Tx) error { return tx.Put(&Item{DriveID: "d", ID: "f", Name: "f", Scope: "me", Size: 5 << 20}) })
+	if _, err := s.db.Exec(`DROP TABLE cache_files; DROP INDEX items_parent_name; DROP INDEX items_remote;
+		CREATE INDEX items_parent ON items (parent_drive, parent_id);
+		ALTER TABLE items DROP COLUMN local_deleted; ALTER TABLE items DROP COLUMN local_meta;
+		ALTER TABLE transfers DROP COLUMN upload_url; ALTER TABLE transfers DROP COLUMN offset;
+		ALTER TABLE transfers DROP COLUMN src_size; ALTER TABLE transfers DROP COLUMN src_mtime;
+		ALTER TABLE transfers DROP COLUMN next_try; PRAGMA user_version = 1`); err != nil {
+		t.Fatal(err)
+	}
 	s.Close()
 	s2, err := Open(p)
 	if err != nil {
@@ -202,7 +208,7 @@ func TestMigratesV1AndCacheRecords(t *testing.T) {
 	defer s2.Close()
 	var v int
 	_ = s2.db.QueryRow("PRAGMA user_version").Scan(&v)
-	if v != schemaVersion || v != 3 {
+	if v != schemaVersion || v != 4 {
 		t.Fatalf("version %d", v)
 	}
 	_ = s2.Update(ctx, func(tx *Tx) error {

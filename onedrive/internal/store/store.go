@@ -44,6 +44,8 @@ type Item struct {
 	Dirty                 bool   // changed here, not uploaded yet
 	Conflict              bool   // changed here and in the cloud: both are kept (6.159.5)
 	Orphan                bool   // deleted in the cloud while changed here: upload as a new item
+	LocalDeleted          bool   // deleted here, not yet in the cloud: hidden, delta must not bring it back
+	LocalMeta             bool   // renamed / moved here, not yet in the cloud: delta keeps the local name
 }
 
 // Scope is one delta enumeration: "me" (the user's drive) or a shared folder ("shared:<itemID>").
@@ -57,14 +59,28 @@ type Scope struct {
 	Enumerating bool   // a full enumeration is in progress: items not seen by its end are gone
 }
 
-// Transfer is a queued download or upload.
+// Transfer kinds: what the queue does to the cloud (or from it).
+const (
+	KindDownload = "download"
+	KindUpload   = "upload" // a file's content (new or changed)
+	KindMkdir    = "mkdir"  // a folder made here
+	KindMove     = "move"   // a rename / move made here
+	KindDelete   = "delete" // a deletion made here
+)
+
+// Transfer is a queued operation.
 type Transfer struct {
 	ID              int64
 	DriveID, ItemID string
-	Kind            string // "download" / "upload"
+	Kind            string
 	Attempts        int
 	LastError       string
 	Created         time.Time
+	UploadURL       string // an upload session in progress (resumed after errors and restarts)
+	Offset          int64  // bytes the session has
+	SrcSize         int64  // the local file when the session began: it changed → start again
+	SrcMTime        int64
+	NextTry         int64 // unix nanoseconds; 0 = now
 }
 
 // Store is the database: one connection for writes (they queue in Go, not in SQLite's busy loop) and a
@@ -72,7 +88,7 @@ type Transfer struct {
 type Store struct{ db, ro *sql.DB }
 
 // migrations[i] takes the database from version i to i+1; schemaVersion = len(migrations).
-var migrations = []string{schemaV1, schemaV2, schemaV3}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4}
 
 var schemaVersion = len(migrations)
 
@@ -204,7 +220,7 @@ func (s *Store) View(ctx context.Context, fn func(*Tx) error) error {
 }
 
 const itemCols = `drive_id, id, parent_drive, parent_id, name, dir, size, etag, ctag, qxh, mtime,
-	remote_drive, remote_id, scope, gen, inode, content, pinned, dirty, conflict, orphan`
+	remote_drive, remote_id, scope, gen, inode, content, pinned, dirty, conflict, orphan, local_deleted, local_meta`
 
 type scanner interface{ Scan(...any) error }
 
@@ -213,7 +229,7 @@ func scanItem(r scanner) (*Item, error) {
 	var mtime int64
 	if err := r.Scan(&it.DriveID, &it.ID, &it.ParentDrive, &it.ParentID, &it.Name, &it.Dir, &it.Size,
 		&it.ETag, &it.CTag, &it.QuickXor, &mtime, &it.RemoteDrive, &it.RemoteID, &it.Scope, &it.Gen,
-		&it.Inode, &it.Content, &it.Pinned, &it.Dirty, &it.Conflict, &it.Orphan); err != nil {
+		&it.Inode, &it.Content, &it.Pinned, &it.Dirty, &it.Conflict, &it.Orphan, &it.LocalDeleted, &it.LocalMeta); err != nil {
 		return nil, err
 	}
 	if mtime != 0 {
@@ -262,9 +278,9 @@ func (t *Tx) Children(driveID, id string) ([]*Item, error) {
 	return t.items("WHERE parent_drive = ? AND parent_id = ? ORDER BY name", driveID, id)
 }
 
-// Child returns the item named name directly under a folder, or nil.
+// Child returns the item named name directly under a folder, or nil (deletions made here hidden).
 func (t *Tx) Child(driveID, id, name string) (*Item, error) {
-	it, err := scanItem(t.tx.QueryRowContext(t.ctx, "SELECT "+itemCols+" FROM items WHERE parent_drive = ? AND parent_id = ? AND name = ?", driveID, id, name))
+	it, err := scanItem(t.tx.QueryRowContext(t.ctx, "SELECT "+itemCols+" FROM items WHERE parent_drive = ? AND parent_id = ? AND name = ? AND local_deleted = 0", driveID, id, name))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -304,9 +320,9 @@ func (t *Tx) Put(it *Item) error {
 	if !it.MTime.IsZero() {
 		mtime = it.MTime.UnixNano()
 	}
-	_, err := t.tx.ExecContext(t.ctx, "INSERT OR REPLACE INTO items ("+itemCols+") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+	_, err := t.tx.ExecContext(t.ctx, "INSERT OR REPLACE INTO items ("+itemCols+") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
 		it.DriveID, it.ID, it.ParentDrive, it.ParentID, it.Name, it.Dir, it.Size, it.ETag, it.CTag, it.QuickXor, mtime,
-		it.RemoteDrive, it.RemoteID, it.Scope, it.Gen, it.Inode, it.Content, it.Pinned, it.Dirty, it.Conflict, it.Orphan)
+		it.RemoteDrive, it.RemoteID, it.Scope, it.Gen, it.Inode, it.Content, it.Pinned, it.Dirty, it.Conflict, it.Orphan, it.LocalDeleted, it.LocalMeta)
 	return err
 }
 
@@ -368,9 +384,10 @@ func (t *Tx) Enqueue(driveID, itemID, kind string) error {
 	return err
 }
 
-// Transfers lists the queue of one kind, oldest first.
-func (t *Tx) Transfers(kind string) ([]Transfer, error) {
-	rows, err := t.tx.QueryContext(t.ctx, "SELECT id, drive_id, item_id, kind, attempts, last_error, created FROM transfers WHERE kind = ? ORDER BY id", kind)
+const transferCols = "id, drive_id, item_id, kind, attempts, last_error, created, upload_url, offset, src_size, src_mtime, next_try"
+
+func (t *Tx) transfers(where string, args ...any) ([]Transfer, error) {
+	rows, err := t.tx.QueryContext(t.ctx, "SELECT "+transferCols+" FROM transfers "+where+" ORDER BY id", args...)
 	if err != nil {
 		return nil, err
 	}
@@ -379,13 +396,32 @@ func (t *Tx) Transfers(kind string) ([]Transfer, error) {
 	for rows.Next() {
 		var tr Transfer
 		var created int64
-		if err := rows.Scan(&tr.ID, &tr.DriveID, &tr.ItemID, &tr.Kind, &tr.Attempts, &tr.LastError, &created); err != nil {
+		if err := rows.Scan(&tr.ID, &tr.DriveID, &tr.ItemID, &tr.Kind, &tr.Attempts, &tr.LastError, &created,
+			&tr.UploadURL, &tr.Offset, &tr.SrcSize, &tr.SrcMTime, &tr.NextTry); err != nil {
 			return nil, err
 		}
 		tr.Created = time.Unix(0, created)
 		out = append(out, tr)
 	}
 	return out, rows.Err()
+}
+
+// Transfers lists the queue of one kind, oldest first.
+func (t *Tx) Transfers(kind string) ([]Transfer, error) { return t.transfers("WHERE kind = ?", kind) }
+
+// Queue lists every queued operation, oldest first.
+func (t *Tx) Queue() ([]Transfer, error) { return t.transfers("") }
+
+// ItemTransfers lists the queued operations of one item.
+func (t *Tx) ItemTransfers(driveID, itemID string) ([]Transfer, error) {
+	return t.transfers("WHERE drive_id = ? AND item_id = ?", driveID, itemID)
+}
+
+// UpdateTransfer saves a transfer's progress (attempts, error, session, next try).
+func (t *Tx) UpdateTransfer(tr *Transfer) error {
+	_, err := t.tx.ExecContext(t.ctx, "UPDATE transfers SET attempts = ?, last_error = ?, upload_url = ?, offset = ?, src_size = ?, src_mtime = ?, next_try = ? WHERE id = ?",
+		tr.Attempts, tr.LastError, tr.UploadURL, tr.Offset, tr.SrcSize, tr.SrcMTime, tr.NextTry, tr.ID)
+	return err
 }
 
 // Dequeue removes a transfer.

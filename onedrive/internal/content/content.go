@@ -147,6 +147,11 @@ func (c *Cache) record(ctx context.Context, it *store.Item) (*store.CacheFile, e
 		if err != nil {
 			return err
 		}
+		if cur, err := tx.Get(it.DriveID, it.ID); err != nil {
+			return err
+		} else if cur != nil && Local(cur) { // never drop the only true copy (a stale caller's item)
+			return errors.New("content: the file was changed here meanwhile")
+		}
 		if r != nil && r.CTag == it.CTag && r.Size == it.Size {
 			rec = r
 			return nil
@@ -162,6 +167,9 @@ func (c *Cache) record(ctx context.Context, it *store.Item) (*store.CacheFile, e
 
 // CachedIn is Cached inside the caller's transaction (one transaction per file-system call).
 func (c *Cache) CachedIn(tx *store.Tx, it *store.Item) (int64, bool, error) {
+	if Local(it) {
+		return it.Size, false, nil
+	}
 	rec, err := tx.GetCache(it.DriveID, it.ID)
 	if err != nil || rec == nil || rec.CTag != it.CTag {
 		return 0, false, err
@@ -169,8 +177,53 @@ func (c *Cache) CachedIn(tx *store.Tx, it *store.Item) (int64, bool, error) {
 	return min(rec.Count()*c.blockSize, it.Size), rec.Verified, nil
 }
 
+// Hydrate makes the whole content present (before a change: an upload sends the whole file).
+func (c *Cache) Hydrate(ctx context.Context, it *store.Item) error {
+	if it.Size == 0 || Local(it) {
+		return nil
+	}
+	return c.ensure(ctx, it, 0, c.blocks(it.Size)-1)
+}
+
+// Settle waits for every download of the item in progress. Call it after marking the item changed here
+// and before writing its file: a download that began earlier must not write old bytes over new ones.
+func (c *Cache) Settle(ctx context.Context, it *store.Item) error {
+	for {
+		var wait *call
+		c.mu.Lock()
+		for k, cl := range c.inflight {
+			if k.drive == it.DriveID && k.id == it.ID {
+				wait = cl
+				break
+			}
+		}
+		c.mu.Unlock()
+		if wait == nil {
+			return nil
+		}
+		select {
+		case <-wait.done:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+// MarkLocal records, in the caller's transaction, that the file here is whole and the true copy (the
+// item is about to be, or is, changed here). The cache file must hold it.Size bytes.
+func (c *Cache) MarkLocal(tx *store.Tx, it *store.Item) error {
+	rec := &store.CacheFile{DriveID: it.DriveID, ID: it.ID, CTag: it.CTag, Size: it.Size}
+	for b := range c.blocks(it.Size) {
+		rec.Set(b)
+	}
+	return tx.PutCache(rec)
+}
+
 // Cached reports how many bytes of the item are on this machine and whether all of it is, checked.
 func (c *Cache) Cached(ctx context.Context, it *store.Item) (int64, bool, error) {
+	if Local(it) {
+		return it.Size, false, nil
+	}
 	var rec *store.CacheFile
 	err := c.s.View(ctx, func(tx *store.Tx) (err error) { rec, err = tx.GetCache(it.DriveID, it.ID); return })
 	if err != nil || rec == nil || rec.CTag != it.CTag {
@@ -181,6 +234,10 @@ func (c *Cache) Cached(ctx context.Context, it *store.Item) (int64, bool, error)
 
 func (c *Cache) blocks(size int64) int64 { return (size + c.blockSize - 1) / c.blockSize }
 
+// Local reports whether the copy here is the only true one (changed here, made here, or deleted in the
+// cloud while changed): it is read as it is, never replaced from the cloud, never dropped.
+func Local(it *store.Item) bool { return it.Dirty || it.Orphan || it.IsLocal() }
+
 // ReadAt reads from the item's content at off, downloading the blocks it needs. It returns io.EOF only at
 // or past the end of the file.
 func (c *Cache) ReadAt(ctx context.Context, it *store.Item, p []byte, off int64) (int, error) {
@@ -188,6 +245,18 @@ func (c *Cache) ReadAt(ctx context.Context, it *store.Item, p []byte, off int64)
 		return 0, io.EOF
 	}
 	end := min(off+int64(len(p)), it.Size)
+	if Local(it) {
+		f, err := os.Open(c.Path(it.DriveID, it.ID))
+		if err != nil {
+			return 0, err
+		}
+		defer f.Close()
+		n, err := f.ReadAt(p[:end-off], off)
+		if errors.Is(err, io.EOF) && n > 0 {
+			err = nil
+		}
+		return n, err
+	}
 	first, last := off/c.blockSize, (end-1)/c.blockSize
 	if err := c.ensure(ctx, it, first, last); err != nil {
 		return 0, err
@@ -342,6 +411,9 @@ func (c *Cache) download(it *store.Item, from, to int64) (err error) {
 		if err != nil || rec == nil || rec.CTag != it.CTag { // the content changed meanwhile: these bytes are void
 			return err
 		}
+		if cur, err := tx.Get(it.DriveID, it.ID); err != nil || (cur != nil && Local(cur)) {
+			return err // changed here while this downloaded: the local file is the truth now
+		}
 		for b := from; b <= to; b++ {
 			rec.Set(b)
 		}
@@ -391,6 +463,9 @@ func (c *Cache) verify(it *store.Item) error {
 		cur, err := tx.Get(it.DriveID, it.ID)
 		if err != nil {
 			return err
+		}
+		if cur != nil && Local(cur) { // changed here meanwhile: the file is no longer the cloud's
+			return nil
 		}
 		if !ok {
 			if err := os.Remove(c.Path(it.DriveID, it.ID)); err != nil && !errors.Is(err, os.ErrNotExist) {

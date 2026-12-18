@@ -91,7 +91,7 @@ func setup(t *testing.T) *env {
 	return e
 }
 
-func names(t *testing.T, dir string) []string {
+func list(t *testing.T, dir string) []string {
 	t.Helper()
 	ents, err := os.ReadDir(dir)
 	if err != nil {
@@ -126,10 +126,10 @@ func xattr(t *testing.T, p, name string) string {
 
 func TestBrowseAndRead(t *testing.T) {
 	e := setup(t)
-	if got := names(t, e.mnt); strings.Join(got, ",") != "Docs,Team,big.bin" {
+	if got := list(t, e.mnt); strings.Join(got, ",") != "Docs,Team,big.bin" {
 		t.Fatalf("root: %v", got)
 	}
-	if got := names(t, filepath.Join(e.mnt, "Team")); strings.Join(got, ",") != "plan.md" {
+	if got := list(t, filepath.Join(e.mnt, "Team")); strings.Join(got, ",") != "plan.md" {
 		t.Fatalf("shared folder: %v", got)
 	}
 	p := filepath.Join(e.mnt, "Docs", "a.txt")
@@ -156,9 +156,6 @@ func TestBrowseAndRead(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(e.mnt, "nope")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal(err)
-	}
-	if _, err := os.OpenFile(p, os.O_WRONLY, 0); !errors.Is(err, syscall.EROFS) {
-		t.Fatalf("writing is not there yet: %v", err)
 	}
 	var sfs syscall.Statfs_t
 	if err := syscall.Statfs(e.mnt, &sfs); err != nil || uint64(sfs.Blocks)*uint64(sfs.Bsize) != 1<<40 {
@@ -224,7 +221,7 @@ func TestInodesStableAndCloudChangesSeen(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	if got := names(t, filepath.Join(e.mnt, "Docs")); strings.Join(got, ",") != "b.txt,c.txt" {
+	if got := list(t, filepath.Join(e.mnt, "Docs")); strings.Join(got, ",") != "b.txt,c.txt" {
 		t.Fatalf("%v", got)
 	}
 }
@@ -243,7 +240,7 @@ func TestOfflineReads(t *testing.T) {
 	if _, err := os.ReadFile(filepath.Join(e.mnt, "Team", "plan.md")); !errors.Is(err, syscall.EIO) {
 		t.Fatalf("a file not here, offline: %v (want EIO)", err)
 	}
-	if got := names(t, e.mnt); len(got) != 3 {
+	if got := list(t, e.mnt); len(got) != 3 {
 		t.Fatal("listing works offline")
 	}
 }
