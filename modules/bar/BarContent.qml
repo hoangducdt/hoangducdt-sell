@@ -28,7 +28,7 @@ Item {
 
     readonly property var registry: ({
         actions: actionsC, workspaces: workspacesC, focus: focusC, taskbar: taskbarC, clock: clockC, visualiser: visualiserC, media: mediaC, tray: trayC,
-        network: networkC, bluetooth: bluetoothC, volume: volumeC, keyboard: keyboardC, record: recordC, weather: weatherC, sysmon: sysmonC, battery: batteryC, settings: settingsC, control: controlC, power: powerC, notifs: notifsC, trash: trashC, theme: themeC, osk: oskC, winctl: winctlC, aiusage: aiusageC, github: githubC,
+        network: networkC, bluetooth: bluetoothC, volume: volumeC, keyboard: keyboardC, locks: locksC, record: recordC, weather: weatherC, sysmon: sysmonC, battery: batteryC, settings: settingsC, control: controlC, power: powerC, notifs: notifsC, trash: trashC, theme: themeC, osk: oskC, winctl: winctlC, aiusage: aiusageC, github: githubC,
         // 6.93: sliders always shown (one module per kind, its id handed over once loaded)
         "slider-volume": sliderC, "slider-mic": sliderC, "slider-brightness": sliderC, "slider-kbd": sliderC
     })
@@ -229,6 +229,7 @@ Item {
     Component { id: settingsC; SettingsButton {} }
     Component { id: controlC; ControlButton {} }
     Component { id: keyboardC; KeyboardLayout {} }
+    Component { id: locksC; LockKeys {} }
     Component { id: themeC; LookChip {} }
     Component { id: oskC; OskChip {} }   // 6.54.1
     Component { id: weatherC; BarWeather {} }

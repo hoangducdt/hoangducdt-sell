@@ -6,21 +6,23 @@ import qs.config
 import qs.components
 import "../lib/locks.js" as L
 
-// Caps Lock / Num Lock from the keyboard LEDs (/sys/class/leds/*::capslock: one file per key is
+// Caps Lock / Num Lock / Scroll Lock from the keyboard LEDs (/sys/class/leds/*::capslock: one file per key is
 // read — the kernel lights every keyboard's LEDs together).
 // The LED files are found once (and again when a keyboard comes or goes), then read in-process —
 // no shell loop, no fork per tick. Read only while someone needs it: the OSD's lock-key popup is
-// on, or the lock screen (its Caps Lock hint) is up.
+// on, the lock screen (its Caps Lock hint) is up, or a bar shows the lock-keys chip (barUsers).
 Singleton {
     id: root
 
     property bool caps: false
     property bool num: false
+    property bool scroll: false       // (no OSD for it: only the bar chip shows it)
+    property int barUsers: 0          // lock-keys chips on the bars (modules/bar/LockKeys.qml)
     property bool ready: false        // first reading done (don't OSD the startup state)
     signal toggled(string key, bool on)
 
-    readonly property bool wanted: Config.get("osd.locks", true) || ShellState.locked
-    property var paths: []            // the LED brightness files: [{ key: "caps"|"num", path }]
+    readonly property bool wanted: Config.get("osd.locks", true) || ShellState.locked || barUsers > 0
+    property var paths: []            // the LED brightness files: [{ key: "caps"|"num"|"scroll", path }]
 
     // the LED files, listed once (a glob, no loop) — again when one stops reading (a keyboard
     // unplugged) and every 10 minutes while wanted (one plugged in): a fork a minute was most of
@@ -28,7 +30,7 @@ Singleton {
     Process {
         id: finder
         running: root.wanted
-        command: ["sh", "-c", "for f in /sys/class/leds/*::capslock/brightness /sys/class/leds/*::numlock/brightness; do [ -e \"$f\" ] && echo \"$f\"; done"]
+        command: ["sh", "-c", "for f in /sys/class/leds/*::capslock/brightness /sys/class/leds/*::numlock/brightness /sys/class/leds/*::scrolllock/brightness; do [ -e \"$f\" ] && echo \"$f\"; done"]
         stdout: StdioCollector { onStreamFinished: root.paths = L.onePerKey(L.ledPaths(text)) }
     }
     Timer {
@@ -76,6 +78,7 @@ Singleton {
             if (root.ready && s.num !== root.num) root.toggled("num", s.num);
             root.caps = s.caps;
             root.num = s.num;
+            root.scroll = s.scroll;
             root.ready = true;
         }
     }
