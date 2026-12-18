@@ -66,3 +66,16 @@ func TestLoad(t *testing.T) {
 		t.Fatal("broken JSON: want an error")
 	}
 }
+
+func TestMountDir(t *testing.T) {
+	for _, c := range []struct{ v, want string }{
+		{"", "/home/u/OneDrive"},
+		{"~/Mây/OneDrive", "/home/u/Mây/OneDrive"},
+		{"/mnt/data/OneDrive/", "/mnt/data/OneDrive"},
+		{"Cloud", "/home/u/Cloud"},
+	} {
+		if got := (&Config{MountDir: c.v}).Mount("/home/u"); got != c.want {
+			t.Errorf("%q → %q, want %q", c.v, got, c.want)
+		}
+	}
+}

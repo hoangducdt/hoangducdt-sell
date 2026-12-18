@@ -62,6 +62,7 @@ mindmap
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – 用户脚本共用函数
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试
+      onedrive-build – 构建 sell-onedrive、安装 Nautilus 菜单、通过用户服务挂载 ~/OneDrive
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
       lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
@@ -112,6 +113,7 @@ flowchart TD
     OD -->|"ipc: onedrive.sock, 状态 + 事件"| S
     OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: 可选"] --> OD
+    SVC["systemd 用户服务：sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"菜单 + 徽标: xattr user.sell.pinned / state"| ODM
     GAME["Vulkan / Proton 游戏 + native/fps-layer（SELL_FPS=1）"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S
     U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]

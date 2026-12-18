@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Build and install Sell's OneDrive for this user — no root (docs/6.159.9-onedrive-packaging.md):
+#   ~/.local/bin/sell-onedrive                                  the daemon (onedrive/, Go)
+#   ~/.local/share/nautilus-python/extensions/sell_onedrive.py   right-click menu + emblems in Nautilus
+#   ~/.local/share/icons/hicolor/scalable/emblems/sell-onedrive-*.svg
+#   ~/.config/systemd/user/sell-onedrive.service                mounts the drive in the folder chosen in
+#                                                               Settings (~/OneDrive by default; enabled
+#                                                               by Settings / install.sh, never here)
+# A service already running is restarted on the new binary.
+#   onedrive-build.sh [--check] [--uninstall]
+#   --check: print ok | stale | missing (exit 0 | 1 | 2), build nothing
+#   --uninstall: stop + disable the service, remove the files above; the sign-in, the database and the
+#                cache (~/.local/state/hoangducdt/onedrive, ~/.cache/hoangducdt/onedrive) stay
+# Exit 4 + "missing go" without Go, 5 + "build failed: <the compiler's last lines>".
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+self=$here/$(basename "${BASH_SOURCE[0]}")
+src=$here/../onedrive
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+bindir=${SELL_ONEDRIVE_BINDIR:-$HOME/.local/bin}
+bin=$bindir/sell-onedrive
+ext=$data/nautilus-python/extensions/sell_onedrive.py
+emblems=$data/icons/hicolor/scalable/emblems
+unit=$config/systemd/user/sell-onedrive.service
+version=$data/hoangducdt/onedrive/VERSION
+go=${GO:-go}
+
+mode=build
+case ${1:-} in
+    "") ;;
+    --check) mode=check ;;
+    --uninstall) mode=uninstall ;;
+    *) echo "unknown argument: $1" >&2; exit 64 ;;
+esac
+
+# what the install is made of: the Go sources, the integrations and this script (it writes the unit)
+want() {
+    (cd "$src" && find . -type f \( -name '*.go' -o -name go.mod -o -name go.sum -o -path './integrations/*' \) -print0 \
+        | LC_ALL=C sort -z | xargs -0 sha256sum; sha256sum < "$self") | sha256sum | cut -d' ' -f1
+}
+
+if [ "$mode" = check ]; then
+    if [ ! -x "$bin" ] || [ ! -f "$unit" ]; then echo missing; exit 2; fi
+    if [ "$(cat "$version" 2>/dev/null)" != "$(want)" ]; then echo stale; exit 1; fi
+    echo ok; exit 0
+fi
+
+if [ "$mode" = uninstall ]; then
+    systemctl --user disable --now sell-onedrive.service >/dev/null 2>&1 || true
+    rm -f "$bin" "$unit" "$ext" "$version" "$emblems"/sell-onedrive-*.svg
+    systemctl --user daemon-reload >/dev/null 2>&1 || true
+    exit 0
+fi
+
+if ! command -v "$go" >/dev/null 2>&1; then echo "missing go"; exit 4; fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$bindir"
+if ! (cd "$src" && CGO_ENABLED=0 "$go" build -trimpath -o "$tmp/sell-onedrive" ./cmd/sell-onedrive) 2>"$tmp/err"; then
+    echo "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')"; exit 5
+fi
+install -m 0755 "$tmp/sell-onedrive" "$bindir/.sell-onedrive.new"
+mv -f "$bindir/.sell-onedrive.new" "$bin"
+
+install -Dm 0644 "$src/integrations/nautilus/sell_onedrive.py" "$ext"
+mkdir -p "$emblems"
+for f in "$src"/integrations/emblems/sell-onedrive-*.svg; do install -m 0644 "$f" "$emblems/"; done
+command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q "$data/icons/hicolor" 2>/dev/null || true
+
+# the unit names the binary by its path: refuse one systemd would read differently
+case $bin in *[[:space:]\"\\%]*) echo "unsupported path: $bin" >&2; exit 65 ;; esac
+mkdir -p "$(dirname "$unit")"
+cat > "$tmp/unit" <<EOF
+# Hoàng Đức Sell — OneDrive (scripts/onedrive-build.sh)
+[Unit]
+Description=OneDrive (Hoàng Đức Sell)
+
+[Service]
+Type=simple
+ExecStart=$bin mount
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+EOF
+install -m 0644 "$tmp/unit" "$unit"
+mkdir -p "$(dirname "$version")"
+want > "$version"
+
+systemctl --user daemon-reload >/dev/null 2>&1 || true
+if systemctl --user is-active -q sell-onedrive.service 2>/dev/null; then
+    systemctl --user try-restart sell-onedrive.service || true
+fi
+echo ok

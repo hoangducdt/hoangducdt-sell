@@ -44,8 +44,10 @@ type Daemon struct {
 	IPC *ipc.Server // nil: no control socket
 	// Login runs a device-code sign-in (auth.Source.Login): show gets the code, it returns when done.
 	Login func(ctx context.Context, show func(*auth.DeviceCode)) error
-	Mount string
-	Log   io.Writer
+	// Logout forgets the saved sign-in (auth.Source.Logout).
+	Logout func() error
+	Mount  string
+	Log    io.Writer
 
 	Interval   time.Duration // between syncs [1 min]
 	Settle     time.Duration // after a change here, before sending it [2 s]
@@ -406,6 +408,18 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		return map[string]any{"paused": r.Cmd == "pause"}, nil
 	case "login":
 		return d.startLogin()
+	case "logout":
+		if d.Logout == nil {
+			return nil, errors.New("sign-out is not available")
+		}
+		if err := d.Logout(); err != nil {
+			return nil, err
+		}
+		d.mu.Lock()
+		d.owner, d.quota, d.loginResult = "", [2]int64{}, ""
+		d.mu.Unlock()
+		d.setState(StateNeedLogin, "")
+		return map[string]any{}, nil
 	case "sync":
 		d.Wake()
 		return map[string]any{}, nil

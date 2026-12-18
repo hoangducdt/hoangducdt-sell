@@ -16,14 +16,34 @@ ColumnLayout {
     SettingRow {
         icon: OneDriveSell.info.icon
         title: OneDriveSell.running && OneDriveSell.model.owner ? OneDriveSell.model.owner : "OneDrive"
-        description: I18n.tr(OneDriveSell.info.label)
+        description: (OneDriveSell.service === "disabled" && !OneDriveSell.running ? I18n.tr("Đã tắt") : I18n.tr(OneDriveSell.info.label))
             + (OneDriveSell.running && OneDriveSell.model.mount ? " · " + OneDriveSell.model.mount : "")
         Chip { visible: OneDriveSell.running; text: I18n.tr("Mở"); icon: "folder_open"; onClicked: OneDriveSell.openMount() }
-        Chip { visible: OneDriveSell.running && OneDriveSell.model.state !== "need-login"; text: I18n.tr("Đồng bộ ngay"); icon: "sync"; onClicked: OneDriveSell.syncNow() }
-        StyledSwitch {
-            visible: OneDriveSell.running && OneDriveSell.model.state !== "need-login"
-            checked: !OneDriveSell.model.paused
-            onToggled: checked ? OneDriveSell.resume() : OneDriveSell.pause()
+        StyledSwitch { // on / off for good (the user service); without one (run by hand) not shown
+            visible: OneDriveSell.service !== ""
+            checked: OneDriveSell.enabled
+            onToggled: OneDriveSell.setEnabled(checked)
+        }
+    }
+    SettingRow {
+        icon: "folder"; title: I18n.tr("Thư mục OneDrive")
+        description: OneDriveSell.dirProblem ? I18n.tr(OneDriveSell.dirProblem) : I18n.tr("Nơi các tệp OneDrive hiện ra trên máy; chọn một thư mục trống")
+        PathBox {
+            folder: true; boxWidth: 300; text: OneDriveSell.shownDir; title: I18n.tr("Thư mục OneDrive")
+            onCommitted: p => { if (p) OneDriveSell.setMountDir(p); }
+        }
+    }
+    SettingRow {
+        visible: OneDriveSell.running && OneDriveSell.model.state !== "need-login"
+        icon: OneDriveSell.model.paused ? "play_circle" : "sync"
+        title: OneDriveSell.model.paused ? I18n.tr("Đã tạm dừng đồng bộ") : I18n.tr("Đồng bộ")
+        description: OneDriveSell.model.paused ? I18n.tr("Thay đổi vẫn được giữ, gửi lên khi tiếp tục") : I18n.tr("Tự đồng bộ khi có thay đổi, ở máy và trên mây")
+        Chip { visible: !OneDriveSell.model.paused; text: I18n.tr("Đồng bộ ngay"); icon: "sync"; onClicked: OneDriveSell.syncNow() }
+        Chip {
+            text: OneDriveSell.model.paused ? I18n.tr("Tiếp tục") : I18n.tr("Tạm dừng")
+            icon: OneDriveSell.model.paused ? "play_arrow" : "pause"
+            selected: OneDriveSell.model.paused
+            onClicked: OneDriveSell.model.paused ? OneDriveSell.resume() : OneDriveSell.pause()
         }
     }
     // sign-in: Microsoft's page opens in the browser, the code to type there shows here (already copied)
@@ -113,5 +133,12 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         color: OneDriveSell.messageOk ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3error
         text: OneDriveSell.message
+    }
+
+    SettingRow {
+        visible: OneDriveSell.running && OneDriveSell.model.state !== "need-login"
+        icon: "logout"; title: I18n.tr("Đăng xuất")
+        description: I18n.tr("Tệp đã có trên máy vẫn giữ; đăng nhập lại để đồng bộ tiếp")
+        Chip { text: I18n.tr("Đăng xuất"); icon: "logout"; onClicked: OneDriveSell.logout() }
     }
 }

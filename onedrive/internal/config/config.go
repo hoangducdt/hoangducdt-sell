@@ -52,12 +52,28 @@ func DefaultPaths(getenv func(string) string) (Paths, error) {
 // Config is onedrive.json. Unknown keys are ignored (later parts add their own).
 type Config struct {
 	ClientID string `json:"clientId"` // Application (client) ID; empty → DefaultClientID
+	// MountDir: where the drive shows (chosen in Settings) — "~/…", absolute, or under HOME [~/OneDrive]
+	MountDir string `json:"mountDir"`
 	HTTP11   bool   `json:"http11"`   // never use HTTP/2
 	IPv4Only bool   `json:"ipv4Only"` // dial over IPv4 only
 	// CacheLimitGB: files not pinned are freed, least recently read first, above this [20]
 	CacheLimitGB float64 `json:"cacheLimitGB"`
 	// KeepDeletedDays: the copy here of a file deleted in the cloud is kept this long [7]
 	KeepDeletedDays float64 `json:"keepDeletedDays"`
+}
+
+// Mount is MountDir as an absolute path.
+func (c *Config) Mount(home string) string {
+	d := strings.TrimSpace(c.MountDir)
+	switch {
+	case d == "":
+		return filepath.Join(home, "OneDrive")
+	case d == "~" || strings.HasPrefix(d, "~/"):
+		return filepath.Join(home, strings.TrimPrefix(d, "~"))
+	case filepath.IsAbs(d):
+		return filepath.Clean(d)
+	}
+	return filepath.Join(home, d)
 }
 
 // CacheLimit is CacheLimitGB in bytes.

@@ -119,3 +119,23 @@ func waitFor(t *testing.T, ok func() bool) {
 	}
 	t.Fatal("timed out")
 }
+
+// Sign out: the saved sign-in is forgotten, the account and its space no longer shown, "need-login" at once.
+func TestLogout(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	out := 0
+	d := &Daemon{S: st, Mount: "/mnt/od", state: StateOK, owner: "someone", quota: [2]int64{10, 5},
+		transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1)}
+	d.Logout = func() error { out++; return nil }
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "logout"}); err != nil || out != 1 {
+		t.Fatalf("%v %d", err, out)
+	}
+	s, _ := d.Status(ctx)
+	if s["state"] != StateNeedLogin || s["owner"] != "" || s["quota"].(map[string]any)["total"] != int64(0) {
+		t.Fatalf("%+v", s)
+	}
+}

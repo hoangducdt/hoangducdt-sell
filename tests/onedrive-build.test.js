@@ -1,0 +1,102 @@
+// 6.159.9: scripts/onedrive-build.sh — builds and installs Sell's OneDrive for this user (no root): the
+// binary, the Nautilus extension + emblems, the user service that mounts ~/OneDrive. Runs against a
+// scratch HOME with a fake `go` and `systemctl` — never the user's ~/.local or services.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+
+const script = path.join(__dirname, "..", "scripts", "onedrive-build.sh");
+
+function scratch() {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-od-build-"));
+    const bin = path.join(d, "fakebin");
+    fs.mkdirSync(bin);
+    // go build -o OUT …: writes a tiny program at OUT (records the call)
+    fs.writeFileSync(path.join(bin, "go"), `#!/bin/sh
+echo "go $*" >> "${d}/calls"
+[ "$FAIL_GO" = 1 ] && { echo "main.go:1: syntax error" >&2; exit 1; }
+while [ $# -gt 0 ]; do [ "$1" = -o ] && { printf '#!/bin/sh\\necho sell-onedrive\\n' > "$2"; chmod +x "$2"; }; shift; done
+`, { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${d}/calls"\n[ "$2" = is-active ] && [ "$ACTIVE" = 1 ] && exit 0\n[ "$2" = is-active ] && exit 3\nexit 0\n`, { mode: 0o755 });
+    return d;
+}
+const env = (d, extra) => Object.assign({ PATH: path.join(d, "fakebin") + ":/usr/bin:/bin", HOME: path.join(d, "home"),
+    XDG_DATA_HOME: "", XDG_CONFIG_HOME: "" }, extra || {});
+const run = (d, args, extra) => spawnSync("bash", [script].concat(args), { env: env(d, extra), encoding: "utf8" });
+const calls = d => { try { return fs.readFileSync(path.join(d, "calls"), "utf8"); } catch { return ""; } };
+const h = (d, p) => path.join(d, "home", p);
+
+test("build: binary, Nautilus extension, emblems, the user service mounting the chosen folder; --check missing → ok → stale", () => {
+    const d = scratch();
+    assert.equal(run(d, ["--check"]).stdout.trim(), "missing");
+    const r = run(d, []);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(fs.statSync(h(d, ".local/bin/sell-onedrive")).mode & 0o100);
+    assert.ok(fs.existsSync(h(d, ".local/share/nautilus-python/extensions/sell_onedrive.py")));
+    for (const e of ["online", "available", "pinned", "syncing", "conflict"])
+        assert.ok(fs.existsSync(h(d, `.local/share/icons/hicolor/scalable/emblems/sell-onedrive-${e}.svg`)), e);
+    const unit = fs.readFileSync(h(d, ".config/systemd/user/sell-onedrive.service"), "utf8");
+    // (no folder in the unit: the daemon mounts where Settings says — onedrive.json mountDir)
+    assert.match(unit, new RegExp(`ExecStart=${h(d, ".local/bin/sell-onedrive").replace(/[.]/g, "\\.")} mount\n`));
+    assert.match(unit, /WantedBy=default\.target/);
+    assert.match(calls(d), /go build .*-trimpath/);
+    assert.match(calls(d), /systemctl --user daemon-reload/);
+    assert.doesNotMatch(calls(d), /enable/, "building never turns OneDrive on: Settings / install.sh decide");
+    assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
+    fs.appendFileSync(h(d, ".local/share/hoangducdt/onedrive/VERSION"), "x");
+    assert.equal(run(d, ["--check"]).stdout.trim(), "stale");
+    fs.rmSync(d, { recursive: true });
+});
+
+test("build while the service runs: restarted on the new binary", () => {
+    const d = scratch();
+    assert.equal(run(d, [], { ACTIVE: "1" }).status, 0);
+    assert.match(calls(d), /systemctl --user try-restart sell-onedrive\.service/);
+    fs.rmSync(d, { recursive: true });
+});
+
+test("no go: 'missing go', exit 4, installs nothing; a build error: exit 5 with the compiler's words", () => {
+    const d = scratch();
+    let r = run(d, [], { GO: path.join(d, "no-such-go") });
+    assert.equal(r.status, 4, r.stdout + r.stderr);
+    assert.match(r.stdout, /missing go/);
+    assert.ok(!fs.existsSync(h(d, ".local/bin/sell-onedrive")));
+    fs.rmSync(d, { recursive: true });
+    const e = scratch();
+    r = run(e, [], { FAIL_GO: "1" });
+    assert.equal(r.status, 5);
+    assert.match(r.stdout, /build failed: .*syntax error/);
+    assert.ok(!fs.existsSync(h(e, ".local/bin/sell-onedrive")));
+    fs.rmSync(e, { recursive: true });
+});
+
+test("--uninstall: service stopped and disabled, files gone; the sign-in, the database and the cache stay", () => {
+    const d = scratch();
+    run(d, []);
+    fs.mkdirSync(h(d, ".local/state/hoangducdt/onedrive"), { recursive: true });
+    fs.writeFileSync(h(d, ".local/state/hoangducdt/onedrive/token.json"), "{}");
+    const r = run(d, ["--uninstall"]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(calls(d), /systemctl --user disable --now sell-onedrive\.service/);
+    for (const p of [".local/bin/sell-onedrive", ".config/systemd/user/sell-onedrive.service",
+        ".local/share/nautilus-python/extensions/sell_onedrive.py", ".local/share/icons/hicolor/scalable/emblems/sell-onedrive-online.svg"])
+        assert.ok(!fs.existsSync(h(d, p)), p);
+    assert.ok(fs.existsSync(h(d, ".local/state/hoangducdt/onedrive/token.json")));
+    assert.equal(run(d, ["--check"]).stdout.trim(), "missing");
+    fs.rmSync(d, { recursive: true });
+});
+
+test("called by a relative path (cd into the repo): no error, the same version as by its full path", () => {
+    const d = scratch();
+    const repo = path.join(__dirname, "..");
+    const r = spawnSync("bash", ["scripts/onedrive-build.sh"], { cwd: repo, env: env(d), encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stderr, "");
+    const v = fs.readFileSync(h(d, ".local/share/hoangducdt/onedrive/VERSION"), "utf8");
+    assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
+    assert.equal(fs.readFileSync(h(d, ".local/share/hoangducdt/onedrive/VERSION"), "utf8"), v);
+    fs.rmSync(d, { recursive: true });
+});

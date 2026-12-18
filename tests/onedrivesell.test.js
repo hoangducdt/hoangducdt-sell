@@ -90,3 +90,14 @@ test("tray: sign-in first, then a held mass delete, errors, what is moving, else
     assert.equal(c.text, "");
     assert.equal(S.tray(S.fromStatus({ state: "paused" })).icon, "pause_circle");
 });
+
+test("mountDirProblem: an empty or new folder, not inside / around the current one", () => {
+    assert.equal(S.mountDirProblem("/home/u/Mây", "/home/u/OneDrive", 0), "");
+    assert.equal(S.mountDirProblem("/home/u/Mây", "/home/u/OneDrive", -1), "");
+    assert.match(S.mountDirProblem("/home/u/Docs", "/home/u/OneDrive", 3), /đang có tệp/);
+    assert.match(S.mountDirProblem("/home/u/OneDrive/Sub", "/home/u/OneDrive", 0), /bên trong/);
+    assert.match(S.mountDirProblem("/home/u", "/home/u/OneDrive", 5), /bên trong/);
+    assert.equal(S.mountDirProblem("/home/u/OneDrive/", "/home/u/OneDrive", 300), "", "the same folder: nothing to change");
+    assert.equal(S.mountDirProblem("", "/x", 0), "Chọn một thư mục");
+    assert.equal(S.mountDirProblem("relative", "", 0), "Chọn một thư mục");
+});

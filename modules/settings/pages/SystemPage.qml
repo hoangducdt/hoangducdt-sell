@@ -500,7 +500,8 @@ ColumnLayout {
             // ── 6.159.8.1: Sell's own OneDrive daemon — only when sell-onedrive is installed ──
             OneDriveSellSection { Layout.fillWidth: true }
             // ── 6.157.3: OneDrive — only when the client is installed (OneDriveSection.qml) ──
-            OneDriveSection { Layout.fillWidth: true }
+            // (the older client: hidden once Sell's own is there)
+            OneDriveSection { Layout.fillWidth: true; visible: !OneDriveSell.installed }
         }
         // 6.157.8: data drives mounted at every start (/etc/fstab through the root helper drives)
         DataDrivesSection { Layout.fillWidth: true }

@@ -294,3 +294,48 @@ test("niri-include.sh: an include lost and added again leaves one 'Added by sell
         assert.equal((s.match(/^include "sell-layout\.kdl"$/gm) || []).length, 1, s);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// 6.159.9: the onedrive group — its packages, then scripts/onedrive-build.sh (here a fake: SELL_ONEDRIVE_BUILD)
+function odSandbox(state) {
+    const s = sandbox();
+    const fake = path.join(s.d, "od-build");
+    fs.writeFileSync(fake, `#!/bin/sh\necho "od-build $*" >> "${s.log}"\n[ "$1" = --check ] && { echo ${state}; exit 0; }\nexit 0\n`, { mode: 0o755 });
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env,
+        PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"),
+        SELL_SYSROOT: path.join(s.d, "sys"), SELL_ONEDRIVE_BUILD: fake } });
+    return Object.assign(s, { run });
+}
+
+test("install.sh --groups onedrive: go / fuse3 / nautilus-python, the build, the service turned on", () => {
+    const s = odSandbox("missing");
+    try {
+        const r = s.run("--yes", "--groups", "onedrive");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        const calls = s.calls();
+        assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b.*fuse3.*nautilus-python/);
+        assert.match(calls, /^od-build $/m);
+        assert.match(calls, /systemctl --user enable --now sell-onedrive\.service/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh update (--groups none): OneDrive built again only when installed and stale; never turned on there", () => {
+    for (const [state, built] of [["stale", true], ["ok", false], ["missing", false]]) {
+        const s = odSandbox(state);
+        try {
+            const r = s.run("--yes", "--groups", "none", "--no-services");
+            assert.equal(r.status, 0, r.stderr + r.stdout);
+            assert.equal(/^od-build $/m.test(s.calls()), built, state);
+            assert.doesNotMatch(s.calls(), /enable --now sell-onedrive/);
+        } finally { fs.rmSync(s.d, { recursive: true }); }
+    }
+});
+
+test("install.sh --uninstall: OneDrive's service and files go (the sign-in and data stay: onedrive-build.sh --uninstall)", () => {
+    const s = odSandbox("ok");
+    try {
+        s.run("--yes", "--groups", "none", "--no-services");
+        const r = s.run("--uninstall");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.match(s.calls(), /^od-build --uninstall$/m);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});

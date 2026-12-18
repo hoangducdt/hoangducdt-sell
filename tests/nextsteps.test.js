@@ -58,7 +58,9 @@ test("the check really runs: a refresh token under ~/.config/…onedrive… → 
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "ns-"));
     try {
         const a = N.checkArgv(N.parse("onedrive-login"));
-        const run = () => spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, HOME: home } }).stdout;
+        // (no user bus: never the machine's own services — Sell's OneDrive enabled there counted as signed in)
+        const run = () => spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, HOME: home,
+            XDG_RUNTIME_DIR: home, DBUS_SESSION_BUS_ADDRESS: "unix:path=" + path.join(home, "no-bus") } }).stdout;
         assert.deepEqual(N.doneIds(run()), []);
         fs.mkdirSync(path.join(home, ".config/onedrive"), { recursive: true });
         fs.writeFileSync(path.join(home, ".config/onedrive/refresh_token"), "");
@@ -198,4 +200,9 @@ test("a slow check (Antigravity) runs at most once in a while, the quick ones ev
     assert.ok(N.SLOW_EVERY >= 5 * 60 * 1000);
     const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/NextSteps.qml"), "utf8");
     assert.match(qml, /N\.checkArgv\(N\.due\(/, "the service asks only the due checks");
+});
+
+test("Sell's own OneDrive on (6.159.9): the older client's sign-in / mount steps count as done", () => {
+    for (const id of ["onedrive-login", "onedrive-mount"])
+        assert.match(N.STEPS[id].check, /^systemctl --user is-enabled --quiet sell-onedrive\.service \|\| /, id);
 });

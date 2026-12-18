@@ -62,6 +62,7 @@ mindmap
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – shared helpers of user scripts
       fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test
+      onedrive-build – build sell-onedrive, install the Nautilus menu and mount ~/OneDrive via a user service
       ai-* · voice · sddm · plymouth
       packages/polkit root helper
       lint · smoke-headless · smoke-tour – opens every part in a headless niri, CI · quickshell-next – weekly CI · gen-settings-index · gen-emoji – emoji set · gen-material-icons – icon names for the picker · icon-index – finds icon files · link · install · i18n – vi/en/zh messages
@@ -112,6 +113,7 @@ flowchart TD
     OD -->|"ipc: onedrive.sock, status + events"| S
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
+    SVC["systemd user service: sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"menu + emblems: xattr user.sell.pinned / state"| ODM
     GAME["Vulkan / Proton game + native/fps-layer (SELL_FPS=1)"] -->|"frametimes over ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: which panel is open, which tab"]

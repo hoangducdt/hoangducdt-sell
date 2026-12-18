@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import "../lib/onedrivesell.js" as S
+import "../lib/proc.js" as Proc
 
 // 6.159.8.1: Sell's own OneDrive daemon (docs/6.159-onedrive-daemon.md, lib/onedrivesell.js): one connection
 // to its control socket (protocol: docs/6.159.7-onedrive-ipc.md) — subscribed to its events, the status
@@ -45,6 +46,40 @@ Singleton {
     // sign-in inside the daemon: it answers with Microsoft's page and a code; the page opens in the browser,
     // the code shows in Settings (and is copied); the end comes as a "login" event
     function login(): void { send("login", ""); }
+    function logout(): void { send("logout", ""); }
+
+    // where the drive shows (onedrive.json mountDir; the daemon makes it, ~/OneDrive by default)
+    property string mountDir: ""
+    property string dirProblem: ""       // why the folder just picked can't be used (Vietnamese source)
+    readonly property string shownDir: running && model.mount ? model.mount : (mountDir || Paths.home + "/OneDrive")
+    // a new folder: checked (empty or new), written, the service restarted there; "" or why not
+    function setMountDir(dir: string): void {
+        const d = String(dir).replace(/^~(?=\/|$)/, Paths.home).replace(/\/+$/, "");
+        dirCheck.dir = d;
+        dirCheck.command = ["sh", "-c", 'if [ -d "$1" ]; then find "$1" -mindepth 1 -maxdepth 1 | head -n 1 | wc -l; else echo -1; fi', "sh", d];
+        dirCheck.running = true;
+    }
+    function _setMountDir(d: string, entries: int): void {
+        const why = S.mountDirProblem(d, shownDir, entries);
+        dirProblem = why;
+        if (why) return;
+        if (d === shownDir) return;
+        let o = {};
+        try { o = JSON.parse(cfgFile.text() || "{}"); } catch (e) { o = {}; }
+        o.mountDir = d;
+        cfgFile.setText(JSON.stringify(o, null, 2) + "\n");
+        mountDir = d;
+        if (enabled || running) { svcSet.command = ["systemctl", "--user", "try-restart", "sell-onedrive.service"]; svcSet.running = true; }
+    }
+
+    // the user service (scripts/onedrive-build.sh writes it): OneDrive on / off for good
+    property string service: ""          // enabled / disabled / "" (no service: run by hand)
+    readonly property bool enabled: service === "enabled"
+    function setEnabled(on: bool): void {
+        service = on ? "enabled" : "disabled";
+        svcSet.command = ["systemctl", "--user", on ? "enable" : "disable", "--now", "sell-onedrive.service"];
+        svcSet.running = true;
+    }
     function openLoginPage(): void { if (model.login && model.login.url) Qt.openUrlExternally(model.login.url); }
     function copyLoginCode(): void { if (model.login) Clipboard.copyText(model.login.code); }
 
@@ -107,15 +142,38 @@ Singleton {
         triggeredOnStart: true
         onTriggered: sock.connected ? root.refresh() : (sock.connected = true)
     }
+    Process {
+        id: svcGet
+        command: Proc.run(["systemctl", "--user", "is-enabled", "sell-onedrive.service"])
+        stdout: StdioCollector { onStreamFinished: { const v = text.trim(); root.service = v === "enabled" || v === "disabled" ? v : ""; } }
+    }
+    Process { id: svcSet; onExited: svcGet.running = true }
+    Process {
+        id: dirCheck
+        property string dir: ""
+        stdout: StdioCollector { onStreamFinished: root._setMountDir(dirCheck.dir, parseInt(text.trim(), 10) || 0) }
+    }
+    FileView {
+        id: cfgFile
+        path: Paths.configDir + "/onedrive.json"
+        watchChanges: true
+        printErrors: false
+        onLoaded: { try { root.mountDir = JSON.parse(text() || "{}").mountDir || ""; } catch (e) { root.mountDir = ""; } }
+        onLoadFailed: root.mountDir = ""
+    }
     // installed: at start, and again each time Settings opens (installed while the shell runs)
     Process {
         id: which
         running: true
         command: ["sh", "-c", "command -v sell-onedrive >/dev/null"]
-        onExited: code => root.installed = code === 0
+        onExited: code => { root.installed = code === 0; if (root.installed) svcGet.running = true; }
     }
     Connections {
         target: ShellState
-        function onSettingsOpenChanged() { if (ShellState.settingsOpen && !root.installed) which.running = true; }
+        function onSettingsOpenChanged() {
+            if (!ShellState.settingsOpen) return;
+            if (!root.installed) which.running = true;
+            else svcGet.running = true;
+        }
     }
 }

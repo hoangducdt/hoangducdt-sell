@@ -44,3 +44,7 @@ Không thấy %1	%1 not found	找不到 %1
 Đã thêm %1 dòng include (sao lưu: %2)	Added %1 include lines (backup: %2)	已添加 %1 行 include（备份：%2）
 niri không nhận config sau khi thêm — không ghi gì: %1	niri rejects the config with them added — nothing written: %1	添加后 niri 不接受该配置 —— 未写入任何内容：%1
 Xoá các tệp template màu đã tạo (trừ tệp bạn đã sửa)	Remove the colour-template files it made (not the ones you edited)	删除颜色模板生成的文件（您修改过的除外）
+Gỡ OneDrive (giữ đăng nhập và dữ liệu)	Removing OneDrive (the sign-in and data stay)	正在移除 OneDrive（保留登录和数据）
+OneDrive: build và cài	OneDrive: building and installing	OneDrive：构建并安装
+chưa bật được dịch vụ — bật OneDrive trong Cài đặt	could not turn the service on — turn OneDrive on in Settings	无法启用服务——请在设置中开启 OneDrive
+OneDrive: %1	OneDrive: %1	OneDrive：%1

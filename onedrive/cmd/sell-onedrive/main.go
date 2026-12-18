@@ -7,7 +7,7 @@
 //	sell-onedrive mount DIR  show the drive at DIR (read-only for now), syncing every minute, until stopped
 //	sell-onedrive confirm-deletes  let a held mass deletion go to the cloud
 //	sell-onedrive pin|unpin|free PATH  always keep here / not any more / only in the cloud (on the mount)
-//	sell-onedrive ctl status|login|pause|resume|retry|sync|confirmDeletes|events  talk to the running mount
+//	sell-onedrive ctl status|login|logout|pause|resume|retry|sync|confirmDeletes|events  talk to the running mount
 //	sell-onedrive logout     forget the login
 //	sell-onedrive quickxor F print the QuickXorHash of file F (as OneDrive reports it)
 package main
@@ -21,6 +21,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime/pprof"
@@ -42,8 +43,8 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive login | status | sync | mount DIR | confirm-deletes | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
-config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "clientId": "<own app registration>"}
+const usage = `usage: sell-onedrive login | status | sync | mount [DIR] | confirm-deletes | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
+config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "mountDir": "~/OneDrive", "clientId": "<own app registration>"}
 `
 
 // env lets tests point the daemon at a fake server and a temporary HOME.
@@ -77,7 +78,7 @@ func run(ctx context.Context, args []string, e env) int {
 		return hashFile(args[1], e)
 	case "login", "status", "sync", "logout", "confirm-deletes":
 	case "mount":
-		if len(args) != 2 {
+		if len(args) > 2 {
 			fmt.Fprint(e.stderr, usage)
 			return 2
 		}
@@ -181,7 +182,11 @@ func run(ctx context.Context, args []string, e env) int {
 		return runSync(ctx, c, paths, e)
 	}
 	if args[0] == "mount" {
-		return runMount(ctx, c, paths, cfg, args[1], e, src.Login)
+		dir := cfg.Mount(e.getenv("HOME")) // (no folder given: the one chosen in Settings)
+		if len(args) == 2 {
+			dir = args[1]
+		}
+		return runMount(ctx, c, paths, cfg, dir, e, src)
 	}
 	var d struct {
 		ID        string `json:"id"`
@@ -371,13 +376,26 @@ func runSync(ctx context.Context, c *graph.Client, paths config.Paths, e env) in
 }
 
 // runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
-func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *config.Config, dir string, e env, login func(context.Context, func(*auth.DeviceCode)) error) int {
+func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *config.Config, dir string, e env, src *auth.Source) int {
 	if p := e.getenv("SELL_ONEDRIVE_CPUPROFILE"); p != "" { // (measuring: go tool pprof <binary> <file>)
 		if f, err := os.Create(p); err == nil {
 			if pprof.StartCPUProfile(f) == nil {
 				defer func() { pprof.StopCPUProfile(); f.Close() }()
 			}
 		}
+	}
+	// a mount left by a daemon that died (ENOTCONN): taken off first
+	if _, err := os.ReadDir(dir); errors.Is(err, syscall.ENOTCONN) {
+		_ = exec.Command("fusermount3", "-uz", dir).Run()
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	// never over a folder holding files (another client's, the user's own): hidden while mounted
+	if ents, err := os.ReadDir(dir); err == nil && len(ents) > 0 {
+		fmt.Fprintf(e.stderr, "%s is not empty: move its files elsewhere first\n", dir)
+		return 1
 	}
 	lk, err := lock(paths)
 	if err != nil {
@@ -402,7 +420,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	d := &daemon.Daemon{G: c, S: st, C: cache, FS: fsys,
 		R:   &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host},
 		Y:   &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate},
-		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: login}
+		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout}
 	if sock, err := ipc.DefaultPath(e.getenv); err == nil {
 		d.IPC = &ipc.Server{Path: sock}
 	} else {

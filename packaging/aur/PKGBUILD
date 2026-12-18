@@ -86,6 +86,9 @@ optdepends=(
     'fd: Tìm tệp trong launcher (@): plocate (chỉ mục, nhanh) hoặc fd'
     'fprintd: Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)'
     'python-gobject: Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)'
+    'go: OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus'
+    'fuse3: OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus'
+    'nautilus-python: OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus'
 )
 makedepends=('git')
 provides=('hoangducdt-sell')

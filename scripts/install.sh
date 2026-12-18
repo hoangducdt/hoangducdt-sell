@@ -83,7 +83,15 @@ strip_lines() {
     rm -f "$tmp"
 }
 
+# OneDrive (6.159.9): built for this user (scripts/onedrive-build.sh — no root)
+odbuild="${SELL_ONEDRIVE_BUILD:-$repo/scripts/onedrive-build.sh}"
+
 if [ "$MODE" = uninstall ]; then
+    # (its service, binary and file-manager menu; the sign-in and the data stay)
+    if [ "$(bash "$odbuild" --check 2>/dev/null)" != missing ]; then
+        say "$(t "Gỡ OneDrive (giữ đăng nhập và dữ liệu)")"
+        run bash "$odbuild" --uninstall || true
+    fi
     say "$(t "Bỏ symlink ~/.config/quickshell/hoangducdt")"
     [ -L "$cfg/quickshell/hoangducdt" ] && run rm -f "$cfg/quickshell/hoangducdt"
     # (config.kdl and its cfg/*.kdl: scripts/niri-include.sh counts an include in either — audit 4 R1#L9)
@@ -159,6 +167,12 @@ helpers_stale() {
 }
 HELPERS_DO=0
 if [[ " ${chosen[*]} " == *" login "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
+# OneDrive: built when its group is chosen (and turned on then); rebuilt on every run once installed and
+# older than the repo (an update runs --groups none), never turned on there
+OD_DO=0 OD_ON=0
+if [[ " ${chosen[*]} " == *" onedrive "* ]]; then OD_DO=1 OD_ON=1
+elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" --check 2>/dev/null)" = stale ]; then OD_DO=1; fi
+[ "$OD_DO" = 1 ] && total=$((total + 1))
 
 # Repo packages via pacman, the rest via paru. A package already satisfied — by itself or by one
 # that provides it (quickshell-git, matugen-bin, tuned-ppd…) — is skipped: --needed alone compares
@@ -222,6 +236,20 @@ if [ "$HELPERS_DO" = 1 ]; then
     done
 fi
 
+OD_WARN=""
+if [ "$OD_DO" = 1 ]; then
+    progress "$(t "OneDrive: build và cài")"
+    if out="$(run bash "$odbuild")"; then
+        if [ "$OD_ON" = 1 ]; then
+            run systemctl --user enable --now sell-onedrive.service >/dev/null 2>&1 \
+                || run systemctl --user enable sell-onedrive.service >/dev/null 2>&1 \
+                || OD_WARN="$(t "chưa bật được dịch vụ — bật OneDrive trong Cài đặt")"
+        fi
+    else
+        OD_WARN="$out"
+    fi
+fi
+
 progress "$(t "Liên kết cấu hình (qs -c hoangducdt)")"
 run bash "$repo/scripts/link.sh" || exit 1
 
@@ -270,5 +298,6 @@ if [ ${#REQ_MISSING[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được: %
 if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! $(t "Shell chưa tự chạy cùng niri: %1" "$NIRI_WARN")" >&2; rc=1; fi
 # (the login-screen / boot-splash buttons need them — audit 4 R1#M2)
 if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): %1 — chạy lại install.sh" "${HELPER_FAIL[*]}")" >&2; rc=1; fi
+if [ -n "$OD_WARN" ]; then echo; echo "!! $(t "OneDrive: %1" "$OD_WARN")" >&2; rc=1; fi
 [ $rc = 0 ] && say "$(t "Xong. Đăng nhập niri (hoặc chạy: %1)." "$cfg/quickshell/hoangducdt/scripts/run.sh")"
 exit $rc

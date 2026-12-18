@@ -323,3 +323,36 @@ func TestMountThenSignInThroughSocket(t *testing.T) {
 		return err == nil && string(b) == "hi"
 	})
 }
+
+// ~/OneDrive already holding files (another client's folder, the user's own): never mounted over —
+// they would be hidden while the mount runs.
+func TestMountRefusesFolderWithFiles(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	mnt := t.TempDir()
+	if err := os.WriteFile(filepath.Join(mnt, "mine.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code := h.run("mount", mnt); code != 1 || !strings.Contains(h.stderr.String(), "not empty") {
+		t.Fatalf("%d %s", code, h.stderr.String())
+	}
+	if b, err := os.ReadFile(filepath.Join(mnt, "mine.txt")); err != nil || string(b) != "x" {
+		t.Fatal("the user's file")
+	}
+}
+
+// mount without a folder: the one chosen in Settings (onedrive.json mountDir), made when missing
+func TestMountUsesChosenFolder(t *testing.T) {
+	h := newHarness(t)
+	dir := filepath.Join(t.TempDir(), "chosen")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "x"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`","mountDir":"`+dir+`"}`)
+	if code := h.run("mount"); code != 1 || !strings.Contains(h.stderr.String(), dir+" is not empty") {
+		t.Fatalf("%d %s", code, h.stderr.String())
+	}
+}
