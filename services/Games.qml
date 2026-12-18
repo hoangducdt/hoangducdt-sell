@@ -20,7 +20,8 @@ Singleton {
     }
     function launch(g: var): void {
         const a = G.launchArgv(g);
-        if (a) Quickshell.execDetached(a);
+        // through LoginEnv: Steam started by this launch carries SELL_FPS (layerMode all) to its games
+        if (a) LoginEnv.launch({ command: a, workingDirectory: Quickshell.env("HOME") });
     }
 
     Process {

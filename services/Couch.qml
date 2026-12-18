@@ -79,7 +79,7 @@ Singleton {
         case "lock": close(); Session.run("lock"); break;
         case "suspend": close(); Session.run("suspend"); break;
         case "poweroff": close(); Session.run("poweroff"); break;
-        case "bigpicture": close(); Quickshell.execDetached(["xdg-open", "steam://open/bigpicture"]); break;
+        case "bigpicture": close(); LoginEnv.launch({ command: ["xdg-open", "steam://open/bigpicture"], workingDirectory: Quickshell.env("HOME") }); break;
         case "close": close(); break;
         }
     }

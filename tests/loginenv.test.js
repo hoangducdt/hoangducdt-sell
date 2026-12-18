@@ -46,3 +46,15 @@ test("every launch with the login environment goes through LoginEnv.launch (no s
     }
     assert.match(fs.readFileSync(path.join(root, "services/Apps.qml"), "utf8"), /LoginEnv\.launch\(/);
 });
+
+test("launchEnv: the Game HUD's 'all' mode reaches apps the shell launches — the shell itself may predate SELL_FPS in niri's environment (Steam from the launcher, then its games, had no FPS)", () => {
+    assert.deepEqual(E.launchEnv({ PATH: "/p" }, true, null), { PATH: "/p", SELL_FPS: "1" });
+    assert.deepEqual(E.launchEnv({ SELL_FPS: "0" }, true, null), { SELL_FPS: "1" });
+    // turned off: an inherited SELL_FPS=1 (shell started while 'all' was on) no longer passed on
+    assert.deepEqual(E.launchEnv({}, false, "1"), { SELL_FPS: "0" });
+    // per-game mode, nothing inherited: untouched (a Steam launch option still sets it per game)
+    assert.deepEqual(E.launchEnv({ PATH: "/p" }, false, null), { PATH: "/p" });
+    const d = { A: "1" };
+    E.launchEnv(d, true, null);
+    assert.deepEqual(d, { A: "1" });
+});
