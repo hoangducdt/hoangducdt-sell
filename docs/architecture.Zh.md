@@ -70,6 +70,8 @@ mindmap
       git-guard + .githooks/ – 提交作者 hook
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
+    onedrive/
+      OneDrive Go 守护进程 – cmd/sell-onedrive · graph: HTTP 重试、429 · auth: device code、token 0600 · quickxor · graphtest: 用于测试的模拟 Graph 服务器
     资源
       assets – sounds/<套>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – 由 gen-aur 生成的 PKGBUILD
@@ -93,6 +95,9 @@ flowchart TD
     N --> S
     SYS --> S
     NET --> S
+    OD["onedrive/ sell-onedrive: Go 守护进程"] -->|"graph: Retry-After, 并发限制 · auth: device code, refresh"| MS["Microsoft Graph + consumers 登录"]
+    OD -->|"token 0600"| ODS["~/.local/state/hoangducdt/onedrive/"]
+    CFG2["~/.config/hoangducdt/onedrive.json: client ID"] --> OD
     GAME["Vulkan / Proton 游戏 + native/fps-layer（SELL_FPS=1）"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S
     U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]
     S["services/*.qml singletons"] --> L["lib/*.js：纯逻辑，有测试"]

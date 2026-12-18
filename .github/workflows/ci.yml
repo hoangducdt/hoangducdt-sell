@@ -1,5 +1,5 @@
 # Tests (node --test: lib/*.js, SDDM layout, scripts with fake system commands), QML lint and
-# shellcheck, on Arch Linux (the system the shell targets).
+# shellcheck, the Go daemon of OneDrive (go vet, go test), on Arch Linux (the system the shell targets).
 name: CI
 on:
   push:
@@ -29,6 +29,24 @@ jobs:
         run: scripts/lint.sh
       - name: Shellcheck (errors)
         run: shellcheck -S warning scripts/*.sh
+  go:
+    # The OneDrive daemon (onedrive/, docs/6.159-onedrive-daemon.md): every test against the fake Graph
+    # server (internal/graphtest), never Microsoft. -race needs cgo, hence gcc.
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed go gcc git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: gofmt
+        working-directory: onedrive
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: go vet
+        working-directory: onedrive
+        run: go vet ./...
+      - name: go test
+        working-directory: onedrive
+        run: go test -race ./...
   shell:
     # The shell started in a real niri (headless) and every part of it opened: a property set twice, a
     # method QML's engine lacks… pass the tests and qmllint above, and a clean install had no shell

@@ -1,0 +1,87 @@
+// Package config finds the daemon's files (XDG, under hoangducdt/) and reads ~/.config/hoangducdt/onedrive.json.
+// The client ID there is the user's own app registration (docs/6.159.1-onedrive-design.md, section 3): it is
+// never written into the repo.
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+)
+
+// Paths are the daemon's locations on disk.
+type Paths struct {
+	ConfigFile string // ~/.config/hoangducdt/onedrive.json
+	StateDir   string // ~/.local/state/hoangducdt/onedrive (token, DB)
+	CacheDir   string // ~/.cache/hoangducdt/onedrive (file contents)
+}
+
+// TokenFile is where the login is kept (0600).
+func (p Paths) TokenFile() string { return filepath.Join(p.StateDir, "token.json") }
+
+// DefaultPaths follows XDG_CONFIG_HOME / XDG_STATE_HOME / XDG_CACHE_HOME, falling back to HOME.
+func DefaultPaths(getenv func(string) string) (Paths, error) {
+	home := getenv("HOME")
+	base := func(env, fallback string) (string, error) {
+		if v := getenv(env); filepath.IsAbs(v) { // XDG: relative values are ignored
+			return v, nil
+		}
+		if !filepath.IsAbs(home) {
+			return "", errors.New("config: HOME is not set")
+		}
+		return filepath.Join(home, fallback), nil
+	}
+	cfg, err := base("XDG_CONFIG_HOME", ".config")
+	if err != nil {
+		return Paths{}, err
+	}
+	state, _ := base("XDG_STATE_HOME", ".local/state")
+	cache, _ := base("XDG_CACHE_HOME", ".cache")
+	return Paths{
+		ConfigFile: filepath.Join(cfg, "hoangducdt", "onedrive.json"),
+		StateDir:   filepath.Join(state, "hoangducdt", "onedrive"),
+		CacheDir:   filepath.Join(cache, "hoangducdt", "onedrive"),
+	}, nil
+}
+
+// Config is onedrive.json. Unknown keys are ignored (later parts add their own).
+type Config struct {
+	ClientID string `json:"clientId"` // Application (client) ID of the user's app registration
+	HTTP11   bool   `json:"http11"`   // never use HTTP/2
+	IPv4Only bool   `json:"ipv4Only"` // dial over IPv4 only
+}
+
+var (
+	// ErrNoConfig: onedrive.json does not exist yet.
+	ErrNoConfig = errors.New("config: onedrive.json not found")
+	// ErrNoClientID: the file has no clientId (the app is not registered yet).
+	ErrNoClientID = errors.New("config: clientId is not set")
+	guid          = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+)
+
+// Load reads and checks the config file.
+func Load(path string) (*Config, error) {
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("%w: %s", ErrNoConfig, path)
+	}
+	if err != nil {
+		return nil, err
+	}
+	var c Config
+	if err := json.Unmarshal(b, &c); err != nil {
+		return nil, fmt.Errorf("config: %s: %w", path, err)
+	}
+	c.ClientID = strings.TrimSpace(c.ClientID)
+	if c.ClientID == "" {
+		return nil, ErrNoClientID
+	}
+	if !guid.MatchString(c.ClientID) {
+		return nil, fmt.Errorf("config: clientId %q is not a GUID (Application (client) ID in the app registration)", c.ClientID)
+	}
+	return &c, nil
+}
