@@ -7,9 +7,10 @@
 #   sddm-install.sh install <dir> <0|1>  (root, via pkexec) copies a staged theme to
 #       /usr/share/sddm/themes/hoangducdt and selects it in /etc/sddm.conf.d/hoangducdt.conf
 #       (1 = also turn on the Qt virtual keyboard input method). Other themes are not touched.
-#   sddm-install.sh restore              (root) removes both → SDDM uses the previous theme again
+#       The theme's numlock=true also turns NumLock on in weston, the greeter's compositor (weston.ini).
+#   sddm-install.sh restore              (root) removes both (and that weston.ini) → SDDM uses the previous theme again
 #   sddm-install.sh status               SDDM config files in read order + flags (lib/sddm.js parseStatus)
-# SDDM_THEMES_DIR / SDDM_CONF_DIR / SDDM_MAIN_CONF / SDDM_LIB_CONF_DIR override the system
+# SDDM_THEMES_DIR / SDDM_CONF_DIR / SDDM_MAIN_CONF / SDDM_LIB_CONF_DIR / SDDM_WESTON_INI override the system
 # paths (tests only; pkexec drops the environment, so the real install always uses them).
 set -euo pipefail
 
@@ -18,6 +19,10 @@ THEMES_DIR=${SDDM_THEMES_DIR:-/usr/share/sddm/themes}
 CONF_DIR=${SDDM_CONF_DIR:-/etc/sddm.conf.d}
 MAIN_CONF=${SDDM_MAIN_CONF:-/etc/sddm.conf}
 LIB_CONF_DIR=${SDDM_LIB_CONF_DIR:-/usr/lib/sddm/sddm.conf.d}
+# the greeter runs in weston (kiosk), which reads none of niri's settings: its NumLock comes from
+# weston.ini [keyboard] numlock-on, searched in /etc/xdg/weston (the theme's numlock= says which)
+WESTON_INI=${SDDM_WESTON_INI:-/etc/xdg/weston/weston.ini}
+WESTON_MARK="# Written by Hoàng Đức Sell (Settings → Login): NumLock on the login screen. Delete to turn it off."
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/sddm/$THEME"
 die() { echo "sddm-install: $*" >&2; exit 1; }
 
@@ -45,6 +50,22 @@ copy_as_caller() {
         bash -c "$ARCHIVE_REGULAR" archive "$src"
     fi | (umask 077; tar -C "$dst" -xf - --no-same-owner --no-same-permissions) || return 1
     [ -z "$(find "$dst" ! -type f ! -type d -print -quit)" ] || { rm -rf -- "$dst"; return 1; }
+}
+
+# on (1) writes our weston.ini, off (0) removes it (weston's default: off); a weston.ini that isn't
+# ours (no mark on its first line) is left as it is
+weston_numlock() {
+    if [ -e "$WESTON_INI" ] || [ -L "$WESTON_INI" ]; then
+        { [ -f "$WESTON_INI" ] && ! [ -L "$WESTON_INI" ] && [ "$(head -n1 -- "$WESTON_INI")" = "$WESTON_MARK" ]; } || return 0
+    fi
+    if [ "$1" = 1 ]; then
+        mkdir -p -- "$(dirname -- "$WESTON_INI")"
+        printf '%s\n[keyboard]\nnumlock-on=true\n' "$WESTON_MARK" > "$WESTON_INI.new"
+        chmod 644 -- "$WESTON_INI.new"
+        mv -f -- "$WESTON_INI.new" "$WESTON_INI"
+    else
+        rm -f -- "$WESTON_INI"
+    fi
 }
 
 is_staged() { [ -f "$1/Main.qml" ] && [ -f "$1/metadata.desktop" ] && grep -q '^MainScript=Main.qml' "$1/metadata.desktop"; }
@@ -132,8 +153,11 @@ install)
         if [ "$vkb" = 1 ]; then printf '\n[General]\nInputMethod=qtvirtualkeyboard\n'; fi
     } > "$CONF_DIR/$THEME.conf"
     chmod 644 -- "$CONF_DIR/$THEME.conf"
+    # (read from the root-owned copy just installed, not from the user's stage)
+    if grep -q '^numlock="\?true' "$THEMES_DIR/$THEME/theme.conf.user" 2>/dev/null; then weston_numlock 1; else weston_numlock 0; fi
     ;;
 restore)
+    weston_numlock 0
     rm -f -- "$CONF_DIR/$THEME.conf"
     rm -rf -- "${THEMES_DIR:?}/$THEME"
     ;;
@@ -151,5 +175,5 @@ status)
     [ -d /usr/lib/qt6/qml/QtQuick/VirtualKeyboard ] && printf 'flag\tvkb\n'
     true
     ;;
-*) sed -n '2,13p' "$0"; exit 2 ;;
+*) sed -n '2,14p' "$0"; exit 2 ;;
 esac

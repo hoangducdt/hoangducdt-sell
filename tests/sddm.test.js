@@ -386,3 +386,38 @@ test("pending: the installed theme.conf.user differs from what Apply would write
     const sh = require("node:fs").readFileSync(require("node:path").join(__dirname, "../scripts/sddm-install.sh"), "utf8");
     assert.match(sh, /installedconf/);
 });
+
+// The login screen runs in weston (kiosk), which reads none of niri's settings: niri's numlock left the
+// password field needing NumLock pressed first. The theme carries numlock=; install turns weston's
+// [keyboard] numlock-on on from it (weston searches /etc/xdg/weston/weston.ini; it said "Starting with
+// no config file" before). A weston.ini that isn't ours is never touched; off / restore remove ours.
+test("sddm-install.sh install: numlock=true in the theme → weston numlock-on; false / restore remove it; a foreign weston.ini untouched", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sddm-num-"));
+    const themes = path.join(tmp, "themes"), conf = path.join(tmp, "conf.d"), stage = path.join(tmp, "stage", "hoangducdt");
+    const wini = path.join(tmp, "xdg", "weston", "weston.ini");
+    const env = { ...process.env, SDDM_THEMES_DIR: themes, SDDM_CONF_DIR: conf, SDDM_MAIN_CONF: path.join(tmp, "sddm.conf"),
+                  SDDM_LIB_CONF_DIR: path.join(tmp, "nolib"), SDDM_WESTON_INI: wini };
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/sddm-install.sh"), ...a], { encoding: "utf8", env });
+    try {
+        assert.equal(run("stage", stage, "[General]\nnumlock=true\n", "", "").status, 0);
+        let r = run("install", stage, "0"); assert.equal(r.status, 0, r.stderr);
+        assert.equal(ini(fs.readFileSync(wini, "utf8")).keyboard["numlock-on"], "true");
+        assert.equal(run("stage", stage, "[General]\nnumlock=false\n", "", "").status, 0);
+        r = run("install", stage, "0"); assert.equal(r.status, 0, r.stderr);
+        assert.ok(!fs.existsSync(wini), "off: weston's default (off), our file gone");
+        assert.equal(run("stage", stage, "[General]\nnumlock=true\n", "", "").status, 0);
+        assert.equal(run("install", stage, "0").status, 0);
+        assert.equal(run("restore").status, 0);
+        assert.ok(!fs.existsSync(wini), "restore takes it away");
+        fs.writeFileSync(wini, "[core]\nidle-time=0\n");
+        r = run("install", stage, "0"); assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(wini, "utf8"), "[core]\nidle-time=0\n", "someone else's weston.ini stays as it is");
+        assert.equal(run("restore").status, 0);
+        assert.equal(fs.readFileSync(wini, "utf8"), "[core]\nidle-time=0\n");
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+test("userConf carries numlock (the login screen follows niri's numlock; a change shows as not applied yet)", () => {
+    assert.equal(ini(S.userConf({}, null, {}, { numlock: true })).General.numlock, "true");
+    assert.equal(ini(S.userConf({}, null, {}, {})).General.numlock, "false");
+    assert.equal(S.pending(S.userConf({}, null, {}, { numlock: false }), S.userConf({}, null, {}, { numlock: true })), true);
+});

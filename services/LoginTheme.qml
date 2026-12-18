@@ -77,7 +77,8 @@ Singleton {
             deskOnSurface: _hex(d.m3onSurface), deskOnSurfaceVariant: _hex(d.m3onSurfaceVariant), deskOutline: _hex(d.m3outline)
         }, { font: Theme.fontFamily, language: I18n.lang, hour12: Theme.hour12, radius: Theme.rounding.normal,
              radiusLarge: Theme.rounding.large, fontSmall: Theme.fontSize.small, fontLarger: Theme.fontSize.larger, light: Theme.light,
-             layout: LL.encode(opts.layout ?? LL.fromLegacy(opts)), preview: preview });
+             layout: LL.encode(opts.layout ?? LL.fromLegacy(opts)), preview: preview,
+             numlock: NiriConf.flag("input.keyboard.numlock").on === true });   // niri's NumLock, for the login screen too
     }
     // the installed login screen was applied with other settings than these (only Apply — root — changes it)
     property string installedConf: ""
