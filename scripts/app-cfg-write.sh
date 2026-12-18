@@ -2,6 +2,7 @@
 # Safely rewrite an app config edited from Settings.
 #   app-cfg-write.sh <kind> [--expect <md5>|none] [--path <file>]  < new-content
 #     kind: claude | claudemd | starship | fish | kitty | gtk3 | gtk4 | vscode | vscodium | code-oss
+#           | onedrive | onedrive-list (6.157.3.1: ~/.config/onedrive/config, its sync_list)
 #           | firefox-chrome | firefox-userjs (6.15.1: --path = <profile>/chrome/userChrome.css or
 #             <profile>/user.js, the profile inside ~/.mozilla/firefox, ~/.config/mozilla/firefox,
 #             ~/.zen or ~/.config/zen — anything else is refused)
@@ -44,6 +45,8 @@ case "$kind" in
   vscode)   file="$cfg/Code/User/settings.json" ;;
   vscodium) file="$cfg/VSCodium/User/settings.json" ;;
   code-oss) file="$cfg/Code - OSS/User/settings.json" ;;
+  onedrive)      file="$cfg/onedrive/config" ;;
+  onedrive-list) file="$cfg/onedrive/sync_list" ;;
   firefox-chrome) browser_file "chrome/userChrome.css" ;;
   firefox-userjs) browser_file "user.js" ;;
   *) echo "kind không hợp lệ" >&2; exit 1 ;;
@@ -61,6 +64,10 @@ try: import tomllib
 except ImportError: sys.exit(0)
 tomllib.load(open(sys.argv[1],"rb"))' "$new" 2>"$work/err" ;;
   fish)     need fish; fish -n "$new" 2>"$work/err" ;;
+  # the client's form: comments, blank lines, key = "value" (no quote / backslash inside)
+  onedrive) ! grep -nvE '^[[:space:]]*(#.*)?$|^[[:space:]]*[a-z_]+[[:space:]]*=[[:space:]]*"[^"\\]*"[[:space:]]*$' "$new" > "$work/err" ;;
+  # one path rule a line: no control characters
+  onedrive-list) ! LC_ALL=C grep -n '[[:cntrl:]]' "$new" > "$work/err" ;;
   *)        true ;;
 esac || { tail -3 "$work/err" >&2; exit 2; }
 target="$(realpath -m "$file")"
