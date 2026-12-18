@@ -441,6 +441,8 @@ ColumnLayout {
                     onPicked: v => PowerProfile.set(v)
                 }
             }
+            // 6.157.7: closing the lid — laptops only
+            LidSection { Layout.fillWidth: true }
         }
     }
 }
