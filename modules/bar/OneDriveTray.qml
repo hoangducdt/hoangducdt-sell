@@ -57,16 +57,20 @@ Item {
         rows: root.c.rows.map(r => ({ label: r.file ? r.label : I18n.tr(r.label), value: r.value, progress: r.progress, level: r.level }))
         hint: I18n.tr("Bấm: mở cài đặt OneDrive")
         readonly property bool signedIn: OneDriveSell.model.state !== "need-login"
-        actions: signedIn ? [{ icon: "folder_open", label: I18n.tr("Mở thư mục") },
-                             { icon: "sync", label: I18n.tr("Đồng bộ ngay") },
-                             OneDriveSell.model.paused ? { icon: "play_arrow", label: I18n.tr("Tiếp tục") } : { icon: "pause", label: I18n.tr("Tạm dừng") }]
-                          : [{ icon: "login", label: I18n.tr("Đăng nhập") }]
+        // (pause for 2 / 8 / 24 hours, as OneDrive's own)
+        actions: !signedIn ? [{ icon: "login", label: I18n.tr("Đăng nhập") }]
+                 : OneDriveSell.model.paused
+                   ? [{ icon: "folder_open", label: I18n.tr("Mở thư mục") },
+                      { icon: "play_arrow", label: OneDriveSell.model.pausedUntil
+                            ? I18n.tr("Tiếp tục (tự tiếp tục lúc %1)").arg(OneDriveSell.pausedUntilText()) : I18n.tr("Tiếp tục") }]
+                   : [{ icon: "folder_open", label: I18n.tr("Mở thư mục") }, { icon: "sync", label: I18n.tr("Đồng bộ ngay") }]
+                     .concat(S.PAUSE_HOURS.map(h => ({ icon: "pause", label: I18n.tr("Tạm dừng %1 giờ").arg(h) })))
         onTriggered: i => {
             if (!signedIn) { OneDriveSell.login(); root.openSettings(); return; }
             if (i === 0) OneDriveSell.openMount();
-            else if (i === 1) OneDriveSell.syncNow();
             else if (OneDriveSell.model.paused) OneDriveSell.resume();
-            else OneDriveSell.pause();
+            else if (i === 1) OneDriveSell.syncNow();
+            else OneDriveSell.pauseFor(S.PAUSE_HOURS[i - 2]);
         }
     }
 }

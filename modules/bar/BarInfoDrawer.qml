@@ -164,17 +164,24 @@ Variants {
                     }
                 }
 
-                // (a Flow: more buttons than the card's width wrap — a row ran past the card's edge, 6.159.8.2)
-                Flow {
-                    visible: (root.s?.actions ?? []).length > 0
+                // (a grid of equal buttons, two a row — a Flow of buttons each as wide as its words looked
+                // untidy: every button one size. 6.159.8.2 / 6.159.11.2)
+                GridLayout {
+                    id: actionGrid
+                    readonly property int count: (root.s?.actions ?? []).length
+                    visible: count > 0
                     Layout.fillWidth: true
-                    spacing: Theme.spacing.small
+                    columns: count === 1 ? 1 : 2
+                    uniformCellWidths: true
+                    columnSpacing: Theme.spacing.small
+                    rowSpacing: Theme.spacing.small
                     Repeater {
                         model: root.s?.actions ?? []
                         StyledRect {
                             id: btn
                             required property var modelData
                             required property int index
+                            Layout.fillWidth: true
                             implicitHeight: 32
                             implicitWidth: btnRow.implicitWidth + Theme.padding.large * 2
                             radius: Theme.rounding.full

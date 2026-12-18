@@ -37,14 +37,16 @@ ColumnLayout {
         visible: OneDriveSell.running && OneDriveSell.model.state !== "need-login"
         icon: OneDriveSell.model.paused ? "play_circle" : "sync"
         title: OneDriveSell.model.paused ? I18n.tr("Đã tạm dừng đồng bộ") : I18n.tr("Đồng bộ")
-        description: OneDriveSell.model.paused ? I18n.tr("Thay đổi vẫn được giữ, gửi lên khi tiếp tục") : I18n.tr("Tự đồng bộ khi có thay đổi, ở máy và trên mây")
+        description: !OneDriveSell.model.paused ? I18n.tr("Tự đồng bộ khi có thay đổi, ở máy và trên mây")
+                   : OneDriveSell.model.pausedUntil ? I18n.tr("Tự tiếp tục lúc %1; thay đổi vẫn được giữ").arg(OneDriveSell.pausedUntilText())
+                   : I18n.tr("Thay đổi vẫn được giữ, gửi lên khi tiếp tục")
         Chip { visible: !OneDriveSell.model.paused; text: I18n.tr("Đồng bộ ngay"); icon: "sync"; onClicked: OneDriveSell.syncNow() }
-        Chip {
-            text: OneDriveSell.model.paused ? I18n.tr("Tiếp tục") : I18n.tr("Tạm dừng")
-            icon: OneDriveSell.model.paused ? "play_arrow" : "pause"
-            selected: OneDriveSell.model.paused
-            onClicked: OneDriveSell.model.paused ? OneDriveSell.resume() : OneDriveSell.pause()
+        // pause for 2 / 8 / 24 hours, as OneDrive's own
+        Repeater {
+            model: OneDriveSell.model.paused ? [] : S.PAUSE_HOURS
+            Chip { required property int modelData; text: I18n.tr("Tạm dừng %1 giờ").arg(modelData); icon: "pause"; onClicked: OneDriveSell.pauseFor(modelData) }
         }
+        Chip { visible: OneDriveSell.model.paused; text: I18n.tr("Tiếp tục"); icon: "play_arrow"; selected: true; onClicked: OneDriveSell.resume() }
     }
     // sign-in: Microsoft's page opens in the browser, the code to type there shows here (already copied)
     SettingRow {

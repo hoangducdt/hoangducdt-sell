@@ -26,15 +26,24 @@ Singleton {
     property int _id: 0
     property var _pending: ({})          // id → command
 
-    function send(cmd: string, path: string): void {
+    function send(cmd: string, path: string, seconds: int): void {
         if (!sock.connected) return;
         const id = ++_id;
         _pending[id] = cmd;
-        sock.write(S.request(cmd, path, id));
+        sock.write(S.request(cmd, path, id, seconds));
         sock.flush();
     }
     function refresh(): void { send("status", ""); }
     function pause(): void { send("pause", ""); }
+    // for a while (2 / 8 / 24 hours, as OneDrive's own): it takes up again by itself
+    function pauseFor(hours: int): void { send("pause", "", hours * 3600); }
+    // "until 14:30" (today) / "until 14:30 Sat" (later): when a pause for a while ends; "" for none
+    function pausedUntilText(): string {
+        if (!model.pausedUntil) return "";
+        const t = new Date(model.pausedUntil * 1000);
+        const sameDay = t.toDateString() === new Date().toDateString();
+        return Qt.formatTime(t, "HH:mm") + (sameDay ? "" : " " + Qt.locale({ vi: "vi_VN", en: "en_US", zh: "zh_CN" }[I18n.lang] || "vi_VN").toString(t, "ddd"));
+    }
     function resume(): void { send("resume", ""); }
     function retry(): void { send("retry", ""); }
     function syncNow(): void { send("sync", ""); }
@@ -90,7 +99,7 @@ Singleton {
             const before = model;
             model = S.applyEvent(model, o);
             // the queue counts come with status only: ask again when a send / sync ends or a transfer starts / ends
-            if (o.event === "sent" || o.event === "synced" || S.transferBoundary(before, o)) refresh();
+            if (o.event === "sent" || o.event === "synced" || S.transferBoundary(before, o) || S.pauseChanged(before, o)) refresh();
             return;
         }
         const cmd = _pending[o.id];

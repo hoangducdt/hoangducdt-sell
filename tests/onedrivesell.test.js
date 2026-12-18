@@ -101,3 +101,17 @@ test("mountDirProblem: an empty or new folder, not inside / around the current o
     assert.equal(S.mountDirProblem("", "/x", 0), "Chọn một thư mục");
     assert.equal(S.mountDirProblem("relative", "", 0), "Chọn một thư mục");
 });
+
+test("pause for a while (6.159.11.2): 2 / 8 / 24 hours as OneDrive's own; the request carries seconds; status has until when", () => {
+    assert.deepEqual(S.PAUSE_HOURS, [2, 8, 24]);
+    assert.deepEqual(JSON.parse(S.request("pause", "", 3, 7200)), { cmd: "pause", id: 3, for: 7200 });
+    assert.deepEqual(JSON.parse(S.request("pause", "", 4)), { cmd: "pause", id: 4 }, "a plain pause: until resumed");
+    assert.equal(S.fromStatus({ state: "paused", paused: true, pausedUntil: 1700000000 }).pausedUntil, 1700000000);
+    assert.equal(S.fromStatus({ state: "ok" }).pausedUntil, 0);
+    // a state event changes paused without the time: the status is asked again then
+    const m = S.fromStatus({ state: "ok" });
+    assert.equal(S.pauseChanged(m, { event: "state", state: "paused" }), true);
+    assert.equal(S.pauseChanged(S.fromStatus({ state: "paused", paused: true }), { event: "state", state: "syncing" }), true);
+    assert.equal(S.pauseChanged(m, { event: "state", state: "syncing" }), false);
+    assert.equal(S.pauseChanged(m, { event: "transfer" }), false);
+});

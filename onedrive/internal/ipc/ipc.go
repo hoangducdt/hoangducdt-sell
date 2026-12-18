@@ -22,6 +22,7 @@ type Request struct {
 	ID   any    `json:"id,omitempty"`
 	Cmd  string `json:"cmd"`
 	Path string `json:"path,omitempty"`
+	For  int64  `json:"for,omitempty"` // pause: seconds, then it takes up again by itself (0: until resumed)
 }
 
 // Response answers a Request.

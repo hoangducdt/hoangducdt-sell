@@ -58,6 +58,7 @@ type Daemon struct {
 	state     string
 	lastErr   string
 	paused    bool
+	until     time.Time // a pause for a while: when it ends (zero: until resumed)
 	owner     string
 	quota     [2]int64
 	lastSync  time.Time
@@ -170,9 +171,28 @@ func (d *Daemon) Run(ctx context.Context) error {
 	}
 }
 
+// resumeIfDue ends a pause for a while once its time has come; true when it did.
+func (d *Daemon) resumeIfDue(now time.Time) bool {
+	d.mu.Lock()
+	due := d.paused && !d.until.IsZero() && !now.Before(d.until)
+	if due {
+		d.paused, d.until = false, time.Time{}
+	}
+	d.mu.Unlock()
+	return due
+}
+
+func unixOrZero(t time.Time) int64 {
+	if t.IsZero() {
+		return 0
+	}
+	return t.Unix()
+}
+
 // once is one round: changes made here go up first (a cloud change to the same file is then caught as a
 // conflict), then the cloud's changes come down.
 func (d *Daemon) once(ctx context.Context) {
+	d.resumeIfDue(time.Now())
 	d.mu.Lock()
 	paused := d.paused
 	d.mu.Unlock()
@@ -272,7 +292,7 @@ func pathIn(tx *store.Tx, it *store.Item) string {
 // Status is what `status` answers.
 func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	d.mu.Lock()
-	out := map[string]any{"state": d.state, "error": d.lastErr, "paused": d.paused, "mount": d.Mount,
+	out := map[string]any{"state": d.state, "error": d.lastErr, "paused": d.paused, "pausedUntil": unixOrZero(d.until), "mount": d.Mount,
 		"owner": d.owner, "quota": map[string]any{"total": d.quota[0], "used": d.quota[1]}}
 	if d.login != nil {
 		out["login"] = d.login
@@ -400,9 +420,16 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 	case "pause", "resume":
 		d.mu.Lock()
 		d.paused = r.Cmd == "pause"
+		d.until = time.Time{}
+		if d.paused && r.For > 0 {
+			d.until = time.Now().Add(time.Duration(r.For) * time.Second)
+			time.AfterFunc(time.Duration(r.For)*time.Second, d.Wake) // (the round then takes it up again)
+		}
 		d.mu.Unlock()
 		if d.paused {
 			d.setState(StatePaused, "") // at once: the shell shows it now, not at the next round
+		} else {
+			d.setState(StateSyncing, "") // (the same on resume: the round comes after the settle time)
 		}
 		d.Wake()
 		return map[string]any{"paused": r.Cmd == "pause"}, nil
