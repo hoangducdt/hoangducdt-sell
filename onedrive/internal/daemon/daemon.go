@@ -35,13 +35,15 @@ const (
 
 // Daemon is one mounted drive.
 type Daemon struct {
-	G     *graph.Client
-	S     *store.Store
-	C     *content.Cache
-	FS    *fusefs.FS
-	R     *queue.Runner
-	Y     *delta.Syncer
-	IPC   *ipc.Server // nil: no control socket
+	G   *graph.Client
+	S   *store.Store
+	C   *content.Cache
+	FS  *fusefs.FS
+	R   *queue.Runner
+	Y   *delta.Syncer
+	IPC *ipc.Server // nil: no control socket
+	// Login runs a device-code sign-in (auth.Source.Login): show gets the code, it returns when done.
+	Login func(ctx context.Context, show func(*auth.DeviceCode)) error
 	Mount string
 	Log   io.Writer
 
@@ -59,6 +61,10 @@ type Daemon struct {
 	lastSync  time.Time
 	transfers map[string]map[string]any // in progress, by path
 	wake      chan struct{}
+
+	login       map[string]any // the sign-in in progress: url, code, expiresIn
+	loggingIn   bool
+	loginResult string // the last sign-in: ok / declined / expired / offline / failed
 }
 
 func (d *Daemon) logf(format string, a ...any) {
@@ -266,6 +272,12 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	d.mu.Lock()
 	out := map[string]any{"state": d.state, "error": d.lastErr, "paused": d.paused, "mount": d.Mount,
 		"owner": d.owner, "quota": map[string]any{"total": d.quota[0], "used": d.quota[1]}}
+	if d.login != nil {
+		out["login"] = d.login
+	}
+	if d.loginResult != "" {
+		out["loginResult"] = d.loginResult
+	}
 	if !d.lastSync.IsZero() {
 		out["lastSync"] = d.lastSync.UTC().Format(time.RFC3339)
 	}
@@ -313,6 +325,72 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	return out, err
 }
 
+// startLogin starts a sign-in (or joins the one running) and answers with the page and the code; the
+// result comes as a "login" event {result} and in the status (loginResult). Signed in: the loop runs now.
+func (d *Daemon) startLogin() (any, error) {
+	if d.Login == nil {
+		return nil, errors.New("sign-in is not available")
+	}
+	d.mu.Lock()
+	if d.loggingIn {
+		c := d.login
+		d.mu.Unlock()
+		if c == nil {
+			return map[string]any{"starting": true}, nil
+		}
+		return c, nil
+	}
+	d.loggingIn = true
+	d.mu.Unlock()
+
+	got := make(chan map[string]any, 1)
+	failed := make(chan error, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+		defer cancel()
+		shown := false
+		err := d.Login(ctx, func(dc *auth.DeviceCode) {
+			c := map[string]any{"url": dc.VerificationURI, "code": dc.UserCode, "expiresIn": dc.ExpiresIn}
+			d.mu.Lock()
+			d.login, shown = c, true
+			d.mu.Unlock()
+			got <- c
+		})
+		res := "ok"
+		switch {
+		case err == nil:
+		case errors.Is(err, auth.ErrDeclined):
+			res = "declined"
+		case errors.Is(err, auth.ErrExpired):
+			res = "expired"
+		case graph.IsOffline(err):
+			res = "offline"
+		default:
+			res = "failed"
+		}
+		if err != nil {
+			d.logf("sign-in: %v", err)
+		}
+		d.mu.Lock()
+		d.login, d.loggingIn, d.loginResult = nil, false, res
+		d.mu.Unlock()
+		if !shown {
+			failed <- err
+			return
+		}
+		d.publish("login", map[string]any{"result": res})
+		if err == nil {
+			d.Wake()
+		}
+	}()
+	select {
+	case c := <-got:
+		return c, nil
+	case err := <-failed:
+		return nil, err
+	}
+}
+
 func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 	switch r.Cmd {
 	case "status":
@@ -326,6 +404,8 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		}
 		d.Wake()
 		return map[string]any{"paused": r.Cmd == "pause"}, nil
+	case "login":
+		return d.startLogin()
 	case "sync":
 		d.Wake()
 		return map[string]any{}, nil

@@ -7,7 +7,7 @@
 //	sell-onedrive mount DIR  show the drive at DIR (read-only for now), syncing every minute, until stopped
 //	sell-onedrive confirm-deletes  let a held mass deletion go to the cloud
 //	sell-onedrive pin|unpin|free PATH  always keep here / not any more / only in the cloud (on the mount)
-//	sell-onedrive ctl status|pause|resume|retry|sync|confirmDeletes|events  talk to the running mount
+//	sell-onedrive ctl status|login|pause|resume|retry|sync|confirmDeletes|events  talk to the running mount
 //	sell-onedrive logout     forget the login
 //	sell-onedrive quickxor F print the QuickXorHash of file F (as OneDrive reports it)
 package main
@@ -43,7 +43,7 @@ import (
 )
 
 const usage = `usage: sell-onedrive login | status | sync | mount DIR | confirm-deletes | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
-config: ~/.config/hoangducdt/onedrive.json {"clientId": "<Application (client) ID>", "http11": false, "ipv4Only": false}
+config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "clientId": "<own app registration>"}
 `
 
 // env lets tests point the daemon at a fake server and a temporary HOME.
@@ -171,7 +171,8 @@ func run(ctx context.Context, args []string, e env) int {
 		return 0
 	}
 
-	if src.NeedLogin() {
+	// (mount runs before any sign-in: it reports "need-login" and signs in through its socket)
+	if src.NeedLogin() && args[0] != "mount" {
 		printJSON(e.stdout, map[string]any{"state": "need-login"})
 		return 3
 	}
@@ -180,7 +181,7 @@ func run(ctx context.Context, args []string, e env) int {
 		return runSync(ctx, c, paths, e)
 	}
 	if args[0] == "mount" {
-		return runMount(ctx, c, paths, cfg, args[1], e)
+		return runMount(ctx, c, paths, cfg, args[1], e, src.Login)
 	}
 	var d struct {
 		ID        string `json:"id"`
@@ -370,7 +371,7 @@ func runSync(ctx context.Context, c *graph.Client, paths config.Paths, e env) in
 }
 
 // runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
-func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *config.Config, dir string, e env) int {
+func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *config.Config, dir string, e env, login func(context.Context, func(*auth.DeviceCode)) error) int {
 	if p := e.getenv("SELL_ONEDRIVE_CPUPROFILE"); p != "" { // (measuring: go tool pprof <binary> <file>)
 		if f, err := os.Create(p); err == nil {
 			if pprof.StartCPUProfile(f) == nil {
@@ -401,7 +402,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	d := &daemon.Daemon{G: c, S: st, C: cache, FS: fsys,
 		R:   &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host},
 		Y:   &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate},
-		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted()}
+		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: login}
 	if sock, err := ipc.DefaultPath(e.getenv); err == nil {
 		d.IPC = &ipc.Server{Path: sock}
 	} else {

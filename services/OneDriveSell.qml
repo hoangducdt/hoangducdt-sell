@@ -4,8 +4,6 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import "../lib/onedrivesell.js" as S
-import "../lib/maintenance.js" as Mt
-import "../lib/launcher.js" as L
 
 // 6.159.8.1: Sell's own OneDrive daemon (docs/6.159-onedrive-daemon.md, lib/onedrivesell.js): one connection
 // to its control socket (protocol: docs/6.159.7-onedrive-ipc.md) — subscribed to its events, the status
@@ -22,7 +20,6 @@ Singleton {
     readonly property bool attention: running && S.attention(model)
     property string message: ""          // the answer to the last command
     property bool messageOk: true
-    property string clientId: ""         // ~/.config/hoangducdt/onedrive.json
     readonly property string socketPath: Paths.runtimeDir + S.SOCKET
 
     property int _id: 0
@@ -45,27 +42,20 @@ Singleton {
     function unpin(path: string): void { send("unpin", path); }
     function free(path: string): void { send("free", path); }
     function openMount(): void { if (model.mount) Qt.openUrlExternally("file://" + model.mount); }
-    // the device-code sign-in needs a terminal (it prints the page and the code)
-    function login(): void {
-        Quickshell.execDetached(Mt.inTerminal(Config.terminal(), I18n.tr("Xong — Enter để đóng cửa sổ này."), ["sell-onedrive", "login"], L.terminalArgv));
-    }
-    function setClientId(id: string): bool {
-        const v = String(id).trim();
-        if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(v)) return false;
-        let o = {};
-        try { o = JSON.parse(cfgFile.text() || "{}"); } catch (e) { o = {}; }
-        o.clientId = v;
-        cfgFile.setText(JSON.stringify(o, null, 2) + "\n");
-        clientId = v;
-        return true;
-    }
+    // sign-in inside the daemon: it answers with Microsoft's page and a code; the page opens in the browser,
+    // the code shows in Settings (and is copied); the end comes as a "login" event
+    function login(): void { send("login", ""); }
+    function openLoginPage(): void { if (model.login && model.login.url) Qt.openUrlExternally(model.login.url); }
+    function copyLoginCode(): void { if (model.login) Clipboard.copyText(model.login.code); }
 
     function _line(line: string): void {
         const o = S.parseLine(line);
         if (!o) return;
         if (o.event) {
+            const before = model;
             model = S.applyEvent(model, o);
-            if (o.event === "sent" || o.event === "synced") refresh();
+            // the queue counts come with status only: ask again when a send / sync ends or a transfer starts / ends
+            if (o.event === "sent" || o.event === "synced" || S.transferBoundary(before, o)) refresh();
             return;
         }
         const cmd = _pending[o.id];
@@ -75,11 +65,22 @@ Singleton {
             return;
         }
         if (cmd === undefined || cmd === "subscribe") return;
+        if (cmd === "login") {
+            if (o.ok && o.result && o.result.code) {
+                model = Object.assign({}, model, { login: { url: o.result.url, code: o.result.code }, loginResult: "" });
+                Clipboard.copyText(o.result.code);
+                if (o.result.url) Qt.openUrlExternally(o.result.url);
+                message = "";
+            } else if (!o.ok) {
+                model = Object.assign({}, model, { loginResult: "failed" });
+            }
+            return;
+        }
         messageOk = !!o.ok;
         message = o.ok ? (o.result && o.result.kept ? I18n.tr("Đã giải phóng, trừ tệp đang sửa chưa tải lên")
                           : cmd === "confirmDeletes" ? I18n.tr("Đã cho phép xoá %1 mục trên mây").arg(o.result.confirmed)
                           : cmd === "retry" ? I18n.tr("Thử lại %1 thao tác").arg(o.result.retried) : "")
-                       : (o.error || I18n.tr("Lỗi"));
+                       : I18n.tr("Chưa làm được, thử lại sau");
         refresh();
     }
 
@@ -106,15 +107,15 @@ Singleton {
         triggeredOnStart: true
         onTriggered: sock.connected ? root.refresh() : (sock.connected = true)
     }
-    FileView {
-        id: cfgFile
-        path: Paths.configDir + "/onedrive.json"
-        watchChanges: true
-        onLoaded: { try { root.clientId = JSON.parse(text() || "{}").clientId || ""; } catch (e) { root.clientId = ""; } }
-    }
+    // installed: at start, and again each time Settings opens (installed while the shell runs)
     Process {
+        id: which
         running: true
         command: ["sh", "-c", "command -v sell-onedrive >/dev/null"]
         onExited: code => root.installed = code === 0
+    }
+    Connections {
+        target: ShellState
+        function onSettingsOpenChanged() { if (ShellState.settingsOpen && !root.installed) which.running = true; }
     }
 }

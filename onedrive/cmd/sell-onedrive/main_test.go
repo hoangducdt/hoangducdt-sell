@@ -56,8 +56,13 @@ func (h *harness) writeConfig(t *testing.T, s string) {
 
 func TestLoginStatusLogout(t *testing.T) {
 	h := newHarness(t)
-	if code := h.run("status"); code != 1 || !strings.Contains(h.stdout.String(), `"no-config"`) {
+	// no onedrive.json: the built-in client ID, nothing to set up before signing in
+	if code := h.run("status"); code != 3 || !strings.Contains(h.stdout.String(), `"need-login"`) {
 		t.Fatalf("no config: %d %s", code, h.stdout.String())
+	}
+	h.writeConfig(t, `{`)
+	if code := h.run("status"); code != 1 || !strings.Contains(h.stdout.String(), `"no-config"`) {
+		t.Fatalf("broken config: %d %s", code, h.stdout.String())
 	}
 	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
 	if code := h.run("status"); code != 3 || !strings.Contains(h.stdout.String(), `"need-login"`) {
@@ -256,4 +261,65 @@ func TestStatusShowsQueueAndConfirm(t *testing.T) {
 	if code := h.run("confirm-deletes"); code != 0 || !strings.Contains(h.stdout.String(), `"confirmed":0`) {
 		t.Fatalf("%d %s %s", code, h.stdout.String(), h.stderr.String())
 	}
+}
+
+// A first start: the mount runs before any sign-in (empty, "need-login"), and the sign-in is done through
+// the control socket — the shell shows the code, no terminal. Then the drive fills in.
+func TestMountThenSignInThroughSocket(t *testing.T) {
+	if f, err := os.OpenFile("/dev/fuse", os.O_RDWR, 0); err != nil {
+		t.Skip("no /dev/fuse")
+	} else {
+		f.Close()
+	}
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	d := h.srv.NewDrive("0A1B2C3D4E5F6071")
+	d.AddFile(d.RootID, "hello.txt", "hi")
+	mnt := t.TempDir()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	var stderr bytes.Buffer
+	go func() {
+		done <- run(ctx, []string{"mount", mnt}, env{
+			getenv: func(k string) string {
+				switch k {
+				case "HOME":
+					return h.home
+				case "XDG_RUNTIME_DIR":
+					return filepath.Join(h.home, "run")
+				}
+				return ""
+			},
+			stdout: io.Discard, stderr: &stderr,
+			authority: h.srv.AuthorityURL(), graphURL: h.srv.GraphURL(), http: h.srv.Client(), instant: true,
+		})
+	}()
+	defer func() {
+		cancel()
+		<-done
+	}()
+	until := func(what string, ok func() bool) {
+		t.Helper()
+		for i := 0; i < 300; i++ {
+			if ok() {
+				return
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		t.Fatalf("%s: %s / %s", what, h.stdout.String(), stderr.String())
+	}
+	until("need-login before signing in", func() bool {
+		return h.run("ctl", "status") == 0 && strings.Contains(h.stdout.String(), `"state":"need-login"`)
+	})
+	if code := h.run("ctl", "login"); code != 0 || !strings.Contains(h.stdout.String(), h.srv.UserCode) {
+		t.Fatalf("ctl login: %d %s %s", code, h.stdout.String(), h.stderr.String())
+	}
+	until("signed in", func() bool {
+		h.run("ctl", "status")
+		return strings.Contains(h.stdout.String(), `"loginResult":"ok"`) && !strings.Contains(h.stdout.String(), `"need-login"`)
+	})
+	until("the drive after signing in", func() bool {
+		b, err := os.ReadFile(filepath.Join(mnt, "hello.txt"))
+		return err == nil && string(b) == "hi"
+	})
 }

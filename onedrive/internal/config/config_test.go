@@ -1,7 +1,6 @@
 package config
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -50,11 +49,15 @@ func TestLoad(t *testing.T) {
 	if c2.CacheLimit() != 512<<20 || c2.KeepDeleted() != 24*time.Hour {
 		t.Fatalf("%+v", c2)
 	}
-	if _, err := Load(filepath.Join(t.TempDir(), "none.json")); !errors.Is(err, ErrNoConfig) {
-		t.Fatalf("missing file: %v", err)
+	// no file, or no clientId in it: the built-in app registration (nothing for the user to set up)
+	if c, err := Load(filepath.Join(t.TempDir(), "none.json")); err != nil || c.ClientID != DefaultClientID || c.CacheLimit() != 20<<30 {
+		t.Fatalf("missing file: %+v %v", c, err)
 	}
-	if _, err := Load(write(t, `{"http11":true}`)); !errors.Is(err, ErrNoClientID) {
-		t.Fatalf("no client ID: %v", err)
+	if c, err := Load(write(t, `{"http11":true}`)); err != nil || c.ClientID != DefaultClientID || !c.HTTP11 {
+		t.Fatalf("no client ID: %+v %v", c, err)
+	}
+	if !guid.MatchString(DefaultClientID) {
+		t.Fatal("DefaultClientID is not a GUID")
 	}
 	if _, err := Load(write(t, `{"clientId":"https://portal.example/app"}`)); err == nil || !strings.Contains(err.Error(), "GUID") {
 		t.Fatalf("not a GUID: %v", err)

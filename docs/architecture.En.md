@@ -18,7 +18,7 @@ mindmap
       ShellRoot loads every panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar has a taskbar, module drawers, a notification bell, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target · dock: window previews on hover
+      bar · dock · corners – bar has a taskbar, module drawers, a notification bell, a OneDrive tray icon, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target · dock: window previews on hover
       dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
       breaks – full-screen break, app time limit
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
@@ -110,7 +110,7 @@ flowchart TD
     ODM -->|"write locally first, then queue"| OD
     OD -->|"ipc: onedrive.sock, status + events"| S
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
-    CFG2["~/.config/hoangducdt/onedrive.json: client ID"] --> OD
+    CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
     GAME["Vulkan / Proton game + native/fps-layer (SELL_FPS=1)"] -->|"frametimes over ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: which panel is open, which tab"]
     S["services/*.qml singletons"] --> L["lib/*.js: pure logic, tested"]

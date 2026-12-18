@@ -7,32 +7,39 @@ import "../../lib/onedrivesell.js" as S
 
 // 6.159.8.1: Sell's own OneDrive (services/OneDriveSell.qml, lib/onedrivesell.js; the daemon: docs/6.159-
 // onedrive-daemon.md) — only when `sell-onedrive` is installed: the account, the drive's space, what is moving,
-// what failed, a mass deletion waiting for a yes, pause / resume, and the app registration's client ID.
+// what failed, a mass deletion waiting for a yes, pause / resume.
 ColumnLayout {
     spacing: Theme.spacing.small
     visible: OneDriveSell.installed
 
-    SectionTitle { text: "OneDrive của Sell (tệp theo yêu cầu)" }
+    SectionTitle { text: "OneDrive" }
     SettingRow {
         icon: OneDriveSell.info.icon
-        title: OneDriveSell.running && OneDriveSell.model.owner ? OneDriveSell.model.owner : I18n.tr("OneDrive của Sell")
+        title: OneDriveSell.running && OneDriveSell.model.owner ? OneDriveSell.model.owner : "OneDrive"
         description: I18n.tr(OneDriveSell.info.label)
-            + (OneDriveSell.model.error ? " — " + OneDriveSell.model.error : "")
             + (OneDriveSell.running && OneDriveSell.model.mount ? " · " + OneDriveSell.model.mount : "")
-            + (OneDriveSell.running ? "" : " — " + I18n.tr("chạy: sell-onedrive mount <thư mục>"))
         Chip { visible: OneDriveSell.running; text: I18n.tr("Mở"); icon: "folder_open"; onClicked: OneDriveSell.openMount() }
-        Chip { visible: OneDriveSell.running; text: I18n.tr("Đồng bộ ngay"); icon: "sync"; onClicked: OneDriveSell.syncNow() }
+        Chip { visible: OneDriveSell.running && OneDriveSell.model.state !== "need-login"; text: I18n.tr("Đồng bộ ngay"); icon: "sync"; onClicked: OneDriveSell.syncNow() }
         StyledSwitch {
-            visible: OneDriveSell.running
+            visible: OneDriveSell.running && OneDriveSell.model.state !== "need-login"
             checked: !OneDriveSell.model.paused
             onToggled: checked ? OneDriveSell.resume() : OneDriveSell.pause()
         }
     }
+    // sign-in: Microsoft's page opens in the browser, the code to type there shows here (already copied)
     SettingRow {
-        visible: OneDriveSell.running && OneDriveSell.model.state === "need-login" || !OneDriveSell.running
+        visible: OneDriveSell.running && OneDriveSell.model.state === "need-login" && !OneDriveSell.model.login
         icon: "login"; title: I18n.tr("Đăng nhập Microsoft")
-        description: I18n.tr("Mở terminal: trang đăng nhập và mã hiện ra, đăng nhập bằng trình duyệt rồi chấp nhận quyền")
-        Chip { text: I18n.tr("Đăng nhập"); icon: "open_in_new"; selected: OneDriveSell.model.state === "need-login"; onClicked: OneDriveSell.login() }
+        description: S.loginMessage(OneDriveSell.model.loginResult) ? I18n.tr(S.loginMessage(OneDriveSell.model.loginResult))
+                                                                    : I18n.tr("Đăng nhập tài khoản Microsoft để dùng OneDrive")
+        Chip { text: I18n.tr("Đăng nhập"); icon: "open_in_new"; selected: true; onClicked: OneDriveSell.login() }
+    }
+    SettingRow {
+        visible: OneDriveSell.running && !!OneDriveSell.model.login
+        icon: "password"; title: OneDriveSell.model.login ? OneDriveSell.model.login.code : ""
+        description: I18n.tr("Mã đã được sao chép: dán vào trang đăng nhập Microsoft vừa mở, rồi đồng ý cho phép truy cập")
+        Chip { text: I18n.tr("Sao chép mã"); icon: "content_copy"; onClicked: OneDriveSell.copyLoginCode() }
+        Chip { text: I18n.tr("Mở trang"); icon: "open_in_new"; onClicked: OneDriveSell.openLoginPage() }
     }
 
     // the drive's space
@@ -54,7 +61,7 @@ ColumnLayout {
     SettingRow {
         visible: OneDriveSell.running && OneDriveSell.model.deletesHeld > 0
         icon: "delete_forever"; title: I18n.tr("Xoá hàng loạt đang chờ xác nhận")
-        description: I18n.tr("%1 mục sẽ bị xoá trên OneDrive (cả mọi thứ trong thư mục). Không xoá thì khôi phục chúng trong thư mục rồi bấm Thử lại").arg(OneDriveSell.model.deletesHeld)
+        description: I18n.tr("%1 mục sẽ bị xoá trên OneDrive, gồm cả nội dung các thư mục. Muốn giữ thì khôi phục chúng rồi bấm Thử lại").arg(OneDriveSell.model.deletesHeld)
         Chip { text: I18n.tr("Xoá trên OneDrive"); icon: "delete"; selected: true; onClicked: OneDriveSell.confirmDeletes() }
     }
 
@@ -97,7 +104,7 @@ ColumnLayout {
             Layout.leftMargin: Theme.spacing.large
             wrapMode: Text.WordWrap
             color: Theme.colors.m3onSurfaceVariant
-            text: modelData.path.split("/").pop() + " (" + modelData.kind + "): " + modelData.error
+            text: modelData.path.split("/").pop() + " — " + I18n.tr(S.failedLabel(modelData.kind))
         }
     }
     StyledText {
@@ -106,17 +113,5 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         color: OneDriveSell.messageOk ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3error
         text: OneDriveSell.message
-    }
-
-    // the app registration (docs/6.159.1-onedrive-design.md, section 3)
-    SettingRow {
-        icon: "key"; title: I18n.tr("Client ID của ứng dụng Microsoft")
-        description: OneDriveSell.clientId ? I18n.tr("Đã đặt") : I18n.tr("Đăng ký ứng dụng ở portal.azure.com (tài khoản cá nhân, cho phép public client flows) rồi dán Application (client) ID")
-        TextBox {
-            boxWidth: 300
-            text: OneDriveSell.clientId
-            placeholder: "00000000-0000-0000-0000-000000000000"
-            onCommitted: t => { if (t !== OneDriveSell.clientId && !OneDriveSell.setClientId(t)) { OneDriveSell.messageOk = false; OneDriveSell.message = I18n.tr("Client ID là một GUID (Application (client) ID)"); } }
-        }
     }
 }

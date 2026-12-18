@@ -51,7 +51,7 @@ func DefaultPaths(getenv func(string) string) (Paths, error) {
 
 // Config is onedrive.json. Unknown keys are ignored (later parts add their own).
 type Config struct {
-	ClientID string `json:"clientId"` // Application (client) ID of the user's app registration
+	ClientID string `json:"clientId"` // Application (client) ID; empty → DefaultClientID
 	HTTP11   bool   `json:"http11"`   // never use HTTP/2
 	IPv4Only bool   `json:"ipv4Only"` // dial over IPv4 only
 	// CacheLimitGB: files not pinned are freed, least recently read first, above this [20]
@@ -76,30 +76,29 @@ func (c *Config) KeepDeleted() time.Duration {
 	return time.Duration(c.KeepDeletedDays * float64(24*time.Hour))
 }
 
-var (
-	// ErrNoConfig: onedrive.json does not exist yet.
-	ErrNoConfig = errors.New("config: onedrive.json not found")
-	// ErrNoClientID: the file has no clientId (the app is not registered yet).
-	ErrNoClientID = errors.New("config: clientId is not set")
-	guid          = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-)
+// DefaultClientID is the project's own app registration on Microsoft Entra (personal accounts, public client
+// flows: device code, no secret). A public client's ID ships inside every copy of the app and is not a secret;
+// it only names the app on Microsoft's consent page. onedrive.json "clientId" overrides it (an own registration).
+const DefaultClientID = "f42c52cc-dc2d-4543-a892-6015b7023c46"
 
-// Load reads and checks the config file.
+var guid = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// Load reads and checks the config file. No file, or no clientId in it: the defaults (DefaultClientID).
 func Load(path string) (*Config, error) {
-	b, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("%w: %s", ErrNoConfig, path)
-	}
-	if err != nil {
-		return nil, err
-	}
 	var c Config
-	if err := json.Unmarshal(b, &c); err != nil {
-		return nil, fmt.Errorf("config: %s: %w", path, err)
+	b, err := os.ReadFile(path)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+	case err != nil:
+		return nil, err
+	default:
+		if err := json.Unmarshal(b, &c); err != nil {
+			return nil, fmt.Errorf("config: %s: %w", path, err)
+		}
 	}
 	c.ClientID = strings.TrimSpace(c.ClientID)
 	if c.ClientID == "" {
-		return nil, ErrNoClientID
+		c.ClientID = DefaultClientID
 	}
 	if !guid.MatchString(c.ClientID) {
 		return nil, fmt.Errorf("config: clientId %q is not a GUID (Application (client) ID in the app registration)", c.ClientID)

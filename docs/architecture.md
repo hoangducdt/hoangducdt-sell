@@ -18,7 +18,7 @@ mindmap
       ShellRoot nạp mọi panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar có thanh tác vụ, ngăn kéo mô-đun, chuông thông báo, mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · edgehints: mũi tên cột khuất ở mép màn · đồng hồ thế giới · menu chia sẻ màn: đổi nguồn cast động niri · dock: xem trước cửa sổ khi rê icon
+      bar · dock · corners – bar có thanh tác vụ, ngăn kéo mô-đun, chuông thông báo, biểu tượng OneDrive trong khay, mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · edgehints: mũi tên cột khuất ở mép màn · đồng hồ thế giới · menu chia sẻ màn: đổi nguồn cast động niri · dock: xem trước cửa sổ khi rê icon
       dashboard · media · network · bluetooth – ghép thiết bị: PairDialog, mã PIN / xác nhận cho BtAgent
       breaks – phủ màn hình lúc nghỉ, hết giờ dùng app
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
@@ -110,7 +110,7 @@ flowchart TD
     ODM -->|"ghi ở máy trước, xếp hàng"| OD
     OD -->|"ipc: onedrive.sock, trạng thái + sự kiện"| S
     OD -->|"queue: PUT, phiên tải lên, PATCH, DELETE; kiểm cTag trước khi ghi"| MS
-    CFG2["~/.config/hoangducdt/onedrive.json: client ID"] --> OD
+    CFG2["~/.config/hoangducdt/onedrive.json: tuỳ chọn"] --> OD
     GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: panel nào mở, tab nào"]
     S["services/*.qml singletons"] --> L["lib/*.js: logic thuần, có test"]

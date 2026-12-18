@@ -13,8 +13,8 @@ test("request / parseLine", () => {
 
 test("stateInfo, size, usage", () => {
     assert.strictEqual(S.stateInfo("offline").icon, "cloud_off");
-    assert.strictEqual(S.stateInfo("").label, "Daemon không chạy");
-    assert.strictEqual(S.stateInfo("weird").label, "Lỗi");
+    assert.strictEqual(S.stateInfo("").label, "Chưa chạy");
+    assert.strictEqual(S.stateInfo("weird").label, "Có lỗi, sẽ tự thử lại");
     assert.strictEqual(S.size(512), "512 B");
     assert.strictEqual(S.size(1536), "1.5 KiB");
     assert.strictEqual(S.size(3 * 2 ** 30), "3.0 GiB");
@@ -49,4 +49,44 @@ test("underMount", () => {
     assert.ok(S.underMount("/home/u/OneDrive", "/home/u/OneDrive"));
     assert.ok(!S.underMount("/home/u/OneDriveX/a", "/home/u/OneDrive"));
     assert.ok(!S.underMount("", "/m"));
+});
+
+test("transferBoundary: a transfer that starts or ends asks for the queue again, a progress step does not", () => {
+    const m = S.fromStatus({ transfers: [{ path: "/m/a", kind: "upload", done: 1, total: 4 }] });
+    assert.equal(S.transferBoundary(m, { event: "transfer", path: "/m/b", done: 0, total: 4 }), true);
+    assert.equal(S.transferBoundary(m, { event: "transfer", path: "/m/a", done: 2, total: 4 }), false);
+    assert.equal(S.transferBoundary(m, { event: "transfer", path: "/m/a", done: 4, total: 4 }), true);
+    assert.equal(S.transferBoundary(m, { event: "state", state: "ok" }), false);
+});
+
+test("sign-in in the shell: the code from status, cleared by the login event; plain messages", () => {
+    let m = S.fromStatus({ state: "need-login", login: { url: "https://example.invalid/devicelogin", code: "ABCD-EFGH", expiresIn: 900 } });
+    assert.deepEqual(m.login, { url: "https://example.invalid/devicelogin", code: "ABCD-EFGH" });
+    m = S.applyEvent(m, { event: "login", result: "declined" });
+    assert.equal(m.login, null);
+    assert.equal(m.loginResult, "declined");
+    assert.match(S.loginMessage("declined"), /không cho phép/);
+    assert.equal(S.loginMessage("ok"), "");
+    assert.equal(S.fromStatus({}).login, null);
+    assert.equal(S.failedLabel("upload"), "Chưa tải lên được");
+    assert.equal(S.failedLabel("weird"), "Chưa đồng bộ được");
+});
+
+test("tray: sign-in first, then a held mass delete, errors, what is moving, else the state; space + transfers", () => {
+    const moving = { transfers: [{ path: "/m/a.bin", kind: "upload", done: 512, total: 1024 }], queue: { upload: 3 }, quota: { total: 1000, used: 950 } };
+    let c = S.tray(S.fromStatus(Object.assign({ state: "syncing" }, moving)));
+    assert.equal(c.icon, "cloud_sync");
+    assert.equal(c.error, false);
+    assert.equal(c.text, "3");
+    assert.equal(c.rows.length, 2);
+    assert.equal(c.rows[0].label, "Dung lượng");
+    assert.equal(c.rows[0].level, "warn");
+    assert.deepEqual(c.rows[1], { label: "a.bin", value: "512 B / 1.0 KiB", progress: 0.5, level: "ok", upload: true, file: true });
+    assert.equal(S.tray(S.fromStatus({ state: "need-login" })).label, "Cần đăng nhập");
+    assert.equal(S.tray(S.fromStatus(Object.assign({ state: "syncing", deletesHeld: 250 }, moving))).text, "250");
+    assert.equal(S.tray(S.fromStatus({ state: "ok", failed: [{ path: "/m/x", kind: "upload" }] })).icon, "sync_problem");
+    c = S.tray(S.fromStatus({ state: "ok" }));
+    assert.equal(c.icon, "cloud_done");
+    assert.equal(c.text, "");
+    assert.equal(S.tray(S.fromStatus({ state: "paused" })).icon, "pause_circle");
 });

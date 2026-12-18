@@ -5,7 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"sell-onedrive/internal/auth"
 	"sell-onedrive/internal/ipc"
 	"sell-onedrive/internal/store"
 )
@@ -63,4 +65,57 @@ func TestPathsAndCommands(t *testing.T) {
 	if _, err := d.handle(ctx, ipc.Request{Cmd: "pause"}); err != nil || !d.paused || d.state != StatePaused {
 		t.Fatal("pause")
 	}
+}
+
+// The sign-in runs inside the daemon (the shell shows the code; no terminal): the command answers with
+// the page and the code, a second request while it runs gets the same code, the status carries it until
+// it ends, then the result.
+func TestLogin(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	finish := make(chan error)
+	calls := 0
+	d := &Daemon{S: st, Mount: "/mnt/od", state: StateNeedLogin, transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1)}
+	d.Login = func(ctx context.Context, show func(*auth.DeviceCode)) error {
+		calls++
+		show(&auth.DeviceCode{VerificationURI: "https://example.invalid/devicelogin", UserCode: "ABCD-EFGH", ExpiresIn: 900})
+		return <-finish
+	}
+	res, err := d.handle(ctx, ipc.Request{Cmd: "login"})
+	if err != nil || res.(map[string]any)["code"] != "ABCD-EFGH" || res.(map[string]any)["url"] != "https://example.invalid/devicelogin" {
+		t.Fatalf("%+v %v", res, err)
+	}
+	if res, _ := d.handle(ctx, ipc.Request{Cmd: "login"}); res.(map[string]any)["code"] != "ABCD-EFGH" || calls != 1 {
+		t.Fatalf("a second request while signing in: %+v (calls %d)", res, calls)
+	}
+	s, _ := d.Status(ctx)
+	if s["login"] == nil {
+		t.Fatalf("status while signing in: %+v", s)
+	}
+	finish <- auth.ErrDeclined
+	waitFor(t, func() bool { s, _ := d.Status(ctx); return s["login"] == nil && s["loginResult"] == "declined" })
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "login"}); err != nil || calls != 2 {
+		t.Fatal("a new sign-in after one ended")
+	}
+	finish <- nil
+	waitFor(t, func() bool { s, _ := d.Status(ctx); return s["loginResult"] == "ok" })
+	select {
+	case <-d.wake:
+	default:
+		t.Fatal("signed in: the loop runs at once")
+	}
+}
+
+func waitFor(t *testing.T, ok func() bool) {
+	t.Helper()
+	for i := 0; i < 200; i++ {
+		if ok() {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("timed out")
 }

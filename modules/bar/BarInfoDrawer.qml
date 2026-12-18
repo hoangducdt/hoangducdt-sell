@@ -164,7 +164,8 @@ Variants {
                     }
                 }
 
-                RowLayout {
+                // (a Flow: more buttons than the card's width wrap — a row ran past the card's edge, 6.159.8.2)
+                Flow {
                     visible: (root.s?.actions ?? []).length > 0
                     Layout.fillWidth: true
                     spacing: Theme.spacing.small
