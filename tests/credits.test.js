@@ -9,7 +9,7 @@ const { execFileSync } = require("node:child_process");
 const ROOT = path.join(__dirname, "..");
 
 // Project names, and the GitHub owners in their links, matched case-insensitively.
-const NAMES = ["caelestia", "serpantinum", "ilyamiro", "ArchEclipse", "AymanLyesri"];
+const NAMES = ["caelestia", "serpantinum", "ilyamiro", "ArchEclipse", "AymanLyesri", "onedriver", "abraunegg", "jstaf"];
 const ALLOWED = new Set(["CREDITS.md", "tests/credits.test.js"]);   // this file holds the list
 
 function trackedFiles() {
