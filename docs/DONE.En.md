@@ -288,6 +288,7 @@
 - [x] `6.157.2` Local Ollama in Settings (only when installed): service start / stop / autostart, models download / delete / unload / use for the assistant, model folder (2026-12-18; code + tests; nested niri with real Ollama, read-only) → `docs/6.157.2-ollama.En.md`
 - [x] `6.157.3` OneDrive in Settings (only when installed): account, sync (folder, interval, folders always kept on the machine), rclone drive mount / unmount / mount at login (2026-12-18; code + tests; nested niri with the real client, read-only) → `docs/6.157.3-onedrive.En.md`
 - [x] `6.157.3.1` OneDrive client settings right in Settings (replaces the OneDriveGUI settings tab): folder, sync direction, interval, rate, threads, skip rules, mass-delete guard, notifications, folders always kept on the machine; re-sync from scratch button (2026-12-18; code + safe-write tests; nested niri) → `docs/6.157.3-onedrive.En.md`
+- [x] `6.158` Split long Settings pages into tabs: Network & Bluetooth, Audio, General, Status bar, App launcher, About; dedicated tabs for Network drives & OneDrive and Ollama (only when installed); fixed jumping to an entry when Settings opens (2026-12-18; nested niri: search opens the right tab) → `docs/6.158-settings-tabs.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

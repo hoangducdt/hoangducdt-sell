@@ -288,6 +288,7 @@
 - [x] `6.157.2` Ollama trên máy trong Cài đặt (chỉ khi đã cài): dịch vụ chạy / dừng / tự chạy, model tải / xoá / giải phóng / dùng cho trợ lý, thư mục model (2026-12-18; mã + test; niri lồng với Ollama thật, chỉ đọc) → `docs/6.157.2-ollama.md`
 - [x] `6.157.3` OneDrive trong Cài đặt (chỉ khi đã cài): tài khoản, đồng bộ (thư mục, chu kỳ, thư mục luôn có trên máy), ổ rclone gắn / ngắt / gắn khi đăng nhập (2026-12-18; mã + test; niri lồng với client thật, chỉ đọc) → `docs/6.157.3-onedrive.md`
 - [x] `6.157.3.1` Cài đặt client OneDrive ngay trong Cài đặt (thay tab cài đặt của OneDriveGUI): thư mục, chiều đồng bộ, chu kỳ, tốc độ, luồng, bỏ qua, xoá hàng loạt, thông báo, thư mục luôn có trên máy; nút đồng bộ lại từ đầu (2026-12-18; mã + test ghi an toàn; niri lồng) → `docs/6.157.3-onedrive.md`
+- [x] `6.158` Chia tab các trang Cài đặt dài: Mạng & Bluetooth, Âm thanh, Chung, Thanh trạng thái, Trình mở ứng dụng, Giới thiệu; tab riêng Ổ mạng & OneDrive, Ollama (chỉ khi đã cài); sửa nhảy tới mục lúc mở Cài đặt (2026-12-18; niri lồng: tìm kiếm mở đúng tab) → `docs/6.158-settings-tabs.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

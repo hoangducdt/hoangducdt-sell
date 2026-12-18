@@ -24,7 +24,7 @@ ColumnLayout {
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
-        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
+        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Ổ mạng & OneDrive"), icon: "cloud" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -448,7 +448,15 @@ ColumnLayout {
                     if (c) NiriCfg.edit("autostart", t => NA.add(t, c));
                 }
             }
-
+            // niri's other options, visually (environment, screenshots, cursor hiding, blur, overview…)
+            NiriOptsPage { Layout.fillWidth: true; fileKey: "misc"; title: I18n.tr("Cấu hình niri: khác"); intro: I18n.tr("Biến môi trường, ảnh chụp, ẩn con trỏ, làm mờ, tổng quan, clipboard.") }
+            StyledText { text: I18n.tr("Mọi dòng của file (nâng cao)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+            NiriTree { file: "misc"; root: [] }
+        }
+        // 6.158.4: network / cloud drives and OneDrive, their own tab
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
             // 6.78: network / cloud drives (mounted from the system panel)
             SectionTitle { text: "Ổ mạng & đám mây" }
             StyledText {
@@ -491,11 +499,6 @@ ColumnLayout {
 
             // ── 6.157.3: OneDrive — only when the client is installed (OneDriveSection.qml) ──
             OneDriveSection { Layout.fillWidth: true }
-
-            // niri's other options, visually (environment, screenshots, cursor hiding, blur, overview…)
-            NiriOptsPage { Layout.fillWidth: true; fileKey: "misc"; title: I18n.tr("Cấu hình niri: khác"); intro: I18n.tr("Biến môi trường, ảnh chụp, ẩn con trỏ, làm mờ, tổng quan, clipboard.") }
-            StyledText { text: I18n.tr("Mọi dòng của file (nâng cao)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
-            NiriTree { file: "misc"; root: [] }
         }
         // 6.33: installed software, Flatpak updates with a live log
         SoftwareSection { Layout.fillWidth: true }

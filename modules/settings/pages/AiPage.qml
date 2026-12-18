@@ -18,7 +18,7 @@ ColumnLayout {
     onPChanged: keyInput.text = ""   // never save a typed key under another provider
 
     SettingTabs {
-        tabs: [{ label: I18n.tr("Trợ lý AI"), icon: "smart_toy" }, { label: "Claude Code", icon: "terminal" }]
+        tabs: [{ label: I18n.tr("Trợ lý AI"), icon: "smart_toy" }, { label: "Ollama", icon: "memory", visible: OllamaLocal.installed }, { label: "Claude Code", icon: "terminal" }]
 
     ColumnLayout {
         Layout.fillWidth: true
@@ -71,71 +71,6 @@ ColumnLayout {
                 }
             }
             Chip { text: I18n.tr("Lưu"); selected: true; onClicked: if (keyInput.text) { Ai.saveKey(page.p, keyInput.text); keyInput.text = ""; } }
-        }
-
-        // ── 6.157.2: the local Ollama — only when installed (lib/ollama.js, services/OllamaLocal.qml) ──
-        SectionTitle { text: "Ollama trên máy"; visible: OllamaLocal.installed }
-        SettingRow {
-            visible: OllamaLocal.installed
-            icon: "memory"; title: I18n.tr("Dịch vụ Ollama")
-            description: OllamaLocal.error || (OllamaLocal.active ? I18n.tr("Đang chạy") : I18n.tr("Đã dừng — trợ lý dùng Ollama sẽ không trả lời"))
-            Chip { visible: OllamaLocal.active; text: I18n.tr("Khởi động lại"); icon: "restart_alt"; enabled: !OllamaLocal.busy; onClicked: OllamaLocal.service("restart") }
-            StyledSwitch { checked: OllamaLocal.active; enabled: !OllamaLocal.busy; onToggled: OllamaLocal.service(checked ? "start" : "stop") }
-        }
-        SettingRow {
-            visible: OllamaLocal.installed
-            icon: "power_settings_new"; title: I18n.tr("Tự chạy Ollama khi khởi động")
-            StyledSwitch { checked: OllamaLocal.enabled; enabled: !OllamaLocal.busy; onToggled: OllamaLocal.service(checked ? "enable" : "disable") }
-        }
-        SettingRow {
-            visible: OllamaLocal.installed
-            icon: "folder"; title: I18n.tr("Thư mục model")
-            description: OllamaLocal.dir + (OllamaLocal.total ? " · " + OllamaLocal.total : "")
-            Chip { text: I18n.tr("Mở"); icon: "folder_open"; onClicked: Qt.openUrlExternally("file://" + OllamaLocal.dir) }
-        }
-        SettingRow {
-            visible: OllamaLocal.installed
-            icon: "download"; title: I18n.tr("Tải model")
-            description: OllamaLocal.pulling ? OllamaLocal.pulling + " · " + (OllamaLocal.pullText || I18n.tr("Đang bắt đầu…")) + (OllamaLocal.pullPercent >= 0 ? " · " + OllamaLocal.pullPercent + "%" : "")
-                : I18n.tr("Tên trong thư viện Ollama, vd llama3.2, qwen2.5:7b, gemma3 — mỗi model vài GB")
-            InputPill {
-                id: pullName
-                visible: !OllamaLocal.pulling
-                implicitWidth: 220; implicitHeight: 36; fontSize: Theme.fontSize.normal
-                placeholder: "llama3.2"
-                onAccepted: pullGo.clicked()
-            }
-            Chip { id: pullGo; visible: !OllamaLocal.pulling; text: I18n.tr("Tải"); icon: "download"; selected: true
-                   onClicked: { const e = OllamaLocal.pull(pullName.text); if (e) OllamaLocal.error = e; else pullName.text = ""; } }
-            Chip { visible: OllamaLocal.pulling !== ""; text: I18n.tr("Huỷ"); icon: "close"; onClicked: OllamaLocal.cancelPull() }
-            Chip { text: I18n.tr("Thư viện"); icon: "open_in_new"; onClicked: Qt.openUrlExternally("https://ollama.com/library") }
-        }
-        StyledText {
-            visible: OllamaLocal.installed && OllamaLocal.models.length === 0
-            Layout.leftMargin: Theme.padding.extraLarge
-            text: OllamaLocal.active ? I18n.tr("Chưa có model nào — tải một model ở trên") : I18n.tr("Bật dịch vụ để xem các model")
-            color: Theme.colors.m3onSurfaceVariant
-        }
-        Repeater {
-            model: OllamaLocal.installed ? OllamaLocal.models : []
-            SettingRow {
-                id: modelRow
-                required property var modelData
-                readonly property var inMem: OllamaLocal.loaded.find(l => l.name === modelData.name) ?? null
-                readonly property bool inUse: Config.get("ai.provider", "ollama") === "ollama" && Config.get("ai.providers.ollama.model", A.PROVIDERS.ollama.model) === modelData.name
-                property bool confirmDelete: false
-                Layout.leftMargin: Theme.padding.extraLarge
-                icon: "neurology"; title: modelData.name
-                description: [modelData.size, modelData.modified, inMem ? I18n.tr("Đang nạp: ") + inMem.processor : "", inUse ? I18n.tr("Trợ lý đang dùng") : ""].filter(x => x).join(" · ")
-                Chip { visible: !modelRow.inUse; text: I18n.tr("Dùng cho trợ lý"); onClicked: { Config.set("ai.providers.ollama.model", modelRow.modelData.name); Config.set("ai.provider", "ollama"); } }
-                IconButton { visible: modelRow.inMem !== null; icon: "eject"; padding: 4; tooltip: I18n.tr("Giải phóng bộ nhớ"); onClicked: OllamaLocal.unload(modelRow.modelData.name) }
-                IconButton {
-                    icon: modelRow.confirmDelete ? "delete_forever" : "delete"; padding: 4
-                    tooltip: modelRow.confirmDelete ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá model")
-                    enabled: !OllamaLocal.busy
-                    onClicked: { if (modelRow.confirmDelete) OllamaLocal.remove(modelRow.modelData.name); else modelRow.confirmDelete = true; }
-                }
-            }
         }
 
         SectionTitle { text: "Quyền" }
@@ -240,6 +175,76 @@ ColumnLayout {
             CfgSwitch { key: "ai.voice.autoSend"; def: false }
         }
         StyledText { visible: Voice.error !== ""; text: Voice.error; color: Theme.colors.m3error; size: "small"; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    }
+
+    // 6.158.4: the local Ollama, its own tab (shown when installed)
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing.small
+        // ── 6.157.2: the local Ollama — only when installed (lib/ollama.js, services/OllamaLocal.qml) ──
+        SectionTitle { text: "Ollama trên máy" }
+        SettingRow {
+            visible: OllamaLocal.installed
+            icon: "memory"; title: I18n.tr("Dịch vụ Ollama")
+            description: OllamaLocal.error || (OllamaLocal.active ? I18n.tr("Đang chạy") : I18n.tr("Đã dừng — trợ lý dùng Ollama sẽ không trả lời"))
+            Chip { visible: OllamaLocal.active; text: I18n.tr("Khởi động lại"); icon: "restart_alt"; enabled: !OllamaLocal.busy; onClicked: OllamaLocal.service("restart") }
+            StyledSwitch { checked: OllamaLocal.active; enabled: !OllamaLocal.busy; onToggled: OllamaLocal.service(checked ? "start" : "stop") }
+        }
+        SettingRow {
+            visible: OllamaLocal.installed
+            icon: "power_settings_new"; title: I18n.tr("Tự chạy Ollama khi khởi động")
+            StyledSwitch { checked: OllamaLocal.enabled; enabled: !OllamaLocal.busy; onToggled: OllamaLocal.service(checked ? "enable" : "disable") }
+        }
+        SettingRow {
+            visible: OllamaLocal.installed
+            icon: "folder"; title: I18n.tr("Thư mục model")
+            description: OllamaLocal.dir + (OllamaLocal.total ? " · " + OllamaLocal.total : "")
+            Chip { text: I18n.tr("Mở"); icon: "folder_open"; onClicked: Qt.openUrlExternally("file://" + OllamaLocal.dir) }
+        }
+        SettingRow {
+            visible: OllamaLocal.installed
+            icon: "download"; title: I18n.tr("Tải model Ollama")
+            description: OllamaLocal.pulling ? OllamaLocal.pulling + " · " + (OllamaLocal.pullText || I18n.tr("Đang bắt đầu…")) + (OllamaLocal.pullPercent >= 0 ? " · " + OllamaLocal.pullPercent + "%" : "")
+                : I18n.tr("Tên trong thư viện Ollama, vd llama3.2, qwen2.5:7b, gemma3 — mỗi model vài GB")
+            InputPill {
+                id: pullName
+                visible: !OllamaLocal.pulling
+                implicitWidth: 220; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                placeholder: "llama3.2"
+                onAccepted: pullGo.clicked()
+            }
+            Chip { id: pullGo; visible: !OllamaLocal.pulling; text: I18n.tr("Tải"); icon: "download"; selected: true
+                   onClicked: { const e = OllamaLocal.pull(pullName.text); if (e) OllamaLocal.error = e; else pullName.text = ""; } }
+            Chip { visible: OllamaLocal.pulling !== ""; text: I18n.tr("Huỷ"); icon: "close"; onClicked: OllamaLocal.cancelPull() }
+            Chip { text: I18n.tr("Thư viện"); icon: "open_in_new"; onClicked: Qt.openUrlExternally("https://ollama.com/library") }
+        }
+        StyledText {
+            visible: OllamaLocal.installed && OllamaLocal.models.length === 0
+            Layout.leftMargin: Theme.padding.extraLarge
+            text: OllamaLocal.active ? I18n.tr("Chưa có model nào — tải một model ở trên") : I18n.tr("Bật dịch vụ để xem các model")
+            color: Theme.colors.m3onSurfaceVariant
+        }
+        Repeater {
+            model: OllamaLocal.installed ? OllamaLocal.models : []
+            SettingRow {
+                id: modelRow
+                required property var modelData
+                readonly property var inMem: OllamaLocal.loaded.find(l => l.name === modelData.name) ?? null
+                readonly property bool inUse: Config.get("ai.provider", "ollama") === "ollama" && Config.get("ai.providers.ollama.model", A.PROVIDERS.ollama.model) === modelData.name
+                property bool confirmDelete: false
+                Layout.leftMargin: Theme.padding.extraLarge
+                icon: "neurology"; title: modelData.name
+                description: [modelData.size, modelData.modified, inMem ? I18n.tr("Đang nạp: ") + inMem.processor : "", inUse ? I18n.tr("Trợ lý đang dùng") : ""].filter(x => x).join(" · ")
+                Chip { visible: !modelRow.inUse; text: I18n.tr("Dùng cho trợ lý"); onClicked: { Config.set("ai.providers.ollama.model", modelRow.modelData.name); Config.set("ai.provider", "ollama"); } }
+                IconButton { visible: modelRow.inMem !== null; icon: "eject"; padding: 4; tooltip: I18n.tr("Giải phóng bộ nhớ"); onClicked: OllamaLocal.unload(modelRow.modelData.name) }
+                IconButton {
+                    icon: modelRow.confirmDelete ? "delete_forever" : "delete"; padding: 4
+                    tooltip: modelRow.confirmDelete ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá model")
+                    enabled: !OllamaLocal.busy
+                    onClicked: { if (modelRow.confirmDelete) OllamaLocal.remove(modelRow.modelData.name); else modelRow.confirmDelete = true; }
+                }
+            }
+        }
     }
 
     // Claude Code: its instructions and permissions in plain words · every settings.json option
