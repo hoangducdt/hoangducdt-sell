@@ -48,6 +48,20 @@ ColumnLayout {
         }
         Chip { visible: OneDriveSell.model.paused; text: I18n.tr("Tiếp tục"); icon: "play_arrow"; selected: true; onClicked: OneDriveSell.resume() }
     }
+    // speed limits, as OneDrive's own (0 = none; the daemon restarts to take them)
+    Repeater {
+        model: OneDriveSell.running ? [{ key: "uploadKBps", icon: "upload", title: I18n.tr("Tốc độ tải lên") },
+                                       { key: "downloadKBps", icon: "download", title: I18n.tr("Tốc độ tải xuống") }] : []
+        SettingRow {
+            required property var modelData
+            icon: modelData.icon; title: modelData.title
+            Segmented {
+                options: S.SPEED_MB.map(n => ({ value: String(n * 1024), label: n ? n + " MB/s" : I18n.tr("Không giới hạn") }))
+                value: String(OneDriveSell[modelData.key])
+                onPicked: v => OneDriveSell.setOption(modelData.key, Number(v))
+            }
+        }
+    }
     // sign-in: Microsoft's page opens in the browser, the code to type there shows here (already copied)
     SettingRow {
         visible: OneDriveSell.running && OneDriveSell.model.state === "need-login" && !OneDriveSell.model.login
@@ -114,7 +128,7 @@ ColumnLayout {
     // what failed (tried again by itself, later; or now)
     SettingRow {
         visible: OneDriveSell.running && OneDriveSell.model.failed.length > 0
-        icon: "sync_problem"; title: I18n.tr("Thao tác lỗi")
+        icon: "sync_problem"; title: I18n.tr("Chưa đồng bộ được")
         description: I18n.tr("%1 thao tác sẽ tự thử lại sau").arg(OneDriveSell.model.failed.length)
         Chip { text: I18n.tr("Thử lại ngay"); icon: "refresh"; onClicked: OneDriveSell.retry() }
     }

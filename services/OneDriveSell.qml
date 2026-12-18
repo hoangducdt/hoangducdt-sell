@@ -73,12 +73,24 @@ Singleton {
         dirProblem = why;
         if (why) return;
         if (d === shownDir) return;
+        setOption("mountDir", d);
+    }
+    // speed limits (KB/s, 0 = none), as OneDrive's own
+    property int uploadKBps: 0
+    property int downloadKBps: 0
+    // one key of onedrive.json written (the others kept), then the service restarted to take it
+    function setOption(key: string, value: var): void {
         let o = {};
         try { o = JSON.parse(cfgFile.text() || "{}"); } catch (e) { o = {}; }
-        o.mountDir = d;
+        o[key] = value;
         cfgFile.setText(JSON.stringify(o, null, 2) + "\n");
-        mountDir = d;
+        _readCfg(o);
         if (enabled || running) { svcSet.command = ["systemctl", "--user", "try-restart", "sell-onedrive.service"]; svcSet.running = true; }
+    }
+    function _readCfg(o: var): void {
+        mountDir = o.mountDir || "";
+        uploadKBps = Number(o.uploadKBps) || 0;
+        downloadKBps = Number(o.downloadKBps) || 0;
     }
 
     // the user service (scripts/onedrive-build.sh writes it): OneDrive on / off for good
@@ -167,8 +179,8 @@ Singleton {
         path: Paths.configDir + "/onedrive.json"
         watchChanges: true
         printErrors: false
-        onLoaded: { try { root.mountDir = JSON.parse(text() || "{}").mountDir || ""; } catch (e) { root.mountDir = ""; } }
-        onLoadFailed: root.mountDir = ""
+        onLoaded: { let o = {}; try { o = JSON.parse(text() || "{}") || {}; } catch (e) { o = {}; } root._readCfg(o); }
+        onLoadFailed: root._readCfg({})
     }
     // installed: at start, and again each time Settings opens (installed while the shell runs)
     Process {

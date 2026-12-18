@@ -14,6 +14,7 @@ import (
 	"math/rand/v2"
 	"net"
 	"net/http"
+	"sell-onedrive/internal/limit"
 	"strconv"
 	"strings"
 	"sync"
@@ -52,6 +53,10 @@ type Options struct {
 
 // Client sends Graph requests. Safe for concurrent use.
 type Client struct {
+	// Upload / Download cap file contents each way (Settings: speed limits; 0 = none). Only file bodies
+	// pass through them, never the small JSON calls.
+	Upload, Download *limit.Limiter
+
 	o     Options
 	http  *http.Client
 	slots chan struct{}
@@ -102,7 +107,7 @@ func New(o Options) *Client {
 	if hc == nil {
 		hc = &http.Client{Transport: NewTransport(o.HTTP11, o.IPv4Only)}
 	}
-	return &Client{o: o, http: hc, slots: make(chan struct{}, o.MaxConcurrent)}
+	return &Client{o: o, http: hc, slots: make(chan struct{}, o.MaxConcurrent), Upload: limit.New(0), Download: limit.New(0)}
 }
 
 // NewTransport returns the transport the Client uses by default; the login flow shares it so both take
@@ -218,6 +223,11 @@ func (c *Client) send(ctx context.Context, method, url string, r *Request) (*htt
 	req, err := http.NewRequestWithContext(ctx, method, url, body)
 	if err != nil {
 		return nil, "", err
+	}
+	// a body net/http can't size (one passed through a speed limit) but that knows its length: say it —
+	// Graph refuses a chunked file body (400 "size of the provided stream is not known")
+	if l, ok := body.(interface{ Len() int }); ok && req.ContentLength == 0 && l.Len() > 0 {
+		req.ContentLength = int64(l.Len())
 	}
 	for k, v := range r.Header {
 		req.Header[k] = v

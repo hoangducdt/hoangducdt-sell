@@ -54,8 +54,11 @@ type Config struct {
 	ClientID string `json:"clientId"` // Application (client) ID; empty → DefaultClientID
 	// MountDir: where the drive shows (chosen in Settings) — "~/…", absolute, or under HOME [~/OneDrive]
 	MountDir string `json:"mountDir"`
-	HTTP11   bool   `json:"http11"`   // never use HTTP/2
-	IPv4Only bool   `json:"ipv4Only"` // dial over IPv4 only
+	// UploadKBps / DownloadKBps: speed limits in KB/s, as OneDrive's own (0: none)
+	UploadKBps   int64 `json:"uploadKBps"`
+	DownloadKBps int64 `json:"downloadKBps"`
+	HTTP11       bool  `json:"http11"`   // never use HTTP/2
+	IPv4Only     bool  `json:"ipv4Only"` // dial over IPv4 only
 	// CacheLimitGB: files not pinned are freed, least recently read first, above this [20]
 	CacheLimitGB float64 `json:"cacheLimitGB"`
 	// KeepDeletedDays: the copy here of a file deleted in the cloud is kept this long [7]

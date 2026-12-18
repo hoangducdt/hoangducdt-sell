@@ -54,7 +54,7 @@ Item {
         hovered: area.containsMouse
         title: OneDriveSell.model.owner ? "OneDrive · " + OneDriveSell.model.owner : "OneDrive"
         text: I18n.tr(root.c.label)
-        rows: root.c.rows.map(r => ({ label: r.file ? r.label : I18n.tr(r.label), value: r.value, progress: r.progress, level: r.level }))
+        rows: root.c.rows.map(r => ({ label: r.file ? r.label : I18n.tr(r.label), value: r.failed ? I18n.tr(r.value) : r.value, progress: r.progress, level: r.level }))
         hint: I18n.tr("Bấm: mở cài đặt OneDrive")
         readonly property bool signedIn: OneDriveSell.model.state !== "need-login"
         // (pause for 2 / 8 / 24 hours, as OneDrive's own)
@@ -63,13 +63,15 @@ Item {
                    ? [{ icon: "folder_open", label: I18n.tr("Mở thư mục") },
                       { icon: "play_arrow", label: OneDriveSell.model.pausedUntil
                             ? I18n.tr("Tiếp tục (tự tiếp tục lúc %1)").arg(OneDriveSell.pausedUntilText()) : I18n.tr("Tiếp tục") }]
-                   : [{ icon: "folder_open", label: I18n.tr("Mở thư mục") }, { icon: "sync", label: I18n.tr("Đồng bộ ngay") }]
+                   : [{ icon: "folder_open", label: I18n.tr("Mở thư mục") },
+                      // (something failed: try again now, rather than a plain sync)
+                      (OneDriveSell.model.failed || []).length ? { icon: "replay", label: I18n.tr("Thử lại ngay") } : { icon: "sync", label: I18n.tr("Đồng bộ ngay") }]
                      .concat(S.PAUSE_HOURS.map(h => ({ icon: "pause", label: I18n.tr("Tạm dừng %1 giờ").arg(h) })))
         onTriggered: i => {
             if (!signedIn) { OneDriveSell.login(); root.openSettings(); return; }
             if (i === 0) OneDriveSell.openMount();
             else if (OneDriveSell.model.paused) OneDriveSell.resume();
-            else if (i === 1) OneDriveSell.syncNow();
+            else if (i === 1) { if ((OneDriveSell.model.failed || []).length) OneDriveSell.retry(); else OneDriveSell.syncNow(); }
             else OneDriveSell.pauseFor(S.PAUSE_HOURS[i - 2]);
         }
     }

@@ -473,7 +473,7 @@ func (c *Cache) download(it *store.Item, from, to int64) (err error) {
 		}
 	}
 	defer f.Close()
-	n, err := io.Copy(&offsetWriter{f: f, off: at}, io.LimitReader(resp.Body, end-at))
+	n, err := io.Copy(&offsetWriter{f: f, off: at}, io.LimitReader(c.g.Download.Reader(ctx, resp.Body), end-at))
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return err

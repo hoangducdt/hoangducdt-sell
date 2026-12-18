@@ -79,3 +79,14 @@ func TestMountDir(t *testing.T) {
 		}
 	}
 }
+
+func TestSpeedLimits(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "onedrive.json")
+	if err := os.WriteFile(f, []byte(`{"uploadKBps": 512, "downloadKBps": 2048}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(f)
+	if err != nil || c.UploadKBps != 512 || c.DownloadKBps != 2048 {
+		t.Fatalf("%+v %v", c, err)
+	}
+}

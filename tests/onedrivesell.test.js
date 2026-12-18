@@ -115,3 +115,20 @@ test("pause for a while (6.159.11.2): 2 / 8 / 24 hours as OneDrive's own; the re
     assert.equal(S.pauseChanged(m, { event: "state", state: "syncing" }), false);
     assert.equal(S.pauseChanged(m, { event: "transfer" }), false);
 });
+
+test("speed limits (6.159.11.3): none, then 1 / 5 / 10 / 50 MB/s", () => {
+    assert.deepEqual(S.SPEED_MB, [0, 1, 5, 10, 50]);
+});
+
+test("tray: failed transfers listed by file with what went wrong in plain words (the card only said 'failed')", () => {
+    const m = S.fromStatus({ state: "ok", quota: { total: 100, used: 10 },
+        failed: [{ kind: "upload", path: "/m/OneDrive/a/up.bin", error: "graph: HTTP 400 invalidRequest" },
+                 { kind: "delete", path: "/m/OneDrive/old.txt", error: "x" }] });
+    const c = S.tray(m);
+    assert.equal(c.label, "Chưa đồng bộ được");
+    assert.equal(c.n, 2);
+    const rows = c.rows.filter(r => r.failed);
+    assert.deepEqual(rows.map(r => [r.label, r.value, r.file, r.level]),
+        [["up.bin", S.failedLabel("upload"), true, "high"], ["old.txt", S.failedLabel("delete"), true, "high"]]);
+    assert.ok(!rows.some(r => /graph|HTTP/.test(r.value)), "never the raw error");
+});

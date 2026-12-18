@@ -104,6 +104,11 @@ func (d *Drive) writeItem(w http.ResponseWriter, status int, it *fakeItem) {
 
 // routeWrite serves the write side. Called with s.mu held; false when the request is not for it.
 func (s *Server) routeWrite(w http.ResponseWriter, r *http.Request) bool {
+	// as the real service: a file body must say its size (a chunked one is refused — 6.159.11.3)
+	if r.Method == http.MethodPut && r.ContentLength < 0 {
+		graphError(w, http.StatusBadRequest, "invalidRequest", "The size of the provided stream is not known")
+		return true
+	}
 	if strings.HasPrefix(r.URL.Path, "/upload/") {
 		s.serveSession(w, r)
 		return true

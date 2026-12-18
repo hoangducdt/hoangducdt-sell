@@ -522,7 +522,7 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 		}
 		resp, err := r.G.Do(ctx, &graph.Request{Method: http.MethodPut, URL: u,
 			Header: http.Header{"Content-Type": {"application/octet-stream"}},
-			Body:   func() (io.Reader, error) { return bytes.NewReader(data), nil }})
+			Body:   func() (io.Reader, error) { return r.G.Upload.Reader(ctx, bytes.NewReader(data)), nil }})
 		if graph.StatusOf(err) == http.StatusConflict {
 			return done, r.renameForConflict(ctx, it, st) // a cloud file of this name appeared
 		}
@@ -638,7 +638,7 @@ func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item,
 		start := tr.Offset
 		resp, err := r.G.Do(ctx, &graph.Request{Method: http.MethodPut, URL: tr.UploadURL, NoAuth: true,
 			Header: http.Header{"Content-Range": {fmt.Sprintf("bytes %d-%d/%d", start, start+int64(n)-1, sn.size)}},
-			Body:   func() (io.Reader, error) { return bytes.NewReader(data), nil }})
+			Body:   func() (io.Reader, error) { return r.G.Upload.Reader(ctx, bytes.NewReader(data)), nil }})
 		if graph.StatusOf(err) == http.StatusRequestedRangeNotSatisfiable {
 			tr.Offset = -1 // ask the session where it is
 			return r.resync(ctx, tr, save)

@@ -178,6 +178,8 @@ func run(ctx context.Context, args []string, e env) int {
 		return 3
 	}
 	c := graph.New(graph.Options{BaseURL: e.graphURL, Token: src, HTTPClient: hc, NetRetries: netRetries})
+	c.Upload.Set(cfg.UploadKBps * 1024) // (speed limits from Settings; 0: none)
+	c.Download.Set(cfg.DownloadKBps * 1024)
 	if args[0] == "sync" {
 		return runSync(ctx, c, paths, e)
 	}
