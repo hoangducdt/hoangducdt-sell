@@ -1,0 +1,374 @@
+// Package daemon runs a mounted drive: the loop (send the queue, sync delta, quota, cache limit), its state,
+// and the control socket the shell and `sell-onedrive ctl` use (docs/6.159.7-onedrive-ipc.md).
+package daemon
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"sell-onedrive/internal/auth"
+	"sell-onedrive/internal/content"
+	"sell-onedrive/internal/delta"
+	"sell-onedrive/internal/fusefs"
+	"sell-onedrive/internal/graph"
+	"sell-onedrive/internal/ipc"
+	"sell-onedrive/internal/queue"
+	"sell-onedrive/internal/store"
+)
+
+// States the daemon reports.
+const (
+	StateOK        = "ok"
+	StateSyncing   = "syncing"
+	StateOffline   = "offline"
+	StateNeedLogin = "need-login"
+	StatePaused    = "paused"
+	StateError     = "error"
+)
+
+// Daemon is one mounted drive.
+type Daemon struct {
+	G     *graph.Client
+	S     *store.Store
+	C     *content.Cache
+	FS    *fusefs.FS
+	R     *queue.Runner
+	Y     *delta.Syncer
+	IPC   *ipc.Server // nil: no control socket
+	Mount string
+	Log   io.Writer
+
+	Interval   time.Duration // between syncs [1 min]
+	Settle     time.Duration // after a change here, before sending it [2 s]
+	CacheLimit int64
+	KeepGone   time.Duration
+
+	mu        sync.Mutex
+	state     string
+	lastErr   string
+	paused    bool
+	owner     string
+	quota     [2]int64
+	lastSync  time.Time
+	transfers map[string]map[string]any // in progress, by path
+	wake      chan struct{}
+}
+
+func (d *Daemon) logf(format string, a ...any) {
+	if d.Log != nil {
+		fmt.Fprintf(d.Log, format+"\n", a...)
+	}
+}
+
+func (d *Daemon) publish(event string, f map[string]any) {
+	if d.IPC != nil {
+		d.IPC.Publish(event, f)
+	}
+}
+
+func (d *Daemon) setState(s, errText string) {
+	d.mu.Lock()
+	changed := s != d.state || errText != d.lastErr
+	d.state, d.lastErr = s, errText
+	d.mu.Unlock()
+	if changed {
+		d.publish("state", map[string]any{"state": s, "error": errText})
+	}
+}
+
+// Wake makes the loop run now (a change made here; a command).
+func (d *Daemon) Wake() {
+	select {
+	case d.wake <- struct{}{}:
+	default:
+	}
+}
+
+// Quota is total and used bytes, for statfs.
+func (d *Daemon) Quota() (int64, int64) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.quota[0], d.quota[1]
+}
+
+// Init wires the parts together; call it before mounting.
+func (d *Daemon) Init() {
+	d.wake = make(chan struct{}, 1)
+	d.transfers = map[string]map[string]any{}
+	d.state = StateOK
+	if d.Interval <= 0 {
+		d.Interval = time.Minute
+	}
+	if d.Settle <= 0 {
+		d.Settle = 2 * time.Second
+	}
+	d.FS.Changed = d.Wake
+	d.FS.Quota = d.Quota
+	d.R.OnProgress = d.progress
+	if d.IPC != nil {
+		d.IPC.Handle = d.handle
+	}
+}
+
+func (d *Daemon) progress(it *store.Item, kind string, done, total int64) {
+	p := d.pathOf(it)
+	ev := map[string]any{"path": p, "kind": kind, "done": done, "total": total}
+	d.mu.Lock()
+	if done >= total {
+		delete(d.transfers, p)
+	} else {
+		d.transfers[p] = ev
+	}
+	d.mu.Unlock()
+	d.publish("transfer", ev)
+}
+
+// Run serves until ctx ends: the socket, and the loop.
+func (d *Daemon) Run(ctx context.Context) error {
+	if d.IPC != nil {
+		errc := make(chan error, 1)
+		go func() { errc <- d.IPC.Serve(ctx) }()
+		select {
+		case err := <-errc:
+			if err != nil {
+				return err
+			}
+		case <-time.After(50 * time.Millisecond): // listening
+		}
+	}
+	if err := d.FS.Recover(ctx); err != nil {
+		d.logf("recover: %v", err)
+	}
+	for {
+		d.once(ctx)
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(d.Interval):
+		case <-d.wake: // a change here: let it settle (an editor saves in several steps)
+			select {
+			case <-ctx.Done():
+				return nil
+			case <-time.After(d.Settle):
+			}
+		}
+	}
+}
+
+// once is one round: changes made here go up first (a cloud change to the same file is then caught as a
+// conflict), then the cloud's changes come down.
+func (d *Daemon) once(ctx context.Context) {
+	d.mu.Lock()
+	paused := d.paused
+	d.mu.Unlock()
+	if paused {
+		d.setState(StatePaused, "")
+		return
+	}
+	d.setState(StateSyncing, "")
+	qs, qerr := d.R.Run(ctx)
+	if qs != (queue.Stats{}) {
+		d.publish("sent", map[string]any{"stats": qs})
+		if qs.Uploaded+qs.Created+qs.Moved+qs.Deleted+qs.Conflicts+qs.Failed+qs.Downloaded > 0 {
+			d.logf("sent %+v", qs)
+		}
+	}
+	var drive struct {
+		Owner struct {
+			User struct {
+				DisplayName string `json:"displayName"`
+			} `json:"user"`
+		} `json:"owner"`
+		Quota struct{ Total, Used int64 } `json:"quota"`
+	}
+	if err := d.G.GetJSON(ctx, "/me/drive", &drive); err == nil {
+		d.mu.Lock()
+		d.quota, d.owner = [2]int64{drive.Quota.Total, drive.Quota.Used}, drive.Owner.User.DisplayName
+		d.mu.Unlock()
+	}
+	if freed, err := d.C.GC(ctx, d.CacheLimit, d.KeepGone, nil); err != nil {
+		d.logf("cache: %v", err)
+	} else if freed > 0 {
+		d.logf("cache: freed %d bytes", freed)
+	}
+	stats, err := d.Y.Sync(ctx)
+	if err == nil {
+		err = qerr
+	}
+	switch {
+	case ctx.Err() != nil:
+	case errors.Is(err, auth.ErrNeedLogin):
+		d.setState(StateNeedLogin, "")
+	case graph.IsOffline(err):
+		d.setState(StateOffline, "")
+	case err != nil:
+		d.setState(StateError, err.Error())
+		d.logf("sync: %v", err)
+	default:
+		d.mu.Lock()
+		d.lastSync = time.Now()
+		d.mu.Unlock()
+		d.setState(StateOK, "")
+		if stats.Added+stats.Updated+stats.Deleted+stats.Kept+stats.Conflicts > 0 {
+			d.publish("synced", map[string]any{"stats": stats})
+			d.logf("synced %+v", stats)
+		}
+	}
+}
+
+// pathOf is an item's path under the mount ("" when it cannot be placed).
+func (d *Daemon) pathOf(it *store.Item) string {
+	var p string
+	_ = d.S.View(context.Background(), func(tx *store.Tx) error { p = pathIn(tx, it); return nil })
+	if p == "" {
+		return ""
+	}
+	return filepath.Join(d.Mount, p)
+}
+
+func pathIn(tx *store.Tx, it *store.Item) string {
+	var parts []string
+	cur := it
+	for i := 0; i < 512 && cur != nil; i++ {
+		if cur.Inode == store.RootInode {
+			for l, r := 0, len(parts)-1; l < r; l, r = l+1, r-1 {
+				parts[l], parts[r] = parts[r], parts[l]
+			}
+			return strings.Join(parts, "/")
+		}
+		if cur.ParentID == "" { // the top of a shared folder: shown where its link is
+			l, err := tx.Link(cur.DriveID, cur.ID)
+			if err != nil || l == nil {
+				return ""
+			}
+			cur = l
+			continue
+		}
+		parts = append(parts, cur.Name)
+		p, err := tx.Get(cur.ParentDrive, cur.ParentID)
+		if err != nil {
+			return ""
+		}
+		cur = p
+	}
+	return ""
+}
+
+// Status is what `status` answers.
+func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
+	d.mu.Lock()
+	out := map[string]any{"state": d.state, "error": d.lastErr, "paused": d.paused, "mount": d.Mount,
+		"owner": d.owner, "quota": map[string]any{"total": d.quota[0], "used": d.quota[1]}}
+	if !d.lastSync.IsZero() {
+		out["lastSync"] = d.lastSync.UTC().Format(time.RFC3339)
+	}
+	var tr []any
+	for _, t := range d.transfers {
+		tr = append(tr, t)
+	}
+	d.mu.Unlock()
+	out["transfers"] = tr
+	err := d.S.View(ctx, func(tx *store.Tx) error {
+		q, err := tx.Queue()
+		if err != nil {
+			return err
+		}
+		counts := map[string]int{}
+		var failed []any
+		for _, t := range q {
+			counts[t.Kind]++
+			if t.Attempts > 0 && len(failed) < 50 {
+				it, _ := tx.Get(t.DriveID, t.ItemID)
+				p := ""
+				if it != nil {
+					p = filepath.Join(d.Mount, pathIn(tx, it))
+				}
+				failed = append(failed, map[string]any{"path": p, "kind": t.Kind, "error": t.LastError,
+					"attempts": t.Attempts, "nextTry": time.Unix(0, t.NextTry).UTC().Format(time.RFC3339)})
+			}
+		}
+		held, err := tx.Meta(store.MetaDeletesHeld)
+		if err != nil {
+			return err
+		}
+		ents, err := tx.CacheEntries()
+		if err != nil {
+			return err
+		}
+		var cached int64
+		for _, e := range ents {
+			cached += e.Blocks
+		}
+		out["queue"], out["failed"], out["deletesHeld"] = counts, failed, held
+		out["cache"] = map[string]any{"blocks": cached, "limit": d.CacheLimit}
+		return nil
+	})
+	return out, err
+}
+
+func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
+	switch r.Cmd {
+	case "status":
+		return d.Status(ctx)
+	case "pause", "resume":
+		d.mu.Lock()
+		d.paused = r.Cmd == "pause"
+		d.mu.Unlock()
+		if d.paused {
+			d.setState(StatePaused, "") // at once: the shell shows it now, not at the next round
+		}
+		d.Wake()
+		return map[string]any{"paused": r.Cmd == "pause"}, nil
+	case "sync":
+		d.Wake()
+		return map[string]any{}, nil
+	case "retry":
+		n := 0
+		err := d.S.Update(ctx, func(tx *store.Tx) error {
+			q, err := tx.Queue()
+			if err != nil {
+				return err
+			}
+			for _, t := range q {
+				if t.Attempts > 0 || t.NextTry > 0 {
+					t.Attempts, t.NextTry = 0, 0
+					n++
+					if err := tx.UpdateTransfer(&t); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		})
+		d.Wake()
+		return map[string]any{"retried": n}, err
+	case "confirmDeletes":
+		n, err := queue.ConfirmDeletes(ctx, d.S)
+		d.Wake()
+		return map[string]any{"confirmed": n}, err
+	case "pin", "unpin", "free":
+		if r.Path == "" || !strings.HasPrefix(filepath.Clean(r.Path)+"/", filepath.Clean(d.Mount)+"/") {
+			return nil, fmt.Errorf("%q is not under %s", r.Path, d.Mount)
+		}
+		attr, val := fusefs.XattrPinned, "1"
+		switch r.Cmd {
+		case "unpin":
+			val = "0"
+		case "free":
+			attr, val = fusefs.XattrState, "online"
+		}
+		err := syscall.Setxattr(r.Path, attr, []byte(val), 0)
+		if errors.Is(err, syscall.EBUSY) {
+			return map[string]any{"kept": "files changed here and not uploaded yet"}, nil
+		}
+		return map[string]any{}, err
+	}
+	return nil, fmt.Errorf("unknown command %q", r.Cmd)
+}

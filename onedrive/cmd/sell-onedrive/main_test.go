@@ -31,8 +31,11 @@ func (h *harness) run(args ...string) int {
 	h.stderr.Reset()
 	return run(context.Background(), args, env{
 		getenv: func(k string) string {
-			if k == "HOME" {
+			switch k {
+			case "HOME":
 				return h.home
+			case "XDG_RUNTIME_DIR":
+				return filepath.Join(h.home, "run")
 			}
 			return ""
 		},
@@ -142,8 +145,11 @@ func TestMount(t *testing.T) {
 	go func() {
 		done <- run(ctx, []string{"mount", mnt}, env{
 			getenv: func(k string) string {
-				if k == "HOME" {
+				switch k {
+				case "HOME":
 					return h.home
+				case "XDG_RUNTIME_DIR":
+					return filepath.Join(h.home, "run")
 				}
 				return ""
 			},
@@ -163,6 +169,33 @@ func TestMount(t *testing.T) {
 		cancel()
 		<-done
 		t.Fatalf("read through the mount: %q (%s)", got, stderr.String())
+	}
+	// the control socket
+	if code := h.run("ctl", "status"); code != 0 || !strings.Contains(h.stdout.String(), `"mount":"`+mnt+`"`) {
+		t.Fatalf("ctl status: %d %s %s", code, h.stdout.String(), h.stderr.String())
+	}
+	if code := h.run("ctl", "pin", filepath.Join(mnt, "hello.txt")); code != 0 {
+		t.Fatalf("ctl pin: %s", h.stderr.String())
+	}
+	if code := h.run("ctl", "pin", "/etc/passwd"); code != 1 || !strings.Contains(h.stderr.String(), "is not under") {
+		t.Fatalf("ctl pin outside the mount: %d %s", code, h.stderr.String())
+	}
+	h.run("ctl", "pause")
+	for i := 0; ; i++ {
+		h.run("ctl", "status")
+		if strings.Contains(h.stdout.String(), `"state":"paused"`) {
+			break
+		}
+		if i > 200 {
+			t.Fatalf("never paused: %s", h.stdout.String())
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if code := h.run("ctl", "resume"); code != 0 || !strings.Contains(h.stdout.String(), `"paused":false`) {
+		t.Fatal(h.stdout.String())
+	}
+	if code := h.run("ctl", "bogus"); code != 1 || !strings.Contains(h.stderr.String(), "unknown command") {
+		t.Fatal(h.stderr.String())
 	}
 	d.AddFile(d.RootID, "later.txt", "x") // appears after a later sync
 	for i := 0; ; i++ {

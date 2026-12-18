@@ -44,6 +44,8 @@ type Runner struct {
 	OnChange func([]delta.Change)
 	// Host names this machine in conflict copies.
 	Host string
+	// OnProgress, if set, follows transfers: done == total when one ends.
+	OnProgress func(it *store.Item, kind string, done, total int64)
 
 	ChunkSize int64 // upload session chunk, a multiple of 320 KiB [10 MiB]
 	SimpleMax int64 // largest simple PUT [4 MiB]
@@ -246,7 +248,10 @@ func (r *Runner) one(ctx context.Context, tr *store.Transfer, st *Stats) (outcom
 		return r.remove(ctx, it, st)
 	case store.KindDownload:
 		if !it.Dir && !content.Local(it) {
-			if err := r.C.Hydrate(ctx, it); err != nil {
+			r.progress(it, store.KindDownload, 0, it.Size)
+			err := r.C.Hydrate(ctx, it)
+			r.progress(it, store.KindDownload, it.Size, it.Size) // (ended, either way)
+			if err != nil {
 				return failed, err
 			}
 			st.Downloaded++
@@ -302,6 +307,12 @@ func (r *Runner) parentReady(ctx context.Context, it *store.Item) (*store.Item, 
 		return nil, err
 	}
 	return p, nil
+}
+
+func (r *Runner) progress(it *store.Item, kind string, done, total int64) {
+	if r.OnProgress != nil {
+		r.OnProgress(it, kind, done, total)
+	}
 }
 
 func (r *Runner) changed(c ...delta.Change) {
@@ -494,6 +505,8 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 	if err != nil {
 		return failed, err
 	}
+	r.progress(it, store.KindUpload, 0, sn.size)
+	defer r.progress(it, store.KindUpload, sn.size, sn.size)
 	var got graph.DriveItem
 	if sn.size <= r.simpleMax() {
 		u := itemURL(it.DriveID, it.ID) + "/content"
@@ -636,6 +649,7 @@ func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item,
 		if resp.StatusCode == http.StatusAccepted {
 			resp.Body.Close()
 			tr.Offset = start + int64(n)
+			r.progress(it, store.KindUpload, tr.Offset, sn.size)
 			if err := save(); err != nil {
 				return failed, err
 			}

@@ -7,6 +7,7 @@
 //	sell-onedrive mount DIR  show the drive at DIR (read-only for now), syncing every minute, until stopped
 //	sell-onedrive confirm-deletes  let a held mass deletion go to the cloud
 //	sell-onedrive pin|unpin|free PATH  always keep here / not any more / only in the cloud (on the mount)
+//	sell-onedrive ctl status|pause|resume|retry|sync|confirmDeletes|events  talk to the running mount
 //	sell-onedrive logout     forget the login
 //	sell-onedrive quickxor F print the QuickXorHash of file F (as OneDrive reports it)
 package main
@@ -17,12 +18,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"runtime/pprof"
-	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -31,15 +32,17 @@ import (
 
 	"sell-onedrive/internal/config"
 	"sell-onedrive/internal/content"
+	"sell-onedrive/internal/daemon"
 	"sell-onedrive/internal/delta"
 	"sell-onedrive/internal/fusefs"
 	"sell-onedrive/internal/graph"
+	"sell-onedrive/internal/ipc"
 	"sell-onedrive/internal/queue"
 	"sell-onedrive/internal/quickxor"
 	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive login | status | sync | mount DIR | confirm-deletes | pin|unpin|free PATH | logout | quickxor FILE
+const usage = `usage: sell-onedrive login | status | sync | mount DIR | confirm-deletes | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
 config: ~/.config/hoangducdt/onedrive.json {"clientId": "<Application (client) ID>", "http11": false, "ipv4Only": false}
 `
 
@@ -78,6 +81,8 @@ func run(ctx context.Context, args []string, e env) int {
 			fmt.Fprint(e.stderr, usage)
 			return 2
 		}
+	case "ctl":
+		return runCtl(ctx, args[1:], e)
 	case "pin", "unpin", "free":
 		if len(args) != 2 {
 			fmt.Fprint(e.stderr, usage)
@@ -225,6 +230,45 @@ func run(ctx context.Context, args []string, e env) int {
 	return 0
 }
 
+// runCtl sends a command to the running mount's control socket and prints the answer; "events" prints the
+// event stream until stopped.
+func runCtl(ctx context.Context, args []string, e env) int {
+	if len(args) < 1 || len(args) > 2 {
+		fmt.Fprint(e.stderr, usage)
+		return 2
+	}
+	sock, err := ipc.DefaultPath(e.getenv)
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	if args[0] == "events" {
+		c, err := net.Dial("unix", sock)
+		if err != nil {
+			fmt.Fprintln(e.stderr, "the daemon is not running:", err)
+			return 1
+		}
+		defer c.Close()
+		go func() { <-ctx.Done(); c.Close() }()
+		fmt.Fprintln(c, `{"cmd":"subscribe"}`)
+		_, _ = io.Copy(e.stdout, c)
+		return 0
+	}
+	r := ipc.Request{Cmd: args[0]}
+	if len(args) == 2 {
+		r.Path, _ = filepath.Abs(args[1])
+	}
+	cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	res, err := ipc.Call(cctx, sock, r)
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	fmt.Fprintln(e.stdout, string(res))
+	return 0
+}
+
 func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 // confirmDeletes lets a held mass deletion go (the running daemon sends it at its next run).
@@ -327,7 +371,6 @@ func runSync(ctx context.Context, c *graph.Client, paths config.Paths, e env) in
 
 // runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
 func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *config.Config, dir string, e env) int {
-	cfgLimit, cfgKeep := cfg.CacheLimit(), cfg.KeepDeleted()
 	if p := e.getenv("SELL_ONEDRIVE_CPUPROFILE"); p != "" { // (measuring: go tool pprof <binary> <file>)
 		if f, err := os.Create(p); err == nil {
 			if pprof.StartCPUProfile(f) == nil {
@@ -353,22 +396,21 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 		return 1
 	}
 	defer cache.Close()
-	var quota atomic.Pointer[[2]int64]
-	fsys := &fusefs.FS{S: st, C: cache, Quota: func() (int64, int64) {
-		if q := quota.Load(); q != nil {
-			return q[0], q[1]
-		}
-		return 0, 0
-	}}
-	wake := make(chan struct{}, 1)
-	fsys.Changed = func() {
-		select {
-		case wake <- struct{}{}:
-		default:
-		}
-	}
+	fsys := &fusefs.FS{S: st, C: cache}
 	host, _ := os.Hostname()
-	runner := &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host}
+	d := &daemon.Daemon{G: c, S: st, C: cache, FS: fsys,
+		R:   &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host},
+		Y:   &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate},
+		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted()}
+	if sock, err := ipc.DefaultPath(e.getenv); err == nil {
+		d.IPC = &ipc.Server{Path: sock}
+	} else {
+		fmt.Fprintln(e.stderr, "no control socket:", err)
+	}
+	if e.instant {
+		d.Interval, d.Settle = 50*time.Millisecond, 10*time.Millisecond
+	}
+	d.Init()
 	server, err := fs.Mount(dir, fsys.Root(), fusefs.Options())
 	if err != nil {
 		fmt.Fprintln(e.stderr, "mount:", err)
@@ -376,61 +418,11 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	}
 	defer server.Unmount()
 	fmt.Fprintln(e.stderr, "mounted at", dir)
-	if err := fsys.Recover(ctx); err != nil {
-		fmt.Fprintln(e.stderr, "recover:", err)
+	if err := d.Run(ctx); err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
 	}
-	y := &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate}
-	interval, settle := time.Minute, 2*time.Second
-	if e.instant {
-		interval, settle = 50*time.Millisecond, 10*time.Millisecond
-	}
-	for {
-		// changes made here go up first (a cloud change to the same file is then caught as a conflict)
-		qs, qerr := runner.Run(ctx)
-		if qerr != nil && !graph.IsOffline(qerr) && ctx.Err() == nil {
-			fmt.Fprintln(e.stderr, "queue:", qerr)
-		}
-		if qs.Uploaded+qs.Created+qs.Moved+qs.Deleted+qs.Conflicts+qs.Failed > 0 {
-			b, _ := json.Marshal(qs)
-			fmt.Fprintln(e.stderr, "sent", string(b))
-		}
-		var d struct {
-			Quota struct{ Total, Used int64 } `json:"quota"`
-		}
-		if err := c.GetJSON(ctx, "/me/drive", &d); err == nil {
-			quota.Store(&[2]int64{d.Quota.Total, d.Quota.Used})
-		}
-		if freed, err := cache.GC(ctx, cfgLimit, cfgKeep, nil); err != nil {
-			fmt.Fprintln(e.stderr, "cache:", err)
-		} else if freed > 0 {
-			fmt.Fprintf(e.stderr, "cache: freed %d bytes\n", freed)
-		}
-		stats, err := y.Sync(ctx)
-		switch {
-		case ctx.Err() != nil:
-			return 0
-		case errors.Is(err, auth.ErrNeedLogin):
-			fmt.Fprintln(e.stderr, "sign-in needed: sell-onedrive login")
-		case graph.IsOffline(err):
-			fmt.Fprintln(e.stderr, "offline")
-		case err != nil:
-			fmt.Fprintln(e.stderr, "sync:", err)
-		case stats.Added+stats.Updated+stats.Deleted+stats.Kept > 0:
-			b, _ := json.Marshal(stats)
-			fmt.Fprintln(e.stderr, "synced", string(b))
-		}
-		select {
-		case <-ctx.Done():
-			return 0
-		case <-time.After(interval):
-		case <-wake: // a change here: let it settle (an editor saves in several steps), then send it
-			select {
-			case <-ctx.Done():
-				return 0
-			case <-time.After(settle):
-			}
-		}
-	}
+	return 0
 }
 
 func hashFile(path string, e env) int {

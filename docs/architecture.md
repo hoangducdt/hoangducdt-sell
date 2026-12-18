@@ -77,6 +77,7 @@ mindmap
       fusefs/write: ghi ở máy trước rồi xếp hàng upload, mkdir, move, delete · names: tên OneDrive nhận
       queue: tải lên đơn / phiên 320 KiB, mkdir, move, delete, bản sao xung đột, chặn xoá hàng loạt
       ghim / giải phóng qua xattr user.sell.pinned, state · cache LRU theo cacheLimitGB
+      daemon: vòng chạy, trạng thái · ipc: socket JSON từng dòng, sự kiện tiến độ, CLI ctl
     tài nguyên
       assets – sounds/<bộ>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – PKGBUILD sinh bằng gen-aur
@@ -107,6 +108,7 @@ flowchart TD
     OD -->|"FUSE: inode bền, xattr user.sell.state"| ODM["~/OneDrive: trình quản lý tệp, ứng dụng"]
     OD -->|"tệp thưa theo khối"| ODC["~/.cache/hoangducdt/onedrive/"]
     ODM -->|"ghi ở máy trước, xếp hàng"| OD
+    OD -->|"ipc: onedrive.sock, trạng thái + sự kiện"| S
     OD -->|"queue: PUT, phiên tải lên, PATCH, DELETE; kiểm cTag trước khi ghi"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: client ID"] --> OD
     GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
