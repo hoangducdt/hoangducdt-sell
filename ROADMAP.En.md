@@ -35,7 +35,6 @@
 ## 4. Features
 
 - [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
-- [ ] `6.157.6` `MEDIUM` Account: password, name, login shell, auto login → `docs/6.157-settings-gaps.En.md`
 - [ ] `6.157.7` `MEDIUM` Laptop: lid-close action → `docs/6.157-settings-gaps.En.md`
 - [ ] `6.157.8` `LOW` Data drives mounted automatically at boot → `docs/6.157-settings-gaps.En.md`
 - [ ] `6.157.9` `LOW` Printers in Settings → `docs/6.157-settings-gaps.En.md`

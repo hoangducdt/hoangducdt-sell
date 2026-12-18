@@ -35,7 +35,6 @@
 ## 4. 功能
 
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
-- [ ] `6.157.6` `MEDIUM` 账户：密码、名称、登录 shell、自动登录 → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.157.7` `MEDIUM` 笔记本：合盖操作 → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.157.8` `LOW` 启动时自动挂载的数据盘 → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.157.9` `LOW` 设置中的打印机 → `docs/6.157-settings-gaps.Zh.md`

@@ -45,4 +45,12 @@
     <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/hoangducdt/firewall</annotate>
   </action>
+  <action id="org.hoangducdt.sell.autologin">
+    <description>Log in automatically</description>
+    <description xml:lang="vi">Tự đăng nhập</description>
+    <message>Authentication is required to change the automatic login</message>
+    <message xml:lang="vi">Cần xác thực để đổi tự đăng nhập</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/hoangducdt/autologin</annotate>
+  </action>
 </policyconfig>
