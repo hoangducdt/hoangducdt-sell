@@ -157,9 +157,12 @@ EOF2
 niri validate -c "$D/niri.kdl" >/dev/null 2>&1 || { niri validate -c "$D/niri.kdl"; exit 1; }
 # the nested D-Bus and what it starts (portals…) get the private runtime dir: the document portal
 # mounted over the real session's and made it fail (audit 4 R3#L3); niri reaches the real
-# compositor by the absolute path of its socket
+# compositor by the absolute path of its socket. The private config/state/cache go to the bus too:
+# dconf-service it activates writes gsettings under its own XDG_CONFIG_HOME — the real ~/.config/dconf
+# before (a nested shell's icon / cursor change reached the real desktop, 2026-12-18)
 rc=0
-XDG_RUNTIME_DIR="$R" WAYLAND_DISPLAY="$rt/${WAYLAND_DISPLAY:-wayland-1}" dbus-run-session -- env -u NIRI_SOCKET \
-  XDG_CONFIG_HOME="$D/config" XDG_STATE_HOME="$D/state" XDG_CACHE_HOME="$D/cache" niri -c "$D/niri.kdl" || rc=$?
+XDG_RUNTIME_DIR="$R" WAYLAND_DISPLAY="$rt/${WAYLAND_DISPLAY:-wayland-1}" \
+  XDG_CONFIG_HOME="$D/config" XDG_STATE_HOME="$D/state" XDG_CACHE_HOME="$D/cache" \
+  dbus-run-session -- env -u NIRI_SOCKET niri -c "$D/niri.kdl" || rc=$?
 systemctl --user stop "$UNIT" 2>/dev/null || true   # (what D-Bus started outlives dbus-run-session)
 exit $rc
