@@ -19,6 +19,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/pprof"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -235,6 +236,13 @@ func runSync(ctx context.Context, c *graph.Client, paths config.Paths, e env) in
 
 // runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
 func runMount(ctx context.Context, c *graph.Client, paths config.Paths, dir string, e env) int {
+	if p := e.getenv("SELL_ONEDRIVE_CPUPROFILE"); p != "" { // (measuring: go tool pprof <binary> <file>)
+		if f, err := os.Create(p); err == nil {
+			if pprof.StartCPUProfile(f) == nil {
+				defer func() { pprof.StopCPUProfile(); f.Close() }()
+			}
+		}
+	}
 	st, err := store.Open(filepath.Join(paths.StateDir, "onedrive.db"))
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)

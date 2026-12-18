@@ -136,6 +136,12 @@ func (c *Cache) Path(driveID, id string) string {
 // file) when the content changed in the cloud.
 func (c *Cache) record(ctx context.Context, it *store.Item) (*store.CacheFile, error) {
 	var rec *store.CacheFile
+	if err := c.s.View(ctx, func(tx *store.Tx) (err error) { rec, err = tx.GetCache(it.DriveID, it.ID); return }); err != nil {
+		return nil, err
+	}
+	if rec != nil && rec.CTag == it.CTag && rec.Size == it.Size { // the usual case: no write transaction
+		return rec, nil
+	}
 	err := c.s.Update(ctx, func(tx *store.Tx) error {
 		r, err := tx.GetCache(it.DriveID, it.ID)
 		if err != nil {
@@ -154,10 +160,19 @@ func (c *Cache) record(ctx context.Context, it *store.Item) (*store.CacheFile, e
 	return rec, err
 }
 
+// CachedIn is Cached inside the caller's transaction (one transaction per file-system call).
+func (c *Cache) CachedIn(tx *store.Tx, it *store.Item) (int64, bool, error) {
+	rec, err := tx.GetCache(it.DriveID, it.ID)
+	if err != nil || rec == nil || rec.CTag != it.CTag {
+		return 0, false, err
+	}
+	return min(rec.Count()*c.blockSize, it.Size), rec.Verified, nil
+}
+
 // Cached reports how many bytes of the item are on this machine and whether all of it is, checked.
 func (c *Cache) Cached(ctx context.Context, it *store.Item) (int64, bool, error) {
 	var rec *store.CacheFile
-	err := c.s.Update(ctx, func(tx *store.Tx) (err error) { rec, err = tx.GetCache(it.DriveID, it.ID); return })
+	err := c.s.View(ctx, func(tx *store.Tx) (err error) { rec, err = tx.GetCache(it.DriveID, it.ID); return })
 	if err != nil || rec == nil || rec.CTag != it.CTag {
 		return 0, false, err
 	}

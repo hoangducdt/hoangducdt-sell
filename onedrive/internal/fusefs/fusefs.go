@@ -68,6 +68,9 @@ func Options() *fs.Options {
 type node struct {
 	fs.Inode
 	fsys *FS
+	// where this folder's children are (dirOf), known from the lookup that made the node: a lookup inside
+	// it is then one query. Empty for the root until the first sync.
+	cdrive, cid string
 }
 
 var (
@@ -83,7 +86,7 @@ var (
 )
 
 func (f *FS) view(ctx context.Context, fn func(*store.Tx) error) syscall.Errno {
-	if err := f.S.Update(ctx, fn); err != nil {
+	if err := f.S.View(ctx, fn); err != nil {
 		if errors.Is(err, context.Canceled) {
 			return syscall.EINTR
 		}
@@ -107,7 +110,7 @@ func dirOf(it *store.Item) (string, string) {
 	return it.DriveID, it.ID
 }
 
-func (f *FS) fill(ctx context.Context, it *store.Item, out *fuse.Attr) {
+func (f *FS) fill(it *store.Item, cached int64, out *fuse.Attr) {
 	out.Ino = it.Inode
 	if it.Dir {
 		out.Mode = fuse.S_IFDIR | 0o755
@@ -116,11 +119,7 @@ func (f *FS) fill(ctx context.Context, it *store.Item, out *fuse.Attr) {
 		out.Mode = fuse.S_IFREG | 0o644
 		out.Nlink = 1
 		out.Size = uint64(it.Size)
-		if f.C != nil { // blocks: what is on this machine (du shows local use)
-			if n, _, err := f.C.Cached(ctx, it); err == nil {
-				out.Blocks = uint64((n + 511) / 512)
-			}
-		}
+		out.Blocks = uint64((cached + 511) / 512) // what is on this machine: du shows local use
 	}
 	if !it.MTime.IsZero() {
 		out.SetTimes(nil, &it.MTime, &it.MTime)
@@ -129,30 +128,59 @@ func (f *FS) fill(ctx context.Context, it *store.Item, out *fuse.Attr) {
 	out.Blksize = 1 << 16
 }
 
-func (n *node) child(ctx context.Context, it *store.Item, out *fuse.EntryOut) *fs.Inode {
-	n.fsys.fill(ctx, it, &out.Attr)
+// cachedIn is how much of a file is here, read in the caller's transaction.
+func (f *FS) cachedIn(tx *store.Tx, it *store.Item) int64 {
+	if f.C == nil || it.Dir {
+		return 0
+	}
+	n, _, err := f.C.CachedIn(tx, it)
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
+func (n *node) child(ctx context.Context, it *store.Item, cached int64, out *fuse.EntryOut) *fs.Inode {
+	n.fsys.fill(it, cached, &out.Attr)
 	mode := uint32(fuse.S_IFREG)
 	if it.Dir {
 		mode = fuse.S_IFDIR
 	}
-	ch := n.NewInode(ctx, &node{fsys: n.fsys}, fs.StableAttr{Mode: mode, Ino: it.Inode})
+	cd, cid := dirOf(it)
+	ch := n.NewInode(ctx, &node{fsys: n.fsys, cdrive: cd, cid: cid}, fs.StableAttr{Mode: mode, Ino: it.Inode})
 	n.fsys.mu.Lock()
 	n.fsys.nodes[it.Inode] = ch
 	n.fsys.mu.Unlock()
 	return ch
 }
 
-// Lookup finds a child by name.
+// dir returns where the node's children are: remembered, or (the root before its first lookup) read.
+func (n *node) dir(tx *store.Tx) (string, string, error) {
+	if n.cid != "" {
+		return n.cdrive, n.cid, nil
+	}
+	d, err := tx.ByInode(n.StableAttr().Ino)
+	if err != nil || d == nil {
+		return "", "", err
+	}
+	cd, cid := dirOf(d)
+	return cd, cid, nil
+}
+
+// Lookup finds a child by name: one read transaction, one indexed query (+ its cache record).
 func (n *node) Lookup(ctx context.Context, name string, out *fuse.EntryOut) (*fs.Inode, syscall.Errno) {
 	var it *store.Item
+	var cached int64
 	errno := n.fsys.view(ctx, func(tx *store.Tx) error {
-		dir, err := tx.ByInode(n.StableAttr().Ino)
-		if err != nil || dir == nil {
+		d, id, err := n.dir(tx)
+		if err != nil || id == "" {
 			return err
 		}
-		d, id := dirOf(dir)
-		it, err = tx.Child(d, id, name)
-		return err
+		if it, err = tx.Child(d, id, name); err != nil || it == nil {
+			return err
+		}
+		cached = n.fsys.cachedIn(tx, it)
+		return nil
 	})
 	if errno != 0 {
 		return nil, errno
@@ -160,18 +188,17 @@ func (n *node) Lookup(ctx context.Context, name string, out *fuse.EntryOut) (*fs
 	if it == nil {
 		return nil, syscall.ENOENT
 	}
-	return n.child(ctx, it, out), 0
+	return n.child(ctx, it, cached, out), 0
 }
 
 // Readdir lists a folder.
 func (n *node) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
 	var kids []*store.Item
 	errno := n.fsys.view(ctx, func(tx *store.Tx) error {
-		dir, err := tx.ByInode(n.StableAttr().Ino)
-		if err != nil || dir == nil {
+		d, id, err := n.dir(tx)
+		if err != nil || id == "" {
 			return err
 		}
-		d, id := dirOf(dir)
 		kids, err = tx.Children(d, id)
 		return err
 	})
@@ -189,9 +216,16 @@ func (n *node) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
 	return fs.NewListDirStream(ents), 0
 }
 
-// Getattr reads the attributes from the store.
+// Getattr reads the attributes from the store (one read transaction).
 func (n *node) Getattr(ctx context.Context, _ fs.FileHandle, out *fuse.AttrOut) syscall.Errno {
-	it, errno := n.item(ctx)
+	var it *store.Item
+	var cached int64
+	errno := n.fsys.view(ctx, func(tx *store.Tx) (err error) {
+		if it, err = tx.ByInode(n.StableAttr().Ino); err == nil && it != nil {
+			cached = n.fsys.cachedIn(tx, it)
+		}
+		return err
+	})
 	if errno != 0 {
 		return errno
 	}
@@ -203,7 +237,7 @@ func (n *node) Getattr(ctx context.Context, _ fs.FileHandle, out *fuse.AttrOut) 
 		}
 		return syscall.ENOENT
 	}
-	n.fsys.fill(ctx, it, &out.Attr)
+	n.fsys.fill(it, cached, &out.Attr)
 	return 0
 }
 
@@ -365,7 +399,7 @@ func (f *FS) Invalidate(changes []delta.Change) {
 		name string
 	}
 	var entries []entry
-	_ = f.S.Update(context.Background(), func(tx *store.Tx) error {
+	_ = f.S.View(context.Background(), func(tx *store.Tx) error {
 		for _, c := range changes {
 			if c.OldName != "" {
 				if d, err := f.dirIno(tx, c.OldParentDrive, c.OldParentID); err == nil && d != 0 {

@@ -17,6 +17,15 @@ CREATE TABLE cache_files (
 );
 `
 
+// schemaV3: a lookup by name used the (parent) index and then walked every child of the folder — 3.8 ms in a
+// folder of 50 000 files, a listing O(n²); the name joins the index (it also orders Children). The link of
+// a shared folder is found by its target without a full scan.
+const schemaV3 = `
+DROP INDEX IF EXISTS items_parent;
+CREATE INDEX items_parent_name ON items (parent_drive, parent_id, name);
+CREATE INDEX items_remote ON items (remote_drive, remote_id) WHERE remote_id != '';
+`
+
 // CacheFile is the cache record of one file's content.
 type CacheFile struct {
 	DriveID, ID string

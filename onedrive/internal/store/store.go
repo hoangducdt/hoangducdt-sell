@@ -67,11 +67,12 @@ type Transfer struct {
 	Created         time.Time
 }
 
-// Store is the database.
-type Store struct{ db *sql.DB }
+// Store is the database: one connection for writes (they queue in Go, not in SQLite's busy loop) and a
+// pool of read-only ones (WAL: readers never wait for the writer nor for each other).
+type Store struct{ db, ro *sql.DB }
 
 // migrations[i] takes the database from version i to i+1; schemaVersion = len(migrations).
-var migrations = []string{schemaV1, schemaV2}
+var migrations = []string{schemaV1, schemaV2, schemaV3}
 
 var schemaVersion = len(migrations)
 
@@ -126,16 +127,30 @@ func Open(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	db.SetMaxOpenConns(1)
 	s := &Store{db: db}
 	if err := s.migrate(); err != nil {
 		db.Close()
 		return nil, err
 	}
+	ro, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(10000)&_pragma=query_only(1)&_pragma=cache_size(-16000)")
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	ro.SetMaxOpenConns(8)
+	ro.SetMaxIdleConns(8)
+	s.ro = ro
 	return s, nil
 }
 
 // Close closes the database.
-func (s *Store) Close() error { return s.db.Close() }
+func (s *Store) Close() error {
+	if s.ro != nil {
+		s.ro.Close()
+	}
+	return s.db.Close()
+}
 
 func (s *Store) migrate() error {
 	var v int
@@ -176,6 +191,16 @@ func (s *Store) Update(ctx context.Context, fn func(*Tx) error) error {
 		return err
 	}
 	return t.Commit()
+}
+
+// View runs fn in a read-only transaction (a consistent snapshot; writing in it fails).
+func (s *Store) View(ctx context.Context, fn func(*Tx) error) error {
+	t, err := s.ro.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return err
+	}
+	defer t.Rollback()
+	return fn(&Tx{tx: t, ctx: ctx})
 }
 
 const itemCols = `drive_id, id, parent_drive, parent_id, name, dir, size, etag, ctag, qxh, mtime,

@@ -316,16 +316,8 @@ func contentChanged(cur, next *store.Item) bool {
 }
 
 func (y *Syncer) linkPinned(tx *store.Tx, sc *store.Scope) (bool, error) {
-	links, err := tx.InScope(MeScope)
-	if err != nil {
-		return false, err
-	}
-	for _, l := range links {
-		if l.RemoteID == sc.ItemID && l.RemoteDrive == sc.DriveID {
-			return l.Pinned, nil
-		}
-	}
-	return false, nil
+	l, err := tx.Link(sc.DriveID, sc.ItemID)
+	return l != nil && l.Pinned, err
 }
 
 // remove deletes an item that is gone from the cloud, with everything under it (Personal reports a deleted
