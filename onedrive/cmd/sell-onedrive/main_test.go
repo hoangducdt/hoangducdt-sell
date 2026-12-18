@@ -3,10 +3,13 @@ package main
 import (
 	"bytes"
 	"context"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"sell-onedrive/internal/graphtest"
 	"sell-onedrive/internal/quickxor"
@@ -113,5 +116,71 @@ func TestQuickxorAndUsage(t *testing.T) {
 	}
 	if code := h.run("--help"); code != 0 {
 		t.Fatal("help")
+	}
+}
+
+func TestMount(t *testing.T) {
+	if _, err := exec.LookPath("fusermount3"); err != nil {
+		t.Skip("no fusermount3")
+	}
+	if f, err := os.OpenFile("/dev/fuse", os.O_RDWR, 0); err != nil {
+		t.Skip("no /dev/fuse")
+	} else {
+		f.Close()
+	}
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	if code := h.run("login"); code != 0 {
+		t.Fatal("login")
+	}
+	d := h.srv.NewDrive("0A1B2C3D4E5F6071")
+	d.AddFile(d.RootID, "hello.txt", "hi")
+	mnt := t.TempDir()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	var stderr bytes.Buffer
+	go func() {
+		done <- run(ctx, []string{"mount", mnt}, env{
+			getenv: func(k string) string {
+				if k == "HOME" {
+					return h.home
+				}
+				return ""
+			},
+			stdout: io.Discard, stderr: &stderr,
+			authority: h.srv.AuthorityURL(), graphURL: h.srv.GraphURL(), http: h.srv.Client(), instant: true,
+		})
+	}()
+	var got []byte
+	for i := 0; i < 200; i++ {
+		if b, err := os.ReadFile(filepath.Join(mnt, "hello.txt")); err == nil {
+			got = b
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if string(got) != "hi" {
+		cancel()
+		<-done
+		t.Fatalf("read through the mount: %q (%s)", got, stderr.String())
+	}
+	d.AddFile(d.RootID, "later.txt", "x") // appears after a later sync
+	for i := 0; ; i++ {
+		if _, err := os.Stat(filepath.Join(mnt, "later.txt")); err == nil {
+			break
+		}
+		if i > 200 {
+			cancel()
+			<-done
+			t.Fatal("a new cloud file never appeared")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	cancel()
+	if code := <-done; code != 0 {
+		t.Fatalf("mount exited %d: %s", code, stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(mnt, "hello.txt")); err == nil {
+		t.Fatal("still mounted after stop")
 	}
 }

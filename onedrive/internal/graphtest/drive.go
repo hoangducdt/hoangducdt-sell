@@ -1,6 +1,7 @@
 package graphtest
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -308,4 +309,97 @@ func (s *Server) routeDelta(path string) (*Drive, string, bool) {
 		}
 	}
 	return nil, "", false
+}
+
+// find returns the drive and the item with that ID (any case). Called with s.mu held.
+func (s *Server) find(drive, id string) (*Drive, *fakeItem) {
+	for _, d := range s.drives {
+		if drive != "" && !strings.EqualFold(d.ID, drive) && !strings.EqualFold(d.EmitID, drive) {
+			continue
+		}
+		for _, it := range d.items {
+			if strings.EqualFold(it.id, id) {
+				return d, it
+			}
+		}
+	}
+	return nil, nil
+}
+
+// routeContent serves GET /v1.0/drives/{d}/items/{id}/content as Graph does: 302 to a pre-authenticated
+// download URL (/download/…), which honours Range (206) unless IgnoreRange is set. Called with s.mu held;
+// returns false when the path is not a content request.
+func (s *Server) routeContent(w http.ResponseWriter, r *http.Request) bool {
+	rest, ok := strings.CutPrefix(r.URL.Path, "/v1.0/drives/")
+	if !ok || !strings.HasSuffix(rest, "/content") {
+		return false
+	}
+	parts := strings.Split(strings.TrimSuffix(rest, "/content"), "/")
+	if len(parts) != 3 || parts[1] != "items" {
+		return false
+	}
+	id, _ := url.PathUnescape(parts[2])
+	d, it := s.find(parts[0], id)
+	if it == nil || it.deleted || it.folder {
+		graphError(w, http.StatusNotFound, "itemNotFound", "no such file")
+		return true
+	}
+	// another host name for the same server, as Graph's download host is not graph.microsoft.com
+	http.Redirect(w, r, strings.Replace(s.URL, "127.0.0.1", "localhost", 1)+"/download/"+url.PathEscape(d.ID)+"/"+url.PathEscape(it.id)+"?v="+strconv.Itoa(it.ctag), http.StatusFound)
+	return true
+}
+
+// serveDownload is the pre-authenticated download. Called with s.mu held; the content is copied first.
+func (s *Server) serveDownload(w http.ResponseWriter, r *http.Request) bool {
+	rest, ok := strings.CutPrefix(r.URL.Path, "/download/")
+	if !ok {
+		return false
+	}
+	drive, id, _ := strings.Cut(rest, "/")
+	_, it := s.find(drive, id)
+	if it == nil || it.deleted {
+		w.WriteHeader(http.StatusNotFound)
+		return true
+	}
+	if r.Header.Get("Authorization") != "" {
+		s.authLeaks++ // the token must not follow the redirect to the download host
+	}
+	content := append([]byte(nil), it.content...)
+	ignore := s.IgnoreRange
+	s.mu.Unlock()
+	defer s.mu.Lock()
+	if ignore {
+		r.Header.Del("Range")
+	}
+	cw := &countWriter{ResponseWriter: w}
+	http.ServeContent(cw, r, "", time.Time{}, bytes.NewReader(content))
+	s.mu.Lock()
+	s.served += cw.n
+	s.mu.Unlock()
+	return true
+}
+
+type countWriter struct {
+	http.ResponseWriter
+	n int64
+}
+
+func (c *countWriter) Write(p []byte) (int, error) {
+	n, err := c.ResponseWriter.Write(p)
+	c.n += int64(n)
+	return n, err
+}
+
+// Served is how many content bytes the download URLs have sent.
+func (s *Server) Served() int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.served
+}
+
+// AuthLeaks counts download requests that carried an Authorization header.
+func (s *Server) AuthLeaks() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.authLeaks
 }

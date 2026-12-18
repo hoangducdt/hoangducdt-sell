@@ -4,6 +4,7 @@
 //	sell-onedrive login      sign in with a device code (prints the code and the page to open)
 //	sell-onedrive status     account, drive type and quota, or "need-login" / "offline" (JSON)
 //	sell-onedrive sync       bring the local database up to date with the cloud (/delta; reads only)
+//	sell-onedrive mount DIR  show the drive at DIR (read-only for now), syncing every minute, until stopped
 //	sell-onedrive logout     forget the login
 //	sell-onedrive quickxor F print the QuickXorHash of file F (as OneDrive reports it)
 package main
@@ -18,18 +19,23 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sync/atomic"
 	"syscall"
 	"time"
 
+	"github.com/hanwen/go-fuse/v2/fs"
 	"sell-onedrive/internal/auth"
+
 	"sell-onedrive/internal/config"
+	"sell-onedrive/internal/content"
 	"sell-onedrive/internal/delta"
+	"sell-onedrive/internal/fusefs"
 	"sell-onedrive/internal/graph"
 	"sell-onedrive/internal/quickxor"
 	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive login | status | sync | logout | quickxor FILE
+const usage = `usage: sell-onedrive login | status | sync | mount DIR | logout | quickxor FILE
 config: ~/.config/hoangducdt/onedrive.json {"clientId": "<Application (client) ID>", "http11": false, "ipv4Only": false}
 `
 
@@ -63,6 +69,11 @@ func run(ctx context.Context, args []string, e env) int {
 		}
 		return hashFile(args[1], e)
 	case "login", "status", "sync", "logout":
+	case "mount":
+		if len(args) != 2 {
+			fmt.Fprint(e.stderr, usage)
+			return 2
+		}
 	case "-h", "--help", "help":
 		fmt.Fprint(e.stdout, usage)
 		return 0
@@ -131,6 +142,9 @@ func run(ctx context.Context, args []string, e env) int {
 	c := graph.New(graph.Options{BaseURL: e.graphURL, Token: src, HTTPClient: hc, NetRetries: netRetries})
 	if args[0] == "sync" {
 		return runSync(ctx, c, paths, e)
+	}
+	if args[0] == "mount" {
+		return runMount(ctx, c, paths, args[1], e)
 	}
 	var d struct {
 		ID        string `json:"id"`
@@ -217,6 +231,68 @@ func runSync(ctx context.Context, c *graph.Client, paths config.Paths, e env) in
 	out["files"], out["folders"], out["bytes"], out["scopes"] = files, folders, bytes, scopes
 	printJSON(e.stdout, out)
 	return 0
+}
+
+// runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
+func runMount(ctx context.Context, c *graph.Client, paths config.Paths, dir string, e env) int {
+	st, err := store.Open(filepath.Join(paths.StateDir, "onedrive.db"))
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	defer st.Close()
+	cache, err := content.New(paths.CacheDir, st, c, content.Options{})
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	defer cache.Close()
+	var quota atomic.Pointer[[2]int64]
+	fsys := &fusefs.FS{S: st, C: cache, Quota: func() (int64, int64) {
+		if q := quota.Load(); q != nil {
+			return q[0], q[1]
+		}
+		return 0, 0
+	}}
+	server, err := fs.Mount(dir, fsys.Root(), fusefs.Options())
+	if err != nil {
+		fmt.Fprintln(e.stderr, "mount:", err)
+		return 1
+	}
+	defer server.Unmount()
+	fmt.Fprintln(e.stderr, "mounted at", dir)
+	y := &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate}
+	interval := time.Minute
+	if e.instant {
+		interval = 50 * time.Millisecond
+	}
+	for {
+		var d struct {
+			Quota struct{ Total, Used int64 } `json:"quota"`
+		}
+		if err := c.GetJSON(ctx, "/me/drive", &d); err == nil {
+			quota.Store(&[2]int64{d.Quota.Total, d.Quota.Used})
+		}
+		stats, err := y.Sync(ctx)
+		switch {
+		case ctx.Err() != nil:
+			return 0
+		case errors.Is(err, auth.ErrNeedLogin):
+			fmt.Fprintln(e.stderr, "sign-in needed: sell-onedrive login")
+		case graph.IsOffline(err):
+			fmt.Fprintln(e.stderr, "offline")
+		case err != nil:
+			fmt.Fprintln(e.stderr, "sync:", err)
+		case stats.Added+stats.Updated+stats.Deleted+stats.Kept > 0:
+			b, _ := json.Marshal(stats)
+			fmt.Fprintln(e.stderr, "synced", string(b))
+		}
+		select {
+		case <-ctx.Done():
+			return 0
+		case <-time.After(interval):
+		}
+	}
 }
 
 func hashFile(path string, e env) int {

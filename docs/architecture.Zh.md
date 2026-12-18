@@ -73,6 +73,7 @@ mindmap
     onedrive/
       OneDrive Go 守护进程 – cmd/sell-onedrive · graph: HTTP 重试、429 · auth: device code、token 0600 · quickxor · graphtest: 用于测试的模拟 Graph 服务器和模拟网盘
       store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改
+      content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
     资源
       assets – sounds/<套>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – 由 gen-aur 生成的 PKGBUILD
@@ -99,6 +100,9 @@ flowchart TD
     OD["onedrive/ sell-onedrive: Go 守护进程"] -->|"graph: Retry-After, 并发限制 · auth: device code, refresh"| MS["Microsoft Graph + consumers 登录"]
     OD -->|"token 0600 · onedrive.db: 条目、deltaLink、传输队列"| ODS["~/.local/state/hoangducdt/onedrive/"]
     MS -->|"分页 /delta: me + 共享文件夹"| OD
+    MS -->|"/content Range: 仅读取所需的块"| OD
+    OD -->|"FUSE: 持久 inode、xattr user.sell.state"| ODM["~/OneDrive: 文件管理器、应用"]
+    OD -->|"按块存储的稀疏文件"| ODC["~/.cache/hoangducdt/onedrive/"]
     CFG2["~/.config/hoangducdt/onedrive.json: client ID"] --> OD
     GAME["Vulkan / Proton 游戏 + native/fps-layer（SELL_FPS=1）"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S
     U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]

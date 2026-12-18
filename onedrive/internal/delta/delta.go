@@ -32,10 +32,25 @@ type Stats struct {
 	Resyncs                        int // 410 Gone answered, enumerated again
 }
 
+// Change is one item the sync changed, for the file system to drop what the kernel cached about it.
+type Change struct {
+	Ino                   uint64
+	OldParentDrive        string // where it was ("" when it is new)
+	OldParentID, OldName  string
+	ParentDrive, ParentID string // where it is now ("" when it is gone)
+	Name                  string
+	Content               bool // its content changed
+}
+
 // Syncer runs delta syncs. Not for concurrent use: one daemon, one Syncer.
 type Syncer struct {
 	G *graph.Client
 	S *store.Store
+	// OnCommit, if set, gets the changes of each page after its transaction committed (never inside it:
+	// telling the kernel can make it call back into the file system, which reads the store).
+	OnCommit func([]Change)
+
+	pending []Change
 }
 
 // maxResyncs: 410 again and again in one Sync means something else is wrong.
@@ -120,6 +135,7 @@ func (y *Syncer) syncScope(ctx context.Context, key string, st *Stats) error {
 			return err
 		}
 		st.Pages++
+		y.pending = y.pending[:0]
 		err = y.S.Update(ctx, func(tx *store.Tx) error {
 			cur, err := tx.GetScope(key) // (the "me" root may have filled DriveID earlier in this run)
 			if err != nil || cur == nil {
@@ -146,6 +162,9 @@ func (y *Syncer) syncScope(ctx context.Context, key string, st *Stats) error {
 		})
 		if err != nil {
 			return err
+		}
+		if y.OnCommit != nil && len(y.pending) > 0 {
+			y.OnCommit(append([]Change(nil), y.pending...))
 		}
 		if page.NextLink == "" {
 			return nil
@@ -246,7 +265,11 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, di *graph.DriveItem, st *S
 			}
 		}
 		st.Added++
-		return tx.Put(it)
+		if err := tx.Put(it); err != nil {
+			return err
+		}
+		y.pending = append(y.pending, Change{Ino: it.Inode, ParentDrive: it.ParentDrive, ParentID: it.ParentID, Name: it.Name})
+		return nil
 	}
 
 	if it.Inode == 0 {
@@ -273,7 +296,12 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, di *graph.DriveItem, st *S
 	default:
 		st.Updated++
 	}
-	return tx.Put(it)
+	if err := tx.Put(it); err != nil {
+		return err
+	}
+	y.pending = append(y.pending, Change{Ino: it.Inode, OldParentDrive: cur.ParentDrive, OldParentID: cur.ParentID, OldName: cur.Name,
+		ParentDrive: it.ParentDrive, ParentID: it.ParentID, Name: it.Name, Content: changed && !it.Conflict})
+	return nil
 }
 
 // contentChanged compares content tags (cTag does not change on rename / move), then hashes.
@@ -342,6 +370,7 @@ func (y *Syncer) remove(tx *store.Tx, drive, id string, st *Stats) (bool, error)
 		return true, tx.Put(cur)
 	}
 	st.Deleted++
+	y.pending = append(y.pending, Change{Ino: cur.Inode, OldParentDrive: cur.ParentDrive, OldParentID: cur.ParentID, OldName: cur.Name, Content: true})
 	return false, tx.Delete(drive, id)
 }
 

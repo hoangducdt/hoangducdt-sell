@@ -54,6 +54,11 @@ type Server struct {
 	polls       int
 	drives      map[string]*Drive
 	me          *Drive
+	served      int64
+	authLeaks   int
+
+	// IgnoreRange: download URLs answer 200 with the whole file even when asked for a range.
+	IgnoreRange bool
 }
 
 // New starts a fake server; it is closed when the test ends (t.Cleanup).
@@ -202,6 +207,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(s.DriveJSON))
 	default:
 		s.mu.Lock()
+		if r.Method == http.MethodGet && (s.routeContent(w, r) || s.serveDownload(w, r)) {
+			s.mu.Unlock()
+			return
+		}
 		if d, top, ok := s.routeDelta(r.URL.Path); ok && r.Method == http.MethodGet {
 			d.serveDelta(w, r, top) // (delta does not check the bearer token: the auth tests cover that)
 			s.mu.Unlock()

@@ -92,6 +92,12 @@ func SharedDeltaURL(driveID, itemID string) string {
 	return "/drives/" + url.PathEscape(driveID) + "/items/" + url.PathEscape(itemID) + "/delta"
 }
 
+// ContentURL is a file's content; Graph answers 302 to a pre-authenticated download URL on another host
+// (http.Client follows it without the Authorization header), which honours Range.
+func ContentURL(driveID, itemID string) string {
+	return "/drives/" + url.PathEscape(driveID) + "/items/" + url.PathEscape(itemID) + "/content"
+}
+
 // Delta fetches one page of a delta enumeration (a start URL, a nextLink or a deltaLink). The Prefer header
 // makes Personal accounts report folders shared with the user ("Add to my OneDrive") as remoteItem entries.
 // A 410 comes back as an *APIError with Status 410: the caller enumerates again from the start.

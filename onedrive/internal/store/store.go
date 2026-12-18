@@ -71,7 +71,7 @@ type Transfer struct {
 type Store struct{ db *sql.DB }
 
 // migrations[i] takes the database from version i to i+1; schemaVersion = len(migrations).
-var migrations = []string{schemaV1}
+var migrations = []string{schemaV1, schemaV2}
 
 var schemaVersion = len(migrations)
 
@@ -235,6 +235,24 @@ func (t *Tx) ByInode(ino uint64) (*Item, error) {
 // Children lists the items directly under a folder.
 func (t *Tx) Children(driveID, id string) ([]*Item, error) {
 	return t.items("WHERE parent_drive = ? AND parent_id = ? ORDER BY name", driveID, id)
+}
+
+// Child returns the item named name directly under a folder, or nil.
+func (t *Tx) Child(driveID, id, name string) (*Item, error) {
+	it, err := scanItem(t.tx.QueryRowContext(t.ctx, "SELECT "+itemCols+" FROM items WHERE parent_drive = ? AND parent_id = ? AND name = ?", driveID, id, name))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return it, err
+}
+
+// Link returns the item in the user's drive that shows a shared folder, or nil.
+func (t *Tx) Link(remoteDrive, remoteID string) (*Item, error) {
+	it, err := scanItem(t.tx.QueryRowContext(t.ctx, "SELECT "+itemCols+" FROM items WHERE remote_drive = ? AND remote_id = ? LIMIT 1", remoteDrive, remoteID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return it, err
 }
 
 // NotSeen lists the items of a scope not seen since generation gen began.

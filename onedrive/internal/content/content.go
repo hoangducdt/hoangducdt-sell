@@ -1,0 +1,419 @@
+// Package content keeps file contents on this machine as sparse cache files, one per item, filled block by
+// block as they are read: a read downloads only the missing blocks it needs (one Range request per run of
+// missing blocks) plus a few ahead in the background, never the whole file because a file manager looked at
+// it. Which blocks are present is in the store (cache_files), written only after the data is synced to disk;
+// once every block is there the file's QuickXorHash is checked once (docs/6.159.1-onedrive-design.md,
+// decision 3; trap 4). Reads of blocks already here never wait for a download of other blocks.
+package content
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"sell-onedrive/internal/graph"
+	"sell-onedrive/internal/quickxor"
+	"sell-onedrive/internal/store"
+)
+
+var (
+	// ErrOffline: the data is not on this machine and the network is down.
+	ErrOffline = errors.New("content: not on this machine and offline")
+	// ErrCorrupt: the downloaded content does not match the file's hash (the cache was dropped).
+	ErrCorrupt = errors.New("content: downloaded data does not match the file's hash")
+)
+
+// DefaultBlockSize is the unit of caching and downloading.
+const DefaultBlockSize = 1 << 20
+
+// Cache serves file contents from the cache directory, downloading what is missing.
+type Cache struct {
+	dir       string
+	s         *store.Store
+	g         *graph.Client
+	blockSize int64
+	readAhead int64
+
+	base    context.Context // downloads run on it, not on a reader's context
+	cancel  context.CancelFunc
+	bgMu    sync.Mutex
+	bgDone  *sync.Cond // signalled when running drops to 0
+	running int        // background goroutines (a counter, not a WaitGroup: Wait may run beside spawn)
+	closed  bool
+
+	mu       sync.Mutex
+	inflight map[blockKey]*call
+}
+
+type blockKey struct {
+	drive, id string
+	block     int64
+}
+
+type call struct {
+	done chan struct{}
+	err  error
+}
+
+// Options tunes a Cache. Zero values take the defaults in brackets.
+type Options struct {
+	BlockSize int64 // [DefaultBlockSize]
+	ReadAhead int64 // blocks fetched in the background after a read [4]; negative: none
+}
+
+// New returns a cache in dir (created 0700).
+func New(dir string, s *store.Store, g *graph.Client, o Options) (*Cache, error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	if o.BlockSize <= 0 {
+		o.BlockSize = DefaultBlockSize
+	}
+	if o.ReadAhead == 0 {
+		o.ReadAhead = 4
+	} else if o.ReadAhead < 0 {
+		o.ReadAhead = 0
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	c := &Cache{dir: dir, s: s, g: g, blockSize: o.BlockSize, readAhead: o.ReadAhead, base: ctx, cancel: cancel,
+		inflight: map[blockKey]*call{}}
+	c.bgDone = sync.NewCond(&c.bgMu)
+	return c, nil
+}
+
+// Close stops background work (downloads, read-ahead, checks) and waits for it; reads after it fail.
+func (c *Cache) Close() {
+	c.bgMu.Lock()
+	c.closed = true
+	c.bgMu.Unlock()
+	c.cancel()
+	c.Wait()
+}
+
+// spawn runs f in the background unless the cache is closed (then it reports false).
+func (c *Cache) spawn(f func()) bool {
+	c.bgMu.Lock()
+	defer c.bgMu.Unlock()
+	if c.closed {
+		return false
+	}
+	c.running++
+	go func() {
+		defer func() {
+			c.bgMu.Lock()
+			if c.running--; c.running == 0 {
+				c.bgDone.Broadcast()
+			}
+			c.bgMu.Unlock()
+		}()
+		f()
+	}()
+	return true
+}
+
+// Wait waits until no background work runs (tests; Close).
+func (c *Cache) Wait() {
+	c.bgMu.Lock()
+	for c.running > 0 {
+		c.bgDone.Wait()
+	}
+	c.bgMu.Unlock()
+}
+
+// Path is where an item's content is cached.
+func (c *Cache) Path(driveID, id string) string {
+	return filepath.Join(c.dir, url.PathEscape(driveID), url.PathEscape(id))
+}
+
+// record returns the cache record for the item's current content, starting a new one (and dropping the old
+// file) when the content changed in the cloud.
+func (c *Cache) record(ctx context.Context, it *store.Item) (*store.CacheFile, error) {
+	var rec *store.CacheFile
+	err := c.s.Update(ctx, func(tx *store.Tx) error {
+		r, err := tx.GetCache(it.DriveID, it.ID)
+		if err != nil {
+			return err
+		}
+		if r != nil && r.CTag == it.CTag && r.Size == it.Size {
+			rec = r
+			return nil
+		}
+		if err := os.Remove(c.Path(it.DriveID, it.ID)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		rec = &store.CacheFile{DriveID: it.DriveID, ID: it.ID, CTag: it.CTag, Size: it.Size}
+		return tx.PutCache(rec)
+	})
+	return rec, err
+}
+
+// Cached reports how many bytes of the item are on this machine and whether all of it is, checked.
+func (c *Cache) Cached(ctx context.Context, it *store.Item) (int64, bool, error) {
+	var rec *store.CacheFile
+	err := c.s.Update(ctx, func(tx *store.Tx) (err error) { rec, err = tx.GetCache(it.DriveID, it.ID); return })
+	if err != nil || rec == nil || rec.CTag != it.CTag {
+		return 0, false, err
+	}
+	return min(rec.Count()*c.blockSize, it.Size), rec.Verified, nil
+}
+
+func (c *Cache) blocks(size int64) int64 { return (size + c.blockSize - 1) / c.blockSize }
+
+// ReadAt reads from the item's content at off, downloading the blocks it needs. It returns io.EOF only at
+// or past the end of the file.
+func (c *Cache) ReadAt(ctx context.Context, it *store.Item, p []byte, off int64) (int, error) {
+	if off >= it.Size || len(p) == 0 {
+		return 0, io.EOF
+	}
+	end := min(off+int64(len(p)), it.Size)
+	first, last := off/c.blockSize, (end-1)/c.blockSize
+	if err := c.ensure(ctx, it, first, last); err != nil {
+		return 0, err
+	}
+	if c.readAhead > 0 && last+1 < c.blocks(it.Size) {
+		from, to := last+1, min(last+c.readAhead, c.blocks(it.Size)-1)
+		item := *it
+		c.spawn(func() { _ = c.ensure(c.base, &item, from, to) })
+	}
+	f, err := os.Open(c.Path(it.DriveID, it.ID))
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+	n, err := f.ReadAt(p[:end-off], off)
+	if errors.Is(err, io.EOF) && int64(n) == end-off {
+		err = nil
+	}
+	return n, err
+}
+
+// ensure makes blocks first..last present: runs of missing blocks nobody is fetching are downloaded here,
+// blocks another reader is fetching are waited for.
+func (c *Cache) ensure(ctx context.Context, it *store.Item, first, last int64) error {
+	rec, err := c.record(ctx, it)
+	if err != nil {
+		return err
+	}
+	var mine [][2]int64 // runs this call downloads
+	var waits []*call
+	c.mu.Lock()
+	for b := first; b <= last; b++ {
+		if rec.Has(b) {
+			continue
+		}
+		k := blockKey{it.DriveID, it.ID, b}
+		if cl := c.inflight[k]; cl != nil {
+			waits = append(waits, cl)
+			continue
+		}
+		c.inflight[k] = &call{done: make(chan struct{})}
+		if n := len(mine); n > 0 && mine[n-1][1] == b-1 {
+			mine[n-1][1] = b
+		} else {
+			mine = append(mine, [2]int64{b, b})
+		}
+	}
+	c.mu.Unlock()
+
+	for i, run := range mine {
+		// the download runs on the cache's context: a reader giving up must not fail the others waiting
+		done := make(chan error, 1)
+		item := *it
+		if !c.spawn(func() { done <- c.download(&item, run[0], run[1]) }) {
+			c.finish(it, run[0], run[1], context.Canceled)
+			done <- context.Canceled
+		}
+		var derr error
+		select {
+		case derr = <-done:
+		case <-ctx.Done(): // (the download goes on and releases its blocks when it ends)
+			derr = ctx.Err()
+		}
+		if derr != nil {
+			for _, r := range mine[i+1:] { // claimed, never started: release them
+				c.finish(it, r[0], r[1], derr)
+			}
+			return derr
+		}
+	}
+	for _, cl := range waits {
+		select {
+		case <-cl.done:
+			if cl.err != nil {
+				return cl.err
+			}
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return nil
+}
+
+// finish releases the blocks of a run with the download's result.
+func (c *Cache) finish(it *store.Item, from, to int64, err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for b := from; b <= to; b++ {
+		k := blockKey{it.DriveID, it.ID, b}
+		if cl := c.inflight[k]; cl != nil {
+			cl.err = err
+			close(cl.done)
+			delete(c.inflight, k)
+		}
+	}
+}
+
+// download fetches blocks from..to with one Range request and writes them into the sparse cache file;
+// the blocks are marked present only after the file is synced.
+func (c *Cache) download(it *store.Item, from, to int64) (err error) {
+	defer func() { c.finish(it, from, to, err) }()
+	ctx, cancel := context.WithTimeout(c.base, 30*time.Minute)
+	defer cancel()
+	start, end := from*c.blockSize, min((to+1)*c.blockSize, it.Size) // [start, end)
+	resp, err := c.g.Do(ctx, &graph.Request{
+		URL:    graph.ContentURL(it.DriveID, it.ID),
+		Header: http.Header{"Range": {fmt.Sprintf("bytes=%d-%d", start, end-1)}},
+	})
+	if graph.IsOffline(err) {
+		return fmt.Errorf("%w: %v", ErrOffline, err)
+	}
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	at := start
+	switch resp.StatusCode {
+	case http.StatusPartialContent:
+	case http.StatusOK: // the server ignored the range: the whole file comes, keep all of it
+		at, from, to, end = 0, 0, c.blocks(it.Size)-1, it.Size
+	default:
+		return fmt.Errorf("content: download answered %s", resp.Status)
+	}
+	f, err := os.OpenFile(c.Path(it.DriveID, it.ID), os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			if err = os.MkdirAll(filepath.Dir(c.Path(it.DriveID, it.ID)), 0o700); err == nil {
+				f, err = os.OpenFile(c.Path(it.DriveID, it.ID), os.O_RDWR|os.O_CREATE, 0o600)
+			}
+		}
+		if err != nil {
+			return err
+		}
+	}
+	defer f.Close()
+	n, err := io.Copy(&offsetWriter{f: f, off: at}, io.LimitReader(resp.Body, end-at))
+	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return err
+		}
+		return fmt.Errorf("%w: %v", ErrOffline, err) // the connection broke mid-body
+	}
+	if n != end-at {
+		return fmt.Errorf("content: short download: %d of %d bytes", n, end-at)
+	}
+	if err := f.Sync(); err != nil {
+		return err
+	}
+	complete := false
+	err = c.s.Update(ctx, func(tx *store.Tx) error {
+		rec, err := tx.GetCache(it.DriveID, it.ID)
+		if err != nil || rec == nil || rec.CTag != it.CTag { // the content changed meanwhile: these bytes are void
+			return err
+		}
+		for b := from; b <= to; b++ {
+			rec.Set(b)
+		}
+		complete = rec.Count() >= c.blocks(it.Size) && !rec.Verified
+		return tx.PutCache(rec)
+	})
+	if err == nil && complete {
+		item := *it
+		c.spawn(func() { _ = c.verify(&item) })
+	}
+	return err
+}
+
+type offsetWriter struct {
+	f   *os.File
+	off int64
+}
+
+func (w *offsetWriter) Write(p []byte) (int, error) {
+	n, err := w.f.WriteAt(p, w.off)
+	w.off += int64(n)
+	return n, err
+}
+
+// verify checks a complete cache file against the item's QuickXorHash: a match marks it verified and the
+// item available; a mismatch drops the cache (it will be downloaded again).
+func (c *Cache) verify(it *store.Item) error {
+	ok := true
+	if it.QuickXor != "" {
+		f, err := os.Open(c.Path(it.DriveID, it.ID))
+		if err != nil {
+			return err
+		}
+		h := quickxor.New()
+		_, err = io.Copy(h, io.LimitReader(f, it.Size))
+		f.Close()
+		if err != nil {
+			return err
+		}
+		ok = h.Base64() == it.QuickXor
+	}
+	return c.s.Update(c.base, func(tx *store.Tx) error {
+		rec, err := tx.GetCache(it.DriveID, it.ID)
+		if err != nil || rec == nil || rec.CTag != it.CTag {
+			return err
+		}
+		cur, err := tx.Get(it.DriveID, it.ID)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			if err := os.Remove(c.Path(it.DriveID, it.ID)); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+			return tx.DeleteCache(it.DriveID, it.ID)
+		}
+		rec.Verified = true
+		if err := tx.PutCache(rec); err != nil {
+			return err
+		}
+		if cur != nil && cur.CTag == it.CTag && cur.Content != store.Available {
+			cur.Content = store.Available
+			return tx.Put(cur)
+		}
+		return nil
+	})
+}
+
+// Free drops an item's cached content (a file changed here is never freed).
+func (c *Cache) Free(ctx context.Context, it *store.Item) error {
+	return c.s.Update(ctx, func(tx *store.Tx) error {
+		cur, err := tx.Get(it.DriveID, it.ID)
+		if err != nil {
+			return err
+		}
+		if cur != nil && cur.Dirty {
+			return fmt.Errorf("content: %s has local changes not uploaded yet", cur.Name)
+		}
+		if err := os.Remove(c.Path(it.DriveID, it.ID)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		if cur != nil && cur.Content != store.Online {
+			cur.Content = store.Online
+			if err := tx.Put(cur); err != nil {
+				return err
+			}
+		}
+		return tx.DeleteCache(it.DriveID, it.ID)
+	})
+}

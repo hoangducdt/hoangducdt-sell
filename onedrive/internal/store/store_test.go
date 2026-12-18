@@ -184,3 +184,47 @@ func TestNewerDatabaseRefused(t *testing.T) {
 		t.Fatal("a database from a newer daemon must not be opened (and downgraded)")
 	}
 }
+
+func TestMigratesV1AndCacheRecords(t *testing.T) {
+	s, p := open(t)
+	// back to a version 1 database (as 6.159.3 left it), with an item in it
+	if _, err := s.db.Exec("DROP TABLE cache_files; PRAGMA user_version = 1"); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Update(ctx, func(tx *Tx) error { return tx.Put(&Item{DriveID: "d", ID: "f", Name: "f", Scope: "me", Size: 5 << 20}) })
+	s.Close()
+	s2, err := Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s2.Close()
+	var v int
+	_ = s2.db.QueryRow("PRAGMA user_version").Scan(&v)
+	if v != schemaVersion || v != 2 {
+		t.Fatalf("version %d", v)
+	}
+	_ = s2.Update(ctx, func(tx *Tx) error {
+		if it, _ := tx.Get("d", "f"); it == nil {
+			t.Fatal("migration lost the items")
+		}
+		if c, _ := tx.GetCache("d", "f"); c != nil {
+			t.Fatal("no cache record yet")
+		}
+		c := &CacheFile{DriveID: "d", ID: "f", CTag: "c1", Size: 5 << 20}
+		c.Set(0)
+		c.Set(4)
+		c.Set(4)
+		if err := tx.PutCache(c); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := tx.GetCache("d", "f")
+		if got == nil || !got.Has(0) || got.Has(1) || !got.Has(4) || got.Has(99) || got.Count() != 2 || got.CTag != "c1" {
+			t.Fatalf("%+v", got)
+		}
+		_ = tx.DeleteCache("d", "f")
+		if c, _ := tx.GetCache("d", "f"); c != nil {
+			t.Fatal("not deleted")
+		}
+		return nil
+	})
+}

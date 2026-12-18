@@ -1,0 +1,78 @@
+package store
+
+import (
+	"database/sql"
+	"errors"
+)
+
+// schemaV2: what of each file's content is on this machine (6.159.4.1).
+const schemaV2 = `
+CREATE TABLE cache_files (
+	drive_id TEXT NOT NULL, id TEXT NOT NULL,
+	ctag TEXT NOT NULL,              -- the content version the blocks belong to
+	size INTEGER NOT NULL,
+	blocks BLOB NOT NULL,            -- bitmap: bit i set = block i is in the cache file
+	verified INTEGER NOT NULL DEFAULT 0, -- every block present and the QuickXorHash matched
+	PRIMARY KEY (drive_id, id)
+);
+`
+
+// CacheFile is the cache record of one file's content.
+type CacheFile struct {
+	DriveID, ID string
+	CTag        string
+	Size        int64
+	Blocks      []byte
+	Verified    bool
+}
+
+// Has reports whether block i is cached.
+func (c *CacheFile) Has(i int64) bool {
+	return i >= 0 && i/8 < int64(len(c.Blocks)) && c.Blocks[i/8]&(1<<(i%8)) != 0
+}
+
+// Set marks block i cached.
+func (c *CacheFile) Set(i int64) {
+	for int64(len(c.Blocks)) <= i/8 {
+		c.Blocks = append(c.Blocks, 0)
+	}
+	c.Blocks[i/8] |= 1 << (i % 8)
+}
+
+// Count is the number of cached blocks.
+func (c *CacheFile) Count() int64 {
+	n := int64(0)
+	for _, b := range c.Blocks {
+		for ; b != 0; b &= b - 1 {
+			n++
+		}
+	}
+	return n
+}
+
+// GetCache returns a file's cache record, or nil.
+func (t *Tx) GetCache(driveID, id string) (*CacheFile, error) {
+	c := CacheFile{DriveID: driveID, ID: id}
+	err := t.tx.QueryRowContext(t.ctx, "SELECT ctag, size, blocks, verified FROM cache_files WHERE drive_id = ? AND id = ?", driveID, id).
+		Scan(&c.CTag, &c.Size, &c.Blocks, &c.Verified)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return &c, err
+}
+
+// PutCache saves a cache record.
+func (t *Tx) PutCache(c *CacheFile) error {
+	if c.Blocks == nil {
+		c.Blocks = []byte{}
+	}
+	_, err := t.tx.ExecContext(t.ctx, "INSERT OR REPLACE INTO cache_files (drive_id, id, ctag, size, blocks, verified) VALUES (?,?,?,?,?,?)",
+		c.DriveID, c.ID, c.CTag, c.Size, c.Blocks, c.Verified)
+	return err
+}
+
+// DeleteCache forgets a cache record (the caller removes the file).
+func (t *Tx) DeleteCache(driveID, id string) error {
+	_, err := t.tx.ExecContext(t.ctx, "DELETE FROM cache_files WHERE drive_id = ? AND id = ?", driveID, id)
+	return err
+}
