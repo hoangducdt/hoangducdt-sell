@@ -77,7 +77,7 @@ mindmap
       content: cache theo khối, tải Range, kiểm hash · fusefs: FUSE go-fuse, xattr user.sell.*, lệnh mount
       fusefs/write: ghi ở máy trước rồi xếp hàng upload, mkdir, move, delete · names: tên OneDrive nhận
       queue: tải lên đơn / phiên 320 KiB, mkdir, move, delete, bản sao xung đột, chặn xoá hàng loạt
-      integrations: Nautilus – menu Luôn giữ trên máy / Giải phóng dung lượng, emblem trạng thái
+      integrations: Nautilus – menu Luôn giữ trên máy / Giải phóng dung lượng / Chia sẻ: liên kết chỉ xem hoặc chỉnh sửa / Xem trực tuyến, emblem trạng thái
       ghim / giải phóng qua xattr user.sell.pinned, state · cache LRU theo cacheLimitGB
       daemon: vòng chạy, trạng thái · ipc: socket JSON từng dòng, sự kiện tiến độ, CLI ctl
     tài nguyên
@@ -114,7 +114,7 @@ flowchart TD
     OD -->|"queue: PUT, phiên tải lên, PATCH, DELETE; kiểm cTag trước khi ghi"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: tuỳ chọn"] --> OD
     SVC["systemd người dùng: sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
-    NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"menu + emblem: xattr user.sell.pinned / state"| ODM
+    NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblem: xattr user.sell.state; menu: socket (pin, share, web)"| ODM
     GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: panel nào mở, tab nào"]
     S["services/*.qml singletons"] --> L["lib/*.js: logic thuần, có test"]

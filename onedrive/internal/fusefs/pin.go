@@ -22,6 +22,7 @@ var _ fs.NodeSetxattrer = (*node)(nil)
 // Setxattr pins, unpins or frees the node and everything under it.
 func (n *node) Setxattr(ctx context.Context, attr string, data []byte, _ uint32) syscall.Errno {
 	v := string(data)
+	defer n.fsys.folderCache.Clear() // (folders above and below show it at once, not after folderTTL)
 	switch {
 	case attr == XattrPinned && (v == "1" || v == "0"):
 		return n.fsys.pin(ctx, n.StableAttr().Ino, v == "1")

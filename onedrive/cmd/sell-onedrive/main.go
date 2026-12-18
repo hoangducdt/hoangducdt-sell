@@ -437,6 +437,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	}
 	defer server.Unmount()
 	fmt.Fprintln(e.stderr, "mounted at", dir)
+	_ = sdNotify(e.getenv, "READY=1") // (the user service: started only now — see notify.go)
 	if err := d.Run(ctx); err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1

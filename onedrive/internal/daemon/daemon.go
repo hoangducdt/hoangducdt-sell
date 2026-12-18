@@ -447,6 +447,10 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		n, err := queue.ConfirmDeletes(ctx, d.S)
 		d.Wake()
 		return map[string]any{"confirmed": n}, err
+	case "share", "shareEdit":
+		return d.share(ctx, r.Path, r.Cmd == "shareEdit")
+	case "web":
+		return d.web(ctx, r.Path)
 	case "pin", "unpin", "free":
 		if r.Path == "" || !strings.HasPrefix(filepath.Clean(r.Path)+"/", filepath.Clean(d.Mount)+"/") {
 			return nil, fmt.Errorf("%q is not under %s", r.Path, d.Mount)

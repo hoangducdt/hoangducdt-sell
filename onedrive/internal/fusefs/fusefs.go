@@ -30,7 +30,9 @@ const (
 // FS is the mounted file system.
 type FS struct {
 	S *store.Store
-	C *content.Cache
+
+	folderCache sync.Map // drive\x00id → folderCached
+	C           *content.Cache
 	// Quota, if set, gives total and used bytes for statfs (df).
 	Quota func() (total, used int64)
 	// Changed, if set, is called after a change made here was queued (to wake the uploader).
@@ -301,10 +303,16 @@ func (f *FS) State(ctx context.Context, it *store.Item) string {
 		return "local"
 	case it.Dirty:
 		return "dirty"
-	case it.Dir && it.Pinned:
-		return "pinned"
 	case it.Dir:
-		return "online"
+		d, id := it.DriveID, it.ID
+		if it.RemoteID != "" { // a shared folder's link: what is in the folder it shows
+			d, id = it.RemoteDrive, it.RemoteID
+		}
+		var sum store.FolderSum
+		if f.S != nil {
+			_ = f.S.View(ctx, func(tx *store.Tx) error { var err error; sum, err = tx.FolderState(d, id); return err })
+		}
+		return folderState(it.Pinned, sum)
 	}
 	if f.C != nil {
 		if n, full, err := f.C.Cached(ctx, it); err == nil {
@@ -321,25 +329,72 @@ func (f *FS) State(ctx context.Context, it *store.Item) string {
 	return "online"
 }
 
-func (n *node) xattrs(ctx context.Context) (map[string]string, syscall.Errno) {
+// folderState is a folder's user.sell.state, as OneDrive's own folder emblems: a conflict or a change not
+// uploaded anywhere inside first, then always kept, then all here / something only in the cloud.
+func folderState(pinned bool, s store.FolderSum) string {
+	switch {
+	case s.Conflicts > 0:
+		return "conflict"
+	case s.Changing > 0:
+		return "dirty"
+	case pinned:
+		return "pinned"
+	case s.Files > 0 && s.NotHere == 0:
+		return "available"
+	}
+	return "online"
+}
+
+// xattr is one user.sell.* value; ok false for another name. (Only the one asked: a folder's state adds up
+// all it holds, so asking user.sell.pinned must not pay for it.)
+func (n *node) xattr(ctx context.Context, attr string) (string, bool, syscall.Errno) {
+	if attr != XattrState && attr != XattrPinned {
+		return "", false, 0
+	}
 	it, errno := n.item(ctx)
 	if errno != 0 || it == nil {
-		return nil, errno
+		return "", false, errno
 	}
-	pinned := "0"
-	if it.Pinned {
-		pinned = "1"
+	if attr == XattrPinned {
+		if it.Pinned {
+			return "1", true, 0
+		}
+		return "0", true, 0
 	}
-	return map[string]string{XattrState: n.fsys.State(ctx, it), XattrPinned: pinned}, 0
+	if !it.Dir {
+		return n.fsys.State(ctx, it), true, 0
+	}
+	return n.fsys.folderStateCached(ctx, it), true, 0
 }
+
+// folderStateCached: a folder's state, kept a moment — getxattr asks twice (the size, then the value) and
+// a file manager asks again on every redraw; adding up a big folder is a walk of everything it holds.
+func (f *FS) folderStateCached(ctx context.Context, it *store.Item) string {
+	key := it.DriveID + "\x00" + it.ID
+	now := time.Now()
+	if v, ok := f.folderCache.Load(key); ok {
+		if c := v.(folderCached); now.Sub(c.at) < folderTTL {
+			return c.state
+		}
+	}
+	st := f.State(ctx, it)
+	f.folderCache.Store(key, folderCached{st, now})
+	return st
+}
+
+type folderCached struct {
+	state string
+	at    time.Time
+}
+
+const folderTTL = 2 * time.Second
 
 // Getxattr serves user.sell.*.
 func (n *node) Getxattr(ctx context.Context, attr string, dest []byte) (uint32, syscall.Errno) {
-	m, errno := n.xattrs(ctx)
+	v, ok, errno := n.xattr(ctx, attr)
 	if errno != 0 {
 		return 0, errno
 	}
-	v, ok := m[attr]
 	if !ok {
 		return 0, syscall.ENODATA
 	}

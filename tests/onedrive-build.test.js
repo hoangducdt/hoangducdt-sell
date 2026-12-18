@@ -39,6 +39,8 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     for (const e of ["online", "available", "pinned", "syncing", "conflict"])
         assert.ok(fs.existsSync(h(d, `.local/share/icons/hicolor/scalable/emblems/sell-onedrive-${e}.svg`)), e);
     const unit = fs.readFileSync(h(d, ".config/systemd/user/sell-onedrive.service"), "utf8");
+    // started only once mounted (sd_notify READY): nothing writes into the bare folder underneath
+    assert.match(unit, /^Type=notify$/m);
     // (no folder in the unit: the daemon mounts where Settings says — onedrive.json mountDir)
     assert.match(unit, new RegExp(`ExecStart=${h(d, ".local/bin/sell-onedrive").replace(/[.]/g, "\\.")} mount\n`));
     assert.match(unit, /WantedBy=default\.target/);

@@ -20,14 +20,17 @@ ${code}`;
     return JSON.parse(r.stdout);
 }
 
-test("emblem: conflict / syncing / always kept first; a folder shows only those; files: on this device or in the cloud", { skip: !hasPython }, () => {
+// (a folder too, as OneDrive's own: the daemon gives it what its contents add up to — 6.159.11.1)
+test("emblem: conflict / syncing / always kept first; then on this device or in the cloud — files and folders", { skip: !hasPython }, () => {
     const out = py(`print(json.dumps([m.emblem(s, d) for s, d in [("conflict", False), ("dirty", True), ("local", False), ("pinned", True),
-        ("pinned", False), ("online", True), ("available", False), ("online", False), ("partial", False), ("weird", False)]]))`);
+        ("pinned", False), ("online", True), ("available", False), ("online", False), ("partial", False), ("weird", False),
+        ("available", True), ("conflict", True)]]))`);
     assert.deepEqual(out, ["sell-onedrive-conflict", "sell-onedrive-syncing", "sell-onedrive-syncing", "sell-onedrive-pinned",
-        "sell-onedrive-pinned", "", "sell-onedrive-available", "sell-onedrive-online", "sell-onedrive-online", ""]);
+        "sell-onedrive-pinned", "sell-onedrive-online", "sell-onedrive-available", "sell-onedrive-online", "sell-onedrive-online", "",
+        "sell-onedrive-available", "sell-onedrive-conflict"]);
 });
 
-test("menu: pin unless all are kept (then unpin); free unless all are only in the cloud; nothing off the mount", { skip: !hasPython }, () => {
+test("menu: pin unless all are kept (then unpin); free unless all are only in the cloud; share / web for one item; nothing off the mount", { skip: !hasPython }, () => {
     const out = py(`print(json.dumps([m.menu(x) for x in [
         [("online", False, False)],
         [("available", False, False)],
@@ -35,8 +38,13 @@ test("menu: pin unless all are kept (then unpin); free unless all are only in th
         [("pinned", True, False), ("online", False, False)],
         [("online", False, True)],
         [("online", False, False), None],
-        []]]))`);
-    assert.deepEqual(out, [["pin"], ["pin", "free"], ["unpin", "free"], ["pin", "free"], ["pin", "free"], [], []]);
+        [],
+        [("local", False, False)],
+        [("dirty", False, False)]]]))`);
+    // one item in the cloud: also Share (copy a link) and View online, as in OneDrive's own menu; not
+    // for something made here and not uploaded yet ("local")
+    assert.deepEqual(out, [["pin", "share", "web"], ["pin", "free", "share", "web"], ["unpin", "free"], ["pin", "free"],
+        ["pin", "free", "share", "web"], [], [], ["pin", "free"], ["pin", "free", "share", "web"]]);
 });
 
 test("language: the shell's appearance.language, vi when missing, broken or unknown; every language has every word", { skip: !hasPython }, () => {
@@ -46,4 +54,15 @@ test("language: the shell's appearance.language, vi when missing, broken or unkn
     const out = py(`print(json.dumps([m.language(p) for p in ${JSON.stringify(paths)}] + [sorted(m.WORDS[l]) == sorted(m.WORDS["vi"]) for l in m.WORDS]))`);
     assert.deepEqual(out, ["zh", "vi", "vi", "vi", "vi", true, true, true]);
     fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("ask / answer: one JSON line each way with the daemon; its result, None when refused or broken", { skip: !hasPython }, () => {
+    const out = py(`print(json.dumps([json.loads(m.ask("share", "/x/a b")), m.ask("web", "/y").endswith(b"\\n"),
+        m.answer('{"ok":true,"result":{"url":"u"}}'), m.answer('{"ok":false,"error":"x"}'), m.answer("{"), m.answer(None), m.answer("[1]")]))`);
+    assert.deepEqual(out, [{ cmd: "share", path: "/x/a b" }, true, { url: "u" }, null, null, null, null]);
+});
+
+test("Share: a submenu — a view-only link and a link that can edit, as OneDrive's own; every language has both", { skip: !hasPython }, () => {
+    const out = py(`print(json.dumps([m.SHARE, [all(k in m.WORDS[l] for k in ["share", "shareView", "shareEdit", "copiedEditBody"]) for l in m.WORDS]]))`);
+    assert.deepEqual(out, [{ shareView: "share", shareEdit: "shareEdit" }, [true, true, true]]);
 });

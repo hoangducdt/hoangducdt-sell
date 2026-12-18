@@ -78,7 +78,8 @@ cat > "$tmp/unit" <<EOF
 Description=OneDrive (Hoàng Đức Sell)
 
 [Service]
-Type=simple
+Type=notify
+TimeoutStartSec=60
 ExecStart=$bin mount
 Restart=on-failure
 RestartSec=10
