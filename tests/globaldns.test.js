@@ -82,7 +82,7 @@ test("nm-dns.sh: set writes the URIs (DoT names as dns+tls://, [IPv6]) + the DoT
             assert.notEqual(helper(bad, conf).status, 0, JSON.stringify(bad));
         assert.match(fs.readFileSync(conf, "utf8"), /^servers=1\.1\.1\.1$/m, "a refused call changes nothing");
         assert.equal(helper(["clear"], conf).status, 0);
-        assert.ok(!fs.existsSync(conf));
+        assert.throws(() => fs.readFileSync(conf), { code: "ENOENT" });
         assert.equal(helper(["clear"], conf).status, 0, "nothing to clear: fine");
         // the installer's file is ours too; someone else's is never touched
         fs.writeFileSync(conf, dotFile);
