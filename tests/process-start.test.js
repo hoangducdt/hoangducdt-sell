@@ -118,3 +118,19 @@ test("every long-running watcher is guarded (audit 10 R1#5)", () => {
     }
     assert.equal(bad.length, 0, "\n" + bad.join("\n"));
 });
+
+// A lib alias used without its import is a ReferenceError only when that line runs — lint and the
+// smoke tour don't see it. Quick actions → QR code called Proc.run without importing lib/proc.js:
+// render() threw, zint never ran, nothing showed.
+test("a QML file that calls Proc.* / P.* imports lib/proc.js under that name", () => {
+    const bad = [];
+    for (const f of files) {
+        const src = fs.readFileSync(path.join(root, f), "utf8");
+        for (const alias of ["Proc", "P"]) {
+            const use = src.match(new RegExp("(?<![\\w.$])" + alias + "\\.(run|guarded|haveArgv|atomicWriteArgv|present|ask|ended|restartPlan|notifyArgv|FOCUSED_OUTPUT_SH|APP)\\b"));
+            if (!use) continue;
+            if (!new RegExp('^import\\s+"[^"]*lib/proc\\.js"\\s+as\\s+' + alias + "\\s*$", "m").test(src)) bad.push(f + "  " + use[0]);
+        }
+    }
+    assert.equal(bad.length, 0, "\n" + bad.join("\n"));
+});

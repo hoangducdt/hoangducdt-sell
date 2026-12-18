@@ -6,6 +6,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../lib/barcode.js" as B
+import "../../lib/proc.js" as Proc
 
 // QR code / barcode maker: pick a kind, type the content → zint draws it (the text goes on stdin)
 // into the runtime folder; copy the image or save it to Pictures/QR. Black on white: what
