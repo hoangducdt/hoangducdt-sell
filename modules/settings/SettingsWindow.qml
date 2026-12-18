@@ -157,7 +157,8 @@ PanelWindow {
     }
     function revealTarget(): void {
         const want = target, wantTr = I18n.tr(target);   // rows show the translated title
-        if (!want || !loader.item) { target = ""; return; }
+        if (!want) return;
+        if (!loader.item) return;   // the page is still loading (the first open): onLoaded reveals it
         // a twice-used title: look only under its group's heading (the heading's parent)
         let root = loader.item;
         if (targetWithin) {
