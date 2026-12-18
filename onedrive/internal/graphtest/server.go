@@ -59,6 +59,14 @@ type Server struct {
 
 	// IgnoreRange: download URLs answer 200 with the whole file even when asked for a range.
 	IgnoreRange bool
+	// Locked: item IDs whose deletion answers 423 (open somewhere).
+	Locked map[string]bool
+	// Puts, Chunks, Deletes count simple uploads, session chunks and deletions that reached the fake.
+	Puts, Chunks, Deletes int
+
+	sessions map[string]*session
+	nsess    int
+	expired  bool
 }
 
 // New starts a fake server; it is closed when the test ends (t.Cleanup).
@@ -207,7 +215,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(s.DriveJSON))
 	default:
 		s.mu.Lock()
-		if r.Method == http.MethodGet && (s.routeContent(w, r) || s.serveDownload(w, r)) {
+		if r.Method == http.MethodGet && (s.routeContent(w, r) || s.serveDownload(w, r)) || s.routeWrite(w, r) {
 			s.mu.Unlock()
 			return
 		}

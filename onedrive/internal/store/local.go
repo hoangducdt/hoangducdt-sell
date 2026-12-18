@@ -51,3 +51,35 @@ func (t *Tx) Rekey(driveID, oldID, newID string) error {
 	}
 	return nil
 }
+
+// Subtree counts an item and everything under it.
+func (t *Tx) Subtree(driveID, id string) (int, error) {
+	var n int
+	err := t.tx.QueryRowContext(t.ctx, `WITH RECURSIVE sub(d, i) AS (
+		SELECT ?, ? UNION ALL
+		SELECT items.drive_id, items.id FROM items JOIN sub ON items.parent_drive = sub.d AND items.parent_id = sub.i)
+		SELECT count(*) FROM sub`, driveID, id).Scan(&n)
+	return n, err
+}
+
+// Meta reads a number kept in the store (0 when unset).
+func (t *Tx) Meta(key string) (int64, error) {
+	var v int64
+	err := t.tx.QueryRowContext(t.ctx, "SELECT value FROM meta WHERE key = ?", key).Scan(&v)
+	if err != nil && strings.Contains(err.Error(), "no rows") {
+		return 0, nil
+	}
+	return v, err
+}
+
+// SetMeta keeps a number in the store.
+func (t *Tx) SetMeta(key string, v int64) error {
+	_, err := t.tx.ExecContext(t.ctx, "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", key, v)
+	return err
+}
+
+// Keys of Meta.
+const (
+	MetaDeletesHeld      = "deletes_held"      // items the queue holds back (mass deletion), for the status
+	MetaDeletesConfirmed = "deletes_confirmed" // deletions queued up to this transfer ID were confirmed
+)

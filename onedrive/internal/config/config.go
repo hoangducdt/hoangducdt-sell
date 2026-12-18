@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // Paths are the daemon's locations on disk.
@@ -53,6 +54,26 @@ type Config struct {
 	ClientID string `json:"clientId"` // Application (client) ID of the user's app registration
 	HTTP11   bool   `json:"http11"`   // never use HTTP/2
 	IPv4Only bool   `json:"ipv4Only"` // dial over IPv4 only
+	// CacheLimitGB: files not pinned are freed, least recently read first, above this [20]
+	CacheLimitGB float64 `json:"cacheLimitGB"`
+	// KeepDeletedDays: the copy here of a file deleted in the cloud is kept this long [7]
+	KeepDeletedDays float64 `json:"keepDeletedDays"`
+}
+
+// CacheLimit is CacheLimitGB in bytes.
+func (c *Config) CacheLimit() int64 {
+	if c.CacheLimitGB <= 0 {
+		return 20 << 30
+	}
+	return int64(c.CacheLimitGB * (1 << 30))
+}
+
+// KeepDeleted is KeepDeletedDays as a duration.
+func (c *Config) KeepDeleted() time.Duration {
+	if c.KeepDeletedDays <= 0 {
+		return 7 * 24 * time.Hour
+	}
+	return time.Duration(c.KeepDeletedDays * float64(24*time.Hour))
 }
 
 var (

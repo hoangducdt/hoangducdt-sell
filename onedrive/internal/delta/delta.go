@@ -363,6 +363,13 @@ func (y *Syncer) remove(tx *store.Tx, drive, id string, st *Stats) (bool, error)
 	if cur.Dirty || kept {
 		cur.Orphan = true
 		st.Kept++
+		kind := store.KindUpload // made again in the cloud by the queue: a folder first, then what is in it
+		if cur.Dir {
+			kind = store.KindMkdir
+		}
+		if err := tx.Enqueue(drive, id, kind); err != nil {
+			return false, err
+		}
 		return true, tx.Put(cur)
 	}
 	st.Deleted++

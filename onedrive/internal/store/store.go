@@ -88,7 +88,7 @@ type Transfer struct {
 type Store struct{ db, ro *sql.DB }
 
 // migrations[i] takes the database from version i to i+1; schemaVersion = len(migrations).
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5}
 
 var schemaVersion = len(migrations)
 

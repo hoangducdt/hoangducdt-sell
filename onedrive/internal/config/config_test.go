@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
@@ -41,6 +42,13 @@ func TestLoad(t *testing.T) {
 	c, err := Load(write(t, `{"clientId":" 00000000-0000-0000-0000-0000000000ab ","http11":true,"ipv4Only":true,"later":1}`))
 	if err != nil || c.ClientID != "00000000-0000-0000-0000-0000000000ab" || !c.HTTP11 || !c.IPv4Only {
 		t.Fatalf("%+v %v", c, err)
+	}
+	if c.CacheLimit() != 20<<30 || c.KeepDeleted() != 7*24*time.Hour {
+		t.Fatal("defaults")
+	}
+	c2, _ := Load(write(t, `{"clientId":"00000000-0000-0000-0000-0000000000ab","cacheLimitGB":0.5,"keepDeletedDays":1}`))
+	if c2.CacheLimit() != 512<<20 || c2.KeepDeleted() != 24*time.Hour {
+		t.Fatalf("%+v", c2)
 	}
 	if _, err := Load(filepath.Join(t.TempDir(), "none.json")); !errors.Is(err, ErrNoConfig) {
 		t.Fatalf("missing file: %v", err)

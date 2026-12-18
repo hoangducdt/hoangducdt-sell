@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -152,6 +153,9 @@ func (n *node) child(ctx context.Context, it *store.Item, cached int64, out *fus
 		mode = fuse.S_IFDIR
 	}
 	cd, cid := dirOf(it)
+	if strings.HasPrefix(cid, store.LocalPrefix) { // gets its cloud ID once made there (Rekey): read it each time
+		cd, cid = "", ""
+	}
 	ch := n.NewInode(ctx, &node{fsys: n.fsys, cdrive: cd, cid: cid}, fs.StableAttr{Mode: mode, Ino: it.Inode})
 	n.fsys.mu.Lock()
 	n.fsys.nodes[it.Inode] = ch

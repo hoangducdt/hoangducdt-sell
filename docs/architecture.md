@@ -75,6 +75,8 @@ mindmap
       store: SQLite nguồn sự thật, inode bền · delta: đồng bộ /delta, giữ thay đổi cục bộ
       content: cache theo khối, tải Range, kiểm hash · fusefs: FUSE go-fuse, xattr user.sell.*, lệnh mount
       fusefs/write: ghi ở máy trước rồi xếp hàng upload, mkdir, move, delete · names: tên OneDrive nhận
+      queue: tải lên đơn / phiên 320 KiB, mkdir, move, delete, bản sao xung đột, chặn xoá hàng loạt
+      ghim / giải phóng qua xattr user.sell.pinned, state · cache LRU theo cacheLimitGB
     tài nguyên
       assets – sounds/<bộ>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – PKGBUILD sinh bằng gen-aur
@@ -104,6 +106,8 @@ flowchart TD
     MS -->|"/content Range: chỉ khối cần đọc"| OD
     OD -->|"FUSE: inode bền, xattr user.sell.state"| ODM["~/OneDrive: trình quản lý tệp, ứng dụng"]
     OD -->|"tệp thưa theo khối"| ODC["~/.cache/hoangducdt/onedrive/"]
+    ODM -->|"ghi ở máy trước, xếp hàng"| OD
+    OD -->|"queue: PUT, phiên tải lên, PATCH, DELETE; kiểm cTag trước khi ghi"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: client ID"] --> OD
     GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: panel nào mở, tab nào"]

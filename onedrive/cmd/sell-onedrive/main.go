@@ -5,6 +5,8 @@
 //	sell-onedrive status     account, drive type and quota, or "need-login" / "offline" (JSON)
 //	sell-onedrive sync       bring the local database up to date with the cloud (/delta; reads only)
 //	sell-onedrive mount DIR  show the drive at DIR (read-only for now), syncing every minute, until stopped
+//	sell-onedrive confirm-deletes  let a held mass deletion go to the cloud
+//	sell-onedrive pin|unpin|free PATH  always keep here / not any more / only in the cloud (on the mount)
 //	sell-onedrive logout     forget the login
 //	sell-onedrive quickxor F print the QuickXorHash of file F (as OneDrive reports it)
 package main
@@ -32,11 +34,12 @@ import (
 	"sell-onedrive/internal/delta"
 	"sell-onedrive/internal/fusefs"
 	"sell-onedrive/internal/graph"
+	"sell-onedrive/internal/queue"
 	"sell-onedrive/internal/quickxor"
 	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive login | status | sync | mount DIR | logout | quickxor FILE
+const usage = `usage: sell-onedrive login | status | sync | mount DIR | confirm-deletes | pin|unpin|free PATH | logout | quickxor FILE
 config: ~/.config/hoangducdt/onedrive.json {"clientId": "<Application (client) ID>", "http11": false, "ipv4Only": false}
 `
 
@@ -69,12 +72,36 @@ func run(ctx context.Context, args []string, e env) int {
 			return 2
 		}
 		return hashFile(args[1], e)
-	case "login", "status", "sync", "logout":
+	case "login", "status", "sync", "logout", "confirm-deletes":
 	case "mount":
 		if len(args) != 2 {
 			fmt.Fprint(e.stderr, usage)
 			return 2
 		}
+	case "pin", "unpin", "free":
+		if len(args) != 2 {
+			fmt.Fprint(e.stderr, usage)
+			return 2
+		}
+		attr, val := fusefs.XattrPinned, "1"
+		switch args[0] {
+		case "unpin":
+			val = "0"
+		case "free":
+			attr, val = fusefs.XattrState, "online"
+		}
+		if _, err := syscall.Getxattr(args[1], fusefs.XattrState, make([]byte, 64)); err != nil {
+			fmt.Fprintf(e.stderr, "%s is not on a sell-onedrive mount (%v)\n", args[1], err)
+			return 1
+		}
+		if err := syscall.Setxattr(args[1], attr, []byte(val), 0); err != nil {
+			if errors.Is(err, syscall.EBUSY) {
+				err = errors.New("freed, except files changed here and not uploaded yet")
+			}
+			fmt.Fprintln(e.stderr, err)
+			return 1
+		}
+		return 0
 	case "-h", "--help", "help":
 		fmt.Fprint(e.stdout, usage)
 		return 0
@@ -88,9 +115,12 @@ func run(ctx context.Context, args []string, e env) int {
 		fmt.Fprintln(e.stderr, err)
 		return 1
 	}
-	store := auth.Store{Path: paths.TokenFile()}
+	if args[0] == "confirm-deletes" {
+		return confirmDeletes(ctx, paths, e)
+	}
+	tokens := auth.Store{Path: paths.TokenFile()}
 	if args[0] == "logout" {
-		if err := store.Delete(); err != nil {
+		if err := tokens.Delete(); err != nil {
 			fmt.Fprintln(e.stderr, err)
 			return 1
 		}
@@ -114,7 +144,7 @@ func run(ctx context.Context, args []string, e env) int {
 		flow.Sleep = func(context.Context, time.Duration) error { return nil }
 		netRetries = -1
 	}
-	src, err := auth.NewSource(flow, store)
+	src, err := auth.NewSource(flow, tokens)
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1
@@ -145,7 +175,7 @@ func run(ctx context.Context, args []string, e env) int {
 		return runSync(ctx, c, paths, e)
 	}
 	if args[0] == "mount" {
-		return runMount(ctx, c, paths, args[1], e)
+		return runMount(ctx, c, paths, cfg, args[1], e)
 	}
 	var d struct {
 		ID        string `json:"id"`
@@ -175,13 +205,74 @@ func run(ctx context.Context, args []string, e env) int {
 		printJSON(e.stdout, map[string]any{"state": "error", "error": err.Error()})
 		return 1
 	}
-	printJSON(e.stdout, map[string]any{"state": "ok", "driveType": d.DriveType, "owner": d.Owner.User.DisplayName,
-		"quota": map[string]any{"total": d.Quota.Total, "used": d.Quota.Used, "remaining": d.Quota.Remaining, "state": d.Quota.State}})
+	out := map[string]any{"state": "ok", "driveType": d.DriveType, "owner": d.Owner.User.DisplayName,
+		"quota": map[string]any{"total": d.Quota.Total, "used": d.Quota.Used, "remaining": d.Quota.Remaining, "state": d.Quota.State}}
+	if db := filepath.Join(paths.StateDir, "onedrive.db"); fileExists(db) {
+		if st, err := store.Open(db); err == nil {
+			_ = st.View(ctx, func(tx *store.Tx) error {
+				q, err := tx.Queue()
+				if err != nil {
+					return err
+				}
+				held, err := tx.Meta(store.MetaDeletesHeld)
+				out["queued"], out["deletesHeld"] = len(q), held
+				return err
+			})
+			st.Close()
+		}
+	}
+	printJSON(e.stdout, out)
 	return 0
+}
+
+func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
+
+// confirmDeletes lets a held mass deletion go (the running daemon sends it at its next run).
+func confirmDeletes(ctx context.Context, paths config.Paths, e env) int {
+	db := filepath.Join(paths.StateDir, "onedrive.db")
+	if !fileExists(db) {
+		fmt.Fprintln(e.stderr, "nothing synced yet")
+		return 1
+	}
+	st, err := store.Open(db)
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	defer st.Close()
+	n, err := queue.ConfirmDeletes(ctx, st)
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	printJSON(e.stdout, map[string]any{"confirmed": n})
+	return 0
+}
+
+// lock takes the daemon's lock in the state dir: two daemons on one database fight over its delta cursor.
+func lock(paths config.Paths) (*os.File, error) {
+	if err := os.MkdirAll(paths.StateDir, 0o700); err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(filepath.Join(paths.StateDir, "lock"), os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		f.Close()
+		return nil, errors.New("another sell-onedrive (sync or mount) is running")
+	}
+	return f, nil
 }
 
 // runSync brings the database (state dir, onedrive.db) up to date and prints what changed and what it holds.
 func runSync(ctx context.Context, c *graph.Client, paths config.Paths, e env) int {
+	lk, err := lock(paths)
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	defer lk.Close()
 	st, err := store.Open(filepath.Join(paths.StateDir, "onedrive.db"))
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
@@ -235,7 +326,8 @@ func runSync(ctx context.Context, c *graph.Client, paths config.Paths, e env) in
 }
 
 // runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
-func runMount(ctx context.Context, c *graph.Client, paths config.Paths, dir string, e env) int {
+func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *config.Config, dir string, e env) int {
+	cfgLimit, cfgKeep := cfg.CacheLimit(), cfg.KeepDeleted()
 	if p := e.getenv("SELL_ONEDRIVE_CPUPROFILE"); p != "" { // (measuring: go tool pprof <binary> <file>)
 		if f, err := os.Create(p); err == nil {
 			if pprof.StartCPUProfile(f) == nil {
@@ -243,6 +335,12 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, dir stri
 			}
 		}
 	}
+	lk, err := lock(paths)
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	defer lk.Close()
 	st, err := store.Open(filepath.Join(paths.StateDir, "onedrive.db"))
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
@@ -262,6 +360,15 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, dir stri
 		}
 		return 0, 0
 	}}
+	wake := make(chan struct{}, 1)
+	fsys.Changed = func() {
+		select {
+		case wake <- struct{}{}:
+		default:
+		}
+	}
+	host, _ := os.Hostname()
+	runner := &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host}
 	server, err := fs.Mount(dir, fsys.Root(), fusefs.Options())
 	if err != nil {
 		fmt.Fprintln(e.stderr, "mount:", err)
@@ -269,17 +376,34 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, dir stri
 	}
 	defer server.Unmount()
 	fmt.Fprintln(e.stderr, "mounted at", dir)
+	if err := fsys.Recover(ctx); err != nil {
+		fmt.Fprintln(e.stderr, "recover:", err)
+	}
 	y := &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate}
-	interval := time.Minute
+	interval, settle := time.Minute, 2*time.Second
 	if e.instant {
-		interval = 50 * time.Millisecond
+		interval, settle = 50*time.Millisecond, 10*time.Millisecond
 	}
 	for {
+		// changes made here go up first (a cloud change to the same file is then caught as a conflict)
+		qs, qerr := runner.Run(ctx)
+		if qerr != nil && !graph.IsOffline(qerr) && ctx.Err() == nil {
+			fmt.Fprintln(e.stderr, "queue:", qerr)
+		}
+		if qs.Uploaded+qs.Created+qs.Moved+qs.Deleted+qs.Conflicts+qs.Failed > 0 {
+			b, _ := json.Marshal(qs)
+			fmt.Fprintln(e.stderr, "sent", string(b))
+		}
 		var d struct {
 			Quota struct{ Total, Used int64 } `json:"quota"`
 		}
 		if err := c.GetJSON(ctx, "/me/drive", &d); err == nil {
 			quota.Store(&[2]int64{d.Quota.Total, d.Quota.Used})
+		}
+		if freed, err := cache.GC(ctx, cfgLimit, cfgKeep, nil); err != nil {
+			fmt.Fprintln(e.stderr, "cache:", err)
+		} else if freed > 0 {
+			fmt.Fprintf(e.stderr, "cache: freed %d bytes\n", freed)
 		}
 		stats, err := y.Sync(ctx)
 		switch {
@@ -299,6 +423,12 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, dir stri
 		case <-ctx.Done():
 			return 0
 		case <-time.After(interval):
+		case <-wake: // a change here: let it settle (an editor saves in several steps), then send it
+			select {
+			case <-ctx.Done():
+				return 0
+			case <-time.After(settle):
+			}
 		}
 	}
 }

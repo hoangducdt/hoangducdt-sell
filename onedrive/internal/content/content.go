@@ -50,6 +50,7 @@ type Cache struct {
 
 	mu       sync.Mutex
 	inflight map[blockKey]*call
+	touched  map[[2]string]time.Time // last read recorded, per file
 }
 
 type blockKey struct {
@@ -83,7 +84,7 @@ func New(dir string, s *store.Store, g *graph.Client, o Options) (*Cache, error)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	c := &Cache{dir: dir, s: s, g: g, blockSize: o.BlockSize, readAhead: o.ReadAhead, base: ctx, cancel: cancel,
-		inflight: map[blockKey]*call{}}
+		inflight: map[blockKey]*call{}, touched: map[[2]string]time.Time{}}
 	c.bgDone = sync.NewCond(&c.bgMu)
 	return c, nil
 }
@@ -219,6 +220,16 @@ func (c *Cache) MarkLocal(tx *store.Tx, it *store.Item) error {
 	return tx.PutCache(rec)
 }
 
+// MarkClean records, in the caller's transaction, that the file here is whole and is the cloud's version
+// it.CTag (just uploaded): checked, available.
+func (c *Cache) MarkClean(tx *store.Tx, it *store.Item) error {
+	rec := &store.CacheFile{DriveID: it.DriveID, ID: it.ID, CTag: it.CTag, Size: it.Size, Verified: true}
+	for b := range c.blocks(it.Size) {
+		rec.Set(b)
+	}
+	return tx.PutCache(rec)
+}
+
 // Cached reports how many bytes of the item are on this machine and whether all of it is, checked.
 func (c *Cache) Cached(ctx context.Context, it *store.Item) (int64, bool, error) {
 	if Local(it) {
@@ -275,7 +286,77 @@ func (c *Cache) ReadAt(ctx context.Context, it *store.Item, p []byte, off int64)
 	if errors.Is(err, io.EOF) && int64(n) == end-off {
 		err = nil
 	}
+	c.touch(it)
 	return n, err
+}
+
+// touch records a read for the LRU, at most every 10 minutes per file (it is a write transaction).
+func (c *Cache) touch(it *store.Item) {
+	k, now := [2]string{it.DriveID, it.ID}, time.Now()
+	c.mu.Lock()
+	if now.Sub(c.touched[k]) < 10*time.Minute {
+		c.mu.Unlock()
+		return
+	}
+	c.touched[k] = now
+	c.mu.Unlock()
+	c.spawn(func() {
+		_ = c.s.Update(c.base, func(tx *store.Tx) error { return tx.TouchCache(it.DriveID, it.ID, now) })
+	})
+}
+
+// GC keeps the cache under limit bytes, freeing the least recently read files that are clean, unpinned and
+// not inUse, down to 90 % of it; the cache of an item gone from the cloud is kept keepGone, then dropped.
+// It returns the bytes freed.
+func (c *Cache) GC(ctx context.Context, limit int64, keepGone time.Duration, inUse func(drive, id string) bool) (int64, error) {
+	var ents []store.CacheEntry
+	if err := c.s.View(ctx, func(tx *store.Tx) (err error) { ents, err = tx.CacheEntries(); return }); err != nil {
+		return 0, err
+	}
+	now, freed, total := time.Now(), int64(0), int64(0)
+	for _, e := range ents {
+		size := e.Blocks * c.blockSize
+		switch {
+		case e.HasItem:
+			total += size
+		case e.Gone.IsZero():
+			total += size
+			_ = c.s.Update(ctx, func(tx *store.Tx) error { return tx.MarkGone(e.DriveID, e.ID, now) })
+		case now.Sub(e.Gone) > keepGone:
+			if err := c.s.Update(ctx, func(tx *store.Tx) error {
+				if err := os.Remove(c.Path(e.DriveID, e.ID)); err != nil && !errors.Is(err, os.ErrNotExist) {
+					return err
+				}
+				return tx.DeleteCache(e.DriveID, e.ID)
+			}); err != nil {
+				return freed, err
+			}
+			freed += size
+		default:
+			total += size
+		}
+	}
+	if limit <= 0 || total <= limit {
+		return freed, nil
+	}
+	target := limit / 10 * 9
+	for _, e := range ents { // least recently read first
+		if total <= target {
+			break
+		}
+		if !e.HasItem || e.Keep || (inUse != nil && inUse(e.DriveID, e.ID)) {
+			continue
+		}
+		var it *store.Item
+		if err := c.s.View(ctx, func(tx *store.Tx) (err error) { it, err = tx.Get(e.DriveID, e.ID); return }); err != nil || it == nil {
+			continue
+		}
+		if c.Free(ctx, it) == nil {
+			total -= e.Blocks * c.blockSize
+			freed += e.Blocks * c.blockSize
+		}
+	}
+	return freed, nil
 }
 
 // ensure makes blocks first..last present: runs of missing blocks nobody is fetching are downloaded here,

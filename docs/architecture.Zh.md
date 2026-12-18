@@ -75,6 +75,8 @@ mindmap
       store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改
       content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
       fusefs/write: 先在本地应用更改，再将 upload、mkdir、move、delete 加入队列 · names: OneDrive 接受的名称
+      queue: 单次上传 / 320 KiB 会话分块上传、mkdir、move、delete、冲突副本、批量删除保护
+      通过扩展属性 user.sell.pinned、state 固定 / 释放空间 · 按 cacheLimitGB 限制 LRU 缓存大小
     资源
       assets – sounds/<套>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – 由 gen-aur 生成的 PKGBUILD
@@ -104,6 +106,8 @@ flowchart TD
     MS -->|"/content Range: 仅读取所需的块"| OD
     OD -->|"FUSE: 持久 inode、xattr user.sell.state"| ODM["~/OneDrive: 文件管理器、应用"]
     OD -->|"按块存储的稀疏文件"| ODC["~/.cache/hoangducdt/onedrive/"]
+    ODM -->|"先在本地写入，再入队"| OD
+    OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: client ID"] --> OD
     GAME["Vulkan / Proton 游戏 + native/fps-layer（SELL_FPS=1）"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S
     U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]

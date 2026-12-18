@@ -176,11 +176,51 @@ func TestMount(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+	// a file written here reaches the cloud
+	if err := os.WriteFile(filepath.Join(mnt, "from-here.txt"), []byte("up"), 0o644); err != nil {
+		cancel()
+		<-done
+		t.Fatal(err)
+	}
+	for i := 0; ; i++ {
+		if id, ok := d.Lookup("from-here.txt"); ok {
+			if c, _ := d.Content(id); c == "up" {
+				break
+			}
+		}
+		if i > 300 {
+			cancel()
+			<-done
+			t.Fatalf("never uploaded: %s", stderr.String())
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	// a second daemon on the same state is refused
+	if code := h.run("sync"); code != 1 || !strings.Contains(h.stderr.String(), "another sell-onedrive") {
+		t.Fatalf("second daemon: %d %s", code, h.stderr.String())
+	}
 	cancel()
 	if code := <-done; code != 0 {
 		t.Fatalf("mount exited %d: %s", code, stderr.String())
 	}
 	if _, err := os.Stat(filepath.Join(mnt, "hello.txt")); err == nil {
 		t.Fatal("still mounted after stop")
+	}
+}
+
+func TestStatusShowsQueueAndConfirm(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	if code := h.run("confirm-deletes"); code != 1 {
+		t.Fatal("nothing synced yet")
+	}
+	h.run("login")
+	h.srv.NewDrive("0A1B2C3D4E5F6071")
+	h.run("sync")
+	if code := h.run("status"); code != 0 || !strings.Contains(h.stdout.String(), `"queued":0`) || !strings.Contains(h.stdout.String(), `"deletesHeld":0`) {
+		t.Fatalf("%d %s", code, h.stdout.String())
+	}
+	if code := h.run("confirm-deletes"); code != 0 || !strings.Contains(h.stdout.String(), `"confirmed":0`) {
+		t.Fatalf("%d %s %s", code, h.stdout.String(), h.stderr.String())
 	}
 }

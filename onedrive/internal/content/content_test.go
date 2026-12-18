@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"sell-onedrive/internal/delta"
 	"sell-onedrive/internal/graph"
@@ -259,5 +260,80 @@ func TestFree(t *testing.T) {
 	})
 	if err := e.c.Free(ctx, e.item(t)); err == nil {
 		t.Fatal("a file with local changes must never be freed")
+	}
+}
+
+func TestGCLeastRecentlyReadFirst(t *testing.T) {
+	e := setup(t, Options{ReadAhead: -1}, 4*bs)
+	ids, raws := map[string]string{}, map[string]string{}
+	for _, name := range []string{"old.bin", "mid.bin", "new.bin", "pinned.bin", "dirty.bin"} {
+		raws[name] = e.d.AddFile(e.d.RootID, name, strings.Repeat("x", 4*bs))
+		ids[name] = graph.NormalizeItemID(raws[name])
+	}
+	if _, err := (&delta.Syncer{G: e.g, S: e.st}).Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	get := func(name string) *store.Item {
+		var it *store.Item
+		_ = e.st.View(ctx, func(tx *store.Tx) (err error) { it, err = tx.Get("0a1b2c3d4e5f6071", ids[name]); return })
+		return it
+	}
+	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	for i, name := range []string{"old.bin", "mid.bin", "new.bin", "pinned.bin", "dirty.bin"} {
+		p := make([]byte, 4*bs)
+		if _, err := e.c.ReadAt(ctx, get(name), p, 0); err != nil {
+			t.Fatal(err)
+		}
+		e.c.Wait()
+		_ = e.st.Update(ctx, func(tx *store.Tx) error {
+			return tx.TouchCache("0a1b2c3d4e5f6071", ids[name], at.Add(time.Duration(i)*time.Hour))
+		})
+	}
+	_ = e.st.Update(ctx, func(tx *store.Tx) error {
+		p := get("pinned.bin")
+		p.Pinned = true
+		_ = tx.Put(p)
+		d := get("dirty.bin")
+		d.Dirty = true
+		return tx.Put(d)
+	})
+	// 5 files of 64 bytes = 320; limit 230 → down to 207: old and mid go (320 → 192), pinned and dirty never
+	freed, err := e.c.GC(ctx, 230, time.Hour, nil)
+	if err != nil || freed != 2*4*bs {
+		t.Fatalf("freed %d %v", freed, err)
+	}
+	for name, want := range map[string]bool{"old.bin": false, "mid.bin": false, "new.bin": true, "pinned.bin": true, "dirty.bin": true} {
+		if n, _, _ := e.c.Cached(ctx, get(name)); (n > 0) != want {
+			t.Errorf("%s cached %d, want kept=%v", name, n, want)
+		}
+	}
+	// gone from the cloud: kept for keepGone, then dropped
+	e.d.Delete(raws["new.bin"])
+	if _, err := (&delta.Syncer{G: e.g, S: e.st}).Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.c.GC(ctx, 0, time.Hour, nil); err != nil {
+		t.Fatal(err)
+	}
+	gone := 0
+	var ents0 []store.CacheEntry
+	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { ents0, err = tx.CacheEntries(); return })
+	for _, en := range ents0 {
+		if !en.HasItem && !en.Gone.IsZero() {
+			gone++
+		}
+	}
+	if gone != 1 {
+		t.Fatalf("the cache of the deleted file is kept (marked gone): %d", gone)
+	}
+	if _, err := e.c.GC(ctx, 0, -time.Second, nil); err != nil { // "an hour later"
+		t.Fatal(err)
+	}
+	var ents []store.CacheEntry
+	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { ents, err = tx.CacheEntries(); return })
+	for _, en := range ents {
+		if !en.HasItem {
+			t.Fatalf("the cache of a deleted file outlived keepGone: %+v", en)
+		}
 	}
 }
