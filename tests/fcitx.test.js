@@ -57,3 +57,38 @@ test("fcitx ini: quick changes build on each other (Fcitx keeps the changed text
     assert.match(src, /lotusText = F\.set\(lotusText,/);
     assert.match(src, /cfgText = F\.set\(cfgText,/);
 });
+
+// Left Shift alone toggles the input method (fcitx5's default AltTriggerKeys = Shift_L): typing, a lone
+// Shift tap drops Lotus to English mid-word. fcitx5 saves the list in two shapes: a section of keys,
+// or "AltTriggerKeys=" under [Hotkey] when emptied.
+const globalDefault = `[Hotkey]
+# Toggle Input Method
+# TriggerKeys=
+
+# [Hotkey/AltTriggerKeys]
+# 0=Shift_L
+`;
+const globalEmptied = `[Hotkey]
+# Temporarily Toggle Input Method
+AltTriggerKeys=
+`;
+const globalSet = `[Hotkey/AltTriggerKeys]
+0=Shift_L
+`;
+test("fcitx global: left Shift toggles — default on, emptied off, set back on", () => {
+    assert.equal(F.altShift(globalDefault), true);
+    assert.equal(F.altShift(globalEmptied), false);
+    assert.equal(F.altShift(globalSet), true);
+    assert.equal(F.altShift("[Hotkey/AltTriggerKeys]\n0=Shift_R\n"), false);
+    assert.equal(F.altShift(""), true);
+});
+test("fcitx global: setAltShift follows at once in the text, from every shape", () => {
+    for (const t of [globalDefault, globalEmptied, globalSet]) {
+        assert.equal(F.altShift(F.setAltShift(t, false)), false);
+        assert.equal(F.altShift(F.setAltShift(t, true)), true);
+        assert.equal(F.altShift(F.setAltShift(F.setAltShift(t, false), true)), true);
+        assert.equal(F.altShift(F.setAltShift(F.setAltShift(t, true), false)), false);
+    }
+    assert.deepEqual(F.altShiftValue(true), { Hotkey: { AltTriggerKeys: { 0: "Shift_L" } } });
+    assert.deepEqual(F.altShiftValue(false), { Hotkey: { AltTriggerKeys: {} } });
+});

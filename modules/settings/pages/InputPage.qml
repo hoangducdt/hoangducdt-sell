@@ -179,6 +179,17 @@ ColumnLayout {
                     onPicked: v => Fcitx.setCfg("Hotkey/TriggerKeys", "0", v)
                 }
             }
+            // a lone Shift tap / a new window must not drop Lotus to English mid-typing
+            SettingRow {
+                icon: "keyboard_capslock"; title: I18n.tr("Nhấn riêng Shift trái để đổi bộ gõ")
+                description: I18n.tr("Tắt nếu đang gõ hay bị nhảy về tiếng Anh: chỉ chạm Shift là đã đổi")
+                StyledSwitch { checked: Fcitx.altShift; onToggled: Fcitx.setAltShift(checked) }
+            }
+            SettingRow {
+                icon: "sync_alt"; title: I18n.tr("Giữ một chế độ gõ cho mọi cửa sổ")
+                description: I18n.tr("Tắt thì mỗi cửa sổ nhớ riêng, cửa sổ mới bắt đầu bằng tiếng Anh")
+                StyledSwitch { checked: Fcitx.cfg("Behavior", "ShareInputState", "No") === "All"; onToggled: Fcitx.setCfg("Behavior", "ShareInputState", checked ? "All" : "No") }
+            }
             SettingRow {
                 icon: "info"; title: I18n.tr("Báo khi đổi bộ gõ")
                 StyledSwitch { checked: Fcitx.cfg("Behavior", "ShowInputMethodInformation", "True") === "True"; onToggled: Fcitx.setCfg("Behavior", "ShowInputMethodInformation", checked ? "True" : "False") }
