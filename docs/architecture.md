@@ -71,7 +71,8 @@ mindmap
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     onedrive/
-      daemon Go OneDrive – cmd/sell-onedrive · graph: HTTP thử lại, 429 · auth: device code, token 0600 · quickxor · graphtest: Graph giả cho test
+      daemon Go OneDrive – cmd/sell-onedrive · graph: HTTP thử lại, 429 · auth: device code, token 0600 · quickxor · graphtest: Graph giả + ổ giả cho test
+      store: SQLite nguồn sự thật, inode bền · delta: đồng bộ /delta, giữ thay đổi cục bộ
     tài nguyên
       assets – sounds/<bộ>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – PKGBUILD sinh bằng gen-aur
@@ -96,7 +97,8 @@ flowchart TD
     SYS --> S
     NET --> S
     OD["onedrive/ sell-onedrive: daemon Go"] -->|"graph: Retry-After, giới hạn đồng thời · auth: device code, refresh"| MS["Microsoft Graph + đăng nhập consumers"]
-    OD -->|"token 0600"| ODS["~/.local/state/hoangducdt/onedrive/"]
+    OD -->|"token 0600 · onedrive.db: mục, deltaLink, hàng đợi truyền"| ODS["~/.local/state/hoangducdt/onedrive/"]
+    MS -->|"/delta theo trang: me + thư mục chia sẻ"| OD
     CFG2["~/.config/hoangducdt/onedrive.json: client ID"] --> OD
     GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: panel nào mở, tab nào"]

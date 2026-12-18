@@ -71,7 +71,8 @@ mindmap
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     onedrive/
-      OneDrive Go 守护进程 – cmd/sell-onedrive · graph: HTTP 重试、429 · auth: device code、token 0600 · quickxor · graphtest: 用于测试的模拟 Graph 服务器
+      OneDrive Go 守护进程 – cmd/sell-onedrive · graph: HTTP 重试、429 · auth: device code、token 0600 · quickxor · graphtest: 用于测试的模拟 Graph 服务器和模拟网盘
+      store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改
     资源
       assets – sounds/<套>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – 由 gen-aur 生成的 PKGBUILD
@@ -96,7 +97,8 @@ flowchart TD
     SYS --> S
     NET --> S
     OD["onedrive/ sell-onedrive: Go 守护进程"] -->|"graph: Retry-After, 并发限制 · auth: device code, refresh"| MS["Microsoft Graph + consumers 登录"]
-    OD -->|"token 0600"| ODS["~/.local/state/hoangducdt/onedrive/"]
+    OD -->|"token 0600 · onedrive.db: 条目、deltaLink、传输队列"| ODS["~/.local/state/hoangducdt/onedrive/"]
+    MS -->|"分页 /delta: me + 共享文件夹"| OD
     CFG2["~/.config/hoangducdt/onedrive.json: client ID"] --> OD
     GAME["Vulkan / Proton 游戏 + native/fps-layer（SELL_FPS=1）"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S
     U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]

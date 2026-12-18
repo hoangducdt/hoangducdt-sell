@@ -52,6 +52,8 @@ type Server struct {
 	refresh     map[string]bool
 	refreshes   int
 	polls       int
+	drives      map[string]*Drive
+	me          *Drive
 }
 
 // New starts a fake server; it is closed when the test ends (t.Cleanup).
@@ -199,6 +201,13 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(s.DriveJSON))
 	default:
+		s.mu.Lock()
+		if d, top, ok := s.routeDelta(r.URL.Path); ok && r.Method == http.MethodGet {
+			d.serveDelta(w, r, top) // (delta does not check the bearer token: the auth tests cover that)
+			s.mu.Unlock()
+			return
+		}
+		s.mu.Unlock()
 		graphError(w, 404, "itemNotFound", "no route "+key)
 	}
 }

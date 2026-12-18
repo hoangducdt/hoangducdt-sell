@@ -68,6 +68,13 @@ func TestLoginStatusLogout(t *testing.T) {
 		!strings.Contains(h.stdout.String(), `"total":1099511627776`) {
 		t.Fatalf("status: %d %s %s", code, h.stdout.String(), h.stderr.String())
 	}
+	h.srv.NewDrive("0A1B2C3D4E5F6071").AddFile("0A1B2C3D4E5F6071!101", "a.txt", "abc")
+	if code := h.run("sync"); code != 0 || !strings.Contains(h.stdout.String(), `"files":1`) || !strings.Contains(h.stdout.String(), `"bytes":3`) {
+		t.Fatalf("sync: %d %s %s", code, h.stdout.String(), h.stderr.String())
+	}
+	if fi, err := os.Stat(filepath.Join(h.home, ".local", "state", "hoangducdt", "onedrive", "onedrive.db")); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("database: %v %v", fi, err)
+	}
 	if code := h.run("logout"); code != 0 {
 		t.Fatal("logout")
 	}

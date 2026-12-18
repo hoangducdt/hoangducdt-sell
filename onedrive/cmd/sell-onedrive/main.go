@@ -3,6 +3,7 @@
 //
 //	sell-onedrive login      sign in with a device code (prints the code and the page to open)
 //	sell-onedrive status     account, drive type and quota, or "need-login" / "offline" (JSON)
+//	sell-onedrive sync       bring the local database up to date with the cloud (/delta; reads only)
 //	sell-onedrive logout     forget the login
 //	sell-onedrive quickxor F print the QuickXorHash of file F (as OneDrive reports it)
 package main
@@ -16,16 +17,19 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"sell-onedrive/internal/auth"
 	"sell-onedrive/internal/config"
+	"sell-onedrive/internal/delta"
 	"sell-onedrive/internal/graph"
 	"sell-onedrive/internal/quickxor"
+	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive login | status | logout | quickxor FILE
+const usage = `usage: sell-onedrive login | status | sync | logout | quickxor FILE
 config: ~/.config/hoangducdt/onedrive.json {"clientId": "<Application (client) ID>", "http11": false, "ipv4Only": false}
 `
 
@@ -58,7 +62,7 @@ func run(ctx context.Context, args []string, e env) int {
 			return 2
 		}
 		return hashFile(args[1], e)
-	case "login", "status", "logout":
+	case "login", "status", "sync", "logout":
 	case "-h", "--help", "help":
 		fmt.Fprint(e.stdout, usage)
 		return 0
@@ -120,12 +124,14 @@ func run(ctx context.Context, args []string, e env) int {
 		return 0
 	}
 
-	// status
 	if src.NeedLogin() {
 		printJSON(e.stdout, map[string]any{"state": "need-login"})
 		return 3
 	}
 	c := graph.New(graph.Options{BaseURL: e.graphURL, Token: src, HTTPClient: hc, NetRetries: netRetries})
+	if args[0] == "sync" {
+		return runSync(ctx, c, paths, e)
+	}
 	var d struct {
 		ID        string `json:"id"`
 		DriveType string `json:"driveType"`
@@ -156,6 +162,60 @@ func run(ctx context.Context, args []string, e env) int {
 	}
 	printJSON(e.stdout, map[string]any{"state": "ok", "driveType": d.DriveType, "owner": d.Owner.User.DisplayName,
 		"quota": map[string]any{"total": d.Quota.Total, "used": d.Quota.Used, "remaining": d.Quota.Remaining, "state": d.Quota.State}})
+	return 0
+}
+
+// runSync brings the database (state dir, onedrive.db) up to date and prints what changed and what it holds.
+func runSync(ctx context.Context, c *graph.Client, paths config.Paths, e env) int {
+	st, err := store.Open(filepath.Join(paths.StateDir, "onedrive.db"))
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	defer st.Close()
+	start := time.Now()
+	stats, err := (&delta.Syncer{G: c, S: st}).Sync(ctx)
+	out := map[string]any{"stats": stats, "seconds": time.Since(start).Seconds()}
+	switch {
+	case errors.Is(err, auth.ErrNeedLogin):
+		printJSON(e.stdout, map[string]any{"state": "need-login"})
+		return 3
+	case graph.IsOffline(err):
+		out["state"] = "offline"
+		printJSON(e.stdout, out)
+		return 4
+	case err != nil:
+		fmt.Fprintln(e.stderr, err)
+		out["state"], out["error"] = "error", err.Error()
+		printJSON(e.stdout, out)
+		return 1
+	}
+	files, folders, bytes, scopes := 0, 0, int64(0), 0
+	_ = st.Update(ctx, func(tx *store.Tx) error {
+		keys, err := tx.Scopes()
+		if err != nil {
+			return err
+		}
+		scopes = len(keys)
+		for _, k := range keys {
+			items, err := tx.InScope(k)
+			if err != nil {
+				return err
+			}
+			for _, it := range items {
+				if it.Dir {
+					folders++
+				} else {
+					files++
+					bytes += it.Size
+				}
+			}
+		}
+		return nil
+	})
+	out["state"] = "ok"
+	out["files"], out["folders"], out["bytes"], out["scopes"] = files, folders, bytes, scopes
+	printJSON(e.stdout, out)
 	return 0
 }
 

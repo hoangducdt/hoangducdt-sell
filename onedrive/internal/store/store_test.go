@@ -1,0 +1,186 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+var ctx = context.Background()
+
+func open(t *testing.T) (*Store, string) {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "state", "onedrive.db")
+	s, err := Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	return s, p
+}
+
+func TestOpenPermissionsAndReopen(t *testing.T) {
+	s, p := open(t)
+	mt := time.Date(2026, 2, 3, 4, 5, 6, 7, time.UTC)
+	err := s.Update(ctx, func(tx *Tx) error {
+		return tx.Put(&Item{DriveID: "d", ID: "d!1", Name: "a.txt", Size: 3, MTime: mt, Scope: "me", Pinned: true})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{p, p + "-wal"} {
+		if fi, err := os.Stat(f); err != nil || fi.Mode().Perm() != 0o600 {
+			t.Fatalf("%s: %v %v, want 0600", f, fi, err)
+		}
+	}
+	if fi, _ := os.Stat(filepath.Dir(p)); fi.Mode().Perm() != 0o700 {
+		t.Fatalf("dir %v", fi.Mode())
+	}
+	s.Close()
+	s2, err := Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s2.Close()
+	_ = s2.Update(ctx, func(tx *Tx) error {
+		it, err := tx.Get("d", "d!1")
+		if err != nil || it == nil || it.Name != "a.txt" || !it.MTime.Equal(mt) || !it.Pinned || it.Content != Online || it.Inode != 2 {
+			t.Fatalf("after reopen: %+v %v", it, err)
+		}
+		return nil
+	})
+}
+
+func TestInodesStableNeverReused(t *testing.T) {
+	s, _ := open(t)
+	var inos []uint64
+	_ = s.Update(ctx, func(tx *Tx) error {
+		for _, id := range []string{"a", "b", "c"} {
+			it := &Item{DriveID: "d", ID: id, Name: id, Scope: "me"}
+			if err := tx.Put(it); err != nil {
+				t.Fatal(err)
+			}
+			inos = append(inos, it.Inode)
+		}
+		root := &Item{DriveID: "d", ID: "root", Name: "root", Dir: true, Scope: "me", Inode: RootInode}
+		if err := tx.Put(root); err != nil {
+			t.Fatal(err)
+		}
+		// an update keeps the inode
+		b, _ := tx.Get("d", "b")
+		b.Name = "b2"
+		if err := tx.Put(b); err != nil {
+			t.Fatal(err)
+		}
+		if again, _ := tx.ByInode(inos[1]); again == nil || again.Name != "b2" {
+			t.Fatalf("ByInode after rename: %+v", again)
+		}
+		if err := tx.Delete("d", "c"); err != nil {
+			t.Fatal(err)
+		}
+		n := &Item{DriveID: "d", ID: "n", Name: "n", Scope: "me"}
+		_ = tx.Put(n)
+		if n.Inode == inos[2] || n.Inode <= inos[2] {
+			t.Fatalf("new inode %d reuses / precedes a deleted one (%v)", n.Inode, inos)
+		}
+		if r, _ := tx.ByInode(RootInode); r == nil || r.ID != "root" {
+			t.Fatal("root inode")
+		}
+		return nil
+	})
+	if inos[0] != 2 || inos[1] != 3 || inos[2] != 4 {
+		t.Fatalf("inodes %v, want 2 3 4 (1 is the root)", inos)
+	}
+}
+
+func TestRollbackOnError(t *testing.T) {
+	s, _ := open(t)
+	boom := errors.New("boom")
+	err := s.Update(ctx, func(tx *Tx) error {
+		_ = tx.Put(&Item{DriveID: "d", ID: "x", Name: "x", Scope: "me"})
+		_ = tx.PutScope(&Scope{Key: "me", DeltaLink: "link-2"})
+		return boom
+	})
+	if !errors.Is(err, boom) {
+		t.Fatal(err)
+	}
+	_ = s.Update(ctx, func(tx *Tx) error {
+		if it, _ := tx.Get("d", "x"); it != nil {
+			t.Fatal("item of a failed transaction kept")
+		}
+		if sc, _ := tx.GetScope("me"); sc != nil {
+			t.Fatal("delta link of a failed transaction kept")
+		}
+		return nil
+	})
+}
+
+func TestChildrenScopesNotSeen(t *testing.T) {
+	s, _ := open(t)
+	_ = s.Update(ctx, func(tx *Tx) error {
+		_ = tx.Put(&Item{DriveID: "d", ID: "p", Name: "p", Dir: true, Scope: "me", Gen: 2})
+		_ = tx.Put(&Item{DriveID: "d", ID: "b", ParentDrive: "d", ParentID: "p", Name: "b", Scope: "me", Gen: 1})
+		_ = tx.Put(&Item{DriveID: "d", ID: "a", ParentDrive: "d", ParentID: "p", Name: "a", Scope: "me", Gen: 2})
+		_ = tx.Put(&Item{DriveID: "e", ID: "s", Name: "s", Scope: "shared:e!s", Gen: 0})
+		kids, _ := tx.Children("d", "p")
+		if len(kids) != 2 || kids[0].Name != "a" {
+			t.Fatalf("children %v", kids)
+		}
+		old, _ := tx.NotSeen("me", 2)
+		if len(old) != 1 || old[0].ID != "b" {
+			t.Fatalf("not seen %v", old)
+		}
+		_ = tx.PutScope(&Scope{Key: "shared:e!s", DriveID: "e", ItemID: "e!s"})
+		_ = tx.PutScope(&Scope{Key: "me", Gen: 3, Enumerating: true, Cursor: "c"})
+		keys, _ := tx.Scopes()
+		if len(keys) != 2 || keys[0] != "me" {
+			t.Fatalf("scopes %v", keys)
+		}
+		sc, _ := tx.GetScope("me")
+		if sc.Gen != 3 || !sc.Enumerating || sc.Cursor != "c" {
+			t.Fatalf("%+v", sc)
+		}
+		_ = tx.DeleteScope("shared:e!s")
+		if sc, _ := tx.GetScope("shared:e!s"); sc != nil {
+			t.Fatal("scope not deleted")
+		}
+		return nil
+	})
+}
+
+func TestTransfers(t *testing.T) {
+	s, _ := open(t)
+	_ = s.Update(ctx, func(tx *Tx) error {
+		_ = tx.Put(&Item{DriveID: "d", ID: "a", Name: "a", Scope: "me"})
+		_ = tx.Enqueue("d", "a", "download")
+		_ = tx.Enqueue("d", "a", "download")
+		_ = tx.Enqueue("d", "b", "download")
+		_ = tx.Enqueue("d", "a", "upload")
+		dl, _ := tx.Transfers("download")
+		if len(dl) != 2 || dl[0].ItemID != "a" {
+			t.Fatalf("downloads %+v", dl)
+		}
+		_ = tx.Dequeue("d", "b", "download")
+		_ = tx.Delete("d", "a") // deleting the item drops its transfers
+		dl, _ = tx.Transfers("download")
+		up, _ := tx.Transfers("upload")
+		if len(dl) != 0 || len(up) != 0 {
+			t.Fatalf("left %v %v", dl, up)
+		}
+		return nil
+	})
+}
+
+func TestNewerDatabaseRefused(t *testing.T) {
+	s, p := open(t)
+	if _, err := s.db.Exec("PRAGMA user_version = 99"); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	if _, err := Open(p); err == nil {
+		t.Fatal("a database from a newer daemon must not be opened (and downgraded)")
+	}
+}
