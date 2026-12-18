@@ -34,7 +34,18 @@
 
 ## 4. Tính năng
 
+- [ ] `6.157.1` `HIGH` Đổi tên card mạng dây trong Cài đặt (helper root) → `docs/6.157-settings-gaps.md`
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
+- [ ] `6.157.2` `MEDIUM` Cài đặt Ollama (chỉ khi đã cài): dịch vụ, model → `docs/6.157-settings-gaps.md`
+- [ ] `6.157.3` `MEDIUM` Cài đặt OneDrive (chỉ khi đã cài): đồng bộ, thư mục, đăng nhập → `docs/6.157-settings-gaps.md`
+- [ ] `6.157.4` `MEDIUM` Sao lưu restic (chỉ khi đã cài): lịch, chạy ngay, khôi phục → `docs/6.157-settings-gaps.md`
+- [ ] `6.157.5` `MEDIUM` Tường lửa: bật / tắt, cổng mở → `docs/6.157-settings-gaps.md`
+- [ ] `6.157.6` `MEDIUM` Tài khoản: mật khẩu, tên, shell đăng nhập, tự đăng nhập → `docs/6.157-settings-gaps.md`
+- [ ] `6.157.7` `MEDIUM` Laptop: hành động gập nắp → `docs/6.157-settings-gaps.md`
+- [ ] `6.157.8` `LOW` Ổ dữ liệu tự gắn lúc khởi động → `docs/6.157-settings-gaps.md`
+- [ ] `6.157.9` `LOW` Máy in trong Cài đặt → `docs/6.157-settings-gaps.md`
+- [ ] `6.157.10` `LOW` Thư viện Steam trên ổ khác → `docs/6.157-settings-gaps.md`
+- [ ] `6.157.11` `LOW` Ngôn ngữ hệ thống, Secure Boot, dịch vụ → `docs/6.157-settings-gaps.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
 ## 5. Sửa lỗi audit lần 10 (2026-12-17)

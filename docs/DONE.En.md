@@ -283,6 +283,7 @@
 - [x] `6.152` Reactive RGB lighting. Lights follow the music or the CPU / GPU temperature, flash on a notification or a low gamepad battery, and pulse red while recording. Colours go through one OpenRGB SDK connection (`scripts/rgb-direct.py`) (2026-12-17, code and tests; real lights: temperature and notification flash, colours read back) → `docs/6.152-rgb-reactive.En.md`
 - [x] `6.153` Docker tab in the dashboard. Containers (start / stop / restart, logs), images, disk use and pruning dangling images (two presses); when the daemon cannot be reached it says why (2026-12-17, code and tests, nested niri with locally built test containers) → `docs/6.153-docker-panel.En.md`
 - [x] `6.154` Wake-on-LAN. A machine list in Settings → Network, and a system panel tile sending the magic packet through socat (2026-12-17, code and a test sending a real packet to a local port; nested niri; tcpdump / waking a real machine unverified) → `docs/6.154-wake-on-lan.En.md`
+- [x] `6.156` IP / DNS / MTU settings for each wired network and the Wi-Fi in use (fixes a static IP mistyped during installation); DNS per network: use the shared DNS or its own (2026-12-18, code and tests; nested niri with a real NetworkManager, read only — a real Save click unverified) → `docs/6.156-net-profiles.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

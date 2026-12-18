@@ -127,12 +127,16 @@ Singleton {
     property bool dnsHelper: false        // /usr/lib/hoangducdt/nm-dns installed
     property string dnsGlobalText: ""
     readonly property var dnsGlobal: G.parse(dnsGlobalText)
-    readonly property bool dnsGlobalMode: dnsGlobal.exists || dnsHelper
-    readonly property string dnsChoice: dnsGlobalMode ? G.choice(dnsGlobal.servers, dnsCustom)
+    // a shared DNS for every network: the global file, or (6.156.1) once a network keeps its own, the
+    // shared servers written into each other profile (services/NetProfiles.qml)
+    readonly property bool dnsSharedAvail: dnsGlobal.exists || dnsHelper || NetProfiles.perProfile
+    readonly property bool dnsGlobalMode: dnsSharedAvail
+    readonly property var dnsSharedServers: NetProfiles.perProfile ? NetProfiles.shared.servers : dnsGlobal.servers
+    readonly property string dnsChoice: dnsGlobalMode ? G.choice(dnsSharedServers, dnsCustom)
                                                       : dnsRead ? V.dnsCurrent(dnsNow, dnsCustom) : ""
     // what the DNS is now, to show ("" = the network's own)
-    readonly property string dnsShown: dnsGlobalMode ? dnsGlobal.servers.join(", ") : dnsNow
-    readonly property bool dnsBusy: devDnsProc.running || devDnsSet.running || globalDnsSet.running
+    readonly property string dnsShown: dnsGlobalMode ? dnsSharedServers.join(", ") : dnsNow
+    readonly property bool dnsBusy: devDnsProc.running || devDnsSet.running || globalDnsSet.running || NetProfiles.busyUuid === "*"
     onDnsDevChanged: { dnsRead = false; if (dnsDev) readDevDns(); }
     function readDevDns(): void {
         globalDnsFile.reload();
@@ -155,6 +159,12 @@ Singleton {
         return "";
     }
     function _switchGlobal(id: string): string {
+        if (NetProfiles.perProfile) {
+            const servers = G.next(id, NetProfiles.shared.servers, dnsCustom);
+            if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | custom";
+            dnsError = "";
+            return NetProfiles.setShared(servers, NetProfiles.shared.dot);
+        }
         if (!dnsHelper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
         if (!dnsGlobal.ours) return I18n.tr("%1 không do shell hay bộ cài ghi: sửa tay tệp đó").arg(G.PATH);
         const servers = G.next(id, dnsGlobal.servers, dnsCustom);

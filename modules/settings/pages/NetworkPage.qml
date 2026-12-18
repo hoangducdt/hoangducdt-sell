@@ -18,6 +18,7 @@ ColumnLayout {
     property string askFor: ""      // SSID waiting for a password
     property bool startedDiscovery: false
     property bool showAllWifi: false
+    property string openProfile: ""  // 6.156: the connection whose IP settings are shown
 
     function wifiIcon(s: int): string {
         return s >= 75 ? "network_wifi" : s >= 50 ? "network_wifi_3_bar" : s >= 25 ? "network_wifi_2_bar" : "network_wifi_1_bar";
@@ -35,7 +36,7 @@ ColumnLayout {
     }
 
     spacing: Theme.spacing.small
-    Component.onCompleted: if (Network.wifiEnabled) Network.scan()
+    Component.onCompleted: { if (Network.wifiEnabled) Network.scan(); NetProfiles.load(); }
     Component.onDestruction: if (startedDiscovery && adapter?.discovering) adapter.discovering = false
 
     // ── Wi-Fi ──
@@ -125,12 +126,34 @@ ColumnLayout {
         onClicked: page.showAllWifi = !page.showAllWifi
     }
 
+    // ── 6.156: IP settings of every wired profile and the Wi-Fi in use (lib/netprofile.js) ──
+    SectionTitle { text: I18n.tr("Mạng dây và Wi-Fi đang dùng") }
+    StyledText {
+        visible: NetProfiles.profiles.length === 0
+        text: I18n.tr("Không có hồ sơ mạng dây hay Wi-Fi đang dùng")
+        color: Theme.colors.m3onSurfaceVariant
+    }
+    Connections {
+        target: Network
+        function onWifiSsidChanged() { NetProfiles.load(); }
+        function onKindChanged() { NetProfiles.load(); }
+    }
+    Repeater {
+        model: NetProfiles.profiles
+        NetProfileCard {
+            required property var modelData
+            prof: modelData
+            open: page.openProfile === modelData.uuid
+            onToggled: page.openProfile = open ? "" : modelData.uuid
+        }
+    }
+
     // ── 6.101: DNS of the connection in use (also in the network popup's details, and the command palette) ──
     SectionTitle { text: "DNS" }
     SettingRow {
         icon: "dns"; title: I18n.tr("Máy chủ DNS")
         // (global DNS: one for every connection; else the profile in use)
-        description: (VpnExtra.dnsGlobalMode ? I18n.tr("Mọi kết nối, cả Wi-Fi") : I18n.tr("Kết nối đang dùng")) + " · "
+        description: (NetProfiles.perProfile ? I18n.tr("Mọi kết nối, trừ mạng dùng DNS riêng") : VpnExtra.dnsGlobalMode ? I18n.tr("Mọi kết nối, cả Wi-Fi") : I18n.tr("Kết nối đang dùng")) + " · "
             + (VpnExtra.dnsError || (VpnExtra.dnsGlobalMode || VpnExtra.dnsDev ? (VpnExtra.dnsShown ? VpnExtra.dnsShown : I18n.tr("Máy chủ DNS mạng cấp")) : I18n.tr("Không có kết nối mạng")))
         Component.onCompleted: VpnExtra.readDevDns()
         Repeater {

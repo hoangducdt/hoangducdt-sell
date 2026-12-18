@@ -283,6 +283,7 @@
 - [x] `6.152` Đèn RGB phản ứng: theo nhạc, theo nhiệt độ CPU / GPU, nháy khi có thông báo / pin tay cầm yếu, nhịp đỏ khi quay màn hình; màu qua một kết nối SDK OpenRGB (`scripts/rgb-direct.py`) (2026-12-17; mã + test; đèn thật: nhiệt độ + nháy thông báo, đọc lại màu) → `docs/6.152-rgb-reactive.md`
 - [x] `6.153` Tab Docker trong dashboard: container (chạy / dừng / khởi động lại, log), image, dung lượng, dọn image thừa (bấm hai lần); không tới được daemon thì báo lý do (2026-12-17; mã + test; niri lồng với container thử dựng tại chỗ) → `docs/6.153-docker-panel.md`
 - [x] `6.154` Wake-on-LAN: danh sách máy trong Cài đặt → Mạng, ô trong bảng hệ thống gửi magic packet qua socat (2026-12-17; mã + test gửi gói thật tới cổng cục bộ; niri lồng — tcpdump / đánh thức máy thật chưa kiểm chứng) → `docs/6.154-wake-on-lan.md`
+- [x] `6.156` Cài đặt IP / DNS / MTU cho từng mạng dây và Wi-Fi đang dùng (sửa được IP tĩnh gõ nhầm lúc cài); DNS mỗi mạng: dùng DNS chung hoặc riêng (2026-12-18; mã + test; niri lồng với NetworkManager thật, chỉ đọc — bấm Lưu thật chưa kiểm chứng) → `docs/6.156-net-profiles.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

@@ -34,7 +34,18 @@
 
 ## 4. Features
 
+- [ ] `6.157.1` `HIGH` Rename the wired network card in Settings (root helper) → `docs/6.157-settings-gaps.En.md`
 - [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
+- [ ] `6.157.2` `MEDIUM` Ollama settings (only when installed): service, models → `docs/6.157-settings-gaps.En.md`
+- [ ] `6.157.3` `MEDIUM` OneDrive settings (only when installed): sync, folder, sign-in → `docs/6.157-settings-gaps.En.md`
+- [ ] `6.157.4` `MEDIUM` restic backup (only when installed): schedule, run now, restore → `docs/6.157-settings-gaps.En.md`
+- [ ] `6.157.5` `MEDIUM` Firewall: on / off, open ports → `docs/6.157-settings-gaps.En.md`
+- [ ] `6.157.6` `MEDIUM` Account: password, name, login shell, auto login → `docs/6.157-settings-gaps.En.md`
+- [ ] `6.157.7` `MEDIUM` Laptop: lid-close action → `docs/6.157-settings-gaps.En.md`
+- [ ] `6.157.8` `LOW` Data drives mounted automatically at boot → `docs/6.157-settings-gaps.En.md`
+- [ ] `6.157.9` `LOW` Printers in Settings → `docs/6.157-settings-gaps.En.md`
+- [ ] `6.157.10` `LOW` Steam library on another drive → `docs/6.157-settings-gaps.En.md`
+- [ ] `6.157.11` `LOW` System language, Secure Boot, services → `docs/6.157-settings-gaps.En.md`
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 
 ## 5. Audit 10 fixes (2026-12-17)
