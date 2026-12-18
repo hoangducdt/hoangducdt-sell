@@ -35,7 +35,6 @@
 ## 4. Features
 
 - [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
-- [ ] `6.157.4` `MEDIUM` restic backup (only when installed): schedule, run now, restore → `docs/6.157-settings-gaps.En.md`
 - [ ] `6.157.5` `MEDIUM` Firewall: on / off, open ports → `docs/6.157-settings-gaps.En.md`
 - [ ] `6.157.6` `MEDIUM` Account: password, name, login shell, auto login → `docs/6.157-settings-gaps.En.md`
 - [ ] `6.157.7` `MEDIUM` Laptop: lid-close action → `docs/6.157-settings-gaps.En.md`

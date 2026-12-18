@@ -35,7 +35,6 @@
 ## 4. Tính năng
 
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
-- [ ] `6.157.4` `MEDIUM` Sao lưu restic (chỉ khi đã cài): lịch, chạy ngay, khôi phục → `docs/6.157-settings-gaps.md`
 - [ ] `6.157.5` `MEDIUM` Tường lửa: bật / tắt, cổng mở → `docs/6.157-settings-gaps.md`
 - [ ] `6.157.6` `MEDIUM` Tài khoản: mật khẩu, tên, shell đăng nhập, tự đăng nhập → `docs/6.157-settings-gaps.md`
 - [ ] `6.157.7` `MEDIUM` Laptop: hành động gập nắp → `docs/6.157-settings-gaps.md`
