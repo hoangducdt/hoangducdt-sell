@@ -37,7 +37,7 @@ ColumnLayout {
 
     // 6.144.1: one page for gaming, in tabs (docs/6.144.1-gaming-tabs.md)
     SettingTabs {
-        tabs: [{ label: "Game HUD", icon: "monitoring" }, { label: I18n.tr("Tay cầm"), icon: "sports_esports" }, { label: I18n.tr("Tâm ngắm"), icon: "point_scan" }, { label: I18n.tr("Hồ sơ game"), icon: "tune" }]
+        tabs: [{ label: "Game HUD", icon: "monitoring" }, { label: I18n.tr("Tay cầm"), icon: "sports_esports" }, { label: I18n.tr("Tâm ngắm"), icon: "point_scan" }, { label: I18n.tr("Hồ sơ game"), icon: "tune" }, { label: I18n.tr("Thư viện Steam"), icon: "folder_special", visible: SteamLibs.installed }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -425,5 +425,7 @@ ColumnLayout {
                 onPicked: id => GameProfiles.set(id, {})
             }
         }
+        // 6.157.10: Steam's game libraries — its own tab, only when Steam is installed
+        SteamLibsSection { Layout.fillWidth: true }
     }
 }
