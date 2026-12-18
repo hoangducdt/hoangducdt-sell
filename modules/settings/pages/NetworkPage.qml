@@ -128,8 +128,10 @@ ColumnLayout {
     // ── 6.101: DNS of the connection in use (also in the network popup's details, and the command palette) ──
     SectionTitle { text: "DNS" }
     SettingRow {
-        icon: "dns"; title: I18n.tr("DNS của kết nối đang dùng")
-        description: VpnExtra.dnsDev ? (VpnExtra.dnsError || (VpnExtra.dnsNow ? VpnExtra.dnsNow : I18n.tr("Máy chủ DNS mạng cấp"))) : I18n.tr("Không có kết nối mạng")
+        icon: "dns"; title: I18n.tr("Máy chủ DNS")
+        // (global DNS: one for every connection; else the profile in use)
+        description: (VpnExtra.dnsGlobalMode ? I18n.tr("Mọi kết nối, cả Wi-Fi") : I18n.tr("Kết nối đang dùng")) + " · "
+            + (VpnExtra.dnsError || (VpnExtra.dnsGlobalMode || VpnExtra.dnsDev ? (VpnExtra.dnsShown ? VpnExtra.dnsShown : I18n.tr("Máy chủ DNS mạng cấp")) : I18n.tr("Không có kết nối mạng")))
         Component.onCompleted: VpnExtra.readDevDns()
         Repeater {
             model: V.DNS_PRESETS.concat([Object.assign({ servers: VpnExtra.dnsCustom }, V.DNS_CUSTOM)])
@@ -138,7 +140,7 @@ ColumnLayout {
                 text: I18n.tr(modelData.label)
                 tooltip: modelData.servers || I18n.tr("Máy chủ DNS mạng cấp")
                 selected: VpnExtra.dnsChoice === modelData.id
-                enabled: VpnExtra.dnsDev !== "" && !VpnExtra.dnsBusy && (modelData.id !== "custom" || VpnExtra.dnsCustom !== "")
+                enabled: (VpnExtra.dnsGlobalMode || VpnExtra.dnsDev !== "") && !VpnExtra.dnsBusy && (modelData.id !== "custom" || VpnExtra.dnsCustom !== "")
                 onClicked: { const e = VpnExtra.switchDns(modelData.id); if (e) VpnExtra.dnsError = e; }
             }
         }

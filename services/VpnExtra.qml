@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import "../lib/vpnextra.js" as V
+import "../lib/globaldns.js" as G
 import "../lib/proc.js" as Proc
 
 // 6.27.1: per VPN profile extras (Settings → Network → VPN, the tune button of a profile):
@@ -114,16 +115,27 @@ Singleton {
             onStreamFinished: { const d = Object.assign({}, root.dnsOf); d[dnsProc.uuid] = V.dnsText(text); root.dnsOf = d; }
         }
     }
-    // ── 6.101: quick DNS for the connection in use (network popup, command palette) ──
+    // ── 6.101: quick DNS (network popup, Settings → Network, command palette) ──
+    // NetworkManager's global DNS (lib/globaldns.js) once the root helper nm-dns is installed or the
+    // file is there (the system installer writes it): one DNS for every connection, Wi-Fi too — it
+    // overrides every profile's, so the profile in use is changed only without it.
     readonly property string dnsDev: Network.primary?.dev ?? ""
     readonly property string dnsCustom: Config.get("network.dnsCustom", "")
-    property string dnsNow: ""            // the servers its profile sets ("" = the network's)
+    property string dnsNow: ""            // the servers the profile in use sets ("" = the network's)
     property bool dnsRead: false
     property string dnsError: ""
-    readonly property string dnsChoice: dnsRead ? V.dnsCurrent(dnsNow, dnsCustom) : ""
-    readonly property bool dnsBusy: devDnsProc.running || devDnsSet.running
+    property bool dnsHelper: false        // /usr/lib/hoangducdt/nm-dns installed
+    property string dnsGlobalText: ""
+    readonly property var dnsGlobal: G.parse(dnsGlobalText)
+    readonly property bool dnsGlobalMode: dnsGlobal.exists || dnsHelper
+    readonly property string dnsChoice: dnsGlobalMode ? G.choice(dnsGlobal.servers, dnsCustom)
+                                                      : dnsRead ? V.dnsCurrent(dnsNow, dnsCustom) : ""
+    // what the DNS is now, to show ("" = the network's own)
+    readonly property string dnsShown: dnsGlobalMode ? dnsGlobal.servers.join(", ") : dnsNow
+    readonly property bool dnsBusy: devDnsProc.running || devDnsSet.running || globalDnsSet.running
     onDnsDevChanged: { dnsRead = false; if (dnsDev) readDevDns(); }
     function readDevDns(): void {
+        globalDnsFile.reload();
         const argv = V.dnsDevShowArgv(dnsDev);
         if (!argv || devDnsProc.running) return;
         devDnsProc.command = Proc.run(argv);
@@ -131,15 +143,51 @@ Singleton {
     }
     // id: auto | cloudflare | google | quad9 | custom → "" or why not
     function switchDns(id: string): string {
+        if (dnsBusy) return I18n.tr("Đang đổi DNS…");
+        if (dnsGlobalMode) return _switchGlobal(id);
         const servers = V.dnsServersOf(id, dnsCustom);
         if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | custom";
         const argv = V.dnsApplyArgv(dnsDev, servers);
         if (!argv) return I18n.tr("Không có kết nối mạng");
-        if (devDnsSet.running) return I18n.tr("Đang đổi DNS…");
         dnsError = "";
         devDnsSet.command = Proc.run(argv);
         devDnsSet.running = true;
         return "";
+    }
+    function _switchGlobal(id: string): string {
+        if (!dnsHelper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
+        if (!dnsGlobal.ours) return I18n.tr("%1 không do shell hay bộ cài ghi: sửa tay tệp đó").arg(G.PATH);
+        const servers = G.next(id, dnsGlobal.servers, dnsCustom);
+        if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | custom";
+        dnsError = "";
+        globalDnsSet.command = Proc.run(G.argv(servers, dnsGlobal.dot));
+        globalDnsSet.running = true;
+        return "";
+    }
+    Process {
+        id: helperProbe
+        running: true
+        command: ["sh", "-c", '[ -x "$1" ]', "sh", G.HELPER]
+        onExited: code => root.dnsHelper = code === 0
+    }
+    // (readable by everyone; missing = no global DNS)
+    FileView {
+        id: globalDnsFile
+        path: G.PATH
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.dnsGlobalText = text()
+        onLoadFailed: root.dnsGlobalText = ""
+    }
+    Process {
+        id: globalDnsSet
+        stderr: StdioCollector { id: globalDnsErr }
+        onExited: code => {
+            // 126: the password dialog dismissed — nothing to say
+            if (code !== 0 && code !== 126) root.dnsError = globalDnsErr.text.trim().split("\n").pop() || ("nm-dns: " + code);
+            globalDnsFile.reload();
+        }
     }
     Process {
         id: devDnsProc

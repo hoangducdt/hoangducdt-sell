@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
-<!-- Hoàng Đức Sell: the two steps that need root, each through its own root-owned helper
+<!-- Hoàng Đức Sell: the steps that need root, each through its own root-owned helper
      (installed by scripts/install.sh into /usr/lib/hoangducdt/) — never a script in the user's home. -->
 <policyconfig>
   <vendor>Hoàng Đức Sell</vendor>
@@ -20,5 +20,13 @@
     <message xml:lang="vi">Cần xác thực để đổi màn hình khởi động</message>
     <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/hoangducdt/plymouth-video</annotate>
+  </action>
+  <action id="org.hoangducdt.sell.dns">
+    <description>Set the DNS for every network connection</description>
+    <description xml:lang="vi">Đặt DNS cho mọi kết nối mạng</description>
+    <message>Authentication is required to change the DNS of every connection</message>
+    <message xml:lang="vi">Cần xác thực để đổi DNS của mọi kết nối</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/hoangducdt/nm-dns</annotate>
   </action>
 </policyconfig>
