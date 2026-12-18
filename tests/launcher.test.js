@@ -256,3 +256,12 @@ test("steamEntry: a Proton game's window (app_id steam_app_<id>) finds the deskt
     assert.equal(L.steamEntry("steam_app_x", [game]), null);
     assert.equal(L.steamEntry("steam_app_1", null), null);
 });
+
+test("steamAppId: the desktop file Steam makes for a game is that game's window (steam_app_<id>) — the game picker listed it twice, once under an app_id no window has", () => {
+    assert.equal(L.steamAppId({ id: "Onimusha Way of the Sword", icon: "steam_icon_2638890", command: ["steam", "steam://rungameid/2638890"] }), "steam_app_2638890");
+    assert.equal(L.steamAppId({ id: "g", icon: "x", command: ["steam", "steam://rungameid/42"] }), "steam_app_42");
+    assert.equal(L.steamAppId({ id: "g", icon: "steam_icon_7", command: [] }), "steam_app_7");
+    assert.equal(L.steamAppId({ id: "steam", icon: "steam", command: ["steam"] }), "");
+    assert.equal(L.steamAppId({ id: "x", command: ["steam", "steam://rungameid/1;rm"] }), "");
+    assert.equal(L.steamAppId(null), "");
+});

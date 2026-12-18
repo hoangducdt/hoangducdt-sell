@@ -23,7 +23,8 @@ ColumnLayout {
     signal picked(string id)
     signal pickedEntry(var entry)
 
-    function idOf(e: var): string { return e.startupClass || e.id || ""; }
+    // (a Steam-made game shortcut: the game's window id, so it merges with the game from `extra`)
+    function idOf(e: var): string { return L.steamAppId(e) || e.startupClass || e.id || ""; }
     function pick(id: string, entry: var): void {
         if (!id) return;
         root.picked(id);
