@@ -67,7 +67,7 @@ ColumnLayout {
             // 6.106: Emacs keys in the shell's own text fields (services/EmacsKeys.qml)
             SettingRow {
                 icon: "keyboard_command_key"; title: I18n.tr("Phím soạn thảo kiểu Emacs trong ô nhập của shell")
-                description: I18n.tr("Ctrl+A / Ctrl+E đầu / cuối dòng · Ctrl+W xoá từ trước · Ctrl+U / Ctrl+K xoá tới đầu / cuối dòng · Ctrl+Y dán lại phần vừa xoá. Tắt thì Ctrl+A chọn hết")
+                description: I18n.tr("Ctrl+A / Ctrl+E đầu / cuối dòng (Ctrl+A hai lần: chọn hết) · Ctrl+W xoá từ trước · Ctrl+U / Ctrl+K xoá tới đầu / cuối dòng · Ctrl+Y dán lại phần vừa xoá. Tắt thì Ctrl+A chọn hết")
                 CfgSwitch { key: "general.emacsKeys"; def: true }
             }
             // 6.63: a layout per app (kbLayout.appRules, lib/kbrules.js; switched by services/Niri.qml)
