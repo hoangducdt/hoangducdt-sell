@@ -37,4 +37,12 @@
     <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/hoangducdt/lan-name</annotate>
   </action>
+  <action id="org.hoangducdt.sell.firewall">
+    <description>Change the firewall</description>
+    <description xml:lang="vi">Đổi tường lửa</description>
+    <message>Authentication is required to change the firewall</message>
+    <message xml:lang="vi">Cần xác thực để đổi tường lửa</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/hoangducdt/firewall</annotate>
+  </action>
 </policyconfig>

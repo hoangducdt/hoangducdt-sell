@@ -82,7 +82,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | 步骤 | 内容 |
 | --- | --- |
 | 软件包 | `packages/required.txt` + 在 `packages/optional.txt` 中选择的组。仓库中的软件包用 `pacman` 安装，其余用 `paru` |
-| 系统辅助程序 | 仅在选择 `login` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）和 `lan-name`（有线网卡名称）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
+| 系统辅助程序 | 仅在选择 `login` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）和 `firewall`（ufw 防火墙）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
 | 链接 | `~/.config/quickshell/hoangducdt` → 仓库；用 `~/.config/quickshell/hoangducdt/scripts/run.sh` 运行 |
 | 自动启动 | 写入 `~/.config/niri/sell-autostart.kdl`；向 `~/.config/niri/config.kdl` 添加 6 行 `include "sell-*.kdl"`（先备份，用 `niri validate` 检查，失败则不写入） |
 | 服务 | 先询问，再启用 NetworkManager、bluetooth、power-profiles-daemon（机器使用 iwd / systemd-networkd 时跳过 NetworkManager，装有 tlp / auto-cpufreq 时跳过 power-profiles-daemon） |

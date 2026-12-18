@@ -93,7 +93,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Bước | Việc làm |
 | --- | --- |
 | Gói | `packages/required.txt` + các nhóm chọn trong `packages/optional.txt`. Gói có trong repo cài qua `pacman`, còn lại qua `paru` |
-| Trợ giúp hệ thống | chỉ với nhóm `login`: chép `sddm-install`, `plymouth-video`, `nm-dns` (DNS chung cho mọi kết nối) và `lan-name` (tên card mạng dây) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
+| Trợ giúp hệ thống | chỉ với nhóm `login`: chép `sddm-install`, `plymouth-video`, `nm-dns` (DNS chung cho mọi kết nối) `lan-name` (tên card mạng dây) và `firewall` (tường lửa ufw) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
 | Liên kết | `~/.config/quickshell/hoangducdt` → repo; chạy bằng `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Tự chạy | ghi `~/.config/niri/sell-autostart.kdl`; thêm 6 dòng `include "sell-*.kdl"` vào `~/.config/niri/config.kdl` (sao lưu trước, kiểm tra bằng `niri validate`, lỗi thì không ghi) |
 | Dịch vụ | hỏi trước rồi bật NetworkManager, bluetooth, power-profiles-daemon (bỏ qua NetworkManager khi máy dùng iwd / systemd-networkd, bỏ qua power-profiles-daemon khi có tlp / auto-cpufreq) |

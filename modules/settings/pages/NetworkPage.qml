@@ -41,7 +41,7 @@ ColumnLayout {
 
     // the sections as tabs (6.158: one shown at a time, not one long page)
     SettingTabs {
-        tabs: [{ label: I18n.tr("Wi-Fi & kết nối"), icon: "wifi" }, { label: I18n.tr("DNS & VPN"), icon: "dns" }, { label: I18n.tr("Chia sẻ & từ xa"), icon: "share" }, { label: "Bluetooth", icon: "bluetooth" }]
+        tabs: [{ label: I18n.tr("Wi-Fi & kết nối"), icon: "wifi" }, { label: I18n.tr("DNS & VPN"), icon: "dns" }, { label: I18n.tr("Chia sẻ & từ xa"), icon: "share" }, { label: I18n.tr("Tường lửa"), icon: "shield", visible: Firewall.installed }, { label: "Bluetooth", icon: "bluetooth" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -351,6 +351,8 @@ ColumnLayout {
                 PathBox { boxWidth: 260; folder: true; placeholder: "~/Downloads"; text: Config.get("localsend.folder", ""); onCommitted: t => Config.set("localsend.folder", t.trim()) }
             }
         }
+        // 6.157.5: the firewall (ufw) — its own tab, only when ufw is installed
+        FirewallSection { Layout.fillWidth: true }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
