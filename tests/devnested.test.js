@@ -10,7 +10,14 @@ test("dev-nested: one systemd scope (--stop ends everything), the lock flag clea
     assert.match(s, /systemd-run --user --scope [^\n]*--unit="\$UNIT"/);
     assert.match(s, /--stop\) *\]?|"\$\{1:-\}" = --stop/);
     assert.match(s, /rm -f -- "\$R\/hoangducdt-locked"/);
-    assert.match(s, /XDG_RUNTIME_DIR="\$R" WAYLAND_DISPLAY="\$rt\/[^"]*" dbus-run-session/);
+    assert.match(s, /XDG_RUNTIME_DIR="\$R" WAYLAND_DISPLAY="\$rt\/[^"]*" \\\n\s*XDG_CONFIG_HOME="\$D\/config"[^\n]*\\\n\s*dbus-run-session/);
+});
+
+// 2026-12-18: the private config dir was given to niri only — dconf-service, started by the nested bus,
+// wrote the nested shell's gsettings (icon / cursor themes) into the REAL ~/.config/dconf
+test("dev-nested: the nested D-Bus (dconf-service) gets the private XDG_CONFIG_HOME too", () => {
+    const line = s.slice(s.indexOf("rc=0\nXDG_RUNTIME_DIR"), s.indexOf("|| rc=$?"));
+    assert.ok(line.indexOf('XDG_CONFIG_HOME="$D/config"') >= 0 && line.indexOf('XDG_CONFIG_HOME="$D/config"') < line.indexOf("dbus-run-session"), line);
 });
 
 // audit 4 R1#L7: one matugen failing ended scheme-previews.sh, the others ran on in the background

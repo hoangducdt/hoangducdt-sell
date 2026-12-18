@@ -92,3 +92,19 @@ test("usableFonts: drops families fontconfig says are not scalable", () => {
     assert.deepEqual(L.usableFonts(["Inter", "Arabic Newspaper"]), ["Inter", "Arabic Newspaper"]);   // list not known yet
     assert.deepEqual(L.familyLines("Arabic Newspaper\nFixed,Misc Fixed\n\n"), ["Arabic Newspaper", "Fixed", "Misc Fixed"]);
 });
+
+// 2026-12-18 (clean install): the default icons were set while a gsettings read was under way — it was
+// started by the very config write (iconsDiffer) and answered before `gsettings set`: the old theme came
+// back over the new one, so the shell kept drawing the old icons until Settings read gsettings again
+test("mergeRead: a read never takes back a value set after it started", () => {
+  const read = { "icon-theme": "Adwaita", "cursor-theme": "capitaine-cursors" };
+  const cur = { "icon-theme": "sell-icons" };
+  assert.deepEqual(L.mergeRead(read, cur, { "icon-theme": 200 }, 100), { "icon-theme": "sell-icons", "cursor-theme": "capitaine-cursors" });
+  // the same ms: setIcons writes the config (which starts the read) just before it sets the theme
+  assert.equal(L.mergeRead(read, cur, { "icon-theme": 100 }, 100)["icon-theme"], "sell-icons");
+  // set before the read started: the read is newer and wins
+  assert.deepEqual(L.mergeRead(read, cur, { "icon-theme": 50 }, 100), read);
+  assert.deepEqual(L.mergeRead(read, {}, {}, 100), read);
+  // a key set meanwhile that the read did not return stays
+  assert.deepEqual(L.mergeRead({}, { "font-name": "X 11" }, { "font-name": 300 }, 100), { "font-name": "X 11" });
+});

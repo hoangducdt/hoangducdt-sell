@@ -31,7 +31,8 @@ Singleton {
         launchWait.restart();
     }
     function start(spec: var): void {
-        Quickshell.execDetached(Object.assign({}, spec, { environment: root.delta }));
+        const fpsAll = GameHud.cfg.enabled && GameHud.cfg.layerMode === "all";   // (as NiriConf's environment block)
+        Quickshell.execDetached(Object.assign({}, spec, { environment: E.launchEnv(root.delta, fpsAll, Quickshell.env("SELL_FPS")) }));
     }
     function flush(): void {
         launchWait.stop();
