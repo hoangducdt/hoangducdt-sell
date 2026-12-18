@@ -35,6 +35,12 @@ Singleton {
         o[key] = value;
         send("fcitx://config/global", v);
     }
+    // left Shift alone toggling the input method (fcitx5's default): on/off (lib/fcitx.js altShift)
+    readonly property bool altShift: F.altShift(cfgText)
+    function setAltShift(on: bool): void {
+        cfgText = F.setAltShift(cfgText, on);
+        send("fcitx://config/global", F.altShiftValue(on));
+    }
     function setLotus(key: string, value: string): void {
         lotusText = F.set(lotusText, "", key, value);
         const v = {}; v[key] = value;

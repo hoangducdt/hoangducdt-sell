@@ -27,8 +27,8 @@ nghĩ ra. Viết bằng tiếng Việt hoặc tiếng Anh đều được.
 Trong phạm vi:
 
 - **Bộ cài** `scripts/install.sh`: cách nó dùng `sudo`, gói cài qua `pacman`/`paru`, file nó ghi.
-- **Helper chạy bằng root** `/usr/lib/hoangducdt/sddm-install` và `/usr/lib/hoangducdt/plymouth-video`
-  (bản chép của `scripts/sddm-install.sh`, `scripts/plymouth-video.sh`) và cách Settings gọi chúng qua
+- **Helper chạy bằng root** `/usr/lib/hoangducdt/sddm-install`, `/usr/lib/hoangducdt/plymouth-video`, `/usr/lib/hoangducdt/nm-dns`
+  (bản chép của `scripts/sddm-install.sh`, `scripts/plymouth-video.sh`, `scripts/nm-dns.sh`) và cách Settings gọi chúng qua
   `pkexec`.
 - **Polkit action** `org.hoangducdt.sell.policy` (`packages/polkit/`).
 - **Script ghi cấu hình của người dùng**: `scripts/niri-cfg-write.sh`, `scripts/app-cfg-write.sh`,

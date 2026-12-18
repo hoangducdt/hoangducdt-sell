@@ -6,7 +6,7 @@ import "../lib/emacs.js" as Em
 
 // 6.106: Emacs / readline editing keys in the shell's text fields (lib/emacs.js): Ctrl+A / E / U / K / W / Y.
 // A field calls handle(field, event) from its Keys.onPressed; general.emacsKeys turns them off (Ctrl+A then
-// selects all again). skip: keys the field's owner uses for itself (the launcher: Ctrl+K moves up).
+// selects all again; with them, Ctrl+A at the line start selects all). skip: keys the field's owner uses for itself (the launcher: Ctrl+K moves up).
 // secret: a password field — what it kills never reaches the kill ring and Ctrl+Y does nothing there.
 Singleton {
     id: root
@@ -23,6 +23,7 @@ Singleton {
         if (item.selectedText) item.deselect();
         const r = Em.edit(item.text, item.cursorPosition, k, secret ? "" : ring);
         if (!r) return;
+        if (r.selectAll) { item.selectAll(); return; }
         if (r.remove) item.remove(r.remove[0], r.remove[1]);
         if (r.insert) item.insert(r.insert[0], r.insert[1]);
         item.cursorPosition = r.cursor;

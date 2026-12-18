@@ -67,7 +67,7 @@ ColumnLayout {
             // 6.106: Emacs keys in the shell's own text fields (services/EmacsKeys.qml)
             SettingRow {
                 icon: "keyboard_command_key"; title: I18n.tr("Phím soạn thảo kiểu Emacs trong ô nhập của shell")
-                description: I18n.tr("Ctrl+A / Ctrl+E đầu / cuối dòng · Ctrl+W xoá từ trước · Ctrl+U / Ctrl+K xoá tới đầu / cuối dòng · Ctrl+Y dán lại phần vừa xoá. Tắt thì Ctrl+A chọn hết")
+                description: I18n.tr("Ctrl+A / Ctrl+E đầu / cuối dòng (Ctrl+A hai lần: chọn hết) · Ctrl+W xoá từ trước · Ctrl+U / Ctrl+K xoá tới đầu / cuối dòng · Ctrl+Y dán lại phần vừa xoá. Tắt thì Ctrl+A chọn hết")
                 CfgSwitch { key: "general.emacsKeys"; def: true }
             }
             // 6.63: a layout per app (kbLayout.appRules, lib/kbrules.js; switched by services/Niri.qml)
@@ -178,6 +178,17 @@ ColumnLayout {
                     value: Fcitx.cfg("Hotkey/TriggerKeys", "0", "Control+space")
                     onPicked: v => Fcitx.setCfg("Hotkey/TriggerKeys", "0", v)
                 }
+            }
+            // a lone Shift tap / a new window must not drop Lotus to English mid-typing
+            SettingRow {
+                icon: "keyboard_capslock"; title: I18n.tr("Nhấn riêng Shift trái để đổi bộ gõ")
+                description: I18n.tr("Tắt nếu đang gõ hay bị nhảy về tiếng Anh: chỉ chạm Shift là đã đổi")
+                StyledSwitch { checked: Fcitx.altShift; onToggled: Fcitx.setAltShift(checked) }
+            }
+            SettingRow {
+                icon: "sync_alt"; title: I18n.tr("Giữ một chế độ gõ cho mọi cửa sổ")
+                description: I18n.tr("Tắt thì mỗi cửa sổ nhớ riêng, cửa sổ mới bắt đầu bằng tiếng Anh")
+                StyledSwitch { checked: Fcitx.cfg("Behavior", "ShareInputState", "No") === "All"; onToggled: Fcitx.setCfg("Behavior", "ShareInputState", checked ? "All" : "No") }
             }
             SettingRow {
                 icon: "info"; title: I18n.tr("Báo khi đổi bộ gõ")

@@ -158,7 +158,7 @@ DrawerWindow {
         // 6.101: quick DNS for the connection in use
         if (Network.primary)
             for (const d of V.DNS_PRESETS.concat(Config.get("network.dnsCustom", "") ? [V.DNS_CUSTOM] : []))
-                list.push({ title: I18n.tr("DNS: ") + I18n.tr(d.label), subtitle: VpnExtra.dnsChoice === d.id ? I18n.tr("Đang dùng") : I18n.tr("Đổi DNS của kết nối đang dùng"), icon: "dns",
+                list.push({ title: I18n.tr("DNS: ") + I18n.tr(d.label), subtitle: VpnExtra.dnsChoice === d.id ? I18n.tr("Đang dùng") : (VpnExtra.dnsGlobalMode ? I18n.tr("Đổi DNS của mọi kết nối") : I18n.tr("Đổi DNS của kết nối đang dùng")), icon: "dns",
                             run: () => VpnExtra.switchDns(d.id) });
         list.push({ title: I18n.tr("Chat với AI"), subtitle: I18n.tr("Mở trợ lý AI"), icon: "smart_toy", run: () => ShellState.toggle("ai", "") });
         list.push({ title: I18n.tr("Cài đặt"), subtitle: I18n.tr("Cài đặt shell và hệ thống"), icon: "settings", run: () => ShellState.settingsOpen = true });

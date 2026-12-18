@@ -698,7 +698,7 @@ DrawerWindow {
         // 6.101: quick DNS for the connection in use, with the connection details (lib/vpnextra.js DNS_PRESETS)
         Flow {
             id: dnsRow
-            visible: win.showInfo && win.wifi && Network.connected && VpnExtra.dnsDev !== ""
+            visible: win.showInfo && win.wifi && Network.connected && (VpnExtra.dnsGlobalMode || VpnExtra.dnsDev !== "")
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: footer.top
@@ -723,7 +723,7 @@ DrawerWindow {
                 height: 34; verticalAlignment: Text.AlignVCenter
                 size: "small"
                 color: VpnExtra.dnsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
-                text: VpnExtra.dnsError || VpnExtra.dnsNow
+                text: VpnExtra.dnsError || VpnExtra.dnsShown
             }
         }
 

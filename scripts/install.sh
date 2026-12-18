@@ -49,6 +49,7 @@ group_pkgs() { awk -v g="$1" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[
 SYSROOT="${SELL_SYSROOT:-}"   # tests only: an isolated tree instead of /
 HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
     "scripts/plymouth-video.sh:$SYSROOT/usr/lib/hoangducdt/plymouth-video:755"
+    "scripts/nm-dns.sh:$SYSROOT/usr/lib/hoangducdt/nm-dns:755"
     "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
 
 case "$MODE" in
@@ -110,7 +111,7 @@ if [ "$MODE" = uninstall ]; then
         && ask "$(t "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)")"; then
         run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
     fi
-    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
     for h in "${helpers[@]}"; do
         [ -e "$h" ] || continue
         say "$(t "Gỡ trợ giúp hệ thống của shell (/usr/lib/hoangducdt, polkit) — cần sudo")"
@@ -205,7 +206,7 @@ if [ "$LINK_ONLY" = 0 ]; then
     done
 fi
 
-# login screen / boot splash: their root steps run root-owned copies of the two scripts, through
+# login screen / boot splash / the DNS of every connection: their root steps run root-owned copies of the scripts, through
 # their own polkit action (Settings never runs "pkexec bash" on a file the user can change)
 HELPER_FAIL=()
 if [ "$HELPERS_DO" = 1 ]; then

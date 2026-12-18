@@ -55,3 +55,12 @@ test("edit: a cursor out of range is clamped; unknown key → null", () => {
     assert.equal(run("abc", 99, "a").cursor, 0);
     assert.equal(E.edit("abc", 1, "z"), null);
 });
+
+// Ctrl+A took select-all away from every field (AI input): already at the line start, it selects all —
+// so Ctrl+A Ctrl+A still selects everything, and an empty / start-of-text field selects at once.
+test("Ctrl+A at the start of the line selects all; elsewhere it moves to the start", () => {
+    assert.deepEqual(E.edit("ab\ncd", 4, "a", ""), { cursor: 3 });
+    assert.deepEqual(E.edit("ab\ncd", 3, "a", ""), { selectAll: true });
+    assert.deepEqual(E.edit("abc", 0, "a", ""), { selectAll: true });
+    assert.deepEqual(E.edit("", 0, "a", ""), { selectAll: true });
+});
