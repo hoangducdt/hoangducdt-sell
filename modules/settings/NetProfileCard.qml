@@ -33,6 +33,9 @@ ColumnLayout {
     property bool i6: false
     property string r6: ""
     property string dnsMode: "auto"   // a DNS chip: shared | auto | a preset id | custom (the two fields shown)
+    property string lanName: ""        // 6.157.1: the wired card's name as typed
+    property string lanMsg: ""
+    readonly property string cardDev: prof.device || prof.iface
     property var problems: ({})
     property bool saved: false
 
@@ -42,6 +45,7 @@ ColumnLayout {
         m4 = p.v4.method; a4 = p.v4.addresses; g4 = p.v4.gateway; d4 = p.v4.dns; i4 = p.v4.ignoreAutoDns; r4 = p.v4.metric;
         m6 = p.v6.method; a6 = p.v6.addresses; g6 = p.v6.gateway; d6 = p.v6.dns; i6 = p.v6.ignoreAutoDns; r6 = p.v6.metric;
         dnsMode = VpnExtra.dnsSharedAvail && !NetProfiles.isOwn(p.uuid) ? "shared" : P.dnsPick(V.DNS_PRESETS, d4, d6);
+        lanName = cardDev; lanMsg = "";
         problems = {}; saved = false;
     }
     function form(): var {
@@ -95,6 +99,46 @@ ColumnLayout {
         columns: 2
         columnSpacing: Theme.spacing.normal
         rowSpacing: Theme.spacing.small
+
+        // 6.157.1: the wired card's name (a .link file by its MAC — from the next start)
+        StyledText { visible: card.prof.type === "ethernet"; text: I18n.tr("Tên card"); Layout.alignment: Qt.AlignTop; Layout.topMargin: 8 }
+        ColumnLayout {
+            visible: card.prof.type === "ethernet"
+            Layout.fillWidth: true
+            spacing: 2
+            RowLayout {
+                Layout.fillWidth: true
+                InputPill {
+                    Layout.fillWidth: true; implicitHeight: 36; fontSize: Theme.fontSize.normal
+                    placeholder: card.cardDev || "lan0"
+                    error: card.lanMsg !== "" && NetProfiles.errorUuid !== card.prof.uuid
+                    text: card.lanName; onTextChanged: card.lanName = text
+                }
+                Chip {
+                    text: I18n.tr("Đổi tên"); icon: "edit"
+                    enabled: !card.busy && card.lanName !== "" && card.lanName !== card.cardDev && card.lanName !== NetProfiles.link.name
+                    onClicked: card.lanMsg = NetProfiles.setLanName(card.prof, card.lanName.trim())
+                }
+                Chip {
+                    visible: NetProfiles.link.name !== ""
+                    text: I18n.tr("Bỏ tên riêng"); icon: "undo"
+                    tooltip: I18n.tr("Card lấy lại tên hệ thống đặt (vd enp7s0) từ lần khởi động sau")
+                    enabled: !card.busy
+                    onClicked: card.lanMsg = NetProfiles.setLanName(card.prof, "")
+                }
+            }
+            StyledText {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                font.pixelSize: Theme.fontSize.small
+                color: card.lanMsg ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
+                text: card.lanMsg ? card.lanMsg
+                    : NetProfiles.link.name && NetProfiles.link.name !== card.cardDev
+                        ? I18n.tr("Thành %1 sau khi khởi động lại (MAC %2)").arg(NetProfiles.link.name).arg(NetProfiles.link.mac)
+                    : NetProfiles.link.name ? I18n.tr("Tên riêng theo MAC %1").arg(NetProfiles.link.mac)
+                    : I18n.tr("Tên hệ thống đặt; tên mới có hiệu lực sau khi khởi động lại")
+            }
+        }
 
         StyledText { text: I18n.tr("Tự kết nối") }
         StyledSwitch { checked: card.ac; onToggled: card.ac = checked }

@@ -34,7 +34,6 @@
 
 ## 4. 功能
 
-- [ ] `6.157.1` `HIGH` 在设置中重命名有线网卡（root helper） → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
 - [ ] `6.157.2` `MEDIUM` Ollama 设置（仅在已安装时）：服务、模型 → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.157.3` `MEDIUM` OneDrive 设置（仅在已安装时）：同步、目录、登录 → `docs/6.157-settings-gaps.Zh.md`

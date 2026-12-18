@@ -34,7 +34,6 @@
 
 ## 4. Features
 
-- [ ] `6.157.1` `HIGH` Rename the wired network card in Settings (root helper) → `docs/6.157-settings-gaps.En.md`
 - [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
 - [ ] `6.157.2` `MEDIUM` Ollama settings (only when installed): service, models → `docs/6.157-settings-gaps.En.md`
 - [ ] `6.157.3` `MEDIUM` OneDrive settings (only when installed): sync, folder, sign-in → `docs/6.157-settings-gaps.En.md`

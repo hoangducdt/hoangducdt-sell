@@ -34,7 +34,6 @@
 
 ## 4. Tính năng
 
-- [ ] `6.157.1` `HIGH` Đổi tên card mạng dây trong Cài đặt (helper root) → `docs/6.157-settings-gaps.md`
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
 - [ ] `6.157.2` `MEDIUM` Cài đặt Ollama (chỉ khi đã cài): dịch vụ, model → `docs/6.157-settings-gaps.md`
 - [ ] `6.157.3` `MEDIUM` Cài đặt OneDrive (chỉ khi đã cài): đồng bộ, thư mục, đăng nhập → `docs/6.157-settings-gaps.md`

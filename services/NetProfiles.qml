@@ -81,8 +81,37 @@ Singleton {
         next();
         return "";
     }
+    // ── 6.157.1: the wired card's name (root helper lan-name; from the next start) ──
+    property bool lanHelper: false
+    property var link: P.parseLink("")   // { mac, name } of /etc/systemd/network/10-lan.link
+    function setLanName(prof: var, name: string): string {
+        if (!lanHelper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
+        const argvs = name === "" ? P.lanClearArgvs(prof) : P.lanNameArgvs(prof, name);
+        if (!argvs) return I18n.tr("Tên card: chữ, số, _ -; tối đa 15 ký tự; không dùng tên của kernel (eth0, wlan0…)");
+        if (runner.running) return I18n.tr("Đang thực hiện…");
+        error = ""; errorUuid = "";
+        busyUuid = prof.uuid;
+        queue = argvs;
+        next();
+        return "";
+    }
+    Process {
+        id: lanProbe
+        running: true
+        command: ["sh", "-c", '[ -x "$1" ]', "sh", P.LAN_HELPER]
+        onExited: code => root.lanHelper = code === 0
+    }
+    FileView {
+        path: P.LINK_PATH
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.link = P.parseLink(text())
+        onLoadFailed: root.link = P.parseLink("")
+    }
+
     function next(): void {
-        if (!queue.length) { busyUuid = ""; load(); Network.refresh(); VpnExtra.readDevDns(); return; }
+        if (!queue.length) { busyUuid = ""; load(); lanProbe.running = true; Network.refresh(); VpnExtra.readDevDns(); return; }
         runner.command = queue[0];
         queue = queue.slice(1);
         runner.running = true;
