@@ -33,6 +33,12 @@ Singleton {
     // (the theme qs started with: scripts/run.sh) → services/Icons.qml
     readonly property string iconStarted: Quickshell.env("QS_ICON_THEME") ?? ""
     property bool iconsPicked: false
+    // key → when the shell last set it (ms): a gsettings read started before that does not take it back
+    property var setAt: ({})
+    function markSet(key: string, value: string): void {
+        const c = Object.assign({}, cur); c[key] = value; cur = c;
+        const t = Object.assign({}, setAt); t[key] = Date.now(); setAt = t;
+    }
     readonly property var liveIcons: L.liveIcons(iconStarted, cur["icon-theme"], Config.get("look.iconPrimary", ""), iconSecondary, iconsPicked)
     // a reload of the shell keeps the environment, not cur: read the system's theme once more
     readonly property bool iconsDiffer: Config.loadedOk && iconPrimary !== "" && L.iconTheme(iconPrimary, iconSecondary) !== iconStarted
@@ -51,7 +57,7 @@ Singleton {
             wrapProc.command = ["sh", "-c", 'mkdir -p "$1" && printf "%s" "$2" > "$1/index.theme" && gsettings set org.gnome.desktop.interface icon-theme "$4" && sleep 0.3 && gsettings set org.gnome.desktop.interface icon-theme "$3"',
                 "sh", dir, L.iconIndex(primary, secondary), name, primary];
             wrapProc.running = true;
-            const c = Object.assign({}, cur); c["icon-theme"] = name; cur = c;
+            markSet("icon-theme", name);
         } else set("icon-theme", name);
     }
     Process { id: wrapProc }
@@ -91,7 +97,7 @@ Singleton {
     function set(key: string, value: var): void {
         const v = key === "cursor-size" ? String(Math.round(value)) : String(value);
         Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", key, v]);
-        const c = Object.assign({}, cur); c[key] = v; cur = c;
+        markSet(key, v);
         if (key === "cursor-theme") NiriConf.set("input.cursor.theme", v);
         if (key === "cursor-size") NiriConf.set("input.cursor.size", Number(v));
     }
@@ -112,6 +118,8 @@ Singleton {
     }
     Process {
         id: getProc
+        property real startedAt: 0
+        onRunningChanged: if (running) startedAt = Date.now()
         command: ["sh", "-c", 'for k in "$@"; do printf "%s\\t%s\\n" "$k" "$(gsettings get org.gnome.desktop.interface "$k" 2>/dev/null)"; done', "sh"].concat(root.keys)
         stdout: StdioCollector {
             onStreamFinished: {
@@ -120,7 +128,7 @@ Singleton {
                     const i = line.indexOf("\t");
                     if (i > 0) c[line.slice(0, i)] = L.unquote(line.slice(i + 1));
                 }
-                root.cur = c;
+                root.cur = L.mergeRead(c, root.cur, root.setAt, getProc.startedAt);
             }
         }
     }
