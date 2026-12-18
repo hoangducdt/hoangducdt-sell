@@ -244,3 +244,15 @@ test("6.111: \"$\" runs a shell command unless a script provider already uses \"
     assert.ok(L.builtinPrefixes().includes(">"));
     assert.deepEqual(L.providerList([], [], sp).filter(p => p.prefix === "$").map(p => p.mode), ["script:$"]);
 });
+
+test("steamEntry: a Proton game's window (app_id steam_app_<id>) finds the desktop file Steam made for it (Icon=steam_icon_<id>) — no icon on the bar / dock otherwise", () => {
+    const steam = { id: "steam", icon: "steam", command: ["steam"] };
+    const game = { id: "Onimusha Way of the Sword", icon: "steam_icon_2638890", command: ["steam", "steam://rungameid/2638890"] };
+    const byExec = { id: "g2", icon: "custom", command: ["steam", "steam://rungameid/42"] };
+    assert.equal(L.steamEntry("steam_app_2638890", [steam, game]), game);
+    assert.equal(L.steamEntry("steam_app_42", [steam, byExec]), byExec);
+    assert.equal(L.steamEntry("steam_app_420", [steam, byExec]), null);   // not a prefix match
+    assert.equal(L.steamEntry("steam", [steam, game]), null);
+    assert.equal(L.steamEntry("steam_app_x", [game]), null);
+    assert.equal(L.steamEntry("steam_app_1", null), null);
+});
