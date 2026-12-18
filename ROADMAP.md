@@ -34,8 +34,8 @@
 
 ## 4. Tính năng
 
+- [ ] `6.158` `MEDIUM` Chia tab các trang Cài đặt dài (Mạng, Âm thanh, Chung, Thanh trạng thái, Trình mở ứng dụng…) → `docs/6.158-settings-tabs.md`
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
-- [ ] `6.157.3` `MEDIUM` Cài đặt OneDrive (chỉ khi đã cài): đồng bộ, thư mục, đăng nhập → `docs/6.157-settings-gaps.md`
 - [ ] `6.157.4` `MEDIUM` Sao lưu restic (chỉ khi đã cài): lịch, chạy ngay, khôi phục → `docs/6.157-settings-gaps.md`
 - [ ] `6.157.5` `MEDIUM` Tường lửa: bật / tắt, cổng mở → `docs/6.157-settings-gaps.md`
 - [ ] `6.157.6` `MEDIUM` Tài khoản: mật khẩu, tên, shell đăng nhập, tự đăng nhập → `docs/6.157-settings-gaps.md`

@@ -19,7 +19,8 @@ ColumnLayout {
     id: page
 
     spacing: Theme.spacing.small
-    Component.onCompleted: { SysTime.refresh(); NetDrives.listRemotes(); }
+    Component.onCompleted: { SysTime.refresh(); NetDrives.listRemotes(); OneDrive.watching = true; }
+    Component.onDestruction: OneDrive.watching = false
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
@@ -486,6 +487,42 @@ ColumnLayout {
                     model: NetDrives.remotes.filter(r => !NetDrives.list.some(d => d.url === "rclone:" + r + ":"))
                     Chip { required property string modelData; text: modelData; icon: "add"; onClicked: NetDrives.add(modelData, "rclone:" + modelData + ":") }
                 }
+            }
+
+            // ── 6.157.3: OneDrive — only when the client is installed (lib/onedrive.js, services/OneDrive.qml) ──
+            SectionTitle { text: "Đồng bộ OneDrive"; visible: OneDrive.installed }
+            SettingRow {
+                visible: OneDrive.installed
+                icon: "account_circle"; title: I18n.tr("Tài khoản OneDrive")
+                description: OneDrive.signedIn ? I18n.tr("Đã đăng nhập") : I18n.tr("Chưa đăng nhập — mở OneDriveGUI rồi bấm Login (đăng nhập Microsoft trong trình duyệt)")
+                Chip { visible: OneDrive.hasGui; text: OneDrive.signedIn ? I18n.tr("Mở OneDriveGUI") : I18n.tr("Đăng nhập"); icon: "open_in_new"; selected: !OneDrive.signedIn; onClicked: OneDrive.openGui() }
+            }
+            SettingRow {
+                visible: OneDrive.installed
+                icon: "sync"; title: I18n.tr("Đồng bộ thư mục")
+                description: (OneDrive.syncing ? I18n.tr("Đang chạy") : I18n.tr("Không chạy")) + " · " + OneDrive.dir + " · "
+                    + I18n.tr("kiểm tra mỗi %1").arg(OneDrive.every.n + " " + (OneDrive.every.unit === "h" ? I18n.tr("giờ") : OneDrive.every.unit === "min" ? I18n.tr("phút") : I18n.tr("giây")))
+                Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: Qt.openUrlExternally("file://" + OneDrive.dir) }
+            }
+            SettingRow {
+                visible: OneDrive.installed
+                icon: "folder_special"; title: I18n.tr("Thư mục luôn có trên máy")
+                description: (OneDrive.kept.length ? OneDrive.kept.join(" · ") : I18n.tr("Toàn bộ OneDrive"))
+                    + I18n.tr(" — đổi trong OneDriveGUI (đổi xong client đồng bộ lại từ đầu)")
+                Chip { visible: OneDrive.hasGui; text: I18n.tr("Đổi"); icon: "edit"; onClicked: OneDrive.openGui() }
+            }
+            SettingRow {
+                visible: OneDrive.installed
+                icon: "cloud"; title: I18n.tr("Ổ OneDrive (rclone)")
+                description: OneDrive.error || (!OneDrive.mountUnit ? I18n.tr("Chưa thiết lập — Cài đặt → Giới thiệu → Việc còn lại → Gắn ổ OneDrive")
+                    : OneDrive.mountActive ? I18n.tr("Đã gắn") + (OneDrive.mountAt ? ": " + OneDrive.mountAt : "") : I18n.tr("Chưa gắn"))
+                Chip { visible: OneDrive.mountAt !== ""; text: I18n.tr("Mở"); icon: "folder_open"; onClicked: Qt.openUrlExternally("file://" + OneDrive.mountAt) }
+                StyledSwitch { visible: OneDrive.mountUnit; checked: OneDrive.mountActive; enabled: !OneDrive.busy; onToggled: OneDrive.mount(checked ? "start" : "stop") }
+            }
+            SettingRow {
+                visible: OneDrive.installed && OneDrive.mountUnit
+                icon: "power_settings_new"; title: I18n.tr("Gắn ổ OneDrive khi đăng nhập")
+                StyledSwitch { checked: OneDrive.mountEnabled; enabled: !OneDrive.busy; onToggled: OneDrive.mount(checked ? "enable" : "disable") }
             }
 
             // niri's other options, visually (environment, screenshots, cursor hiding, blur, overview…)

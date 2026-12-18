@@ -286,6 +286,7 @@
 - [x] `6.156` Cài đặt IP / DNS / MTU cho từng mạng dây và Wi-Fi đang dùng (sửa được IP tĩnh gõ nhầm lúc cài); DNS mỗi mạng: dùng DNS chung hoặc riêng (2026-12-18; mã + test; niri lồng với NetworkManager thật, chỉ đọc — bấm Lưu thật chưa kiểm chứng) → `docs/6.156-net-profiles.md`
 - [x] `6.157.1` Đổi tên card mạng dây trong Cài đặt: tệp `.link` theo MAC qua helper root `lan-name`, hồ sơ gắn tên mới, bỏ tên riêng (2026-12-18; mã + test helper trên cây cô lập; niri lồng — đổi tên thật chưa kiểm chứng) → `docs/6.157.1-lan-name.md`
 - [x] `6.157.2` Ollama trên máy trong Cài đặt (chỉ khi đã cài): dịch vụ chạy / dừng / tự chạy, model tải / xoá / giải phóng / dùng cho trợ lý, thư mục model (2026-12-18; mã + test; niri lồng với Ollama thật, chỉ đọc) → `docs/6.157.2-ollama.md`
+- [x] `6.157.3` OneDrive trong Cài đặt (chỉ khi đã cài): tài khoản, đồng bộ (thư mục, chu kỳ, thư mục luôn có trên máy), ổ rclone gắn / ngắt / gắn khi đăng nhập (2026-12-18; mã + test; niri lồng với client thật, chỉ đọc) → `docs/6.157.3-onedrive.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

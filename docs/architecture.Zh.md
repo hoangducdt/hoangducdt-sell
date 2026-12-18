@@ -29,7 +29,7 @@ mindmap
       settings/pages
       ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – 截图标注
     services/
-      Niri · Audio · Network · NetProfiles – 每个有线 / 正在使用的 Wi-Fi 配置的 IP、DNS、MTU，经 lan-name 辅助程序设置网卡名称 · OllamaLocal – 本机 Ollama：服务、模型——仅在已安装时 · VpnExtra – 经 nm-dns 辅助程序统一所有连接的 DNS、按 VPN 的代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
+      Niri · Audio · Network · NetProfiles – 每个有线 / 正在使用的 Wi-Fi 配置的 IP、DNS、MTU，经 lan-name 辅助程序设置网卡名称 · OneDrive – 同步、rclone 驱动器——仅在已安装时 · OllamaLocal – 本机 Ollama：服务、模型——仅在已安装时 · VpnExtra – 经 nm-dns 辅助程序统一所有连接的 DNS、按 VPN 的代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
       Equalizer – 均衡器 + 单声道 · Cava · Weather · AutoLocation – 按 IP 定位：天气、时区 · OcrTranslate – 屏幕翻译：OCR + AI，覆盖原处 · Feeds – 小部件 RSS · AirQuality – 空气质量 · MapTiles – OSM 地图瓦片缓存 · SysInfo · Gamepads – 手柄 + 电量，测试器：游戏页 · Rgb – 通过 OpenRGB 控制 RGB / ARGB 灯光 · Wol – Wake-on-LAN：系统面板磁贴，经 socat 发送数据包 · Docker – 仪表盘的 Docker 标签页：容器、日志、镜像 · RgbReact – 灯光随音乐 / 温度 / 事件变化，经 scripts/rgb-direct.py · FailedUnits – 失败的 systemd 单元 · WindowCwd – 当前窗口目录 · SysLocale – 所有应用的区域与格式：environment.d · LocalSend – 局域网发送文件 · Island – 栏灵动岛活动 · ClipCrypt – 磁盘上加密的剪贴板历史 · AiUsage – AI 用量限额：Codex、Antigravity、Claude Code · Recorder – 录制、暂停、丢弃 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes · Undo – 撤销最近的删除

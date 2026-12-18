@@ -286,6 +286,7 @@
 - [x] `6.156` IP / DNS / MTU settings for each wired network and the Wi-Fi in use (fixes a static IP mistyped during installation); DNS per network: use the shared DNS or its own (2026-12-18, code and tests; nested niri with a real NetworkManager, read only — a real Save click unverified) → `docs/6.156-net-profiles.En.md`
 - [x] `6.157.1` Rename the wired network card in Settings: `.link` file by MAC via the root helper `lan-name`, the profile bound to the new name, remove the custom name (2026-12-18; code + helper tests on an isolated tree; nested niri — a real rename unverified) → `docs/6.157.1-lan-name.En.md`
 - [x] `6.157.2` Local Ollama in Settings (only when installed): service start / stop / autostart, models download / delete / unload / use for the assistant, model folder (2026-12-18; code + tests; nested niri with real Ollama, read-only) → `docs/6.157.2-ollama.En.md`
+- [x] `6.157.3` OneDrive in Settings (only when installed): account, sync (folder, interval, folders always kept on the machine), rclone drive mount / unmount / mount at login (2026-12-18; code + tests; nested niri with the real client, read-only) → `docs/6.157.3-onedrive.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

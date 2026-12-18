@@ -34,8 +34,8 @@
 
 ## 4. 功能
 
+- [ ] `6.158` `MEDIUM` 将过长的设置页面拆分为标签页（网络、音频、常规、状态栏、应用启动器……）→ `docs/6.158-settings-tabs.Zh.md`
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
-- [ ] `6.157.3` `MEDIUM` OneDrive 设置（仅在已安装时）：同步、目录、登录 → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.157.4` `MEDIUM` restic 备份（仅在已安装时）：计划、立即运行、恢复 → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.157.5` `MEDIUM` 防火墙：开 / 关、开放端口 → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.157.6` `MEDIUM` 账户：密码、名称、登录 shell、自动登录 → `docs/6.157-settings-gaps.Zh.md`
