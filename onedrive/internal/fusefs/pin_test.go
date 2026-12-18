@@ -102,3 +102,47 @@ func statT(t *testing.T, p string) *syscall.Stat_t {
 	}
 	return &st
 }
+
+// Freeing a file that was read (its pages in the kernel's cache) drops those pages too: the next read
+// comes back through the mount and downloads again — not the old copy from memory.
+func TestFreeDropsKernelPages(t *testing.T) {
+	e := setup(t)
+	a := filepath.Join(e.mnt, "Docs", "a.txt")
+	if b, err := os.ReadFile(a); err != nil || string(b) != "hello from the cloud" {
+		t.Fatalf("%q %v", b, err)
+	}
+	e.f.C.Wait() // (the block is recorded once its download finishes)
+	if got := xattr(t, a, XattrState); got != "available" {
+		t.Fatalf("after reading: %q", got)
+	}
+	// the kernel looks the name up again while it still holds the inode (its entry expired, or the cloud
+	// changed the folder): go-fuse keeps its node and drops the one Lookup made — known() must give the
+	// node the kernel knows, or every notification for the file is lost (ENOENT)
+	docs := e.f.root.GetChild("Docs")
+	if docs == nil {
+		t.Fatal("Docs not looked up")
+	}
+	held, err := os.Open(a) // (an app has it open: the kernel keeps the inode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	if errno := docs.NotifyEntry("a.txt"); errno != 0 {
+		t.Fatalf("NotifyEntry: %v", errno)
+	}
+	statT(t, a)
+	used := docs.GetChild("a.txt")
+	if used == nil || e.f.known(used.StableAttr().Ino) != used {
+		t.Fatal("known() gives a node the kernel never saw")
+	}
+	if err := setx(t, a, XattrState, "online"); err != nil {
+		t.Fatal(err)
+	}
+	served := e.srv.Served()
+	if b, _ := os.ReadFile(a); string(b) != "hello from the cloud" {
+		t.Fatalf("read after free: %q", b)
+	}
+	if e.srv.Served() == served {
+		t.Fatal("the read after free came from the kernel's cache, not downloaded again")
+	}
+}

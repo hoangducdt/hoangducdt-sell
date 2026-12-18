@@ -76,6 +76,7 @@ mindmap
       content: block cache, Range downloads, hash verification · fusefs: FUSE via go-fuse, user.sell.* xattrs, mount command
       fusefs/write: apply changes locally first, then queue upload, mkdir, move, delete · names: names accepted by OneDrive
       queue: single-request uploads / sessions in multiples of 320 KiB, mkdir, move, delete, conflict copies, mass-delete protection
+      integrations: Nautilus – Always keep on this device / Free up space menu items, status emblems
       pin / free up space via xattrs user.sell.pinned, state · LRU cache limited by cacheLimitGB
       daemon: run loop, status · ipc: newline-delimited JSON socket, progress events, ctl CLI
     resources
@@ -111,6 +112,7 @@ flowchart TD
     OD -->|"ipc: onedrive.sock, status + events"| S
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
+    NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"menu + emblems: xattr user.sell.pinned / state"| ODM
     GAME["Vulkan / Proton game + native/fps-layer (SELL_FPS=1)"] -->|"frametimes over ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: which panel is open, which tab"]
     S["services/*.qml singletons"] --> L["lib/*.js: pure logic, tested"]

@@ -156,8 +156,19 @@ func (n *node) child(ctx context.Context, it *store.Item, cached int64, out *fus
 	if strings.HasPrefix(cid, store.LocalPrefix) { // gets its cloud ID once made there (Rekey): read it each time
 		cd, cid = "", ""
 	}
+	// The kernel may look a name up again while it still holds the inode: go-fuse then keeps its node and
+	// drops a new one, so the node already known is the one to give (and to keep for notifications — a
+	// new one was never seen by the kernel: every NotifyContent / NotifyEntry for it failed with ENOENT,
+	// a freed file still read from the kernel's pages and a file changed in the cloud could too).
+	if old := n.fsys.known(it.Inode); old != nil && old.StableAttr().Mode == mode {
+		return old
+	}
 	ch := n.NewInode(ctx, &node{fsys: n.fsys, cdrive: cd, cid: cid}, fs.StableAttr{Mode: mode, Ino: it.Inode})
 	n.fsys.mu.Lock()
+	if old := n.fsys.nodes[it.Inode]; old != nil && old.StableAttr().Mode == mode { // a lookup in parallel
+		n.fsys.mu.Unlock()
+		return old
+	}
 	n.fsys.nodes[it.Inode] = ch
 	n.fsys.mu.Unlock()
 	return ch
