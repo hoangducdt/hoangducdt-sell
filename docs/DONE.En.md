@@ -285,6 +285,7 @@
 - [x] `6.154` Wake-on-LAN. A machine list in Settings → Network, and a system panel tile sending the magic packet through socat (2026-12-17, code and a test sending a real packet to a local port; nested niri; tcpdump / waking a real machine unverified) → `docs/6.154-wake-on-lan.En.md`
 - [x] `6.156` IP / DNS / MTU settings for each wired network and the Wi-Fi in use (fixes a static IP mistyped during installation); DNS per network: use the shared DNS or its own (2026-12-18, code and tests; nested niri with a real NetworkManager, read only — a real Save click unverified) → `docs/6.156-net-profiles.En.md`
 - [x] `6.157.1` Rename the wired network card in Settings: `.link` file by MAC via the root helper `lan-name`, the profile bound to the new name, remove the custom name (2026-12-18; code + helper tests on an isolated tree; nested niri — a real rename unverified) → `docs/6.157.1-lan-name.En.md`
+- [x] `6.157.2` Local Ollama in Settings (only when installed): service start / stop / autostart, models download / delete / unload / use for the assistant, model folder (2026-12-18; code + tests; nested niri with real Ollama, read-only) → `docs/6.157.2-ollama.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

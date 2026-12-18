@@ -35,7 +35,6 @@
 ## 4. 功能
 
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
-- [ ] `6.157.2` `MEDIUM` Ollama 设置（仅在已安装时）：服务、模型 → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.157.3` `MEDIUM` OneDrive 设置（仅在已安装时）：同步、目录、登录 → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.157.4` `MEDIUM` restic 备份（仅在已安装时）：计划、立即运行、恢复 → `docs/6.157-settings-gaps.Zh.md`
 - [ ] `6.157.5` `MEDIUM` 防火墙：开 / 关、开放端口 → `docs/6.157-settings-gaps.Zh.md`
