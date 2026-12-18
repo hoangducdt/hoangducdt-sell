@@ -39,7 +39,7 @@ test("Steam: installed games only, tools left out, playtime from every user (the
     assert.deepEqual(l.map(g => g.key), ["steam:10", "steam:30"]);
     assert.deepEqual(l[0], { key: "steam:10", source: "steam", id: "10", title: "Game Ten", cover: "/c/10.jpg", minutes: 120, last: 500 });
     assert.equal(l[1].minutes, 5);
-    assert.deepEqual(G.launchArgv(l[0]), ["xdg-open", "steam://rungameid/10"]);
+    assert.deepEqual(G.launchArgv(l[0]), ["sh", "-c", G.STEAM_LAUNCH_SH, "sh", "10", String(G.STEAM_COLD_WAIT)]);
 });
 
 test("Heroic: Epic, GOG, Amazon, added games; titles from the library files; playtime from timestamp.json", () => {
@@ -118,4 +118,34 @@ test("LIST_SH reads Lutris' database read-only (sqlite3), with its banner", { sk
         assert.deepEqual(l.map(g => [g.key, g.title, g.minutes, g.cover]), [["lutris:7", "Quake", 120, d + "/banners/quake.jpg"]]);
         assert.equal(fs.statSync(d + "/pga.db").mtimeMs, before);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+// a game sent to a Steam that is still starting (steam://rungameid as Steam's first argument, or a few s
+// after) stayed on a black screen for good (Proton, checked 2026-12-18; 60 s after the start it ran):
+// a Steam not running is started first and the game asked for once it settled
+test("Steam launch: straight to a running Steam; a stopped one started first, the game sent after the wait", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "games-steam-"));
+    const bin = path.join(d, "bin"), log = path.join(d, "log");
+    fs.mkdirSync(bin); fs.mkdirSync(path.join(d, ".steam"));
+    for (const n of ["steam", "xdg-open", "sleep"])
+        fs.writeFileSync(path.join(bin, n), `#!/bin/sh\necho "${n} $*" >> "${log}"\n`, { mode: 0o755 });
+    const run = () => {
+        fs.rmSync(log, { force: true });
+        const a = G.launchArgv({ source: "steam", id: "2638890" });
+        execFileSync(a[0], a.slice(1), { env: { HOME: d, PATH: bin + ":/usr/bin:/bin" } });
+        return fs.readFileSync(log, "utf8").trim().split("\n");
+    };
+    fs.writeFileSync(path.join(d, ".steam", "steam.pid"), String(process.pid));   // running
+    assert.deepEqual(run(), ["xdg-open steam://rungameid/2638890"]);
+    const cold = r => {
+        // Steam started (in the background), then the wait, then the game
+        assert.ok(r.some(l => /^steam( |$)/.test(l)), r.join("|"));
+        assert.ok(r.indexOf("sleep " + G.STEAM_COLD_WAIT) >= 0, r.join("|"));
+        assert.equal(r[r.length - 1], "xdg-open steam://rungameid/2638890");
+    };
+    fs.writeFileSync(path.join(d, ".steam", "steam.pid"), "999999999");           // left by a Steam that quit
+    cold(run());
+    fs.rmSync(path.join(d, ".steam", "steam.pid"));                               // never started
+    cold(run());
+    fs.rmSync(d, { recursive: true, force: true });
 });
