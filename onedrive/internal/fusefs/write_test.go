@@ -275,3 +275,21 @@ func TestOfflineChanges(t *testing.T) {
 		t.Fatalf("new files offline: %v", err)
 	}
 }
+
+// audit 6.159.10 F-06: a file deleted here still showed in its folder's listing (stat said "no such file")
+// until the deletion reached the cloud — offline or held, for good
+func TestReaddirHidesLocalDeletes(t *testing.T) {
+	e := setup(t)
+	if err := os.Remove(filepath.Join(e.mnt, "Docs", "a.txt")); err != nil {
+		t.Fatal(err)
+	}
+	ents, err := os.ReadDir(filepath.Join(e.mnt, "Docs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, en := range ents {
+		if en.Name() == "a.txt" {
+			t.Fatal("listed after its deletion")
+		}
+	}
+}

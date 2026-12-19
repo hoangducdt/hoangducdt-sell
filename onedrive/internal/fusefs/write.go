@@ -3,6 +3,7 @@ package fusefs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -48,7 +49,12 @@ type writer struct {
 const renameNoReplace = 1
 
 // handle marks a writable open.
-type handle struct{ ino uint64 }
+type handle struct {
+	ino uint64
+	// opened with O_APPEND: writes go at the end of the file here — the kernel's offset comes from the size
+	// it holds, which a version from the cloud may have changed (it does not ask again before appending)
+	append bool
+}
 
 func errno(err error) syscall.Errno {
 	var e syscall.Errno
@@ -146,6 +152,15 @@ func (f *FS) markChanged(tx *store.Tx, it *store.Item) error {
 	return tx.Enqueue(it.DriveID, it.ID, store.KindUpload)
 }
 
+// errNewerVersion: the cloud's content changed while it was being fetched for writing (EAGAIN if it keeps
+// changing).
+var errNewerVersion = fmt.Errorf("changed in the cloud meanwhile: %w", syscall.EAGAIN)
+
+// sameVersion: the same content in the cloud.
+func sameVersion(a, b *store.Item) bool {
+	return a.CTag == b.CTag && a.QuickXor == b.QuickXor && a.Size == b.Size
+}
+
 // openWrite prepares a file for writing: whole here, marked changed, earlier downloads settled.
 func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Errno) {
 	it, e := n.item(ctx)
@@ -159,22 +174,34 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 		return nil, syscall.EISDIR
 	}
 	trunc := flags&syscall.O_TRUNC != 0
-	if !trunc && !content.Local(it) {
-		if err := n.fsys.C.Hydrate(ctx, it); err != nil {
-			return nil, syscall.EIO // offline and not all here: cannot be changed now
+	var err error
+	for try := 0; ; try++ {
+		if !trunc && !content.Local(it) {
+			if err := n.fsys.C.Hydrate(ctx, it); err != nil {
+				return nil, syscall.EIO // offline and not all here: cannot be changed now
+			}
+		}
+		err = n.fsys.S.Update(ctx, func(tx *store.Tx) error {
+			cur, err := tx.Get(it.DriveID, it.ID)
+			if err != nil || cur == nil {
+				return errors.Join(err, syscall.ENOENT)
+			}
+			// a newer version came meanwhile: what is here is the old one — the edit would be made on it
+			// and sent over the newer with no conflict copy (audit 6.159.10 F-01); its bytes first
+			if !trunc && !content.Local(it) && !content.Local(cur) && !sameVersion(it, cur) {
+				*it = *cur
+				return errNewerVersion
+			}
+			*it = *cur
+			if trunc {
+				it.Size, it.MTime = 0, time.Now()
+			}
+			return n.fsys.markChanged(tx, it)
+		})
+		if !errors.Is(err, errNewerVersion) || try == 3 {
+			break
 		}
 	}
-	err := n.fsys.S.Update(ctx, func(tx *store.Tx) error {
-		cur, err := tx.Get(it.DriveID, it.ID)
-		if err != nil || cur == nil {
-			return errors.Join(err, syscall.ENOENT)
-		}
-		*it = *cur
-		if trunc {
-			it.Size, it.MTime = 0, time.Now()
-		}
-		return n.fsys.markChanged(tx, it)
-	})
 	if err != nil {
 		return nil, errno(err)
 	}
@@ -204,7 +231,16 @@ func (n *node) Write(ctx context.Context, fh fs.FileHandle, data []byte, off int
 	if w == nil {
 		return 0, syscall.EBADF
 	}
+	moved := false
+	if h.append {
+		n.fsys.mu.Lock()
+		moved, off = off != w.size, w.size
+		n.fsys.mu.Unlock()
+	}
 	got, err := w.f.WriteAt(data, off)
+	if moved { // the kernel's size was not the file's: it asks again
+		go n.NotifyContent(-1, 0)
+	}
 	n.fsys.mu.Lock()
 	if end := off + int64(got); end > w.size {
 		w.size = end

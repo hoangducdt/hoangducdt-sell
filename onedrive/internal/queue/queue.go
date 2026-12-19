@@ -178,6 +178,9 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 			if tr.Kind == store.KindDelete {
 				r.recent = append(r.recent, sentDeletes{r.clock(), max(g.counts[tr.ID], 1)})
 			}
+			if tr.Kind == store.KindUpload && res.st.Uploaded > 0 { // sent, changed again meanwhile (still
+				skip[tr.ID] = true // queued): the next round sends it — not again and again in this one (F-11)
+			}
 			for id := range waiting {
 				delete(skip, id)
 				delete(waiting, id)
@@ -572,8 +575,9 @@ func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome,
 	var got graph.DriveItem
 	_, err = r.call(ctx, http.MethodPost, itemURL(p.DriveID, p.ID)+"/children",
 		map[string]any{"name": it.Name, "folder": map[string]any{}, "@microsoft.graph.conflictBehavior": "fail"}, &got, false, nil)
+	made := true                                    // (false: a folder that was there already — kept whatever happens here)
 	if graph.StatusOf(err) == http.StatusConflict { // a folder of that name came meanwhile: the two become one
-		got = graph.DriveItem{}
+		made, got = false, graph.DriveItem{}
 		if _, err = r.call(ctx, http.MethodGet, childURL(p.DriveID, p.ID, it.Name), nil, &got, false, nil); err == nil && got.Folder == nil {
 			return failed, fmt.Errorf("queue: a file named %q is in the way of the folder", it.Name)
 		}
@@ -581,9 +585,11 @@ func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome,
 	if err != nil {
 		return failed, err
 	}
+	gone := false
 	err = r.S.Update(ctx, func(tx *store.Tx) error {
 		cur, err := tx.Get(it.DriveID, it.ID)
 		if err != nil || cur == nil {
+			gone = cur == nil
 			return err
 		}
 		if err := tx.Dequeue(cur.DriveID, cur.ID, store.KindMkdir); err != nil {
@@ -592,13 +598,34 @@ func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome,
 		if err := r.rekey(tx, cur, graph.NormalizeItemID(got.ID)); err != nil {
 			return err
 		}
+		if err := r.movedMeanwhile(tx, it, cur); err != nil {
+			return err
+		}
 		cur.ETag, cur.CTag, cur.Orphan = got.ETag, got.CTag, false
 		return tx.Put(cur)
 	})
+	if err == nil && gone && made { // removed here while it was made: it goes from the cloud too (F-12)
+		if _, err := r.call(ctx, http.MethodDelete, itemURL(p.DriveID, graph.NormalizeItemID(got.ID)), nil, nil, false, nil); err != nil &&
+			graph.StatusOf(err) != http.StatusNotFound {
+			return failed, err
+		}
+		return done, nil
+	}
 	if err == nil {
 		st.Created++
 	}
 	return done, err
+}
+
+// movedMeanwhile: an item made here renamed or moved while it was being made in the cloud (a browser's
+// x.part → x) — what was sent had the old name: a move follows, and the next sync keeps the new one
+// (audit 6.159.10 F-03).
+func (r *Runner) movedMeanwhile(tx *store.Tx, sent, cur *store.Item) error {
+	if cur.Name == sent.Name && cur.ParentDrive == sent.ParentDrive && cur.ParentID == sent.ParentID {
+		return nil
+	}
+	cur.LocalMeta = true
+	return tx.Enqueue(cur.DriveID, cur.ID, store.KindMove)
 }
 
 func (r *Runner) move(ctx context.Context, it *store.Item, st *Stats) (outcome, error) {
@@ -940,6 +967,9 @@ func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got 
 			return r.rekey(tx, cur, newID)
 		}
 		if err := r.rekey(tx, cur, newID); err != nil {
+			return err
+		}
+		if err := r.movedMeanwhile(tx, it, cur); err != nil {
 			return err
 		}
 		cur.ETag, cur.CTag, cur.QuickXor = got.ETag, got.CTag, got.QuickXorHash()

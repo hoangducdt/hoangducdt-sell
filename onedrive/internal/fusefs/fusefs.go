@@ -221,7 +221,7 @@ func (n *node) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
 		if err != nil || id == "" {
 			return err
 		}
-		kids, err = tx.Children(d, id)
+		kids, err = tx.VisibleChildren(d, id) // (deletions made here hidden, as Lookup does — F-06)
 		return err
 	})
 	if errno != 0 {
@@ -270,6 +270,7 @@ func (n *node) Open(ctx context.Context, flags uint32) (fs.FileHandle, uint32, s
 		if e != 0 {
 			return nil, 0, e
 		}
+		h.append = flags&syscall.O_APPEND != 0
 		return h, 0, 0
 	}
 	return nil, fuse.FOPEN_KEEP_CACHE, 0 // (Invalidate drops the page cache when the content changes)
