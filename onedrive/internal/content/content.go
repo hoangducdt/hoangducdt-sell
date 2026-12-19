@@ -53,6 +53,7 @@ type Cache struct {
 	inflight map[blockKey]*call
 	held     map[[2]string]chan struct{} // items being replaced: no download starts (Hold)
 	touched  map[[2]string]time.Time     // last read recorded, per file
+	pruned   time.Time                   // touched last tidied (at most each minute: P5-7)
 }
 
 type blockKey struct {
@@ -354,15 +355,27 @@ func (c *Cache) ReadAt(ctx context.Context, it *store.Item, p []byte, off int64)
 	return n, err
 }
 
-// touch records a read for the LRU, at most every 10 minutes per file (it is a write transaction).
+// touchEvery: a file's read is recorded at most this often (it is a write transaction).
+const touchEvery = 10 * time.Minute
+
+// touch records a read for the LRU, at most every touchEvery per file.
 func (c *Cache) touch(it *store.Item) {
 	k, now := [2]string{it.DriveID, it.ID}, time.Now()
 	c.mu.Lock()
-	if now.Sub(c.touched[k]) < 10*time.Minute {
+	if now.Sub(c.touched[k]) < touchEvery {
 		c.mu.Unlock()
 		return
 	}
 	c.touched[k] = now
+	// (an entry older than touchEvery stops nothing: dropped, or every file ever read stayed — P5-7)
+	if len(c.touched) > 1024 && now.Sub(c.pruned) > time.Minute {
+		c.pruned = now
+		for key, at := range c.touched {
+			if now.Sub(at) >= touchEvery {
+				delete(c.touched, key)
+			}
+		}
+	}
 	c.mu.Unlock()
 	c.spawn(func() {
 		_ = c.s.Update(c.base, func(tx *store.Tx) error { return tx.TouchCache(it.DriveID, it.ID, now) })

@@ -10,6 +10,7 @@ import (
 	"io"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -31,8 +32,9 @@ const (
 type FS struct {
 	S *store.Store
 
-	folderCache sync.Map // drive\x00id → folderCached
-	C           *content.Cache
+	folderCache  sync.Map     // drive\x00id → folderCached
+	folderPruned atomic.Int64 // folderCache last tidied, unix ns (at most each minute: P5-7)
+	C            *content.Cache
 	// Quota, if set, gives total and used bytes for statfs (df).
 	Quota func() (total, used int64)
 	// Changed, if set, is called after a change made here was queued (to wake the uploader).
@@ -385,6 +387,16 @@ func (f *FS) folderStateCached(ctx context.Context, it *store.Item) string {
 	}
 	st := f.State(ctx, it)
 	f.folderCache.Store(key, folderCached{st, now, w})
+	// (an entry read before the database last changed and older than folderTTL is never served again:
+	// dropped, or every folder ever asked stayed — P5-7)
+	if last := f.folderPruned.Load(); now.UnixNano()-last > int64(time.Minute) && f.folderPruned.CompareAndSwap(last, now.UnixNano()) {
+		f.folderCache.Range(func(k, v any) bool {
+			if c := v.(folderCached); c.writes != w && now.Sub(c.at) >= folderTTL {
+				f.folderCache.Delete(k)
+			}
+			return true
+		})
+	}
 	return st
 }
 

@@ -550,3 +550,13 @@ test("watchMax: the activity list asks for what it shows; the rest need no count
     assert.equal(S.watchMax("deleted", true), 0);
     assert.equal(S.watchMax("backup", false), 0);
 });
+
+// audit 6.159.10 P5-10: with the service turned off the shell tried the socket every 5 s for ever — the
+// service off, the daemon is not coming: a try a minute (turned on here, it is 5 s again at once)
+test("pollMs: status every 15 s connected; a try every 5 s, every 60 s with the service off", () => {
+    assert.equal(S.pollMs(true, "enabled"), 15000);
+    assert.equal(S.pollMs(false, "enabled"), 5000);
+    assert.equal(S.pollMs(false, ""), 5000); // (no service: run by hand — it may start any time)
+    assert.equal(S.pollMs(false, "disabled"), 60000);
+    assert.equal(S.pollMs(true, "disabled"), 15000);
+});

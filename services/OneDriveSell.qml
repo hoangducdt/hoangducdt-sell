@@ -333,7 +333,7 @@ Singleton {
         onError: {} // (the daemon is not running: the timer tries again)
     }
     Timer { // connect when the daemon starts; status now and then (events carry the rest)
-        interval: sock.connected ? 15000 : 5000
+        interval: S.pollMs(sock.connected, root.service)
         repeat: true
         running: root.installed
         triggeredOnStart: true
