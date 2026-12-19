@@ -29,6 +29,8 @@ type Request struct {
 	Item string `json:"item,omitempty"`
 	// pause: "auto" — the shell's auto-pause (metered network, battery saver), told back in the status
 	By string `json:"by,omitempty"`
+	// limit: the speed in KB/s (0: none) for Item "upload" / "download" — taken while running (UX-6)
+	KBps int64 `json:"kbps,omitempty"`
 }
 
 // Response answers a Request.

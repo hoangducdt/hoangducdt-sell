@@ -388,7 +388,7 @@ test("folder backup (6.159.11.8): each folder in words, where it is, whether bac
         { key: "DESKTOP", local: "/home/u/Desktop", target: "/home/u/OneDrive/Desktop", on: false },
         { key: "DOCUMENTS", local: "/home/u/Tài liệu", target: "/home/u/OneDrive/Documents", on: true },
         { key: "PICTURES", local: "/home/u/Ảnh", target: "/home/u/OneDrive/Pictures", on: false, moving: { done: 3, total: 10 } }] });
-    assert.deepEqual(f.map(x => x.label), ["Màn hình nền", "Tài liệu", "Ảnh"]);
+    assert.deepEqual(f.map(x => x.label), ["Màn hình nền", "Tài liệu", "Thư mục Ảnh"]);
     assert.equal(f[1].on, true);
     assert.deepEqual(f[2].moving, { done: 3, total: 10 });
     assert.equal(f[0].moving, null);
@@ -427,4 +427,77 @@ test("buildCheck: the build script's --check, in states", () => {
     assert.equal(S.buildCheck("missing\n"), "missing");
     assert.equal(S.buildCheck(""), "");
     assert.equal(S.buildCheck("go: something\n"), "");
+});
+
+// audit 6.159.10 UX-8: before signing in, backup / pause / speed rows took clicks that could only fail
+// (a backup switch: mkdir in a drive not there, then a wrong "turn it on again")
+test("signedIn: running and past the sign-in", () => {
+    assert.equal(S.signedIn(true, "ok"), true);
+    assert.equal(S.signedIn(true, "offline"), true);
+    assert.equal(S.signedIn(true, "need-login"), false);
+    assert.equal(S.signedIn(true, ""), false);
+    assert.equal(S.signedIn(false, "ok"), false);
+});
+
+// audit 6.159.10 UX-16: send's optional parameters were typed string / int in QML — a missing one became
+// the word "undefined", sent as "item":"undefined" with every command
+test("send: optional parameters untyped in QML; request leaves out what is not given", () => {
+    const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/OneDriveSell.qml"), "utf8");
+    const sig = qml.match(/function send\(([^)]*)\)/)[1];
+    assert.equal(sig, "cmd: string, path: var, seconds: var, item: var, by: var, kbps: var");
+    assert.equal(S.request("status", "", 1), '{"cmd":"status","id":1}\n');
+    assert.equal(S.request("limit", "", 2, 0, "upload", "", 500), '{"cmd":"limit","id":2,"item":"upload","kbps":500}\n');
+    assert.equal(S.request("limit", "", 3, 0, "upload", "", 0), '{"cmd":"limit","id":3,"item":"upload"}\n');
+});
+
+test("LIVE_OPTIONS: speed limits taken while running, the folder not (UX-6)", () => {
+    assert.deepEqual(S.LIVE_OPTIONS, { uploadKBps: "upload", downloadKBps: "download" });
+    assert.equal(S.liveOption("uploadKBps"), "upload");
+    assert.equal(S.liveOption("mountDir"), "");
+    assert.equal(S.liveOption("toString"), "");
+});
+
+// audit 6.159.10 UX-9: the backup state was asked again only while the list was empty — changed by the
+// command line, or the daemon restarted, Settings kept the old one
+test("WATCH: what Settings asks every 2 s while it shows, the backup state too", () => {
+    assert.deepEqual(S.WATCH, ["activity", "deleted", "backup"]);
+});
+
+// audit 6.159.10 UX-11: the answer to a command stayed at the end of Settings for good, far from the button
+test("MESSAGE_MS: a command's answer goes by itself after a few seconds", () => {
+    assert.ok(S.MESSAGE_MS >= 4000 && S.MESSAGE_MS <= 10000, String(S.MESSAGE_MS));
+});
+
+// audit 6.159.10 UX-12: en said "Login" where its errors said "Sign in", and "Images" for the Pictures folder
+test("i18n: sign in is 'Sign in'; the backed-up Pictures folder is 'Pictures'", () => {
+    const I = require("../lib/i18n.js");
+    assert.equal(I.DICT["Đăng nhập"][0], "Sign in");
+    assert.equal(I.DICT[S.BACKUP_LABEL.PICTURES][0], "Pictures");
+    assert.equal(I.DICT[S.BACKUP_LABEL.DOCUMENTS][0], "Documents");
+    assert.equal(I.DICT[S.BACKUP_LABEL.DESKTOP][0], "Desktop");
+});
+
+// audit 6.159.10 UX-13: dead OneDrive strings stayed in lib/i18n.js (one naming an old tool)
+test("i18n: every OneDrive string is used", () => {
+    const I = require("../lib/i18n.js"), fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process");
+    const root = path.join(__dirname, "..");
+    const files = cp.execSync('git ls-files "*.qml" "*.js" "*.py" "*.sh" "*.go"', { cwd: root }).toString().split("\n")
+        .filter(f => f && !/^lib\/(i18n|settingsindex)\.js$/.test(f) && !f.startsWith("tests/"));
+    const all = files.map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n");
+    const dead = Object.keys(I.DICT).filter(k => /onedrive/i.test(k) && !all.includes(k));
+    assert.deepEqual(dead, []);
+});
+
+// audit 6.159.10 UX-11: a command's answer showed at one place, far from the button pressed (a restore at the
+// end of the page answered at its top, out of sight) — each shows where it was asked
+test("messagePlace: the answer next to what was pressed", () => {
+    assert.equal(S.messagePlace("undelete"), "deleted");
+    assert.equal(S.messagePlace("backupStart"), "backup");
+    assert.equal(S.messagePlace("backupStop"), "backup");
+    assert.equal(S.messagePlace("keepDeletes"), "deletes");
+    assert.equal(S.messagePlace("confirmDeletes"), "deletes");
+    assert.equal(S.messagePlace("retry"), "failed");
+    assert.equal(S.messagePlace("free"), "top");
+    assert.equal(S.messagePlace(""), "top");
+    assert.equal(S.messagePlace("toString"), "top");
 });

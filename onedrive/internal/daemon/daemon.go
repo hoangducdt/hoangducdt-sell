@@ -474,6 +474,19 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 	switch r.Cmd {
 	case "status":
 		return d.Status(ctx)
+	case "limit": // a speed limit from Settings, taken while running (a restart dropped the drive — UX-6)
+		if r.KBps < 0 {
+			return nil, fmt.Errorf("limit: %d KB/s", r.KBps)
+		}
+		switch r.Item {
+		case "upload":
+			d.G.Upload.Set(r.KBps * 1024)
+		case "download":
+			d.G.Download.Set(r.KBps * 1024)
+		default:
+			return nil, fmt.Errorf("limit: %q is not upload or download", r.Item)
+		}
+		return map[string]any{"kbps": r.KBps}, nil
 	case "pause", "resume":
 		d.mu.Lock()
 		d.paused = r.Cmd == "pause"

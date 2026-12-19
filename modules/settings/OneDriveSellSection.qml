@@ -13,6 +13,9 @@ ColumnLayout {
     // the activity list is asked for only while this shows
     Binding { target: OneDriveSell; property: "watchActivity"; value: odSection.visible }
     property bool showAll: false
+    // signed in: what acts on the drive shows only then (audit 6.159.10 UX-8)
+    readonly property bool signedIn: S.signedIn(OneDriveSell.running, OneDriveSell.model.state)
+    property string pendingDir: "" // a folder picked while running, waiting for "Move" (UX-6)
     spacing: Theme.spacing.small
     visible: OneDriveSell.installed
 
@@ -32,6 +35,23 @@ ColumnLayout {
         }
     }
     // the daemon older than this shell: updated here (audit 6.159.10 R3-6)
+    // sign-in: Microsoft's page opens in the browser, the code to type there shows here (already copied)
+    SettingRow {
+        visible: OneDriveSell.running && OneDriveSell.model.state === "need-login" && !OneDriveSell.model.login
+        icon: "login"; title: I18n.tr("Đăng nhập Microsoft")
+        description: S.loginMessage(OneDriveSell.model.loginResult) ? I18n.tr(S.loginMessage(OneDriveSell.model.loginResult))
+                                                                    : I18n.tr("Đăng nhập tài khoản Microsoft để dùng OneDrive")
+        Chip { text: I18n.tr("Đăng nhập"); icon: "open_in_new"; selected: true; onClicked: OneDriveSell.login() }
+    }
+    SettingRow {
+        visible: OneDriveSell.running && !!OneDriveSell.model.login
+        icon: "password"; title: OneDriveSell.model.login ? OneDriveSell.model.login.code : ""
+        description: I18n.tr("Mã đã được sao chép: dán vào trang đăng nhập Microsoft vừa mở, rồi đồng ý cho phép truy cập")
+        Chip { text: I18n.tr("Sao chép mã"); icon: "content_copy"; onClicked: OneDriveSell.copyLoginCode() }
+        Chip { text: I18n.tr("Mở trang"); icon: "open_in_new"; onClicked: OneDriveSell.openLoginPage() }
+    }
+    // the answer to a command, next to what was pressed (UX-11): here the ones of no row of their own
+    OneDriveMessage { at: "top" }
     SettingRow {
         visible: OneDriveSell.installed && (OneDriveSell.build === "stale" || OneDriveSell.updating || OneDriveSell.updateFailed)
         icon: "system_update"; title: I18n.tr("Có bản OneDrive mới")
@@ -44,9 +64,18 @@ ColumnLayout {
         icon: "folder"; title: I18n.tr("Thư mục OneDrive")
         description: OneDriveSell.dirProblem ? I18n.tr(OneDriveSell.dirProblem) : I18n.tr("Nơi các tệp OneDrive hiện ra trên máy; chọn một thư mục trống")
         PathBox {
+            id: dirBox
             folder: true; boxWidth: 300; text: OneDriveSell.shownDir; title: I18n.tr("Thư mục OneDrive")
-            onCommitted: p => { if (p) OneDriveSell.setMountDir(p); }
+            // (while it runs, asked first: the drive goes for a moment — audit 6.159.10 UX-6)
+            onCommitted: p => { if (!p || p === OneDriveSell.shownDir) return; if (OneDriveSell.running) odSection.pendingDir = p; else OneDriveSell.setMountDir(p); }
         }
+    }
+    SettingRow {
+        visible: odSection.pendingDir !== ""
+        icon: "drive_file_move"; title: I18n.tr("Chuyển OneDrive sang %1?").arg(odSection.pendingDir)
+        description: I18n.tr("Ổ OneDrive ngắt trong giây lát; lưu các tệp đang mở trước")
+        Chip { text: I18n.tr("Chuyển"); icon: "check"; selected: true; onClicked: { OneDriveSell.setMountDir(odSection.pendingDir); odSection.pendingDir = ""; } }
+        Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: { odSection.pendingDir = ""; dirBox.text = Qt.binding(() => OneDriveSell.shownDir); } }
     }
     SettingRow {
         visible: OneDriveSell.running && OneDriveSell.model.state !== "need-login"
@@ -66,12 +95,12 @@ ColumnLayout {
     }
     // folder backup (6.159.11.8), as OneDrive's own: each folder on / off; a move shows how far it is
     SettingRow {
-        visible: OneDriveSell.running && OneDriveSell.backup.length > 0
+        visible: odSection.signedIn && OneDriveSell.backup.length > 0
         icon: "drive_folder_upload"; title: I18n.tr("Sao lưu thư mục")
         description: I18n.tr("Tệp được chuyển vào OneDrive, ứng dụng lưu thẳng vào đó; tắt thì tệp vẫn ở OneDrive")
     }
     Repeater {
-        model: OneDriveSell.running ? OneDriveSell.backup : []
+        model: odSection.signedIn ? OneDriveSell.backup : []
         SettingRow {
             required property var modelData
             Layout.leftMargin: Theme.spacing.large
@@ -91,23 +120,24 @@ ColumnLayout {
             }
         }
     }
+    OneDriveMessage { at: "backup" }
     // pause by itself on a metered network / in battery saver (6.159.11.9), as OneDrive's own (both on)
     // (each only where it can happen: NetworkManager there, a battery in the machine — audit 6.159.10 R3-7)
     SettingRow {
-        visible: OneDriveSell.running && Network.nmAvailable
+        visible: odSection.signedIn && Network.nmAvailable
         icon: "signal_cellular_alt"; title: I18n.tr("Tạm dừng khi dùng mạng tính phí")
         description: I18n.tr("Tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
         CfgSwitch { key: "oneDriveSell.pauseMetered"; def: true }
     }
     SettingRow {
-        visible: OneDriveSell.running && Battery.present
+        visible: odSection.signedIn && Battery.present
         icon: "battery_saver"; title: I18n.tr("Tạm dừng khi tiết kiệm pin")
         description: I18n.tr("Tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
         CfgSwitch { key: "oneDriveSell.pauseSaver"; def: true }
     }
     // speed limits, as OneDrive's own (0 = none; the daemon restarts to take them)
     Repeater {
-        model: OneDriveSell.running ? [{ key: "uploadKBps", icon: "upload", title: I18n.tr("Tốc độ tải lên") },
+        model: odSection.signedIn ? [{ key: "uploadKBps", icon: "upload", title: I18n.tr("Tốc độ tải lên") },
                                        { key: "downloadKBps", icon: "download", title: I18n.tr("Tốc độ tải xuống") }] : []
         SettingRow {
             required property var modelData
@@ -119,22 +149,6 @@ ColumnLayout {
             }
         }
     }
-    // sign-in: Microsoft's page opens in the browser, the code to type there shows here (already copied)
-    SettingRow {
-        visible: OneDriveSell.running && OneDriveSell.model.state === "need-login" && !OneDriveSell.model.login
-        icon: "login"; title: I18n.tr("Đăng nhập Microsoft")
-        description: S.loginMessage(OneDriveSell.model.loginResult) ? I18n.tr(S.loginMessage(OneDriveSell.model.loginResult))
-                                                                    : I18n.tr("Đăng nhập tài khoản Microsoft để dùng OneDrive")
-        Chip { text: I18n.tr("Đăng nhập"); icon: "open_in_new"; selected: true; onClicked: OneDriveSell.login() }
-    }
-    SettingRow {
-        visible: OneDriveSell.running && !!OneDriveSell.model.login
-        icon: "password"; title: OneDriveSell.model.login ? OneDriveSell.model.login.code : ""
-        description: I18n.tr("Mã đã được sao chép: dán vào trang đăng nhập Microsoft vừa mở, rồi đồng ý cho phép truy cập")
-        Chip { text: I18n.tr("Sao chép mã"); icon: "content_copy"; onClicked: OneDriveSell.copyLoginCode() }
-        Chip { text: I18n.tr("Mở trang"); icon: "open_in_new"; onClicked: OneDriveSell.openLoginPage() }
-    }
-
     // the drive's space
     SettingRow {
         visible: OneDriveSell.running && OneDriveSell.model.quota.total > 0
@@ -172,6 +186,7 @@ ColumnLayout {
         Chip { text: I18n.tr("Giữ lại"); icon: "restore"; onClicked: OneDriveSell.keepDeletes() }
         Chip { text: I18n.tr("Xoá trên OneDrive"); icon: "delete"; selected: true; onClicked: OneDriveSell.confirmDeletes(0) }
     }
+    OneDriveMessage { at: "deletes" }
 
     // what is moving
     SettingRow {
@@ -314,6 +329,7 @@ ColumnLayout {
             Chip { text: I18n.tr("Khôi phục"); icon: "restore"; onClicked: OneDriveSell.undelete(modelData.item) }
         }
     }
+    OneDriveMessage { at: "deleted" }
 
     // what failed (tried again by itself, later; or now)
     SettingRow {
@@ -333,13 +349,7 @@ ColumnLayout {
             text: modelData.path.split("/").pop() + " — " + I18n.tr(S.failedLabel(modelData.kind))
         }
     }
-    StyledText {
-        visible: OneDriveSell.message !== ""
-        Layout.fillWidth: true
-        wrapMode: Text.WordWrap
-        color: OneDriveSell.messageOk ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3error
-        text: OneDriveSell.message
-    }
+    OneDriveMessage { at: "failed" }
 
     SettingRow {
         visible: OneDriveSell.running && OneDriveSell.model.state !== "need-login"

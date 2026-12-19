@@ -19,18 +19,22 @@ Singleton {
     readonly property var info: S.stateInfo(running ? model.state : "")
     readonly property var transfers: S.transferList(model)
     readonly property bool attention: running && S.attention(model)
-    property string message: ""          // the answer to the last command
+    property string message: ""          // the answer to the last command (gone after S.MESSAGE_MS — UX-11)
+    property string messageAt: "top"     // where Settings shows it: next to what was pressed (S.messagePlace)
+    onMessageChanged: if (message !== "") messageClear.restart()
+    Timer { id: messageClear; interval: S.MESSAGE_MS; onTriggered: root.message = "" }
     property bool messageOk: true
     readonly property string socketPath: Paths.runtimeDir + S.SOCKET
 
     property int _id: 0
     property var _pending: ({})          // id → command
 
-    function send(cmd: string, path: string, seconds: int, item: string, by: string): void {
+    // (optional ones untyped: a string parameter turned a missing one into "undefined" — UX-16)
+    function send(cmd: string, path: var, seconds: var, item: var, by: var, kbps: var): void {
         if (!sock.connected) return;
         const id = ++_id;
         _pending[id] = cmd;
-        sock.write(S.request(cmd, path, id, seconds, item, by));
+        sock.write(S.request(cmd, path, id, seconds, item, by, kbps));
         sock.flush();
     }
     // at most one status a second: the first at once, what came meanwhile once at the end (pinning a big
@@ -54,7 +58,7 @@ Singleton {
     Timer {
         interval: 2000; repeat: true; triggeredOnStart: true
         running: root.watchActivity && root.running
-        onTriggered: { root.send("activity", ""); root.send("deleted", ""); if (!root.backup.length) root.send("backup", ""); }
+        onTriggered: S.WATCH.forEach(c => root.send(c, ""))
     }
     // folder backup (6.159.11.8), as OneDrive's own: Desktop / Documents / Pictures moved into OneDrive
     property var backup: []
@@ -126,13 +130,16 @@ Singleton {
     // speed limits (KB/s, 0 = none), as OneDrive's own
     property int uploadKBps: 0
     property int downloadKBps: 0
-    // one key of onedrive.json written (the others kept), then the service restarted to take it
+    // one key of onedrive.json written (the others kept), then the service restarted to take it — a speed
+    // limit is taken while running instead (a restart dropped the drive, open files failed — UX-6)
     function setOption(key: string, value: var): void {
         let o = {};
         try { o = JSON.parse(cfgFile.text() || "{}"); } catch (e) { o = {}; }
         o[key] = value;
         cfgFile.setText(JSON.stringify(o, null, 2) + "\n");
         _readCfg(o);
+        const live = S.liveOption(key);
+        if (live) { if (running) send("limit", "", 0, live, "", Number(value) || 0); return; }
         // (on but stopped on a cause a restart does not fix — a folder holding files: started again, R3-2)
         if (enabled) restart();
         else if (running) svc(["systemctl", "--user", "try-restart", "sell-onedrive.service"]);
@@ -267,7 +274,7 @@ Singleton {
             return;
         }
         if (cmd === "backupStart" || cmd === "backupStop") {
-            if (!o.ok) { messageOk = false; message = I18n.tr("Chưa làm được, thử lại sau"); }
+            if (!o.ok) { messageOk = false; messageAt = S.messagePlace(cmd); message = I18n.tr("Chưa làm được, thử lại sau"); }
             send("backup", "");
             return;
         }
@@ -277,6 +284,7 @@ Singleton {
         }
         if (cmd === "undelete") {
             messageOk = !!o.ok;
+            messageAt = S.messagePlace(cmd);
             message = o.ok ? I18n.tr("Đã khôi phục %1").arg(String(o.result.restored || "").split("/").pop())
                            : I18n.tr(S.undeleteProblem(o.error));
             send("deleted", "");
@@ -295,6 +303,7 @@ Singleton {
             return;
         }
         messageOk = !!o.ok;
+        messageAt = S.messagePlace(cmd);
         const said = S.commandMessage(cmd, o.result);
         message = o.ok ? (said.text ? said.args.reduce((t, a) => t.arg(a), I18n.tr(said.text)) : "")
                        : I18n.tr("Chưa làm được, thử lại sau");
@@ -341,7 +350,7 @@ Singleton {
     Process {
         id: svcSet
         onExited: code => {
-            if (code !== 0) { root.messageOk = false; root.message = I18n.tr("Chưa làm được, thử lại sau"); }
+            if (code !== 0) { root.messageOk = false; root.messageAt = "top"; root.message = I18n.tr("Chưa làm được, thử lại sau"); }
             const r = S.procDone(root._svcSt);
             root._svcSt = r.st;
             if (r.run) { svcSet.command = r.run; svcSet.running = true; }

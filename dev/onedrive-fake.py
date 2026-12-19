@@ -3,8 +3,9 @@
 nested niri with no drive, account or network: it answers the shell's commands with a fixed state.
 
     eval "$(scripts/dev-nested.sh --env)"   # (its XDG_RUNTIME_DIR: the nested shell's socket path)
-    python3 dev/onedrive-fake.py [held] [account]   # held: a mass deletion waiting for a confirmation;
-                                                    # account: another account was signed in
+    python3 dev/onedrive-fake.py [held] [account] [login] [paused]
+        # held: a mass deletion waiting for a confirmation; account: another account was signed in;
+        # login: not signed in yet; paused: paused for two hours
     qs ipc -p "$SELL_REPO/shell.qml" call shell settingsPage system ; grim …
 
 Socket: $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock — JSON lines, as onedrive/internal/ipc/ipc.go.
@@ -15,16 +16,20 @@ import os
 import socket
 import sys
 import threading
+import time
 
 HOME = os.path.expanduser("~")
 MOUNT = os.path.join(HOME, "OneDrive")
 HELD = "held" in sys.argv[1:]
 ACCOUNT = "account" in sys.argv[1:]
+LOGIN = "login" in sys.argv[1:]
+PAUSED = "paused" in sys.argv[1:]
 
 
 def status():
     return {
-        "state": "ok", "mount": MOUNT, "owner": "Example User", "paused": False,
+        "state": "need-login" if LOGIN else "paused" if PAUSED else "ok", "mount": MOUNT, "owner": "" if LOGIN else "Example User",
+        "paused": PAUSED, **({"pausedUntil": int(time.time()) + 7200, "pausedBy": "user"} if PAUSED else {}),
         "quota": {"total": 1 << 40, "used": 300 << 30, "remaining": (1 << 40) - (300 << 30)},
         "lastSync": "2026-12-19T08:00:00Z", "queue": {"upload": 0, "delete": 120 if HELD else 0},
         "failed": [], "deletesHeld": 120 if HELD else 0, "deletesUpTo": 77 if HELD else 0,
@@ -51,7 +56,7 @@ def deleted():  # (recently deleted, as daemon deletedList: Settings' "Recently 
     ]}
 
 
-ANSWERS = {"status": status, "backup": backup, "activity": lambda: {"items": []}, "deleted": deleted}
+ANSWERS = {"undelete": lambda: {"restored": os.path.join(MOUNT, "Documents", "plan.md")}, "status": status, "backup": backup, "activity": lambda: {"items": []}, "deleted": deleted}
 
 
 def serve(conn):
@@ -61,6 +66,8 @@ def serve(conn):
                 req = json.loads(line)
             except ValueError:
                 continue
+            if req.get("cmd") not in ("status", "activity", "deleted", "backup", "subscribe"):
+                print("cmd", json.dumps(req), file=sys.stderr, flush=True)  # (what the shell sent: a click reached it)
             fn = ANSWERS.get(req.get("cmd"), dict)
             out = {"ok": True, "result": fn()}
             if "id" in req:

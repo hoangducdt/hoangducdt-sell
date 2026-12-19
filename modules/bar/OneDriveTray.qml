@@ -55,7 +55,9 @@ Item {
         target: root
         hovered: area.containsMouse
         title: OneDriveSell.model.owner ? "OneDrive · " + OneDriveSell.model.owner : "OneDrive"
-        text: I18n.tr(root.c.label)
+        // (the time it takes up again said here, not in the button: it was cut there — audit 6.159.10 UX-10)
+        text: I18n.tr(root.c.label) + (OneDriveSell.model.paused && OneDriveSell.model.pausedUntil
+                                       ? " · " + I18n.tr("tự tiếp tục lúc %1").arg(OneDriveSell.pausedUntilText()) : "")
         rows: root.c.rows.map(r => ({ label: r.file ? r.label : I18n.tr(r.label), value: r.failed ? I18n.tr(r.value) : r.value, progress: r.progress, level: r.level, list: r.file }))
         listSlots: root.c.slots || 0
         hint: I18n.tr("Bấm: mở cài đặt OneDrive")
@@ -70,8 +72,7 @@ Item {
                        { id: "keepDeletes", icon: "restore", label: I18n.tr("Giữ lại") });
             a.push({ id: "open", icon: "folder_open", label: I18n.tr("Mở thư mục") });
             if (OneDriveSell.model.paused)
-                a.push({ id: "resume", icon: "play_arrow", label: OneDriveSell.model.pausedUntil
-                             ? I18n.tr("Tiếp tục (tự tiếp tục lúc %1)").arg(OneDriveSell.pausedUntilText()) : I18n.tr("Tiếp tục") });
+                a.push({ id: "resume", icon: "play_arrow", label: I18n.tr("Tiếp tục") });
             else {
                 a.push((OneDriveSell.model.failed || []).length ? { id: "retry", icon: "replay", label: I18n.tr("Thử lại ngay") }
                                                                 : { id: "sync", icon: "sync", label: I18n.tr("Đồng bộ ngay") });

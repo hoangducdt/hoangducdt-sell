@@ -460,7 +460,7 @@ ColumnLayout {
             SectionTitle { text: "Ổ mạng & đám mây" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("smb://, sftp://, ftp://, dav(s):// gắn qua gio (mật khẩu lấy từ keyring: mở một lần trong trình quản lý tệp để lưu); remote của rclone gắn vào ~/Cloud/<tên>. Gắn / ngắt trong bảng hệ thống.")
+                text: I18n.tr("Thư mục chia sẻ trên mạng (máy Windows, NAS, máy chủ SFTP / FTP / WebDAV) hiện trong trình quản lý tệp; mật khẩu nhập một lần khi mở lần đầu. Ổ đám mây đã thiết lập bằng rclone hiện ở ~/Cloud/<tên>. Gắn / ngắt từ bảng hệ thống.")
             }
             Repeater {
                 model: NetDrives.list
@@ -480,7 +480,7 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "add"; title: I18n.tr("Thêm ổ"); description: I18n.tr("Tên (tuỳ chọn) và địa chỉ, vd smb://nas/chung · sftp://tôi@máy/thư-mục · rclone:onedrive:")
+                icon: "add"; title: I18n.tr("Thêm ổ"); description: I18n.tr("Tên (tuỳ chọn) và địa chỉ, vd smb://nas/chung · sftp://tôi@máy/thư-mục · rclone:tên-remote:")
                 TextBox { id: ndName; boxWidth: 120; placeholder: I18n.tr("Tên") }
                 TextBox { id: ndUrl; boxWidth: 240; placeholder: "smb://… · rclone:…"; onCommitted: ndAdd.clicked() }
                 Chip { id: ndAdd; text: I18n.tr("Thêm"); icon: "add"; onClicked: { if (NetDrives.add(ndName.text, ndUrl.text)) { ndName.text = ""; ndUrl.text = ""; } } }
