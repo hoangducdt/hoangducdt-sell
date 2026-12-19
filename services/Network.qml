@@ -15,7 +15,10 @@ Singleton {
     property int strength: 0
     property bool wifiEnabled: true
     readonly property bool connected: kind !== "none"
-    property var networks: []          // [{ ssid, signal, secure, active }]
+    // [{ ssid, signal, secure, active }]: the last scan, "in use" from the cards (lib/nmcli.js withActive) —
+    // right after Connect / Disconnect, not at the next scan
+    property var scanned: []
+    readonly property var networks: Nm.withActive(scanned, devices, saved)
     property bool scanning: false
     property string connecting: ""
     property string lastError: ""
@@ -109,7 +112,7 @@ Singleton {
         id: listProc
         stdout: StdioCollector {
             onStreamFinished: {
-                root.networks = Nm.parseWifiList(text);
+                root.scanned = Nm.parseWifiList(text);
                 root.scanning = false;
             }
         }
@@ -172,7 +175,7 @@ Singleton {
         meteredProc.rerun();
         radioProc.rerun();
         connectivityProc.rerun();
-        if (ShellState.openPanel === "network") knownProc.rerun();     // saved networks: for the panel
+        if (ShellState.openPanel === "network" || ShellState.settingsOpen) knownProc.rerun();   // saved networks: the panel, Settings' list
     }
 
     // The cards (ethernet / Wi-Fi) and the default route: the network in the panel's centre is the
@@ -384,5 +387,6 @@ Singleton {
     Connections {
         target: ShellState
         function onOpenPanelChanged() { if (ShellState.openPanel === "network") knownProc.rerun(); }
+        function onSettingsOpenChanged() { if (ShellState.settingsOpen) knownProc.rerun(); }
     }
 }
