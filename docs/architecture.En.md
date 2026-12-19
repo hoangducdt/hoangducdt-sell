@@ -108,7 +108,7 @@ flowchart TD
     MS -->|"paginated /delta: me + shared folders"| OD
     MS -->|"/content Range: only the blocks needed for the read"| OD
     OD -->|"FUSE: persistent inodes, xattr user.sell.state"| ODM["~/OneDrive: file managers, applications"]
-    OD -->|"sparse files stored in blocks"| ODC["~/.cache/hoangducdt/onedrive/"]
+    OD -->|"sparse files stored in blocks"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
     ODM -->|"write locally first, then queue"| OD
     OD -->|"ipc: onedrive.sock, status + events"| S
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS

@@ -23,7 +23,8 @@ import (
 const DefaultAuthority = "https://login.microsoftonline.com/consumers"
 
 // Scopes asked at login (Files.ReadWrite.All: folders shared with the user; offline_access: a refresh token).
-var Scopes = []string{"Files.ReadWrite", "Files.ReadWrite.All", "User.Read", "offline_access"}
+// Nothing more: the daemon asks only for drives (/me/drive) — User.Read went unused (audit 6.159.10 F-R2-12).
+var Scopes = []string{"Files.ReadWrite", "Files.ReadWrite.All", "offline_access"}
 
 var (
 	// ErrNeedLogin: no saved login, or Microsoft refused the refresh token. The shell shows "sign-in needed".

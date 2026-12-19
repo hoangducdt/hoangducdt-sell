@@ -403,7 +403,7 @@ PanelWindow {
                                 ColumnLayout {
                                     Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 0
                                     StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.title); font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                                    StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.page) + (res.modelData.section ? " › " + I18n.tr(res.modelData.section) : "") + (res.modelData.group ? " › " + I18n.tr(res.modelData.group) : "") + (res.modelData.desc ? " · " + I18n.tr(res.modelData.desc) : ""); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
+                                    StyledText { Layout.fillWidth: true; text: I18n.tr(res.modelData.page) + (res.modelData.section ? " › " + I18n.tr(res.modelData.section) : "") + (res.modelData.group ? " › " + I18n.tr(res.modelData.group) : "") + (res.modelData.desc ? " · " + J.searchDesc(I18n.tr(res.modelData.desc)) : ""); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
                                 }
                                 MaterialIcon { icon: "arrow_forward"; color: Theme.colors.m3onSurfaceVariant }
                             }

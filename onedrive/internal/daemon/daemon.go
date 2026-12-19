@@ -181,6 +181,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 		d.logf("recover: %v", err)
 	}
 	for {
+		d.tidyVersions()
 		d.once(ctx)
 		if d.restart {
 			return ErrAccountChanged

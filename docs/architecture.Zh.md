@@ -108,7 +108,7 @@ flowchart TD
     MS -->|"分页 /delta: me + 共享文件夹"| OD
     MS -->|"/content Range: 仅读取所需的块"| OD
     OD -->|"FUSE: 持久 inode、xattr user.sell.state"| ODM["~/OneDrive: 文件管理器、应用"]
-    OD -->|"按块存储的稀疏文件"| ODC["~/.cache/hoangducdt/onedrive/"]
+    OD -->|"按块存储的稀疏文件"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
     ODM -->|"先在本地写入，再入队"| OD
     OD -->|"ipc: onedrive.sock, 状态 + 事件"| S
     OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS

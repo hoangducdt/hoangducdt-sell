@@ -108,7 +108,7 @@ flowchart TD
     MS -->|"/delta theo trang: me + thư mục chia sẻ"| OD
     MS -->|"/content Range: chỉ khối cần đọc"| OD
     OD -->|"FUSE: inode bền, xattr user.sell.state"| ODM["~/OneDrive: trình quản lý tệp, ứng dụng"]
-    OD -->|"tệp thưa theo khối"| ODC["~/.cache/hoangducdt/onedrive/"]
+    OD -->|"tệp thưa theo khối"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
     ODM -->|"ghi ở máy trước, xếp hàng"| OD
     OD -->|"ipc: onedrive.sock, trạng thái + sự kiện"| S
     OD -->|"queue: PUT, phiên tải lên, PATCH, DELETE; kiểm cTag trước khi ghi"| MS

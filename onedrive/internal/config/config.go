@@ -1,6 +1,6 @@
 // Package config finds the daemon's files (XDG, under hoangducdt/) and reads ~/.config/hoangducdt/onedrive.json.
-// The client ID there is the user's own app registration (docs/6.159.1-onedrive-design.md, section 3): it is
-// never written into the repo.
+// The client ID is the project's app registration (DefaultClientID, a public client: no secret); a clientId
+// in onedrive.json — someone's own registration — wins (docs/6.159.1-onedrive-design.md, section 3).
 package config
 
 import (
@@ -18,7 +18,10 @@ import (
 type Paths struct {
 	ConfigFile string // ~/.config/hoangducdt/onedrive.json
 	StateDir   string // ~/.local/state/hoangducdt/onedrive (token, DB)
-	CacheDir   string // ~/.cache/hoangducdt/onedrive (file contents)
+	// FilesDir: the file contents — among them the only copy of what is not sent yet: never under ~/.cache,
+	// which cleaners empty (audit 6.159.10 F-R2-08)
+	FilesDir string // ~/.local/state/hoangducdt/onedrive/files
+	CacheDir string // ~/.cache/hoangducdt/onedrive: where the contents were before (moved from at start)
 }
 
 // TokenFile is where the login is kept (0600).
@@ -45,6 +48,7 @@ func DefaultPaths(getenv func(string) string) (Paths, error) {
 	return Paths{
 		ConfigFile: filepath.Join(cfg, "hoangducdt", "onedrive.json"),
 		StateDir:   filepath.Join(state, "hoangducdt", "onedrive"),
+		FilesDir:   filepath.Join(state, "hoangducdt", "onedrive", "files"),
 		CacheDir:   filepath.Join(cache, "hoangducdt", "onedrive"),
 	}, nil
 }

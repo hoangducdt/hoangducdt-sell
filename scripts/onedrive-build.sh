@@ -10,7 +10,7 @@
 #   onedrive-build.sh [--check] [--uninstall]
 #   --check: print ok | stale | missing (exit 0 | 1 | 2), build nothing
 #   --uninstall: stop + disable the service, remove the files above; the sign-in, the database and the
-#                cache (~/.local/state/hoangducdt/onedrive, ~/.cache/hoangducdt/onedrive) stay
+#                contents (~/.local/state/hoangducdt/onedrive) stay
 # Exit 4 + "missing go" without Go, 5 + "build failed: <the compiler's last lines>".
 set -euo pipefail
 

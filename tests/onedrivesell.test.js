@@ -400,3 +400,14 @@ test("folder backup (6.159.11.8): each folder in words, where it is, whether bac
     assert.equal(p[1].left, 2);
     assert.equal(S.fromBackup({ folders: [{ key: "DESKTOP", problem: "weird" }] })[0].problem, "");
 });
+
+// audit 6.159.10 F-R2-16: the copy here of a file deleted elsewhere stays keepDeletedDays (the daemon's
+// default 7) — Settings says how long, as the daemon reads it
+test("keepDeletedDays: the daemon's own reading of onedrive.json", () => {
+    assert.equal(S.keepDeletedDays({}), 7);
+    assert.equal(S.keepDeletedDays({ keepDeletedDays: 0 }), 7);
+    assert.equal(S.keepDeletedDays({ keepDeletedDays: -2 }), 7);
+    assert.equal(S.keepDeletedDays({ keepDeletedDays: "3" }), 7);
+    assert.equal(S.keepDeletedDays({ keepDeletedDays: 3 }), 3);
+    assert.equal(S.keepDeletedDays({ keepDeletedDays: 0.5 }), 0.5);
+});

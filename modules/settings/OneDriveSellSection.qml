@@ -281,7 +281,7 @@ ColumnLayout {
     SettingRow {
         visible: OneDriveSell.running && OneDriveSell.deleted.length > 0
         icon: "delete"; title: I18n.tr("Đã xoá gần đây")
-        description: I18n.tr("Còn trong thùng rác OneDrive 30 ngày; khôi phục về đúng chỗ cũ")
+        description: I18n.tr("Còn trong thùng rác OneDrive 30 ngày; khôi phục về đúng chỗ cũ. Bản trên máy này của tệp bị xoá ở nơi khác giữ %1 ngày rồi tự xoá").arg(Number(OneDriveSell.keepDeletedDays.toFixed(1)))
     }
     Repeater {
         model: OneDriveSell.running ? OneDriveSell.deleted.slice(0, odSection.showAll ? 200 : 5) : []

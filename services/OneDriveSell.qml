@@ -155,7 +155,10 @@ Singleton {
         onLoadFailed: root.startError = null
         onFileChanged: reload()
     }
+    // the copy here of a file deleted elsewhere stays this long (Settings says it — F-R2-16)
+    property real keepDeletedDays: 7
     function _readCfg(o: var): void {
+        keepDeletedDays = S.keepDeletedDays(o);
         mountDir = o.mountDir || "";
         uploadKBps = Number(o.uploadKBps) || 0;
         downloadKBps = Number(o.downloadKBps) || 0;

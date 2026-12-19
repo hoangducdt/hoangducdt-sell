@@ -1,2 +1,4 @@
 # C.6 private tokens as salted scrypt of the lowercased word (scripts/c6-hash.js, one per line) — never the tokens themselves.
 # Add one: node scripts/c6-hash.js <token> >> tests/c6-hashes.txt  (CLAUDE.local.md lists what to add)
+e4de65da69aad7478e6af6dc32685fb4e2cf2ee81ed0a62c229ea1843242e523
+328555141472c3cb17825944d35e14afb84743947df882eb3ace46841029b1f4

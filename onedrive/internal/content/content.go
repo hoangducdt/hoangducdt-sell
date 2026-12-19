@@ -76,6 +76,11 @@ func New(dir string, s *store.Store, g *graph.Client, o Options) (*Cache, error)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
+	// backup tools skip what holds one (the contents are the cloud's — gigabytes); cleaners do not look here
+	tag := filepath.Join(dir, "CACHEDIR.TAG")
+	if _, err := os.Stat(tag); errors.Is(err, os.ErrNotExist) {
+		_ = os.WriteFile(tag, []byte("Signature: 8a477f597d28d172789f06886806bc55\n# sell-onedrive: OneDrive file contents (what is not sent yet is in the drive too)\n"), 0o600)
+	}
 	if o.BlockSize <= 0 {
 		o.BlockSize = DefaultBlockSize
 	}

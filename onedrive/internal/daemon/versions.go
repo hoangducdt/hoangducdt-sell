@@ -16,8 +16,9 @@ import (
 	"sell-onedrive/internal/graph"
 )
 
-// version ids are Graph's ("1.0", "current"…): nothing that could make a path
-var versionID = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+// version ids are Graph's ("1.0", "current"…): nothing that could make a path — not "." or ".." either
+// (/versions/../content is the file's content: audit 6.159.10 F-R2-11)
+var versionID = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$`)
 
 // versions lists a file's versions, newest first (the first is the file as it is now), as OneDrive's own
 // Version history.
@@ -59,8 +60,9 @@ func (d *Daemon) version(ctx context.Context, path, vid string) (string, error) 
 	return itemPath(drive, id) + "/versions/" + url.PathEscape(vid), nil
 }
 
-// openVersion fetches an old version into a copy of its own ("plan (2026-12-18 07.30).md"), for opening:
-// the file itself stays as it is.
+// openVersion fetches an old version into a copy of its own ("plan (v2.0).md"), for opening: the file
+// itself stays as it is. The version is in the name: two opened in the same second never share one
+// (audit 6.159.10 F-R2-10); one opened again is the copy already there ("current" alone is fetched again).
 func (d *Daemon) openVersion(ctx context.Context, path, vid string) (map[string]any, error) {
 	u, err := d.version(ctx, path, vid)
 	if err != nil {
@@ -68,6 +70,14 @@ func (d *Daemon) openVersion(ctx context.Context, path, vid string) (map[string]
 	}
 	if d.VersionsDir == "" {
 		return nil, errors.New("no folder for versions")
+	}
+	base := filepath.Base(path)
+	ext := filepath.Ext(base)
+	file := filepath.Join(d.VersionsDir, fmt.Sprintf("%s (v%s)%s", strings.TrimSuffix(base, ext), vid, ext))
+	if i, err := os.Stat(file); err == nil && i.Mode().IsRegular() && vid != "current" {
+		now := time.Now()
+		_ = os.Chtimes(file, now, now) // (kept another day)
+		return map[string]any{"file": file}, nil
 	}
 	resp, err := d.G.Do(ctx, &graph.Request{Method: http.MethodGet, URL: u + "/content"})
 	if err != nil {
@@ -77,19 +87,8 @@ func (d *Daemon) openVersion(ctx context.Context, path, vid string) (map[string]
 	if err := os.MkdirAll(d.VersionsDir, 0o700); err != nil {
 		return nil, err
 	}
-	// copies opened before: gone after a day (they are copies; the versions stay on OneDrive)
-	if old, err := os.ReadDir(d.VersionsDir); err == nil {
-		for _, e := range old {
-			if i, err := e.Info(); err == nil && time.Since(i.ModTime()) > 24*time.Hour {
-				_ = os.Remove(filepath.Join(d.VersionsDir, e.Name()))
-			}
-		}
-	}
-	base := filepath.Base(path)
-	ext := filepath.Ext(base)
-	name := fmt.Sprintf("%s (%s)%s", strings.TrimSuffix(base, ext), time.Now().Format("2006-01-02 15.04.05"), ext)
-	file := filepath.Join(d.VersionsDir, name)
-	f, err := os.OpenFile(file+".part", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	d.tidyVersions()
+	f, err := os.CreateTemp(d.VersionsDir, ".part-*") // (each its own: two at once never write one)
 	if err != nil {
 		return nil, err
 	}
@@ -98,13 +97,30 @@ func (d *Daemon) openVersion(ctx context.Context, path, vid string) (map[string]
 		err = cerr
 	}
 	if err == nil {
-		err = os.Rename(file+".part", file)
+		err = os.Rename(f.Name(), file)
 	}
 	if err != nil {
-		_ = os.Remove(file + ".part")
+		_ = os.Remove(f.Name())
 		return nil, err
 	}
 	return map[string]any{"file": file}, nil
+}
+
+// tidyVersions removes the copies opened more than a day ago (they are copies; the versions stay on
+// OneDrive) — at start and each round, not only when another is opened (audit 6.159.10 F-R2-10).
+func (d *Daemon) tidyVersions() {
+	if d.VersionsDir == "" {
+		return
+	}
+	old, err := os.ReadDir(d.VersionsDir)
+	if err != nil {
+		return
+	}
+	for _, e := range old {
+		if i, err := e.Info(); err == nil && time.Since(i.ModTime()) > 24*time.Hour {
+			_ = os.Remove(filepath.Join(d.VersionsDir, e.Name()))
+		}
+	}
 }
 
 // restoreVersion makes an old version the file's newest (OneDrive keeps the one it replaces as a

@@ -36,7 +36,7 @@
 
 ## 4. Features
 
-- [ ] `6.159` `HIGH` Sell's own OneDrive: files on demand, always keep on this device, free up space, progress — Go + FUSE daemon (11 sub-items; fixing audit `6.159.10`: 54 / 86 findings — Progress table in `docs/6.159.10-onedrive-audit.En.md`) → `docs/6.159-onedrive-daemon.En.md`
+- [ ] `6.159` `HIGH` Sell's own OneDrive: files on demand, always keep on this device, free up space, progress — Go + FUSE daemon (11 sub-items; fixing audit `6.159.10`: 63 / 86 findings — Progress table in `docs/6.159.10-onedrive-audit.En.md`) → `docs/6.159-onedrive-daemon.En.md`
 - [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 

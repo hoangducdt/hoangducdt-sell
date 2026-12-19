@@ -125,7 +125,7 @@ func run(ctx context.Context, args []string, e env) int {
 	}
 	if args[0] == "unbackup" {
 		// (uninstall: each folder backed up points back at its old one, the files staying in OneDrive)
-		d := &daemon.Daemon{Home: e.getenv("HOME"), StateDir: paths.StateDir, SetUserDir: setUserDir}
+		d := &daemon.Daemon{Home: e.getenv("HOME"), StateDir: paths.StateDir, SetUserDir: userDirSetter(e.getenv, paths.StateDir)}
 		if err := d.UnbackupAll(); err != nil {
 			fmt.Fprintln(e.stderr, err)
 			return 1
@@ -440,8 +440,13 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	}
 	defer lk.Close()
 	db := filepath.Join(paths.StateDir, "onedrive.db")
+	// the contents leave ~/.cache, which cleaners empty: what is not sent yet is only there (F-R2-08)
+	if err := content.MoveDir(paths.CacheDir, paths.FilesDir); err != nil {
+		fmt.Fprintln(e.stderr, "moving the file contents:", err)
+		return 1
+	}
 	// (another account signed in last time: its store and cache go — what was not sent was copied out)
-	if reset, err := daemon.ResetIfMarked(paths.StateDir, db, paths.CacheDir); err != nil {
+	if reset, err := daemon.ResetIfMarked(paths.StateDir, db, paths.FilesDir); err != nil {
 		fmt.Fprintln(e.stderr, "reset:", err)
 		return 1
 	} else if reset {
@@ -453,7 +458,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 		return 1
 	}
 	defer st.Close()
-	cache, err := content.New(paths.CacheDir, st, c, content.Options{})
+	cache, err := content.New(paths.FilesDir, st, c, content.Options{})
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1
@@ -467,7 +472,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout, NeedLogin: src.NeedLogin,
 		VersionsDir: filepath.Join(filepath.Dir(paths.CacheDir), "onedrive-versions"),
 		Home:        e.getenv("HOME"), StateDir: paths.StateDir, Host: host,
-		SetUserDir: setUserDir, HasUserDirsTool: hasUserDirsTool}
+		SetUserDir: userDirSetter(e.getenv, paths.StateDir), HasUserDirsTool: hasUserDirsTool}
 	if sock, err := ipc.DefaultPath(e.getenv); err == nil {
 		d.IPC = &ipc.Server{Path: sock}
 	} else {
@@ -538,17 +543,62 @@ func printJSON(w io.Writer, v any) {
 	fmt.Fprintln(w, string(b))
 }
 
-// setUserDir points an XDG user folder at path — the user's own tool for their folders, which writes
-// ~/.config/user-dirs.dirs itself
+// hasUserDirsTool: the user's own tool for their folders is there (userDirSetter)
 func hasUserDirsTool() bool {
 	_, err := exec.LookPath("xdg-user-dirs-update")
 	return err == nil
 }
 
-func setUserDir(key, path string) error {
-	out, err := exec.Command("xdg-user-dirs-update", "--set", key, path).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("xdg-user-dirs-update: %v %s", err, out)
+// userDirSetter points an XDG user folder at path with the user's own tool (xdg-user-dirs-update), which
+// writes the file to the side (--dummy-output); that file then replaces, whole, what user-dirs.dirs is —
+// through a link too: the tool alone put a plain file where the link into the user's dotfiles was (audit
+// 6.159.10 F-R2-09). The file it replaces is kept in stateDir first (user-dirs.dirs.prev; .bak is the
+// daemon's, from before any backup).
+func userDirSetter(getenv func(string) string, stateDir string) func(key, path string) error {
+	return func(key, path string) error {
+		cfg := getenv("XDG_CONFIG_HOME")
+		if !filepath.IsAbs(cfg) {
+			cfg = filepath.Join(getenv("HOME"), ".config")
+		}
+		file := filepath.Join(cfg, "user-dirs.dirs")
+		target, err := filepath.EvalSymlinks(file)
+		if errors.Is(err, os.ErrNotExist) {
+			if fi, lerr := os.Lstat(file); lerr == nil && fi.Mode()&os.ModeSymlink != 0 {
+				return fmt.Errorf("%s points at nothing", file) // (a broken link: never replaced by a file)
+			}
+			target, err = file, nil
+		}
+		if err != nil {
+			return err
+		}
+		mode := os.FileMode(0o644)
+		if old, err := os.ReadFile(target); err == nil {
+			if fi, err := os.Stat(target); err == nil {
+				mode = fi.Mode().Perm()
+			}
+			if err := os.MkdirAll(stateDir, 0o700); err != nil {
+				return err
+			}
+			if err := os.WriteFile(filepath.Join(stateDir, "user-dirs.dirs.prev"), old, 0o600); err != nil {
+				return err
+			}
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
+		tmp, err := os.CreateTemp(filepath.Dir(target), ".user-dirs.dirs-*")
+		if err != nil {
+			return err
+		}
+		_ = tmp.Close()
+		defer os.Remove(tmp.Name()) // (gone once renamed)
+		out, err := exec.Command("xdg-user-dirs-update", "--dummy-output", tmp.Name(), "--set", key, path).CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("xdg-user-dirs-update: %v %s", err, out)
+		}
+		if err := os.Chmod(tmp.Name(), mode); err != nil {
+			return err
+		}
+		return os.Rename(tmp.Name(), target)
 	}
-	return nil
 }

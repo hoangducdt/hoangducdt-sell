@@ -44,7 +44,14 @@ def backup():  # (a folder backed up: "local" is where it was — as daemon/back
     ]}
 
 
-ANSWERS = {"status": status, "backup": backup, "activity": lambda: {"items": []}, "deleted": lambda: {"items": []}}
+def deleted():  # (recently deleted, as daemon deletedList: Settings' "Recently deleted" rows)
+    return {"items": [
+        {"item": "d!1", "path": os.path.join(MOUNT, "Documents", "plan.md"), "size": 2048, "at": "2026-12-19T07:30:00Z"},
+        {"item": "d!2", "path": os.path.join(MOUNT, "Old photos"), "dir": True, "at": "2026-12-18T21:10:00Z"},
+    ]}
+
+
+ANSWERS = {"status": status, "backup": backup, "activity": lambda: {"items": []}, "deleted": deleted}
 
 
 def serve(conn):

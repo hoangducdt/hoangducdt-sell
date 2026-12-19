@@ -90,3 +90,15 @@ func TestSpeedLimits(t *testing.T) {
 		t.Fatalf("%+v %v", c, err)
 	}
 }
+
+// audit 6.159.10 F-R2-08: the file contents — the only copy of what is not sent yet among them — were under
+// ~/.cache, which cache cleaners empty (and some keep in memory). They are with the daemon's state now.
+func TestDirtyContentNotUnderCacheDir(t *testing.T) {
+	p, err := DefaultPaths(env(map[string]string{"HOME": "/home/u"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.FilesDir != "/home/u/.local/state/hoangducdt/onedrive/files" || strings.HasPrefix(p.FilesDir, "/home/u/.cache") {
+		t.Fatalf("%+v", p)
+	}
+}
