@@ -145,6 +145,27 @@ ColumnLayout {
             }
         }
     }
+    // how much the files kept here may take; how long the copy of a file deleted elsewhere stays (UX-18)
+    SettingRow {
+        visible: odSection.signedIn
+        icon: "storage"; title: I18n.tr("Dung lượng tệp trên máy")
+        description: I18n.tr("Quá mức này, tệp lâu không mở được giải phóng (tệp luôn giữ trên máy thì không)")
+        Segmented {
+            options: S.CACHE_GB.map(n => ({ value: String(n), label: n + " GB" }))
+            value: String(OneDriveSell.cacheLimitGB)
+            onPicked: v => OneDriveSell.setOption("cacheLimitGB", Number(v))
+        }
+    }
+    SettingRow {
+        visible: odSection.signedIn
+        icon: "auto_delete"; title: I18n.tr("Giữ bản của tệp bị xoá ở nơi khác")
+        description: I18n.tr("Bản trên máy này của tệp bị xoá trên OneDrive từ máy khác")
+        Segmented {
+            options: S.KEEP_DAYS.map(n => ({ value: String(n), label: n === 1 ? I18n.tr("1 ngày") : I18n.tr("%1 ngày").arg(n) }))
+            value: String(OneDriveSell.keepDeletedDays)
+            onPicked: v => OneDriveSell.setOption("keepDeletedDays", Number(v))
+        }
+    }
     // the drive's space
     SettingRow {
         visible: OneDriveSell.running && OneDriveSell.model.quota.total > 0
@@ -242,7 +263,8 @@ ColumnLayout {
     SettingRow {
         visible: OneDriveSell.running && (OneDriveSell.activity.waiting > 0 || OneDriveSell.activity.recent.length > 0)
         icon: "list"; title: I18n.tr("Hoạt động")
-        description: OneDriveSell.activity.waiting > 0 ? I18n.tr("%1 thao tác đang chờ").arg(OneDriveSell.activity.waiting) : I18n.tr("Không có gì đang chờ")
+        readonly property var line: S.activityLine(OneDriveSell.model, OneDriveSell.activity)
+        description: line.args.reduce((t, a) => t.arg(a), I18n.tr(line.text))
         Chip {
             text: odSection.showAll ? I18n.tr("Thu gọn") : I18n.tr("Xem tất cả")
             icon: odSection.showAll ? "unfold_less" : "unfold_more"

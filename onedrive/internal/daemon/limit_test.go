@@ -30,3 +30,23 @@ func TestLimitTakenLive(t *testing.T) {
 		}
 	}
 }
+
+// audit 6.159.10 UX-18: the cache size and the days a file deleted elsewhere is kept had no place in Settings
+// (onedrive.json by hand, then a restart) — set while running now, as the speed limits
+func TestCacheRulesTakenLive(t *testing.T) {
+	d := &Daemon{state: StateOK, CacheLimit: 20 << 30, KeepGone: 7 * 24 * time.Hour}
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "limit", Item: "cacheGB", Value: 5}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "limit", Item: "keepDays", Value: 30}); err != nil {
+		t.Fatal(err)
+	}
+	if limit, keep := d.cacheRules(); limit != 5<<30 || keep != 30*24*time.Hour {
+		t.Fatalf("%d %v", limit, keep)
+	}
+	for _, bad := range []ipc.Request{{Cmd: "limit", Item: "cacheGB"}, {Cmd: "limit", Item: "keepDays", Value: -1}} {
+		if _, err := d.handle(ctx, bad); err == nil {
+			t.Fatalf("%+v taken", bad)
+		}
+	}
+}

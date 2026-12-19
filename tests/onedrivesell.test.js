@@ -444,17 +444,32 @@ test("signedIn: running and past the sign-in", () => {
 test("send: optional parameters untyped in QML; request leaves out what is not given", () => {
     const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/OneDriveSell.qml"), "utf8");
     const sig = qml.match(/function send\(([^)]*)\)/)[1];
-    assert.equal(sig, "cmd: string, path: var, seconds: var, item: var, by: var, kbps: var");
+    assert.equal(sig, "cmd: string, path: var, seconds: var, item: var, by: var, kbps: var, value: var");
     assert.equal(S.request("status", "", 1), '{"cmd":"status","id":1}\n');
     assert.equal(S.request("limit", "", 2, 0, "upload", "", 500), '{"cmd":"limit","id":2,"item":"upload","kbps":500}\n');
     assert.equal(S.request("limit", "", 3, 0, "upload", "", 0), '{"cmd":"limit","id":3,"item":"upload"}\n');
+    assert.equal(S.request("limit", "", 4, 0, "cacheGB", "", 0, 50), '{"cmd":"limit","id":4,"item":"cacheGB","value":50}\n');
 });
 
-test("LIVE_OPTIONS: speed limits taken while running, the folder not (UX-6)", () => {
-    assert.deepEqual(S.LIVE_OPTIONS, { uploadKBps: "upload", downloadKBps: "download" });
-    assert.equal(S.liveOption("uploadKBps"), "upload");
-    assert.equal(S.liveOption("mountDir"), "");
-    assert.equal(S.liveOption("toString"), "");
+test("liveArgs: speed limits, cache size and days kept taken while running, the folder not (UX-6, UX-18)", () => {
+    assert.deepEqual(S.liveArgs("uploadKBps", 500), { item: "upload", kbps: 500, value: 0 });
+    assert.deepEqual(S.liveArgs("downloadKBps", 0), { item: "download", kbps: 0, value: 0 });
+    assert.deepEqual(S.liveArgs("cacheLimitGB", 50), { item: "cacheGB", kbps: 0, value: 50 });
+    assert.deepEqual(S.liveArgs("keepDeletedDays", 30), { item: "keepDays", kbps: 0, value: 30 });
+    assert.equal(S.liveArgs("mountDir", "/x"), null);
+    assert.equal(S.liveArgs("toString", 1), null);
+});
+
+// audit 6.159.10 UX-18: no place for the cache size / the days a file deleted elsewhere is kept; "Đang truyền"
+// and "Hoạt động" counted what waits from two answers (status, activity) — they disagreed
+test("cache size / days kept: choices and defaults (as the daemon's); one count of what waits", () => {
+    assert.deepEqual(S.CACHE_GB, [5, 10, 20, 50, 100]);
+    assert.deepEqual(S.KEEP_DAYS, [1, 3, 7, 30]);
+    assert.equal(S.cacheLimitGB({}), 20);
+    assert.equal(S.cacheLimitGB({ cacheLimitGB: 50 }), 50);
+    assert.equal(S.cacheLimitGB({ cacheLimitGB: -1 }), 20);
+    assert.deepEqual(S.activityLine({ queued: 3 }, { waiting: 5 }), { text: "%1 thao tác đang chờ", args: [3] });
+    assert.deepEqual(S.activityLine({ queued: 0 }, { waiting: 2 }), { text: "Không có gì đang chờ", args: [] });
 });
 
 // audit 6.159.10 UX-9: the backup state was asked again only while the list was empty — changed by the

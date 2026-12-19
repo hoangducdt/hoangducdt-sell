@@ -31,6 +31,9 @@ type Request struct {
 	By string `json:"by,omitempty"`
 	// limit: the speed in KB/s (0: none) for Item "upload" / "download" — taken while running (UX-6)
 	KBps int64 `json:"kbps,omitempty"`
+	// limit: the cache size in GB (Item "cacheGB") or the days a file deleted elsewhere is kept here
+	// (Item "keepDays") — taken while running (UX-18)
+	Value float64 `json:"value,omitempty"`
 }
 
 // Response answers a Request.

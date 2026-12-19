@@ -30,11 +30,11 @@ Singleton {
     property var _pending: ({})          // id → command
 
     // (optional ones untyped: a string parameter turned a missing one into "undefined" — UX-16)
-    function send(cmd: string, path: var, seconds: var, item: var, by: var, kbps: var): void {
+    function send(cmd: string, path: var, seconds: var, item: var, by: var, kbps: var, value: var): void {
         if (!sock.connected) return;
         const id = ++_id;
         _pending[id] = cmd;
-        sock.write(S.request(cmd, path, id, seconds, item, by, kbps));
+        sock.write(S.request(cmd, path, id, seconds, item, by, kbps, value));
         sock.flush();
     }
     // at most one status a second: the first at once, what came meanwhile once at the end (pinning a big
@@ -138,8 +138,8 @@ Singleton {
         o[key] = value;
         cfgFile.setText(JSON.stringify(o, null, 2) + "\n");
         _readCfg(o);
-        const live = S.liveOption(key);
-        if (live) { if (running) send("limit", "", 0, live, "", Number(value) || 0); return; }
+        const live = S.liveArgs(key, value);
+        if (live) { if (running) send("limit", "", 0, live.item, "", live.kbps, live.value); return; }
         // (on but stopped on a cause a restart does not fix — a folder holding files: started again, R3-2)
         if (enabled) restart();
         else if (running) svc(["systemctl", "--user", "try-restart", "sell-onedrive.service"]);
@@ -205,8 +205,10 @@ Singleton {
     }
     // the copy here of a file deleted elsewhere stays this long (Settings says it — F-R2-16)
     property real keepDeletedDays: 7
+    property real cacheLimitGB: 20     // files not kept always are freed above this (UX-18)
     function _readCfg(o: var): void {
         keepDeletedDays = S.keepDeletedDays(o);
+        cacheLimitGB = S.cacheLimitGB(o);
         mountDir = o.mountDir || "";
         uploadKBps = Number(o.uploadKBps) || 0;
         downloadKBps = Number(o.downloadKBps) || 0;

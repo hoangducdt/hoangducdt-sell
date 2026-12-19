@@ -68,8 +68,9 @@ type Daemon struct {
 
 	Interval   time.Duration // between syncs [1 min]
 	Settle     time.Duration // after a change here, before sending it [2 s]
-	CacheLimit int64
-	KeepGone   time.Duration
+	CacheLimit int64         // (read through cacheRules: Settings changes it while running — UX-18)
+	KeepGone   time.Duration // (the same)
+	rulesMu    sync.Mutex
 
 	mu        sync.Mutex
 	state     string
@@ -277,7 +278,8 @@ func (d *Daemon) once(ctx context.Context) {
 		d.quota, d.owner = [2]int64{drive.Quota.Total, drive.Quota.Used}, drive.Owner.User.DisplayName
 		d.mu.Unlock()
 	}
-	if freed, err := d.C.GC(ctx, d.CacheLimit, d.KeepGone, nil); err != nil {
+	limit, keep := d.cacheRules()
+	if freed, err := d.C.GC(ctx, limit, keep, nil); err != nil {
 		d.logf("cache: %v", err)
 	} else if freed > 0 {
 		d.logf("cache: freed %d bytes", freed)
@@ -374,7 +376,8 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 			return err
 		}
 		out["queue"], out["failed"], out["deletesHeld"] = counts, failed, held
-		out["cache"] = map[string]any{"blocks": cached, "limit": d.CacheLimit}
+		limit, _ := d.cacheRules()
+		out["cache"] = map[string]any{"blocks": cached, "limit": limit}
 		return nil
 	})
 	return out, err
@@ -470,6 +473,13 @@ func (d *Daemon) startLogin() (any, error) {
 	}
 }
 
+// cacheRules: the cache size (bytes) and how long the copy of a file deleted elsewhere stays
+func (d *Daemon) cacheRules() (int64, time.Duration) {
+	d.rulesMu.Lock()
+	defer d.rulesMu.Unlock()
+	return d.CacheLimit, d.KeepGone
+}
+
 func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 	switch r.Cmd {
 	case "status":
@@ -483,8 +493,20 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 			d.G.Upload.Set(r.KBps * 1024)
 		case "download":
 			d.G.Download.Set(r.KBps * 1024)
+		case "cacheGB", "keepDays": // (the next sync round frees by them)
+			if r.Value <= 0 {
+				return nil, fmt.Errorf("limit: %s %v", r.Item, r.Value)
+			}
+			d.rulesMu.Lock()
+			if r.Item == "cacheGB" {
+				d.CacheLimit = int64(r.Value * (1 << 30))
+			} else {
+				d.KeepGone = time.Duration(r.Value * float64(24*time.Hour))
+			}
+			d.rulesMu.Unlock()
+			return map[string]any{"value": r.Value}, nil
 		default:
-			return nil, fmt.Errorf("limit: %q is not upload or download", r.Item)
+			return nil, fmt.Errorf("limit: %q is not upload, download, cacheGB or keepDays", r.Item)
 		}
 		return map[string]any{"kbps": r.KBps}, nil
 	case "pause", "resume":
