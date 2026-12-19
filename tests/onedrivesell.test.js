@@ -184,6 +184,7 @@ test("every word lib/onedrivesell.js hands the UI has its en / zh (tray labels, 
     for (const k of ["upload", "download", "mkdir", "move", "delete", "x"]) words.add(S.failedLabel(k));
     for (const st of Object.values(S.STATES)) words.add(st.label);
     for (const w of Object.values(S.KIND_LABEL)) words.add(w);
+    for (const w of Object.values(S.AUTO_LABEL)) words.add(w);
     const missing = [...words].filter(w => !dict[w]);
     assert.deepEqual(missing, []);
 });
@@ -235,4 +236,41 @@ test("recently deleted (6.159.11.6): the list by name and folder, newest first; 
     assert.equal(JSON.parse(S.request("undelete", "", 3, 0, "d/f")).item, "d/f");
     assert.equal(S.undeleteProblem("no longer in the OneDrive recycle bin"), "Mục này không còn trong thùng rác OneDrive");
     assert.equal(S.undeleteProblem("graph: HTTP 409"), "Chưa khôi phục được, thử lại sau");
+});
+
+test("auto-pause (6.159.11.9), as OneDrive's own: on a metered network / in battery saver it pauses, and takes up again when that ends; a user's own pause is never undone; 'sync anyway' holds until the reason changes", () => {
+    assert.equal(S.autoReason({ metered: true, saver: true }, { metered: true, saver: true }), "metered");
+    assert.equal(S.autoReason({ metered: false, saver: true }, { metered: true, saver: true }), "saver");
+    assert.equal(S.autoReason({ metered: true, saver: false }, { metered: false, saver: true }), "", "the option off");
+    let st = S.AUTO_START;
+    let r = S.autoStep(st, "metered", false);
+    assert.equal(r.act, "pause"); st = r.st;
+    r = S.autoStep(st, "metered", true);           // still metered, still paused: nothing
+    assert.equal(r.act, ""); st = r.st;
+    r = S.autoStep(st, "", true);                  // back on a free network: takes up again
+    assert.equal(r.act, "resume"); st = r.st;
+    assert.equal(S.autoStep(st, "", false).act, "");
+    // a status from before the pause arrived (still unpaused): not taken for the user resuming
+    r = S.autoStep(S.AUTO_START, "saver", false);
+    r = S.autoStep(r.st, "saver", false);
+    assert.equal(r.act, "");
+    assert.equal(S.autoStep(r.st, "saver", true).st.auto, true);
+    // the user paused it: a metered network then a free one does not resume it
+    r = S.autoStep(S.AUTO_START, "metered", true);
+    assert.equal(r.act, "");
+    assert.equal(S.autoStep(r.st, "", true).act, "");
+    // auto-paused, then the user resumed (sync anyway): not paused again while still metered…
+    r = S.autoStep(S.AUTO_START, "metered", false);
+    r = S.autoStep(r.st, "metered", true); st = r.st;    // (paused, seen)
+    r = S.autoStep(st, "metered", false);
+    assert.equal(r.act, ""); st = r.st;
+    assert.equal(S.autoStep(st, "metered", false).act, "");
+    // …but the next reason (battery saver) pauses again
+    assert.equal(S.autoStep(st, "saver", false).act, "pause");
+});
+
+test("tray: paused by itself says why (metered network / battery saver), a plain pause says paused", () => {
+    assert.equal(S.tray({ state: "paused", paused: true, autoPaused: "metered" }).label, "Tạm dừng vì mạng tính phí");
+    assert.equal(S.tray({ state: "paused", paused: true, autoPaused: "saver" }).label, "Tạm dừng vì đang tiết kiệm pin");
+    assert.equal(S.tray({ state: "paused", paused: true }).label, "Đã tạm dừng");
 });

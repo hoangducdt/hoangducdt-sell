@@ -42,6 +42,7 @@ ColumnLayout {
         icon: OneDriveSell.model.paused ? "play_circle" : "sync"
         title: OneDriveSell.model.paused ? I18n.tr("Đã tạm dừng đồng bộ") : I18n.tr("Đồng bộ")
         description: !OneDriveSell.model.paused ? I18n.tr("Tự đồng bộ khi có thay đổi, ở máy và trên mây")
+                   : S.AUTO_LABEL[OneDriveSell.autoPaused] ? I18n.tr(S.AUTO_LABEL[OneDriveSell.autoPaused])
                    : OneDriveSell.model.pausedUntil ? I18n.tr("Tự tiếp tục lúc %1; thay đổi vẫn được giữ").arg(OneDriveSell.pausedUntilText())
                    : I18n.tr("Thay đổi vẫn được giữ, gửi lên khi tiếp tục")
         Chip { visible: !OneDriveSell.model.paused; text: I18n.tr("Đồng bộ ngay"); icon: "sync"; onClicked: OneDriveSell.syncNow() }
@@ -51,6 +52,19 @@ ColumnLayout {
             Chip { required property int modelData; text: I18n.tr("Tạm dừng %1 giờ").arg(modelData); icon: "pause"; onClicked: OneDriveSell.pauseFor(modelData) }
         }
         Chip { visible: OneDriveSell.model.paused; text: I18n.tr("Tiếp tục"); icon: "play_arrow"; selected: true; onClicked: OneDriveSell.resume() }
+    }
+    // pause by itself on a metered network / in battery saver (6.159.11.9), as OneDrive's own (both on)
+    SettingRow {
+        visible: OneDriveSell.running
+        icon: "signal_cellular_alt"; title: I18n.tr("Tạm dừng khi dùng mạng tính phí")
+        description: I18n.tr("Như OneDrive gốc; tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
+        CfgSwitch { key: "oneDriveSell.pauseMetered"; def: true }
+    }
+    SettingRow {
+        visible: OneDriveSell.running
+        icon: "battery_saver"; title: I18n.tr("Tạm dừng khi tiết kiệm pin")
+        description: I18n.tr("Như OneDrive gốc; tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
+        CfgSwitch { key: "oneDriveSell.pauseSaver"; def: true }
     }
     // speed limits, as OneDrive's own (0 = none; the daemon restarts to take them)
     Repeater {

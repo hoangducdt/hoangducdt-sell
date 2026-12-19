@@ -169,6 +169,7 @@ Singleton {
 
     function refresh(): void {
         devProc.rerun();
+        meteredProc.rerun();
         radioProc.rerun();
         connectivityProc.rerun();
         if (ShellState.openPanel === "network") knownProc.rerun();     // saved networks: for the panel
@@ -297,6 +298,15 @@ Singleton {
     // Captive portal (6.8): the step into "portal" → a notification whose "Sign in" button opens
     // NetworkManager's check URL (the portal answers it with its sign-in page)
     property string connectivity: "unknown"   // none | portal | limited | full | unknown
+    // the connection the Internet goes through is metered (NetworkManager, said or guessed): OneDrive
+    // pauses on it (6.159.11.9)
+    property bool metered: false
+    RerunProcess {
+        id: meteredProc
+        command: Proc.run(["busctl", "get-property", "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
+                           "org.freedesktop.NetworkManager", "Metered"])
+        stdout: StdioCollector { onStreamFinished: root.metered = Nm.meteredOf(text) }
+    }
     RerunProcess {
         id: connectivityProc
         command: Proc.run(["nmcli", "networking", "connectivity"])

@@ -127,3 +127,9 @@ test("activeAp (6.18): the access point in use — BSSID, band, signal, rate", (
     assert.equal(N.activeAp(" :x:2437 MHz:40:65 Mbit/s\n"), null);
     assert.equal(N.activeAp("*:AA:2437 MHz:40:1 Mbit/s").band, "2.4 GHz");
 });
+
+test("meteredOf: NetworkManager's Metered — yes / guessed yes; no, guessed no, unknown or nothing: not", () => {
+    const N = require("../lib/nmcli.js");
+    assert.equal(N.meteredOf("u 1\n"), true); assert.equal(N.meteredOf("u 3"), true);
+    assert.equal(N.meteredOf("u 4"), false); assert.equal(N.meteredOf("u 0"), false); assert.equal(N.meteredOf(""), false);
+});

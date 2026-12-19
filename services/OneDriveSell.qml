@@ -45,6 +45,24 @@ Singleton {
         onTriggered: { root.send("activity", ""); root.send("deleted", ""); }
     }
     function undelete(item: string): void { send("undelete", "", 0, item); }
+
+    // Auto-pause (6.159.11.9), as OneDrive's own: on a metered network / in battery saver, taken up again
+    // when that ends; a pause of the user's own is left alone, and "Resume" means sync anyway
+    readonly property bool pauseMetered: Config.get("oneDriveSell.pauseMetered", true)
+    readonly property bool pauseSaver: Config.get("oneDriveSell.pauseSaver", true)
+    readonly property string autoReason: S.autoReason({ metered: Network.metered, saver: PowerProfile.current === "power-saver" },
+                                                      { metered: pauseMetered, saver: pauseSaver })
+    property var _autoSt: S.AUTO_START
+    property string autoPaused: ""       // why it is paused by this ("metered" / "saver"), "" otherwise
+    function _autoPause(): void {
+        if (!running || model.state === "need-login" || model.state === "") return;
+        const r = S.autoStep(_autoSt, autoReason, !!model.paused);
+        _autoSt = r.st;
+        autoPaused = r.st.auto ? autoReason : "";
+        if (r.act === "pause") send("pause", "");
+        else if (r.act === "resume") send("resume", "");
+    }
+    onAutoReasonChanged: _autoPause()
     function pause(): void { send("pause", ""); }
     // for a while (2 / 8 / 24 hours, as OneDrive's own): it takes up again by itself
     function pauseFor(hours: int): void { send("pause", "", hours * 3600); }
@@ -150,6 +168,7 @@ Singleton {
                 next.batch = S.batch(before.batch, next.queued);   // (the round's steady bar)
                 model = next;
                 _notify(before, model, null);
+                _autoPause();
             }
             return;
         }

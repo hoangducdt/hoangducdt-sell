@@ -11,7 +11,7 @@ Item {
     id: root
     required property real size
     readonly property bool shown: OneDriveSell.running
-    readonly property var c: S.tray(OneDriveSell.model)
+    readonly property var c: S.tray(Object.assign({}, OneDriveSell.model, { autoPaused: OneDriveSell.autoPaused }))
     readonly property string icon: c.icon
     visible: shown
     implicitWidth: size
