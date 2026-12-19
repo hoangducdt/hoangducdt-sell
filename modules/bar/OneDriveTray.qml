@@ -54,25 +54,43 @@ Item {
         hovered: area.containsMouse
         title: OneDriveSell.model.owner ? "OneDrive · " + OneDriveSell.model.owner : "OneDrive"
         text: I18n.tr(root.c.label)
-        rows: root.c.rows.map(r => ({ label: r.file ? r.label : I18n.tr(r.label), value: r.failed ? I18n.tr(r.value) : r.value, progress: r.progress, level: r.level }))
+        rows: root.c.rows.map(r => ({ label: r.file ? r.label : I18n.tr(r.label), value: r.failed ? I18n.tr(r.value) : r.value, progress: r.progress, level: r.level, list: r.file }))
+        listSlots: root.c.slots || 0
         hint: I18n.tr("Bấm: mở cài đặt OneDrive")
         readonly property bool signedIn: OneDriveSell.model.state !== "need-login"
-        // (pause for 2 / 8 / 24 hours, as OneDrive's own)
-        actions: !signedIn ? [{ icon: "login", label: I18n.tr("Đăng nhập") }]
-                 : OneDriveSell.model.paused
-                   ? [{ icon: "folder_open", label: I18n.tr("Mở thư mục") },
-                      { icon: "play_arrow", label: OneDriveSell.model.pausedUntil
-                            ? I18n.tr("Tiếp tục (tự tiếp tục lúc %1)").arg(OneDriveSell.pausedUntilText()) : I18n.tr("Tiếp tục") }]
-                   : [{ icon: "folder_open", label: I18n.tr("Mở thư mục") },
-                      // (something failed: try again now, rather than a plain sync)
-                      (OneDriveSell.model.failed || []).length ? { icon: "replay", label: I18n.tr("Thử lại ngay") } : { icon: "sync", label: I18n.tr("Đồng bộ ngay") }]
-                     .concat(S.PAUSE_HOURS.map(h => ({ icon: "pause", label: I18n.tr("Tạm dừng %1 giờ").arg(h) })))
+        // what the card offers, each with what it does: a held mass deletion answered right here
+        // (Delete / Keep, as OneDrive's own), pause for 2 / 8 / 24 hours…
+        readonly property var acts: {
+            if (!signedIn) return [{ id: "login", icon: "login", label: I18n.tr("Đăng nhập") }];
+            let a = [];
+            if (OneDriveSell.model.deletesHeld > 0)
+                a.push({ id: "confirmDeletes", icon: "delete_forever", label: I18n.tr("Xoá trên OneDrive") },
+                       { id: "keepDeletes", icon: "restore", label: I18n.tr("Giữ lại") });
+            a.push({ id: "open", icon: "folder_open", label: I18n.tr("Mở thư mục") });
+            if (OneDriveSell.model.paused)
+                a.push({ id: "resume", icon: "play_arrow", label: OneDriveSell.model.pausedUntil
+                             ? I18n.tr("Tiếp tục (tự tiếp tục lúc %1)").arg(OneDriveSell.pausedUntilText()) : I18n.tr("Tiếp tục") });
+            else {
+                a.push((OneDriveSell.model.failed || []).length ? { id: "retry", icon: "replay", label: I18n.tr("Thử lại ngay") }
+                                                                : { id: "sync", icon: "sync", label: I18n.tr("Đồng bộ ngay") });
+                for (const h of S.PAUSE_HOURS) a.push({ id: "pause" + h, hours: h, icon: "pause", label: I18n.tr("Tạm dừng %1 giờ").arg(h) });
+            }
+            return a;
+        }
+        actions: acts
         onTriggered: i => {
-            if (!signedIn) { OneDriveSell.login(); root.openSettings(); return; }
-            if (i === 0) OneDriveSell.openMount();
-            else if (OneDriveSell.model.paused) OneDriveSell.resume();
-            else if (i === 1) { if ((OneDriveSell.model.failed || []).length) OneDriveSell.retry(); else OneDriveSell.syncNow(); }
-            else OneDriveSell.pauseFor(S.PAUSE_HOURS[i - 2]);
+            const a = acts[i];
+            if (!a) return;
+            switch (a.id) {
+            case "login": OneDriveSell.login(); root.openSettings(); break;
+            case "confirmDeletes": OneDriveSell.confirmDeletes(); break;
+            case "keepDeletes": OneDriveSell.keepDeletes(); break;
+            case "open": OneDriveSell.openMount(); break;
+            case "resume": OneDriveSell.resume(); break;
+            case "retry": OneDriveSell.retry(); break;
+            case "sync": OneDriveSell.syncNow(); break;
+            default: if (a.hours) OneDriveSell.pauseFor(a.hours);
+            }
         }
     }
 }

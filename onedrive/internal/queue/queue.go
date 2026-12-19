@@ -96,6 +96,34 @@ const (
 	failed                // failed: tried again after a delay
 )
 
+// Parallel: file transfers (uploads, downloads) in flight at once, as OneDrive's own — one after another a
+// folder of small files took minutes. Structure changes (mkdir, move, delete) still run alone, with
+// nothing else in flight, so their order holds.
+const Parallel = 4
+
+func (s *Stats) add(o Stats) {
+	s.Uploaded += o.Uploaded
+	s.Created += o.Created
+	s.Moved += o.Moved
+	s.Deleted += o.Deleted
+	s.Conflicts += o.Conflicts
+	s.Failed += o.Failed
+	s.Waiting += o.Waiting
+	s.Downloaded += o.Downloaded
+}
+
+// a file's contents moving: may run beside others
+func parallel(t *store.Transfer) bool {
+	return t.Kind == store.KindUpload || t.Kind == store.KindDownload
+}
+
+type result struct {
+	tr  store.Transfer
+	out outcome
+	err error
+	st  Stats
+}
+
 // Run works until nothing more can be done now. Offline returns an error wrapping the network error.
 func (r *Runner) Run(ctx context.Context) (Stats, error) {
 	var st Stats
@@ -106,43 +134,29 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 		return st, err
 	}
 	st.Held = held
-	for {
-		var q []store.Transfer
-		if err := r.S.View(ctx, func(tx *store.Tx) (err error) { q, err = tx.Queue(); return }); err != nil {
-			return st, err
-		}
-		var tr *store.Transfer
-		now := r.clock().UnixNano()
-		ready := func(t *store.Transfer) bool {
-			return !skip[t.ID] && t.NextTry <= now && !(held > 0 && t.Kind == store.KindDelete)
-		}
-		for i := range q { // changes made here go first…
-			if q[i].Kind != store.KindDownload && ready(&q[i]) {
-				tr = &q[i]
-				break
-			}
-		}
-		for i := range q { // …then downloads of pinned files
-			if tr == nil && q[i].Kind == store.KindDownload && ready(&q[i]) {
-				tr = &q[i]
-			}
-		}
-		if tr == nil {
-			return st, nil
-		}
-		out, err := r.one(ctx, tr, &st)
+	inflight := map[int64]bool{}
+	items := map[[2]string]bool{} // (an item never has two operations at once)
+	results := make(chan result)
+	var stop error // offline / cancelled: nothing new starts, what runs ends
+	handle := func(res result) {
+		tr := res.tr
+		delete(inflight, tr.ID)
+		delete(items, [2]string{tr.DriveID, tr.ItemID})
+		st.add(res.st)
 		switch {
-		case graph.IsOffline(err) || graph.IsCanceled(err):
-			return st, err
-		case errors.Is(err, ErrQuota):
+		case graph.IsOffline(res.err) || graph.IsCanceled(res.err):
+			if stop == nil {
+				stop = res.err
+			}
+		case errors.Is(res.err, ErrQuota):
 			st.Failed++
 			skip[tr.ID] = true
-			r.fail(ctx, tr, err, time.Hour)
-		case err != nil || out == failed:
+			r.fail(ctx, &tr, res.err, time.Hour)
+		case res.err != nil || res.out == failed:
 			st.Failed++
 			skip[tr.ID] = true
-			r.fail(ctx, tr, err, 0)
-		case out == later:
+			r.fail(ctx, &tr, res.err, 0)
+		case res.out == later:
 			st.Waiting++
 			skip[tr.ID], waiting[tr.ID] = true, true
 		default: // done: what waited (a parent made, a file closed) may go now
@@ -152,6 +166,54 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 				st.Waiting--
 			}
 		}
+	}
+	start := func(tr store.Transfer) {
+		inflight[tr.ID] = true
+		items[[2]string{tr.DriveID, tr.ItemID}] = true
+		go func() {
+			var s Stats
+			out, err := r.one(ctx, &tr, &s)
+			results <- result{tr: tr, out: out, err: err, st: s}
+		}()
+	}
+	for {
+		var tr *store.Transfer
+		if stop == nil && len(inflight) < Parallel {
+			var q []store.Transfer
+			if err := r.S.View(ctx, func(tx *store.Tx) (err error) { q, err = tx.Queue(); return }); err != nil {
+				stop = err
+			}
+			now := r.clock().UnixNano()
+			ready := func(t *store.Transfer) bool {
+				return !skip[t.ID] && !inflight[t.ID] && !items[[2]string{t.DriveID, t.ItemID}] && t.NextTry <= now &&
+					!(held > 0 && t.Kind == store.KindDelete)
+			}
+			for i := range q { // changes made here go first…
+				if q[i].Kind != store.KindDownload && ready(&q[i]) {
+					tr = &q[i]
+					break
+				}
+			}
+			for i := range q { // …then downloads of pinned files
+				if tr == nil && q[i].Kind == store.KindDownload && ready(&q[i]) {
+					tr = &q[i]
+				}
+			}
+			// a structure change waits until nothing is in flight (then runs alone); a transfer may join
+			if tr != nil && !parallel(tr) && len(inflight) > 0 {
+				tr = nil
+			} else if tr != nil {
+				start(*tr)
+				if !parallel(tr) {
+					handle(<-results) // (alone: done before anything else starts)
+				}
+				continue
+			}
+		}
+		if len(inflight) == 0 {
+			return st, stop
+		}
+		handle(<-results)
 	}
 }
 
@@ -173,16 +235,15 @@ func (r *Runner) guard(ctx context.Context) (int, error) {
 		if err != nil {
 			return err
 		}
-		total := 0
+		var open []store.Transfer
 		for _, d := range dels {
-			if d.ID <= confirmed {
-				continue
+			if d.ID > confirmed {
+				open = append(open, d)
 			}
-			n, err := tx.Subtree(d.DriveID, d.ItemID)
-			if err != nil {
-				return err
-			}
-			total += n
+		}
+		total, err := countDeletes(tx, open)
+		if err != nil {
+			return err
 		}
 		if total > limit {
 			held = total
@@ -190,6 +251,75 @@ func (r *Runner) guard(ctx context.Context) (int, error) {
 		return tx.SetMeta(store.MetaDeletesHeld, int64(held))
 	})
 	return held, err
+}
+
+// countDeletes is how many items the deletions remove, each once: rm -r queues every file, then the
+// folder, whose subtree already holds them (a folder of 210 files was told as 421).
+func countDeletes(tx *store.Tx, dels []store.Transfer) (int, error) {
+	queued := make(map[[2]string]bool, len(dels))
+	for _, d := range dels {
+		queued[[2]string{d.DriveID, d.ItemID}] = true
+	}
+	total := 0
+	for _, d := range dels {
+		under := false
+		it, err := tx.Get(d.DriveID, d.ItemID)
+		for i := 0; err == nil && it != nil && it.ParentID != "" && i < 512; i++ {
+			if queued[[2]string{it.ParentDrive, it.ParentID}] {
+				under = true
+				break
+			}
+			it, err = tx.Get(it.ParentDrive, it.ParentID)
+		}
+		if err != nil {
+			return 0, err
+		}
+		if under {
+			continue
+		}
+		n, err := tx.Subtree(d.DriveID, d.ItemID)
+		if err != nil {
+			return 0, err
+		}
+		total += n
+	}
+	return total, nil
+}
+
+// KeepDeletes drops the deletions not confirmed yet (a held mass deletion the user keeps, as OneDrive's own
+// Restore): the items show again — their contents come back from the cloud when opened — and the changes
+// say where, for the mount to drop its "no such file". It returns how many items came back.
+func KeepDeletes(ctx context.Context, s *store.Store) (int, []delta.Change, error) {
+	var changes []delta.Change
+	err := s.Update(ctx, func(tx *store.Tx) error {
+		dels, err := tx.Transfers(store.KindDelete)
+		if err != nil {
+			return err
+		}
+		confirmed, err := tx.Meta(store.MetaDeletesConfirmed)
+		if err != nil {
+			return err
+		}
+		for _, d := range dels {
+			if d.ID <= confirmed {
+				continue
+			}
+			if err := tx.Dequeue(d.DriveID, d.ItemID, store.KindDelete); err != nil {
+				return err
+			}
+			it, err := tx.Get(d.DriveID, d.ItemID)
+			if err != nil || it == nil {
+				continue
+			}
+			it.LocalDeleted = false
+			if err := tx.Put(it); err != nil {
+				return err
+			}
+			changes = append(changes, delta.Change{Ino: it.Inode, ParentDrive: it.ParentDrive, ParentID: it.ParentID, Name: it.Name})
+		}
+		return tx.SetMeta(store.MetaDeletesHeld, 0)
+	})
+	return len(changes), changes, err
 }
 
 // ConfirmDeletes lets every deletion queued so far go, whatever their number; it returns how many items
@@ -201,12 +331,8 @@ func ConfirmDeletes(ctx context.Context, s *store.Store) (int, error) {
 		if err != nil || len(dels) == 0 {
 			return err
 		}
-		for _, d := range dels {
-			c, err := tx.Subtree(d.DriveID, d.ItemID)
-			if err != nil {
-				return err
-			}
-			n += c
+		if n, err = countDeletes(tx, dels); err != nil {
+			return err
 		}
 		if err := tx.SetMeta(store.MetaDeletesHeld, 0); err != nil {
 			return err
@@ -419,6 +545,37 @@ func (r *Runner) move(ctx context.Context, it *store.Item, st *Stats) (outcome, 
 }
 
 func (r *Runner) remove(ctx context.Context, it *store.Item, st *Stats) (outcome, error) {
+	// inside a folder whose deletion is queued too (rm -r queues each file, then the folder): that one
+	// DELETE takes it along — no call of its own (211 calls for a folder of 210 files)
+	covered := false
+	if err := r.S.View(ctx, func(tx *store.Tx) error {
+		dels, err := tx.Transfers(store.KindDelete)
+		if err != nil {
+			return err
+		}
+		queued := make(map[[2]string]bool, len(dels))
+		for _, d := range dels {
+			queued[[2]string{d.DriveID, d.ItemID}] = true
+		}
+		p, err := tx.Get(it.ParentDrive, it.ParentID)
+		for i := 0; err == nil && p != nil && i < 512; i++ {
+			if queued[[2]string{p.DriveID, p.ID}] {
+				covered = true
+				return nil
+			}
+			if p.ParentID == "" {
+				break
+			}
+			p, err = tx.Get(p.ParentDrive, p.ParentID)
+		}
+		return err
+	}); err != nil {
+		return failed, err
+	}
+	if covered {
+		// waits for the folder's DELETE, which drops it with the rest: then it is gone, and dequeued
+		return later, nil
+	}
 	_, err := r.call(ctx, http.MethodDelete, itemURL(it.DriveID, it.ID), nil, nil, false, nil)
 	if err != nil && graph.StatusOf(err) != http.StatusNotFound {
 		return failed, err // 423 locked, 403 read-only…: tried again later

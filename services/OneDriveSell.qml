@@ -34,6 +34,14 @@ Singleton {
         sock.flush();
     }
     function refresh(): void { send("status", ""); }
+    // the whole activity list (waiting, finished lately): asked every 2 s while Settings shows it
+    property var activity: S.fromActivity(null)
+    property bool watchActivity: false
+    Timer {
+        interval: 2000; repeat: true; triggeredOnStart: true
+        running: root.watchActivity && root.running
+        onTriggered: root.send("activity", "")
+    }
     function pause(): void { send("pause", ""); }
     // for a while (2 / 8 / 24 hours, as OneDrive's own): it takes up again by itself
     function pauseFor(hours: int): void { send("pause", "", hours * 3600); }
@@ -48,6 +56,7 @@ Singleton {
     function retry(): void { send("retry", ""); }
     function syncNow(): void { send("sync", ""); }
     function confirmDeletes(): void { send("confirmDeletes", ""); }
+    function keepDeletes(): void { send("keepDeletes", ""); }
     function pin(path: string): void { send("pin", path); }
     function unpin(path: string): void { send("unpin", path); }
     function free(path: string): void { send("free", path); }
@@ -104,12 +113,27 @@ Singleton {
     function openLoginPage(): void { if (model.login && model.login.url) Qt.openUrlExternally(model.login.url); }
     function copyLoginCode(): void { if (model.login) Clipboard.copyText(model.login.code); }
 
+    // desktop notices, as OneDrive's own (lib/onedrivesell.js notices: each once, when it starts)
+    function _notify(before: var, after: var, ev: var): void {
+        for (const n of S.notices(before, after, ev)) {
+            const fill = t => t.indexOf("%1") >= 0 ? t.arg(n.arg) : t;
+            const argv = Proc.notifyArgv(fill(I18n.tr(n.title)), fill(I18n.tr(n.body)),
+                                         { urgency: n.urgency, icon: n.icon, actions: (n.actions || []).map(a => a.key + "=" + I18n.tr(a.label)) });
+            if (!n.actions) { Quickshell.execDetached(argv); continue; }
+            // (with buttons: notify-send waits and prints the one pressed — answered right there)
+            askNotice.running = false;
+            askNotice.command = Proc.run(argv);
+            askNotice.running = true;
+        }
+    }
+
     function _line(line: string): void {
         const o = S.parseLine(line);
         if (!o) return;
         if (o.event) {
             const before = model;
             model = S.applyEvent(model, o);
+            _notify(before, model, o);
             // the queue counts come with status only: ask again when a send / sync ends or a transfer starts / ends
             if (o.event === "sent" || o.event === "synced" || S.transferBoundary(before, o) || S.pauseChanged(before, o)) refresh();
             return;
@@ -117,7 +141,17 @@ Singleton {
         const cmd = _pending[o.id];
         delete _pending[o.id];
         if (cmd === "status") {
-            if (o.ok) model = S.fromStatus(o.result);
+            if (o.ok) {
+                const before = model;
+                const next = S.fromStatus(o.result);
+                next.batch = S.batch(before.batch, next.queued);   // (the round's steady bar)
+                model = next;
+                _notify(before, model, null);
+            }
+            return;
+        }
+        if (cmd === "activity") {
+            if (o.ok) activity = S.fromActivity(o.result);
             return;
         }
         if (cmd === undefined || cmd === "subscribe") return;
@@ -135,6 +169,7 @@ Singleton {
         messageOk = !!o.ok;
         message = o.ok ? (o.result && o.result.kept ? I18n.tr("Đã giải phóng, trừ tệp đang sửa chưa tải lên")
                           : cmd === "confirmDeletes" ? I18n.tr("Đã cho phép xoá %1 mục trên mây").arg(o.result.confirmed)
+                          : cmd === "keepDeletes" ? I18n.tr("Đã giữ lại %1 mục").arg(o.result.kept)
                           : cmd === "retry" ? I18n.tr("Thử lại %1 thao tác").arg(o.result.retried) : "")
                        : I18n.tr("Chưa làm được, thử lại sau");
         refresh();
@@ -169,6 +204,10 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: { const v = text.trim(); root.service = v === "enabled" || v === "disabled" ? v : ""; } }
     }
     Process { id: svcSet; onExited: svcGet.running = true }
+    Process {
+        id: askNotice
+        stdout: StdioCollector { onStreamFinished: { const c = S.noticeAction(text); if (c) root.send(c, ""); } }
+    }
     Process {
         id: dirCheck
         property string dir: ""

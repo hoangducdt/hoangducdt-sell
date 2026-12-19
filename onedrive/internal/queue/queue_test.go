@@ -3,6 +3,7 @@ package queue
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -510,5 +511,127 @@ func TestMassDeletionHeldUntilConfirmed(t *testing.T) {
 	}
 	if _, ok := e.d.Lookup("Photos"); ok {
 		t.Fatal("not deleted after the confirmation")
+	}
+}
+
+// rm -r deletes each file, then the folder: every item once in the count (it said 421 for a folder of 210
+// files — each file counted again inside the folder's subtree), and ConfirmDeletes says the same number.
+func TestMassDeletionCountsEachItemOnce(t *testing.T) {
+	e := setup(t)
+	e.r.DeleteLimit = 3
+	dir := e.d.AddFolder(e.d.RootID, "Photos")
+	var files []string
+	for _, name := range []string{"1.jpg", "2.jpg", "3.jpg", "4.jpg"} {
+		files = append(files, e.d.AddFile(dir, name, name))
+	}
+	e.sync(t)
+	for _, f := range files {
+		e.deleteHere(t, f)
+	}
+	e.deleteHere(t, dir)
+	if st := e.run(t); st.Held != 5 {
+		t.Fatalf("%+v: the folder and its 4 files, each once", st)
+	}
+	if n, err := ConfirmDeletes(ctx, e.st); err != nil || n != 5 {
+		t.Fatalf("confirm: %d %v", n, err)
+	}
+}
+
+// After rm -r is confirmed, one DELETE for the folder — not one per file it held (211 calls for a folder
+// of 210 files, minutes of work).
+func TestFolderDeleteCoversItsFiles(t *testing.T) {
+	e := setup(t)
+	dir := e.d.AddFolder(e.d.RootID, "Photos")
+	var files []string
+	for _, name := range []string{"1.jpg", "2.jpg", "3.jpg"} {
+		files = append(files, e.d.AddFile(dir, name, name))
+	}
+	e.sync(t)
+	for _, f := range files {
+		e.deleteHere(t, f)
+	}
+	e.deleteHere(t, dir)
+	if st := e.run(t); st.Deleted == 0 {
+		t.Fatalf("%+v", st)
+	}
+	n := 0
+	for _, r := range e.srv.Requests() {
+		if r.Method == "DELETE" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("%d DELETE calls, want the folder's only", n)
+	}
+	if _, ok := e.d.Lookup("Photos"); ok {
+		t.Fatal("not deleted")
+	}
+	var q []store.Transfer
+	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { q, err = tx.Queue(); return })
+	if len(q) != 0 {
+		t.Fatalf("left in the queue: %+v", q)
+	}
+}
+
+// Files go up several at a time, as OneDrive's own (one after another, a folder of small files took
+// minutes); structure changes still run alone, in order.
+func TestFilesUploadInParallel(t *testing.T) {
+	e := setup(t)
+	e.sync(t)
+	e.srv.WriteDelay = 80 * time.Millisecond
+	root := n(e.d.RootID)
+	for i := 0; i < 8; i++ {
+		e.newFile(t, root, fmt.Sprintf("f%d.txt", i), "x")
+	}
+	start := time.Now()
+	st := e.run(t)
+	if st.Uploaded != 8 {
+		t.Fatalf("%+v", st)
+	}
+	if m := e.srv.MaxInflight(); m < 3 || m > Parallel {
+		t.Fatalf("%d at once, want 3..%d", m, Parallel)
+	}
+	if d := time.Since(start); d > 8*80*time.Millisecond*3/4 {
+		t.Fatalf("took %v: not in parallel", d)
+	}
+}
+
+// "Keep" on a held mass deletion (the notice's button, as OneDrive's own Restore): the deletions are
+// dropped, the items show again (their contents come back from the cloud when opened), nothing is
+// deleted in the cloud, and the changes come back so the mount can show them.
+func TestKeepDeletes(t *testing.T) {
+	e := setup(t)
+	e.r.DeleteLimit = 3
+	dir := e.d.AddFolder(e.d.RootID, "Photos")
+	var files []string
+	for _, name := range []string{"1.jpg", "2.jpg", "3.jpg", "4.jpg"} {
+		files = append(files, e.d.AddFile(dir, name, name))
+	}
+	e.sync(t)
+	for _, f := range files {
+		e.deleteHere(t, f)
+	}
+	e.deleteHere(t, dir)
+	if st := e.run(t); st.Held != 5 {
+		t.Fatalf("%+v", st)
+	}
+	kept, changes, err := KeepDeletes(ctx, e.st)
+	if err != nil || kept != 5 || len(changes) != 5 {
+		t.Fatalf("%d %d %v", kept, len(changes), err)
+	}
+	if st := e.run(t); st.Deleted != 0 || st.Held != 0 {
+		t.Fatalf("%+v", st)
+	}
+	_ = e.st.View(ctx, func(tx *store.Tx) error {
+		q, _ := tx.Queue()
+		it, _ := tx.Get(me, n(files[2]))
+		held, _ := tx.Meta(store.MetaDeletesHeld)
+		if len(q) != 0 || it == nil || it.LocalDeleted || held != 0 {
+			t.Fatalf("queue %v item %+v held %d", q, it, held)
+		}
+		return nil
+	})
+	if _, ok := e.d.Lookup("Photos/3.jpg"); !ok {
+		t.Fatal("deleted in the cloud")
 	}
 }

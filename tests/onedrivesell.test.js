@@ -73,7 +73,8 @@ test("sign-in in the shell: the code from status, cleared by the login event; pl
 });
 
 test("tray: sign-in first, then a held mass delete, errors, what is moving, else the state; space + transfers", () => {
-    const moving = { transfers: [{ path: "/m/a.bin", kind: "upload", done: 512, total: 1024 }], queue: { upload: 3 }, quota: { total: 1000, used: 950 } };
+    // (a big file: a small one has no row of its own — see "tray: the round's bar")
+    const moving = { transfers: [{ path: "/m/a.bin", kind: "upload", done: 4 << 20, total: 8 << 20 }], queue: { upload: 3 }, quota: { total: 1000, used: 950 } };
     let c = S.tray(S.fromStatus(Object.assign({ state: "syncing" }, moving)));
     assert.equal(c.icon, "cloud_sync");
     assert.equal(c.error, false);
@@ -81,7 +82,7 @@ test("tray: sign-in first, then a held mass delete, errors, what is moving, else
     assert.equal(c.rows.length, 2);
     assert.equal(c.rows[0].label, "Dung lượng");
     assert.equal(c.rows[0].level, "warn");
-    assert.deepEqual(c.rows[1], { label: "a.bin", value: "512 B / 1.0 KiB", progress: 0.5, level: "ok", upload: true, file: true });
+    assert.deepEqual(c.rows[1], { label: "a.bin", value: "↑ 4.0 MiB / 8.0 MiB", progress: 0.5, level: "ok", upload: true, file: true });
     assert.equal(S.tray(S.fromStatus({ state: "need-login" })).label, "Cần đăng nhập");
     assert.equal(S.tray(S.fromStatus(Object.assign({ state: "syncing", deletesHeld: 250 }, moving))).text, "250");
     assert.equal(S.tray(S.fromStatus({ state: "ok", failed: [{ path: "/m/x", kind: "upload" }] })).icon, "sync_problem");
@@ -131,4 +132,95 @@ test("tray: failed transfers listed by file with what went wrong in plain words 
     assert.deepEqual(rows.map(r => [r.label, r.value, r.file, r.level]),
         [["up.bin", S.failedLabel("upload"), true, "high"], ["old.txt", S.failedLabel("delete"), true, "high"]]);
     assert.ok(!rows.some(r => /graph|HTTP/.test(r.value)), "never the raw error");
+});
+
+test("notices (6.159.11.4): OneDrive's own alerts, once on each change — never at the first status, never again while it lasts", () => {
+    const ok = S.fromStatus({ state: "ok", quota: { total: 100, used: 50 } });
+    const keys = (b, a, ev) => S.notices(b, a, ev).map(n => n.key);
+    assert.deepEqual(keys(S.fromStatus({}), S.fromStatus({ state: "ok", deletesHeld: 9, failed: [{}], quota: { total: 100, used: 99 } })), [],
+        "the first status after start: what is already so is not news");
+    const held = S.fromStatus({ state: "ok", deletesHeld: 120, quota: { total: 100, used: 50 } });
+    const n = S.notices(ok, held);
+    assert.deepEqual(n.map(x => [x.key, x.arg]), [["deletes", 120]]);
+    assert.ok(n[0].title && n[0].body && n[0].urgency === "critical");
+    assert.deepEqual(keys(held, held), [], "still held: said once");
+    assert.deepEqual(keys(ok, S.fromStatus({ state: "ok", failed: [{}, {}], quota: { total: 100, used: 50 } })), ["failed"]);
+    assert.deepEqual(keys(ok, S.fromStatus({ state: "ok", quota: { total: 100, used: 96 } })), ["full"]);
+    assert.deepEqual(keys(S.fromStatus({ state: "ok", quota: { total: 100, used: 96 } }), S.fromStatus({ state: "ok", quota: { total: 100, used: 97 } })), []);
+    assert.deepEqual(keys(ok, S.fromStatus({ state: "need-login" })), ["login"]);
+    assert.deepEqual(keys(S.fromStatus({ state: "" , error: "x" }), S.fromStatus({ state: "need-login" })), [], "nothing known before");
+    assert.deepEqual(keys(ok, ok, { event: "synced", stats: { Conflicts: 2 } }).concat(keys(ok, ok, { event: "sent", stats: { Conflicts: 0 } })), ["conflict"]);
+    assert.equal(S.notices(ok, ok, { event: "sent", stats: { Conflicts: 3 } })[0].arg, 3);
+});
+
+test("batch: one bar for a whole round of work (done / all), as OneDrive's own — small files have no progress of their own", () => {
+    let b = S.batch(null, 210);
+    assert.deepEqual(b, { total: 210, done: 0 });
+    b = S.batch(b, 150);
+    assert.deepEqual(b, { total: 210, done: 60 });
+    b = S.batch(b, 160); // 20 more queued meanwhile
+    assert.deepEqual(b, { total: 220, done: 60 });
+    b = S.batch(b, 1);
+    assert.deepEqual(b, { total: 220, done: 219 });
+    assert.deepEqual(S.batch(b, 0), { total: 0, done: 0 }, "all done: the next round starts again");
+});
+
+test("tray: the round's bar, then every file moving now — small ones too (the user wants to see them)", () => {
+    const m = Object.assign(S.fromStatus({ state: "syncing", queue: { upload: 150 },
+        transfers: [{ path: "/m/a.txt", kind: "upload", done: 0, total: 4 }, { path: "/m/big.iso", kind: "upload", done: 50 << 20, total: 100 << 20 }] }),
+        { batch: { total: 210, done: 60 } });
+    const c = S.tray(m);
+    const r = c.rows.find(x => x.label === "Tiến độ");
+    assert.equal(r.value, "60 / 210");
+    assert.ok(Math.abs(r.progress - 60 / 210) < 1e-9);
+    assert.deepEqual(c.rows.filter(x => x.file).map(x => x.label), ["a.txt", "big.iso"]);
+});
+
+test("every word lib/onedrivesell.js hands the UI has its en / zh (tray labels, notices, failures, states)", () => {
+    const I = require("../lib/i18n.js");
+    const dict = I.DICT || I.dict || I;
+    const words = new Set(["Tiến độ", "Dung lượng", "Đang truyền", "Chưa đồng bộ được", "Cần đăng nhập", "Xoá hàng loạt đang chờ xác nhận", "Có lỗi, sẽ tự thử lại"]);
+    for (const n of Object.values(S.NOTICES)) { words.add(n.title); words.add(n.body); for (const a of n.actions || []) words.add(a.label); }
+    for (const k of ["upload", "download", "mkdir", "move", "delete", "x"]) words.add(S.failedLabel(k));
+    for (const st of Object.values(S.STATES)) words.add(st.label);
+    for (const w of Object.values(S.KIND_LABEL)) words.add(w);
+    const missing = [...words].filter(w => !dict[w]);
+    assert.deepEqual(missing, []);
+});
+
+test("fromActivity: the whole list — waiting (by name, kind, size, failed), how many in all, finished lately", () => {
+    const a = S.fromActivity({ waiting: 612, pending: [{ path: "/m/a/x.txt", kind: "upload", size: 4, attempts: 0 },
+        { path: "/m/b.bin", kind: "delete", size: 0, failed: true }],
+        recent: [{ path: "/m/c.jpg", kind: "download", size: 2048, at: "2026-12-19T07:00:00Z" }] });
+    assert.deepEqual(a.pending.map(p => [p.name, p.dir, p.kind, p.failed]), [["x.txt", "/m/a", "upload", false], ["b.bin", "/m", "delete", true]]);
+    assert.equal(a.waiting, 612);
+    assert.equal(a.more, 610, "listed 2 of 612");
+    assert.deepEqual(a.recent.map(r => [r.name, r.kind, r.size, r.at]), [["c.jpg", "download", 2048, Date.parse("2026-12-19T07:00:00Z")]]);
+    assert.deepEqual(S.fromActivity(null), { pending: [], waiting: 0, more: 0, recent: [] });
+    assert.equal(S.KIND_LABEL.upload, "Tải lên");
+});
+
+test("the held-deletion notice carries its answers (no trip into Settings): delete in the cloud, or keep", () => {
+    assert.deepEqual(S.NOTICES.deletes.actions.map(a => a.key), ["delete", "keep"]);
+    assert.deepEqual(S.noticeAction("delete\n"), "confirmDeletes");
+    assert.deepEqual(S.noticeAction("keep"), "keepDeletes");
+    assert.equal(S.noticeAction(""), "", "dismissed: nothing");
+    assert.equal(S.noticeAction("rm -rf"), "");
+});
+
+test("tray: during a round the file list keeps 6 places (the buttons below do not jump as files come and go)", () => {
+    const m = { state: "syncing", queued: 3, batch: { total: 9, done: 6 },
+                transfers: [{ path: "a.txt", kind: "upload", done: 1, total: 2 }] };
+    assert.equal(S.tray(m).slots, 6);
+    assert.equal(S.tray(Object.assign({}, m, { transfers: [] })).slots, 6, "between two files: still 6");
+    const idle = S.tray({ state: "idle", failed: [{ path: "x.txt", kind: "upload" }] });
+    assert.equal(idle.slots, 1, "nothing moving: as many as shown");
+    assert.ok(S.tray(m).rows.filter(r => r.file).length <= 6);
+});
+
+test("tray: a small file shows its way and size (one request: no '0 B / 3 B'), a big one its progress", () => {
+    const rows = S.tray({ state: "syncing", transfers: [{ path: "a.txt", kind: "upload", done: 0, total: 3 },
+                                                        { path: "b.iso", kind: "download", done: 5 << 20, total: 10 << 20 }] }).rows.filter(r => r.file);
+    assert.equal(rows[0].value, "↑ " + S.size(3));
+    assert.equal(rows[1].value, "↓ " + S.size(5 << 20) + " / " + S.size(10 << 20));
 });

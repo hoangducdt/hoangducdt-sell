@@ -39,7 +39,7 @@ mindmap
       Wallpaper – quy tắc đổi hình: giờ, mặt trời, thời tiết, pin, màn · WallColors – màu, kích thước hình nền · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets – xuất / nhập, hỏi trước lệnh lạ · ConfigBackup – sao lưu config.json theo phiên bản · Fingerprint – đăng ký / xoá vân tay · ThemeExport · BrowserColors – màu cho VS Code, Firefox/Zen · Templates – mẫu màu của bạn · SysLook · Icons – icon app theo bộ đang chọn · NightLight · AutoMode – tự đổi sáng/tối theo giờ / mặt trời
       Idle · Session · Screenshot · Polkit · BtAgent · BtSend – gửi tệp Bluetooth, OBEX · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – sinh sell-*.kdl
     components/
-      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline
+      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline · KeyedListModel – danh sách giữ hàng theo khoá, thanh tiến độ không nháy
       DrawerWindow – khung cửa sổ drawer + hộp thoại
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks

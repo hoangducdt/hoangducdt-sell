@@ -34,11 +34,12 @@ type Server struct {
 	ClientID      string // the only client_id the identity endpoints accept
 	DeviceCode    string
 	UserCode      string
-	PendingPolls  int  // device-code polls answered authorization_pending before the token
-	SlowDownPolls int  // then polls answered slow_down
-	Decline       bool // the user declined: authorization_declined
-	KeepRefresh   bool // refresh grants return no new refresh token (the old one stays valid)
-	AccessTTL     int  // expires_in of issued tokens, seconds [3600]
+	PendingPolls  int           // device-code polls answered authorization_pending before the token
+	SlowDownPolls int           // then polls answered slow_down
+	Decline       bool          // the user declined: authorization_declined
+	KeepRefresh   bool          // refresh grants return no new refresh token (the old one stays valid)
+	AccessTTL     int           // expires_in of issued tokens, seconds [3600]
+	WriteDelay    time.Duration // each PUT of file contents waits this long (parallel transfer tests)
 	DriveJSON     string
 
 	mu          sync.Mutex
@@ -214,6 +215,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(s.DriveJSON))
 	default:
+		if r.Method == http.MethodPut && s.WriteDelay > 0 { // (parallel transfers overlap; outside the lock)
+			time.Sleep(s.WriteDelay)
+		}
 		s.mu.Lock()
 		if r.Method == http.MethodGet && (s.routeContent(w, r) || s.serveDownload(w, r)) || s.routeWrite(w, r) {
 			s.mu.Unlock()

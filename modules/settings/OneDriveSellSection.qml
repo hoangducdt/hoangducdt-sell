@@ -9,6 +9,10 @@ import "../../lib/onedrivesell.js" as S
 // onedrive-daemon.md) — only when `sell-onedrive` is installed: the account, the drive's space, what is moving,
 // what failed, a mass deletion waiting for a yes, pause / resume.
 ColumnLayout {
+    id: odSection
+    // the activity list is asked for only while this shows
+    Binding { target: OneDriveSell; property: "watchActivity"; value: odSection.visible }
+    property bool showAll: false
     spacing: Theme.spacing.small
     visible: OneDriveSell.installed
 
@@ -88,6 +92,7 @@ ColumnLayout {
             color: Theme.colors.m3secondaryContainer
             Rectangle {
                 width: parent.width * OneDriveSell.model.quota.pct; height: parent.height; radius: 4
+                Behavior on width { Anim { kind: "effects" } }
                 color: OneDriveSell.model.quota.pct > 0.9 ? Theme.colors.m3error : Theme.colors.m3primary
             }
         }
@@ -106,22 +111,112 @@ ColumnLayout {
         visible: OneDriveSell.running && (OneDriveSell.transfers.length > 0 || OneDriveSell.model.queued > 0)
         icon: "swap_vert"; title: I18n.tr("Đang truyền")
         description: I18n.tr("%1 thao tác trong hàng đợi").arg(OneDriveSell.model.queued)
+        // the round as one steady bar (done / all), as OneDrive's own
+        StyledText {
+            visible: (OneDriveSell.model.batch?.total ?? 0) > 1
+            color: Theme.colors.m3onSurfaceVariant
+            text: (OneDriveSell.model.batch?.done ?? 0) + " / " + (OneDriveSell.model.batch?.total ?? 0)
+        }
+        Rectangle {
+            visible: (OneDriveSell.model.batch?.total ?? 0) > 1
+            implicitWidth: 180; implicitHeight: 8; radius: 4
+            color: Theme.colors.m3secondaryContainer
+            Rectangle {
+                width: parent.width * ((OneDriveSell.model.batch?.total ?? 0) > 0 ? OneDriveSell.model.batch.done / OneDriveSell.model.batch.total : 0)
+                height: parent.height; radius: 4; color: Theme.colors.m3primary
+                Behavior on width { Anim { kind: "effects" } }
+            }
+        }
+    }
+    // (kept in place by path: a bar then moves smoothly instead of being rebuilt on each update — 6.159.11)
+    KeyedListModel { id: transferModel }
+    readonly property var transferRows: (OneDriveSell.running ? OneDriveSell.transfers.slice(0, odSection.showAll ? 100 : 10) : [])
+        .map(t => ({ key: t.path, label: t.name, kind: String(t.kind), done: Number(t.done) || 0, total: Number(t.total) || 0, pct: Number(t.pct) || 0 }))
+    onTransferRowsChanged: transferModel.sync(transferRows)
+    Component.onCompleted: transferModel.sync(transferRows)
+    Repeater {
+        model: transferModel
+        delegate: RowLayout {
+            id: tRow
+            required property string label
+            required property string kind
+            required property real done
+            required property real total
+            required property real pct
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.spacing.large
+            spacing: Theme.spacing.small
+            MaterialIcon { icon: tRow.kind === "upload" ? "upload" : "download"; color: Theme.colors.m3onSurfaceVariant }
+            StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: tRow.label }
+            StyledText { color: Theme.colors.m3onSurfaceVariant; text: S.size(tRow.done) + " / " + S.size(tRow.total) }
+            Rectangle {
+                implicitWidth: 120; implicitHeight: 6; radius: 3
+                color: Theme.colors.m3secondaryContainer
+                Rectangle {
+                    width: parent.width * tRow.pct; height: parent.height; radius: 3; color: Theme.colors.m3primary
+                    Behavior on width { Anim { kind: "effects" } }
+                }
+            }
+        }
+    }
+
+    // the whole list, as OneDrive's own activity: what waits, what finished lately (10 each, or all)
+    SettingRow {
+        visible: OneDriveSell.running && (OneDriveSell.activity.waiting > 0 || OneDriveSell.activity.recent.length > 0)
+        icon: "list"; title: I18n.tr("Hoạt động")
+        description: I18n.tr("%1 thao tác đang chờ").arg(OneDriveSell.activity.waiting)
+        Chip {
+            text: odSection.showAll ? I18n.tr("Thu gọn") : I18n.tr("Xem tất cả")
+            icon: odSection.showAll ? "unfold_less" : "unfold_more"
+            onClicked: odSection.showAll = !odSection.showAll
+        }
+    }
+    // (a fixed box — 10 rows, or 20 scrolling with View all — kept while anything waits: what is below
+    // does not jump as the list empties)
+    ListView {
+        id: pendingList
+        visible: OneDriveSell.running && OneDriveSell.activity.waiting > 0
+        Layout.fillWidth: true
+        Layout.leftMargin: Theme.spacing.large
+        readonly property int rowH: 28
+        Layout.preferredHeight: (odSection.showAll ? 20 : 10) * rowH
+        clip: true
+        interactive: odSection.showAll
+        boundsBehavior: Flickable.StopAtBounds
+        model: OneDriveSell.running ? OneDriveSell.activity.pending.slice(0, odSection.showAll ? 500 : 10) : []
+        delegate: RowLayout {
+            required property var modelData
+            width: ListView.view.width
+            height: pendingList.rowH
+            spacing: Theme.spacing.small
+            MaterialIcon { icon: modelData.failed ? "sync_problem" : "schedule"; color: modelData.failed ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant }
+            StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: modelData.name; textFormat: Text.PlainText }
+            StyledText { color: Theme.colors.m3onSurfaceVariant; size: "small"; text: (modelData.size > 0 && modelData.kind !== "delete" ? S.size(modelData.size) + " · " : "") + (S.KIND_LABEL[modelData.kind] ? I18n.tr(S.KIND_LABEL[modelData.kind]) : I18n.tr("Đồng bộ")) }
+        }
+    }
+    StyledText {
+        visible: pendingList.visible // (its line kept while the list shows, empty when all are listed: no jump)
+        opacity: OneDriveSell.activity.waiting > (odSection.showAll ? OneDriveSell.activity.pending.length : Math.min(10, OneDriveSell.activity.pending.length)) ? 1 : 0
+        Layout.leftMargin: Theme.spacing.large
+        color: Theme.colors.m3onSurfaceVariant; size: "small"
+        text: I18n.tr("và %1 thao tác khác").arg(OneDriveSell.activity.waiting - (odSection.showAll ? OneDriveSell.activity.pending.length : Math.min(10, OneDriveSell.activity.pending.length)))
+    }
+    StyledText {
+        visible: OneDriveSell.running && OneDriveSell.activity.recent.length > 0
+        Layout.leftMargin: Theme.spacing.large; Layout.topMargin: Theme.spacing.small
+        color: Theme.colors.m3onSurfaceVariant; size: "small"; font.weight: Font.DemiBold
+        text: I18n.tr("Vừa xong")
     }
     Repeater {
-        model: OneDriveSell.running ? OneDriveSell.transfers.slice(0, 8) : []
+        model: OneDriveSell.running ? OneDriveSell.activity.recent.slice(0, odSection.showAll ? 100 : 10) : []
         delegate: RowLayout {
             required property var modelData
             Layout.fillWidth: true
             Layout.leftMargin: Theme.spacing.large
             spacing: Theme.spacing.small
-            MaterialIcon { icon: modelData.kind === "upload" ? "upload" : "download"; color: Theme.colors.m3onSurfaceVariant }
-            StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: modelData.name }
-            StyledText { color: Theme.colors.m3onSurfaceVariant; text: S.size(modelData.done) + " / " + S.size(modelData.total) }
-            Rectangle {
-                implicitWidth: 120; implicitHeight: 6; radius: 3
-                color: Theme.colors.m3secondaryContainer
-                Rectangle { width: parent.width * modelData.pct; height: parent.height; radius: 3; color: Theme.colors.m3primary }
-            }
+            MaterialIcon { icon: modelData.kind === "download" ? "download_done" : "cloud_done"; color: Theme.colors.m3primary }
+            StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: modelData.name; textFormat: Text.PlainText }
+            StyledText { color: Theme.colors.m3onSurfaceVariant; size: "small"; text: S.size(modelData.size) + " · " + Qt.formatTime(new Date(modelData.at), "HH:mm") }
         }
     }
 

@@ -58,7 +58,8 @@ type Daemon struct {
 	state     string
 	lastErr   string
 	paused    bool
-	until     time.Time // a pause for a while: when it ends (zero: until resumed)
+	recent    []map[string]any // finished lately, oldest first (at most recentMax)
+	until     time.Time        // a pause for a while: when it ends (zero: until resumed)
 	owner     string
 	quota     [2]int64
 	lastSync  time.Time
@@ -132,6 +133,10 @@ func (d *Daemon) progress(it *store.Item, kind string, done, total int64) {
 	d.mu.Lock()
 	if done >= total {
 		delete(d.transfers, p)
+		d.recent = append(d.recent, map[string]any{"path": p, "kind": kind, "size": total, "at": time.Now().UTC().Format(time.RFC3339)})
+		if len(d.recent) > recentMax {
+			d.recent = append(d.recent[:0:0], d.recent[len(d.recent)-recentMax:]...)
+		}
 	} else {
 		d.transfers[p] = ev
 	}
@@ -470,10 +475,19 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		})
 		d.Wake()
 		return map[string]any{"retried": n}, err
+	case "keepDeletes": // (a held mass deletion kept: the items show again)
+		n, changes, err := queue.KeepDeletes(ctx, d.S)
+		if err == nil && d.FS != nil {
+			d.FS.Invalidate(changes)
+		}
+		d.Wake()
+		return map[string]any{"kept": n}, err
 	case "confirmDeletes":
 		n, err := queue.ConfirmDeletes(ctx, d.S)
 		d.Wake()
 		return map[string]any{"confirmed": n}, err
+	case "activity":
+		return d.activity(ctx)
 	case "share", "shareEdit":
 		return d.share(ctx, r.Path, r.Cmd == "shareEdit")
 	case "web":

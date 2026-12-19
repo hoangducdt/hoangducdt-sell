@@ -11,9 +11,10 @@ test("split: first line is the title, the rest the body", () => {
 
 test("rows: cleaned, progress clamped, unknown level is ok", () => {
     assert.deepEqual(B.rows([{ label: "5 giờ", value: "79 %", progress: 0.79, level: "warn" }, null, {}, { label: "x", progress: 3, level: "bad" }]), [
-        { label: "5 giờ", value: "79 %", progress: 0.79, level: "warn", note: "" },
-        { label: "x", value: "", progress: 1, level: "ok", note: "" },
+        { label: "5 giờ", value: "79 %", progress: 0.79, level: "warn", note: "", list: false },
+        { label: "x", value: "", progress: 1, level: "ok", note: "", list: false },
     ]);
+    assert.equal(B.rows([{ label: "a.txt", list: 1 }])[0].list, true, "a row of the fixed list (listSlots)");
     assert.equal(B.rows([{ label: "a" }])[0].progress, -1);
     assert.equal(B.rows([{ label: "a", progress: -0.5 }])[0].progress, -1);
     assert.deepEqual(B.rows("nope"), []);

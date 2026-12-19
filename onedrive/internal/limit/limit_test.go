@@ -70,7 +70,7 @@ func TestCancelled(t *testing.T) {
 
 // An HTTP body passed through the limiter still says its size (Graph refuses a chunked file body).
 func TestLenKept(t *testing.T) {
-	r := New(1 << 20).Reader(context.Background(), bytes.NewReader(make([]byte, 300)))
+	r := New(1<<20).Reader(context.Background(), bytes.NewReader(make([]byte, 300)))
 	if l, ok := r.(interface{ Len() int }); !ok || l.Len() != 300 {
 		t.Fatal("no length")
 	}

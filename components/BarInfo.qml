@@ -19,6 +19,9 @@ Item {
     property var rows: []
     property string hint: ""
     property var actions: []
+    // rows marked list go in a box this many rows tall (0: with the others) — a list that grows and
+    // shrinks does not move what is below it
+    property int listSlots: 0
     property int delay: 350
     signal triggered(int index)
 
