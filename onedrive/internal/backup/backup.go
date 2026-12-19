@@ -15,6 +15,8 @@ import (
 	"strings"
 	"syscall"
 
+	"golang.org/x/sys/unix"
+
 	"sell-onedrive/internal/names"
 )
 
@@ -177,7 +179,10 @@ func free(p, host string, taken bool) (string, bool, error) {
 
 var rename = os.Rename // (tests: another file system)
 
-// moveFile: a rename when it can (same file system), else copy + sync + check the size, then remove.
+// moveFile: a rename when it can (same file system), else a copy: into a hidden part beside it, synced and
+// its size checked, then renamed to the name — a copy cut short (the daemon stopped, the machine off) is
+// never there under the file's name to be uploaded as is (audit 6.159.10 F-27); the next run drops the
+// part and copies again. The original goes last.
 func moveFile(from, to string) error {
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
@@ -195,7 +200,9 @@ func moveFile(from, to string) error {
 	if err != nil {
 		return err
 	}
-	out, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, fi.Mode().Perm())
+	part := filepath.Join(filepath.Dir(to), "."+filepath.Base(to)+PartSuffix)
+	_ = os.Remove(part) // (left by a run cut short: ours)
+	out, err := os.OpenFile(part, os.O_CREATE|os.O_EXCL|os.O_WRONLY, fi.Mode().Perm())
 	if err != nil {
 		return err
 	}
@@ -209,10 +216,17 @@ func moveFile(from, to string) error {
 	if err == nil && n != fi.Size() {
 		err = fmt.Errorf("copied %d of %d bytes", n, fi.Size())
 	}
+	if err == nil {
+		_ = os.Chtimes(part, fi.ModTime(), fi.ModTime())
+		// never over a file there (the drive also says "exists" for a name it sees as the same)
+		err = unix.Renameat2(unix.AT_FDCWD, part, unix.AT_FDCWD, to, unix.RENAME_NOREPLACE)
+	}
 	if err != nil {
-		_ = os.Remove(to)
+		_ = os.Remove(part)
 		return err
 	}
-	_ = os.Chtimes(to, fi.ModTime(), fi.ModTime())
 	return os.Remove(from)
 }
+
+// PartSuffix ends the hidden name of a file being copied in (".name.ext.sell-part").
+const PartSuffix = ".sell-part"
