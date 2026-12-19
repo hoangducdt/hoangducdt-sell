@@ -731,11 +731,11 @@ test("PreToolUse: a push is judged by what its refspecs send (stash@{0}, a sha);
 
 test("CI identity runs on a push to any branch; a new branch is judged from the default branch (audit 10 R2#4)", () => {
     const y = fs.readFileSync(path.join(ROOT, ".github/workflows/identity.yml"), "utf8");
-    assert.match(y, /^on:\n  push:\n(?!    branches)/m, "every branch, not only main");
+    assert.match(y, /^on:\n {2}push:\n(?! {4}branches)/m, "every branch, not only main");
     assert.match(y, /pull_request:/);
     assert.match(y, /default_branch/);
     assert.match(y, /node "\$guard" ci /);
-    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8"), /^  identity:/m, "one identity job");
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8"), /^ {2}identity:/m, "one identity job");
 });
 
 // audit 10 R2#5: a connector added in claude.ai / the desktop app names its tools by a UUID

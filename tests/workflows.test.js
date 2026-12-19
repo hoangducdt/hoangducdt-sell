@@ -11,8 +11,8 @@ test("a container job never passes ${{ runner.temp }} to a step ($RUNNER_TEMP is
     for (const f of fs.readdirSync(DIR).filter(f => /\.ya?ml$/.test(f))) {
         const y = fs.readFileSync(path.join(DIR, f), "utf8").replace(/^\s*#.*$/gm, "");   // (comments may name it)
         // each job: from "  <name>:" to the next job
-        for (const job of y.split(/\n(?=  [\w-]+:\n)/)) {
-            if (!/\n    container:/.test(job)) continue;
+        for (const job of y.split(/\n(?= {2}[\w-]+:\n)/)) {
+            if (!/\n {4}container:/.test(job)) continue;
             if (/\$\{\{\s*runner\.temp\s*\}\}/.test(job)) bad.push(f + ": " + job.split("\n")[0].trim());
         }
     }

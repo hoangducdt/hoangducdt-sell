@@ -4,7 +4,9 @@
 # `config` context object (no user / session models: the card shows the name field).
 #   python3 dev/sddm-render.py <staged theme dir> <out.png> [width height]
 # Needs PySide6 (pip install pyside6); QT_QPA_PLATFORM=offscreen is set here.
-import configparser, os, sys
+import configparser
+import os
+import sys
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QUrl, QTimer
 from PySide6.QtGui import QGuiApplication

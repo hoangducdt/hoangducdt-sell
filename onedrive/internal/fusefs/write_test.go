@@ -11,8 +11,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-const me = "0a1b2c3d4e5f6071"
-
 func (e *env) byPath(t *testing.T, p string) *store.Item {
 	t.Helper()
 	ino := ino(t, p)

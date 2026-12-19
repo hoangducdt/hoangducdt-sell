@@ -34,7 +34,11 @@ scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # shell trong compositor headless (cage), bus riêng: nạp được, không lỗi QML
 scripts/smoke-tour.sh               # như CI: shell trong niri headless, mở mọi panel / trang Cài đặt / kiểu giao diện (~90 giây)
 scripts/quickshell-next.sh          # như CI "Quickshell next": build Quickshell master trong container rồi chạy smoke (xem đầu tệp)
-shellcheck -S error scripts/*.sh    # như CI
+shellcheck -S warning scripts/*.sh dev/*.sh dev/fake-cups/* .githooks/*   # như CI
+npx eslint .                        # JavaScript (eslint.config.js; cài tạm: npm i --no-save eslint@9 @eslint/js@9 globals)
+ruff check .                        # Python (ruff.toml)
+actionlint                          # workflow GitHub Actions
+(cd onedrive && go vet ./... && go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...)   # Go
 npx markdownlint-cli2 "**/*.md"     # như CI (cấu hình: .markdownlint-cli2.yaml)
 ```
 

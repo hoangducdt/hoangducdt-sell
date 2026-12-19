@@ -213,7 +213,7 @@ test("stripFlag removes every occurrence of the flag from the user's file, comme
 test("layoutKdl: rounded windows by default (DEFAULT_RADIUS); radius 0 is written to turn it off", () => {
     assert.ok(N.DEFAULT_RADIUS > 0);
     assert.match(N.layoutKdl({}), new RegExp(`geometry-corner-radius ${N.DEFAULT_RADIUS}\n    clip-to-geometry true`));
-    assert.match(N.layoutKdl({ radius: 0 }), /geometry-corner-radius 0\n    clip-to-geometry false/);
+    assert.match(N.layoutKdl({ radius: 0 }), /geometry-corner-radius 0\n {4}clip-to-geometry false/);
     assert.match(N.layoutKdl({ radius: 20 }), /geometry-corner-radius 20/);
 });
 
@@ -221,14 +221,14 @@ test("layoutKdl: rounded windows by default (DEFAULT_RADIUS); radius 0 is writte
 test("layoutKdl: focus ring DEFAULT_RING_WIDTH px unless set; border too when switched on", () => {
     assert.ok(N.DEFAULT_RING_WIDTH > 0 && N.DEFAULT_RING_WIDTH < 4);
     assert.match(N.layoutKdl({}), new RegExp(`focus-ring \\{\\n        width ${N.DEFAULT_RING_WIDTH}\\n    \\}`));
-    assert.match(N.layoutKdl({ focusRing: { width: 5 } }), /focus-ring \{\n        width 5/);
-    assert.match(N.layoutKdl({ focusRing: { off: true } }), /focus-ring \{\n        off\n    \}/);
+    assert.match(N.layoutKdl({ focusRing: { width: 5 } }), /focus-ring \{\n {8}width 5/);
+    assert.match(N.layoutKdl({ focusRing: { off: true } }), /focus-ring \{\n {8}off\n {4}\}/);
     assert.match(N.layoutKdl({ border: { off: false } }), new RegExp(`border \\{\\n        on\\n        width ${N.DEFAULT_RING_WIDTH}`));
     assert.doesNotMatch(N.layoutKdl({}), /border \{/);
 });
 
 test("layoutKdl: the Game HUD's FPS layer for every game — SELL_FPS=1 in niri's environment, only when asked (5.72.4)", () => {
-    assert.match(N.layoutKdl({ fpsLayer: true }), /\nenvironment \{\n    SELL_FPS "1"\n\}\n/);
+    assert.match(N.layoutKdl({ fpsLayer: true }), /\nenvironment \{\n {4}SELL_FPS "1"\n\}\n/);
     assert.doesNotMatch(N.layoutKdl({ fpsLayer: false }), /SELL_FPS/);
     assert.doesNotMatch(N.layoutKdl({}), /SELL_FPS/);
 });

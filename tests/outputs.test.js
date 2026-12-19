@@ -56,8 +56,8 @@ test("toKdl: monitors by make / model / serial (a dock renames ports); unplugged
     assert.equal(O.outputId({ name: "eDP-1", make: "", model: "", serial: "" }), "eDP-1");
     const prev = 'output "Maker WIDE34 0x0000A1B2" {\n    mode "2560x1080@99.943"\n    scale 1\n}\n\noutput "Old Maker OLD 1" {\n    scale 1.5\n    position x=0 y=0\n}\n';
     const k = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", mode: "2560x1080@60.000", scale: 1, x: 0, y: 0 }], prev);
-    assert.match(k, /output "Maker WIDE34 0x0000A1B2" \{\n    mode "2560x1080@60.000"/);
-    assert.match(k, /output "Old Maker OLD 1" \{\n    scale 1\.5/);            // not connected now: kept as it was
+    assert.match(k, /output "Maker WIDE34 0x0000A1B2" \{\n {4}mode "2560x1080@60.000"/);
+    assert.match(k, /output "Old Maker OLD 1" \{\n {4}scale 1\.5/);            // not connected now: kept as it was
     assert.equal((k.match(/WIDE34/g) || []).length, 1);
     // the old file by port name: the connected monitor's block is replaced, not doubled
     const k2 = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", port: "DP-1", mode: "2560x1080@60.000", scale: 1 }], 'output "DP-1" {\n    scale 2\n}\n');

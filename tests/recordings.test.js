@@ -97,7 +97,7 @@ test("recordings: how a recording ended — discarded, saved, or nothing written
 
 test("bar: the recording clock and its buttons are one chip, not one chip each", () => {
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "modules/bar/RecordIndicator.qml"), "utf8");
-    assert.match(s, /\nStyledRect \{\n    id: root/);
+    assert.match(s, /\nStyledRect \{\n {4}id: root/);
     assert.equal((s.match(/\bBarChip \{/g) || []).length, 1);
     assert.equal((s.match(/\bChipAction \{/g) || []).length, 3);
     assert.ok(s.lastIndexOf("ChipAction {") < s.indexOf("BarChip {"), "the buttons first, the clock last");

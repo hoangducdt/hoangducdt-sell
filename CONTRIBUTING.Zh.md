@@ -33,7 +33,11 @@ scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # 在无头合成器（cage）中启动外壳，独立总线：能加载、无 QML 错误
 scripts/smoke-tour.sh               # 与 CI 相同：外壳在无头 niri 中运行，打开每个面板 / 设置页 / 样式（约 90 秒）
 scripts/quickshell-next.sh          # 同 CI「Quickshell next」：在容器中构建 Quickshell master 后运行 smoke（见文件开头）
-shellcheck -S error scripts/*.sh    # 与 CI 相同
+shellcheck -S warning scripts/*.sh dev/*.sh dev/fake-cups/* .githooks/*   # 与 CI 相同
+npx eslint .                        # JavaScript（eslint.config.js；临时安装：npm i --no-save eslint@9 @eslint/js@9 globals）
+ruff check .                        # Python（ruff.toml）
+actionlint                          # GitHub Actions 工作流
+(cd onedrive && go vet ./... && go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...)   # Go
 npx markdownlint-cli2 "**/*.md"     # 与 CI 相同（配置：.markdownlint-cli2.yaml）
 ```
 

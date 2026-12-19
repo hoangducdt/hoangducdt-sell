@@ -10,7 +10,7 @@ const SRC = path.join(__dirname, "..", "lib", "i18n.js");
 function keys(src) {
     const D = {};
     // (the dictionary's keys: the source strings, as I18n.tr gets them)
-    for (const m of src.matchAll(/^    ("(?:[^"\\]|\\.)*"): \[/gm)) D[JSON.parse(m[1])] = true;
+    for (const m of src.matchAll(/^ {4}("(?:[^"\\]|\\.)*"): \[/gm)) D[JSON.parse(m[1])] = true;
     return Object.keys(D);
 }
 

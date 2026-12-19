@@ -51,9 +51,9 @@ test("find by path (duplicates by index)", () => {
 
 test("setValue keeps name, block and trailing comment", () => {
     const out = K.setValue(src, ["layout", "gaps"], "24");
-    assert.match(out, /\n    gaps 24 \/\/ Gap\n/);
+    assert.match(out, /\n {4}gaps 24 \/\/ Gap\n/);
     const out2 = K.setValue(src, ["input", "touchpad", "natural-scroll"], "");
-    assert.match(out2, /\n        natural-scroll \/\/ natural\n/);
+    assert.match(out2, /\n {8}natural-scroll \/\/ natural\n/);
     const out3 = K.setValue(src, ["layout", "center-focused-column"], '"always"');
     assert.match(out3, /center-focused-column "always"\n/);
     assert.equal(K.parse(out).length, 2);
@@ -62,17 +62,17 @@ test("setValue keeps name, block and trailing comment", () => {
 test("remove deletes the whole node lines, block included", () => {
     const out = K.remove(src, ["input", "touchpad", "tap"]);
     assert.doesNotMatch(out, /\btap\b/);
-    assert.match(out, /touchpad \{\n        natural-scroll/);
+    assert.match(out, /touchpad \{\n {8}natural-scroll/);
     const out2 = K.remove(src, ["layout", "preset-column-widths"]);
     assert.doesNotMatch(out2, /proportion/);
-    assert.match(out2, /center-focused-column "never"\n    struts \{\}/);
+    assert.match(out2, /center-focused-column "never"\n {4}struts \{\}/);
 });
 
 test("add inserts before the parent's closing brace with matching indent", () => {
     const out = K.add(src, ["input", "touchpad"], "dwt");
-    assert.match(out, /natural-scroll \/\/ natural\n        dwt\n    \}/);
+    assert.match(out, /natural-scroll \/\/ natural\n {8}dwt\n {4}\}/);
     const out2 = K.add(src, ["layout", "struts"], "left 8");
-    assert.match(out2, /struts \{\n        left 8\n    \}/);
+    assert.match(out2, /struts \{\n {8}left 8\n {4}\}/);
     const out3 = K.add(src, ["input", "keyboard", "xkb"], 'layout "us,vn"');
     assert.equal(K.find(K.parse(out3), ["input", "keyboard", "xkb", "layout"]).args[0], '"us,vn"');
 });

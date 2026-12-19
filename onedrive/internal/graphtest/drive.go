@@ -189,9 +189,7 @@ func (d *Drive) serveDelta(w http.ResponseWriter, r *http.Request, top string) {
 			queue = queue[1:]
 			if it := d.items[id]; it != nil && !it.deleted {
 				ids = append(ids, id)
-				for _, c := range d.sortedChildren(id) {
-					queue = append(queue, c)
-				}
+				queue = append(queue, d.sortedChildren(id)...)
 			}
 		}
 	} else {

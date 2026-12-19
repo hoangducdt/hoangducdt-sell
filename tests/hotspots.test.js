@@ -24,6 +24,6 @@ test("spot geometry: corners anchor two edges, midpoints one edge and are centre
 
 test("niri's own top-left hot corner is turned off in the layout fragment", () => {
   const N = require("../lib/niriconf.js");
-  assert.match(N.layoutKdl({ hotCornersOff: true }), /gestures \{\n    hot-corners \{\n        off\n    \}\n\}/);
+  assert.match(N.layoutKdl({ hotCornersOff: true }), /gestures \{\n {4}hot-corners \{\n {8}off\n {4}\}\n\}/);
   assert.doesNotMatch(N.layoutKdl({}) || "", /hot-corners/);
 });
