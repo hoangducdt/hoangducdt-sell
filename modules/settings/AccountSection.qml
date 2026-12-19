@@ -28,7 +28,7 @@ ColumnLayout {
     }
     SettingRow {
         icon: "password"; title: I18n.tr("Mật khẩu")
-        description: I18n.tr("Dùng cho đăng nhập, màn khoá, sudo; ví khoá (keyring) mở bằng mật khẩu cũ sẽ hỏi lại lần sau")
+        description: I18n.tr("Dùng cho đăng nhập, màn khoá, sudo; ví khoá mở bằng mật khẩu cũ sẽ hỏi lại lần sau")
         Chip { text: I18n.tr("Đổi mật khẩu"); icon: "key"; onClicked: Account.changePassword() }
     }
     SettingRow {

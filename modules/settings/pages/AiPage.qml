@@ -52,7 +52,7 @@ ColumnLayout {
         SettingRow {
             visible: A.PROVIDERS[page.p].needsKey
             icon: "key"; title: "API key"
-            description: Ai.keys[page.p] ? I18n.tr("Đã lưu trong keyring (secret-tool). Nhập key mới để thay.") : I18n.tr("Chưa có key. Key được lưu trong keyring, không ghi vào config.")
+            description: Ai.keys[page.p] ? I18n.tr("Đã lưu trong ví khoá của hệ thống. Nhập key mới để thay.") : I18n.tr("Chưa có key. Key được lưu trong ví khoá của hệ thống, không ghi vào tệp cài đặt.")
             StyledRect {
                 implicitWidth: 300; implicitHeight: 36; radius: Theme.rounding.full
                 color: Theme.tint(Theme.colors.m3surfaceContainerHighest)

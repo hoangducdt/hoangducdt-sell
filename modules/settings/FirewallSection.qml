@@ -48,7 +48,7 @@ ColumnLayout {
     StyledText {
         visible: !Firewall.readable || Firewall.groups.length === 0
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-        text: Firewall.readable ? I18n.tr("Chưa mở cổng nào.") : I18n.tr("Không đọc được danh sách luật (/etc/ufw/user.rules).")
+        text: Firewall.readable ? I18n.tr("Chưa mở cổng nào.") : I18n.tr("Không đọc được danh sách luật tường lửa.")
     }
     Repeater {
         model: Firewall.groups

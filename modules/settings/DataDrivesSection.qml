@@ -21,7 +21,7 @@ ColumnLayout {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"
         color: sec.msg || DataDrives.error || !DataDrives.helper ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
         text: sec.msg || DataDrives.error || (!DataDrives.helper ? I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh")
-            : I18n.tr("Ổ gắn mỗi lần khởi động (ghi vào /etc/fstab theo UUID, có sao lưu; ổ vắng mặt không làm chậm khởi động). Cần xác thực."))
+            : I18n.tr("Ổ tự gắn mỗi lần khởi động (có sao lưu cấu hình cũ; ổ vắng mặt không làm chậm khởi động). Cần xác thực."))
     }
     Repeater {
         model: DataDrives.entries.filter(e => e.ours)
@@ -36,7 +36,7 @@ ColumnLayout {
     StyledText {
         visible: DataDrives.entries.some(e => !e.ours && /^\/(mnt|media)\//.test(e.mount))
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-        text: I18n.tr("Ổ khác trong /etc/fstab (ghi tay — không sửa ở đây): %1").arg(DataDrives.entries.filter(e => !e.ours && /^\/(mnt|media)\//.test(e.mount)).map(e => e.mount).join(", "))
+        text: I18n.tr("Ổ khác đã đặt tự gắn từ trước (không sửa ở đây): %1").arg(DataDrives.entries.filter(e => !e.ours && /^\/(mnt|media)\//.test(e.mount)).map(e => e.mount).join(", "))
     }
 
     SectionTitle { text: "Thêm ổ" }

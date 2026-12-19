@@ -17,17 +17,17 @@ ColumnLayout {
     readonly property var st: Backup.state
     function when(ms: real): string { return ms ? Qt.formatDateTime(new Date(ms), "dd/MM/yyyy HH:mm") : "—"; }
 
-    SectionTitle { text: "Sao lưu định kỳ (restic)" }
+    SectionTitle { text: "Sao lưu định kỳ" }
     StyledText {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-        text: I18n.tr("Sao lưu thư mục home vào một kho restic (mã hoá, chỉ lưu phần đổi); bỏ cache, Steam, thùng rác, bộ hình nền tải về.")
+        text: I18n.tr("Sao lưu thư mục home (mã hoá, mỗi lần chỉ lưu phần đã đổi); bỏ cache, Steam, thùng rác, bộ hình nền tải về.")
     }
 
     // ── not set up yet: the installer's part makes the repository, the key and the timer ──
     SettingRow {
         visible: !Backup.setUp
         icon: "backup"; title: I18n.tr("Chưa bật sao lưu định kỳ")
-        description: Backup.dot ? I18n.tr("Chọn thư mục chứa bản sao lưu (nên ở ổ khác) rồi bấm Thiết lập — bộ cài tạo kho, khoá và lịch trong terminal (có thể hỏi mật khẩu)")
+        description: Backup.dot ? I18n.tr("Chọn thư mục chứa bản sao lưu (nên ở ổ khác) rồi bấm Thiết lập — một cửa sổ mở ra để hoàn tất (có thể hỏi mật khẩu)")
                                 : I18n.tr("Cần bộ cài hoangducdt-dot (phần Sao lưu định kỳ) để thiết lập.")
         PathBox { id: newRepo; visible: Backup.dot !== ""; folder: true; boxWidth: 260; text: Backup.picked; title: I18n.tr("Thư mục chứa bản sao lưu") }
         Chip { visible: Backup.dot !== ""; text: I18n.tr("Thiết lập"); icon: "play_arrow"; selected: true; enabled: newRepo.text.charAt(0) === "/"; onClicked: Backup.setUpIn(newRepo.text) }
@@ -75,13 +75,13 @@ ColumnLayout {
         property bool open: false
         visible: Backup.setUp && open
         icon: "drive_file_move"; title: I18n.tr("Đổi thư mục")
-        description: I18n.tr("Bộ cài tạo kho mới ở đó (cùng khoá) trong terminal; bản cũ vẫn ở thư mục cũ")
+        description: I18n.tr("Bản sao lưu từ nay vào thư mục mới; các bản cũ vẫn ở thư mục cũ")
         PathBox { id: moveRepo; folder: true; boxWidth: 260; text: Backup.repo; title: I18n.tr("Thư mục chứa bản sao lưu") }
         Chip { text: I18n.tr("Đổi"); icon: "check"; selected: true; enabled: moveRepo.text.charAt(0) === "/" && moveRepo.text !== Backup.repo; onClicked: { if (Backup.setUpIn(moveRepo.text)) changeRow.open = false; } }
     }
     SettingRow {
         visible: Backup.setUp
-        icon: "key"; title: I18n.tr("Khoá của kho")
+        icon: "key"; title: I18n.tr("Khoá mở bản sao lưu")
         description: Backup.key + " · " + I18n.tr("mất khoá là không mở được bản sao lưu nào: giữ một bản ở USB hoặc trình quản lý mật khẩu")
         Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: Qt.openUrlExternally("file://" + Backup.key.replace(/\/[^/]*$/, "")) }
     }
@@ -91,7 +91,7 @@ ColumnLayout {
     SettingRow {
         visible: Backup.setUp
         icon: "history"; title: I18n.tr("%1 bản").arg(Backup.snapshots.length)
-        description: Backup.listing ? I18n.tr("Đang đọc kho…") : Backup.snapError || I18n.tr("Khôi phục vào một thư mục mới — không ghi đè tệp đang có")
+        description: Backup.listing ? I18n.tr("Đang đọc các bản sao lưu…") : Backup.snapError || I18n.tr("Khôi phục vào một thư mục mới — không ghi đè tệp đang có")
         IconButton { icon: "refresh"; padding: 4; enabled: !Backup.listing; onClicked: Backup.listSnapshots() }
     }
     Repeater {

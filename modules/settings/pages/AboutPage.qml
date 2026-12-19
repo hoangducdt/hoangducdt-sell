@@ -133,7 +133,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "dns"; title: I18n.tr("Tên máy (hostname)")
-                description: page.hostError || I18n.tr("Tên trên mạng và trong dấu nhắc terminal: chữ, số và -; đổi qua hostnamectl (có thể hỏi mật khẩu)")
+                description: page.hostError || I18n.tr("Tên trên mạng và trong dấu nhắc terminal: chữ, số và -; đổi có thể hỏi mật khẩu")
                 TextBox {
                     id: hostBox
                     boxWidth: 200

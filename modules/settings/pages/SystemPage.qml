@@ -76,7 +76,7 @@ ColumnLayout {
             // 6.33.1: the upgrade inside the shell (Phần mềm tab), pacman through pkexec
             SettingRow {
                 enabled: Updates.enabled; opacity: enabled ? 1 : 0.4; icon: "terminal"; title: I18n.tr("Cập nhật ngay trong shell")
-                description: I18n.tr("Ô Cập nhật chạy pacman qua pkexec, log ở thẻ Phần mềm; tắt thì mở terminal")
+                description: I18n.tr("Ô Cập nhật cập nhật ngay trong shell (hỏi mật khẩu bằng hộp thoại), tiến trình ở thẻ Phần mềm; tắt thì mở terminal")
                 CfgSwitch { key: "updates.inShell"; def: true }
             }
             SettingRow {
@@ -397,7 +397,7 @@ ColumnLayout {
             SectionTitle { text: "Ứng dụng khởi động cùng máy" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Một danh sách cho cả hai nguồn: niri (~/.config/niri/") + NiriCfg.files.autostart + I18n.tr(", dotfiles — tắt = comment dòng đó, có sao lưu) và mục tự khởi động của hệ thống (XDG). Ứng dụng thêm mới được đưa vào niri.")
+                text: I18n.tr("Một danh sách cho cả hai nguồn: niri (~/.config/niri/") + NiriCfg.files.autostart + I18n.tr(") và mục tự khởi động của hệ thống. Tắt một mục là ngừng tự mở nó (có sao lưu). Ứng dụng thêm mới được đưa vào niri.")
             }
             // niri spawn-at-startup / spawn-sh-at-startup
             Repeater {

@@ -23,7 +23,7 @@ ColumnLayout {
     SettingRow {
         icon: "system_update"; title: I18n.tr("Cập nhật hệ thống")
         description: (Updates.checking ? I18n.tr("Đang kiểm…") : Updates.count ? I18n.tr("%1 gói").arg(Updates.count) : I18n.tr("Đã mới nhất"))
-            + " · " + I18n.tr("pacman hỏi mật khẩu qua polkit")
+            + " · " + I18n.tr("pacman hỏi mật khẩu trong một hộp thoại")
         Chip { text: I18n.tr("Cập nhật"); icon: "download"; enabled: !Software.busy; onClicked: Software.upgradeSystem() }
     }
 
@@ -67,7 +67,7 @@ ColumnLayout {
             StyledText {
                 visible: Software.job?.running === false && (Software.job?.outcome === "cancelled" || Software.job?.outcome === "denied")
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
-                text: Software.job?.outcome === "cancelled" ? I18n.tr("Đã đóng hộp mật khẩu — chưa cập nhật gì.") : I18n.tr("Không được cấp quyền (polkit từ chối hoặc không có agent).")
+                text: Software.job?.outcome === "cancelled" ? I18n.tr("Đã đóng hộp mật khẩu — chưa cập nhật gì.") : I18n.tr("Không được cấp quyền: hộp hỏi mật khẩu bị từ chối hoặc không hiện ra.")
             }
             RowLayout {
                 visible: Software.job?.running === false && Software.job?.cancellable === false && (Software.job?.aurInTerminal === true || Software.job?.outcome === "error")

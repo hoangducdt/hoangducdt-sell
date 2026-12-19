@@ -170,7 +170,7 @@ ColumnLayout {
                 icon: "enhanced_encryption"; title: I18n.tr("Mã hoá lịch sử khi lưu đĩa")
                 description: ClipCrypt.on && ClipCrypt.error !== "" ? I18n.tr(ClipCrypt.error)
                     : ClipCrypt.on && !ClipCrypt.ready ? I18n.tr("Đang mở lịch sử đã mã hoá…")
-                    : I18n.tr("Lịch sử chỉ nằm trong RAM khi đang dùng; trên đĩa là tệp mã hoá (gpg), khoá giữ trong keyring (Secret Service). Lưu mỗi 10 phút, khi khoá màn và trước khi ngủ")
+                    : I18n.tr("Lịch sử chỉ nằm trong RAM khi đang dùng; trên đĩa là tệp mã hoá, khoá giữ trong ví khoá của hệ thống. Lưu mỗi 10 phút, khi khoá màn và trước khi ngủ")
                 RowLayout {
                     spacing: Theme.spacing.small
                     Chip {
