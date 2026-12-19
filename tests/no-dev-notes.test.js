@@ -29,4 +29,12 @@ test("no internal tool name in an interface string", () => {
     assert.deepEqual(bad, []);
 });
 
+// 5.96.2: no service / system command (systemctl, usermod, journalctl, mkinitcpio, pacman -U…) to type:
+// a button does it, or plain words say what is wrong
+const SYSTEM_CMD = /systemctl|usermod|journalctl|mkinitcpio|plymouth-set-default-theme|pacman -U|IgnorePkg/;
+test("no system command in an interface string", () => {
+    const bad = keys(fs.readFileSync(SRC, "utf8")).filter(k => SYSTEM_CMD.test(k));
+    assert.deepEqual(bad, []);
+});
+
 module.exports = { keys };

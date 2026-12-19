@@ -21,9 +21,15 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         color: Theme.colors.m3onSurfaceVariant
-        text: !Printers.running ? I18n.tr("Dịch vụ in (CUPS) chưa chạy — bật: systemctl enable --now cups")
+        text: !Printers.running ? I18n.tr("Dịch vụ in chưa chạy — bấm Bật (có thể hỏi mật khẩu)")
                                 : I18n.tr("Chưa có máy in. Bấm Thêm máy in (máy in mạng thường tự hiện khi bật Avahi).")
     }
+    Chip {
+        visible: !Printers.running
+        text: I18n.tr("Bật"); icon: "power_settings_new"; selected: true; enabled: !SysCfg.busy
+        onClicked: SysCfg.setService("cups.socket", true)
+    }
+    Connections { target: SysCfg; function onBusyChanged() { if (!SysCfg.busy) Printers.refresh(); } }
 
     Repeater {
         model: Printers.printers

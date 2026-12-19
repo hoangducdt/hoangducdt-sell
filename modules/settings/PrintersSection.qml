@@ -17,10 +17,16 @@ ColumnLayout {
     StyledText {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"
         color: Printers.error || !Printers.running ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
-        text: Printers.error || (!Printers.running ? I18n.tr("Dịch vụ in (CUPS) không chạy — sudo systemctl enable --now cups.socket")
+        text: Printers.error || (!Printers.running ? I18n.tr("Dịch vụ in chưa chạy — bấm Bật (có thể hỏi mật khẩu)")
             : Printers.notice ? I18n.tr("Đã gửi trang thử tới %1").arg(Printers.notice)
             : Printers.printers.length === 0 ? I18n.tr("Chưa có máy in. Máy in trong mạng thường tự hiện khi bấm Thêm máy in.") : "")
         visible: text !== ""
+    }
+    // (5.96.2: the service turned on here — systemctl through SysCfg, polkit asks — not a command to type)
+    Chip {
+        visible: Printers.available && !Printers.running && !Printers.error
+        text: I18n.tr("Bật"); icon: "power_settings_new"; selected: true; enabled: !SysCfg.busy
+        onClicked: SysCfg.setService("cups.socket", true)
     }
     Repeater {
         model: Printers.printers
