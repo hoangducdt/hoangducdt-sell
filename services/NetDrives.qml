@@ -40,7 +40,7 @@ Singleton {
     }
     function remove(url: string): void { Config.set("netdrives", list.filter(d => d.url !== url)); }
 
-    // rclone's configured remotes, for adding one in Settings ("onedrive", "gdrive"…)
+    // rclone's configured remotes, for adding one in Settings ("gdrive", "nas"…)
     property var remotes: []
     function listRemotes(): void { if (!remoteLister.running) remoteLister.running = true; }
     Process {

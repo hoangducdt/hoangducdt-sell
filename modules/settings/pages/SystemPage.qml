@@ -19,8 +19,7 @@ ColumnLayout {
     id: page
 
     spacing: Theme.spacing.small
-    Component.onCompleted: { SysTime.refresh(); NetDrives.listRemotes(); OneDrive.watching = true; }
-    Component.onDestruction: OneDrive.watching = false
+    Component.onCompleted: { SysTime.refresh(); NetDrives.listRemotes(); }
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
@@ -499,9 +498,6 @@ ColumnLayout {
 
             // ── 6.159.8.1: Sell's own OneDrive daemon — only when sell-onedrive is installed ──
             OneDriveSellSection { Layout.fillWidth: true }
-            // ── 6.157.3: OneDrive — only when the client is installed (OneDriveSection.qml) ──
-            // (the older client: hidden once Sell's own is there)
-            OneDriveSection { Layout.fillWidth: true; visible: !OneDriveSell.installed }
         }
         // 6.157.8: data drives mounted at every start (/etc/fstab through the root helper drives)
         DataDrivesSection { Layout.fillWidth: true }

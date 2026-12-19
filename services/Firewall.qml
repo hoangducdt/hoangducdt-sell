@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.components
 import "../lib/firewall.js" as F
-import "../lib/onedrive.js" as O
+import "../lib/sections.js" as O
 
 // 6.157.5: the firewall (docs/6.157.5-firewall.md; lib/firewall.js) — Settings → Mạng & Bluetooth →
 // "Tường lửa", only when ufw is installed. Read without root (ufw.conf, user.rules) while the tab shows;

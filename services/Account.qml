@@ -5,7 +5,7 @@ import Quickshell.Io
 import qs.components
 import qs.config
 import "../lib/account.js" as A
-import "../lib/onedrive.js" as O
+import "../lib/sections.js" as O
 import "../lib/maintenance.js" as Mt
 import "../lib/launcher.js" as L
 

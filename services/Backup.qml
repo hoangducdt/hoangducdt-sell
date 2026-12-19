@@ -5,7 +5,7 @@ import Quickshell.Io
 import qs.components
 import qs.config
 import "../lib/backup.js" as B
-import "../lib/onedrive.js" as O
+import "../lib/sections.js" as O
 import "../lib/proc.js" as Proc
 import "../lib/maintenance.js" as Mt
 import "../lib/launcher.js" as L
