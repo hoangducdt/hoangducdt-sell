@@ -423,7 +423,16 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 		R:   &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host},
 		Y:   &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate},
 		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout,
-		VersionsDir: filepath.Join(filepath.Dir(paths.CacheDir), "onedrive-versions")}
+		VersionsDir: filepath.Join(filepath.Dir(paths.CacheDir), "onedrive-versions"),
+		Home:        e.getenv("HOME"), StateDir: paths.StateDir, Host: host,
+		// (the user's own tool for their folders: it writes ~/.config/user-dirs.dirs itself)
+		SetUserDir: func(key, path string) error {
+			out, err := exec.Command("xdg-user-dirs-update", "--set", key, path).CombinedOutput()
+			if err != nil {
+				return fmt.Errorf("xdg-user-dirs-update: %v %s", err, out)
+			}
+			return nil
+		}}
 	if sock, err := ipc.DefaultPath(e.getenv); err == nil {
 		d.IPC = &ipc.Server{Path: sock}
 	} else {

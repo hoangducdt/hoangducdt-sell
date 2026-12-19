@@ -72,7 +72,7 @@ mindmap
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     onedrive/
-      daemon Go OneDrive – cmd/sell-onedrive · graph: HTTP thử lại, 429 · auth: device code, token 0600 · quickxor · graphtest: Graph giả + ổ giả cho test
+      daemon Go OneDrive – cmd/sell-onedrive · graph: HTTP thử lại, 429 · auth: device code, token 0600 · quickxor · backup: chuyển Màn hình nền, Tài liệu, Ảnh vào OneDrive · graphtest: Graph giả + ổ giả cho test
       store: SQLite nguồn sự thật, inode bền · delta: đồng bộ /delta, giữ thay đổi cục bộ
       content: cache theo khối, tải Range, kiểm hash · fusefs: FUSE go-fuse, xattr user.sell.*, lệnh mount
       fusefs/write: ghi ở máy trước rồi xếp hàng upload, mkdir, move, delete · names: tên OneDrive nhận

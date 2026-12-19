@@ -53,17 +53,41 @@ ColumnLayout {
         }
         Chip { visible: OneDriveSell.model.paused; text: I18n.tr("Tiếp tục"); icon: "play_arrow"; selected: true; onClicked: OneDriveSell.resume() }
     }
+    // folder backup (6.159.11.8), as OneDrive's own: each folder on / off; a move shows how far it is
+    SettingRow {
+        visible: OneDriveSell.running && OneDriveSell.backup.length > 0
+        icon: "drive_folder_upload"; title: I18n.tr("Sao lưu thư mục")
+        description: I18n.tr("Tệp được chuyển vào OneDrive, ứng dụng lưu thẳng vào đó; tắt thì tệp vẫn ở OneDrive")
+    }
+    Repeater {
+        model: OneDriveSell.running ? OneDriveSell.backup : []
+        SettingRow {
+            required property var modelData
+            Layout.leftMargin: Theme.spacing.large
+            icon: modelData.key === "DESKTOP" ? "desktop_windows" : modelData.key === "DOCUMENTS" ? "description" : "image"
+            title: I18n.tr(modelData.label)
+            description: modelData.moving ? I18n.tr("Đang chuyển %1 / %2 tệp").arg(modelData.moving.done).arg(modelData.moving.total)
+                       : modelData.failed ? I18n.tr("Chưa chuyển xong — bật lại để chuyển tiếp")
+                       : modelData.on ? I18n.tr("Đã sao lưu vào %1").arg(modelData.target)
+                       : I18n.tr("%1 · bật để chuyển vào OneDrive").arg(modelData.local)
+            StyledSwitch {
+                enabled: !modelData.moving && (modelData.on || modelData.local !== "")
+                checked: modelData.on || !!modelData.moving
+                onToggled: OneDriveSell.backupSet(modelData.key, checked)
+            }
+        }
+    }
     // pause by itself on a metered network / in battery saver (6.159.11.9), as OneDrive's own (both on)
     SettingRow {
         visible: OneDriveSell.running
         icon: "signal_cellular_alt"; title: I18n.tr("Tạm dừng khi dùng mạng tính phí")
-        description: I18n.tr("Như OneDrive gốc; tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
+        description: I18n.tr("Tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
         CfgSwitch { key: "oneDriveSell.pauseMetered"; def: true }
     }
     SettingRow {
         visible: OneDriveSell.running
         icon: "battery_saver"; title: I18n.tr("Tạm dừng khi tiết kiệm pin")
-        description: I18n.tr("Như OneDrive gốc; tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
+        description: I18n.tr("Tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
         CfgSwitch { key: "oneDriveSell.pauseSaver"; def: true }
     }
     // speed limits, as OneDrive's own (0 = none; the daemon restarts to take them)

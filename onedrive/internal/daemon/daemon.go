@@ -50,6 +50,12 @@ type Daemon struct {
 	Log    io.Writer
 	// VersionsDir: where an old version opened is put (a copy, the file itself untouched)
 	VersionsDir string
+	// folder backup (6.159.11.8): the user's home, where its state is kept, this machine's name (a file
+	// whose name OneDrive has already is renamed with it), and how an XDG user folder is set
+	Home, StateDir, Host string
+	SetUserDir           func(key, path string) error
+	backupMu             sync.Mutex
+	backupRun            map[string]map[string]any // moving now, by key: {done, total} / {error}
 
 	Interval   time.Duration // between syncs [1 min]
 	Settle     time.Duration // after a change here, before sending it [2 s]
@@ -466,6 +472,12 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		return d.share(ctx, r.Path, r.Cmd == "shareEdit")
 	case "web":
 		return d.web(ctx, r.Path)
+	case "backup":
+		return d.backupStatus()
+	case "backupStart":
+		return d.backupStart(r.Item)
+	case "backupStop":
+		return d.backupStop(r.Item)
 	case "deleted":
 		return d.deleted(ctx)
 	case "undelete":

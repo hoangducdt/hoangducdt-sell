@@ -72,7 +72,7 @@ mindmap
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
     onedrive/
-      OneDrive Go daemon – cmd/sell-onedrive · graph: HTTP retries, 429 · auth: device code, token 0600 · quickxor · graphtest: fake Graph server and fake drive for tests
+      OneDrive Go daemon – cmd/sell-onedrive · graph: HTTP retries, 429 · auth: device code, token 0600 · quickxor · backup: move Desktop, Documents and Pictures into OneDrive · graphtest: fake Graph server and fake drive for tests
       store: SQLite source of truth, persistent inodes · delta: /delta sync preserves local changes
       content: block cache, Range downloads, hash verification · fusefs: FUSE via go-fuse, user.sell.* xattrs, mount command
       fusefs/write: apply changes locally first, then queue upload, mkdir, move, delete · names: names accepted by OneDrive

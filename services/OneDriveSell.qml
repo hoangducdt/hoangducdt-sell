@@ -42,8 +42,11 @@ Singleton {
     Timer {
         interval: 2000; repeat: true; triggeredOnStart: true
         running: root.watchActivity && root.running
-        onTriggered: { root.send("activity", ""); root.send("deleted", ""); }
+        onTriggered: { root.send("activity", ""); root.send("deleted", ""); if (!root.backup.length) root.send("backup", ""); }
     }
+    // folder backup (6.159.11.8), as OneDrive's own: Desktop / Documents / Pictures moved into OneDrive
+    property var backup: []
+    function backupSet(key: string, on: bool): void { send(on ? "backupStart" : "backupStop", "", 0, key); }
     function undelete(item: string): void { send("undelete", "", 0, item); }
 
     // Auto-pause (6.159.11.9), as OneDrive's own: on a metered network / in battery saver, taken up again
@@ -157,6 +160,7 @@ Singleton {
             _notify(before, model, o);
             // the queue counts come with status only: ask again when a send / sync ends or a transfer starts / ends
             if (o.event === "sent" || o.event === "synced" || S.transferBoundary(before, o) || S.pauseChanged(before, o)) refresh();
+            if (o.event === "backup") send("backup", "");
             return;
         }
         const cmd = _pending[o.id];
@@ -174,6 +178,15 @@ Singleton {
         }
         if (cmd === "activity") {
             if (o.ok) activity = S.fromActivity(o.result);
+            return;
+        }
+        if (cmd === "backup") {
+            if (o.ok) backup = S.fromBackup(o.result);
+            return;
+        }
+        if (cmd === "backupStart" || cmd === "backupStop") {
+            if (!o.ok) { messageOk = false; message = I18n.tr("Chưa làm được, thử lại sau"); }
+            send("backup", "");
             return;
         }
         if (cmd === "deleted") {

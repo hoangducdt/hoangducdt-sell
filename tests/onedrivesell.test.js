@@ -185,6 +185,7 @@ test("every word lib/onedrivesell.js hands the UI has its en / zh (tray labels, 
     for (const st of Object.values(S.STATES)) words.add(st.label);
     for (const w of Object.values(S.KIND_LABEL)) words.add(w);
     for (const w of Object.values(S.AUTO_LABEL)) words.add(w);
+    for (const w of Object.values(S.BACKUP_LABEL)) words.add(w);
     const missing = [...words].filter(w => !dict[w]);
     assert.deepEqual(missing, []);
 });
@@ -273,4 +274,17 @@ test("tray: paused by itself says why (metered network / battery saver), a plain
     assert.equal(S.tray({ state: "paused", paused: true, autoPaused: "metered" }).label, "Tạm dừng vì mạng tính phí");
     assert.equal(S.tray({ state: "paused", paused: true, autoPaused: "saver" }).label, "Tạm dừng vì đang tiết kiệm pin");
     assert.equal(S.tray({ state: "paused", paused: true }).label, "Đã tạm dừng");
+});
+
+test("folder backup (6.159.11.8): each folder in words, where it is, whether backed up, how far a move is, why it stopped", () => {
+    const f = S.fromBackup({ folders: [
+        { key: "DESKTOP", local: "/home/u/Desktop", target: "/home/u/OneDrive/Desktop", on: false },
+        { key: "DOCUMENTS", local: "/home/u/Tài liệu", target: "/home/u/OneDrive/Documents", on: true },
+        { key: "PICTURES", local: "/home/u/Ảnh", target: "/home/u/OneDrive/Pictures", on: false, moving: { done: 3, total: 10 } }] });
+    assert.deepEqual(f.map(x => x.label), ["Màn hình nền", "Tài liệu", "Ảnh"]);
+    assert.equal(f[1].on, true);
+    assert.deepEqual(f[2].moving, { done: 3, total: 10 });
+    assert.equal(f[0].moving, null);
+    assert.equal(S.fromBackup({ folders: [{ key: "PICTURES", local: "", on: false, moving: { error: "copy: EIO" } }] })[0].failed, true);
+    assert.deepEqual(S.fromBackup(null), []);
 });
