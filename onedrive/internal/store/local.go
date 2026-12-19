@@ -31,6 +31,11 @@ func NewLocalID() string {
 // IsLocal reports whether the item exists only here (made here, never uploaded).
 func (it *Item) IsLocal() bool { return strings.HasPrefix(it.ID, LocalPrefix) }
 
+// LocalChanges lists the items whose file here is the true copy: changed, orphaned or made here.
+func (t *Tx) LocalChanges() ([]*Item, error) {
+	return t.items("WHERE dirty = 1 OR orphan = 1 OR id LIKE ? ORDER BY drive_id, id", LocalPrefix+"%")
+}
+
 // VisibleChildren lists a folder as the file system shows it (deletions made here hidden).
 func (t *Tx) VisibleChildren(driveID, id string) ([]*Item, error) {
 	return t.items("WHERE parent_drive = ? AND parent_id = ? AND local_deleted = 0 ORDER BY name", driveID, id)

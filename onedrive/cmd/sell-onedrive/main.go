@@ -415,7 +415,15 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 		return 1
 	}
 	defer lk.Close()
-	st, err := store.Open(filepath.Join(paths.StateDir, "onedrive.db"))
+	db := filepath.Join(paths.StateDir, "onedrive.db")
+	// (another account signed in last time: its store and cache go — what was not sent was copied out)
+	if reset, err := daemon.ResetIfMarked(paths.StateDir, db, paths.CacheDir); err != nil {
+		fmt.Fprintln(e.stderr, "reset:", err)
+		return 1
+	} else if reset {
+		fmt.Fprintln(e.stderr, "another account: starting fresh")
+	}
+	st, err := store.Open(db)
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1
@@ -432,7 +440,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	d := &daemon.Daemon{G: c, S: st, C: cache, FS: fsys,
 		R:   &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host},
 		Y:   &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate},
-		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout,
+		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout, NeedLogin: src.NeedLogin,
 		VersionsDir: filepath.Join(filepath.Dir(paths.CacheDir), "onedrive-versions"),
 		Home:        e.getenv("HOME"), StateDir: paths.StateDir, Host: host,
 		SetUserDir: setUserDir, HasUserDirsTool: hasUserDirsTool}
@@ -456,6 +464,9 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	_ = sdNotify(e.getenv, "READY=1") // (the user service: started only now — see notify.go)
 	if err := d.Run(ctx); err != nil {
 		fmt.Fprintln(e.stderr, err)
+		if errors.Is(err, daemon.ErrAccountChanged) {
+			return 3 // (the service starts it again: fresh)
+		}
 		return 1
 	}
 	return 0

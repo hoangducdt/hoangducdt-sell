@@ -221,6 +221,9 @@ type Source struct {
 	tok       *Token
 	needLogin bool
 	inflight  *call
+	// gen counts sign-ins and sign-outs: a refresh begun before one is void — it neither saves nor uses its
+	// token (a sign-out during a refresh came back after a restart — audit 6.159.10 F-R2-03)
+	gen int
 }
 
 type call struct {
@@ -270,7 +273,7 @@ func (s *Source) Token(ctx context.Context) (string, error) {
 	if c == nil {
 		c = &call{done: make(chan struct{})}
 		s.inflight = c
-		go s.refresh(c, s.tok.RefreshToken)
+		go s.refresh(c, s.tok.RefreshToken, s.gen)
 	}
 	s.mu.Unlock()
 	select {
@@ -281,7 +284,7 @@ func (s *Source) Token(ctx context.Context) (string, error) {
 	}
 }
 
-func (s *Source) refresh(c *call, rt string) {
+func (s *Source) refresh(c *call, rt string, gen int) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	t, err := s.flow.Refresh(ctx, rt)
@@ -289,6 +292,11 @@ func (s *Source) refresh(c *call, rt string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	switch {
+	case gen != s.gen: // signed out (or in again) meanwhile
+		c.err = ErrNeedLogin
+		if s.tok != nil && !s.needLogin {
+			c.tok, c.err = s.tok.AccessToken, nil
+		}
 	case err == nil:
 		if t.RefreshToken == "" { // not rotated this time: the old one stays valid
 			t.RefreshToken = rt
@@ -331,19 +339,21 @@ func (s *Source) Login(ctx context.Context, show func(*DeviceCode)) error {
 	if err != nil {
 		return err
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if err := s.store.Save(t); err != nil {
 		return err
 	}
-	s.mu.Lock()
 	s.tok, s.needLogin = t, false
-	s.mu.Unlock()
+	s.gen++
 	return nil
 }
 
 // Logout forgets the login.
 func (s *Source) Logout() error {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.tok, s.needLogin = nil, true
-	s.mu.Unlock()
+	s.gen++
 	return s.store.Delete()
 }

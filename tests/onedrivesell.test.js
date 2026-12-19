@@ -134,6 +134,14 @@ test("tray: failed transfers listed by file with what went wrong in plain words 
     assert.ok(!rows.some(r => /graph|HTTP/.test(r.value)), "never the raw error");
 });
 
+test("accountChange (audit 6.159.10 F-R2-04): another account signed in — what was done, until seen", () => {
+    assert.equal(S.fromStatus({}).accountChange, null);
+    const a = S.fromStatus({ accountChange: { count: 2, unsent: "/h/OneDrive 2026-12-19 15.04", backups: ["DOCUMENTS"] } }).accountChange;
+    assert.deepEqual(a.lines, [{ text: S.ACCOUNT_UNSENT, args: [2, "/h/OneDrive 2026-12-19 15.04"] }, { text: S.ACCOUNT_BACKUP, args: [] }]);
+    assert.equal(a.unsent, "/h/OneDrive 2026-12-19 15.04");
+    assert.deepEqual(S.fromStatus({ accountChange: { count: 0 } }).accountChange.lines, [{ text: S.ACCOUNT_NONE, args: [] }]);
+});
+
 test("notices (6.159.11.4): OneDrive's own alerts, once on each change — never at the first status, never again while it lasts", () => {
     const ok = S.fromStatus({ state: "ok", quota: { total: 100, used: 50 } });
     const keys = (b, a, ev) => S.notices(b, a, ev).map(n => n.key);

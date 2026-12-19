@@ -3,7 +3,8 @@
 nested niri with no drive, account or network: it answers the shell's commands with a fixed state.
 
     eval "$(scripts/dev-nested.sh --env)"   # (its XDG_RUNTIME_DIR: the nested shell's socket path)
-    python3 dev/onedrive-fake.py [held]      # held: a mass deletion waiting for a confirmation
+    python3 dev/onedrive-fake.py [held] [account]   # held: a mass deletion waiting for a confirmation;
+                                                    # account: another account was signed in
     qs ipc -p "$SELL_REPO/shell.qml" call shell settingsPage system ; grim …
 
 Socket: $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock — JSON lines, as onedrive/internal/ipc/ipc.go.
@@ -18,6 +19,7 @@ import threading
 HOME = os.path.expanduser("~")
 MOUNT = os.path.join(HOME, "OneDrive")
 HELD = "held" in sys.argv[1:]
+ACCOUNT = "account" in sys.argv[1:]
 
 
 def status():
@@ -27,6 +29,8 @@ def status():
         "lastSync": "2026-12-19T08:00:00Z", "queue": {"upload": 0, "delete": 120 if HELD else 0},
         "failed": [], "deletesHeld": 120 if HELD else 0, "deletesUpTo": 77 if HELD else 0,
         "cache": {"blocks": 2048, "limit": 0},
+        **({"accountChange": {"count": 3, "unsent": os.path.join(HOME, "OneDrive 2026-12-19 15.04"),
+                              "backups": ["DOCUMENTS"]}} if ACCOUNT else {}),
     }
 
 

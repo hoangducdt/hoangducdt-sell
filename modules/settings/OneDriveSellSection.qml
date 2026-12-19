@@ -139,6 +139,18 @@ ColumnLayout {
         }
     }
 
+    // signed in with another account: what was done with the old one's data (audit 6.159.10 F-R2-04)
+    SettingRow {
+        visible: OneDriveSell.running && OneDriveSell.model.accountChange !== null
+        icon: "switch_account"; title: I18n.tr("Đã đổi tài khoản OneDrive")
+        description: (OneDriveSell.model.accountChange ? OneDriveSell.model.accountChange.lines : [])
+            .map(l => l.args.reduce((t, a, i) => t.arg(a), I18n.tr(l.text))).join(" · ")
+        Chip { visible: !!OneDriveSell.model.accountChange && OneDriveSell.model.accountChange.unsent !== ""
+               text: I18n.tr("Mở thư mục"); icon: "folder_open"
+               onClicked: Qt.openUrlExternally("file://" + OneDriveSell.model.accountChange.unsent) }
+        Chip { text: I18n.tr("Đã hiểu"); icon: "check"; onClicked: { OneDriveSell.send("accountChangeSeen", ""); OneDriveSell.refresh(); } }
+    }
+
     // a mass deletion held back (docs/6.159.5.3)
     SettingRow {
         visible: OneDriveSell.running && OneDriveSell.model.deletesHeld > 0

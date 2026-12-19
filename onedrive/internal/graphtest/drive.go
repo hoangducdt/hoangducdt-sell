@@ -59,6 +59,8 @@ func (s *Server) NewDrive(id string) *Drive {
 	}
 	if s.me == nil {
 		s.me = d
+		// (/me/drive names it, as Graph does — the daemon checks the account by it)
+		s.DriveJSON = strings.Replace(s.DriveJSON, `"id":"0123456789abcdef"`, `"id":"`+d.EmitID+`"`, 1)
 	}
 	s.drives[id] = d
 	return d

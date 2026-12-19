@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -47,8 +48,10 @@ type Daemon struct {
 	Login func(ctx context.Context, show func(*auth.DeviceCode)) error
 	// Logout forgets the saved sign-in (auth.Source.Logout).
 	Logout func() error
-	Mount  string
-	Log    io.Writer
+	// NeedLogin: signed out — no round runs (auth.Source.NeedLogin; nil: taken as signed in).
+	NeedLogin func() bool
+	Mount     string
+	Log       io.Writer
 	// VersionsDir: where an old version opened is put (a copy, the file itself untouched)
 	VersionsDir string
 	// folder backup (6.159.11.8): the user's home, where its state is kept, this machine's name (a file
@@ -79,7 +82,9 @@ type Daemon struct {
 
 	login       map[string]any // the sign-in in progress: url, code, expiresIn
 	loggingIn   bool
-	loginResult string // the last sign-in: ok / declined / expired / offline / failed
+	loginResult string             // the last sign-in: ok / declined / expired / offline / failed
+	roundCancel context.CancelFunc // ends the round running (sign-out)
+	restart     bool               // another account signed in: Run ends for a fresh start
 }
 
 func (d *Daemon) logf(format string, a ...any) {
@@ -173,6 +178,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 	}
 	for {
 		d.once(ctx)
+		if d.restart {
+			return ErrAccountChanged
+		}
 		select {
 		case <-ctx.Done():
 			return nil
@@ -216,7 +224,32 @@ func (d *Daemon) once(ctx context.Context) {
 		d.setState(StatePaused, "")
 		return
 	}
+	if d.NeedLogin != nil && d.NeedLogin() {
+		d.setState(StateNeedLogin, "")
+		return
+	}
+	// (signing out ends the round: an upload session open needs no token — audit 6.159.10 F-R2-14)
+	outer := ctx
+	ctx, cancel := context.WithCancel(ctx)
+	d.mu.Lock()
+	d.roundCancel = cancel
+	d.mu.Unlock()
+	defer func() {
+		d.mu.Lock()
+		d.roundCancel = nil
+		d.mu.Unlock()
+		cancel()
+	}()
 	d.setState(StateSyncing, "")
+	// another account signed in: nothing of the old one is sent into it (F-R2-04)
+	if changed, err := d.checkAccount(ctx); changed || (err != nil && !graph.IsOffline(err) && !errors.Is(err, auth.ErrNeedLogin)) {
+		if err != nil {
+			d.setState(StateError, err.Error())
+		} else {
+			d.restart = true
+		}
+		return
+	}
 	qs, qerr := d.R.Run(ctx)
 	if qs != (queue.Stats{}) {
 		d.publish("sent", map[string]any{"stats": qs})
@@ -247,7 +280,8 @@ func (d *Daemon) once(ctx context.Context) {
 		err = qerr
 	}
 	switch {
-	case ctx.Err() != nil:
+	case outer.Err() != nil:
+	case ctx.Err() != nil: // signed out meanwhile (its state is set)
 	case errors.Is(err, auth.ErrNeedLogin):
 		d.setState(StateNeedLogin, "")
 	case graph.IsOffline(err):
@@ -282,6 +316,9 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	d.mu.Lock()
 	out := map[string]any{"state": d.state, "error": d.lastErr, "paused": d.paused, "pausedUntil": unixOrZero(d.until), "mount": d.Mount,
 		"owner": d.owner, "quota": map[string]any{"total": d.quota[0], "used": d.quota[1]}}
+	if ac := d.accountChange(); ac != nil {
+		out["accountChange"] = ac // (until seen: accountChangeSeen)
+	}
 	if d.login != nil {
 		out["login"] = d.login
 	}
@@ -437,11 +474,37 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		}
 		d.mu.Lock()
 		d.owner, d.quota, d.loginResult = "", [2]int64{}, ""
+		if d.roundCancel != nil {
+			d.roundCancel()
+		}
 		d.mu.Unlock()
+		// upload sessions open are forgotten: their URLs send with no token (started again once signed in)
+		if err := d.S.Update(ctx, func(tx *store.Tx) error {
+			q, err := tx.Queue()
+			if err != nil {
+				return err
+			}
+			for i := range q {
+				if q[i].UploadURL != "" {
+					q[i].UploadURL, q[i].Offset = "", 0
+					if err := tx.UpdateTransfer(&q[i]); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}); err != nil {
+			return nil, err
+		}
 		d.setState(StateNeedLogin, "")
 		return map[string]any{}, nil
 	case "sync":
 		d.Wake()
+		return map[string]any{}, nil
+	case "accountChangeSeen":
+		if err := os.Remove(filepath.Join(d.StateDir, accountReport)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
 		return map[string]any{}, nil
 	case "retry":
 		n := 0

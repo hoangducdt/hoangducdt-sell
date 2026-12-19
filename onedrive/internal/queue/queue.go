@@ -23,6 +23,7 @@ import (
 	"strings"
 	"time"
 
+	"sell-onedrive/internal/auth"
 	"sell-onedrive/internal/content"
 	"sell-onedrive/internal/delta"
 	"sell-onedrive/internal/graph"
@@ -159,7 +160,8 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 		delete(items, [2]string{tr.DriveID, tr.ItemID})
 		st.add(res.st)
 		switch {
-		case graph.IsOffline(res.err) || graph.IsCanceled(res.err):
+		case graph.IsOffline(res.err) || graph.IsCanceled(res.err) || errors.Is(res.err, auth.ErrNeedLogin):
+			// (signed out: as offline — no failure, no back-off; it goes on once signed in — F-13)
 			if stop == nil {
 				stop = res.err
 			}
