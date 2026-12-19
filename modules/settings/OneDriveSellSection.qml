@@ -157,7 +157,9 @@ ColumnLayout {
     SettingRow {
         visible: OneDriveSell.running && OneDriveSell.model.deletesHeld > 0
         icon: "delete_forever"; title: I18n.tr("Xoá hàng loạt đang chờ xác nhận")
-        description: I18n.tr("%1 mục sẽ bị xoá trên OneDrive, gồm cả nội dung các thư mục. Muốn giữ thì khôi phục chúng rồi bấm Thử lại").arg(OneDriveSell.model.deletesHeld)
+        description: I18n.tr("%1 mục đã xoá trên máy sẽ bị xoá cả trên OneDrive, gồm nội dung các thư mục. Giữ lại thì chúng hiện lại trên máy").arg(OneDriveSell.model.deletesHeld)
+        // (both choices, as the tray and the notice — audit 6.159.10 UX-2: only "delete" was there)
+        Chip { text: I18n.tr("Giữ lại"); icon: "restore"; onClicked: OneDriveSell.keepDeletes() }
         Chip { text: I18n.tr("Xoá trên OneDrive"); icon: "delete"; selected: true; onClicked: OneDriveSell.confirmDeletes(0) }
     }
 

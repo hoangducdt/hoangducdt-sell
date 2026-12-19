@@ -42,3 +42,26 @@ func TestPauseFor(t *testing.T) {
 		t.Fatalf("a plain pause lasts: %+v", s)
 	}
 }
+
+// audit 6.159.10 UX-5: the shell started again while the daemon was paused by the auto-pause did not know
+// the pause was its own: on a free network again it never took up. The daemon says who paused it now.
+func TestPausedByAuto(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	d := &Daemon{S: st, Mount: "/mnt/od", state: StateOK, transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1)}
+	_, _ = d.handle(ctx, ipc.Request{Cmd: "pause", By: "auto"})
+	if s, _ := d.Status(ctx); s["pausedBy"] != "auto" {
+		t.Fatalf("%v", s["pausedBy"])
+	}
+	_, _ = d.handle(ctx, ipc.Request{Cmd: "pause"})
+	if s, _ := d.Status(ctx); s["pausedBy"] != "user" {
+		t.Fatalf("the user's own pause: %v", s["pausedBy"])
+	}
+	_, _ = d.handle(ctx, ipc.Request{Cmd: "resume"})
+	if s, _ := d.Status(ctx); s["pausedBy"] != "" {
+		t.Fatalf("resumed: %v", s["pausedBy"])
+	}
+}

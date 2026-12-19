@@ -27,6 +27,8 @@ type Request struct {
 	Version string `json:"version,omitempty"`
 	// undelete: which item ("drive/id", as deleted lists it)
 	Item string `json:"item,omitempty"`
+	// pause: "auto" — the shell's auto-pause (metered network, battery saver), told back in the status
+	By string `json:"by,omitempty"`
 }
 
 // Response answers a Request.

@@ -72,6 +72,7 @@ type Daemon struct {
 	state     string
 	lastErr   string
 	paused    bool
+	pausedBy  string           // "auto" (the shell's auto-pause) / "user"; "" when not paused
 	recent    []map[string]any // finished lately, oldest first (at most recentMax)
 	until     time.Time        // a pause for a while: when it ends (zero: until resumed)
 	owner     string
@@ -200,7 +201,7 @@ func (d *Daemon) resumeIfDue(now time.Time) bool {
 	d.mu.Lock()
 	due := d.paused && !d.until.IsZero() && !now.Before(d.until)
 	if due {
-		d.paused, d.until = false, time.Time{}
+		d.paused, d.until, d.pausedBy = false, time.Time{}, ""
 	}
 	d.mu.Unlock()
 	return due
@@ -314,7 +315,7 @@ func (d *Daemon) pathOf(it *store.Item) string {
 // Status is what `status` answers.
 func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	d.mu.Lock()
-	out := map[string]any{"state": d.state, "error": d.lastErr, "paused": d.paused, "pausedUntil": unixOrZero(d.until), "mount": d.Mount,
+	out := map[string]any{"state": d.state, "error": d.lastErr, "paused": d.paused, "pausedBy": d.pausedBy, "pausedUntil": unixOrZero(d.until), "mount": d.Mount,
 		"owner": d.owner, "quota": map[string]any{"total": d.quota[0], "used": d.quota[1]}}
 	if ac := d.accountChange(); ac != nil {
 		out["accountChange"] = ac // (until seen: accountChangeSeen)
@@ -451,6 +452,13 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		d.mu.Lock()
 		d.paused = r.Cmd == "pause"
 		d.until = time.Time{}
+		d.pausedBy = ""
+		if d.paused {
+			d.pausedBy = "user"
+			if r.By == "auto" {
+				d.pausedBy = "auto"
+			}
+		}
 		if d.paused && r.For > 0 {
 			d.until = time.Now().Add(time.Duration(r.For) * time.Second)
 			time.AfterFunc(time.Duration(r.For)*time.Second, d.Wake) // (the round then takes it up again)

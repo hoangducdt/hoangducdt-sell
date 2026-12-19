@@ -285,6 +285,38 @@ test("recently deleted (6.159.11.6): the list by name and folder, newest first; 
     assert.equal(S.undeleteProblem("graph: HTTP 409"), "Chưa khôi phục được, thử lại sau");
 });
 
+// audit 6.159.10 UX-4: after "Keep" Settings said "Freed, except files changed here…": the reply's "kept" was
+// read before the command — the message is chosen by the command now
+test("commandMessage: by the command, not by what the reply holds", () => {
+    assert.deepEqual(S.commandMessage("keepDeletes", { kept: 57 }), { text: "Đã giữ lại %1 mục", args: [57] });
+    assert.deepEqual(S.commandMessage("free", { kept: "files changed here" }), { text: "Đã giải phóng, trừ tệp đang sửa chưa tải lên", args: [] });
+    assert.deepEqual(S.commandMessage("free", {}), { text: "", args: [] });
+    assert.deepEqual(S.commandMessage("confirmDeletes", { confirmed: 3 }), { text: "Đã cho phép xoá %1 mục trên mây", args: [3] });
+    assert.deepEqual(S.commandMessage("retry", { retried: 2 }), { text: "Thử lại %1 thao tác", args: [2] });
+    assert.deepEqual(S.commandMessage("pin", {}), { text: "", args: [] });
+});
+
+// audit 6.159.10 UX-19: a held mass deletion was counted as moving ("0 / 120 · 120 operations waiting")
+test("fromStatus: deletions held back are not counted as waiting to move", () => {
+    const m = S.fromStatus({ queue: { delete: 120, upload: 2 }, deletesHeld: 120 });
+    assert.equal(m.queued, 2);
+    assert.equal(S.fromStatus({ queue: { delete: 5 }, deletesHeld: 0 }).queued, 5);
+});
+
+test("auto-pause after a restart (audit 6.159.10 F-07 / UX-5): the shell started again knows its own pause by the daemon's pausedBy; the daemon started again (not paused) is paused again", () => {
+    assert.equal(S.request("pause", "", 1, 0, "", "auto"), '{"cmd":"pause","id":1,"by":"auto"}\n');
+    assert.equal(S.fromStatus({ paused: true, pausedBy: "auto" }).pausedBy, "auto");
+    // UX-5: the shell's state fresh, the daemon paused by the auto-pause — on a free network it takes up
+    let r = S.autoStep(S.AUTO_START, "metered", true, "auto");
+    assert.equal(r.act, "");
+    assert.equal(S.autoStep(r.st, "", true, "auto").act, "resume");
+    // … a pause of the user's own still never undone
+    r = S.autoStep(S.AUTO_START, "metered", true, "user");
+    assert.equal(S.autoStep(r.st, "", true, "user").act, "");
+    // F-07: the daemon started again (paused no more): the state starts afresh on connecting → paused again
+    assert.equal(S.autoStep(S.autoOnConnect(), "metered", false, "").act, "pause");
+});
+
 test("auto-pause (6.159.11.9), as OneDrive's own: on a metered network / in battery saver it pauses, and takes up again when that ends; a user's own pause is never undone; 'sync anyway' holds until the reason changes", () => {
     assert.equal(S.autoReason({ metered: true, saver: true }, { metered: true, saver: true }), "metered");
     assert.equal(S.autoReason({ metered: false, saver: true }, { metered: true, saver: true }), "saver");

@@ -26,11 +26,11 @@ Singleton {
     property int _id: 0
     property var _pending: ({})          // id → command
 
-    function send(cmd: string, path: string, seconds: int, item: string): void {
+    function send(cmd: string, path: string, seconds: int, item: string, by: string): void {
         if (!sock.connected) return;
         const id = ++_id;
         _pending[id] = cmd;
-        sock.write(S.request(cmd, path, id, seconds, item));
+        sock.write(S.request(cmd, path, id, seconds, item, by));
         sock.flush();
     }
     function refresh(): void { send("status", ""); }
@@ -59,13 +59,14 @@ Singleton {
     property string autoPaused: ""       // why it is paused by this ("metered" / "saver"), "" otherwise
     function _autoPause(): void {
         if (!running || model.state === "need-login" || model.state === "") return;
-        const r = S.autoStep(_autoSt, autoReason, !!model.paused);
+        const r = S.autoStep(_autoSt, autoReason, !!model.paused, model.pausedBy);
         _autoSt = r.st;
         autoPaused = r.st.auto ? autoReason : "";
-        if (r.act === "pause") send("pause", "");
+        if (r.act === "pause") send("pause", "", 0, "", "auto");
         else if (r.act === "resume") send("resume", "");
     }
     onAutoReasonChanged: _autoPause()
+    onRunningChanged: _autoSt = S.autoOnConnect()
     function pause(): void { send("pause", ""); }
     // for a while (2 / 8 / 24 hours, as OneDrive's own): it takes up again by itself
     function pauseFor(hours: int): void { send("pause", "", hours * 3600); }
@@ -239,10 +240,8 @@ Singleton {
             return;
         }
         messageOk = !!o.ok;
-        message = o.ok ? (o.result && o.result.kept ? I18n.tr("Đã giải phóng, trừ tệp đang sửa chưa tải lên")
-                          : cmd === "confirmDeletes" ? I18n.tr("Đã cho phép xoá %1 mục trên mây").arg(o.result.confirmed)
-                          : cmd === "keepDeletes" ? I18n.tr("Đã giữ lại %1 mục").arg(o.result.kept)
-                          : cmd === "retry" ? I18n.tr("Thử lại %1 thao tác").arg(o.result.retried) : "")
+        const said = S.commandMessage(cmd, o.result);
+        message = o.ok ? (said.text ? said.args.reduce((t, a) => t.arg(a), I18n.tr(said.text)) : "")
                        : I18n.tr("Chưa làm được, thử lại sau");
         refresh();
     }
