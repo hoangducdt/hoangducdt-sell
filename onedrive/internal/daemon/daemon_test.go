@@ -56,7 +56,10 @@ func TestPathsAndCommands(t *testing.T) {
 	if res, _ := d.handle(ctx, ipc.Request{Cmd: "retry"}); res.(map[string]any)["retried"] != 1 {
 		t.Fatalf("%+v", res)
 	}
-	if res, _ := d.handle(ctx, ipc.Request{Cmd: "confirmDeletes"}); res.(map[string]any)["confirmed"] != 2 { // the folder + its file
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "confirmDeletes"}); err == nil {
+		t.Fatal("confirmDeletes with no deletesUpTo: refused (only what the user was shown goes)")
+	}
+	if res, _ := d.handle(ctx, ipc.Request{Cmd: "confirmDeletes", Item: "999"}); res.(map[string]any)["confirmed"] != 2 { // the folder + its file
 		t.Fatalf("%+v", res)
 	}
 	if _, err := d.handle(ctx, ipc.Request{Cmd: "free", Path: "/mnt/odd/x"}); err == nil {

@@ -144,6 +144,9 @@ test("notices (6.159.11.4): OneDrive's own alerts, once on each change — never
     assert.deepEqual(n.map(x => [x.key, x.arg]), [["deletes", 120]]);
     assert.ok(n[0].title && n[0].body && n[0].urgency === "critical");
     assert.deepEqual(keys(held, held), [], "still held: said once");
+    // audit 6.159.10 F-R2-02: more deleted → told again (the old notice's "Delete" covers only what it told)
+    assert.deepEqual(keys(held, S.fromStatus({ state: "ok", deletesHeld: 130, deletesUpTo: 77, quota: { total: 100, used: 50 } })), ["deletes"]);
+    assert.equal(S.fromStatus({ deletesUpTo: 77 }).deletesUpTo, 77);
     assert.deepEqual(keys(ok, S.fromStatus({ state: "ok", failed: [{}, {}], quota: { total: 100, used: 50 } })), ["failed"]);
     assert.deepEqual(keys(ok, S.fromStatus({ state: "ok", quota: { total: 100, used: 96 } })), ["full"]);
     assert.deepEqual(keys(S.fromStatus({ state: "ok", quota: { total: 100, used: 96 } }), S.fromStatus({ state: "ok", quota: { total: 100, used: 97 } })), []);

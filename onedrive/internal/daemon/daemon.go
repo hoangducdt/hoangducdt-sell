@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -318,6 +319,11 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 		if err != nil {
 			return err
 		}
+		upTo, err := tx.Meta(store.MetaDeletesUpTo)
+		if err != nil {
+			return err
+		}
+		out["deletesUpTo"] = upTo // (what "Delete" lets go: the deletions counted in deletesHeld)
 		ents, err := tx.CacheEntries()
 		if err != nil {
 			return err
@@ -464,7 +470,12 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		d.Wake()
 		return map[string]any{"kept": n}, err
 	case "confirmDeletes":
-		n, err := queue.ConfirmDeletes(ctx, d.S)
+		// only the deletions the user was shown (item: deletesUpTo of the status) — audit 6.159.10 F-R2-02
+		upTo, err := strconv.ParseInt(r.Item, 10, 64)
+		if err != nil || upTo <= 0 {
+			return nil, fmt.Errorf("confirmDeletes: which deletions (item: deletesUpTo)")
+		}
+		n, err := queue.ConfirmDeletesUpTo(ctx, d.S, upTo)
 		d.Wake()
 		return map[string]any{"confirmed": n}, err
 	case "activity":

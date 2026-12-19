@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -53,6 +54,27 @@ type Runner struct {
 	DeleteLimit int
 
 	now func() time.Time
+
+	// deletions sent lately (a deleter going file by file stays under the limit in each round — audit
+	// 6.159.10 F-02): they count toward the limit for deleteWindow; a confirmation clears them
+	recent        []sentDeletes
+	lastConfirmed int64
+}
+
+type sentDeletes struct {
+	at time.Time
+	n  int
+}
+
+const deleteWindow = 10 * time.Minute
+
+// guarded is what a round's guard decided about the queued deletions.
+type guarded struct {
+	held      int            // items held back (0: none)
+	upTo      int64          // deletions queued after this one wait for the next round's guard
+	confirmed int64          // deletions up to this one were confirmed
+	covered   map[int64]bool // inside a folder whose deletion is queued: its DELETE takes them along
+	counts    map[int64]int  // items each deletion removes
 }
 
 // Stats counts what a run did.
@@ -121,10 +143,11 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 	var st Stats
 	skip := map[int64]bool{}
 	waiting := map[int64]bool{} // waited for something: tried again once something else is done
-	held, err := r.guard(ctx)
+	g, err := r.guard(ctx)
 	if err != nil {
 		return st, err
 	}
+	held := g.held
 	st.Held = held
 	inflight := map[int64]bool{}
 	items := map[[2]string]bool{} // (an item never has two operations at once)
@@ -152,6 +175,9 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 			st.Waiting++
 			skip[tr.ID], waiting[tr.ID] = true, true
 		default: // done: what waited (a parent made, a file closed) may go now
+			if tr.Kind == store.KindDelete {
+				r.recent = append(r.recent, sentDeletes{r.clock(), max(g.counts[tr.ID], 1)})
+			}
 			for id := range waiting {
 				delete(skip, id)
 				delete(waiting, id)
@@ -177,8 +203,10 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 			}
 			now := r.clock().UnixNano()
 			ready := func(t *store.Transfer) bool {
-				return !skip[t.ID] && !inflight[t.ID] && !items[[2]string{t.DriveID, t.ItemID}] && t.NextTry <= now &&
-					!(held > 0 && t.Kind == store.KindDelete)
+				if t.Kind == store.KindDelete && (t.ID > g.upTo || g.covered[t.ID] || (held > 0 && t.ID > g.confirmed)) {
+					return false // queued after the guard (next round), taken along by its folder, or held
+				}
+				return !skip[t.ID] && !inflight[t.ID] && !items[[2]string{t.DriveID, t.ItemID}] && t.NextTry <= now
 			}
 			for i := range q { // changes made here go first…
 				if q[i].Kind != store.KindDownload && ready(&q[i]) {
@@ -210,72 +238,122 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 }
 
 // guard counts what the queued deletions would remove in the cloud (folders with all they hold). Over
-// DeleteLimit, deletions not confirmed are held — a sync that went wrong, a mistaken rm -r — and the count
-// is kept for the status (docs/6.159.1-onedrive-design.md, trap 3).
-func (r *Runner) guard(ctx context.Context) (int, error) {
+// DeleteLimit — with the deletions sent in the last minutes — deletions not confirmed are held: a sync
+// that went wrong, a mistaken rm -r (docs/6.159.1-onedrive-design.md, trap 3). The count is read only;
+// the status's numbers are written when they change (audit 6.159.10 P5-2).
+func (r *Runner) guard(ctx context.Context) (guarded, error) {
 	limit := r.DeleteLimit
 	if limit <= 0 {
 		limit = 200
 	}
-	held := 0
-	err := r.S.Update(ctx, func(tx *store.Tx) error {
+	var g guarded
+	var oldHeld, oldUpTo int64
+	err := r.S.View(ctx, func(tx *store.Tx) error {
 		dels, err := tx.Transfers(store.KindDelete)
 		if err != nil {
 			return err
 		}
-		confirmed, err := tx.Meta(store.MetaDeletesConfirmed)
-		if err != nil {
+		if g.confirmed, err = tx.Meta(store.MetaDeletesConfirmed); err != nil {
+			return err
+		}
+		if oldHeld, err = tx.Meta(store.MetaDeletesHeld); err != nil {
+			return err
+		}
+		if oldUpTo, err = tx.Meta(store.MetaDeletesUpTo); err != nil {
 			return err
 		}
 		var open []store.Transfer
 		for _, d := range dels {
-			if d.ID > confirmed {
+			g.upTo = max(g.upTo, d.ID)
+			if d.ID > g.confirmed {
 				open = append(open, d)
 			}
 		}
-		total, err := countDeletes(tx, open)
-		if err != nil {
+		total := 0
+		if g.covered, g.counts, err = countDeletes(tx, dels); err != nil {
 			return err
 		}
-		if total > limit {
-			held = total
+		for _, d := range open {
+			if !g.covered[d.ID] {
+				total += g.counts[d.ID]
+			}
 		}
-		return tx.SetMeta(store.MetaDeletesHeld, int64(held))
+		if g.confirmed > r.lastConfirmed { // confirmed meanwhile: what went before is the user's choice
+			r.recent, r.lastConfirmed = nil, g.confirmed
+		}
+		sent := 0
+		keep := r.recent[:0]
+		for _, x := range r.recent {
+			if r.clock().Sub(x.at) < deleteWindow {
+				keep = append(keep, x)
+				sent += x.n
+			}
+		}
+		r.recent = keep
+		if total > 0 && total+sent > limit {
+			g.held = total
+		}
+		return nil
 	})
-	return held, err
+	if err != nil {
+		return g, err
+	}
+	upTo := int64(0)
+	if g.held > 0 {
+		upTo = g.upTo
+	}
+	if int64(g.held) != oldHeld || upTo != oldUpTo {
+		err = r.S.Update(ctx, func(tx *store.Tx) error {
+			if err := tx.SetMeta(store.MetaDeletesHeld, int64(g.held)); err != nil {
+				return err
+			}
+			return tx.SetMeta(store.MetaDeletesUpTo, upTo)
+		})
+	}
+	return g, err
 }
 
-// countDeletes is how many items the deletions remove, each once: rm -r queues every file, then the
-// folder, whose subtree already holds them (a folder of 210 files was told as 421).
-func countDeletes(tx *store.Tx, dels []store.Transfer) (int, error) {
+// countDeletes: which deletions sit inside a folder whose deletion is queued too (rm -r queues every
+// file, then the folder: its one DELETE takes them along, and its subtree already counts them — a folder
+// of 210 files was told as 421), and how many items each of the others removes.
+func countDeletes(tx *store.Tx, dels []store.Transfer) (map[int64]bool, map[int64]int, error) {
 	queued := make(map[[2]string]bool, len(dels))
 	for _, d := range dels {
 		queued[[2]string{d.DriveID, d.ItemID}] = true
 	}
-	total := 0
+	covered, counts := map[int64]bool{}, make(map[int64]int, len(dels))
 	for _, d := range dels {
-		under := false
 		it, err := tx.Get(d.DriveID, d.ItemID)
-		for i := 0; err == nil && it != nil && it.ParentID != "" && i < 512; i++ {
+		if err != nil {
+			return nil, nil, err
+		}
+		self := it
+		for i := 0; it != nil && it.ParentID != "" && i < 512; i++ {
 			if queued[[2]string{it.ParentDrive, it.ParentID}] {
-				under = true
+				covered[d.ID] = true
 				break
 			}
-			it, err = tx.Get(it.ParentDrive, it.ParentID)
+			if it, err = tx.Get(it.ParentDrive, it.ParentID); err != nil {
+				return nil, nil, err
+			}
 		}
-		if err != nil {
-			return 0, err
-		}
-		if under {
+		if covered[d.ID] {
 			continue
 		}
-		n, err := tx.Subtree(d.DriveID, d.ItemID)
-		if err != nil {
-			return 0, err
+		if self == nil { // gone already (its folder's DELETE took it): nothing more to remove
+			counts[d.ID] = 0
+			continue
 		}
-		total += n
+		counts[d.ID] = 1
+		if self.Dir { // (a file is itself only: no subtree query)
+			n, err := tx.Subtree(d.DriveID, d.ItemID)
+			if err != nil {
+				return nil, nil, err
+			}
+			counts[d.ID] = n
+		}
 	}
-	return total, nil
+	return covered, counts, nil
 }
 
 // KeepDeletes drops the deletions not confirmed yet (a held mass deletion the user keeps, as OneDrive's own
@@ -314,22 +392,51 @@ func KeepDeletes(ctx context.Context, s *store.Store) (int, []delta.Change, erro
 	return len(changes), changes, err
 }
 
-// ConfirmDeletes lets every deletion queued so far go, whatever their number; it returns how many items
-// they remove.
+// ConfirmDeletes lets every deletion queued so far go, whatever their number (the command line); it
+// returns how many items they remove.
 func ConfirmDeletes(ctx context.Context, s *store.Store) (int, error) {
+	return ConfirmDeletesUpTo(ctx, s, math.MaxInt64)
+}
+
+// DeletesShown is the last deletion counted in the held number the status shows (0: none held).
+func DeletesShown(ctx context.Context, s *store.Store) int64 {
+	var n int64
+	_ = s.View(ctx, func(tx *store.Tx) (err error) { n, err = tx.Meta(store.MetaDeletesUpTo); return })
+	return n
+}
+
+// ConfirmDeletesUpTo lets go the deletions queued up to upTo — the ones the user was shown (audit
+// 6.159.10 F-R2-02: a notice of 4 let go the 9 deleted after it); it returns how many items they remove.
+func ConfirmDeletesUpTo(ctx context.Context, s *store.Store, upTo int64) (int, error) {
 	n := 0
 	err := s.Update(ctx, func(tx *store.Tx) error {
-		dels, err := tx.Transfers(store.KindDelete)
-		if err != nil || len(dels) == 0 {
+		all, err := tx.Transfers(store.KindDelete)
+		if err != nil || len(all) == 0 {
 			return err
 		}
-		if n, err = countDeletes(tx, dels); err != nil {
+		covered, counts, err := countDeletes(tx, all)
+		if err != nil {
 			return err
+		}
+		last := int64(0)
+		for _, d := range all {
+			if d.ID <= upTo {
+				last = d.ID
+				if !covered[d.ID] {
+					n += counts[d.ID]
+				}
+			}
+		}
+		if last == 0 {
+			return nil
 		}
 		if err := tx.SetMeta(store.MetaDeletesHeld, 0); err != nil {
 			return err
 		}
-		return tx.SetMeta(store.MetaDeletesConfirmed, dels[len(dels)-1].ID)
+		if err := tx.SetMeta(store.MetaDeletesUpTo, 0); err != nil {
+			return err
+		}
+		return tx.SetMeta(store.MetaDeletesConfirmed, last)
 	})
 	return n, err
 }
@@ -537,37 +644,9 @@ func (r *Runner) move(ctx context.Context, it *store.Item, st *Stats) (outcome, 
 }
 
 func (r *Runner) remove(ctx context.Context, it *store.Item, st *Stats) (outcome, error) {
-	// inside a folder whose deletion is queued too (rm -r queues each file, then the folder): that one
-	// DELETE takes it along — no call of its own (211 calls for a folder of 210 files)
-	covered := false
-	if err := r.S.View(ctx, func(tx *store.Tx) error {
-		dels, err := tx.Transfers(store.KindDelete)
-		if err != nil {
-			return err
-		}
-		queued := make(map[[2]string]bool, len(dels))
-		for _, d := range dels {
-			queued[[2]string{d.DriveID, d.ItemID}] = true
-		}
-		p, err := tx.Get(it.ParentDrive, it.ParentID)
-		for i := 0; err == nil && p != nil && i < 512; i++ {
-			if queued[[2]string{p.DriveID, p.ID}] {
-				covered = true
-				return nil
-			}
-			if p.ParentID == "" {
-				break
-			}
-			p, err = tx.Get(p.ParentDrive, p.ParentID)
-		}
-		return err
-	}); err != nil {
-		return failed, err
-	}
-	if covered {
-		// waits for the folder's DELETE, which drops it with the rest: then it is gone, and dequeued
-		return later, nil
-	}
+	// (one inside a folder whose deletion is queued too is never started: the round's guard leaves it to
+	// that folder's DELETE, which takes it along — no call of its own, and no scan of the queue per item,
+	// quadratic for rm -r of a big folder: audit 6.159.10 F-10)
 	_, err := r.call(ctx, http.MethodDelete, itemURL(it.DriveID, it.ID), nil, nil, false, nil)
 	if err != nil && graph.StatusOf(err) != http.StatusNotFound {
 		return failed, err // 423 locked, 403 read-only…: tried again later

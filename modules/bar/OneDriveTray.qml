@@ -83,7 +83,7 @@ Item {
             if (!a) return;
             switch (a.id) {
             case "login": OneDriveSell.login(); root.openSettings(); break;
-            case "confirmDeletes": OneDriveSell.confirmDeletes(); break;
+            case "confirmDeletes": OneDriveSell.confirmDeletes(0); break;
             case "keepDeletes": OneDriveSell.keepDeletes(); break;
             case "open": OneDriveSell.openMount(); break;
             case "resume": OneDriveSell.resume(); break;

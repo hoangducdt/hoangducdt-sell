@@ -79,7 +79,8 @@ Singleton {
     function resume(): void { send("resume", ""); }
     function retry(): void { send("retry", ""); }
     function syncNow(): void { send("sync", ""); }
-    function confirmDeletes(): void { send("confirmDeletes", ""); }
+    // only the deletions shown (the status's deletesUpTo, or the notice's own) — audit 6.159.10 F-R2-02
+    function confirmDeletes(upTo: var): void { send("confirmDeletes", "", 0, String(upTo || model.deletesUpTo)); }
     function keepDeletes(): void { send("keepDeletes", ""); }
     function pin(path: string): void { send("pin", path); }
     function unpin(path: string): void { send("unpin", path); }
@@ -149,6 +150,7 @@ Singleton {
             if (!n.actions) { Quickshell.execDetached(argv); continue; }
             // (with buttons: notify-send waits and prints the one pressed — answered right there)
             askNotice.running = false;
+            askNotice.upTo = after.deletesUpTo;
             askNotice.command = Proc.run(argv);
             askNotice.running = true;
         }
@@ -255,7 +257,8 @@ Singleton {
     Process { id: svcSet; onExited: svcGet.running = true }
     Process {
         id: askNotice
-        stdout: StdioCollector { onStreamFinished: { const c = S.noticeAction(text); if (c) root.send(c, ""); } }
+        property real upTo: 0 // (the deletions this notice told of)
+        stdout: StdioCollector { onStreamFinished: { const c = S.noticeAction(text); if (c === "confirmDeletes") root.confirmDeletes(askNotice.upTo); else if (c) root.send(c, ""); } }
     }
     Process {
         id: dirCheck
