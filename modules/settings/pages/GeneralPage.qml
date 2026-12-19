@@ -165,7 +165,7 @@ ColumnLayout {
             SettingRow {
                 icon: "replay"; title: I18n.tr("Ghi lại liên tục")
                 description: Recorder.replayAvailable
-                    ? I18n.tr("Giữ vài giây vừa qua của màn hình trong RAM, chỉ ghi ra tệp khi bạn bấm lưu (bar, Bảng hệ thống hoặc qs ipc call record saveReplay). Tự dừng khi khoá màn hoặc chạy pin; chip trên bar luôn hiện khi đang ghi")
+                    ? I18n.tr("Giữ vài giây vừa qua của màn hình trong RAM, chỉ ghi ra tệp khi bạn bấm lưu (bar hoặc Bảng hệ thống). Tự dừng khi khoá màn hoặc chạy pin; chip trên bar luôn hiện khi đang ghi")
                     : I18n.tr("Cần gpu-screen-recorder (nhóm tuỳ chọn record)")
                 StyledSwitch { enabled: Recorder.replayAvailable; checked: Recorder.replayEnabled; onToggled: Config.set("recorder.replay", checked) }
             }
@@ -486,7 +486,7 @@ ColumnLayout {
             SectionTitle { text: "Sao lưu cấu hình" }
             StyledText {
                 Layout.fillWidth: true
-                text: I18n.tr("Bản sao đầy đủ của config.json (gồm cả các mục riêng mà preset bỏ qua) trong ~/.local/state/hoangducdt/config-backups. Khôi phục một bản thì cấu hình hiện tại được sao lưu trước. Lệnh: qs -c hoangducdt ipc call config backup | backups | restore <tên>")
+                text: I18n.tr("Bản sao đầy đủ của cài đặt (gồm cả các mục riêng mà preset bỏ qua). Khôi phục một bản thì cài đặt hiện tại được sao lưu trước")
                 size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
             }
             SettingRow {

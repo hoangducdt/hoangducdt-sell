@@ -295,7 +295,7 @@ ColumnLayout {
             spacing: Theme.spacing.small
         SettingRow {
             icon: "point_scan"; title: I18n.tr("Tâm ngắm phủ màn hình")
-            description: I18n.tr("Vẽ bởi shell giữa màn, trên cả game toàn màn hình, xuyên chuột; không chạm vào game · qs -c hoangducdt ipc call crosshair toggle")
+            description: I18n.tr("Vẽ bởi shell giữa màn, trên cả game toàn màn hình, xuyên chuột; không chạm vào game")
             CfgSwitch { key: "crosshair.enabled"; def: false }
         }
         SettingRow {

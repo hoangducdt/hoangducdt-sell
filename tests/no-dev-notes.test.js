@@ -1,0 +1,24 @@
+// 5.96: interface strings carry no developer notes — the end user needs no command, internal tool or
+// path to use Settings (docs/5.96-settings-no-dev-notes.md). Each part of 5.96 adds what it removed.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const SRC = path.join(__dirname, "..", "lib", "i18n.js");
+
+function keys(src) {
+    const D = {};
+    // (the dictionary's keys: the source strings, as I18n.tr gets them)
+    for (const m of src.matchAll(/^    ("(?:[^"\\]|\\.)*"): \[/gm)) D[JSON.parse(m[1])] = true;
+    return Object.keys(D);
+}
+
+// 5.96.3: no "qs … ipc call …" in a string (the bar's own command modules excepted: the user writes
+// commands there — BarPage builds that line apart)
+test("no IPC command in an interface string", () => {
+    const bad = keys(fs.readFileSync(SRC, "utf8")).filter(k => /\bipc call\b/.test(k));
+    assert.deepEqual(bad, []);
+});
+
+module.exports = { keys };

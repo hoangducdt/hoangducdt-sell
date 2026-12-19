@@ -217,7 +217,7 @@ ColumnLayout {
             SectionTitle { text: "Đoạn văn mẫu" }
             SettingRow {
                 icon: "text_snippet"; title: I18n.tr("Thêm và sửa đoạn mẫu")
-                description: I18n.tr("Gõ & trong launcher, Enter để chép vào clipboard; phím tắt: qs ipc call snippets copy <khoá>. Trong nội dung: {date} {time} {datetime} {date:yyyy-MM-dd} {clipboard}; {{ }} = dấu ngoặc")
+                description: I18n.tr("Gõ & trong launcher, Enter để chép vào clipboard. Trong nội dung: {date} {time} {datetime} {date:yyyy-MM-dd} {clipboard}; {{ }} = dấu ngoặc")
                 Chip {
                     text: I18n.tr("Thêm đoạn"); icon: "add"
                     enabled: Snippets.list.length < Sn.MAX

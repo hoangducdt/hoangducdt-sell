@@ -34,7 +34,7 @@ ColumnLayout {
     // 6.25: drop-down terminal (kitty quick-access-terminal, services/ScratchTerm.qml)
     SettingRow {
         icon: "vertical_align_top"; title: I18n.tr("Terminal thả xuống")
-        description: I18n.tr("kitty 0.42+; bật/tắt: qs -c hoangducdt ipc call scratchterm toggle hoặc góc nóng. Đổi tuỳ chọn: đóng terminal (Ctrl+D) rồi mở lại")
+        description: I18n.tr("Bật/tắt bằng góc nóng. Đổi tuỳ chọn: đóng terminal (Ctrl+D) rồi mở lại")
         Segmented {
             options: [{ value: "top", label: I18n.tr("Trên") }, { value: "bottom", label: I18n.tr("Dưới") }]
             value: Config.get("scratchTerminal.edge", "top")

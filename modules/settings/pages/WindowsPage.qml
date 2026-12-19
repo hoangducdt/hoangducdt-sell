@@ -99,7 +99,7 @@ ColumnLayout {
             SectionTitle { text: "Cửa sổ dính" }
             SettingRow {
                 icon: "keep"; title: I18n.tr("Cửa sổ dính đi theo workspace")
-                description: I18n.tr("Khi đổi workspace trên một màn, cửa sổ dính của màn đó chuyển theo. Bật/tắt cho một cửa sổ: launcher # rồi Ctrl+S, hoặc phím gắn với qs ipc call sticky toggle")
+                description: I18n.tr("Khi đổi workspace trên một màn, cửa sổ dính của màn đó chuyển theo. Bật/tắt cho một cửa sổ: launcher # rồi Ctrl+S")
                 CfgSwitch { key: "sticky.enabled"; def: true }
             }
             SettingRow {
