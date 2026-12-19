@@ -10,8 +10,10 @@ import "../../lib/onedrivesell.js" as S
 Item {
     id: root
     required property real size
-    readonly property bool shown: OneDriveSell.running
-    readonly property var c: S.tray(Object.assign({}, OneDriveSell.model, { autoPaused: OneDriveSell.autoPaused }))
+    // (also turned on but not starting: red, Settings says why — audit 6.159.10 UX-3)
+    readonly property bool shown: OneDriveSell.running || (OneDriveSell.notRunning !== null && OneDriveSell.startError !== null)
+    readonly property var c: S.tray(Object.assign({}, OneDriveSell.model, { autoPaused: OneDriveSell.autoPaused,
+                                                                          startError: OneDriveSell.running ? null : OneDriveSell.startError }))
     readonly property string icon: c.icon
     visible: shown
     implicitWidth: size

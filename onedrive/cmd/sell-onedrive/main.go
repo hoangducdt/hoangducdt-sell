@@ -387,6 +387,21 @@ func runSync(ctx context.Context, c *graph.Client, paths config.Paths, e env) in
 	return 0
 }
 
+// exitPermanent: a cause a restart does not fix (the folder holds files, cannot be made or mounted): the
+// unit does not start it again (RestartPreventExitStatus) — the cause is kept for Settings (audit 6.159.10
+// R3-2 / F-21 / UX-3: it ended with 1 every 10 s, Settings said only "not running").
+const exitPermanent = 2
+
+const startErrorFile = "start-error.json"
+
+func startError(paths config.Paths, reason, dir, detail string) int {
+	b, _ := json.Marshal(map[string]string{"reason": reason, "dir": dir, "detail": detail, "at": time.Now().UTC().Format(time.RFC3339)})
+	if err := os.MkdirAll(paths.StateDir, 0o700); err == nil {
+		_ = os.WriteFile(filepath.Join(paths.StateDir, startErrorFile), b, 0o600)
+	}
+	return exitPermanent
+}
+
 // runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
 func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *config.Config, dir string, e env, src *auth.Source) int {
 	if p := e.getenv("SELL_ONEDRIVE_CPUPROFILE"); p != "" { // (measuring: go tool pprof <binary> <file>)
@@ -402,12 +417,12 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		fmt.Fprintln(e.stderr, err)
-		return 1
+		return startError(paths, "folder", dir, err.Error())
 	}
 	// never over a folder holding files (another client's, the user's own): hidden while mounted
 	if ents, err := os.ReadDir(dir); err == nil && len(ents) > 0 {
 		fmt.Fprintf(e.stderr, "%s is not empty: move its files elsewhere first\n", dir)
-		return 1
+		return startError(paths, "not-empty", dir, "")
 	}
 	lk, err := lock(paths)
 	if err != nil {
@@ -456,13 +471,34 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	server, err := fs.Mount(dir, fsys.Root(), fusefs.Options())
 	if err != nil {
 		fmt.Fprintln(e.stderr, "mount:", err)
-		return 1
+		return startError(paths, "mount", dir, err.Error())
 	}
+	_ = os.Remove(filepath.Join(paths.StateDir, startErrorFile)) // (started: the last cause is past)
 	defer server.Unmount()
 	fmt.Fprintln(e.stderr, "mounted at", dir)
+	// the drive taken off under it (fusermount3 -u, a file manager's eject): it ends, not with 0 — the
+	// service mounts it again (audit 6.159.10 R3-1); before, it went on saying synced, files went to disk
+	parent := ctx
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	gone := make(chan struct{})
+	go func() {
+		server.Wait()
+		close(gone)
+		stop()
+	}()
 	d.BackupReconcile()               // (folders backed up, pointed back at $HOME at login while unmounted)
 	_ = sdNotify(e.getenv, "READY=1") // (the user service: started only now — see notify.go)
-	if err := d.Run(ctx); err != nil {
+	err = d.Run(ctx)
+	select {
+	case <-gone:
+		if parent.Err() == nil {
+			fmt.Fprintln(e.stderr, "the drive was taken off: ending (the service mounts it again)")
+			return 1
+		}
+	default:
+	}
+	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		if errors.Is(err, daemon.ErrAccountChanged) {
 			return 3 // (the service starts it again: fresh)

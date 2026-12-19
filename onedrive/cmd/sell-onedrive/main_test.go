@@ -333,11 +333,17 @@ func TestMountRefusesFolderWithFiles(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(mnt, "mine.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if code := h.run("mount", mnt); code != 1 || !strings.Contains(h.stderr.String(), "not empty") {
+	// audit 6.159.10 R3-2 / F-21 / UX-3: a cause that a restart does not fix ends with 2 (the service does
+	// not start it again every 10 s) and is kept for Settings, said in words there
+	if code := h.run("mount", mnt); code != 2 || !strings.Contains(h.stderr.String(), "not empty") {
 		t.Fatalf("%d %s", code, h.stderr.String())
 	}
 	if b, err := os.ReadFile(filepath.Join(mnt, "mine.txt")); err != nil || string(b) != "x" {
 		t.Fatal("the user's file")
+	}
+	b, err := os.ReadFile(filepath.Join(h.home, ".local/state/hoangducdt/onedrive", "start-error.json"))
+	if err != nil || !strings.Contains(string(b), `"reason":"not-empty"`) || !strings.Contains(string(b), mnt) {
+		t.Fatalf("%s %v", b, err)
 	}
 }
 
@@ -352,7 +358,7 @@ func TestMountUsesChosenFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`","mountDir":"`+dir+`"}`)
-	if code := h.run("mount"); code != 1 || !strings.Contains(h.stderr.String(), dir+" is not empty") {
+	if code := h.run("mount"); code != 2 || !strings.Contains(h.stderr.String(), dir+" is not empty") {
 		t.Fatalf("%d %s", code, h.stderr.String())
 	}
 }

@@ -241,9 +241,14 @@ if [ "$OD_DO" = 1 ]; then
     progress "$(t "OneDrive: build và cài")"
     if out="$(run bash "$odbuild")"; then
         if [ "$OD_ON" = 1 ]; then
-            run systemctl --user enable --now sell-onedrive.service >/dev/null 2>&1 \
-                || run systemctl --user enable sell-onedrive.service >/dev/null 2>&1 \
-                || OD_WARN="$(t "chưa bật được dịch vụ — bật OneDrive trong Cài đặt")"
+            # (turned on but not starting — a folder holding files…: said, Settings tells why — R3-2)
+            if ! run systemctl --user enable --now sell-onedrive.service >/dev/null 2>&1; then
+                if run systemctl --user enable sell-onedrive.service >/dev/null 2>&1; then
+                    OD_WARN="$(t "đã bật nhưng chưa chạy được — Cài đặt › OneDrive cho biết lý do")"
+                else
+                    OD_WARN="$(t "chưa bật được dịch vụ — bật OneDrive trong Cài đặt")"
+                fi
+            fi
         fi
     else
         OD_WARN="$out"

@@ -119,7 +119,28 @@ Singleton {
         o[key] = value;
         cfgFile.setText(JSON.stringify(o, null, 2) + "\n");
         _readCfg(o);
-        if (enabled || running) { svcSet.command = ["systemctl", "--user", "try-restart", "sell-onedrive.service"]; svcSet.running = true; }
+        // (on but stopped on a cause a restart does not fix — a folder holding files: started again, R3-2)
+        if (enabled) restart();
+        else if (running) { svcSet.command = ["systemctl", "--user", "try-restart", "sell-onedrive.service"]; svcSet.running = true; }
+    }
+    // started again (Retry): the cause fixed — files moved away, fuse3 installed
+    function restart(): void {
+        svcSet.command = ["sh", "-c", "systemctl --user reset-failed sell-onedrive.service 2>/dev/null; systemctl --user restart sell-onedrive.service"];
+        svcSet.running = true;
+    }
+    // why it does not run (the daemon's start-error.json; removed once it mounts) — audit 6.159.10 UX-3
+    property var startError: null
+    // (turned on, never started, no cause kept: offered to start — UX-7; not in the tray: the shell starts
+    // before the daemon at each login)
+    readonly property var notRunning: installed && !running && service !== "disabled"
+        ? S.notRunningReason(startError || (enabled ? { reason: "stopped" } : null)) : null
+    FileView {
+        path: Paths.stateDir + "/onedrive/start-error.json"
+        watchChanges: true
+        printErrors: false
+        onLoaded: { let o = null; try { o = JSON.parse(text() || "null"); } catch (e) { o = null; } root.startError = o; }
+        onLoadFailed: root.startError = null
+        onFileChanged: reload()
     }
     function _readCfg(o: var): void {
         mountDir = o.mountDir || "";
@@ -134,7 +155,7 @@ Singleton {
         service = on ? "enabled" : "disabled";
         // turned off: folders backed up into OneDrive point back at their old ones first (else they point
         // into a folder that is no longer the drive — audit 6.159.10 R3-3); the files stay in OneDrive
-        svcSet.command = on ? ["systemctl", "--user", "enable", "--now", "sell-onedrive.service"]
+        svcSet.command = on ? ["sh", "-c", "systemctl --user reset-failed sell-onedrive.service 2>/dev/null; systemctl --user enable --now sell-onedrive.service"]
             : ["sh", "-c", 'b=$(command -v sell-onedrive || echo "$HOME/.local/bin/sell-onedrive"); [ -x "$b" ] && "$b" unbackup; systemctl --user disable --now sell-onedrive.service'];
         svcSet.running = true;
     }
@@ -278,7 +299,7 @@ Singleton {
     Process {
         id: which
         running: true
-        command: ["sh", "-c", "command -v sell-onedrive >/dev/null"]
+        command: ["sh", "-c", S.INSTALLED]
         onExited: code => { root.installed = code === 0; if (root.installed) svcGet.running = true; }
     }
     Connections {

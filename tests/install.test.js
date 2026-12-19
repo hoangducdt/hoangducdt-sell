@@ -318,6 +318,18 @@ test("install.sh --groups onedrive: go / fuse3 / nautilus-python / xdg-user-dirs
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
+// audit 6.159.10 R3-2: the service turned on but failing to start (a folder holding files…) was told as
+// done — it fell back to "enable" with no word. Now the installer says it does not run, and where to look.
+test("install.sh --groups onedrive: a service that does not start is told", () => {
+    const s = odSandbox("missing");
+    try {
+        fs.writeFileSync(path.join(s.d, "bin", "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${s.log}"\n[ "$2 $3" = "enable --now" ] && exit 1\n[ "$2" = is-active ] && exit 3\nexit 0\n`, { mode: 0o755 });
+        const r = s.run("--yes", "--groups", "onedrive");
+        assert.match(s.calls(), /systemctl --user enable sell-onedrive\.service/, "turned on for the next login all the same");
+        assert.match(r.stderr, /OneDrive: .*(chưa chạy|not running)/i, r.stderr);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
 test("install.sh update (--groups none): OneDrive built again only when installed and stale; never turned on there", () => {
     for (const [state, built] of [["stale", true], ["ok", false], ["missing", false]]) {
         const s = odSandbox(state);

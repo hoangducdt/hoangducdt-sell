@@ -20,9 +20,11 @@ ColumnLayout {
     SettingRow {
         icon: OneDriveSell.info.icon
         title: OneDriveSell.running && OneDriveSell.model.owner ? OneDriveSell.model.owner : "OneDrive"
-        description: (OneDriveSell.service === "disabled" && !OneDriveSell.running ? I18n.tr("Đã tắt") : I18n.tr(OneDriveSell.info.label))
+        description: OneDriveSell.notRunning ? OneDriveSell.notRunning.args.reduce((t, a) => t.arg(a), I18n.tr(OneDriveSell.notRunning.label))
+            : (OneDriveSell.service === "disabled" && !OneDriveSell.running ? I18n.tr("Đã tắt") : I18n.tr(OneDriveSell.info.label))
             + (OneDriveSell.running && OneDriveSell.model.mount ? " · " + OneDriveSell.model.mount : "")
         Chip { visible: OneDriveSell.running; text: I18n.tr("Mở"); icon: "folder_open"; onClicked: OneDriveSell.openMount() }
+        Chip { visible: OneDriveSell.notRunning !== null; text: I18n.tr("Thử lại"); icon: "refresh"; onClicked: OneDriveSell.restart() }
         StyledSwitch { // on / off for good (the user service); without one (run by hand) not shown
             visible: OneDriveSell.service !== ""
             checked: OneDriveSell.enabled

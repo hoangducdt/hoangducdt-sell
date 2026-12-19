@@ -121,6 +121,40 @@ test("speed limits (6.159.11.3): none, then 1 / 5 / 10 / 50 MB/s", () => {
     assert.deepEqual(S.SPEED_MB, [0, 1, 5, 10, 50]);
 });
 
+// audit 6.159.10 R3-4: "installed" was "sell-onedrive is in the shell's PATH": a session started by bash /
+// zsh without ~/.local/bin in it hid OneDrive from Settings and the tray
+test("INSTALLED: the binary or the service found without PATH", () => {
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "od-inst-"));
+    const check = () => spawnSync("/bin/sh", ["-c", S.INSTALLED], { env: { HOME: home, PATH: "/usr/bin:/bin" } }).status;
+    try {
+        assert.notEqual(check(), 0, "nothing there");
+        fs.mkdirSync(path.join(home, ".config/systemd/user"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".config/systemd/user/sell-onedrive.service"), "");
+        assert.equal(check(), 0, "the service");
+        fs.rmSync(path.join(home, ".config"), { recursive: true });
+        fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".local/bin/sell-onedrive"), "", { mode: 0o755 });
+        assert.equal(check(), 0, "the binary");
+    } finally { fs.rmSync(home, { recursive: true }); }
+});
+
+test("notRunningReason (audit 6.159.10 UX-3 / R3-2): why a daemon turned on does not run, in plain words; the tray shows it", () => {
+    assert.equal(S.notRunningReason(null), null);
+    assert.equal(S.notRunningReason({}), null);
+    const r = S.notRunningReason({ reason: "not-empty", dir: "/h/OneDrive" });
+    assert.equal(r.label, S.NOT_RUNNING["not-empty"]);
+    assert.deepEqual(r.args, ["/h/OneDrive"]);
+    assert.equal(S.notRunningReason({ reason: "mount", dir: "/h/OneDrive" }).label, S.NOT_RUNNING.mount);
+    assert.equal(S.notRunningReason({ reason: "something new" }).label, S.NOT_RUNNING.other);
+    // (UX-7: turned on, never started — the service enabled without --now: Settings offers to start it)
+    assert.deepEqual(S.notRunningReason({ reason: "stopped" }), { label: S.NOT_RUNNING.stopped, args: [] });
+    const c = S.tray(Object.assign(S.fromStatus({}), { startError: { reason: "not-empty", dir: "/h/OneDrive" } }));
+    assert.equal(c.error, true);
+    assert.equal(c.label, "OneDrive chưa chạy được");
+});
+
 test("tray: failed transfers listed by file with what went wrong in plain words (the card only said 'failed')", () => {
     const m = S.fromStatus({ state: "ok", quota: { total: 100, used: 10 },
         failed: [{ kind: "upload", path: "/m/OneDrive/a/up.bin", error: "graph: HTTP 400 invalidRequest" },

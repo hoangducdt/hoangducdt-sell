@@ -79,6 +79,8 @@ cat > "$tmp/unit" <<EOF
 # Hoàng Đức Sell — OneDrive (scripts/onedrive-build.sh)
 [Unit]
 Description=OneDrive (Hoàng Đức Sell)
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
 Type=notify
@@ -86,6 +88,8 @@ TimeoutStartSec=60
 ExecStart=$bin mount
 Restart=on-failure
 RestartSec=10
+# exit 2: the folder holds files / cannot be mounted — a restart does not fix it (Settings says why)
+RestartPreventExitStatus=2
 
 [Install]
 WantedBy=default.target
