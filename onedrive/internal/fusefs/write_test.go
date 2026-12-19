@@ -293,3 +293,20 @@ func TestReaddirHidesLocalDeletes(t *testing.T) {
 		}
 	}
 }
+
+// audit 6.159.10 F-25: truncate -s 0 with no file open downloaded the whole file first — offline, EIO.
+// Cut to nothing, nothing of it is needed.
+func TestTruncateZeroOffline(t *testing.T) {
+	e := setup(t)
+	p := filepath.Join(e.mnt, "big.bin")
+	e.srv.Close() // the network is gone; big.bin was never read here
+	if err := os.Truncate(p, 0); err != nil {
+		t.Fatalf("truncate to 0 offline: %v", err)
+	}
+	if fi, err := os.Stat(p); err != nil || fi.Size() != 0 {
+		t.Fatalf("%v %v", fi, err)
+	}
+	if q := e.queued(t, e.byPath(t, p)); len(q) != 1 || q[0] != store.KindUpload {
+		t.Fatalf("queued %v", q)
+	}
+}

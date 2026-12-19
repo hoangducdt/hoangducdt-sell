@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -255,5 +257,45 @@ func TestReadCacheSmall(t *testing.T) {
 	}
 	if kb < -4000 {
 		t.Fatalf("cache_size %d (KiB, negative)", kb)
+	}
+}
+
+// audit 6.159.10 F-29: "status" opened the database as the daemon does — migrating it under the daemon of
+// the version before, still running after an upgrade. OpenRead reads only, and never migrates.
+func TestOpenReadNeverMigrates(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "db")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range migrations[:schemaVersion-1] {
+		if _, err := db.Exec(m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, _ = db.Exec(fmt.Sprintf("PRAGMA user_version = %d", schemaVersion-1))
+	db.Close()
+	if _, err := OpenRead(path); err == nil {
+		t.Fatal("an older database read as this version's")
+	}
+	db, _ = sql.Open("sqlite", path)
+	defer db.Close()
+	var v int
+	_ = db.QueryRow("PRAGMA user_version").Scan(&v)
+	if v != schemaVersion-1 {
+		t.Fatalf("migrated to %d", v)
+	}
+	s, err := Open(path) // (the daemon's own: migrates)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	r, err := OpenRead(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	if err := r.Update(context.Background(), func(*Tx) error { return nil }); err == nil {
+		t.Fatal("writable")
 	}
 }

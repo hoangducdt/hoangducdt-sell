@@ -232,7 +232,7 @@ func run(ctx context.Context, args []string, e env) int {
 	out := map[string]any{"state": "ok", "driveType": d.DriveType, "owner": d.Owner.User.DisplayName,
 		"quota": map[string]any{"total": d.Quota.Total, "used": d.Quota.Used, "remaining": d.Quota.Remaining, "state": d.Quota.State}}
 	if db := filepath.Join(paths.StateDir, "onedrive.db"); fileExists(db) {
-		if st, err := store.Open(db); err == nil {
+		if st, err := store.OpenRead(db); err == nil { // (never migrated under a running daemon — F-29)
 			_ = st.View(ctx, func(tx *store.Tx) error {
 				q, err := tx.Queue()
 				if err != nil {

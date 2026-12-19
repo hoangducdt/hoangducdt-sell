@@ -85,7 +85,7 @@ func (d *Daemon) startFresh(ctx context.Context) error {
 	}
 	if len(back) > 0 {
 		rep["backups"] = back
-		if err := d.saveBackupOld(map[string]string{}); err != nil {
+		if err := d.changeBackupOld(func(old map[string]string) { clear(old) }); err != nil {
 			return err
 		}
 	}

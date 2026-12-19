@@ -87,8 +87,9 @@ type Transfer struct {
 // Store is the database: one connection for writes (they queue in Go, not in SQLite's busy loop) and a
 // pool of read-only ones (WAL: readers never wait for the writer nor for each other).
 type Store struct {
-	db, ro *sql.DB
-	writes atomic.Int64 // committed writes (Writes)
+	db, ro   *sql.DB
+	writes   atomic.Int64 // committed writes (Writes)
+	readOnly bool         // OpenRead: Update refused
 }
 
 // migrations[i] takes the database from version i to i+1; schemaVersion = len(migrations).
@@ -164,6 +165,30 @@ func Open(path string) (*Store, error) {
 	return s, nil
 }
 
+// OpenRead opens the database for reading only, as it is: never made, never migrated — the commands that
+// only look (status) must not change it under a running daemon, maybe of the version before (audit
+// 6.159.10 F-29). A database of another version is refused.
+func OpenRead(path string) (*Store, error) {
+	if _, err := os.Stat(path); err != nil {
+		return nil, err
+	}
+	ro, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(10000)&_pragma=query_only(1)&_pragma=cache_size(-4000)")
+	if err != nil {
+		return nil, err
+	}
+	var v int
+	if err := ro.QueryRow("PRAGMA user_version").Scan(&v); err != nil {
+		ro.Close()
+		return nil, err
+	}
+	if v != schemaVersion {
+		ro.Close()
+		return nil, fmt.Errorf("store: database version %d, this program reads %d", v, schemaVersion)
+	}
+	ro.SetMaxOpenConns(2)
+	return &Store{db: ro, readOnly: true}, nil
+}
+
 // Close closes the database.
 func (s *Store) Close() error {
 	if s.ro != nil {
@@ -202,6 +227,9 @@ type Tx struct {
 
 // Update runs fn in a write transaction (BEGIN IMMEDIATE), committed only if fn returns nil.
 func (s *Store) Update(ctx context.Context, fn func(*Tx) error) error {
+	if s.readOnly {
+		return errors.New("store: opened for reading only")
+	}
 	t, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -223,7 +251,11 @@ func (s *Store) Writes() int64 { return s.writes.Load() }
 
 // View runs fn in a read-only transaction (a consistent snapshot; writing in it fails).
 func (s *Store) View(ctx context.Context, fn func(*Tx) error) error {
-	t, err := s.ro.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	ro := s.ro
+	if ro == nil { // (OpenRead: the one connection pool reads)
+		ro = s.db
+	}
+	t, err := ro.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return err
 	}

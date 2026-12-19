@@ -40,6 +40,17 @@ test("build: go runs with the user's go env off and its code-running / checksum 
     fs.rmSync(d, { recursive: true });
 });
 
+// audit 6.159.10 F-24: a folder systemd would read differently was refused only after the binary was put there
+test("build: an unsupported folder refused before anything is installed", () => {
+    const d = scratch();
+    const bindir = path.join(d, "my bin");
+    const r = run(d, [], { SELL_ONEDRIVE_BINDIR: bindir });
+    assert.equal(r.status, 65, r.stdout + r.stderr);
+    assert.ok(!fs.existsSync(path.join(bindir, "sell-onedrive")), "the binary installed all the same");
+    assert.doesNotMatch(calls(d), /^go /m);
+    fs.rmSync(d, { recursive: true });
+});
+
 test("build: binary, Nautilus extension, emblems, the user service mounting the chosen folder; --check missing → ok → stale", () => {
     const d = scratch();
     assert.equal(run(d, ["--check"]).stdout.trim(), "missing");

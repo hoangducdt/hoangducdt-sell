@@ -111,6 +111,7 @@ Singleton {
     // a new folder: checked (empty or new), written, the service restarted there; "" or why not
     function setMountDir(dir: string): void {
         const d = String(dir).replace(/^~(?=\/|$)/, Paths.home).replace(/\/+$/, "");
+        if (dirCheck.running) { dirCheck.next = d; return; } // (after the one running — F-20)
         dirCheck.dir = d;
         dirCheck.command = ["sh", "-c", 'if [ -d "$1" ]; then find "$1" -mindepth 1 -maxdepth 1 | head -n 1 | wc -l; else echo -1; fi', "sh", d];
         dirCheck.running = true;
@@ -134,12 +135,11 @@ Singleton {
         _readCfg(o);
         // (on but stopped on a cause a restart does not fix — a folder holding files: started again, R3-2)
         if (enabled) restart();
-        else if (running) { svcSet.command = ["systemctl", "--user", "try-restart", "sell-onedrive.service"]; svcSet.running = true; }
+        else if (running) svc(["systemctl", "--user", "try-restart", "sell-onedrive.service"]);
     }
     // started again (Retry): the cause fixed — files moved away, fuse3 installed
     function restart(): void {
-        svcSet.command = ["sh", "-c", "systemctl --user reset-failed sell-onedrive.service 2>/dev/null; systemctl --user restart sell-onedrive.service"];
-        svcSet.running = true;
+        svc(["sh", "-c", "systemctl --user reset-failed sell-onedrive.service 2>/dev/null; systemctl --user restart sell-onedrive.service"]);
     }
     // why it does not run (the daemon's start-error.json; removed once it mounts) — audit 6.159.10 UX-3
     property var startError: null
@@ -168,9 +168,8 @@ Singleton {
         service = on ? "enabled" : "disabled";
         // turned off: folders backed up into OneDrive point back at their old ones first (else they point
         // into a folder that is no longer the drive — audit 6.159.10 R3-3); the files stay in OneDrive
-        svcSet.command = on ? ["sh", "-c", "systemctl --user reset-failed sell-onedrive.service 2>/dev/null; systemctl --user enable --now sell-onedrive.service"]
-            : ["sh", "-c", 'b=$(command -v sell-onedrive || echo "$HOME/.local/bin/sell-onedrive"); [ -x "$b" ] && "$b" unbackup; systemctl --user disable --now sell-onedrive.service'];
-        svcSet.running = true;
+        svc(on ? ["sh", "-c", "systemctl --user reset-failed sell-onedrive.service 2>/dev/null; systemctl --user enable --now sell-onedrive.service"]
+            : ["sh", "-c", 'b=$(command -v sell-onedrive || echo "$HOME/.local/bin/sell-onedrive"); [ -x "$b" ] && "$b" unbackup; systemctl --user disable --now sell-onedrive.service']);
     }
     function openLoginPage(): void { if (model.login && model.login.url) Qt.openUrlExternally(model.login.url); }
     function copyLoginCode(): void { if (model.login) Clipboard.copyText(model.login.code); }
@@ -287,7 +286,24 @@ Singleton {
         command: Proc.run(["systemctl", "--user", "is-enabled", "sell-onedrive.service"])
         stdout: StdioCollector { onStreamFinished: { const v = text.trim(); root.service = v === "enabled" || v === "disabled" ? v : ""; } }
     }
-    Process { id: svcSet; onExited: svcGet.running = true }
+    // the service's commands, one at a time: one given while another runs waits for it (a Process already
+    // running ignores running = true — audit 6.159.10 F-20); one that fails is said
+    property var _svcSt: S.PROC_IDLE
+    function svc(cmd: var): void {
+        const r = S.procStart(_svcSt, cmd);
+        _svcSt = r.st;
+        if (r.run) { svcSet.command = r.run; svcSet.running = true; }
+    }
+    Process {
+        id: svcSet
+        onExited: code => {
+            if (code !== 0) { root.messageOk = false; root.message = I18n.tr("Chưa làm được, thử lại sau"); }
+            const r = S.procDone(root._svcSt);
+            root._svcSt = r.st;
+            if (r.run) { svcSet.command = r.run; svcSet.running = true; }
+            else svcGet.running = true;
+        }
+    }
     Process {
         id: askNotice
         property real upTo: 0 // (the deletions this notice told of)
@@ -296,7 +312,16 @@ Singleton {
     Process {
         id: dirCheck
         property string dir: ""
-        stdout: StdioCollector { onStreamFinished: root._setMountDir(dirCheck.dir, parseInt(text.trim(), 10) || 0) }
+        property string next: "" // (picked while this one ran)
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // (no answer — the check failed — is not "empty": it was written as if fine — F-20)
+                const n = parseInt(text.trim(), 10);
+                if (isNaN(n)) root.dirProblem = S.DIR_UNCHECKED;
+                else root._setMountDir(dirCheck.dir, n);
+                if (dirCheck.next) { const d = dirCheck.next; dirCheck.next = ""; Qt.callLater(() => root.setMountDir(d)); }
+            }
+        }
     }
     FileView {
         id: cfgFile

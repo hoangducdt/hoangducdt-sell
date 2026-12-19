@@ -29,6 +29,16 @@ func (d *Daemon) backupOld() map[string]string {
 	return old
 }
 
+// changeBackupOld reads, changes and writes backup.json as one (two folders done at once lost one —
+// audit 6.159.10 F-22)
+func (d *Daemon) changeBackupOld(fn func(old map[string]string)) error {
+	d.backupFileMu.Lock()
+	defer d.backupFileMu.Unlock()
+	old := d.backupOld()
+	fn(old)
+	return d.saveBackupOld(old)
+}
+
 func (d *Daemon) saveBackupOld(old map[string]string) error {
 	b, _ := json.Marshal(old)
 	tmp := d.backupFile() + ".tmp"
@@ -194,9 +204,7 @@ func (d *Daemon) backupMove(key, src, target string) (int, error) {
 			}
 		}
 	}
-	old := d.backupOld()
-	old[key] = src
-	if err := d.saveBackupOld(old); err != nil {
+	if err := d.changeBackupOld(func(old map[string]string) { old[key] = src }); err != nil {
 		return 0, err
 	}
 	return len(res.Left), d.SetUserDir(key, target)
@@ -209,8 +217,15 @@ func (d *Daemon) backupStop(key string) (map[string]any, error) {
 	if name == "" {
 		return nil, fmt.Errorf("%q is not a folder backed up", key)
 	}
-	old := d.backupOld()
-	back := old[key]
+	// (its files still moving: stopped now, the move would point it into OneDrive again when it ends, with
+	// nothing left to point it back — audit 6.159.10 F-23)
+	d.backupMu.Lock()
+	r := d.backupRun[key]
+	d.backupMu.Unlock()
+	if r != nil && r["error"] == nil {
+		return nil, fmt.Errorf("%s: its files are being moved; stop it when that ends", key)
+	}
+	back := d.backupOld()[key]
 	if back == "" {
 		back = filepath.Join(d.Home, name)
 	}
@@ -220,8 +235,7 @@ func (d *Daemon) backupStop(key string) (map[string]any, error) {
 	if err := d.SetUserDir(key, back); err != nil {
 		return nil, err
 	}
-	delete(old, key)
-	return map[string]any{"local": back}, d.saveBackupOld(old)
+	return map[string]any{"local": back}, d.changeBackupOld(func(old map[string]string) { delete(old, key) })
 }
 
 // UnbackupAll stops every folder backup (uninstall, OneDrive turned off): each XDG folder points back at

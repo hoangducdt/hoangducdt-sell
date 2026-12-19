@@ -287,6 +287,35 @@ test("recently deleted (6.159.11.6): the list by name and folder, newest first; 
 
 // audit 6.159.10 UX-4: after "Keep" Settings said "Freed, except files changed here…": the reply's "kept" was
 // read before the command — the message is chosen by the command now
+// audit 6.159.10 F-28: names from someone else's shared folder were shown as they are — a right-to-left
+// override made "gpj.exe" read as "exe.jpg", control characters broke the line
+// audit 6.159.10 F-20: a command for the service given while one ran was dropped (a Process already
+// running ignores running = true): a second setting changed during a restart never took
+test("procStart / procDone: a command given while one runs runs after it — the last one given", () => {
+    let r = S.procStart(S.PROC_IDLE, ["a"]);
+    assert.deepEqual(r.run, ["a"]);
+    r = S.procStart(r.st, ["b"]);
+    assert.equal(r.run, null);
+    r = S.procStart(r.st, ["c"]);
+    assert.equal(r.run, null);
+    r = S.procDone(r.st);
+    assert.deepEqual(r.run, ["c"]);
+    r = S.procDone(r.st);
+    assert.equal(r.run, null);
+    assert.deepEqual(r.st, S.PROC_IDLE);
+});
+
+test("shown names: no control or direction characters, in transfers, failures, activity and deleted items", () => {
+    const evil = "photo\u202Egpj.exe\u0007\u200F\u2066x";
+    assert.equal(S.shownName(evil), "photogpj.exex");
+    const m = S.fromStatus({ transfers: [{ path: "/m/" + evil, kind: "download", done: 0, total: 1 }], failed: [{ path: "/m/" + evil, kind: "upload" }] });
+    assert.equal(S.transferList(m)[0].name, "photogpj.exex");
+    assert.equal(S.tray(m).rows.find(r => r.failed).label, "photogpj.exex");
+    assert.equal(S.fromActivity({ pending: [{ path: "a/" + evil, kind: "upload" }] }).pending[0].name, "photogpj.exex");
+    assert.equal(S.fromDeleted({ items: [{ path: "/m/d\u202E/" + evil }] }, "/m")[0].name, "photogpj.exex");
+    assert.equal(S.fromDeleted({ items: [{ path: "/m/d\u202E/" + evil }] }, "/m")[0].folder, "d");
+});
+
 test("commandMessage: by the command, not by what the reply holds", () => {
     assert.deepEqual(S.commandMessage("keepDeletes", { kept: 57 }), { text: "Đã giữ lại %1 mục", args: [57] });
     assert.deepEqual(S.commandMessage("free", { kept: "files changed here" }), { text: "Đã giải phóng, trừ tệp đang sửa chưa tải lên", args: [] });

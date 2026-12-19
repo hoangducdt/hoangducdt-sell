@@ -60,6 +60,7 @@ type Daemon struct {
 	SetUserDir           func(key, path string) error
 	HasUserDirsTool      func() bool // what SetUserDir runs is installed (nil: taken as so)
 	backupMu             sync.Mutex
+	backupFileMu         sync.Mutex                // backup.json read, changed and written as one (changeBackupOld)
 	backupRun            map[string]map[string]any // moving now, by key: {done, total} / {error}
 	backupLeft           map[string]int            // after a move: files left (names OneDrive refuses), by key
 

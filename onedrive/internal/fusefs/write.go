@@ -333,8 +333,12 @@ func (n *node) Setattr(ctx context.Context, fh fs.FileHandle, in *fuse.SetAttrIn
 	if size, ok := in.GetSize(); ok {
 		h, open := fh.(*handle)
 		if !open || h == nil {
+			var flags uint32
+			if size == 0 { // (cut to nothing: nothing of it needed — offline it was EIO, audit 6.159.10 F-25)
+				flags = syscall.O_TRUNC
+			}
 			var e syscall.Errno
-			if h, e = n.openWrite(ctx, 0); e != 0 {
+			if h, e = n.openWrite(ctx, flags); e != 0 {
 				return e
 			}
 			defer n.Release(ctx, h)

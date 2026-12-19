@@ -933,6 +933,8 @@ func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item,
 			return later, nil // being written again: the session waits (it is resumed or restarted)
 		}
 		if fi, err := f.Stat(); err != nil || fi.Size() != sn.size {
+			// (its parts would stay in the cloud until it expires — audit 6.159.10 F-26)
+			_, _ = r.call(ctx, http.MethodDelete, tr.UploadURL, nil, nil, true, nil)
 			tr.UploadURL = ""
 			_ = save()
 			return later, nil

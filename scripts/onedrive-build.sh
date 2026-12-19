@@ -57,6 +57,9 @@ if [ "$mode" = uninstall ]; then
     exit 0
 fi
 
+# the unit names the binary by its path: refuse one systemd would read differently — before anything is
+# installed (audit 6.159.10 F-24)
+case $bin in *[[:space:]\"\\%]*) echo "unsupported path: $bin" >&2; exit 65 ;; esac
 if ! command -v "$go" >/dev/null 2>&1; then echo "missing go"; exit 4; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -75,8 +78,6 @@ mkdir -p "$emblems"
 for f in "$src"/integrations/emblems/sell-onedrive-*.svg; do install -m 0644 "$f" "$emblems/"; done
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q "$data/icons/hicolor" 2>/dev/null || true
 
-# the unit names the binary by its path: refuse one systemd would read differently
-case $bin in *[[:space:]\"\\%]*) echo "unsupported path: $bin" >&2; exit 65 ;; esac
 mkdir -p "$(dirname "$unit")"
 cat > "$tmp/unit" <<EOF
 # Hoàng Đức Sell — OneDrive (scripts/onedrive-build.sh)
