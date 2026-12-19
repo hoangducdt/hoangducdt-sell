@@ -34,12 +34,14 @@ Loader {
         visible: true
         mask: Region {}                // never takes the pointer
 
-        // styled like the shell's chips: a dark tinted pill, thin outline, fades / rises in
+        // styled like the shell's chips / cards: one line = a pill, several = a rounded card (a pill of
+        // several lines turned into an ellipse), text from the left; thin outline, fades / rises in
         Rectangle {
             id: bubble
-            width: Math.min(label.implicitWidth, 320) + 24
-            height: label.implicitHeight + 12
-            radius: Theme.rounding.full
+            readonly property bool multi: label.lineCount > 1
+            width: label.width + (multi ? 2 * Theme.padding.normal : 24)
+            height: label.implicitHeight + (multi ? 2 * Theme.padding.small + 4 : 12)
+            radius: multi ? Theme.rounding.normal : height / 2
             color: Theme.colors.m3surfaceContainerHigh
             border.width: 1
             border.color: Theme.colors.m3outlineVariant
@@ -51,10 +53,11 @@ Loader {
             Text { textFormat: Text.PlainText;
                 id: label
                 anchors.centerIn: parent
-                width: Math.min(implicitWidth, 320)
-                horizontalAlignment: Text.AlignHCenter
+                width: Math.min(implicitWidth, 360)
+                horizontalAlignment: Text.AlignLeft
                 text: root.text
                 wrapMode: Text.Wrap
+                lineHeight: 1.15
                 color: Theme.colors.m3onSurface
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize.small
