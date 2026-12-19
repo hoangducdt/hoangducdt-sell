@@ -57,8 +57,6 @@ Item {
         rows: root.c.rows.map(r => ({ label: r.file ? r.label : I18n.tr(r.label), value: r.failed ? I18n.tr(r.value) : r.value, progress: r.progress, level: r.level, list: r.file }))
         listSlots: root.c.slots || 0
         hint: I18n.tr("Bấm: mở cài đặt OneDrive")
-        openable: true
-        onOpened: root.openSettings()
         readonly property bool signedIn: OneDriveSell.model.state !== "need-login"
         // what the card offers, each with what it does: a held mass deletion answered right here
         // (Delete / Keep, as OneDrive's own), pause for 2 / 8 / 24 hours…

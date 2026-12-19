@@ -44,13 +44,6 @@ Variants {
         anchors { top: true; bottom: true; left: true; right: true }
         mask: Region { item: card.panel }
 
-        // the card's title / hint clicked (BarInfo.openable): what the chip's click does, the card put away
-        function openSource(): void {
-            const src = root.s;
-            if (!src) return;
-            ShellState.hideBarInfo(src);
-            src.opened();
-        }
         function levelColor(l: string): color {
             return l === "high" ? Theme.colors.m3error : l === "warn" ? Theme.colors.m3tertiary : Theme.colors.m3primary;
         }
@@ -78,11 +71,6 @@ Variants {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing.normal
-                    TapHandler {
-                        enabled: root.s?.openable ?? false
-                        onTapped: root.openSource()
-                    }
-                    HoverHandler { enabled: root.s?.openable ?? false; cursorShape: Qt.PointingHandCursor }
                     Rectangle {
                         visible: (root.s?.icon ?? "") !== ""
                         Layout.alignment: Qt.AlignTop
@@ -246,22 +234,17 @@ Variants {
                 }
 
                 RowLayout {
-                    id: hintRow
                     visible: (root.s?.hint ?? "") !== ""
                     Layout.fillWidth: true
                     spacing: Theme.spacing.small
-                    readonly property bool live: root.s?.openable ?? false
-                    TapHandler { enabled: hintRow.live; onTapped: root.openSource() }
-                    HoverHandler { id: hintHover; enabled: hintRow.live; cursorShape: Qt.PointingHandCursor }
-                    MaterialIcon { icon: hintRow.live ? "open_in_new" : "mouse"; font.pixelSize: 14; color: hintRow.live ? Theme.colors.m3primary : Theme.colors.m3outline }
+                    MaterialIcon { icon: "mouse"; font.pixelSize: 14; color: Theme.colors.m3outline }
                     StyledText {
-                        font.underline: hintHover.hovered
                         Layout.fillWidth: true
                         Layout.maximumWidth: 300
                         text: root.s?.hint ?? ""
                         textFormat: Text.PlainText
                         font.pixelSize: Theme.fontSize.small - 1
-                        color: hintRow.live ? Theme.colors.m3primary : Theme.colors.m3outline
+                        color: Theme.colors.m3outline
                         wrapMode: Text.Wrap
                     }
                 }

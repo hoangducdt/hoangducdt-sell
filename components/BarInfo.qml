@@ -24,10 +24,6 @@ Item {
     property int listSlots: 0
     property int delay: 350
     signal triggered(int index)
-    // the card's title and hint do what a click on the chip does (people click the card's "Click: …"
-    // line, not only the chip): set openable, handle opened()
-    property bool openable: false
-    signal opened()
 
     readonly property var parts: BI.split(text)
     readonly property string shownTitle: title !== "" ? title : parts.title
