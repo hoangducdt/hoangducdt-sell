@@ -17,7 +17,7 @@ GridLayout {
     readonly property var arranged: TT.arrange(all.map(it => ({ id: it.id, passive: it.status === Status.Passive })), Config.get("bar.tray", ({})))
     property bool expanded: false
     readonly property var items: arranged.shown.concat(expanded ? arranged.hidden : []).map(i => all[i])
-    readonly property bool shown: items.length > 0 || arranged.hidden.length > 0
+    readonly property bool shown: items.length > 0 || arranged.hidden.length > 0 || oneDrive.shown
     visible: shown
     flow: Theme.barVerticalFor(root.screenName) ? GridLayout.TopToBottom : GridLayout.LeftToRight
     rows: Theme.barVerticalFor(root.screenName) ? -1 : 1
@@ -49,6 +49,9 @@ GridLayout {
         interval: 180
         onTriggered: if (target && ShellState.trayIconHovered) root.showMenu(target)
     }
+
+    // 6.159.8.2: Sell's own OneDrive, first in the tray while it runs
+    OneDriveTray { id: oneDrive; size: root.barS.iconSize + 2 }
 
     Repeater {
         id: trayRepeater

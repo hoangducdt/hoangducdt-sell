@@ -82,7 +82,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | 步骤 | 内容 |
 | --- | --- |
 | 软件包 | `packages/required.txt` + 在 `packages/optional.txt` 中选择的组。仓库中的软件包用 `pacman` 安装，其余用 `paru` |
-| 系统辅助程序 | 仅在选择 `login` 组时：把 `sddm-install`、`plymouth-video` 和 `nm-dns`（所有连接共用的 DNS）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
+| 系统辅助程序 | 仅在选择 `login` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）、`firewall`（ufw 防火墙）、`autologin`（自动登录）、`lid`（笔记本合盖）和 `drives`（开机自动挂载的数据盘）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
 | 链接 | `~/.config/quickshell/hoangducdt` → 仓库；用 `~/.config/quickshell/hoangducdt/scripts/run.sh` 运行 |
 | 自动启动 | 写入 `~/.config/niri/sell-autostart.kdl`；向 `~/.config/niri/config.kdl` 添加 6 行 `include "sell-*.kdl"`（先备份，用 `niri validate` 检查，失败则不写入） |
 | 服务 | 先询问，再启用 NetworkManager、bluetooth、power-profiles-daemon（机器使用 iwd / systemd-networkd 时跳过 NetworkManager，装有 tlp / auto-cpufreq 时跳过 power-profiles-daemon） |
@@ -99,6 +99,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `look` | 与外壳共用的 GTK / 光标主题 |
 | `files` | 启动器 `@` 中的文件搜索：plocate（索引，快速；安装后运行 `sudo updatedb` 并启用 `plocate-updatedb.timer`）或 fd |
 | `fingerprint` | 用指纹解锁屏幕，在设置中录入 / 删除手指（fprintd、python-gobject） |
+| `onedrive` | OneDrive：文件打开时才下载、始终保留在此设备上、释放空间、托盘图标、Nautilus 菜单（go、fuse3、nautilus-python） |
 
 `scripts/install.sh` 的选项：
 
@@ -148,6 +149,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # 构建 + 安装（拉取依赖）
 hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/hoangducdt、在 niri 中自动启动、服务
+hoangducdt-sell-setup --groups onedrive   # （可选）OneDrive：安装 go、fuse3、nautilus-python 后在本机构建
 ```
 
 随系统更新（软件包上架 AUR 后用 `paru -Syu`，或再次 `makepkg -si`）。从软件包安装的版本没有 git，

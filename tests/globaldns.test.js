@@ -54,6 +54,37 @@ test("next: the picked preset first (with its DoT names), the installer's backup
     assert.deepEqual(G.next("quad9", ["10.0.0.1"], "10.0.0.1").every(x => x.includes("quad9")), true);
 });
 
+// the installer's backup providers (hoangducdt-dot DNS_FALLBACK: the main provider's servers, then each
+// backup's, in the order picked) — shown and changed in Settings, not only kept unseen
+test("fallbacks: the backup providers after the main one, in order; AdGuard known", () => {
+    assert.deepEqual(G.fallbacks(G.parse(dotFile).servers), ["google", "adguard"]);
+    assert.deepEqual(G.fallbacks(["9.9.9.9#dns.quad9.net", "149.112.112.112#dns.quad9.net"]), []);
+    assert.deepEqual(G.fallbacks(["10.0.0.1", "1.1.1.1"]), [], "no preset leads: none");
+    assert.equal(G.choice(["94.140.14.14#dns.adguard-dns.com"], ""), "adguard");
+});
+
+test("withFallbacks: the main provider, then each backup in the order given (all their servers, DoT names), other servers kept; v4 then v6", () => {
+    const now = G.parse(dotFile).servers;
+    const n = G.withFallbacks(now, ["quad9", "google"]);
+    assert.deepEqual(n.filter(x => !x.includes(":")), ["1.1.1.1#cloudflare-dns.com", "1.0.0.1#cloudflare-dns.com",
+        "9.9.9.9#dns.quad9.net", "149.112.112.112#dns.quad9.net", "8.8.8.8#dns.google", "8.8.4.4#dns.google"]);
+    assert.equal(n.find(x => x.includes(":")), "2606:4700:4700::1111#cloudflare-dns.com");
+    assert.ok(n.slice(n.findIndex(x => x.includes(":"))).every(x => x.includes(":")), "v4 first, then v6");
+    assert.deepEqual(G.fallbacks(n), ["quad9", "google"]);
+    assert.deepEqual(G.withFallbacks(now, []).filter(x => !x.includes(":")), ["1.1.1.1#cloudflare-dns.com", "1.0.0.1#cloudflare-dns.com"]);
+    assert.ok(G.withFallbacks(["1.1.1.1", "10.0.0.9"], ["google"]).includes("10.0.0.9"), "a server of no provider kept");
+    assert.equal(G.withFallbacks(now, ["cloudflare"]).filter(x => x.startsWith("1.1.1.1")).length, 1, "the main one is no backup");
+    assert.equal(G.withFallbacks(now, ["nope"]), null);
+    assert.equal(G.withFallbacks(["10.0.0.1"], ["google"]), null, "no main provider");
+});
+
+test("describe: the main provider and the backups by id, null when a server belongs to none", () => {
+    assert.deepEqual(G.describe(G.parse(dotFile).servers), { lead: "cloudflare", fallbacks: ["google", "adguard"] });
+    assert.deepEqual(G.describe(["9.9.9.9"]), { lead: "quad9", fallbacks: [] });
+    assert.equal(G.describe(["1.1.1.1", "10.0.0.1"]), null);
+    assert.equal(G.describe([]), null);
+});
+
 test("argv: pkexec of the root helper — set <servers> <DoT mode> (kept, else opportunistic with names), clear for auto", () => {
     assert.deepEqual(G.argv(["1.1.1.1#cloudflare-dns.com"], 2), ["pkexec", G.HELPER, "set", "1.1.1.1#cloudflare-dns.com", "2"]);
     assert.deepEqual(G.argv(["1.1.1.1#cloudflare-dns.com"], null), ["pkexec", G.HELPER, "set", "1.1.1.1#cloudflare-dns.com", "1"]);

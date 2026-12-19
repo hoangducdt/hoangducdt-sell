@@ -18,7 +18,7 @@ mindmap
       ShellRoot loads every panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar has a taskbar, module drawers, a notification bell, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target · dock: window previews on hover
+      bar · dock · corners – bar has a taskbar, module drawers, a notification bell, a OneDrive tray icon, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target · dock: window previews on hover
       dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
       breaks – full-screen break, app time limit
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
@@ -29,17 +29,17 @@ mindmap
       settings/pages
       ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – screenshot annotation
     services/
-      Niri · Audio · Network · VpnExtra – one DNS for every connection via the nm-dns helper, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Osk – on-screen keyboard via wtype · Hooks – user commands on events · Media · PwLists – PipeWire lists copied by handler — 4.17
+      Niri · Audio · Network · NetProfiles – IP, DNS, MTU per wired / in-use Wi-Fi profile, the card name via the lan-name helper · OneDriveSell – Sell's OneDrive: the sell-onedrive daemon over its socket · OllamaLocal – the local Ollama: service, models – only when installed · Backup – the scheduled restic backup: schedule, run now, restore – only when installed · Firewall – the ufw firewall: on / off, ports through the firewall helper – only when installed · Account – the account: password, name, shell via passwd / chfn / chsh, SDDM automatic login via the autologin helper · Lid – closing a laptop lid via the lid helper · DataDrives – data drives mounted at start: /etc/fstab via the drives helper · SteamLibs – Steam game libraries: libraryfolders.vdf via app-cfg-write · SysCfg – system language, console keyboard, Secure Boot, system services · VpnExtra – one DNS for every connection via the nm-dns helper, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Osk – on-screen keyboard via wtype · Hooks – user commands on events · Media · PwLists – PipeWire lists copied by handler — 4.17
       Equalizer – EQ + mono audio · Cava · Weather · AutoLocation – location from IP: weather, time zone · OcrTranslate – screen translation: OCR + AI, laid over the original · Feeds – RSS for widgets · AirQuality – air quality · MapTiles – cached OSM map tiles · SysInfo · Gamepads – gamepads + battery, tester: Gaming page · Rgb – RGB / ARGB lighting through OpenRGB · Wol – Wake-on-LAN: a system panel tile, packets sent through socat · Docker – the dashboard’s Docker tab: containers, logs, images · RgbReact – lights following music / temperature / events, via scripts/rgb-direct.py · FailedUnits – failed systemd units · WindowCwd – focused window folder · SysLocale – region & formats for every app: environment.d · LocalSend – LAN file sending · Island – bar island activity · ClipCrypt – clipboard history encrypted on disk · AiUsage – AI usage limits: Codex, Antigravity, Claude Code · Recorder – recording, pause, discard + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes · Undo – undo the latest deletion
       ShellState · I18n · EmacsKeys – Emacs keys in text fields · Sounds – 5 sound sets + a file per event · Paths · Privacy · Updates · GameMode · Focus – focus: Do not disturb + hidden bar/dock + Pomodoro · Welcome · NextSteps – what is left after install, Qt/Quickshell version mismatch · RecentFiles · FileSearch – launcher @: plocate / fd · FilePreview – file preview in @ / *: image, PDF, text · Dict – launcher /define: Wiktionary · Bookmarks – launcher /bm: browser bookmarks · Ssh – launcher /ssh: hosts, keys · Mux – launcher /tmux: tmux, zellij sessions · ShellHistory – launcher /hist: fish, bash, zsh command history · RunHistory – launcher $: shell commands, history · ProcList – launcher /kill, /port: ps + ss · Places – folders, drives in the launcher · Drives · NetDrives – network / cloud drives: gio, rclone · Hotspot · Events – .ics, reminders + meeting link · Usage – app usage time, daily limits · LoginEnv – login shell environment for apps the shell launches – Apps.exec · OnlineWalls – wallpapers from the web: Bing, Wallhaven, Wikimedia
       GameHud – FPS from the Vulkan layer + hardware from SysInfo · GameProfiles – per-game profiles: HUD, crosshair, RGB, game mode · GameSessions – play session reports + history · Games – game library for the launcher's "/game": Steam, Heroic, Lutris · Couch – couch mode: a full-screen menu driven by the gamepad · GitHub – PR chip: checks + code scanning alerts through gh
-      Ai · Voice – speech to text · Lyrics · Calc · Dmenu – pick from a piped list · Emoji · Clipboard · Snippets – saved texts, launcher & · ScriptSearch – search providers added by scripts · Printers – CUPS printers, queue · FilePicker · Countdown · Stopwatch · Inhibitors – apps blocking sleep · Breaks – break reminders · Alarms – alarm clock · ScratchTerm – drop-down terminal · Trash – the trash · KdeConnect – phones · A11y – quick accessibility · WinSession – save/restore windows · Software – installed software · PkgSearch – find & install packages, launcher + · DiskWarn – low disk space · Firmware – firmware updates via fwupd · Storage – dashboard Disks: big folders / files, cleanup · Journal – dashboard Journal: journalctl by level / service · MemPressure – memory pressure, PSI · Sticky – sticky windows across workspaces · Notifs
+      Ai · Voice – speech to text · Lyrics · Calc · Dmenu – pick from a piped list · Emoji · Clipboard · Snippets – saved texts, launcher & · ScriptSearch – search providers added by scripts · Printers – CUPS printers, queue · FilePicker · Countdown · Stopwatch · Inhibitors – apps blocking sleep · Breaks – break reminders · Alarms – alarm clock · ScratchTerm – drop-down terminal · Trash – the trash · KdeConnect – phones · A11y – quick accessibility · WinSession – save/restore windows · Software – installed software, Install button for a missing package – InstallChip · PkgSearch – find & install packages, launcher + · DiskWarn – low disk space · Firmware – firmware updates via fwupd · Storage – dashboard Disks: big folders / files, cleanup · Journal – dashboard Journal: journalctl by level / service · MemPressure – memory pressure, PSI · Sticky – sticky windows across workspaces · Notifs
       Wallpaper – rules: time, sun, weather, battery, screens · WallColors – wallpaper colours, sizes · Thumbs · ScaledVideos · PreviewClips – video wallpaper · Widgets · Presets – export / import, asks before unfamiliar commands · ConfigBackup – versioned config.json backups · Fingerprint – enroll / delete fingerprints · ThemeExport · BrowserColors – colours for VS Code, Firefox/Zen · Templates – your colour templates · SysLook · Icons – app icons of the set in use · NightLight · AutoMode – auto light/dark by time / sun
       Idle · Session · Screenshot · Polkit · BtAgent · BtSend – send files over Bluetooth, OBEX · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – writes sell-*.kdl
     components/
-      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline
+      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline · KeyedListModel – preserves rows by key to prevent progress bar flicker
       DrawerWindow – drawer + dialog window frame
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
@@ -62,14 +62,24 @@ mindmap
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – shared helpers of user scripts
       fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test
+      onedrive-build – build sell-onedrive, install the Nautilus menu and mount ~/OneDrive via a user service
       ai-* · voice · sddm · plymouth
       packages/polkit root helper
       lint · smoke-headless · smoke-tour – opens every part in a headless niri, CI · quickshell-next – weekly CI · gen-settings-index · gen-emoji – emoji set · gen-material-icons – icon names for the picker · icon-index – finds icon files · link · install · i18n – vi/en/zh messages
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – self-made sounds, login background, README wallpaper, animated fastfetch logos
-      dev-nested · dev/settings-cycle – warnings while going through Settings · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/upower-mock – fake UPower · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots · dev/icon-probe – icons that warn · dev/aa-measure – antialiasing on the real screen
+      dev-nested · dev/settings-cycle – warnings while going through Settings · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/upower-mock – fake UPower · dev/onedrive-fake – fake OneDrive daemon · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots · dev/icon-probe – icons that warn · dev/aa-measure – antialiasing on the real screen
       git-guard + .githooks/ – commit author hook
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
+    onedrive/
+      OneDrive Go daemon – cmd/sell-onedrive · graph: HTTP retries, 429 · auth: device code, token 0600 · quickxor · backup: move Desktop, Documents and Pictures into OneDrive · graphtest: fake Graph server and fake drive for tests
+      store: SQLite source of truth, persistent inodes · delta: /delta sync preserves local changes
+      content: block cache, Range downloads, hash verification · fusefs: FUSE via go-fuse, user.sell.* xattrs, mount command
+      fusefs/write: apply changes locally first, then queue upload, mkdir, move, delete · names: names accepted by OneDrive
+      queue: single-request uploads / sessions in multiples of 320 KiB, mkdir, move, delete, conflict copies, mass-delete protection
+      integrations: Nautilus – Always keep on this device / Free up space / Share – view-only or editable links / View online / Version history menu items, status emblems
+      pin / free up space via xattrs user.sell.pinned, state · LRU cache limited by cacheLimitGB
+      daemon: run loop, status · ipc: newline-delimited JSON socket, progress events, ctl CLI
     resources
       assets – sounds/<set>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – PKGBUILD generated by gen-aur
@@ -93,6 +103,18 @@ flowchart TD
     N --> S
     SYS --> S
     NET --> S
+    OD["onedrive/ sell-onedrive: Go daemon"] -->|"graph: Retry-After, concurrency limit · auth: device code, refresh"| MS["Microsoft Graph + consumers sign-in"]
+    OD -->|"token 0600 · onedrive.db: items, deltaLink, transfer queue"| ODS["~/.local/state/hoangducdt/onedrive/"]
+    MS -->|"paginated /delta: me + shared folders"| OD
+    MS -->|"/content Range: only the blocks needed for the read"| OD
+    OD -->|"FUSE: persistent inodes, xattr user.sell.state"| ODM["~/OneDrive: file managers, applications"]
+    OD -->|"sparse files stored in blocks"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
+    ODM -->|"write locally first, then queue"| OD
+    OD -->|"ipc: onedrive.sock, status + events"| S
+    OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
+    CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
+    SVC["systemd user service: sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
+    NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblems: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton game + native/fps-layer (SELL_FPS=1)"] -->|"frametimes over ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: which panel is open, which tab"]
     S["services/*.qml singletons"] --> L["lib/*.js: pure logic, tested"]

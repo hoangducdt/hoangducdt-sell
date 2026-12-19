@@ -60,7 +60,7 @@ Singleton {
             } else {
                 const k = D.errorKind(actErr.text);
                 root.error = k === "busy" ? I18n.tr("Ổ đang được dùng: đóng các tệp / cửa sổ trên ổ rồi thử lại")
-                           : k === "auth" ? I18n.tr("Không có quyền (udisks/polkit)")
+                           : k === "auth" ? I18n.tr("Không có quyền")
                            : (actErr.text.trim().split("\n").pop() || I18n.tr("Lỗi không rõ"));
             }
             root.busy = "";

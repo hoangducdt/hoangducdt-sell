@@ -27,7 +27,7 @@ test("Events, Sounds and Theme follow the content of what they read, not each Co
 // ("Cannot read property 'length' of undefined"); it reads the key itself, and dirsKey's own change calls it again
 test("Events.ensure(): works before the folder list is there (start-up order)", () => {
     const ev = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/Events.qml"), "utf8");
-    const body = /function ensure\(\): void \{([\s\S]*?)\n    \}/.exec(ev)[1];
+    const body = /function ensure\(\): void \{([\s\S]*?)\n {4}\}/.exec(ev)[1];
     const run = dirsKey => {
         const reader = { running: false };
         new Function("reader", "dirsKey", "dirs", "readAt", "Proc", "Ics", "localEvents", "syncIfDue", body)(reader, dirsKey, undefined, 0, { run: a => a }, { readArgv: d => d }, [], () => {});

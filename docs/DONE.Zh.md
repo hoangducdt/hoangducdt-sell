@@ -196,6 +196,7 @@
 - [x] `6.99` 壁纸规则、壁纸列表和按时段切换壁纸（2026-12-16，两个子条目） → `docs/6.99-wallpaper-rules.Zh.md`
 - [x] `6.100` 通过启动器命令面板或 IPC `phone ring|ping` 查找手机或发送 ping，并通过通知显示结果（2026-12-16，代码 + 测试，已在嵌套 niri 中测试，尚未用真实手机测试） → `docs/6.100-find-phone.Zh.md`
 - [x] `6.101` 在网络弹窗、设置或命令面板中快速切换当前连接的 DNS，可选自动（由网络提供）、Cloudflare、Google、Quad9 或自定义（2026-12-16，代码 + 测试，已在嵌套 niri 中测试，尚未在真机上点击切换） → `docs/6.101-dns-switch.Zh.md`
+- [x] `6.101.1` 设置中的备用 DNS：安装程序设置的备用提供商可按顺序显示和更改，新增 AdGuard，也包括每个网络自己的 DNS（2026-12-20；代码 + 测试；嵌套 niri 只读——真实点击更改未验证）→ `docs/6.101.1-dns-fallback.Zh.md`
 - [x] `6.102.1` 蓝牙：音频弹窗中的 A2DP 编解码器标签（SBC / AAC / LDAC / aptX）（2026-12-16，代码 + 测试，真机未验证） → `docs/6.102.1-bluetooth-codec.Zh.md`
 - [x] `6.102.2` 蓝牙：通过设置中的按钮经 OBEX 向已配对设备发送文件并通知发送结果（2026-12-16，代码 + 模拟 gdbus 测试，真机未验证） → `docs/6.102.2-bluetooth-send-file.Zh.md`
 - [x] `6.102` 蓝牙：选择 A2DP 编解码器与通过 OBEX 发送文件（2026-12-16，两个子条目） → `docs/6.102-bluetooth-codec-obex.Zh.md`
@@ -283,6 +284,21 @@
 - [x] `6.152` 随事件变化的 RGB 灯光：随音乐、随 CPU / GPU 温度，收到通知 / 手柄电量低时闪烁，录屏时红色呼吸；颜色通过一个 OpenRGB SDK 连接发送（`scripts/rgb-direct.py`）（2026-12-17，代码及测试；真实灯光：温度 + 通知闪烁，读回颜色） → `docs/6.152-rgb-reactive.Zh.md`
 - [x] `6.153` 仪表盘中的 Docker 标签页：容器（启动 / 停止 / 重启、日志）、镜像、磁盘占用、清理悬空镜像（按两次）；连不上守护进程时说明原因（2026-12-17，代码及测试，嵌套 niri 中使用本地构建的测试容器） → `docs/6.153-docker-panel.Zh.md`
 - [x] `6.154` Wake-on-LAN：设置 → 网络中的机器列表，系统面板磁贴经 socat 发送魔术包（2026-12-17，代码及向本地端口发送真实数据包的测试；嵌套 niri——tcpdump / 唤醒真实机器尚未验证） → `docs/6.154-wake-on-lan.Zh.md`
+- [x] `6.156` 针对每个有线网络和正在使用的 Wi-Fi 的 IP / DNS / MTU 设置（可修复安装时输错的静态 IP）；每个网络的 DNS：使用共用 DNS 或自己的（2026-12-18，代码及测试；嵌套 niri 配合真实 NetworkManager，只读——真正点击保存尚未验证） → `docs/6.156-net-profiles.Zh.md`
+- [x] `6.157.1` 在设置中重命名有线网卡：通过 root helper `lan-name` 按 MAC 写入 `.link` 文件，配置文件绑定新名称，可移除自定义名称（2026-12-18；代码 + helper 在隔离目录树上的测试；嵌套 niri——真正的重命名尚未验证） → `docs/6.157.1-lan-name.Zh.md`
+- [x] `6.157.2` 在设置中管理本机 Ollama（仅在已安装时）：服务运行 / 停止 / 自启，模型下载 / 删除 / 释放 / 用于助手，模型目录（2026-12-18；代码 + 测试；嵌套 niri 搭配真实 Ollama，只读） → `docs/6.157.2-ollama.Zh.md`
+- [x] `6.157.3` 在设置中管理 OneDrive（仅在已安装时）：账户、同步（目录、周期、始终保留在本机的目录）、rclone 磁盘挂载 / 卸载 / 登录时挂载（2026-12-18；代码 + 测试；嵌套 niri 搭配真实客户端，只读） → `docs/6.157.3-onedrive.Zh.md`
+- [x] `6.157.3.1` 在设置中直接管理 OneDrive 客户端设置（取代 OneDriveGUI 的设置标签页）：目录、同步方向、周期、速度、线程、跳过规则、批量删除保护、通知、始终保留在本机的目录；从头重新同步按钮（2026-12-18；代码 + 安全写入测试；嵌套 niri） → `docs/6.157.3-onedrive.Zh.md`
+- [x] `6.157.4` 在设置中管理 restic 定期备份（仅在已安装 restic 时）：通过安装程序设置 / 更改文件夹，开 / 关，立即备份，计划，备份列表，恢复到新文件夹（2026-12-18；代码 + 测试；嵌套 niri 搭配测试仓库——真实安装上尚未验证） → `docs/6.157.4-backup.Zh.md`
+- [x] `6.157.5` 在设置中管理 ufw 防火墙（仅在已安装 ufw 时）：开 / 关，为局域网快速开放 LocalSend / KDE Connect / VNC / SSH，已开放的端口（删除），手动开放端口——通过 root helper `firewall`（pkexec）（2026-12-18；代码 + 使用模拟 ufw 的 helper 测试；读取真实规则，嵌套 niri——真实更改尚未验证） → `docs/6.157.5-firewall.Zh.md`
+- [x] `6.157.6` 在设置中管理账户：更改密码、显示名称、登录 shell（在终端中运行 passwd / chfn / chsh），通过 root helper `autologin` 设置 SDDM 自动登录（2026-12-18；代码 + helper 在隔离目录树上的测试；嵌套 niri——真实更改尚未验证） → `docs/6.157.6-account.Zh.md`
+- [x] `6.157.7` 在设置中设置笔记本合盖（仅限笔记本）：使用电池时 / 接通电源时 / 扩展坞——睡眠、休眠、锁定、不执行任何操作；从 logind 读取，通过 root helper `lid` 写入并重新加载 logind（2026-12-18；代码 + helper 在隔离目录树上的测试；嵌套 niri 强制开启笔记本检测——真实笔记本尚未验证） → `docs/6.157.7-lid.Zh.md`
+- [x] `6.157.8` 在设置中管理开机自动挂载的数据盘：shell / 安装程序添加的磁盘（取消自动挂载），添加数据分区并自选挂载点——通过 root helper `drives` 写 /etc/fstab（`findmnt --verify` 检查、备份、仅限安装程序格式的行）（2026-12-18；代码 + 在模拟 fstab 上的 helper 测试；读取真实 fstab——真实更改尚未验证） → `docs/6.157.8-data-drives.Zh.md`
+- [x] `6.157.9` 在设置中管理打印机（仅在有 CUPS 时）：状态、等待中的打印任务、设置默认打印机（lpoptions，无需 root）、打印测试页、通过系统工具添加打印机（2026-12-18；代码 + 测试；嵌套 niri——真实打印机尚未验证） → `docs/6.157.9-printers.Zh.md`
+- [x] `6.157.10` 在设置中管理 Steam 库（仅在有 Steam 时）：库列表，添加其他磁盘上已有的游戏文件夹（保留 contentid → Steam 重新识别游戏），删除空库——通过 app-cfg-write.sh 写 libraryfolders.vdf，仅在 Steam 未运行时（2026-12-18；代码 + 临时 HOME 上的测试；嵌套 niri 读取真实文件——真实写入尚未验证） → `docs/6.157.10-steam-libraries.Zh.md`
+- [x] `6.157.11` 在设置中管理系统语言、控制台键盘、安全启动状态、系统服务（蓝牙、电源模式、CUPS、Avahi、SSH）——通过 polkit 运行 localectl / systemctl，在终端中用 sudo 运行 locale-gen（2026-12-18；代码 + 测试；真实读取，嵌套 niri——真实更改尚未验证） → `docs/6.157.11-system.Zh.md`
+- [x] `6.157` 缺少的设置——安装程序 / 系统设置的所有内容都能在设置中修改（11 个子条目 6.157.1–6.157.11，2026-12-18） → `docs/6.157-settings-gaps.Zh.md`
+- [x] `6.158` 将过长的设置页面拆分为标签页：网络与蓝牙、音频、常规、状态栏、应用启动器、关于；网络驱动器与 OneDrive、Ollama 独立标签页（仅在已安装时显示）；修复打开设置时跳转到条目的问题（2026-12-18；嵌套 niri：搜索打开正确的标签页） → `docs/6.158-settings-tabs.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证
@@ -476,6 +492,7 @@
 - [x] `5.93` 启动器：重新扫描应用列表（数据文件夹变化）不再让列表跳动 / 丢失滚动位置——带键的行（`rowKeys`、`objectProp`）（2026-12-15）→ `docs/5.93-launcher-keyed-rows.Zh.md`
 - [x] `5.94` 2026-12-15 实机检查发现的小问题（2026-12-15）→ `docs/5.94-real-run-nits.Zh.md`
 - [x] `5.95` NVIDIA 显卡上的录屏：gsr 只有 portal → wf-recorder 或 gsr 走 portal（2026-12-15）→ `docs/5.95-recorder-nvidia.Zh.md`
+- [x] `5.96` 界面文案中没有开发者备注：从文案中移除命令、内部工具名称和系统路径；缺少的软件包有“安装”按钮，打印服务有“开启”按钮（2026-12-20）→ `docs/5.96-settings-no-dev-notes.Zh.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`

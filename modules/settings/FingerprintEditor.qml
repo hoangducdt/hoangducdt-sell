@@ -33,7 +33,7 @@ ColumnLayout {
         color: Theme.colors.m3onSurfaceVariant
         text: Fingerprint.state === "missing" ? I18n.tr("Chưa cài fprintd — cài gói fprintd để dùng cảm biến vân tay")
             : Fingerprint.state === "nodevice" ? I18n.tr("Không thấy cảm biến vân tay")
-            : Fingerprint.state === "error" ? I18n.tr("fprintd báo lỗi — kiểm tra dịch vụ fprintd (journalctl -u fprintd)")
+            : Fingerprint.state === "error" ? I18n.tr("Đầu đọc vân tay báo lỗi — thử lại sau, hoặc khởi động lại máy")
             : Fingerprint.state === "ok" ? Fingerprint.device + " · " + Fingerprint.fingers.length + I18n.tr(" ngón đã lưu")
             : I18n.tr("Đang đọc…")
     }

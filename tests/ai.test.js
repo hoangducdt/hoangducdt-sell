@@ -386,7 +386,7 @@ test("safeMarkdown: quoted '>' cannot smuggle src/background/style (whitelist)",
   for (const p of payloads) {
     const out = A.safeMarkdown(p);
     for (let i = out.indexOf("<"); i >= 0; i = out.indexOf("<", i + 1))
-      assert.ok(!/[A-Za-z\/!?]/.test(out[i + 1] || "") || allowed.test(out.slice(i)), p + " → " + out);
+      assert.ok(!/[A-Za-z/!?]/.test(out[i + 1] || "") || allowed.test(out.slice(i)), p + " → " + out);
   }
   // plain tags, comparisons, autolinks, inline code and fenced code are left alone
   assert.equal(A.safeMarkdown("<b>ok</b> <br/> a < b"), "<b>ok</b> <br/> a < b");

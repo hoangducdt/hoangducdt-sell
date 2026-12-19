@@ -37,7 +37,7 @@ ColumnLayout {
 
     // 6.144.1: one page for gaming, in tabs (docs/6.144.1-gaming-tabs.md)
     SettingTabs {
-        tabs: [{ label: "Game HUD", icon: "monitoring" }, { label: I18n.tr("Tay cầm"), icon: "sports_esports" }, { label: I18n.tr("Tâm ngắm"), icon: "point_scan" }, { label: I18n.tr("Hồ sơ game"), icon: "tune" }]
+        tabs: [{ label: "Game HUD", icon: "monitoring" }, { label: I18n.tr("Tay cầm"), icon: "sports_esports" }, { label: I18n.tr("Tâm ngắm"), icon: "point_scan" }, { label: I18n.tr("Hồ sơ game"), icon: "tune" }, { label: I18n.tr("Thư viện Steam"), icon: "folder_special", visible: SteamLibs.installed }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -295,7 +295,7 @@ ColumnLayout {
             spacing: Theme.spacing.small
         SettingRow {
             icon: "point_scan"; title: I18n.tr("Tâm ngắm phủ màn hình")
-            description: I18n.tr("Vẽ bởi shell giữa màn, trên cả game toàn màn hình, xuyên chuột; không chạm vào game · qs -c hoangducdt ipc call crosshair toggle")
+            description: I18n.tr("Vẽ bởi shell giữa màn, trên cả game toàn màn hình, xuyên chuột; không chạm vào game")
             CfgSwitch { key: "crosshair.enabled"; def: false }
         }
         SettingRow {
@@ -425,5 +425,7 @@ ColumnLayout {
                 onPicked: id => GameProfiles.set(id, {})
             }
         }
+        // 6.157.10: Steam's game libraries — its own tab, only when Steam is installed
+        SteamLibsSection { Layout.fillWidth: true }
     }
 }

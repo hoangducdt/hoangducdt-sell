@@ -20,6 +20,10 @@ Protocols it speaks, written from their public specifications (no code taken):
 
 Ideas that inspired parts of it:
 
+- The OneDrive daemon (`onedrive/`, written from scratch in Go): design lessons — and the mistakes to avoid — from
+  [onedriver](https://github.com/jstaf/onedriver) (a FUSE filesystem for OneDrive) and the Microsoft Graph quirks
+  documented by [abraunegg/onedrive](https://github.com/abraunegg/onedrive). Both GPLv3; no code taken.
+
 - Visual style: [caelestia-shell](https://github.com/caelestia-dots/shell). Shape, type scale and motion
   tokens follow the public Material Design 3 specification.
 - Layout ideas (bar faces, wallpaper carousel, orbiting network popup):

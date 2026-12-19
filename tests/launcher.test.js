@@ -170,7 +170,7 @@ test("the launcher's list and grid match rows by key (a rescan does not rebuild 
 // "Searching…" once typing stopped. The handler parses the text itself.
 test("launcher onTextChanged parses the new text itself (no stale mode / term)", () => {
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
-    const m = src.match(/\n    onTextChanged: \{([\s\S]*?)\n    \}/);
+    const m = src.match(/\n {4}onTextChanged: \{([\s\S]*?)\n {4}\}/);
     assert.ok(m, "onTextChanged block");
     // (6.66: with the same providers turned off as the `pp` binding — a turned-off "@" still ran the file search)
     assert.match(m[1], /L\.parsePrefix\(text, provOff, scriptProvs\)/);

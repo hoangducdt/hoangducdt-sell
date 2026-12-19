@@ -127,3 +127,24 @@ test("activeAp (6.18): the access point in use — BSSID, band, signal, rate", (
     assert.equal(N.activeAp(" :x:2437 MHz:40:65 Mbit/s\n"), null);
     assert.equal(N.activeAp("*:AA:2437 MHz:40:1 Mbit/s").band, "2.4 GHz");
 });
+
+test("meteredOf: NetworkManager's Metered — yes / guessed yes; no, guessed no, unknown or nothing: not", () => {
+    const N = require("../lib/nmcli.js");
+    assert.equal(N.meteredOf("u 1\n"), true); assert.equal(N.meteredOf("u 3"), true);
+    assert.equal(N.meteredOf("u 4"), false); assert.equal(N.meteredOf("u 0"), false); assert.equal(N.meteredOf(""), false);
+});
+
+// The list's "in use" comes from the cards (refreshed at once by nmcli monitor), not from the last scan:
+// after Disconnect / Connect the scan's IN-USE stayed until the next rescan (seconds, or never)
+test("withActive: the Wi-Fi in use from the connected cards, mapped through saved profiles; in use first", () => {
+    const N = require("../lib/nmcli.js");
+    const scanned = [{ ssid: "A", signal: 90, secure: true, active: true }, { ssid: "B", signal: 50, secure: false, active: false }];
+    const wifi = conn => [{ dev: "wlan0", type: "wifi", connected: !!conn, conn: conn }];
+    assert.deepStrictEqual(N.withActive(scanned, wifi(""), []).map(n => n.active), [false, false], "disconnected: none in use");
+    const b = N.withActive(scanned, wifi("B"), []);
+    assert.deepStrictEqual(b.map(n => [n.ssid, n.active]), [["B", true], ["A", false]], "connected to B: B in use, first");
+    const named = N.withActive(scanned, wifi("Home profile"), [{ id: "Home profile", uuid: "u", ssid: "A" }]);
+    assert.deepStrictEqual(named.map(n => [n.ssid, n.active]), [["A", true], ["B", false]], "a profile named apart from its SSID");
+    assert.deepStrictEqual(N.withActive(scanned, [{ dev: "eth0", type: "ethernet", connected: true, conn: "A" }], []).map(n => n.active), [false, false], "a cable is no Wi-Fi");
+    assert.strictEqual(scanned[0].active, true, "the scanned list is not changed");
+});

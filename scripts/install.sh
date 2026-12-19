@@ -50,6 +50,11 @@ SYSROOT="${SELL_SYSROOT:-}"   # tests only: an isolated tree instead of /
 HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
     "scripts/plymouth-video.sh:$SYSROOT/usr/lib/hoangducdt/plymouth-video:755"
     "scripts/nm-dns.sh:$SYSROOT/usr/lib/hoangducdt/nm-dns:755"
+    "scripts/lan-name.sh:$SYSROOT/usr/lib/hoangducdt/lan-name:755"
+    "scripts/firewall.sh:$SYSROOT/usr/lib/hoangducdt/firewall:755"
+    "scripts/autologin.sh:$SYSROOT/usr/lib/hoangducdt/autologin:755"
+    "scripts/lid.sh:$SYSROOT/usr/lib/hoangducdt/lid:755"
+    "scripts/drives.sh:$SYSROOT/usr/lib/hoangducdt/drives:755"
     "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
 
 case "$MODE" in
@@ -78,7 +83,15 @@ strip_lines() {
     rm -f "$tmp"
 }
 
+# OneDrive (6.159.9): built for this user (scripts/onedrive-build.sh — no root)
+odbuild="${SELL_ONEDRIVE_BUILD:-$repo/scripts/onedrive-build.sh}"
+
 if [ "$MODE" = uninstall ]; then
+    # (its service, binary and file-manager menu; the sign-in and the data stay)
+    if [ "$(bash "$odbuild" --check 2>/dev/null)" != missing ]; then
+        say "$(t "Gỡ OneDrive (giữ đăng nhập và dữ liệu)")"
+        run bash "$odbuild" --uninstall || true
+    fi
     say "$(t "Bỏ symlink ~/.config/quickshell/hoangducdt")"
     [ -L "$cfg/quickshell/hoangducdt" ] && run rm -f "$cfg/quickshell/hoangducdt"
     # (config.kdl and its cfg/*.kdl: scripts/niri-include.sh counts an include in either — audit 4 R1#L9)
@@ -111,7 +124,7 @@ if [ "$MODE" = uninstall ]; then
         && ask "$(t "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)")"; then
         run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
     fi
-    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
     for h in "${helpers[@]}"; do
         [ -e "$h" ] || continue
         say "$(t "Gỡ trợ giúp hệ thống của shell (/usr/lib/hoangducdt, polkit) — cần sudo")"
@@ -154,6 +167,12 @@ helpers_stale() {
 }
 HELPERS_DO=0
 if [[ " ${chosen[*]} " == *" login "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
+# OneDrive: built when its group is chosen (and turned on then); rebuilt on every run once installed and
+# older than the repo (an update runs --groups none), never turned on there
+OD_DO=0 OD_ON=0
+if [[ " ${chosen[*]} " == *" onedrive "* ]]; then OD_DO=1 OD_ON=1
+elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" --check 2>/dev/null)" = stale ]; then OD_DO=1; fi
+[ "$OD_DO" = 1 ] && total=$((total + 1))
 
 # Repo packages via pacman, the rest via paru. A package already satisfied — by itself or by one
 # that provides it (quickshell-git, matugen-bin, tuned-ppd…) — is skipped: --needed alone compares
@@ -217,6 +236,31 @@ if [ "$HELPERS_DO" = 1 ]; then
     done
 fi
 
+OD_WARN=""
+if [ "$OD_DO" = 1 ]; then
+    progress "$(t "OneDrive: build và cài")"
+    # the build runs the user's toolchain in the terminal that typed the sudo password: the ticket goes
+    # first (audit 6.159.10 F-R2-01)
+    run sudo -k 2>/dev/null || true
+    if [ "$DRY" = 1 ]; then # (the plan shown, not caught in $out / sent to /dev/null — audit 6.159.10 R3-10)
+        run bash "$odbuild"
+        [ "$OD_ON" = 0 ] || run systemctl --user enable --now sell-onedrive.service
+    elif out="$(bash "$odbuild")"; then
+        if [ "$OD_ON" = 1 ]; then
+            # (turned on but not starting — a folder holding files…: said, Settings tells why — R3-2)
+            if ! run systemctl --user enable --now sell-onedrive.service >/dev/null 2>&1; then
+                if run systemctl --user enable sell-onedrive.service >/dev/null 2>&1; then
+                    OD_WARN="$(t "đã bật nhưng chưa chạy được — Cài đặt › OneDrive cho biết lý do")"
+                else
+                    OD_WARN="$(t "chưa bật được dịch vụ — bật OneDrive trong Cài đặt")"
+                fi
+            fi
+        fi
+    else
+        OD_WARN="$out"
+    fi
+fi
+
 progress "$(t "Liên kết cấu hình (qs -c hoangducdt)")"
 run bash "$repo/scripts/link.sh" || exit 1
 
@@ -265,5 +309,6 @@ if [ ${#REQ_MISSING[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được: %
 if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! $(t "Shell chưa tự chạy cùng niri: %1" "$NIRI_WARN")" >&2; rc=1; fi
 # (the login-screen / boot-splash buttons need them — audit 4 R1#M2)
 if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): %1 — chạy lại install.sh" "${HELPER_FAIL[*]}")" >&2; rc=1; fi
+if [ -n "$OD_WARN" ]; then echo; echo "!! $(t "OneDrive: %1" "$OD_WARN")" >&2; rc=1; fi
 [ $rc = 0 ] && say "$(t "Xong. Đăng nhập niri (hoặc chạy: %1)." "$cfg/quickshell/hoangducdt/scripts/run.sh")"
 exit $rc

@@ -1,28 +1,27 @@
-// 4.16.1 (audit 3 R4#2/R3#4): what the installer couldn't do (a Microsoft sign-in, the rclone drive)
+// 4.16.1 (audit 3 R4#2/R3#4): what the installer couldn't do (a sign-in, a model to download…)
 // is listed by id in a state file; the shell shows it with its own words and builds the command.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const N = require("../lib/nextsteps.js");
 
 test("parse: known ids, once each, in order; unknown ids and junk skipped", () => {
-    assert.deepEqual(N.parse("onedrive-login\nweird\n\nonedrive-mount\nonedrive-login\n  onedrive-mount  \n").map(s => s.id), ["onedrive-login", "onedrive-mount"]);
+    assert.deepEqual(N.parse("gh-login\nweird\n\nollama-model\ngh-login\n  ollama-model  \n").map(s => s.id), ["gh-login", "ollama-model"]);
     assert.deepEqual(N.parse(""), []);
     assert.deepEqual(N.parse(null), []);
-    for (const s of N.parse("onedrive-login\nonedrive-mount")) { assert.ok(s.title); assert.ok(s.desc); assert.ok(s.icon); }
+    for (const s of N.parse("gh-login\nollama-model")) { assert.ok(s.title); assert.ok(s.desc); assert.ok(s.icon); }
 });
 
 test("without: drops one id, keeps the rest (and unknown lines, a newer installer's)", () => {
-    assert.equal(N.without("onedrive-login\nfuture-thing\nonedrive-mount\n", "onedrive-login"), "future-thing\nonedrive-mount\n");
-    assert.equal(N.without("onedrive-login\n", "onedrive-login"), "");
+    assert.equal(N.without("gh-login\nfuture-thing\nollama-model\n", "gh-login"), "future-thing\nollama-model\n");
+    assert.equal(N.without("gh-login\n", "gh-login"), "");
 });
 
 test("command: built by the shell (the file holds only ids); dot dir as an argument, never in script text", () => {
-    assert.deepEqual(N.command("onedrive-login", { dot: "/d", terminal: "kitty", closeText: "Xong" }), ["onedrivegui"]);
-    const m = N.command("onedrive-mount", { dot: "/my dot", terminal: "foot", closeText: "Xong" });
+    const m = N.command("quickshell-rebuild", { dot: "/my dot", terminal: "foot", closeText: "Xong" });
     assert.equal(m[0], "foot");
-    assert.equal(m[m.length - 2], "/my dot/scripts/onedrive.sh");
-    assert.equal(m[m.length - 1], "--mount-only");
-    assert.equal(N.command("onedrive-mount", { dot: "", terminal: "kitty" }), null, "no installer found: nothing to run");
+    assert.equal(m[m.length - 1], "/my dot/scripts/rebuild-quickshell.sh");
+    assert.equal(N.command("quickshell-rebuild", { dot: "", terminal: "kitty" }), null, "no installer found: nothing to run");
+    assert.equal(N.command("gh-login", { dot: "", terminal: "kitty", closeText: "Xong" })[0], "kitty", "a terminal step needs no installer");
     assert.equal(N.command("nope", { dot: "/d" }), null);
 });
 
@@ -42,30 +41,36 @@ test("quickshell built on another Qt than the one installed → the rebuild step
 });
 
 test("steps are found done by themselves: a fixed check per step, ids from the file never in the script text", () => {
-    const steps = N.parse("onedrive-login\nonedrive-mount\nquickshell-rebuild\n");
+    const steps = N.parse("claude-login\ngh-login\nquickshell-rebuild\n");
     const a = N.checkArgv(steps);
     assert.equal(a[0], "sh"); assert.equal(a[1], "-c");
-    assert.match(a[2], /refresh_token[\s\S]*then echo onedrive-login/);
-    assert.match(a[2], /is-enabled --quiet rclone-onedrive\.service; then echo onedrive-mount/);
+    assert.match(a[2], /credentials\.json[\s\S]*then echo claude-login/);
+    assert.match(a[2], /gh auth status >\/dev\/null 2>&1; then echo gh-login/);
     assert.doesNotMatch(a[2], /quickshell-rebuild/, "found by qtMismatch instead");
     assert.equal(N.checkArgv([{ id: "x; rm -rf ~" }]), null);
     assert.equal(N.checkArgv(N.parse("quickshell-rebuild")), null);
-    assert.deepEqual(N.doneIds("onedrive-mount\njunk\nquickshell-rebuild\n"), ["onedrive-mount"]);
+    assert.deepEqual(N.doneIds("gh-login\njunk\nquickshell-rebuild\n"), ["gh-login"]);
 });
 
-test("the check really runs: a refresh token under ~/.config/…onedrive… → login done", () => {
+test("the check really runs: Claude Code's sign-in file, empty or missing = not signed in", () => {
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "ns-"));
     try {
-        const a = N.checkArgv(N.parse("onedrive-login"));
+        const a = N.checkArgv(N.parse("claude-login"));
         const run = () => spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, HOME: home } }).stdout;
         assert.deepEqual(N.doneIds(run()), []);
-        fs.mkdirSync(path.join(home, ".config/onedrive"), { recursive: true });
-        fs.writeFileSync(path.join(home, ".config/onedrive/refresh_token"), "");
-        assert.deepEqual(N.doneIds(run()), [], "an empty token is not a sign-in");
-        fs.writeFileSync(path.join(home, ".config/onedrive/refresh_token"), "tok");
-        assert.deepEqual(N.doneIds(run()), ["onedrive-login"]);
+        fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".claude/.credentials.json"), "");
+        assert.deepEqual(N.doneIds(run()), [], "an empty file is not a sign-in");
+        fs.writeFileSync(path.join(home, ".claude/.credentials.json"), "{}");
+        assert.deepEqual(N.doneIds(run()), ["claude-login"]);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+// 6.159.12: the older OneDrive (client, OneDriveGUI, rclone drive) is gone — Sell's own signs in from
+// Settings; an installer that still lists those ids has them skipped (unknown ids)
+test("no OneDrive steps any more: their ids are unknown", () => {
+    assert.deepEqual(N.parse("onedrive-login\nonedrive-mount\n"), []);
 });
 
 // audit 4 R4#F3: since dot rebuilds quickshell by itself after a Qt update, the step and the READMEs
@@ -98,8 +103,8 @@ test("nextsteps: Quickshell other than 0.3 is a step the shell finds itself (nev
 // PKGBUILD never runs unattended) — its step says so, instead of "the machine rebuilds it in the background"
 test("found steps: the Qt one is the git build's on quickshell-git, the installer's id then dropped; none when Qt matches", () => {
     const qt = { built: "6.12.0", installed: "6.12.1" };
-    assert.deepEqual(N.parse(N.found("onedrive-login\nquickshell-rebuild\n", qt, false, null)).map(s => s.id), ["onedrive-login", "quickshell-rebuild"]);
-    assert.deepEqual(N.parse(N.found("onedrive-login\nquickshell-rebuild\n", qt, true, null)).map(s => s.id), ["onedrive-login", "quickshell-rebuild-git"]);
+    assert.deepEqual(N.parse(N.found("gh-login\nquickshell-rebuild\n", qt, false, null)).map(s => s.id), ["gh-login", "quickshell-rebuild"]);
+    assert.deepEqual(N.parse(N.found("gh-login\nquickshell-rebuild\n", qt, true, null)).map(s => s.id), ["gh-login", "quickshell-rebuild-git"]);
     assert.deepEqual(N.parse(N.found("", null, true, "0.4.0")).map(s => s.id), ["quickshell-version"]);
     const git = N.parse("quickshell-rebuild-git")[0];
     assert.doesNotMatch(git.desc, /ở nền/, "no background rebuild promised");
@@ -112,9 +117,9 @@ test("found steps: the Qt one is the git build's on quickshell-git, the installe
 // service and no script: the Qt step said "rebuilt in the background" and offered nothing to press.
 test("found: no rebuild service on this machine → a step saying how to rebuild by hand, with no button", () => {
     const qt = { built: "6.12.0", installed: "6.12.1" };
-    const ids = (git) => N.parse(N.found("onedrive-login\nquickshell-rebuild\n", qt, git, null, true)).map(s => s.id);
-    assert.deepEqual(ids(false), ["onedrive-login", "quickshell-rebuild-manual"]);
-    assert.deepEqual(ids(true), ["onedrive-login", "quickshell-rebuild-manual"]);
+    const ids = (git) => N.parse(N.found("gh-login\nquickshell-rebuild\n", qt, git, null, true)).map(s => s.id);
+    assert.deepEqual(ids(false), ["gh-login", "quickshell-rebuild-manual"]);
+    assert.deepEqual(ids(true), ["gh-login", "quickshell-rebuild-manual"]);
     const s = N.STEPS["quickshell-rebuild-manual"];
     assert.match(s.desc, /paru -S --rebuild quickshell-git/);
     assert.doesNotMatch(s.desc, /ở nền|journalctl/);
@@ -124,10 +129,10 @@ test("found: no rebuild service on this machine → a step saying how to rebuild
 // audit 5 R1#15: the "stay open, Enter closes" wrapper was written out twice (here and maintenance.js)
 test("command: a step runs through maintenance.inTerminal (one wrapper for both)", () => {
     const M = require("../lib/maintenance.js");
-    assert.deepEqual(N.command("onedrive-mount", { dot: "/d", terminal: "foot", closeText: "Xong" }),
-        M.inTerminal("foot", "Xong", ["/d/" + N.STEPS["onedrive-mount"].dot[0], ...N.STEPS["onedrive-mount"].dot.slice(1)]));
+    assert.deepEqual(N.command("quickshell-rebuild", { dot: "/d", terminal: "foot", closeText: "Xong" }),
+        M.inTerminal("foot", "Xong", ["/d/" + N.STEPS["quickshell-rebuild"].dot[0], ...N.STEPS["quickshell-rebuild"].dot.slice(1)]));
     let seen = null;
-    N.command("onedrive-mount", { dot: "/d", terminal: "kitty", inTerminal: (...a) => { seen = a; return ["x"]; }, termArgv: () => [] });
+    N.command("quickshell-rebuild", { dot: "/d", terminal: "kitty", inTerminal: (...a) => { seen = a; return ["x"]; }, termArgv: () => [] });
     assert.equal(seen[0], "kitty");
 });
 
@@ -199,3 +204,4 @@ test("a slow check (Antigravity) runs at most once in a while, the quick ones ev
     const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/NextSteps.qml"), "utf8");
     assert.match(qml, /N\.checkArgv\(N\.due\(/, "the service asks only the due checks");
 });
+

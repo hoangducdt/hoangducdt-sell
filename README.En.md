@@ -101,7 +101,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Step | What it does |
 | --- | --- |
 | Packages | `packages/required.txt` + the chosen groups of `packages/optional.txt`. Repo packages through `pacman`, the rest through `paru` |
-| System helpers | only with the `login` group: copies `sddm-install`, `plymouth-video` and `nm-dns` (one DNS for every connection) into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
+| System helpers | only with the `login` group: copies `sddm-install`, `plymouth-video`, `nm-dns` (one DNS for every connection) `lan-name` (the wired card's name) `firewall` (the ufw firewall) `autologin` (automatic login) `lid` (closing a laptop's lid) and `drives` (data drives mounted at start) into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
 | Link | `~/.config/quickshell/hoangducdt` → the repo; run it with `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Autostart | writes `~/.config/niri/sell-autostart.kdl`; adds the 6 `include "sell-*.kdl"` lines to `~/.config/niri/config.kdl` (backed up first, checked with `niri validate`, nothing written if it fails) |
 | Services | asks, then enables NetworkManager, bluetooth, power-profiles-daemon (NetworkManager is skipped when the machine uses iwd / systemd-networkd, power-profiles-daemon when tlp / auto-cpufreq is installed) |
@@ -118,6 +118,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | `look` | GTK / cursor themes shared with the shell |
 | `files` | file search in the launcher `@`: plocate (an index, fast; after installing run `sudo updatedb` and enable `plocate-updatedb.timer`) or fd |
 | `fingerprint` | unlock the screen with a fingerprint, enrol / delete fingers in Settings (fprintd, python-gobject) |
+| `onedrive` | OneDrive: files downloaded only when opened, always keep on this device, free up space, a tray icon, a Nautilus menu (go, fuse3, nautilus-python) |
 
 Options of `scripts/install.sh`:
 
@@ -172,6 +173,7 @@ its dependencies, the optional groups its `optdepends`. The PKGBUILD lives in th
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # build + install (pulls in the dependencies)
 hoangducdt-sell-setup       # once per user: links ~/.config/quickshell/hoangducdt, autostart in niri, services
+hoangducdt-sell-setup --groups onedrive   # (optional) OneDrive: installs go, fuse3, nautilus-python, then builds on the machine
 ```
 
 It is updated with the system (`paru -Syu` once the package is on the AUR, or `makepkg -si` again). An install from the package has no git,

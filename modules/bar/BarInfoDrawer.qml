@@ -114,11 +114,27 @@ Variants {
                     }
                 }
 
-                Repeater {
-                    model: root.s?.cleanRows ?? []
+                // (kept in place, not rebuilt on each update: a progress bar then moves smoothly — 6.159.11)
+                KeyedListModel { id: rowModel }
+                KeyedListModel { id: listModel }
+                readonly property var rowsSrc: root.s?.cleanRows ?? []
+                readonly property int listSlots: root.s?.listSlots ?? 0
+                function syncRows(): void {
+                    rowModel.sync(listSlots > 0 ? rowsSrc.filter(r => !r.list) : rowsSrc);
+                    listModel.sync(listSlots > 0 ? rowsSrc.filter(r => r.list) : []);
+                }
+                onRowsSrcChanged: syncRows()
+                onListSlotsChanged: syncRows()
+                Component.onCompleted: syncRows()
+                Component {
+                    id: rowDelegate
                     ColumnLayout {
                         id: rowItem
-                        required property var modelData
+                        required property string label
+                        required property string value
+                        required property real progress
+                        required property string level
+                        required property string note
                         Layout.fillWidth: true
                         spacing: 3
                         RowLayout {
@@ -126,54 +142,77 @@ Variants {
                             spacing: Theme.spacing.normal
                             StyledText {
                                 Layout.fillWidth: true
-                                text: rowItem.modelData.label
+                                text: rowItem.label
                                 textFormat: Text.PlainText
                                 size: "small"
                                 color: Theme.colors.m3onSurfaceVariant
                                 elide: Text.ElideRight
                             }
                             StyledText {
-                                text: rowItem.modelData.value
+                                text: rowItem.value
                                 textFormat: Text.PlainText
                                 size: "small"
                                 font.weight: Font.DemiBold
-                                color: rowItem.modelData.level === "ok" ? Theme.colors.m3onSurface : root.levelColor(rowItem.modelData.level)
+                                color: rowItem.level === "ok" ? Theme.colors.m3onSurface : root.levelColor(rowItem.level)
                             }
                         }
                         Rectangle {
-                            visible: rowItem.modelData.progress >= 0
+                            visible: rowItem.progress >= 0
                             Layout.fillWidth: true
                             implicitHeight: 6
                             radius: 3
                             color: Theme.colors.m3surfaceContainerHighest
                             Rectangle {
-                                width: parent.width * Math.max(0, rowItem.modelData.progress)
+                                width: parent.width * Math.max(0, rowItem.progress)
                                 height: parent.height
                                 radius: parent.radius
-                                color: root.levelColor(rowItem.modelData.level)
+                                color: root.levelColor(rowItem.level)
                                 Behavior on width { Anim { kind: "effects" } }
                             }
                         }
                         StyledText {
-                            visible: rowItem.modelData.note !== ""
-                            text: rowItem.modelData.note
+                            visible: rowItem.note !== ""
+                            text: rowItem.note
                             textFormat: Text.PlainText
                             font.pixelSize: Theme.fontSize.small - 1
                             color: Theme.colors.m3outline
                         }
                     }
                 }
-
-                RowLayout {
-                    visible: (root.s?.actions ?? []).length > 0
+                Repeater { model: rowModel; delegate: rowDelegate }
+                // the fixed list: always listSlots rows tall, rows going and coming inside it
+                FontMetrics { id: rowFm; font.pixelSize: Theme.fontSize.small }
+                Item {
+                    visible: parent.listSlots > 0
                     Layout.fillWidth: true
-                    spacing: Theme.spacing.small
+                    implicitHeight: parent.listSlots * (Math.ceil(rowFm.height) + 9) + (parent.listSlots - 1) * listCol.spacing
+                    clip: true
+                    ColumnLayout {
+                        id: listCol
+                        width: parent.width
+                        spacing: Theme.spacing.normal
+                        Repeater { model: listModel; delegate: rowDelegate }
+                    }
+                }
+
+                // (a grid of equal buttons, two a row — a Flow of buttons each as wide as its words looked
+                // untidy: every button one size. 6.159.8.2 / 6.159.11.2)
+                GridLayout {
+                    id: actionGrid
+                    readonly property int count: (root.s?.actions ?? []).length
+                    visible: count > 0
+                    Layout.fillWidth: true
+                    columns: count === 1 ? 1 : 2
+                    uniformCellWidths: true
+                    columnSpacing: Theme.spacing.small
+                    rowSpacing: Theme.spacing.small
                     Repeater {
                         model: root.s?.actions ?? []
                         StyledRect {
                             id: btn
                             required property var modelData
                             required property int index
+                            Layout.fillWidth: true
                             implicitHeight: 32
                             implicitWidth: btnRow.implicitWidth + Theme.padding.large * 2
                             radius: Theme.rounding.full

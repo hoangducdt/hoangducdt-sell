@@ -47,6 +47,6 @@ test("toKdl output validates with niri", { skip: spawnSync("which", ["niri"]).st
 
 test("toKdl writes off for disabled outputs", () => {
   const k = O.toKdl([{ name: "eDP-1", off: true }]);
-  assert.match(k, /output "eDP-1" \{\n    off\n\}/);
+  assert.match(k, /output "eDP-1" \{\n {4}off\n\}/);
   assert.doesNotMatch(k, /eDP-1[\s\S]*scale/);
 });

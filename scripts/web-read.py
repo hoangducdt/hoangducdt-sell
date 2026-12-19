@@ -24,7 +24,7 @@ def public_addresses(host, port):
     try:
         infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
     except socket.gaierror as e:
-        raise Blocked("blocked: cannot resolve " + host + ": " + str(e))
+        raise Blocked("blocked: cannot resolve " + host + ": " + str(e)) from e
     for info in infos:
         ip = ipaddress.ip_address(info[4][0].split("%")[0])
         if not ip.is_global or ip.is_multicast:

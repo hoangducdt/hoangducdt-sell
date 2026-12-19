@@ -34,7 +34,7 @@ ColumnLayout {
             StyledText { text: I18n.tr("Không kết nối được Docker"); font.weight: Font.DemiBold; color: Theme.colors.m3onErrorContainer }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onErrorContainer
-                text: I18n.tr("Dịch vụ docker chưa chạy (sudo systemctl enable --now docker) hoặc bạn chưa thuộc nhóm docker (sudo usermod -aG docker $USER, rồi đăng nhập lại).") + "\n" + root.d.reason
+                text: I18n.tr("Docker chưa chạy, hoặc tài khoản này chưa được phép dùng Docker (cần được thêm vào nhóm docker rồi đăng nhập lại).") + "\n" + root.d.reason
             }
         }
     }

@@ -2,7 +2,8 @@
 # CPU của luồng chính một tiến trình theo từng xung (đọc /proc/<pid>/task/<pid>/schedstat mỗi 2 ms, chỉ đọc).
 #   dev/thread-bursts.py <pid> <giây> <ra.csv>   → in "% CPU luồng chính; số xung"; CSV: t_s,cpu_us,slices
 # Dùng cho R5#1 (audit 3): tìm nhịp vẽ định kỳ của qs (đồng hồ giây, widget 2 s…).
-import sys,time,os
+import sys
+import time
 pid=int(sys.argv[1]); dur=float(sys.argv[2]); out=sys.argv[3]
 f=open(f"/proc/{pid}/task/{pid}/schedstat","rb",buffering=0)
 rows=[]
@@ -15,7 +16,7 @@ while time.monotonic()<t_end:
     time.sleep(0.002)
 # bursts: consecutive samples with timeslice count change; merge
 ev=[]
-for (t0,r0,n0),(t1,r1,n1) in zip(rows,rows[1:]):
+for (_t0,r0,n0),(t1,r1,n1) in zip(rows,rows[1:]):
     if n1!=n0 or r1!=r0:
         ev.append((t1,r1-r0,n1-n0))
 # merge events closer than 6 ms into one burst

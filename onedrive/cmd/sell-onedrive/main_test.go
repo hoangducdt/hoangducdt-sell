@@ -1,0 +1,364 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"sell-onedrive/internal/graphtest"
+	"sell-onedrive/internal/quickxor"
+)
+
+type harness struct {
+	home           string
+	srv            *graphtest.Server
+	stdout, stderr bytes.Buffer
+}
+
+func newHarness(t *testing.T) *harness {
+	h := &harness{home: t.TempDir(), srv: graphtest.New(t)}
+	return h
+}
+
+func (h *harness) run(args ...string) int {
+	h.stdout.Reset()
+	h.stderr.Reset()
+	return run(context.Background(), args, env{
+		getenv: func(k string) string {
+			switch k {
+			case "HOME":
+				return h.home
+			case "XDG_RUNTIME_DIR":
+				return filepath.Join(h.home, "run")
+			}
+			return ""
+		},
+		stdout: &h.stdout, stderr: &h.stderr,
+		authority: h.srv.AuthorityURL(), graphURL: h.srv.GraphURL(), http: h.srv.Client(), instant: true,
+	})
+}
+
+func (h *harness) writeConfig(t *testing.T, s string) {
+	p := filepath.Join(h.home, ".config", "hoangducdt", "onedrive.json")
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(s), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLoginStatusLogout(t *testing.T) {
+	h := newHarness(t)
+	// no onedrive.json: the built-in client ID, nothing to set up before signing in
+	if code := h.run("status"); code != 3 || !strings.Contains(h.stdout.String(), `"need-login"`) {
+		t.Fatalf("no config: %d %s", code, h.stdout.String())
+	}
+	h.writeConfig(t, `{`)
+	if code := h.run("status"); code != 1 || !strings.Contains(h.stdout.String(), `"no-config"`) {
+		t.Fatalf("broken config: %d %s", code, h.stdout.String())
+	}
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	if code := h.run("status"); code != 3 || !strings.Contains(h.stdout.String(), `"need-login"`) {
+		t.Fatalf("before login: %d %s", code, h.stdout.String())
+	}
+	if code := h.run("login"); code != 0 || !strings.Contains(h.stderr.String(), h.srv.UserCode) {
+		t.Fatalf("login: %d %s", code, h.stderr.String())
+	}
+	tok := filepath.Join(h.home, ".local", "state", "hoangducdt", "onedrive", "token.json")
+	if fi, err := os.Stat(tok); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("token file: %v %v", fi, err)
+	}
+	if code := h.run("status"); code != 0 || !strings.Contains(h.stdout.String(), `"driveType":"personal"`) ||
+		!strings.Contains(h.stdout.String(), `"total":1099511627776`) {
+		t.Fatalf("status: %d %s %s", code, h.stdout.String(), h.stderr.String())
+	}
+	h.srv.NewDrive("0A1B2C3D4E5F6071").AddFile("0A1B2C3D4E5F6071!101", "a.txt", "abc")
+	if code := h.run("sync"); code != 0 || !strings.Contains(h.stdout.String(), `"files":1`) || !strings.Contains(h.stdout.String(), `"bytes":3`) {
+		t.Fatalf("sync: %d %s %s", code, h.stdout.String(), h.stderr.String())
+	}
+	if fi, err := os.Stat(filepath.Join(h.home, ".local", "state", "hoangducdt", "onedrive", "onedrive.db")); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("database: %v %v", fi, err)
+	}
+	if code := h.run("logout"); code != 0 {
+		t.Fatal("logout")
+	}
+	if _, err := os.Stat(tok); !os.IsNotExist(err) {
+		t.Fatal("logout left the token")
+	}
+	h.srv.Close()
+	h.srv2offline(t)
+}
+
+// with a login but no network: "offline", not an error and not "need-login"
+func (h *harness) srv2offline(t *testing.T) {
+	tok := filepath.Join(h.home, ".local", "state", "hoangducdt", "onedrive", "token.json")
+	_ = os.MkdirAll(filepath.Dir(tok), 0o700)
+	_ = os.WriteFile(tok, []byte(`{"access_token":"a","refresh_token":"r","expiry":"2000-01-01T00:00:00Z"}`), 0o600)
+	if code := h.run("status"); code != 4 || !strings.Contains(h.stdout.String(), `"offline"`) {
+		t.Fatalf("offline: %d %s %s", code, h.stdout.String(), h.stderr.String())
+	}
+}
+
+func TestQuickxorAndUsage(t *testing.T) {
+	h := newHarness(t)
+	p := filepath.Join(h.home, "f.bin")
+	data := bytes.Repeat([]byte("sell"), 1000)
+	_ = os.WriteFile(p, data, 0o600)
+	if code := h.run("quickxor", p); code != 0 || strings.TrimSpace(h.stdout.String()) != quickxor.Sum(data) {
+		t.Fatalf("quickxor: %d %q", code, h.stdout.String())
+	}
+	if code := h.run("quickxor", filepath.Join(h.home, "none")); code != 1 {
+		t.Fatal("missing file")
+	}
+	for _, args := range [][]string{nil, {"bogus"}, {"quickxor"}} {
+		if code := h.run(args...); code != 2 || !strings.Contains(h.stderr.String(), "usage") {
+			t.Fatalf("%v: %d", args, code)
+		}
+	}
+	if code := h.run("--help"); code != 0 {
+		t.Fatal("help")
+	}
+}
+
+func TestMount(t *testing.T) {
+	if _, err := exec.LookPath("fusermount3"); err != nil {
+		t.Skip("no fusermount3")
+	}
+	if f, err := os.OpenFile("/dev/fuse", os.O_RDWR, 0); err != nil {
+		t.Skip("no /dev/fuse")
+	} else {
+		f.Close()
+	}
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	if code := h.run("login"); code != 0 {
+		t.Fatal("login")
+	}
+	d := h.srv.NewDrive("0A1B2C3D4E5F6071")
+	d.AddFile(d.RootID, "hello.txt", "hi")
+	mnt := t.TempDir()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	var stderr bytes.Buffer
+	go func() {
+		done <- run(ctx, []string{"mount", mnt}, env{
+			getenv: func(k string) string {
+				switch k {
+				case "HOME":
+					return h.home
+				case "XDG_RUNTIME_DIR":
+					return filepath.Join(h.home, "run")
+				}
+				return ""
+			},
+			stdout: io.Discard, stderr: &stderr,
+			authority: h.srv.AuthorityURL(), graphURL: h.srv.GraphURL(), http: h.srv.Client(), instant: true,
+		})
+	}()
+	var got []byte
+	for i := 0; i < 200; i++ {
+		if b, err := os.ReadFile(filepath.Join(mnt, "hello.txt")); err == nil {
+			got = b
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if string(got) != "hi" {
+		cancel()
+		<-done
+		t.Fatalf("read through the mount: %q (%s)", got, stderr.String())
+	}
+	// the control socket
+	if code := h.run("ctl", "status"); code != 0 || !strings.Contains(h.stdout.String(), `"mount":"`+mnt+`"`) {
+		t.Fatalf("ctl status: %d %s %s", code, h.stdout.String(), h.stderr.String())
+	}
+	if code := h.run("ctl", "pin", filepath.Join(mnt, "hello.txt")); code != 0 {
+		t.Fatalf("ctl pin: %s", h.stderr.String())
+	}
+	if code := h.run("ctl", "pin", "/etc/passwd"); code != 1 || !strings.Contains(h.stderr.String(), "is not under") {
+		t.Fatalf("ctl pin outside the mount: %d %s", code, h.stderr.String())
+	}
+	h.run("ctl", "pause")
+	for i := 0; ; i++ {
+		h.run("ctl", "status")
+		if strings.Contains(h.stdout.String(), `"state":"paused"`) {
+			break
+		}
+		if i > 200 {
+			t.Fatalf("never paused: %s", h.stdout.String())
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if code := h.run("ctl", "resume"); code != 0 || !strings.Contains(h.stdout.String(), `"paused":false`) {
+		t.Fatal(h.stdout.String())
+	}
+	if code := h.run("ctl", "bogus"); code != 1 || !strings.Contains(h.stderr.String(), "unknown command") {
+		t.Fatal(h.stderr.String())
+	}
+	d.AddFile(d.RootID, "later.txt", "x") // appears after a later sync
+	for i := 0; ; i++ {
+		if _, err := os.Stat(filepath.Join(mnt, "later.txt")); err == nil {
+			break
+		}
+		if i > 200 {
+			cancel()
+			<-done
+			t.Fatal("a new cloud file never appeared")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	// a file written here reaches the cloud
+	if err := os.WriteFile(filepath.Join(mnt, "from-here.txt"), []byte("up"), 0o644); err != nil {
+		cancel()
+		<-done
+		t.Fatal(err)
+	}
+	for i := 0; ; i++ {
+		if id, ok := d.Lookup("from-here.txt"); ok {
+			if c, _ := d.Content(id); c == "up" {
+				break
+			}
+		}
+		if i > 300 {
+			cancel()
+			<-done
+			t.Fatalf("never uploaded: %s", stderr.String())
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	// a second daemon on the same state is refused
+	if code := h.run("sync"); code != 1 || !strings.Contains(h.stderr.String(), "another sell-onedrive") {
+		t.Fatalf("second daemon: %d %s", code, h.stderr.String())
+	}
+	cancel()
+	if code := <-done; code != 0 {
+		t.Fatalf("mount exited %d: %s", code, stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(mnt, "hello.txt")); err == nil {
+		t.Fatal("still mounted after stop")
+	}
+}
+
+func TestStatusShowsQueueAndConfirm(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	if code := h.run("confirm-deletes"); code != 1 {
+		t.Fatal("nothing synced yet")
+	}
+	h.run("login")
+	h.srv.NewDrive("0A1B2C3D4E5F6071")
+	h.run("sync")
+	if code := h.run("status"); code != 0 || !strings.Contains(h.stdout.String(), `"queued":0`) || !strings.Contains(h.stdout.String(), `"deletesHeld":0`) {
+		t.Fatalf("%d %s", code, h.stdout.String())
+	}
+	if code := h.run("confirm-deletes"); code != 0 || !strings.Contains(h.stdout.String(), `"confirmed":0`) {
+		t.Fatalf("%d %s %s", code, h.stdout.String(), h.stderr.String())
+	}
+}
+
+// A first start: the mount runs before any sign-in (empty, "need-login"), and the sign-in is done through
+// the control socket — the shell shows the code, no terminal. Then the drive fills in.
+func TestMountThenSignInThroughSocket(t *testing.T) {
+	if f, err := os.OpenFile("/dev/fuse", os.O_RDWR, 0); err != nil {
+		t.Skip("no /dev/fuse")
+	} else {
+		f.Close()
+	}
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	d := h.srv.NewDrive("0A1B2C3D4E5F6071")
+	d.AddFile(d.RootID, "hello.txt", "hi")
+	mnt := t.TempDir()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	var stderr bytes.Buffer
+	go func() {
+		done <- run(ctx, []string{"mount", mnt}, env{
+			getenv: func(k string) string {
+				switch k {
+				case "HOME":
+					return h.home
+				case "XDG_RUNTIME_DIR":
+					return filepath.Join(h.home, "run")
+				}
+				return ""
+			},
+			stdout: io.Discard, stderr: &stderr,
+			authority: h.srv.AuthorityURL(), graphURL: h.srv.GraphURL(), http: h.srv.Client(), instant: true,
+		})
+	}()
+	defer func() {
+		cancel()
+		<-done
+	}()
+	until := func(what string, ok func() bool) {
+		t.Helper()
+		for i := 0; i < 300; i++ {
+			if ok() {
+				return
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		t.Fatalf("%s: %s / %s", what, h.stdout.String(), stderr.String())
+	}
+	until("need-login before signing in", func() bool {
+		return h.run("ctl", "status") == 0 && strings.Contains(h.stdout.String(), `"state":"need-login"`)
+	})
+	if code := h.run("ctl", "login"); code != 0 || !strings.Contains(h.stdout.String(), h.srv.UserCode) {
+		t.Fatalf("ctl login: %d %s %s", code, h.stdout.String(), h.stderr.String())
+	}
+	until("signed in", func() bool {
+		h.run("ctl", "status")
+		return strings.Contains(h.stdout.String(), `"loginResult":"ok"`) && !strings.Contains(h.stdout.String(), `"need-login"`)
+	})
+	until("the drive after signing in", func() bool {
+		b, err := os.ReadFile(filepath.Join(mnt, "hello.txt"))
+		return err == nil && string(b) == "hi"
+	})
+}
+
+// ~/OneDrive already holding files (another client's folder, the user's own): never mounted over —
+// they would be hidden while the mount runs.
+func TestMountRefusesFolderWithFiles(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	mnt := t.TempDir()
+	if err := os.WriteFile(filepath.Join(mnt, "mine.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// audit 6.159.10 R3-2 / F-21 / UX-3: a cause that a restart does not fix ends with 2 (the service does
+	// not start it again every 10 s) and is kept for Settings, said in words there
+	if code := h.run("mount", mnt); code != 2 || !strings.Contains(h.stderr.String(), "not empty") {
+		t.Fatalf("%d %s", code, h.stderr.String())
+	}
+	if b, err := os.ReadFile(filepath.Join(mnt, "mine.txt")); err != nil || string(b) != "x" {
+		t.Fatal("the user's file")
+	}
+	b, err := os.ReadFile(filepath.Join(h.home, ".local/state/hoangducdt/onedrive", "start-error.json"))
+	if err != nil || !strings.Contains(string(b), `"reason":"not-empty"`) || !strings.Contains(string(b), mnt) {
+		t.Fatalf("%s %v", b, err)
+	}
+}
+
+// mount without a folder: the one chosen in Settings (onedrive.json mountDir), made when missing
+func TestMountUsesChosenFolder(t *testing.T) {
+	h := newHarness(t)
+	dir := filepath.Join(t.TempDir(), "chosen")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "x"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`","mountDir":"`+dir+`"}`)
+	if code := h.run("mount"); code != 2 || !strings.Contains(h.stderr.String(), dir+" is not empty") {
+		t.Fatalf("%d %s", code, h.stderr.String())
+	}
+}

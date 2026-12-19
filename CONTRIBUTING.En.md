@@ -35,7 +35,11 @@ scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # the shell in a headless compositor (cage), own buses: it loads, no QML errors
 scripts/smoke-tour.sh               # as CI: the shell in a headless niri, every panel / Settings page / style opened (~90 s)
 scripts/quickshell-next.sh          # as the "Quickshell next" CI: builds Quickshell master in a container, then the smoke run (see its header)
-shellcheck -S error scripts/*.sh    # as in CI
+shellcheck -S warning scripts/*.sh dev/*.sh dev/fake-cups/* .githooks/*   # as in CI
+npx eslint .                        # JavaScript (eslint.config.js; install for the run: npm i --no-save eslint@9 @eslint/js@9 globals)
+ruff check .                        # Python (ruff.toml)
+actionlint                          # GitHub Actions workflows
+(cd onedrive && go vet ./... && go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...)   # Go
 npx markdownlint-cli2 "**/*.md"     # as in CI (config: .markdownlint-cli2.yaml)
 ```
 

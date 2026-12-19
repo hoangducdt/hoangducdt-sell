@@ -399,7 +399,7 @@ ColumnLayout {
                 CfgSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); key: "idle.battery.lockMinutes"; def: 0 }
             }
             SettingRow {
-                icon: "lock"; title: I18n.tr("Khoá màn hình trước khi ngủ"); description: I18n.tr("Cả khi ngủ do gập máy, menu nguồn hay systemctl suspend")
+                icon: "lock"; title: I18n.tr("Khoá màn hình trước khi ngủ"); description: I18n.tr("Cả khi ngủ do gập máy, menu nguồn hay cách khác")
                 CfgSwitch { key: "idle.lockBeforeSleep"; def: true }
             }
             SettingRow {
@@ -441,6 +441,8 @@ ColumnLayout {
                     onPicked: v => PowerProfile.set(v)
                 }
             }
+            // 6.157.7: closing the lid — laptops only
+            LidSection { Layout.fillWidth: true }
         }
     }
 }

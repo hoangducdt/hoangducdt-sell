@@ -29,3 +29,8 @@ fd
 ## fingerprint | Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)
 fprintd
 python-gobject
+## onedrive | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus
+go
+fuse3
+nautilus-python
+xdg-user-dirs

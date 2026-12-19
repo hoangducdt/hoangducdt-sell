@@ -180,7 +180,7 @@ Singleton {
         onExited: code => {
             if (code === 0) return;
             root.messageOk = false;
-            root.message += " — " + I18n.tr("SDDM chưa được bật nên chưa hiện: sudo systemctl enable sddm (máy đang dùng màn đăng nhập khác)");
+            root.message += " — " + I18n.tr("SDDM chưa được bật nên chưa hiện (máy đang dùng màn đăng nhập khác): bật bằng phần Màn hình đăng nhập của bộ cài hoangducdt-dot");
         }
     }
 }

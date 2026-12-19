@@ -25,6 +25,8 @@ Singleton {
     property var _steps: []
     property var log: []
     readonly property bool busy: runner.running || remover.running
+    // 5.96.1: repo packages installed by installPackages (a feature's Install button), once pacman ends well
+    signal packagesInstalled(var names)
 
     function refresh(): void { if (!lister.running) lister.running = true; }
     function _start(title: string, argv: var): void {
@@ -79,6 +81,19 @@ Singleton {
         runner.running = true;
         return true;
     }
+    // 5.96.1: the repo packages a feature needs (Settings' Install buttons, components/InstallChip.qml) —
+    // like a launcher row: pkexec pacman after pacman's lock, the log in Settings → Phần mềm. false: nothing
+    // started (busy, a bad name)
+    function installPackages(names: var): bool {
+        const argv = PS.repoInstall(names);
+        if (!argv || runner.running) return false;
+        _steps = [];
+        log = S.logAppend([], "» " + argv.join(" "), 300);
+        job = { title: I18n.tr("Cài %1").arg(names.join(", ")), running: true, code: -1, cancellable: false, outcome: "", aurInTerminal: false, packages: names.slice() };
+        runner.command = Proc.guarded(U.waitLock(argv, I18n.tr("Đang chờ pacman khác chạy xong…")));
+        runner.running = true;
+        return true;
+    }
     function cancel(): void { if (runner.running && job?.cancellable) runner.running = false; }
     function removePackage(name: string): void {
         if (remover.running || !S.validPkg(name)) return;
@@ -101,6 +116,7 @@ Singleton {
             const upgrade = root.job?.cancellable === false;
             root.job = Object.assign({}, root.job, { running: false, code: code, outcome: U.stepOutcome(code) });
             root.refresh();
+            if (code === 0 && root.job.packages) root.packagesInstalled(root.job.packages);
             if (upgrade) { Updates.lastCheck = 0; Updates.check(false); }
         }
     }

@@ -105,7 +105,7 @@ Singleton {
             : k === "noSpace" ? I18n.tr("Không đủ chỗ trống trong /boot")
             : k === "notBuilt" ? I18n.tr("Chưa dựng khung hình")
             : k === "rebuildFailed" ? I18n.tr("Dựng lại initramfs bị lỗi — đã trả về hình khởi động cũ")
-            : k === "restoreFailed" ? I18n.tr("Dựng lại initramfs bị lỗi, trả về hình khởi động cũ cũng lỗi — chạy trong terminal: sudo plymouth-set-default-theme -R ") + (err.split("-R ").pop() || "").trim()
+            : k === "restoreFailed" ? I18n.tr("Đổi hình khởi động bị lỗi, và trả về hình cũ cũng lỗi — chọn lại một hình để thử lại")
             : I18n.tr("Lỗi: ") + err;
         if (code === 0 && runner.what === "install") installRev++;
         // set, but would it show? "splash" on the kernel command line and the plymouth hook in the initramfs
@@ -199,7 +199,7 @@ Singleton {
                 if (!miss.length) return;
                 root.messageOk = false;
                 root.message += " — " + (miss.includes("cmdline") ? I18n.tr("chưa hiện được: thêm \"splash\" vào dòng lệnh kernel (bootloader)") : "")
-                    + (miss.length === 2 ? "; " : "") + (miss.includes("hook") ? I18n.tr("thêm hook plymouth vào HOOKS của /etc/mkinitcpio.conf rồi sudo mkinitcpio -P") : "");
+                    + (miss.length === 2 ? "; " : "") + (miss.includes("hook") ? I18n.tr("ảnh khởi động của hệ thống chưa nạp Plymouth (cần thêm vào cấu hình initramfs)") : "");
             }
         }
     }

@@ -93,7 +93,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Bước | Việc làm |
 | --- | --- |
 | Gói | `packages/required.txt` + các nhóm chọn trong `packages/optional.txt`. Gói có trong repo cài qua `pacman`, còn lại qua `paru` |
-| Trợ giúp hệ thống | chỉ với nhóm `login`: chép `sddm-install`, `plymouth-video` và `nm-dns` (DNS chung cho mọi kết nối) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
+| Trợ giúp hệ thống | chỉ với nhóm `login`: chép `sddm-install`, `plymouth-video`, `nm-dns` (DNS chung cho mọi kết nối) `lan-name` (tên card mạng dây) `firewall` (tường lửa ufw) `autologin` (tự đăng nhập) `lid` (gập nắp laptop) và `drives` (ổ dữ liệu tự gắn) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
 | Liên kết | `~/.config/quickshell/hoangducdt` → repo; chạy bằng `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Tự chạy | ghi `~/.config/niri/sell-autostart.kdl`; thêm 6 dòng `include "sell-*.kdl"` vào `~/.config/niri/config.kdl` (sao lưu trước, kiểm tra bằng `niri validate`, lỗi thì không ghi) |
 | Dịch vụ | hỏi trước rồi bật NetworkManager, bluetooth, power-profiles-daemon (bỏ qua NetworkManager khi máy dùng iwd / systemd-networkd, bỏ qua power-profiles-daemon khi có tlp / auto-cpufreq) |
@@ -110,6 +110,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | `look` | theme GTK / con trỏ dùng chung với shell |
 | `files` | tìm tệp trong launcher `@`: plocate (chỉ mục, nhanh; sau khi cài chạy `sudo updatedb` và bật `plocate-updatedb.timer`) hoặc fd |
 | `fingerprint` | mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd, python-gobject) |
+| `onedrive` | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, biểu tượng khay, menu trong Nautilus (go, fuse3, nautilus-python) |
 
 Tuỳ chọn của `scripts/install.sh`:
 
@@ -161,6 +162,7 @@ phụ thuộc, nhóm tuỳ chọn là `optdepends`. PKGBUILD nằm trong repo (`
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # build + cài (kéo các phụ thuộc)
 hoangducdt-sell-setup       # mỗi người dùng một lần: liên kết ~/.config/quickshell/hoangducdt, tự chạy trong niri, dịch vụ
+hoangducdt-sell-setup --groups onedrive   # (tuỳ chọn) OneDrive: cài go, fuse3, nautilus-python rồi build tại máy
 ```
 
 Cập nhật cùng hệ thống (`paru -Syu` khi gói đã lên AUR, hoặc `makepkg -si` lại). Bản cài từ gói không có git

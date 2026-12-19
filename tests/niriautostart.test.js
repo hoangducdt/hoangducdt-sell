@@ -31,7 +31,7 @@ test("setEnabled comments / uncomments one line, keeping its indent", () => {
 test("remove and add", () => {
     assert.doesNotMatch(A.remove(src, 3), /fcitx5/);
     const added = A.add(src, 'qs -c hoangducdt');
-    assert.match(added, /\n    spawn-sh-at-startup "qs -c hoangducdt"\n$/);
+    assert.match(added, /\n {4}spawn-sh-at-startup "qs -c hoangducdt"\n$/);
     assert.match(A.add("", 'say "x"'), /^spawn-sh-at-startup "say \\"x\\""\n$/);
 });
 

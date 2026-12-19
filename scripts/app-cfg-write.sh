@@ -2,6 +2,8 @@
 # Safely rewrite an app config edited from Settings.
 #   app-cfg-write.sh <kind> [--expect <md5>|none] [--path <file>]  < new-content
 #     kind: claude | claudemd | starship | fish | kitty | gtk3 | gtk4 | vscode | vscodium | code-oss
+#           | onedrive | onedrive-list (6.157.3.1: ~/.config/onedrive/config, its sync_list)
+#           | steam-libs | steam-libs-config (6.157.10: Steam's libraryfolders.vdf, both copies)
 #           | firefox-chrome | firefox-userjs (6.15.1: --path = <profile>/chrome/userChrome.css or
 #             <profile>/user.js, the profile inside ~/.mozilla/firefox, ~/.config/mozilla/firefox,
 #             ~/.zen or ~/.config/zen — anything else is refused)
@@ -44,6 +46,10 @@ case "$kind" in
   vscode)   file="$cfg/Code/User/settings.json" ;;
   vscodium) file="$cfg/VSCodium/User/settings.json" ;;
   code-oss) file="$cfg/Code - OSS/User/settings.json" ;;
+  onedrive)      file="$cfg/onedrive/config" ;;
+  onedrive-list) file="$cfg/onedrive/sync_list" ;;
+  steam-libs)        file="$HOME/.local/share/Steam/steamapps/libraryfolders.vdf" ;;   # (where Steam keeps it)
+  steam-libs-config) file="$HOME/.local/share/Steam/config/libraryfolders.vdf" ;;
   firefox-chrome) browser_file "chrome/userChrome.css" ;;
   firefox-userjs) browser_file "user.js" ;;
   *) echo "kind không hợp lệ" >&2; exit 1 ;;
@@ -61,6 +67,21 @@ try: import tomllib
 except ImportError: sys.exit(0)
 tomllib.load(open(sys.argv[1],"rb"))' "$new" 2>"$work/err" ;;
   fish)     need fish; fish -n "$new" 2>"$work/err" ;;
+  # the client's form: comments, blank lines, key = "value" (no quote / backslash inside)
+  onedrive) ! grep -nvE '^[[:space:]]*(#.*)?$|^[[:space:]]*[a-z_]+[[:space:]]*=[[:space:]]*"[^"\\]*"[[:space:]]*$' "$new" > "$work/err" ;;
+  # one path rule a line: no control characters
+  onedrive-list) ! LC_ALL=C grep -n '[[:cntrl:]]' "$new" > "$work/err" ;;
+  # Steam's KeyValues: quoted strings and braces only, the braces balanced, "libraryfolders" first
+  steam-libs|steam-libs-config) need python3; python3 -c 'import re,sys
+t=open(sys.argv[1],encoding="utf-8").read()
+toks=re.findall(r"\"(?:[^\"\\]|\\.)*\"|[{}]|\S", t)
+d=0
+for x in toks:
+    if x=="{": d+=1
+    elif x=="}": d-=1
+    elif not x.startswith("\""): sys.exit("not KeyValues: "+x)
+    if d<0: sys.exit("unbalanced")
+if d or not toks or toks[0].lower()!="\"libraryfolders\"": sys.exit("not a libraryfolders.vdf")' "$new" 2>"$work/err" ;;
   *)        true ;;
 esac || { tail -3 "$work/err" >&2; exit 2; }
 target="$(realpath -m "$file")"

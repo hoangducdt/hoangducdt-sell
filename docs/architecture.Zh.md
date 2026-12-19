@@ -18,7 +18,7 @@ mindmap
       ShellRoot 加载所有 panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar 有任务栏、模块抽屉、通知铃铛、自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源 · dock: 悬停图标预览窗口
+      bar · dock · corners – bar 有任务栏、模块抽屉、通知铃铛、OneDrive 托盘图标、自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源 · dock: 悬停图标预览窗口
       dashboard · media · network · bluetooth – 配对设备：PairDialog、BtAgent 的 PIN / 确认码
       breaks – 全屏休息遮罩、应用时长用尽
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
@@ -29,17 +29,17 @@ mindmap
       settings/pages
       ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – 截图标注
     services/
-      Niri · Audio · Network · VpnExtra – 经 nm-dns 辅助程序统一所有连接的 DNS、按 VPN 的代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
+      Niri · Audio · Network · NetProfiles – 每个有线 / 正在使用的 Wi-Fi 配置的 IP、DNS、MTU，经 lan-name 辅助程序设置网卡名称 · OneDriveSell – Sell 的 OneDrive：通过套接字连接 sell-onedrive 守护进程 · OllamaLocal – 本机 Ollama：服务、模型——仅在已安装时 · Backup – 定期 restic 备份：计划、立即运行、恢复——仅在已安装时 · Firewall – ufw 防火墙：开 / 关，通过 firewall helper 开放端口——仅在已安装时 · Account – 账户：密码、名称、shell（经 passwd / chfn / chsh），经 autologin helper 的 SDDM 自动登录 · Lid – 笔记本合盖，经 lid helper · DataDrives – 开机自动挂载的数据盘：经 drives helper 写 /etc/fstab · SteamLibs – Steam 游戏库：经 app-cfg-write 写 libraryfolders.vdf · SysCfg – 系统语言、控制台键盘、安全启动、系统服务 · VpnExtra – 经 nm-dns 辅助程序统一所有连接的 DNS、按 VPN 的代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
       Equalizer – 均衡器 + 单声道 · Cava · Weather · AutoLocation – 按 IP 定位：天气、时区 · OcrTranslate – 屏幕翻译：OCR + AI，覆盖原处 · Feeds – 小部件 RSS · AirQuality – 空气质量 · MapTiles – OSM 地图瓦片缓存 · SysInfo · Gamepads – 手柄 + 电量，测试器：游戏页 · Rgb – 通过 OpenRGB 控制 RGB / ARGB 灯光 · Wol – Wake-on-LAN：系统面板磁贴，经 socat 发送数据包 · Docker – 仪表盘的 Docker 标签页：容器、日志、镜像 · RgbReact – 灯光随音乐 / 温度 / 事件变化，经 scripts/rgb-direct.py · FailedUnits – 失败的 systemd 单元 · WindowCwd – 当前窗口目录 · SysLocale – 所有应用的区域与格式：environment.d · LocalSend – 局域网发送文件 · Island – 栏灵动岛活动 · ClipCrypt – 磁盘上加密的剪贴板历史 · AiUsage – AI 用量限额：Codex、Antigravity、Claude Code · Recorder – 录制、暂停、丢弃 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes · Undo – 撤销最近的删除
       ShellState · I18n · EmacsKeys – 输入框中的 Emacs 按键 · Sounds – 5 套音效 + 每个事件单独文件 · Paths · Privacy · Updates · GameMode · Focus – 专注：勿扰 + 隐藏 bar/dock + 番茄钟 · Welcome · NextSteps – 安装后剩余事项、Qt/Quickshell 版本不一致 · RecentFiles · FileSearch – 启动器 @：plocate / fd · FilePreview – @ / * 中的文件预览：图片、PDF、文本 · Dict – 启动器 /define：Wiktionary · Bookmarks – 启动器 /bm：浏览器书签 · Ssh – 启动器 /ssh：主机、密钥 · Mux – 启动器 /tmux：tmux、zellij 会话 · ShellHistory – 启动器 /hist：fish、bash、zsh 命令历史 · RunHistory – 启动器 $：运行 shell 命令、历史 · ProcList – 启动器 /kill、/port：ps + ss · Places – 启动器中的文件夹、驱动器 · Drives · NetDrives – 网络/云盘：gio、rclone · Hotspot · Events – .ics、提前提醒 + 会议链接 · Usage – 应用使用时长、每日限制 · LoginEnv – 从 shell 启动的应用使用登录 shell 环境 – Apps.exec · OnlineWalls – 网络壁纸：Bing、Wallhaven、Wikimedia
       GameHud – 来自 Vulkan layer 的 FPS + 来自 SysInfo 的硬件数据 · GameProfiles – 按游戏配置：HUD、准星、RGB、游戏模式 · GameSessions – 游戏会话报告 + 历史 · Games – 启动器 "/game" 的游戏库：Steam、Heroic、Lutris · Couch – 沙发模式：用手柄操作的全屏菜单 · GitHub – PR 芯片：通过 gh 获取检查 + code scanning 警报
-      Ai · Voice – 语音转文字 · Lyrics · Calc · Dmenu – 从管道列表中选择 · Emoji · Clipboard · Snippets – 文本片段，启动器 & · ScriptSearch – 脚本添加的搜索来源 · Printers – CUPS 打印机、队列 · FilePicker · Countdown · Stopwatch · Inhibitors – 阻止睡眠的应用 · Breaks – 休息提醒 · Alarms – 闹钟 · ScratchTerm – 下拉终端 · Trash – 回收站 · KdeConnect – 手机 · A11y – 快速无障碍 · WinSession – 保存/恢复窗口 · Software – 已安装软件 · PkgSearch – 查找并安装软件包，启动器 + · DiskWarn – 磁盘空间不足提醒 · Firmware – 通过 fwupd 更新固件 · Storage – 仪表盘磁盘：大文件夹 / 文件、清理 · Journal – 仪表盘日志：按级别 / 服务查看 journalctl · MemPressure – 内存压力，PSI · Sticky – 跨工作区窗口 · Notifs
+      Ai · Voice – 语音转文字 · Lyrics · Calc · Dmenu – 从管道列表中选择 · Emoji · Clipboard · Snippets – 文本片段，启动器 & · ScriptSearch – 脚本添加的搜索来源 · Printers – CUPS 打印机、队列 · FilePicker · Countdown · Stopwatch · Inhibitors – 阻止睡眠的应用 · Breaks – 休息提醒 · Alarms – 闹钟 · ScratchTerm – 下拉终端 · Trash – 回收站 · KdeConnect – 手机 · A11y – 快速无障碍 · WinSession – 保存/恢复窗口 · Software – 已安装软件，缺少软件包时的“安装”按钮 – InstallChip · PkgSearch – 查找并安装软件包，启动器 + · DiskWarn – 磁盘空间不足提醒 · Firmware – 通过 fwupd 更新固件 · Storage – 仪表盘磁盘：大文件夹 / 文件、清理 · Journal – 仪表盘日志：按级别 / 服务查看 journalctl · MemPressure – 内存压力，PSI · Sticky – 跨工作区窗口 · Notifs
       Wallpaper – 规则：时间、太阳、天气、电池、屏幕 · WallColors – 壁纸颜色、尺寸 · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · ConfigBackup – config.json 版本备份 · Fingerprint – 录入 / 删除指纹 · ThemeExport · BrowserColors – VS Code、Firefox/Zen 配色 · Templates – 你的配色模板 · SysLook · Icons – 按当前图标集显示应用图标 · NightLight · AutoMode – 按时间 / 日出日落自动切换亮暗
       Idle · Session · Screenshot · Polkit · BtAgent · BtSend – 蓝牙发送文件 OBEX · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – 生成 sell-*.kdl
     components/
-      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline
+      Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline · KeyedListModel – 按键保留列表行，避免进度条闪烁
       DrawerWindow – 抽屉 + 对话框窗口框架
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
@@ -62,14 +62,24 @@ mindmap
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – 用户脚本共用函数
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试
+      onedrive-build – 构建 sell-onedrive、安装 Nautilus 菜单、通过用户服务挂载 ~/OneDrive
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
       lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – 自制音效、登录背景、README 壁纸、fastfetch 动态 logo
-      dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
+      dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/onedrive-fake – 模拟 OneDrive 守护进程 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
       git-guard + .githooks/ – 提交作者 hook
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
+    onedrive/
+      OneDrive Go 守护进程 – cmd/sell-onedrive · graph: HTTP 重试、429 · auth: device code、token 0600 · quickxor · backup: 将桌面、文档、图片移入 OneDrive · graphtest: 用于测试的模拟 Graph 服务器和模拟网盘
+      store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改
+      content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
+      fusefs/write: 先在本地应用更改，再将 upload、mkdir、move、delete 加入队列 · names: OneDrive 接受的名称
+      queue: 单次上传 / 320 KiB 会话分块上传、mkdir、move、delete、冲突副本、批量删除保护
+      integrations: Nautilus – 始终保留在此设备上 / 释放空间 / 共享：仅查看或可编辑链接 / 在线查看 / 版本历史记录菜单项、状态徽标
+      通过扩展属性 user.sell.pinned、state 固定 / 释放空间 · 按 cacheLimitGB 限制 LRU 缓存大小
+      daemon: 运行循环、状态 · ipc: 每行一条 JSON 的套接字、进度事件、ctl CLI
     资源
       assets – sounds/<套>/ · logos · templates · sddm · niri/sell.kdl
       packages · tests · docs · packaging/aur – 由 gen-aur 生成的 PKGBUILD
@@ -93,6 +103,18 @@ flowchart TD
     N --> S
     SYS --> S
     NET --> S
+    OD["onedrive/ sell-onedrive: Go 守护进程"] -->|"graph: Retry-After, 并发限制 · auth: device code, refresh"| MS["Microsoft Graph + consumers 登录"]
+    OD -->|"token 0600 · onedrive.db: 条目、deltaLink、传输队列"| ODS["~/.local/state/hoangducdt/onedrive/"]
+    MS -->|"分页 /delta: me + 共享文件夹"| OD
+    MS -->|"/content Range: 仅读取所需的块"| OD
+    OD -->|"FUSE: 持久 inode、xattr user.sell.state"| ODM["~/OneDrive: 文件管理器、应用"]
+    OD -->|"按块存储的稀疏文件"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
+    ODM -->|"先在本地写入，再入队"| OD
+    OD -->|"ipc: onedrive.sock, 状态 + 事件"| S
+    OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS
+    CFG2["~/.config/hoangducdt/onedrive.json: 可选"] --> OD
+    SVC["systemd 用户服务：sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
+    NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"徽标: xattr user.sell.state; 菜单: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton 游戏 + native/fps-layer（SELL_FPS=1）"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S
     U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]
     S["services/*.qml singletons"] --> L["lib/*.js：纯逻辑，有测试"]

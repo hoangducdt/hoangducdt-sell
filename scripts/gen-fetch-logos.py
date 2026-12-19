@@ -51,7 +51,7 @@ def orbit(ph, p, s, t, bg):
     """The network popup's orbit: a core and three tilted rings, each with a moon (1, 2, 3 turns a loop)."""
     out = []
     rings = [(96, 34, -25, p, 1), (82, 30, 35, s, -2), (66, 24, 90, t, 3)]
-    for rx, ry, rot, col, speed in rings:
+    for rx, ry, rot, col, _speed in rings:
         out.append(f'<ellipse cx="{C}" cy="{C}" rx="{rx}" ry="{ry}" transform="rotate({rot} {C} {C})" '
                    f'fill="none" stroke="{mix(col, bg, 0.55)}" stroke-width="5"/>')
     breathe = 1 + 0.06 * math.sin(2 * math.pi * ph)
@@ -69,7 +69,7 @@ def orbit(ph, p, s, t, bg):
 def wave(ph, p, s, t, bg):
     """The wave ring (WaveStroke): rings whose radius ripples, turning against each other."""
     out = []
-    for k, (r0, amp, waves, col, w, sp) in enumerate([(92, 7, 8, t, 6, -1), (72, 8, 6, s, 7, 2), (50, 6, 5, p, 9, -3)]):
+    for _k, (r0, amp, waves, col, w, sp) in enumerate([(92, 7, 8, t, 6, -1), (72, 8, 6, s, 7, 2), (50, 6, 5, p, 9, -3)]):
         pts = []
         for i in range(181):
             a = 2 * math.pi * i / 180

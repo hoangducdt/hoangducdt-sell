@@ -1,5 +1,6 @@
-# Tests (node --test: lib/*.js, SDDM layout, scripts with fake system commands), QML lint and
-# shellcheck, on Arch Linux (the system the shell targets).
+# Tests (node --test: lib/*.js, SDDM layout, scripts with fake system commands), a linter for every
+# language of the repo (QML, JavaScript, shell, Python, C, Go, workflows, Markdown), the Go daemon of
+# OneDrive (go vet, staticcheck, go test), on Arch Linux (the system the shell targets).
 name: CI
 on:
   push:
@@ -27,8 +28,45 @@ jobs:
         run: node --test 'tests/*.test.js'
       - name: QML lint
         run: scripts/lint.sh
-      - name: Shellcheck (errors)
-        run: shellcheck -S warning scripts/*.sh
+  lint:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed git nodejs npm python ruff shellcheck actionlint gcc vulkan-headers
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: JavaScript (ESLint — eslint.config.js)
+        # pinned versions, not saved to package.json: nothing else in the repo needs npm packages
+        run: npm install --no-save --no-audit --no-fund eslint@9.39.5 @eslint/js@9.39.5 globals@17.15.0 && npx eslint .
+      - name: Shell (shellcheck, errors and warnings)
+        run: shellcheck -S warning scripts/*.sh dev/*.sh dev/fake-cups/* .githooks/*
+      - name: Python (ruff — ruff.toml)
+        run: ruff check .
+      - name: C (gcc warnings as errors; dev/vinput.c needs generated Wayland headers, built by dev/vinput-build.sh)
+        run: for f in native/fps-layer/sell_fps.c tests/c/fps_layer_harness.c; do gcc -std=gnu11 -Wall -Wextra -Werror -fsyntax-only -Inative/fps-layer "$f" || exit 1; done
+      - name: Workflows (actionlint)
+        run: actionlint
+  go:
+    # The OneDrive daemon (onedrive/, docs/6.159-onedrive-daemon.md): every test against the fake Graph
+    # server (internal/graphtest), never Microsoft. -race needs cgo, hence gcc.
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed go gcc git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: gofmt
+        working-directory: onedrive
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: go vet
+        working-directory: onedrive
+        run: go vet ./...
+      - name: staticcheck
+        working-directory: onedrive
+        run: go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
+      - name: go test
+        working-directory: onedrive
+        run: go test -race ./...
   shell:
     # The shell started in a real niri (headless) and every part of it opened: a property set twice, a
     # method QML's engine lacks… pass the tests and qmllint above, and a clean install had no shell

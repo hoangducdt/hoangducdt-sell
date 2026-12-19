@@ -14,7 +14,7 @@ import "../../../lib/timezones.js" as TZ
 import "../../../lib/icsremote.js" as R
 import "../../../lib/diskwarn.js" as D
 
-// Date & time, startup applications.
+// Date & time, startup applications, network drives, the backup, software, firmware.
 ColumnLayout {
     id: page
 
@@ -23,7 +23,7 @@ ColumnLayout {
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
-        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
+        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Ổ mạng & OneDrive"), icon: "cloud" }, { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Sao lưu"), icon: "backup", visible: Backup.installed }, { label: I18n.tr("Máy in"), icon: "print", visible: Printers.available }, { label: I18n.tr("Hệ thống"), icon: "settings_applications" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -76,7 +76,7 @@ ColumnLayout {
             // 6.33.1: the upgrade inside the shell (Phần mềm tab), pacman through pkexec
             SettingRow {
                 enabled: Updates.enabled; opacity: enabled ? 1 : 0.4; icon: "terminal"; title: I18n.tr("Cập nhật ngay trong shell")
-                description: I18n.tr("Ô Cập nhật chạy pacman qua pkexec, log ở thẻ Phần mềm; tắt thì mở terminal")
+                description: I18n.tr("Ô Cập nhật cập nhật ngay trong shell (hỏi mật khẩu bằng hộp thoại), tiến trình ở thẻ Phần mềm; tắt thì mở terminal")
                 CfgSwitch { key: "updates.inShell"; def: true }
             }
             SettingRow {
@@ -397,7 +397,7 @@ ColumnLayout {
             SectionTitle { text: "Ứng dụng khởi động cùng máy" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Một danh sách cho cả hai nguồn: niri (~/.config/niri/") + NiriCfg.files.autostart + I18n.tr(", dotfiles — tắt = comment dòng đó, có sao lưu) và mục tự khởi động của hệ thống (XDG). Ứng dụng thêm mới được đưa vào niri.")
+                text: I18n.tr("Một danh sách cho cả hai nguồn: niri (~/.config/niri/") + NiriCfg.files.autostart + I18n.tr(") và mục tự khởi động của hệ thống. Tắt một mục là ngừng tự mở nó (có sao lưu). Ứng dụng thêm mới được đưa vào niri.")
             }
             // niri spawn-at-startup / spawn-sh-at-startup
             Repeater {
@@ -447,12 +447,20 @@ ColumnLayout {
                     if (c) NiriCfg.edit("autostart", t => NA.add(t, c));
                 }
             }
-
+            // niri's other options, visually (environment, screenshots, cursor hiding, blur, overview…)
+            NiriOptsPage { Layout.fillWidth: true; fileKey: "misc"; title: I18n.tr("Cấu hình niri: khác"); intro: I18n.tr("Biến môi trường, ảnh chụp, ẩn con trỏ, làm mờ, tổng quan, clipboard.") }
+            StyledText { text: I18n.tr("Mọi dòng của file (nâng cao)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+            NiriTree { file: "misc"; root: [] }
+        }
+        // 6.158.4: network / cloud drives and OneDrive, their own tab
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
             // 6.78: network / cloud drives (mounted from the system panel)
             SectionTitle { text: "Ổ mạng & đám mây" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("smb://, sftp://, ftp://, dav(s):// gắn qua gio (mật khẩu lấy từ keyring: mở một lần trong trình quản lý tệp để lưu); remote của rclone gắn vào ~/Cloud/<tên>. Gắn / ngắt trong bảng hệ thống.")
+                text: I18n.tr("Thư mục chia sẻ trên mạng (máy Windows, NAS, máy chủ SFTP / FTP / WebDAV) hiện trong trình quản lý tệp; mật khẩu nhập một lần khi mở lần đầu. Ổ đám mây đã thiết lập bằng rclone hiện ở ~/Cloud/<tên>. Gắn / ngắt từ bảng hệ thống.")
             }
             Repeater {
                 model: NetDrives.list
@@ -472,7 +480,7 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "add"; title: I18n.tr("Thêm ổ"); description: I18n.tr("Tên (tuỳ chọn) và địa chỉ, vd smb://nas/chung · sftp://tôi@máy/thư-mục · rclone:onedrive:")
+                icon: "add"; title: I18n.tr("Thêm ổ"); description: I18n.tr("Tên (tuỳ chọn) và địa chỉ, vd smb://nas/chung · sftp://tôi@máy/thư-mục · rclone:tên-remote:")
                 TextBox { id: ndName; boxWidth: 120; placeholder: I18n.tr("Tên") }
                 TextBox { id: ndUrl; boxWidth: 240; placeholder: "smb://… · rclone:…"; onCommitted: ndAdd.clicked() }
                 Chip { id: ndAdd; text: I18n.tr("Thêm"); icon: "add"; onClicked: { if (NetDrives.add(ndName.text, ndUrl.text)) { ndName.text = ""; ndUrl.text = ""; } } }
@@ -488,11 +496,26 @@ ColumnLayout {
                 }
             }
 
-            // niri's other options, visually (environment, screenshots, cursor hiding, blur, overview…)
-            NiriOptsPage { Layout.fillWidth: true; fileKey: "misc"; title: I18n.tr("Cấu hình niri: khác"); intro: I18n.tr("Biến môi trường, ảnh chụp, ẩn con trỏ, làm mờ, tổng quan, clipboard.") }
-            StyledText { text: I18n.tr("Mọi dòng của file (nâng cao)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
-            NiriTree { file: "misc"; root: [] }
+            // ── 6.159.8.1: Sell's own OneDrive daemon — only when sell-onedrive is installed ──
+            OneDriveSellSection { Layout.fillWidth: true }
+            // its build failed, nothing installed: said, and installed again from here (audit 6.159.10 R3-5)
+            SettingRow {
+                visible: !OneDriveSell.installed && (OneDriveSell.buildFailed || OneDriveSell.updating)
+                icon: "cloud_off"; title: I18n.tr("OneDrive chưa cài xong")
+                description: OneDriveSell.updating ? I18n.tr("Đang cài…")
+                    : OneDriveSell.updateFailed ? I18n.tr("Chưa cài được, thử lại sau")
+                    : I18n.tr("Lần cài trước bị gián đoạn; cài lại để dùng OneDrive")
+                Chip { enabled: !OneDriveSell.updating; text: I18n.tr("Cài lại"); icon: "refresh"; onClicked: OneDriveSell.reinstall() }
+            }
         }
+        // 6.157.8: data drives mounted at every start (/etc/fstab through the root helper drives)
+        DataDrivesSection { Layout.fillWidth: true }
+        // 6.157.4: the scheduled restic backup — its own tab, only when restic is installed
+        BackupSection { Layout.fillWidth: true }
+        // 6.157.9: printers — their own tab, only when CUPS is installed
+        PrintersSection { Layout.fillWidth: true }
+        // 6.157.11: system language, console keyboard, Secure Boot, system services
+        SysCfgSection { Layout.fillWidth: true }
         // 6.33: installed software, Flatpak updates with a live log
         SoftwareSection { Layout.fillWidth: true }
         // 6.108: firmware updates through fwupd

@@ -15,11 +15,12 @@ ColumnLayout {
     SectionTitle { text: I18n.tr("Firmware (fwupd)") }
     SettingRow {
         icon: "memory"; title: I18n.tr("Cập nhật firmware")
-        description: Firmware.missing ? I18n.tr("Chưa cài fwupd (sudo pacman -S fwupd)")
+        description: Firmware.missing ? I18n.tr("Chưa cài fwupd — bấm Cài (có thể hỏi mật khẩu)")
             : Firmware.busy ? I18n.tr("Đang kiểm…")
             : !Firmware.loaded ? ""
             : Firmware.count ? I18n.tr("%1 thiết bị có bản mới").arg(Firmware.count) : I18n.tr("Đã mới nhất")
-        Chip { text: I18n.tr("Kiểm tra"); icon: "refresh"; enabled: !Firmware.busy && !Firmware.missing; onClicked: Firmware.check(true) }
+        InstallChip { visible: Firmware.missing; packages: ["fwupd"]; onInstalled: Firmware.check(true) }
+        Chip { visible: !Firmware.missing; text: I18n.tr("Kiểm tra"); icon: "refresh"; enabled: !Firmware.busy; onClicked: Firmware.check(true) }
     }
     StyledText {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant

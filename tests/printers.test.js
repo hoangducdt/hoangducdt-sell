@@ -80,3 +80,14 @@ test("chipTip sums up the queue for the bar chip's tooltip", () => {
     assert.equal(P.chipTip([{ id: "HP-13", printer: "HP", printing: false }], x => x), "1 lệnh in");
     assert.equal(P.chipTip([], x => x), "");
 });
+
+// 6.157.9: Settings → Máy in
+test("defaultArgv / testArgv: a queue name only, the person's default (lpoptions), CUPS's test page", () => {
+    const P = require("../lib/printers.js");
+    assert.deepStrictEqual(P.defaultArgv("HP_LaserJet"), ["lpoptions", "-d", "HP_LaserJet"]);
+    assert.deepStrictEqual(P.testArgv("HP_LaserJet"), ["lp", "-d", "HP_LaserJet", "-t", "Test page", P.TEST_PAGE]);
+    for (const bad of ["-x", "a b", "", "a;b", "../x"]) {
+        assert.strictEqual(P.defaultArgv(bad), null, bad);
+        assert.strictEqual(P.testArgv(bad), null, bad);
+    }
+});

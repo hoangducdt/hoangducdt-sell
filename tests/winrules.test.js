@@ -181,7 +181,7 @@ test("review: apps with their own corner radius / clip rule are excluded from th
   const ex = R.shapeExcludes(m);
   assert.deepEqual(ex, ['app-id=r#"^steam_app_\\d+$"#', 'app-id="^kitty$" title="^x$"']);
   const t = N.layoutKdl({ radius: 12, radiusExclude: ex });
-  assert.match(t, /window-rule \{\n    exclude app-id=r#"\^steam_app_\\d\+\$"#\n    exclude app-id="\^kitty\$" title="\^x\$"\n    geometry-corner-radius 12/);
+  assert.match(t, /window-rule \{\n {4}exclude app-id=r#"\^steam_app_\\d\+\$"#\n {4}exclude app-id="\^kitty\$" title="\^x\$"\n {4}geometry-corner-radius 12/);
 });
 
 test("review: setConds / addRule / removeRule edit a copy and keep the other rules' indexes right", () => {
@@ -193,7 +193,7 @@ test("review: setConds / addRule / removeRule edit a copy and keep the other rul
   assert.deepEqual(m2.rules.map(r => r.match[0]["app-id"]), ["^b$", "^c$"]);
   assert.equal(m2.rules[0].set.opacity, 0.8);
   const m3 = R.setConds(m2, 1, [{ "app-id": "^c$", title: "^x$" }], [{ "is-floating": true }]);
-  assert.match(R.serialize(m3), /match app-id="\^c\$" title="\^x\$"\n    exclude is-floating=true/);
+  assert.match(R.serialize(m3), /match app-id="\^c\$" title="\^x\$"\n {4}exclude is-floating=true/);
 });
 
 // audit 10 R1#14: edge cases

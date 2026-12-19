@@ -114,7 +114,7 @@ test("no raw English display word outside I18n.tr unless it is a name, a unit or
     const fs = require("fs"), path = require("path");
     const { DICT } = require("../lib/i18n.js");
     const ALLOW = new Set(["RAM: ", "PID", "CPU", "RAM", "Wi-Fi", "Bluetooth", "ms", "transparent", "blur", "xray",
-        "Starship · ", "Kitty · kitty.conf", "niri · ", "fcitx5", "Lotus Settings",
+        "Starship · ", "Kitty · kitty.conf", "niri · ", "fcitx5", "Lotus Settings", "OneDrive",
         "UV "]);   // (6.75.1: the index's name, the same in every language)
     const files = [];
     const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
