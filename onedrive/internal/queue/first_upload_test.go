@@ -137,3 +137,25 @@ func TestRmdirDuringMkdirKeepsJoinedFolder(t *testing.T) {
 		t.Fatal("the cloud's own folder was deleted")
 	}
 }
+
+// audit 6.159.10 F-18: a pinned file's download queued, then the file changed here: nothing is fetched and
+// nothing shows as downloading (the tray would list it)
+func TestQueuedDownloadOfChangeHereSkipped(t *testing.T) {
+	e := setup(t)
+	id := e.d.AddFile(e.d.RootID, "p.txt", "cloud")
+	e.sync(t)
+	_ = e.st.Update(ctx, func(tx *store.Tx) error { return tx.Enqueue(me, n(id), store.KindDownload) })
+	it := e.get(t, n(id))
+	e.write(t, it, "my change")
+	e.open[it.Inode] = true // (still open for writing: its upload waits, the change stays here)
+	shown := 0
+	e.r.OnProgress = func(cur *store.Item, kind string, done, total int64) {
+		if kind == store.KindDownload {
+			shown++
+		}
+	}
+	e.run(t)
+	if shown != 0 {
+		t.Fatalf("%d download events for a file changed here", shown)
+	}
+}

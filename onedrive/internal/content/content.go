@@ -595,7 +595,7 @@ func (c *Cache) Free(ctx context.Context, it *store.Item) error {
 		if err != nil {
 			return err
 		}
-		if cur != nil && cur.Dirty {
+		if cur != nil && Local(cur) { // (changed, orphaned or made here: the only copy — audit 6.159.10 F-18)
 			return fmt.Errorf("content: %s has local changes not uploaded yet", cur.Name)
 		}
 		if err := os.Remove(c.Path(it.DriveID, it.ID)); err != nil && !errors.Is(err, os.ErrNotExist) {
