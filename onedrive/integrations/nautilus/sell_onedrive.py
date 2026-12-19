@@ -25,6 +25,9 @@ except ImportError:  # the tests: no Nautilus
 STATE = "user.sell.state"
 PINNED = "user.sell.pinned"
 
+# the notices' app name: the shell's own (lib/proc.js APP), as its OneDrive notices — one app, one group
+APP = "Hoàng Đức Sell"
+
 WORDS = {
     "vi": {"pin": "Luôn giữ trên máy", "unpin": "Thôi luôn giữ trên máy", "free": "Giải phóng dung lượng",
            "share": "Chia sẻ", "shareView": "Sao chép liên kết chỉ xem",
@@ -33,7 +36,9 @@ WORDS = {
            "copiedEditBody": "Ai có liên kết này đều xem và chỉnh sửa được",
            "failed": "Chưa lấy được liên kết, thử lại sau",
            "versions": "Lịch sử phiên bản", "current": "Bản hiện tại", "open": "Mở", "restore": "Khôi phục",
-           "restored": "Đã khôi phục phiên bản", "noVersions": "Chưa lấy được lịch sử phiên bản, thử lại sau"},
+           "restored": "Đã khôi phục phiên bản", "noVersions": "Chưa lấy được lịch sử phiên bản, thử lại sau",
+           "loading": "Đang tải lịch sử phiên bản…", "pinFailed": "Chưa luôn giữ trên máy được %d mục",
+           "unpinFailed": "Chưa thôi luôn giữ được %d mục", "freeFailed": "Chưa giải phóng được %d mục"},
     "en": {"pin": "Always keep on this device", "unpin": "Stop always keeping on this device", "free": "Free up space",
            "share": "Share", "shareView": "Copy view-only link",
            "shareEdit": "Copy link that can edit", "web": "View online",
@@ -41,7 +46,9 @@ WORDS = {
            "copiedEditBody": "Anyone with this link can view and edit it",
            "failed": "Couldn't get the link, try again later",
            "versions": "Version history", "current": "Current version", "open": "Open", "restore": "Restore",
-           "restored": "Version restored", "noVersions": "Couldn't get the version history, try again later"},
+           "restored": "Version restored", "noVersions": "Couldn't get the version history, try again later",
+           "loading": "Loading version history…", "pinFailed": "Couldn't always keep %d items on this device",
+           "unpinFailed": "Couldn't stop always keeping %d items", "freeFailed": "Couldn't free up %d items"},
     "zh": {"pin": "始终保留在此设备上", "unpin": "不再始终保留在此设备上", "free": "释放空间",
            "share": "共享", "shareView": "复制仅查看链接",
            "shareEdit": "复制可编辑链接", "web": "在线查看",
@@ -49,7 +56,9 @@ WORDS = {
            "copiedEditBody": "任何拥有此链接的人都可以查看和编辑",
            "failed": "暂时无法获取链接，请稍后重试",
            "versions": "版本历史记录", "current": "当前版本", "open": "打开", "restore": "还原",
-           "restored": "已还原版本", "noVersions": "暂时无法获取版本历史记录，请稍后重试"},
+           "restored": "已还原版本", "noVersions": "暂时无法获取版本历史记录，请稍后重试",
+           "loading": "正在加载版本历史记录…", "pinFailed": "有 %d 项未能始终保留在此设备上",
+           "unpinFailed": "有 %d 项未能取消始终保留", "freeFailed": "有 %d 项未能释放空间"},
 }
 
 
@@ -181,13 +190,24 @@ def info_later(path, done, query):
 def apply(action, paths):
     """Pins, unpins or frees paths (a folder: all it holds) — straight on the mount, when the daemon's
     socket can't be reached. A file changed here and not uploaded yet is never freed (EBUSY): it stays,
-    which is what the user wants anyway."""
+    which is what the user wants anyway — counted with what failed: the paths not done (failed_notice)."""
     attr, value = (STATE, b"online") if action == "free" else (PINNED, b"1" if action == "pin" else b"0")
+    failed = []
     for p in paths:
         try:
             os.setxattr(p, attr, value)
         except OSError:
-            pass
+            failed.append(p)
+    return failed
+
+
+def failed_notice(action, failed, lang):
+    """(summary, body) of the notice for the paths a pin / unpin / free did not do; None when all were done."""
+    if not failed:
+        return None
+    names = [os.path.basename(p.rstrip("/")) for p in failed]
+    body = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
+    return [WORDS[lang][action + "Failed"] % len(failed), body]
 
 
 if Nautilus is not None:
@@ -270,14 +290,23 @@ if Nautilus is not None:
             if action == "versions":
                 return self._versions(paths[0])
             left = list(paths)
+            failed = []
 
-            def next_one(_result=None):
+            def next_one():
                 if not left:
                     for f in files:
                         f.invalidate_extension_info()
+                    note = failed_notice(action, failed, language())
+                    if note:  # (said, not swallowed — audit 6.159.10 UX-17)
+                        notify(*note)
                     return
                 p = left.pop(0)
-                request_async(action, p, next_one, fallback=lambda: (apply(action, [p]), next_one()))
+
+                def done(result):
+                    if result is None:  # (the daemon refused it)
+                        failed.append(p)
+                    next_one()
+                request_async(action, p, done, fallback=lambda: (failed.extend(apply(action, [p])), next_one()))
             next_one()
 
         def _link(self, action, path):
@@ -298,13 +327,22 @@ if Nautilus is not None:
             """Version history, as OneDrive's own: a small window, one row a version — Open (a copy) and
             Restore (it becomes the newest)."""
             words = WORDS[language()]
+            # (open at once, saying it loads: the answer can take up to a minute — audit 6.159.10 UX-17)
+            win = Gtk.Window(title=words["versions"] + " — " + os.path.basename(path))
+            win.set_default_size(480, 420)
+            loading = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER)
+            spinner = Gtk.Spinner()
+            spinner.start()
+            loading.append(spinner)
+            loading.append(Gtk.Label(label=words["loading"]))
+            win.set_child(loading)
+            win.present()
 
             def got(result):
                 rows = version_rows(result, language())
                 if not rows:
+                    win.close()
                     return notify(words["noVersions"], "")
-                win = Gtk.Window(title=words["versions"] + " — " + os.path.basename(path))
-                win.set_default_size(480, 420)
                 listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
                 listbox.add_css_class("boxed-list")
                 for r in rows:
@@ -341,7 +379,6 @@ if Nautilus is not None:
                 scroll = Gtk.ScrolledWindow(vexpand=True, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
                 scroll.set_child(listbox)
                 win.set_child(scroll)
-                win.present()
             request_async("versions", path, got)
 
     def request_async(cmd, path, done, fallback=None, version=None):
@@ -379,7 +416,7 @@ if Nautilus is not None:
         try:
             Gio.bus_get_sync(Gio.BusType.SESSION, None).call(
                 "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
-                "Notify", GLib.Variant("(susssasa{sv}i)", ("OneDrive", 0, "folder-cloud", summary, body, [], {}, 5000)),
+                "Notify", GLib.Variant("(susssasa{sv}i)", (APP, 0, "folder-cloud", summary, body, [], {}, 5000)),
                 None, Gio.DBusCallFlags.NONE, -1, None, None, None)
         except GLib.Error:
             pass

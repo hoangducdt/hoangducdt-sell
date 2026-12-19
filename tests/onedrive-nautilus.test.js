@@ -102,3 +102,21 @@ print(json.dumps([m._size(20), m._size(1536), m._size(3 << 20), m._size(5 << 30)
     [m.version_rows(v, l, 0)[0]["when"] for l in ("vi", "en", "zh")]]))`);
     assert.deepEqual(out, ["20 B", "1.5 KiB", "3.0 MiB", "5.0 GiB", ["19/12/2026 08:00", "12/19/2026 08:00", "2026-12-19 08:00"]]);
 });
+
+// audit 6.159.10 UX-17: Version history said nothing for up to 60 s; a pin / free that failed said nothing
+// (apply swallowed every error, a refusal of the daemon was taken as done); notices came from a bare
+// "OneDrive" where the shell's own OneDrive notices come from the shell's name
+test("loading, what did not get done, the shell's app name", { skip: !hasPython }, () => {
+    const appJs = fs.readFileSync(path.join(__dirname, "..", "lib", "proc.js"), "utf8").match(/const APP = "([^"]+)"/)[1];
+    const out = py(`print(json.dumps([m.APP,
+    [all(k in m.WORDS[l] for k in ["loading", "pinFailed", "unpinFailed", "freeFailed"]) for l in m.WORDS],
+    m.failed_notice("free", ["/m/a.txt", "/m/b/c.png"], "vi"),
+    m.failed_notice("pin", ["/m/1", "/m/2", "/m/3", "/m/4"], "en"),
+    m.failed_notice("free", [], "vi"),
+    m.apply("pin", ["/nonexistent/sell-onedrive-test"])]))`);
+    assert.deepEqual(out, [appJs, [true, true, true],
+        ["Chưa giải phóng được 2 mục", "a.txt, c.png"],
+        ["Couldn't always keep 4 items on this device", "1, 2, 3, …"],
+        null,
+        ["/nonexistent/sell-onedrive-test"]]);
+});

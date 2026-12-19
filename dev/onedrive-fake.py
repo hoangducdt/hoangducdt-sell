@@ -3,9 +3,10 @@
 nested niri with no drive, account or network: it answers the shell's commands with a fixed state.
 
     eval "$(scripts/dev-nested.sh --env)"   # (its XDG_RUNTIME_DIR: the nested shell's socket path)
-    python3 dev/onedrive-fake.py [held] [account] [login] [paused]
+    python3 dev/onedrive-fake.py [held] [account] [login] [paused] [refuse-pin]
         # held: a mass deletion waiting for a confirmation; account: another account was signed in;
-        # login: not signed in yet; paused: paused for two hours
+        # login: not signed in yet; paused: paused for two hours; refuse-pin: "Always keep" refused
+    # (Nautilus in the nested niri asks it too: Version history answers after 4 s)
     qs ipc -p "$SELL_REPO/shell.qml" call shell settingsPage system ; grim …
 
 Socket: $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock — JSON lines, as onedrive/internal/ipc/ipc.go.
@@ -23,6 +24,7 @@ MOUNT = os.path.join(HOME, "OneDrive")
 HELD = "held" in sys.argv[1:]
 ACCOUNT = "account" in sys.argv[1:]
 LOGIN = "login" in sys.argv[1:]
+REFUSE_PIN = "refuse-pin" in sys.argv[1:]  # (pin answered "not ok": Nautilus says what was not done)
 PAUSED = "paused" in sys.argv[1:]
 
 
@@ -56,7 +58,13 @@ def deleted():  # (recently deleted, as daemon deletedList: Settings' "Recently 
     ]}
 
 
-ANSWERS = {"undelete": lambda: {"restored": os.path.join(MOUNT, "Documents", "plan.md")}, "status": status, "backup": backup, "activity": lambda: {"items": []}, "deleted": deleted}
+def versions():  # (slow as Graph can be: Nautilus' Version history shows it loads meanwhile)
+    time.sleep(4)
+    return {"versions": [{"id": "2.0", "at": "2026-12-19T07:30:00Z", "size": 2048, "by": "Example User"},
+                         {"id": "1.0", "at": "2026-12-17T02:00:00Z", "size": 1536, "by": "Example User"}]}
+
+
+ANSWERS = {"versions": versions, "pin": lambda: None if REFUSE_PIN else {}, "undelete": lambda: {"restored": os.path.join(MOUNT, "Documents", "plan.md")}, "status": status, "backup": backup, "activity": lambda: {"items": []}, "deleted": deleted}
 
 
 def serve(conn):
@@ -69,7 +77,8 @@ def serve(conn):
             if req.get("cmd") not in ("status", "activity", "deleted", "backup", "subscribe"):
                 print("cmd", json.dumps(req), file=sys.stderr, flush=True)  # (what the shell sent: a click reached it)
             fn = ANSWERS.get(req.get("cmd"), dict)
-            out = {"ok": True, "result": fn()}
+            res = fn()
+            out = {"ok": True, "result": res} if res is not None else {"ok": False, "error": "refused"}
             if "id" in req:
                 out["id"] = req["id"]
             f.write((json.dumps(out) + "\n").encode())
