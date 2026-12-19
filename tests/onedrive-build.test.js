@@ -80,8 +80,11 @@ test("--uninstall: service stopped and disabled, files gone; the sign-in, the da
     run(d, []);
     fs.mkdirSync(h(d, ".local/state/hoangducdt/onedrive"), { recursive: true });
     fs.writeFileSync(h(d, ".local/state/hoangducdt/onedrive/token.json"), "{}");
+    // (audit 6.159.10 R3-3: folders backed up into OneDrive point back at their old ones first)
+    fs.writeFileSync(h(d, ".local/bin/sell-onedrive"), `#!/bin/sh\necho "sell-onedrive $*" >> "${h(d, "unbackup.log")}"\n`, { mode: 0o755 });
     const r = run(d, ["--uninstall"]);
     assert.equal(r.status, 0, r.stderr);
+    assert.equal(fs.readFileSync(h(d, "unbackup.log"), "utf8"), "sell-onedrive unbackup\n");
     assert.match(calls(d), /systemctl --user disable --now sell-onedrive\.service/);
     for (const p of [".local/bin/sell-onedrive", ".config/systemd/user/sell-onedrive.service",
         ".local/share/nautilus-python/extensions/sell_onedrive.py", ".local/share/icons/hicolor/scalable/emblems/sell-onedrive-online.svg"])

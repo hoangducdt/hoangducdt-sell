@@ -56,6 +56,7 @@ type Daemon struct {
 	SetUserDir           func(key, path string) error
 	backupMu             sync.Mutex
 	backupRun            map[string]map[string]any // moving now, by key: {done, total} / {error}
+	backupLeft           map[string]int            // after a move: files left (names OneDrive refuses), by key
 
 	Interval   time.Duration // between syncs [1 min]
 	Settle     time.Duration // after a change here, before sending it [2 s]

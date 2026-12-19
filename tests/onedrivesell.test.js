@@ -186,6 +186,7 @@ test("every word lib/onedrivesell.js hands the UI has its en / zh (tray labels, 
     for (const w of Object.values(S.KIND_LABEL)) words.add(w);
     for (const w of Object.values(S.AUTO_LABEL)) words.add(w);
     for (const w of Object.values(S.BACKUP_LABEL)) words.add(w);
+    for (const w of Object.values(S.BACKUP_PROBLEM)) words.add(w);
     const missing = [...words].filter(w => !dict[w]);
     assert.deepEqual(missing, []);
 });
@@ -287,4 +288,9 @@ test("folder backup (6.159.11.8): each folder in words, where it is, whether bac
     assert.equal(f[0].moving, null);
     assert.equal(S.fromBackup({ folders: [{ key: "PICTURES", local: "", on: false, moving: { error: "copy: EIO" } }] })[0].failed, true);
     assert.deepEqual(S.fromBackup(null), []);
+    // audit 6.159.10 F-05: a folder never moved says why; files left (names OneDrive refuses) counted
+    const p = S.fromBackup({ folders: [{ key: "DOCUMENTS", local: "/h/Documents", problem: "holds-drive" }, { key: "PICTURES", on: true, left: 2 }] });
+    assert.equal(p[0].problem, "Không sao lưu được: thư mục này chứa thư mục OneDrive");
+    assert.equal(p[1].left, 2);
+    assert.equal(S.fromBackup({ folders: [{ key: "DESKTOP", problem: "weird" }] })[0].problem, "");
 });

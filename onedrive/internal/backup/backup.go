@@ -13,6 +13,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
+
+	"sell-onedrive/internal/names"
 )
 
 // Folders backed up, by their XDG key, with the name of their folder in OneDrive (OneDrive's own).
@@ -52,7 +55,30 @@ func ReadUserDirs(path, home string) map[string]string {
 // Result of a move.
 type Result struct {
 	Moved, Renamed int
-	Skipped        []string // links, devices…: left where they were
+	Skipped        []string // links, devices, folders of another disk…: left where they were
+	Left           []string // names OneDrive refuses ("a:b", "desktop.ini"…): left where they were
+}
+
+// onSameDisk: p is on the file system of root (a folder of another disk mounted inside is not walked —
+// audit 6.159.10 F-R2-05)
+func onSameDisk(root, p string) bool {
+	var a, b syscall.Stat_t
+	if syscall.Lstat(root, &a) != nil || syscall.Lstat(p, &b) != nil {
+		return false
+	}
+	return a.Dev == b.Dev
+}
+
+var sameDisk = onSameDisk // (tests)
+
+// refused: a part of rel OneDrive does not take as a name
+func refused(rel string) bool {
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		if names.Check(part) != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // Move moves what src holds into dst (merged). Each file is copied whole and synced before its original
@@ -72,8 +98,16 @@ func Move(ctx context.Context, src, dst, host string, progress func(done, total 
 			return nil
 		}
 		switch {
+		case d.IsDir() && !sameDisk(src, p):
+			res.Skipped = append(res.Skipped, rel)
+			return filepath.SkipDir
+		case d.IsDir() && refused(rel):
+			res.Left = append(res.Left, rel)
+			return filepath.SkipDir
 		case d.IsDir():
 			dirs = append(dirs, p)
+		case d.Type().IsRegular() && refused(rel):
+			res.Left = append(res.Left, rel)
 		case d.Type().IsRegular():
 			jobs = append(jobs, job{p, filepath.Join(dst, rel)})
 		default:
@@ -88,11 +122,22 @@ func Move(ctx context.Context, src, dst, host string, progress func(done, total 
 		if err := ctx.Err(); err != nil {
 			return res, err
 		}
-		to, renamed, err := free(j.to, host)
+		to, renamed, err := free(j.to, host, false)
 		if err != nil {
 			return res, err
 		}
-		if err := moveFile(j.from, to); err != nil {
+		err = moveFile(j.from, to)
+		if errors.Is(err, fs.ErrExist) {
+			// the name is taken under another case (OneDrive's names ignore case): the host's name
+			if to, renamed, err = free(j.to, host, true); err == nil {
+				err = moveFile(j.from, to)
+			}
+		}
+		if errors.Is(err, syscall.EINVAL) { // refused by the drive after all: left, the rest goes on
+			res.Left = append(res.Left, strings.TrimPrefix(j.from, src+string(filepath.Separator)))
+			continue
+		}
+		if err != nil {
 			return res, fmt.Errorf("%s: %w", j.from, err)
 		}
 		res.Moved++
@@ -110,8 +155,9 @@ func Move(ctx context.Context, src, dst, host string, progress func(done, total 
 }
 
 // free is a path for a file at p: p itself, or "name (host).ext" (then "name (host 2).ext"…) when taken.
-func free(p, host string) (string, bool, error) {
-	if _, err := os.Lstat(p); errors.Is(err, os.ErrNotExist) {
+// taken: p is known to be taken (the drive said so) even when it looks free.
+func free(p, host string, taken bool) (string, bool, error) {
+	if _, err := os.Lstat(p); !taken && errors.Is(err, os.ErrNotExist) {
 		return p, false, nil
 	}
 	ext := filepath.Ext(p)
@@ -136,8 +182,9 @@ func moveFile(from, to string) error {
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
 	}
-	if err := rename(from, to); err == nil {
-		return nil
+	// (another file system: copied; any other failure — a name taken or refused — is the caller's)
+	if err := rename(from, to); !errors.Is(err, syscall.EXDEV) {
+		return err
 	}
 	in, err := os.Open(from)
 	if err != nil {

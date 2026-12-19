@@ -6,6 +6,7 @@
 //	sell-onedrive sync       bring the local database up to date with the cloud (/delta; reads only)
 //	sell-onedrive mount DIR  show the drive at DIR (read-only for now), syncing every minute, until stopped
 //	sell-onedrive confirm-deletes  let a held mass deletion go to the cloud
+//	sell-onedrive unbackup         folders backed up point back at their old ones (uninstall)
 //	sell-onedrive pin|unpin|free PATH  always keep here / not any more / only in the cloud (on the mount)
 //	sell-onedrive ctl status|login|logout|pause|resume|retry|sync|confirmDeletes|events  talk to the running mount
 //	sell-onedrive logout     forget the login
@@ -43,7 +44,7 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive login | status | sync | mount [DIR] | confirm-deletes | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
+const usage = `usage: sell-onedrive login | status | sync | mount [DIR] | confirm-deletes | unbackup | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
 config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "mountDir": "~/OneDrive", "clientId": "<own app registration>"}
 `
 
@@ -76,7 +77,7 @@ func run(ctx context.Context, args []string, e env) int {
 			return 2
 		}
 		return hashFile(args[1], e)
-	case "login", "status", "sync", "logout", "confirm-deletes":
+	case "login", "status", "sync", "logout", "confirm-deletes", "unbackup":
 	case "mount":
 		if len(args) > 2 {
 			fmt.Fprint(e.stderr, usage)
@@ -120,6 +121,15 @@ func run(ctx context.Context, args []string, e env) int {
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1
+	}
+	if args[0] == "unbackup" {
+		// (uninstall: each folder backed up points back at its old one, the files staying in OneDrive)
+		d := &daemon.Daemon{Home: e.getenv("HOME"), StateDir: paths.StateDir, SetUserDir: setUserDir}
+		if err := d.UnbackupAll(); err != nil {
+			fmt.Fprintln(e.stderr, err)
+			return 1
+		}
+		return 0
 	}
 	if args[0] == "confirm-deletes" {
 		return confirmDeletes(ctx, paths, e)
@@ -425,14 +435,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout,
 		VersionsDir: filepath.Join(filepath.Dir(paths.CacheDir), "onedrive-versions"),
 		Home:        e.getenv("HOME"), StateDir: paths.StateDir, Host: host,
-		// (the user's own tool for their folders: it writes ~/.config/user-dirs.dirs itself)
-		SetUserDir: func(key, path string) error {
-			out, err := exec.Command("xdg-user-dirs-update", "--set", key, path).CombinedOutput()
-			if err != nil {
-				return fmt.Errorf("xdg-user-dirs-update: %v %s", err, out)
-			}
-			return nil
-		}}
+		SetUserDir: setUserDir}
 	if sock, err := ipc.DefaultPath(e.getenv); err == nil {
 		d.IPC = &ipc.Server{Path: sock}
 	} else {
@@ -449,6 +452,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	}
 	defer server.Unmount()
 	fmt.Fprintln(e.stderr, "mounted at", dir)
+	d.BackupReconcile()               // (folders backed up, pointed back at $HOME at login while unmounted)
 	_ = sdNotify(e.getenv, "READY=1") // (the user service: started only now — see notify.go)
 	if err := d.Run(ctx); err != nil {
 		fmt.Fprintln(e.stderr, err)
@@ -476,4 +480,14 @@ func hashFile(path string, e env) int {
 func printJSON(w io.Writer, v any) {
 	b, _ := json.Marshal(v)
 	fmt.Fprintln(w, string(b))
+}
+
+// setUserDir points an XDG user folder at path — the user's own tool for their folders, which writes
+// ~/.config/user-dirs.dirs itself
+func setUserDir(key, path string) error {
+	out, err := exec.Command("xdg-user-dirs-update", "--set", key, path).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("xdg-user-dirs-update: %v %s", err, out)
+	}
+	return nil
 }

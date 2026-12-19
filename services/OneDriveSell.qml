@@ -131,7 +131,10 @@ Singleton {
     readonly property bool enabled: service === "enabled"
     function setEnabled(on: bool): void {
         service = on ? "enabled" : "disabled";
-        svcSet.command = ["systemctl", "--user", on ? "enable" : "disable", "--now", "sell-onedrive.service"];
+        // turned off: folders backed up into OneDrive point back at their old ones first (else they point
+        // into a folder that is no longer the drive — audit 6.159.10 R3-3); the files stay in OneDrive
+        svcSet.command = on ? ["systemctl", "--user", "enable", "--now", "sell-onedrive.service"]
+            : ["sh", "-c", 'b=$(command -v sell-onedrive || echo "$HOME/.local/bin/sell-onedrive"); [ -x "$b" ] && "$b" unbackup; systemctl --user disable --now sell-onedrive.service'];
         svcSet.running = true;
     }
     function openLoginPage(): void { if (model.login && model.login.url) Qt.openUrlExternally(model.login.url); }

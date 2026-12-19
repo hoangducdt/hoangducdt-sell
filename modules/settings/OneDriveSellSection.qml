@@ -68,12 +68,15 @@ ColumnLayout {
             title: I18n.tr(modelData.label)
             description: modelData.moving ? I18n.tr("Đang chuyển %1 / %2 tệp").arg(modelData.moving.done).arg(modelData.moving.total)
                        : modelData.failed ? I18n.tr("Chưa chuyển xong — bật lại để chuyển tiếp")
+                       : modelData.on && modelData.left > 0 ? I18n.tr("Đã sao lưu vào %1 · %2 tệp có tên OneDrive không nhận vẫn ở %3").arg(modelData.target).arg(modelData.left).arg(modelData.local)
                        : modelData.on ? I18n.tr("Đã sao lưu vào %1").arg(modelData.target)
+                       : modelData.problem ? I18n.tr(modelData.problem)
                        : I18n.tr("%1 · bật để chuyển vào OneDrive").arg(modelData.local)
             StyledSwitch {
-                enabled: !modelData.moving && (modelData.on || modelData.local !== "")
+                enabled: !modelData.moving && (modelData.on || (modelData.local !== "" && !modelData.problem))
                 checked: modelData.on || !!modelData.moving
-                onToggled: OneDriveSell.backupSet(modelData.key, checked)
+                // (the daemon's answer decides: the binding back, so a start that fails shows off — UX-1)
+                onToggled: { OneDriveSell.backupSet(modelData.key, checked); checked = Qt.binding(() => modelData.on || !!modelData.moving); }
             }
         }
     }

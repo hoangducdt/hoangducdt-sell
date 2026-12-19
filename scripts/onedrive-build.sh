@@ -49,6 +49,9 @@ fi
 
 if [ "$mode" = uninstall ]; then
     systemctl --user disable --now sell-onedrive.service >/dev/null 2>&1 || true
+    # folders backed up into OneDrive point back at their old ones (else they point into a folder that
+    # is no longer the drive — audit 6.159.10 R3-3); the files stay in OneDrive
+    [ -x "$bin" ] && "$bin" unbackup >/dev/null 2>&1 || true
     rm -f "$bin" "$unit" "$ext" "$version" "$emblems"/sell-onedrive-*.svg
     systemctl --user daemon-reload >/dev/null 2>&1 || true
     exit 0

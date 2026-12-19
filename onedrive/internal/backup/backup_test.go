@@ -107,3 +107,54 @@ func TestMoveAcrossFileSystems(t *testing.T) {
 		t.Fatalf("%v %v", fi, err)
 	}
 }
+
+// audit 6.159.10 F-04 / F-R2-07: a name OneDrive refuses (":", "desktop.ini"…) is left where it was,
+// listed, and the move goes on — it stopped there for good before, every retry failing on it
+func TestMoveSkipsRefusedNames(t *testing.T) {
+	src, dst := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(src, "a.txt"), "A")
+	write(t, filepath.Join(src, "log 12:30.txt"), "L")
+	write(t, filepath.Join(src, "sub", "desktop.ini"), "D")
+	write(t, filepath.Join(src, "z.txt"), "Z")
+	res, err := Move(context.Background(), src, dst, "h", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Moved != 2 || read(t, filepath.Join(dst, "z.txt")) != "Z" {
+		t.Fatalf("%+v", res)
+	}
+	if len(res.Left) != 2 || read(t, filepath.Join(src, "log 12:30.txt")) != "L" || read(t, filepath.Join(src, "sub", "desktop.ini")) != "D" {
+		t.Fatalf("%+v", res)
+	}
+}
+
+// a name taken in OneDrive under another case ("Note.txt" there, "note.txt" moved): the drive answers
+// "exists" though the name looked free — the file goes in as "note (host).txt"
+func TestMoveCaseClashGetsHostName(t *testing.T) {
+	src, dst := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(src, "note.txt"), "n")
+	rename = func(from, to string) error {
+		if filepath.Base(to) == "note.txt" {
+			return syscall.EEXIST
+		}
+		return os.Rename(from, to)
+	}
+	defer func() { rename = os.Rename }()
+	res, err := Move(context.Background(), src, dst, "h", nil)
+	if err != nil || res.Moved != 1 || read(t, filepath.Join(dst, "note (h).txt")) != "n" {
+		t.Fatalf("%+v %v", res, err)
+	}
+}
+
+// audit 6.159.10 F-R2-05: a folder of another disk inside the one backed up is not walked
+func TestMoveStaysOnOneDisk(t *testing.T) {
+	src, dst := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(src, "a.txt"), "A")
+	write(t, filepath.Join(src, "disk", "b.txt"), "B")
+	sameDisk = func(root, p string) bool { return filepath.Base(p) != "disk" }
+	defer func() { sameDisk = onSameDisk }()
+	res, err := Move(context.Background(), src, dst, "h", nil)
+	if err != nil || res.Moved != 1 || read(t, filepath.Join(src, "disk", "b.txt")) != "B" {
+		t.Fatalf("%+v %v", res, err)
+	}
+}
