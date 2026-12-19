@@ -348,7 +348,7 @@ test("auto-pause after a restart (audit 6.159.10 F-07 / UX-5): the shell started
 
 test("auto-pause (6.159.11.9), as OneDrive's own: on a metered network / in battery saver it pauses, and takes up again when that ends; a user's own pause is never undone; 'sync anyway' holds until the reason changes", () => {
     assert.equal(S.autoReason({ metered: true, saver: true }, { metered: true, saver: true }), "metered");
-    assert.equal(S.autoReason({ metered: false, saver: true }, { metered: true, saver: true }), "saver");
+    assert.equal(S.autoReason({ metered: false, saver: true, onBattery: true }, { metered: true, saver: true }), "saver");
     assert.equal(S.autoReason({ metered: true, saver: false }, { metered: false, saver: true }), "", "the option off");
     let st = S.AUTO_START;
     let r = S.autoStep(st, "metered", false);
@@ -410,4 +410,21 @@ test("keepDeletedDays: the daemon's own reading of onedrive.json", () => {
     assert.equal(S.keepDeletedDays({ keepDeletedDays: "3" }), 7);
     assert.equal(S.keepDeletedDays({ keepDeletedDays: 3 }), 3);
     assert.equal(S.keepDeletedDays({ keepDeletedDays: 0.5 }), 0.5);
+});
+
+// audit 6.159.10 R3-7: battery saver paused a desktop on mains power too — only on battery, as OneDrive's own
+test("autoReason: battery saver pauses only on battery", () => {
+    assert.equal(S.autoReason({ saver: true, onBattery: false }, { saver: true }), "");
+    assert.equal(S.autoReason({ saver: true, onBattery: true }, { saver: true }), "saver");
+    assert.equal(S.autoReason({ metered: true, saver: true, onBattery: false }, { metered: true, saver: true }), "metered");
+});
+
+// audit 6.159.10 R3-6: a git pull loads the new QML at once, the daemon is built only by the installer —
+// a changed command failed with no word. Settings asks onedrive-build.sh --check and offers to update.
+test("buildCheck: the build script's --check, in states", () => {
+    assert.equal(S.buildCheck("stale\n"), "stale");
+    assert.equal(S.buildCheck("ok\n"), "ok");
+    assert.equal(S.buildCheck("missing\n"), "missing");
+    assert.equal(S.buildCheck(""), "");
+    assert.equal(S.buildCheck("go: something\n"), "");
 });

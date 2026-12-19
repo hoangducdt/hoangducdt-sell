@@ -65,7 +65,7 @@ Singleton {
     // when that ends; a pause of the user's own is left alone, and "Resume" means sync anyway
     readonly property bool pauseMetered: Config.get("oneDriveSell.pauseMetered", true)
     readonly property bool pauseSaver: Config.get("oneDriveSell.pauseSaver", true)
-    readonly property string autoReason: S.autoReason({ metered: Network.metered, saver: PowerProfile.current === "power-saver" },
+    readonly property string autoReason: S.autoReason({ metered: Network.metered, saver: PowerProfile.current === "power-saver", onBattery: Battery.onBattery },
                                                       { metered: pauseMetered, saver: pauseSaver })
     property var _autoSt: S.AUTO_START
     property string autoPaused: ""       // why it is paused by this ("metered" / "saver"), "" otherwise
@@ -154,6 +154,47 @@ Singleton {
         onLoaded: { let o = null; try { o = JSON.parse(text() || "null"); } catch (e) { o = null; } root.startError = o; }
         onLoadFailed: root.startError = null
         onFileChanged: reload()
+    }
+    // the daemon older than this shell (a git pull loads the QML at once; the daemon is built by the
+    // installer): Settings offers to update it — audit 6.159.10 R3-6
+    readonly property string buildScript: Quickshell.shellDir + "/scripts/onedrive-build.sh"
+    property string build: ""            // S.buildCheck: ok / stale / missing / "" (not asked)
+    readonly property bool updating: updater.running
+    property bool updateFailed: false
+    function update(): void {
+        if (updater.running) return;
+        updateFailed = false;
+        updater.enableAfter = false;
+        updater.running = true;
+    }
+    // the build failed and nothing is installed (its reason kept by onedrive-build.sh — audit 6.159.10 R3-5):
+    // Settings offers to install again, then turns it on (the group was chosen)
+    property bool buildFailed: false
+    FileView {
+        path: Paths.dataHome + "/hoangducdt/onedrive/build-error"
+        watchChanges: true
+        printErrors: false
+        onLoaded: root.buildFailed = true
+        onLoadFailed: root.buildFailed = false
+        onFileChanged: reload()
+    }
+    function reinstall(): void {
+        if (updater.running) return;
+        updateFailed = false;
+        updater.enableAfter = true;
+        updater.running = true;
+    }
+    Process {
+        id: buildCheckProc
+        command: ["bash", root.buildScript, "--check"]
+        stdout: StdioCollector { onStreamFinished: root.build = S.buildCheck(text) }
+    }
+    Process {
+        id: updater
+        property bool enableAfter: false
+        command: ["sh", "-c", 'bash "$1" >/dev/null 2>&1 && systemctl --user $2 sell-onedrive.service', "sh", root.buildScript,
+                  enableAfter ? "enable --now" : "try-restart"]
+        onExited: code => { root.updateFailed = code !== 0; buildCheckProc.running = true; which.running = true; }
     }
     // the copy here of a file deleted elsewhere stays this long (Settings says it — F-R2-16)
     property real keepDeletedDays: 7
@@ -339,14 +380,14 @@ Singleton {
         id: which
         running: true
         command: ["sh", "-c", S.INSTALLED]
-        onExited: code => { root.installed = code === 0; if (root.installed) svcGet.running = true; }
+        onExited: code => { root.installed = code === 0; if (root.installed) { svcGet.running = true; buildCheckProc.running = true; } }
     }
     Connections {
         target: ShellState
         function onSettingsOpenChanged() {
             if (!ShellState.settingsOpen) return;
             if (!root.installed) which.running = true;
-            else svcGet.running = true;
+            else { svcGet.running = true; if (!updater.running) buildCheckProc.running = true; }
         }
     }
 }

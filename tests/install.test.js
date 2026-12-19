@@ -321,6 +321,18 @@ test("install.sh --groups onedrive: go / fuse3 / nautilus-python / xdg-user-dirs
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
+// audit 6.159.10 R3-10: --dry-run hid the OneDrive plan — the build's "[dry-run] …" line went into $out
+test("install.sh --dry-run --groups onedrive: the build in the plan, nothing built", () => {
+    const s = odSandbox("missing");
+    try {
+        const r = s.run("--dry-run", "--yes", "--groups", "onedrive");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.match(r.stdout, /\[dry-run\] bash .*od-build/);
+        assert.match(r.stdout, /\[dry-run\] systemctl --user enable --now sell-onedrive\.service/);
+        assert.doesNotMatch(s.calls(), /^od-build $/m);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
 // audit 6.159.10 R3-2: the service turned on but failing to start (a folder holding files…) was told as
 // done — it fell back to "enable" with no word. Now the installer says it does not run, and where to look.
 test("install.sh --groups onedrive: a service that does not start is told", () => {

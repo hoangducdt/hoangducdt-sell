@@ -18,6 +18,7 @@ function scratch() {
     fs.writeFileSync(path.join(bin, "go"), `#!/bin/sh
 echo "go $*" >> "${d}/calls"
 echo "env GOENV=$GOENV GOFLAGS=$GOFLAGS GOTOOLCHAIN=$GOTOOLCHAIN GOSUMDB=$GOSUMDB GOPRIVATE=$GOPRIVATE GOINSECURE=$GOINSECURE GONOSUMDB=$GONOSUMDB" >> "${d}/calls"
+echo "cache GOMODCACHE=$GOMODCACHE GOCACHE=$GOCACHE GOPATH=$GOPATH" >> "${d}/calls"
 [ "$FAIL_GO" = 1 ] && { echo "main.go:1: syntax error" >&2; exit 1; }
 while [ $# -gt 0 ]; do [ "$1" = -o ] && { printf '#!/bin/sh\\necho sell-onedrive\\n' > "$2"; chmod +x "$2"; }; shift; done
 `, { mode: 0o755 });
@@ -131,4 +132,27 @@ test("called by a relative path (cd into the repo): no error, the same version a
     assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
     assert.equal(fs.readFileSync(h(d, ".local/share/hoangducdt/onedrive/VERSION"), "utf8"), v);
     fs.rmSync(d, { recursive: true });
+});
+
+// audit 6.159.10 R3-5: the build left ~/go (356 MB, read-only: rm -rf failed) and ~/.cache/go-build; and when
+// it failed Settings showed nothing at all. Its caches are the install's own now (writable, removed with
+// it), and a failed build leaves its reason for Settings ("not installed yet — Reinstall").
+test("build: caches of its own under ~/.cache/hoangducdt/go, writable; a failure kept for Settings, gone once built", () => {
+    const d = scratch();
+    try {
+        let r = run(d, [], { FAIL_GO: "1" });
+        assert.equal(r.status, 5);
+        const err = h(d, ".local/share/hoangducdt/onedrive/build-error");
+        assert.match(fs.readFileSync(err, "utf8"), /syntax error/);
+        const c = h(d, ".cache/hoangducdt/go");
+        assert.match(calls(d), new RegExp(`^cache GOMODCACHE=${c}/mod GOCACHE=${c}/build GOPATH=${c}/path$`, "m"));
+        assert.match(calls(d), /^go build -modcacherw /m);
+        r = run(d, []);
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.ok(!fs.existsSync(err), "the failure stays after a build");
+        fs.mkdirSync(path.join(c, "mod"), { recursive: true });
+        r = run(d, ["--uninstall"]);
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.ok(!fs.existsSync(c), "its caches stay after --uninstall");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

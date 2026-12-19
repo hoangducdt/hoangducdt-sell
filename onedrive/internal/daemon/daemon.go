@@ -54,6 +54,8 @@ type Daemon struct {
 	Log       io.Writer
 	// VersionsDir: where an old version opened is put (a copy, the file itself untouched)
 	VersionsDir string
+	// UserDirsFile: the user's user-dirs.dirs ($XDG_CONFIG_HOME/user-dirs.dirs) [Home/.config/user-dirs.dirs]
+	UserDirsFile string
 	// folder backup (6.159.11.8): the user's home, where its state is kept, this machine's name (a file
 	// whose name OneDrive has already is renamed with it), and how an XDG user folder is set
 	Home, StateDir, Host string

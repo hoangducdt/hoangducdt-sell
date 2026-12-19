@@ -31,6 +31,15 @@ ColumnLayout {
             onToggled: OneDriveSell.setEnabled(checked)
         }
     }
+    // the daemon older than this shell: updated here (audit 6.159.10 R3-6)
+    SettingRow {
+        visible: OneDriveSell.installed && (OneDriveSell.build === "stale" || OneDriveSell.updating || OneDriveSell.updateFailed)
+        icon: "system_update"; title: I18n.tr("Có bản OneDrive mới")
+        description: OneDriveSell.updating ? I18n.tr("Đang cập nhật…")
+            : OneDriveSell.updateFailed ? I18n.tr("Chưa cập nhật được, thử lại sau")
+            : I18n.tr("Bản đang chạy cũ hơn giao diện; cập nhật để mọi phần chạy đúng")
+        Chip { enabled: !OneDriveSell.updating; text: I18n.tr("Cập nhật"); icon: "download"; onClicked: OneDriveSell.update() }
+    }
     SettingRow {
         icon: "folder"; title: I18n.tr("Thư mục OneDrive")
         description: OneDriveSell.dirProblem ? I18n.tr(OneDriveSell.dirProblem) : I18n.tr("Nơi các tệp OneDrive hiện ra trên máy; chọn một thư mục trống")
@@ -83,14 +92,15 @@ ColumnLayout {
         }
     }
     // pause by itself on a metered network / in battery saver (6.159.11.9), as OneDrive's own (both on)
+    // (each only where it can happen: NetworkManager there, a battery in the machine — audit 6.159.10 R3-7)
     SettingRow {
-        visible: OneDriveSell.running
+        visible: OneDriveSell.running && Network.nmAvailable
         icon: "signal_cellular_alt"; title: I18n.tr("Tạm dừng khi dùng mạng tính phí")
         description: I18n.tr("Tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
         CfgSwitch { key: "oneDriveSell.pauseMetered"; def: true }
     }
     SettingRow {
-        visible: OneDriveSell.running
+        visible: OneDriveSell.running && Battery.present
         icon: "battery_saver"; title: I18n.tr("Tạm dừng khi tiết kiệm pin")
         description: I18n.tr("Tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
         CfgSwitch { key: "oneDriveSell.pauseSaver"; def: true }

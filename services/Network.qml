@@ -301,8 +301,12 @@ Singleton {
     // the connection the Internet goes through is metered (NetworkManager, said or guessed): OneDrive
     // pauses on it (6.159.11.9)
     property bool metered: false
+    // NetworkManager answers (its Metered property read): without it "metered" is never known — OneDrive's
+    // switch for it is not offered (audit 6.159.10 R3-7)
+    property bool nmAvailable: false
     RerunProcess {
         id: meteredProc
+        onExited: code => root.nmAvailable = code === 0
         command: Proc.run(["busctl", "get-property", "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
                            "org.freedesktop.NetworkManager", "Metered"])
         stdout: StdioCollector { onStreamFinished: root.metered = Nm.meteredOf(text) }

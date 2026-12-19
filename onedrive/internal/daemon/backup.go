@@ -16,7 +16,15 @@ import (
 // the XDG user folder points there. The folder each pointed to before is kept in backup.json, for "stop".
 
 func (d *Daemon) userDirs() map[string]string {
-	return backup.ReadUserDirs(filepath.Join(d.Home, ".config", "user-dirs.dirs"), d.Home)
+	return backup.ReadUserDirs(d.userDirsFile(), d.Home)
+}
+
+// userDirsFile: where xdg-user-dirs keeps the folders — under $XDG_CONFIG_HOME (audit 6.159.10 R3-8)
+func (d *Daemon) userDirsFile() string {
+	if d.UserDirsFile != "" {
+		return d.UserDirsFile
+	}
+	return filepath.Join(d.Home, ".config", "user-dirs.dirs")
 }
 
 func (d *Daemon) backupFile() string { return filepath.Join(d.StateDir, "backup.json") }
@@ -195,7 +203,7 @@ func (d *Daemon) backupMove(key, src, target string) (int, error) {
 		return 0, err
 	}
 	// the user's file copied before it changes (the first time only: the one from before any backup)
-	cfg := filepath.Join(d.Home, ".config", "user-dirs.dirs")
+	cfg := d.userDirsFile()
 	bak := filepath.Join(d.StateDir, "user-dirs.dirs.bak")
 	if _, err := os.Stat(bak); errors.Is(err, os.ErrNotExist) {
 		if b, err := os.ReadFile(cfg); err == nil {

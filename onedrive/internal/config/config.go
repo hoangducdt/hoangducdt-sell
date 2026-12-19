@@ -22,6 +22,8 @@ type Paths struct {
 	// which cleaners empty (audit 6.159.10 F-R2-08)
 	FilesDir string // ~/.local/state/hoangducdt/onedrive/files
 	CacheDir string // ~/.cache/hoangducdt/onedrive: where the contents were before (moved from at start)
+	// UserDirsFile: the user's XDG folders, where xdg-user-dirs keeps them (audit 6.159.10 R3-8)
+	UserDirsFile string // ~/.config/user-dirs.dirs
 }
 
 // TokenFile is where the login is kept (0600).
@@ -46,10 +48,11 @@ func DefaultPaths(getenv func(string) string) (Paths, error) {
 	state, _ := base("XDG_STATE_HOME", ".local/state")
 	cache, _ := base("XDG_CACHE_HOME", ".cache")
 	return Paths{
-		ConfigFile: filepath.Join(cfg, "hoangducdt", "onedrive.json"),
-		StateDir:   filepath.Join(state, "hoangducdt", "onedrive"),
-		FilesDir:   filepath.Join(state, "hoangducdt", "onedrive", "files"),
-		CacheDir:   filepath.Join(cache, "hoangducdt", "onedrive"),
+		ConfigFile:   filepath.Join(cfg, "hoangducdt", "onedrive.json"),
+		StateDir:     filepath.Join(state, "hoangducdt", "onedrive"),
+		FilesDir:     filepath.Join(state, "hoangducdt", "onedrive", "files"),
+		CacheDir:     filepath.Join(cache, "hoangducdt", "onedrive"),
+		UserDirsFile: filepath.Join(cfg, "user-dirs.dirs"),
 	}, nil
 }
 

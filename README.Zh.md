@@ -149,6 +149,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # 构建 + 安装（拉取依赖）
 hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/hoangducdt、在 niri 中自动启动、服务
+hoangducdt-sell-setup --groups onedrive   # （可选）OneDrive：安装 go、fuse3、nautilus-python 后在本机构建
 ```
 
 随系统更新（软件包上架 AUR 后用 `paru -Syu`，或再次 `makepkg -si`）。从软件包安装的版本没有 git，

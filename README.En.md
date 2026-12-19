@@ -173,6 +173,7 @@ its dependencies, the optional groups its `optdepends`. The PKGBUILD lives in th
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # build + install (pulls in the dependencies)
 hoangducdt-sell-setup       # once per user: links ~/.config/quickshell/hoangducdt, autostart in niri, services
+hoangducdt-sell-setup --groups onedrive   # (optional) OneDrive: installs go, fuse3, nautilus-python, then builds on the machine
 ```
 
 It is updated with the system (`paru -Syu` once the package is on the AUR, or `makepkg -si` again). An install from the package has no git,

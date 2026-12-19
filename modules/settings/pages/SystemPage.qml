@@ -498,6 +498,15 @@ ColumnLayout {
 
             // ── 6.159.8.1: Sell's own OneDrive daemon — only when sell-onedrive is installed ──
             OneDriveSellSection { Layout.fillWidth: true }
+            // its build failed, nothing installed: said, and installed again from here (audit 6.159.10 R3-5)
+            SettingRow {
+                visible: !OneDriveSell.installed && (OneDriveSell.buildFailed || OneDriveSell.updating)
+                icon: "cloud_off"; title: I18n.tr("OneDrive chưa cài xong")
+                description: OneDriveSell.updating ? I18n.tr("Đang cài…")
+                    : OneDriveSell.updateFailed ? I18n.tr("Chưa cài được, thử lại sau")
+                    : I18n.tr("Lần cài trước bị gián đoạn; cài lại để dùng OneDrive")
+                Chip { enabled: !OneDriveSell.updating; text: I18n.tr("Cài lại"); icon: "refresh"; onClicked: OneDriveSell.reinstall() }
+            }
         }
         // 6.157.8: data drives mounted at every start (/etc/fstab through the root helper drives)
         DataDrivesSection { Layout.fillWidth: true }

@@ -125,7 +125,7 @@ func run(ctx context.Context, args []string, e env) int {
 	}
 	if args[0] == "unbackup" {
 		// (uninstall: each folder backed up points back at its old one, the files staying in OneDrive)
-		d := &daemon.Daemon{Home: e.getenv("HOME"), StateDir: paths.StateDir, SetUserDir: userDirSetter(e.getenv, paths.StateDir)}
+		d := &daemon.Daemon{Home: e.getenv("HOME"), StateDir: paths.StateDir, UserDirsFile: paths.UserDirsFile, SetUserDir: userDirSetter(e.getenv, paths.StateDir)}
 		if err := d.UnbackupAll(); err != nil {
 			fmt.Fprintln(e.stderr, err)
 			return 1
@@ -471,7 +471,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 		Y:   &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate},
 		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout, NeedLogin: src.NeedLogin,
 		VersionsDir: filepath.Join(filepath.Dir(paths.CacheDir), "onedrive-versions"),
-		Home:        e.getenv("HOME"), StateDir: paths.StateDir, Host: host,
+		Home:        e.getenv("HOME"), StateDir: paths.StateDir, Host: host, UserDirsFile: paths.UserDirsFile,
 		SetUserDir: userDirSetter(e.getenv, paths.StateDir), HasUserDirsTool: hasUserDirsTool}
 	if sock, err := ipc.DefaultPath(e.getenv); err == nil {
 		d.IPC = &ipc.Server{Path: sock}
@@ -556,11 +556,11 @@ func hasUserDirsTool() bool {
 // daemon's, from before any backup).
 func userDirSetter(getenv func(string) string, stateDir string) func(key, path string) error {
 	return func(key, path string) error {
-		cfg := getenv("XDG_CONFIG_HOME")
-		if !filepath.IsAbs(cfg) {
-			cfg = filepath.Join(getenv("HOME"), ".config")
+		paths, err := config.DefaultPaths(getenv)
+		if err != nil {
+			return err
 		}
-		file := filepath.Join(cfg, "user-dirs.dirs")
+		file := paths.UserDirsFile
 		target, err := filepath.EvalSymlinks(file)
 		if errors.Is(err, os.ErrNotExist) {
 			if fi, lerr := os.Lstat(file); lerr == nil && fi.Mode()&os.ModeSymlink != 0 {

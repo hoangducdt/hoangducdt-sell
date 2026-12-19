@@ -162,6 +162,7 @@ phụ thuộc, nhóm tuỳ chọn là `optdepends`. PKGBUILD nằm trong repo (`
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # build + cài (kéo các phụ thuộc)
 hoangducdt-sell-setup       # mỗi người dùng một lần: liên kết ~/.config/quickshell/hoangducdt, tự chạy trong niri, dịch vụ
+hoangducdt-sell-setup --groups onedrive   # (tuỳ chọn) OneDrive: cài go, fuse3, nautilus-python rồi build tại máy
 ```
 
 Cập nhật cùng hệ thống (`paru -Syu` khi gói đã lên AUR, hoặc `makepkg -si` lại). Bản cài từ gói không có git

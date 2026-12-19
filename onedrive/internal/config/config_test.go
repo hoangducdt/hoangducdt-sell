@@ -98,6 +98,9 @@ func TestDirtyContentNotUnderCacheDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if q, _ := DefaultPaths(env(map[string]string{"HOME": "/home/u", "XDG_CONFIG_HOME": "/x/cfg"})); q.UserDirsFile != "/x/cfg/user-dirs.dirs" || p.UserDirsFile != "/home/u/.config/user-dirs.dirs" {
+		t.Fatalf("user-dirs.dirs: %+v %+v", p, q)
+	}
 	if p.FilesDir != "/home/u/.local/state/hoangducdt/onedrive/files" || strings.HasPrefix(p.FilesDir, "/home/u/.cache") {
 		t.Fatalf("%+v", p)
 	}

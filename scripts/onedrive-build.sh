@@ -25,6 +25,10 @@ ext=$data/nautilus-python/extensions/sell_onedrive.py
 emblems=$data/icons/hicolor/scalable/emblems
 unit=$config/systemd/user/sell-onedrive.service
 version=$data/hoangducdt/onedrive/VERSION
+# why the last build failed (Settings: "not installed yet — Reinstall"; gone once built — audit 6.159.10 R3-5)
+builderr=$data/hoangducdt/onedrive/build-error
+# go's caches, the install's own: writable (-modcacherw), removed with it — not ~/go, read-only (R3-5)
+gocache=${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt/go
 go=${GO:-go}
 
 mode=build
@@ -52,7 +56,9 @@ if [ "$mode" = uninstall ]; then
     # folders backed up into OneDrive point back at their old ones (else they point into a folder that
     # is no longer the drive — audit 6.159.10 R3-3); the files stay in OneDrive
     [ -x "$bin" ] && "$bin" unbackup >/dev/null 2>&1 || true
-    rm -f "$bin" "$unit" "$ext" "$version" "$emblems"/sell-onedrive-*.svg
+    rm -f "$bin" "$unit" "$ext" "$version" "$builderr" "$emblems"/sell-onedrive-*.svg
+    chmod -R u+w "$gocache" 2>/dev/null || true # (a module cache from before -modcacherw)
+    rm -rf "$gocache"
     systemctl --user daemon-reload >/dev/null 2>&1 || true
     exit 0
 fi
@@ -60,16 +66,19 @@ fi
 # the unit names the binary by its path: refuse one systemd would read differently — before anything is
 # installed (audit 6.159.10 F-24)
 case $bin in *[[:space:]\"\\%]*) echo "unsupported path: $bin" >&2; exit 65 ;; esac
-if ! command -v "$go" >/dev/null 2>&1; then echo "missing go"; exit 4; fi
+failed() { mkdir -p "$(dirname "$builderr")" && printf '%s\n' "$1" > "$builderr"; echo "$1"; exit "$2"; }
+if ! command -v "$go" >/dev/null 2>&1; then failed "missing go" 4; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$bindir"
 # the user's go env (~/.config/go/env: GOFLAGS=-toolexec=…) and the settings that run code or skip the
 # checksum database are not taken: the build runs in the install's terminal (audit 6.159.10 F-R2-01)
 if ! (cd "$src" && env GOENV=off GOFLAGS= GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPRIVATE= GOINSECURE= GONOSUMDB= \
-        CGO_ENABLED=0 "$go" build -trimpath -o "$tmp/sell-onedrive" ./cmd/sell-onedrive) 2>"$tmp/err"; then
-    echo "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')"; exit 5
+        GOMODCACHE="$gocache/mod" GOCACHE="$gocache/build" GOPATH="$gocache/path" \
+        CGO_ENABLED=0 "$go" build -modcacherw -trimpath -o "$tmp/sell-onedrive" ./cmd/sell-onedrive) 2>"$tmp/err"; then
+    failed "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')" 5
 fi
+rm -f "$builderr"
 install -m 0755 "$tmp/sell-onedrive" "$bindir/.sell-onedrive.new"
 mv -f "$bindir/.sell-onedrive.new" "$bin"
 
