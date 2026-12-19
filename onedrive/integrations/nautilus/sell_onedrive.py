@@ -112,10 +112,15 @@ def ask(cmd, path, version=None):
 
 
 def _size(n):
-    for unit in ("B", "KB", "MB", "GB"):
-        if n < 1024 or unit == "GB":
+    # (KiB… as Settings writes them: both count by 1024 — audit 6.159.10 UX-15)
+    for unit in ("B", "KiB", "MiB", "GiB"):
+        if n < 1024 or unit == "GiB":
             return "%d %s" % (n, unit) if unit == "B" else "%.1f %s" % (n, unit)
         n /= 1024.0
+
+
+# a date as each language writes it (digits only: month names would follow the C locale, not the shell's)
+DATE_FORMAT = {"vi": "%d/%m/%Y %H:%M", "en": "%m/%d/%Y %H:%M", "zh": "%Y-%m-%d %H:%M"}
 
 
 def version_rows(result, lang, utc_offset=None):
@@ -124,7 +129,7 @@ def version_rows(result, lang, utc_offset=None):
     import calendar
     import time
     rows = []
-    fmt = "%d/%m/%Y %H:%M" if lang == "vi" else "%Y-%m-%d %H:%M"
+    fmt = DATE_FORMAT.get(lang, DATE_FORMAT["vi"])
     for i, v in enumerate((result or {}).get("versions") or []):
         try:
             t = calendar.timegm(time.strptime(v.get("at", ""), "%Y-%m-%dT%H:%M:%SZ"))

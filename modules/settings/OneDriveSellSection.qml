@@ -106,12 +106,8 @@ ColumnLayout {
             Layout.leftMargin: Theme.spacing.large
             icon: modelData.key === "DESKTOP" ? "desktop_windows" : modelData.key === "DOCUMENTS" ? "description" : "image"
             title: I18n.tr(modelData.label)
-            description: modelData.moving ? I18n.tr("Đang chuyển %1 / %2 tệp").arg(modelData.moving.done).arg(modelData.moving.total)
-                       : modelData.failed ? I18n.tr("Chưa chuyển xong — bật lại để chuyển tiếp")
-                       : modelData.on && modelData.left > 0 ? I18n.tr("Đã sao lưu vào %1 · %2 tệp có tên OneDrive không nhận vẫn ở %3").arg(modelData.target).arg(modelData.left).arg(modelData.local)
-                       : modelData.on ? I18n.tr("Đã sao lưu vào %1").arg(modelData.target)
-                       : modelData.problem ? I18n.tr(modelData.problem)
-                       : I18n.tr("%1 · bật để chuyển vào OneDrive").arg(modelData.local)
+            readonly property var line: S.backupLine(modelData)
+            description: line.args.reduce((t, a) => t.arg(a), I18n.tr(line.text))
             StyledSwitch {
                 enabled: !modelData.moving && (modelData.on || (modelData.local !== "" && !modelData.problem))
                 checked: modelData.on || !!modelData.moving
@@ -298,7 +294,7 @@ ColumnLayout {
             spacing: Theme.spacing.small
             MaterialIcon { icon: modelData.kind === "download" ? "download_done" : "cloud_done"; color: Theme.colors.m3primary }
             StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: modelData.name; textFormat: Text.PlainText }
-            StyledText { color: Theme.colors.m3onSurfaceVariant; size: "small"; text: S.size(modelData.size) + " · " + Qt.formatTime(new Date(modelData.at), "HH:mm") }
+            StyledText { color: Theme.colors.m3onSurfaceVariant; size: "small"; text: S.size(modelData.size) + " · " + Qt.formatDateTime(new Date(modelData.at), S.stampFormat(modelData.at, Date.now(), I18n.lang)) }
         }
     }
 
@@ -323,7 +319,7 @@ ColumnLayout {
                 StyledText {
                     Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText
                     color: Theme.colors.m3onSurfaceVariant; size: "small"
-                    text: (modelData.folder || "OneDrive") + " · " + Qt.formatDateTime(new Date(modelData.at), "dd/MM HH:mm")
+                    text: (modelData.folder || "OneDrive") + " · " + Qt.formatDateTime(new Date(modelData.at), S.stampFormat(modelData.at, Date.now(), I18n.lang))
                 }
             }
             Chip { text: I18n.tr("Khôi phục"); icon: "restore"; onClicked: OneDriveSell.undelete(modelData.item) }

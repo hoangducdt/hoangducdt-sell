@@ -75,7 +75,7 @@ test("Version history: one row a version, newest first — when (local time), si
         m.version_rows(None, "vi"), json.loads(m.ask("restoreVersion", "/a", "2.0")),
         [all(k in m.WORDS[l] for k in ["versions", "current", "open", "restore", "restored", "noVersions"]) for l in m.WORDS]]))`);
     assert.deepEqual(out, [[
-        { id: "3.0", when: "19/12/2026 15:00", detail: "3.0 MB · Đức", current: true },
+        { id: "3.0", when: "19/12/2026 15:00", detail: "3.0 MiB · Đức", current: true },
         { id: "2.0", when: "18/12/2026 14:30", detail: "20 B", current: false }],
         [], { cmd: "restoreVersion", path: "/a", version: "2.0" }, [true, true, true]]);
 });
@@ -92,4 +92,13 @@ pending[0]("online", "1", True)
 m.info_later("/y", got.append, lambda p, cb: cb(None, None, False))
 print(json.dumps([before, got, m.ATTRS]))`);
     assert.deepEqual(out, [[], [["online", true, true], null], "xattr::sell.state,xattr::sell.pinned,standard::type"]);
+});
+
+// audit 6.159.10 UX-15: Nautilus wrote "KB" where Settings writes "KiB" (both count by 1024), and the version
+// dates dd/MM/yyyy in every language — one unit, the date as the language writes it
+test("sizes in KiB / MiB as Settings; version dates by language", { skip: !hasPython }, () => {
+    const out = py(`v = {"versions": [{"id": "1.0", "at": "2026-12-19T08:00:00Z", "size": 1536, "by": ""}]}
+print(json.dumps([m._size(20), m._size(1536), m._size(3 << 20), m._size(5 << 30),
+    [m.version_rows(v, l, 0)[0]["when"] for l in ("vi", "en", "zh")]]))`);
+    assert.deepEqual(out, ["20 B", "1.5 KiB", "3.0 MiB", "5.0 GiB", ["19/12/2026 08:00", "12/19/2026 08:00", "2026-12-19 08:00"]]);
 });

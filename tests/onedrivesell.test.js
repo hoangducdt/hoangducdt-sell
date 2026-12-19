@@ -501,3 +501,27 @@ test("messagePlace: the answer next to what was pressed", () => {
     assert.equal(S.messagePlace(""), "top");
     assert.equal(S.messagePlace("toString"), "top");
 });
+
+// audit 6.159.10 UX-15: "Vừa xong" showed only HH:mm (yesterday's looked like today's); the deleted list
+// wrote dd/MM in every language — today: the time; another day: the date as the language writes it
+test("stampFormat: the time today; another day the date, by language", () => {
+    const now = new Date(2026, 11, 19, 15, 0).getTime();
+    assert.equal(S.stampFormat(new Date(2026, 11, 19, 8, 5).getTime(), now, "vi"), "HH:mm");
+    assert.equal(S.stampFormat(new Date(2026, 11, 18, 23, 59).getTime(), now, "vi"), "dd/MM HH:mm");
+    assert.equal(S.stampFormat(new Date(2026, 11, 18, 23, 59).getTime(), now, "en"), "M/d HH:mm");
+    assert.equal(S.stampFormat(new Date(2026, 11, 18, 23, 59).getTime(), now, "zh"), "M月d日 HH:mm");
+    assert.equal(S.stampFormat(new Date(2025, 11, 19, 8, 0).getTime(), now, "en"), "M/d/yyyy HH:mm"); // (another year)
+    assert.equal(S.stampFormat(new Date(2025, 11, 19, 8, 0).getTime(), now, "xx"), "dd/MM/yyyy HH:mm");
+});
+
+// audit 6.159.10 UX-15: a backup row with no folder on this machine began with " · " — each line whole
+test("backupLine: what a backup row says; no stray separator", () => {
+    const b = (o) => Object.assign({ key: "DESKTOP", local: "/h/Desktop", target: "/h/OneDrive/Desktop", on: false, left: 0, problem: "", failed: false, moving: null }, o);
+    assert.deepEqual(S.backupLine(b({ moving: { done: 2, total: 9 } })), { text: "Đang chuyển %1 / %2 tệp", args: [2, 9] });
+    assert.deepEqual(S.backupLine(b({ failed: true })), { text: "Chưa chuyển xong — bật lại để chuyển tiếp", args: [] });
+    assert.deepEqual(S.backupLine(b({ on: true, left: 2 })), { text: "Đã sao lưu vào %1 · %2 tệp có tên OneDrive không nhận vẫn ở %3", args: ["/h/OneDrive/Desktop", 2, "/h/Desktop"] });
+    assert.deepEqual(S.backupLine(b({ on: true })), { text: "Đã sao lưu vào %1", args: ["/h/OneDrive/Desktop"] });
+    assert.deepEqual(S.backupLine(b({ problem: "Không sao lưu được: máy thiếu gói xdg-user-dirs" })), { text: "Không sao lưu được: máy thiếu gói xdg-user-dirs", args: [] });
+    assert.deepEqual(S.backupLine(b({})), { text: "%1 · bật để chuyển vào OneDrive", args: ["/h/Desktop"] });
+    assert.deepEqual(S.backupLine(b({ local: "" })), { text: "Bật để chuyển vào OneDrive", args: [] });
+});
