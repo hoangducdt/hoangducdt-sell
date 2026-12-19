@@ -422,3 +422,19 @@ func TestLocalChangesSurviveDelta(t *testing.T) {
 		return nil
 	})
 }
+
+// A version restored on OneDrive: new content, same size, and a cTag that did not change ("…},0" both
+// times, seen on the real drive) — only the hash tells. The copy here was kept, stale.
+func TestContentChangedByHashFirst(t *testing.T) {
+	cur := &store.Item{CTag: `"c:{A},0"`, QuickXor: "old=", Size: 6}
+	next := &store.Item{CTag: `"c:{A},0"`, QuickXor: "new=", Size: 6}
+	if !contentChanged(cur, next) {
+		t.Fatal("hash differs: changed")
+	}
+	if contentChanged(&store.Item{CTag: "a", QuickXor: "h"}, &store.Item{CTag: "b", QuickXor: "h"}) {
+		t.Fatal("same hash: same content")
+	}
+	if !contentChanged(&store.Item{CTag: "a"}, &store.Item{CTag: "b"}) {
+		t.Fatal("no hash: the cTag tells")
+	}
+}

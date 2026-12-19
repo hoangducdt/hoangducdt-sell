@@ -117,6 +117,12 @@ func (d *Drive) Write(id, content string) {
 	d.edit(id, func(it *fakeItem) { it.content = []byte(content); it.etag++; it.ctag++; it.mtime = d.tick() })
 }
 
+// RestoreVersion puts back an older content as OneDrive does on a version restored: the eTag changes, the
+// cTag does NOT (seen on the real drive), the mtime is the old one's.
+func (d *Drive) RestoreVersion(id, content string) {
+	d.edit(id, func(it *fakeItem) { it.content = []byte(content); it.etag++ })
+}
+
 // Rename renames an item (eTag changes, cTag does not).
 func (d *Drive) Rename(id, name string) { d.edit(id, func(it *fakeItem) { it.name = name; it.etag++ }) }
 

@@ -308,13 +308,14 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, di *graph.DriveItem, st *S
 	return nil
 }
 
-// contentChanged compares content tags (cTag does not change on rename / move), then hashes.
+// contentChanged compares hashes, then content tags (cTag does not change on rename / move). The hash
+// first: a version restored on OneDrive has new content under the same cTag (6.159.11.5).
 func contentChanged(cur, next *store.Item) bool {
-	if cur.CTag != "" && next.CTag != "" {
-		return cur.CTag != next.CTag
-	}
 	if cur.QuickXor != "" && next.QuickXor != "" {
 		return cur.QuickXor != next.QuickXor
+	}
+	if cur.CTag != "" && next.CTag != "" {
+		return cur.CTag != next.CTag
 	}
 	return cur.Size != next.Size || !cur.MTime.Equal(next.MTime)
 }

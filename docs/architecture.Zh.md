@@ -77,7 +77,7 @@ mindmap
       content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
       fusefs/write: 先在本地应用更改，再将 upload、mkdir、move、delete 加入队列 · names: OneDrive 接受的名称
       queue: 单次上传 / 320 KiB 会话分块上传、mkdir、move、delete、冲突副本、批量删除保护
-      integrations: Nautilus – 始终保留在此设备上 / 释放空间 / 共享：仅查看或可编辑链接 / 在线查看菜单项、状态徽标
+      integrations: Nautilus – 始终保留在此设备上 / 释放空间 / 共享：仅查看或可编辑链接 / 在线查看 / 版本历史记录菜单项、状态徽标
       通过扩展属性 user.sell.pinned、state 固定 / 释放空间 · 按 cacheLimitGB 限制 LRU 缓存大小
       daemon: 运行循环、状态 · ipc: 每行一条 JSON 的套接字、进度事件、ctl CLI
     资源
@@ -114,7 +114,7 @@ flowchart TD
     OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: 可选"] --> OD
     SVC["systemd 用户服务：sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
-    NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"徽标: xattr user.sell.state; 菜单: socket (pin, share, web)"| ODM
+    NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"徽标: xattr user.sell.state; 菜单: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton 游戏 + native/fps-layer（SELL_FPS=1）"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S
     U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]
     S["services/*.qml singletons"] --> L["lib/*.js：纯逻辑，有测试"]

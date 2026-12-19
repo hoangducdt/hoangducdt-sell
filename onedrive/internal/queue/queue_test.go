@@ -50,7 +50,7 @@ func setup(t *testing.T) *env {
 	t.Cleanup(c.Close)
 	e := &env{srv: srv, d: d, st: st, c: c, y: &delta.Syncer{G: g, S: st}, open: map[uint64]bool{},
 		day: time.Date(2026, 12, 19, 8, 0, 0, 0, time.UTC)}
-	e.r = &Runner{G: g, S: st, C: c, Host: "testhost", ChunkSize: unit, SimpleMax: 1 << 20,
+	e.r = &Runner{G: g, S: st, C: c, Host: "testhost", ChunkSize: unit,
 		Writing: func(ino uint64) bool { return e.open[ino] }, now: func() time.Time { return e.day }}
 	return e
 }
@@ -199,8 +199,14 @@ func TestEditExistingKeepsItsID(t *testing.T) {
 	if got := e.get(t, n(raw)); got == nil || got.Dirty || got.Inode != it.Inode {
 		t.Fatalf("%+v", got)
 	}
-	if e.srv.Puts != 1 {
-		t.Fatalf("%d PUTs", e.srv.Puts)
+	sessions := 0
+	for _, r := range e.srv.Requests() {
+		if strings.HasSuffix(r.Path, "/createUploadSession") {
+			sessions++
+		}
+	}
+	if sessions != 1 {
+		t.Fatalf("%d uploads", sessions)
 	}
 }
 
@@ -411,7 +417,7 @@ func TestOpenFileWaits(t *testing.T) {
 func TestQuotaFull(t *testing.T) {
 	e := setup(t)
 	e.sync(t)
-	e.srv.Script("PUT /v1.0/drives/"+me+"/items/"+n(e.d.RootID)+":/full.txt:/content",
+	e.srv.Script("POST /v1.0/drives/"+me+"/items/"+n(e.d.RootID)+":/full.txt:/createUploadSession",
 		graphtest.Response{Status: 507, Body: `{"error":{"code":"quotaLimitReached","message":"full"}}`})
 	e.newFile(t, n(e.d.RootID), "full.txt", "x")
 	st := e.run(t)
@@ -633,5 +639,32 @@ func TestKeepDeletes(t *testing.T) {
 	})
 	if _, ok := e.d.Lookup("Photos/3.jpg"); !ok {
 		t.Fatal("deleted in the cloud")
+	}
+}
+
+// One save, one version: a simple PUT then a PATCH of the file's time made two versions on OneDrive for
+// each save (Version history showed 6 for 3 saves). An upload session takes the time when made.
+func TestOneSaveOneVersion(t *testing.T) {
+	e := setup(t)
+	id := e.d.AddFile(e.d.RootID, "a.txt", "one")
+	e.sync(t)
+	it := e.get(t, n(id))
+	e.write(t, it, "two")
+	root := n(e.d.RootID)
+	nw := e.newFile(t, root, "b.txt", "new")
+	if st := e.run(t); st.Uploaded != 2 {
+		t.Fatalf("%+v", st)
+	}
+	for _, r := range e.srv.Requests() {
+		if r.Method == "PATCH" {
+			t.Fatalf("a second change after the upload: %s %s", r.Method, r.Path)
+		}
+	}
+	if c, _ := e.d.Content(id); c != "two" {
+		t.Fatalf("%q", c)
+	}
+	bid, _ := e.d.Lookup("b.txt")
+	if !e.d.MTime(bid).Equal(nw.MTime) || !e.d.MTime(id).Equal(e.byInode(t, it.Inode).MTime) {
+		t.Fatal("the file's time not kept")
 	}
 }

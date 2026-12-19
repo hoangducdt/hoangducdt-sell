@@ -43,8 +43,9 @@ test("menu: pin unless all are kept (then unpin); free unless all are only in th
         [("dirty", False, False)]]]))`);
     // one item in the cloud: also Share (copy a link) and View online, as in OneDrive's own menu; not
     // for something made here and not uploaded yet ("local")
-    assert.deepEqual(out, [["pin", "share", "web"], ["pin", "free", "share", "web"], ["unpin", "free"], ["pin", "free"],
-        ["pin", "free", "share", "web"], [], [], ["pin", "free"], ["pin", "free", "share", "web"]]);
+    // (a file — not a folder — also Version history)
+    assert.deepEqual(out, [["pin", "share", "web", "versions"], ["pin", "free", "share", "web", "versions"], ["unpin", "free"], ["pin", "free"],
+        ["pin", "free", "share", "web"], [], [], ["pin", "free"], ["pin", "free", "share", "web", "versions"]]);
 });
 
 test("language: the shell's appearance.language, vi when missing, broken or unknown; every language has every word", { skip: !hasPython }, () => {
@@ -65,4 +66,16 @@ test("ask / answer: one JSON line each way with the daemon; its result, None whe
 test("Share: a submenu — a view-only link and a link that can edit, as OneDrive's own; every language has both", { skip: !hasPython }, () => {
     const out = py(`print(json.dumps([m.SHARE, [all(k in m.WORDS[l] for k in ["share", "shareView", "shareEdit", "copiedEditBody"]) for l in m.WORDS]]))`);
     assert.deepEqual(out, [{ shareView: "share", shareEdit: "shareEdit" }, [true, true, true]]);
+});
+
+test("Version history: one row a version, newest first — when (local time), size and who; the first is the file now (no Restore); the request carries the version", { skip: !hasPython }, () => {
+    const out = py(`print(json.dumps([m.version_rows({"versions": [
+        {"id": "3.0", "at": "2026-12-19T08:00:00Z", "size": 3 << 20, "by": "Đức"},
+        {"id": "2.0", "at": "2026-12-18T07:30:00Z", "size": 20, "by": ""}]}, "vi", 7 * 3600),
+        m.version_rows(None, "vi"), json.loads(m.ask("restoreVersion", "/a", "2.0")),
+        [all(k in m.WORDS[l] for k in ["versions", "current", "open", "restore", "restored", "noVersions"]) for l in m.WORDS]]))`);
+    assert.deepEqual(out, [[
+        { id: "3.0", when: "19/12/2026 15:00", detail: "3.0 MB · Đức", current: true },
+        { id: "2.0", when: "18/12/2026 14:30", detail: "20 B", current: false }],
+        [], { cmd: "restoreVersion", path: "/a", version: "2.0" }, [true, true, true]]);
 });

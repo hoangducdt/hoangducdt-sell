@@ -48,7 +48,6 @@ type Runner struct {
 	OnProgress func(it *store.Item, kind string, done, total int64)
 
 	ChunkSize int64 // upload session chunk, a multiple of 320 KiB [10 MiB]
-	SimpleMax int64 // largest simple PUT [4 MiB]
 	// DeleteLimit: more items than this to delete in the cloud (folders counted with what is in them) and
 	// the deletions wait for a confirmation (store.MetaDeletesConfirmed) [200].
 	DeleteLimit int
@@ -78,13 +77,6 @@ func (r *Runner) chunk() int64 {
 		c = 32 * unit // 10 MiB
 	}
 	return max(c/unit, 1) * unit
-}
-
-func (r *Runner) simpleMax() int64 {
-	if r.SimpleMax <= 0 {
-		return 4 << 20
-	}
-	return r.SimpleMax
 }
 
 // outcome of one operation.
@@ -665,7 +657,10 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 	r.progress(it, store.KindUpload, 0, sn.size)
 	defer r.progress(it, store.KindUpload, sn.size, sn.size)
 	var got graph.DriveItem
-	if sn.size <= r.simpleMax() {
+	// an empty file: a simple PUT (a session takes no empty file), then its time. Any other goes through an
+	// upload session, which takes the file's time when made — a simple PUT then a PATCH of the time made
+	// two versions on OneDrive for each save
+	if sn.size == 0 {
 		u := itemURL(it.DriveID, it.ID) + "/content"
 		if asNew {
 			u = childURL(p.DriveID, p.ID, it.Name) + "/content?@microsoft.graph.conflictBehavior=fail"
@@ -707,6 +702,9 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 		if o != done || err != nil {
 			if graph.StatusOf(err) == http.StatusConflict {
 				return done, r.renameForConflict(ctx, it, st)
+			}
+			if graph.StatusOf(err) == http.StatusInsufficientStorage {
+				return failed, errors.Join(ErrQuota, err)
 			}
 			return o, err
 		}

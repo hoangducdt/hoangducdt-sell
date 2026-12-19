@@ -48,6 +48,8 @@ type Daemon struct {
 	Logout func() error
 	Mount  string
 	Log    io.Writer
+	// VersionsDir: where an old version opened is put (a copy, the file itself untouched)
+	VersionsDir string
 
 	Interval   time.Duration // between syncs [1 min]
 	Settle     time.Duration // after a change here, before sending it [2 s]
@@ -492,6 +494,12 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		return d.share(ctx, r.Path, r.Cmd == "shareEdit")
 	case "web":
 		return d.web(ctx, r.Path)
+	case "versions":
+		return d.versions(ctx, r.Path)
+	case "openVersion":
+		return d.openVersion(ctx, r.Path, r.Version)
+	case "restoreVersion":
+		return d.restoreVersion(ctx, r.Path, r.Version)
 	case "pin", "unpin", "free":
 		if r.Path == "" || !strings.HasPrefix(filepath.Clean(r.Path)+"/", filepath.Clean(d.Mount)+"/") {
 			return nil, fmt.Errorf("%q is not under %s", r.Path, d.Mount)

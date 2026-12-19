@@ -1,6 +1,7 @@
 # Sell's OneDrive in Nautilus (docs/6.159.8.3-onedrive-file-manager.md): on files and folders of the
 # OneDrive mount, the right-click menu has "Always keep on this device" / "Free up space" (and, on one
-# item already in the cloud, "Share" (copy a view-only / an editable link) / "View online" — docs/6.159.11-onedrive-like-microsoft.md), and each
+# item already in the cloud, "Share" (copy a view-only / an editable link) / "View online", on one file
+# "Version history" — docs/6.159.11-onedrive-like-microsoft.md), and each
 # file carries an emblem for where it is (only in the cloud, on this device, always kept, syncing,
 # conflict). It talks to the mount only through the extended attributes user.sell.* (docs/6.159.6-
 # onedrive-pin-free-cache.md) and, for a link or a page, its socket (docs/6.159.7-onedrive-ipc.md);
@@ -16,7 +17,8 @@ import os
 try:  # (no require_version: nautilus-python has picked the API already — Nautilus 51 is 4.1, not 4.0)
     import gi
     gi.require_version("Gdk", "4.0")
-    from gi.repository import Gdk, Gio, GLib, GObject, Nautilus
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Nautilus
 except ImportError:  # the tests: no Nautilus
     Nautilus = None
 
@@ -29,19 +31,25 @@ WORDS = {
            "shareEdit": "Sao chép liên kết có thể chỉnh sửa", "web": "Xem trực tuyến",
            "copied": "Đã sao chép liên kết", "copiedBody": "Ai có liên kết này đều xem được",
            "copiedEditBody": "Ai có liên kết này đều xem và chỉnh sửa được",
-           "failed": "Chưa lấy được liên kết, thử lại sau"},
+           "failed": "Chưa lấy được liên kết, thử lại sau",
+           "versions": "Lịch sử phiên bản", "current": "Bản hiện tại", "open": "Mở", "restore": "Khôi phục",
+           "restored": "Đã khôi phục phiên bản", "noVersions": "Chưa lấy được lịch sử phiên bản, thử lại sau"},
     "en": {"pin": "Always keep on this device", "unpin": "Stop always keeping on this device", "free": "Free up space",
            "share": "Share", "shareView": "Copy view-only link",
            "shareEdit": "Copy link that can edit", "web": "View online",
            "copied": "Link copied", "copiedBody": "Anyone with this link can view it",
            "copiedEditBody": "Anyone with this link can view and edit it",
-           "failed": "Couldn't get the link, try again later"},
+           "failed": "Couldn't get the link, try again later",
+           "versions": "Version history", "current": "Current version", "open": "Open", "restore": "Restore",
+           "restored": "Version restored", "noVersions": "Couldn't get the version history, try again later"},
     "zh": {"pin": "始终保留在此设备上", "unpin": "不再始终保留在此设备上", "free": "释放空间",
            "share": "共享", "shareView": "复制仅查看链接",
            "shareEdit": "复制可编辑链接", "web": "在线查看",
            "copied": "已复制链接", "copiedBody": "任何拥有此链接的人都可以查看",
            "copiedEditBody": "任何拥有此链接的人都可以查看和编辑",
-           "failed": "暂时无法获取链接，请稍后重试"},
+           "failed": "暂时无法获取链接，请稍后重试",
+           "versions": "版本历史记录", "current": "当前版本", "open": "打开", "restore": "还原",
+           "restored": "已还原版本", "noVersions": "暂时无法获取版本历史记录，请稍后重试"},
 }
 
 
@@ -82,6 +90,8 @@ def menu(items):
         out.append("free")
     if len(items) == 1 and items[0][0] != "local":  # (made here, not uploaded yet: no link, no page)
         out += ["share", "web"]
+        if not items[0][2]:  # (a file: its versions, as OneDrive's own Version history)
+            out.append("versions")
     return out
 
 
@@ -93,9 +103,37 @@ def socket_path():
     return os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid(), "hoangducdt", "onedrive.sock")
 
 
-def ask(cmd, path):
+def ask(cmd, path, version=None):
     """The line sent to the daemon's socket (one JSON line each way)."""
-    return (json.dumps({"cmd": cmd, "path": path}) + "\n").encode()
+    req = {"cmd": cmd, "path": path}
+    if version:
+        req["version"] = version
+    return (json.dumps(req) + "\n").encode()
+
+
+def _size(n):
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return "%d %s" % (n, unit) if unit == "B" else "%.1f %s" % (n, unit)
+        n /= 1024.0
+
+
+def version_rows(result, lang, utc_offset=None):
+    """The Version history window's rows from the daemon's versions answer: newest first, the first being
+    the file as it is now. utc_offset: seconds east of UTC (None: this machine's)."""
+    import calendar
+    import time
+    rows = []
+    fmt = "%d/%m/%Y %H:%M" if lang == "vi" else "%Y-%m-%d %H:%M"
+    for i, v in enumerate((result or {}).get("versions") or []):
+        try:
+            t = calendar.timegm(time.strptime(v.get("at", ""), "%Y-%m-%dT%H:%M:%SZ"))
+        except ValueError:
+            continue
+        when = time.strftime(fmt, time.gmtime(t + utc_offset)) if utc_offset is not None else time.strftime(fmt, time.localtime(t))
+        detail = _size(int(v.get("size") or 0)) + (" · " + v["by"] if v.get("by") else "")
+        rows.append({"id": v.get("id", ""), "when": when, "detail": detail, "current": i == 0})
+    return rows
 
 
 def answer(line):
@@ -171,6 +209,8 @@ if Nautilus is not None:
             # thread only moves when Nautilus next calls in — everything here runs on its main loop)
             if action in SHARE or action == "web":
                 return self._link(action, paths[0])
+            if action == "versions":
+                return self._versions(paths[0])
             left = list(paths)
 
             def next_one(_result=None):
@@ -196,7 +236,57 @@ if Nautilus is not None:
                     notify(words["copied"], words["copiedEditBody" if action == "shareEdit" else "copiedBody"])
             request_async(SHARE.get(action, action), path, done)
 
-    def request_async(cmd, path, done, fallback=None):
+        def _versions(self, path):
+            """Version history, as OneDrive's own: a small window, one row a version — Open (a copy) and
+            Restore (it becomes the newest)."""
+            words = WORDS[language()]
+
+            def got(result):
+                rows = version_rows(result, language())
+                if not rows:
+                    return notify(words["noVersions"], "")
+                win = Gtk.Window(title=words["versions"] + " — " + os.path.basename(path))
+                win.set_default_size(480, 420)
+                listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+                listbox.add_css_class("boxed-list")
+                for r in rows:
+                    line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12,
+                                   margin_top=8, margin_bottom=8, margin_start=12, margin_end=12)
+                    text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+                    when = Gtk.Label(label=r["when"], xalign=0)
+                    when.add_css_class("heading")
+                    detail = Gtk.Label(label=(words["current"] + " · " if r["current"] else "") + r["detail"], xalign=0)
+                    detail.add_css_class("dim-label")
+                    text.append(when)
+                    text.append(detail)
+                    line.append(text)
+                    btn = Gtk.Button(label=words["open"], valign=Gtk.Align.CENTER)
+                    if r["current"]:  # (the file as it is: Graph gives no content of the current version)
+                        btn.connect("clicked", lambda _b: Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(path, None), None))
+                    else:
+                        btn.connect("clicked", lambda _b, vid=r["id"]: request_async(
+                            "openVersion", path, lambda res: res and res.get("file") and Gio.AppInfo.launch_default_for_uri(
+                                GLib.filename_to_uri(res["file"], None), None), version=vid))
+                    line.append(btn)
+                    if not r["current"]:
+                        rb = Gtk.Button(label=words["restore"], valign=Gtk.Align.CENTER)
+                        rb.add_css_class("suggested-action")
+
+                        def restored(res, w=win):
+                            if res is None:
+                                return notify(words["noVersions"], "")
+                            notify(words["restored"], os.path.basename(path))
+                            w.close()
+                        rb.connect("clicked", lambda _b, vid=r["id"]: request_async("restoreVersion", path, restored, version=vid))
+                        line.append(rb)
+                    listbox.append(line)
+                scroll = Gtk.ScrolledWindow(vexpand=True, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+                scroll.set_child(listbox)
+                win.set_child(scroll)
+                win.present()
+            request_async("versions", path, got)
+
+    def request_async(cmd, path, done, fallback=None, version=None):
         """Asks the daemon on Nautilus's main loop; done(result or None). No daemon: fallback() if given."""
         client = Gio.SocketClient()
         client.set_timeout(60)
@@ -223,7 +313,7 @@ if Nautilus is not None:
                     conn.close(None)
                     return done(None)
                 reader.read_line_async(GLib.PRIORITY_DEFAULT, None, got)
-            conn.get_output_stream().write_bytes_async(GLib.Bytes.new(ask(cmd, path)), GLib.PRIORITY_DEFAULT, None, sent)
+            conn.get_output_stream().write_bytes_async(GLib.Bytes.new(ask(cmd, path, version)), GLib.PRIORITY_DEFAULT, None, sent)
         client.connect_async(Gio.UnixSocketAddress.new(socket_path()), None, connected)
 
     def notify(summary, body):

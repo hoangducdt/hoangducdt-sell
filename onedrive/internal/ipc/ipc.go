@@ -23,6 +23,8 @@ type Request struct {
 	Cmd  string `json:"cmd"`
 	Path string `json:"path,omitempty"`
 	For  int64  `json:"for,omitempty"` // pause: seconds, then it takes up again by itself (0: until resumed)
+	// openVersion / restoreVersion: which version (an id from versions)
+	Version string `json:"version,omitempty"`
 }
 
 // Response answers a Request.

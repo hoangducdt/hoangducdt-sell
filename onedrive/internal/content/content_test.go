@@ -193,6 +193,20 @@ func TestNewContentInCloudStartsOver(t *testing.T) {
 	}
 }
 
+// A version restored on OneDrive: other bytes, same size, same cTag — the cached copy must not be served.
+func TestRestoredVersionStartsOver(t *testing.T) {
+	e := setup(t, Options{ReadAhead: -1}, 2*bs)
+	e.read(t, 0, 2*bs)
+	e.c.Wait()
+	e.d.RestoreVersion(e.raw, strings.Repeat("v", 2*bs))
+	if _, err := (&delta.Syncer{G: e.g, S: e.st}).Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.read(t, 0, 2*bs); string(got) != strings.Repeat("v", 2*bs) {
+		t.Fatalf("the old version served after a restore: %q", got)
+	}
+}
+
 func TestServerIgnoringRange(t *testing.T) {
 	e := setup(t, Options{ReadAhead: -1}, 4*bs+1)
 	e.srv.IgnoreRange = true
@@ -336,4 +350,31 @@ func TestGCLeastRecentlyReadFirst(t *testing.T) {
 			t.Fatalf("the cache of a deleted file outlived keepGone: %+v", en)
 		}
 	}
+}
+
+// A cache file recorded before the content key (by cTag) is still the item's: kept, its record brought up
+// to date — an update does not throw the whole cache away (pinned files downloaded again).
+func TestOldCacheRecordKept(t *testing.T) {
+	e := setup(t, Options{ReadAhead: -1}, 2*bs)
+	e.read(t, 0, 2*bs)
+	e.c.Wait()
+	it := e.item(t)
+	_ = e.st.Update(ctx, func(tx *store.Tx) error {
+		rec, _ := tx.GetCache(it.DriveID, it.ID)
+		rec.CTag = it.CTag
+		return tx.PutCache(rec)
+	})
+	before := len(e.srv.Requests())
+	if got := e.read(t, 0, 2*bs); string(got) != string(e.data) {
+		t.Fatal("content")
+	}
+	if n := len(e.srv.Requests()) - before; n != 0 {
+		t.Fatalf("%d requests: downloaded again", n)
+	}
+	_ = e.st.View(ctx, func(tx *store.Tx) error {
+		if rec, _ := tx.GetCache(it.DriveID, it.ID); rec == nil || rec.CTag != key(it) {
+			t.Fatalf("record %+v", rec)
+		}
+		return nil
+	})
 }

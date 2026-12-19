@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -129,6 +130,21 @@ func (c *Cache) Wait() {
 }
 
 // Path is where an item's content is cached.
+// key names the content a cache file holds (kept in its CTag field): the hash when known, else the cTag.
+// Not the cTag alone — a version restored on OneDrive has other bytes under the same cTag and size.
+func key(it *store.Item) string {
+	if it.QuickXor != "" {
+		return "q:" + it.QuickXor
+	}
+	return it.CTag
+}
+
+// holds: the cache file has the item's content. A record from before key (its cTag; 6.159.11.5) counts
+// too: record rewrites it — the whole cache is not thrown away on an update.
+func holds(rec *store.CacheFile, it *store.Item) bool {
+	return rec != nil && (rec.CTag == key(it) || (rec.CTag == it.CTag && !strings.HasPrefix(rec.CTag, "q:")))
+}
+
 func (c *Cache) Path(driveID, id string) string {
 	return filepath.Join(c.dir, url.PathEscape(driveID), url.PathEscape(id))
 }
@@ -140,7 +156,7 @@ func (c *Cache) record(ctx context.Context, it *store.Item) (*store.CacheFile, e
 	if err := c.s.View(ctx, func(tx *store.Tx) (err error) { rec, err = tx.GetCache(it.DriveID, it.ID); return }); err != nil {
 		return nil, err
 	}
-	if rec != nil && rec.CTag == it.CTag && rec.Size == it.Size { // the usual case: no write transaction
+	if rec != nil && rec.CTag == key(it) && rec.Size == it.Size { // the usual case: no write transaction
 		return rec, nil
 	}
 	err := c.s.Update(ctx, func(tx *store.Tx) error {
@@ -153,14 +169,20 @@ func (c *Cache) record(ctx context.Context, it *store.Item) (*store.CacheFile, e
 		} else if cur != nil && Local(cur) { // never drop the only true copy (a stale caller's item)
 			return errors.New("content: the file was changed here meanwhile")
 		}
-		if r != nil && r.CTag == it.CTag && r.Size == it.Size {
+		if holds(r, it) && r.Size == it.Size {
+			if r.CTag != key(it) { // (a record from before key: its name brought up to date)
+				r.CTag = key(it)
+				if err := tx.PutCache(r); err != nil {
+					return err
+				}
+			}
 			rec = r
 			return nil
 		}
 		if err := os.Remove(c.Path(it.DriveID, it.ID)); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
-		rec = &store.CacheFile{DriveID: it.DriveID, ID: it.ID, CTag: it.CTag, Size: it.Size}
+		rec = &store.CacheFile{DriveID: it.DriveID, ID: it.ID, CTag: key(it), Size: it.Size}
 		return tx.PutCache(rec)
 	})
 	return rec, err
@@ -172,7 +194,7 @@ func (c *Cache) CachedIn(tx *store.Tx, it *store.Item) (int64, bool, error) {
 		return it.Size, false, nil
 	}
 	rec, err := tx.GetCache(it.DriveID, it.ID)
-	if err != nil || rec == nil || rec.CTag != it.CTag {
+	if err != nil || !holds(rec, it) {
 		return 0, false, err
 	}
 	return min(rec.Count()*c.blockSize, it.Size), rec.Verified, nil
@@ -213,7 +235,7 @@ func (c *Cache) Settle(ctx context.Context, it *store.Item) error {
 // MarkLocal records, in the caller's transaction, that the file here is whole and the true copy (the
 // item is about to be, or is, changed here). The cache file must hold it.Size bytes.
 func (c *Cache) MarkLocal(tx *store.Tx, it *store.Item) error {
-	rec := &store.CacheFile{DriveID: it.DriveID, ID: it.ID, CTag: it.CTag, Size: it.Size}
+	rec := &store.CacheFile{DriveID: it.DriveID, ID: it.ID, CTag: key(it), Size: it.Size}
 	for b := range c.blocks(it.Size) {
 		rec.Set(b)
 	}
@@ -223,7 +245,7 @@ func (c *Cache) MarkLocal(tx *store.Tx, it *store.Item) error {
 // MarkClean records, in the caller's transaction, that the file here is whole and is the cloud's version
 // it.CTag (just uploaded): checked, available.
 func (c *Cache) MarkClean(tx *store.Tx, it *store.Item) error {
-	rec := &store.CacheFile{DriveID: it.DriveID, ID: it.ID, CTag: it.CTag, Size: it.Size, Verified: true}
+	rec := &store.CacheFile{DriveID: it.DriveID, ID: it.ID, CTag: key(it), Size: it.Size, Verified: true}
 	for b := range c.blocks(it.Size) {
 		rec.Set(b)
 	}
@@ -237,7 +259,7 @@ func (c *Cache) Cached(ctx context.Context, it *store.Item) (int64, bool, error)
 	}
 	var rec *store.CacheFile
 	err := c.s.View(ctx, func(tx *store.Tx) (err error) { rec, err = tx.GetCache(it.DriveID, it.ID); return })
-	if err != nil || rec == nil || rec.CTag != it.CTag {
+	if err != nil || !holds(rec, it) {
 		return 0, false, err
 	}
 	return min(rec.Count()*c.blockSize, it.Size), rec.Verified, nil
@@ -489,7 +511,7 @@ func (c *Cache) download(it *store.Item, from, to int64) (err error) {
 	complete := false
 	err = c.s.Update(ctx, func(tx *store.Tx) error {
 		rec, err := tx.GetCache(it.DriveID, it.ID)
-		if err != nil || rec == nil || rec.CTag != it.CTag { // the content changed meanwhile: these bytes are void
+		if err != nil || !holds(rec, it) { // the content changed meanwhile: these bytes are void
 			return err
 		}
 		if cur, err := tx.Get(it.DriveID, it.ID); err != nil || (cur != nil && Local(cur)) {
@@ -538,7 +560,7 @@ func (c *Cache) verify(it *store.Item) error {
 	}
 	return c.s.Update(c.base, func(tx *store.Tx) error {
 		rec, err := tx.GetCache(it.DriveID, it.ID)
-		if err != nil || rec == nil || rec.CTag != it.CTag {
+		if err != nil || !holds(rec, it) {
 			return err
 		}
 		cur, err := tx.Get(it.DriveID, it.ID)
@@ -558,7 +580,7 @@ func (c *Cache) verify(it *store.Item) error {
 		if err := tx.PutCache(rec); err != nil {
 			return err
 		}
-		if cur != nil && cur.CTag == it.CTag && cur.Content != store.Available {
+		if cur != nil && key(cur) == key(it) && cur.Content != store.Available {
 			cur.Content = store.Available
 			return tx.Put(cur)
 		}
