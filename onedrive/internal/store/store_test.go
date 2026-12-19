@@ -299,3 +299,35 @@ func TestOpenReadNeverMigrates(t *testing.T) {
 		t.Fatal("writable")
 	}
 }
+
+// audit 6.159.10 F-14: a cache file renamed inside a transaction stayed renamed when the commit failed —
+// the only copy of a file where the database no longer pointed. What is done on disk in a transaction is
+// undone with it.
+func TestOnRollbackUndoesWhenCommitFails(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	undone := 0
+	if err := s.Update(context.Background(), func(tx *Tx) error {
+		tx.OnRollback(func() { undone++ })
+		return errors.New("refused")
+	}); err == nil || undone != 1 {
+		t.Fatalf("fn failed: %v, undone %d", err, undone)
+	}
+	s.FaultCommits(func() error { return errors.New("disk full") })
+	if err := s.Update(context.Background(), func(tx *Tx) error {
+		tx.OnRollback(func() { undone++ })
+		return nil
+	}); err == nil || undone != 2 {
+		t.Fatalf("commit failed: %v, undone %d", err, undone)
+	}
+	s.FaultCommits(nil)
+	if err := s.Update(context.Background(), func(tx *Tx) error {
+		tx.OnRollback(func() { undone++ })
+		return nil
+	}); err != nil || undone != 2 {
+		t.Fatalf("committed: %v, undone %d", err, undone)
+	}
+}

@@ -51,7 +51,8 @@ type Cache struct {
 
 	mu       sync.Mutex
 	inflight map[blockKey]*call
-	touched  map[[2]string]time.Time // last read recorded, per file
+	held     map[[2]string]chan struct{} // items being replaced: no download starts (Hold)
+	touched  map[[2]string]time.Time     // last read recorded, per file
 }
 
 type blockKey struct {
@@ -210,6 +211,42 @@ func (c *Cache) Hydrate(ctx context.Context, it *store.Item) error {
 
 // Settle waits for every download of the item in progress. Call it after marking the item changed here
 // and before writing its file: a download that began earlier must not write old bytes over new ones.
+// Hold waits for the item's downloads under way, and starts none until release is called: its file is
+// about to be replaced (an editor's safe-save) — a download opening it after would write the cloud's
+// old bytes over the new content (audit 6.159.10 F-15).
+func (c *Cache) Hold(ctx context.Context, it *store.Item) (release func(), err error) {
+	k := [2]string{it.DriveID, it.ID}
+	for {
+		c.mu.Lock()
+		if c.held == nil {
+			c.held = map[[2]string]chan struct{}{}
+		}
+		ch := c.held[k]
+		if ch == nil {
+			mine := make(chan struct{})
+			c.held[k] = mine
+			c.mu.Unlock()
+			release = func() {
+				c.mu.Lock()
+				delete(c.held, k)
+				c.mu.Unlock()
+				close(mine)
+			}
+			if err := c.Settle(ctx, it); err != nil {
+				release()
+				return nil, err
+			}
+			return release, nil
+		}
+		c.mu.Unlock()
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
 func (c *Cache) Settle(ctx context.Context, it *store.Item) error {
 	for {
 		var wait *call
@@ -398,6 +435,15 @@ func (c *Cache) ensure(ctx context.Context, it *store.Item, first, last int64) e
 	var mine [][2]int64 // runs this call downloads
 	var waits []*call
 	c.mu.Lock()
+	if ch := c.held[[2]string{it.DriveID, it.ID}]; ch != nil { // being replaced (Hold): read what it holds after — F-15
+		c.mu.Unlock()
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		return c.ensure(ctx, it, first, last)
+	}
 	for b := first; b <= last; b++ {
 		if rec.Has(b) {
 			continue

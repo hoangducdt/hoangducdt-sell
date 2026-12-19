@@ -87,9 +87,10 @@ type Transfer struct {
 // Store is the database: one connection for writes (they queue in Go, not in SQLite's busy loop) and a
 // pool of read-only ones (WAL: readers never wait for the writer nor for each other).
 type Store struct {
-	db, ro   *sql.DB
-	writes   atomic.Int64 // committed writes (Writes)
-	readOnly bool         // OpenRead: Update refused
+	db, ro      *sql.DB
+	writes      atomic.Int64                 // committed writes (Writes)
+	readOnly    bool                         // OpenRead: Update refused
+	commitFault atomic.Pointer[func() error] // FaultCommits (tests)
 }
 
 // migrations[i] takes the database from version i to i+1; schemaVersion = len(migrations).
@@ -221,8 +222,20 @@ func (s *Store) migrate() error {
 
 // Tx is a transaction; every method of it sees and changes the same snapshot.
 type Tx struct {
-	tx  *sql.Tx
-	ctx context.Context
+	tx   *sql.Tx
+	ctx  context.Context
+	undo []func() // OnRollback
+}
+
+// OnRollback runs fn if the transaction does not commit: what was done on disk with it (a cache file
+// renamed) is undone with it (audit 6.159.10 F-14: the only copy left where the database no longer
+// pointed). The last given runs first.
+func (t *Tx) OnRollback(fn func()) { t.undo = append(t.undo, fn) }
+
+func (t *Tx) rolledBack() {
+	for i := len(t.undo) - 1; i >= 0; i-- {
+		t.undo[i]()
+	}
 }
 
 // Update runs fn in a write transaction (BEGIN IMMEDIATE), committed only if fn returns nil.
@@ -234,15 +247,36 @@ func (s *Store) Update(ctx context.Context, fn func(*Tx) error) error {
 	if err != nil {
 		return err
 	}
-	if err := fn(&Tx{tx: t, ctx: ctx}); err != nil {
+	tx := &Tx{tx: t, ctx: ctx}
+	if err := fn(tx); err != nil {
 		_ = t.Rollback()
+		tx.rolledBack()
 		return err
 	}
+	if f := s.commitFault.Load(); f != nil {
+		if err := (*f)(); err != nil {
+			_ = t.Rollback()
+			tx.rolledBack()
+			return err
+		}
+	}
 	if err := t.Commit(); err != nil {
+		_ = t.Rollback()
+		tx.rolledBack()
 		return err
 	}
 	s.writes.Add(1)
 	return nil
+}
+
+// FaultCommits makes each commit ask f first, failing as f says (nil: none) — for tests only: a commit
+// that fails is hard to bring about otherwise.
+func (s *Store) FaultCommits(f func() error) {
+	if f == nil {
+		s.commitFault.Store(nil)
+		return
+	}
+	s.commitFault.Store(&f)
 }
 
 // Writes counts the writes committed: what was read while it stayed the same still holds (a folder's

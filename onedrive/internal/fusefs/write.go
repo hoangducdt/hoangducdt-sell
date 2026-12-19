@@ -520,6 +520,23 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 	if !ok {
 		return syscall.EXDEV
 	}
+	// a file about to be replaced (an editor's safe-save): its downloads end first, none starts until it is
+	// replaced — one opening it after wrote the cloud's old bytes over the new content (audit 6.159.10 F-15)
+	var target *store.Item
+	_ = n.fsys.S.View(ctx, func(tx *store.Tx) error {
+		_, nd, nid, err := np.parent(tx)
+		if err == nil {
+			target, err = clash(tx, nd, nid, newName, nil)
+		}
+		return err
+	})
+	if target != nil && !target.Dir && !content.Local(target) {
+		release, err := n.fsys.C.Hold(ctx, target)
+		if err != nil {
+			return errno(err)
+		}
+		defer release()
+	}
 	err := n.fsys.S.Update(ctx, func(tx *store.Tx) error {
 		_, d, id, err := n.parent(tx)
 		if err != nil {
@@ -616,6 +633,7 @@ func (f *FS) replaceContent(tx *store.Tx, src, old *store.Item) error {
 	if err := os.Rename(from, to); err != nil {
 		return err
 	}
+	tx.OnRollback(func() { _ = os.Rename(to, from) }) // (the only copy back where the database points — F-14)
 	for _, k := range []string{store.KindDownload, store.KindMove} {
 		if err := tx.Dequeue(old.DriveID, old.ID, k); err != nil {
 			return err

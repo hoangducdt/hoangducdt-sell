@@ -36,7 +36,7 @@
 
 ## 4. 功能
 
-- [ ] `6.159` `HIGH` Sell 自己的 OneDrive：按需文件、始终保留在此设备上、释放空间、进度——Go + FUSE 守护进程（11 个子条目；正在修复审计 `6.159.10`：51 / 86 项 — 进度表见 `docs/6.159.10-onedrive-audit.Zh.md`）→ `docs/6.159-onedrive-daemon.Zh.md`
+- [ ] `6.159` `HIGH` Sell 自己的 OneDrive：按需文件、始终保留在此设备上、释放空间、进度——Go + FUSE 守护进程（11 个子条目；正在修复审计 `6.159.10`：54 / 86 项 — 进度表见 `docs/6.159.10-onedrive-audit.Zh.md`）→ `docs/6.159-onedrive-daemon.Zh.md`
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
 - [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
 

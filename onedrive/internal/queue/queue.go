@@ -602,6 +602,7 @@ func (r *Runner) rekey(tx *store.Tx, it *store.Item, newID string) error {
 		if err := os.Rename(from, to); err != nil {
 			return err
 		}
+		tx.OnRollback(func() { _ = os.Rename(to, from) }) // (not committed: back where the database points — F-14)
 	}
 	it.ID = newID
 	return nil
@@ -799,6 +800,13 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 		case err != nil:
 			return failed, err
 		case it.CTag != "" && cloud.CTag != it.CTag:
+			// the cloud has this machine's own bytes: an upload that got there before the daemon could
+			// write it down (it died) — sent, not a change made there (audit 6.159.10 F-16)
+			if h := cloud.QuickXorHash(); h != "" {
+				if sn, err := r.snap(it); err == nil && sn.hash == h {
+					return done, r.uploaded(ctx, it, sn, &cloud, st)
+				}
+			}
 			return done, r.conflict(ctx, it, &cloud, st)
 		}
 	}
@@ -1092,9 +1100,11 @@ func (r *Runner) conflict(ctx context.Context, it *store.Item, cloud *graph.Driv
 		}
 		cp := &store.Item{DriveID: cur.DriveID, ID: store.NewLocalID(), ParentDrive: cur.ParentDrive, ParentID: cur.ParentID,
 			Name: name, Size: cur.Size, MTime: cur.MTime, Scope: cur.Scope, Pinned: cur.Pinned, Dirty: true, Content: store.Available}
-		if err := os.Rename(r.C.Path(cur.DriveID, cur.ID), r.C.Path(cp.DriveID, cp.ID)); err != nil {
+		from, to := r.C.Path(cur.DriveID, cur.ID), r.C.Path(cp.DriveID, cp.ID)
+		if err := os.Rename(from, to); err != nil {
 			return err
 		}
+		tx.OnRollback(func() { _ = os.Rename(to, from) }) // (F-14)
 		if err := tx.Put(cp); err != nil {
 			return err
 		}
