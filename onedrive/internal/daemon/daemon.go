@@ -55,6 +55,7 @@ type Daemon struct {
 	// whose name OneDrive has already is renamed with it), and how an XDG user folder is set
 	Home, StateDir, Host string
 	SetUserDir           func(key, path string) error
+	HasUserDirsTool      func() bool // what SetUserDir runs is installed (nil: taken as so)
 	backupMu             sync.Mutex
 	backupRun            map[string]map[string]any // moving now, by key: {done, total} / {error}
 	backupLeft           map[string]int            // after a move: files left (names OneDrive refuses), by key

@@ -69,6 +69,8 @@ func (d *Daemon) backupProblem(src string) string {
 		return "holds-drive"
 	case within(d.Mount, src):
 		return "inside-drive"
+	case d.HasUserDirsTool != nil && !d.HasUserDirsTool():
+		return "no-tool" // (it would move every file, then fail to point the folder there — F-17)
 	}
 	return ""
 }

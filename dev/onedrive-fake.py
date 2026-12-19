@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""A stand-in for the OneDrive daemon's control socket, to see the shell's OneDrive UI (Settings, tray) in the
+nested niri with no drive, account or network: it answers the shell's commands with a fixed state.
+
+    eval "$(scripts/dev-nested.sh --env)"   # (its XDG_RUNTIME_DIR: the nested shell's socket path)
+    python3 dev/onedrive-fake.py [held]      # held: a mass deletion waiting for a confirmation
+    qs ipc -p "$SELL_REPO/shell.qml" call shell settingsPage system ; grim …
+
+Socket: $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock — JSON lines, as onedrive/internal/ipc/ipc.go.
+Stop it with Ctrl+C (the socket is removed).
+"""
+import json
+import os
+import socket
+import sys
+import threading
+
+HOME = os.path.expanduser("~")
+MOUNT = os.path.join(HOME, "OneDrive")
+HELD = "held" in sys.argv[1:]
+
+
+def status():
+    return {
+        "state": "ok", "mount": MOUNT, "owner": "Example User", "paused": False,
+        "quota": {"total": 1 << 40, "used": 300 << 30, "remaining": (1 << 40) - (300 << 30)},
+        "lastSync": "2026-12-19T08:00:00Z", "queue": {"upload": 0, "delete": 120 if HELD else 0},
+        "failed": [], "deletesHeld": 120 if HELD else 0, "deletesUpTo": 77 if HELD else 0,
+        "cache": {"blocks": 2048, "limit": 0},
+    }
+
+
+def backup():  # (a folder backed up: "local" is where it was — as daemon/backup.go backupStatus)
+    return {"folders": [
+        {"key": "DESKTOP", "local": os.path.join(HOME, "Desktop"), "target": os.path.join(MOUNT, "Desktop"), "on": True},
+        {"key": "DOCUMENTS", "local": os.path.join(HOME, "Documents"), "target": os.path.join(MOUNT, "Documents"),
+         "on": False, "problem": "no-tool"},
+        {"key": "PICTURES", "local": os.path.join(HOME, "Pictures"), "target": os.path.join(MOUNT, "Pictures"),
+         "on": True, "left": 2},
+    ]}
+
+
+ANSWERS = {"status": status, "backup": backup, "activity": lambda: {"items": []}, "deleted": lambda: {"items": []}}
+
+
+def serve(conn):
+    with conn, conn.makefile("rwb") as f:
+        for line in f:
+            try:
+                req = json.loads(line)
+            except ValueError:
+                continue
+            fn = ANSWERS.get(req.get("cmd"), dict)
+            out = {"ok": True, "result": fn()}
+            if "id" in req:
+                out["id"] = req["id"]
+            f.write((json.dumps(out) + "\n").encode())
+            f.flush()
+
+
+def main():
+    run = os.environ.get("XDG_RUNTIME_DIR") or sys.exit("XDG_RUNTIME_DIR is not set")
+    os.makedirs(os.path.join(run, "hoangducdt"), mode=0o700, exist_ok=True)
+    path = os.path.join(run, "hoangducdt", "onedrive.sock")
+    if os.path.exists(path):
+        sys.exit(path + " exists: a daemon (real or fake) is running there")
+    srv = socket.socket(socket.AF_UNIX)
+    srv.bind(path)
+    os.chmod(path, 0o600)
+    srv.listen()
+    print("fake OneDrive daemon on " + path, flush=True)
+    try:
+        while True:
+            conn, _ = srv.accept()
+            threading.Thread(target=serve, args=(conn,), daemon=True).start()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        os.unlink(path)
+
+
+if __name__ == "__main__":
+    main()

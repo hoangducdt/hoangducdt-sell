@@ -32,6 +32,8 @@
 
 - *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95` (kiểm thật 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` cần phần cứng / niri mới / SDDM, chưa kiểm), kiểm thật trên máy 2026-12-09/10)*
 
+- [ ] `5.96` `MEDIUM` Chuỗi giao diện không có ghi chú dev (terminal, gio, keyring, rclone… trong mô tả Cài đặt) → `docs/5.96-settings-no-dev-notes.md`
+
 ## 4. Tính năng
 
 - [ ] `6.159` `HIGH` OneDrive riêng của Sell: tệp theo yêu cầu, luôn giữ trên máy, giải phóng dung lượng, tiến trình — daemon Go + FUSE (11 mục con) → `docs/6.159-onedrive-daemon.md`

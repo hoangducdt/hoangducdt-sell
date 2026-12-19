@@ -104,9 +104,9 @@ func TestConfirmDeletesOnlyWhatWasShown(t *testing.T) {
 	}
 }
 
-// rm -r of a folder under the limit, then more deleted soon after: the folder's files, gone with it, are
-// not counted again (the window holds the folder's count once)
-func TestFolderDeleteNotCountedTwice(t *testing.T) {
+// rm -r of a folder under the limit: the files' deletions, never started on their own (the folder's
+// DELETE takes them along), leave the queue with it — nothing left held or waiting at the next round
+func TestCoveredDeletesLeaveWithTheirFolder(t *testing.T) {
 	e := setup(t)
 	e.r.DeleteLimit = 5
 	dir := e.d.AddFolder(e.d.RootID, "Photos")
@@ -123,7 +123,7 @@ func TestFolderDeleteNotCountedTwice(t *testing.T) {
 		t.Fatalf("%+v", st)
 	}
 	if st := e.run(t); st.Held != 0 {
-		t.Fatalf("%+v: the files gone with their folder counted again", st)
+		t.Fatalf("%+v: held at the next round", st)
 	}
 	var q []store.Transfer
 	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { q, err = tx.Queue(); return })

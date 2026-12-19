@@ -435,7 +435,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout,
 		VersionsDir: filepath.Join(filepath.Dir(paths.CacheDir), "onedrive-versions"),
 		Home:        e.getenv("HOME"), StateDir: paths.StateDir, Host: host,
-		SetUserDir: setUserDir}
+		SetUserDir: setUserDir, HasUserDirsTool: hasUserDirsTool}
 	if sock, err := ipc.DefaultPath(e.getenv); err == nil {
 		d.IPC = &ipc.Server{Path: sock}
 	} else {
@@ -484,6 +484,11 @@ func printJSON(w io.Writer, v any) {
 
 // setUserDir points an XDG user folder at path — the user's own tool for their folders, which writes
 // ~/.config/user-dirs.dirs itself
+func hasUserDirsTool() bool {
+	_, err := exec.LookPath("xdg-user-dirs-update")
+	return err == nil
+}
+
 func setUserDir(key, path string) error {
 	out, err := exec.Command("xdg-user-dirs-update", "--set", key, path).CombinedOutput()
 	if err != nil {

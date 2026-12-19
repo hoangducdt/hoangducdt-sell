@@ -166,3 +166,26 @@ func TestUnbackupAll(t *testing.T) {
 		t.Fatal("not back")
 	}
 }
+
+// audit 6.159.10 F-17: without xdg-user-dirs-update the backup moved every file, then could not point the
+// folder at OneDrive — and every retry failed the same way. It is refused before anything moves.
+func TestBackupRefusedWithoutUserDirsTool(t *testing.T) {
+	home := t.TempDir()
+	mount := filepath.Join(home, "OneDrive")
+	_ = os.MkdirAll(filepath.Join(home, "Documents"), 0o755)
+	_ = os.WriteFile(filepath.Join(home, "Documents", "a.txt"), []byte("a"), 0o644)
+	_ = os.MkdirAll(mount, 0o755)
+	d, set := backupDaemon(t, home, mount, "XDG_DOCUMENTS_DIR=\"$HOME/Documents\"\n")
+	d.HasUserDirsTool = func() bool { return false }
+	res, _ := d.handle(ctx, ipc.Request{Cmd: "backup"})
+	if p := res.(map[string]any)["folders"].([]map[string]any)[1]["problem"]; p != "no-tool" {
+		t.Fatalf("problem %v", p)
+	}
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "backupStart", Item: "DOCUMENTS"}); err == nil {
+		t.Fatal("started")
+	}
+	time.Sleep(20 * time.Millisecond)
+	if _, err := os.Stat(filepath.Join(home, "Documents", "a.txt")); err != nil || len(*set) != 0 {
+		t.Fatalf("moved: %v %v", err, *set)
+	}
+}

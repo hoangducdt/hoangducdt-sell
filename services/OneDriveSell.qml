@@ -236,8 +236,9 @@ Singleton {
                 write(S.request("subscribe", "", 0));
                 flush();
                 root.refresh();
-            } else {
+            } else { // (what the daemon said is gone with it: a new one is asked — its start may change the backup)
                 root.model = S.fromStatus({});
+                root.backup = [];
             }
         }
         onError: {} // (the daemon is not running: the timer tries again)

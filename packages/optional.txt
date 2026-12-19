@@ -33,3 +33,4 @@ python-gobject
 go
 fuse3
 nautilus-python
+xdg-user-dirs

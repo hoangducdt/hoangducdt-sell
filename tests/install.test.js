@@ -306,13 +306,13 @@ function odSandbox(state) {
     return Object.assign(s, { run });
 }
 
-test("install.sh --groups onedrive: go / fuse3 / nautilus-python, the build, the service turned on", () => {
+test("install.sh --groups onedrive: go / fuse3 / nautilus-python / xdg-user-dirs (folder backup — audit 6.159.10 F-17), the build, the service turned on", () => {
     const s = odSandbox("missing");
     try {
         const r = s.run("--yes", "--groups", "onedrive");
         assert.equal(r.status, 0, r.stderr + r.stdout);
         const calls = s.calls();
-        assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b.*fuse3.*nautilus-python/);
+        assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b.*fuse3.*nautilus-python.*xdg-user-dirs/);
         assert.match(calls, /^od-build $/m);
         assert.match(calls, /systemctl --user enable --now sell-onedrive\.service/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
