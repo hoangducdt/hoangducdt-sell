@@ -491,6 +491,7 @@
 - [x] `5.93` 启动器：重新扫描应用列表（数据文件夹变化）不再让列表跳动 / 丢失滚动位置——带键的行（`rowKeys`、`objectProp`）（2026-12-15）→ `docs/5.93-launcher-keyed-rows.Zh.md`
 - [x] `5.94` 2026-12-15 实机检查发现的小问题（2026-12-15）→ `docs/5.94-real-run-nits.Zh.md`
 - [x] `5.95` NVIDIA 显卡上的录屏：gsr 只有 portal → wf-recorder 或 gsr 走 portal（2026-12-15）→ `docs/5.95-recorder-nvidia.Zh.md`
+- [x] `5.96` 界面文案中没有开发者备注：从文案中移除命令、内部工具名称和系统路径；缺少的软件包有“安装”按钮，打印服务有“开启”按钮（2026-12-20）→ `docs/5.96-settings-no-dev-notes.Zh.md`
 - [x] `5.50` 按已连接显示器组合的显示器配置，插拔时自动应用（niri IPC，始终保留一个开启的屏幕）— 真实会话 OK，真实扩展坞未验证（2026-12-06）→ `docs/5.50-display-profiles.md`
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`

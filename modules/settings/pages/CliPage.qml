@@ -1,11 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.config
 import qs.theme
 import qs.services
 import qs.components
 import ".."
 import "../../../lib/appcfg.js" as C
+import "../../../lib/maintenance.js" as Mt
+import "../../../lib/launcher.js" as L
 
 // Config files of command-line tools (starship, fish, kitty), edited in place (backup + syntax
 // check). Claude Code's own settings are on the Trợ lý AI page.
@@ -145,7 +148,16 @@ ColumnLayout {
             SettingRow {
                 icon: GitHub.ready ? "check_circle" : "error"
                 title: I18n.tr("GitHub CLI")
-                description: !GitHub.installed ? I18n.tr("Cần gói github-cli (lệnh gh)") : !GitHub.signedIn ? I18n.tr("Chưa đăng nhập — chạy: gh auth login") : I18n.tr("Đã đăng nhập")
+                // (GitHub checks gh only for the bar's chip: looked at here too, else "not installed" before any check)
+                onVisibleChanged: if (visible) { GitHub.acquire(); GitHub.release(); }
+                Component.onCompleted: if (visible) { GitHub.acquire(); GitHub.release(); }
+                description: !GitHub.installed ? I18n.tr("Chưa cài GitHub CLI — bấm Cài (có thể hỏi mật khẩu)") : !GitHub.signedIn ? I18n.tr("Chưa đăng nhập — bấm Đăng nhập (mở trong terminal)") : I18n.tr("Đã đăng nhập")
+                InstallChip { visible: !GitHub.installed; packages: ["github-cli"]; onInstalled: { GitHub.acquire(); GitHub.release(); } }
+                Chip {
+                    visible: GitHub.installed && !GitHub.signedIn
+                    text: I18n.tr("Đăng nhập"); icon: "login"
+                    onClicked: { ShellState.settingsOpen = false; Quickshell.execDetached(Mt.inTerminal(Config.terminal(), I18n.tr("Xong — Enter để đóng cửa sổ này."), ["gh", "auth", "login"], L.terminalArgv)); }
+                }
                 IconButton { icon: "refresh"; tooltip: I18n.tr("Kiểm tra lại"); onClicked: { GitHub.acquire(); GitHub.release(); } }
             }
             SettingRow {

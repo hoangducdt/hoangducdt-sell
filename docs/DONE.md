@@ -491,6 +491,7 @@
 - [x] `5.93` Launcher: quét lại danh sách ứng dụng (thư mục dữ liệu đổi) không còn làm danh sách nhảy / mất cuộn — dòng có khoá (`rowKeys`, `objectProp`) (2026-12-15) → `docs/5.93-launcher-keyed-rows.md`
 - [x] `5.94` Lỗi nhỏ từ đợt kiểm thật 2026-12-15 (2026-12-15) → `docs/5.94-real-run-nits.md`
 - [x] `5.95` Quay màn hình trên card NVIDIA: gsr chỉ có portal → wf-recorder hoặc gsr qua portal (2026-12-15) → `docs/5.95-recorder-nvidia.md`
+- [x] `5.96` Chuỗi giao diện không có ghi chú dev: lệnh, tên công cụ nội bộ, đường dẫn hệ thống bỏ khỏi chuỗi; gói thiếu có nút Cài, dịch vụ in có nút Bật (2026-12-20) → `docs/5.96-settings-no-dev-notes.md`
 - [x] `5.50` Hồ sơ màn hình theo bộ màn đang cắm, tự áp khi cắm/rút (niri IPC, luôn còn một màn bật) — phiên thật OK, dock thật chưa kiểm chứng (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Theo Quickshell mới: cùng mã chạy trên 0.3.2 và `quickshell-git` (bọc `//@ if hasVersion`), CI hai bản xanh, chạy thật trên `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` Gói AUR `hoangducdt-sell-git` (PKGBUILD sinh từ danh sách gói, namcap 0 lỗi, chạy thật từ `/usr/share`) + README "Chỉ cài shell" (2026-12-06) → `docs/5.52-aur-package.md`

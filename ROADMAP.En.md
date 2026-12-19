@@ -30,9 +30,7 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95` (real-run check 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` need hardware / a newer niri / SDDM, not checked), verified on the real machine 2026-12-09/10)*
-
-- [ ] `5.96` `MEDIUM` Remove developer notes from UI strings (terminal, gio, keyring, rclone… in Settings descriptions) → `docs/5.96-settings-no-dev-notes.En.md`
+- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95`, 2026-12-20 `5.96` (real-run check 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` need hardware / a newer niri / SDDM, not checked), verified on the real machine 2026-12-09/10)*
 
 ## 4. Features
 

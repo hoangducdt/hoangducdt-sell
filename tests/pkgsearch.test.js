@@ -87,3 +87,11 @@ test("launcher: + is the package search", () => {
     assert.deepStrictEqual(L.parsePrefix("+firefox"), { mode: "packages", term: "firefox" });
     assert.ok(L.PROVIDERS.some(p => p.prefix === "+" && p.mode === "packages"));
 });
+
+test("repoInstall: valid repo names only, all or nothing (5.96.1)", () => {
+    assert.deepStrictEqual(P.repoInstall(["plocate", "fd"]), ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "--", "plocate", "fd"]);
+    assert.equal(P.repoInstall([]), null);
+    assert.equal(P.repoInstall(["fd", "-Syu"]), null);
+    assert.equal(P.repoInstall(["fd; rm -rf ~"]), null);
+    assert.equal(P.repoInstall("fd"), null);
+});

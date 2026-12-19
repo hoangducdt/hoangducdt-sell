@@ -30,9 +30,7 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95` (kiểm thật 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` cần phần cứng / niri mới / SDDM, chưa kiểm), kiểm thật trên máy 2026-12-09/10)*
-
-- [ ] `5.96` `MEDIUM` Chuỗi giao diện không có ghi chú dev (terminal, gio, keyring, rclone… trong mô tả Cài đặt) → `docs/5.96-settings-no-dev-notes.md`
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95`, 2026-12-20 `5.96` (kiểm thật 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` cần phần cứng / niri mới / SDDM, chưa kiểm), kiểm thật trên máy 2026-12-09/10)*
 
 ## 4. Tính năng
 

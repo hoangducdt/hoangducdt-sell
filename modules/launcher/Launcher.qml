@@ -79,6 +79,13 @@ DrawerWindow {
     readonly property var views: [{ id: "all", label: I18n.tr("Tất cả"), icon: "apps" }, { id: "recent", label: I18n.tr("Gần đây"), icon: "history" },
                                   { id: "pinned", label: I18n.tr("Đã ghim"), icon: "push_pin" }, { id: "categories", label: I18n.tr("Danh mục"), icon: "category" }]
                                  .filter(v => v.id !== "pinned" || Apps.pinned.length > 0)
+    // 5.96.1: a tool a mode needs, installed from its row (repo package, pkexec): the progress shown in
+    // Settings → Phần mềm, as for a package of the "+" mode
+    function installNeeded(names: var): void {
+        if (!Software.installPackages(names))
+            Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Không cài được %1").arg(names.join(", ")), I18n.tr("Đang có việc cài / cập nhật khác."), { icon: "dialog-warning" }));
+        else { ShellState.settingsPage = "Hệ thống › Cập nhật hệ thống"; ShellState.settingsOpen = true; }
+    }
     function startView(): string {
         const d = Config.get("launcher.defaultView", "all");
         return views.some(v => v.id === d) ? d : "all";
@@ -244,7 +251,7 @@ DrawerWindow {
         if (mode === "find") {
             // files anywhere in home (5.80): plocate / fd, searched while typing (services/FileSearch)
             if (FileSearch.missing)
-                return [{ title: I18n.tr("Cần plocate hoặc fd để tìm tệp"), subtitle: I18n.tr("sudo pacman -S plocate fd · rồi sudo updatedb và bật plocate-updatedb.timer"), icon: "search_off", keep: true, run: () => {} }];
+                return [{ title: I18n.tr("Chưa cài công cụ tìm tệp"), subtitle: I18n.tr("Enter: cài fd (có thể hỏi mật khẩu)"), icon: "search_off", run: () => win.installNeeded(["fd"]) }];
             if (term.trim().length < 2)
                 return [{ title: I18n.tr("Gõ ít nhất 2 ký tự tên tệp hoặc thư mục"), subtitle: I18n.tr("Tìm trong thư mục nhà, bỏ qua thư mục ẩn (gõ . đầu để tìm cả thư mục ẩn)"), icon: "search", keep: true, run: () => {} }];
             if (FileSearch.shown !== term.trim())
@@ -493,7 +500,7 @@ DrawerWindow {
         }
         if (mode === "clipboard") {
             if (!Clipboard.available)
-                return [{ title: I18n.tr("Chưa cài cliphist"), subtitle: "sudo pacman -S cliphist", icon: "content_paste_off", run: () => {} }];
+                return [{ title: I18n.tr("Chưa cài lịch sử clipboard"), subtitle: I18n.tr("Enter: cài cliphist (có thể hỏi mật khẩu)"), icon: "content_paste_off", run: () => win.installNeeded(["cliphist"]) }];
             // private mode (6.4): say so first, Enter resumes
             const paused = Clipboard.paused ? [{ title: I18n.tr("Đang tạm dừng ghi lịch sử"), subtitle: I18n.tr("Enter để tiếp tục ghi"), icon: "content_paste_off", run: () => Clipboard.setPaused(false) }] : [];
             // pinned texts first (5.57; Ctrl+P pins / unpins, Delete removes)

@@ -49,7 +49,9 @@ Singleton {
     function rescan(): void { if (active) { status = "starting"; devices = []; lister.tries = 0; lister.running = true; } }
     function apply(): void { if (active && devices.length) applyLater.restart(); }
 
+    function recheck(): void { probe.running = true; }
     Process {
+        id: probe
         running: true
         command: Proc.haveArgv(["openrgb"])
         stdout: StdioCollector { onStreamFinished: root.installed = !!Proc.present(text).openrgb }

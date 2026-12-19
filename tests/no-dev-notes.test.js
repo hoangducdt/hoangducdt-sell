@@ -37,4 +37,18 @@ test("no system command in an interface string", () => {
     assert.deepEqual(bad, []);
 });
 
+// 5.96.1: a missing package is installed with a button (Software.installPackages), never "sudo pacman -S …"
+// to type — neither in a translated string nor in a literal one (the launcher's subtitles)
+test("no package install command in an interface string", () => {
+    const bad = keys(fs.readFileSync(SRC, "utf8")).filter(k => /sudo pacman -S\b/.test(k));
+    const { execFileSync } = require("node:child_process");
+    let lit = "";
+    try {
+        lit = execFileSync("git", ["grep", "-n", "\"sudo pacman -S", "--", "modules", "services", "components"],
+            { cwd: path.join(__dirname, ".."), encoding: "utf8" });
+    } catch (e) { if (e.status !== 1) throw e; }      // (1: nothing found)
+    assert.deepEqual(bad, []);
+    assert.equal(lit, "");
+});
+
 module.exports = { keys };

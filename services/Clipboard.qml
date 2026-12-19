@@ -228,7 +228,10 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$2")"; test -s "$2" || { printf "%s" "$1" | cliphist decode > "$2.tmp.$$" && mv -f "$2.tmp.$$" "$2"; rm -f "$2.tmp.$$"; }', "sh", entry.line, imageFile(entry)]);
     }
 
+    // 5.96.1: installed from the launcher's row (Software.installPackages): looked for again
+    Connections { target: Software; function onPackagesInstalled(names: var): void { if (names.indexOf("cliphist") >= 0) probe.running = true; } }
     Process {
+        id: probe
         running: true
         command: Proc.haveArgv(["cliphist", "wl-paste"])
         stdout: StdioCollector {

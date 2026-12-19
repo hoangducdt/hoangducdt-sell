@@ -156,7 +156,8 @@ ColumnLayout {
         SectionTitle { text: "Giọng nói (nút micro trong chat)" }
         SettingRow {
             icon: "record_voice_over"; title: I18n.tr("Nhận giọng nói bằng")
-            description: Voice.engine === "local" ? (Voice.hasWhisper ? I18n.tr("whisper.cpp trên máy (riêng tư, không cần mạng)") : I18n.tr("Chưa cài whisper-cpp: sudo pacman -S whisper-cpp")) : I18n.tr("OpenAI Whisper API (dùng API key OpenAI đã lưu)")
+            description: Voice.engine === "local" ? (Voice.hasWhisper ? I18n.tr("whisper.cpp trên máy (riêng tư, không cần mạng)") : I18n.tr("Chưa cài whisper.cpp — bấm Cài (có thể hỏi mật khẩu)")) : I18n.tr("OpenAI Whisper API (dùng API key OpenAI đã lưu)")
+            InstallChip { visible: Voice.engine === "local" && !Voice.hasWhisper; packages: ["whisper-cpp"]; onInstalled: Voice.check() }
             Segmented { options: [{ value: "local", label: I18n.tr("Trên máy") }, { value: "openai", label: "OpenAI API" }]; value: Voice.engine; onPicked: v => Config.set("ai.voice.engine", v) }
         }
         SettingRow {
