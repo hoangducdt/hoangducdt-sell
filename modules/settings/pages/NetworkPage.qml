@@ -177,6 +177,30 @@ ColumnLayout {
                     }
                 }
             }
+            // the backup providers after the main one (the installer's DNS_FALLBACK), in the order picked
+            SettingRow {
+                id: dnsBackup
+                readonly property var picked: VpnExtra.dnsFallbacks
+                visible: VpnExtra.dnsGlobalMode && V.DNS_PRESETS.some(p => p.id === VpnExtra.dnsChoice && p.servers !== "")
+                icon: "dns"; title: I18n.tr("DNS dự phòng")
+                description: I18n.tr("Dùng khi máy chủ của nhà chính không trả lời, lần lượt theo thứ tự chọn. Không chọn = chỉ dùng nhà chính.")
+                Repeater {
+                    model: V.DNS_PRESETS.filter(p => p.servers !== "" && p.id !== VpnExtra.dnsChoice)
+                    Chip {
+                        required property var modelData
+                        readonly property int order: dnsBackup.picked.indexOf(modelData.id)
+                        text: (order >= 0 ? (order + 1) + " · " : "") + I18n.tr(modelData.label)
+                        tooltip: modelData.servers
+                        selected: order >= 0
+                        enabled: !VpnExtra.dnsBusy
+                        onClicked: {
+                            const ids = order >= 0 ? dnsBackup.picked.filter(x => x !== modelData.id) : dnsBackup.picked.concat([modelData.id]);
+                            const e = VpnExtra.setDnsFallbacks(ids);
+                            if (e) VpnExtra.dnsError = e;
+                        }
+                    }
+                }
+            }
             SettingRow {
                 icon: "edit"; title: I18n.tr("Máy chủ DNS tuỳ chỉnh")
                 description: I18n.tr("IPv4 / IPv6, cách nhau bằng dấu phẩy; IP#tên cho DNS qua TLS")

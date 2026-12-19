@@ -134,6 +134,8 @@ Singleton {
     readonly property var dnsSharedServers: NetProfiles.perProfile ? NetProfiles.shared.servers : dnsGlobal.servers
     readonly property string dnsChoice: dnsGlobalMode ? G.choice(dnsSharedServers, dnsCustom)
                                                       : dnsRead ? V.dnsCurrent(dnsNow, dnsCustom) : ""
+    // the backup providers after the main one (shared DNS only — the installer's DNS_FALLBACK)
+    readonly property var dnsFallbacks: dnsGlobalMode ? G.fallbacks(dnsSharedServers) : []
     // what the DNS is now, to show ("" = the network's own)
     readonly property string dnsShown: dnsGlobalMode ? dnsSharedServers.join(", ") : dnsNow
     readonly property bool dnsBusy: devDnsProc.running || devDnsSet.running || globalDnsSet.running || NetProfiles.busyUuid === "*"
@@ -145,12 +147,12 @@ Singleton {
         devDnsProc.command = Proc.run(argv);
         devDnsProc.running = true;
     }
-    // id: auto | cloudflare | google | quad9 | custom → "" or why not
+    // id: auto | cloudflare | google | quad9 | adguard | custom → "" or why not
     function switchDns(id: string): string {
         if (dnsBusy) return I18n.tr("Đang đổi DNS…");
         if (dnsGlobalMode) return _switchGlobal(id);
         const servers = V.dnsServersOf(id, dnsCustom);
-        if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | custom";
+        if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | adguard | custom";
         const argv = V.dnsApplyArgv(dnsDev, servers);
         if (!argv) return I18n.tr("Không có kết nối mạng");
         dnsError = "";
@@ -161,14 +163,28 @@ Singleton {
     function _switchGlobal(id: string): string {
         if (NetProfiles.perProfile) {
             const servers = G.next(id, NetProfiles.shared.servers, dnsCustom);
-            if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | custom";
+            if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | adguard | custom";
             dnsError = "";
             return NetProfiles.setShared(servers, NetProfiles.shared.dot);
         }
         if (!dnsHelper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
         if (!dnsGlobal.ours) return I18n.tr("%1 không do shell hay bộ cài ghi: sửa tay tệp đó").arg(G.PATH);
         const servers = G.next(id, dnsGlobal.servers, dnsCustom);
-        if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | custom";
+        if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | adguard | custom";
+        dnsError = "";
+        globalDnsSet.command = Proc.run(G.argv(servers, dnsGlobal.dot));
+        globalDnsSet.running = true;
+        return "";
+    }
+    // the backup providers, in this order (the main one stays first) → "" or why not
+    function setDnsFallbacks(ids: var): string {
+        if (dnsBusy) return I18n.tr("Đang đổi DNS…");
+        if (!dnsGlobalMode) return I18n.tr("DNS dự phòng chỉ dùng được với DNS chung cho mọi kết nối");
+        const servers = G.withFallbacks(dnsSharedServers, ids);
+        if (servers === null) return I18n.tr("Chọn một nhà cung cấp DNS chính trước");
+        if (NetProfiles.perProfile) { dnsError = ""; return NetProfiles.setShared(servers, NetProfiles.shared.dot); }
+        if (!dnsHelper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
+        if (!dnsGlobal.ours) return I18n.tr("%1 không do shell hay bộ cài ghi: sửa tay tệp đó").arg(G.PATH);
         dnsError = "";
         globalDnsSet.command = Proc.run(G.argv(servers, dnsGlobal.dot));
         globalDnsSet.running = true;

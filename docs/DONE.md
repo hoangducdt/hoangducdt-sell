@@ -196,6 +196,7 @@
 - [x] `6.99` Quy tắc / danh sách đổi hình nền + nền theo giờ trong ngày (2026-12-16; hai mục con) → `docs/6.99-wallpaper-rules.md`
 - [x] `6.100` Tìm điện thoại / ping từ bảng lệnh launcher và IPC `phone ring|ping`, thông báo kết quả (2026-12-16; mã + test; niri lồng, chưa thử với điện thoại thật) → `docs/6.100-find-phone.md`
 - [x] `6.101` Chuyển DNS nhanh cho kết nối đang dùng: Tự động / Cloudflare / Google / Quad9 / Tuỳ chỉnh trong popup mạng, Cài đặt, bảng lệnh (2026-12-16; mã + test; niri lồng, chưa bấm đổi trên máy thật) → `docs/6.101-dns-switch.md`
+- [x] `6.101.1` DNS dự phòng trong Cài đặt: nhà dự phòng do bộ cài đặt hiện và đổi được theo thứ tự, thêm AdGuard (2026-12-20; mã + test; niri lồng chỉ đọc — bấm đổi thật chưa kiểm chứng) → `docs/6.101.1-dns-fallback.md`
 - [x] `6.102.1` Bluetooth: chip codec A2DP (SBC / AAC / LDAC / aptX) trong popup âm thanh (2026-12-16; mã + test; chưa thử thiết bị thật) → `docs/6.102.1-bluetooth-codec.md`
 - [x] `6.102.2` Bluetooth: gửi tệp OBEX tới thiết bị đã ghép, nút ở Cài đặt, thông báo kết quả (2026-12-16; mã + test với gdbus giả; chưa thử thiết bị thật) → `docs/6.102.2-bluetooth-send-file.md`
 - [x] `6.102` Bluetooth: chọn codec A2DP + gửi tệp OBEX (2026-12-16; hai mục con) → `docs/6.102-bluetooth-codec-obex.md`

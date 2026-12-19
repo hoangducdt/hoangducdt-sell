@@ -196,6 +196,7 @@
 - [x] `6.99` Wallpaper rules, wallpaper lists and time-of-day wallpapers (2026-12-16, two subitems) → `docs/6.99-wallpaper-rules.En.md`
 - [x] `6.100` Find or ping a phone from the launcher command palette or via IPC `phone ring|ping`, with a notification showing the result (2026-12-16, code + tests, tested in nested niri, not yet tested with a real phone) → `docs/6.100-find-phone.En.md`
 - [x] `6.101` Quickly switch DNS for the active connection to Automatic (from the network), Cloudflare, Google, Quad9 or Custom from the network popup, Settings or the command palette (2026-12-16, code + tests, tested in nested niri, switching DNS on a real machine not verified) → `docs/6.101-dns-switch.En.md`
+- [x] `6.101.1` Backup DNS in Settings: the backup providers the installer set are shown and changed in order, AdGuard added (2026-12-20; code + tests; nested niri read-only — a real change by a click not verified) → `docs/6.101.1-dns-fallback.En.md`
 - [x] `6.102.1` Bluetooth: A2DP codec chip (SBC / AAC / LDAC / aptX) in the audio popup (2026-12-16, code + tests, not verified on a real device) → `docs/6.102.1-bluetooth-codec.En.md`
 - [x] `6.102.2` Bluetooth: Send a file to a paired device via OBEX from Settings and receive a notification with the result (2026-12-16, code + tests with mock gdbus, not verified on a real device) → `docs/6.102.2-bluetooth-send-file.En.md`
 - [x] `6.102` Bluetooth: A2DP codec selection and OBEX file transfer (2026-12-16, two subitems) → `docs/6.102-bluetooth-codec-obex.En.md`
