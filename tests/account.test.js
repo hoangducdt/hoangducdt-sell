@@ -63,7 +63,7 @@ test("autologin.sh: set for the caller only (PKEXEC_UID), a real session; clear;
         for (const [args, uid] of [[["set", "missing.desktop"]], [["set", "../x.desktop"]], [["set", "niri.desktop\nUser=root"]], [["set", "niri.desktop"], "0"], [["set", "niri.desktop"], ""], [["set", "niri.desktop"], "1000;id"], [["nope"]]])
             assert.notStrictEqual(run(args, uid).status, 0, JSON.stringify([args, uid]));
         assert.strictEqual(run(["clear"]).status, 0);
-        assert.ok(!fs.existsSync(conf));
+        assert.throws(() => fs.readFileSync(conf), { code: "ENOENT" }, "cleared: the file is gone");
         assert.strictEqual(run(["clear"]).status, 0, "nothing there: fine");
         fs.mkdirSync(path.dirname(conf), { recursive: true });
         fs.writeFileSync(conf, "[Autologin]\nUser=someone\n");

@@ -38,7 +38,7 @@ test("lid.sh: set writes logind's keys + reloads; the installer's file is ours; 
         for (const bad of [["set", "poweroff", "lock", "ignore"], ["set", "lock", "lock", "lock"], ["set", "lock", "lock"], ["set", "lock\nX=1", "lock", "ignore"], ["nope"]])
             assert.notStrictEqual(run(...bad).status, 0, JSON.stringify(bad));
         assert.strictEqual(run("clear").status, 0);
-        assert.ok(!fs.existsSync(conf));
+        assert.throws(() => fs.readFileSync(conf), { code: "ENOENT" }, "cleared: the file is gone");
         fs.writeFileSync(conf, "[Login]\nHandleLidSwitch=ignore\nKillUserProcesses=yes\n");
         assert.notStrictEqual(run("set", "lock", "lock", "ignore").status, 0);
         assert.notStrictEqual(run("clear").status, 0);

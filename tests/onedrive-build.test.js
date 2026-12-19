@@ -65,7 +65,7 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     // started only once mounted (sd_notify READY): nothing writes into the bare folder underneath
     assert.match(unit, /^Type=notify$/m);
     // (no folder in the unit: the daemon mounts where Settings says — onedrive.json mountDir)
-    assert.match(unit, new RegExp(`ExecStart=${h(d, ".local/bin/sell-onedrive").replace(/[.]/g, "\\.")} mount\n`));
+    assert.match(unit, new RegExp(`ExecStart=${h(d, ".local/bin/sell-onedrive").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} mount\n`));
     assert.match(unit, /WantedBy=default\.target/);
     // audit 6.159.10 R3-2 / F-21: a cause a restart does not fix (exit 2) is not restarted every 10 s; and a
     // daemon failing again and again stops being started

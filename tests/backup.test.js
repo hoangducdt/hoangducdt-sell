@@ -135,7 +135,9 @@ test("backup.sh set-repo: options.env's BACKUP_REPO replaced (%q), the rest kept
     assert.strictEqual(s.run("set-repo", "/mnt/My Backups").status, 0);
     const text = fs.readFileSync(f, "utf8");
     assert.strictEqual(text, "AUR_REVIEW=yes\nBACKUP_REPO=/mnt/My\\ Backups\n");
-    assert.strictEqual(fs.statSync(f).mode & 0o777, 0o600);
+    const fd = fs.openSync(f, "r");   // mode read from the open file, not a second lookup of the path
+    assert.strictEqual(fs.fstatSync(fd).mode & 0o777, 0o600);
+    fs.closeSync(fd);
     // read back as the installer does (bash, printf %q undone without eval: here by bash itself)
     assert.strictEqual(execFileSync("bash", ["-c", 'v="$(sed -n "s/^BACKUP_REPO=//p" "$1")"; eval "printf %s $v"', "sh", f], { encoding: "utf8" }), "/mnt/My Backups");
     assert.strictEqual(fs.readdirSync(path.join(s.d, "state", "hoangducdt", "cfg-backups")).filter(n => n.startsWith("options.env.")).length, 1);
