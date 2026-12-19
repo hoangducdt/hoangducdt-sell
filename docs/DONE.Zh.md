@@ -196,7 +196,7 @@
 - [x] `6.99` 壁纸规则、壁纸列表和按时段切换壁纸（2026-12-16，两个子条目） → `docs/6.99-wallpaper-rules.Zh.md`
 - [x] `6.100` 通过启动器命令面板或 IPC `phone ring|ping` 查找手机或发送 ping，并通过通知显示结果（2026-12-16，代码 + 测试，已在嵌套 niri 中测试，尚未用真实手机测试） → `docs/6.100-find-phone.Zh.md`
 - [x] `6.101` 在网络弹窗、设置或命令面板中快速切换当前连接的 DNS，可选自动（由网络提供）、Cloudflare、Google、Quad9 或自定义（2026-12-16，代码 + 测试，已在嵌套 niri 中测试，尚未在真机上点击切换） → `docs/6.101-dns-switch.Zh.md`
-- [x] `6.101.1` 设置中的备用 DNS：安装程序设置的备用提供商可按顺序显示和更改，新增 AdGuard（2026-12-20；代码 + 测试；嵌套 niri 只读——真实点击更改未验证）→ `docs/6.101.1-dns-fallback.Zh.md`
+- [x] `6.101.1` 设置中的备用 DNS：安装程序设置的备用提供商可按顺序显示和更改，新增 AdGuard，也包括每个网络自己的 DNS（2026-12-20；代码 + 测试；嵌套 niri 只读——真实点击更改未验证）→ `docs/6.101.1-dns-fallback.Zh.md`
 - [x] `6.102.1` 蓝牙：音频弹窗中的 A2DP 编解码器标签（SBC / AAC / LDAC / aptX）（2026-12-16，代码 + 测试，真机未验证） → `docs/6.102.1-bluetooth-codec.Zh.md`
 - [x] `6.102.2` 蓝牙：通过设置中的按钮经 OBEX 向已配对设备发送文件并通知发送结果（2026-12-16，代码 + 模拟 gdbus 测试，真机未验证） → `docs/6.102.2-bluetooth-send-file.Zh.md`
 - [x] `6.102` 蓝牙：选择 A2DP 编解码器与通过 OBEX 发送文件（2026-12-16，两个子条目） → `docs/6.102-bluetooth-codec-obex.Zh.md`

@@ -78,6 +78,13 @@ test("withFallbacks: the main provider, then each backup in the order given (all
     assert.equal(G.withFallbacks(["10.0.0.1"], ["google"]), null, "no main provider");
 });
 
+test("describe: the main provider and the backups by id, null when a server belongs to none", () => {
+    assert.deepEqual(G.describe(G.parse(dotFile).servers), { lead: "cloudflare", fallbacks: ["google", "adguard"] });
+    assert.deepEqual(G.describe(["9.9.9.9"]), { lead: "quad9", fallbacks: [] });
+    assert.equal(G.describe(["1.1.1.1", "10.0.0.1"]), null);
+    assert.equal(G.describe([]), null);
+});
+
 test("argv: pkexec of the root helper — set <servers> <DoT mode> (kept, else opportunistic with names), clear for auto", () => {
     assert.deepEqual(G.argv(["1.1.1.1#cloudflare-dns.com"], 2), ["pkexec", G.HELPER, "set", "1.1.1.1#cloudflare-dns.com", "2"]);
     assert.deepEqual(G.argv(["1.1.1.1#cloudflare-dns.com"], null), ["pkexec", G.HELPER, "set", "1.1.1.1#cloudflare-dns.com", "1"]);

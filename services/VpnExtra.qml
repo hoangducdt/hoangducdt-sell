@@ -137,7 +137,14 @@ Singleton {
     // the backup providers after the main one (shared DNS only — the installer's DNS_FALLBACK)
     readonly property var dnsFallbacks: dnsGlobalMode ? G.fallbacks(dnsSharedServers) : []
     // what the DNS is now, to show ("" = the network's own)
-    readonly property string dnsShown: dnsGlobalMode ? dnsSharedServers.join(", ") : dnsNow
+    readonly property string dnsShown: dnsGlobalMode ? dnsSharedText : dnsNow
+    // the shared DNS by provider name ("Cloudflare · dự phòng: Google, Quad9"), else its servers
+    readonly property string dnsSharedText: {
+        const d = G.describe(dnsSharedServers);
+        if (!d) return dnsSharedServers.join(", ");
+        const name = id => (V.DNS_PRESETS.find(p => p.id === id) || { label: id }).label;
+        return name(d.lead) + (d.fallbacks.length ? " · " + I18n.tr("dự phòng: %1").arg(d.fallbacks.map(name).join(", ")) : "");
+    }
     readonly property bool dnsBusy: devDnsProc.running || devDnsSet.running || globalDnsSet.running || NetProfiles.busyUuid === "*"
     onDnsDevChanged: { dnsRead = false; if (dnsDev) readDevDns(); }
     function readDevDns(): void {

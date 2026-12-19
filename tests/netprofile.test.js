@@ -158,3 +158,19 @@ test("needsShared / ownWith", () => {
     assert.deepStrictEqual(P.ownWith(["a1", "b2"], "a1", false), ["b2"]);
     assert.deepStrictEqual(P.ownWith([], "-x", true), []);
 });
+
+// a network's own DNS with backups (as the shared one — hoangducdt-dot DNS_FALLBACK): the main provider's
+// servers, then each backup's in order; picked back from the profile's DNS
+test("dnsPickFb / dnsFillFb: a preset and its backups in order, custom when the servers are not whole providers", () => {
+    const V = require("../lib/vpnextra.js");
+    const f = P.dnsFillFb(V.DNS_PRESETS, "cloudflare", ["quad9", "google"]);
+    assert.strictEqual(f.v4, "1.1.1.1, 1.0.0.1, 9.9.9.9, 149.112.112.112, 8.8.8.8, 8.8.4.4");
+    assert.ok(f.v6.startsWith("2606:4700:4700::1111, 2606:4700:4700::1001, 2620:fe::fe"));
+    assert.deepStrictEqual(P.dnsPickFb(V.DNS_PRESETS, f.v4, f.v6), { id: "cloudflare", fallbacks: ["quad9", "google"] });
+    assert.deepStrictEqual(P.dnsPickFb(V.DNS_PRESETS, "8.8.8.8, 8.8.4.4", ""), { id: "google", fallbacks: [] }, "IPv4 only: still the provider");
+    assert.deepStrictEqual(P.dnsPickFb(V.DNS_PRESETS, "", ""), { id: "auto", fallbacks: [] });
+    assert.deepStrictEqual(P.dnsPickFb(V.DNS_PRESETS, "1.1.1.1, 10.0.0.1", ""), { id: "custom", fallbacks: [] });
+    assert.deepStrictEqual(P.dnsPickFb(V.DNS_PRESETS, "1.1.1.1", ""), { id: "custom", fallbacks: [] }, "half a provider: custom");
+    assert.strictEqual(P.dnsFillFb(V.DNS_PRESETS, "cloudflare", ["cloudflare"]).v4, "1.1.1.1, 1.0.0.1", "the main one is no backup");
+    assert.strictEqual(P.dnsFillFb(V.DNS_PRESETS, "nope", []), null);
+});
