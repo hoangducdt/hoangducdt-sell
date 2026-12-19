@@ -572,6 +572,14 @@ func TestFolderDeleteCoversItsFiles(t *testing.T) {
 	if _, ok := e.d.Lookup("Photos"); ok {
 		t.Fatal("not deleted")
 	}
+	// listed as recently deleted, to bring back: the folder (its files went with it)
+	_ = e.st.View(ctx, func(tx *store.Tx) error {
+		bin, _ := tx.Bin(10)
+		if len(bin) != 1 || bin[0].Path != "Photos" || !bin[0].Dir {
+			t.Fatalf("bin %+v", bin)
+		}
+		return nil
+	})
 	var q []store.Transfer
 	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { q, err = tx.Queue(); return })
 	if len(q) != 0 {

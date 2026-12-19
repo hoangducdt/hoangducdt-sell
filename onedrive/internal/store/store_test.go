@@ -192,7 +192,7 @@ func TestMigratesV1AndCacheRecords(t *testing.T) {
 	if err := s.Update(ctx, func(tx *Tx) error { return tx.Put(&Item{DriveID: "d", ID: "f", Name: "f", Scope: "me", Size: 5 << 20}) }); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.db.Exec(`DROP TABLE cache_files; DROP INDEX items_parent_name; DROP INDEX items_remote;
+	if _, err := s.db.Exec(`DROP TABLE bin; DROP TABLE cache_files; DROP INDEX items_parent_name; DROP INDEX items_remote;
 		CREATE INDEX items_parent ON items (parent_drive, parent_id);
 		ALTER TABLE items DROP COLUMN local_deleted; ALTER TABLE items DROP COLUMN local_meta;
 		ALTER TABLE transfers DROP COLUMN upload_url; ALTER TABLE transfers DROP COLUMN offset;
@@ -208,7 +208,7 @@ func TestMigratesV1AndCacheRecords(t *testing.T) {
 	defer s2.Close()
 	var v int
 	_ = s2.db.QueryRow("PRAGMA user_version").Scan(&v)
-	if v != schemaVersion || v != 5 {
+	if v != schemaVersion || v != 6 {
 		t.Fatalf("version %d", v)
 	}
 	_ = s2.Update(ctx, func(tx *Tx) error {

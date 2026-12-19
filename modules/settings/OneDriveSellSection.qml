@@ -164,7 +164,7 @@ ColumnLayout {
     SettingRow {
         visible: OneDriveSell.running && (OneDriveSell.activity.waiting > 0 || OneDriveSell.activity.recent.length > 0)
         icon: "list"; title: I18n.tr("Hoạt động")
-        description: I18n.tr("%1 thao tác đang chờ").arg(OneDriveSell.activity.waiting)
+        description: OneDriveSell.activity.waiting > 0 ? I18n.tr("%1 thao tác đang chờ").arg(OneDriveSell.activity.waiting) : I18n.tr("Không có gì đang chờ")
         Chip {
             text: odSection.showAll ? I18n.tr("Thu gọn") : I18n.tr("Xem tất cả")
             icon: odSection.showAll ? "unfold_less" : "unfold_more"
@@ -217,6 +217,34 @@ ColumnLayout {
             MaterialIcon { icon: modelData.kind === "download" ? "download_done" : "cloud_done"; color: Theme.colors.m3primary }
             StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: modelData.name; textFormat: Text.PlainText }
             StyledText { color: Theme.colors.m3onSurfaceVariant; size: "small"; text: S.size(modelData.size) + " · " + Qt.formatTime(new Date(modelData.at), "HH:mm") }
+        }
+    }
+
+    // recently deleted (here or elsewhere), as OneDrive's recycle bin: each brought back where it was
+    SettingRow {
+        visible: OneDriveSell.running && OneDriveSell.deleted.length > 0
+        icon: "delete"; title: I18n.tr("Đã xoá gần đây")
+        description: I18n.tr("Còn trong thùng rác OneDrive 30 ngày; khôi phục về đúng chỗ cũ")
+    }
+    Repeater {
+        model: OneDriveSell.running ? OneDriveSell.deleted.slice(0, odSection.showAll ? 200 : 5) : []
+        delegate: RowLayout {
+            required property var modelData
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.spacing.large
+            spacing: Theme.spacing.small
+            MaterialIcon { icon: modelData.isDir ? "folder" : "draft"; color: Theme.colors.m3onSurfaceVariant }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: modelData.name; textFormat: Text.PlainText }
+                StyledText {
+                    Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText
+                    color: Theme.colors.m3onSurfaceVariant; size: "small"
+                    text: (modelData.folder || "OneDrive") + " · " + Qt.formatDateTime(new Date(modelData.at), "dd/MM HH:mm")
+                }
+            }
+            Chip { text: I18n.tr("Khôi phục"); icon: "restore"; onClicked: OneDriveSell.undelete(modelData.item) }
         }
     }
 

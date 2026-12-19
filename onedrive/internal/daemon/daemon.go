@@ -261,39 +261,11 @@ func (d *Daemon) once(ctx context.Context) {
 // pathOf is an item's path under the mount ("" when it cannot be placed).
 func (d *Daemon) pathOf(it *store.Item) string {
 	var p string
-	_ = d.S.View(context.Background(), func(tx *store.Tx) error { p = pathIn(tx, it); return nil })
+	_ = d.S.View(context.Background(), func(tx *store.Tx) error { p = tx.Path(it); return nil })
 	if p == "" {
 		return ""
 	}
 	return filepath.Join(d.Mount, p)
-}
-
-func pathIn(tx *store.Tx, it *store.Item) string {
-	var parts []string
-	cur := it
-	for i := 0; i < 512 && cur != nil; i++ {
-		if cur.Inode == store.RootInode {
-			for l, r := 0, len(parts)-1; l < r; l, r = l+1, r-1 {
-				parts[l], parts[r] = parts[r], parts[l]
-			}
-			return strings.Join(parts, "/")
-		}
-		if cur.ParentID == "" { // the top of a shared folder: shown where its link is
-			l, err := tx.Link(cur.DriveID, cur.ID)
-			if err != nil || l == nil {
-				return ""
-			}
-			cur = l
-			continue
-		}
-		parts = append(parts, cur.Name)
-		p, err := tx.Get(cur.ParentDrive, cur.ParentID)
-		if err != nil {
-			return ""
-		}
-		cur = p
-	}
-	return ""
 }
 
 // Status is what `status` answers.
@@ -329,7 +301,7 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 				it, _ := tx.Get(t.DriveID, t.ItemID)
 				p := ""
 				if it != nil {
-					p = filepath.Join(d.Mount, pathIn(tx, it))
+					p = filepath.Join(d.Mount, tx.Path(it))
 				}
 				failed = append(failed, map[string]any{"path": p, "kind": t.Kind, "error": t.LastError,
 					"attempts": t.Attempts, "nextTry": time.Unix(0, t.NextTry).UTC().Format(time.RFC3339)})
@@ -494,6 +466,10 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		return d.share(ctx, r.Path, r.Cmd == "shareEdit")
 	case "web":
 		return d.web(ctx, r.Path)
+	case "deleted":
+		return d.deleted(ctx)
+	case "undelete":
+		return d.undelete(ctx, r.Item)
 	case "versions":
 		return d.versions(ctx, r.Path)
 	case "openVersion":

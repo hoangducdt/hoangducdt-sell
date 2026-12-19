@@ -26,22 +26,25 @@ Singleton {
     property int _id: 0
     property var _pending: ({})          // id → command
 
-    function send(cmd: string, path: string, seconds: int): void {
+    function send(cmd: string, path: string, seconds: int, item: string): void {
         if (!sock.connected) return;
         const id = ++_id;
         _pending[id] = cmd;
-        sock.write(S.request(cmd, path, id, seconds));
+        sock.write(S.request(cmd, path, id, seconds, item));
         sock.flush();
     }
     function refresh(): void { send("status", ""); }
     // the whole activity list (waiting, finished lately): asked every 2 s while Settings shows it
     property var activity: S.fromActivity(null)
     property bool watchActivity: false
+    // recently deleted (here or elsewhere), to bring back from OneDrive's recycle bin — asked with it
+    property var deleted: []
     Timer {
         interval: 2000; repeat: true; triggeredOnStart: true
         running: root.watchActivity && root.running
-        onTriggered: root.send("activity", "")
+        onTriggered: { root.send("activity", ""); root.send("deleted", ""); }
     }
+    function undelete(item: string): void { send("undelete", "", 0, item); }
     function pause(): void { send("pause", ""); }
     // for a while (2 / 8 / 24 hours, as OneDrive's own): it takes up again by itself
     function pauseFor(hours: int): void { send("pause", "", hours * 3600); }
@@ -152,6 +155,17 @@ Singleton {
         }
         if (cmd === "activity") {
             if (o.ok) activity = S.fromActivity(o.result);
+            return;
+        }
+        if (cmd === "deleted") {
+            if (o.ok) deleted = S.fromDeleted(o.result, model.mount);
+            return;
+        }
+        if (cmd === "undelete") {
+            messageOk = !!o.ok;
+            message = o.ok ? I18n.tr("Đã khôi phục %1").arg(String(o.result.restored || "").split("/").pop())
+                           : I18n.tr(S.undeleteProblem(o.error));
+            send("deleted", "");
             return;
         }
         if (cmd === undefined || cmd === "subscribe") return;

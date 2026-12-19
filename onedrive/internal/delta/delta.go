@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"path"
 	"strings"
+	"time"
 
 	"sell-onedrive/internal/graph"
 	"sell-onedrive/internal/store"
@@ -204,6 +205,15 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, di *graph.DriveItem, st *S
 	if di.Deleted != nil || skipped(di) {
 		if skipped(di) && di.Deleted == nil {
 			st.Skipped++
+		}
+		if di.Deleted != nil && sc.Key == MeScope { // in the recycle bin: listed, to bring back (6.159.11.6)
+			if cur, err := tx.Get(drive, id); err != nil {
+				return err
+			} else if cur != nil && !cur.Orphan {
+				if err := tx.AddBin(cur, tx.Path(cur), time.Now()); err != nil {
+					return err
+				}
+			}
 		}
 		_, err := y.remove(tx, drive, id, st)
 		return err

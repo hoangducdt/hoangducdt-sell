@@ -25,6 +25,8 @@ type Request struct {
 	For  int64  `json:"for,omitempty"` // pause: seconds, then it takes up again by itself (0: until resumed)
 	// openVersion / restoreVersion: which version (an id from versions)
 	Version string `json:"version,omitempty"`
+	// undelete: which item ("drive/id", as deleted lists it)
+	Item string `json:"item,omitempty"`
 }
 
 // Response answers a Request.

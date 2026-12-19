@@ -224,3 +224,15 @@ test("tray: a small file shows its way and size (one request: no '0 B / 3 B'), a
     assert.equal(rows[0].value, "↑ " + S.size(3));
     assert.equal(rows[1].value, "↓ " + S.size(5 << 20) + " / " + S.size(10 << 20));
 });
+
+test("recently deleted (6.159.11.6): the list by name and folder, newest first; undelete names the item; why it failed in plain words", () => {
+    const r = S.fromDeleted({ items: [
+        { item: "d/f", path: "/home/u/OneDrive/Docs/a.txt", dir: false, size: 5, at: "2026-12-19T08:00:00Z" },
+        { item: "d/o", path: "/home/u/OneDrive/Old", dir: true, size: 0, at: "2026-12-19T07:00:00Z" }] }, "/home/u/OneDrive");
+    assert.deepEqual(r[0], { item: "d/f", name: "a.txt", folder: "Docs", isDir: false, size: 5, at: Date.parse("2026-12-19T08:00:00Z") });
+    assert.equal(r[1].folder, "", "at the top of OneDrive");
+    assert.deepEqual(S.fromDeleted(null, "/x"), []);
+    assert.equal(JSON.parse(S.request("undelete", "", 3, 0, "d/f")).item, "d/f");
+    assert.equal(S.undeleteProblem("no longer in the OneDrive recycle bin"), "Mục này không còn trong thùng rác OneDrive");
+    assert.equal(S.undeleteProblem("graph: HTTP 409"), "Chưa khôi phục được, thử lại sau");
+});

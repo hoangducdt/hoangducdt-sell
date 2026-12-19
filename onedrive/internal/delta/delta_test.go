@@ -174,6 +174,10 @@ func TestDeletedFolderTakesChildren(t *testing.T) {
 	}
 	eq(t, e.paths(t), "/keep")
 	_ = e.st.Update(ctx, func(tx *store.Tx) error {
+		// deleted elsewhere: listed as recently deleted too (the folder, to bring back from the bin)
+		if bin, _ := tx.Bin(10); len(bin) != 1 || bin[0].Path != "D" || !bin[0].Dir {
+			t.Fatalf("bin %+v", bin)
+		}
 		if q, _ := tx.Transfers("download"); len(q) != 0 {
 			t.Fatalf("transfers of deleted items left: %v", q)
 		}

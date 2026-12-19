@@ -597,6 +597,12 @@ func (r *Runner) remove(ctx context.Context, it *store.Item, st *Stats) (outcome
 			}
 			return tx.Delete(drive, id)
 		}
+		// in OneDrive's recycle bin now: listed, to bring back (6.159.11.6)
+		if it.Scope == "me" {
+			if err := tx.AddBin(it, tx.Path(it), r.clock()); err != nil {
+				return err
+			}
+		}
 		return drop(it.DriveID, it.ID)
 	})
 	if err == nil {
