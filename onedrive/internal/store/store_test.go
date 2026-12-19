@@ -241,3 +241,19 @@ func TestMigratesV1AndCacheRecords(t *testing.T) {
 		return nil
 	})
 }
+
+// audit 6.159.10 P5-1: 8 reading connections × 16 MB of page cache each — part of the daemon's 694 MB.
+func TestReadCacheSmall(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var kb int
+	if err := s.ro.QueryRow("PRAGMA cache_size").Scan(&kb); err != nil {
+		t.Fatal(err)
+	}
+	if kb < -4000 {
+		t.Fatalf("cache_size %d (KiB, negative)", kb)
+	}
+}

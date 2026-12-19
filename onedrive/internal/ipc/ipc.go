@@ -137,6 +137,11 @@ func (s *Server) conn(ctx context.Context, c net.Conn) {
 			}
 		}
 	}()
+	// each command on its own (answered by its id): a slow one — freeing a big folder, opening a version —
+	// does not hold back the status the shell polls (audit 6.159.10 F-19); a few at a time per connection
+	slots := make(chan struct{}, 8)
+	var running sync.WaitGroup
+	defer running.Wait()
 	sc := bufio.NewScanner(c)
 	sc.Buffer(make([]byte, 64<<10), 64<<10)
 	for sc.Scan() {
@@ -146,7 +151,29 @@ func (s *Server) conn(ctx context.Context, c net.Conn) {
 			resp = Response{Error: "bad request: " + err.Error()}
 		} else {
 			resp.ID = r.ID
-			if r.Cmd == "subscribe" {
+			if r.Cmd != "subscribe" {
+				select {
+				case slots <- struct{}{}:
+				case <-ctx.Done():
+					return
+				}
+				running.Add(1)
+				go func() {
+					defer func() { <-slots; running.Done() }()
+					if res, err := s.Handle(ctx, r); err != nil {
+						resp.Error = err.Error()
+					} else {
+						resp.OK, resp.Result = true, res
+					}
+					b, _ := json.Marshal(resp)
+					if !send(b) {
+						cancel()
+						c.Close()
+					}
+				}()
+				continue
+			}
+			{
 				if !subscribed {
 					subscribed = true
 					s.mu.Lock()
@@ -157,10 +184,6 @@ func (s *Server) conn(ctx context.Context, c net.Conn) {
 					s.mu.Unlock()
 				}
 				resp.OK = true
-			} else if res, err := s.Handle(ctx, r); err != nil {
-				resp.Error = err.Error()
-			} else {
-				resp.OK, resp.Result = true, res
 			}
 		}
 		b, _ := json.Marshal(resp)

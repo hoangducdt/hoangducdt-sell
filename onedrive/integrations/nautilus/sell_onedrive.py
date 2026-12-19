@@ -155,6 +155,24 @@ def read(path):
     return state, pinned, os.path.isdir(path)
 
 
+ATTRS = "xattr::sell.state,xattr::sell.pinned,standard::type"  # (GIO's names for user.sell.*)
+
+
+def from_attrs(state, pinned, is_dir):
+    """(state, pinned, is_dir) from what GIO read, or None (not on the mount)."""
+    if not state:
+        return None
+    return state, pinned == "1", bool(is_dir)
+
+
+def info_later(path, done, query):
+    """Reads a path's state without waiting for it — a folder's state adds up all it holds, Nautilus would
+    wait on its main thread (audit 6.159.10 P5-4: a folder of 78 000 files listed in ~18 s). query(path, cb)
+    reads asynchronously (GIO's query_info_async in Nautilus: its own threads — a Python thread does not
+    run there) and calls cb(state, pinned, is_dir); done(info) then gets the result."""
+    query(path, lambda state, pinned, is_dir: done(from_attrs(state, pinned, is_dir)))
+
+
 def apply(action, paths):
     """Pins, unpins or frees paths (a folder: all it holds) — straight on the mount, when the daemon's
     socket can't be reached. A file changed here and not uploaded yet is never freed (EBUSY): it stays,
@@ -173,15 +191,50 @@ if Nautilus is not None:
         loc = f.get_location()
         return loc.get_path() if loc is not None and f.get_uri_scheme() == "file" else None
 
+    def _emblem(file, info):
+        if info:
+            name = emblem(info[0], info[2])
+            if name:
+                file.add_emblem(name)
+
     class SellOneDrive(GObject.GObject, Nautilus.MenuProvider, Nautilus.InfoProvider):
-        def update_file_info(self, file):
+        def __init__(self):
+            super().__init__()
+            self._pending = Gio.Cancellable()  # (Nautilus asks one at a time; cancel_update ends it)
+
+        def update_file_info_full(self, provider, handle, closure, file):
             p = _path(file)
-            info = read(p) if p else None
-            if info:
-                name = emblem(info[0], info[2])
-                if name:
-                    file.add_emblem(name)
-            return Nautilus.OperationResult.COMPLETE
+            if not p or not file.is_directory():  # (a file's own state: quick)
+                _emblem(file, read(p) if p else None)
+                return Nautilus.OperationResult.COMPLETE
+
+            cancel = self._pending
+
+            def query(path, cb):
+                def finished(gf, res):
+                    try:
+                        i = gf.query_info_finish(res)
+                    except GLib.Error:
+                        if cancel.is_cancelled():
+                            return  # (cancel_update: Nautilus no longer waits for it)
+                        cb(None, None, False)
+                        return
+                    cb(i.get_attribute_string("xattr::sell.state"), i.get_attribute_string("xattr::sell.pinned"),
+                       i.get_file_type() == Gio.FileType.DIRECTORY)
+
+                Gio.File.new_for_path(path).query_info_async(ATTRS, Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT,
+                                                             cancel, finished)
+
+            def done(info):
+                _emblem(file, info)
+                Nautilus.info_provider_update_complete_invoke(closure, provider, handle, Nautilus.OperationResult.COMPLETE)
+
+            info_later(p, done, query)
+            return Nautilus.OperationResult.IN_PROGRESS
+
+        def cancel_update(self, provider, handle):
+            self._pending.cancel()
+            self._pending = Gio.Cancellable()
 
         def get_file_items(self, files):
             paths = [_path(f) for f in files]

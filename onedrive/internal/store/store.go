@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 
 	_ "modernc.org/sqlite" // pure Go: no cgo, builds anywhere Go does
@@ -85,7 +86,10 @@ type Transfer struct {
 
 // Store is the database: one connection for writes (they queue in Go, not in SQLite's busy loop) and a
 // pool of read-only ones (WAL: readers never wait for the writer nor for each other).
-type Store struct{ db, ro *sql.DB }
+type Store struct {
+	db, ro *sql.DB
+	writes atomic.Int64 // committed writes (Writes)
+}
 
 // migrations[i] takes the database from version i to i+1; schemaVersion = len(migrations).
 var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6}
@@ -149,7 +153,7 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	ro, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(10000)&_pragma=query_only(1)&_pragma=cache_size(-16000)")
+	ro, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(10000)&_pragma=query_only(1)&_pragma=cache_size(-4000)") // (8 of them: audit 6.159.10 P5-1)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -206,8 +210,16 @@ func (s *Store) Update(ctx context.Context, fn func(*Tx) error) error {
 		_ = t.Rollback()
 		return err
 	}
-	return t.Commit()
+	if err := t.Commit(); err != nil {
+		return err
+	}
+	s.writes.Add(1)
+	return nil
 }
+
+// Writes counts the writes committed: what was read while it stayed the same still holds (a folder's
+// state — audit 6.159.10 P5-4). Read it before reading what it keeps.
+func (s *Store) Writes() int64 { return s.writes.Load() }
 
 // View runs fn in a read-only transaction (a consistent snapshot; writing in it fails).
 func (s *Store) View(ctx context.Context, fn func(*Tx) error) error {
@@ -387,7 +399,11 @@ func (t *Tx) Enqueue(driveID, itemID, kind string) error {
 const transferCols = "id, drive_id, item_id, kind, attempts, last_error, created, upload_url, offset, src_size, src_mtime, next_try"
 
 func (t *Tx) transfers(where string, args ...any) ([]Transfer, error) {
-	rows, err := t.tx.QueryContext(t.ctx, "SELECT "+transferCols+" FROM transfers "+where+" ORDER BY id", args...)
+	return t.transfersTail(where, "", args...)
+}
+
+func (t *Tx) transfersTail(where, tail string, args ...any) ([]Transfer, error) {
+	rows, err := t.tx.QueryContext(t.ctx, "SELECT "+transferCols+" FROM transfers "+where+" ORDER BY id "+tail, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -411,6 +427,39 @@ func (t *Tx) Transfers(kind string) ([]Transfer, error) { return t.transfers("WH
 
 // Queue lists every queued operation, oldest first.
 func (t *Tx) Queue() ([]Transfer, error) { return t.transfers("") }
+
+// Transfer is one queued operation by its id; nil when it is no longer queued.
+func (t *Tx) Transfer(id int64) (*Transfer, error) {
+	q, err := t.transfers("WHERE id = ?", id)
+	if err != nil || len(q) == 0 {
+		return nil, err
+	}
+	return &q[0], nil
+}
+
+// QueueCounts counts the queued operations by kind (the status: no row read one by one).
+func (t *Tx) QueueCounts() (map[string]int, error) {
+	rows, err := t.tx.QueryContext(t.ctx, "SELECT kind, count(*) FROM transfers GROUP BY kind")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var k string
+		var n int
+		if err := rows.Scan(&k, &n); err != nil {
+			return nil, err
+		}
+		out[k] = n
+	}
+	return out, rows.Err()
+}
+
+// Failing lists the first limit operations that failed at least once, oldest first.
+func (t *Tx) Failing(limit int) ([]Transfer, error) {
+	return t.transfersTail("WHERE attempts > 0", "LIMIT ?", limit)
+}
 
 // ItemTransfers lists the queued operations of one item.
 func (t *Tx) ItemTransfers(driveID, itemID string) ([]Transfer, error) {

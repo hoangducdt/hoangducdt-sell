@@ -132,3 +132,47 @@ func TestDefaultPath(t *testing.T) {
 		t.Fatal("no runtime dir")
 	}
 }
+
+// audit 6.159.10 F-19: one connection ran its commands one after another: a slow one (freeing a big
+// folder, opening a version) held back the status the shell polls. Each runs on its own now.
+func TestSlowHandlerDoesNotBlockStatus(t *testing.T) {
+	release := make(chan struct{})
+	defer close(release)
+	p := filepath.Join(t.TempDir(), "run", "hoangducdt", "onedrive.sock")
+	s := &Server{Path: p, Handle: func(ctx context.Context, r Request) (any, error) {
+		if r.Cmd == "slow" {
+			select {
+			case <-release:
+			case <-ctx.Done():
+			}
+		}
+		return r.Cmd, nil
+	}}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- s.Serve(ctx) }()
+	defer func() { cancel(); <-done }()
+	var c net.Conn
+	var err error
+	for i := 0; i < 100; i++ {
+		if c, err = net.Dial("unix", p); err == nil {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	_, _ = c.Write([]byte(`{"id":1,"cmd":"slow"}` + "\n" + `{"id":2,"cmd":"status"}` + "\n"))
+	_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
+	line, err := bufio.NewReader(c).ReadBytes('\n')
+	if err != nil {
+		t.Fatalf("status held back by a slow command: %v", err)
+	}
+	var resp Response
+	_ = json.Unmarshal(line, &resp)
+	if resp.ID != float64(2) {
+		t.Fatalf("%s", line)
+	}
+}

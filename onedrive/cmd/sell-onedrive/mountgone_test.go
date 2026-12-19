@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"testing"
 	"time"
 )
@@ -58,6 +59,10 @@ func TestMountGoneEndsRun(t *testing.T) {
 			t.Fatalf("never mounted: %s", stderr.String())
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+	// audit 6.159.10 P5-1: the daemon's memory bounded (the Go heap grew to hundreds of MB, given back late)
+	if l := debug.SetMemoryLimit(-1); l != memoryLimit {
+		t.Fatalf("memory limit %d", l)
 	}
 	if out, err := exec.Command("fusermount3", "-u", mnt).CombinedOutput(); err != nil {
 		t.Fatalf("unmount: %v %s", err, out)

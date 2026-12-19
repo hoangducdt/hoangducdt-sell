@@ -60,6 +60,7 @@ type Runner struct {
 	// 6.159.10 F-02): they count toward the limit for deleteWindow; a confirmation clears them
 	recent        []sentDeletes
 	lastConfirmed int64
+	queueReads    int // the queue read whole (a test counts them: audit 6.159.10 P5-3)
 }
 
 type sentDeletes struct {
@@ -151,6 +152,8 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 	held := g.held
 	st.Held = held
 	inflight := map[int64]bool{}
+	var q []store.Transfer // (the queue as read — pick, below)
+	reload := true
 	items := map[[2]string]bool{} // (an item never has two operations at once)
 	results := make(chan result)
 	var stop error // offline / cancelled: nothing new starts, what runs ends
@@ -187,6 +190,7 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 				delete(skip, id)
 				delete(waiting, id)
 				st.Waiting--
+				reload = true // (dropped from the queue as read)
 			}
 		}
 	}
@@ -199,29 +203,63 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 			results <- result{tr: tr, out: out, err: err, st: s}
 		}()
 	}
+	// the queue as read (audit 6.159.10 P5-3: read whole for each transfer started — n² rows a round): read
+	// again when it runs out — what was queued meanwhile — or when something that waited may go; what can
+	// no longer go in this round is dropped from it as it is met
+	pick := func() *store.Transfer {
+		if reload {
+			reload = false
+			r.queueReads++
+			if err := r.S.View(ctx, func(tx *store.Tx) (err error) { q, err = tx.Queue(); return }); err != nil {
+				stop = err
+				return nil
+			}
+		}
+		now := r.clock().UnixNano()
+		keep := q[:0]
+		first, firstDown := -1, -1
+		for _, t := range q {
+			if skip[t.ID] || (t.Kind == store.KindDelete && (t.ID > g.upTo || g.covered[t.ID] || (held > 0 && t.ID > g.confirmed))) {
+				continue // done, failed, waiting; or a deletion queued after the guard, taken along by its folder, or held
+			}
+			keep = append(keep, t)
+			if inflight[t.ID] || items[[2]string{t.DriveID, t.ItemID}] || t.NextTry > now {
+				continue
+			}
+			if t.Kind != store.KindDownload && first < 0 { // changes made here go first…
+				first = len(keep) - 1
+			} else if t.Kind == store.KindDownload && firstDown < 0 { // …then downloads of pinned files
+				firstDown = len(keep) - 1
+			}
+		}
+		q = keep
+		i := first
+		if i < 0 {
+			i = firstDown
+		}
+		if i < 0 {
+			return nil
+		}
+		t := q[i]
+		return &t
+	}
 	for {
 		var tr *store.Transfer
 		if stop == nil && len(inflight) < Parallel {
-			var q []store.Transfer
-			if err := r.S.View(ctx, func(tx *store.Tx) (err error) { q, err = tx.Queue(); return }); err != nil {
-				stop = err
+			tr = pick()
+			if tr == nil && stop == nil && !reload { // ran out: what was queued meanwhile
+				reload = true
+				tr = pick()
 			}
-			now := r.clock().UnixNano()
-			ready := func(t *store.Transfer) bool {
-				if t.Kind == store.KindDelete && (t.ID > g.upTo || g.covered[t.ID] || (held > 0 && t.ID > g.confirmed)) {
-					return false // queued after the guard (next round), taken along by its folder, or held
-				}
-				return !skip[t.ID] && !inflight[t.ID] && !items[[2]string{t.DriveID, t.ItemID}] && t.NextTry <= now
-			}
-			for i := range q { // changes made here go first…
-				if q[i].Kind != store.KindDownload && ready(&q[i]) {
-					tr = &q[i]
-					break
-				}
-			}
-			for i := range q { // …then downloads of pinned files
-				if tr == nil && q[i].Kind == store.KindDownload && ready(&q[i]) {
-					tr = &q[i]
+			if tr != nil { // as it is now (the queue read may be older)
+				var cur *store.Transfer
+				if err := r.S.View(ctx, func(tx *store.Tx) (err error) { cur, err = tx.Transfer(tr.ID); return }); err != nil {
+					stop, tr = err, nil
+				} else if cur == nil { // done meanwhile (dropped with its item)
+					skip[tr.ID] = true
+					continue
+				} else {
+					tr = cur
 				}
 			}
 			// a structure change waits until nothing is in flight (then runs alone); a transfer may join

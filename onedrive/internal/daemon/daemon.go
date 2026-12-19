@@ -72,7 +72,9 @@ type Daemon struct {
 	state     string
 	lastErr   string
 	paused    bool
-	pausedBy  string           // "auto" (the shell's auto-pause) / "user"; "" when not paused
+	pausedBy  string // "auto" (the shell's auto-pause) / "user"; "" when not paused
+	cached    int64  // blocks in the cache, as of cachedAt (cachedBlocks)
+	cachedAt  time.Time
 	recent    []map[string]any // finished lately, oldest first (at most recentMax)
 	until     time.Time        // a pause for a while: when it ends (zero: until resumed)
 	owner     string
@@ -336,23 +338,23 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	d.mu.Unlock()
 	out["transfers"] = tr
 	err := d.S.View(ctx, func(tx *store.Tx) error {
-		q, err := tx.Queue()
+		counts, err := tx.QueueCounts()
 		if err != nil {
 			return err
 		}
-		counts := map[string]int{}
+		fl, err := tx.Failing(50)
+		if err != nil {
+			return err
+		}
 		var failed []any
-		for _, t := range q {
-			counts[t.Kind]++
-			if t.Attempts > 0 && len(failed) < 50 {
-				it, _ := tx.Get(t.DriveID, t.ItemID)
-				p := ""
-				if it != nil {
-					p = filepath.Join(d.Mount, tx.Path(it))
-				}
-				failed = append(failed, map[string]any{"path": p, "kind": t.Kind, "error": t.LastError,
-					"attempts": t.Attempts, "nextTry": time.Unix(0, t.NextTry).UTC().Format(time.RFC3339)})
+		for _, t := range fl {
+			it, _ := tx.Get(t.DriveID, t.ItemID)
+			p := ""
+			if it != nil {
+				p = filepath.Join(d.Mount, tx.Path(it))
 			}
+			failed = append(failed, map[string]any{"path": p, "kind": t.Kind, "error": t.LastError,
+				"attempts": t.Attempts, "nextTry": time.Unix(0, t.NextTry).UTC().Format(time.RFC3339)})
 		}
 		held, err := tx.Meta(store.MetaDeletesHeld)
 		if err != nil {
@@ -363,19 +365,39 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 			return err
 		}
 		out["deletesUpTo"] = upTo // (what "Delete" lets go: the deletions counted in deletesHeld)
-		ents, err := tx.CacheEntries()
+		cached, err := d.cachedBlocks(tx)
 		if err != nil {
 			return err
-		}
-		var cached int64
-		for _, e := range ents {
-			cached += e.Blocks
 		}
 		out["queue"], out["failed"], out["deletesHeld"] = counts, failed, held
 		out["cache"] = map[string]any{"blocks": cached, "limit": d.CacheLimit}
 		return nil
 	})
 	return out, err
+}
+
+// cachedBlocks: the blocks in the cache, counted again at most every 10 s (each entry's bitmap is read —
+// too much for each status: audit 6.159.10 P5-3)
+func (d *Daemon) cachedBlocks(tx *store.Tx) (int64, error) {
+	d.mu.Lock()
+	if !d.cachedAt.IsZero() && time.Since(d.cachedAt) < 10*time.Second {
+		n := d.cached
+		d.mu.Unlock()
+		return n, nil
+	}
+	d.mu.Unlock()
+	ents, err := tx.CacheEntries()
+	if err != nil {
+		return 0, err
+	}
+	var n int64
+	for _, e := range ents {
+		n += e.Blocks
+	}
+	d.mu.Lock()
+	d.cached, d.cachedAt = n, time.Now()
+	d.mu.Unlock()
+	return n, nil
 }
 
 // startLogin starts a sign-in (or joins the one running) and answers with the page and the code; the

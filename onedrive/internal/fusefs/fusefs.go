@@ -155,7 +155,9 @@ func (n *node) child(ctx context.Context, it *store.Item, cached int64, out *fus
 		mode = fuse.S_IFDIR
 	}
 	cd, cid := dirOf(it)
-	if strings.HasPrefix(cid, store.LocalPrefix) { // gets its cloud ID once made there (Rekey): read it each time
+	// a file has no children: nothing kept (a node for each item the kernel holds — audit 6.159.10 P5-1);
+	// a folder made here gets its cloud ID once made there (Rekey): read it each time
+	if !it.Dir || strings.HasPrefix(cid, store.LocalPrefix) {
 		cd, cid = "", ""
 	}
 	// The kernel may look a name up again while it still holds the inode: go-fuse then keeps its node and
@@ -368,24 +370,28 @@ func (n *node) xattr(ctx context.Context, attr string) (string, bool, syscall.Er
 	return n.fsys.folderStateCached(ctx, it), true, 0
 }
 
-// folderStateCached: a folder's state, kept a moment — getxattr asks twice (the size, then the value) and
-// a file manager asks again on every redraw; adding up a big folder is a walk of everything it holds.
+// folderStateCached: a folder's state, kept until the database changes (or a moment while it keeps
+// changing) — getxattr asks twice (the size, then the value) and a file manager asks again on every
+// redraw; adding up a big folder is a walk of everything it holds (the drive's root: 0.6 s — audit
+// 6.159.10 P5-4).
 func (f *FS) folderStateCached(ctx context.Context, it *store.Item) string {
 	key := it.DriveID + "\x00" + it.ID
 	now := time.Now()
+	w := f.S.Writes() // (before reading: a write meanwhile makes it read again next time)
 	if v, ok := f.folderCache.Load(key); ok {
-		if c := v.(folderCached); now.Sub(c.at) < folderTTL {
+		if c := v.(folderCached); c.writes == w || now.Sub(c.at) < folderTTL {
 			return c.state
 		}
 	}
 	st := f.State(ctx, it)
-	f.folderCache.Store(key, folderCached{st, now})
+	f.folderCache.Store(key, folderCached{st, now, w})
 	return st
 }
 
 type folderCached struct {
-	state string
-	at    time.Time
+	state  string
+	at     time.Time
+	writes int64 // the store's writes when read
 }
 
 const folderTTL = 2 * time.Second

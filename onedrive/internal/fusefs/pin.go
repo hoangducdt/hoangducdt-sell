@@ -97,18 +97,28 @@ func (f *FS) free(ctx context.Context, ino uint64) syscall.Errno {
 		return errno(err)
 	}
 	busy := false
+	todo := files[:0]
 	for _, fl := range files {
 		if content.Local(fl) || f.Writing(fl.Inode) {
 			busy = true // changed here, not uploaded: never freed
 			continue
 		}
-		if err := f.C.Free(ctx, fl); err != nil {
-			return errno(err)
-		}
-		_ = f.S.Update(ctx, func(tx *store.Tx) error { return tx.Dequeue(fl.DriveID, fl.ID, store.KindDownload) })
+		todo = append(todo, fl)
+	}
+	// (in batches, a download queued for each dropped in the same commit — audit 6.159.10 P5-5)
+	freed, err := f.C.FreeMany(ctx, todo, func(tx *store.Tx, fl *store.Item) error {
+		return tx.Dequeue(fl.DriveID, fl.ID, store.KindDownload)
+	})
+	for _, fl := range freed {
 		if in := f.known(fl.Inode); in != nil {
 			in.NotifyContent(0, 0) // drop the kernel's pages too
 		}
+	}
+	if err != nil {
+		return errno(err)
+	}
+	if len(freed) < len(todo) {
+		busy = true // changed here meanwhile
 	}
 	if busy {
 		return syscall.EBUSY // the rest is freed; files with local changes stay until uploaded

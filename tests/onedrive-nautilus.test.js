@@ -79,3 +79,17 @@ test("Version history: one row a version, newest first — when (local time), si
         { id: "2.0", when: "18/12/2026 14:30", detail: "20 B", current: false }],
         [], { cmd: "restoreVersion", path: "/a", version: "2.0" }, [true, true, true]]);
 });
+
+// audit 6.159.10 P5-4: Nautilus asked each emblem on its main thread — a folder's state adds up all it
+// holds: a folder of 78 000 files listed in ~18 s, the window frozen. It is read asynchronously now (GIO's
+// own threads: a Python thread never ran inside Nautilus — the first folder waited for ever).
+test("info_later: the read does not hold the caller; the answer comes when the read ends; nothing off the mount", { skip: !hasPython }, () => {
+    const out = py(`pending = []
+got = []
+m.info_later("/x", got.append, lambda p, cb: pending.append(cb))
+before = list(got)
+pending[0]("online", "1", True)
+m.info_later("/y", got.append, lambda p, cb: cb(None, None, False))
+print(json.dumps([before, got, m.ATTRS]))`);
+    assert.deepEqual(out, [[], [["online", true, true], null], "xattr::sell.state,xattr::sell.pinned,standard::type"]);
+});

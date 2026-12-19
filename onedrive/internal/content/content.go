@@ -362,23 +362,30 @@ func (c *Cache) GC(ctx context.Context, limit int64, keepGone time.Duration, inU
 		return freed, nil
 	}
 	target := limit / 10 * 9
-	for _, e := range ents { // least recently read first
-		if total <= target {
-			break
+	var pick []*store.Item // least recently read first, enough to come under the target
+	size := map[[2]string]int64{}
+	left := total
+	_ = c.s.View(ctx, func(tx *store.Tx) error {
+		for _, e := range ents {
+			if left <= target {
+				break
+			}
+			if !e.HasItem || e.Keep || (inUse != nil && inUse(e.DriveID, e.ID)) {
+				continue
+			}
+			if it, err := tx.Get(e.DriveID, e.ID); err == nil && it != nil {
+				pick = append(pick, it)
+				size[[2]string{e.DriveID, e.ID}] = e.Blocks * c.blockSize
+				left -= e.Blocks * c.blockSize
+			}
 		}
-		if !e.HasItem || e.Keep || (inUse != nil && inUse(e.DriveID, e.ID)) {
-			continue
-		}
-		var it *store.Item
-		if err := c.s.View(ctx, func(tx *store.Tx) (err error) { it, err = tx.Get(e.DriveID, e.ID); return }); err != nil || it == nil {
-			continue
-		}
-		if c.Free(ctx, it) == nil {
-			total -= e.Blocks * c.blockSize
-			freed += e.Blocks * c.blockSize
-		}
+		return nil
+	})
+	done, err := c.FreeMany(ctx, pick, nil) // (in batches — audit 6.159.10 P5-5)
+	for _, it := range done {
+		freed += size[[2]string{it.DriveID, it.ID}]
 	}
-	return freed, nil
+	return freed, err
 }
 
 // ensure makes blocks first..last present: runs of missing blocks nobody is fetching are downloaded here,
@@ -591,22 +598,69 @@ func (c *Cache) verify(it *store.Item) error {
 // Free drops an item's cached content (a file changed here is never freed).
 func (c *Cache) Free(ctx context.Context, it *store.Item) error {
 	return c.s.Update(ctx, func(tx *store.Tx) error {
-		cur, err := tx.Get(it.DriveID, it.ID)
-		if err != nil {
+		if ok, err := c.freeIn(tx, it); err != nil || ok {
 			return err
 		}
-		if cur != nil && Local(cur) { // (changed, orphaned or made here: the only copy — audit 6.159.10 F-18)
-			return fmt.Errorf("content: %s has local changes not uploaded yet", cur.Name)
-		}
-		if err := os.Remove(c.Path(it.DriveID, it.ID)); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-		if cur != nil && cur.Content != store.Online {
-			cur.Content = store.Online
-			if err := tx.Put(cur); err != nil {
-				return err
-			}
-		}
-		return tx.DeleteCache(it.DriveID, it.ID)
+		return fmt.Errorf("content: %s has local changes not uploaded yet", it.Name)
 	})
+}
+
+// FreeBatch: items freed by one commit (audit 6.159.10 P5-5: one commit a file, ~5.6 ms each — a big
+// folder took minutes, the write lock taken and given back between each).
+const FreeBatch = 300
+
+// FreeMany frees items in batches, then is called for each in the same commit (also: what goes with it);
+// it returns those freed — the others are changed here (the only copy: kept).
+func (c *Cache) FreeMany(ctx context.Context, items []*store.Item, also func(tx *store.Tx, it *store.Item) error) ([]*store.Item, error) {
+	var freed []*store.Item
+	for len(items) > 0 {
+		n := min(len(items), FreeBatch)
+		var done []*store.Item
+		err := c.s.Update(ctx, func(tx *store.Tx) error {
+			done = done[:0]
+			for _, it := range items[:n] {
+				ok, err := c.freeIn(tx, it)
+				if err != nil {
+					return err
+				}
+				if !ok {
+					continue
+				}
+				if also != nil {
+					if err := also(tx, it); err != nil {
+						return err
+					}
+				}
+				done = append(done, it)
+			}
+			return nil
+		})
+		if err != nil {
+			return freed, err
+		}
+		freed = append(freed, done...)
+		items = items[n:]
+	}
+	return freed, nil
+}
+
+// freeIn frees one item in tx; false when it is changed here (the only copy: never freed).
+func (c *Cache) freeIn(tx *store.Tx, it *store.Item) (bool, error) {
+	cur, err := tx.Get(it.DriveID, it.ID)
+	if err != nil {
+		return false, err
+	}
+	if cur != nil && Local(cur) { // (changed, orphaned or made here: the only copy — audit 6.159.10 F-18)
+		return false, nil
+	}
+	if err := os.Remove(c.Path(it.DriveID, it.ID)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return false, err
+	}
+	if cur != nil && cur.Content != store.Online {
+		cur.Content = store.Online
+		if err := tx.Put(cur); err != nil {
+			return false, err
+		}
+	}
+	return true, tx.DeleteCache(it.DriveID, it.ID)
 }

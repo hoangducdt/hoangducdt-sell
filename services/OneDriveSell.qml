@@ -33,7 +33,19 @@ Singleton {
         sock.write(S.request(cmd, path, id, seconds, item, by));
         sock.flush();
     }
-    function refresh(): void { send("status", ""); }
+    // at most one status a second: the first at once, what came meanwhile once at the end (pinning a big
+    // folder sends two events a file, each asking for one — audit 6.159.10 P5-3)
+    function refresh(): void {
+        if (refreshGap.running) { refreshGap.again = true; return; }
+        send("status", "");
+        refreshGap.restart();
+    }
+    Timer {
+        id: refreshGap
+        property bool again: false
+        interval: 1000
+        onTriggered: if (again) { again = false; root.refresh(); }
+    }
     // the whole activity list (waiting, finished lately): asked every 2 s while Settings shows it
     property var activity: S.fromActivity(null)
     property bool watchActivity: false

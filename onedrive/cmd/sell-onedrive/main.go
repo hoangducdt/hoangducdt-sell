@@ -25,6 +25,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"runtime/pprof"
 	"syscall"
 	"time"
@@ -402,8 +403,16 @@ func startError(paths config.Paths, reason, dir, detail string) int {
 	return exitPermanent
 }
 
+// memoryLimit: the Go heap the daemon keeps to (soft): browsing the whole drive grew it to 694 MB, given
+// back late (audit 6.159.10 P5-1); GOMEMLIMIT, when set, wins
+const memoryLimit = 256 << 20
+
 // runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
 func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *config.Config, dir string, e env, src *auth.Source) int {
+	if e.getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(memoryLimit)
+		debug.SetGCPercent(50)
+	}
 	if p := e.getenv("SELL_ONEDRIVE_CPUPROFILE"); p != "" { // (measuring: go tool pprof <binary> <file>)
 		if f, err := os.Create(p); err == nil {
 			if pprof.StartCPUProfile(f) == nil {
