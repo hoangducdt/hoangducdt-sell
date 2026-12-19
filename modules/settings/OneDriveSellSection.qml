@@ -13,6 +13,8 @@ ColumnLayout {
     // the activity list is asked for only while this shows
     Binding { target: OneDriveSell; property: "watchActivity"; value: odSection.visible }
     property bool showAll: false
+    onShowAllChanged: OneDriveSell.activityAll = showAll  // (the daemon lists what is shown — P5-6)
+    Component.onDestruction: OneDriveSell.activityAll = false
     // signed in: what acts on the drive shows only then (audit 6.159.10 UX-8)
     readonly property bool signedIn: S.signedIn(OneDriveSell.running, OneDriveSell.model.state)
     property string pendingDir: "" // a folder picked while running, waiting for "Move" (UX-6)

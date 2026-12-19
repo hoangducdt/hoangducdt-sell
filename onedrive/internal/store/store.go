@@ -494,6 +494,9 @@ func (t *Tx) Transfers(kind string) ([]Transfer, error) { return t.transfers("WH
 // Queue lists every queued operation, oldest first.
 func (t *Tx) Queue() ([]Transfer, error) { return t.transfers("") }
 
+// QueueHead is the first n of the queue (what a list shows: not the whole queue read — P5-6).
+func (t *Tx) QueueHead(n int) ([]Transfer, error) { return t.transfersTail("", "LIMIT ?", n) }
+
 // Transfer is one queued operation by its id; nil when it is no longer queued.
 func (t *Tx) Transfer(id int64) (*Transfer, error) {
 	q, err := t.transfers("WHERE id = ?", id)

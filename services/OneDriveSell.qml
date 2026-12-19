@@ -30,11 +30,14 @@ Singleton {
     property var _pending: ({})          // id → command
 
     // (optional ones untyped: a string parameter turned a missing one into "undefined" — UX-16)
-    function send(cmd: string, path: var, seconds: var, item: var, by: var, kbps: var, value: var): void {
+    // Settings' activity list shows all ("Show all"): asked for all at once, then each round (P5-6)
+    property bool activityAll: false
+    onActivityAllChanged: if (running) send("activity", "", 0, "", "", 0, 0, S.watchMax("activity", activityAll))
+    function send(cmd: string, path: var, seconds: var, item: var, by: var, kbps: var, value: var, max: var): void {
         if (!sock.connected) return;
         const id = ++_id;
         _pending[id] = cmd;
-        sock.write(S.request(cmd, path, id, seconds, item, by, kbps, value));
+        sock.write(S.request(cmd, path, id, seconds, item, by, kbps, value, max));
         sock.flush();
     }
     // at most one status a second: the first at once, what came meanwhile once at the end (pinning a big
@@ -58,7 +61,7 @@ Singleton {
     Timer {
         interval: 2000; repeat: true; triggeredOnStart: true
         running: root.watchActivity && root.running
-        onTriggered: S.WATCH.forEach(c => root.send(c, ""))
+        onTriggered: S.WATCH.forEach(c => root.send(c, "", 0, "", "", 0, 0, S.watchMax(c, root.activityAll)))
     }
     // folder backup (6.159.11.8), as OneDrive's own: Desktop / Documents / Pictures moved into OneDrive
     property var backup: []

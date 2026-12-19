@@ -34,6 +34,8 @@ type Request struct {
 	// limit: the cache size in GB (Item "cacheGB") or the days a file deleted elsewhere is kept here
 	// (Item "keepDays") — taken while running (UX-18)
 	Value float64 `json:"value,omitempty"`
+	// activity: the most waiting operations listed (what Settings shows: 10, or all) [10] (P5-6)
+	Max int `json:"max,omitempty"`
 }
 
 // Response answers a Request.

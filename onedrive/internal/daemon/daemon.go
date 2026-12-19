@@ -612,7 +612,7 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		d.Wake()
 		return map[string]any{"confirmed": n}, err
 	case "activity":
-		return d.activity(ctx)
+		return d.activity(ctx, r.Max)
 	case "share", "shareEdit":
 		return d.share(ctx, r.Path, r.Cmd == "shareEdit")
 	case "web":

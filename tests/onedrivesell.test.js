@@ -444,11 +444,12 @@ test("signedIn: running and past the sign-in", () => {
 test("send: optional parameters untyped in QML; request leaves out what is not given", () => {
     const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/OneDriveSell.qml"), "utf8");
     const sig = qml.match(/function send\(([^)]*)\)/)[1];
-    assert.equal(sig, "cmd: string, path: var, seconds: var, item: var, by: var, kbps: var, value: var");
+    assert.equal(sig, "cmd: string, path: var, seconds: var, item: var, by: var, kbps: var, value: var, max: var");
     assert.equal(S.request("status", "", 1), '{"cmd":"status","id":1}\n');
     assert.equal(S.request("limit", "", 2, 0, "upload", "", 500), '{"cmd":"limit","id":2,"item":"upload","kbps":500}\n');
     assert.equal(S.request("limit", "", 3, 0, "upload", "", 0), '{"cmd":"limit","id":3,"item":"upload"}\n');
     assert.equal(S.request("limit", "", 4, 0, "cacheGB", "", 0, 50), '{"cmd":"limit","id":4,"item":"cacheGB","value":50}\n');
+    assert.equal(S.request("activity", "", 5, 0, "", "", 0, 0, 500), '{"cmd":"activity","id":5,"max":500}\n');
 });
 
 test("liveArgs: speed limits, cache size and days kept taken while running, the folder not (UX-6, UX-18)", () => {
@@ -539,4 +540,13 @@ test("backupLine: what a backup row says; no stray separator", () => {
     assert.deepEqual(S.backupLine(b({ problem: "Không sao lưu được: máy thiếu gói xdg-user-dirs" })), { text: "Không sao lưu được: máy thiếu gói xdg-user-dirs", args: [] });
     assert.deepEqual(S.backupLine(b({})), { text: "%1 · bật để chuyển vào OneDrive", args: ["/h/Desktop"] });
     assert.deepEqual(S.backupLine(b({ local: "" })), { text: "Bật để chuyển vào OneDrive", args: [] });
+});
+
+// audit 6.159.10 P5-6: activity looked up 500 waiting operations every 2 s for a list showing 10 — it asks
+// for what it shows: 10, or all when "Show all"
+test("watchMax: the activity list asks for what it shows; the rest need no count", () => {
+    assert.equal(S.watchMax("activity", false), 10);
+    assert.equal(S.watchMax("activity", true), 500);
+    assert.equal(S.watchMax("deleted", true), 0);
+    assert.equal(S.watchMax("backup", false), 0);
 });
