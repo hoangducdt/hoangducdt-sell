@@ -315,6 +315,9 @@ test("install.sh --groups onedrive: go / fuse3 / nautilus-python / xdg-user-dirs
         assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b.*fuse3.*nautilus-python.*xdg-user-dirs/);
         assert.match(calls, /^od-build $/m);
         assert.match(calls, /systemctl --user enable --now sell-onedrive\.service/);
+        // audit 6.159.10 F-R2-01: the build runs the user's toolchain in the terminal that typed the sudo
+        // password — the ticket is dropped first
+        assert.match(calls, /^sudo -k\n(?:.*\n)*?od-build $/m);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 

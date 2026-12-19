@@ -61,7 +61,10 @@ if ! command -v "$go" >/dev/null 2>&1; then echo "missing go"; exit 4; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$bindir"
-if ! (cd "$src" && CGO_ENABLED=0 "$go" build -trimpath -o "$tmp/sell-onedrive" ./cmd/sell-onedrive) 2>"$tmp/err"; then
+# the user's go env (~/.config/go/env: GOFLAGS=-toolexec=…) and the settings that run code or skip the
+# checksum database are not taken: the build runs in the install's terminal (audit 6.159.10 F-R2-01)
+if ! (cd "$src" && env GOENV=off GOFLAGS= GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPRIVATE= GOINSECURE= GONOSUMDB= \
+        CGO_ENABLED=0 "$go" build -trimpath -o "$tmp/sell-onedrive" ./cmd/sell-onedrive) 2>"$tmp/err"; then
     echo "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')"; exit 5
 fi
 install -m 0755 "$tmp/sell-onedrive" "$bindir/.sell-onedrive.new"

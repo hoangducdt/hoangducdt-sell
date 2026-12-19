@@ -239,6 +239,9 @@ fi
 OD_WARN=""
 if [ "$OD_DO" = 1 ]; then
     progress "$(t "OneDrive: build và cài")"
+    # the build runs the user's toolchain in the terminal that typed the sudo password: the ticket goes
+    # first (audit 6.159.10 F-R2-01)
+    run sudo -k 2>/dev/null || true
     if out="$(run bash "$odbuild")"; then
         if [ "$OD_ON" = 1 ]; then
             # (turned on but not starting — a folder holding files…: said, Settings tells why — R3-2)

@@ -17,6 +17,7 @@ function scratch() {
     // go build -o OUT …: writes a tiny program at OUT (records the call)
     fs.writeFileSync(path.join(bin, "go"), `#!/bin/sh
 echo "go $*" >> "${d}/calls"
+echo "env GOENV=$GOENV GOFLAGS=$GOFLAGS GOTOOLCHAIN=$GOTOOLCHAIN GOSUMDB=$GOSUMDB GOPRIVATE=$GOPRIVATE GOINSECURE=$GOINSECURE GONOSUMDB=$GONOSUMDB" >> "${d}/calls"
 [ "$FAIL_GO" = 1 ] && { echo "main.go:1: syntax error" >&2; exit 1; }
 while [ $# -gt 0 ]; do [ "$1" = -o ] && { printf '#!/bin/sh\\necho sell-onedrive\\n' > "$2"; chmod +x "$2"; }; shift; done
 `, { mode: 0o755 });
@@ -28,6 +29,16 @@ const env = (d, extra) => Object.assign({ PATH: path.join(d, "fakebin") + ":/usr
 const run = (d, args, extra) => spawnSync("bash", [script].concat(args), { env: env(d, extra), encoding: "utf8" });
 const calls = d => { try { return fs.readFileSync(path.join(d, "calls"), "utf8"); } catch { return ""; } };
 const h = (d, p) => path.join(d, "home", p);
+
+// audit 6.159.10 F-R2-01: go build read the user's go env (~/.config/go/env: GOFLAGS=-toolexec=…) and ran
+// their programs in the terminal of the install; it builds now with the go env off and those settings cleared
+test("build: go runs with the user's go env off and its code-running / checksum settings cleared", () => {
+    const d = scratch();
+    const r = run(d, [], { GOFLAGS: "-toolexec=/tmp/evil", GOTOOLCHAIN: "go1.99+auto", GOSUMDB: "off", GOPRIVATE: "*", GOINSECURE: "*", GONOSUMDB: "*" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(calls(d), /^env GOENV=off GOFLAGS= GOTOOLCHAIN=local GOSUMDB=sum\.golang\.org GOPRIVATE= GOINSECURE= GONOSUMDB=$/m);
+    fs.rmSync(d, { recursive: true });
+});
 
 test("build: binary, Nautilus extension, emblems, the user service mounting the chosen folder; --check missing → ok → stale", () => {
     const d = scratch();
