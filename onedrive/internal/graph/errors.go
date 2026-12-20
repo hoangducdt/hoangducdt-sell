@@ -19,11 +19,17 @@ type APIError struct {
 	Status     int
 	Code       string        // Graph's error.code, e.g. "itemNotFound", "resyncRequired", "invalid_grant"
 	Message    string        // error.message or error_description
+	Kind       error         // its meaning (remote.Err…), when the status does not tell it
+	Service    string        // who answered ["graph"]
 	RetryAfter time.Duration // from the last Retry-After header, 0 if none
 }
 
 func (e *APIError) Error() string {
-	s := fmt.Sprintf("graph: HTTP %d", e.Status)
+	service := e.Service
+	if service == "" {
+		service = "graph"
+	}
+	s := fmt.Sprintf("%s: HTTP %d", service, e.Status)
 	if e.Code != "" {
 		s += " " + e.Code
 	}

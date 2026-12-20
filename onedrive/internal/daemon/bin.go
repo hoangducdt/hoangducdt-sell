@@ -12,7 +12,7 @@ import (
 )
 
 // ErrGoneFromBin: the item is no longer in OneDrive's recycle bin (emptied, or 30 days passed).
-var ErrGoneFromBin = errors.New("no longer in the OneDrive recycle bin")
+var ErrGoneFromBin = errors.New("no longer in the recycle bin")
 
 // deleted lists what was deleted in the cloud lately (here or elsewhere), newest first, as OneDrive's
 // recycle bin: each with "drive/id" for undelete.

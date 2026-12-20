@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"sell-onedrive/internal/auth"
+	"sell-onedrive/internal/graph"
 )
 
 // fake is Google: the token endpoint checks PKCE, Drive checks the access token.
@@ -104,7 +105,7 @@ type setup struct {
 }
 
 func newSetup(t *testing.T) *setup {
-	f := &fake{t: t, scope: scope}
+	f := &fake{t: t, scope: auth.DriveScope}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	dir := t.TempDir()
@@ -113,7 +114,7 @@ func newSetup(t *testing.T) *setup {
 		t.Fatal(err)
 	}
 	return &setup{f: f, file: file, store: auth.Store{Path: filepath.Join(dir, "state/token.json")},
-		g: &google{authURL: "https://accounts.invalid/auth", tokenURL: srv.URL + "/token", driveURL: srv.URL, http: srv.Client()}}
+		g: &google{auth: auth.Google{AuthURL: "https://accounts.invalid/auth", TokenURL: srv.URL + "/token", HTTP: srv.Client()}, driveURL: srv.URL, http: srv.Client()}}
 }
 
 // browser answers the consent page: reply changes the query sent back.
@@ -124,7 +125,7 @@ func (s *setup) browser(t *testing.T, reply func(redirect string, q url.Values))
 			t.Fatal(err)
 		}
 		q := u.Query()
-		if q.Get("scope") != scope || q.Get("code_challenge_method") != "S256" || q.Get("response_type") != "code" ||
+		if q.Get("scope") != auth.DriveScope || q.Get("code_challenge_method") != "S256" || q.Get("response_type") != "code" ||
 			!strings.HasPrefix(q.Get("redirect_uri"), "http://127.0.0.1:") {
 			t.Errorf("consent page asked with %v", q)
 		}
@@ -217,7 +218,7 @@ func TestLoginRefused(t *testing.T) {
 		t.Errorf("declined: %v", err)
 	}
 	s.f.scope = "openid"
-	if _, err = s.run(t, "login", s.browser(t, accept(t))); !errors.Is(err, errScope) {
+	if _, err = s.run(t, "login", s.browser(t, accept(t))); !errors.Is(err, auth.ErrScope) {
 		t.Errorf("Drive box not ticked: %v", err)
 	}
 	if _, err := os.Stat(s.store.Path); !errors.Is(err, os.ErrNotExist) {
@@ -234,8 +235,8 @@ func TestCheckErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.f.limited = true
-	var ae *apiError
-	if _, err := s.run(t, "check", nil); !errors.As(err, &ae) || ae.Status != 403 || ae.Reason != "rateLimitExceeded" {
+	var ae *graph.APIError
+	if _, err := s.run(t, "check", nil); !errors.As(err, &ae) || ae.Status != 403 || ae.Code != "rateLimitExceeded" {
 		t.Errorf("rate limit: %v", err)
 	}
 	s.f.revoked = true

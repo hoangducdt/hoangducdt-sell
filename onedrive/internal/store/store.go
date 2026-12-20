@@ -46,6 +46,7 @@ type Item struct {
 	Conflict              bool   // changed here and in the cloud: both are kept (6.159.5)
 	Orphan                bool   // deleted in the cloud while changed here: upload as a new item
 	LocalDeleted          bool   // deleted here, not yet in the cloud: hidden, delta must not bring it back
+	ReadOnly              bool   // cannot be changed from here (remote.Item.ReadOnly)
 	LocalMeta             bool   // renamed / moved here, not yet in the cloud: delta keeps the local name
 }
 
@@ -94,9 +95,12 @@ type Store struct {
 }
 
 // migrations[i] takes the database from version i to i+1; schemaVersion = len(migrations).
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8}
 
 var schemaVersion = len(migrations)
+
+// schemaV8 (6.160.4): items that cannot be changed from here.
+const schemaV8 = `ALTER TABLE items ADD COLUMN read_only INTEGER NOT NULL DEFAULT 0;`
 
 // schemaV7 (6.159.13): errors kept before graph.NetError left the URL's query out still carry a download /
 // upload token (…?…tempauth=…), shown by status and Settings until the item went through. The query is cut:
@@ -311,7 +315,7 @@ func (s *Store) View(ctx context.Context, fn func(*Tx) error) error {
 }
 
 const itemCols = `drive_id, id, parent_drive, parent_id, name, dir, size, etag, ctag, qxh, mtime,
-	remote_drive, remote_id, scope, gen, inode, content, pinned, dirty, conflict, orphan, local_deleted, local_meta`
+	remote_drive, remote_id, scope, gen, inode, content, pinned, dirty, conflict, orphan, local_deleted, local_meta, read_only`
 
 type scanner interface{ Scan(...any) error }
 
@@ -320,7 +324,7 @@ func scanItem(r scanner) (*Item, error) {
 	var mtime int64
 	if err := r.Scan(&it.DriveID, &it.ID, &it.ParentDrive, &it.ParentID, &it.Name, &it.Dir, &it.Size,
 		&it.ETag, &it.CTag, &it.QuickXor, &mtime, &it.RemoteDrive, &it.RemoteID, &it.Scope, &it.Gen,
-		&it.Inode, &it.Content, &it.Pinned, &it.Dirty, &it.Conflict, &it.Orphan, &it.LocalDeleted, &it.LocalMeta); err != nil {
+		&it.Inode, &it.Content, &it.Pinned, &it.Dirty, &it.Conflict, &it.Orphan, &it.LocalDeleted, &it.LocalMeta, &it.ReadOnly); err != nil {
 		return nil, err
 	}
 	if mtime != 0 {
@@ -362,6 +366,11 @@ func (t *Tx) ByInode(ino uint64) (*Item, error) {
 		return nil, nil
 	}
 	return it, err
+}
+
+// NamedIn returns the items of that name in a folder, deleted here or not.
+func (t *Tx) NamedIn(driveID, id, name string) ([]*Item, error) {
+	return t.items("WHERE parent_drive = ? AND parent_id = ? AND name = ?", driveID, id, name)
 }
 
 // Children lists the items directly under a folder.
@@ -411,9 +420,9 @@ func (t *Tx) Put(it *Item) error {
 	if !it.MTime.IsZero() {
 		mtime = it.MTime.UnixNano()
 	}
-	_, err := t.tx.ExecContext(t.ctx, "INSERT OR REPLACE INTO items ("+itemCols+") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+	_, err := t.tx.ExecContext(t.ctx, "INSERT OR REPLACE INTO items ("+itemCols+") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
 		it.DriveID, it.ID, it.ParentDrive, it.ParentID, it.Name, it.Dir, it.Size, it.ETag, it.CTag, it.QuickXor, mtime,
-		it.RemoteDrive, it.RemoteID, it.Scope, it.Gen, it.Inode, it.Content, it.Pinned, it.Dirty, it.Conflict, it.Orphan, it.LocalDeleted, it.LocalMeta)
+		it.RemoteDrive, it.RemoteID, it.Scope, it.Gen, it.Inode, it.Content, it.Pinned, it.Dirty, it.Conflict, it.Orphan, it.LocalDeleted, it.LocalMeta, it.ReadOnly)
 	return err
 }
 

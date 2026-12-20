@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"sell-onedrive/internal/limit"
+	"sell-onedrive/internal/names"
 	"sell-onedrive/internal/quickxor"
 	"sell-onedrive/internal/remote"
 )
@@ -29,6 +30,9 @@ var (
 
 // Is tells the statuses a caller acts on by their meaning (errors.Is); the error's text stays Graph's.
 func (e *APIError) Is(target error) bool {
+	if e.Kind != nil {
+		return target == e.Kind
+	}
 	switch e.Status {
 	case http.StatusNotFound:
 		return target == remote.ErrNotFound
@@ -140,6 +144,7 @@ func (it *DriveItem) item(drive string) remote.Item {
 }
 
 func (c *Client) Name() string                      { return "OneDrive" }
+func (c *Client) Names() remote.Names               { return names.OneDrive{} }
 func (c *Client) Limits() (up, down *limit.Limiter) { return c.Upload, c.Download }
 
 func (c *Client) Account(ctx context.Context) (*remote.Account, error) {
@@ -299,19 +304,19 @@ func (c *Client) StartUpload(ctx context.Context, t remote.Target) (string, erro
 	return s.UploadURL, err
 }
 
-func (c *Client) UploadOffset(ctx context.Context, session string) (int64, error) {
+func (c *Client) UploadOffset(ctx context.Context, session string) (int64, *remote.Item, error) {
 	var status struct {
 		NextExpectedRanges []string `json:"nextExpectedRanges"`
 	}
 	if err := c.call(ctx, http.MethodGet, session, nil, &status, true); err != nil {
-		return 0, sessionErr(err)
+		return 0, nil, sessionErr(err)
 	}
 	if len(status.NextExpectedRanges) == 0 {
-		return -1, nil
+		return -1, nil, nil
 	}
 	start, _, _ := strings.Cut(status.NextExpectedRanges[0], "-")
 	off, _ := strconv.ParseInt(start, 10, 64)
-	return off, nil
+	return off, nil, nil
 }
 
 func (c *Client) UploadChunk(ctx context.Context, session string, data []byte, off, total int64) (*remote.Item, error) {

@@ -29,9 +29,21 @@ type Item struct {
 	CTag                  string // changes with the content only (not on rename / move)
 	Hash                  string // of the content, as Hasher.Text gives it; "" when not known
 	Dir, Root             bool
+	ReadOnly              bool // cannot be changed from here (a link to an online document, no right to edit)
 	Deleted               bool // (Changes only) gone, or in the recycle bin: only its IDs count
 	Hidden                bool // never shown here (not a file that can be read, malware)
 	Link                  Ref  // a folder of another drive placed in this one; zero: none
+}
+
+// Names are a drive's rules for file names.
+type Names interface {
+	// Check returns why the drive does not take name (names.ErrInvalid), or nil.
+	Check(name string) error
+	// Same reports whether two names are one to the drive.
+	Same(a, b string) bool
+	// Distinct is how an item shows when its folder has another of that name: always the same for the same
+	// item, and taken back to name by Move. (name itself: the drive never has two.)
+	Distinct(name, id string) string
 }
 
 // Scope is what Changes lists: the user's own drive, or a folder another drive shares with them.
@@ -60,6 +72,7 @@ type Target struct {
 	Item, Parent Ref
 	Name         string
 	MTime        time.Time
+	CTag         string // of the version replaced: another one there when the upload ends → ErrChanged
 }
 
 // Body is content on its way; the caller closes it.
@@ -82,6 +95,8 @@ type Drive interface {
 	// Limits are the speed limits file contents pass through each way: uploads here, downloads by the
 	// reader of the Body.
 	Limits() (up, down *limit.Limiter)
+	// Names are the drive's rules for file names.
+	Names() Names
 	Account(ctx context.Context) (*Account, error)
 
 	// Changes lists what changed since cursor ("": everything there is). ErrResync: the cursor is too old,
@@ -109,8 +124,9 @@ type Drive interface {
 	ChunkUnit() int64
 	// StartUpload opens a session; what it returns is kept across restarts.
 	StartUpload(ctx context.Context, t Target) (session string, err error)
-	// UploadOffset asks where a session is; -1: it does not say. ErrSessionExpired: start another.
-	UploadOffset(ctx context.Context, session string) (int64, error)
+	// UploadOffset asks where a session is; -1: it does not say. The item when the file is whole already (the
+	// answer to its last chunk was lost). ErrSessionExpired: start another.
+	UploadOffset(ctx context.Context, session string) (int64, *Item, error)
 	// UploadChunk sends data, which starts at off in a file of total bytes: the item once the file is
 	// whole, nil when more is wanted. ErrSessionExpired; ErrOffset: ask UploadOffset.
 	UploadChunk(ctx context.Context, session string, data []byte, off, total int64) (*Item, error)
@@ -152,6 +168,7 @@ type Prompt struct {
 var (
 	ErrNotFound       = errors.New("remote: not found")
 	ErrNameTaken      = errors.New("remote: the name is taken")
+	ErrChanged        = errors.New("remote: changed in the cloud during the upload")
 	ErrFull           = errors.New("remote: no space left")
 	ErrResync         = errors.New("remote: the cursor is too old")
 	ErrSessionExpired = errors.New("remote: the upload session expired")

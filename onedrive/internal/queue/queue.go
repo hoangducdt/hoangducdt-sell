@@ -21,7 +21,6 @@ import (
 
 	"sell-onedrive/internal/content"
 	"sell-onedrive/internal/delta"
-	"sell-onedrive/internal/names"
 	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
@@ -787,7 +786,7 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 	if err != nil || p == nil {
 		return later, err
 	}
-	asNew := it.IsLocal() || it.Orphan
+	asNew, base := it.IsLocal() || it.Orphan, ""
 	if !asNew { // the cloud must still have the version the change was made from (trap 6: not If-Match)
 		cloud, err := r.G.Get(ctx, ref(it))
 		switch {
@@ -804,6 +803,8 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 				}
 			}
 			return done, r.conflict(ctx, it, cloud, st)
+		default:
+			base = cloud.CTag
 		}
 	}
 	sn, err := r.snap(it)
@@ -815,7 +816,7 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 	// where it goes: over the item, or a new file
 	to := remote.Target{Parent: ref(p), Name: it.Name, MTime: sn.mtime}
 	if !asNew {
-		to.Item = ref(it)
+		to.Item, to.CTag = ref(it), base
 	}
 	var got *remote.Item
 	if sn.size == 0 {
@@ -831,7 +832,24 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 			return o, nil
 		}
 	}
+	if errors.Is(err, remote.ErrChanged) {
+		return later, nil // (compared again, then: both kept)
+	}
 	if errors.Is(err, remote.ErrNameTaken) {
+		// this very content, sent before with its answer lost: that file is this one, not a second version
+		if there, cerr := r.G.Child(ctx, ref(p), it.Name); cerr == nil && !there.Dir && there.Hash != "" && there.Hash == sn.hash {
+			known := false
+			if err := r.S.View(ctx, func(tx *store.Tx) error {
+				o, err := tx.Get(there.DriveID, there.ID)
+				known = o != nil
+				return err
+			}); err != nil {
+				return failed, err
+			}
+			if !known {
+				return done, r.uploaded(ctx, it, sn, there, st)
+			}
+		}
 		return done, r.renameForConflict(ctx, it, st) // a cloud file of this name appeared
 	}
 	if err != nil {
@@ -853,8 +871,11 @@ func (r *Runner) session(ctx context.Context, tr *store.Transfer, it *store.Item
 			tr.UploadURL = ""
 		}
 		if tr.UploadURL != "" { // resume: ask where the session is
-			off, err := r.G.UploadOffset(ctx, tr.UploadURL)
+			off, whole, err := r.G.UploadOffset(ctx, tr.UploadURL)
 			switch {
+			case err == nil && whole != nil:
+				tr.UploadURL, tr.Offset = "", 0
+				return whole, done, save()
 			case errors.Is(err, remote.ErrSessionExpired):
 				tr.UploadURL = "" // (trap 5): a new one
 			case err != nil:
@@ -874,6 +895,10 @@ func (r *Runner) session(ctx context.Context, tr *store.Transfer, it *store.Item
 			}
 		}
 		got, o, err := r.chunks(ctx, tr, it, sn, save)
+		if errors.Is(err, remote.ErrChanged) {
+			tr.UploadURL, tr.Offset = "", 0
+			return nil, failed, errors.Join(err, save())
+		}
 		if errors.Is(err, remote.ErrSessionExpired) {
 			tr.UploadURL = "" // mid-way: a new one, from the start
 			continue
@@ -907,9 +932,13 @@ func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item,
 		}
 		got, err := r.G.UploadChunk(ctx, tr.UploadURL, buf[:n], tr.Offset, sn.size)
 		if errors.Is(err, remote.ErrOffset) { // ask the session where it is
-			off, err := r.G.UploadOffset(ctx, tr.UploadURL)
+			off, whole, err := r.G.UploadOffset(ctx, tr.UploadURL)
 			if err != nil {
 				return nil, failed, err
+			}
+			if whole != nil {
+				tr.UploadURL, tr.Offset = "", 0
+				return whole, done, save()
 			}
 			if off < 0 {
 				return nil, failed, errors.New("queue: the session reports no range")
@@ -999,14 +1028,15 @@ func ConflictName(name, host string, day time.Time) string {
 }
 
 // freeName returns name, or name with " 2", " 3"… before the extension, unused in the folder.
-func freeName(tx *store.Tx, drive, parent, name string) (string, error) {
+func (r *Runner) freeName(tx *store.Tx, drive, parent, name string) (string, error) {
 	kids, err := tx.VisibleChildren(drive, parent)
 	if err != nil {
 		return "", err
 	}
+	rules := r.G.Names()
 	taken := func(n string) bool {
 		for _, k := range kids {
-			if names.Same(k.Name, n) {
+			if rules.Same(k.Name, n) {
 				return true
 			}
 		}
@@ -1030,7 +1060,7 @@ func (r *Runner) conflict(ctx context.Context, it *store.Item, cloud *remote.Ite
 		if err != nil || cur == nil {
 			return err
 		}
-		name, err := freeName(tx, cur.ParentDrive, cur.ParentID, ConflictName(cur.Name, r.Host, r.clock()))
+		name, err := r.freeName(tx, cur.ParentDrive, cur.ParentID, ConflictName(cur.Name, r.Host, r.clock()))
 		if err != nil {
 			return err
 		}
@@ -1078,7 +1108,7 @@ func (r *Runner) renameForConflict(ctx context.Context, it *store.Item, st *Stat
 		if err != nil || cur == nil {
 			return err
 		}
-		name, err := freeName(tx, cur.ParentDrive, cur.ParentID, ConflictName(cur.Name, r.Host, r.clock()))
+		name, err := r.freeName(tx, cur.ParentDrive, cur.ParentID, ConflictName(cur.Name, r.Host, r.clock()))
 		if err != nil {
 			return err
 		}

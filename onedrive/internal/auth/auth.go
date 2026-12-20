@@ -1,5 +1,5 @@
-// Package auth signs a Microsoft account (Personal) in with the device-code flow of the consumers
-// authority and keeps the token fresh: one refresh at a time however many callers ask, the rotated refresh
+// Package auth signs in — a Microsoft account (Personal) with the device-code flow of the consumers
+// authority, a Google one through the browser (google.go) — and keeps the token fresh: one refresh at a time however many callers ask, the rotated refresh
 // token replacing the old one, saved atomically 0600 (docs/6.159.1-onedrive-design.md, decision 6). The
 // daemon never starts a login by itself: when the refresh token is refused it reports ErrNeedLogin.
 package auth
@@ -73,15 +73,18 @@ type DeviceCode struct {
 	DeviceCode      string `json:"device_code"`
 }
 
-// post sends a form and decodes the JSON answer. No answer: *graph.NetError; 4xx/5xx: *graph.APIError.
 func (f *Flow) post(ctx context.Context, path string, form url.Values, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, f.authority()+path, strings.NewReader(form.Encode()))
+	return post(ctx, f.HTTP, f.authority()+path, form, out)
+}
+
+// post sends a form and decodes the JSON answer. No answer: *graph.NetError; 4xx/5xx: *graph.APIError.
+func post(ctx context.Context, hc *http.Client, u string, form url.Values, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, strings.NewReader(form.Encode()))
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
-	hc := f.HTTP
 	if hc == nil {
 		hc = &http.Client{Transport: graph.NewTransport(false, false)}
 	}
@@ -101,7 +104,7 @@ func (f *Flow) post(ctx context.Context, path string, form url.Values, out any) 
 		return graph.ParseError(resp.StatusCode, b)
 	}
 	if err := json.Unmarshal(b, out); err != nil {
-		return fmt.Errorf("auth: %s: %w", path, err)
+		return fmt.Errorf("auth: %s: %w", req.URL.Path, err)
 	}
 	return nil
 }
@@ -130,15 +133,19 @@ type tokenAnswer struct {
 
 func (f *Flow) grant(ctx context.Context, form url.Values) (*Token, error) {
 	form.Set("client_id", f.ClientID)
+	return grant(ctx, f.HTTP, f.authority()+"/oauth2/v2.0/token", form, f.clock())
+}
+
+func grant(ctx context.Context, hc *http.Client, u string, form url.Values, now time.Time) (*Token, error) {
 	var a tokenAnswer
-	if err := f.post(ctx, "/oauth2/v2.0/token", form, &a); err != nil {
+	if err := post(ctx, hc, u, form, &a); err != nil {
 		return nil, err
 	}
 	if a.AccessToken == "" {
 		return nil, errors.New("auth: token answer without an access token")
 	}
 	return &Token{AccessToken: a.AccessToken, RefreshToken: a.RefreshToken, Scope: a.Scope,
-		Expiry: f.clock().Add(time.Duration(a.ExpiresIn) * time.Second)}, nil
+		Expiry: now.Add(time.Duration(a.ExpiresIn) * time.Second)}, nil
 }
 
 // PollDeviceLogin waits until the user finishes at VerificationURI (polling at the interval Microsoft
@@ -205,16 +212,33 @@ func (f *Flow) Refresh(ctx context.Context, refreshToken string) (*Token, error)
 	})
 }
 
-// refused: Microsoft will not take this refresh token any more; only a new login helps.
+// Login runs the device-code flow: show gets the page and the code.
+func (f *Flow) Login(ctx context.Context, show func(remote.Prompt)) (*Token, error) {
+	dc, err := f.StartDeviceLogin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	show(remote.Prompt{URL: dc.VerificationURI, Code: dc.UserCode, ExpiresIn: dc.ExpiresIn})
+	return f.PollDeviceLogin(ctx, dc)
+}
+
+// refused: the provider will not take this refresh token any more; only a new login helps.
 func refused(err error) bool {
 	var ae *graph.APIError
 	return errors.As(err, &ae) && ae.Status >= 400 && ae.Status < 500 &&
 		(ae.Code == "invalid_grant" || ae.Code == "interaction_required" || ae.Code == "unauthorized_client")
 }
 
+// Provider is how one provider signs in (Flow: Microsoft, Google).
+type Provider interface {
+	Login(ctx context.Context, show func(remote.Prompt)) (*Token, error)
+	Refresh(ctx context.Context, refreshToken string) (*Token, error)
+	clock() time.Time
+}
+
 // Source is the graph.TokenSource of the daemon.
 type Source struct {
-	flow  *Flow
+	flow  Provider
 	store Store
 
 	mu        sync.Mutex
@@ -235,12 +259,13 @@ type call struct {
 var _ graph.TokenSource = (*Source)(nil)
 
 // NewSource loads the saved login. No login yet is not an error: NeedLogin reports it.
-func NewSource(f *Flow, s Store) (*Source, error) {
+func NewSource(f Provider, s Store) (*Source, error) {
 	src := &Source{flow: f, store: s}
 	t, err := s.Load()
 	switch {
 	case errors.Is(err, ErrNeedLogin):
 		src.needLogin = true
+	case errors.Is(err, ErrLocked): // (looked at again each time a token is asked for)
 	case err != nil:
 		return nil, err
 	default:
@@ -260,6 +285,13 @@ func (s *Source) NeedLogin() bool {
 // share one refresh; a caller giving up (ctx) does not cancel it for the others.
 func (s *Source) Token(ctx context.Context) (string, error) {
 	s.mu.Lock()
+	if s.tok == nil && !s.needLogin {
+		s.mu.Unlock()
+		if err := s.load(); err != nil {
+			return "", err
+		}
+		s.mu.Lock()
+	}
 	if s.needLogin || s.tok == nil {
 		s.mu.Unlock()
 		return "", ErrNeedLogin
@@ -284,6 +316,29 @@ func (s *Source) Token(ctx context.Context) (string, error) {
 	}
 }
 
+// load reads the login the keyring did not give at the start. Still locked: like being offline — tried
+// again later.
+func (s *Source) load() error {
+	s.mu.Lock()
+	gen := s.gen
+	s.mu.Unlock()
+	t, err := s.store.Load() // (unlocked: it may wait for the user)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case gen != s.gen || s.tok != nil:
+	case errors.Is(err, ErrNeedLogin):
+		s.needLogin = true
+	case errors.Is(err, ErrLocked):
+		return &remote.NetError{Err: err}
+	case err != nil:
+		return err
+	default:
+		s.tok = t
+	}
+	return nil
+}
+
 func (s *Source) refresh(c *call, rt string, gen int) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -301,7 +356,7 @@ func (s *Source) refresh(c *call, rt string, gen int) {
 		if t.RefreshToken == "" { // not rotated this time: the old one stays valid
 			t.RefreshToken = rt
 		}
-		// Microsoft may have spent the old refresh token already: keep the new one in memory even if
+		// the provider may have spent the old refresh token already: keep the new one in memory even if
 		// saving fails, and say so (the next refresh saves again).
 		s.tok = t
 		c.tok = t.AccessToken
@@ -328,14 +383,9 @@ func (s *Source) Invalidate(tok string) {
 	}
 }
 
-// Login runs the device-code flow: show gets the code to display, then the token is saved and used.
-func (s *Source) Login(ctx context.Context, show func(*DeviceCode)) error {
-	dc, err := s.flow.StartDeviceLogin(ctx)
-	if err != nil {
-		return err
-	}
-	show(dc)
-	t, err := s.flow.PollDeviceLogin(ctx, dc)
+// Login signs in: show gets what the user needs, then the token is saved and used.
+func (s *Source) Login(ctx context.Context, show func(remote.Prompt)) error {
+	t, err := s.flow.Login(ctx, show)
 	if err != nil {
 		return err
 	}

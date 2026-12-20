@@ -40,7 +40,7 @@ func (d *Daemon) itemAt(ctx context.Context, path string) (at remote.Ref, err er
 				return err
 			}
 			if cur == nil {
-				return fmt.Errorf("%s: not in OneDrive", path)
+				return fmt.Errorf("%s: not in %s", path, d.G.Name())
 			}
 		}
 		at = remote.Ref{DriveID: cur.DriveID, ID: cur.ID}

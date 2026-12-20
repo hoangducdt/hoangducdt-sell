@@ -58,10 +58,7 @@ type Server struct {
 	subs map[chan []byte]bool
 }
 
-// DefaultPath is $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock.
-func DefaultPath(getenv func(string) string) (string, error) { return PathOf(getenv, "onedrive") }
-
-// PathOf is an account's socket (config.PathsOf).
+// PathOf is an account's socket (config.PathsOf): $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock.
 func PathOf(getenv func(string) string, account string) (string, error) {
 	dir := getenv("XDG_RUNTIME_DIR")
 	if !filepath.IsAbs(dir) {

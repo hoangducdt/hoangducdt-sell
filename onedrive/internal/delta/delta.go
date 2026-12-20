@@ -188,7 +188,7 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, ri *remote.Item, st *Stats
 	}
 
 	it := &store.Item{DriveID: drive, ID: id, ParentDrive: ri.ParentDrive, ParentID: ri.ParentID, Name: ri.Name, Size: ri.Size,
-		ETag: ri.ETag, CTag: ri.CTag, QuickXor: ri.Hash, MTime: ri.MTime, Scope: sc.Key, Gen: sc.Gen, Dir: ri.Dir}
+		ETag: ri.ETag, CTag: ri.CTag, QuickXor: ri.Hash, MTime: ri.MTime, Scope: sc.Key, Gen: sc.Gen, Dir: ri.Dir, ReadOnly: ri.ReadOnly}
 	if sc.Key != MeScope && id == sc.ItemID { // the shared folder itself: its parent is outside the scope
 		it.ParentDrive, it.ParentID = "", ""
 	}
@@ -210,6 +210,11 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, ri *remote.Item, st *Stats
 	cur, err := tx.Get(drive, id)
 	if err != nil {
 		return err
+	}
+	if it.ParentID != "" && (cur == nil || !cur.LocalMeta) {
+		if it.Name, err = y.showName(tx, it, cur); err != nil {
+			return err
+		}
 	}
 	if cur == nil {
 		parentPinned := false
@@ -273,6 +278,29 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, ri *remote.Item, st *Stats
 	y.pending = append(y.pending, Change{Ino: it.Inode, OldParentDrive: cur.ParentDrive, OldParentID: cur.ParentID, OldName: cur.Name,
 		ParentDrive: it.ParentDrive, ParentID: it.ParentID, Name: it.Name, Content: changed && !it.Conflict})
 	return nil
+}
+
+// showName is the name the item shows under: its own, or the drive's distinct one when the folder has
+// another of that name (a drive that allows it). Kept once given: a name does not change because the other
+// one went away.
+func (y *Syncer) showName(tx *store.Tx, it, cur *store.Item) (string, error) {
+	other := y.G.Names().Distinct(it.Name, it.ID)
+	if other == it.Name {
+		return it.Name, nil
+	}
+	if cur != nil && cur.ParentID == it.ParentID && cur.Name == other {
+		return other, nil
+	}
+	same, err := tx.NamedIn(it.ParentDrive, it.ParentID, it.Name)
+	if err != nil {
+		return "", err
+	}
+	for _, s := range same {
+		if s.ID != it.ID && !s.LocalDeleted && !s.IsLocal() { // (one made here meets it when it is uploaded)
+			return other, nil
+		}
+	}
+	return it.Name, nil
 }
 
 // contentChanged compares hashes, then content tags (cTag does not change on rename / move). The hash

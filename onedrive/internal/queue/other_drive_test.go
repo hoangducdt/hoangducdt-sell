@@ -16,6 +16,7 @@ import (
 	"sell-onedrive/internal/content"
 	"sell-onedrive/internal/delta"
 	"sell-onedrive/internal/limit"
+	"sell-onedrive/internal/names"
 	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
@@ -50,6 +51,7 @@ func newMem() *memDrive {
 
 func (m *memDrive) Limits() (*limit.Limiter, *limit.Limiter) { return m.lim, m.lim }
 func (m *memDrive) NewHash() remote.Hasher                   { return md5Hash{md5.New()} }
+func (m *memDrive) Names() remote.Names                      { return names.OneDrive{} }
 func (m *memDrive) ChunkUnit() int64                         { return 256 << 10 }
 
 func (m *memDrive) id() string { m.n++; return fmt.Sprintf("X%d", m.n) }

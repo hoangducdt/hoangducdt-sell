@@ -46,6 +46,11 @@ type Options struct {
 	UserAgent     string        // ["sell-onedrive"]
 	HTTPClient    *http.Client  // replaces the client built from HTTP11 / IPv4Only (tests)
 
+	// Another service behind the same retries (internal/gdrive): how its errors read [ParseError], and which
+	// of them, besides the statuses known here, mean "slow down".
+	ParseError func(status int, body []byte) *APIError
+	Limited    func(*APIError) bool
+
 	sleep func(ctx context.Context, d time.Duration) error // tests: no real waiting
 	now   func() time.Time
 	rand  func() float64
@@ -93,6 +98,9 @@ func New(o Options) *Client {
 	}
 	if o.UserAgent == "" {
 		o.UserAgent = "sell-onedrive"
+	}
+	if o.ParseError == nil {
+		o.ParseError = ParseError
 	}
 	if o.sleep == nil {
 		o.sleep = sleepCtx
@@ -194,7 +202,7 @@ func (c *Client) Do(ctx context.Context, r *Request) (*http.Response, error) {
 		if resp.StatusCode < 400 {
 			return resp, nil
 		}
-		apiErr := ParseError(resp.StatusCode, readSome(resp))
+		apiErr := c.o.ParseError(resp.StatusCode, readSome(resp))
 
 		if resp.StatusCode == http.StatusUnauthorized && c.o.Token != nil && !r.NoAuth && !reauthed {
 			c.o.Token.Invalidate(tok)
@@ -202,6 +210,9 @@ func (c *Client) Do(ctx context.Context, r *Request) (*http.Response, error) {
 			continue
 		}
 		wait, retryable := c.retryDelay(resp, retries)
+		if !retryable && c.o.Limited != nil && c.o.Limited(apiErr) {
+			wait, retryable = c.backoff(retries), true
+		}
 		apiErr.RetryAfter = retryAfterOf(resp, c.o.now())
 		if !retryable || retries >= c.o.MaxRetries {
 			return nil, apiErr

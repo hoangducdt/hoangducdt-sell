@@ -124,11 +124,11 @@ func TestStaleSocketReplacedAndNoDaemon(t *testing.T) {
 	}
 }
 
-func TestDefaultPath(t *testing.T) {
-	if p, err := DefaultPath(func(string) string { return "/run/user/1000" }); err != nil || p != "/run/user/1000/hoangducdt/onedrive.sock" {
+func TestPathOf(t *testing.T) {
+	if p, err := PathOf(func(string) string { return "/run/user/1000" }, "onedrive"); err != nil || p != "/run/user/1000/hoangducdt/onedrive.sock" {
 		t.Fatal(p, err)
 	}
-	if _, err := DefaultPath(func(string) string { return "" }); err == nil {
+	if _, err := PathOf(func(string) string { return "" }, "onedrive"); err == nil {
 		t.Fatal("no runtime dir")
 	}
 }

@@ -1,7 +1,8 @@
-// Command sell-onedrive is Sell's OneDrive daemon (docs/6.159-onedrive-daemon.md). This first part has the
-// login and a status check; the file system, sync and IPC come with the next parts.
+// Command sell-onedrive is Sell's daemon for OneDrive (docs/6.159-onedrive-daemon.md) and Google Drive
+// (docs/6.160-google-drive.md): one process for each account, told apart by --account (onedrive, gdrive).
 //
-//	sell-onedrive login      sign in with a device code (prints the code and the page to open)
+//	sell-onedrive [--account gdrive] COMMAND …
+//	sell-onedrive login      sign in (prints the page to open and the code, if any, to type there)
 //	sell-onedrive status     account, drive type and quota, or "need-login" / "offline" (JSON)
 //	sell-onedrive sync       bring the local database up to date with the cloud (/delta; reads only)
 //	sell-onedrive mount DIR  show the drive at DIR (read-only for now), syncing every minute, until stopped
@@ -32,12 +33,12 @@ import (
 
 	"github.com/hanwen/go-fuse/v2/fs"
 	"sell-onedrive/internal/auth"
-
 	"sell-onedrive/internal/config"
 	"sell-onedrive/internal/content"
 	"sell-onedrive/internal/daemon"
 	"sell-onedrive/internal/delta"
 	"sell-onedrive/internal/fusefs"
+	"sell-onedrive/internal/gdrive"
 	"sell-onedrive/internal/graph"
 	"sell-onedrive/internal/ipc"
 	"sell-onedrive/internal/queue"
@@ -46,8 +47,9 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive login | status | sync | mount [DIR] | confirm-deletes | unbackup | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
+const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | confirm-deletes | unbackup | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
 config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "mountDir": "~/OneDrive", "clientId": "<own app registration>"}
+  Google Drive: gdrive.json (no clientId), and the OAuth client in gdrive-client.json beside it
 `
 
 // env lets tests point the daemon at a fake server and a temporary HOME.
@@ -57,9 +59,14 @@ type env struct {
 	stderr    io.Writer
 	authority string // "" = Microsoft
 	graphURL  string // "" = Microsoft Graph
+	google    googleEnv
 	http      *http.Client
-	instant   bool // no real waiting: device-code polls, network retries
+	keyring   auth.Keyring // nil: the user's Secret Service
+	instant   bool         // no real waiting: device-code polls, network retries
 }
+
+// googleEnv are Google's addresses ("": the real ones).
+type googleEnv struct{ authURL, tokenURL, api, upload string }
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -68,6 +75,14 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, e env) int {
+	account := config.OneDrive
+	if len(args) >= 2 && args[0] == "--account" {
+		account, args = args[1], args[2:]
+	}
+	if account != config.OneDrive && account != config.GDrive {
+		fmt.Fprint(e.stderr, usage)
+		return 2
+	}
 	if len(args) == 0 {
 		fmt.Fprint(e.stderr, usage)
 		return 2
@@ -86,7 +101,7 @@ func run(ctx context.Context, args []string, e env) int {
 			return 2
 		}
 	case "ctl":
-		return runCtl(ctx, args[1:], e)
+		return runCtl(ctx, account, args[1:], e)
 	case "pin", "unpin", "free":
 		if len(args) != 2 {
 			fmt.Fprint(e.stderr, usage)
@@ -119,7 +134,7 @@ func run(ctx context.Context, args []string, e env) int {
 		return 2
 	}
 
-	paths, err := config.DefaultPaths(e.getenv)
+	paths, err := config.PathsOf(e.getenv, account)
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1
@@ -137,6 +152,11 @@ func run(ctx context.Context, args []string, e env) int {
 		return confirmDeletes(ctx, paths, e)
 	}
 	tokens := auth.Store{Path: paths.TokenFile()}
+	if account == config.GDrive {
+		if tokens.Keyring = e.keyring; tokens.Keyring == nil {
+			tokens.Keyring = &auth.SecretTool{Account: account, Label: "Sell: Google Drive"}
+		}
+	}
 	if args[0] == "logout" {
 		if err := tokens.Delete(); err != nil {
 			fmt.Fprintln(e.stderr, err)
@@ -144,7 +164,7 @@ func run(ctx context.Context, args []string, e env) int {
 		}
 		return 0
 	}
-	cfg, err := config.Load(paths.ConfigFile)
+	cfg, err := config.Load(paths.ConfigFile, account)
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		if args[0] == "status" {
@@ -156,10 +176,29 @@ func run(ctx context.Context, args []string, e env) int {
 	if hc == nil {
 		hc = &http.Client{Transport: graph.NewTransport(cfg.HTTP11, cfg.IPv4Only)}
 	}
-	flow := &auth.Flow{ClientID: cfg.ClientID, Authority: e.authority, HTTP: hc}
+	var flow auth.Provider
+	if account == config.GDrive {
+		client, err := auth.LoadGoogleClient(paths.GoogleClientFile())
+		if err != nil {
+			fmt.Fprintln(e.stderr, err)
+			switch args[0] {
+			case "status":
+				printJSON(e.stdout, map[string]any{"state": "no-config"})
+			case "mount":
+				return startError(paths, "no-client", paths.GoogleClientFile(), err.Error())
+			}
+			return 1
+		}
+		flow = &auth.Google{Client: client, AuthURL: e.google.authURL, TokenURL: e.google.tokenURL, HTTP: hc}
+	} else {
+		f := &auth.Flow{ClientID: cfg.ClientID, Authority: e.authority, HTTP: hc}
+		if e.instant {
+			f.Sleep = func(context.Context, time.Duration) error { return nil }
+		}
+		flow = f
+	}
 	netRetries := 0 // default
 	if e.instant {
-		flow.Sleep = func(context.Context, time.Duration) error { return nil }
 		netRetries = -1
 	}
 	src, err := auth.NewSource(flow, tokens)
@@ -169,10 +208,10 @@ func run(ctx context.Context, args []string, e env) int {
 	}
 
 	if args[0] == "login" {
-		err := src.Login(ctx, func(dc *auth.DeviceCode) {
-			msg := dc.Message
-			if msg == "" {
-				msg = fmt.Sprintf("Open %s and enter the code %s", dc.VerificationURI, dc.UserCode)
+		err := src.Login(ctx, func(p remote.Prompt) {
+			msg := "Open " + p.URL
+			if p.Code != "" {
+				msg += " and enter the code " + p.Code
 			}
 			fmt.Fprintln(e.stderr, msg)
 		})
@@ -189,9 +228,16 @@ func run(ctx context.Context, args []string, e env) int {
 		printJSON(e.stdout, map[string]any{"state": "need-login"})
 		return 3
 	}
-	c := graph.New(graph.Options{BaseURL: e.graphURL, Token: src, HTTPClient: hc, NetRetries: netRetries})
-	c.Upload.Set(cfg.UploadKBps * 1024) // (speed limits from Settings; 0: none)
-	c.Download.Set(cfg.DownloadKBps * 1024)
+	var c remote.Drive
+	o := graph.Options{BaseURL: e.graphURL, Token: src, HTTPClient: hc, NetRetries: netRetries}
+	if account == config.GDrive {
+		c = gdrive.New(gdrive.Options{API: e.google.api, Upload: e.google.upload, HTTP: o})
+	} else {
+		c = graph.New(o)
+	}
+	up, down := c.Limits() // (speed limits from Settings; 0: none)
+	up.Set(cfg.UploadKBps * 1024)
+	down.Set(cfg.DownloadKBps * 1024)
 	if args[0] == "sync" {
 		return runSync(ctx, c, paths, e)
 	}
@@ -200,7 +246,7 @@ func run(ctx context.Context, args []string, e env) int {
 		if len(args) == 2 {
 			dir = args[1]
 		}
-		return runMount(ctx, c, paths, cfg, dir, e, src)
+		return runMount(ctx, c, account, paths, cfg, dir, e, src)
 	}
 	a, err := c.Account(ctx)
 	switch {
@@ -217,7 +263,7 @@ func run(ctx context.Context, args []string, e env) int {
 	}
 	out := map[string]any{"state": "ok", "driveType": a.Kind, "owner": a.Owner,
 		"quota": map[string]any{"total": a.Total, "used": a.Used, "remaining": a.Remaining, "state": a.State}}
-	if db := filepath.Join(paths.StateDir, "onedrive.db"); fileExists(db) {
+	if db := paths.DBFile(); fileExists(db) {
 		if st, err := store.OpenRead(db); err == nil { // (never migrated under a running daemon — F-29)
 			_ = st.View(ctx, func(tx *store.Tx) error {
 				q, err := tx.Queue()
@@ -237,12 +283,12 @@ func run(ctx context.Context, args []string, e env) int {
 
 // runCtl sends a command to the running mount's control socket and prints the answer; "events" prints the
 // event stream until stopped.
-func runCtl(ctx context.Context, args []string, e env) int {
+func runCtl(ctx context.Context, account string, args []string, e env) int {
 	if len(args) < 1 || len(args) > 2 {
 		fmt.Fprint(e.stderr, usage)
 		return 2
 	}
-	sock, err := ipc.DefaultPath(e.getenv)
+	sock, err := ipc.PathOf(e.getenv, account)
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1
@@ -278,7 +324,7 @@ func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 // confirmDeletes lets a held mass deletion go (the running daemon sends it at its next run).
 func confirmDeletes(ctx context.Context, paths config.Paths, e env) int {
-	db := filepath.Join(paths.StateDir, "onedrive.db")
+	db := paths.DBFile()
 	if !fileExists(db) {
 		fmt.Fprintln(e.stderr, "nothing synced yet")
 		return 1
@@ -309,7 +355,7 @@ func lock(paths config.Paths) (*os.File, error) {
 	}
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		f.Close()
-		return nil, errors.New("another sell-onedrive (sync or mount) is running")
+		return nil, errors.New("another sell-onedrive (sync or mount) is running for this account")
 	}
 	return f, nil
 }
@@ -322,7 +368,7 @@ func runSync(ctx context.Context, c remote.Drive, paths config.Paths, e env) int
 		return 1
 	}
 	defer lk.Close()
-	st, err := store.Open(filepath.Join(paths.StateDir, "onedrive.db"))
+	st, err := store.Open(paths.DBFile())
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1
@@ -394,7 +440,7 @@ func startError(paths config.Paths, reason, dir, detail string) int {
 const memoryLimit = 256 << 20
 
 // runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
-func runMount(ctx context.Context, c remote.Drive, paths config.Paths, cfg *config.Config, dir string, e env, src *auth.Source) int {
+func runMount(ctx context.Context, c remote.Drive, account string, paths config.Paths, cfg *config.Config, dir string, e env, src *auth.Source) int {
 	if e.getenv("GOMEMLIMIT") == "" {
 		debug.SetMemoryLimit(memoryLimit)
 		debug.SetGCPercent(50)
@@ -425,7 +471,7 @@ func runMount(ctx context.Context, c remote.Drive, paths config.Paths, cfg *conf
 		return 1
 	}
 	defer lk.Close()
-	db := filepath.Join(paths.StateDir, "onedrive.db")
+	db := paths.DBFile()
 	// the contents leave ~/.cache, which cleaners empty: what is not sent yet is only there (F-R2-08)
 	if err := content.MoveDir(paths.CacheDir, paths.FilesDir); err != nil {
 		fmt.Fprintln(e.stderr, "moving the file contents:", err)
@@ -450,21 +496,16 @@ func runMount(ctx context.Context, c remote.Drive, paths config.Paths, cfg *conf
 		return 1
 	}
 	defer cache.Close()
-	fsys := &fusefs.FS{S: st, C: cache}
+	fsys := &fusefs.FS{S: st, C: cache, Names: c.Names()}
 	host, _ := os.Hostname()
-	login := func(ctx context.Context, show func(remote.Prompt)) error {
-		return src.Login(ctx, func(dc *auth.DeviceCode) {
-			show(remote.Prompt{URL: dc.VerificationURI, Code: dc.UserCode, ExpiresIn: dc.ExpiresIn})
-		})
-	}
 	d := &daemon.Daemon{G: c, S: st, C: cache, FS: fsys,
 		R:   &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host, DownloadBudget: 2 * time.Minute},
 		Y:   &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate},
-		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: login, Logout: src.Logout, NeedLogin: src.NeedLogin,
+		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout, NeedLogin: src.NeedLogin,
 		VersionsDir: paths.CacheDir + "-versions",
 		Home:        e.getenv("HOME"), StateDir: paths.StateDir, Host: host, UserDirsFile: paths.UserDirsFile,
 		SetUserDir: userDirSetter(e.getenv, paths.StateDir), HasUserDirsTool: hasUserDirsTool}
-	if sock, err := ipc.DefaultPath(e.getenv); err == nil {
+	if sock, err := ipc.PathOf(e.getenv, account); err == nil {
 		d.IPC = &ipc.Server{Path: sock}
 	} else {
 		fmt.Fprintln(e.stderr, "no control socket:", err)
@@ -473,7 +514,7 @@ func runMount(ctx context.Context, c remote.Drive, paths config.Paths, cfg *conf
 		d.Interval, d.Settle = 50*time.Millisecond, 10*time.Millisecond
 	}
 	d.Init()
-	server, err := fs.Mount(dir, fsys.Root(), fusefs.Options())
+	server, err := fs.Mount(dir, fsys.Root(), fusefs.Options(account))
 	if err != nil {
 		fmt.Fprintln(e.stderr, "mount:", err)
 		return startError(paths, "mount", dir, err.Error())
@@ -547,7 +588,7 @@ func hasUserDirsTool() bool {
 // daemon's, from before any backup).
 func userDirSetter(getenv func(string) string, stateDir string) func(key, path string) error {
 	return func(key, path string) error {
-		paths, err := config.DefaultPaths(getenv)
+		paths, err := config.DefaultPaths(getenv) // (the same file for every account)
 		if err != nil {
 			return err
 		}

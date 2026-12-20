@@ -1,4 +1,5 @@
-// Package config finds the daemon's files (XDG, under hoangducdt/) and reads ~/.config/hoangducdt/onedrive.json.
+// Package config finds the files of an account of the daemon (XDG, under hoangducdt/) and reads its
+// ~/.config/hoangducdt/onedrive.json or gdrive.json.
 // The client ID is the project's app registration (DefaultClientID, a public client: no secret); a clientId
 // in onedrive.json — someone's own registration — wins (docs/6.159.1-onedrive-design.md, section 3).
 package config
@@ -26,12 +27,23 @@ type Paths struct {
 	UserDirsFile string // ~/.config/user-dirs.dirs
 }
 
+// DBFile is the database.
+func (p Paths) DBFile() string { return filepath.Join(p.StateDir, filepath.Base(p.StateDir)+".db") }
+
+// GoogleClientFile is the OAuth client Google Drive signs in with, as the Google Cloud Console gives it.
+func (p Paths) GoogleClientFile() string {
+	return filepath.Join(filepath.Dir(p.ConfigFile), "gdrive-client.json")
+}
+
 // TokenFile is where the login is kept (0600).
 func (p Paths) TokenFile() string { return filepath.Join(p.StateDir, "token.json") }
 
 // OneDrive is the name of the OneDrive account's files; each account has a name of its own, and with it its
 // own config, token, database, contents and socket (ipc.PathOf).
-const OneDrive = "onedrive"
+const (
+	OneDrive = "onedrive"
+	GDrive   = "gdrive"
+)
 
 // DefaultPaths are the OneDrive account's.
 func DefaultPaths(getenv func(string) string) (Paths, error) { return PathsOf(getenv, OneDrive) }
@@ -66,7 +78,7 @@ func PathsOf(getenv func(string) string, account string) (Paths, error) {
 // Config is onedrive.json. Unknown keys are ignored (later parts add their own).
 type Config struct {
 	ClientID string `json:"clientId"` // Application (client) ID; empty → DefaultClientID
-	// MountDir: where the drive shows (chosen in Settings) — "~/…", absolute, or under HOME [~/OneDrive]
+	// MountDir: where the drive shows (chosen in Settings) — "~/…", absolute, or under HOME [~/OneDrive, ~/GoogleDrive]
 	MountDir string `json:"mountDir"`
 	// UploadKBps / DownloadKBps: speed limits in KB/s, as OneDrive's own (0: none)
 	UploadKBps   int64 `json:"uploadKBps"`
@@ -77,6 +89,8 @@ type Config struct {
 	CacheLimitGB float64 `json:"cacheLimitGB"`
 	// KeepDeletedDays: the copy here of a file deleted in the cloud is kept this long [7]
 	KeepDeletedDays float64 `json:"keepDeletedDays"`
+
+	dir string // the default folder under HOME
 }
 
 // Mount is MountDir as an absolute path.
@@ -84,7 +98,7 @@ func (c *Config) Mount(home string) string {
 	d := strings.TrimSpace(c.MountDir)
 	switch {
 	case d == "":
-		return filepath.Join(home, "OneDrive")
+		return filepath.Join(home, c.dir)
 	case d == "~" || strings.HasPrefix(d, "~/"):
 		return filepath.Join(home, strings.TrimPrefix(d, "~"))
 	case filepath.IsAbs(d):
@@ -116,9 +130,9 @@ const DefaultClientID = "f42c52cc-dc2d-4543-a892-6015b7023c46"
 
 var guid = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
-// Load reads and checks the config file. No file, or no clientId in it: the defaults (DefaultClientID).
-func Load(path string) (*Config, error) {
-	var c Config
+// Load reads and checks an account's config file. No file, or no clientId in it: the defaults (DefaultClientID).
+func Load(path, account string) (*Config, error) {
+	c := Config{dir: map[string]string{OneDrive: "OneDrive", GDrive: "GoogleDrive"}[account]}
 	b, err := os.ReadFile(path)
 	switch {
 	case errors.Is(err, os.ErrNotExist):

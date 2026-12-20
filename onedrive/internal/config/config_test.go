@@ -56,31 +56,31 @@ func write(t *testing.T, s string) string {
 }
 
 func TestLoad(t *testing.T) {
-	c, err := Load(write(t, `{"clientId":" 00000000-0000-0000-0000-0000000000ab ","http11":true,"ipv4Only":true,"later":1}`))
+	c, err := Load(write(t, `{"clientId":" 00000000-0000-0000-0000-0000000000ab ","http11":true,"ipv4Only":true,"later":1}`), OneDrive)
 	if err != nil || c.ClientID != "00000000-0000-0000-0000-0000000000ab" || !c.HTTP11 || !c.IPv4Only {
 		t.Fatalf("%+v %v", c, err)
 	}
 	if c.CacheLimit() != 20<<30 || c.KeepDeleted() != 7*24*time.Hour {
 		t.Fatal("defaults")
 	}
-	c2, _ := Load(write(t, `{"clientId":"00000000-0000-0000-0000-0000000000ab","cacheLimitGB":0.5,"keepDeletedDays":1}`))
+	c2, _ := Load(write(t, `{"clientId":"00000000-0000-0000-0000-0000000000ab","cacheLimitGB":0.5,"keepDeletedDays":1}`), OneDrive)
 	if c2.CacheLimit() != 512<<20 || c2.KeepDeleted() != 24*time.Hour {
 		t.Fatalf("%+v", c2)
 	}
 	// no file, or no clientId in it: the built-in app registration (nothing for the user to set up)
-	if c, err := Load(filepath.Join(t.TempDir(), "none.json")); err != nil || c.ClientID != DefaultClientID || c.CacheLimit() != 20<<30 {
+	if c, err := Load(filepath.Join(t.TempDir(), "none.json"), OneDrive); err != nil || c.ClientID != DefaultClientID || c.CacheLimit() != 20<<30 {
 		t.Fatalf("missing file: %+v %v", c, err)
 	}
-	if c, err := Load(write(t, `{"http11":true}`)); err != nil || c.ClientID != DefaultClientID || !c.HTTP11 {
+	if c, err := Load(write(t, `{"http11":true}`), OneDrive); err != nil || c.ClientID != DefaultClientID || !c.HTTP11 {
 		t.Fatalf("no client ID: %+v %v", c, err)
 	}
 	if !guid.MatchString(DefaultClientID) {
 		t.Fatal("DefaultClientID is not a GUID")
 	}
-	if _, err := Load(write(t, `{"clientId":"https://portal.example/app"}`)); err == nil || !strings.Contains(err.Error(), "GUID") {
+	if _, err := Load(write(t, `{"clientId":"https://portal.example/app"}`), OneDrive); err == nil || !strings.Contains(err.Error(), "GUID") {
 		t.Fatalf("not a GUID: %v", err)
 	}
-	if _, err := Load(write(t, `{`)); err == nil {
+	if _, err := Load(write(t, `{`), OneDrive); err == nil {
 		t.Fatal("broken JSON: want an error")
 	}
 }
@@ -92,9 +92,14 @@ func TestMountDir(t *testing.T) {
 		{"/mnt/data/OneDrive/", "/mnt/data/OneDrive"},
 		{"Cloud", "/home/u/Cloud"},
 	} {
-		if got := (&Config{MountDir: c.v}).Mount("/home/u"); got != c.want {
+		d, _ := Load(filepath.Join(t.TempDir(), "none.json"), OneDrive)
+		d.MountDir = c.v
+		if got := d.Mount("/home/u"); got != c.want {
 			t.Errorf("%q → %q, want %q", c.v, got, c.want)
 		}
+	}
+	if d, _ := Load(filepath.Join(t.TempDir(), "none.json"), GDrive); d.Mount("/home/u") != "/home/u/GoogleDrive" {
+		t.Errorf("Google Drive at %q", d.Mount("/home/u"))
 	}
 }
 
@@ -103,7 +108,7 @@ func TestSpeedLimits(t *testing.T) {
 	if err := os.WriteFile(f, []byte(`{"uploadKBps": 512, "downloadKBps": 2048}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	c, err := Load(f)
+	c, err := Load(f, OneDrive)
 	if err != nil || c.UploadKBps != 512 || c.DownloadKBps != 2048 {
 		t.Fatalf("%+v %v", c, err)
 	}
