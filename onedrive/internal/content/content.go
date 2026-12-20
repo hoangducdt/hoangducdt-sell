@@ -565,8 +565,8 @@ func (c *Cache) downloading(drive, id string) bool {
 	return false
 }
 
-// GC keeps the cache under limit bytes, freeing the least recently read files that are clean, unpinned and
-// not inUse, down to 90 % of it; the cache of an item gone from the cloud is kept keepGone, then dropped.
+// GC keeps what may be freed (pinned files and those not sent yet are not counted: they stay anyway) under
+// limit bytes, freeing the least recently read files not inUse, down to 90 % of it; the cache of an item gone from the cloud is kept keepGone, then dropped.
 // It returns the bytes freed.
 func (c *Cache) GC(ctx context.Context, limit int64, keepGone time.Duration, inUse func(drive, id string) bool) (int64, error) {
 	var ents []store.CacheEntry
@@ -577,6 +577,7 @@ func (c *Cache) GC(ctx context.Context, limit int64, keepGone time.Duration, inU
 	for _, e := range ents {
 		size := e.Blocks * c.blockSize
 		switch {
+		case e.Keep:
 		case e.HasItem:
 			total += size
 		case e.Gone.IsZero():

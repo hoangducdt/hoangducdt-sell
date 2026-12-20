@@ -338,8 +338,13 @@ func TestGCLeastRecentlyReadFirst(t *testing.T) {
 		d.Dirty = true
 		return tx.Put(d)
 	})
-	// 5 files of 64 bytes = 320; limit 230 → down to 207: old and mid go (320 → 192), pinned and dirty never
-	freed, err := e.c.GC(ctx, 230, time.Hour, nil)
+	// 5 files of 64 bytes, pinned and dirty (never freed) outside the limit: 192 counted. They counted before:
+	// with more pinned than the limit every other file was freed at each round (real OneDrive, 2026-12-21)
+	if freed, err := e.c.GC(ctx, 200, time.Hour, nil); err != nil || freed != 0 {
+		t.Fatalf("under the limit: freed %d %v", freed, err)
+	}
+	// limit 80 → down to 72: old and mid go (192 → 64)
+	freed, err := e.c.GC(ctx, 80, time.Hour, nil)
 	if err != nil || freed != 2*4*bs {
 		t.Fatalf("freed %d %v", freed, err)
 	}

@@ -85,7 +85,7 @@ type Config struct {
 	DownloadKBps int64 `json:"downloadKBps"`
 	HTTP11       bool  `json:"http11"`   // never use HTTP/2
 	IPv4Only     bool  `json:"ipv4Only"` // dial over IPv4 only
-	// CacheLimitGB: files not pinned are freed, least recently read first, above this [20]
+	// CacheLimitGB: files not pinned are freed, least recently read first, when together above this [20]
 	CacheLimitGB float64 `json:"cacheLimitGB"`
 	// KeepDeletedDays: the copy here of a file deleted in the cloud is kept this long [7]
 	KeepDeletedDays float64 `json:"keepDeletedDays"`

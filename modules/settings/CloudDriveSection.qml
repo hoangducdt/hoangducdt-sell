@@ -178,7 +178,7 @@ ColumnLayout {
     SettingRow {
         visible: odSection.signedIn
         icon: "storage"; title: I18n.tr("Dung lượng tệp trên máy")
-        description: I18n.tr("Quá mức này, tệp lâu không mở được giải phóng (tệp luôn giữ trên máy thì không)")
+        description: I18n.tr("Quá mức này, tệp lâu không mở được giải phóng. Tệp luôn giữ trên máy không tính vào đây")
         Segmented {
             options: S.CACHE_GB.map(n => ({ value: String(n), label: n + " GB" }))
             value: String(drive.cacheLimitGB)
