@@ -7,6 +7,8 @@ import qs.services
 import qs.components
 import ".."
 import "../../../lib/vpnextra.js" as V
+import "../../../lib/nmcli.js" as Nm
+import "../../../lib/reveal.js" as Rv
 
 ColumnLayout {
     id: page
@@ -49,7 +51,7 @@ ColumnLayout {
             SectionTitle { text: "Wi-Fi" }
             SettingRow {
                 icon: Network.icon()
-                title: Network.kind === "ethernet" ? I18n.tr("Có dây: ") + Network.ssid : Network.kind === "wifi" ? Network.ssid : I18n.tr("Chưa kết nối")
+                title: Network.kind === "ethernet" ? I18n.tr("Có dây: ") + Network.ssid : Network.kind === "wifi" ? Nm.ssidShown(Network.ssid, Rv.reveal).text : I18n.tr("Chưa kết nối")
                 description: Network.kind === "wifi" ? I18n.tr("Tín hiệu ") + Network.strength + "%" : Network.wifiEnabled ? "" : I18n.tr("Wi-Fi đang tắt")
                 Chip { visible: Network.kind === "wifi"; text: I18n.tr("Ngắt kết nối"); icon: "link_off"; onClicked: Network.disconnect() }
                 StyledSwitch { checked: Network.wifiEnabled; onToggled: Network.setWifi(checked) }
@@ -78,7 +80,8 @@ ColumnLayout {
                     spacing: 2
                     SettingRow {
                         icon: page.wifiIcon(net.modelData.signal)
-                        title: net.modelData.ssid
+                        readonly property var shown: Nm.ssidShown(net.modelData.ssid, Rv.reveal)
+                        title: shown.text + (shown.hidden ? " · " + I18n.tr("tên có ký tự ẩn") : "")
                         description: [net.modelData.active ? I18n.tr("Đang kết nối") : "", net.busy ? I18n.tr("Đang kết nối…") : "", net.saved ? I18n.tr("Đã lưu") : "",
                                       net.modelData.secure ? I18n.tr("Có mật khẩu") : I18n.tr("Mở"), net.modelData.signal + "%"].filter(x => x).join(" · ")
                         MaterialIcon { visible: net.modelData.secure; icon: "lock"; color: Theme.colors.m3onSurfaceVariant }

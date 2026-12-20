@@ -13,6 +13,8 @@ import "../../lib/orbit.js" as Orbit
 import "../../lib/audiodev.js" as AD
 import "../../lib/proc.js" as Proc
 import "../../lib/vpnextra.js" as V
+import "../../lib/nmcli.js" as Nm
+import "../../lib/reveal.js" as Rv
 
 // Wi-Fi / Bluetooth / sound popup in an orbit layout:
 // the connected network/device is the core (hold to disconnect), others orbit around it.
@@ -131,7 +133,7 @@ DrawerWindow {
                 key: "lan:" + d.dev, label: d.conn || I18n.tr("Mạng dây"), sub: d === prim ? "Internet" : d.connected ? I18n.tr("đã nối") : d.dev, locked: false,
                 data: d, lan: true, connected: d.connected, icon: "lan" }));
             const wl = !poweredOn ? [] : Network.networks.slice(0, 11).map(n => ({
-                key: n.ssid, label: n.ssid, sub: n.signal + "%", locked: n.secure, data: n, lan: false,
+                key: n.ssid, label: Nm.ssidShown(n.ssid, Rv.reveal).text, sub: n.signal + "%", locked: n.secure, data: n, lan: false,
                 // live from the cards (nmcli monitor), not the scan list — which only changes on a rescan
                 connected: Network.wifiSsid !== "" && n.ssid === Network.wifiSsid,
                 icon: n.signal >= 75 ? "network_wifi" : n.signal >= 50 ? "network_wifi_3_bar" : n.signal >= 25 ? "network_wifi_2_bar" : "network_wifi_1_bar"
@@ -437,7 +439,13 @@ DrawerWindow {
                     width: parent.width - 56
                     visible: win.askFor !== ""
                     spacing: Theme.spacing.normal
-                    StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: win.askFor; size: "small"; font.weight: Font.DemiBold }
+                    StyledText {
+                        readonly property var shown: Nm.ssidShown(win.askFor, Rv.reveal)
+                        Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
+                        // (a name with hidden characters: shown with them, and said so — audit 11 R1#3)
+                        text: shown.text + (shown.hidden ? " · " + I18n.tr("tên có ký tự ẩn") : ""); size: "small"; font.weight: Font.DemiBold
+                        color: shown.hidden ? Theme.colors.m3error : Theme.colors.m3onSurface
+                    }
                     InputPill {
                         id: pw
                         Layout.fillWidth: true

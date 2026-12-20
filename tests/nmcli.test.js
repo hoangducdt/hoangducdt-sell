@@ -148,3 +148,21 @@ test("withActive: the Wi-Fi in use from the connected cards, mapped through save
     assert.deepStrictEqual(N.withActive(scanned, [{ dev: "eth0", type: "ethernet", connected: true, conn: "A" }], []).map(n => n.active), [false, false], "a cable is no Wi-Fi");
     assert.strictEqual(scanned[0].active, true, "the scanned list is not changed");
 });
+
+// audit 11 R1#3: a Wi-Fi name is chosen by whoever runs the access point — a zero-width or a bidi
+// character showed raw where the password is asked ("Free​WiFi" vs "FreeWiFi", a reversed tail)
+test("a hidden / bidi character in an SSID is shown as ⟨U+…⟩ where a password is asked", () => {
+    const N = require("../lib/nmcli.js");
+    assert.deepEqual(N.ssidShown("Free\u200bWiFi"), { text: "Free⟨U+200B⟩WiFi", hidden: true });
+    assert.deepEqual(N.ssidShown("Cafe\u202eipf"), { text: "Cafe⟨U+202E⟩ipf", hidden: true });
+    assert.deepEqual(N.ssidShown("Cafe Đà Lạt"), { text: "Cafe Đà Lạt", hidden: false });
+});
+test("QML: every SSID shown in the network popup / page goes through Nm.ssidShown", () => {
+    const fs = require("node:fs"), path = require("node:path"), bad = [];
+    for (const f of ["modules/network/NetworkPopup.qml", "modules/settings/pages/NetworkPage.qml"]) {
+        fs.readFileSync(path.join(__dirname, "..", f), "utf8").split("\n").forEach((l, i) => {
+            for (const m of l.matchAll(/\b(?:text|title|label):([^;]*)/g)) if (/\b(?:ssid|askFor)\b/.test(m[1]) && !/ssidShown/.test(m[1])) bad.push(f + ":" + (i + 1));
+        });
+    }
+    assert.deepEqual(bad, []);
+});
