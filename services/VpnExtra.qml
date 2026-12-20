@@ -189,8 +189,7 @@ Singleton {
         const servers = G.next(id, dnsGlobal.servers, dnsCustom);
         if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | adguard | custom";
         dnsError = "";
-        globalDnsSet.command = Proc.run(G.argv(servers, dnsGlobal.dot));
-        globalDnsSet.running = true;
+        _runGlobal(G.argv(servers, dnsGlobal.dot));
         return "";
     }
     // the backup providers, in this order (the main one stays first) → "" or why not
@@ -203,8 +202,7 @@ Singleton {
         if (!dnsHelper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
         if (!dnsGlobal.ours) return I18n.tr("%1 không do shell hay bộ cài ghi: sửa tay tệp đó").arg(G.PATH);
         dnsError = "";
-        globalDnsSet.command = Proc.run(G.argv(servers, dnsGlobal.dot));
-        globalDnsSet.running = true;
+        _runGlobal(G.argv(servers, dnsGlobal.dot));
         return "";
     }
     // write the file's choice again (the helper now also writes resolved's drop-in) → "" or why not
@@ -214,9 +212,19 @@ Singleton {
         if (!dnsGlobal.ours) return I18n.tr("%1 không do shell hay bộ cài ghi: sửa tay tệp đó").arg(G.PATH);
         if (!dnsGlobal.servers.length) return "";
         dnsError = "";
-        globalDnsSet.command = Proc.run(G.argv(dnsGlobal.servers, dnsGlobal.dot));
-        globalDnsSet.running = true;
+        _runGlobal(G.argv(dnsGlobal.servers, dnsGlobal.dot));
         return "";
+    }
+    // the root helper run; once it is done, the choice saved as the system installer's option too (its
+    // --repair / --resume applied the older pick again — audit 11 R1#11)
+    function _runGlobal(argv: var): void {
+        globalDnsSet.sent = argv;
+        globalDnsSet.command = Proc.run(argv);
+        globalDnsSet.running = true;
+    }
+    function _saveForInstaller(argv: var): void {
+        const o = argv[2] === "clear" ? G.dotOptions([], null) : G.dotOptions(String(argv[3]).split(","), Number(argv[4]));
+        Quickshell.execDetached(["bash", Quickshell.shellDir + "/scripts/dot-options.sh", "set"].concat(Object.keys(o).map(k => k + "=" + o[k])));
     }
     function readResolved(): void {
         if (!resolvedProbe.running) resolvedProbe.running = true;
@@ -245,8 +253,10 @@ Singleton {
     }
     Process {
         id: globalDnsSet
+        property var sent: []
         stderr: StdioCollector { id: globalDnsErr }
         onExited: code => {
+            if (code === 0 && sent.length) root._saveForInstaller(sent);
             // 126: the password dialog dismissed — nothing to say
             if (code !== 0 && code !== 126) root.dnsError = globalDnsErr.text.trim().split("\n").pop() || ("nm-dns: " + code);
             globalDnsFile.reload();
