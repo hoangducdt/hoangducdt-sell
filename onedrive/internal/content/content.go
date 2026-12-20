@@ -59,6 +59,8 @@ type Cache struct {
 	watch    map[[2]string]func(int64)   // HydrateProgress callbacks, per file
 	touched  map[[2]string]time.Time     // last read recorded, per file
 	pruned   time.Time                   // touched last tidied (at most each minute: P5-7)
+
+	afterEnsure func() // tests: runs between a read's download and its open of the file
 }
 
 type blockKey struct {
@@ -382,19 +384,32 @@ func (c *Cache) ReadAt(ctx context.Context, it *store.Item, p []byte, off int64)
 		return n, err
 	}
 	first, last := off/c.blockSize, (end-1)/c.blockSize
-	if err := c.ensure(ctx, it, first, last); err != nil {
-		return 0, err
+	// The file can go between the download and the open: the download that completed it starts its hash
+	// check, which drops a file that fails (CI: "open …: no such file or directory"). Downloaded again,
+	// a few times; still dropped → the content does not match its hash.
+	var f *os.File
+	for try := 0; ; try++ {
+		if err := c.ensure(ctx, it, first, last); err != nil {
+			return 0, err
+		}
+		if c.afterEnsure != nil {
+			c.afterEnsure()
+		}
+		var err error
+		if f, err = os.Open(c.Path(it.DriveID, it.ID)); err == nil {
+			break
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return 0, err
+		} else if try == readRetries {
+			return 0, ErrCorrupt
+		}
 	}
+	defer f.Close()
 	if c.readAhead > 0 && last+1 < c.blocks(it.Size) {
 		from, to := last+1, min(last+c.readAhead, c.blocks(it.Size)-1)
 		item := *it
 		c.spawn(func() { _ = c.ensure(c.base, &item, from, to) })
 	}
-	f, err := os.Open(c.Path(it.DriveID, it.ID))
-	if err != nil {
-		return 0, err
-	}
-	defer f.Close()
 	n, err := f.ReadAt(p[:end-off], off)
 	if errors.Is(err, io.EOF) && int64(n) == end-off {
 		err = nil
@@ -402,6 +417,9 @@ func (c *Cache) ReadAt(ctx context.Context, it *store.Item, p []byte, off int64)
 	c.touch(it)
 	return n, err
 }
+
+// readRetries: downloads again of a file dropped between a read's download and its open (ReadAt).
+const readRetries = 2
 
 // touchEvery: a file's read is recorded at most this often (it is a write transaction).
 const touchEvery = 10 * time.Minute

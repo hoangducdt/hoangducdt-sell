@@ -167,7 +167,10 @@ func TestCorruptDownloadDropped(t *testing.T) {
 		it.QuickXor = "AAAAAAAAAAAAAAAAAAAAAAAAAAA="
 		return tx.Put(it)
 	})
-	e.read(t, 0, 3*bs)
+	// (the read itself may see the file go under it: downloaded again, then ErrCorrupt — either is right)
+	if _, err := e.c.ReadAt(ctx, e.item(t), make([]byte, 3*bs), 0); err != nil && !errors.Is(err, ErrCorrupt) && !errors.Is(err, io.EOF) {
+		t.Fatal(err)
+	}
 	e.c.Wait()
 	if n, full, _ := e.c.Cached(ctx, e.item(t)); n != 0 || full {
 		t.Fatalf("a cache that fails the hash must go: %d %v", n, full)
@@ -177,6 +180,30 @@ func TestCorruptDownloadDropped(t *testing.T) {
 	}
 	if e.item(t).Content != store.Online {
 		t.Fatal("not available")
+	}
+}
+
+// CI: a read whose download completed the file opened it after the hash check had dropped it — "open …:
+// no such file or directory". The drop is made to land there: the read downloads again and returns the data.
+func TestFileDroppedBetweenDownloadAndOpen(t *testing.T) {
+	e := setup(t, Options{ReadAhead: -1}, 2*bs)
+	dropped := false
+	e.c.afterEnsure = func() {
+		if !dropped {
+			dropped = true
+			e.c.Wait()
+			if err := e.c.Free(ctx, e.item(t)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if got := e.read(t, 0, 2*bs); !bytes.Equal(got, e.data[:2*bs]) {
+		t.Fatal("wrong data after the file was dropped under the read")
+	}
+	// dropped every time: the content's own error, not the cache file's path
+	e.c.afterEnsure = func() { e.c.Wait(); _ = e.c.Free(ctx, e.item(t)) }
+	if _, err := e.c.ReadAt(ctx, e.item(t), make([]byte, bs), 0); !errors.Is(err, ErrCorrupt) {
+		t.Fatalf("got %v", err)
 	}
 }
 
