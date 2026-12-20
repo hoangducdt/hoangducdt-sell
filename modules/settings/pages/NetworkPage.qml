@@ -345,7 +345,7 @@ ColumnLayout {
             SettingRow {
                 icon: "lan"
                 title: I18n.tr("Cho máy khác trong mạng kết nối")
-                description: I18n.tr("Tắt: chỉ máy này (127.0.0.1, dùng qua đường hầm SSH). Bật: mọi địa chỉ — chỉ chạy khi ~/.config/wayvnc/config có enable_auth=true và mật khẩu.")
+                description: I18n.tr("Tắt: chỉ máy này (127.0.0.1, dùng qua đường hầm SSH). Bật: mọi địa chỉ — chỉ chạy khi VNC đã có mật khẩu (đặt trong cấu hình của wayvnc).")
                 StyledSwitch { checked: Config.get("remoteDesktop.lan", false); onToggled: Config.set("remoteDesktop.lan", checked) }
             }
             SettingRow {

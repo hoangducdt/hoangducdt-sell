@@ -23,7 +23,7 @@ test("no IPC command in an interface string", () => {
 
 // 5.96.4: no internal tool, daemon or system path named only to say how a thing works (the tools a
 // feature is for stay: pacman / Flatpak / AUR, PKGBUILD as the review choice, kitty…)
-const INTERNAL = /\brestic\b|(tạo|đọc|của) kho(?=[\s…,.;)]|$)|keyring|Secret Service|secret-tool|\(gpg\)|~\/\.cache\/cliphist|\/etc\/fstab|\/etc\/ufw|\(XDG\)|hostnamectl|power-profiles-daemon|systemctl suspend|qua polkit|polkit từ chối|qua pkexec|udisks\/polkit/i;
+const INTERNAL = /\brestic\b|(tạo|đọc|của) kho(?=[\s…,.;)]|$)|keyring|Secret Service|secret-tool|\(gpg\)|~\/\.cache\/cliphist|\/etc\/fstab|\/etc\/ufw|\(XDG\)|hostnamectl|power-profiles-daemon|systemctl suspend|qua polkit|polkit từ chối|qua pkexec|udisks\/polkit|\binitramfs\b|\brclone\b(?!:)|enable_auth|wayvnc\/config/i;   // (audit 11 R4#7: initramfs, rclone but its "rclone:" address form, wayvnc config keys)
 test("no internal tool name in an interface string", () => {
     const bad = keys(fs.readFileSync(SRC, "utf8")).filter(k => INTERNAL.test(k));
     assert.deepEqual(bad, []);
