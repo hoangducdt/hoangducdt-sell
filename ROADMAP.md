@@ -40,7 +40,7 @@
 
 ## 5. Sửa lỗi audit
 
-- [ ] `4.37.1.1` `LOW` Sửa lỗi audit lần 11 — LOW còn lại (OneDrive lần đầu, thân thông báo) → `docs/4.37.1.1-audit11-low-rest.md`
+- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
 
 ## 6. Tối ưu & Kiểm định trước Release
 

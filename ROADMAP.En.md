@@ -40,7 +40,7 @@
 
 ## 5. Audit fixes
 
-- [ ] `4.37.1.1` `LOW` Audit round 11 fixes — remaining LOW (OneDrive first use, notification bodies) → `docs/4.37.1.1-audit11-low-rest.En.md`
+- *(no open work — done: `docs/DONE.md`)*
 
 ## 6. Optimization & pre-release verification
 
