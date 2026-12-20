@@ -52,7 +52,7 @@ import (
 
 const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | folder DIR | confirm-deletes | unbackup | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
 config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "mountDir": "~/OneDrive", "clientId": "<own app registration>"}
-  Google Drive: gdrive.json (no clientId), and the OAuth client in gdrive-client.json beside it
+  Google Drive: gdrive.json (no clientId); the project's OAuth client, or one's own in gdrive-client.json beside it
 `
 
 // env lets tests point the daemon at a fake server and a temporary HOME.
@@ -191,7 +191,11 @@ func run(ctx context.Context, args []string, e env) int {
 	}
 	var flow auth.Provider
 	if account == config.GDrive {
+		// (a client of one's own when there is one, else the project's — 6.160.0)
 		client, err := auth.LoadGoogleClient(paths.GoogleClientFile())
+		if errors.Is(err, os.ErrNotExist) {
+			client, err = auth.DefaultGoogleClient, nil
+		}
 		if err != nil {
 			fmt.Fprintln(e.stderr, err)
 			switch args[0] {

@@ -39,7 +39,7 @@ ColumnLayout {
             : (drive.service === "disabled" && !drive.running ? I18n.tr("Đã tắt") : I18n.tr(drive.info.label))
             + (drive.running && drive.model.mount ? " · " + drive.model.mount : "")
         Chip { visible: drive.running; text: I18n.tr("Mở"); icon: "folder_open"; onClicked: drive.openMount() }
-        Chip { // (Google: the application's file, until one is built in)
+        Chip { // (Google: a client file of one's own that cannot be used — the project's app is built in, 6.160.0)
             visible: drive.notRunning !== null && drive.startError?.reason === "no-client"
             text: I18n.tr("Chọn tệp"); icon: "upload_file"; selected: true
             onClicked: FilePicker.pick({ title: I18n.tr("Tệp ứng dụng Google"), filters: ["JSON | *.json"], start: "~/Downloads/" }, p => drive.useClient(p))

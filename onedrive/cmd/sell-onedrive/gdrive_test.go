@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"sell-onedrive/internal/auth"
 	"sell-onedrive/internal/gdrivetest"
 )
 
@@ -34,6 +35,7 @@ func TestGoogleDriveMount(t *testing.T) {
 	}
 	home, srv := t.TempDir(), gdrivetest.New(t)
 	srv.RequireLogin()
+	srv.ClientID, srv.ClientSecret = auth.DefaultGoogleClient.ID, auth.DefaultGoogleClient.Secret
 	srv.Add("root0", "hello.txt", "text/plain", "hi")
 	srv.Add("root0", "twin.txt", "text/plain", "1")
 	srv.Add("root0", "twin.txt", "text/plain", "2")
@@ -52,8 +54,15 @@ func TestGoogleDriveMount(t *testing.T) {
 		return run(context.Background(), append([]string{"--account", "gdrive"}, args...), e(&stdout, &stderr))
 	}
 	state := filepath.Join(home, ".local/state/hoangducdt/gdrive")
+	// (a client of one's own, unreadable: said, not passed over for the project's)
+	cfg := filepath.Join(home, ".config/hoangducdt")
+	_ = os.MkdirAll(cfg, 0o700)
+	own := filepath.Join(cfg, "gdrive-client.json")
+	if err := os.WriteFile(own, []byte(`{"web":{"client_id":"id"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if code := do("mount"); code != exitPermanent {
-		t.Fatalf("no client: %d %s", code, stderr.String())
+		t.Fatalf("a bad client: %d %s", code, stderr.String())
 	}
 	if b, _ := os.ReadFile(filepath.Join(state, startErrorFile)); !strings.Contains(string(b), `"no-client"`) {
 		t.Fatalf("%s", b)
@@ -61,11 +70,11 @@ func TestGoogleDriveMount(t *testing.T) {
 	if code := run(context.Background(), []string{"--account", "other", "status"}, e(&stdout, &stderr)); code != 2 {
 		t.Fatal("an unknown account")
 	}
-	cfg := filepath.Join(home, ".config/hoangducdt")
-	_ = os.MkdirAll(cfg, 0o700)
-	if err := os.WriteFile(filepath.Join(cfg, "gdrive-client.json"), []byte(`{"installed":{"client_id":"id","client_secret":"s3cret"}}`), 0o600); err != nil {
+	// none of one's own: the project's app, as OneDrive's (6.160.0)
+	if err := os.Remove(own); err != nil {
 		t.Fatal(err)
 	}
+	_ = os.Remove(filepath.Join(state, startErrorFile))
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan int, 1)
@@ -101,6 +110,9 @@ func TestGoogleDriveMount(t *testing.T) {
 		t.Fatalf("%s %v", stdout.String(), err)
 	}
 	u, _ := url.Parse(p.URL)
+	if id := u.Query().Get("client_id"); id == "" || id != auth.DefaultGoogleClient.ID {
+		t.Fatalf("signs in with %q, not the project's app", id)
+	}
 	resp, err := http.Get(u.Query().Get("redirect_uri") + "/?" + url.Values{"state": {u.Query().Get("state")}, "code": {"c0de"}}.Encode())
 	if err != nil {
 		t.Fatal(err)

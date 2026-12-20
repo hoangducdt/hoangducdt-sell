@@ -678,7 +678,10 @@ test("Google's sign-in: a page, no code; the tray's own glyph while all is well;
     assert.equal(S.tray(S.fromStatus({ state: "need-login" }), "gdrive").icon, "account_circle_off");
     assert.match(S.mountDirProblem("/d/OneDrive/g", "/d/Google", 0, "/d/OneDrive"), /ổ đám mây khác/);
     assert.equal(S.mountDirProblem("/d/G2", "/d/Google", 0, "/d/OneDrive"), "");
-    assert.match(S.notRunningReason({ reason: "no-client" }).label, /tệp ứng dụng Google/);
+    // (6.160.0: the project's app is built in — only a file of one's own that cannot be used is said)
+    assert.deepEqual(S.notRunningReason({ reason: "no-client", dir: "/h/.config/hoangducdt/gdrive-client.json" }),
+        { label: S.NOT_RUNNING["no-client"], args: ["/h/.config/hoangducdt/gdrive-client.json"] });
+    assert.match(S.NOT_RUNNING["no-client"], /riêng.*ứng dụng có sẵn/);
 });
 test("CLIENT_COPY: only a Google application file of type Desktop app, for this user only", () => {
     const { spawnSync } = require("node:child_process");

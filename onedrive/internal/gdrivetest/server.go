@@ -27,6 +27,8 @@ const Folder = "application/vnd.google-apps.folder"
 type Server struct {
 	*httptest.Server
 	PageSize int // items per page of a list [2]
+	// ClientID, ClientSecret: the OAuth client the token endpoint takes [id, s3cret]
+	ClientID, ClientSecret string
 
 	mu       sync.Mutex
 	files    map[string]*File
@@ -70,7 +72,7 @@ type session struct {
 
 // New starts one, with a root called "root0".
 func New(t interface{ Cleanup(func()) }) *Server {
-	s := &Server{PageSize: 2, files: map[string]*File{}, sessions: map[string]*session{}, clock: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)}
+	s := &Server{PageSize: 2, ClientID: "id", ClientSecret: "s3cret", files: map[string]*File{}, sessions: map[string]*session{}, clock: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)}
 	s.files["root0"] = &File{ID: "root0", Name: "My Drive", Mime: Folder, version: 1}
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
 	t.Cleanup(s.Close)
@@ -532,7 +534,7 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 		_, _ = fmt.Fprintf(w, `{"error":%q,"error_description":"x"}`, code)
 	}
 	switch {
-	case r.PostFormValue("client_id") != "id" || r.PostFormValue("client_secret") != "s3cret":
+	case r.PostFormValue("client_id") != s.ClientID || r.PostFormValue("client_secret") != s.ClientSecret:
 		refuse("invalid_client")
 	case r.PostFormValue("grant_type") == "authorization_code" && r.PostFormValue("code") == "c0de" && len(r.PostFormValue("code_verifier")) >= 43,
 		r.PostFormValue("grant_type") == "refresh_token" && r.PostFormValue("refresh_token") == "rt" && !s.revoked:
