@@ -70,7 +70,7 @@ mindmap
       dev-nested · dev/settings-cycle – cảnh báo khi lướt Settings · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/upower-mock – UPower giả · dev/onedrive-fake – daemon OneDrive giả · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
       git-guard + .githooks/ – hook tác giả commit
     site/
-      trang tĩnh Sell Drive: giới thiệu, chính sách quyền riêng tư – cho màn đồng ý OAuth Google, GitHub Pages qua pages.yml khi vào main
+      trang web công khai trên GitHub Pages qua pages.yml: content.js – chữ 3 ngôn ngữ · drive, privacy – Sell Drive cho màn đồng ý OAuth Google · style.css, app.js · dựng bằng scripts/gen-site, hướng dẫn lấy từ README, màu từ lib/palette
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     onedrive/

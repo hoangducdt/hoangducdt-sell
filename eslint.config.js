@@ -26,6 +26,7 @@ module.exports = [
         languageOptions: { sourceType: "script", globals: { Qt: "readonly", console: "readonly", module: "writable" } },
         rules: { "no-unused-vars": ["error", { vars: "local", args: "none", caughtErrors: "none" }] },
     },
+    { files: ["site/app.js"], languageOptions: { sourceType: "script", globals: { ...globals.browser } } },
     // appended after the generated ENTRIES (scripts/gen-settings-index.js)
     { files: ["scripts/settingsindex.tail.js"], languageOptions: { globals: { ENTRIES: "readonly" } } },
 ];

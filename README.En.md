@@ -15,6 +15,8 @@ dock, panels that slide out from the screen edge, desktop widgets, a lock screen
 screen in one style; everything is set up visually in Settings. The interface is in Vietnamese, with
 English and 中文.
 
+Web site: <https://hoangducdt.github.io/hoangducdt-sell/>
+
 ![Desktop](docs/screenshots/desktop.jpg)
 
 ![Opening the app launcher, the dashboard, the system panel](docs/screenshots/demo.gif)
