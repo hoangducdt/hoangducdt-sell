@@ -46,9 +46,26 @@ function problem(b) {
     if (!r) return "no running: condition";
     return /^\s*true\s*$/.test(r[1]) ? "running: true" : "";
 }
-const KINDS = "Timer|NumberAnimation|ColorAnimation|RotationAnimation|SequentialAnimation|ParallelAnimation|PropertyAnimation"
+const BASE = "Timer|NumberAnimation|ColorAnimation|RotationAnimation|SequentialAnimation|ParallelAnimation|PropertyAnimation"
     + "|SmoothedAnimation|SpringAnimation|PathAnimation|Vector3dAnimation"
     + "|RotationAnimator|OpacityAnimator|ScaleAnimator|XAnimator|YAnimator|UniformAnimator|FrameAnimation|" + MEDIA;
+// audit 11 R1#10: a component wrapping one of them (components/Anim.qml is a NumberAnimation, CAnim.qml a
+// ColorAnimation) went unseen — every components/*.qml whose root is one of the kinds counts as that kind too
+function rootType(src) {
+    const m = /^\s*([A-Z]\w*)\s*(?:on\s+\w+\s*)?\{/m.exec(src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "").replace(/^\s*(import|pragma)\b[^\n]*$/gm, ""));
+    return m ? m[1] : "";
+}
+function wrappers(base) {
+    const roots = {};
+    for (const f of files.filter(f => /^components\/[A-Z]\w*\.qml$/.test(f))) roots[path.basename(f, ".qml")] = rootType(fs.readFileSync(path.join(root, f), "utf8"));
+    const kinds = new Set(base.split("|"));
+    for (let grew = true; grew;) {
+        grew = false;
+        for (const [name, r] of Object.entries(roots)) if (!kinds.has(name) && kinds.has(r)) { kinds.add(name); grew = true; }
+    }
+    return [...kinds].join("|");
+}
+const KINDS = wrappers(BASE);
 
 test("every repeating Timer / infinite animation of the shell runs only under a condition (I3)", () => {
     const bad = [];
@@ -57,6 +74,12 @@ test("every repeating Timer / infinite animation of the shell runs only under a 
         if (p) bad.push(f + ":" + b.line + "  " + b.kind + ": " + p);
     }
     assert.deepEqual(bad, []);
+});
+
+test("a component wrapping an animation is checked like it (Anim, CAnim: audit 11 R1#10)", () => {
+    assert.ok(KINDS.split("|").includes("Anim") && KINDS.split("|").includes("CAnim"));
+    const src = "Item {\n Anim { loops: Animation.Infinite; running: true }\n CAnim on color { loops: Animation.Infinite }\n Anim { loops: Animation.Infinite; running: root.busy }\n}\n";
+    assert.deepEqual(blocks(src, KINDS).map(problem), ["running: true", "no running: condition", ""]);
 });
 
 test("the check sees a bad one (and a nested child's running: does not count for its parent)", () => {
