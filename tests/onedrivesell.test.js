@@ -127,7 +127,7 @@ test("INSTALLED: the binary or the service found without PATH", () => {
     const { spawnSync } = require("node:child_process");
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "od-inst-"));
-    const check = () => spawnSync("/bin/sh", ["-c", S.INSTALLED], { env: { HOME: home, PATH: "/usr/bin:/bin" } }).status;
+    const check = () => spawnSync("/bin/sh", ["-c", S.ACCOUNTS.onedrive.installed], { env: { HOME: home, PATH: "/usr/bin:/bin" } }).status;
     try {
         assert.notEqual(check(), 0, "nothing there");
         fs.mkdirSync(path.join(home, ".config/systemd/user"), { recursive: true });
@@ -442,7 +442,7 @@ test("signedIn: running and past the sign-in", () => {
 // audit 6.159.10 UX-16: send's optional parameters were typed string / int in QML — a missing one became
 // the word "undefined", sent as "item":"undefined" with every command
 test("send: optional parameters untyped in QML; request leaves out what is not given", () => {
-    const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/OneDriveSell.qml"), "utf8");
+    const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/CloudDrive.qml"), "utf8");
     const sig = qml.match(/function send\(([^)]*)\)/)[1];
     assert.equal(sig, "cmd: string, path: var, seconds: var, item: var, by: var, kbps: var, value: var, max: var");
     assert.equal(S.request("status", "", 1), '{"cmd":"status","id":1}\n');
@@ -573,7 +573,7 @@ test("pollMs: backs off while the daemon is not there (5 → 15 → 60 s)", () =
     assert.equal(S.pollMs(true, "enabled", 9), 15000);
 });
 test("no connect attempt while the socket file is not there", () => {
-    const qml = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "OneDriveSell.qml"), "utf8");
+    const qml = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "CloudDrive.qml"), "utf8");
     assert.match(qml, /"test", "-S"/, "the socket file is looked for before a connect");
     assert.match(qml, /S\.pollMs\(sock\.connected, root\.service, root\.missed\)/);
 });
@@ -600,7 +600,7 @@ test("backupToggle: the switch asks first before a move; resume / off go straigh
     assert.equal(S.backupStats("x"), null);
 });
 test("QML: a backup switch's onToggled never calls backupSet directly", () => {
-    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/OneDriveSellSection.qml"), "utf8");
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/CloudDriveSection.qml"), "utf8");
     for (const m of src.matchAll(/onToggled:\s*([^\n]+)/g)) assert.doesNotMatch(m[1], /backupSet\(modelData\.key,\s*checked\)/);
 });
 
@@ -633,7 +633,52 @@ test("notices: the first status being need-login says so once", () => {
     assert.deepEqual(keys(first, first, { loginTold: false }), [], "only the first status");
     const n = S.notices(S.fromStatus({}), first, null, { loginTold: false })[0];
     assert.ok(n.title && n.body && S.NOTICES.firstLogin);
-    const qml = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "OneDriveSell.qml"), "utf8");
+    const qml = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "CloudDrive.qml"), "utf8");
     assert.match(qml, /S\.notices\(before, after, ev, \{ loginTold: root\.loginTold \}\)/);
     assert.match(qml, /n\.key === "firstLogin"[^\n]*root\.loginTold = true|root\.loginTold = true/);
+});
+
+// 6.160.5: one library and one set of texts for both drives; Google Drive's are OneDrive's with the names put in
+test("ACCOUNTS: the two drives share nothing on disk or in systemd", () => {
+    const [a, b] = [S.ACCOUNTS.onedrive, S.ACCOUNTS.gdrive];
+    for (const k of ["name", "unit", "socket", "dir", "cfg", "installed"]) assert.notEqual(a[k], b[k], k);
+    const D = require("../lib/defaults.js").DEFAULTS;
+    for (const x of [a, b]) assert.deepEqual(D[x.cfg], { pauseMetered: true, pauseSaver: true }, x.cfg);
+});
+test("brand + I18n: Google Drive's texts are translated, no word of OneDrive or Microsoft in them", () => {
+    const { DICT, tr } = require("../lib/i18n.js");
+    for (const k of Object.keys(DICT).filter(x => /OneDrive|Microsoft/.test(x) && !/Google/.test(x))) {
+        const t = S.brand(k, "gdrive");
+        assert.equal(S.brand(k, "onedrive"), k);
+        assert.doesNotMatch(t, /OneDrive|Microsoft/);
+        if (k === "OneDrive") continue;
+        for (const l of ["en", "zh"]) { assert.notEqual(tr(t, l), t, l + ": " + t); assert.doesNotMatch(tr(t, l), /OneDrive|Microsoft/, l + ": " + t); }
+        assert.equal(tr(t, "vi"), t);
+    }
+    assert.equal(tr("Google Maps", "en"), "Google Maps");
+});
+test("Google's sign-in: a page, no code; the tray's own glyph while all is well; another drive's folder refused", () => {
+    assert.deepEqual(S.fromStatus({ login: { url: "https://accounts.google.com/x", code: "" } }).login, { url: "https://accounts.google.com/x", code: "" });
+    assert.equal(S.fromStatus({ login: {} }).login, null);
+    assert.equal(S.tray(S.fromStatus({ state: "ok" }), "gdrive").icon, "add_to_drive");
+    assert.equal(S.tray(S.fromStatus({ state: "ok" }), "onedrive").icon, "cloud_done");
+    assert.equal(S.tray(S.fromStatus({ state: "need-login" }), "gdrive").icon, "account_circle_off");
+    assert.match(S.mountDirProblem("/d/OneDrive/g", "/d/Google", 0, "/d/OneDrive"), /ổ đám mây khác/);
+    assert.equal(S.mountDirProblem("/d/G2", "/d/Google", 0, "/d/OneDrive"), "");
+    assert.match(S.notRunningReason({ reason: "no-client" }).label, /tệp ứng dụng Google/);
+});
+test("CLIENT_COPY: only a Google application file of type Desktop app, for this user only", () => {
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "gd-client-"));
+    const copy = text => {
+        fs.writeFileSync(path.join(d, "in.json"), text, { mode: 0o644 });
+        return spawnSync("/bin/sh", ["-c", S.CLIENT_COPY, "sh", path.join(d, "in.json"), path.join(d, "cfg/gdrive-client.json")]).status;
+    };
+    try {
+        assert.notEqual(copy('{"web":{"client_id":"x"}}'), 0);
+        assert.ok(!fs.existsSync(path.join(d, "cfg/gdrive-client.json")));
+        assert.equal(copy('{"installed":{"client_id":"x"}}'), 0);
+        assert.equal(fs.statSync(path.join(d, "cfg/gdrive-client.json")).mode & 0o777, 0o600);
+    } finally { fs.rmSync(d, { recursive: true }); }
 });

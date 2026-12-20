@@ -49,8 +49,9 @@ GridLayout {
         onTriggered: if (target && ShellState.trayIconHovered) root.showMenu(target)
     }
 
-    // 6.159.8.2: Sell's own OneDrive, first in the tray while it runs
-    OneDriveTray { id: oneDrive; size: root.barS.iconSize + 2 }
+    // 6.159.8.2: Sell's own OneDrive, Google Drive, first in the tray while they run
+    CloudDriveTray { id: oneDrive; drive: OneDriveSell; size: root.barS.iconSize + 2 }
+    CloudDriveTray { id: googleDrive; drive: GoogleDriveSell; size: root.barS.iconSize + 2 }
 
     Repeater {
         id: trayRepeater

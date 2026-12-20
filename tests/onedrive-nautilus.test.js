@@ -120,3 +120,10 @@ test("loading, what did not get done, the shell's app name", { skip: !hasPython 
         null,
         ["/nonexistent/sell-onedrive-test"]]);
 });
+
+// 6.160.5: two daemons, one a drive: a command goes to the one that has the file
+test("account: a path under the Google Drive mount goes to its daemon, any other to OneDrive's", { skip: !hasPython }, () => {
+    const out = py(`mounts = "sell-onedrive /d/OneDrive fuse.onedrive rw 0 0\\nsell-gdrive /d/My\\\\040Drive fuse.gdrive rw 0 0\\n"
+print(json.dumps([m.account(p, mounts) for p in ["/d/My Drive/a", "/d/My Drive", "/d/My Drive 2/a", "/d/OneDrive/a"]] + [m.socket_path("/x").endswith("/hoangducdt/onedrive.sock")]))`);
+    assert.deepEqual(out, ["gdrive", "gdrive", "onedrive", "onedrive", true]);
+});

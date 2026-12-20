@@ -1,5 +1,5 @@
-# Sell's OneDrive in Nautilus (docs/6.159.8.3-onedrive-file-manager.md): on files and folders of the
-# OneDrive mount, the right-click menu has "Always keep on this device" / "Free up space" (and, on one
+# Sell's OneDrive and Google Drive in Nautilus (docs/6.159.8.3-onedrive-file-manager.md): on files and folders
+# of either mount, the right-click menu has "Always keep on this device" / "Free up space" (and, on one
 # item already in the cloud, "Share" (copy a view-only / an editable link) / "View online", on one file
 # "Version history" — docs/6.159.11-onedrive-like-microsoft.md), and each
 # file carries an emblem for where it is (only in the cloud, on this device, always kept, syncing,
@@ -108,8 +108,29 @@ def menu(items):
 SHARE = {"shareView": "share", "shareEdit": "shareEdit"}
 
 
-def socket_path():
-    return os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid(), "hoangducdt", "onedrive.sock")
+def account(path, mounts=None):
+    """Whose drive a path is on: "gdrive" under a Google Drive mount (its type in the kernel's list, so no
+    file is asked for), else "onedrive"."""
+    if mounts is None:
+        try:
+            with open("/proc/self/mounts", encoding="utf-8", errors="surrogateescape") as f:
+                mounts = f.read()
+        except OSError:
+            mounts = ""
+    for line in mounts.splitlines():
+        part = line.split(" ")
+        if len(part) < 3 or part[2] != "fuse.gdrive":
+            continue
+        at = part[1].replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\")
+        if path == at or path.startswith(at + "/"):
+            return "gdrive"
+    return "onedrive"
+
+
+def socket_path(path):
+    """The socket of the daemon that has the path."""
+    run = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
+    return os.path.join(run, "hoangducdt", account(path) + ".sock")
 
 
 def ask(cmd, path, version=None):
@@ -409,7 +430,7 @@ if Nautilus is not None:
                     return done(None)
                 reader.read_line_async(GLib.PRIORITY_DEFAULT, None, got)
             conn.get_output_stream().write_bytes_async(GLib.Bytes.new(ask(cmd, path, version)), GLib.PRIORITY_DEFAULT, None, sent)
-        client.connect_async(Gio.UnixSocketAddress.new(socket_path()), None, connected)
+        client.connect_async(Gio.UnixSocketAddress.new(socket_path(path)), None, connected)
 
     def notify(summary, body):
         """A desktop notification (the shell shows it)."""
