@@ -67,7 +67,10 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     // started only once mounted (sd_notify READY): nothing writes into the bare folder underneath
     assert.match(unit, /^Type=notify$/m);
     // (no folder in the unit: the daemon mounts where Settings says — onedrive.json mountDir)
-    assert.match(unit, new RegExp(`ExecStart=${h(d, ".local/bin/sell-onedrive").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} mount\n`));
+    assert.match(unit, new RegExp(`ExecStart=${h(d, ".local/bin/sell-onedrive").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} --account onedrive mount\n`));
+    const google = fs.readFileSync(h(d, ".config/systemd/user/sell-gdrive.service"), "utf8"); // (6.160.5: the same program)
+    assert.match(google, /ExecStart=.*\/sell-onedrive --account gdrive mount\n/);
+    assert.match(google, /^Description=Google Drive /m);
     assert.match(unit, /WantedBy=default\.target/);
     // audit 6.159.10 R3-2 / F-21: a cause a restart does not fix (exit 2) is not restarted every 10 s; and a
     // daemon failing again and again stops being started
@@ -87,6 +90,7 @@ test("build while the service runs: restarted on the new binary", () => {
     const d = scratch();
     assert.equal(run(d, [], { ACTIVE: "1" }).status, 0);
     assert.match(calls(d), /systemctl --user try-restart sell-onedrive\.service/);
+    assert.match(calls(d), /systemctl --user try-restart sell-gdrive\.service/);
     fs.rmSync(d, { recursive: true });
 });
 
@@ -114,9 +118,9 @@ test("--uninstall: service stopped and disabled, files gone; the sign-in, the da
     fs.writeFileSync(h(d, ".local/bin/sell-onedrive"), `#!/bin/sh\necho "sell-onedrive $*" >> "${h(d, "unbackup.log")}"\n`, { mode: 0o755 });
     const r = run(d, ["--uninstall"]);
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(fs.readFileSync(h(d, "unbackup.log"), "utf8"), "sell-onedrive unbackup\n");
+    assert.equal(fs.readFileSync(h(d, "unbackup.log"), "utf8"), "sell-onedrive --account onedrive unbackup\nsell-onedrive --account gdrive unbackup\n");
     assert.match(calls(d), /systemctl --user disable --now sell-onedrive\.service/);
-    for (const p of [".local/bin/sell-onedrive", ".config/systemd/user/sell-onedrive.service",
+    for (const p of [".local/bin/sell-onedrive", ".config/systemd/user/sell-onedrive.service", ".config/systemd/user/sell-gdrive.service",
         ".local/share/nautilus-python/extensions/sell_onedrive.py", ".local/share/icons/hicolor/scalable/emblems/sell-onedrive-online.svg"])
         assert.ok(!fs.existsSync(h(d, p)), p);
     assert.ok(fs.existsSync(h(d, ".local/state/hoangducdt/onedrive/token.json")));

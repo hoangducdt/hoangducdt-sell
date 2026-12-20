@@ -46,17 +46,25 @@ func TestStatusCostBounded(t *testing.T) {
 	if c := s["cache"].(map[string]any); c["blocks"] != int64(n*256) {
 		t.Fatalf("%v", c)
 	}
-	bound := 20 * time.Millisecond
-	if raceOn { // (the database is Go too: -race slows the count itself ~50×)
-		bound *= 40
-	}
-	start := time.Now()
-	for i := 0; i < 10; i++ {
-		if _, err := d.Status(ctx); err != nil {
-			t.Fatal(err)
+	// Against reading the same queue row by row, here and now, not a time: the runner's speed is not what is
+	// tested (a slow one took 815 ms for the 800 allowed with -race). The fastest of a few of each.
+	fastest := func(f func() error) time.Duration {
+		best := time.Duration(1<<63 - 1)
+		for i := 0; i < 5; i++ {
+			start := time.Now()
+			if err := f(); err != nil {
+				t.Fatal(err)
+			}
+			best = min(best, time.Since(start))
 		}
+		return best
 	}
-	if per := time.Since(start) / 10; per > bound {
-		t.Fatalf("a status takes %v (at most %v)", per, bound)
+	status := fastest(func() error { _, err := d.Status(ctx); return err })
+	rows := fastest(func() error {
+		return st.View(ctx, func(tx *store.Tx) error { _, err := tx.Queue(); return err })
+	})
+	t.Logf("status %v, the queue row by row %v", status, rows)
+	if status >= rows { // (0.3-0.5 of it; with the rows or the cache entries read again: 1.4-1.8)
+		t.Fatalf("a status takes %v, reading the whole queue %v", status, rows)
 	}
 }

@@ -18,7 +18,7 @@ mindmap
       ShellRoot nạp mọi panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar có thanh tác vụ, ngăn kéo mô-đun, chuông thông báo, biểu tượng OneDrive trong khay, mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · edgehints: mũi tên cột khuất ở mép màn · đồng hồ thế giới · menu chia sẻ màn: đổi nguồn cast động niri · dock: xem trước cửa sổ khi rê icon
+      bar · dock · corners – bar có thanh tác vụ, ngăn kéo mô-đun, chuông thông báo, biểu tượng OneDrive và Google Drive trong khay, mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · edgehints: mũi tên cột khuất ở mép màn · đồng hồ thế giới · menu chia sẻ màn: đổi nguồn cast động niri · dock: xem trước cửa sổ khi rê icon
       dashboard · media · network · bluetooth – ghép thiết bị: PairDialog, mã PIN / xác nhận cho BtAgent
       breaks – phủ màn hình lúc nghỉ, hết giờ dùng app
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
@@ -29,7 +29,7 @@ mindmap
       settings/pages
       ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – chú thích ảnh chụp
     services/
-      Niri · Audio · Network · NetProfiles – IP, DNS, MTU từng hồ sơ dây / Wi-Fi đang dùng, tên card qua helper lan-name · OneDriveSell – OneDrive của Sell: daemon sell-onedrive qua socket · OllamaLocal – Ollama trên máy: dịch vụ, model – chỉ khi đã cài · Backup – sao lưu restic định kỳ: lịch, chạy ngay, khôi phục – chỉ khi đã cài · Firewall – tường lửa ufw: bật / tắt, mở cổng qua helper firewall – chỉ khi đã cài · Account – tài khoản: mật khẩu, tên, shell qua passwd / chfn / chsh, tự đăng nhập SDDM qua helper autologin · Lid – gập nắp laptop qua helper lid, lưu cho bộ cài qua dot-options · DataDrives – ổ dữ liệu tự gắn: /etc/fstab qua helper drives · SteamLibs – thư viện game Steam: libraryfolders.vdf qua app-cfg-write · SysCfg – ngôn ngữ hệ thống, bàn phím console, Secure Boot, dịch vụ hệ thống · VpnExtra – DNS chung mọi kết nối qua helper nm-dns và systemd-resolved, lưu cho bộ cài qua dot-options, proxy theo VPN · Location – công tắc định vị · RemoteDesktop – wayvnc · AutoRotate – tự xoay · NiriBinds – phím tắt người dùng theo tệp · Osk – bàn phím ảo qua wtype · Hooks – lệnh người dùng theo sự kiện · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
+      Niri · Audio · Network · NetProfiles – IP, DNS, MTU từng hồ sơ dây / Wi-Fi đang dùng, tên card qua helper lan-name · CloudDrive – một ổ đám mây của Sell: daemon sell-onedrive qua socket, hai bản OneDriveSell, GoogleDriveSell · OllamaLocal – Ollama trên máy: dịch vụ, model – chỉ khi đã cài · Backup – sao lưu restic định kỳ: lịch, chạy ngay, khôi phục – chỉ khi đã cài · Firewall – tường lửa ufw: bật / tắt, mở cổng qua helper firewall – chỉ khi đã cài · Account – tài khoản: mật khẩu, tên, shell qua passwd / chfn / chsh, tự đăng nhập SDDM qua helper autologin · Lid – gập nắp laptop qua helper lid, lưu cho bộ cài qua dot-options · DataDrives – ổ dữ liệu tự gắn: /etc/fstab qua helper drives · SteamLibs – thư viện game Steam: libraryfolders.vdf qua app-cfg-write · SysCfg – ngôn ngữ hệ thống, bàn phím console, Secure Boot, dịch vụ hệ thống · VpnExtra – DNS chung mọi kết nối qua helper nm-dns và systemd-resolved, lưu cho bộ cài qua dot-options, proxy theo VPN · Location – công tắc định vị · RemoteDesktop – wayvnc · AutoRotate – tự xoay · NiriBinds – phím tắt người dùng theo tệp · Osk – bàn phím ảo qua wtype · Hooks – lệnh người dùng theo sự kiện · Media · PwLists – danh sách PipeWire chép bằng handler — 4.17
       Equalizer – EQ + âm thanh mono · Cava · Weather · AutoLocation – vị trí theo IP: thời tiết, múi giờ · OcrTranslate – dịch chữ trên màn: OCR + AI, phủ lên chỗ cũ · Feeds – tin RSS cho widget · AirQuality – chất lượng không khí · MapTiles – ô bản đồ OSM, cache · SysInfo · Gamepads – tay cầm + pin, trình kiểm tra: trang Gaming · Rgb – đèn RGB / ARGB qua OpenRGB · Wol – Wake-on-LAN: ô bảng hệ thống, gửi gói qua socat · Docker – tab Docker của dashboard: container, log, image · RgbReact – đèn theo nhạc / nhiệt độ / sự kiện, qua scripts/rgb-direct.py · FailedUnits – unit systemd lỗi · WindowCwd – thư mục của cửa sổ đang dùng · SysLocale – vùng & định dạng cho mọi app: environment.d · LocalSend – gửi tệp LAN · Island – hoạt động trên đảo của bar · ClipCrypt – lịch sử clipboard mã hoá trên đĩa · AiUsage – hạn mức AI: Codex, Antigravity, Claude Code · Recorder – quay, tạm dừng, huỷ + ghi lại liên tục
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – chung CfgStore · AppWire · Fcitx · Notes · Undo – hoàn tác lần xoá gần nhất
@@ -62,21 +62,21 @@ mindmap
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – hàm chung script người dùng
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket · pad-rumble – rung thử tay cầm
-      onedrive-build – build sell-onedrive, menu Nautilus, dịch vụ người dùng gắn ~/OneDrive
+      onedrive-build – build sell-onedrive, menu Nautilus, hai dịch vụ người dùng: OneDrive, Google Drive
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
       lint · smoke-headless · smoke-tour – mở mọi phần trong niri headless, CI · codeql – CodeQL như CI, trên máy · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · icon-index – tra tệp icon · link · install · i18n – thông báo vi/en/zh
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – tự tạo âm thanh, nền đăng nhập, ảnh nền README, logo động fastfetch
-      dev-nested · dev/settings-cycle – cảnh báo khi lướt Settings · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/upower-mock – UPower giả · dev/onedrive-fake – daemon OneDrive giả · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
+      dev-nested · dev/settings-cycle – cảnh báo khi lướt Settings · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/upower-mock – UPower giả · dev/onedrive-fake – daemon OneDrive / Google Drive giả · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
       git-guard + .githooks/ – hook tác giả commit
     site/
       trang web công khai trên GitHub Pages qua pages.yml: content.js – chữ 3 ngôn ngữ · drive, privacy – Sell Drive cho màn đồng ý OAuth Google · style.css, app.js · dựng bằng scripts/gen-site, hướng dẫn lấy từ README, màu từ lib/palette
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     onedrive/
-      daemon Go OneDrive – cmd/sell-onedrive · cmd/gdrive-probe: thử đăng nhập Google Drive, chỉ đọc · graph: HTTP thử lại, 429 · auth: device code, token 0600 · quickxor · backup: chuyển Màn hình nền, Tài liệu, Ảnh vào OneDrive · graphtest: Graph giả + ổ giả cho test
+      daemon Go OneDrive – cmd/sell-onedrive · cmd/gdrive-probe: thử đăng nhập Google Drive, chỉ đọc · remote: interface Drive chung cho mọi nhà cung cấp · graph: OneDrive – HTTP thử lại, 429, cài đặt remote.Drive · gdrive: Google Drive – tên trùng, trang liên kết, không ghi đè bản mới hơn · auth: device code, token 0600; Google qua trình duyệt, token trong vòng khoá · quickxor · backup: chuyển Màn hình nền, Tài liệu, Ảnh vào OneDrive · graphtest, gdrivetest: máy chủ giả cho test
       store: SQLite nguồn sự thật, inode bền · delta: đồng bộ /delta, giữ thay đổi cục bộ
-      content: cache theo khối, tải Range, kiểm hash · fusefs: FUSE go-fuse, xattr user.sell.*, lệnh mount
+      place: nội dung tệp nằm trên ổ đã chọn, chuyển khi đổi ổ · content: cache theo khối, tải Range, kiểm hash · fusefs: FUSE go-fuse, xattr user.sell.*, lệnh mount
       fusefs/write: ghi ở máy trước rồi xếp hàng upload, mkdir, move, delete · names: tên OneDrive nhận
       queue: tải lên đơn / phiên 320 KiB, mkdir, move, delete, bản sao xung đột, chặn xoá hàng loạt
       integrations: Nautilus – menu Luôn giữ trên máy / Giải phóng dung lượng / Chia sẻ: liên kết chỉ xem hoặc chỉnh sửa / Xem trực tuyến / Lịch sử phiên bản, emblem trạng thái
@@ -105,17 +105,18 @@ flowchart TD
     N --> S
     SYS --> S
     NET --> S
-    OD["onedrive/ sell-onedrive: daemon Go"] -->|"graph: Retry-After, giới hạn đồng thời · auth: device code, refresh"| MS["Microsoft Graph + đăng nhập consumers"]
+    OD["onedrive/ sell-onedrive: daemon Go"] -->|"remote.Drive → graph: Retry-After, giới hạn đồng thời · auth: device code, refresh"| MS["Microsoft Graph + đăng nhập consumers"]
     OD -->|"token 0600 · onedrive.db: mục, deltaLink, hàng đợi truyền"| ODS["~/.local/state/hoangducdt/onedrive/"]
     MS -->|"/delta theo trang: me + thư mục chia sẻ"| OD
     MS -->|"/content Range: chỉ khối cần đọc"| OD
-    OD -->|"FUSE: inode bền, xattr user.sell.state"| ODM["~/OneDrive: trình quản lý tệp, ứng dụng"]
-    OD -->|"tệp thưa theo khối"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
+    OD -->|"remote.Drive → gdrive, tiến trình riêng --account gdrive · auth: trình duyệt, PKCE"| GG["Google Drive API"]
+    OD -->|"FUSE: inode bền, xattr user.sell.state"| ODM["~/OneDrive, ~/GoogleDrive hoặc thư mục đã chọn: trình quản lý tệp, ứng dụng"]
+    OD -->|"tệp thưa theo khối"| ODC["~/.local/state/hoangducdt/onedrive/files/, hoặc .OneDrive-data cạnh thư mục ở ổ khác"]
     ODM -->|"ghi ở máy trước, xếp hàng"| OD
     OD -->|"ipc: onedrive.sock, trạng thái + sự kiện"| S
     OD -->|"queue: PUT, phiên tải lên, PATCH, DELETE; kiểm cTag trước khi ghi"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: tuỳ chọn"] --> OD
-    SVC["systemd người dùng: sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
+    SVC["systemd người dùng: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount thư mục của từng ổ"| OD
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblem: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
     GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: panel nào mở, tab nào"]

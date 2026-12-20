@@ -53,5 +53,12 @@ func Check(name string) error {
 	return nil
 }
 
+// OneDrive is these rules as a remote.Names.
+type OneDrive struct{}
+
+func (OneDrive) Check(name string) error        { return Check(name) }
+func (OneDrive) Same(a, b string) bool          { return Same(a, b) }
+func (OneDrive) Distinct(name, _ string) string { return name } // (it never has two)
+
 // Same reports whether OneDrive sees two names as one (it ignores case).
 func Same(a, b string) bool { return strings.EqualFold(a, b) }

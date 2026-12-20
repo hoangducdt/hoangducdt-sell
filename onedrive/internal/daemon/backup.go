@@ -8,8 +8,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"sell-onedrive/internal/backup"
+	"sell-onedrive/internal/fusefs"
 )
 
 // Folder backup (6.159.11.8), as OneDrive's own: Desktop / Documents / Pictures move into OneDrive and
@@ -87,10 +89,18 @@ func (d *Daemon) backupProblem(src string) string {
 		return "holds-drive"
 	case within(d.Mount, src):
 		return "inside-drive"
+	case onOurMount(src):
+		return "other-drive" // (backed up in the other account already)
 	case d.HasUserDirsTool != nil && !d.HasUserDirsTool():
 		return "no-tool" // (it would move every file, then fail to point the folder there — F-17)
 	}
 	return ""
+}
+
+// onOurMount: p is on a drive of this program (this account's or another's).
+func onOurMount(p string) bool {
+	_, err := syscall.Getxattr(p, fusefs.XattrState, make([]byte, 64))
+	return err == nil
 }
 
 // BackupReconcile points each folder backed up at its OneDrive folder again — at login xdg-user-dirs

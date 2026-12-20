@@ -43,7 +43,8 @@ groups() {
     awk '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); d=a[2]; gsub(/^[ \t]+|[ \t]+$/,"",d); order[++k]=n; desc[n]=d; cnt[n]=0; next }
          /^#/ || /^[ \t]*$/ { next } { cnt[n]++ }
          END { for (i=1;i<=k;i++) printf "%s\t%d\t%s\n", order[i], cnt[order[i]], desc[order[i]] }' "$repo/packages/optional.txt"; }
-group_pkgs() { awk -v g="$1" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt"; }
+# (gdrive: Google Drive, the same program as OneDrive — not among the groups listed until its audit is done, 6.160)
+group_pkgs() { local g="$1"; [ "$g" = gdrive ] && g=onedrive; awk -v g="$g" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt"; }
 
 # the root helpers (source:destination:mode) — the only system files this installer writes
 SYSROOT="${SELL_SYSROOT:-}"   # tests only: an isolated tree instead of /
@@ -177,9 +178,10 @@ HELPERS_DO=0
 if [[ " ${chosen[*]} " == *" login "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
 # OneDrive: built when its group is chosen (and turned on then); rebuilt on every run once installed and
 # older than the repo (an update runs --groups none), never turned on there
-OD_DO=0 OD_ON=0
-if [[ " ${chosen[*]} " == *" onedrive "* ]]; then OD_DO=1 OD_ON=1
-elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" --check 2>/dev/null)" = stale ]; then OD_DO=1; fi
+OD_DO=0 OD_ON=()
+# (one program for both drives — 6.160.5: the group says which one is turned on)
+for a in onedrive gdrive; do [[ " ${chosen[*]} " == *" $a "* ]] && OD_DO=1 && OD_ON+=("$a"); done
+if [ "$OD_DO" = 1 ]; then :; elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" --check 2>/dev/null)" = stale ]; then OD_DO=1; fi
 [ "$OD_DO" = 1 ] && total=$((total + 1))
 
 # Repo packages via pacman, the rest via paru. A package already satisfied — by itself or by one
@@ -267,18 +269,17 @@ if [ "$OD_DO" = 1 ]; then
     run sudo -k 2>/dev/null || true
     if [ "$DRY" = 1 ]; then # (the plan shown, not caught in $out / sent to /dev/null — audit 6.159.10 R3-10)
         run bash "$odbuild"
-        [ "$OD_ON" = 0 ] || run systemctl --user enable --now sell-onedrive.service
+        for a in "${OD_ON[@]}"; do run systemctl --user enable --now "sell-$a.service"; done
     elif out="$(bash "$odbuild")"; then
-        if [ "$OD_ON" = 1 ]; then
+        for a in "${OD_ON[@]}"; do
             # (turned on but not starting — a folder holding files…: said, Settings tells why — R3-2)
-            if ! run systemctl --user enable --now sell-onedrive.service >/dev/null 2>&1; then
-                if run systemctl --user enable sell-onedrive.service >/dev/null 2>&1; then
-                    OD_WARN="$(t "đã bật nhưng chưa chạy được — Cài đặt › OneDrive cho biết lý do")"
-                else
-                    OD_WARN="$(t "chưa bật được dịch vụ — bật OneDrive trong Cài đặt")"
-                fi
+            run systemctl --user enable --now "sell-$a.service" >/dev/null 2>&1 && continue
+            if run systemctl --user enable "sell-$a.service" >/dev/null 2>&1; then
+                OD_WARN="$(t "đã bật nhưng chưa chạy được — Cài đặt › Ổ mạng & đám mây cho biết lý do")"
+            else
+                OD_WARN="$(t "chưa bật được dịch vụ — bật trong Cài đặt › Ổ mạng & đám mây")"
             fi
-        fi
+        done
     else
         OD_WARN="$out"
     fi

@@ -1,7 +1,7 @@
-// Package delta brings the store up to date with the cloud through Graph's /delta, one scope at a time:
+// Package delta brings the store up to date with the cloud through the drive's changes, one scope at a time:
 // the user's drive ("me") and every folder shared with them that they added to it ("shared:<itemID>").
 // Each page is applied in one transaction together with the link to the next page, so a crash resumes
-// where it stopped. Rules (docs/6.159.1-onedrive-design.md, section 4): 410 means enumerate again, not
+// where it stopped. Rules (docs/6.159.1-onedrive-design.md, section 4): "too old" (410) means enumerate again, not
 // "everything was deleted"; a deletion or a change in the cloud never overwrites a local change; IDs are
 // normalised; OneNote notebooks and malware are skipped.
 package delta
@@ -10,11 +10,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path"
-	"strings"
 	"time"
 
-	"sell-onedrive/internal/graph"
+	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
 
@@ -45,7 +43,7 @@ type Change struct {
 
 // Syncer runs delta syncs. Not for concurrent use: one daemon, one Syncer.
 type Syncer struct {
-	G *graph.Client
+	G remote.Drive
 	S *store.Store
 	// OnCommit, if set, gets the changes of each page after its transaction committed (never inside it:
 	// telling the kernel can make it call back into the file system, which reads the store).
@@ -91,13 +89,6 @@ func (y *Syncer) Sync(ctx context.Context) (Stats, error) {
 	}
 }
 
-func startURL(sc *store.Scope) string {
-	if sc.Key == MeScope {
-		return graph.RootDeltaURL
-	}
-	return graph.SharedDeltaURL(sc.DriveID, sc.ItemID)
-}
-
 func (y *Syncer) syncScope(ctx context.Context, key string, st *Stats) error {
 	var sc *store.Scope
 	if err := y.S.Update(ctx, func(tx *store.Tx) (err error) { sc, err = tx.GetScope(key); return }); err != nil || sc == nil {
@@ -108,6 +99,7 @@ func (y *Syncer) syncScope(ctx context.Context, key string, st *Stats) error {
 		sc.Gen++
 		return y.S.Update(ctx, func(tx *store.Tx) error { return tx.PutScope(sc) })
 	}
+	scope := func() remote.Scope { return remote.Scope{DriveID: sc.DriveID, ItemID: sc.ItemID} }
 	link := sc.Cursor
 	if link == "" {
 		link = sc.DeltaLink
@@ -116,12 +108,11 @@ func (y *Syncer) syncScope(ctx context.Context, key string, st *Stats) error {
 		if err := restart(); err != nil {
 			return err
 		}
-		link = startURL(sc)
 	}
 	resyncs := 0
 	for {
-		page, err := y.G.Delta(ctx, link)
-		if graph.StatusOf(err) == 410 {
+		page, err := y.G.Changes(ctx, scope(), link)
+		if errors.Is(err, remote.ErrResync) {
 			if resyncs++; resyncs > maxResyncs {
 				return fmt.Errorf("410 Gone %d times in a row: %w", resyncs, err)
 			}
@@ -129,7 +120,7 @@ func (y *Syncer) syncScope(ctx context.Context, key string, st *Stats) error {
 			if err := restart(); err != nil {
 				return err
 			}
-			link = startURL(sc)
+			link = ""
 			continue
 		}
 		if err != nil {
@@ -143,15 +134,15 @@ func (y *Syncer) syncScope(ctx context.Context, key string, st *Stats) error {
 				return errors.Join(err, errors.New("scope vanished"))
 			}
 			*sc = *cur
-			for i := range page.Value {
-				if err := y.apply(tx, sc, &page.Value[i], st); err != nil {
+			for i := range page.Items {
+				if err := y.apply(tx, sc, &page.Items[i], st); err != nil {
 					return err
 				}
 			}
-			if page.NextLink != "" {
-				sc.Cursor = page.NextLink
+			if page.Next != "" {
+				sc.Cursor = page.Next
 			} else {
-				sc.Cursor, sc.DeltaLink = "", page.DeltaLink
+				sc.Cursor, sc.DeltaLink = "", page.Final
 				if sc.Enumerating {
 					if err := y.sweep(tx, sc, st); err != nil {
 						return err
@@ -167,46 +158,23 @@ func (y *Syncer) syncScope(ctx context.Context, key string, st *Stats) error {
 		if y.OnCommit != nil && len(y.pending) > 0 {
 			y.OnCommit(append([]Change(nil), y.pending...))
 		}
-		if page.NextLink == "" {
+		if page.Next == "" {
 			return nil
 		}
-		link = page.NextLink
+		link = page.Next
 	}
 }
 
-// skipped: items the daemon never shows (OneNote notebooks are not files; malware cannot be downloaded).
-func skipped(di *graph.DriveItem) bool {
-	if di.Malware != nil || (di.Package != nil && strings.EqualFold(di.Package.Type, "oneNote")) {
-		return true
-	}
-	if di.File != nil {
-		switch strings.ToLower(path.Ext(di.Name)) {
-		case ".one", ".onetoc2":
-			return true
-		}
-	}
-	return false
-}
-
-func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, di *graph.DriveItem, st *Stats) error {
-	id := graph.NormalizeItemID(di.ID)
-	drive := sc.DriveID
-	if di.ParentReference != nil && di.ParentReference.DriveID != "" {
-		drive = graph.NormalizeDriveID(di.ParentReference.DriveID)
-	}
-	if drive == "" {
-		if d, _, ok := strings.Cut(id, "!"); ok {
-			drive = d
-		}
-	}
+func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, ri *remote.Item, st *Stats) error {
+	drive, id := ri.DriveID, ri.ID
 	if sc.Key == MeScope && sc.DriveID == "" {
 		sc.DriveID = drive
 	}
-	if di.Deleted != nil || skipped(di) {
-		if skipped(di) && di.Deleted == nil {
+	if ri.Deleted || ri.Hidden {
+		if !ri.Deleted {
 			st.Skipped++
 		}
-		if di.Deleted != nil && sc.Key == MeScope { // in the recycle bin: listed, to bring back (6.159.11.6)
+		if ri.Deleted && sc.Key == MeScope { // in the recycle bin: listed, to bring back (6.159.11.6)
 			if cur, err := tx.Get(drive, id); err != nil {
 				return err
 			} else if cur != nil && !cur.Orphan {
@@ -219,32 +187,21 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, di *graph.DriveItem, st *S
 		return err
 	}
 
-	it := &store.Item{DriveID: drive, ID: id, Name: di.Name, Size: di.Size, ETag: di.ETag, CTag: di.CTag,
-		QuickXor: di.QuickXorHash(), MTime: di.ModTime(), Scope: sc.Key, Gen: sc.Gen,
-		Dir: di.Folder != nil || di.Root != nil || di.RemoteItem != nil}
-	if di.ParentReference != nil && di.Root == nil {
-		it.ParentDrive, it.ParentID = drive, graph.NormalizeItemID(di.ParentReference.ID)
-		if it.ParentID == "" {
-			it.ParentDrive = ""
-		}
-	}
+	it := &store.Item{DriveID: drive, ID: id, ParentDrive: ri.ParentDrive, ParentID: ri.ParentID, Name: ri.Name, Size: ri.Size,
+		ETag: ri.ETag, CTag: ri.CTag, QuickXor: ri.Hash, MTime: ri.MTime, Scope: sc.Key, Gen: sc.Gen, Dir: ri.Dir, ReadOnly: ri.ReadOnly}
 	if sc.Key != MeScope && id == sc.ItemID { // the shared folder itself: its parent is outside the scope
 		it.ParentDrive, it.ParentID = "", ""
 	}
-	if di.Root != nil && sc.Key == MeScope {
+	if ri.Root && sc.Key == MeScope {
 		it.Inode = store.RootInode
 	}
-	if ri := di.RemoteItem; ri != nil {
-		rd := ""
-		if ri.ParentReference != nil {
-			rd = graph.NormalizeDriveID(ri.ParentReference.DriveID)
-		}
-		it.RemoteDrive, it.RemoteID = rd, graph.NormalizeItemID(ri.ID)
+	if ri.Link.ID != "" {
+		it.RemoteDrive, it.RemoteID = ri.Link.DriveID, ri.Link.ID
 		key := SharedScope(it.RemoteID)
 		if s, err := tx.GetScope(key); err != nil {
 			return err
-		} else if s == nil && rd != "" {
-			if err := tx.PutScope(&store.Scope{Key: key, DriveID: rd, ItemID: it.RemoteID}); err != nil {
+		} else if s == nil && it.RemoteDrive != "" {
+			if err := tx.PutScope(&store.Scope{Key: key, DriveID: it.RemoteDrive, ItemID: it.RemoteID}); err != nil {
 				return err
 			}
 		}
@@ -253,6 +210,11 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, di *graph.DriveItem, st *S
 	cur, err := tx.Get(drive, id)
 	if err != nil {
 		return err
+	}
+	if it.ParentID != "" && (cur == nil || !cur.LocalMeta) {
+		if it.Name, err = y.showName(tx, it, cur); err != nil {
+			return err
+		}
 	}
 	if cur == nil {
 		parentPinned := false
@@ -308,6 +270,9 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, di *graph.DriveItem, st *S
 		}
 		st.Updated++
 	default:
+		if cur.Dirty { // (the size and the time are those of the change here, not sent yet)
+			it.Size, it.MTime = cur.Size, cur.MTime
+		}
 		st.Updated++
 	}
 	if err := tx.Put(it); err != nil {
@@ -316,6 +281,29 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, di *graph.DriveItem, st *S
 	y.pending = append(y.pending, Change{Ino: it.Inode, OldParentDrive: cur.ParentDrive, OldParentID: cur.ParentID, OldName: cur.Name,
 		ParentDrive: it.ParentDrive, ParentID: it.ParentID, Name: it.Name, Content: changed && !it.Conflict})
 	return nil
+}
+
+// showName is the name the item shows under: its own, or the drive's distinct one when the folder has
+// another of that name (a drive that allows it). Kept once given: a name does not change because the other
+// one went away.
+func (y *Syncer) showName(tx *store.Tx, it, cur *store.Item) (string, error) {
+	other := y.G.Names().Distinct(it.Name, it.ID)
+	if other == it.Name {
+		return it.Name, nil
+	}
+	if cur != nil && cur.ParentID == it.ParentID && cur.Name == other {
+		return other, nil
+	}
+	same, err := tx.NamedIn(it.ParentDrive, it.ParentID, it.Name)
+	if err != nil {
+		return "", err
+	}
+	for _, s := range same {
+		if s.ID != it.ID && !s.LocalDeleted && !s.IsLocal() { // (one made here meets it when it is uploaded)
+			return other, nil
+		}
+	}
+	return it.Name, nil
 }
 
 // contentChanged compares hashes, then content tags (cTag does not change on rename / move). The hash

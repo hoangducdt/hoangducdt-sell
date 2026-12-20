@@ -14,6 +14,7 @@ import (
 
 	"sell-onedrive/internal/graph"
 	"sell-onedrive/internal/graphtest"
+	"sell-onedrive/internal/remote"
 )
 
 type clock struct {
@@ -58,11 +59,11 @@ func TestDeviceLogin(t *testing.T) {
 	if _, err := src.Token(context.Background()); !errors.Is(err, ErrNeedLogin) {
 		t.Fatalf("Token before login: %v", err)
 	}
-	var shown *DeviceCode
-	if err := src.Login(context.Background(), func(dc *DeviceCode) { shown = dc }); err != nil {
+	var shown remote.Prompt
+	if err := src.Login(context.Background(), func(p remote.Prompt) { shown = p }); err != nil {
 		t.Fatal(err)
 	}
-	if shown == nil || shown.UserCode != srv.UserCode || !strings.Contains(shown.Message, srv.UserCode) {
+	if shown.URL == "" || shown.Code != srv.UserCode {
 		t.Fatalf("shown %+v", shown)
 	}
 	want := []time.Duration{5 * time.Second, 5 * time.Second, 5 * time.Second, 10 * time.Second}
@@ -98,7 +99,7 @@ func TestDeviceLoginDeclinedExpiredUnknownClient(t *testing.T) {
 	srv, f, st, _ := setup(t)
 	srv.Decline = true
 	src, _ := NewSource(f, st)
-	if err := src.Login(context.Background(), func(*DeviceCode) {}); !errors.Is(err, ErrDeclined) {
+	if err := src.Login(context.Background(), func(remote.Prompt) {}); !errors.Is(err, ErrDeclined) {
 		t.Fatalf("declined: %v", err)
 	}
 
@@ -106,7 +107,7 @@ func TestDeviceLoginDeclinedExpiredUnknownClient(t *testing.T) {
 	srv2.PendingPolls = 1 << 30
 	f2.Sleep = func(ctx context.Context, d time.Duration) error { clk2.advance(time.Minute); return nil }
 	src2, _ := NewSource(f2, st2)
-	if err := src2.Login(context.Background(), func(*DeviceCode) {}); !errors.Is(err, ErrExpired) {
+	if err := src2.Login(context.Background(), func(remote.Prompt) {}); !errors.Is(err, ErrExpired) {
 		t.Fatalf("expired: %v", err)
 	}
 	if n := srv2.Count("POST /consumers/oauth2/v2.0/token"); n < 10 || n > 16 {
@@ -116,7 +117,7 @@ func TestDeviceLoginDeclinedExpiredUnknownClient(t *testing.T) {
 	_, f3, st3, _ := setup(t)
 	f3.ClientID = "00000000-0000-0000-0000-00000000dead"
 	src3, _ := NewSource(f3, st3)
-	err := src3.Login(context.Background(), func(*DeviceCode) { t.Fatal("no code for an unknown client") })
+	err := src3.Login(context.Background(), func(remote.Prompt) { t.Fatal("no code for an unknown client") })
 	var ae *graph.APIError
 	if !errors.As(err, &ae) || ae.Code != "unauthorized_client" {
 		t.Fatalf("unknown client: %v", err)

@@ -26,6 +26,7 @@ import (
 
 	"sell-onedrive/internal/auth"
 	"sell-onedrive/internal/graph"
+	"sell-onedrive/internal/remote"
 )
 
 const usage = "usage: gdrive-probe login CLIENT.json | check CLIENT.json | logout"
@@ -61,7 +62,7 @@ func (g *google) get(ctx context.Context, token, path string, q url.Values, out 
 }
 
 // check refreshes the saved login (the point of the probe: does the refresh token still work?) and reads.
-func (g *google) check(ctx context.Context, c client, s auth.Store) (*report, error) {
+func (g *google) check(ctx context.Context, s auth.Store) (*report, error) {
 	saved, err := s.Load()
 	if err != nil {
 		return nil, err
@@ -70,9 +71,9 @@ func (g *google) check(ctx context.Context, c client, s auth.Store) (*report, er
 	if err != nil {
 		return nil, err
 	}
-	t, err := g.grant(ctx, c, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {saved.RefreshToken}})
-	var ae *apiError
-	if errors.As(err, &ae) && ae.Reason == "invalid_grant" {
+	t, err := g.auth.Refresh(ctx, saved.RefreshToken)
+	var ae *graph.APIError
+	if errors.As(err, &ae) && ae.Code == "invalid_grant" {
 		return nil, fmt.Errorf("%w: %v", auth.ErrNeedLogin, err)
 	}
 	if err != nil {
@@ -170,14 +171,15 @@ func run(ctx context.Context, args []string, g *google, s auth.Store, open func(
 	if len(args) != 2 || (args[0] != "login" && args[0] != "check") {
 		return errors.New(usage)
 	}
-	c, err := loadClient(args[1])
+	c, err := auth.LoadGoogleClient(args[1])
 	if err != nil {
 		return err
 	}
+	g.auth.Client = c
 	if args[0] == "login" {
 		lctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
-		t, err := g.login(lctx, c, open)
+		t, err := g.auth.Login(lctx, func(p remote.Prompt) { open(p.URL) })
 		if err != nil {
 			return err
 		}
@@ -185,7 +187,7 @@ func run(ctx context.Context, args []string, g *google, s auth.Store, open func(
 			return err
 		}
 	}
-	r, err := g.check(ctx, c, s)
+	r, err := g.check(ctx, s)
 	if err != nil {
 		return err
 	}
@@ -201,12 +203,8 @@ func main() {
 	if state == "" {
 		state = filepath.Join(os.Getenv("HOME"), ".local/state")
 	}
-	g := &google{
-		authURL:  "https://accounts.google.com/o/oauth2/v2/auth",
-		tokenURL: "https://oauth2.googleapis.com/token",
-		driveURL: "https://www.googleapis.com/drive/v3",
-		http:     &http.Client{Transport: graph.NewTransport(false, false), Timeout: time.Minute},
-	}
+	hc := &http.Client{Transport: graph.NewTransport(false, false), Timeout: time.Minute}
+	g := &google{auth: auth.Google{HTTP: hc}, driveURL: "https://www.googleapis.com/drive/v3", http: hc}
 	open := func(u string) {
 		fmt.Fprintln(os.Stderr, "Sign in with a Google account on this page:\n"+u)
 		if cmd := exec.Command("xdg-open", u); cmd.Start() == nil {

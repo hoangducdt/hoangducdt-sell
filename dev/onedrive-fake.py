@@ -3,13 +3,13 @@
 nested niri with no drive, account or network: it answers the shell's commands with a fixed state.
 
     eval "$(scripts/dev-nested.sh --env)"   # (its XDG_RUNTIME_DIR: the nested shell's socket path)
-    python3 dev/onedrive-fake.py [held] [account] [login] [paused] [refuse-pin]
-        # held: a mass deletion waiting for a confirmation; account: another account was signed in;
+    python3 dev/onedrive-fake.py [gdrive] [held] [account] [login] [paused] [refuse-pin]
+        # gdrive: the Google Drive daemon (run one of each for both); held: a mass deletion waiting for a confirmation; account: another account was signed in;
         # login: not signed in yet; paused: paused for two hours; refuse-pin: "Always keep" refused
     # (Nautilus in the nested niri asks it too: Version history answers after 4 s)
     qs ipc -p "$SELL_REPO/shell.qml" call shell settingsPage system ; grim …
 
-Socket: $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock — JSON lines, as onedrive/internal/ipc/ipc.go.
+Socket: $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock (gdrive.sock) — JSON lines, as onedrive/internal/ipc/ipc.go.
 Stop it with Ctrl+C (the socket is removed).
 """
 import json
@@ -20,7 +20,8 @@ import threading
 import time
 
 HOME = os.path.expanduser("~")
-MOUNT = os.path.join(HOME, "OneDrive")
+GDRIVE = "gdrive" in sys.argv[1:]
+MOUNT = os.path.join(HOME, "GoogleDrive" if GDRIVE else "OneDrive")
 HELD = "held" in sys.argv[1:]
 ACCOUNT = "account" in sys.argv[1:]
 LOGIN = "login" in sys.argv[1:]
@@ -88,14 +89,14 @@ def serve(conn):
 def main():
     run = os.environ.get("XDG_RUNTIME_DIR") or sys.exit("XDG_RUNTIME_DIR is not set")
     os.makedirs(os.path.join(run, "hoangducdt"), mode=0o700, exist_ok=True)
-    path = os.path.join(run, "hoangducdt", "onedrive.sock")
+    path = os.path.join(run, "hoangducdt", "gdrive.sock" if GDRIVE else "onedrive.sock")
     if os.path.exists(path):
         sys.exit(path + " exists: a daemon (real or fake) is running there")
     srv = socket.socket(socket.AF_UNIX)
     srv.bind(path)
     os.chmod(path, 0o600)
     srv.listen()
-    print("fake OneDrive daemon on " + path, flush=True)
+    print("fake daemon on " + path, flush=True)
     try:
         while True:
             conn, _ = srv.accept()

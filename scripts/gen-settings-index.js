@@ -4,6 +4,7 @@
 //   node scripts/gen-settings-index.js        (rewrites the file)
 const fs = require("fs");
 const path = require("path");
+const { brand } = require("../lib/onedrivesell.js");
 const root = path.join(__dirname, "..");
 
 function build() {
@@ -21,7 +22,9 @@ function build() {
         const src = fs.readFileSync(file, "utf8").replace(/^\s*(\w+(?:Page|Section)) \{[^}\n]*\}\s*$/gm, (all, sub) => {
             if (sub === "NiriOptsPage") return all;     // indexed from its schema below
             const f = path.join(root, sub.endsWith("Page") ? "modules/settings/pages" : "modules/settings", sub + ".qml");
-            return fs.existsSync(f) ? fs.readFileSync(f, "utf8") : all;
+            const text = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : all;
+            // (one section for both cloud drives, its texts written for OneDrive: CloudDrive.tr)
+            return all.includes("GoogleDriveSell") ? text.replace(/(drive\.tr\(")([^"]*)/g, (m, a, t) => a + brand(t, "gdrive")) : text;
         });
         out.push({ page: label, icon, title: label, desc: "", section: "" });
         let section = "";
@@ -56,7 +59,7 @@ function build() {
                 for (const f of require("../lib/features.js").FEATURES) out.push({ page: label, icon, title: f.label, desc: f.desc, section });
                 continue;
             }
-            const st = /SectionTitle \{ text: (?:I18n\.tr\()?"([^"]+)"/.exec(l);
+            const st = /SectionTitle \{ text: (?:(?:I18n|drive)\.tr\()?"([^"]+)"/.exec(l);
             if (st) {
                 section = st[1];
                 if (st[1] !== label) out.push({ page: label, icon, title: st[1], desc: "", section: "" });  // else: the page entry itself
@@ -65,10 +68,10 @@ function build() {
             const sub = /StyledText \{ text: (?:I18n\.tr\()?"([^"]+)"\)?; font\.weight: Font\.DemiBold/.exec(l);
             if (sub) { out.push({ page: label, icon, title: sub[1], desc: "", section }); continue; }
             // (not a `title:` passed in a call, e.g. FilePicker.pick({ title: … }))
-            const t = /(?<!\(\{ )title: (?:I18n\.tr\()?"([^"]+)"/.exec(l);
+            const t = /(?<!\(\{ )title: (?:(?:I18n|drive)\.tr\()?"([^"]+)"/.exec(l);
             const near = lines.slice(Math.max(0, i - 2), i + 1).join(" ");
             if (t && /(SettingRow|icon:)/.test(near)) {
-                const D = /description: (?:I18n\.tr\()?"((?:[^"\\]|\\.)*)"/;
+                const D = /description: (?:(?:I18n|drive)\.tr\()?"((?:[^"\\]|\\.)*)"/;
                 const d = D.exec(l) || D.exec(lines[i + 1] || "");
                 const e = { page: label, icon, title: t[1], desc: d ? d[1].replace(/\\"/g, '"') : "", section };
                 // a row that may not be there (in a conditional Repeater, or `visible:` on a condition):

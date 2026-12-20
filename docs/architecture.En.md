@@ -18,7 +18,7 @@ mindmap
       ShellRoot loads every panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar has a taskbar, module drawers, a notification bell, a OneDrive tray icon, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target · dock: window previews on hover
+      bar · dock · corners – bar has a taskbar, module drawers, a notification bell, OneDrive and Google Drive tray icons, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target · dock: window previews on hover
       dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
       breaks – full-screen break, app time limit
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
@@ -29,7 +29,7 @@ mindmap
       settings/pages
       ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – screenshot annotation
     services/
-      Niri · Audio · Network · NetProfiles – IP, DNS, MTU per wired / in-use Wi-Fi profile, the card name via the lan-name helper · OneDriveSell – Sell's OneDrive: the sell-onedrive daemon over its socket · OllamaLocal – the local Ollama: service, models – only when installed · Backup – the scheduled restic backup: schedule, run now, restore – only when installed · Firewall – the ufw firewall: on / off, ports through the firewall helper – only when installed · Account – the account: password, name, shell via passwd / chfn / chsh, SDDM automatic login via the autologin helper · Lid – closing a laptop lid via the lid helper, saved for the installer via dot-options · DataDrives – data drives mounted at start: /etc/fstab via the drives helper · SteamLibs – Steam game libraries: libraryfolders.vdf via app-cfg-write · SysCfg – system language, console keyboard, Secure Boot, system services · VpnExtra – one DNS for every connection via the nm-dns helper and systemd-resolved, saved for the installer via dot-options, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Osk – on-screen keyboard via wtype · Hooks – user commands on events · Media · PwLists – PipeWire lists copied by handler — 4.17
+      Niri · Audio · Network · NetProfiles – IP, DNS, MTU per wired / in-use Wi-Fi profile, the card name via the lan-name helper · CloudDrive – one of Sell's cloud drives: the sell-onedrive daemon over its socket, twice: OneDriveSell, GoogleDriveSell · OllamaLocal – the local Ollama: service, models – only when installed · Backup – the scheduled restic backup: schedule, run now, restore – only when installed · Firewall – the ufw firewall: on / off, ports through the firewall helper – only when installed · Account – the account: password, name, shell via passwd / chfn / chsh, SDDM automatic login via the autologin helper · Lid – closing a laptop lid via the lid helper, saved for the installer via dot-options · DataDrives – data drives mounted at start: /etc/fstab via the drives helper · SteamLibs – Steam game libraries: libraryfolders.vdf via app-cfg-write · SysCfg – system language, console keyboard, Secure Boot, system services · VpnExtra – one DNS for every connection via the nm-dns helper and systemd-resolved, saved for the installer via dot-options, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Osk – on-screen keyboard via wtype · Hooks – user commands on events · Media · PwLists – PipeWire lists copied by handler — 4.17
       Equalizer – EQ + mono audio · Cava · Weather · AutoLocation – location from IP: weather, time zone · OcrTranslate – screen translation: OCR + AI, laid over the original · Feeds – RSS for widgets · AirQuality – air quality · MapTiles – cached OSM map tiles · SysInfo · Gamepads – gamepads + battery, tester: Gaming page · Rgb – RGB / ARGB lighting through OpenRGB · Wol – Wake-on-LAN: a system panel tile, packets sent through socat · Docker – the dashboard’s Docker tab: containers, logs, images · RgbReact – lights following music / temperature / events, via scripts/rgb-direct.py · FailedUnits – failed systemd units · WindowCwd – focused window folder · SysLocale – region & formats for every app: environment.d · LocalSend – LAN file sending · Island – bar island activity · ClipCrypt – clipboard history encrypted on disk · AiUsage – AI usage limits: Codex, Antigravity, Claude Code · Recorder – recording, pause, discard + continuous capture
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – shared CfgStore · AppWire · Fcitx · Notes · Undo – undo the latest deletion
@@ -62,21 +62,21 @@ mindmap
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – shared helpers of user scripts
       fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test
-      onedrive-build – build sell-onedrive, install the Nautilus menu and mount ~/OneDrive via a user service
+      onedrive-build – build sell-onedrive, install the Nautilus menu and two user services: OneDrive, Google Drive
       ai-* · voice · sddm · plymouth
       packages/polkit root helper
       lint · smoke-headless · smoke-tour – opens every part in a headless niri, CI · codeql – CodeQL as in CI, locally · quickshell-next – weekly CI · gen-settings-index · gen-emoji – emoji set · gen-material-icons – icon names for the picker · icon-index – finds icon files · link · install · i18n – vi/en/zh messages
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – self-made sounds, login background, README wallpaper, animated fastfetch logos
-      dev-nested · dev/settings-cycle – warnings while going through Settings · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/upower-mock – fake UPower · dev/onedrive-fake – fake OneDrive daemon · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots · dev/icon-probe – icons that warn · dev/aa-measure – antialiasing on the real screen
+      dev-nested · dev/settings-cycle – warnings while going through Settings · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/upower-mock – fake UPower · dev/onedrive-fake – fake OneDrive / Google Drive daemon · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots · dev/icon-probe – icons that warn · dev/aa-measure – antialiasing on the real screen
       git-guard + .githooks/ – commit author hook
     site/
       public web site on GitHub Pages through pages.yml: content.js – words in 3 languages · drive, privacy – Sell Drive for the Google OAuth consent screen · style.css, app.js · built by scripts/gen-site, guide from the README, colours from lib/palette
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
     onedrive/
-      OneDrive Go daemon – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive sign-in trial, read-only · graph: HTTP retries, 429 · auth: device code, token 0600 · quickxor · backup: move Desktop, Documents and Pictures into OneDrive · graphtest: fake Graph server and fake drive for tests
+      OneDrive Go daemon – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive sign-in trial, read-only · remote: the Drive interface every provider shares · graph: OneDrive – HTTP retries, 429, implements remote.Drive · gdrive: Google Drive – duplicate names, link pages, newer versions never overwritten · auth: device code, token 0600; Google through the browser, token in the keyring · quickxor · backup: move Desktop, Documents and Pictures into OneDrive · graphtest, gdrivetest: fake servers for tests
       store: SQLite source of truth, persistent inodes · delta: /delta sync preserves local changes
-      content: block cache, Range downloads, hash verification · fusefs: FUSE via go-fuse, user.sell.* xattrs, mount command
+      place: contents on the disk picked, moved when it changes · content: block cache, Range downloads, hash verification · fusefs: FUSE via go-fuse, user.sell.* xattrs, mount command
       fusefs/write: apply changes locally first, then queue upload, mkdir, move, delete · names: names accepted by OneDrive
       queue: single-request uploads / sessions in multiples of 320 KiB, mkdir, move, delete, conflict copies, mass-delete protection
       integrations: Nautilus – Always keep on this device / Free up space / Share – view-only or editable links / View online / Version history menu items, status emblems
@@ -105,17 +105,18 @@ flowchart TD
     N --> S
     SYS --> S
     NET --> S
-    OD["onedrive/ sell-onedrive: Go daemon"] -->|"graph: Retry-After, concurrency limit · auth: device code, refresh"| MS["Microsoft Graph + consumers sign-in"]
+    OD["onedrive/ sell-onedrive: Go daemon"] -->|"remote.Drive → graph: Retry-After, concurrency limit · auth: device code, refresh"| MS["Microsoft Graph + consumers sign-in"]
     OD -->|"token 0600 · onedrive.db: items, deltaLink, transfer queue"| ODS["~/.local/state/hoangducdt/onedrive/"]
     MS -->|"paginated /delta: me + shared folders"| OD
     MS -->|"/content Range: only the blocks needed for the read"| OD
-    OD -->|"FUSE: persistent inodes, xattr user.sell.state"| ODM["~/OneDrive: file managers, applications"]
-    OD -->|"sparse files stored in blocks"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
+    OD -->|"remote.Drive → gdrive, its own process --account gdrive · auth: browser, PKCE"| GG["Google Drive API"]
+    OD -->|"FUSE: persistent inodes, xattr user.sell.state"| ODM["~/OneDrive, ~/GoogleDrive or the folder picked: file managers, applications"]
+    OD -->|"sparse files stored in blocks"| ODC["~/.local/state/hoangducdt/onedrive/files/, or .OneDrive-data beside a folder on another disk"]
     ODM -->|"write locally first, then queue"| OD
     OD -->|"ipc: onedrive.sock, status + events"| S
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
-    SVC["systemd user service: sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
+    SVC["systemd user service: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount each drive's folder"| OD
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblems: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton game + native/fps-layer (SELL_FPS=1)"] -->|"frametimes over ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: which panel is open, which tab"]

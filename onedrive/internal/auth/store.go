@@ -9,16 +9,31 @@ import (
 	"time"
 )
 
-// Token is a login: kept in ~/.local/state/hoangducdt/onedrive/token.json, mode 0600.
+// Token is a login: kept in token.json of the account's state folder, mode 0600.
 type Token struct {
 	AccessToken  string    `json:"access_token"`
 	RefreshToken string    `json:"refresh_token"`
 	Expiry       time.Time `json:"expiry"`
 	Scope        string    `json:"scope,omitempty"`
+	InKeyring    bool      `json:"in_keyring,omitempty"` // the refresh token is in the keyring
 }
 
-// Store reads and writes the token file.
-type Store struct{ Path string }
+// Store reads and writes the token file. With a Keyring the refresh token is kept there, and the file only
+// says so; a keyring that does not work (none running, no secret-tool) leaves it in the file.
+type Store struct {
+	Path    string
+	Keyring Keyring // nil: the file
+}
+
+// Keyring keeps a secret for the user (the Secret Service: GNOME Keyring, KWallet…).
+type Keyring interface {
+	Get() (string, error) // "": none there; ErrLocked: not to be had now
+	Set(secret string) error
+	Delete() error
+}
+
+// ErrLocked: the keyring cannot be read now (locked, not started yet).
+var ErrLocked = errors.New("auth: the keyring is locked")
 
 // Load returns the saved token, or ErrNeedLogin when there is none. A file readable by others is
 // tightened back to 0600.
@@ -43,6 +58,11 @@ func (s Store) Load() (*Token, error) {
 	if err := json.Unmarshal(b, &t); err != nil {
 		return nil, fmt.Errorf("auth: %s: %w", s.Path, err)
 	}
+	if t.InKeyring && s.Keyring != nil {
+		if t.RefreshToken, err = s.Keyring.Get(); err != nil {
+			return nil, err
+		}
+	}
 	if t.RefreshToken == "" {
 		return nil, ErrNeedLogin
 	}
@@ -52,6 +72,15 @@ func (s Store) Load() (*Token, error) {
 // Save writes t atomically: a 0600 temporary file in the same directory (0700), synced, renamed over the
 // old one, then the directory synced. A crash leaves either the old token or the new one, never half.
 func (s Store) Save(t *Token) error {
+	if s.Keyring != nil {
+		old, err := s.Keyring.Get()
+		if err == nil && old != t.RefreshToken {
+			err = s.Keyring.Set(t.RefreshToken)
+		}
+		if err == nil {
+			t = &Token{Scope: t.Scope, InKeyring: true} // (a copy: the caller's stays whole)
+		}
+	}
 	dir := filepath.Dir(s.Path)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -97,6 +126,9 @@ func (s Store) Save(t *Token) error {
 
 // Delete removes the login (sign out).
 func (s Store) Delete() error {
+	if s.Keyring != nil {
+		_ = s.Keyring.Delete() // (none, or a keyring that does not work: the file says whether it is used)
+	}
 	if err := os.Remove(s.Path); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}

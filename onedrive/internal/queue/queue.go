@@ -1,6 +1,6 @@
-// Package queue sends the changes made here to the cloud, oldest first: folders made here (POST children),
-// file contents (PUT up to 4 MiB, upload sessions above — chunks of a multiple of 320 KiB, resumed after
-// errors and restarts), renames / moves (PATCH) and deletions (DELETE). Before replacing a file it checks
+// Package queue sends the changes made here to the cloud, oldest first: folders made here,
+// file contents (upload sessions, in chunks, resumed after errors and restarts), renames / moves and
+// deletions. Before replacing a file it checks
 // the cloud's cTag against the one the change was made from: different means the cloud changed too, and
 // both are kept (the change here becomes "name (conflict <host> <date>).ext"). An item made here gets its
 // cloud ID (Rekey) and keeps its inode. Offline stops a run; other failures wait longer each time
@@ -8,37 +8,29 @@
 package queue
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"math"
-	"net/http"
-	"net/url"
 	"os"
 	"path"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
 
-	"sell-onedrive/internal/auth"
 	"sell-onedrive/internal/content"
 	"sell-onedrive/internal/delta"
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/names"
-	"sell-onedrive/internal/quickxor"
+	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
 
-// ErrQuota: the drive is full (507); uploads wait.
+// ErrQuota: the drive is full; uploads wait.
 var ErrQuota = errors.New("queue: OneDrive is full")
 
 // Runner works through the queue.
 type Runner struct {
-	G *graph.Client
+	G remote.Drive
 	S *store.Store
 	C *content.Cache
 	// Writing reports a file open for writing here: its upload waits until it is closed.
@@ -50,7 +42,7 @@ type Runner struct {
 	// OnProgress, if set, follows transfers: done == total when one ends.
 	OnProgress func(it *store.Item, kind string, done, total int64)
 
-	ChunkSize int64 // upload session chunk, a multiple of 320 KiB [10 MiB]
+	ChunkSize int64 // upload session chunk, a multiple of the drive's unit [about 10 MiB]
 	// DeleteLimit: more items than this to delete in the cloud (folders counted with what is in them) and
 	// the deletions wait for a confirmation (store.MetaDeletesConfirmed) [200].
 	DeleteLimit int
@@ -92,8 +84,6 @@ type Stats struct {
 	Deferred                                                      int // downloads the budget cut short: next round
 }
 
-const unit = 320 << 10
-
 func (r *Runner) clock() time.Time {
 	if r.now != nil {
 		return r.now()
@@ -102,9 +92,9 @@ func (r *Runner) clock() time.Time {
 }
 
 func (r *Runner) chunk() int64 {
-	c := r.ChunkSize
+	c, unit := r.ChunkSize, r.G.ChunkUnit()
 	if c <= 0 {
-		c = 32 * unit // 10 MiB
+		c = 10 << 20
 	}
 	return max(c/unit, 1) * unit
 }
@@ -177,10 +167,10 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 		delete(items, [2]string{tr.DriveID, tr.ItemID})
 		st.add(res.st)
 		switch {
-		case tr.Kind == store.KindDownload && res.err != nil && graph.IsCanceled(res.err) && spent():
+		case tr.Kind == store.KindDownload && res.err != nil && remote.IsCanceled(res.err) && spent():
 			st.Deferred++ // (cut by the budget: neither failed nor waiting — the next round goes on)
 			skip[tr.ID] = true
-		case graph.IsOffline(res.err) || graph.IsCanceled(res.err) || errors.Is(res.err, auth.ErrNeedLogin):
+		case remote.IsOffline(res.err) || remote.IsCanceled(res.err) || errors.Is(res.err, remote.ErrNeedLogin):
 			// (signed out: as offline — no failure, no back-off; it goes on once signed in — F-13)
 			if stop == nil {
 				stop = res.err
@@ -221,6 +211,9 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 		go func() {
 			var s Stats
 			out, err := r.one(c, &tr, &s)
+			if tr.Kind != store.KindDownload && errors.Is(err, remote.ErrFull) {
+				err = errors.Join(ErrQuota, err)
+			}
 			results <- result{tr: tr, out: out, err: err, st: s}
 		}()
 	}
@@ -548,44 +541,7 @@ func (r *Runner) one(ctx context.Context, tr *store.Transfer, st *Stats) (outcom
 	return done, r.S.Update(ctx, func(tx *store.Tx) error { return tx.Dequeue(tr.DriveID, tr.ItemID, tr.Kind) })
 }
 
-// call sends a JSON request (body may be nil) and decodes the answer into out (may be nil).
-func (r *Runner) call(ctx context.Context, method, u string, body, out any, noAuth bool, hdr http.Header) (*http.Response, error) {
-	req := &graph.Request{Method: method, URL: u, Header: http.Header{"Accept": {"application/json"}}, NoAuth: noAuth}
-	for k, v := range hdr {
-		req.Header[k] = v
-	}
-	if body != nil {
-		b, err := json.Marshal(body)
-		if err != nil {
-			return nil, err
-		}
-		req.Header.Set("Content-Type", "application/json")
-		req.Body = func() (io.Reader, error) { return bytes.NewReader(b), nil }
-	}
-	resp, err := r.G.Do(ctx, req)
-	if err != nil {
-		if graph.StatusOf(err) == http.StatusInsufficientStorage {
-			return nil, errors.Join(ErrQuota, err)
-		}
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if out != nil {
-		if err := json.NewDecoder(resp.Body).Decode(out); err != nil && !errors.Is(err, io.EOF) {
-			return resp, fmt.Errorf("queue: decode %s %s: %w", method, u, err)
-		}
-	}
-	return resp, nil
-}
-
-func itemURL(drive, id string) string {
-	return "/drives/" + url.PathEscape(drive) + "/items/" + url.PathEscape(id)
-}
-
-// childURL addresses name under parent by path ("…/items/{parent}:/{name}:").
-func childURL(drive, parent, name string) string {
-	return itemURL(drive, parent) + ":/" + url.PathEscape(name) + ":"
-}
+func ref(it *store.Item) remote.Ref { return remote.Ref{DriveID: it.DriveID, ID: it.ID} }
 
 // parentReady returns the item's parent when it exists in the cloud (nil: wait for its mkdir).
 func (r *Runner) parentReady(ctx context.Context, it *store.Item) (*store.Item, error) {
@@ -653,18 +609,29 @@ func (r *Runner) rekey(tx *store.Tx, it *store.Item, newID string) error {
 	return nil
 }
 
+// leaving: the cloud's item that has the name wanted was deleted, moved or renamed here, and that is still
+// to be sent: the name comes free then.
+func (r *Runner) leaving(ctx context.Context, there *remote.Item) (bool, error) {
+	var it *store.Item
+	err := r.S.View(ctx, func(tx *store.Tx) (err error) { it, err = tx.Get(there.DriveID, there.ID); return })
+	return it != nil && (it.LocalDeleted || it.LocalMeta), err
+}
+
 func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome, error) {
 	p, err := r.parentReady(ctx, it)
 	if err != nil || p == nil {
 		return later, err
 	}
-	var got graph.DriveItem
-	_, err = r.call(ctx, http.MethodPost, itemURL(p.DriveID, p.ID)+"/children",
-		map[string]any{"name": it.Name, "folder": map[string]any{}, "@microsoft.graph.conflictBehavior": "fail"}, &got, false, nil)
-	made := true                                    // (false: a folder that was there already — kept whatever happens here)
-	if graph.StatusOf(err) == http.StatusConflict { // a folder of that name came meanwhile: the two become one
-		made, got = false, graph.DriveItem{}
-		if _, err = r.call(ctx, http.MethodGet, childURL(p.DriveID, p.ID, it.Name), nil, &got, false, nil); err == nil && got.Folder == nil {
+	got, err := r.G.Mkdir(ctx, ref(p), it.Name)
+	made := true                             // (false: a folder that was there already — kept whatever happens here)
+	if errors.Is(err, remote.ErrNameTaken) { // a folder of that name came meanwhile: the two become one
+		made = false
+		if got, err = r.G.Child(ctx, ref(p), it.Name); err == nil {
+			if wait, kerr := r.leaving(ctx, got); wait || kerr != nil {
+				return later, kerr
+			}
+		}
+		if err == nil && (!got.Dir || got.Link.ID != "") {
 			return failed, fmt.Errorf("queue: a file named %q is in the way of the folder", it.Name)
 		}
 	}
@@ -681,7 +648,7 @@ func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome,
 		if err := tx.Dequeue(cur.DriveID, cur.ID, store.KindMkdir); err != nil {
 			return err
 		}
-		if err := r.rekey(tx, cur, graph.NormalizeItemID(got.ID)); err != nil {
+		if err := r.rekey(tx, cur, got.ID); err != nil {
 			return err
 		}
 		if err := r.movedMeanwhile(tx, it, cur); err != nil {
@@ -691,8 +658,7 @@ func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome,
 		return tx.Put(cur)
 	})
 	if err == nil && gone && made { // removed here while it was made: it goes from the cloud too (F-12)
-		if _, err := r.call(ctx, http.MethodDelete, itemURL(p.DriveID, graph.NormalizeItemID(got.ID)), nil, nil, false, nil); err != nil &&
-			graph.StatusOf(err) != http.StatusNotFound {
+		if err := r.G.Delete(ctx, remote.Ref{DriveID: p.DriveID, ID: got.ID}); err != nil && !errors.Is(err, remote.ErrNotFound) {
 			return failed, err
 		}
 		return done, nil
@@ -725,10 +691,8 @@ func (r *Runner) move(ctx context.Context, it *store.Item, st *Stats) (outcome, 
 	if err != nil || p == nil {
 		return later, err
 	}
-	var got graph.DriveItem
-	_, err = r.call(ctx, http.MethodPatch, itemURL(it.DriveID, it.ID),
-		map[string]any{"name": it.Name, "parentReference": map[string]any{"id": p.ID}}, &got, false, nil)
-	if graph.StatusOf(err) == http.StatusNotFound { // deleted in the cloud: the sync settles it
+	got, err := r.G.Move(ctx, ref(it), ref(p), it.Name)
+	if errors.Is(err, remote.ErrNotFound) { // deleted in the cloud: the sync settles it
 		return done, dequeue()
 	}
 	if err != nil {
@@ -760,8 +724,8 @@ func (r *Runner) remove(ctx context.Context, it *store.Item, st *Stats) (outcome
 	// (one inside a folder whose deletion is queued too is never started: the round's guard leaves it to
 	// that folder's DELETE, which takes it along — no call of its own, and no scan of the queue per item,
 	// quadratic for rm -r of a big folder: audit 6.159.10 F-10)
-	_, err := r.call(ctx, http.MethodDelete, itemURL(it.DriveID, it.ID), nil, nil, false, nil)
-	if err != nil && graph.StatusOf(err) != http.StatusNotFound {
+	err := r.G.Delete(ctx, ref(it))
+	if err != nil && !errors.Is(err, remote.ErrNotFound) {
 		return failed, err // 423 locked, 403 read-only…: tried again later
 	}
 	err = r.S.Update(ctx, func(tx *store.Tx) error {
@@ -789,7 +753,7 @@ func (r *Runner) remove(ctx context.Context, it *store.Item, st *Stats) (outcome
 			}
 			return tx.Delete(drive, id)
 		}
-		// in OneDrive's recycle bin now: listed, to bring back (6.159.11.6)
+		// in the cloud's recycle bin now: listed, to bring back (6.159.11.6)
 		if it.Scope == "me" {
 			if err := tx.AddBin(it, tx.Path(it), r.clock()); err != nil {
 				return err
@@ -816,12 +780,12 @@ func (r *Runner) snap(it *store.Item) (snapshot, error) {
 		return snapshot{}, err
 	}
 	defer f.Close()
-	h := quickxor.New()
+	h := r.G.NewHash()
 	n, err := io.Copy(h, f)
 	if err != nil {
 		return snapshot{}, err
 	}
-	return snapshot{size: n, mtime: it.MTime, hash: h.Base64()}, nil
+	return snapshot{size: n, mtime: it.MTime, hash: h.Text()}, nil
 }
 
 func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item, st *Stats) (outcome, error) {
@@ -835,24 +799,25 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 	if err != nil || p == nil {
 		return later, err
 	}
-	asNew := it.IsLocal() || it.Orphan
+	asNew, base := it.IsLocal() || it.Orphan, ""
 	if !asNew { // the cloud must still have the version the change was made from (trap 6: not If-Match)
-		var cloud graph.DriveItem
-		_, err := r.call(ctx, http.MethodGet, itemURL(it.DriveID, it.ID), nil, &cloud, false, nil)
+		cloud, err := r.G.Get(ctx, ref(it))
 		switch {
-		case graph.StatusOf(err) == http.StatusNotFound:
+		case errors.Is(err, remote.ErrNotFound):
 			asNew = true // deleted in the cloud meanwhile: the change becomes a new file
 		case err != nil:
 			return failed, err
 		case it.CTag != "" && cloud.CTag != it.CTag:
 			// the cloud has this machine's own bytes: an upload that got there before the daemon could
 			// write it down (it died) — sent, not a change made there (audit 6.159.10 F-16)
-			if h := cloud.QuickXorHash(); h != "" {
+			if h := cloud.Hash; h != "" {
 				if sn, err := r.snap(it); err == nil && sn.hash == h {
-					return done, r.uploaded(ctx, it, sn, &cloud, st)
+					return done, r.uploaded(ctx, it, sn, cloud, st)
 				}
 			}
-			return done, r.conflict(ctx, it, &cloud, st)
+			return done, r.conflict(ctx, it, cloud, st)
+		default:
+			base = cloud.CTag
 		}
 	}
 	sn, err := r.snap(it)
@@ -861,201 +826,175 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 	}
 	r.progress(it, store.KindUpload, 0, sn.size)
 	defer r.progress(it, store.KindUpload, sn.size, sn.size)
-	var got graph.DriveItem
-	// an empty file: a simple PUT (a session takes no empty file), then its time. Any other goes through an
-	// upload session, which takes the file's time when made — a simple PUT then a PATCH of the time made
-	// two versions on OneDrive for each save
+	// where it goes: over the item, or a new file
+	to := remote.Target{Parent: ref(p), Name: it.Name, MTime: sn.mtime}
+	if !asNew {
+		to.Item, to.CTag = ref(it), base
+	}
+	var got *remote.Item
 	if sn.size == 0 {
-		u := itemURL(it.DriveID, it.ID) + "/content"
-		if asNew {
-			u = childURL(p.DriveID, p.ID, it.Name) + "/content?@microsoft.graph.conflictBehavior=fail"
-		}
-		data, err := os.ReadFile(r.C.Path(it.DriveID, it.ID))
-		if err != nil {
+		if fi, err := os.Stat(r.C.Path(it.DriveID, it.ID)); err != nil {
 			return failed, err
-		}
-		if int64(len(data)) != sn.size {
+		} else if fi.Size() != 0 {
 			return later, nil // changed while being read
 		}
-		resp, err := r.G.Do(ctx, &graph.Request{Method: http.MethodPut, URL: u,
-			Header: http.Header{"Content-Type": {"application/octet-stream"}},
-			Body:   func() (io.Reader, error) { return r.G.Upload.Reader(ctx, bytes.NewReader(data)), nil }})
-		if graph.StatusOf(err) == http.StatusConflict {
-			return done, r.renameForConflict(ctx, it, st) // a cloud file of this name appeared
-		}
-		if graph.StatusOf(err) == http.StatusInsufficientStorage {
-			return failed, errors.Join(ErrQuota, err)
-		}
-		if err != nil {
-			return failed, err
-		}
-		err = json.NewDecoder(resp.Body).Decode(&got)
-		resp.Body.Close()
-		if err != nil {
-			return failed, err
-		}
-		// a simple PUT takes the server's time: give it the file's (trap 12)
-		var fixed graph.DriveItem
-		if _, err := r.call(ctx, http.MethodPatch, itemURL(it.DriveID, graph.NormalizeItemID(got.ID)),
-			map[string]any{"fileSystemInfo": map[string]any{"lastModifiedDateTime": sn.mtime.UTC().Format(time.RFC3339Nano)}},
-			&fixed, false, nil); err == nil && fixed.ID != "" {
-			got = fixed
-		}
+		got, err = r.G.PutEmpty(ctx, to)
 	} else {
 		var o outcome
-		o, err = r.session(ctx, tr, it, p, asNew, sn, &got)
-		if o != done || err != nil {
-			if graph.StatusOf(err) == http.StatusConflict {
-				return done, r.renameForConflict(ctx, it, st)
-			}
-			if graph.StatusOf(err) == http.StatusInsufficientStorage {
-				return failed, errors.Join(ErrQuota, err)
-			}
-			return o, err
+		if got, o, err = r.session(ctx, tr, it, to, sn); err == nil && o != done {
+			return o, nil
 		}
 	}
-	if h := got.QuickXorHash(); h != "" && h != sn.hash {
-		return failed, fmt.Errorf("queue: %s arrived different (QuickXorHash %s, sent %s)", it.Name, h, sn.hash)
+	if errors.Is(err, remote.ErrChanged) {
+		return later, nil // (compared again, then: both kept)
 	}
-	return done, r.uploaded(ctx, it, sn, &got, st)
+	if errors.Is(err, remote.ErrNameTaken) {
+		// this very content, sent before with its answer lost: that file is this one, not a second version
+		there, cerr := r.G.Child(ctx, ref(p), it.Name)
+		if cerr == nil {
+			if wait, err := r.leaving(ctx, there); wait || err != nil {
+				return later, err
+			}
+		}
+		if cerr == nil && !there.Dir && there.Hash != "" && there.Hash == sn.hash {
+			known := false
+			if err := r.S.View(ctx, func(tx *store.Tx) error {
+				o, err := tx.Get(there.DriveID, there.ID)
+				known = o != nil
+				return err
+			}); err != nil {
+				return failed, err
+			}
+			if !known {
+				return done, r.uploaded(ctx, it, sn, there, st)
+			}
+		}
+		return done, r.renameForConflict(ctx, it, st) // a cloud file of this name appeared
+	}
+	if err != nil {
+		return failed, err
+	}
+	if h := got.Hash; h != "" && h != sn.hash {
+		return failed, fmt.Errorf("queue: %s arrived different (hash %s, sent %s)", it.Name, h, sn.hash)
+	}
+	return done, r.uploaded(ctx, it, sn, got, st)
 }
 
-// session uploads through an upload session, resuming the one saved in tr when the file is unchanged.
-func (r *Runner) session(ctx context.Context, tr *store.Transfer, it, p *store.Item, asNew bool, sn snapshot, got *graph.DriveItem) (outcome, error) {
+// session uploads through an upload session, resuming the one saved in tr when the file is unchanged. The
+// item comes with done only.
+func (r *Runner) session(ctx context.Context, tr *store.Transfer, it *store.Item, to remote.Target, sn snapshot) (*remote.Item, outcome, error) {
 	save := func() error { return r.S.Update(ctx, func(tx *store.Tx) error { return tx.UpdateTransfer(tr) }) }
 	for attempt := 0; attempt < 3; attempt++ {
 		if tr.UploadURL != "" && (tr.SrcSize != sn.size || tr.SrcMTime != sn.mtime.UnixNano()) {
-			_, _ = r.call(ctx, http.MethodDelete, tr.UploadURL, nil, nil, true, nil) // the file changed: start over
+			_ = r.G.CancelUpload(ctx, tr.UploadURL) // the file changed: start over
 			tr.UploadURL = ""
 		}
 		if tr.UploadURL != "" { // resume: ask where the session is
-			var status struct {
-				NextExpectedRanges []string `json:"nextExpectedRanges"`
-			}
-			_, err := r.call(ctx, http.MethodGet, tr.UploadURL, nil, &status, true, nil)
+			off, whole, err := r.G.UploadOffset(ctx, tr.UploadURL)
 			switch {
-			case graph.StatusOf(err) == http.StatusNotFound || graph.StatusOf(err) == http.StatusForbidden:
-				tr.UploadURL = "" // expired (trap 5): a new one
+			case err == nil && whole != nil:
+				tr.UploadURL, tr.Offset = "", 0
+				return whole, done, save()
+			case errors.Is(err, remote.ErrSessionExpired):
+				tr.UploadURL = "" // (trap 5): a new one
 			case err != nil:
-				return failed, err
-			case len(status.NextExpectedRanges) > 0:
-				start, _, _ := strings.Cut(status.NextExpectedRanges[0], "-")
-				tr.Offset, _ = strconv.ParseInt(start, 10, 64)
+				return nil, failed, err
+			case off >= 0:
+				tr.Offset = off
 			}
 		}
 		if tr.UploadURL == "" {
-			u := itemURL(it.DriveID, it.ID) + "/createUploadSession"
-			conflict := "replace"
-			if asNew {
-				u, conflict = childURL(p.DriveID, p.ID, it.Name)+"/createUploadSession", "fail"
-			}
-			var s struct {
-				UploadURL string `json:"uploadUrl"`
-			}
-			_, err := r.call(ctx, http.MethodPost, u, map[string]any{"item": map[string]any{
-				"@microsoft.graph.conflictBehavior": conflict,
-				"fileSystemInfo":                    map[string]any{"lastModifiedDateTime": sn.mtime.UTC().Format(time.RFC3339Nano)},
-			}}, &s, false, nil)
+			u, err := r.G.StartUpload(ctx, to)
 			if err != nil {
-				return failed, err
+				return nil, failed, err
 			}
-			tr.UploadURL, tr.Offset, tr.SrcSize, tr.SrcMTime = s.UploadURL, 0, sn.size, sn.mtime.UnixNano()
+			tr.UploadURL, tr.Offset, tr.SrcSize, tr.SrcMTime = u, 0, sn.size, sn.mtime.UnixNano()
 			if err := save(); err != nil {
-				return failed, err
+				return nil, failed, err
 			}
 		}
-		o, err := r.chunks(ctx, tr, it, sn, got, save)
-		if graph.StatusOf(err) == http.StatusNotFound || graph.StatusOf(err) == http.StatusForbidden {
-			tr.UploadURL = "" // the session expired mid-way: a new one, from the start
+		got, o, err := r.chunks(ctx, tr, it, sn, save)
+		if errors.Is(err, remote.ErrChanged) {
+			tr.UploadURL, tr.Offset = "", 0
+			return nil, failed, errors.Join(err, save())
+		}
+		if errors.Is(err, remote.ErrSessionExpired) {
+			tr.UploadURL = "" // mid-way: a new one, from the start
 			continue
 		}
-		return o, err
+		return got, o, err
 	}
-	return failed, errors.New("queue: upload sessions keep expiring")
+	return nil, failed, errors.New("queue: upload sessions keep expiring")
 }
 
-func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item, sn snapshot, got *graph.DriveItem, save func() error) (outcome, error) {
+func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item, sn snapshot, save func() error) (*remote.Item, outcome, error) {
 	f, err := os.Open(r.C.Path(it.DriveID, it.ID))
 	if err != nil {
-		return failed, err
+		return nil, failed, err
 	}
 	defer f.Close()
 	buf := make([]byte, r.chunk())
 	for tr.Offset < sn.size {
 		if r.Writing != nil && r.Writing(it.Inode) {
-			return later, nil // being written again: the session waits (it is resumed or restarted)
+			return nil, later, nil // being written again: the session waits (it is resumed or restarted)
 		}
 		if fi, err := f.Stat(); err != nil || fi.Size() != sn.size {
 			// (its parts would stay in the cloud until it expires — audit 6.159.10 F-26)
-			_, _ = r.call(ctx, http.MethodDelete, tr.UploadURL, nil, nil, true, nil)
+			_ = r.G.CancelUpload(ctx, tr.UploadURL)
 			tr.UploadURL = ""
 			_ = save()
-			return later, nil
+			return nil, later, nil
 		}
 		n, err := f.ReadAt(buf[:min(int64(len(buf)), sn.size-tr.Offset)], tr.Offset)
 		if err != nil && !errors.Is(err, io.EOF) {
-			return failed, err
+			return nil, failed, err
 		}
-		data := buf[:n]
-		start := tr.Offset
-		resp, err := r.G.Do(ctx, &graph.Request{Method: http.MethodPut, URL: tr.UploadURL, NoAuth: true,
-			Header: http.Header{"Content-Range": {fmt.Sprintf("bytes %d-%d/%d", start, start+int64(n)-1, sn.size)}},
-			Body:   func() (io.Reader, error) { return r.G.Upload.Reader(ctx, bytes.NewReader(data)), nil }})
-		if graph.StatusOf(err) == http.StatusRequestedRangeNotSatisfiable {
-			tr.Offset = -1 // ask the session where it is
-			return r.resync(ctx, tr, save)
+		got, err := r.G.UploadChunk(ctx, tr.UploadURL, buf[:n], tr.Offset, sn.size)
+		if errors.Is(err, remote.ErrOffset) { // ask the session where it is
+			off, whole, err := r.G.UploadOffset(ctx, tr.UploadURL)
+			if err != nil {
+				return nil, failed, err
+			}
+			if whole != nil {
+				tr.UploadURL, tr.Offset = "", 0
+				return whole, done, save()
+			}
+			if off < 0 {
+				return nil, failed, errors.New("queue: the session reports no range")
+			}
+			tr.Offset = off
+			return nil, failed, save() // tried again soon, from there
 		}
 		if err != nil {
-			return failed, err
+			return nil, failed, err
 		}
-		if resp.StatusCode == http.StatusAccepted {
-			resp.Body.Close()
-			tr.Offset = start + int64(n)
+		if got == nil {
+			tr.Offset += int64(n)
 			r.progress(it, store.KindUpload, tr.Offset, sn.size)
 			if err := save(); err != nil {
-				return failed, err
+				return nil, failed, err
 			}
 			continue
 		}
-		err = json.NewDecoder(resp.Body).Decode(got)
-		resp.Body.Close()
-		if err != nil {
-			return failed, err
-		}
 		tr.UploadURL, tr.Offset = "", 0
-		return done, save()
+		return got, done, save()
 	}
-	return failed, errors.New("queue: the session wants no more bytes but gave no item")
-}
-
-func (r *Runner) resync(ctx context.Context, tr *store.Transfer, save func() error) (outcome, error) {
-	var status struct {
-		NextExpectedRanges []string `json:"nextExpectedRanges"`
-	}
-	if _, err := r.call(ctx, http.MethodGet, tr.UploadURL, nil, &status, true, nil); err != nil {
-		return failed, err
-	}
-	if len(status.NextExpectedRanges) == 0 {
-		return failed, errors.New("queue: the session reports no range")
-	}
-	start, _, _ := strings.Cut(status.NextExpectedRanges[0], "-")
-	tr.Offset, _ = strconv.ParseInt(start, 10, 64)
-	return failed, save() // tried again soon, from there
+	return nil, failed, errors.New("queue: the session wants no more bytes but gave no item")
 }
 
 // uploaded records a successful upload: the item becomes the cloud's version unless it changed meanwhile.
-func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got *graph.DriveItem, st *Stats) error {
+func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got *remote.Item, st *Stats) error {
 	var ch []delta.Change
 	err := r.S.Update(ctx, func(tx *store.Tx) error {
 		cur, err := tx.Get(it.DriveID, it.ID)
 		if err != nil {
 			return err
 		}
-		newID := graph.NormalizeItemID(got.ID)
+		newID := got.ID
 		if cur == nil || cur.LocalDeleted { // deleted here while uploading: the copy just made goes too
 			if cur == nil {
 				go func() {
-					_, _ = r.call(context.Background(), http.MethodDelete, itemURL(it.DriveID, newID), nil, nil, false, nil)
+					_ = r.G.Delete(context.Background(), remote.Ref{DriveID: it.DriveID, ID: newID})
 				}()
 				return nil
 			}
@@ -1067,7 +1006,7 @@ func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got 
 		if err := r.movedMeanwhile(tx, it, cur); err != nil {
 			return err
 		}
-		cur.ETag, cur.CTag, cur.QuickXor = got.ETag, got.CTag, got.QuickXorHash()
+		cur.ETag, cur.CTag, cur.QuickXor = got.ETag, got.CTag, got.Hash
 		cur.Orphan, cur.Conflict = false, false
 		if cur.Size == sn.size && cur.MTime.Equal(sn.mtime) { // unchanged since read: clean now
 			cur.Dirty = false
@@ -1108,14 +1047,15 @@ func ConflictName(name, host string, day time.Time) string {
 }
 
 // freeName returns name, or name with " 2", " 3"… before the extension, unused in the folder.
-func freeName(tx *store.Tx, drive, parent, name string) (string, error) {
+func (r *Runner) freeName(tx *store.Tx, drive, parent, name string) (string, error) {
 	kids, err := tx.VisibleChildren(drive, parent)
 	if err != nil {
 		return "", err
 	}
+	rules := r.G.Names()
 	taken := func(n string) bool {
 		for _, k := range kids {
-			if names.Same(k.Name, n) {
+			if rules.Same(k.Name, n) {
 				return true
 			}
 		}
@@ -1132,14 +1072,14 @@ func freeName(tx *store.Tx, drive, parent, name string) (string, error) {
 
 // conflict keeps both: the change made here moves to a new local item named for the conflict (uploaded as
 // a new file), and the item takes the cloud's version (downloaded again when read).
-func (r *Runner) conflict(ctx context.Context, it *store.Item, cloud *graph.DriveItem, st *Stats) error {
+func (r *Runner) conflict(ctx context.Context, it *store.Item, cloud *remote.Item, st *Stats) error {
 	var ch []delta.Change
 	err := r.S.Update(ctx, func(tx *store.Tx) error {
 		cur, err := tx.Get(it.DriveID, it.ID)
 		if err != nil || cur == nil {
 			return err
 		}
-		name, err := freeName(tx, cur.ParentDrive, cur.ParentID, ConflictName(cur.Name, r.Host, r.clock()))
+		name, err := r.freeName(tx, cur.ParentDrive, cur.ParentID, ConflictName(cur.Name, r.Host, r.clock()))
 		if err != nil {
 			return err
 		}
@@ -1166,7 +1106,7 @@ func (r *Runner) conflict(ctx context.Context, it *store.Item, cloud *graph.Driv
 			return err
 		}
 		cur.Dirty, cur.Conflict, cur.Content = false, false, store.Online
-		cur.ETag, cur.CTag, cur.QuickXor, cur.Size, cur.MTime = cloud.ETag, cloud.CTag, cloud.QuickXorHash(), cloud.Size, cloud.ModTime()
+		cur.ETag, cur.CTag, cur.QuickXor, cur.Size, cur.MTime = cloud.ETag, cloud.CTag, cloud.Hash, cloud.Size, cloud.MTime
 		ch = append(ch, delta.Change{Ino: cur.Inode, Content: true},
 			delta.Change{Ino: cp.Inode, ParentDrive: cp.ParentDrive, ParentID: cp.ParentID, Name: cp.Name})
 		return tx.Put(cur)
@@ -1187,7 +1127,7 @@ func (r *Runner) renameForConflict(ctx context.Context, it *store.Item, st *Stat
 		if err != nil || cur == nil {
 			return err
 		}
-		name, err := freeName(tx, cur.ParentDrive, cur.ParentID, ConflictName(cur.Name, r.Host, r.clock()))
+		name, err := r.freeName(tx, cur.ParentDrive, cur.ParentID, ConflictName(cur.Name, r.Host, r.clock()))
 		if err != nil {
 			return err
 		}

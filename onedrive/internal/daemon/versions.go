@@ -5,15 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
 
-	"sell-onedrive/internal/graph"
+	"sell-onedrive/internal/remote"
 )
 
 // version ids are Graph's ("1.0", "current"…): nothing that could make a path — not "." or ".." either
@@ -23,48 +21,42 @@ var versionID = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$`)
 // versions lists a file's versions, newest first (the first is the file as it is now), as OneDrive's own
 // Version history.
 func (d *Daemon) versions(ctx context.Context, path string) (map[string]any, error) {
-	drive, id, err := d.itemAt(ctx, path)
+	dr, ok := d.G.(remote.Versioner)
+	if !ok {
+		return nil, ErrUnsupported
+	}
+	at, err := d.itemAt(ctx, path)
 	if err != nil {
 		return nil, err
 	}
-	var out struct {
-		Value []struct {
-			ID       string    `json:"id"`
-			Modified time.Time `json:"lastModifiedDateTime"`
-			Size     int64     `json:"size"`
-			By       struct {
-				User struct {
-					Name string `json:"displayName"`
-				} `json:"user"`
-			} `json:"lastModifiedBy"`
-		} `json:"value"`
-	}
-	if err := d.G.GetJSON(ctx, itemPath(drive, id)+"/versions", &out); err != nil {
+	all, err := dr.Versions(ctx, at)
+	if err != nil {
 		return nil, err
 	}
-	vs := make([]map[string]any, 0, len(out.Value))
-	for _, v := range out.Value {
-		vs = append(vs, map[string]any{"id": v.ID, "at": v.Modified.UTC().Format(time.RFC3339), "size": v.Size, "by": v.By.User.Name})
+	vs := make([]map[string]any, 0, len(all))
+	for _, v := range all {
+		vs = append(vs, map[string]any{"id": v.ID, "at": v.MTime.UTC().Format(time.RFC3339), "size": v.Size, "by": v.By})
 	}
 	return map[string]any{"versions": vs}, nil
 }
 
-func (d *Daemon) version(ctx context.Context, path, vid string) (string, error) {
+func (d *Daemon) version(ctx context.Context, path, vid string) (remote.Versioner, remote.Ref, error) {
+	dr, ok := d.G.(remote.Versioner)
+	if !ok {
+		return nil, remote.Ref{}, ErrUnsupported
+	}
 	if !versionID.MatchString(vid) {
-		return "", fmt.Errorf("%q is not a version", vid)
+		return nil, remote.Ref{}, fmt.Errorf("%q is not a version", vid)
 	}
-	drive, id, err := d.itemAt(ctx, path)
-	if err != nil {
-		return "", err
-	}
-	return itemPath(drive, id) + "/versions/" + url.PathEscape(vid), nil
+	at, err := d.itemAt(ctx, path)
+	return dr, at, err
 }
 
 // openVersion fetches an old version into a copy of its own ("plan (v2.0).md"), for opening: the file
 // itself stays as it is. The version is in the name: two opened in the same second never share one
 // (audit 6.159.10 F-R2-10); one opened again is the copy already there ("current" alone is fetched again).
 func (d *Daemon) openVersion(ctx context.Context, path, vid string) (map[string]any, error) {
-	u, err := d.version(ctx, path, vid)
+	dr, at, err := d.version(ctx, path, vid)
 	if err != nil {
 		return nil, err
 	}
@@ -79,11 +71,11 @@ func (d *Daemon) openVersion(ctx context.Context, path, vid string) (map[string]
 		_ = os.Chtimes(file, now, now) // (kept another day)
 		return map[string]any{"file": file}, nil
 	}
-	resp, err := d.G.Do(ctx, &graph.Request{Method: http.MethodGet, URL: u + "/content"})
+	body, err := dr.OpenVersion(ctx, at, vid)
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer body.Close()
 	if err := os.MkdirAll(d.VersionsDir, 0o700); err != nil {
 		return nil, err
 	}
@@ -92,7 +84,8 @@ func (d *Daemon) openVersion(ctx context.Context, path, vid string) (map[string]
 	if err != nil {
 		return nil, err
 	}
-	_, err = io.Copy(f, d.G.Download.Reader(ctx, resp.Body))
+	_, down := d.G.Limits()
+	_, err = io.Copy(f, down.Reader(ctx, body))
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
@@ -126,15 +119,13 @@ func (d *Daemon) tidyVersions() {
 // restoreVersion makes an old version the file's newest (OneDrive keeps the one it replaces as a
 // version too); the next sync brings it here.
 func (d *Daemon) restoreVersion(ctx context.Context, path, vid string) (map[string]any, error) {
-	u, err := d.version(ctx, path, vid)
+	dr, at, err := d.version(ctx, path, vid)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := d.G.Do(ctx, &graph.Request{Method: http.MethodPost, URL: u + "/restoreVersion"})
-	if err != nil {
+	if err := dr.RestoreVersion(ctx, at, vid); err != nil {
 		return nil, err
 	}
-	resp.Body.Close()
 	d.Wake()
 	return map[string]any{"restored": vid}, nil
 }

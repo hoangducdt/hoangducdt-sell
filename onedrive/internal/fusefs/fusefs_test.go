@@ -75,7 +75,7 @@ func setup(t *testing.T) *env {
 	f := &FS{S: st, C: c, Quota: func() (int64, int64) { return 1 << 40, 1 << 30 }}
 	y := &delta.Syncer{G: g, S: st, OnCommit: f.Invalidate}
 	mnt := t.TempDir()
-	server, err := fs.Mount(mnt, f.Root(), Options())
+	server, err := fs.Mount(mnt, f.Root(), Options("onedrive"))
 	if err != nil {
 		t.Skip("mount failed (no FUSE here?): " + err.Error())
 	}

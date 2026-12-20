@@ -1,0 +1,100 @@
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// SetMountDir chooses the folder an account's drive shows in ("" = the default one), as Settings does, before
+// the daemon ever ran: written into its config file, the other keys kept. Refused: a folder holding files, one
+// that holds the home folder, and one in (or around) the other account's drive.
+func SetMountDir(getenv func(string) string, account, dir string) error {
+	p, err := PathsOf(getenv, account)
+	if err != nil {
+		return err
+	}
+	home := filepath.Clean(getenv("HOME"))
+	keys := map[string]json.RawMessage{}
+	b, err := os.ReadFile(p.ConfigFile)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if len(strings.TrimSpace(string(b))) > 0 {
+		if err := json.Unmarshal(b, &keys); err != nil || keys == nil { // (not written over: the user's file)
+			return fmt.Errorf("config: %s is not a JSON object", p.ConfigFile)
+		}
+	}
+	if dir = strings.TrimSpace(dir); dir == "" {
+		delete(keys, "mountDir")
+	} else {
+		if !filepath.IsAbs(dir) && !strings.HasPrefix(dir, "~/") {
+			return fmt.Errorf("config: %q is not an absolute folder", dir)
+		}
+		dir = (&Config{MountDir: dir}).Mount(home)
+		if within(home, dir) {
+			return fmt.Errorf("config: %s holds the home folder", dir)
+		}
+		other := GDrive
+		if account == GDrive {
+			other = OneDrive
+		}
+		op, err := PathsOf(getenv, other)
+		if err != nil {
+			return err
+		}
+		if oc, err := Load(op.ConfigFile, other); err == nil {
+			if od := oc.Mount(home); within(dir, od) || within(od, dir) {
+				return fmt.Errorf("config: %s is in, or holds, the other drive's folder %s", dir, od)
+			}
+		}
+		var now *Config
+		if now, err = Load(p.ConfigFile, account); err != nil {
+			return err
+		}
+		if dir != now.Mount(home) { // (the one in use now: its files are the drive's)
+			switch ents, err := os.ReadDir(dir); {
+			case errors.Is(err, os.ErrNotExist):
+			case err != nil:
+				return err
+			case len(ents) > 0:
+				return fmt.Errorf("config: %s is not empty", dir)
+			}
+		}
+		keys["mountDir"], _ = json.Marshal(dir)
+	}
+	out, err := json.MarshalIndent(keys, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(p.ConfigFile), 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(p.ConfigFile), "."+account+"-*")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(tmp.Name()) }()
+	_, err = tmp.Write(append(out, '\n'))
+	if err := errors.Join(err, tmp.Chmod(0o644), tmp.Close()); err != nil {
+		return err
+	}
+	// (through a symlink, as into the user's dotfiles: the file it points at)
+	to := p.ConfigFile
+	if r, err := filepath.EvalSymlinks(to); err == nil {
+		to = r
+		if err := os.Rename(tmp.Name(), to); err == nil {
+			return nil
+		}
+		return os.WriteFile(to, append(out, '\n'), 0o644) // (another file system)
+	}
+	return os.Rename(tmp.Name(), to)
+}
+
+// within: p is dir or in it.
+func within(p, dir string) bool {
+	return p == dir || strings.HasPrefix(p, strings.TrimSuffix(dir, "/")+"/")
+}

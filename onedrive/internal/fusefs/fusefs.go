@@ -19,6 +19,7 @@ import (
 
 	"sell-onedrive/internal/content"
 	"sell-onedrive/internal/delta"
+	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
 
@@ -37,6 +38,8 @@ type FS struct {
 	C            *content.Cache
 	// Quota, if set, gives total and used bytes for statfs (df).
 	Quota func() (total, used int64)
+	// Names are the drive's rules for file names [OneDrive's].
+	Names remote.Names
 	// Changed, if set, is called after a change made here was queued (to wake the uploader).
 	Changed func()
 
@@ -44,6 +47,8 @@ type FS struct {
 	nodes   map[uint64]*fs.Inode // inodes the kernel knows, for invalidation
 	root    *node
 	writers map[uint64]*writer // files open for writing
+
+	afterHydrate atomic.Pointer[func()] // tests: runs between a file's download and its change here
 }
 
 // Root returns the root node to mount.
@@ -56,7 +61,7 @@ func (f *FS) Root() fs.InodeEmbedder {
 
 // Options are the mount options: attributes and entries cached long, the kernel told when the cloud
 // changes something (Invalidate).
-func Options() *fs.Options {
+func Options(account string) *fs.Options {
 	ttl, neg := 10*time.Minute, 30*time.Second
 	return &fs.Options{
 		EntryTimeout:    &ttl,
@@ -64,8 +69,8 @@ func Options() *fs.Options {
 		NegativeTimeout: &neg,
 		RootStableAttr:  &fs.StableAttr{Ino: store.RootInode, Mode: fuse.S_IFDIR},
 		MountOptions: fuse.MountOptions{
-			FsName:        "sell-onedrive",
-			Name:          "onedrive",
+			FsName:        "sell-" + account,
+			Name:          account,
 			MaxReadAhead:  1 << 20,
 			DisableXAttrs: false,
 		},
@@ -127,6 +132,9 @@ func (f *FS) fill(it *store.Item, cached int64, out *fuse.Attr) {
 		out.Nlink = 2
 	} else {
 		out.Mode = fuse.S_IFREG | 0o644
+		if it.ReadOnly {
+			out.Mode = fuse.S_IFREG | 0o444
+		}
 		out.Nlink = 1
 		out.Size = uint64(it.Size)
 		out.Blocks = uint64((cached + 511) / 512) // what is on this machine: du shows local use

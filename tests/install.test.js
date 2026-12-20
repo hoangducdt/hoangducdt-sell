@@ -321,6 +321,21 @@ test("install.sh --groups onedrive: go / fuse3 / nautilus-python / xdg-user-dirs
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
+// 6.160.5: the gdrive group — the same packages and program, its own service; both groups: both services
+test("install.sh --groups gdrive / onedrive,gdrive: one build, each chosen drive turned on", () => {
+    for (const [g, one, google] of [["gdrive", false, true], ["onedrive,gdrive", true, true]]) {
+        const s = odSandbox("missing");
+        try {
+            const r = s.run("--yes", "--groups", g);
+            assert.equal(r.status, 0, r.stderr + r.stdout);
+            assert.equal((s.calls().match(/^od-build $/gm) || []).length, 1, g);
+            assert.match(s.calls(), /pacman -S --needed --noconfirm .*\bgo\b.*fuse3/);
+            assert.equal(/enable --now sell-onedrive\.service/.test(s.calls()), one, g);
+            assert.equal(/enable --now sell-gdrive\.service/.test(s.calls()), google, g);
+        } finally { fs.rmSync(s.d, { recursive: true }); }
+    }
+});
+
 // audit 6.159.10 R3-10: --dry-run hid the OneDrive plan — the build's "[dry-run] …" line went into $out
 test("install.sh --dry-run --groups onedrive: the build in the plan, nothing built", () => {
     const s = odSandbox("missing");

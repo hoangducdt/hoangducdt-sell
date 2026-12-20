@@ -35,9 +35,9 @@ test("every Vietnamese I18n.tr(\"…\") literal in the QML has a translation", (
     const missing = [];
     for (const f of files) {
         const s = fs.readFileSync(f, "utf8").split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
-        for (const m of s.matchAll(/I18n\.tr\("((?:[^"\\]|\\.)*)"\)/g)) {
+        for (const m of s.matchAll(/(?:I18n|drive)\.tr\("((?:[^"\\]|\\.)*)"\)/g)) {
             const k = m[1].replace(/\\"/g, '"').replace(/\\n/g, "\n");
-            if (/[a-zà-ỹ]/i.test(k) && !T.DICT[k]) missing.push(path.basename(f) + ": " + k);
+            if (/[a-zà-ỹ]/i.test(k) && k !== "OneDrive" && !T.DICT[k]) missing.push(path.basename(f) + ": " + k);
         }
     }
     assert.deepEqual(missing, []);
@@ -57,7 +57,7 @@ test("no raw Vietnamese display string outside I18n.tr (settings, bar, panels, s
     for (const f of files) fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => {
         if (/^\s*\/\//.test(l) || ALLOW.some(r => r.test(l))) return;
         l = l.replace(/\s\/\/\s.*$/, "");   // trailing comment
-        for (const m of l.matchAll(/(I18n\.tr\()?"((?:[^"\\]|\\.)*)"/g))
+        for (const m of l.matchAll(/((?:I18n|drive)\.tr\()?"((?:[^"\\]|\\.)*)"/g))
             if (!m[1] && (VN.test(m[2]) || NOACC.test(m[2]))) { raw.push(path.basename(f) + ":" + (i + 1) + " " + m[2]); break; }
     });
     assert.deepEqual(raw, []);

@@ -235,7 +235,7 @@ test("nextsteps: gh-codeql installs the extension then downloads its CLI; found 
 test("nextsteps: sell-onedrive-login says where to sign in; done by the token file or no OneDrive", () => {
     const s = N.STEPS["sell-onedrive-login"];
     assert.ok(s && /OneDrive/.test(s.title));
-    assert.match(s.desc, /Ổ mạng & OneDrive/);
+    assert.match(s.desc, /Ổ mạng & đám mây/);
     assert.equal(N.command("sell-onedrive-login", { dot: "/d" }), null, "done in Settings: nothing to run");
     assert.match(s.check, /hoangducdt\/onedrive\/token\.json/);
     assert.match(s.check, /sell-onedrive/);

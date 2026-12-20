@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"sell-onedrive/internal/graphtest"
+	"sell-onedrive/internal/place"
 	"sell-onedrive/internal/quickxor"
 )
 
@@ -344,6 +346,31 @@ func TestMountRefusesFolderWithFiles(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(h.home, ".local/state/hoangducdt/onedrive", "start-error.json"))
 	if err != nil || !strings.Contains(string(b), `"reason":"not-empty"`) || !strings.Contains(string(b), mnt) {
 		t.Fatalf("%s %v", b, err)
+	}
+}
+
+// 6.160.7: the contents on the disk of the folder. Their disk not there: it does not start over an empty
+// place (what was not sent is only there), makes nothing under the mount point, and says why.
+func TestMountWaitsForTheDiskOfTheContents(t *testing.T) {
+	h := newHarness(t)
+	dir := filepath.Join(t.TempDir(), "disk", "OneDrive")
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`","mountDir":"`+dir+`"}`)
+	state := filepath.Join(h.home, ".local/state/hoangducdt/onedrive")
+	if err := os.MkdirAll(state, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(state, "files-place.json"), []byte(`{"dir":"`+place.Beside(dir)+`","root":"/not/mounted"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code := h.run("mount"); code != exitPermanent {
+		t.Fatalf("%d %s", code, h.stderr.String())
+	}
+	b, _ := os.ReadFile(filepath.Join(state, startErrorFile))
+	if !strings.Contains(string(b), `"reason":"disk"`) || !strings.Contains(string(b), place.Beside(dir)) {
+		t.Fatalf("%s", b)
+	}
+	if _, err := os.Stat(filepath.Dir(dir)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("a folder was made where the disk belongs")
 	}
 }
 

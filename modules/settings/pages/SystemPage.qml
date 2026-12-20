@@ -23,7 +23,7 @@ ColumnLayout {
 
     // the sections as tabs (one shown at a time)
     SettingTabs {
-        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Ổ mạng & OneDrive"), icon: "cloud" }, { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Sao lưu"), icon: "backup", visible: Backup.installed }, { label: I18n.tr("Máy in"), icon: "print", visible: Printers.available }, { label: I18n.tr("Hệ thống"), icon: "settings_applications" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
+        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Ổ mạng & đám mây"), icon: "cloud" }, { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Sao lưu"), icon: "backup", visible: Backup.installed }, { label: I18n.tr("Máy in"), icon: "print", visible: Printers.available }, { label: I18n.tr("Hệ thống"), icon: "settings_applications" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -496,8 +496,17 @@ ColumnLayout {
                 }
             }
 
-            // ── 6.159.8.1: Sell's own OneDrive daemon — only when sell-onedrive is installed ──
-            OneDriveSellSection { Layout.fillWidth: true }
+            // ── 6.159.8.1 / 6.160.5: Sell's own OneDrive, Google Drive — only when sell-onedrive is installed ──
+            // the daemon (one program for both drives) older than this shell: updated here (audit 6.159.10 R3-6)
+            SettingRow {
+                visible: OneDriveSell.installed && (OneDriveSell.build === "stale" || OneDriveSell.updating || OneDriveSell.updateFailed)
+                icon: "system_update"; title: I18n.tr("Có bản OneDrive / Google Drive mới")
+                description: OneDriveSell.updating ? I18n.tr("Đang cập nhật…")
+                    : OneDriveSell.updateFailed ? I18n.tr("Chưa cập nhật được, thử lại sau")
+                    : I18n.tr("Bản đang chạy cũ hơn giao diện; cập nhật để mọi phần chạy đúng")
+                Chip { enabled: !OneDriveSell.updating; text: I18n.tr("Cập nhật"); icon: "download"; onClicked: OneDriveSell.update() }
+            }
+            CloudDriveSection { Layout.fillWidth: true; drive: OneDriveSell }
             // its build failed, nothing installed: said, and installed again from here (audit 6.159.10 R3-5)
             SettingRow {
                 visible: !OneDriveSell.installed && (OneDriveSell.buildFailed || OneDriveSell.updating)
@@ -507,6 +516,7 @@ ColumnLayout {
                     : I18n.tr("Lần cài trước bị gián đoạn; cài lại để dùng OneDrive")
                 Chip { enabled: !OneDriveSell.updating; text: I18n.tr("Cài lại"); icon: "refresh"; onClicked: OneDriveSell.reinstall() }
             }
+            CloudDriveSection { Layout.fillWidth: true; drive: GoogleDriveSell }
         }
         // 6.157.8: data drives mounted at every start (/etc/fstab through the root helper drives)
         DataDrivesSection { Layout.fillWidth: true }

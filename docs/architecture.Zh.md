@@ -18,7 +18,7 @@ mindmap
       ShellRoot 加载所有 panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar 有任务栏、模块抽屉、通知铃铛、OneDrive 托盘图标、自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源 · dock: 悬停图标预览窗口
+      bar · dock · corners – bar 有任务栏、模块抽屉、通知铃铛、OneDrive 和 Google Drive 托盘图标、自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源 · dock: 悬停图标预览窗口
       dashboard · media · network · bluetooth – 配对设备：PairDialog、BtAgent 的 PIN / 确认码
       breaks – 全屏休息遮罩、应用时长用尽
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
@@ -29,7 +29,7 @@ mindmap
       settings/pages
       ai · syspanel · colorpick · ocrtranslate · cheatsheet · annotate – 截图标注
     services/
-      Niri · Audio · Network · NetProfiles – 每个有线 / 正在使用的 Wi-Fi 配置的 IP、DNS、MTU，经 lan-name 辅助程序设置网卡名称 · OneDriveSell – Sell 的 OneDrive：通过套接字连接 sell-onedrive 守护进程 · OllamaLocal – 本机 Ollama：服务、模型——仅在已安装时 · Backup – 定期 restic 备份：计划、立即运行、恢复——仅在已安装时 · Firewall – ufw 防火墙：开 / 关，通过 firewall helper 开放端口——仅在已安装时 · Account – 账户：密码、名称、shell（经 passwd / chfn / chsh），经 autologin helper 的 SDDM 自动登录 · Lid – 笔记本合盖，经 lid helper，经 dot-options 保存给安装器 · DataDrives – 开机自动挂载的数据盘：经 drives helper 写 /etc/fstab · SteamLibs – Steam 游戏库：经 app-cfg-write 写 libraryfolders.vdf · SysCfg – 系统语言、控制台键盘、安全启动、系统服务 · VpnExtra – 经 nm-dns 辅助程序统一所有连接的 DNS 与 systemd-resolved，经 dot-options 保存给安装器、按 VPN 的代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
+      Niri · Audio · Network · NetProfiles – 每个有线 / 正在使用的 Wi-Fi 配置的 IP、DNS、MTU，经 lan-name 辅助程序设置网卡名称 · CloudDrive – Sell 的一个云盘：通过套接字连接 sell-onedrive 守护进程，两个实例 OneDriveSell、GoogleDriveSell · OllamaLocal – 本机 Ollama：服务、模型——仅在已安装时 · Backup – 定期 restic 备份：计划、立即运行、恢复——仅在已安装时 · Firewall – ufw 防火墙：开 / 关，通过 firewall helper 开放端口——仅在已安装时 · Account – 账户：密码、名称、shell（经 passwd / chfn / chsh），经 autologin helper 的 SDDM 自动登录 · Lid – 笔记本合盖，经 lid helper，经 dot-options 保存给安装器 · DataDrives – 开机自动挂载的数据盘：经 drives helper 写 /etc/fstab · SteamLibs – Steam 游戏库：经 app-cfg-write 写 libraryfolders.vdf · SysCfg – 系统语言、控制台键盘、安全启动、系统服务 · VpnExtra – 经 nm-dns 辅助程序统一所有连接的 DNS 与 systemd-resolved，经 dot-options 保存给安装器、按 VPN 的代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
       Equalizer – 均衡器 + 单声道 · Cava · Weather · AutoLocation – 按 IP 定位：天气、时区 · OcrTranslate – 屏幕翻译：OCR + AI，覆盖原处 · Feeds – 小部件 RSS · AirQuality – 空气质量 · MapTiles – OSM 地图瓦片缓存 · SysInfo · Gamepads – 手柄 + 电量，测试器：游戏页 · Rgb – 通过 OpenRGB 控制 RGB / ARGB 灯光 · Wol – Wake-on-LAN：系统面板磁贴，经 socat 发送数据包 · Docker – 仪表盘的 Docker 标签页：容器、日志、镜像 · RgbReact – 灯光随音乐 / 温度 / 事件变化，经 scripts/rgb-direct.py · FailedUnits – 失败的 systemd 单元 · WindowCwd – 当前窗口目录 · SysLocale – 所有应用的区域与格式：environment.d · LocalSend – 局域网发送文件 · Island – 栏灵动岛活动 · ClipCrypt – 磁盘上加密的剪贴板历史 · AiUsage – AI 用量限额：Codex、Antigravity、Claude Code · Recorder – 录制、暂停、丢弃 + 持续录制
       Battery · Brightness · KbdLight · DisplayProfiles · PowerProfile · PowerTimer · Locks
       NiriCfg · AppCfg – 共用 CfgStore · AppWire · Fcitx · Notes · Undo – 撤销最近的删除
@@ -62,21 +62,21 @@ mindmap
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – 用户脚本共用函数
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试
-      onedrive-build – 构建 sell-onedrive、安装 Nautilus 菜单、通过用户服务挂载 ~/OneDrive
+      onedrive-build – 构建 sell-onedrive、安装 Nautilus 菜单、两个用户服务：OneDrive、Google Drive
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
       lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · codeql – 在本机运行与 CI 相同的 CodeQL · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – 自制音效、登录背景、README 壁纸、fastfetch 动态 logo
-      dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/onedrive-fake – 模拟 OneDrive 守护进程 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
+      dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/onedrive-fake – 模拟 OneDrive / Google Drive 守护进程 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
       git-guard + .githooks/ – 提交作者 hook
     site/
       公开网站，通过 pages.yml 发布到 GitHub Pages：content.js – 3 种语言的文字 · drive、privacy – 用于 Google OAuth 同意屏幕的 Sell Drive · style.css、app.js · 由 scripts/gen-site 构建，指南取自 README，配色取自 lib/palette
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     onedrive/
-      OneDrive Go 守护进程 – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive 登录测试，只读 · graph: HTTP 重试、429 · auth: device code、token 0600 · quickxor · backup: 将桌面、文档、图片移入 OneDrive · graphtest: 用于测试的模拟 Graph 服务器和模拟网盘
+      OneDrive Go 守护进程 – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive 登录测试，只读 · remote: 所有提供商共用的 Drive 接口 · graph: OneDrive – HTTP 重试、429、实现 remote.Drive · gdrive: Google Drive – 重名、链接页、不覆盖较新版本 · auth: device code、token 0600；Google 通过浏览器，token 在密钥环中 · quickxor · backup: 将桌面、文档、图片移入 OneDrive · graphtest, gdrivetest: 用于测试的模拟服务器
       store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改
-      content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
+      place: 内容存放在所选磁盘，更换磁盘时移动 · content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
       fusefs/write: 先在本地应用更改，再将 upload、mkdir、move、delete 加入队列 · names: OneDrive 接受的名称
       queue: 单次上传 / 320 KiB 会话分块上传、mkdir、move、delete、冲突副本、批量删除保护
       integrations: Nautilus – 始终保留在此设备上 / 释放空间 / 共享：仅查看或可编辑链接 / 在线查看 / 版本历史记录菜单项、状态徽标
@@ -105,17 +105,18 @@ flowchart TD
     N --> S
     SYS --> S
     NET --> S
-    OD["onedrive/ sell-onedrive: Go 守护进程"] -->|"graph: Retry-After, 并发限制 · auth: device code, refresh"| MS["Microsoft Graph + consumers 登录"]
+    OD["onedrive/ sell-onedrive: Go 守护进程"] -->|"remote.Drive → graph: Retry-After, 并发限制 · auth: device code, refresh"| MS["Microsoft Graph + consumers 登录"]
     OD -->|"token 0600 · onedrive.db: 条目、deltaLink、传输队列"| ODS["~/.local/state/hoangducdt/onedrive/"]
     MS -->|"分页 /delta: me + 共享文件夹"| OD
     MS -->|"/content Range: 仅读取所需的块"| OD
-    OD -->|"FUSE: 持久 inode、xattr user.sell.state"| ODM["~/OneDrive: 文件管理器、应用"]
-    OD -->|"按块存储的稀疏文件"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
+    OD -->|"remote.Drive → gdrive，独立进程 --account gdrive · auth: 浏览器, PKCE"| GG["Google Drive API"]
+    OD -->|"FUSE: 持久 inode、xattr user.sell.state"| ODM["~/OneDrive、~/GoogleDrive 或所选文件夹: 文件管理器、应用"]
+    OD -->|"按块存储的稀疏文件"| ODC["~/.local/state/hoangducdt/onedrive/files/，或其他磁盘上文件夹旁的 .OneDrive-data"]
     ODM -->|"先在本地写入，再入队"| OD
     OD -->|"ipc: onedrive.sock, 状态 + 事件"| S
     OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: 可选"] --> OD
-    SVC["systemd 用户服务：sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
+    SVC["systemd 用户服务：sell-onedrive.service、sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"挂载各云盘的文件夹"| OD
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"徽标: xattr user.sell.state; 菜单: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton 游戏 + native/fps-layer（SELL_FPS=1）"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S
     U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]

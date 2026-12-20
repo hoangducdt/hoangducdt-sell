@@ -15,6 +15,7 @@ import (
 	"sell-onedrive/internal/content"
 	"sell-onedrive/internal/delta"
 	"sell-onedrive/internal/names"
+	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
 
@@ -83,6 +84,14 @@ func (f *FS) overlay(it *store.Item) *store.Item {
 	return it
 }
 
+// names are the drive's rules for file names.
+func (f *FS) names() remote.Names {
+	if f.Names == nil {
+		return names.OneDrive{}
+	}
+	return f.Names
+}
+
 // scopeOf is the delta scope of what is made inside folder it.
 func scopeOf(it *store.Item) string {
 	if it.RemoteID != "" {
@@ -106,13 +115,14 @@ func (n *node) parent(tx *store.Tx) (*store.Item, string, string, error) {
 
 // clash returns a visible child of (drive, id) that OneDrive would see as name (it ignores case), skipping
 // the item self.
-func clash(tx *store.Tx, drive, id, name string, self *store.Item) (*store.Item, error) {
+func (f *FS) clash(tx *store.Tx, drive, id, name string, self *store.Item) (*store.Item, error) {
 	kids, err := tx.VisibleChildren(drive, id)
 	if err != nil {
 		return nil, err
 	}
+	rules := f.names()
 	for _, k := range kids {
-		if names.Same(k.Name, name) && (self == nil || k.ID != self.ID || k.DriveID != self.DriveID) {
+		if rules.Same(k.Name, name) && (self == nil || k.ID != self.ID || k.DriveID != self.DriveID) {
 			return k, nil
 		}
 	}
@@ -156,6 +166,9 @@ func (f *FS) markChanged(tx *store.Tx, it *store.Item) error {
 // changing).
 var errNewerVersion = fmt.Errorf("changed in the cloud meanwhile: %w", syscall.EAGAIN)
 
+// errDropped: the cache let go of the file between its download and the change (EAGAIN if it keeps on).
+var errDropped = fmt.Errorf("no longer whole here: %w", syscall.EAGAIN)
+
 // sameVersion: the same content in the cloud.
 func sameVersion(a, b *store.Item) bool {
 	return a.CTag == b.CTag && a.QuickXor == b.QuickXor && a.Size == b.Size
@@ -173,12 +186,18 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 	if it.Dir {
 		return nil, syscall.EISDIR
 	}
+	if it.ReadOnly {
+		return nil, syscall.EACCES
+	}
 	trunc := flags&syscall.O_TRUNC != 0
 	var err error
 	for try := 0; ; try++ {
 		if !trunc && !content.Local(it) {
 			if err := n.fsys.C.Hydrate(ctx, it); err != nil {
 				return nil, syscall.EIO // offline and not all here: cannot be changed now
+			}
+			if hook := n.fsys.afterHydrate.Load(); hook != nil {
+				(*hook)()
 			}
 		}
 		err = n.fsys.S.Update(ctx, func(tx *store.Tx) error {
@@ -192,13 +211,20 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 				*it = *cur
 				return errNewerVersion
 			}
+			if !trunc && !content.Local(cur) { // (marked changed with parts missing, zeros would be uploaded)
+				if whole, err := n.fsys.C.WholeIn(tx, cur); err != nil {
+					return err
+				} else if !whole {
+					return errDropped
+				}
+			}
 			*it = *cur
 			if trunc {
 				it.Size, it.MTime = 0, time.Now()
 			}
 			return n.fsys.markChanged(tx, it)
 		})
-		if !errors.Is(err, errNewerVersion) || try == 3 {
+		if !(errors.Is(err, errNewerVersion) || errors.Is(err, errDropped)) || try == 3 {
 			break
 		}
 	}
@@ -211,6 +237,8 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 	flag := 0
 	if trunc {
 		flag = os.O_TRUNC | os.O_CREATE
+	} else if it.Size == 0 {
+		flag = os.O_CREATE // (an empty file of the cloud: nothing was downloaded)
 	}
 	file, err := n.fsys.openFile(it, flag)
 	if err != nil {
@@ -390,7 +418,7 @@ func (n *node) Setattr(ctx context.Context, fh fs.FileHandle, in *fuse.SetAttrIn
 
 // Create makes a new file here and opens it for writing.
 func (n *node) Create(ctx context.Context, name string, flags, mode uint32, out *fuse.EntryOut) (*fs.Inode, fs.FileHandle, uint32, syscall.Errno) {
-	if err := names.Check(name); err != nil {
+	if err := n.fsys.names().Check(name); err != nil {
 		return nil, nil, 0, syscall.EINVAL
 	}
 	var it *store.Item
@@ -399,7 +427,7 @@ func (n *node) Create(ctx context.Context, name string, flags, mode uint32, out 
 		if err != nil {
 			return err
 		}
-		if c, err := clash(tx, d, id, name, nil); err != nil || c != nil {
+		if c, err := n.fsys.clash(tx, d, id, name, nil); err != nil || c != nil {
 			return errors.Join(err, syscall.EEXIST)
 		}
 		it = &store.Item{DriveID: d, ID: store.NewLocalID(), ParentDrive: d, ParentID: id, Name: name,
@@ -419,7 +447,7 @@ func (n *node) Create(ctx context.Context, name string, flags, mode uint32, out 
 
 // Mkdir makes a folder here.
 func (n *node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.EntryOut) (*fs.Inode, syscall.Errno) {
-	if err := names.Check(name); err != nil {
+	if err := n.fsys.names().Check(name); err != nil {
 		return nil, syscall.EINVAL
 	}
 	var it *store.Item
@@ -428,7 +456,7 @@ func (n *node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.En
 		if err != nil {
 			return err
 		}
-		if c, err := clash(tx, d, id, name, nil); err != nil || c != nil {
+		if c, err := n.fsys.clash(tx, d, id, name, nil); err != nil || c != nil {
 			return errors.Join(err, syscall.EEXIST)
 		}
 		it = &store.Item{DriveID: d, ID: store.NewLocalID(), ParentDrive: d, ParentID: id, Name: name, Dir: true,
@@ -513,7 +541,7 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 	if flags&^renameNoReplace != 0 { // RENAME_EXCHANGE, whiteouts
 		return syscall.EINVAL
 	}
-	if err := names.Check(newName); err != nil {
+	if err := n.fsys.names().Check(newName); err != nil {
 		return syscall.EINVAL
 	}
 	np, ok := newParent.(*node)
@@ -526,7 +554,7 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 	_ = n.fsys.S.View(ctx, func(tx *store.Tx) error {
 		_, nd, nid, err := np.parent(tx)
 		if err == nil {
-			target, err = clash(tx, nd, nid, newName, nil)
+			target, err = n.fsys.clash(tx, nd, nid, newName, nil)
 		}
 		return err
 	})
@@ -568,7 +596,7 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 				at = p.ParentID
 			}
 		}
-		old, err := clash(tx, nd, nid, newName, src)
+		old, err := n.fsys.clash(tx, nd, nid, newName, src)
 		if err != nil {
 			return err
 		}
@@ -590,6 +618,9 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 				if kids, err := tx.VisibleChildren(cd, cid); err != nil || len(kids) > 0 {
 					return errors.Join(err, syscall.ENOTEMPTY)
 				}
+			}
+			if old.ReadOnly { // (its place taken by other content: an online document lost)
+				return syscall.EACCES
 			}
 			if !old.Dir && src.IsLocal() && !old.IsLocal() && old.RemoteID == "" {
 				return n.fsys.replaceContent(tx, src, old)

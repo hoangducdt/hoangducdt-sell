@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/auth"
 	"sell-onedrive/internal/ipc"
+	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
 
@@ -82,9 +82,9 @@ func TestLogin(t *testing.T) {
 	finish := make(chan error)
 	calls := 0
 	d := &Daemon{S: st, Mount: "/mnt/od", state: StateNeedLogin, transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1)}
-	d.Login = func(ctx context.Context, show func(*auth.DeviceCode)) error {
+	d.Login = func(ctx context.Context, show func(remote.Prompt)) error {
 		calls++
-		show(&auth.DeviceCode{VerificationURI: "https://example.invalid/devicelogin", UserCode: "ABCD-EFGH", ExpiresIn: 900})
+		show(remote.Prompt{URL: "https://example.invalid/devicelogin", Code: "ABCD-EFGH", ExpiresIn: 900})
 		return <-finish
 	}
 	res, err := d.handle(ctx, ipc.Request{Cmd: "login"})
@@ -98,7 +98,7 @@ func TestLogin(t *testing.T) {
 	if s["login"] == nil {
 		t.Fatalf("status while signing in: %+v", s)
 	}
-	finish <- auth.ErrDeclined
+	finish <- remote.ErrDeclined
 	waitFor(t, func() bool { s, _ := d.Status(ctx); return s["login"] == nil && s["loginResult"] == "declined" })
 	if _, err := d.handle(ctx, ipc.Request{Cmd: "login"}); err != nil || calls != 2 {
 		t.Fatal("a new sign-in after one ended")

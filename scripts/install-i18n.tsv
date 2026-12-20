@@ -46,8 +46,8 @@ niri không nhận config sau khi thêm — không ghi gì: %1	niri rejects the 
 Xoá các tệp template màu đã tạo (trừ tệp bạn đã sửa)	Remove the colour-template files it made (not the ones you edited)	删除颜色模板生成的文件（您修改过的除外）
 Gỡ OneDrive (giữ đăng nhập và dữ liệu)	Removing OneDrive (the sign-in and data stay)	正在移除 OneDrive（保留登录和数据）
 OneDrive: build và cài	OneDrive: building and installing	OneDrive：构建并安装
-đã bật nhưng chưa chạy được — Cài đặt › OneDrive cho biết lý do	turned on but not running — Settings › OneDrive says why	已启用但未能运行——设置 › OneDrive 会说明原因
-chưa bật được dịch vụ — bật OneDrive trong Cài đặt	could not turn the service on — turn OneDrive on in Settings	无法启用服务——请在设置中开启 OneDrive
+đã bật nhưng chưa chạy được — Cài đặt › Ổ mạng & đám mây cho biết lý do	turned on but not running — Settings › Network & cloud drives says why	已启用但未能运行——设置 › 网络与云盘 会说明原因
+chưa bật được dịch vụ — bật trong Cài đặt › Ổ mạng & đám mây	could not turn the service on — turn it on in Settings › Network & cloud drives	无法启用服务——请在设置 › 网络与云盘中开启
 OneDrive: %1	OneDrive: %1	OneDrive：%1
 Gỡ quy tắc udev đèn bàn phím của shell — cần sudo	Removing the shell's keyboard-LED udev rule — needs sudo	移除 shell 的键盘指示灯 udev 规则——需要 sudo
 Đèn khoá phím chỉ theo niri (quy tắc udev)	Lock-key LEDs follow niri only (udev rule)	锁定键指示灯仅跟随 niri（udev 规则）

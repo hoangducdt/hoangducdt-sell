@@ -15,13 +15,12 @@ import (
 	"syscall"
 	"time"
 
-	"sell-onedrive/internal/auth"
 	"sell-onedrive/internal/content"
 	"sell-onedrive/internal/delta"
 	"sell-onedrive/internal/fusefs"
-	"sell-onedrive/internal/graph"
 	"sell-onedrive/internal/ipc"
 	"sell-onedrive/internal/queue"
+	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
 
@@ -37,21 +36,23 @@ const (
 
 // Daemon is one mounted drive.
 type Daemon struct {
-	G   *graph.Client
+	G   remote.Drive
 	S   *store.Store
 	C   *content.Cache
 	FS  *fusefs.FS
 	R   *queue.Runner
 	Y   *delta.Syncer
 	IPC *ipc.Server // nil: no control socket
-	// Login runs a device-code sign-in (auth.Source.Login): show gets the code, it returns when done.
-	Login func(ctx context.Context, show func(*auth.DeviceCode)) error
+	// Login runs a sign-in: show gets the page (and code), it returns when done.
+	Login func(ctx context.Context, show func(remote.Prompt)) error
 	// Logout forgets the saved sign-in (auth.Source.Logout).
 	Logout func() error
 	// NeedLogin: signed out — no round runs (auth.Source.NeedLogin; nil: taken as signed in).
 	NeedLogin func() bool
 	Mount     string
 	Log       io.Writer
+	// FilesDir: where the contents are; FilesProblem: why not on the folder's disk (place.Result)
+	FilesDir, FilesProblem string
 	// VersionsDir: where an old version opened is put (a copy, the file itself untouched)
 	VersionsDir string
 	// UserDirsFile: the user's user-dirs.dirs ($XDG_CONFIG_HOME/user-dirs.dirs) [Home/.config/user-dirs.dirs]
@@ -258,7 +259,7 @@ func (d *Daemon) once(ctx context.Context) {
 	}()
 	d.setState(StateSyncing, "")
 	// another account signed in: nothing of the old one is sent into it (F-R2-04)
-	if changed, err := d.checkAccount(ctx); changed || (err != nil && !graph.IsOffline(err) && !errors.Is(err, auth.ErrNeedLogin)) {
+	if changed, err := d.checkAccount(ctx); changed || (err != nil && !remote.IsOffline(err) && !errors.Is(err, remote.ErrNeedLogin)) {
 		if err != nil {
 			d.setState(StateError, err.Error())
 		} else {
@@ -274,17 +275,9 @@ func (d *Daemon) once(ctx context.Context) {
 			d.logf("sent %+v", qs)
 		}
 	}
-	var drive struct {
-		Owner struct {
-			User struct {
-				DisplayName string `json:"displayName"`
-			} `json:"user"`
-		} `json:"owner"`
-		Quota struct{ Total, Used int64 } `json:"quota"`
-	}
-	if err := d.G.GetJSON(ctx, "/me/drive", &drive); err == nil {
+	if a, err := d.G.Account(ctx); err == nil {
 		d.mu.Lock()
-		d.quota, d.owner = [2]int64{drive.Quota.Total, drive.Quota.Used}, drive.Owner.User.DisplayName
+		d.quota, d.owner = [2]int64{a.Total, a.Used}, a.Owner
 		d.mu.Unlock()
 	}
 	limit, keep := d.cacheRules()
@@ -300,9 +293,9 @@ func (d *Daemon) once(ctx context.Context) {
 	switch {
 	case outer.Err() != nil:
 	case ctx.Err() != nil: // signed out meanwhile (its state is set)
-	case errors.Is(err, auth.ErrNeedLogin):
+	case errors.Is(err, remote.ErrNeedLogin):
 		d.setState(StateNeedLogin, "")
-	case graph.IsOffline(err):
+	case remote.IsOffline(err):
 		d.setState(StateOffline, "")
 	case err != nil:
 		d.setState(StateError, err.Error())
@@ -352,6 +345,7 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	}
 	d.mu.Unlock()
 	out["transfers"] = tr
+	out["files"] = map[string]any{"dir": d.FilesDir, "problem": d.FilesProblem}
 	err := d.S.View(ctx, func(tx *store.Tx) error {
 		counts, err := tx.QueueCounts()
 		if err != nil {
@@ -440,8 +434,8 @@ func (d *Daemon) startLogin() (any, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 		defer cancel()
 		shown := false
-		err := d.Login(ctx, func(dc *auth.DeviceCode) {
-			c := map[string]any{"url": dc.VerificationURI, "code": dc.UserCode, "expiresIn": dc.ExpiresIn}
+		err := d.Login(ctx, func(p remote.Prompt) {
+			c := map[string]any{"url": p.URL, "code": p.Code, "expiresIn": p.ExpiresIn}
 			d.mu.Lock()
 			d.login, shown = c, true
 			d.mu.Unlock()
@@ -450,11 +444,11 @@ func (d *Daemon) startLogin() (any, error) {
 		res := "ok"
 		switch {
 		case err == nil:
-		case errors.Is(err, auth.ErrDeclined):
+		case errors.Is(err, remote.ErrDeclined):
 			res = "declined"
-		case errors.Is(err, auth.ErrExpired):
+		case errors.Is(err, remote.ErrExpired):
 			res = "expired"
-		case graph.IsOffline(err):
+		case remote.IsOffline(err):
 			res = "offline"
 		default:
 			res = "failed"
@@ -499,9 +493,11 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		}
 		switch r.Item {
 		case "upload":
-			d.G.Upload.Set(r.KBps * 1024)
+			up, _ := d.G.Limits()
+			up.Set(r.KBps * 1024)
 		case "download":
-			d.G.Download.Set(r.KBps * 1024)
+			_, down := d.G.Limits()
+			down.Set(r.KBps * 1024)
 		case "cacheGB", "keepDays": // (the next sync round frees by them)
 			if r.Value <= 0 {
 				return nil, fmt.Errorf("limit: %s %v", r.Item, r.Value)

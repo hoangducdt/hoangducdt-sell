@@ -112,6 +112,8 @@ clipboard.keepOnClose
 clipboard.confirmDelete
 clipboard.excludeApps
 cheatsheet.custom
+googleDriveSell.pauseMetered
+googleDriveSell.pauseSaver
 launcher.position
 launcher.width
 launcher.grid
