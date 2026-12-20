@@ -290,7 +290,7 @@ Item {
                 enabled: dr.cfg?.hover === true
                 onHoveredChanged: if (hovered) { closeLater.stop(); dr.hovered = true; } else closeLater.restart()
             }
-            Timer { id: closeLater; interval: Config.get("bar.autoHideDelay", 600); onTriggered: dr.hovered = false }
+            Timer { id: closeLater; interval: Config.forScreen("bar", root.screenName, "autoHideDelay", 600); onTriggered: dr.hovered = false }
             IconButton {
                 icon: dr.showing ? (root.vertical ? "expand_less" : "chevron_left") : (dr.cfg?.icon ?? "more_horiz")
                 tooltip: dr.showing ? Svc.I18n.tr("Thu ngăn kéo") : Svc.I18n.tr("Mở ngăn kéo")

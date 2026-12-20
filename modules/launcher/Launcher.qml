@@ -81,6 +81,12 @@ DrawerWindow {
                                  .filter(v => v.id !== "pinned" || Apps.pinned.length > 0)
     // 5.96.1: a tool a mode needs, installed from its row (repo package, pkexec): the progress shown in
     // Settings → Phần mềm, as for a package of the "+" mode
+    // a per-screen bar / dock key set for the launcher's screen when it has its own, else the common one
+    // (audit 11 R3#4: Config.set changed only the common value — no effect on a screen with its own)
+    function setScoped(section: string, key: string, value: var): void {
+        const sc = Config.screenHas(section, ShellState.panelScreen, key) ? ShellState.panelScreen : "";
+        Config.setForScreen(section, sc, key, value);
+    }
     function installNeeded(names: var): void {
         if (!Software.installPackages(names))
             Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Không cài được %1").arg(names.join(", ")), I18n.tr("Đang có việc cài / cập nhật khác."), { icon: "dialog-warning" }));
@@ -140,7 +146,7 @@ DrawerWindow {
                         run: () => Config.set("appearance.style", s) });
         for (const f of ["default", "classic", "stacked", "badge"])
             list.push({ title: I18n.tr("Đồng hồ: ") + f, subtitle: I18n.tr("Kiểu đồng hồ trên bar"), icon: "schedule",
-                        run: () => Config.set("bar.clock.face", f) });
+                        run: () => win.setScoped("bar", "clock.face", f) });
         if (Screenshot.canQr)
             list.push({ title: I18n.tr("Quét mã QR trên màn hình"), subtitle: I18n.tr("Chọn vùng → copy nội dung (zbarimg)"), icon: "qr_code_scanner", run: () => Screenshot.later("qr") });
         if (Screenshot.canOcr)
@@ -175,7 +181,7 @@ DrawerWindow {
         list.push({ title: I18n.tr("Dashboard"), subtitle: I18n.tr("Media, hiệu năng, thời tiết, lịch"), icon: "dashboard", run: () => ShellState.toggle("dashboard", "") });
         for (const f of ["pills", "sliding", "numbers", "dots", "pacman", "morph", "trace", "columns", "apps"])
             list.push({ title: I18n.tr("Workspace: ") + f, subtitle: I18n.tr("Kiểu hiển thị workspace"), icon: "view_week",
-                        run: () => Config.set("bar.workspaces.face", f) });
+                        run: () => win.setScoped("bar", "workspaces.face", f) });
         return list.concat(paletteRows);
     }
     // command palette (5.56): niri actions (a fixed list, lib/launcher.js NIRI_ACTIONS — with the key
@@ -1207,7 +1213,11 @@ DrawerWindow {
                 color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
                 readonly property var e: win.menuEntry
                 readonly property string dockId: e ? (e.startupClass || e.id) : ""
-                readonly property bool inDock: Config.get("dock.pinned", []).indexOf(dockId) >= 0
+                // (the dock of the launcher's screen: its own pinned list if it has one, else the common one,
+                // as the dock's menu — audit 11 R3#4)
+                readonly property string pinScreen: Config.screenHas("dock", ShellState.panelScreen, "pinned") ? ShellState.panelScreen : ""
+                readonly property var dockPinned: Config.forScreen("dock", pinScreen, "pinned", [])
+                readonly property bool inDock: dockPinned.indexOf(dockId) >= 0
                 ColumnLayout {
                     id: menuCol
                     anchors.left: parent.left
@@ -1222,7 +1232,7 @@ DrawerWindow {
                         IconButton { icon: "close"; padding: 2; onClicked: win.menuEntry = null }
                     }
                     MenuRow { icon: "push_pin"; label: Apps.pinned.indexOf(appMenu.e?.id) >= 0 ? I18n.tr("Bỏ ghim khỏi launcher") : I18n.tr("Ghim vào launcher"); onActivated: { Apps.togglePin(appMenu.e.id); win.menuEntry = null; } }
-                    MenuRow { icon: "dock_to_bottom"; label: appMenu.inDock ? I18n.tr("Bỏ khỏi dock") : I18n.tr("Ghim vào dock"); onActivated: { Config.set("dock.pinned", L.togglePin(Config.get("dock.pinned", []), appMenu.dockId)); win.menuEntry = null; } }
+                    MenuRow { icon: "dock_to_bottom"; label: appMenu.inDock ? I18n.tr("Bỏ khỏi dock") : I18n.tr("Ghim vào dock"); onActivated: { Config.setForScreen("dock", appMenu.pinScreen, "pinned", L.togglePin(appMenu.dockPinned, appMenu.dockId)); win.menuEntry = null; } }
                     Repeater {
                         model: appMenu.e?.actions ?? []
                         MenuRow {
