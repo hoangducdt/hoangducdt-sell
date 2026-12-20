@@ -225,6 +225,8 @@ Singleton {
 
     // the user service (scripts/onedrive-build.sh writes it): OneDrive on / off for good
     property string service: ""          // enabled / disabled / "" (no service: run by hand)
+    property int missed: 0               // checks in a row that found no daemon (pollMs backs off)
+    onServiceChanged: missed = 0         // (turned on in Settings: looked for at once again)
     readonly property bool enabled: service === "enabled"
     function setEnabled(on: bool): void {
         service = on ? "enabled" : "disabled";
@@ -343,6 +345,7 @@ Singleton {
         parser: SplitParser { onRead: line => root._line(line) }
         onConnectionStateChanged: {
             if (connected) {
+                root.missed = 0;
                 root._pending = {};
                 write(S.request("subscribe", "", 0));
                 flush();
@@ -353,14 +356,20 @@ Singleton {
                 root.backup = [];
             }
         }
-        onError: {} // (the daemon is not running: the timer tries again)
+        onError: root.missed++ // (a socket file left behind: the timer looks again, less often)
     }
     Timer { // connect when the daemon starts; status now and then (events carry the rest)
-        interval: S.pollMs(sock.connected, root.service)
+        interval: S.pollMs(sock.connected, root.service, root.missed)
         repeat: true
         running: root.installed
         triggeredOnStart: true
-        onTriggered: sock.connected ? root.refresh() : (sock.connected = true)
+        onTriggered: sock.connected ? root.refresh() : (sockProbe.running = true)
+    }
+    // a connect only once the socket file is there: each failed one logged a WARN (audit 11 R1#5)
+    Process {
+        id: sockProbe
+        command: ["test", "-S", root.socketPath]
+        onExited: code => { if (code === 0) sock.connected = true; else root.missed++; }
     }
     Process {
         id: svcGet

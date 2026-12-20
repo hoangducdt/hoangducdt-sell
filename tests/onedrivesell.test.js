@@ -561,6 +561,23 @@ test("pollMs: status every 15 s connected; a try every 5 s, every 60 s with the 
     assert.equal(S.pollMs(true, "disabled"), 15000);
 });
 
+// audit 11 R1#5: installed, the daemon not running — a connect every 5 s logged a socket WARN each time
+// (100 lines in 8 min): the shell connects only once the socket file is there, and the checks back off
+test("pollMs: backs off while the daemon is not there (5 → 15 → 60 s)", () => {
+    assert.equal(S.pollMs(false, "enabled", 0), 5000);
+    assert.equal(S.pollMs(false, "enabled", 2), 5000);
+    assert.equal(S.pollMs(false, "enabled", 3), 15000);
+    assert.equal(S.pollMs(false, "", 5), 15000);
+    assert.equal(S.pollMs(false, "enabled", 6), 60000);
+    assert.equal(S.pollMs(false, "enabled", 600), 60000);
+    assert.equal(S.pollMs(true, "enabled", 9), 15000);
+});
+test("no connect attempt while the socket file is not there", () => {
+    const qml = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "OneDriveSell.qml"), "utf8");
+    assert.match(qml, /"test", "-S"/, "the socket file is looked for before a connect");
+    assert.match(qml, /S\.pollMs\(sock\.connected, root\.service, root\.missed\)/);
+});
+
 // audit 11 R1#1: a key set in Settings is merged into the file as it is now — keys written outside the shell
 // (clientId…) stay; a broken file is not overwritten
 test("mergeOption: setOption keeps keys written outside the shell; broken JSON → null", () => {
