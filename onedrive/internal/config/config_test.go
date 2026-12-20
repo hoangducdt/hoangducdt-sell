@@ -28,6 +28,24 @@ func TestDefaultPaths(t *testing.T) {
 	}
 }
 
+// Two accounts share no file but the user's own user-dirs.dirs.
+func TestPathsOfAccountsApart(t *testing.T) {
+	e := env(map[string]string{"HOME": "/home/u"})
+	a, _ := PathsOf(e, OneDrive)
+	b, err := PathsOf(e, "gdrive")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := DefaultPaths(e); d != a {
+		t.Fatalf("%+v: OneDrive's files moved", d)
+	}
+	for _, p := range [][2]string{{a.ConfigFile, b.ConfigFile}, {a.StateDir, b.StateDir}, {a.FilesDir, b.FilesDir}, {a.CacheDir, b.CacheDir}, {a.TokenFile(), b.TokenFile()}} {
+		if p[0] == p[1] {
+			t.Fatalf("%s: shared", p[0])
+		}
+	}
+}
+
 func write(t *testing.T, s string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "onedrive.json")

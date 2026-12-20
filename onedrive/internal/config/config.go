@@ -29,8 +29,15 @@ type Paths struct {
 // TokenFile is where the login is kept (0600).
 func (p Paths) TokenFile() string { return filepath.Join(p.StateDir, "token.json") }
 
-// DefaultPaths follows XDG_CONFIG_HOME / XDG_STATE_HOME / XDG_CACHE_HOME, falling back to HOME.
-func DefaultPaths(getenv func(string) string) (Paths, error) {
+// OneDrive is the name of the OneDrive account's files; each account has a name of its own, and with it its
+// own config, token, database, contents and socket (ipc.PathOf).
+const OneDrive = "onedrive"
+
+// DefaultPaths are the OneDrive account's.
+func DefaultPaths(getenv func(string) string) (Paths, error) { return PathsOf(getenv, OneDrive) }
+
+// PathsOf follows XDG_CONFIG_HOME / XDG_STATE_HOME / XDG_CACHE_HOME, falling back to HOME.
+func PathsOf(getenv func(string) string, account string) (Paths, error) {
 	home := getenv("HOME")
 	base := func(env, fallback string) (string, error) {
 		if v := getenv(env); filepath.IsAbs(v) { // XDG: relative values are ignored
@@ -48,10 +55,10 @@ func DefaultPaths(getenv func(string) string) (Paths, error) {
 	state, _ := base("XDG_STATE_HOME", ".local/state")
 	cache, _ := base("XDG_CACHE_HOME", ".cache")
 	return Paths{
-		ConfigFile:   filepath.Join(cfg, "hoangducdt", "onedrive.json"),
-		StateDir:     filepath.Join(state, "hoangducdt", "onedrive"),
-		FilesDir:     filepath.Join(state, "hoangducdt", "onedrive", "files"),
-		CacheDir:     filepath.Join(cache, "hoangducdt", "onedrive"),
+		ConfigFile:   filepath.Join(cfg, "hoangducdt", account+".json"),
+		StateDir:     filepath.Join(state, "hoangducdt", account),
+		FilesDir:     filepath.Join(state, "hoangducdt", account, "files"),
+		CacheDir:     filepath.Join(cache, "hoangducdt", account),
 		UserDirsFile: filepath.Join(cfg, "user-dirs.dirs"),
 	}, nil
 }

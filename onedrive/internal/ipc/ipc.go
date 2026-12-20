@@ -59,12 +59,15 @@ type Server struct {
 }
 
 // DefaultPath is $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock.
-func DefaultPath(getenv func(string) string) (string, error) {
+func DefaultPath(getenv func(string) string) (string, error) { return PathOf(getenv, "onedrive") }
+
+// PathOf is an account's socket (config.PathsOf).
+func PathOf(getenv func(string) string, account string) (string, error) {
 	dir := getenv("XDG_RUNTIME_DIR")
 	if !filepath.IsAbs(dir) {
 		return "", errors.New("ipc: XDG_RUNTIME_DIR is not set")
 	}
-	return filepath.Join(dir, "hoangducdt", "onedrive.sock"), nil
+	return filepath.Join(dir, "hoangducdt", account+".sock"), nil
 }
 
 // Serve listens until ctx ends. A socket file left by a daemon that died is replaced; one a live daemon

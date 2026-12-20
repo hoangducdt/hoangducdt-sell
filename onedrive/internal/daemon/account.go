@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"sell-onedrive/internal/content"
-	"sell-onedrive/internal/graph"
 	"sell-onedrive/internal/store"
 )
 
@@ -31,24 +30,22 @@ var ErrAccountChanged = errors.New("signed in with another account: starting fre
 
 // checkAccount compares the drive signed in with the drive of the store; another one: startFresh.
 func (d *Daemon) checkAccount(ctx context.Context) (bool, error) {
-	var drive struct {
-		ID string `json:"id"`
-	}
-	if err := d.G.GetJSON(ctx, "/me/drive", &drive); err != nil {
+	a, err := d.G.Account(ctx)
+	if err != nil {
 		return false, err
 	}
 	var root *store.Item
 	if err := d.S.View(ctx, func(tx *store.Tx) (err error) { root, err = tx.ByInode(store.RootInode); return }); err != nil {
 		return false, err
 	}
-	if root == nil || drive.ID == "" || root.DriveID == graph.NormalizeDriveID(drive.ID) {
+	if root == nil || a.DriveID == "" || root.DriveID == a.DriveID {
 		return false, nil
 	}
 	return true, d.startFresh(ctx)
 }
 
 func (d *Daemon) startFresh(ctx context.Context) error {
-	out := filepath.Join(d.Home, "OneDrive "+time.Now().Format("2006-01-02 15.04"))
+	out := filepath.Join(d.Home, d.G.Name()+" "+time.Now().Format("2006-01-02 15.04"))
 	n := 0
 	err := d.S.View(ctx, func(tx *store.Tx) error {
 		items, err := tx.LocalChanges()

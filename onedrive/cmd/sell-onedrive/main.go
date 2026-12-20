@@ -42,6 +42,7 @@ import (
 	"sell-onedrive/internal/ipc"
 	"sell-onedrive/internal/queue"
 	"sell-onedrive/internal/quickxor"
+	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
 
@@ -201,22 +202,7 @@ func run(ctx context.Context, args []string, e env) int {
 		}
 		return runMount(ctx, c, paths, cfg, dir, e, src)
 	}
-	var d struct {
-		ID        string `json:"id"`
-		DriveType string `json:"driveType"`
-		Owner     struct {
-			User struct {
-				DisplayName string `json:"displayName"`
-			} `json:"user"`
-		} `json:"owner"`
-		Quota struct {
-			Total     int64  `json:"total"`
-			Used      int64  `json:"used"`
-			Remaining int64  `json:"remaining"`
-			State     string `json:"state"`
-		} `json:"quota"`
-	}
-	err = c.GetJSON(ctx, "/me/drive", &d)
+	a, err := c.Account(ctx)
 	switch {
 	case errors.Is(err, auth.ErrNeedLogin):
 		printJSON(e.stdout, map[string]any{"state": "need-login"})
@@ -229,8 +215,8 @@ func run(ctx context.Context, args []string, e env) int {
 		printJSON(e.stdout, map[string]any{"state": "error", "error": err.Error()})
 		return 1
 	}
-	out := map[string]any{"state": "ok", "driveType": d.DriveType, "owner": d.Owner.User.DisplayName,
-		"quota": map[string]any{"total": d.Quota.Total, "used": d.Quota.Used, "remaining": d.Quota.Remaining, "state": d.Quota.State}}
+	out := map[string]any{"state": "ok", "driveType": a.Kind, "owner": a.Owner,
+		"quota": map[string]any{"total": a.Total, "used": a.Used, "remaining": a.Remaining, "state": a.State}}
 	if db := filepath.Join(paths.StateDir, "onedrive.db"); fileExists(db) {
 		if st, err := store.OpenRead(db); err == nil { // (never migrated under a running daemon — F-29)
 			_ = st.View(ctx, func(tx *store.Tx) error {
@@ -329,7 +315,7 @@ func lock(paths config.Paths) (*os.File, error) {
 }
 
 // runSync brings the database (state dir, onedrive.db) up to date and prints what changed and what it holds.
-func runSync(ctx context.Context, c *graph.Client, paths config.Paths, e env) int {
+func runSync(ctx context.Context, c remote.Drive, paths config.Paths, e env) int {
 	lk, err := lock(paths)
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
@@ -408,7 +394,7 @@ func startError(paths config.Paths, reason, dir, detail string) int {
 const memoryLimit = 256 << 20
 
 // runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
-func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *config.Config, dir string, e env, src *auth.Source) int {
+func runMount(ctx context.Context, c remote.Drive, paths config.Paths, cfg *config.Config, dir string, e env, src *auth.Source) int {
 	if e.getenv("GOMEMLIMIT") == "" {
 		debug.SetMemoryLimit(memoryLimit)
 		debug.SetGCPercent(50)
@@ -466,11 +452,16 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	defer cache.Close()
 	fsys := &fusefs.FS{S: st, C: cache}
 	host, _ := os.Hostname()
+	login := func(ctx context.Context, show func(remote.Prompt)) error {
+		return src.Login(ctx, func(dc *auth.DeviceCode) {
+			show(remote.Prompt{URL: dc.VerificationURI, Code: dc.UserCode, ExpiresIn: dc.ExpiresIn})
+		})
+	}
 	d := &daemon.Daemon{G: c, S: st, C: cache, FS: fsys,
 		R:   &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host, DownloadBudget: 2 * time.Minute},
 		Y:   &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate},
-		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout, NeedLogin: src.NeedLogin,
-		VersionsDir: filepath.Join(filepath.Dir(paths.CacheDir), "onedrive-versions"),
+		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: login, Logout: src.Logout, NeedLogin: src.NeedLogin,
+		VersionsDir: paths.CacheDir + "-versions",
 		Home:        e.getenv("HOME"), StateDir: paths.StateDir, Host: host, UserDirsFile: paths.UserDirsFile,
 		SetUserDir: userDirSetter(e.getenv, paths.StateDir), HasUserDirsTool: hasUserDirsTool}
 	if sock, err := ipc.DefaultPath(e.getenv); err == nil {

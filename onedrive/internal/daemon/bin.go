@@ -1,16 +1,13 @@
 package daemon
 
 import (
-	"bytes"
 	"context"
 	"errors"
-	"io"
-	"net/http"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"sell-onedrive/internal/graph"
+	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
 
@@ -32,7 +29,7 @@ func (d *Daemon) deleted(ctx context.Context) (map[string]any, error) {
 	return map[string]any{"items": items}, nil
 }
 
-// undelete brings an item back from the recycle bin to where it was (Graph's restore, OneDrive Personal);
+// undelete brings an item back from the recycle bin to where it was (a drive that can);
 // the next sync shows it here.
 func (d *Daemon) undelete(ctx context.Context, item string) (map[string]any, error) {
 	drive, id, ok := strings.Cut(item, "/")
@@ -45,17 +42,18 @@ func (d *Daemon) undelete(ctx context.Context, item string) (map[string]any, err
 	if e == nil { // (only what the list holds: no id from elsewhere)
 		return nil, errors.New("not in the list of deleted items")
 	}
-	resp, err := d.G.Do(ctx, &graph.Request{Method: http.MethodPost, URL: itemPath(drive, id) + "/restore",
-		Header: http.Header{"Content-Type": {"application/json"}, "Accept": {"application/json"}},
-		Body:   func() (io.Reader, error) { return bytes.NewReader([]byte("{}")), nil }})
-	if s := graph.StatusOf(err); s == http.StatusNotFound || s == http.StatusGone {
+	bin, ok := d.G.(remote.Restorer)
+	if !ok {
+		return nil, ErrUnsupported
+	}
+	err := bin.Restore(ctx, remote.Ref{DriveID: drive, ID: id})
+	if errors.Is(err, remote.ErrNotFound) {
 		_ = d.S.Update(ctx, func(tx *store.Tx) error { return tx.DropBin(drive, id) })
 		return nil, ErrGoneFromBin
 	}
 	if err != nil {
 		return nil, err
 	}
-	resp.Body.Close()
 	if err := d.S.Update(ctx, func(tx *store.Tx) error { return tx.DropBin(drive, id) }); err != nil {
 		return nil, err
 	}

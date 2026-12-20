@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"sell-onedrive/internal/graph"
+	"sell-onedrive/internal/remote"
 )
 
 // DefaultAuthority is the identity platform for personal Microsoft accounts only.
@@ -26,13 +27,11 @@ const DefaultAuthority = "https://login.microsoftonline.com/consumers"
 // Nothing more: the daemon asks only for drives (/me/drive) — User.Read went unused (audit 6.159.10 F-R2-12).
 var Scopes = []string{"Files.ReadWrite", "Files.ReadWrite.All", "offline_access"}
 
+// How a sign-in ends, the same for every provider.
 var (
-	// ErrNeedLogin: no saved login, or Microsoft refused the refresh token. The shell shows "sign-in needed".
-	ErrNeedLogin = errors.New("auth: sign-in needed")
-	// ErrDeclined: the user declined the consent screen.
-	ErrDeclined = errors.New("auth: sign-in declined")
-	// ErrExpired: the device code ran out before the user finished.
-	ErrExpired = errors.New("auth: sign-in code expired")
+	ErrNeedLogin = remote.ErrNeedLogin
+	ErrDeclined  = remote.ErrDeclined
+	ErrExpired   = remote.ErrExpired
 )
 
 // refreshMargin: a token this close to expiry is refreshed before use.

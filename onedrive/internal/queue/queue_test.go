@@ -22,6 +22,8 @@ var ctx = context.Background()
 
 const me = "0a1b2c3d4e5f6071"
 
+const unit = 320 << 10 // Graph's ChunkUnit
+
 type env struct {
 	srv  *graphtest.Server
 	d    *graphtest.Drive

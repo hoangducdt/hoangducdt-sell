@@ -34,7 +34,7 @@ type Item struct {
 	Name                  string
 	Dir                   bool
 	Size                  int64
-	ETag, CTag, QuickXor  string // the server version the local copy is based on
+	ETag, CTag, QuickXor  string // the server version the local copy is based on (QuickXor: its hash, the provider's — remote.Item.Hash)
 	MTime                 time.Time
 	RemoteDrive, RemoteID string // a shared folder added to the drive: its contents live there
 	Scope                 string // the delta scope that reports this item

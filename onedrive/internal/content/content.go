@@ -2,7 +2,7 @@
 // block as they are read: a read downloads only the missing blocks it needs (one Range request per run of
 // missing blocks) plus a few ahead in the background, never the whole file because a file manager looked at
 // it. Which blocks are present is in the store (cache_files), written only after the data is synced to disk;
-// once every block is there the file's QuickXorHash is checked once (docs/6.159.1-onedrive-design.md,
+// once every block is there the file's hash is checked once (docs/6.159.1-onedrive-design.md,
 // decision 3; trap 4). Reads of blocks already here never wait for a download of other blocks.
 package content
 
@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -19,8 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/quickxor"
+	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
 
@@ -40,7 +38,7 @@ const DefaultBlockSize = 1 << 20
 type Cache struct {
 	dir       string
 	s         *store.Store
-	g         *graph.Client
+	g         remote.Drive
 	blockSize int64
 	readAhead int64
 	maxRun    int64
@@ -91,7 +89,7 @@ const (
 )
 
 // New returns a cache in dir (created 0700).
-func New(dir string, s *store.Store, g *graph.Client, o Options) (*Cache, error) {
+func New(dir string, s *store.Store, g remote.Drive, o Options) (*Cache, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
@@ -602,24 +600,17 @@ func (c *Cache) download(it *store.Item, from, to int64) (err error) {
 	ctx, cancel := context.WithCancel(c.base)
 	defer cancel()
 	start, end := from*c.blockSize, min((to+1)*c.blockSize, it.Size) // [start, end)
-	resp, err := c.g.Do(ctx, &graph.Request{
-		URL:    graph.ContentURL(it.DriveID, it.ID),
-		Header: http.Header{"Range": {fmt.Sprintf("bytes=%d-%d", start, end-1)}},
-	})
-	if graph.IsOffline(err) {
+	body, err := c.g.Open(ctx, remote.Ref{DriveID: it.DriveID, ID: it.ID}, start, end)
+	if remote.IsOffline(err) {
 		return fmt.Errorf("%w: %v", ErrOffline, err)
 	}
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer body.Close()
 	at := start
-	switch resp.StatusCode {
-	case http.StatusPartialContent:
-	case http.StatusOK: // the server ignored the range: the whole file comes, keep all of it
+	if body.Whole { // the range was ignored: the whole file comes, keep all of it
 		at, from, to, end = 0, 0, c.blocks(it.Size)-1, it.Size
-	default:
-		return fmt.Errorf("content: download answered %s", resp.Status)
 	}
 	f, err := os.OpenFile(c.Path(it.DriveID, it.ID), os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
@@ -633,9 +624,10 @@ func (c *Cache) download(it *store.Item, from, to int64) (err error) {
 		}
 	}
 	defer f.Close()
-	wd := &watchdog{r: resp.Body, cancel: cancel, after: c.stall}
+	wd := &watchdog{r: body, cancel: cancel, after: c.stall}
 	wd.arm()
-	n, err := io.Copy(&offsetWriter{f: f, off: at, report: c.watched(it)}, io.LimitReader(c.g.Download.Reader(ctx, wd), end-at))
+	_, down := c.g.Limits()
+	n, err := io.Copy(&offsetWriter{f: f, off: at, report: c.watched(it)}, io.LimitReader(down.Reader(ctx, wd), end-at))
 	wd.stop()
 	if err != nil {
 		switch {
@@ -735,7 +727,7 @@ func (w *offsetWriter) Write(p []byte) (int, error) {
 	return n, err
 }
 
-// verify checks a complete cache file against the item's QuickXorHash: a match marks it verified and the
+// verify checks a complete cache file against the item's hash: a match marks it verified and the
 // item available; a mismatch drops the cache (it will be downloaded again).
 func (c *Cache) verify(it *store.Item) error {
 	ok := true
@@ -744,13 +736,13 @@ func (c *Cache) verify(it *store.Item) error {
 		if err != nil {
 			return err
 		}
-		h := quickxor.New()
+		h := c.g.NewHash()
 		_, err = io.Copy(h, io.LimitReader(f, it.Size))
 		f.Close()
 		if err != nil {
 			return err
 		}
-		ok = h.Base64() == it.QuickXor
+		ok = h.Text() == it.QuickXor
 	}
 	return c.s.Update(c.base, func(tx *store.Tx) error {
 		rec, err := tx.GetCache(it.DriveID, it.ID)

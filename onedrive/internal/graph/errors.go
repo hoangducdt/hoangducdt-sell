@@ -1,37 +1,17 @@
 package graph
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
-	"strings"
 	"time"
+
+	"sell-onedrive/internal/remote"
 )
 
-// NetError: the request never got an HTTP answer (no route, DNS, refused, reset, timeout, TLS). The
-// daemon treats it as "offline", a state, not as a failure of the item being transferred.
-type NetError struct{ Err error }
-
-// Error leaves out the URL's query: a download or upload URL carries its pre-authenticated token
-// (tempauth=…), which the status, Settings and the log would show (6.159.13).
-func (e *NetError) Error() string {
-	var ue *url.Error
-	if errors.As(e.Err, &ue) {
-		u := ue.URL
-		if p, err := url.Parse(u); err == nil {
-			p.RawQuery, p.Fragment, p.User = "", "", nil
-			u = p.String()
-		} else if i := strings.IndexAny(u, "?#"); i >= 0 {
-			u = u[:i]
-		}
-		return fmt.Sprintf("network: %s %q: %v", ue.Op, u, ue.Err)
-	}
-	return "network: " + e.Err.Error()
-}
-func (e *NetError) Unwrap() error { return e.Err }
+// NetError: no HTTP answer came (remote.NetError).
+type NetError = remote.NetError
 
 // APIError: the server answered with a status the caller must handle (4xx), or kept failing (5xx, 429)
 // after every retry.
@@ -53,11 +33,8 @@ func (e *APIError) Error() string {
 	return s
 }
 
-// IsOffline reports whether err means the network (not the server, not the caller) failed.
-func IsOffline(err error) bool {
-	var ne *NetError
-	return errors.As(err, &ne)
-}
+// IsOffline reports whether err means the network failed.
+func IsOffline(err error) bool { return remote.IsOffline(err) }
 
 // IsServer reports a server-side failure that outlived the retries (5xx, 429).
 func IsServer(err error) bool {
@@ -74,10 +51,8 @@ func StatusOf(err error) int {
 	return 0
 }
 
-// IsCanceled reports a caller cancellation or deadline, which is neither offline nor a server failure.
-func IsCanceled(err error) bool {
-	return errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
-}
+// IsCanceled reports a caller cancellation or deadline.
+func IsCanceled(err error) bool { return remote.IsCanceled(err) }
 
 // ParseError reads Graph's {"error":{"code","message"}} or the identity platform's
 // {"error":"…","error_description":"…"} from an error body; anything else keeps only the status.
