@@ -18,7 +18,7 @@ mindmap
       ShellRoot loads every panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar has a taskbar, module drawers, a notification bell, a OneDrive tray icon, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target · dock: window previews on hover
+      bar · dock · corners – bar has a taskbar, module drawers, a notification bell, OneDrive and Google Drive tray icons, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target · dock: window previews on hover
       dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
       breaks – full-screen break, app time limit
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
@@ -62,19 +62,19 @@ mindmap
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – shared helpers of user scripts
       fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test
-      onedrive-build – build sell-onedrive, install the Nautilus menu and mount ~/OneDrive via a user service
+      onedrive-build – build sell-onedrive, install the Nautilus menu and two user services: OneDrive, Google Drive
       ai-* · voice · sddm · plymouth
       packages/polkit root helper
       lint · smoke-headless · smoke-tour – opens every part in a headless niri, CI · codeql – CodeQL as in CI, locally · quickshell-next – weekly CI · gen-settings-index · gen-emoji – emoji set · gen-material-icons – icon names for the picker · icon-index – finds icon files · link · install · i18n – vi/en/zh messages
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – self-made sounds, login background, README wallpaper, animated fastfetch logos
-      dev-nested · dev/settings-cycle – warnings while going through Settings · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/upower-mock – fake UPower · dev/onedrive-fake – fake OneDrive daemon · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots · dev/icon-probe – icons that warn · dev/aa-measure – antialiasing on the real screen
+      dev-nested · dev/settings-cycle – warnings while going through Settings · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/upower-mock – fake UPower · dev/onedrive-fake – fake OneDrive / Google Drive daemon · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots · dev/icon-probe – icons that warn · dev/aa-measure – antialiasing on the real screen
       git-guard + .githooks/ – commit author hook
     site/
       public web site on GitHub Pages through pages.yml: content.js – words in 3 languages · drive, privacy – Sell Drive for the Google OAuth consent screen · style.css, app.js · built by scripts/gen-site, guide from the README, colours from lib/palette
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
     onedrive/
-      OneDrive Go daemon – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive sign-in trial, read-only · remote: the Drive interface every provider shares · graph: OneDrive – HTTP retries, 429, implements remote.Drive · auth: device code, token 0600 · quickxor · backup: move Desktop, Documents and Pictures into OneDrive · graphtest: fake Graph server and fake drive for tests
+      OneDrive Go daemon – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive sign-in trial, read-only · remote: the Drive interface every provider shares · graph: OneDrive – HTTP retries, 429, implements remote.Drive · gdrive: Google Drive – duplicate names, link pages, newer versions never overwritten · auth: device code, token 0600; Google through the browser, token in the keyring · quickxor · backup: move Desktop, Documents and Pictures into OneDrive · graphtest, gdrivetest: fake servers for tests
       store: SQLite source of truth, persistent inodes · delta: /delta sync preserves local changes
       content: block cache, Range downloads, hash verification · fusefs: FUSE via go-fuse, user.sell.* xattrs, mount command
       fusefs/write: apply changes locally first, then queue upload, mkdir, move, delete · names: names accepted by OneDrive
@@ -109,13 +109,14 @@ flowchart TD
     OD -->|"token 0600 · onedrive.db: items, deltaLink, transfer queue"| ODS["~/.local/state/hoangducdt/onedrive/"]
     MS -->|"paginated /delta: me + shared folders"| OD
     MS -->|"/content Range: only the blocks needed for the read"| OD
-    OD -->|"FUSE: persistent inodes, xattr user.sell.state"| ODM["~/OneDrive: file managers, applications"]
+    OD -->|"remote.Drive → gdrive, its own process --account gdrive · auth: browser, PKCE"| GG["Google Drive API"]
+    OD -->|"FUSE: persistent inodes, xattr user.sell.state"| ODM["~/OneDrive, ~/GoogleDrive or the folder picked: file managers, applications"]
     OD -->|"sparse files stored in blocks"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
     ODM -->|"write locally first, then queue"| OD
     OD -->|"ipc: onedrive.sock, status + events"| S
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
-    SVC["systemd user service: sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
+    SVC["systemd user service: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount each drive's folder"| OD
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblems: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton game + native/fps-layer (SELL_FPS=1)"] -->|"frametimes over ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: which panel is open, which tab"]

@@ -18,7 +18,7 @@ mindmap
       ShellRoot 加载所有 panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar 有任务栏、模块抽屉、通知铃铛、OneDrive 托盘图标、自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源 · dock: 悬停图标预览窗口
+      bar · dock · corners – bar 有任务栏、模块抽屉、通知铃铛、OneDrive 和 Google Drive 托盘图标、自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源 · dock: 悬停图标预览窗口
       dashboard · media · network · bluetooth – 配对设备：PairDialog、BtAgent 的 PIN / 确认码
       breaks – 全屏休息遮罩、应用时长用尽
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
@@ -62,19 +62,19 @@ mindmap
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – 用户脚本共用函数
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试
-      onedrive-build – 构建 sell-onedrive、安装 Nautilus 菜单、通过用户服务挂载 ~/OneDrive
+      onedrive-build – 构建 sell-onedrive、安装 Nautilus 菜单、两个用户服务：OneDrive、Google Drive
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
       lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · codeql – 在本机运行与 CI 相同的 CodeQL · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – 自制音效、登录背景、README 壁纸、fastfetch 动态 logo
-      dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/onedrive-fake – 模拟 OneDrive 守护进程 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
+      dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/onedrive-fake – 模拟 OneDrive / Google Drive 守护进程 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
       git-guard + .githooks/ – 提交作者 hook
     site/
       公开网站，通过 pages.yml 发布到 GitHub Pages：content.js – 3 种语言的文字 · drive、privacy – 用于 Google OAuth 同意屏幕的 Sell Drive · style.css、app.js · 由 scripts/gen-site 构建，指南取自 README，配色取自 lib/palette
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     onedrive/
-      OneDrive Go 守护进程 – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive 登录测试，只读 · remote: 所有提供商共用的 Drive 接口 · graph: OneDrive – HTTP 重试、429、实现 remote.Drive · auth: device code、token 0600 · quickxor · backup: 将桌面、文档、图片移入 OneDrive · graphtest: 用于测试的模拟 Graph 服务器和模拟网盘
+      OneDrive Go 守护进程 – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive 登录测试，只读 · remote: 所有提供商共用的 Drive 接口 · graph: OneDrive – HTTP 重试、429、实现 remote.Drive · gdrive: Google Drive – 重名、链接页、不覆盖较新版本 · auth: device code、token 0600；Google 通过浏览器，token 在密钥环中 · quickxor · backup: 将桌面、文档、图片移入 OneDrive · graphtest, gdrivetest: 用于测试的模拟服务器
       store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改
       content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
       fusefs/write: 先在本地应用更改，再将 upload、mkdir、move、delete 加入队列 · names: OneDrive 接受的名称
@@ -109,13 +109,14 @@ flowchart TD
     OD -->|"token 0600 · onedrive.db: 条目、deltaLink、传输队列"| ODS["~/.local/state/hoangducdt/onedrive/"]
     MS -->|"分页 /delta: me + 共享文件夹"| OD
     MS -->|"/content Range: 仅读取所需的块"| OD
-    OD -->|"FUSE: 持久 inode、xattr user.sell.state"| ODM["~/OneDrive: 文件管理器、应用"]
+    OD -->|"remote.Drive → gdrive，独立进程 --account gdrive · auth: 浏览器, PKCE"| GG["Google Drive API"]
+    OD -->|"FUSE: 持久 inode、xattr user.sell.state"| ODM["~/OneDrive、~/GoogleDrive 或所选文件夹: 文件管理器、应用"]
     OD -->|"按块存储的稀疏文件"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
     ODM -->|"先在本地写入，再入队"| OD
     OD -->|"ipc: onedrive.sock, 状态 + 事件"| S
     OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: 可选"] --> OD
-    SVC["systemd 用户服务：sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
+    SVC["systemd 用户服务：sell-onedrive.service、sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"挂载各云盘的文件夹"| OD
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"徽标: xattr user.sell.state; 菜单: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton 游戏 + native/fps-layer（SELL_FPS=1）"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S
     U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]

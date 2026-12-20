@@ -18,7 +18,7 @@ mindmap
       ShellRoot nạp mọi panel
       IPC qs ipc call
     modules/
-      bar · dock · corners – bar có thanh tác vụ, ngăn kéo mô-đun, chuông thông báo, biểu tượng OneDrive trong khay, mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · edgehints: mũi tên cột khuất ở mép màn · đồng hồ thế giới · menu chia sẻ màn: đổi nguồn cast động niri · dock: xem trước cửa sổ khi rê icon
+      bar · dock · corners – bar có thanh tác vụ, ngăn kéo mô-đun, chuông thông báo, biểu tượng OneDrive và Google Drive trong khay, mô-đun lệnh tuỳ biến, chỉ báo workspace kiểu Cột – bản đồ cột niri · edgehints: mũi tên cột khuất ở mép màn · đồng hồ thế giới · menu chia sẻ màn: đổi nguồn cast động niri · dock: xem trước cửa sổ khi rê icon
       dashboard · media · network · bluetooth – ghép thiết bị: PairDialog, mã PIN / xác nhận cho BtAgent
       breaks – phủ màn hình lúc nghỉ, hết giờ dùng app
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
@@ -62,19 +62,19 @@ mindmap
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – hàm chung script người dùng
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket · pad-rumble – rung thử tay cầm
-      onedrive-build – build sell-onedrive, menu Nautilus, dịch vụ người dùng gắn ~/OneDrive
+      onedrive-build – build sell-onedrive, menu Nautilus, hai dịch vụ người dùng: OneDrive, Google Drive
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
       lint · smoke-headless · smoke-tour – mở mọi phần trong niri headless, CI · codeql – CodeQL như CI, trên máy · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · icon-index – tra tệp icon · link · install · i18n – thông báo vi/en/zh
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – tự tạo âm thanh, nền đăng nhập, ảnh nền README, logo động fastfetch
-      dev-nested · dev/settings-cycle – cảnh báo khi lướt Settings · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/upower-mock – UPower giả · dev/onedrive-fake – daemon OneDrive giả · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
+      dev-nested · dev/settings-cycle – cảnh báo khi lướt Settings · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/upower-mock – UPower giả · dev/onedrive-fake – daemon OneDrive / Google Drive giả · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
       git-guard + .githooks/ – hook tác giả commit
     site/
       trang web công khai trên GitHub Pages qua pages.yml: content.js – chữ 3 ngôn ngữ · drive, privacy – Sell Drive cho màn đồng ý OAuth Google · style.css, app.js · dựng bằng scripts/gen-site, hướng dẫn lấy từ README, màu từ lib/palette
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     onedrive/
-      daemon Go OneDrive – cmd/sell-onedrive · cmd/gdrive-probe: thử đăng nhập Google Drive, chỉ đọc · remote: interface Drive chung cho mọi nhà cung cấp · graph: OneDrive – HTTP thử lại, 429, cài đặt remote.Drive · auth: device code, token 0600 · quickxor · backup: chuyển Màn hình nền, Tài liệu, Ảnh vào OneDrive · graphtest: Graph giả + ổ giả cho test
+      daemon Go OneDrive – cmd/sell-onedrive · cmd/gdrive-probe: thử đăng nhập Google Drive, chỉ đọc · remote: interface Drive chung cho mọi nhà cung cấp · graph: OneDrive – HTTP thử lại, 429, cài đặt remote.Drive · gdrive: Google Drive – tên trùng, trang liên kết, không ghi đè bản mới hơn · auth: device code, token 0600; Google qua trình duyệt, token trong vòng khoá · quickxor · backup: chuyển Màn hình nền, Tài liệu, Ảnh vào OneDrive · graphtest, gdrivetest: máy chủ giả cho test
       store: SQLite nguồn sự thật, inode bền · delta: đồng bộ /delta, giữ thay đổi cục bộ
       content: cache theo khối, tải Range, kiểm hash · fusefs: FUSE go-fuse, xattr user.sell.*, lệnh mount
       fusefs/write: ghi ở máy trước rồi xếp hàng upload, mkdir, move, delete · names: tên OneDrive nhận
@@ -109,13 +109,14 @@ flowchart TD
     OD -->|"token 0600 · onedrive.db: mục, deltaLink, hàng đợi truyền"| ODS["~/.local/state/hoangducdt/onedrive/"]
     MS -->|"/delta theo trang: me + thư mục chia sẻ"| OD
     MS -->|"/content Range: chỉ khối cần đọc"| OD
-    OD -->|"FUSE: inode bền, xattr user.sell.state"| ODM["~/OneDrive: trình quản lý tệp, ứng dụng"]
+    OD -->|"remote.Drive → gdrive, tiến trình riêng --account gdrive · auth: trình duyệt, PKCE"| GG["Google Drive API"]
+    OD -->|"FUSE: inode bền, xattr user.sell.state"| ODM["~/OneDrive, ~/GoogleDrive hoặc thư mục đã chọn: trình quản lý tệp, ứng dụng"]
     OD -->|"tệp thưa theo khối"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
     ODM -->|"ghi ở máy trước, xếp hàng"| OD
     OD -->|"ipc: onedrive.sock, trạng thái + sự kiện"| S
     OD -->|"queue: PUT, phiên tải lên, PATCH, DELETE; kiểm cTag trước khi ghi"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: tuỳ chọn"] --> OD
-    SVC["systemd người dùng: sell-onedrive.service (scripts/onedrive-build.sh)"] -->|"mount ~/OneDrive"| OD
+    SVC["systemd người dùng: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount thư mục của từng ổ"| OD
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblem: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
     GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: panel nào mở, tab nào"]
