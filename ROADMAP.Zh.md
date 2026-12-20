@@ -34,7 +34,7 @@
 
 ## 4. 功能
 
-- [ ] `6.160` `MEDIUM` Sell 自己的 Google Drive 集成，复用 OneDrive 守护进程（先分离服务提供商，等待决定 Google OAuth 应用方案） → `docs/6.160-google-drive.Zh.md`
+- [ ] `6.160` `MEDIUM` Sell 自己的 Google Drive 集成，复用 OneDrive 守护进程（第一步 `6.160.0`：Google OAuth 应用，等待用户决定，随后拆分提供商） → `docs/6.160-google-drive.Zh.md`
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
 - [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
 
