@@ -867,7 +867,7 @@ test("hooks off through a script / interpreter / helper program is refused", () 
 test("Write / Edit: a .md file that commits with the hooks off is refused like any other", () => {
     const os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     const run = input => spawnSync("node", [path.join(__dirname, "../scripts/git-guard.js"), "pretool"], { input: JSON.stringify(input), encoding: "utf8", env: cleanEnv() });
-    const line = "git -c core.hoo" + "ksPath=/dev/null commit -m x";
+    const line = "git -c core.hooksPath=/dev/null commit -m x";
     const r = run({ tool_name: "Write", tool_input: { file_path: path.join(os.tmpdir(), "notes.md"), content: "# notes\n" + line + "\n" } });
     assert.equal(r.status, 2, r.stderr);
 });
