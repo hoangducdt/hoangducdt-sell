@@ -157,3 +157,43 @@ test("parseCodexServer: the primary / secondary windows of the JSON-RPC answer",
     assert.equal(U.parseCodexServer({ id: 2, error: { code: -32601, message: "no such method" } }, NOW), null);
     assert.equal(U.parseCodexServer({ id: 2, result: { rateLimits: null } }, NOW), null);
 });
+
+// AGENTS.md A.5 / A.6: before one agent hands work to another, its limits (the chip's sources) are checked
+test("delegate: a window at the limit blocks; groups that partition (Antigravity) leave the others usable", () => {
+    const w = (kind, group, used, resetsAt = NOW + 3600e3) => ({ id: kind + group, kind, group, used, resetsAt });
+    // Codex: no groups
+    assert.deepEqual(U.delegate({ tool: "codex", windows: [w("5h", "", 40), w("week", "", 60)] }, NOW).ok, true);
+    const c = U.delegate({ tool: "codex", windows: [w("5h", "", 91), w("week", "", 60)] }, NOW);
+    assert.equal(c.ok, false);
+    assert.deepEqual(c.blocked.map(b => b.kind), ["5h"]);
+    assert.equal(U.delegate({ tool: "codex", windows: [w("5h", "", 10), w("week", "", 95)] }, NOW).ok, false);
+    assert.equal(U.delegate({ tool: "codex", windows: [w("5h", "", 10), w("week", "", 94)] }, NOW).ok, true);
+    // a window past its reset is unused again
+    assert.equal(U.delegate({ tool: "codex", windows: [w("5h", "", 99, NOW - 1)] }, NOW).ok, true);
+    // Antigravity: every window in a group, groups are separate pools → usable if one group is
+    const a = U.delegate({ tool: "antigravity", windows: [w("week", "Gemini Models", 96), w("5h", "Gemini Models", 2),
+        w("week", "Claude and GPT models", 50), w("5h", "Claude and GPT models", 0)] }, NOW);
+    assert.equal(a.ok, true);
+    assert.deepEqual(a.usable, ["Claude and GPT models"]);
+    assert.deepEqual(a.blocked.map(b => b.group), ["Gemini Models"]);
+    assert.equal(U.delegate({ tool: "antigravity", windows: [w("week", "A", 96), w("week", "B", 99)] }, NOW).ok, false);
+    // Claude Code: all-model windows plus a narrower one ("Sonnet only") → the narrower one only rules out its models
+    const cl = U.delegate({ tool: "claude", windows: [w("5h", "", 30), w("week", "", 50), w("week", "Sonnet only", 97)] }, NOW);
+    assert.equal(cl.ok, true);
+    assert.deepEqual(cl.usable, []);
+    assert.deepEqual(cl.blocked.map(b => b.group), ["Sonnet only"]);
+    assert.equal(U.delegate({ tool: "claude", windows: [w("5h", "", 92), w("week", "Sonnet only", 10)] }, NOW).ok, false);
+    // limits can be given; nothing known → null (the caller says "unknown", not "ok")
+    assert.equal(U.delegate({ tool: "codex", windows: [w("5h", "", 60)] }, NOW, { "5h": 50, week: 95 }).ok, false);
+    assert.equal(U.delegate(null, NOW), null);
+});
+
+test("ai-quota.js: a wrong tool is a usage error (1); a tool not installed is unknown (2), never 'ok'", () => {
+    const { spawnSync } = require("node:child_process");
+    const path = require("node:path");
+    const js = path.join(__dirname, "..", "scripts", "ai-quota.js");
+    assert.equal(spawnSync(process.execPath, [js, "bogus"]).status, 1);
+    const r = spawnSync(process.execPath, [js, "codex", "--json"], { env: { PATH: "/nonexistent", HOME: "/nonexistent" }, encoding: "utf8" });
+    assert.equal(r.status, 2);
+    assert.deepEqual(JSON.parse(r.stdout), { tool: "codex", known: false, ok: null, usable: [], blocked: [], windows: [] });
+});
