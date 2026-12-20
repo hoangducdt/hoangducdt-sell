@@ -251,10 +251,26 @@ Singleton {
         }
     }
 
+    property var _pend: ({})             // the latest progress per file, not applied yet (R5#1)
+    function _flushPend(): void {
+        pendFlush.stop();
+        const m = S.flushTransfers(model, _pend);
+        _pend = {};
+        if (m !== model) model = m;
+    }
+    Timer { id: pendFlush; interval: 1000; onTriggered: root._flushPend() }
     function _line(line: string): void {
         const o = S.parseLine(line);
         if (!o) return;
         if (o.event) {
+            // progress inside a transfer: gathered, applied once a second (each event rebuilt the model and
+            // every bar's tray chip — audit 11 R5#1); anything else applies what was gathered first
+            if (o.event === "transfer" && !S.transferBoundary(model, o)) {
+                _pend = S.pendTransfer(_pend, o);
+                if (!pendFlush.running) pendFlush.start();
+                return;
+            }
+            _flushPend();
             const before = model;
             model = S.applyEvent(model, o);
             _notify(before, model, o);
@@ -332,6 +348,7 @@ Singleton {
                 flush();
                 root.refresh();
             } else { // (what the daemon said is gone with it: a new one is asked — its start may change the backup)
+                root._pend = {};
                 root.model = S.fromStatus({});
                 root.backup = [];
             }

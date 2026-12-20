@@ -586,3 +586,21 @@ test("QML: a backup switch's onToggled never calls backupSet directly", () => {
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/OneDriveSellSection.qml"), "utf8");
     for (const m of src.matchAll(/onToggled:\s*([^\n]+)/g)) assert.doesNotMatch(m[1], /backupSet\(modelData\.key,\s*checked\)/);
 });
+
+// audit 11 R5#1: each "transfer" event rebuilt the model and every bar's tray chip — ~1 % CPU, 17-22 wakeups/s
+// while syncing. Progress inside a transfer is gathered (the latest per file) and applied at most once a
+// second; a transfer starting or ending goes at once (the queue counts are asked then).
+test("pendTransfer keeps the latest progress per file; flushing it gives the same model as every event applied", () => {
+    let m = S.applyEvent({ transfers: {} }, { event: "transfer", path: "/a", kind: "upload", done: 0, total: 100 });
+    let pend = {}, each = m;
+    for (let i = 1; i < 1000; i++) {
+        const ev = { event: "transfer", path: i % 2 ? "/a" : "/b", kind: "upload", done: i / 20, total: 100 };
+        if (ev.path === "/b" && !each.transfers["/b"]) { each = S.applyEvent(each, ev); m = S.applyEvent(m, ev); continue; }
+        assert.equal(S.transferBoundary(m, ev), false);
+        each = S.applyEvent(each, ev);
+        pend = S.pendTransfer(pend, ev);
+    }
+    assert.equal(Object.keys(pend).length, 2, "one entry per file");
+    assert.deepEqual(S.flushTransfers(m, pend), each);
+    assert.equal(S.flushTransfers(m, {}), m, "nothing pending: the same model (no rebinding)");
+});
