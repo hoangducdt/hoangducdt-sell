@@ -14,7 +14,13 @@ PanelWindow {
     id: win
 
     visible: Couch.open
-    screen: Quickshell.screens.find(s => s.name === Niri.focusedOutput) ?? Quickshell.screens[0]
+    // (the screen latched while shown, taken again once hidden: a PanelWindow whose screen changes while
+    // shown breaks Qt 6.12's rule — a segfault, audit 11 R3#6; as modules/osd/Osd.qml)
+    readonly property string followOutput: Niri.focusedOutput ?? ""
+    property string pinnedOutput: followOutput
+    onFollowOutputChanged: if (!visible) pinnedOutput = followOutput
+    onVisibleChanged: if (!visible) pinnedOutput = followOutput
+    screen: Quickshell.screens.find(s => s.name === (pinnedOutput || followOutput)) ?? Quickshell.screens[0]
     color: Qt.alpha(Theme.colors.m3surface, 0.94)
     WlrLayershell.namespace: "sell-couch"
     WlrLayershell.layer: WlrLayer.Overlay
