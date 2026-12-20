@@ -38,9 +38,10 @@
 - [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 
-## 5. Audit 10 fixes (2026-12-17)
+## 5. Audit fixes
 
-- *(no open work — done: `docs/DONE.md`)*
+- [ ] `4.37` `HIGH` Audit round 11 fixes — shell + shared work: HIGH, MEDIUM → `docs/4.37-audit11-fixes.En.md`
+- [ ] `4.37.1` `LOW` Audit round 11 fixes — shell + shared work: LOW → `docs/4.37.1-audit11-low.En.md`
 
 ## 6. Optimization & pre-release verification
 
