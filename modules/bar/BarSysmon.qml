@@ -51,8 +51,7 @@ StyledRect {
         id: row
         anchors.centerIn: parent
         flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-        rows: root.vertical ? -1 : 1
-        columns: root.vertical ? 1 : -1
+        columns: root.vertical ? 1 : Math.max(1, children.length)
         rowSpacing: Theme.spacing.small
         columnSpacing: Theme.spacing.normal
         Repeater {
@@ -65,8 +64,7 @@ StyledRect {
                 HoverHandler { id: cellHover }
                 BarInfo { target: cell; text: Sys.hwTitle(SysInfo.hwList, cell.modelData.k); hovered: cellHover.hovered }
                 flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-                rows: root.vertical ? -1 : 1
-                columns: root.vertical ? 1 : -1
+                columns: root.vertical ? 1 : Math.max(1, children.length)
                 rowSpacing: 0
                 columnSpacing: 3
                 // past its warning / critical threshold (6.44; a disk: disks.warnPct / critPct, 6.37): tertiary / error

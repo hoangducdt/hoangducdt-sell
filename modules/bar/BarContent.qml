@@ -135,8 +135,7 @@ Item {
             anchors.centerIn: parent
             opacity: group.contentOpacity
             visible: opacity > 0
-            rows: root.vertical ? -1 : 1
-            columns: root.vertical ? 1 : -1
+            columns: root.vertical ? 1 : Math.max(1, children.length)
             spacing: Theme.spacing.normal
             verticalItemAlignment: Grid.AlignVCenter
             horizontalItemAlignment: Grid.AlignHCenter
@@ -242,8 +241,7 @@ Item {
         Grid {
             readonly property bool shown: rec.shown || priv.shown || caf.shown || foc.shown || inh.shown || prn.shown || pad.shown || orc.shown || fail.shown
             visible: shown
-            rows: root.vertical ? -1 : 1
-            columns: root.vertical ? 1 : -1
+            columns: root.vertical ? 1 : Math.max(1, children.length)
             spacing: Theme.spacing.small
             verticalItemAlignment: Grid.AlignVCenter
             horizontalItemAlignment: Grid.AlignHCenter
@@ -281,8 +279,7 @@ Item {
             onCfgChanged: if (cfg && !dr.inited) { dr.open = cfg.open; dr.inited = true; }
             property bool inited: false
             readonly property bool showing: open || (cfg?.hover === true && hovered)
-            rows: root.vertical ? -1 : 1
-            columns: root.vertical ? 1 : -1
+            columns: root.vertical ? 1 : Math.max(1, children.length)
             spacing: Theme.spacing.normal
             verticalItemAlignment: Grid.AlignVCenter
             horizontalItemAlignment: Grid.AlignHCenter

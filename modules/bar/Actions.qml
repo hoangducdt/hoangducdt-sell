@@ -15,8 +15,7 @@ GridLayout {
     readonly property string barScreen: QsWindow.window?.screen?.name ?? ""
     readonly property real iconPx: Theme.barFor(barScreen).iconSize
     flow: Theme.barVerticalFor(root.barScreen) ? GridLayout.TopToBottom : GridLayout.LeftToRight
-    rows: Theme.barVerticalFor(root.barScreen) ? -1 : 1
-    columns: Theme.barVerticalFor(root.barScreen) ? 1 : -1
+    columns: Theme.barVerticalFor(root.barScreen) ? 1 : Math.max(1, children.length)
     rowSpacing: 0
     columnSpacing: 0
     IconButton { icon: "search"; tooltip: I18n.tr("Trình khởi chạy"); padding: 3; iconSize: root.iconPx; onClicked: ShellState.openLauncher("") }

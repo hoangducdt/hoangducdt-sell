@@ -24,8 +24,7 @@ GridLayout {
     readonly property bool shown: wins.length > 0
     visible: shown
     flow: vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-    rows: vertical ? -1 : 1
-    columns: vertical ? 1 : -1
+    columns: vertical ? 1 : Math.max(1, children.length)
     rowSpacing: 2
     columnSpacing: 2
 

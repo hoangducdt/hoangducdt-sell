@@ -17,8 +17,7 @@ BarChip {
     trailing: Component {
         GridLayout {
             flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-            rows: root.vertical ? -1 : 1
-            columns: root.vertical ? 1 : -1
+            columns: root.vertical ? 1 : Math.max(1, children.length)
             rowSpacing: 2
             columnSpacing: 3
             Repeater {
