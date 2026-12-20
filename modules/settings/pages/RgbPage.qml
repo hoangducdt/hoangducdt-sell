@@ -54,6 +54,11 @@ ColumnLayout {
             CfgSwitch { enabled: Rgb.installed; key: "rgb.enabled"; def: false }
         }
     }
+    SettingRow {   // (audit 11 R1#7: a setting that failed said nothing)
+        visible: Rgb.active && Rgb.applyError !== ""
+        icon: "error"; title: I18n.tr("Chưa đặt được đèn"); description: Rgb.applyError
+        IconButton { icon: "refresh"; tooltip: I18n.tr("Dò lại"); onClicked: Rgb.rescan() }
+    }
     SettingRow {
         visible: Rgb.active
         icon: "palette"; title: I18n.tr("Theo màu giao diện"); description: I18n.tr("Hiệu ứng có màu dùng màu chính của theme (đổi theo hình nền)")

@@ -247,3 +247,27 @@ test("allSettings: \"all\" + an effect → every device that has it or one like 
     assert.equal(out.board.mode, "Spectrum Cycle Wave");
     assert.equal(R.overAll([RAM, MOUSE], {}, { mode: "Rainbow Wave" }).mouse.mode, "Wave");   // (a game's profile: the same)
 });
+
+// audit 11 R1#7: the command that sets the lights failed silently (a bare Process, no onExited) — Settings
+// says so now; and no Process that only acts is left without looking at how it ended
+test("applyResult: 0 is fine; otherwise the last line openrgb wrote, or its code", () => {
+    assert.equal(R.applyResult(0, "noise"), "");
+    assert.equal(R.applyResult(1, "Connecting\nError: device 2 not found\n\n"), "Error: device 2 not found");
+    assert.equal(R.applyResult(2, ""), "openrgb: 2");
+    assert.ok(R.applyResult(1, "x".repeat(500)).length <= 120);
+});
+test("a Process that only acts has onExited (Rgb, RgbReact)", () => {
+    const fs = require("fs"), path = require("path");
+    const root = path.join(__dirname, "..");
+    // (best effort, nothing to tell: closing a notification; SysLook has no place to show an error)
+    const ok = new Set(["config/Config.qml:notifCloser", "services/SysLook.qml:wrapProc"]);
+    const files = require("child_process").execFileSync("git", ["ls-files", "*.qml"], { cwd: root, encoding: "utf8" }).split("\n").filter(x => x);
+    const bad = [];
+    for (const f of files) {
+        for (const m of fs.readFileSync(path.join(root, f), "utf8").matchAll(/Process \{ *id: *(\w+) *;? *\}/g))
+            if (!ok.has(f + ":" + m[1])) bad.push(f + ":" + m[1]);
+    }
+    assert.deepEqual(bad, []);
+    const page = fs.readFileSync(path.join(root, "modules/settings/pages/RgbPage.qml"), "utf8");
+    assert.match(page, /Rgb\.applyError/, "Settings shows what went wrong");
+});

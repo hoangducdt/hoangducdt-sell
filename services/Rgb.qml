@@ -26,6 +26,7 @@ Singleton {
     readonly property bool active: enabled && installed
     property var devices: []          // lib/rgb.js parseDevices
     property string status: "idle"    // idle | starting | ready | none (no device) | error
+    property string applyError: ""    // the last setting of the lights that failed (R.applyResult), "" once one works
     property bool asleep: false       // between logind's PrepareForSleep true and false (modules/lock/Lock.qml)
     readonly property bool dark: R.wantDark({ locked: ShellState.locked, offOnLock, asleep, offOnSleep })
     property bool restore: false      // after dark: devices with no setting go back to the mode they had
@@ -103,7 +104,11 @@ Singleton {
             applier.running = true;
         }
     }
-    Process { id: applier }
+    Process {
+        id: applier
+        stderr: StdioCollector { id: applierErr }
+        onExited: code => root.applyError = R.applyResult(code, applierErr.text)
+    }
 
     onSavedKeyChanged: apply()
     onFollowThemeChanged: apply()
