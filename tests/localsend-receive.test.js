@@ -186,8 +186,10 @@ test("over https a file still arrives (TLS per connection)", async () => {
 // of the card. The names are escaped; the summary (the alias) is plain text already.
 test("askBody shows <br>, <a href> in a name as text; the card keeps each name's last extension", () => {
     const LS = require("../lib/localsend.js");
-    const body = LS.askBody({ alias: "Phone", files: [{ name: "photo<br><br><br><br>.png<p>&amp;.desktop", size: 1 }, { name: '<a href="https://x.example">a</a>.sh', size: 1 }], total: 2 });
+    // (escaped by Proc.notifyArgv, the one place every notification body goes through — audit 11 R2#5b)
+    const P = require("../lib/proc.js");
+    const body = P.notifyArgv("s", LS.askBody({ alias: "Phone", files: [{ name: "photo<br><br><br><br>.png<p>&amp;.desktop", size: 1 }, { name: '<a href="https://x.example">a</a>.sh', size: 1 }], total: 2 })).pop();
     assert.doesNotMatch(body, /<br>|<p>|<a /);
-    assert.match(body, /• photo&lt;br>&lt;br>&lt;br>&lt;br>\.png&lt;p>&amp;amp;\.desktop/);
-    assert.match(body, /&lt;\/a>\.sh/);
+    assert.match(body, /• photo&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;\.png&lt;p&gt;&amp;amp;\.desktop/);
+    assert.match(body, /&lt;\/a&gt;\.sh/);
 });

@@ -73,7 +73,8 @@ Singleton {
             command: Proc.run(["notify-send", "-a", Proc.APP, "-i", "event", "-u", "normal"]
                 .concat(np.occ.link ? ["-A", "open=" + I18n.tr("Mở link họp")] : [])
                 .concat(["--", np.occ.title || I18n.tr("Sự kiện"),
-                         I18n.tr("Bắt đầu lúc ") + Qt.formatTime(new Date(np.occ.start), "hh:mm") + (np.occ.location ? " · " + np.occ.location : "")]))
+                         // (the location is the calendar's text: escaped, the body is rich text — audit 11 R2#5b)
+                         Proc.escBody(I18n.tr("Bắt đầu lúc ") + Qt.formatTime(new Date(np.occ.start), "hh:mm") + (np.occ.location ? " · " + np.occ.location : ""))]))
             stdout: StdioCollector {
                 onStreamFinished: { if (text.trim() === "open" && np.occ.link) Qt.openUrlExternally(np.occ.link); np.destroy(); }
             }
