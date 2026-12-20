@@ -44,6 +44,8 @@ type FS struct {
 	nodes   map[uint64]*fs.Inode // inodes the kernel knows, for invalidation
 	root    *node
 	writers map[uint64]*writer // files open for writing
+
+	afterHydrate atomic.Pointer[func()] // tests: runs between a file's download and its change here
 }
 
 // Root returns the root node to mount.

@@ -156,6 +156,9 @@ func (f *FS) markChanged(tx *store.Tx, it *store.Item) error {
 // changing).
 var errNewerVersion = fmt.Errorf("changed in the cloud meanwhile: %w", syscall.EAGAIN)
 
+// errDropped: the cache let go of the file between its download and the change (EAGAIN if it keeps on).
+var errDropped = fmt.Errorf("no longer whole here: %w", syscall.EAGAIN)
+
 // sameVersion: the same content in the cloud.
 func sameVersion(a, b *store.Item) bool {
 	return a.CTag == b.CTag && a.QuickXor == b.QuickXor && a.Size == b.Size
@@ -180,6 +183,9 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 			if err := n.fsys.C.Hydrate(ctx, it); err != nil {
 				return nil, syscall.EIO // offline and not all here: cannot be changed now
 			}
+			if hook := n.fsys.afterHydrate.Load(); hook != nil {
+				(*hook)()
+			}
 		}
 		err = n.fsys.S.Update(ctx, func(tx *store.Tx) error {
 			cur, err := tx.Get(it.DriveID, it.ID)
@@ -192,13 +198,20 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 				*it = *cur
 				return errNewerVersion
 			}
+			if !trunc && !content.Local(cur) { // (marked changed with parts missing, zeros would be uploaded)
+				if whole, err := n.fsys.C.WholeIn(tx, cur); err != nil {
+					return err
+				} else if !whole {
+					return errDropped
+				}
+			}
 			*it = *cur
 			if trunc {
 				it.Size, it.MTime = 0, time.Now()
 			}
 			return n.fsys.markChanged(tx, it)
 		})
-		if !errors.Is(err, errNewerVersion) || try == 3 {
+		if !(errors.Is(err, errNewerVersion) || errors.Is(err, errDropped)) || try == 3 {
 			break
 		}
 	}
@@ -211,6 +224,8 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 	flag := 0
 	if trunc {
 		flag = os.O_TRUNC | os.O_CREATE
+	} else if it.Size == 0 {
+		flag = os.O_CREATE // (an empty file of the cloud: nothing was downloaded)
 	}
 	file, err := n.fsys.openFile(it, flag)
 	if err != nil {

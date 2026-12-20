@@ -253,7 +253,106 @@ func (c *Cache) HydrateProgress(ctx context.Context, it *store.Item, fn func(n i
 			c.mu.Unlock()
 		}()
 	}
-	return c.ensure(ctx, it, 0, c.blocks(it.Size)-1)
+	for try := 0; ; try++ {
+		if err := c.ensure(ctx, it, 0, c.blocks(it.Size)-1); err != nil {
+			return err
+		}
+		whole := false
+		if err := c.s.View(ctx, func(tx *store.Tx) (err error) { whole, err = c.WholeIn(tx, it); return }); err != nil || whole {
+			return err
+		}
+		if try == 2 { // (dropped each time: full cache, or a content that fails its hash)
+			return ErrCorrupt
+		}
+	}
+}
+
+// WholeIn reports, inside the caller's transaction, whether every byte of the item's version is in its
+// cache file: what must hold where it becomes the true copy (a change here uploads all of it). The cache
+// can be dropped any time before that transaction — Hydrate alone does not promise it.
+func (c *Cache) WholeIn(tx *store.Tx, it *store.Item) (bool, error) {
+	if it.Size == 0 {
+		return true, nil
+	}
+	rec, err := tx.GetCache(it.DriveID, it.ID)
+	if err != nil || !holds(rec, it) || rec.Count() < c.blocks(it.Size) {
+		return false, err
+	}
+	_, err = os.Stat(c.Path(it.DriveID, it.ID))
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// A cache file can be dropped at any time (over the limit, freed, failed its hash) and made again by the
+// next download, and a file just made is all holes. So what a file holds is told by its record only while
+// it is still the one at its path:
+//   - files are dropped and made inside write transactions, with their record (openCache);
+//   - a download records its blocks only if its file is still there (download);
+//   - a read takes the bytes only of blocks recorded for the very file it opened (backed).
+
+// current reports whether f is the file at the item's path now.
+func (c *Cache) current(it *store.Item, f *os.File) bool {
+	a, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	b, err := os.Stat(c.Path(it.DriveID, it.ID))
+	return err == nil && os.SameFile(a, b)
+}
+
+// backed reports whether f, opened just before, holds the blocks first..last.
+func (c *Cache) backed(ctx context.Context, it *store.Item, f *os.File, first, last int64) (bool, error) {
+	var rec *store.CacheFile
+	if err := c.s.View(ctx, func(tx *store.Tx) (err error) { rec, err = tx.GetCache(it.DriveID, it.ID); return }); err != nil || !holds(rec, it) {
+		return false, err
+	}
+	for b := first; b <= last; b++ {
+		if !rec.Has(b) {
+			return false, nil
+		}
+	}
+	return c.current(it, f), nil
+}
+
+// openCache opens the item's cache file for a download, making it (its record then starts empty). nil: the
+// content changed meanwhile, there is nothing to download into.
+func (c *Cache) openCache(ctx context.Context, it *store.Item) (*os.File, error) {
+	p := c.Path(it.DriveID, it.ID)
+	f, err := os.OpenFile(p, os.O_RDWR, 0o600)
+	if !errors.Is(err, os.ErrNotExist) {
+		return f, err
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return nil, err
+	}
+	err = c.s.Update(ctx, func(tx *store.Tx) error {
+		f = nil
+		rec, err := tx.GetCache(it.DriveID, it.ID)
+		if err != nil {
+			return err
+		}
+		if cur, err := tx.Get(it.DriveID, it.ID); err != nil || (cur != nil && Local(cur)) {
+			return err
+		}
+		if rec != nil && !holds(rec, it) {
+			return nil
+		}
+		if f, err = os.OpenFile(p, os.O_RDWR, 0o600); !errors.Is(err, os.ErrNotExist) { // (another download made it)
+			return err
+		}
+		if err := tx.PutCache(&store.CacheFile{DriveID: it.DriveID, ID: it.ID, CTag: key(it), Size: it.Size}); err != nil {
+			return err
+		}
+		f, err = os.OpenFile(p, os.O_RDWR|os.O_CREATE, 0o600)
+		return err
+	})
+	if err != nil && f != nil {
+		f.Close()
+		f = nil
+	}
+	return f, err
 }
 
 // watched is the progress callback of the item's HydrateProgress, or nil.
@@ -395,10 +494,18 @@ func (c *Cache) ReadAt(ctx context.Context, it *store.Item, p []byte, off int64)
 		}
 		var err error
 		if f, err = os.Open(c.Path(it.DriveID, it.ID)); err == nil {
-			break
+			ok, err := c.backed(ctx, it, f, first, last)
+			if ok {
+				break
+			}
+			f.Close() // dropped and made again since: holes
+			if err != nil {
+				return 0, err
+			}
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return 0, err
-		} else if try == readRetries {
+		}
+		if try == readRetries {
 			return 0, ErrCorrupt
 		}
 	}
@@ -417,7 +524,7 @@ func (c *Cache) ReadAt(ctx context.Context, it *store.Item, p []byte, off int64)
 }
 
 // readRetries: downloads again of a file dropped between a read's download and its open (ReadAt).
-const readRetries = 2
+const readRetries = 5
 
 // touchEvery: a file's read is recorded at most this often (it is a write transaction).
 const touchEvery = 10 * time.Minute
@@ -444,6 +551,18 @@ func (c *Cache) touch(it *store.Item) {
 	c.spawn(func() {
 		_ = c.s.Update(c.base, func(tx *store.Tx) error { return tx.TouchCache(it.DriveID, it.ID, now) })
 	})
+}
+
+// downloading reports whether blocks of the file are coming in.
+func (c *Cache) downloading(drive, id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for k := range c.inflight {
+		if k.drive == drive && k.id == id {
+			return true
+		}
+	}
+	return false
 }
 
 // GC keeps the cache under limit bytes, freeing the least recently read files that are clean, unpinned and
@@ -489,7 +608,7 @@ func (c *Cache) GC(ctx context.Context, limit int64, keepGone time.Duration, inU
 			if left <= target {
 				break
 			}
-			if !e.HasItem || e.Keep || (inUse != nil && inUse(e.DriveID, e.ID)) {
+			if !e.HasItem || e.Keep || c.downloading(e.DriveID, e.ID) || (inUse != nil && inUse(e.DriveID, e.ID)) {
 				continue
 			}
 			if it, err := tx.Get(e.DriveID, e.ID); err == nil && it != nil {
@@ -612,16 +731,9 @@ func (c *Cache) download(it *store.Item, from, to int64) (err error) {
 	if body.Whole { // the range was ignored: the whole file comes, keep all of it
 		at, from, to, end = 0, 0, c.blocks(it.Size)-1, it.Size
 	}
-	f, err := os.OpenFile(c.Path(it.DriveID, it.ID), os.O_RDWR|os.O_CREATE, 0o600)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			if err = os.MkdirAll(filepath.Dir(c.Path(it.DriveID, it.ID)), 0o700); err == nil {
-				f, err = os.OpenFile(c.Path(it.DriveID, it.ID), os.O_RDWR|os.O_CREATE, 0o600)
-			}
-		}
-		if err != nil {
-			return err
-		}
+	f, err := c.openCache(ctx, it)
+	if err != nil || f == nil {
+		return err
 	}
 	defer f.Close()
 	wd := &watchdog{r: body, cancel: cancel, after: c.stall}
@@ -652,6 +764,9 @@ func (c *Cache) download(it *store.Item, from, to int64) (err error) {
 		}
 		if cur, err := tx.Get(it.DriveID, it.ID); err != nil || (cur != nil && Local(cur)) {
 			return err // changed here while this downloaded: the local file is the truth now
+		}
+		if !c.current(it, f) { // dropped meanwhile: the bytes went with it (the caller asks again)
+			return nil
 		}
 		for b := from; b <= to; b++ {
 			rec.Set(b)
