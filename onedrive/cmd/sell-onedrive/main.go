@@ -29,6 +29,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"runtime/pprof"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -42,6 +43,7 @@ import (
 	"sell-onedrive/internal/gdrive"
 	"sell-onedrive/internal/graph"
 	"sell-onedrive/internal/ipc"
+	"sell-onedrive/internal/place"
 	"sell-onedrive/internal/queue"
 	"sell-onedrive/internal/quickxor"
 	"sell-onedrive/internal/remote"
@@ -254,10 +256,11 @@ func run(ctx context.Context, args []string, e env) int {
 	}
 	if args[0] == "mount" {
 		dir := cfg.Mount(e.getenv("HOME")) // (no folder given: the one chosen in Settings)
+		at := place.Options{Record: paths.PlaceFile(), Default: paths.FilesDir, Mount: dir}
 		if len(args) == 2 {
-			dir = args[1]
+			dir, at.Mount = args[1], "" // (a folder for this run only: the contents stay where they are)
 		}
-		return runMount(ctx, c, account, paths, cfg, dir, e, src)
+		return runMount(ctx, c, account, paths, cfg, dir, at, e, src)
 	}
 	a, err := c.Account(ctx)
 	switch {
@@ -446,12 +449,65 @@ func startError(paths config.Paths, reason, dir, detail string) int {
 	return exitPermanent
 }
 
+// placeFiles puts the contents where they belong (place.Open). A move can take minutes: the service manager is
+// told to wait, Settings how far it is (start-error.json, reason "moving": the daemon does not answer yet).
+func placeFiles(ctx context.Context, at place.Options, paths config.Paths, e env) (place.Result, error) {
+	at.Unsent = func() (bool, error) {
+		if _, err := os.Stat(paths.DBFile()); errors.Is(err, os.ErrNotExist) {
+			return false, nil
+		}
+		st, err := store.Open(paths.DBFile())
+		if err != nil {
+			return false, err
+		}
+		defer st.Close()
+		var its []*store.Item
+		err = st.View(ctx, func(tx *store.Tx) (err error) { its, err = tx.LocalChanges(); return })
+		for _, it := range its {
+			if !it.Dir {
+				return true, err
+			}
+		}
+		return false, err
+	}
+	var said time.Time
+	at.Progress = func(to string, done, total int64) {
+		if time.Since(said) < time.Second {
+			return
+		}
+		if said.IsZero() {
+			fmt.Fprintf(e.stderr, "moving the files' contents (%d MiB) to %s\n", total>>20, to)
+		}
+		said = time.Now()
+		_ = startError(paths, "moving", to, strconv.FormatInt(100*done/max(total, 1), 10))
+	}
+	// (apart from the progress: checking and removing take long too)
+	stop, gone := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(gone)
+		t := time.NewTicker(10 * time.Second)
+		defer t.Stop()
+		for {
+			_ = sdNotify(e.getenv, "EXTEND_TIMEOUT_USEC=60000000")
+			select {
+			case <-stop:
+				return
+			case <-t.C:
+			}
+		}
+	}()
+	r, err := place.Open(ctx, at)
+	close(stop)
+	<-gone
+	return r, err
+}
+
 // memoryLimit: the Go heap the daemon keeps to (soft): browsing the whole drive grew it to 694 MB, given
 // back late (audit 6.159.10 P5-1); GOMEMLIMIT, when set, wins
 const memoryLimit = 256 << 20
 
 // runMount mounts the drive at dir and keeps it in step with the cloud until ctx ends (SIGINT / SIGTERM).
-func runMount(ctx context.Context, c remote.Drive, account string, paths config.Paths, cfg *config.Config, dir string, e env, src *auth.Source) int {
+func runMount(ctx context.Context, c remote.Drive, account string, paths config.Paths, cfg *config.Config, dir string, at place.Options, e env, src *auth.Source) int {
 	if e.getenv("GOMEMLIMIT") == "" {
 		debug.SetMemoryLimit(memoryLimit)
 		debug.SetGCPercent(50)
@@ -466,6 +522,15 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 	// a mount left by a daemon that died (ENOTCONN): taken off first
 	if _, err := os.ReadDir(dir); errors.Is(err, syscall.ENOTCONN) {
 		_ = exec.Command("fusermount3", "-uz", dir).Run()
+	}
+	// (asked before the folder is made: without its disk it would be made on the system's, under the mount point)
+	files, err := place.Current(at)
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		if errors.Is(err, place.ErrDisk) {
+			return startError(paths, "disk", files, err.Error())
+		}
+		return startError(paths, "other", files, err.Error())
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		fmt.Fprintln(e.stderr, err)
@@ -484,16 +549,34 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 	defer lk.Close()
 	db := paths.DBFile()
 	// the contents leave ~/.cache, which cleaners empty: what is not sent yet is only there (F-R2-08)
-	if err := content.MoveDir(paths.CacheDir, paths.FilesDir); err != nil {
-		fmt.Fprintln(e.stderr, "moving the file contents:", err)
-		return 1
+	if files == paths.FilesDir {
+		if err := content.MoveDir(paths.CacheDir, paths.FilesDir); err != nil {
+			fmt.Fprintln(e.stderr, "moving the file contents:", err)
+			return 1
+		}
 	}
 	// (another account signed in last time: its store and cache go — what was not sent was copied out)
-	if reset, err := daemon.ResetIfMarked(paths.StateDir, db, paths.FilesDir); err != nil {
+	if reset, err := daemon.ResetIfMarked(paths.StateDir, db, files); err != nil {
 		fmt.Fprintln(e.stderr, "reset:", err)
 		return 1
 	} else if reset {
 		fmt.Fprintln(e.stderr, "another account: starting fresh")
+	}
+	// the contents on the disk of the folder (moved there when another one was chosen — 6.160.7)
+	stored, err := placeFiles(ctx, at, paths, e)
+	switch {
+	case ctx.Err() != nil:
+		_ = os.Remove(filepath.Join(paths.StateDir, startErrorFile))
+		return 0 // (stopped while moving: it goes on at the next start)
+	case errors.Is(err, place.ErrDisk):
+		fmt.Fprintln(e.stderr, err)
+		return startError(paths, "disk", files, err.Error())
+	case err != nil:
+		fmt.Fprintln(e.stderr, err)
+		return startError(paths, "other", files, err.Error())
+	}
+	if stored.Problem != "" {
+		fmt.Fprintf(e.stderr, "the files' contents stay at %s (%s): %v\n", stored.Dir, stored.Problem, stored.Err)
 	}
 	st, err := store.Open(db)
 	if err != nil {
@@ -501,7 +584,7 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 		return 1
 	}
 	defer st.Close()
-	cache, err := content.New(paths.FilesDir, st, c, content.Options{})
+	cache, err := content.New(stored.Dir, st, c, content.Options{})
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1
@@ -513,6 +596,7 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 		R:   &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host, DownloadBudget: 2 * time.Minute},
 		Y:   &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate},
 		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout, NeedLogin: src.NeedLogin,
+		FilesDir: stored.Dir, FilesProblem: stored.Problem,
 		VersionsDir: paths.CacheDir + "-versions",
 		Home:        e.getenv("HOME"), StateDir: paths.StateDir, Host: host, UserDirsFile: paths.UserDirsFile,
 		SetUserDir: userDirSetter(e.getenv, paths.StateDir), HasUserDirsTool: hasUserDirsTool}

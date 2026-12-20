@@ -76,7 +76,7 @@ mindmap
     onedrive/
       OneDrive Go daemon – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive sign-in trial, read-only · remote: the Drive interface every provider shares · graph: OneDrive – HTTP retries, 429, implements remote.Drive · gdrive: Google Drive – duplicate names, link pages, newer versions never overwritten · auth: device code, token 0600; Google through the browser, token in the keyring · quickxor · backup: move Desktop, Documents and Pictures into OneDrive · graphtest, gdrivetest: fake servers for tests
       store: SQLite source of truth, persistent inodes · delta: /delta sync preserves local changes
-      content: block cache, Range downloads, hash verification · fusefs: FUSE via go-fuse, user.sell.* xattrs, mount command
+      place: contents on the disk picked, moved when it changes · content: block cache, Range downloads, hash verification · fusefs: FUSE via go-fuse, user.sell.* xattrs, mount command
       fusefs/write: apply changes locally first, then queue upload, mkdir, move, delete · names: names accepted by OneDrive
       queue: single-request uploads / sessions in multiples of 320 KiB, mkdir, move, delete, conflict copies, mass-delete protection
       integrations: Nautilus – Always keep on this device / Free up space / Share – view-only or editable links / View online / Version history menu items, status emblems
@@ -111,7 +111,7 @@ flowchart TD
     MS -->|"/content Range: only the blocks needed for the read"| OD
     OD -->|"remote.Drive → gdrive, its own process --account gdrive · auth: browser, PKCE"| GG["Google Drive API"]
     OD -->|"FUSE: persistent inodes, xattr user.sell.state"| ODM["~/OneDrive, ~/GoogleDrive or the folder picked: file managers, applications"]
-    OD -->|"sparse files stored in blocks"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
+    OD -->|"sparse files stored in blocks"| ODC["~/.local/state/hoangducdt/onedrive/files/, or .OneDrive-data beside a folder on another disk"]
     ODM -->|"write locally first, then queue"| OD
     OD -->|"ipc: onedrive.sock, status + events"| S
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS

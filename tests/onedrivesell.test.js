@@ -155,6 +155,19 @@ test("notRunningReason (audit 6.159.10 UX-3 / R3-2): why a daemon turned on does
     assert.equal(c.label, "OneDrive chưa chạy được");
 });
 
+test("6.160.7: the contents on the folder's disk — moving (a step, not an error), their disk gone, where they stayed and why", () => {
+    const mv = { reason: "moving", dir: "/d/.OneDrive-data", detail: "37" };
+    assert.deepEqual(S.notRunningReason(mv), { label: S.NOT_RUNNING.moving, args: ["37"] });
+    const c = S.tray(Object.assign(S.fromStatus({}), { startError: mv }));
+    assert.equal(c.error, false);
+    assert.equal(c.label, "Đang chuyển dữ liệu");
+    assert.deepEqual(S.notRunningReason({ reason: "disk", dir: "/d/x" }), { label: S.NOT_RUNNING.disk, args: ["/d/x"] });
+    assert.deepEqual(S.filesLine(S.fromStatus({}).files), { text: S.FILES_HERE, args: [] });
+    assert.deepEqual(S.filesLine(S.fromStatus({ files: { dir: "/d/.OneDrive-data", problem: "" } }).files), { text: S.FILES_HERE, args: [] });
+    assert.deepEqual(S.filesLine({ dir: "/h/files", problem: "space" }), { text: S.FILES_SPACE, args: ["/h/files"] });
+    assert.deepEqual(S.filesLine({ dir: "/h/files", problem: "denied" }), { text: S.FILES_OTHER, args: ["/h/files"] });
+});
+
 test("tray: failed transfers listed by file with what went wrong in plain words (the card only said 'failed')", () => {
     const m = S.fromStatus({ state: "ok", quota: { total: 100, used: 10 },
         failed: [{ kind: "upload", path: "/m/OneDrive/a/up.bin", error: "graph: HTTP 400 invalidRequest" },

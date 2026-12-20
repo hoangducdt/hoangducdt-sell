@@ -76,7 +76,7 @@ mindmap
     onedrive/
       daemon Go OneDrive – cmd/sell-onedrive · cmd/gdrive-probe: thử đăng nhập Google Drive, chỉ đọc · remote: interface Drive chung cho mọi nhà cung cấp · graph: OneDrive – HTTP thử lại, 429, cài đặt remote.Drive · gdrive: Google Drive – tên trùng, trang liên kết, không ghi đè bản mới hơn · auth: device code, token 0600; Google qua trình duyệt, token trong vòng khoá · quickxor · backup: chuyển Màn hình nền, Tài liệu, Ảnh vào OneDrive · graphtest, gdrivetest: máy chủ giả cho test
       store: SQLite nguồn sự thật, inode bền · delta: đồng bộ /delta, giữ thay đổi cục bộ
-      content: cache theo khối, tải Range, kiểm hash · fusefs: FUSE go-fuse, xattr user.sell.*, lệnh mount
+      place: nội dung tệp nằm trên ổ đã chọn, chuyển khi đổi ổ · content: cache theo khối, tải Range, kiểm hash · fusefs: FUSE go-fuse, xattr user.sell.*, lệnh mount
       fusefs/write: ghi ở máy trước rồi xếp hàng upload, mkdir, move, delete · names: tên OneDrive nhận
       queue: tải lên đơn / phiên 320 KiB, mkdir, move, delete, bản sao xung đột, chặn xoá hàng loạt
       integrations: Nautilus – menu Luôn giữ trên máy / Giải phóng dung lượng / Chia sẻ: liên kết chỉ xem hoặc chỉnh sửa / Xem trực tuyến / Lịch sử phiên bản, emblem trạng thái
@@ -111,7 +111,7 @@ flowchart TD
     MS -->|"/content Range: chỉ khối cần đọc"| OD
     OD -->|"remote.Drive → gdrive, tiến trình riêng --account gdrive · auth: trình duyệt, PKCE"| GG["Google Drive API"]
     OD -->|"FUSE: inode bền, xattr user.sell.state"| ODM["~/OneDrive, ~/GoogleDrive hoặc thư mục đã chọn: trình quản lý tệp, ứng dụng"]
-    OD -->|"tệp thưa theo khối"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
+    OD -->|"tệp thưa theo khối"| ODC["~/.local/state/hoangducdt/onedrive/files/, hoặc .OneDrive-data cạnh thư mục ở ổ khác"]
     ODM -->|"ghi ở máy trước, xếp hàng"| OD
     OD -->|"ipc: onedrive.sock, trạng thái + sự kiện"| S
     OD -->|"queue: PUT, phiên tải lên, PATCH, DELETE; kiểm cTag trước khi ghi"| MS

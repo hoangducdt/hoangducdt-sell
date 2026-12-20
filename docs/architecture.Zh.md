@@ -76,7 +76,7 @@ mindmap
     onedrive/
       OneDrive Go 守护进程 – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive 登录测试，只读 · remote: 所有提供商共用的 Drive 接口 · graph: OneDrive – HTTP 重试、429、实现 remote.Drive · gdrive: Google Drive – 重名、链接页、不覆盖较新版本 · auth: device code、token 0600；Google 通过浏览器，token 在密钥环中 · quickxor · backup: 将桌面、文档、图片移入 OneDrive · graphtest, gdrivetest: 用于测试的模拟服务器
       store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改
-      content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
+      place: 内容存放在所选磁盘，更换磁盘时移动 · content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
       fusefs/write: 先在本地应用更改，再将 upload、mkdir、move、delete 加入队列 · names: OneDrive 接受的名称
       queue: 单次上传 / 320 KiB 会话分块上传、mkdir、move、delete、冲突副本、批量删除保护
       integrations: Nautilus – 始终保留在此设备上 / 释放空间 / 共享：仅查看或可编辑链接 / 在线查看 / 版本历史记录菜单项、状态徽标
@@ -111,7 +111,7 @@ flowchart TD
     MS -->|"/content Range: 仅读取所需的块"| OD
     OD -->|"remote.Drive → gdrive，独立进程 --account gdrive · auth: 浏览器, PKCE"| GG["Google Drive API"]
     OD -->|"FUSE: 持久 inode、xattr user.sell.state"| ODM["~/OneDrive、~/GoogleDrive 或所选文件夹: 文件管理器、应用"]
-    OD -->|"按块存储的稀疏文件"| ODC["~/.local/state/hoangducdt/onedrive/files/"]
+    OD -->|"按块存储的稀疏文件"| ODC["~/.local/state/hoangducdt/onedrive/files/，或其他磁盘上文件夹旁的 .OneDrive-data"]
     ODM -->|"先在本地写入，再入队"| OD
     OD -->|"ipc: onedrive.sock, 状态 + 事件"| S
     OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS

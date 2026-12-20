@@ -44,7 +44,7 @@ ColumnLayout {
             text: I18n.tr("Chọn tệp"); icon: "upload_file"; selected: true
             onClicked: FilePicker.pick({ title: I18n.tr("Tệp ứng dụng Google"), filters: ["JSON | *.json"], start: "~/Downloads/" }, p => drive.useClient(p))
         }
-        Chip { visible: drive.notRunning !== null; text: I18n.tr("Thử lại"); icon: "refresh"; onClicked: drive.restart() }
+        Chip { visible: drive.notRunning !== null && drive.startError?.reason !== "moving"; text: I18n.tr("Thử lại"); icon: "refresh"; onClicked: drive.restart() }
         StyledSwitch { // on / off for good (the user service); without one (run by hand) not shown
             visible: drive.service !== ""
             checked: drive.enabled
@@ -76,7 +76,8 @@ ColumnLayout {
     CloudDriveMessage { drive: odSection.drive; at: "top" }
     SettingRow {
         icon: "folder"; title: drive.tr("Thư mục OneDrive")
-        description: drive.dirProblem ? drive.tr(drive.dirProblem) : drive.tr("Nơi các tệp OneDrive hiện ra trên máy; chọn một thư mục trống")
+        description: drive.dirProblem ? drive.tr(drive.dirProblem)
+            : S.filesLine(drive.model.files).args.reduce((t, a) => t.arg(a), drive.tr(S.filesLine(drive.model.files).text))
         PathBox {
             id: dirBox
             folder: true; boxWidth: 300; text: drive.shownDir; title: drive.tr("Thư mục OneDrive")
@@ -87,7 +88,7 @@ ColumnLayout {
     SettingRow {
         visible: odSection.pendingDir !== ""
         icon: "drive_file_move"; title: drive.tr("Chuyển OneDrive sang %1?").arg(odSection.pendingDir)
-        description: drive.tr("Ổ OneDrive ngắt trong giây lát; lưu các tệp đang mở trước")
+        description: drive.tr("Ổ OneDrive đóng trong lúc chuyển; tệp đã tải được chép sang cùng ổ với thư mục mới, có thể mất vài phút. Lưu các tệp đang mở trước")
         Chip { text: I18n.tr("Chuyển"); icon: "check"; selected: true; onClicked: { drive.setMountDir(odSection.pendingDir); odSection.pendingDir = ""; } }
         Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: { odSection.pendingDir = ""; dirBox.text = Qt.binding(() => drive.shownDir); } }
     }

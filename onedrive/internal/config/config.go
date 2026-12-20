@@ -21,6 +21,7 @@ type Paths struct {
 	StateDir   string // ~/.local/state/hoangducdt/onedrive (token, DB)
 	// FilesDir: the file contents — among them the only copy of what is not sent yet: never under ~/.cache,
 	// which cleaners empty (audit 6.159.10 F-R2-08)
+	// — the default: a folder chosen on another disk has them beside it (package place)
 	FilesDir string // ~/.local/state/hoangducdt/onedrive/files
 	CacheDir string // ~/.cache/hoangducdt/onedrive: where the contents were before (moved from at start)
 	// UserDirsFile: the user's XDG folders, where xdg-user-dirs keeps them (audit 6.159.10 R3-8)
@@ -29,6 +30,9 @@ type Paths struct {
 
 // DBFile is the database.
 func (p Paths) DBFile() string { return filepath.Join(p.StateDir, filepath.Base(p.StateDir)+".db") }
+
+// PlaceFile says where the contents are when not in FilesDir (package place).
+func (p Paths) PlaceFile() string { return filepath.Join(p.StateDir, "files-place.json") }
 
 // GoogleClientFile is the OAuth client Google Drive signs in with, as the Google Cloud Console gives it.
 func (p Paths) GoogleClientFile() string {

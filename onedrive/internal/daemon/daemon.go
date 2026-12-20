@@ -51,6 +51,8 @@ type Daemon struct {
 	NeedLogin func() bool
 	Mount     string
 	Log       io.Writer
+	// FilesDir: where the contents are; FilesProblem: why not on the folder's disk (place.Result)
+	FilesDir, FilesProblem string
 	// VersionsDir: where an old version opened is put (a copy, the file itself untouched)
 	VersionsDir string
 	// UserDirsFile: the user's user-dirs.dirs ($XDG_CONFIG_HOME/user-dirs.dirs) [Home/.config/user-dirs.dirs]
@@ -343,6 +345,7 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	}
 	d.mu.Unlock()
 	out["transfers"] = tr
+	out["files"] = map[string]any{"dir": d.FilesDir, "problem": d.FilesProblem}
 	err := d.S.View(ctx, func(tx *store.Tx) error {
 		counts, err := tx.QueueCounts()
 		if err != nil {
