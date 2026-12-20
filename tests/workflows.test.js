@@ -18,3 +18,21 @@ test("a container job never passes ${{ runner.temp }} to a step ($RUNNER_TEMP is
     }
     assert.deepEqual(bad, []);
 });
+
+// audit 11 R2#10: the lint job installed ESLint from npm (packages of strangers, their install scripts run)
+// with the checkout's GITHUB_TOKEN still in .git/config — a job that runs npm keeps no credentials and runs
+// no package scripts
+test("a job that runs npm has persist-credentials: false and --ignore-scripts", () => {
+    const bad = [];
+    for (const f of fs.readdirSync(DIR).filter(f => /\.ya?ml$/.test(f))) {
+        const y = fs.readFileSync(path.join(DIR, f), "utf8").replace(/^\s*#.*$/gm, "");
+        for (const job of y.split(/\n(?= {2}[\w-]+:\n)/)) {
+            const name = f + ": " + job.split("\n")[0].trim();
+            const installs = job.match(/\bnpm (install|i|ci)\b[^\n]*/g) || [];
+            if (!installs.length && !/\bnpx\b/.test(job)) continue;
+            if (/actions\/checkout@/.test(job) && !/persist-credentials:\s*false/.test(job)) bad.push(name + ": checkout keeps the token");
+            for (const i of installs) if (!/--ignore-scripts\b/.test(i)) bad.push(name + ": " + i);
+        }
+    }
+    assert.deepEqual(bad, []);
+});

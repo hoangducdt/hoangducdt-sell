@@ -35,9 +35,12 @@ jobs:
       - name: Tools
         run: pacman -Syu --noconfirm --needed git nodejs npm python ruff shellcheck actionlint gcc vulkan-headers
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false   # (npm packages run in this job: no token left in .git/config — audit 11 R2#10)
       - name: JavaScript (ESLint — eslint.config.js)
-        # pinned versions, not saved to package.json: nothing else in the repo needs npm packages
-        run: npm install --no-save --no-audit --no-fund eslint@9.39.5 @eslint/js@9.39.5 globals@17.15.0 && npx eslint .
+        # pinned versions, not saved to package.json: nothing else in the repo needs npm packages; their install
+        # scripts never run (--ignore-scripts)
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts eslint@9.39.5 @eslint/js@9.39.5 globals@17.15.0 && npx eslint .
       - name: Shell (shellcheck, errors and warnings)
         run: shellcheck -S warning scripts/*.sh dev/*.sh dev/fake-cups/* .githooks/*
       - name: Python (ruff — ruff.toml)
