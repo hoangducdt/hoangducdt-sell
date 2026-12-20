@@ -6,6 +6,7 @@
 //	sell-onedrive status     account, drive type and quota, or "need-login" / "offline" (JSON)
 //	sell-onedrive sync       bring the local database up to date with the cloud (/delta; reads only)
 //	sell-onedrive mount DIR  show the drive at DIR (read-only for now), syncing every minute, until stopped
+//	sell-onedrive folder DIR       the folder the drive shows in, chosen before the first start ("" = the default)
 //	sell-onedrive confirm-deletes  let a held mass deletion go to the cloud
 //	sell-onedrive unbackup         folders backed up point back at their old ones (uninstall)
 //	sell-onedrive pin|unpin|free PATH  always keep here / not any more / only in the cloud (on the mount)
@@ -47,7 +48,7 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | confirm-deletes | unbackup | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
+const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | folder DIR | confirm-deletes | unbackup | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
 config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "mountDir": "~/OneDrive", "clientId": "<own app registration>"}
   Google Drive: gdrive.json (no clientId), and the OAuth client in gdrive-client.json beside it
 `
@@ -95,6 +96,16 @@ func run(ctx context.Context, args []string, e env) int {
 		}
 		return hashFile(args[1], e)
 	case "login", "status", "sync", "logout", "confirm-deletes", "unbackup":
+	case "folder":
+		if len(args) != 2 {
+			fmt.Fprint(e.stderr, usage)
+			return 2
+		}
+		if err := config.SetMountDir(e.getenv, account, args[1]); err != nil {
+			fmt.Fprintln(e.stderr, err)
+			return 1
+		}
+		return 0
 	case "mount":
 		if len(args) > 2 {
 			fmt.Fprint(e.stderr, usage)
