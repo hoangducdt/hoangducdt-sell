@@ -302,6 +302,7 @@
 - [x] `6.158` Chia tab các trang Cài đặt dài: Mạng & Bluetooth, Âm thanh, Chung, Thanh trạng thái, Trình mở ứng dụng, Giới thiệu; tab riêng Ổ mạng & OneDrive, Ollama (chỉ khi đã cài); sửa nhảy tới mục lúc mở Cài đặt (2026-12-18; niri lồng: tìm kiếm mở đúng tab) → `docs/6.158-settings-tabs.md`
 - [x] `6.159.13` OneDrive với dữ liệu thật: tải tiếp theo đoạn 64 MiB, `/delta` không chờ hàng đợi (ngân sách tải 2 phút), ping HTTP/2 + hạn treo 2 phút, tiến trình theo byte, đứt kết nối không báo ngoại tuyến, lỗi không lộ token (2026-12-20; máy thật: ghim 92,6 GB, tệp 6,9 GB xong) → `docs/6.159.13-onedrive-large-pins.md`
 - [x] `6.159` OneDrive riêng của Sell: tệp theo yêu cầu, luôn giữ trên máy, giải phóng dung lượng, tiến trình — daemon Go + FUSE (2026-12-20; 13 mục con, audit `6.159.10` 86 / 86) → `docs/6.159-onedrive-daemon.md`
+- [x] `6.160.1` Tách nhà cung cấp trong daemon OneDrive: interface `remote.Drive`, OneDrive là bản cài đặt đầu tiên, không đổi hành vi (2026-12-20) → `docs/6.160.1-remote-drive.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
