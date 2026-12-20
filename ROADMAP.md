@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.160` `MEDIUM` Google Drive riêng của Sell, dùng lại daemon OneDrive (bước đầu `6.160.0`: ứng dụng OAuth Google, chờ người dùng quyết định; rồi tách nhà cung cấp) → `docs/6.160-google-drive.md`
+- [ ] `6.160` `MEDIUM` Google Drive riêng của Sell, dùng lại daemon OneDrive (bước đầu `6.160.0`: ứng dụng OAuth Google — đã đọc Drive thật, còn phát hành; kế tiếp `6.160.1` tách nhà cung cấp) → `docs/6.160-google-drive.md`
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
