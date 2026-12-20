@@ -40,7 +40,7 @@
 
 ## 5. Audit fixes
 
-- [ ] `4.37.1` `LOW` Audit round 11 fixes — shell + shared work: LOW → `docs/4.37.1-audit11-low.En.md`
+- [ ] `4.37.1.1` `LOW` Audit round 11 fixes — remaining LOW (OneDrive first use, notification bodies) → `docs/4.37.1.1-audit11-low-rest.En.md`
 
 ## 6. Optimization & pre-release verification
 

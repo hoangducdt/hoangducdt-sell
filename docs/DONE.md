@@ -512,6 +512,7 @@
 - [x] `4.36` Sửa lỗi audit lần 10 — shell + git-guard: HIGH 8, MEDIUM 11 (LocalSend, lọc markdown AI, `shortcuts.keys`, preset, setting theo màn, git-guard) (2026-12-17, test fail trước; CI đủ trên máy) → `docs/4.36-audit10-fixes.md`
 - [x] `4.36.1` Sửa lỗi audit lần 10 — LOW 21 (shell + git-guard) + 3 lỗi test ca biên tìm ra; bảng kiểm audit thêm dòng cho lỗi đã lọt, tách `4.3.3` (2026-12-17) → `docs/4.36.1-audit10-low.md`
 - [x] `4.37` Sửa lỗi audit lần 11 — shell + việc chung: HIGH 4, MEDIUM 13 (DNS qua systemd-resolved, OneDrive, preset, launcher, SSID, binding loop, dev-nested, git-guard…) (2026-12-20, test fail trước; CI đủ trên máy) → `docs/4.37-audit11-fixes.md`
+- [x] `4.37.1` Sửa lỗi audit lần 11 — LOW: OneDrive không nối socket khi chưa có daemon, Grid của bar, RGB báo lỗi, helper root (firewall / drives / flock), git-guard, safeMarkdown, CI npm, niri lồng, icon thiếu, config null, Thay đổi gần đây, polkit tự huỷ, chuỗi cho người dùng (2026-12-20, test fail trước) → `docs/4.37.1-audit11-low.md`
 - [x] `4.3` Audit trước release — lần 10 (2026-12-17, máy thật, lần lượt R1→R5; cài sạch máy ảo) `NEEDS FIXES` → sửa ở `4.36`, `4.36.1`, dot `4.36` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 9 (2026-12-15, kiểm các commit sửa audit 8) `NEEDS FIXES` → sửa ở `4.35`, dot `4.35`; C.6 còn lại `4.35.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 8 (2026-12-15, thay đổi 5.75–5.94 + dot) `NEEDS FIXES` → sửa ở `4.34`, dot `4.34`; LOW còn lại `4.34.1` → `docs/4.3.2-audit-log.md`

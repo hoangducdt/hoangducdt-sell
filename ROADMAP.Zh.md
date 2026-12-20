@@ -40,7 +40,7 @@
 
 ## 5. 审计修复
 
-- [ ] `4.37.1` `LOW` 第 11 轮审计修复——shell + 共同工作：LOW → `docs/4.37.1-audit11-low.Zh.md`
+- [ ] `4.37.1.1` `LOW` 第 11 轮审计修复——剩余 LOW（OneDrive 首次使用、通知正文） → `docs/4.37.1.1-audit11-low-rest.Zh.md`
 
 ## 6. 优化与发布前审核
 
