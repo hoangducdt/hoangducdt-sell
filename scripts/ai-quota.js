@@ -20,7 +20,21 @@ function run(argv, timeoutS) {
     return r.error ? "" : r.stdout || "";
 }
 function json(text) { try { return JSON.parse(text); } catch (e) { return null; } }
-function have(cmd) { return spawnSync("sh", ["-c", 'command -v "$1" >/dev/null', "sh", cmd]).status === 0; }
+function have(cmd) {
+    for (const d of (process.env.PATH || "").split(":")) {
+        try { if (d) { fs.accessSync(path.join(d, cmd), fs.constants.X_OK); return true; } } catch (e) { /* not here */ }
+    }
+    return false;
+}
+// newest first: the entries of a folder (full paths) that pass `keep`
+function newest(dir, keep, n) {
+    let names = [];
+    try { names = fs.readdirSync(dir); } catch (e) { return []; }
+    return names.map(x => path.join(dir, x)).filter(keep)
+        .map(f => { try { return [f, fs.statSync(f).mtimeMs]; } catch (e) { return null; } }).filter(Boolean)
+        .sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
+}
+const isDir = f => { try { return fs.statSync(f).isDirectory(); } catch (e) { return false; } };
 
 // tool → usage in lib/aiusage.js's shape, or null; each source as the chip asks it, newest first
 const READ = {
@@ -33,10 +47,18 @@ const READ = {
     codex(now) {
         const u = U.parseCodexServer(json(run([path.join(here, "ai-usage-probe.sh"), "codex"], 40)), now);
         if (u) return u;
-        // (older Codex: the last rate_limits line of its newest session logs, as services/AiUsage.qml)
-        return U.parseCodex(run(["sh", "-c", 'd="${CODEX_HOME:-$HOME/.codex}/sessions"; for day in $(ls -dt "$d"/*/*/* 2>/dev/null | head -n 3); do '
-            + 'for f in $(ls -t "$day"/*.jsonl 2>/dev/null | head -n 5); do l=$(grep -F "\\"rate_limits\\":{" "$f" | tail -n 1); '
-            + '[ -n "$l" ] && { printf "%s" "$l"; exit 0; }; done; done; :'], 10), now);
+        // (older Codex: the last rate_limits line of its newest session logs — sessions/<y>/<m>/<d>, as
+        // services/AiUsage.qml: the newest three day folders, five logs each)
+        const root = path.join(process.env.CODEX_HOME || path.join(process.env.HOME || "", ".codex"), "sessions");
+        const days = [];
+        for (const y of newest(root, isDir, 3)) for (const m of newest(y, isDir, 3)) days.push(...newest(m, isDir, 3));
+        days.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+        for (const day of days.slice(0, 3)) for (const f of newest(day, x => x.endsWith(".jsonl"), 5)) {
+            let lines = [];
+            try { lines = fs.readFileSync(f, "utf8").split("\n").filter(l => l.includes('"rate_limits":{')); } catch (e) { continue; }
+            if (lines.length) return U.parseCodex(lines[lines.length - 1], now);
+        }
+        return null;
     },
     agy(now) { return U.parseAgy(json(run(["timeout", "30", "agy", "usage", "--json"], 35)), now); },
 };
