@@ -53,3 +53,18 @@ test("the keys audit 10 found common are per screen now", () => {
     assert.equal(SC.get(user, "bar", "DP-3", "media.lyrics", false), false);
     assert.equal(SC.get(user, "bar", "DP-1", "media.lyrics", false), true);
 });
+
+// audit 11 R3#4: the launcher's "Pin to dock" changed the common dock.pinned — a screen with a pinned list
+// of its own kept showing the wrong label, the button did nothing there. Outside Settings a per-screen key
+// is read and written for a screen (Config.forScreen / setForScreen), never through Config.get / set.
+test("no Config.get/set of a PER_SCREEN key outside Settings", () => {
+    const bad = [];
+    for (const f of ["modules", "services", "components"].flatMap(d => qmlFiles(path.join(ROOT, d)))) {
+        const rel = path.relative(ROOT, f);
+        if (rel.startsWith(path.join("modules", "settings"))) continue;
+        const src = fs.readFileSync(f, "utf8");
+        for (const m of src.matchAll(/Config\.(?:get|set)\("(bar|dock)\.([\w.]+)"/g))
+            if (SC.PER_SCREEN[m[1]].indexOf(m[2]) >= 0) bad.push(rel + ":" + src.slice(0, m.index).split("\n").length + " " + m[1] + "." + m[2]);
+    }
+    assert.deepStrictEqual(bad, []);
+});

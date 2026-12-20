@@ -30,18 +30,15 @@
 
 ## 3. Quickshell UI (Shell UI & Modules)
 
-- *(done: `docs/DONE.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95`, 2026-12-20 `5.96` (real-run check 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` need hardware / a newer niri / SDDM, not checked), verified on the real machine 2026-12-09/10)*
-
-- [ ] `5.97` `MEDIUM` Num Lock chip shows the wrong state (niri does not update the keyboard LED) → `docs/5.97-numlock-led-desync.En.md`
+- *(done: `docs/DONE.En.md`; round of 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95`, 2026-12-20 `5.96`–`5.97` (real-run check 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` need hardware / a newer niri / SDDM, not checked), verified on the real machine 2026-12-09/10)*
 
 ## 4. Features
 
-- [ ] `6.160` `MEDIUM` Sell's own Google Drive integration reusing the OneDrive daemon (separate providers first, pending a decision on the Google OAuth app) → `docs/6.160-google-drive.En.md`
-- [ ] `6.159` `HIGH` Sell's own OneDrive: files on demand, always keep on this device, free up space, progress — Go + FUSE daemon (11 sub-items; audit `6.159.10` done: 86 / 86 findings fixed — Progress table in `docs/6.159.10-onedrive-audit.En.md`) → `docs/6.159-onedrive-daemon.En.md`
+- [ ] `6.160` `MEDIUM` Sell's own Google Drive integration reusing the OneDrive daemon (first step `6.160.0`: Google OAuth app — real Drive read, publishing still to do; next `6.160.1` separate providers) → `docs/6.160-google-drive.En.md`
 - [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 
-## 5. Audit 10 fixes (2026-12-17)
+## 5. Audit fixes
 
 - *(no open work — done: `docs/DONE.md`)*
 

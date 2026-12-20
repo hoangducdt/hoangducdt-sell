@@ -2,6 +2,7 @@ package graphtest
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -372,25 +373,57 @@ func (s *Server) serveDownload(w http.ResponseWriter, r *http.Request) bool {
 	}
 	content := append([]byte(nil), it.content...)
 	ignore := s.IgnoreRange
+	cw := &countWriter{ResponseWriter: w, ctx: r.Context(), cut: -1, stall: -1}
+	if s.CutAfter > 0 {
+		cw.cut = max(s.CutAfter-s.served, 0)
+	}
+	if s.StallAfter > 0 {
+		cw.stall = max(s.StallAfter-s.served, 0)
+	}
 	s.mu.Unlock()
-	defer s.mu.Lock()
+	defer func() { // held again on return, as the caller expects; a cut connection (a panic) leaves it free
+		if p := recover(); p != nil {
+			s.mu.Lock()
+			s.served += cw.n
+			s.mu.Unlock()
+			panic(p)
+		}
+		s.mu.Lock()
+		s.served += cw.n
+	}()
 	if ignore {
 		r.Header.Del("Range")
 	}
-	cw := &countWriter{ResponseWriter: w}
 	http.ServeContent(cw, r, "", time.Time{}, bytes.NewReader(content))
-	s.mu.Lock()
-	s.served += cw.n
-	s.mu.Unlock()
 	return true
 }
 
+// countWriter counts the body bytes; cut / stall ≥ 0: bytes until the connection breaks / the body stops
 type countWriter struct {
 	http.ResponseWriter
-	n int64
+	ctx        context.Context
+	n          int64
+	cut, stall int64
 }
 
 func (c *countWriter) Write(p []byte) (int, error) {
+	limit := int64(-1)
+	for _, l := range []int64{c.cut, c.stall} {
+		if l >= 0 && (limit < 0 || l < limit) {
+			limit = l
+		}
+	}
+	if limit >= 0 && c.n+int64(len(p)) > limit {
+		n, _ := c.ResponseWriter.Write(p[:limit-c.n])
+		c.n += int64(n)
+		if f, ok := c.ResponseWriter.(http.Flusher); ok {
+			f.Flush()
+		}
+		if limit == c.stall {
+			<-c.ctx.Done()
+		}
+		panic(http.ErrAbortHandler)
+	}
 	n, err := c.ResponseWriter.Write(p)
 	c.n += int64(n)
 	return n, err

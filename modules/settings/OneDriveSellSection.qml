@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Io
 import qs.theme
 import qs.services
 import qs.components
@@ -18,6 +19,14 @@ ColumnLayout {
     // signed in: what acts on the drive shows only then (audit 6.159.10 UX-8)
     readonly property bool signedIn: S.signedIn(OneDriveSell.running, OneDriveSell.model.state)
     property string pendingDir: "" // a folder picked while running, waiting for "Move" (UX-6)
+    // a backup folder turned on, waiting for "Move" (audit 11 R4#3), and what it holds (null while counted)
+    property var pendingBackup: null
+    property var pendingStats: null
+    Process {
+        id: backupCount
+        command: ["sh", "-c", 'find "$1" -type f 2>/dev/null | wc -l; du -sb -- "$1" 2>/dev/null | cut -f1', "sh", odSection.pendingBackup?.local ?? ""]
+        stdout: StdioCollector { onStreamFinished: odSection.pendingStats = S.backupStats(text) }
+    }
     spacing: Theme.spacing.small
     visible: OneDriveSell.installed
 
@@ -114,9 +123,24 @@ ColumnLayout {
                 enabled: !modelData.moving && (modelData.on || (modelData.local !== "" && !modelData.problem))
                 checked: modelData.on || !!modelData.moving
                 // (the daemon's answer decides: the binding back, so a start that fails shows off — UX-1)
-                onToggled: { OneDriveSell.backupSet(modelData.key, checked); checked = Qt.binding(() => modelData.on || !!modelData.moving); }
+                // (turning one on asks first — tens of GB, the XDG folder changed: audit 11 R4#3)
+                onToggled: {
+                    const act = S.backupToggle(modelData, checked);
+                    if (act === "ask") { odSection.pendingStats = null; odSection.pendingBackup = modelData; backupCount.running = true; }
+                    else OneDriveSell.backupSet(modelData.key, act === "start");
+                    checked = Qt.binding(() => modelData.on || !!modelData.moving);
+                }
             }
         }
+    }
+    SettingRow {
+        visible: odSection.pendingBackup !== null
+        Layout.leftMargin: Theme.spacing.large
+        icon: "drive_file_move"; title: I18n.tr("Chuyển %1 vào OneDrive?").arg(I18n.tr(odSection.pendingBackup?.label ?? ""))
+        description: (odSection.pendingStats ? I18n.tr("%1 tệp, %2").arg(odSection.pendingStats.files).arg(S.size(odSection.pendingStats.bytes)) : I18n.tr("Đang đếm tệp…"))
+            + " · " + I18n.tr("ứng dụng sẽ lưu thẳng vào OneDrive; tắt sau đó thì tệp vẫn ở OneDrive, không tự quay về")
+        Chip { text: I18n.tr("Chuyển"); icon: "check"; selected: true; onClicked: { OneDriveSell.backupSet(odSection.pendingBackup.key, true); odSection.pendingBackup = null; } }
+        Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: odSection.pendingBackup = null }
     }
     OneDriveMessage { at: "backup" }
     // pause by itself on a metered network / in battery saver (6.159.11.9), as OneDrive's own (both on)

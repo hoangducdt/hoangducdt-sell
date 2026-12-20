@@ -3,6 +3,9 @@ package queue
 import (
 	"encoding/json"
 	"net/http"
+	"path/filepath"
+	"sell-onedrive/internal/content"
+	"strings"
 	"testing"
 	"time"
 
@@ -157,5 +160,67 @@ func TestQueuedDownloadOfChangeHereSkipped(t *testing.T) {
 	e.run(t)
 	if shown != 0 {
 		t.Fatalf("%d download events for a file changed here", shown)
+	}
+}
+
+// 6.159.13: a pinned file's download tells its progress in bytes as they come, not 0 until done
+func TestDownloadProgressInBytes(t *testing.T) {
+	old := progressEvery
+	progressEvery = 0
+	t.Cleanup(func() { progressEvery = old })
+	e := setup(t)
+	id := e.d.AddFile(e.d.RootID, "big.bin", strings.Repeat("x", 5*4096+7))
+	e.sync(t)
+	_ = e.st.Update(ctx, func(tx *store.Tx) error { return tx.Enqueue(me, n(id), store.KindDownload) })
+	var between []int64
+	ended := false
+	e.r.OnProgress = func(cur *store.Item, kind string, done, total int64) {
+		if kind != store.KindDownload {
+			return
+		}
+		if done >= total {
+			ended = true
+		} else if done > 0 {
+			between = append(between, done)
+		}
+	}
+	e.run(t)
+	if !ended || len(between) == 0 {
+		t.Fatalf("progress between 0 and the end: %v (ended %v)", between, ended)
+	}
+}
+
+// 6.159.13: pinned downloads get DownloadBudget a round, then the round ends (its delta runs — the cloud's
+// changes went unseen for hours behind 206 000 downloads); one cut short is neither failed nor lost
+func TestDownloadBudgetEndsTheRound(t *testing.T) {
+	e := setup(t)
+	c, err := content.New(filepath.Join(t.TempDir(), "cache2"), e.st, e.r.G, content.Options{BlockSize: 4096, ReadAhead: -1, StallTimeout: 200 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(c.Close)
+	e.r.C = c
+	id := e.d.AddFile(e.d.RootID, "slow.bin", strings.Repeat("y", 3*4096))
+	e.sync(t)
+	_ = e.st.Update(ctx, func(tx *store.Tx) error { return tx.Enqueue(me, n(id), store.KindDownload) })
+	e.srv.StallAfter = 100 // the body stops coming
+	e.r.DownloadBudget = 150 * time.Millisecond
+	began := time.Now()
+	s := e.run(t)
+	if took := time.Since(began); took > 5*time.Second {
+		t.Fatalf("the round waited %v for a download past its budget", took)
+	}
+	if s.Failed != 0 || s.Deferred != 1 {
+		t.Fatalf("stats %+v: want the download deferred, not failed", s)
+	}
+	var left []store.Transfer
+	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { left, err = tx.Transfers(store.KindDownload); return })
+	if len(left) != 1 || left[0].Attempts != 0 {
+		t.Fatalf("the download must stay queued, untried: %+v", left)
+	}
+	e.srv.StallAfter = 0
+	time.Sleep(400 * time.Millisecond) // (the stalled run gives up and frees its blocks)
+	if s := e.run(t); s.Downloaded != 1 {
+		t.Fatalf("next round: %+v", s)
 	}
 }

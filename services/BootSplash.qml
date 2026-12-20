@@ -50,7 +50,7 @@ Singleton {
         if (busy || name === current) return;
         busy = true;
         messageOk = true;
-        message = I18n.tr("Đang áp dụng ") + name + I18n.tr(" (dựng lại initramfs, có thể mất một phút)…");
+        message = I18n.tr("Đang áp dụng ") + name + I18n.tr(" (có thể mất một phút)…");
         _run("theme", ["pkexec", "plymouth-set-default-theme", "-R", name]);
     }
     function build(): void {
@@ -66,7 +66,7 @@ Singleton {
     }
     function applyVideo(): void {
         if (busy) return;
-        if (tooBig) { messageOk = false; message = I18n.tr("Quá nặng cho initramfs (trên ") + P.MAX_MB + I18n.tr(" MB) — giảm độ dài, độ nét hoặc số khung hình"); return; }
+        if (tooBig) { messageOk = false; message = I18n.tr("Quá nặng cho ảnh khởi động (trên ") + P.MAX_MB + I18n.tr(" MB) — giảm độ dài, độ nét hoặc số khung hình"); return; }
         if (!builtCurrent) {
             build();
             _installAfterBuild = busy;      // only when the build really started
@@ -77,7 +77,7 @@ Singleton {
     function _installVideo(): void {
         busy = true;
         messageOk = true;
-        message = I18n.tr("Đang cài video khởi động (cần xác thực, dựng lại initramfs)…");
+        message = I18n.tr("Đang cài video khởi động (cần xác thực, mất khoảng một phút)…");
         if (!helperOk) {
             busy = false; messageOk = false;
             message = I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
@@ -101,10 +101,10 @@ Singleton {
             : k === "denied" && runner.what !== "build" ? I18n.tr("Không được cấp quyền: ") + err
             : k === "noVideo" ? I18n.tr("Không tìm thấy tệp video")
             : k === "ffmpeg" ? I18n.tr("ffmpeg không cắt được video này")
-            : k === "tooBig" ? I18n.tr("Khung hình quá nặng cho initramfs")
+            : k === "tooBig" ? I18n.tr("Khung hình quá nặng cho ảnh khởi động")
             : k === "noSpace" ? I18n.tr("Không đủ chỗ trống trong /boot")
             : k === "notBuilt" ? I18n.tr("Chưa dựng khung hình")
-            : k === "rebuildFailed" ? I18n.tr("Dựng lại initramfs bị lỗi — đã trả về hình khởi động cũ")
+            : k === "rebuildFailed" ? I18n.tr("Không áp dụng được hình khởi động mới — đã trả về hình cũ")
             : k === "restoreFailed" ? I18n.tr("Đổi hình khởi động bị lỗi, và trả về hình cũ cũng lỗi — chọn lại một hình để thử lại")
             : I18n.tr("Lỗi: ") + err;
         if (code === 0 && runner.what === "install") installRev++;
@@ -199,7 +199,7 @@ Singleton {
                 if (!miss.length) return;
                 root.messageOk = false;
                 root.message += " — " + (miss.includes("cmdline") ? I18n.tr("chưa hiện được: thêm \"splash\" vào dòng lệnh kernel (bootloader)") : "")
-                    + (miss.length === 2 ? "; " : "") + (miss.includes("hook") ? I18n.tr("ảnh khởi động của hệ thống chưa nạp Plymouth (cần thêm vào cấu hình initramfs)") : "");
+                    + (miss.length === 2 ? "; " : "") + (miss.includes("hook") ? I18n.tr("hệ thống chưa được thiết lập để nạp hình khởi động lúc mở máy") : "");
             }
         }
     }

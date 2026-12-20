@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import qs.theme
 import "../lib/rgbreact.js" as RR
+import "../lib/rgb.js" as R
 import "../lib/proc.js" as Proc
 
 // 6.152: RGB lights that react (docs/6.152-rgb-reactive.md; Settings → Đèn RGB → Phản ứng): to the music
@@ -80,7 +81,11 @@ Singleton {
         else if (!wantTemp && sysToken) { SysInfo.release(sysToken); sysToken = 0; }
     }
 
-    Process { id: direct }
+    Process {   // (the devices to Direct mode: failed, Settings says so like a setting that failed)
+        id: direct
+        stderr: StdioCollector { id: directErr }
+        onExited: code => { const e = R.applyResult(code, directErr.text); if (e) Rgb.applyError = e; }
+    }
     Process {
         id: helper
         stdinEnabled: true

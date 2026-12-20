@@ -366,3 +366,35 @@ test("install.sh --uninstall: OneDrive's service and files go (the sign-in and d
         assert.match(s.calls(), /^od-build --uninstall$/m);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
+
+// 5.97: the kernel's kbd-* LED triggers copy the console's lock state over the keyboard LEDs, under niri
+// (Num Lock on, LED off, the bar's chip off). A udev rule drops them as each LED appears; the LEDs there
+// now are let go of at install, their brightness kept (dropping a trigger turns its LED off)
+test("install.sh: the keyboard-LED udev rule is installed on every run when missing or old, applied keeping the LEDs as they are; --uninstall removes it", () => {
+    const s = sandbox({ udevadm: "exit 0" });
+    const sys = path.join(s.d, "sys"), rule = path.join(sys, "etc/udev/rules.d/90-hoangducdt-kbd-leds.rules");
+    const led = (n, b, trig) => { const p = path.join(sys, "sys/class/leds", n); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, "brightness"), b + "\n"); fs.writeFileSync(path.join(p, "trigger"), trig + "\n"); return p; };
+    const num = led("input12::numlock", 1, "kbd-numlock"), caps = led("input12::capslock", 0, "kbd-capslock"), other = led("amdgpu_bl0", 7, "none");
+    try {
+        let r = s.run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        const body = fs.readFileSync(rule, "utf8");
+        assert.equal(body, fs.readFileSync(path.join(root, "packages/udev/90-hoangducdt-kbd-leds.rules"), "utf8"));
+        assert.match(body, /SUBSYSTEM=="leds".*ATTR\{trigger\}="none"/);
+        assert.equal(fs.statSync(rule).mode & 0o777, 0o644);
+        assert.match(s.calls(), /udevadm control --reload/);
+        assert.equal(fs.readFileSync(path.join(num, "trigger"), "utf8").trim(), "none");
+        assert.equal(fs.readFileSync(path.join(num, "brightness"), "utf8").trim(), "1", "Num Lock's LED stays on");
+        assert.equal(fs.readFileSync(path.join(caps, "trigger"), "utf8").trim(), "none");
+        assert.equal(fs.readFileSync(path.join(other, "brightness"), "utf8").trim(), "7", "other LEDs untouched");
+        // up to date → nothing again
+        fs.writeFileSync(s.log, "");
+        r = s.run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.doesNotMatch(s.calls(), /udevadm/);
+        assert.match(spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", "system"], { encoding: "utf8" }).stdout, /\/etc\/udev\/rules\.d\/90-hoangducdt-kbd-leds\.rules/);
+        r = s.run("--uninstall", "--yes");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.ok(!fs.existsSync(rule), "rule gone");
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});

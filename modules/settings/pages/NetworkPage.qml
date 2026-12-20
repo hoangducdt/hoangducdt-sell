@@ -7,6 +7,8 @@ import qs.services
 import qs.components
 import ".."
 import "../../../lib/vpnextra.js" as V
+import "../../../lib/nmcli.js" as Nm
+import "../../../lib/reveal.js" as Rv
 
 ColumnLayout {
     id: page
@@ -49,7 +51,7 @@ ColumnLayout {
             SectionTitle { text: "Wi-Fi" }
             SettingRow {
                 icon: Network.icon()
-                title: Network.kind === "ethernet" ? I18n.tr("Có dây: ") + Network.ssid : Network.kind === "wifi" ? Network.ssid : I18n.tr("Chưa kết nối")
+                title: Network.kind === "ethernet" ? I18n.tr("Có dây: ") + Network.ssid : Network.kind === "wifi" ? Nm.ssidShown(Network.ssid, Rv.reveal).text : I18n.tr("Chưa kết nối")
                 description: Network.kind === "wifi" ? I18n.tr("Tín hiệu ") + Network.strength + "%" : Network.wifiEnabled ? "" : I18n.tr("Wi-Fi đang tắt")
                 Chip { visible: Network.kind === "wifi"; text: I18n.tr("Ngắt kết nối"); icon: "link_off"; onClicked: Network.disconnect() }
                 StyledSwitch { checked: Network.wifiEnabled; onToggled: Network.setWifi(checked) }
@@ -78,7 +80,8 @@ ColumnLayout {
                     spacing: 2
                     SettingRow {
                         icon: page.wifiIcon(net.modelData.signal)
-                        title: net.modelData.ssid
+                        readonly property var shown: Nm.ssidShown(net.modelData.ssid, Rv.reveal)
+                        title: shown.text + (shown.hidden ? " · " + I18n.tr("tên có ký tự ẩn") : "")
                         description: [net.modelData.active ? I18n.tr("Đang kết nối") : "", net.busy ? I18n.tr("Đang kết nối…") : "", net.saved ? I18n.tr("Đã lưu") : "",
                                       net.modelData.secure ? I18n.tr("Có mật khẩu") : I18n.tr("Mở"), net.modelData.signal + "%"].filter(x => x).join(" · ")
                         MaterialIcon { visible: net.modelData.secure; icon: "lock"; color: Theme.colors.m3onSurfaceVariant }
@@ -176,6 +179,13 @@ ColumnLayout {
                         onClicked: { const e = VpnExtra.switchDns(modelData.id); if (e) VpnExtra.dnsError = e; }
                     }
                 }
+            }
+            // audit 11 R4#1: the choice is in the file but systemd-resolved does not use it
+            SettingRow {
+                visible: VpnExtra.dnsNotApplied
+                icon: "warning"; title: I18n.tr("DNS đã chọn chưa áp dụng")
+                description: I18n.tr("systemd-resolved đang dùng DNS dự phòng có sẵn, không qua TLS. Áp dụng lại để ghi cấu hình của nó.")
+                Chip { text: I18n.tr("Áp dụng lại"); icon: "refresh"; selected: true; enabled: !VpnExtra.dnsBusy; onClicked: { const e = VpnExtra.reapplyDns(); if (e) VpnExtra.dnsError = e; } }
             }
             // the backup providers after the main one (the installer's DNS_FALLBACK), in the order picked
             SettingRow {
@@ -335,7 +345,7 @@ ColumnLayout {
             SettingRow {
                 icon: "lan"
                 title: I18n.tr("Cho máy khác trong mạng kết nối")
-                description: I18n.tr("Tắt: chỉ máy này (127.0.0.1, dùng qua đường hầm SSH). Bật: mọi địa chỉ — chỉ chạy khi ~/.config/wayvnc/config có enable_auth=true và mật khẩu.")
+                description: I18n.tr("Tắt: chỉ máy này (127.0.0.1, dùng qua đường hầm SSH). Bật: mọi địa chỉ — chỉ chạy khi VNC đã có mật khẩu (đặt trong cấu hình của wayvnc).")
                 StyledSwitch { checked: Config.get("remoteDesktop.lan", false); onToggled: Config.set("remoteDesktop.lan", checked) }
             }
             SettingRow {

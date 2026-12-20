@@ -11,6 +11,7 @@
 # Bus hệ thống giả (vd UPower giả của dev/upower-mock.py): SELL_NESTED_SYSTEM_BUS=unix:path=… (chỉ shell lồng dùng)
 # Tắt hẳn (niri lồng, D-Bus lồng và mọi portal nó gọi lên — chạy trong scope systemd riêng):
 #   scripts/dev-nested.sh --stop
+#   scripts/dev-nested.sh --wipe       (--stop, then removes its copies of config / state / cache)
 #   scripts/dev-nested.sh --stop-all   (mọi niri lồng, kể cả cái mà thư mục đã bị xoá)
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -45,7 +46,7 @@ if [ "${1:-}" = --stop-all ]; then
   done < <(systemctl --user list-units --type=scope --all --plain --no-legend 'hoangducdt-nested*' 2>/dev/null)
   exit "$rc"
 fi
-if [ "${1:-}" = --stop ]; then
+if [ "${1:-}" = --stop ] || [ "${1:-}" = --wipe ]; then
   systemctl --user stop "$UNIT" 2>/dev/null || true
   # (a stop that did not take — another user manager, a bus it could not reach — said, its files kept
   # for the next try: before, the scope lived on with its D-Bus and portals and --stop said 0 — R3#9)
@@ -62,6 +63,9 @@ if [ "${1:-}" = --stop ]; then
       && { fusermount3 -uz "$m" 2>/dev/null || fusermount -uz "$m" 2>/dev/null || true; }
   done
   rm -rf -- "$R" 2>/dev/null || true
+  # (its copies of config / state / cache stay for the next start: said, with how to remove them — R4#2)
+  if [ "$1" = --wipe ]; then rm -rf -- "${D:?}"; echo "Đã xoá $D"
+  elif [ -d "$D" ]; then echo "Bản sao config / state / cache giữ lại: $(du -sh -- "$D" 2>/dev/null | cut -f1) ở $D (xoá: $0 --wipe)"; fi
   exit 0
 fi
 command -v qs >/dev/null && command -v niri >/dev/null || { echo "Cần quickshell và niri" >&2; exit 1; }
@@ -81,7 +85,14 @@ if [ "${1:-}" = --fresh ] || [ ! -d "$D/config" ]; then
   if [ -f "$src" ]; then jq '.wallpaper.video.enabled = false' "$src" > "$D/config/hoangducdt/config.json"
   else echo '{}' > "$D/config/hoangducdt/config.json"; fi
   st="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt"
-  [ -d "$st" ] && cp -RL -- "$st" "$D/state/"
+  # (not OneDrive's state — its refresh token, database and file contents —, its backups, nor any file over
+  # 50 MB: the whole folder was copied, 30 GB on the machine measured — audit 11 R4#2 / R5#2)
+  if [ -d "$st" ]; then
+    mkdir -p "$D/state/hoangducdt"
+    big="$D/state/.big"; (cd "$st" && find -L . -type f -size +50M) > "$big"
+    tar -C "$st" -chf - --exclude=./onedrive --exclude=./onedrive-backups -X "$big" . | tar -C "$D/state/hoangducdt" -xf -
+    rm -f -- "$big"
+  fi
   rm -f -- "$D/state/hoangducdt/ai.json"          # (lịch sử AI không cần cho thử giao diện)
   ca="${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt"
   for x in thumbs previews scheme-previews cursors wallcolors.json; do [ -e "$ca/$x" ] && cp -RL -- "$ca/$x" "$D/cache/hoangducdt/"; done
@@ -114,7 +125,15 @@ case " $* " in *" --system "*login1*)
   case "$1" in monitor) exec sleep infinity ;; *) echo "login1: not in the nested session" >&2; exit 1 ;; esac ;; esac
 exec /usr/bin/gdbus "$@"
 SH
-chmod +x "$D/bin/systemd-inhibit" "$D/bin/gdbus"
+# BlueZ is the real machine's (system bus): the nested shell's pairing agent (services/BtAgent.qml) would become
+# its default agent — a pairing on the real machine asked the nested shell (audit 11 R3#9). It reads the
+# agent's commands and registers nothing.
+cat > "$D/bin/bluetoothctl" <<'SH'
+#!/bin/sh
+echo "$(date +%T) bluetoothctl $* (giả trong niri lồng: không đăng ký agent)" >> "$(dirname "$0")/../blocked.log"
+exec cat > /dev/null
+SH
+chmod +x "$D/bin/systemd-inhibit" "$D/bin/gdbus" "$D/bin/bluetoothctl"
 
 # chuột + phím ảo (chỉ nói với compositor trong WAYLAND_DISPLAY: niri lồng); cách dùng ở đầu dev/vinput.c
 "$repo/dev/vinput-build.sh" "$D" >/dev/null || echo "(không build được vinput)" >&2
@@ -125,6 +144,9 @@ cat > "$D/start.sh" <<SH
 echo "\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" > '$D/display'
 echo "\$DBUS_SESSION_BUS_ADDRESS" > '$D/bus'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
+# no input method of the session here (its bus is not this one): with one named but absent, a focused text
+# field woke qs ~100 times a second (audit 11 R5#3)
+export QT_IM_MODULE=compose
 ${SELL_NESTED_SYSTEM_BUS:+export DBUS_SYSTEM_BUS_ADDRESS='$SELL_NESTED_SYSTEM_BUS'}
 # a keyring of its own, unlocked (the shell's secret-tool: AI keys, the clipboard key): else D-Bus
 # activation starts gnome-keyring on the REAL ~/.local/share/keyrings — locked, an unlock prompt

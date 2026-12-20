@@ -16,7 +16,9 @@ function scratch() {
     fs.mkdirSync(bin);
     // go build -o OUT …: writes a tiny program at OUT (records the call)
     fs.writeFileSync(path.join(bin, "go"), `#!/bin/sh
+[ "$1" = env ] && [ "$2" = GOPROXY ] && { echo "$FAKE_GOPROXY"; exit 0; }
 echo "go $*" >> "${d}/calls"
+echo "proxy GOPROXY=$GOPROXY" >> "${d}/calls"
 echo "env GOENV=$GOENV GOFLAGS=$GOFLAGS GOTOOLCHAIN=$GOTOOLCHAIN GOSUMDB=$GOSUMDB GOPRIVATE=$GOPRIVATE GOINSECURE=$GOINSECURE GONOSUMDB=$GONOSUMDB" >> "${d}/calls"
 echo "cache GOMODCACHE=$GOMODCACHE GOCACHE=$GOCACHE GOPATH=$GOPATH" >> "${d}/calls"
 [ "$FAIL_GO" = 1 ] && { echo "main.go:1: syntax error" >&2; exit 1; }
@@ -155,4 +157,59 @@ test("build: caches of its own under ~/.cache/hoangducdt/go, writable; a failure
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.ok(!fs.existsSync(c), "its caches stay after --uninstall");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// CI: the nautilus test imports the extension with python3, which writes __pycache__/*.pyc beside it — in
+// the sources onedrive-build.sh hashes. Run in parallel, "--check" right after a build said "stale". Only
+// what is installed counts: Python's byte-code is never part of it.
+test("build: --check stays ok when Python leaves byte-code beside the extension", () => {
+    const d = scratch();
+    const copy = path.join(d, "repo");
+    fs.mkdirSync(path.join(copy, "scripts"), { recursive: true });
+    fs.copyFileSync(script, path.join(copy, "scripts", "onedrive-build.sh"));
+    fs.cpSync(path.join(__dirname, "..", "onedrive"), path.join(copy, "onedrive"), { recursive: true,
+        filter: s => !/__pycache__|\.pyc$|\/sell-onedrive$/.test(s) });
+    const runCopy = args => spawnSync("bash", [path.join(copy, "scripts", "onedrive-build.sh")].concat(args), { env: env(d), encoding: "utf8" });
+    assert.equal(runCopy([]).status, 0);
+    assert.equal(runCopy(["--check"]).stdout.trim(), "ok");
+    const pyc = path.join(copy, "onedrive/integrations/nautilus/__pycache__");
+    fs.mkdirSync(pyc, { recursive: true });
+    fs.writeFileSync(path.join(pyc, "sell_onedrive.cpython-314.pyc"), "bytecode");
+    assert.equal(runCopy(["--check"]).stdout.trim(), "ok");
+    // a real change to what is installed still counts
+    fs.appendFileSync(path.join(copy, "onedrive/integrations/nautilus/sell_onedrive.py"), "\n# x\n");
+    assert.equal(runCopy(["--check"]).stdout.trim(), "stale");
+    fs.rmSync(d, { recursive: true });
+});
+
+// audit 11 R3#7: GOENV=off dropped a GOPROXY set with `go env -w` too — a machine that cannot reach
+// proxy.golang.org (behind a firewall) could not build. That one value is taken from the user's go env,
+// only as a list of https URLs / direct / off; GOFLAGS and the rest stay cleared.
+test("build: a GOPROXY set with go env -w is used; GOFLAGS from it is not", () => {
+    for (const [given, used] of [["https://goproxy.cn,direct", "https://goproxy.cn,direct"], ["https://a.example|https://b.example", "https://a.example|https://b.example"],
+        ["", ""], ["file:///tmp/evil", ""], ["https://x.example;rm -rf /", ""], ["http://plain.example", ""]]) {
+        const d = scratch();
+        const r = run(d, [], { FAKE_GOPROXY: given, GOFLAGS: "-toolexec=/tmp/evil" });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.match(calls(d), new RegExp("^proxy GOPROXY=" + used.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&") + "$", "m"), given);
+        assert.match(calls(d), /^env GOENV=off GOFLAGS= /m);
+        fs.rmSync(d, { recursive: true });
+    }
+});
+
+// audit 11 R1#9: "Update" in Settings and install.sh --update could build at the same time over the same
+// files — one build at a time (flock); the second waits, and gives up after the wait with exit 6
+test("build: one at a time — a second build waits for the lock, and gives up after the wait", () => {
+    const d = scratch();
+    const dir = h(d, ".local/share/hoangducdt/onedrive");
+    fs.mkdirSync(dir, { recursive: true });
+    const holder = require("node:child_process").spawn("flock", [path.join(dir, ".build.lock"), "sleep", "3"]);
+    try {
+        spawnSync("sleep", ["0.3"]);
+        const r = run(d, [], { SELL_ONEDRIVE_LOCK_WAIT: "1" });
+        assert.equal(r.status, 6, r.stdout + r.stderr);
+        assert.doesNotMatch(calls(d), /^go build/m, "built while another build held the lock");
+    } finally { holder.kill(); fs.rmSync(d, { recursive: true }); }
+    const s = fs.readFileSync(script, "utf8");
+    assert.match(s, /flock -w/);
 });

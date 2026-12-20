@@ -41,8 +41,10 @@ Singleton {
         timer.start();
     }
 
-    onCfgKeyChanged: update()
-    onWhereKeyChanged: update()
+    // (deferred: update() may Config.set — synchronously inside the change of a Config-derived property
+    // it was a binding loop, audit 11 R1#4)
+    onCfgKeyChanged: Qt.callLater(update)
+    onWhereKeyChanged: Qt.callLater(update)
     Component.onCompleted: update()
     Timer { id: timer; onTriggered: root.update() }
 }

@@ -30,7 +30,8 @@ Singleton {
     property string fetchedUnit: unit
     readonly property string unitLabel: fetchedUnit === "f" ? "°F" : "°C"
     readonly property real intervalMs: P.periodMs(Config.get("weather.interval", 30), 60000, 30, 5, 1440)
-    onUnitChanged: if (fetchedFor !== "") refresh()
+    // (deferred: refresh() may Config.set weather.coords — a binding loop inside this change, audit 11 R1#4)
+    onUnitChanged: if (fetchedFor !== "") Qt.callLater(refresh)
     Timer { interval: root.intervalMs; repeat: true; running: root.users > 0 && root.city !== ""; onTriggered: root.refresh() }
 
     function acquire(): void {
@@ -160,5 +161,5 @@ Singleton {
         xhr.send();
     }
 
-    onCityChanged: if (users > 0) refresh()
+    onCityChanged: if (users > 0) Qt.callLater(refresh)
 }

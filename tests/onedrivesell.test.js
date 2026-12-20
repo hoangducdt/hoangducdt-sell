@@ -560,3 +560,80 @@ test("pollMs: status every 15 s connected; a try every 5 s, every 60 s with the 
     assert.equal(S.pollMs(false, "disabled"), 60000);
     assert.equal(S.pollMs(true, "disabled"), 15000);
 });
+
+// audit 11 R1#5: installed, the daemon not running — a connect every 5 s logged a socket WARN each time
+// (100 lines in 8 min): the shell connects only once the socket file is there, and the checks back off
+test("pollMs: backs off while the daemon is not there (5 → 15 → 60 s)", () => {
+    assert.equal(S.pollMs(false, "enabled", 0), 5000);
+    assert.equal(S.pollMs(false, "enabled", 2), 5000);
+    assert.equal(S.pollMs(false, "enabled", 3), 15000);
+    assert.equal(S.pollMs(false, "", 5), 15000);
+    assert.equal(S.pollMs(false, "enabled", 6), 60000);
+    assert.equal(S.pollMs(false, "enabled", 600), 60000);
+    assert.equal(S.pollMs(true, "enabled", 9), 15000);
+});
+test("no connect attempt while the socket file is not there", () => {
+    const qml = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "OneDriveSell.qml"), "utf8");
+    assert.match(qml, /"test", "-S"/, "the socket file is looked for before a connect");
+    assert.match(qml, /S\.pollMs\(sock\.connected, root\.service, root\.missed\)/);
+});
+
+// audit 11 R1#1: a key set in Settings is merged into the file as it is now — keys written outside the shell
+// (clientId…) stay; a broken file is not overwritten
+test("mergeOption: setOption keeps keys written outside the shell; broken JSON → null", () => {
+    assert.deepEqual(JSON.parse(S.mergeOption('{"clientId":"abc","cacheLimitGB":5}', "uploadKBps", 100)), { clientId: "abc", cacheLimitGB: 5, uploadKBps: 100 });
+    assert.match(S.mergeOption("", "mountDir", "/m"), /^\{\n {2}"mountDir": "\/m"\n\}\n$/);
+    assert.equal(S.mergeOption('{"clientId": "abc",', "mountDir", "/m"), null);
+    assert.equal(S.mergeOption("[1,2]", "mountDir", "/m"), null);
+    assert.equal(S.mergeOption("null", "mountDir", "/m"), null);
+});
+
+// audit 11 R4#3: one flick of a folder-backup switch moved Desktop / Documents / Pictures (tens of GB, the XDG
+// folder changed) into OneDrive with no question. Turning one on asks first (how many files, how big, that
+// turning it off later leaves them in OneDrive); taking up a move that failed, or turning off, does not.
+test("backupToggle: the switch asks first before a move; resume / off go straight", () => {
+    const b = { key: "DOCUMENTS", local: "/home/u/Documents", on: false, failed: false, moving: null };
+    assert.equal(S.backupToggle(b, true), "ask");
+    assert.equal(S.backupToggle(Object.assign({}, b, { failed: true }), true), "start");
+    assert.equal(S.backupToggle(Object.assign({}, b, { on: true }), false), "stop");
+    assert.deepEqual(S.backupStats("1234\n5368709120\n"), { files: 1234, bytes: 5368709120 });
+    assert.equal(S.backupStats("x"), null);
+});
+test("QML: a backup switch's onToggled never calls backupSet directly", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/OneDriveSellSection.qml"), "utf8");
+    for (const m of src.matchAll(/onToggled:\s*([^\n]+)/g)) assert.doesNotMatch(m[1], /backupSet\(modelData\.key,\s*checked\)/);
+});
+
+// audit 11 R5#1: each "transfer" event rebuilt the model and every bar's tray chip — ~1 % CPU, 17-22 wakeups/s
+// while syncing. Progress inside a transfer is gathered (the latest per file) and applied at most once a
+// second; a transfer starting or ending goes at once (the queue counts are asked then).
+test("pendTransfer keeps the latest progress per file; flushing it gives the same model as every event applied", () => {
+    let m = S.applyEvent({ transfers: {} }, { event: "transfer", path: "/a", kind: "upload", done: 0, total: 100 });
+    let pend = {}, each = m;
+    for (let i = 1; i < 1000; i++) {
+        const ev = { event: "transfer", path: i % 2 ? "/a" : "/b", kind: "upload", done: i / 20, total: 100 };
+        if (ev.path === "/b" && !each.transfers["/b"]) { each = S.applyEvent(each, ev); m = S.applyEvent(m, ev); continue; }
+        assert.equal(S.transferBoundary(m, ev), false);
+        each = S.applyEvent(each, ev);
+        pend = S.pendTransfer(pend, ev);
+    }
+    assert.equal(Object.keys(pend).length, 2, "one entry per file");
+    assert.deepEqual(S.flushTransfers(m, pend), each);
+    assert.equal(S.flushTransfers(m, {}), m, "nothing pending: the same model (no rebinding)");
+});
+
+// audit 11 R4#4: on first use (installed, never signed in) the first status is need-login — "nothing known
+// before" said nothing, and the installer's log line was the only hint. Said once per session now.
+test("notices: the first status being need-login says so once", () => {
+    const keys = (b, a, once) => S.notices(b, a, null, once).map(n => n.key);
+    const first = S.fromStatus({ state: "need-login" });
+    assert.deepEqual(keys(S.fromStatus({}), first, { loginTold: false }), ["firstLogin"]);
+    assert.deepEqual(keys(S.fromStatus({}), first, { loginTold: true }), [], "once a session");
+    assert.deepEqual(keys(S.fromStatus({}), S.fromStatus({ state: "ok" }), { loginTold: false }), []);
+    assert.deepEqual(keys(first, first, { loginTold: false }), [], "only the first status");
+    const n = S.notices(S.fromStatus({}), first, null, { loginTold: false })[0];
+    assert.ok(n.title && n.body && S.NOTICES.firstLogin);
+    const qml = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "OneDriveSell.qml"), "utf8");
+    assert.match(qml, /S\.notices\(before, after, ev, \{ loginTold: root\.loginTold \}\)/);
+    assert.match(qml, /n\.key === "firstLogin"[^\n]*root\.loginTold = true|root\.loginTold = true/);
+});

@@ -49,6 +49,9 @@ Singleton {
         stderr: StdioCollector { id: runErr }
         onExited: code => {
             if (code !== 0 && code !== 126) root.error = runErr.text.trim().split("\n").pop() || ("lid: " + code);
+            // (saved as the system installer's option too: its --repair laptop applied the older pick again — audit 11 R1#11)
+            const o = code === 0 ? D.dotOptions(runner.command[3], runner.command[4]) : null;
+            if (o) Quickshell.execDetached(["bash", Quickshell.shellDir + "/scripts/dot-options.sh", "set", "LID_ACTION=" + o.LID_ACTION, "LID_ACTION_AC=" + o.LID_ACTION_AC]);
             reader.rerun();
         }
     }

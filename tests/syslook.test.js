@@ -108,3 +108,18 @@ test("mergeRead: a read never takes back a value set after it started", () => {
   // a key set meanwhile that the read did not return stays
   assert.deepEqual(L.mergeRead({}, { "font-name": "X 11" }, { "font-name": 300 }, 100), { "font-name": "X 11" });
 });
+
+// audit 11 R3#10: an app's Icon= that is an absolute path to a file that is not there (hplip's
+// hp-uiscan.desktop) drew nothing and logged a WARN each time it was drawn (66) — the fallback icon now,
+// and the answer kept
+test("absIcon: absolute Icon path missing → fallback; known there → the file; not known yet → ask", () => {
+    assert.equal(L.absIcon("printer", {}), "");
+    assert.equal(L.absIcon("/usr/share/icons/x.svg", {}), "ask");
+    assert.equal(L.absIcon("/usr/share/icons/x.svg", { "/usr/share/icons/x.svg": false }), "fallback");
+    assert.equal(L.absIcon("/usr/share/icons/x.svg", { "/usr/share/icons/x.svg": true }), "file");
+    assert.equal(L.absIcon("file:///opt/a.png", {}), "ask");
+    assert.equal(L.absIcon("image://icon/printer", {}), "");
+    assert.deepEqual(L.parseExists("1 /a b.png\n0 /c.svg\njunk\n"), { "/a b.png": true, "/c.svg": false });
+    const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Icons.qml"), "utf8");
+    assert.match(qml, /L\.absIcon\(/, "Icons.path asks before drawing an absolute path");
+});

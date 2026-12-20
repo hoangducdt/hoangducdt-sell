@@ -19,8 +19,7 @@ Item {
 
     GridLayout {
         id: grid
-        rows: root.ws.vertical ? -1 : 1
-        columns: root.ws.vertical ? 1 : -1
+        columns: root.ws.vertical ? 1 : Math.max(1, children.length)
         rowSpacing: root.ws.gap
         columnSpacing: root.ws.gap
 

@@ -202,7 +202,7 @@ Singleton {
                 if (sig !== root.notifiedFor) {
                     root.notifiedFor = sig;
                     notifier.command = Proc.run(["notify-send", "-p", "-r", String(root.errorNotifId), "-u", "critical", "-a", "sell", I18n.tr("config.json bị lỗi cú pháp"),
-                        I18n.tr("Thay đổi trong Cài đặt sẽ không được lưu cho tới khi sửa file (%1). Mở Cài đặt để xem.").arg(root.errorText)]);
+                        I18n.tr("Thay đổi trong Cài đặt sẽ không được lưu cho tới khi sửa file (%1). Mở Cài đặt để xem.").arg(Proc.escBody(root.errorText))]);
                     notifier.running = true;
                 }
             }

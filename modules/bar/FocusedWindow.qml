@@ -43,8 +43,7 @@ Item {
 
     Grid {
         id: grid
-        rows: root.vertical ? -1 : 1
-        columns: root.vertical ? 1 : -1
+        columns: root.vertical ? 1 : Math.max(1, children.length)
         spacing: 2
 
         Repeater {

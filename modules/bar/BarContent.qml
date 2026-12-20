@@ -135,8 +135,7 @@ Item {
             anchors.centerIn: parent
             opacity: group.contentOpacity
             visible: opacity > 0
-            rows: root.vertical ? -1 : 1
-            columns: root.vertical ? 1 : -1
+            columns: root.vertical ? 1 : Math.max(1, children.length)
             spacing: Theme.spacing.normal
             verticalItemAlignment: Grid.AlignVCenter
             horizontalItemAlignment: Grid.AlignHCenter
@@ -242,8 +241,7 @@ Item {
         Grid {
             readonly property bool shown: rec.shown || priv.shown || caf.shown || foc.shown || inh.shown || prn.shown || pad.shown || orc.shown || fail.shown
             visible: shown
-            rows: root.vertical ? -1 : 1
-            columns: root.vertical ? 1 : -1
+            columns: root.vertical ? 1 : Math.max(1, children.length)
             spacing: Theme.spacing.small
             verticalItemAlignment: Grid.AlignVCenter
             horizontalItemAlignment: Grid.AlignHCenter
@@ -281,8 +279,7 @@ Item {
             onCfgChanged: if (cfg && !dr.inited) { dr.open = cfg.open; dr.inited = true; }
             property bool inited: false
             readonly property bool showing: open || (cfg?.hover === true && hovered)
-            rows: root.vertical ? -1 : 1
-            columns: root.vertical ? 1 : -1
+            columns: root.vertical ? 1 : Math.max(1, children.length)
             spacing: Theme.spacing.normal
             verticalItemAlignment: Grid.AlignVCenter
             horizontalItemAlignment: Grid.AlignHCenter
@@ -290,7 +287,7 @@ Item {
                 enabled: dr.cfg?.hover === true
                 onHoveredChanged: if (hovered) { closeLater.stop(); dr.hovered = true; } else closeLater.restart()
             }
-            Timer { id: closeLater; interval: Config.get("bar.autoHideDelay", 600); onTriggered: dr.hovered = false }
+            Timer { id: closeLater; interval: Config.forScreen("bar", root.screenName, "autoHideDelay", 600); onTriggered: dr.hovered = false }
             IconButton {
                 icon: dr.showing ? (root.vertical ? "expand_less" : "chevron_left") : (dr.cfg?.icon ?? "more_horiz")
                 tooltip: dr.showing ? Svc.I18n.tr("Thu ngăn kéo") : Svc.I18n.tr("Mở ngăn kéo")

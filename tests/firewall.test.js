@@ -113,3 +113,15 @@ test("firewall: installed as a root helper with its own polkit action, removed o
     const pol = fs.readFileSync(path.join(__dirname, "../packages/polkit/org.hoangducdt.sell.policy"), "utf8");
     assert.match(pol, /org\.freedesktop\.policykit\.exec\.path">\/usr\/lib\/hoangducdt\/firewall</);
 });
+
+// audit 11 R1#9: ufw failing at the 2nd rule left the 1st one in — the rules added are taken out again
+test("firewall.sh: a rule ufw refuses midway undoes the ones it already added", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-fw-")), log = path.join(d, "ufw.log"), ufw = path.join(d, "ufw");
+    fs.writeFileSync(ufw, `#!/bin/sh\nprintf '%s|' "$@" >> "${log}"; echo >> "${log}"\ncase "$*" in *"port 80 "*) exit 1;; esac\nexit 0\n`, { mode: 0o755 });
+    try {
+        const r = spawnSync("bash", [path.join(__dirname, "../scripts/firewall.sh"), "add", "22/tcp/any", "80/tcp/any", "443/tcp/any"], { encoding: "utf8", env: { ...process.env, FW_UFW: ufw } });
+        assert.notStrictEqual(r.status, 0);
+        assert.deepStrictEqual(fs.readFileSync(log, "utf8").trim().split("\n"), ["allow|from|any|to|any|port|22|proto|tcp|",
+            "allow|from|any|to|any|port|80|proto|tcp|", "delete|allow|from|any|to|any|port|22|proto|tcp|"]);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

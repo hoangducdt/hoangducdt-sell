@@ -3,6 +3,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const N = require("../lib/nextsteps.js");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { spawnSync } = require("child_process");
 
 test("parse: known ids, once each, in order; unknown ids and junk skipped", () => {
     assert.deepEqual(N.parse("gh-login\nweird\n\nollama-model\ngh-login\n  ollama-model  \n").map(s => s.id), ["gh-login", "ollama-model"]);
@@ -205,3 +209,47 @@ test("a slow check (Antigravity) runs at most once in a while, the quick ones ev
     assert.match(qml, /N\.checkArgv\(N\.due\(/, "the service asks only the due checks");
 });
 
+// CodeQL on this machine (scripts/codeql.sh): the extension and its CLI in a terminal; done once the CLI
+// was downloaded — the check never runs gh (a call with the extension alone downloads ~400 MB)
+test("nextsteps: gh-codeql installs the extension then downloads its CLI; found done by the CLI's file, gh not run", () => {
+    const s = N.STEPS["gh-codeql"];
+    assert.ok(s && s.check && !s.manual);
+    assert.doesNotMatch(s.check, /(^|[;&|(]\s*)gh\s/);
+    const argv = N.command("gh-codeql", { terminal: "kitty", closeText: "x" });
+    assert.match(argv[argv.length - 1], /gh extension install github\/gh-codeql[^&]*&& gh codeql version$/);
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "ns-cq-"));
+    const run = () => spawnSync("sh", ["-c", "if " + s.check + "; then echo gh-codeql; fi"], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", HOME: home } }).stdout.trim();
+    try {
+        assert.equal(run(), "");
+        const d = path.join(home, ".local/share/gh/extensions/gh-codeql/dist/release/v2.27.7");
+        fs.mkdirSync(d, { recursive: true });
+        assert.equal(run(), "", "the extension's folder alone is not done");
+        fs.writeFileSync(path.join(d, "codeql"), "#!/bin/sh\n");
+        assert.equal(run(), "gh-codeql");
+    } finally { fs.rmSync(home, { recursive: true }); }
+});
+
+// audit 11 R4#4: Sell's OneDrive installed and never signed in was a line in the installer's log only — a
+// step of its own (a new id: "onedrive-login" was the old client's, still skipped); done once signed in
+// (the daemon's token file) or when Sell's OneDrive is not installed
+test("nextsteps: sell-onedrive-login says where to sign in; done by the token file or no OneDrive", () => {
+    const s = N.STEPS["sell-onedrive-login"];
+    assert.ok(s && /OneDrive/.test(s.title));
+    assert.match(s.desc, /Ổ mạng & OneDrive/);
+    assert.equal(N.command("sell-onedrive-login", { dot: "/d" }), null, "done in Settings: nothing to run");
+    assert.match(s.check, /hoangducdt\/onedrive\/token\.json/);
+    assert.match(s.check, /sell-onedrive/);
+    assert.deepEqual(N.parse("sell-onedrive-login\n").map(x => x.id), ["sell-onedrive-login"]);
+    const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "ns-od-"));
+    const run = () => spawnSync("sh", ["-c", s.check], { env: { PATH: "/usr/bin:/bin", HOME: home } }).status;
+    try {
+        assert.equal(run(), 0, "not installed: nothing to do");
+        fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".local/bin/sell-onedrive"), "#!/bin/sh\n", { mode: 0o755 });
+        assert.notEqual(run(), 0, "installed, not signed in");
+        fs.mkdirSync(path.join(home, ".local/state/hoangducdt/onedrive"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".local/state/hoangducdt/onedrive/token.json"), "{}");
+        assert.equal(run(), 0, "signed in");
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});

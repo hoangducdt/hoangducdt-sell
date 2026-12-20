@@ -30,18 +30,15 @@
 
 ## 3. Giao diện Quickshell (Shell UI & Modules)
 
-- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95`, 2026-12-20 `5.96` (kiểm thật 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` cần phần cứng / niri mới / SDDM, chưa kiểm), kiểm thật trên máy 2026-12-09/10)*
-
-- [ ] `5.97` `MEDIUM` Chip Num Lock lệch với trạng thái thật (đèn bàn phím không được niri ghi) → `docs/5.97-numlock-led-desync.md`
+- *(đã xong: `docs/DONE.md`; đợt 2026-12-09/10 `5.54`–`5.73`, 2026-12-12 `5.74`, 2026-12-14 `5.75`–`5.90`, 2026-12-15 `5.91`–`5.95`, 2026-12-20 `5.96`–`5.97` (kiểm thật 2026-12-15; `5.76`, `5.79`, `5.84`, `5.87`, `5.90`, `5.91` cần phần cứng / niri mới / SDDM, chưa kiểm), kiểm thật trên máy 2026-12-09/10)*
 
 ## 4. Tính năng
 
-- [ ] `6.160` `MEDIUM` Google Drive riêng của Sell, dùng lại daemon OneDrive (tách nhà cung cấp trước; chờ quyết định ứng dụng OAuth của Google) → `docs/6.160-google-drive.md`
-- [ ] `6.159` `HIGH` OneDrive riêng của Sell: tệp theo yêu cầu, luôn giữ trên máy, giải phóng dung lượng, tiến trình — daemon Go + FUSE (11 mục con; audit `6.159.10` xong: đã sửa 86 / 86 phát hiện — bảng Tiến độ trong `docs/6.159.10-onedrive-audit.md`) → `docs/6.159-onedrive-daemon.md`
+- [ ] `6.160` `MEDIUM` Google Drive riêng của Sell, dùng lại daemon OneDrive (bước đầu `6.160.0`: ứng dụng OAuth Google — đã đọc Drive thật, còn phát hành; kế tiếp `6.160.1` tách nhà cung cấp) → `docs/6.160-google-drive.md`
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
-## 5. Sửa lỗi audit lần 10 (2026-12-17)
+## 5. Sửa lỗi audit
 
 - *(không có việc đang mở — đã xong: `docs/DONE.md`)*
 

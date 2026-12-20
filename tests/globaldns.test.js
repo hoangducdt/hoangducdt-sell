@@ -94,7 +94,7 @@ test("argv: pkexec of the root helper — set <servers> <DoT mode> (kept, else o
 
 // the root helper itself, on an isolated file
 const helper = (args, conf) => spawnSync("bash", [path.join(__dirname, "../scripts/nm-dns.sh"), ...args],
-    { encoding: "utf8", env: { ...process.env, NM_DNS_CONF: conf, NM_DNS_NO_RELOAD: "1" } });
+    { encoding: "utf8", env: { ...process.env, NM_DNS_CONF: conf, RESOLVED_DNS_CONF: conf + ".resolved", NM_DNS_NO_RELOAD: "1" } });
 test("nm-dns.sh: set writes the URIs (DoT names as dns+tls://, [IPv6]) + the DoT mode; clear removes; junk refused; a foreign file untouched", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-nmdns-")), conf = path.join(d, "conf.d", "zz-hoangducdt-dns.conf");
     try {
@@ -125,6 +125,34 @@ test("nm-dns.sh: set writes the URIs (DoT names as dns+tls://, [IPv6]) + the DoT
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+// audit 11 R4#1: NetworkManager's systemd-resolved plugin takes no global DNS — resolved used its built-in
+// fallback, no DoT, while Settings showed the choice. The helper writes resolved's own drop-in too.
+test("nm-dns.sh: the servers and the DoT mode also go to systemd-resolved (resolved.conf.d drop-in); clear removes it", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-nmdns-")), conf = path.join(d, "conf.d", "zz-hoangducdt-dns.conf"), rconf = path.join(d, "resolved.conf.d", "zz-hoangducdt-dns.conf");
+    const run = args => spawnSync("bash", [path.join(__dirname, "../scripts/nm-dns.sh"), ...args],
+        { encoding: "utf8", env: { ...process.env, NM_DNS_CONF: conf, RESOLVED_DNS_CONF: rconf, NM_DNS_NO_RELOAD: "1" } });
+    try {
+        assert.equal(run(["set", "1.1.1.1#cloudflare-dns.com,2606:4700:4700::1111#cloudflare-dns.com,10.0.0.1", "2"]).status, 0);
+        const t = fs.readFileSync(rconf, "utf8");
+        assert.match(t, /^# hoangducdt/);
+        assert.match(t, /^\[Resolve\]$/m);
+        assert.match(t, /^DNS=1\.1\.1\.1#cloudflare-dns\.com 2606:4700:4700::1111#cloudflare-dns\.com 10\.0\.0\.1$/m);
+        assert.match(t, /^DNSOverTLS=yes$/m);
+        assert.match(t, /^Domains=~\.$/m);
+        assert.match(t, /^FallbackDNS=$/m);
+        assert.equal(run(["set", "9.9.9.9#dns.quad9.net", "1"]).status, 0);
+        assert.match(fs.readFileSync(rconf, "utf8"), /^DNSOverTLS=opportunistic$/m);
+        assert.equal(run(["set", "9.9.9.9#dns.quad9.net", "0"]).status, 0);
+        assert.match(fs.readFileSync(rconf, "utf8"), /^DNS=9\.9\.9\.9\nDNSOverTLS=no$/m);
+        assert.equal(run(["clear"]).status, 0);
+        assert.throws(() => fs.readFileSync(rconf), { code: "ENOENT" });
+        // someone else's drop-in under that name is never touched
+        fs.writeFileSync(rconf, "[Resolve]\nDNS=10.9.9.9\n");
+        assert.notEqual(run(["set", "9.9.9.9", "0"]).status, 0);
+        assert.equal(fs.readFileSync(rconf, "utf8"), "[Resolve]\nDNS=10.9.9.9\n");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("nm-dns: installed as a root helper with its own polkit action, removed on uninstall", () => {
     const inst = fs.readFileSync(path.join(__dirname, "../scripts/install.sh"), "utf8");
     assert.match(inst, /"scripts\/nm-dns\.sh:\$SYSROOT\/usr\/lib\/hoangducdt\/nm-dns:755"/);
@@ -132,4 +160,24 @@ test("nm-dns: installed as a root helper with its own polkit action, removed on 
     const pol = fs.readFileSync(path.join(__dirname, "../packages/polkit/org.hoangducdt.sell.policy"), "utf8");
     assert.match(pol, /org\.freedesktop\.policykit\.exec\.path">\/usr\/lib\/hoangducdt\/nm-dns</);
     assert.equal(G.HELPER, "/usr/lib/hoangducdt/nm-dns");
+});
+
+// audit 11 R4#1: show what systemd-resolved really uses, not only what the file says
+test("resolved(): resolvectl status's Global DNS servers and DoT mode; notApplied when the file's choice is not in effect", () => {
+    const none = "Global\n           Protocols: -LLMNR mDNS=resolve -DNSOverTLS DNSSEC=no/unsupported\n    resolv.conf mode: foreign\n"
+        + "  Current DNS Server: 1.1.1.1#cloudflare-dns.com\nFallback DNS Servers: 9.9.9.9#dns.quad9.net 2620:fe::9#dns.quad9.net\n"
+        + "                      1.1.1.1#cloudflare-dns.com\n\nLink 2 (eth0)\n    Current Scopes: DNS\n         DNS Servers: 192.168.1.1\n";
+    assert.deepEqual(G.resolved(none), { servers: [], dot: 0 });
+    const on = "Global\n           Protocols: -LLMNR mDNS=resolve +DNSOverTLS DNSSEC=no/unsupported\n"
+        + "  Current DNS Server: 1.1.1.1#cloudflare-dns.com\n         DNS Servers: 1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com\n"
+        + "                      2606:4700:4700::1111#cloudflare-dns.com\n          DNS Domain: ~.\nLink 2 (eth0)\n";
+    assert.deepEqual(G.resolved(on), { servers: ["1.1.1.1#cloudflare-dns.com", "1.0.0.1#cloudflare-dns.com", "2606:4700:4700::1111#cloudflare-dns.com"], dot: 2 });
+    assert.equal(G.resolved("Global\n  Protocols: +LLMNR DNSOverTLS=opportunistic\n").dot, 1);
+    assert.equal(G.resolved(""), null);
+    assert.equal(G.resolved("Failed to get global data: Unit dbus-org.freedesktop.resolve1.service not found."), null);
+    const file = G.parse("# hoangducdt\n[global-dns-domain-*]\nservers=dns+tls://1.1.1.1#cloudflare-dns.com,dns+tls://1.0.0.1#cloudflare-dns.com\n");
+    assert.equal(G.notApplied(file, G.resolved(none)), true);
+    assert.equal(G.notApplied(file, G.resolved(on)), false);
+    assert.equal(G.notApplied(file, null), false, "resolved not in use: nothing to say");
+    assert.equal(G.notApplied(G.parse(""), G.resolved(none)), false, "no shared DNS chosen");
 });

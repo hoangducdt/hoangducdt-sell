@@ -20,8 +20,7 @@ GridLayout {
     readonly property bool shown: items.length > 0 || arranged.hidden.length > 0 || oneDrive.shown
     visible: shown
     flow: Theme.barVerticalFor(root.screenName) ? GridLayout.TopToBottom : GridLayout.LeftToRight
-    rows: Theme.barVerticalFor(root.screenName) ? -1 : 1
-    columns: Theme.barVerticalFor(root.screenName) ? 1 : -1
+    columns: Theme.barVerticalFor(root.screenName) ? 1 : Math.max(1, children.length)
     rowSpacing: Theme.spacing.small
     columnSpacing: Theme.spacing.small
 

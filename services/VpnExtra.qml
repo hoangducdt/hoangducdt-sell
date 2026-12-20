@@ -127,6 +127,12 @@ Singleton {
     property bool dnsHelper: false        // /usr/lib/hoangducdt/nm-dns installed
     property string dnsGlobalText: ""
     readonly property var dnsGlobal: G.parse(dnsGlobalText)
+    // what systemd-resolved really uses (audit 11 R4#1: the file alone said nothing about it) — null when
+    // resolved is not in use
+    property string dnsResolvedText: ""
+    readonly property var dnsResolved: G.resolved(dnsResolvedText)
+    // the shared choice is in the file but resolved does not use it (an install from before the fix)
+    readonly property bool dnsNotApplied: !NetProfiles.perProfile && G.notApplied(dnsGlobal, dnsResolved)
     // a shared DNS for every network: the global file, or (6.156.1) once a network keeps its own, the
     // shared servers written into each other profile (services/NetProfiles.qml)
     readonly property bool dnsSharedAvail: dnsGlobal.exists || dnsHelper || NetProfiles.perProfile
@@ -137,7 +143,10 @@ Singleton {
     // the backup providers after the main one (shared DNS only — the installer's DNS_FALLBACK)
     readonly property var dnsFallbacks: dnsGlobalMode ? G.fallbacks(dnsSharedServers) : []
     // what the DNS is now, to show ("" = the network's own)
-    readonly property string dnsShown: dnsGlobalMode ? dnsSharedText : dnsNow
+    readonly property string dnsShown: dnsGlobalMode ? dnsSharedText + _dnsState : dnsNow
+    readonly property string _dnsState: NetProfiles.perProfile || !dnsGlobal.exists || !dnsResolved ? ""
+        : dnsNotApplied ? " · " + I18n.tr("chưa áp dụng")
+        : dnsResolved.dot === null ? "" : " · " + (dnsResolved.dot > 0 ? I18n.tr("DoT: bật") : I18n.tr("DoT: tắt"))
     // the shared DNS by provider name ("Cloudflare · dự phòng: Google, Quad9"), else its servers
     readonly property string dnsSharedText: {
         const d = G.describe(dnsSharedServers);
@@ -149,6 +158,7 @@ Singleton {
     onDnsDevChanged: { dnsRead = false; if (dnsDev) readDevDns(); }
     function readDevDns(): void {
         globalDnsFile.reload();
+        readResolved();
         const argv = V.dnsDevShowArgv(dnsDev);
         if (!argv || devDnsProc.running) return;
         devDnsProc.command = Proc.run(argv);
@@ -179,8 +189,7 @@ Singleton {
         const servers = G.next(id, dnsGlobal.servers, dnsCustom);
         if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | adguard | custom";
         dnsError = "";
-        globalDnsSet.command = Proc.run(G.argv(servers, dnsGlobal.dot));
-        globalDnsSet.running = true;
+        _runGlobal(G.argv(servers, dnsGlobal.dot));
         return "";
     }
     // the backup providers, in this order (the main one stays first) → "" or why not
@@ -193,9 +202,38 @@ Singleton {
         if (!dnsHelper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
         if (!dnsGlobal.ours) return I18n.tr("%1 không do shell hay bộ cài ghi: sửa tay tệp đó").arg(G.PATH);
         dnsError = "";
-        globalDnsSet.command = Proc.run(G.argv(servers, dnsGlobal.dot));
-        globalDnsSet.running = true;
+        _runGlobal(G.argv(servers, dnsGlobal.dot));
         return "";
+    }
+    // write the file's choice again (the helper now also writes resolved's drop-in) → "" or why not
+    function reapplyDns(): string {
+        if (dnsBusy) return I18n.tr("Đang đổi DNS…");
+        if (!dnsHelper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
+        if (!dnsGlobal.ours) return I18n.tr("%1 không do shell hay bộ cài ghi: sửa tay tệp đó").arg(G.PATH);
+        if (!dnsGlobal.servers.length) return "";
+        dnsError = "";
+        _runGlobal(G.argv(dnsGlobal.servers, dnsGlobal.dot));
+        return "";
+    }
+    // the root helper run; once it is done, the choice saved as the system installer's option too (its
+    // --repair / --resume applied the older pick again — audit 11 R1#11)
+    function _runGlobal(argv: var): void {
+        globalDnsSet.sent = argv;
+        globalDnsSet.command = Proc.run(argv);
+        globalDnsSet.running = true;
+    }
+    function _saveForInstaller(argv: var): void {
+        const o = argv[2] === "clear" ? G.dotOptions([], null) : G.dotOptions(String(argv[3]).split(","), Number(argv[4]));
+        Quickshell.execDetached(["bash", Quickshell.shellDir + "/scripts/dot-options.sh", "set"].concat(Object.keys(o).map(k => k + "=" + o[k])));
+    }
+    function readResolved(): void {
+        if (!resolvedProbe.running) resolvedProbe.running = true;
+    }
+    Process {
+        id: resolvedProbe
+        command: ["resolvectl", "status", "--no-pager"]
+        stdout: StdioCollector { id: resolvedOut }
+        onExited: code => root.dnsResolvedText = code === 0 ? resolvedOut.text : ""
     }
     Process {
         id: helperProbe
@@ -210,16 +248,19 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.dnsGlobalText = text()
+        onLoaded: { root.dnsGlobalText = text(); root.readResolved(); }
         onLoadFailed: root.dnsGlobalText = ""
     }
     Process {
         id: globalDnsSet
+        property var sent: []
         stderr: StdioCollector { id: globalDnsErr }
         onExited: code => {
+            if (code === 0 && sent.length) root._saveForInstaller(sent);
             // 126: the password dialog dismissed — nothing to say
             if (code !== 0 && code !== 126) root.dnsError = globalDnsErr.text.trim().split("\n").pop() || ("nm-dns: " + code);
             globalDnsFile.reload();
+            root.readResolved();
         }
     }
     Process {

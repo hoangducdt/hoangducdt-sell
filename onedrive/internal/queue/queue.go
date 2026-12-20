@@ -21,6 +21,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"sell-onedrive/internal/auth"
@@ -53,6 +54,10 @@ type Runner struct {
 	// DeleteLimit: more items than this to delete in the cloud (folders counted with what is in them) and
 	// the deletions wait for a confirmation (store.MetaDeletesConfirmed) [200].
 	DeleteLimit int
+	// DownloadBudget: how long a round starts pinned files' downloads; then those under way stop (what
+	// came whole is kept) and the round ends, so its delta is not held for hours behind a large pin
+	// (6.159.13). 0: no limit.
+	DownloadBudget time.Duration
 
 	now func() time.Time
 
@@ -84,6 +89,7 @@ type Stats struct {
 	Uploaded, Created, Moved, Deleted, Conflicts, Failed, Waiting int
 	Held                                                          int // items whose deletion waits for a confirmation
 	Downloaded                                                    int // pinned files made available here
+	Deferred                                                      int // downloads the budget cut short: next round
 }
 
 const unit = 320 << 10
@@ -126,6 +132,7 @@ func (s *Stats) add(o Stats) {
 	s.Failed += o.Failed
 	s.Waiting += o.Waiting
 	s.Downloaded += o.Downloaded
+	s.Deferred += o.Deferred
 }
 
 // a file's contents moving: may run beside others
@@ -157,12 +164,22 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 	items := map[[2]string]bool{} // (an item never has two operations at once)
 	results := make(chan result)
 	var stop error // offline / cancelled: nothing new starts, what runs ends
+	// downloads run on dl: the budget's end cancels it (DownloadBudget)
+	dl, dlEnd := context.WithCancel(ctx)
+	defer dlEnd()
+	if r.DownloadBudget > 0 {
+		defer time.AfterFunc(r.DownloadBudget, dlEnd).Stop()
+	}
+	spent := func() bool { return dl.Err() != nil && ctx.Err() == nil }
 	handle := func(res result) {
 		tr := res.tr
 		delete(inflight, tr.ID)
 		delete(items, [2]string{tr.DriveID, tr.ItemID})
 		st.add(res.st)
 		switch {
+		case tr.Kind == store.KindDownload && res.err != nil && graph.IsCanceled(res.err) && spent():
+			st.Deferred++ // (cut by the budget: neither failed nor waiting — the next round goes on)
+			skip[tr.ID] = true
 		case graph.IsOffline(res.err) || graph.IsCanceled(res.err) || errors.Is(res.err, auth.ErrNeedLogin):
 			// (signed out: as offline — no failure, no back-off; it goes on once signed in — F-13)
 			if stop == nil {
@@ -197,9 +214,13 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 	start := func(tr store.Transfer) {
 		inflight[tr.ID] = true
 		items[[2]string{tr.DriveID, tr.ItemID}] = true
+		c := ctx
+		if tr.Kind == store.KindDownload {
+			c = dl
+		}
 		go func() {
 			var s Stats
-			out, err := r.one(ctx, &tr, &s)
+			out, err := r.one(c, &tr, &s)
 			results <- result{tr: tr, out: out, err: err, st: s}
 		}()
 	}
@@ -228,7 +249,7 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 			}
 			if t.Kind != store.KindDownload && first < 0 { // changes made here go first…
 				first = len(keep) - 1
-			} else if t.Kind == store.KindDownload && firstDown < 0 { // …then downloads of pinned files
+			} else if t.Kind == store.KindDownload && firstDown < 0 && !spent() { // …then downloads of pinned files
 				firstDown = len(keep) - 1
 			}
 		}
@@ -516,8 +537,7 @@ func (r *Runner) one(ctx context.Context, tr *store.Transfer, st *Stats) (outcom
 		return r.remove(ctx, it, st)
 	case store.KindDownload:
 		if !it.Dir && !content.Local(it) {
-			r.progress(it, store.KindDownload, 0, it.Size)
-			err := r.C.Hydrate(ctx, it)
+			err := r.hydrate(ctx, it)
 			r.progress(it, store.KindDownload, it.Size, it.Size) // (ended, either way)
 			if err != nil {
 				return failed, err
@@ -576,6 +596,31 @@ func (r *Runner) parentReady(ctx context.Context, it *store.Item) (*store.Item, 
 	}
 	return p, nil
 }
+
+// hydrate downloads a pinned file, telling its progress as bytes come in — at most twice a second, and
+// below the total until it is done (a broken run counted twice must not show the file finished): 6.159.13
+func (r *Runner) hydrate(ctx context.Context, it *store.Item) error {
+	have, _, _ := r.C.Cached(ctx, it)
+	r.progress(it, store.KindDownload, min(have, it.Size-1), it.Size)
+	var mu sync.Mutex
+	last := time.Now()
+	return r.C.HydrateProgress(ctx, it, func(n int64) {
+		mu.Lock()
+		have += n
+		now, d := time.Now(), min(have, it.Size-1)
+		emit := now.Sub(last) >= progressEvery
+		if emit {
+			last = now
+		}
+		mu.Unlock()
+		if emit {
+			r.progress(it, store.KindDownload, d, it.Size)
+		}
+	})
+}
+
+// progressEvery: how often a download tells its progress (a var: tests)
+var progressEvery = 500 * time.Millisecond
 
 func (r *Runner) progress(it *store.Item, kind string, done, total int64) {
 	if r.OnProgress != nil {

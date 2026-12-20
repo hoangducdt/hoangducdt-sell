@@ -19,8 +19,7 @@ GridLayout {
     readonly property bool shown: !!win && buttons.count > 0   // BarContent drops the slot (no gap)
     visible: shown
     flow: vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-    rows: vertical ? -1 : 1
-    columns: vertical ? 1 : -1
+    columns: vertical ? 1 : Math.max(1, children.length)
     rowSpacing: 0
     columnSpacing: 0
 

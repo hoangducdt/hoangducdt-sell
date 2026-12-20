@@ -4,24 +4,44 @@
 #       servers: comma-separated, NetworkManager's connection form — an IPv4 / IPv6 address, "IP#name"
 #       for DNS over TLS (at most 32). 0|1|2: DNS over TLS no | opportunistic | yes, every connection's
 #       default; with 0 the names are dropped.
-#   nm-dns.sh clear                   (root) removes it: each network's own DNS again
+#       and /etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf: NetworkManager's systemd-resolved
+#       plugin (the usual setup) passes no global DNS on, so without it resolved used its built-in
+#       fallback list, no DNS over TLS (audit 11 R4#1). The NetworkManager file stays: it stops each
+#       connection from pushing the router's DNS down to resolved.
+#   nm-dns.sh clear                   (root) removes both: each network's own DNS again
 # The system installer (hoangducdt-dot, Wired network) writes the same file. A file there that neither
 # wrote (first line not "# hoangducdt…") is never touched. Called by the DNS switch (network popup,
-# Settings → Network; lib/globaldns.js). NM_DNS_CONF / NM_DNS_NO_RELOAD: tests only (pkexec drops the
-# environment, so the real call always uses the system path).
+# Settings → Network; lib/globaldns.js). NM_DNS_CONF / RESOLVED_DNS_CONF / NM_DNS_NO_RELOAD: tests only
+# (pkexec drops the environment, so the real call always uses the system path).
 set -euo pipefail
 
 CONF=${NM_DNS_CONF:-/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf}
+RCONF=${RESOLVED_DNS_CONF:-/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf}
 MARK="# hoangducdt: DNS for every connection (Settings → Network / hoangducdt-dot). Delete to go back to each network's own."
 die() { echo "nm-dns: $*" >&2; exit 1; }
 
-# ours: nothing there yet, or a regular file the shell / the installer wrote
-ours() {
-    [ -e "$CONF" ] || [ -L "$CONF" ] || return 0
+# owned FILE: nothing there yet, or a regular file the shell / the installer wrote
+owned() {
+    [ -e "$1" ] || [ -L "$1" ] || return 0
     local first
-    [ -f "$CONF" ] && ! [ -L "$CONF" ] && IFS= read -r first < "$CONF" && [[ "$first" == "# hoangducdt"* ]]
+    [ -f "$1" ] && ! [ -L "$1" ] && IFS= read -r first < "$1" && [[ "$first" == "# hoangducdt"* ]]
 }
-reload() { [ -n "${NM_DNS_NO_RELOAD:-}" ] || nmcli general reload conf; }
+ours() {
+    owned "$CONF" || die "$CONF was not written by the shell or the installer: left as it is"
+    owned "$RCONF" || die "$RCONF was not written by the shell or the installer: left as it is"
+}
+# put FILE CONTENT: atomic, 644
+put() {
+    mkdir -p -- "$(dirname -- "$1")"
+    printf '%s' "$2" > "$1.new"
+    chmod 644 -- "$1.new"
+    mv -f -- "$1.new" "$1"
+}
+reload() {
+    [ -z "${NM_DNS_NO_RELOAD:-}" ] || return 0
+    nmcli general reload conf
+    systemctl try-reload-or-restart systemd-resolved.service || true
+}
 
 V4='([0-9]{1,3}\.){3}[0-9]{1,3}'
 V6='[0-9A-Fa-f]{0,4}(:[0-9A-Fa-f]{0,4}){2,7}'
@@ -48,23 +68,24 @@ set)
     [[ "$servers" != *$'\n'* ]] || die "bad server list"
     IFS=, read -r -a list <<< "$servers"
     [ "${#list[@]}" -le 32 ] || die "at most 32 servers"
-    out=""
+    out="" rdns=""
     for s in "${list[@]}"; do
         u=$(uri "$s" "$tls") || die "bad server: $s"
         out+="${out:+,}$u"
+        # resolved's form: "IP#name" (no brackets around IPv6 without a port); names only with DoT
+        if [ "$tls" = 0 ]; then rdns+="${rdns:+ }${s%%#*}"; else rdns+="${rdns:+ }$s"; fi
     done
-    ours || die "$CONF was not written by the shell or the installer: left as it is"
-    mkdir -p -- "$(dirname -- "$CONF")"
-    printf '%s\n[global-dns-domain-*]\nservers=%s\n\n[connection-hoangducdt-dns]\nconnection.dns-over-tls=%s\n' "$MARK" "$out" "$tls" > "$CONF.new"
-    chmod 644 -- "$CONF.new"
-    mv -f -- "$CONF.new" "$CONF"
+    modes=(no opportunistic yes)
+    ours
+    put "$CONF" "$(printf '%s\n[global-dns-domain-*]\nservers=%s\n\n[connection-hoangducdt-dns]\nconnection.dns-over-tls=%s' "$MARK" "$out" "$tls")"$'\n'
+    put "$RCONF" "$(printf '%s\n[Resolve]\nDNS=%s\nDNSOverTLS=%s\nDomains=~.\nFallbackDNS=' "$MARK" "$rdns" "${modes[$tls]}")"$'\n'
     reload
     ;;
 clear)
-    [ -e "$CONF" ] || [ -L "$CONF" ] || exit 0
-    ours || die "$CONF was not written by the shell or the installer: left as it is"
-    rm -f -- "$CONF"
+    { [ -e "$CONF" ] || [ -L "$CONF" ] || [ -e "$RCONF" ] || [ -L "$RCONF" ]; } || exit 0
+    ours
+    rm -f -- "$CONF" "$RCONF"
     reload
     ;;
-*) sed -n '2,11p' "$0"; exit 2 ;;
+*) sed -n '2,16p' "$0"; exit 2 ;;
 esac

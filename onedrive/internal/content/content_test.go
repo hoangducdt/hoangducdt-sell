@@ -167,7 +167,10 @@ func TestCorruptDownloadDropped(t *testing.T) {
 		it.QuickXor = "AAAAAAAAAAAAAAAAAAAAAAAAAAA="
 		return tx.Put(it)
 	})
-	e.read(t, 0, 3*bs)
+	// (the read itself may see the file go under it: downloaded again, then ErrCorrupt — either is right)
+	if _, err := e.c.ReadAt(ctx, e.item(t), make([]byte, 3*bs), 0); err != nil && !errors.Is(err, ErrCorrupt) && !errors.Is(err, io.EOF) {
+		t.Fatal(err)
+	}
 	e.c.Wait()
 	if n, full, _ := e.c.Cached(ctx, e.item(t)); n != 0 || full {
 		t.Fatalf("a cache that fails the hash must go: %d %v", n, full)
@@ -177,6 +180,30 @@ func TestCorruptDownloadDropped(t *testing.T) {
 	}
 	if e.item(t).Content != store.Online {
 		t.Fatal("not available")
+	}
+}
+
+// CI: a read whose download completed the file opened it after the hash check had dropped it — "open …:
+// no such file or directory". The drop is made to land there: the read downloads again and returns the data.
+func TestFileDroppedBetweenDownloadAndOpen(t *testing.T) {
+	e := setup(t, Options{ReadAhead: -1}, 2*bs)
+	dropped := false
+	e.c.afterEnsure = func() {
+		if !dropped {
+			dropped = true
+			e.c.Wait()
+			if err := e.c.Free(ctx, e.item(t)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if got := e.read(t, 0, 2*bs); !bytes.Equal(got, e.data[:2*bs]) {
+		t.Fatal("wrong data after the file was dropped under the read")
+	}
+	// dropped every time: the content's own error, not the cache file's path
+	e.c.afterEnsure = func() { e.c.Wait(); _ = e.c.Free(ctx, e.item(t)) }
+	if _, err := e.c.ReadAt(ctx, e.item(t), make([]byte, bs), 0); !errors.Is(err, ErrCorrupt) {
+		t.Fatalf("got %v", err)
 	}
 }
 
@@ -377,4 +404,79 @@ func TestOldCacheRecordKept(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// A long file comes in runs of MaxRun blocks, each kept once it is in: a connection that breaks midway
+// loses at most the run under way, and the next try fetches only what is missing (6.159.13 — one Range
+// for a whole 6.7 GB file lost everything and began again from 0, forever).
+func TestHydrateKeepsRunsBeforeABreak(t *testing.T) {
+	e := setup(t, Options{ReadAhead: -1, MaxRun: 2}, 10*bs)
+	e.srv.CutAfter = 5 * bs // runs 0–1, 2–3 come whole; 4–5 breaks
+	if err := e.c.Hydrate(ctx, e.item(t)); err == nil {
+		t.Fatal("a broken connection must fail the hydrate")
+	}
+	e.c.Wait()
+	if n, _, _ := e.c.Cached(ctx, e.item(t)); n != 4*bs {
+		t.Fatalf("kept %d bytes before the break, want %d", n, 4*bs)
+	}
+	e.srv.CutAfter = 0
+	before := e.srv.Served()
+	if err := e.c.Hydrate(ctx, e.item(t)); err != nil {
+		t.Fatal(err)
+	}
+	e.c.Wait()
+	if got := e.srv.Served() - before; got != 6*bs {
+		t.Fatalf("the next try fetched %d bytes, want only the missing %d", got, 6*bs)
+	}
+	if _, full, _ := e.c.Cached(ctx, e.item(t)); !full {
+		t.Fatal("not whole and checked after the second try")
+	}
+}
+
+// A body that stops coming (a dead connection) fails after StallTimeout without a byte, not after the
+// kernel gives up on the connection (6.159.13: everything hung behind one dead HTTP/2 connection).
+func TestStalledDownloadGivesUp(t *testing.T) {
+	e := setup(t, Options{ReadAhead: -1, StallTimeout: 200 * time.Millisecond}, 4*bs)
+	e.srv.StallAfter = bs + 3
+	done := make(chan error, 1)
+	go func() { done <- e.c.Hydrate(ctx, e.item(t)) }()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Fatal("a stalled body must fail")
+		}
+		if errors.Is(err, ErrOffline) || strings.Contains(err.Error(), "offline") {
+			t.Fatalf("a stalled connection is not 'offline': %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a stalled download never gave up")
+	}
+	e.srv.StallAfter = 0
+	if err := e.c.Hydrate(ctx, e.item(t)); err != nil {
+		t.Fatalf("after the stall: %v", err)
+	}
+}
+
+// A connection that breaks mid-body is a broken connection (tried again), not "offline" (6.159.13).
+func TestBrokenBodyIsNotOffline(t *testing.T) {
+	e := setup(t, Options{ReadAhead: -1}, 4*bs)
+	e.srv.CutAfter = bs + 3
+	err := e.c.Hydrate(ctx, e.item(t))
+	if err == nil || errors.Is(err, ErrOffline) || !errors.Is(err, ErrBroken) {
+		t.Fatalf("got %v, want ErrBroken", err)
+	}
+}
+
+// HydrateProgress tells how many bytes came in as they come (6.159.13: a 6 GB file showed 0 % for an hour).
+func TestHydrateProgress(t *testing.T) {
+	e := setup(t, Options{ReadAhead: -1, MaxRun: 2}, 10*bs+3)
+	e.read(t, 0, bs) // block 0 here already: not counted again
+	var mu sync.Mutex
+	var got, calls int64
+	if err := e.c.HydrateProgress(ctx, e.item(t), func(n int64) { mu.Lock(); got += n; calls++; mu.Unlock() }); err != nil {
+		t.Fatal(err)
+	}
+	if got != 9*bs+3 || calls < 5 {
+		t.Fatalf("reported %d bytes in %d calls, want %d in ≥ 5", got, calls, 9*bs+3)
+	}
 }

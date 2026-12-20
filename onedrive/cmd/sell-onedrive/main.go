@@ -467,7 +467,7 @@ func runMount(ctx context.Context, c *graph.Client, paths config.Paths, cfg *con
 	fsys := &fusefs.FS{S: st, C: cache}
 	host, _ := os.Hostname()
 	d := &daemon.Daemon{G: c, S: st, C: cache, FS: fsys,
-		R:   &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host},
+		R:   &queue.Runner{G: c, S: st, C: cache, Writing: fsys.Writing, OnChange: fsys.Invalidate, Host: host, DownloadBudget: 2 * time.Minute},
 		Y:   &delta.Syncer{G: c, S: st, OnCommit: fsys.Invalidate},
 		Log: e.stderr, Mount: dir, CacheLimit: cfg.CacheLimit(), KeepGone: cfg.KeepDeleted(), Login: src.Login, Logout: src.Logout, NeedLogin: src.NeedLogin,
 		VersionsDir: filepath.Join(filepath.Dir(paths.CacheDir), "onedrive-versions"),

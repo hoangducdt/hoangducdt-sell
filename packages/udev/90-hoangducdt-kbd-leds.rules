@@ -1,0 +1,4 @@
+# Hoàng Đức Sell (scripts/install.sh, docs/5.97-numlock-led-desync.md): the keyboards' lock LEDs follow the
+# compositor only. The kernel's default triggers (kbd-numlock…) copy the console's lock state onto them, over
+# what niri wrote: Num Lock on, its LED (and the bar's chip) off. Dropped as each LED appears.
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="input*::numlock|input*::capslock|input*::scrolllock", ATTR{trigger}="none"

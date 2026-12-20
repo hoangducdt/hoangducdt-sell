@@ -85,6 +85,22 @@ test("drives.sh add: the installer's line appended, backed up, folder made + mou
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
+// audit 11 R1#9: "the folder free" was in the comment, never checked — a folder already mounted or with files
+// in it is refused before fstab changes
+test("drives.sh add: a mount point already mounted or not empty refused, nothing changed", () => {
+    const s = sandbox();
+    try {
+        const stub = path.join(s.d, "sys");
+        fs.writeFileSync(stub, fs.readFileSync(stub, "utf8").replace('case "$*" in', 'case "$*" in "mountpoint -q -- /mnt/Used") exit 0;; "find /mnt/Full -mindepth 1 -maxdepth 1 -print -quit") echo /mnt/Full/x; exit 0;;'));
+        for (const mp of ["/mnt/Used", "/mnt/Full"]) {
+            const r = s.run("add", "cccc-dddd", mp);
+            assert.notStrictEqual(r.status, 0, mp);
+            assert.strictEqual(fs.readFileSync(s.fstab, "utf8"), FSTAB, mp + ": nothing changed");
+        }
+        assert.strictEqual(s.run("add", "cccc-dddd", "/mnt/Empty").status, 0);
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
 test("drives.sh remove: only our line, unmounted first; a system line or a busy drive refused", () => {
     const s = sandbox();
     try {

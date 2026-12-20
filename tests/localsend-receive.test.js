@@ -180,3 +180,16 @@ test("over https a file still arrives (TLS per connection)", async () => {
         assert.equal(fs.readFileSync(path.join(r.dir, "a.txt"), "utf8"), "hello");
     } finally { r.stop(); fs.rmSync(src, { recursive: true, force: true }); }
 });
+
+// audit 11 R2#5: the notification body is rich text (NotificationCard: Text.StyledText, lib/notifs.js keeps
+// <b> <i> <u> <br> <p> <a href>) — a sender's file name "<br><br><br>….desktop" pushed the real extension out
+// of the card. The names are escaped; the summary (the alias) is plain text already.
+test("askBody shows <br>, <a href> in a name as text; the card keeps each name's last extension", () => {
+    const LS = require("../lib/localsend.js");
+    // (escaped by Proc.notifyArgv, the one place every notification body goes through — audit 11 R2#5b)
+    const P = require("../lib/proc.js");
+    const body = P.notifyArgv("s", LS.askBody({ alias: "Phone", files: [{ name: "photo<br><br><br><br>.png<p>&amp;.desktop", size: 1 }, { name: '<a href="https://x.example">a</a>.sh', size: 1 }], total: 2 })).pop();
+    assert.doesNotMatch(body, /<br>|<p>|<a /);
+    assert.match(body, /• photo&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;\.png&lt;p&gt;&amp;amp;\.desktop/);
+    assert.match(body, /&lt;\/a&gt;\.sh/);
+});

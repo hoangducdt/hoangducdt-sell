@@ -34,3 +34,32 @@ test("no session file falls back to a guessable /tmp name (Paths.runtimeDir) (au
     for (const d of ["services", "modules", "components"]) walk(path.join(root, d));
     assert.deepEqual(bad, []);
 });
+
+// audit 11 R2#5b: a notification's body is rich text (the card shows it as StyledText) — a Bluetooth device
+// named "<b>x" or an SSID with "&" in it changed how the body read. notifyArgv escapes the body once, for
+// every caller; the argv built by hand elsewhere escape theirs.
+test("notifyArgv escapes the body (& < >), never the summary", () => {
+    const a = P.notifyArgv("A & <b>", "name <br> & co > x");
+    assert.equal(a[a.length - 1], "name &lt;br&gt; &amp; co &gt; x");
+    assert.equal(a[a.length - 2], "A & <b>", "the summary is shown as plain text");
+    assert.equal(P.escBody("a<b&c>"), "a&lt;b&amp;c&gt;");
+    const LS = require("../lib/localsend.js");
+    const body = LS.askBody({ total: 10, files: [{ name: "x<br>.png" }] }, t => ({ text: t }));
+    assert.match(P.notifyArgv("s", body).pop(), /x&lt;br&gt;\.png/, "escaped once, not twice");
+});
+test("a notify-send argv built outside notifyArgv escapes its body", () => {
+    const fs = require("fs"), path = require("path"), root = path.join(__dirname, "..");
+    const files = require("child_process").execFileSync("git", ["ls-files", "*.qml", "lib/*.js", "services/*.js"], { cwd: root, encoding: "utf8" }).split("\n").filter(f => f && f !== "lib/proc.js" && f !== "lib/i18n.js");
+    // (lib/ai.js exportArgv: its body is the saved file's path, a name the shell made — sell-chat-<id>.md)
+    // (NextSteps, Welcome, Screenshot: the shell's own words only, nothing from outside in the body)
+    const own = /./;
+    const ok = { "lib/drives.js": /&amp;/, "config/Config.qml": /Proc\.escBody\(/, "lib/ai.js": /sell-chat-|"\$f"/, "services/Events.qml": /Proc\.escBody\(/,
+        "services/NextSteps.qml": own, "services/Welcome.qml": own, "services/Screenshot.qml": own };
+    const bad = [];
+    for (const f of files) {
+        const src = fs.readFileSync(path.join(root, f), "utf8");
+        if (!/\["notify-send"|notify-send -/.test(src)) continue;
+        if (!ok[f] || !ok[f].test(src)) bad.push(f);
+    }
+    assert.deepEqual(bad, []);
+});

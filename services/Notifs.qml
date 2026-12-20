@@ -76,7 +76,8 @@ Singleton {
         Config.set("notifications.dnd", !dnd);
     }
     // turned off by anything (game / focus mode leaving, IPC): an old limit must not end a later DND
-    onDndChanged: if (!dnd && dndUntil > 0) Config.set("notifications.dndUntil", 0)
+    // (deferred: dnd comes from Config — a set inside its change was a binding loop, audit 11 R1#4)
+    onDndChanged: if (!dnd && dndUntil > 0) Qt.callLater(() => Config.set("notifications.dndUntil", 0))
     // 6.7 DND for a while: minutes, or "morning" (quiet hours' end, else 07:00) — lib/notifs.js dndUntil
     readonly property real dndUntil: Config.get("notifications.dndUntil", 0)
     property string dndChoice: ""       // the last preset picked (the tile's side button steps from it)

@@ -469,3 +469,41 @@ test("exportArgv: saved → a notification with the path; failed → an error no
         assert.match(fs.readFileSync(log, "utf8"), /-u critical -a sell -- Not saved .*file\/sub\/c\.md/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// audit 11 R2#8: a fence opened inside a list item ends with the item in md4c (Qt's MarkdownText) — safeMarkdown
+// read it on to the end and left an image after the list unfiltered; safe only because segments() read it the
+// same way. The reader closes such a fence where the item ends now, and the two together are fuzzed.
+test("safeMarkdown alone: a fence inside a list item keeps no image after the item", () => {
+  const md = "1. x\n   ```\n   code\n- y\n![a](http://evil/x.png)";
+  assert.doesNotMatch(A.safeMarkdown(md), /!\[a\]\(http/);
+  // a fence at the top level still reads to its closing line (its inside shown as written)
+  assert.equal(A.safeMarkdown("  ```\n![a](u)\n  ```"), "  ```\n![a](u)\n  ```");
+});
+test("every text piece of segments(safeMarkdown(x)) is free of images (fuzz)", () => {
+  const pool = ["- a", "1. b", "   ```", "  ```", "```", "````", "    ```", "![i](http://e/p.png)", "", "> q", "  c", "text", "`x", "x`", "- ```", "1.  d", "     ```"];
+  let seed = 11;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let k = 0; k < 4000; k++) {
+    const md = Array.from({ length: 2 + rnd(9) }, () => pool[rnd(pool.length)]).join("\n");
+    for (const s of A.segments(A.safeMarkdown(md)))
+      if (s.kind === "text") assert.doesNotMatch(s.text, /!\[/, JSON.stringify(md));
+    assert.doesNotMatch(A.safeMarkdown(md).split("\n").filter((l, i, a) => !_inFence(a, i)).join("\n"), /!\[/, JSON.stringify(md));
+  }
+});
+// the lines of md that md4c reads as a fence's inside, by CommonMark's container rule (list items only):
+// a fence opened in an item ends where the item does (a non-blank line indented less than the item's text)
+function _inFence(lines, at) {
+  let fence = null, item = 0, blank = false;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i], ind = /^ */.exec(l)[0].length;
+    if (fence && l.trim() && fence.within && ind < fence.within) fence = null;
+    if (fence) { if (i === at) return true; if (/^ *`{3,}\s*$/.test(l) && /`+/.exec(l)[0].length >= fence.ticks && ind - (fence.within || 0) <= 3) fence = null; continue; }
+    const m = /^( {0,3})([-+*]|\d{1,9}[.)])( {1,4})(?=\S)/.exec(l);
+    if (m) item = m[0].length;
+    else if (l.trim() && blank && ind < item) item = 0;
+    blank = !l.trim();
+    const o = /^( *)(`{3,})[^`]*$/.exec(l);
+    if (o && o[1].length <= 3) fence = { ticks: o[2].length, within: item && o[1].length >= item ? item : 0 };
+  }
+  return false;
+}

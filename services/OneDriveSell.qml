@@ -135,12 +135,18 @@ Singleton {
     property int downloadKBps: 0
     // one key of onedrive.json written (the others kept), then the service restarted to take it — a speed
     // limit is taken while running instead (a restart dropped the drive, open files failed — UX-6)
+    // (merged into the file as it is now — read again first: keys written outside the shell stay; a broken
+    // file is left as it is, not overwritten with one key — audit 11 R1#1)
     function setOption(key: string, value: var): void {
-        let o = {};
-        try { o = JSON.parse(cfgFile.text() || "{}"); } catch (e) { o = {}; }
-        o[key] = value;
-        cfgFile.setText(JSON.stringify(o, null, 2) + "\n");
-        _readCfg(o);
+        cfgFile.reload();
+        const merged = S.mergeOption(cfgFile.text(), key, value);
+        if (merged === null) {
+            messageOk = false; messageAt = "top";
+            message = I18n.tr("%1 không phải JSON hợp lệ: sửa tay tệp đó").arg(cfgFile.path);
+            return;
+        }
+        cfgFile.setText(merged);
+        _readCfg(JSON.parse(merged));
         const live = S.liveArgs(key, value);
         if (live) { if (running) send("limit", "", 0, live.item, "", live.kbps, live.value); return; }
         // (on but stopped on a cause a restart does not fix — a folder holding files: started again, R3-2)
@@ -219,6 +225,9 @@ Singleton {
 
     // the user service (scripts/onedrive-build.sh writes it): OneDrive on / off for good
     property string service: ""          // enabled / disabled / "" (no service: run by hand)
+    property bool loginTold: false       // the first-use sign-in notice given this session (S.notices)
+    property int missed: 0               // checks in a row that found no daemon (pollMs backs off)
+    onServiceChanged: missed = 0         // (turned on in Settings: looked for at once again)
     readonly property bool enabled: service === "enabled"
     function setEnabled(on: bool): void {
         service = on ? "enabled" : "disabled";
@@ -232,7 +241,8 @@ Singleton {
 
     // desktop notices, as OneDrive's own (lib/onedrivesell.js notices: each once, when it starts)
     function _notify(before: var, after: var, ev: var): void {
-        for (const n of S.notices(before, after, ev)) {
+        for (const n of S.notices(before, after, ev, { loginTold: root.loginTold })) {
+            if (n.key === "firstLogin") root.loginTold = true;
             const fill = t => t.indexOf("%1") >= 0 ? t.arg(n.arg) : t;
             const argv = Proc.notifyArgv(fill(I18n.tr(n.title)), fill(I18n.tr(n.body)),
                                          { urgency: n.urgency, icon: n.icon, actions: (n.actions || []).map(a => a.key + "=" + I18n.tr(a.label)) });
@@ -245,10 +255,26 @@ Singleton {
         }
     }
 
+    property var _pend: ({})             // the latest progress per file, not applied yet (R5#1)
+    function _flushPend(): void {
+        pendFlush.stop();
+        const m = S.flushTransfers(model, _pend);
+        _pend = {};
+        if (m !== model) model = m;
+    }
+    Timer { id: pendFlush; interval: 1000; onTriggered: root._flushPend() }
     function _line(line: string): void {
         const o = S.parseLine(line);
         if (!o) return;
         if (o.event) {
+            // progress inside a transfer: gathered, applied once a second (each event rebuilt the model and
+            // every bar's tray chip — audit 11 R5#1); anything else applies what was gathered first
+            if (o.event === "transfer" && !S.transferBoundary(model, o)) {
+                _pend = S.pendTransfer(_pend, o);
+                if (!pendFlush.running) pendFlush.start();
+                return;
+            }
+            _flushPend();
             const before = model;
             model = S.applyEvent(model, o);
             _notify(before, model, o);
@@ -321,23 +347,31 @@ Singleton {
         parser: SplitParser { onRead: line => root._line(line) }
         onConnectionStateChanged: {
             if (connected) {
+                root.missed = 0;
                 root._pending = {};
                 write(S.request("subscribe", "", 0));
                 flush();
                 root.refresh();
             } else { // (what the daemon said is gone with it: a new one is asked — its start may change the backup)
+                root._pend = {};
                 root.model = S.fromStatus({});
                 root.backup = [];
             }
         }
-        onError: {} // (the daemon is not running: the timer tries again)
+        onError: root.missed++ // (a socket file left behind: the timer looks again, less often)
     }
     Timer { // connect when the daemon starts; status now and then (events carry the rest)
-        interval: S.pollMs(sock.connected, root.service)
+        interval: S.pollMs(sock.connected, root.service, root.missed)
         repeat: true
         running: root.installed
         triggeredOnStart: true
-        onTriggered: sock.connected ? root.refresh() : (sock.connected = true)
+        onTriggered: sock.connected ? root.refresh() : (sockProbe.running = true)
+    }
+    // a connect only once the socket file is there: each failed one logged a WARN (audit 11 R1#5)
+    Process {
+        id: sockProbe
+        command: ["test", "-S", root.socketPath]
+        onExited: code => { if (code === 0) sock.connected = true; else root.missed++; }
     }
     Process {
         id: svcGet
@@ -385,6 +419,8 @@ Singleton {
         id: cfgFile
         path: Paths.configDir + "/onedrive.json"
         watchChanges: true
+        onFileChanged: reload()
+        blockLoading: true // (setOption reads it again right before writing)
         printErrors: false
         onLoaded: { let o = {}; try { o = JSON.parse(text() || "{}") || {}; } catch (e) { o = {}; } root._readCfg(o); }
         onLoadFailed: root._readCfg({})

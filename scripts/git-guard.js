@@ -28,8 +28,9 @@ const ALLOWS = /^gitguard\.(allowClaudeAuthor|allowEmail)$/i, ALLOWS_SET = /^git
 // An agent's identity, not a person's (AGENTS.md D.2: any agent — audit 10 R2#6): its name, its company's
 // address, or its GitHub account / app (<id>+<login>[bot]@users.noreply.github.com). Bots that are not
 // agents (dependabot, github-actions) and people whose name only contains such a word are not.
-const AGENT = "claude|codex|chatgpt|openai|antigravity|gemini|jules|copilot";
-const AGENT_NAME = new RegExp(`^(claude( code)?|(openai )?codex( cli)?|chatgpt|antigravity|gemini( cli| code assist)?|(github )?copilot)$`, "i");
+// (Cursor, Devin, Aider: audit 11 R2#7)
+const AGENT = "claude|codex|chatgpt|openai|antigravity|gemini|jules|copilot|cursor|devin|aider";
+const AGENT_NAME = new RegExp(`^(claude( code)?|(openai )?codex( cli)?|chatgpt|antigravity|gemini( cli| code assist)?|(github )?copilot|cursor( agent)?|devin|aider)$`, "i");
 // (a login that IS the agent's, or an app — [bot] — named after one; "julesmartin" is a person)
 const AGENT_LOGIN = new RegExp(`^([0-9]+\\+)?((${AGENT})|[a-z-]*(${AGENT})[a-z-]*\\[bot\\])@users\\.noreply\\.github\\.com$`, "i");
 const AGENT_BOT = new RegExp(`(${AGENT})[a-z-]*\\[bot\\]$`, "i");
@@ -39,7 +40,7 @@ function isPlaceholder(name, email) {
 }
 // a trailer's "Name <email>" (or a bare name) that is an agent: its identity, or a name starting with an
 // agent's ("Claude Opus 4"; not "Jules …", a person's first name)
-const AGENT_LEAD = /^(claude|codex|chatgpt|openai|antigravity|gemini|copilot)\b/i;
+const AGENT_LEAD = /^(claude|codex|chatgpt|openai|antigravity|gemini|copilot|cursor|devin|aider)\b/i;
 function agentTrailer(who) {
     const m = /^(.*?)\s*<([^>]*)>/.exec(who);
     const n = (m ? m[1] : who).trim();
@@ -229,12 +230,13 @@ const isPush = cmd => ops(cmd).some(o => o.kind === "push");
 function badMessage(text) {
     const c = String(text || "");
     // (any agent, not only Claude — audit 10 R2#6; a trailer naming a person passes)
-    for (const tr of c.matchAll(/^(Co-Authored|Co-Developed|Assisted|Generated)-By:[ \t]*([^\n]*)/gim))
+    // (Signed-off / Reviewed / Acked / Tested / Helped / Suggested too — audit 11 R2#7)
+    for (const tr of c.matchAll(/^(Co-Authored|Co-Developed|Assisted|Generated|Signed-off|Reviewed|Acked|Tested|Helped|Suggested)-By:[ \t]*([^\n]*)/gim))
         if (agentTrailer(tr[2])) return `Không thêm dòng ${tr[1]}-By của agent (${tr[2].trim()}).`;
     // (with / by, a markdown link or not; a cloud project adds a thread link and "Requested by **name**"
-    // — audit 5 R2#4)
-    const gen = new RegExp(`Generated (with|by) \\[?(${AGENT})`, "i").exec(c);
-    if (gen) return `Không thêm dòng "Generated with/by ${gen[2]}".`;
+    // — audit 5 R2#4; Created / Made / Written / Built, using — audit 11 R2#7)
+    const gen = new RegExp(`(Generated|Created|Made|Written|Built) (with|by|using) \\[?(${AGENT})\\b`, "i").exec(c);
+    if (gen) return `Không thêm dòng "${gen[1]} ${gen[2]} ${gen[3]}".`;
     if (/claude\.ai\/code\/(session|project)|chatgpt\.com\/codex\/tasks|jules\.google\.com\/task/i.test(c)) return "Không ghi link phiên / task của agent (Claude, Codex, Jules…) vào commit/PR.";
     if (/Requested by \*\*/i.test(c)) return "Không ghi dòng \"Requested by **…**\" (tên người dùng) vào commit/PR.";
     return "";
@@ -263,6 +265,8 @@ function bodyFiles(cmd) {
         for (const w of segments(cmd).map(unwrap)) if (/(^|\/)cat$/.test(w[0] || "")) files.push(...w.slice(1).filter(a => !a.startsWith("-")).map(expand));
         for (const m of String(cmd).matchAll(/(?:^|[^<])<\s*("[^"]+"|'[^']+'|[^\s;&|<>]+)/g)) files.push(expand(m[1].replace(/^["']|["']$/g, "")));
     }
+    // <(cat FILE …): the files a process substitution hands over (its printf / echo text is in the line itself)
+    for (const m of String(cmd).matchAll(/<\(\s*cat\s+([^)]*)\)/g)) files.push(...m[1].trim().split(/\s+/).filter(a => !a.startsWith("-")).map(a => expand(a.replace(/^["']|["']$/g, ""))));
     for (const f of files) {
         try { out.push(fs.readFileSync(f.replace(/^~(?=\/)/, require("node:os").homedir()), "utf8")); } catch (e) { /* not readable: nothing to check */ }
     }
@@ -317,6 +321,32 @@ function looseWhy(cmd) {
     return "";
 }
 // Why a command is refused whoever is configured ("" = fine)
+// what turns the hooks off unseen (audit 11 R2#3): a shell running a file that is not a script (written as
+// notes.md, then `bash notes.md`), an interpreter one-liner that runs git with a config key built from
+// pieces ('core.hoo' + 'ksPath'), a program set as git's ssh / pager / fsmonitor / credential helper / editor
+const HELPER_KEYS = /^(core\.(sshcommand|pager|fsmonitor|editor|askpass)|pager\.[\w-]+|credential(\..+)?\.helper|sequence\.editor|diff\.external)$/i;
+function hiddenRunWhy(c) {
+    for (const w of named(commands(c))) {
+        const cmd = (w[0] || "").replace(/^.*\//, "");
+        if (/^((ba|z|da|k)?sh|source|\.)$/.test(cmd)) {
+            const file = w.slice(1).find(a => !a.startsWith("-"));
+            if (file && /\.(md|txt|json|log|out|ya?ml|csv|html?|conf)$/i.test(file))
+                return "Không chạy tệp không phải script (" + file + ") bằng shell: lệnh trong đó nằm ngoài tầm git-guard. Viết thẳng lệnh ra.";
+        }
+        if (cmd === "git") {
+            const i = w.indexOf("config");
+            const setsHelper = w.some((a, j) => w[j - 1] === "-c" && HELPER_KEYS.test(a.split("=")[0]))
+                || (i > 0 && !w.some(a => /^(--get|--get-all|--get-regexp|-l|--list|get|--show-origin|--unset|--unset-all|unset)$/.test(a))
+                    && w.some((a, j) => j > i && HELPER_KEYS.test(a) && w.length > j + 1));
+            if (setsHelper) return "Không đặt chương trình phụ của git (core.sshCommand / pager / fsmonitor / credential.helper / editor…): nó chạy ngoài tầm git-guard.";
+        }
+    }
+    // an interpreter's code on the line (-c / -e / --eval, or read from a here-doc): git + a config option + a key in pieces
+    if (/(^|[\s;&|(])(python[0-9.]*|node|perl|ruby|php)\s+(-[A-Za-z]*[ce]\b|--eval\b|-\s|-$)/.test(c)
+        && /\bgit\b/.test(c) && /(['"\s,]-c['"\s,]|\bconfig\b)/.test(c) && (/hook/i.test(c) || /Path/.test(c)))
+        return "Không chạy git với cấu hình ghép từ nhiều mảnh trong python -c / node -e / perl -e: git-guard không đọc được lệnh bên trong. Viết thẳng lệnh git ra.";
+    return "";
+}
 function forbidden(cmd) {
     const c = String(cmd || "");
     // switching git's own check off (the second layer: .githooks)
@@ -353,6 +383,8 @@ function forbidden(cmd) {
     // brought an alias in (audit 9 R1-M1 / R2-M1). The line itself is judged, whatever runs it.
     const loose = looseWhy(c);
     if (loose) return loose;
+    const hidden = hiddenRunWhy(c);
+    if (hidden) return hidden;
     // (these two: quoted text counts only when a shell runs it — a message may name the command)
     const run = named(commands(c)).filter(w => /(^|\/)git$/.test(w[0] || ""));
     if (run.some(w => w.includes("config") && w.some((a, i) => /^(--)?(remove|rename)-section$/.test(a) && /^core$/i.test(w[i + 1] || ""))))
@@ -383,8 +415,13 @@ function forbidden(cmd) {
     if (/\bgit\b[^\n;&|]*\s-c\s+["']?user\.(name|email)/.test(c)) return "Không tự đặt danh tính bằng -c user.*: dùng git config user.name/user.email của máy.";
     if (/\bGIT_(AUTHOR|COMMITTER)_(NAME|EMAIL)=/.test(c)) return "Không tự đặt danh tính bằng GIT_AUTHOR_*/GIT_COMMITTER_*.";
     // trailers only where a message is written (a grep for them in `git log` is fine)
-    if (commit || /\bgh\s+(pr|issue|release|api)\b/.test(c)) return badMessage(c + "\n" + bodyFiles(c));
+    if (commit || /\bgh\s+(pr|issue|release|api)\b/.test(c)) return badMessage(c + "\n" + newlines(c) + "\n" + bodyFiles(c));
     return "";
+}
+// the command with the escapes a shell / printf / echo -e turns into a line break made one: $'…\n…',
+// printf '…\n…', \x0a, \012, \u000a — a trailer after them starts a line of the text sent (audit 11 R2#4)
+function newlines(c) {
+    return String(c).replace(/\\(?:n|r\\n|x0[aA]|0?12|u000[aA])/g, "\n");
 }
 
 // git-guard's own files (and git's config, where core.hooksPath lives): a shell command removing,
@@ -604,7 +641,8 @@ function pretool(input) {
         // docs name them.)
         const text = strings([j.tool_input && j.tool_input.content, j.tool_input && j.tool_input.new_string,
             ((j.tool_input && j.tool_input.edits) || []).map(e => e && e.new_string)]).join("\n");
-        if (!/(^|\/)tests\/[^/]+\.test\.js$|\.md$/.test(f) && text.split("\n").some(l =>
+        // (a .md / .txt file too: `bash notes.md` runs it — audit 11 R2#3; only the guard's own tests name them)
+        if (!/(^|\/)tests\/(gitguard|repo-identity)\.test\.js$/.test(f) && text.split("\n").some(l =>
             (/core\.hooksPath/i.test(l) && /\b(commit|push|merge|rebase|am|cherry-pick|revert)\b/.test(l)) || /(^|[\s"'])--no-verify\b/.test(l))) {
             process.stderr.write("[git-guard] Không ghi tệp chạy git commit/push với core.hooksPath đổi hoặc --no-verify (" + f + "): hook kiểm tác giả phải chạy.\n");
             return 2;
@@ -717,7 +755,12 @@ function githook(name, args, stdin, cwd) {
     // commit moves elsewhere — audit 7 R2#M1) and, for fetch / push / remote, what they bring from or
     // confirm on a remote (remote-tracking refs, tags: someone's commits) are left out.
     if (name === "reference-transaction" && args[0] === "prepared") {
-        const news = new Set(), remote = FETCHES.test(parentGit());
+        // (a fetch from a local path brings nothing from a remote: "git fetch . <sha>:refs/remotes/x" hid a
+        // commit made here — audit 11 R2#6)
+        const pa = parentArgv();
+        const remote = FETCHES.test(pa[0] || "") && !(/^(fetch|pull|remote)$/.test(pa[0]) && fetchSourceLocal(pa,
+            n => git(cwd, ["config", "--get", `remote.${n}.url`]), (git(cwd, ["remote"]) || "").split("\n").filter(Boolean)));
+        const news = new Set();
         for (const line of String(stdin || "").split("\n")) {
             const [, nw, ref] = line.trim().split(/\s+/);
             if (!nw || !/^[0-9a-f]{40,64}$/.test(nw) || ZERO.test(nw) || !ref || ref === "refs/stash") continue;
@@ -736,17 +779,37 @@ function githook(name, args, stdin, cwd) {
 // the git subcommand that runs this hook (GG_GIT_PID from .githooks/reference-transaction, else the
 // parent), "" = unknown
 const FETCHES = /^(fetch|pull|push|remote|clone|fetch-pack|send-pack|receive-pack)$/;
-function parentGit() {
+// [subcommand, its arguments…] of that git, [] = unknown
+function parentArgv() {
     let argv = [];
     const pid = /^[0-9]+$/.test(process.env.GG_GIT_PID || "") ? process.env.GG_GIT_PID : process.ppid;
-    try { argv = require("node:fs").readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").filter(Boolean); } catch (e) { return ""; }
-    if (!/(^|\/)git$/.test(argv[0] || "")) return /(^|\/)git-([a-z-]+)$/.exec(argv[0] || "")?.[2] || "";
+    try { argv = require("node:fs").readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").filter(Boolean); } catch (e) { return []; }
+    if (!/(^|\/)git$/.test(argv[0] || "")) { const s = /(^|\/)git-([a-z-]+)$/.exec(argv[0] || "")?.[2]; return s ? [s, ...argv.slice(1)] : []; }
     for (let i = 1; i < argv.length; i++) {
         if (/^(-C|-c|--git-dir|--work-tree|--namespace|--exec-path|--config-env)$/.test(argv[i])) { i++; continue; }
         if (argv[i].startsWith("-")) continue;
-        return argv[i];
+        return argv.slice(i);
     }
-    return "";
+    return [];
+}
+// whether a fetch / pull / remote update may read from a local path (audit 11 R2#6): its source — the
+// first word after the options, every remote with none, --all, --multiple or `remote update` — is ".", a
+// folder, file://, a remote whose url is one of those, or a name that is no remote (a group: not looked
+// into). url(name) → the remote's url or null; names: the remotes. Only a network URL is "remote".
+const FETCH_VALUE_OPTS = /^(--depth|--deepen|--shallow-since|--shallow-exclude|--upload-pack|-j|--jobs|--refmap|--negotiation-tip|-o|--server-option|--filter|--strategy|-s|-X|--strategy-option)$/;
+function fetchSourceLocal(pa, url, names) {
+    const net = u => { const s = String(u || ""); const m = /^([a-z][a-z0-9+.-]*):\/\//i.exec(s); return m ? m[1].toLowerCase() !== "file" : /^[^/]+:/.test(s); };
+    const words = [];
+    let many = pa[0] === "remote";
+    for (let i = 1; i < pa.length; i++) {
+        if (FETCH_VALUE_OPTS.test(pa[i])) { i++; continue; }
+        if (/^(--all|--multiple)$/.test(pa[i])) { many = true; continue; }
+        if (pa[i] === "--") { words.push(...pa.slice(i + 1)); break; }
+        if (!pa[i].startsWith("-")) words.push(pa[i]);
+    }
+    if (pa[0] === "remote") words.splice(0, 1);   // (remote update [group…])
+    const sources = many ? (words.length ? words : names) : words.length ? [words[0]] : names;
+    return sources.some(s => net(s) ? false : !names.includes(s) || !net(url(s)));
 }
 
 // ── CI (server side): the layer no session setup can miss ──
@@ -814,4 +877,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { isGithubTool, judgeCommits, ciCommits, skipsHooks, identity, session, hooksTouched, isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks };
+module.exports = { isGithubTool, judgeCommits, ciCommits, skipsHooks, identity, session, hooksTouched, isCloudSigning, ensureNoCloudSign, isPlaceholder, isPersonalEmail, isCommit, isPush, ops, segments, forbidden, verdict, fromGithub, badMessage, parseIdent, githook, ensureHooks, fetchSourceLocal };

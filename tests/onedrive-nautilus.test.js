@@ -15,7 +15,7 @@ function py(code) {
 spec = importlib.util.spec_from_file_location("m", ${JSON.stringify(MOD)})
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 ${code}`;
-    const r = spawnSync("python3", ["-I", "-c", src], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: os.tmpdir() } });
+    const r = spawnSync("python3", ["-I", "-B", "-c", src], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: os.tmpdir() } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 }

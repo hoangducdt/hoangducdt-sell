@@ -132,6 +132,9 @@ func NewTransport(http11, ipv4Only bool) *http.Transport {
 	if !http11 {
 		p.SetHTTP2(true)
 		t.ForceAttemptHTTP2 = true
+		// every request shares one connection: a dead one held every download and the delta for a quarter of
+		// an hour, till TCP gave up (6.159.13) — a ping after 30 s with no frame finds it
+		t.HTTP2 = &http.HTTP2Config{SendPingTimeout: 30 * time.Second, PingTimeout: 15 * time.Second}
 	}
 	t.Protocols = &p
 	return t

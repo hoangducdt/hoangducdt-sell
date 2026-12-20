@@ -38,10 +38,19 @@ case ${1:-} in
     --uninstall) mode=uninstall ;;
     *) echo "unknown argument: $1" >&2; exit 64 ;;
 esac
+# one build / uninstall at a time: Settings' "Update" and install.sh --update over the same files (audit 11
+# R1#9) — the second waits; exit 6 after the wait. SELL_ONEDRIVE_LOCK_WAIT: tests only
+if [ "$mode" != check ]; then
+    mkdir -p -- "$data/hoangducdt/onedrive"
+    exec 9> "$data/hoangducdt/onedrive/.build.lock"
+    flock -w "${SELL_ONEDRIVE_LOCK_WAIT:-600}" 9 || { echo "another build of Sell's OneDrive is running" >&2; exit 6; }
+fi
 
-# what the install is made of: the Go sources, the integrations and this script (it writes the unit)
+# what the install is made of: the Go sources, the integrations and this script (it writes the unit) —
+# not Python's byte-code, which an import of the extension (its test) leaves beside it
 want() {
-    (cd "$src" && find . -type f \( -name '*.go' -o -name go.mod -o -name go.sum -o -path './integrations/*' \) -print0 \
+    (cd "$src" && find . -type f \( -name '*.go' -o -name go.mod -o -name go.sum -o -path './integrations/*' \) \
+        ! -path '*/__pycache__/*' ! -name '*.pyc' -print0 \
         | LC_ALL=C sort -z | xargs -0 sha256sum; sha256sum < "$self") | sha256sum | cut -d' ' -f1
 }
 
@@ -73,7 +82,14 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$bindir"
 # the user's go env (~/.config/go/env: GOFLAGS=-toolexec=…) and the settings that run code or skip the
 # checksum database are not taken: the build runs in the install's terminal (audit 6.159.10 F-R2-01)
-if ! (cd "$src" && env GOENV=off GOFLAGS= GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPRIVATE= GOINSECURE= GONOSUMDB= \
+# but the module proxy the user set (go env -w GOPROXY=…: proxy.golang.org is out of reach behind some
+# firewalls — audit 11 R3#7), only as a list of https URLs / direct / off; anything else: Go's default
+proxy=$(cd "$src" && "$go" env GOPROXY 2>/dev/null || true)
+ok=1
+IFS=',|' read -r -a parts <<< "$proxy"
+for p in "${parts[@]}"; do [[ "$p" =~ ^(https://[A-Za-z0-9._~:/@%+-]+|direct|off)$ ]] || ok=0; done
+{ [ "$ok" = 1 ] && [ "${#parts[@]}" -gt 0 ] && [[ "$proxy" != *$'\n'* ]]; } || proxy=""
+if ! (cd "$src" && env GOENV=off GOFLAGS= GOPROXY="$proxy" GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPRIVATE= GOINSECURE= GONOSUMDB= \
         GOMODCACHE="$gocache/mod" GOCACHE="$gocache/build" GOPATH="$gocache/path" \
         CGO_ENABLED=0 "$go" build -modcacherw -trimpath -o "$tmp/sell-onedrive" ./cmd/sell-onedrive) 2>"$tmp/err"; then
     failed "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')" 5

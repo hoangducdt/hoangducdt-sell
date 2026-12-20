@@ -118,7 +118,7 @@ kill "$run" 2>/dev/null; wait "$run" 2>/dev/null       # (timeout passes it on t
 [ -z "${SMOKE_LOG:-}" ] || sed 's/\x1b\[[0-9;]*m//g' "$t/log" > "$SMOKE_LOG" 2>/dev/null
 bad="$(sed 's/\x1b\[[0-9;]*m//g' "$t/log" 2>/dev/null | awk '
     /^== tour: / { step = substr($0, 10); next }
-    /Failed to load configuration|is not a type|unavailable|TypeError|ReferenceError|SyntaxError|RangeError|Cannot assign|Unable to assign|Non-existent attached object|is not defined|is not a function|Cannot read property|Cannot call method|Binding loop|set multiple times|Required property|Ignoring sourceSize request|not texture provider/ {
+    /Failed to load configuration|is not a type|unavailable|TypeError|ReferenceError|SyntaxError|RangeError|Cannot assign|Unable to assign|Non-existent attached object|is not defined|is not a function|Cannot read property|Cannot call method|Binding loop|set multiple times|Required property|Ignoring sourceSize request|not texture provider|Grid contains more visible items|ServerNotFoundError/ {
         k = step "|" $0; if (!(k in seen)) { seen[k] = 1; print "[" step "] " $0 } }')"
 fails="$(grep '^FAIL' "$t/result" 2>/dev/null)"
 if ! grep -qx finished "$t/result" 2>/dev/null; then fails="$fails"$'\n'"FAIL the tour did not finish (last step: $(tail -n1 "$t/steps" 2>/dev/null))"$'\n'"$(tail -n 15 "$t/compositor.log")"; fi

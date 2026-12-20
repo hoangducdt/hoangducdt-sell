@@ -55,7 +55,7 @@ test("What's new: the work-item codes are taken off, bookkeeping commits left ou
 
 // audit 4 R4#F6: "What's new" showed commit hashes and the dot installer's item numbers
 test("userSubject: commit hashes and the installer's item numbers in brackets are taken off", () => {
-    assert.equal(W.userSubject("Bỏ 'lệch Qt bản vá thì bỏ qua' (a5e326a): lệch là lệch — bộ cài tự build lại (dot 4.13)"), "Bỏ 'lệch Qt bản vá thì bỏ qua': lệch là lệch — bộ cài tự build lại");
+    assert.equal(W.userSubject("Bỏ 'lệch Qt bản vá thì bỏ qua' (a5e326a): lệch là lệch — bộ cài tự build lại (dot 4.13)"), "Bỏ 'lệch Qt bản vá thì bỏ qua': lệch là lệch");
     assert.equal(W.userSubject("4.19 R2#3: bỏ định danh máy"), "Bỏ định danh máy");
 });
 
@@ -72,4 +72,17 @@ test("userSubject: internal bookkeeping (▶ …, \"xong: tài liệu\") hidden;
     assert.equal(W.userSubject("4.3.1: ▶ dot 4.22 xong (11 bản sửa) để audit lần 5 phủ"), "");
     assert.equal(W.userSubject("4.25 R2#5 (phần chung): test C.6 quét cả tệp nhị phân — test"), "");
     assert.equal(W.userSubject("4.25 R2#6 (phần chung): màn duyệt PKGBUILD hiện hết — test"), "Màn duyệt PKGBUILD hiện hết");
+});
+
+// audit 11 R4#6: About → "Recent changes" showed whole commit subjects of 200–400 characters, and the
+// conventional "fix(scope, audit …):" prefix; ci / test / docs / refactor / chore commits say nothing to a user
+test("a commit subject shows at most N characters and not ci:/test: lines", () => {
+    const long = "fix(onedrive, audit 11 R1#5): không nối socket khi daemon chưa chạy — kiểm tệp socket trước, lùi 5 → 15 → 60 s; hết WARN; test fail trước (3 bản)";
+    assert.equal(W.userSubject(long), "Không nối socket khi daemon chưa chạy");
+    assert.equal(W.userSubject("feat(bar): thêm chip pin"), "Thêm chip pin");
+    assert.equal(W.userSubject("fix(rgb, audit 11 R1#7): lệnh đặt đèn lỗi không còn im lặng; test fail trước (3 bản)"), "Lệnh đặt đèn lỗi không còn im lặng");
+    for (const s of ["ci(audit 11 R2#10): job lint", "test(audit 11 R1#8): ca biên", "docs(4.37): xong", "refactor: tách hàm", "chore: dọn", "style: định dạng", "build: x", "test: y"])
+        assert.equal(W.userSubject(s), "", s);
+    const r = W.userSubject("sửa " + "rất ".repeat(60) + "dài");
+    assert.ok(r.length <= W.SUBJECT_MAX && r.endsWith("…"), r);
 });

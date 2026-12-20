@@ -42,6 +42,9 @@ add)
     [ -e "$BYUUID/$uuid" ] || die "no drive with UUID $uuid"
     if awk -v u="UUID=$uuid" '$1 == u { f = 1 } END { exit !f }' "$FSTAB"; then die "already in fstab: $uuid"; fi
     if awk -v mp="$mp" '$1 !~ /^#/ && $2 == mp { f = 1 } END { exit !f }' "$FSTAB"; then die "mount point in use: $mp"; fi
+    # the folder free (audit 11 R1#9): not mounted already, nothing in it (mounting over files hides them)
+    if sys mountpoint -q -- "$mp"; then die "something is already mounted at $mp"; fi
+    [ -z "$(sys find "$mp" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ] || die "$mp is not empty: pick an empty or new folder"
     new=$(mktemp "$FSTAB.XXXXXX")
     trap 'rm -f -- "$new"' EXIT
     { cat -- "$FSTAB"; [ -z "$(tail -c1 -- "$FSTAB")" ] || echo; printf 'UUID=%s %s auto %s 0 0\n' "$uuid" "$mp" "$OPTS"; } > "$new"

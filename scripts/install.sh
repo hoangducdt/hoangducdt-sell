@@ -56,12 +56,14 @@ HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
     "scripts/lid.sh:$SYSROOT/usr/lib/hoangducdt/lid:755"
     "scripts/drives.sh:$SYSROOT/usr/lib/hoangducdt/drives:755"
     "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
+# the keyboard-LED udev rule (5.97): on every run when missing or old, whatever the groups
+LEDRULE_SRC="packages/udev/90-hoangducdt-kbd-leds.rules" LEDRULE="$SYSROOT/etc/udev/rules.d/90-hoangducdt-kbd-leds.rules"
 
 case "$MODE" in
 list)
     # system: the system files it writes, one a line (the system installer lists them before an
     # install — hoangducdt-dot engine/run.sh --plan)
-    case "$LIST" in required) pkgs ;; groups) groups ;; system) for h in "${HELPERS[@]}"; do IFS=: read -r _ d _ <<< "$h"; echo "$d"; done ;; *) group_pkgs "$LIST" ;; esac
+    case "$LIST" in required) pkgs ;; groups) groups ;; system) for h in "${HELPERS[@]}"; do IFS=: read -r _ d _ <<< "$h"; echo "$d"; done; echo "$LEDRULE" ;; *) group_pkgs "$LIST" ;; esac
     exit 0 ;;
 esac
 
@@ -125,6 +127,10 @@ if [ "$MODE" = uninstall ]; then
         run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
     fi
     helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    if [ -e "$LEDRULE" ]; then
+        say "$(t "Gỡ quy tắc udev đèn bàn phím của shell — cần sudo")"
+        run sudo rm -f -- "$LEDRULE" && run sudo udevadm control --reload 2>/dev/null
+    fi
     for h in "${helpers[@]}"; do
         [ -e "$h" ] || continue
         say "$(t "Gỡ trợ giúp hệ thống của shell (/usr/lib/hoangducdt, polkit) — cần sudo")"
@@ -165,6 +171,8 @@ helpers_stale() {
     for h in "${HELPERS[@]}"; do IFS=: read -r src dst _ <<< "$h"; cmp -s "$repo/$src" "$dst" || return 0; done
     return 1
 }
+LED_DO=0
+if [ "$LINK_ONLY" = 0 ] && ! cmp -s "$repo/$LEDRULE_SRC" "$LEDRULE"; then LED_DO=1; total=$((total + 1)); fi
 HELPERS_DO=0
 if [[ " ${chosen[*]} " == *" login "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
 # OneDrive: built when its group is chosen (and turned on then); rebuilt on every run once installed and
@@ -234,6 +242,21 @@ if [ "$HELPERS_DO" = 1 ]; then
         IFS=: read -r src dst mode <<< "$h"
         run sudo install -Dm"$mode" "$repo/$src" "$dst" || HELPER_FAIL+=("$dst")
     done
+fi
+
+# 5.97: the rule, then the LEDs there now let go of with their brightness kept (dropping a trigger turns
+# its LED off, and niri writes the LEDs again only when a lock changes)
+LED_FAIL=""
+if [ "$LED_DO" = 1 ]; then
+    progress "$(t "Đèn khoá phím chỉ theo niri (quy tắc udev)")"
+    if run sudo install -Dm644 "$repo/$LEDRULE_SRC" "$LEDRULE"; then
+        run sudo udevadm control --reload || true
+        # shellcheck disable=SC2016 # (expanded by the root shell)
+        run sudo sh -c 'for l in "$1"/sys/class/leds/input*::numlock "$1"/sys/class/leds/input*::capslock "$1"/sys/class/leds/input*::scrolllock; do
+            [ -e "$l/trigger" ] || continue; b=$(cat "$l/brightness"); echo none > "$l/trigger" && echo "$b" > "$l/brightness"; done' sh "$SYSROOT" || true
+    else
+        LED_FAIL="$LEDRULE"
+    fi
 fi
 
 OD_WARN=""
@@ -309,6 +332,7 @@ if [ ${#REQ_MISSING[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được: %
 if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! $(t "Shell chưa tự chạy cùng niri: %1" "$NIRI_WARN")" >&2; rc=1; fi
 # (the login-screen / boot-splash buttons need them — audit 4 R1#M2)
 if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): %1 — chạy lại install.sh" "${HELPER_FAIL[*]}")" >&2; rc=1; fi
+if [ -n "$LED_FAIL" ]; then echo; echo "!! $(t "Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh" "$LED_FAIL")" >&2; rc=1; fi
 if [ -n "$OD_WARN" ]; then echo; echo "!! $(t "OneDrive: %1" "$OD_WARN")" >&2; rc=1; fi
 [ $rc = 0 ] && say "$(t "Xong. Đăng nhập niri (hoặc chạy: %1)." "$cfg/quickshell/hoangducdt/scripts/run.sh")"
 exit $rc

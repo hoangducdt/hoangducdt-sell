@@ -265,6 +265,7 @@
 - [x] `6.139.2` AI 用量限额 — Claude Code 使用 `scripts/claude-statusline.sh` 作为 statusLine 命令（保存 `rate_limits` 后运行原状态栏命令），在设置 → AI 中通过 `app-cfg-write.sh` 启用或停用（2026-12-17；代码 + 测试；嵌套 niri，未实际启用） → `docs/6.139.2-ai-usage-claude-statusline.Zh.md`
 - [x] `6.139.3` AI 用量限额 — 栏模块 `aiusage` 为每个工具显示一个芯片（显示各窗口中最高的用量百分比，按用量级别着色，提示框列出各窗口的用量和重置时间），设置 → AI 可单独开关各芯片（仅显示已安装的工具）（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.139.3-ai-usage-chips.Zh.md`
 - [x] `6.139` 栏上的 AI 用量限额芯片：Claude Code · Codex · Antigravity（2026-12-17；三个子任务） → `docs/6.139-ai-usage.Zh.md`
+- [x] `6.161` AI 配额标签无需打开会话即可通过 `claude -p /usage` 和 `codex app-server` 显示 Claude Code 和 Codex 用量（2026-12-20，代码和测试，在嵌套 niri 中使用真实数据验证） → `docs/6.161-ai-usage-claude-ide.Zh.md`
 - [x] `6.140` `fps-layer` 测试时好时坏：根因——头文件探测在 `set -o pipefail` 下运行 `printf | "$cc" -E`；编译器（测试的假 cc）在读取前就结束，`printf` 因 SIGPIPE 退出 → 误报 "missing vulkan-headers"（写端延迟时 20/20 复现）；修复：改用 here-string，保留测试（2026-12-17；代码 + 测试）
 - [x] `6.141` 设置 → 搜索 → 点击结果：上方内容（Wi-Fi 列表）在滚动后变长时，目标行仍保持可见——页面高度变化时最多跟随 4 秒，用户拖动 / 轻扫 / 滚轮 / 拖动滚动条时立即停止（视图自行移动 `contentY` 不算用户滚动）；`lib/settingsjump.js`（2026-12-17；代码 + 测试；嵌套 niri）
 - [x] `6.143.1` RGB / ARGB 灯光 — OpenRGB 后端：shell 运行服务器，客户端使用 `openrgb --nodetect`（约 40 ms），持续读取直到设备数稳定，设备键在重启后保持不变，跟随主题色，锁屏时关灯（2026-12-17；代码和测试；测试机 7 台设备，嵌套 niri） → `docs/6.143.1-rgb-backend.Zh.md`
@@ -299,6 +300,8 @@
 - [x] `6.157.11` 在设置中管理系统语言、控制台键盘、安全启动状态、系统服务（蓝牙、电源模式、CUPS、Avahi、SSH）——通过 polkit 运行 localectl / systemctl，在终端中用 sudo 运行 locale-gen（2026-12-18；代码 + 测试；真实读取，嵌套 niri——真实更改尚未验证） → `docs/6.157.11-system.Zh.md`
 - [x] `6.157` 缺少的设置——安装程序 / 系统设置的所有内容都能在设置中修改（11 个子条目 6.157.1–6.157.11，2026-12-18） → `docs/6.157-settings-gaps.Zh.md`
 - [x] `6.158` 将过长的设置页面拆分为标签页：网络与蓝牙、音频、常规、状态栏、应用启动器、关于；网络驱动器与 OneDrive、Ollama 独立标签页（仅在已安装时显示）；修复打开设置时跳转到条目的问题（2026-12-18；嵌套 niri：搜索打开正确的标签页） → `docs/6.158-settings-tabs.Zh.md`
+- [x] `6.159.13` OneDrive 真实数据验证：按 64 MiB 分段续传，`/delta` 无需等待队列清空（下载时间预算 2 分钟），HTTP/2 ping + 2 分钟停滞超时，按字节显示进度，连接中断时不再误报离线，错误信息不再泄露令牌（2026-12-20，实机固定 92.6 GB，6.9 GB 文件下载完成） → `docs/6.159.13-onedrive-large-pins.Zh.md`
+- [x] `6.159` Sell 自己的 OneDrive：按需文件、始终保留在此设备上、释放空间、进度——Go + FUSE 守护进程（2026-12-20，13 个子条目，审计 `6.159.10` 86 / 86） → `docs/6.159-onedrive-daemon.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证
@@ -475,6 +478,7 @@
 - [x] `5.76` 屏幕共享：状态栏隐私图标的菜单切换 niri 的动态屏幕投射来源（聚焦窗口 / 其他窗口 / 显示器 / 隐藏），停止 PipeWire cast（2026-12-14，未在真机验证）→ `docs/5.76-dynamic-cast.md`
 - [x] `5.77` 通知：有 2FA / OTP 验证码时显示“复制验证码”按钮（英 / 越 / 中），复制时带敏感标记让剪贴板历史跳过；通知历史中也有（2026-12-14，未在真机验证）→ `docs/5.77-notif-otp-copy.md`
 - [x] `5.78` 音乐：有多个 MPRIS 播放器时选择播放器（上一个 / 下一个、点击卡片上的“切换到 …”），固定首选播放器 `media.pinnedPlayer`，IPC `media nextPlayer|prevPlayer|pinPlayer`（2026-12-14，未在真机验证）→ `docs/5.78-media-player-pick.md`
+- [x] `5.97` Num Lock 状态标签与实际指示灯不同步。Shell 安装程序安装 udev 规则，解除锁定键指示灯的内核 `kbd-*` 触发器（2026-12-20，已在真机上通过更改 VT 标志、按键和重新连接设备验证） → `docs/5.97-numlock-led-desync.Zh.md`
 - [x] `5.79` 空闲：使用电池时单独的关屏 / 变暗 / 睡眠 / 锁屏时间点（`idle.battery`，默认关闭，只在笔记本上显示）（2026-12-14，未在真机验证）→ `docs/5.79-idle-on-battery.md`
 - [x] `5.80` 启动器：`@` 前缀在主目录中按名称搜索文件 / 目录（有索引用 plocate，否则用 fd），只在输入时运行（2026-12-14，未在真机验证）→ `docs/5.80-launcher-file-search.md`
 - [x] `5.81` 更新：最近一次完整升级（pacman.log）之后发布的 Arch 新闻，在同一次检查中下载，有软件包等待更新时显示在系统面板；`updates.news`（2026-12-14，未用真实 feed 验证）→ `docs/5.81-arch-news.md`
@@ -507,6 +511,9 @@
 - [x] `4.35` 第 9 轮审计修复——shell + 共同工作：HIGH/MEDIUM/LOW（预设：按显示器的键、RTL/隐藏字符；git-guard 绕过；dock 不再运行 app_id；稀疏的 Antigravity 检查；OTP 经 stdin；CI identity 使用基础分支的 git-guard）（2026-12-15，测试先失败；未在真机验证） → `docs/4.35-audit9-fixes.Zh.md`
 - [x] `4.36` 第 10 次审核修复 — shell + git-guard：HIGH 8、MEDIUM 11（LocalSend、AI markdown 过滤、`shortcuts.keys`、预设、按屏幕设置、git-guard）（2026-12-17，测试先失败；本机跑完全部 CI 检查） → `docs/4.36-audit10-fixes.Zh.md`
 - [x] `4.36.1` 第 10 次审核修复 — LOW 21（shell + git-guard） + 边界测试发现的 3 个问题；审计清单补充了漏检项，拆分出 `4.3.3`（2026-12-17） → `docs/4.36.1-audit10-low.Zh.md`
+- [x] `4.37` 第 11 次审核修复 — shell + 共同工作：HIGH 4、MEDIUM 13（经 systemd-resolved 的 DNS、OneDrive、预设、启动器、SSID、binding loop、dev-nested、git-guard…）（2026-12-20，测试先失败；本机跑完全部 CI 检查） → `docs/4.37-audit11-fixes.Zh.md`
+- [x] `4.37.1` 第 11 轮审计修复——LOW：守护进程未就绪时 OneDrive 不连接、栏的 Grid、RGB 报错、root 辅助程序（firewall / drives / flock）、git-guard、safeMarkdown、CI npm、嵌套 niri、缺失图标、config null、最近更改、polkit 自动取消、面向用户的字符串（2026-12-20，测试先失败） → `docs/4.37.1-audit11-low.Zh.md`
+- [x] `4.37.1.1` 第 11 轮审计修复——剩余 LOW：OneDrive 首次登录步骤、通知正文只转义一次、`4.3` §3 检查行（2026-12-20，测试先失败；本机跑完全部 CI 检查） → `docs/4.37.1.1-audit11-low-rest.Zh.md`
 - [x] `4.3` 发布前审计——第 10 轮（2026-12-17，真实机器，R1→R5 依次进行；虚拟机全新安装）`NEEDS FIXES` → 在 `4.36`、`4.36.1`、dot `4.36` 中修复 → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 9 轮（2026-12-15，检查修复第 8 轮审计的提交）`NEEDS FIXES` → 在 `4.35`、dot `4.35` 中修复；剩余 C.6 `4.35.1` → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 8 轮（2026-12-15，5.75–5.94 + dot 的改动）`NEEDS FIXES` → 在 `4.34`、dot `4.34` 中修复；剩余 LOW `4.34.1` → `docs/4.3.2-audit-log.Zh.md`

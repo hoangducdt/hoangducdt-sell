@@ -266,7 +266,7 @@ ColumnLayout {
             SectionTitle { text: "Hình khởi động (Plymouth)" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: !BootSplash.available ? I18n.tr("Chưa cài Plymouth.") : I18n.tr("Đang dùng: ") + BootSplash.current + I18n.tr(" · bấm một theme để áp dụng (cần xác thực, dựng lại initramfs).")
+                text: !BootSplash.available ? I18n.tr("Chưa cài Plymouth.") : I18n.tr("Đang dùng: ") + BootSplash.current + I18n.tr(" · bấm một theme để áp dụng (cần xác thực, mất khoảng một phút).")
             }
             Flow {
                 visible: BootSplash.available
@@ -309,7 +309,7 @@ ColumnLayout {
             StyledText {
                 visible: BootSplash.available
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Cắt đoạn đầu của một video thành khung hình và phát lặp lúc khởi động (Plymouth không phát video trực tiếp). Khung hình nằm trong initramfs: video càng dài/nét thì initramfs càng nặng.")
+                text: I18n.tr("Cắt đoạn đầu của một video thành khung hình và phát lặp lúc khởi động (Plymouth không phát video trực tiếp). Khung hình nằm trong ảnh khởi động của hệ thống: video càng dài/nét thì ảnh đó càng nặng.")
             }
             ColumnLayout {
                 visible: BootSplash.available
@@ -386,7 +386,7 @@ ColumnLayout {
                 StyledText {
                     visible: BootSplash.tooBig
                     Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
-                    text: I18n.tr("Quá nặng cho initramfs (trên ") + P.MAX_MB + I18n.tr(" MB) — giảm độ dài, độ nét hoặc số khung hình")
+                    text: I18n.tr("Quá nặng cho ảnh khởi động (trên ") + P.MAX_MB + I18n.tr(" MB) — giảm độ dài, độ nét hoặc số khung hình")
                 }
             }
             StyledText { visible: BootSplash.message !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: BootSplash.message; size: "small"; color: BootSplash.messageOk ? Theme.colors.m3primary : Theme.colors.m3error }
@@ -460,7 +460,7 @@ ColumnLayout {
             SectionTitle { text: "Ổ mạng & đám mây" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Thư mục chia sẻ trên mạng (máy Windows, NAS, máy chủ SFTP / FTP / WebDAV) hiện trong trình quản lý tệp; mật khẩu nhập một lần khi mở lần đầu. Ổ đám mây đã thiết lập bằng rclone hiện ở ~/Cloud/<tên>. Gắn / ngắt từ bảng hệ thống.")
+                text: I18n.tr("Thư mục chia sẻ trên mạng (máy Windows, NAS, máy chủ SFTP / FTP / WebDAV) hiện trong trình quản lý tệp; mật khẩu nhập một lần khi mở lần đầu. Ổ đám mây bạn đã thêm (Google Drive, Dropbox…) hiện ở ~/Cloud/<tên>. Gắn / ngắt từ bảng hệ thống.")
             }
             Repeater {
                 model: NetDrives.list

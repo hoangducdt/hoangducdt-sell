@@ -69,3 +69,18 @@ test("Config.qml: an empty read keeps memory, holds writes until the file has co
   // a change held meanwhile is newer than the file read next: it wins, then is written
   assert.match(src, /Merge\.readBack\(parsed, root\.user, writeTimer\.running \|\| held\)/);
 });
+
+// audit 11 R4#8: `config set <key> null` ("reset") left "<key>": null and the emptied block in config.json —
+// null takes the key out (its default applies again) and the objects it leaves empty go with it
+test("setPath(obj, 'a.b', null) removes the key and the empty parent", () => {
+    assert.deepEqual(M.setPath({ a: { b: 1 }, c: 2 }, "a.b", null), { c: 2 });
+    assert.deepEqual(M.setPath({ a: { b: 1, d: 3 } }, "a.b", null), { a: { d: 3 } });
+    assert.deepEqual(M.setPath({ a: { x: { b: 1 } }, k: 0 }, "a.x.b", null), { k: 0 });
+    assert.deepEqual(M.setPath({ c: 2 }, "a.b", null), { c: 2 }, "nothing to take out: nothing made");
+    assert.deepEqual(M.setPath({ t: 0.5 }, "t", null), {});
+    assert.deepEqual(M.setPath({ a: [1, null] }, "a", [1, null]), { a: [1, null] }, "null inside a value stays");
+    const src = { a: { b: 1 } };
+    M.setPath(src, "a.b", null);
+    assert.deepEqual(src, { a: { b: 1 } }, "the given object is not changed");
+    assert.equal(JSON.stringify(M.setPath({ a: { b: 1 } }, "a.b", null)).includes("null"), false);
+});

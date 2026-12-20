@@ -94,9 +94,22 @@ type Store struct {
 }
 
 // migrations[i] takes the database from version i to i+1; schemaVersion = len(migrations).
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7}
 
 var schemaVersion = len(migrations)
+
+// schemaV7 (6.159.13): errors kept before graph.NetError left the URL's query out still carry a download /
+// upload token (…?…tempauth=…), shown by status and Settings until the item went through. The query is cut:
+// from the first "?" to the quote that closes the URL ("…aspx?…": …), or to the end when unquoted.
+const schemaV7 = `
+UPDATE transfers SET last_error =
+	substr(last_error, 1, instr(last_error, '?') - 1) ||
+	CASE WHEN instr(substr(last_error, instr(last_error, '?')), '"') > 0
+		THEN substr(substr(last_error, instr(last_error, '?')), instr(substr(last_error, instr(last_error, '?')), '"'))
+		ELSE '' END
+WHERE instr(last_error, 'tempauth=') > 0 AND instr(last_error, '?') > 0
+	AND instr(last_error, '?') < instr(last_error, 'tempauth=');
+`
 
 const schemaV1 = `
 CREATE TABLE items (

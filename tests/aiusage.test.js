@@ -100,8 +100,9 @@ test("shown: Claude without numbers when asked to keep it", () => {
 // went on while the screens were off or locked — nobody sees the chips then
 test("the usage polls stop while the screens are off or locked", () => {
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/AiUsage.qml"), "utf8");
-    const timers = [...src.matchAll(/Timer \{[^{}]*running:([^\n;]*)[^{}]*onTriggered:[^\n]*(agyProc|codexProc)/g)];
-    assert.equal(timers.length, 2, "the agy and codex timers");
+    // (6.161: agy, claude /usage and codex app-server through pollServers)
+    const timers = [...src.matchAll(/Timer \{[^{}]*running:([^\n;]*)[^{}]*onTriggered:[^\n]*(pollServers|codexProc)/g)];
+    assert.equal(timers.length, 2, "the servers' and the codex log's timers");
     for (const t of timers) assert.match(t[1], /!Idle\.screensOff && !ShellState\.locked/, t[2]);
 });
 
@@ -120,4 +121,79 @@ test("icon: theme names to try per tool, then a Material icon when the theme has
     assert.equal(none.image, "");
     assert.ok(none.fallback.length > 0);
     assert.equal(U.icon("codex", n => n === "chatgpt" ? "/i/c.svg" : "").image, "/i/c.svg");   // (Codex is ChatGPT's: its icon)
+});
+
+// 6.161: `claude -p /usage` (JSON, its "result" text) — works with no terminal session (VS Code, Desktop)
+test("parseClaudeUsage: the session and weekly lines of /usage, reset times in local time", () => {
+    const now = new Date(2026, 11, 20, 7, 31).getTime();
+    const out = { is_error: false, num_turns: 0, result: "You are currently using your subscription to power your Claude Code usage\n\n"
+        + "Current session: 35% used · 4h 33m of 5h · resets Dec 20, 8am (Asia/Ho_Chi_Minh)\n"
+        + "Current week (all models): 2% used · day 1 of 7 · resets Dec 27, 5am (Asia/Ho_Chi_Minh)\n"
+        + "Current week (Sonnet only): 10% used · resets Dec 27, 5:30pm (Asia/Ho_Chi_Minh)\n\nWhat's contributing to your usage?\n  80%  Start fresh" };
+    const u = U.parseClaudeUsage(out, now);
+    assert.equal(u.tool, "claude");
+    assert.deepEqual(u.windows.map(w => [w.kind, w.group, w.used]), [["5h", "", 35], ["week", "", 2], ["week", "Sonnet only", 10]]);
+    assert.equal(u.windows[0].resetsAt, new Date(2026, 11, 20, 8, 0).getTime());
+    assert.equal(u.windows[1].resetsAt, new Date(2026, 11, 27, 5, 0).getTime());
+    assert.equal(u.windows[2].resetsAt, new Date(2026, 11, 27, 17, 30).getTime());
+    // a reset in January seen in December is next year's; no date → today (or tomorrow when past)
+    const jan = U.parseClaudeUsage({ result: "Current week (all models): 50% used · resets Jan 2, 12am (X)" }, now);
+    assert.equal(jan.windows[0].resetsAt, new Date(2027, 0, 2, 0, 0).getTime());
+    const today = U.parseClaudeUsage({ result: "Current session: 1% used · resets 12pm (X)" }, now);
+    assert.equal(today.windows[0].resetsAt, new Date(2026, 11, 20, 12, 0).getTime());
+    // an error, an API-key account (no limits), anything else → null
+    assert.equal(U.parseClaudeUsage({ is_error: true, result: "Current session: 5% used" }, now), null);
+    assert.equal(U.parseClaudeUsage({ result: "You are using an API key" }, now), null);
+    assert.equal(U.parseClaudeUsage(null, now), null);
+});
+
+// 6.161: `codex app-server` → account/rateLimits/read — no session log needed
+test("parseCodexServer: the primary / secondary windows of the JSON-RPC answer", () => {
+    const line = { id: 2, result: { rateLimits: { limitId: "codex", primary: { usedPercent: 4, windowDurationMins: 300, resetsAt: sec(NOW + 3600e3) },
+        secondary: { usedPercent: 71, windowDurationMins: 10080, resetsAt: sec(NOW + 86400e3) }, planType: "plus" } } };
+    const u = U.parseCodexServer(line, NOW);
+    assert.equal(u.tool, "codex");
+    assert.deepEqual(u.windows.map(w => [w.id, w.kind, w.used, w.resetsAt]), [["primary", "5h", 4, NOW + 3600e3], ["secondary", "week", 71, NOW + 86400e3]]);
+    assert.equal(U.parseCodexServer({ id: 2, error: { code: -32601, message: "no such method" } }, NOW), null);
+    assert.equal(U.parseCodexServer({ id: 2, result: { rateLimits: null } }, NOW), null);
+});
+
+// AGENTS.md A.5 / A.6: before one agent hands work to another, its limits (the chip's sources) are checked
+test("delegate: a window at the limit blocks; groups that partition (Antigravity) leave the others usable", () => {
+    const w = (kind, group, used, resetsAt = NOW + 3600e3) => ({ id: kind + group, kind, group, used, resetsAt });
+    // Codex: no groups
+    assert.deepEqual(U.delegate({ tool: "codex", windows: [w("5h", "", 40), w("week", "", 60)] }, NOW).ok, true);
+    const c = U.delegate({ tool: "codex", windows: [w("5h", "", 91), w("week", "", 60)] }, NOW);
+    assert.equal(c.ok, false);
+    assert.deepEqual(c.blocked.map(b => b.kind), ["5h"]);
+    assert.equal(U.delegate({ tool: "codex", windows: [w("5h", "", 10), w("week", "", 95)] }, NOW).ok, false);
+    assert.equal(U.delegate({ tool: "codex", windows: [w("5h", "", 10), w("week", "", 94)] }, NOW).ok, true);
+    // a window past its reset is unused again
+    assert.equal(U.delegate({ tool: "codex", windows: [w("5h", "", 99, NOW - 1)] }, NOW).ok, true);
+    // Antigravity: every window in a group, groups are separate pools → usable if one group is
+    const a = U.delegate({ tool: "antigravity", windows: [w("week", "Gemini Models", 96), w("5h", "Gemini Models", 2),
+        w("week", "Claude and GPT models", 50), w("5h", "Claude and GPT models", 0)] }, NOW);
+    assert.equal(a.ok, true);
+    assert.deepEqual(a.usable, ["Claude and GPT models"]);
+    assert.deepEqual(a.blocked.map(b => b.group), ["Gemini Models"]);
+    assert.equal(U.delegate({ tool: "antigravity", windows: [w("week", "A", 96), w("week", "B", 99)] }, NOW).ok, false);
+    // Claude Code: all-model windows plus a narrower one ("Sonnet only") → the narrower one only rules out its models
+    const cl = U.delegate({ tool: "claude", windows: [w("5h", "", 30), w("week", "", 50), w("week", "Sonnet only", 97)] }, NOW);
+    assert.equal(cl.ok, true);
+    assert.deepEqual(cl.usable, []);
+    assert.deepEqual(cl.blocked.map(b => b.group), ["Sonnet only"]);
+    assert.equal(U.delegate({ tool: "claude", windows: [w("5h", "", 92), w("week", "Sonnet only", 10)] }, NOW).ok, false);
+    // limits can be given; nothing known → null (the caller says "unknown", not "ok")
+    assert.equal(U.delegate({ tool: "codex", windows: [w("5h", "", 60)] }, NOW, { "5h": 50, week: 95 }).ok, false);
+    assert.equal(U.delegate(null, NOW), null);
+});
+
+test("ai-quota.js: a wrong tool is a usage error (1); a tool not installed is unknown (2), never 'ok'", () => {
+    const { spawnSync } = require("node:child_process");
+    const path = require("node:path");
+    const js = path.join(__dirname, "..", "scripts", "ai-quota.js");
+    assert.equal(spawnSync(process.execPath, [js, "bogus"]).status, 1);
+    const r = spawnSync(process.execPath, [js, "codex", "--json"], { env: { PATH: "/nonexistent", HOME: "/nonexistent" }, encoding: "utf8" });
+    assert.equal(r.status, 2);
+    assert.deepEqual(JSON.parse(r.stdout), { tool: "codex", known: false, ok: null, usable: [], blocked: [], windows: [] });
 });
