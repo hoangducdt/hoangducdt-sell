@@ -191,7 +191,7 @@ test("build: a GOPROXY set with go env -w is used; GOFLAGS from it is not", () =
         const d = scratch();
         const r = run(d, [], { FAKE_GOPROXY: given, GOFLAGS: "-toolexec=/tmp/evil" });
         assert.equal(r.status, 0, r.stdout + r.stderr);
-        assert.match(calls(d), new RegExp("^proxy GOPROXY=" + used.replace(/[.|]/g, "\\$&") + "$", "m"), given);
+        assert.match(calls(d), new RegExp("^proxy GOPROXY=" + used.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&") + "$", "m"), given);
         assert.match(calls(d), /^env GOENV=off GOFLAGS= /m);
         fs.rmSync(d, { recursive: true });
     }

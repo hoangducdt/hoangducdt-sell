@@ -150,7 +150,7 @@ test("withActive: the Wi-Fi in use from the connected cards, mapped through save
 });
 
 // audit 11 R1#3: a Wi-Fi name is chosen by whoever runs the access point — a zero-width or a bidi
-// character showed raw where the password is asked ("Free​WiFi" vs "FreeWiFi", a reversed tail)
+// character showed raw where the password is asked ("Free<U+200B>WiFi" read as "FreeWiFi", a reversed tail)
 test("a hidden / bidi character in an SSID is shown as ⟨U+…⟩ where a password is asked", () => {
     const N = require("../lib/nmcli.js");
     assert.deepEqual(N.ssidShown("Free\u200bWiFi"), { text: "Free⟨U+200B⟩WiFi", hidden: true });
