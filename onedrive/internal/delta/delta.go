@@ -270,6 +270,9 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, ri *remote.Item, st *Stats
 		}
 		st.Updated++
 	default:
+		if cur.Dirty { // (the size and the time are those of the change here, not sent yet)
+			it.Size, it.MTime = cur.Size, cur.MTime
+		}
 		st.Updated++
 	}
 	if err := tx.Put(it); err != nil {

@@ -609,6 +609,14 @@ func (r *Runner) rekey(tx *store.Tx, it *store.Item, newID string) error {
 	return nil
 }
 
+// leaving: the cloud's item that has the name wanted was deleted, moved or renamed here, and that is still
+// to be sent: the name comes free then.
+func (r *Runner) leaving(ctx context.Context, there *remote.Item) (bool, error) {
+	var it *store.Item
+	err := r.S.View(ctx, func(tx *store.Tx) (err error) { it, err = tx.Get(there.DriveID, there.ID); return })
+	return it != nil && (it.LocalDeleted || it.LocalMeta), err
+}
+
 func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome, error) {
 	p, err := r.parentReady(ctx, it)
 	if err != nil || p == nil {
@@ -618,7 +626,12 @@ func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome,
 	made := true                             // (false: a folder that was there already — kept whatever happens here)
 	if errors.Is(err, remote.ErrNameTaken) { // a folder of that name came meanwhile: the two become one
 		made = false
-		if got, err = r.G.Child(ctx, ref(p), it.Name); err == nil && (!got.Dir || got.Link.ID != "") {
+		if got, err = r.G.Child(ctx, ref(p), it.Name); err == nil {
+			if wait, kerr := r.leaving(ctx, got); wait || kerr != nil {
+				return later, kerr
+			}
+		}
+		if err == nil && (!got.Dir || got.Link.ID != "") {
 			return failed, fmt.Errorf("queue: a file named %q is in the way of the folder", it.Name)
 		}
 	}
@@ -837,7 +850,13 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 	}
 	if errors.Is(err, remote.ErrNameTaken) {
 		// this very content, sent before with its answer lost: that file is this one, not a second version
-		if there, cerr := r.G.Child(ctx, ref(p), it.Name); cerr == nil && !there.Dir && there.Hash != "" && there.Hash == sn.hash {
+		there, cerr := r.G.Child(ctx, ref(p), it.Name)
+		if cerr == nil {
+			if wait, err := r.leaving(ctx, there); wait || err != nil {
+				return later, err
+			}
+		}
+		if cerr == nil && !there.Dir && there.Hash != "" && there.Hash == sn.hash {
 			known := false
 			if err := r.S.View(ctx, func(tx *store.Tx) error {
 				o, err := tx.Get(there.DriveID, there.ID)

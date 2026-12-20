@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# Build and install Sell's OneDrive for this user — no root (docs/6.159.9-onedrive-packaging.md):
-#   ~/.local/bin/sell-onedrive                                  the daemon (onedrive/, Go)
+# Build and install Sell's cloud drives (OneDrive, Google Drive) for this user — no root
+# (docs/6.159.9-onedrive-packaging.md):
+#   ~/.local/bin/sell-onedrive                                  the daemon (onedrive/, Go), one process for each
+#                                                               account
 #   ~/.local/share/nautilus-python/extensions/sell_onedrive.py   right-click menu + emblems in Nautilus
 #   ~/.local/share/icons/hicolor/scalable/emblems/sell-onedrive-*.svg
 #   ~/.config/systemd/user/sell-onedrive.service                mounts the drive in the folder chosen in
 #                                                               Settings (~/OneDrive by default; enabled
 #                                                               by Settings / install.sh, never here)
+#   ~/.config/systemd/user/sell-gdrive.service                  the same for Google Drive (~/GoogleDrive)
 # A service already running is restarted on the new binary.
 #   onedrive-build.sh [--check] [--uninstall]
 #   --check: print ok | stale | missing (exit 0 | 1 | 2), build nothing
-#   --uninstall: stop + disable the service, remove the files above; the sign-in, the database and the
-#                contents (~/.local/state/hoangducdt/onedrive) stay
+#   --uninstall: stop + disable the services, remove the files above; the sign-in, the database and the
+#                contents (~/.local/state/hoangducdt/{onedrive,gdrive}) stay
 # Exit 4 + "missing go" without Go, 5 + "build failed: <the compiler's last lines>".
 set -euo pipefail
 
@@ -23,7 +26,8 @@ bindir=${SELL_ONEDRIVE_BINDIR:-$HOME/.local/bin}
 bin=$bindir/sell-onedrive
 ext=$data/nautilus-python/extensions/sell_onedrive.py
 emblems=$data/icons/hicolor/scalable/emblems
-unit=$config/systemd/user/sell-onedrive.service
+units=$config/systemd/user
+accounts=(onedrive gdrive)
 version=$data/hoangducdt/onedrive/VERSION
 # why the last build failed (Settings: "not installed yet — Reinstall"; gone once built — audit 6.159.10 R3-5)
 builderr=$data/hoangducdt/onedrive/build-error
@@ -55,17 +59,20 @@ want() {
 }
 
 if [ "$mode" = check ]; then
-    if [ ! -x "$bin" ] || [ ! -f "$unit" ]; then echo missing; exit 2; fi
+    if [ ! -x "$bin" ] || [ ! -f "$units/sell-onedrive.service" ]; then echo missing; exit 2; fi
     if [ "$(cat "$version" 2>/dev/null)" != "$(want)" ]; then echo stale; exit 1; fi
     echo ok; exit 0
 fi
 
 if [ "$mode" = uninstall ]; then
-    systemctl --user disable --now sell-onedrive.service >/dev/null 2>&1 || true
-    # folders backed up into OneDrive point back at their old ones (else they point into a folder that
-    # is no longer the drive — audit 6.159.10 R3-3); the files stay in OneDrive
-    [ -x "$bin" ] && "$bin" unbackup >/dev/null 2>&1 || true
-    rm -f "$bin" "$unit" "$ext" "$version" "$builderr" "$emblems"/sell-onedrive-*.svg
+    for a in "${accounts[@]}"; do
+        systemctl --user disable --now "sell-$a.service" >/dev/null 2>&1 || true
+        # folders backed up into the drive point back at their old ones (else they point into a folder that
+        # is no longer the drive — audit 6.159.10 R3-3); the files stay in the cloud
+        [ -x "$bin" ] && "$bin" --account "$a" unbackup >/dev/null 2>&1 || true
+        rm -f "$units/sell-$a.service"
+    done
+    rm -f "$bin" "$ext" "$version" "$builderr" "$emblems"/sell-onedrive-*.svg
     chmod -R u+w "$gocache" 2>/dev/null || true # (a module cache from before -modcacherw)
     rm -rf "$gocache"
     systemctl --user daemon-reload >/dev/null 2>&1 || true
@@ -103,18 +110,21 @@ mkdir -p "$emblems"
 for f in "$src"/integrations/emblems/sell-onedrive-*.svg; do install -m 0644 "$f" "$emblems/"; done
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q "$data/icons/hicolor" 2>/dev/null || true
 
-mkdir -p "$(dirname "$unit")"
-cat > "$tmp/unit" <<EOF
-# Hoàng Đức Sell — OneDrive (scripts/onedrive-build.sh)
+mkdir -p "$units"
+for a in "${accounts[@]}"; do
+    name=OneDrive
+    [ "$a" = gdrive ] && name="Google Drive"
+    cat > "$tmp/unit" <<EOF
+# Hoàng Đức Sell — $name (scripts/onedrive-build.sh)
 [Unit]
-Description=OneDrive (Hoàng Đức Sell)
+Description=$name (Hoàng Đức Sell)
 StartLimitIntervalSec=300
 StartLimitBurst=5
 
 [Service]
 Type=notify
 TimeoutStartSec=60
-ExecStart=$bin mount
+ExecStart=$bin --account $a mount
 Restart=on-failure
 RestartSec=10
 # exit 2: the folder holds files / cannot be mounted — a restart does not fix it (Settings says why)
@@ -123,12 +133,15 @@ RestartPreventExitStatus=2
 [Install]
 WantedBy=default.target
 EOF
-install -m 0644 "$tmp/unit" "$unit"
+    install -m 0644 "$tmp/unit" "$units/sell-$a.service"
+done
 mkdir -p "$(dirname "$version")"
 want > "$version"
 
 systemctl --user daemon-reload >/dev/null 2>&1 || true
-if systemctl --user is-active -q sell-onedrive.service 2>/dev/null; then
-    systemctl --user try-restart sell-onedrive.service || true
-fi
+for a in "${accounts[@]}"; do
+    if systemctl --user is-active -q "sell-$a.service" 2>/dev/null; then
+        systemctl --user try-restart "sell-$a.service" || true
+    fi
+done
 echo ok

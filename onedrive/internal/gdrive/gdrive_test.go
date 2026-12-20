@@ -468,3 +468,61 @@ func TestNames(t *testing.T) {
 		t.Fatal()
 	}
 }
+
+// A file saved again right after it was sent: the sync then brings back the version sent before — the size
+// and the time here stay the newer ones (a wrong size cut the file short, and sent it once more).
+func TestTheEchoOfAnUploadKeepsANewerSave(t *testing.T) {
+	e := setup(t)
+	e.sync()
+	e.newFile(root, "x.txt", "one")
+	e.run()
+	id := e.srv.Named("x.txt")[0].ID
+	it := e.write(e.item(id), "two, longer")
+	e.sync()
+	if got := e.item(id); got.Size != it.Size || !got.MTime.Equal(it.MTime) || !got.Dirty {
+		t.Fatalf("size %d, time %v, dirty %v", got.Size, got.MTime, got.Dirty)
+	}
+	e.run()
+	if got := e.item(id); got.Dirty || string(e.srv.File(id).Data) != "two, longer" {
+		t.Fatalf("sent once is enough: %+v", got)
+	}
+}
+
+// Deleted (or moved away) here and made again under the same name before that was sent: no second folder,
+// no conflict copy, nothing that fails.
+func TestANameFreedHereIsWaitedFor(t *testing.T) {
+	e := setup(t)
+	dir := e.srv.Add(root, "Dir", gdrivetest.Folder, "")
+	gone := e.srv.Add(root, "gone.txt", "text/plain", "old")
+	away := e.srv.Add(root, "away.txt", "text/plain", "moved")
+	e.sync()
+	nd := &store.Item{DriveID: root, ID: store.NewLocalID(), ParentDrive: root, ParentID: root, Name: "Dir", Scope: "me", Dir: true}
+	if err := e.st.Update(ctx, func(tx *store.Tx) error {
+		return errors.Join(tx.Put(nd), tx.Enqueue(root, nd.ID, store.KindMkdir))
+	}); err != nil {
+		t.Fatal(err)
+	}
+	e.newFile(root, "gone.txt", "new")
+	e.newFile(root, "away.txt", "another")
+	for _, id := range []string{dir, gone} {
+		it := e.item(id)
+		it.LocalDeleted = true
+		if err := e.st.Update(ctx, func(tx *store.Tx) error {
+			return errors.Join(tx.Put(it), tx.Enqueue(root, id, store.KindDelete))
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.move(away, root, "elsewhere.txt")
+	if s := e.run(); s.Failed+s.Conflicts+s.Waiting != 0 || s.Created != 1 || s.Uploaded != 2 || s.Deleted != 2 || s.Moved != 1 {
+		t.Fatalf("%+v", s)
+	}
+	for name, data := range map[string]string{"gone.txt": "new", "away.txt": "another", "elsewhere.txt": "moved"} {
+		if f := e.srv.Named(name); len(f) != 1 || string(f[0].Data) != data {
+			t.Errorf("%s: %+v", name, f)
+		}
+	}
+	if f := e.srv.Named("Dir"); len(f) != 1 || f[0].ID == dir || !e.srv.File(dir).Trashed {
+		t.Errorf("%+v", f)
+	}
+}
