@@ -49,9 +49,19 @@ add|del)
     op=$1; shift
     [ $# -ge 1 ] && [ $# -le 24 ] || die "1–24 rules"
     for s in "$@"; do parse "$s" || die "bad rule: $s"; done
+    # ufw refusing one midway: the ones done so far are undone (audit 11 R1#9: no half-applied list)
+    done_=()
     for s in "$@"; do
         parse "$s"
-        if [ "$op" = add ]; then "$UFW" allow "${RULE[@]}"; else "$UFW" delete allow "${RULE[@]}"; fi
+        if [ "$op" = add ]; then ok=0; "$UFW" allow "${RULE[@]}" || ok=$?; else ok=0; "$UFW" delete allow "${RULE[@]}" || ok=$?; fi
+        if [ "$ok" != 0 ]; then
+            for u in "${done_[@]}"; do
+                parse "$u"
+                if [ "$op" = add ]; then "$UFW" delete allow "${RULE[@]}" || true; else "$UFW" allow "${RULE[@]}" || true; fi
+            done
+            die "ufw refused: $s (the rules before it were undone)"
+        fi
+        done_+=("$s")
     done
     ;;
 *) sed -n '2,10p' "$0"; exit 2 ;;

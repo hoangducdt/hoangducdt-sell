@@ -196,3 +196,20 @@ test("build: a GOPROXY set with go env -w is used; GOFLAGS from it is not", () =
         fs.rmSync(d, { recursive: true });
     }
 });
+
+// audit 11 R1#9: "Update" in Settings and install.sh --update could build at the same time over the same
+// files — one build at a time (flock); the second waits, and gives up after the wait with exit 6
+test("build: one at a time — a second build waits for the lock, and gives up after the wait", () => {
+    const d = scratch();
+    const dir = h(d, ".local/share/hoangducdt/onedrive");
+    fs.mkdirSync(dir, { recursive: true });
+    const holder = require("node:child_process").spawn("flock", [path.join(dir, ".build.lock"), "sleep", "3"]);
+    try {
+        spawnSync("sleep", ["0.3"]);
+        const r = run(d, [], { SELL_ONEDRIVE_LOCK_WAIT: "1" });
+        assert.equal(r.status, 6, r.stdout + r.stderr);
+        assert.doesNotMatch(calls(d), /^go build/m, "built while another build held the lock");
+    } finally { holder.kill(); fs.rmSync(d, { recursive: true }); }
+    const s = fs.readFileSync(script, "utf8");
+    assert.match(s, /flock -w/);
+});

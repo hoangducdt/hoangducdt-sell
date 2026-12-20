@@ -38,6 +38,13 @@ case ${1:-} in
     --uninstall) mode=uninstall ;;
     *) echo "unknown argument: $1" >&2; exit 64 ;;
 esac
+# one build / uninstall at a time: Settings' "Update" and install.sh --update over the same files (audit 11
+# R1#9) — the second waits; exit 6 after the wait. SELL_ONEDRIVE_LOCK_WAIT: tests only
+if [ "$mode" != check ]; then
+    mkdir -p -- "$data/hoangducdt/onedrive"
+    exec 9> "$data/hoangducdt/onedrive/.build.lock"
+    flock -w "${SELL_ONEDRIVE_LOCK_WAIT:-600}" 9 || { echo "another build of Sell's OneDrive is running" >&2; exit 6; }
+fi
 
 # what the install is made of: the Go sources, the integrations and this script (it writes the unit) —
 # not Python's byte-code, which an import of the extension (its test) leaves beside it
