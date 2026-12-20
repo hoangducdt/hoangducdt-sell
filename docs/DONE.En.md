@@ -300,6 +300,8 @@
 - [x] `6.157.11` System language, console keyboard, Secure Boot state, system services (Bluetooth, power modes, CUPS, Avahi, SSH) in Settings — localectl / systemctl through polkit, locale-gen with sudo in a terminal (2026-12-18; code + tests; read for real, nested niri — real changes unverified) → `docs/6.157.11-system.En.md`
 - [x] `6.157` Missing settings — everything the installer / the system sets can be changed in Settings (11 sub-items 6.157.1–6.157.11, 2026-12-18) → `docs/6.157-settings-gaps.En.md`
 - [x] `6.158` Split long Settings pages into tabs: Network & Bluetooth, Audio, General, Status bar, App launcher, About; dedicated tabs for Network drives & OneDrive and Ollama (only when installed); fixed jumping to an entry when Settings opens (2026-12-18; nested niri: search opens the right tab) → `docs/6.158-settings-tabs.En.md`
+- [x] `6.159.13` OneDrive with real data — downloads resume in 64 MiB chunks, `/delta` runs without waiting for the queue to drain (2-minute download budget), HTTP/2 pings + 2-minute stall timeout, byte-level progress, no false offline status on dropped connections, no tokens in errors (2026-12-20, real machine, 92.6 GB pinned, 6.9 GB file completed) → `docs/6.159.13-onedrive-large-pins.En.md`
+- [x] `6.159` Sell's own OneDrive: files on demand, always keep on this device, free up space, progress — Go + FUSE daemon (2026-12-20, 13 sub-items, audit `6.159.10` 86 / 86) → `docs/6.159-onedrive-daemon.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

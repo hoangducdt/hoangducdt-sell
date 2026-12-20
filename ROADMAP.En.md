@@ -35,7 +35,6 @@
 ## 4. Features
 
 - [ ] `6.160` `MEDIUM` Sell's own Google Drive integration reusing the OneDrive daemon (separate providers first, pending a decision on the Google OAuth app) → `docs/6.160-google-drive.En.md`
-- [ ] `6.159` `HIGH` Sell's own OneDrive: files on demand, always keep on this device, free up space, progress — Go + FUSE daemon (audit `6.159.10` complete, 86 / 86 fixed. Remaining item `6.159.13` covers errors when pinning large folders with real data) → `docs/6.159-onedrive-daemon.En.md`
 - [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 
