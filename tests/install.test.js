@@ -378,9 +378,10 @@ test("install.sh: the keyboard-LED udev rule is installed on every run when miss
     try {
         let r = s.run("--yes", "--groups", "none", "--no-services");
         assert.equal(r.status, 0, r.stderr + r.stdout);
-        assert.equal(fs.readFileSync(rule, "utf8"), fs.readFileSync(path.join(root, "packages/udev/90-hoangducdt-kbd-leds.rules"), "utf8"));
+        const body = fs.readFileSync(rule, "utf8");
+        assert.equal(body, fs.readFileSync(path.join(root, "packages/udev/90-hoangducdt-kbd-leds.rules"), "utf8"));
+        assert.match(body, /SUBSYSTEM=="leds".*ATTR\{trigger\}="none"/);
         assert.equal(fs.statSync(rule).mode & 0o777, 0o644);
-        assert.match(fs.readFileSync(rule, "utf8"), /SUBSYSTEM=="leds".*ATTR\{trigger\}="none"/);
         assert.match(s.calls(), /udevadm control --reload/);
         assert.equal(fs.readFileSync(path.join(num, "trigger"), "utf8").trim(), "none");
         assert.equal(fs.readFileSync(path.join(num, "brightness"), "utf8").trim(), "1", "Num Lock's LED stays on");
@@ -389,6 +390,7 @@ test("install.sh: the keyboard-LED udev rule is installed on every run when miss
         // up to date → nothing again
         fs.writeFileSync(s.log, "");
         r = s.run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
         assert.doesNotMatch(s.calls(), /udevadm/);
         assert.match(spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", "system"], { encoding: "utf8" }).stdout, /\/etc\/udev\/rules\.d\/90-hoangducdt-kbd-leds\.rules/);
         r = s.run("--uninstall", "--yes");
