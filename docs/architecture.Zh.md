@@ -72,7 +72,7 @@ mindmap
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     onedrive/
-      OneDrive Go 守护进程 – cmd/sell-onedrive · graph: HTTP 重试、429 · auth: device code、token 0600 · quickxor · backup: 将桌面、文档、图片移入 OneDrive · graphtest: 用于测试的模拟 Graph 服务器和模拟网盘
+      OneDrive Go 守护进程 – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive 登录测试，只读 · graph: HTTP 重试、429 · auth: device code、token 0600 · quickxor · backup: 将桌面、文档、图片移入 OneDrive · graphtest: 用于测试的模拟 Graph 服务器和模拟网盘
       store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改
       content: 分块缓存、Range 下载、哈希校验 · fusefs: go-fuse 实现 FUSE、xattr user.sell.*、mount 命令
       fusefs/write: 先在本地应用更改，再将 upload、mkdir、move、delete 加入队列 · names: OneDrive 接受的名称
