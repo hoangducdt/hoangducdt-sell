@@ -511,6 +511,7 @@
 - [x] `4.35` 第 9 轮审计修复——shell + 共同工作：HIGH/MEDIUM/LOW（预设：按显示器的键、RTL/隐藏字符；git-guard 绕过；dock 不再运行 app_id；稀疏的 Antigravity 检查；OTP 经 stdin；CI identity 使用基础分支的 git-guard）（2026-12-15，测试先失败；未在真机验证） → `docs/4.35-audit9-fixes.Zh.md`
 - [x] `4.36` 第 10 次审核修复 — shell + git-guard：HIGH 8、MEDIUM 11（LocalSend、AI markdown 过滤、`shortcuts.keys`、预设、按屏幕设置、git-guard）（2026-12-17，测试先失败；本机跑完全部 CI 检查） → `docs/4.36-audit10-fixes.Zh.md`
 - [x] `4.36.1` 第 10 次审核修复 — LOW 21（shell + git-guard） + 边界测试发现的 3 个问题；审计清单补充了漏检项，拆分出 `4.3.3`（2026-12-17） → `docs/4.36.1-audit10-low.Zh.md`
+- [x] `4.37` 第 11 次审核修复 — shell + 共同工作：HIGH 4、MEDIUM 13（经 systemd-resolved 的 DNS、OneDrive、预设、启动器、SSID、binding loop、dev-nested、git-guard…）（2026-12-20，测试先失败；本机跑完全部 CI 检查） → `docs/4.37-audit11-fixes.Zh.md`
 - [x] `4.3` 发布前审计——第 10 轮（2026-12-17，真实机器，R1→R5 依次进行；虚拟机全新安装）`NEEDS FIXES` → 在 `4.36`、`4.36.1`、dot `4.36` 中修复 → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 9 轮（2026-12-15，检查修复第 8 轮审计的提交）`NEEDS FIXES` → 在 `4.35`、dot `4.35` 中修复；剩余 C.6 `4.35.1` → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 8 轮（2026-12-15，5.75–5.94 + dot 的改动）`NEEDS FIXES` → 在 `4.34`、dot `4.34` 中修复；剩余 LOW `4.34.1` → `docs/4.3.2-audit-log.Zh.md`

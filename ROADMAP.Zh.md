@@ -40,7 +40,6 @@
 
 ## 5. 审计修复
 
-- [ ] `4.37` `HIGH` 第 11 轮审计修复——shell + 共同工作：HIGH, MEDIUM → `docs/4.37-audit11-fixes.Zh.md`
 - [ ] `4.37.1` `LOW` 第 11 轮审计修复——shell + 共同工作：LOW → `docs/4.37.1-audit11-low.Zh.md`
 
 ## 6. 优化与发布前审核

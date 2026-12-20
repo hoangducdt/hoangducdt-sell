@@ -40,7 +40,6 @@
 
 ## 5. Sửa lỗi audit
 
-- [ ] `4.37` `HIGH` Sửa lỗi audit lần 11 — shell + việc chung: HIGH, MEDIUM → `docs/4.37-audit11-fixes.md`
 - [ ] `4.37.1` `LOW` Sửa lỗi audit lần 11 — shell + việc chung: LOW → `docs/4.37.1-audit11-low.md`
 
 ## 6. Tối ưu & Kiểm định trước Release

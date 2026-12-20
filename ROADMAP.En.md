@@ -40,7 +40,6 @@
 
 ## 5. Audit fixes
 
-- [ ] `4.37` `HIGH` Audit round 11 fixes — shell + shared work: HIGH, MEDIUM → `docs/4.37-audit11-fixes.En.md`
 - [ ] `4.37.1` `LOW` Audit round 11 fixes — shell + shared work: LOW → `docs/4.37.1-audit11-low.En.md`
 
 ## 6. Optimization & pre-release verification
