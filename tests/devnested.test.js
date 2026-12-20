@@ -176,3 +176,29 @@ exit 0
         assert.match(calls, /stop hoangducdt-nested-22cc7a4c\.scope/);
     } finally { fs.rmSync(rt, { recursive: true, force: true }); }
 });
+
+// audit 11 R4#2 / R5#2: the state copy took ~/.local/state/hoangducdt whole — OneDrive's refresh token, its
+// 256 MB database and file contents (30 GB on the machine measured), left behind after --stop
+test("dev-nested: the state copy leaves out onedrive/ (token, database, contents), its backups and files over 50 MB", () => {
+    const copy = s.slice(s.indexOf('st="${XDG_STATE_HOME'), s.indexOf("ai.json"));
+    assert.doesNotMatch(copy, /cp -RL -- "\$st"/);
+    assert.match(copy, /--exclude=\.\/onedrive\b/);
+    assert.match(copy, /--exclude=\.\/onedrive-backups\b/);
+    assert.match(copy, /-size \+50M/);
+});
+test("dev-nested --stop says how much its copy holds; --wipe removes it", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const rt = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rt-")), d = path.join(rt, "d");
+    try {
+        fs.mkdirSync(path.join(d, "state", "hoangducdt"), { recursive: true });
+        fs.writeFileSync(path.join(d, "state", "hoangducdt", "x"), "x".repeat(4096));
+        const env = { ...process.env, XDG_RUNTIME_DIR: rt, SELL_NESTED_DIR: d, SELL_NESTED_MOUNTS: "/dev/null" };
+        const run = a => spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), a], { encoding: "utf8", env });
+        const r = run("--stop");
+        assert.equal(r.status, 0, r.stderr);
+        assert.match(r.stdout, /--wipe/);
+        assert.ok(fs.existsSync(d));
+        assert.equal(run("--wipe").status, 0);
+        assert.ok(!fs.existsSync(d));
+    } finally { fs.rmSync(rt, { recursive: true, force: true }); }
+});
