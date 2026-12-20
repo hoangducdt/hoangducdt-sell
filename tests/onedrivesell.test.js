@@ -570,3 +570,19 @@ test("mergeOption: setOption keeps keys written outside the shell; broken JSON â
     assert.equal(S.mergeOption("[1,2]", "mountDir", "/m"), null);
     assert.equal(S.mergeOption("null", "mountDir", "/m"), null);
 });
+
+// audit 11 R4#3: one flick of a folder-backup switch moved Desktop / Documents / Pictures (tens of GB, the XDG
+// folder changed) into OneDrive with no question. Turning one on asks first (how many files, how big, that
+// turning it off later leaves them in OneDrive); taking up a move that failed, or turning off, does not.
+test("backupToggle: the switch asks first before a move; resume / off go straight", () => {
+    const b = { key: "DOCUMENTS", local: "/home/u/Documents", on: false, failed: false, moving: null };
+    assert.equal(S.backupToggle(b, true), "ask");
+    assert.equal(S.backupToggle(Object.assign({}, b, { failed: true }), true), "start");
+    assert.equal(S.backupToggle(Object.assign({}, b, { on: true }), false), "stop");
+    assert.deepEqual(S.backupStats("1234\n5368709120\n"), { files: 1234, bytes: 5368709120 });
+    assert.equal(S.backupStats("x"), null);
+});
+test("QML: a backup switch's onToggled never calls backupSet directly", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/OneDriveSellSection.qml"), "utf8");
+    for (const m of src.matchAll(/onToggled:\s*([^\n]+)/g)) assert.doesNotMatch(m[1], /backupSet\(modelData\.key,\s*checked\)/);
+});
