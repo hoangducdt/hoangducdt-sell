@@ -1,10 +1,10 @@
-# The public pages of Sell Drive (site/: introduction, privacy policy — Google's consent screen links to
-# them, docs/6.160.0-google-oauth-app.md) on GitHub Pages. Only site/ is published, from main only.
+# The public web site on GitHub Pages: home, guide, Sell Drive, privacy policy (Google's consent screen links
+# to the last two, docs/6.160.0-google-oauth-app.md). Built by scripts/gen-site.js, published from main only.
 name: Pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "scripts/gen-site.js", "lib/palette.js", "README*.md", "docs/screenshots/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,9 +27,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - run: node scripts/gen-site.js _site
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: site
+          path: _site
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -497,6 +497,7 @@
 - [x] `5.94` Small bugs from the 2026-12-15 real-run check (2026-12-15) → `docs/5.94-real-run-nits.En.md`
 - [x] `5.95` Screen recording on an NVIDIA card: gsr has only the portal → wf-recorder or gsr through the portal (2026-12-15) → `docs/5.95-recorder-nvidia.En.md`
 - [x] `5.96` No developer notes in UI strings: commands, internal tool names and system paths removed from strings; a missing package has an Install button, the print service a Turn on button (2026-12-20) → `docs/5.96-settings-no-dev-notes.En.md`
+- [x] `5.98` Public web site: home page, guide from the README, Sell Drive, privacy policy; 3 languages, recoloured with Sell's palettes (2026-12-20) → `docs/5.98-website.En.md`
 - [x] `5.50` Display profiles keyed by the connected set, applied on plug/unplug (niri IPC, one screen always stays on) — real session OK, real dock not verified (2026-12-06) → `docs/5.50-display-profiles.md`
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`

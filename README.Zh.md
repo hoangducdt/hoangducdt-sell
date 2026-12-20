@@ -14,6 +14,8 @@
 从屏幕边缘滑出的面板、桌面小组件、锁屏与 SDDM 登录界面风格统一；一切都可在 Settings 中可视化调整。
 界面语言为越南语，另附 English 与中文。
 
+网站：<https://hoangducdt.github.io/hoangducdt-sell/zh/>
+
 ![Desktop](docs/screenshots/desktop.jpg)
 
 ![打开应用启动器、仪表盘、系统面板](docs/screenshots/demo.gif)

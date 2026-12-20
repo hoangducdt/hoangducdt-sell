@@ -15,6 +15,8 @@ dock, panel trượt ra dính mép màn hình, widget desktop, màn khoá và m�
 style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao diện tiếng Việt (kèm English,
 中文).
 
+Trang web: <https://hoangducdt.github.io/hoangducdt-sell/vi/>
+
 ![Desktop](docs/screenshots/desktop.jpg)
 
 ![Mở trình mở ứng dụng, bảng điều khiển, bảng hệ thống](docs/screenshots/demo.gif)
