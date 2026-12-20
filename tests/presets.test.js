@@ -342,3 +342,43 @@ test("newCommands finds a shortcuts widget's commands as lib/shortcuts.js parses
     const got = P.newCommands({}, { config: { desktop: { widgets: [{ type: "shortcuts", options: { items } }] } } }).map(c => c.command).sort();
     assert.deepEqual(got, want);
 });
+
+// audit 11 R2#1: a preset "to share" carried the secret iCal URL, the weather coordinates and cities, the
+// Wake-on-LAN machines (MAC), the VPN proxy and the DNS servers, the location settings, the network drives
+const SECRETS = { calendar: { remote: [{ url: "https://cal.example/private/abc.ics" }], region: "vn" },
+    weather: { coords: "21.0,105.8", cities: ["Hà Nội"], unit: "c" }, wol: { machines: [{ name: "pc", mac: "aa:bb:cc:dd:ee:ff" }] },
+    network: { vpnProxy: "socks5://u:p@h:1080", dnsCustom: "10.0.0.1", dnsOwn: { x: 1 }, dnsShared: ["10.0.0.1"] },
+    location: { auto: true, weather: true, timezone: "auto" }, netdrives: [{ name: "nas", url: "smb://user@nas.lan/share" }] };
+test("makePreset does not carry calendar.remote / weather.coords / wol / network.vpnProxy… (audit 11 R2#1)", () => {
+    const c = P.makePreset(JSON.parse(JSON.stringify(SECRETS)), "x", 1, KNOWN).config;
+    assert.deepEqual(c.calendar, { region: "vn" });
+    assert.deepEqual(c.weather, { unit: "c" });
+    assert.equal(c.wol, undefined);
+    assert.equal(c.network, undefined);
+    assert.equal(c.location, undefined);
+    assert.equal(c.netdrives, undefined);
+});
+test("applyPreset does not set calendar.remote / location.auto from a preset (audit 11 R2#1)", () => {
+    const user = { calendar: { remote: [] }, location: { auto: false }, network: { dnsCustom: "" } };
+    const out = P.applyPreset(user, { name: "x", config: JSON.parse(JSON.stringify(SECRETS)) }, KNOWN);
+    assert.deepEqual(out.calendar.remote, []);
+    assert.equal(out.calendar.region, "vn");
+    assert.equal(out.location.auto, false);
+    assert.equal(out.network.dnsCustom, "");
+    assert.equal(out.wol, undefined);
+    assert.equal(out.netdrives, undefined);
+});
+// a key added to DEFAULTS is classified on purpose: listed as fine to share in tests/fixtures/preset-shared.txt,
+// or kept out through lib/presets.js PRIVATE / EXCLUDE
+test("every leaf key of DEFAULTS is classified: shared (fixture) or private (PRIVATE / EXCLUDE)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const { DEFAULTS } = require("../lib/defaults.js"), leaves = [];
+    const walk = (o, p) => { if (o && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length) for (const k in o) walk(o[k], p.concat(k)); else leaves.push(p); };
+    walk(DEFAULTS, []);
+    const shared = new Set(fs.readFileSync(path.join(__dirname, "fixtures/preset-shared.txt"), "utf8").split("\n").filter(l => l && !l.startsWith("#")));
+    const priv = p => P.EXCLUDE.indexOf(p[0]) >= 0 || P.PRIVATE.some(q => q.every((k, i) => p[i] === k));
+    const missing = leaves.filter(p => !priv(p) && !shared.has(p.join("."))).map(p => p.join("."));
+    assert.deepEqual(missing, [], "classify these keys: add to tests/fixtures/preset-shared.txt if fine to share, else to PRIVATE in lib/presets.js");
+    const stale = [...shared].filter(k => !leaves.some(p => p.join(".") === k) || priv(k.split(".")));
+    assert.deepEqual(stale, [], "keys listed as shared that DEFAULTS no longer has or that are private");
+});
