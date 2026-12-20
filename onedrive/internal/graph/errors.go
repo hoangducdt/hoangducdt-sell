@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 )
 
@@ -13,7 +15,22 @@ import (
 // daemon treats it as "offline", a state, not as a failure of the item being transferred.
 type NetError struct{ Err error }
 
-func (e *NetError) Error() string { return "network: " + e.Err.Error() }
+// Error leaves out the URL's query: a download or upload URL carries its pre-authenticated token
+// (tempauth=…), which the status, Settings and the log would show (6.159.13).
+func (e *NetError) Error() string {
+	var ue *url.Error
+	if errors.As(e.Err, &ue) {
+		u := ue.URL
+		if p, err := url.Parse(u); err == nil {
+			p.RawQuery, p.Fragment, p.User = "", "", nil
+			u = p.String()
+		} else if i := strings.IndexAny(u, "?#"); i >= 0 {
+			u = u[:i]
+		}
+		return fmt.Sprintf("network: %s %q: %v", ue.Op, u, ue.Err)
+	}
+	return "network: " + e.Err.Error()
+}
 func (e *NetError) Unwrap() error { return e.Err }
 
 // APIError: the server answered with a status the caller must handle (4xx), or kept failing (5xx, 429)

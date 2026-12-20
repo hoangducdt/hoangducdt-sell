@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -434,5 +435,18 @@ func TestTransportPingsHTTP2(t *testing.T) {
 	tr := NewTransport(false, false)
 	if tr.HTTP2 == nil || tr.HTTP2.SendPingTimeout <= 0 || tr.HTTP2.PingTimeout <= 0 {
 		t.Fatalf("no HTTP/2 health check: %+v", tr.HTTP2)
+	}
+}
+
+// 6.159.13: a network error kept the request's URL whole — a download / upload URL carries its
+// pre-authenticated token (tempauth=…), shown in the status, Settings and the log
+func TestNetErrorHidesTheQuery(t *testing.T) {
+	e := &NetError{Err: &url.Error{Op: "Get", URL: "https://my.example.com/personal/x/download.aspx?UniqueId=1&tempauth=SECRET", Err: errors.New("connection reset by peer")}}
+	got := e.Error()
+	if strings.Contains(got, "SECRET") || strings.Contains(got, "tempauth") {
+		t.Fatalf("the token shows: %q", got)
+	}
+	if !strings.Contains(got, "my.example.com/personal/x/download.aspx") || !strings.Contains(got, "connection reset by peer") {
+		t.Fatalf("too little left to tell what failed: %q", got)
 	}
 }
