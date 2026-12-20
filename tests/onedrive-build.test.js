@@ -156,3 +156,26 @@ test("build: caches of its own under ~/.cache/hoangducdt/go, writable; a failure
         assert.ok(!fs.existsSync(c), "its caches stay after --uninstall");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// CI: the nautilus test imports the extension with python3, which writes __pycache__/*.pyc beside it — in
+// the sources onedrive-build.sh hashes. Run in parallel, "--check" right after a build said "stale". Only
+// what is installed counts: Python's byte-code is never part of it.
+test("build: --check stays ok when Python leaves byte-code beside the extension", () => {
+    const d = scratch();
+    const copy = path.join(d, "repo");
+    fs.mkdirSync(path.join(copy, "scripts"), { recursive: true });
+    fs.copyFileSync(script, path.join(copy, "scripts", "onedrive-build.sh"));
+    fs.cpSync(path.join(__dirname, "..", "onedrive"), path.join(copy, "onedrive"), { recursive: true,
+        filter: s => !/__pycache__|\.pyc$|\/sell-onedrive$/.test(s) });
+    const runCopy = args => spawnSync("bash", [path.join(copy, "scripts", "onedrive-build.sh")].concat(args), { env: env(d), encoding: "utf8" });
+    assert.equal(runCopy([]).status, 0);
+    assert.equal(runCopy(["--check"]).stdout.trim(), "ok");
+    const pyc = path.join(copy, "onedrive/integrations/nautilus/__pycache__");
+    fs.mkdirSync(pyc, { recursive: true });
+    fs.writeFileSync(path.join(pyc, "sell_onedrive.cpython-314.pyc"), "bytecode");
+    assert.equal(runCopy(["--check"]).stdout.trim(), "ok");
+    // a real change to what is installed still counts
+    fs.appendFileSync(path.join(copy, "onedrive/integrations/nautilus/sell_onedrive.py"), "\n# x\n");
+    assert.equal(runCopy(["--check"]).stdout.trim(), "stale");
+    fs.rmSync(d, { recursive: true });
+});

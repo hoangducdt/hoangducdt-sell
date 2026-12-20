@@ -39,9 +39,11 @@ case ${1:-} in
     *) echo "unknown argument: $1" >&2; exit 64 ;;
 esac
 
-# what the install is made of: the Go sources, the integrations and this script (it writes the unit)
+# what the install is made of: the Go sources, the integrations and this script (it writes the unit) —
+# not Python's byte-code, which an import of the extension (its test) leaves beside it
 want() {
-    (cd "$src" && find . -type f \( -name '*.go' -o -name go.mod -o -name go.sum -o -path './integrations/*' \) -print0 \
+    (cd "$src" && find . -type f \( -name '*.go' -o -name go.mod -o -name go.sum -o -path './integrations/*' \) \
+        ! -path '*/__pycache__/*' ! -name '*.pyc' -print0 \
         | LC_ALL=C sort -z | xargs -0 sha256sum; sha256sum < "$self") | sha256sum | cut -d' ' -f1
 }
 
