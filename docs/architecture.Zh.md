@@ -70,7 +70,7 @@ mindmap
       dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/onedrive-fake – 模拟 OneDrive 守护进程 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
       git-guard + .githooks/ – 提交作者 hook
     site/
-      Sell Drive 静态页面：介绍、隐私政策 – 用于 Google OAuth 同意屏幕，尚未发布
+      Sell Drive 静态页面：介绍、隐私政策 – 用于 Google OAuth 同意屏幕，进入 main 后通过 pages.yml 发布到 GitHub Pages
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     onedrive/

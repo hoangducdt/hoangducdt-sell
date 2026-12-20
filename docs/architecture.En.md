@@ -70,7 +70,7 @@ mindmap
       dev-nested · dev/settings-cycle – warnings while going through Settings · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/upower-mock – fake UPower · dev/onedrive-fake – fake OneDrive daemon · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots · dev/icon-probe – icons that warn · dev/aa-measure – antialiasing on the real screen
       git-guard + .githooks/ – commit author hook
     site/
-      static Sell Drive pages: introduction, privacy policy – for the Google OAuth consent screen, not published yet
+      static Sell Drive pages: introduction, privacy policy – for the Google OAuth consent screen, GitHub Pages through pages.yml once on main
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
     onedrive/
