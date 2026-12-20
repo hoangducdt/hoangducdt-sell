@@ -3,6 +3,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const N = require("../lib/nextsteps.js");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { spawnSync } = require("child_process");
 
 test("parse: known ids, once each, in order; unknown ids and junk skipped", () => {
     assert.deepEqual(N.parse("gh-login\nweird\n\nollama-model\ngh-login\n  ollama-model  \n").map(s => s.id), ["gh-login", "ollama-model"]);
@@ -205,3 +209,22 @@ test("a slow check (Antigravity) runs at most once in a while, the quick ones ev
     assert.match(qml, /N\.checkArgv\(N\.due\(/, "the service asks only the due checks");
 });
 
+// CodeQL on this machine (scripts/codeql.sh): the extension and its CLI in a terminal; done once the CLI
+// was downloaded — the check never runs gh (a call with the extension alone downloads ~400 MB)
+test("nextsteps: gh-codeql installs the extension then downloads its CLI; found done by the CLI's file, gh not run", () => {
+    const s = N.STEPS["gh-codeql"];
+    assert.ok(s && s.check && !s.manual);
+    assert.doesNotMatch(s.check, /(^|[;&|(]\s*)gh\s/);
+    const argv = N.command("gh-codeql", { terminal: "kitty", closeText: "x" });
+    assert.match(argv[argv.length - 1], /gh extension install github\/gh-codeql[^&]*&& gh codeql version$/);
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "ns-cq-"));
+    const run = () => spawnSync("sh", ["-c", "if " + s.check + "; then echo gh-codeql; fi"], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", HOME: home } }).stdout.trim();
+    try {
+        assert.equal(run(), "");
+        const d = path.join(home, ".local/share/gh/extensions/gh-codeql/dist/release/v2.27.7");
+        fs.mkdirSync(d, { recursive: true });
+        assert.equal(run(), "", "the extension's folder alone is not done");
+        fs.writeFileSync(path.join(d, "codeql"), "#!/bin/sh\n");
+        assert.equal(run(), "gh-codeql");
+    } finally { fs.rmSync(home, { recursive: true }); }
+});

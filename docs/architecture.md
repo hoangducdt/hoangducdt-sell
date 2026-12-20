@@ -65,7 +65,7 @@ mindmap
       onedrive-build – build sell-onedrive, menu Nautilus, dịch vụ người dùng gắn ~/OneDrive
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
-      lint · smoke-headless · smoke-tour – mở mọi phần trong niri headless, CI · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · icon-index – tra tệp icon · link · install · i18n – thông báo vi/en/zh
+      lint · smoke-headless · smoke-tour – mở mọi phần trong niri headless, CI · codeql – CodeQL như CI, trên máy · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · icon-index – tra tệp icon · link · install · i18n – thông báo vi/en/zh
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – tự tạo âm thanh, nền đăng nhập, ảnh nền README, logo động fastfetch
       dev-nested · dev/settings-cycle – cảnh báo khi lướt Settings · readme-shots – ảnh README · dev/vinput – chuột + phím ảo · dev/upower-mock – UPower giả · dev/onedrive-fake – daemon OneDrive giả · dev/anim-measure · dev/frame-log – độ mượt: log Qt, không chụp · dev/icon-probe – icon gây cảnh báo · dev/aa-measure – khử răng cưa trên màn thật
       git-guard + .githooks/ – hook tác giả commit

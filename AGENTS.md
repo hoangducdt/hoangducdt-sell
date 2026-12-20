@@ -84,6 +84,7 @@ Sau mỗi đợt tính năng lớn và trước mỗi lần release: **5 sub-age
 - Kiểm tra trên máy thật bằng chụp màn hình (`grim`) + IPC: `qs -c hoangducdt ipc call shell state|settingsPage <tên>|settingsSearch <từ>|toggle <panel>`, `config set <khoá> '<json>'`. **Không** gửi phím/chuột giả lập (wtype…) vào phiên thật (trừ khi người dùng cho phép).
 - Cần bấm chuột / thử mà không đụng phiên thật (đang đo, đang dùng): niri lồng cô lập `setsid -f scripts/dev-nested.sh` (D-Bus, config/state/cache, runtime dir riêng; `systemctl` tắt/ngủ bị chặn; tắt hẳn: `scripts/dev-nested.sh --stop`), rồi `eval "$(scripts/dev-nested.sh --env)"` → `qs ipc -p "$SELL_REPO/shell.qml" call …`, `grim`, chuột + phím ảo `"$SELL_NESTED/vinput" W H m X Y c t "chữ" k Return` (chỉ vào niri lồng; lệnh đầy đủ ở đầu `dev/vinput.c`, build riêng `dev/vinput-build.sh`). Shell lồng chạy thẳng từ repo, tự nạp lại khi sửa QML.
 - Sửa trang Settings → chạy `node scripts/gen-settings-index.js` (test báo nếu quên).
+- Trước khi đẩy (D.1), job CodeQL chạy trên máy: `scripts/codeql.sh` (cùng ngôn ngữ, bộ truy vấn với `.github/workflows/codeql.yml`; ẩn cảnh báo đã dismiss trên GitHub; ~1–2 phút). Cần `gh extension install github/gh-codeql` (bước `gh-codeql` ở Cài đặt → Giới thiệu).
 
 ## Riêng dự án: quy tắc
 
