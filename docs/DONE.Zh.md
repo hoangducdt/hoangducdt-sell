@@ -476,6 +476,7 @@
 - [x] `5.76` 屏幕共享：状态栏隐私图标的菜单切换 niri 的动态屏幕投射来源（聚焦窗口 / 其他窗口 / 显示器 / 隐藏），停止 PipeWire cast（2026-12-14，未在真机验证）→ `docs/5.76-dynamic-cast.md`
 - [x] `5.77` 通知：有 2FA / OTP 验证码时显示“复制验证码”按钮（英 / 越 / 中），复制时带敏感标记让剪贴板历史跳过；通知历史中也有（2026-12-14，未在真机验证）→ `docs/5.77-notif-otp-copy.md`
 - [x] `5.78` 音乐：有多个 MPRIS 播放器时选择播放器（上一个 / 下一个、点击卡片上的“切换到 …”），固定首选播放器 `media.pinnedPlayer`，IPC `media nextPlayer|prevPlayer|pinPlayer`（2026-12-14，未在真机验证）→ `docs/5.78-media-player-pick.md`
+- [x] `5.97` Num Lock 状态标签与实际指示灯不同步。Shell 安装程序安装 udev 规则，解除锁定键指示灯的内核 `kbd-*` 触发器（2026-12-20，已在真机上通过更改 VT 标志、按键和重新连接设备验证） → `docs/5.97-numlock-led-desync.Zh.md`
 - [x] `5.79` 空闲：使用电池时单独的关屏 / 变暗 / 睡眠 / 锁屏时间点（`idle.battery`，默认关闭，只在笔记本上显示）（2026-12-14，未在真机验证）→ `docs/5.79-idle-on-battery.md`
 - [x] `5.80` 启动器：`@` 前缀在主目录中按名称搜索文件 / 目录（有索引用 plocate，否则用 fd），只在输入时运行（2026-12-14，未在真机验证）→ `docs/5.80-launcher-file-search.md`
 - [x] `5.81` 更新：最近一次完整升级（pacman.log）之后发布的 Arch 新闻，在同一次检查中下载，有软件包等待更新时显示在系统面板；`updates.news`（2026-12-14，未用真实 feed 验证）→ `docs/5.81-arch-news.md`
