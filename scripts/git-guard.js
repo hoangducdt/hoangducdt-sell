@@ -319,6 +319,32 @@ function looseWhy(cmd) {
     return "";
 }
 // Why a command is refused whoever is configured ("" = fine)
+// what turns the hooks off unseen (audit 11 R2#3): a shell running a file that is not a script (written as
+// notes.md, then `bash notes.md`), an interpreter one-liner that runs git with a config key built from
+// pieces ('core.hoo' + 'ksPath'), a program set as git's ssh / pager / fsmonitor / credential helper / editor
+const HELPER_KEYS = /^(core\.(sshcommand|pager|fsmonitor|editor|askpass)|pager\.[\w-]+|credential(\..+)?\.helper|sequence\.editor|diff\.external)$/i;
+function hiddenRunWhy(c) {
+    for (const w of named(commands(c))) {
+        const cmd = (w[0] || "").replace(/^.*\//, "");
+        if (/^((ba|z|da|k)?sh|source|\.)$/.test(cmd)) {
+            const file = w.slice(1).find(a => !a.startsWith("-"));
+            if (file && /\.(md|txt|json|log|out|ya?ml|csv|html?|conf)$/i.test(file))
+                return "Không chạy tệp không phải script (" + file + ") bằng shell: lệnh trong đó nằm ngoài tầm git-guard. Viết thẳng lệnh ra.";
+        }
+        if (cmd === "git") {
+            const i = w.indexOf("config");
+            const setsHelper = w.some((a, j) => w[j - 1] === "-c" && HELPER_KEYS.test(a.split("=")[0]))
+                || (i > 0 && !w.some(a => /^(--get|--get-all|--get-regexp|-l|--list|get|--show-origin|--unset|--unset-all|unset)$/.test(a))
+                    && w.some((a, j) => j > i && HELPER_KEYS.test(a) && w.length > j + 1));
+            if (setsHelper) return "Không đặt chương trình phụ của git (core.sshCommand / pager / fsmonitor / credential.helper / editor…): nó chạy ngoài tầm git-guard.";
+        }
+    }
+    // an interpreter's code on the line (-c / -e / --eval, or read from a here-doc): git + a config option + a key in pieces
+    if (/(^|[\s;&|(])(python[0-9.]*|node|perl|ruby|php)\s+(-[A-Za-z]*[ce]\b|--eval\b|-\s|-$)/.test(c)
+        && /\bgit\b/.test(c) && /(['"\s,]-c['"\s,]|\bconfig\b)/.test(c) && (/hook/i.test(c) || /Path/.test(c)))
+        return "Không chạy git với cấu hình ghép từ nhiều mảnh trong python -c / node -e / perl -e: git-guard không đọc được lệnh bên trong. Viết thẳng lệnh git ra.";
+    return "";
+}
 function forbidden(cmd) {
     const c = String(cmd || "");
     // switching git's own check off (the second layer: .githooks)
@@ -355,6 +381,8 @@ function forbidden(cmd) {
     // brought an alias in (audit 9 R1-M1 / R2-M1). The line itself is judged, whatever runs it.
     const loose = looseWhy(c);
     if (loose) return loose;
+    const hidden = hiddenRunWhy(c);
+    if (hidden) return hidden;
     // (these two: quoted text counts only when a shell runs it — a message may name the command)
     const run = named(commands(c)).filter(w => /(^|\/)git$/.test(w[0] || ""));
     if (run.some(w => w.includes("config") && w.some((a, i) => /^(--)?(remove|rename)-section$/.test(a) && /^core$/i.test(w[i + 1] || ""))))
@@ -611,7 +639,8 @@ function pretool(input) {
         // docs name them.)
         const text = strings([j.tool_input && j.tool_input.content, j.tool_input && j.tool_input.new_string,
             ((j.tool_input && j.tool_input.edits) || []).map(e => e && e.new_string)]).join("\n");
-        if (!/(^|\/)tests\/[^/]+\.test\.js$|\.md$/.test(f) && text.split("\n").some(l =>
+        // (a .md / .txt file too: `bash notes.md` runs it — audit 11 R2#3; only the guard's own tests name them)
+        if (!/(^|\/)tests\/(gitguard|repo-identity)\.test\.js$/.test(f) && text.split("\n").some(l =>
             (/core\.hooksPath/i.test(l) && /\b(commit|push|merge|rebase|am|cherry-pick|revert)\b/.test(l)) || /(^|[\s"'])--no-verify\b/.test(l))) {
             process.stderr.write("[git-guard] Không ghi tệp chạy git commit/push với core.hooksPath đổi hoặc --no-verify (" + f + "): hook kiểm tác giả phải chạy.\n");
             return 2;

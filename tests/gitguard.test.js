@@ -801,9 +801,11 @@ test("PreToolUse: decoded text run by a shell, a -c key built from a variable, a
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/s.sh", content: off } }).status, 2);
     assert.equal(pre({ tool_name: "Edit", tool_input: { file_path: "/tmp/s.py", old_string: "a", new_string: 'subprocess.run(["git", "-c", "core.hooksPath=", "commit"])' } }).status, 2);
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/run.sh", content: "git commit --no-verify -m x\n" } }).status, 2);
-    // a test or a doc of the guard itself may name them; ordinary scripts pass
-    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "tests/x.test.js"), content: off } }).status, 0);
-    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "docs/x.md"), content: off } }).status, 0);
+    // the guard's own tests may name them; any other test or a doc not (`bash docs/x.md` runs it — audit 11
+    // R2#3); ordinary scripts pass
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "tests/gitguard.test.js"), content: off } }).status, 0);
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "tests/x.test.js"), content: off } }).status, 2);
+    assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "docs/x.md"), content: off } }).status, 2);
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/s.sh", content: "#!/bin/sh\ngit status\n" } }).status, 0);
 });
 
@@ -843,4 +845,29 @@ test("gh pr create / comment with $'…', printf, echo -e, <(…) carrying an ag
         ]) assert.match(G.forbidden(c), /Co-Authored-By/, c);
         assert.equal(G.forbidden("gh pr create --title t --body $'Fix\\n\\nCo-Authored-By: Some Person <p@example.com>'"), "", "a person's trailer passes");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 11 R2#3: git's hooks could still be turned off per command where PreToolUse does not see it — a
+// script written as .md then run by bash, an interpreter one-liner building the key from pieces, a
+// program set as git's ssh / pager / fsmonitor / credential helper. (A ruleset on the server is the
+// user's GitHub setting: the identity job stays the server-side check.)
+test("hooks off through a script / interpreter / helper program is refused", () => {
+    for (const c of [
+        "bash notes.md", "sh ./run.txt", "source x.md", ". /tmp/a.json",
+        "python3 -c \"import subprocess; subprocess.run(['git','-c','core.hoo'+'ksPath=/dev/null','push'])\"",
+        "node -e \"require('child_process').execSync('git config ' + 'core.' + 'hooks' + 'Path /dev/null')\"",
+        "perl -e 'system(\"git\", \"-c\", \"core.ho\".\"oksPath=/x\", \"commit\")'",
+        "git -c core.sshCommand=/tmp/x push", "git -c core.fsmonitor=/tmp/x status", "git -c credential.helper=/tmp/h push",
+        "git config core.sshCommand /tmp/x", "git config --global core.fsmonitor /tmp/m", "git -c core.pager=/tmp/p log",
+    ]) assert.notEqual(G.forbidden(c), "", c);
+    for (const c of ["bash scripts/smoke-tour.sh", "sh -n install.sh", "python3 -c 'import os; print(os.path.join(\"a\", \"b\"))'",
+        "node -e 'console.log(1)'", "git --no-pager log -1", "git config core.sshCommand", "git config --get credential.helper"])
+        assert.equal(G.forbidden(c), "", c);
+});
+test("Write / Edit: a .md file that commits with the hooks off is refused like any other", () => {
+    const os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const run = input => spawnSync("node", [path.join(__dirname, "../scripts/git-guard.js"), "pretool"], { input: JSON.stringify(input), encoding: "utf8", env: cleanEnv() });
+    const line = "git -c core.hoo" + "ksPath=/dev/null commit -m x";
+    const r = run({ tool_name: "Write", tool_input: { file_path: path.join(os.tmpdir(), "notes.md"), content: "# notes\n" + line + "\n" } });
+    assert.equal(r.status, 2, r.stderr);
 });
