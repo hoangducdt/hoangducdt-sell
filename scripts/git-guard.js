@@ -263,6 +263,8 @@ function bodyFiles(cmd) {
         for (const w of segments(cmd).map(unwrap)) if (/(^|\/)cat$/.test(w[0] || "")) files.push(...w.slice(1).filter(a => !a.startsWith("-")).map(expand));
         for (const m of String(cmd).matchAll(/(?:^|[^<])<\s*("[^"]+"|'[^']+'|[^\s;&|<>]+)/g)) files.push(expand(m[1].replace(/^["']|["']$/g, "")));
     }
+    // <(cat FILE …): the files a process substitution hands over (its printf / echo text is in the line itself)
+    for (const m of String(cmd).matchAll(/<\(\s*cat\s+([^)]*)\)/g)) files.push(...m[1].trim().split(/\s+/).filter(a => !a.startsWith("-")).map(a => expand(a.replace(/^["']|["']$/g, ""))));
     for (const f of files) {
         try { out.push(fs.readFileSync(f.replace(/^~(?=\/)/, require("node:os").homedir()), "utf8")); } catch (e) { /* not readable: nothing to check */ }
     }
@@ -383,8 +385,13 @@ function forbidden(cmd) {
     if (/\bgit\b[^\n;&|]*\s-c\s+["']?user\.(name|email)/.test(c)) return "Không tự đặt danh tính bằng -c user.*: dùng git config user.name/user.email của máy.";
     if (/\bGIT_(AUTHOR|COMMITTER)_(NAME|EMAIL)=/.test(c)) return "Không tự đặt danh tính bằng GIT_AUTHOR_*/GIT_COMMITTER_*.";
     // trailers only where a message is written (a grep for them in `git log` is fine)
-    if (commit || /\bgh\s+(pr|issue|release|api)\b/.test(c)) return badMessage(c + "\n" + bodyFiles(c));
+    if (commit || /\bgh\s+(pr|issue|release|api)\b/.test(c)) return badMessage(c + "\n" + newlines(c) + "\n" + bodyFiles(c));
     return "";
+}
+// the command with the escapes a shell / printf / echo -e turns into a line break made one: $'…\n…',
+// printf '…\n…', \x0a, \012, \u000a — a trailer after them starts a line of the text sent (audit 11 R2#4)
+function newlines(c) {
+    return String(c).replace(/\\(?:n|r\\n|x0[aA]|0?12|u000[aA])/g, "\n");
 }
 
 // git-guard's own files (and git's config, where core.hooksPath lives): a shell command removing,

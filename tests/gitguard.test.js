@@ -823,3 +823,24 @@ test("pretool lets the read-only commands through", () => {
         `perl -i -pe 's/x/y/' .githooks/pre-commit`, `python3 -c "import subprocess; subprocess.run(['rm', '.git/config'])"`])
         assert.notEqual(G.forbidden(c), "", c);
 });
+
+// audit 11 R2#4: an agent trailer in a PR / issue / comment body written with $'…', printf / echo -e "\n",
+// or handed through <(…) passed — the check wants it at the start of a line, and those carry "\n" as two
+// characters (or no file name to read)
+test("gh pr create / comment with $'…', printf, echo -e, <(…) carrying an agent trailer is refused", () => {
+    const tr = "Co-Authored" + "-By: Claude <noreply" + "@anthropic.com>";
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "gg-body-")), f = path.join(d, "body.md");
+    fs.writeFileSync(f, "Fix\n\n" + tr + "\n");
+    try {
+        for (const c of [
+            "gh pr create --title t --body $'Fix\\n\\n" + tr + "'",
+            "gh pr comment 1 --body \"$(printf 'Fix\\n\\n" + tr + "')\"",
+            "gh issue comment 2 --body \"$(echo -e 'Fix\\n\\n" + tr + "')\"",
+            "gh api repos/o/r/issues/1/comments -f body=$'Fix\\x0a" + tr + "'",
+            "gh pr create --title t --body-file <(cat " + f + ")",
+            "gh pr create --title t --body-file <(printf 'Fix\\n\\n" + tr + "')",
+        ]) assert.match(G.forbidden(c), /Co-Authored-By/, c);
+        assert.equal(G.forbidden("gh pr create --title t --body $'Fix\\n\\nCo-Authored-By: Some Person <p@example.com>'"), "", "a person's trailer passes");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
