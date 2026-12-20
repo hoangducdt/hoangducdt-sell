@@ -36,7 +36,6 @@
 
 ## 4. 功能
 
-- [ ] `6.161` `MEDIUM` 使用 VS Code / Claude Desktop 时 AI 配额标签不显示 Claude Code 用量（statusline 仅在终端运行，方案待定） → `docs/6.161-ai-usage-claude-ide.Zh.md`
 - [ ] `6.160` `MEDIUM` Sell 自己的 Google Drive 集成，复用 OneDrive 守护进程（先分离服务提供商，等待决定 Google OAuth 应用方案） → `docs/6.160-google-drive.Zh.md`
 - [ ] `6.159` `HIGH` Sell 自己的 OneDrive：按需文件、始终保留在此设备上、释放空间、进度——Go + FUSE 守护进程（审计 `6.159.10` 已完成，86 / 86 项已修复。剩余 `6.159.13` 处理使用真实数据固定大型文件夹时出现的错误）→ `docs/6.159-onedrive-daemon.Zh.md`
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`

@@ -122,13 +122,13 @@ ColumnLayout {
         SettingRow {
             visible: !!AiUsage.have.claude
             icon: "data_usage"; title: I18n.tr("Chip Claude Code")
-            description: I18n.tr("Mô-đun bar \"Hạn mức AI\": % cửa sổ căng nhất (5 giờ / tuần), cần bật statusline bên dưới")
+            description: I18n.tr("Mô-đun bar \"Hạn mức AI\": % cửa sổ căng nhất (5 giờ / tuần), hỏi bằng claude /usage — không cần mở phiên")
             CfgSwitch { key: "aiUsage.claude"; def: true }
         }
         SettingRow {
             visible: !!AiUsage.have.codex
             icon: "data_usage"; title: I18n.tr("Chip Codex")
-            description: I18n.tr("Đọc từ nhật ký phiên của Codex trên máy, không gọi mạng")
+            description: I18n.tr("Hỏi codex app-server, không cần mở phiên; Codex cũ: đọc nhật ký phiên trên máy")
             CfgSwitch { key: "aiUsage.codex"; def: true }
         }
         SettingRow {
@@ -140,16 +140,16 @@ ColumnLayout {
         SettingRow {
             id: hookRow
             visible: !!AiUsage.have.claude
-            icon: "terminal"; title: I18n.tr("Lấy hạn mức Claude Code qua statusline")
+            icon: "terminal"; title: I18n.tr("Cập nhật hạn mức Claude Code qua statusline (tuỳ chọn)")
             description: AiUsage.hookError !== "" ? I18n.tr("Lỗi: ") + AiUsage.hookError
-                : I18n.tr("Claude Code chỉ đưa hạn mức cho lệnh statusline: bật thì statusLine trong ~/.claude/settings.json chạy script của shell (giữ hạn mức rồi chạy statusline cũ của bạn); tắt thì trả lại như cũ. Có bản sao lưu.")
+                : I18n.tr("Không bắt buộc: chip tự hỏi claude /usage theo chu kỳ bên dưới. Bật thì statusLine trong ~/.claude/settings.json chạy script của shell (cập nhật ngay sau mỗi câu trả lời trong terminal, rồi chạy statusline cũ của bạn); tắt thì trả lại như cũ. Có bản sao lưu.")
             Component.onCompleted: { AiUsage.refresh(); AiUsage.checkHook(); }
             StyledSwitch { enabled: !AiUsage.hookBusy; checked: AiUsage.claudeHooked; onToggled: AiUsage.setHook(checked) }
         }
         SettingRow {
-            visible: !!AiUsage.have.agy
-            icon: "schedule"; title: I18n.tr("Hỏi hạn mức Antigravity mỗi")
-            description: I18n.tr("agy usage hỏi máy chủ của Antigravity; Codex đọc nhật ký phiên của nó mỗi phút")
+            visible: !!(AiUsage.have.agy || AiUsage.have.claude || AiUsage.have.codex)
+            icon: "schedule"; title: I18n.tr("Hỏi hạn mức AI mỗi")
+            description: I18n.tr("agy usage, claude /usage, codex app-server hỏi máy chủ của chúng (~1–2 giây CPU mỗi lần), không cần mở phiên")
             CfgSlider { from: 1; to: 30; stepSize: 1; suffix: I18n.tr(" phút"); key: "aiUsage.agyMinutes"; def: 5 }
         }
 
