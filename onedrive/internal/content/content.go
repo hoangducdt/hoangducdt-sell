@@ -27,6 +27,8 @@ import (
 var (
 	// ErrOffline: the data is not on this machine and the network is down.
 	ErrOffline = errors.New("content: not on this machine and offline")
+	// ErrBroken: the connection broke or stalled mid-download (tried again; what came whole is kept).
+	ErrBroken = errors.New("content: the connection broke mid-download")
 	// ErrCorrupt: the downloaded content does not match the file's hash (the cache was dropped).
 	ErrCorrupt = errors.New("content: downloaded data does not match the file's hash")
 )
@@ -41,6 +43,8 @@ type Cache struct {
 	g         *graph.Client
 	blockSize int64
 	readAhead int64
+	maxRun    int64
+	stall     time.Duration
 
 	base    context.Context // downloads run on it, not on a reader's context
 	cancel  context.CancelFunc
@@ -52,6 +56,7 @@ type Cache struct {
 	mu       sync.Mutex
 	inflight map[blockKey]*call
 	held     map[[2]string]chan struct{} // items being replaced: no download starts (Hold)
+	watch    map[[2]string]func(int64)   // HydrateProgress callbacks, per file
 	touched  map[[2]string]time.Time     // last read recorded, per file
 	pruned   time.Time                   // touched last tidied (at most each minute: P5-7)
 }
@@ -70,7 +75,18 @@ type call struct {
 type Options struct {
 	BlockSize int64 // [DefaultBlockSize]
 	ReadAhead int64 // blocks fetched in the background after a read [4]; negative: none
+	// MaxRun: blocks one request fetches at most [DefaultRunBytes / BlockSize]; each run is kept as it
+	// comes in, so a broken connection loses at most one run (6.159.13)
+	MaxRun int64
+	// StallTimeout: a download with no byte for this long gives up (a dead connection) [DefaultStall]
+	StallTimeout time.Duration
 }
+
+// DefaultRunBytes is the most one download request fetches; DefaultStall the longest wait for a byte.
+const (
+	DefaultRunBytes = 64 << 20
+	DefaultStall    = 2 * time.Minute
+)
 
 // New returns a cache in dir (created 0700).
 func New(dir string, s *store.Store, g *graph.Client, o Options) (*Cache, error) {
@@ -85,13 +101,19 @@ func New(dir string, s *store.Store, g *graph.Client, o Options) (*Cache, error)
 	if o.BlockSize <= 0 {
 		o.BlockSize = DefaultBlockSize
 	}
+	if o.MaxRun <= 0 {
+		o.MaxRun = max(DefaultRunBytes/o.BlockSize, 1)
+	}
+	if o.StallTimeout <= 0 {
+		o.StallTimeout = DefaultStall
+	}
 	if o.ReadAhead == 0 {
 		o.ReadAhead = 4
 	} else if o.ReadAhead < 0 {
 		o.ReadAhead = 0
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	c := &Cache{dir: dir, s: s, g: g, blockSize: o.BlockSize, readAhead: o.ReadAhead, base: ctx, cancel: cancel,
+	c := &Cache{dir: dir, s: s, g: g, blockSize: o.BlockSize, readAhead: o.ReadAhead, maxRun: o.MaxRun, stall: o.StallTimeout, base: ctx, cancel: cancel,
 		inflight: map[blockKey]*call{}, touched: map[[2]string]time.Time{}}
 	c.bgDone = sync.NewCond(&c.bgMu)
 	return c, nil
@@ -209,10 +231,36 @@ func (c *Cache) CachedIn(tx *store.Tx, it *store.Item) (int64, bool, error) {
 
 // Hydrate makes the whole content present (before a change: an upload sends the whole file).
 func (c *Cache) Hydrate(ctx context.Context, it *store.Item) error {
+	return c.HydrateProgress(ctx, it, nil)
+}
+
+// HydrateProgress is Hydrate telling fn each time bytes come in (how many more); fn may be nil.
+func (c *Cache) HydrateProgress(ctx context.Context, it *store.Item, fn func(n int64)) error {
 	if it.Size == 0 || Local(it) {
 		return nil
 	}
+	if fn != nil {
+		k := [2]string{it.DriveID, it.ID}
+		c.mu.Lock()
+		if c.watch == nil {
+			c.watch = map[[2]string]func(int64){}
+		}
+		c.watch[k] = fn
+		c.mu.Unlock()
+		defer func() {
+			c.mu.Lock()
+			delete(c.watch, k)
+			c.mu.Unlock()
+		}()
+	}
 	return c.ensure(ctx, it, 0, c.blocks(it.Size)-1)
+}
+
+// watched is the progress callback of the item's HydrateProgress, or nil.
+func (c *Cache) watched(it *store.Item) func(int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.watch[[2]string{it.DriveID, it.ID}]
 }
 
 // Settle waits for every download of the item in progress. Call it after marking the item changed here
@@ -472,7 +520,7 @@ func (c *Cache) ensure(ctx context.Context, it *store.Item, first, last int64) e
 			continue
 		}
 		c.inflight[k] = &call{done: make(chan struct{})}
-		if n := len(mine); n > 0 && mine[n-1][1] == b-1 {
+		if n := len(mine); n > 0 && mine[n-1][1] == b-1 && b-mine[n-1][0] < c.maxRun {
 			mine[n-1][1] = b
 		} else {
 			mine = append(mine, [2]int64{b, b})
@@ -532,7 +580,8 @@ func (c *Cache) finish(it *store.Item, from, to int64, err error) {
 // the blocks are marked present only after the file is synced.
 func (c *Cache) download(it *store.Item, from, to int64) (err error) {
 	defer func() { c.finish(it, from, to, err) }()
-	ctx, cancel := context.WithTimeout(c.base, 30*time.Minute)
+	// no overall deadline (a run may take long on a slow line): a stall watchdog instead (6.159.13)
+	ctx, cancel := context.WithCancel(c.base)
 	defer cancel()
 	start, end := from*c.blockSize, min((to+1)*c.blockSize, it.Size) // [start, end)
 	resp, err := c.g.Do(ctx, &graph.Request{
@@ -566,12 +615,18 @@ func (c *Cache) download(it *store.Item, from, to int64) (err error) {
 		}
 	}
 	defer f.Close()
-	n, err := io.Copy(&offsetWriter{f: f, off: at}, io.LimitReader(c.g.Download.Reader(ctx, resp.Body), end-at))
+	wd := &watchdog{r: resp.Body, cancel: cancel, after: c.stall}
+	wd.arm()
+	n, err := io.Copy(&offsetWriter{f: f, off: at, report: c.watched(it)}, io.LimitReader(c.g.Download.Reader(ctx, wd), end-at))
+	wd.stop()
 	if err != nil {
-		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-			return err
+		switch {
+		case wd.fired():
+			return fmt.Errorf("%w: no data for %v", ErrBroken, c.stall)
+		case c.base.Err() != nil:
+			return c.base.Err()
 		}
-		return fmt.Errorf("%w: %v", ErrOffline, err) // the connection broke mid-body
+		return fmt.Errorf("%w: %v", ErrBroken, err)
 	}
 	if n != end-at {
 		return fmt.Errorf("content: short download: %d of %d bytes", n, end-at)
@@ -601,14 +656,64 @@ func (c *Cache) download(it *store.Item, from, to int64) (err error) {
 	return err
 }
 
+// watchdog cancels a download when its body gives no byte for after (a dead connection: TCP would retry
+// for a quarter of an hour, and HTTP/2 holds every other request behind it).
+type watchdog struct {
+	r      io.Reader
+	cancel context.CancelFunc
+	after  time.Duration
+	mu     sync.Mutex
+	t      *time.Timer
+	gone   bool
+}
+
+func (w *watchdog) arm() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.t = time.AfterFunc(w.after, func() {
+		w.mu.Lock()
+		w.gone = true
+		w.mu.Unlock()
+		w.cancel()
+	})
+}
+
+func (w *watchdog) Read(p []byte) (int, error) {
+	n, err := w.r.Read(p)
+	if n > 0 {
+		w.mu.Lock()
+		if !w.gone {
+			w.t.Reset(w.after)
+		}
+		w.mu.Unlock()
+	}
+	return n, err
+}
+
+func (w *watchdog) stop() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.t.Stop()
+}
+
+func (w *watchdog) fired() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.gone
+}
+
 type offsetWriter struct {
-	f   *os.File
-	off int64
+	f      *os.File
+	off    int64
+	report func(int64) // (nil: nobody watches)
 }
 
 func (w *offsetWriter) Write(p []byte) (int, error) {
 	n, err := w.f.WriteAt(p, w.off)
 	w.off += int64(n)
+	if w.report != nil && n > 0 {
+		w.report(int64(n))
+	}
 	return n, err
 }
 

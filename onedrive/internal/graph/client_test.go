@@ -428,3 +428,11 @@ func TestGetJSON(t *testing.T) {
 		t.Fatal("bearer token not sent")
 	}
 }
+
+// 6.159.13: HTTP/2 checks a silent connection with a ping (a dead one held every request behind it)
+func TestTransportPingsHTTP2(t *testing.T) {
+	tr := NewTransport(false, false)
+	if tr.HTTP2 == nil || tr.HTTP2.SendPingTimeout <= 0 || tr.HTTP2.PingTimeout <= 0 {
+		t.Fatalf("no HTTP/2 health check: %+v", tr.HTTP2)
+	}
+}

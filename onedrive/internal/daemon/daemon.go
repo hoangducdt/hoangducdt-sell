@@ -92,6 +92,7 @@ type Daemon struct {
 	loginResult string             // the last sign-in: ok / declined / expired / offline / failed
 	roundCancel context.CancelFunc // ends the round running (sign-out)
 	restart     bool               // another account signed in: Run ends for a fresh start
+	again       bool               // pinned downloads left by the round's budget: the next round starts at once
 }
 
 func (d *Daemon) logf(format string, a ...any) {
@@ -189,6 +190,13 @@ func (d *Daemon) Run(ctx context.Context) error {
 		if d.restart {
 			return ErrAccountChanged
 		}
+		if d.again { // (downloads left: go on now — the delta ran meanwhile, 6.159.13)
+			d.again = false
+			if ctx.Err() != nil {
+				return nil
+			}
+			continue
+		}
 		select {
 		case <-ctx.Done():
 			return nil
@@ -259,6 +267,7 @@ func (d *Daemon) once(ctx context.Context) {
 		return
 	}
 	qs, qerr := d.R.Run(ctx)
+	d.again = qs.Deferred > 0
 	if qs != (queue.Stats{}) {
 		d.publish("sent", map[string]any{"stats": qs})
 		if qs.Uploaded+qs.Created+qs.Moved+qs.Deleted+qs.Conflicts+qs.Failed+qs.Downloaded > 0 {

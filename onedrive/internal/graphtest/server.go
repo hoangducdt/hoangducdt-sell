@@ -60,6 +60,9 @@ type Server struct {
 
 	// IgnoreRange: download URLs answer 200 with the whole file even when asked for a range.
 	IgnoreRange bool
+	// CutAfter / StallAfter: once download URLs have sent this many bytes in all (0: never), the connection
+	// breaks / the body stops coming (until the client gives up) — a dropped or dead connection.
+	CutAfter, StallAfter int64
 	// Locked: item IDs whose deletion answers 423 (open somewhere).
 	Locked map[string]bool
 	// Puts, Chunks, Deletes count simple uploads, session chunks and deletions that reached the fake.
