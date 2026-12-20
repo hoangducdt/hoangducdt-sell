@@ -177,6 +177,13 @@ ColumnLayout {
                     }
                 }
             }
+            // audit 11 R4#1: the choice is in the file but systemd-resolved does not use it
+            SettingRow {
+                visible: VpnExtra.dnsNotApplied
+                icon: "warning"; title: I18n.tr("DNS đã chọn chưa áp dụng")
+                description: I18n.tr("systemd-resolved đang dùng DNS dự phòng có sẵn, không qua TLS. Áp dụng lại để ghi cấu hình của nó.")
+                Chip { text: I18n.tr("Áp dụng lại"); icon: "refresh"; selected: true; enabled: !VpnExtra.dnsBusy; onClicked: { const e = VpnExtra.reapplyDns(); if (e) VpnExtra.dnsError = e; } }
+            }
             // the backup providers after the main one (the installer's DNS_FALLBACK), in the order picked
             SettingRow {
                 id: dnsBackup

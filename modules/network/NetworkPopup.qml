@@ -719,7 +719,7 @@ DrawerWindow {
                 }
             }
             StyledText {
-                visible: VpnExtra.dnsChoice === "other" || VpnExtra.dnsError !== ""
+                visible: VpnExtra.dnsChoice === "other" || VpnExtra.dnsError !== "" || VpnExtra.dnsNotApplied
                 height: 34; verticalAlignment: Text.AlignVCenter
                 size: "small"
                 color: VpnExtra.dnsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
