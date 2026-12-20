@@ -135,12 +135,18 @@ Singleton {
     property int downloadKBps: 0
     // one key of onedrive.json written (the others kept), then the service restarted to take it — a speed
     // limit is taken while running instead (a restart dropped the drive, open files failed — UX-6)
+    // (merged into the file as it is now — read again first: keys written outside the shell stay; a broken
+    // file is left as it is, not overwritten with one key — audit 11 R1#1)
     function setOption(key: string, value: var): void {
-        let o = {};
-        try { o = JSON.parse(cfgFile.text() || "{}"); } catch (e) { o = {}; }
-        o[key] = value;
-        cfgFile.setText(JSON.stringify(o, null, 2) + "\n");
-        _readCfg(o);
+        cfgFile.reload();
+        const merged = S.mergeOption(cfgFile.text(), key, value);
+        if (merged === null) {
+            messageOk = false; messageAt = "top";
+            message = I18n.tr("%1 không phải JSON hợp lệ: sửa tay tệp đó").arg(cfgFile.path);
+            return;
+        }
+        cfgFile.setText(merged);
+        _readCfg(JSON.parse(merged));
         const live = S.liveArgs(key, value);
         if (live) { if (running) send("limit", "", 0, live.item, "", live.kbps, live.value); return; }
         // (on but stopped on a cause a restart does not fix — a folder holding files: started again, R3-2)
@@ -385,6 +391,8 @@ Singleton {
         id: cfgFile
         path: Paths.configDir + "/onedrive.json"
         watchChanges: true
+        onFileChanged: reload()
+        blockLoading: true // (setOption reads it again right before writing)
         printErrors: false
         onLoaded: { let o = {}; try { o = JSON.parse(text() || "{}") || {}; } catch (e) { o = {}; } root._readCfg(o); }
         onLoadFailed: root._readCfg({})

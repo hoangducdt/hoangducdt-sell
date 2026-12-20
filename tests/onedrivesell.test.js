@@ -560,3 +560,13 @@ test("pollMs: status every 15 s connected; a try every 5 s, every 60 s with the 
     assert.equal(S.pollMs(false, "disabled"), 60000);
     assert.equal(S.pollMs(true, "disabled"), 15000);
 });
+
+// audit 11 R1#1: a key set in Settings is merged into the file as it is now — keys written outside the shell
+// (clientId…) stay; a broken file is not overwritten
+test("mergeOption: setOption keeps keys written outside the shell; broken JSON → null", () => {
+    assert.deepEqual(JSON.parse(S.mergeOption('{"clientId":"abc","cacheLimitGB":5}', "uploadKBps", 100)), { clientId: "abc", cacheLimitGB: 5, uploadKBps: 100 });
+    assert.match(S.mergeOption("", "mountDir", "/m"), /^\{\n {2}"mountDir": "\/m"\n\}\n$/);
+    assert.equal(S.mergeOption('{"clientId": "abc",', "mountDir", "/m"), null);
+    assert.equal(S.mergeOption("[1,2]", "mountDir", "/m"), null);
+    assert.equal(S.mergeOption("null", "mountDir", "/m"), null);
+});
