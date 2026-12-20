@@ -225,6 +225,7 @@ Singleton {
 
     // the user service (scripts/onedrive-build.sh writes it): OneDrive on / off for good
     property string service: ""          // enabled / disabled / "" (no service: run by hand)
+    property bool loginTold: false       // the first-use sign-in notice given this session (S.notices)
     property int missed: 0               // checks in a row that found no daemon (pollMs backs off)
     onServiceChanged: missed = 0         // (turned on in Settings: looked for at once again)
     readonly property bool enabled: service === "enabled"
@@ -240,7 +241,8 @@ Singleton {
 
     // desktop notices, as OneDrive's own (lib/onedrivesell.js notices: each once, when it starts)
     function _notify(before: var, after: var, ev: var): void {
-        for (const n of S.notices(before, after, ev)) {
+        for (const n of S.notices(before, after, ev, { loginTold: root.loginTold })) {
+            if (n.key === "firstLogin") root.loginTold = true;
             const fill = t => t.indexOf("%1") >= 0 ? t.arg(n.arg) : t;
             const argv = Proc.notifyArgv(fill(I18n.tr(n.title)), fill(I18n.tr(n.body)),
                                          { urgency: n.urgency, icon: n.icon, actions: (n.actions || []).map(a => a.key + "=" + I18n.tr(a.label)) });

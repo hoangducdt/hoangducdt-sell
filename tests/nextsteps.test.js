@@ -228,3 +228,28 @@ test("nextsteps: gh-codeql installs the extension then downloads its CLI; found 
         assert.equal(run(), "gh-codeql");
     } finally { fs.rmSync(home, { recursive: true }); }
 });
+
+// audit 11 R4#4: Sell's OneDrive installed and never signed in was a line in the installer's log only — a
+// step of its own (a new id: "onedrive-login" was the old client's, still skipped); done once signed in
+// (the daemon's token file) or when Sell's OneDrive is not installed
+test("nextsteps: sell-onedrive-login says where to sign in; done by the token file or no OneDrive", () => {
+    const s = N.STEPS["sell-onedrive-login"];
+    assert.ok(s && /OneDrive/.test(s.title));
+    assert.match(s.desc, /Ổ mạng & OneDrive/);
+    assert.equal(N.command("sell-onedrive-login", { dot: "/d" }), null, "done in Settings: nothing to run");
+    assert.match(s.check, /hoangducdt\/onedrive\/token\.json/);
+    assert.match(s.check, /sell-onedrive/);
+    assert.deepEqual(N.parse("sell-onedrive-login\n").map(x => x.id), ["sell-onedrive-login"]);
+    const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "ns-od-"));
+    const run = () => spawnSync("sh", ["-c", s.check], { env: { PATH: "/usr/bin:/bin", HOME: home } }).status;
+    try {
+        assert.equal(run(), 0, "not installed: nothing to do");
+        fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".local/bin/sell-onedrive"), "#!/bin/sh\n", { mode: 0o755 });
+        assert.notEqual(run(), 0, "installed, not signed in");
+        fs.mkdirSync(path.join(home, ".local/state/hoangducdt/onedrive"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".local/state/hoangducdt/onedrive/token.json"), "{}");
+        assert.equal(run(), 0, "signed in");
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});

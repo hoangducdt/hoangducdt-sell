@@ -621,3 +621,19 @@ test("pendTransfer keeps the latest progress per file; flushing it gives the sam
     assert.deepEqual(S.flushTransfers(m, pend), each);
     assert.equal(S.flushTransfers(m, {}), m, "nothing pending: the same model (no rebinding)");
 });
+
+// audit 11 R4#4: on first use (installed, never signed in) the first status is need-login — "nothing known
+// before" said nothing, and the installer's log line was the only hint. Said once per session now.
+test("notices: the first status being need-login says so once", () => {
+    const keys = (b, a, once) => S.notices(b, a, null, once).map(n => n.key);
+    const first = S.fromStatus({ state: "need-login" });
+    assert.deepEqual(keys(S.fromStatus({}), first, { loginTold: false }), ["firstLogin"]);
+    assert.deepEqual(keys(S.fromStatus({}), first, { loginTold: true }), [], "once a session");
+    assert.deepEqual(keys(S.fromStatus({}), S.fromStatus({ state: "ok" }), { loginTold: false }), []);
+    assert.deepEqual(keys(first, first, { loginTold: false }), [], "only the first status");
+    const n = S.notices(S.fromStatus({}), first, null, { loginTold: false })[0];
+    assert.ok(n.title && n.body && S.NOTICES.firstLogin);
+    const qml = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "OneDriveSell.qml"), "utf8");
+    assert.match(qml, /S\.notices\(before, after, ev, \{ loginTold: root\.loginTold \}\)/);
+    assert.match(qml, /n\.key === "firstLogin"[^\n]*root\.loginTold = true|root\.loginTold = true/);
+});
