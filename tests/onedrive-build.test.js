@@ -16,7 +16,9 @@ function scratch() {
     fs.mkdirSync(bin);
     // go build -o OUT …: writes a tiny program at OUT (records the call)
     fs.writeFileSync(path.join(bin, "go"), `#!/bin/sh
+[ "$1" = env ] && [ "$2" = GOPROXY ] && { echo "$FAKE_GOPROXY"; exit 0; }
 echo "go $*" >> "${d}/calls"
+echo "proxy GOPROXY=$GOPROXY" >> "${d}/calls"
 echo "env GOENV=$GOENV GOFLAGS=$GOFLAGS GOTOOLCHAIN=$GOTOOLCHAIN GOSUMDB=$GOSUMDB GOPRIVATE=$GOPRIVATE GOINSECURE=$GOINSECURE GONOSUMDB=$GONOSUMDB" >> "${d}/calls"
 echo "cache GOMODCACHE=$GOMODCACHE GOCACHE=$GOCACHE GOPATH=$GOPATH" >> "${d}/calls"
 [ "$FAIL_GO" = 1 ] && { echo "main.go:1: syntax error" >&2; exit 1; }
@@ -178,4 +180,19 @@ test("build: --check stays ok when Python leaves byte-code beside the extension"
     fs.appendFileSync(path.join(copy, "onedrive/integrations/nautilus/sell_onedrive.py"), "\n# x\n");
     assert.equal(runCopy(["--check"]).stdout.trim(), "stale");
     fs.rmSync(d, { recursive: true });
+});
+
+// audit 11 R3#7: GOENV=off dropped a GOPROXY set with `go env -w` too — a machine that cannot reach
+// proxy.golang.org (behind a firewall) could not build. That one value is taken from the user's go env,
+// only as a list of https URLs / direct / off; GOFLAGS and the rest stay cleared.
+test("build: a GOPROXY set with go env -w is used; GOFLAGS from it is not", () => {
+    for (const [given, used] of [["https://goproxy.cn,direct", "https://goproxy.cn,direct"], ["https://a.example|https://b.example", "https://a.example|https://b.example"],
+        ["", ""], ["file:///tmp/evil", ""], ["https://x.example;rm -rf /", ""], ["http://plain.example", ""]]) {
+        const d = scratch();
+        const r = run(d, [], { FAKE_GOPROXY: given, GOFLAGS: "-toolexec=/tmp/evil" });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.match(calls(d), new RegExp("^proxy GOPROXY=" + used.replace(/[.|]/g, "\\$&") + "$", "m"), given);
+        assert.match(calls(d), /^env GOENV=off GOFLAGS= /m);
+        fs.rmSync(d, { recursive: true });
+    }
 });

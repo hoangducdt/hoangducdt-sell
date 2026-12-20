@@ -75,7 +75,14 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$bindir"
 # the user's go env (~/.config/go/env: GOFLAGS=-toolexec=…) and the settings that run code or skip the
 # checksum database are not taken: the build runs in the install's terminal (audit 6.159.10 F-R2-01)
-if ! (cd "$src" && env GOENV=off GOFLAGS= GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPRIVATE= GOINSECURE= GONOSUMDB= \
+# but the module proxy the user set (go env -w GOPROXY=…: proxy.golang.org is out of reach behind some
+# firewalls — audit 11 R3#7), only as a list of https URLs / direct / off; anything else: Go's default
+proxy=$(cd "$src" && "$go" env GOPROXY 2>/dev/null || true)
+ok=1
+IFS=',|' read -r -a parts <<< "$proxy"
+for p in "${parts[@]}"; do [[ "$p" =~ ^(https://[A-Za-z0-9._~:/@%+-]+|direct|off)$ ]] || ok=0; done
+{ [ "$ok" = 1 ] && [ "${#parts[@]}" -gt 0 ] && [[ "$proxy" != *$'\n'* ]]; } || proxy=""
+if ! (cd "$src" && env GOENV=off GOFLAGS= GOPROXY="$proxy" GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPRIVATE= GOINSECURE= GONOSUMDB= \
         GOMODCACHE="$gocache/mod" GOCACHE="$gocache/build" GOPATH="$gocache/path" \
         CGO_ENABLED=0 "$go" build -modcacherw -trimpath -o "$tmp/sell-onedrive" ./cmd/sell-onedrive) 2>"$tmp/err"; then
     failed "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')" 5
