@@ -125,7 +125,15 @@ case " $* " in *" --system "*login1*)
   case "$1" in monitor) exec sleep infinity ;; *) echo "login1: not in the nested session" >&2; exit 1 ;; esac ;; esac
 exec /usr/bin/gdbus "$@"
 SH
-chmod +x "$D/bin/systemd-inhibit" "$D/bin/gdbus"
+# BlueZ is the real machine's (system bus): the nested shell's pairing agent (services/BtAgent.qml) would become
+# its default agent — a pairing on the real machine asked the nested shell (audit 11 R3#9). It reads the
+# agent's commands and registers nothing.
+cat > "$D/bin/bluetoothctl" <<'SH'
+#!/bin/sh
+echo "$(date +%T) bluetoothctl $* (giả trong niri lồng: không đăng ký agent)" >> "$(dirname "$0")/../blocked.log"
+exec cat > /dev/null
+SH
+chmod +x "$D/bin/systemd-inhibit" "$D/bin/gdbus" "$D/bin/bluetoothctl"
 
 # chuột + phím ảo (chỉ nói với compositor trong WAYLAND_DISPLAY: niri lồng); cách dùng ở đầu dev/vinput.c
 "$repo/dev/vinput-build.sh" "$D" >/dev/null || echo "(không build được vinput)" >&2
@@ -136,6 +144,9 @@ cat > "$D/start.sh" <<SH
 echo "\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" > '$D/display'
 echo "\$DBUS_SESSION_BUS_ADDRESS" > '$D/bus'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
+# no input method of the session here (its bus is not this one): with one named but absent, a focused text
+# field woke qs ~100 times a second (audit 11 R5#3)
+export QT_IM_MODULE=compose
 ${SELL_NESTED_SYSTEM_BUS:+export DBUS_SYSTEM_BUS_ADDRESS='$SELL_NESTED_SYSTEM_BUS'}
 # a keyring of its own, unlocked (the shell's secret-tool: AI keys, the clipboard key): else D-Bus
 # activation starts gnome-keyring on the REAL ~/.local/share/keyrings — locked, an unlock prompt

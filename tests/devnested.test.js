@@ -202,3 +202,20 @@ test("dev-nested --stop says how much its copy holds; --wipe removes it", () => 
         assert.ok(!fs.existsSync(d));
     } finally { fs.rmSync(rt, { recursive: true, force: true }); }
 });
+
+// audit 11 R3#9: the nested shell's pairing agent (services/BtAgent.qml: bluetoothctl, default-agent) took
+// over the REAL BlueZ — a pairing on the real machine asked the nested shell. Its bluetoothctl is a fake
+// that registers nothing (it reads the agent's commands and logs that it was asked).
+test("dev-nested: nested bin fakes bluetoothctl (no agent on the real BlueZ)", () => {
+    const fake = /cat > "\$D\/bin\/bluetoothctl" <<'SH'\n([\s\S]*?)\nSH\n/.exec(s);
+    assert.ok(fake, "a bluetoothctl in the nested bin");
+    assert.doesNotMatch(fake[1], /\/usr\/bin\/bluetoothctl/);
+    assert.match(s, /chmod \+x [^\n]*"\$D\/bin\/bluetoothctl"/);
+});
+// audit 11 R5#3: the nested shell kept the session's QT_IM_MODULE=fcitx with no fcitx5 on the nested bus — a
+// focused TextInput woke qs ~100 times a second (2.6 % CPU); compose there
+test("dev-nested: start.sh sets QT_IM_MODULE=compose, never fcitx", () => {
+    const start = s.slice(s.indexOf('cat > "$D/start.sh"'), s.indexOf('chmod +x "$D/start.sh"'));
+    assert.match(start, /QT_IM_MODULE=compose/);
+    assert.doesNotMatch(start, /fcitx/);
+});
