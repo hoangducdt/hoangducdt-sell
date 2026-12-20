@@ -22,6 +22,7 @@ DrawerWindow {
 
     function reset(): void {
         pw.text = "";
+        idle.restart();
         if (open) Qt.callLater(() => pw.field.forceActiveFocus());
     }
     function cancel(): void {
@@ -37,6 +38,14 @@ DrawerWindow {
     }
 
     Shortcut { sequence: "Escape"; enabled: win.open; onActivated: win.cancel() }
+    // a request left unanswered: cancelled after 5 minutes with nothing typed, as with Escape — it kept the
+    // window over the screen and the caret blinking for ever (audit 11 R5#4)
+    Timer {
+        id: idle
+        interval: 300000   // (5 minutes)
+        running: win.open
+        onTriggered: win.cancel()
+    }
 
     layerNamespace: "sell-polkit"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -113,6 +122,7 @@ DrawerWindow {
                 password: !win.flow?.responseVisible
                 placeholder: (win.flow?.inputPrompt ?? "").trim() || I18n.tr("Mật khẩu")
                 onAccepted: win.submit()
+                onTextChanged: idle.restart()
             }
             StyledText {
                 visible: Polkit.error !== ""
