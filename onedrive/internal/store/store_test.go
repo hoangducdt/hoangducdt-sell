@@ -210,7 +210,7 @@ func TestMigratesV1AndCacheRecords(t *testing.T) {
 	defer s2.Close()
 	var v int
 	_ = s2.db.QueryRow("PRAGMA user_version").Scan(&v)
-	if v != schemaVersion || v != 6 {
+	if v != schemaVersion || v != 7 {
 		t.Fatalf("version %d", v)
 	}
 	_ = s2.Update(ctx, func(tx *Tx) error {
@@ -329,5 +329,44 @@ func TestOnRollbackUndoesWhenCommitFails(t *testing.T) {
 		return nil
 	}); err != nil || undone != 2 {
 		t.Fatalf("committed: %v, undone %d", err, undone)
+	}
+}
+
+// 6.159.13: the errors kept before NetError hid the URL's query still carried the download / upload token
+// (tempauth=…) — shown by status and Settings until the item finally went through. Migrating takes it out.
+func TestMigrationHidesTokensInOldErrors(t *testing.T) {
+	s, p := open(t)
+	const tok = `content: not on this machine and offline: network: Get "https://my.example.com/personal/x/_layouts/15/download.aspx?UniqueId=51f0&tempauth=v1e.SECRET.SIG&ApiVersion=2.0": http2: timeout awaiting response headers`
+	const noQuote = `network: Put https://up.example.com/up?tempauth=SECRET2`
+	if _, err := s.db.Exec(`INSERT INTO transfers (drive_id, item_id, kind, attempts, last_error, created) VALUES
+		('d', 'a', 'download', 2, ?, 1), ('d', 'b', 'upload', 1, ?, 1), ('d', 'c', 'download', 1, 'plain error?', 1);
+		PRAGMA user_version = 6`, tok, noQuote); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	s2, err := Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s2.Close()
+	got := map[string]string{}
+	rows, err := s2.db.Query("SELECT item_id, last_error FROM transfers")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var id, e string
+		_ = rows.Scan(&id, &e)
+		got[id] = e
+	}
+	rows.Close()
+	if strings.Contains(got["a"], "SECRET") || got["a"] != `content: not on this machine and offline: network: Get "https://my.example.com/personal/x/_layouts/15/download.aspx": http2: timeout awaiting response headers` {
+		t.Fatalf("a: %q", got["a"])
+	}
+	if got["b"] != "network: Put https://up.example.com/up" {
+		t.Fatalf("b: %q", got["b"])
+	}
+	if got["c"] != "plain error?" {
+		t.Fatalf("an error with no token is left as it is: %q", got["c"])
 	}
 }
