@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"sell-onedrive/internal/config"
+	"sell-onedrive/internal/daemon"
 	"sell-onedrive/internal/graphtest"
 	"sell-onedrive/internal/place"
 	"sell-onedrive/internal/quickxor"
@@ -469,5 +471,72 @@ func TestUnmountStaleLeavesALiveFolder(t *testing.T) {
 	}
 	if code := h.run("unmount-stale"); code != 0 { // (none kept: nothing to do)
 		t.Fatalf("%d", code)
+	}
+}
+
+// audit 6.160.8.10 F4: a folder inside another drive's contents was made (MkdirAll) before place refused it —
+// an empty folder left in that drive's data, and the reason given was another one's. Refused first, said so.
+func TestRefusedFolderIsNotMade(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	other := t.TempDir()
+	if err := os.WriteFile(filepath.Join(other, ".sell-place"), []byte("gdrive:x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(other, "sub", "OneDrive")
+	done := make(chan int, 1)
+	go func() { done <- h.run("mount", dir) }()
+	select {
+	case code := <-done:
+		if code == 0 {
+			t.Fatal("mounted inside another drive's contents")
+		}
+	case <-time.After(20 * time.Second): // (mounted there: taken off, said)
+		_ = exec.Command("fusermount3", "-uz", dir).Run()
+		t.Fatal("mounted inside another drive's contents")
+	}
+	if _, err := os.Stat(filepath.Join(other, "sub")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("made: %v", err)
+	}
+	b, err := os.ReadFile(filepath.Join(h.home, ".local/state/hoangducdt/onedrive", startErrorFile))
+	if err != nil || !strings.Contains(string(b), `"reason":"inside"`) {
+		t.Fatalf("%s %v", b, err)
+	}
+}
+
+// audit 6.160.8.10 F7: another account's store that could not be cleared (ResetIfMarked failing) ended the
+// daemon with 1 and said nothing to Settings — "not running", no reason. Its reason is kept now.
+func TestResetRefusedIsSaid(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	paths, err := config.PathsOf(func(k string) string {
+		if k == "HOME" {
+			return h.home
+		}
+		return ""
+	}, config.OneDrive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(paths.DBFile(), "x"), 0o700); err != nil { // (a store that cannot go)
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(paths.StateDir, daemon.ResetMarker), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	done := make(chan int, 1)
+	go func() { done <- h.run("mount", dir) }()
+	select {
+	case code := <-done:
+		if code == 0 {
+			t.Fatal("ran on another account's store")
+		}
+	case <-time.After(20 * time.Second):
+		_ = exec.Command("fusermount3", "-uz", dir).Run()
+		t.Fatal("ran on another account's store")
+	}
+	if b, err := os.ReadFile(filepath.Join(paths.StateDir, startErrorFile)); err != nil || !strings.Contains(string(b), `"reason":"other"`) {
+		t.Fatalf("not said: %s %v", b, err)
 	}
 }

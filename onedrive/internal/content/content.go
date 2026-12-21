@@ -903,7 +903,7 @@ func (c *Cache) verify(it *store.Item) error {
 			return err
 		}
 		h := c.g.NewHash()
-		_, err = io.Copy(h, io.LimitReader(f, it.Size))
+		_, err = io.Copy(h, remote.ContextReader(c.base, io.LimitReader(f, it.Size))) // (stops with Close: U1)
 		f.Close()
 		if err != nil {
 			return err

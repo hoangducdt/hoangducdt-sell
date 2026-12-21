@@ -597,3 +597,35 @@ func TestProbeThroughSymlinkedParent(t *testing.T) {
 		t.Fatalf("%q %v: a link others could swap", why, err)
 	}
 }
+
+// audit 6.160.8.10 F7: the old contents not removed (a disk mounted inside them meanwhile): the drive did not
+// start at all. It starts, on the contents moved; the old ones are removed at a later start.
+func TestDropRefusedKeepsRunning(t *testing.T) {
+	e := setup(t)
+	e.fill(e.o.Default)
+	inner := e.o.Default + "/d1"
+	mountedInside := true // (from when the copy has its name: a disk mounted inside the old one then)
+	dev := device
+	device = func(p string) (uint64, error) {
+		if mountedInside && exists(e.disk+"/.OneDrive-data") && (p == inner || strings.HasPrefix(p, inner+"/")) {
+			return 9, nil
+		}
+		return dev(p)
+	}
+	r, err := Open(context.Background(), e.o)
+	if err != nil {
+		t.Fatalf("not started: %v", err)
+	}
+	if r.Dir != e.disk+"/.OneDrive-data" {
+		t.Fatalf("%+v", r)
+	}
+	e.check(r.Dir)
+	if !exists(inner) {
+		t.Fatal("removed through the mount")
+	}
+	mountedInside = false
+	if r := e.open(); r.Dir != e.disk+"/.OneDrive-data" {
+		t.Fatalf("%+v", r)
+	}
+	e.none(e.o.Default)
+}

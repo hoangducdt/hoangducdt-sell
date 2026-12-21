@@ -568,6 +568,16 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 		}
 		return startError(paths, "other", files, err.Error())
 	}
+	// inside a drive's contents (the other's, this one's own): refused before anything is made there — an empty
+	// folder was left in that drive's data, and a folder given here was even mounted (audit 6.160.8.10 F4)
+	inside := place.InsideContents(dir)
+	if r, err := filepath.EvalSymlinks(dir); inside == "" && err == nil { // (by its real name too: F6)
+		inside = place.InsideContents(r)
+	}
+	if inside != "" {
+		fmt.Fprintf(e.stderr, "%s is inside a cloud drive's data (%s): choose another folder\n", dir, inside)
+		return startError(paths, "inside", dir, inside)
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return startError(paths, "folder", dir, err.Error())
@@ -588,7 +598,7 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 	// (another account signed in last time: its store and cache go — what was not sent was copied out)
 	if reset, err := daemon.ResetIfMarked(paths.StateDir, db, files); err != nil {
 		fmt.Fprintln(e.stderr, "reset:", err)
-		return 1
+		return startError(paths, "other", files, err.Error()) // (said in Settings, not only the journal: F7)
 	} else if reset {
 		fmt.Fprintln(e.stderr, "another account: starting fresh")
 	}
@@ -604,6 +614,9 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 	case err != nil:
 		fmt.Fprintln(e.stderr, err)
 		return startError(paths, "other", files, err.Error())
+	}
+	if stored.Left != nil { // (a disk mounted inside them: removed at a later start — F7)
+		fmt.Fprintf(e.stderr, "the old files' contents are kept for now: %v\n", stored.Left)
 	}
 	if stored.Problem != "" {
 		fmt.Fprintf(e.stderr, "the files' contents stay at %s (%s): %v\n", stored.Dir, stored.Problem, stored.Err)

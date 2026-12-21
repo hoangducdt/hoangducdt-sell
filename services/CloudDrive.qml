@@ -130,15 +130,17 @@ Singleton {
         dirCheck.command = S.dirCheckCommand(d);
         dirCheck.running = true;
     }
-    function _setMountDir(d: string, entries: int, real: string): void {
+    function _setMountDir(d: string, entries: int, real: string, inside: string): void {
         const other = account === "onedrive" ? GoogleDriveSell : OneDriveSell;
         // (where the other drive keeps its data, installed or not: its state folder, its store — audit 6.160.8 N1)
         const stores = [Paths.stateDir + "/" + other.account, (other.model.files || {}).dir || ""];
-        const why = S.mountDirProblem(d, shownDir, entries, other.installed ? other.shownDir : "", { stores: stores, real: real });
+        const why = S.mountDirProblem(d, shownDir, entries, other.installed ? other.shownDir : "", { stores: stores, real: real, inside: inside });
         dirProblem = why;
         if (why) return;
-        if (d === shownDir) return;
-        setOption("mountDir", d);
+        // (kept as the folder it really is: a link as its name is not mounted over — audit 6.160.8.10 F6)
+        const keep = real && real[0] === "/" ? real : d;
+        if (keep === shownDir || d === shownDir) return;
+        setOption("mountDir", keep);
     }
     // speed limits (KB/s, 0 = none), as OneDrive's own
     property int uploadKBps: 0
@@ -490,7 +492,7 @@ Singleton {
                 // (no answer — the check failed — is not "empty": it was written as if fine — F-20)
                 const c = S.dirCheckOf(text);
                 if (!c) root.dirProblem = S.DIR_UNCHECKED;
-                else root._setMountDir(dirCheck.dir, c.entries, c.real);
+                else root._setMountDir(dirCheck.dir, c.entries, c.real, c.inside);
                 if (dirCheck.next) { const d = dirCheck.next; dirCheck.next = ""; Qt.callLater(() => root.setMountDir(d)); }
             }
         }

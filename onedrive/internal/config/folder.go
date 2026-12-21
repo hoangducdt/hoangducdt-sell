@@ -36,13 +36,19 @@ func SetMountDir(getenv func(string) string, account, dir string) error {
 		if !filepath.IsAbs(dir) && !strings.HasPrefix(dir, "~/") {
 			return fmt.Errorf("config: %q is not an absolute folder", dir)
 		}
-		dir = (&Config{MountDir: dir}).Mount(home)
-		if within(home, dir) {
+		// kept as the folder it really is: a link as its name was refused by fusermount3 (no root), and one
+		// mounted went around the checks below (audit 6.160.8.10 F6)
+		named := (&Config{MountDir: dir}).Mount(home)
+		dir = resolved(named)
+		if within(home, dir) || within(resolved(home), dir) {
 			return fmt.Errorf("config: %s holds the home folder", dir)
 		}
 		// in a drive's downloaded files (the other drive's at their default place or on an old disk, a copy
 		// being made, its own): a move or reset of those goes through it (audit 6.160.8 N1)
-		if c := place.InsideContents(dir); c != "" {
+		if c := place.InsideContents(dir); c != "" || place.InsideContents(named) != "" {
+			if c == "" {
+				c = place.InsideContents(named)
+			}
 			return fmt.Errorf("config: %s is inside a drive's downloaded files %s", dir, c)
 		}
 		other := GDrive
@@ -64,7 +70,7 @@ func SetMountDir(getenv func(string) string, account, dir string) error {
 		if now, err = Load(p.ConfigFile, account); err != nil {
 			return err
 		}
-		if dir != now.Mount(home) { // (the one in use now: its files are the drive's)
+		if dir != resolved(now.Mount(home)) { // (the one in use now: its files are the drive's)
 			switch ents, err := os.ReadDir(dir); {
 			case errors.Is(err, os.ErrNotExist):
 			case err != nil:

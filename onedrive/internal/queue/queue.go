@@ -774,14 +774,14 @@ type snapshot struct {
 	hash  string
 }
 
-func (r *Runner) snap(it *store.Item) (snapshot, error) {
+func (r *Runner) snap(ctx context.Context, it *store.Item) (snapshot, error) {
 	f, err := os.Open(r.C.Path(it.DriveID, it.ID))
 	if err != nil {
 		return snapshot{}, err
 	}
 	defer f.Close()
 	h := r.G.NewHash()
-	n, err := io.Copy(h, f)
+	n, err := io.Copy(h, remote.ContextReader(ctx, f)) // (stops with the run: U1)
 	if err != nil {
 		return snapshot{}, err
 	}
@@ -811,7 +811,7 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 			// the cloud has this machine's own bytes: an upload that got there before the daemon could
 			// write it down (it died) — sent, not a change made there (audit 6.159.10 F-16)
 			if h := cloud.Hash; h != "" {
-				if sn, err := r.snap(it); err == nil && sn.hash == h {
+				if sn, err := r.snap(ctx, it); err == nil && sn.hash == h {
 					return done, r.uploaded(ctx, it, sn, cloud, st)
 				}
 			}
@@ -820,7 +820,7 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 			base = cloud.CTag
 		}
 	}
-	sn, err := r.snap(it)
+	sn, err := r.snap(ctx, it)
 	if err != nil {
 		return failed, err
 	}
