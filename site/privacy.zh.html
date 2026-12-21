@@ -1,5 +1,5 @@
 <h1>Sell Drive 隐私政策</h1>
-<p class="note">最后更新：2026 年 12 月 20 日。如译文与英文不一致，以英文为准。</p>
+<p class="note">最后更新：2026 年 12 月 21 日。如译文与英文不一致，以英文为准。</p>
 <p>本政策适用于 Sell Drive，即 <a href="https://github.com/hoangducdt/hoangducdt-sell">Hoàng Đức Sell</a> 的 Google 云端硬盘功能，由 Hoàng Đức 开发。Sell Drive 在您自己的电脑上运行。本项目没有接收您数据的服务器，开发者无法看到您的文件、账号或登录信息。</p>
 
 <h2>访问的数据</h2>
@@ -16,8 +16,8 @@
 
 <h2>数据的存储位置</h2>
 <ul>
-  <li>文件信息和已下载的文件保存在您电脑的个人文件夹中。</li>
-  <li>目前的测试版将登录令牌保存在只有您的用户账户才能读取的文件中。向公众发布的版本会将令牌加密保存在系统密钥环中。</li>
+  <li>文件信息保存在您电脑的个人文件夹中（<code>~/.local/state/hoangducdt/gdrive/</code>）。已下载的文件保存在您为云端硬盘选择的文件夹所在的磁盘上，位于其旁边的隐藏文件夹中（文件夹 <code>GoogleDrive</code> 对应 <code>.GoogleDrive-data</code>）。</li>
+  <li>长期有效的登录令牌加密保存在系统密钥环中（GNOME Keyring、KWallet 等）。只有在没有可用的密钥环时，令牌才保存在只有您的用户账户才能读取的文件中，并在密钥环可用后立即移入其中。</li>
   <li>您的电脑与 Google 之间传输的数据通过 HTTPS 加密。</li>
 </ul>
 
@@ -30,7 +30,7 @@
 <h2>数据的保留与删除</h2>
 <ul>
   <li><strong>退出登录：</strong>在应用中退出即可从电脑上删除登录令牌。已下载的文件会保留，直到您将其删除。</li>
-  <li><strong>删除本地数据：</strong>删除 <code>~/.local/state/hoangducdt/</code> 中 Sell Drive 的文件夹。尚未上传的更改将会丢失。</li>
+  <li><strong>删除本地数据：</strong>在设置中关闭 Google Drive，然后删除 <code>~/.local/state/hoangducdt/gdrive/</code> 以及您所选文件夹旁边的隐藏数据文件夹（例如 <code>.GoogleDrive-data</code>）。尚未上传的更改将会丢失。退出登录也会从密钥环中删除令牌（“Sell: Google Drive”）。</li>
   <li><strong>撤销访问权限：</strong>可随时在 <a href="https://myaccount.google.com/connections">Google 账号的关联页面</a>操作。</li>
 </ul>
 <p>开发者不持有您数据的任何副本，因此项目方没有需要删除的数据。</p>

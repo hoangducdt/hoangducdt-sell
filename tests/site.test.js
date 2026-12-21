@@ -81,3 +81,18 @@ test("markdown: what the README uses; HTML in it is text; only web and repo link
     assert.throws(() => S.markdown(["[s](javascript:alert)"]));
     assert.equal(S.slug("Uninstall / restore"), "uninstall--restore");
 });
+
+// audit 6.160.8 R1-23 / R2-03 / R4-F4: the pages Google reads for its review said what the code no longer does —
+// the login "in a file" of a "test version" (it is in the keyring; the file only when there is none), "only a test
+// program so far", the data "in the home folder" (on the chosen folder's disk since 6.160.7).
+for (const [lang, keyring, test_, dev] of [["vi", /vòng khoá/, /Bản thử/i, /đang được phát triển/],
+    ["en", /keyring/i, /test version/i, /under development|in development/i],
+    ["zh", /密钥环/, /测试版/, /正在开发/]]) {
+    test(`site ${lang}: the privacy page says where the login and the data really are`, () => {
+        const p = fs.readFileSync(path.join(__dirname, `../site/privacy.${lang}.html`), "utf8");
+        assert.match(p, keyring);
+        assert.doesNotMatch(p, test_);
+        const d = fs.readFileSync(path.join(__dirname, `../site/drive.${lang}.html`), "utf8");
+        assert.doesNotMatch(d, dev);
+    });
+}

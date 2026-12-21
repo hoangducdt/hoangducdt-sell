@@ -1,5 +1,5 @@
 <h1>Sell Drive privacy policy</h1>
-<p class="note">Last updated: 20 December 2026. If the translations differ, the English text applies.</p>
+<p class="note">Last updated: 21 December 2026. If the translations differ, the English text applies.</p>
 <p>This policy covers Sell Drive, the Google Drive feature of
 <a href="https://github.com/hoangducdt/hoangducdt-sell">Hoàng Đức Sell</a>, developed by Hoàng Đức. Sell Drive runs on
 your own computer. The project has no server that receives your data, and the developer cannot see your files, your
@@ -21,9 +21,12 @@ the app. The data is not used for advertising, profiling, credit decisions or sa
 
 <h2>Where the data is kept</h2>
 <ul>
-  <li>File information and downloaded files are kept on your computer, in your home folder.</li>
-  <li>The current test version keeps the sign-in tokens in a file that only your user account can read. Versions
-  released to the public will keep them encrypted in the system keyring.</li>
+  <li>File information is kept on your computer, in your home folder (<code>~/.local/state/hoangducdt/gdrive/</code>).
+  Downloaded files are kept on the disk of the folder you chose for Drive, in a hidden folder next to it (for the folder
+  <code>GoogleDrive</code>: <code>.GoogleDrive-data</code>).</li>
+  <li>The sign-in token that lasts is kept encrypted in the system keyring (GNOME Keyring, KWallet…). Only when no
+  keyring works is it kept in a file that only your user account can read, and it moves into the keyring as soon as one
+  does.</li>
   <li>Data sent between your computer and Google is encrypted with HTTPS.</li>
 </ul>
 
@@ -42,8 +45,10 @@ non-personalized AI or machine-learning models. No person reads your data.</p>
 <ul>
   <li><strong>Sign out</strong> in the app to delete the sign-in tokens from your computer. Files already downloaded stay
   until you delete them.</li>
-  <li><strong>Delete the local data</strong> by removing Sell Drive’s folder inside
-  <code>~/.local/state/hoangducdt/</code>. Changes not uploaded yet are lost.</li>
+  <li><strong>Delete the local data</strong> by turning Google Drive off in Settings, then removing
+  <code>~/.local/state/hoangducdt/gdrive/</code> and the hidden data folder next to the folder you chose (for example
+  <code>.GoogleDrive-data</code>). Changes not uploaded yet are lost. Signing out also removes the token from the
+  keyring (“Sell: Google Drive”).</li>
   <li><strong>Withdraw access</strong> at any time on the
   <a href="https://myaccount.google.com/connections">connections page of your Google Account</a>.</li>
 </ul>
