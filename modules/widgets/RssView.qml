@@ -6,8 +6,6 @@ import qs.services
 import qs.components
 import "../../lib/rss.js" as R
 
-// 6.73.3: the newest items of an RSS / Atom feed (services/Feeds.qml); a click opens the item's
-// link in the browser. Held (fetched) only while the widget runs.
 Item {
     id: root
     required property Item body
@@ -16,7 +14,6 @@ Item {
     readonly property real px: body.op("size") ?? 14
     readonly property real pad: body.op("card") === true ? Theme.padding.large : 0
 
-    // hold the feed of `url` while live (a new URL: the old one is let go)
     property string held: ""
     readonly property string want: body.live && R.validUrl(url) ? url : ""
     onWantChanged: sync()

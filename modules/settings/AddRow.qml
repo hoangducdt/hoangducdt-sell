@@ -4,7 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// "+ key value" row for the config editors.
 RowLayout {
     id: root
     property string hint: ""

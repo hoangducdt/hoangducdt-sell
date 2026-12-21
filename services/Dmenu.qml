@@ -4,8 +4,6 @@ import Quickshell
 import Quickshell.Io
 import "../lib/dmenu.js" as D
 
-// dmenu mode (6.12): scripts/dmenu.sh → IPC `launcher dmenu <folder> <prompt>` → the launcher lists
-// the folder's `in`; the choice (or "" for Esc) goes back through its FIFO `out` (lib/dmenu.js).
 Singleton {
     id: root
 
@@ -16,7 +14,7 @@ Singleton {
 
     function start(folder: string, title: string): void {
         if (!D.validDir(folder, Paths.runtimeDir)) return;
-        if (active) answer("");                // an older request still waiting: cancel it
+        if (active) answer("");
         prompt = title;
         items = [];
         list.path = "";
@@ -32,7 +30,6 @@ Singleton {
         list.path = "";
     }
 
-    // the shell reloading / quitting while a script waits: answered "" (cancelled) at once (audit 10 R1#10)
     Component.onDestruction: answer("")
 
     FileView {

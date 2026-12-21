@@ -9,19 +9,18 @@ test("imLabel: fcitx5's tray tooltip → the input method's name", () => {
     assert.equal(O.imLabel("  Unikey "), "Unikey");
     assert.equal(O.imLabel(""), "");
     assert.equal(O.imLabel(undefined), "");
-    assert.equal(O.imLabel("Input Method"), "");          // no text field focused: fcitx5's generic title
+    assert.equal(O.imLabel("Input Method"), "");
 });
 
 test("imChanged: only a real switch pops the OSD (not startup, not the tray going away)", () => {
-    assert.equal(O.imChanged("", "Keyboard - English (US)"), false);     // first value
+    assert.equal(O.imChanged("", "Keyboard - English (US)"), false);
     assert.equal(O.imChanged("Keyboard - English (US)", "Lotus"), true);
     assert.equal(O.imChanged("Lotus", "Lotus"), false);
-    assert.equal(O.imChanged("Lotus", ""), false);                         // fcitx5 quit
-    assert.equal(O.imChanged("Keyboard - English (US)", "Input Method"), false);   // focus left the text field
-    assert.equal(O.imChanged("Input Method", "Lotus"), false);             // (never remembered as the last one)
+    assert.equal(O.imChanged("Lotus", ""), false);
+    assert.equal(O.imChanged("Keyboard - English (US)", "Input Method"), false);
+    assert.equal(O.imChanged("Input Method", "Lotus"), false);
 });
 
-// 6.50: OSD for toggles — touchpad, power profile, Do not disturb, workspace, keep-awake, airplane mode
 test("toggleInfo: icon, label (Vietnamese, I18n.tr'd in QML), value, on", () => {
     assert.deepEqual(O.toggleInfo("touchpad", true), { icon: "touchpad_mouse", label: "Touchpad", value: "Tắt", on: false });
     assert.deepEqual(O.toggleInfo("touchpad", false), { icon: "touchpad_mouse", label: "Touchpad", value: "Bật", on: true });

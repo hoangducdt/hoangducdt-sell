@@ -1,4 +1,3 @@
-// 6.144.3: scripts/pad-rumble.py — the ff_effect bytes the kernel expects (64-bit), and only event nodes
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
@@ -13,11 +12,11 @@ test("--dry: 48-byte ff_effect, EVIOCSFF / EVIOCRMFF numbers, FF_RUMBLE with len
     assert.equal(rmff, "0x40044581");
     const b = Buffer.from(hex, "hex");
     assert.equal(b.length, 48);
-    assert.equal(b.readUInt16LE(0), 0x50);       // FF_RUMBLE
-    assert.equal(b.readInt16LE(2), -1);          // a new effect
-    assert.equal(b.readUInt16LE(10), 400);       // replay.length
-    assert.equal(b.readUInt16LE(16), 65535);     // u.rumble.strong_magnitude (the union at 16)
-    assert.equal(b.readUInt16LE(18), 4096);      // weak
+    assert.equal(b.readUInt16LE(0), 0x50);
+    assert.equal(b.readInt16LE(2), -1);
+    assert.equal(b.readUInt16LE(10), 400);
+    assert.equal(b.readUInt16LE(16), 65535);
+    assert.equal(b.readUInt16LE(18), 4096);
 });
 
 test("bounds: length 50–3000 ms, magnitudes 0–65535, junk → defaults", () => {

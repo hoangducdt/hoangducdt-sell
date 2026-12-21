@@ -4,18 +4,14 @@ import Quickshell
 import qs.config
 import "../lib/island.js" as Isl
 
-// 6.132.2: what the bar's island (bar.island notch / island, lib/island.js) shows for a moment: a new
-// notification, the next track, recording started / stopped, the charger plugged in / out. One at a
-// time, by priority; nothing is kept while the island is off.
 Singleton {
     id: root
 
-    // bar.island is per screen (audit 10 R3#1): on as soon as one screen has an island
     readonly property bool islandOn: Quickshell.screens.some(s => Config.forScreen("bar", s.name, "island", "off") !== "off")
     readonly property bool wanted: islandOn && Config.get("bar.islandActivity", true)
     property var st: Isl.empty()
     readonly property var current: st.cur
-    readonly property real bornAt: Date.now()   // (the first values at start-up are not news)
+    readonly property real bornAt: Date.now()
 
     onWantedChanged: if (!wanted) { st = Isl.empty(); timer.stop(); }
     function add(item: var): void {
@@ -47,7 +43,6 @@ Singleton {
     }
     Connections {
         target: Media
-        // (players send the new track's metadata before saying they play it: looked at a moment later)
         function onTrackKeyChanged(): void { trackLater.restart(); }
     }
     Connections {

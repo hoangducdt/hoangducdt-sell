@@ -1,5 +1,3 @@
-// 6.27.1: per VPN profile — its own DNS servers (NetworkManager, nmcli modify by uuid) and a system
-// proxy (GNOME proxy settings through gsettings) set while that profile is up, put back after.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const V = require("../lib/vpnextra.js");

@@ -7,24 +7,19 @@ import qs.components
 import ".."
 import "../../../lib/rgb.js" as R
 
-// 6.143.2: RGB / ARGB lighting (docs/6.143.2-rgb-page.md) — the devices OpenRGB sees (services/Rgb.qml),
-// an effect per device or the same on all, chosen on tiles that play it, its colors, brightness, speed.
 ColumnLayout {
     id: page
     spacing: Theme.spacing.small
 
-    // "" = every device; else a device key (lib/rgb.js)
     property string target: ""
     readonly property var dev: Rgb.devices.find(d => d.key === target) ?? null
-    // the modes offered: the device's, or for "all" every mode some device has (in the order first seen)
     readonly property var modes: dev ? dev.modes : Rgb.devices.reduce((a, d) => a.concat(d.modes.filter(m => !a.includes(m))), [])
-    // the setting shown: the saved one, else (one device) the mode it is in now
     readonly property var cur: {
         const first = dev ?? Rgb.devices.find(d => R.clean(Rgb.saved[d.key], d)) ?? null;
         const s = first ? R.clean(Rgb.saved[first.key], first) : null;
         return s ?? { mode: dev ? dev.current : "", colors: [], brightness: 100, speed: 50 };
     }
-    property int colorAt: 0           // the color being edited
+    property int colorAt: 0
     readonly property var colorsShown: cur.colors.length ? cur.colors : [R.hex(String(Theme.colors.m3primary))]
 
     function put(change: var): void {
@@ -54,7 +49,7 @@ ColumnLayout {
             CfgSwitch { enabled: Rgb.installed; key: "rgb.enabled"; def: false }
         }
     }
-    SettingRow {   // (audit 11 R1#7: a setting that failed said nothing)
+    SettingRow {
         visible: Rgb.active && Rgb.applyError !== ""
         icon: "error"; title: I18n.tr("Chưa đặt được đèn"); description: Rgb.applyError
         IconButton { icon: "refresh"; tooltip: I18n.tr("Dò lại"); onClicked: Rgb.rescan() }
@@ -75,7 +70,6 @@ ColumnLayout {
         CfgSwitch { key: "rgb.offOnSleep"; def: true }
     }
 
-    // 6.152: lights that react (services/RgbReact.qml)
     SectionTitle { text: "Phản ứng theo sự kiện"; visible: Rgb.active }
     StyledText {
         visible: Rgb.active

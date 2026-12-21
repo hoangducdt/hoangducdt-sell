@@ -2,8 +2,6 @@ import QtQuick
 import QtQuick.Shapes
 import qs.theme
 
-// The last frametimes (µs, oldest first) as a line: higher = slower. Scaled to the slowest frame
-// shown (at least 20 ms, so a steady game is a flat line low in the box).
 Item {
     id: root
     property var values: []

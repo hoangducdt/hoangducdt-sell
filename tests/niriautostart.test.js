@@ -25,7 +25,7 @@ test("setEnabled comments / uncomments one line, keeping its indent", () => {
     assert.equal(off.split("\n")[1], '    // spawn-at-startup "oldbar"');
     const on = A.setEnabled(src, 4, true);
     assert.equal(on.split("\n")[4], '    spawn-at-startup "steam" "-silent"');
-    assert.equal(A.setEnabled(src, 2, false), src);          // not a spawn line: untouched
+    assert.equal(A.setEnabled(src, 2, false), src);
 });
 
 test("remove and add", () => {
@@ -35,7 +35,6 @@ test("remove and add", () => {
     assert.match(A.add("", 'say "x"'), /^spawn-sh-at-startup "say \\"x\\""\n$/);
 });
 
-// audit 4 R1#M3: a "//" inside a quoted argument (a URL) is not a comment — the command was cut there
 test("entries: // inside quotes is part of the command; an unquoted // starts the comment", () => {
     const t = 'spawn-at-startup "firefox" "https://example.org/a"   // browser\nspawn-sh-at-startup "curl -s https://x.y/z | sh" // c';
     const e = A.entries(t);

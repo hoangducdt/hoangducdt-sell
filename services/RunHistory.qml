@@ -6,13 +6,11 @@ import qs.config
 import "../lib/run.js" as R
 import "../lib/launcher.js" as L
 
-// 6.111: the launcher's "$ cmd" (lib/run.js): run a shell command in the background or in the terminal,
-// remember the ones run (run-history.json; launcher.runHistory off → nothing kept, the list emptied).
 Singleton {
     id: root
 
     readonly property bool keep: Config.get("launcher.runHistory", true) === true
-    property var history: []             // newest first
+    property var history: []
     onKeepChanged: if (!keep && history.length) _save([])
 
     function run(cmd: string, inTerminal: bool): void {

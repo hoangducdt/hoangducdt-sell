@@ -1,6 +1,4 @@
 "use strict";
-// Clipboard (6.123.1): a text entry is edited in the launcher; cliphist cannot change an entry in place,
-// so the new text is stored (it becomes the newest) and then the old entry deleted; a pin keeps its place.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");

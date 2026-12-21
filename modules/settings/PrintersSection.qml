@@ -4,9 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.157.9: printers in Settings (lib/printers.js, services/Printers.qml) — only when CUPS is installed: the
-// printers (state, why stopped), the person's default one (lpoptions, no root), a test page, the queue; adding /
-// removing / a printer's options stay in the system tool (system-config-printer, else CUPS's web page).
 ColumnLayout {
     id: sec
     spacing: Theme.spacing.small
@@ -22,7 +19,6 @@ ColumnLayout {
             : Printers.printers.length === 0 ? I18n.tr("Chưa có máy in. Máy in trong mạng thường tự hiện khi bấm Thêm máy in.") : "")
         visible: text !== ""
     }
-    // (5.96.2: the service turned on here — systemctl through SysCfg, polkit asks — not a command to type)
     Chip {
         visible: Printers.available && !Printers.running && !Printers.error
         text: I18n.tr("Bật"); icon: "power_settings_new"; selected: true; enabled: !SysCfg.busy

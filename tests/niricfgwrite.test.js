@@ -4,7 +4,6 @@ const fs = require("fs"), os = require("os"), path = require("path"), cp = requi
 const SCRIPT = path.join(__dirname, "..", "scripts", "niri-cfg-write.sh");
 const md5 = s => require("crypto").createHash("md5").update(s).digest("hex");
 
-// an isolated niri config + a fake `niri` that logs each validate
 function setup() {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-ncw-"));
     fs.mkdirSync(path.join(d, "cfg/niri/cfg"), { recursive: true });
@@ -28,7 +27,7 @@ test("--expect: written only when the file is still what the writer read (4.7.2)
         r = run(["--expect", md5("input { }\n")], "input { touchpad { tap; } }\n");
         assert.equal(r.status, 0, r.stderr);
         assert.equal(fs.readFileSync(file, "utf8"), "input { touchpad { tap; } }\n");
-        r = run([], "input { }\n");                       // without --expect: as before
+        r = run([], "input { }\n");
         assert.equal(r.status, 0, r.stderr);
     } finally { fs.rmSync(d, { recursive: true }); }
 });
@@ -43,11 +42,10 @@ test("the lock is taken before the copy is validated (another writer can't slip 
         const r = run([], "input { }\n", { NIRI_CFG_LOCK_WAIT: "1" });
         holder.kill();
         assert.equal(r.status, 4, r.stderr);
-        assert.equal(fs.existsSync(path.join(d, "niri.log")), false);   // validate never ran
+        assert.equal(fs.existsSync(path.join(d, "niri.log")), false);
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
-// 4.7 LOW (R1#8): edits dropped after a rejected / failed write still end with jobDone
 test("NiriCfg / AppCfg (CfgStore): dropping the queue emits jobDone for every dropped edit", () => {
     const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "../components/CfgStore.qml"), "utf8");
     assert.doesNotMatch(qml, /store\.queue = \[\];/, "the queue is only emptied through dropQueue()");
@@ -68,7 +66,6 @@ test("a broken symlink elsewhere in the niri dir doesn't block writes; validate 
 test("a write that fails half-way puts the file back from the backup, exit ≠ 0 (audit 3 R1#9)", () => {
     const { d, run, file } = setup();
     try {
-        // a `cat` that writes half the file then fails (disk full / killed mid-write)
         fs.writeFileSync(path.join(d, "bin/cat"), '#!/bin/sh\nif [ $# -gt 0 ]; then head -c 5 "$1"; exit 1; fi\nexec /usr/bin/cat\n', { mode: 0o755 });
         const r = run([], "input { touchpad { tap; } }\n");
         assert.notEqual(r.status, 0);
@@ -98,8 +95,7 @@ test("sell-binds.kdl: written through the writer (backup), 0644, no temp file le
         const dir = path.join(d, "cfg/niri"), f = path.join(dir, "sell-binds.kdl");
         fs.writeFileSync(path.join(dir, "config.kdl"), 'include "cfg/input.kdl"\ninclude "sell-binds.kdl"\n');
         fs.writeFileSync(f, "binds { }\n", { mode: 0o600 });
-        fs.writeFileSync(path.join(dir, ".sell-binds.OLD123.kdl"), "");            // left by a killed write
-        // a niri that rejects a file holding "BAD"
+        fs.writeFileSync(path.join(dir, ".sell-binds.OLD123.kdl"), "");
         fs.writeFileSync(path.join(d, "bin/niri"), `#!/bin/sh\nwhile [ $# -gt 1 ]; do shift; done; ! grep -q BAD "$1" 2>/dev/null\n`, { mode: 0o755 });
         const env = Object.assign({}, process.env, { XDG_CONFIG_HOME: path.join(d, "cfg"), XDG_STATE_HOME: path.join(d, "state"), PATH: path.join(d, "bin") + ":" + process.env.PATH });
         const w = input => cp.spawnSync("bash", [path.join(__dirname, "../scripts/niri-binds-write.sh"), dir], { input, env, encoding: "utf8" });

@@ -8,26 +8,22 @@ import "../lib/ai.js" as A
 import "../lib/translate.js" as Tr
 import "../lib/proc.js" as Proc
 
-// 6.113.1: translate what is on the screen (lib/ocrtr.js). start() freezes the focused screen
-// (Screenshot.freezeFor) and reads it with tesseract; translate(rect) sends the lines inside the
-// selection (image px; null = all) to the AI provider (Ollama or an API service — never a coding-agent
-// CLI, which can run tools) and fills `shown` for the overlay (modules/ocrtranslate, 6.113.2).
 Singleton {
     id: root
 
-    property string image: ""            // the frozen screenshot ("" = closed)
+    property string image: ""
     property string screenName: ""
-    property string state: ""            // "" | reading | ready | translating | done | error
+    property string state: ""
     property string error: ""
-    property var lines: []               // every line read: { text, x, y, w, h, conf } (image px)
-    property var shown: []               // the ones translated: + { tr }
+    property var lines: []
+    property var shown: []
     property string to: ""
     readonly property string where: Tr.target(Ai.provider, Ai.cli)
     readonly property var trMod: ({ LANGS: Tr.LANGS, VI_RE: Tr.VI })
-    property var words: []               // 6.113.3: { text, x, y, w, h } (image px)
-    property var picked: null            // 6.113.3: the word looked up { text, x, y, w, h, line }
-    property string anki: ""             // "" | busy | added | <error>
-    property var pendingRect: null       // a selection made before the reading ended
+    property var words: []
+    property var picked: null
+    property string anki: ""
+    property var pendingRect: null
     property bool wantTranslate: false
 
     function start(): void {
@@ -36,7 +32,7 @@ Singleton {
         ShellState.close();
         freezeLater.restart();
     }
-    Timer { id: freezeLater; interval: 350; onTriggered: freezer.running = true }   // (panels fade out first)
+    Timer { id: freezeLater; interval: 350; onTriggered: freezer.running = true }
     function close(): void {
         if (reader.running) reader.running = false;
         if (asker.running) asker.running = false;
@@ -66,7 +62,6 @@ Singleton {
         asker.running = true;
     }
 
-    // 6.113.3: the word at (image px) → Wiktionary (services/Dict.qml); false when no word is there
     function pick(px: real, py: real): bool {
         const w = O.wordAt(words, px, py), t = w ? O.cleanWord(w.text) : "";
         if (!t) { picked = null; return false; }
@@ -75,7 +70,6 @@ Singleton {
         Dict.query(t);
         return true;
     }
-    // a "Basic" note through AnkiConnect (the Anki add-on, 127.0.0.1:8765)
     function addAnki(defs: var): void {
         if (!picked || anki === "busy") return;
         anki = "busy";

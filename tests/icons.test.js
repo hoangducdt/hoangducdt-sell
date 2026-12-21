@@ -4,8 +4,6 @@ const fs = require("node:fs"), os = require("node:os"), path = require("node:pat
 const L = require("../lib/syslook.js");
 const root = path.join(__dirname, "..");
 
-// Quickshell takes its icon theme once, at start: an icon theme picked in Settings showed in apps but not
-// in the shell until a restart. While the theme differs from that one, the shell looks the files up itself.
 test("liveIcons: only while the theme in use is the shell's choice and not the one it started with", () => {
     const W = L.ICON_WRAPPER;
     assert.deepEqual(L.liveIcons("Adwaita", "Tela", "Tela", "", false), ["Tela"]);

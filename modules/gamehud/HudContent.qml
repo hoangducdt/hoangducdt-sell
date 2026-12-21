@@ -4,16 +4,6 @@ import qs.services
 import "../../lib/gamehud.js" as H
 import "../../lib/netping.js" as N
 
-// The Game HUD, laid out as the sample overlay the user gave (docs/5.72-game-hud.md): one seamless
-// table on the game itself — two frames (GPU, CPU) touching, only the table's four outer corners round,
-// single lines between the boxes (each box draws its right / bottom line, never the outer ones), no panel behind unless
-// Settings asks for one. Panel = the sample's grid, in its units (169 × 78):
-//   [ GPU model | load % | temp °C | power W ]          GPU frame (its maker's colour)
-//   [ FPS (large) | VRAM                     ]
-//   [             | AVG  | 1 %  | 0.1 %      ]
-//   [             | RAM                      ]
-//   [ load % | temp °C | power W | CPU model ]          CPU frame (its maker's colour), touching the GPU one
-// Strip: the same boxes in one row, in the order of the blocks. Also the preview in Settings.
 Item {
     id: root
     property var cfg: GameHud.cfg
@@ -29,7 +19,6 @@ Item {
     function n(v: real): string { return v >= 0 ? String(Math.round(v)) : "–"; }
     readonly property string fpsText: stat ? n(stat.fps) : "–"
 
-    // by default each part in its maker's colour (lib/gamehud.js colorFor), else the theme's / the user's
     readonly property color gpuColor: H.colorFor(cfg.gpuColor, hw.gpuVendor ?? "") || Theme.colors.m3primary
     readonly property color cpuColor: H.colorFor(cfg.cpuColor, hw.cpuVendor ?? "") || Theme.colors.m3tertiary
     readonly property color textColor: Theme.deskColors.m3onSurface
@@ -37,11 +26,9 @@ Item {
         const l = H.level(stat ? stat.fps : 1e9, cfg.thresholds);
         return l === "low" ? Theme.deskColors.m3error : l === "mid" ? Theme.deskColors.m3tertiary : textColor;
     }
-    // the parts as this machine names them (nvidia-smi / lspci, /proc/cpuinfo)
     readonly property string gpuName: H.shortGpu(hw.gpuName ?? "")
     readonly property string cpuName: H.shortCpu(hw.cpuName ?? "")
 
-    // the grid's rows
     readonly property bool showA: has("gpu")
     readonly property bool showB: has("fps") || has("vram") || has("ram")
     readonly property bool showFt: has("frametime")
@@ -52,7 +39,6 @@ Item {
 
     readonly property real pad: cfg.opacity > 0 ? 3 * u : 0
     readonly property real gridW: 169 * u
-    // 6.114: the network row (GameHud.net: ping, jitter, loss to GameHud.netHost)
     readonly property bool showN: has("net")
     property var net: GameHud.net
     readonly property color netColor: {
@@ -64,7 +50,6 @@ Item {
     implicitWidth: (strip ? stripBox.width : gridW) + 2 * pad
     implicitHeight: (strip ? stripBox.height : gridH) + 2 * pad
 
-    // a panel behind the table only when asked (Settings: Độ đục nền > 0) — by default the game shows through
     Rectangle {
         anchors.fill: parent
         visible: root.cfg.opacity > 0
@@ -72,15 +57,12 @@ Item {
         color: Qt.alpha(Theme.colors.m3surface, root.cfg.opacity)
     }
 
-    // ── the sample's grid ──
     Item {
         id: grid
         visible: !root.strip
         x: root.pad; y: root.pad
         width: root.gridW; height: root.gridH
 
-        // two frames touching, each its whole outline in its own colour (the GPU frame's bottom edge right
-        // on top of the CPU frame's top edge); only the table's four outer corners are round
         Rectangle {
             visible: root.upperH > 0
             width: parent.width; height: root.upperH * root.u
@@ -172,7 +154,6 @@ Item {
         }
     }
 
-    // ── one row, in the blocks' order, in one frame ──
     Item {
         id: stripBox
         visible: root.strip

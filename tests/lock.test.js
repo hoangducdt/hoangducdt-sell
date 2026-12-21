@@ -10,8 +10,6 @@ test("failDelay: free tries, then a growing wait (capped)", () => {
     assert.equal(L.failDelay(50), 60);
 });
 
-// A lock surface plays its video only while it is on screen: the preview window exists all the time
-// (hidden, 0×0), and asking for a copy at 0×0 played the original file (4K60) unseen, all day.
 test("videoPlay: nothing while hidden or 0×0, the scaled copy on screen, the clip in Settings", () => {
     const L = require("../lib/lock.js");
     const on = { kind: "video", interactive: true, shown: true, settingsOpen: false, w: 1920, h: 1080 };
@@ -45,33 +43,24 @@ test("fprintStep: scans on lock and wake, stops after a miss, retries on ask up 
     const on = { enabled: true, enrolled: true };
     let s = L.fprintStep(L.FP0, "lock", on);
     assert.deepEqual(s, { run: true, misses: 0, note: "" });
-    // off / nothing enrolled: never scans
     assert.equal(L.fprintStep(L.FP0, "lock", { enabled: false, enrolled: true }).run, false);
     assert.equal(L.fprintStep(L.FP0, "lock", { enabled: true, enrolled: false }).run, false);
-    // a miss (PAM Failed / MaxTries) ends the run, no restart by itself
     s = L.fprintStep(s, "nomatch", on);
     assert.deepEqual(s, { run: false, misses: 1, note: "nomatch" });
-    // the user asks again
     s = L.fprintStep(s, "retry", on);
     assert.equal(s.run, true);
-    // an error (timeout, device gone) is not a miss
     s = L.fprintStep(s, "error", on);
     assert.deepEqual(s, { run: false, misses: 1, note: "idle" });
-    // after FP_MAX misses only the password is left, until the next lock or wake
     for (let i = 0; i < L.FP_MAX; i++) s = L.fprintStep(L.fprintStep(s, "retry", on), "nomatch", on);
     assert.equal(s.misses >= L.FP_MAX, true);
     s = L.fprintStep(s, "retry", on);
     assert.deepEqual(s, { run: false, misses: s.misses, note: "limit" });
-    // (a wake does not give the tries back: suspend / resume again and again was unlimited guesses —
-    // audit 7 R2; only a new lock does)
     s = L.fprintStep(s, "wake", on);
     assert.deepEqual(s, { run: false, misses: s.misses, note: "limit" });
     s = L.fprintStep(s, "lock", on);
     assert.deepEqual(s, { run: true, misses: 0, note: "" });
-    // a wake with tries left scans again, keeping the count
     const one = L.fprintStep(L.fprintStep(s, "nomatch", on), "wake", on);
     assert.deepEqual(one, { run: true, misses: 1, note: "" });
-    // a retry while scanning changes nothing; unlock clears
     assert.equal(L.fprintStep(s, "retry", on), s);
     assert.deepEqual(L.fprintStep(s, "unlock", on), L.FP0);
 });
@@ -84,8 +73,6 @@ test("fingerprint unlock: its own PAM file asks only pam_fprintd (no password pr
     assert.match(pam, /^account\s+required\s+pam_unix\.so/m);
 });
 
-// audit 7 R1#L4: after a fingerprint unlock the password PAM still running finished later as a failure
-// (fails++, a wait at the next lock); the scan is a pure step now: the password conversation is cancelled
 test("Lock: a fingerprint unlock cancels the password check still running; one fprintd-list parser (audit 7)", () => {
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "modules/lock/Lock.qml"), "utf8");
     assert.match(src, /if \(result === PamResult\.Success\) \{ if \(pam\.active\) pam\.abort\(\); root\.unlockNow\(\); return; \}/);
@@ -93,7 +80,6 @@ test("Lock: a fingerprint unlock cancels the password check still running; one f
     assert.equal(L.fprintEnrolled, undefined, "one parser: lib/fprint.js parseList");
 });
 
-// 6.69: the password field's look follows one state, most urgent first.
 test("fieldState: busy > wait > error > caps > focus > idle", () => {
     const base = { busy: false, waitLeft: 0, error: false, caps: false, focus: false };
     assert.equal(L.fieldState(base), "idle");
@@ -113,8 +99,6 @@ test("waitProgress: the share of the fail wait still left, 0 when none", () => {
     assert.equal(L.waitProgress(11000, 0, 1000), 0);
 });
 
-// 6.69: unlocking fades the surfaces out first; the timer that then drops the lock is cancelled by any
-// lock change meanwhile (it must never drop a lock taken again), and both PAM paths go through it.
 test("Lock: unlock waits for the fade-out, which a lock change cancels", () => {
     const fs = require("node:fs");
     const src = fs.readFileSync(__dirname + "/../modules/lock/Lock.qml", "utf8");
@@ -122,7 +106,7 @@ test("Lock: unlock waits for the fade-out, which a lock change cancels", () => {
     assert.equal((src.match(/root\.unlockNow\(\)/g) || []).length, 2);
     assert.doesNotMatch(src, /Success\) \{[^}]*ShellState\.locked = false/);
     assert.match(src, /id: leaveTimer; interval: Theme\.duration\([^)]*\); onTriggered: \{ root\.reset\(\); ShellState\.locked = false; \}/);
-    assert.match(src, /function onLockedChanged\(\) \{\s*\/\/[^\n]*\n\s*leaveTimer\.stop\(\);\s*root\.leaving = false;/);
+    assert.match(src, /function onLockedChanged\(\) \{\s*leaveTimer\.stop\(\);\s*root\.leaving = false;/);
     assert.match(src, /if \(busy \|\| leaving \|\| !pw\) return;/);
     assert.match(surf, /function onLeavingChanged\(\)/);
     assert.match(surf, /LK\.fieldState\(/);

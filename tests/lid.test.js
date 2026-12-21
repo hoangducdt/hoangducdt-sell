@@ -1,5 +1,3 @@
-// 6.157.7: closing the lid — lib/lid.js and the root helper scripts/lid.sh (pkexec) on an isolated tree,
-// its install + polkit action
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -29,7 +27,6 @@ test("lid.sh: set writes logind's keys + reloads; the installer's file is ours; 
     const run = (...a) => spawnSync("bash", [path.join(__dirname, "../scripts/lid.sh"), ...a], { encoding: "utf8", env: { ...process.env, LID_CONF: conf, LID_RELOAD: stub } });
     try {
         fs.mkdirSync(path.dirname(conf));
-        // the installer's exact form (hoangducdt-dot modules/93-laptop.sh)
         fs.writeFileSync(conf, "[Login]\nHandleLidSwitch=suspend\nHandleLidSwitchExternalPower=suspend\nHandleLidSwitchDocked=ignore\n");
         let r = run("set", "lock", "ignore", "suspend");
         assert.strictEqual(r.status, 0, r.stderr);

@@ -1,6 +1,4 @@
 "use strict";
-// Notch / Dynamic Island bar (6.132): the centre group of a horizontal bar hangs from the screen edge
-// (notch) or floats as a pill (island), whatever the style (6.132.1).
 const test = require("node:test");
 const assert = require("node:assert");
 const I = require("../lib/island.js");
@@ -35,7 +33,6 @@ test("active: the island behaviour (6.132.2) only where a shape applies", () => 
     assert.equal(I.active("island", Object.assign({}, o, { vertical: true })), false);
 });
 
-// 6.132.2: what the island shows for a moment — a queue by priority, one at a time
 test("push: same key replaces, higher priority first, at most MAX_QUEUE", () => {
     let st = I.empty();
     st = I.push(st, { kind: "track", key: "t", title: "A" }, 0);
@@ -44,7 +41,7 @@ test("push: same key replaces, higher priority first, at most MAX_QUEUE", () => 
     assert.deepEqual(st.queue.map(x => x.title), ["N1", "B"]);
     for (let i = 0; i < 10; i++) st = I.push(st, { kind: "notif", key: "x" + i, title: "x" + i }, 0);
     assert.equal(st.queue.length, I.MAX_QUEUE);
-    assert.equal(I.push(st, { kind: "what", key: "w" }, 0), st);   // unknown kind: unchanged
+    assert.equal(I.push(st, { kind: "what", key: "w" }, 0), st);
 });
 
 test("step: the head shows for its kind's time, then the next; a higher priority cuts in", () => {

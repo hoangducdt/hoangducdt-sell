@@ -1,6 +1,3 @@
-// found checking 5.46 for real (2026-12-10): nothing on the bar said notifications were held back —
-// by hand (Không làm phiền) or by itself (quiet hours, recording, fullscreen): the control centre
-// button shows a muted bell then.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

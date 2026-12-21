@@ -29,7 +29,7 @@ test("parseInfo: each field, the GPUs by their marketing names, memory in bytes"
     assert.equal(i.threads, 16);
     assert.equal(i.memBytes, 32768000 * 1024);
     assert.deepEqual(i.gpus, ["NVIDIA GeForce RTX 3060 Lite Hash Rate", "AMD/ATI Raphael"]);
-    assert.equal(i.model, "ASUSTeK COMPUTER INC. ROG STRIX B550-XE GAMING WIFI");   // a placeholder product name → the board
+    assert.equal(i.model, "ASUSTeK COMPUTER INC. ROG STRIX B550-XE GAMING WIFI");
     assert.equal(i.host, "cachyos-x");
     assert.equal(i.niri, "26.04");
     assert.equal(i.quickshell, "0.3.2");

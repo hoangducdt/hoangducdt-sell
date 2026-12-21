@@ -1,4 +1,3 @@
-// 6.121: failed systemd units (lib/sdfailed.js)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const F = require("../lib/sdfailed.js");

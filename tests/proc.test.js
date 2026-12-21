@@ -8,9 +8,6 @@ test("guarded: the command dies with the shell (setpriv --pdeathsig)", () => {
     assert.deepEqual(P.guarded(["nmcli", "monitor"]), ["setpriv", "--pdeathsig", "TERM", "nmcli", "monitor"]);
 });
 
-// A process that runs for as long as the shell (a watcher, a daemon, a loop) must die with it:
-// a reload, a crash or `qs kill` otherwise leaves it running — they piled up (66 nmcli monitor, 39
-// wl-paste, a sleep lock held by a dead shell's systemd-inhibit). Audit R5#1, #2.
 const LONG = /event-stream|"monitor"|--watch|infinity|"cava"|wlsunset|while :|bluetoothctl|voice-rec\.py|recorder|"setsid"/;
 test("every long-running Process command is guarded", () => {
     const files = [];
@@ -20,7 +17,7 @@ test("every long-running Process command is guarded", () => {
     for (const f of files) {
         fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => {
             if (!/(\bcommand:|\.command =)/.test(l) || !LONG.test(l)) return;
-            if (/command -v/.test(l)) return;                       // only checks a program exists
+            if (/command -v/.test(l)) return;
             if (!/guarded\(|setpriv/.test(l)) bad.push(path.relative(root, f) + ":" + (i + 1));
         });
     }
@@ -35,9 +32,6 @@ test("no session file falls back to a guessable /tmp name (Paths.runtimeDir) (au
     assert.deepEqual(bad, []);
 });
 
-// audit 11 R2#5b: a notification's body is rich text (the card shows it as StyledText) — a Bluetooth device
-// named "<b>x" or an SSID with "&" in it changed how the body read. notifyArgv escapes the body once, for
-// every caller; the argv built by hand elsewhere escape theirs.
 test("notifyArgv escapes the body (& < >), never the summary", () => {
     const a = P.notifyArgv("A & <b>", "name <br> & co > x");
     assert.equal(a[a.length - 1], "name &lt;br&gt; &amp; co &gt; x");
@@ -50,8 +44,6 @@ test("notifyArgv escapes the body (& < >), never the summary", () => {
 test("a notify-send argv built outside notifyArgv escapes its body", () => {
     const fs = require("fs"), path = require("path"), root = path.join(__dirname, "..");
     const files = require("child_process").execFileSync("git", ["ls-files", "*.qml", "lib/*.js", "services/*.js"], { cwd: root, encoding: "utf8" }).split("\n").filter(f => f && f !== "lib/proc.js" && f !== "lib/i18n.js");
-    // (lib/ai.js exportArgv: its body is the saved file's path, a name the shell made — sell-chat-<id>.md)
-    // (NextSteps, Welcome, Screenshot: the shell's own words only, nothing from outside in the body)
     const own = /./;
     const ok = { "lib/drives.js": /&amp;/, "config/Config.qml": /Proc\.escBody\(/, "lib/ai.js": /sell-chat-|"\$f"/, "services/Events.qml": /Proc\.escBody\(/,
         "services/NextSteps.qml": own, "services/Welcome.qml": own, "services/Screenshot.qml": own };

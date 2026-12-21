@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// Symbol data for the emoji picker (6.34): assets/data/unicode.json = [[char, name, group], …] for the
-// code points in lib/emoji.js RANGES (arrows, math, Greek, other symbols), named as in UnicodeData.txt,
-// lower-case. Controls and unnamed / reserved points are left out.
-//   node scripts/gen-unicode.js <UnicodeData.txt>
-//   (the unicode-character-database package: /usr/share/unicode/UnicodeData.txt, or
-//    https://unicode.org/Public/UCD/latest/ucd/UnicodeData.txt)
 "use strict";
 const fs = require("node:fs"), path = require("node:path");
 const { GROUPS, RANGES } = require("../lib/emoji.js");
@@ -14,7 +8,6 @@ function groupOf(cp) {
         if (RANGES[id].some(r => cp >= r[0] && cp <= r[1])) return GROUPS.findIndex(g => g.id === id);
     return -1;
 }
-// "2192;RIGHTWARDS ARROW;Sm;…" → ["→", "rightwards arrow", <arrows>]
 function parse(text) {
     const out = [];
     for (const line of String(text).split("\n")) {

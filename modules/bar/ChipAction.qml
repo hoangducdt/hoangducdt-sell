@@ -3,7 +3,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// A round button inside a bar chip (RecordIndicator): its icon in the chip's own text colour.
 StyledRect {
     id: root
     property string icon

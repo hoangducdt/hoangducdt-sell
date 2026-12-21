@@ -4,9 +4,6 @@ import qs.services
 import qs.config
 import qs.components
 
-// 6.119.1: a gamepad plugged in — its icon and the lowest battery (red when low); the tooltip lists each
-// pad. Click: the game desk (6.115). Off in Settings → Gaming → Gamepads. Sits with the REC / privacy
-// chips (bar module "record").
 BarChip {
     id: chip
     readonly property bool shown: Gamepads.chip.shown && Config.get("gamepad.chip", true)

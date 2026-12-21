@@ -4,9 +4,6 @@ import Quickshell
 import Quickshell.Io
 import "../lib/inhibitors.js" as I
 
-// 6.16: apps keeping the machine awake (logind "block" inhibitors on sleep / idle / shutdown) — a bar
-// chip while there are any, the list in the system panel with "End" for the user's own processes.
-// Read every 30 s while a bar chip is there, and when the system panel opens (busctl, lib/inhibitors.js).
 Singleton {
     id: root
 
@@ -19,7 +16,6 @@ Singleton {
         again.restart();
     }
     Timer { id: again; interval: 1500; onTriggered: root.refresh() }
-    // (polled only while a bar shows the chip — I3: no timer ticking for nothing — and not while locked)
     property int users: 0
     Timer { interval: 30000; repeat: true; running: root.users > 0 && !ShellState.locked; triggeredOnStart: true; onTriggered: root.refresh() }
     Process {

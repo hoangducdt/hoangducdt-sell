@@ -1,4 +1,3 @@
-// 6.63: a keyboard layout per app — kbLayout.appRules = [{ app, layout }] (lib/kbrules.js)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const K = require("../lib/kbrules.js");
@@ -17,7 +16,7 @@ test("matches: app id, case ignored, * as a wildcard; nothing else is a pattern"
   assert.ok(K.matches("org.telegram.*", "org.telegram.desktop"));
   assert.ok(K.matches("*firefox*", "zen-firefox-beta"));
   assert.ok(!K.matches("org.telegram", "org.telegram.desktop"));
-  assert.ok(!K.matches("a.c", "abc"));                       // "." is literal
+  assert.ok(!K.matches("a.c", "abc"));
   assert.ok(!K.matches("kitty", ""));
 });
 
@@ -32,10 +31,10 @@ test("layoutIndex: by full name, else by its short code (EN, VI…)", () => {
 test("decide: the layout to switch to for the window now focused (-1: leave it)", () => {
   const rules = [{ app: "org.telegram.*", layout: "Vietnamese" }, { app: "*", layout: "EN" }];
   assert.equal(K.decide(rules, { app_id: "org.telegram.desktop" }, names, 0), 1);
-  assert.equal(K.decide(rules, { app_id: "org.telegram.desktop" }, names, 1), -1);   // already on it
-  assert.equal(K.decide(rules, { app_id: "kitty" }, names, 1), 0);                   // first rule that matches
+  assert.equal(K.decide(rules, { app_id: "org.telegram.desktop" }, names, 1), -1);
+  assert.equal(K.decide(rules, { app_id: "kitty" }, names, 1), 0);
   assert.equal(K.decide([{ app: "kitty", layout: "German" }], { app_id: "kitty" }, names, 0), -1);
   assert.equal(K.decide(rules, null, names, 0), -1);
-  assert.equal(K.decide(rules, { app_id: "kitty" }, ["English (US)"], 0), -1);       // one layout: nothing to switch
+  assert.equal(K.decide(rules, { app_id: "kitty" }, ["English (US)"], 0), -1);
   assert.equal(K.decide([], { app_id: "kitty" }, names, 0), -1);
 });

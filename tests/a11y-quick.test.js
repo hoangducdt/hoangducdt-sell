@@ -1,5 +1,3 @@
-// 6.30: quick accessibility menu (system panel): reduce motion, high contrast, large text — the last
-// for the shell and GTK apps at once (gsettings text-scaling-factor), the previous sizes put back after.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const A = require("../lib/a11y.js");
@@ -25,7 +23,6 @@ test("summary: what is on, in order", () => {
     assert.deepEqual(A.active({}), []);
 });
 
-// 6.120: the Orca screen reader
 test("parseOrca: running / the gsettings key / installed; broken output → all off", () => {
     assert.deepEqual(A.parseOrca("on true yes\n"), { running: true, wanted: true, installed: true });
     assert.deepEqual(A.parseOrca("off false yes"), { running: false, wanted: false, installed: true });

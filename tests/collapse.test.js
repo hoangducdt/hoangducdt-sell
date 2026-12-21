@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const C = require("../lib/collapse.js");
 
-// rail: page 0 has no group; groups start at 1 (personal), 4 (system), 7 (advanced)
 const starts = { 1: "personal", 4: "system", 7: "advanced" };
 
 test("collapse: each page's group (pages before the first header have none)", () => {

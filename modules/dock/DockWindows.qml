@@ -9,9 +9,6 @@ import qs.services
 import qs.components
 import "../../lib/winthumb.js" as T
 
-// 6.136.1: a dock app's windows while its icon is hovered (ShellState.winPreview): a row of WinThumb
-// growing out of the dock (DockMerge), centred on the icon. One PanelWindow per screen (Variants) so
-// `screen` is never reassigned while a Wayland surface is visible (Qt 6.12).
 Variants {
     model: Quickshell.screens
 
@@ -38,7 +35,6 @@ Variants {
         screen: modelData
         color: "transparent"
         WlrLayershell.namespace: "sell-dockwindows"
-        // under the dock (Overlay meanwhile): it draws the dock's shape with its own (DockMerge)
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore

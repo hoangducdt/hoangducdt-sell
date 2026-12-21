@@ -1,21 +1,15 @@
 "use strict";
-// The same property or signal handler set twice in one QML object: the engine refuses the whole file
-// ("Property value set multiple times") and the shell does not start at all. qmllint says nothing about
-// it — CastMenu.qml shipped with two onMenuChanged and a clean install had no shell (5.76 + 4.32.1).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const root = path.join(__dirname, "..");
 
-// comments and strings/regexes blanked, line breaks kept
 function blank(src) {
     return src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|(?<=[(,=:!&|?]\s*)\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/g,
         m => (m[0] === "/" && (m[1] === "/" || m[1] === "*") ? "" : "0") + m.replace(/[^\n]/g, ""));
 }
 
-// [{ name, line, first }] — a name bound twice directly in one object ("Type {", "Type on prop {");
-// any other brace is JS (a function, a handler's block, an object literal): not looked at
 function duplicates(src) {
     const out = [], stack = [];
     blank(src).split("\n").forEach((text, i) => {

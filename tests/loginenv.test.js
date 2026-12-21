@@ -26,15 +26,11 @@ test("loginCommand runs the user's shell as a login shell, falling back to sh", 
     assert.ok(E.loginCommand("/bin/bash")[3].includes(E.MARKER));
 });
 
-// The environment was read at the shell's start, then again only after a launch: an app opened right after a
-// login script changed (the dot installer's ~/.config/fish/conf.d/dotnet.fish) got the old one — Antigravity
-// started without DOTNET_ROOT and C# Doctor found no SDK. A launch now waits for a fresh read when the last
-// one is older than a minute (at most LAUNCH_WAIT ms; then the old one).
 test("launchNow: a read under a minute old is used at once; an older one, or none, is read again first", () => {
     assert.equal(E.launchNow(1000, 1000 + 59999, false), true);
     assert.equal(E.launchNow(1000, 1000 + 60000, false), false);
-    assert.equal(E.launchNow(0, 5000, false), false);           // never read
-    assert.equal(E.launchNow(1000, 2000, true), false);         // a read under way: wait for it
+    assert.equal(E.launchNow(0, 5000, false), false);
+    assert.equal(E.launchNow(1000, 2000, true), false);
     assert.ok(E.LAUNCH_WAIT > 0 && E.LAUNCH_WAIT <= 3000);
 });
 
@@ -50,9 +46,7 @@ test("every launch with the login environment goes through LoginEnv.launch (no s
 test("launchEnv: the Game HUD's 'all' mode reaches apps the shell launches — the shell itself may predate SELL_FPS in niri's environment (Steam from the launcher, then its games, had no FPS)", () => {
     assert.deepEqual(E.launchEnv({ PATH: "/p" }, true, null), { PATH: "/p", SELL_FPS: "1" });
     assert.deepEqual(E.launchEnv({ SELL_FPS: "0" }, true, null), { SELL_FPS: "1" });
-    // turned off: an inherited SELL_FPS=1 (shell started while 'all' was on) no longer passed on
     assert.deepEqual(E.launchEnv({}, false, "1"), { SELL_FPS: "0" });
-    // per-game mode, nothing inherited: untouched (a Steam launch option still sets it per game)
     assert.deepEqual(E.launchEnv({ PATH: "/p" }, false, null), { PATH: "/p" });
     const d = { A: "1" };
     E.launchEnv(d, true, null);

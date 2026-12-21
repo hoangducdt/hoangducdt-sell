@@ -8,9 +8,6 @@ import qs.services
 import qs.components
 import "../../lib/breaks.js" as B
 
-// 6.21.1: the full-screen break (services/Breaks.qml, breaks.overlay): every screen dimmed with what to
-// do and a countdown; it closes itself at the end. "Skip" ends it, "Later" brings it back in 5 minutes;
-// Esc skips (keyboard on the focused screen only).
 Scope {
     Variants {
         model: Breaks.active ? Quickshell.screens : []

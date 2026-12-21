@@ -4,31 +4,25 @@ import Quickshell.Widgets
 import qs.theme
 import qs.services
 
-// A round "planet" travelling on an orbit around a core (a network, device, app or forecast slot):
-// a disc with a flowing wave for its edge, its name below. The item is the disc itself (width =
-// height = size), so placing its centre on the ring keeps the orbit a true circle.
-// depth ∈ [0,1]: 1 = front. `holdable`: a long press emits held() (a radial fill shows how long),
-// a click activated().
 Item {
     id: root
 
     property real size: 54
     property string icon
-    property string image: ""             // an icon image (an app's) instead of `icon`
-    property string text: ""              // a short line inside the disc, under the icon
-    property string label                 // below the disc
+    property string image: ""
+    property string text: ""
+    property string label
     property string sub: ""
-    property string topLabel: ""          // above the disc (e.g. a new day)
+    property string topLabel: ""
     property bool locked: false
     property bool busy: false
-    property bool selected: false         // the one shown in the core
-    property bool connected: false        // connected / active (a wire to the core, its own colour)
-    // the colours of `connected` (e.g. apps playing take the secondary ones, devices the tertiary)
+    property bool selected: false
+    property bool connected: false
     property color connectedColor: Theme.colors.m3tertiary
     property color connectedContainer: Theme.colors.m3tertiaryContainer
     property color connectedContent: Theme.colors.m3onTertiaryContainer
-    property bool accent: false           // drawn filled with the primary colour (e.g. "now")
-    property bool marked: false           // e.g. the default device (a small check)
+    property bool accent: false
+    property bool marked: false
     property bool holdable: false
     property bool running: true
     property real depth: 1
@@ -56,7 +50,6 @@ Item {
         lineWidth: 1.6
         strokeOpacity: root.selected || root.busy || root.accent || root.connected ? 0.7 : 0.4
         color: root.selected || root.busy || root.accent ? Theme.colors.m3primary : root.connected ? root.connectedColor : Theme.colors.m3outline
-        // only the planets that matter flow (a full orbit of turning rings costs every frame)
         running: root.running && (root.selected || root.busy || root.accent || root.connected || root.hovered)
     }
     StyledRect {
@@ -68,7 +61,6 @@ Item {
             : root.connected ? root.connectedContainer
             : root.hovered ? Theme.tint(Theme.colors.m3secondaryContainer)
             : Theme.tint(Theme.colors.m3surfaceContainerHighest)
-        // hold progress: a radial fill
         Rectangle {
             anchors.centerIn: parent
             width: parent.width; height: width
@@ -82,7 +74,7 @@ Item {
             spacing: 0
             IconImage { Layout.alignment: Qt.AlignHCenter; visible: root.image !== ""; source: root.image; implicitSize: Math.round(root.size * 0.46) }
             MaterialIcon {
-                renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
+                renderType: Text.QtRendering
                 Layout.alignment: Qt.AlignHCenter
                 visible: root.image === ""
                 icon: root.icon
@@ -91,7 +83,7 @@ Item {
                 color: root.accent ? Theme.colors.m3onPrimary : root.selected ? Theme.colors.m3onPrimaryContainer : root.connected ? root.connectedContent : Theme.colors.m3primary
             }
             StyledText {
-                renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
+                renderType: Text.QtRendering
                 Layout.alignment: Qt.AlignHCenter
                 visible: root.text !== ""
                 text: root.text
@@ -101,7 +93,6 @@ Item {
             }
         }
     }
-    // badges: locked network / default device
     Rectangle {
         visible: root.locked || root.marked
         anchors.right: parent.right; anchors.top: parent.top
@@ -109,7 +100,7 @@ Item {
         width: 18; height: 18; radius: 9
         color: Theme.colors.m3surfaceContainerHighest
         MaterialIcon {
-            renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
+            renderType: Text.QtRendering
             anchors.centerIn: parent
             icon: root.marked ? "check_circle" : "lock"
             fill: 1
@@ -118,7 +109,7 @@ Item {
         }
     }
     StyledText {
-        renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
+        renderType: Text.QtRendering
         visible: root.topLabel !== ""
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.top
@@ -134,7 +125,7 @@ Item {
         anchors.topMargin: 6
         spacing: 0
         StyledText {
-            renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
+            renderType: Text.QtRendering
             Layout.alignment: Qt.AlignHCenter
             Layout.maximumWidth: 104
             visible: text !== ""
@@ -145,7 +136,7 @@ Item {
             color: Theme.colors.m3onSurface
         }
         StyledText {
-            renderType: Text.QtRendering   // the planet is scaled (depth, hover): native glyphs would be resampled
+            renderType: Text.QtRendering
             Layout.alignment: Qt.AlignHCenter
             visible: root.sub !== ""
             text: root.sub
@@ -167,7 +158,6 @@ Item {
     }
     NumberAnimation {
         id: holdAnim
-        // hold-to-confirm gesture: its length is a safety delay, not motion, so it ignores animScale
         readonly property int holdMs: 650
         target: root; property: "hold"; from: 0; to: 1; duration: holdAnim.holdMs
         onFinished: { Sounds.play("tick"); root.held(); }

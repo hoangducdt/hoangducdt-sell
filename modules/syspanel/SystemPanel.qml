@@ -14,32 +14,26 @@ import "../../lib/caffeine.js" as Caf
 import "../../lib/notifs.js" as Nf
 import "../../lib/qstiles.js" as Qs
 
-// Right-side drawer: sliders, quick toggles, Wi-Fi / Bluetooth details, notification history.
 DrawerWindow {
     id: win
     readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, wol: tile_wol, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, couch: tile_couch, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, osk: tile_osk, printers: tile_printers })
-    // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
     open: ShellState.openPanel === "syspanel"
-    property string page: "main" // one of `pages` (sound: the network popup's tab)
+    property string page: "main"
     readonly property var pages: ["main", "notifs", "wifi", "bluetooth", "recordings", "hotspot", "a11y", "printers"]
-    // 6.68: the print queue is read only while its page or the tiles (the Printers tile's count) show
     Binding { target: Printers; property: "watching"; value: win.open && (win.page === "printers" || win.page === "main") }
-    // the hotspot page reads SSID + password only while it is shown (and forgets them after)
     readonly property bool hotspotPage: open && page === "hotspot"
     onHotspotPageChanged: if (hotspotPage) Hotspot.load(); else Hotspot.forget()
-    Timer { interval: 5000; repeat: true; running: win.hotspotPage && Hotspot.active; onTriggered: Hotspot.load() }   // client count
+    Timer { interval: 5000; repeat: true; running: win.hotspotPage && Hotspot.active; onTriggered: Hotspot.load() }
     function close(): void { ShellState.close(); }
 
     onOpenChanged: if (open) {
-        // (the sound page moved to the network popup's tab: send it there)
         if (ShellState.syspanelPage === "audio") { Qt.callLater(() => ShellState.openNetwork("audio")); return; }
-        // (an unknown name — `qs ipc call shell syspanel notifications` — showed an empty card)
         const p = ShellState.syspanelPage || "main";
         if (!win.pages.includes(p)) console.warn("system panel: no page \"" + p + "\" (" + win.pages.join(", ") + ", audio)");
         page = win.pages.includes(p) ? p : "main";
-        Updates.check(true);   // only when the last check is > 30 min old
+        Updates.check(true);
         Inhibitors.refresh();
         KdeConnect.refresh();
         Airplane.refresh();
@@ -60,7 +54,6 @@ DrawerWindow {
 
     EdgePanel {
         id: card
-        // content reaching (nearly) the far screen edge: attached there too, full height
         readonly property var fill: Edge.fillPlace(win.place, content.implicitHeight + Theme.padding.large * 2, height - 40, 24)
         edges: fill.edges
         from: fill.from
@@ -84,7 +77,6 @@ DrawerWindow {
                 width: parent.width
                 spacing: Theme.spacing.large
 
-                // Header
                 RowLayout {
                     Layout.fillWidth: true
                     visible: win.page === "main" || win.page === "notifs"
@@ -96,13 +88,12 @@ DrawerWindow {
                         StyledText { text: Paths.displayName; font.weight: Font.DemiBold; size: "larger" }
                         StyledText { text: Theme.fmtDate(new Date(), "dddd, dd/MM/yyyy"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
                     }
-                    Item { Layout.fillWidth: true }   // the three buttons sit on the right edge
+                    Item { Layout.fillWidth: true }
                     IconButton { icon: "screenshot_region"; padding: 6; onClicked: Screenshot.later("region") }
                     IconButton { icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsOpen = true; } }
                     IconButton { icon: "power_settings_new"; tooltip: I18n.tr("Tắt máy, khởi động lại, ngủ…"); type: "tonal"; padding: 6; onClicked: ShellState.toggle("session", "") }
                 }
 
-                // Control centre sub-tabs: notifications / system (chips, as the network popup's tabs)
                 RowLayout {
                     visible: win.page === "main" || win.page === "notifs"
                     Layout.fillWidth: true
@@ -112,14 +103,12 @@ DrawerWindow {
                     Item { Layout.fillWidth: true }
                 }
 
-                // Back header for detail pages
                 RowLayout {
                     visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings" || win.page === "hotspot" || win.page === "a11y" || win.page === "printers"
                     IconButton { icon: "arrow_back"; padding: 6; onClicked: win.page = "main" }
                     StyledText { text: I18n.tr("Quay lại"); color: Theme.colors.m3onSurfaceVariant }
                 }
 
-                // System tab: brightness
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: win.page === "main" && Brightness.displays.length > 0
@@ -137,7 +126,6 @@ DrawerWindow {
                     }
                 }
 
-                // Peripherals' batteries (mouse, headset…), only when there are any
                 Flow {
                     Layout.fillWidth: true
                     visible: win.page === "main" && Battery.peripherals.length > 0
@@ -161,7 +149,6 @@ DrawerWindow {
                     }
                 }
 
-                // Removable drives (USB / SD), only when one is plugged in
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: win.page === "main" && Drives.volumes.length > 0
@@ -207,26 +194,22 @@ DrawerWindow {
                     }
                 }
 
-                // 6.78: network / cloud drives
                 NetDriveList {
                     Layout.fillWidth: true
                     visible: win.page === "main" && NetDrives.list.length > 0
                     onOpened: win.close()
                 }
 
-                // 6.16: apps keeping the machine awake
                 InhibitorList {
                     Layout.fillWidth: true
                     visible: win.page === "main" && Inhibitors.list.length > 0
                 }
 
-                // 6.29: phones over KDE Connect
                 PhoneList {
                     Layout.fillWidth: true
                     visible: win.page === "main" && KdeConnect.devices.length > 0
                 }
 
-                // Quick toggles
                 GridLayout {
                     Layout.fillWidth: true
                     visible: win.page === "main"
@@ -234,7 +217,6 @@ DrawerWindow {
                     columnSpacing: Theme.spacing.small
                     rowSpacing: Theme.spacing.small
 
-                    // 6.52: the tiles in the user's order, hidden ones left out (lib/qstiles.js; Settings → Bảng hệ thống)
                     Repeater {
                         model: Qs.order(Config.get("syspanel.tiles", ({})), Qs.TILES.map(t => t.id))
                         Loader {
@@ -291,7 +273,6 @@ DrawerWindow {
                             onToggled: Network.toggleVpn()
                         }
                     }
-                    // 6.154: wake the machine picked (Settings → Mạng → Wake-on-LAN); the side button picks the next
                     Component {
                         id: tile_wol
                         QuickToggle {
@@ -408,7 +389,6 @@ DrawerWindow {
                         QuickToggle {
                             icon: "do_not_disturb_on"
                             label: I18n.tr("Không làm phiền")
-                            // 6.7: the side button steps 15 min → 1 hour → until morning
                             sublabel: Notifs.dnd && Notifs.dndLeft > 0 ? (Notifs.dndChoice === "morning" ? I18n.tr("Tới ") + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") : I18n.tr("Còn ") + Caf.label(Notifs.dndLeft)) : ""
                             checked: Notifs.dnd
                             onToggled: Notifs.toggleDnd()
@@ -423,7 +403,6 @@ DrawerWindow {
                         QuickToggle {
                             icon: "coffee"
                             label: I18n.tr("Giữ màn hình sáng")
-                            // 6.2: the side button steps the limit: 15 → 30 → 60 → 120 min → until turned off
                             sublabel: Idle.caffeine ? (Idle.caffeineLeft > 0 ? I18n.tr("Còn ") + Caf.label(Idle.caffeineLeft) : I18n.tr("Tới khi tắt"))
                                 : Idle.autoCaffeine ? I18n.tr("Theo ứng dụng đang mở") : ""
                             checked: Idle.keptOn
@@ -433,7 +412,7 @@ DrawerWindow {
                             detailsTooltip: I18n.tr("Giữ sáng trong một khoảng")
                             onDetails: {
                                 const d = Caf.DURATIONS, cur = Idle.caffeine && Idle.caffeineUntil > 0 ? Idle.caffeineLeft : 0;
-                                const next = d.find(m => m > cur) ?? 0;   // past the longest → until turned off
+                                const next = d.find(m => m > cur) ?? 0;
                                 Idle.setCaffeine(true, next);
                             }
                         }
@@ -486,8 +465,6 @@ DrawerWindow {
                             label: I18n.tr("Cập nhật")
                             sublabel: Updates.checking ? I18n.tr("Đang kiểm…") : Updates.failed ? I18n.tr("Không kiểm được") : Updates.count ? I18n.tr("%1 gói").replace("%1", Updates.count) + (Updates.news.length ? I18n.tr(" · %1 tin").replace("%1", Updates.news.length) : "") : I18n.tr("Đã mới nhất")
                             checked: Updates.count > 0
-                            // with updates: upgrade inside the shell (6.33.1: pkexec, log in Settings → Hệ thống → Phần mềm)
-                            // or in a terminal (sudo asks there); else: check now
                             onToggled: {
                                 if (Updates.count === 0) { Updates.lastCheck = 0; Updates.check(false); return; }
                                 win.close();
@@ -498,7 +475,6 @@ DrawerWindow {
                             }
                         }
                     }
-                    // 6.151: couch mode — the full-screen gamepad menu (games, volume, sleep…)
                     Component {
                         id: tile_couch
                         QuickToggle {
@@ -529,7 +505,6 @@ DrawerWindow {
                     }
                     Component {
                         id: tile_recpause
-                        // while recording (5.75): pause / resume (gsr only) and discard
                         QuickToggle {
                             avail: Recorder.recording && Recorder.canPause
                             icon: Recorder.paused ? "play_circle" : "pause_circle"
@@ -559,7 +534,6 @@ DrawerWindow {
                     }
                     Component {
                         id: tile_replay
-                        // replay buffer (5.42): on = the last N seconds kept in RAM; details = save them now
                         QuickToggle {
                             avail: Recorder.replayAvailable && !Recorder.recording
                             icon: "replay"
@@ -576,7 +550,6 @@ DrawerWindow {
                     }
                 }
 
-                // Arch news since the last full upgrade (5.81): read before upgrading
                 Repeater {
                     model: win.page === "main" && Updates.count > 0 ? Updates.news : []
                     MenuRow {
@@ -588,11 +561,10 @@ DrawerWindow {
                 }
 
 
-                // 6.30: quick accessibility menu (services/A11y.qml)
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: win.page === "a11y"
-                    onVisibleChanged: if (visible) A11y.checkOrca()   // (6.120: installed / started elsewhere)
+                    onVisibleChanged: if (visible) A11y.checkOrca()
                     spacing: Theme.spacing.small
                     StyledText { text: I18n.tr("Trợ năng"); size: "larger"; font.weight: Font.DemiBold }
                     Repeater {
@@ -617,7 +589,6 @@ DrawerWindow {
                             }
                         }
                     }
-                    // 6.120: the Orca screen reader (Mod+Alt+S)
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Theme.spacing.normal
@@ -641,7 +612,6 @@ DrawerWindow {
                     }
                 }
 
-                // Wi-Fi hotspot: on / off, name + password (password shown only on demand), clients
                 ColumnLayout {
                     id: hs
                     Layout.fillWidth: true
@@ -677,7 +647,7 @@ DrawerWindow {
                                     anchors.rightMargin: Theme.padding.small
                                     TextInput {
                                         id: hsField
-                                        Keys.onPressed: e => EmacsKeys.handle(hsField, e, [], hsField.isPw)   // 6.106
+                                        Keys.onPressed: e => EmacsKeys.handle(hsField, e, [], hsField.isPw)
                                         readonly property bool isPw: parent.parent.parent.modelData.id === "pw"
                                         Layout.fillWidth: true
                                         clip: true
@@ -685,7 +655,6 @@ DrawerWindow {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Theme.fontSize.normal
                                         echoMode: isPw && !hs.reveal ? TextInput.Password : TextInput.Normal
-                                        // the saved values fill the fields when the page loads them
                                         text: isPw ? Hotspot.password : Hotspot.ssid
                                         onTextChanged: if (isPw) hs.pw = text; else hs.ssid = text
                                         onAccepted: hs.apply()
@@ -718,7 +687,6 @@ DrawerWindow {
                     visible: win.page === "printers"
                 }
 
-                // Recordings (the screen recorder's folder), newest first: open one, or the folder
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: win.page === "recordings"

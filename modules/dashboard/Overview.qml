@@ -7,8 +7,6 @@ import qs.services
 import qs.components
 import "../../lib/orbit.js" as Orbit
 
-// Dashboard overview: calendar · clock in a round core with the forecast orbiting it · current
-// weather + stats.
 RowLayout {
     id: root
 
@@ -16,7 +14,6 @@ RowLayout {
     readonly property var f: Weather.forecast
     readonly property var hours: f?.hours ?? []
 
-    // Hold weather updates while visible (balanced acquire/release).
     readonly property bool want: active && visible
     Hold { service: Weather; want: root.want }
 
@@ -24,15 +21,11 @@ RowLayout {
     implicitHeight: 470
     Layout.preferredHeight: 470
 
-    // (ticks only while the dashboard shows: a second timer waking the shell for nothing — audit 5 R5#3)
     SystemClock { id: clock; precision: SystemClock.Seconds; enabled: root.active }
 
     MonthCalendar { id: cal; Layout.alignment: Qt.AlignVCenter; agenda: true }
     onActiveChanged: if (active) cal.reopen()
 
-    // Clock + date in a round core (a flowing wave for its edge), the forecast as planets
-    // orbiting it: the next 8 slots (every 3 h) from now, "now" accented. The orbit turns slowly
-    // and stops under the mouse; the wheel moves through later slots.
     Item {
         id: centre
         Layout.fillWidth: true
@@ -42,16 +35,13 @@ RowLayout {
 
         readonly property var slots: root.f?.strip ?? []
         readonly property int live: root.f?.stripNow ?? 0
-        property int offset: 0                       // wheel: later slots
+        property int offset: 0
         onSlotsChanged: offset = 0
         readonly property var sats: slots.slice(live + offset, live + offset + 8)
         readonly property real cx: width / 2
         readonly property real cy: height / 2
-        // a circular ring (never an ellipse): planets of 52 px, room above/below for day and time
         readonly property real r: Orbit.ringRadius(width, height, 52, 30)
         property real angle: 0
-        // one turn in 2 minutes (~3°/s): stepped 10 times a second (under a pixel per step) instead of
-        // placing every planet again in JS on each frame (12–15 % CPU while the dashboard was open)
         Timer {
             interval: 100
             repeat: true
@@ -66,13 +56,11 @@ RowLayout {
             }
         }
 
-        // the orbit
         DottedRing {
             anchors.centerIn: parent
             radius: centre.r
             visible: centre.sats.length > 0
         }
-        // forecast planets: icon + temperature inside, the time below, a new day above; "now" accented
         Repeater {
             model: centre.sats
             Planet {
@@ -91,7 +79,6 @@ RowLayout {
                 topLabel: modelData.day
             }
         }
-        // the core: time and date
         Item {
             anchors.centerIn: parent
             width: Math.min(160, centre.r * 2 - 52 - 70); height: width
@@ -111,7 +98,6 @@ RowLayout {
             ColumnLayout {
                 anchors.centerIn: parent
                 spacing: 0
-                // the desktop clock widget's look: bold figures, a small AM/PM on the baseline
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
                     spacing: 3
@@ -157,7 +143,6 @@ RowLayout {
         }
     }
 
-    // Current weather
     ColumnLayout {
         Layout.preferredWidth: 260
         Layout.alignment: Qt.AlignVCenter

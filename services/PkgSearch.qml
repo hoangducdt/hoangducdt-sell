@@ -5,15 +5,12 @@ import Quickshell.Io
 import qs.config
 import "../lib/pkgsearch.js" as P
 
-// Launcher "+" mode (6.39, lib/pkgsearch.js): repo packages (pacman -Ss), Flatpak apps and — with
-// software.searchAur on — the AUR, searched when typing pauses; nothing in the background. Installing goes
-// through Software.install.
 Singleton {
     id: root
 
-    property string term: ""             // what to search next
-    property string shown: ""            // the term `results` belong to
-    property var results: []             // lib/pkgsearch.js merge() rows
+    property string term: ""
+    property string shown: ""
+    property var results: []
     readonly property bool aur: Config.get("software.searchAur", true) === true
     readonly property bool busy: proc.running || debounce.running
 
@@ -25,7 +22,6 @@ Singleton {
         debounce.restart();
     }
 
-    // one search at a time; a term typed meanwhile runs right after (the newest only)
     property bool pending: false
     function start(): void {
         if (proc.running) { pending = true; proc.running = false; return; }
@@ -40,7 +36,7 @@ Singleton {
         onRunningChanged: if (!running && root.pending) { root.pending = false; root.start(); }
         stdout: StdioCollector {
             onStreamFinished: {
-                if (proc.ranFor !== root.term) return;      // stale: a newer search follows
+                if (proc.ranFor !== root.term) return;
                 root.results = P.merge(P.parse(text), proc.ranFor, 60);
                 root.shown = proc.ranFor;
             }

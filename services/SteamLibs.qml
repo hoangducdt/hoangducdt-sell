@@ -7,9 +7,6 @@ import qs.config
 import "../lib/steamlibs.js" as S
 import "../lib/games.js" as G
 
-// 6.157.10: Steam's game libraries (docs/6.157.10-steam-libraries.md; lib/steamlibs.js) — Settings → Gaming →
-// "Thư viện Steam", only when Steam is installed. Both libraryfolders.vdf copies edited together through
-// app-cfg-write.sh (checked, backed up), only while Steam is not running.
 Singleton {
     id: root
 
@@ -26,14 +23,12 @@ Singleton {
     onWatchingChanged: if (watching) refresh()
     function refresh(): void { if (!installed) return; store.load("steam-libs"); store.load("steam-libs-config"); probe.rerun(); }
 
-    // the same change in both copies (a copy Steam has not made: left out)
     function _edit(fn: var): void {
         for (const k of ["steam-libs", "steam-libs-config"]) {
             if (!store.exists[k]) continue;
             store.edit(k, t => { const r = fn(G.parseVdf(t)); return r ? S.dump(r) : t; });
         }
     }
-    // → "" when started, else why not
     function addFolder(path: string): string {
         if (steamRunning) return I18n.tr("Steam đang chạy — thoát Steam rồi thử lại (Steam ghi đè tệp khi thoát)");
         if (!S.pathOk(path)) return I18n.tr("Thư mục không hợp lệ");

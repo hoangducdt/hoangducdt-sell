@@ -2,8 +2,6 @@ import QtQuick
 import qs.theme
 import qs.services
 
-// A pill text box (passwords, PINs, codes): rounded field, placeholder while empty, red edge on
-// error. text / accepted() like a TextInput; `field` for the rest (focus, maximumLength, hints…).
 StyledRect {
     id: ip
 
@@ -14,7 +12,7 @@ StyledRect {
     property bool password: false
     property int fontSize: Theme.fontSize.larger
     property int sidePadding: Theme.padding.large
-    property bool emacs: true            // 6.106: Emacs keys (services/EmacsKeys.qml); off where keys are captured
+    property bool emacs: true
     signal accepted()
 
     implicitHeight: 48

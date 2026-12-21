@@ -1,5 +1,4 @@
-// 6.1: light / dark by itself — at two times of day, or at sunrise / sunset of the weather city.
-process.env.TZ = "Asia/Ho_Chi_Minh";   // UTC+7, no DST: local times below are Hà Nội's
+process.env.TZ = "Asia/Ho_Chi_Minh";
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const A = require("../lib/automode.js");

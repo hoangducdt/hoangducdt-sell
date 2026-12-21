@@ -12,9 +12,6 @@ import (
 	"time"
 )
 
-// audit 6.159.10 R3-1: the drive taken off under the daemon (fusermount3 -u, Nautilus' eject) went
-// unnoticed: the status still said synced, files saved there went to the local disk, and the next start
-// refused the folder. The daemon ends now, not with 0: the service mounts it again.
 func TestMountGoneEndsRun(t *testing.T) {
 	if _, err := exec.LookPath("fusermount3"); err != nil {
 		t.Skip("no fusermount3")
@@ -60,11 +57,9 @@ func TestMountGoneEndsRun(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	// audit 6.160.8 N8: the mount it made kept, for unmount-stale once it stops
 	if b, err := os.ReadFile(filepath.Join(h.home, ".local/state/hoangducdt/onedrive", mountedFile)); err != nil || string(b) != mnt {
 		t.Fatalf("mount not kept: %q %v", b, err)
 	}
-	// audit 6.159.10 P5-1: the daemon's memory bounded (the Go heap grew to hundreds of MB, given back late)
 	if l := debug.SetMemoryLimit(-1); l != memoryLimit {
 		t.Fatalf("memory limit %d", l)
 	}

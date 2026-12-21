@@ -4,12 +4,10 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.16: the apps keeping the machine awake (services/Inhibitors.qml). "End" (the user's own processes
-// only) asks for a second press, like the power menu.
 ColumnLayout {
     id: root
     spacing: 2
-    property int armed: 0             // pid armed for ending (second press ends it)
+    property int armed: 0
     Timer { id: disarm; interval: 4000; onTriggered: root.armed = 0 }
 
     StyledText { text: I18n.tr("Đang chặn ngủ / tắt màn hình"); size: "small"; color: Theme.colors.m3onSurfaceVariant }

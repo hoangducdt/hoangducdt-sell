@@ -4,8 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.119.2: gamepad combos → shell actions (services/Gamepads.qml). A combo is recorded on the pad
-// itself (button numbers depend on the driver): "Thêm tổ hợp", hold 1–3 buttons, let go.
 ColumnLayout {
     id: root
     spacing: Theme.spacing.small
@@ -16,7 +14,7 @@ ColumnLayout {
         { v: "launcher", t: I18n.tr("Launcher"), i: "search" },
         { v: "mic", t: I18n.tr("Tắt / bật mic"), i: "mic_off" },
         { v: "record", t: I18n.tr("Quay màn hình"), i: "radio_button_checked" },
-        { v: "couch", t: I18n.tr("Chế độ sofa"), i: "weekend" }   // 6.151
+        { v: "couch", t: I18n.tr("Chế độ sofa"), i: "weekend" }
     ]
     function comboText(b: var): string { return b.map(n => I18n.tr("Nút %1").arg(n)).join(" + "); }
     function setAction(i: int, v: string): void {

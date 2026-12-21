@@ -2,8 +2,6 @@ import QtQuick
 import qs.theme
 import "../bar"
 
-// 6.132.1: a small top bar for the bar.island picker — the side groups as the style draws them, the
-// centre group as a notch (hanging from the edge, fillets into it), a floating pill, or like the others.
 Item {
     id: root
     property string mode: "off"
@@ -14,7 +12,6 @@ Item {
     clip: true
 
     Rectangle { anchors.fill: parent; color: Theme.colors.m3surfaceContainerHighest; radius: Theme.rounding.small }
-    // side groups
     Repeater {
         model: [0, 1]
         Rectangle {
@@ -29,7 +26,6 @@ Item {
             topRightRadius: root.styleAttached ? 0 : radius
         }
     }
-    // centre group
     Rectangle {
         id: mid
         readonly property bool notch: root.mode === "notch" || (root.mode === "off" && root.styleAttached)

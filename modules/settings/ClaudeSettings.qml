@@ -7,8 +7,6 @@ import qs.services
 import qs.components
 import "../../lib/schema.js" as S
 
-// Claude Code ~/.claude/settings.json, generated from the official schema (schemastore):
-// permission rules first, then every option (search, set / reset to default).
 ColumnLayout {
     id: root
     spacing: Theme.spacing.small
@@ -36,7 +34,6 @@ ColumnLayout {
             }
             const last = path[path.length - 1];
             if (value === undefined) delete p[last]; else p[last] = value;
-            // drop objects left empty by a reset
             if (value === undefined && path.length > 1 && Object.keys(p).length === 0) {
                 let q = o; for (let i = 0; i < path.length - 2; i++) q = q[path[i]];
                 delete q[path[path.length - 2]];
@@ -46,8 +43,6 @@ ColumnLayout {
     }
     function valueAt(path: var): var { let v = obj; for (const k of path) { if (v == null || typeof v !== "object") return undefined; v = v[k]; } return v; }
 
-    // schema: cached copy (refreshed weekly) or the one bundled with the shell
-    // the cached download is used only when it really is the settings schema
     FileView { id: cacheFile; path: root.cached; printErrors: false
         onLoaded: { let d = null; try { d = JSON.parse(text()); } catch (e) {} if (S.isSchema(d)) root.schema = d; else bundledFile.reload(); }
         onLoadFailed: bundledFile.reload() }
@@ -59,7 +54,6 @@ ColumnLayout {
         onExited: cacheFile.reload()
     }
 
-    // the permission fields in plain words (the schema's own text is English and technical)
     readonly property var permWords: ({
         allow: { t: I18n.tr("Tự cho phép"), d: I18n.tr("Việc Claude được làm mà không hỏi bạn"), i: "check_circle" },
         ask: { t: I18n.tr("Luôn hỏi"), d: I18n.tr("Việc Claude phải hỏi bạn mỗi lần"), i: "help" },
@@ -76,12 +70,10 @@ ColumnLayout {
         bypassPermissions: I18n.tr("Bỏ qua mọi hỏi (nguy hiểm)"), delegate: I18n.tr("Uỷ quyền"), manual: I18n.tr("Thủ công"), disable: I18n.tr("Cấm")
     })
 
-    // part: "perms" = the permission rules only, "options" = every other option, "all" = both
     ColumnLayout {
         visible: root.part !== "options"
         Layout.fillWidth: true
         spacing: Theme.spacing.small
-        // ── Permission rules ──
         StyledText { text: I18n.tr("Quyền của Claude"); font.weight: Font.Bold; color: Theme.colors.m3primary }
         StyledText {
             Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
@@ -108,7 +100,6 @@ ColumnLayout {
         visible: root.part !== "perms"
         Layout.fillWidth: true
         spacing: Theme.spacing.small
-        // ── Every other option ──
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing.normal
@@ -134,7 +125,6 @@ ColumnLayout {
                     onChangedTo: val => root.update([fr.modelData.key], val)
                     onCleared: root.update([fr.modelData.key], undefined)
                 }
-                // objects (env, hooks, statusLine, sandbox, …): fold open, then their own fields or free keys
                 StyledRect {
                     visible: fr.modelData.kind === "object"
                     Layout.fillWidth: true
@@ -163,7 +153,6 @@ ColumnLayout {
                         }
                     }
                 }
-                // schema-described sub-fields
                 Repeater {
                     model: fr.modelData.kind === "object" && fr.open ? fr.modelData.children : []
                     SchemaField {
@@ -175,8 +164,6 @@ ColumnLayout {
                         onCleared: root.update([fr.modelData.key, modelData.key], undefined)
                     }
                 }
-                // free-form keys: all of them for objects without listed keys, otherwise only the keys
-                // the schema doesn't list (custom env vars, …)
                 Loader {
                     Layout.fillWidth: true
                     Layout.leftMargin: 20

@@ -1,7 +1,6 @@
 import QtQuick
 import QtMultimedia
 
-// Looping muted video background (own file: a missing QtMultimedia only loses the video).
 Item {
     id: root
     property url source

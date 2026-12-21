@@ -5,8 +5,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.157.7: what closing the lid does (lib/lid.js, services/Lid.qml) — laptops only; on battery, on power,
-// with a screen plugged in (docked). Written by the root helper lid (pkexec), in force at once.
 ColumnLayout {
     id: sec
     visible: Lid.laptop

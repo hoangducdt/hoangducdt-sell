@@ -5,15 +5,13 @@ import Quickshell.Io
 import "../lib/proc.js" as Proc
 import "../lib/powertimer.js" as P
 
-// Power timer (lib/powertimer.js): shut down / restart / lock / sleep after N minutes. One plan
-// at a time, kept in ~/.local/state/hoangducdt/power-timer.json so it survives a shell restart.
 Singleton {
     id: root
 
     readonly property var actions: P.ACTIONS
     readonly property var presets: P.PRESETS
-    property var plan: null              // { action, endsAt, total } | null
-    property int remaining: 0            // s
+    property var plan: null
+    property int remaining: 0
     property bool warned: false
     property bool loaded: false
     readonly property bool active: plan !== null
@@ -21,7 +19,6 @@ Singleton {
     readonly property var current: plan ? actions.find(a => a.id === plan.action) ?? null : null
 
     function labelOf(id: string): string { const a = actions.find(x => x.id === id); return a ? I18n.tr(a.label) : id; }
-    // returns false for an unknown action or a time out of range (1 min … 24 h)
     function set(action: string, minutes: real): bool {
         const p = P.plan(action, minutes, Date.now());
         if (!p) return false;

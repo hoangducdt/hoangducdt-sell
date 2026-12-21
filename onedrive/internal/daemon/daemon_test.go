@@ -61,7 +61,7 @@ func TestPathsAndCommands(t *testing.T) {
 	if _, err := d.handle(ctx, ipc.Request{Cmd: "confirmDeletes"}); err == nil {
 		t.Fatal("confirmDeletes with no deletesUpTo: refused (only what the user was shown goes)")
 	}
-	if res, _ := d.handle(ctx, ipc.Request{Cmd: "confirmDeletes", Item: "999"}); res.(map[string]any)["confirmed"] != 2 { // the folder + its file
+	if res, _ := d.handle(ctx, ipc.Request{Cmd: "confirmDeletes", Item: "999"}); res.(map[string]any)["confirmed"] != 2 {
 		t.Fatalf("%+v", res)
 	}
 	if _, err := d.handle(ctx, ipc.Request{Cmd: "free", Path: "/mnt/odd/x"}); err == nil {
@@ -72,9 +72,6 @@ func TestPathsAndCommands(t *testing.T) {
 	}
 }
 
-// The sign-in runs inside the daemon (the shell shows the code; no terminal): the command answers with
-// the page and the code, a second request while it runs gets the same code, the status carries it until
-// it ends, then the result.
 func TestLogin(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {
@@ -105,7 +102,6 @@ func TestLogin(t *testing.T) {
 	if _, err := d.handle(ctx, ipc.Request{Cmd: "login"}); err != nil || calls != 2 {
 		t.Fatal("a new sign-in after one ended")
 	}
-	// (audit 6.160.8 R1-17: Drive not granted is said as such, not "failed")
 	finish <- fmt.Errorf("google: %w", remote.ErrScope)
 	waitFor(t, func() bool { s, _ := d.Status(ctx); return s["login"] == nil && s["loginResult"] == "scope" })
 	if _, err := d.handle(ctx, ipc.Request{Cmd: "login"}); err != nil || calls != 3 {
@@ -131,7 +127,6 @@ func waitFor(t *testing.T, ok func() bool) {
 	t.Fatal("timed out")
 }
 
-// Sign out: the saved sign-in is forgotten, the account and its space no longer shown, "need-login" at once.
 func TestLogout(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {
@@ -151,8 +146,6 @@ func TestLogout(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-17: a sign-out whose keyring kept its copy is still a sign-out here (state, owner cleared),
-// and says why it was not whole.
 func TestLogoutKeyringFailureStillSignsOut(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {
@@ -171,8 +164,6 @@ func TestLogoutKeyringFailureStillSignsOut(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R4-F6: waiting for a sign-in in the browser had no way out but its 30 minutes (a tab closed,
-// Google refusing): cancelled now — the wait ends, the sign-in row back with no message.
 func TestLoginCancelled(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {

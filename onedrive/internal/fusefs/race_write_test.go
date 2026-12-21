@@ -9,9 +9,6 @@ import (
 	"time"
 )
 
-// audit 6.159.10 F-01: a file opened for writing while a newer version arrived during its download: the
-// edit was made on the old bytes but recorded against the new version — its upload replaced the other
-// PC's save with no conflict copy. The edit goes on the version recorded.
 func TestOpenWriteWhileCloudChanges(t *testing.T) {
 	e := setup(t)
 	a := filepath.Join(e.mnt, "Docs", "a.txt")
@@ -20,7 +17,7 @@ func TestOpenWriteWhileCloudChanges(t *testing.T) {
 	started := make(chan struct{}, 1)
 	first := true
 	e.srv.Handle("GET /v1.0/drives/"+it.DriveID+"/items/"+it.ID+"/content", func(w http.ResponseWriter, r *http.Request) {
-		if first { // the download of v1 is slow; another PC saves meanwhile
+		if first {
 			first = false
 			started <- struct{}{}
 			<-release

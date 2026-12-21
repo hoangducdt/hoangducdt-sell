@@ -4,8 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// One Lotus option (lib/lotus.js), drawn by its kind: enum → chips, bool → switch (with its mode
-// shortcut key beside it when it has a pair), int → slider, text / keys → a field.
 SettingRow {
     id: root
     property var opt: ({})
@@ -30,7 +28,6 @@ SettingRow {
         value: root.value
         onPicked: v => Fcitx.setLotus(root.opt.key, v)
     }
-    // a mode's own shortcut (pressed after the mode menu key)
     StyledText { visible: !!root.pairOpt; text: I18n.tr("phím"); size: "small"; color: Theme.colors.m3outline }
     TextBox {
         visible: !!root.pairOpt

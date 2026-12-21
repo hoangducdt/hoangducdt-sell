@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Mở/đóng một panel N lần qua IPC, in Pss_Anon + Swap của qs sau mỗi `step` vòng (tìm dốc bộ nhớ).
-#   dev/panel-cycle.sh <N> <step> <lệnh ipc…>      vd: dev/panel-cycle.sh 100 20 launcher toggle
-# Chỉ IPC (không chuột/phím); một vòng khởi động trước (lần dựng đầu là một bậc, không phải dốc).
-# In: vòng<TAB>pss_anon_mb<TAB>swap_mb<TAB>fd<TAB>luồng. R5#4 (audit 3).
 set -u
 N=$1 step=$2; shift 2
 pid=$(pgrep -fx 'qs -c hoangducdt' | head -1)

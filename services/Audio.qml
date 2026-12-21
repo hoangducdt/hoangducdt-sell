@@ -10,23 +10,14 @@ import "../lib/volprefs.js" as VP
 Singleton {
     id: root
 
-    // Every app output stream (track them all so their properties load; hidden ones — the
-    // shell's own UI sounds, the equalizer's output — are left out where apps are listed).
-    // (lists from PwLists, objects read here tracked here: no binding re-runs while the shell stops — 4.17)
     readonly property var streams: PwLists.nodes.filter(n => n.audio && n.isStream && n.isSink)
     readonly property var appStreams: streams.filter(n => !AS.streamInfo(n.properties, n.name).hidden)
     PwObjectTracker { objects: root.streams }
-    // every device node (outputs' names / descriptions are read below)
     readonly property var devices: PwLists.nodes.filter(n => n.audio && !n.isStream)
     PwObjectTracker { objects: root.devices }
-    // the streams playing now: one of their link groups (stream → device) is Active; paused / corked /
-    // idle ones are left out. (PwNodeLinkTracker on an output stream only sees links *into* it — none.)
-    // The groups' state is only bound while tracked.
     PwObjectTracker { objects: PwLists.linkGroups }
     readonly property var playingIds: AS.playingIds(PwLists.linkGroups, PwLinkState.Active)
     function isPlaying(n: var): bool { return !!n && playingIds.indexOf(n.id) >= 0; }
-    // { name, media, image } of a stream: the real app (Chromium/Electron report generic names),
-    // its icon from the desktop entry / icon theme ("" = none found)
     function streamApp(n: var): var {
         const i = AS.streamInfo(n?.properties, n?.name);
         const e = i.icon ? DesktopEntries.heuristicLookup(i.icon) : null;
@@ -35,16 +26,14 @@ Singleton {
     }
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
-    // The output in use: the device the equalizer / mono sink feeds when it is on, else the default sink.
     readonly property var outputs: VP.outputs(Equalizer.realSinks() ?? [], prefs.ignored)
     readonly property string outputName: Equalizer.active ? (Equalizer.activeTarget || Equalizer.target) : (sink?.name ?? "")
     readonly property string outputLabel: AD.label(outputs.find(n => n.name === outputName) ?? (Equalizer.active ? null : sink))
     function setOutput(n: var): void {
         if (!n) return;
-        if (Equalizer.active) Equalizer.retarget(n.name);     // (moved live: playback goes on)
+        if (Equalizer.active) Equalizer.retarget(n.name);
         else Pipewire.preferredDefaultAudioSink = n;
     }
-    // to the next / previous output (key, IPC `audio nextOutput`); the OSD names it
     function cycleOutput(dir: int): void {
         const name = AD.nextOutput(outputs.map(n => n.name), outputName, dir);
         setOutput(outputs.find(n => n.name === name) ?? null);
@@ -55,7 +44,6 @@ Singleton {
     readonly property bool muted: sink?.audio?.muted ?? false
     readonly property real micVolume: source?.audio?.volume ?? 0
     readonly property bool micMuted: source?.audio?.muted ?? false
-    // 6.45: ceiling (up to 150 %), step, reversed wheel, dB, sinks left out (lib/volprefs.js)
     readonly property var prefs: VP.audio(Config.get("audio", ({})))
     readonly property real step: prefs.step
     readonly property real maxVolume: prefs.max

@@ -1,7 +1,6 @@
 import QtQuick
 import "../../lib/crosshair.js" as C
 
-// 6.135: one crosshair style (lib/crosshair.js) drawn around this item's centre, `zoom` × its pixels
 Item {
     id: root
     property var style: C.DEFAULT
@@ -15,7 +14,6 @@ Item {
     readonly property bool hasRing: ring.show === true && ring.radius > 0 && ring.thickness > 0
     readonly property real cx: Math.round(width / 2 / zoom) * zoom
     readonly property real cy: Math.round(height / 2 / zoom) * zoom
-    // the outlines as one layer: where two overlap it is not darker
     Item {
         anchors.fill: parent
         opacity: root.style.outlineOpacity

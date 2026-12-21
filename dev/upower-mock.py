@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""A fake UPower on a private system bus, for trying battery features in the nested niri
+import os
+import signal
+import subprocess
+import sys
+import time
+
+import dbus
+
+USAGE = """A fake UPower on a private system bus, for trying battery features in the nested niri
 (scripts/dev-nested.sh) on a machine without a laptop battery or battery-reporting peripherals:
 5.48 charge limit (EnableChargeThreshold) and 5.5 peripheral battery row + warnings.
 
@@ -19,13 +27,6 @@ Use (DIR: any empty directory, it holds the bus socket and the pids):
   $PY -I dev/upower-mock.py stop DIR
 Every call to EnableChargeThreshold is logged in DIR/calls.log.
 """
-import os
-import signal
-import subprocess
-import sys
-import time
-
-import dbus
 
 BUS = "org.freedesktop.UPower"
 MAIN = "/org/freedesktop/UPower"
@@ -37,7 +38,6 @@ DISPLAY = MAIN + "/devices/DisplayDevice"
 
 
 def full(props):
-    """Every property a real UPower device has (Quickshell waits for all before `ready`)."""
     base = {
         "NativePath": "", "Vendor": "", "Model": "", "Serial": "", "UpdateTime": dbus.UInt64(int(time.time())),
         "Type": dbus.UInt32(0), "PowerSupply": False, "HasHistory": False, "HasStatistics": False,
@@ -104,7 +104,7 @@ def start(d):
     display = full({"Type": dbus.UInt32(2), "PowerSupply": True, "State": dbus.UInt32(2), "Percentage": dbus.Double(64.0),
                     "IsPresent": True, "TimeToEmpty": dbus.Int64(7200), "Energy": dbus.Double(32.0),
                     "EnergyFull": dbus.Double(50.0), "IconName": "battery-good-symbolic"})
-    main.RemoveObject(DISPLAY)   # (the template's has only a few properties)
+    main.RemoveObject(DISPLAY)
     main.AddObject(DISPLAY, DEV, display, [("Refresh", "", "", "")])
     print("unix:path=" + sock)
 
@@ -128,7 +128,7 @@ def main():
     if len(a) == 2 and a[0] in ("start", "stop"):
         return start(a[1]) if a[0] == "start" else stop(a[1])
     if len(a) < 2:
-        sys.exit(__doc__)
+        sys.exit(USAGE)
     d, cmd, rest = a[0], a[1], a[2:]
     b = bus(d)
     main_obj = mock(b, MAIN)
@@ -158,7 +158,7 @@ def main():
             print(k, props.Get(DEV, k))
         print("devices", [str(p) for p in dbus.Interface(b.get_object(BUS, MAIN), BUS).EnumerateDevices()])
     else:
-        sys.exit(__doc__)
+        sys.exit(USAGE)
 
 
 if __name__ == "__main__":

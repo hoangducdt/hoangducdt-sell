@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# The firewall from Settings → Mạng & Bluetooth → Tường lửa (6.157.5; lib/firewall.js, services/Firewall.qml).
-#   firewall.sh enable | disable          (root, via pkexec) ufw on / off
-#   firewall.sh add <spec>…               (root) incoming rules allowed:  ufw allow …
-#   firewall.sh del <spec>…               (root) and taken away again:    ufw delete allow …
-#     spec: PORT/PROTO/SRC  (PORT 22 or 1714:1764, PROTO tcp|udp|any — a range needs tcp/udp — SRC any or an
-#           IPv4 / IPv6 address or network) · app:NAME/SRC (an ufw application profile, as the installer's Steam)
-# Everything is checked before ufw runs once (a bad spec: nothing changed); at most 24 specs. FW_UFW: tests only
-# (pkexec drops the environment, so the real call always runs /usr/bin/ufw).
 set -euo pipefail
+usage() {
+    cat <<'EOF'
+The firewall from Settings → Mạng & Bluetooth → Tường lửa (6.157.5; lib/firewall.js, services/Firewall.qml).
+  firewall.sh enable | disable          (root, via pkexec) ufw on / off
+  firewall.sh add <spec>…               (root) incoming rules allowed:  ufw allow …
+  firewall.sh del <spec>…               (root) and taken away again:    ufw delete allow …
+    spec: PORT/PROTO/SRC  (PORT 22 or 1714:1764, PROTO tcp|udp|any — a range needs tcp/udp — SRC any or an
+          IPv4 / IPv6 address or network) · app:NAME/SRC (an ufw application profile, as the installer's Steam)
+Everything is checked before ufw runs once (a bad spec: nothing changed); at most 24 specs. FW_UFW: tests only
+(pkexec drops the environment, so the real call always runs /usr/bin/ufw).
+EOF
+}
 
 UFW=${FW_UFW:-/usr/bin/ufw}
 die() { echo "firewall: $*" >&2; exit 1; }
@@ -24,7 +28,6 @@ port_ok() {
     a=$((10#$a)); b=$((10#$b))
     [ "$a" -ge 1 ] && [ "$a" -le 65535 ] && [ "$b" -ge "$a" ] && [ "$b" -le 65535 ]
 }
-# one spec → the words after "allow", in RULE (an array); fails when the spec is not one of the forms
 parse() {
     local s=$1 src
     [[ "$s" != *$'\n'* ]] || return 1
@@ -49,7 +52,6 @@ add|del)
     op=$1; shift
     [ $# -ge 1 ] && [ $# -le 24 ] || die "1–24 rules"
     for s in "$@"; do parse "$s" || die "bad rule: $s"; done
-    # ufw refusing one midway: the ones done so far are undone (audit 11 R1#9: no half-applied list)
     done_=()
     for s in "$@"; do
         parse "$s"
@@ -64,5 +66,5 @@ add|del)
         done_+=("$s")
     done
     ;;
-*) sed -n '2,10p' "$0"; exit 2 ;;
+*) usage; exit 2 ;;
 esac

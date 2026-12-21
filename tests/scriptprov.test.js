@@ -10,7 +10,7 @@ test("problem() says why an entry can't be used", () => {
     assert.equal(S.problem(ok, [ok], BUILT), "");
     assert.equal(S.problem({ prefix: "", command: "ls" }, [], BUILT), "prefix");
     assert.equal(S.problem({ prefix: "ab", command: "ls" }, [], BUILT), "prefix");
-    assert.equal(S.problem({ prefix: "a", command: "ls" }, [], BUILT), "prefix");     // letters / digits: the app search
+    assert.equal(S.problem({ prefix: "a", command: "ls" }, [], BUILT), "prefix");
     assert.equal(S.problem({ prefix: "5", command: "ls" }, [], BUILT), "prefix");
     assert.equal(S.problem({ prefix: " ", command: "ls" }, [], BUILT), "prefix");
     assert.equal(S.problem({ prefix: "中", command: "ls" }, [], BUILT), "prefix");
@@ -21,7 +21,7 @@ test("problem() says why an entry can't be used", () => {
     assert.equal(S.problem({ prefix: "$", command: "  " }, [], BUILT), "command");
     const a = { prefix: "$", command: "ls" }, b = { prefix: "$", command: "pwd" };
     assert.equal(S.problem(a, [a, b], BUILT), "");
-    assert.equal(S.problem(b, [a, b], BUILT), "duplicate");                            // the first one wins
+    assert.equal(S.problem(b, [a, b], BUILT), "duplicate");
     assert.equal(S.problem(null, [], BUILT), "command");
 });
 
@@ -34,10 +34,8 @@ test("normalise keeps the usable entries with their mode, defaults filled", () =
     assert.deepEqual(S.normalise("x", BUILT), []);
     const many = Array.from({ length: 40 }, (_, i) => ({ prefix: "!$^|,.-_'\"<[]{}()`\\".charAt(i % 18) || "$", command: "ls" }));
     assert.ok(S.normalise(many, BUILT).length <= S.MAX);
-    // no label: the command, shortened
     assert.equal(S.normalise([{ prefix: "$", command: "  grep   -r \n x " + "y".repeat(60) }], BUILT)[0].label.length, 40);
     assert.equal(S.normalise([{ prefix: "$", command: "grep   -r x" }], BUILT)[0].label, "grep -r x");
-    // icon names only (a path or markup is not a Material icon)
     assert.equal(S.normalise([{ prefix: "$", command: "ls", icon: "../x" }], BUILT)[0].icon, "extension");
 });
 
@@ -68,12 +66,12 @@ test("launcher: a script provider's prefix is parsed, listed in \"/\", turned of
     assert.deepEqual(L.parsePrefix(">x", [], extra), { mode: "commands", term: "x" });
     const list = L.providerList(["script:$"], [], extra);
     assert.equal(list[0].mode, "script:$");
-    assert.equal(list.length, L.PROVIDERS.length);   // (6.111: "$" yields the built-in "run" mode)
+    assert.equal(list.length, L.PROVIDERS.length);
     assert.ok(!list.some(p => p.mode === "run"));
     assert.equal(L.providerList([], [], extra).pop().mode, "script:$");
     assert.deepEqual(L.moveProvider([], "script:$", -1, extra).slice(-2), ["script:$", L.PROVIDERS.filter(p => !p.yields).pop().mode]);
     assert.deepEqual(L.toggleProvider([], "script:$", extra), ["script:$"]);
-    assert.deepEqual(L.toggleProvider([], "script:$"), []);   // not configured: unknown
+    assert.deepEqual(L.toggleProvider([], "script:$"), []);
 });
 
 test("script providers never travel in a preset (lib/presets.js PRIVATE)", () => {

@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// audit 6.159.10 F-14: the new file's cache file was moved to its cloud ID inside the transaction; the
-// commit failed and the file stayed moved — the database still pointed at the old place: the only copy
-// lost to it. It moves back now, and the next round sends it.
 func TestRekeyMovedBackWhenCommitFails(t *testing.T) {
 	e := setup(t)
 	e.sync(t)
@@ -16,7 +13,7 @@ func TestRekeyMovedBackWhenCommitFails(t *testing.T) {
 	local := e.c.Path(it.DriveID, it.ID)
 	failed := false
 	e.st.FaultCommits(func() error {
-		if _, err := os.Stat(local); err != nil && !failed { // (the commit of the move)
+		if _, err := os.Stat(local); err != nil && !failed {
 			failed = true
 			return errors.New("disk full")
 		}

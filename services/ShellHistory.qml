@@ -4,13 +4,10 @@ import Quickshell
 import Quickshell.Io
 import "../lib/shellhist.js" as H
 
-// 6.126: fish / bash / zsh history for the launcher's "/hist" (lib/shellhist.js). Read when the mode opens
-// (again at most every 5 s), dropped when the launcher closes — history can hold secrets typed on a command
-// line; nothing in the background.
 Singleton {
     id: root
 
-    property var entries: []             // [{ cmd, when, shell }] newest first
+    property var entries: []
     property bool loaded: false
     property real readAt: 0
 

@@ -8,9 +8,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// audit 6.159.10 F-26: the file grew while its session was half sent — the session was dropped but left
-// open in the cloud (its parts kept there until it expired). It is deleted now, as when the file changed
-// between runs.
 func TestSizeChangeDeletesSession(t *testing.T) {
 	e := setup(t)
 	e.sync(t)

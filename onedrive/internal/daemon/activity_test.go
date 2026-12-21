@@ -10,8 +10,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// The whole list, as OneDrive's own activity: what waits (in queue order, by path), what moves now and
-// what finished lately (newest first, at most recentMax).
 func TestActivity(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {
@@ -57,9 +55,6 @@ func TestActivity(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 P5-6: activity listed up to 500 waiting operations, each looked up and its path built in
-// a transaction of its own — ~170-300 ms every 2 s while Settings showed OneDrive (500 waiting). The list
-// asks for what it shows now (10 unless "Show all"), all in one read.
 func TestActivityCost(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {
@@ -69,7 +64,7 @@ func TestActivityCost(t *testing.T) {
 	_ = st.Update(ctx, func(tx *store.Tx) error {
 		_ = tx.Put(&store.Item{DriveID: "d", ID: "root", Name: "root", Dir: true, Scope: "me", Inode: store.RootInode})
 		parent := "root"
-		for i := 0; i < 5; i++ { // (paths a few folders deep, as a real drive)
+		for i := 0; i < 5; i++ {
 			id := fmt.Sprintf("f%d", i)
 			_ = tx.Put(&store.Item{DriveID: "d", ID: id, ParentDrive: "d", ParentID: parent, Name: id, Dir: true, Scope: "me"})
 			parent = id
@@ -96,14 +91,14 @@ func TestActivityCost(t *testing.T) {
 		t.Fatalf("%d %v %v", len(pending), m["waiting"], pending[0])
 	}
 	t.Logf("activity, 500 waiting: %v", took)
-	bound := 50 * time.Millisecond // (all 500 looked up one transaction each: ~170-300 ms)
-	if raceOn {                    // (the database is Go too: -race slows each query ~50×)
+	bound := 50 * time.Millisecond
+	if raceOn {
 		bound *= 20
 	}
 	if took > bound {
 		t.Fatalf("activity took %v", took)
 	}
-	res, _ = d.handle(ctx, ipc.Request{Cmd: "activity", Max: 500}) // ("Show all")
+	res, _ = d.handle(ctx, ipc.Request{Cmd: "activity", Max: 500})
 	if all := res.(map[string]any)["pending"].([]map[string]any); len(all) != 500 || all[499]["path"] != "/mnt/od/f0/f1/f2/f3/f4/i499.txt" {
 		t.Fatalf("all: %d", len(all))
 	}

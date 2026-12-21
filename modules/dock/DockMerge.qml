@@ -7,26 +7,19 @@ import qs.components
 import "../../lib/dock.js" as D
 import "../../lib/edgeshape.js" as Edge
 
-// A dock menu (DockMenu, DockPopup) merged with the dock, the way a drawer merges with the bar: the
-// menu's window draws ONE outline — the dock and the menu, fillets where they meet, ears on the
-// screen edge (lib/edgeshape.js skyline, turned onto the dock's edge: lib/dock.js) — and blurs that
-// shape. The menu's window sits under the dock (layer Top; the dock goes Overlay meanwhile and drops
-// its own surface — ShellState.dockMergedOn), so the dock's icons lie on this shape: no seam.
-// Fill the menu's full-screen window with it; `panelCard` is the menu's EdgePanel (drawShape: false).
 Item {
     id: root
 
     required property EdgePanel panelCard
-    property string screenName: ShellState.panelScreen   // (a hover preview names its own: ShellState.winPreview)
+    property string screenName: ShellState.panelScreen
     readonly property string edge: Theme.dockEdgeFor(screenName)
     readonly property bool vert: edge === "left" || edge === "right"
-    readonly property real attach: panelCard.insets[edge] ?? 0          // the attach line (frame / screen edge)
+    readonly property real attach: panelCard.insets[edge] ?? 0
     readonly property var dock: ShellState.dockSpans[screenName] ?? null
-    property bool want: true                // the host may merge only sometimes (desktop menu: over the dock)
+    property bool want: true
     readonly property bool active: want && panelCard.shown && !!dock && dock.shown && dock.edge === edge && dock.reach > 0
     readonly property real r: panelCard.r
     readonly property Item p: panelCard.panel
-    // the menu as drawn, in screen coordinates: its span along the edge and how far out it reaches
     readonly property var menu: {
         const x = panelCard.x + p.x, y = panelCard.y + p.y;
         if (edge === "bottom") return { a0: x, a1: x + p.width, depth: height - y };

@@ -1,4 +1,3 @@
-// 6.24: calendars from a URL (.ics: Google / Outlook / Nextcloud), fetched every N hours, a colour each.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -72,7 +71,6 @@ test("fetchArgv: refuses odd files; downloads atomically, prints the copy (old o
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "icsremote-"));
     const bin = path.join(dir, "bin");
     fs.mkdirSync(bin);
-    // fake curl: writes the body named by the URL's last part to the -o file, or fails ("offline")
     fs.writeFileSync(path.join(bin, "curl"), '#!/bin/sh\nout=""; while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift;; --) shift; url=$1;; esac; shift; done\n' +
         'case "$url" in *fail*) exit 6;; esac\nprintf "BEGIN:VCALENDAR\\nX:%s\\n" "${url##*/}" > "$out"\n', { mode: 0o755 });
     const file = path.join(dir, "cache/calendars/k.ics");
@@ -92,8 +90,6 @@ test("fetchArgv: refuses odd files; downloads atomically, prints the copy (old o
     fs.rmSync(dir, { recursive: true });
 });
 
-// (CI smoke-tour: remoteKey changed while the singleton was being built, before `remote` was there —
-// "Cannot call method 'some' of undefined"; the handler reads the key itself, like ensure())
 test("Events.qml: onRemoteKeyChanged works before `remote` is there (start-up order)", () => {
     const src = fs.readFileSync(path.join(__dirname, "../services/Events.qml"), "utf8");
     const body = /onRemoteKeyChanged: ([^\n]+)/.exec(src)[1];

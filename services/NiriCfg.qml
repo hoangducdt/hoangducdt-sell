@@ -4,14 +4,10 @@ import Quickshell
 import qs.components
 import "../lib/kdl.js" as K
 
-// The user's niri config files (cfg/*.kdl, usually symlinks into dotfiles), read and edited in
-// place from Settings. Writes go through scripts/niri-cfg-write.sh (backup + `niri validate` on a
-// copy before writing); queue, retry and messages: components/CfgStore.qml.
 Singleton {
     id: root
 
     readonly property string dir: Paths.configHome + "/niri"
-    // key → file (relative to the niri dir)
     readonly property var files: ({ input: "cfg/input.kdl", layout: "cfg/layout.kdl", animation: "cfg/animation.kdl", rules: "cfg/rules.kdl", misc: "cfg/misc.kdl", autostart: "cfg/autostart.kdl" })
 
     readonly property alias texts: store.texts

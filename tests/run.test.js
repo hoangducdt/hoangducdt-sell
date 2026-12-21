@@ -40,7 +40,6 @@ test("argv: background and in a terminal that stays open", () => {
     const a = R.holdArgv("echo 'hi there'; exit 3");
     assert.equal(a[0], "sh");
     assert.equal(a[a.length - 1], "echo 'hi there'; exit 3");
-    // the command runs, its status is shown, then it waits for Enter (stdin closed here: ends)
     const r = spawnSync(a[0], a.slice(1), { input: "\n", encoding: "utf8" });
     assert.match(r.stdout, /hi there/);
     assert.match(r.stdout, /\[3\]/);

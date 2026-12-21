@@ -50,7 +50,6 @@ test("layout: seven segments inside the cell, positive sizes, no overlaps, even 
     for (const s of segs) {
       assert.ok(s.w > 0 && s.h > 0, `${s.k} empty at h ${h}`);
       assert.ok(s.x >= 0 && s.y >= 0 && s.x + s.w <= w + 1e-9 && s.y + s.h <= h + 1e-9, `${s.k} outside at h ${h}`);
-      // vertical segments long enough to read (at least as long as thick)
       if ("bcef".includes(s.k)) assert.ok(s.h >= t, `${s.k} too short at h ${h}`);
     }
     for (const a of segs) for (const b of segs) {
@@ -63,29 +62,24 @@ test("layout: seven segments inside the cell, positive sizes, no overlaps, even 
 
 test("visBands: never more bars than ~6 px each can show (audit R5#4)", () => {
     const S = require("../lib/segments.js");
-    assert.equal(S.visBands(0, 220, 600), 100);      // all cava bands asked, 600 px wide → 100
-    assert.equal(S.visBands(0, 80, 2560), 0);         // fewer than the room: all of them (0 = no grouping)
-    assert.equal(S.visBands(48, 220, 200), 33);       // a grouping asked for, still capped
+    assert.equal(S.visBands(0, 220, 600), 100);
+    assert.equal(S.visBands(0, 80, 2560), 0);
+    assert.equal(S.visBands(48, 220, 200), 33);
     assert.equal(S.visBands(48, 220, 1000), 48);
-    assert.equal(S.visBands(0, 220, 10), 8);          // at least 8
+    assert.equal(S.visBands(0, 220, 10), 8);
 });
 
-// 5.40: the visualiser redraws at most `fps` times a second (cava sends 30): every redraw of a
-// screen-wide canvas is a texture upload + a recomposition of the screen
 test("segments: paced lets a frame through once 1/fps has gone by (0 = every frame)", () => {
     let st = { acc: 0 };
     const seq = [];
     for (let i = 0; i < 6; i++) { const r = S.paced(st, 16.7, 30); st = r; seq.push(r.due); }
     assert.deepEqual(seq, [false, true, false, true, false, true]);
     assert.equal(S.paced({ acc: 0 }, 16.7, 0).due, true);
-    // the time since the last drawn frame is handed over (smoothing steps by it)
     const r = S.paced({ acc: 16.7 }, 16.7, 30);
     assert.ok(Math.abs(r.dt - 33.4) < 1e-9);
     assert.equal(r.acc, 0);
 });
 
-// audit 7 R5 (noted): while something plays silence, every cava line made a new (all-zero) target and woke
-// the bars' FrameAnimation 30×/s although nothing moved — a target equal to what is drawn keeps it asleep
 test("sameValues: a new array with the same numbers is no change; Visualiser wakes only on a real change", () => {
     const S = require("../lib/segments.js");
     assert.equal(S.sameValues([0, 0, 0], [0, 0, 0]), true);

@@ -13,7 +13,6 @@ import "../../../lib/colorpick.js" as CP
 ColumnLayout {
     spacing: Theme.spacing.small
 
-    // the sections as tabs (one shown at a time)
     SettingTabs {
         tabs: [{ label: I18n.tr("Màu sắc"), icon: "palette" }, { label: I18n.tr("Chữ & hiệu ứng"), icon: "text_fields" }]
         ColumnLayout {
@@ -24,7 +23,6 @@ ColumnLayout {
                 icon: "dark_mode"; title: I18n.tr("Sáng / tối")
                 Segmented { options: [{ value: "dark", label: I18n.tr("Tối") }, { value: "light", label: I18n.tr("Sáng") }]; value: Theme.mode; onPicked: v => Config.set("appearance.mode", v) }
             }
-            // 6.1: services/AutoMode.qml switches at the next time; a pick above stays until then
             SettingRow {
                 icon: "brightness_auto"; title: I18n.tr("Tự đổi sáng / tối")
                 description: AutoMode.nextAt > 0 ? I18n.tr("Lần đổi tới: ") + Qt.formatTime(new Date(AutoMode.nextAt), "HH:mm")
@@ -53,8 +51,6 @@ ColumnLayout {
                     onPicked: v => Config.set("appearance.colorSource", v)
                 }
             }
-            // matugen scheme: a tile per scheme in the colours it gives the current wallpaper
-            // (scripts/scheme-previews.sh, cached per wallpaper)
             StyledText { text: I18n.tr("Kiểu phối màu"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small
                 visible: Theme.colorSource === "wallpaper" }
             TilePicker {
@@ -74,7 +70,6 @@ ColumnLayout {
                         "scheme-rainbow": I18n.tr("Cầu vồng"), "scheme-neutral": I18n.tr("Trung tính"), "scheme-monochrome": I18n.tr("Đơn sắc") })[n] ?? n }))
                 preview: Item {
                     id: sw
-                    // until the previews arrive: the current theme's colours
                     readonly property var c: schemes.previews[parent.optValue]?.[Theme.mode] ?? null
                     readonly property color surface: c ? c.surfaceContainer : Theme.colors.m3surfaceContainer
                     width: 112; height: 52
@@ -85,7 +80,6 @@ ColumnLayout {
                         border.width: 1
                         border.color: Qt.alpha(Theme.colors.m3outlineVariant, 0.6)
                     }
-                    // a mini panel: primary pill + accents + a container bar
                     Rectangle { x: 8; y: 8; width: 40; height: 12; radius: 6; color: sw.c ? sw.c.primary : Theme.colors.m3primary }
                     Rectangle { x: 54; y: 8; width: 12; height: 12; radius: 6; color: sw.c ? sw.c.secondary : Theme.colors.m3secondary }
                     Rectangle { x: 72; y: 8; width: 12; height: 12; radius: 6; color: sw.c ? sw.c.tertiary : Theme.colors.m3tertiary }
@@ -99,7 +93,6 @@ ColumnLayout {
                     previewProc.command = ["bash", Quickshell.shellDir + "/scripts/scheme-previews.sh", src, Paths.cacheDir + "/scheme-previews/" + Qt.md5(src) + "-" + index + ".json", String(index)];
                     previewProc.running = true;
                 }
-                // another wallpaper: its own colours (never the previous one's, even if the run fails)
                 onSrcChanged: { previews = ({}); sources = []; load(); }
                 onIndexChanged: { previews = ({}); load(); }
                 onVisibleChanged: load()
@@ -107,7 +100,6 @@ ColumnLayout {
                 Process {
                     id: previewProc
                     property string out: command.length ? command[3] : ""
-                    // the wallpaper changed during the run: run again for the new one
                     onExited: code => { if (code === 0) previewFile.reload(); if (command[2] !== schemes.src || command[4] !== String(schemes.index)) schemes.load(); }
                 }
                 FileView {
@@ -117,7 +109,6 @@ ColumnLayout {
                     onLoaded: { try { const d = JSON.parse(text()); if (d.source === schemes.src && (d.index ?? 0) === schemes.index) { schemes.previews = d.schemes; schemes.sources = d.sources ?? []; } } catch (e) {} }
                 }
             }
-            // the wallpaper colour the palette starts from (matugen's source colours, most dominant first)
             RowLayout {
                 visible: Theme.colorSource === "wallpaper" && schemes.sources.length > 1
                 spacing: Theme.spacing.small
@@ -137,7 +128,6 @@ ColumnLayout {
                     }
                 }
             }
-            // Search + create: theme search and theme editor
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: Theme.spacing.small
@@ -152,7 +142,6 @@ ColumnLayout {
                 onDone: visible = false
             }
 
-            // Theme gallery: wallpaper (matugen) card + presets + your own themes, each in its own colours.
             GridLayout {
                 id: themes
                 Layout.fillWidth: true
@@ -245,8 +234,6 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "palette"; title: I18n.tr("Áp màu cho ứng dụng khác"); description: I18n.tr("Terminal, dòng lệnh, viền cửa sổ và ứng dụng GTK/Qt dùng cùng màu với shell (ứng dụng Qt: chọn bảng màu “sell” trong qt6ct)")
-                // one labelled toggle chip per target (instead of bare switches); a Flow: six chips do not
-                // fit one line in a narrow panel
                 Flow {
                     Layout.fillWidth: true
                     spacing: Theme.spacing.small
@@ -263,7 +250,6 @@ ColumnLayout {
                     }
                 }
             }
-            // 6.15.1 (services/BrowserColors.qml): what the two off-by-default chips change
             StyledText {
                 visible: BrowserColors.vscodeOn || BrowserColors.firefoxOn
                 Layout.fillWidth: true
@@ -272,15 +258,12 @@ ColumnLayout {
                 color: Theme.colors.m3outline
                 text: I18n.tr("VS Code: thêm màu vào workbench.colorCustomizations trong settings.json (giữ màu bạn tự đặt). Firefox / Zen: sell-colors.css + một dòng @import trong userChrome.css của %1 hồ sơ — khởi động lại trình duyệt để thấy. Bản cũ sao lưu ở ~/.local/state/hoangducdt/cfg-backups.").arg(BrowserColors.profiles.length)
             }
-            // colour templates of your own (5.83, services/Templates)
             SettingRow {
                 visible: Config.get("appearance.export.templates", true)
                 icon: "description"; title: I18n.tr("Template màu của bạn")
                 description: (Templates.files.length ? I18n.tr("%1 template trong ~/.config/hoangducdt/templates").arg(Templates.files.length)
                                                      : I18n.tr("Tệp trong ~/.config/hoangducdt/templates, dòng đầu \"sell-output: <đường ra>\", màu dạng {{m3primary}}"))
                     + (Templates.problems.length ? "\n" + Templates.problems.join("\n") : "")
-                    // (what the examples write at once and the step each one still needs; what goes away
-                    // again — audit 7 R4#F2)
                     + "\n" + I18n.tr("Mẫu có sẵn ghi ngay: btop (chọn theme “sell” trong Options), fuzzel (thêm include=~/.config/fuzzel/sell-colors.ini vào fuzzel.ini), Vesktop (bật theme “sell”), fzf (~/.config/fish/conf.d/sell-fzf.fish, fish tự dùng). Tắt mục này hoặc xoá template: tệp đã tạo bị xoá, trừ tệp bạn đã sửa.")
                 Chip { text: I18n.tr("Thêm mẫu có sẵn"); icon: "library_add"; onClicked: Templates.addExamples() }
                 Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: Templates.openDir() }
@@ -308,7 +291,6 @@ ColumnLayout {
                 icon: "animation"; title: I18n.tr("Tốc độ animation"); description: I18n.tr("Nhỏ hơn = nhanh hơn")
                 ValueSlider { from: 0.3; to: 2; stepSize: 0.1; decimals: 1; suffix: "×"; value: Config.get("appearance.animScale", 1); onMoved: v => Config.set("appearance.animScale", Math.round(v * 10) / 10) }
             }
-            // accessibility (5.59): Theme.reduceMotion / Theme.highContrast
             SettingRow {
                 icon: "motion_photos_off"; title: I18n.tr("Giảm chuyển động"); description: I18n.tr("Hiệu ứng tức thì; dừng quỹ đạo, sóng, đĩa quay, video nền và hiệu ứng của niri")
                 StyledSwitch { checked: Theme.reduceMotion; onToggled: Config.set("appearance.reduceMotion", checked) }
@@ -322,7 +304,7 @@ ColumnLayout {
                 CfgSwitch { key: "general.performance"; def: false }
             }
             SettingRow {
-                visible: Battery.present            // a laptop only
+                visible: Battery.present
                 icon: "battery_saver"; title: I18n.tr("Tự bật khi chạy pin"); description: I18n.tr("Laptop rút sạc: chế độ hiệu năng tự bật, cắm sạc lại thì tắt")
                 CfgSwitch { key: "general.performanceOnBattery"; def: true }
             }

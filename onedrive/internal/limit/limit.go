@@ -1,5 +1,3 @@
-// Package limit caps transfer speed (Settings → OneDrive → upload / download limit, as OneDrive's own):
-// a token bucket shared by every transfer of one direction, holding at most one second of bytes.
 package limit
 
 import (
@@ -9,7 +7,6 @@ import (
 	"time"
 )
 
-// Limiter lets through at most Rate bytes a second (0: no limit). Safe for concurrent use.
 type Limiter struct {
 	mu     sync.Mutex
 	rate   int64
@@ -20,7 +17,6 @@ type Limiter struct {
 	sleep func(ctx context.Context, d time.Duration) error
 }
 
-// New makes a limiter of bytesPerSec (0: none).
 func New(bytesPerSec int64) *Limiter {
 	l := &Limiter{now: time.Now, sleep: sleepCtx}
 	l.Set(bytesPerSec)
@@ -38,7 +34,6 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 	}
 }
 
-// Set changes the rate; transfers under way follow it at once.
 func (l *Limiter) Set(bytesPerSec int64) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -46,14 +41,12 @@ func (l *Limiter) Set(bytesPerSec int64) {
 	l.tokens, l.last = float64(l.rate), l.now()
 }
 
-// Rate is the current rate (0: none).
 func (l *Limiter) Rate() int64 {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.rate
 }
 
-// wait takes n bytes from the bucket, waiting as long as needed.
 func (l *Limiter) wait(ctx context.Context, n int) error {
 	for {
 		l.mu.Lock()
@@ -77,7 +70,6 @@ func (l *Limiter) wait(ctx context.Context, n int) error {
 	}
 }
 
-// Reader passes r through the limiter (a nil limiter: r itself).
 func (l *Limiter) Reader(ctx context.Context, r io.Reader) io.Reader {
 	if l == nil {
 		return r
@@ -92,7 +84,6 @@ type reader struct {
 }
 
 func (r *reader) Read(p []byte) (int, error) {
-	// (reads in pieces no bigger than a tenth of the rate, so a slow limit stays smooth)
 	if rate := r.l.Rate(); rate > 0 {
 		p = p[:min(len(p), max(int(rate/10), 1024))]
 	}
@@ -105,8 +96,6 @@ func (r *reader) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// Len is what is left to read when the source knows it (a bytes.Reader): an HTTP request body passed
-// through the limiter still says its size (graph.Client sets Content-Length from it).
 func (r *reader) Len() int {
 	if l, ok := r.r.(interface{ Len() int }); ok {
 		return l.Len()

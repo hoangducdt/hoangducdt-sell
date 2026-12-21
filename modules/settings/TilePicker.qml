@@ -4,15 +4,13 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Visual choice: a tile per option with a live preview and a label.
-// `preview` is a Component; inside it `parent.optValue` is the option's value.
 Flow {
     id: root
 
-    property var options: []              // [{ value, label, disabled?, note? }]
+    property var options: []
     property var value
     property Component preview
-    property bool translate: true        // false: labels shown as given (e.g. language names)
+    property bool translate: true
     property real tileWidth: 168
     property real previewHeight: 64
     signal picked(var value)

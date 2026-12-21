@@ -1,5 +1,3 @@
-// 6.48: calendar & tasks in the launcher ("%"): open tasks of the notes, then the coming events;
-// typing searches both by name; Enter ticks a task / opens an event's meeting link.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const A = require("../lib/agenda.js");

@@ -3,13 +3,11 @@ import qs.theme
 import qs.components
 import "../../lib/rgb.js" as R
 
-// 6.143.2: one RGB effect as a tile — a strip of 8 "LEDs" playing the effect (lib/rgb.js kind) with the
-// colors, brightness and speed chosen, its name under it. The animation runs only while it is shown.
 StyledRect {
     id: tile
 
     property string mode
-    property var colors: []           // "RRGGBB"
+    property var colors: []
     property int brightness: 100
     property int speed: 50
     property bool selected: false
@@ -26,7 +24,6 @@ StyledRect {
     border.width: selected ? 2 : 1
     border.color: selected ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3onSurface, 0.15)
 
-    // one cycle: speed 0 → 4.2 s, 100 → 0.8 s; still (the first frame) with reduced motion
     readonly property int cycleMs: 4200 - speed * 34
     NumberAnimation on phase {
         from: 0; to: 1
@@ -35,7 +32,6 @@ StyledRect {
         running: tile.visible && Theme.animScale > 0 && tile.kind !== "off" && tile.kind !== "static"
     }
 
-    // the color of LED i (0–7) at the current phase
     function ledColor(i: int): color {
         const p = phase, n = cols.length;
         switch (kind) {

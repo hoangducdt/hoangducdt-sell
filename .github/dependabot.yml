@@ -1,4 +1,3 @@
-# Keeps the GitHub Actions used by the workflows up to date (the project has no package deps).
 version: 2
 updates:
   - package-ecosystem: github-actions

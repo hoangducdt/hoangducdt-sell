@@ -1,4 +1,3 @@
-// 6.52.1: the remote desktop tile — wayvnc, on this machine only unless its config asks for a password.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const R = require("../lib/remotedesk.js");

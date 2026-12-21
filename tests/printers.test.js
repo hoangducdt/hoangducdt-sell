@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert");
 const P = require("../lib/printers.js");
 
-// LC_ALL=C lpstat -p -d -o (CUPS 2.4)
 const OUT = [
     "printer Office is idle.  enabled since Wed 16 Dec 2026 03:00:00 PM",
     "printer HP_LaserJet now printing HP_LaserJet-12.  enabled since Wed 16 Dec 2026 03:05:00 PM",
@@ -37,7 +36,6 @@ test("parse: no printers, no scheduler, older 'is now printing' wording, junk", 
     assert.equal(P.parse("printer X is now printing X-3.  enabled since …").printers[0].state, "printing");
     assert.deepEqual(P.parse(null).printers, []);
     assert.equal(P.parse("printer HP.Laser now printing HP.Laser-12.  enabled since …").printers[0].job, "HP.Laser-12");
-    // a job line of a printer not listed: its printer from the id
     assert.equal(P.parse("Ghost-7   me   10   date").jobs[0].printer, "Ghost");
 });
 
@@ -45,7 +43,7 @@ test("cancelArgv / cancelAllArgv accept only names lpstat gives (no option injec
     assert.deepEqual(P.cancelArgv("HP_LaserJet-12"), ["cancel", "HP_LaserJet-12"]);
     assert.equal(P.cancelArgv("-a"), null);
     assert.equal(P.cancelArgv("x-12; rm"), null);
-    assert.equal(P.cancelArgv("Office"), null);          // no job number
+    assert.equal(P.cancelArgv("Office"), null);
     assert.deepEqual(P.cancelAllArgv("Old-Brother"), ["cancel", "-a", "Old-Brother"]);
     assert.equal(P.cancelAllArgv("-u"), null);
     assert.equal(P.cancelAllArgv("a b"), null);
@@ -64,8 +62,6 @@ test("sizeText shows a job's size", () => {
     assert.equal(P.sizeText(NaN), "");
 });
 
-// 6.68.1: how often the queue is read — 3 s while the panel shows it, 10 s for the bar chip (only once
-// there is a printer: no printer, no job), else never
 test("pollMs: panel 3 s, bar chip 10 s with a printer, else 0", () => {
     assert.equal(P.pollMs({ watching: true, chip: false, printers: 0 }), 3000);
     assert.equal(P.pollMs({ watching: false, chip: true, printers: 2 }), 10000);
@@ -81,7 +77,6 @@ test("chipTip sums up the queue for the bar chip's tooltip", () => {
     assert.equal(P.chipTip([], x => x), "");
 });
 
-// 6.157.9: Settings → Máy in
 test("defaultArgv / testArgv: a queue name only, the person's default (lpoptions), CUPS's test page", () => {
     const P = require("../lib/printers.js");
     assert.deepStrictEqual(P.defaultArgv("HP_LaserJet"), ["lpoptions", "-d", "HP_LaserJet"]);

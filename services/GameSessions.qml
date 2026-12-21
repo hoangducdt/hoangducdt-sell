@@ -6,19 +6,15 @@ import qs.config
 import "../lib/gamesession.js" as S
 import "../lib/proc.js" as Proc
 
-// 6.148: the report after a play session (docs/6.148-session-report.md). Every frame batch the Game HUD's
-// layer sends (GameHud.ingest) counts towards the game's session, whether the HUD shows or not; while
-// one is going, the hardware is read every 2 s. A game silent for 5 s has ended: long enough → a
-// notification with its numbers, and a line in ~/.local/state/hoangducdt/game-sessions.json.
 Singleton {
     id: root
 
     readonly property bool enabled: Config.get("gameSessions.enabled", true)
     readonly property bool notify: Config.get("gameSessions.notify", true)
     readonly property int minMinutes: Config.get("gameSessions.minMinutes", 2)
-    property var sessions: ({})        // exe → lib/gamesession.js session (updated in place)
+    property var sessions: ({})
     property bool live: false
-    property var history: ({})         // lib/gamesession.js remember
+    property var history: ({})
     property bool loaded: false
 
     function feed(exe: string, fts: var): void {
@@ -45,7 +41,6 @@ Singleton {
         store.setText(JSON.stringify(h) + "\n");
     }
 
-    // the hardware every 2 s and the end of a session, only while one is going
     property int held: 0
     onLiveChanged: {
         if (live && !held) held = SysInfo.acquireEvery(["cpu", "temp", "gpu", "power"], 2000);
@@ -68,7 +63,6 @@ Singleton {
         printErrors: false
         atomicWrites: true
         onLoaded: { root.history = S.parseHistory(text()); root.loaded = true; }
-        // no file yet: start empty (a file that cannot be read is never written over: loaded stays false)
         onLoadFailed: err => { if (err === FileViewError.FileNotFound) root.loaded = true; }
     }
 }

@@ -16,7 +16,6 @@ import (
 	"sell-onedrive/internal/remote"
 )
 
-// fakeClock: sleeping advances it instantly and records how long.
 type fakeClock struct {
 	mu     sync.Mutex
 	t      time.Time
@@ -42,7 +41,7 @@ func (c *fakeClock) slept() []time.Duration {
 
 type staticToken struct {
 	mu          sync.Mutex
-	toks        []string // handed out in order, the last one repeats
+	toks        []string
 	invalidated []string
 }
 
@@ -66,7 +65,7 @@ func newClient(t *testing.T, srv *graphtest.Server, o Options) (*Client, *fakeCl
 	o.BaseURL = srv.GraphURL()
 	o.sleep, o.now = clk.sleep, clk.now
 	if o.rand == nil {
-		o.rand = func() float64 { return 1 } // top of the jitter range: deterministic
+		o.rand = func() float64 { return 1 }
 	}
 	return New(o), clk
 }
@@ -101,7 +100,7 @@ func TestRetryAfterHoldsBackEveryRequest(t *testing.T) {
 	srv := graphtest.New(t)
 	srv.Script("GET /v1.0/b", graphtest.Response{Status: 200, Body: "b"})
 	c, clk := newClient(t, srv, Options{})
-	c.throttle(30 * time.Second) // as if another request had just been told Retry-After: 30
+	c.throttle(30 * time.Second)
 	if _, err := get(t, c, "/b"); err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +152,6 @@ func TestBackoffGrowsCappedWithJitter(t *testing.T) {
 	if s := clk.slept(); len(s) != len(want) || s[0] != want[0] || s[2] != want[2] || s[3] != want[3] || s[4] != want[4] {
 		t.Fatalf("slept %v, want %v", s, want)
 	}
-	// jitter: the low end of the range is half the step
 	c.o.rand = func() float64 { return 0 }
 	if d := c.backoff(2); d != 2*time.Second {
 		t.Fatalf("backoff(2) with rand 0 = %v, want 2s (half of 4s)", d)
@@ -244,7 +242,6 @@ func TestUnauthorizedRefreshesOnce(t *testing.T) {
 	if len(tok.invalidated) != 1 || tok.invalidated[0] != "stale" {
 		t.Fatalf("invalidated %v, want [stale]", tok.invalidated)
 	}
-	// a token the server keeps refusing: one retry, then the 401 comes back
 	bad := &staticToken{toks: []string{"bad"}}
 	c2, _ := newClient(t, srv, Options{Token: bad})
 	if _, err := get(t, c2, "/me/drive"); StatusOf(err) != 401 {
@@ -333,11 +330,10 @@ func TestSlotFreedOnlyWhenBodyClosed(t *testing.T) {
 		t.Fatalf("second request while the first body is open: %v, want to wait for the slot", err)
 	}
 	resp.Body.Close()
-	resp.Body.Close() // twice is harmless
+	resp.Body.Close()
 	if _, err := get(t, c, "/x"); err != nil {
 		t.Fatalf("after close: %v", err)
 	}
-	// error answers free their slot by themselves
 	if _, err := get(t, c, "/nope"); StatusOf(err) != 404 {
 		t.Fatal(err)
 	}
@@ -355,7 +351,7 @@ func TestParseRetryAfter(t *testing.T) {
 	}{
 		{"0", 0, true}, {" 7 ", 7 * time.Second, true}, {"", 0, false}, {"-3", 0, false}, {"soon", 0, false},
 		{now.Add(time.Minute).Format(http.TimeFormat), time.Minute, true},
-		{now.Add(-time.Minute).Format(http.TimeFormat), 0, true}, // a past date: now
+		{now.Add(-time.Minute).Format(http.TimeFormat), 0, true},
 		{"99999999999", 0, false},
 	} {
 		if got, ok := parseRetryAfter(c.in, now); got != c.want || ok != c.ok {
@@ -431,7 +427,6 @@ func TestGetJSON(t *testing.T) {
 	}
 }
 
-// 6.159.13: HTTP/2 checks a silent connection with a ping (a dead one held every request behind it)
 func TestTransportPingsHTTP2(t *testing.T) {
 	tr := NewTransport(false, false)
 	if tr.HTTP2 == nil || tr.HTTP2.SendPingTimeout <= 0 || tr.HTTP2.PingTimeout <= 0 {
@@ -439,8 +434,6 @@ func TestTransportPingsHTTP2(t *testing.T) {
 	}
 }
 
-// 6.159.13: a network error kept the request's URL whole — a download / upload URL carries its
-// pre-authenticated token (tempauth=…), shown in the status, Settings and the log
 func TestNetErrorHidesTheQuery(t *testing.T) {
 	e := &NetError{Err: &url.Error{Op: "Get", URL: "https://my.example.com/personal/x/download.aspx?UniqueId=1&tempauth=SECRET", Err: errors.New("connection reset by peer")}}
 	got := e.Error()
@@ -452,8 +445,6 @@ func TestNetErrorHidesTheQuery(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 P5-3: Google says "slow down" with a 403 and no Retry-After; that call backed off alone while
-// the others went on (one shared quota for every user of the project's application). Held back for all.
 func TestLimitedHoldsBackEveryRequest(t *testing.T) {
 	srv := graphtest.New(t)
 	srv.Script("GET /v1.0/a",
@@ -474,9 +465,6 @@ func TestLimitedHoldsBackEveryRequest(t *testing.T) {
 	}
 }
 
-// An empty file is sent with a body that says its size (Content-Length: 0): the upload speed limit wraps every
-// body, and an empty one went chunked — Graph refuses it (400 "size of the provided stream is not known"), so an
-// emptied file kept its old contents in the cloud and a new empty one never got there (audit 6.160.8 F3).
 func TestPutEmptySendsContentLength(t *testing.T) {
 	srv := graphtest.New(t)
 	d := srv.NewDrive("abc")

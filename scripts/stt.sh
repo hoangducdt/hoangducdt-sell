@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Speech → text for the AI chat.
-#   stt.sh local <wav> <lang> <model-file>     (whisper.cpp: whisper-cli)
-#   stt.sh openai <wav> <lang>                 (OpenAI Whisper API; key from the keyring)
-# lang: auto | vi | en | zh … Prints the text on stdout.
 set -euo pipefail
 engine="$1"; wav="$2"; lang="${3:-auto}"
 case "$engine" in
@@ -18,7 +14,6 @@ case "$engine" in
     [ -n "$key" ] || { echo "Chưa lưu API key OpenAI (Cài đặt → Trợ lý AI)" >&2; exit 5; }
     args=(-F model=whisper-1 -F "file=@$wav")
     [ "$lang" != auto ] && args+=(-F "language=$lang")
-    # the key goes in through a file descriptor, never on curl's command line (/proc/*/cmdline)
     curl -sS --max-time 60 https://api.openai.com/v1/audio/transcriptions -H @<(printf 'Authorization: Bearer %s\n' "$key") "${args[@]}" \
       | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("text") or ""); sys.exit(0 if "text" in d else 6)'
     ;;

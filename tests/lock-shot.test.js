@@ -1,5 +1,4 @@
 "use strict";
-// 6.89: the lock screen's background = a blurred screenshot of each screen, taken just before it locks
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
@@ -16,7 +15,6 @@ test("shotFile: one file per screen and lock; odd output names made safe", () =>
 test("shotArgv: every screen at half size, in parallel; the last lock's shots removed first", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "lockshot-"));
     try {
-        // a fake grim: writes "<scale> <type> <output>" to the file
         fs.writeFileSync(path.join(d, "grim"), '#!/bin/sh\nwhile [ $# -gt 1 ]; do case "$1" in -s) s=$2; shift 2;; -t) t=$2; shift 2;; -o) o=$2; shift 2;; *) shift;; esac; done\necho "$s $t $o" > "$1"\n', { mode: 0o755 });
         const base = path.join(d, "sell-lockshot");
         fs.writeFileSync(base + "-1-DP-1.ppm", "old");

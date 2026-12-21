@@ -24,7 +24,7 @@ test("fields: flattened kind, enum, short description", () => {
     assert.equal(by("verbose").kind, "boolean");
     assert.equal(by("cleanupPeriodDays").kind, "number");
     assert.deepEqual([by("editorMode").kind, by("editorMode").enum], ["enum", ["normal", "vim"]]);
-    assert.deepEqual([by("theme").kind, by("theme").enum], ["enum", ["auto", "dark"]]);    // anyOf: enum branch, free text allowed
+    assert.deepEqual([by("theme").kind, by("theme").enum], ["enum", ["auto", "dark"]]);
     assert.equal(by("theme").free, true);
     assert.equal(by("dirs").kind, "list");
     assert.equal(by("perms").kind, "object");

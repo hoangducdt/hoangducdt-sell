@@ -1,4 +1,3 @@
-// 6.27: VPN profiles: bring one up / down, import a WireGuard .conf or OpenVPN .ovpn, delete.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -37,7 +36,6 @@ test("vpnImportArgv: WireGuard from a copy under a safe name, OpenVPN in place; 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vpnimp-"));
     const bin = path.join(dir, "bin");
     fs.mkdirSync(bin);
-    // fake nmcli: logs its arguments and the copied file's content
     fs.writeFileSync(path.join(bin, "nmcli"), '#!/bin/sh\necho "$*" >> "$(dirname "$0")/log"\nfor a; do f=$a; done\ncat "$f" >> "$(dirname "$0")/log"\n', { mode: 0o755 });
     const src = path.join(dir, "My Office VPN (home).conf");
     fs.writeFileSync(src, "[Interface]\nPrivateKey=x\n");
@@ -50,9 +48,7 @@ test("vpnImportArgv: WireGuard from a copy under a safe name, OpenVPN in place; 
     fs.writeFileSync(ov, "client\n");
     const a2 = Nm.vpnImportArgv(ov);
     execFileSync(a2[0], a2.slice(1), { env: { PATH: bin + ":/usr/bin:/bin", TMPDIR: dir } });
-    // (an .ovpn is imported where it is: it may name its certificates relative to its folder)
     assert.ok(fs.readFileSync(path.join(bin, "log"), "utf8").endsWith("connection import type openvpn file " + ov + "\nclient\n"));
-    // the temp copies are gone
     assert.deepEqual(fs.readdirSync(dir).sort(), ["My Office VPN (home).conf", "bin", "work.ovpn"]);
     fs.rmSync(dir, { recursive: true });
 });

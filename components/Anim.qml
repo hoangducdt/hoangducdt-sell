@@ -1,8 +1,6 @@
 import QtQuick
 import qs.theme
 
-// NumberAnimation using the active style's motion tokens.
-// kind: spatial | fastSpatial | slowSpatial | effects | fastEffects | slowEffects | standard | emphasized
 NumberAnimation {
     property string kind: "spatial"
 

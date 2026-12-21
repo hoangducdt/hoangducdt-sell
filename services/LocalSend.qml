@@ -7,27 +7,22 @@ import "../lib/localsend.js" as LS
 import "../lib/proc.js" as Proc
 import "../lib/reveal.js" as Rv
 
-// 6.131.1: LAN file sharing that LocalSend devices understand (lib/localsend.js, scripts/localsend.py).
-// Devices are looked for only while the launcher's "/lan" is open (a few seconds of multicast, again on
-// demand); one send at a time, its result in a notification. 6.131.2: receiving (localsend.receive, off by
-// default) runs the helper's server while on; every transfer is asked in a notification (Nhận / Từ chối,
-// no answer = refused), files go to localsend.folder ("" = the Downloads folder).
 Singleton {
     id: root
 
-    property var devices: []          // [{ ip, alias, deviceType, deviceModel, port, protocol, fingerprint }]
+    property var devices: []
     readonly property bool scanning: finder.running
     property bool scanned: false
     readonly property bool sending: sender.running
-    property string target: ""        // the alias being sent to
-    property real progress: 0         // 0..1
-    property var result: null         // the last { t: "done" } / { t: "error", code }
+    property string target: ""
+    property real progress: 0
+    property var result: null
 
     readonly property string alias: Config.get("localsend.alias", "")
     readonly property bool receiveOn: Config.get("localsend.receive", false)
     readonly property string folder: Config.get("localsend.folder", "")
     readonly property bool receiving: server.running
-    property string myFingerprint: ""     // (our own server, left out of the device list)
+    property string myFingerprint: ""
     property string serverError: ""
 
     onReceiveOnChanged: restart()
@@ -50,7 +45,6 @@ Singleton {
     function ensure(): void { if (!scanned && !finder.running) scan(); }
     function drop(): void { if (!finder.running) { devices = []; scanned = false; } }
 
-    // "" = started; otherwise why not
     function send(dev: var, files: var): string {
         if (sender.running) return "busy";
         const argv = LS.sendArgv(Quickshell.shellDir, dev, alias, files);
@@ -63,7 +57,6 @@ Singleton {
         notify(I18n.tr("Đang gửi tới %1…").arg(target), files.length === 1 ? String(files[0]).replace(/^.*\//, "") : I18n.tr("%1 tệp").arg(files.length), "document-send");
         return "";
     }
-    // Pick files (zenity), then send them
     function pickAndSend(dev: var): void {
         FilePicker.pick({ title: I18n.tr("Gửi tới %1").arg(dev.alias) }, path => { if (path) root.send(dev, [path]); });
     }
@@ -116,8 +109,6 @@ Singleton {
         }
         onExited: code => { if (root.receiveOn && code !== 0 && !root.serverError) root.serverError = I18n.tr("Máy nhận dừng (mã %1)").arg(code); }
     }
-    // Audit 10 R1#1: one Process per ask, its answer names its own ask (LS.askArgv) — a shared asker
-    // answered the newest ask, so "Accept" on an expired notification took another device's files.
     property var askers: ({})
     function ask(a: var): void {
         const argv = LS.askArgv(a.id, Proc.notifyArgv(I18n.tr("%1 muốn gửi %2 tệp").arg(LS.askAlias(a, Rv.reveal)).arg(a.files.length), LS.askBody(a, Rv.reveal),
@@ -127,7 +118,6 @@ Singleton {
         m[a.id] = askProc.createObject(root, { askId: a.id, command: Proc.guarded(argv) });
         askers = m;
     }
-    // the receiver gave up on that ask (no answer in time): its buttons stop answering anything
     function expire(id: string): void {
         const p = askers[id];
         if (p) p.running = false;

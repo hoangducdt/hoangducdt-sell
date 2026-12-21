@@ -4,15 +4,12 @@ import qs.theme
 import qs.components
 import "../../../lib/pacman.js" as Pac
 
-// Pac-Man moves to the active workspace and chomps; workspaces are pellets
-// (big pellet = has windows, small = empty, red = urgent). On a vertical bar he runs up/down,
-// turned that way only while moving (lib/pacman.js facing).
 Item {
     id: root
 
     required property var ws
-    property real mouth: 0.22          // half mouth opening, in turns of PI
-    property bool backwards: false     // moving toward the start (left / up)
+    property real mouth: 0.22
+    property bool backwards: false
     property int lastIndex: ws.activeIndex
 
     implicitWidth: ws.vertical ? ws.slot : ws.length
@@ -73,12 +70,10 @@ Item {
         }
     }
 
-    // vector (a Canvas this small came out jagged and cut at the edges)
     Shape {
         id: pac
 
         visible: root.ws.activeIndex >= 0
-        // a bit smaller than the slot so he sits in line with the other faces' dots/digits
         width: Math.round(root.ws.slot * 0.7)
         height: width
         readonly property real inset: Math.round((root.ws.slot - width) / 2)
@@ -86,9 +81,7 @@ Item {
         x: root.ws.vertical ? inset : Math.round(along)
         y: root.ws.vertical ? Math.round(along) : inset
         preferredRendererType: Shape.CurveRenderer
-        // faces the way he last moved: right/left; on a vertical bar down/up only while moving
         readonly property var face: Pac.facing(root.ws.vertical, root.backwards, chomp.running)
-        // (turns at once, like the left/right flip: mid-turn angles render the shape speckled)
         rotation: face.rotation
         transform: Scale {
             origin.x: pac.width / 2

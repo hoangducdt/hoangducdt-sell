@@ -7,15 +7,10 @@ import qs.services
 import qs.components
 import "../../lib/games.js" as GamesL
 
-// 6.151: couch mode (services/Couch.qml) — full screen on the Overlay layer of the focused screen: the quick
-// tiles (2 rows of 4), then the installed games with their covers. Gamepad: D-pad / left stick move, A runs,
-// B goes back, Start / Guide close; the keyboard too (arrows, Enter, Esc). Big text, readable from the sofa.
 PanelWindow {
     id: win
 
     visible: Couch.open
-    // (the screen latched while shown, taken again once hidden: a PanelWindow whose screen changes while
-    // shown breaks Qt 6.12's rule — a segfault, audit 11 R3#6; as modules/osd/Osd.qml)
     readonly property string followOutput: Niri.focusedOutput ?? ""
     property string pinnedOutput: followOutput
     onFollowOutputChanged: if (!visible) pinnedOutput = followOutput
@@ -101,7 +96,7 @@ PanelWindow {
                         asynchronous: true
                         sourceSize.width: 480
                     }
-                    Rectangle {   // (the title stays readable over the cover)
+                    Rectangle {
                         visible: cell.isGame
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                         height: gameTitle.implicitHeight + 20

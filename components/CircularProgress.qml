@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Shapes
 import qs.theme
 
-// Ring gauge (value 0..1) with a centred label.
 Item {
     id: root
 
@@ -12,10 +11,8 @@ Item {
     property color trackColor: Theme.colors.m3secondaryContainer
     property string label: ""
     property string sublabel: ""
-    property string detail: ""      // a third line (e.g. a temperature), under the sublabel
+    property string detail: ""
     property string icon: ""
-    // false for a gauge refreshed on a timer: one frame per refresh instead of an animation
-    // (each frame of a desktop widget makes niri recompose the whole output)
     property bool animated: true
 
     implicitWidth: 110
@@ -49,8 +46,6 @@ Item {
             }
         }
     }
-    // what fits inside the ring: texts elide to it, and the whole column shrinks to it when a big
-    // appearance.scale makes it taller (it overflowed the arc on small desktop widgets)
     readonly property real inner: Math.max(1, (width - 2 * thickness) * 0.82)
     Column {
         id: col

@@ -13,9 +13,9 @@ test("parse: broken / partial answers", () => {
     assert.equal(A.parse(null), null);
     assert.equal(A.parse({ error: true, reason: "RateLimited" }), null);
     assert.equal(A.parse({ city: "X", loc: "abc" }), null);
-    assert.equal(A.parse({ city: "X", loc: "95,10" }), null);                     // latitude out of range
+    assert.equal(A.parse({ city: "X", loc: "95,10" }), null);
     const noTz = A.parse({ city: "X", loc: "1,2", timezone: "../../etc/passwd" });
-    assert.equal(noTz.timezone, "");                                               // not a zone name
+    assert.equal(noTz.timezone, "");
     assert.equal(A.parse({ loc: "1,2" }).city, "");
     assert.equal(A.parse({ city: "x".repeat(200), loc: "1,2" }).city.length, 80);
 });
@@ -26,16 +26,16 @@ test("tzAction: off / ask / auto, only a known zone that differs, asked once", (
     assert.equal(A.tzAction("ask", "Asia/Tokyo", "Asia/Ho_Chi_Minh", zones, []), "ask");
     assert.equal(A.tzAction("ask", "Asia/Tokyo", "Asia/Ho_Chi_Minh", zones, ["Asia/Tokyo"]), "none");
     assert.equal(A.tzAction("auto", "Asia/Tokyo", "Asia/Ho_Chi_Minh", zones, []), "set");
-    assert.equal(A.tzAction("auto", "Asia/Tokyo", "Asia/Ho_Chi_Minh", zones, ["Asia/Tokyo"]), "none");   // (tried once: polkit refused)
+    assert.equal(A.tzAction("auto", "Asia/Tokyo", "Asia/Ho_Chi_Minh", zones, ["Asia/Tokyo"]), "none");
     assert.equal(A.tzAction("auto", "Asia/Tokyo", "Asia/Tokyo", zones, []), "none");
     assert.equal(A.tzAction("auto", "Mars/Base", "Asia/Tokyo", zones, []), "none");
     assert.equal(A.tzAction("auto", "", "Asia/Tokyo", zones, []), "none");
-    assert.equal(A.tzAction("auto", "Asia/Tokyo", "", [], []), "none");           // zones not read yet
+    assert.equal(A.tzAction("auto", "Asia/Tokyo", "", [], []), "none");
 });
 
 test("allowed: on, and the location switch not turned off", () => {
     assert.equal(A.allowed(true, true, true), true);
-    assert.equal(A.allowed(true, false, false), true);     // no switch on this machine
+    assert.equal(A.allowed(true, false, false), true);
     assert.equal(A.allowed(true, true, false), false);
     assert.equal(A.allowed(false, true, true), false);
 });

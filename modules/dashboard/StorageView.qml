@@ -7,9 +7,6 @@ import qs.components
 import "../../lib/storage.js" as St
 import "../../lib/diskwarn.js" as D
 
-// 6.82: dashboard → Ổ đĩa (services/Storage.qml): each disk's use, the home's biggest folders and files
-// (scanned when first shown, "Quét lại" again), and the cleanups — pacman's package cache, the system
-// journal, thumbnails, the trash. Read only while the tab is shown.
 ColumnLayout {
     id: root
 
@@ -24,10 +21,9 @@ ColumnLayout {
         const l = D.level(u, warnPct, critPct);
         return l === "crit" ? Theme.colors.m3error : l === "warn" ? Theme.colors.m3tertiary : Theme.colors.m3primary;
     }
-    property string asking: ""          // the cleanup waiting for its second click (the trash: no way back)
+    property string asking: ""
     Timer { id: askReset; interval: 4000; onTriggered: root.asking = "" }
 
-    // ── disks ──
     StyledText { text: I18n.tr("Ổ đĩa"); font.weight: Font.DemiBold }
     Repeater {
         model: Storage.mounts
@@ -72,7 +68,6 @@ ColumnLayout {
         }
     }
 
-    // ── the home's biggest folders ──
     RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: Theme.spacing.normal
@@ -89,7 +84,6 @@ ColumnLayout {
             implicitHeight: 36
             radius: Theme.rounding.small
             color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
-            // the share of the biggest folder, behind the row
             StyledRect {
                 width: parent.width * (Storage.folders.length ? frow.modelData.bytes / Math.max(1, Storage.folders[0].bytes) : 0)
                 height: parent.height
@@ -109,7 +103,6 @@ ColumnLayout {
         }
     }
 
-    // ── big files ──
     StyledText {
         visible: Storage.files.length > 0
         Layout.topMargin: Theme.spacing.normal
@@ -142,7 +135,6 @@ ColumnLayout {
         }
     }
 
-    // ── cleanups ──
     StyledText { Layout.topMargin: Theme.spacing.normal; text: I18n.tr("Dọn dẹp"); font.weight: Font.DemiBold }
     Repeater {
         model: [

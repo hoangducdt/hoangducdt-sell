@@ -2,8 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const D = require("../lib/datefmt.js");
 
-const mon = new Date(2026, 10, 30, 9, 5);   // Monday 30 Nov 2026
-const sun = new Date(2026, 11, 6);          // Sunday 6 Dec 2026
+const mon = new Date(2026, 10, 30, 9, 5);
+const sun = new Date(2026, 11, 6);
 
 test("fmt: English and Vietnamese weekday/month tokens", () => {
     assert.equal(D.fmt(mon, "ddd dd", "en"), "Mon 30");
@@ -39,7 +39,7 @@ test("review: time tokens in custom formats", () => {
 
 test("zh names and zh presets", () => {
     const D = require("../lib/datefmt.js");
-    const d = new Date(2026, 10, 30); // Monday
+    const d = new Date(2026, 10, 30);
     assert.equal(D.fmt(d, "dddd", "zh"), "星期一");
     assert.equal(D.fmt(d, "ddd dd", "zh"), "周一 30");
     assert.equal(D.fmt(d, "MMMM", "zh"), "十一月");
@@ -55,7 +55,7 @@ test("styles: one tile per pattern (language comes from the UI); canonical maps 
     const pats = st.filter(s => s.pattern).map(s => s.pattern);
     assert.equal(new Set(pats).size, pats.length);
     assert.equal(st[st.length - 1].id, "custom");
-    assert.equal(D.canonical("vi"), "en");        // same pattern "ddd dd"
+    assert.equal(D.canonical("vi"), "en");
     assert.equal(D.canonical("zh"), "en");
     assert.equal(D.canonical("vi-long"), "vi-long");
     assert.equal(D.canonical("custom"), "custom");
@@ -72,22 +72,17 @@ test("AP follows the language (SA/CH, AM/PM, 上午/下午)", () => {
     assert.equal(D.fmt(pm, "h:mm ap", "en"), "3:07 pm");
 });
 
-// 5.38: the calendar follows the day over midnight (it kept showing yesterday as "today")
 test("datefmt: dayRoll moves the shown month and picked day along with today, not a day the person chose", () => {
     const d = (y, m, day) => new Date(y, m, day);
-    // 31 Dec → 1 Jan: the month shown (December, today's) becomes January; picked (= today) follows
     let r = D.dayRoll(d(2026, 11, 31), d(2027, 0, 1), d(2026, 11, 1), d(2026, 11, 31));
     assert.equal(r.shown.getFullYear(), 2027); assert.equal(r.shown.getMonth(), 0);
     assert.equal(r.picked.toDateString(), d(2027, 0, 1).toDateString());
-    // the person browsed to March and picked the 10th: both stay
     r = D.dayRoll(d(2026, 11, 31), d(2027, 0, 1), d(2027, 2, 1), d(2026, 11, 10));
     assert.equal(r.shown.getMonth(), 2);
     assert.equal(r.picked.toDateString(), d(2026, 11, 10).toDateString());
-    // same day: nothing changes (null)
     assert.equal(D.dayRoll(d(2026, 11, 4), d(2026, 11, 4), d(2026, 11, 1), d(2026, 11, 4)), null);
 });
 
-// 5.38 / 5.30: a time typed by a person → minutes after midnight
 test("datefmt: parseClock reads 24 h, AM/PM, SA/CH and 10h20", () => {
     assert.equal(D.parseClock("10:20"), 620);
     assert.equal(D.parseClock("10:20 AM"), 620);
@@ -101,7 +96,6 @@ test("datefmt: parseClock reads 24 h, AM/PM, SA/CH and 10h20", () => {
     for (const bad of ["", "24:00", "10:60", "13:00 PM", "0:10 AM", "abc", "10:2"]) assert.equal(D.parseClock(bad), null, bad);
 });
 
-// audit 6 R1#L7: one "m:ss" / "h:mm:ss" formatter for the media cards and the countdown (three copies before)
 test("duration: m:ss, h:mm:ss past an hour, 0:00 for nonsense", () => {
     const D = require("../lib/datefmt.js");
     assert.equal(D.duration(0), "0:00");
@@ -114,11 +108,11 @@ test("duration: m:ss, h:mm:ss past an hour, 0:00 for nonsense", () => {
 
 test("monthDays (6.5.1): a month's days in Monday-first weeks, 0 for the blanks", () => {
     const D = require("../lib/datefmt.js");
-    const dec = D.monthDays(2026, 11);   // 1 Dec 2026 is a Tuesday
+    const dec = D.monthDays(2026, 11);
     assert.equal(dec.length % 7, 0);
     assert.deepEqual(dec.slice(0, 8), [0, 1, 2, 3, 4, 5, 6, 7]);
     assert.equal(dec.filter(d => d > 0).length, 31);
-    const feb = D.monthDays(2027, 1);    // 1 Feb 2027 is a Monday, 28 days: exactly 4 weeks
+    const feb = D.monthDays(2027, 1);
     assert.equal(feb.length, 28);
     assert.equal(feb[0], 1);
 });

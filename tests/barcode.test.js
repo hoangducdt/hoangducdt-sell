@@ -26,7 +26,7 @@ test("barcode: zint argv — text on stdin (never argv), UTF-8 ECI for 2D codes,
     const e = B.argv("ean13", "/o.png", "#000000", "#ffffff");
     assert.ok(!e.some(x => /eci/.test(x)));
     assert.ok(e.includes("EANX"));
-    assert.deepEqual(B.argv("qr", "/o.png", "red; rm", "#fff"), ["zint", "-b", "QRCODE", "--eci=26", "--scale=8", "-i", "-", "-o", "/o.png"]);   // bad colours dropped
+    assert.deepEqual(B.argv("qr", "/o.png", "red; rm", "#fff"), ["zint", "-b", "QRCODE", "--eci=26", "--scale=8", "-i", "-", "-o", "/o.png"]);
 });
 
 test("barcode: zint's error line; a save name by time", () => {

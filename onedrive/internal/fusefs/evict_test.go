@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// The cache lets go of a file between its download and its change here: marked changed with nothing behind
-// it, an empty or holed file would be uploaded over the cloud's.
 func TestCacheDroppedBeforeAChangeIsFetchedAgain(t *testing.T) {
 	e := setup(t)
 	p := filepath.Join(e.mnt, "big.bin")
@@ -17,7 +15,7 @@ func TestCacheDroppedBeforeAChangeIsFetchedAgain(t *testing.T) {
 	a := filepath.Join(e.mnt, "Docs", "a.txt")
 	small := e.byPath(t, a)
 	var calls atomic.Int32
-	hook := func() { // the first drops big.bin; all after it, a.txt
+	hook := func() {
 		it := it
 		switch n := calls.Add(1); {
 		case n == 2:
@@ -43,7 +41,6 @@ func TestCacheDroppedBeforeAChangeIsFetchedAgain(t *testing.T) {
 	if b, err := os.ReadFile(p); err != nil || string(b) != string(want) {
 		t.Fatalf("%d bytes, %v: not the cloud file with the change", len(b), err)
 	}
-	// dropped every time: refused, and not left marked as changed here
 	if f, err := os.OpenFile(a, os.O_RDWR, 0); err == nil {
 		f.Close()
 		t.Fatal("opened for writing with nothing here")
@@ -69,8 +66,6 @@ func TestAppendToAnEmptyCloudFile(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-05: a file read here (its contents kept), then emptied in the cloud; a write into it without
-// O_TRUNC is a change of the empty file — never one of the old contents still kept here.
 func TestWriteIntoAFileEmptiedInTheCloud(t *testing.T) {
 	e := setup(t)
 	p := filepath.Join(e.mnt, "Docs", "a.txt")
@@ -90,8 +85,6 @@ func TestWriteIntoAFileEmptiedInTheCloud(t *testing.T) {
 	if b, _ := os.ReadFile(p); string(b) != "ab" {
 		t.Fatalf("%q: the old contents came back", b)
 	}
-	// what is sent too: the old tail kept in the file here went to the cloud before, though this copy read
-	// "ab" (rerun of the audit, a real daemon on the fake Google server)
 	e.runQueue(t)
 	if s, _ := e.d.Content(e.ids["a.txt"]); s != "ab" {
 		t.Fatalf("the cloud got %q: the old tail was sent", s)

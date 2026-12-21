@@ -1,6 +1,4 @@
 "use strict";
-// Clipboard tags (6.123.2): kept by a hash of cliphist's preview of the text (never the text itself), so a
-// pin and the history entry with the same text share them; "#tag" in the search narrows the list.
 const test = require("node:test");
 const assert = require("node:assert");
 const T = require("../lib/cliptags.js");

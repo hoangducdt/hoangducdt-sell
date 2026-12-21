@@ -9,9 +9,9 @@ const tsv = [H,
     "4\t1\t1\t1\t1\t0\t100\t50\t300\t20\t-1\t",
     row(1, 1, 1, 1, 100, 50, 80, 20, 96.5, "Hello"),
     row(1, 1, 1, 2, 190, 52, 90, 18, 91, "world"),
-    row(1, 1, 2, 1, 100, 80, 60, 20, 12, "x#%"),          // a line read badly: left out
+    row(1, 1, 2, 1, 100, 80, 60, 20, 12, "x#%"),
     row(2, 1, 1, 1, 800, 600, 120, 30, 88, "Settings"),
-    row(2, 1, 1, 2, 930, 600, 10, 30, 95, " "),         // a space word: skipped
+    row(2, 1, 1, 2, 930, 600, 10, 30, 95, " "),
 ].join("\n");
 
 test("parseTsv: words joined into lines with their box, poor lines left out", () => {
@@ -32,8 +32,8 @@ test("inRect: lines whose centre is in the selection (image pixels); null = all"
 
 test("scaleRect: logical overlay pixels → image pixels", () => {
     assert.deepEqual(O.scaleRect({ x: 10, y: 20, w: 100, h: 50 }, 2), { x: 20, y: 40, w: 200, h: 100 });
-    assert.deepEqual(O.scaleRect({ x: 110, y: 70, w: -100, h: -50 }, 1), { x: 10, y: 20, w: 100, h: 50 });   // dragged up-left
-    assert.equal(O.scaleRect({ x: 0, y: 0, w: 2, h: 2 }, 1), null);                                       // a click, not a drag
+    assert.deepEqual(O.scaleRect({ x: 110, y: 70, w: -100, h: -50 }, 1), { x: 10, y: 20, w: 100, h: 50 });
+    assert.equal(O.scaleRect({ x: 0, y: 0, w: 2, h: 2 }, 1), null);
 });
 
 test("prompt: numbered lines as data, the language named", () => {
@@ -77,7 +77,7 @@ test("6.113.3 parseWords / wordAt: the word under the pointer, punctuation trimm
     const w = O.parseWords(tsv);
     assert.deepEqual(w.map(x => x.text), ["Hello", "world", "x#%", "Settings"]);
     assert.equal(O.wordAt(w, 120, 60).text, "Hello");
-    assert.equal(O.wordAt(w, 182, 60).text, "Hello");          // (3 px around the box)
+    assert.equal(O.wordAt(w, 182, 60).text, "Hello");
     assert.equal(O.wordAt(w, 500, 500), null);
     assert.equal(O.cleanWord("“Hello,”"), "Hello");
     assert.equal(O.cleanWord("don't."), "don't");

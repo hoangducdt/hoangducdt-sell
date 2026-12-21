@@ -5,9 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/emoji.js" as E
 
-// The launcher's emoji picker (":"): a catalogue — recent, then Unicode's groups — with the launcher's own
-// list / grid switch (launcher.grid, the person's choice); grid: the emoji here, the selected one's name
-// under them; list: the launcher's list shows the rows. The search field, the keys and the rows ([{ emoji, title }]) are the launcher's.
 ColumnLayout {
     id: root
 
@@ -15,12 +12,11 @@ ColumnLayout {
     property bool gridMode: false
     property int cols: 10
     property int sel: 0
-    property string group: ""          // shown while nothing is searched
+    property string group: ""
     property bool searching: false
     signal picked(int index)
     signal groupPicked(string id)
     signal gridToggled()
-    // (the pointer only names one: resting where the picker opens, it must not change what Enter copies)
     property int under: -1
     readonly property var named: rows[under] ?? rows[sel] ?? null
     onRowsChanged: under = -1

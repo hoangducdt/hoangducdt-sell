@@ -33,8 +33,6 @@ test("argv: the term and home are arguments, never parsed by the shell; fd fallb
 });
 
 function hasFd() { try { execFileSync("sh", ["-c", "command -v fd"]); return true; } catch (e) { return false; } }
-// a PATH with only sh, fd and what runs it at low priority (no plocate), so the test runs the fd
-// branch on any machine
 function fdOnlyPath() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fsbin-"));
     for (const c of ["sh", "fd", "nice", "timeout"]) fs.symlinkSync(execFileSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).trim(), path.join(dir, c));
@@ -45,17 +43,13 @@ test("nameRegex: the term matches the last part only, literally (regex character
     const r = new RegExp(F.nameRegex("/home/someone", "a.b(1)"), "i");
     assert.ok(r.test("/home/someone/Docs/x a.b(1) y.txt"));
     assert.ok(r.test("/home/someone/A.B(1)"));
-    assert.ok(!r.test("/home/someone/a.b(1)/inner.txt"));     // only in a folder name above it
-    assert.ok(!r.test("/home/someone/aXb(1)"));               // "." is literal
+    assert.ok(!r.test("/home/someone/a.b(1)/inner.txt"));
+    assert.ok(!r.test("/home/someone/aXb(1)"));
     const h = new RegExp(F.nameRegex("/home/someone/", "someone"), "i");
-    assert.ok(!h.test("/home/someone/Music/song.mp3"));       // the home path itself does not count
+    assert.ok(!h.test("/home/someone/Music/song.mp3"));
     assert.ok(!h.test("/opt/someone"));
 });
 
-// audit 7 R1/R5 (5.80): plocate's "-l" cut the list before hidden paths were dropped — ~/.cache alone
-// could fill it and "@" said "no results"; fd never looked into hidden folders even for a term starting
-// with "." (what the launcher says it does); plocate's index without the file (not updated yet) gave
-// nothing at all; a search ran at full priority with no time cap
 test("nameRegex: hidden paths left out by plocate itself unless the term starts with '.' (audit 7)", () => {
     const r = new RegExp(F.nameRegex("/home/u", "report"), "i");
     assert.ok(r.test("/home/u/Docs/report.pdf"));
@@ -69,7 +63,7 @@ test("nameRegex: hidden paths left out by plocate itself unless the term starts 
 
 function fakeBin(tools) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fsfake-"));
-    for (const c of ["sh", "nice", "timeout", "ionice", "cat", "mktemp", "rm", "grep"]) { try { fs.symlinkSync(execFileSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).trim(), path.join(dir, c)); } catch (e) { /* not on this machine */ } }
+    for (const c of ["sh", "nice", "timeout", "ionice", "cat", "mktemp", "rm", "grep"]) { try { fs.symlinkSync(execFileSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).trim(), path.join(dir, c)); } catch (e) { } }
     for (const [n, body] of Object.entries(tools)) fs.writeFileSync(path.join(dir, n), "#!/bin/sh\n" + body + "\n", { mode: 0o755 });
     return dir;
 }
@@ -97,8 +91,6 @@ test("FileSearch: a search still running is stopped when a newer term comes (aud
     assert.match(src, /if \(proc\.running\) \{ pending = true; proc\.running = false; return; \}/);
 });
 
-// audit 8 R4#M1: plocate there, finding nothing, and no fd: "@@none" — the launcher said "plocate or fd
-// is needed" instead of "no results"
 test("argv: plocate ran and found nothing, no fd: no results, not 'no tool'", () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "fsh-")), db = path.join(home, "plocate.db");
     fs.writeFileSync(db, "");
@@ -108,13 +100,11 @@ test("argv: plocate ran and found nothing, no fd: no results, not 'no tool'", ()
         assert.deepEqual(F.parse(out, home, "nosuch", 0), []);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
-// audit 8 R5#F3: stopping a search (a newer term) ended only the sh: the $(…) subshell, timeout and
-// plocate / fd went on for up to 10 s, several at once while typing
 test("argv: stopping the search stops plocate / fd with it", async () => {
     const { spawn } = require("node:child_process");
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "fsh-")), db = path.join(home, "plocate.db");
     fs.writeFileSync(db, "");
-    const tag = "7.4" + process.pid;   // a sleep only this test runs
+    const tag = "7.4" + process.pid;
     const alive = () => { try { execFileSync("pgrep", ["-f", "sleep " + tag]); return true; } catch (e) { return false; } };
     try {
         for (const tools of [{ plocate: `exec sleep ${tag}` }, { fd: `exec sleep ${tag}` }]) {
@@ -126,12 +116,9 @@ test("argv: stopping the search stops plocate / fd with it", async () => {
             await new Promise(r => setTimeout(r, 400));
             assert.ok(!alive(), "still running after the stop: " + Object.keys(tools));
         }
-    } finally { try { execFileSync("pkill", ["-f", "sleep " + tag]); } catch (e) { /* none */ } fs.rmSync(home, { recursive: true, force: true }); }
+    } finally { try { execFileSync("pkill", ["-f", "sleep " + tag]); } catch (e) { } fs.rmSync(home, { recursive: true, force: true }); }
 });
 
-// 4.34.1 R5-F8 (measured 2026-12-15, a 527 MB plocate index): `plocate --regex` reads the whole index each keystroke,
-// ~1.6 s and ~18 s of CPU across all cores; two plain patterns use the index (5 ms). plocate now gets the home folder
-// and the term as patterns, and the name regex is applied to what it found.
 test("argv: plocate searches with indexed patterns, the name regex runs on its output (R5-F8)", () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "fsh-")), db = path.join(home, "plocate.db");
     fs.writeFileSync(db, "");
@@ -146,7 +133,6 @@ test("argv: plocate searches with indexed patterns, the name regex runs on its o
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
 
-// audit 10 R1#14: edge cases
 test("edge: missing home keeps absolute directories and filters hidden paths", () => {
     assert.deepEqual(F.parse(null), []);
     assert.deepEqual(F.parse("/.hidden\n/file\n/tmp/a"), [

@@ -8,9 +8,9 @@ test("rerun: asked while running → one more run after it ends, however many as
     const ask = () => { const r = P.ask(st.running, st.again); st.again = r.again; if (r.start) { st.running = true; runs++; } };
     const end = () => { st.running = false; const r = P.ended(st.again); st.again = r.again; if (r.start) { st.running = true; runs++; } };
     ask(); assert.equal(runs, 1);
-    ask(); ask(); assert.equal(runs, 1);          // still running: remembered, not started twice
+    ask(); ask(); assert.equal(runs, 1);
     end(); assert.equal(runs, 2); assert.equal(st.running, true);
-    end(); assert.equal(runs, 2); assert.equal(st.running, false);   // nothing asked meanwhile: stops
+    end(); assert.equal(runs, 2); assert.equal(st.running, false);
 });
 
 test("refreshes that can be asked while running use RerunProcess.rerun() (screens, network, time, presets, boot splash, login theme)", () => {

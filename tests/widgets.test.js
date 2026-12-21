@@ -33,7 +33,6 @@ test("newWidget: unique id, centred, type defaults", () => {
 });
 
 test("ids are unique across screens: a widget added on another screen, and duplicates already saved (4.5)", () => {
-    // the editor finds the selected widget by id — a twin on the other screen showed its options
     const fs = require("node:fs"), path = require("node:path");
     const src = fs.readFileSync(path.join(__dirname, "../services/Widgets.qml"), "utf8");
     assert.match(src, /W\.newWidget\(type, screen\.name, list,/, "add() must check ids against every screen");
@@ -41,7 +40,7 @@ test("ids are unique across screens: a widget added on another screen, and dupli
     const fixed = W.uniqueIds(saved);
     assert.deepEqual(fixed.map(w => w.id), ["usage-4", "clock-1", "usage-4-3", "usage-4-2"]);
     assert.equal(fixed[2].screen, "B");
-    assert.strictEqual(W.uniqueIds(fixed)[0], fixed[0]);   // nothing to fix → same objects
+    assert.strictEqual(W.uniqueIds(fixed)[0], fixed[0]);
     assert.deepEqual(W.uniqueIds(fixed), fixed);
 });
 
@@ -89,7 +88,7 @@ test("usageRows: explicit rows are cleaned, legacy metrics migrate (net gets its
     assert.deepEqual(W.usageRows({ rows: [["cpu", "bogus", "cpu"], [], ["net"]] }), [["cpu"], ["net"]]);
     assert.deepEqual(W.usageRows({ metrics: ["cpu", "temp", "net", "ram"] }), [["cpu", "ram"], ["net"]]);
     assert.deepEqual(W.usageRows({}), [["cpu", "gpu", "ram"]]);
-    assert.deepEqual(W.usageRows({ rows: [] }), [["cpu"]]);   // never empty
+    assert.deepEqual(W.usageRows({ rows: [] }), [["cpu"]]);
 });
 
 test("toggleMetric adds (net on a new row, others to the first non-net row) or removes", () => {
@@ -97,7 +96,7 @@ test("toggleMetric adds (net on a new row, others to the first non-net row) or r
     assert.deepEqual(W.toggleMetric([["net"], ["cpu"]], "ram"), [["net"], ["cpu", "ram"]]);
     assert.deepEqual(W.toggleMetric([["cpu", "ram"], ["net"]], "ram"), [["cpu"], ["net"]]);
     assert.deepEqual(W.toggleMetric([["cpu"], ["net"]], "net"), [["cpu"]]);
-    assert.deepEqual(W.toggleMetric([["cpu"]], "cpu"), [["cpu"]]);    // last one stays
+    assert.deepEqual(W.toggleMetric([["cpu"]], "cpu"), [["cpu"]]);
     assert.deepEqual(W.toggleMetric([["net"]], "disk"), [["net"], ["disk"]]);
 });
 
@@ -106,7 +105,7 @@ test("moveMetric: left/right within a row, up/down across rows (new row at the e
     assert.deepEqual(W.moveMetric(r, "gpu", "left"), [["gpu", "cpu", "ram"], ["net"]]);
     assert.deepEqual(W.moveMetric(r, "ram", "right"), r);
     assert.deepEqual(W.moveMetric(r, "ram", "down"), [["cpu", "gpu"], ["net", "ram"]]);
-    assert.deepEqual(W.moveMetric(r, "net", "down"), [["cpu", "gpu", "ram"], ["net"]]);   // alone on the last row
+    assert.deepEqual(W.moveMetric(r, "net", "down"), [["cpu", "gpu", "ram"], ["net"]]);
     assert.deepEqual(W.moveMetric(r, "cpu", "up"), [["cpu"], ["gpu", "ram"], ["net"]]);
     assert.deepEqual(W.moveMetric([["cpu"], ["net"]], "net", "up"), [["cpu", "net"]]);
     assert.deepEqual(W.moveMetric([["cpu", "net"]], "net", "down"), [["cpu"], ["net"]]);
@@ -155,13 +154,12 @@ test("snapCorner: a visualiser sticks to the nearest screen corner (below the ba
   assert.equal(W.cornerOf({ x: 0, y: 40, w: 10, h: 10 }, 2560, 1080), "top-left");
 });
 
-// 4.7.10.4 (R3#7): widgets saved by monitor key, used by port
 test("withScreens: maps every widget's screen, leaves the rest", () => {
     const list = [{ id: "a", type: "clock", screen: "LG A 1", x: 1, options: { s: 1 } }, { id: "b", type: "notes", screen: "DP-3" }];
     const ports = W.withScreens(list, s => s === "LG A 1" ? "DP-1" : s);
     assert.deepEqual(ports.map(w => w.screen), ["DP-1", "DP-3"]);
     assert.deepEqual(ports[0].options, { s: 1 });
-    assert.equal(list[0].screen, "LG A 1");                       // not changed in place
+    assert.equal(list[0].screen, "LG A 1");
     assert.deepEqual(W.withScreens(null, s => s), []);
 });
 
@@ -173,7 +171,6 @@ test("rowGrows: rings and the network graph share the spare height; bars / numbe
     assert.equal(W.rowGrows([], {}), false);
 });
 
-// 6.73.1: label · sticker · button
 test("6.73.1: label, sticker and button types; the button runs its command through sh", () => {
     for (const t of ["label", "sticker", "button"]) assert.ok(W.TYPES[t], t);
     assert.equal(W.TYPES.button.interactive, true);
@@ -182,12 +179,10 @@ test("6.73.1: label, sticker and button types; the button runs its command throu
     assert.deepEqual(W.buttonArgv("  "), null);
     assert.deepEqual(W.buttonArgv(null), null);
     assert.deepEqual(W.buttonArgv(" kitty -e btop "), ["sh", "-c", "kitty -e btop"]);
-    // every new type has a view in WidgetBody (a type without one draws nothing)
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/widgets/WidgetBody.qml"), "utf8");
     for (const t of Object.keys(W.TYPES)) assert.match(src, new RegExp("\\b" + t + ": \\w+C\\b"), t + " has a view");
 });
 
-// 6.117.1: gauge and table looks
 test("lookOf: an unknown look falls back to the widget's layout; gauge and table are known", () => {
     assert.equal(W.lookOf({ layout: "bars", looks: { cpu: "gauge" } }, "cpu"), "gauge");
     assert.equal(W.lookOf({ layout: "bars", looks: { cpu: "table" } }, "cpu"), "table");
@@ -208,7 +203,6 @@ test("gaugeAngle: 0 at the arc's start, 1 at its end, clamped", () => {
     assert.equal(W.gaugeAngle(NaN), W.GAUGE.start);
 });
 
-// 6.117.2: the graph look
 test("graph look: known, and it grows with the box like a ring", () => {
     assert.equal(W.lookOf({ layout: "bars", looks: { ram: "graph" } }, "ram"), "graph");
     assert.equal(W.rowGrows(["ram"], { looks: { ram: "graph" }, layout: "text" }), true);

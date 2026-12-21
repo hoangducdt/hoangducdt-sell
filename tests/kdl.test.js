@@ -33,7 +33,7 @@ test("parse: tree, args, props, commented lines ignored", () => {
     assert.deepEqual(t.map(n => n.name), ["input", "layout"]);
     const input = t[0];
     assert.deepEqual(input.children.map(n => n.name), ["keyboard", "touchpad", "focus-follows-mouse"]);
-    assert.deepEqual(input.children[0].children[0].children, []);          // xkb: only a comment
+    assert.deepEqual(input.children[0].children[0].children, []);
     assert.deepEqual(input.children[2].props, { "max-scroll-amount": '"0%"' });
     const layout = t[1];
     assert.deepEqual(layout.children[0].args, ["16"]);

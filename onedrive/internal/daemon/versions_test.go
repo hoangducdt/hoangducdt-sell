@@ -15,8 +15,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// Version history, as OneDrive's own: the versions newest first (the first is the file now), an old one
-// opened as a copy (the file itself untouched), one restored (it becomes the newest; the sync brings it).
 func TestVersions(t *testing.T) {
 	srv := graphtest.New(t)
 	srv.Handle("GET /v1.0/drives/d/items/f/versions", func(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +73,6 @@ func TestVersions(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-R2-11: "." and ".." were version ids — /versions/../content is the file's content URL.
 func TestVersionIDNeverAPathStep(t *testing.T) {
 	for _, bad := range []string{".", "..", "", "a/b", "../x", ".hidden"} {
 		if versionID.MatchString(bad) {
@@ -89,8 +86,6 @@ func TestVersionIDNeverAPathStep(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-R2-10: two versions opened in the same second took the same name — the second wrote over
-// the first (maybe open in an app); copies older than a day went only when another was opened.
 func TestOpenVersionTwiceSameSecond(t *testing.T) {
 	srv := graphtest.New(t)
 	for _, v := range []string{"1.0", "2.0"} {
@@ -117,7 +112,7 @@ func TestOpenVersionTwiceSameSecond(t *testing.T) {
 		}
 		files[res.(map[string]any)["file"].(string)] = "text " + v
 	}
-	if len(files) != 2 { // (the same version twice: the same copy, opened again)
+	if len(files) != 2 {
 		t.Fatalf("%v", files)
 	}
 	for f, want := range files {
@@ -138,7 +133,7 @@ func TestOldVersionCopiesRemoved(t *testing.T) {
 	past := time.Now().Add(-25 * time.Hour)
 	_ = os.Chtimes(old, past, past)
 	d := &Daemon{VersionsDir: dir}
-	d.tidyVersions() // (at start and each round: not only when another is opened)
+	d.tidyVersions()
 	if _, err := os.Stat(old); err == nil {
 		t.Fatal("a day-old copy kept")
 	}

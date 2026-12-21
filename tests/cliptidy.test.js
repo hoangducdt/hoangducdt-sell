@@ -6,7 +6,6 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const T = require("../lib/cliptidy.js");
 
-// a cliphist stand-in: one file per entry in $FAKE_DB (ids grow), list newest first, binary = a "png" file
 const FAKE = `#!/bin/sh
 db="$FAKE_DB"; mkdir -p "$db"
 case "$1" in
@@ -34,7 +33,6 @@ test("export → wipe → import: the texts come back in the same order, images 
     s.store("newest");
     const out = path.join(s.dir, "clip.txt");
     assert.strictEqual(s.run(T.exportArgv(out)).trim(), "3");
-    // one open: the mode and the content of the same file (CodeQL js/file-system-race)
     const fd = fs.openSync(out, "r");
     try {
         assert.strictEqual(fs.fstatSync(fd).mode & 0o777, 0o600);

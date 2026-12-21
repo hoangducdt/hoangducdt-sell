@@ -22,11 +22,9 @@ import "../../../lib/winctl.js" as WC
 ColumnLayout {
     id: page
 
-    // (the battery module only where there is a laptop battery)
     readonly property var available: ["actions", "workspaces", "focus", "taskbar", "clock", "visualiser", "media", "tray", "network", "bluetooth", "volume", "keyboard", "locks", "record", "weather", "sysmon", "notifs", "trash", "theme", "osk", "winctl", "aiusage", "github", "slider-volume", "slider-mic", "slider-brightness", "slider-kbd"]
         .concat(Battery.present ? ["battery"] : []).concat(["control", "settings", "power"]).concat(page.custom.map(m => m.id))
         .filter(m => page.inDrawers.indexOf(m) < 0).concat(page.drawers.map(d => d.id))
-    // 6.42: drawers (lib/bardrawer.js) — placed on the bar like a module, their modules chosen below
     readonly property var drawers: BD.normalize(Config.get("barDrawers", []))
     readonly property var inDrawers: BD.used(page.drawers)
     readonly property var modulePool: page.available.filter(m => !m.startsWith("drawer-")).concat(page.inDrawers)
@@ -34,7 +32,6 @@ ColumnLayout {
     function editDrawer(id: string, key: string, value: var): void {
         page.setDrawers(page.drawers.map(d => d.id === id ? Object.assign({}, d, { [key]: value }) : d));
     }
-    // custom modules (5.43): their own config section, edited below
     readonly property var custom: CM.normalize(Config.get("customModules", []))
     readonly property var blankCustom: ({ id: "", icon: "terminal", label: "", command: "", click: "", onUpdate: "", interval: 60, stream: false, graph: "off", runIf: "", hideEmpty: false, restart: 10, signal: 0 })
     function setCustom(list: var): void { Config.set("customModules", CM.normalize(list)); }
@@ -65,19 +62,15 @@ ColumnLayout {
 
     spacing: Theme.spacing.small
 
-    // 6.44: warning / critical thresholds of the items shown (lib/thresholds.js)
     readonly property var limits: Th.settings(sc.get("sysmon.thresholds", ({})))
     function setLimit(k: string, which: string, v: int): void {
         const all = Object.assign({}, page.limits);
         all[k] = Object.assign({}, all[k], { [which]: v });
         sc.put("sysmon.thresholds", Th.settings(all));
     }
-    // Drag state: the chip being dragged follows the pointer as a ghost; on release it is
-    // inserted into the group/slot under the pointer.
     property string dragId: ""
     property point dragPos: Qt.point(0, 0)
     property var flows: ({})
-    // the slot under the pointer while dragging: { side, idx } (null = outside every group)
     property var dropSlot: null
     function chipsOf(f: var): var { return f.children.filter(c => c.modId !== undefined && c.visible); }
     function slotAt(p: point): var {
@@ -98,11 +91,8 @@ ColumnLayout {
     property string actMod: ""
     readonly property var placed: [].concat(page.groups.left ?? [], page.groups.center ?? [], page.groups.right ?? [])
     readonly property var barActions: Config.get("bar.actions", ({}))
-    // 6.62: the module's own right-click menu (bar.actions.<mod>.menu; modules/bar/BarMenu.qml) — opens
-    // when "Bấm phải" above is empty
     readonly property var actMenu: (page.barActions[page.actMod] ?? {}).menu ?? []
 
-    // the sections as tabs (6.158: one shown at a time, not one long page)
     SettingTabs {
         tabs: [{ label: I18n.tr("Chung"), icon: "tune" }, { label: I18n.tr("Module"), icon: "view_module" }, { label: I18n.tr("Mô-đun tuỳ biến"), icon: "terminal" }, { label: I18n.tr("Chuột"), icon: "mouse" }, { label: I18n.tr("Ngăn kéo & khay"), icon: "inventory_2" }]
         ColumnLayout {
@@ -156,7 +146,6 @@ ColumnLayout {
                 enabled: !sc.scoped && Config.get("bar.hoverOpen", true); opacity: enabled ? 1 : 0.4; icon: "timer"; title: I18n.tr("Chờ trước khi mở panel")
                 CfgSlider { from: 0; to: 1000; stepSize: 20; suffix: " ms"; key: "bar.hoverOpenDelay"; def: 220 }
             }
-            // 6.132.1: the centre group as a notch / an island (horizontal bar, groups drawn apart)
             StyledText { text: I18n.tr("Nhóm giữa: tai thỏ / đảo"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
@@ -177,14 +166,12 @@ ColumnLayout {
                 CfgSwitch { key: "bar.islandActivity"; def: true }
             }
             StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
-            // the dock's edge: picking it swaps the bar and the dock
             EdgePicker { which: "bar"; screen: sc.scope }
             Repeater {
                 model: [{ key: "thickness", icon: "height", title: I18n.tr("Độ dày bar"), from: 20, to: 64, base: Theme.styleBar.height },
                         { key: "iconSize", icon: "format_size", title: I18n.tr("Cỡ icon trên bar"), from: 10, to: 28, base: Theme.styleBar.iconSize }]
                 SettingRow {
                     required property var modelData
-                    // (on a screen: its own value, else the common one; reset = back to the common value)
                     readonly property var own: sc.get(modelData.key, null)
                     icon: modelData.icon; title: modelData.title
                     description: own === null ? I18n.tr("Theo style") : I18n.tr("Style: ") + modelData.base + " px"
@@ -252,7 +239,6 @@ ColumnLayout {
                 icon: "width"; title: I18n.tr("Module sóng nhạc: độ rộng")
                 ValueSlider { from: 40; to: 400; stepSize: 10; suffix: " px"; value: sc.get("visualiser.width", 110); onMoved: v => sc.put("visualiser.width", Math.round(v)) }
             }
-            // 6.6 taskbar (modules/bar/Taskbar.qml)
             SettingRow {
                 icon: "view_list"; title: I18n.tr("Thanh tác vụ: cửa sổ hiện")
                 description: I18n.tr("Mô-đun Thanh tác vụ: một nút mỗi cửa sổ; bấm giữa để đóng")
@@ -282,7 +268,6 @@ ColumnLayout {
                                    : I18n.tr("Module chưa có trên bar — thêm vào để thấy thay đổi")
                 Chip { visible: !parent.onBar; text: I18n.tr("Thêm vào bar"); icon: "add"; onClicked: page.setGroup("right", (page.groups.right ?? []).concat(["sysmon"])) }
             }
-            // the desktop "Tài nguyên" widget's editor: one row (the bar shows numbers, in this order)
             WidgetOptions {
                 Layout.fillWidth: true; Layout.leftMargin: Theme.padding.large
                 asWidget: false; flat: true
@@ -309,7 +294,6 @@ ColumnLayout {
                     ValueSlider { from: 0; to: 100; stepSize: 1; suffix: lim.temp ? "°" : "%"; value: page.limits[lim.modelData].crit; onMoved: v => page.setLimit(lim.modelData, "crit", Math.round(v)) }
                 }
             }
-            // 6.43: a small graph beside each item (lib/sparkline.js)
             SettingRow {
                 icon: "show_chart"; title: I18n.tr("Module tài nguyên: đồ thị nhỏ")
                 description: I18n.tr("Đường hoặc cột của khoảng 40 giây gần nhất, hoặc vòng theo mức hiện tại; mạng tính theo đỉnh của chính nó")
@@ -327,19 +311,16 @@ ColumnLayout {
                 icon: "visibility"; title: I18n.tr("Hiện workspace trống")
                 StyledSwitch { checked: sc.get("workspaces.showEmpty", true); onToggled: sc.put("workspaces.showEmpty", checked) }
             }
-            // 6.92: a small window count on each workspace (not the apps / columns faces: they show the windows)
             SettingRow {
                 icon: "filter_9_plus"; title: I18n.tr("Số cửa sổ trên mỗi workspace")
                 description: I18n.tr("Chấm số nhỏ ở góc ô; kiểu Ứng dụng và Cột đã hiện cửa sổ nên không có")
                 StyledSwitch { checked: sc.get("workspaces.windowCount", false); onToggled: sc.put("workspaces.windowCount", checked) }
             }
-            // 6.93: the bar's sliders (slider-volume / -mic / -brightness / -kbd modules above)
             SettingRow {
                 icon: "linear_scale"; title: I18n.tr("Độ dài thanh trượt trên bar")
                 description: I18n.tr("Cho các mô-đun Thanh trượt âm lượng / micro / độ sáng / đèn bàn phím")
                 ValueSlider { from: 40; to: 240; stepSize: 10; suffix: " px"; value: Config.get("bar.sliderLength", 90); onMoved: v => Config.set("bar.sliderLength", Math.round(v)) }
             }
-            // 6.95: which buttons the "winctl" module shows (lib/winctl.js; order fixed, close last)
             SettingRow {
                 icon: "select_window"; title: I18n.tr("Nút cửa sổ đang dùng")
                 description: I18n.tr("Mô-đun Nút cửa sổ đang dùng: các nút nó hiện")
@@ -415,7 +396,6 @@ ColumnLayout {
 
 
             Repeater {
-                // a vertical bar runs top / middle / bottom
                 model: Theme.barVerticalFor(sc.scope)
                     ? [{ id: "left", label: I18n.tr("Trên") }, { id: "center", label: I18n.tr("Giữa") }, { id: "right", label: I18n.tr("Dưới") }]
                     : [{ id: "left", label: I18n.tr("Trái") }, { id: "center", label: I18n.tr("Giữa") }, { id: "right", label: I18n.tr("Phải") }]
@@ -438,7 +418,7 @@ ColumnLayout {
                                 required property string modelData
                                 readonly property string modId: modelData
                                 readonly property bool dragging: page.dragId === modelData
-                                visible: modelData !== "battery" || Battery.present      // (a desktop has none)
+                                visible: modelData !== "battery" || Battery.present
                                 implicitWidth: r.implicitWidth + 20
                                 implicitHeight: 34
                                 radius: Theme.rounding.full
@@ -455,12 +435,9 @@ ColumnLayout {
                                 DragHandler {
                                     target: null
                                     cursorShape: Qt.ClosedHandCursor
-                                    // the page's Flickable must not take the drag over (it did on vertical
-                                    // moves, dropping the chip half-way)
                                     grabPermissions: PointerHandler.TakeOverForbidden
                                     onActiveChanged: {
                                         if (active) { page.dragId = chip.modelData; page.dropSlot = null; }
-                                        // after `canceled` (emitted right after this): a cancel clears the slot first
                                         else Qt.callLater(page.drop);
                                     }
                                     onCanceled: page.dropSlot = null
@@ -472,7 +449,6 @@ ColumnLayout {
                                 HoverHandler { cursorShape: Qt.OpenHandCursor }
                             }
                         }
-                        // modules not on the bar yet: one chip each
                         Repeater {
                             model: page.available.filter(a => !BM.SIDES.some(s => (page.groups[s] ?? []).includes(a)))
                             Chip {
@@ -486,11 +462,9 @@ ColumnLayout {
                 }
             }
 
-            // drag overlay: outside the page's layout (parented to the page's parent), drawn over it
             Item {
                 parent: page.parent
                 z: 100
-                // insertion line where the dragged chip will land (one at a time; outside the layouts)
                 Rectangle {
                     readonly property var f: page.dragId !== "" && page.dropSlot ? page.flows[page.dropSlot.side] : null
                     readonly property var m: f ? BM.dropMarker(page.chipsOf(f).map(c => ({ x: c.x, y: c.y, w: c.width, h: c.height })), page.dropSlot.idx, f.spacing) : null
@@ -505,11 +479,9 @@ ColumnLayout {
                     color: Theme.colors.m3primary
                 }
 
-                // ghost following the pointer while dragging (outside the layout: parented to the page's parent)
                 StyledRect {
                     visible: page.dragId !== ""
                     z: 100
-                    // beside the pointer, not over it: the insertion line under the pointer stays visible
                     x: page.x + page.dragPos.x + 14
                     y: page.y + page.dragPos.y - height - 6
                     opacity: 0.9
@@ -521,7 +493,6 @@ ColumnLayout {
                 }
             }
 
-            // 6.46: what the "theme" chip scrolls through — palettes (with their colours) and saved presets
             SettingRow {
                 icon: "palette"; title: I18n.tr("Danh sách cuộn của chip đổi giao diện")
                 description: I18n.tr("Bấm để thêm / bỏ; không chọn gì = mọi bảng màu có sẵn")
@@ -530,7 +501,6 @@ ColumnLayout {
                     spacing: Theme.spacing.small
                     Repeater {
                         model: Pal.presetNames().map(n => "palette:" + n).concat(Presets.list.map(p => "preset:" + String(p.file).split("/").pop()))
-                        // a palette: a little card in its own colours; a saved preset: a chip
                         StyledRect {
                             id: lk
                             required property string modelData
@@ -567,9 +537,6 @@ ColumnLayout {
                 }
             }
 
-            // the dashboard's Performance tab: which gauges / graph lines it shows (lib/sysinfo.js PERF_SOURCES)
-            // custom modules (5.43): an icon + the first line a command prints; added to the bar above like
-            // any module. Commands run as you; never copied into or out of a preset.
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -587,15 +554,13 @@ ColumnLayout {
                 text: I18n.tr("Lệnh cũng có thể in JSON một dòng: {\"text\", \"tooltip\", \"alt\" (tên icon), \"class\" (warning / critical = tô nổi), \"percentage\" (vạch dưới chip)}")
                 size: "small"; color: Theme.colors.m3onSurfaceVariant
             }
-            // (a model of the count, each card reading its entry: a model of the list rebuilt every card on each
-            // save — the field clicked next was gone before it was typed in, an open icon picker closed; 6.65)
             Repeater {
                 model: page.custom.length
                 StyledRect {
                     id: cm
                     required property int index
                     readonly property var modelData: page.custom[index] ?? page.blankCustom
-                    property bool picking: false   // the icon picker below is open
+                    property bool picking: false
                     Layout.fillWidth: true
                     implicitHeight: cmCol.implicitHeight + 2 * Theme.padding.normal
                     radius: Theme.rounding.normal
@@ -607,7 +572,6 @@ ColumnLayout {
                         spacing: Theme.spacing.small
                         RowLayout {
                             Layout.fillWidth: true
-                            // the icon: tap to browse every icon (5.86) — no need to know its name
                             IconButton {
                                 icon: cm.modelData.icon
                                 type: cm.picking ? "filled" : "tonal"
@@ -647,7 +611,6 @@ ColumnLayout {
                             enabled: !cm.modelData.stream
                             ValueSlider { from: 0; to: 3600; stepSize: 5; suffix: I18n.tr(" giây"); value: cm.modelData.interval; onMoved: v => page.editCustom(cm.index, "interval", Math.round(v)) }
                         }
-                        // 6.43.1: a small graph of the "percentage" the command prints
                         SettingRow {
                             icon: "show_chart"; title: I18n.tr("Đồ thị nhỏ")
                             description: I18n.tr("Theo \"percentage\" lệnh in ra (JSON); không có thì vạch dưới chip")
@@ -666,14 +629,12 @@ ColumnLayout {
                             description: I18n.tr("Mỗi dòng lệnh in ra là chữ mới (vd. một vòng lặp có sleep)")
                             StyledSwitch { checked: cm.modelData.stream; onToggled: page.editCustom(cm.index, "stream", checked) }
                         }
-                        // 6.87.1: a stream that ended starts again after this long (0 = it stays ended)
                         SettingRow {
                             icon: "restart_alt"; title: I18n.tr("Chạy lại khi lệnh liên tục dừng sau")
                             description: cm.modelData.restart > 0 ? "" : I18n.tr("0 = không tự chạy lại (chỉ khi làm mới)")
                             enabled: cm.modelData.stream
                             ValueSlider { from: 0; to: 600; stepSize: 1; suffix: I18n.tr(" giây"); value: cm.modelData.restart; onMoved: v => page.editCustom(cm.index, "restart", Math.round(v)) }
                         }
-                        // 6.87.2: run condition — the command runs only when this one succeeds; else the module is hidden
                         SettingRow {
                             icon: "rule"; title: I18n.tr("Chỉ chạy khi (tuỳ chọn)")
                             description: I18n.tr("Lệnh này thành công (mã thoát 0) thì mới chạy lệnh chính; không thì ẩn mô-đun")
@@ -683,7 +644,6 @@ ColumnLayout {
                             icon: "visibility_off"; title: I18n.tr("Ẩn khi lệnh không in gì")
                             StyledSwitch { checked: cm.modelData.hideEmpty; onToggled: page.editCustom(cm.index, "hideEmpty", checked) }
                         }
-                        // 6.87.1: refreshed from a script: qs -c hoangducdt ipc call custom refreshSignal N
                         SettingRow {
                             icon: "notifications_active"; title: I18n.tr("Số tín hiệu làm mới")
                             description: cm.modelData.signal > 0
@@ -700,7 +660,6 @@ ColumnLayout {
                 onClicked: page.setCustom(page.custom.concat([{ id: CM.newId(page.custom), icon: "terminal", label: "", command: "date +%H:%M", click: "", interval: 60, stream: false, graph: "off" }]))
             }
 
-            // 6.57: the user's own mouse actions on any module (bar.actions, lib/baractions.js; modules/bar/BarActionArea.qml)
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -764,7 +723,7 @@ ColumnLayout {
                 }
             }
             Repeater {
-                model: page.actMod ? page.actMenu.length : 0     // (a count: see the custom modules above)
+                model: page.actMod ? page.actMenu.length : 0
                 RowLayout {
                     id: menuRow
                     required property int index
@@ -772,7 +731,6 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.padding.large * 2
                     spacing: Theme.spacing.small
-                    // one field changed → the whole list written again (an emptied command drops the entry)
                     function put(key: string, v: string): void {
                         if ((menuRow.modelData[key] ?? "") === v) return;
                         const l = page.actMenu.map((e, i) => i === menuRow.index ? Object.assign({}, e, { [key]: v }) : e);
@@ -800,7 +758,6 @@ ColumnLayout {
                 }
             }
 
-            // 6.42: drawers — a button on the bar with other modules behind it
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -850,7 +807,6 @@ ColumnLayout {
                         Flow {
                             Layout.fillWidth: true
                             spacing: Theme.spacing.small
-                            // in this drawer: tap to take out (back to the "add" chips)
                             Repeater {
                                 model: dw.modelData.modules
                                 Chip {
@@ -861,7 +817,6 @@ ColumnLayout {
                                     onClicked: page.setDrawers(BD.removeModule(page.drawers, dw.modelData.id, modelData))
                                 }
                             }
-                            // any other module: tap to move it in (off the bar / out of another drawer)
                             Repeater {
                                 model: page.modulePool.filter(m => dw.modelData.modules.indexOf(m) < 0)
                                 Chip {
@@ -886,7 +841,6 @@ ColumnLayout {
                 }
             }
 
-            // 6.19: tray icons — order, which wait behind "…", the ones an app marks passive
             SectionTitle { text: "Khay hệ thống" }
             SettingRow {
                 icon: "visibility"; title: I18n.tr("Hiện icon ở chế độ nghỉ"); description: I18n.tr("App tự đánh dấu là không quan trọng lúc này (đồng bộ xong, không có gì mới)")

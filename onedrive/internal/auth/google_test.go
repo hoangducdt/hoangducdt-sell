@@ -17,7 +17,6 @@ import (
 	"sell-onedrive/internal/remote"
 )
 
-// memKeyring is a Secret Service in memory.
 type memKeyring struct {
 	secret string
 	err    error
@@ -33,7 +32,6 @@ func (k *memKeyring) Set(s string) error {
 }
 func (k *memKeyring) Delete() error { k.secret = ""; return k.err }
 
-// answer is the browser coming back from the consent page.
 func answer(t *testing.T, page string, q url.Values) {
 	u, err := url.Parse(page)
 	if err != nil {
@@ -80,7 +78,6 @@ func TestGoogleLoginKeepsTheTokenInTheKeyring(t *testing.T) {
 	if err != nil || k.secret != "rt" || strings.Contains(string(b), `"rt"`) || strings.Contains(string(b), "at1") {
 		t.Fatalf("keyring %q, file %s, %v", k.secret, b, err)
 	}
-	// the next start: from the keyring, refreshed, nothing written to it again
 	again, err := NewSource(g, st)
 	if err != nil || again.NeedLogin() {
 		t.Fatal(err)
@@ -91,7 +88,6 @@ func TestGoogleLoginKeepsTheTokenInTheKeyring(t *testing.T) {
 	if k.sets != 1 {
 		t.Fatalf("%d writes to the keyring", k.sets)
 	}
-	// locked at the start (a session logged in without a password): not signed out, tried again
 	k.err = ErrLocked
 	locked, err := NewSource(g, st)
 	if err != nil || locked.NeedLogin() {
@@ -117,7 +113,6 @@ func TestGoogleLoginKeepsTheTokenInTheKeyring(t *testing.T) {
 	}
 }
 
-// No keyring that works: the 0600 file, as OneDrive. A login in a file moves to the keyring when it can.
 func TestGoogleLoginWithoutKeyring(t *testing.T) {
 	k := &memKeyring{err: errors.New("no service")}
 	_, g, st, src := googleSource(t, k)
@@ -155,9 +150,6 @@ func TestGoogleLoginRefused(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-17 / R4-F2: the browser said "Signed in" as soon as the code came, before it was traded and
-// its scope checked — the Drive box left unticked, the browser said done and Settings "failed". It says what
-// came of it now: done only once the token is had, and why not.
 func TestGooglePageSaysTheOutcome(t *testing.T) {
 	page := func(srv *gdrivetest.Server, k Keyring) (string, error) {
 		_, g, st, _ := googleSource(t, k)
@@ -197,8 +189,6 @@ func TestGooglePageSaysTheOutcome(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-17: signing out said done while the refresh token stayed in the keyring (its removal
-// failed, the error dropped). The file goes (signed out here); the keyring's failure is said.
 func TestLogoutSaysTheKeyringKeptIt(t *testing.T) {
 	k := &memKeyring{}
 	_, _, st, src := googleSource(t, k)
@@ -217,9 +207,6 @@ func TestLogoutSaysTheKeyringKeptIt(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R3-M2: signed in with the login in the keyring, then secret-tool gone (libsecret removed): the
-// lookup's error was a plain one — the start failed before mounting, as for a broken login. It is the keyring
-// not usable now (ErrLocked): offline-like, tried again, the login kept.
 func TestExistingKeyringLoginWithoutSecretTool(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	dir := t.TempDir()
@@ -235,9 +222,6 @@ func TestExistingKeyringLoginWithoutSecretTool(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R2-02: the project's application withdrawn by Google (its secret revoked): a refresh answered
-// invalid_client was a technical error for ever. Said as such — one's own application is the way out, a
-// sign-in again would not help (the login kept).
 func TestGoogleRefreshInvalidClientIsNotOffline(t *testing.T) {
 	_, g, _, src := googleSource(t, &memKeyring{})
 	signIn(t, src)
@@ -251,8 +235,6 @@ func TestGoogleRefreshInvalidClientIsNotOffline(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R2-05: the keyring failing for a moment, the whole login went into token.json (0600, back in the
-// keyring at the next save — by design) with nothing said. Said now, once per save, through Warn.
 func TestSaveFallsBackToFileIsReported(t *testing.T) {
 	var said []string
 	st := Store{Path: filepath.Join(t.TempDir(), "token.json"), Keyring: &memKeyring{err: errors.New("dbus timeout")},

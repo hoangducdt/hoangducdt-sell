@@ -5,21 +5,17 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Now playing: cover, title, seek bar, controls. `large` shows a bigger cover + visualiser.
 ColumnLayout {
     id: root
-    // the colours it draws with: the shell's (default), or the desktop widget's — a widget without
-    // a card in light mode keeps the dark palette over the wallpaper (5.37)
     property var pal: Theme.colors
 
     property bool large: false
-    property bool active: true   // false when the hosting panel is closed
+    property bool active: true
     readonly property var p: Media.active
 
 
     spacing: Theme.spacing.normal
 
-    // Keep position fresh while visible and playing.
     Timer {
         running: root.active && root.visible && (root.p?.isPlaying ?? false)
         interval: 1000
@@ -31,7 +27,6 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.large
 
-        // large: spinning disc with the equaliser ring around it
         VinylDisc {
             visible: root.large
             discSize: 180
@@ -48,7 +43,7 @@ ColumnLayout {
             Image {
                 anchors.fill: parent
                 source: root.p?.trackArtUrl ?? ""
-                sourceSize: Qt.size(512, 512)   // a cover can be 3000 px
+                sourceSize: Qt.size(512, 512)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 visible: status === Image.Ready
@@ -71,7 +66,6 @@ ColumnLayout {
             StyledText {
                 Layout.fillWidth: true; visible: !!root.p; size: "small"; color: root.pal.m3outline
                 text: I18n.tr("qua %1").arg(root.p?.identity ?? "") + (Media.players.length > 1 ? "  ⇄" : "")
-                // several players: a click switches to the next one (5.78)
                 TapHandler { enabled: Media.players.length > 1; onTapped: Media.cyclePlayer(1) }
             }
 

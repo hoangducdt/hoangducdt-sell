@@ -7,12 +7,10 @@ import qs.theme
 import qs.services
 import "../../lib/hotspots.js" as H
 
-// Rounded screen corners (black concave masks) and hot corners (pointer resting in a corner
-// triggers an action), per screen.
 Scope {
     id: scope
     readonly property real radius: Config.get("screenCorners.radius", 16)
-    readonly property var hot: Config.get("hotCorners", ({}))   // { topLeft: "overview", … }
+    readonly property var hot: Config.get("hotCorners", ({}))
 
     function run(action: string, screenName: string): void {
         switch (action) {
@@ -27,9 +25,7 @@ Scope {
         }
     }
 
-    // Screen corners
     Variants {
-        // (per screen: a fullscreen video on one screen hides only that screen's corners)
         model: Config.get("screenCorners.enabled", true) && scope.radius > 0 ? Quickshell.screens.filter(s => !Niri.fullscreenOn(s.name)) : []
         PanelWindow {
             required property ShellScreen modelData
@@ -61,14 +57,11 @@ Scope {
         }
     }
 
-    // Hot spots: the corners (2×2 px) and the middle of each edge (a 120×2 px strip), when an
-    // action is set; an edge midpoint on the screen's own bar or dock edge stays off.
     function spotsOn(screenName: string): var {
         return H.active(hot, { barEdge: Theme.barOn ? Theme.barEdgeFor(screenName) : "",
             dockEdge: Theme.dockEdgeFor(screenName), dockOn: Config.get("dock.enabled", true) });
     }
     Variants {
-        // Not over fullscreen apps (games/video): no accidental triggers, no blocked corner clicks.
         model: Quickshell.screens.filter(s => !Niri.fullscreenOn(s.name)).map(s => scope.spotsOn(s.name).map(p => ({ screen: s, spot: p })))
             .reduce((a, b) => a.concat(b), [])
         PanelWindow {

@@ -27,9 +27,7 @@ test("info: tooltip title first, else the app's name; a description repeating it
     assert.deepEqual(T.info({ id: "spotify", title: "Spotify", tooltipTitle: "Song — Artist", tooltipDescription: "Song — Artist" }), { title: "Song — Artist", body: "", app: "Spotify" });
     assert.deepEqual(T.info({ id: "app-id", title: "", tooltipTitle: "", tooltipDescription: "<i>Idle</i>" }), { title: "app-id", body: "Idle", app: "" });
     assert.deepEqual(T.info(null), { title: "", body: "", app: "" });
-    // an empty Title (Electron apps): the id is a last resort for the title, never shown as the app
     assert.deepEqual(T.info({ id: "discord_status_icon_1", title: "", tooltipTitle: "Discord", tooltipDescription: "" }), { title: "Discord", body: "", app: "" });
-    // the whole status in a tooltip title of several lines: first line titles it, the rest is the body
     assert.deepEqual(T.info({ id: "OneDriveGUI", title: "OneDriveGUI", tooltipTitle: "1 running - Syncing...\n\nOneDrive [SYNCING]\n  Free: 705GiB", tooltipDescription: "" }),
         { title: "1 running - Syncing...", body: "OneDrive [SYNCING]\nFree: 705GiB", app: "OneDriveGUI" });
 });

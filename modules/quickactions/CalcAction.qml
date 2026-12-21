@@ -5,7 +5,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Keypad calculator backed by qalc (supports units/currency when typed, e.g. "100 usd to vnd").
 ColumnLayout {
     id: root
 
@@ -15,7 +14,6 @@ ColumnLayout {
     onExprChanged: Calc.evaluate("=" + expr)
     function focusInput(): void { input.forceActiveFocus(); }
     onVisibleChanged: if (visible) { Calc.evaluate("=" + expr); Qt.callLater(focusInput); }
-    // The Calc service is shared with the launcher: only trust results for our own query.
     readonly property string result: Calc.query === "=" + expr ? Calc.result : ""
 
     StyledRect {
@@ -29,7 +27,7 @@ ColumnLayout {
             spacing: 0
             TextInput {
                 id: input
-                Keys.onPressed: e => EmacsKeys.handle(input, e, [], false)   // 6.106
+                Keys.onPressed: e => EmacsKeys.handle(input, e, [], false)
                 Layout.fillWidth: true
                 text: root.expr
                 onTextEdited: root.expr = text

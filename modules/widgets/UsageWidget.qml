@@ -8,25 +8,21 @@ import "../../lib/sysinfo.js" as Sys
 import "../../lib/widgets.js" as W
 import "../../lib/sparkline.js" as Sp
 
-// Desktop "Tài nguyên" widget: cells arranged in rows (options.rows, e.g. [["cpu","vram","disk:/mnt/D"],["net"]]).
-// Each cell draws as a ring, a bar or a number (its own look: options.looks, else `layout`);
-// "net" is a down/up speed graph that takes the rest of its row. Holds SysInfo only while shown.
 Item {
     id: root
 
-    property var pal: Theme.colors      // WidgetBody passes the desktop palette
+    property var pal: Theme.colors
 
     property var rows: [["cpu", "gpu", "ram"]]
     property string layout: "rings"
-    property var looks: ({})                 // cell id → rings | bars | text
+    property var looks: ({})
     property string disk: "/"
     property string iface: "auto"
     property bool active: true
 
-    property int held: 0                  // SysInfo token (0 = not held): only the cells shown are read
+    property int held: 0
     readonly property bool want: visible && active
     readonly property var cells: rows.reduce((a, r) => a.concat(r), [])
-    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
     readonly property string cellsKey: JSON.stringify(cells)
     onWantChanged: sync()
     onCellsKeyChanged: if (held) { SysInfo.release(held); held = 0; sync(); }
@@ -47,7 +43,7 @@ Item {
     }
     function item(m: string): var {
         if (m.indexOf("disk:") === 0) return diskItem(m.slice(5));
-        if (Sys.isHw(m)) {                    // 6.61.1: a hwmon sensor (temperature, fan, voltage)
+        if (Sys.isHw(m)) {
             const r = Sys.resourceRead(m, SysInfo.readings);
             return { icon: r.icon, name: Sys.hwTitle(SysInfo.hwList, m), v: r.value ?? 0, text: r.text, sub: "", c: root.pal.m3primary };
         }
@@ -55,7 +51,6 @@ Item {
         case "cpu": return { icon: "memory", name: "CPU", v: SysInfo.cpu, text: Math.round(SysInfo.cpu * 100) + "%", sub: SysInfo.cpuTemp >= 0 ? Math.round(SysInfo.cpuTemp) + "°C" : "", c: root.pal.m3primary };
         case "gpu": return SysInfo.gpu ? { icon: "videogame_asset", name: "GPU", v: SysInfo.gpu.usage, text: Math.round(SysInfo.gpu.usage * 100) + "%", sub: Math.round(SysInfo.gpu.temp) + "°C", c: root.pal.m3tertiary } : null;
         case "ram": return { icon: "memory_alt", name: "RAM", v: SysInfo.mem.usage, text: Math.round(SysInfo.mem.usage * 100) + "%", sub: Sys.formatBytes(SysInfo.mem.used), c: root.pal.m3secondary };
-        // 6.43: swap (none on the machine: no cell)
         case "swap": return SysInfo.mem.swapTotal > 0 ? { icon: "swap_horiz", name: "Swap", v: SysInfo.mem.swapUsage, text: Math.round(SysInfo.mem.swapUsage * 100) + "%", sub: Sys.formatBytes(SysInfo.mem.swapUsed), c: root.pal.m3secondary } : null;
         case "vram": return SysInfo.gpu && SysInfo.gpu.memTotal > 0 ? { icon: "developer_board", name: "VRAM", v: SysInfo.gpu.memUsed / SysInfo.gpu.memTotal,
             text: Math.round(SysInfo.gpu.memUsed / SysInfo.gpu.memTotal * 100) + "%", sub: Sys.formatBytes(SysInfo.gpu.memUsed * 1048576), c: root.pal.m3tertiary } : null;
@@ -76,8 +71,6 @@ Item {
                 id: rowL
                 required property var modelData
                 readonly property var cells: modelData.map(m => ({ id: m, d: root.item(m) })).filter(c => c.d)
-                // rings and the network graph share the spare height (a ring row more); a row of bars
-                // or numbers keeps its own height (lib/widgets.js rowGrows)
                 readonly property bool hasRing: cells.some(c => !c.d.net && W.rowGrows([c.id], { layout: root.layout, looks: root.looks }))
                 readonly property bool hasNet: cells.some(c => c.d.net)
                 readonly property bool grows: hasRing || hasNet
@@ -86,23 +79,18 @@ Item {
                 Layout.fillHeight: grows
                 Layout.preferredHeight: grows ? weight * 40 : -1
                 Layout.minimumHeight: grows ? weight * 20 : -1
-                // a ring is as wide as its cell at most: a ring row taller than that only adds empty
-                // space under the rings (the net graph or the bottom gets it instead)
                 Layout.maximumHeight: hasRing && !hasNet ? Math.max(weight * 20, (width - spacing * Math.max(0, cells.length - 1)) / Math.max(1, cells.length) + 8) : Number.POSITIVE_INFINITY
                 spacing: 12
-                // the row's own ids (stable): a list built from the numbers was a new model every
-                // refresh, and every cell was destroyed and built again
                 Repeater {
                     model: rowL.modelData
                     Loader {
                         id: cellL
-                        required property var modelData            // the cell's id
+                        required property var modelData
                         readonly property var d: root.item(modelData)
                         readonly property bool isNet: modelData === "net"
-                        visible: d !== null                         // (a layout skips it: e.g. no GPU)
+                        visible: d !== null
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        // the graph is wider than a ring
                         Layout.preferredWidth: isNet ? 3 : 1
                         readonly property string look: W.lookOf({ layout: root.layout, looks: root.looks }, modelData)
                         sourceComponent: isNet ? graphC : look === "bars" ? barC : look === "text" ? numC : look === "gauge" ? gaugeC : look === "table" ? tableC : look === "graph" ? lineC : ringC
@@ -110,7 +98,6 @@ Item {
                 }
             }
         }
-        // no network graph to take the spare height (rings stop at their size): it goes below the rows
         Item { Layout.fillHeight: true; visible: !root.rows.some(r => r.includes("net")) }
     }
 
@@ -122,10 +109,10 @@ Item {
                 anchors.centerIn: parent
                 width: Math.max(40, Math.min(parent.width, parent.height)); height: width
                 thickness: Math.max(4, width * 0.07)
-                animated: false     // refreshed every 2 s: an animation would redraw the desktop all the time
+                animated: false
                 value: Math.max(0, parent.d.v ?? 0); color: parent.d.c ?? root.pal.m3primary
                 icon: parent.d.icon ?? ""; label: parent.d.text ?? ""
-                sublabel: parent.d.name ?? ""; detail: parent.d.sub ?? ""   // own line: "CPU · 53°C" was cut off in the ring
+                sublabel: parent.d.name ?? ""; detail: parent.d.sub ?? ""
             }
         }
     }
@@ -164,7 +151,6 @@ Item {
             Item { Layout.fillHeight: true }
         }
     }
-    // 6.117.1: a gauge — a 240° arc filled to the value, a needle, the number and name under its hub
     Component {
         id: gaugeC
         Item {
@@ -172,8 +158,6 @@ Item {
             readonly property var d: parent?.d ?? ({})
             readonly property real v: Math.max(0, Math.min(1, d.v ?? 0))
             readonly property color c: d.c ?? root.pal.m3primary
-            // what it needs: the arc above the hub (r + half the stroke), the number and name under it
-            // (to ~0.62 r + 18 px below the hub) — as big as the cell allows, centred in it
             readonly property real r: Math.max(18, Math.min((width / 2 - 2) / 1.07, (height - 20) / 1.69))
             readonly property real th: Math.max(4, r * 0.14)
             readonly property real cx: width / 2
@@ -190,7 +174,6 @@ Item {
                     PathAngleArc { centerX: gz.cx; centerY: gz.cy; radiusX: gz.r; radiusY: gz.r; startAngle: W.GAUGE.start; sweepAngle: Math.max(0.01, W.gaugeAngle(gz.v) - W.GAUGE.start) }
                 }
             }
-            // the needle: from the hub towards the value
             Rectangle {
                 x: gz.cx; y: gz.cy - height / 2
                 width: gz.r * 0.72; height: Math.max(2, gz.th * 0.35); radius: height / 2
@@ -208,8 +191,6 @@ Item {
             }
         }
     }
-    // 6.117.2: a graph — the name and value over its last ~2 minutes (a sample each SysInfo refresh,
-    // 60 kept; kept by the cell only while it shows, never saved)
     Component {
         id: lineC
         Item {
@@ -239,7 +220,6 @@ Item {
             }
         }
     }
-    // 6.117.1: a table line — icon, name, the value, the detail; keeps its own height
     Component {
         id: tableC
         RowLayout {
@@ -251,7 +231,6 @@ Item {
             StyledText { text: parent.d.text ?? ""; font.weight: Font.Bold; size: "small"; color: parent.d.c ?? root.pal.m3primary }
         }
     }
-    // Network: down (filled) and up (line) speed over the last ~2 minutes
     Component {
         id: graphC
         Item {
@@ -280,7 +259,6 @@ Item {
                     if (d.length < 2) return;
                     const X = i => width - (d.length - 1 - i) / (n - 1) * width;
                     const Y = v => height - Math.min(1, v / g.peak) * height;
-                    // download: filled area
                     ctx.beginPath();
                     ctx.moveTo(X(0), height);
                     for (let i = 0; i < d.length; i++) ctx.lineTo(X(i), Y(d[i].rx));
@@ -291,7 +269,6 @@ Item {
                     ctx.beginPath();
                     for (let i = 0; i < d.length; i++) i === 0 ? ctx.moveTo(X(i), Y(d[i].rx)) : ctx.lineTo(X(i), Y(d[i].rx));
                     ctx.strokeStyle = down; ctx.lineWidth = 2; ctx.stroke();
-                    // upload: line
                     ctx.beginPath();
                     for (let i = 0; i < d.length; i++) i === 0 ? ctx.moveTo(X(i), Y(d[i].tx)) : ctx.lineTo(X(i), Y(d[i].tx));
                     ctx.strokeStyle = up; ctx.lineWidth = 1.5; ctx.stroke();

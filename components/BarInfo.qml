@@ -4,10 +4,6 @@ import qs.theme
 import qs.services
 import "../lib/barinfo.js" as BI
 
-// 6.155.2: a bar chip's hover info — the same drawer out of the bar as the tray's (modules/bar/
-// BarInfoDrawer.qml draws it), in place of a floating tooltip. Drop-in for Tooltip (target, hovered,
-// text: its first line becomes the title); for more: icon, title, rows ({ label, value, progress,
-// level, note }), hint (what the clicks do), actions ({ icon, label }) → triggered(index).
 Item {
     id: root
 
@@ -19,8 +15,6 @@ Item {
     property var rows: []
     property string hint: ""
     property var actions: []
-    // rows marked list go in a box this many rows tall (0: with the others) — a list that grows and
-    // shrinks does not move what is below it
     property int listSlots: 0
     property int delay: 350
     signal triggered(int index)
@@ -45,7 +39,6 @@ Item {
     }
     onHoveredChanged: {
         if (hovered) {
-            // another chip's drawer is out: switch at once, else after a short wait
             if (ShellState.barInfo !== null) show(); else wait.restart();
         } else {
             wait.stop();

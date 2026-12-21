@@ -3,9 +3,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.121: systemd units that failed (system + user, services/FailedUnits.qml) — their number; the tooltip
-// lists them. Click: the dashboard's journal on the first one. Sits with the REC / privacy chips
-// (bar module "record").
 BarChip {
     id: chip
     readonly property bool shown: FailedUnits.units.length > 0

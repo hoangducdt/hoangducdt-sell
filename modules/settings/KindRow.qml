@@ -4,20 +4,16 @@ import qs.theme
 import qs.services
 import qs.components
 
-// A setting row by kind (OptRow: a niri option; RuleProp: a window-rule property): heading,
-// description, a switch (in the file / rule or not) and, while on, the control for its kind —
-// `control`, from the row's own Components or the shared ones here (boolControl, choiceControl,
-// numberControl). value / changed(value): undefined = not set.
 StyledRect {
     id: kr
-    property var spec: ({})                        // the schema item: label, desc, min, max, step, choices
+    property var spec: ({})
     property var value: undefined
     property string kind: ""
     property bool on: value !== undefined
     property bool showControl: on
     property string heading: ""
     property Component control: null
-    signal changed(var value)                      // undefined = take it out
+    signal changed(var value)
     signal switched(bool checked)
 
     readonly property Component boolControl: boolC
@@ -53,7 +49,6 @@ StyledRect {
 
     Component { id: boolC; Segmented { options: [{ value: true, label: I18n.tr("Có") }, { value: false, label: I18n.tr("Không") }]; value: kr.value === true; onPicked: v => kr.changed(v) } }
     Component { id: choiceC; Segmented { options: (kr.spec.choices ?? []).map(c => ({ value: c, label: c })); value: kr.value; onPicked: v => kr.changed(v) } }
-    // a number on the step's grid, rounded to the digits shown (no 0.15000000000000002 written out)
     Component {
         id: numC
         ValueSlider {

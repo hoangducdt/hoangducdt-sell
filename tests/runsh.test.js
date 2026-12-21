@@ -3,8 +3,6 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
 
-// 4.16 M#2: GTK3 (Qt's gtk3 platform theme) crashed the shell when monitors went off / on quickly.
-// Every start goes through scripts/run.sh: Qt's own theme + the icon theme from gsettings.
 test("run.sh: qs without GTK (generic platform theme), the icon theme from gsettings, default arguments", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-run-"));
     try {
@@ -30,8 +28,7 @@ test("qs-prune.sh: dead instances' folders and dangling links go; live ones and 
         for (const s of ["by-id", "by-pid"]) fs.mkdirSync(path.join(d, s));
         const mk = (id, old) => { const p = path.join(d, "by-id", id); fs.mkdirSync(p); fs.writeFileSync(path.join(p, "log.log"), "x"); if (old) { const t = new Date(Date.now() - 600e3); fs.utimesSync(p, t, t); } return p; };
         const dead = mk("dead1", true), fresh = mk("fresh1", false), liveId = mk("live1", true);
-        fs.symlinkSync(dead, path.join(d, "by-pid", "999999"));            // no such process
-        // a live "qs": a copy of sleep named qs
+        fs.symlinkSync(dead, path.join(d, "by-pid", "999999"));
         const bin = path.join(d, "bin"); fs.mkdirSync(bin); fs.copyFileSync("/usr/bin/sleep", path.join(bin, "qs"));
         const p = require("node:child_process").spawn(path.join(bin, "qs"), ["30"]);
         fs.symlinkSync(liveId, path.join(d, "by-pid", String(p.pid)));
@@ -46,9 +43,6 @@ test("qs-prune.sh: dead instances' folders and dangling links go; live ones and 
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 5 R5#4: an AT-SPI warning twice a minute in the instance log when accessibility is on — off
-// (Qt's own category: the rule works, checked with a minimal config). The person's own
-// QT_LOGGING_RULES come after (and win).
 test("run.sh: the log leaves out the AT-SPI subscription warning; the person's rules win (audit 5 R5#4)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-run-"));
     try {

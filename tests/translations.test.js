@@ -1,8 +1,3 @@
-// The documents come in three languages: X.md (Vietnamese, the source), X.En.md and X.Zh.md — every
-// Markdown file at the repository root (except the ones listed in SINGLE) and every one in docs/.
-// CLAUDE.md → "Ngôn ngữ": a change to one is made to all three in the same commit. This test catches
-// the drift CI can see: a missing translation, a language switcher that does not point at all three,
-// or a section / list / table / code block / link added to one version only.
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -10,17 +5,11 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
 const LANGS = [".md", ".En.md", ".Zh.md"];
-// One language on purpose: the instructions for Claude, the changelog (Vietnamese), the credits (English).
 const SINGLE = new Set(["AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "CHANGELOG.md", "CREDITS.md"]);
 const TRANSLATION = /\.(En|Zh)\.md$/;
 
-// Anchors (#…) are translated with their heading, so only where a link goes is compared; a link to
-// another translated document points at the same language (README.En.md → CONTRIBUTING.En.md).
 const target = (href) => (href.startsWith("#") ? "#" : href.replace(/\.(En|Zh)\.md(?=$|#)/, ".md").replace(/#.*/, ""));
 
-// HTML comments left out, read left to right as markdown does (one never closed runs to the end) — a
-// scan, not a regex replace: a replace once can leave "<!--" formed by what it removed (CodeQL
-// js/incomplete-multi-character-sanitization)
 function stripComments(text) {
   let out = "", i = 0;
   for (;;) {
@@ -48,8 +37,6 @@ function shape(text) {
   return out;
 }
 
-// Problems of one document set {".md": text, ".En.md": text, ".Zh.md": text}; base is the path
-// without ".md" (docs/1.1-core), the switcher links name the files beside it (1.1-core.En.md).
 function problems(base, texts) {
   const errs = [];
   for (const l of LANGS) if (texts[l] === undefined) errs.push(`${base}${l} is missing`);
@@ -129,9 +116,6 @@ test("stripComments: comments out left to right; one never closed runs to the en
   assert.equal(stripComments("<!---->x<!-- y -->z"), "xz");
 });
 
-// audit 7 R4#F7: an English or Chinese document linked to the Vietnamese version of another translated
-// one (CONTRIBUTING.En.md → docs/architecture.md). A link from X.En.md / X.Zh.md to a translated document
-// names that document's same language (the language switcher, its first lines, excepted)
 function wrongLanguageLinks(file, text, bases) {
   const lang = (TRANSLATION.exec(file) || [])[1];
   if (!lang) return [];
@@ -152,7 +136,6 @@ test("a translation links to the same language of another translated document (a
   const bases = new Set(sources()), errs = [];
   for (const b of bases) for (const l of [".En.md", ".Zh.md"]) { const t = read(b + l); if (t !== undefined) errs.push(...wrongLanguageLinks(b + l, t, bases)); }
   assert.deepStrictEqual(errs, []);
-  // (the check itself: a wrong one is found, a right one, an outside link and an anchor are not)
   assert.deepStrictEqual(wrongLanguageLinks("docs/x.En.md", "\n\n\n\n\n\n\n\n[a](architecture.md) [b](architecture.En.md#x) [c](https://e.org/a.md) [d](#y)\n", new Set(["docs/architecture"])),
     ["docs/x.En.md: architecture.md (→ docs/architecture.En.md)"]);
 });

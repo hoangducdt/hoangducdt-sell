@@ -1,8 +1,3 @@
-// I3 (2026-12-14): keep the shell idle at ~0 % CPU. Every repeating Timer and every infinite animation runs
-// only under a condition (`running: <something>` — a panel open, media playing, a value changing…), never
-// `running: true` or started by hand with no condition in sight: one that ticks for ever wakes the whole
-// QML engine (and often the compositor) while nothing on screen changes (audit 5: 3 % CPU at idle).
-// The SDDM theme (sddm/) is left out: it runs on the login screen, before the session, and its clock ticks.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
@@ -13,13 +8,9 @@ const root = path.join(__dirname, "..");
 const files = execSync("git ls-files '*.qml'", { cwd: root, encoding: "utf8" }).trim().split("\n").filter(f => f && !f.startsWith("sddm/"));
 
 const Q = require("./lib/qmlblocks.js");
-// each block of these kinds, with the blocks around it (the Loader a media block sits in)
 function blocks(src, kinds) {
     return Q.blocks(src, kinds).map(b => Object.assign(b, { ancestors: Q.ancestorsAt(src, b.start) }));
 }
-// media that plays for ever (audit 10 R1#7): a looping Video / MediaPlayer (autoPlay), an AnimatedImage
-// (playing, on by default), an AnimatedSprite (running, on by default, loops for ever by default) —
-// fine under a condition of its own, or made only by a Loader whose active: is one
 const MEDIA = "Video|MediaPlayer|AnimatedImage|AnimatedSprite";
 function mediaProblem(b, own) {
     let repeats, on;
@@ -28,15 +19,11 @@ function mediaProblem(b, own) {
     else { repeats = !/\bloops\s*:\s*\d/.test(own); on = /\brunning\s*:\s*([^\n;]+)/.exec(own); }
     if (!repeats) return "";
     if (on && !/^\s*true\s*$/.test(on[1])) return "";
-    if (on === null && (b.kind === "Video" || b.kind === "MediaPlayer")) return "";   // (started by hand: play())
+    if (on === null && (b.kind === "Video" || b.kind === "MediaPlayer")) return "";
     const loader = (b.ancestors || []).some(a => a.kind === "Loader" && (r => r && !/^\s*true\s*$/.test(r[1]))(/\bactive\s*:\s*([^\n;]+)/.exec(a.own.replace(/\/\/[^\n]*/g, ""))));
     return loader ? "" : (on ? "plays always" : "plays always (no condition)");
 }
-// what is wrong with one block, or "" when it is fine
 function problem(b) {
-    // (FrameAnimation: every frame while it runs)
-    // (comments out first: "running: true // always" was read as a condition; Animation.Infinite anywhere
-    // in loops: — "loops: c ? Animation.Infinite : 1" — counts, audit 8 R1#L2)
     const own = b.own.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     if (new RegExp("^(" + MEDIA + ")$").test(b.kind)) return mediaProblem(b, own);
     const repeats = b.kind === "Timer" ? /\brepeat\s*:\s*true\b/.test(own)
@@ -49,8 +36,6 @@ function problem(b) {
 const BASE = "Timer|NumberAnimation|ColorAnimation|RotationAnimation|SequentialAnimation|ParallelAnimation|PropertyAnimation"
     + "|SmoothedAnimation|SpringAnimation|PathAnimation|Vector3dAnimation"
     + "|RotationAnimator|OpacityAnimator|ScaleAnimator|XAnimator|YAnimator|UniformAnimator|FrameAnimation|" + MEDIA;
-// audit 11 R1#10: a component wrapping one of them (components/Anim.qml is a NumberAnimation, CAnim.qml a
-// ColorAnimation) went unseen — every components/*.qml whose root is one of the kinds counts as that kind too
 function rootType(src) {
     const m = /^\s*([A-Z]\w*)\s*(?:on\s+\w+\s*)?\{/m.exec(src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "").replace(/^\s*(import|pragma)\b[^\n]*$/gm, ""));
     return m ? m[1] : "";
@@ -90,9 +75,6 @@ test("the check sees a bad one (and a nested child's running: does not count for
     assert.deepEqual(got, ["running: true", "no running: condition", "", "no running: condition", "", ""]);
 });
 
-// audit 7 R5: the check saw only "Kind {" — "NumberAnimation on rotation {", the Animators and
-// FrameAnimation (runs every frame while running) slipped past it (9 of the shell's 10 infinite
-// animations were never checked)
 test("the check also sees 'X on prop {', Animators and FrameAnimation (audit 7)", () => {
     const src = "Item {\n NumberAnimation on rotation { loops: Animation.Infinite; from: 0; to: 360 }\n" +
         " RotationAnimator on rotation { loops: Animation.Infinite; running: root.busy }\n" +
@@ -100,8 +82,6 @@ test("the check also sees 'X on prop {', Animators and FrameAnimation (audit 7)"
     assert.deepEqual(blocks(src, KINDS).map(problem), ["no running: condition", "", "running: true", "no running: condition", ""]);
 });
 
-// audit 8 R1#L2: blind spots of the check — a comment after "running: true", loops chosen by a
-// condition, SmoothedAnimation / SpringAnimation / PathAnimation not looked at
 test("the check sees a comment after running: true, a conditional infinite loop and the other animation kinds", () => {
     const src = "Item {\n Timer { repeat: true; running: true // always\n }\n" +
         " NumberAnimation { loops: busy ? Animation.Infinite : 1 }\n SmoothedAnimation { loops: Animation.Infinite; running: true }\n" +
@@ -109,8 +89,6 @@ test("the check sees a comment after running: true, a conditional infinite loop 
     assert.deepEqual(blocks(src, KINDS).map(problem), ["running: true", "no running: condition", "running: true", ""]);
 });
 
-// audit 10 R1#7: a looping Video playing on its own (autoPlay: true) outside a conditional Loader,
-// an AnimatedImage / AnimatedSprite (on by default) were never looked at
 test("the check sees a Video that loops for ever, an AnimatedImage, an AnimatedSprite (audit 10)", () => {
     const src = "Item {\n Video { loops: MediaPlayer.Infinite; autoPlay: true }\n" +
         " Loader { active: root.shown\n sourceComponent: Video { loops: MediaPlayer.Infinite; autoPlay: true }\n }\n" +

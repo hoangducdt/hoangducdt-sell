@@ -5,20 +5,13 @@ import Quickshell.Io
 import "../lib/nextsteps.js" as N
 import "../lib/proc.js" as Proc
 
-// What the installer couldn't do by itself (a Microsoft sign-in, the rclone drive — 4.16.1): ids
-// in hoangducdt-dot's state folder, shown in Settings → About; a notification at start while some
-// are left. Ids only in the file: the commands are built here (lib/nextsteps.js).
 Singleton {
     id: root
 
     property string content: ""
-    // found here too: quickshell built on another Qt (it may crash) — shown while that holds
     property var qt: null
-    // and Quickshell itself not the 0.3 release the shell is written for (its version, else null)
     property var qsv: null
-    // (quickshell-git: nothing rebuilds it by itself — its own words for the Qt step)
     property bool qsGit: false
-    // (no rebuild service — installed without hoangducdt-dot: how to rebuild by hand, audit 5 R3#10)
     property bool qsManual: false
     readonly property var steps: N.parse(N.found(content, qt, qsGit, qsv, qsManual))
     property bool told: false
@@ -28,9 +21,7 @@ Singleton {
         content = N.without(content, id);
         file.setText(content);
     }
-    // each step is found done by itself (lib/nextsteps.js checkArgv; the Qt one by qtMismatch):
-    // at start, when Settings → About shows them, and every few seconds while Settings is open
-    property var slowRan: ({})     // a slow check's last run (lib/nextsteps.js due)
+    property var slowRan: ({})
     function refresh(): void {
         if (!qtCheck.running && N.qtRecheck(content, qt)) qtCheck.running = true;
         if (checks.running) return;
@@ -52,7 +43,6 @@ Singleton {
         onLoaded: { root.content = text(); root.refresh(); }
         onLoadFailed: root.content = ""
     }
-    // (the installer may have noted it: dropped once the two match again)
     Process {
         id: qtCheck
         running: true

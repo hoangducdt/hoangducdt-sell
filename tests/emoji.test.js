@@ -1,7 +1,4 @@
 "use strict";
-// Emoji picker data (assets/data/emoji.json): every fully-qualified emoji of Unicode's emoji-test.txt
-// (scripts/gen-emoji.js) — single code points only (Python's unicodedata) left out flags, skin tones,
-// keycaps and ZWJ sequences (families, professions, 🏳️‍🌈…): 1734 of ~3900.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
@@ -29,7 +26,6 @@ test("emoji.json: the whole set — flags, skin tones, keycaps, ZWJ sequences", 
   assert.equal(new Set(list.map(e => e[0])).size, list.length);
 });
 
-// the picker listed the first 60 emoji as text rows, no groups: 3884 reachable only by typing their name
 test("catalogue: every group lists its own emoji, all of them, skin tones left to the search", () => {
   let n = 0;
   for (const g of E.GROUPS.filter(x => x.unicode)) { const r = E.pick(list, "", g.id, []); assert.ok(r.length > 80, g.id + " " + r.length); n += r.length; }
@@ -54,8 +50,6 @@ test("launcher: emoji follow the person's list / grid choice (launcher.grid), wi
   assert.equal(require("../lib/defaults.js").DEFAULTS.launcher.grid, false, "a list until the person picks the grid");
 });
 
-// audit 8 R5#F6: emoji.json was read at every start (the launcher is built then), and a search gave
-// every match ("a": ~3200 rows)
 test("emoji: read only once the picker asks; a search gives at most SEARCH_MAX", () => {
     const fs = require("node:fs"), path = require("node:path"), E = require("../lib/emoji.js");
     const list = JSON.parse(fs.readFileSync(path.join(__dirname, "../assets/data/emoji.json"), "utf8"));
@@ -65,8 +59,6 @@ test("emoji: read only once the picker asks; a search gives at most SEARCH_MAX",
     assert.match(fs.readFileSync(path.join(__dirname, "../services/Emoji.qml"), "utf8"), /path: root\.requested \? Quickshell\.shellDir \+ "\/assets\/data\/emoji\.json" : ""/);
 });
 
-// audit 9 R4-12: a search stops at SEARCH_MAX matches with no word of it — the one looked for may be
-// past the end. The launcher says so.
 test("emoji search: a list cut at SEARCH_MAX says so", () => {
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
     assert.match(s, /visible: win\.emojiMode && win\.term !== "" && win\.results\.length >= Em\.SEARCH_MAX/);

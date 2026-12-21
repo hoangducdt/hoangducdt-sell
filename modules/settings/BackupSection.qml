@@ -5,9 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/backup.js" as B
 
-// 6.157.4: the scheduled backup in Settings (lib/backup.js, services/Backup.qml) — its own tab, only when
-// restic is installed: set up / the folder (hoangducdt-dot's part, run in a terminal), on / off, run now,
-// the schedule, the snapshots and restoring one into a new folder.
 ColumnLayout {
     id: sec
     spacing: Theme.spacing.small
@@ -23,7 +20,6 @@ ColumnLayout {
         text: I18n.tr("Sao lưu thư mục home (mã hoá, mỗi lần chỉ lưu phần đã đổi); bỏ cache, Steam, thùng rác, bộ hình nền tải về.")
     }
 
-    // ── not set up yet: the installer's part makes the repository, the key and the timer ──
     SettingRow {
         visible: !Backup.setUp
         icon: "backup"; title: I18n.tr("Chưa bật sao lưu định kỳ")
@@ -33,7 +29,6 @@ ColumnLayout {
         Chip { visible: Backup.dot !== ""; text: I18n.tr("Thiết lập"); icon: "play_arrow"; selected: true; enabled: newRepo.text.charAt(0) === "/"; onClicked: Backup.setUpIn(newRepo.text) }
     }
 
-    // ── set up ──
     SettingRow {
         visible: Backup.setUp
         icon: "schedule"; title: I18n.tr("Sao lưu định kỳ")
@@ -59,7 +54,6 @@ ColumnLayout {
         visible: Backup.setUp && Backup.schedule.freq !== "6h"
         icon: "alarm"; title: I18n.tr("Giờ chạy")
         ValueSlider { from: 0; to: 23; stepSize: 1; suffix: ":00"; value: Backup.schedule.hour; onMoved: v => { hourApply.hour = Math.round(v); hourApply.restart(); } }
-        // (the slider moves many steps: the drop-in written once it rests)
         Timer { id: hourApply; property int hour: 0; interval: 700; onTriggered: if (hour !== Backup.schedule.hour) Backup.setSchedule(Backup.schedule.freq, hour) }
     }
     SettingRow {
@@ -86,7 +80,6 @@ ColumnLayout {
         Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: Qt.openUrlExternally("file://" + Backup.key.replace(/\/[^/]*$/, "")) }
     }
 
-    // ── the snapshots, newest first; one restored into a folder of its own ──
     SectionTitle { text: "Các bản sao lưu"; visible: Backup.setUp }
     SettingRow {
         visible: Backup.setUp

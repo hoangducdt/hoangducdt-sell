@@ -29,7 +29,6 @@ test("groupOf sorts binds into shell / window / column / workspace / monitor / a
     assert.equal(g({ action: "move-column-to-monitor-left", body: "move-column-to-monitor-left" }), "Màn hình");
     assert.equal(g({ action: "spawn kitty", body: 'spawn "kitty"' }), "Ứng dụng");
     assert.equal(g({ action: "toggle-overview", body: "toggle-overview" }), "Khác");
-    // media / brightness keys: their own group (after the rest) so the shell's Mod keys come first
     assert.equal(g({ key: "XF86AudioRaiseVolume", action: "audio up", body: "" }), "Phím đa phương tiện");
     assert.ok(B.GROUPS.indexOf("Phím đa phương tiện") > B.GROUPS.indexOf("Ứng dụng"));
 });
@@ -39,12 +38,9 @@ test("sheetItems: shell binds actually applied + the user's own, grouped in a fi
     const user = B.listBinds(USER);
     const items = B.sheetItems(shell, ["Mod+Space", "Mod+Slash"], user);
     const keys = items.map(i => i.key);
-    // Mod+V of the shell was skipped (the user's own Mod+V wins) → only the user's
     assert.equal(keys.filter(k => k === "Mod+V").length, 1);
     assert.equal(items.find(i => i.key === "Mod+V").group, "Ứng dụng");
-    // the user's bind that calls the shell itself shows once, in Shell
     assert.equal(items.find(i => i.key === "Mod+Ctrl+Space").group, "Shell");
-    // groups follow GROUPS order
     const order = items.map(i => B.GROUPS.indexOf(i.group));
     assert.deepEqual(order, order.slice().sort((a, b) => a - b));
     assert.equal(items[0].group, "Shell");

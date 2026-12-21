@@ -34,7 +34,7 @@ test("openArgv: the shell snippet copies, then execs the rest", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clipimg-"));
     fs.writeFileSync(path.join(d, "a.img"), "PNG");
     const a = C.openArgv("gimp", path.join(d, "a.img"), path.join(d, "b.png"));
-    a.splice(5, 1, "cat");                       // run cat instead of gimp
+    a.splice(5, 1, "cat");
     assert.equal(execFileSync(a[0], a.slice(1)).toString(), "PNG");
     fs.rmSync(d, { recursive: true });
 });

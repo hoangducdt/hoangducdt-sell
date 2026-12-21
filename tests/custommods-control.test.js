@@ -1,4 +1,3 @@
-// 6.87 custom bar modules: refresh by signal (IPC), run condition, auto restart, hide when empty
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const C = require("../lib/custommods.js");
@@ -21,7 +20,6 @@ test("runArgv: a run condition runs first; failing prints the skip marker and no
     assert.deepEqual(C.runArgv("date", 10, ""), ["timeout", "-k", "2", "10", "sh", "-c", "date"]);
     const a = C.runArgv("date", 10, "test -e /x");
     assert.deepEqual(a.slice(0, 6), ["timeout", "-k", "2", "10", "sh", "-c"]);
-    // the condition and the command are arguments, never pasted into the script (no quoting to break)
     assert.equal(a[7], "sell-custom");
     assert.equal(a[8], "test -e /x");
     assert.equal(a[9], "date");

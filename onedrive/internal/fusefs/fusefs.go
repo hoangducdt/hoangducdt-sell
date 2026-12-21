@@ -1,7 +1,3 @@
-// Package fusefs shows the store as a file system (go-fuse v2): every item with its stable inode from the
-// store, contents read block by block through the content cache, and the state of each file in the extended
-// attributes user.sell.state / user.sell.pinned for the shell and file managers
-// (docs/6.159.1-onedrive-design.md, decisions 3, 7, 8). This part is read-only; writing comes with 6.159.5.
 package fusefs
 
 import (
@@ -23,40 +19,31 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// Extended attributes.
 const (
-	XattrState  = "user.sell.state"  // online / partial / available / pinned / dirty / conflict / local
-	XattrPinned = "user.sell.pinned" // 1 / 0
+	XattrState  = "user.sell.state"
+	XattrPinned = "user.sell.pinned"
 )
 
-// FS is the mounted file system.
 type FS struct {
 	S *store.Store
 
-	folderCache  sync.Map     // drive\x00id → folderCached
-	folderPruned atomic.Int64 // folderCache last tidied, unix ns (at most each minute: P5-7)
+	folderCache  sync.Map
+	folderPruned atomic.Int64
 	C            *content.Cache
-	// Quota, if set, gives total and used bytes for statfs (df).
-	Quota func() (total, used int64)
-	// Names are the drive's rules for file names [OneDrive's].
-	Names remote.Names
-	// Changed, if set, is called after a change made here was queued (to wake the uploader).
-	Changed func()
+	Quota        func() (total, used int64)
+	Names        remote.Names
+	Changed      func()
 
-	mu      sync.Mutex
-	nodes   map[uint64]*fs.Inode // inodes the kernel knows, for invalidation
-	root    *node
-	writers map[uint64]*writer // files open for writing
-	// files whose open for writing is being prepared (changed in the store, no writer yet): the queue does
-	// not send them, and the first writer cuts the file if any of these opens found nothing changed here
-	// (audit 6.160.8.10 F1, F2)
+	mu        sync.Mutex
+	nodes     map[uint64]*fs.Inode
+	root      *node
+	writers   map[uint64]*writer
 	preparing map[uint64]*preparing
 
-	afterHydrate atomic.Pointer[func()] // tests: runs between a file's download and its change here
-	beforeWriter atomic.Pointer[func()] // tests: runs between a file's change written down and its writer
+	afterHydrate atomic.Pointer[func()]
+	beforeWriter atomic.Pointer[func()]
 }
 
-// Root returns the root node to mount.
 func (f *FS) Root() fs.InodeEmbedder {
 	f.nodes = map[uint64]*fs.Inode{}
 	f.writers = map[uint64]*writer{}
@@ -65,8 +52,6 @@ func (f *FS) Root() fs.InodeEmbedder {
 	return f.root
 }
 
-// Options are the mount options: attributes and entries cached long, the kernel told when the cloud
-// changes something (Invalidate).
 func Options(account string) *fs.Options {
 	ttl, neg := 10*time.Minute, 30*time.Second
 	return &fs.Options{
@@ -87,9 +72,7 @@ func Options(account string) *fs.Options {
 
 type node struct {
 	fs.Inode
-	fsys *FS
-	// where this folder's children are (dirOf), known from the lookup that made the node: a lookup inside
-	// it is then one query. Empty for the root until the first sync.
+	fsys        *FS
 	cdrive, cid string
 }
 
@@ -115,14 +98,12 @@ func (f *FS) view(ctx context.Context, fn func(*store.Tx) error) syscall.Errno {
 	return 0
 }
 
-// item is the node's item (nil for a root not synced yet).
 func (n *node) item(ctx context.Context) (*store.Item, syscall.Errno) {
 	var it *store.Item
 	errno := n.fsys.view(ctx, func(tx *store.Tx) (err error) { it, err = tx.ByInode(n.StableAttr().Ino); return })
 	return it, errno
 }
 
-// dirOf is where a folder's children live: a shared folder's link shows the shared folder's contents.
 func dirOf(it *store.Item) (string, string) {
 	if it.RemoteID != "" {
 		return it.RemoteDrive, it.RemoteID
@@ -143,7 +124,7 @@ func (f *FS) fill(it *store.Item, cached int64, out *fuse.Attr) {
 		}
 		out.Nlink = 1
 		out.Size = uint64(it.Size)
-		out.Blocks = uint64((cached + 511) / 512) // what is on this machine: du shows local use
+		out.Blocks = uint64((cached + 511) / 512)
 	}
 	if !it.MTime.IsZero() {
 		out.SetTimes(nil, &it.MTime, &it.MTime)
@@ -152,7 +133,6 @@ func (f *FS) fill(it *store.Item, cached int64, out *fuse.Attr) {
 	out.Blksize = 1 << 16
 }
 
-// cachedIn is how much of a file is here, read in the caller's transaction.
 func (f *FS) cachedIn(tx *store.Tx, it *store.Item) int64 {
 	if f.C == nil || it.Dir {
 		return 0
@@ -171,21 +151,15 @@ func (n *node) child(ctx context.Context, it *store.Item, cached int64, out *fus
 		mode = fuse.S_IFDIR
 	}
 	cd, cid := dirOf(it)
-	// a file has no children: nothing kept (a node for each item the kernel holds — audit 6.159.10 P5-1);
-	// a folder made here gets its cloud ID once made there (Rekey): read it each time
 	if !it.Dir || strings.HasPrefix(cid, store.LocalPrefix) {
 		cd, cid = "", ""
 	}
-	// The kernel may look a name up again while it still holds the inode: go-fuse then keeps its node and
-	// drops a new one, so the node already known is the one to give (and to keep for notifications — a
-	// new one was never seen by the kernel: every NotifyContent / NotifyEntry for it failed with ENOENT,
-	// a freed file still read from the kernel's pages and a file changed in the cloud could too).
 	if old := n.fsys.known(it.Inode); old != nil && old.StableAttr().Mode == mode {
 		return old
 	}
 	ch := n.NewInode(ctx, &node{fsys: n.fsys, cdrive: cd, cid: cid}, fs.StableAttr{Mode: mode, Ino: it.Inode})
 	n.fsys.mu.Lock()
-	if old := n.fsys.nodes[it.Inode]; old != nil && old.StableAttr().Mode == mode { // a lookup in parallel
+	if old := n.fsys.nodes[it.Inode]; old != nil && old.StableAttr().Mode == mode {
 		n.fsys.mu.Unlock()
 		return old
 	}
@@ -194,7 +168,6 @@ func (n *node) child(ctx context.Context, it *store.Item, cached int64, out *fus
 	return ch
 }
 
-// dir returns where the node's children are: remembered, or (the root before its first lookup) read.
 func (n *node) dir(tx *store.Tx) (string, string, error) {
 	if n.cid != "" {
 		return n.cdrive, n.cid, nil
@@ -207,7 +180,6 @@ func (n *node) dir(tx *store.Tx) (string, string, error) {
 	return cd, cid, nil
 }
 
-// Lookup finds a child by name: one read transaction, one indexed query (+ its cache record).
 func (n *node) Lookup(ctx context.Context, name string, out *fuse.EntryOut) (*fs.Inode, syscall.Errno) {
 	var it *store.Item
 	var cached int64
@@ -231,7 +203,6 @@ func (n *node) Lookup(ctx context.Context, name string, out *fuse.EntryOut) (*fs
 	return n.child(ctx, it, cached, out), 0
 }
 
-// Readdir lists a folder.
 func (n *node) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
 	var kids []*store.Item
 	errno := n.fsys.view(ctx, func(tx *store.Tx) error {
@@ -239,7 +210,7 @@ func (n *node) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
 		if err != nil || id == "" {
 			return err
 		}
-		kids, err = tx.VisibleChildren(d, id) // (deletions made here hidden, as Lookup does — F-06)
+		kids, err = tx.VisibleChildren(d, id)
 		return err
 	})
 	if errno != 0 {
@@ -256,7 +227,6 @@ func (n *node) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
 	return fs.NewListDirStream(ents), 0
 }
 
-// Getattr reads the attributes from the store (one read transaction).
 func (n *node) Getattr(ctx context.Context, _ fs.FileHandle, out *fuse.AttrOut) syscall.Errno {
 	var it *store.Item
 	var cached int64
@@ -270,7 +240,7 @@ func (n *node) Getattr(ctx context.Context, _ fs.FileHandle, out *fuse.AttrOut) 
 		return errno
 	}
 	if it == nil {
-		if n.StableAttr().Ino == store.RootInode { // mounted before the first sync
+		if n.StableAttr().Ino == store.RootInode {
 			out.Mode = fuse.S_IFDIR | 0o755
 			out.Ino = store.RootInode
 			return 0
@@ -281,7 +251,6 @@ func (n *node) Getattr(ctx context.Context, _ fs.FileHandle, out *fuse.AttrOut) 
 	return 0
 }
 
-// Open: reading goes through the content cache; writing prepares the file here (write.go).
 func (n *node) Open(ctx context.Context, flags uint32) (fs.FileHandle, uint32, syscall.Errno) {
 	if flags&(syscall.O_WRONLY|syscall.O_RDWR|syscall.O_TRUNC) != 0 {
 		h, e := n.openWrite(ctx, flags)
@@ -291,10 +260,9 @@ func (n *node) Open(ctx context.Context, flags uint32) (fs.FileHandle, uint32, s
 		h.append = flags&syscall.O_APPEND != 0
 		return h, 0, 0
 	}
-	return nil, fuse.FOPEN_KEEP_CACHE, 0 // (Invalidate drops the page cache when the content changes)
+	return nil, fuse.FOPEN_KEEP_CACHE, 0
 }
 
-// Read reads through the content cache; data not here while offline is EIO.
 func (n *node) Read(ctx context.Context, _ fs.FileHandle, dest []byte, off int64) (fuse.ReadResult, syscall.Errno) {
 	it, errno := n.item(ctx)
 	if errno != 0 {
@@ -313,7 +281,6 @@ func (n *node) Read(ctx context.Context, _ fs.FileHandle, dest []byte, off int64
 	return fuse.ReadResultData(dest[:got]), 0
 }
 
-// State is what user.sell.state shows for an item.
 func (f *FS) State(ctx context.Context, it *store.Item) string {
 	switch {
 	case it.Conflict:
@@ -324,7 +291,7 @@ func (f *FS) State(ctx context.Context, it *store.Item) string {
 		return "dirty"
 	case it.Dir:
 		d, id := it.DriveID, it.ID
-		if it.RemoteID != "" { // a shared folder's link: what is in the folder it shows
+		if it.RemoteID != "" {
 			d, id = it.RemoteDrive, it.RemoteID
 		}
 		var sum store.FolderSum
@@ -348,8 +315,6 @@ func (f *FS) State(ctx context.Context, it *store.Item) string {
 	return "online"
 }
 
-// folderState is a folder's user.sell.state, as OneDrive's own folder emblems: a conflict or a change not
-// uploaded anywhere inside first, then always kept, then all here / something only in the cloud.
 func folderState(pinned bool, s store.FolderSum) string {
 	switch {
 	case s.Conflicts > 0:
@@ -364,8 +329,6 @@ func folderState(pinned bool, s store.FolderSum) string {
 	return "online"
 }
 
-// xattr is one user.sell.* value; ok false for another name. (Only the one asked: a folder's state adds up
-// all it holds, so asking user.sell.pinned must not pay for it.)
 func (n *node) xattr(ctx context.Context, attr string) (string, bool, syscall.Errno) {
 	if attr != XattrState && attr != XattrPinned {
 		return "", false, 0
@@ -386,14 +349,10 @@ func (n *node) xattr(ctx context.Context, attr string) (string, bool, syscall.Er
 	return n.fsys.folderStateCached(ctx, it), true, 0
 }
 
-// folderStateCached: a folder's state, kept until the database changes (or a moment while it keeps
-// changing) — getxattr asks twice (the size, then the value) and a file manager asks again on every
-// redraw; adding up a big folder is a walk of everything it holds (the drive's root: 0.6 s — audit
-// 6.159.10 P5-4).
 func (f *FS) folderStateCached(ctx context.Context, it *store.Item) string {
 	key := it.DriveID + "\x00" + it.ID
 	now := time.Now()
-	w := f.S.Writes() // (before reading: a write meanwhile makes it read again next time)
+	w := f.S.Writes()
 	if v, ok := f.folderCache.Load(key); ok {
 		if c := v.(folderCached); c.writes == w || now.Sub(c.at) < folderTTL {
 			return c.state
@@ -401,8 +360,6 @@ func (f *FS) folderStateCached(ctx context.Context, it *store.Item) string {
 	}
 	st := f.State(ctx, it)
 	f.folderCache.Store(key, folderCached{st, now, w})
-	// (an entry read before the database last changed and older than folderTTL is never served again:
-	// dropped, or every folder ever asked stayed — P5-7)
 	if last := f.folderPruned.Load(); now.UnixNano()-last > int64(time.Minute) && f.folderPruned.CompareAndSwap(last, now.UnixNano()) {
 		f.folderCache.Range(func(k, v any) bool {
 			if c := v.(folderCached); c.writes != w && now.Sub(c.at) >= folderTTL {
@@ -417,12 +374,11 @@ func (f *FS) folderStateCached(ctx context.Context, it *store.Item) string {
 type folderCached struct {
 	state  string
 	at     time.Time
-	writes int64 // the store's writes when read
+	writes int64
 }
 
 const folderTTL = 2 * time.Second
 
-// Getxattr serves user.sell.*.
 func (n *node) Getxattr(ctx context.Context, attr string, dest []byte) (uint32, syscall.Errno) {
 	v, ok, errno := n.xattr(ctx, attr)
 	if errno != 0 {
@@ -440,7 +396,6 @@ func (n *node) Getxattr(ctx context.Context, attr string, dest []byte) (uint32, 
 	return uint32(copy(dest, v)), 0
 }
 
-// Listxattr lists user.sell.*.
 func (n *node) Listxattr(ctx context.Context, dest []byte) (uint32, syscall.Errno) {
 	list := XattrState + "\x00" + XattrPinned + "\x00"
 	if len(dest) == 0 {
@@ -452,7 +407,6 @@ func (n *node) Listxattr(ctx context.Context, dest []byte) (uint32, syscall.Errn
 	return uint32(copy(dest, list)), 0
 }
 
-// Statfs reports the drive's quota (df).
 func (n *node) Statfs(ctx context.Context, out *fuse.StatfsOut) syscall.Errno {
 	const bsize = 4096
 	out.Bsize, out.Frsize, out.NameLen = bsize, bsize, 255
@@ -465,7 +419,6 @@ func (n *node) Statfs(ctx context.Context, out *fuse.StatfsOut) syscall.Errno {
 	return 0
 }
 
-// OnForget: the kernel dropped the inode, nothing to invalidate for it any more.
 func (n *node) OnForget() {
 	n.fsys.mu.Lock()
 	if n.fsys.nodes[n.StableAttr().Ino] == &n.Inode {
@@ -483,8 +436,6 @@ func (f *FS) known(ino uint64) *fs.Inode {
 	return f.nodes[ino]
 }
 
-// dirIno is the inode of the folder the file system shows for parent (drive, id): the item itself, or the
-// link of a shared folder.
 func (f *FS) dirIno(tx *store.Tx, drive, id string) (uint64, error) {
 	if id == "" {
 		return 0, nil
@@ -493,7 +444,7 @@ func (f *FS) dirIno(tx *store.Tx, drive, id string) (uint64, error) {
 	if err != nil || p == nil {
 		return 0, err
 	}
-	if p.ParentID == "" && p.Inode != store.RootInode { // the top of a shared folder: shown by its link
+	if p.ParentID == "" && p.Inode != store.RootInode {
 		if l, err := tx.Link(drive, id); err != nil || l != nil {
 			if l == nil {
 				return 0, err
@@ -504,7 +455,6 @@ func (f *FS) dirIno(tx *store.Tx, drive, id string) (uint64, error) {
 	return p.Inode, nil
 }
 
-// Invalidate tells the kernel what a delta sync changed (call it after the commit, as delta.OnCommit does).
 func (f *FS) Invalidate(changes []delta.Change) {
 	type entry struct {
 		dir  uint64
@@ -520,7 +470,7 @@ func (f *FS) Invalidate(changes []delta.Change) {
 			}
 			if c.Name != "" && (c.Name != c.OldName || c.ParentID != c.OldParentID) {
 				if d, err := f.dirIno(tx, c.ParentDrive, c.ParentID); err == nil && d != 0 {
-					entries = append(entries, entry{d, c.Name}) // (drops a cached "no such file")
+					entries = append(entries, entry{d, c.Name})
 				}
 			}
 		}
@@ -534,9 +484,9 @@ func (f *FS) Invalidate(changes []delta.Change) {
 	for _, c := range changes {
 		if in := f.known(c.Ino); in != nil {
 			if c.Content {
-				in.NotifyContent(0, 0) // attributes and every cached page
+				in.NotifyContent(0, 0)
 			} else {
-				in.NotifyContent(-1, 0) // attributes only
+				in.NotifyContent(-1, 0)
 			}
 		}
 	}

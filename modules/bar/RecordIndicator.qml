@@ -5,10 +5,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// While recording: one red chip — the buttons pause / resume (5.75, gsr only: the clock stands
-// still and the chip turns tonal), stop and discard, then "mm:ss" (only shown: each action has one button). While the
-// replay buffer runs (5.42) the chip stays (the screen is being captured: always shown) as "replay N s";
-// click saves the last seconds.
 StyledRect {
     id: root
     readonly property bool shown: Recorder.recording || Recorder.replaying
@@ -17,7 +13,6 @@ StyledRect {
     readonly property bool vertical: Theme.barVerticalFor(barScreen)
     readonly property real thick: barS.height - Theme.padding.normal
     readonly property color tint: !Recorder.recording ? Theme.colors.m3onTertiary : Recorder.paused ? Theme.colors.m3onSecondary : Theme.colors.m3onError
-    // room before the first button (the clock at the other end has its own)
     readonly property int lead: Recorder.recording ? Theme.padding.small : 0
     property int secs: 0
 
@@ -27,7 +22,6 @@ StyledRect {
     radius: vertical ? Math.min(width, height) / 2 : Theme.rounding.full
     color: !Recorder.recording ? Theme.colors.m3tertiary : Recorder.paused ? Theme.colors.m3secondary : Theme.colors.m3error
 
-    // a vertical bar is too narrow for "m:ss": minutes over seconds
     readonly property string clock: {
         const m = String(Math.floor(secs / 60)), s = String(secs % 60).padStart(2, "0");
         return vertical ? m.padStart(2, "0") + "\n" + s : m + ":" + s;
@@ -74,7 +68,7 @@ StyledRect {
         BarChip {
             Layout.alignment: Qt.AlignCenter
             active: true
-            color: "transparent"          // (the chip around it is the background)
+            color: "transparent"
             foreground: root.tint
             interactive: !Recorder.recording
             icon: Recorder.recording ? "" : "replay"

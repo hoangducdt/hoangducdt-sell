@@ -23,7 +23,7 @@ test("WorkspaceActivated focused: active only on that output, focus global", () 
   const by = id => s.workspaces.find(w => w.id === id);
   assert.equal(by(2).is_active, true);
   assert.equal(by(1).is_active, false);
-  assert.equal(by(3).is_active, true); // other output untouched
+  assert.equal(by(3).is_active, true);
   assert.equal(by(2).is_focused, true);
   assert.equal(by(1).is_focused, false);
   assert.equal(by(3).is_focused, false);
@@ -174,8 +174,6 @@ test("panels never move their screen while shown: pinnedOutput is only refreshed
     assert.deepEqual(bad, []);
 });
 
-// audit 3 R3#2: a fullscreen video on one screen while the focus is on the other — that screen's bar
-// and corners must still step aside (the focused-window check alone said "not fullscreen").
 test("fullscreenOn: per output, from its active workspace's active window (not the focused one)", () => {
   const big = { layout: { tile_size: [1920, 1080] } }, small = { layout: { tile_size: [900, 1000] } };
   const s = {
@@ -185,15 +183,13 @@ test("fullscreenOn: per output, from its active workspace's active window (not t
               Object.assign({ id: 7, workspace_id: 3, is_focused: true }, small)]
   };
   const scr = { width: 1920, height: 1080 };
-  assert.equal(N.fullscreenOn(s, "A", scr), true);    // video on A, focus on B
+  assert.equal(N.fullscreenOn(s, "A", scr), true);
   assert.equal(N.fullscreenOn(s, "B", scr), false);
-  assert.equal(N.fullscreenOn(s, "C", scr), false);   // empty workspace
-  assert.equal(N.fullscreenOn(s, "X", scr), false);   // unknown output
+  assert.equal(N.fullscreenOn(s, "C", scr), false);
+  assert.equal(N.fullscreenOn(s, "X", scr), false);
   assert.equal(N.fullscreenOn(s, "A", null), false);
 });
 
-// audit 6 R5#P7: every layout / focus-timestamp / urgency event made a new windows array (and state),
-// even when nothing changed — the bar, dock, column map and switcher all recomputed.
 test("events that change nothing return the same state; a change keeps the other windows' objects", () => {
   let s = base();
   const l = { pos_in_scrolling_layout: [1, 1], tile_size: [100, 200], window_size: [100, 200], tile_pos_in_workspace_view: null, window_offset_in_tile: [0, 0] };
@@ -212,7 +208,6 @@ test("events that change nothing return the same state; a change keeps the other
   assert.equal(N.apply(s, { OverviewOpenedOrClosed: { is_open: false } }), s);
 });
 
-// 6.6: the taskbar's windows — the active workspace, every workspace of this output, or all
 test("taskbarWindows: scope workspace / output / all, ordered by output, workspace index, then column", () => {
   const s = {
     workspaces: [{ id: 1, idx: 1, output: "A", is_active: true }, { id: 2, idx: 2, output: "A", is_active: false }, { id: 3, idx: 1, output: "B", is_active: true }],
@@ -227,7 +222,7 @@ test("taskbarWindows: scope workspace / output / all, ordered by output, workspa
   assert.deepEqual(N.taskbarWindows(s, "A", "workspace").map(w => w.id), [8, 5]);
   assert.deepEqual(N.taskbarWindows(s, "A", "output").map(w => w.id), [8, 5, 9]);
   assert.deepEqual(N.taskbarWindows(s, "A", "all").map(w => w.id), [8, 5, 9, 10]);
-  assert.deepEqual(N.taskbarWindows(s, "B", "bogus").map(w => w.id), [10]);   // unknown scope → workspace
+  assert.deepEqual(N.taskbarWindows(s, "B", "bogus").map(w => w.id), [10]);
   assert.deepEqual(N.taskbarWindows({ workspaces: [], windows: [] }, "A", "all"), []);
 });
 

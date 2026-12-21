@@ -59,7 +59,7 @@ test("parse: matches, excludes, typed properties; layer rules kept as they are",
 
 test("merge: rules with the same conditions become one (later values win)", () => {
   const m = R.merge(R.parse(SAMPLE));
-  assert.equal(m.rules.length, 4);                       // the two global ones, two steam (different matches), one steam_proton
+  assert.equal(m.rules.length, 4);
   const proton = m.rules.find(r => r.match[0] && r.match[0]["app-id"] === "^steam_proton$");
   assert.deepEqual(Object.keys(proton.set).sort(), ["border", "default-column-width", "min-width", "opacity", "open-floating", "shadow"]);
   const global = m.rules.find(r => !r.match.length && !r.exclude.length);
@@ -79,7 +79,7 @@ test("serialize: what it writes parses back to the same model, and niri syntax i
   const text = R.serialize(m);
   assert.deepEqual(R.parse(text).rules.map(r => r.set), m.rules.map(r => r.set));
   assert.match(text, /match app-id="\^steam_proton\$"/);
-  assert.match(text, /title=r#"\^notificationtoasts_\\d\+_desktop\$"#/);   // a backslash: raw string
+  assert.match(text, /title=r#"\^notificationtoasts_\\d\+_desktop\$"#/);
   assert.match(text, /default-column-width \{ fixed 1080; \}/);
   assert.match(text, /border \{ off; \}/);
   assert.match(text, /default-floating-position x=10 y=10 relative-to="bottom-right"/);
@@ -114,7 +114,6 @@ test("the file's own header comment is not taken as the first rule's note (round
   assert.equal(R.serialize(R.merge(m)), once);
 });
 
-// ── review b1c2fcc..HEAD ──
 test("review: proportions and float props are written as floats, rounded", () => {
   const R = require("../lib/winrules.js");
   const m = R.parse('window-rule {\n    match app-id="^kitty$"\n    default-column-width { proportion 1.0; }\n}\n');
@@ -154,7 +153,6 @@ window-rule {
   const t = R.serialize(R.merge(R.parse(src)));
   for (const want of ["active-gradient from=\"#f00\" to=\"#0f0\" angle=45", "draw-behind-window true", "noise 0.1", "geometry-corner-radius 12 12 0 0", "/-window-rule", "^off$", "/* block comment */", "// trailing comment", "// keep this note", "// top only"])
     assert.ok(t.includes(want), want);
-  // and the round trip is stable
   assert.equal(R.serialize(R.merge(R.parse(t))), t);
 });
 
@@ -196,7 +194,6 @@ test("review: setConds / addRule / removeRule edit a copy and keep the other rul
   assert.match(R.serialize(m3), /match app-id="\^c\$" title="\^x\$"\n {4}exclude is-floating=true/);
 });
 
-// audit 10 R1#14: edge cases
 test("edge: defaultOf scalar properties and unknown keys", () => {
     assert.equal(R.defaultOf("open-floating"), true);
     assert.equal(R.defaultOf("opacity"), 0.9);

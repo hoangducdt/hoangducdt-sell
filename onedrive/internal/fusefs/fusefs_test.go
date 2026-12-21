@@ -30,7 +30,7 @@ type env struct {
 	y    *delta.Syncer
 	f    *FS
 	mnt  string
-	ids  map[string]string // name → raw ID
+	ids  map[string]string
 	sync func()
 }
 
@@ -55,7 +55,7 @@ func setup(t *testing.T) *env {
 	docs := d.AddFolder(d.RootID, "Docs")
 	ids["Docs"] = docs
 	ids["a.txt"] = d.AddFile(docs, "a.txt", "hello from the cloud")
-	ids["big.bin"] = d.AddFile(d.RootID, "big.bin", strings.Repeat("0123456789abcdef", 4096)) // 64 KiB
+	ids["big.bin"] = d.AddFile(d.RootID, "big.bin", strings.Repeat("0123456789abcdef", 4096))
 	other := srv.NewDrive("00ffee0011223344")
 	shared := other.AddFolder(other.RootID, "Team")
 	other.AddFile(shared, "plan.md", "# plan")
@@ -118,7 +118,7 @@ func xattr(t *testing.T, p, name string) string {
 	t.Helper()
 	buf := make([]byte, 64)
 	n, err := syscall.Getxattr(p, name, buf)
-	for i := 0; errors.Is(err, syscall.EINTR) && i < 20; i++ { // (a signal of the runtime: -race, many packages — F9)
+	for i := 0; errors.Is(err, syscall.EINTR) && i < 20; i++ {
 		n, err = syscall.Getxattr(p, name, buf)
 	}
 	if err != nil {
@@ -193,12 +193,11 @@ func TestInodesStableAndCloudChangesSeen(t *testing.T) {
 	if b, _ := os.ReadFile(p); string(b) != "hello from the cloud" {
 		t.Fatal("first read")
 	}
-	// renamed and changed in the cloud; the kernel cached the old name, attributes and pages
 	e.d.Rename(e.ids["a.txt"], "b.txt")
 	e.d.Write(e.ids["a.txt"], "new text")
 	e.d.AddFile(e.ids["Docs"], "c.txt", "c")
 	top := filepath.Join(e.mnt, "top.txt")
-	if _, err := os.Stat(top); !errors.Is(err, os.ErrNotExist) { // the kernel now caches "no such file"
+	if _, err := os.Stat(top); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal(err)
 	}
 	e.d.AddFile(e.d.RootID, "top.txt", "t")
@@ -236,7 +235,7 @@ func TestOfflineReads(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.f.C.Wait()
-	e.srv.Close() // the network is gone
+	e.srv.Close()
 	if b, err := os.ReadFile(p); err != nil || string(b) != "hello from the cloud" {
 		t.Fatalf("a downloaded file offline: %q %v", b, err)
 	}

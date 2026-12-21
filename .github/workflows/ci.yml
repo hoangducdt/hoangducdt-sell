@@ -1,6 +1,3 @@
-# Tests (node --test: lib/*.js, SDDM layout, scripts with fake system commands), a linter for every
-# language of the repo (QML, JavaScript, shell, Python, C, Go, workflows, Markdown), the Go daemon of
-# OneDrive (go vet, staticcheck, go test), on Arch Linux (the system the shell targets).
 name: CI
 on:
   push:
@@ -15,14 +12,11 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Tools
-        # (niri, ffmpeg: the KDL / niri validate and Plymouth frame tests are skipped without them — audit 3 R3#13)
         run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which niri ffmpeg jq diffutils gcc vulkan-headers fd plocate
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0   # (tests/repo-identity reads the whole history of HEAD, not only its tip — audit 7 R2#L5)
+          fetch-depth: 0
       - name: Git may read the checkout
-        # (root in the container, the files the runner's: git refuses a "dubious" repository and the
-        # tests that list files with git ls-files / git grep fail)
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Tests
         run: node --test 'tests/*.test.js'
@@ -36,10 +30,8 @@ jobs:
         run: pacman -Syu --noconfirm --needed git nodejs npm python ruff shellcheck actionlint gcc vulkan-headers
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          persist-credentials: false   # (npm packages run in this job: no token left in .git/config — audit 11 R2#10)
+          persist-credentials: false
       - name: JavaScript (ESLint — eslint.config.js)
-        # pinned versions, not saved to package.json: nothing else in the repo needs npm packages; their install
-        # scripts never run (--ignore-scripts)
         run: npm install --no-save --no-audit --no-fund --ignore-scripts eslint@9.39.5 @eslint/js@9.39.5 globals@17.15.0 && npx eslint .
       - name: Shell (shellcheck, errors and warnings)
         run: shellcheck -S warning scripts/*.sh dev/*.sh dev/fake-cups/* .githooks/*
@@ -50,11 +42,7 @@ jobs:
       - name: Workflows (actionlint)
         run: actionlint
   go:
-    # The OneDrive daemon (onedrive/, docs/6.159-onedrive-daemon.md): every test against the fake Graph
-    # server (internal/graphtest), never Microsoft. -race needs cgo, hence gcc.
     runs-on: ubuntu-latest
-    # FUSE in the container: the mount tests (a real mount on the fake servers) run here too, not skipped —
-    # audit 6.160.8 R3c-L3
     container:
       image: archlinux:latest
       options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined
@@ -80,9 +68,6 @@ jobs:
           go test -count=1 -v -run 'TestGoogleDriveMount|TestMountGoneEndsRun' ./cmd/sell-onedrive > "$RUNNER_TEMP/mount.log" 2>&1 || { cat "$RUNNER_TEMP/mount.log"; exit 1; }
           if grep -- '--- SKIP' "$RUNNER_TEMP/mount.log"; then exit 1; fi
   shell:
-    # The shell started in a real niri (headless) and every part of it opened: a property set twice, a
-    # method QML's engine lacks… pass the tests and qmllint above, and a clean install had no shell
-    # (docs/4.32.1). Runs on every push, unlike quickshell-next.yml.
     runs-on: ubuntu-latest
     container: archlinux:latest
     timeout-minutes: 20
@@ -93,7 +78,6 @@ jobs:
           qt6-declarative qt6-multimedia qt6-virtualkeyboard qt6-5compat qt6-svg qt6-imageformats qt6-wayland
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Start the shell, open every part
-        # ($RUNNER_TEMP: the path inside the container — ${{ runner.temp }} is the host's, audit 8 R1#L1)
         run: SMOKE_LOG="$RUNNER_TEMP/tour.log" scripts/smoke-tour.sh
       - name: Log
         if: failure()

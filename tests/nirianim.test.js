@@ -24,7 +24,7 @@ test("parse: global off/slowdown, spring or easing per animation, off, unknown l
   assert.deepEqual(m.anims["workspace-switch"], { kind: "spring", "damping-ratio": 1, stiffness: 1000, epsilon: 0.0001 });
   assert.deepEqual(m.anims["window-open"], { kind: "easing", "duration-ms": 200, curve: "ease-out-quad" });
   assert.deepEqual(m.anims["window-close"], { off: true });
-  assert.deepEqual(m.extra, ["// slow everything down", "future-thing 3"]);   // comments are kept
+  assert.deepEqual(m.extra, ["// slow everything down", "future-thing 3"]);
 });
 
 test("serialize: niri syntax, floats with a point, round trip", () => {
@@ -85,13 +85,11 @@ animations {
     assert.ok(t.includes(want), want);
   assert.doesNotMatch(t, /window-resize/);
   assert.equal(A.serialize(A.parse(t)), t);
-  // the bezier preview goes 0 → 1
   assert.equal(A.easeAt(0, "cubic-bezier", [0.05, 0.7, 0.1, 1]), 0);
   assert.ok(Math.abs(A.easeAt(1, "cubic-bezier", [0.05, 0.7, 0.1, 1]) - 1) < 1e-6);
   assert.ok(A.easeAt(0.3, "cubic-bezier", [0.05, 0.7, 0.1, 1]) > 0.5);
 });
 
-// CodeQL #2 (ReDoS): "//" lines could be split many ways ("////…" = several "//" runs) → exponential
 test("gapLines: comment detection is linear", () => {
   const N = require("../lib/nirianim.js");
   const t = Date.now();

@@ -6,15 +6,9 @@ import qs.components
 import "../../lib/widgetedit.js" as E
 import "../../lib/widgets.js" as W
 
-// The widget editor's UI, shared by the desktop (WidgetEditor: px per screen) and the lock / login
-// screen (LockLayoutEditor: fractions, sddm/hoangducdt/layout.js): dim + snap grid, a proxy over
-// each widget (drag to move, bottom-right corner to resize), toolbar, add picker by category,
-// options panel on the screen edge away from the widget (the host's children go in it), size
-// helpers, Esc / Delete. It only draws and reports: the host keeps the data (an adapter).
 Item {
     id: es
 
-    // [{ id, type, rect: { x, y, w, h } (px, live), label, icon, aspect, wide, removable }]
     property var items: []
     property string selected: ""
     property bool picker: false
@@ -23,14 +17,14 @@ Item {
     property var insets: ({ top: 0, bottom: 0, left: 0, right: 0 })
     property string title: ""
     property string hint: I18n.tr("Chỉnh widget · kéo để di chuyển, kéo góc để đổi cỡ")
-    property var categories: []             // [{ id, label, icon }]
-    property var addable: []                // [{ type, label, icon, category }]
-    property var actions: []                // extra toolbar chips: [{ key, text, icon }]
+    property var categories: []
+    property var addable: []
+    property var actions: []
     default property alias options: optBody.data
 
-    signal selectRequested(string id)       // "" = none
-    signal drafted(string id, var rect, var start)    // while dragging (rect: raw, start: at press)
-    signal released(string id, var rect, var start)   // on release (rect: snapped + clamped)
+    signal selectRequested(string id)
+    signal drafted(string id, var rect, var start)
+    signal released(string id, var rect, var start)
     signal removeRequested(string id)
     signal addRequested(string type)
     signal defaultSizeRequested(string id)
@@ -39,10 +33,8 @@ Item {
     signal done()
 
     readonly property var sel: items.find(i => i.id === selected) ?? null
-    // (a string: the proxies are rebuilt only when widgets come or go, never mid-drag)
     readonly property string idsKey: JSON.stringify(items.map(i => i.id))
     property bool dragging: false
-    // the panel's side, from the rect before the drag (it doesn't jump while dragging)
     readonly property string liveSide: sel ? W.panelSide({ x: sel.rect.x, w: sel.rect.w }, width) : "right"
     property string side: "right"
     onLiveSideChanged: if (!dragging) side = liveSide
@@ -54,7 +46,6 @@ Item {
     Keys.onEscapePressed: { if (es.picker) es.picker = false; else es.done(); }
     Keys.onDeletePressed: if (es.sel?.removable) es.removeRequested(es.selected)
 
-    // Dim + snap grid
     Rectangle { anchors.fill: parent; color: Qt.alpha("#000000", 0.25) }
     Canvas {
         anchors.fill: parent
@@ -68,7 +59,6 @@ Item {
     }
     MouseArea { anchors.fill: parent; onClicked: { es.forceActiveFocus(); es.selectRequested(""); es.picker = false; } }
 
-    // Proxies
     Repeater {
         model: JSON.parse(es.idsKey)
         Item {
@@ -105,7 +95,6 @@ Item {
                 color: px.selected ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3surface, 0.85)
                 StyledText { id: lab; anchors.centerIn: parent; text: (px.it?.label ?? "") + "  " + Math.round(px.width) + "×" + Math.round(px.height); size: "small"; color: px.selected ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface }
             }
-            // Move
             MouseArea {
                 id: moveArea
                 anchors.fill: parent
@@ -123,7 +112,6 @@ Item {
                 onReleased: { es.dragging = false; es.released(px.modelData, E.finish(last ?? r0, es.width, es.height, { grid: es.grid, min: es.min, aspect: !!px.it?.aspect }), r0); }
                 onCanceled: es.dragging = false
             }
-            // Resize (bottom-right corner)
             Rectangle {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
@@ -151,7 +139,6 @@ Item {
                     onCanceled: es.dragging = false
                 }
             }
-            // Delete
             IconButton {
                 visible: px.selected && !!px.it?.removable
                 anchors.right: parent.right
@@ -164,7 +151,6 @@ Item {
         }
     }
 
-    // Toolbar (top centre, attached to the top edge)
     StyledRect {
         id: toolbar
         anchors.horizontalCenter: parent.horizontalCenter
@@ -193,7 +179,6 @@ Item {
         }
     }
 
-    // Picker by category
     StyledRect {
         visible: es.picker
         anchors.horizontalCenter: parent.horizontalCenter
@@ -240,8 +225,6 @@ Item {
         }
     }
 
-    // Options of the selected widget: a panel attached to the screen edge away from the widget
-    // (never on top of it); the host's children make its body.
     StyledRect {
         id: opts
         readonly property bool shown: !!es.sel && !es.picker
@@ -249,7 +232,7 @@ Item {
         width: 360
         y: es.insets.top + 8
         height: es.height - y - es.insets.bottom - 8
-        x: !shown ? (es.side === "left" ? -width - 20 : es.width + 20) : (es.side === "left" ? es.insets.left : es.width - width - es.insets.right)   // clear of a side bar
+        x: !shown ? (es.side === "left" ? -width - 20 : es.width + 20) : (es.side === "left" ? es.insets.left : es.width - width - es.insets.right)
         Behavior on x { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(260 * Theme.animScale); easing.type: Easing.OutCubic } }
         topRightRadius: es.side === "left" ? Theme.rounding.large : 0
         bottomRightRadius: es.side === "left" ? Theme.rounding.large : 0
@@ -257,7 +240,6 @@ Item {
         bottomLeftRadius: es.side === "right" ? Theme.rounding.large : 0
         color: Theme.colors.m3surfaceContainer
         MouseArea { anchors.fill: parent }
-        // thin edge on the screen-facing side so the panel reads apart from the widgets
         Rectangle {
             width: 1
             anchors.top: parent.top; anchors.bottom: parent.bottom
@@ -266,7 +248,6 @@ Item {
             color: Qt.alpha(Theme.colors.m3onSurface, 0.12)
         }
 
-        // Header
         RowLayout {
             id: head
             anchors.left: parent.left
@@ -303,7 +284,6 @@ Item {
             ColumnLayout { id: optBody; width: fl.width; spacing: 4 }
         }
 
-        // Footer: size helpers + delete
         Flow {
             id: foot
             anchors.left: parent.left

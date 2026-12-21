@@ -5,17 +5,15 @@ import qs.services
 import qs.components
 import "../../lib/bolt.js" as Bolt
 
-// Under the player: lyrics, or the 10-band system equaliser with presets.
 ColumnLayout {
     id: win
-    property bool open: true             // the hosting panel is shown
+    property bool open: true
     property string tab: "eq"
     property real lyricsHeight: 300
-    property real bandLabelH: 16          // the band labels' height (the bolt finds the knobs above them)
+    property real bandLabelH: 16
     readonly property var bandLabels: ["31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
     spacing: Theme.spacing.large
 
-    // A lightning bolt through the band knobs: when the tab is opened and when a preset is picked.
     function strike(): void { if (!Theme.calm) { bolt.seed = Math.floor(Math.random() * 1e9); boltAnim.restart(); } }
     onTabChanged: if (tab === "eq") Qt.callLater(strike)
     readonly property bool shown: open && visible
@@ -34,7 +32,6 @@ ColumnLayout {
         Layout.preferredHeight: win.lyricsHeight
     }
 
-    // Equaliser
     RowLayout {
         visible: win.tab === "eq"
         Layout.fillWidth: true
@@ -86,20 +83,18 @@ ColumnLayout {
             }
         }
     }
-    // the bolt, over the sliders (drawn only while it runs)
     Canvas {
         id: bolt
         anchors.fill: parent
         anchors.margins: -12
         z: 10
-        property real t: 0            // how far the front has run (0..1)
-        property real glow: 0         // the flash fading out after it has run
+        property real t: 0
+        property real glow: 0
         property int seed: 1
         visible: t > 0 || glow > 0
         onTChanged: requestPaint()
         onGlowChanged: requestPaint()
         renderStrategy: Canvas.Cooperative
-        // the knob centres (VSlider: 16 px knob, 8 px above the band's label)
         function knobs(): var {
             const n = Equalizer.bands.length, w = bandsRow.width / Math.max(1, n);
             const sliderH = bandsRow.height - 8 - (win.bandLabelH || 16);
@@ -113,7 +108,6 @@ ColumnLayout {
             ctx.reset();
             if (t <= 0 && glow <= 0) return;
             const nodes = knobs();
-            // flickers: a fresh jag a few times along the run
             const path = Bolt.partial(Bolt.boltPath(nodes, seed + Math.floor(t * 6), 7, 5), t);
             const a = t < 1 ? 1 : glow;
             const line = (w, col, alpha) => {
@@ -125,7 +119,6 @@ ColumnLayout {
             line(9, Theme.colors.m3primary, 0.18 * a);
             line(4, Theme.colors.m3primary, 0.45 * a);
             line(1.6, Qt.lighter(Theme.colors.m3primary, 1.7), 0.95 * a);
-            // the knobs the bolt has reached light up
             const head = path[path.length - 1];
             nodes.forEach(p => {
                 if (p[0] > head[0] + 0.5) return;

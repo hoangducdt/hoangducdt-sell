@@ -1,6 +1,4 @@
 "use strict";
-// Switch user (6.124.1): the display manager's greeter (SDDM / LightDM seat, GDM transient display),
-// and other users' graphical sessions on this seat (loginctl). Read when the power menu opens.
 const test = require("node:test");
 const assert = require("node:assert");
 const U = require("../lib/switchuser.js");

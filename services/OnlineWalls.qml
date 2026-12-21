@@ -6,16 +6,13 @@ import qs.config
 import "../lib/onlinewall.js" as O
 import "../lib/proc.js" as Proc
 
-// 6.71: browse wallpapers on the web (lib/onlinewall.js: Bing, Wallhaven SFW, Wikimedia Commons) and
-// download them into <first wallpaper folder>/online (or wallpaper.onlineDir), where the library finds
-// them. Nothing is fetched until load() — opening the picker's online tab (6.71.1) or IPC.
 Singleton {
     id: root
 
     property string source: "bing"
     property string query: ""
     property var items: []
-    property var next: null          // Wallhaven's next page / Wikimedia's continue token; null: no more
+    property var next: null
     property bool busy: false
     property string error: ""
     readonly property string dir: {
@@ -23,7 +20,6 @@ Singleton {
         return own || ((Wallpaper.dirs[0] ?? (Paths.home + "/Pictures/Wallpapers")) + "/online");
     }
 
-    // a new list: source (bing | wallhaven | wikimedia), query (Wallhaven only)
     function load(src: string, q: string): void {
         if (O.SOURCES.indexOf(src) < 0) return;
         source = src;
@@ -42,7 +38,6 @@ Singleton {
         error = "";
         busy = true;
         const cmd = Proc.run(O.fetchArgv(url));
-        // a run still going is stopped and its answer dropped; this one starts when it has exited
         if (lister.running) { lister.queued = cmd; lister.running = false; return; }
         lister.command = cmd;
         lister.running = true;
@@ -50,11 +45,10 @@ Singleton {
     Process {
         id: lister
         property var queued: null
-        // (running turns false only after exited: restarting from onExited would be ignored)
         onRunningChanged: if (!running && queued) { command = queued; queued = null; running = true; }
         stdout: StdioCollector {
             onStreamFinished: {
-                if (lister.queued) return;   // a superseded run
+                if (lister.queued) return;
                 const r = O.parse(root.source, text);
                 root.items = root.items.concat(r.items);
                 root.next = r.next;
@@ -65,12 +59,10 @@ Singleton {
         onExited: code => { if (code !== 0 && !lister.queued) { root.busy = false; root.error = "network"; } }
     }
 
-    // ── downloads, one at a time: { name: "queued" | "loading" | "done" | "failed" } ──
     property var states: ({})
-    property var queue: []           // [{ url, name, apply, screens }]
+    property var queue: []
     function stateOf(item: var): string { return states[O.fileName(item)] ?? ""; }
     function pathOf(item: var): string { return dir + "/" + O.fileName(item); }
-    // apply: make it the wallpaper once it is here, on `screens` (names; none = every screen)
     function download(item: var, apply: bool, screens: var): void {
         const name = O.fileName(item);
         if (!name || !O.allowed(item.full)) return;

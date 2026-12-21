@@ -1,4 +1,3 @@
-// 6.22: stopwatch with laps (end-timestamp based like the countdown: survives suspend, no ticking needed)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const S = require("../lib/stopwatch.js");
@@ -19,7 +18,7 @@ test("lap: total and split, newest first; reset clears all", () => {
     s = S.lap(s, 4000);
     assert.deepEqual(s.laps, [{ n: 2, total: 4000, split: 2500 }, { n: 1, total: 1500, split: 1500 }]);
     assert.deepEqual(S.reset(), S.initial());
-    assert.equal(S.lap(S.initial(), 5).laps.length, 0);   // not running: no lap
+    assert.equal(S.lap(S.initial(), 5).laps.length, 0);
 });
 
 test("fmt: m:ss.cc, h:mm:ss.cc past an hour", () => {

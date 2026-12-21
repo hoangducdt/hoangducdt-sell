@@ -5,8 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/netdrives.js" as N
 
-// 6.78: network / cloud drives (services/NetDrives.qml) on the system panel: mount / unmount,
-// open (mounted first when needed). Added in Settings → Hệ thống → Ổ mạng & đám mây.
 ColumnLayout {
     id: root
     signal opened()

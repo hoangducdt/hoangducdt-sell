@@ -20,7 +20,7 @@ test("normalize: clamps, drops unknown types, always keeps one login card", () =
     assert.deepEqual(n.widgets.map(w => w.type), ["clock", "card"]);
     const ck = n.widgets[0];
     assert.deepEqual([ck.x, ck.y], [1, 0]);
-    assert.ok(ck.w > 0 && ck.h > 0 && ck.scale === undefined);   // a desktop widget: sized by its box
+    assert.ok(ck.w > 0 && ck.h > 0 && ck.scale === undefined);
     assert.ok(L.normalize({ widgets: [] }).widgets.some(w => w.type === "card"));
     assert.ok(L.normalize(null).widgets.some(w => w.type === "card"));
 });
@@ -47,8 +47,8 @@ test("addable: widgets that can be added (one each), the card never removable", 
     assert.equal(L.removable("clock"), true);
     const added = L.add(lay, "date");
     assert.ok(added.widgets.some(w => w.type === "date"));
-    assert.deepEqual(L.add(added, "date"), added);           // one each
-    assert.deepEqual(L.remove(added, "card"), added);         // the card stays
+    assert.deepEqual(L.add(added, "date"), added);
+    assert.deepEqual(L.remove(added, "card"), added);
     assert.ok(!L.remove(added, "date").widgets.some(w => w.type === "date"));
 });
 
@@ -78,7 +78,6 @@ test("userConf: the preview flag only when staged for the preview (an applied th
 });
 
 test("place: the scaled box stays on screen (items scale around their centre)", () => {
-    // 400×200 at ×2 = 800×400; pushed to the left edge → its centre at 400 → unscaled left 200
     assert.deepEqual(L.place({ x: 0, y: 0, scale: 2 }, 1920, 1080, 400, 200), { x: 200, y: 100 });
     assert.deepEqual(L.place({ x: 1, y: 1, scale: 2 }, 1920, 1080, 400, 200), { x: 1320, y: 780 });
     assert.deepEqual(L.place({ x: 0.5, y: 0.5, scale: 0.5 }, 1920, 1080, 400, 200), { x: 760, y: 440 });
@@ -97,33 +96,28 @@ test("v2: widgets have ids and options from the schema; text can repeat; old lay
     const n = L.normalize(old);
     const ck = n.widgets.find(w => w.type === "clock");
     assert.equal(ck.id, "clock");
-    assert.equal(ck.opts.style, "stacked");                    // old top-level style kept
-    assert.equal(ck.opts.showDate, false);                     // the date is its own widget here
+    assert.equal(ck.opts.style, "stacked");
+    assert.equal(ck.opts.showDate, false);
     const t = n.widgets.find(w => w.type === "text");
     assert.ok(t, "greeting became a text widget");
     assert.match(t.opts.text, /\{user\}/);
-    // options sanitised by kind
     const s = L.normalize({ widgets: [{ id: "c", type: "card", x: 0.5, y: 0.5, opts: { width: 9999, opacity: -5, avatar: "yes", bogus: 1 } }] });
     const c = s.widgets[0].opts;
     assert.equal(c.width, 560); assert.equal(c.opacity, 0); assert.equal(c.avatar, true);
     assert.ok(!("bogus" in c));
-    // old login-screen clock styles become the desktop ones; an old font size becomes a box
     const clk = L.normalize({ widgets: [{ type: "clock", opts: { style: "large", size: 110 } }] }).widgets.find(w => w.type === "clock");
     assert.equal(clk.opts.style, "big");
     assert.ok(Math.abs(clk.h - 110 * 1.4 / 1080) < 1e-9);
-    // several text widgets, unique ids
     let l = L.add(L.add(n, "text"), "text");
     const texts = l.widgets.filter(w => w.type === "text");
     assert.equal(texts.length, 3);
     assert.equal(new Set(texts.map(w => w.id)).size, 3);
-    assert.ok(L.addable(l).includes("text"));                  // text is never "used up"
-    // remove / setOpt by id
+    assert.ok(L.addable(l).includes("text"));
     l = L.remove(l, texts[1].id);
     assert.equal(l.widgets.filter(w => w.type === "text").length, 2);
     l = L.setOpt(l, "clock", "seconds", true);
     assert.equal(L.find(l, "clock").opts.seconds, true);
     assert.equal(L.removable("card"), false);
-    // every schema label is translated
     const T = require("../lib/i18n.js");
     for (const t of Object.keys(L.SCHEMA)) for (const f of L.SCHEMA[t].fields) {
         assert.ok(T.DICT[f.label], "label: " + f.label);
@@ -146,9 +140,8 @@ test("place: alignment anchors the box at (x, y) — left edge, centre or right 
     assert.deepEqual(L.place(w("center"), 1000, 1000, 200, 100), { x: 400, y: 450 });
     assert.deepEqual(L.place(w("left"), 1000, 1000, 200, 100), { x: 500, y: 450 });
     assert.deepEqual(L.place(w("right"), 1000, 1000, 200, 100), { x: 300, y: 450 });
-    // scaled ×2 around the centre: the scaled box's left edge sits on the anchor
     assert.deepEqual(L.place({ x: 0.5, y: 0.5, scale: 2, opts: { align: "left" } }, 1000, 1000, 200, 100), { x: 600, y: 450 });
-    assert.deepEqual(L.place({ x: 1, y: 0.5, opts: { align: "left" } }, 1000, 1000, 200, 100), { x: 800, y: 450 });   // still on screen
+    assert.deepEqual(L.place({ x: 1, y: 0.5, opts: { align: "left" } }, 1000, 1000, 200, 100), { x: 800, y: 450 });
 });
 
 test("fillText: {hello} is the localised greeting; the default text uses it", () => {
@@ -163,7 +156,6 @@ test("more widget types: calendar on both screens; weather and media only on the
   for (const t of ["weather", "media", "usage", "lyrics"]) assert.equal(L.lockOnly(t), true, t);
   for (const t of ["calendar", "clock", "text", "date", "card"]) assert.equal(L.lockOnly(t), false, t);
   assert.equal(n.widgets[0].opts.nav, false);
-  // resizing: a desktop widget's box, the login card's scale
   let r = L.resize(n, "calendar", { w: 0.3, h: 0.4 });
   assert.deepEqual([L.find(r, "calendar").w, L.find(r, "calendar").h], [0.3, 0.4]);
   r = L.resize(r, L.find(r, "card").id, { scale: 1.5 });
@@ -174,10 +166,10 @@ test("more widget types: calendar on both screens; weather and media only on the
 test("the visualiser sits in the nearest screen corner (moved or resized), like on the desktop", () => {
   let n = L.normalize({ widgets: [{ id: "v", type: "visualiser", x: 0.4, y: 0.7, w: 0.5, h: 0.2 }] });
   let v = L.find(n, "v");
-  assert.deepEqual([v.x, v.y], [0.25, 0.9]);                 // bottom-left: box flush with the corner
+  assert.deepEqual([v.x, v.y], [0.25, 0.9]);
   n = L.normalize({ widgets: [{ id: "v", type: "visualiser", x: 0.8, y: 0.1, w: 0.3, h: 0.2 }] });
   v = L.find(n, "v");
-  assert.deepEqual([v.x, v.y].map(a => Math.round(a * 1000) / 1000), [0.85, 0.1]);   // top-right
+  assert.deepEqual([v.x, v.y].map(a => Math.round(a * 1000) / 1000), [0.85, 0.1]);
   assert.equal(L.cornerOf(v), "top-right");
 });
 
@@ -191,17 +183,14 @@ test("size helpers: a desktop widget's default box; a full-width visualiser stay
 test("resizing from the corner keeps the widget's top-left where it is drawn, like on the desktop", () => {
   const W = 1920, H = 1080;
   const tl = (l, id, w, h) => { const o = L.find(l, id); const p = L.place(o, W, H, w, h); const k = o.scale ?? 1; return [Math.round(p.x + w * (1 - k) / 2), Math.round(p.y + h * (1 - k) / 2)]; };
-  // a desktop widget (box): 384×216 drawn at (768, 432)
   let n = L.normalize({ widgets: [{ id: "calendar", type: "calendar", x: 0.5, y: 0.5, w: 0.2, h: 0.2 }] });
   let r = L.resizeFrom(n, "calendar", { w: 0.3, h: 0.4 }, { x: 768, y: 432, width: 384, height: 216 }, W, H);
   assert.deepEqual([L.find(r, "calendar").w, L.find(r, "calendar").h], [0.3, 0.4]);
   assert.deepEqual(tl(r, "calendar", 0.3 * W, 0.4 * H), [768, 432]);
-  // a scaled one (the card, 400×300 at scale 1 → 1.5)
   n = L.normalize({ widgets: [{ id: "card", type: "card", x: 0.5, y: 0.5, scale: 1 }] });
   r = L.resizeFrom(n, "card", { scale: 1.5 }, { x: 760, y: 390, width: 400, height: 300 }, W, H);
   assert.equal(L.find(r, "card").scale, 1.5);
   assert.deepEqual(tl(r, "card", 400, 300), [760, 390]);
-  // a left-aligned text: x is its left edge
   n = L.normalize({ widgets: [{ id: "date", type: "date", x: 0.1, y: 0.5, scale: 1, opts: { align: "left" } }] });
   r = L.resizeFrom(n, "date", { scale: 2 }, { x: 192, y: 520, width: 200, height: 40 }, W, H);
   assert.deepEqual(tl(r, "date", 200, 40), [192, 520]);

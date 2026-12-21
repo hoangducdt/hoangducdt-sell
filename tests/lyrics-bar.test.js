@@ -1,6 +1,4 @@
 "use strict";
-// Lyrics on the bar (6.125): the bar's music module shows the current synced line instead of the title
-// while it plays; before the first line, on an empty (instrumental) line, or without synced lyrics, the title.
 const test = require("node:test");
 const assert = require("node:assert");
 const L = require("../lib/lyrics.js");

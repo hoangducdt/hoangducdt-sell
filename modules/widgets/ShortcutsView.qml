@@ -7,9 +7,6 @@ import qs.services
 import qs.components
 import "../../lib/shortcuts.js" as Sc
 
-// 6.109: a grid of shortcut tiles (lib/shortcuts.js): an app (its icon and name; launched like the
-// launcher does), a link or a folder (xdg-open), a command (sh -c, from home). The "items" option holds
-// one tile per line.
 Item {
     id: root
     required property Item body

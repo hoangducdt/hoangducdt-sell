@@ -2,9 +2,6 @@ import QtQuick
 import Quickshell.Widgets
 import qs.theme
 
-// A notification's round icon (toasts + history): a picture fills the disc (rounded clip, cropped,
-// decoded small — `clip: true` would cut to the box and leave its corners outside the disc), a
-// theme icon sits in it; none: the bell.
 StyledRect {
     id: root
     property string source: ""
@@ -24,8 +21,8 @@ StyledRect {
         Image {
             anchors.fill: parent
             source: root.picture ? root.source : ""
-            fillMode: Image.PreserveAspectCrop   // a wide screenshot fills the disc, not squashed
-            sourceSize: Qt.size(96, 96)          // never decode a full-size screenshot for a small disc
+            fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(96, 96)
             asynchronous: true
         }
     }

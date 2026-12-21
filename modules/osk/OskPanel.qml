@@ -7,12 +7,8 @@ import qs.services
 import qs.components
 import "../../lib/osk.js" as O
 
-// 6.54: the on-screen keyboard — a strip along the bottom of the focused screen that windows make
-// room for; it never takes the keyboard focus, so keys go to the window being typed in (Osk.press → wtype).
 PanelWindow {
     id: win
-    // (the screen latched while shown, taken again once hidden: a PanelWindow whose screen changes while
-    // shown breaks Qt 6.12's rule — a segfault, audit 11 R3#6; as modules/osd/Osd.qml)
     readonly property string followOutput: Niri.focusedOutput ?? ""
     property string pinnedOutput: followOutput
     onFollowOutputChanged: if (!visible) pinnedOutput = followOutput

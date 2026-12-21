@@ -12,7 +12,7 @@ test("kindOf: image / pdf / text by extension, the rest probed as text; only abs
     assert.equal(P.kindOf("/h/doc.pdf"), "pdf");
     assert.equal(P.kindOf("/h/notes.md"), "text");
     assert.equal(P.kindOf("/h/Makefile"), "text");
-    assert.equal(P.kindOf("/h/x.mkv"), "");          // media / archives: no preview
+    assert.equal(P.kindOf("/h/x.mkv"), "");
     assert.equal(P.kindOf("/h/x.zip"), "");
     assert.equal(P.kindOf("rel/a.png"), "");
     assert.equal(P.kindOf(""), "");
@@ -24,7 +24,7 @@ test("parse: stat line, then the body by kind", () => {
     assert.equal(P.parse("@stat 5 1\n@binary\n").state, "binary");
     assert.equal(P.parse("@missing\n").state, "missing");
     assert.equal(P.parse("@stat 5 1\n@nopdftoppm\n").state, "nopdftoppm");
-    assert.equal(P.parse("@stat 5 1\n").state, "image");     // an image: only the stat
+    assert.equal(P.parse("@stat 5 1\n").state, "image");
     assert.equal(P.parse("").state, "missing");
     const long = "x".repeat(10) + "\n";
     assert.equal(P.parse("@stat 1 1\n@text\n" + long.repeat(100)).text.split("\n").length, P.MAX_LINES);
@@ -45,12 +45,10 @@ test("PREVIEW_SH: text, binary, missing, PDF without pdftoppm, from real files",
         assert.equal(t.size, 12);
         assert.equal(run(bin, "text").state, "binary");
         assert.equal(run(path.join(d, "none"), "text").state, "missing");
-        // a broken PDF: no page, no cache file left (only where pdftoppm is installed)
         if (spawnSync("sh", ["-c", "command -v pdftoppm"]).status === 0) {
             assert.equal(run(pdf, "pdf").state, "fail");
             assert.deepEqual(fs.readdirSync(path.join(d, "cache")), []);
         }
-        // no pdftoppm on PATH → said so
         const bindir = path.join(d, "bin");
         fs.mkdirSync(bindir);
         for (const t of ["stat", "head", "file", "mkdir", "md5sum", "cut", "find", "timeout"]) {

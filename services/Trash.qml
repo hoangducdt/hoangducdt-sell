@@ -7,15 +7,11 @@ import qs.config
 import "../lib/trash.js" as T
 import "../lib/proc.js" as Proc
 
-// 6.28: the home trash (lib/trash.js). `count` follows Trash/info live (a folder model: no polling);
-// the list is read when asked (load: Settings, the bar tooltip). trash.autoDays > 0: what was deleted
-// more than that many days ago is removed for good — at start and then daily.
 Singleton {
     id: root
 
     readonly property string dir: Paths.dataHome + "/Trash"
     readonly property int count: info.count
-    // (the list, once read, follows the count: an item trashed or restored elsewhere)
     property bool loaded: false
     property bool reload: false
     onCountChanged: if (loaded) load()

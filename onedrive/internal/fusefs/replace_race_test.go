@@ -9,12 +9,9 @@ import (
 	"time"
 )
 
-// audit 6.159.10 F-15: an editor's safe-save (a new file renamed over the old one) did not wait for a
-// download of the old version under way: it opened the file after the rename and wrote the cloud's old
-// bytes over the new content. The rename now waits for it, and no download of it starts meanwhile.
 func TestSafeSaveDuringDownloadKeepsNewContent(t *testing.T) {
 	e := setup(t)
-	a := e.byPath(t, filepath.Join(e.mnt, "Docs", "a.txt")) // never read here
+	a := e.byPath(t, filepath.Join(e.mnt, "Docs", "a.txt"))
 	started, release := make(chan struct{}), make(chan struct{})
 	var once bool
 	e.srv.Handle("GET /v1.0/drives/"+a.DriveID+"/items/"+a.ID+"/content", func(w http.ResponseWriter, r *http.Request) {
@@ -26,7 +23,7 @@ func TestSafeSaveDuringDownloadKeepsNewContent(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(strings.Repeat("X", int(a.Size))))
 	})
-	go func() { _, _ = os.ReadFile(filepath.Join(e.mnt, "Docs", "a.txt")) }() // the download of the old one
+	go func() { _, _ = os.ReadFile(filepath.Join(e.mnt, "Docs", "a.txt")) }()
 	select {
 	case <-started:
 	case <-time.After(5 * time.Second):
@@ -43,7 +40,7 @@ func TestSafeSaveDuringDownloadKeepsNewContent(t *testing.T) {
 	if err := <-renamed; err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(200 * time.Millisecond) // (the download writing, if it may)
+	time.Sleep(200 * time.Millisecond)
 	b, err := os.ReadFile(e.f.C.Path(a.DriveID, a.ID))
 	if err != nil || !strings.HasPrefix(string(b), "NEW CONTENT") {
 		t.Fatalf("the new content: %q %v", b, err)

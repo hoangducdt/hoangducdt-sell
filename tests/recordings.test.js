@@ -23,7 +23,6 @@ test("recordings: the listing command keeps the folder an argument (no shell tex
     assert.ok(!a.some(x => /[;|&$`]/.test(x) && x !== "%T@\\t%s\\t%p\\0"));
 });
 
-// 5.42 replay buffer (gpu-screen-recorder -r): the last N seconds kept in RAM, saved on demand
 test("replayArgv: gsr in replay mode into the folder, length clamped, audio only when asked", () => {
     const a = R.replayArgv({ seconds: 30, audio: true, output: "DP-1", dir: "/v/Recordings" });
     assert.deepEqual(a.slice(0, 3), ["gpu-screen-recorder", "-w", "DP-1"]);
@@ -55,21 +54,17 @@ test("newestReplay: the replay file written since the save was asked", () => {
     assert.equal(R.newestReplay(list, 2500000), null);
 });
 
-// found checking 5.42 for real (2026-12-10): gpu-screen-recorder that could not start (NVENC out of
-// memory — Ollama held the VRAM) ended at once and the shell said nothing: no chip, no word.
-// An end the shell did not ask for is said, with the recorder's own last line.
 test("replayEndNote: an end not asked for is said with gsr's error; a stop / restart is not", () => {
     const R = require("../lib/recordings.js");
     const err = "gsr info: using h264\n[h264_nvenc] InitializeEncoder failed: out of memory (10):\ngsr error: Could not open video codec: Cannot allocate memory\n";
     assert.equal(R.replayEndNote({ stopping: true, code: 0, stderr: err }), null);
     assert.equal(R.replayEndNote({ restarting: true, code: 1, stderr: err }), null);
     assert.equal(R.replayEndNote({ code: 1, stderr: err }), "gsr error: Could not open video codec: Cannot allocate memory");
-    assert.equal(R.replayEndNote({ code: 0, stderr: "" }), "");    // ended by itself, nothing said: still told
+    assert.equal(R.replayEndNote({ code: 0, stderr: "" }), "");
     const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Recorder.qml"), "utf8");
     assert.match(q, /Rec\.replayEndNote\(/);
 });
 
-// 5.75: pause / resume / discard a normal recording
 test("recordings: only gpu-screen-recorder can pause (SIGUSR2, normal recording); wf-recorder documents none", () => {
     assert.equal(R.canPause("gpu-screen-recorder"), true);
     assert.equal(R.canPause("wf-recorder"), false);
@@ -77,22 +72,19 @@ test("recordings: only gpu-screen-recorder can pause (SIGUSR2, normal recording)
 });
 
 test("recordings: elapsed time leaves out the pauses and stands still while paused", () => {
-    // started at 0, paused 10 s in total before, running now
     assert.equal(R.elapsedMs({ startedAt: 1000, pausedMs: 10000, pausedAt: 0, now: 61000 }), 50000);
-    // paused at 31 s: the clock stays there whatever `now` is
     assert.equal(R.elapsedMs({ startedAt: 1000, pausedMs: 0, pausedAt: 31000, now: 99000 }), 30000);
     assert.equal(R.elapsedMs({ startedAt: 1000, pausedMs: 5000, pausedAt: 31000, now: 99000 }), 25000);
-    // never negative, nothing started → 0
     assert.equal(R.elapsedMs({ startedAt: 5000, pausedMs: 0, pausedAt: 0, now: 1000 }), 0);
     assert.equal(R.elapsedMs({ startedAt: 0, now: 1000 }), 0);
 });
 
 test("recordings: how a recording ended — discarded, saved, or nothing written", () => {
     assert.equal(R.endAction({ discard: true, ranMs: 9000, code: 0 }), "discard");
-    assert.equal(R.endAction({ discard: true, ranMs: 100, code: 1 }), "discard");   // the file is removed anyway
+    assert.equal(R.endAction({ discard: true, ranMs: 100, code: 1 }), "discard");
     for (const code of [0, 2, 130]) assert.equal(R.endAction({ discard: false, ranMs: 9000, code }), "saved");
-    assert.equal(R.endAction({ discard: false, ranMs: 9000, code: 1 }), "none");     // failed
-    assert.equal(R.endAction({ discard: false, ranMs: 800, code: 0 }), "none");      // ended at once
+    assert.equal(R.endAction({ discard: false, ranMs: 9000, code: 1 }), "none");
+    assert.equal(R.endAction({ discard: false, ranMs: 800, code: 0 }), "none");
 });
 
 test("bar: the recording clock and its buttons are one chip, not one chip each", () => {
@@ -111,10 +103,6 @@ test("bar: while recording the clock is not a second stop / pause button", () =>
     assert.equal((s.match(/Recorder\.stop\(\)/g) || []).length, 1);
 });
 
-// audit 8 R1#M3 / R3#M2: a pause asked while slurp still ran (choosing the area) was eaten by the script's
-// trap, yet the shell said "paused" — gsr then recorded with the chip saying paused, and the next press
-// paused it while the chip said recording. Pause only once the recorder itself runs ("@armed" just before
-// the exec); the time counts from there too (not from the area being chosen).
 test("Recorder: pause / resume only once the recorder itself runs", () => {
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Recorder.qml"), "utf8");
     assert.match(s, /readonly property bool canPause: Rec\.canPause\(tool\) && armed/);
@@ -126,10 +114,6 @@ test("Recorder: pause / resume only once the recorder itself runs", () => {
     assert.match(s, /paused = false; pausedAt = 0; pausedMs = 0; discarding = false; armed = false;/);
 });
 
-// audit 9 R1-L1, R3-E2, R4-11: `trap : USR2` — a handler — is undone by the exec, so a pause pressed just
-// after "@armed", before gpu-screen-recorder set its own, ended the recording; an ignored signal stays
-// ignored through the exec until the recorder takes it. And the chip counted while the area was being
-// chosen, then jumped back to 0 at "@armed": it stays at 0 until the recorder runs.
 test("Recorder: the pause signal is ignored, not trapped; the time shows from @armed only (audit 9)", () => {
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Recorder.qml"), "utf8");
     assert.match(s, /const script = 'trap "" USR2; /);
@@ -137,9 +121,6 @@ test("Recorder: the pause signal is ignored, not trapped; the time shows from @a
     assert.match(s, /function elapsedMs\(\): real \{ return armed \? Rec\.elapsedMs\(/);
 });
 
-// 5.95: on an NVIDIA card under Wayland gpu-screen-recorder captures no monitor (its capture list is only "portal"):
-// the shell passed the focused output / "screen", gsr exited at once and the record button did nothing (also the
-// replay buffer). The probe reads the capture list; pickTool then prefers wf-recorder, else gsr through the portal.
 test("parseProbe: tools, Videos folder and how gsr can capture", () => {
     assert.deepEqual(R.parseProbe("gsr=/usr/bin/gpu-screen-recorder\nwf=/usr/bin/wf-recorder\nvideos=/home/u/Videos\ncap=portal\n"),
         { gsr: true, wf: true, videos: "/home/u/Videos", capture: "portal" });

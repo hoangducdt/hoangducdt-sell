@@ -7,14 +7,11 @@ import "../lib/ssh.js" as Ssh
 import "../lib/launcher.js" as L
 import "../lib/proc.js" as Proc
 
-// 6.104: SSH for the launcher's "/ssh" (lib/ssh.js): hosts from ~/.ssh/config (+ Include) and
-// known_hosts, opened in the terminal; public keys to copy. Read when the mode opens, again at most
-// every minute; nothing in the background.
 Singleton {
     id: root
 
-    property var hosts: []               // [{ name, host, user, port, from }]
-    property var keys: []                // [{ file, name, type, comment, line }]
+    property var hosts: []
+    property var keys: []
     property bool loaded: false
     property real readAt: 0
 

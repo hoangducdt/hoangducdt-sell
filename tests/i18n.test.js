@@ -46,9 +46,7 @@ test("every Vietnamese I18n.tr(\"…\") literal in the QML has a translation", (
 test("no raw Vietnamese display string outside I18n.tr (settings, bar, panels, services)", () => {
     const fs = require("fs"), path = require("path");
     const VN = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
-    // Vietnamese words with no diacritics that are not English either ("qua " + player name slipped past VN)
     const NOACC = /(^|\s)(qua|cho|theo|trong|ngay|xong|nhanh|giao)(\s|$)/i;
-    // not shown in the UI: shell scripts, logs, search keywords, page keys, text sent to the AI / exported chats
     const ALLOW = [/SectionTitle \{ text: "/, /^\s*\{ label: "[^"]*", icon: "[^"]*", comp: /, /console\.warn/, /"ảnh image "/, /settingsPage = "/, /Ai\.send\("Kết quả lệnh/, /"## " \+/, /notify-send "sell AI"/, /\[Enter để đóng\]/, /xdg-user-dir PICTURES/];
     const files = [];
     const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
@@ -56,7 +54,7 @@ test("no raw Vietnamese display string outside I18n.tr (settings, bar, panels, s
     const raw = [];
     for (const f of files) fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => {
         if (/^\s*\/\//.test(l) || ALLOW.some(r => r.test(l))) return;
-        l = l.replace(/\s\/\/\s.*$/, "");   // trailing comment
+        l = l.replace(/\s\/\/\s.*$/, "");
         for (const m of l.matchAll(/((?:I18n|drive)\.tr\()?"((?:[^"\\]|\\.)*)"/g))
             if (!m[1] && (VN.test(m[2]) || NOACC.test(m[2]))) { raw.push(path.basename(f) + ":" + (i + 1) + " " + m[2]); break; }
     });
@@ -75,7 +73,6 @@ test("labels that lib/*.js hands to the UI are all translated", () => {
         for (const o of t.schema || []) { s.push(o.label); (o.choices || []).forEach(c => s.push(c.label)); }
     }
     A.SLASH.forEach(x => s.push(x.hint));
-    // every describeAction phrase: record what it asks tr() to translate
     const asked = [];
     const tr = x => { asked.push(x); return x; };
     for (const action of ["wifi", "bluetooth", "mute", "dnd", "nightlight"]) for (const value of [true, false]) A.describeAction({ action, value }, tr);
@@ -83,10 +80,10 @@ test("labels that lib/*.js hands to the UI are all translated", () => {
     ["volume", "wallpaper_next", "style", "open_app", "run"].forEach(action => A.describeAction({ action, value: "1" }, tr));
     s.push(...asked);
     for (let c = 0; c < 100; c++) s.push(Wx.describe(c, true).label);
-    Wx.ALERTS.forEach(a => s.push(...a.labels)); Wx.UV_LEVELS.forEach(l => s.push(l));   // 6.75
+    Wx.ALERTS.forEach(a => s.push(...a.labels)); Wx.UV_LEVELS.forEach(l => s.push(l));
     St.names().forEach(n => s.push(St.label(n)));
-    D.PRESETS.filter(p => !p.pattern).forEach(p => s.push(p.label));  // the others are date samples
-    s.push("Hệ thống");  // lib/notifs.js fallback app group
+    D.PRESETS.filter(p => !p.pattern).forEach(p => s.push(p.label));
+    s.push("Hệ thống");
     const missing = [...new Set(s)].filter(x => x && VN.test(x) && !require("../lib/i18n.js").DICT[x]);
     assert.deepEqual(missing, []);
 });
@@ -106,16 +103,12 @@ test("no key twice in lib/i18n.js (the later one silently wins — CodeQL js/dup
     assert.deepEqual(dup, []);
 });
 
-// audit 7 R4#F8: English words written straight into the UI ("Provider", "Equalizer", "Copy"…) showed
-// in English for every language (half English in Chinese). A literal in a text / title / … position is
-// either a name or unit that stays as it is (ALLOW), or a DICT key: SettingRow and SectionTitle pass
-// their text through I18n.tr; everything else is written I18n.tr("…") at the site.
 test("no raw English display word outside I18n.tr unless it is a name, a unit or a DICT key", () => {
     const fs = require("fs"), path = require("path");
     const { DICT } = require("../lib/i18n.js");
     const ALLOW = new Set(["RAM: ", "PID", "CPU", "RAM", "Wi-Fi", "Bluetooth", "ms", "transparent", "blur", "xray",
         "Starship · ", "Kitty · kitty.conf", "niri · ", "fcitx5", "Lotus Settings", "OneDrive",
-        "UV "]);   // (6.75.1: the index's name, the same in every language)
+        "UV "]);
     const files = [];
     const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
     for (const d of ["modules", "components"]) walk(path.join(__dirname, "..", d));

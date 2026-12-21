@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-# Reactive RGB (docs/6.152-rgb-reactive.md): one connection to OpenRGB's SDK server, colours streamed to the
-# devices already in Direct mode — instead of a new `openrgb` client per frame. Reads lines from stdin,
-# "<index>:<leds>:<RRGGBB> …" (lib/rgbreact.js line), and sends each device an UpdateLEDs with that colour on
-# every LED. Bad words are skipped; the end of stdin (the shell stopping it) ends it. Started by the shell with
-# --pdeathsig: ends with it.
-#   rgb-direct.py [HOST [PORT]]      (127.0.0.1 6742)
-#   rgb-direct.py --read INDEX LEDS [HOST [PORT]]   the colours the server holds for a device, one RRGGBB per
-#                                                   LED (checks: docs/6.152-rgb-reactive.md)
 import re
 import socket
 import struct
@@ -38,7 +30,6 @@ def recv_exact(sock, n):
     return buf
 
 
-# the controller's data ends with its colours: <count u16> then R G B 0 per LED
 def read(sock, dev, leds):
     sock.sendall(packet(dev, REQUEST_CONTROLLER_DATA, b""))
     head = recv_exact(sock, 16)

@@ -4,18 +4,16 @@ const W = require("../lib/welcome.js");
 
 test("decide: a new machine is greeted once; an existing user gets no greeting when this arrives", () => {
     assert.equal(W.decide(null, "abc1234", false).show, "welcome");
-    assert.equal(W.decide(null, "abc1234", true).show, "");          // config already there: not new
-    // both record the version, so the next start is quiet
+    assert.equal(W.decide(null, "abc1234", true).show, "");
     assert.deepEqual(W.decide(null, "abc1234", true).state, { seen: "abc1234", prev: "" });
     assert.equal(W.decide({ seen: "abc1234", prev: "" }, "abc1234", true).show, "");
-    assert.equal(W.decide({ seen: "abc1234", prev: "" }, "abc1234", true).state, null);   // nothing to write
+    assert.equal(W.decide({ seen: "abc1234", prev: "" }, "abc1234", true).state, null);
 });
 
 test("decide: another version than last time → 'updated', remembering where it came from", () => {
     const d = W.decide({ seen: "abc1234", prev: "" }, "def5678", true);
     assert.equal(d.show, "updated");
     assert.deepEqual(d.state, { seen: "def5678", prev: "abc1234" });
-    // not a git checkout (a package): no version, nothing to say
     assert.equal(W.decide({ seen: "abc1234", prev: "" }, "", true).show, "");
 });
 
@@ -53,14 +51,11 @@ test("What's new: the work-item codes are taken off, bookkeeping commits left ou
     assert.equal(W.userSubject("docs: x"), "");
 });
 
-// audit 4 R4#F6: "What's new" showed commit hashes and the dot installer's item numbers
 test("userSubject: commit hashes and the installer's item numbers in brackets are taken off", () => {
     assert.equal(W.userSubject("Bỏ 'lệch Qt bản vá thì bỏ qua' (a5e326a): lệch là lệch — bộ cài tự build lại (dot 4.13)"), "Bỏ 'lệch Qt bản vá thì bỏ qua': lệch là lệch");
     assert.equal(W.userSubject("4.19 R2#3: bỏ định danh máy"), "Bỏ định danh máy");
 });
 
-// audit 5 R4#10: "Có gì mới" showed internal commits as they were ("▶ dot 4.22 xong (…) để audit lần 5 phủ"),
-// and codes like "LOW R1#7+R5#5" stayed in front of the text
 test("userSubject: internal bookkeeping (▶ …, \"xong: tài liệu\") hidden; level words and joined codes taken off (audit 5 R4#10)", () => {
     assert.equal(W.userSubject("▶ dot 4.22 xong (11 bản sửa) để audit lần 5 phủ"), "");
     assert.equal(W.userSubject("3.21 xong: tài liệu ×3 (kiểm thật trên máy đo), DONE ×3"), "");
@@ -74,8 +69,6 @@ test("userSubject: internal bookkeeping (▶ …, \"xong: tài liệu\") hidden;
     assert.equal(W.userSubject("4.25 R2#6 (phần chung): màn duyệt PKGBUILD hiện hết — test"), "Màn duyệt PKGBUILD hiện hết");
 });
 
-// audit 11 R4#6: About → "Recent changes" showed whole commit subjects of 200–400 characters, and the
-// conventional "fix(scope, audit …):" prefix; ci / test / docs / refactor / chore commits say nothing to a user
 test("a commit subject shows at most N characters and not ci:/test: lines", () => {
     const long = "fix(onedrive, audit 11 R1#5): không nối socket khi daemon chưa chạy — kiểm tệp socket trước, lùi 5 → 15 → 60 s; hết WARN; test fail trước (3 bản)";
     assert.equal(W.userSubject(long), "Không nối socket khi daemon chưa chạy");

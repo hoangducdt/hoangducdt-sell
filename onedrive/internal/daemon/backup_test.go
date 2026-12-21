@@ -13,9 +13,6 @@ import (
 	"sell-onedrive/internal/ipc"
 )
 
-// Folder backup, as OneDrive's own: Documents moves into OneDrive/Documents and the XDG folder points
-// there (user-dirs.dirs backed up first); stopped, it points back to the old folder (made again), the
-// files staying in OneDrive.
 func TestFolderBackup(t *testing.T) {
 	home, mount, state := t.TempDir(), t.TempDir(), t.TempDir()
 	cfg := filepath.Join(home, ".config", "user-dirs.dirs")
@@ -96,9 +93,6 @@ func backupDaemon(t *testing.T, home, mount, dirs string) (*Daemon, *[][2]string
 		}}, set
 }
 
-// audit 6.159.10 F-05 / F-R2-05 (CRITICAL): a folder holding the drive, inside it, holding the home
-// folder, or a disk of its own is never backed up — Documents holding ~/Documents/OneDrive moved the
-// whole drive into itself (a cloud move of every item)
 func TestBackupRefusesFoldersItMustNotMove(t *testing.T) {
 	root := t.TempDir()
 	home := filepath.Join(root, "home", "u")
@@ -128,8 +122,6 @@ func TestBackupRefusesFoldersItMustNotMove(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 R3-3 / F-R2-06: at login xdg-user-dirs points a folder whose target is missing (the
-// drive not mounted yet) back at $HOME; the daemon, once mounted, points it at OneDrive again
 func TestBackupReassertedAfterXdgReset(t *testing.T) {
 	home, mount := t.TempDir(), t.TempDir()
 	d, set := backupDaemon(t, home, mount, "XDG_DOCUMENTS_DIR=\"$HOME/\"\n")
@@ -146,13 +138,12 @@ func TestBackupReassertedAfterXdgReset(t *testing.T) {
 	if f := res.(map[string]any)["folders"].([]map[string]any)[1]; f["on"] != true || f["local"] != filepath.Join(home, "Documents") {
 		t.Fatalf("%v", f)
 	}
-	d.BackupReconcile() // already there: nothing more
+	d.BackupReconcile()
 	if len(*set) != 1 {
 		t.Fatalf("%v", *set)
 	}
 }
 
-// uninstall / OneDrive turned off (audit 6.159.10 R3-3): every folder backed up points back at its old one
 func TestUnbackupAll(t *testing.T) {
 	home, mount := t.TempDir(), t.TempDir()
 	d, set := backupDaemon(t, home, mount, "XDG_PICTURES_DIR=\""+filepath.Join(mount, "Pictures")+"\"\n")
@@ -169,8 +160,6 @@ func TestUnbackupAll(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-17: without xdg-user-dirs-update the backup moved every file, then could not point the
-// folder at OneDrive — and every retry failed the same way. It is refused before anything moves.
 func TestBackupRefusedWithoutUserDirsTool(t *testing.T) {
 	home := t.TempDir()
 	mount := filepath.Join(home, "OneDrive")
@@ -192,14 +181,10 @@ func TestBackupRefusedWithoutUserDirsTool(t *testing.T) {
 	}
 }
 
-// namesOnly: a drive that only says its name rules (what a backup asks of it).
 type namesOnly struct{ remote.Drive }
 
 func (namesOnly) Names() remote.Names { return names.OneDrive{} }
 
-// audit 6.160.8 R3b-H2: both drives' daemons reconciled at login — one whose backup.json still had a folder
-// pointed it back at its own drive though it was the other drive's now (flip-flop, files sent to the wrong
-// cloud). Pointed again only when xdg reset it ($HOME, nothing, its old folder); a folder elsewhere is left.
 func TestTwoAccountsCannotClaimSameXDGFolder(t *testing.T) {
 	home, mount := t.TempDir(), t.TempDir()
 	other := filepath.Join(t.TempDir(), "GoogleDrive", "Documents")

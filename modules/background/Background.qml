@@ -10,8 +10,6 @@ import qs.services
 import qs.components
 import "../../lib/wallpaper.js" as W
 
-// Desktop wallpaper per screen with crossfade, plus a blurred copy that niri shows
-// behind workspaces in the overview (layer-rule place-within-backdrop, see niri/sell.kdl).
 Scope {
     Variants {
         model: Config.get("wallpaper.enabled", true) ? Quickshell.screens : []
@@ -20,16 +18,12 @@ Scope {
             id: win
 
             required property ShellScreen modelData
-            property int top: 0          // index of the visible layer
-            property var pending: null   // layer fading in
+            property int top: 0
+            property var pending: null
             readonly property var layers: [layerA, layerB]
 
-            // Load into the hidden layer; fade it in once ready, then free the old one.
-            // A missing/broken file never becomes ready, so the old wallpaper stays.
             function show(path: string): void {
                 fade.stop();
-                // Interrupted crossfade: if the incoming layer is already mostly visible, promote
-                // it to the top layer instead of snapping back to the old wallpaper.
                 if (pending && pending.ready && pending.reveal >= 0.5) {
                     const old = layers[top];
                     pending.reveal = 1;
@@ -51,7 +45,6 @@ Scope {
                 pending = n;
                 if (n.ready) startFade();
             }
-            // wallpaper.transitionType: fade | wipe | circle | swipe | blinds | diagonal | clock | random
             function pickTransition(): string {
                 const kinds = ["fade", "wipe", "circle", "swipe", "blinds", "diagonal", "clock"];
                 const t = Config.get("wallpaper.transitionType", "random");
@@ -64,31 +57,19 @@ Scope {
                 fade.restart();
             }
 
-            // mpvpaper backend: once the still frame is shown, mpvpaper takes over and this
-            // window hides so the video (drawn by mpvpaper on the background layer) is visible.
             readonly property string myPath: Wallpaper.currentFor((modelData?.name ?? ""))
             readonly property bool mpvMode: (W.kind(myPath) ?? "") === "video"
                 && Config.get("wallpaper.video.enabled", true)
                 && Config.get("wallpaper.video.backend", "mpvpaper") === "mpvpaper"
                 && Wallpaper.hasMpvpaper
             property bool mpvUp: false
-            // the video at this screen's physical resolution (converted once; the original until then)
             readonly property int pxW: Math.round((modelData?.width ?? 0) * (modelData?.devicePixelRatio || 1))
             readonly property int pxH: Math.round((modelData?.height ?? 0) * (modelData?.devicePixelRatio || 1))
-            // the scaled copy (or the original); if it can't be resolved, the original
             readonly property string playPath: {
                 if ((W.kind(myPath) ?? "") !== "video") return myPath;
-                // "" while ScaledVideos checks its cache: mpvpaper waits (the still stays) instead of
-                // starting on the original and restarting on the copy
                 try { return ScaledVideos.get(myPath, pxW, pxH, (modelData?.name ?? "")); } catch (e) { return myPath; }
             }
 
-            // One mpvpaper per screen, driven by the state machine in lib/wallpaper.js (mpvStep):
-            // it converges to exactly the wanted command, never SIGTERMs mpvpaper in its first
-            // moments (it deadlocks there) and SIGKILLs one that doesn't exit.
-            // Pause the video while it can't be seen / isn't wanted (wallpaper.video.pause: windows on
-            // this screen, a fullscreen window, never; always under the lock and in performance mode),
-            // through mpv's IPC socket — a paused mpv costs the GPU nothing.
             readonly property string mpvSocket: Paths.runtimeDir + "/sell-mpv-" + (modelData?.name ?? "") + ".sock"
             readonly property bool videoPaused: W.videoPaused(Config.get("wallpaper.video.pause", "windows"), {
                 windows: Niri.activeWindows((modelData?.name ?? "")).length, fullscreen: Niri.fullscreenOn((modelData?.name ?? "")),
@@ -99,8 +80,6 @@ Scope {
                 pauser.running = true;
             }
             onVideoPausedChanged: { sendPause(); updateRelease(); }
-            // Paused for wallpaper.video.releaseAfterMin minutes: mpvpaper is stopped (it still holds
-            // its decoder and buffers while paused) and the still frame shows; started again on play.
             property real pausedSince: 0
             property bool released: false
             readonly property int releaseMin: Config.get("wallpaper.video.releaseAfterMin", W.RELEASE_DEFAULT)
@@ -115,13 +94,9 @@ Scope {
             }
             Timer { id: releaseTimer; onTriggered: win.updateRelease() }
             onReleasedChanged: syncMpv()
-            // mpvpaper's own auto-pause (-p) un-pauses when its surface shows again (after the lock
-            // or a fullscreen window): say our state again once that has happened
             readonly property string coverKey: ShellState.locked + "/" + Niri.fullscreenOn((modelData?.name ?? ""))
             onCoverKeyChanged: resendPause.restart()
             Timer { id: resendPause; interval: 1000; onTriggered: win.sendPause() }
-            // socat lingers ~0.5 s after its input ends; a change meanwhile isn't lost: it is sent
-            // when that one exits
             property var sentPaused: null
             Process {
                 id: pauser
@@ -129,12 +104,10 @@ Scope {
                 onStarted: { win.sentPaused = win.videoPaused; write(JSON.stringify({ command: ["set_property", "pause", win.videoPaused] }) + "\n"); stdinEnabled = false; }
                 onExited: { stdinEnabled = true; if (win.sentPaused !== win.videoPaused) win.sendPause(); }
             }
-            // a fresh mpvpaper starts playing: tell it once its socket is up
             Timer { id: pauseAfterStart; interval: 1500; onTriggered: win.sendPause() }
             property var mpvState: W.mpvInit()
             property int mpvStarts: 0
             function syncMpv(): void {
-                // setpriv --pdeathsig: mpvpaper dies with the shell even on kill -9 (no orphans).
                 const cmd = mpvMode && win.playPath ? ["setpriv", "--pdeathsig", "KILL", "mpvpaper", "-o", W.mpvOptions(win.mpvSocket, win.mpvFps, ScaledVideos.fitFor((modelData?.name ?? ""))), "-p",
                                        (modelData?.name ?? ""), win.playPath] : null;
                 mpvEvent({ type: "want", cmd: W.mpvCommandFor(cmd, released) });
@@ -157,7 +130,6 @@ Scope {
                 report();
             }
             onMpvModeChanged: syncMpv()
-            // the frame-rate cap is an mpv option: a new one restarts mpvpaper with it
             readonly property int mpvFps: Config.get("wallpaper.video.fps", 30)
             onMpvFpsChanged: syncMpv()
             function report(): void {
@@ -172,7 +144,6 @@ Scope {
                 onRunningChanged: win.updateReveal()
             }
             Timer { id: mpvTick; onTriggered: win.mpvEvent({ type: "tick" }) }
-            // still frame ⇄ video, derived from the state every time it changes (W.mpvRevealDelay)
             function updateReveal(): void {
                 const d = W.mpvRevealDelay(mpvState, mpv.running, Date.now());
                 if (d < 0) { mpvReveal.stop(); mpvUp = false; }
@@ -181,12 +152,9 @@ Scope {
             }
             Timer { id: mpvReveal; onTriggered: win.updateReveal() }
 
-            // Hand-over effect (mpvpaper): the still frame fades in over the playing video, starts
-            // a little blurred and comes into focus while mpvpaper starts, then fades out onto
-            // the new video — no dead still frame popping in or out.
             readonly property bool coverWanted: !(mpvMode && mpvUp)
-            property real cover: 1                       // opacity of the still frame
-            property real focusBlur: 0                   // blur on the still while waiting
+            property real cover: 1
+            property real focusBlur: 0
             readonly property int handIn: 280
             readonly property int handOut: 520
             onCoverWantedChanged: {
@@ -211,7 +179,6 @@ Scope {
             onMyPathChanged: { show(myPath); syncMpv(); }
             onPlayPathChanged: syncMpv()
             Component.onDestruction: {
-                // tearing down (reload/exit): SIGKILL — a SIGTERM in mpvpaper's first moments deadlocks it
                 if (mpv.running) mpv.signal(9);
             }
 
@@ -254,14 +221,10 @@ Scope {
             }
             }
 
-            // Loading: a new wallpaper not drawn yet (a video converting to this screen's size,
-            // mpvpaper starting, a large image decoding) — a spinner in the middle so the frozen
-            // frame doesn't look like a hang. Shown only after a short wait (no flash on quick loads).
             readonly property bool loading: (win.pending !== null && !win.pending.ready)
                 || (win.mpvMode && !win.mpvUp && (win.playPath === "" || ScaledVideos.working === win.myPath || win.mpvState.wanted !== null))
             onLoadingChanged: if (loading) { loadWait.restart(); giveUp.restart(); } else { loadWait.stop(); giveUp.stop(); spinner.shown = false; }
             Timer { id: loadWait; interval: 450; onTriggered: spinner.shown = win.loading }
-            // a broken file never becomes ready (the old wallpaper stays): don't spin forever
             Timer { id: giveUp; interval: 120000; onTriggered: spinner.shown = false }
             StyledRect {
                 id: spinner
@@ -281,7 +244,6 @@ Scope {
                         width: 24; height: 24
                         anchors.verticalCenter: parent.verticalCenter
                         Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.width: 3; border.color: Qt.alpha(Theme.colors.m3primary, 0.25) }
-                        // an arc turning (only while shown)
                         Shape {
                             anchors.fill: parent
                             preferredRendererType: Shape.CurveRenderer
@@ -290,7 +252,6 @@ Scope {
                                 PathAngleArc { centerX: 12; centerY: 12; radiusX: 10.5; radiusY: 10.5; startAngle: -90; sweepAngle: 110 }
                             }
                         }
-                        // busy spinner: tells the user work is in progress, so it keeps turning under reduce motion
                         RotationAnimation on rotation { id: spin; readonly property int spinPeriod: 900; running: spinner.visible; from: 0; to: 360; duration: spin.spinPeriod; loops: Animation.Infinite }
                     }
                     StyledText {
@@ -303,7 +264,6 @@ Scope {
         }
     }
 
-    // Overview backdrop (blurred still image; videos use the surface colour)
     Variants {
         model: Config.get("wallpaper.enabled", true) && Config.get("wallpaper.backdrop", true) ? Quickshell.screens : []
 
@@ -317,8 +277,6 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             anchors { top: true; bottom: true; left: true; right: true }
 
-            // blurred at a quarter of the screen's size, then scaled up: the blur passes and their
-            // buffers cost 1/16 of a full-screen blur (the result is soft anyway)
             Item {
                 id: backdropSmall
                 width: parent.width / 4; height: parent.height / 4

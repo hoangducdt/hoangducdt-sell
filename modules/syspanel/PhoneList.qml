@@ -5,7 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/kdeconnect.js" as K
 
-// 6.29: phones paired over KDE Connect (services/KdeConnect.qml): battery, ping, ring, send a file.
 ColumnLayout {
     id: root
     spacing: 2
@@ -40,7 +39,6 @@ ColumnLayout {
                 IconButton { visible: row.modelData.online; icon: "notifications_active"; padding: 4; onClicked: KdeConnect.act(row.modelData.id, "ping", "") }
                 IconButton { visible: row.modelData.online; icon: "ring_volume"; padding: 4; onClicked: KdeConnect.act(row.modelData.id, "ring", "") }
                 IconButton { visible: row.modelData.online; icon: "upload_file"; padding: 4; onClicked: KdeConnect.share(row.modelData.id) }
-                // 6.77: the clipboard's text / link
                 IconButton { visible: row.modelData.online; icon: "content_paste_go"; padding: 4; tooltip: I18n.tr("Gửi nội dung clipboard (chữ / link)"); onClicked: KdeConnect.sendClipboard(row.modelData.id) }
             }
         }

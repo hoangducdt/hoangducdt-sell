@@ -1,4 +1,3 @@
-// 6.52.2: auto-rotation from iio-sensor-proxy's monitor-sensor + the rotation lock.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const A = require("../lib/autorotate.js");
@@ -32,9 +31,6 @@ test("plan: locked or no panel → nothing; else the niri command", () => {
     assert.equal(A.plan("undefined", ["eDP-1"], false), null);
 });
 
-// audit 10 R3#6: the first line of monitor-sensor ("Has accelerometer (orientation: normal)") turned the
-// built-in panel back to normal at start-up — over a transform the person set in niri — and any laptop
-// with an accelerometer in its lid rotated, not only 2-in-1s.
 test("the first reading is not applied; only a change of orientation is", () => {
     assert.equal(A.plan("normal", ["eDP-1"], false, true), null);
     assert.deepEqual(A.plan("left-up", ["eDP-1"], false, false), ["niri", "msg", "output", "eDP-1", "transform", "90"]);

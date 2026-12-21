@@ -1,12 +1,6 @@
 import QtQuick
 import Quickshell
 
-// The blur of a drawer merged with the bar (EdgePanel's skyline: the drawer and the bar groups it
-// meets as one shape, ears and fillets included) — lib/edgeshape.js skylineBlur's pieces, applied in
-// order, all on one level (a circle nested under its square never cut it: the ears blurred whole
-// squares — user report 2026-12-06). Regions only combine rects and ellipses, and a list can't be
-// built at run time: a fixed set of slots, an unused one empty. 48 slots: a drawer and a few bar
-// groups use about 30.
 Region {
     id: sb
     property var pieces: []

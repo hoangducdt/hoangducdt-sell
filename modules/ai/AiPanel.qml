@@ -11,13 +11,10 @@ import qs.components
 import "../../lib/ai.js" as A
 import "../../lib/proc.js" as Proc
 
-// AI chat drawer on the right edge (full height). Enter sends, Shift+Enter = newline.
 DrawerWindow {
     id: win
 
     open: ShellState.openPanel === "ai"
-    // "Keep open" (pin button): the rest of the screen goes to the windows below — click, type and
-    // drag files from a file manager into the panel on a single screen (5.35); off on close
     property bool kept: false
     property bool showHistory: false
 
@@ -35,25 +32,20 @@ DrawerWindow {
         const t = input.text.trim();
         if (!t) return;
         popupKind = "";
-        // Slash commands work even while a reply is streaming.
         if (t.startsWith("/") && Ai.runSlash(t)) { input.text = ""; return; }
-        // an interactive-only Claude Code command typed in full: in a terminal
         if (Ai.provider === "claude-code" && /^\/[\w:-]+/.test(t) && (Ai.cliSlash?.terminal ?? []).includes(t.slice(1).split(/\s/)[0])) { Ai.runInTerminal(t); input.text = ""; return; }
         if (Ai.streaming) return;
-        // @mentions typed by hand are attached too.
         for (const m of A.mentions(t)) if (Ai.cwdFiles.indexOf(m) >= 0) Ai.attachFile(m);
         Ai.sendWhenReady(t);
         input.text = "";
     }
 
-    // an attached picture's chip: the file's own name; a screenshot / a pasted image: a short one
     function attachName(path: var, i: int): string {
         const n = String(path ?? "").split("/").pop();
         if (n.startsWith("sell-ai-shot-clip-")) return "clipboard-" + (i + 1) + ".png";
         if (n === "" || n.startsWith("sell-ai-shot-")) return "screenshot-" + (i + 1) + ".png";
         return n;
     }
-    // ── Popup state: "" | slash | mention | model | attach | folder | mode ──
     property string popupKind: ""
     property int popupIndex: 0
     property string browseDir: ""
@@ -68,8 +60,6 @@ DrawerWindow {
     readonly property var popupItems: {
         switch (popupKind) {
         case "slash": {
-            // the shell's own commands, then (Claude Code) the CLI's: its commands/skills, and the
-            // interactive ones that open in a terminal
             const own = A.slashCompletions(input.text.trim()).map(c => ({ label: "/" + c.cmd + (c.arg ? " " + c.arg : ""), hint: I18n.tr(c.hint), icon: "terminal", cmd: c.cmd }));
             if (Ai.provider !== "claude-code") return own;
             const cli = A.cliSlashCompletions(input.text, Ai.cliSlash, A.SLASH.map(c => c.cmd)).slice(0, 40)
@@ -87,7 +77,6 @@ DrawerWindow {
                 const list = Ai.models[p] ?? [];
                 if (list.length === 0) out.push({ group: g, label: Ai.modelErrors[p] ? Ai.modelErrors[p] : I18n.tr("Đang tải…"), icon: "hourglass_empty", provider: p, model: "" });
                 for (const m of list) {
-                    // a CLI's own name / note for it (lib/ai.js cliModelInfo); Claude Code's "other models" apart
                     const info = Ai.modelInfo[p]?.[m];
                     out.push({ group: info?.more ? g + " · " + I18n.tr("Mô hình khác") : g, label: info?.name || m || I18n.tr("Mặc định của CLI"),
                                hint: info?.note ?? "", icon: (p === Ai.provider && m === Ai.model) ? "check" : "smart_toy", provider: p, model: m, pick: true });
@@ -113,7 +102,7 @@ DrawerWindow {
     function updateSuggestions(): void {
         if (popupKind === "model" || popupKind === "attach" || popupKind === "folder" || popupKind === "mode") return;
         const t = input.text;
-        if (/^\/[\w:-]*$/.test(t.trim())) Ai.probeCliSlash();      // (Claude Code: its commands, once)
+        if (/^\/[\w:-]*$/.test(t.trim())) Ai.probeCliSlash();
         if (/^\/[\w:-]*$/.test(t.trim()) && (A.slashCompletions(t.trim()).length
                 || (Ai.provider === "claude-code" && A.cliSlashCompletions(t, Ai.cliSlash, A.SLASH.map(c => c.cmd)).length))) { popupKind = "slash"; }
         else if (Ai.cwd && A.mentionQuery(t, input.cursorPosition) !== null) { popupKind = "mention"; }
@@ -137,7 +126,7 @@ DrawerWindow {
         }
         case "model":
             if (it.settings) { ShellState.settingsPage = "Trợ lý AI"; ShellState.settingsOpen = true; win.close(); break; }
-            if (it.pick) { Ai.selectModel(it.provider, it.model, true); popupKind = ""; }   // ("" = a CLI's default)
+            if (it.pick) { Ai.selectModel(it.provider, it.model, true); popupKind = ""; }
             break;
         case "attach":
             popupKind = "";
@@ -178,28 +167,23 @@ DrawerWindow {
 
     layerNamespace: "sell-ai"
     panelCard: card
-    // a file dialog open (Tải lên từ máy): under the windows and without the keyboard, so the dialog
-    // can be clicked and typed into (it went behind this full-screen layer, keys came here), as Settings
-    WlrLayershell.layer: FilePicker.busy ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+    WlrLayershell.layer: FilePicker.busy ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: open && !FilePicker.busy ? (kept ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive) : WlrKeyboardFocus.None
-    // kept open: input only over the panel itself
     mask: kept ? keptMask : null
-    Region { id: keptMask; item: card.panel }   // (the drawn panel: the EdgePanel itself fills the window)
+    Region { id: keptMask; item: card.panel }
 
-    MouseArea { anchors.fill: parent; enabled: !FilePicker.busy && !win.kept; onClicked: win.close() }   // (a file dialog open: never closes)
+    MouseArea { anchors.fill: parent; enabled: !FilePicker.busy && !win.kept; onClicked: win.close() }
     Shortcut { sequence: "Escape"; onActivated: win.popupKind !== "" ? win.popupKind = "" : win.showHistory ? win.showHistory = false : win.close() }
 
     EdgePanel {
         id: card
-        // Same side as its bar button (left actions group).
         edges: ["top", "left", "bottom"]
         from: "left"
         open: win.open
         padding: Theme.padding.large
-        panelWidth: Math.max(380, Math.min(width - 80, Config.get("ai.panelWidth", 640)))   // 480 hid the input chips
+        panelWidth: Math.max(380, Math.min(width - 80, Config.get("ai.panelWidth", 640)))
         panelHeight: height
 
-        // drop images / files from a file manager: attached to the next message like the + menu's
         DropArea {
             id: drop
             anchors.fill: parent
@@ -229,13 +213,10 @@ DrawerWindow {
             anchors.fill: parent
             spacing: Theme.spacing.normal
 
-            // Header
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.small
                 MaterialIcon { icon: "smart_toy"; fill: 1; color: Theme.colors.m3primary; font.pixelSize: Theme.fontSize.extraLarge }
-                // title + provider line: take what the buttons leave and elide (they sized the whole
-                // panel content before, pushing the composer and buttons past the panel edge)
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
@@ -255,7 +236,6 @@ DrawerWindow {
                         color: (A.PROVIDERS[Ai.provider]?.needsKey && !Ai.keys[Ai.provider]) || (Ai.canLoad && Ai.loadError !== "") ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                     }
                 }
-                // Ollama: load the model now (no need to send a message first) / free its VRAM
                 IconButton {
                     visible: Ai.canLoad
                     icon: Ai.loadBusy !== "" ? "hourglass_top" : Ai.currentLoaded ? "eject" : "memory"
@@ -272,7 +252,6 @@ DrawerWindow {
                 IconButton { icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsPage = "Trợ lý AI"; ShellState.settingsOpen = true; } }
             }
 
-            // History list
             ListView {
                 visible: win.showHistory
                 Layout.fillWidth: true
@@ -287,7 +266,6 @@ DrawerWindow {
                     implicitHeight: 48
                     radius: Theme.rounding.normal
                     color: modelData.id === Ai.currentId ? Theme.tint(Theme.colors.m3secondaryContainer) : "transparent"
-                    // row click = open; declared first so the delete button (above it) gets its own clicks
                     StateLayer { radius: hrow.radius; onActivated: { Ai.currentId = hrow.modelData.id; win.showHistory = false; } }
                     RowLayout {
                         anchors.fill: parent
@@ -299,7 +277,6 @@ DrawerWindow {
                 }
             }
 
-            // Messages
             ListView {
                 id: msgs
                 visible: !win.showHistory
@@ -307,11 +284,8 @@ DrawerWindow {
                 Layout.fillHeight: true
                 clip: true
                 spacing: Theme.spacing.large
-                // History changes only when a message is added; the in-flight reply is the footer,
-                // so streaming never rebuilds earlier messages.
                 property bool stick: true
                 model: ScriptModel { values: Ai.current?.messages ?? [] }
-                // Right gutter: the scrollbar lives there instead of over bubbles and code blocks.
                 topMargin: Theme.spacing.small
                 bottomMargin: Theme.spacing.large
                 delegate: MessageView {
@@ -330,7 +304,6 @@ DrawerWindow {
                 onContentHeightChanged: if (stick) Qt.callLater(positionViewAtEnd)
                 ScrollBar.vertical: ScrollBar {
                     id: msgBar
-                    // Thin, and only while scrolling / hovered
                     contentItem: Rectangle {
                         implicitWidth: 4; radius: 2
                         color: Qt.alpha(Theme.colors.m3onSurface, 0.35)
@@ -356,8 +329,6 @@ DrawerWindow {
                 }
             }
 
-            // Attachments
-            // ── Suggestions / pickers above the input (slash, @file, model, folder) ──
             StyledRect {
                 id: popup
                 visible: !win.showHistory && win.popupKind !== ""
@@ -377,8 +348,6 @@ DrawerWindow {
                         StyledText { Layout.fillWidth: true; text: win.browseDir; size: "small"; elide: Text.ElideLeft }
                         Chip { text: I18n.tr("Chọn"); selected: true; onClicked: { Ai.setCwd(win.browseDir); win.popupKind = ""; input.forceActiveFocus(); } }
                     }
-                    // effort: one dot per level of this provider (Claude Code's own --effort values; the
-                    // API models: off…max), the chosen one ringed; what it means / the flag below
                     ColumnLayout {
                         id: effortRow
                         visible: win.popupKind === "mode" || win.popupKind === "model"
@@ -459,7 +428,6 @@ DrawerWindow {
                 }
             }
 
-            // ── Composer (Claude Code-like): attachment chips · text · toolbar ──
             StyledRect {
                 visible: !win.showHistory
                 Layout.fillWidth: true
@@ -517,12 +485,9 @@ DrawerWindow {
                     ScrollView {
                         id: inputScroll
                         Layout.fillWidth: true
-                        // never sized by the (long) placeholder: take the composer's width, wrap inside
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
                         Layout.preferredHeight: Math.min(180, Math.max(44, input.implicitHeight))
-                        // Text wraps, so never scroll sideways: the default horizontal bar showed
-                        // up on hover as a black stripe across the box.
                         contentWidth: availableWidth
                         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                         ScrollBar.vertical: ScrollBar {
@@ -548,14 +513,12 @@ DrawerWindow {
                                 if (win.popupKind !== "" && win.popupItems.length > 0) {
                                     if (e.key === Qt.Key_Down) { win.popupIndex = (win.popupIndex + 1) % win.popupItems.length; e.accepted = true; return; }
                                     if (e.key === Qt.Key_Up) { win.popupIndex = (win.popupIndex - 1 + win.popupItems.length) % win.popupItems.length; e.accepted = true; return; }
-                                    // Enter in the slash list: complete an unfinished command instead of sending "/mo".
                                     const enter = e.key === Qt.Key_Return || e.key === Qt.Key_Enter;
                                     if (e.key === Qt.Key_Tab || (enter && (win.popupKind !== "slash" || !A.parseSlash(input.text)))) { win.pick(win.popupIndex); e.accepted = true; return; }
                                     if (e.key === Qt.Key_Escape) { win.popupKind = ""; e.accepted = true; return; }
                                 }
-                                EmacsKeys.handle(input, e, [], false);   // 6.106
+                                EmacsKeys.handle(input, e, [], false);
                                 if (e.accepted) return;
-                                // Ctrl+V: an image on the clipboard is attached; text pastes as usual
                                 if (e.matches(StandardKey.Paste)) {
                                     Ai.pasteClipboard(() => input.paste());
                                     e.accepted = true;
@@ -569,7 +532,6 @@ DrawerWindow {
                         }
                     }
 
-                    // the microphone while recording: a live wave of its input level
                     Item {
                         visible: Voice.state === "recording"
                         Layout.fillWidth: true
@@ -603,33 +565,28 @@ DrawerWindow {
                             : Voice.state === "transcribing" ? I18n.tr("Đang chuyển giọng nói thành chữ…")
                             : Voice.error ? Voice.error + (Voice.engine === "local" && !Voice.hasWhisper && Voice.error.indexOf("whisper") >= 0 ? I18n.tr(" — hoặc chọn API trong Cài đặt → Trợ lý AI") : "") : ""
                     }
-                    // Toolbar
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 2
                         IconButton { icon: "add"; padding: 4; onClicked: win.togglePopup("attach") }
                         IconButton { icon: "terminal"; padding: 4; onClicked: { input.insert(input.cursorPosition, "/"); input.forceActiveFocus(); } }
                         ToolChip {
-                            Layout.fillWidth: false     // short labels: always whole
+                            Layout.fillWidth: false
                             icon: "folder"
                             text: Ai.cwd ? Ai.cwd.replace(/^.*\//, "") || "/" : I18n.tr("Thư mục")
                             active: Ai.cwd !== ""
                             onClicked: { win.browse(Ai.cwd || Paths.home); win.togglePopup("folder"); }
                         }
-                        // mode (Thủ công / Tự sửa / Lập kế hoạch / Tự động) + effort, as in Claude Code
                         ToolChip {
                             Layout.fillWidth: false
                             readonly property var m: A.MODES.find(x => x.id === Ai.mode) ?? A.MODES[0]
                             icon: m.icon
-                            // edits / auto without a working folder only ask (it would act in the home folder)
-                            // (a web page / file in the chat: Claude Code only plans — audit 4 R2#10)
                             text: I18n.tr(m.label) + (Ai.runMode === "plan" && Ai.mode !== "plan" ? I18n.tr(" · chỉ lập kế hoạch (có nội dung ngoài)") : Ai.runMode !== Ai.mode ? I18n.tr(" · cần thư mục") : "")
                             maxText: Ai.runMode !== Ai.mode ? 200 : 110
                             active: win.popupKind === "mode" || Ai.mode !== "manual"
                             onClicked: win.togglePopup("mode")
                         }
                         Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
-                        // elastic: full name when there is room, elided down to ~70 px otherwise
                         ToolChip {
                             icon: "smart_toy"
                             text: (Ai.modelInfo[Ai.provider]?.[Ai.model]?.name || Ai.model) || (Ai.cli ? A.PROVIDERS[Ai.provider].label : I18n.tr("Chọn model"))
@@ -638,7 +595,6 @@ DrawerWindow {
                             Layout.minimumWidth: 70
                             onClicked: { Ai.fetchModels(); win.togglePopup("model"); }
                         }
-                        // effort, always in sight: this provider's levels as dots (click one), its name beside
                         StyledRect {
                             implicitWidth: effRow.implicitWidth + Theme.padding.normal * 2
                             implicitHeight: 26
@@ -666,7 +622,6 @@ DrawerWindow {
                                 }
                             }
                         }
-                        // Voice: click to talk, click again to stop → text lands in the box
                         IconButton {
                             id: micBtn
                             icon: Voice.state === "recording" ? "stop_circle" : Voice.state === "transcribing" ? "hourglass_top" : "mic"
@@ -674,7 +629,6 @@ DrawerWindow {
                             padding: 6
                             enabled: Voice.state !== "transcribing" && Voice.state !== "downloading"
                             onClicked: Voice.toggle()
-                            // recording pulse: decorative (the button already shows it records), stops with Theme.calm
                             SequentialAnimation on opacity {
                                 id: recPulse
                                 readonly property int halfMs: 500
@@ -705,11 +659,9 @@ DrawerWindow {
         property int maxText: 110
         signal clicked
         implicitHeight: 26
-        // elastic in the toolbar: shrinks (eliding its text) when space is short, never past its natural size
         Layout.fillWidth: true
         Layout.minimumWidth: 44
         Layout.maximumWidth: implicitWidth
-        // natural width from the (uncut) text, so a shrunk chip can grow back
         implicitWidth: Math.ceil(18 + 4 + Math.min(tcMeasure.implicitWidth, maxText) + Theme.padding.normal * 2) + 1
         StyledText { id: tcMeasure; visible: false; text: tc.text; size: "small" }
         radius: Theme.rounding.full

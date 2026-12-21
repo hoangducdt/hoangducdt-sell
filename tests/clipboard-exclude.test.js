@@ -1,6 +1,4 @@
 "use strict";
-// 6.26: nothing copied while an excluded app (a password manager by default) has the focus is stored:
-// the shell keeps a flag file while such an app is focused, the store watcher skips while it exists.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
@@ -21,7 +19,6 @@ test("the store watcher skips while the flag file exists, stores again once it i
         fs.rmSync(flag);
         run("b");
         assert.equal(fs.readFileSync(path.join(d, "stored"), "utf8"), "store:a\nstore:b\n");
-        // without a flag path (old callers) it stores as before
         const plain = C.watchCmd("text").slice(4);
         spawnSync(plain[0], plain.slice(1), { input: "c", env: Object.assign({}, process.env, { PATH: d + ":" + process.env.PATH }) });
         assert.match(fs.readFileSync(path.join(d, "stored"), "utf8"), /store:c\n$/);

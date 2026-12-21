@@ -20,7 +20,6 @@ type env struct {
 	onDisk     func() bool
 }
 
-// setup: home and disk are folders taken for two disks; the contents are in home.
 func setup(t *testing.T) *env {
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -121,7 +120,6 @@ func (e *env) none(ps ...string) {
 	}
 }
 
-// The real machine, 2026-12-21: OneDrive's folder on another disk, its 87 GB of files in the home folder's.
 func TestContentsFollowTheFolder(t *testing.T) {
 	e := setup(t)
 	e.fill(e.o.Default)
@@ -136,21 +134,18 @@ func TestContentsFollowTheFolder(t *testing.T) {
 	if last == 0 {
 		t.Error("no progress")
 	}
-	if r := e.open(); r.Dir != data { // (the next start: nothing to do)
+	if r := e.open(); r.Dir != data {
 		t.Fatalf("%+v", r)
 	}
-	// another folder of the same disk: by a rename
 	e.o.Mount = e.disk + "/Cloud/One"
 	if r := e.open(); r.Dir != e.disk+"/Cloud/.One-data" {
 		t.Fatalf("%+v", r)
 	}
 	e.none(data)
-	// a folder for one run only: left where they are
 	e.o.Mount = ""
 	if r := e.open(); r.Dir != e.disk+"/Cloud/.One-data" {
 		t.Fatalf("%+v", r)
 	}
-	// back home
 	e.o.Mount = e.home + "/OneDrive"
 	if r := e.open(); r.Dir != e.o.Default {
 		t.Fatalf("%+v", r)
@@ -171,7 +166,6 @@ func TestNewDriveStartsOnTheFoldersDisk(t *testing.T) {
 	}
 }
 
-// Stopped half way: what came over is kept and the move goes on; changed since, a file is copied again.
 func TestCutMoveGoesOn(t *testing.T) {
 	e := setup(t)
 	e.fill(e.o.Default)
@@ -196,13 +190,12 @@ func TestCutMoveGoesOn(t *testing.T) {
 	e.none(r.Dir+"/d1/freed", e.o.Default)
 }
 
-// Cut between the last steps (the copy named, not recorded yet): that copy is whole, the old one goes.
 func TestCutBeforeTheRecord(t *testing.T) {
 	e := setup(t)
 	e.fill(e.o.Default)
 	data := e.disk + "/.OneDrive-data"
 	e.fill(data)
-	if err := errors.Join(mark(data, e.o), mark(e.o.Default, e.o)); err != nil { // (as its own copy is)
+	if err := errors.Join(mark(data, e.o), mark(e.o.Default, e.o)); err != nil {
 		t.Fatal(err)
 	}
 	if err := (&record{Dir: e.o.Default, Moving: data}).save(e.o.Record); err != nil {
@@ -215,7 +208,6 @@ func TestCutBeforeTheRecord(t *testing.T) {
 	e.none(e.o.Default)
 }
 
-// Not enough room, or a place that can't hold them: the contents stay, and why is said.
 func TestStaysWhenItCannotMove(t *testing.T) {
 	e := setup(t)
 	e.fill(e.o.Default)
@@ -238,12 +230,11 @@ func TestStaysWhenItCannotMove(t *testing.T) {
 	e.check(e.o.Default)
 }
 
-// The disk not mounted: nothing starts over an empty place; another folder chosen: only when all was sent.
 func TestDiskGone(t *testing.T) {
 	e := setup(t)
 	e.fill(e.o.Default)
 	e.open()
-	e.onDisk() // (off)
+	e.onDisk()
 	if _, err := Current(e.o); !errors.Is(err, ErrDisk) {
 		t.Fatal(err)
 	}
@@ -263,9 +254,8 @@ func TestDiskGone(t *testing.T) {
 	if r := e.open(); r.Dir != e.o.Default || !exists(e.o.Default) {
 		t.Fatalf("%+v", r)
 	}
-	e.onDisk() // (on again: untouched, and not used)
+	e.onDisk()
 	e.check(e.disk + "/.OneDrive-data")
-	// the same disk chosen again: what is there is of before — set aside, never taken or removed
 	e.o.Mount = e.disk + "/OneDrive"
 	if r := e.open(); r.Dir != e.disk+"/.OneDrive-data" || exists(r.Dir+"/d1") {
 		t.Fatalf("%+v", r)
@@ -273,7 +263,6 @@ func TestDiskGone(t *testing.T) {
 	e.check(e.disk + "/.OneDrive-data.old1")
 }
 
-// A link the user put in the place of the folder, or a broken record: nothing is moved, nothing guessed.
 func TestLeavesWhatIsNotItsOwn(t *testing.T) {
 	e := setup(t)
 	e.fill(e.home + "/mine")
@@ -292,7 +281,6 @@ func TestLeavesWhatIsNotItsOwn(t *testing.T) {
 	}
 }
 
-// Two real file systems, when the machine has them.
 func TestRealDisks(t *testing.T) {
 	a := t.TempDir()
 	b, err := os.MkdirTemp("/dev/shm", "place")
@@ -317,7 +305,6 @@ func TestRealDisks(t *testing.T) {
 	e.none(e.o.Default)
 }
 
-// audit 6.160.8 R1-01 / R3-C1: a ".part" beside the new place that this drive did not make is not removed.
 func TestForeignPartIsKept(t *testing.T) {
 	e := setup(t)
 	e.fill(e.o.Default)
@@ -332,8 +319,6 @@ func TestForeignPartIsKept(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-02 / R3-C3: a move recorded as begun, and a folder at its place this drive did not make
-// (no copy of its own was ever finished there): not taken for the contents, the old ones not removed.
 func TestResumeTakesOnlyItsOwnCopy(t *testing.T) {
 	e := setup(t)
 	e.fill(e.o.Default)
@@ -351,8 +336,6 @@ func TestResumeTakesOnlyItsOwnCopy(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-02: the record renamed into place, then its folder not synced: the move is done (the record
-// is what the next start reads) — not undone by renaming the contents away from where it points.
 func TestRecordPublishedButNotSynced(t *testing.T) {
 	e := setup(t)
 	e.fill(e.o.Default)
@@ -378,8 +361,6 @@ func TestRecordPublishedButNotSynced(t *testing.T) {
 	e.none(e.o.Default)
 }
 
-// audit 6.160.8 R1-03 / R3-C2: two drives never share their contents — folders whose names differ by a dot,
-// and a place already holding another drive's contents (refused, those left as they are).
 func TestDrivesNeverShareContents(t *testing.T) {
 	if Beside("/d/Cloud") == Beside("/d/.Cloud") {
 		t.Fatal("/d/Cloud and /d/.Cloud share " + Beside("/d/Cloud"))
@@ -399,14 +380,11 @@ func TestDrivesNeverShareContents(t *testing.T) {
 	e.none(a.Dir + ".old1")
 }
 
-// audit 6.160.8 R3-H9: another disk at the same mount point (the contents' folder not on it): with changes
-// not sent, their only copy was on the other disk — not started over an empty folder (ErrDisk, as a disk not
-// mounted); all sent, a new folder (downloaded again as opened).
 func TestAnotherDiskAtTheSameMountPoint(t *testing.T) {
 	e := setup(t)
 	e.fill(e.o.Default)
 	data := e.open().Dir
-	if err := os.Rename(data, e.disk+"/elsewhere"); err != nil { // (what the new disk lacks)
+	if err := os.Rename(data, e.disk+"/elsewhere"); err != nil {
 		t.Fatal(err)
 	}
 	unsent := true
@@ -415,13 +393,11 @@ func TestAnotherDiskAtTheSameMountPoint(t *testing.T) {
 		t.Fatalf("Open: %v", err)
 	}
 	unsent = false
-	if r := e.open(); r.Dir != data { // (made by the cache, empty)
+	if r := e.open(); r.Dir != data {
 		t.Fatalf("%+v", r)
 	}
 }
 
-// audit 6.160.8 R2-07: a folder others can write to (a shared 1777 one): another user could swap the copy
-// being made for a link between its removal and its making. Not taken as the contents' place.
 func TestProbeRefusesWorldWritableParent(t *testing.T) {
 	d := filepath.Join(t.TempDir(), "shared")
 	if err := os.Mkdir(d, 0o755); err != nil {
@@ -441,12 +417,10 @@ func TestProbeRefusesWorldWritableParent(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 N1: another drive's folder (a FUSE mount) inside a folder this drive removes or copies — the
-// old contents after a move, a copy no longer wanted, a store reset: never gone through, never emptied.
 func TestRemoveTreeStopsAtAMountInside(t *testing.T) {
 	e := setup(t)
 	old := e.home + "/old"
-	inner := old + "/sub" // (the other drive's mount)
+	inner := old + "/sub"
 	if err := os.MkdirAll(inner, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -478,11 +452,8 @@ func TestRemoveTreeStopsAtAMountInside(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 N1: a drive's folder inside contents marked as a drive's (its own, the other's, a default
-// place, a copy being made): refused, not mounted there.
 func TestMountInsideContentsRefused(t *testing.T) {
 	e := setup(t)
-	// (the other drive's contents kept at their default place: "space", "failed"…)
 	other := Options{Record: e.home + "/st2/files-place.json", Default: e.home + "/st2/files"}
 	if err := os.MkdirAll(other.Default, 0o700); err != nil {
 		t.Fatal(err)
@@ -502,16 +473,13 @@ func TestMountInsideContentsRefused(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R3b-H1: the mark named the record file by its path — the home renamed or moved, XDG_STATE_HOME
-// set, both drives refused their own contents for good ("holds another drive's files"). A mark made then
-// (the record's old path, gone now) is taken back and made again; another drive's is never taken.
 func TestMarkSurvivesMovedStateDir(t *testing.T) {
 	e := setup(t)
 	if _, err := Open(context.Background(), e.o); err != nil {
 		t.Fatal(err)
 	}
 	data := Beside(e.o.Mount)
-	if err := os.WriteFile(data+"/"+markName, []byte(e.o.Record), 0o600); err != nil { // (a mark of before)
+	if err := os.WriteFile(data+"/"+markName, []byte(e.o.Record), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(e.home+"/new", 0o755); err != nil {
@@ -529,7 +497,6 @@ func TestMarkSurvivesMovedStateDir(t *testing.T) {
 	if b, _ := os.ReadFile(data + "/" + markName); strings.HasPrefix(string(b), "/") {
 		t.Fatalf("mark %q: still a path", b)
 	}
-	// moved again, the new mark with it
 	if err := os.Rename(e.home+"/new/st", e.home+"/st"); err != nil {
 		t.Fatal(err)
 	}
@@ -544,7 +511,6 @@ func TestMarkFromOtherAccountStillRefused(t *testing.T) {
 	if err := os.MkdirAll(data, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	// the other drive's mark, of before (a path gone) and of now
 	for _, m := range []string{e.home + "/gone/gdrive/files-place.json", "gdrive:0123"} {
 		if err := os.WriteFile(data+"/"+markName, []byte(m), 0o600); err != nil {
 			t.Fatal(err)
@@ -558,8 +524,6 @@ func TestMarkFromOtherAccountStillRefused(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R3b-H4: a folder chosen through a link of the user's own (~/Data -> /mnt/F): the link's own
-// mode (0777) was taken as "others can write", the contents kept on the system disk. Its target is what counts.
 func TestProbeThroughSymlinkedParent(t *testing.T) {
 	root := t.TempDir()
 	target := filepath.Join(root, "disk")
@@ -573,13 +537,12 @@ func TestProbeThroughSymlinkedParent(t *testing.T) {
 	if why, err := probe(link); err != nil {
 		t.Fatalf("%q %v: refused through the user's link", why, err)
 	}
-	if err := os.Chmod(target, 0o1777); err != nil { // (its target shared: refused as before)
+	if err := os.Chmod(target, 0o1777); err != nil {
 		t.Fatal(err)
 	}
 	if why, err := probe(link); err == nil || why != Denied {
 		t.Fatalf("%q %v: a shared target taken", why, err)
 	}
-	// a link in a folder others can write in: could be swapped for another — refused
 	if err := os.Chmod(target, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -598,13 +561,11 @@ func TestProbeThroughSymlinkedParent(t *testing.T) {
 	}
 }
 
-// audit 6.160.8.10 F7: the old contents not removed (a disk mounted inside them meanwhile): the drive did not
-// start at all. It starts, on the contents moved; the old ones are removed at a later start.
 func TestDropRefusedKeepsRunning(t *testing.T) {
 	e := setup(t)
 	e.fill(e.o.Default)
 	inner := e.o.Default + "/d1"
-	mountedInside := true // (from when the copy has its name: a disk mounted inside the old one then)
+	mountedInside := true
 	dev := device
 	device = func(p string) (uint64, error) {
 		if mountedInside && exists(e.disk+"/.OneDrive-data") && (p == inner || strings.HasPrefix(p, inner+"/")) {

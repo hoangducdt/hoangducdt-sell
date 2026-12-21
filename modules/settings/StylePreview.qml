@@ -2,13 +2,11 @@ import QtQuick
 import qs.theme
 import "../../lib/styles.js" as Styles
 
-// Mini screen showing a style's shape: bar (floating pills / band), frame, rounding,
-// transparency and a drawer attached to the right edge. `name` = style id.
 Item {
     id: root
     property string name: "floating"
     readonly property var st: Styles.resolve(name)
-    readonly property real k: height / 160          // preview scale (a ~1080p screen → 160 px tall)
+    readonly property real k: height / 160
     readonly property real barH: Math.max(5, st.bar.height * k * 0.42)
     readonly property real r: Math.max(1.5, st.rounding.normal * k * 0.7)
     readonly property real gap: st.bar.floating ? Math.max(2, st.bar.margin * k * 0.7) : 0
@@ -16,7 +14,6 @@ Item {
     readonly property real alpha: st.transparency.enabled ? Math.min(0.85, st.transparency.base) : 1
     readonly property color surf: Qt.alpha(Theme.colors.m3surface, alpha)
 
-    // wallpaper
     Rectangle {
         anchors.fill: parent
         radius: 6
@@ -26,7 +23,6 @@ Item {
             GradientStop { position: 1; color: Qt.tint(Theme.colors.m3surfaceContainer, Qt.alpha(Theme.colors.m3tertiary, 0.3)) }
         }
     }
-    // frame: band + thin border around the screen
     Rectangle {
         visible: root.frame
         anchors.fill: parent
@@ -35,7 +31,6 @@ Item {
         border.width: Math.max(2, root.st.frame.thickness * root.k + 2)
         border.color: root.surf
     }
-    // bar: one band (flat/framed) or separate pills (floating styles)
     Rectangle {
         visible: !root.st.bar.separatePills || root.frame
         x: root.gap; y: root.gap
@@ -62,7 +57,6 @@ Item {
             border.color: Qt.alpha(Theme.colors.m3onSurface, 0.25)
         }
     }
-    // drawer attached under the bar on the right
     Rectangle {
         readonly property real topY: root.frame || !root.st.bar.separatePills ? root.gap + root.barH : 0
         x: parent.width - width - (root.frame ? Math.max(2, root.st.frame.thickness * root.k + 2) : 0)

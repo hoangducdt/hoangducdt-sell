@@ -2,12 +2,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const P = require("../lib/proc.js");
 
-// a watcher that dies at once, again and again
 function deaths(n, opts, life) {
     let st = { fails: 0, since: 0 }, now = 0;
     const delays = [];
     for (let i = 0; i < n; i++) {
-        st.since = now; now += life;                 // ran `life` ms, then exited
+        st.since = now; now += life;
         const r = P.restartPlan(st, now, opts);
         delays.push(r.delay);
         st = { fails: r.fails, since: 0 };
@@ -44,6 +43,5 @@ test("notifyArgv: one app name for every shell notification (5.69), urgency / ic
     assert.deepEqual(P.notifyArgv("A", "", { urgency: "critical", icon: "alarm" }), ["notify-send", "-a", P.APP, "-u", "critical", "-i", "alarm", "--", "A"]);
     assert.deepEqual(P.notifyArgv("A", "b", { actions: ["open=Mở"] }), ["notify-send", "-a", P.APP, "-A", "open=Mở", "--", "A", "b"]);
     assert.equal(P.APP, "Hoàng Đức Sell");
-    // "--": a summary / body starting with "-" is never read as a flag
     assert.deepEqual(P.notifyArgv("-x", "-y").slice(-3), ["--", "-x", "-y"]);
 });

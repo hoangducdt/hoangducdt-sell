@@ -14,7 +14,7 @@ test("primaryDevice: the card the default route goes through (lowest metric) —
     const devs = [{ dev: "eth0", type: "ethernet", connected: true, conn: "Wired" }, { dev: "wlan0", type: "wifi", connected: true, conn: "Nha" }];
     assert.equal(N.primaryDevice(devs, "default via 192.168.1.1 dev wlan0 proto dhcp metric 600\ndefault via 192.168.1.1 dev eth0 proto static metric 100\n").dev, "eth0");
     assert.equal(N.primaryDevice(devs, "default via 10.0.0.1 dev wlan0 metric 50\ndefault via 192.168.1.1 dev eth0 metric 100\n").dev, "wlan0");
-    assert.equal(N.primaryDevice(devs, "").dev, "eth0");            // no route yet: a connected cable first
+    assert.equal(N.primaryDevice(devs, "").dev, "eth0");
     assert.equal(N.primaryDevice([], ""), null);
 });
 
@@ -24,15 +24,12 @@ test("4.7.6: 'connected (externally)' counts; VPN / modem kept as kind other; th
     const d = N.parseDevices(out);
     assert.deepEqual(d.map(x => [x.dev, x.type, x.connected]), [["eth0", "ethernet", true], ["wg0", "other", true], ["wwan0", "other", true], ["wlan0", "wifi", false]]);
     assert.equal(d.find(x => x.dev === "wwan0").via, "gsm");
-    // the VPN carries the default route: the panel's centre / the bar still show the cable
     assert.equal(N.primaryDevice(d, "default dev wg0 proto static metric 50\ndefault via 192.168.1.1 dev eth0 metric 100\n").dev, "eth0");
-    // only a modem up: that is the Internet (was "offline")
     const m = N.parseDevices("wwan0:gsm:connected:Viettel\nwlan0:wifi:disconnected:\n");
     assert.equal(N.primaryDevice(m, "default via 10.64.0.1 dev wwan0 metric 700\n").dev, "wwan0");
     assert.equal(N.primaryDevice(m, "").dev, "wwan0");
 });
 
-// 4.7 LOW (R1#9): "disconnect Wi-Fi" took the first Wi-Fi card nmcli listed, not the connected one
 test("wifiDisconnectArgv: every connected Wi-Fi card, none → null", () => {
     const N = require("../lib/nmcli.js");
     const devs = [{ dev: "wlan0", type: "wifi", connected: false }, { dev: "enp5s0", type: "ethernet", connected: true },
@@ -42,8 +39,6 @@ test("wifiDisconnectArgv: every connected Wi-Fi card, none → null", () => {
     assert.equal(N.wifiDisconnectArgv(null), null);
 });
 
-// 4.7 LOW (R3#9): a saved profile named otherwise than its SSID ("Nhà", "Wi-Fi 2") wasn't seen as
-// saved: connect asked for the password again, forget did nothing
 test("parseSavedWifi: profiles (uuid, name) by their real SSID", () => {
     const N = require("../lib/nmcli.js");
     const text = "connection.id:Nhà\nconnection.uuid:1111-a\n802-11-wireless.ssid:Home\\:5G\n\nconnection.id:Cafe\nconnection.uuid:2222-b\n802-11-wireless.ssid:Cafe\n\n";
@@ -134,8 +129,6 @@ test("meteredOf: NetworkManager's Metered — yes / guessed yes; no, guessed no,
     assert.equal(N.meteredOf("u 4"), false); assert.equal(N.meteredOf("u 0"), false); assert.equal(N.meteredOf(""), false);
 });
 
-// The list's "in use" comes from the cards (refreshed at once by nmcli monitor), not from the last scan:
-// after Disconnect / Connect the scan's IN-USE stayed until the next rescan (seconds, or never)
 test("withActive: the Wi-Fi in use from the connected cards, mapped through saved profiles; in use first", () => {
     const N = require("../lib/nmcli.js");
     const scanned = [{ ssid: "A", signal: 90, secure: true, active: true }, { ssid: "B", signal: 50, secure: false, active: false }];
@@ -149,8 +142,6 @@ test("withActive: the Wi-Fi in use from the connected cards, mapped through save
     assert.strictEqual(scanned[0].active, true, "the scanned list is not changed");
 });
 
-// audit 11 R1#3: a Wi-Fi name is chosen by whoever runs the access point — a zero-width or a bidi
-// character showed raw where the password is asked ("Free<U+200B>WiFi" read as "FreeWiFi", a reversed tail)
 test("a hidden / bidi character in an SSID is shown as ⟨U+…⟩ where a password is asked", () => {
     const N = require("../lib/nmcli.js");
     assert.deepEqual(N.ssidShown("Free\u200bWiFi"), { text: "Free⟨U+200B⟩WiFi", hidden: true });

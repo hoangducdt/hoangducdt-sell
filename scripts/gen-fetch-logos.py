@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
-"""Animated fastfetch logos in the shell's style, drawn from scratch in the theme's colours: each frame
+import base64
+import fcntl
+import math
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+USAGE = """Animated fastfetch logos in the shell's style, drawn from scratch in the theme's colours: each frame
 is an SVG (rounded Material 3 shapes, the shell's own motifs), joined into a looping GIF by ImageMagick,
 on a transparent background (kitty's background_opacity shows through).
     python3 -I scripts/gen-fetch-logos.py <out dir> <primary> <secondary> <tertiary> <surface>
@@ -10,19 +19,11 @@ fastfetch logo type kitty-icat) animates right: an animated WebP is drawn with e
 one, an APNG not at all (kitty 0.51, checked 2026-12-06). GIF alpha is on/off, so no shape is
 see-through: the dim tones are solid colours mixed with the surface colour.
 """
-import base64
-import fcntl
-import math
-import os
-import shutil
-import subprocess
-import sys
-import tempfile
 
-VERSION = "3"    # bump when a logo changes: logos made by an older version are drawn again
-S = 240          # drawing size (the shapes' coordinates)
-PX = 600         # frame size (px): about twice what kitty shows (36×18 cells), so it is scaled down — smooth
-N = 48           # frames per loop
+VERSION = "3"
+S = 240
+PX = 600
+N = 48
 FPS = 24
 C = S / 2
 
@@ -45,10 +46,7 @@ def path(pts, close=True):
     return d + (" Z" if close else "")
 
 
-# --- the logos: f(frame phase 0..1, colours) -> svg body ----------------------------------------
-
 def orbit(ph, p, s, t, bg):
-    """The network popup's orbit: a core and three tilted rings, each with a moon (1, 2, 3 turns a loop)."""
     out = []
     rings = [(96, 34, -25, p, 1), (82, 30, 35, s, -2), (66, 24, 90, t, 3)]
     for rx, ry, rot, col, _speed in rings:
@@ -67,7 +65,6 @@ def orbit(ph, p, s, t, bg):
 
 
 def wave(ph, p, s, t, bg):
-    """The wave ring (WaveStroke): rings whose radius ripples, turning against each other."""
     out = []
     for _k, (r0, amp, waves, col, w, sp) in enumerate([(92, 7, 8, t, 6, -1), (72, 8, 6, s, 7, 2), (50, 6, 5, p, 9, -3)]):
         pts = []
@@ -81,7 +78,6 @@ def wave(ph, p, s, t, bg):
 
 
 def bars(ph, p, s, t, bg):
-    """The visualiser: rounded pills bouncing, colour running primary → tertiary."""
     out, n, w, gap = [], 7, 20, 10
     x0 = C - (n * w + (n - 1) * gap) / 2
     for i in range(n):
@@ -92,7 +88,6 @@ def bars(ph, p, s, t, bg):
 
 
 def cookie(ph, p, s, t, bg):
-    """Material 3 Expressive shapes: a scalloped 'cookie' turning and breathing, a softer one inside."""
     def shape(r, lobes, depth, rot):
         pts = []
         for i in range(241):
@@ -109,13 +104,11 @@ def cookie(ph, p, s, t, bg):
 
 
 def brand(uri):
-    """A logo (data: URI) on its own: floating, breathing, a light sweeping across it once a loop."""
     def draw(ph, p, s, t, bg):
         w = 2 * math.pi * ph
         z = 196 * (1 + 0.03 * math.sin(w))
         x, y = C - z / 2, C - z / 2 + 7 * math.sin(w)
         img = f'<image href="{uri}" x="{x:.2f}" y="{y:.2f}" width="{z:.2f}" height="{z:.2f}"/>'
-        # the sweep: a slanted white band crossing in the first half of the loop, only on the logo
         bx = -120 + 480 * min(1.0, ph * 2)
         return (f'<defs><mask id="m" mask-type="alpha">{img}</mask></defs>{img}'
                 f'<g mask="url(#m)"><rect x="{bx:.2f}" y="-60" width="46" height="360" fill="#ffffff" '
@@ -127,7 +120,6 @@ BRANDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets"
 
 
 def sources():
-    """name -> data: URI of the distro / compositor logos (assets/logos/*.svg)."""
     found = {}
     for name in ("cachyos", "niri"):
         try:
@@ -145,20 +137,17 @@ LOGOS = {"orbit": orbit, "wave": wave, "bars": bars, "cookie": cookie}
 
 def main():
     if len(sys.argv) < 6:
-        sys.exit(__doc__)
+        sys.exit(USAGE)
     out, p, s, t, bg = sys.argv[1:6]
     for c in (p, s, t, bg):
         if len(c) != 7 or c[0] != "#" or any(ch not in "0123456789abcdefABCDEF" for ch in c[1:]):
             sys.exit(f"not a colour: {c}")
-    # already made in these colours (by this version of the logos): nothing to do
     os.makedirs(out, exist_ok=True)
     logos = dict(LOGOS)
     for name, uri in sources().items():
         logos[name] = brand(uri)
     key = " ".join([VERSION, p, s, t, bg, *sorted(logos)]).lower()
     stamp = os.path.join(out, ".colors")
-    # one run at a time per folder (a shell reloading while its run still draws, a second shell): two
-    # runs wrote the same partial file and one magick failed. The second waits, then finds them made.
     lock = open(os.path.join(out, ".lock"), "a")
     fcntl.flock(lock, fcntl.LOCK_EX)
     try:
@@ -171,14 +160,10 @@ def main():
     magick = shutil.which("magick")
     if not magick:
         sys.exit("needs ImageMagick (magick)")
-    # SVG through librsvg (else ImageMagick's own renderer), never its Inkscape delegate: 288 Inkscape runs,
-    # each rewriting the user's recently-used.xbel — the shell's DesktopEntries, watching ~/.local/share,
-    # then read every .desktop file again each time (audit 6.160.8 P5-5); librsvg is ~80× faster too
     formats = subprocess.run([magick, "-list", "format"], capture_output=True, text=True).stdout
     reader = "rsvg:" if any(line.split()[:1] == ["RSVG*"] or line.split()[:1] == ["RSVG"] for line in formats.splitlines()) \
         else "msvg:"
     with tempfile.TemporaryDirectory() as tmp:
-        # (and whatever magick starts writes its data in tmp, not the user's)
         env = {**os.environ, "XDG_DATA_HOME": os.path.join(tmp, "data")}
         for name, draw in logos.items():
             frames = []
@@ -189,8 +174,6 @@ def main():
                 frames.append(reader + f)
             dst = os.path.join(out, name + ".gif")
             part = dst + f".{os.getpid()}.part.gif"
-            # (+dither: a dithered gradient crawls from frame to frame; -loop 3: played a few times, then
-            # still — not redrawn forever in every terminal that shows it, audit 7 R5#F8)
             try:
                 subprocess.run([magick, "-background", "none", "-delay", f"1x{FPS}", "-dispose", "Background",
                                 *frames, "+dither", "-loop", "3", part], check=True, env=env)

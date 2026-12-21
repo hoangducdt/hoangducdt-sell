@@ -7,39 +7,32 @@ import qs.config
 import "../lib/plymouth.js" as P
 import "../lib/wallpaper.js" as W
 
-// Boot splash (Plymouth): installed themes with their animation frames (moving previews), the
-// current theme, applying one (pkexec plymouth-set-default-theme -R → rebuilds the initramfs),
-// and a video splash: build() cuts the chosen video into frames + a script theme in
-// ~/.cache/hoangducdt/plymouth/hoangducdt-video (previewed here exactly as it will play),
-// applyVideo() installs it (pkexec scripts/plymouth-video.sh install).
 Singleton {
     id: root
 
     readonly property string themesDir: "/usr/share/plymouth/themes"
     property string current: ""
-    property var themes: []          // [{ name, frames: [paths], preview }]
+    property var themes: []
     property bool available: false
     property bool busy: false
     property string message: ""
     property bool messageOk: true
 
-    // video splash
     readonly property var video: P.normalizeVideo(Config.get("bootSplash.video", P.VIDEO_DEFAULTS))
     readonly property string videoSource: video.source === "file" ? video.file : Wallpaper.current
     readonly property bool videoUsable: W.kind(videoSource) === "video"
     readonly property string script: Qt.resolvedUrl("../scripts/plymouth-video.sh").toString().replace(/^file:\/\//, "")
     readonly property string buildDir: Paths.cacheDir + "/plymouth/" + P.VIDEO_THEME
     readonly property string optsKey: JSON.stringify([videoSource, video.seconds, video.width, video.fps, video.loop])
-    property string builtKey: ""         // optsKey of the frames in buildDir
-    property var builtFrames: []         // paths, for the preview
+    property string builtKey: ""
+    property var builtFrames: []
     property real builtMB: 0
-    property int builtRev: 0             // bumps on every build: frame URLs change, image cache misses
+    property int builtRev: 0
     readonly property bool builtCurrent: builtKey !== "" && builtKey === optsKey
     property bool _installAfterBuild: false
-    property int installRev: 0           // bumps after an install: the installed tile's frame URLs change
+    property int installRev: 0
     readonly property bool tooBig: P.tooBig(video)
 
-    // the root step: a root-owned copy (scripts/install.sh, group "login") with its polkit action
     readonly property string helper: "/usr/lib/hoangducdt/plymouth-video"
     property bool helperOk: false
     Process { running: true; command: ["test", "-x", root.helper]; onExited: code => root.helperOk = code === 0 }
@@ -69,7 +62,7 @@ Singleton {
         if (tooBig) { messageOk = false; message = I18n.tr("Quá nặng cho ảnh khởi động (trên ") + P.MAX_MB + I18n.tr(" MB) — giảm độ dài, độ nét hoặc số khung hình"); return; }
         if (!builtCurrent) {
             build();
-            _installAfterBuild = busy;      // only when the build really started
+            _installAfterBuild = busy;
             return;
         }
         _installVideo();
@@ -108,14 +101,12 @@ Singleton {
             : k === "restoreFailed" ? I18n.tr("Đổi hình khởi động bị lỗi, và trả về hình cũ cũng lỗi — chọn lại một hình để thử lại")
             : I18n.tr("Lỗi: ") + err;
         if (code === 0 && runner.what === "install") installRev++;
-        // set, but would it show? "splash" on the kernel command line and the plymouth hook in the initramfs
         if (code === 0 && runner.what !== "build") bootCheck.running = true;
         refresh();
     }
 
     Component.onCompleted: { refresh(); previous.running = true; }
 
-    // frames built in an earlier session (still in ~/.cache): preview + Apply without rebuilding
     Process {
         id: previous
         command: ["bash", root.script, "built", root.buildDir]
@@ -187,7 +178,6 @@ Singleton {
             root._installAfterBuild = false;
             root._done(code, err);
         }
-        // a process that never starts emits no `exited`
         onRunningChanged: if (!running && root.busy && !exitedOk) { root._installAfterBuild = false; root._done(-1, ""); }
     }
     Process {

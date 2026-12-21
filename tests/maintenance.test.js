@@ -1,5 +1,3 @@
-// Settings → About → Bảo trì: update / restore (the dotfiles installer, in a terminal) and restart the
-// shell. lib/maintenance.js: what the probe script printed, the runs newest first, the commands.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const M = require("../lib/maintenance.js");
@@ -23,7 +21,6 @@ test("maintenance: the commands run in a terminal that stays open; values are ar
     assert.deepEqual(r.slice(-4), ["/d/install.sh", "--restore", "20261203-101530", "--dry-run"]);
     assert.ok(!M.restoreCmd("kitty", "/d", "20261203-101530", false, "Enter").includes("--dry-run"));
     assert.throws(() => M.restoreCmd("kitty", "/d", "x; rm -rf ~", false, "Enter"));
-    // in the shell's language (the terminal's $LANG may differ); an unknown one is left out
     assert.deepEqual(M.restoreCmd("kitty", "/d", "20261203-101530", true, "Enter", "vi").slice(-6), ["/d/install.sh", "--lang", "vi", "--restore", "20261203-101530", "--dry-run"]);
     assert.ok(M.updateCmd("kitty", "/d", "Enter", "zh").includes("zh"));
     assert.ok(!M.updateCmd("kitty", "/d", "Enter", "fr").includes("--lang"));
@@ -36,9 +33,6 @@ test("maintenance: restart goes through niri (the new shell gets the session's e
     assert.deepEqual(c.slice(-2), ["hoangducdt", "/opt/sell/scripts/run.sh"]);
 });
 
-// audit 4 R1#H2/R4#F1: the terminal buttons (Cập nhật, Khôi phục, Xem trước, Làm ngay, package
-// upgrade) hand the command over the way each terminal takes one — not `<term> sh -c …`, which only
-// kitty and foot run (alacritty, wezterm, gnome-terminal… opened nothing)
 test("terminal commands use each terminal's own form (lib/launcher.js terminalArgv)", () => {
     const N = require("../lib/nextsteps.js");
     for (const [term, head] of [["alacritty", ["alacritty", "-e", "sh"]], ["wezterm", ["wezterm", "start", "--", "sh"]],
@@ -50,10 +44,6 @@ test("terminal commands use each terminal's own form (lib/launcher.js terminalAr
     }
 });
 
-// audit 5 R1#3: ~/.config/quickshell/hoangducdt is a symlink to /usr/share/hoangducdt-sell when the
-// shell comes from the AUR package — Quickshell.shellDir is the link, so "starts with /usr/" never held
-// and About said "git pull in the shell's folder". The probe now prints the real folder and the package
-// owning shell.qml.
 test("parse + installKind: a link into /usr/share or a file owned by a package is a package install", () => {
     const Mt = require("../lib/maintenance.js");
     const m = Mt.parse("real\t/usr/share/hoangducdt-sell\npkg\thoangducdt-sell-git\n");

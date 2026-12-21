@@ -1,7 +1,3 @@
-// Every bar/dock setting that Settings edits through a screen scope (ScreenScope get/put) or that is read
-// per screen (Config.forScreen / setForScreen / screenHas) is really kept per screen (lib/screencfg.js
-// PER_SCREEN), or its control is greyed out while one screen is picked (scope.editable("<key>")).
-// Otherwise a change made "for this screen only" changes every screen (audit 10 R3#1).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -24,7 +20,6 @@ function uses() {
     for (const f of ["modules", "services", "components"].flatMap(d => qmlFiles(path.join(ROOT, d)))) {
         const src = fs.readFileSync(f, "utf8");
         const rel = path.relative(ROOT, f);
-        // the ScreenScope ids of this file and their section
         const scopes = {};
         for (const m of src.matchAll(/ScreenScope\s*\{[^}]*?\bid:\s*(\w+)[^}]*?section:\s*"(\w+)"/g)) scopes[m[1]] = m[2];
         for (const [id, section] of Object.entries(scopes))
@@ -54,9 +49,6 @@ test("the keys audit 10 found common are per screen now", () => {
     assert.equal(SC.get(user, "bar", "DP-1", "media.lyrics", false), true);
 });
 
-// audit 11 R3#4: the launcher's "Pin to dock" changed the common dock.pinned — a screen with a pinned list
-// of its own kept showing the wrong label, the button did nothing there. Outside Settings a per-screen key
-// is read and written for a screen (Config.forScreen / setForScreen), never through Config.get / set.
 test("no Config.get/set of a PER_SCREEN key outside Settings", () => {
     const bad = [];
     for (const f of ["modules", "services", "components"].flatMap(d => qmlFiles(path.join(ROOT, d)))) {

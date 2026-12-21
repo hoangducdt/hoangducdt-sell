@@ -4,14 +4,13 @@ import Quickshell
 import Quickshell.Io
 import "../lib/calc.js" as C
 
-// Debounced qalc evaluation. `result` is "" when the query isn't a (finished) calculation.
 Singleton {
     id: root
 
     property string query: ""
     property string expr: ""
     property string result: ""
-    property real ratesAt: 0          // 6.11: when qalc last fetched exchange rates (this session)
+    property real ratesAt: 0
 
     function evaluate(q: string): void {
         query = q;
@@ -21,7 +20,7 @@ Singleton {
             result = "";
             return;
         }
-        if (e !== expr) result = ""; // never show a result for a different expression
+        if (e !== expr) result = "";
         expr = e;
         debounce.restart();
     }
@@ -31,7 +30,7 @@ Singleton {
 
         interval: 120
         onTriggered: {
-            if (proc.running) proc.running = false; // restarted from onExited
+            if (proc.running) proc.running = false;
             else proc.start();
         }
     }

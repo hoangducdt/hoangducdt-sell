@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Đo shell lúc rảnh (chỉ đọc /proc): CPU % (theo tick) và Pss_Anon/Pss_File/RSS của tiến trình qs.
-#   scripts/idle-measure.sh [giây=600] [chu kỳ=30] [pid]   → TSV ra stdout, dòng tóm tắt cuối
-# Không chạm vào chuột/phím trong lúc đo. pid mặc định: tiến trình `qs` (shell) đầu tiên.
 set -euo pipefail
 dur=${1:-600} step=${2:-30}
 pid=${3:-$(pgrep -x qs | head -1)}

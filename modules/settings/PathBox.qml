@@ -4,16 +4,14 @@ import qs.theme
 import qs.services
 import qs.components
 
-// A path field: type it, or press the folder button for the system file / folder dialog.
-// `committed(path)` fires on Enter, focus loss or a pick.
 RowLayout {
     id: root
 
     property alias text: box.text
     property string placeholder: ""
     property int boxWidth: 300
-    property bool folder: false           // choose a folder instead of a file
-    property var filters: []              // zenity filters, e.g. ["Ảnh | *.jpg *.png"]
+    property bool folder: false
+    property var filters: []
     property string title: ""
     signal committed(string path)
 

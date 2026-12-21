@@ -17,12 +17,12 @@ test("icon: the charge in seven steps, a bolt while charging", () => {
 
 test("warn: once when crossing 15 % and 5 % while discharging; never while charging (audit R3#4)", () => {
     assert.equal(B.warn(0.20, 0.15, false), "low");
-    assert.equal(B.warn(0.15, 0.14, false), null);       // already past: no repeat
+    assert.equal(B.warn(0.15, 0.14, false), null);
     assert.equal(B.warn(0.06, 0.05, false), "critical");
-    assert.equal(B.warn(0.20, 0.10, false), "low");       // a jump still warns
+    assert.equal(B.warn(0.20, 0.10, false), "low");
     assert.equal(B.warn(0.20, 0.04, false), "critical");
     assert.equal(B.warn(0.20, 0.10, true), null);
-    assert.equal(B.warn(-1, 0.10, false), null);           // the first reading is not a crossing
+    assert.equal(B.warn(-1, 0.10, false), null);
 });
 
 test("eta: minutes / hours, none when unknown", () => {
@@ -57,12 +57,10 @@ test("peripheralWarn: once per device when it crosses 15 % / 5 %; the first read
     assert.deepEqual(r.warn, []);
     r = B.peripheralWarn(r.next, [{ key: "/m", name: "Mouse", level: 0.04 }]);
     assert.equal(r.warn[0].kind, "critical");
-    // a device that went away is forgotten (it starts fresh when it comes back)
     r = B.peripheralWarn(r.next, []);
     assert.deepEqual(r.next, {});
 });
 
-// 5.48 charge limit through UPower
 test("charge limit: UPower path from the native path (unsafe → none), busctl argv, the reply read", () => {
     const B = require("../lib/battery.js");
     assert.equal(B.upowerPath("BAT0"), "/org/freedesktop/UPower/devices/battery_BAT0");

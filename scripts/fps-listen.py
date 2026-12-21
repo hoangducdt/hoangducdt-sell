@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
-# The Game HUD's end of the FPS layer's socket (docs/5.72-game-hud.md): listens on the path given
-# (~/.local/state/hoangducdt/fps.sock), takes any number of games at once and prints each whole line
-# they send on stdout for services/GameHud.qml. A game closing its end is normal (no message);
-# only this user can connect (0600). Started by the shell with --pdeathsig: ends with it.
-# One listener per socket: a second shell's (two left running) exits 3 instead of taking the first
-# one's socket away (5.73 M7) — a lock next to the socket says who has it.
-#   fps-listen.py SOCKET_PATH
 import fcntl
 import os
 import selectors
 import socket
 import sys
 
-MAX_LINE = 70000      # longer than any line the layer sends (lib/gamehud.js MAX_LINE): dropped
+MAX_LINE = 70000
 
 
 def main():
@@ -20,12 +13,12 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     lock = os.open(path + ".lock", os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)   # held for the listener's life
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         print("fps-listen: socket in use by another shell", file=sys.stderr)
         sys.exit(3)
     try:
-        os.unlink(path)          # left by a shell that crashed
+        os.unlink(path)
     except FileNotFoundError:
         pass
     old = os.umask(0o077)

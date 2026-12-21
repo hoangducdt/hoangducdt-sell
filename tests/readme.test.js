@@ -4,7 +4,6 @@ const fs = require("node:fs"), path = require("node:path");
 const root = path.join(__dirname, "..");
 const READMES = ["README.md", "README.En.md", "README.Zh.md"];
 
-// audit 3 R4#7: the READMEs (vi/en/zh) list every optional group and every shell shortcut
 test("README: every optional package group is in the groups table", () => {
     const groups = [...fs.readFileSync(path.join(root, "packages/optional.txt"), "utf8").matchAll(/^## (\w+)/gm)].map(m => m[1]);
     for (const f of READMES) {

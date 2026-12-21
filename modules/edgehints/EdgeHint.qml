@@ -5,17 +5,15 @@ import qs.theme
 import qs.services
 import qs.components
 
-// One edge arrow (EdgeHints.qml): mapped only while that edge hides columns — no surface otherwise.
 PanelWindow {
     id: win
 
-    required property var modelData            // { screen, side: "left" | "right" }
+    required property var modelData
     readonly property string out: modelData.screen.name
     readonly property bool left: modelData.side === "left"
     readonly property var ins: Theme.insetsFor(out)
     readonly property var view: Niri.viewOn(out, modelData.screen.width - ins.left - ins.right)
     readonly property var hid: view ? (left ? view.left : view.right) : null
-    // (not over a fullscreen app, nor in the overview where every column is on screen)
     readonly property bool shown: hid !== null && hid.count > 0 && hid.windowId >= 0 && !Niri.overviewOpen && !Niri.fullscreenOn(out)
 
     screen: modelData.screen
@@ -25,7 +23,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
-    // one horizontal anchor: the layer shell centres it vertically
     anchors { left: win.left; right: !win.left }
     margins { left: ins.left + Theme.spacing.small; right: ins.right + Theme.spacing.small }
     implicitWidth: pill.width

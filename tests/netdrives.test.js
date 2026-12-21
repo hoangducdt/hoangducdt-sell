@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const N = require("../lib/netdrives.js");
 
-// 6.78: network / cloud drives — GVFS (smb, sftp, ftp, WebDAV) through gio, rclone remotes through rclone mount
 test("kindOf: gvfs schemes, rclone remotes, the rest refused", () => {
     for (const u of ["smb://nas/share", "sftp://me@host/home/me", "davs://cloud.ex/remote.php/dav", "dav://h/x", "ftp://h/", "afp://mac/x", "nfs://h/x"])
         assert.equal(N.kindOf(u), "gvfs", u);
@@ -39,7 +38,6 @@ test("mounted: gio mount -l and /proc/mounts", () => {
     const gio = "Drive(0): SSD\n  Type: GProxyDrive\nMount(0): share on nas -> smb://nas/share/\n  Type: GDaemonMount\nMount(1): me on host -> sftp://me@host/\n";
     const proc = "/dev/nvme0n1p2 / btrfs rw 0 0\nonedrive: /h/Cloud/od fuse.rclone rw,nosuid 0 0\nx /h/Cloud/other\\040dir fuse.rclone rw 0 0\n";
     const list = [{ name: "NAS", url: "smb://nas/share" }, { name: "od", url: "rclone:onedrive:" }, { name: "other dir", url: "rclone:b:" }, { name: "h", url: "sftp://me@host/home" }];
-    // (an sftp mount is the whole host: a path under it counts; smb://nas/share2 is not under …/share)
     assert.deepEqual(N.mounted(list.concat([{ name: "s2", url: "smb://nas/share2" }]), gio, proc, "/h"),
         { "smb://nas/share": true, "rclone:onedrive:": true, "rclone:b:": true, "sftp://me@host/home": true });
 });

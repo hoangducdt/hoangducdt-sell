@@ -1,6 +1,3 @@
-// An audit's progress table (docs/6.159.10-onedrive-audit*.md, docs/6.160.8-gdrive-audit*.md: "Tiến độ") tells the truth: each row's
-// "fixed / total" is the count of [x] / all finding lines in its sub-item file, in each language; "done" only
-// when all are fixed; a sub-item file says done only then (6.159.10.1 was once marked done with two left).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");

@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# niri-cat.sh <niri config dir> — the user's niri config as niri reads it: config.kdl with every
-# `include` expanded in place, in order (paths relative to the including file; each file once;
-# commented-out, missing and sell-* fragments skipped). Settings reads the user's binds from it.
-# niri-cat.sh --files <dir> — the same files, one path a line, in that order (6.53.1: which file
-# holds which bind, to edit it there).
 set -uo pipefail
 files=0
 [ "${1:-}" = --files ] && { files=1; shift; }

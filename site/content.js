@@ -1,6 +1,3 @@
-// The words of the web site, one block per language with the same keys (tests/site.test.js). Facts come from
-// the README; the guide page is the README itself (scripts/gen-site.js). `text`, `title`… are plain text;
-// more[1], care, needs, installNote, dot, faq[1], licence are HTML.
 const REPO = "https://github.com/hoangducdt/hoangducdt-sell", DOT = "https://github.com/hoangducdt/hoangducdt-dot";
 const SHOT = {
     bar: { file: "settings-bar.jpg", crop: "c-bar" }, dash: { file: "dashboard.jpg", crop: "c-dash" },

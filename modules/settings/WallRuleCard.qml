@@ -7,9 +7,6 @@ import qs.components
 import "../../lib/wallpaper.js" as W
 import "../../lib/wallrules.js" as R
 
-// 6.99.2: one wallpaper rule (wallpaper.rules[index], lib/wallrules.js) — its name, ALL / ANY, on / off,
-// its conditions (each with its own visual picker) and its playlist (pictures and folders, thumbnails).
-// Every change writes the whole list back.
 StyledRect {
     id: card
 
@@ -61,7 +58,6 @@ StyledRect {
         width: parent.width - Theme.padding.large * 2
         spacing: Theme.spacing.normal
 
-        // ── name, ALL / ANY, on, order, delete ──
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -87,7 +83,6 @@ StyledRect {
             StyledSwitch { checked: !card.rule.off; onToggled: card.patch({ off: !checked }) }
         }
 
-        // ── conditions ──
         Repeater {
             model: card.rule.conds
             RowLayout {
@@ -100,7 +95,6 @@ StyledRect {
                 MaterialIcon { icon: card.kindOf(crow.c.kind).icon; color: Theme.colors.m3primary }
                 StyledText { Layout.preferredWidth: 110; text: card.kindOf(crow.c.kind).label; elide: Text.ElideRight }
 
-                // time: from – to
                 TextBox {
                     visible: crow.c.kind === "time"; boxWidth: 90; text: crow.c.from ?? ""; placeholder: "08:00"
                     onCommitted: t => { if (t !== crow.c.from) card.setCond(crow.index, { kind: "time", from: t, to: crow.c.to }); }
@@ -110,7 +104,6 @@ StyledRect {
                     visible: crow.c.kind === "time"; boxWidth: 90; text: crow.c.to ?? ""; placeholder: "17:00"
                     onCommitted: t => { if (t !== crow.c.to) card.setCond(crow.index, { kind: "time", from: crow.c.from, to: t }); }
                 }
-                // sun / weather / power: chips with icons
                 Repeater {
                     model: crow.c.kind === "sun" ? [
                         { v: "day", icon: "light_mode", label: I18n.tr("Ban ngày") }, { v: "night", icon: "dark_mode", label: I18n.tr("Ban đêm") },
@@ -129,7 +122,6 @@ StyledRect {
                         onClicked: card.setCond(crow.index, { kind: crow.c.kind, is: modelData.v })
                     }
                 }
-                // battery below / screens at least
                 ValueSlider {
                     visible: crow.c.kind === "battery"
                     Layout.preferredWidth: 220
@@ -175,7 +167,6 @@ StyledRect {
             }
         }
 
-        // ── playlist ──
         Flow {
             Layout.fillWidth: true
             spacing: Theme.spacing.small

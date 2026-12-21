@@ -4,8 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.108: firmware updates (services/Firmware.qml, fwupd): the devices fwupd can update, the release offered
-// for each; "Check" also fetches new metadata; "Update" runs fwupdmgr in a terminal. Read when the tab shows.
 ColumnLayout {
     id: sec
     spacing: Theme.spacing.small

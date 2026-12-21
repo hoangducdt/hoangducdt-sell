@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 
-// name · [badge] · value (Enter saves) · [switch] · delete — used by the config editors.
 StyledRect {
     id: root
     property string name

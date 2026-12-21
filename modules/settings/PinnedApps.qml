@@ -9,21 +9,16 @@ import qs.components
 import "../../lib/dock.js" as D
 import "../../lib/barmods.js" as BM
 
-// The dock's pinned apps as chips (icon + name): drag a chip to reorder (an insertion line shows
-// where it lands, as the bar's modules do), ✕ to unpin, "Thêm" to pin one of the installed apps.
-// 6.86.4: a dock folder (token "folder:<name>", lib/dock.js) is a chip too: its ✎ opens its editor (rename,
-// take apps out); its ✕ puts its apps back in the list where it was.
 ColumnLayout {
     id: root
 
-    property string screen: ""              // "" = the common list, else that screen's own (lib/screencfg.js)
+    property string screen: ""
     readonly property var pinned: Config.forScreen("dock", screen, "pinned", [])
     function setPinned(v: var): void { Config.setForScreen("dock", screen, "pinned", v); }
     readonly property var folders: Config.forScreen("dock", screen, "folders", {})
     function apply(r: var): void { setPinned(r.pinned); Config.setForScreen("dock", screen, "folders", r.folders); }
-    property string editFolder: ""          // the folder chip clicked: its editor shows under the chips
+    property string editFolder: ""
     readonly property var editApps: folders[editFolder] ?? []
-    // apps already on the dock (pinned or in a folder): not offered again
     readonly property var taken: Object.keys(folders).reduce((a, k) => a.concat(folders[k] || []), pinned.slice())
     property string dragId: ""
     property point dragPos: Qt.point(0, 0)
@@ -73,7 +68,6 @@ ColumnLayout {
                         MaterialIcon { visible: chip.isFolder; icon: "folder"; fill: 1; font.pixelSize: 20; color: Theme.colors.m3onSecondaryContainer }
                         StyledText { text: root.nameOf(chip.modelData); size: "small"; color: Theme.colors.m3onSecondaryContainer }
                         IconButton {
-                            // (a tap on the chip itself is the DragHandler's)
                             visible: chip.isFolder
                             icon: root.editFolder === chip.modelData.slice(7) ? "expand_less" : "edit"; padding: 0
                             onClicked: root.editFolder = root.editFolder === chip.modelData.slice(7) ? "" : chip.modelData.slice(7)
@@ -90,11 +84,10 @@ ColumnLayout {
                     DragHandler {
                         target: null
                         cursorShape: Qt.ClosedHandCursor
-                        // the page's Flickable must not take the drag over
                         grabPermissions: PointerHandler.TakeOverForbidden
                         onActiveChanged: {
                             if (active) { root.dragId = chip.modelData; root.dropSlot = -1; }
-                            else Qt.callLater(root.drop);       // after `canceled`, which clears the slot
+                            else Qt.callLater(root.drop);
                         }
                         onCanceled: root.dropSlot = -1
                         onCentroidChanged: if (active) {
@@ -110,7 +103,6 @@ ColumnLayout {
             }
             Chip { text: I18n.tr("Thêm"); icon: root.adding ? "expand_less" : "add"; selected: root.adding; onClicked: root.adding = !root.adding }
         }
-        // insertion line where the dragged chip will land
         Rectangle {
             readonly property var m: root.dragId !== "" && root.dropSlot >= 0 ? BM.dropMarker(root.rects(), root.dropSlot, flow.spacing) : null
             visible: !!m
@@ -121,7 +113,6 @@ ColumnLayout {
             radius: 1.5
             color: Theme.colors.m3primary
         }
-        // ghost following the pointer (beside it, so the line under the pointer stays visible)
         StyledRect {
             visible: root.dragId !== ""
             z: 100
@@ -142,7 +133,6 @@ ColumnLayout {
         }
     }
 
-    // 6.86.4: the clicked folder — its name and its apps (✕ = back to the pinned list after the folder)
     ColumnLayout {
         visible: root.editFolder !== "" && !!root.folders[root.editFolder]
         Layout.fillWidth: true

@@ -9,8 +9,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// audit 6.159.10 P5-5: freeing a folder committed once a file (~5.6 ms each): 78 000 files took ~7 minutes
-// inside one setxattr, holding the write lock between. Freed in batches now.
 func TestFreeBatchesCommits(t *testing.T) {
 	e := setup(t)
 	docs := e.byPath(t, filepath.Join(e.mnt, "Docs"))

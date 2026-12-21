@@ -1,4 +1,3 @@
-// 6.159.8.1: Sell's own OneDrive in the shell (lib/onedrivesell.js)
 const test = require("node:test");
 const assert = require("node:assert");
 const S = require("../lib/onedrivesell.js");
@@ -41,18 +40,13 @@ test("fromStatus + applyEvent + transferList + attention", () => {
     assert.strictEqual(S.applyEvent(n, { event: "sent" }), n, "events with nothing to show keep the model");
     assert.ok(S.attention(S.fromStatus({ state: "ok", deletesHeld: 300 })));
     assert.ok(S.attention(S.fromStatus({ state: "need-login" })));
-    // audit 6.160.8 R4-F3: a locked keyring is said as such, not "offline"
     assert.ok(S.attention(S.fromStatus({ state: "keyring-locked" })));
     assert.equal(S.stateInfo("keyring-locked").icon, "lock");
-    // audit 6.160.8 R2-02: the application withdrawn is said, with the way out
     assert.ok(S.attention(S.fromStatus({ state: "app-revoked" })));
-    // audit 6.160.8 R3c-L4: a full disk said in words, not SQLite's error
     assert.ok(S.attention(S.fromStatus({ state: "disk-full" })));
     assert.match(S.stateInfo("disk-full").label, /đầy/);
-    // audit 6.160.8 R3-L1: the two drives notify under one application — each notice says which
     assert.match(S.brand(S.NOTICES.conflict.title, "gdrive"), /Google Drive/);
     assert.match(S.brand(S.NOTICES.failed.title, "gdrive"), /Google Drive/);
-    // audit 6.160.8 R4-F9: Google's space is the account's, Gmail and Photos in it
     assert.match(S.quotaTitle("gdrive"), /Gmail/);
     assert.equal(S.quotaTitle("onedrive"), "Dung lượng OneDrive");
     assert.match(S.stateInfo("app-revoked").label, /ứng dụng của riêng bạn/);
@@ -88,7 +82,6 @@ test("sign-in in the shell: the code from status, cleared by the login event; pl
 });
 
 test("tray: sign-in first, then a held mass delete, errors, what is moving, else the state; space + transfers", () => {
-    // (a big file: a small one has no row of its own — see "tray: the round's bar")
     const moving = { transfers: [{ path: "/m/a.bin", kind: "upload", done: 4 << 20, total: 8 << 20 }], queue: { upload: 3 }, quota: { total: 1000, used: 950 } };
     let c = S.tray(S.fromStatus(Object.assign({ state: "syncing" }, moving)));
     assert.equal(c.icon, "cloud_sync");
@@ -124,7 +117,6 @@ test("pause for a while (6.159.11.2): 2 / 8 / 24 hours as OneDrive's own; the re
     assert.deepEqual(JSON.parse(S.request("pause", "", 4)), { cmd: "pause", id: 4 }, "a plain pause: until resumed");
     assert.equal(S.fromStatus({ state: "paused", paused: true, pausedUntil: 1700000000 }).pausedUntil, 1700000000);
     assert.equal(S.fromStatus({ state: "ok" }).pausedUntil, 0);
-    // a state event changes paused without the time: the status is asked again then
     const m = S.fromStatus({ state: "ok" });
     assert.equal(S.pauseChanged(m, { event: "state", state: "paused" }), true);
     assert.equal(S.pauseChanged(S.fromStatus({ state: "paused", paused: true }), { event: "state", state: "syncing" }), true);
@@ -136,8 +128,6 @@ test("speed limits (6.159.11.3): none, then 1 / 5 / 10 / 50 MB/s", () => {
     assert.deepEqual(S.SPEED_MB, [0, 1, 5, 10, 50]);
 });
 
-// audit 6.159.10 R3-4: "installed" was "sell-onedrive is in the shell's PATH": a session started by bash /
-// zsh without ~/.local/bin in it hid OneDrive from Settings and the tray
 test("INSTALLED: the binary or the service found without PATH", () => {
     const { spawnSync } = require("node:child_process");
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -163,7 +153,6 @@ test("notRunningReason (audit 6.159.10 UX-3 / R3-2): why a daemon turned on does
     assert.deepEqual(r.args, ["/h/OneDrive"]);
     assert.equal(S.notRunningReason({ reason: "mount", dir: "/h/OneDrive" }).label, S.NOT_RUNNING.mount);
     assert.equal(S.notRunningReason({ reason: "something new" }).label, S.NOT_RUNNING.other);
-    // (UX-7: turned on, never started — the service enabled without --now: Settings offers to start it)
     assert.deepEqual(S.notRunningReason({ reason: "stopped" }), { label: S.NOT_RUNNING.stopped, args: [] });
     const c = S.tray(Object.assign(S.fromStatus({}), { startError: { reason: "not-empty", dir: "/h/OneDrive" } }));
     assert.equal(c.error, true);
@@ -223,7 +212,6 @@ test("notices (6.159.11.4): OneDrive's own alerts, once on each change — never
     assert.deepEqual(n.map(x => [x.key, x.arg]), [["deletes", 120]]);
     assert.ok(n[0].title && n[0].body && n[0].urgency === "critical");
     assert.deepEqual(keys(held, held), [], "still held: said once");
-    // audit 6.159.10 F-R2-02: more deleted → told again (the old notice's "Delete" covers only what it told)
     assert.deepEqual(keys(held, S.fromStatus({ state: "ok", deletesHeld: 130, deletesUpTo: 77, quota: { total: 100, used: 50 } })), ["deletes"]);
     assert.equal(S.fromStatus({ deletesUpTo: 77 }).deletesUpTo, 77);
     assert.deepEqual(keys(ok, S.fromStatus({ state: "ok", failed: [{}, {}], quota: { total: 100, used: 50 } })), ["failed"]);
@@ -240,7 +228,7 @@ test("batch: one bar for a whole round of work (done / all), as OneDrive's own �
     assert.deepEqual(b, { total: 210, done: 0 });
     b = S.batch(b, 150);
     assert.deepEqual(b, { total: 210, done: 60 });
-    b = S.batch(b, 160); // 20 more queued meanwhile
+    b = S.batch(b, 160);
     assert.deepEqual(b, { total: 220, done: 60 });
     b = S.batch(b, 1);
     assert.deepEqual(b, { total: 220, done: 219 });
@@ -322,12 +310,6 @@ test("recently deleted (6.159.11.6): the list by name and folder, newest first; 
     assert.equal(S.undeleteProblem("graph: HTTP 409"), "Chưa khôi phục được, thử lại sau");
 });
 
-// audit 6.159.10 UX-4: after "Keep" Settings said "Freed, except files changed here…": the reply's "kept" was
-// read before the command — the message is chosen by the command now
-// audit 6.159.10 F-28: names from someone else's shared folder were shown as they are — a right-to-left
-// override made "gpj.exe" read as "exe.jpg", control characters broke the line
-// audit 6.159.10 F-20: a command for the service given while one ran was dropped (a Process already
-// running ignores running = true): a second setting changed during a restart never took
 test("procStart / procDone: a command given while one runs runs after it — the last one given", () => {
     let r = S.procStart(S.PROC_IDLE, ["a"]);
     assert.deepEqual(r.run, ["a"]);
@@ -362,7 +344,6 @@ test("commandMessage: by the command, not by what the reply holds", () => {
     assert.deepEqual(S.commandMessage("pin", {}), { text: "", args: [] });
 });
 
-// audit 6.159.10 UX-19: a held mass deletion was counted as moving ("0 / 120 · 120 operations waiting")
 test("fromStatus: deletions held back are not counted as waiting to move", () => {
     const m = S.fromStatus({ queue: { delete: 120, upload: 2 }, deletesHeld: 120 });
     assert.equal(m.queued, 2);
@@ -372,14 +353,11 @@ test("fromStatus: deletions held back are not counted as waiting to move", () =>
 test("auto-pause after a restart (audit 6.159.10 F-07 / UX-5): the shell started again knows its own pause by the daemon's pausedBy; the daemon started again (not paused) is paused again", () => {
     assert.equal(S.request("pause", "", 1, 0, "", "auto"), '{"cmd":"pause","id":1,"by":"auto"}\n');
     assert.equal(S.fromStatus({ paused: true, pausedBy: "auto" }).pausedBy, "auto");
-    // UX-5: the shell's state fresh, the daemon paused by the auto-pause — on a free network it takes up
     let r = S.autoStep(S.AUTO_START, "metered", true, "auto");
     assert.equal(r.act, "");
     assert.equal(S.autoStep(r.st, "", true, "auto").act, "resume");
-    // … a pause of the user's own still never undone
     r = S.autoStep(S.AUTO_START, "metered", true, "user");
     assert.equal(S.autoStep(r.st, "", true, "user").act, "");
-    // F-07: the daemon started again (paused no more): the state starts afresh on connecting → paused again
     assert.equal(S.autoStep(S.autoOnConnect(), "metered", false, "").act, "pause");
 });
 
@@ -390,27 +368,23 @@ test("auto-pause (6.159.11.9), as OneDrive's own: on a metered network / in batt
     let st = S.AUTO_START;
     let r = S.autoStep(st, "metered", false);
     assert.equal(r.act, "pause"); st = r.st;
-    r = S.autoStep(st, "metered", true);           // still metered, still paused: nothing
+    r = S.autoStep(st, "metered", true);
     assert.equal(r.act, ""); st = r.st;
-    r = S.autoStep(st, "", true);                  // back on a free network: takes up again
+    r = S.autoStep(st, "", true);
     assert.equal(r.act, "resume"); st = r.st;
     assert.equal(S.autoStep(st, "", false).act, "");
-    // a status from before the pause arrived (still unpaused): not taken for the user resuming
     r = S.autoStep(S.AUTO_START, "saver", false);
     r = S.autoStep(r.st, "saver", false);
     assert.equal(r.act, "");
     assert.equal(S.autoStep(r.st, "saver", true).st.auto, true);
-    // the user paused it: a metered network then a free one does not resume it
     r = S.autoStep(S.AUTO_START, "metered", true);
     assert.equal(r.act, "");
     assert.equal(S.autoStep(r.st, "", true).act, "");
-    // auto-paused, then the user resumed (sync anyway): not paused again while still metered…
     r = S.autoStep(S.AUTO_START, "metered", false);
-    r = S.autoStep(r.st, "metered", true); st = r.st;    // (paused, seen)
+    r = S.autoStep(r.st, "metered", true); st = r.st;
     r = S.autoStep(st, "metered", false);
     assert.equal(r.act, ""); st = r.st;
     assert.equal(S.autoStep(st, "metered", false).act, "");
-    // …but the next reason (battery saver) pauses again
     assert.equal(S.autoStep(st, "saver", false).act, "pause");
 });
 
@@ -431,15 +405,12 @@ test("folder backup (6.159.11.8): each folder in words, where it is, whether bac
     assert.equal(f[0].moving, null);
     assert.equal(S.fromBackup({ folders: [{ key: "PICTURES", local: "", on: false, moving: { error: "copy: EIO" } }] })[0].failed, true);
     assert.deepEqual(S.fromBackup(null), []);
-    // audit 6.159.10 F-05: a folder never moved says why; files left (names OneDrive refuses) counted
     const p = S.fromBackup({ folders: [{ key: "DOCUMENTS", local: "/h/Documents", problem: "holds-drive" }, { key: "PICTURES", on: true, left: 2 }] });
     assert.equal(p[0].problem, "Không sao lưu được: thư mục này chứa thư mục OneDrive");
     assert.equal(p[1].left, 2);
     assert.equal(S.fromBackup({ folders: [{ key: "DESKTOP", problem: "weird" }] })[0].problem, "");
 });
 
-// audit 6.159.10 F-R2-16: the copy here of a file deleted elsewhere stays keepDeletedDays (the daemon's
-// default 7) — Settings says how long, as the daemon reads it
 test("keepDeletedDays: the daemon's own reading of onedrive.json", () => {
     assert.equal(S.keepDeletedDays({}), 7);
     assert.equal(S.keepDeletedDays({ keepDeletedDays: 0 }), 7);
@@ -449,15 +420,12 @@ test("keepDeletedDays: the daemon's own reading of onedrive.json", () => {
     assert.equal(S.keepDeletedDays({ keepDeletedDays: 0.5 }), 0.5);
 });
 
-// audit 6.159.10 R3-7: battery saver paused a desktop on mains power too — only on battery, as OneDrive's own
 test("autoReason: battery saver pauses only on battery", () => {
     assert.equal(S.autoReason({ saver: true, onBattery: false }, { saver: true }), "");
     assert.equal(S.autoReason({ saver: true, onBattery: true }, { saver: true }), "saver");
     assert.equal(S.autoReason({ metered: true, saver: true, onBattery: false }, { metered: true, saver: true }), "metered");
 });
 
-// audit 6.159.10 R3-6: a git pull loads the new QML at once, the daemon is built only by the installer —
-// a changed command failed with no word. Settings asks onedrive-build.sh --check and offers to update.
 test("buildCheck: the build script's --check, in states", () => {
     assert.equal(S.buildCheck("stale\n"), "stale");
     assert.equal(S.buildCheck("ok\n"), "ok");
@@ -466,8 +434,6 @@ test("buildCheck: the build script's --check, in states", () => {
     assert.equal(S.buildCheck("go: something\n"), "");
 });
 
-// audit 6.159.10 UX-8: before signing in, backup / pause / speed rows took clicks that could only fail
-// (a backup switch: mkdir in a drive not there, then a wrong "turn it on again")
 test("signedIn: running and past the sign-in", () => {
     assert.equal(S.signedIn(true, "ok"), true);
     assert.equal(S.signedIn(true, "offline"), true);
@@ -476,8 +442,6 @@ test("signedIn: running and past the sign-in", () => {
     assert.equal(S.signedIn(false, "ok"), false);
 });
 
-// audit 6.159.10 UX-16: send's optional parameters were typed string / int in QML — a missing one became
-// the word "undefined", sent as "item":"undefined" with every command
 test("send: optional parameters untyped in QML; request leaves out what is not given", () => {
     const qml = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/CloudDrive.qml"), "utf8");
     const sig = qml.match(/function send\(([^)]*)\)/)[1];
@@ -498,8 +462,6 @@ test("liveArgs: speed limits, cache size and days kept taken while running, the 
     assert.equal(S.liveArgs("toString", 1), null);
 });
 
-// audit 6.159.10 UX-18: no place for the cache size / the days a file deleted elsewhere is kept; "Đang truyền"
-// and "Hoạt động" counted what waits from two answers (status, activity) — they disagreed
 test("cache size / days kept: choices and defaults (as the daemon's); one count of what waits", () => {
     assert.deepEqual(S.CACHE_GB, [5, 10, 20, 50, 100]);
     assert.deepEqual(S.KEEP_DAYS, [1, 3, 7, 30]);
@@ -510,18 +472,14 @@ test("cache size / days kept: choices and defaults (as the daemon's); one count 
     assert.deepEqual(S.activityLine({ queued: 0 }, { waiting: 2 }), { text: "Không có gì đang chờ", args: [] });
 });
 
-// audit 6.159.10 UX-9: the backup state was asked again only while the list was empty — changed by the
-// command line, or the daemon restarted, Settings kept the old one
 test("WATCH: what Settings asks every 2 s while it shows, the backup state too", () => {
     assert.deepEqual(S.WATCH, ["activity", "deleted", "backup"]);
 });
 
-// audit 6.159.10 UX-11: the answer to a command stayed at the end of Settings for good, far from the button
 test("MESSAGE_MS: a command's answer goes by itself after a few seconds", () => {
     assert.ok(S.MESSAGE_MS >= 4000 && S.MESSAGE_MS <= 10000, String(S.MESSAGE_MS));
 });
 
-// audit 6.159.10 UX-12: en said "Login" where its errors said "Sign in", and "Images" for the Pictures folder
 test("i18n: sign in is 'Sign in'; the backed-up Pictures folder is 'Pictures'", () => {
     const I = require("../lib/i18n.js");
     assert.equal(I.DICT["Đăng nhập"][0], "Sign in");
@@ -530,7 +488,6 @@ test("i18n: sign in is 'Sign in'; the backed-up Pictures folder is 'Pictures'", 
     assert.equal(I.DICT[S.BACKUP_LABEL.DESKTOP][0], "Desktop");
 });
 
-// audit 6.159.10 UX-13: dead OneDrive strings stayed in lib/i18n.js (one naming an old tool)
 test("i18n: every OneDrive string is used", () => {
     const I = require("../lib/i18n.js"), fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process");
     const root = path.join(__dirname, "..");
@@ -541,8 +498,6 @@ test("i18n: every OneDrive string is used", () => {
     assert.deepEqual(dead, []);
 });
 
-// audit 6.159.10 UX-11: a command's answer showed at one place, far from the button pressed (a restore at the
-// end of the page answered at its top, out of sight) — each shows where it was asked
 test("messagePlace: the answer next to what was pressed", () => {
     assert.equal(S.messagePlace("undelete"), "deleted");
     assert.equal(S.messagePlace("backupStart"), "backup");
@@ -555,19 +510,16 @@ test("messagePlace: the answer next to what was pressed", () => {
     assert.equal(S.messagePlace("toString"), "top");
 });
 
-// audit 6.159.10 UX-15: "Vừa xong" showed only HH:mm (yesterday's looked like today's); the deleted list
-// wrote dd/MM in every language — today: the time; another day: the date as the language writes it
 test("stampFormat: the time today; another day the date, by language", () => {
     const now = new Date(2026, 11, 19, 15, 0).getTime();
     assert.equal(S.stampFormat(new Date(2026, 11, 19, 8, 5).getTime(), now, "vi"), "HH:mm");
     assert.equal(S.stampFormat(new Date(2026, 11, 18, 23, 59).getTime(), now, "vi"), "dd/MM HH:mm");
     assert.equal(S.stampFormat(new Date(2026, 11, 18, 23, 59).getTime(), now, "en"), "M/d HH:mm");
     assert.equal(S.stampFormat(new Date(2026, 11, 18, 23, 59).getTime(), now, "zh"), "M月d日 HH:mm");
-    assert.equal(S.stampFormat(new Date(2025, 11, 19, 8, 0).getTime(), now, "en"), "M/d/yyyy HH:mm"); // (another year)
+    assert.equal(S.stampFormat(new Date(2025, 11, 19, 8, 0).getTime(), now, "en"), "M/d/yyyy HH:mm");
     assert.equal(S.stampFormat(new Date(2025, 11, 19, 8, 0).getTime(), now, "xx"), "dd/MM/yyyy HH:mm");
 });
 
-// audit 6.159.10 UX-15: a backup row with no folder on this machine began with " · " — each line whole
 test("backupLine: what a backup row says; no stray separator", () => {
     const b = (o) => Object.assign({ key: "DESKTOP", local: "/h/Desktop", target: "/h/OneDrive/Desktop", on: false, left: 0, problem: "", failed: false, moving: null }, o);
     assert.deepEqual(S.backupLine(b({ moving: { done: 2, total: 9 } })), { text: "Đang chuyển %1 / %2 tệp", args: [2, 9] });
@@ -579,8 +531,6 @@ test("backupLine: what a backup row says; no stray separator", () => {
     assert.deepEqual(S.backupLine(b({ local: "" })), { text: "Bật để chuyển vào OneDrive", args: [] });
 });
 
-// audit 6.159.10 P5-6: activity looked up 500 waiting operations every 2 s for a list showing 10 — it asks
-// for what it shows: 10, or all when "Show all"
 test("watchMax: the activity list asks for what it shows; the rest need no count", () => {
     assert.equal(S.watchMax("activity", false), 10);
     assert.equal(S.watchMax("activity", true), 500);
@@ -588,18 +538,14 @@ test("watchMax: the activity list asks for what it shows; the rest need no count
     assert.equal(S.watchMax("backup", false), 0);
 });
 
-// audit 6.159.10 P5-10: with the service turned off the shell tried the socket every 5 s for ever — the
-// service off, the daemon is not coming: a try a minute (turned on here, it is 5 s again at once)
 test("pollMs: status every 15 s connected; a try every 5 s, every 60 s with the service off", () => {
     assert.equal(S.pollMs(true, "enabled"), 15000);
     assert.equal(S.pollMs(false, "enabled"), 5000);
-    assert.equal(S.pollMs(false, ""), 5000); // (no service: run by hand — it may start any time)
+    assert.equal(S.pollMs(false, ""), 5000);
     assert.equal(S.pollMs(false, "disabled"), 60000);
     assert.equal(S.pollMs(true, "disabled"), 15000);
 });
 
-// audit 11 R1#5: installed, the daemon not running — a connect every 5 s logged a socket WARN each time
-// (100 lines in 8 min): the shell connects only once the socket file is there, and the checks back off
 test("pollMs: backs off while the daemon is not there (5 → 15 → 60 s)", () => {
     assert.equal(S.pollMs(false, "enabled", 0), 5000);
     assert.equal(S.pollMs(false, "enabled", 2), 5000);
@@ -616,8 +562,6 @@ test("no connect attempt while the socket file is not there", () => {
     assert.match(qml, /S\.pollMs\(sock\.connected, root\.service, root\.missed\)/);
 });
 
-// audit 11 R1#1: a key set in Settings is merged into the file as it is now — keys written outside the shell
-// (clientId…) stay; a broken file is not overwritten
 test("mergeOption: setOption keeps keys written outside the shell; broken JSON → null", () => {
     assert.deepEqual(JSON.parse(S.mergeOption('{"clientId":"abc","cacheLimitGB":5}', "uploadKBps", 100)), { clientId: "abc", cacheLimitGB: 5, uploadKBps: 100 });
     assert.match(S.mergeOption("", "mountDir", "/m"), /^\{\n {2}"mountDir": "\/m"\n\}\n$/);
@@ -626,9 +570,6 @@ test("mergeOption: setOption keeps keys written outside the shell; broken JSON �
     assert.equal(S.mergeOption("null", "mountDir", "/m"), null);
 });
 
-// audit 11 R4#3: one flick of a folder-backup switch moved Desktop / Documents / Pictures (tens of GB, the XDG
-// folder changed) into OneDrive with no question. Turning one on asks first (how many files, how big, that
-// turning it off later leaves them in OneDrive); taking up a move that failed, or turning off, does not.
 test("backupToggle: the switch asks first before a move; resume / off go straight", () => {
     const b = { key: "DOCUMENTS", local: "/home/u/Documents", on: false, failed: false, moving: null };
     assert.equal(S.backupToggle(b, true), "ask");
@@ -642,9 +583,6 @@ test("QML: a backup switch's onToggled never calls backupSet directly", () => {
     for (const m of src.matchAll(/onToggled:\s*([^\n]+)/g)) assert.doesNotMatch(m[1], /backupSet\(modelData\.key,\s*checked\)/);
 });
 
-// audit 11 R5#1: each "transfer" event rebuilt the model and every bar's tray chip — ~1 % CPU, 17-22 wakeups/s
-// while syncing. Progress inside a transfer is gathered (the latest per file) and applied at most once a
-// second; a transfer starting or ending goes at once (the queue counts are asked then).
 test("pendTransfer keeps the latest progress per file; flushing it gives the same model as every event applied", () => {
     let m = S.applyEvent({ transfers: {} }, { event: "transfer", path: "/a", kind: "upload", done: 0, total: 100 });
     let pend = {}, each = m;
@@ -660,8 +598,6 @@ test("pendTransfer keeps the latest progress per file; flushing it gives the sam
     assert.equal(S.flushTransfers(m, {}), m, "nothing pending: the same model (no rebinding)");
 });
 
-// audit 11 R4#4: on first use (installed, never signed in) the first status is need-login — "nothing known
-// before" said nothing, and the installer's log line was the only hint. Said once per session now.
 test("notices: the first status being need-login says so once", () => {
     const keys = (b, a, once) => S.notices(b, a, null, once).map(n => n.key);
     const first = S.fromStatus({ state: "need-login" });
@@ -676,7 +612,6 @@ test("notices: the first status being need-login says so once", () => {
     assert.match(qml, /n\.key === "firstLogin"[^\n]*root\.loginTold = true|root\.loginTold = true/);
 });
 
-// 6.160.5: one library and one set of texts for both drives; Google Drive's are OneDrive's with the names put in
 test("ACCOUNTS: the two drives share nothing on disk or in systemd", () => {
     const [a, b] = [S.ACCOUNTS.onedrive, S.ACCOUNTS.gdrive];
     for (const k of ["name", "unit", "socket", "dir", "cfg", "installed"]) assert.notEqual(a[k], b[k], k);
@@ -703,7 +638,6 @@ test("Google's sign-in: a page, no code; the tray's own glyph while all is well;
     assert.equal(S.tray(S.fromStatus({ state: "need-login" }), "gdrive").icon, "account_circle_off");
     assert.match(S.mountDirProblem("/d/OneDrive/g", "/d/Google", 0, "/d/OneDrive"), /ổ đám mây khác/);
     assert.equal(S.mountDirProblem("/d/G2", "/d/Google", 0, "/d/OneDrive"), "");
-    // (6.160.0: the project's app is built in — only a file of one's own that cannot be used is said)
     assert.deepEqual(S.notRunningReason({ reason: "no-client", dir: "/h/.config/hoangducdt/gdrive-client.json" }),
         { label: S.NOT_RUNNING["no-client"], args: ["/h/.config/hoangducdt/gdrive-client.json"] });
     assert.match(S.NOT_RUNNING["no-client"], /riêng.*ứng dụng có sẵn/);
@@ -712,7 +646,6 @@ test("CLIENT_COPY: only a Google application file of type Desktop app, for this 
     const { spawnSync } = require("node:child_process");
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "gd-client-"));
-    // (the daemon's own check, `client-check` — its cases in cmd/sell-onedrive TestClientCheck; here: its answer obeyed)
     fs.mkdirSync(path.join(d, "bin"));
     fs.writeFileSync(path.join(d, "bin/sell-onedrive"), '#!/bin/sh\n[ "$3" = client-check ] && grep -q \'^{"installed"\' "$4"\n', { mode: 0o755 });
     const copy = text => {
@@ -766,7 +699,6 @@ test("audit 6.160.8 R1-18: the folder check says nothing (unchecked) for a folde
         fs.mkdirSync(path.join(d, "shut/x"), { recursive: true });
         fs.chmodSync(path.join(d, "shut"), 0);
         if (process.getuid() !== 0) assert.ok(isNaN(parseInt(run(path.join(d, "shut")), 10)), "unreadable taken for empty");
-        // (audit 6.160.8 N6: a folder under one that can't be entered is not "not there yet")
         if (process.getuid() !== 0) assert.ok(isNaN(parseInt(run(path.join(d, "shut/new")), 10)), "EACCES taken for missing");
         fs.chmodSync(path.join(d, "shut"), 0o700);
         assert.equal(run(path.join(d, "a b")), "-1");
@@ -829,9 +761,6 @@ test("audit 6.160.8 R1-17: Drive not granted is said as such after a sign-in, wi
     assert.ok(require("../lib/i18n.js").DICT[S.loginMessage("scope")]);
 });
 
-// audit 6.160.8 R4-F1 / R4-F5: Google warns the project's app is not verified — the sign-in says how to go on;
-// "signed in" is the token file only (the keyring asked every 8 s, and an entry left by a removed state taken
-// for a sign-in)
 test("audit 6.160.8 R4-F1: Google's sign-in says what to click past the unverified-app page; OneDrive's nothing", () => {
     const T = require("../lib/i18n.js");
     assert.match(S.loginNote("gdrive"), /Nâng cao/);
@@ -851,7 +780,6 @@ test("audit 6.160.8 R3-M3: turning a drive off with a daemon of before accounts 
     try {
         const log = path.join(d, "log"), bin = path.join(d, "bin");
         fs.mkdirSync(bin);
-        // a binary of before: no --account, `unbackup` alone
         fs.writeFileSync(path.join(bin, "sell-onedrive"), `#!/bin/sh\n[ "$1" = --account ] && exit 2\necho "unbackup $*" >> "${log}"\n`, { mode: 0o755 });
         fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${log}"\n`, { mode: 0o755 });
         const off = account => spawnSync(...(c => [c[0], c.slice(1)])(S.disableCommand("sell-" + account + ".service", account)),
@@ -859,14 +787,11 @@ test("audit 6.160.8 R3-M3: turning a drive off with a daemon of before accounts 
         assert.equal(off("onedrive").status, 0);
         assert.equal(fs.readFileSync(log, "utf8"), "unbackup unbackup\nsystemctl --user disable --now sell-onedrive.service\n");
         fs.writeFileSync(log, "");
-        // folders not given back (Google needs --account): not turned off, said
         assert.notEqual(off("gdrive").status, 0);
         assert.equal(fs.readFileSync(log, "utf8"), "");
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
-// audit 6.160.8 R3c-H1: a session without ~/.local/bin on its PATH — the copy called a bare `sell-onedrive`
-// (127) and Settings said the file was wrong. Found as every other command finds it; a missing daemon said so.
 test("CLIENT_COPY: works without ~/.local/bin on PATH; a missing daemon is not a bad file", () => {
     const { spawnSync } = require("node:child_process");
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -886,19 +811,13 @@ test("CLIENT_COPY: works without ~/.local/bin on PATH; a missing daemon is not a
     } finally { fs.rmSync(home, { recursive: true }); }
 });
 
-// audit 6.160.8 N1 (the shell's part): a folder for this drive inside where the other drive keeps its data —
-// its real store (left at its old place: space / failed), its default one under the state folder — was taken:
-// moving that store then copied / removed through this drive's mount (21 OneDrive files deleted in the cloud).
-// R3b-L1: the same folder through a link was taken for both drives (names compared, not folders).
 test("mountDirProblem: never inside the other drive's data, nor the same folder through a link", () => {
     const stores = ["/home/u/.local/state/hoangducdt/gdrive", "/mnt/data/.GoogleDrive-data"];
     assert.match(S.mountDirProblem("/home/u/.local/state/hoangducdt/gdrive/files/X", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), /dữ liệu của ổ đám mây khác/);
     assert.match(S.mountDirProblem("/mnt/data/.GoogleDrive-data/sub", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), /dữ liệu của ổ đám mây khác/);
     assert.match(S.mountDirProblem("/home/u/.local/state", "/home/u/OneDrive", 1, "", { stores }), /dữ liệu của ổ đám mây khác/);
     assert.equal(S.mountDirProblem("/mnt/data/OneDrive", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), "");
-    // ~/Data -> /mnt/data: ~/Data/GoogleDrive is the other drive's folder by another name
     assert.match(S.mountDirProblem("/home/u/Data/GoogleDrive/x", "/home/u/OneDrive", -1, "/mnt/data/GoogleDrive", { real: "/mnt/data/GoogleDrive/x" }), /ổ đám mây khác/);
-    // the check prints the folder as it really is too
     const { spawnSync } = require("node:child_process");
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "dircheck-"));
@@ -910,9 +829,6 @@ test("mountDirProblem: never inside the other drive's data, nor the same folder 
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
-// audit 6.160.8 R3b-M1: a FileView whose folder was not there when the shell started never saw its file
-// (start-error.json, install-pending, build-error): Settings said "not running" with no reason until a
-// reload. The folders made first, then each FileView read again.
 test("CloudDrive.qml: the folders its files are watched in are made, then the files read again", () => {
     const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/CloudDrive.qml"), "utf8");
     const made = q.match(/id: watchDirs[\s\S]*?\n {4}\}/);
@@ -926,8 +842,6 @@ test("CloudDrive.qml: the folders its files are watched in are made, then the fi
     }
 });
 
-// audit 6.160.8 N4: two setOption at once — the second read the file before the first was written, and its
-// callback replaced the first's: one key lost, one restart not made. Saves go one after another now.
 test("saveQueue: a save waits for the one being written; a failed one drops those after it", () => {
     const q = S.saveQueue(), ran = [];
     let file = "{}";
@@ -946,8 +860,6 @@ test("saveQueue: a save waits for the one being written; a failed one drops thos
     assert.deepEqual(ran, ["a", "b", "c", "e"], "free again");
 });
 
-// audit 6.160.8 R3b-L2: a socket file left by a daemon that died: the probe found it, the connect failed and
-// Qt logged a WARN every 60 s. A socket that refused once is tried again only once it is a new one.
 test("sockProbe: a socket that refused is not tried again until the daemon makes a new one", () => {
     const { spawnSync } = require("node:child_process");
     const argv = S.sockProbeCommand("/nonexistent.sock");
@@ -959,16 +871,12 @@ test("sockProbe: a socket that refused is not tried again until the daemon makes
     assert.deepEqual(S.sockProbeOf("", ""), { connect: false, id: "" });
 });
 
-// audit 6.160.8.10 F4: the daemon refuses a folder inside a drive's data ("inside"): said as such
 test("notRunningReason: a folder inside a cloud drive's data has its own words", () => {
     const r = S.notRunningReason({ reason: "inside", dir: "/m/x" });
     assert.match(r.label, /dữ liệu của một ổ đám mây/);
     assert.deepEqual(r.args, ["/m/x"]);
 });
 
-// audit 6.160.8.10 F5: Settings took folders the daemon then refused at its start: inside the other drive's
-// data while it moves (".part"), at its old place while it is stopped, inside this drive's own — any folder
-// under one marked as a drive's data (.sell-place, as the daemon's place.InsideContents) is refused here too.
 test("dirCheckCommand: says the drive data a folder is inside; mountDirProblem refuses it", () => {
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "inside-"));
@@ -989,7 +897,6 @@ test("dirCheckCommand: says the drive data a folder is inside; mountDirProblem r
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 6.160.8.10 F6: the folder picked kept as it really is (the check's realpath), not a link's name
 test("CloudDrive.qml: the folder kept is the one it really is", () => {
     const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/CloudDrive.qml"), "utf8");
     assert.match(q, /const keep = real && real\[0\] === "\/" \? real : d;/);

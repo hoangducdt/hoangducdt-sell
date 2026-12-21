@@ -17,10 +17,10 @@ ColumnLayout {
     readonly property var devices: adapter?.devices.values ?? []
     readonly property var paired: devices.filter(d => d.paired || d.bonded)
     readonly property var others: devices.filter(d => !(d.paired || d.bonded)).sort((a, b) => (b.name ? 1 : 0) - (a.name ? 1 : 0))
-    property string askFor: ""      // SSID waiting for a password
+    property string askFor: ""
     property bool startedDiscovery: false
     property bool showAllWifi: false
-    property string openProfile: ""  // 6.156: the connection whose IP settings are shown
+    property string openProfile: ""
 
     function wifiIcon(s: int): string {
         return s >= 75 ? "network_wifi" : s >= 50 ? "network_wifi_3_bar" : s >= 25 ? "network_wifi_2_bar" : "network_wifi_1_bar";
@@ -41,13 +41,11 @@ ColumnLayout {
     Component.onCompleted: { if (Network.wifiEnabled) Network.scan(); NetProfiles.load(); }
     Component.onDestruction: if (startedDiscovery && adapter?.discovering) adapter.discovering = false
 
-    // the sections as tabs (6.158: one shown at a time, not one long page)
     SettingTabs {
         tabs: [{ label: I18n.tr("Wi-Fi & kết nối"), icon: "wifi" }, { label: I18n.tr("DNS & VPN"), icon: "dns" }, { label: I18n.tr("Chia sẻ & từ xa"), icon: "share" }, { label: I18n.tr("Tường lửa"), icon: "shield", visible: Firewall.installed }, { label: "Bluetooth", icon: "bluetooth" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // ── Wi-Fi ──
             SectionTitle { text: "Wi-Fi" }
             SettingRow {
                 icon: Network.icon()
@@ -107,7 +105,7 @@ ColumnLayout {
                             color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
                             TextInput {
                                 id: pw
-                                Keys.onPressed: e => EmacsKeys.handle(pw, e, [], true)   // 6.106
+                                Keys.onPressed: e => EmacsKeys.handle(pw, e, [], true)
                                 anchors.fill: parent
                                 anchors.leftMargin: Theme.padding.large
                                 anchors.rightMargin: Theme.padding.large
@@ -135,7 +133,6 @@ ColumnLayout {
                 onClicked: page.showAllWifi = !page.showAllWifi
             }
 
-            // ── 6.156: IP settings of every wired profile and the Wi-Fi in use (lib/netprofile.js) ──
             SectionTitle { text: I18n.tr("Mạng dây và Wi-Fi đang dùng") }
             StyledText {
                 visible: NetProfiles.profiles.length === 0
@@ -160,11 +157,9 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // ── 6.101: DNS of the connection in use (also in the network popup's details, and the command palette) ──
             SectionTitle { text: "DNS" }
             SettingRow {
                 icon: "dns"; title: I18n.tr("Máy chủ DNS")
-                // (global DNS: one for every connection; else the profile in use)
                 description: (NetProfiles.perProfile ? I18n.tr("Mọi kết nối, trừ mạng dùng DNS riêng") : VpnExtra.dnsGlobalMode ? I18n.tr("Mọi kết nối, cả Wi-Fi") : I18n.tr("Kết nối đang dùng")) + " · "
                     + (VpnExtra.dnsError || (VpnExtra.dnsGlobalMode || VpnExtra.dnsDev ? (VpnExtra.dnsShown ? VpnExtra.dnsShown : I18n.tr("Máy chủ DNS mạng cấp")) : I18n.tr("Không có kết nối mạng")))
                 Component.onCompleted: VpnExtra.readDevDns()
@@ -180,14 +175,12 @@ ColumnLayout {
                     }
                 }
             }
-            // audit 11 R4#1: the choice is in the file but systemd-resolved does not use it
             SettingRow {
                 visible: VpnExtra.dnsNotApplied
                 icon: "warning"; title: I18n.tr("DNS đã chọn chưa áp dụng")
                 description: I18n.tr("systemd-resolved đang dùng DNS dự phòng có sẵn, không qua TLS. Áp dụng lại để ghi cấu hình của nó.")
                 Chip { text: I18n.tr("Áp dụng lại"); icon: "refresh"; selected: true; enabled: !VpnExtra.dnsBusy; onClicked: { const e = VpnExtra.reapplyDns(); if (e) VpnExtra.dnsError = e; } }
             }
-            // the backup providers after the main one (the installer's DNS_FALLBACK), in the order picked
             SettingRow {
                 id: dnsBackup
                 readonly property var picked: VpnExtra.dnsFallbacks
@@ -217,7 +210,6 @@ ColumnLayout {
                 TextBox { boxWidth: 340; placeholder: "94.140.14.14, 94.140.15.15"; text: Config.get("network.dnsCustom", ""); onCommitted: t => Config.set("network.dnsCustom", t.trim()) }
             }
 
-            // ── VPN (6.27): NetworkManager vpn / wireguard profiles ──
             SectionTitle { text: "VPN" }
             SettingRow {
                 icon: "vpn_lock"; title: I18n.tr("Nhập hồ sơ VPN")
@@ -248,7 +240,6 @@ ColumnLayout {
                     title: modelData.name
                     description: (modelData.type === "wireguard" ? "WireGuard" : I18n.tr("VPN")) + (modelData.active ? " · " + I18n.tr("Đang kết nối") : "")
                         + (VpnExtra.proxies[modelData.uuid] ? " · " + I18n.tr("proxy") + " " + VpnExtra.proxies[modelData.uuid] : "")
-                    // 6.27.1: its own DNS servers and system proxy
                     IconButton {
                         icon: "tune"; padding: 4
                         tooltip: I18n.tr("DNS và proxy riêng")
@@ -318,8 +309,6 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // ── 6.52.1: remote desktop (wayvnc; the tile in the system panel) ──
-            // 6.154: Wake-on-LAN (services/Wol.qml): the machines the system panel's tile can wake
             SectionTitle { text: "Wake-on-LAN" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
@@ -359,7 +348,6 @@ ColumnLayout {
                 }
             }
 
-            // ── 6.131: LAN file sharing (LocalSend protocol; send from the launcher's /lan) ──
             SectionTitle { text: "Chia sẻ tệp LAN (LocalSend)" }
             SettingRow {
                 icon: "badge"
@@ -385,12 +373,10 @@ ColumnLayout {
                 PathBox { boxWidth: 260; folder: true; placeholder: "~/Downloads"; text: Config.get("localsend.folder", ""); onCommitted: t => Config.set("localsend.folder", t.trim()) }
             }
         }
-        // 6.157.5: the firewall (ufw) — its own tab, only when ufw is installed
         FirewallSection { Layout.fillWidth: true }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // ── Bluetooth ──
             SectionTitle { text: "Bluetooth" }
             StyledText { visible: !page.adapter; text: I18n.tr("Không tìm thấy bộ điều hợp Bluetooth"); color: Theme.colors.m3onSurfaceVariant }
             SettingRow {
@@ -420,7 +406,6 @@ ColumnLayout {
                     description: [modelData.connected ? I18n.tr("Đã kết nối") : "", modelData.state === BluetoothDeviceState.Connecting ? I18n.tr("Đang kết nối…") : "",
                                   modelData.batteryAvailable ? "Pin " + Math.round(modelData.battery * 100) + "%" : "",
                                   modelData.trusted ? I18n.tr("Tin cậy") : ""].filter(x => x).join(" · ") || modelData.address
-                    // 6.102.2: a file over OBEX Object Push (the device needs no audio / input connection for it)
                     IconButton {
                         icon: BtSend.sending === modelData.address ? "sync" : "upload_file"; padding: 4
                         tooltip: I18n.tr("Gửi tệp qua Bluetooth")

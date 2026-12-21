@@ -4,15 +4,9 @@ import Quickshell
 import qs.config
 import "../lib/gameprofiles.js" as P
 
-// 6.147: per-game profiles (docs/6.147-game-profiles.md). While a window of a game that has a profile
-// is open (the focused one first), its parts are laid over the settings at run time — GameHud.cfg,
-// Crosshair.cfg, Rgb's settings — and game mode is turned on when the profile asks; nothing is
-// written to the config, so the game's window closing is the way back. (Do not disturb, the power
-// profile and the screen staying on come with game mode; the keyboard layout per app: kbLayout.appRules.)
 Singleton {
     id: root
 
-    // (by its text: every Config.set hands back a new object — audit 10 R5)
     readonly property string profilesKey: JSON.stringify(Config.get("gameProfiles", ({})))
     readonly property var profiles: JSON.parse(profilesKey)
     readonly property var current: P.pick(Niri.windows ?? [], profiles)
@@ -29,9 +23,6 @@ Singleton {
         Config.set("gameProfiles", next);
     }
 
-    // game mode: on while a profile that asks for it is in force, off again when it ends. It takes game
-    // mode over even when it was on already (turned on by hand, or kept from before a shell restart):
-    // closing the game ends it.
     property bool ownsGameMode: false
     readonly property bool wantGameMode: profile.gameMode === true
     function syncGameMode(): void {

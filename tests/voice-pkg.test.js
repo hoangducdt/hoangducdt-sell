@@ -1,4 +1,3 @@
-// audit 6 R3#L2: pw-record is in pipewire-audio (Arch), not pipewire — the hint named the wrong package.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

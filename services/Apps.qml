@@ -6,8 +6,6 @@ import qs.config
 import "../lib/fuzzy.js" as Fz
 import "../lib/launcher.js" as L
 
-// Desktop applications with launch-frequency ranking and a recent list
-// (~/.local/state/hoangducdt/apps.json: { counts, recent }; the old counts-only file is migrated).
 Singleton {
     id: root
 
@@ -17,9 +15,6 @@ Singleton {
     readonly property var pinned: Config.get("launcher.pinned", [])
 
     function byId(id: string): var { return list.find(a => a.id === id) ?? null; }
-    // The entry for an app id (heuristic: also a window's app_id / a command name). Reads `list`, so a binding
-    // using it runs again after a rescan — a rescan destroys the old entry objects (a binding holding one
-    // would stay null until something else changed).
     function lookup(id: string): var { return list && id ? (L.steamEntry(id, list) ?? DesktopEntries.heuristicLookup(id)) : null; }
     function query(q: string): var {
         return Fz.rank(q, list, a => [a.name, a.genericName, a.id, (a.keywords ?? []).join(" ")], a => counts[a.id] ?? 0);
@@ -35,8 +30,6 @@ Singleton {
         usage = L.recordLaunch(usage, id, Date.now());
         store.setText(JSON.stringify(usage));
     }
-    // Runs a desktop entry (or one of its actions) like DesktopEntry.execute(), plus the login shell's
-    // environment (LoginEnv, roadmap 2.4); Terminal=true entries inside the chosen terminal (execute() doesn't).
     function exec(entry: var, action: var): void {
         const what = action ?? entry;
         if (!what?.command?.length) { what?.execute(); return; }
@@ -45,8 +38,6 @@ Singleton {
             workingDirectory: entry.workingDirectory || Quickshell.env("HOME")
         });
     }
-    // 6.10: an app that already has a window → jump to it (again: the next of its windows);
-    // launcher.focusRunning off, or launchNew (Ctrl+Enter in the launcher) → always a new one
     function launch(entry: var): void {
         const id = Config.get("launcher.focusRunning", true) ? L.launchTarget(entry, Niri.windows, Niri.focusedWindow?.id ?? -1) : null;
         record(entry.id);

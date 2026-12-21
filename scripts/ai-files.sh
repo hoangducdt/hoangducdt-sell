@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ai-files.sh list <dir>          → relative file paths (for @ completion)
-# ai-files.sh read <dir> <relpath> → file content (text only, ≤ 200 KB, must stay inside <dir>)
 set -uo pipefail
 cmd="${1:-}"; dir="${2:-}"
 [ -d "$dir" ] || exit 2

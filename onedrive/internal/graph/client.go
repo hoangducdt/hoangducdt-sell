@@ -1,8 +1,3 @@
-// Package graph is the one HTTP layer every Microsoft Graph call goes through: retries with Retry-After
-// (seconds or HTTP date) on 429 / 503, capped exponential backoff with jitter on other server errors, a
-// shared "throttled until" so one 429 holds back every request, a limit on requests in flight, one token
-// refresh on 401, and errors that tell "offline" from "the server failed" (docs/6.159.1-onedrive-design.md,
-// decision 5).
 package graph
 
 import (
@@ -21,45 +16,36 @@ import (
 	"time"
 )
 
-// DefaultBaseURL is Microsoft Graph v1.0.
 const DefaultBaseURL = "https://graph.microsoft.com/v1.0"
 
-// TokenSource hands out access tokens. Invalidate(tok) is called once when the server answered 401 to
-// tok, so the next Token refreshes (a token already replaced is left alone).
 type TokenSource interface {
 	Token(ctx context.Context) (string, error)
 	Invalidate(token string)
 }
 
-// Options configures a Client. Zero values take the defaults in brackets.
 type Options struct {
-	BaseURL       string        // [DefaultBaseURL]; paths in Request.URL are appended to it
-	Token         TokenSource   // nil: no Authorization header
-	MaxConcurrent int           // requests in flight, a response body counts until closed [8]
-	MaxRetries    int           // retries on 429 / 5xx after the first try [6]
-	NetRetries    int           // retries on network errors before reporting offline [2]; negative: none
-	BaseDelay     time.Duration // first backoff [1s], doubled each retry
-	MaxDelay      time.Duration // backoff cap [60s]
-	MaxRetryAfter time.Duration // cap on a server's Retry-After [1h]
-	HTTP11        bool          // never use HTTP/2 (networks / proxies that break it)
-	IPv4Only      bool          // dial over IPv4 only (broken IPv6 routes)
-	UserAgent     string        // ["sell-onedrive"]
-	HTTPClient    *http.Client  // replaces the client built from HTTP11 / IPv4Only (tests)
+	BaseURL       string
+	Token         TokenSource
+	MaxConcurrent int
+	MaxRetries    int
+	NetRetries    int
+	BaseDelay     time.Duration
+	MaxDelay      time.Duration
+	MaxRetryAfter time.Duration
+	HTTP11        bool
+	IPv4Only      bool
+	UserAgent     string
+	HTTPClient    *http.Client
 
-	// Another service behind the same retries (internal/gdrive): how its errors read [ParseError], and which
-	// of them, besides the statuses known here, mean "slow down".
 	ParseError func(status int, body []byte) *APIError
 	Limited    func(*APIError) bool
 
-	sleep func(ctx context.Context, d time.Duration) error // tests: no real waiting
+	sleep func(ctx context.Context, d time.Duration) error
 	now   func() time.Time
 	rand  func() float64
 }
 
-// Client sends Graph requests. Safe for concurrent use.
 type Client struct {
-	// Upload / Download cap file contents each way (Settings: speed limits; 0 = none). Only file bodies
-	// pass through them, never the small JSON calls.
 	Upload, Download *limit.Limiter
 
 	o     Options
@@ -67,10 +53,9 @@ type Client struct {
 	slots chan struct{}
 
 	mu        sync.Mutex
-	notBefore time.Time // a 429 / 503 Retry-After holds every request back until then
+	notBefore time.Time
 }
 
-// New returns a Client for o.
 func New(o Options) *Client {
 	if o.BaseURL == "" {
 		o.BaseURL = DefaultBaseURL
@@ -118,8 +103,6 @@ func New(o Options) *Client {
 	return &Client{o: o, http: hc, slots: make(chan struct{}, o.MaxConcurrent), Upload: limit.New(0), Download: limit.New(0)}
 }
 
-// NewTransport returns the transport the Client uses by default; the login flow shares it so both take
-// the same HTTP/1.1 and IPv4 settings.
 func NewTransport(http11, ipv4Only bool) *http.Transport {
 	d := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
 	network := dialNetwork(ipv4Only)
@@ -133,15 +116,13 @@ func NewTransport(http11, ipv4Only bool) *http.Transport {
 		IdleConnTimeout:       90 * time.Second,
 		TLSHandshakeTimeout:   15 * time.Second,
 		ExpectContinueTimeout: time.Second,
-		ResponseHeaderTimeout: 2 * time.Minute, // no overall timeout: a download may take hours
+		ResponseHeaderTimeout: 2 * time.Minute,
 	}
 	var p http.Protocols
 	p.SetHTTP1(true)
 	if !http11 {
 		p.SetHTTP2(true)
 		t.ForceAttemptHTTP2 = true
-		// every request shares one connection: a dead one held every download and the delta for a quarter of
-		// an hour, till TCP gave up (6.159.13) — a ping after 30 s with no frame finds it
 		t.HTTP2 = &http.HTTP2Config{SendPingTimeout: 30 * time.Second, PingTimeout: 15 * time.Second}
 	}
 	t.Protocols = &p
@@ -155,21 +136,15 @@ func dialNetwork(ipv4Only bool) string {
 	return "tcp"
 }
 
-// Request is one Graph call. Body is called again for every try, so a retry resends the whole body.
 type Request struct {
 	Method string
-	URL    string // absolute, or a path ("/me/drive") under BaseURL
+	URL    string
 	Header http.Header
-	Body   func() (io.Reader, error) // nil: no body
-	NoAuth bool                      // pre-authenticated URLs (upload sessions, download links)
-	// Again runs before each try after the first: its error ends the call (what was checked before the first
-	// try no longer holds — the version replaced, audit 6.160.8 R1-09)
-	Again func(context.Context) error
+	Body   func() (io.Reader, error)
+	NoAuth bool
+	Again  func(context.Context) error
 }
 
-// Do sends r, retrying as described in the package comment. A status below 400 returns the response (the
-// caller closes its body, which also frees its slot); 400 and above returns an *APIError; no answer
-// returns a *NetError; a cancelled ctx returns ctx.Err().
 func (c *Client) Do(ctx context.Context, r *Request) (*http.Response, error) {
 	url := r.URL
 	if !strings.HasPrefix(url, "https://") && !strings.HasPrefix(url, "http://") {
@@ -196,7 +171,7 @@ func (c *Client) Do(ctx context.Context, r *Request) (*http.Response, error) {
 			}
 			var ne *NetError
 			if !errors.As(err, &ne) {
-				return nil, err // token or body error: not retryable here
+				return nil, err
 			}
 			if netRetries >= c.o.NetRetries {
 				return nil, err
@@ -220,7 +195,7 @@ func (c *Client) Do(ctx context.Context, r *Request) (*http.Response, error) {
 		wait, retryable := c.retryDelay(resp, retries)
 		if !retryable && c.o.Limited != nil && c.o.Limited(apiErr) {
 			wait, retryable = c.backoff(retries), true
-			c.throttle(wait) // (every request held back, as for a Retry-After: one quota — audit 6.160.8 P5-3)
+			c.throttle(wait)
 		}
 		apiErr.RetryAfter = retryAfterOf(resp, c.o.now())
 		if !retryable || retries >= c.o.MaxRetries {
@@ -233,7 +208,6 @@ func (c *Client) Do(ctx context.Context, r *Request) (*http.Response, error) {
 	}
 }
 
-// send takes a slot and sends one try. On success the slot is held until the body is closed.
 func (c *Client) send(ctx context.Context, method, url string, r *Request) (*http.Response, string, error) {
 	var body io.Reader
 	if r.Body != nil {
@@ -247,10 +221,6 @@ func (c *Client) send(ctx context.Context, method, url string, r *Request) (*htt
 	if err != nil {
 		return nil, "", err
 	}
-	// a body net/http can't size (one passed through a speed limit) but that knows its length: say it —
-	// Graph refuses a chunked file body (400 "size of the provided stream is not known")
-	// — an empty one too: net/http sends Content-Length: 0 only for http.NoBody (audit 6.160.8 F3: emptied and
-	// new empty files never reached OneDrive)
 	if l, ok := body.(interface{ Len() int }); ok && req.ContentLength == 0 {
 		if n := l.Len(); n > 0 {
 			req.ContentLength = int64(n)
@@ -285,7 +255,6 @@ func (c *Client) send(ctx context.Context, method, url string, r *Request) (*htt
 
 func (c *Client) release() { <-c.slots }
 
-// slotBody frees the request's slot once, when the caller closes the body.
 type slotBody struct {
 	io.ReadCloser
 	once    sync.Once
@@ -298,14 +267,12 @@ func (b *slotBody) Close() error {
 	return err
 }
 
-// readSome reads at most 64 KiB of an error body and closes it (freeing the slot).
 func readSome(resp *http.Response) []byte {
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 	resp.Body.Close()
 	return b
 }
 
-// retryDelay says whether a status is retried and how long to wait first.
 func (c *Client) retryDelay(resp *http.Response, attempt int) (time.Duration, bool) {
 	switch resp.StatusCode {
 	case http.StatusTooManyRequests, http.StatusServiceUnavailable:
@@ -316,13 +283,12 @@ func (c *Client) retryDelay(resp *http.Response, attempt int) (time.Duration, bo
 		}
 		return c.backoff(attempt), true
 	case http.StatusInternalServerError, http.StatusBadGateway, http.StatusGatewayTimeout,
-		509: // bandwidth limit exceeded
+		509:
 		return c.backoff(attempt), true
 	}
 	return 0, false
 }
 
-// backoff: BaseDelay·2^attempt capped at MaxDelay, then a random point in its upper half.
 func (c *Client) backoff(attempt int) time.Duration {
 	d := c.o.MaxDelay
 	if attempt < 30 {
@@ -349,7 +315,6 @@ func (c *Client) waitThrottle(ctx context.Context) error {
 	return c.o.sleep(ctx, d)
 }
 
-// parseRetryAfter reads Retry-After as delta-seconds or an HTTP date (past dates mean "now").
 func parseRetryAfter(v string, now time.Time) (time.Duration, bool) {
 	v = strings.TrimSpace(v)
 	if v == "" {
@@ -383,7 +348,6 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 	}
 }
 
-// GetJSON sends a GET to path and decodes the JSON answer into out.
 func (c *Client) GetJSON(ctx context.Context, path string, out any) error {
 	resp, err := c.Do(ctx, &Request{Method: http.MethodGet, URL: path, Header: http.Header{"Accept": {"application/json"}}})
 	if err != nil {

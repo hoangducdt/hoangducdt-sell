@@ -1,6 +1,4 @@
 #!/bin/sh
-# Fake `cancel` (pairs with ./lpstat): drops the job line(s) from $FAKE_CUPS — "cancel ID" or "cancel -a PRINTER".
-# A job of user "lan" fails like CUPS does for someone else's job.
 f=${FAKE_CUPS:?}
 if [ "$1" = "-a" ]; then
     grep -v -- "^$2-[0-9][0-9]* " "$f" > "$f.new"; mv -- "$f.new" "$f"; exit 0

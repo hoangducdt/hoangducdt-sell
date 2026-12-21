@@ -4,10 +4,6 @@ import qs.services
 import qs.components
 import "../../lib/caffeine.js" as Caf
 
-// While "keep the screen on" is on (Idle.caffeine, or by itself for an app in idle.caffeineApps —
-// 6.2): a coffee chip, so it isn't forgotten, with the time left when it has a limit. Click turns it
-// off (by hand only: the app rule follows its windows); scroll ±15 min. Sits with the REC / privacy
-// chips (bar module "record").
 BarChip {
     id: chip
     readonly property bool shown: Idle.keptOn

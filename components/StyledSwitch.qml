@@ -10,7 +10,6 @@ Switch {
 
     implicitWidth: 52
     implicitHeight: 32
-    // locked (enabled: false): faded, so it does not look like it can be flipped
     opacity: enabled ? 1 : 0.38
 
     indicator: StyledRect {

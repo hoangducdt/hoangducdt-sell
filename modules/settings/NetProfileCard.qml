@@ -6,9 +6,6 @@ import qs.components
 import "../../lib/netprofile.js" as P
 import "../../lib/vpnextra.js" as V
 
-// 6.156: one NetworkManager profile (a wired one, or the Wi-Fi in use) — its row, and under it the IP
-// settings: IPv4 / IPv6 method, address, gateway, DNS, route metric, MTU, connect automatically
-// (lib/netprofile.js, services/NetProfiles.qml). Settings → Network.
 ColumnLayout {
     id: card
 
@@ -17,7 +14,6 @@ ColumnLayout {
     signal toggled()
     readonly property bool busy: NetProfiles.busyUuid === prof.uuid
 
-    // the fields as typed (strings / bools), back to the profile's on reset()
     property bool ac: true
     property string mtu: ""
     property string m4: "auto"
@@ -32,11 +28,11 @@ ColumnLayout {
     property string d6: ""
     property bool i6: false
     property string r6: ""
-    property string dnsMode: "auto"   // a DNS chip: shared | auto | a preset id | custom (the two fields shown)
-    property var dnsFb: []             // 6.101.1: with a preset, the backup providers after it, in order
+    property string dnsMode: "auto"
+    property var dnsFb: []
     readonly property bool dnsPreset: V.DNS_PRESETS.some(x => x.id === dnsMode && x.servers !== "")
     function fillDns(): void { const f = P.dnsFillFb(V.DNS_PRESETS, dnsMode, dnsFb); if (f) { d4 = f.v4; d6 = f.v6; } }
-    property string lanName: ""        // 6.157.1: the wired card's name as typed
+    property string lanName: ""
     property string lanMsg: ""
     readonly property string cardDev: prof.device || prof.iface
     property var problems: ({})
@@ -49,7 +45,6 @@ ColumnLayout {
         m6 = p.v6.method; a6 = p.v6.addresses; g6 = p.v6.gateway; d6 = p.v6.dns; i6 = p.v6.ignoreAutoDns; r6 = p.v6.metric;
         const pick = P.dnsPickFb(V.DNS_PRESETS, d4, d6);
         dnsMode = VpnExtra.dnsSharedAvail && !NetProfiles.isOwn(p.uuid) ? "shared" : pick.id;
-        // (with the shared DNS the profile holds a copy of the shared servers: no backups of its own)
         dnsFb = dnsMode === "shared" ? [] : pick.fallbacks;
         lanName = cardDev; lanMsg = "";
         problems = {}; saved = false;
@@ -106,7 +101,6 @@ ColumnLayout {
         columnSpacing: Theme.spacing.normal
         rowSpacing: Theme.spacing.small
 
-        // 6.157.1: the wired card's name (a .link file by its MAC — from the next start)
         StyledText { visible: card.prof.type === "ethernet"; text: I18n.tr("Tên card"); Layout.alignment: Qt.AlignTop; Layout.topMargin: 8 }
         ColumnLayout {
             visible: card.prof.type === "ethernet"
@@ -154,7 +148,6 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
             Repeater {
-                // (the shared DNS: only when there is one — the global file, its helper, or per-profile mode)
                 model: (VpnExtra.dnsSharedAvail ? [{ id: "shared", label: "" }] : []).concat(V.DNS_PRESETS, [V.DNS_CUSTOM])
                 Chip {
                     required property var modelData
@@ -168,15 +161,12 @@ ColumnLayout {
                         card.dnsMode = modelData.id;
                         if (modelData.id === "custom" || modelData.id === "shared") return;
                         if (modelData.id === "auto") { card.d4 = ""; card.d6 = ""; return; }
-                        // into its own provider from the shared / automatic / typed DNS: no backup until picked, in
-                        // the order picked (as the installer's choice); between providers the picked ones stay
                         card.dnsFb = fromPreset ? card.dnsFb.filter(x => x !== modelData.id) : [];
                         card.fillDns();
                     }
                 }
             }
         }
-        // 6.101.1: the backup providers of the network's own DNS (as the shared one's), in the order picked
         StyledText { visible: card.dnsPreset; text: I18n.tr("DNS dự phòng"); Layout.alignment: Qt.AlignTop; Layout.topMargin: 8 }
         Flow {
             visible: card.dnsPreset
@@ -253,7 +243,6 @@ ColumnLayout {
                     error: fam.bad
                     text: fam.v6 ? card.d6 : card.d4; onTextChanged: fam.put("d", text)
                 }
-                // (its own servers only: with the shared DNS or the network's there is nothing to choose)
                 StyledText { visible: fam.method === "auto" && card.dnsMode !== "shared" && card.dnsMode !== "auto"; text: I18n.tr("Chỉ DNS tự đặt") }
                 StyledSwitch {
                     visible: fam.method === "auto" && card.dnsMode !== "shared" && card.dnsMode !== "auto"

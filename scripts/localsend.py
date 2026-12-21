@@ -1,5 +1,24 @@
 #!/usr/bin/env python3
-"""LAN file sharing that LocalSend devices understand (protocol v2; credits in CREDITS.md).
+import hashlib
+import http.client
+import http.server
+import json
+import mimetypes
+import re
+import os
+import secrets
+import socket
+import ssl
+import struct
+import subprocess
+import sys
+import threading
+import time
+import unicodedata
+import uuid
+from urllib.parse import quote
+
+USAGE = """LAN file sharing that LocalSend devices understand (protocol v2; credits in CREDITS.md).
 
   localsend.py discover <seconds> <alias>          devices on the network, one JSON line each
   localsend.py send <ip> <port> <http|https> <alias> <file>...
@@ -21,28 +40,10 @@ receive also prints
   cancelled {id}
 Standard library only. Docs: docs/6.131-localsend.md.
 """
-import hashlib
-import http.client
-import http.server
-import json
-import mimetypes
-import re
-import os
-import secrets
-import socket
-import ssl
-import struct
-import subprocess
-import sys
-import threading
-import time
-import unicodedata
-import uuid
-from urllib.parse import quote
 
 GROUP, PORT = "224.0.0.167", 53317
 VERSION = "2.1"
-FINGERPRINT = uuid.uuid4().hex   # (http mode: a random string; also how our own announce is told apart)
+FINGERPRINT = uuid.uuid4().hex
 
 
 def say(kind, **kw):
@@ -57,7 +58,6 @@ def info(alias, port=PORT, protocol="https"):
 
 
 def device_of(msg, ip):
-    """An announcement (bytes) → a device dict, or None (junk, our own)."""
     try:
         d = json.loads(msg.decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
@@ -92,7 +92,7 @@ def discover(seconds, alias):
         now = time.monotonic()
         if now >= end:
             break
-        if now >= next_ann:   # twice: a lost datagram is common on Wi-Fi
+        if now >= next_ann:
             try:
                 s.sendto(announce, (GROUP, PORT))
             except OSError:
@@ -115,7 +115,7 @@ def connect(ip, port, protocol, timeout=10):
     if protocol == "https":
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE   # (devices use self-signed certificates, as LocalSend does)
+        ctx.verify_mode = ssl.CERT_NONE
         return http.client.HTTPSConnection(ip, port, timeout=timeout, context=ctx)
     return http.client.HTTPConnection(ip, port, timeout=timeout)
 
@@ -135,7 +135,7 @@ def send(ip, port, protocol, alias, paths):
         by_id[fid] = p
     body = json.dumps({"info": info(alias, protocol=protocol), "files": files}).encode()
     try:
-        c = connect(ip, port, protocol, timeout=70)   # (the receiver's user has time to answer)
+        c = connect(ip, port, protocol, timeout=70)
         c.request("POST", "/api/localsend/v2/prepare-upload", body, {"Content-Type": "application/json"})
         r = c.getresponse()
         data = r.read()
@@ -189,15 +189,12 @@ def send(ip, port, protocol, alias, paths):
     return 0
 
 
-# ── receiving ──
-
-ASK_SECONDS = int(os.environ.get("SELL_LS_ASK_SECONDS", "60"))   # (the env: tests only)
+ASK_SECONDS = int(os.environ.get("SELL_LS_ASK_SECONDS", "60"))
 MAX_FILES = 10000
 MAX_JSON = 4 * 1024 * 1024
 
 
 def cert(state):
-    """The certificate (made once, its key 0600) → (cert path, key path, fingerprint)."""
     os.makedirs(state, exist_ok=True)
     crt, key = os.path.join(state, "localsend-cert.pem"), os.path.join(state, "localsend-key.pem")
     if not (os.path.isfile(crt) and os.path.isfile(key)):
@@ -215,16 +212,12 @@ def cert(state):
 
 
 def safe_name(name):
-    """The last part of a sent name, without control characters nor format / line / paragraph
-    separators (Cc, Cf — bidi controls, zero-width —, Zl, Zp: "photo\u202egnp.desktop" would read as
-    "photoptoksed.png" — audit 10 R1#6); never empty, ".", ".."."""
     n = str(name).replace("\\", "/").split("/")[-1]
     n = "".join(c for c in n if unicodedata.category(c) not in ("Cc", "Cf", "Zl", "Zp")).strip()[:200]
     return n if n not in ("", ".", "..") else "file"
 
 
 def open_free(folder, name):
-    """A new file in folder under name, or name (1), name (2)… — never an existing one (O_EXCL)."""
     base, ext = os.path.splitext(name)
     if base == "":
         base, ext = name, ""
@@ -252,12 +245,12 @@ class Receiver:
     def __init__(self, me, folder):
         self.me, self.folder = me, folder
         self.lock = threading.Lock()
-        self.session = None          # {id, ip, files, tokens, left, count, at}
-        self.asking = None           # {id, event, answer}
+        self.session = None
+        self.asking = None
 
     def busy(self):
         s = self.session
-        if s and time.monotonic() - s["at"] > 600:   # (a sender that went away)
+        if s and time.monotonic() - s["at"] > 600:
             self.session = None
         return self.asking is not None or self.session is not None
 
@@ -273,7 +266,7 @@ def make_handler(rcv):
     class H(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "LocalSend"
-        timeout = 60   # (a peer that stops sending mid-request frees its thread)
+        timeout = 60
 
         def log_message(self, *a):
             pass
@@ -345,7 +338,7 @@ def make_handler(rcv):
                 files=[{"name": m["name"], "size": m["size"]} for m in clean.values()],
                 total=sum(m["size"] for m in clean.values()))
             answered = rcv.asking["event"].wait(ASK_SECONDS)
-            if not answered:   # (the shell drops that ask's notification — audit 10 R1#1)
+            if not answered:
                 say("expired", id=aid)
             with rcv.lock:
                 ok = rcv.asking["answer"] == "accept"
@@ -365,7 +358,7 @@ def make_handler(rcv):
                 s = rcv.session
                 if not s or s["id"] != sid or s["ip"] != self.client_address[0] or s["tokens"].get(fid) != tok or fid not in s["left"]:
                     return self.reply(403)
-                s["left"].discard(fid)   # (one upload per file)
+                s["left"].discard(fid)
                 s["at"] = time.monotonic()
                 meta = s["files"][fid]
             size = meta["size"]
@@ -404,7 +397,6 @@ def make_handler(rcv):
 
 
 def answer_multicast(me):
-    """Answers announcements (announce: true) by multicast (announce: false), as LocalSend's fallback."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     if hasattr(socket, "SO_REUSEPORT"):
@@ -435,9 +427,6 @@ def answer_multicast(me):
 
 
 class TLSServer(http.server.ThreadingHTTPServer):
-    """TLS per connection, in that connection's own thread and within HANDSHAKE_SECONDS: with the
-    listening socket wrapped, the handshake ran in accept() with no timeout and one TCP connection that
-    sends nothing stopped every other device (audit 10 R2#7)."""
     tls = None
 
     def finish_request(self, request, client_address):
@@ -476,14 +465,12 @@ def receive(port, protocol, alias, folder, state, multicast):
     if multicast:
         threading.Thread(target=answer_multicast, args=(me,), daemon=True).start()
     say("ready", port=port, fingerprint=FINGERPRINT)
-    for line in sys.stdin:   # (stdin closed: the shell went away → stop)
+    for line in sys.stdin:
         rcv.answer(line)
     return 0
 
 
 def name(alias, fingerprint=""):
-    """The name other devices see: the alias, else one made from the certificate's fingerprint (the
-    same at every start), else a random one — never the hostname, often its owner's name (audit 10 R2#14)."""
     a = alias.strip()
     if a:
         return a
@@ -506,7 +493,7 @@ def main(argv):
     if len(argv) == 2 and argv[0] == "cert":
         print(cert(argv[1])[2])
         return 0
-    sys.stderr.write(__doc__)
+    sys.stderr.write(USAGE)
     return 2
 
 

@@ -58,10 +58,6 @@ test("ollama think flag only when set", () => {
     assert.equal("think" in def, false);
 });
 
-// The AI tab flickered while a reply streamed, worse the longer it got: the reply's blocks were a
-// Repeater over a fresh A.segments() array, so every 50 ms flush destroyed and rebuilt every block
-// (TextEdit, code box) of the reply — 1656 blocks created for one ~600-word answer (counted in the
-// nested niri, 2026-12-09). The model is a count: blocks stay, only their text changes.
 test("streaming reply keeps its blocks: Repeater over a segment count, not a fresh array", () => {
   const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/ai/MessageView.qml"), "utf8");
   assert.doesNotMatch(src, /model: root\.mine \? \[\] : A\.segments\(/);

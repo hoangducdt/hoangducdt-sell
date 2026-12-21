@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const E = require("../lib/emacs.js");
 
-// apply an edit result to the text, like the QML side does (remove / insert on the field)
 function run(text, cur, key, ring) {
     const r = E.edit(text, cur, key, ring);
     if (!r) return null;
@@ -22,9 +21,9 @@ test("Ctrl+A / Ctrl+E: start / end of the current line", () => {
 test("Ctrl+U / Ctrl+K: kill to the start / end of the line, the text to the kill ring", () => {
     assert.deepEqual(run("hello world", 6, "u"), { text: "world", cursor: 0, killed: "hello " });
     assert.deepEqual(run("hello world", 5, "k"), { text: "hello", cursor: 5, killed: " world" });
-    assert.deepEqual(run("ab\ncd", 2, "k"), { text: "abcd", cursor: 2, killed: "\n" });   // at a line end: the newline
+    assert.deepEqual(run("ab\ncd", 2, "k"), { text: "abcd", cursor: 2, killed: "\n" });
     assert.deepEqual(run("ab\ncd", 4, "u"), { text: "ab\nd", cursor: 3, killed: "c" });
-    assert.equal(run("abc", 3, "k"), null);                                              // nothing to kill
+    assert.equal(run("abc", 3, "k"), null);
     assert.equal(run("abc", 0, "u"), null);
 });
 
@@ -46,9 +45,9 @@ test("keyOf: only Ctrl + one of a e u k w y, no other modifier; skipped keys lef
     assert.equal(E.keyOf(0x57, CTRL), "w");
     assert.equal(E.keyOf(0x41, CTRL | SHIFT), "");
     assert.equal(E.keyOf(0x41, 0), "");
-    assert.equal(E.keyOf(0x42, CTRL), "");         // Ctrl+B: not ours
-    assert.equal(E.keyOf(0x4b, CTRL, ["k"]), "");  // skipped
-    assert.equal(E.keyOf(0x4b, CTRL | 0x20000000), "k");   // keypad flag ignored
+    assert.equal(E.keyOf(0x42, CTRL), "");
+    assert.equal(E.keyOf(0x4b, CTRL, ["k"]), "");
+    assert.equal(E.keyOf(0x4b, CTRL | 0x20000000), "k");
 });
 
 test("edit: a cursor out of range is clamped; unknown key → null", () => {
@@ -56,8 +55,6 @@ test("edit: a cursor out of range is clamped; unknown key → null", () => {
     assert.equal(E.edit("abc", 1, "z"), null);
 });
 
-// Ctrl+A took select-all away from every field (AI input): already at the line start, it selects all —
-// so Ctrl+A Ctrl+A still selects everything, and an empty / start-of-text field selects at once.
 test("Ctrl+A at the start of the line selects all; elsewhere it moves to the start", () => {
     assert.deepEqual(E.edit("ab\ncd", 4, "a", ""), { cursor: 3 });
     assert.deepEqual(E.edit("ab\ncd", 3, "a", ""), { selectAll: true });

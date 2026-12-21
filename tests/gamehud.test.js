@@ -17,7 +17,7 @@ test("parseLine refuses a wrong version, bad numbers, empty or oversized lines",
 
 function steady(us, seconds) {
     let src = {};
-    const per = Math.round(100000 / us);              // frames per 100 ms batch
+    const per = Math.round(100000 / us);
     for (let t = 0; t < seconds * 1000; t += 100) src = H.feed(src, { pid: 5, ppid: 1, sc: 1, exe: "g", ft: Array(per).fill(us) }, t);
     return src;
 }
@@ -33,8 +33,8 @@ test("stats: 1 % / 0.1 % low are MangoHud's percentiles (fps_metrics.h: sort slo
     const frames = Array(990).fill(10000).concat(Array(10).fill(100000)).map(ft => ({ t: 0, ft }));
     const s = H.stats(frames, 0);
     assert.ok(Math.abs(s.avg - 1e6 / 10900) < 0.01, "avg " + s.avg);
-    assert.equal(s.low1, 10);                          // idx 9: still one of the 10 slow frames
-    assert.equal(s.low01, 10);                         // idx 0
+    assert.equal(s.low1, 10);
+    assert.equal(s.low01, 10);
     const more = Array(980).fill(10000).concat(Array(20).fill(50000)).map(ft => ({ t: 0, ft }));
     assert.equal(H.stats(more, 0).low1, 20);
     assert.ok(H.stats(more, 0).low01 <= H.stats(more, 0).low1);
@@ -103,7 +103,7 @@ test("forcedAfter: a toggle flips what shows; a hand choice ends with the game",
     assert.equal(H.forcedAfter("off", true, true, {}), false);
     assert.equal(H.forcedAfter("tick", false, false, { gameMode: false, hasSource: false }), null);
     assert.equal(H.forcedAfter("tick", false, false, { gameMode: false, hasSource: true }), false);
-    assert.equal(H.forcedAfter("tick", true, true, { gameMode: false, hasSource: false }), true);   // shown by hand with no game: stays
+    assert.equal(H.forcedAfter("tick", true, true, { gameMode: false, hasSource: false }), true);
 });
 
 test("texts: what each cell shows; a value nobody could read is an empty string (cell hidden)", () => {
@@ -163,7 +163,7 @@ test("procOf: the process name an app's command starts (what the layer compares)
     assert.equal(H.procOf(["/usr/bin/firefox", "%u"]), "firefox");
     assert.equal(H.procOf(["env", "GDK_BACKEND=x11", "obs", "--startreplaybuffer"]), "obs");
     assert.equal(H.procOf(["/opt/heroic/heroic-games-launcher-bin"]), "heroic-games-la");
-    assert.equal(H.procOf(["steam", "steam://rungameid/1606180"]), "");     // a Steam game: its process is the game's .exe
+    assert.equal(H.procOf(["steam", "steam://rungameid/1606180"]), "");
     assert.equal(H.procOf(["flatpak", "run", "com.discordapp.Discord"]), "");
     assert.equal(H.procOf([]), "");
 });
@@ -182,7 +182,7 @@ test("vendorOf / colorFor: each part in its maker's colour (NVIDIA green, AMD re
     assert.equal(H.colorFor("auto", "nvidia"), "#76B900");
     assert.equal(H.colorFor("auto", "amd"), "#ED1C24");
     assert.equal(H.colorFor("auto", "intel"), "#0071C5");
-    assert.equal(H.colorFor("auto", ""), "");           // unknown maker: the theme's colour
+    assert.equal(H.colorFor("auto", ""), "");
     assert.equal(H.colorFor("", "nvidia"), "");
     assert.equal(H.colorFor("#123456", "amd"), "#123456");
     assert.equal(H.settings({ gpuColor: "auto", cpuColor: "bogus" }).gpuColor, "auto");
@@ -190,16 +190,11 @@ test("vendorOf / colorFor: each part in its maker's colour (NVIDIA green, AMD re
 });
 
 test("listenerNext: the socket listener's exit → what Settings says and when to try again (5.73 M7)", () => {
-    // another shell has the socket: say so, look again now and then (it may close)
     assert.deepEqual(H.listenerNext(3, { delay: 1000 }), { state: "busy", retryMs: 10000 });
-    // died: the restart plan's back-off; given up → "failed", shown, no more tries
     assert.deepEqual(H.listenerNext(1, { delay: 4000 }), { state: "restarting", retryMs: 4000 });
     assert.deepEqual(H.listenerNext(1, { delay: -1 }), { state: "failed", retryMs: -1 });
 });
 
-// audit 6 R3#M2: the HUD's screen was saved by port; the monitor moved to another port (or the port
-// gone) → screens[0], not the screen the game is on. Saved by monitor key now, read back as its port;
-// not connected → the focused screen
 test("outputFor: the saved monitor's port; not connected → the focused screen", () => {
     const H = require("../lib/gamehud.js");
     const names = ["DP-1", "DP-3"];
@@ -213,16 +208,12 @@ test("outputFor: the saved monitor's port; not connected → the focused screen"
     assert.match(page, /page\.put\("output", v \? Config\.screenKey\(v\) : ""\)/);
 });
 
-// audit 6 R4#F1: nothing goes into niri's environment (SELL_FPS=1 for every app) until the user
-// picks "every game" in Settings — the default measures only games given the launch option.
 test("gameHud.layerMode defaults to per-game", () => {
     assert.equal(H.DEFAULTS.layerMode, "per-game");
     assert.equal(H.settings({}).layerMode, "per-game");
     assert.equal(H.settings({ layerMode: "all" }).layerMode, "all");
 });
 
-// audit 6 R5#P3: the 500 ms follow-the-game Timer ran with no FPS source at all, and expire() made a
-// new object every tick (a change signal to every binding on `sources`).
 test("expire keeps the same object when nothing expired; ticking only while there is something to follow", () => {
     const src = { a: { last: 1000 } };
     assert.equal(H.expire(src, 1500), src);
@@ -231,5 +222,5 @@ test("expire keeps the same object when nothing expired; ticking only while ther
     assert.equal(H.ticking({ enabled: true, live: false, visible: false, forced: null }), false);
     assert.equal(H.ticking({ enabled: true, live: true, visible: false, forced: null }), true);
     assert.equal(H.ticking({ enabled: true, live: false, visible: true, forced: null }), true);
-    assert.equal(H.ticking({ enabled: true, live: false, visible: false, forced: false }), true);   // the hand "off" waits a tick to clear
+    assert.equal(H.ticking({ enabled: true, live: false, visible: false, forced: false }), true);
 });

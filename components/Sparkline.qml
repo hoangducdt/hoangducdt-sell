@@ -2,12 +2,10 @@ import QtQuick
 import QtQuick.Shapes
 import "../lib/sparkline.js" as G
 
-// 6.43: a small graph of 0..1 samples — a line or bars, newest on the right (lib/sparkline.js).
-// Used by the bar's resources module and custom modules (6.43.1).
 Item {
     id: root
     property var series: []
-    property string kind: "line"     // line | bar
+    property string kind: "line"
     property color color: "white"
     property int samples: 20
     visible: series.length > 0

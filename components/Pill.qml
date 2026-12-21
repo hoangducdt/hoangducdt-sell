@@ -1,7 +1,6 @@
 import QtQuick
 import qs.theme
 
-// Rounded container used for bar groups and chips.
 StyledRect {
     property int depth: 0
     property int hPadding: Theme.bar.pillPadding

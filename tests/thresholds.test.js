@@ -1,5 +1,3 @@
-// 6.44: warning / critical thresholds for the bar's resource chips (bar.sysmon.thresholds):
-// per item { warn, crit } in percent (temperatures in °C); past one → the chip is tinted.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const T = require("../lib/thresholds.js");

@@ -10,23 +10,19 @@ import "../lib/proc.js" as Proc
 import "../lib/maintenance.js" as Mt
 import "../lib/launcher.js" as L
 
-// 6.157.4: the scheduled restic backup (docs/6.157.4-backup.md; lib/backup.js) — Settings → Ngày giờ &
-// khởi động → "Sao lưu", only when restic is installed. Set up by hoangducdt-dot (part "backup"): the
-// shell reads its units, runs / stops it, owns the schedule's drop-in (scripts/backup.sh), lists the
-// snapshots and restores one into a new folder. Read while the tab shows (watching).
 Singleton {
     id: root
 
-    property bool installed: false      // restic on the machine
+    property bool installed: false
     property bool watching: false
-    property bool setUp: false          // the installer's service exists
+    property bool setUp: false
     property string repo: ""
     property string key: ""
     property var keep: ({})
     property var state: ({ running: false, failed: false, last: 0, next: 0, enabled: false })
     property var schedule: ({ freq: "daily", hour: 0 })
-    property string dot: ""             // hoangducdt-dot's folder (the set-up / folder change runs its part)
-    property string picked: ""          // the folder saved for it (options.env BACKUP_REPO)
+    property string dot: ""
+    property string picked: ""
     property string home: ""
     property var snapshots: []
     property bool snapshotsLoaded: false
@@ -59,8 +55,6 @@ Singleton {
     function term(argv: var): void {
         Quickshell.execDetached(Mt.inTerminal(Config.terminal(), I18n.tr("Xong — Enter để đóng cửa sổ này."), argv, L.terminalArgv));
     }
-    // the folder saved, then the installer's own part run again in a terminal (it may ask the password
-    // for its packages): it makes the repository, the key, the units — or says why not
     function setUpIn(dir: string): bool {
         if (!dot || dir.charAt(0) !== "/") return false;
         const l = ["vi", "en", "zh"].includes(I18n.lang) ? ["--lang", I18n.lang] : [];
@@ -100,9 +94,7 @@ Singleton {
                 root.state = B.status(B.parseShow(s.SVC), B.parseShow(s.TIMER));
                 root.schedule = B.parseSchedule(s.DROPIN);
                 root.dot = (s.DOT || "").trim();
-                // (printf %q quoting left as is: only shown, never run)
                 root.picked = (s.PICK || "").trim().replace(/^'(.*)'$/, "$1").replace(/\\(.)/g, "$1");
-                // (a run that just ended: its snapshot listed)
                 if (root.setUp && (root.repo !== was || !root.snapshotsLoaded || (ran && !root.state.running))) root.listSnapshots();
             }
         }

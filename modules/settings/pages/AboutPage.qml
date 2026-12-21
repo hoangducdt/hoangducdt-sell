@@ -27,9 +27,8 @@ ColumnLayout {
         { cmd: "sensors", why: I18n.tr("Nhiệt độ CPU") }, { cmd: "secret-tool", why: I18n.tr("Lưu API key AI") }, { cmd: "curl", why: "AI chat" }
     ]
     property var found: ({})
-    // Bảo trì: the dotfiles installer (update / restore, run in a terminal) and the shell's restart
     property var maint: ({ dot: "", runs: [] })
-    property string confirmRun: ""          // a restore asked once: the second click runs it
+    property string confirmRun: ""
     readonly property string closeText: I18n.tr("Xong — Enter để đóng cửa sổ này.")
 
     spacing: Theme.spacing.small
@@ -40,14 +39,12 @@ ColumnLayout {
         stdout: StdioCollector { onStreamFinished: page.found = Proc.present(text) }
     }
 
-    // where the installer is (its note, else ~/dotfiles) and the install runs that can be undone
     Process {
         id: maintProbe
         running: true
         command: ["sh", "-c", 'st="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/dot-dir"; d="$(cat "$st" 2>/dev/null)"; [ -x "$d/install.sh" ] || d="$HOME/dotfiles"; [ -x "$d/install.sh" ] && printf "dot\\t%s\\n" "$d"; for r in "$HOME"/.dotfiles-backup/*/manifest.tsv; do [ -f "$r" ] && printf "run\\t%s\\n" "$(basename "$(dirname "$r")")"; done; printf "real\\t%s\\n" "$(readlink -f -- "$1")"; p=$(pacman -Qqo -- "$1/shell.qml" 2>/dev/null) && printf "pkg\\t%s\\n" "$p"; true', "probe", Quickshell.shellDir]
         stdout: StdioCollector { onStreamFinished: page.maint = Mt.parse(text) }
     }
-    // Settings is above the windows: the terminal / app would open under it, unseen — closed first
     function runInTerminal(cmd) { ShellState.settingsOpen = false; Quickshell.execDetached(cmd); }
 
     StyledRect {
@@ -69,7 +66,6 @@ ColumnLayout {
         }
     }
 
-    // 6.83: this machine (lib/machine.js) — read when the page opens; the host name changed with hostnamectl
     property var machine: Mc.parseInfo("")
     property string hostError: ""
     Process {
@@ -82,16 +78,12 @@ ColumnLayout {
         id: hostProc
         stderr: StdioCollector { id: hostErr }
         onExited: code => {
-            // pkexec / polkit: the dialog dismissed is no error
             page.hostError = code === 0 ? "" : (hostErr.text.trim().split("\n").pop() || "exit " + code);
             if (!machineProc.running) machineProc.running = true;
         }
     }
-    // "Có gì mới": the shell checkout's own history since the version before the last update
-    // (else the latest changes); not a git checkout → nothing to show
     property var news: []
 
-    // the sections as tabs (6.158: one shown at a time, not one long page)
     SettingTabs {
         tabs: [{ label: I18n.tr("Máy này"), icon: "computer" }, { label: I18n.tr("Bảo trì"), icon: "build" }, { label: I18n.tr("Chẩn đoán"), icon: "troubleshoot" }]
         ColumnLayout {
@@ -153,11 +145,8 @@ ColumnLayout {
                 Chip { text: I18n.tr("Sao chép"); icon: "content_copy"; onClicked: Clipboard.copyText(Mc.report(page.machine)) }
             }
 
-            // what the installer couldn't do by itself (4.16.1, lib/nextsteps.js): do it; each one leaves
-            // the list by itself once done (NextSteps.refresh: checked while Settings is open)
             SectionTitle { text: "Việc còn lại sau khi cài"; visible: NextSteps.steps.length > 0 }
             StyledText {
-                // ("Do it now" only when a step has the button: one installed without the installer may not)
                 visible: NextSteps.steps.some(s => Ns.command(s.id, { dot: page.maint.dot, inTerminal: Mt.inTerminal, termArgv: L.terminalArgv }) !== null)
                 Layout.fillWidth: true
                 text: I18n.tr("Bộ cài không tự làm được (cần trình duyệt hoặc bàn phím). Bấm Làm ngay; làm xong việc nào thì việc đó tự rời danh sách.")
@@ -172,7 +161,6 @@ ColumnLayout {
                     readonly property var argv: Ns.command(modelData.id, { dot: page.maint.dot, terminal: Config.terminal(), closeText: page.closeText, inTerminal: Mt.inTerminal, termArgv: L.terminalArgv })
                     icon: modelData.icon; title: I18n.tr(modelData.title); description: I18n.tr(modelData.desc)
                     Chip { visible: stepRow.argv !== null; text: I18n.tr("Làm ngay"); icon: "play_arrow"; selected: true; onClicked: page.runInTerminal(stepRow.argv) }
-                    // a step nothing can check (lib/nextsteps.js manual): the person says it is done
                     Chip { visible: Ns.STEPS[modelData.id]?.manual === true; text: I18n.tr("Đã làm"); icon: "check"; onClicked: NextSteps.done(modelData.id) }
                 }
             }
@@ -184,7 +172,6 @@ ColumnLayout {
             }
             SectionTitle { text: I18n.tr("Có gì mới từ lần cập nhật trước"); visible: page.news.length > 0 && Welcome.prev !== "" }
             SectionTitle { text: I18n.tr("Thay đổi gần đây"); visible: page.news.length > 0 && Welcome.prev === "" }
-            // (the project's history is written in Vietnamese — audit 4 R4#F6)
             StyledText { visible: page.news.length > 0 && I18n.lang !== "vi"; text: I18n.tr("(ghi chú thay đổi viết bằng tiếng Việt)"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
             StyledText { visible: page.news.length > 0; text: I18n.tr("Phiên bản %1").arg(Welcome.head); size: "small"; color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily }
             Repeater {
@@ -216,8 +203,6 @@ ColumnLayout {
             SettingRow {
                 visible: page.maint.dot === ""
                 icon: "system_update"; title: I18n.tr("Cập nhật")
-                // installed from the AUR package (/usr/share — through a link from ~/.config —, no git checkout):
-                // the package manager updates it (audit 5 R1#3)
                 description: Mt.installKind(page.maint) === "package" ? I18n.tr("Shell cài từ gói (AUR): cập nhật cùng hệ thống bằng paru -Syu.") : I18n.tr("Không tìm thấy bộ cài hoangducdt-dot trên máy: cập nhật shell bằng git pull trong thư mục của shell.")
             }
             SettingRow {

@@ -3,8 +3,6 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 
-// 6.73.1: a label widget — a Material Symbols icon + a short text, on a rounded pill or straight
-// on the wallpaper. `body` is the WidgetBody (its op(…) and palette).
 Item {
     id: root
     required property Item body

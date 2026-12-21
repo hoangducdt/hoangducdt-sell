@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Effects
 import qs.theme
 
-// Hover tint + press ripple, clipped to the parent's radius. Put it inside a StyledRect.
 MouseArea {
     id: root
 
@@ -10,9 +9,6 @@ MouseArea {
     property color color: Theme.colors.m3onSurface
     property real radius: parent?.radius ?? 0
     signal activated(var mouse)
-    // the pointer is over it: from a HoverHandler, not containsMouse. An item stacked above (a bar
-    // module's HoverOpen) keeps hover events from this MouseArea; containsMouse then turns true
-    // on a press and never back, and the tint / tooltip stayed up.
     readonly property bool hovered: hh.hovered
     HoverHandler { id: hh; enabled: !root.disabled }
 
@@ -40,8 +36,6 @@ MouseArea {
         }
     }
 
-    // the ripple is masked to the button's rounded shape (a plain clip is rectangular);
-    // the layer only exists while it animates
     Rectangle {
         id: rippleMask
         anchors.fill: parent

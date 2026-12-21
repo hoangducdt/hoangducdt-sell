@@ -6,25 +6,20 @@ import Quickshell.Io
 import qs.config
 import "../lib/sounds.js" as L
 
-// UI sound effects: a pack (assets/sounds/<pack>, made by scripts/gen-sounds.py) and, per event, the
-// user's own file (Settings → Âm thanh). Events and packs: lib/sounds.js.
-// Sounds.play("click" | "toggle" | "switch" | "connect" | "disconnect" | "powerOn" | "powerOff" | "notification" | "swoosh" | "tick")
 Singleton {
     id: root
 
     readonly property bool enabled: Config.get("sounds.enabled", true)
     readonly property real volume: Math.max(0, Math.min(1, Config.get("sounds.volume", 0.5)))
     readonly property string pack: L.packOf(Config.get("sounds.pack", "soft"))
-    // (keyed by content: any Config.set gave a new object and dropped every loaded sound — audit 7)
     readonly property string customKey: JSON.stringify(Config.get("sounds.custom", ({})) ?? {})
     readonly property var custom: JSON.parse(customKey)
-    property var effects: ({})          // file → SoundEffect
+    property var effects: ({})
     property real lastAt: 0
     property real lastNotifAt: 0
-    property string converting: ""      // the event whose file is being converted
+    property string converting: ""
     property string lastError: ""
 
-    // the pack or a file changed: effects made again on their next play
     onPackChanged: drop()
     onCustomKeyChanged: drop()
     function drop(): void {
@@ -44,7 +39,6 @@ Singleton {
     function play(name: string): void {
         const file = L.sourceOf(name, pack, custom, Quickshell.shellDir, Paths.stateDir);
         if (!enabled || !file) return;
-        // Avoid stacked sounds (e.g. a switch click + its power sound) and notification floods.
         const now = Date.now();
         if (now - lastAt < 120) return;
         if (name === "notification" && now - lastNotifAt < 1000) return;
@@ -55,7 +49,6 @@ Singleton {
         fx.play();
     }
 
-    // An alarm (6.14.1): rings even with UI sounds off, never quieter than 60 %
     function ring(name: string): void {
         const file = L.sourceOf(name, pack, custom, Quickshell.shellDir, Paths.stateDir);
         if (!file) return;
@@ -64,7 +57,6 @@ Singleton {
         fx.play();
     }
 
-    // Settings: hear an event (in a pack other than the current one too), even with sounds off
     function preview(name: string, inPack: string): void {
         const file = L.sourceOf(name, inPack || pack, inPack ? {} : custom, Quickshell.shellDir, Paths.stateDir);
         if (!file) return;
@@ -73,7 +65,6 @@ Singleton {
         fx.play();
     }
 
-    // the user's file for an event: converted to WAV first (any format ffmpeg reads); set when that worked
     function setCustom(name: string, src: string): void {
         if (!L.eventOf(name) || !src) return;
         jobs = jobs.concat([{ name: name, src: src, force: true }]);
@@ -81,7 +72,6 @@ Singleton {
     }
     function clearCustom(name: string): void { Config.set("sounds.custom." + name, ""); }
 
-    // after a start: a chosen file whose WAV copy is gone (state cleared) is converted again
     Timer {
         interval: 4000
         running: true
@@ -113,7 +103,7 @@ Singleton {
             if (j && code === 0) {
                 root.lastError = "";
                 if (j.force) Config.set("sounds.custom." + j.name, j.src);
-                root.drop();     // the same WAV path, new content
+                root.drop();
                 if (j.force) root.preview(j.name, "");
             } else if (j) {
                 root.lastError = j.src;

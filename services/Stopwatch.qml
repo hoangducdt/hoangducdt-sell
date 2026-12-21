@@ -3,8 +3,6 @@ import QtQuick
 import Quickshell
 import "../lib/stopwatch.js" as S
 
-// Stopwatch (6.22): timestamps only (lib/stopwatch.js) — it keeps counting with the panel closed or the
-// machine asleep; `now` ticks only while it runs and someone looks (Quick tools open).
 Singleton {
     id: root
 
@@ -19,7 +17,7 @@ Singleton {
     Timer {
         interval: 50
         repeat: true
-        running: root.state.running && (ShellState.openPanel === "quickactions" || GameHud.deskOpen)   // (6.115: the game desk too)
+        running: root.state.running && (ShellState.openPanel === "quickactions" || GameHud.deskOpen)
         onTriggered: root.now = Date.now()
     }
 }

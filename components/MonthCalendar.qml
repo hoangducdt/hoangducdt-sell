@@ -8,26 +8,20 @@ import "../lib/ics.js" as Ics
 import "../lib/lunar.js" as Lu
 import qs.config
 
-// Month grid (Monday first). Scroll or arrows to change month. Days with events from local
-// calendars (Events, .ics) get a dot; with `agenda`, a click picks a day and its events are listed.
 ColumnLayout {
     id: root
-    // the colours it draws with: the shell's (default), or the desktop widget's — a widget without
-    // a card in light mode keeps the dark palette over the wallpaper (5.37)
     property var pal: Theme.colors
 
     property date shown: new Date()
-    property bool nav: true            // month title arrows
-    readonly property var names: D.NAMES[I18n.lang] || D.NAMES.en   // unknown language → English
-    property bool weekdays: true       // T2…CN header
-    property bool otherMonths: true    // days of the previous/next month
+    property bool nav: true
+    readonly property var names: D.NAMES[I18n.lang] || D.NAMES.en
+    property bool weekdays: true
+    property bool otherMonths: true
     readonly property int year: shown.getFullYear()
     readonly property int month: shown.getMonth()
-    // 6.5: ISO week numbers, the lunar date and holidays (calendar.region: auto = by the UI language)
     property bool weekNumbers: Config.get("calendar.weekNumbers", false)
     readonly property string region: Lu.region(Config.get("calendar.region", "auto"), I18n.lang)
     readonly property bool lunar: region !== "off"
-    // the grid's items: a week number before each row (when shown), then its 7 days
     readonly property var items: {
         const out = [];
         for (let i = 0; i < 42; i++) {
@@ -49,13 +43,10 @@ ColumnLayout {
     }
     function shift(d: int): void { shown = new Date(year, month + d, 1); Events.ensure(); }
     property bool agenda: false
-    property bool yearView: false      // 6.5.1
+    property bool yearView: false
     property date picked: new Date()
-    // today, kept current: the clock ticks once an hour (wall-clock aligned, so midnight and a
-    // resume from suspend are caught); a binding on `new Date()` alone is never evaluated again
     property date today: new Date()
     SystemClock { id: hourly; precision: SystemClock.Hours; onDateChanged: root.rollTo(hourly.date) }
-    // its timer stops while suspended: catch up on resume
     Connections { target: ShellState; function onWokeAtChanged() { root.rollTo(new Date()); } }
     function rollTo(now: date): void {
         const r = D.dayRoll(today, now, shown, picked);
@@ -70,7 +61,6 @@ ColumnLayout {
         return o.end > o.start ? f(o.start) + "–" + f(o.end) : f(o.start);
     }
     Component.onCompleted: Events.ensure()
-    // a view shown again (a panel's window hides without changing `visible`: panels call this)
     function reopen(): void { Events.ensure(); rollTo(new Date()); picked = today; yearView = false; }
     onVisibleChanged: if (visible) reopen()
 
@@ -78,7 +68,6 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        // 6.5.1: a click on the title shows the whole year (the arrows then move a year)
         StyledText {
             Layout.fillWidth: true
             text: root.yearView ? String(root.year) : root.names.MMMM[root.month] + ", " + root.year
@@ -135,7 +124,6 @@ ColumnLayout {
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 2
                     width: 4; height: 4; radius: 2
-                    // 6.24: the colour of the day's first remote calendar event, if any
                     color: cell.today ? root.pal.m3onPrimary : (cell.marked && cell.occs[0].color ? cell.occs[0].color : root.pal.m3tertiary)
                 }
                 MouseArea {
@@ -160,7 +148,6 @@ ColumnLayout {
                         color: cell.isWeek ? root.pal.m3outline : cell.today ? root.pal.m3onPrimary
                             : cell.holiday ? root.pal.m3error : cell.inMonth ? root.pal.m3onSurface : root.pal.m3outline
                     }
-                    // the lunar day under it (6.5): "d/m" on the first of a lunar month
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: root.lunar && !cell.isWeek && cell.shownDay
@@ -172,7 +159,6 @@ ColumnLayout {
             }
         }
     }
-    // the picked day's events, and "add an event" on that day
     property bool adding: false
     onPickedChanged: adding = false
     function save(): void {
@@ -207,7 +193,6 @@ ColumnLayout {
                 }
             }
         }
-        // new event: title, optional from / to ("10:20", "10:20 AM"); no time = all day
         ColumnLayout {
             visible: root.adding
             Layout.fillWidth: true

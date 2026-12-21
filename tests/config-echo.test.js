@@ -1,6 +1,3 @@
-// audit 4 R1#H1: config.json is read back after each of our writes (watchChanges). A Config.set made
-// in between (a write still pending) must win over that older copy — it used to replace the new value
-// in memory, and the pending write then saved the old one (two `config set` ~0.3 s apart: 3/3 lost).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const M = require("../lib/merge.js");

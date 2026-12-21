@@ -28,7 +28,7 @@ test("parse: tmux and zellij sessions", () => {
     assert.equal(main.windows, 3);
     assert.equal(main.attached, true);
     assert.equal(s.sessions[1].attached, false);
-    assert.equal(s.sessions[2].attached, true);       // (current)
+    assert.equal(s.sessions[2].attached, true);
     assert.equal(s.sessions[2].info, "2h 3m ago");
     assert.equal(s.sessions[3].exited, true);
     assert.equal(s.sessions[2].exited, false);
@@ -55,9 +55,9 @@ test("argv: attach / kill / rename / new", () => {
     assert.equal(M.attachArgv({ tool: "screen", name: "a" }), null);
     assert.equal(M.attachArgv({ tool: "zellij", name: "-x" }), null);
     assert.equal(M.killArgv(null), null);
-    assert.equal(M.newArgv("tmux", "a:b"), null);     // tmux turns ":" / "." into "_"
+    assert.equal(M.newArgv("tmux", "a:b"), null);
     assert.equal(M.renameArgv(t, ""), null);
-    assert.equal(M.renameArgv(t, "work stuff"), null); // same name
+    assert.equal(M.renameArgv(t, "work stuff"), null);
 });
 
 test("validName", () => {

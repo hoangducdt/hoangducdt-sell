@@ -1,5 +1,3 @@
-// lib/proc.js shared shell helpers (audit 4 R1#L6, 4.20.2): the `command -v` loop and the parser of
-// `niri msg --json focused-output`, each in one place.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");

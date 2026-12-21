@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.VirtualKeyboard
 
-// On-screen keyboard (needs qt6-virtualkeyboard; loaded on demand so the theme works without it).
 InputPanel {
     property bool shown: false
     width: Math.min(parent.width, 1100)

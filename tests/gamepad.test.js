@@ -1,4 +1,3 @@
-// 6.119: gamepads (lib/gamepad.js)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const G = require("../lib/gamepad.js");
@@ -33,12 +32,12 @@ test("hasGameButtons: a joystick / gamepad button bit in KEY=", () => {
     assert.equal(G.hasGameButtons("7cdb000000000000 0 0 0 0"), true);
     assert.equal(G.hasGameButtons("1000000000007 ff9f207ac14057ff febeffdfffefffff fffffffffffffffe"), false);
     assert.equal(G.hasGameButtons(""), false);
-    assert.equal(G.hasGameButtons("ffff 0 0 0 0"), false);    // low bits of word 4 only (BTN_MISC…, not a pad)
+    assert.equal(G.hasGameButtons("ffff 0 0 0 0"), false);
     assert.equal(G.hasGameButtons(undefined), false);
 });
 
 test("parseDevices: only js devices with game buttons; name trimmed, nodes, uniq", () => {
-    const d = G.parseDevices(PROC).map(({ name, js, event, uniq }) => ({ name, js, event, uniq }));   // (+ key, abs, vendor: 6.144.2)
+    const d = G.parseDevices(PROC).map(({ name, js, event, uniq }) => ({ name, js, event, uniq }));
     assert.deepEqual(d, [
         { name: "Flydigi Flydigi VADER4", js: "js0", event: "event19", uniq: "" },
         { name: "DualSense Wireless Controller", js: "js2", event: "event25", uniq: "a0:b1:c2:d3:e4:f5" }
@@ -73,7 +72,6 @@ test("chip: the lowest battery as text, low under 15 %, a tooltip line per pad",
     assert.equal(G.chip([{ name: "A", battery: null }], T).text, "");
 });
 
-// 6.119.2: button combos from /dev/input/jsN (od -An -v -tu1 -w8: time ×4, value ×2 LE, type, number)
 test("parseEvent: button / axis / init events; broken lines → null", () => {
     assert.deepEqual(G.parseEvent("  12  34  56  78   1   0   1   7"), { kind: "button", init: false, number: 7, value: 1, time: 12 + 34 * 256 + 56 * 65536 + 78 * 16777216 });
     assert.deepEqual(G.parseEvent("0 0 0 0 0 0 1 3"), { kind: "button", init: false, number: 3, value: 0, time: 0 });
@@ -97,7 +95,7 @@ test("press: the buttons held, sorted; axes ignored", () => {
 test("fired: once when a combo becomes complete, in any order, not again while held; the biggest wins", () => {
     const b = [{ buttons: [6, 7], action: "desk" }, { buttons: [8], action: "hud" }, { buttons: [7], action: "mic" }];
     assert.deepEqual(G.fired([], [6], b), []);
-    assert.deepEqual(G.fired([6], [6, 7], b).map(x => x.action), ["desk"]);   // [7] is inside [6,7]: only the combo
+    assert.deepEqual(G.fired([6], [6, 7], b).map(x => x.action), ["desk"]);
     assert.deepEqual(G.fired([6, 7], [6, 7], b), []);
     assert.deepEqual(G.fired([], [7], b).map(x => x.action), ["mic"]);
     assert.deepEqual(G.fired([6, 7], [6, 7, 8], b).map(x => x.action), ["hud"]);
@@ -119,6 +117,6 @@ test("recordStep: the biggest set held until everything is let go", () => {
     assert.deepEqual(r, { max: [6, 7], done: false });
     r = G.recordStep(r, []);
     assert.deepEqual(r, { max: [6, 7], done: true });
-    assert.deepEqual(G.recordStep({ max: [], done: false }, []), { max: [], done: false });   // nothing pressed yet
-    assert.deepEqual(G.recordStep({ max: [], done: false }, [1, 2, 3, 4]).max, [1, 2, 3]);    // at most 3
+    assert.deepEqual(G.recordStep({ max: [], done: false }, []), { max: [], done: false });
+    assert.deepEqual(G.recordStep({ max: [], done: false }, [1, 2, 3, 4]).max, [1, 2, 3]);
 });

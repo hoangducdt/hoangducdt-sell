@@ -23,7 +23,6 @@ ColumnLayout {
     }
     StyledText { visible: Weather.error !== ""; text: Weather.error; color: Theme.colors.m3error }
 
-    // 6.75.2: warnings for today / tomorrow, worked out from the forecast
     Flow {
         visible: Weather.alerts.length > 0
         Layout.fillWidth: true
@@ -64,7 +63,6 @@ ColumnLayout {
             spacing: 2
             StyledText { text: I18n.tr("Độ ẩm ") + (Weather.forecast?.humidity ?? "–") + "%"; size: "small" }
             StyledText { text: I18n.tr("Gió ") + Math.round(Weather.forecast?.wind ?? 0) + " km/h"; size: "small" }
-            // 6.75.1: UV now (with its band) · today's sunrise / sunset
             StyledText {
                 readonly property var lv: Wx.uvLevel(Weather.forecast?.uv ?? null)
                 visible: !!lv
@@ -100,7 +98,6 @@ ColumnLayout {
                 ColumnLayout {
                     anchors.centerIn: parent
                     spacing: 2
-                    // 6.75.1: the weekday in the shell's language (was fixed Vietnamese)
                     StyledText { Layout.alignment: Qt.AlignHCenter; text: day.index === 0 ? I18n.tr("Hôm nay") : Theme.fmtDate(new Date(day.modelData.date + "T12:00"), "ddd"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
                     MaterialIcon { Layout.alignment: Qt.AlignHCenter; icon: day.modelData.icon; fill: 1; color: Theme.colors.m3primary }
                     StyledText { Layout.alignment: Qt.AlignHCenter; text: day.modelData.max + "° / " + day.modelData.min + "°"; size: "small" }
@@ -124,7 +121,6 @@ ColumnLayout {
         }
     }
 
-    // 6.75.3: more cities (weather.cities), a card each
     Flow {
         visible: !root.compact && Weather.cities.length > 0
         Layout.fillWidth: true

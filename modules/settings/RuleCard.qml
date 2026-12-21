@@ -5,14 +5,12 @@ import qs.services
 import qs.components
 import "../../lib/winrules.js" as R
 
-// One niri window rule: its conditions, then every window-rule property (lib/winrules.js SCHEMA)
-// grouped, each with a switch (set / not set) and a control for its value.
 StyledRect {
     id: card
     property int ruleIndex: 0
     property int number: 1
     property var rule: ({ match: [], exclude: [], set: {}, extra: [], note: "" })
-    signal changeProp(string key, var value)       // value undefined = remove
+    signal changeProp(string key, var value)
     signal changeConds(var match, var exclude)
     signal remove()
 
@@ -37,7 +35,6 @@ StyledRect {
             StyledText { Layout.fillWidth: true; text: I18n.tr("Quy tắc ") + card.number + (card.rule.note ? " — " + card.rule.note.split("\n")[0] : ""); font.weight: Font.DemiBold; elide: Text.ElideRight }
             IconButton { icon: "delete"; padding: 4; onClicked: card.remove() }
         }
-        // conditions
         Repeater {
             model: card.rule.match
             StyledText { required property var modelData; text: I18n.tr("Khớp: ") + card.condText(modelData); size: "small"; color: Theme.colors.m3onSurfaceVariant; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
@@ -46,7 +43,6 @@ StyledRect {
             model: card.rule.exclude
             StyledText { required property var modelData; text: I18n.tr("Trừ: ") + card.condText(modelData); size: "small"; color: Theme.colors.m3onSurfaceVariant; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
         }
-        // a title condition (regex) on the first match, e.g. only the main window
         RowLayout {
             visible: card.rule.match.length > 0
             Layout.fillWidth: true
@@ -58,14 +54,12 @@ StyledRect {
                 onCommitted: t => {
                     const m = card.rule.match.map(x => Object.assign({}, x));
                     if (t.trim()) m[0].title = t.trim(); else delete m[0].title;
-                    // an empty `match` would match every window: drop it
                     card.changeConds(m.filter(x => Object.keys(x).length > 0), card.rule.exclude);
                 }
             }
         }
         StyledText { visible: card.rule.extra.length > 0; text: I18n.tr("Giữ nguyên: ") + card.rule.extra.join(" · "); size: "small"; color: Theme.colors.m3outline; Layout.fillWidth: true; wrapMode: Text.Wrap }
 
-        // the properties, by group
         Repeater {
             model: card.groups
             ColumnLayout {

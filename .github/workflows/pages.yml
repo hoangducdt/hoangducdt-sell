@@ -1,5 +1,3 @@
-# The public web site on GitHub Pages: home, guide, Sell Drive, privacy policy (Google's consent screen links
-# to the last two, docs/6.160.0-google-oauth-app.md). Built by scripts/gen-site.js, published from main only.
 name: Pages
 on:
   push:
@@ -10,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: pages
-  cancel-in-progress: false   # (a deployment under way finishes)
+  cancel-in-progress: false
 jobs:
   deploy:
     if: github.ref == 'refs/heads/main'

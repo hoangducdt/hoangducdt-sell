@@ -8,18 +8,15 @@ import "../lib/drives.js" as D
 import "../lib/proc.js" as P
 import "../lib/opener.js" as Open
 
-// Removable drives (USB sticks, SD cards, USB disks). udisks tells us when devices or mount points
-// change (`gdbus monitor` on the system bus: a blocked reader, no polling); each change re-runs
-// lsblk once. Mount / unmount / eject go through udisksctl as the user (polkit allow_active).
 Singleton {
     id: root
 
-    property var volumes: []     // [{ path, disk, name, fstype, size, mount, ro }]
-    property string busy: ""     // device being mounted / unmounted / ejected
-    property string error: ""    // last failure, shown under the list
+    property var volumes: []
+    property string busy: ""
+    property string error: ""
     property bool listed: false
 
-    function refresh(): void { lister.rerun(); }   // (asked while it runs: once more right after)
+    function refresh(): void { lister.rerun(); }
 
     function mount(v: var, openAfter: bool): void {
         const argv = D.mountArgv(v.path);
@@ -30,7 +27,6 @@ Singleton {
         const argv = D.unmountArgv(v.path);
         if (argv && !act.running) start(v.path, argv, false);
     }
-    // unmount every mounted volume of the drive, then power it off
     function eject(v: var): void {
         const argv = D.ejectArgv(v.disk, volumes.filter(x => x.disk === v.disk && x.mount).map(x => x.path));
         if (argv && !act.running) start(v.disk, argv, false);
@@ -70,11 +66,11 @@ Singleton {
 
     RerunProcess {
         id: lister
-        command: P.run(D.LIST_ARGV)   // (always starts: a missing lsblk exits 127, the rerun goes on)
+        command: P.run(D.LIST_ARGV)
         stdout: StdioCollector {
             onStreamFinished: {
                 const next = D.parse(text);
-                const fresh = root.listed ? D.added(root.volumes, next) : [];   // (not the drives present at login)
+                const fresh = root.listed ? D.added(root.volumes, next) : [];
                 root.volumes = next;
                 root.listed = true;
                 if (fresh.length && !notice.running && Config.get("drives.notify", true)) {
@@ -86,14 +82,12 @@ Singleton {
         }
     }
 
-    // "a drive was plugged in": Open mounts it (if needed) and opens it
     Process {
         id: notice
         property var vol: null
         stdout: StdioCollector { onStreamFinished: if (text.trim() === "open" && notice.vol) root.open(root.volumes.find(x => x.path === notice.vol.path) ?? notice.vol) }
     }
 
-    // a burst of udisks signals (one per interface/partition) → one listing
     Timer { id: settle; interval: 400; onTriggered: root.refresh() }
 
     Process {
@@ -101,8 +95,6 @@ Singleton {
         running: true
         command: P.guarded(["gdbus", "monitor", "--system", "--dest", "org.freedesktop.UDisks2"])
         stdout: SplitParser { onRead: line => { if (D.isChange(line)) settle.restart(); } }
-        // udisks restarted / not there yet: try again later (5 times in a row; a run that lasted
-        // starts the count again — else 5 udisks restarts over a session stopped it for good, 5.66)
         property var st: ({ fails: 0, since: 0 })
         onStarted: st = { fails: st.fails, since: Date.now() }
         onExited: {

@@ -4,8 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// One object level of a JSON settings file (AppCfg key `file`): booleans → switch, numbers and
-// strings → text box, objects fold (nested JsonLevel), arrays/other → JSON text. Add / delete keys.
 ColumnLayout {
     id: lvl
     property string file: "claude"
@@ -75,7 +73,7 @@ ColumnLayout {
             }
             Loader {
                 Layout.fillWidth: true
-                Layout.leftMargin: 20      // nested level indented (margins on the loaded item are ignored)
+                Layout.leftMargin: 20
                 active: row.type === "object" && row.expanded
                 visible: active
                 source: active ? "JsonLevel.qml" : ""
@@ -99,7 +97,7 @@ ColumnLayout {
                 const k = nk.text.trim();
                 if (!k) return;
                 let v = nv.text.trim();
-                try { v = JSON.parse(v); } catch (e) { /* plain text → string */ }
+                try { v = JSON.parse(v); } catch (e) { }
                 lvl.update(o => o[k] = v);
                 nk.text = ""; nv.text = "";
             }

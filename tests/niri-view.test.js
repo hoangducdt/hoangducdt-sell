@@ -1,11 +1,8 @@
 "use strict";
-// Viewport (5.90): which columns of a workspace the screen shows, and how many hide past each edge,
-// from each tile's tile_pos_in_workspace_view (niri resends it whenever the view scrolls).
 const test = require("node:test");
 const assert = require("node:assert");
 const N = require("../lib/niri.js");
 
-// one tile: column, row, view x, width
 const tile = (id, col, row, x, w, ws) => ({ id, workspace_id: ws || 1,
     layout: { pos_in_scrolling_layout: [col, row], tile_size: [w, 500], tile_pos_in_workspace_view: [x, 40 + row * 500] } });
 
@@ -38,10 +35,6 @@ test("no view position from niri, no width or no columns: unknown (null)", () =>
     assert.equal(N.viewOf({ workspaces: [], windows: [] }, 1, 1920), null);
 });
 
-// audit 7 R5#F1: niri does not send a view position for every tile. 26.04 sends none for tiled windows
-// (tile.rs ipc_layout_template: None; only floating ones get one); later niri clears it for every tile
-// outside the view, "to avoid IPC spam" (scrolling.rs tiles_with_ipc_layouts). A tile without one is
-// off screen, on the side its column index says.
 const hidden = (id, col, row, ws) => ({ id, workspace_id: ws || 1, layout: { pos_in_scrolling_layout: [col, row], tile_size: [900, 500], tile_pos_in_workspace_view: null } });
 test("tiles niri sends without a view position are off screen, on the side of their column (audit 7 R5#F1)", () => {
     const s = { workspaces: [{ id: 1 }], windows: [hidden(1, 1, 1), hidden(2, 2, 1), tile(3, 3, 1, 20, 900), tile(4, 4, 1, 940, 900), hidden(5, 5, 1), hidden(6, 6, 1), hidden(7, 6, 2)] };

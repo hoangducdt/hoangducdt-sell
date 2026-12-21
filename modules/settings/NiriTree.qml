@@ -5,9 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/kdl.js" as K
 
-// Editable view of one niri config file (NiriCfg key), from `root` (a node path, [] = whole file).
-// Each option: name · value (Enter saves) · delete. Blocks fold; every block ends with an
-// "add option" box ("name value", e.g. `accel-speed 0.2` or `tap`).
 ColumnLayout {
     id: tree
     property string file: "input"

@@ -9,8 +9,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// Pause for 2 / 8 / 24 hours, as OneDrive's own: the status says until when, the daemon takes up again
-// by itself then; a plain pause (or resume) clears the time.
 func TestPauseFor(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {
@@ -30,7 +28,7 @@ func TestPauseFor(t *testing.T) {
 	if d.resumeIfDue(time.Unix(until-1, 0)) || !d.paused {
 		t.Fatal("not yet")
 	}
-	if !d.resumeIfDue(time.Unix(until+1, 0)) || d.paused { // (the status is in whole seconds, rounded down)
+	if !d.resumeIfDue(time.Unix(until+1, 0)) || d.paused {
 		t.Fatal("due: taken up again")
 	}
 	if s, _ := d.Status(ctx); s["pausedUntil"] != int64(0) || s["paused"] != false {
@@ -43,8 +41,6 @@ func TestPauseFor(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 UX-5: the shell started again while the daemon was paused by the auto-pause did not know
-// the pause was its own: on a free network again it never took up. The daemon says who paused it now.
 func TestPausedByAuto(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {

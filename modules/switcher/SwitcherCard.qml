@@ -5,7 +5,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.94: one window in the Alt+Tab switcher — a card (carousel, grid) or a row (compact)
 StyledRect {
     id: cell
     required property var modelData
@@ -14,7 +13,6 @@ StyledRect {
     property string iconSource: ""
     property bool compact: false
     signal chosen(int index)
-    // 6.136.2: the window's last picture from a preview (dock / bar), when there is one
     readonly property var shot: compact ? null : (ShellState.winShots[modelData.id] ?? null)
 
     radius: compact ? Theme.rounding.normal : Theme.rounding.large
@@ -34,7 +32,6 @@ StyledRect {
             Layout.preferredHeight: 64
             Image {
                 anchors.fill: parent
-                // full size: a grabbed picture, made at the switcher's size already (WinThumb) — sourceSize does nothing for one
                 source: cell.shot?.url ?? ""
                 fillMode: Image.PreserveAspectFit
                 cache: false

@@ -2,9 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs"), path = require("path");
 
-// Quickshell 0.3.2's IdleMonitor keeps the timeout it was created with: Config loads after it, so
-// a bare one ignored idle.* (screen off, dim, lock) until the shell restarted (4.7.1). Every use
-// goes through components/IdleWatch.qml, which makes a new monitor whenever the timeout changes.
 test("no bare IdleMonitor outside components/IdleWatch.qml", () => {
     const root = path.join(__dirname, "..");
     const bad = [];
@@ -16,5 +13,5 @@ test("no bare IdleMonitor outside components/IdleWatch.qml", () => {
     if (/^\s*IdleMonitor\s*\{/m.test(fs.readFileSync(path.join(root, "shell.qml"), "utf8"))) bad.push("shell.qml");
     assert.deepEqual(bad, []);
     const w = fs.readFileSync(path.join(root, "components/IdleWatch.qml"), "utf8");
-    assert.match(w, /model:[^\n]*timeout/);          // recreated when the timeout changes
+    assert.match(w, /model:[^\n]*timeout/);
 });

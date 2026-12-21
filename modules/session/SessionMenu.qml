@@ -6,14 +6,12 @@ import qs.services
 import qs.components
 import "../../lib/session.js" as Confirm
 
-// Power menu. First click/Enter arms an action, the second confirms (no accidental shutdowns).
 DrawerWindow {
     id: win
 
     open: ShellState.openPanel === "session"
     property int selected: 0
     property var confirm: Confirm.initial()
-    // 6.13: "More" swaps in the extra actions (hibernate, UEFI, boot entries); "Back" returns
     property bool more: false
     readonly property var items: more ? Session.extra.concat([{ id: "back", label: I18n.tr("Quay lại"), icon: "arrow_back" }])
         : Session.actions.concat(Session.extra.length ? [{ id: "more", label: I18n.tr("Thêm"), icon: "more_horiz" }] : [])
@@ -21,11 +19,10 @@ DrawerWindow {
 
     function close(): void { ShellState.close(); }
     function disarmNow(): void { confirm = Confirm.initial(); }
-    // isAutoRepeat: held keys never arm/confirm; a confirm needs ≥500 ms after arming.
     function press(i: int, isAutoRepeat: bool): void {
         selected = i;
         const id = items[i]?.id ?? "";
-        if (id === "more" || id === "back") {   // (no confirm: they only change the list)
+        if (id === "more" || id === "back") {
             if (isAutoRepeat) return;
             more = id === "more";
             selected = 0;

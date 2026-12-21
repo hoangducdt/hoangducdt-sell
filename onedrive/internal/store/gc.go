@@ -2,24 +2,20 @@ package store
 
 import "time"
 
-// schemaV5: when each cached file was last read (least recently used goes first when the cache is over its
-// limit) and since when its item is gone from the cloud (its cache is kept a while, then dropped).
 const schemaV5 = `
 ALTER TABLE cache_files ADD COLUMN atime INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE cache_files ADD COLUMN gone INTEGER NOT NULL DEFAULT 0;
 `
 
-// CacheEntry is a cache record with what eviction needs of its item.
 type CacheEntry struct {
 	DriveID, ID string
-	Blocks      int64     // blocks present
-	ATime       time.Time // last read (zero: never recorded)
-	Gone        time.Time // first seen without an item (zero: the item exists)
+	Blocks      int64
+	ATime       time.Time
+	Gone        time.Time
 	HasItem     bool
-	Keep        bool // pinned, changed here, made here or orphan: never evicted
+	Keep        bool
 }
 
-// CacheEntries lists every cache record, least recently used first.
 func (t *Tx) CacheEntries() ([]CacheEntry, error) {
 	rows, err := t.tx.QueryContext(t.ctx, `SELECT c.drive_id, c.id, c.blocks, c.atime, c.gone, i.id IS NOT NULL,
 		COALESCE(i.pinned OR i.dirty OR i.orphan OR i.id LIKE 'local:%', 0)
@@ -48,20 +44,16 @@ func (t *Tx) CacheEntries() ([]CacheEntry, error) {
 	return out, rows.Err()
 }
 
-// TouchCache records a read of a cached file.
 func (t *Tx) TouchCache(driveID, id string, at time.Time) error {
 	_, err := t.tx.ExecContext(t.ctx, "UPDATE cache_files SET atime = ? WHERE drive_id = ? AND id = ?", at.UnixNano(), driveID, id)
 	return err
 }
 
-// MarkGone records when a cache record was first seen without its item.
 func (t *Tx) MarkGone(driveID, id string, at time.Time) error {
 	_, err := t.tx.ExecContext(t.ctx, "UPDATE cache_files SET gone = ? WHERE drive_id = ? AND id = ? AND gone = 0", at.UnixNano(), driveID, id)
 	return err
 }
 
-// SetPinned pins or unpins an item and everything under it; it returns the files of the subtree (for
-// downloading what pinning now needs).
 func (t *Tx) SetPinned(driveID, id string, pinned bool) ([]*Item, error) {
 	if _, err := t.tx.ExecContext(t.ctx, `WITH RECURSIVE sub(d, i) AS (
 		SELECT ?, ? UNION ALL
@@ -72,7 +64,6 @@ func (t *Tx) SetPinned(driveID, id string, pinned bool) ([]*Item, error) {
 	return t.SubtreeFiles(driveID, id)
 }
 
-// SubtreeFiles lists the files at or under an item (deletions made here left out).
 func (t *Tx) SubtreeFiles(driveID, id string) ([]*Item, error) {
 	return t.items(`WHERE (drive_id, id) IN (WITH RECURSIVE sub(d, i) AS (
 		SELECT ?, ? UNION ALL

@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Saves a choice made in the shell as the system installer's option (hoangducdt-dot: options.env, read
-# back by its --repair / --resume / --config — audit 11 R1#11), as backup.sh set-repo does for BACKUP_REPO.
-#   dot-options.sh set KEY=VALUE…   only DNS_* and LID_ACTION*; nothing when the installer has no
-#                                   options.env (not installed by it). Others kept; a copy of the file
-#                                   first (~/.local/state/hoangducdt/cfg-backups). All or nothing.
-# Called by services/VpnExtra.qml (DNS for every connection) and services/Lid.qml (the lid).
 set -euo pipefail
 
 [ "${1:-}" = set ] || { echo "dùng: dot-options.sh set KEY=VALUE…" >&2; exit 2; }

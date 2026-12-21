@@ -6,8 +6,6 @@ import qs.services
 import "../../lib/mimeapps.js" as M
 import "../../lib/proc.js" as Proc
 
-// 6.23: one "default app" row: the apps that can open `mimes` (category `cat` or a .desktop file
-// declaring mimes[0]) as chips; picking one runs xdg-mime default for every MIME type of the row.
 SettingRow {
     id: row
 

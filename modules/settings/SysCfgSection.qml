@@ -5,14 +5,12 @@ import qs.services
 import qs.components
 import "../../lib/syscfg.js" as S
 
-// 6.157.11: the system language, the console keyboard, Secure Boot, system services (lib/syscfg.js, services/SysCfg.qml).
 ColumnLayout {
     id: sec
     spacing: Theme.spacing.small
     onVisibleChanged: SysCfg.watching = visible
     Component.onDestruction: SysCfg.watching = false
 
-    // (the languages' own names, as the shell's language picker shows them)
     function langName(loc: string): string { return (I18n.langs.find(l => loc.indexOf(l.id + "_") === 0) ?? { label: loc }).label; }
 
     SectionTitle { text: "Ngôn ngữ hệ thống" }

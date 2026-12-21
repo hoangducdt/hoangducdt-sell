@@ -6,8 +6,6 @@ import qs.services
 import qs.components
 import "../../lib/widgets.js" as W
 
-// 6.73.1: a button widget — an icon + a label; a click runs its command (sh -c, from home).
-// No command yet: it says where to set one.
 Item {
     id: root
     required property Item body

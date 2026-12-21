@@ -4,10 +4,6 @@ import Quickshell.Widgets
 import qs.theme
 import qs.services
 
-// One row of a small menu (dock app menu, desktop menu, tray menu, launcher app menu): icon + label,
-// tinted on hover, a tick sound on click. danger: red; dim: disabled look (still emits — the caller
-// decides); check ≥ 0 / radio: a check box / radio mark in place of the icon; iconSource: an image
-// icon; more: a sub-menu arrow; caps: the tray's small uppercase label (mnemonics stripped).
 StyledRect {
     id: mi
     property string icon: ""
@@ -46,7 +42,7 @@ StyledRect {
         }
         StyledText {
             Layout.fillWidth: true
-            text: mi.caps ? mi.label.replace(/_(?=\S)/g, "").toUpperCase() : mi.label   // (tray: strip mnemonics)
+            text: mi.caps ? mi.label.replace(/_(?=\S)/g, "").toUpperCase() : mi.label
             font.letterSpacing: mi.caps ? 1.2 : 0
             font.weight: mi.caps ? Font.DemiBold : Font.Normal
             size: mi.caps ? "small" : "normal"

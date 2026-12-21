@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Lướt mọi trang Settings qua IPC (mỗi trang <giây>), rồi đếm cảnh báo QML mới trong log shell.
-#   dev/settings-cycle.sh <log của shell> [giây=2] [vòng=1] [close]
-# close: mở từng trang rồi đóng Settings sau 0,1–0,9 s ngẫu nhiên (đóng giữa lúc trang còn dựng — audit
-# 6.160.8 P5-4); chỉ thấy lỗi khi cache QML còn trống: niri lồng vừa `--wipe` rồi chạy lại.
-# Ví dụ: dev/settings-cycle.sh <scratchpad>/real.log 2 2
-# In: số dòng "invalid context" / WARN mới, và các dòng đó (gọn). Audit 6 R1#L1.
-# Chỉ IPC; với niri lồng: eval "$(scripts/dev-nested.sh --env)" rồi đặt QS_IPC="-p $SELL_REPO/shell.qml".
 set -u
 log=${1:?log của shell}; wait=${2:-2}; rounds=${3:-1}; mode=${4:-}
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -19,7 +12,7 @@ for _ in $(seq "$rounds"); do
         if [ "$mode" = close ]; then sleep "0.$((RANDOM % 9 + 1))"; ipc shell settings; sleep 0.3; else sleep "$wait"; fi
     done
 done
-[ "$mode" = close ] || ipc shell settings   # (close: already closed)
+[ "$mode" = close ] || ipc shell settings
 sleep 1
 new=$(tail -n +"$((start + 1))" "$log")
 printf 'trang\t%s\nvòng\t%s\ninvalid_context\t%s\nwarn\t%s\n' "${#pages[@]}" "$rounds" \

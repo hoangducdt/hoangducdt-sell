@@ -41,48 +41,36 @@ import "../../lib/kdeconnect.js" as K
 import "../../lib/vpnextra.js" as V
 import "../../lib/localsend.js" as LS
 
-// Launcher. Prefixes: (none) apps + calculator · ">" commands · "#" windows · "~" wallpapers ·
-// ";" clipboard · ":" emoji · "*" recent files · "?" web search · "/" lists the prefixes.
-// Empty search: views (all / recent / pinned / categories), list or grid, right click = app menu.
 DrawerWindow {
     id: win
 
     open: ShellState.openPanel === "launcher"
     readonly property string text: search.text
-    // 6.66: providers turned off (their prefix is plain text) and their order in "/"; a prefix the launcher was
-    // opened with (a key / IPC: Mod+V → ";") works even when turned off, until it closes
     property string openedWith: ""
-    // 6.66.1: the user's script providers (lib/scriptprov.js, services/ScriptSearch.qml), mode "script:<prefix>"
     readonly property var scriptProvs: Sp.normalise(Config.get("launcher.scriptProviders", []), L.builtinPrefixes())
-    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
     readonly property string scriptProvsKey: JSON.stringify(scriptProvs)
     readonly property var provOff: [].concat(Config.get("launcher.providersOff", [])).filter(m => typeof m === "string")
         .filter(m => !openedWith || L.providerList([], [], scriptProvs).find(p => p.mode === m)?.prefix !== openedWith)
-    readonly property bool calcOn: provOff.indexOf("apps") < 0     // ("=" is the calculator in the app search)
+    readonly property bool calcOn: provOff.indexOf("apps") < 0
     readonly property var pp: L.parsePrefix(text, provOff, scriptProvs)
-    readonly property string mode: Dmenu.active ? "dmenu" : pp.mode   // 6.12: a list piped in, no prefixes
+    readonly property string mode: Dmenu.active ? "dmenu" : pp.mode
     readonly property string term: Dmenu.active ? text : pp.term
 
-    property string view: "all"   // all | recent | pinned | categories (pinned only when something is pinned)
+    property string view: "all"
     property string category: L.CATEGORIES[0].id
     readonly property bool gridMode: Config.get("launcher.grid", false)
     readonly property bool browsing: mode === "apps" && text === ""
-    // Grid only for plain app lists (no calculator / web rows mixed in)
     readonly property bool useGrid: gridMode && mode === "apps" && results.length > 0 && results.every(r => !!r.entry)
-    readonly property bool emojiMode: mode === "emoji"      // its own catalogue and grid (EmojiGrid.qml)
-    readonly property bool emojiGrid: emojiMode && gridMode   // (list or grid: the same choice as the apps')
+    readonly property bool emojiMode: mode === "emoji"
+    readonly property bool emojiGrid: emojiMode && gridMode
     property string emojiGroup: ""
     readonly property int cols: Math.max(3, Math.floor((card.panelWidth - Theme.padding.large * 2) / (emojiMode ? 60 : 112)))
     property int sel: 0
-    property var menuEntry: null       // app whose context menu is open
+    property var menuEntry: null
     readonly property string engine: Config.get("launcher.webEngine", "google")
     readonly property var views: [{ id: "all", label: I18n.tr("Tất cả"), icon: "apps" }, { id: "recent", label: I18n.tr("Gần đây"), icon: "history" },
                                   { id: "pinned", label: I18n.tr("Đã ghim"), icon: "push_pin" }, { id: "categories", label: I18n.tr("Danh mục"), icon: "category" }]
                                  .filter(v => v.id !== "pinned" || Apps.pinned.length > 0)
-    // 5.96.1: a tool a mode needs, installed from its row (repo package, pkexec): the progress shown in
-    // Settings → Phần mềm, as for a package of the "+" mode
-    // a per-screen bar / dock key set for the launcher's screen when it has its own, else the common one
-    // (audit 11 R3#4: Config.set changed only the common value — no effect on a screen with its own)
     function setScoped(section: string, key: string, value: var): void {
         const sc = Config.screenHas(section, ShellState.panelScreen, key) ? ShellState.panelScreen : "";
         Config.setForScreen(section, sc, key, value);
@@ -119,7 +107,6 @@ DrawerWindow {
             { title: I18n.tr("Không làm phiền 15 phút"), subtitle: I18n.tr("Tự tắt khi hết giờ"), icon: "do_not_disturb_on", run: () => Notifs.setDndFor(15) },
             { title: I18n.tr("Không làm phiền 1 giờ"), subtitle: I18n.tr("Tự tắt khi hết giờ"), icon: "do_not_disturb_on", run: () => Notifs.setDndFor(60) },
             { title: I18n.tr("Không làm phiền tới sáng"), subtitle: I18n.tr("Tới giờ hết Giờ yên lặng, hoặc 07:00"), icon: "bedtime", run: () => Notifs.setDndFor("morning") },
-            // 6.88 (clipboard.confirmDelete): a second Enter wipes
             { title: win.delArm.armed === "wipe" ? I18n.tr("Enter lần nữa để xoá lịch sử clipboard") : I18n.tr("Xoá lịch sử clipboard"), subtitle: "cliphist wipe",
               icon: win.delArm.armed === "wipe" ? "warning" : "delete_sweep", keep: Clipboard.confirmDelete,
               run: () => { if (!win.confirmed("wipe", false)) return; Clipboard.wipe(); if (Clipboard.confirmDelete) win.close(); } },
@@ -151,12 +138,10 @@ DrawerWindow {
             list.push({ title: I18n.tr("Quét mã QR trên màn hình"), subtitle: I18n.tr("Chọn vùng → copy nội dung (zbarimg)"), icon: "qr_code_scanner", run: () => Screenshot.later("qr") });
         if (Screenshot.canOcr)
             list.push({ title: I18n.tr("Nhận dạng chữ trên màn hình (OCR)"), subtitle: I18n.tr("Chọn vùng → copy chữ (tesseract)"), icon: "document_scanner", run: () => Screenshot.later("ocr") });
-        list.push({ title: I18n.tr("Terminal tại thư mục này"), subtitle: I18n.tr("Thư mục của cửa sổ đang dùng · Mod+Alt+Return"), icon: "terminal", run: () => WindowCwd.terminal() });   // 6.122
-        list.push({ title: I18n.tr("Bàn công cụ chơi game"), subtitle: I18n.tr("Âm lượng từng app, mic / Discord, đồng hồ bấm giờ, ghi chú — nổi trên game"), icon: "sports_esports", run: () => { GameHud.deskOpen = true; } });   // 6.115
-        if (Screenshot.canOcr && Ai.enabled)   // 6.113: the translation laid over the screen
+        list.push({ title: I18n.tr("Terminal tại thư mục này"), subtitle: I18n.tr("Thư mục của cửa sổ đang dùng · Mod+Alt+Return"), icon: "terminal", run: () => WindowCwd.terminal() });
+        list.push({ title: I18n.tr("Bàn công cụ chơi game"), subtitle: I18n.tr("Âm lượng từng app, mic / Discord, đồng hồ bấm giờ, ghi chú — nổi trên game"), icon: "sports_esports", run: () => { GameHud.deskOpen = true; } });
+        if (Screenshot.canOcr && Ai.enabled)
             list.push({ title: I18n.tr("Dịch chữ trên màn hình"), subtitle: I18n.tr("OCR rồi dịch bằng AI, phủ bản dịch lên chỗ cũ"), icon: "translate", run: () => OcrTranslate.start() });
-        // 6.100: find my phone (KDE Connect): one row for the first online phone, or a ring + a ping row per
-        // phone when there are several (the list the system panel read last; ringing reads it again)
         if (KdeConnect.available || !KdeConnect.listed) {
             const rows = K.findRows(KdeConnect.devices);
             if (rows.length > 2)
@@ -168,7 +153,6 @@ DrawerWindow {
                 list.push({ title: I18n.tr("Ping điện thoại"), subtitle: I18n.tr("Gửi một thông báo tới điện thoại (KDE Connect)"), icon: "notifications_active", run: () => KdeConnect.find("", "ping") });
             }
         }
-        // 6.101: quick DNS for the connection in use
         if (Network.primary)
             for (const d of V.DNS_PRESETS.concat(Config.get("network.dnsCustom", "") ? [V.DNS_CUSTOM] : []))
                 list.push({ title: I18n.tr("DNS: ") + I18n.tr(d.label), subtitle: VpnExtra.dnsChoice === d.id ? I18n.tr("Đang dùng") : (VpnExtra.dnsGlobalMode ? I18n.tr("Đổi DNS của mọi kết nối") : I18n.tr("Đổi DNS của kết nối đang dùng")), icon: "dns",
@@ -184,9 +168,6 @@ DrawerWindow {
                         run: () => win.setScoped("bar", "workspaces.face", f) });
         return list.concat(paletteRows);
     }
-    // command palette (5.56): niri actions (a fixed list, lib/launcher.js NIRI_ACTIONS — with the key
-    // bound to each) and every Settings row (lib/settingsindex.js → opens Settings searching it).
-    // Re-read only when the niri config text changes, not per keystroke.
     readonly property var paletteRows: {
         const binds = Binds.listBinds(NiriConf.sellKdl, Kdl.parse).concat(Binds.listBinds(NiriConf.userKdl, Kdl.parse));
         const rows = L.NIRI_ACTIONS.map(a => {
@@ -198,7 +179,6 @@ DrawerWindow {
         return rows;
     }
 
-    // (keyed rows: the views keep their delegates when an equal list comes again — L.rowKeys)
     readonly property var results: L.rowKeys(rawResults)
     readonly property var rawResults: {
         if (mode === "dmenu")
@@ -212,8 +192,6 @@ DrawerWindow {
         if (mode === "commands")
             return Fz.rank(term, commands, c => [c.title, c.subtitle], () => 0);
         if (mode === "windows") {
-            // N1: ws:N / app:x filter; Delete closes, Ctrl+F floats, Ctrl+S makes it sticky (6.38), Ctrl+1…9 moves the selected window;
-            // with a filter, a first row closes every window it matches (Enter twice)
             const q = L.windowQuery(term);
             const list = L.filterWindows(Niri.windows, Niri.workspaces, q);
             const rows = Fz.rank(q.text, list, w => [w.title ?? "", w.app_id ?? ""], () => 0).slice(0, 50).map(w => ({
@@ -234,9 +212,8 @@ DrawerWindow {
         if (mode === "web")
             return term ? webRows(term) : [{ title: I18n.tr("Gõ nội dung cần tìm sau dấu ?"), subtitle: I18n.tr("Mặc định: ") + (L.ENGINES.find(e => e.id === engine)?.label ?? "Google"), icon: "travel_explore", keep: true, run: () => {} }];
         if (mode === "translate") {
-            if (!Ai.enabled)   // (audit 5 R4#1)
+            if (!Ai.enabled)
                 return [{ title: I18n.tr("Tính năng AI đang tắt"), subtitle: I18n.tr("Bật lại trong Cài đặt → Tính năng"), icon: "translate", keep: true, run: () => {} }];
-            // 5.44: one row; Enter sends it (never while typing) and opens the AI panel
             const q = Tr.parse(term), where = Tr.target(Ai.provider, Ai.cli);
             if (!where)
                 return [{ title: I18n.tr("Dịch nhanh cần Ollama hoặc một dịch vụ API"), subtitle: I18n.tr("Agent CLI (Claude Code, Codex) có thể chạy lệnh — đổi nhà cung cấp trong Cài đặt → AI"), icon: "translate", keep: true, run: () => {} }];
@@ -255,7 +232,6 @@ DrawerWindow {
                                     icon: Rf.iconFor(f.mime), folder: f.path, run: () => RecentFiles.open(f.path) }));
         }
         if (mode === "find") {
-            // files anywhere in home (5.80): plocate / fd, searched while typing (services/FileSearch)
             if (FileSearch.missing)
                 return [{ title: I18n.tr("Chưa cài công cụ tìm tệp"), subtitle: I18n.tr("Enter: cài fd (có thể hỏi mật khẩu)"), icon: "search_off", run: () => win.installNeeded(["fd"]) }];
             if (term.trim().length < 2)
@@ -268,7 +244,6 @@ DrawerWindow {
                 title: f.name, subtitle: f.dir + I18n.tr("  ·  Ctrl+Enter mở thư mục"), icon: "description", folder: f.path, run: () => FileSearch.open(f.path) }));
         }
         if (mode === "packages") {
-            // 6.39: repo / Flatpak / AUR packages (services/PkgSearch); Enter installs (Software.install)
             if (term.trim().length < 2)
                 return [{ title: I18n.tr("Gõ ít nhất 2 ký tự tên gói"), subtitle: PkgSearch.aur ? I18n.tr("Tìm trong kho pacman, Flatpak và AUR") : I18n.tr("Tìm trong kho pacman và Flatpak"), icon: "deployed_code", keep: true, run: () => {} }];
             if (PkgSearch.shown !== term.trim())
@@ -291,10 +266,9 @@ DrawerWindow {
                 } }));
         }
         if (mode === "agenda") {
-            // 6.48: open tasks of the notes, then the coming events (30 days; a year while searching)
             const now = Date.now();
             const its = Ag.items(Notes.text, Events.between(now - 86400000, now + (term.trim() ? 365 : 30) * 86400000), term, now, Td);
-            const hits = Fz.rank(term, its, x => [Ag.hay(x)], () => 0, true).slice(0, 60);   // (keepOrder: tasks, then events by time)
+            const hits = Fz.rank(term, its, x => [Ag.hay(x)], () => 0, true).slice(0, 60);
             if (!hits.length)
                 return [{ title: its.length ? I18n.tr("Không có kết quả") : I18n.tr("Không có việc cần làm hay sự kiện nào sắp tới"),
                           subtitle: I18n.tr("Việc cần làm: dòng “- [ ] …” trong ghi chú nhanh · lịch: Cài đặt → Ngày giờ & khởi động"), icon: "event_busy", keep: true, run: () => {} }];
@@ -320,7 +294,6 @@ DrawerWindow {
                       subtitle: sp.prefix + "  ·  " + sp.command, icon: done && ScriptSearch.error ? "error" : sp.icon, keep: true, run: () => {} }];
         }
         if (mode === "bookmarks") {
-            // 6.103: browser bookmarks (services/Bookmarks.qml); Enter opens the link
             if (!Bookmarks.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
             if (!Bookmarks.items.length)
                 return [{ title: Bookmarks.noSqlite ? I18n.tr("Cần sqlite3 để đọc bookmark Firefox") : I18n.tr("Không thấy bookmark nào"),
@@ -330,7 +303,6 @@ DrawerWindow {
                 run: () => Bookmarks.open(b.url) }));
         }
         if (mode === "games") {
-            // 6.150: installed games (services/Games.qml): Steam, Heroic, Lutris — covers from their caches
             if (!Games.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
             if (!Games.list.length)
                 return [{ title: I18n.tr("Không thấy game nào đã cài"), subtitle: "Steam, Heroic, Lutris", icon: "sports_esports", keep: true, run: () => {} }];
@@ -344,8 +316,6 @@ DrawerWindow {
             });
         }
         if (mode === "ssh") {
-            // 6.104: hosts (services/Ssh.qml): Enter opens ssh in the terminal; a typed [user@]host[:port]
-            // not in the list after them; public keys: Enter copies the key
             if (!Ssh.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
             const hs = Fz.rank(term, Ssh.hosts, h => [h.name, h.host, h.user], () => 0).slice(0, 100).map(h => ({
                 title: h.name, subtitle: "ssh  ·  " + (h.user ? h.user + "@" : "") + (h.host || h.name) + (h.port ? ":" + h.port : "")
@@ -362,9 +332,6 @@ DrawerWindow {
                                          icon: "dns", keep: true, run: () => {} }];
         }
         if (mode === "run") {
-            // 6.111: "$ cmd" — Enter runs it in the background, Ctrl+Enter in the terminal; then the
-            // remembered commands holding the words typed (Tab: into the field, Delete: forget).
-            // "$  cmd" (a second space) runs without being remembered.
             const raw = text.slice(1).replace(/^ /, ""), cmd = raw.trim();
             const rows = cmd ? [{ title: I18n.tr("Chạy: %1").arg(cmd), icon: "terminal",
                 subtitle: I18n.tr("Enter: chạy nền · Ctrl+Enter: trong terminal") + (RunL.secret(raw) ? "  ·  " + I18n.tr("không lưu vào lịch sử")
@@ -377,7 +344,6 @@ DrawerWindow {
             return rows.length ? rows : [{ title: I18n.tr("Gõ lệnh shell sau $"), subtitle: I18n.tr("Chạy bằng sh từ thư mục nhà; thêm một dấu cách đầu để không lưu"), icon: "terminal", keep: true, run: () => {} }];
         }
         if (mode === "history") {
-            // 6.126: fish / bash / zsh history (services/ShellHistory.qml), newest first; Enter copies
             if (!ShellHistory.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
             if (!ShellHistory.entries.length) return [{ title: I18n.tr("Không có lịch sử lệnh"), subtitle: "fish · bash · zsh", icon: "manage_history", keep: true, run: () => {} }];
             const now = Date.now();
@@ -389,8 +355,6 @@ DrawerWindow {
             });
         }
         if (mode === "lan") {
-            // 6.131.1: LocalSend devices on the network (services/LocalSend.qml); Enter picks a file and
-            // sends it; an address typed (devices that do not answer multicast) is a row too
             const rows = [];
             const ip = term.trim();
             if (/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/.test(ip))
@@ -409,8 +373,6 @@ DrawerWindow {
             return rows;
         }
         if (mode === "mux") {
-            // 6.110: tmux / zellij sessions (services/Mux.qml): Enter attaches in the terminal, Ctrl+R puts
-            // "<name> > " in the field to rename, Delete twice kills; a new name → a new session per tool
             if (!Mux.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
             if (!Mux.tools.length) return [{ title: I18n.tr("Chưa cài tmux hay zellij"), icon: "terminal", keep: true, run: () => {} }];
             const pt = MuxL.parseTerm(term);
@@ -437,7 +399,6 @@ DrawerWindow {
             return rows.length ? rows : [{ title: I18n.tr("Không có phiên nào"), subtitle: I18n.tr("Gõ tên để tạo phiên mới"), icon: "terminal", keep: true, run: () => {} }];
         }
         if (mode === "port") {
-            // 6.81: listening ports (services/ProcList.qml); Enter on one of the user's → "/kill :port"
             if (!ProcList.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
             const hits = Ps.filterPorts(ProcList.ports, term);
             if (!hits.length) return [{ title: I18n.tr("Không có cổng nào khớp"), subtitle: I18n.tr("Gõ số cổng hoặc tên tiến trình"), icon: "search_off", keep: true, run: () => {} }];
@@ -447,7 +408,6 @@ DrawerWindow {
                 run: () => { if (x.pid) search.text = "/kill :" + x.port; } }));
         }
         if (mode === "kill") {
-            // 6.81: the user's processes by name / command line or :port; Enter twice sends TERM, once more KILL
             if (!term.trim()) return [{ title: I18n.tr("Gõ tên tiến trình hoặc :cổng sau /kill"), subtitle: I18n.tr("Chỉ tiến trình của bạn; Enter hai lần để dừng"), icon: "dangerous", keep: true, run: () => {} }];
             if (!ProcList.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
             const ts = Ps.killTargets(ProcList.procs, ProcList.ports, term, ProcList.shellPid).slice(0, 60);
@@ -473,7 +433,6 @@ DrawerWindow {
             return rows;
         }
         if (mode === "define") {
-            // 6.80: Wiktionary definitions (services/Dict.qml); Enter copies a meaning, the last row opens the page
             const w = Dict.word;
             if (!w)
                 return [{ title: term.trim() ? I18n.tr("Chỉ gõ một từ hoặc cụm từ (chữ, số, dấu cách, - và ')") : I18n.tr("Gõ từ cần tra sau /define"),
@@ -491,7 +450,6 @@ DrawerWindow {
             return rows.concat([page]);
         }
         if (mode === "snippets") {
-            // 6.65: saved texts (services/Snippets.qml); Enter copies one, fields filled in
             const hits = Fz.rank(term, Snippets.list, x => [x.key, x.label, x.text], () => 0, true);
             if (!hits.length)
                 return [{ title: Snippets.list.length ? I18n.tr("Không có kết quả") : I18n.tr("Chưa có đoạn văn mẫu nào"),
@@ -507,10 +465,7 @@ DrawerWindow {
         if (mode === "clipboard") {
             if (!Clipboard.available)
                 return [{ title: I18n.tr("Chưa cài lịch sử clipboard"), subtitle: I18n.tr("Enter: cài cliphist (có thể hỏi mật khẩu)"), icon: "content_paste_off", run: () => win.installNeeded(["cliphist"]) }];
-            // private mode (6.4): say so first, Enter resumes
             const paused = Clipboard.paused ? [{ title: I18n.tr("Đang tạm dừng ghi lịch sử"), subtitle: I18n.tr("Enter để tiếp tục ghi"), icon: "content_paste_off", run: () => Clipboard.setPaused(false) }] : [];
-            // pinned texts first (5.57; Ctrl+P pins / unpins, Delete removes)
-            // 6.123.2: "#tag" keeps the entries with that tag (lib/cliptags.js); the tags end the subtitle
             const tq = Tg.query(term), tagged = t => Tg.matches(t, tq.tags), withTags = (s, t) => t.length ? s + "  · " + Tg.format(t) : s;
             const pinned = Fz.rank(tq.text, Clipboard.pins.filter(p => tagged(Clipboard.pinTags(p.text))), p => [p.text], () => 0, true).map(p => clipRow(Ck.classify(p.text), true, {
                 title: p.text, subtitle: win.delArm.armed === "pin:" + p.text ? I18n.tr("Nhấn Delete lần nữa để xoá") : withTags(I18n.tr("Đã ghim · Ctrl+P bỏ ghim · Ctrl+E sửa · Ctrl+T thẻ"), Clipboard.pinTags(p.text)),
@@ -520,14 +475,12 @@ DrawerWindow {
                     title: e.isImage ? I18n.tr("Ảnh") : e.preview, icon: "content_paste",
                     subtitle: withTags(e.isImage ? e.preview + (Clipboard.imageTools.length ? "  · " + I18n.tr("Ctrl+E sửa") : "") : I18n.tr("Ctrl+P ghim · Ctrl+E sửa · Ctrl+T thẻ"), Clipboard.entryTags(e)),
                     image: e.isImage ? Clipboard.imageFile(e) : "", clip: e, key: "clip:" + e.id, run: () => Clipboard.copy(e),
-                    // 6.97: open the image in an editor (lib/clipimg.js)
                     buttons: e.isImage ? Clipboard.imageTools.map(t => ({ icon: t.icon, tip: I18n.tr(t.label), run: () => { Clipboard.openImage(e, t.id); win.close(); } })) : []
                 };
                 const r = e.isImage ? row : clipRow(Ck.classify(e.preview), Ck.whole(e.preview), row);
                 return win.delArm.armed === "clip:" + e.id ? Object.assign({}, r, { subtitle: I18n.tr("Nhấn Delete lần nữa để xoá"), icon: "warning" }) : r;
             }));
         }
-        // Apps: browsing views when the search is empty
         if (text === "") {
             if (view === "recent") return Apps.recent().map(appRow);
             if (view === "pinned") return Apps.pinnedApps().map(appRow);
@@ -537,8 +490,6 @@ DrawerWindow {
             return pins.concat(rest).map(appRow);
         }
         const out = [];
-        // 6.124.2: a session action named in the search (lib/session.js runnerMatch), on top; what can't
-        // be undone asks for a second Enter
         const sessActs = Session.actions.concat(Session.extra);
         for (const id of Arm.runnerMatch(term, sessActs.map(a => a.id))) {
             const a = sessActs.find(x => x.id === id), confirm = Arm.needsConfirm(id), armed = win.delArm.armed === "sess:" + id;
@@ -550,7 +501,6 @@ DrawerWindow {
             out.push({ title: Calc.result, subtitle: Calc.expr + I18n.tr("  ·  Enter để copy"), icon: "calculate",
                        run: () => Clipboard.copyText(Calc.result) });
         for (const a of Apps.query(term).slice(0, 60)) out.push(appRow(a));
-        // 6.49: folders and drives matching 2+ letters, after the best few apps (services/Places)
         if (term.trim().length >= 2) {
             const places = Fz.rank(term, Places.list, p => [p.title, p.keys], () => 0).slice(0, 5).map(p => ({
                 title: p.title, icon: p.icon,
@@ -569,7 +519,6 @@ DrawerWindow {
     function close(): void {
         ShellState.close();
     }
-    // 6.51: a clipboard row by kind (lib/clipkind.js) — icon, swatch, what Ctrl+Enter / Ctrl+Q do
     function clipRow(c: var, whole: bool, row: var): var {
         const act = whole ? Ck.action(c) : null;
         const name = Ck.NAMES[c.kind] ? I18n.tr(Ck.NAMES[c.kind]) + (c.kind === "code" ? " " + c.lang + " · " + c.lines + I18n.tr(" dòng") : c.kind === "url" ? " · " + c.host : "") : "";
@@ -580,13 +529,10 @@ DrawerWindow {
             subtitle: [name, row.subtitle, act ? "Ctrl+Enter: " + I18n.tr(act.label) : "", whole && c.kind === "url" ? I18n.tr("Ctrl+Q: mã QR") : ""].filter(x => x).join("  ·  ")
         });
     }
-    // 6.51.1: the selected clipboard text in full (a history entry is decoded; a pin has it), and
-    // 6.105.1: the file selected in "@" / "*" previewed under the list (services/FilePreview.qml)
     readonly property bool previewOn: Config.get("launcher.filePreview", true) === true
     readonly property string selFile: previewOn && open && (mode === "find" || mode === "files") ? (results[sel]?.folder ?? "") : ""
     onSelFileChanged: FilePreview.show(selFile)
     readonly property bool showPreview: selFile !== "" && FilePreview.path === selFile && FilePreview.info.state !== "missing"
-    // code in it shown highlighted under the list (lib/highlight.js)
     property var decoded: ({ line: "", text: "" })
     readonly property var selRow: mode === "clipboard" ? (results[sel] ?? null) : null
     readonly property string selText: !selRow ? "" : selRow.pin ? selRow.pin.text
@@ -611,14 +557,12 @@ DrawerWindow {
         command: ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c 20000', "sh", line]
         stdout: StdioCollector { onStreamFinished: win.decoded = { line: decoder.line, text: text } }
     }
-    // 6.123.1: the selected text entry (history or pin) edited in a box under the list; Ctrl+S / Ctrl+Enter
-    // saves (lib/clipboard.js: a history entry is stored again as the newest), Esc goes back to the list
     property var editRow: null
     property string editNote: ""
     function startEdit(kind: string): void {
         const r = selRow;
         if (!r || !(r.pin || r.clip) || (kind === "text" && r.clip?.isImage)) return;
-        if (kind === "tags") {   // 6.123.2: the tags, one line, Enter saves
+        if (kind === "tags") {
             editNote = "";
             editKind = kind;
             editRow = r;
@@ -657,19 +601,14 @@ DrawerWindow {
         if (r.alt.copy) Clipboard.copyText(r.alt.copy);
         else if (r.alt.argv) Quickshell.execDetached(r.alt.argv);
     }
-    property bool closeAllArmed: false   // the "close every filtered window" row asks for a second Enter
-    property string killArmed: ""        // 6.81: the pids ("1,2") a /kill row asks a second Enter for
-    property string muxArmed: ""         // 6.110: the "tool:name" session a Delete asks a second Delete for
-    // 6.88 (clipboard.confirmDelete): a clipboard entry / the wipe command asks for a second key
-    // (clipboard rows carry `key`, the list's ScriptModel objectProp: an armed row changes in place and
-    // the selection stays on it — without, the row was replaced and the highlight moved one down)
-    // (lib/session.js: not a key repeat, within 4 s); off = at once, as before
+    property bool closeAllArmed: false
+    property string killArmed: ""
+    property string muxArmed: ""
     property var delArm: Arm.initial()
     function confirmed(key: string, repeat: bool): bool {
         if (!Clipboard.confirmDelete || !key) return !!key;
         return armPress(key, repeat);
     }
-    // (a second Enter whatever clipboard.confirmDelete says: 6.124.2's power off / reboot / log out)
     function armPress(key: string, repeat: bool): bool {
         const r = Arm.press(delArm, key, Date.now(), repeat);
         delArm = r.state;
@@ -678,7 +617,6 @@ DrawerWindow {
         return false;
     }
     Timer { id: disarm; interval: Arm.ARM_TIMEOUT; onTriggered: win.delArm = Arm.initial() }
-    // a key of "#" mode → lib/launcher.js windowKey (Delete closes only with the cursor at the end)
     function windowKeyOf(key: int, ctrl: bool): var {
         const name = key === Qt.Key_Delete ? "Delete" : key === Qt.Key_F ? "F" : key === Qt.Key_S ? "S" : (key >= Qt.Key_1 && key <= Qt.Key_9 ? String(key - Qt.Key_0) : "");
         return L.windowKey(name, ctrl, search.field.cursorPosition === search.text.length);
@@ -722,8 +660,6 @@ DrawerWindow {
         resetSelection = true;
         sel = 0;
         menuEntry = null;
-        // (parsed here: the `mode` / `term` bindings may not have caught up with `text` yet — the file search
-        // ran one key behind and stayed on "Searching…")
         const p = L.parsePrefix(text, provOff, scriptProvs);
         Calc.evaluate(p.mode === "apps" && calcOn && !Dmenu.active ? text : "");
         FileSearch.query(p.mode === "find" && !Dmenu.active ? p.term : "");
@@ -731,11 +667,8 @@ DrawerWindow {
         ScriptSearch.query(p.mode.startsWith("script:") && !Dmenu.active ? (scriptProvs.find(x => x.mode === p.mode) ?? null) : null, p.term);
         Dict.query(p.mode === "define" && !Dmenu.active ? p.term : "");
         if (p.mode === "apps" && !Dmenu.active && p.term.trim().length >= 2) Places.ensure();
-        if (p.mode === "apps" && !Dmenu.active && p.term.trim().length >= 3 && !Session.capsRead) Session.refreshExtra();   // (6.124.2: hibernate, UEFI…)
+        if (p.mode === "apps" && !Dmenu.active && p.term.trim().length >= 3 && !Session.capsRead) Session.refreshExtra();
     }
-    // (the text stays the same across close / open: turning "=" back on must evaluate it again; a script
-    // provider's command / the list edited in Settings: run the one shown again. Parsed here: these fire
-    // at start, before `pp` has a value)
     onCalcOnChanged: Calc.evaluate(L.parsePrefix(text, provOff, scriptProvs).mode === "apps" && calcOn && !Dmenu.active ? text : "")
     onScriptProvsKeyChanged: {
         const p = L.parsePrefix(text, provOff, scriptProvs);
@@ -745,21 +678,21 @@ DrawerWindow {
     onCategoryChanged: sel = 0
     onEmojiGroupChanged: { sel = 0; resetSelection = true; emojiPicker.toTop(); }
     onOpenChanged: {
-        if (!open) { ShellHistory.drop(); LocalSend.drop(); menuEntry = null; editRow = null; editNote = ""; openedWith = ""; Dmenu.answer(""); return; }   // (closed with no pick: dmenu gets nothing)
+        if (!open) { ShellHistory.drop(); LocalSend.drop(); menuEntry = null; editRow = null; editNote = ""; openedWith = ""; Dmenu.answer(""); return; }
         Sounds.play("swoosh");
         view = startView();
         sel = 0;
         openedWith = ShellState.launcherPrefix;
         search.text = ShellState.launcherPrefix;
         ShellState.launcherPrefix = "";
-        if (mode === "files") RecentFiles.ensure();   // (re-read: the mode may not change)
+        if (mode === "files") RecentFiles.ensure();
         else if (mode === "lan") LocalSend.ensure();
         if (mode.startsWith("script:")) ScriptSearch.rerun();
-        Clipboard.refresh();               // (the list also feeds other views' results)
+        Clipboard.refresh();
         Qt.callLater(() => search.field.forceActiveFocus());
     }
     onModeChanged: {
-        editRow = null; editNote = "";   // (6.123.1)
+        editRow = null; editNote = "";
         if (mode === "clipboard") Clipboard.refresh();
         else if (mode === "files") RecentFiles.ensure();
         else if (mode === "agenda") Events.ensure();
@@ -784,17 +717,13 @@ DrawerWindow {
         } else if (sel >= results.length) {
             sel = Math.max(0, results.length - 1);
         }
-        // the keyed model replacing the selected row (e.g. "Searching…" → the results) sets the view's
-        // currentIndex to -1 while sel stays 0, so the binding never runs again: bind it once more
         if (list.currentIndex !== sel) list.currentIndex = Qt.binding(() => win.sel);
         if (grid.currentIndex !== sel) grid.currentIndex = Qt.binding(() => win.sel);
     })
 
     layerNamespace: "sell-launcher"
-    // 6.105.2: while a file is dragged out of the preview, the pointer passes through everywhere but the panel,
-    // so it can be dropped on the window under the launcher
     property bool dragOut: false
-    property bool dropHome: false        // the drag ended on the panel itself (DropArea below): stay open
+    property bool dropHome: false
     mask: dragOut ? dragMask : null
     Region { id: dragMask; item: card.panel }
     panelCard: card
@@ -832,7 +761,7 @@ DrawerWindow {
 
                 Layout.fillWidth: true
                 implicitHeight: 52
-                emacsSkip: ["k"]             // (Ctrl+J / Ctrl+K move through the results)
+                emacsSkip: ["k"]
                 placeholder: Dmenu.active ? (Dmenu.prompt || I18n.tr("Chọn một dòng")) : I18n.tr("Tìm ứng dụng · / xem các tiền tố (> lệnh, # cửa sổ, ~ hình nền, ? web…)")
 
                 field.Keys.onPressed: e => {
@@ -846,13 +775,13 @@ DrawerWindow {
                     else if (e.key === Qt.Key_Tab && win.browsing) { win.cycleView(1); e.accepted = true; }
                     else if (e.key === Qt.Key_Backtab && win.browsing) { win.cycleView(-1); e.accepted = true; }
                     else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && ctrl && win.results[win.sel]?.folder) {
-                        const f = win.results[win.sel].folder;   // recent / found file: open its folder
+                        const f = win.results[win.sel].folder;
                         win.close();
                         RecentFiles.openFolder(f);
                         e.accepted = true;
                     }
                     else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && ctrl && win.results[win.sel]?.alt) {
-                        const r = win.results[win.sel];   // 6.51: the clipboard entry's action by kind
+                        const r = win.results[win.sel];
                         win.close();
                         win.clipAlt(r);
                         e.accepted = true;
@@ -864,7 +793,7 @@ DrawerWindow {
                         e.accepted = true;
                     }
                     else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && ctrl && win.results[win.sel]?.runNew) {
-                        const r = win.results[win.sel];   // an app: a new window even when one is open (6.10)
+                        const r = win.results[win.sel];
                         win.close();
                         r.runNew();
                         e.accepted = true;
@@ -880,13 +809,11 @@ DrawerWindow {
                         }
                         e.accepted = true;
                     }
-                    // 6.111: a remembered command — Tab puts it in the field, Delete (cursor at the end) forgets it
                     else if (win.mode === "run" && e.key === Qt.Key_Tab && win.results[win.sel]?.hist) { search.text = "$ " + win.results[win.sel].hist; e.accepted = true; }
                     else if (win.mode === "run" && e.key === Qt.Key_Delete && search.field.cursorPosition === search.text.length && win.results[win.sel]?.hist) {
                         RunHistory.forget(win.results[win.sel].hist);
                         e.accepted = true;
                     }
-                    // 6.110: Delete (cursor at the end) twice kills the session, Ctrl+R renames
                     else if (win.mode === "mux" && e.key === Qt.Key_Delete && search.field.cursorPosition === search.text.length && win.results[win.sel]?.mux) {
                         const m = win.results[win.sel].mux, key = m.tool + ":" + m.name;
                         if (win.muxArmed === key && !e.isAutoRepeat) { win.muxArmed = ""; Mux.kill(m); }
@@ -897,12 +824,11 @@ DrawerWindow {
                         search.text = "/tmux " + MuxL.renameText(win.results[win.sel].mux);
                         e.accepted = true;
                     }
-                    // (lib/launcher.js windowKey: Delete closes only with the cursor at the end)
                     else if (win.mode === "windows" && win.windowKeyOf(e.key, ctrl)) { const k = win.windowKeyOf(e.key, ctrl); win.windowAct(k.act, k.n); e.accepted = true; }
                     else if (e.key === Qt.Key_E && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
                         const b = win.results[win.sel]?.buttons ?? [];
                         if (b.length) b[0].run();
-                        else win.startEdit("text");   // 6.123.1: a text entry / pin is edited under the list
+                        else win.startEdit("text");
                         e.accepted = true;
                     }
                     else if (e.key === Qt.Key_T && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") { win.startEdit("tags"); e.accepted = true; }
@@ -915,7 +841,6 @@ DrawerWindow {
                 }
             }
 
-            // Views (empty search) + list/grid toggle
             RowLayout {
                 visible: win.browsing
                 Layout.fillWidth: true
@@ -966,7 +891,6 @@ DrawerWindow {
                 group: win.emojiGroup
                 searching: win.term.trim() !== ""
                 onPicked: i => { win.sel = i; win.activate(i); }
-                // (a group picked while searching: the search is dropped for it)
                 onGroupPicked: id => { if (win.term !== "") search.text = ":"; win.emojiGroup = id; search.field.forceActiveFocus(); }
             }
 
@@ -992,7 +916,6 @@ DrawerWindow {
                 }
             }
 
-            // 6.105.1: preview of the selected file: image / first PDF page beside its size and date, or text lines
             StyledRect {
                 id: pvCard
                 Layout.fillWidth: true
@@ -1003,7 +926,6 @@ DrawerWindow {
                 readonly property var pv: FilePreview.info
                 readonly property string pic: pv.state === "png" ? pv.png : pv.state === "image" ? FilePreview.path : ""
 
-                // 6.105.2: drag the card out to another app: the file as text/uri-list; dropped out → the launcher closes
                 Item {
                     id: dragProxy
                     anchors.fill: parent
@@ -1012,8 +934,6 @@ DrawerWindow {
                     Drag.supportedActions: Qt.CopyAction
                     Drag.mimeData: ({ "text/uri-list": Fp.uriOf(FilePreview.path) + "\r\n", "text/plain": FilePreview.path })
                     Drag.onDragStarted: { win.dropHome = false; win.dragOut = true; }
-                    // (on Wayland the action comes back as IgnoreAction even when the app took the file, so:
-                    // not dropped back on the panel = dropped out)
                     Drag.onDragFinished: { win.dragOut = false; if (!win.dropHome) win.close(); }
                 }
                 DragHandler { id: dragHandler; target: null; enabled: FilePreview.path !== "" }
@@ -1072,7 +992,6 @@ DrawerWindow {
                 }
             }
 
-            // 6.123.1: editing the selected clipboard text
             StyledRect {
                 Layout.fillWidth: true
                 visible: win.editRow !== null || win.editNote !== ""
@@ -1113,7 +1032,6 @@ DrawerWindow {
                 }
             }
 
-            // 6.51.1: code in the selected clipboard entry, highlighted
             StyledRect {
                 Layout.fillWidth: true
                 visible: win.mode === "clipboard" && win.codeHtml !== "" && win.editRow === null
@@ -1193,7 +1111,6 @@ DrawerWindow {
                 text: win.browsing && win.view === "recent" ? I18n.tr("Chưa mở ứng dụng nào") : win.browsing && win.view === "pinned" ? I18n.tr("Chưa ghim ứng dụng nào (chuột phải vào ứng dụng)") : I18n.tr("Không có kết quả")
                 color: Theme.colors.m3onSurfaceVariant
             }
-            // an emoji search stops at SEARCH_MAX matches (lib/emoji.js): the one looked for may be past it (audit 9)
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.bottomMargin: Theme.padding.small
@@ -1203,7 +1120,6 @@ DrawerWindow {
                 color: Theme.colors.m3onSurfaceVariant
             }
 
-            // App menu (right click / Shift+Enter / Menu key)
             StyledRect {
                 id: appMenu
                 visible: !!win.menuEntry
@@ -1213,8 +1129,6 @@ DrawerWindow {
                 color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
                 readonly property var e: win.menuEntry
                 readonly property string dockId: e ? (e.startupClass || e.id) : ""
-                // (the dock of the launcher's screen: its own pinned list if it has one, else the common one,
-                // as the dock's menu — audit 11 R3#4)
                 readonly property string pinScreen: Config.screenHas("dock", ShellState.panelScreen, "pinned") ? ShellState.panelScreen : ""
                 readonly property var dockPinned: Config.forScreen("dock", pinScreen, "pinned", [])
                 readonly property bool inDock: dockPinned.indexOf(dockId) >= 0

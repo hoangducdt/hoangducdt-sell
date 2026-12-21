@@ -1,9 +1,3 @@
-// audit 11 R1#4: a Config.set run synchronously from the change handler of a property computed from
-// Config re-evaluates that property inside its own update — Qt prints "Binding loop", and Config.data lags
-// behind the user file until the next set (Weather: onCityChanged → refresh → forecastAt → set
-// weather.coords; Notifs: onDndChanged → set notifications.dndUntil). Such a handler defers with
-// Qt.callLater. Checked within one file: the handler itself, or a function of the file it calls (one
-// level deep, plus the functions those call), must not reach Config.set without Qt.callLater.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -18,7 +12,6 @@ function qmlFiles(d) {
     }
     return out;
 }
-// the body of a function NAME declared in src ("" when none)
 function fnBody(src, name) {
     const m = new RegExp("function\\s+" + name + "\\s*\\([^)]*\\)[^{]*\\{").exec(src);
     if (!m) return "";
@@ -27,7 +20,6 @@ function fnBody(src, name) {
     while (d && i < src.length) { if (src[i] === "{") d++; else if (src[i] === "}") d--; i++; }
     return src.slice(a, i - 1);
 }
-// does CODE reach Config.set synchronously (through the file's own functions, up to 3 levels)?
 function reachesSet(src, code, depth, seen) {
     if (/Qt\.callLater/.test(code)) return false;
     if (/\bConfig\.set\(/.test(code)) return true;
@@ -46,7 +38,6 @@ test("no on…Changed handler of a Config-derived property calls Config.set sync
     const bad = [];
     for (const f of ["services", "modules", "components", "config"].flatMap(d => fs.existsSync(path.join(ROOT, d)) ? qmlFiles(path.join(ROOT, d)) : [])) {
         const src = fs.readFileSync(f, "utf8");
-        // properties computed from Config, then those computed from them (in this file)
         const derived = new Set();
         const props = [...src.matchAll(/^\s*(?:readonly\s+)?property\s+[\w<>]+\s+(\w+)\s*:\s*(.+)$/gm)].map(m => [m[1], m[2]]);
         let grew = true;
@@ -61,7 +52,7 @@ test("no on…Changed handler of a Config-derived property calls Config.set sync
             const prop = m[1].toLowerCase() + m[2];
             if (!derived.has(prop)) continue;
             let code = m[3];
-            if (/^\{/.test(code.trim())) {   // a block: up to its closing brace
+            if (/^\{/.test(code.trim())) {
                 let i = m.index + m[0].indexOf(m[3]) + 1, d = 1;
                 while (d && i < src.length) { if (src[i] === "{") d++; else if (src[i] === "}") d--; i++; }
                 code = src.slice(m.index + m[0].indexOf(m[3]), i);

@@ -9,9 +9,6 @@ import qs.services
 import qs.components
 import "../dock"
 
-// Right-click on the empty desktop: a menu slides up from the bottom edge under the pointer — over a
-// bottom dock, out of the dock, merged with it (modules/dock/DockMerge.qml), never covering it.
-// A transparent catcher on the Bottom layer receives the click (works with mpvpaper too).
 Scope {
     id: scope
 
@@ -31,8 +28,6 @@ Scope {
                 onClicked: m => {
                     ShellState.desktopX = m.x;
                     ShellState.panelScreen = modelData.name;
-                    // opened over this screen's bottom dock: the dock shows, the menu grows out of it.
-                    // Set before the menu opens: its window maps with its layer (not changed later)
                     const d = ShellState.dockSpans[modelData.name];
                     const over = !!d && d.edge === "bottom" && m.x + 130 > d.from && m.x - 130 < d.to;
                     ShellState.dockHold = over ? modelData.name : "";
@@ -51,7 +46,6 @@ Scope {
         screen: Quickshell.screens.find(s => s.name === ShellState.panelScreen) ?? Quickshell.screens[0]
         color: "transparent"
         WlrLayershell.namespace: "sell-desktopmenu"
-        // merged with the dock: under it (the dock is Overlay), as the dock's own menus
         WlrLayershell.layer: overDock ? WlrLayer.Top : WlrLayer.Overlay
         readonly property bool overDock: ShellState.dockHold !== "" && ShellState.dockHold === ShellState.panelScreen
         WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None

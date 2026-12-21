@@ -5,9 +5,6 @@ import Quickshell.Io
 import "../lib/maptile.js" as M
 import "../lib/proc.js" as Proc
 
-// 6.73.5: OpenStreetMap tiles for the map widgets, cached in ~/.cache/hoangducdt/tiles/z/x/y.png
-// (lib/maptile.js). A tile already cached is only checked (`[ -s ]`), not fetched; one at a time.
-//   states[z/x/y] = "queued" | "loading" | "done" | "failed"
 Singleton {
     id: root
 
@@ -17,7 +14,6 @@ Singleton {
 
     function pathOf(t: var): string { return M.tilePath(dir, t); }
     function stateOf(t: var): string { return states[M.tileKey(t)] ?? ""; }
-    // the tiles a widget shows now: the ones not asked for yet are queued (failed ones again later)
     function need(tiles: var): void {
         let add = [];
         for (const t of tiles) {

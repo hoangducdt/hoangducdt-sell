@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const P = require("../lib/dashpins.js");
 
-// 6.74: pinned folders / files and command shortcuts on the dashboard
 test("fromPath: label = the name, icon by kind; ~ and trailing / handled", () => {
     assert.deepEqual(P.fromPath("/home/u/Downloads/", true), { kind: "path", label: "Downloads", icon: "folder", target: "/home/u/Downloads" });
     assert.equal(P.fromPath("/home/u/a/report.pdf", false).icon, "picture_as_pdf");
@@ -30,7 +29,7 @@ test("clean: drops broken entries and repeats, keeps at most MAX", () => {
 test("add / remove / move", () => {
     const a = P.fromPath("/a", true), b = P.fromPath("/b", false), c = P.fromCommand("ls", "");
     assert.deepEqual(P.add([a], b), [a, b]);
-    assert.deepEqual(P.add([a, b], Object.assign({}, a)), [a, b]);        // already there
+    assert.deepEqual(P.add([a, b], Object.assign({}, a)), [a, b]);
     assert.deepEqual(P.remove([a, b, c], 1), [a, c]);
     assert.deepEqual(P.move([a, b, c], 2, -1), [a, c, b]);
     assert.deepEqual(P.move([a, b, c], 0, -1), [a, b, c]);

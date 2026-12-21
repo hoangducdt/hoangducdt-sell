@@ -8,7 +8,6 @@ import ".."
 import "../../../lib/lotus.js" as LO
 import "../../../lib/kbrules.js" as K
 
-// Keyboard, mouse and touchpad → ~/.config/niri/sell-input.kdl (niri reloads it live).
 ColumnLayout {
     id: page
     function g(k: string, fb: var): var { return Config.get("niri.input." + k, fb); }
@@ -18,7 +17,6 @@ ColumnLayout {
         { value: "grp:win_space_toggle", label: "Super+Space" }, { value: "grp:ctrl_shift_toggle", label: "Ctrl+Shift" },
         { value: "grp:caps_toggle", label: "Caps Lock" }
     ]
-    // 6.63
     readonly property var kbRules: K.clean(Config.get("kbLayout.appRules", []))
     readonly property var layouts: Niri.state.layouts ?? []
     function putRules(l: var): void { Config.set("kbLayout.appRules", K.clean(l)); }
@@ -64,19 +62,17 @@ ColumnLayout {
                 icon: "dialpad"; title: I18n.tr("Bật Num Lock khi khởi động")
                 NiriFlagSwitch { key: "input.keyboard.numlock" }
             }
-            // 6.106: Emacs keys in the shell's own text fields (services/EmacsKeys.qml)
             SettingRow {
                 icon: "keyboard_command_key"; title: I18n.tr("Phím soạn thảo kiểu Emacs trong ô nhập của shell")
                 description: I18n.tr("Ctrl+A / Ctrl+E đầu / cuối dòng (Ctrl+A hai lần: chọn hết) · Ctrl+W xoá từ trước · Ctrl+U / Ctrl+K xoá tới đầu / cuối dòng · Ctrl+Y dán lại phần vừa xoá. Tắt thì Ctrl+A chọn hết")
                 CfgSwitch { key: "general.emacsKeys"; def: true }
             }
-            // 6.63: a layout per app (kbLayout.appRules, lib/kbrules.js; switched by services/Niri.qml)
             SettingRow {
                 icon: "keyboard_alt"; title: I18n.tr("Kiểu bàn phím theo app")
                 description: I18n.tr("Cửa sổ của app được chọn thì chuyển sang kiểu đặt cho nó; quy tắc đầu khớp thắng, * = bất kỳ. Cần từ hai kiểu bàn phím trở lên")
             }
             Repeater {
-                model: page.kbRules.length     // (a count, not the list: a save would rebuild every row — 6.65)
+                model: page.kbRules.length
                 RowLayout {
                     id: kbRow
                     required property int index
@@ -115,7 +111,6 @@ ColumnLayout {
                     IconButton { icon: "delete"; padding: 4; onClicked: page.putRules(page.kbRules.filter((r, i) => i !== kbRow.index)) }
                 }
             }
-            // add a rule: pick from installed apps / open windows, or type an app-id / wildcard
             AppPicker {
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.padding.large * 2
@@ -133,7 +128,6 @@ ColumnLayout {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
                 text: I18n.tr("fcitx5 đã cài nhưng chưa có bộ gõ Lotus (gói fcitx5-lotus-bin). Các bộ gõ khác chỉnh trong trình cấu hình fcitx5.")
             }
-            // Lotus: every option, in its settings app's groups (lib/lotus.js)
             SettingTabs {
                 visible: Fcitx.hasLotus
                 tabs: LO.GROUPS.map(g => ({ label: I18n.tr(g.label), icon: g.icon }))
@@ -179,7 +173,6 @@ ColumnLayout {
                     onPicked: v => Fcitx.setCfg("Hotkey/TriggerKeys", "0", v)
                 }
             }
-            // a lone Shift tap / a new window must not drop Lotus to English mid-typing
             SettingRow {
                 icon: "keyboard_capslock"; title: I18n.tr("Nhấn riêng Shift trái để đổi bộ gõ")
                 description: I18n.tr("Tắt nếu đang gõ hay bị nhảy về tiếng Anh: chỉ chạm Shift là đã đổi")
@@ -265,7 +258,6 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // niri's other input options, visually (workspace back-and-forth, touchpad scroll/click method…)
             NiriOptsPage { Layout.fillWidth: true; fileKey: "input"; title: I18n.tr("Nhập liệu niri: thêm"); intro: I18n.tr("Workspace qua lại, nút nguồn, cách cuộn/click của touchpad, tốc độ cuộn, kiểu bàn phím theo cửa sổ.") }
             StyledText { text: I18n.tr("Mọi dòng của file (nâng cao)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             NiriTree { file: "input"; root: ["input"] }

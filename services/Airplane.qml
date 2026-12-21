@@ -5,8 +5,6 @@ import Quickshell.Io
 import "../lib/rfkill.js" as Rf
 import "../lib/proc.js" as Proc
 
-// Airplane mode: every radio (Wi-Fi, Bluetooth…) blocked with rfkill. Read when Quick settings
-// opens (refresh), and after a switch; nothing runs otherwise.
 Singleton {
     id: root
 

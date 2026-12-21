@@ -2,7 +2,6 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// Single-line input; emits `committed` on Enter or focus loss.
 StyledRect {
     id: root
 
@@ -10,7 +9,6 @@ StyledRect {
     property string placeholder: ""
     property int boxWidth: 220
     signal committed(string text)
-    // 6.118.1: type in it now, its text selected
     function focusInput(): void { input.forceActiveFocus(); input.selectAll(); }
 
     implicitWidth: boxWidth
@@ -33,7 +31,7 @@ StyledRect {
         clip: true
         onAccepted: root.committed(text)
         onActiveFocusChanged: if (!activeFocus) root.committed(text)
-        Keys.onPressed: e => EmacsKeys.handle(input, e, [], false)   // 6.106
+        Keys.onPressed: e => EmacsKeys.handle(input, e, [], false)
     }
     StyledText {
         anchors.fill: parent

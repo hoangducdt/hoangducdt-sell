@@ -32,7 +32,7 @@ test("parse: Firefox rows and Chromium JSON, http(s) only, one per URL, browser 
     assert.equal(b[0].browser, "Firefox");
     assert.equal(b[2].browser, "Brave");
     assert.equal(b[2].folder, "Dev");
-    assert.equal(b[3].title, "example.com");      // no name → the host
+    assert.equal(b[3].title, "example.com");
     assert.deepEqual(B.parse(""), []);
 });
 

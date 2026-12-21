@@ -44,15 +44,11 @@ test("the visual niri options (layout / misc schema rows) are searchable under t
   assert.ok(e.some(x => x.title === "Ẩn con trỏ khi gõ phím" && x.desc === "Hiện lại khi di chuột"));
 });
 
-// found checking 5.53 for real (2026-12-10): the feature switches (Chung → Tính năng) are drawn by a
-// Repeater over lib/features.js, so searching "Trợ lý AI" / "Bảng phím tắt" never found the switch
 test("feature switches are in the search index (from lib/features.js)", () => {
     const F = require("../lib/features.js");
     for (const f of F.FEATURES) assert.ok(I.ENTRIES.some(e => e.title === f.label && e.section === "Tính năng"), f.label);
 });
 
-// audit 9 R1-L8: "Trình phát ưu tiên" was in the search index while the row was hidden (no pinned player):
-// searching it opened the Audio page with nothing there. The row is always there; with no pin it says so.
 test("the preferred-player row is always shown, so its search entry leads somewhere (audit 9)", () => {
     const fs = require("node:fs"), path = require("node:path");
     const s = fs.readFileSync(path.join(__dirname, "../modules/settings/pages/AudioPage.qml"), "utf8");
@@ -61,17 +57,12 @@ test("the preferred-player row is always shown, so its search entry leads somewh
     assert.match(s, /I18n\.tr\("Chưa ghim trình phát nào/);
 });
 
-// 6.137: the mouse-action rows (Bấm trái … Cuộn xuống, Menu bấm phải) exist only once a module is picked
-// (a Repeater over `page.actMod ? [...] : []`, a row with `visible: page.actMod …`): a search hit on them
-// found nothing to scroll to and left the page at its top. Such entries carry an anchor — the section
-// heading that is always there — and the jump falls back to it.
 test("rows shown only on a condition carry an anchor to their always-shown section (6.137)", () => {
     for (const t of ["Bấm trái", "Bấm phải", "Bấm giữa", "Cuộn lên", "Cuộn xuống", "Menu bấm phải"]) {
         const e = I.ENTRIES.find(x => x.title === t && x.page === "Thanh trạng thái");
         assert.ok(e, t);
         assert.equal(e.anchor, "Hành động chuột", t);
     }
-    // an ordinary row has no anchor (the jump goes to the row itself)
     assert.equal(I.ENTRIES.find(x => x.title === "Tự ẩn bar").anchor, undefined);
 });
 
@@ -82,7 +73,6 @@ test("jumpTarget: the row, else the page top; an anchored row is tried first, th
     assert.deepEqual(I.jumpTarget({ page: "P", title: "Row", group: "G" }), { target: "Row", fallback: "", within: "G" });
 });
 
-// 6.137: no two index entries are the same (a page embedding a schema page twice listed its rows twice)
 test("the index has no duplicate entries (6.137)", () => {
     const seen = new Set();
     for (const e of I.ENTRIES) {

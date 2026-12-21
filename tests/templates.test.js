@@ -43,7 +43,6 @@ test("the bundled example templates parse and render with the real palette roles
     }
 });
 
-// scripts/template-write.sh, run for real in a throwaway HOME
 const { spawnSync } = require("node:child_process");
 const os = require("node:os");
 const SCRIPT = path.join(__dirname, "..", "scripts", "template-write.sh");
@@ -60,10 +59,10 @@ test("template-write: writes inside home, backs up a file it did not write, rewr
     assert.equal(fs.readFileSync(out, "utf8"), "a\n");
     const bdir = path.join(home, ".local", "state", "hoangducdt", "template-backups");
     assert.deepEqual(fs.readdirSync(bdir).map(f => fs.readFileSync(path.join(bdir, f), "utf8")), ["the user's own file\n"]);
-    assert.equal(write(home, out, "b\n").status, 0);           // ours: no second backup
+    assert.equal(write(home, out, "b\n").status, 0);
     assert.equal(fs.readFileSync(out, "utf8"), "b\n");
     assert.equal(fs.readdirSync(bdir).length, 1);
-    assert.equal(write(home, out, "b\n").status, 0);           // same content: untouched
+    assert.equal(write(home, out, "b\n").status, 0);
 });
 
 test("template-write: refuses paths outside home (also through a symlink) and the shell's own files", () => {
@@ -77,9 +76,6 @@ test("template-write: refuses paths outside home (also through a symlink) and th
     assert.deepEqual(fs.readdirSync(outside), []);
 });
 
-// audit 7 R1#L1 / R4#F2: the file a template replaced came out 0644 whatever it was; backups piled up
-// without end; a ~/.config/hoangducdt that is a symlink let a template write the shell's own files;
-// and nothing ever took an output away again (templates off, a template deleted, the shell removed)
 test("template-write: keeps the file's mode, at most 30 backups per name (audit 7 R1#L1)", () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "tpl-"));
     const out = path.join(home, "secret.conf");
@@ -87,7 +83,6 @@ test("template-write: keeps the file's mode, at most 30 backups per name (audit 
     assert.equal(write(home, out, "a\n").status, 0);
     const bdir = path.join(home, ".local", "state", "hoangducdt", "template-backups");
     for (let i = 0; i < 35; i++) fs.writeFileSync(path.join(bdir, `secret.conf.2026010${Math.floor(i / 10)}-0000${String(i % 10).padStart(2, "0")}`), "old\n");
-    // the mode is checked and the user's edit written through one descriptor (no path checked, then written)
     const fd = fs.openSync(out, "r+");
     try {
         assert.equal(fs.fstatSync(fd).mode & 0o777, 0o600);
@@ -123,7 +118,7 @@ test("template-write --prune: outputs not kept are removed when unchanged since 
     const rec = fs.readFileSync(path.join(home, ".local/state/hoangducdt/templates.md5"), "utf8");
     assert.match(rec, /a\.conf/);
     assert.doesNotMatch(rec, /[bc]\.conf/);
-    assert.equal(prune().status, 0);           // templates off / the shell removed: every one
+    assert.equal(prune().status, 0);
     assert.ok(!fs.existsSync(a));
 });
 
@@ -132,15 +127,11 @@ test("templates off, a template deleted, the shell uninstalled: outputs taken aw
     assert.match(te, /if \(Config\.get\("appearance\.export\.templates", true\)\) Templates\.run\(\);\s*else Templates\.prune\(\);/);
     const ts = fs.readFileSync(path.join(__dirname, "..", "services/Templates.qml"), "utf8");
     assert.match(ts, /template-write\.sh", "--prune"/);
-    // (through bash: a script without its x bit never starts and the queue stalls — audit 7)
     assert.match(ts, /writer\.command = \["bash", Quickshell\.shellDir \+ "\/scripts\/template-write\.sh", out\]/);
     const inst = fs.readFileSync(path.join(__dirname, "..", "scripts/install.sh"), "utf8");
     assert.match(inst, /template-write\.sh" --prune/);
 });
 
-// audit 8 R1#M1: templates.md5 was read, changed and written back with no lock — two writes at once
-// (a run while the prune of another ran, templates turned off mid-run) lost records, and a file whose
-// record was lost was never pruned. One writer at a time; the record replaced in one move.
 test("template-write: writes at the same time keep every record; a prune with them leaves nothing behind", async () => {
     const { spawn } = require("node:child_process");
     const home = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "hd-tw-"));
@@ -159,8 +150,6 @@ test("template-write: writes at the same time keep every record; a prune with th
         assert.deepEqual(fs.readdirSync(path.join(home, "out")), []);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
-// …and the shell turning templates off while a run was writing: the run went on writing after the
-// prune, and nothing pruned again
 test("Templates.qml: turned off mid-run, the run stops and everything written is pruned after it", () => {
     const s = fs.readFileSync(path.join(__dirname, "../services/Templates.qml"), "utf8");
     assert.match(s, /function prune\(\): void \{\s*if \(off\) return;\s*off = true; again = false; queue = \[\]; pruned = false;\s*pruneAll\(\);/);
@@ -169,9 +158,6 @@ test("Templates.qml: turned off mid-run, the run stops and everything written is
     assert.match(s, /onExited: \{ if \(root\.off\) root\.pruneAll\(\); else if \(root\.again\)/);
 });
 
-// audit 9 R1-L6: --prune looked for the record before taking the lock, so a prune next to the first write
-// found none and pruned nothing. (Also said: killed, it left its work folder in /tmp — not so: bash runs
-// the EXIT trap on SIGTERM / SIGINT / SIGHUP; kept as a check.)
 test("template-write: killed, it leaves nothing behind; --prune waits for the lock before reading (audit 9)", async () => {
     const { spawn } = require("node:child_process");
     const home = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "hd-tw-"));

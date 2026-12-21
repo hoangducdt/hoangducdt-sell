@@ -3,7 +3,6 @@ import qs.theme
 import qs.services
 import qs.config
 
-// Synced lyrics: the current line is centred and highlighted, others fade with distance.
 Item {
     id: root
 
@@ -52,7 +51,7 @@ Item {
             width: parent.width
             horizontalAlignment: root.alignment
             wrapMode: Text.Wrap
-            textFormat: Text.PlainText      // lyrics come from the internet
+            textFormat: Text.PlainText
             text: Lyrics.plain
             color: Theme.colors.m3onSurfaceVariant
             font.family: Theme.fontFamily

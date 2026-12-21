@@ -4,8 +4,6 @@ import qs.services
 import qs.components
 import "../../lib/notifs.js" as Nf
 
-// 6.20: bar module "notifs" — a bell with the count of notifications kept, crossed out while Do not
-// disturb is on. Click: the notification list (System panel); right click: Do not disturb on / off.
 BarChip {
     id: chip
     readonly property var b: Nf.bell(Notifs.dnd, Notifs.history.length)

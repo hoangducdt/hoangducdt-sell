@@ -7,9 +7,6 @@ import qs.services
 import qs.components
 import "../dock"
 
-// 6.136.2: a taskbar / window chip's preview while its button is hovered (ShellState.barPreview): one
-// WinThumb growing out of the bar (EdgePanel on the bar's edge), centred on the button. One PanelWindow
-// per screen (Variants) so `screen` is never reassigned while a Wayland surface is visible (Qt 6.12).
 Variants {
     model: Quickshell.screens
 
@@ -35,7 +32,6 @@ Variants {
         screen: modelData
         color: "transparent"
         WlrLayershell.namespace: "sell-barwindows"
-        // under the bar (Overlay): the bar's buttons stay on top of the joined shape, the hovered one included
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
@@ -54,7 +50,6 @@ Variants {
             panelHeight: (thumb.item?.implicitHeight ?? 0) + Theme.padding.small * 2
 
             HoverHandler { id: hover }
-            // made again for each window (a new picture each time); `host`, not `win`: WinThumb has its own `win`
             Loader {
                 id: thumb
                 active: !!host.target

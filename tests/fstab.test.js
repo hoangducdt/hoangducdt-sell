@@ -1,5 +1,3 @@
-// 6.157.8: data drives mounted at start — lib/fstab.js and the root helper scripts/drives.sh (pkexec) on a copy
-// of fstab with mount / systemctl stubbed, its install + polkit action
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -62,7 +60,6 @@ function sandbox() {
     fs.mkdirSync(by);
     fs.writeFileSync(path.join(by, "cccc-dddd"), "");
     const stub = path.join(d, "sys");
-    // (mountpoint -q answers "mounted" for /mnt/F; umount of /mnt/Busy fails)
     fs.writeFileSync(stub, `#!/bin/sh\necho "$*" >> "${log}"\ncase "$*" in "mountpoint -q -- /mnt/F") exit 0;; mountpoint*) exit 1;; "umount -- /mnt/Busy") exit 32;; esac\nexit 0\n`, { mode: 0o755 });
     const run = (...a) => spawnSync("bash", [path.join(__dirname, "../scripts/drives.sh"), ...a], { encoding: "utf8", env: { ...process.env, DRIVES_FSTAB: fstab, DRIVES_BYUUID: by, DRIVES_RUN: stub, PKEXEC_UID: "1000" } });
     return { d, fstab, log, run, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
@@ -85,8 +82,6 @@ test("drives.sh add: the installer's line appended, backed up, folder made + mou
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-// audit 11 R1#9: "the folder free" was in the comment, never checked — a folder already mounted or with files
-// in it is refused before fstab changes
 test("drives.sh add: a mount point already mounted or not empty refused, nothing changed", () => {
     const s = sandbox();
     try {
@@ -113,7 +108,6 @@ test("drives.sh remove: only our line, unmounted first; a system line or a busy 
             assert.notStrictEqual(s.run(...bad).status, 0, JSON.stringify(bad));
         fs.appendFileSync(s.fstab, `UUID=cccc-dddd /mnt/Busy auto ${T.OPTS} 0 0\n`);
         fs.writeFileSync(s.d + "/sys2", "");
-        // (Busy: "mountpoint" says not mounted in the stub — make it mounted)
         const stub = fs.readFileSync(path.join(s.d, "sys"), "utf8").replace('"mountpoint -q -- /mnt/F") exit 0;;', '"mountpoint -q -- /mnt/F"|"mountpoint -q -- /mnt/Busy") exit 0;;');
         fs.writeFileSync(path.join(s.d, "sys"), stub);
         const before = fs.readFileSync(s.fstab, "utf8");

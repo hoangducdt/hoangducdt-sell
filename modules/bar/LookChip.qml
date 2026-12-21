@@ -6,8 +6,6 @@ import qs.components
 import "../../lib/quicklook.js" as QL
 import "../../lib/palette.js" as Pal
 
-// Bar module "theme" (6.46): click — light / dark; scroll — the next palette or saved preset of the
-// quick list (bar.theme.items, empty = every built-in palette); right click — Settings → Appearance.
 BarChip {
     id: root
     readonly property bool dark: Config.get("appearance.mode", "dark") !== "light"

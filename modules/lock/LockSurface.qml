@@ -15,14 +15,10 @@ import "../../sddm/hoangducdt/layout.js" as LL
 import "../../lib/locknotifs.js" as LN
 import "../widgets"
 
-// One screen of the lock screen: Settings → Login's background and widgets (the same layout the
-// SDDM theme draws), the password card wired to Lock (ctl).
 Item {
     id: root
 
     required property var ctl
-    // 6.128: in the grace after an idle lock, a click or a real pointer move unlocks (lib/lock.js graceMoved:
-    // not the pointer just being where it was when the lock came up)
     property var graceFrom: null
     HoverHandler {
         enabled: !root.preview && root.interactive && root.ctl.graceLeft > 0
@@ -38,17 +34,15 @@ Item {
         onTapped: root.ctl.graceInput()
     }
     property bool preview: false
-    property bool interactive: true          // false: a picture (Settings' layout editor)
-    property bool shown: true                // false: its window is hidden (the preview, closed)
-    property var layoutOverride: null        // the editor's draft
+    property bool interactive: true
+    property bool shown: true
+    property var layoutOverride: null
     property string screenName: ""
     signal closePreview()
 
     readonly property var opts: LoginTheme.opts
     readonly property var layout: LL.normalize(layoutOverride ?? opts.layout ?? LL.fromLegacy(opts))
-    // bumped whenever a widget moves or resizes (the editor's handles follow)
     property int geomRev: 0
-    // a widget's box on this surface (scaled), for the editor's handles
     function rectOf(id: string): rect {
         for (let i = 0; i < widgetRep.count; i++) {
             const it = widgetRep.itemAt(i);
@@ -66,10 +60,6 @@ Item {
     focus: interactive
     Keys.onEscapePressed: if (root.preview) root.closePreview()
 
-    // ── 6.69: in / out. The lock screen (and the preview, each time it opens) rises out of black: the
-    // whole surface fades in while the widgets settle from a slight zoom; unlocking (Lock.leaving) fades
-    // it out before the lock drops. The editor's picture (not interactive) never moves. Theme.duration is
-    // 0 with reduce motion. ──
     readonly property bool animated: interactive
     function enter(): void {
         if (!animated) return;
@@ -96,7 +86,6 @@ Item {
 
     SystemClock { id: clock; precision: SystemClock.Seconds }
 
-    // ── background ──
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
@@ -108,18 +97,14 @@ Item {
         anchors.fill: parent
         visible: root.bgKind === "image" || root.bgKind === "video"
         source: root.bgKind === "image" ? W.fileUrl(root.bgPath) : root.bgKind === "video" ? Thumbs.get(root.bgPath) : ""
-        // decoded at the screen's size, not the file's (an 8K wallpaper)
         sourceSize: Qt.size(Math.max(1, root.width) * root.dpr, Math.max(1, root.height) * root.dpr)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
-    // video backgrounds play: the lock screen a copy at the screen's size, Settings' picture a small
-    // preview clip (only while Settings is open); the still above shows until it starts
     readonly property real dpr: QsWindow.window?.screen?.devicePixelRatio ?? 1
     readonly property string videoPlay: LK.videoPlay({ kind: bgKind, shown: shown && visible, interactive, settingsOpen: ShellState.settingsOpen,
                                                        w: Math.round(width * dpr), h: Math.round(height * dpr) })
     readonly property string videoUrl: videoPlay === "scaled" ? W.fileUrl(ScaledVideos.get(bgPath, Math.round(width * dpr), Math.round(height * dpr), screenName))
-        // physical pixels, like the wallpaper: the same scaled copy serves both
         : videoPlay === "clip" ? PreviewClips.get(bgPath) : ""
     Loader {
         anchors.fill: parent
@@ -132,8 +117,6 @@ Item {
             autoPlay: true
         }
     }
-    // 6.89 (lockScreen.screenshot): what this screen showed just before locking, blurred, over the
-    // background (ShellState.lock shoots it; the preview and Settings' picture keep the background)
     readonly property string shotPath: interactive ? LK.shotFile(ShellState.lockShotBase, ShellState.lockShotStamp, screenName) : ""
     Image {
         id: shot
@@ -142,7 +125,6 @@ Item {
         source: root.shotPath ? W.fileUrl(root.shotPath) : ""
         cache: false
         asynchronous: true
-        // (half the screen's pixels, as shot: blurred anyway)
         sourceSize: Qt.size(Math.max(1, root.width) * root.dpr / 2, Math.max(1, root.height) * root.dpr / 2)
         fillMode: Image.PreserveAspectCrop
     }
@@ -155,11 +137,9 @@ Item {
     }
     Rectangle { anchors.fill: parent; color: "black"; opacity: root.opts.background === "color" && shot.status !== Image.Ready ? 0 : root.opts.dim }
 
-    // ── widgets (by id: stable while one moves or changes) ──
     function tint(c: string): color { return c === "accent" ? Theme.colors.m3primary : c === "white" ? "white" : Theme.colors.m3onSurface; }
     function halign(a: string): int { return a === "left" ? Text.AlignLeft : a === "right" ? Text.AlignRight : Text.AlignHCenter; }
     readonly property string idsKey: LL.idsKey(layout)
-    // the widgets' layer (scaled by the in / out animation; 1 otherwise, so rectOf's boxes hold)
     Item {
         id: stage
         anchors.fill: parent
@@ -176,7 +156,6 @@ Item {
             y: p.y
             scale: wd.scale ?? 1
             transformOrigin: Item.Center
-            // a desktop widget: the same view as on the desktop, in its box
             readonly property bool desk: LL.isDesk(wd.type)
             onXChanged: root.geomRev++
             onYChanged: root.geomRev++
@@ -190,13 +169,10 @@ Item {
     }
     }
 
-    // Desktop widgets (clock, calendar, resources, weather, music…): the desktop's own views.
-    // {hello}/{user}/{name} in a text widget are filled in here.
     Component {
         id: deskC
         WidgetBody {
             readonly property var w: parent ? parent.w : ({})
-            // its own size (the Loader takes it): the widget's box on this screen
             width: (w.w ?? 0.2) * root.width
             height: (w.h ?? 0.2) * root.height
             wd: ({ type: w.type ?? "", opacity: w.opts?.opacity ?? 1,
@@ -233,9 +209,6 @@ Item {
                 spacing: Theme.spacing.normal
                 Avatar { visible: parent.parent.o.avatar !== false; size: 84; Layout.alignment: Qt.AlignHCenter }
                 StyledText { visible: parent.parent.o.name !== false; Layout.alignment: Qt.AlignHCenter; text: root.ctl.realName || root.user; font.pixelSize: 20; font.weight: Font.DemiBold }
-                // 6.69: the field shows its state (lib/lock.js fieldState): checking (pulsing ring), the
-                // fail wait (a bar running down), a failed try (red, shakes), Caps Lock (tertiary); the
-                // placeholder says the same in words
                 StyledRect {
                     id: field
                     Layout.fillWidth: true
@@ -251,7 +224,6 @@ Item {
                     border.color: look === "idle" ? Qt.alpha(tone, 0.6) : look === "wait" ? Qt.alpha(tone, 0.5) : tone
                     Behavior on border.color { ColorAnimation { duration: Theme.duration("expressiveDefaultEffects") } }
                     transform: Translate { id: shakeX }
-                    // a wrong password: a short shake (none with reduce motion)
                     SequentialAnimation {
                         id: shake
                         readonly property int step: Math.round(45 * Theme.animScale)
@@ -265,7 +237,6 @@ Item {
                         target: root.ctl
                         function onFailsChanged() { if (root.ctl.fails > 0 && root.interactive && Theme.animScale > 0) shake.restart(); }
                     }
-                    // checking: the ring breathes
                     Rectangle {
                         anchors.fill: parent
                         radius: parent.radius
@@ -280,11 +251,10 @@ Item {
                             NumberAnimation { from: 0.2; to: 1; duration: Theme.duration("normal"); easing.type: Easing.InOutSine }
                         }
                     }
-                    // the fail wait running down
                     Rectangle {
                         anchors.bottom: parent.bottom
                         anchors.left: parent.left
-                        anchors.leftMargin: parent.height / 2   // (radius is "full": a huge number)
+                        anchors.leftMargin: parent.height / 2
                         anchors.bottomMargin: 3
                         height: 3
                         radius: 1.5
@@ -295,7 +265,7 @@ Item {
                     }
                     TextInput {
                         id: pw
-                        Keys.onPressed: e => { if (!root.preview && root.ctl.graceInput?.()) { e.accepted = true; return; } EmacsKeys.handle(pw, e, [], true); }   // 6.106; 6.128: grace
+                        Keys.onPressed: e => { if (!root.preview && root.ctl.graceInput?.()) { e.accepted = true; return; } EmacsKeys.handle(pw, e, [], true); }
                         anchors.fill: parent
                         anchors.leftMargin: 20
                         anchors.rightMargin: 56
@@ -306,7 +276,6 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: 18
                         focus: root.interactive
-                        // stays enabled (disabling drops the focus): submit() ignores input while busy/waiting
                         enabled: root.interactive
                         Component.onCompleted: if (root.interactive) forceActiveFocus()
                         onAccepted: { root.ctl.submit(text); text = ""; }
@@ -314,7 +283,6 @@ Item {
                         StyledText {
                             visible: !pw.text
                             anchors.verticalCenter: parent.verticalCenter
-                            // the words follow the field's state; a new phrase fades in (not every countdown tick)
                             readonly property string want: ({ busy: I18n.tr("Đang kiểm tra…"),
                                                               wait: I18n.tr("Thử lại sau ") + root.ctl.waitLeft + " s",
                                                               error: I18n.tr("Sai mật khẩu — nhập lại"),
@@ -350,7 +318,6 @@ Item {
                     color: root.ctl.messageIsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                     size: "small"
                 }
-                // 6.17: keyboard layout (tap: next), Caps Lock, battery — what matters before typing
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
                     spacing: Theme.spacing.small
@@ -369,7 +336,6 @@ Item {
                         selected: !Battery.charging && Battery.level <= 0.15
                     }
                 }
-                // fingerprint (5.84): tap to scan again after a miss or a timeout
                 RowLayout {
                     visible: root.interactive && (root.ctl.fpAvailable ?? false)
                     Layout.alignment: Qt.AlignHCenter
@@ -417,9 +383,6 @@ Item {
         }
     }
 
-    // 6.107: notifications since the lock (lib/locknotifs.js): content, app names only or a count, by the
-    // widget's option; dismiss one / all; the apps' own action buttons only when turned on. Settings' editor
-    // (not interactive): a sample row so the box can be placed.
     Component {
         id: notifsC
         StyledRect {
@@ -513,7 +476,6 @@ Item {
                     Chip {
                         visible: !root.preview
                         text: I18n.tr("Xoá hết"); icon: "clear_all"
-                        // (all since the lock, the rows past "max" too)
                         onClicked: Notifs.dismissIds(LN.rows(Notifs.history, ShellState.lockedAt, { content: "count" }).items[0]?.ids ?? [])
                     }
                 }
@@ -521,7 +483,6 @@ Item {
         }
     }
 
-    // preview window: a visible way out besides Esc
     IconButton {
         visible: root.preview && root.interactive
         anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 24

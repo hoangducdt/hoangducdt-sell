@@ -65,7 +65,7 @@ test("ruleOk: ALL / ANY; a rule without conditions never matches", () => {
     const day = { kind: "sun", is: "day" }, rain = { kind: "weather", is: "rain" };
     assert.equal(R.ruleOk({ match: "all", conds: [day, rain] }, ctx({ weather: "clear" })), false);
     assert.equal(R.ruleOk({ match: "any", conds: [day, rain] }, ctx({ weather: "clear" })), true);
-    assert.equal(R.ruleOk({ conds: [day, rain] }, ctx({ weather: "rain" })), true);   // default all
+    assert.equal(R.ruleOk({ conds: [day, rain] }, ctx({ weather: "rain" })), true);
     assert.equal(R.ruleOk({ match: "any", conds: [] }, ctx()), false);
     assert.equal(R.ruleOk(null, ctx()), false);
 });
@@ -114,7 +114,6 @@ test("dayParts: the time-of-day set — four rules that cover the whole day", ()
     for (const r of d) assert.ok(r.name && Array.isArray(r.walls));
 });
 
-// audit 10 R1#14: edge cases
 test("edge: screens round and clamp, invalid conditions drop out", () => {
     const conds = [0, "2.5", 9, "bad"].map(min => ({ kind: "screens", min }));
     assert.deepEqual(R.normalize([{ conds: conds.concat({ kind: "unknown" }) }])[0].conds, [

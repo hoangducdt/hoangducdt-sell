@@ -2,8 +2,6 @@ import QtQuick
 import qs.theme
 import "../lib/orbit.js" as Orbit
 
-// One stroke of a WaveRing: painted once, then turned on the render thread (a turned wave reads
-// as a flowing one).
 Canvas {
     id: c
     required property Item ring

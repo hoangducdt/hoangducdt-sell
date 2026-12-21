@@ -1,7 +1,3 @@
-# The shell against Quickshell 0.3.2 and upstream master (quickshell-git), built like Arch's package —
-# an early warning, not a gate: weekly and by hand only, never on pushes or pull requests (a break on
-# master becomes a roadmap item; the installer's QS_BUILD=git follows master). scripts/quickshell-next.sh (the same run in a local
-# container: its header).
 name: Quickshell next
 on:
   schedule:
@@ -11,8 +7,6 @@ permissions:
   contents: read
 jobs:
   smoke:
-    # both builds the installer offers (QS_BUILD): the release and quickshell-git (master), built the
-    # same way, so a failure on master alone is a change upstream (docs/5.51-quickshell-compat.md)
     strategy:
       fail-fast: false
       matrix:
@@ -23,7 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build Quickshell ${{ matrix.ref }}, start the shell with it
-        # ($RUNNER_TEMP: the container's own path — the runner.temp expression is the host's: audit 10 R3#4)
         run: QS_REF=${{ matrix.ref }} SMOKE_LOG="$RUNNER_TEMP/smoke.log" scripts/quickshell-next.sh
       - name: Log
         if: always()

@@ -1,5 +1,3 @@
-// 6.25: drop-down terminal — kitty's quick-access-terminal kitten (layer-shell panel; niri: fully
-// supported per kitty's panel compatibility table), toggled from IPC or a hot corner.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const T = require("../lib/scratchterm.js");

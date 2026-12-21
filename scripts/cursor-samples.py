@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Pictures of each installed cursor theme's cursors, for the Settings preview.
-
-    cursor-samples.py <out-dir>
-
-Reads the Xcursor files (pointer, hand, text, busy) of every theme in ~/.icons,
-~/.local/share/icons and /usr/share/icons, writes <out-dir>/<theme>/<name>.png (the image
-closest to 48 px) and prints "<theme>\\t<name>\\t<png>" lines. Pure Python (zlib for PNG)."""
 import os
 import struct
 import sys
@@ -17,7 +10,6 @@ IMAGE = 0xFFFD0002
 
 
 def read_xcursor(path, want=48):
-    """→ (width, height, ARGB pixels as bytes) of the image nearest `want`, or None."""
     with open(path, "rb") as f:
         data = f.read()
     if data[:4] != b"Xcur":
@@ -41,8 +33,7 @@ def write_png(path, w, h, argb):
     for y in range(h):
         rows.append(0)
         for x in range(w):
-            b, g, r, a = argb[(y * w + x) * 4: (y * w + x) * 4 + 4]   # little-endian ARGB = BGRA bytes
-            # premultiplied → straight alpha
+            b, g, r, a = argb[(y * w + x) * 4: (y * w + x) * 4 + 4]
             if 0 < a < 255:
                 r, g, b = (min(255, c * 255 // a) for c in (r, g, b))
             rows += bytes((r, g, b, a))

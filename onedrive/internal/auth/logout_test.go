@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// audit 6.159.10 F-R2-03 / F-08: signing out while a token refresh ran: the refresh saved its token after
-// the sign-out deleted it — after a restart the account was signed in again
 func TestLogoutDuringRefreshStaysLoggedOut(t *testing.T) {
 	srv, f, st, _ := setup(t)
 	started, release := make(chan struct{}), make(chan struct{})

@@ -13,8 +13,6 @@ import "../../lib/collapse.js" as Col
 import "../../lib/settingsjump.js" as J
 import "pages"
 
-// Settings drawer (like the AI panel): slides out of the right screen edge, full height,
-// with a navigation rail.
 PanelWindow {
     id: win
 
@@ -44,8 +42,6 @@ PanelWindow {
         { label: "Giới thiệu", icon: "info", comp: aboutC }
     ]
 
-    // small headers in the navigation rail, before these pages (index → { id, label }); a click
-    // folds the group (its pages hide, except the open one), remembered in settings.collapsedGroups
     readonly property var railGroups: {
         const g = {}, at = c => pages.findIndex(p => p.comp === c);
         g[at(appearanceC)] = { id: "personal", label: I18n.tr("Cá nhân hoá") };
@@ -58,32 +54,27 @@ PanelWindow {
 
     readonly property bool open: ShellState.settingsOpen
     readonly property string focusedOutput: Niri.focusedOutput ?? ""
-    // The screen is chosen when the window opens and kept while it is visible: with
-    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
     property string pinnedOutput: ""
     onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput
     visible: open || card.shown
     screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
     color: "transparent"
     WlrLayershell.namespace: "sell-settings"
-    readonly property bool yielded: FilePicker.busy || LoginTheme.previewing   // a file dialog / the login preview on top
-    WlrLayershell.layer: win.yielded ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers); under the windows while a file dialog or the login preview is open
+    readonly property bool yielded: FilePicker.busy || LoginTheme.previewing
+    WlrLayershell.layer: win.yielded ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: open && !win.yielded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
-    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
     BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
     Region {
         id: cardBlur
-        // the panel plus the bar strips merged into it, blurred as one surface
-        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
+        Region { regions: [card.blurShape] }
     }
     anchors { top: true; bottom: true; left: true; right: true }
-    // Settings search
     readonly property var results: SI.search(search.text, x => I18n.tr(x))
-    property string target: ""          // row title to scroll to after a jump
-    property string targetFallback: ""  // its always-shown section heading, when the row may not be there (6.137)
-    property string targetWithin: ""    // the group heading a twice-used title sits under
+    property string target: ""
+    property string targetFallback: ""
+    property string targetWithin: ""
     function goTo(r: var): void {
         const i = pages.findIndex(p => p.label === r.page);
         if (i < 0) return;
@@ -93,14 +84,10 @@ PanelWindow {
         search.text = "";
         if (page === i) revealTarget(); else page = i;
     }
-    // scroll the page to the first item whose title/text is the target, and flash it
-    // (rows of embedded pages appear only after they read their file: try again for a moment)
     property int revealTries: 0
     function scrollToHit(hit: var): void {
         flick.contentY = J.scrollFor(hit.mapToItem(loader.item, 0, 0).y, flick.contentHeight, flick.height);
     }
-    // 6.141: the hit stays in view while rows above it fill in (a Wi-Fi list growing after the jump),
-    // until the user scrolls or the pin runs out (lib/settingsjump.js)
     property var pinHit: null
     property var pinState: null
     function pinTo(hit: var): void { pinHit = hit; pinState = J.pin(Date.now()); pinCheck.restart(); }
@@ -111,11 +98,9 @@ PanelWindow {
         if (!s.keep) { pinHit = null; pinState = null; return; }
         if (s.y !== null) flick.contentY = s.y;
     }
-    // (a row moving without the page height changing — a section folding above it — is caught by the tick)
     Timer { id: pinCheck; interval: 250; repeat: true; running: win.pinHit !== null; onTriggered: win.followPin() }
     Connections { target: flick; function onContentHeightChanged() { win.followPin(); } }
     Timer { id: revealRetry; interval: 150; onTriggered: win.revealTarget() }
-    // the item titled `want` even when hidden (rows in a closed tab)
     function findAny(it: var, want: string, wantTr: string): var {
         for (const c of it?.children ?? []) {
             if (c.title === want || c.title === wantTr || ((c.text === want || c.text === wantTr) && c.font)) return c;
@@ -124,20 +109,18 @@ PanelWindow {
         }
         return null;
     }
-    // open every SettingTabs tab on the way from `item` up to the page; true when one changed
     function openTabOf(item: var): bool {
         let changed = false;
         for (let x = item; x && x !== loader.item; x = x.parent) {
             const p = x.parent, host = p?.parent;
             if (host?.isSettingTabs && p === host.stackItem) {
                 const i = host.pageIndex(x);
-                if (host.tabs[i]?.visible === false) return false;      // a hidden tab (e.g. Bộ gõ without fcitx5)
+                if (host.tabs[i]?.visible === false) return false;
                 if (i >= 0 && host.current !== i) { host.current = i; changed = true; }
             }
         }
         return changed;
     }
-    // unfold the section heading (SectionTitle) that hides `item`; true when one changed
     function expandSectionOf(item: var): bool {
         for (let x = item; x && x !== loader.item; x = x.parent) {
             const kids = x.parent?.children ?? [];
@@ -147,19 +130,16 @@ PanelWindow {
         }
         return false;
     }
-    // tries before giving up on the target: shorter when there is a section heading to fall back on
     function revealMax(): int { return targetFallback ? 6 : 15; }
-    // the target failed: try its section heading instead, else give up
     function revealFallback(): void {
         revealTries = 0;
         target = targetFallback; targetFallback = ""; targetWithin = "";
         if (target) revealRetry.restart();
     }
     function revealTarget(): void {
-        const want = target, wantTr = I18n.tr(target);   // rows show the translated title
+        const want = target, wantTr = I18n.tr(target);
         if (!want) return;
-        if (!loader.item) return;   // the page is still loading (the first open): onLoaded reveals it
-        // a twice-used title: look only under its group's heading (the heading's parent)
+        if (!loader.item) return;
         let root = loader.item;
         if (targetWithin) {
             const head = findAny(loader.item, targetWithin, I18n.tr(targetWithin));
@@ -175,23 +155,19 @@ PanelWindow {
             return null;
         };
         const hit = find(root);
-        // not shown: maybe in a tab that isn't open (SettingTabs) — open it, then look again
         const hidden = hit ? null : findAny(root, want, wantTr);
         if (!hit && (openTabOf(hidden) || expandSectionOf(hidden))) { revealRetry.restart(); return; }
         if (!hit) {
-            // a row that may not be there (shown on a condition): its section after a short wait,
-            // else keep trying while embedded pages read their files
             if (++revealTries < revealMax()) revealRetry.restart(); else revealFallback();
             return;
         }
         target = ""; targetFallback = ""; targetWithin = ""; revealTries = 0;
-        // a tab's own chip (a section shown as a tab): open that tab
         for (let x = hit; x && x !== loader.item; x = x.parent) {
             const host = x.parent?.parent;
             if (host?.isSettingTabs && x.parent !== host.stackItem && x.index !== undefined) { host.current = x.index; break; }
         }
         scrollToHit(hit);
-        pinTo(hit);    // rows above may still be filling in: keep the row in view a moment
+        pinTo(hit);
         flash.target = hit;
         flash.restart();
     }
@@ -204,7 +180,6 @@ PanelWindow {
     }
     function jumpToRequested(): void {
         if (!ShellState.settingsPage) return;
-        // "Page" or "Page › Row title" (IPC: shell settingsPage)
         const parts = ShellState.settingsPage.split(" › ");
         ShellState.settingsPage = "";
         goTo({ page: parts[0], title: parts[1] || parts[0] });
@@ -219,12 +194,11 @@ PanelWindow {
         target: ShellState
         function onSettingsPageChanged() { if (win.open) win.jumpToRequested(); }
         function onSettingsQueryChanged() { if (win.open && ShellState.settingsQuery) { search.text = ShellState.settingsQuery; ShellState.settingsQuery = ""; } }
-        // Another drawer opening closes Settings (one drawer at a time).
         function onOpenPanelChanged() { if (ShellState.openPanel !== "") ShellState.settingsOpen = false; }
     }
 
     Shortcut { sequence: "Escape"; enabled: win.open; onActivated: ShellState.settingsOpen = false }
-    MouseArea { anchors.fill: parent; enabled: win.open && !win.yielded; onClicked: ShellState.settingsOpen = false }   // (a file dialog open: never closes)
+    MouseArea { anchors.fill: parent; enabled: win.open && !win.yielded; onClicked: ShellState.settingsOpen = false }
 
     EdgePanel {
         id: card
@@ -239,7 +213,6 @@ PanelWindow {
         anchors.fill: parent
         spacing: 0
 
-        // Navigation rail: same surface as the drawer, separated by a hairline (no pasted-on block)
         Item {
             Layout.fillHeight: true
             Layout.preferredWidth: 250
@@ -254,7 +227,6 @@ PanelWindow {
                 opacity: 0.6
             }
 
-            // Scrolls when the pages don't fit (short screens).
             Flickable {
                 id: railFlick
                 SmoothWheel { view: railFlick }
@@ -269,7 +241,6 @@ PanelWindow {
                 width: railFlick.width
                 spacing: 2
                 StyledText { text: I18n.tr("Cài đặt"); size: "large"; font.weight: Font.Bold; Layout.bottomMargin: Theme.spacing.small; Layout.leftMargin: Theme.padding.normal }
-                // Search every setting (all pages); results replace the page until cleared
                 SearchField {
                     id: search
                     Layout.fillWidth: true
@@ -292,7 +263,6 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: 0
                         visible: !!group || shown
-                        // group header: click to fold / unfold
                         StyledRect {
                             visible: !!railItem.group
                             Layout.fillWidth: true
@@ -334,14 +304,11 @@ PanelWindow {
             }
         }
 
-        // Right side: the config error strip above the page (a column: in the row it sat beside the
-        // page and its unwrapped text took the width)
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 0
 
-            // config.json can't be read: nothing changed here is saved until it is fixed
             StyledRect {
                 visible: Config.parseError
                 Layout.fillWidth: true
@@ -359,7 +326,7 @@ PanelWindow {
                     MaterialIcon { icon: "error"; fill: 1; color: Theme.colors.m3onErrorContainer }
                     StyledText {
                         Layout.fillWidth: true
-                        Layout.preferredWidth: 1      // wraps to the space left, never widens the strip
+                        Layout.preferredWidth: 1
                         wrapMode: Text.Wrap
                         color: Theme.colors.m3onErrorContainer
                         text: I18n.tr("config.json bị lỗi cú pháp — thay đổi ở đây chưa được lưu. Sửa file, hoặc đặt lại mặc định (bản lỗi được giữ lại bên cạnh).") + (Config.errorText ? "\n" + Config.errorText : "")
@@ -369,7 +336,6 @@ PanelWindow {
                 }
             }
 
-            // Search results (while typing)
             Flickable {
                 id: resFlick
                 SmoothWheel { view: resFlick }
@@ -413,7 +379,6 @@ PanelWindow {
                 }
             }
 
-            // Page
             Flickable {
                 id: flick
                 SmoothWheel { id: wheel; view: flick }
@@ -431,8 +396,7 @@ PanelWindow {
                     y: Theme.padding.extraLarge
                     width: flick.width - Theme.padding.extraLarge * 2
                     sourceComponent: win.pages[win.page].comp
-                    active: win.visible            // a closed Settings keeps no page (and its processes) alive
-                    // the page is exactly as wide as the view (wide children wrap/shrink, never overflow)
+                    active: win.visible
                     onLoaded: { win.pinHit = null; flick.contentY = 0; item.width = Qt.binding(() => loader.width); if (win.target) Qt.callLater(win.revealTarget); }
                 }
             }

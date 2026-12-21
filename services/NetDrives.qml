@@ -6,16 +6,12 @@ import qs.config
 import "../lib/netdrives.js" as N
 import "../lib/proc.js" as Proc
 
-// 6.78: network / cloud drives (netdrives, lib/netdrives.js): GVFS locations through `gio mount`,
-// rclone remotes through `rclone mount` under ~/Cloud/<name>. Mounted or not is read when the system
-// panel shows the list (refresh), nothing in the background. A location that needs a password not in
-// the keyring fails here (no prompt in the shell): open it once in the file manager to save it.
 Singleton {
     id: root
 
     readonly property var list: N.clean(Config.get("netdrives", []))
-    property var state: ({})       // url → true when mounted
-    property string busy: ""       // url being mounted / unmounted
+    property var state: ({})
+    property string busy: ""
     property string error: ""
 
     function refresh(): void { if (!reader.running) reader.running = true; }
@@ -28,7 +24,6 @@ Singleton {
         if (!argv || runner.running) return;
         error = "";
         busy = d.url;
-        // (stdin closed: gio would wait for a password on it; 60 s at most)
         runner.command = Proc.guarded(Proc.run(["timeout", "60"].concat(argv)));
         runner.running = true;
     }
@@ -40,7 +35,6 @@ Singleton {
     }
     function remove(url: string): void { Config.set("netdrives", list.filter(d => d.url !== url)); }
 
-    // rclone's configured remotes, for adding one in Settings ("gdrive", "nas"…)
     property var remotes: []
     function listRemotes(): void { if (!remoteLister.running) remoteLister.running = true; }
     Process {

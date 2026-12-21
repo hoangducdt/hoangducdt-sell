@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# XDG autostart management (user overrides only; system files are never modified).
-#   autostart.sh list                 → "<id>\t<name>\t<enabled 1|0>\t<user|system>\t<exec>"
-#   autostart.sh set <id> <1|0>       → enable/disable (writes ~/.config/autostart/<id>)
-#   autostart.sh add <app-id>         → copy that application's .desktop into autostart
-#   autostart.sh remove <id>          → delete the user entry
 set -uo pipefail
 ud="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
 sd=/etc/xdg/autostart
@@ -26,8 +21,6 @@ case "${1:-}" in
     id="${2:?}"; on="${3:?}"; case "$id" in */*|.*) exit 2 ;; esac
     mkdir -p "$ud"; f="$ud/$id"
     [ -f "$f" ] || { [ -f "$sd/$id" ] && cp -- "$sd/$id" "$f" || exit 1; }
-    # Only touch keys of the [Desktop Entry] group (files often end with [Desktop Action …]).
-    # (a temp file of its own: two toggles at once never share one — 5.66)
     t="$f.tmp.$$"
     if ! awk -v on="$on" '
       /^\[/ { ingrp = ($0 == "[Desktop Entry]"); print; if (ingrp && on != 1) print "Hidden=true"; next }

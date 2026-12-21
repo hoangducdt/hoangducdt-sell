@@ -13,11 +13,8 @@ import (
 	"time"
 )
 
-// audit 6.159.10 F-27: the daemon stopped mid-copy (into the drive: another file system) left a cut copy
-// under the file's own name — uploaded as is — and the original behind; the next run added "name (host)"
-// beside it. Killed now, only a hidden part is left, and the next run takes it away and copies again.
 func TestKilledMidCopyLeavesNoCutFile(t *testing.T) {
-	if os.Getenv("BACKUP_CHILD_SRC") != "" { // the child: moves, until killed
+	if os.Getenv("BACKUP_CHILD_SRC") != "" {
 		rename = func(string, string) error { return syscall.EXDEV }
 		_, _ = Move(context.Background(), os.Getenv("BACKUP_CHILD_SRC"), os.Getenv("BACKUP_CHILD_DST"), "h", names.OneDrive{}, nil)
 		os.Exit(0)

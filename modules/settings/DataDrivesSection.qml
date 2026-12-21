@@ -6,8 +6,6 @@ import qs.services
 import qs.components
 import "../../lib/fstab.js" as T
 
-// 6.157.8: data drives mounted at every start (lib/fstab.js, services/DataDrives.qml): the ones in /etc/fstab
-// (the shell's / the installer's removable here, the system's shown only), the drives that could be added.
 ColumnLayout {
     id: sec
     spacing: Theme.spacing.small

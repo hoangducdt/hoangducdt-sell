@@ -19,7 +19,7 @@ Tasks: 524 total, 2 running, 521 sleep, 0 d-sleep, 0 stopped, 1 zombie
 
 test("parse: the second sample only (the first has no real CPU figures), RES in bytes, names with spaces", () => {
     const l = P.parse(TOP);
-    assert.deepEqual(l.map(p => p.pid), [345714, 1705, 3989043, 3988074]);   // top itself left out
+    assert.deepEqual(l.map(p => p.pid), [345714, 1705, 3989043, 3988074]);
     assert.deepEqual(l[0], { pid: 345714, name: "code", cpu: 21.7, mem: 398876 * 1024, state: "S", nice: 0 });
     assert.equal(l[1].mem, 1.5 * 1024 ** 3);
     assert.equal(l[2].name, "Web Content");
@@ -35,9 +35,9 @@ test("killArgv: only a PID from the list just read (the user's own), never the s
     const l = P.parse(TOP);
     assert.deepEqual(P.killArgv(345714, false, l, 3988074), ["kill", "-TERM", "345714"]);
     assert.deepEqual(P.killArgv(345714, true, l, 3988074), ["kill", "-KILL", "345714"]);
-    assert.equal(P.killArgv(3988074, false, l, 3988074), null);   // the shell itself
-    assert.equal(P.killArgv(1705, false, l, 3988074), null);      // niri: the whole session would go
-    assert.equal(P.killArgv(1, false, l, 0), null);               // not in the list
+    assert.equal(P.killArgv(3988074, false, l, 3988074), null);
+    assert.equal(P.killArgv(1705, false, l, 3988074), null);
+    assert.equal(P.killArgv(1, false, l, 0), null);
     for (const bad of [-1, 0, 1.5, "345714; rm -rf ~", NaN, "345714"]) assert.equal(P.killArgv(bad, false, l, 0), null, String(bad));
 });
 
@@ -46,7 +46,6 @@ test("protectedProc: the compositor, systemd, the session bus", () => {
     assert.equal(P.protectedProc({ name: "code" }), false);
 });
 
-// 6.64: pause / resume (SIGSTOP / SIGCONT) and renice from a process row's right-click actions
 test("parse keeps the state (T = stopped) and the nice value", () => {
   const out = P.parse("    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND\n   4242 me        30  10  100000  20000   1000 T   0.0   0.1   0:01.00 my app\n");
   assert.equal(out[0].state, "T");
@@ -57,7 +56,7 @@ test("signalArgv: STOP / CONT only, same guards as kill (the list's own, never t
   assert.deepEqual(P.signalArgv(50, "STOP", list, 99), ["kill", "-STOP", "50"]);
   assert.deepEqual(P.signalArgv(50, "CONT", list, 99), ["kill", "-CONT", "50"]);
   assert.equal(P.signalArgv(50, "KILL", list, 99), null);
-  assert.equal(P.signalArgv(60, "STOP", list, 99), null);          // stopping niri freezes the session
+  assert.equal(P.signalArgv(60, "STOP", list, 99), null);
   assert.equal(P.signalArgv(99, "STOP", list.concat([{ pid: 99, name: "qs" }]), 99), null);
   assert.equal(P.signalArgv(70, "STOP", list, 99), null);
 });
@@ -67,7 +66,7 @@ test("renice: only to a higher nice than now (no root), argv without a shell", (
   assert.deepEqual(P.niceChoices(-5), [-5, 0, 5, 10, 19]);
   const list = [{ pid: 50, name: "foot", nice: 0 }, { pid: 60, name: "niri", nice: 0 }];
   assert.deepEqual(P.reniceArgv(50, 10, list, 99), ["renice", "-n", "10", "-p", "50"]);
-  assert.equal(P.reniceArgv(50, -1, list, 99), null);              // lower than now: refused
+  assert.equal(P.reniceArgv(50, -1, list, 99), null);
   assert.equal(P.reniceArgv(50, 20, list, 99), null);
   assert.equal(P.reniceArgv(60, 10, list, 99), null);
 });
@@ -77,8 +76,6 @@ test("shown: the busiest n, then every paused one (it uses no CPU, but must stay
   assert.deepEqual(P.shown(all, 10).map(p => p.pid), [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(P.shown(null, 8), []);
 });
-
-// 6.81: /port and /kill in the launcher
 
 const SS = [
     'tcp LISTEN 0 4096 127.0.0.1:631 0.0.0.0:* users:(("cupsd",pid=900,fd=7))',
@@ -128,9 +125,9 @@ test("killTargets: by name (name or command line, case-insensitive), by :port th
     assert.deepEqual(P.killTargets(ps, ss, "FIRE", 0).map(x => x.pid), [5000]);
     assert.deepEqual(P.killTargets(ps, ss, "server.js", 0).map(x => x.pid), [4242]);
     assert.deepEqual(P.killTargets(ps, ss, ":8080", 0).map(x => x.pid), [4242, 4243]);
-    assert.deepEqual(P.killTargets(ps, ss, ":631", 0).map(x => x.pid), []);   // not the user's process
+    assert.deepEqual(P.killTargets(ps, ss, ":631", 0).map(x => x.pid), []);
     assert.deepEqual(P.killTargets(ps, ss, "node", 4243).map(x => x.pid), [4242]);
-    assert.deepEqual(P.killTargets(ps, ss, "systemd", 0), []);   // the session's own: never offered
+    assert.deepEqual(P.killTargets(ps, ss, "systemd", 0), []);
     assert.deepEqual(P.killTargets(ps, ss, "", 0), []);
     assert.deepEqual(P.killTargets(ps, ss, "  ", 0), []);
 });
@@ -139,10 +136,10 @@ test("killAllArgv: TERM or KILL to the pids of the list just read only (6.81)", 
     const ps = P.parsePs(PS);
     assert.deepEqual(P.killAllArgv([4242, 4243], false, ps, 0), ["kill", "-TERM", "--", "4242", "4243"]);
     assert.deepEqual(P.killAllArgv([5000], true, ps, 0), ["kill", "-KILL", "--", "5000"]);
-    assert.deepEqual(P.killAllArgv([5000, 777], false, ps, 0), ["kill", "-TERM", "--", "5000"]);   // 777: not read → dropped
+    assert.deepEqual(P.killAllArgv([5000, 777], false, ps, 0), ["kill", "-TERM", "--", "5000"]);
     assert.equal(P.killAllArgv([], false, ps, 0), null);
-    assert.equal(P.killAllArgv([0, -1, 1516], false, ps, 0), null);   // 1516: systemd
-    assert.equal(P.killAllArgv([5000], false, ps, 5000), null);       // the shell itself
+    assert.equal(P.killAllArgv([0, -1, 1516], false, ps, 0), null);
+    assert.equal(P.killAllArgv([5000], false, ps, 5000), null);
     assert.equal(P.killAllArgv(["12; rm"], false, ps, 0), null);
 });
 

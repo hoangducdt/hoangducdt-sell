@@ -29,7 +29,6 @@ test("vscode: the user's own colour keys stay; off takes away only what the shel
     assert.equal(on["workbench.colorCustomizations"]["terminal.ansiRed"], "#ff0000");
     assert.equal(on["workbench.colorCustomizations"]["editor.background"], "#101010");
     assert.equal(on.x, 1);
-    // the user changed one of the shell's keys meanwhile: that one stays
     const edited = onText.replace('"focusBorder": "#aabbcc"', '"focusBorder": "#123456"');
     const off = JSON.parse(B.stripJsonc(B.vscodeApply(edited, null, C)));
     assert.deepEqual(off["workbench.colorCustomizations"], { "terminal.ansiRed": "#ff0000", focusBorder: "#123456" });
@@ -99,7 +98,6 @@ test("app-cfg-write.sh firefox kinds: only a userChrome.css / user.js inside a p
         assert.notEqual(w("firefox-chrome", path.join(prof, "chrome/../../../../../evil/chrome/userChrome.css"), "x").status, 0);
         assert.notEqual(w("firefox-userjs", path.join(prof, "prefs.js"), "x").status, 0);
         assert.ok(!fs.existsSync(path.join(d, "evil")));
-        // a userChrome.css symlinked into the user's dotfiles: written through, the link kept
         fs.mkdirSync(path.join(d, "dotfiles"));
         fs.writeFileSync(path.join(d, "dotfiles/uc.css"), "old\n");
         fs.unlinkSync(path.join(prof, "chrome/userChrome.css"));
@@ -112,27 +110,20 @@ test("app-cfg-write.sh firefox kinds: only a userChrome.css / user.js inside a p
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
-// audit 10 R1#12: one "last written" for the three VS Code variants — the first to finish turning the
-// colours off cleared it, and the others (reading later, or again after a conflict) kept the shell's
-// colours for ever. Kept per variant.
 test("off: every VS Code variant loses the shell's colours whatever order the writes finish", () => {
     const C = B.vscodeColors(P), kinds = ["vscode", "vscodium", "code-oss"];
     const orders = [[0, 1, 2], [2, 0, 1], [1, 2, 0]];
     for (const order of orders) {
-        // on: each variant written, prev noted per variant (old flat form: the same for all)
         let prev = C;
         const text = {};
         for (const k of kinds) { text[k] = B.vscodeApply("{}", C, null); prev = B.vscodePrevSet(prev, k, C); }
-        // off: every variant reads first (edits run), then the writes finish in this order
         const edited = {};
         for (const k of kinds) edited[k] = B.vscodeApply(text[k], null, B.vscodePrevFor(prev, k));
         for (const i of order) { text[kinds[i]] = edited[kinds[i]]; prev = B.vscodePrevSet(prev, kinds[i], null); }
-        // one variant reads again after the others finished (a write conflict: read, edit, write)
         for (const k of kinds) text[k] = B.vscodeApply(text[k], null, B.vscodePrevFor(prev, k)) ?? text[k];
         for (const k of kinds) assert.equal(JSON.parse(B.stripJsonc(text[k]))["workbench.colorCustomizations"], undefined, order + " " + k);
         assert.equal(B.vscodePrevAny(prev), false, "nothing left to take away");
     }
-    // a late reader after another variant finished: its own prev is still there
     let prev = B.vscodePrevSet(B.vscodePrevSet(null, "vscode", C), "vscodium", C);
     prev = B.vscodePrevSet(prev, "vscode", null);
     const late = B.vscodeApply(B.vscodeApply("{}", C, null), null, B.vscodePrevFor(prev, "vscodium"));

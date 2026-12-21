@@ -6,26 +6,23 @@ import qs.services
 import qs.components
 import "../../lib/bindedit.js" as Be
 
-// 6.53: the key editor under a shortcut row — capture or type a combo, checked (well formed, no
-// clash, `niri validate` on a temp file) before saved(key). Shell rows add Default / Off.
 RowLayout {
     id: ed
-    property string current: ""          // the key now (filled in when opened)
-    property var conflictOf: k => null    // key → { who, key, action, label } | null
-    property bool shellRow: false         // Default / Off buttons
+    property string current: ""
+    property var conflictOf: k => null
+    property bool shellRow: false
     signal saved(string key)
     signal reset()
     signal turnedOff()
 
     property string draft: ""
-    property bool refused: false          // niri validate said no
+    property bool refused: false
     onDraftChanged: refused = false
     readonly property var clash: draft && Be.valid(draft) && draft !== current ? conflictOf(draft) : null
 
     Layout.fillWidth: true
     Layout.leftMargin: Theme.padding.large
     spacing: Theme.spacing.small
-    // focus once shown and the click that opened it is over
     onVisibleChanged: if (visible) { draft = current; refused = false; focusLater.restart(); }
     Timer { id: focusLater; interval: 100; onTriggered: { capture.field.forceActiveFocus(); capture.field.selectAll(); } }
 
@@ -33,11 +30,10 @@ RowLayout {
         id: capture
         Layout.preferredWidth: 220; implicitHeight: 36; fontSize: Theme.fontSize.normal
         placeholder: I18n.tr("Bấm tổ hợp phím hoặc gõ, vd Mod+Shift+D")
-        emacs: false                     // (records key combos: Ctrl+letters are binds here)
+        emacs: false
         text: ed.draft
         error: ed.draft !== "" && (!Be.valid(ed.draft) || !!ed.clash || ed.refused)
         onTextChanged: ed.draft = text
-        // a combo niri does not take for itself reaches here: written as niri names it
         field.Keys.onPressed: e => {
             const k = Be.fromEvent(e.key, e.modifiers);
             if (k && e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier) || /^F\d+$/.test(k)) { ed.draft = k; text = k; e.accepted = true; }

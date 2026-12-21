@@ -7,11 +7,8 @@ import qs.components
 import qs.config
 import "../../lib/features.js" as Features
 
-// Left-side shortcut buttons: launcher, quick tools, AI, wallpapers, colour picker.
-// Resting on a button opens its panel (except search and the colour picker).
 GridLayout {
     id: root
-    // the screen of the bar this sits in
     readonly property string barScreen: QsWindow.window?.screen?.name ?? ""
     readonly property real iconPx: Theme.barFor(barScreen).iconSize
     flow: Theme.barVerticalFor(root.barScreen) ? GridLayout.TopToBottom : GridLayout.LeftToRight
@@ -25,5 +22,5 @@ GridLayout {
         HoverOpen { isOpen: ShellState.openPanel === "ai"; onOpen: ShellState.toggle("ai", "") } }
     IconButton { icon: "wallpaper"; padding: 3; iconSize: root.iconPx; onClicked: ShellState.toggle("wallpaper", "")
         HoverOpen { isOpen: ShellState.openPanel === "wallpaper"; onOpen: ShellState.toggle("wallpaper", "") } }
-    IconButton { icon: "colorize"; padding: 3; iconSize: root.iconPx; onClicked: Screenshot.pickColor() }   // pick a colour → clipboard
+    IconButton { icon: "colorize"; padding: 3; iconSize: root.iconPx; onClicked: Screenshot.pickColor() }
 }

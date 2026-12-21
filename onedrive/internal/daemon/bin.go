@@ -11,11 +11,8 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// ErrGoneFromBin: the item is no longer in OneDrive's recycle bin (emptied, or 30 days passed).
 var ErrGoneFromBin = errors.New("no longer in the recycle bin")
 
-// deleted lists what was deleted in the cloud lately (here or elsewhere), newest first, as OneDrive's
-// recycle bin: each with "drive/id" for undelete.
 func (d *Daemon) deleted(ctx context.Context) (map[string]any, error) {
 	var es []store.BinEntry
 	if err := d.S.View(ctx, func(tx *store.Tx) (err error) { es, err = tx.Bin(200); return }); err != nil {
@@ -29,8 +26,6 @@ func (d *Daemon) deleted(ctx context.Context) (map[string]any, error) {
 	return map[string]any{"items": items}, nil
 }
 
-// undelete brings an item back from the recycle bin to where it was (a drive that can);
-// the next sync shows it here.
 func (d *Daemon) undelete(ctx context.Context, item string) (map[string]any, error) {
 	drive, id, ok := strings.Cut(item, "/")
 	var e *store.BinEntry
@@ -39,7 +34,7 @@ func (d *Daemon) undelete(ctx context.Context, item string) (map[string]any, err
 			return nil, err
 		}
 	}
-	if e == nil { // (only what the list holds: no id from elsewhere)
+	if e == nil {
 		return nil, errors.New("not in the list of deleted items")
 	}
 	bin, ok := d.G.(remote.Restorer)

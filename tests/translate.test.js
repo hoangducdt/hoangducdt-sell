@@ -1,4 +1,3 @@
-// 5.44 quick translation from the launcher
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const T = require("../lib/translate.js");

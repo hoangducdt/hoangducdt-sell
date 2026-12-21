@@ -19,8 +19,6 @@ func cloudLeft(e *env, names ...string) int {
 	return left
 }
 
-// audit 6.159.10 F-02: the guard counted once per round, then every deletion queued meanwhile went too —
-// rm going on while the first DELETE ran sent 8 with a limit of 3
 func TestDeletesQueuedDuringRunAreGuarded(t *testing.T) {
 	e := setup(t)
 	e.r.DeleteLimit = 3
@@ -34,7 +32,7 @@ func TestDeletesQueuedDuringRunAreGuarded(t *testing.T) {
 	e.deleteHere(t, ids[1])
 	more := true
 	e.srv.Handle("DELETE /v1.0/drives/"+me+"/items/"+n(ids[0]), func(w http.ResponseWriter, r *http.Request) {
-		if more { // rm goes on meanwhile
+		if more {
 			more = false
 			for _, f := range ids[2:] {
 				e.deleteHere(t, f)
@@ -51,8 +49,6 @@ func TestDeletesQueuedDuringRunAreGuarded(t *testing.T) {
 	}
 }
 
-// a deleter going file by file (gio trash) stays under the limit in each round: the deletions sent in the
-// last minutes count too
 func TestSlowMassDeleteHeld(t *testing.T) {
 	e := setup(t)
 	e.r.DeleteLimit = 3
@@ -74,8 +70,6 @@ func TestSlowMassDeleteHeld(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-R2-02: "Delete" pressed on a notice of 4 let go the 9 deleted by mistake after it — only
-// the deletions the user was shown go
 func TestConfirmDeletesOnlyWhatWasShown(t *testing.T) {
 	e := setup(t)
 	e.r.DeleteLimit = 3
@@ -104,8 +98,6 @@ func TestConfirmDeletesOnlyWhatWasShown(t *testing.T) {
 	}
 }
 
-// rm -r of a folder under the limit: the files' deletions, never started on their own (the folder's
-// DELETE takes them along), leave the queue with it — nothing left held or waiting at the next round
 func TestCoveredDeletesLeaveWithTheirFolder(t *testing.T) {
 	e := setup(t)
 	e.r.DeleteLimit = 5
@@ -132,8 +124,6 @@ func TestCoveredDeletesLeaveWithTheirFolder(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-10: rm -r of a big folder was quadratic in one round (each covered file ran alone
-// and scanned every queued deletion: 500 files 0.55 s, 2 000 7.4 s, 50 000 over an hour)
 func TestBigFolderDeleteIsQuick(t *testing.T) {
 	e := setup(t)
 	dir := e.d.AddFolder(e.d.RootID, "Big")
@@ -142,7 +132,7 @@ func TestBigFolderDeleteIsQuick(t *testing.T) {
 		files = append(files, e.d.AddFile(dir, fmt.Sprintf("%d.jpg", i), "x"))
 	}
 	e.sync(t)
-	_ = e.st.Update(ctx, func(tx *store.Tx) error { // (rm -r, in one go: the test's own speed)
+	_ = e.st.Update(ctx, func(tx *store.Tx) error {
 		for _, raw := range append(files, dir) {
 			it, _ := tx.Get(me, n(raw))
 			it.LocalDeleted = true

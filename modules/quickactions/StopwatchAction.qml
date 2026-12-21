@@ -4,7 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.22: stopwatch — start / pause, lap (total and split), reset (services/Stopwatch.qml).
 ColumnLayout {
     spacing: Theme.spacing.normal
 

@@ -40,7 +40,6 @@ test("moves: sticky windows on the output of the newly active workspace follow i
     assert.deepStrictEqual(changed, { "DP-1": 2 });
     const rules = S.rules(["org.telegram.desktop"]);
     const m = S.moves(wins, after, changed, rules, { 12: true });
-    // 11 (rule) and 12 (pinned by hand) go to ws idx 2; 13 is on another output; 10 does not match
     assert.deepStrictEqual(m, [{ id: 11, idx: 2 }, { id: 12, idx: 2 }]);
 });
 

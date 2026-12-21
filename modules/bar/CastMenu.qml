@@ -9,16 +9,10 @@ import qs.services
 import qs.components
 import "../../lib/privacy.js" as P
 
-// Screen-share menu (5.76), from the bar's privacy chip while a screencast runs: what is shared now and,
-// for a cast that follows niri's dynamic target (a "Dynamic Cast Target" picked in the portal dialog),
-// switch it to the focused window, another window, a monitor or nothing; stop a PipeWire cast.
-// Plain `niri msg action …` calls (lib/privacy.js castMenu builds them); the menu follows the event stream.
 PanelWindow {
     id: win
 
     readonly property bool open: ShellState.openPanel === "castmenu"
-    // built only while open, keyed by content: every niri event (any window's title) gave a new menu
-    // and every row was made again (audit 7 R5#F7); the cast ended → the menu closes by itself
     readonly property string menuKey: open ? JSON.stringify(P.castMenu(Niri.state.casts ?? [], Niri.windows, Quickshell.screens.map(s => s.name), Niri.focusedWindow?.id ?? null))
                                            : '{"dynamic":false,"target":null,"items":[],"count":-1}'
     readonly property var menu: JSON.parse(menuKey)
@@ -64,7 +58,7 @@ PanelWindow {
 
     EdgePanel {
         id: card
-        edges: [Theme.barEdgeFor(ShellState.panelScreen)]   // that screen's own bar edge
+        edges: [Theme.barEdgeFor(ShellState.panelScreen)]
         align: "at"
         at: ShellState.castX
         open: win.open

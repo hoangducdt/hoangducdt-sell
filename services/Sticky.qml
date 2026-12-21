@@ -5,18 +5,14 @@ import qs.config
 import "../lib/sticky.js" as S
 import "../lib/proc.js" as Proc
 
-// Sticky windows (6.38, lib/sticky.js): when an output's active workspace changes, its sticky windows are
-// moved there by id without focus. Sticky = a sticky.apps rule matches (app_id or "title:<text>") or the
-// window was pinned by hand (toggle(): launcher "#" Ctrl+S, `qs ipc call sticky toggle`) — the hand-pinned
-// ids last for this session only (niri gives a reopened window a new id).
 Singleton {
     id: root
 
     readonly property bool on: Config.get("sticky.enabled", true) === true
     readonly property var ruleList: S.clean(Config.get("sticky.apps", []))
     readonly property var rules: S.rules(root.ruleList)
-    property var ids: ({})            // hand-pinned { window id: true }
-    property var lastActive: null     // S.activeByOutput of the last workspace list (null: none seen yet)
+    property var ids: ({})
+    property var lastActive: null
     property bool ready: false
 
     function has(win: var): bool { return S.isSticky(win, root.rules, root.ids); }

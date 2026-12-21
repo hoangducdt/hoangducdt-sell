@@ -7,16 +7,10 @@ import qs.services
 import qs.components
 import "../../lib/aiusage.js" as U
 
-// 6.139.3: bar module "aiusage" — a chip per AI coding tool that is installed, switched on (Settings →
-// AI) and has numbers: the percent of its tightest window, tinted by level (70 % / 90 %). Tooltip: each
-// window (5 hours, week, per model group) and the time left before it resets. Click: read again.
-// 6.155.2: the info is a drawer out of the bar (BarInfo); Claude Code and Codex show even without numbers
-// (6.161: asked with no session of theirs — their drawer says what is needed).
 GridLayout {
     id: root
     readonly property string barScreen: QsWindow.window?.screen?.name ?? ""
     readonly property bool vertical: Theme.barVerticalFor(barScreen)
-    // tool → lib/aiusage.js summary (AiUsage.now: a reset passing shows at once)
     readonly property var sums: {
         const n = AiUsage.now, out = {};
         for (const t of ["claude", "codex", "antigravity"]) out[t] = U.summary(AiUsage.usage[t] ?? null, n);
@@ -38,7 +32,6 @@ GridLayout {
              : I18n.tr("%1 phút").arg(l.m);
     }
     function level(used: real): string { return used >= 90 ? "high" : used >= 70 ? "warn" : "ok"; }
-    // 6.155.2: the drawer's rows — a meter per window, the time left under it
     function winRows(t: string): var {
         const s = root.sums[t];
         if (!s) return [];
@@ -53,7 +46,6 @@ GridLayout {
             const at = AiUsage.usage[t]?.at;
             return at ? I18n.tr("Cập nhật lúc %1").arg(Qt.formatTime(new Date(at), "HH:mm")) : "";
         }
-        // without numbers (kept by U.shown): what they need
         if (t === "codex") return I18n.tr("Chưa có số liệu: đang hỏi codex app-server — cần đăng nhập Codex CLI.");
         if (AiUsage.hookError !== "") return I18n.tr("Không bật được statusline: %1").arg(AiUsage.hookError);
         return I18n.tr("Chưa có số liệu: đang hỏi claude /usage — cần đăng nhập Claude Code bằng gói Pro / Max.");
@@ -74,7 +66,6 @@ GridLayout {
             id: chip
             required property string modelData
             readonly property var sum: root.sums[modelData]
-            // the maker's icon + the percent (the name: the drawer's title)
             readonly property var ic: U.icon(modelData, n => Icons.path(n, true))
             image: ic.image
             icon: ic.fallback

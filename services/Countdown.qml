@@ -6,8 +6,6 @@ import "../lib/proc.js" as Proc
 import "../lib/pomodoro.js" as Pomo
 import "../lib/datefmt.js" as Df
 
-// One countdown timer (end-timestamp based, survives suspend); notifies when it ends. Pomodoro (5.45):
-// the same timer running focus / break phases one after another (lib/pomodoro.js).
 Singleton {
     id: root
 
@@ -17,7 +15,7 @@ Singleton {
     property real endsAt: 0
     property string label: I18n.tr("Hẹn giờ")
 
-    property var pomo: null              // { phase, round } while a Pomodoro runs
+    property var pomo: null
     readonly property var pomoCfg: Pomo.settings(Config.get("timer.pomodoro", ({})))
     function pomoLabel(s: var): string {
         return s.phase === "focus" ? I18n.tr("Tập trung %1/%2").arg(s.round).arg(pomoCfg.every)
@@ -55,13 +53,11 @@ Singleton {
         onTriggered: {
             root.remaining = Math.max(0, Math.ceil((root.endsAt - Date.now()) / 1000));
             if (root.remaining <= 0 && root.pomo) {
-                // a Pomodoro phase ended: say so, the next one starts by itself
                 const done = root.label, nxt = Pomo.next(root.pomo, root.pomoCfg);
                 Quickshell.execDetached(Proc.notifyArgv(done, I18n.tr("Tiếp theo: %1").arg(root.pomoLabel(nxt)), { urgency: "critical" }));
                 root.runPhase(nxt);
             } else if (root.remaining <= 0) {
                 root.stop();
-                // notify-send arrives through our notification server, which plays the sound.
                 Quickshell.execDetached(Proc.notifyArgv("⏰ " + root.label, I18n.tr("Hết giờ!"), { urgency: "critical" }));
             }
         }

@@ -6,9 +6,6 @@ import qs.services
 import qs.components
 import "../../lib/firewall.js" as F
 
-// 6.157.5: the firewall in Settings (lib/firewall.js, services/Firewall.qml) — its own tab, only when ufw
-// is installed: on / off, the quick openings (LocalSend, KDE Connect, VNC, SSH — LAN only), the ports
-// open (each one closed again), a port opened by hand. Every change asks the password once (pkexec).
 ColumnLayout {
     id: sec
     spacing: Theme.spacing.small

@@ -7,14 +7,11 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// audit 6.159.10 P5-3: each transfer started read the whole queue again — a round of n transfers read n²
-// rows. The queue is read when the round starts and again only when what it held runs out or something
-// that waited may go; each transfer is read fresh when it starts.
 func TestRunDoesNotReloadQueuePerTransfer(t *testing.T) {
 	e := setup(t)
 	const n = 2000
 	_ = e.st.Update(ctx, func(tx *store.Tx) error {
-		for i := 0; i < n; i++ { // (items gone meanwhile: each is done at once)
+		for i := 0; i < n; i++ {
 			if err := tx.Enqueue("0a1b2c3d4e5f6071", fmt.Sprintf("0a1b2c3d4e5f6071!gone%d", i), store.KindDownload); err != nil {
 				return err
 			}

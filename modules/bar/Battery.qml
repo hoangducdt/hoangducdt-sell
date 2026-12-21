@@ -3,8 +3,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Laptop battery: level (and a bolt while charging); hidden on a machine without one.
-// Click: the power menu's neighbour — the system panel.
 BarChip {
     readonly property bool shown: Battery.present
 

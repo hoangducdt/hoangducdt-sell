@@ -1,4 +1,3 @@
-// 6.58: renaming a workspace from the bar (niri set-workspace-name / unset-workspace-name).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const W = require("../lib/wsname.js");
@@ -13,10 +12,10 @@ test("clean: trimmed, no control characters, at most 32 characters", () => {
 test("check: another workspace already has that name (niri names are unique, any case)", () => {
     const all = [{ id: 1, name: "web" }, { id: 2, name: null }, { id: 3, name: "Chat" }];
     assert.equal(W.check(all, 2, "WEB"), "taken");
-    assert.equal(W.check(all, 1, "web"), "");          // its own name
+    assert.equal(W.check(all, 1, "web"), "");
     assert.equal(W.check(all, 2, "code"), "");
     assert.equal(W.check(all, 2, ""), "");
-    assert.equal(W.check(all, 2, "5"), "number");      // a bare number reads as an index in niri's references
+    assert.equal(W.check(all, 2, "5"), "number");
 });
 
 test("argv: focus that screen, then name / unname its workspace at idx", () => {

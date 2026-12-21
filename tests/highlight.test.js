@@ -1,5 +1,3 @@
-// 6.51.1: a small syntax highlighter for the clipboard's code preview — HTML spans for a Text
-// (RichText): comments, strings, numbers, keywords; everything else escaped.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const H = require("../lib/highlight.js");

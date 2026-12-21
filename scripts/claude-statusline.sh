@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-# 6.139.2: Claude Code's statusLine command for the bar's AI usage chips.
-#   claude-statusline.sh            (Claude Code runs it: JSON on stdin) keep its rate_limits in
-#                                   $XDG_CACHE_HOME/hoangducdt/ai-usage/claude.json (only that key,
-#                                   mode 600, whole or not at all), then run the statusline the user
-#                                   had before with the same JSON and print what it prints
-#   claude-statusline.sh enable     point statusLine of ~/.claude/settings.json at this script, the
-#                                   one before kept in $XDG_STATE_HOME/hoangducdt/claude-statusline.json
-#   claude-statusline.sh disable    give the one before back (none before: statusLine removed)
-#   claude-statusline.sh status     "on" when statusLine is this script, else "off"
-# settings.json is only written through app-cfg-write.sh (backup, JSON check, --expect).
 set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 self="$here/claude-statusline.sh"
@@ -19,7 +9,6 @@ cache="${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt/ai-usage/claude.json"
 if [ "$#" -eq 0 ]; then
     command -v python3 >/dev/null || exit 0
     input="$(cat)"
-    # (prints the command to run after; a bad input keeps the cache as it was)
     prev="$(printf '%s' "$input" | python3 -c '
 import json, os, sys, tempfile, time
 cache, state = sys.argv[1], sys.argv[2]
@@ -53,8 +42,6 @@ except Exception:
 fi
 
 command -v python3 >/dev/null || { echo "thiếu python3" >&2; exit 1; }
-# Reads settings.json, prints on stdout the new settings (or nothing when nothing changes);
-# enable also writes the state file. Exit 2: settings.json is not JSON.
 edit() {
     python3 -c '
 import json, os, shlex, sys

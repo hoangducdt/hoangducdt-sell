@@ -6,12 +6,8 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.76: "<what was deleted> · Hoàn tác" at the bottom centre of the focused screen for a few
-// seconds after a deletion (services/Undo.qml). Only the pill takes the pointer.
 PanelWindow {
     id: win
-    // (the screen latched while shown, taken again once hidden: a PanelWindow whose screen changes while
-    // shown breaks Qt 6.12's rule — a segfault, audit 11 R3#6; as modules/osd/Osd.qml)
     readonly property string followOutput: Niri.focusedOutput ?? ""
     property string pinnedOutput: followOutput
     onFollowOutputChanged: if (!visible) pinnedOutput = followOutput
@@ -46,8 +42,6 @@ PanelWindow {
                 implicitHeight: 34
                 radius: height / 2
                 color: "transparent"
-                // acts on the press: with Settings open (its layer has the keyboard), Qt cancels the press
-                // on this keyboard-less overlay right after it lands, so `clicked` never came
                 StateLayer { color: Theme.colors.m3inversePrimary; onPressedChanged: if (pressed) Undo.undo() }
                 StyledText { id: ul; anchors.centerIn: parent; text: I18n.tr("Hoàn tác"); font.weight: Font.Bold; color: Theme.colors.m3inversePrimary }
             }

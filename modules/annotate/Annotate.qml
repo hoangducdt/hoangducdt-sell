@@ -9,10 +9,6 @@ import qs.components
 import "../../lib/annotate.js" as A
 import "../../lib/proc.js" as Proc
 
-// 6.134.1: annotate a screenshot (services/Screenshot.qml annotate(path)). The image fitted to the screen,
-// shapes kept in its own pixels (lib/annotate.js); the saved / copied PNG is full size. Esc closes,
-// Ctrl+Z / Ctrl+Shift+Z undo / redo, Ctrl+S saves next to the original, Ctrl+C copies.
-// 6.134.2: blur (pixelate a region) and crop (only the framed part is saved / copied).
 PanelWindow {
     id: win
 
@@ -24,17 +20,14 @@ PanelWindow {
     readonly property var style: A.styleFor(win.ink, win.widthIdx, win.fitR.scale)
     property var hist: A.history()
     property var drawing: null
-    property var textAt: null            // the image point a text is being typed at
+    property var textAt: null
     readonly property var fitR: A.fit(img.sourceSize.width, img.sourceSize.height, area.width, area.height)
     readonly property real imgW: img.sourceSize.width
     readonly property real imgH: img.sourceSize.height
-    // the part kept (the crop being dragged shows at once)
     readonly property var cropR: A.cropOf(drawing?.kind === "crop" ? A.add(hist, A.finish(drawing)) : hist, imgW, imgH)
     readonly property bool cropped: A.isCropped(cropR, imgW, imgH)
 
     visible: open
-    // (the screen latched while shown, taken again once hidden: a PanelWindow whose screen changes while
-    // shown breaks Qt 6.12's rule — a segfault, audit 11 R3#6; as modules/osd/Osd.qml)
     readonly property string followOutput: Niri.focusedOutput ?? ""
     property string pinnedOutput: followOutput
     onFollowOutputChanged: if (!visible) pinnedOutput = followOutput
@@ -55,7 +48,6 @@ PanelWindow {
         textBox.text = "";
         keys.forceActiveFocus();
     }
-    // save: a free name next to the original, then the full-size picture; copy: a runtime file to wl-copy
     function save(): void { if (!namer.running) { namer.command = ["sh", "-c", A.FREE_SH, "sh", A.outName(win.file)]; namer.running = true; } }
     function copy(): void {
         const tmp = Paths.runtimeDir + "/" + Paths.appName + "-annotate.png";
@@ -64,8 +56,6 @@ PanelWindow {
             Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã chép ảnh chú thích"), "", { icon: "edit" }));
         });
     }
-    // the full-size picture; cropped: that grab loaded into an off-screen Image clipped to the crop,
-    // grabbed again (nothing on screen moves)
     function grab(path: string, then: var): void {
         win.commitText();
         const c = A.cropOf(win.hist, win.imgW, win.imgH);
@@ -82,7 +72,6 @@ PanelWindow {
         property var job: null
         x: -100000
         cache: false
-        // full size: the crop of the saved picture, at its own resolution
         function check(): void {
             if (!job || status !== Image.Ready) return;
             const j = job; job = null;
@@ -117,12 +106,10 @@ PanelWindow {
         }
     }
 
-    // where the image goes: the screen above the toolbar
     Item {
         id: area
         anchors { fill: parent; margins: Theme.spacing.large; bottomMargin: bar.height + Theme.spacing.large * 2 }
     }
-    // the picture at its own size, shown scaled: what is grabbed for saving
     Item {
         id: canvas
         x: area.x + win.fitR.x
@@ -135,12 +122,10 @@ PanelWindow {
             id: img
             source: win.open ? "file://" + win.file : ""
             cache: false
-            // full size: the annotated picture is saved at the screenshot's own resolution
         }
         Repeater { model: win.hist.shapes; ShapeView { required property var modelData; shape: modelData; src: img; imgW: win.imgW; imgH: win.imgH } }
         ShapeView { shape: win.drawing ? A.finish(win.drawing) : null; src: img; imgW: win.imgW; imgH: win.imgH }
     }
-    // the crop: the rest dimmed, the frame outlined (on screen only: not part of what is grabbed)
     Item {
         id: cropView
         visible: win.cropped
@@ -169,7 +154,6 @@ PanelWindow {
         onPositionChanged: m => { if (win.drawing) win.drawing = A.drag(win.drawing, at(m)); }
         onReleased: { if (win.drawing) { win.hist = A.add(win.hist, A.finish(win.drawing)); win.drawing = null; } }
     }
-    // the text being typed, where it will stand
     QQC.TextField {
         id: textBox
         visible: !!win.textAt
@@ -186,7 +170,6 @@ PanelWindow {
         Keys.onEscapePressed: { win.textAt = null; text = ""; keys.forceActiveFocus(); }
     }
 
-    // the toolbar, bottom centre
     Rectangle {
         id: bar
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.spacing.large }

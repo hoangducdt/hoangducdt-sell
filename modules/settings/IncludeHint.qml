@@ -5,7 +5,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Shown when the niri config does not include the fragment this page writes.
 StyledRect {
     id: root
     property string file

@@ -6,7 +6,7 @@ test("JSON with spaces (one argument) is taken whole", () => {
     assert.deepEqual(I.parseValue('[1, "a b", {"c": 2}]', [0]), { ok: true, value: [1, "a b", { c: 2 }] });
     assert.deepEqual(I.parseValue('"left"', "top"), { ok: true, value: "left" });
     assert.deepEqual(I.parseValue("null", 4), { ok: true, value: null });
-    assert.deepEqual(I.parseValue("12", null), { ok: true, value: 12 });       // unset → anything
+    assert.deepEqual(I.parseValue("12", null), { ok: true, value: 12 });
 });
 
 test("a cut-off or unparsable value is an error that says how to pass it", () => {
@@ -26,8 +26,6 @@ test("a list can't become an object (or the other way), nor a scalar a list", ()
     assert.equal(I.parseValue('{"a":1}', 3).ok, false);
 });
 
-// qs ipc (CLI11) splits an argument that STARTS with "[" into a list → "Too many arguments" before it
-// reaches us (audit 3 R4#3). A leading space keeps it one string; JSON.parse ignores the space.
 test("a list value is shown with a leading space (qs ipc would split '[…'), and parses with it", () => {
     assert.deepEqual(I.parseValue(" [1, 2]", [0]), { ok: true, value: [1, 2] });
     const hint = I.parseValue("[1,", []).error;
@@ -48,13 +46,12 @@ test("config set: a key the shell doesn't know, or a value of another kind, is r
     assert.match(S.checkKey("nonsense", 1, DEFAULTS), /unknown setting/);
     assert.match(S.checkKey("dock.iconSize", "big", DEFAULTS), /expects a number/);
     assert.match(S.checkKey("bar.enabled", "yes", DEFAULTS), /expects true \/ false/);
-    assert.equal(S.checkKey("dock.iconSize", null, DEFAULTS), "");                           // reset
+    assert.equal(S.checkKey("dock.iconSize", null, DEFAULTS), "");
     for (const k of ["wallpaper.fitPerScreen.DP-1", "bar.perScreen.Maker X 1.thickness", "appearance.userThemes.mine", "desktop.widgets", "niri.input.touchpad", "time.hour12", "appearance.transparency", "ai.providers.ollama.model"])
         assert.equal(S.checkKey(k, k.endsWith("model") ? "m" : 1, DEFAULTS), "", k);
     assert.match(S.checkKey("bar..x", 1, DEFAULTS), /not a setting path/);
 });
 
-// audit 10 R4#7: Settings writes bar.clock.dateStyle, but it wasn't in DEFAULTS — `config set` refused it
 test("bar.clock.dateStyle is a known setting", () => {
     const S = require("../lib/ipcset.js"), { DEFAULTS } = require("../lib/defaults.js"), SC = require("../lib/screencfg.js");
     assert.equal(S.checkKey("bar.clock.dateStyle", "vi-long", DEFAULTS), "");
@@ -62,8 +59,6 @@ test("bar.clock.dateStyle is a known setting", () => {
     assert.equal(SC.dateStyle({ bar: { clock: { dateStyle: "" } } }, "", []), "en", "empty reads as not set");
 });
 
-// audit 10 R4#9: desktop.clock / weather / visualiser .enabled shape only the first widget layout —
-// once desktop.widgets exists, `config set` said "ok" and nothing changed
 test("a legacy desktop.<widget>.enabled is refused once desktop.widgets exists", () => {
     const S = require("../lib/ipcset.js"), { DEFAULTS } = require("../lib/defaults.js");
     const withWidgets = p => p === "desktop.widgets" ? [{ id: "clock" }] : null, without = () => null;

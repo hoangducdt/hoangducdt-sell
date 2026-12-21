@@ -3,7 +3,6 @@ const assert = require("node:assert/strict");
 const P = require("../lib/dispprofiles.js");
 const { outputId } = require("../lib/outputs.js");
 
-// `niri msg --json outputs` shape (port → output); logical null = turned off
 const mode = (w, h, r) => ({ width: w, height: h, refresh_rate: r });
 const lap = (on) => ({ name: "eDP-1", make: "BOE", model: "NE160", serial: "Unknown", modes: [mode(2560, 1600, 165000)], current_mode: on ? 0 : null,
     logical: on ? { x: 0, y: 0, scale: 1.5 } : null });
@@ -55,7 +54,6 @@ test("plan: never turns off the last monitor that is on", () => {
     const prof = { "eDP-1": { on: false }, "Acme View27 AB12": { on: false } };
     const cmds = P.plan(prof, P.list(outs(lap(true), ext(true, 1707))), outputId);
     assert.equal(cmds.filter(c => c[4] === "off").length, 1, "one stays on");
-    // a profile that would leave none on while all are off: the first one comes back
     const dark = P.plan({ "eDP-1": { on: false } }, P.list(outs(lap(false))), outputId);
     assert.deepEqual(dark, [["niri", "msg", "output", "eDP-1", "on"]]);
 });
@@ -69,8 +67,6 @@ test("plan: a mode the monitor does not offer is skipped, monitors missing from 
     assert.deepEqual(P.plan(prof, P.list(outs(lap(true), ext(true, 0))), outputId), []);
 });
 
-// audit 5 R3#11: two identical monitors (generic serial) fell back to their ports for the key — a dock
-// renaming the ports lost the profile, against the promise of the file's header and doc 5.50
 const twin = (port, x) => ({ name: port, make: "Same", model: "M27", serial: "0x01010101", modes: [mode(2560, 1440, 144000)], current_mode: 0,
     logical: { x, y: 0, scale: 1 } });
 test("twin monitors: keyed by make/model/serial + their order, not the ports (audit 5 R3#11)", () => {
@@ -79,7 +75,6 @@ test("twin monitors: keyed by make/model/serial + their order, not the ports (au
     assert.equal(key, "Same M27 0x01010101 #1 + Same M27 0x01010101 #2");
     const prof = P.capture(a, outputId);
     assert.deepEqual(Object.keys(prof).sort(), ["Same M27 0x01010101 #1", "Same M27 0x01010101 #2"]);
-    // the dock gives them other ports: same key, the layout lands in the same order
     const b = P.list(outs(twin("DP-5", 2560), twin("DP-6", 0)));
     assert.equal(P.profileKey(b, outputId), key);
     assert.deepEqual(P.plan(prof, b, outputId), [

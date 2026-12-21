@@ -70,7 +70,6 @@ func (e *env) run() queue.Stats {
 	return s
 }
 
-// tree is what shows: paths, folders with a slash.
 func (e *env) tree() string {
 	e.t.Helper()
 	var out []string
@@ -121,7 +120,6 @@ func (e *env) read(id string) string {
 	return string(p)
 }
 
-// write does what the file system does for a change made here.
 func (e *env) write(it *store.Item, data string) *store.Item {
 	e.t.Helper()
 	p := e.c.Path(it.DriveID, it.ID)
@@ -158,7 +156,6 @@ func TestListThenChanges(t *testing.T) {
 	doc := e.srv.Add(work, "Plan", "application/vnd.google-apps.document", "")
 	e.srv.Add("", "from someone.txt", "text/plain", "shared, not in My Drive")
 	e.sync()
-	// IDs go down: d2 is listed before d1, so d1 is the one told apart
 	want := "Work/\nWork/Plan.gdoc.html\nWork/a.txt\nb∕c.txt\nsame (" + d1 + ").pdf\nsame.pdf"
 	if got := e.tree(); got != want {
 		t.Fatalf("%s\n--- want\n%s", got, want)
@@ -173,7 +170,6 @@ func TestListThenChanges(t *testing.T) {
 		t.Fatalf("an online document is a read-only page that opens it: %q %+v", p, e.item(doc))
 	}
 
-	// the other of the two goes: the name given stays; then changes of every kind
 	e.srv.Edit(d2, func(f *gdrivetest.File) { f.Trashed = true })
 	e.srv.Edit(a, func(f *gdrivetest.File) { f.Name, f.Parent = "moved.txt", root })
 	e.srv.Edit(work, func(f *gdrivetest.File) { f.Trashed = true })
@@ -190,7 +186,6 @@ func TestListThenChanges(t *testing.T) {
 	if got := e.tree(); got != "Work/\nWork/Plan.gdoc.html\nb∕c.txt\nmoved.txt" {
 		t.Fatal(got)
 	}
-	// the place in the changes refused: listed again, what is gone goes
 	e.srv.Remove(a)
 	e.srv.Forget()
 	if st, err := e.y.Sync(ctx); err != nil || st.Resyncs != 1 {
@@ -205,7 +200,7 @@ func TestUploadsMovesDeletes(t *testing.T) {
 	e := setup(t)
 	old := e.srv.Add(root, "old.txt", "text/plain", "v1")
 	e.sync()
-	data := strings.Repeat("0123456789abcdef", 40<<10) // 640 KiB: 3 chunks
+	data := strings.Repeat("0123456789abcdef", 40<<10)
 	it := e.newFile(root, "big.bin", data)
 	e.newFile(root, "empty", "")
 	ch := e.item(old)
@@ -223,10 +218,9 @@ func TestUploadsMovesDeletes(t *testing.T) {
 		t.Fatal("the empty file")
 	}
 	e.sync()
-	if got := e.tree(); got != "big.bin\nempty\nold.txt" { // the same items, not second ones
+	if got := e.tree(); got != "big.bin\nempty\nold.txt" {
 		t.Fatal(got)
 	}
-	// emptied, then moved and renamed: the time stays the file's
 	e.write(e.item(old), "")
 	dir := e.srv.Add(root, "Dir", gdrivetest.Folder, "")
 	e.sync()
@@ -243,7 +237,6 @@ func TestUploadsMovesDeletes(t *testing.T) {
 	}
 }
 
-// What only shows here never becomes the name there.
 func TestMoveKeepsTheCloudName(t *testing.T) {
 	e := setup(t)
 	dir := e.srv.Add(root, "Dir", gdrivetest.Folder, "")
@@ -268,7 +261,6 @@ func TestMoveKeepsTheCloudName(t *testing.T) {
 	}
 }
 
-// The last answer lost: the session has the file, nothing is sent twice.
 func TestLostAnswerMakesNoSecondFile(t *testing.T) {
 	e := setup(t)
 	e.sync()
@@ -284,7 +276,6 @@ func TestLostAnswerMakesNoSecondFile(t *testing.T) {
 	if f := e.srv.Named("once.bin"); len(f) != 1 {
 		t.Fatalf("%d files", len(f))
 	}
-	// the session forgotten as well: the file there is recognised by its content
 	it = e.newFile(root, "twice.bin", "other content")
 	e.srv.LoseLastAnswer()
 	if _, err := e.r.Run(ctx); !remote.IsOffline(err) {
@@ -318,12 +309,11 @@ func (e *env) retry(it *store.Item) {
 	}
 }
 
-// Drive has no "only if unchanged": a version saved elsewhere while this one goes up must not be replaced.
 func TestNewerVersionIsNeverReplaced(t *testing.T) {
 	e := setup(t)
 	id := e.srv.Add(root, "doc.txt", "text/plain", "base")
 	e.sync()
-	mine := strings.Repeat("mine", 100<<10) // 2 chunks
+	mine := strings.Repeat("mine", 100<<10)
 	e.write(e.item(id), mine)
 	e.srv.OnChunk(func() { e.srv.Write(id, "theirs") })
 	e.run()
@@ -366,7 +356,7 @@ func TestANewFileMeetsOneOfItsName(t *testing.T) {
 		t.Fatalf("%+v %v", it, err)
 	}
 	if _, err := e.g.Child(ctx, remote.Ref{DriveID: root, ID: root}, "dir"); !errors.Is(err, remote.ErrNotFound) {
-		t.Fatalf("names differ by case: %v", err) // (Drive's query does not)
+		t.Fatalf("names differ by case: %v", err)
 	}
 }
 
@@ -461,7 +451,7 @@ func TestNames(t *testing.T) {
 			t.Errorf("%q → %q, want %q", name, got, want)
 		}
 	}
-	long := strings.Repeat("ộ", 84) + ".txt" // 256 bytes
+	long := strings.Repeat("ộ", 84) + ".txt"
 	if d := n.Distinct(long, strings.Repeat("i", 33)); len(d) > 255 || !strings.HasSuffix(d, ").txt") || n.Check(d) != nil {
 		t.Errorf("%d bytes: %q", len(d), d)
 	}
@@ -470,8 +460,6 @@ func TestNames(t *testing.T) {
 	}
 }
 
-// A file saved again right after it was sent: the sync then brings back the version sent before — the size
-// and the time here stay the newer ones (a wrong size cut the file short, and sent it once more).
 func TestTheEchoOfAnUploadKeepsANewerSave(t *testing.T) {
 	e := setup(t)
 	e.sync()
@@ -489,8 +477,6 @@ func TestTheEchoOfAnUploadKeepsANewerSave(t *testing.T) {
 	}
 }
 
-// Deleted (or moved away) here and made again under the same name before that was sent: no second folder,
-// no conflict copy, nothing that fails.
 func TestANameFreedHereIsWaitedFor(t *testing.T) {
 	e := setup(t)
 	dir := e.srv.Add(root, "Dir", gdrivetest.Folder, "")
@@ -528,8 +514,6 @@ func TestANameFreedHereIsWaitedFor(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-08: a create whose answer was lost was sent again (POST is retried after a cut connection):
-// two folders, two empty files of the same name. Made with an ID of its own now, a create sent again finds it.
 func TestCreateSentAgainMakesOne(t *testing.T) {
 	srv := gdrivetest.New(t)
 	g := gdrive.New(gdrive.Options{API: srv.URL, Upload: srv.URL + "/upload",
@@ -550,13 +534,11 @@ func TestCreateSentAgainMakesOne(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-09: the last chunk is sent only once the version is checked; a 503 on it, a version saved
-// elsewhere during the wait, and the chunk sent again (in the HTTP client) replaced it. Checked again each try.
 func TestRetryLastChunkRechecksVersion(t *testing.T) {
 	e := setup(t)
 	id := e.srv.Add(root, "doc.txt", "text/plain", "base")
 	e.sync()
-	e.write(e.item(id), strings.Repeat("mine", 100<<10)) // 2 chunks
+	e.write(e.item(id), strings.Repeat("mine", 100<<10))
 	e.srv.OnChunk(func() { e.srv.FailChunk(func() { e.srv.Write(id, "theirs") }) })
 	e.run()
 	if f := e.srv.File(id); string(f.Data) != "theirs" {
@@ -564,12 +546,9 @@ func TestRetryLastChunkRechecksVersion(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-10: two "a.txt" — one shows as "a (<its ID>).txt" — and a real file of that very name:
-// two items of one name in the folder (a lookup finds one, the listing shows both). The name made is
-// checked like any other: taken, the ID goes on again.
 func TestGeneratedDistinctNameAlreadyExists(t *testing.T) {
 	e := setup(t)
-	b := e.srv.Add(root, "a.txt", "text/plain", "two") // (made first: listed last — the others are named before it)
+	b := e.srv.Add(root, "a.txt", "text/plain", "two")
 	e.srv.Add(root, "a.txt", "text/plain", "one")
 	e.srv.Add(root, "a ("+b+").txt", "text/plain", "three")
 	e.sync()
@@ -584,14 +563,12 @@ func TestGeneratedDistinctNameAlreadyExists(t *testing.T) {
 	if len(seen) != 3 {
 		t.Fatalf("%s", got)
 	}
-	e.sync() // (the same names the next time)
+	e.sync()
 	if again := e.tree(); again != got {
 		t.Fatalf("%s\n→\n%s", got, again)
 	}
 }
 
-// audit 6.160.8 R1-22: a new folder in a pinned one, its file listed on a page before it: the file came
-// unpinned (its folder not known yet), the folder pinned after — the file never kept on this machine.
 func TestPinnedParentArrivesAfterChild(t *testing.T) {
 	e := setup(t)
 	p := e.srv.Add(root, "Keep", "application/vnd.google-apps.folder", "")
@@ -599,7 +576,7 @@ func TestPinnedParentArrivesAfterChild(t *testing.T) {
 	_ = e.st.Update(ctx, func(tx *store.Tx) error { _, err := tx.SetPinned(root, p, true); return err })
 	n := e.srv.Add(p, "New", "application/vnd.google-apps.folder", "")
 	c := e.srv.Add(n, "c.txt", "text/plain", "data")
-	e.srv.Edit(n, func(*gdrivetest.File) {}) // (listed after its file)
+	e.srv.Edit(n, func(*gdrivetest.File) {})
 	e.srv.PageSize = 1
 	e.sync()
 	var it *store.Item

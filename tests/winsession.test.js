@@ -1,5 +1,3 @@
-// 6.32: save the open windows (app, output, workspace) and bring them back: launch what is missing,
-// then move each new window to where it was (niri msg action move-window-to-monitor / -workspace).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const W = require("../lib/winsession.js");
@@ -66,7 +64,6 @@ test("moveArgvs: monitor first (when another), then the workspace, focus stays",
     assert.deepEqual(W.moveArgvs(30, { output: "", ws: "" }, "DP-1"), []);
 });
 
-// audit 10 R1#14: edge cases
 test("edge: empty sessions and missing workspace metadata", () => {
     assert.deepEqual(W.snapshot(null, null, 0), { version: 1, at: 0, windows: [] });
     assert.deepEqual(W.plan(null, null), []);

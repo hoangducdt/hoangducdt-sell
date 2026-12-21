@@ -1,6 +1,4 @@
 "use strict";
-// Cheatsheet entries of your own (6.130): lines "Group | Keys | What it does" (cheatsheet.custom), shown
-// after the binds, each group in the order it first appears; "Keys | What" goes to "Của tôi".
 const test = require("node:test");
 const assert = require("node:assert");
 const B = require("../lib/binds.js");

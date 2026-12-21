@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// audit 6.160.8 R3c-L4: the disk of the store full, Settings showed the raw "delta me: database or disk is
-// full (13)". Its own state now, said in words there.
 func TestDiskFullHasItsOwnState(t *testing.T) {
 	for _, err := range []error{errors.New("delta me: database or disk is full (13)"),
 		fmt.Errorf("write: %w", syscall.ENOSPC)} {

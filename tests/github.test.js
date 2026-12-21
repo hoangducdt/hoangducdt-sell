@@ -1,4 +1,3 @@
-// 6.149: the bar's GitHub chip (lib/github.js) — open PRs, their checks, their code-scanning alerts
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const G = require("../lib/github.js");
@@ -19,7 +18,6 @@ test("parse: the viewer's open PRs with their checks' state; junk → []", () =>
     assert.equal(l[3].checks, "none");
     assert.deepEqual(G.parse("not json"), []);
     assert.deepEqual(G.parse('{"errors":[{"message":"x"}]}'), []);
-    // a repository name or URL that is not GitHub's shape is dropped (they reach a command line / the browser)
     const bad = JSON.stringify({ data: { viewer: { pullRequests: { nodes: [pr("me/a b", 1, "SUCCESS"), pr("me/ok", 2, "SUCCESS", { url: "javascript:alert(1)" })] } } } });
     assert.deepEqual(G.parse(bad), []);
 });

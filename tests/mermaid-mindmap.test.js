@@ -1,6 +1,3 @@
-// GitHub renders ```mermaid mindmap blocks; inside a mindmap, ( ) [ ] { } in a
-// node's text start a node-shape and break the whole diagram ("Parse error …
-// got 'SPACELIST'"). Only the root line may use a shape.
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");

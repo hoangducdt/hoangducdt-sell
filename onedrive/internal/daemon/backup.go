@@ -14,14 +14,10 @@ import (
 	"sell-onedrive/internal/fusefs"
 )
 
-// Folder backup (6.159.11.8), as OneDrive's own: Desktop / Documents / Pictures move into OneDrive and
-// the XDG user folder points there. The folder each pointed to before is kept in backup.json, for "stop".
-
 func (d *Daemon) userDirs() map[string]string {
 	return backup.ReadUserDirs(d.userDirsFile(), d.Home)
 }
 
-// userDirsFile: where xdg-user-dirs keeps the folders — under $XDG_CONFIG_HOME (audit 6.159.10 R3-8)
 func (d *Daemon) userDirsFile() string {
 	if d.UserDirsFile != "" {
 		return d.UserDirsFile
@@ -39,8 +35,6 @@ func (d *Daemon) backupOld() map[string]string {
 	return old
 }
 
-// changeBackupOld reads, changes and writes backup.json as one (two folders done at once lost one —
-// audit 6.159.10 F-22)
 func (d *Daemon) changeBackupOld(fn func(old map[string]string)) error {
 	d.backupFileMu.Lock()
 	defer d.backupFileMu.Unlock()
@@ -67,7 +61,6 @@ func folderName(key string) string {
 	return ""
 }
 
-// within: p is dir or inside it
 func within(dir, p string) bool {
 	if dir == "" || p == "" {
 		return false
@@ -76,9 +69,6 @@ func within(dir, p string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
-// backupProblem: why the folder src must never be moved into OneDrive (audit 6.159.10 F-05 / F-R2-05):
-// it holds the drive (the drive would move into itself: a cloud move of every item), it is inside the
-// drive already, or it holds the home folder (the drive's state and cache among it). "" = fine.
 func (d *Daemon) backupProblem(src string) string {
 	switch {
 	case src == "":
@@ -90,22 +80,18 @@ func (d *Daemon) backupProblem(src string) string {
 	case within(d.Mount, src):
 		return "inside-drive"
 	case onOurMount(src):
-		return "other-drive" // (backed up in the other account already)
+		return "other-drive"
 	case d.HasUserDirsTool != nil && !d.HasUserDirsTool():
-		return "no-tool" // (it would move every file, then fail to point the folder there — F-17)
+		return "no-tool"
 	}
 	return ""
 }
 
-// onOurMount: p is on a drive of this program (this account's or another's).
 func onOurMount(p string) bool {
 	_, err := syscall.Getxattr(p, fusefs.XattrState, make([]byte, 64))
 	return err == nil
 }
 
-// BackupReconcile points each folder backed up at its OneDrive folder again — at login xdg-user-dirs
-// points one whose folder is missing (the drive not mounted yet) back at $HOME (audit 6.159.10 R3-3).
-// Called once the drive is mounted.
 func (d *Daemon) BackupReconcile() {
 	dirs := d.userDirs()
 	for key, was := range d.backupOld() {
@@ -114,8 +100,6 @@ func (d *Daemon) BackupReconcile() {
 		if name == "" || dirs[key] == target {
 			continue
 		}
-		// only a folder xdg put back (at $HOME, nowhere, its old one): one pointed elsewhere — the other
-		// drive's, the user's own choice — is not taken back (audit 6.160.8 R3b-H2)
 		if cur := dirs[key]; cur != "" && cur != d.Home && cur != was {
 			continue
 		}
@@ -125,8 +109,6 @@ func (d *Daemon) BackupReconcile() {
 	}
 }
 
-// backupStatus: each folder — where it is on this machine (the folder it was, when backed up), its
-// OneDrive folder, whether it is backed up, and a move in progress.
 func (d *Daemon) backupStatus() (map[string]any, error) {
 	dirs, old := d.userDirs(), d.backupOld()
 	d.backupMu.Lock()
@@ -147,15 +129,13 @@ func (d *Daemon) backupStatus() (map[string]any, error) {
 			m["moving"] = r
 		}
 		if n := d.backupLeft[f.Key]; n > 0 && on {
-			m["left"] = n // names OneDrive refuses, left in the old folder
+			m["left"] = n
 		}
 		out = append(out, m)
 	}
 	return map[string]any{"folders": out}, nil
 }
 
-// backupStart moves the folder's files into OneDrive in the background (events "backup"), then points
-// the XDG folder there.
 func (d *Daemon) backupStart(key string) (map[string]any, error) {
 	name := folderName(key)
 	if name == "" {
@@ -217,7 +197,6 @@ func (d *Daemon) backupMove(key, src, target string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	// the user's file copied before it changes (the first time only: the one from before any backup)
 	cfg := d.userDirsFile()
 	bak := filepath.Join(d.StateDir, "user-dirs.dirs.bak")
 	if _, err := os.Stat(bak); errors.Is(err, os.ErrNotExist) {
@@ -233,15 +212,11 @@ func (d *Daemon) backupMove(key, src, target string) (int, error) {
 	return len(res.Left), d.SetUserDir(key, target)
 }
 
-// backupStop points the XDG folder back to the one it was (made again if gone); the files stay in
-// OneDrive, as OneDrive's own "stop backup".
 func (d *Daemon) backupStop(key string) (map[string]any, error) {
 	name := folderName(key)
 	if name == "" {
 		return nil, fmt.Errorf("%q is not a folder backed up", key)
 	}
-	// (its files still moving: stopped now, the move would point it into OneDrive again when it ends, with
-	// nothing left to point it back — audit 6.159.10 F-23)
 	d.backupMu.Lock()
 	r := d.backupRun[key]
 	d.backupMu.Unlock()
@@ -261,8 +236,6 @@ func (d *Daemon) backupStop(key string) (map[string]any, error) {
 	return map[string]any{"local": back}, d.changeBackupOld(func(old map[string]string) { delete(old, key) })
 }
 
-// UnbackupAll stops every folder backup (uninstall, OneDrive turned off): each XDG folder points back at
-// the one it was, the files staying in OneDrive.
 func (d *Daemon) UnbackupAll() error {
 	var errs []error
 	for key := range d.backupOld() {

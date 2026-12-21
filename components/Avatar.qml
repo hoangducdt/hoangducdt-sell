@@ -5,7 +5,6 @@ import qs.config
 import qs.theme
 import qs.services
 
-// Round profile picture: general.avatar (path), else ~/.face, else a person icon.
 ClippingRectangle {
     id: root
     property real size: 44
@@ -14,12 +13,11 @@ ClippingRectangle {
     implicitHeight: size
     radius: size / 2
     color: Qt.alpha(Theme.colors.m3primary, 0.2)
-    // probe first: a missing ~/.face is normal and must not spam "Cannot open" warnings
     property bool exists: false
     FileView {
         path: root.path
         printErrors: false
-        watchChanges: true             // a new ~/.face shows without a restart
+        watchChanges: true
         onFileChanged: reload()
         onLoaded: root.exists = true
         onLoadFailed: root.exists = false

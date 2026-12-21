@@ -5,8 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/wallpaper.js" as W
 
-// A video played muted and looped from its small preview copy (PreviewClips); the cached
-// thumbnail until the copy is ready. Non-video paths show the image itself.
 Rectangle {
     id: root
 
@@ -27,7 +25,7 @@ Rectangle {
     }
     Loader {
         anchors.fill: parent
-        active: root.clipUrl !== "" && root.visible && ShellState.settingsOpen   // stop decoding when Settings closes
+        active: root.clipUrl !== "" && root.visible && ShellState.settingsOpen
         sourceComponent: Video {
             source: root.clipUrl
             fillMode: VideoOutput.PreserveAspectCrop
@@ -36,7 +34,7 @@ Rectangle {
             autoPlay: true
         }
     }
-    MaterialIcon {   // nothing to show (no file / not an image or video)
+    MaterialIcon {
         visible: root.kind === ""
         anchors.centerIn: parent
         icon: "movie"

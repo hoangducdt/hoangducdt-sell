@@ -6,8 +6,6 @@ import qs.components
 import "../../lib/datefmt.js" as D
 import "../../lib/powertimer.js" as P
 
-// "At a clock time": 10:20, 22:05, 7, 9h05, 10:20 SA/CH, 10:20 AM/PM (lib/datefmt.js parseClock).
-// Emits the minutes from now to the next such time (tomorrow if it has passed today).
 RowLayout {
     id: root
 

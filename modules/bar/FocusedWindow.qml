@@ -7,15 +7,11 @@ import qs.services
 import qs.components
 import "../../lib/wsops.js" as O
 
-// Open windows on this screen's active workspace, as app icons in column order.
-// Click focuses, middle click closes, right click opens the window menu (maximize, float,
-// fullscreen, close, force-kill), hover previews the window (BarWindows) or shows its title
-// (BarInfo), drag reorders tiled columns on the workspace.
 Item {
     id: root
 
     required property string screenName
-    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
+    readonly property var barS: Theme.barFor(root.screenName)
     readonly property bool vertical: Theme.barVerticalFor(root.screenName)
     readonly property var wins: Niri.activeWindows(screenName)
     readonly property bool shown: wins.length > 0
@@ -48,7 +44,6 @@ Item {
 
         Repeater {
             id: rep
-            // (keyed by window id: a title change or a resize updates a chip instead of rebuilding them all)
             model: ScriptModel { objectProp: "id"; values: root.wins }
             StyledRect {
                 id: item
@@ -108,7 +103,6 @@ Item {
         }
     }
 
-    // Drag a tiled window chip onto another to reorder columns on this workspace
     DragHandler {
         target: null
         acceptedButtons: Qt.LeftButton

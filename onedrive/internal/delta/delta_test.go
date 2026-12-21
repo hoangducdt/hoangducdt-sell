@@ -16,7 +16,7 @@ import (
 
 var ctx = context.Background()
 
-const meID = "0A1B2C3D4E5F6071" // the fake writes it as "A1B2C3D4E5F6071" (15, upper case)
+const meID = "0A1B2C3D4E5F6071"
 
 type env struct {
 	srv *graphtest.Server
@@ -58,7 +58,6 @@ func (e *env) item(t *testing.T, drive, id string) *store.Item {
 	return it
 }
 
-// paths lists every item as a path from its scope's root, with the flags that matter.
 func (e *env) paths(t *testing.T) []string {
 	t.Helper()
 	var out []string
@@ -107,7 +106,7 @@ func TestFirstSyncPagesAndNormalisedIDs(t *testing.T) {
 	e.me.AddFile(docs, "b.txt", "bb")
 	e.me.AddFile(e.me.RootID, "top.txt", "t")
 	st := e.sync(t)
-	if st.Pages != 2 || st.Added != 5 { // root + 4, three per page
+	if st.Pages != 2 || st.Added != 5 {
 		t.Fatalf("%+v", st)
 	}
 	eq(t, e.paths(t), "/Docs", "/Docs/a.txt", "/Docs/b.txt", "/top.txt")
@@ -119,11 +118,10 @@ func TestFirstSyncPagesAndNormalisedIDs(t *testing.T) {
 	if a == nil || a.DriveID != "0a1b2c3d4e5f6071" || !strings.HasPrefix(a.ID, "0a1b2c3d4e5f6071!") {
 		t.Fatalf("IDs not normalised (lower case, 16 digits): %+v", a)
 	}
-	f := e.item(t, meNorm, e.me.AddFile(docs, "c.txt", "")) // not synced yet
+	f := e.item(t, meNorm, e.me.AddFile(docs, "c.txt", ""))
 	if f != nil {
 		t.Fatal("item before sync")
 	}
-	// the next sync is incremental: one page with the one change
 	st = e.sync(t)
 	if st.Added != 1 || st.Pages != 1 || st.Updated != 0 {
 		t.Fatalf("incremental %+v", st)
@@ -140,7 +138,7 @@ func TestRenameMoveWriteKeepInode(t *testing.T) {
 	f := e.me.AddFile(a, "f.txt", "one")
 	e.sync(t)
 	ino := e.item(t, meNorm, f).Inode
-	_ = e.st.Update(ctx, func(tx *store.Tx) error { // the copy is here
+	_ = e.st.Update(ctx, func(tx *store.Tx) error {
 		it, _ := tx.Get(meNorm, norm(f))
 		it.Content = store.Available
 		return tx.Put(it)
@@ -167,14 +165,13 @@ func TestDeletedFolderTakesChildren(t *testing.T) {
 	e.me.AddFile(e.me.RootID, "keep", "k")
 	e.sync(t)
 	_ = e.st.Update(ctx, func(tx *store.Tx) error { return tx.Enqueue(meNorm, norm(sub), "download") })
-	e.me.Delete(d) // Personal: only "D" is reported deleted
+	e.me.Delete(d)
 	st := e.sync(t)
 	if st.Deleted != 3 {
 		t.Fatalf("%+v: the folder and everything under it", st)
 	}
 	eq(t, e.paths(t), "/keep")
 	_ = e.st.Update(ctx, func(tx *store.Tx) error {
-		// deleted elsewhere: listed as recently deleted too (the folder, to bring back from the bin)
 		if bin, _ := tx.Bin(10); len(bin) != 1 || bin[0].Path != "D" || !bin[0].Dir {
 			t.Fatalf("bin %+v", bin)
 		}
@@ -228,7 +225,6 @@ func TestChangedBothPlacesIsConflictNotOverwrite(t *testing.T) {
 	if it.CTag != base.CTag || it.ETag != base.ETag || it.Size != base.Size {
 		t.Fatal("the base version of the local change must be kept (for the conflict copy)")
 	}
-	// a rename alone (cTag unchanged) of a file changed here is not a conflict
 	g := e.me.AddFile(e.me.RootID, "g.txt", "v1")
 	e.sync(t)
 	dirty(t, e, g)
@@ -268,7 +264,6 @@ func TestResumesAfterInterruptedEnumeration(t *testing.T) {
 	for _, n := range []string{"1", "2", "3", "4", "5", "6", "7"} {
 		e.me.AddFile(e.me.RootID, n, n)
 	}
-	// the network goes after the first page: the first page and its nextLink stay
 	y := e.y
 	y.G = graph.New(graph.Options{BaseURL: e.srv.GraphURL(), NetRetries: -1,
 		HTTPClient: &http.Client{Transport: &failAfter{n: 1, rt: e.srv.Client().Transport}}})
@@ -282,7 +277,7 @@ func TestResumesAfterInterruptedEnumeration(t *testing.T) {
 		}
 		return nil
 	})
-	if n := len(e.paths(t)); n != 2 { // root + 2 files on the first page (root is not listed)
+	if n := len(e.paths(t)); n != 2 {
 		t.Fatalf("%d items after the first page", n)
 	}
 	y.G = graph.New(graph.Options{BaseURL: e.srv.GraphURL(), HTTPClient: e.srv.Client()})
@@ -321,7 +316,7 @@ func TestSharedFolder(t *testing.T) {
 	link := e.me.AddShared(e.me.RootID, "Holiday", other, shared)
 	st := e.sync(t)
 	eq(t, e.paths(t), "/Holiday", "/Holiday/p1.jpg")
-	if st.Added != 4 { // me root, link; shared folder, p1
+	if st.Added != 4 {
 		t.Fatalf("%+v", st)
 	}
 	var prefer string
@@ -336,7 +331,6 @@ func TestSharedFolder(t *testing.T) {
 	other.AddFile(shared, "p2.jpg", "jpg")
 	e.sync(t)
 	eq(t, e.paths(t), "/Holiday", "/Holiday/p1.jpg", "/Holiday/p2.jpg")
-	// removing the link from "my files" drops the whole shared scope
 	e.me.Delete(link)
 	e.sync(t)
 	eq(t, e.paths(t))
@@ -399,19 +393,19 @@ func TestLocalChangesSurviveDelta(t *testing.T) {
 	b := e.me.AddFile(e.me.RootID, "b.txt", "b")
 	e.sync(t)
 	_ = e.st.Update(ctx, func(tx *store.Tx) error {
-		ai, _ := tx.Get(meNorm, norm(a)) // renamed here, not sent yet
+		ai, _ := tx.Get(meNorm, norm(a))
 		ai.Name, ai.LocalMeta = "renamed-here.txt", true
 		_ = tx.Put(ai)
-		bi, _ := tx.Get(meNorm, norm(b)) // deleted here, not sent yet
+		bi, _ := tx.Get(meNorm, norm(b))
 		bi.LocalDeleted = true
 		_ = tx.Put(bi)
-		root, _ := tx.Get(meNorm, norm(e.me.RootID)) // made here, never uploaded
+		root, _ := tx.Get(meNorm, norm(e.me.RootID))
 		return tx.Put(&store.Item{DriveID: meNorm, ID: store.NewLocalID(), ParentDrive: meNorm, ParentID: root.ID,
 			Name: "new-here.txt", Scope: MeScope, Dirty: true})
 	})
 	e.me.Rename(a, "renamed-there.txt")
 	e.me.Write(b, "changed there")
-	e.me.ExpireTokens() // and a full enumeration with its sweep
+	e.me.ExpireTokens()
 	e.sync(t)
 	eq(t, e.paths(t), "/b.txt", "/new-here.txt", "/renamed-here.txt")
 	_ = e.st.View(ctx, func(tx *store.Tx) error {
@@ -427,8 +421,6 @@ func TestLocalChangesSurviveDelta(t *testing.T) {
 	})
 }
 
-// A version restored on OneDrive: new content, same size, and a cTag that did not change ("…},0" both
-// times, seen on the real drive) — only the hash tells. The copy here was kept, stale.
 func TestContentChangedByHashFirst(t *testing.T) {
 	cur := &store.Item{CTag: `"c:{A},0"`, QuickXor: "old=", Size: 6}
 	next := &store.Item{CTag: `"c:{A},0"`, QuickXor: "new=", Size: 6}

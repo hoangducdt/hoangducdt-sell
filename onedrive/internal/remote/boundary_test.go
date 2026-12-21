@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// The parts every provider shares must not learn of one again: no Graph, no Microsoft sign-in, no
-// QuickXorHash, no HTTP of their own (6.160.1). Tests may: they run on the fake Graph.
 func TestSharedPartsKnowNoProvider(t *testing.T) {
 	banned := []string{"net/http", "sell-onedrive/internal/graph", "sell-onedrive/internal/auth", "sell-onedrive/internal/quickxor"}
 	for _, pkg := range []string{"remote", "delta", "queue", "content", "daemon", "fusefs", "store", "ipc"} {

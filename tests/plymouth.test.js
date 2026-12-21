@@ -12,7 +12,6 @@ test("frameSequence picks the longest numbered run, numerically sorted", () => {
     const names = ["box.png", "throbber-0001.png", "throbber-0010.png", "throbber-0002.png", "animation-1.png", "animation-2.png", "animation-3.png", "animation-10.png", "lock.png", "notes.txt"];
     assert.deepEqual(P.frameSequence(names), ["animation-1.png", "animation-2.png", "animation-3.png", "animation-10.png"]);
     assert.deepEqual(P.frameSequence(["frame-0.png", "frame-1.png", "frame-2.png"]), ["frame-0.png", "frame-1.png", "frame-2.png"]);
-    // a single numbered file is not an animation
     assert.deepEqual(P.frameSequence(["logo.png", "progress-1.png"]), []);
     assert.deepEqual(P.frameSequence([]), []);
 });
@@ -29,7 +28,7 @@ test("parseThemes reads the lister output into themes with frames + a still", ()
     assert.equal(r.themes[0].preview, "/t/cachyos/animation-00.png");
     assert.deepEqual(r.themes[1].frames, []);
     assert.equal(r.themes[1].preview, "");
-    assert.equal(r.themes[2].preview, "/t/spinner/watermark.png");   // a still that names itself a background/watermark wins
+    assert.equal(r.themes[2].preview, "/t/spinner/watermark.png");
     assert.equal(r.themes[2].frames.length, 2);
 });
 
@@ -42,7 +41,6 @@ test("video options normalize + frame count", () => {
     assert.equal(o.loop, true);
     assert.deepEqual(P.normalizeVideo(undefined), P.normalizeVideo(P.VIDEO_DEFAULTS));
     assert.equal(P.frameCount({ seconds: 4, fps: 20 }), 80);
-    // rough size estimate grows with width² and frame count
     assert.ok(P.estimateMB({ seconds: 4, fps: 20, width: 1280 }) > P.estimateMB({ seconds: 4, fps: 20, width: 960 }));
     assert.ok(P.estimateMB({ seconds: 8, fps: 20, width: 960 }) > P.estimateMB({ seconds: 4, fps: 20, width: 960 }));
 });
@@ -58,11 +56,9 @@ test("theme files: .plymouth points at the script, script knows N/fps/loop", () 
     assert.match(s, /^FPS = 20;$/m);
     assert.match(s, /^LOOP = 0;$/m);
     assert.match(s, /Plymouth\.SetRefreshFunction\(refresh\);/);
-    assert.match(s, /Plymouth\.SetDisplayPasswordFunction\(/);      // LUKS prompt stays usable
+    assert.match(s, /Plymouth\.SetDisplayPasswordFunction\(/);
     assert.match(s, /Image\("frame-" \+ f \+ "\.png"\)/);
-    // the script language has no %: modulo is written out
     assert.doesNotMatch(s.replace(/#.*$/gm, ""), /%/);
-    // balanced braces/parens
     for (const [a, b] of [["{", "}"], ["(", ")"]]) assert.equal(s.split(a).length, s.split(b).length, a + b);
 });
 
@@ -85,13 +81,11 @@ test("plymouth-video.sh build → files + frames; install into an isolated tree"
         assert.equal(P.frameSequence(files).length, 10);
         assert.match(r.stdout, /^frames\t10$/m);
         assert.match(r.stdout, /^bytes\t\d+$/m);
-        // the script's N is rewritten to the real frame count
         assert.match(fs.readFileSync(path.join(stage, "hoangducdt-video.script"), "utf8"), /^N = 10;$/m);
 
         r = run("install", stage);
         assert.equal(r.status, 0, r.stderr);
         assert.ok(fs.existsSync(path.join(themes, "hoangducdt-video", "frame-9.png")));
-        // refuses a dir without the theme file, and a symlinked stage
         assert.notEqual(run("install", tmp).status, 0);
         const link = path.join(tmp, "l", "hoangducdt-video");
         fs.mkdirSync(path.dirname(link)); fs.symlinkSync(stage, link);
@@ -112,7 +106,7 @@ test("plymouth-video.sh list prints themes + pngs and exits 0", () => {
             for (const f of files) fs.writeFileSync(path.join(tmp, t, f), "");
         }
         const r = spawnSync("bash", [path.join(root, "scripts/plymouth-video.sh"), "list"], { encoding: "utf8", env: { ...process.env, PLYMOUTH_THEMES_DIR: tmp, PLYMOUTH_SET_DEFAULT: "echo" } });
-        assert.equal(r.status, 0, r.stderr);     // a theme without PNGs last must not make the exit code non-zero
+        assert.equal(r.status, 0, r.stderr);
         const p = P.parseThemes(r.stdout, tmp);
         assert.deepEqual(p.themes.map(t => t.name).sort(), ["a", "text"]);
         assert.equal(p.themes.find(t => t.name === "a").frames.length, 2);
@@ -121,10 +115,10 @@ test("plymouth-video.sh list prints themes + pngs and exits 0", () => {
 
 test("review: bullet is in the boot font, prompt has a backdrop, every head is covered", () => {
     const s = P.videoScript({ frames: 10, fps: 20, loop: true });
-    assert.doesNotMatch(s, /●/);                       // U+25CF isn't in NotoSans (plymouth-font-file Sans)
+    assert.doesNotMatch(s, /●/);
     assert.match(s, /•/);
     assert.match(s, /Image\("prompt-bg\.png"\)/);
-    assert.match(s, /Window\.GetWidth\(i\)/);          // one sprite per display, not only the smallest
+    assert.match(s, /Window\.GetWidth\(i\)/);
     assert.match(s, /Window\.GetX\(i\)/);
 });
 
@@ -167,7 +161,6 @@ test("review: build remembers its key; install writes .plymouth itself, copies o
         assert.match(r.stdout, /^frames\t10$/m);
         assert.equal(run({}, "built", path.join(tmp, "nope", "hoangducdt-video")).status, 14);
 
-        // tamper: ImageDir=/etc in the user-written file + a stray file
         fs.writeFileSync(path.join(stage, "hoangducdt-video.plymouth"), "[Plymouth Theme]\nModuleName=script\n[script]\nImageDir=/etc\n");
         fs.writeFileSync(path.join(stage, "stray.txt"), "x");
         r = run({}, "install", stage);
@@ -177,7 +170,6 @@ test("review: build remembers its key; install writes .plymouth itself, copies o
         assert.ok(!fs.existsSync(path.join(inst, "stray.txt")));
         assert.ok(fs.existsSync(path.join(inst, "frame-9.png")) && fs.existsSync(path.join(inst, "prompt-bg.png")));
 
-        // list reports the installed fps
         assert.match(run({}, "list").stdout, /^fps\thoangducdt-video\t10$/m);
 
         assert.equal(run({ PLYMOUTH_MAX_BYTES: "10" }, "install", stage).status, 12);
@@ -195,14 +187,12 @@ test("install: a failed initramfs rebuild puts the previous theme back — files
         fs.writeFileSync(path.join(stage, "frame-0.png"), "PNG");
         fs.mkdirSync(path.join(themes, "hoangducdt-video"), { recursive: true });
         fs.writeFileSync(path.join(themes, "hoangducdt-video", "frame-0.png"), "OLD");
-        // the default setter: prints the current theme; -R hoangducdt-video fails (no space in /boot)
         const fake = path.join(tmp, "setdef");
         fs.writeFileSync(fake, `#!/bin/sh\necho "$*" >> "${log}"\n[ $# -eq 0 ] && { echo bgrt; exit 0; }\n[ "$2" = hoangducdt-video ] && exit 1\nexit 0\n`, { mode: 0o755 });
         const r = spawnSync("bash", [path.join(root, "scripts/plymouth-video.sh"), "install", stage], { encoding: "utf8", env: { ...process.env, PLYMOUTH_THEMES_DIR: themes, PLYMOUTH_SET_DEFAULT: fake, PLYMOUTH_BOOT_DIR: path.join(tmp, "noboot") } });
         assert.equal(r.status, 15, r.stderr);
         assert.match(fs.readFileSync(log, "utf8"), /-R bgrt/);
         assert.equal(fs.readFileSync(path.join(themes, "hoangducdt-video", "frame-0.png"), "utf8"), "OLD");
-        // audit 4 R1#M4: putting the previous one back fails too → 16 and said (was rc 1 with no word)
         fs.writeFileSync(fake, `#!/bin/sh\necho "$*" >> "${log}"\n[ $# -eq 0 ] && { echo bgrt; exit 0; }\nexit 1\n`, { mode: 0o755 });
         const r2 = spawnSync("bash", [path.join(root, "scripts/plymouth-video.sh"), "install", stage], { encoding: "utf8", env: { ...process.env, PLYMOUTH_THEMES_DIR: themes, PLYMOUTH_SET_DEFAULT: fake, PLYMOUTH_BOOT_DIR: path.join(tmp, "noboot") } });
         assert.equal(r2.status, 16, r2.stderr);
@@ -211,9 +201,6 @@ test("install: a failed initramfs rebuild puts the previous theme back — files
     } finally { fs.rmSync(tmp, { recursive: true }); }
 });
 
-// audit 6 R2#L1: the "built theme" check ran on the user's folder before the copy; what reaches the
-// root-owned copy (regular files only) can differ — a symlinked / swapped frame-0.png or script
-// passed the check, was left out of the copy, and an empty theme was made the default.
 test("install: the built-theme check is made again on the root-owned copy (exit 14)", () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-ply4-"));
     try {

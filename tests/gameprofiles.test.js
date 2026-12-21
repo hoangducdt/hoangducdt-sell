@@ -1,4 +1,3 @@
-// 6.147: per-game profiles (lib/gameprofiles.js)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const P = require("../lib/gameprofiles.js");
@@ -13,7 +12,7 @@ test("pick: the focused window's profile first, else the first open window that 
     const wins = [{ app_id: "firefox", is_focused: false }, { app_id: "gamescope", is_focused: false }, { app_id: "steam_app_1245620", is_focused: true }];
     assert.equal(P.pick(wins, PROFILES).key, "steam_app_1245620");
     wins[2].is_focused = false; wins[0].is_focused = true;
-    assert.equal(P.pick(wins, PROFILES).key, "gamescope");          // the first open one with a profile
+    assert.equal(P.pick(wins, PROFILES).key, "gamescope");
     assert.equal(P.pick([{ app_id: "steam_app_42", is_focused: true }], PROFILES).key, "steam_app_*");
     assert.equal(P.pick([{ app_id: "kitty", is_focused: true }], PROFILES), null);
     assert.equal(P.pick([], PROFILES), null);
@@ -26,7 +25,7 @@ test("clean: only known keys and values; a bad part dropped, not the profile", (
     assert.deepEqual(P.clean({ gameHud: { style: "big" } }), {});
     assert.deepEqual(P.clean({ crosshair: { code: "x".repeat(300) } }), {});
     assert.deepEqual(P.clean({ rgb: { mode: "Breathing", colors: ["00FF00"], brightness: 50, speed: 20 } }).rgb.mode, "Breathing");
-    assert.deepEqual(P.clean({ rgb: { colors: [] } }), {});           // no mode → no rgb part
+    assert.deepEqual(P.clean({ rgb: { colors: [] } }), {});
     assert.deepEqual(P.clean(null), {});
     assert.deepEqual(P.clean("x"), {});
     assert.equal(P.clean({ gameMode: true }).gameMode, true);

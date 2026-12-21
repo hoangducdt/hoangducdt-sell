@@ -7,7 +7,6 @@ import qs.components
 import "../../lib/ai.js" as A
 import "../../lib/reveal.js" as Rv
 
-// One chat message. Assistant text is split into markdown / code blocks / confirmable actions.
 ColumnLayout {
     id: root
 
@@ -16,7 +15,6 @@ ColumnLayout {
 
     spacing: Theme.spacing.normal
 
-    // User bubble
     StyledRect {
         visible: root.mine
         Layout.alignment: Qt.AlignRight
@@ -30,7 +28,6 @@ ColumnLayout {
             id: userText
             anchors.centerIn: parent
             width: Math.min(implicitWidth, root.width * 0.85 - Theme.padding.large * 2)
-            // `shown` = what the user typed (file contents are appended only for the model)
             text: (root.msg.shown || root.msg.text) + ((root.msg.images?.length ?? 0) > 0 ? "\n🖼 " + root.msg.images.length + I18n.tr(" ảnh") : "")
                 + ((root.msg.files?.length ?? 0) > 0 ? "\n📄 " + root.msg.files.join(", ") : "")
             wrapMode: Text.Wrap
@@ -39,13 +36,11 @@ ColumnLayout {
         }
     }
 
-    // Reasoning (thinking models): live while streaming, collapsible afterwards.
     property bool thinkingOpen: false
     readonly property bool thinkingLive: !!root.msg.live && !root.msg.text
     StyledRect {
         visible: !root.mine && !!root.msg.thinking
         Layout.fillWidth: true
-        // Collapsed: a slim "thought" line, no box; expanded: a soft panel with the reasoning.
         readonly property bool expanded: root.thinkingOpen || root.thinkingLive
         implicitHeight: thinkCol.implicitHeight + (expanded ? Theme.padding.normal * 2 : 4)
         radius: Theme.rounding.normal
@@ -80,10 +75,6 @@ ColumnLayout {
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.thinkingOpen = !root.thinkingOpen }
     }
 
-    // Assistant. The model is a count, not the segment array: while a reply streams, msg (and so the
-    // array) is new on every flush (50 ms); an array model rebuilt every block each time — the tab
-    // flickered, worse the longer the reply. Now blocks stay and only their text changes; a block is
-    // made again only when its kind changes (text → code when a ``` arrives).
     readonly property var segs: root.mine ? [] : A.segments(A.safeMarkdown(root.msg.text))
     Repeater {
         model: root.segs.length
@@ -99,7 +90,6 @@ ColumnLayout {
     Component {
         id: textC
         TextEdit {
-            // Markdown headings render far too large next to body text: show them as bold lines.
             text: parent.seg.text.replace(/^#{1,6}[ \t]+(.+?)[ \t#]*$/gm, "\n**$1**\n")
             textFormat: TextEdit.MarkdownText
             wrapMode: TextEdit.Wrap
@@ -122,7 +112,6 @@ ColumnLayout {
             border.width: 1
             border.color: Qt.alpha(Theme.colors.m3onSurface, 0.08)
             clip: true
-            // Header strip: language + copy
             Rectangle {
                 id: bar
                 anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
@@ -163,10 +152,8 @@ ColumnLayout {
             id: act
             readonly property var action: A.actions("```sell-action\n" + parent.seg.text + "\n```", { system: Ai.systemMode })[0] ?? null
             readonly property bool isRun: !!action && action.action === "run"
-            // run state is kept in Ai (survives the panel closing / the card being rebuilt)
             readonly property string runKey: isRun ? Ai.runKey(Ai.currentId, action.value, root.msg.text.length) : ""
             readonly property var run: isRun ? (Ai.runs[runKey] ?? null) : null
-            // (run by the composer's mode on its own: already done)
             property bool doneLocal: !!action && !!Ai.autoDone[Ai.currentId + "|" + root.msg.text.length + "|" + JSON.stringify(action)]
             readonly property bool done: isRun ? run?.state === "done" : doneLocal
             readonly property bool running: isRun && run?.state === "running"
@@ -213,7 +200,6 @@ ColumnLayout {
                         color: Theme.colors.m3onTertiaryContainer
                     }
                 }
-                // the exact command
                 StyledRect {
                     visible: act.isRun
                     Layout.fillWidth: true
@@ -223,14 +209,13 @@ ColumnLayout {
                     TextEdit {
                         id: cmdText
                         anchors.fill: parent; anchors.margins: 6
-                        text: act.isRun ? "$ " + Rv.reveal(act.action.value).text : ""   // hidden characters shown
+                        text: act.isRun ? "$ " + Rv.reveal(act.action.value).text : ""
                         readOnly: true; selectByMouse: true
                         wrapMode: TextEdit.WrapAnywhere
                         color: Theme.colors.m3onTertiaryContainer
                         font.family: Theme.monoFamily; font.pixelSize: Theme.fontSize.small + 1
                     }
                 }
-                // output + hand it back to the assistant
                 StyledRect {
                     visible: act.done && act.isRun && act.output !== ""
                     Layout.fillWidth: true

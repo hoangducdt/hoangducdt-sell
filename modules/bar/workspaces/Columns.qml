@@ -5,10 +5,6 @@ import qs.services
 import qs.components
 import "../../../lib/niri.js" as N
 
-// Columns (5.60): the active workspace opens into a map of its scrolling-layout columns — each as
-// wide as the real one (niri's event stream: Window.layout, lib/niri.js columnsOf / columnSpans), the
-// focused column lit; click a column to focus it, scroll to move one column. Other workspaces are small numbered pills.
-// While some columns are off screen, an outline marks the ones the screen shows (5.90, lib/niri.js viewOf).
 Item {
     id: root
 
@@ -20,7 +16,6 @@ Item {
         const ins = Theme.insetsFor(ws.screenName);
         return scr && cols.length > 0 ? Niri.viewOn(ws.screenName, scr.width - ins.left - ins.right) : null;
     }
-    // the active cell grows with its columns, within limits
     readonly property real longSide: Math.max(ws.slot * 1.8, Math.min(ws.slot * 6, cols.length * ws.slot * 0.9 + ws.slot * 0.6))
 
     implicitWidth: ws.vertical ? ws.slot : ws.length + (ws.activeIndex >= 0 ? longSide - ws.slot : 0)
@@ -78,7 +73,6 @@ Item {
                 anchors.margins: Math.max(2, Math.round(root.ws.slot * 0.2))
                 readonly property var spans: N.columnSpans(root.cols, root.ws.vertical ? height : width, 4, 2)
 
-                // scroll moves the focus one column (niri's own actions, no polling)
                 WheelHandler {
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     onWheel: ev => {
@@ -87,7 +81,6 @@ Item {
                     }
                 }
 
-                // the shown stretch, only while something is hidden (same column order as cols)
                 StyledRect {
                     readonly property var v: root.view
                     readonly property bool on: item.mapped && v !== null && v.first >= 0 && (v.left.count + v.right.count) > 0

@@ -1,6 +1,3 @@
-// Package backup moves the user's Desktop / Documents / Pictures into OneDrive, as OneDrive's own folder
-// backup on Windows (docs/6.159.11.8-onedrive-folder-backup.md): the files go into the mount's folder of
-// the same name and the XDG user folder points there, so apps save straight into OneDrive.
 package backup
 
 import (
@@ -21,13 +18,10 @@ import (
 	"sell-onedrive/internal/remote"
 )
 
-// Folders backed up, by their XDG key, with the name of their folder in OneDrive (OneDrive's own).
 var Folders = []struct{ Key, Name string }{
 	{"DESKTOP", "Desktop"}, {"DOCUMENTS", "Documents"}, {"PICTURES", "Pictures"},
 }
 
-// ReadUserDirs reads ~/.config/user-dirs.dirs: key (DESKTOP…) → absolute path. A key set to $HOME itself
-// (XDG's "none") is left out.
 func ReadUserDirs(path, home string) map[string]string {
 	out := map[string]string{}
 	f, err := os.Open(path)
@@ -55,15 +49,12 @@ func ReadUserDirs(path, home string) map[string]string {
 	return out
 }
 
-// Result of a move.
 type Result struct {
 	Moved, Renamed int
-	Skipped        []string // links, devices, folders of another disk…: left where they were
-	Left           []string // names OneDrive refuses ("a:b", "desktop.ini"…): left where they were
+	Skipped        []string
+	Left           []string
 }
 
-// onSameDisk: p is on the file system of root (a folder of another disk mounted inside is not walked —
-// audit 6.159.10 F-R2-05)
 func onSameDisk(root, p string) bool {
 	var a, b syscall.Stat_t
 	if syscall.Lstat(root, &a) != nil || syscall.Lstat(p, &b) != nil {
@@ -72,16 +63,13 @@ func onSameDisk(root, p string) bool {
 	return a.Dev == b.Dev
 }
 
-var sameDisk = onSameDisk // (tests)
+var sameDisk = onSameDisk
 
-// isContents: p holds a drive's downloaded files (place's mark in it; also its copy being made, and one set
-// aside) — never moved by a backup (audit 6.160.8 R1-04)
 func isContents(p string) bool {
 	_, err := os.Lstat(filepath.Join(p, place.MarkName))
 	return err == nil
 }
 
-// refused: a part of rel the drive does not take as a name (its own rules: audit 6.160.8 R3-H8)
 func refused(rules remote.Names, rel string) bool {
 	for _, part := range strings.Split(rel, string(filepath.Separator)) {
 		if rules.Check(part) != nil {
@@ -91,9 +79,6 @@ func refused(rules remote.Names, rel string) bool {
 	return false
 }
 
-// Move moves what src holds into dst (merged). Each file is copied whole and synced before its original
-// goes; a name dst already has is kept and the moved file renamed "name (host).ext". Folders emptied are
-// removed, src itself stays. progress(done, total) after each file.
 func Move(ctx context.Context, src, dst, host string, rules remote.Names, progress func(done, total int)) (Result, error) {
 	var res Result
 	type job struct{ from, to string }
@@ -111,7 +96,7 @@ func Move(ctx context.Context, src, dst, host string, rules remote.Names, progre
 		case d.IsDir() && !sameDisk(src, p):
 			res.Skipped = append(res.Skipped, rel)
 			return filepath.SkipDir
-		case d.IsDir() && isContents(p): // (a drive's downloaded files, maybe the only copy of what it did not send)
+		case d.IsDir() && isContents(p):
 			res.Skipped = append(res.Skipped, rel)
 			return filepath.SkipDir
 		case d.IsDir() && refused(rules, rel):
@@ -141,12 +126,11 @@ func Move(ctx context.Context, src, dst, host string, rules remote.Names, progre
 		}
 		err = moveFile(j.from, to)
 		if errors.Is(err, fs.ErrExist) {
-			// the name is taken under another case (OneDrive's names ignore case): the host's name
 			if to, renamed, err = free(j.to, host, true); err == nil {
 				err = moveFile(j.from, to)
 			}
 		}
-		if errors.Is(err, syscall.EINVAL) { // refused by the drive after all: left, the rest goes on
+		if errors.Is(err, syscall.EINVAL) {
 			res.Left = append(res.Left, strings.TrimPrefix(j.from, src+string(filepath.Separator)))
 			continue
 		}
@@ -161,14 +145,12 @@ func Move(ctx context.Context, src, dst, host string, rules remote.Names, progre
 			progress(i+1, len(jobs))
 		}
 	}
-	for i := len(dirs) - 1; i >= 0; i-- { // deepest first; one still holding something stays
+	for i := len(dirs) - 1; i >= 0; i-- {
 		_ = os.Remove(dirs[i])
 	}
 	return res, nil
 }
 
-// free is a path for a file at p: p itself, or "name (host).ext" (then "name (host 2).ext"…) when taken.
-// taken: p is known to be taken (the drive said so) even when it looks free.
 func free(p, host string, taken bool) (string, bool, error) {
 	if _, err := os.Lstat(p); !taken && errors.Is(err, os.ErrNotExist) {
 		return p, false, nil
@@ -188,17 +170,12 @@ func free(p, host string, taken bool) (string, bool, error) {
 	return "", false, fmt.Errorf("%s: no free name", p)
 }
 
-var rename = os.Rename // (tests: another file system)
+var rename = os.Rename
 
-// moveFile: a rename when it can (same file system), else a copy: into a hidden part beside it, synced and
-// its size checked, then renamed to the name — a copy cut short (the daemon stopped, the machine off) is
-// never there under the file's name to be uploaded as is (audit 6.159.10 F-27); the next run drops the
-// part and copies again. The original goes last.
 func moveFile(from, to string) error {
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
 	}
-	// (another file system: copied; any other failure — a name taken or refused — is the caller's)
 	if err := rename(from, to); !errors.Is(err, syscall.EXDEV) {
 		return err
 	}
@@ -212,7 +189,7 @@ func moveFile(from, to string) error {
 		return err
 	}
 	part := filepath.Join(filepath.Dir(to), "."+filepath.Base(to)+PartSuffix)
-	_ = os.Remove(part) // (left by a run cut short: ours)
+	_ = os.Remove(part)
 	out, err := os.OpenFile(part, os.O_CREATE|os.O_EXCL|os.O_WRONLY, fi.Mode().Perm())
 	if err != nil {
 		return err
@@ -229,7 +206,6 @@ func moveFile(from, to string) error {
 	}
 	if err == nil {
 		_ = os.Chtimes(part, fi.ModTime(), fi.ModTime())
-		// never over a file there (the drive also says "exists" for a name it sees as the same)
 		err = unix.Renameat2(unix.AT_FDCWD, part, unix.AT_FDCWD, to, unix.RENAME_NOREPLACE)
 	}
 	if err != nil {
@@ -239,5 +215,4 @@ func moveFile(from, to string) error {
 	return os.Remove(from)
 }
 
-// PartSuffix ends the hidden name of a file being copied in (".name.ext.sell-part").
 const PartSuffix = ".sell-part"

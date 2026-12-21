@@ -14,22 +14,12 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// Signed in with another account (audit 6.159.10 F-R2-04 / F-09): the store, the cache, the recycle bin
-// and the activity are the old account's. Before anything is sent the daemon starts fresh: the changes not
-// sent yet are copied out into a folder of the home folder, the folders backed up are pointed back at
-// their old places (their files stay in the old account's OneDrive), a report is kept for the shell, and
-// the store and cache are dropped at the next start (ResetMarker) — the daemon exits for that.
-
-// ResetMarker, in the state folder: drop the store and the cache before opening them.
 const ResetMarker = "onedrive.db.reset"
 
-// accountReport, in the state folder: what the change did, until the user has seen it.
 const accountReport = "account-change.json"
 
-// ErrAccountChanged ends Run: signed in with another account, the daemon starts again, fresh.
 var ErrAccountChanged = errors.New("signed in with another account: starting fresh")
 
-// checkAccount compares the drive signed in with the drive of the store; another one: startFresh.
 func (d *Daemon) checkAccount(ctx context.Context) (bool, error) {
 	a, err := d.G.Account(ctx)
 	if err != nil {
@@ -76,7 +66,7 @@ func (d *Daemon) startFresh(ctx context.Context) error {
 		rep["unsent"] = out
 	}
 	var back []string
-	for key, old := range d.backupOld() { // (their files are in the old account's OneDrive)
+	for key, old := range d.backupOld() {
 		if err := os.MkdirAll(old, 0o755); err == nil && d.SetUserDir != nil && d.SetUserDir(key, old) == nil {
 			back = append(back, key)
 		}
@@ -118,7 +108,6 @@ func copyOut(from, to string) error {
 	return o.Close()
 }
 
-// accountChange is the report of the last account change, for the status (nil: none, or seen).
 func (d *Daemon) accountChange() map[string]any {
 	b, err := os.ReadFile(filepath.Join(d.StateDir, accountReport))
 	if err != nil {
@@ -134,7 +123,6 @@ func (d *Daemon) accountChange() map[string]any {
 	return rep
 }
 
-// ResetIfMarked drops the store and the cache when the last run asked for it (another account).
 func ResetIfMarked(stateDir, db, cacheDir string) (bool, error) {
 	if _, err := os.Stat(filepath.Join(stateDir, ResetMarker)); err != nil {
 		return false, nil
@@ -144,7 +132,7 @@ func ResetIfMarked(stateDir, db, cacheDir string) (bool, error) {
 			return false, err
 		}
 	}
-	if err := place.RemoveTree(cacheDir); err != nil { // (never through a mount inside: audit 6.160.8 N1)
+	if err := place.RemoveTree(cacheDir); err != nil {
 		return false, err
 	}
 	return true, os.Remove(filepath.Join(stateDir, ResetMarker))

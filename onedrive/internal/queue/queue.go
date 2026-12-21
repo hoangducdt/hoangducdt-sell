@@ -1,10 +1,3 @@
-// Package queue sends the changes made here to the cloud, oldest first: folders made here,
-// file contents (upload sessions, in chunks, resumed after errors and restarts), renames / moves and
-// deletions. Before replacing a file it checks
-// the cloud's cTag against the one the change was made from: different means the cloud changed too, and
-// both are kept (the change here becomes "name (conflict <host> <date>).ext"). An item made here gets its
-// cloud ID (Rekey) and keeps its inode. Offline stops a run; other failures wait longer each time
-// (docs/6.159.1-onedrive-design.md, decisions 2, 4, 6; traps 5, 6, 10, 12).
 package queue
 
 import (
@@ -25,39 +18,26 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// ErrQuota: the drive is full; uploads wait.
 var ErrQuota = errors.New("queue: OneDrive is full")
 
-// Runner works through the queue.
 type Runner struct {
-	G remote.Drive
-	S *store.Store
-	C *content.Cache
-	// Writing reports a file open for writing here: its upload waits until it is closed.
-	Writing func(ino uint64) bool
-	// OnChange gets what a run changed, for the file system to tell the kernel.
-	OnChange func([]delta.Change)
-	// Host names this machine in conflict copies.
-	Host string
-	// OnProgress, if set, follows transfers: done == total when one ends.
+	G          remote.Drive
+	S          *store.Store
+	C          *content.Cache
+	Writing    func(ino uint64) bool
+	OnChange   func([]delta.Change)
+	Host       string
 	OnProgress func(it *store.Item, kind string, done, total int64)
 
-	ChunkSize int64 // upload session chunk, a multiple of the drive's unit [about 10 MiB]
-	// DeleteLimit: more items than this to delete in the cloud (folders counted with what is in them) and
-	// the deletions wait for a confirmation (store.MetaDeletesConfirmed) [200].
-	DeleteLimit int
-	// DownloadBudget: how long a round starts pinned files' downloads; then those under way stop (what
-	// came whole is kept) and the round ends, so its delta is not held for hours behind a large pin
-	// (6.159.13). 0: no limit.
+	ChunkSize      int64
+	DeleteLimit    int
 	DownloadBudget time.Duration
 
 	now func() time.Time
 
-	// deletions sent lately (a deleter going file by file stays under the limit in each round — audit
-	// 6.159.10 F-02): they count toward the limit for deleteWindow; a confirmation clears them
 	recent        []sentDeletes
 	lastConfirmed int64
-	queueReads    int // the queue read whole (a test counts them: audit 6.159.10 P5-3)
+	queueReads    int
 }
 
 type sentDeletes struct {
@@ -67,21 +47,19 @@ type sentDeletes struct {
 
 const deleteWindow = 10 * time.Minute
 
-// guarded is what a round's guard decided about the queued deletions.
 type guarded struct {
-	held      int            // items held back (0: none)
-	upTo      int64          // deletions queued after this one wait for the next round's guard
-	confirmed int64          // deletions up to this one were confirmed
-	covered   map[int64]bool // inside a folder whose deletion is queued: its DELETE takes them along
-	counts    map[int64]int  // items each deletion removes
+	held      int
+	upTo      int64
+	confirmed int64
+	covered   map[int64]bool
+	counts    map[int64]int
 }
 
-// Stats counts what a run did.
 type Stats struct {
 	Uploaded, Created, Moved, Deleted, Conflicts, Failed, Waiting int
-	Held                                                          int // items whose deletion waits for a confirmation
-	Downloaded                                                    int // pinned files made available here
-	Deferred                                                      int // downloads the budget cut short: next round
+	Held                                                          int
+	Downloaded                                                    int
+	Deferred                                                      int
 }
 
 func (r *Runner) clock() time.Time {
@@ -99,18 +77,14 @@ func (r *Runner) chunk() int64 {
 	return max(c/unit, 1) * unit
 }
 
-// outcome of one operation.
 type outcome int
 
 const (
-	done   outcome = iota // finished (dequeued)
-	later                 // waits for something else this run (parent not in the cloud yet, file open)
-	failed                // failed: tried again after a delay
+	done outcome = iota
+	later
+	failed
 )
 
-// Parallel: file transfers (uploads, downloads) in flight at once, as OneDrive's own — one after another a
-// folder of small files took minutes. Structure changes (mkdir, move, delete) still run alone, with
-// nothing else in flight, so their order holds.
 const Parallel = 4
 
 func (s *Stats) add(o Stats) {
@@ -125,7 +99,6 @@ func (s *Stats) add(o Stats) {
 	s.Deferred += o.Deferred
 }
 
-// a file's contents moving: may run beside others
 func parallel(t *store.Transfer) bool {
 	return t.Kind == store.KindUpload || t.Kind == store.KindDownload
 }
@@ -137,11 +110,10 @@ type result struct {
 	st  Stats
 }
 
-// Run works until nothing more can be done now. Offline returns an error wrapping the network error.
 func (r *Runner) Run(ctx context.Context) (Stats, error) {
 	var st Stats
 	skip := map[int64]bool{}
-	waiting := map[int64]bool{} // waited for something: tried again once something else is done
+	waiting := map[int64]bool{}
 	g, err := r.guard(ctx)
 	if err != nil {
 		return st, err
@@ -149,12 +121,11 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 	held := g.held
 	st.Held = held
 	inflight := map[int64]bool{}
-	var q []store.Transfer // (the queue as read — pick, below)
+	var q []store.Transfer
 	reload := true
-	items := map[[2]string]bool{} // (an item never has two operations at once)
+	items := map[[2]string]bool{}
 	results := make(chan result)
-	var stop error // offline / cancelled: nothing new starts, what runs ends
-	// downloads run on dl: the budget's end cancels it (DownloadBudget)
+	var stop error
 	dl, dlEnd := context.WithCancel(ctx)
 	defer dlEnd()
 	if r.DownloadBudget > 0 {
@@ -168,10 +139,9 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 		st.add(res.st)
 		switch {
 		case tr.Kind == store.KindDownload && res.err != nil && remote.IsCanceled(res.err) && spent():
-			st.Deferred++ // (cut by the budget: neither failed nor waiting — the next round goes on)
+			st.Deferred++
 			skip[tr.ID] = true
 		case remote.IsOffline(res.err) || remote.IsCanceled(res.err) || errors.Is(res.err, remote.ErrNeedLogin):
-			// (signed out: as offline — no failure, no back-off; it goes on once signed in — F-13)
 			if stop == nil {
 				stop = res.err
 			}
@@ -186,18 +156,18 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 		case res.out == later:
 			st.Waiting++
 			skip[tr.ID], waiting[tr.ID] = true, true
-		default: // done: what waited (a parent made, a file closed) may go now
+		default:
 			if tr.Kind == store.KindDelete {
 				r.recent = append(r.recent, sentDeletes{r.clock(), max(g.counts[tr.ID], 1)})
 			}
-			if tr.Kind == store.KindUpload && res.st.Uploaded > 0 { // sent, changed again meanwhile (still
-				skip[tr.ID] = true // queued): the next round sends it — not again and again in this one (F-11)
+			if tr.Kind == store.KindUpload && res.st.Uploaded > 0 {
+				skip[tr.ID] = true
 			}
 			for id := range waiting {
 				delete(skip, id)
 				delete(waiting, id)
 				st.Waiting--
-				reload = true // (dropped from the queue as read)
+				reload = true
 			}
 		}
 	}
@@ -217,9 +187,6 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 			results <- result{tr: tr, out: out, err: err, st: s}
 		}()
 	}
-	// the queue as read (audit 6.159.10 P5-3: read whole for each transfer started — n² rows a round): read
-	// again when it runs out — what was queued meanwhile — or when something that waited may go; what can
-	// no longer go in this round is dropped from it as it is met
 	pick := func() *store.Transfer {
 		if reload {
 			reload = false
@@ -234,15 +201,15 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 		first, firstDown := -1, -1
 		for _, t := range q {
 			if skip[t.ID] || (t.Kind == store.KindDelete && (t.ID > g.upTo || g.covered[t.ID] || (held > 0 && t.ID > g.confirmed))) {
-				continue // done, failed, waiting; or a deletion queued after the guard, taken along by its folder, or held
+				continue
 			}
 			keep = append(keep, t)
 			if inflight[t.ID] || items[[2]string{t.DriveID, t.ItemID}] || t.NextTry > now {
 				continue
 			}
-			if t.Kind != store.KindDownload && first < 0 { // changes made here go first…
+			if t.Kind != store.KindDownload && first < 0 {
 				first = len(keep) - 1
-			} else if t.Kind == store.KindDownload && firstDown < 0 && !spent() { // …then downloads of pinned files
+			} else if t.Kind == store.KindDownload && firstDown < 0 && !spent() {
 				firstDown = len(keep) - 1
 			}
 		}
@@ -261,28 +228,27 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 		var tr *store.Transfer
 		if stop == nil && len(inflight) < Parallel {
 			tr = pick()
-			if tr == nil && stop == nil && !reload { // ran out: what was queued meanwhile
+			if tr == nil && stop == nil && !reload {
 				reload = true
 				tr = pick()
 			}
-			if tr != nil { // as it is now (the queue read may be older)
+			if tr != nil {
 				var cur *store.Transfer
 				if err := r.S.View(ctx, func(tx *store.Tx) (err error) { cur, err = tx.Transfer(tr.ID); return }); err != nil {
 					stop, tr = err, nil
-				} else if cur == nil { // done meanwhile (dropped with its item)
+				} else if cur == nil {
 					skip[tr.ID] = true
 					continue
 				} else {
 					tr = cur
 				}
 			}
-			// a structure change waits until nothing is in flight (then runs alone); a transfer may join
 			if tr != nil && !parallel(tr) && len(inflight) > 0 {
 				tr = nil
 			} else if tr != nil {
 				start(*tr)
 				if !parallel(tr) {
-					handle(<-results) // (alone: done before anything else starts)
+					handle(<-results)
 				}
 				continue
 			}
@@ -294,10 +260,6 @@ func (r *Runner) Run(ctx context.Context) (Stats, error) {
 	}
 }
 
-// guard counts what the queued deletions would remove in the cloud (folders with all they hold). Over
-// DeleteLimit — with the deletions sent in the last minutes — deletions not confirmed are held: a sync
-// that went wrong, a mistaken rm -r (docs/6.159.1-onedrive-design.md, trap 3). The count is read only;
-// the status's numbers are written when they change (audit 6.159.10 P5-2).
 func (r *Runner) guard(ctx context.Context) (guarded, error) {
 	limit := r.DeleteLimit
 	if limit <= 0 {
@@ -335,7 +297,7 @@ func (r *Runner) guard(ctx context.Context) (guarded, error) {
 				total += g.counts[d.ID]
 			}
 		}
-		if g.confirmed > r.lastConfirmed { // confirmed meanwhile: what went before is the user's choice
+		if g.confirmed > r.lastConfirmed {
 			r.recent, r.lastConfirmed = nil, g.confirmed
 		}
 		sent := 0
@@ -370,9 +332,6 @@ func (r *Runner) guard(ctx context.Context) (guarded, error) {
 	return g, err
 }
 
-// countDeletes: which deletions sit inside a folder whose deletion is queued too (rm -r queues every
-// file, then the folder: its one DELETE takes them along, and its subtree already counts them — a folder
-// of 210 files was told as 421), and how many items each of the others removes.
 func countDeletes(tx *store.Tx, dels []store.Transfer) (map[int64]bool, map[int64]int, error) {
 	queued := make(map[[2]string]bool, len(dels))
 	for _, d := range dels {
@@ -397,12 +356,12 @@ func countDeletes(tx *store.Tx, dels []store.Transfer) (map[int64]bool, map[int6
 		if covered[d.ID] {
 			continue
 		}
-		if self == nil { // gone already (its folder's DELETE took it): nothing more to remove
+		if self == nil {
 			counts[d.ID] = 0
 			continue
 		}
 		counts[d.ID] = 1
-		if self.Dir { // (a file is itself only: no subtree query)
+		if self.Dir {
 			n, err := tx.Subtree(d.DriveID, d.ItemID)
 			if err != nil {
 				return nil, nil, err
@@ -413,9 +372,6 @@ func countDeletes(tx *store.Tx, dels []store.Transfer) (map[int64]bool, map[int6
 	return covered, counts, nil
 }
 
-// KeepDeletes drops the deletions not confirmed yet (a held mass deletion the user keeps, as OneDrive's own
-// Restore): the items show again — their contents come back from the cloud when opened — and the changes
-// say where, for the mount to drop its "no such file". It returns how many items came back.
 func KeepDeletes(ctx context.Context, s *store.Store) (int, []delta.Change, error) {
 	var changes []delta.Change
 	err := s.Update(ctx, func(tx *store.Tx) error {
@@ -449,21 +405,16 @@ func KeepDeletes(ctx context.Context, s *store.Store) (int, []delta.Change, erro
 	return len(changes), changes, err
 }
 
-// ConfirmDeletes lets every deletion queued so far go, whatever their number (the command line); it
-// returns how many items they remove.
 func ConfirmDeletes(ctx context.Context, s *store.Store) (int, error) {
 	return ConfirmDeletesUpTo(ctx, s, math.MaxInt64)
 }
 
-// DeletesShown is the last deletion counted in the held number the status shows (0: none held).
 func DeletesShown(ctx context.Context, s *store.Store) int64 {
 	var n int64
 	_ = s.View(ctx, func(tx *store.Tx) (err error) { n, err = tx.Meta(store.MetaDeletesUpTo); return })
 	return n
 }
 
-// ConfirmDeletesUpTo lets go the deletions queued up to upTo — the ones the user was shown (audit
-// 6.159.10 F-R2-02: a notice of 4 let go the 9 deleted after it); it returns how many items they remove.
 func ConfirmDeletesUpTo(ctx context.Context, s *store.Store, upTo int64) (int, error) {
 	n := 0
 	err := s.Update(ctx, func(tx *store.Tx) error {
@@ -498,7 +449,6 @@ func ConfirmDeletesUpTo(ctx context.Context, s *store.Store, upTo int64) (int, e
 	return n, err
 }
 
-// fail records a failure; the next try waits 1, 2, 4… minutes up to an hour (or wait).
 func (r *Runner) fail(ctx context.Context, tr *store.Transfer, err error, wait time.Duration) {
 	tr.Attempts++
 	if err != nil {
@@ -516,7 +466,7 @@ func (r *Runner) one(ctx context.Context, tr *store.Transfer, st *Stats) (outcom
 	if err := r.S.View(ctx, func(tx *store.Tx) (err error) { it, err = tx.Get(tr.DriveID, tr.ItemID); return }); err != nil {
 		return failed, err
 	}
-	if it == nil { // gone meanwhile: nothing to send
+	if it == nil {
 		return done, r.S.Update(ctx, func(tx *store.Tx) error { return tx.Dequeue(tr.DriveID, tr.ItemID, tr.Kind) })
 	}
 	switch tr.Kind {
@@ -531,7 +481,7 @@ func (r *Runner) one(ctx context.Context, tr *store.Transfer, st *Stats) (outcom
 	case store.KindDownload:
 		if !it.Dir && !content.Local(it) {
 			err := r.hydrate(ctx, it)
-			r.progress(it, store.KindDownload, it.Size, it.Size) // (ended, either way)
+			r.progress(it, store.KindDownload, it.Size, it.Size)
 			if err != nil {
 				return failed, err
 			}
@@ -543,18 +493,15 @@ func (r *Runner) one(ctx context.Context, tr *store.Transfer, st *Stats) (outcom
 
 func ref(it *store.Item) remote.Ref { return remote.Ref{DriveID: it.DriveID, ID: it.ID} }
 
-// parentReady returns the item's parent when it exists in the cloud (nil: wait for its mkdir).
 func (r *Runner) parentReady(ctx context.Context, it *store.Item) (*store.Item, error) {
 	var p *store.Item
 	err := r.S.View(ctx, func(tx *store.Tx) (err error) { p, err = tx.Get(it.ParentDrive, it.ParentID); return })
-	if err != nil || p == nil || p.IsLocal() || p.Orphan { // not in the cloud (yet / any more)
+	if err != nil || p == nil || p.IsLocal() || p.Orphan {
 		return nil, err
 	}
 	return p, nil
 }
 
-// hydrate downloads a pinned file, telling its progress as bytes come in — at most twice a second, and
-// below the total until it is done (a broken run counted twice must not show the file finished): 6.159.13
 func (r *Runner) hydrate(ctx context.Context, it *store.Item) error {
 	have, _, _ := r.C.Cached(ctx, it)
 	r.progress(it, store.KindDownload, min(have, it.Size-1), it.Size)
@@ -575,7 +522,6 @@ func (r *Runner) hydrate(ctx context.Context, it *store.Item) error {
 	})
 }
 
-// progressEvery: how often a download tells its progress (a var: tests)
 var progressEvery = 500 * time.Millisecond
 
 func (r *Runner) progress(it *store.Item, kind string, done, total int64) {
@@ -590,7 +536,6 @@ func (r *Runner) changed(c ...delta.Change) {
 	}
 }
 
-// rekey gives an item made here the ID the cloud gave it (in tx), moving its cache file along.
 func (r *Runner) rekey(tx *store.Tx, it *store.Item, newID string) error {
 	if newID == it.ID {
 		return nil
@@ -603,14 +548,12 @@ func (r *Runner) rekey(tx *store.Tx, it *store.Item, newID string) error {
 		if err := os.Rename(from, to); err != nil {
 			return err
 		}
-		tx.OnRollback(func() { _ = os.Rename(to, from) }) // (not committed: back where the database points — F-14)
+		tx.OnRollback(func() { _ = os.Rename(to, from) })
 	}
 	it.ID = newID
 	return nil
 }
 
-// leaving: the cloud's item that has the name wanted was deleted, moved or renamed here, and that is still
-// to be sent: the name comes free then.
 func (r *Runner) leaving(ctx context.Context, there *remote.Item) (bool, error) {
 	var it *store.Item
 	err := r.S.View(ctx, func(tx *store.Tx) (err error) { it, err = tx.Get(there.DriveID, there.ID); return })
@@ -623,8 +566,8 @@ func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome,
 		return later, err
 	}
 	got, err := r.G.Mkdir(ctx, ref(p), it.Name)
-	made := true                             // (false: a folder that was there already — kept whatever happens here)
-	if errors.Is(err, remote.ErrNameTaken) { // a folder of that name came meanwhile: the two become one
+	made := true
+	if errors.Is(err, remote.ErrNameTaken) {
 		made = false
 		if got, err = r.G.Child(ctx, ref(p), it.Name); err == nil {
 			if wait, kerr := r.leaving(ctx, got); wait || kerr != nil {
@@ -657,7 +600,7 @@ func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome,
 		cur.ETag, cur.CTag, cur.Orphan = got.ETag, got.CTag, false
 		return tx.Put(cur)
 	})
-	if err == nil && gone && made { // removed here while it was made: it goes from the cloud too (F-12)
+	if err == nil && gone && made {
 		if err := r.G.Delete(ctx, remote.Ref{DriveID: p.DriveID, ID: got.ID}); err != nil && !errors.Is(err, remote.ErrNotFound) {
 			return failed, err
 		}
@@ -669,9 +612,6 @@ func (r *Runner) mkdir(ctx context.Context, it *store.Item, st *Stats) (outcome,
 	return done, err
 }
 
-// movedMeanwhile: an item made here renamed or moved while it was being made in the cloud (a browser's
-// x.part → x) — what was sent had the old name: a move follows, and the next sync keeps the new one
-// (audit 6.159.10 F-03).
 func (r *Runner) movedMeanwhile(tx *store.Tx, sent, cur *store.Item) error {
 	if cur.Name == sent.Name && cur.ParentDrive == sent.ParentDrive && cur.ParentID == sent.ParentID {
 		return nil
@@ -685,14 +625,14 @@ func (r *Runner) move(ctx context.Context, it *store.Item, st *Stats) (outcome, 
 		return r.S.Update(ctx, func(tx *store.Tx) error { return tx.Dequeue(it.DriveID, it.ID, store.KindMove) })
 	}
 	if it.IsLocal() || it.LocalDeleted {
-		return done, dequeue() // its upload / deletion carries it
+		return done, dequeue()
 	}
 	p, err := r.parentReady(ctx, it)
 	if err != nil || p == nil {
 		return later, err
 	}
 	got, err := r.G.Move(ctx, ref(it), ref(p), it.Name)
-	if errors.Is(err, remote.ErrNotFound) { // deleted in the cloud: the sync settles it
+	if errors.Is(err, remote.ErrNotFound) {
 		return done, dequeue()
 	}
 	if err != nil {
@@ -706,7 +646,7 @@ func (r *Runner) move(ctx context.Context, it *store.Item, st *Stats) (outcome, 
 		if err := tx.Dequeue(cur.DriveID, cur.ID, store.KindMove); err != nil {
 			return err
 		}
-		if cur.Name == it.Name && cur.ParentID == it.ParentID { // not moved again meanwhile
+		if cur.Name == it.Name && cur.ParentID == it.ParentID {
 			cur.LocalMeta = false
 		} else if err := tx.Enqueue(cur.DriveID, cur.ID, store.KindMove); err != nil {
 			return err
@@ -721,12 +661,9 @@ func (r *Runner) move(ctx context.Context, it *store.Item, st *Stats) (outcome, 
 }
 
 func (r *Runner) remove(ctx context.Context, it *store.Item, st *Stats) (outcome, error) {
-	// (one inside a folder whose deletion is queued too is never started: the round's guard leaves it to
-	// that folder's DELETE, which takes it along — no call of its own, and no scan of the queue per item,
-	// quadratic for rm -r of a big folder: audit 6.159.10 F-10)
 	err := r.G.Delete(ctx, ref(it))
 	if err != nil && !errors.Is(err, remote.ErrNotFound) {
-		return failed, err // 423 locked, 403 read-only…: tried again later
+		return failed, err
 	}
 	err = r.S.Update(ctx, func(tx *store.Tx) error {
 		var drop func(drive, id string) error
@@ -736,7 +673,7 @@ func (r *Runner) remove(ctx context.Context, it *store.Item, st *Stats) (outcome
 				return err
 			}
 			for _, k := range kids {
-				if k.Dirty || k.IsLocal() { // changed / made here meanwhile: kept, re-made by its upload
+				if k.Dirty || k.IsLocal() {
 					k.Orphan = true
 					if err := tx.Put(k); err != nil {
 						return err
@@ -753,7 +690,6 @@ func (r *Runner) remove(ctx context.Context, it *store.Item, st *Stats) (outcome
 			}
 			return tx.Delete(drive, id)
 		}
-		// in the cloud's recycle bin now: listed, to bring back (6.159.11.6)
 		if it.Scope == "me" {
 			if err := tx.AddBin(it, tx.Path(it), r.clock()); err != nil {
 				return err
@@ -767,7 +703,6 @@ func (r *Runner) remove(ctx context.Context, it *store.Item, st *Stats) (outcome
 	return done, err
 }
 
-// snapshot is the local file an upload sends.
 type snapshot struct {
 	size  int64
 	mtime time.Time
@@ -781,7 +716,7 @@ func (r *Runner) snap(ctx context.Context, it *store.Item) (snapshot, error) {
 	}
 	defer f.Close()
 	h := r.G.NewHash()
-	n, err := io.Copy(h, remote.ContextReader(ctx, f)) // (stops with the run: U1)
+	n, err := io.Copy(h, remote.ContextReader(ctx, f))
 	if err != nil {
 		return snapshot{}, err
 	}
@@ -800,16 +735,14 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 		return later, err
 	}
 	asNew, base := it.IsLocal() || it.Orphan, ""
-	if !asNew { // the cloud must still have the version the change was made from (trap 6: not If-Match)
+	if !asNew {
 		cloud, err := r.G.Get(ctx, ref(it))
 		switch {
 		case errors.Is(err, remote.ErrNotFound):
-			asNew = true // deleted in the cloud meanwhile: the change becomes a new file
+			asNew = true
 		case err != nil:
 			return failed, err
 		case it.CTag != "" && cloud.CTag != it.CTag:
-			// the cloud has this machine's own bytes: an upload that got there before the daemon could
-			// write it down (it died) — sent, not a change made there (audit 6.159.10 F-16)
 			if h := cloud.Hash; h != "" {
 				if sn, err := r.snap(ctx, it); err == nil && sn.hash == h {
 					return done, r.uploaded(ctx, it, sn, cloud, st)
@@ -826,7 +759,6 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 	}
 	r.progress(it, store.KindUpload, 0, sn.size)
 	defer r.progress(it, store.KindUpload, sn.size, sn.size)
-	// where it goes: over the item, or a new file
 	to := remote.Target{Parent: ref(p), Name: it.Name, MTime: sn.mtime}
 	if !asNew {
 		to.Item, to.CTag = ref(it), base
@@ -836,7 +768,7 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 		if fi, err := os.Stat(r.C.Path(it.DriveID, it.ID)); err != nil {
 			return failed, err
 		} else if fi.Size() != 0 {
-			return later, nil // changed while being read
+			return later, nil
 		}
 		got, err = r.G.PutEmpty(ctx, to)
 	} else {
@@ -846,10 +778,9 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 		}
 	}
 	if errors.Is(err, remote.ErrChanged) {
-		return later, nil // (compared again, then: both kept)
+		return later, nil
 	}
 	if errors.Is(err, remote.ErrNameTaken) {
-		// this very content, sent before with its answer lost: that file is this one, not a second version
 		there, cerr := r.G.Child(ctx, ref(p), it.Name)
 		if cerr == nil {
 			if wait, err := r.leaving(ctx, there); wait || err != nil {
@@ -869,7 +800,7 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 				return done, r.uploaded(ctx, it, sn, there, st)
 			}
 		}
-		return done, r.renameForConflict(ctx, it, st) // a cloud file of this name appeared
+		return done, r.renameForConflict(ctx, it, st)
 	}
 	if err != nil {
 		return failed, err
@@ -880,23 +811,21 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 	return done, r.uploaded(ctx, it, sn, got, st)
 }
 
-// session uploads through an upload session, resuming the one saved in tr when the file is unchanged. The
-// item comes with done only.
 func (r *Runner) session(ctx context.Context, tr *store.Transfer, it *store.Item, to remote.Target, sn snapshot) (*remote.Item, outcome, error) {
 	save := func() error { return r.S.Update(ctx, func(tx *store.Tx) error { return tx.UpdateTransfer(tr) }) }
 	for attempt := 0; attempt < 3; attempt++ {
 		if tr.UploadURL != "" && (tr.SrcSize != sn.size || tr.SrcMTime != sn.mtime.UnixNano()) {
-			_ = r.G.CancelUpload(ctx, tr.UploadURL) // the file changed: start over
+			_ = r.G.CancelUpload(ctx, tr.UploadURL)
 			tr.UploadURL = ""
 		}
-		if tr.UploadURL != "" { // resume: ask where the session is
+		if tr.UploadURL != "" {
 			off, whole, err := r.G.UploadOffset(ctx, tr.UploadURL)
 			switch {
 			case err == nil && whole != nil:
 				tr.UploadURL, tr.Offset = "", 0
 				return whole, done, save()
 			case errors.Is(err, remote.ErrSessionExpired):
-				tr.UploadURL = "" // (trap 5): a new one
+				tr.UploadURL = ""
 			case err != nil:
 				return nil, failed, err
 			case off >= 0:
@@ -919,7 +848,7 @@ func (r *Runner) session(ctx context.Context, tr *store.Transfer, it *store.Item
 			return nil, failed, errors.Join(err, save())
 		}
 		if errors.Is(err, remote.ErrSessionExpired) {
-			tr.UploadURL = "" // mid-way: a new one, from the start
+			tr.UploadURL = ""
 			continue
 		}
 		return got, o, err
@@ -936,10 +865,9 @@ func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item,
 	buf := make([]byte, r.chunk())
 	for tr.Offset < sn.size {
 		if r.Writing != nil && r.Writing(it.Inode) {
-			return nil, later, nil // being written again: the session waits (it is resumed or restarted)
+			return nil, later, nil
 		}
 		if fi, err := f.Stat(); err != nil || fi.Size() != sn.size {
-			// (its parts would stay in the cloud until it expires — audit 6.159.10 F-26)
 			_ = r.G.CancelUpload(ctx, tr.UploadURL)
 			tr.UploadURL = ""
 			_ = save()
@@ -950,7 +878,7 @@ func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item,
 			return nil, failed, err
 		}
 		got, err := r.G.UploadChunk(ctx, tr.UploadURL, buf[:n], tr.Offset, sn.size)
-		if errors.Is(err, remote.ErrOffset) { // ask the session where it is
+		if errors.Is(err, remote.ErrOffset) {
 			off, whole, err := r.G.UploadOffset(ctx, tr.UploadURL)
 			if err != nil {
 				return nil, failed, err
@@ -963,7 +891,7 @@ func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item,
 				return nil, failed, errors.New("queue: the session reports no range")
 			}
 			tr.Offset = off
-			return nil, failed, save() // tried again soon, from there
+			return nil, failed, save()
 		}
 		if err != nil {
 			return nil, failed, err
@@ -982,7 +910,6 @@ func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item,
 	return nil, failed, errors.New("queue: the session wants no more bytes but gave no item")
 }
 
-// uploaded records a successful upload: the item becomes the cloud's version unless it changed meanwhile.
 func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got *remote.Item, st *Stats) error {
 	var ch []delta.Change
 	err := r.S.Update(ctx, func(tx *store.Tx) error {
@@ -991,7 +918,7 @@ func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got 
 			return err
 		}
 		newID := got.ID
-		if cur == nil || cur.LocalDeleted { // deleted here while uploading: the copy just made goes too
+		if cur == nil || cur.LocalDeleted {
 			if cur == nil {
 				go func() {
 					_ = r.G.Delete(context.Background(), remote.Ref{DriveID: it.DriveID, ID: newID})
@@ -1008,7 +935,7 @@ func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got 
 		}
 		cur.ETag, cur.CTag, cur.QuickXor = got.ETag, got.CTag, got.Hash
 		cur.Orphan, cur.Conflict = false, false
-		if cur.Size == sn.size && cur.MTime.Equal(sn.mtime) { // unchanged since read: clean now
+		if cur.Size == sn.size && cur.MTime.Equal(sn.mtime) {
 			cur.Dirty = false
 			if err := tx.Dequeue(cur.DriveID, cur.ID, store.KindUpload); err != nil {
 				return err
@@ -1017,7 +944,7 @@ func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got 
 			if err := r.C.MarkClean(tx, cur); err != nil {
 				return err
 			}
-		} // else: changed again while uploading — still dirty and queued, now based on this version
+		}
 		ch = append(ch, delta.Change{Ino: cur.Inode})
 		return tx.Put(cur)
 	})
@@ -1028,11 +955,10 @@ func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got 
 	return err
 }
 
-// ConflictName is where a change that lost to a cloud change is kept: "name (conflict host date).ext".
 func ConflictName(name, host string, day time.Time) string {
 	ext := path.Ext(name)
 	stem := strings.TrimSuffix(name, ext)
-	if stem == "" { // ".bashrc"
+	if stem == "" {
 		stem, ext = name, ""
 	}
 	if host = strings.Map(func(r rune) rune {
@@ -1046,7 +972,6 @@ func ConflictName(name, host string, day time.Time) string {
 	return fmt.Sprintf("%s (conflict %s %s)%s", stem, host, day.Format("2006-01-02"), ext)
 }
 
-// freeName returns name, or name with " 2", " 3"… before the extension, unused in the folder.
 func (r *Runner) freeName(tx *store.Tx, drive, parent, name string) (string, error) {
 	kids, err := tx.VisibleChildren(drive, parent)
 	if err != nil {
@@ -1070,8 +995,6 @@ func (r *Runner) freeName(tx *store.Tx, drive, parent, name string) (string, err
 	return cand, nil
 }
 
-// conflict keeps both: the change made here moves to a new local item named for the conflict (uploaded as
-// a new file), and the item takes the cloud's version (downloaded again when read).
 func (r *Runner) conflict(ctx context.Context, it *store.Item, cloud *remote.Item, st *Stats) error {
 	var ch []delta.Change
 	err := r.S.Update(ctx, func(tx *store.Tx) error {
@@ -1089,7 +1012,7 @@ func (r *Runner) conflict(ctx context.Context, it *store.Item, cloud *remote.Ite
 		if err := os.Rename(from, to); err != nil {
 			return err
 		}
-		tx.OnRollback(func() { _ = os.Rename(to, from) }) // (F-14)
+		tx.OnRollback(func() { _ = os.Rename(to, from) })
 		if err := tx.Put(cp); err != nil {
 			return err
 		}
@@ -1118,8 +1041,6 @@ func (r *Runner) conflict(ctx context.Context, it *store.Item, cloud *remote.Ite
 	return err
 }
 
-// renameForConflict: a new file's name was taken in the cloud by a file this machine has not seen yet; the
-// file made here takes a conflict name and goes up under it.
 func (r *Runner) renameForConflict(ctx context.Context, it *store.Item, st *Stats) error {
 	var ch []delta.Change
 	err := r.S.Update(ctx, func(tx *store.Tx) error {

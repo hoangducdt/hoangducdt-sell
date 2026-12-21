@@ -3,10 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
-// scripts/install.sh prints in the interface language (4.27): the dotfiles installer runs it in English or
-// Chinese too. Messages go through t "…tiếng Việt…" with a row in scripts/install-i18n.tsv.
 const root = path.join(__dirname, "..");
-// install.sh and the scripts it runs while installing (their output is in the installer's log)
 const FILES = ["scripts/install.sh", "scripts/link.sh", "scripts/niri-include.sh"];
 const SRC = FILES.map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n");
 const TSV = path.join(root, "scripts/install-i18n.tsv");
@@ -31,13 +28,16 @@ test("install scripts: every t \"…\" message has an English and a Chinese row"
     assert.deepEqual(missing, []);
 });
 
-test("install scripts: no Vietnamese text printed outside t \"…\" (comments and the niri file's comment aside)", () => {
+test("install scripts: no Vietnamese text printed outside t \"…\" (--help and the niri file's comment aside)", () => {
     const raw = [];
-    SRC.split("\n").forEach((l, i) => {
+    const help = SRC.indexOf("\nusage() {"), end = SRC.indexOf("\n}\n", help);
+    assert.ok(help > 0 && end > help, "the --help text is found");
+    const blank = SRC.slice(0, help) + SRC.slice(help, end).replace(/[^\n]/g, "") + SRC.slice(end);
+    blank.split("\n").forEach((l, i) => {
         if (/^\s*#/.test(l)) return;
         const code = l.replace(/\s#\s.*$/, "").replace(/\bt "((?:[^"\\]|\\.)*)"/g, "");
-        if (/^\s*printf '\/\/ /.test(code)) return;          // the comment written into sell-autostart.kdl
-        if (/awk .*\/\^# màu theo theme của shell\//.test(code)) return;   // matches the marker in the user's files
+        if (/^\s*printf '\/\/ /.test(code)) return;
+        if (/awk .*\/\^# màu theo theme của shell\//.test(code)) return;
         if (VN.test(code)) raw.push(`${i + 1}: ${l.trim()}`);
     });
     assert.deepEqual(raw, []);
@@ -62,7 +62,6 @@ test("install.sh speaks the chosen language (DOT_LANG, else the shell's config, 
     assert.match(err({ DOT_LANG: "zh" }), /未知选项/);
     assert.match(err({ LANG: "en_US.UTF-8" }), /unknown option/);
     assert.match(err({ LANG: "vi_VN.UTF-8" }), /tuỳ chọn lạ/);
-    // the language picked in the shell's Settings wins over LANG
     const home = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sell-i18n-"));
     fs.mkdirSync(path.join(home, ".config/hoangducdt"), { recursive: true });
     fs.writeFileSync(path.join(home, ".config/hoangducdt/config.json"), JSON.stringify({ appearance: { language: "zh" } }));

@@ -4,8 +4,6 @@ import Quickshell
 import qs.config
 import "../lib/lyrics.js" as L
 
-// Synced lyrics for the current track from lrclib.net. Fetched only while a
-// view shows them (acquire/release) and when media.lyrics is on; only title/artist/length are sent.
 Singleton {
     id: root
 
@@ -18,7 +16,7 @@ Singleton {
     readonly property string key: p ? (p.trackArtist ?? "") + "|" + (p.trackTitle ?? "") : ""
     property var lines: []
     property string plain: ""
-    property string status: ""          // "" | loading | none | error
+    property string status: ""
     property int index: -1
     property var cache: ({})
     property string loadedKey: ""
@@ -60,7 +58,6 @@ Singleton {
         x.send();
     }
 
-    // Follow the playback position while shown.
     Timer {
         running: root.users > 0 && root.lines.length > 0 && (root.p?.isPlaying ?? false)
         interval: 250

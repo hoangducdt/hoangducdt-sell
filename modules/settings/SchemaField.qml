@@ -4,16 +4,13 @@ import qs.theme
 import qs.services
 import qs.components
 
-// One settings field generated from a JSON schema (lib/schema.js field): name, description and
-// a typed editor. `value` is undefined when unset ("mặc định"); ↺ removes the key.
 StyledRect {
     id: root
     property var field: ({})
     property var value: undefined
-    // plain words over the schema's own (English) text, when the page knows the field
-    property string title: ""              // shown above the key
-    property string desc: ""               // replaces the schema description
-    property var enumLabels: ({})          // enum value → words
+    property string title: ""
+    property string desc: ""
+    property var enumLabels: ({})
     property string icon: ""
     property color iconColor: Theme.colors.m3primary
     readonly property bool isSet: value !== undefined
@@ -50,7 +47,6 @@ StyledRect {
             StyledText { visible: !root.isSet && root.field.kind !== "object"; text: I18n.tr("mặc định"); size: "small"; color: Theme.colors.m3outline }
             StyledSwitch {
                 visible: root.field.kind === "boolean"
-                // unset: show the schema default (not just "off")
                 checked: root.isSet ? root.value === true : root.field.def === true
                 onToggled: root.changedTo(checked)
             }
@@ -68,7 +64,6 @@ StyledRect {
             }
             IconButton { visible: root.isSet; icon: "restart_alt"; padding: 4; onClicked: root.cleared() }
         }
-        // enum: chips
         Flow {
             visible: root.field.kind === "enum"
             Layout.fillWidth: true
@@ -83,13 +78,11 @@ StyledRect {
                 }
             }
         }
-        // list of strings
         ListEditor {
             visible: root.field.kind === "list"
             values: root.field.kind === "list" && Array.isArray(root.value) ? root.value : []
             onEdited: l => l.length ? root.changedTo(l) : root.cleared()
         }
-        // json: raw text
         TextBox {
             visible: root.field.kind === "json"
             Layout.fillWidth: true

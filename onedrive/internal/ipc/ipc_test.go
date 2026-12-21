@@ -58,7 +58,6 @@ func TestRequests(t *testing.T) {
 	if _, err := Call(ctx, p, Request{Cmd: "nope"}); err == nil || !strings.Contains(err.Error(), "unknown command") {
 		t.Fatal(err)
 	}
-	// a second daemon on the same socket is refused
 	s2 := &Server{Path: p, Handle: func(context.Context, Request) (any, error) { return nil, nil }}
 	if err := s2.Serve(ctx); err == nil || !strings.Contains(err.Error(), "in use") {
 		t.Fatalf("second server: %v", err)
@@ -91,7 +90,6 @@ func TestSubscribeAndBadInput(t *testing.T) {
 	if ev["event"] != "transfer" || ev["name"] != "a.txt" || ev["done"] != float64(5) {
 		t.Fatalf("event %s", sc.Text())
 	}
-	// requests still work on a subscribed connection
 	_, _ = c.Write([]byte(`{"id":"s","cmd":"status"}` + "\n"))
 	sc.Scan()
 	if !strings.Contains(sc.Text(), `"id":"s"`) {
@@ -101,7 +99,7 @@ func TestSubscribeAndBadInput(t *testing.T) {
 
 func TestStaleSocketReplacedAndNoDaemon(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "s.sock")
-	if err := os.WriteFile(p, nil, 0o600); err != nil { // left by a daemon that died
+	if err := os.WriteFile(p, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Call(context.Background(), p, Request{Cmd: "status"}); err == nil || !strings.Contains(err.Error(), "not running") {
@@ -133,8 +131,6 @@ func TestPathOf(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-19: one connection ran its commands one after another: a slow one (freeing a big
-// folder, opening a version) held back the status the shell polls. Each runs on its own now.
 func TestSlowHandlerDoesNotBlockStatus(t *testing.T) {
 	release := make(chan struct{})
 	defer close(release)

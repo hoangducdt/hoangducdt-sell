@@ -4,8 +4,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower as UP
 
-// power-profiles-daemon: power-saver | balanced | performance — through Quickshell's PowerProfiles
-// (D-Bus signals: no polling). `available` is checked once (the daemon present on the system bus).
 Singleton {
     id: root
 

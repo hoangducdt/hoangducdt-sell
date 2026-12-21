@@ -1,8 +1,3 @@
-// Drives native/fps-layer/sell_fps.c's frame clock with made-up times (tests/fps-layer.test.js):
-//   harness <scenario>   idle: 3 s of 60 FPS, 5 s without a frame, 1 s of 60 FPS again
-//                        tables: 100 instances / devices are all kept (5.73 M1: a fixed 16 lost the rest)
-//                        gipa: vkGetInstanceProcAddr(NULL, …) gives global functions only (5.73 M3)
-// Sends to $HOME/.local/state/hoangducdt/fps.sock like the layer in a game.
 #include "../../native/fps-layer/sell_fps.c"
 #include <string.h>
 
@@ -31,6 +26,6 @@ int main(int argc, char **argv) {
         if (!vkGetInstanceProcAddr(VK_NULL_HANDLE, "vkGetInstanceProcAddr")) { puts("no vkGetInstanceProcAddr"); return 1; }
         return 0;
     }
-    usleep(200000);   // let the reader take the last lines
+    usleep(200000);
     return 0;
 }

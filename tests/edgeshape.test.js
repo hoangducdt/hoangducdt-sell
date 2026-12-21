@@ -12,16 +12,16 @@ test("free panel: four convex corners", () => {
 
 test("top-attached panel: concave ears outside the box on the top edge", () => {
   const p = E.path(100, 50, 10, { top: true });
-  assert.match(p, /^M -10 0 /);          // left ear starts outside
-  assert.match(p, /L 110 0 A 10 10 0 0 0 100 10/); // right ear
-  assert.match(p, /A 10 10 0 0 1 90 50/); // convex bottom-right
+  assert.match(p, /^M -10 0 /);
+  assert.match(p, /L 110 0 A 10 10 0 0 0 100 10/);
+  assert.match(p, /A 10 10 0 0 1 90 50/);
 });
 
 test("corner panel (top+right): square top-right, ears on the other ends", () => {
   const p = E.path(100, 50, 10, { top: true, right: true });
-  assert.match(p, /L 100 0 /);            // square corner
-  assert.match(p, /L 100 60 A 10 10 0 0 0 90 50/); // ear down the right edge
-  assert.match(p, /^M -10 0 /);           // ear along the top edge
+  assert.match(p, /L 100 0 /);
+  assert.match(p, /L 100 60 A 10 10 0 0 0 90 50/);
+  assert.match(p, /^M -10 0 /);
 });
 
 test("radius is clamped to half the smallest side", () => {
@@ -42,15 +42,15 @@ test("screenInsets: framed screens keep insets, others get zero", () => {
     assert.deepEqual(E.screenInsets(ins, ["DP-1"], "DP-1"), ins);
     assert.deepEqual(E.screenInsets(ins, ["DP-1"], "DP-3"), { top: 0, bottom: 0, left: 0, right: 0 });
     assert.deepEqual(E.screenInsets(ins, null, "DP-3"), ins);
-    assert.deepEqual(E.screenInsets(ins, ["DP-1"], ""), ins); // unknown screen: keep frame insets
+    assert.deepEqual(E.screenInsets(ins, ["DP-1"], ""), ins);
 });
 
 test("frame without side/bottom border: only corners under the bar are rounded", () => {
     const p = E.frame(1000, 600, { top: 40, right: 0, bottom: 0, left: 0 }, 20);
     const arcs = (p.match(/A /g) || []).length;
-    assert.equal(arcs, 2);                 // two corners under the top bar
-    assert.ok(p.includes("L 1000 600"));  // bottom-right corner is square
-    assert.ok(p.includes("L 0 600"));     // bottom-left corner is square
+    assert.equal(arcs, 2);
+    assert.ok(p.includes("L 1000 600"));
+    assert.ok(p.includes("L 0 600"));
 });
 
 test("screenInsets / screenAllowed accept a single screen name string", () => {
@@ -76,15 +76,15 @@ test("skylinePath: ears flare along the top edge, steps are rounded, one subpath
     const W = 1000, H = 600;
     const p = E.skylinePath([{ x0: 100, x1: 300, d: 40 }, { x0: 200, x1: 400, d: 200 }, { x0: 600, x1: 700, d: 40 }], W, H, 20);
     assert.equal((p.match(/M /g) || []).length, 2);
-    assert.ok(p.startsWith("M 80 0"));             // left ear starts beyond x=100 on the top edge
-    assert.ok(p.includes("Q 400 0 420 0"));          // right ear of the first component flares to x=420
-    assert.ok(p.includes("Q 200 40"));               // concave fillet at the depth step
+    assert.ok(p.startsWith("M 80 0"));
+    assert.ok(p.includes("Q 400 0 420 0"));
+    assert.ok(p.includes("Q 200 40"));
     assert.ok(!/NaN/.test(p));
 });
 
 test("skylinePath: attached to the right screen edge → no ear past the edge, flare down the edge", () => {
     const p = E.skylinePath([{ x0: 600, x1: 1000, d: 300 }], 1000, 600, 20);
-    assert.ok(p.includes("Q 1000 300 1000 320"));   // flare along the right edge below the panel
+    assert.ok(p.includes("Q 1000 300 1000 320"));
     assert.ok(!p.includes("1020"));
 });
 
@@ -110,28 +110,23 @@ test("barInsets: the band goes on the bar's edge, the frame border on the others
 });
 
 test("blurPieces: panel corners square where attached, ears match path()'s concave arcs", () => {
-  // bottom-attached (launcher): bottom corners square, ears flare left/right along the bottom
   let b = E.blurPieces(200, 100, 20, { bottom: true });
   assert.deepEqual(b.radii, { tl: 20, tr: 20, br: 0, bl: 0 });
   assert.deepEqual(b.ears, [
-    { x: 200, y: 80, w: 20, h: 20, cx: 220, cy: 80 },   // BR "h": rect [w,w+r]×[h-r,h], circle at (w+r, h-r)
-    { x: -20, y: 80, w: 20, h: 20, cx: -20, cy: 80 }    // BL "h"
+    { x: 200, y: 80, w: 20, h: 20, cx: 220, cy: 80 },
+    { x: -20, y: 80, w: 20, h: 20, cx: -20, cy: 80 }
   ]);
-  // the ear rect touches the path's arc endpoints
   const p = E.path(200, 100, 20, { bottom: true });
   assert.match(p, /L 200 80 A 20 20 0 0 0 220 100/);
-  // top+left corner panel (AI): TL square, TR "h" ear to the right, BL "v" ear below
   b = E.blurPieces(300, 400, 20, { top: true, left: true });
   assert.deepEqual(b.radii, { tl: 0, tr: 0, br: 20, bl: 0 });
   assert.deepEqual(b.ears, [
     { x: 300, y: 0, w: 20, h: 20, cx: 320, cy: 20 },
     { x: 0, y: 400, w: 20, h: 20, cx: 20, cy: 420 }
   ]);
-  // free panel: four round corners, no ears; radius clamped to half the size
   b = E.blurPieces(30, 30, 40, {});
   assert.deepEqual(b.radii, { tl: 15, tr: 15, br: 15, bl: 15 });
   assert.deepEqual(b.ears, []);
-  // top+left+bottom (AI full height): left corners square, ears to the right top and bottom
   b = E.blurPieces(300, 800, 20, { top: true, left: true, bottom: true });
   assert.deepEqual(b.radii, { tl: 0, tr: 0, br: 0, bl: 0 });
   assert.equal(b.ears.length, 2);
@@ -139,12 +134,10 @@ test("blurPieces: panel corners square where attached, ears match path()'s conca
 
 test("allowedScreens: the chosen screens, or every screen when none of them is connected (audit R3#8)", () => {
     assert.deepEqual(E.allowedScreens(["DP-1"], ["DP-1", "eDP-1"]), ["DP-1"]);
-    assert.deepEqual(E.allowedScreens(["DP-1"], ["eDP-1"]), ["eDP-1"]);       // unplugged: never no bar at all
+    assert.deepEqual(E.allowedScreens(["DP-1"], ["eDP-1"]), ["eDP-1"]);
     assert.deepEqual(E.allowedScreens([], ["eDP-1", "DP-2"]), ["eDP-1", "DP-2"]);
 });
 
-// 4.7.9.4: the dock's reserved space rode on the bar's per-screen windows, so a screen left out of
-// bar.screens reserved nothing for its dock (windows went under it).
 test("reserve: windows on every screen with a bar or a dock; each part only where it is shown", () => {
     assert.deepEqual(E.reserveScreens(["DP-1"], ["DP-3"], ["DP-1", "DP-3", "HDMI-A-1"]), ["DP-1", "DP-3"]);
     assert.deepEqual(E.reserveScreens(["DP-1", "DP-3"], [], ["DP-3", "DP-1"]), ["DP-3", "DP-1"]);
@@ -159,7 +152,6 @@ test("reserve: windows on every screen with a bar or a dock; each part only wher
     assert.equal(E.edgeZone(Object.assign({}, top, { barAutoHidden: true })), 0, "an auto-hidden bar reserves nothing on its edge");
 });
 
-// 3.18.4.1: the insets of one screen from its own bar edge / bar size (one pure formula)
 test("bandInsets: bar band on its edge, frame border elsewhere; floating bar adds its margins", () => {
     const bar = { height: 36, floating: false, margin: 6 };
     assert.deepEqual(E.bandInsets({ edge: "left", frameOn: true, frameThickness: 8, barOn: true, bar }), { top: 8, bottom: 8, left: 36, right: 8 });
@@ -169,30 +161,22 @@ test("bandInsets: bar band on its edge, frame border elsewhere; floating bar add
 });
 
 test("panelPlace: bar panels sit on the screen's bar edge (top bar unchanged, vertical bars slide out of the bar)", () => {
-  // top bar: as before (system panel top-right sliding from the right, network from the top…)
   assert.deepEqual(E.panelPlace("top", "end", false), { edges: ["top", "right"], from: "right" });
   assert.deepEqual(E.panelPlace("top", "end", true), { edges: ["top", "right"], from: "top" });
   assert.deepEqual(E.panelPlace("top", "start", false), { edges: ["top", "left"], from: "left" });
   assert.deepEqual(E.panelPlace("top", "center", true), { edges: ["top"], from: "top" });
-  // bottom bar: same corners, on the bottom
   assert.deepEqual(E.panelPlace("bottom", "end", false), { edges: ["bottom", "right"], from: "right" });
-  // vertical bar: its end is the bottom, its start the top; out of the bar
   assert.deepEqual(E.panelPlace("left", "end", false), { edges: ["left", "bottom"], from: "left" });
   assert.deepEqual(E.panelPlace("right", "start", false), { edges: ["right", "top"], from: "right" });
   assert.deepEqual(E.panelPlace("left", "center", true), { edges: ["left"], from: "left" });
-  // unknown edge → top
   assert.deepEqual(E.panelPlace("", "end", false), { edges: ["top", "right"], from: "right" });
 });
 
-// 5.36: a bar panel whose content reaches (nearly) the far screen edge attaches to it too
 test("edgeshape: fillPlace attaches a tall panel to the opposite edge, full height", () => {
     const place = { edges: ["top", "right"], from: "right" };
-    // short content: unchanged, its own height
     assert.deepEqual(E.fillPlace(place, 500, 1040, 40), { edges: ["top", "right"], from: "right", height: 500, full: false });
-    // within `gap` of the bottom (or more): attached to the bottom, full height
     assert.deepEqual(E.fillPlace(place, 1001, 1040, 40), { edges: ["top", "right", "bottom"], from: "right", height: 1040, full: true });
     assert.deepEqual(E.fillPlace(place, 3000, 1040, 40).height, 1040);
-    // a bottom bar's panel attaches to the top; a left bar's to the right
     assert.deepEqual(E.fillPlace({ edges: ["bottom"], from: "bottom" }, 2000, 900, 40).edges, ["bottom", "top"]);
     assert.deepEqual(E.fillPlace({ edges: ["left", "bottom"], from: "left" }, 2000, 900, 40).edges, ["left", "bottom", "top"]);
 });
@@ -205,8 +189,6 @@ test("reservedEdges: only the edges that reserve space get a reservation window 
     assert.deepEqual(E.reservedEdges(Object.assign({}, o, { barAutoHidden: true, onDock: false })), []);
 });
 
-// skylineBlur vs the drawn skylinePath, point by point (user report 2026-12-06: a drawer merged with
-// the bar blurred past its rounded corners and left its ears sharp — "two parts")
 function pathPolys(d) {
     const t = d.split(/\s+/), polys = [];
     let cur = null, i = 0, last = null;
@@ -258,15 +240,12 @@ function mismatches(spans, W, H, r, region) {
 }
 test("skylineBlur: the blur covers exactly the drawn merged shape (ears, fillets, rounded corners)", () => {
     const W = 800, H = 600, r = 20;
-    // a drawer (y to 240) merged with two bar groups (strips to 36), one wider than the drawer
     const spans = [{ x0: 200, x1: 600, d: 240 }, { x0: 150, x1: 320, d: 36 }, { x0: 560, x1: 700, d: 36 }];
     const pieces = E.skylineBlur(spans, W, H, r);
     assert.deepEqual(mismatches(spans, W, H, r, (x, y) => inPieces(pieces, x, y)), []);
-    // the old blur — the drawer's rect plus one rect for the strips — was off by whole corners
     const old = (x, y) => (x >= 200 && x <= 600 && y <= 240) || (x >= 150 && x <= 700 && y <= 36);
     const oldBad = mismatches(spans, W, H, r, old);
     assert.ok(oldBad.length > 100, String(oldBad.length));
-    // a drawer at the right screen edge: no ear past the edge, a flare down the edge
     const right = [{ x0: 500, x1: 800, d: 240 }, { x0: 450, x1: 560, d: 36 }];
     assert.deepEqual(mismatches(right, W, H, r, (x, y) => inPieces(E.skylineBlur(right, W, H, r), x, y)), []);
     assert.deepEqual(E.skylineBlur([], W, H, r), []);

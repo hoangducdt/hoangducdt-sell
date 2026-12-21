@@ -18,7 +18,6 @@ test("snapLayout: dropped next to another screen snaps flush and aligns, no over
 test("snapLayout: overlapping drop is pushed out to the nearest side", () => {
     const rs = [{ x: 0, y: 0, w: 2560, h: 1080 }, { x: 2000, y: 500, w: 1920, h: 1080 }];
     const out = O.snapLayout(rs, 1);
-    // nearest free side: below (push 580) vs right (push 560) → right
     assert.equal(out[1].x, 2560);
 });
 
@@ -57,9 +56,8 @@ test("toKdl: monitors by make / model / serial (a dock renames ports); unplugged
     const prev = 'output "Maker WIDE34 0x0000A1B2" {\n    mode "2560x1080@99.943"\n    scale 1\n}\n\noutput "Old Maker OLD 1" {\n    scale 1.5\n    position x=0 y=0\n}\n';
     const k = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", mode: "2560x1080@60.000", scale: 1, x: 0, y: 0 }], prev);
     assert.match(k, /output "Maker WIDE34 0x0000A1B2" \{\n {4}mode "2560x1080@60.000"/);
-    assert.match(k, /output "Old Maker OLD 1" \{\n {4}scale 1\.5/);            // not connected now: kept as it was
+    assert.match(k, /output "Old Maker OLD 1" \{\n {4}scale 1\.5/);
     assert.equal((k.match(/WIDE34/g) || []).length, 1);
-    // the old file by port name: the connected monitor's block is replaced, not doubled
     const k2 = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", port: "DP-1", mode: "2560x1080@60.000", scale: 1 }], 'output "DP-1" {\n    scale 2\n}\n');
     assert.doesNotMatch(k2, /output "DP-1"/);
 });
@@ -75,8 +73,6 @@ test("two identical monitors (same make / model / generic serial) → each block
     assert.doesNotMatch(k, /OFFICE24/);
 });
 
-// audit 4 R2#3: the wallpaper picker cut one maker's name off every model (a maker written into the
-// code); now each monitor's own maker
 test("shortModel drops the monitor's own maker in front of its model", () => {
     const O = require("../lib/outputs.js");
     assert.equal(O.shortModel("Maker WIDE34", "Maker Corp"), "WIDE34");
@@ -87,8 +83,6 @@ test("shortModel drops the monitor's own maker in front of its model", () => {
     assert.doesNotMatch(require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/wallpaper/WallpaperPicker.qml"), "utf8"), /replace\(\/\^[A-Z]/);
 });
 
-// audit 5 R3#17: the scale picker offered only 1–2 — a HiDPI monitor at 2.5 / 3, or niri's own
-// fractional scale, could not be chosen nor shown
 test("scaleOptions: 1 to 3, plus the current scale when it is none of them (audit 5 R3#17)", () => {
     const { scaleOptions } = require("../lib/outputs.js");
     const vals = o => o.map(x => x.value);

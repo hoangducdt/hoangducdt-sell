@@ -3,15 +3,13 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 
-// Pill search box. `field` exposes the TextInput (for focus / Keys handling).
 StyledRect {
     id: root
 
     property alias text: input.text
     property alias field: input
     property string placeholder: I18n.tr("Tìm kiếm…")
-    property string icon: "search"     // "" = none
-    // 6.106: Emacs keys (services/EmacsKeys.qml); emacsSkip: the Ctrl+letters the owner's Keys handler uses
+    property string icon: "search"
     property bool emacs: true
     property var emacsSkip: []
 

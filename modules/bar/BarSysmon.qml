@@ -8,25 +8,18 @@ import "../../lib/sysinfo.js" as Sys
 import "../../lib/sparkline.js" as G
 import "../../lib/thresholds.js" as Th
 
-// The resources module: bar.sysmon.items in their order (the "Tài nguyên" widget's cells, as text —
-// lib/sysinfo.js resourceRead). Click: dashboard. Disk items past the low-space thresholds are tinted (6.37).
-// 6.61: "hw:…" items — any hwmon sensor (temperature, fan RPM, voltage), named in a tooltip.
-// 6.43: bar.sysmon.graph — a small line / bars of the last samples, or a gauge, beside each item.
 StyledRect {
     id: root
-    property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
-    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
+    property string screenName: ""
+    readonly property var barS: Theme.barFor(root.screenName)
     readonly property var items: Sys.resourceList(Config.forScreen("bar", root.screenName, "sysmon.items", ["cpu", "ram"]), ["cpu", "ram"])
-    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
     readonly property string itemsKey: JSON.stringify(items)
     readonly property bool shown: items.length > 0
-    // 6.44: warning / critical thresholds per item (disks: disks.warnPct / critPct, 6.37)
     readonly property var limits: Th.settings(Config.forScreen("bar", root.screenName, "sysmon.thresholds", ({})))
     readonly property string graph: G.style(Config.forScreen("bar", root.screenName, "sysmon.graph", "off"))
     readonly property int samples: 20
     readonly property real graphW: vertical ? thick - Theme.padding.normal : 30
     readonly property real graphH: Math.max(8, barS.iconSize - 2)
-    // the samples of one item: SysInfo's history (0..1), the network's scaled to its own peak
     function seriesOf(k: string): var {
         return k === "net" ? G.scaleNet(SysInfo.history("auto")) : (SysInfo.perfHistory[k] ?? []);
     }
@@ -37,7 +30,6 @@ StyledRect {
     implicitWidth: vertical ? thick : row.implicitWidth + Theme.padding.normal * 2
     radius: vertical ? width / 2 : Theme.rounding.full
     color: Theme.colors.m3surfaceContainerHighest
-    // SysInfo reads only the items shown, and only while the module is (token 0 = not held)
     property int held: 0
     function sync(): void {
         if (held) { SysInfo.release(held); held = 0; }
@@ -60,19 +52,16 @@ StyledRect {
                 id: cell
                 required property var modelData
                 Layout.alignment: Qt.AlignCenter
-                // 6.61: a hwmon sensor (fan, voltage, a board / core / NVMe temperature) is named on hover
                 HoverHandler { id: cellHover }
                 BarInfo { target: cell; text: Sys.hwTitle(SysInfo.hwList, cell.modelData.k); hovered: cellHover.hovered }
                 flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
                 columns: root.vertical ? 1 : Math.max(1, children.length)
                 rowSpacing: 0
                 columnSpacing: 3
-                // past its warning / critical threshold (6.44; a disk: disks.warnPct / critPct, 6.37): tertiary / error
                 readonly property string lvl: modelData.k.indexOf("disk:") === 0 ? (modelData.value !== null ? DiskWarn.level(modelData.value) : "ok")
                                             : Th.level(modelData.k, modelData.value, root.limits)
                 readonly property color tint: lvl === "crit" ? Theme.colors.m3error : lvl === "warn" ? Theme.colors.m3tertiary : Theme.colors.m3primary
                 MaterialIcon { Layout.alignment: Qt.AlignCenter; icon: parent.modelData.icon; font.pixelSize: root.barS.iconSize; color: parent.tint }
-                // 6.43: a gauge ring after the icon (items with a share: not the network)
                 CircularProgress {
                     visible: root.graph === "gauge" && parent.modelData.value !== null
                     Layout.alignment: Qt.AlignCenter

@@ -1,6 +1,3 @@
-// audit 6 R2#L4: making intel-rapl energy_uj world-readable (udev RUN chmod / MODE) reopens
-// CVE-2020-8694 (power side channel). The shell only reads it when the kernel allows (the CPU power
-// tile hides otherwise, docs/5.72) — nothing in the repo may loosen its permission.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

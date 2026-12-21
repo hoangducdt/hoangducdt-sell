@@ -6,8 +6,6 @@ import qs.config
 import "../lib/sysinfo.js" as Sys
 import "../lib/proc.js" as Proc
 
-// Audio visualiser data from cava (raw ascii output). Runs only while used and media plays; 30
-// frames a second (the bars ease between frames — 60 doubled the work for no visible gain).
 Singleton {
     id: root
 
@@ -30,7 +28,6 @@ Singleton {
         conf.setText("[general]\nbars = " + bars + "\nframerate = 30\n[input]\nmethod = pipewire\n[output]\nmethod = raw\nraw_target = /dev/stdout\nchannels = stereo\ndata_format = ascii\nascii_max_range = 1000\nbar_delimiter = 59\n[smoothing]\nnoise_reduction = 60\n");
     }
 
-    // setText fails if ~/.cache/sell doesn't exist yet; retry once it does.
     FileView { id: conf; path: root.configPath; printErrors: false; onSaveFailed: retryWrite.start() }
     Timer { id: retryWrite; interval: 1000; onTriggered: root.writeConfig() }
 
@@ -42,8 +39,6 @@ Singleton {
         stdout: SplitParser {
             onRead: line => { root.values = Sys.cava(line, 1000); root.fails = 0; }
         }
-        // cava gone while still wanted (crashed, PipeWire restarted, killed): never leave the last
-        // frame frozen on screen; try again after a pause (longer each time it fails at once)
         onExited: {
             root.values = [];
             if (root.active && !root.restarting) {

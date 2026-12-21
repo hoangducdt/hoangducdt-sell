@@ -1,4 +1,3 @@
-// 6.10: opening an app that already has a window jumps to it; again → the next of its windows.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const L = require("../lib/launcher.js");

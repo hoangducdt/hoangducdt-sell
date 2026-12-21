@@ -6,9 +6,6 @@ import qs.services
 import qs.components
 import "../settings"
 
-// 6.153: dashboard → Docker (services/Docker.qml): containers (running first) with start / stop / restart and
-// their last 200 lines of log; images, disk use, prune the dangling images (a second press confirms). No
-// access to the daemon → why, and what to do. Read while the tab is shown.
 ColumnLayout {
     id: root
 
@@ -21,7 +18,6 @@ ColumnLayout {
     property bool pruneArmed: false
     Timer { id: disarm; interval: 4000; onTriggered: root.pruneArmed = false }
 
-    // no access: why
     StyledRect {
         visible: root.d.state === "noaccess"
         Layout.fillWidth: true
@@ -39,7 +35,6 @@ ColumnLayout {
         }
     }
 
-    // disk use + prune
     RowLayout {
         visible: root.d.state === "ok"
         Layout.fillWidth: true
@@ -65,7 +60,6 @@ ColumnLayout {
     }
     StyledText { visible: Docker.error !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error; text: Docker.error }
 
-    // containers
     SectionTitle { visible: root.d.state === "ok"; text: I18n.tr("Container") }
     StyledText { visible: root.d.state === "ok" && !root.d.containers.length; text: I18n.tr("Chưa có container nào"); color: Theme.colors.m3onSurfaceVariant }
     Repeater {
@@ -103,7 +97,6 @@ ColumnLayout {
             }
         }
     }
-    // the log of the container picked
     StyledRect {
         visible: Docker.logsOf !== "" && root.d.state === "ok"
         Layout.fillWidth: true
@@ -121,12 +114,11 @@ ColumnLayout {
                 color: Theme.colors.m3onSurface
                 wrapMode: TextEdit.Wrap
                 background: null
-                onTextChanged: cursorPosition = length   // (the newest lines in view)
+                onTextChanged: cursorPosition = length
             }
         }
     }
 
-    // images
     SectionTitle { visible: root.d.state === "ok" && root.d.images.length > 0; text: I18n.tr("Image") }
     Flow {
         visible: root.d.state === "ok"

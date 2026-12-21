@@ -6,23 +6,18 @@ import qs.config
 import "../lib/cfgbackup.js" as B
 import "../lib/proc.js" as Proc
 
-// 6.91: versions of config.json in <state>/config-backups (lib/cfgbackup.js): taken every
-// configBackup.every hours (checked every 10 min while the shell runs), by hand in Settings → General,
-// or by command (qs ipc call config backup); the newest configBackup.keep stay. Restoring one keeps
-// the current config as a version first, then replaces the whole config with it.
 Singleton {
     id: root
 
     readonly property string dir: Paths.stateDir + "/config-backups"
     readonly property int every: B.every(Config.get("configBackup.every", 0))
     readonly property int keep: B.keep(Config.get("configBackup.keep", 10))
-    property var list: []          // [{ file, time }] newest first
+    property var list: []
     property bool listed: false
     property string message: ""
-    property bool ready: true      // (shell.qml touches it to start the timer)
+    property bool ready: true
 
     function refresh(): void { if (!lister.running) lister.running = true; }
-    // → false when one is being taken already
     function backup(): bool {
         if (taker.running) return false;
         taker.thenRestore = "";
@@ -30,7 +25,6 @@ Singleton {
         taker.running = true;
         return true;
     }
-    // → "" or why not
     function restore(file: string): string {
         if (!B.NAME.test(file)) return I18n.tr("Không có bản sao lưu này");
         if (taker.running || reader.running) return I18n.tr("Đang sao lưu…");
@@ -80,7 +74,6 @@ Singleton {
         }
     }
 
-    // automatic: due when `every` hours passed since the newest version
     function check(): void { if (listed && B.due(list.length ? list[0].time : 0, Date.now(), every)) backup(); }
     onEveryChanged: check()
     Timer { running: root.every > 0; interval: 600000; repeat: true; onTriggered: root.check() }

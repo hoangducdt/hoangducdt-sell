@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# scheme-previews.sh <wallpaper> <out.json> [source index 0-4]
-# The colours every matugen scheme would give this wallpaper from its source colour <index>
-# (Settings → Appearance: one tile per scheme), and the wallpaper's source colours (one swatch each).
-# Writes {"source": <wallpaper>, "index": n, "sources": ["#rrggbb"…], "schemes": {<scheme>: {dark, light}}}.
-# Cached: nothing is done while <out.json> is for the same source and index and newer than it.
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -15,7 +10,6 @@ if [ -s "$out" ] && ! [ "$src" -nt "$out" ] && python3 -c 'import json,sys; d=js
     exit 0
 fi
 pids=()
-# (one matugen failing stops the others too — audit 4 R1#L7)
 tmp=$(mktemp -d); trap 'kill "${pids[@]}" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 img="$src"
 case "${src,,}" in

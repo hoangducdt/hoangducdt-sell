@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# What closing the lid does, from Settings → Thông báo & Nguồn → Nguồn & nghỉ (6.157.7; lib/lid.js).
-#   lid.sh set <on battery> <on power> <docked>   (root, via pkexec) suspend|hibernate|lock|ignore (docked:
-#       ignore|suspend) into /etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf, then logind reloaded
-#   lid.sh clear                                  (root) removes the file (logind's defaults again)
-# hoangducdt-dot's Laptop part writes the same file (its exact form, no marker line): that one is ours too.
-# A file there that neither wrote is left as it is. LID_CONF / LID_RELOAD: tests only (pkexec drops the
-# environment).
 set -euo pipefail
+usage() {
+    cat <<'EOF'
+What closing the lid does, from Settings → Thông báo & Nguồn → Nguồn & nghỉ (6.157.7; lib/lid.js).
+  lid.sh set <on battery> <on power> <docked>   (root, via pkexec) suspend|hibernate|lock|ignore (docked:
+      ignore|suspend) into /etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf, then logind reloaded
+  lid.sh clear                                  (root) removes the file (logind's defaults again)
+hoangducdt-dot's Laptop part writes the same file (its exact form, no marker line): that one is ours too.
+A file there that neither wrote is left as it is. LID_CONF / LID_RELOAD: tests only (pkexec drops the
+environment).
+EOF
+}
 
 CONF=${LID_CONF:-/etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf}
-RELOAD=${LID_RELOAD:-}   # (tests: a program run instead of the reload)
+RELOAD=${LID_RELOAD:-}
 MARK="# hoangducdt: closing the lid (Settings → Power / hoangducdt-dot). Delete to go back to logind's defaults."
 A='(suspend|hibernate|lock|ignore)'
 DOT_RE="^\\[Login\\]
@@ -45,5 +49,5 @@ clear)
     rm -f -- "$CONF"
     reload
     ;;
-*) sed -n '2,8p' "$0"; exit 2 ;;
+*) usage; exit 2 ;;
 esac

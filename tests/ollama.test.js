@@ -1,4 +1,3 @@
-// 6.157.2: the local Ollama in Settings (lib/ollama.js)
 const test = require("node:test");
 const assert = require("node:assert");
 const O = require("../lib/ollama.js");

@@ -5,15 +5,12 @@ import Quickshell.Io
 import "../lib/bookmarks.js" as Bm
 import "../lib/proc.js" as Proc
 
-// 6.103: browser bookmarks for the launcher's "/bm" (lib/bookmarks.js): Firefox-like profiles (a copy of
-// places.sqlite through sqlite3) and Chromium-like ones (their Bookmarks JSON). Read when the mode opens,
-// again at most every 5 minutes; nothing in the background.
 Singleton {
     id: root
 
-    property var items: []               // [{ title, url, browser, folder }]
+    property var items: []
     property bool loaded: false
-    property bool noSqlite: false        // Firefox profiles found, sqlite3 missing
+    property bool noSqlite: false
     property real readAt: 0
 
     function ensure(): void {

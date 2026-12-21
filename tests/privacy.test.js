@@ -3,7 +3,6 @@ const assert = require("node:assert/strict");
 const P = require("../lib/privacy.js");
 const N = require("../lib/niri.js");
 
-// one PipeWire link group, as the QML side hands it over: plain media classes + the stream's props
 const link = (active, srcCls, dstCls, props) => ({ active, source: { cls: srcCls, props: {} }, target: { cls: dstCls, props: props || {} } });
 
 test("a recording app on a microphone counts; a capture of the speakers (visualiser) does not", () => {
@@ -70,7 +69,6 @@ test("a recording stream without an app name still shows the chip (as an unknown
     assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/bar/PrivacyIndicator.qml"), "utf8"), /a === "\?" \? I18n\.tr\("ứng dụng không rõ"\)/);
 });
 
-// 5.76: the screen-share menu — niri's dynamic cast target (set-dynamic-cast-window / -monitor, clear, stop-cast)
 const dynCast = (target, extra) => Object.assign({ stream_id: 3, session_id: 9, kind: "PipeWire", is_active: true, is_dynamic_target: true, target }, extra || {});
 const wins = [{ id: 1, title: "Meet", app_id: "firefox" }, { id: 2, title: "", app_id: "kitty" }];
 
@@ -88,8 +86,8 @@ test("castMenu: dynamic cast lists focused window first, other windows, outputs,
     assert.deepEqual(m.target, { kind: "window", id: 2 });
     assert.deepEqual(m.items.map(i => i.kind), ["focused", "window", "output", "output", "clear", "stop"]);
     assert.deepEqual(m.items[0].argv, ["set-dynamic-cast-window", "--id", "1"]);
-    assert.equal(m.items[1].label, "kitty");                      // no title → app id
-    assert.equal(m.items[1].current, true);                       // window 2 is what is shown
+    assert.equal(m.items[1].label, "kitty");
+    assert.equal(m.items[1].current, true);
     assert.deepEqual(m.items[2].argv, ["set-dynamic-cast-monitor", "DP-1"]);
     assert.deepEqual(m.items[4].argv, ["clear-dynamic-cast-target"]);
     assert.equal(m.items.filter(i => i.current).length, 1);
@@ -114,9 +112,6 @@ test("castMenu: wlr-screencopy casts get no stop row; two streams of one session
     assert.deepEqual(m.items.map(i => i.argv.join(" ")), ["stop-cast --session-id 6"]);
 });
 
-// audit 7 R5#F7 / R4: the menu was built again on every niri event (any window's title) while a cast
-// ran, and stayed open, empty, once the cast ended — it is built only while open, keyed by content,
-// and closes by itself with no cast left (count)
 test("castMenu: says how many casts there are; the menu is built only while open and closes with none (audit 7)", () => {
     assert.equal(P.castMenu([], wins, ["DP-1"], 1).count, 0);
     assert.equal(P.castMenu([dynCast({ Output: { name: "DP-1" } })], wins, ["DP-1"], 1).count, 1);
@@ -126,8 +121,6 @@ test("castMenu: says how many casts there are; the menu is built only while open
     assert.match(src, /onMenuChanged: if \(open && menu\.count === 0\) close\(\)/);
 });
 
-// audit 7 R2: the screen-share menu lists the windows' titles — while a screen is shared it was in the
-// picture sent too; niri blocks it out of screencasts
 test("niri/sell.kdl: the screen-share menu is blocked out of screencasts (audit 7)", () => {
     const k = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "niri/sell.kdl"), "utf8");
     assert.match(k, /layer-rule \{\s*match namespace="\^sell-castmenu\$"\s*match namespace="\^sell-launcher\$"\s*block-out-from "screencast"\s*\}/);
@@ -139,7 +132,6 @@ test("6.112.1: location is the least sensitive kind; its apps join the others", 
     assert.equal(P.summary({ mic: [], camera: [], screen: [], location: [] }), null);
 });
 
-// audit 10 R1#14: edge cases
 test("edge: incomplete links and targetless casts", () => {
     const links = [null, { active: true }, { active: true, source: {} }, { active: true, source: {}, target: {} }];
     assert.deepEqual(P.usage(links, [null, { is_active: true, stream_id: 0 }]),

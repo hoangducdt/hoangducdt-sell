@@ -8,9 +8,6 @@ import (
 	"time"
 )
 
-// audit 6.159.10 F-18: guards for the true copy here (changed, not uploaded) the tests never caught.
-
-// pinning a folder downloads what is not here — never a file changed here (its bytes are the change)
 func TestPinSkipsChangesHere(t *testing.T) {
 	e := setup(t)
 	docs := filepath.Join(e.mnt, "Docs")
@@ -26,7 +23,6 @@ func TestPinSkipsChangesHere(t *testing.T) {
 	}
 }
 
-// touch / cp -p on a file not changed here: it keeps the cloud's time (nothing will send the new one)
 func TestTouchKeepsCloudTimeOfCleanFile(t *testing.T) {
 	e := setup(t)
 	a := filepath.Join(e.mnt, "Docs", "a.txt")

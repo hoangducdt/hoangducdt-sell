@@ -10,32 +10,26 @@ import "../../gamehud"
 import "../../../lib/gamehud.js" as H
 import "../../../lib/crosshair.js" as C
 
-// Gaming (6.144.1): tabs — Game HUD (5.72, docs/5.72-game-hud.md): the panel of game numbers drawn by the shell — what shows,
-// where, how it looks, and the Vulkan layer that measures FPS. Every change shows in the preview.
 ColumnLayout {
     id: page
     spacing: Theme.spacing.small
 
     readonly property var cfg: GameHud.cfg
-    // the GPU's name (and numbers) while the page is open: the preview names this machine's parts
     property int held: 0
     Component.onCompleted: held = SysInfo.acquire(["gpu", "cpu"], true)
     Component.onDestruction: if (held) SysInfo.release(held)
     function put(k: string, v: var): void { Config.set("gameHud." + k, v); }
-    // sample numbers for the previews (a game at ~60 FPS)
     readonly property var sampleStat: ({ fps: 58, avg: 61, low1: 47, low01: 39,
                                          ft: Array.from({ length: 120 }, (_, i) => 16000 + 2500 * Math.sin(i / 5) + (i % 17 === 0 ? 9000 : 0)) })
     readonly property var sampleHw: ({ gpuUse: 72, gpuTemp: 64, gpuPower: 151, vramUsed: 7900, vramTotal: 12288, cpuUse: 41, cpuTemp: 71,
                                        cpuPower: 88, ramUsed: 15800, ramTotal: 32000, gpuName: GameHud.hw.gpuName, cpuName: GameHud.hw.cpuName,
-                                       gpuVendor: GameHud.hw.gpuVendor, cpuVendor: GameHud.hw.cpuVendor })   // the names as detected on this machine
+                                       gpuVendor: GameHud.hw.gpuVendor, cpuVendor: GameHud.hw.cpuVendor })
 
-    // 6.135.2: the crosshair (modules/gamehud/Crosshair.qml, lib/crosshair.js) — every change is a new code
     readonly property string xCode: String(Config.get("crosshair.code", "0;P;c;1;h;0;0l;4;0o;2;0a;1;1b;0"))
     readonly property var xStyle: C.parse(xCode) ?? C.DEFAULT
     property bool xBad: false
     function putX(style: var): void { Config.set("crosshair.code", C.encode(style)); page.xBad = false; }
 
-    // 6.144.1: one page for gaming, in tabs (docs/6.144.1-gaming-tabs.md)
     SettingTabs {
         tabs: [{ label: "Game HUD", icon: "monitoring" }, { label: I18n.tr("Tay cầm"), icon: "sports_esports" }, { label: I18n.tr("Tâm ngắm"), icon: "point_scan" }, { label: I18n.tr("Hồ sơ game"), icon: "tune" }, { label: I18n.tr("Thư viện Steam"), icon: "folder_special", visible: SteamLibs.installed }]
         ColumnLayout {
@@ -46,7 +40,6 @@ ColumnLayout {
             text: I18n.tr("Bảng thông số hiện trên game (cả khi toàn màn hình): FPS, AVG, 1% / 0.1% low, frametime từ Vulkan layer của shell; GPU, CPU, RAM, VRAM. Bấm Mod+Shift+F12 để bật/tắt trong game.")
         }
 
-        // ── live preview, over a dark sample of a game ──
         StyledRect {
             Layout.fillWidth: true
             implicitHeight: Math.max(160, preview.implicitHeight + 32)
@@ -91,9 +84,7 @@ ColumnLayout {
                         HudContent {
                             id: sample
                             transformOrigin: Item.TopLeft
-                            scale: Math.min(0.6, 320 / Math.max(1, implicitWidth))   // (the strip is long: never past the window)
-                            // drawn full size, then scaled smoothly: scaled directly, a 1 px line falls between
-                            // two pixels and disappears (the panel lost the line under its GPU row)
+                            scale: Math.min(0.6, 320 / Math.max(1, implicitWidth))
                             layer.enabled: true; layer.smooth: true; layer.mipmap: true
                             x: 12; y: 10
                             width: implicitWidth; height: implicitHeight
@@ -110,7 +101,6 @@ ColumnLayout {
             icon: "view_list"; title: I18n.tr("Các khối"); description: I18n.tr("Kiểu Bảng giữ bố cục của mẫu, thứ tự chỉ đổi ở kiểu Dải; ✕ để ẩn, + để thêm lại")
             HudBlocksEditor { Layout.preferredWidth: 420; blocks: page.cfg.blocks; onEdited: l => page.put("blocks", l) }
         }
-        // 6.114: where the "net" block pings (lib/netping.js)
         SettingRow {
             icon: "network_ping"; title: I18n.tr("Ping tới"); description: I18n.tr("Khối Mạng: ping, độ dao động (jitter), mất gói trong 30 giây gần nhất; chỉ đo khi HUD đang hiện khối này")
             Segmented {
@@ -157,7 +147,6 @@ ColumnLayout {
             icon: "monitor"; title: I18n.tr("Màn hình")
             Segmented {
                 options: [{ value: "", label: I18n.tr("Màn đang dùng") }].concat(Quickshell.screens.map(s => ({ value: s.name, label: s.name })))
-                // (saved by monitor key: the HUD follows the monitor to another port — audit 6 R3#M2)
                 value: page.cfg.output ? Config.portOf(page.cfg.output) : ""; onPicked: v => page.put("output", v ? Config.screenKey(v) : "")
             }
         }
@@ -188,7 +177,6 @@ ColumnLayout {
                 description: cur === "auto" ? (maker !== "" ? I18n.tr("Theo hãng (%1): %2").arg(vendor.toUpperCase()).arg(maker) : I18n.tr("Theo hãng — chưa nhận ra hãng, dùng màu giao diện"))
                     : cur === "" ? I18n.tr("Theo màu giao diện") : cur
                 ColumnLayout {
-                    // never wider than the picker (else the row's text is squeezed into a narrow column)
                     Layout.maximumWidth: 320
                     spacing: Theme.spacing.small
                     Row {
@@ -251,7 +239,6 @@ ColumnLayout {
             HudExcludeEditor { Layout.preferredWidth: 460; names: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
         }
 
-            // 6.148: the report after a play session (services/GameSessions.qml)
             SectionTitle { text: "Phiên chơi" }
             SettingRow {
                 icon: "notifications"; title: I18n.tr("Báo cáo khi tắt game")
@@ -271,19 +258,16 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-        // 6.119: gamepads (services/Gamepads.qml)
         SettingRow {
             icon: "sports_esports"; title: I18n.tr("Tay cầm đang cắm")
             description: Gamepads.pads.length ? Gamepads.chip.tip.split("\n").join(" · ") : I18n.tr("Chưa thấy tay cầm nào")
         }
-        // 6.144.2: what the pad sends, live
         SectionTitle { text: "Kiểm tra tay cầm" }
         GamepadTester { Layout.fillWidth: true }
         SettingRow {
             icon: "battery_horiz_050"; title: I18n.tr("Chip tay cầm trên bar"); description: I18n.tr("Khi có tay cầm: biểu tượng + pin thấp nhất (đỏ khi ≤ 15 %); bấm mở bàn công cụ chơi game")
             CfgSwitch { key: "gamepad.chip"; def: true }
         }
-        // 6.119.2: combos → actions
         SettingRow {
             icon: "gamepad"; title: I18n.tr("Gán nút tay cầm"); description: I18n.tr("Bấm tổ hợp trên tay cầm để chạy một thao tác của shell (không đổi nút trong game)")
             GamepadBindings { Layout.preferredWidth: 520 }
@@ -303,7 +287,6 @@ ColumnLayout {
             icon: "auto_awesome"; title: I18n.tr("Chỉ hiện khi chơi game"); description: I18n.tr("Khi chế độ chơi game bật hoặc Game HUD đang theo dõi một game")
             CfgSwitch { key: "crosshair.auto"; def: true }
         }
-        // big previews, on light and dark
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -396,7 +379,6 @@ ColumnLayout {
             Chip { text: I18n.tr("Chép mã"); icon: "content_copy"; onClicked: Clipboard.copyText(page.xCode) }
         }
         }
-        // 6.147: per-game profiles (services/GameProfiles.qml)
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -425,7 +407,6 @@ ColumnLayout {
                 onPicked: id => GameProfiles.set(id, {})
             }
         }
-        // 6.157.10: Steam's game libraries — its own tab, only when Steam is installed
         SteamLibsSection { Layout.fillWidth: true }
     }
 }

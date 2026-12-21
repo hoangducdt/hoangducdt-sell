@@ -1,4 +1,3 @@
-// 6.153: lib/docker.js — the dashboard's Docker tab, from fixed `docker … --format "{{json .}}"` samples.
 const test = require("node:test");
 const assert = require("node:assert");
 const D = require("../lib/docker.js");

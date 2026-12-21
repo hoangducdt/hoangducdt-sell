@@ -2,8 +2,6 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// Slots are small circles; the active one morphs into a rotated rounded square (sized so its
-// diagonal still fits the cell) with the workspace number upright inside.
 Item {
     id: root
 
@@ -29,7 +27,6 @@ Item {
 
             StyledRect {
                 anchors.centerIn: parent
-                // 0.68 × √2 ≈ 0.96: the turned square's corners stay inside the cell
                 property real size: slot.active ? root.ws.slot * 0.68 : (slot.occupied ? root.ws.slot * 0.42 : root.ws.slot * 0.28)
                 width: size
                 height: size

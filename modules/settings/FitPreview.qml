@@ -2,8 +2,6 @@ import QtQuick
 import QtQuick.Effects
 import qs.theme
 
-// How a wallpaper fits a screen of another aspect (wallpaper.fit): the picture `source` in a box of
-// the screen's shape — cover (cropped), contain (bars), blur (bars = the picture blurred).
 Item {
     id: root
 

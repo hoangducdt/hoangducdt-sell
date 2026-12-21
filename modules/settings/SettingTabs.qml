@@ -4,11 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Tabs inside a settings page: a row of chips, then one child shown at a time.
-//   SettingTabs { tabs: ["Màn 1", "Màn 2"]; ColumnLayout { … } ColumnLayout { … } }
-// `tabs` are Vietnamese labels (translated here) or { label, icon, visible } objects (a hidden tab
-// keeps its index, so the children stay matched). Settings search
-// opens the right tab itself (SettingsWindow.revealTarget walks up to `isSettingTabs`).
 ColumnLayout {
     id: root
 
@@ -33,7 +28,7 @@ ColumnLayout {
                 required property int index
                 text: I18n.tr(typeof modelData === "string" ? modelData : modelData.label)
                 icon: typeof modelData === "string" ? "" : (modelData.icon ?? "")
-                visible: typeof modelData === "string" || modelData.visible !== false   // (a hidden tab keeps its place)
+                visible: typeof modelData === "string" || modelData.visible !== false
                 selected: root.current === index
                 onClicked: { Sounds.play("tick"); root.current = index; }
             }
@@ -43,9 +38,7 @@ ColumnLayout {
         id: stack
         Layout.fillWidth: true
         spacing: Theme.spacing.small
-        // the tab pages: the children, without a Repeater that makes them (it is a child too)
         function pages(): var { return Array.from(children).filter(c => !(c.delegate !== undefined && c.count !== undefined)); }
-        // one child at a time
         function sync(): void {
             const p = pages();
             for (let i = 0; i < p.length; i++) p[i].visible = i === root.current;

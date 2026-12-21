@@ -4,24 +4,22 @@ import qs.theme
 import qs.services
 import qs.components
 
-// M3 quick-settings tile. Click toggles; optional chevron opens details.
 StyledRect {
     id: root
 
     property string icon
     property string label
     property string sublabel: ""
-    property bool avail: true         // 6.52: false = this tile is left out (its service is missing here)
+    property bool avail: true
     property bool checked: false
     property bool hasDetails: false
-    property string detailsIcon: "chevron_right"   // the side button: details by default, or another action
+    property string detailsIcon: "chevron_right"
     property string detailsTooltip: I18n.tr("Chi tiết")
     signal toggled
     signal details
 
     implicitHeight: 64
     radius: Theme.rounding.full
-    // Tonal "on" state instead of a solid primary block.
     color: checked ? Qt.alpha(Theme.colors.m3primary, 0.2) : Theme.colors.m3surfaceContainerHigh
 
     Behavior on radius {

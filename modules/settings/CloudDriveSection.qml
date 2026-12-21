@@ -6,24 +6,17 @@ import qs.services
 import qs.components
 import "../../lib/onedrivesell.js" as S
 
-// 6.159.8.1 / 6.160.5: one of Sell's cloud drives, OneDrive or Google Drive (services/CloudDrive.qml, lib/onedrivesell.js; the daemon: docs/6.159-
-// onedrive-daemon.md) — only when `sell-onedrive` is installed: the account, the drive's space, what is moving,
-// what failed, a mass deletion waiting for a yes, pause / resume.
 ColumnLayout {
     id: odSection
     required property CloudDrive drive
-    // the activity list is asked for only while this shows
     Binding { target: odSection.drive; property: "watchActivity"; value: odSection.visible }
     property bool showAll: false
-    onShowAllChanged: drive.activityAll = showAll  // (the daemon lists what is shown — P5-6)
+    onShowAllChanged: drive.activityAll = showAll
     Component.onDestruction: drive.activityAll = false
-    // signed in: what acts on the drive shows only then (audit 6.159.10 UX-8)
     readonly property bool signedIn: S.signedIn(drive.running, drive.model.state)
-    property string pendingDir: "" // a folder picked while running, waiting for "Move" (UX-6)
-    // a backup folder turned on, waiting for "Move" (audit 11 R4#3), and what it holds (null while counted)
+    property string pendingDir: ""
     property var pendingBackup: null
     property var pendingStats: null
-    // (the count is of the folder asked last: one asked while another counted runs after it — R1-18)
     function countBackup(): void { if (backupCount.running) backupCount.again = true; else backupCount.running = true; }
     Process {
         id: backupCount
@@ -45,19 +38,18 @@ ColumnLayout {
             : (drive.service === "disabled" && !drive.running ? I18n.tr("Đã tắt") : I18n.tr(drive.info.label))
             + (drive.running && drive.model.mount ? " · " + drive.model.mount : "")
         Chip { visible: drive.running; text: I18n.tr("Mở"); icon: "folder_open"; onClicked: drive.openMount() }
-        Chip { // (Google: a client file of one's own that cannot be used — the project's app is built in, 6.160.0)
+        Chip {
             visible: drive.notRunning !== null && drive.startError?.reason === "no-client"
             text: I18n.tr("Chọn tệp"); icon: "upload_file"; selected: true
             onClicked: FilePicker.pick({ title: I18n.tr("Tệp ứng dụng Google"), filters: ["JSON | *.json"], start: "~/Downloads/" }, p => drive.useClient(p))
         }
         Chip { visible: drive.notRunning !== null && drive.startError?.reason !== "moving"; text: I18n.tr("Thử lại"); icon: "refresh"; onClicked: drive.restart() }
-        StyledSwitch { // on / off for good (the user service); without one (run by hand) not shown
+        StyledSwitch {
             visible: drive.service !== ""
             checked: drive.enabled
             onToggled: drive.setEnabled(checked)
         }
     }
-    // sign-in: the drive's page opens in the browser; OneDrive's code to type there shows here (already copied)
     SettingRow {
         visible: drive.running && drive.model.state === "need-login" && !drive.model.login
         icon: "login"; title: drive.tr("Đăng nhập Microsoft")
@@ -82,7 +74,6 @@ ColumnLayout {
         Chip { text: I18n.tr("Mở trang"); icon: "open_in_new"; onClicked: drive.openLoginPage() }
         Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: drive.cancelLogin() }
     }
-    // the answer to a command, next to what was pressed (UX-11): here the ones of no row of their own
     CloudDriveMessage { drive: odSection.drive; at: "top" }
     SettingRow {
         icon: "folder"; title: drive.tr("Thư mục OneDrive")
@@ -91,7 +82,6 @@ ColumnLayout {
         PathBox {
             id: dirBox
             folder: true; boxWidth: 300; text: drive.shownDir; title: drive.tr("Thư mục OneDrive")
-            // (while it runs, asked first: the drive goes for a moment — audit 6.159.10 UX-6)
             onCommitted: p => { if (!p || p === drive.shownDir) return; if (drive.running) odSection.pendingDir = p; else drive.setMountDir(p); }
         }
     }
@@ -111,14 +101,12 @@ ColumnLayout {
                    : drive.model.pausedUntil ? I18n.tr("Tự tiếp tục lúc %1; thay đổi vẫn được giữ").arg(drive.pausedUntilText())
                    : I18n.tr("Thay đổi vẫn được giữ, gửi lên khi tiếp tục")
         Chip { visible: !drive.model.paused; text: I18n.tr("Đồng bộ ngay"); icon: "sync"; onClicked: drive.syncNow() }
-        // pause for 2 / 8 / 24 hours, as OneDrive's own
         Repeater {
             model: drive.model.paused ? [] : S.PAUSE_HOURS
             Chip { required property int modelData; text: I18n.tr("Tạm dừng %1 giờ").arg(modelData); icon: "pause"; onClicked: drive.pauseFor(modelData) }
         }
         Chip { visible: drive.model.paused; text: I18n.tr("Tiếp tục"); icon: "play_arrow"; selected: true; onClicked: drive.resume() }
     }
-    // folder backup (6.159.11.8), as OneDrive's own: each folder on / off; a move shows how far it is
     SettingRow {
         visible: odSection.signedIn && drive.backup.length > 0
         icon: "drive_folder_upload"; title: I18n.tr("Sao lưu thư mục")
@@ -136,8 +124,6 @@ ColumnLayout {
             StyledSwitch {
                 enabled: !modelData.moving && (modelData.on || (modelData.local !== "" && !modelData.problem))
                 checked: modelData.on || !!modelData.moving
-                // (the daemon's answer decides: the binding back, so a start that fails shows off — UX-1)
-                // (turning one on asks first — tens of GB, the XDG folder changed: audit 11 R4#3)
                 onToggled: {
                     const act = S.backupToggle(modelData, checked);
                     if (act === "ask") { odSection.pendingStats = null; odSection.pendingBackup = modelData; odSection.countBackup(); }
@@ -158,8 +144,6 @@ ColumnLayout {
         Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: odSection.pendingBackup = null }
     }
     CloudDriveMessage { drive: odSection.drive; at: "backup" }
-    // pause by itself on a metered network / in battery saver (6.159.11.9), as OneDrive's own (both on)
-    // (each only where it can happen: NetworkManager there, a battery in the machine — audit 6.159.10 R3-7)
     SettingRow {
         visible: odSection.signedIn && Network.nmAvailable
         icon: "signal_cellular_alt"; title: I18n.tr("Tạm dừng khi dùng mạng tính phí")
@@ -172,7 +156,6 @@ ColumnLayout {
         description: I18n.tr("Tự tiếp tục khi hết. Bấm Tiếp tục để vẫn đồng bộ")
         CfgSwitch { key: drive.spec.cfg + ".pauseSaver"; def: true }
     }
-    // speed limits, as OneDrive's own (0 = none; the daemon restarts to take them)
     Repeater {
         model: odSection.signedIn ? [{ key: "uploadKBps", icon: "upload", title: I18n.tr("Tốc độ tải lên") },
                                        { key: "downloadKBps", icon: "download", title: I18n.tr("Tốc độ tải xuống") }] : []
@@ -186,7 +169,6 @@ ColumnLayout {
             }
         }
     }
-    // how much the files kept here may take; how long the copy of a file deleted elsewhere stays (UX-18)
     SettingRow {
         visible: odSection.signedIn
         icon: "storage"; title: I18n.tr("Dung lượng tệp trên máy")
@@ -207,7 +189,6 @@ ColumnLayout {
             onPicked: v => drive.setOption("keepDeletedDays", Number(v))
         }
     }
-    // the drive's space
     SettingRow {
         visible: drive.running && drive.model.quota.total > 0
         icon: "pie_chart"; title: I18n.tr(S.quotaTitle(drive.account))
@@ -223,7 +204,6 @@ ColumnLayout {
         }
     }
 
-    // signed in with another account: what was done with the old one's data (audit 6.159.10 F-R2-04)
     SettingRow {
         visible: drive.running && drive.model.accountChange !== null
         icon: "switch_account"; title: drive.tr("Đã đổi tài khoản OneDrive")
@@ -235,23 +215,19 @@ ColumnLayout {
         Chip { text: I18n.tr("Đã hiểu"); icon: "check"; onClicked: { drive.send("accountChangeSeen", ""); drive.refresh(); } }
     }
 
-    // a mass deletion held back (docs/6.159.5.3)
     SettingRow {
         visible: drive.running && drive.model.deletesHeld > 0
         icon: "delete_forever"; title: I18n.tr("Xoá hàng loạt đang chờ xác nhận")
         description: drive.tr("%1 mục đã xoá trên máy sẽ bị xoá cả trên OneDrive, gồm nội dung các thư mục. Giữ lại thì chúng hiện lại trên máy").arg(drive.model.deletesHeld)
-        // (both choices, as the tray and the notice — audit 6.159.10 UX-2: only "delete" was there)
         Chip { text: I18n.tr("Giữ lại"); icon: "restore"; onClicked: drive.keepDeletes() }
         Chip { text: drive.tr("Xoá trên OneDrive"); icon: "delete"; selected: true; onClicked: drive.confirmDeletes(0) }
     }
     CloudDriveMessage { drive: odSection.drive; at: "deletes" }
 
-    // what is moving
     SettingRow {
         visible: drive.running && (drive.transfers.length > 0 || drive.model.queued > 0)
         icon: "swap_vert"; title: I18n.tr("Đang truyền")
         description: I18n.tr("%1 thao tác trong hàng đợi").arg(drive.model.queued)
-        // the round as one steady bar (done / all), as OneDrive's own
         StyledText {
             visible: (drive.model.batch?.total ?? 0) > 1
             color: Theme.colors.m3onSurfaceVariant
@@ -268,7 +244,6 @@ ColumnLayout {
             }
         }
     }
-    // (kept in place by path: a bar then moves smoothly instead of being rebuilt on each update — 6.159.11)
     KeyedListModel { id: transferModel }
     readonly property var transferRows: (drive.running ? drive.transfers.slice(0, odSection.showAll ? 100 : 10) : [])
         .map(t => ({ key: t.path, label: t.name, kind: String(t.kind), done: Number(t.done) || 0, total: Number(t.total) || 0, pct: Number(t.pct) || 0 }))
@@ -300,7 +275,6 @@ ColumnLayout {
         }
     }
 
-    // the whole list, as OneDrive's own activity: what waits, what finished lately (10 each, or all)
     SettingRow {
         visible: drive.running && (drive.activity.waiting > 0 || drive.activity.recent.length > 0)
         icon: "list"; title: I18n.tr("Hoạt động")
@@ -312,8 +286,6 @@ ColumnLayout {
             onClicked: odSection.showAll = !odSection.showAll
         }
     }
-    // (a fixed box — 10 rows, or 20 scrolling with View all — kept while anything waits: what is below
-    // does not jump as the list empties)
     ListView {
         id: pendingList
         visible: drive.running && drive.activity.waiting > 0
@@ -336,7 +308,7 @@ ColumnLayout {
         }
     }
     StyledText {
-        visible: pendingList.visible // (its line kept while the list shows, empty when all are listed: no jump)
+        visible: pendingList.visible
         opacity: drive.activity.waiting > (odSection.showAll ? drive.activity.pending.length : Math.min(10, drive.activity.pending.length)) ? 1 : 0
         Layout.leftMargin: Theme.spacing.large
         color: Theme.colors.m3onSurfaceVariant; size: "small"
@@ -361,7 +333,6 @@ ColumnLayout {
         }
     }
 
-    // recently deleted (here or elsewhere), as OneDrive's recycle bin: each brought back where it was
     SettingRow {
         visible: drive.running && drive.deleted.length > 0
         icon: "delete"; title: I18n.tr("Đã xoá gần đây")
@@ -390,7 +361,6 @@ ColumnLayout {
     }
     CloudDriveMessage { drive: odSection.drive; at: "deleted" }
 
-    // what failed (tried again by itself, later; or now)
     SettingRow {
         visible: drive.running && drive.model.failed.length > 0
         icon: "sync_problem"; title: I18n.tr("Chưa đồng bộ được")

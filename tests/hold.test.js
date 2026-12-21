@@ -1,6 +1,3 @@
-// components/Hold.qml: acquire/release stay balanced — one acquire when created wanted, one per
-// change, one release when it goes (5.68.4). (Its Component.onCompleted sync is a belt: with Qt 6.12
-// the initial binding already fires onWantChanged.)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");

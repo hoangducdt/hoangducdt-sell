@@ -1,15 +1,8 @@
 #!/usr/bin/env node
-// Emoji picker data: assets/data/emoji.json = [[emoji, name, group], …] for every fully-qualified emoji of
-// Unicode's emoji-test.txt, in its order (groups: smileys, people, … flags) — flags, skin tones, keycaps
-// and ZWJ sequences included. Names lower-case (the picker matches the lower-cased query).
-//   node scripts/gen-emoji.js <emoji-test.txt>
-//   (https://unicode.org/Public/<version>/emoji/emoji-test.txt — match the emoji font: Noto Color Emoji
-//    2026-09 draws Emoji 17.0; or the unicode-emoji package: /usr/share/unicode/emoji/emoji-test.txt)
 "use strict";
 const fs = require("node:fs"), path = require("node:path");
 const { GROUPS } = require("../lib/emoji.js");
 
-// "1F600 ; fully-qualified # 😀 E1.0 grinning face" under "# group: Smileys & Emotion" → ["😀", "grinning face", 0] (lib/emoji.js GROUPS)
 function parse(text) {
     const out = [], seen = new Set();
     let group = -1;

@@ -2,4 +2,4 @@
 
 package daemon
 
-const raceOn = true // (-race: everything ~20× slower; time bounds widened)
+const raceOn = true

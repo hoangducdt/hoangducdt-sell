@@ -1,6 +1,3 @@
-// A widget that refreshes on a timer draws one frame per refresh, not an animation: every frame of the
-// desktop widget makes niri recompose the output (blur passes included), so a 2 s gauge animation kept
-// the GPU at 10–20 % and the GPU reading itself jumped by the frames it caught (15 → 23 → 31 %).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -28,8 +25,6 @@ test("dashboard orbit: stepped ~10 times a second, not a JS re-placement of ever
     assert.match(m[0], /running: root\.want && !satHover\.hovered && !Theme\.calm/);
 });
 
-// nvidia-smi's line and the 2 s Timer came at different moments: two redraws of every window
-// showing the numbers each period. The line is kept aside and applied on the Timer's beat.
 test("SysInfo: the nvidia-smi stream does not set `gpu` itself", () => {
     const s = require("node:fs").readFileSync(__dirname + "/../services/SysInfo.qml", "utf8");
     const parser = s.slice(s.indexOf("id: nvStream"), s.indexOf("id: df"));
@@ -38,19 +33,11 @@ test("SysInfo: the nvidia-smi stream does not set `gpu` itself", () => {
     assert.match(s, /nvidiaStream\(probe\)\)\s*\{[^}]*gpu = Sys\.smoothGpu\(gpu, nvLast\)/);
 });
 
-// Qt's threaded render loop gives each of the shell's ~26 windows its own render thread; on a
-// still screen (paused video, image wallpaper) they cost qs 13–14 % CPU waiting on the compositor,
-// 4 % with a video playing. The basic loop: 0.6 % in both (measured 02/12, docs/4.13).
 test("shell.qml selects the basic render loop", () => {
     const s = require("node:fs").readFileSync(__dirname + "/../shell.qml", "utf8");
     assert.match(s, /^\/\/@ pragma Env QSG_RENDER_LOOP=basic$/m);
 });
 
-// audit 4 R5#P1: on a still screen niri sends a surface's frame callback about once a second; Qt
-// Wayland's 100 ms timeout marked every window unexposed in between, and each callback "exposed" it
-// again — all ~20 windows redrew once a second (qs 1.34 % CPU idle). A timeout above niri's 1 s keeps
-// them exposed: 0 redraws idle, 0.23 % (measured 05/12); a frame still waits ≤ ~120 ms with the
-// screens off (Qt's own swap wait), panels open as before.
 test("shell.qml: Qt Wayland's frame-callback timeout above niri's once-a-second callbacks", () => {
     const s = require("node:fs").readFileSync(__dirname + "/../shell.qml", "utf8");
     const m = /^\/\/@ pragma Env QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=(\d+)$/m.exec(s);

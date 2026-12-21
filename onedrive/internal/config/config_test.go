@@ -28,7 +28,6 @@ func TestDefaultPaths(t *testing.T) {
 	}
 }
 
-// Two accounts share no file but the user's own user-dirs.dirs.
 func TestPathsOfAccountsApart(t *testing.T) {
 	e := env(map[string]string{"HOME": "/home/u"})
 	a, _ := PathsOf(e, OneDrive)
@@ -67,7 +66,6 @@ func TestLoad(t *testing.T) {
 	if c2.CacheLimit() != 512<<20 || c2.KeepDeleted() != 24*time.Hour {
 		t.Fatalf("%+v", c2)
 	}
-	// no file, or no clientId in it: the built-in app registration (nothing for the user to set up)
 	if c, err := Load(filepath.Join(t.TempDir(), "none.json"), OneDrive); err != nil || c.ClientID != DefaultClientID || c.CacheLimit() != 20<<30 {
 		t.Fatalf("missing file: %+v %v", c, err)
 	}
@@ -114,8 +112,6 @@ func TestSpeedLimits(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-R2-08: the file contents — the only copy of what is not sent yet among them — were under
-// ~/.cache, which cache cleaners empty (and some keep in memory). They are with the daemon's state now.
 func TestDirtyContentNotUnderCacheDir(t *testing.T) {
 	p, err := DefaultPaths(env(map[string]string{"HOME": "/home/u"}))
 	if err != nil {

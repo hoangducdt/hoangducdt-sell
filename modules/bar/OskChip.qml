@@ -3,7 +3,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Bar module "osk" (6.54.1): the on-screen keyboard on / off (Osk.toggle, modules/osk/OskPanel.qml).
 BarChip {
     id: root
     icon: "keyboard"

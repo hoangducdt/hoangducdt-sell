@@ -11,9 +11,9 @@ RowLayout {
     property string label: ""
     property real value: 0
     property bool muted: false
-    property bool expandable: false        // shows a chevron (e.g. device picker)
+    property bool expandable: false
     property bool expanded: false
-    property bool osd: true                // dragging shows the level in the OSD
+    property bool osd: true
     signal moved(real value)
     signal iconClicked
     signal toggleExpand
@@ -28,7 +28,7 @@ RowLayout {
     }
     ColumnLayout {
         Layout.fillWidth: true
-        Layout.preferredWidth: 1      // don't let a long label widen the whole panel
+        Layout.preferredWidth: 1
         spacing: 0
         StyledText {
             visible: root.label !== ""

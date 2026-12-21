@@ -5,8 +5,6 @@ import qs.services
 import "../lib/datefmt.js" as D
 import "../lib/lunar.js" as Lu
 
-// 6.5.1: the whole year, 12 small months (MonthCalendar's year view). Today in the primary colour,
-// holidays (when a calendar region is on) in red; a click on a month opens it.
 GridLayout {
     id: root
 
@@ -18,7 +16,6 @@ GridLayout {
     signal pickMonth(int month)
 
     columns: 3
-    // the day width that fits 3 × 7 days in the width given (Layout.fillWidth), never under 10 px
     readonly property real cell: Math.max(10, Math.floor((width - 2 * columnSpacing) / 21))
     rowSpacing: Theme.spacing.normal
     columnSpacing: Theme.spacing.normal

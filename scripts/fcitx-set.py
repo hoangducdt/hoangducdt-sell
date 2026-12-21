@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Change fcitx5 settings the way its own config tools do: fcitx-set.py <uri>  < values.json
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+USAGE = """Change fcitx5 settings the way its own config tools do: fcitx-set.py <uri>  < values.json
 
 - uri: fcitx://config/global, fcitx://config/addon/lotus, …/lotus/lotus-macro, …/custom_keymap, …/app_rules
 - values: a JSON object; strings, or objects for lists ({"0": …}) and sections ({"Hotkey": {…}})
@@ -7,12 +14,6 @@ fcitx5 checks the values, applies them at once and saves the file itself (throug
 symlink: the link is kept). The file is copied to ~/.local/state/hoangducdt/cfg-backups first.
 Exit 2: fcitx5 refused / isn't running.
 """
-import json
-import os
-import shutil
-import subprocess
-import sys
-import time
 
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "fcitx5")
 FILES = {
@@ -30,7 +31,6 @@ def file_for(uri):
 
 
 def args(value):
-    """a JSON object → busctl's a{sv} arguments (strings as s, objects as nested a{sv})"""
     out = ["a{sv}", str(len(value))]
     for k, v in value.items():
         out.append(str(k))
@@ -43,7 +43,7 @@ def args(value):
 
 def main():
     if len(sys.argv) != 2 or not file_for(sys.argv[1]):
-        print(__doc__, file=sys.stderr)
+        print(USAGE, file=sys.stderr)
         return 1
     uri = sys.argv[1]
     values = json.load(sys.stdin)

@@ -25,8 +25,6 @@ func (noKeyring) Get() (string, error) { return "", errors.New("none") }
 func (noKeyring) Set(string) error     { return errors.New("none") }
 func (noKeyring) Delete() error        { return errors.New("none") }
 
-// Google Drive from the first start to files both ways: no client, signing in through the browser, the
-// mount, all apart from the OneDrive account.
 func TestGoogleDriveMount(t *testing.T) {
 	if f, err := os.OpenFile("/dev/fuse", os.O_RDWR, 0); err != nil {
 		t.Skip("no /dev/fuse")
@@ -54,7 +52,6 @@ func TestGoogleDriveMount(t *testing.T) {
 		return run(context.Background(), append([]string{"--account", "gdrive"}, args...), e(&stdout, &stderr))
 	}
 	state := filepath.Join(home, ".local/state/hoangducdt/gdrive")
-	// (a client of one's own, unreadable: said, not passed over for the project's)
 	cfg := filepath.Join(home, ".config/hoangducdt")
 	_ = os.MkdirAll(cfg, 0o700)
 	own := filepath.Join(cfg, "gdrive-client.json")
@@ -70,7 +67,6 @@ func TestGoogleDriveMount(t *testing.T) {
 	if code := run(context.Background(), []string{"--account", "other", "status"}, e(&stdout, &stderr)); code != 2 {
 		t.Fatal("an unknown account")
 	}
-	// none of one's own: the project's app, as OneDrive's (6.160.0)
 	if err := os.Remove(own); err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +129,6 @@ func TestGoogleDriveMount(t *testing.T) {
 		f.Close()
 		t.Fatalf("an online document opened for writing: %v", err)
 	}
-	// names OneDrive refuses; names that differ by case only; an editor's safe-save
 	for _, n := range []string{"CON", `what? "this": a|b.txt`, "Case.txt", "case.txt"} {
 		if err := os.WriteFile(filepath.Join(mnt, n), []byte(n), 0o644); err != nil {
 			t.Fatal(err)

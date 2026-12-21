@@ -1,7 +1,3 @@
-// audit 4 R2#9: a plain Qt `Text {}` defaults to AutoText — a string that looks like HTML is rendered,
-// and an <img src="http://…"> in it is fetched (a tooltip, a label from a downloaded schema, a monitor
-// name). Every raw Text in the repo states its textFormat (StyledText already defaults to PlainText);
-// TextEdit defaults to PlainText in Qt 6.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), { execFileSync } = require("node:child_process");
@@ -28,8 +24,6 @@ test("every raw Text {} sets textFormat", () => {
     assert.deepEqual(bad, []);
 });
 
-// audit 4 R3#L4: on a narrow bar the centre group was pushed against the start group and drawn over
-// the end group (checked in a nested niri at 534 px logical: overlap before, hidden after)
 test("bar: the centre group is left out when it doesn't fit between the start and end groups", () => {
     const s = fs.readFileSync(path.join(root, "modules/bar/BarContent.qml"), "utf8");
     assert.match(s, /readonly property bool fits: hi - lo >= len\s+opacity: fits \? 1 : 0\s+enabled: fits/);

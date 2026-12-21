@@ -7,8 +7,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Frozen screenshot of the focused screen with a pixel magnifier and the colour under the
-// pointer; click picks it, Esc / right click cancels.
 PanelWindow {
     id: win
 
@@ -42,10 +40,8 @@ PanelWindow {
         onSourceChanged: canvas.pixelsReady = false
         cache: false
         smooth: false
-        // full size: the picker samples the screenshot's real pixels
         onStatusChanged: if (status === Image.Ready) canvas.loadImage(source)
     }
-    // Off-screen canvas holding the screenshot pixels for exact sampling.
     Canvas {
         id: canvas
         visible: false
@@ -69,8 +65,6 @@ PanelWindow {
         }
     }
 
-    // Magnifier centred on the pointer: 15×15 screen pixels, nearest-neighbour, circular, with a
-    // pixel grid and the sampled pixel framed in the middle.
     Item {
         id: loupe
         readonly property int size: 168
@@ -89,7 +83,6 @@ PanelWindow {
                 smooth: false
                 sourceRect: Qt.rect(Math.floor(win.mx) - Math.floor(loupe.px / 2), Math.floor(win.my) - Math.floor(loupe.px / 2), loupe.px, loupe.px)
             }
-            // pixel grid
             Repeater {
                 model: loupe.px - 1
                 Rectangle { required property int index; x: (index + 1) * loupe.cell; width: 1; height: loupe.size; color: Qt.rgba(0, 0, 0, 0.18) }
@@ -99,7 +92,6 @@ PanelWindow {
                 Rectangle { required property int index; y: (index + 1) * loupe.cell; height: 1; width: loupe.size; color: Qt.rgba(0, 0, 0, 0.18) }
             }
         }
-        // sampled pixel
         Rectangle {
             x: Math.floor(loupe.px / 2) * loupe.cell - 1
             y: Math.floor(loupe.px / 2) * loupe.cell - 1
@@ -109,7 +101,6 @@ PanelWindow {
             border.color: "white"
             Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.width: 1; border.color: "black" }
         }
-        // ring in the picked colour
         Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 4; border.color: win.hex }
         Rectangle { anchors.fill: parent; anchors.margins: -1; radius: width / 2; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.7) }
     }

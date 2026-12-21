@@ -6,17 +6,12 @@ import qs.components
 import "../lib/breaks.js" as B
 import "../lib/proc.js" as Proc
 
-// Break reminders (6.21): rest the eyes (20-20-20), stand up, drink water — each every N minutes of
-// time at the computer (Settings → Notifications & power). 5 minutes without input count as a break
-// and start every count again; nothing runs while all are off or the screen is locked. 6.21.1: with
-// breaks.overlay on, a full-screen cover with a countdown instead of the notification (modules/breaks).
 Singleton {
     id: root
 
     readonly property var cfg: B.settings(Config.get("breaks", ({})))
     readonly property bool on: B.KINDS.some(k => cfg[k] > 0)
     property var last: B.afterBreak(Date.now())
-    // 6.21.1: the full-screen break (breaks.overlay): the kinds it is for and when it ends (ms; 0 = none)
     readonly property bool overlay: Config.get("breaks.overlay", false) === true
     property var showing: []
     property real until: 0
@@ -33,7 +28,6 @@ Singleton {
         root.until = Date.now() + secs * 1000;
     }
     function finish(): void { root.until = 0; root.showing = []; }
-    // "Later": back in 5 minutes
     function later(): void { root.last = B.postpone(root.last, root.showing, Date.now(), 5, root.cfg); root.finish(); }
     Timer {
         running: root.active
@@ -45,7 +39,7 @@ Singleton {
         enabled: root.on
         timeout: B.IDLE_BREAK
         respectInhibitors: false
-        onIsIdleChanged: if (!isIdle) root.last = B.afterBreak(Date.now())   // back from a break
+        onIsIdleChanged: if (!isIdle) root.last = B.afterBreak(Date.now())
     }
     Timer {
         interval: 60000
@@ -56,7 +50,6 @@ Singleton {
             const now = Date.now(), kinds = B.due(root.last, now, root.cfg);
             if (!kinds.length) return;
             root.last = B.afterRemind(root.last, kinds, now);
-            // (a game / video in full screen: a notification, never a cover over it)
             if (root.overlay && !Niri.fullscreen) { root.start(kinds); return; }
             for (const k of kinds) Quickshell.execDetached(Proc.notifyArgv(root.texts[k][0], root.texts[k][1], { icon: "preferences-desktop-accessibility" }));
         }

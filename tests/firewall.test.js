@@ -1,5 +1,3 @@
-// 6.157.5: the firewall in Settings — lib/firewall.js (read ufw's rules, build the helper's argv) and the root
-// helper scripts/firewall.sh (pkexec) with ufw stubbed, its install + polkit action
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -8,7 +6,6 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const F = require("../lib/firewall.js");
 
-// as ufw writes them (the installer's LocalSend + Steam rules, an "allow 22/tcp", a deny, an outgoing rule)
 const USER = `*filter
 :ufw-user-input - [0:0]
 ### RULES ###
@@ -79,7 +76,6 @@ test("specsFor / specOk / helperArgv: only checked forms reach pkexec", () => {
     assert.strictEqual(F.helperArgv("add", Array(25).fill("22/tcp/any")), null);
 });
 
-// ── the helper with ufw stubbed (its arguments logged) ──
 function run(args) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-fw-")), log = path.join(d, "ufw.log"), ufw = path.join(d, "ufw");
     fs.writeFileSync(ufw, `#!/bin/sh\nprintf '%s|' "$@" >> "${log}"; echo >> "${log}"\n`, { mode: 0o755 });
@@ -96,7 +92,6 @@ test("firewall.sh: enable / disable / add / del run ufw with checked words; a ba
     assert.strictEqual(a.status, 0);
     assert.deepStrictEqual(a.calls, ["allow|from|192.168.0.0/16|to|any|port|53317|proto|tcp|", "allow|from|any|to|any|port|22|", "allow|from|10.0.0.0/8|to|any|app|Steam|", "allow|from|fe80::/10|to|any|port|80|proto|tcp|"]);
     assert.deepStrictEqual(run(["del", "1714:1764/udp/any"]).calls, ["delete|allow|from|any|to|any|port|1714:1764|proto|udp|"]);
-    // the helper's checks match lib/firewall.js
     for (const s of ["1714:1764/any/any", "22/tcp/evil host", "app:$(id)/any", "0/tcp/any", "70000/tcp/any", "10:5/tcp/any", "22/tcp"]) {
         const r = run(["add", "22/tcp/any", s]);
         assert.notStrictEqual(r.status, 0, s);
@@ -114,7 +109,6 @@ test("firewall: installed as a root helper with its own polkit action, removed o
     assert.match(pol, /org\.freedesktop\.policykit\.exec\.path">\/usr\/lib\/hoangducdt\/firewall</);
 });
 
-// audit 11 R1#9: ufw failing at the 2nd rule left the 1st one in — the rules added are taken out again
 test("firewall.sh: a rule ufw refuses midway undoes the ones it already added", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-fw-")), log = path.join(d, "ufw.log"), ufw = path.join(d, "ufw");
     fs.writeFileSync(ufw, `#!/bin/sh\nprintf '%s|' "$@" >> "${log}"; echo >> "${log}"\ncase "$*" in *"port 80 "*) exit 1;; esac\nexit 0\n`, { mode: 0o755 });

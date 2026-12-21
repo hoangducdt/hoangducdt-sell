@@ -5,14 +5,13 @@ import Quickshell.Io
 import qs.components
 import "../lib/proc.js" as Proc
 
-// Date & time (timedatectl; changes ask for authentication through polkit) and XDG autostart.
 Singleton {
     id: root
 
     property string timezone: ""
     property bool ntp: false
     property var zones: []
-    property var autostart: []          // [{ id, name, enabled, source, exec }]
+    property var autostart: []
 
     function refresh(): void { show.rerun(); if (!zones.length) zoneList.running = true; refreshAutostart(); }
     function setTimezone(z: string): void { if (zones.indexOf(z) >= 0) run(["timedatectl", "set-timezone", z]); }

@@ -11,25 +11,19 @@ import "../../lib/widgets.js" as W
 import "../../lib/sysinfo.js" as Sys
 import "../../lib/barmods.js" as BM
 
-// The options of one desktop widget (its type's schema: toggles, choices / style pictures,
-// sliders, text, the resource widget's rows, network cards…). Shared by the desktop widget
-// editor and the lock screen's: the host applies the changes.
 ColumnLayout {
     id: win
-    property var sel: null                  // { id, type, options, opacity }
+    property var sel: null
     readonly property var selType: Widgets.types[sel?.type] ?? null
     signal optionSet(string key, var value)
     signal opacitySet(real value)
     signal rowsSet(var rows)
-    // outside the widget editors (Settings: the dashboard's Performance tab, the bar's resources module):
-    // no opacity; options left out; flat = one row of cells, no look per cell (the bar's text)
     property bool asWidget: true
     property var hideKeys: []
     property bool flat: false
-    property string rowSel: ""              // cell picked in the rows arranger
+    property string rowSel: ""
     onSelChanged: if (!sel || (rowSel && !W.usageRows(sel.options).some(r => r.indexOf(rowSel) >= 0))) rowSel = ""
-    // network cards / disks for the resource widget: SysInfo runs while its options show
-    property int sysHeld: 0               // SysInfo token (0 = not held)
+    property int sysHeld: 0
     readonly property bool wantSys: visible && sel?.type === "usage"
     onWantSysChanged: {
         if (wantSys && !sysHeld) sysHeld = SysInfo.acquire(null, false);
@@ -51,14 +45,12 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 6
 
-            // the field (toggle · choice · text · slider; a rows field: its label, the arranger below)
             OptionField {
                 field: so.modelData
                 cur: so.cur
                 type: win.sel?.type ?? ""
                 onPicked: v => win.optionSet(so.modelData.key, v)
             }
-            // rows: drag a chip into a row / between chips / onto "new row"; click one for its look
             ColumnLayout {
                 id: arr
                 visible: so.modelData.kind === "rows"
@@ -71,21 +63,17 @@ ColumnLayout {
                         const m = SysInfo.mountList.find(x => x.path === id.slice(5));
                         return I18n.tr("Ổ") + " " + (m?.label || id.slice(5));
                     }
-                    if (Sys.isHw(id)) return Sys.hwTitle(SysInfo.hwList, id);      // 6.61.1: a hwmon sensor
+                    if (Sys.isHw(id)) return Sys.hwTitle(SysInfo.hwList, id);
                     return labels[id] ?? id;
                 }
-                // every metric once; disks as many as there are (each a separate cell)
                 readonly property var freeDisks: SysInfo.mountList.filter(m => !rows.some(r => r.indexOf("disk:" + m.path) >= 0))
-                // 6.61.1: "hw" adds the first sensor not shown yet (pick another on the cell)
                 readonly property string freeHw: W.freeSensor(rows, SysInfo.hwList)
                 readonly property var unused: (so.modelData.choices ?? []).filter(c => c.value === "disk" ? freeDisks.length > 0 : c.value === "hw" ? freeHw !== ""
                                                                                   : !rows.some(r => r.indexOf(c.value) >= 0))
                 Component.onCompleted: if (so.modelData.kind === "rows" && !SysInfo.hwProbed) SysInfo.loadSensors()
-                // Drag as in Settings (the bar's modules, the dock's pinned apps): the chip stays dimmed in
-                // place, a ghost follows the pointer, a line shows where it lands; "new row" lights up
                 property string dragId: ""
-                property point dragPos: Qt.point(0, 0)          // in arr
-                property var dropSlot: null                     // { row, idx }; row === rows.length: a new row
+                property point dragPos: Qt.point(0, 0)
+                property var dropSlot: null
                 function rectsOf(f: var): var { return f.children.filter(c => c.cellId !== undefined && c.visible).map(c => ({ x: c.x, y: c.y, w: c.width, h: c.height })); }
                 function slotAt(p: point): var {
                     for (let i = 0; i < rowsRep.count; i++) {
@@ -150,16 +138,14 @@ ColumnLayout {
                                             onClicked: { if (win.rowSel === chip.modelData) win.rowSel = ""; win.rowsSet(W.toggleMetric(arr.rows, chip.modelData)); }
                                         }
                                     }
-                                    // a click picks it (its look, its disk)
                                     TapHandler { onTapped: win.rowSel = chip.picked ? "" : chip.modelData }
                                     DragHandler {
                                         target: null
                                         cursorShape: Qt.ClosedHandCursor
-                                        // the page's Flickable must not take the drag over
                                         grabPermissions: PointerHandler.TakeOverForbidden
                                         onActiveChanged: {
                                             if (active) { arr.dragId = chip.modelData; arr.dropSlot = null; }
-                                            else Qt.callLater(arr.drop);      // after `canceled`, which clears the slot
+                                            else Qt.callLater(arr.drop);
                                         }
                                         onCanceled: arr.dropSlot = null
                                         onCentroidChanged: if (active) {
@@ -171,7 +157,6 @@ ColumnLayout {
                                 }
                             }
                         }
-                        // insertion line where the dragged chip will land in this row
                         Rectangle {
                             readonly property var m: arr.dragId !== "" && arr.dropSlot && arr.dropSlot.row === rowBox.index
                                 ? BM.dropMarker(arr.rectsOf(rowFlow), arr.dropSlot.idx, rowFlow.spacing) : null
@@ -185,7 +170,6 @@ ColumnLayout {
                         }
                     }
                 }
-                // drop here for a new row
                 StyledRect {
                     id: newRow
                     readonly property bool hot: arr.dragId !== "" && !!arr.dropSlot && arr.dropSlot.row === arr.rows.length
@@ -198,8 +182,6 @@ ColumnLayout {
                     border.color: hot ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3onSurface, 0.18)
                     StyledText { anchors.centerIn: parent; text: I18n.tr("Kéo vào đây để tạo hàng mới"); size: "small"; color: newRow.hot ? Theme.colors.m3primary : Theme.colors.m3outline }
                 }
-                // the ghost following the pointer (beside it, so the line under the pointer stays visible);
-                // a zero-height holder in the layout, drawn over everything
                 Item {
                     id: ghostHolder
                     Layout.fillWidth: true
@@ -217,7 +199,6 @@ ColumnLayout {
                         StyledText { id: gl; anchors.centerIn: parent; text: arr.dragId ? arr.label(arr.dragId) : ""; size: "small"; font.weight: Font.Bold; color: Theme.colors.m3onPrimary }
                     }
                 }
-                // the selected cell: its own look, its disk, remove
                 ColumnLayout {
                     visible: win.rowSel !== "" && arr.rows.some(r => r.indexOf(win.rowSel) >= 0)
                     Layout.fillWidth: true
@@ -244,7 +225,6 @@ ColumnLayout {
                             }
                         }
                     }
-                    // a disk cell: which drive
                     StyledCombo {
                         visible: win.rowSel.indexOf("disk:") === 0
                         Layout.fillWidth: true
@@ -256,7 +236,6 @@ ColumnLayout {
                             win.rowSel = next;
                         }
                     }
-                    // 6.61.1: a sensor cell — every hwmon sensor with its reading now (all read while this shows)
                     Flow {
                         id: hwPick
                         visible: Sys.isHw(win.rowSel)
@@ -280,7 +259,6 @@ ColumnLayout {
                                 selected: modelData.id === win.rowSel
                                 enabled: !shown
                                 onClicked: {
-                                    // (rowsSet rebuilds this chip: its context is gone after it — keep what's needed)
                                     const w = win, id = modelData.id;
                                     w.rowsSet(W.setCell(arr.rows, w.rowSel, id));
                                     w.rowSel = id;
@@ -317,8 +295,6 @@ ColumnLayout {
         text: I18n.tr("Đặt thành phố trong Cài đặt → Chung → Thời tiết")
     }
     StyledText {
-        // (the cells shown — the old `metrics` key kept its default [cpu, gpu, ram] for every widget made
-        // with rows, so the hint showed without a GPU cell)
         visible: win.sel?.type === "usage" && W.usageRows(win.sel.options).some(r => r.includes("gpu") || r.includes("vram") || r.includes("gputemp")) && SysInfo.probe !== null && !SysInfo.gpu
         Layout.fillWidth: true
         wrapMode: Text.Wrap

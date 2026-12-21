@@ -22,7 +22,6 @@ test("worldclock: zones are arguments of the script, never inside it; unknown zo
     assert.ok(!a[2].includes("UTC"));
     const out = execFileSync(a[0], a.slice(1), { encoding: "utf8" });
     const offs = W.offsets(out, 2);
-    // a machine without tzdata says ? for UTC too; with it, UTC is +0000
     assert.ok(offs[0] === 0 || offs[0] === null);
     assert.strictEqual(offs[1], null);
 });
@@ -30,7 +29,7 @@ test("worldclock: zones are arguments of the script, never inside it; unknown zo
 test("worldclock: offsets, shifted wall time and the day against ours", () => {
     assert.deepStrictEqual(W.offsets("+0900\n-0330\n?\n", 4), [540, -210, null, null]);
     const now = new Date(Date.UTC(2026, 11, 5, 23, 30));
-    const tokyo = W.shift(now, 540);                  // 08:30 next day in Tokyo
+    const tokyo = W.shift(now, 540);
     assert.strictEqual(tokyo.getHours(), 8);
     assert.strictEqual(tokyo.getMinutes(), 30);
     const here = W.shift(now, -now.getTimezoneOffset());

@@ -80,8 +80,6 @@ test("review: shellJoin quotes arguments safely", () => {
     assert.equal(L.shellJoin(["echo", "it's"]), "echo 'it'\\''s'");
 });
 
-// 4.7.9.2: general.terminal and launcher.terminal did the same job → one key (general.terminal);
-// a config that only set the old launcher.terminal keeps its terminal.
 test("terminalOf: the user's general.terminal, else the old launcher.terminal, else kitty", () => {
     const L = require("../lib/launcher.js");
     assert.equal(L.terminalOf({}), "kitty");
@@ -94,14 +92,13 @@ test("terminalOf: the user's general.terminal, else the old launcher.terminal, e
 });
 
 test("enterPick: Enter in the app picker takes the one match, an exact app-id, or the typed id when nothing matches", () => {
-  assert.equal(L.enterPick("btop", ["btop"]), "btop");                       // the only match
-  assert.equal(L.enterPick("  Firefox ", ["firefox", "firefox-dev"]), "firefox"); // exact id (case, spaces)
-  assert.equal(L.enterPick("fire", ["firefox", "firefox-dev"]), "");          // ambiguous: keep filtering
-  assert.equal(L.enterPick("my.app", []), "my.app");                          // no match: the typed id
+  assert.equal(L.enterPick("btop", ["btop"]), "btop");
+  assert.equal(L.enterPick("  Firefox ", ["firefox", "firefox-dev"]), "firefox");
+  assert.equal(L.enterPick("fire", ["firefox", "firefox-dev"]), "");
+  assert.equal(L.enterPick("my.app", []), "my.app");
   assert.equal(L.enterPick("   ", []), "");
 });
 
-// N1 (2026-12-14): window actions from the launcher's "#" mode
 test("windowQuery / filterWindows: ws:N and app:x narrow the list, the rest is the text to rank by", () => {
     const L = require("../lib/launcher.js");
     assert.deepEqual(L.windowQuery("ws:2 app:fire  docs"), { ws: 2, app: "fire", text: "docs" });
@@ -126,8 +123,6 @@ test("windowArgv: niri actions on one window by id, never on the focused one by 
     assert.equal(L.windowArgv("rm", 7), null);
 });
 
-// audit 7 R1#M8: in "#" mode Delete closed the selected window even with the cursor inside the text
-// (deleting a letter after it closed a window) — Delete closes only with the cursor at the end
 test("windowKey: Delete closes only with the cursor at the end; Ctrl+F floats; Ctrl+1…9 moves (audit 7 R1#M8)", () => {
     const L = require("../lib/launcher.js");
     assert.deepEqual(L.windowKey("Delete", false, true), { act: "close", n: 0 });
@@ -141,9 +136,6 @@ test("windowKey: Delete closes only with the cursor at the end; Ctrl+F floats; C
     assert.equal(L.windowKey("x", true, true), null);
 });
 
-// A rescan of the desktop entries (Quickshell watches ~/.local/share, which GTK rewrites with recently-used.xbel)
-// gave the launcher a new results array: its unkeyed ScriptModel rebuilt every row, the list jumped and a scroll
-// under way was undone. Rows now carry a stable key (rowKeys) and the views match rows by it.
 test("rowKeys: apps by id, windows by id, the rest by text and place; equal rows from a new array keep their key", () => {
     const L2 = require("../lib/launcher.js");
     const a = [{ title: "Ark", entry: { id: "org.kde.ark" } }, { title: "Ark", entry: { id: "ark2" } }, { title: "w", windowId: 7 }, { title: "x", icon: "i" }, { title: "x", icon: "i" }];
@@ -152,7 +144,6 @@ test("rowKeys: apps by id, windows by id, the rest by text and place; equal rows
     assert.equal(new Set(k).size, k.length, "unique");
     const again = L2.rowKeys(a.map(r => Object.assign({}, r))).map(r => r.key);
     assert.deepEqual(again, k);
-    // the same app twice (pinned and listed is never the case, but a search may): still unique
     const dup = L2.rowKeys([{ entry: { id: "a" } }, { entry: { id: "a" } }]).map(r => r.key);
     assert.equal(new Set(dup).size, 2);
 });
@@ -165,28 +156,21 @@ test("the launcher's list and grid match rows by key (a rescan does not rebuild 
     assert.match(src, /L\.rowKeys\(/);
 });
 
-// 5.80 on a real session: "@ROAD" searched "ROA" — onTextChanged read `mode` / `term`, bindings on `text` that may
-// not be updated yet when the handler runs (QML gives no order), so the file search ran one key behind and stayed on
-// "Searching…" once typing stopped. The handler parses the text itself.
 test("launcher onTextChanged parses the new text itself (no stale mode / term)", () => {
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
     const m = src.match(/\n {4}onTextChanged: \{([\s\S]*?)\n {4}\}/);
     assert.ok(m, "onTextChanged block");
-    // (6.66: with the same providers turned off as the `pp` binding — a turned-off "@" still ran the file search)
     assert.match(m[1], /L\.parsePrefix\(text, provOff, scriptProvs\)/);
     assert.match(src, /readonly property var pp: L\.parsePrefix\(text, provOff, scriptProvs\)/);
     assert.doesNotMatch(m[1].replace(/\/\/.*/g, "").replace(/\b\w+\.(mode|term)\b/g, ""), /\b(mode|term)\b/);
 });
 
-// 6.66: providers turned off / reordered (launcher.providersOff / launcher.providerOrder)
 test("parsePrefix skips a provider that is turned off", () => {
     assert.deepEqual(L.parsePrefix("+firefox", ["packages"]), { mode: "apps", term: "+firefox" });
     assert.deepEqual(L.parsePrefix("@notes", ["find", "web"]), { mode: "apps", term: "@notes" });
     assert.deepEqual(L.parsePrefix("+firefox", ["find"]), { mode: "packages", term: "firefox" });
-    // garbage in the config: nothing turned off
     assert.deepEqual(L.parsePrefix(">x", "commands"), { mode: "commands", term: "x" });
     assert.deepEqual(L.parsePrefix(">x", [null, 3]), { mode: "commands", term: "x" });
-    // "/" (the list of providers) cannot be turned off
     assert.deepEqual(L.parsePrefix("/", ["providers"]), { mode: "providers", term: "" });
 });
 
@@ -201,7 +185,6 @@ test("providerList orders by the user's list, the rest after in the built-in ord
     assert.equal(l.find(p => p.mode === "clipboard").on, false);
     assert.equal(l.find(p => p.mode === "web").on, true);
     assert.equal(L.providerList("x", null).length, L.PROVIDERS.length);
-    // the built-in entries are not changed
     assert.ok(L.PROVIDERS.every(p => p.on === undefined));
 });
 
@@ -229,7 +212,6 @@ test("slash commands (6.80, 6.81): /define, /kill, /port — the word then a spa
     assert.deepEqual(L.parsePrefix("/kill firefox"), { mode: "kill", term: "firefox" });
     assert.deepEqual(L.parsePrefix("/port 8080"), { mode: "port", term: "8080" });
     assert.deepEqual(L.parsePrefix("/"), { mode: "providers", term: "" });
-    // a prefix of the word, another word, a path: the app search as before
     assert.deepEqual(L.parsePrefix("/def"), { mode: "apps", term: "/def" });
     assert.deepEqual(L.parsePrefix("/defineX"), { mode: "apps", term: "/defineX" });
     assert.deepEqual(L.parsePrefix("/usr/bin"), { mode: "apps", term: "/usr/bin" });
@@ -251,7 +233,7 @@ test("steamEntry: a Proton game's window (app_id steam_app_<id>) finds the deskt
     const byExec = { id: "g2", icon: "custom", command: ["steam", "steam://rungameid/42"] };
     assert.equal(L.steamEntry("steam_app_2638890", [steam, game]), game);
     assert.equal(L.steamEntry("steam_app_42", [steam, byExec]), byExec);
-    assert.equal(L.steamEntry("steam_app_420", [steam, byExec]), null);   // not a prefix match
+    assert.equal(L.steamEntry("steam_app_420", [steam, byExec]), null);
     assert.equal(L.steamEntry("steam", [steam, game]), null);
     assert.equal(L.steamEntry("steam_app_x", [game]), null);
     assert.equal(L.steamEntry("steam_app_1", null), null);

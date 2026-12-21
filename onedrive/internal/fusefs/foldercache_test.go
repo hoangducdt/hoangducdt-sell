@@ -7,8 +7,6 @@ import (
 	"time"
 )
 
-// audit 6.159.10 P5-7: folderCache kept a state for every folder ever asked, for the daemon's life — an
-// entry read before the database last changed and older than folderTTL is never served again: dropped.
 func TestFolderCacheShrinks(t *testing.T) {
 	e := setup(t)
 	docs := e.byPath(t, filepath.Join(e.mnt, "Docs"))

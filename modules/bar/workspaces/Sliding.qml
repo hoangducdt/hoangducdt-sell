@@ -2,7 +2,6 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// One highlight that slides (with expressive overshoot) between numbered slots.
 Item {
     id: root
 

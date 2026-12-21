@@ -6,10 +6,6 @@ import qs.config
 import "../lib/diskwarn.js" as D
 import "../lib/proc.js" as Proc
 
-// Low disk space (6.37, lib/diskwarn.js): "/" and the paths in disks.watch, read with one df a minute after
-// start and then every 10 minutes while disks.warn is on; a notification once per crossing of disks.warnPct
-// (90 %) and of disks.critPct (97 %). The bar's resources module colours its disk items with the same
-// thresholds (level).
 Singleton {
     id: root
 

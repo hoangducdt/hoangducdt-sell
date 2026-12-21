@@ -6,21 +6,17 @@ import qs.config
 import "../lib/winsession.js" as W
 import "../lib/proc.js" as Proc
 
-// 6.32: save the open windows (app, output, workspace) to the state folder and bring them back
-// (lib/winsession.js): what is missing is launched from its desktop entry, then each new window of that
-// app is moved to its old output / workspace. winSession.autoSave: saved before power off / reboot /
-// log out from the power menu; winSession.autoRestore: brought back at start when no app window is open.
 Singleton {
     id: root
 
     readonly property string file: Paths.stateDir + "/session.json"
     readonly property bool autoSave: Config.get("winSession.autoSave", false) === true
     readonly property bool autoRestore: Config.get("winSession.autoRestore", false) === true
-    property var saved: null          // W.parse() of the file, or null
-    property var pending: []          // places waiting for their window
-    property var seen: ({})           // window ids already there (not new)
+    property var saved: null
+    property var pending: []
+    property var seen: ({})
     property var moveQueue: []
-    property var after: null          // argv to run once the save is written (power menu)
+    property var after: null
 
     FileView {
         id: store
@@ -77,7 +73,6 @@ Singleton {
             root.nextMove();
         }
     }
-    // (in order: to the monitor first, then the workspace there)
     function nextMove(): void {
         if (mover.running || moveQueue.length === 0) return;
         mover.command = Proc.run(moveQueue[0]);
@@ -86,7 +81,6 @@ Singleton {
     }
     Process { id: mover; onExited: root.nextMove() }
 
-    // at start: nothing open yet (a fresh login, not a shell restart) → bring the last session back
     Timer {
         interval: 4000
         running: root.autoRestore && root.saved !== null && !root.tried

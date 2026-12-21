@@ -6,9 +6,6 @@ import qs.components
 import "../lib/ollama.js" as O
 import "../lib/proc.js" as Proc
 
-// 6.157.2: the local Ollama (docs/6.157.2-ollama.md; lib/ollama.js) — Settings → Trợ lý AI → "Ollama trên
-// máy", only when the `ollama` command is there. Read while the section shows (watching); the service
-// through systemctl (polkit asks), the models through the ollama command.
 Singleton {
     id: root
 
@@ -16,10 +13,10 @@ Singleton {
     property bool watching: false
     property bool active: false
     property bool enabled: false
-    property var models: []            // ollama list rows { name, id, size, modified }
-    property var loaded: []            // ollama ps rows { name, size, processor, until, … }
-    property string dir: ""            // where the models are kept
-    property string pulling: ""        // the model being downloaded
+    property var models: []
+    property var loaded: []
+    property string dir: ""
+    property string pulling: ""
     property string pullText: ""
     property int pullPercent: -1
     property string error: ""
@@ -38,7 +35,6 @@ Singleton {
         runner.command = argv;
         runner.running = true;
     }
-    // → "" or why not
     function pull(name: string): string {
         const argv = O.pullArgv(String(name).trim());
         if (!argv) return I18n.tr("Tên model không hợp lệ (vd llama3.2 hoặc qwen2.5:7b)");
@@ -84,8 +80,6 @@ Singleton {
     Process {
         id: puller
         property string failed: ""
-        // the progress goes to stderr, each frame starting with "ESC[1G" (cursor to column 1), not a newline;
-        // a failure ends it with "Error: …"
         stderr: SplitParser {
             splitMarker: "\u001b[1G"
             onRead: data => {
@@ -102,7 +96,6 @@ Singleton {
             root.refresh();
         }
     }
-    // the loaded models expire on their own (keep-alive): read again now and then while shown
     Timer {
         interval: 15000
         repeat: true

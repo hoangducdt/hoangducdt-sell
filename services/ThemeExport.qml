@@ -7,11 +7,6 @@ import qs.theme
 import "../lib/export.js" as Export
 import "../lib/palette.js" as P
 
-// Keeps colours in sync outside the shell:
-//  - wallpaper changes (colorSource = wallpaper) → scripts/gen-colors.sh → colors.json → Theme
-//  - Theme.colors changes → kitty + niri + GTK + Qt colour files (only rewritten when content changes),
-//    and kitty.conf / gtk.css / starship.toml made to use them (AppWire, through app-cfg-write.sh);
-//    with the kitty colours, fastfetch's animated logos (scripts/gen-fetch-logos.py)
 Singleton {
     id: root
 
@@ -28,25 +23,22 @@ Singleton {
     function regenerate(): void {
         if (!fromWallpaper || !Wallpaper.current) return;
         gen.wanted = [Quickshell.shellDir + "/scripts/gen-colors.sh", Wallpaper.current, scheme, Paths.colorsFile, String(sourceIndex)];
-        if (gen.running) gen.running = false; // restarted from onExited
+        if (gen.running) gen.running = false;
         else gen.startWanted();
     }
 
-    // Started by shell.qml so the singleton is instantiated.
     function init(): void {}
 
     Connections {
         target: Wallpaper
         function onChanged(path) { root.regenerate(); }
         function onStateLoadedChanged() {
-            // First run or colours made from another wallpaper → regenerate.
             if (Wallpaper.stateLoaded && ((Theme.scheme?.source ?? "") !== Wallpaper.current || (Theme.scheme?.index ?? 0) !== root.sourceIndex))
                 root.regenerate();
         }
     }
     onSchemeChanged: regenerate()
     onSourceIndexChanged: regenerate()
-    // an export turned on / off takes effect now, not at the next colour change
     readonly property string exportSet: JSON.stringify(Config.get("appearance.export", ({})))
     onExportSetChanged: exportTimer.restart()
     onFromWallpaperChanged: regenerate()
@@ -68,7 +60,6 @@ Singleton {
         }
     }
 
-    // Debounced export on palette change
     Connections {
         target: Theme
         function onColorsChanged() { exportTimer.restart(); }
@@ -78,18 +69,12 @@ Singleton {
 
         interval: 300
         running: true
-        // (each file is compared with what is already on disk: a restart with the same colours writes
-        // nothing — no kitty reload, no niri config reload)
         onTriggered: {
-            // the apps' own configs pick the colours up (only what's missing is added)
             if (Config.get("appearance.export.kitty", true)) kittyWire.apply();
             if (Config.get("appearance.export.gtk", true)) { gtk3Wire.apply(); gtk4Wire.apply(); }
-            // 6.15.1: VS Code, Firefox / Zen (off by default; also run when off: to take the colours out)
             BrowserColors.apply();
-            // starship: a coloured copy of the user's starship.toml in the cache (the user's file is never
-            // rewritten); config.fish is told once to use it when it exists
             if (Config.get("appearance.export.starship", true)) { fishWire.apply(); starshipSrc.reload(); }
-            else { root.lastStarship = ""; starshipOff.running = true; }      // (also a copy left from before)
+            else { root.lastStarship = ""; starshipOff.running = true; }
             if (Config.get("appearance.export.kitty", true)) {
                 const k = Export.kitty(Theme.colors, Theme.mode);
                 if (k !== root.lastKitty && k !== kittyOut.text()) {
@@ -125,14 +110,11 @@ Singleton {
                     niriOut.setText(n);
                 }
             } else if (root.neutralise(niriOut, "niri")) root.lastNiri = "";
-            // colour templates of your own (5.83): ~/.config/hoangducdt/templates → their outputs
-            // (off: their outputs taken away, like the exports above — audit 7 R4#F2)
             if (Config.get("appearance.export.templates", true)) Templates.run();
             else Templates.prune();
         }
     }
 
-    // export off: our file → a neutral one (lib/export.js), the user's include lines left as they are
     function neutralise(view: var, kind: string): bool {
         const w = Export.offWrite(view.text(), kind);
         if (w === null) return false;
@@ -147,10 +129,8 @@ Singleton {
     property string lastStarship: ""
     AppWire { id: fishWire; kind: "fish"; file: Paths.configHome + "/fish/config.fish"; needFile: true
               edit: t => Export.fishStarship(t, root.starshipCopy.replace(Paths.home + "/", "~/")) }
-    // the user's starship.toml (followed when edited) → the copy with palette 'sell'
     FileView {
         id: starshipSrc
-        // the user's own file: $STARSHIP_CONFIG when it names one (not our copy), else the default place
         path: { const e = Quickshell.env("STARSHIP_CONFIG") || ""; return e && e !== root.starshipCopy ? e : Paths.configHome + "/starship.toml"; }
         watchChanges: true
         printErrors: false
@@ -165,16 +145,12 @@ Singleton {
     Process { id: starshipOff; command: ["rm", "-f", root.starshipCopy] }
 
     FileView { id: kittyOut; path: root.kittyFile; printErrors: false; blockLoading: true; atomicWrites: true }
-    FileView { id: niriOut; path: root.niriFile; printErrors: false; blockLoading: true; atomicWrites: true }   // niri never reads half a file
-    // Only our own files; import them yourself (gtk.css: @import 'sell.css'; qt6ct: palette "sell").
+    FileView { id: niriOut; path: root.niriFile; printErrors: false; blockLoading: true; atomicWrites: true }
     FileView { id: gtk3Out; path: Paths.configHome + "/gtk-3.0/sell.css"; printErrors: false; blockLoading: true }
     FileView { id: gtk4Out; path: Paths.configHome + "/gtk-4.0/sell.css"; printErrors: false; blockLoading: true }
     FileView { id: qt5Out; path: Paths.configHome + "/qt5ct/colors/sell.conf"; printErrors: false; blockLoading: true }
     FileView { id: qt6Out; path: Paths.configHome + "/qt6ct/colors/sell.conf"; printErrors: false; blockLoading: true }
 
-    // fastfetch's animated logos in the theme's colours (~/.cache/hoangducdt/fetch-logos/*.gif, picked by
-    // the fish fastfetch function): drawn again only when the colours change (the script checks), at
-    // the lowest priority; a change while drawing → once more after
     Process {
         id: fetchLogos
 
@@ -192,8 +168,6 @@ Singleton {
             code = -1; errText = null;
             running = true;
         }
-        // stderr is said only when the script failed (ImageMagick's own chatter on a good run is not
-        // a warning — audit 6 R1#L2); exit and end of stream come in either order
         property int code: -1
         property var errText: null
         function report(): void {
@@ -207,7 +181,6 @@ Singleton {
         }
     }
 
-    // Reload kitty only if its config actually includes our theme file.
     Process {
         id: kittyReload
 

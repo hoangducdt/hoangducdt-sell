@@ -16,12 +16,11 @@ test("add / stats: average, jitter, loss over the window", () => {
     for (const l of [{ seq: 1, ms: 10 }, { seq: 2, ms: 20 }, { seq: 3, lost: true }, { seq: 4, ms: 10 }]) w = N.add(w, l);
     const s = N.stats(w);
     assert.equal(s.ping, 13.3);
-    assert.equal(s.jitter, 10);           // |20-10|, |10-20|
+    assert.equal(s.jitter, 10);
     assert.equal(s.loss, 25);
     assert.equal(s.last, 10);
     assert.deepEqual(N.stats([]), { ping: -1, jitter: -1, loss: -1, last: -1 });
     assert.deepEqual(N.stats([{ seq: 1, lost: true }]), { ping: -1, jitter: -1, loss: 100, last: -1 });
-    // a late reply after its "no answer" replaces it; the window keeps the last N
     w = N.add(w, { seq: 3, ms: 30 });
     assert.equal(N.stats(w).loss, 0);
     let big = [];

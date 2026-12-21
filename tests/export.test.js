@@ -56,7 +56,6 @@ test("qt6ct colour scheme has 21 colours per group", () => {
   }
 });
 
-// ── wiring the exported colours into the apps' own configs (Settings → "Áp màu cho ứng dụng khác") ──
 test("kittyInclude: adds 'include sell-theme.conf' once, keeps the rest", () => {
     const c = "font_size 11\nbackground_opacity 0.25\n";
     const out = E.kittyInclude(c);
@@ -90,18 +89,15 @@ test("starship: a 'sell' palette with every name the prompt uses, selected; othe
     for (const k of ["red", "peach", "yellow", "green", "sapphire", "lavender", "crust", "mantle", "base", "text", "blue", "mauve", "teal", "surface0", "overlay0"])
         assert.match(sell, new RegExp("^" + k + ' = "#[0-9a-f]{6}"$', "m"), k);
     assert.equal(E.starshipApply(out, p), out);
-    // a new palette replaces the old [palettes.sell] table, nothing after it is lost
     const again = E.starshipApply(out + "\n[character]\nsuccess_symbol = \">\"\n", Object.assign({}, p, { m3primary: "#ff0000" }));
     assert.equal(again.split("[palettes.sell]").length, 2);
     assert.match(again, /^red = "#ff0000"$/m);
     assert.match(again, /\[character\]\nsuccess_symbol/);
-    // a multi-line format string whose lines start with "[" is not a table: the real palette line is replaced
     const ml = 'format = """\n[](red)\\\n$os\\\n[](fg:red)\n"""\n\npalette = \'catppuccin_mocha\'\n\n[os]\n';
     const mo = E.starshipApply(ml, p);
     assert.equal((mo.match(/^palette = /gm) || []).length, 1, mo);
     assert.ok(mo.startsWith('format = """\n[](red)\\\n$os\\\n[](fg:red)\n"""\n\npalette = \'sell\'\n'), mo);
     assert.equal(E.starshipApply("x = '''\n[a]\n'''\n", p).split("\n")[3], "palette = 'sell'");
-    // no palette line at all → one is added before the first table
     assert.match(E.starshipApply("format = \"x\"\n[os]\n", p), /^format = "x"\npalette = 'sell'\n/);
 });
 
@@ -122,9 +118,6 @@ test("starshipApply: CRLF files and a commented [palettes.sell] header don't get
     assert.equal(com.split("[palettes.sell]").length, 2);
 });
 
-// 4.7.9.3: turning an export off left the old colours in force (the include still read our file).
-// Off → our file becomes a neutral one (only a comment): the includes stay valid (niri fails on a
-// missing include) and the app falls back to its own colours. A file never written stays unwritten.
 test("export off: a neutral file per kind, written only over a file that exists and differs", () => {
     const K = require("../lib/kdl.js");
     for (const kind of ["kitty", "gtk", "qt", "niri"]) {

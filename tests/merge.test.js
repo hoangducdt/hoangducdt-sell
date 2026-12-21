@@ -49,13 +49,10 @@ test("deepMerge and getPath ignore __proto__ and inherited keys", () => {
   assert.equal(M.getPath(r, "polluted", "fb"), "fb");
 });
 
-// An editor (or `cat >`, `jq … > file`) that rewrites config.json in place truncates it first: the
-// watcher can read it empty. That empty read once replaced the whole config with {} and the next
-// write (desktop widgets seeding their defaults) saved it — the user's config was gone (2026-12-09)
 test("readText: empty file after a good load is a write in progress, not an empty config", () => {
   assert.equal(M.readText("", true), null);
-  assert.equal(M.readText("  \n", true), null);            // however long it stays empty (a 3 s gap lost it too)
-  assert.deepEqual(M.readText("", false), {});              // first read: an empty file is an empty config
+  assert.equal(M.readText("  \n", true), null);
+  assert.deepEqual(M.readText("", false), {});
   assert.deepEqual(M.readText('{"a":1}', true), { a: 1 });
   assert.throws(() => M.readText("[1]", true), /root is not an object/);
   assert.throws(() => M.readText('{"a":', true));
@@ -66,12 +63,9 @@ test("Config.qml: an empty read keeps memory, holds writes until the file has co
   assert.doesNotMatch(src, /JSON\.parse\(text\(\) \|\| "\{\}"\)/);
   assert.match(src, /Merge\.readText\(text\(\), root\.loadedOk\)/);
   assert.match(src, /if \(midWrite\) \{ heldWrite = true; return; \}/);
-  // a change held meanwhile is newer than the file read next: it wins, then is written
   assert.match(src, /Merge\.readBack\(parsed, root\.user, writeTimer\.running \|\| held\)/);
 });
 
-// audit 11 R4#8: `config set <key> null` ("reset") left "<key>": null and the emptied block in config.json —
-// null takes the key out (its default applies again) and the objects it leaves empty go with it
 test("setPath(obj, 'a.b', null) removes the key and the empty parent", () => {
     assert.deepEqual(M.setPath({ a: { b: 1 }, c: 2 }, "a.b", null), { c: 2 });
     assert.deepEqual(M.setPath({ a: { b: 1, d: 3 } }, "a.b", null), { a: { d: 3 } });

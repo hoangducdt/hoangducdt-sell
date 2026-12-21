@@ -7,11 +7,9 @@ import "../lib/scan.js" as Scan
 import "../lib/proc.js" as Proc
 import "../lib/annotate.js" as A
 
-// Uses niri's built-in screenshot tools (saved to its screenshot dir + clipboard).
 Singleton {
     id: root
 
-    // Shell panels fade out first so they never end up in the captured frame.
     property string pending: ""
     function later(what: string): void {
         ShellState.close();
@@ -34,14 +32,9 @@ Singleton {
             root.pending = "";
         }
     }
-    // 6.134: the picture open in the built-in annotation window (modules/annotate/Annotate.qml), "" = closed
     property string annotateFile: ""
     function annotate(path: string): void { annotateFile = String(path || "").replace(/^file:\/\//, ""); }
 
-    // Open the newest screenshot (niri's screenshot dir): in the built-in annotation window
-    // (screenshot.editor "builtin", 6.134.2), or in satty / swappy, else the default viewer ("external").
-    // niri saves to ~/Pictures/Screenshots unless its screenshot-path is null — then the last screenshot
-    // is the one on the clipboard (niri always copies it)
     function editLatest(): void {
         if (String(Config.get("screenshot.editor", "builtin")) === "builtin") {
             if (latest.running) return;
@@ -60,10 +53,8 @@ Singleton {
             }
         }
     }
-    // Colour picking: freeze the focused screen with grim, then
-    // the ColorPickOverlay shows it with a magnifier; a click picks, Esc cancels.
-    property var pickCb: null              // null = copy to clipboard
-    property string frozen: ""             // screenshot file while picking ("" = not picking)
+    property var pickCb: null
+    property string frozen: ""
     property string frozenScreen: ""
     function pickColor(): void { pickColorFor(null); }
     function pickColorFor(cb: var): void {
@@ -92,8 +83,6 @@ Singleton {
         }
     }
 
-    // QR / OCR on a region (lib/scan.js): niri's region UI saves to our file; its event starts the
-    // reader; the text goes to the clipboard + a notification. Offered only when the tool exists.
     property bool canQr: false
     property bool canOcr: false
     Process {
@@ -117,7 +106,6 @@ Singleton {
         scanExpire.restart();
         Niri.action(...Scan.captureArgv(scanFile));
     }
-    // Esc in niri's UI sends nothing: forget the request after a while
     Timer { id: scanExpire; interval: 120000; onTriggered: { root.scanMode = ""; root.scanFile = ""; } }
     Connections {
         target: Niri

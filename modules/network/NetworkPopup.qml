@@ -16,24 +16,16 @@ import "../../lib/vpnextra.js" as V
 import "../../lib/nmcli.js" as Nm
 import "../../lib/reveal.js" as Rv
 
-// Wi-Fi / Bluetooth / sound popup in an orbit layout:
-// the connected network/device is the core (hold to disconnect), others orbit around it.
-// Sound: the core is the device (or app) whose volume the one slider sets; the inner orbit is the
-// output/input devices (click = show it in the core, hold = make it the default), the outer one the
-// apps playing — the two turn opposite ways.
 DrawerWindow {
     id: win
-    // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", true)
 
     open: ShellState.openPanel === "network"
     readonly property string mode: ShellState.networkMode
     readonly property bool wifi: mode === "wifi"
-    property bool showInfo: false      // 6.18
+    property bool showInfo: false
     readonly property bool audio: mode === "audio"
 
-    // ── sound ──
-    // (outputs the user hid, audio.ignoredSinks — 6.45 — are left out; the default one always shows)
     readonly property var devNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.name !== "sell_eq_input"
         && (!n.isSink || Audio.prefs.ignored.indexOf(n.name) < 0 || n === Pipewire.defaultAudioSink))
     PwObjectTracker { objects: win.devNodes }
@@ -45,7 +37,7 @@ DrawerWindow {
     function devLabel(n: var): string { return n?.description || n?.nickname || n?.name || ""; }
     function devIcon(n: var): string {
         const s = ((n?.name ?? "") + " " + devLabel(n)).toLowerCase();
-        if (!n?.isSink) return "mic";      // (a headset's mic and speaker share one name: the icon tells them apart)
+        if (!n?.isSink) return "mic";
         if (s.includes("bluez")) return "headphones";
         if (s.includes("hdmi") || s.includes("displayport")) return "tv";
         if (s.includes("usb") || s.includes("headset")) return "headphones";
@@ -56,8 +48,6 @@ DrawerWindow {
         if (!n.isSink) { Pipewire.preferredDefaultAudioSource = n; return; }
         Audio.setOutput(n);
     }
-    // the shown device's card profiles (Bluetooth A2DP ↔ headset with mic, HDMI / S/PDIF…): pactl is
-    // read when the sound view opens / another device is shown, and after a switch
     property var cards: []
     readonly property var selProfiles: selIsApp || !sel ? AD.profilesFor([], -1, true) : AD.profilesFor(cards, sel.properties?.["device.id"] ?? -1, sel.isSink)
     readonly property bool cardsWanted: open && audio && !selIsApp
@@ -77,7 +67,6 @@ DrawerWindow {
         profileProc.command = AD.setProfileArgv(selProfiles.card, name);
         profileProc.running = true;
     }
-    // 6.102.1: a Bluetooth card in A2DP: its codecs (SBC, AAC, LDAC, aptX… — what the device and PipeWire share)
     property var codecs: ({ list: [], current: "" })
     readonly property string codecCard: cardsWanted && AD.isBluez(selProfiles.card) && /^a2dp/.test(selProfiles.active) ? selProfiles.card : ""
     onCodecCardChanged: readCodecs()
@@ -102,18 +91,14 @@ DrawerWindow {
     readonly property var appOrbit: Audio.appStreams.map(n => ({ key: String(n.id), node: n }))
     readonly property var adapter: Bluetooth.defaultAdapter
 
-    // Core (connected) + orbiting items
-    // the centre: a connected device the user clicked (pickBt), else the first connected one
     property string pickBt: ""
     readonly property var connectedDev: (adapter?.devices.values ?? []).find(d => d.connected && d.address === pickBt)
         ?? (adapter?.devices.values ?? []).find(d => d.connected) ?? null
-    // Wi-Fi tab centre: a connected network the user clicked (pickKey), else the one the Internet uses
     property string pickKey: ""
     readonly property string primaryKey: Network.primary ? (Network.primary.type === "ethernet" ? "lan:" + Network.primary.dev : Network.primary.conn) : ""
     readonly property var centreNet: netBase.find(i => i.key === pickKey && i.connected) ?? netBase.find(i => i.key === primaryKey) ?? null
     readonly property bool poweredOn: wifi ? Network.wifiEnabled : (adapter?.enabled ?? false)
     readonly property bool connected: wifi ? !!centreNet : !!connectedDev
-    // hold the centre to disconnect what it shows (a cable too)
     readonly property bool canDisconnect: wifi ? !!centreNet : !!connectedDev
     readonly property bool scanning: wifi ? Network.scanning : (adapter?.discovering ?? false)
     readonly property string coreTitle: wifi
@@ -122,10 +107,6 @@ DrawerWindow {
     readonly property string coreSub: wifi
         ? (centreNet ? (centreNet.key === primaryKey ? I18n.tr("Internet · ") : "") + (centreNet.lan ? I18n.tr("mạng dây") : centreNet.sub) : (scanning ? I18n.tr("Đang quét…") : ""))
         : (connectedDev?.batteryAvailable ? "Pin " + Math.round(connectedDev.battery * 100) + "%" : (scanning ? I18n.tr("Đang quét…") : ""))
-    // Satellites. Wi-Fi tab: every cable (LAN) and every Wi-Fi network — the one the Internet goes
-    // through too (the centre names it; its satellite is wired to it); Bluetooth: every device but
-    // the centre one. `connected`: wired
-    // to the centre and coloured (a cable plugged in, a Wi-Fi joined, a device connected).
     readonly property var netBase: {
         {
             const prim = Network.primary;
@@ -134,7 +115,6 @@ DrawerWindow {
                 data: d, lan: true, connected: d.connected, icon: "lan" }));
             const wl = !poweredOn ? [] : Network.networks.slice(0, 11).map(n => ({
                 key: n.ssid, label: Nm.ssidShown(n.ssid, Rv.reveal).text, sub: n.signal + "%", locked: n.secure, data: n, lan: false,
-                // live from the cards (nmcli monitor), not the scan list — which only changes on a rescan
                 connected: Network.wifiSsid !== "" && n.ssid === Network.wifiSsid,
                 icon: n.signal >= 75 ? "network_wifi" : n.signal >= 50 ? "network_wifi_3_bar" : n.signal >= 25 ? "network_wifi_2_bar" : "network_wifi_1_bar"
             }));
@@ -152,14 +132,13 @@ DrawerWindow {
                 : (d.icon ?? "").includes("phone") ? "smartphone" : "bluetooth"
         }));
     }
-    property string askFor: ""     // SSID waiting for a password
-    onAskForChanged: pw.text = ""   // never carry a typed password over to another network
+    property string askFor: ""
+    onAskForChanged: pw.text = ""
     property real angle: 0
 
     function close(): void { ShellState.close(); }
     function activate(item: var): void {
         if (wifi) {
-            // a connected one comes to the centre (to see it, or hold to disconnect it)
             if (item.connected) { pickKey = item.key; return; }
             if (item.lan) { Network.connectDevice(item.data.dev); return; }
             if (item.locked && Network.known.indexOf(item.key) < 0) askFor = item.key;
@@ -195,14 +174,10 @@ DrawerWindow {
     MouseArea { anchors.fill: parent; onClicked: win.close() }
     Shortcut { sequence: "Escape"; onActivated: win.askFor ? win.askFor = "" : win.close() }
 
-    // Left open with nobody touching it (a Wi-Fi list looked at, then forgotten), the orbit and the links'
-    // sparks rest after a while: they cost 2.8–4.6 % of the shell's CPU (audit 10 R5#4); a move over the
-    // popup wakes them
     property bool lively: true
     function wake(): void { lively = true; restT.restart(); }
     Timer { id: restT; interval: 20000; running: win.open; onTriggered: win.lively = false }
 
-    // Slow orbit; pauses while hovering the orbit area.
     NumberAnimation on angle {
         id: orbit
         from: 0
@@ -221,11 +196,9 @@ DrawerWindow {
         padding: 0
         panelWidth: 600
         HoverHandler { onPointChanged: win.wake() }
-        // sound: taller by its profile chips + slider, so its orbits are as large as Wi-Fi's
         panelHeight: Math.min(height, 680 + (win.audio ? profRow.height + profRow.anchors.bottomMargin + volRow.height + volRow.anchors.bottomMargin : 0))
 
 
-        // Header
         RowLayout {
             id: header
             anchors.left: parent.left
@@ -241,7 +214,6 @@ DrawerWindow {
             Chip { visible: win.audio; text: I18n.tr("Bộ cân bằng âm") + (Equalizer.enabled ? " · " + Equalizer.preset : ""); icon: "equalizer"; selected: Equalizer.enabled; onClicked: { win.close(); ShellState.toggle("media", ""); } }
             IconButton { visible: win.audio; icon: "settings"; padding: 6; onClicked: { win.close(); ShellState.settingsPage = "Âm thanh"; ShellState.settingsOpen = true; } }
             IconButton {
-                // connection details (6.18): IP, gateway, DNS, BSSID, band… in place of the footer hint
                 visible: !win.audio && win.wifi && Network.connected
                 icon: "info"
                 toggled: win.showInfo
@@ -250,7 +222,6 @@ DrawerWindow {
                 onClicked: { win.showInfo = !win.showInfo; if (win.showInfo) { Network.loadDetails(); VpnExtra.readDevDns(); } }
             }
             IconButton {
-                // share the Wi-Fi in use: QR code + its saved password (6.9)
                 visible: win.wifi && Network.kind === "wifi" && Network.known.indexOf(Network.ssid) >= 0
                 icon: "qr_code_2"
                 tooltip: I18n.tr("Chia sẻ Wi-Fi (mã QR, mật khẩu)")
@@ -271,7 +242,6 @@ DrawerWindow {
             StyledSwitch { visible: !win.audio; checked: win.poweredOn; onToggled: win.setPower(checked) }
         }
 
-        // Orbit area
         Item {
             id: orbitArea
             visible: !win.audio
@@ -281,8 +251,6 @@ DrawerWindow {
             anchors.bottom: dnsRow.visible ? dnsRow.top : footer.top
             readonly property real cx: width / 2
             readonly property real cy: height / 2
-            // two circular rings like the sound tab (planets of 48 px, room below for their names);
-            // the satellites shared out evenly, the inner ring first
             readonly property real rO: Orbit.ringRadius(width, height, 48, 40)
             readonly property real rI: rO * 0.6
             function posOf(i: int): var {
@@ -292,22 +260,18 @@ DrawerWindow {
 
             HoverHandler { id: orbitHover }
 
-            // the orbits: rings of dots
             Repeater {
                 model: win.orbit.length > 1 ? [orbitArea.rO, orbitArea.rI] : win.orbit.length === 1 ? [orbitArea.rI] : []
                 DottedRing { required property real modelData; anchors.centerIn: parent; radius: modelData }
             }
-            // wires from the centre to what is connected (under every circle)
             OrbitLinks {
                 anchors.fill: parent
                 z: -1
                 cr: core.width / 2
                 running: win.open && win.lively && !win.audio
-                // the centre's own network: the "picked" colour; other live connections: the "active" one
                 links: win.orbit.map((it, i) => it.connected || it.picked ? Object.assign({ r: 24, picked: it.picked === true }, orbitArea.posOf(i)) : null).filter(x => x)
             }
 
-            // Scanning pulses
             Repeater {
                 model: 2
                 Rectangle {
@@ -342,7 +306,6 @@ DrawerWindow {
                 }
             }
 
-            // Orbiting items
             Repeater {
                 model: ScriptModel { objectProp: "key"; values: win.orbit }
 
@@ -366,11 +329,9 @@ DrawerWindow {
                 }
             }
 
-            // Core
             Item {
                 id: core
                 anchors.centerIn: parent
-                // bigger while a password is typed in it (room for the field)
                 width: win.askFor !== "" ? 250 : 118
                 height: width
                 z: 5
@@ -378,7 +339,6 @@ DrawerWindow {
 
                 property real fill: 0
 
-                // its edge: a flowing, semi-transparent wave instead of a hard border
                 WaveRing {
                     anchors.centerIn: parent
                     width: parent.width + 34; height: width
@@ -392,7 +352,6 @@ DrawerWindow {
                     radius: width / 2
                     color: win.connected ? Theme.colors.m3primaryContainer : Theme.tint(Theme.colors.m3surfaceContainerHighest)
                 }
-                // Hold-to-disconnect fill (radial)
                 Rectangle {
                     anchors.centerIn: parent
                     width: parent.width
@@ -433,7 +392,6 @@ DrawerWindow {
                     }
                 }
 
-                // Password entry inside the core
                 ColumnLayout {
                     anchors.centerIn: parent
                     width: parent.width - 56
@@ -442,7 +400,6 @@ DrawerWindow {
                     StyledText {
                         readonly property var shown: Nm.ssidShown(win.askFor, Rv.reveal)
                         Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
-                        // (a name with hidden characters: shown with them, and said so — audit 11 R1#3)
                         text: shown.text + (shown.hidden ? " · " + I18n.tr("tên có ký tự ẩn") : ""); size: "small"; font.weight: Font.DemiBold
                         color: shown.hidden ? Theme.colors.m3error : Theme.colors.m3onSurface
                     }
@@ -474,7 +431,6 @@ DrawerWindow {
                 }
                 NumberAnimation {
                     id: holdAnim
-                    // hold-to-disconnect gesture: its length is a safety delay, not motion, so it ignores animScale
                     readonly property int holdMs: 900
                     target: core; property: "fill"; to: 1; duration: holdAnim.holdMs; easing.type: Easing.InQuad
                     onFinished: { win.disconnectCore(); core.fill = 0; }
@@ -492,7 +448,6 @@ DrawerWindow {
             }
         }
 
-        // ── sound: devices (inner orbit) and apps (outer orbit, turning the other way) ──
         Item {
             id: audioArea
             visible: win.audio
@@ -502,8 +457,6 @@ DrawerWindow {
             anchors.bottom: profRow.top
             readonly property real cx: width / 2
             readonly property real cy: height / 2
-            // two circular rings: devices inside, apps playing outside
-            // the same rings as Wi-Fi / Bluetooth (the panel grows for the rows below, not the rings)
             readonly property real rO: Orbit.ringRadius(width, height, 48, 40)
             readonly property real rI: rO * 0.6
 
@@ -513,7 +466,6 @@ DrawerWindow {
                 model: Orbit.usedRings([[audioArea.rO, win.appOrbit.length], [audioArea.rI, win.devOrbit.length]])
                 DottedRing { required property real modelData; anchors.centerIn: parent; radius: modelData }
             }
-            // wires: to the default devices (active), the apps playing and what the slider sets (picked)
             OrbitLinks {
                 anchors.fill: parent
                 z: -1
@@ -525,7 +477,6 @@ DrawerWindow {
                         ? Object.assign({ r: 24, picked: win.sel === it.node, color: Theme.colors.m3secondary }, Orbit.place(audioArea.cx, audioArea.cy, audioArea.rO, -win.angle * 1.1 + 0.4, i, win.appOrbit.length)) : null))
                     .filter(x => x)
             }
-            // devices
             Repeater {
                 model: ScriptModel { objectProp: "key"; values: win.audio ? win.devOrbit : [] }
                 Planet {
@@ -547,7 +498,6 @@ DrawerWindow {
                     onHeld: { win.makeDefault(modelData.node); win.selNode = modelData.node; }
                 }
             }
-            // apps playing
             Repeater {
                 model: ScriptModel { objectProp: "key"; values: win.audio ? win.appOrbit : [] }
                 Planet {
@@ -565,7 +515,6 @@ DrawerWindow {
                     label: app.name
                     sub: Math.round((modelData.node.audio?.volume ?? 0) * 100) + "%"
                     selected: win.sel === modelData.node
-                    // playing (a link Active): a wire to the core, the secondary colours (devices: tertiary)
                     connected: Audio.isPlaying(modelData.node)
                     connectedColor: Theme.colors.m3secondary
                     connectedContainer: Theme.colors.m3secondaryContainer
@@ -573,7 +522,6 @@ DrawerWindow {
                     onActivated: win.selNode = modelData.node
                 }
             }
-            // the core: what the slider sets
             Item {
                 id: aCore
                 anchors.centerIn: parent
@@ -601,7 +549,6 @@ DrawerWindow {
                     MaterialIcon {
                         Layout.alignment: Qt.AlignHCenter
                         visible: !win.selApp?.image
-                        // muted: the off-icon of what it is (mic, app, speaker); else its own icon
                         icon: aCore.muted ? (win.selIsApp ? "music_off" : !win.sel?.isSink ? "mic_off" : "volume_off") : win.selIsApp ? "graphic_eq" : win.devIcon(win.sel)
                         fill: 1; font.pixelSize: 30
                         color: aCore.muted ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3onPrimaryContainer
@@ -617,7 +564,6 @@ DrawerWindow {
                         size: "small"; color: Theme.colors.m3onSurfaceVariant
                     }
                 }
-                // click: mute / unmute what the core shows
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -625,8 +571,6 @@ DrawerWindow {
                 }
             }
         }
-        // the shown device's card profiles, one chip each (the active one filled); wraps onto more
-        // lines, a long name elided (full name as a tooltip)
         Flow {
             id: profRow
             visible: win.audio && (win.selProfiles.list.length > 0 || win.codecs.list.length > 0)
@@ -662,7 +606,6 @@ DrawerWindow {
                 }
             }
         }
-        // the one volume slider: for what the core shows
         RowLayout {
             id: volRow
             visible: win.audio
@@ -674,7 +617,6 @@ DrawerWindow {
             anchors.rightMargin: Theme.padding.large * 2
             anchors.bottomMargin: Theme.spacing.small
             spacing: Theme.spacing.normal
-            // click: mute / unmute what the slider sets; the icon follows it (speaker, mic or app)
             MaterialIcon {
                 readonly property bool mic: !win.selIsApp && !!win.sel && !win.sel.isSink
                 icon: mic ? (aCore.muted ? "mic_off" : "mic") : win.selIsApp ? (aCore.muted ? "music_off" : "music_note") : (aCore.muted ? "volume_off" : "volume_up")
@@ -696,14 +638,12 @@ DrawerWindow {
                 onMoved: {
                     if (!win.sel?.audio) return;
                     win.sel.audio.muted = false; win.sel.audio.volume = value;
-                    // the level in the OSD at the screen edge too, as every volume slider does
                     ShellState.osdLevel(win.selIsApp ? "graphic_eq" : win.devIcon(win.sel), win.selApp?.image ?? "", win.selIsApp ? (win.selApp?.name ?? "") : win.devLabel(win.sel), value);
                 }
             }
             StyledText { text: Math.round((win.sel?.audio?.volume ?? 0) * 100) + "%"; size: "small"; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight }
         }
 
-        // 6.101: quick DNS for the connection in use, with the connection details (lib/vpnextra.js DNS_PRESETS)
         Flow {
             id: dnsRow
             visible: win.showInfo && win.wifi && Network.connected && (VpnExtra.dnsGlobalMode || VpnExtra.dnsDev !== "")
@@ -735,7 +675,6 @@ DrawerWindow {
             }
         }
 
-        // Footer
         StyledText {
             id: footer
             anchors.left: parent.left

@@ -1,4 +1,3 @@
-// 6.157.4: the scheduled restic backup in Settings (lib/backup.js, scripts/backup.sh)
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -7,7 +6,6 @@ const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const B = require("../lib/backup.js");
 
-// the unit as hoangducdt-dot modules/77-backup.sh writes it
 const SERVICE = `[Unit]
 Description=Sao lưu home (hoangducdt-dot, restic)
 OnFailure=hoangducdt-backup-failed.service
@@ -35,9 +33,7 @@ test("parseShow / stamp / status", () => {
     const bad = B.status(B.parseShow("ActiveState=failed\nResult=exit-code\nExecMainExitTimestamp=\n"), B.parseShow("UnitFileState=disabled\nLastTriggerUSec=@100\n"));
     assert.deepStrictEqual(bad, { running: false, failed: true, last: 100000, next: 0, enabled: false });
     assert.strictEqual(B.status(B.parseShow("ActiveState=activating\nResult=success\n"), {}).running, true);
-    // a running backup is not "failed", whatever its last result
     assert.strictEqual(B.status(B.parseShow("ActiveState=activating\nResult=exit-code\n"), {}).failed, false);
-    // nothing read (no systemd answering): neither
     assert.deepStrictEqual(B.status({}, {}), { running: false, failed: false, last: 0, next: 0, enabled: false });
 });
 
@@ -100,7 +96,6 @@ test("restoreTarget / sameDisk / size", () => {
     assert.strictEqual(B.size(20 * 1073741824), "20 GB");
 });
 
-// ── scripts/backup.sh on a HOME of its own (systemctl stubbed: never the real user manager) ──
 function sandbox() {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-backup-"));
     const bin = path.join(d, "bin"), log = path.join(d, "systemctl.log");
@@ -135,9 +130,7 @@ test("backup.sh set-repo: options.env's BACKUP_REPO replaced (%q), the rest kept
     assert.strictEqual(s.run("set-repo", "/mnt/My Backups").status, 0);
     const text = fs.readFileSync(f, "utf8");
     assert.strictEqual(text, "AUR_REVIEW=yes\nBACKUP_REPO=/mnt/My\\ Backups\n");
-    // the mode as stat(1) prints it: no fs check of the path before it is read again (CodeQL js/file-system-race)
     assert.strictEqual(execFileSync("stat", ["-c", "%a", f], { encoding: "utf8" }).trim(), "600");
-    // read back as the installer does (bash, printf %q undone without eval: here by bash itself)
     assert.strictEqual(execFileSync("bash", ["-c", 'v="$(sed -n "s/^BACKUP_REPO=//p" "$1")"; eval "printf %s $v"', "sh", f], { encoding: "utf8" }), "/mnt/My Backups");
     assert.strictEqual(fs.readdirSync(path.join(s.d, "state", "hoangducdt", "cfg-backups")).filter(n => n.startsWith("options.env.")).length, 1);
     for (const bad of ["relative", "/a/../etc", "/a\nAUR_REVIEW=no", ""]) assert.strictEqual(s.run("set-repo", bad).status, 2, bad);
