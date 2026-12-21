@@ -30,6 +30,7 @@ const (
 	StateSyncing   = "syncing"
 	StateOffline   = "offline"
 	StateNeedLogin = "need-login"
+	StateLocked    = "keyring-locked" // the login is in a keyring that cannot be read now (R4-F3)
 	StatePaused    = "paused"
 	StateError     = "error"
 )
@@ -276,7 +277,9 @@ func (d *Daemon) once(ctx context.Context) {
 		d.setState(StateError, err.Error())
 		return
 	case !d.seenAccount():
-		if remote.IsOffline(err) {
+		if errors.Is(err, remote.ErrKeyringLocked) {
+			d.setState(StateLocked, "")
+		} else if remote.IsOffline(err) {
 			d.setState(StateOffline, "")
 		}
 		return
@@ -310,6 +313,8 @@ func (d *Daemon) once(ctx context.Context) {
 	case ctx.Err() != nil: // signed out meanwhile (its state is set)
 	case errors.Is(err, remote.ErrNeedLogin):
 		d.setState(StateNeedLogin, "")
+	case errors.Is(err, remote.ErrKeyringLocked):
+		d.setState(StateLocked, "")
 	case remote.IsOffline(err):
 		d.setState(StateOffline, "")
 	case err != nil:

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sell-onedrive/internal/remote"
 	"time"
 )
 
@@ -33,7 +34,7 @@ type Keyring interface {
 }
 
 // ErrLocked: the keyring cannot be read now (locked, not started yet).
-var ErrLocked = errors.New("auth: the keyring is locked")
+var ErrLocked = remote.ErrKeyringLocked
 
 // Load returns the saved token, or ErrNeedLogin when there is none. A file readable by others is
 // tightened back to 0600.

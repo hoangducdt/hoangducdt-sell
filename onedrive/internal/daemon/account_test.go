@@ -159,3 +159,20 @@ func TestNothingRunsBeforeTheAccountIsKnown(t *testing.T) {
 		t.Fatal("a moment offline after the account was seen stopped the round")
 	}
 }
+
+type lockedAccount struct{ remote.Drive }
+
+func (lockedAccount) Account(context.Context) (*remote.Account, error) {
+	return nil, &remote.NetError{Err: remote.ErrKeyringLocked}
+}
+
+// audit 6.160.8 R4-F3: the login in a keyring that stays locked (auto-login does not unlock it): shown
+// "offline" for ever, the network fine. Its own state, which Settings can explain.
+func TestLockedKeyringHasItsOwnState(t *testing.T) {
+	d, _, _ := accountDaemon(t, "0A1B2C3D4E5F6071")
+	d.G = lockedAccount{d.G}
+	d.once(ctx)
+	if s, _ := d.Status(ctx); s["state"] != StateLocked {
+		t.Fatalf("%v", s["state"])
+	}
+}

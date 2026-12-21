@@ -41,6 +41,9 @@ test("fromStatus + applyEvent + transferList + attention", () => {
     assert.strictEqual(S.applyEvent(n, { event: "sent" }), n, "events with nothing to show keep the model");
     assert.ok(S.attention(S.fromStatus({ state: "ok", deletesHeld: 300 })));
     assert.ok(S.attention(S.fromStatus({ state: "need-login" })));
+    // audit 6.160.8 R4-F3: a locked keyring is said as such, not "offline"
+    assert.ok(S.attention(S.fromStatus({ state: "keyring-locked" })));
+    assert.equal(S.stateInfo("keyring-locked").icon, "lock");
     assert.ok(!S.attention(S.fromStatus({})), "no daemon: no chip");
 });
 

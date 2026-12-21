@@ -216,3 +216,21 @@ func TestLogoutSaysTheKeyringKeptIt(t *testing.T) {
 		t.Fatalf("%v %q", err, k.secret)
 	}
 }
+
+// audit 6.160.8 R3-M2: signed in with the login in the keyring, then secret-tool gone (libsecret removed): the
+// lookup's error was a plain one — the start failed before mounting, as for a broken login. It is the keyring
+// not usable now (ErrLocked): offline-like, tried again, the login kept.
+func TestExistingKeyringLoginWithoutSecretTool(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	dir := t.TempDir()
+	st := Store{Path: filepath.Join(dir, "token.json"), Keyring: &SecretTool{Account: "x", Label: "x"}}
+	if err := os.WriteFile(st.Path, []byte(`{"in_keyring":true,"expiry":"2000-01-01T00:00:00Z"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Load(); !errors.Is(err, ErrLocked) {
+		t.Fatalf("%v", err)
+	}
+	if _, err := os.Stat(st.Path); err != nil {
+		t.Fatal("the login was dropped")
+	}
+}
