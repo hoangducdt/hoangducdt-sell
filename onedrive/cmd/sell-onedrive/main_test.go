@@ -401,7 +401,7 @@ func TestClientCheck(t *testing.T) {
 		code int
 	}{
 		{`{"installed":{"client_id":"x.apps.googleusercontent.com","client_secret":"s"}}`, 0},
-		{`{"installed":{"client_id":"x`, 1},              // cut
+		{`{"installed":{"client_id":"x`, 1},                // cut
 		{`// "installed" "client_id" in a source file`, 1}, // the two strings, not the file
 		{`{"web":{"client_id":"x"}}`, 1},
 	} {
