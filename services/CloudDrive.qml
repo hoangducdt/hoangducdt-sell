@@ -286,7 +286,7 @@ Singleton {
         // turned off: folders backed up into OneDrive point back at their old ones first (else they point
         // into a folder that is no longer the drive — audit 6.159.10 R3-3); the files stay in OneDrive
         svc(on ? ["sh", "-c", 'systemctl --user reset-failed "$1" 2>/dev/null; systemctl --user enable --now "$1"', "sh", spec.unit]
-            : ["sh", "-c", 'b=$(command -v sell-onedrive || echo "$HOME/.local/bin/sell-onedrive"); [ -x "$b" ] && "$b" --account "$2" unbackup; systemctl --user disable --now "$1"', "sh", spec.unit, account]);
+            : S.disableCommand(spec.unit, account));
     }
     function openLoginPage(): void { if (model.login && model.login.url) Qt.openUrlExternally(model.login.url); }
     function copyLoginCode(): void { if (model.login) Clipboard.copyText(model.login.code); }

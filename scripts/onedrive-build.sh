@@ -72,7 +72,11 @@ if [ "$mode" = uninstall ]; then
         systemctl --user disable --now "sell-$a.service" >/dev/null 2>&1 || true
         # folders backed up into the drive point back at their old ones (else they point into a folder that
         # is no longer the drive — audit 6.159.10 R3-3); the files stay in the cloud
-        [ -x "$bin" ] && "$bin" --account "$a" unbackup >/dev/null 2>&1 || true
+        # (a binary of before accounts takes `unbackup` alone — audit 6.160.8 R3-M3; not given back: said)
+        if [ -x "$bin" ] && ! "$bin" --account "$a" unbackup >/dev/null 2>&1 \
+            && ! { [ "$a" = onedrive ] && "$bin" unbackup >/dev/null 2>&1; }; then
+            echo "onedrive-build: $a: các thư mục đã sao lưu chưa trỏ lại chỗ cũ (sell-onedrive unbackup lỗi)" >&2
+        fi
         rm -f "$units/sell-$a.service"
     done
     rm -f "$bin" "$ext" "$version" "$builderr" "$emblems"/sell-onedrive-*.svg

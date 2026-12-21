@@ -828,3 +828,24 @@ test("audit 6.160.8 R4-F1: Google's sign-in says what to click past the unverifi
     assert.doesNotMatch(g.check, /secret-tool/);
     assert.match(g.check, /gdrive\/token\.json/);
 });
+
+test("audit 6.160.8 R3-M3: turning a drive off with a daemon of before accounts still points the folders back", () => {
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "od-off-"));
+    try {
+        const log = path.join(d, "log"), bin = path.join(d, "bin");
+        fs.mkdirSync(bin);
+        // a binary of before: no --account, `unbackup` alone
+        fs.writeFileSync(path.join(bin, "sell-onedrive"), `#!/bin/sh\n[ "$1" = --account ] && exit 2\necho "unbackup $*" >> "${log}"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${log}"\n`, { mode: 0o755 });
+        const off = account => spawnSync(...(c => [c[0], c.slice(1)])(S.disableCommand("sell-" + account + ".service", account)),
+            { encoding: "utf8", env: { PATH: bin + ":/usr/bin:/bin", HOME: d } });
+        assert.equal(off("onedrive").status, 0);
+        assert.equal(fs.readFileSync(log, "utf8"), "unbackup unbackup\nsystemctl --user disable --now sell-onedrive.service\n");
+        fs.writeFileSync(log, "");
+        // folders not given back (Google needs --account): not turned off, said
+        assert.notEqual(off("gdrive").status, 0);
+        assert.equal(fs.readFileSync(log, "utf8"), "");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
