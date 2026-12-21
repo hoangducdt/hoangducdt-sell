@@ -174,7 +174,7 @@ func run(ctx context.Context, args []string, e env) int {
 	if args[0] == "confirm-deletes" {
 		return confirmDeletes(ctx, paths, e)
 	}
-	tokens := auth.Store{Path: paths.TokenFile()}
+	tokens := auth.Store{Path: paths.TokenFile(), Warn: func(s string) { fmt.Fprintln(e.stderr, s) }} // (the journal: R2-05)
 	if account == config.GDrive {
 		if tokens.Keyring = e.keyring; tokens.Keyring == nil {
 			tokens.Keyring = &auth.SecretTool{Account: account, Label: "Sell: Google Drive"}

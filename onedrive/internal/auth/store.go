@@ -24,6 +24,9 @@ type Token struct {
 type Store struct {
 	Path    string
 	Keyring Keyring // nil: the file
+	// Warn hears that the keyring failed and the login went into the file instead (0600; back in the keyring
+	// at the next save that works) — audit 6.160.8 R2-05; nil: not said
+	Warn func(string)
 }
 
 // Keyring keeps a secret for the user (the Secret Service: GNOME Keyring, KWallet…).
@@ -80,6 +83,8 @@ func (s Store) Save(t *Token) error {
 		}
 		if err == nil {
 			t = &Token{Scope: t.Scope, InKeyring: true} // (a copy: the caller's stays whole)
+		} else if s.Warn != nil {
+			s.Warn(fmt.Sprintf("the keyring did not take the login (%v): kept in %s for now (0600)", err, s.Path))
 		}
 	}
 	dir := filepath.Dir(s.Path)

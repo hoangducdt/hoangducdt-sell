@@ -250,3 +250,22 @@ func TestGoogleRefreshInvalidClientIsNotOffline(t *testing.T) {
 		t.Fatal("asked to sign in again: it would not help")
 	}
 }
+
+// audit 6.160.8 R2-05: the keyring failing for a moment, the whole login went into token.json (0600, back in the
+// keyring at the next save — by design) with nothing said. Said now, once per save, through Warn.
+func TestSaveFallsBackToFileIsReported(t *testing.T) {
+	var said []string
+	st := Store{Path: filepath.Join(t.TempDir(), "token.json"), Keyring: &memKeyring{err: errors.New("dbus timeout")},
+		Warn: func(s string) { said = append(said, s) }}
+	if err := st.Save(&Token{AccessToken: "a", RefreshToken: "rt"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(said) != 1 || !strings.Contains(said[0], "keyring") {
+		t.Fatalf("%q", said)
+	}
+	said = nil
+	st.Keyring = &memKeyring{}
+	if err := st.Save(&Token{AccessToken: "a", RefreshToken: "rt"}); err != nil || len(said) != 0 {
+		t.Fatalf("%q %v", said, err)
+	}
+}
