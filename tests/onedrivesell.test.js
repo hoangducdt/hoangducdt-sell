@@ -611,7 +611,8 @@ test("pollMs: backs off while the daemon is not there (5 → 15 → 60 s)", () =
 });
 test("no connect attempt while the socket file is not there", () => {
     const qml = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "CloudDrive.qml"), "utf8");
-    assert.match(qml, /"test", "-S"/, "the socket file is looked for before a connect");
+    assert.match(qml, /command: S\.SOCK_PROBE\.concat\(\[root\.socketPath\]\)/, "the socket file is looked for before a connect");
+    assert.match(S.SOCK_PROBE.join(" "), /\[ -S "\$1" \]/);
     assert.match(qml, /S\.pollMs\(sock\.connected, root\.service, root\.missed\)/);
 });
 
@@ -943,4 +944,16 @@ test("saveQueue: a save waits for the one being written; a failed one drops thos
     assert.deepEqual(ran, ["a", "b", "c"], "after a failed write the rest are not written");
     q.submit(set("e", 5));
     assert.deepEqual(ran, ["a", "b", "c", "e"], "free again");
+});
+
+// audit 6.160.8 R3b-L2: a socket file left by a daemon that died: the probe found it, the connect failed and
+// Qt logged a WARN every 60 s. A socket that refused once is tried again only once it is a new one.
+test("sockProbe: a socket that refused is not tried again until the daemon makes a new one", () => {
+    const { spawnSync } = require("node:child_process");
+    const out = spawnSync(S.SOCK_PROBE[0], S.SOCK_PROBE.slice(1).concat(["/nonexistent.sock"]), { encoding: "utf8" });
+    assert.notEqual(out.status, 0, "no socket: no answer");
+    assert.deepEqual(S.sockProbeOf("123:456\n", ""), { connect: true, id: "123:456" });
+    assert.deepEqual(S.sockProbeOf("123:456\n", "123:456"), { connect: false, id: "123:456" }, "the dead one again");
+    assert.deepEqual(S.sockProbeOf("124:470\n", "123:456"), { connect: true, id: "124:470" }, "a new daemon's");
+    assert.deepEqual(S.sockProbeOf("", ""), { connect: false, id: "" });
 });

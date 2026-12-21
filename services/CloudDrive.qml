@@ -429,7 +429,8 @@ Singleton {
                 root.backup = [];
             }
         }
-        onError: root.missed++ // (a socket file left behind: the timer looks again, less often)
+        // (a socket file left behind: the timer looks again, less often — and connects to it no more, R3b-L2)
+        onError: { root.missed++; root._refusedSock = root._sockId; }
     }
     Timer { // connect when the daemon starts; status now and then (events carry the rest)
         interval: S.pollMs(sock.connected, root.service, root.missed)
@@ -439,10 +440,18 @@ Singleton {
         onTriggered: sock.connected ? root.refresh() : (sockProbe.running = true)
     }
     // a connect only once the socket file is there: each failed one logged a WARN (audit 11 R1#5)
+    property string _sockId: ""      // (the socket file last looked at: inode:mtime)
+    property string _refusedSock: "" // (one that refused a connect: its daemon gone, the file left)
     Process {
         id: sockProbe
-        command: ["test", "-S", root.socketPath]
-        onExited: code => { if (code === 0) sock.connected = true; else root.missed++; }
+        command: S.SOCK_PROBE.concat([root.socketPath])
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = S.sockProbeOf(text, root._refusedSock);
+                root._sockId = p.id;
+                if (p.connect) sock.connected = true; else root.missed++;
+            }
+        }
     }
     Process {
         id: svcGet
