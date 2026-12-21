@@ -96,3 +96,16 @@ for (const [lang, keyring, test_, dev] of [["vi", /vòng khoá/, /Bản thử/i,
         assert.doesNotMatch(d, dev);
     });
 }
+
+// Google Search Console checks the site is ours by a file it names (google<id>.html) at the site's root
+// (docs/6.160.0-google-oauth-app.md: the OAuth app's verification): every site/google*.html is published
+// there unchanged — kept after the check, or the site stops being verified.
+test("Search Console's verification files are published at the site's root, unchanged", () => {
+    const files = fs.readdirSync(path.join(__dirname, "..", "site")).filter(f => /^google[0-9a-f]+\.html$/.test(f));
+    assert.ok(files.length > 0, "site/google<id>.html");
+    for (const f of files) {
+        const src = fs.readFileSync(path.join(__dirname, "..", "site", f), "utf8");
+        assert.match(src, /^google-site-verification: google[0-9a-f]+\.html\s*$/);
+        assert.equal(fs.readFileSync(path.join(out, f), "utf8"), src, f);
+    }
+});
