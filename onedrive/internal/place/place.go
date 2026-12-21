@@ -503,6 +503,14 @@ func probe(dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return Denied, err
 	}
+	// others able to write here (a shared folder): a copy being made could be swapped for a link — audit
+	// 6.160.8 R2-07; one of another user's the same if its group may write
+	if fi, err := os.Lstat(dir); err != nil {
+		return Denied, err
+	} else if st := fi.Sys().(*syscall.Stat_t); fi.Mode().Perm()&0o002 != 0 ||
+		(int(st.Uid) != os.Getuid() && fi.Mode().Perm()&0o020 != 0) {
+		return Denied, fmt.Errorf("place: others can write in %s", dir)
+	}
 	t, err := os.MkdirTemp(dir, ".sell-probe-")
 	if err != nil {
 		return Denied, err

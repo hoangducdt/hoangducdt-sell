@@ -419,3 +419,24 @@ func TestAnotherDiskAtTheSameMountPoint(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+// audit 6.160.8 R2-07: a folder others can write to (a shared 1777 one): another user could swap the copy
+// being made for a link between its removal and its making. Not taken as the contents' place.
+func TestProbeRefusesWorldWritableParent(t *testing.T) {
+	d := filepath.Join(t.TempDir(), "shared")
+	if err := os.Mkdir(d, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(d, 0o1777); err != nil {
+		t.Fatal(err)
+	}
+	if why, err := probe(d); err == nil || why != Denied {
+		t.Fatalf("%q %v", why, err)
+	}
+	if err := os.Chmod(d, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := probe(d); err != nil {
+		t.Fatal(err)
+	}
+}
