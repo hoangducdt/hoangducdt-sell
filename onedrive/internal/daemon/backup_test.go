@@ -3,6 +3,8 @@ package daemon
 import (
 	"os"
 	"path/filepath"
+	"sell-onedrive/internal/names"
+	"sell-onedrive/internal/remote"
 	"strings"
 	"sync"
 	"testing"
@@ -25,7 +27,7 @@ func TestFolderBackup(t *testing.T) {
 	var mu sync.Mutex
 	var set [][2]string
 	got := func() [][2]string { mu.Lock(); defer mu.Unlock(); return append([][2]string(nil), set...) }
-	d := &Daemon{Mount: mount, Home: home, StateDir: state, Host: "laptop", state: StateOK,
+	d := &Daemon{Mount: mount, Home: home, StateDir: state, Host: "laptop", state: StateOK, G: namesOnly{},
 		transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1),
 		SetUserDir: func(key, path string) error {
 			mu.Lock()
@@ -86,7 +88,7 @@ func backupDaemon(t *testing.T, home, mount, dirs string) (*Daemon, *[][2]string
 	_ = os.MkdirAll(filepath.Dir(cfg), 0o755)
 	_ = os.WriteFile(cfg, []byte(dirs), 0o644)
 	set := &[][2]string{}
-	return &Daemon{Mount: mount, Home: home, StateDir: t.TempDir(), Host: "h", state: StateOK,
+	return &Daemon{Mount: mount, Home: home, StateDir: t.TempDir(), Host: "h", state: StateOK, G: namesOnly{},
 		transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1),
 		SetUserDir: func(key, path string) error {
 			*set = append(*set, [2]string{key, path})
@@ -189,3 +191,8 @@ func TestBackupRefusedWithoutUserDirsTool(t *testing.T) {
 		t.Fatalf("moved: %v %v", err, *set)
 	}
 }
+
+// namesOnly: a drive that only says its name rules (what a backup asks of it).
+type namesOnly struct{ remote.Drive }
+
+func (namesOnly) Names() remote.Names { return names.OneDrive{} }

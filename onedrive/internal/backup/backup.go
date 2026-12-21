@@ -17,7 +17,6 @@ import (
 
 	"golang.org/x/sys/unix"
 
-
 	"sell-onedrive/internal/place"
 	"sell-onedrive/internal/remote"
 )
