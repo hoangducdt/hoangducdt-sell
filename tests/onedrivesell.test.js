@@ -896,8 +896,8 @@ test("mountDirProblem: never inside the other drive's data, nor the same folder 
     assert.match(S.mountDirProblem("/mnt/d/.GoogleDrive-data/sub", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), /dữ liệu của ổ đám mây khác/);
     assert.match(S.mountDirProblem("/home/u/.local/state", "/home/u/OneDrive", 1, "", { stores }), /dữ liệu của ổ đám mây khác/);
     assert.equal(S.mountDirProblem("/mnt/d/OneDrive", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), "");
-    // ~/Data -> /mnt/F: ~/Data/GoogleDrive is the other drive's folder by another name
-    assert.match(S.mountDirProblem("/home/u/Data/GoogleDrive/x", "/home/u/OneDrive", -1, "/mnt/F/GoogleDrive", { real: "/mnt/F/GoogleDrive/x" }), /ổ đám mây khác/);
+    // ~/Data -> /mnt/data: ~/Data/GoogleDrive is the other drive's folder by another name
+    assert.match(S.mountDirProblem("/home/u/Data/GoogleDrive/x", "/home/u/OneDrive", -1, "/mnt/data/GoogleDrive", { real: "/mnt/data/GoogleDrive/x" }), /ổ đám mây khác/);
     // the check prints the folder as it really is too
     const { spawnSync } = require("node:child_process");
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
