@@ -526,3 +526,25 @@ func TestANameFreedHereIsWaitedFor(t *testing.T) {
 		t.Errorf("%+v", f)
 	}
 }
+
+// audit 6.160.8 R1-08: a create whose answer was lost was sent again (POST is retried after a cut connection):
+// two folders, two empty files of the same name. Made with an ID of its own now, a create sent again finds it.
+func TestCreateSentAgainMakesOne(t *testing.T) {
+	srv := gdrivetest.New(t)
+	g := gdrive.New(gdrive.Options{API: srv.URL, Upload: srv.URL + "/upload",
+		HTTP: graph.Options{NetRetries: 2, MaxRetries: 3, BaseDelay: time.Millisecond}})
+	root := remote.Ref{DriveID: "root0", ID: "root0"}
+	srv.LoseCreateAnswer()
+	d, err := g.Mkdir(ctx, root, "Dir")
+	if err != nil || d.Name != "Dir" {
+		t.Fatalf("%+v %v", d, err)
+	}
+	srv.LoseCreateAnswer()
+	f, err := g.PutEmpty(ctx, remote.Target{Parent: root, Name: "empty.txt", MTime: time.Unix(1700000000, 0)})
+	if err != nil || f.Name != "empty.txt" {
+		t.Fatalf("%+v %v", f, err)
+	}
+	if n, m := len(srv.Named("Dir")), len(srv.Named("empty.txt")); n != 1 || m != 1 {
+		t.Fatalf("%d folders, %d files", n, m)
+	}
+}

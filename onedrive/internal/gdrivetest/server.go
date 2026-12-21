@@ -31,19 +31,20 @@ type Server struct {
 	ClientID, ClientSecret string
 	Scope                  string // what a sign-in grants ("" = Drive)
 
-	mu       sync.Mutex
-	files    map[string]*File
-	log      []string // changed IDs; token N: all after the first N
-	sessions map[string]*session
-	n        int
-	clock    time.Time
-	limited  int  // answers of 403 rateLimitExceeded still to give
-	loseLast bool // the next upload ends but its answer is lost
-	reqs     []string
-	onChunk  func() // before a chunk is taken
-	denied   bool
-	access   string // the access token given last; "": no sign-in asked for
-	revoked  bool
+	mu         sync.Mutex
+	files      map[string]*File
+	log        []string // changed IDs; token N: all after the first N
+	sessions   map[string]*session
+	n          int
+	clock      time.Time
+	limited    int  // answers of 403 rateLimitExceeded still to give
+	loseLast   bool // the next upload ends but its answer is lost
+	loseCreate bool // the next create is made but its answer is lost
+	reqs       []string
+	onChunk    func() // before a chunk is taken
+	denied     bool
+	access     string // the access token given last; "": no sign-in asked for
+	revoked    bool
 }
 
 // File is a file or folder of the fake.
@@ -91,7 +92,10 @@ func (s *Server) Add(parent, name, mime, data string) string {
 
 func (s *Server) add(parent, name, mime string, data []byte, at time.Time) string {
 	s.n++
-	id := fmt.Sprintf("1F%03dxyz", 999-s.n)
+	return s.addAs(fmt.Sprintf("1F%03dxyz", 999-s.n), parent, name, mime, data, at)
+}
+
+func (s *Server) addAs(id, parent, name, mime string, data []byte, at time.Time) string {
 	f := &File{ID: id, Name: name, Mime: mime, Parent: parent, Modified: at}
 	s.files[id] = f
 	s.setData(f, data)
@@ -143,6 +147,9 @@ func (s *Server) Limit(n int) { s.mu.Lock(); s.limited = n; s.mu.Unlock() }
 
 // LoseLastAnswer drops the connection once the next upload is whole.
 func (s *Server) LoseLastAnswer() { s.mu.Lock(); s.loseLast = true; s.mu.Unlock() }
+
+// LoseCreateAnswer drops the connection once the next file or folder is created (it is there).
+func (s *Server) LoseCreateAnswer() { s.mu.Lock(); s.loseCreate = true; s.mu.Unlock() }
 
 // OnChunk runs f once, when the next chunk comes.
 func (s *Server) OnChunk(f func()) { s.mu.Lock(); s.onChunk = f; s.mu.Unlock() }
@@ -230,7 +237,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	p, upload := strings.CutPrefix(r.URL.Path, "/upload")
 	seg := strings.Split(strings.TrimPrefix(p, "/"), "/")
 	var f *File
-	if seg[0] == "files" && len(seg) > 1 {
+	if seg[0] == "files" && len(seg) > 1 && seg[1] != "generateIds" {
 		id := seg[1]
 		if id == "root" {
 			id = "root0"
@@ -261,6 +268,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		ok(map[string]any{"startPageToken": strconv.Itoa(len(s.log))})
 	case p == "/changes":
 		s.changes(w, r, ok)
+	case p == "/files/generateIds":
+		s.n++
+		ok(map[string]any{"ids": []string{fmt.Sprintf("1G%03dgen", 999-s.n)}, "space": "drive", "kind": "drive#generatedIds"})
 	case p == "/files" && r.Method == http.MethodGet:
 		s.list(w, r, ok)
 	case p == "/files" && r.Method == http.MethodPost:
@@ -273,7 +283,26 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			parent = ps[0].(string)
 		}
 		name, _ := meta["name"].(string)
-		ok(s.json(s.files[s.add(parent, name, mime, nil, s.given(meta))]))
+		id, _ := meta["id"].(string) // (one from generateIds: a create sent again finds it taken)
+		if id != "" && s.files[id] != nil {
+			fail(w, 409, "fileIdInUse", "id")
+			return
+		}
+		if id == "" {
+			id = s.add(parent, name, mime, nil, s.given(meta))
+		} else {
+			s.addAs(id, parent, name, mime, nil, s.given(meta))
+		}
+		if s.loseCreate {
+			s.loseCreate = false
+			if hj, is := w.(http.Hijacker); is {
+				if c, _, err := hj.Hijack(); err == nil {
+					c.Close()
+				}
+			}
+			return
+		}
+		ok(s.json(s.files[id]))
 	case f != nil && len(seg) == 2 && r.Method == http.MethodPatch:
 		s.patch(w, r, f, meta, ok)
 	case f != nil && len(seg) == 2 && r.Method == http.MethodGet && r.FormValue("alt") == "media":

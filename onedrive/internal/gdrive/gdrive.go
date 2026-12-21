@@ -446,7 +446,30 @@ func (c *Client) Mkdir(ctx context.Context, parent remote.Ref, name string) (*re
 	if err := c.taken(ctx, parent, name); err != nil {
 		return nil, err
 	}
-	return c.fileItem(ctx, http.MethodPost, "/files", nil, map[string]any{"name": name, "mimeType": mimeFolder, "parents": []string{parent.ID}})
+	return c.create(ctx, map[string]any{"name": name, "mimeType": mimeFolder, "parents": []string{parent.ID}})
+}
+
+// create makes a file or folder under an ID asked for first: a create sent again (its answer lost, the
+// connection cut) finds that ID taken — the one made — and does not make a second (audit 6.160.8 R1-08).
+func (c *Client) create(ctx context.Context, meta map[string]any) (*remote.Item, error) {
+	var ids struct {
+		IDs []string `json:"ids"`
+	}
+	if err := c.call(ctx, http.MethodGet, "/files/generateIds", url.Values{"count": {"1"}, "space": {"drive"}, "type": {"files"}}, nil, &ids); err != nil {
+		return nil, err
+	}
+	if len(ids.IDs) != 1 || ids.IDs[0] == "" {
+		return nil, errors.New("google: no ID in the answer")
+	}
+	meta["id"] = ids.IDs[0]
+	it, err := c.fileItem(ctx, http.MethodPost, "/files", nil, meta)
+	var ae *graph.APIError
+	if errors.As(err, &ae) { // ID taken (409, said in more than one way): made by the try whose answer was lost
+		if made, gerr := c.fileItem(ctx, http.MethodGet, fileURL(ids.IDs[0]), nil, nil); gerr == nil {
+			return made, nil
+		}
+	}
+	return it, err
 }
 
 func (c *Client) raw(ctx context.Context, id string) (*file, error) {
@@ -524,7 +547,7 @@ func (c *Client) PutEmpty(ctx context.Context, t remote.Target) (*remote.Item, e
 		if err := c.taken(ctx, t.Parent, t.Name); err != nil {
 			return nil, err
 		}
-		return c.fileItem(ctx, http.MethodPost, "/files", nil, map[string]any{"name": t.Name, "mimeType": "application/octet-stream",
+		return c.create(ctx, map[string]any{"name": t.Name, "mimeType": "application/octet-stream",
 			"parents": []string{t.Parent.ID}, "modifiedTime": stamp(t.MTime)})
 	}
 	if err := c.unchanged(ctx, t.Item.ID, t.CTag); err != nil {
