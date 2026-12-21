@@ -5,6 +5,7 @@ import Quickshell
 import qs.theme
 import qs.services
 import "../lib/edgeshape.js" as Edge
+import "../lib/dock.js" as DockJs
 
 Item {
     id: root
@@ -21,6 +22,7 @@ Item {
     property bool useInsets: true
     property real lift: 0
     property bool drawShape: true
+    property bool clearBar: true
     property bool floating: false
     property real floatMargin: Theme.bar.margin
     property real floatRadius: Theme.rounding.extraLarge
@@ -38,7 +40,7 @@ Item {
     readonly property var insets: Theme.attachFor(screenName)
     readonly property var clearance: Theme.clearanceFor(screenName)
     readonly property real clearTop: e.top ? clearance.top : 0
-    readonly property real clearBottom: e.bottom ? clearance.bottom : 0
+    readonly property real clearBottom: e.bottom && clearBar ? clearance.bottom : 0
     readonly property real clearLeft: e.left ? clearance.left : 0
     readonly property real clearRight: e.right ? clearance.right : 0
     anchors.fill: parent
@@ -51,13 +53,14 @@ Item {
     property bool easeSlide: false
     Behavior on progress { Anim { kind: root.easeSlide ? "standard" : "spatial" } }
 
-    readonly property bool merging: !Theme.frameOn && e.top && useInsets && clearTop > 0
+    readonly property string mergeEdge: Theme.frameOn || !useInsets ? "" : e.top && clearTop > 0 ? "top" : e.bottom && clearBottom > 0 && !floating ? "bottom" : ""
+    readonly property bool merging: mergeEdge !== ""
     readonly property string mergeKey: "edge-" + Math.random().toString(36).slice(2)
-    readonly property real stripDepth: clearTop * Math.min(1, progress * 2)
+    readonly property real stripDepth: (mergeEdge === "bottom" ? clearBottom : clearTop) * Math.min(1, progress * 2)
     readonly property var mergeSpans: {
         if (!merging || !shown) return [];
         const x0 = panel.x, x1 = panel.x + panel.width;
-        const out = [{ x0: x0, x1: x1, d: panel.y + panel.height }];
+        const out = [{ x0: x0, x1: x1, d: mergeEdge === "top" ? panel.y + panel.height : height - panel.y }];
         const g = ShellState.barGroups;
         for (const k in g) {
             const b = g[k];
@@ -66,7 +69,7 @@ Item {
         return out;
     }
     function publishSpan(): void {
-        ShellState.setDrawerSpan(mergeKey, merging && shown ? { screen: screenName, x0: panel.openX, x1: panel.openX + panel.baseW, full: e.bottom } : null);
+        ShellState.setDrawerSpan(mergeKey, merging && shown ? { screen: screenName, x0: panel.openX, x1: panel.openX + panel.baseW, full: e.top && e.bottom } : null);
     }
     onShownChanged: publishSpan()
     onMergingChanged: publishSpan()
@@ -75,7 +78,7 @@ Item {
 
     readonly property var pieces: Edge.blurPieces(panel.width, panel.height, r, e)
     readonly property real floatR: Math.min(panel.height / 2, floatRadius)
-    readonly property Region mergeBlur: SkylineBlur { pieces: root.mergeSpans.length ? Edge.skylineBlur(root.mergeSpans, root.width, root.height, root.r) : [] }
+    readonly property Region mergeBlur: SkylineBlur { pieces: root.mergeSpans.length ? DockJs.edgePieces(Edge.skylineBlur(root.mergeSpans, root.width, root.height, root.r), root.mergeEdge, root.width, root.height, 0) : [] }
     readonly property Region blurShape: root.mergeSpans.length ? mergeBlur : panelBlur
     readonly property Region panelBlur: Region {
         item: root.panel
@@ -89,8 +92,13 @@ Item {
 
     Shape {
         visible: root.merging && root.shown
-        anchors.fill: parent
+        width: root.width
+        height: root.height
         preferredRendererType: Shape.CurveRenderer
+        transform: Matrix4x4 {
+            readonly property var m: DockJs.edgeMatrix(root.mergeEdge || "top", root.width, root.height, 0)
+            matrix: Qt.matrix4x4(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15])
+        }
         ShapePath {
             fillColor: Theme.frameColor
             strokeWidth: -1

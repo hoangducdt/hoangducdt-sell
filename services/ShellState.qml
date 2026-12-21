@@ -13,7 +13,7 @@ Singleton {
     property double wokeAt: 0
     onOpenPanelChanged: {
         if (openPanel === "") openedByHover = false;
-        if (openPanel !== "desktopmenu") dockHold = "";
+        if (openPanel !== "desktopmenu") { dockHold = ""; barHold = ""; }
     }
 
     property bool openedByHover: false
@@ -161,6 +161,13 @@ Singleton {
     }
     property var dockMerges: ({})
     property string dockHold: ""
+    property string barHold: ""
+    property var barShown: ({})
+    function setBarShown(screenName: string, on: bool): void {
+        const d = Object.assign({}, barShown);
+        d[screenName] = on;
+        barShown = d;
+    }
     function setDockMerge(key: string, screenName: string): void {
         const d = Object.assign({}, dockMerges);
         if (screenName) d[key] = screenName; else delete d[key];

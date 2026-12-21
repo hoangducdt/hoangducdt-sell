@@ -39,7 +39,9 @@ Scope {
             readonly property bool smartClear: Config.forScreen("bar", (modelData?.name ?? ""), "smartHide", false) && !Focus.hidesBars
                 && !SH.covered(Niri.state, (modelData?.name ?? ""), edge, thick, { width: modelData?.width ?? 0, height: modelData?.height ?? 0 })
             property bool revealed: wantShown
-            readonly property bool wantShown: !autoHide || smartClear || edgeHover.hovered || ShellState.openPanel !== "" || ShellState.settingsOpen || (ShellState.barInfo !== null && ShellState.barInfoScreen === (modelData?.name ?? ""))
+            onRevealedChanged: ShellState.setBarShown(modelData?.name ?? "", revealed)
+            Component.onCompleted: ShellState.setBarShown(modelData?.name ?? "", revealed)
+            readonly property bool wantShown: !autoHide || smartClear || edgeHover.hovered || (ShellState.openPanel !== "" && (ShellState.openPanel !== "desktopmenu" || ShellState.barHold === (modelData?.name ?? ""))) || ShellState.settingsOpen || (ShellState.barInfo !== null && ShellState.barInfoScreen === (modelData?.name ?? ""))
             onWantShownChanged: { if (wantShown) { hideTimer.stop(); revealed = true; } else hideTimer.restart(); }
             Timer { id: hideTimer; interval: Config.forScreen("bar", (modelData?.name ?? ""), "autoHideDelay", 600); onTriggered: win.revealed = win.wantShown }
             HoverHandler { id: edgeHover }
