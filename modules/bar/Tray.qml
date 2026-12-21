@@ -17,7 +17,7 @@ GridLayout {
     readonly property var arranged: TT.arrange(all.map(it => ({ id: it.id, passive: it.status === Status.Passive })), Config.get("bar.tray", ({})))
     property bool expanded: false
     readonly property var items: arranged.shown.concat(expanded ? arranged.hidden : []).map(i => all[i])
-    readonly property bool shown: items.length > 0 || arranged.hidden.length > 0 || oneDrive.shown
+    readonly property bool shown: items.length > 0 || arranged.hidden.length > 0 || oneDrive.shown || googleDrive.shown // (each drive on its own: audit 6.160.8 R3-H2)
     visible: shown
     flow: Theme.barVerticalFor(root.screenName) ? GridLayout.TopToBottom : GridLayout.LeftToRight
     columns: Theme.barVerticalFor(root.screenName) ? 1 : Math.max(1, children.length)

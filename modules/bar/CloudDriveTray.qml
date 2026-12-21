@@ -62,30 +62,17 @@ Item {
         rows: root.c.rows.map(r => ({ label: r.file ? r.label : I18n.tr(r.label), value: r.failed ? I18n.tr(r.value) : r.value, progress: r.progress, level: r.level, list: r.file }))
         listSlots: root.c.slots || 0
         hint: drive.tr("Bấm: mở cài đặt OneDrive")
-        readonly property bool signedIn: drive.model.state !== "need-login"
-        // what the card offers, each with what it does: a held mass deletion answered right here
-        // (Delete / Keep, as OneDrive's own), pause for 2 / 8 / 24 hours…
-        readonly property var acts: {
-            if (!signedIn) return [{ id: "login", icon: "login", label: I18n.tr("Đăng nhập") }];
-            let a = [];
-            if (drive.model.deletesHeld > 0)
-                a.push({ id: "confirmDeletes", icon: "delete_forever", label: drive.tr("Xoá trên OneDrive") },
-                       { id: "keepDeletes", icon: "restore", label: I18n.tr("Giữ lại") });
-            a.push({ id: "open", icon: "folder_open", label: I18n.tr("Mở thư mục") });
-            if (drive.model.paused)
-                a.push({ id: "resume", icon: "play_arrow", label: I18n.tr("Tiếp tục") });
-            else {
-                a.push((drive.model.failed || []).length ? { id: "retry", icon: "replay", label: I18n.tr("Thử lại ngay") }
-                                                                : { id: "sync", icon: "sync", label: I18n.tr("Đồng bộ ngay") });
-                for (const h of S.PAUSE_HOURS) a.push({ id: "pause" + h, hours: h, icon: "pause", label: I18n.tr("Tạm dừng %1 giờ").arg(h) });
-            }
-            return a;
-        }
+        // what the card offers (S.trayActions), each with what it does: a held mass deletion answered right
+        // here (Delete / Keep, as OneDrive's own), pause for 2 / 8 / 24 hours…; not connected: Settings only
+        readonly property var acts: S.trayActions(drive.running, drive.model).map(a => Object.assign({}, a, {
+            label: a.brand ? drive.tr(a.label) : a.hours ? I18n.tr(a.label).arg(a.hours) : I18n.tr(a.label)
+        }))
         actions: acts
         onTriggered: i => {
             const a = acts[i];
             if (!a) return;
             switch (a.id) {
+            case "settings": root.openSettings(); break;
             case "login": drive.login(); root.openSettings(); break;
             case "confirmDeletes": drive.confirmDeletes(0); break;
             case "keepDeletes": drive.keepDeletes(); break;

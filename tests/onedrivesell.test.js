@@ -707,3 +707,28 @@ test("CLIENT_COPY: only a Google application file of type Desktop app, for this 
         assert.equal(fs.statSync(path.join(d, "cfg/gdrive-client.json")).mode & 0o777, 0o600);
     } finally { fs.rmSync(d, { recursive: true }); }
 });
+
+test("audit 6.160.8 R1-16 / R3-H3: the tray card offers actions only with the drive connected and signed in", () => {
+    const ids = (running, m) => S.trayActions(running, m).map(a => a.id);
+    assert.deepEqual(ids(false, {}), ["settings"], "daemon not connected: only Settings");
+    assert.deepEqual(ids(false, { state: "ok" }), ["settings"], "a model left from before it stopped");
+    assert.deepEqual(ids(true, {}), ["settings"], "connected, no status yet");
+    assert.deepEqual(ids(true, { state: "need-login" }), ["login"]);
+    assert.deepEqual(ids(true, { state: "ok" }), ["open", "sync", "pause2", "pause8", "pause24"]);
+    assert.deepEqual(ids(true, { state: "ok", paused: true }), ["open", "resume"]);
+    assert.deepEqual(ids(true, { state: "ok", failed: [{}], deletesHeld: 3 }), ["confirmDeletes", "keepDeletes", "open", "retry", "pause2", "pause8", "pause24"]);
+    assert.equal(S.trayActions(true, { state: "ok" })[2].hours, 2);
+});
+
+test("audit 6.160.8: the tray's own labels are translated", () => {
+    const T = require("../lib/i18n.js");
+    for (const a of S.trayActions(false, {}).concat(S.trayActions(true, { state: "ok", deletesHeld: 1 })))
+        if (!a.brand) assert.ok(T.DICT[a.label], a.label);
+});
+
+test("audit 6.160.8 R3-H2: the tray is there with Google Drive alone (OneDrive off, no other icon)", () => {
+    const q = require("fs").readFileSync(require("path").join(__dirname, "..", "modules/bar/Tray.qml"), "utf8");
+    const shown = q.match(/readonly property bool shown: (.*)$/m)[1];
+    assert.match(shown, /\boneDrive\.shown\b/);
+    assert.match(shown, /\bgoogleDrive\.shown\b/);
+});
