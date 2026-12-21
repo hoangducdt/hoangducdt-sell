@@ -229,6 +229,14 @@ func refused(err error) bool {
 		(ae.Code == "invalid_grant" || ae.Code == "interaction_required" || ae.Code == "unauthorized_client")
 }
 
+// appRevoked: the application signing in is no longer accepted (its secret revoked, the client deleted or
+// turned off by the provider) — audit 6.160.8 R2-02
+func appRevoked(err error) bool {
+	var ae *graph.APIError
+	return errors.As(err, &ae) && ae.Status >= 400 && ae.Status < 500 &&
+		(ae.Code == "invalid_client" || ae.Code == "deleted_client" || ae.Code == "disabled_client")
+}
+
 // Provider is how one provider signs in (Flow: Microsoft, Google).
 type Provider interface {
 	Login(ctx context.Context, show func(remote.Prompt)) (*Token, error)
@@ -363,6 +371,8 @@ func (s *Source) refresh(c *call, rt string, gen int) {
 		if serr := s.store.Save(t); serr != nil {
 			c.err = fmt.Errorf("auth: token refreshed but not saved: %w", serr)
 		}
+	case appRevoked(err): // (the login kept: signing in again with the same application would fail the same)
+		c.err = fmt.Errorf("%w: %v", remote.ErrAppRevoked, err)
 	case refused(err):
 		s.needLogin = true
 		c.err = fmt.Errorf("%w: %v", ErrNeedLogin, err)

@@ -180,6 +180,9 @@ var (
 	ErrDeclined = errors.New("auth: sign-in declined")
 	// ErrExpired: the sign-in ran out before the user finished.
 	ErrExpired = errors.New("auth: sign-in code expired")
+	// ErrAppRevoked: the provider no longer takes the application signing in (Google: the project's client
+	// withdrawn — invalid_client): one's own application is the way out; signing in again does not help (R2-02)
+	ErrAppRevoked = errors.New("the application used to sign in is no longer accepted: use one's own (gdrive-client.json)")
 	// ErrKeyringLocked: the login is in the keyring, which cannot be read now (locked, or secret-tool gone):
 	// tried again, shown as such (audit 6.160.8 R4-F3) — not offline, not a sign-in needed
 	ErrKeyringLocked = errors.New("auth: the keyring is locked")

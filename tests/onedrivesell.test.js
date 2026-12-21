@@ -44,6 +44,9 @@ test("fromStatus + applyEvent + transferList + attention", () => {
     // audit 6.160.8 R4-F3: a locked keyring is said as such, not "offline"
     assert.ok(S.attention(S.fromStatus({ state: "keyring-locked" })));
     assert.equal(S.stateInfo("keyring-locked").icon, "lock");
+    // audit 6.160.8 R2-02: the application withdrawn is said, with the way out
+    assert.ok(S.attention(S.fromStatus({ state: "app-revoked" })));
+    assert.match(S.stateInfo("app-revoked").label, /ứng dụng của riêng bạn/);
     assert.ok(!S.attention(S.fromStatus({})), "no daemon: no chip");
 });
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -173,6 +174,22 @@ func TestLockedKeyringHasItsOwnState(t *testing.T) {
 	d.G = lockedAccount{d.G}
 	d.once(ctx)
 	if s, _ := d.Status(ctx); s["state"] != StateLocked {
+		t.Fatalf("%v", s["state"])
+	}
+}
+
+type revokedApp struct{ remote.Drive }
+
+func (revokedApp) Account(context.Context) (*remote.Account, error) {
+	return nil, fmt.Errorf("%w: invalid_client", remote.ErrAppRevoked)
+}
+
+// audit 6.160.8 R2-02: the application withdrawn — its own state (Settings offers one's own), not "error".
+func TestRevokedAppHasItsOwnState(t *testing.T) {
+	d, _, _ := accountDaemon(t, "0A1B2C3D4E5F6071")
+	d.G = revokedApp{d.G}
+	d.once(ctx)
+	if s, _ := d.Status(ctx); s["state"] != StateAppRevoked {
 		t.Fatalf("%v", s["state"])
 	}
 }

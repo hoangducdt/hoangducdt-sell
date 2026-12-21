@@ -26,13 +26,14 @@ import (
 
 // States the daemon reports.
 const (
-	StateOK        = "ok"
-	StateSyncing   = "syncing"
-	StateOffline   = "offline"
-	StateNeedLogin = "need-login"
-	StateLocked    = "keyring-locked" // the login is in a keyring that cannot be read now (R4-F3)
-	StatePaused    = "paused"
-	StateError     = "error"
+	StateOK         = "ok"
+	StateSyncing    = "syncing"
+	StateOffline    = "offline"
+	StateNeedLogin  = "need-login"
+	StateLocked     = "keyring-locked" // the login is in a keyring that cannot be read now (R4-F3)
+	StateAppRevoked = "app-revoked"    // the application signing in is no longer accepted (R2-02)
+	StatePaused     = "paused"
+	StateError      = "error"
 )
 
 // Daemon is one mounted drive.
@@ -275,6 +276,9 @@ func (d *Daemon) once(ctx context.Context) {
 		d.mu.Lock()
 		d.accountSeen = true
 		d.mu.Unlock()
+	case errors.Is(err, remote.ErrAppRevoked):
+		d.setState(StateAppRevoked, "")
+		return
 	case !remote.IsOffline(err) && !errors.Is(err, remote.ErrNeedLogin):
 		d.setState(StateError, err.Error())
 		return
@@ -317,6 +321,8 @@ func (d *Daemon) once(ctx context.Context) {
 		d.setState(StateNeedLogin, "")
 	case errors.Is(err, remote.ErrKeyringLocked):
 		d.setState(StateLocked, "")
+	case errors.Is(err, remote.ErrAppRevoked):
+		d.setState(StateAppRevoked, "")
 	case remote.IsOffline(err):
 		d.setState(StateOffline, "")
 	case err != nil:

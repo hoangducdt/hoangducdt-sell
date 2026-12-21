@@ -234,3 +234,19 @@ func TestExistingKeyringLoginWithoutSecretTool(t *testing.T) {
 		t.Fatal("the login was dropped")
 	}
 }
+
+// audit 6.160.8 R2-02: the project's application withdrawn by Google (its secret revoked): a refresh answered
+// invalid_client was a technical error for ever. Said as such — one's own application is the way out, a
+// sign-in again would not help (the login kept).
+func TestGoogleRefreshInvalidClientIsNotOffline(t *testing.T) {
+	_, g, _, src := googleSource(t, &memKeyring{})
+	signIn(t, src)
+	g.Client.Secret = "withdrawn"
+	src.tok.Expiry = time.Time{}
+	if _, err := src.Token(context.Background()); !errors.Is(err, remote.ErrAppRevoked) || remote.IsOffline(err) {
+		t.Fatalf("%v", err)
+	}
+	if src.NeedLogin() {
+		t.Fatal("asked to sign in again: it would not help")
+	}
+}
