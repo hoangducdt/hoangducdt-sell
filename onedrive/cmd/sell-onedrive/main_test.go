@@ -389,3 +389,25 @@ func TestMountUsesChosenFolder(t *testing.T) {
 		t.Fatalf("%d %s", code, h.stderr.String())
 	}
 }
+
+// audit 6.160.8 R1-21: the file picked for one's own Google application was let through on two strings found
+// in it (a cut file, a source file quoting them): copied, then the daemon stopped on "no-client". Read as the
+// daemon reads it, before it is copied.
+func TestClientCheck(t *testing.T) {
+	h := newHarness(t)
+	f := filepath.Join(t.TempDir(), "c.json")
+	for _, c := range []struct {
+		text string
+		code int
+	}{
+		{`{"installed":{"client_id":"x.apps.googleusercontent.com","client_secret":"s"}}`, 0},
+		{`{"installed":{"client_id":"x`, 1},              // cut
+		{`// "installed" "client_id" in a source file`, 1}, // the two strings, not the file
+		{`{"web":{"client_id":"x"}}`, 1},
+	} {
+		_ = os.WriteFile(f, []byte(c.text), 0o600)
+		if got := h.run("--account", "gdrive", "client-check", f); got != c.code {
+			t.Fatalf("%q: %d %s", c.text, got, h.stderr.String())
+		}
+	}
+}

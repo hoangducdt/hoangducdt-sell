@@ -699,9 +699,13 @@ test("CLIENT_COPY: only a Google application file of type Desktop app, for this 
     const { spawnSync } = require("node:child_process");
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "gd-client-"));
+    // (the daemon's own check, `client-check` — its cases in cmd/sell-onedrive TestClientCheck; here: its answer obeyed)
+    fs.mkdirSync(path.join(d, "bin"));
+    fs.writeFileSync(path.join(d, "bin/sell-onedrive"), '#!/bin/sh\n[ "$3" = client-check ] && grep -q \'^{"installed"\' "$4"\n', { mode: 0o755 });
     const copy = text => {
         fs.writeFileSync(path.join(d, "in.json"), text, { mode: 0o644 });
-        return spawnSync("/bin/sh", ["-c", S.CLIENT_COPY, "sh", path.join(d, "in.json"), path.join(d, "cfg/gdrive-client.json")]).status;
+        return spawnSync("/bin/sh", ["-c", S.CLIENT_COPY, "sh", path.join(d, "in.json"), path.join(d, "cfg/gdrive-client.json")],
+            { env: { PATH: path.join(d, "bin") + ":" + process.env.PATH } }).status;
     };
     try {
         assert.notEqual(copy('{"web":{"client_id":"x"}}'), 0);

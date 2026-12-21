@@ -50,7 +50,7 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | folder DIR | confirm-deletes | unbackup | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
+const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | folder DIR | confirm-deletes | unbackup | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE | client-check FILE
 config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "mountDir": "~/OneDrive", "clientId": "<own app registration>"}
   Google Drive: gdrive.json (no clientId); the project's OAuth client, or one's own in gdrive-client.json beside it
 `
@@ -98,6 +98,16 @@ func run(ctx context.Context, args []string, e env) int {
 		}
 		return hashFile(args[1], e)
 	case "login", "status", "sync", "logout", "confirm-deletes", "unbackup":
+	case "client-check": // one's own Google application file, read as the daemon reads it (audit 6.160.8 R1-21)
+		if len(args) != 2 {
+			fmt.Fprint(e.stderr, usage)
+			return 2
+		}
+		if _, err := auth.LoadGoogleClient(args[1]); err != nil {
+			fmt.Fprintln(e.stderr, err)
+			return 1
+		}
+		return 0
 	case "folder":
 		if len(args) != 2 {
 			fmt.Fprint(e.stderr, usage)
