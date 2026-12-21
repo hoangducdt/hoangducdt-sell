@@ -287,6 +287,15 @@ func Open(ctx context.Context, o Options) (Result, error) {
 		}
 	}
 	to := want(o)
+	// its disk there, its folder not (another disk at the same mount point): with changes not sent, their only
+	// copy was in it — not started over an empty one (audit 6.160.8 R3-H9)
+	if r.Dir != o.Default && !r.away(o) && !exists(r.Dir) && o.Unsent != nil {
+		if u, err := o.Unsent(); err != nil {
+			return Result{}, err
+		} else if u {
+			return Result{}, ErrDisk
+		}
+	}
 	if r.away(o) {
 		if to == "" || r.Dir == Beside(o.Mount) {
 			return Result{}, ErrDisk

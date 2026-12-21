@@ -398,3 +398,24 @@ func TestDrivesNeverShareContents(t *testing.T) {
 	e.check(other.Default)
 	e.none(a.Dir + ".old1")
 }
+
+// audit 6.160.8 R3-H9: another disk at the same mount point (the contents' folder not on it): with changes
+// not sent, their only copy was on the other disk — not started over an empty folder (ErrDisk, as a disk not
+// mounted); all sent, a new folder (downloaded again as opened).
+func TestAnotherDiskAtTheSameMountPoint(t *testing.T) {
+	e := setup(t)
+	e.fill(e.o.Default)
+	data := e.open().Dir
+	if err := os.Rename(data, e.disk+"/elsewhere"); err != nil { // (what the new disk lacks)
+		t.Fatal(err)
+	}
+	unsent := true
+	e.o.Unsent = func() (bool, error) { return unsent, nil }
+	if _, err := Open(context.Background(), e.o); !errors.Is(err, ErrDisk) {
+		t.Fatalf("Open: %v", err)
+	}
+	unsent = false
+	if r := e.open(); r.Dir != data { // (made by the cache, empty)
+		t.Fatalf("%+v", r)
+	}
+}
