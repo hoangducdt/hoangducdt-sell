@@ -755,7 +755,7 @@ test("audit 6.160.8 R3-H2: the tray is there with Google Drive alone (OneDrive o
 test("audit 6.160.8 R1-18: the folder check says nothing (unchecked) for a folder it cannot read — never 0, empty", () => {
     const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "dircheck-"));
-    const run = dir => { const [c, ...a] = S.dirCheckCommand(dir); return spawnSync(c, a, { encoding: "utf8" }).stdout.trim(); };
+    const run = dir => { const [c, ...a] = S.dirCheckCommand(dir); return spawnSync(c, a, { encoding: "utf8" }).stdout.split("\n")[0].trim(); };
     try {
         assert.equal(run(path.join(d, "new")), "-1");
         fs.mkdirSync(path.join(d, "empty"));
@@ -765,6 +765,8 @@ test("audit 6.160.8 R1-18: the folder check says nothing (unchecked) for a folde
         fs.mkdirSync(path.join(d, "shut/x"), { recursive: true });
         fs.chmodSync(path.join(d, "shut"), 0);
         if (process.getuid() !== 0) assert.ok(isNaN(parseInt(run(path.join(d, "shut")), 10)), "unreadable taken for empty");
+        // (audit 6.160.8 N6: a folder under one that can't be entered is not "not there yet")
+        if (process.getuid() !== 0) assert.ok(isNaN(parseInt(run(path.join(d, "shut/new")), 10)), "EACCES taken for missing");
         fs.chmodSync(path.join(d, "shut"), 0o700);
         assert.equal(run(path.join(d, "a b")), "-1");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
@@ -881,4 +883,28 @@ test("CLIENT_COPY: works without ~/.local/bin on PATH; a missing daemon is not a
         assert.equal(run(), 0);
         assert.equal(fs.statSync(path.join(home, "cfg/gdrive-client.json")).mode & 0o777, 0o600);
     } finally { fs.rmSync(home, { recursive: true }); }
+});
+
+// audit 6.160.8 N1 (the shell's part): a folder for this drive inside where the other drive keeps its data —
+// its real store (left at its old place: space / failed), its default one under the state folder — was taken:
+// moving that store then copied / removed through this drive's mount (21 OneDrive files deleted in the cloud).
+// R3b-L1: the same folder through a link was taken for both drives (names compared, not folders).
+test("mountDirProblem: never inside the other drive's data, nor the same folder through a link", () => {
+    const stores = ["/home/u/.local/state/hoangducdt/gdrive", "/mnt/d/.GoogleDrive-data"];
+    assert.match(S.mountDirProblem("/home/u/.local/state/hoangducdt/gdrive/files/X", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), /dữ liệu của ổ đám mây khác/);
+    assert.match(S.mountDirProblem("/mnt/d/.GoogleDrive-data/sub", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), /dữ liệu của ổ đám mây khác/);
+    assert.match(S.mountDirProblem("/home/u/.local/state", "/home/u/OneDrive", 1, "", { stores }), /dữ liệu của ổ đám mây khác/);
+    assert.equal(S.mountDirProblem("/mnt/d/OneDrive", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), "");
+    // ~/Data -> /mnt/F: ~/Data/GoogleDrive is the other drive's folder by another name
+    assert.match(S.mountDirProblem("/home/u/Data/GoogleDrive/x", "/home/u/OneDrive", -1, "/mnt/F/GoogleDrive", { real: "/mnt/F/GoogleDrive/x" }), /ổ đám mây khác/);
+    // the check prints the folder as it really is too
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "dircheck-"));
+    try {
+        fs.mkdirSync(path.join(d, "real"));
+        fs.symlinkSync(path.join(d, "real"), path.join(d, "link"));
+        const out = spawnSync(S.dirCheckCommand(path.join(d, "link/new"))[0], S.dirCheckCommand(path.join(d, "link/new")).slice(1), { encoding: "utf8" }).stdout;
+        assert.deepEqual(S.dirCheckOf(out), { entries: -1, real: path.join(d, "real/new") });
+    } finally { fs.rmSync(d, { recursive: true }); }
 });

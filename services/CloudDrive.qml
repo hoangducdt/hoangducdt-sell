@@ -130,9 +130,11 @@ Singleton {
         dirCheck.command = S.dirCheckCommand(d);
         dirCheck.running = true;
     }
-    function _setMountDir(d: string, entries: int): void {
+    function _setMountDir(d: string, entries: int, real: string): void {
         const other = account === "onedrive" ? GoogleDriveSell : OneDriveSell;
-        const why = S.mountDirProblem(d, shownDir, entries, other.installed ? other.shownDir : "");
+        // (where the other drive keeps its data, installed or not: its state folder, its store — audit 6.160.8 N1)
+        const stores = [Paths.stateDir + "/" + other.account, (other.model.files || {}).dir || ""];
+        const why = S.mountDirProblem(d, shownDir, entries, other.installed ? other.shownDir : "", { stores: stores, real: real });
         dirProblem = why;
         if (why) return;
         if (d === shownDir) return;
@@ -460,9 +462,9 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 // (no answer — the check failed — is not "empty": it was written as if fine — F-20)
-                const n = parseInt(text.trim(), 10);
-                if (isNaN(n)) root.dirProblem = S.DIR_UNCHECKED;
-                else root._setMountDir(dirCheck.dir, n);
+                const c = S.dirCheckOf(text);
+                if (!c) root.dirProblem = S.DIR_UNCHECKED;
+                else root._setMountDir(dirCheck.dir, c.entries, c.real);
                 if (dirCheck.next) { const d = dirCheck.next; dirCheck.next = ""; Qt.callLater(() => root.setMountDir(d)); }
             }
         }
