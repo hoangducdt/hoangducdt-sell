@@ -770,3 +770,7 @@ test("audit 6.160.8 R1-18: the backup count says when it failed, and a count of 
         assert.deepEqual(S.backupCountOf(run(path.join(d, "none")), path.join(d, "none")), { failed: true });
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+test("audit 6.160.8 R1-15: the account owner's name comes shown without direction overrides", () => {
+    assert.equal(S.fromStatus({ state: "ok", owner: "Mallory\u202e moc.elgoog" }).owner, "Mallory moc.elgoog");
+});

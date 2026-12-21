@@ -338,7 +338,7 @@ Singleton {
         if (cmd === "undelete") {
             messageOk = !!o.ok;
             messageAt = S.messagePlace(cmd);
-            message = o.ok ? I18n.tr("Đã khôi phục %1").arg(String(o.result.restored || "").split("/").pop())
+            message = o.ok ? I18n.tr("Đã khôi phục %1").arg(S.shownName(String(o.result.restored || "").split("/").pop()))
                            : tr(S.undeleteProblem(o.error));
             send("deleted", "");
             return;

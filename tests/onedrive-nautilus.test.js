@@ -127,3 +127,9 @@ test("account: a path under the Google Drive mount goes to its daemon, any other
 print(json.dumps([m.account(p, mounts) for p in ["/d/My Drive/a", "/d/My Drive", "/d/My Drive 2/a", "/d/OneDrive/a"]] + [m.socket_path("/x").endswith("/hoangducdt/onedrive.sock")]))`);
     assert.deepEqual(out, ["gdrive", "gdrive", "onedrive", "onedrive", true]);
 });
+
+test("audit 6.160.8 R1-15: a version's author is shown without direction overrides or control characters", { skip: !hasPython }, () => {
+    const out = py(`print(json.dumps(m.version_rows({"versions": [{"id": "1", "at": "2026-01-02T03:04:05Z", "size": 1, "by": "Eve\\u202egpj.exe\\x07"}]}, "en", 0)[0]["detail"]))`);
+    assert.ok(!/[\u202e\u0007]/.test(out), out);
+    assert.match(out, /Evegpj\.exe$/);
+});

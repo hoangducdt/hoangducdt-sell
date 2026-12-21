@@ -141,6 +141,13 @@ def ask(cmd, path, version=None):
     return (json.dumps(req) + "\n").encode()
 
 
+def shown(s):
+    """Someone's text as shown: no control characters, no direction marks or overrides ("x<RLO>gpj.exe" read
+    as "xexe.jpg" — audit 6.160.8 R1-15; as lib/onedrivesell.js shownName)."""
+    return "".join(c for c in str(s) if not (ord(c) < 0x20 or 0x7F <= ord(c) <= 0x9F or c in
+                                             "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
+
+
 def _size(n):
     # (KiB… as Settings writes them: both count by 1024 — audit 6.159.10 UX-15)
     for unit in ("B", "KiB", "MiB", "GiB"):
@@ -166,7 +173,7 @@ def version_rows(result, lang, utc_offset=None):
         except ValueError:
             continue
         when = time.strftime(fmt, time.gmtime(t + utc_offset)) if utc_offset is not None else time.strftime(fmt, time.localtime(t))
-        detail = _size(int(v.get("size") or 0)) + (" · " + v["by"] if v.get("by") else "")
+        detail = _size(int(v.get("size") or 0)) + (" · " + shown(v["by"]) if v.get("by") else "")
         rows.append({"id": v.get("id", ""), "when": when, "detail": detail, "current": i == 0})
     return rows
 

@@ -401,7 +401,7 @@ ColumnLayout {
             Layout.leftMargin: Theme.spacing.large
             wrapMode: Text.WordWrap
             color: Theme.colors.m3onSurfaceVariant
-            text: modelData.path.split("/").pop() + " — " + I18n.tr(S.failedLabel(modelData.kind))
+            text: S.shownName(modelData.path.split("/").pop()) + " — " + I18n.tr(S.failedLabel(modelData.kind))
         }
     }
     CloudDriveMessage { drive: odSection.drive; at: "failed" }
