@@ -49,6 +49,9 @@ test("fromStatus + applyEvent + transferList + attention", () => {
     // audit 6.160.8 R3-L1: the two drives notify under one application — each notice says which
     assert.match(S.brand(S.NOTICES.conflict.title, "gdrive"), /Google Drive/);
     assert.match(S.brand(S.NOTICES.failed.title, "gdrive"), /Google Drive/);
+    // audit 6.160.8 R4-F9: Google's space is the account's, Gmail and Photos in it
+    assert.match(S.quotaTitle("gdrive"), /Gmail/);
+    assert.equal(S.quotaTitle("onedrive"), "Dung lượng OneDrive");
     assert.match(S.stateInfo("app-revoked").label, /ứng dụng của riêng bạn/);
     assert.ok(!S.attention(S.fromStatus({})), "no daemon: no chip");
 });

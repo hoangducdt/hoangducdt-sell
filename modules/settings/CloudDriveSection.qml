@@ -210,7 +210,7 @@ ColumnLayout {
     // the drive's space
     SettingRow {
         visible: drive.running && drive.model.quota.total > 0
-        icon: "pie_chart"; title: drive.tr("Dung lượng OneDrive")
+        icon: "pie_chart"; title: I18n.tr(S.quotaTitle(drive.account))
         description: I18n.tr("%1 / %2 đã dùng").arg(S.size(drive.model.quota.used)).arg(S.size(drive.model.quota.total))
         Rectangle {
             implicitWidth: 180; implicitHeight: 8; radius: 4
