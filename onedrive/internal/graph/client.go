@@ -220,6 +220,7 @@ func (c *Client) Do(ctx context.Context, r *Request) (*http.Response, error) {
 		wait, retryable := c.retryDelay(resp, retries)
 		if !retryable && c.o.Limited != nil && c.o.Limited(apiErr) {
 			wait, retryable = c.backoff(retries), true
+			c.throttle(wait) // (every request held back, as for a Retry-After: one quota — audit 6.160.8 P5-3)
 		}
 		apiErr.RetryAfter = retryAfterOf(resp, c.o.now())
 		if !retryable || retries >= c.o.MaxRetries {
