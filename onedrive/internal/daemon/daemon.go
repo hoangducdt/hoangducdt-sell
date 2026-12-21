@@ -73,20 +73,22 @@ type Daemon struct {
 	KeepGone   time.Duration // (the same)
 	rulesMu    sync.Mutex
 
-	mu        sync.Mutex
-	state     string
-	lastErr   string
-	paused    bool
-	pausedBy  string // "auto" (the shell's auto-pause) / "user"; "" when not paused
-	cached    int64  // blocks in the cache, as of cachedAt (cachedBlocks)
-	cachedAt  time.Time
-	recent    []map[string]any // finished lately, oldest first (at most recentMax)
-	until     time.Time        // a pause for a while: when it ends (zero: until resumed)
-	owner     string
-	quota     [2]int64
-	lastSync  time.Time
-	transfers map[string]map[string]any // in progress, by path
-	wake      chan struct{}
+	mu       sync.Mutex
+	state    string
+	lastErr  string
+	paused   bool
+	pausedBy string // "auto" (the shell's auto-pause) / "user"; "" when not paused
+	cached   int64  // blocks in the cache, as of cachedAt (cachedBlocks)
+	// accountSeen: the account checked once (checkAccount) since the start or the last sign-in / sign-out
+	accountSeen bool
+	cachedAt    time.Time
+	recent      []map[string]any // finished lately, oldest first (at most recentMax)
+	until       time.Time        // a pause for a while: when it ends (zero: until resumed)
+	owner       string
+	quota       [2]int64
+	lastSync    time.Time
+	transfers   map[string]map[string]any // in progress, by path
+	wake        chan struct{}
 
 	login       map[string]any // the sign-in in progress: url, code, expiresIn
 	loggingIn   bool
@@ -258,12 +260,24 @@ func (d *Daemon) once(ctx context.Context) {
 		cancel()
 	}()
 	d.setState(StateSyncing, "")
-	// another account signed in: nothing of the old one is sent into it (F-R2-04)
-	if changed, err := d.checkAccount(ctx); changed || (err != nil && !remote.IsOffline(err) && !errors.Is(err, remote.ErrNeedLogin)) {
-		if err != nil {
-			d.setState(StateError, err.Error())
-		} else {
-			d.restart = true
+	// another account signed in: nothing of the old one is sent into it (F-R2-04). Not known yet (a moment
+	// offline right after a sign-in): nothing runs — the queue's operations by ID could act in another drive
+	// (audit 6.160.8 R1-07); seen once since the start, a moment offline is not a stop.
+	changed, err := d.checkAccount(ctx)
+	switch {
+	case changed:
+		d.restart = true
+		return
+	case err == nil:
+		d.mu.Lock()
+		d.accountSeen = true
+		d.mu.Unlock()
+	case !remote.IsOffline(err) && !errors.Is(err, remote.ErrNeedLogin):
+		d.setState(StateError, err.Error())
+		return
+	case !d.seenAccount():
+		if remote.IsOffline(err) {
+			d.setState(StateOffline, "")
 		}
 		return
 	}
@@ -389,6 +403,13 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 
 var clock = time.Now // (tests)
 
+// seenAccount: the account was asked for and matched once since the start or the last sign-in.
+func (d *Daemon) seenAccount() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.accountSeen
+}
+
 // cachedBlocks: the blocks in the cache, counted again at most every minute, or when it was freed (each
 // entry's bitmap is read — too much for each status: audit 6.159.10 P5-3; the shell asks every 15 s, which a
 // 10 s life never covered: 6.160.8 P5-1). Files read in between show in the total within the minute.
@@ -471,6 +492,9 @@ func (d *Daemon) startLogin() (any, error) {
 		}
 		d.mu.Lock()
 		d.login, d.loggingIn, d.loginResult = nil, false, res
+		if err == nil {
+			d.accountSeen = false // (maybe another account: checked again before anything runs)
+		}
 		d.mu.Unlock()
 		if !shown {
 			failed <- err
@@ -562,7 +586,7 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 			return nil, lerr
 		}
 		d.mu.Lock()
-		d.owner, d.quota, d.loginResult = "", [2]int64{}, ""
+		d.owner, d.quota, d.loginResult, d.accountSeen = "", [2]int64{}, "", false
 		if d.roundCancel != nil {
 			d.roundCancel()
 		}
