@@ -203,7 +203,7 @@ func (d *Daemon) backupMove(key, src, target string) (int, error) {
 	if err := os.MkdirAll(target, 0o755); err != nil {
 		return 0, err
 	}
-	res, err := backup.Move(context.Background(), src, target, d.Host, func(done, total int) {
+	res, err := backup.Move(context.Background(), src, target, d.Host, d.G.Names(), func(done, total int) {
 		d.backupMu.Lock()
 		d.backupRun[key] = map[string]any{"done": done, "total": total}
 		d.backupMu.Unlock()

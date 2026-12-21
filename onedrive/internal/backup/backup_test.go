@@ -9,7 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"sell-onedrive/internal/gdrive"
+	"sell-onedrive/internal/names"
 	"sell-onedrive/internal/place"
+	"sell-onedrive/internal/remote"
 )
 
 func write(t *testing.T, p, s string) {
@@ -60,7 +63,7 @@ func TestMove(t *testing.T) {
 		t.Fatal(err)
 	}
 	var last [2]int
-	res, err := Move(context.Background(), src, dst, "laptop", func(done, total int) { last = [2]int{done, total} })
+	res, err := Move(context.Background(), src, dst, "laptop", names.OneDrive{}, func(done, total int) { last = [2]int{done, total} })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +89,7 @@ func TestMoveCancelled(t *testing.T) {
 	write(t, filepath.Join(src, "a.txt"), "A")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := Move(ctx, src, dst, "h", nil); err == nil {
+	if _, err := Move(ctx, src, dst, "h", names.OneDrive{}, nil); err == nil {
 		t.Fatal("cancelled: an error")
 	}
 	if read(t, filepath.Join(src, "a.txt")) != "A" {
@@ -103,7 +106,7 @@ func TestMoveAcrossFileSystems(t *testing.T) {
 	write(t, filepath.Join(src, "x.txt"), "X")
 	old := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)
 	_ = os.Chtimes(filepath.Join(src, "x.txt"), old, old)
-	if _, err := Move(context.Background(), src, dst, "h", nil); err != nil {
+	if _, err := Move(context.Background(), src, dst, "h", names.OneDrive{}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if fi, err := os.Stat(filepath.Join(dst, "x.txt")); err != nil || !fi.ModTime().Equal(old) {
@@ -119,7 +122,7 @@ func TestMoveSkipsRefusedNames(t *testing.T) {
 	write(t, filepath.Join(src, "log 12:30.txt"), "L")
 	write(t, filepath.Join(src, "sub", "desktop.ini"), "D")
 	write(t, filepath.Join(src, "z.txt"), "Z")
-	res, err := Move(context.Background(), src, dst, "h", nil)
+	res, err := Move(context.Background(), src, dst, "h", names.OneDrive{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +146,7 @@ func TestMoveCaseClashGetsHostName(t *testing.T) {
 		return os.Rename(from, to)
 	}
 	defer func() { rename = os.Rename }()
-	res, err := Move(context.Background(), src, dst, "h", nil)
+	res, err := Move(context.Background(), src, dst, "h", names.OneDrive{}, nil)
 	if err != nil || res.Moved != 1 || read(t, filepath.Join(dst, "note (h).txt")) != "n" {
 		t.Fatalf("%+v %v", res, err)
 	}
@@ -156,7 +159,7 @@ func TestMoveStaysOnOneDisk(t *testing.T) {
 	write(t, filepath.Join(src, "disk", "b.txt"), "B")
 	sameDisk = func(root, p string) bool { return filepath.Base(p) != "disk" }
 	defer func() { sameDisk = onSameDisk }()
-	res, err := Move(context.Background(), src, dst, "h", nil)
+	res, err := Move(context.Background(), src, dst, "h", names.OneDrive{}, nil)
 	if err != nil || res.Moved != 1 || read(t, filepath.Join(src, "disk", "b.txt")) != "B" {
 		t.Fatalf("%+v %v", res, err)
 	}
@@ -169,7 +172,7 @@ func TestMoveLeavesADrivesContents(t *testing.T) {
 	write(t, filepath.Join(src, "a.txt"), "A")
 	write(t, filepath.Join(src, ".GoogleDrive-data", place.MarkName), "/state/gdrive/files-place.json")
 	write(t, filepath.Join(src, ".GoogleDrive-data", "drive", "id1"), "unsent")
-	res, err := Move(context.Background(), src, dst, "laptop", nil)
+	res, err := Move(context.Background(), src, dst, "laptop", names.OneDrive{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,5 +181,26 @@ func TestMoveLeavesADrivesContents(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dst, ".GoogleDrive-data")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("the other drive's contents were moved in")
+	}
+}
+
+// audit 6.160.8 R3-H8 / R1-22: the names left out were OneDrive's ("CON", "a:b.txt") whichever drive it was;
+// Google takes them — moved; OneDrive still leaves them.
+func TestBackupUsesTheDrivesNames(t *testing.T) {
+	for _, c := range []struct {
+		rules remote.Names
+		left  int
+	}{{gdrive.New(gdrive.Options{}).Names(), 0}, {names.OneDrive{}, 3}} {
+		src, dst := t.TempDir(), t.TempDir()
+		for _, n := range []string{"CON", "a:b.txt", "what?.txt", "ok.txt"} {
+			_ = os.WriteFile(filepath.Join(src, n), []byte(n), 0o600)
+		}
+		res, err := Move(context.Background(), src, dst, "h", c.rules, nil)
+		if err != nil || len(res.Left) != c.left {
+			t.Fatalf("%T: %+v %v", c.rules, res, err)
+		}
+		if _, err := os.Stat(filepath.Join(dst, "ok.txt")); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -586,5 +587,29 @@ func TestGeneratedDistinctNameAlreadyExists(t *testing.T) {
 	e.sync() // (the same names the next time)
 	if again := e.tree(); again != got {
 		t.Fatalf("%s\n→\n%s", got, again)
+	}
+}
+
+// audit 6.160.8 R1-22: a new folder in a pinned one, its file listed on a page before it: the file came
+// unpinned (its folder not known yet), the folder pinned after — the file never kept on this machine.
+func TestPinnedParentArrivesAfterChild(t *testing.T) {
+	e := setup(t)
+	p := e.srv.Add(root, "Keep", "application/vnd.google-apps.folder", "")
+	e.sync()
+	_ = e.st.Update(ctx, func(tx *store.Tx) error { _, err := tx.SetPinned(root, p, true); return err })
+	n := e.srv.Add(p, "New", "application/vnd.google-apps.folder", "")
+	c := e.srv.Add(n, "c.txt", "text/plain", "data")
+	e.srv.Edit(n, func(*gdrivetest.File) {}) // (listed after its file)
+	e.srv.PageSize = 1
+	e.sync()
+	var it *store.Item
+	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { it, err = tx.Get(root, c); return })
+	if it == nil || !it.Pinned {
+		t.Fatalf("%+v: not pinned", it)
+	}
+	var q []store.Transfer
+	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { q, err = tx.Transfers(store.KindDownload); return })
+	if !slices.ContainsFunc(q, func(tr store.Transfer) bool { return tr.ItemID == c }) {
+		t.Fatalf("%+v: not downloaded", q)
 	}
 }

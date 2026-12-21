@@ -240,6 +240,20 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, ri *remote.Item, st *Stats
 		if err := tx.Put(it); err != nil {
 			return err
 		}
+		// what came in it before it did (an earlier page: no folder to inherit from then) — audit 6.160.8 R1-22
+		if it.Pinned && it.Dir {
+			files, err := tx.SetPinned(drive, id, true)
+			if err != nil {
+				return err
+			}
+			for _, f := range files {
+				if !f.Dirty && !f.Orphan && !f.IsLocal() && f.Content != store.Available { // (not only here, not whole)
+					if err := tx.Enqueue(f.DriveID, f.ID, store.KindDownload); err != nil {
+						return err
+					}
+				}
+			}
+		}
 		y.pending = append(y.pending, Change{Ino: it.Inode, ParentDrive: it.ParentDrive, ParentID: it.ParentID, Name: it.Name})
 		return nil
 	}
