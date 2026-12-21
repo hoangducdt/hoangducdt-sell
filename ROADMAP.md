@@ -34,7 +34,7 @@
 
 ## 4. Tính năng
 
-- [ ] `6.160` `MEDIUM` Google Drive riêng của Sell, dùng lại daemon OneDrive (đã chạy thật cùng OneDrive; ứng dụng Google kèm sẵn; còn kiểm token từ 2026-12-28; audit F và lần chạy lại reviewer 1, 3 đã chạy, đang sửa 2 CRITICAL / 4 HIGH: [`6.160.8`](docs/6.160.8-gdrive-audit.md)) → `docs/6.160-google-drive.md`
+- [ ] `6.160` `MEDIUM` Google Drive riêng của Sell, dùng lại daemon OneDrive (đã chạy thật cùng OneDrive; ứng dụng Google kèm sẵn; còn kiểm token từ 2026-12-28; audit F và lần chạy lại reviewer 1, 3 đã chạy, đã sửa 66 / 67 phát hiện (còn P5-5, LOW): [`6.160.8`](docs/6.160.8-gdrive-audit.md)) → `docs/6.160-google-drive.md`
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
