@@ -7,9 +7,14 @@ import (
 	"os"
 	"path/filepath"
 	"syscall"
+
+	"sell-onedrive/internal/place"
 )
 
 var renameDir = os.Rename // (tests: another file system)
+
+// removeTree: never through a disk mounted inside (the other drive's folder) — audit 6.160.8.10 F8
+var removeTree = place.RemoveTree
 
 // MoveDir moves the contents from where they were (under ~/.cache, which cleaners empty: audit 6.159.10
 // F-R2-08) to to, once: a rename, or on another file system a copy made whole beside to and renamed to it,
@@ -31,7 +36,7 @@ func MoveDir(from, to string) error {
 		return err
 	}
 	part := to + ".part"
-	if err := os.RemoveAll(part); err != nil { // (a copy cut short before)
+	if err := removeTree(part); err != nil { // (a copy cut short before)
 		return err
 	}
 	if err := copyTree(from, part); err != nil {
@@ -40,7 +45,7 @@ func MoveDir(from, to string) error {
 	if err := os.Rename(part, to); err != nil {
 		return err
 	}
-	return os.RemoveAll(from)
+	return removeTree(from)
 }
 
 func copyTree(from, to string) error {

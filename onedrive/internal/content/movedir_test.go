@@ -1,6 +1,7 @@
 package content
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -50,5 +51,34 @@ func TestNewTagsTheDir(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(dir, "CACHEDIR.TAG"))
 	if err != nil || len(b) < 43 || string(b[:43]) != "Signature: 8a477f597d28d172789f06886806bc55" {
 		t.Fatalf("%q %v", b, err)
+	}
+}
+
+// audit 6.160.8.10 F8: the old contents removed after a copy (and a copy cut short) went through os.RemoveAll —
+// through a disk mounted inside (the other drive's folder), its files gone too. Removed as place does: never
+// through a mount, the old ones kept when there is one.
+func TestMoveDirStopsAtAMountInside(t *testing.T) {
+	dir := t.TempDir()
+	from, to := filepath.Join(dir, "old"), filepath.Join(dir, "new")
+	if err := os.MkdirAll(filepath.Join(from, "mnt"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(from, "mnt", "cloud.txt"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	renameDir = func(a, b string) error { return &os.LinkError{Op: "rename", Old: a, New: b, Err: syscall.EXDEV} }
+	rt := removeTree
+	removeTree = func(p string) error {
+		if p == from {
+			return errors.New("a disk mounted inside")
+		}
+		return rt(p)
+	}
+	defer func() { renameDir, removeTree = os.Rename, rt }()
+	if err := MoveDir(from, to); err == nil {
+		t.Fatal("removed through a mount")
+	}
+	if _, err := os.Stat(filepath.Join(from, "mnt", "cloud.txt")); err != nil {
+		t.Fatalf("the file under the mount: %v", err)
 	}
 }
