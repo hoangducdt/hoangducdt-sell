@@ -133,3 +133,43 @@ func TestSetMountDirRejectsSymlinkAlias(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// audit 6.160.8.10 F6: a folder that is a link (its last name): kept as named, fusermount3 refused to mount
+// over it without root, and one mounted (root, a namespace) went around the check of what it is inside. The
+// folder kept is the one it really is; inside a drive's data by its real name: refused.
+func TestMountDirSymlinkResolved(t *testing.T) {
+	home := t.TempDir()
+	disk := t.TempDir()
+	getenv := func(k string) string { return map[string]string{"HOME": home}[k] }
+	if err := os.Mkdir(filepath.Join(disk, "Cloud"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(disk, "Cloud"), filepath.Join(home, "Cloud")); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetMountDir(getenv, OneDrive, filepath.Join(home, "Cloud")); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := PathsOf(getenv, OneDrive)
+	c, err := Load(p.ConfigFile, OneDrive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	real, _ := filepath.EvalSymlinks(filepath.Join(disk, "Cloud"))
+	if got := c.Mount(home); got != real {
+		t.Fatalf("kept %s, not the folder it is (%s)", got, real)
+	}
+	data := filepath.Join(disk, ".G-data")
+	if err := os.MkdirAll(filepath.Join(data, "files"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(data, ".sell-place"), []byte("gdrive:x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(data, "files"), filepath.Join(home, "G")); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetMountDir(getenv, OneDrive, filepath.Join(home, "G")); err == nil {
+		t.Fatal("taken: a link into a drive's data")
+	}
+}

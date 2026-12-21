@@ -137,8 +137,10 @@ Singleton {
         const why = S.mountDirProblem(d, shownDir, entries, other.installed ? other.shownDir : "", { stores: stores, real: real, inside: inside });
         dirProblem = why;
         if (why) return;
-        if (d === shownDir) return;
-        setOption("mountDir", d);
+        // (kept as the folder it really is: a link as its name is not mounted over — audit 6.160.8.10 F6)
+        const keep = real && real[0] === "/" ? real : d;
+        if (keep === shownDir || d === shownDir) return;
+        setOption("mountDir", keep);
     }
     // speed limits (KB/s, 0 = none), as OneDrive's own
     property int uploadKBps: 0

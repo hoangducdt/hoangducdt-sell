@@ -988,3 +988,10 @@ test("dirCheckCommand: says the drive data a folder is inside; mountDirProblem r
         assert.equal(S.mountDirProblem(path.join(d, "free", "x"), "/home/u/OneDrive", -1, "", { inside: "" }), "");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// audit 6.160.8.10 F6: the folder picked kept as it really is (the check's realpath), not a link's name
+test("CloudDrive.qml: the folder kept is the one it really is", () => {
+    const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/CloudDrive.qml"), "utf8");
+    assert.match(q, /const keep = real && real\[0\] === "\/" \? real : d;/);
+    assert.match(q, /setOption\("mountDir", keep\)/);
+});
