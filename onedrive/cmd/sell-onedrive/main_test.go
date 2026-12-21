@@ -471,3 +471,33 @@ func TestUnmountStaleLeavesALiveFolder(t *testing.T) {
 		t.Fatalf("%d", code)
 	}
 }
+
+// audit 6.160.8.10 F4: a folder inside another drive's contents was made (MkdirAll) before place refused it —
+// an empty folder left in that drive's data, and the reason given was another one's. Refused first, said so.
+func TestRefusedFolderIsNotMade(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	other := t.TempDir()
+	if err := os.WriteFile(filepath.Join(other, ".sell-place"), []byte("gdrive:x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(other, "sub", "OneDrive")
+	done := make(chan int, 1)
+	go func() { done <- h.run("mount", dir) }()
+	select {
+	case code := <-done:
+		if code == 0 {
+			t.Fatal("mounted inside another drive's contents")
+		}
+	case <-time.After(20 * time.Second): // (mounted there: taken off, said)
+		_ = exec.Command("fusermount3", "-uz", dir).Run()
+		t.Fatal("mounted inside another drive's contents")
+	}
+	if _, err := os.Stat(filepath.Join(other, "sub")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("made: %v", err)
+	}
+	b, err := os.ReadFile(filepath.Join(h.home, ".local/state/hoangducdt/onedrive", startErrorFile))
+	if err != nil || !strings.Contains(string(b), `"reason":"inside"`) {
+		t.Fatalf("%s %v", b, err)
+	}
+}

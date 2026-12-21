@@ -958,3 +958,10 @@ test("sockProbe: a socket that refused is not tried again until the daemon makes
     assert.deepEqual(S.sockProbeOf("124:470\n", "123:456"), { connect: true, id: "124:470" }, "a new daemon's");
     assert.deepEqual(S.sockProbeOf("", ""), { connect: false, id: "" });
 });
+
+// audit 6.160.8.10 F4: the daemon refuses a folder inside a drive's data ("inside"): said as such
+test("notRunningReason: a folder inside a cloud drive's data has its own words", () => {
+    const r = S.notRunningReason({ reason: "inside", dir: "/m/x" });
+    assert.match(r.label, /dữ liệu của một ổ đám mây/);
+    assert.deepEqual(r.args, ["/m/x"]);
+});

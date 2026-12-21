@@ -568,6 +568,12 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 		}
 		return startError(paths, "other", files, err.Error())
 	}
+	// inside a drive's contents (the other's, this one's own): refused before anything is made there — an empty
+	// folder was left in that drive's data, and a folder given here was even mounted (audit 6.160.8.10 F4)
+	if c := place.InsideContents(dir); c != "" {
+		fmt.Fprintf(e.stderr, "%s is inside a cloud drive's data (%s): choose another folder\n", dir, c)
+		return startError(paths, "inside", dir, c)
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return startError(paths, "folder", dir, err.Error())
