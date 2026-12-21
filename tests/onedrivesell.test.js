@@ -732,3 +732,41 @@ test("audit 6.160.8 R3-H2: the tray is there with Google Drive alone (OneDrive o
     assert.match(shown, /\boneDrive\.shown\b/);
     assert.match(shown, /\bgoogleDrive\.shown\b/);
 });
+
+test("audit 6.160.8 R1-18: the folder check says nothing (unchecked) for a folder it cannot read — never 0, empty", () => {
+    const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "dircheck-"));
+    const run = dir => { const [c, ...a] = S.dirCheckCommand(dir); return spawnSync(c, a, { encoding: "utf8" }).stdout.trim(); };
+    try {
+        assert.equal(run(path.join(d, "new")), "-1");
+        fs.mkdirSync(path.join(d, "empty"));
+        assert.equal(run(path.join(d, "empty")), "0");
+        fs.mkdirSync(path.join(d, "full/x"), { recursive: true });
+        assert.equal(run(path.join(d, "full")), "1");
+        fs.mkdirSync(path.join(d, "shut/x"), { recursive: true });
+        fs.chmodSync(path.join(d, "shut"), 0);
+        if (process.getuid() !== 0) assert.ok(isNaN(parseInt(run(path.join(d, "shut")), 10)), "unreadable taken for empty");
+        fs.chmodSync(path.join(d, "shut"), 0o700);
+        assert.equal(run(path.join(d, "a b")), "-1");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("audit 6.160.8 R1-18: the backup count says when it failed, and a count of another folder is not shown", () => {
+    const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "bcount-"));
+    const run = dir => { const [c, ...a] = S.backupCountCommand(dir); return spawnSync(c, a, { encoding: "utf8" }).stdout; };
+    try {
+        fs.mkdirSync(path.join(d, "Ảnh/sub"), { recursive: true });
+        fs.writeFileSync(path.join(d, "Ảnh/a"), "12345");
+        fs.writeFileSync(path.join(d, "Ảnh/sub/b"), "1");
+        const ok = S.backupCountOf(run(path.join(d, "Ảnh")), path.join(d, "Ảnh"));
+        assert.equal(ok.files, 2);
+        assert.ok(ok.bytes >= 6);
+        assert.equal(S.backupCountOf(run(path.join(d, "Ảnh")), path.join(d, "Khác")), null, "another folder's: not this one's");
+        fs.mkdirSync(path.join(d, "shut/x"), { recursive: true });
+        fs.chmodSync(path.join(d, "shut"), 0);
+        if (process.getuid() !== 0) assert.deepEqual(S.backupCountOf(run(path.join(d, "shut")), path.join(d, "shut")), { failed: true });
+        fs.chmodSync(path.join(d, "shut"), 0o700);
+        assert.deepEqual(S.backupCountOf(run(path.join(d, "none")), path.join(d, "none")), { failed: true });
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

@@ -23,10 +23,16 @@ ColumnLayout {
     // a backup folder turned on, waiting for "Move" (audit 11 R4#3), and what it holds (null while counted)
     property var pendingBackup: null
     property var pendingStats: null
+    // (the count is of the folder asked last: one asked while another counted runs after it — R1-18)
+    function countBackup(): void { if (backupCount.running) backupCount.again = true; else backupCount.running = true; }
     Process {
         id: backupCount
-        command: ["sh", "-c", 'find "$1" -type f 2>/dev/null | wc -l; du -sb -- "$1" 2>/dev/null | cut -f1', "sh", odSection.pendingBackup?.local ?? ""]
-        stdout: StdioCollector { onStreamFinished: odSection.pendingStats = S.backupStats(text) }
+        property bool again: false
+        command: S.backupCountCommand(odSection.pendingBackup?.local ?? "")
+        stdout: StdioCollector {
+            onStreamFinished: { const r = S.backupCountOf(text, odSection.pendingBackup?.local ?? ""); if (r) odSection.pendingStats = r; }
+        }
+        onExited: if (again) { again = false; running = true; }
     }
     spacing: Theme.spacing.small
     visible: drive.installed
@@ -130,7 +136,7 @@ ColumnLayout {
                 // (turning one on asks first — tens of GB, the XDG folder changed: audit 11 R4#3)
                 onToggled: {
                     const act = S.backupToggle(modelData, checked);
-                    if (act === "ask") { odSection.pendingStats = null; odSection.pendingBackup = modelData; backupCount.running = true; }
+                    if (act === "ask") { odSection.pendingStats = null; odSection.pendingBackup = modelData; odSection.countBackup(); }
                     else drive.backupSet(modelData.key, act === "start");
                     checked = Qt.binding(() => modelData.on || !!modelData.moving);
                 }
@@ -141,7 +147,8 @@ ColumnLayout {
         visible: odSection.pendingBackup !== null
         Layout.leftMargin: Theme.spacing.large
         icon: "drive_file_move"; title: drive.tr("Chuyển %1 vào OneDrive?").arg(I18n.tr(odSection.pendingBackup?.label ?? ""))
-        description: (odSection.pendingStats ? I18n.tr("%1 tệp, %2").arg(odSection.pendingStats.files).arg(S.size(odSection.pendingStats.bytes)) : I18n.tr("Đang đếm tệp…"))
+        description: (odSection.pendingStats?.failed ? I18n.tr("Không đếm được tệp trong thư mục này")
+                      : odSection.pendingStats ? I18n.tr("%1 tệp, %2").arg(odSection.pendingStats.files).arg(S.size(odSection.pendingStats.bytes)) : I18n.tr("Đang đếm tệp…"))
             + " · " + drive.tr("ứng dụng sẽ lưu thẳng vào OneDrive; tắt sau đó thì tệp vẫn ở OneDrive, không tự quay về")
         Chip { text: I18n.tr("Chuyển"); icon: "check"; selected: true; onClicked: { drive.backupSet(odSection.pendingBackup.key, true); odSection.pendingBackup = null; } }
         Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: odSection.pendingBackup = null }

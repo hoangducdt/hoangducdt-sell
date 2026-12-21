@@ -126,7 +126,7 @@ Singleton {
         const d = String(dir).replace(/^~(?=\/|$)/, Paths.home).replace(/\/+$/, "");
         if (dirCheck.running) { dirCheck.next = d; return; } // (after the one running — F-20)
         dirCheck.dir = d;
-        dirCheck.command = ["sh", "-c", 'if [ -d "$1" ]; then find "$1" -mindepth 1 -maxdepth 1 | head -n 1 | wc -l; else echo -1; fi', "sh", d];
+        dirCheck.command = S.dirCheckCommand(d);
         dirCheck.running = true;
     }
     function _setMountDir(d: string, entries: int): void {
