@@ -138,16 +138,34 @@ func (f *FS) openFile(it *store.Item, flag int) (*os.File, error) {
 }
 
 // startWriting registers a writable open of it (file already prepared).
-func (f *FS) startWriting(it *store.Item, file *os.File) *handle {
+func (f *FS) startWriting(it *store.Item, file *os.File, cut bool) (*handle, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if w := f.writers[it.Inode]; w != nil {
 		w.open++
 		file.Close()
-		return &handle{ino: it.Inode}
+		return &handle{ino: it.Inode}, nil
+	}
+	// the first writer: the file here holds no more than its recorded size. An older, longer version can still
+	// be behind it (emptied in the cloud: nothing to download, the old bytes stay), and the upload reads the
+	// whole file — its old tail went to the cloud (audit 6.160.8 R1-05). Not with a writer already on it: its
+	// writes are in the file before they are in the record; nor with a change of its own waiting to be sent
+	// (cut: the cloud's contents, nothing changed here — a size not recorded, a store error at a close, would
+	// lose the bytes written). Not cut: refused, never sent.
+	var err error
+	var st os.FileInfo
+	if cut {
+		st, err = file.Stat()
+	}
+	if err == nil && cut && st.Size() > it.Size {
+		err = file.Truncate(it.Size)
+	}
+	if err != nil {
+		file.Close()
+		return nil, err
 	}
 	f.writers[it.Inode] = &writer{f: file, open: 1, size: it.Size, mtime: it.MTime}
-	return &handle{ino: it.Inode}
+	return &handle{ino: it.Inode}, nil
 }
 
 // markChanged makes it the changed-here copy, durably, and queues its upload.
@@ -190,6 +208,7 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 		return nil, syscall.EACCES
 	}
 	trunc := flags&syscall.O_TRUNC != 0
+	cut := false // (no change of its own here before this one: the file holds the cloud's contents)
 	var err error
 	for try := 0; ; try++ {
 		if !trunc && !content.Local(it) {
@@ -219,6 +238,7 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 				}
 			}
 			*it = *cur
+			cut = !cur.Dirty
 			if trunc {
 				it.Size, it.MTime = 0, time.Now()
 			}
@@ -244,7 +264,11 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 	if err != nil {
 		return nil, errno(err)
 	}
-	return n.fsys.startWriting(it, file), 0
+	h, err := n.fsys.startWriting(it, file, cut)
+	if err != nil {
+		return nil, errno(err)
+	}
+	return h, 0
 }
 
 // Write writes at off into the file here.
@@ -441,7 +465,10 @@ func (n *node) Create(ctx context.Context, name string, flags, mode uint32, out 
 	if err != nil {
 		return nil, nil, 0, errno(err)
 	}
-	h := n.fsys.startWriting(it, file)
+	h, err := n.fsys.startWriting(it, file, false) // (made empty: O_TRUNC)
+	if err != nil {
+		return nil, nil, 0, errno(err)
+	}
 	return n.child(ctx, it, 0, out), h, 0, 0
 }
 

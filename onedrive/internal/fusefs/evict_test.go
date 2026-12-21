@@ -90,4 +90,10 @@ func TestWriteIntoAFileEmptiedInTheCloud(t *testing.T) {
 	if b, _ := os.ReadFile(p); string(b) != "ab" {
 		t.Fatalf("%q: the old contents came back", b)
 	}
+	// what is sent too: the old tail kept in the file here went to the cloud before, though this copy read
+	// "ab" (rerun of the audit, a real daemon on the fake Google server)
+	e.runQueue(t)
+	if s, _ := e.d.Content(e.ids["a.txt"]); s != "ab" {
+		t.Fatalf("the cloud got %q: the old tail was sent", s)
+	}
 }
