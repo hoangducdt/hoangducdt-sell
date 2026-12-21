@@ -54,9 +54,9 @@ func SetMountDir(getenv func(string) string, account, dir string) error {
 			return err
 		}
 		if oc, err := Load(op.ConfigFile, other); err == nil {
-			if od := oc.Mount(home); within(dir, od) || within(od, dir) {
+			if od := oc.Mount(home); overlaps(dir, od) {
 				return fmt.Errorf("config: %s is in, or holds, the other drive's folder %s", dir, od)
-			} else if data := place.Beside(od); within(dir, data) || within(data, dir) { // (audit 6.160.8 R1-03)
+			} else if data := place.Beside(od); overlaps(dir, data) { // (audit 6.160.8 R1-03)
 				return fmt.Errorf("config: %s is in, or holds, the other drive's downloaded files %s", dir, data)
 			}
 		}
@@ -102,6 +102,27 @@ func SetMountDir(getenv func(string) string, account, dir string) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), to)
+}
+
+// overlaps: a is in b or holds it, as written or once the links on the way are followed (the other drive's
+// folder through ~/Data -> /mnt/F: the same folder — audit 6.160.8 R3b-L1).
+func overlaps(a, b string) bool {
+	ra, rb := resolved(a), resolved(b)
+	return within(a, b) || within(b, a) || within(ra, rb) || within(rb, ra)
+}
+
+// resolved is p with the links of the part of it that exists followed.
+func resolved(p string) string {
+	rest := ""
+	for q := filepath.Clean(p); ; q = filepath.Dir(q) {
+		if r, err := filepath.EvalSymlinks(q); err == nil {
+			return filepath.Join(r, rest)
+		}
+		if q == filepath.Dir(q) {
+			return p
+		}
+		rest = filepath.Join(filepath.Base(q), rest)
+	}
 }
 
 // within: p is dir or in it.

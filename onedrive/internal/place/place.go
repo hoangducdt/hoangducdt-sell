@@ -9,6 +9,8 @@ package place
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -87,9 +89,11 @@ func Beside(mount string) string {
 	return filepath.Join(filepath.Dir(mount), "."+filepath.Base(mount)+"-data")
 }
 
-// markName is the file in a folder of contents (and in its copy being made) that says whose it is: the record
-// file of the drive (one per account). Only a folder with this drive's mark is removed, renamed or taken as a
-// copy of its own (audit 6.160.8 R1-01, R1-02, R1-03).
+// markName is the file in a folder of contents (and in its copy being made) that says whose it is: the
+// drive's account and an id of its own ("gdrive:5f…", kept beside the record: it goes where the state goes).
+// Only a folder with this drive's mark is removed, renamed or taken as a copy of its own (audit 6.160.8
+// R1-01, R1-02, R1-03). A mark of before was the record file's path: a home moved, both drives refused their
+// own contents (R3b-H1).
 const markName = ".sell-place"
 
 // MarkName: a folder holding it is a drive's downloaded files (a backup leaves it where it is).
@@ -103,21 +107,91 @@ func owner(dir string) string {
 	return string(b)
 }
 
-func ours(dir string, o Options) bool { return owner(dir) == o.Record }
+// account is the drive's: its state folder's name (onedrive, gdrive).
+func account(o Options) string { return filepath.Base(filepath.Dir(o.Record)) }
+
+// accountOf is the account a mark says (one of before: the folder of the record file it names).
+func accountOf(m string) string {
+	if strings.HasPrefix(m, "/") {
+		return filepath.Base(filepath.Dir(m))
+	}
+	a, _, _ := strings.Cut(m, ":")
+	return a
+}
+
+// myMark is this drive's mark; its id is made the first time.
+func myMark(o Options) (string, error) {
+	file := filepath.Join(filepath.Dir(o.Record), "files-place.id")
+	if b, err := os.ReadFile(file); err == nil && len(strings.TrimSpace(string(b))) > 0 {
+		return account(o) + ":" + strings.TrimSpace(string(b)), nil
+	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	id := make([]byte, 16)
+	if _, err := rand.Read(id); err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return "", err
+	}
+	if err := writeFileSynced(file, []byte(hex.EncodeToString(id)+"\n")); err != nil {
+		return "", err
+	}
+	return myMark(o)
+}
+
+// writeFileSynced writes a file whole (a temporary file renamed over it), on the disk.
+func writeFileSynced(file string, b []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(file), ".place-*")
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
+		err = os.Rename(f.Name(), file)
+	}
+	if err != nil {
+		_ = os.Remove(f.Name())
+	}
+	return err
+}
+
+// ours: dir has this drive's mark — or one it made before the mark was an id (the record's path: this one, or
+// one of this account gone since, the state moved).
+func ours(dir string, o Options) bool {
+	w := owner(dir)
+	if w == "" {
+		return false
+	}
+	if m, err := myMark(o); err == nil && w == m {
+		return true
+	}
+	return strings.HasPrefix(w, "/") && (w == o.Record || accountOf(w) == account(o) && !exists(w))
+}
+
+// theirs: dir has the other drive's mark (never used, moved or removed by this one).
+func theirs(dir string, o Options) bool {
+	w := owner(dir)
+	return w != "" && accountOf(w) != account(o)
+}
 
 // mark puts this drive's mark in dir, a folder (not a link) of its own.
 func mark(dir string, o Options) error {
 	if fi, err := os.Lstat(dir); err != nil || !fi.IsDir() {
 		return fmt.Errorf("place: %s is not a folder: %v", dir, err)
 	}
-	if ours(dir, o) {
+	m, err := myMark(o)
+	if err != nil {
+		return err
+	}
+	if owner(dir) == m {
 		return nil
 	}
 	f, err := os.CreateTemp(dir, ".place-*")
 	if err != nil {
 		return err
 	}
-	_, err = f.WriteString(o.Record)
+	_, err = f.WriteString(m)
 	if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
 		err = os.Rename(f.Name(), filepath.Join(dir, markName))
 	}
@@ -329,7 +403,7 @@ func Open(ctx context.Context, o Options) (Result, error) {
 	}
 	// the contents marked as this drive's (those from before the mark too); another drive's: never used
 	if fi, err := os.Lstat(r.Dir); err == nil && fi.IsDir() {
-		if w := owner(r.Dir); w != "" && w != o.Record {
+		if theirs(r.Dir, o) { // (one of this account's of another id: the record says it is these)
 			return Result{}, fmt.Errorf("%w: %s", errShared, r.Dir)
 		}
 		if err := mark(r.Dir, o); err != nil {
@@ -442,7 +516,7 @@ func (r *record) move(ctx context.Context, o Options, to string) (string, error)
 	// contents left there by another installation: they may hold what was never sent — set aside, not removed;
 	// another drive's in use: refused
 	if exists(to) {
-		if w := owner(to); w != "" && w != o.Record {
+		if theirs(to, o) {
 			return Denied, fmt.Errorf("%w: %s", errShared, to)
 		}
 		if err := aside(to); err != nil {
@@ -554,11 +628,30 @@ func probe(dir string) (string, error) {
 		return Denied, err
 	}
 	// others able to write here (a shared folder): a copy being made could be swapped for a link — audit
-	// 6.160.8 R2-07; one of another user's the same if its group may write
-	if fi, err := os.Lstat(dir); err != nil {
+	// 6.160.8 R2-07; one of another user's the same if its group may write. Through a link (~/Data -> /mnt/F):
+	// its target's mode, not the link's (0777: the contents were kept on the system disk — R3b-H4); the link
+	// itself the user's, in a folder no one else can write in (else it could be swapped)
+	shared := func(fi fs.FileInfo) bool {
+		st := fi.Sys().(*syscall.Stat_t)
+		return fi.Mode().Perm()&0o002 != 0 || (int(st.Uid) != os.Getuid() && fi.Mode().Perm()&0o020 != 0)
+	}
+	fi, err := os.Lstat(dir)
+	if err != nil {
 		return Denied, err
-	} else if st := fi.Sys().(*syscall.Stat_t); fi.Mode().Perm()&0o002 != 0 ||
-		(int(st.Uid) != os.Getuid() && fi.Mode().Perm()&0o020 != 0) {
+	}
+	if fi.Mode()&fs.ModeSymlink != 0 {
+		up, err := os.Stat(filepath.Dir(dir))
+		if err != nil {
+			return Denied, err
+		}
+		if int(fi.Sys().(*syscall.Stat_t).Uid) != os.Getuid() || shared(up) {
+			return Denied, fmt.Errorf("place: %s is a link others could change", dir)
+		}
+		if fi, err = os.Stat(dir); err != nil {
+			return Denied, err
+		}
+	}
+	if shared(fi) {
 		return Denied, fmt.Errorf("place: others can write in %s", dir)
 	}
 	t, err := os.MkdirTemp(dir, ".sell-probe-")
@@ -575,7 +668,7 @@ func probe(dir string) (string, error) {
 	if err != nil {
 		return Unsupported, err
 	}
-	fi, err := os.Stat(p)
+	fi, err = os.Stat(p)
 	if err != nil {
 		return Unsupported, err
 	}

@@ -112,3 +112,24 @@ func TestFolderInsideOtherDrivesContentsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// audit 6.160.8 R3b-L1: the other drive's folder written through a link is the same folder.
+func TestSetMountDirRejectsSymlinkAlias(t *testing.T) {
+	home := t.TempDir()
+	disk := t.TempDir()
+	getenv := func(k string) string { return map[string]string{"HOME": home}[k] }
+	if err := os.Symlink(disk, filepath.Join(home, "Data")); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetMountDir(getenv, OneDrive, filepath.Join(disk, "Cloud")); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{"Data/Cloud", "Data/Cloud/x", "Data/.Cloud-data/y"} {
+		if err := SetMountDir(getenv, GDrive, filepath.Join(home, d)); err == nil {
+			t.Fatalf("%s: the other drive's folder taken through a link", d)
+		}
+	}
+	if err := SetMountDir(getenv, GDrive, filepath.Join(home, "Data/G")); err != nil {
+		t.Fatal(err)
+	}
+}
