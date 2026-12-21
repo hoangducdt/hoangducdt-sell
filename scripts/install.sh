@@ -42,8 +42,8 @@ groups() {
     # name<TAB>package count<TAB>description
     awk '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); d=a[2]; gsub(/^[ \t]+|[ \t]+$/,"",d); order[++k]=n; desc[n]=d; cnt[n]=0; next }
          /^#/ || /^[ \t]*$/ { next } { cnt[n]++ }
-         END { for (i=1;i<=k;i++) printf "%s\t%d\t%s\n", order[i], cnt[order[i]], desc[order[i]] }' "$repo/packages/optional.txt"; }
-# (gdrive: Google Drive, the same program as OneDrive — not among the groups listed until its audit is done, 6.160)
+         END { for (i=1;i<=k;i++) { n=order[i]; c=cnt[n]; if (n=="gdrive") c=cnt["onedrive"]   # (the same packages: group_pkgs)
+                   printf "%s\t%d\t%s\n", n, c, desc[n] } }' "$repo/packages/optional.txt"; }
 group_pkgs() { local g="$1"; [ "$g" = gdrive ] && g=onedrive; awk -v g="$g" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt"; }
 
 # the root helpers (source:destination:mode) — the only system files this installer writes

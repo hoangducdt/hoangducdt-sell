@@ -28,6 +28,12 @@ test("install.sh: packages lists parse (no comments or blanks), every optional g
     const groups = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", "groups"], { encoding: "utf8" }).stdout.trim().split("\n");
     assert.ok(groups.some(g => g.startsWith("login\t")));
     assert.ok(groups.every(g => g.split("\t").length === 3 && g.split("\t")[2].length > 0), groups.join("|"));
+    // 6.160: Google Drive listed (once its audit had no CRITICAL / HIGH left), right after OneDrive, the same packages
+    const names = groups.map(g => g.split("\t")[0]), od = groups[names.indexOf("onedrive")].split("\t");
+    assert.equal(names.indexOf("gdrive"), names.indexOf("onedrive") + 1, names.join(","));
+    const gd = groups[names.indexOf("gdrive")].split("\t");
+    assert.equal(gd[1], od[1]);
+    assert.match(gd[2], /^Google Drive: /);
 });
 
 test("install.sh --yes: installs required + chosen groups, links, adds the autostart fragment, emits progress", () => {
