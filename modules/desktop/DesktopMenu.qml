@@ -8,6 +8,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../dock"
+import "../../lib/dock.js" as D
 
 Scope {
     id: scope
@@ -28,9 +29,9 @@ Scope {
                 onClicked: m => {
                     ShellState.desktopX = m.x;
                     ShellState.panelScreen = modelData.name;
-                    const d = ShellState.dockSpans[modelData.name];
-                    const over = !!d && d.edge === "bottom" && m.x + 130 > d.from && m.x - 130 < d.to;
-                    ShellState.dockHold = over ? modelData.name : "";
+                    win.barUp = ShellState.barShown[modelData.name] ?? true;
+                    ShellState.barHold = win.barUp ? modelData.name : "";
+                    ShellState.dockHold = D.menuOnDock(ShellState.dockSpans[modelData.name], m.x, card.panelWidth / 2) ? modelData.name : "";
                     ShellState.openPanel = "desktopmenu";
                 }
             }
@@ -40,6 +41,7 @@ Scope {
     PanelWindow {
         id: win
         readonly property bool open: ShellState.openPanel === "desktopmenu"
+        property bool barUp: true
         function act(fn: var): void { ShellState.close(); fn(); }
 
         ScreenLatch { id: latch; follow: ShellState.panelScreen }
@@ -47,7 +49,8 @@ Scope {
         screen: latch.screen
         color: "transparent"
         WlrLayershell.namespace: "sell-desktopmenu"
-        WlrLayershell.layer: overDock ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: overDock || onBar ? WlrLayer.Top : WlrLayer.Overlay
+        readonly property bool onBar: barUp && Theme.barOn && !Theme.frameOn && Theme.barEdgeFor(ShellState.panelScreen) === "bottom"
         readonly property bool overDock: ShellState.dockHold !== "" && ShellState.dockHold === ShellState.panelScreen
         WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
@@ -63,6 +66,7 @@ Scope {
             edges: ["bottom"]
             align: "at"
             drawShape: !merge.active
+            clearBar: win.barUp
             at: ShellState.desktopX
             lift: win.overDock ? Math.max(0, (ShellState.dockSpans[ShellState.panelScreen]?.reach ?? 0) - (insets.bottom ?? 0)) : 0
             open: win.open

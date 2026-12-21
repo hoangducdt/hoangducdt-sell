@@ -21,6 +21,7 @@ Item {
     property bool useInsets: true
     property real lift: 0
     property bool drawShape: true
+    property bool clearBar: true
     property bool floating: false
     property real floatMargin: Theme.bar.margin
     property real floatRadius: Theme.rounding.extraLarge
@@ -38,7 +39,7 @@ Item {
     readonly property var insets: Theme.attachFor(screenName)
     readonly property var clearance: Theme.clearanceFor(screenName)
     readonly property real clearTop: e.top ? clearance.top : 0
-    readonly property real clearBottom: e.bottom ? clearance.bottom : 0
+    readonly property real clearBottom: e.bottom && clearBar ? clearance.bottom : 0
     readonly property real clearLeft: e.left ? clearance.left : 0
     readonly property real clearRight: e.right ? clearance.right : 0
     anchors.fill: parent
