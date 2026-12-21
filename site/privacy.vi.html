@@ -1,5 +1,5 @@
 <h1>Chính sách quyền riêng tư của Sell Drive</h1>
-<p class="note">Cập nhật lần cuối: 20 tháng 12 năm 2026. Nếu các bản dịch khác nhau thì bản tiếng Anh có hiệu lực.</p>
+<p class="note">Cập nhật lần cuối: 21 tháng 12 năm 2026. Nếu các bản dịch khác nhau thì bản tiếng Anh có hiệu lực.</p>
 <p>Chính sách này áp dụng cho Sell Drive, tính năng Google Drive của
 <a href="https://github.com/hoangducdt/hoangducdt-sell">Hoàng Đức Sell</a>, do Hoàng Đức phát triển. Sell Drive chạy trên
 máy của chính bạn. Dự án không có máy chủ nào nhận dữ liệu của bạn, và nhà phát triển không xem được tệp, tài khoản hay
@@ -21,9 +21,12 @@ dụng. Dữ liệu không được dùng để quảng cáo, lập hồ sơ ng�
 
 <h2>Dữ liệu được lưu ở đâu</h2>
 <ul>
-  <li>Thông tin tệp và các tệp đã tải về nằm trên máy bạn, trong thư mục cá nhân.</li>
-  <li>Bản thử hiện tại giữ token đăng nhập trong một tệp mà chỉ tài khoản người dùng của bạn đọc được. Các bản phát hành
-  cho công chúng sẽ giữ token được mã hoá trong kho khoá của hệ thống.</li>
+  <li>Thông tin tệp nằm trên máy bạn, trong thư mục cá nhân (<code>~/.local/state/hoangducdt/gdrive/</code>). Các tệp
+  đã tải về nằm trên ổ của thư mục bạn chọn cho Drive, trong một thư mục ẩn cạnh nó (với thư mục
+  <code>GoogleDrive</code>: <code>.GoogleDrive-data</code>).</li>
+  <li>Token đăng nhập dài hạn được giữ mã hoá trong vòng khoá của hệ thống (GNOME Keyring, KWallet…). Chỉ khi không có
+  vòng khoá nào dùng được thì token nằm trong một tệp mà chỉ tài khoản người dùng của bạn đọc được, và được chuyển vào
+  vòng khoá ngay khi có.</li>
   <li>Dữ liệu truyền giữa máy bạn và Google được mã hoá bằng HTTPS.</li>
 </ul>
 
@@ -42,8 +45,10 @@ luyện mô hình AI hoặc máy học tổng quát hay không dành riêng cho 
 <ul>
   <li><strong>Đăng xuất</strong> trong ứng dụng để xoá token đăng nhập khỏi máy. Các tệp đã tải về vẫn còn cho đến khi bạn
   xoá.</li>
-  <li><strong>Xoá dữ liệu trên máy</strong> bằng cách xoá thư mục của Sell Drive trong
-  <code>~/.local/state/hoangducdt/</code>. Thay đổi chưa tải lên sẽ mất.</li>
+  <li><strong>Xoá dữ liệu trên máy</strong> bằng cách tắt Google Drive trong Cài đặt, rồi xoá
+  <code>~/.local/state/hoangducdt/gdrive/</code> và thư mục dữ liệu ẩn cạnh thư mục bạn chọn (ví dụ
+  <code>.GoogleDrive-data</code>). Thay đổi chưa tải lên sẽ mất. Đăng xuất cũng xoá token khỏi vòng khoá
+  (“Sell: Google Drive”).</li>
   <li><strong>Thu hồi quyền truy cập</strong> bất cứ lúc nào ở
   <a href="https://myaccount.google.com/connections">trang kết nối của Tài khoản Google</a>.</li>
 </ul>

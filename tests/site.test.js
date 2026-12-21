@@ -81,3 +81,31 @@ test("markdown: what the README uses; HTML in it is text; only web and repo link
     assert.throws(() => S.markdown(["[s](javascript:alert)"]));
     assert.equal(S.slug("Uninstall / restore"), "uninstall--restore");
 });
+
+// audit 6.160.8 R1-23 / R2-03 / R4-F4: the pages Google reads for its review said what the code no longer does —
+// the login "in a file" of a "test version" (it is in the keyring; the file only when there is none), "only a test
+// program so far", the data "in the home folder" (on the chosen folder's disk since 6.160.7).
+for (const [lang, keyring, test_, dev] of [["vi", /vòng khoá/, /Bản thử/i, /đang được phát triển/],
+    ["en", /keyring/i, /test version/i, /under development|in development/i],
+    ["zh", /密钥环/, /测试版/, /正在开发/]]) {
+    test(`site ${lang}: the privacy page says where the login and the data really are`, () => {
+        const p = fs.readFileSync(path.join(__dirname, `../site/privacy.${lang}.html`), "utf8");
+        assert.match(p, keyring);
+        assert.doesNotMatch(p, test_);
+        const d = fs.readFileSync(path.join(__dirname, `../site/drive.${lang}.html`), "utf8");
+        assert.doesNotMatch(d, dev);
+    });
+}
+
+// Google Search Console checks the site is ours by a file it names (google<id>.html) at the site's root
+// (docs/6.160.0-google-oauth-app.md: the OAuth app's verification): every site/google*.html is published
+// there unchanged — kept after the check, or the site stops being verified.
+test("Search Console's verification files are published at the site's root, unchanged", () => {
+    const files = fs.readdirSync(path.join(__dirname, "..", "site")).filter(f => /^google[0-9a-f]+\.html$/.test(f));
+    assert.ok(files.length > 0, "site/google<id>.html");
+    for (const f of files) {
+        const src = fs.readFileSync(path.join(__dirname, "..", "site", f), "utf8");
+        assert.match(src, /^google-site-verification: google[0-9a-f]+\.html\s*$/);
+        assert.equal(fs.readFileSync(path.join(out, f), "utf8"), src, f);
+    }
+});

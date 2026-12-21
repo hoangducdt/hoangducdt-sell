@@ -41,6 +41,21 @@ test("fromStatus + applyEvent + transferList + attention", () => {
     assert.strictEqual(S.applyEvent(n, { event: "sent" }), n, "events with nothing to show keep the model");
     assert.ok(S.attention(S.fromStatus({ state: "ok", deletesHeld: 300 })));
     assert.ok(S.attention(S.fromStatus({ state: "need-login" })));
+    // audit 6.160.8 R4-F3: a locked keyring is said as such, not "offline"
+    assert.ok(S.attention(S.fromStatus({ state: "keyring-locked" })));
+    assert.equal(S.stateInfo("keyring-locked").icon, "lock");
+    // audit 6.160.8 R2-02: the application withdrawn is said, with the way out
+    assert.ok(S.attention(S.fromStatus({ state: "app-revoked" })));
+    // audit 6.160.8 R3c-L4: a full disk said in words, not SQLite's error
+    assert.ok(S.attention(S.fromStatus({ state: "disk-full" })));
+    assert.match(S.stateInfo("disk-full").label, /đầy/);
+    // audit 6.160.8 R3-L1: the two drives notify under one application — each notice says which
+    assert.match(S.brand(S.NOTICES.conflict.title, "gdrive"), /Google Drive/);
+    assert.match(S.brand(S.NOTICES.failed.title, "gdrive"), /Google Drive/);
+    // audit 6.160.8 R4-F9: Google's space is the account's, Gmail and Photos in it
+    assert.match(S.quotaTitle("gdrive"), /Gmail/);
+    assert.equal(S.quotaTitle("onedrive"), "Dung lượng OneDrive");
+    assert.match(S.stateInfo("app-revoked").label, /ứng dụng của riêng bạn/);
     assert.ok(!S.attention(S.fromStatus({})), "no daemon: no chip");
 });
 
@@ -153,6 +168,15 @@ test("notRunningReason (audit 6.159.10 UX-3 / R3-2): why a daemon turned on does
     const c = S.tray(Object.assign(S.fromStatus({}), { startError: { reason: "not-empty", dir: "/h/OneDrive" } }));
     assert.equal(c.error, true);
     assert.equal(c.label, "OneDrive chưa chạy được");
+});
+
+test("audit 6.160.8 R1-03: a folder given with .. is the folder it names; the other drive's hidden contents are not a folder to pick", () => {
+    assert.notEqual(S.mountDirProblem("/d/B/../Cloud/x", "", 0, "/d/Cloud"), "");
+    assert.notEqual(S.mountDirProblem("/d/./Cloud", "", 0, "/d/Cloud"), "");
+    assert.notEqual(S.mountDirProblem("/d/.Cloud-data", "", 0, "/d/Cloud"), "");
+    assert.notEqual(S.mountDirProblem("/d/.Cloud-data/x", "", 0, "/d/Cloud"), "");
+    assert.equal(S.mountDirProblem("/d/.Cloud", "", 0, "/d/Cloud"), "");
+    assert.equal(S.mountDirProblem("/d/Cloud2", "", 0, "/d/Cloud"), "");
 });
 
 test("6.160.7: the contents on the folder's disk — moving (a step, not an error), their disk gone, where they stayed and why", () => {
@@ -587,7 +611,8 @@ test("pollMs: backs off while the daemon is not there (5 → 15 → 60 s)", () =
 });
 test("no connect attempt while the socket file is not there", () => {
     const qml = require("fs").readFileSync(require("path").join(__dirname, "..", "services", "CloudDrive.qml"), "utf8");
-    assert.match(qml, /"test", "-S"/, "the socket file is looked for before a connect");
+    assert.match(qml, /command: S\.sockProbeCommand\(root\.socketPath\)/, "the socket file is looked for before a connect");
+    assert.match(S.sockProbeCommand("/s").join(" "), /\[ -S "\$1" \]/);
     assert.match(qml, /S\.pollMs\(sock\.connected, root\.service, root\.missed\)/);
 });
 
@@ -678,15 +703,22 @@ test("Google's sign-in: a page, no code; the tray's own glyph while all is well;
     assert.equal(S.tray(S.fromStatus({ state: "need-login" }), "gdrive").icon, "account_circle_off");
     assert.match(S.mountDirProblem("/d/OneDrive/g", "/d/Google", 0, "/d/OneDrive"), /ổ đám mây khác/);
     assert.equal(S.mountDirProblem("/d/G2", "/d/Google", 0, "/d/OneDrive"), "");
-    assert.match(S.notRunningReason({ reason: "no-client" }).label, /tệp ứng dụng Google/);
+    // (6.160.0: the project's app is built in — only a file of one's own that cannot be used is said)
+    assert.deepEqual(S.notRunningReason({ reason: "no-client", dir: "/h/.config/hoangducdt/gdrive-client.json" }),
+        { label: S.NOT_RUNNING["no-client"], args: ["/h/.config/hoangducdt/gdrive-client.json"] });
+    assert.match(S.NOT_RUNNING["no-client"], /riêng.*ứng dụng có sẵn/);
 });
 test("CLIENT_COPY: only a Google application file of type Desktop app, for this user only", () => {
     const { spawnSync } = require("node:child_process");
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "gd-client-"));
+    // (the daemon's own check, `client-check` — its cases in cmd/sell-onedrive TestClientCheck; here: its answer obeyed)
+    fs.mkdirSync(path.join(d, "bin"));
+    fs.writeFileSync(path.join(d, "bin/sell-onedrive"), '#!/bin/sh\n[ "$3" = client-check ] && grep -q \'^{"installed"\' "$4"\n', { mode: 0o755 });
     const copy = text => {
         fs.writeFileSync(path.join(d, "in.json"), text, { mode: 0o644 });
-        return spawnSync("/bin/sh", ["-c", S.CLIENT_COPY, "sh", path.join(d, "in.json"), path.join(d, "cfg/gdrive-client.json")]).status;
+        return spawnSync("/bin/sh", ["-c", S.CLIENT_COPY, "sh", path.join(d, "in.json"), path.join(d, "cfg/gdrive-client.json")],
+            { env: { PATH: path.join(d, "bin") + ":" + process.env.PATH } }).status;
     };
     try {
         assert.notEqual(copy('{"web":{"client_id":"x"}}'), 0);
@@ -694,4 +726,235 @@ test("CLIENT_COPY: only a Google application file of type Desktop app, for this 
         assert.equal(copy('{"installed":{"client_id":"x"}}'), 0);
         assert.equal(fs.statSync(path.join(d, "cfg/gdrive-client.json")).mode & 0o777, 0o600);
     } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("audit 6.160.8 R1-16 / R3-H3: the tray card offers actions only with the drive connected and signed in", () => {
+    const ids = (running, m) => S.trayActions(running, m).map(a => a.id);
+    assert.deepEqual(ids(false, {}), ["settings"], "daemon not connected: only Settings");
+    assert.deepEqual(ids(false, { state: "ok" }), ["settings"], "a model left from before it stopped");
+    assert.deepEqual(ids(true, {}), ["settings"], "connected, no status yet");
+    assert.deepEqual(ids(true, { state: "need-login" }), ["login"]);
+    assert.deepEqual(ids(true, { state: "ok" }), ["open", "sync", "pause2", "pause8", "pause24"]);
+    assert.deepEqual(ids(true, { state: "ok", paused: true }), ["open", "resume"]);
+    assert.deepEqual(ids(true, { state: "ok", failed: [{}], deletesHeld: 3 }), ["confirmDeletes", "keepDeletes", "open", "retry", "pause2", "pause8", "pause24"]);
+    assert.equal(S.trayActions(true, { state: "ok" })[2].hours, 2);
+});
+
+test("audit 6.160.8: the tray's own labels are translated", () => {
+    const T = require("../lib/i18n.js");
+    for (const a of S.trayActions(false, {}).concat(S.trayActions(true, { state: "ok", deletesHeld: 1 })))
+        if (!a.brand) assert.ok(T.DICT[a.label], a.label);
+});
+
+test("audit 6.160.8 R3-H2: the tray is there with Google Drive alone (OneDrive off, no other icon)", () => {
+    const q = require("fs").readFileSync(require("path").join(__dirname, "..", "modules/bar/Tray.qml"), "utf8");
+    const shown = q.match(/readonly property bool shown: (.*)$/m)[1];
+    assert.match(shown, /\boneDrive\.shown\b/);
+    assert.match(shown, /\bgoogleDrive\.shown\b/);
+});
+
+test("audit 6.160.8 R1-18: the folder check says nothing (unchecked) for a folder it cannot read — never 0, empty", () => {
+    const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "dircheck-"));
+    const run = dir => { const [c, ...a] = S.dirCheckCommand(dir); return spawnSync(c, a, { encoding: "utf8" }).stdout.split("\n")[0].trim(); };
+    try {
+        assert.equal(run(path.join(d, "new")), "-1");
+        fs.mkdirSync(path.join(d, "empty"));
+        assert.equal(run(path.join(d, "empty")), "0");
+        fs.mkdirSync(path.join(d, "full/x"), { recursive: true });
+        assert.equal(run(path.join(d, "full")), "1");
+        fs.mkdirSync(path.join(d, "shut/x"), { recursive: true });
+        fs.chmodSync(path.join(d, "shut"), 0);
+        if (process.getuid() !== 0) assert.ok(isNaN(parseInt(run(path.join(d, "shut")), 10)), "unreadable taken for empty");
+        // (audit 6.160.8 N6: a folder under one that can't be entered is not "not there yet")
+        if (process.getuid() !== 0) assert.ok(isNaN(parseInt(run(path.join(d, "shut/new")), 10)), "EACCES taken for missing");
+        fs.chmodSync(path.join(d, "shut"), 0o700);
+        assert.equal(run(path.join(d, "a b")), "-1");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("audit 6.160.8 R1-18: the backup count says when it failed, and a count of another folder is not shown", () => {
+    const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "bcount-"));
+    const run = dir => { const [c, ...a] = S.backupCountCommand(dir); return spawnSync(c, a, { encoding: "utf8" }).stdout; };
+    try {
+        fs.mkdirSync(path.join(d, "Ảnh/sub"), { recursive: true });
+        fs.writeFileSync(path.join(d, "Ảnh/a"), "12345");
+        fs.writeFileSync(path.join(d, "Ảnh/sub/b"), "1");
+        const ok = S.backupCountOf(run(path.join(d, "Ảnh")), path.join(d, "Ảnh"));
+        assert.equal(ok.files, 2);
+        assert.ok(ok.bytes >= 6);
+        assert.equal(S.backupCountOf(run(path.join(d, "Ảnh")), path.join(d, "Khác")), null, "another folder's: not this one's");
+        fs.mkdirSync(path.join(d, "shut/x"), { recursive: true });
+        fs.chmodSync(path.join(d, "shut"), 0);
+        if (process.getuid() !== 0) assert.deepEqual(S.backupCountOf(run(path.join(d, "shut")), path.join(d, "shut")), { failed: true });
+        fs.chmodSync(path.join(d, "shut"), 0o700);
+        assert.deepEqual(S.backupCountOf(run(path.join(d, "none")), path.join(d, "none")), { failed: true });
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("audit 6.160.8 R1-15: the account owner's name comes shown without direction overrides", () => {
+    assert.equal(S.fromStatus({ state: "ok", owner: "Mallory\u202e moc.elgoog" }).owner, "Mallory moc.elgoog");
+});
+
+test("audit 6.160.8 R1-13: Reinstall after a failed build turns on the drives the install chose, each in its folder", () => {
+    assert.deepEqual(S.reinstallTargets({ onedrive: null, gdrive: null }), ["onedrive"], "an install from before the marker: OneDrive, as before");
+    assert.deepEqual(S.reinstallTargets({ onedrive: null, gdrive: "" }), ["gdrive"], "Google only: OneDrive not turned on");
+    assert.deepEqual(S.reinstallTargets({ onedrive: "/d/One", gdrive: "/d/G" }), ["onedrive", "gdrive"]);
+    const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "reinstall-"));
+    try {
+        const log = path.join(d, "log"), bin = path.join(d, "bin");
+        fs.mkdirSync(bin);
+        for (const c of ["sell-onedrive", "systemctl"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(d, "build.sh"), `echo build >> "${log}"\n`);
+        const pend = path.join(d, "pending");
+        fs.writeFileSync(pend, "/d/Mây G\n");
+        const go = argv => spawnSync(argv[0], argv.slice(1), { encoding: "utf8", env: { PATH: bin + ":" + process.env.PATH, HOME: d } });
+        assert.equal(go(S.reinstallCommand(path.join(d, "build.sh"), "gdrive", "sell-gdrive.service", pend, "/d/Mây G")).status, 0);
+        assert.equal(fs.readFileSync(log, "utf8"), "build\nsell-onedrive --account gdrive folder /d/Mây G\nsystemctl --user enable --now sell-gdrive.service\n");
+        assert.throws(() => fs.readFileSync(pend), { code: "ENOENT" }, "the marker goes once on");
+        fs.writeFileSync(log, "");
+        fs.writeFileSync(path.join(d, "build.sh"), "exit 3\n");
+        fs.writeFileSync(pend, "\n");
+        assert.notEqual(go(S.reinstallCommand(path.join(d, "build.sh"), "gdrive", "sell-gdrive.service", pend, "")).status, 0);
+        assert.equal(fs.readFileSync(log, "utf8"), "", "failed build: nothing turned on");
+        assert.ok(fs.existsSync(pend), "failed: kept for the next try");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("audit 6.160.8 R1-17: Drive not granted is said as such after a sign-in, with what to do", () => {
+    assert.match(S.loginMessage("scope"), /đánh dấu ô Google Drive/);
+    assert.notEqual(S.loginMessage("scope"), S.loginMessage("failed"));
+    assert.ok(require("../lib/i18n.js").DICT[S.loginMessage("scope")]);
+});
+
+// audit 6.160.8 R4-F1 / R4-F5: Google warns the project's app is not verified — the sign-in says how to go on;
+// "signed in" is the token file only (the keyring asked every 8 s, and an entry left by a removed state taken
+// for a sign-in)
+test("audit 6.160.8 R4-F1: Google's sign-in says what to click past the unverified-app page; OneDrive's nothing", () => {
+    const T = require("../lib/i18n.js");
+    assert.match(S.loginNote("gdrive"), /Nâng cao/);
+    assert.equal(S.loginNote("onedrive"), "");
+    assert.ok(T.DICT[S.loginNote("gdrive")]);
+    const N = require("../lib/nextsteps.js");
+    const g = N.STEPS["sell-gdrive-login"];
+    assert.match(g.desc, /Nâng cao/);
+    assert.doesNotMatch(g.check, /secret-tool/);
+    assert.match(g.check, /gdrive\/token\.json/);
+});
+
+test("audit 6.160.8 R3-M3: turning a drive off with a daemon of before accounts still points the folders back", () => {
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "od-off-"));
+    try {
+        const log = path.join(d, "log"), bin = path.join(d, "bin");
+        fs.mkdirSync(bin);
+        // a binary of before: no --account, `unbackup` alone
+        fs.writeFileSync(path.join(bin, "sell-onedrive"), `#!/bin/sh\n[ "$1" = --account ] && exit 2\necho "unbackup $*" >> "${log}"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${log}"\n`, { mode: 0o755 });
+        const off = account => spawnSync(...(c => [c[0], c.slice(1)])(S.disableCommand("sell-" + account + ".service", account)),
+            { encoding: "utf8", env: { PATH: bin + ":/usr/bin:/bin", HOME: d } });
+        assert.equal(off("onedrive").status, 0);
+        assert.equal(fs.readFileSync(log, "utf8"), "unbackup unbackup\nsystemctl --user disable --now sell-onedrive.service\n");
+        fs.writeFileSync(log, "");
+        // folders not given back (Google needs --account): not turned off, said
+        assert.notEqual(off("gdrive").status, 0);
+        assert.equal(fs.readFileSync(log, "utf8"), "");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+// audit 6.160.8 R3c-H1: a session without ~/.local/bin on its PATH — the copy called a bare `sell-onedrive`
+// (127) and Settings said the file was wrong. Found as every other command finds it; a missing daemon said so.
+test("CLIENT_COPY: works without ~/.local/bin on PATH; a missing daemon is not a bad file", () => {
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "gd-home-"));
+    const run = () => spawnSync("/bin/sh", ["-c", S.CLIENT_COPY, "sh", path.join(home, "in.json"), path.join(home, "cfg/gdrive-client.json")],
+        { env: { HOME: home, PATH: "/usr/bin:/bin" } }).status;
+    try {
+        fs.writeFileSync(path.join(home, "in.json"), '{"installed":{"client_id":"x"}}');
+        const code = run();
+        assert.equal(code, 127);
+        assert.doesNotMatch(S.clientCopyMessage(code), /Desktop app/);
+        assert.match(S.clientCopyMessage(1), /Desktop app/);
+        fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".local/bin/sell-onedrive"), '#!/bin/sh\n[ "$3" = client-check ]\n', { mode: 0o755 });
+        assert.equal(run(), 0);
+        assert.equal(fs.statSync(path.join(home, "cfg/gdrive-client.json")).mode & 0o777, 0o600);
+    } finally { fs.rmSync(home, { recursive: true }); }
+});
+
+// audit 6.160.8 N1 (the shell's part): a folder for this drive inside where the other drive keeps its data —
+// its real store (left at its old place: space / failed), its default one under the state folder — was taken:
+// moving that store then copied / removed through this drive's mount (21 OneDrive files deleted in the cloud).
+// R3b-L1: the same folder through a link was taken for both drives (names compared, not folders).
+test("mountDirProblem: never inside the other drive's data, nor the same folder through a link", () => {
+    const stores = ["/home/u/.local/state/hoangducdt/gdrive", "/mnt/data/.GoogleDrive-data"];
+    assert.match(S.mountDirProblem("/home/u/.local/state/hoangducdt/gdrive/files/X", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), /dữ liệu của ổ đám mây khác/);
+    assert.match(S.mountDirProblem("/mnt/data/.GoogleDrive-data/sub", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), /dữ liệu của ổ đám mây khác/);
+    assert.match(S.mountDirProblem("/home/u/.local/state", "/home/u/OneDrive", 1, "", { stores }), /dữ liệu của ổ đám mây khác/);
+    assert.equal(S.mountDirProblem("/mnt/data/OneDrive", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), "");
+    // ~/Data -> /mnt/data: ~/Data/GoogleDrive is the other drive's folder by another name
+    assert.match(S.mountDirProblem("/home/u/Data/GoogleDrive/x", "/home/u/OneDrive", -1, "/mnt/data/GoogleDrive", { real: "/mnt/data/GoogleDrive/x" }), /ổ đám mây khác/);
+    // the check prints the folder as it really is too
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "dircheck-"));
+    try {
+        fs.mkdirSync(path.join(d, "real"));
+        fs.symlinkSync(path.join(d, "real"), path.join(d, "link"));
+        const out = spawnSync(S.dirCheckCommand(path.join(d, "link/new"))[0], S.dirCheckCommand(path.join(d, "link/new")).slice(1), { encoding: "utf8" }).stdout;
+        assert.deepEqual(S.dirCheckOf(out), { entries: -1, real: path.join(d, "real/new") });
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+// audit 6.160.8 R3b-M1: a FileView whose folder was not there when the shell started never saw its file
+// (start-error.json, install-pending, build-error): Settings said "not running" with no reason until a
+// reload. The folders made first, then each FileView read again.
+test("CloudDrive.qml: the folders its files are watched in are made, then the files read again", () => {
+    const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/CloudDrive.qml"), "utf8");
+    const made = q.match(/id: watchDirs[\s\S]*?\n {4}\}/);
+    assert.ok(made, "a Process making the folders");
+    assert.match(made[0], /mkdir", "-p"/);
+    assert.match(made[0], /Paths\.stateDir \+ "\/" \+ root\.account/);
+    assert.match(made[0], /Paths\.dataHome \+ "\/hoangducdt\/onedrive"/);
+    for (const id of ["startErrFile", "buildErrFile", "pendingView"]) {
+        assert.match(q, new RegExp(`id: ${id}\\b`));
+        assert.match(made[0], new RegExp(`${id}\\.reload\\(\\)`));
+    }
+});
+
+// audit 6.160.8 N4: two setOption at once — the second read the file before the first was written, and its
+// callback replaced the first's: one key lost, one restart not made. Saves go one after another now.
+test("saveQueue: a save waits for the one being written; a failed one drops those after it", () => {
+    const q = S.saveQueue(), ran = [];
+    let file = "{}";
+    const set = (k, v) => () => { ran.push(k); file = S.mergeOption(file, k, v); };
+    q.submit(set("a", 1));
+    q.submit(set("b", 2));
+    assert.deepEqual(ran, ["a"], "the second waits");
+    q.done(true);
+    assert.deepEqual(ran, ["a", "b"]);
+    q.done(true);
+    assert.deepEqual(JSON.parse(file), { a: 1, b: 2 });
+    q.submit(set("c", 3)); q.submit(set("d", 4));
+    q.done(false);
+    assert.deepEqual(ran, ["a", "b", "c"], "after a failed write the rest are not written");
+    q.submit(set("e", 5));
+    assert.deepEqual(ran, ["a", "b", "c", "e"], "free again");
+});
+
+// audit 6.160.8 R3b-L2: a socket file left by a daemon that died: the probe found it, the connect failed and
+// Qt logged a WARN every 60 s. A socket that refused once is tried again only once it is a new one.
+test("sockProbe: a socket that refused is not tried again until the daemon makes a new one", () => {
+    const { spawnSync } = require("node:child_process");
+    const argv = S.sockProbeCommand("/nonexistent.sock");
+    const out = spawnSync(argv[0], argv.slice(1), { encoding: "utf8" });
+    assert.notEqual(out.status, 0, "no socket: no answer");
+    assert.deepEqual(S.sockProbeOf("123:456\n", ""), { connect: true, id: "123:456" });
+    assert.deepEqual(S.sockProbeOf("123:456\n", "123:456"), { connect: false, id: "123:456" }, "the dead one again");
+    assert.deepEqual(S.sockProbeOf("124:470\n", "123:456"), { connect: true, id: "124:470" }, "a new daemon's");
+    assert.deepEqual(S.sockProbeOf("", ""), { connect: false, id: "" });
 });

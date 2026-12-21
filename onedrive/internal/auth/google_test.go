@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -151,5 +152,120 @@ func TestGoogleLoginRefused(t *testing.T) {
 	}
 	if _, err := os.Stat(st.Path); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("a refused login was saved")
+	}
+}
+
+// audit 6.160.8 R1-17 / R4-F2: the browser said "Signed in" as soon as the code came, before it was traded and
+// its scope checked — the Drive box left unticked, the browser said done and Settings "failed". It says what
+// came of it now: done only once the token is had, and why not.
+func TestGooglePageSaysTheOutcome(t *testing.T) {
+	page := func(srv *gdrivetest.Server, k Keyring) (string, error) {
+		_, g, st, _ := googleSource(t, k)
+		g.TokenURL, g.HTTP = srv.URL+"/token", srv.Client()
+		src, _ := NewSource(g, st)
+		body := make(chan string, 1)
+		err := src.Login(context.Background(), func(p remote.Prompt) {
+			go func() {
+				u, _ := url.Parse(p.URL)
+				q := url.Values{"code": {"c0de"}, "state": {u.Query().Get("state")}}
+				req, _ := http.NewRequest("GET", u.Query().Get("redirect_uri")+"/?"+q.Encode(), nil)
+				req.Header.Set("Accept-Language", "en")
+				resp, err := http.DefaultClient.Do(req)
+				if err != nil {
+					body <- err.Error()
+					return
+				}
+				defer resp.Body.Close()
+				b, _ := io.ReadAll(resp.Body)
+				body <- string(b)
+			}()
+		})
+		return <-body, err
+	}
+	srv := gdrivetest.New(t)
+	srv.ClientID, srv.ClientSecret = "id", "s3cret"
+	if b, err := page(srv, &memKeyring{}); err != nil || !strings.Contains(b, "Signed in") {
+		t.Fatalf("%v: %s", err, b)
+	}
+	srv.Scope = "openid"
+	if b, err := page(srv, &memKeyring{}); !errors.Is(err, ErrScope) || strings.Contains(b, "Signed in") || !strings.Contains(b, "Google Drive") {
+		t.Fatalf("Drive box unticked: %v: %s", err, b)
+	}
+	srv.Scope, srv.ClientSecret = "", "other"
+	if b, err := page(srv, &memKeyring{}); err == nil || strings.Contains(b, "Signed in") {
+		t.Fatalf("token refused: %v: %s", err, b)
+	}
+}
+
+// audit 6.160.8 R1-17: signing out said done while the refresh token stayed in the keyring (its removal
+// failed, the error dropped). The file goes (signed out here); the keyring's failure is said.
+func TestLogoutSaysTheKeyringKeptIt(t *testing.T) {
+	k := &memKeyring{}
+	_, _, st, src := googleSource(t, k)
+	signIn(t, src)
+	k.err = errors.New("secret-tool: no answer")
+	if err := src.Logout(); err == nil {
+		t.Fatal("signed out with the token left in the keyring, said done")
+	}
+	if _, err := os.Stat(st.Path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("not signed out here")
+	}
+	k.err = nil
+	signIn(t, src)
+	if err := src.Logout(); err != nil || k.secret != "" {
+		t.Fatalf("%v %q", err, k.secret)
+	}
+}
+
+// audit 6.160.8 R3-M2: signed in with the login in the keyring, then secret-tool gone (libsecret removed): the
+// lookup's error was a plain one — the start failed before mounting, as for a broken login. It is the keyring
+// not usable now (ErrLocked): offline-like, tried again, the login kept.
+func TestExistingKeyringLoginWithoutSecretTool(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	dir := t.TempDir()
+	st := Store{Path: filepath.Join(dir, "token.json"), Keyring: &SecretTool{Account: "x", Label: "x"}}
+	if err := os.WriteFile(st.Path, []byte(`{"in_keyring":true,"expiry":"2000-01-01T00:00:00Z"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Load(); !errors.Is(err, ErrLocked) {
+		t.Fatalf("%v", err)
+	}
+	if _, err := os.Stat(st.Path); err != nil {
+		t.Fatal("the login was dropped")
+	}
+}
+
+// audit 6.160.8 R2-02: the project's application withdrawn by Google (its secret revoked): a refresh answered
+// invalid_client was a technical error for ever. Said as such — one's own application is the way out, a
+// sign-in again would not help (the login kept).
+func TestGoogleRefreshInvalidClientIsNotOffline(t *testing.T) {
+	_, g, _, src := googleSource(t, &memKeyring{})
+	signIn(t, src)
+	g.Client.Secret = "withdrawn"
+	src.tok.Expiry = time.Time{}
+	if _, err := src.Token(context.Background()); !errors.Is(err, remote.ErrAppRevoked) || remote.IsOffline(err) {
+		t.Fatalf("%v", err)
+	}
+	if src.NeedLogin() {
+		t.Fatal("asked to sign in again: it would not help")
+	}
+}
+
+// audit 6.160.8 R2-05: the keyring failing for a moment, the whole login went into token.json (0600, back in the
+// keyring at the next save — by design) with nothing said. Said now, once per save, through Warn.
+func TestSaveFallsBackToFileIsReported(t *testing.T) {
+	var said []string
+	st := Store{Path: filepath.Join(t.TempDir(), "token.json"), Keyring: &memKeyring{err: errors.New("dbus timeout")},
+		Warn: func(s string) { said = append(said, s) }}
+	if err := st.Save(&Token{AccessToken: "a", RefreshToken: "rt"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(said) != 1 || !strings.Contains(said[0], "keyring") {
+		t.Fatalf("%q", said)
+	}
+	said = nil
+	st.Keyring = &memKeyring{}
+	if err := st.Save(&Token{AccessToken: "a", RefreshToken: "rt"}); err != nil || len(said) != 0 {
+		t.Fatalf("%q %v", said, err)
 	}
 }

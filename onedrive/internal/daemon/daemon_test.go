@@ -2,6 +2,8 @@ package daemon
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -103,6 +105,12 @@ func TestLogin(t *testing.T) {
 	if _, err := d.handle(ctx, ipc.Request{Cmd: "login"}); err != nil || calls != 2 {
 		t.Fatal("a new sign-in after one ended")
 	}
+	// (audit 6.160.8 R1-17: Drive not granted is said as such, not "failed")
+	finish <- fmt.Errorf("google: %w", remote.ErrScope)
+	waitFor(t, func() bool { s, _ := d.Status(ctx); return s["login"] == nil && s["loginResult"] == "scope" })
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "login"}); err != nil || calls != 3 {
+		t.Fatal("signing in again after Drive was not granted")
+	}
 	finish <- nil
 	waitFor(t, func() bool { s, _ := d.Status(ctx); return s["loginResult"] == "ok" })
 	select {
@@ -140,5 +148,51 @@ func TestLogout(t *testing.T) {
 	s, _ := d.Status(ctx)
 	if s["state"] != StateNeedLogin || s["owner"] != "" || s["quota"].(map[string]any)["total"] != int64(0) {
 		t.Fatalf("%+v", s)
+	}
+}
+
+// audit 6.160.8 R1-17: a sign-out whose keyring kept its copy is still a sign-out here (state, owner cleared),
+// and says why it was not whole.
+func TestLogoutKeyringFailureStillSignsOut(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	out := false
+	d := &Daemon{S: st, Mount: "/mnt/od", state: StateOK, owner: "someone", transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1)}
+	d.Logout = func() error { out = true; return errors.New("auth: signed out, but the keyring kept its copy") }
+	d.NeedLogin = func() bool { return out }
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "logout"}); err == nil {
+		t.Fatal("the keyring's failure not said")
+	}
+	if s, _ := d.Status(ctx); s["state"] != StateNeedLogin || d.owner != "" {
+		t.Fatalf("not signed out here: %v %q", s["state"], d.owner)
+	}
+}
+
+// audit 6.160.8 R4-F6: waiting for a sign-in in the browser had no way out but its 30 minutes (a tab closed,
+// Google refusing): cancelled now — the wait ends, the sign-in row back with no message.
+func TestLoginCancelled(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	d := &Daemon{S: st, Mount: "/mnt/od", state: StateNeedLogin, transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1)}
+	d.Login = func(ctx context.Context, show func(remote.Prompt)) error {
+		show(remote.Prompt{URL: "https://example.invalid/auth"})
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "login"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "loginCancel"}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool { s, _ := d.Status(ctx); return s["login"] == nil && s["loginResult"] == nil })
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "loginCancel"}); err != nil {
+		t.Fatal("cancelling with no sign-in running", err)
 	}
 }

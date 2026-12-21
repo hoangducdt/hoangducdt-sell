@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"sell-onedrive/internal/place"
 )
 
 // SetMountDir chooses the folder an account's drive shows in ("" = the default one), as Settings does, before
@@ -38,6 +40,11 @@ func SetMountDir(getenv func(string) string, account, dir string) error {
 		if within(home, dir) {
 			return fmt.Errorf("config: %s holds the home folder", dir)
 		}
+		// in a drive's downloaded files (the other drive's at their default place or on an old disk, a copy
+		// being made, its own): a move or reset of those goes through it (audit 6.160.8 N1)
+		if c := place.InsideContents(dir); c != "" {
+			return fmt.Errorf("config: %s is inside a drive's downloaded files %s", dir, c)
+		}
 		other := GDrive
 		if account == GDrive {
 			other = OneDrive
@@ -47,8 +54,10 @@ func SetMountDir(getenv func(string) string, account, dir string) error {
 			return err
 		}
 		if oc, err := Load(op.ConfigFile, other); err == nil {
-			if od := oc.Mount(home); within(dir, od) || within(od, dir) {
+			if od := oc.Mount(home); overlaps(dir, od) {
 				return fmt.Errorf("config: %s is in, or holds, the other drive's folder %s", dir, od)
+			} else if data := place.Beside(od); overlaps(dir, data) { // (audit 6.160.8 R1-03)
+				return fmt.Errorf("config: %s is in, or holds, the other drive's downloaded files %s", dir, data)
 			}
 		}
 		var now *Config
@@ -73,25 +82,47 @@ func SetMountDir(getenv func(string) string, account, dir string) error {
 	if err := os.MkdirAll(filepath.Dir(p.ConfigFile), 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(p.ConfigFile), "."+account+"-*")
+	// (through a symlink, as into the user's dotfiles: the file it points at — the new one made beside it, so
+	// the rename stays on one file system; its mode kept — audit 6.160.8 R1-19)
+	to := p.ConfigFile
+	if r, err := filepath.EvalSymlinks(to); err == nil {
+		to = r
+	}
+	mode := os.FileMode(0o644)
+	if fi, err := os.Stat(to); err == nil {
+		mode = fi.Mode().Perm()
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(to), "."+account+"-*")
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.Remove(tmp.Name()) }()
 	_, err = tmp.Write(append(out, '\n'))
-	if err := errors.Join(err, tmp.Chmod(0o644), tmp.Close()); err != nil {
+	if err := errors.Join(err, tmp.Chmod(mode), tmp.Sync(), tmp.Close()); err != nil {
 		return err
 	}
-	// (through a symlink, as into the user's dotfiles: the file it points at)
-	to := p.ConfigFile
-	if r, err := filepath.EvalSymlinks(to); err == nil {
-		to = r
-		if err := os.Rename(tmp.Name(), to); err == nil {
-			return nil
-		}
-		return os.WriteFile(to, append(out, '\n'), 0o644) // (another file system)
-	}
 	return os.Rename(tmp.Name(), to)
+}
+
+// overlaps: a is in b or holds it, as written or once the links on the way are followed (the other drive's
+// folder through ~/Data -> /mnt/F: the same folder — audit 6.160.8 R3b-L1).
+func overlaps(a, b string) bool {
+	ra, rb := resolved(a), resolved(b)
+	return within(a, b) || within(b, a) || within(ra, rb) || within(rb, ra)
+}
+
+// resolved is p with the links of the part of it that exists followed.
+func resolved(p string) string {
+	rest := ""
+	for q := filepath.Clean(p); ; q = filepath.Dir(q) {
+		if r, err := filepath.EvalSymlinks(q); err == nil {
+			return filepath.Join(r, rest)
+		}
+		if q == filepath.Dir(q) {
+			return p
+		}
+		rest = filepath.Join(filepath.Base(q), rest)
+	}
 }
 
 // within: p is dir or in it.

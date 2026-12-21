@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"sell-onedrive/internal/graphtest"
+	"sell-onedrive/internal/remote"
 )
 
 // fakeClock: sleeping advances it instantly and records how long.
@@ -448,5 +449,52 @@ func TestNetErrorHidesTheQuery(t *testing.T) {
 	}
 	if !strings.Contains(got, "my.example.com/personal/x/download.aspx") || !strings.Contains(got, "connection reset by peer") {
 		t.Fatalf("too little left to tell what failed: %q", got)
+	}
+}
+
+// audit 6.160.8 P5-3: Google says "slow down" with a 403 and no Retry-After; that call backed off alone while
+// the others went on (one shared quota for every user of the project's application). Held back for all.
+func TestLimitedHoldsBackEveryRequest(t *testing.T) {
+	srv := graphtest.New(t)
+	srv.Script("GET /v1.0/a",
+		graphtest.Response{Status: 403, Body: `{"error":{"code":"rateLimitExceeded","message":"slow down"}}`},
+		graphtest.Response{Status: 200, Body: "a"})
+	srv.Script("GET /v1.0/b", graphtest.Response{Status: 200, Body: "b"})
+	c, clk := newClient(t, srv, Options{BaseDelay: time.Second, MaxDelay: time.Minute,
+		Limited: func(e *APIError) bool { return e.Status == 403 && e.Code == "rateLimitExceeded" }})
+	if _, err := get(t, c, "/a"); err != nil {
+		t.Fatal(err)
+	}
+	before := len(clk.slept())
+	c.mu.Lock()
+	held := c.notBefore.After(clk.now().Add(-time.Nanosecond))
+	c.mu.Unlock()
+	if !held || before == 0 {
+		t.Fatalf("held %v, slept %v: the others not held back", held, clk.slept())
+	}
+}
+
+// An empty file is sent with a body that says its size (Content-Length: 0): the upload speed limit wraps every
+// body, and an empty one went chunked — Graph refuses it (400 "size of the provided stream is not known"), so an
+// emptied file kept its old contents in the cloud and a new empty one never got there (audit 6.160.8 F3).
+func TestPutEmptySendsContentLength(t *testing.T) {
+	srv := graphtest.New(t)
+	d := srv.NewDrive("abc")
+	old := d.AddFile(d.RootID, "a.txt", "old contents")
+	c, _ := newClient(t, srv, Options{})
+	ctx := context.Background()
+	if _, err := c.PutEmpty(ctx, remote.Target{Item: remote.Ref{DriveID: d.ID, ID: old}}); err != nil {
+		t.Fatalf("emptying a file: %v", err)
+	}
+	if got, _ := d.Content(old); got != "" {
+		t.Fatalf("the cloud kept %q", got)
+	}
+	it, err := c.PutEmpty(ctx, remote.Target{Parent: remote.Ref{DriveID: d.ID, ID: d.RootID}, Name: "new-empty.txt"})
+	if err != nil {
+		t.Fatalf("a new empty file: %v", err)
+	}
+	id, ok := d.Lookup("new-empty.txt")
+	if got, _ := d.Content(id); !ok || got != "" || it == nil {
+		t.Fatalf("new empty file: found %v, %q", ok, got)
 	}
 }

@@ -162,6 +162,9 @@ type Request struct {
 	Header http.Header
 	Body   func() (io.Reader, error) // nil: no body
 	NoAuth bool                      // pre-authenticated URLs (upload sessions, download links)
+	// Again runs before each try after the first: its error ends the call (what was checked before the first
+	// try no longer holds — the version replaced, audit 6.160.8 R1-09)
+	Again func(context.Context) error
 }
 
 // Do sends r, retrying as described in the package comment. A status below 400 returns the response (the
@@ -177,9 +180,14 @@ func (c *Client) Do(ctx context.Context, r *Request) (*http.Response, error) {
 		method = http.MethodGet
 	}
 	retries, netRetries, reauthed := 0, 0, false
-	for {
+	for try := 0; ; try++ {
 		if err := c.waitThrottle(ctx); err != nil {
 			return nil, err
+		}
+		if try > 0 && r.Again != nil {
+			if err := r.Again(ctx); err != nil {
+				return nil, err
+			}
 		}
 		resp, tok, err := c.send(ctx, method, url, r)
 		if err != nil {
@@ -212,6 +220,7 @@ func (c *Client) Do(ctx context.Context, r *Request) (*http.Response, error) {
 		wait, retryable := c.retryDelay(resp, retries)
 		if !retryable && c.o.Limited != nil && c.o.Limited(apiErr) {
 			wait, retryable = c.backoff(retries), true
+			c.throttle(wait) // (every request held back, as for a Retry-After: one quota — audit 6.160.8 P5-3)
 		}
 		apiErr.RetryAfter = retryAfterOf(resp, c.o.now())
 		if !retryable || retries >= c.o.MaxRetries {
@@ -240,8 +249,14 @@ func (c *Client) send(ctx context.Context, method, url string, r *Request) (*htt
 	}
 	// a body net/http can't size (one passed through a speed limit) but that knows its length: say it —
 	// Graph refuses a chunked file body (400 "size of the provided stream is not known")
-	if l, ok := body.(interface{ Len() int }); ok && req.ContentLength == 0 && l.Len() > 0 {
-		req.ContentLength = int64(l.Len())
+	// — an empty one too: net/http sends Content-Length: 0 only for http.NoBody (audit 6.160.8 F3: emptied and
+	// new empty files never reached OneDrive)
+	if l, ok := body.(interface{ Len() int }); ok && req.ContentLength == 0 {
+		if n := l.Len(); n > 0 {
+			req.ContentLength = int64(n)
+		} else {
+			req.Body, req.GetBody = http.NoBody, func() (io.ReadCloser, error) { return http.NoBody, nil }
+		}
 	}
 	for k, v := range r.Header {
 		req.Header[k] = v

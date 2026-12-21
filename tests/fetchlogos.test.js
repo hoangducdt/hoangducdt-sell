@@ -74,3 +74,34 @@ test("gen-fetch-logos: the partial GIF is per process", () => {
     const src = fs.readFileSync(script, "utf8");
     assert.match(src, /part = dst \+ f"\.\{os\.getpid\(\)\}\.part\.gif"/);
 });
+
+// P5-5 (audit 6.160.8): ImageMagick drew each SVG frame through Inkscape (its delegate when installed): 288
+// Inkscape runs per theme change, each rewriting the user's ~/.local/share/recently-used.xbel — and the
+// shell's DesktopEntries, watching ~/.local/share, read every .desktop file again each time (15–24 % CPU for
+// over a minute). Frames go to librsvg (rsvg:, else ImageMagick's own msvg:), and magick gets an
+// XDG_DATA_HOME of its own: nothing it starts writes the user's data folder.
+test("gen-fetch-logos: SVG frames drawn by librsvg / ImageMagick, never a delegate writing the user's data folder", () => {
+    for (const [formats, prefix] of [["   RSVG* SVG       rw+   Librsvg SVG renderer\n    MSVG* SVG rw+", "rsvg:"], ["    MSVG* SVG rw+", "msvg:"]]) {
+        const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-logos-"));
+        try {
+            const bin = path.join(d, "bin"), out = path.join(d, "out"), data = path.join(d, "data"), log = path.join(d, "log");
+            fs.mkdirSync(bin);
+            fs.writeFileSync(path.join(bin, "magick"), `#!/bin/sh
+if [ "$1" = -list ]; then printf '%s\\n' '${formats}'; exit 0; fi
+printf 'XDG_DATA_HOME=%s\\n' "$XDG_DATA_HOME" >> '${log}'
+for a; do printf '%s\\n' "$a" >> '${log}'; last=$a; done
+: > "$last"
+`, { mode: 0o755 });
+            const r = spawnSync("python3", ["-I", script, out, ...COLS], { encoding: "utf8",
+                env: { ...process.env, PATH: bin + ":" + process.env.PATH, XDG_DATA_HOME: data } });
+            assert.equal(r.status, 0, r.stderr);
+            const lines = fs.readFileSync(log, "utf8").split("\n");
+            const frames = lines.filter(l => /\.svg$/.test(l));
+            assert.equal(frames.length, 6 * 48);
+            assert.ok(frames.every(f => f.startsWith(prefix)), frames[0]);
+            const homes = lines.filter(l => l.startsWith("XDG_DATA_HOME="));
+            assert.ok(homes.length > 0 && homes.every(h => h !== "XDG_DATA_HOME=" + data && h !== "XDG_DATA_HOME="), homes[0]);
+            assert.ok(!fs.existsSync(data), "nothing written in the user's data folder");
+        } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    }
+});

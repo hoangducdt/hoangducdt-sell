@@ -12,6 +12,7 @@ import "../../../lib/launcher.js" as L
 import "../../../lib/plymouth.js" as P
 import "../../../lib/timezones.js" as TZ
 import "../../../lib/icsremote.js" as R
+import "../../../lib/onedrivesell.js" as S
 import "../../../lib/diskwarn.js" as D
 
 // Date & time, startup applications, network drives, the backup, software, firmware.
@@ -460,7 +461,7 @@ ColumnLayout {
             SectionTitle { text: "Ổ mạng & đám mây" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Thư mục chia sẻ trên mạng (máy Windows, NAS, máy chủ SFTP / FTP / WebDAV) hiện trong trình quản lý tệp; mật khẩu nhập một lần khi mở lần đầu. Ổ đám mây bạn đã thêm (Google Drive, Dropbox…) hiện ở ~/Cloud/<tên>. Gắn / ngắt từ bảng hệ thống.")
+                text: I18n.tr("Thư mục chia sẻ trên mạng (máy Windows, NAS, máy chủ SFTP / FTP / WebDAV) hiện trong trình quản lý tệp; mật khẩu nhập một lần khi mở lần đầu. Ổ đám mây bạn đã thêm qua tài khoản trực tuyến (Dropbox, Nextcloud…) hiện ở ~/Cloud/<tên>; OneDrive và Google Drive của Sell có mục riêng bên dưới. Gắn / ngắt từ bảng hệ thống.")
             }
             Repeater {
                 model: NetDrives.list
@@ -508,13 +509,20 @@ ColumnLayout {
             }
             CloudDriveSection { Layout.fillWidth: true; drive: OneDriveSell }
             // its build failed, nothing installed: said, and installed again from here (audit 6.159.10 R3-5)
+            // (each drive the install chose, in turn: Google only never turns OneDrive on — audit 6.160.8 R1-13)
             SettingRow {
-                visible: !OneDriveSell.installed && (OneDriveSell.buildFailed || OneDriveSell.updating)
-                icon: "cloud_off"; title: I18n.tr("OneDrive chưa cài xong")
-                description: OneDriveSell.updating ? I18n.tr("Đang cài…")
-                    : OneDriveSell.updateFailed ? I18n.tr("Chưa cài được, thử lại sau")
-                    : I18n.tr("Lần cài trước bị gián đoạn; cài lại để dùng OneDrive")
-                Chip { enabled: !OneDriveSell.updating; text: I18n.tr("Cài lại"); icon: "refresh"; onClicked: OneDriveSell.reinstall() }
+                id: reinstallRow
+                readonly property var drives: S.reinstallTargets({ onedrive: OneDriveSell.pendingInstall, gdrive: GoogleDriveSell.pendingInstall })
+                                                .map(a => a === "gdrive" ? GoogleDriveSell : OneDriveSell)
+                readonly property bool busy: drives.some(d => d.reinstalling || d.updating)
+                readonly property string names: drives.map(d => d.name).join(", ")
+                function run(list: var): void { if (list.length) list[0].reinstall(() => run(list.slice(1))); }
+                visible: (OneDriveSell.buildFailed || busy) && drives.some(d => !d.installed || d.pendingInstall !== null)
+                icon: "cloud_off"; title: I18n.tr("%1 chưa cài xong").arg(names)
+                description: busy ? I18n.tr("Đang cài…")
+                    : drives.some(d => d.updateFailed) ? I18n.tr("Chưa cài được, thử lại sau")
+                    : I18n.tr("Lần cài trước bị gián đoạn; cài lại để dùng %1").arg(names)
+                Chip { enabled: !reinstallRow.busy; text: I18n.tr("Cài lại"); icon: "refresh"; onClicked: reinstallRow.run(reinstallRow.drives) }
             }
             CloudDriveSection { Layout.fillWidth: true; drive: GoogleDriveSell }
         }

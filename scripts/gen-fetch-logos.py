@@ -171,21 +171,29 @@ def main():
     magick = shutil.which("magick")
     if not magick:
         sys.exit("needs ImageMagick (magick)")
+    # SVG through librsvg (else ImageMagick's own renderer), never its Inkscape delegate: 288 Inkscape runs,
+    # each rewriting the user's recently-used.xbel — the shell's DesktopEntries, watching ~/.local/share,
+    # then read every .desktop file again each time (audit 6.160.8 P5-5); librsvg is ~80× faster too
+    formats = subprocess.run([magick, "-list", "format"], capture_output=True, text=True).stdout
+    reader = "rsvg:" if any(line.split()[:1] == ["RSVG*"] or line.split()[:1] == ["RSVG"] for line in formats.splitlines()) \
+        else "msvg:"
     with tempfile.TemporaryDirectory() as tmp:
+        # (and whatever magick starts writes its data in tmp, not the user's)
+        env = {**os.environ, "XDG_DATA_HOME": os.path.join(tmp, "data")}
         for name, draw in logos.items():
             frames = []
             for i in range(N):
                 f = os.path.join(tmp, f"{name}-{i:03d}.svg")
                 with open(f, "w") as fh:
                     fh.write(svg(draw(i / N, p, s, t, bg)))
-                frames.append(f)
+                frames.append(reader + f)
             dst = os.path.join(out, name + ".gif")
             part = dst + f".{os.getpid()}.part.gif"
             # (+dither: a dithered gradient crawls from frame to frame; -loop 3: played a few times, then
             # still — not redrawn forever in every terminal that shows it, audit 7 R5#F8)
             try:
                 subprocess.run([magick, "-background", "none", "-delay", f"1x{FPS}", "-dispose", "Background",
-                                *frames, "+dither", "-loop", "3", part], check=True)
+                                *frames, "+dither", "-loop", "3", part], check=True, env=env)
                 os.replace(part, dst)
             finally:
                 if os.path.exists(part):

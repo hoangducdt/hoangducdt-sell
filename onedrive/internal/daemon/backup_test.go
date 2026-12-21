@@ -3,6 +3,8 @@ package daemon
 import (
 	"os"
 	"path/filepath"
+	"sell-onedrive/internal/names"
+	"sell-onedrive/internal/remote"
 	"strings"
 	"sync"
 	"testing"
@@ -25,7 +27,7 @@ func TestFolderBackup(t *testing.T) {
 	var mu sync.Mutex
 	var set [][2]string
 	got := func() [][2]string { mu.Lock(); defer mu.Unlock(); return append([][2]string(nil), set...) }
-	d := &Daemon{Mount: mount, Home: home, StateDir: state, Host: "laptop", state: StateOK,
+	d := &Daemon{Mount: mount, Home: home, StateDir: state, Host: "laptop", state: StateOK, G: namesOnly{},
 		transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1),
 		SetUserDir: func(key, path string) error {
 			mu.Lock()
@@ -86,7 +88,7 @@ func backupDaemon(t *testing.T, home, mount, dirs string) (*Daemon, *[][2]string
 	_ = os.MkdirAll(filepath.Dir(cfg), 0o755)
 	_ = os.WriteFile(cfg, []byte(dirs), 0o644)
 	set := &[][2]string{}
-	return &Daemon{Mount: mount, Home: home, StateDir: t.TempDir(), Host: "h", state: StateOK,
+	return &Daemon{Mount: mount, Home: home, StateDir: t.TempDir(), Host: "h", state: StateOK, G: namesOnly{},
 		transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1),
 		SetUserDir: func(key, path string) error {
 			*set = append(*set, [2]string{key, path})
@@ -187,5 +189,24 @@ func TestBackupRefusedWithoutUserDirsTool(t *testing.T) {
 	time.Sleep(20 * time.Millisecond)
 	if _, err := os.Stat(filepath.Join(home, "Documents", "a.txt")); err != nil || len(*set) != 0 {
 		t.Fatalf("moved: %v %v", err, *set)
+	}
+}
+
+// namesOnly: a drive that only says its name rules (what a backup asks of it).
+type namesOnly struct{ remote.Drive }
+
+func (namesOnly) Names() remote.Names { return names.OneDrive{} }
+
+// audit 6.160.8 R3b-H2: both drives' daemons reconciled at login — one whose backup.json still had a folder
+// pointed it back at its own drive though it was the other drive's now (flip-flop, files sent to the wrong
+// cloud). Pointed again only when xdg reset it ($HOME, nothing, its old folder); a folder elsewhere is left.
+func TestTwoAccountsCannotClaimSameXDGFolder(t *testing.T) {
+	home, mount := t.TempDir(), t.TempDir()
+	other := filepath.Join(t.TempDir(), "GoogleDrive", "Documents")
+	d, set := backupDaemon(t, home, mount, "XDG_DOCUMENTS_DIR=\""+other+"\"\n")
+	_ = os.WriteFile(d.backupFile(), []byte(`{"DOCUMENTS":"`+filepath.Join(home, "Documents")+`"}`), 0o600)
+	d.BackupReconcile()
+	if len(*set) != 0 {
+		t.Fatalf("claimed the other drive's folder: %v", *set)
 	}
 }

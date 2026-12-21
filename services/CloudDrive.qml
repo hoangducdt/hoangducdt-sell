@@ -116,6 +116,7 @@ Singleton {
     // the browser, the code shows in Settings (and is copied); the end comes as a "login" event
     function login(): void { send("login", ""); }
     function logout(): void { send("logout", ""); }
+    function cancelLogin(): void { send("loginCancel", ""); } // (the wait in the browser ended — R4-F6)
 
     // where the drive shows (<account>.json mountDir; the daemon makes it, ~/OneDrive / ~/GoogleDrive by default)
     property string mountDir: ""
@@ -126,12 +127,14 @@ Singleton {
         const d = String(dir).replace(/^~(?=\/|$)/, Paths.home).replace(/\/+$/, "");
         if (dirCheck.running) { dirCheck.next = d; return; } // (after the one running — F-20)
         dirCheck.dir = d;
-        dirCheck.command = ["sh", "-c", 'if [ -d "$1" ]; then find "$1" -mindepth 1 -maxdepth 1 | head -n 1 | wc -l; else echo -1; fi', "sh", d];
+        dirCheck.command = S.dirCheckCommand(d);
         dirCheck.running = true;
     }
-    function _setMountDir(d: string, entries: int): void {
+    function _setMountDir(d: string, entries: int, real: string): void {
         const other = account === "onedrive" ? GoogleDriveSell : OneDriveSell;
-        const why = S.mountDirProblem(d, shownDir, entries, other.installed ? other.shownDir : "");
+        // (where the other drive keeps its data, installed or not: its state folder, its store — audit 6.160.8 N1)
+        const stores = [Paths.stateDir + "/" + other.account, (other.model.files || {}).dir || ""];
+        const why = S.mountDirProblem(d, shownDir, entries, other.installed ? other.shownDir : "", { stores: stores, real: real });
         dirProblem = why;
         if (why) return;
         if (d === shownDir) return;
@@ -144,21 +147,30 @@ Singleton {
     // limit is taken while running instead (a restart dropped the drive, open files failed — UX-6)
     // (merged into the file as it is now — read again first: keys written outside the shell stay; a broken
     // file is left as it is, not overwritten with one key — audit 11 R1#1)
-    function setOption(key: string, value: var): void {
+    // (one at a time: the next waits for this one to be written — audit 6.160.8 N4)
+    readonly property var _saves: S.saveQueue()
+    function setOption(key: string, value: var): void { _saves.submit(() => _setOption(key, value)); }
+    function _setOption(key: string, value: var): void {
         cfgFile.reload();
         const merged = S.mergeOption(cfgFile.text(), key, value);
         if (merged === null) {
             messageOk = false; messageAt = "top";
             message = I18n.tr("%1 không phải JSON hợp lệ: sửa tay tệp đó").arg(cfgFile.path);
+            _saves.done(false);
             return;
         }
+        // taken only once written (a write that failed: nothing restarted on a file not changed — R1-19)
+        _afterSave = () => {
+            _readCfg(JSON.parse(merged));
+            const live = S.liveArgs(key, value);
+            if (live) { if (running) send("limit", "", 0, live.item, "", live.kbps, live.value); return; }
+            // (on but stopped on a cause a restart does not fix — a folder holding files: started again, R3-2)
+            if (enabled) restart();
+            else if (running) svc(["systemctl", "--user", "try-restart", spec.unit]);
+        };
+        // (nothing to write: done now — no save would come to free the queue)
+        if (merged === cfgFile.text()) { const f = _afterSave; _afterSave = null; f(); _saves.done(true); return; }
         cfgFile.setText(merged);
-        _readCfg(JSON.parse(merged));
-        const live = S.liveArgs(key, value);
-        if (live) { if (running) send("limit", "", 0, live.item, "", live.kbps, live.value); return; }
-        // (on but stopped on a cause a restart does not fix — a folder holding files: started again, R3-2)
-        if (enabled) restart();
-        else if (running) svc(["systemctl", "--user", "try-restart", spec.unit]);
     }
     // started again (Retry): the cause fixed — files moved away, fuse3 installed
     function restart(): void {
@@ -176,7 +188,7 @@ Singleton {
         onExited: code => {
             if (code === 0) { root.restart(); return; }
             root.messageOk = false; root.messageAt = "top";
-            root.message = I18n.tr("Tệp này không phải tệp ứng dụng Google loại “Desktop app”");
+            root.message = I18n.tr(S.clientCopyMessage(code));
         }
     }
     // why it does not run (the daemon's start-error.json; removed once it mounts) — audit 6.159.10 UX-3
@@ -185,7 +197,16 @@ Singleton {
     // before the daemon at each login)
     readonly property var notRunning: installed && !running && service !== "disabled"
         ? S.notRunningReason(startError || (enabled ? { reason: "stopped" } : null)) : null
+    // the folders of the files watched here made first: a FileView whose folder was not there at the start
+    // never saw its file come (audit 6.160.8 R3b-M1) — then each read again
+    Process {
+        id: watchDirs
+        running: true
+        command: ["mkdir", "-p", "--", Paths.stateDir + "/" + root.account, Paths.dataHome + "/hoangducdt/onedrive"]
+        onExited: { startErrFile.reload(); buildErrFile.reload(); pendingView.reload(); }
+    }
     FileView {
+        id: startErrFile
         path: Paths.stateDir + "/" + root.account + "/start-error.json"
         watchChanges: true
         printErrors: false
@@ -209,6 +230,7 @@ Singleton {
     // Settings offers to install again, then turns it on (the group was chosen)
     property bool buildFailed: false
     FileView {
+        id: buildErrFile
         path: Paths.dataHome + "/hoangducdt/onedrive/build-error"
         watchChanges: true
         printErrors: false
@@ -216,11 +238,38 @@ Singleton {
         onLoadFailed: root.buildFailed = false
         onFileChanged: reload()
     }
-    function reinstall(): void {
-        if (updater.running) return;
+    // the install chose this drive and its build failed: the marker its installer wrote, with the folder
+    // picked ("" = the default; null = none) — Reinstall turns on only those (audit 6.160.8 R1-13)
+    readonly property string pendingFile: Paths.stateDir + "/" + account + "/install-pending"
+    property var pendingInstall: null
+    FileView {
+        id: pendingView
+        path: root.pendingFile
+        watchChanges: true
+        printErrors: false
+        onLoaded: root.pendingInstall = text().replace(/\n+$/, "")
+        onLoadFailed: root.pendingInstall = null
+        onFileChanged: reload()
+    }
+    property var _afterReinstall: null
+    // built, its folder given, turned on; then(): the next drive's (never two builds at once)
+    function reinstall(then: var): void {
+        if (updater.running || reinstaller.running) return;
         updateFailed = false;
-        updater.enableAfter = true;
-        updater.running = true;
+        _afterReinstall = then || null;
+        reinstaller.command = S.reinstallCommand(buildScript, account, spec.unit, pendingFile, pendingInstall || "");
+        reinstaller.running = true;
+    }
+    readonly property bool reinstalling: reinstaller.running
+    Process {
+        id: reinstaller
+        onExited: code => {
+            root.updateFailed = code !== 0;
+            buildCheckProc.running = true; which.running = true; svcGet.running = true;
+            const then = root._afterReinstall;
+            root._afterReinstall = null;
+            if (then) then();
+        }
     }
     Process {
         id: buildCheckProc
@@ -256,7 +305,7 @@ Singleton {
         // turned off: folders backed up into OneDrive point back at their old ones first (else they point
         // into a folder that is no longer the drive — audit 6.159.10 R3-3); the files stay in OneDrive
         svc(on ? ["sh", "-c", 'systemctl --user reset-failed "$1" 2>/dev/null; systemctl --user enable --now "$1"', "sh", spec.unit]
-            : ["sh", "-c", 'b=$(command -v sell-onedrive || echo "$HOME/.local/bin/sell-onedrive"); [ -x "$b" ] && "$b" --account "$2" unbackup; systemctl --user disable --now "$1"', "sh", spec.unit, account]);
+            : S.disableCommand(spec.unit, account));
     }
     function openLoginPage(): void { if (model.login && model.login.url) Qt.openUrlExternally(model.login.url); }
     function copyLoginCode(): void { if (model.login) Clipboard.copyText(model.login.code); }
@@ -338,7 +387,7 @@ Singleton {
         if (cmd === "undelete") {
             messageOk = !!o.ok;
             messageAt = S.messagePlace(cmd);
-            message = o.ok ? I18n.tr("Đã khôi phục %1").arg(String(o.result.restored || "").split("/").pop())
+            message = o.ok ? I18n.tr("Đã khôi phục %1").arg(S.shownName(String(o.result.restored || "").split("/").pop()))
                            : tr(S.undeleteProblem(o.error));
             send("deleted", "");
             return;
@@ -380,7 +429,8 @@ Singleton {
                 root.backup = [];
             }
         }
-        onError: root.missed++ // (a socket file left behind: the timer looks again, less often)
+        // (a socket file left behind: the timer looks again, less often — and connects to it no more, R3b-L2)
+        onError: { root.missed++; root._refusedSock = root._sockId; }
     }
     Timer { // connect when the daemon starts; status now and then (events carry the rest)
         interval: S.pollMs(sock.connected, root.service, root.missed)
@@ -390,10 +440,18 @@ Singleton {
         onTriggered: sock.connected ? root.refresh() : (sockProbe.running = true)
     }
     // a connect only once the socket file is there: each failed one logged a WARN (audit 11 R1#5)
+    property string _sockId: ""      // (the socket file last looked at: inode:mtime)
+    property string _refusedSock: "" // (one that refused a connect: its daemon gone, the file left)
     Process {
         id: sockProbe
-        command: ["test", "-S", root.socketPath]
-        onExited: code => { if (code === 0) sock.connected = true; else root.missed++; }
+        command: S.sockProbeCommand(root.socketPath)
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = S.sockProbeOf(text, root._refusedSock);
+                root._sockId = p.id;
+                if (p.connect) sock.connected = true; else root.missed++;
+            }
+        }
     }
     Process {
         id: svcGet
@@ -430,9 +488,9 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 // (no answer — the check failed — is not "empty": it was written as if fine — F-20)
-                const n = parseInt(text.trim(), 10);
-                if (isNaN(n)) root.dirProblem = S.DIR_UNCHECKED;
-                else root._setMountDir(dirCheck.dir, n);
+                const c = S.dirCheckOf(text);
+                if (!c) root.dirProblem = S.DIR_UNCHECKED;
+                else root._setMountDir(dirCheck.dir, c.entries, c.real);
                 if (dirCheck.next) { const d = dirCheck.next; dirCheck.next = ""; Qt.callLater(() => root.setMountDir(d)); }
             }
         }
@@ -446,7 +504,14 @@ Singleton {
         printErrors: false
         onLoaded: { let o = {}; try { o = JSON.parse(text() || "{}") || {}; } catch (e) { o = {}; } root._readCfg(o); }
         onLoadFailed: root._readCfg({})
+        onSaved: { const f = root._afterSave; root._afterSave = null; if (f) f(); root._saves.done(true); }
+        onSaveFailed: err => {
+            root._afterSave = null; root._saves.done(false);
+            root.messageOk = false; root.messageAt = "top";
+            root.message = I18n.tr("Không ghi được %1").arg(cfgFile.path);
+        }
     }
+    property var _afterSave: null
     // installed: at start, and again each time Settings opens (installed while the shell runs)
     Process {
         id: which

@@ -9,7 +9,8 @@ const { spawnSync } = require("node:child_process");
 // SELL_PRIVATE_PATTERNS at a local file with one extended regex per line (see CLAUDE.local.md), or
 // keep it at $XDG_STATE_HOME/hoangducdt-dev/private-patterns.txt, found without the variable (it was
 // lost once and C.6 then went unchecked for a whole audit round — audit 4 R2#3). Without either (CI,
-// forks) the test is skipped, saying so.
+// forks) the test is skipped, saying so — but not in an audit (SELL_AUDIT=1): there it fails, an audit with
+// C.6 unchecked is not complete (audit 6.160.8 R2-01).
 const os = require("node:os");
 const dflt = path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), ".local/state"), "hoangducdt-dev/private-patterns.txt");
 const list = process.env.SELL_PRIVATE_PATTERNS || (fs.existsSync(dflt) ? dflt : "");
@@ -17,7 +18,7 @@ const root = path.join(__dirname, "..");
 // -a: binary files too (a tracked .pyc carried a private drive path past -I — audit 5 R2#5)
 const scan = (dir, patterns) => spawnSync("git", ["-C", dir, "grep", "-naE", "-f", patterns], { encoding: "utf8" });
 
-test("tracked files carry no private machine identity", { skip: !list && "C.6 NOT CHECKED: no private pattern file (SELL_PRIVATE_PATTERNS or " + dflt + ")" }, () => {
+test("tracked files carry no private machine identity", { skip: !list && !process.env.SELL_AUDIT && "C.6 NOT CHECKED: no private pattern file (SELL_PRIVATE_PATTERNS or " + dflt + ")" }, () => {
     assert.ok(fs.existsSync(list), `pattern file missing: ${list}`);
     const r = scan(root, list);
     assert.ok(r.status === 0 || r.status === 1, r.stderr);
@@ -156,7 +157,7 @@ test("the history email check sees a real address (audit 6 R2#H1)", () => {
     assert.equal(other.length, 1);
 });
 // …and the names / messages of the commits carry no private identity either (C.6 on the metadata)
-test("commit metadata carries no private machine identity", { skip: !list && "C.6 NOT CHECKED: no private pattern file" }, () => {
+test("commit metadata carries no private machine identity", { skip: !list && !process.env.SELL_AUDIT && "C.6 NOT CHECKED: no private pattern file" }, () => {
     const log = spawnSync("git", ["-C", root, "log", "HEAD", "--format=%H%n%an%n%cn%n%B"], { encoding: "utf8" }).stdout;
     const r = spawnSync("grep", ["-nE", "-f", list], { input: log, encoding: "utf8" });
     assert.ok(r.status === 0 || r.status === 1, r.stderr);

@@ -45,10 +45,11 @@ Không thấy %1	%1 not found	找不到 %1
 niri không nhận config sau khi thêm — không ghi gì: %1	niri rejects the config with them added — nothing written: %1	添加后 niri 不接受该配置 —— 未写入任何内容：%1
 Xoá các tệp template màu đã tạo (trừ tệp bạn đã sửa)	Remove the colour-template files it made (not the ones you edited)	删除颜色模板生成的文件（您修改过的除外）
 Gỡ OneDrive (giữ đăng nhập và dữ liệu)	Removing OneDrive (the sign-in and data stay)	正在移除 OneDrive（保留登录和数据）
-OneDrive: build và cài	OneDrive: building and installing	OneDrive：构建并安装
+%1: build và cài	%1: building and installing	%1：构建并安装
 đã bật nhưng chưa chạy được — Cài đặt › Ổ mạng & đám mây cho biết lý do	turned on but not running — Settings › Network & cloud drives says why	已启用但未能运行——设置 › 网络与云盘 会说明原因
 chưa bật được dịch vụ — bật trong Cài đặt › Ổ mạng & đám mây	could not turn the service on — turn it on in Settings › Network & cloud drives	无法启用服务——请在设置 › 网络与云盘中开启
-OneDrive: %1	OneDrive: %1	OneDrive：%1
 Gỡ quy tắc udev đèn bàn phím của shell — cần sudo	Removing the shell's keyboard-LED udev rule — needs sudo	移除 shell 的键盘指示灯 udev 规则——需要 sudo
 Đèn khoá phím chỉ theo niri (quy tắc udev)	Lock-key LEDs follow niri only (udev rule)	锁定键指示灯仅跟随 niri（udev 规则）
 Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh	Could not install the keyboard-LED udev rule: %1 — run install.sh again	未能安装键盘指示灯 udev 规则：%1——请重新运行 install.sh
+%1: %2	%1: %2	%1：%2
+Ổ đám mây	Cloud drives	云盘

@@ -121,6 +121,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | `files` | file search in the launcher `@`: plocate (an index, fast; after installing run `sudo updatedb` and enable `plocate-updatedb.timer`) or fd |
 | `fingerprint` | unlock the screen with a fingerprint, enrol / delete fingers in Settings (fprintd, python-gobject) |
 | `onedrive` | OneDrive: files downloaded only when opened, always keep on this device, free up space, a tray icon, a Nautilus menu (go, fuse3, nautilus-python) |
+| `gdrive` | Google Drive: the same as OneDrive (same program and packages); Docs / Sheets / Slides open in the browser; sign in from Settings |
 
 Options of `scripts/install.sh`:
 

@@ -34,3 +34,5 @@ go
 fuse3
 nautilus-python
 xdg-user-dirs
+# gdrive: the same program and packages as onedrive (install.sh lists them for it)
+## gdrive | Google Drive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus; Docs / Sheets / Slides mở trong trình duyệt

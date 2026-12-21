@@ -17,7 +17,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"sell-onedrive/internal/names"
+	"sell-onedrive/internal/place"
+	"sell-onedrive/internal/remote"
 )
 
 // Folders backed up, by their XDG key, with the name of their folder in OneDrive (OneDrive's own).
@@ -73,10 +74,17 @@ func onSameDisk(root, p string) bool {
 
 var sameDisk = onSameDisk // (tests)
 
-// refused: a part of rel OneDrive does not take as a name
-func refused(rel string) bool {
+// isContents: p holds a drive's downloaded files (place's mark in it; also its copy being made, and one set
+// aside) — never moved by a backup (audit 6.160.8 R1-04)
+func isContents(p string) bool {
+	_, err := os.Lstat(filepath.Join(p, place.MarkName))
+	return err == nil
+}
+
+// refused: a part of rel the drive does not take as a name (its own rules: audit 6.160.8 R3-H8)
+func refused(rules remote.Names, rel string) bool {
 	for _, part := range strings.Split(rel, string(filepath.Separator)) {
-		if names.Check(part) != nil {
+		if rules.Check(part) != nil {
 			return true
 		}
 	}
@@ -86,7 +94,7 @@ func refused(rel string) bool {
 // Move moves what src holds into dst (merged). Each file is copied whole and synced before its original
 // goes; a name dst already has is kept and the moved file renamed "name (host).ext". Folders emptied are
 // removed, src itself stays. progress(done, total) after each file.
-func Move(ctx context.Context, src, dst, host string, progress func(done, total int)) (Result, error) {
+func Move(ctx context.Context, src, dst, host string, rules remote.Names, progress func(done, total int)) (Result, error) {
 	var res Result
 	type job struct{ from, to string }
 	var jobs []job
@@ -103,12 +111,15 @@ func Move(ctx context.Context, src, dst, host string, progress func(done, total 
 		case d.IsDir() && !sameDisk(src, p):
 			res.Skipped = append(res.Skipped, rel)
 			return filepath.SkipDir
-		case d.IsDir() && refused(rel):
+		case d.IsDir() && isContents(p): // (a drive's downloaded files, maybe the only copy of what it did not send)
+			res.Skipped = append(res.Skipped, rel)
+			return filepath.SkipDir
+		case d.IsDir() && refused(rules, rel):
 			res.Left = append(res.Left, rel)
 			return filepath.SkipDir
 		case d.IsDir():
 			dirs = append(dirs, p)
-		case d.Type().IsRegular() && refused(rel):
+		case d.Type().IsRegular() && refused(rules, rel):
 			res.Left = append(res.Left, rel)
 		case d.Type().IsRegular():
 			jobs = append(jobs, job{p, filepath.Join(dst, rel)})

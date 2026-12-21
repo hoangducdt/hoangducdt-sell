@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sell-onedrive/internal/remote"
 	"time"
 )
 
@@ -23,6 +24,9 @@ type Token struct {
 type Store struct {
 	Path    string
 	Keyring Keyring // nil: the file
+	// Warn hears that the keyring failed and the login went into the file instead (0600; back in the keyring
+	// at the next save that works) — audit 6.160.8 R2-05; nil: not said
+	Warn func(string)
 }
 
 // Keyring keeps a secret for the user (the Secret Service: GNOME Keyring, KWallet…).
@@ -33,7 +37,7 @@ type Keyring interface {
 }
 
 // ErrLocked: the keyring cannot be read now (locked, not started yet).
-var ErrLocked = errors.New("auth: the keyring is locked")
+var ErrLocked = remote.ErrKeyringLocked
 
 // Load returns the saved token, or ErrNeedLogin when there is none. A file readable by others is
 // tightened back to 0600.
@@ -79,6 +83,8 @@ func (s Store) Save(t *Token) error {
 		}
 		if err == nil {
 			t = &Token{Scope: t.Scope, InKeyring: true} // (a copy: the caller's stays whole)
+		} else if s.Warn != nil {
+			s.Warn(fmt.Sprintf("the keyring did not take the login (%v): kept in %s for now (0600)", err, s.Path))
 		}
 	}
 	dir := filepath.Dir(s.Path)
@@ -124,13 +130,21 @@ func (s Store) Save(t *Token) error {
 	return nil
 }
 
-// Delete removes the login (sign out).
+// Delete removes the login (sign out): the file, and the keyring's copy when the file says it is there. That
+// copy not removed: signed out here all the same, and said (audit 6.160.8 R1-17: it was dropped, the sign-out
+// reported done with the token left in the keyring).
 func (s Store) Delete() error {
+	var kerr error
 	if s.Keyring != nil {
-		_ = s.Keyring.Delete() // (none, or a keyring that does not work: the file says whether it is used)
+		var t Token
+		b, _ := os.ReadFile(s.Path)
+		inKeyring := json.Unmarshal(b, &t) == nil && t.InKeyring
+		if err := s.Keyring.Delete(); err != nil && inKeyring { // (none there otherwise: nothing to say)
+			kerr = fmt.Errorf("auth: signed out, but the keyring kept its copy: %w", err)
+		}
 	}
 	if err := os.Remove(s.Path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
+		return errors.Join(err, kerr)
 	}
-	return nil
+	return kerr
 }

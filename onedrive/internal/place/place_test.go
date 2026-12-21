@@ -202,6 +202,9 @@ func TestCutBeforeTheRecord(t *testing.T) {
 	e.fill(e.o.Default)
 	data := e.disk + "/.OneDrive-data"
 	e.fill(data)
+	if err := errors.Join(mark(data, e.o), mark(e.o.Default, e.o)); err != nil { // (as its own copy is)
+		t.Fatal(err)
+	}
 	if err := (&record{Dir: e.o.Default, Moving: data}).save(e.o.Record); err != nil {
 		t.Fatal(err)
 	}
@@ -312,4 +315,285 @@ func TestRealDisks(t *testing.T) {
 	}
 	e.check(r.Dir)
 	e.none(e.o.Default)
+}
+
+// audit 6.160.8 R1-01 / R3-C1: a ".part" beside the new place that this drive did not make is not removed.
+func TestForeignPartIsKept(t *testing.T) {
+	e := setup(t)
+	e.fill(e.o.Default)
+	foreign := e.disk + "/.OneDrive-data.part"
+	if err := errors.Join(os.MkdirAll(foreign, 0o755), os.WriteFile(foreign+"/mine.txt", []byte("the user's"), 0o644)); err != nil {
+		t.Fatal(err)
+	}
+	r := e.open()
+	e.check(r.Dir)
+	if b, err := os.ReadFile(foreign + ".old1/mine.txt"); err != nil || string(b) != "the user's" {
+		t.Fatalf("the user's .part: %q %v", b, err)
+	}
+}
+
+// audit 6.160.8 R1-02 / R3-C3: a move recorded as begun, and a folder at its place this drive did not make
+// (no copy of its own was ever finished there): not taken for the contents, the old ones not removed.
+func TestResumeTakesOnlyItsOwnCopy(t *testing.T) {
+	e := setup(t)
+	e.fill(e.o.Default)
+	data := e.disk + "/.OneDrive-data"
+	if err := errors.Join(os.MkdirAll(data, 0o755), os.WriteFile(data+"/other", []byte("x"), 0o644)); err != nil {
+		t.Fatal(err)
+	}
+	if err := (&record{Dir: e.o.Default, Moving: data}).save(e.o.Record); err != nil {
+		t.Fatal(err)
+	}
+	r := e.open()
+	e.check(r.Dir)
+	if b, err := os.ReadFile(data + ".old1/other"); err != nil || string(b) != "x" {
+		t.Fatalf("the folder that was there: %q %v", b, err)
+	}
+}
+
+// audit 6.160.8 R1-02: the record renamed into place, then its folder not synced: the move is done (the record
+// is what the next start reads) — not undone by renaming the contents away from where it points.
+func TestRecordPublishedButNotSynced(t *testing.T) {
+	e := setup(t)
+	e.fill(e.o.Default)
+	sd := syncDir
+	t.Cleanup(func() { syncDir = sd })
+	syncDir = func(p string) error {
+		if p == filepath.Dir(e.o.Record) {
+			if b, _ := os.ReadFile(e.o.Record); strings.Contains(string(b), `"drop"`) {
+				return syscall.EIO
+			}
+		}
+		return sd(p)
+	}
+	r, err := Open(context.Background(), e.o)
+	syncDir = sd
+	data := e.disk + "/.OneDrive-data"
+	if err != nil || r.Dir != data {
+		t.Fatalf("%+v %v", r, err)
+	}
+	e.check(data)
+	r = e.open()
+	e.check(r.Dir)
+	e.none(e.o.Default)
+}
+
+// audit 6.160.8 R1-03 / R3-C2: two drives never share their contents — folders whose names differ by a dot,
+// and a place already holding another drive's contents (refused, those left as they are).
+func TestDrivesNeverShareContents(t *testing.T) {
+	if Beside("/d/Cloud") == Beside("/d/.Cloud") {
+		t.Fatal("/d/Cloud and /d/.Cloud share " + Beside("/d/Cloud"))
+	}
+	e := setup(t)
+	e.fill(e.o.Default)
+	a := e.open()
+	other := e.o
+	other.Record, other.Default = e.home+"/st2/files-place.json", e.home+"/st2/files"
+	e.fill(other.Default)
+	r, err := Open(context.Background(), other)
+	if err != nil || r.Dir != other.Default || r.Problem != Denied {
+		t.Fatalf("%+v %v", r, err)
+	}
+	e.check(a.Dir)
+	e.check(other.Default)
+	e.none(a.Dir + ".old1")
+}
+
+// audit 6.160.8 R3-H9: another disk at the same mount point (the contents' folder not on it): with changes
+// not sent, their only copy was on the other disk — not started over an empty folder (ErrDisk, as a disk not
+// mounted); all sent, a new folder (downloaded again as opened).
+func TestAnotherDiskAtTheSameMountPoint(t *testing.T) {
+	e := setup(t)
+	e.fill(e.o.Default)
+	data := e.open().Dir
+	if err := os.Rename(data, e.disk+"/elsewhere"); err != nil { // (what the new disk lacks)
+		t.Fatal(err)
+	}
+	unsent := true
+	e.o.Unsent = func() (bool, error) { return unsent, nil }
+	if _, err := Open(context.Background(), e.o); !errors.Is(err, ErrDisk) {
+		t.Fatalf("Open: %v", err)
+	}
+	unsent = false
+	if r := e.open(); r.Dir != data { // (made by the cache, empty)
+		t.Fatalf("%+v", r)
+	}
+}
+
+// audit 6.160.8 R2-07: a folder others can write to (a shared 1777 one): another user could swap the copy
+// being made for a link between its removal and its making. Not taken as the contents' place.
+func TestProbeRefusesWorldWritableParent(t *testing.T) {
+	d := filepath.Join(t.TempDir(), "shared")
+	if err := os.Mkdir(d, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(d, 0o1777); err != nil {
+		t.Fatal(err)
+	}
+	if why, err := probe(d); err == nil || why != Denied {
+		t.Fatalf("%q %v", why, err)
+	}
+	if err := os.Chmod(d, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := probe(d); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// audit 6.160.8 N1: another drive's folder (a FUSE mount) inside a folder this drive removes or copies — the
+// old contents after a move, a copy no longer wanted, a store reset: never gone through, never emptied.
+func TestRemoveTreeStopsAtAMountInside(t *testing.T) {
+	e := setup(t)
+	old := e.home + "/old"
+	inner := old + "/sub" // (the other drive's mount)
+	if err := os.MkdirAll(inner, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(inner+"/cloud.txt", []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dev := device
+	device = func(p string) (uint64, error) {
+		if p == inner || strings.HasPrefix(p, inner+"/") {
+			return 9, nil
+		}
+		return dev(p)
+	}
+	if err := RemoveTree(old); err == nil {
+		t.Fatal("removed through a mount")
+	}
+	if _, err := os.Stat(inner + "/cloud.txt"); err != nil {
+		t.Fatalf("the other drive's file: %v", err)
+	}
+	if err := copyTree(context.Background(), old, e.home+"/copy", func(int64, int64) {}); err == nil {
+		t.Fatal("copied through a mount")
+	}
+	if _, err := os.Stat(e.home + "/copy/sub/cloud.txt"); err == nil {
+		t.Fatal("the other drive's files copied")
+	}
+	device = dev
+	if err := RemoveTree(old); err != nil || exists(old) {
+		t.Fatalf("one disk: %v", err)
+	}
+}
+
+// audit 6.160.8 N1: a drive's folder inside contents marked as a drive's (its own, the other's, a default
+// place, a copy being made): refused, not mounted there.
+func TestMountInsideContentsRefused(t *testing.T) {
+	e := setup(t)
+	// (the other drive's contents kept at their default place: "space", "failed"…)
+	other := Options{Record: e.home + "/st2/files-place.json", Default: e.home + "/st2/files"}
+	if err := os.MkdirAll(other.Default, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(context.Background(), other); err != nil {
+		t.Fatal(err)
+	}
+	if got := InsideContents(other.Default + "/x/OneDrive"); got != other.Default {
+		t.Fatalf("InsideContents: %q", got)
+	}
+	if got := InsideContents(e.disk + "/OneDrive"); got != "" {
+		t.Fatalf("a plain folder: %q", got)
+	}
+	e.o.Mount = other.Default + "/x/OneDrive"
+	if _, err := Open(context.Background(), e.o); err == nil {
+		t.Fatal("opened with its folder inside another drive's contents")
+	}
+}
+
+// audit 6.160.8 R3b-H1: the mark named the record file by its path — the home renamed or moved, XDG_STATE_HOME
+// set, both drives refused their own contents for good ("holds another drive's files"). A mark made then
+// (the record's old path, gone now) is taken back and made again; another drive's is never taken.
+func TestMarkSurvivesMovedStateDir(t *testing.T) {
+	e := setup(t)
+	if _, err := Open(context.Background(), e.o); err != nil {
+		t.Fatal(err)
+	}
+	data := Beside(e.o.Mount)
+	if err := os.WriteFile(data+"/"+markName, []byte(e.o.Record), 0o600); err != nil { // (a mark of before)
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(e.home+"/new", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(e.home+"/st", e.home+"/new/st"); err != nil {
+		t.Fatal(err)
+	}
+	moved := e.o
+	moved.Record, moved.Default = e.home+"/new/st/files-place.json", e.home+"/new/st/files"
+	r, err := Open(context.Background(), moved)
+	if err != nil || r.Problem != "" || r.Dir != data {
+		t.Fatalf("%+v %v: its own contents refused", r, err)
+	}
+	if b, _ := os.ReadFile(data + "/" + markName); strings.HasPrefix(string(b), "/") {
+		t.Fatalf("mark %q: still a path", b)
+	}
+	// moved again, the new mark with it
+	if err := os.Rename(e.home+"/new/st", e.home+"/st"); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := Open(context.Background(), e.o); err != nil || r.Problem != "" || r.Dir != data {
+		t.Fatalf("%+v %v: moved back", r, err)
+	}
+}
+
+func TestMarkFromOtherAccountStillRefused(t *testing.T) {
+	e := setup(t)
+	data := Beside(e.o.Mount)
+	if err := os.MkdirAll(data, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// the other drive's mark, of before (a path gone) and of now
+	for _, m := range []string{e.home + "/gone/gdrive/files-place.json", "gdrive:0123"} {
+		if err := os.WriteFile(data+"/"+markName, []byte(m), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if r, err := Open(context.Background(), e.o); err == nil && r.Dir == data {
+			t.Fatalf("%s: another drive's contents taken", m)
+		}
+		if b, _ := os.ReadFile(data + "/" + markName); string(b) != m {
+			t.Fatalf("its mark changed: %q", b)
+		}
+	}
+}
+
+// audit 6.160.8 R3b-H4: a folder chosen through a link of the user's own (~/Data -> /mnt/F): the link's own
+// mode (0777) was taken as "others can write", the contents kept on the system disk. Its target is what counts.
+func TestProbeThroughSymlinkedParent(t *testing.T) {
+	root := t.TempDir()
+	target := filepath.Join(root, "disk")
+	if err := os.Mkdir(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "Data")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	if why, err := probe(link); err != nil {
+		t.Fatalf("%q %v: refused through the user's link", why, err)
+	}
+	if err := os.Chmod(target, 0o1777); err != nil { // (its target shared: refused as before)
+		t.Fatal(err)
+	}
+	if why, err := probe(link); err == nil || why != Denied {
+		t.Fatalf("%q %v: a shared target taken", why, err)
+	}
+	// a link in a folder others can write in: could be swapped for another — refused
+	if err := os.Chmod(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	shared := filepath.Join(root, "shared")
+	if err := os.Mkdir(shared, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(shared, 0o1777); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, shared+"/Data"); err != nil {
+		t.Fatal(err)
+	}
+	if why, err := probe(shared + "/Data"); err == nil || why != Denied {
+		t.Fatalf("%q %v: a link others could swap", why, err)
+	}
 }

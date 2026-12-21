@@ -9,6 +9,8 @@ package place
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -81,10 +83,179 @@ type Result struct {
 	Err     error  // its cause
 }
 
-// Beside is the folder for the contents beside the one the drive shows in.
+// Beside is the folder for the contents beside the one the drive shows in. (The name kept whole: "Cloud" and
+// ".Cloud" are two folders — audit 6.160.8 R1-03.)
 func Beside(mount string) string {
-	return filepath.Join(filepath.Dir(mount), "."+strings.TrimLeft(filepath.Base(mount), ".")+"-data")
+	return filepath.Join(filepath.Dir(mount), "."+filepath.Base(mount)+"-data")
 }
+
+// markName is the file in a folder of contents (and in its copy being made) that says whose it is: the
+// drive's account and an id of its own ("gdrive:5f…", kept beside the record: it goes where the state goes).
+// Only a folder with this drive's mark is removed, renamed or taken as a copy of its own (audit 6.160.8
+// R1-01, R1-02, R1-03). A mark of before was the record file's path: a home moved, both drives refused their
+// own contents (R3b-H1).
+const markName = ".sell-place"
+
+// MarkName: a folder holding it is a drive's downloaded files (a backup leaves it where it is).
+const MarkName = markName
+
+func owner(dir string) string {
+	if fi, err := os.Lstat(dir); err != nil || !fi.IsDir() {
+		return ""
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, markName))
+	return string(b)
+}
+
+// account is the drive's: its state folder's name (onedrive, gdrive).
+func account(o Options) string { return filepath.Base(filepath.Dir(o.Record)) }
+
+// accountOf is the account a mark says (one of before: the folder of the record file it names).
+func accountOf(m string) string {
+	if strings.HasPrefix(m, "/") {
+		return filepath.Base(filepath.Dir(m))
+	}
+	a, _, _ := strings.Cut(m, ":")
+	return a
+}
+
+// myMark is this drive's mark; its id is made the first time.
+func myMark(o Options) (string, error) {
+	file := filepath.Join(filepath.Dir(o.Record), "files-place.id")
+	if b, err := os.ReadFile(file); err == nil && len(strings.TrimSpace(string(b))) > 0 {
+		return account(o) + ":" + strings.TrimSpace(string(b)), nil
+	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	id := make([]byte, 16)
+	if _, err := rand.Read(id); err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return "", err
+	}
+	if err := writeFileSynced(file, []byte(hex.EncodeToString(id)+"\n")); err != nil {
+		return "", err
+	}
+	return myMark(o)
+}
+
+// writeFileSynced writes a file whole (a temporary file renamed over it), on the disk.
+func writeFileSynced(file string, b []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(file), ".place-*")
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
+		err = os.Rename(f.Name(), file)
+	}
+	if err != nil {
+		_ = os.Remove(f.Name())
+	}
+	return err
+}
+
+// ours: dir has this drive's mark — or one it made before the mark was an id (the record's path: this one, or
+// one of this account gone since, the state moved).
+func ours(dir string, o Options) bool {
+	w := owner(dir)
+	if w == "" {
+		return false
+	}
+	if m, err := myMark(o); err == nil && w == m {
+		return true
+	}
+	return strings.HasPrefix(w, "/") && (w == o.Record || accountOf(w) == account(o) && !exists(w))
+}
+
+// theirs: dir has the other drive's mark (never used, moved or removed by this one).
+func theirs(dir string, o Options) bool {
+	w := owner(dir)
+	return w != "" && accountOf(w) != account(o)
+}
+
+// mark puts this drive's mark in dir, a folder (not a link) of its own.
+func mark(dir string, o Options) error {
+	if fi, err := os.Lstat(dir); err != nil || !fi.IsDir() {
+		return fmt.Errorf("place: %s is not a folder: %v", dir, err)
+	}
+	m, err := myMark(o)
+	if err != nil {
+		return err
+	}
+	if owner(dir) == m {
+		return nil
+	}
+	f, err := os.CreateTemp(dir, ".place-*")
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(m)
+	if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
+		err = os.Rename(f.Name(), filepath.Join(dir, markName))
+	}
+	if err != nil {
+		_ = os.Remove(f.Name())
+	}
+	return err
+}
+
+// errMountInside: another file system (the other drive's FUSE mount…) is inside a folder this drive would
+// remove or copy: going through it would empty or copy that drive (audit 6.160.8 N1).
+var errMountInside = errors.New("place: another disk is mounted inside")
+
+// RemoveTree removes p and all in it, never through another file system mounted inside: refused, nothing
+// removed, when there is one.
+func RemoveTree(p string) error {
+	root, err := device(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := filepath.WalkDir(p, func(q string, e fs.DirEntry, err error) error {
+		if err != nil || !e.IsDir() {
+			return err
+		}
+		if d, err := device(q); err != nil {
+			return err
+		} else if d != root {
+			return fmt.Errorf("%w: %s", errMountInside, q)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	return os.RemoveAll(p)
+}
+
+// InsideContents returns the folder of a drive's contents (one with the mark: its own, the other drive's, a
+// copy being made) that dir is in, or is; "" for none. A drive's folder there would be gone through when those
+// contents move (audit 6.160.8 N1).
+func InsideContents(dir string) string {
+	for p := filepath.Clean(dir); ; p = filepath.Dir(p) {
+		if fi, err := os.Lstat(filepath.Join(p, markName)); err == nil && fi.Mode().IsRegular() {
+			return p
+		}
+		if p == filepath.Dir(p) {
+			return ""
+		}
+	}
+}
+
+// aside renames p out of the way (p.old1, p.old2…): what it holds may be someone's, never removed.
+func aside(p string) error {
+	for n := 1; ; n++ {
+		if a := fmt.Sprintf("%s.old%d", p, n); !exists(a) {
+			return os.Rename(p, a)
+		}
+	}
+}
+
+// errShared: the place holds another drive's contents.
+var errShared = errors.New("place: the folder beside holds another drive's files")
 
 // existing is p or its nearest ancestor that exists.
 func existing(p string) string {
@@ -164,10 +335,24 @@ func (r *record) save(file string) error {
 	if err := os.Rename(f.Name(), file); err != nil {
 		return err
 	}
-	return syncDir(filepath.Dir(file))
+	if err := syncDir(filepath.Dir(file)); err != nil {
+		return unsynced{err}
+	}
+	return nil
 }
 
-func syncDir(p string) error {
+// unsynced: the record is in place (what the next start reads), its folder not flushed — a move recorded so is
+// done, not undone (audit 6.160.8 R1-02: undoing it left the record pointing where the contents no longer were).
+type unsynced struct{ error }
+
+func (u unsynced) Unwrap() error { return u.error }
+
+func published(err error) bool {
+	var u unsynced
+	return err == nil || errors.As(err, &u)
+}
+
+var syncDir = func(p string) error { // (tests: a disk that fails)
 	d, err := os.Open(p)
 	if err != nil {
 		return err
@@ -199,8 +384,14 @@ func Open(ctx context.Context, o Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	// its folder inside a drive's contents: moved or reset, they would be gone through it (audit 6.160.8 N1)
+	if o.Mount != "" {
+		if c := InsideContents(o.Mount); c != "" {
+			return Result{}, fmt.Errorf("%w: %s is inside %s", errShared, o.Mount, c)
+		}
+	}
 	// a move cut between its last steps: what is at Moving is whole (it has that name only then)
-	if r.Moving != "" && exists(r.Moving) {
+	if r.Moving != "" && exists(r.Moving) && ours(r.Moving, o) {
 		old := r.Dir
 		r.Dir, r.Root, r.Moving, r.Boot, r.Drop = r.Moving, rootOf(r.Moving), "", "", old
 		if err := r.save(o.Record); err != nil {
@@ -210,7 +401,25 @@ func Open(ctx context.Context, o Options) (Result, error) {
 	if err := r.drop(o); err != nil {
 		return Result{}, err
 	}
+	// the contents marked as this drive's (those from before the mark too); another drive's: never used
+	if fi, err := os.Lstat(r.Dir); err == nil && fi.IsDir() {
+		if theirs(r.Dir, o) { // (one of this account's of another id: the record says it is these)
+			return Result{}, fmt.Errorf("%w: %s", errShared, r.Dir)
+		}
+		if err := mark(r.Dir, o); err != nil {
+			return Result{}, err
+		}
+	}
 	to := want(o)
+	// its disk there, its folder not (another disk at the same mount point): with changes not sent, their only
+	// copy was in it — not started over an empty one (audit 6.160.8 R3-H9)
+	if r.Dir != o.Default && !r.away(o) && !exists(r.Dir) && o.Unsent != nil {
+		if u, err := o.Unsent(); err != nil {
+			return Result{}, err
+		} else if u {
+			return Result{}, ErrDisk
+		}
+	}
 	if r.away(o) {
 		if to == "" || r.Dir == Beside(o.Mount) {
 			return Result{}, ErrDisk
@@ -244,6 +453,9 @@ func Open(ctx context.Context, o Options) (Result, error) {
 	if !exists(r.Dir) { // (nothing to move yet: the default place)
 		return Result{Dir: o.Default, Problem: why, Err: err}, (&record{Dir: o.Default}).save(o.Record)
 	}
+	if errors.Is(err, errShared) { // (and what was not sent is where it was)
+		return Result{Dir: r.Dir, Problem: why, Err: err}, nil
+	}
 	return Result{Dir: r.Dir, Problem: why, Err: err}, nil
 }
 
@@ -254,9 +466,20 @@ func (r *record) drop(o Options) error {
 	if r.Drop == "" {
 		return nil
 	}
-	if r.Drop != r.Dir {
-		if err := os.RemoveAll(r.Drop); err != nil {
-			return err
+	// (removed only with the contents where the record points, and only what this drive made)
+	if r.Drop != r.Dir && exists(r.Drop) {
+		if owner(r.Dir) == "" && exists(r.Dir) { // (recorded before the mark was)
+			if err := mark(r.Dir, o); err != nil {
+				return err
+			}
+		}
+		if !ours(r.Dir, o) {
+			return fmt.Errorf("place: %s is not there, %s kept", r.Dir, r.Drop)
+		}
+		if ours(r.Drop, o) {
+			if err := RemoveTree(r.Drop); err != nil {
+				return err
+			}
 		}
 	}
 	r.Drop = ""
@@ -268,8 +491,10 @@ func (r *record) forget(o Options) error {
 	if r.Moving == "" {
 		return nil
 	}
-	if err := os.RemoveAll(part(r.Moving)); err != nil {
-		return err
+	if p := part(r.Moving); ours(p, o) {
+		if err := RemoveTree(p); err != nil {
+			return err
+		}
 	}
 	r.Moving, r.Boot = "", ""
 	return r.save(o.Record)
@@ -288,12 +513,14 @@ func (r *record) move(ctx context.Context, o Options, to string) (string, error)
 			return why, err
 		}
 	}
-	// contents left there by another installation: they may hold what was never sent — set aside, not removed
-	for n := 1; exists(to); n++ {
-		if aside := fmt.Sprintf("%s.old%d", to, n); !exists(aside) {
-			if err := os.Rename(to, aside); err != nil {
-				return Failed, err
-			}
+	// contents left there by another installation: they may hold what was never sent — set aside, not removed;
+	// another drive's in use: refused
+	if exists(to) {
+		if theirs(to, o) {
+			return Denied, fmt.Errorf("%w: %s", errShared, to)
+		}
+		if err := aside(to); err != nil {
+			return Failed, err
 		}
 	}
 	done := func() error { // the contents are at to: recorded, then the old ones go (drop)
@@ -301,14 +528,15 @@ func (r *record) move(ctx context.Context, o Options, to string) (string, error)
 			return err
 		}
 		n := record{Dir: to, Root: rootOf(to), Drop: r.Dir}
-		if err := n.save(o.Record); err != nil {
-			return err
+		err := n.save(o.Record)
+		if published(err) {
+			*r = n
+			return nil
 		}
-		*r = n
-		return nil
+		return err
 	}
 	if !exists(r.Dir) {
-		if err := os.MkdirAll(to, 0o700); err != nil {
+		if err := errors.Join(os.MkdirAll(to, 0o700), mark(to, o)); err != nil {
 			return Failed, err
 		}
 		return Failed, done()
@@ -316,9 +544,16 @@ func (r *record) move(ctx context.Context, o Options, to string) (string, error)
 	boot, _ := os.ReadFile("/proc/sys/kernel/random/boot_id")
 	now := strings.TrimSpace(string(boot))
 	// a copy from another boot: the sizes can be there without the data (a power cut)
-	if r.Moving != to || (r.Boot != "synced" && r.Boot != now) {
-		if err := os.RemoveAll(part(to)); err != nil {
-			return Failed, err
+	if p := part(to); exists(p) {
+		switch {
+		case !ours(p, o): // (someone's own folder of that name)
+			if err := aside(p); err != nil {
+				return Failed, err
+			}
+		case r.Moving != to || (r.Boot != "synced" && r.Boot != now):
+			if err := RemoveTree(p); err != nil {
+				return Failed, err
+			}
 		}
 	}
 	m := *r
@@ -327,7 +562,7 @@ func (r *record) move(ctx context.Context, o Options, to string) (string, error)
 		return Failed, err
 	}
 	r.Moving, r.Boot = to, now
-	err := rename(r.Dir, to)
+	err := rename(r.Dir, to) // (it holds the mark: a copy of this drive's at to)
 	if err == nil {
 		old := r.Dir
 		if err := done(); err != nil {
@@ -336,6 +571,14 @@ func (r *record) move(ctx context.Context, o Options, to string) (string, error)
 		return "", nil
 	}
 	if !errors.Is(err, syscall.EXDEV) {
+		return Failed, err
+	}
+	if !exists(part(to)) {
+		if err := os.Mkdir(part(to), 0o700); err != nil {
+			return Failed, err
+		}
+	}
+	if err := mark(part(to), o); err != nil {
 		return Failed, err
 	}
 	if err := copyTree(ctx, r.Dir, part(to), func(d, t int64) {
@@ -384,6 +627,33 @@ func probe(dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return Denied, err
 	}
+	// others able to write here (a shared folder): a copy being made could be swapped for a link — audit
+	// 6.160.8 R2-07; one of another user's the same if its group may write. Through a link (~/Data -> /mnt/F):
+	// its target's mode, not the link's (0777: the contents were kept on the system disk — R3b-H4); the link
+	// itself the user's, in a folder no one else can write in (else it could be swapped)
+	shared := func(fi fs.FileInfo) bool {
+		st := fi.Sys().(*syscall.Stat_t)
+		return fi.Mode().Perm()&0o002 != 0 || (int(st.Uid) != os.Getuid() && fi.Mode().Perm()&0o020 != 0)
+	}
+	fi, err := os.Lstat(dir)
+	if err != nil {
+		return Denied, err
+	}
+	if fi.Mode()&fs.ModeSymlink != 0 {
+		up, err := os.Stat(filepath.Dir(dir))
+		if err != nil {
+			return Denied, err
+		}
+		if int(fi.Sys().(*syscall.Stat_t).Uid) != os.Getuid() || shared(up) {
+			return Denied, fmt.Errorf("place: %s is a link others could change", dir)
+		}
+		if fi, err = os.Stat(dir); err != nil {
+			return Denied, err
+		}
+	}
+	if shared(fi) {
+		return Denied, fmt.Errorf("place: others can write in %s", dir)
+	}
 	t, err := os.MkdirTemp(dir, ".sell-probe-")
 	if err != nil {
 		return Denied, err
@@ -398,7 +668,7 @@ func probe(dir string) (string, error) {
 	if err != nil {
 		return Unsupported, err
 	}
-	fi, err := os.Stat(p)
+	fi, err = os.Stat(p)
 	if err != nil {
 		return Unsupported, err
 	}
@@ -424,9 +694,19 @@ func same(a, b fs.FileInfo) bool {
 func copyTree(ctx context.Context, from, to string, progress func(done, total int64)) error {
 	var total, done int64
 	walk := func(root string, f func(p, rel string, fi fs.FileInfo) error) error {
+		dev, err := device(root)
+		if err != nil {
+			return err
+		}
 		return filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
 			if err == nil {
 				err = ctx.Err()
+			}
+			if err == nil && e.IsDir() { // (never through another drive mounted inside: audit 6.160.8 N1)
+				var d uint64
+				if d, err = device(p); err == nil && d != dev {
+					err = fmt.Errorf("%w: %s", errMountInside, p)
+				}
 			}
 			if err != nil {
 				return err
@@ -444,7 +724,7 @@ func copyTree(ctx context.Context, from, to string, progress func(done, total in
 	}
 	var need int64
 	if err := walk(from, func(_, rel string, fi fs.FileInfo) error {
-		if fi.Mode().IsRegular() {
+		if fi.Mode().IsRegular() && rel != markName {
 			total += used(fi)
 			if there, err := os.Lstat(filepath.Join(to, rel)); err != nil || !same(fi, there) {
 				need += used(fi)
@@ -475,7 +755,7 @@ func copyTree(ctx context.Context, from, to string, progress func(done, total in
 		switch {
 		case fi.IsDir():
 			return os.MkdirAll(dst, 0o700)
-		case !fi.Mode().IsRegular():
+		case !fi.Mode().IsRegular() || rel == markName:
 			return nil
 		}
 		if there, err := os.Lstat(dst); err == nil && same(fi, there) {
@@ -488,10 +768,13 @@ func copyTree(ctx context.Context, from, to string, progress func(done, total in
 	}
 	// what was dropped since a copy cut short goes; the rest must all be there
 	if err := walk(to, func(p, rel string, fi fs.FileInfo) error {
+		if rel == "." || rel == markName {
+			return nil
+		}
 		if _, err := os.Lstat(filepath.Join(from, rel)); !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
-		if err := os.RemoveAll(p); err != nil {
+		if err := RemoveTree(p); err != nil {
 			return err
 		}
 		if fi.IsDir() {
@@ -502,7 +785,7 @@ func copyTree(ctx context.Context, from, to string, progress func(done, total in
 		return err
 	}
 	return walk(from, func(_, rel string, fi fs.FileInfo) error {
-		if !fi.Mode().IsRegular() {
+		if !fi.Mode().IsRegular() || rel == markName {
 			return nil
 		}
 		there, err := os.Lstat(filepath.Join(to, rel))

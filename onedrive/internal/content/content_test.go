@@ -485,3 +485,28 @@ func TestHydrateProgress(t *testing.T) {
 		t.Fatalf("reported %d bytes in %d calls, want %d in ≥ 5", got, calls, 9*bs+3)
 	}
 }
+
+// audit 6.160.8 R1-06: the contents opened in another folder (their disk gone, the drive given another one)
+// while the database still says which blocks are there: those were taken as read, from a file not there —
+// a broken file, then ErrCorrupt. Records of another folder's contents are dropped; the same folder's kept.
+func TestCacheRecordsOfAnotherFolderAreDropped(t *testing.T) {
+	e := setup(t, Options{}, 5*bs+3)
+	if got := e.read(t, 0, len(e.data)); string(got) != string(e.data) {
+		t.Fatal("first read")
+	}
+	c2, err := New(filepath.Join(t.TempDir(), "elsewhere"), e.st, e.g, Options{BlockSize: bs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c2.Close()
+	p := make([]byte, len(e.data))
+	n, err := c2.ReadAt(ctx, e.item(t), p, 0)
+	if (err != nil && !errors.Is(err, io.EOF)) || string(p[:n]) != string(e.data) {
+		t.Fatalf("read in the new folder: %d %v", n, err)
+	}
+	var left int
+	_ = e.st.View(ctx, func(tx *store.Tx) error { ents, err := tx.CacheEntries(); left = len(ents); return err })
+	if left != 1 {
+		t.Fatalf("%d records", left)
+	}
+}

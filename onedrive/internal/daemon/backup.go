@@ -108,10 +108,15 @@ func onOurMount(p string) bool {
 // Called once the drive is mounted.
 func (d *Daemon) BackupReconcile() {
 	dirs := d.userDirs()
-	for key := range d.backupOld() {
+	for key, was := range d.backupOld() {
 		name := folderName(key)
 		target := filepath.Join(d.Mount, name)
 		if name == "" || dirs[key] == target {
+			continue
+		}
+		// only a folder xdg put back (at $HOME, nowhere, its old one): one pointed elsewhere — the other
+		// drive's, the user's own choice — is not taken back (audit 6.160.8 R3b-H2)
+		if cur := dirs[key]; cur != "" && cur != d.Home && cur != was {
 			continue
 		}
 		if err := os.MkdirAll(target, 0o755); err == nil {
@@ -203,7 +208,7 @@ func (d *Daemon) backupMove(key, src, target string) (int, error) {
 	if err := os.MkdirAll(target, 0o755); err != nil {
 		return 0, err
 	}
-	res, err := backup.Move(context.Background(), src, target, d.Host, func(done, total int) {
+	res, err := backup.Move(context.Background(), src, target, d.Host, d.G.Names(), func(done, total int) {
 		d.backupMu.Lock()
 		d.backupRun[key] = map[string]any{"done": done, "total": total}
 		d.backupMu.Unlock()

@@ -26,12 +26,15 @@ import (
 
 // States the daemon reports.
 const (
-	StateOK        = "ok"
-	StateSyncing   = "syncing"
-	StateOffline   = "offline"
-	StateNeedLogin = "need-login"
-	StatePaused    = "paused"
-	StateError     = "error"
+	StateOK         = "ok"
+	StateSyncing    = "syncing"
+	StateOffline    = "offline"
+	StateNeedLogin  = "need-login"
+	StateLocked     = "keyring-locked" // the login is in a keyring that cannot be read now (R4-F3)
+	StateAppRevoked = "app-revoked"    // the application signing in is no longer accepted (R2-02)
+	StateDiskFull   = "disk-full"      // the disk of its store or contents is full (R3c-L4)
+	StatePaused     = "paused"
+	StateError      = "error"
 )
 
 // Daemon is one mounted drive.
@@ -73,23 +76,27 @@ type Daemon struct {
 	KeepGone   time.Duration // (the same)
 	rulesMu    sync.Mutex
 
-	mu        sync.Mutex
-	state     string
-	lastErr   string
-	paused    bool
-	pausedBy  string // "auto" (the shell's auto-pause) / "user"; "" when not paused
-	cached    int64  // blocks in the cache, as of cachedAt (cachedBlocks)
-	cachedAt  time.Time
-	recent    []map[string]any // finished lately, oldest first (at most recentMax)
-	until     time.Time        // a pause for a while: when it ends (zero: until resumed)
-	owner     string
-	quota     [2]int64
-	lastSync  time.Time
-	transfers map[string]map[string]any // in progress, by path
-	wake      chan struct{}
+	mu       sync.Mutex
+	state    string
+	lastErr  string
+	paused   bool
+	pausedBy string // "auto" (the shell's auto-pause) / "user"; "" when not paused
+	cached   int64  // blocks in the cache, as of cachedAt (cachedBlocks)
+	// accountSeen: the account checked once (checkAccount) since the start or the last sign-in / sign-out
+	accountSeen bool
+	cachedAt    time.Time
+	recent      []map[string]any // finished lately, oldest first (at most recentMax)
+	until       time.Time        // a pause for a while: when it ends (zero: until resumed)
+	owner       string
+	quota       [2]int64
+	lastSync    time.Time
+	transfers   map[string]map[string]any // in progress, by path
+	wake        chan struct{}
 
 	login       map[string]any // the sign-in in progress: url, code, expiresIn
 	loggingIn   bool
+	loginStop   context.CancelFunc // ends the sign-in in progress (loginCancel — R4-F6)
+	loginEnded  bool               // it was ended here: no result said
 	loginResult string             // the last sign-in: ok / declined / expired / offline / failed
 	roundCancel context.CancelFunc // ends the round running (sign-out)
 	restart     bool               // another account signed in: Run ends for a fresh start
@@ -258,12 +265,29 @@ func (d *Daemon) once(ctx context.Context) {
 		cancel()
 	}()
 	d.setState(StateSyncing, "")
-	// another account signed in: nothing of the old one is sent into it (F-R2-04)
-	if changed, err := d.checkAccount(ctx); changed || (err != nil && !remote.IsOffline(err) && !errors.Is(err, remote.ErrNeedLogin)) {
-		if err != nil {
-			d.setState(StateError, err.Error())
-		} else {
-			d.restart = true
+	// another account signed in: nothing of the old one is sent into it (F-R2-04). Not known yet (a moment
+	// offline right after a sign-in): nothing runs — the queue's operations by ID could act in another drive
+	// (audit 6.160.8 R1-07); seen once since the start, a moment offline is not a stop.
+	changed, err := d.checkAccount(ctx)
+	switch {
+	case changed:
+		d.restart = true
+		return
+	case err == nil:
+		d.mu.Lock()
+		d.accountSeen = true
+		d.mu.Unlock()
+	case errors.Is(err, remote.ErrAppRevoked):
+		d.setState(StateAppRevoked, "")
+		return
+	case !remote.IsOffline(err) && !errors.Is(err, remote.ErrNeedLogin):
+		d.setState(StateError, err.Error())
+		return
+	case !d.seenAccount():
+		if errors.Is(err, remote.ErrKeyringLocked) {
+			d.setState(StateLocked, "")
+		} else if remote.IsOffline(err) {
+			d.setState(StateOffline, "")
 		}
 		return
 	}
@@ -285,6 +309,7 @@ func (d *Daemon) once(ctx context.Context) {
 		d.logf("cache: %v", err)
 	} else if freed > 0 {
 		d.logf("cache: freed %d bytes", freed)
+		d.cacheChanged()
 	}
 	stats, err := d.Y.Sync(ctx)
 	if err == nil {
@@ -295,10 +320,14 @@ func (d *Daemon) once(ctx context.Context) {
 	case ctx.Err() != nil: // signed out meanwhile (its state is set)
 	case errors.Is(err, remote.ErrNeedLogin):
 		d.setState(StateNeedLogin, "")
+	case errors.Is(err, remote.ErrKeyringLocked):
+		d.setState(StateLocked, "")
+	case errors.Is(err, remote.ErrAppRevoked):
+		d.setState(StateAppRevoked, "")
 	case remote.IsOffline(err):
 		d.setState(StateOffline, "")
 	case err != nil:
-		d.setState(StateError, err.Error())
+		d.setState(failState(err))
 		d.logf("sync: %v", err)
 	default:
 		d.mu.Lock()
@@ -386,11 +415,21 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	return out, err
 }
 
-// cachedBlocks: the blocks in the cache, counted again at most every 10 s (each entry's bitmap is read —
-// too much for each status: audit 6.159.10 P5-3)
+var clock = time.Now // (tests)
+
+// seenAccount: the account was asked for and matched once since the start or the last sign-in.
+func (d *Daemon) seenAccount() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.accountSeen
+}
+
+// cachedBlocks: the blocks in the cache, counted again at most every minute, or when it was freed (each
+// entry's bitmap is read — too much for each status: audit 6.159.10 P5-3; the shell asks every 15 s, which a
+// 10 s life never covered: 6.160.8 P5-1). Files read in between show in the total within the minute.
 func (d *Daemon) cachedBlocks(tx *store.Tx) (int64, error) {
 	d.mu.Lock()
-	if !d.cachedAt.IsZero() && time.Since(d.cachedAt) < 10*time.Second {
+	if !d.cachedAt.IsZero() && clock().Sub(d.cachedAt) < time.Minute {
 		n := d.cached
 		d.mu.Unlock()
 		return n, nil
@@ -405,9 +444,16 @@ func (d *Daemon) cachedBlocks(tx *store.Tx) (int64, error) {
 		n += e.Blocks
 	}
 	d.mu.Lock()
-	d.cached, d.cachedAt = n, time.Now()
+	d.cached, d.cachedAt = n, clock()
 	d.mu.Unlock()
 	return n, nil
+}
+
+// cacheChanged: the cache total is counted again at the next status (space freed: shown at once).
+func (d *Daemon) cacheChanged() {
+	d.mu.Lock()
+	d.cachedAt = time.Time{}
+	d.mu.Unlock()
 }
 
 // startLogin starts a sign-in (or joins the one running) and answers with the page and the code; the
@@ -430,8 +476,11 @@ func (d *Daemon) startLogin() (any, error) {
 
 	got := make(chan map[string]any, 1)
 	failed := make(chan error, 1)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	d.mu.Lock()
+	d.loginStop, d.loginEnded = cancel, false
+	d.mu.Unlock()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 		defer cancel()
 		shown := false
 		err := d.Login(ctx, func(p remote.Prompt) {
@@ -448,6 +497,8 @@ func (d *Daemon) startLogin() (any, error) {
 			res = "declined"
 		case errors.Is(err, remote.ErrExpired):
 			res = "expired"
+		case errors.Is(err, remote.ErrScope):
+			res = "scope"
 		case remote.IsOffline(err):
 			res = "offline"
 		default:
@@ -457,10 +508,21 @@ func (d *Daemon) startLogin() (any, error) {
 			d.logf("sign-in: %v", err)
 		}
 		d.mu.Lock()
-		d.login, d.loggingIn, d.loginResult = nil, false, res
+		ended := d.loginEnded
+		if ended { // (cancelled here: back to the sign-in row, nothing to tell)
+			res = ""
+		}
+		d.login, d.loggingIn, d.loginResult, d.loginStop = nil, false, res, nil
+		if err == nil {
+			d.accountSeen = false // (maybe another account: checked again before anything runs)
+		}
 		d.mu.Unlock()
 		if !shown {
 			failed <- err
+			return
+		}
+		if ended {
+			d.publish("login", map[string]any{"result": res})
 			return
 		}
 		d.publish("login", map[string]any{"result": res})
@@ -539,15 +601,25 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		return map[string]any{"paused": r.Cmd == "pause"}, nil
 	case "login":
 		return d.startLogin()
+	case "loginCancel":
+		d.mu.Lock()
+		if d.loginStop != nil {
+			d.loginEnded = true
+			d.loginStop()
+		}
+		d.mu.Unlock()
+		return map[string]any{}, nil
 	case "logout":
 		if d.Logout == nil {
 			return nil, errors.New("sign-out is not available")
 		}
-		if err := d.Logout(); err != nil {
-			return nil, err
+		// (signed out here even when the keyring kept its copy: cleared all the same, that said after — R1-17)
+		lerr := d.Logout()
+		if lerr != nil && (d.NeedLogin == nil || !d.NeedLogin()) { // (not signed out at all)
+			return nil, lerr
 		}
 		d.mu.Lock()
-		d.owner, d.quota, d.loginResult = "", [2]int64{}, ""
+		d.owner, d.quota, d.loginResult, d.accountSeen = "", [2]int64{}, "", false
 		if d.roundCancel != nil {
 			d.roundCancel()
 		}
@@ -571,7 +643,7 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 			return nil, err
 		}
 		d.setState(StateNeedLogin, "")
-		return map[string]any{}, nil
+		return map[string]any{}, lerr
 	case "sync":
 		d.Wake()
 		return map[string]any{}, nil
@@ -650,10 +722,22 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 			attr, val = fusefs.XattrState, "online"
 		}
 		err := syscall.Setxattr(r.Path, attr, []byte(val), 0)
+		if r.Cmd == "free" {
+			d.cacheChanged()
+		}
 		if errors.Is(err, syscall.EBUSY) {
 			return map[string]any{"kept": "files changed here and not uploaded yet"}, nil
 		}
 		return map[string]any{}, err
 	}
 	return nil, fmt.Errorf("unknown command %q", r.Cmd)
+}
+
+// failState: what a failed round says — a full disk its own state, in words in Settings (the raw SQLite
+// "database or disk is full" before: audit 6.160.8 R3c-L4); anything else the error itself
+func failState(err error) (string, string) {
+	if errors.Is(err, syscall.ENOSPC) || strings.Contains(err.Error(), "database or disk is full") {
+		return StateDiskFull, ""
+	}
+	return StateError, err.Error()
 }

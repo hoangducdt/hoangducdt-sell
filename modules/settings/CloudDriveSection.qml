@@ -23,10 +23,16 @@ ColumnLayout {
     // a backup folder turned on, waiting for "Move" (audit 11 R4#3), and what it holds (null while counted)
     property var pendingBackup: null
     property var pendingStats: null
+    // (the count is of the folder asked last: one asked while another counted runs after it — R1-18)
+    function countBackup(): void { if (backupCount.running) backupCount.again = true; else backupCount.running = true; }
     Process {
         id: backupCount
-        command: ["sh", "-c", 'find "$1" -type f 2>/dev/null | wc -l; du -sb -- "$1" 2>/dev/null | cut -f1', "sh", odSection.pendingBackup?.local ?? ""]
-        stdout: StdioCollector { onStreamFinished: odSection.pendingStats = S.backupStats(text) }
+        property bool again: false
+        command: S.backupCountCommand(odSection.pendingBackup?.local ?? "")
+        stdout: StdioCollector {
+            onStreamFinished: { const r = S.backupCountOf(text, odSection.pendingBackup?.local ?? ""); if (r) odSection.pendingStats = r; }
+        }
+        onExited: if (again) { again = false; running = true; }
     }
     spacing: Theme.spacing.small
     visible: drive.installed
@@ -39,7 +45,7 @@ ColumnLayout {
             : (drive.service === "disabled" && !drive.running ? I18n.tr("Đã tắt") : I18n.tr(drive.info.label))
             + (drive.running && drive.model.mount ? " · " + drive.model.mount : "")
         Chip { visible: drive.running; text: I18n.tr("Mở"); icon: "folder_open"; onClicked: drive.openMount() }
-        Chip { // (Google: the application's file, until one is built in)
+        Chip { // (Google: a client file of one's own that cannot be used — the project's app is built in, 6.160.0)
             visible: drive.notRunning !== null && drive.startError?.reason === "no-client"
             text: I18n.tr("Chọn tệp"); icon: "upload_file"; selected: true
             onClicked: FilePicker.pick({ title: I18n.tr("Tệp ứng dụng Google"), filters: ["JSON | *.json"], start: "~/Downloads/" }, p => drive.useClient(p))
@@ -55,15 +61,18 @@ ColumnLayout {
     SettingRow {
         visible: drive.running && drive.model.state === "need-login" && !drive.model.login
         icon: "login"; title: drive.tr("Đăng nhập Microsoft")
-        description: S.loginMessage(drive.model.loginResult) ? drive.tr(S.loginMessage(drive.model.loginResult))
-                                                                    : drive.tr("Đăng nhập tài khoản Microsoft để dùng OneDrive")
+        description: (S.loginMessage(drive.model.loginResult) ? drive.tr(S.loginMessage(drive.model.loginResult))
+                                                               : drive.tr("Đăng nhập tài khoản Microsoft để dùng OneDrive"))
+                     + (S.loginNote(drive.account) ? ". " + I18n.tr(S.loginNote(drive.account)) : "")
         Chip { text: I18n.tr("Đăng nhập"); icon: "open_in_new"; selected: true; onClicked: drive.login() }
     }
     SettingRow {
         visible: drive.running && !!drive.model.login && drive.model.login.code === ""
         icon: "open_in_browser"; title: I18n.tr("Đang chờ đăng nhập")
         description: I18n.tr("Đồng ý ở trang vừa mở trong trình duyệt; xong thì trang báo và mục này tự cập nhật")
+                     + (S.loginNote(drive.account) ? ". " + I18n.tr(S.loginNote(drive.account)) : "")
         Chip { text: I18n.tr("Mở trang"); icon: "open_in_new"; onClicked: drive.openLoginPage() }
+        Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: drive.cancelLogin() }
     }
     SettingRow {
         visible: drive.running && !!drive.model.login && drive.model.login.code !== ""
@@ -71,6 +80,7 @@ ColumnLayout {
         description: drive.tr("Mã đã được sao chép: dán vào trang đăng nhập Microsoft vừa mở, rồi đồng ý cho phép truy cập")
         Chip { text: I18n.tr("Sao chép mã"); icon: "content_copy"; onClicked: drive.copyLoginCode() }
         Chip { text: I18n.tr("Mở trang"); icon: "open_in_new"; onClicked: drive.openLoginPage() }
+        Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: drive.cancelLogin() }
     }
     // the answer to a command, next to what was pressed (UX-11): here the ones of no row of their own
     CloudDriveMessage { drive: odSection.drive; at: "top" }
@@ -130,7 +140,7 @@ ColumnLayout {
                 // (turning one on asks first — tens of GB, the XDG folder changed: audit 11 R4#3)
                 onToggled: {
                     const act = S.backupToggle(modelData, checked);
-                    if (act === "ask") { odSection.pendingStats = null; odSection.pendingBackup = modelData; backupCount.running = true; }
+                    if (act === "ask") { odSection.pendingStats = null; odSection.pendingBackup = modelData; odSection.countBackup(); }
                     else drive.backupSet(modelData.key, act === "start");
                     checked = Qt.binding(() => modelData.on || !!modelData.moving);
                 }
@@ -141,7 +151,8 @@ ColumnLayout {
         visible: odSection.pendingBackup !== null
         Layout.leftMargin: Theme.spacing.large
         icon: "drive_file_move"; title: drive.tr("Chuyển %1 vào OneDrive?").arg(I18n.tr(odSection.pendingBackup?.label ?? ""))
-        description: (odSection.pendingStats ? I18n.tr("%1 tệp, %2").arg(odSection.pendingStats.files).arg(S.size(odSection.pendingStats.bytes)) : I18n.tr("Đang đếm tệp…"))
+        description: (odSection.pendingStats?.failed ? I18n.tr("Không đếm được tệp trong thư mục này")
+                      : odSection.pendingStats ? I18n.tr("%1 tệp, %2").arg(odSection.pendingStats.files).arg(S.size(odSection.pendingStats.bytes)) : I18n.tr("Đang đếm tệp…"))
             + " · " + drive.tr("ứng dụng sẽ lưu thẳng vào OneDrive; tắt sau đó thì tệp vẫn ở OneDrive, không tự quay về")
         Chip { text: I18n.tr("Chuyển"); icon: "check"; selected: true; onClicked: { drive.backupSet(odSection.pendingBackup.key, true); odSection.pendingBackup = null; } }
         Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: odSection.pendingBackup = null }
@@ -199,7 +210,7 @@ ColumnLayout {
     // the drive's space
     SettingRow {
         visible: drive.running && drive.model.quota.total > 0
-        icon: "pie_chart"; title: drive.tr("Dung lượng OneDrive")
+        icon: "pie_chart"; title: I18n.tr(S.quotaTitle(drive.account))
         description: I18n.tr("%1 / %2 đã dùng").arg(S.size(drive.model.quota.used)).arg(S.size(drive.model.quota.total))
         Rectangle {
             implicitWidth: 180; implicitHeight: 8; radius: 4
@@ -394,7 +405,7 @@ ColumnLayout {
             Layout.leftMargin: Theme.spacing.large
             wrapMode: Text.WordWrap
             color: Theme.colors.m3onSurfaceVariant
-            text: modelData.path.split("/").pop() + " — " + I18n.tr(S.failedLabel(modelData.kind))
+            text: S.shownName(modelData.path.split("/").pop()) + " — " + I18n.tr(S.failedLabel(modelData.kind))
         }
     }
     CloudDriveMessage { drive: odSection.drive; at: "failed" }

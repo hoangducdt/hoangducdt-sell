@@ -240,6 +240,20 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, ri *remote.Item, st *Stats
 		if err := tx.Put(it); err != nil {
 			return err
 		}
+		// what came in it before it did (an earlier page: no folder to inherit from then) — audit 6.160.8 R1-22
+		if it.Pinned && it.Dir {
+			files, err := tx.SetPinned(drive, id, true)
+			if err != nil {
+				return err
+			}
+			for _, f := range files {
+				if !f.Dirty && !f.Orphan && !f.IsLocal() && f.Content != store.Available { // (not only here, not whole)
+					if err := tx.Enqueue(f.DriveID, f.ID, store.KindDownload); err != nil {
+						return err
+					}
+				}
+			}
+		}
 		y.pending = append(y.pending, Change{Ino: it.Inode, ParentDrive: it.ParentDrive, ParentID: it.ParentID, Name: it.Name})
 		return nil
 	}
@@ -285,25 +299,44 @@ func (y *Syncer) apply(tx *store.Tx, sc *store.Scope, ri *remote.Item, st *Stats
 
 // showName is the name the item shows under: its own, or the drive's distinct one when the folder has
 // another of that name (a drive that allows it). Kept once given: a name does not change because the other
-// one went away.
+// one went away. The distinct name is checked like any other (audit 6.160.8 R1-10): another item may bear it
+// for real ("a (ID).txt"); taken, the ID goes on again.
 func (y *Syncer) showName(tx *store.Tx, it, cur *store.Item) (string, error) {
-	other := y.G.Names().Distinct(it.Name, it.ID)
-	if other == it.Name {
+	names := y.G.Names()
+	if names.Distinct(it.Name, it.ID) == it.Name {
 		return it.Name, nil
 	}
-	if cur != nil && cur.ParentID == it.ParentID && cur.Name == other {
-		return other, nil
+	const steps = 4
+	if cur != nil && cur.ParentID == it.ParentID && cur.Name != it.Name {
+		for n, i := it.Name, 0; i < steps; i++ {
+			if n = names.Distinct(n, it.ID); cur.Name == n {
+				return n, nil
+			}
+		}
 	}
-	same, err := tx.NamedIn(it.ParentDrive, it.ParentID, it.Name)
+	name := it.Name
+	for i := 0; i < steps; i++ {
+		taken, err := y.takenBy(tx, it, name)
+		if err != nil || !taken {
+			return name, err
+		}
+		name = names.Distinct(name, it.ID)
+	}
+	return name, nil
+}
+
+// takenBy: another item in it's folder shows under name.
+func (y *Syncer) takenBy(tx *store.Tx, it *store.Item, name string) (bool, error) {
+	same, err := tx.NamedIn(it.ParentDrive, it.ParentID, name)
 	if err != nil {
-		return "", err
+		return false, err
 	}
 	for _, s := range same {
 		if s.ID != it.ID && !s.LocalDeleted && !s.IsLocal() { // (one made here meets it when it is uploaded)
-			return other, nil
+			return true, nil
 		}
 	}
-	return it.Name, nil
+	return false, nil
 }
 
 // contentChanged compares hashes, then content tags (cTag does not change on rename / move). The hash

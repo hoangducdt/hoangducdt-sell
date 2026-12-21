@@ -113,6 +113,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | `files` | tìm tệp trong launcher `@`: plocate (chỉ mục, nhanh; sau khi cài chạy `sudo updatedb` và bật `plocate-updatedb.timer`) hoặc fd |
 | `fingerprint` | mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd, python-gobject) |
 | `onedrive` | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, biểu tượng khay, menu trong Nautilus (go, fuse3, nautilus-python) |
+| `gdrive` | Google Drive: như OneDrive (cùng chương trình và gói), Docs / Sheets / Slides mở trong trình duyệt; đăng nhập trong Cài đặt |
 
 Tuỳ chọn của `scripts/install.sh`:
 

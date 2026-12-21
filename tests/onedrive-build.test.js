@@ -24,7 +24,7 @@ echo "cache GOMODCACHE=$GOMODCACHE GOCACHE=$GOCACHE GOPATH=$GOPATH" >> "${d}/cal
 [ "$FAIL_GO" = 1 ] && { echo "main.go:1: syntax error" >&2; exit 1; }
 while [ $# -gt 0 ]; do [ "$1" = -o ] && { printf '#!/bin/sh\\necho sell-onedrive\\n' > "$2"; chmod +x "$2"; }; shift; done
 `, { mode: 0o755 });
-    fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${d}/calls"\n[ "$2" = is-active ] && [ "$ACTIVE" = 1 ] && exit 0\n[ "$2" = is-active ] && exit 3\nexit 0\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${d}/calls"\n[ "$2" = is-active ] && [ "$ACTIVE" = 1 ] && exit 0\n[ "$2" = is-active ] && exit 3\n[ "$2" = try-restart ] && [ "$FAIL_RESTART" = 1 ] && exit 1\nexit 0\n`, { mode: 0o755 });
     return d;
 }
 const env = (d, extra) => Object.assign({ PATH: path.join(d, "fakebin") + ":/usr/bin:/bin", HOME: path.join(d, "home"),
@@ -75,12 +75,26 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     // audit 6.159.10 R3-2 / F-21: a cause a restart does not fix (exit 2) is not restarted every 10 s; and a
     // daemon failing again and again stops being started
     assert.match(unit, /^RestartPreventExitStatus=2$/m);
+    // audit 6.160.8 N8: a daemon that died after its folder changed left a dead mount at the old one — taken
+    // off once it stops, whatever stopped it (the mount it last made, kept in its state)
+    assert.match(unit, /^ExecStopPost=-.*\/sell-onedrive --account onedrive unmount-stale$/m);
+    assert.match(google, /^ExecStopPost=-.*\/sell-onedrive --account gdrive unmount-stale$/m);
+    // a daemon that does not end within the stop timeout is aborted, not killed: the Go runtime then writes
+    // every goroutine's stack to the journal — where it hung (2026-12-21: both old daemons SIGKILLed on update)
+    for (const u of [unit, google]) {
+        assert.match(u, /^TimeoutStopFailureMode=abort$/m);
+        assert.match(u, /^Environment=GOTRACEBACK=all$/m);
+    }
     assert.match(unit, /^StartLimitIntervalSec=300$/m);
     assert.match(unit, /^StartLimitBurst=5$/m);
     assert.match(calls(d), /go build .*-trimpath/);
     assert.match(calls(d), /systemctl --user daemon-reload/);
     assert.doesNotMatch(calls(d), /enable/, "building never turns OneDrive on: Settings / install.sh decide");
     assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
+    // audit 6.160.8 R1-12 / R3-M1: Google Drive's unit gone is "missing" too (a Google-only install was told ok)
+    fs.renameSync(h(d, ".config/systemd/user/sell-gdrive.service"), h(d, "g.service"));
+    assert.equal(run(d, ["--check"]).stdout.trim(), "missing");
+    fs.renameSync(h(d, "g.service"), h(d, ".config/systemd/user/sell-gdrive.service"));
     fs.appendFileSync(h(d, ".local/share/hoangducdt/onedrive/VERSION"), "x");
     assert.equal(run(d, ["--check"]).stdout.trim(), "stale");
     fs.rmSync(d, { recursive: true });
@@ -216,4 +230,15 @@ test("build: one at a time — a second build waits for the lock, and gives up a
     } finally { holder.kill(); fs.rmSync(d, { recursive: true }); }
     const s = fs.readFileSync(script, "utf8");
     assert.match(s, /flock -w/);
+});
+
+// audit 6.160.8 N5: the running daemon not restarted (try-restart / daemon-reload failing) was hidden by
+// "|| true" while VERSION was written: --check said ok, the old daemon ran on. Said now, and left stale.
+test("build while the service runs: a restart that fails is not ok, and the build stays stale", () => {
+    const d = scratch();
+    const r = run(d, [], { ACTIVE: "1", FAIL_RESTART: "1" });
+    assert.notEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stderr, /restart/);
+    assert.notEqual(run(d, ["--check"], { ACTIVE: "1" }).stdout.trim(), "ok");
+    fs.rmSync(d, { recursive: true });
 });

@@ -85,12 +85,13 @@ if [ "${1:-}" = --fresh ] || [ ! -d "$D/config" ]; then
   if [ -f "$src" ]; then jq '.wallpaper.video.enabled = false' "$src" > "$D/config/hoangducdt/config.json"
   else echo '{}' > "$D/config/hoangducdt/config.json"; fi
   st="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt"
-  # (not OneDrive's state — its refresh token, database and file contents —, its backups, nor any file over
+  # (not the drives' state — refresh tokens, databases and file contents —, their backups, Google's own-app
+  # file and probe token (audit 6.160.8 R3-H6), nor any file over
   # 50 MB: the whole folder was copied, 30 GB on the machine measured — audit 11 R4#2 / R5#2)
   if [ -d "$st" ]; then
     mkdir -p "$D/state/hoangducdt"
     big="$D/state/.big"; (cd "$st" && find -L . -type f -size +50M) > "$big"
-    tar -C "$st" -chf - --exclude=./onedrive --exclude=./onedrive-backups -X "$big" . | tar -C "$D/state/hoangducdt" -xf -
+    tar -C "$st" -chf - --exclude=./onedrive --exclude=./onedrive-backups --exclude=./gdrive --exclude=./gdrive-client-backup --exclude=./gdrive-probe -X "$big" . | tar -C "$D/state/hoangducdt" -xf -
     rm -f -- "$big"
   fi
   rm -f -- "$D/state/hoangducdt/ai.json"          # (lịch sử AI không cần cho thử giao diện)
@@ -109,6 +110,11 @@ cat > "$D/bin/systemctl" <<'SH'
 #!/bin/sh
 case "$1" in poweroff|reboot|suspend|hibernate|hybrid-sleep|suspend-then-hibernate|halt|kexec)
   echo "$(date +%T) systemctl $* (bị chặn trong niri lồng)" >> "$(dirname "$0")/../blocked.log"; exit 0;; esac
+# the drives' services are the real session's (one user manager): never started, stopped or changed from
+# here — audit 6.160.8 N7
+case " $* " in *" sell-"*)
+  for w in "$@"; do case "$w" in start|stop|restart|try-restart|reload|reload-or-restart|enable|disable|reset-failed|kill|mask|unmask)
+    echo "$(date +%T) systemctl $* (bị chặn trong niri lồng: dịch vụ ổ đám mây thật)" >> "$(dirname "$0")/../blocked.log"; exit 1;; esac; done;; esac
 exec /usr/bin/systemctl "$@"
 SH
 chmod +x "$D/bin/systemctl"
@@ -144,6 +150,8 @@ cat > "$D/start.sh" <<SH
 echo "\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" > '$D/display'
 echo "\$DBUS_SESSION_BUS_ADDRESS" > '$D/bus'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
+# (the drives' daemon is built into the real ~/.local/bin: refused from here — audit 6.160.8 N7)
+export SELL_NESTED=1
 # no input method of the session here (its bus is not this one): with one named but absent, a focused text
 # field woke qs ~100 times a second (audit 11 R5#3)
 export QT_IM_MODULE=compose

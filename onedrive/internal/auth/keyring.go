@@ -48,8 +48,8 @@ func locked() bool {
 // Get asks the user at most once to unlock the keyring (looking a secret up does): after that it waits
 // until something else has unlocked it.
 func (k *SecretTool) Get() (string, error) {
-	if _, err := exec.LookPath("secret-tool"); err != nil {
-		return "", err
+	if _, err := exec.LookPath("secret-tool"); err != nil { // (libsecret gone: the keyring not usable now — the login kept, audit 6.160.8 R3-M2)
+		return "", errors.Join(ErrLocked, err)
 	}
 	if locked() && k.asked.Swap(true) {
 		return "", ErrLocked

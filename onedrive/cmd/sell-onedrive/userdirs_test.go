@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -50,5 +51,43 @@ func TestSetUserDirKeepsLink(t *testing.T) {
 	}
 	if left, _ := filepath.Glob(filepath.Join(dot, ".user-dirs*")); len(left) != 0 {
 		t.Fatalf("left behind: %v", left)
+	}
+}
+
+// audit 6.160.8 R3b-H2 / N3: the two drives' daemons read, changed and renamed user-dirs.dirs with no lock
+// between them — at login, both backing up, one folder lost (36–39 / 40 in the rerun): it pointed back at
+// $HOME, new files no longer sent, nothing said. One lock file for both now, over the whole change.
+func TestConcurrentSetUserDirFromTwoProcesses(t *testing.T) {
+	if _, err := exec.LookPath("xdg-user-dirs-update"); err != nil {
+		t.Skip("no xdg-user-dirs-update")
+	}
+	home := t.TempDir()
+	cfg := filepath.Join(home, ".config")
+	if err := os.MkdirAll(cfg, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// (the child reads HOME / XDG_CONFIG_HOME from the env it is given — the getenv here — not this process's)
+	env := map[string]string{"HOME": home, "XDG_CONFIG_HOME": cfg}
+	getenv := func(k string) string { return env[k] }
+	one := userDirSetter(getenv, filepath.Join(home, "state/hoangducdt/onedrive"))
+	two := userDirSetter(getenv, filepath.Join(home, "state/hoangducdt/gdrive"))
+	lost := 0
+	for i := 0; i < 15; i++ {
+		a, b := filepath.Join(home, "OneDrive", "Documents"+strconv.Itoa(i)), filepath.Join(home, "GoogleDrive", "Pictures"+strconv.Itoa(i))
+		errs := make(chan error, 2)
+		go func() { errs <- one("DOCUMENTS", a) }()
+		go func() { errs <- two("PICTURES", b) }()
+		for range 2 {
+			if err := <-errs; err != nil {
+				t.Fatal(err)
+			}
+		}
+		s, _ := os.ReadFile(filepath.Join(cfg, "user-dirs.dirs"))
+		if !strings.Contains(string(s), "Documents"+strconv.Itoa(i)+`"`) || !strings.Contains(string(s), "Pictures"+strconv.Itoa(i)+`"`) {
+			lost++
+		}
+	}
+	if lost > 0 {
+		t.Fatalf("a change lost in %d / 15 rounds", lost)
 	}
 }

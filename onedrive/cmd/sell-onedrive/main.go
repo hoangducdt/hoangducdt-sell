@@ -50,9 +50,9 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | folder DIR | confirm-deletes | unbackup | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE
+const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | folder DIR | confirm-deletes | unbackup | unmount-stale | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE | client-check FILE
 config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "mountDir": "~/OneDrive", "clientId": "<own app registration>"}
-  Google Drive: gdrive.json (no clientId), and the OAuth client in gdrive-client.json beside it
+  Google Drive: gdrive.json (no clientId); the project's OAuth client, or one's own in gdrive-client.json beside it
 `
 
 // env lets tests point the daemon at a fake server and a temporary HOME.
@@ -97,7 +97,17 @@ func run(ctx context.Context, args []string, e env) int {
 			return 2
 		}
 		return hashFile(args[1], e)
-	case "login", "status", "sync", "logout", "confirm-deletes", "unbackup":
+	case "login", "status", "sync", "logout", "confirm-deletes", "unbackup", "unmount-stale":
+	case "client-check": // one's own Google application file, read as the daemon reads it (audit 6.160.8 R1-21)
+		if len(args) != 2 {
+			fmt.Fprint(e.stderr, usage)
+			return 2
+		}
+		if _, err := auth.LoadGoogleClient(args[1]); err != nil {
+			fmt.Fprintln(e.stderr, err)
+			return 1
+		}
+		return 0
 	case "folder":
 		if len(args) != 2 {
 			fmt.Fprint(e.stderr, usage)
@@ -164,7 +174,11 @@ func run(ctx context.Context, args []string, e env) int {
 	if args[0] == "confirm-deletes" {
 		return confirmDeletes(ctx, paths, e)
 	}
-	tokens := auth.Store{Path: paths.TokenFile()}
+	if args[0] == "unmount-stale" {
+		unmountStale(paths)
+		return 0
+	}
+	tokens := auth.Store{Path: paths.TokenFile(), Warn: func(s string) { fmt.Fprintln(e.stderr, s) }} // (the journal: R2-05)
 	if account == config.GDrive {
 		if tokens.Keyring = e.keyring; tokens.Keyring == nil {
 			tokens.Keyring = &auth.SecretTool{Account: account, Label: "Sell: Google Drive"}
@@ -191,7 +205,11 @@ func run(ctx context.Context, args []string, e env) int {
 	}
 	var flow auth.Provider
 	if account == config.GDrive {
+		// (a client of one's own when there is one, else the project's — 6.160.0)
 		client, err := auth.LoadGoogleClient(paths.GoogleClientFile())
+		if errors.Is(err, os.ErrNotExist) {
+			client, err = auth.DefaultGoogleClient, nil
+		}
 		if err != nil {
 			fmt.Fprintln(e.stderr, err)
 			switch args[0] {
@@ -214,7 +232,10 @@ func run(ctx context.Context, args []string, e env) int {
 	if e.instant {
 		netRetries = -1
 	}
-	src, err := auth.NewSource(flow, tokens)
+	// (the keyring may wait for its unlock box, up to 2 minutes: the service's start extended meanwhile —
+	// audit 6.160.8 R3-H5)
+	var src *auth.Source
+	extendingWhile(e.getenv, 10*time.Second, func() { src, err = auth.NewSource(flow, tokens) })
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1
@@ -441,6 +462,27 @@ const exitPermanent = 2
 
 const startErrorFile = "start-error.json"
 
+// mountedFile: the folder the daemon last mounted the drive at — its unit's ExecStopPost (unmount-stale)
+// takes that mount off if the daemon died with it: one at an old folder, the folder changed since, stayed
+// dead (audit 6.160.8 N8)
+const mountedFile = "mounted"
+
+// unmountStale takes off the mount last made if it is dead (ENOTCONN: its daemon gone); a live folder — never
+// a mount, a mount of another — is left. The record goes.
+func unmountStale(paths config.Paths) {
+	rec := filepath.Join(paths.StateDir, mountedFile)
+	b, err := os.ReadFile(rec)
+	if err != nil {
+		return
+	}
+	if dir := string(b); dir != "" {
+		if _, err := os.ReadDir(dir); errors.Is(err, syscall.ENOTCONN) {
+			_ = exec.Command("fusermount3", "-uz", dir).Run()
+		}
+	}
+	_ = os.Remove(rec)
+}
+
 func startError(paths config.Paths, reason, dir, detail string) int {
 	b, _ := json.Marshal(map[string]string{"reason": reason, "dir": dir, "detail": detail, "at": time.Now().UTC().Format(time.RFC3339)})
 	if err := os.MkdirAll(paths.StateDir, 0o700); err == nil {
@@ -482,23 +524,9 @@ func placeFiles(ctx context.Context, at place.Options, paths config.Paths, e env
 		_ = startError(paths, "moving", to, strconv.FormatInt(100*done/max(total, 1), 10))
 	}
 	// (apart from the progress: checking and removing take long too)
-	stop, gone := make(chan struct{}), make(chan struct{})
-	go func() {
-		defer close(gone)
-		t := time.NewTicker(10 * time.Second)
-		defer t.Stop()
-		for {
-			_ = sdNotify(e.getenv, "EXTEND_TIMEOUT_USEC=60000000")
-			select {
-			case <-stop:
-				return
-			case <-t.C:
-			}
-		}
-	}()
-	r, err := place.Open(ctx, at)
-	close(stop)
-	<-gone
+	var r place.Result
+	var err error
+	extendingWhile(e.getenv, 10*time.Second, func() { r, err = place.Open(ctx, at) })
 	return r, err
 }
 
@@ -519,6 +547,14 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 			}
 		}
 	}
+	// the lock before anything is checked or said: a second run of a drive already running says nothing over
+	// its start-error.json, takes off no mount of it (audit 6.160.8 R3c-L2)
+	lk, err := lock(paths)
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	defer lk.Close()
 	// a mount left by a daemon that died (ENOTCONN): taken off first
 	if _, err := os.ReadDir(dir); errors.Is(err, syscall.ENOTCONN) {
 		_ = exec.Command("fusermount3", "-uz", dir).Run()
@@ -541,12 +577,6 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 		fmt.Fprintf(e.stderr, "%s is not empty: move its files elsewhere first\n", dir)
 		return startError(paths, "not-empty", dir, "")
 	}
-	lk, err := lock(paths)
-	if err != nil {
-		fmt.Fprintln(e.stderr, err)
-		return 1
-	}
-	defer lk.Close()
 	db := paths.DBFile()
 	// the contents leave ~/.cache, which cleaners empty: what is not sent yet is only there (F-R2-08)
 	if files == paths.FilesDir {
@@ -615,6 +645,7 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 		return startError(paths, "mount", dir, err.Error())
 	}
 	_ = os.Remove(filepath.Join(paths.StateDir, startErrorFile)) // (started: the last cause is past)
+	_ = os.WriteFile(filepath.Join(paths.StateDir, mountedFile), []byte(dir), 0o600)
 	defer server.Unmount()
 	fmt.Fprintln(e.stderr, "mounted at", dir)
 	// the drive taken off under it (fusermount3 -u, a file manager's eject): it ends, not with 0 — the
@@ -687,6 +718,19 @@ func userDirSetter(getenv func(string) string, stateDir string) func(key, path s
 		if err != nil {
 			return err
 		}
+		// one lock for every account's daemon, over the whole read–change–rename: two at once lost a folder
+		// (audit 6.160.8 R3b-H2 / N3)
+		if err := os.MkdirAll(filepath.Dir(stateDir), 0o700); err != nil {
+			return err
+		}
+		lk, err := os.OpenFile(filepath.Join(filepath.Dir(stateDir), "user-dirs.lock"), os.O_RDWR|os.O_CREATE, 0o600)
+		if err != nil {
+			return err
+		}
+		defer lk.Close()
+		if err := syscall.Flock(int(lk.Fd()), syscall.LOCK_EX); err != nil {
+			return err
+		}
 		file := paths.UserDirsFile
 		target, err := filepath.EvalSymlinks(file)
 		if errors.Is(err, os.ErrNotExist) {
@@ -719,7 +763,10 @@ func userDirSetter(getenv func(string) string, stateDir string) func(key, path s
 		}
 		_ = tmp.Close()
 		defer os.Remove(tmp.Name()) // (gone once renamed)
-		out, err := exec.Command("xdg-user-dirs-update", "--dummy-output", tmp.Name(), "--set", key, path).CombinedOutput()
+		cmd := exec.Command("xdg-user-dirs-update", "--dummy-output", tmp.Name(), "--set", key, path)
+		// (it reads the user's file by HOME / XDG_CONFIG_HOME: the ones this daemon was given)
+		cmd.Env = append(os.Environ(), "HOME="+getenv("HOME"), "XDG_CONFIG_HOME="+filepath.Dir(file))
+		out, err := cmd.CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("xdg-user-dirs-update: %v %s", err, out)
 		}

@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -387,5 +388,86 @@ func TestMountUsesChosenFolder(t *testing.T) {
 	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`","mountDir":"`+dir+`"}`)
 	if code := h.run("mount"); code != 2 || !strings.Contains(h.stderr.String(), dir+" is not empty") {
 		t.Fatalf("%d %s", code, h.stderr.String())
+	}
+}
+
+// audit 6.160.8 R1-21: the file picked for one's own Google application was let through on two strings found
+// in it (a cut file, a source file quoting them): copied, then the daemon stopped on "no-client". Read as the
+// daemon reads it, before it is copied.
+func TestClientCheck(t *testing.T) {
+	h := newHarness(t)
+	f := filepath.Join(t.TempDir(), "c.json")
+	for _, c := range []struct {
+		text string
+		code int
+	}{
+		{`{"installed":{"client_id":"x.apps.googleusercontent.com","client_secret":"s"}}`, 0},
+		{`{"installed":{"client_id":"x`, 1},                // cut
+		{`// "installed" "client_id" in a source file`, 1}, // the two strings, not the file
+		{`{"web":{"client_id":"x"}}`, 1},
+	} {
+		_ = os.WriteFile(f, []byte(c.text), 0o600)
+		if got := h.run("--account", "gdrive", "client-check", f); got != c.code {
+			t.Fatalf("%q: %d %s", c.text, got, h.stderr.String())
+		}
+	}
+}
+
+// audit 6.160.8 R3c-L2: a second `mount` of a running drive went through its folder checks before the lock
+// and wrote its own start-error.json over the running daemon's (a held folder: "not-empty"). The lock first.
+func TestSecondMountDoesNotOverwriteStartError(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	state := filepath.Join(h.home, ".local/state/hoangducdt/onedrive")
+	if err := os.MkdirAll(state, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.OpenFile(filepath.Join(state, "lock"), os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		t.Fatal(err)
+	}
+	mnt := t.TempDir() // (the running daemon's mount, files in it)
+	if err := os.WriteFile(filepath.Join(mnt, "a.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code := h.run("mount", mnt); code != 1 || !strings.Contains(h.stderr.String(), "another sell-onedrive") {
+		t.Fatalf("%d %s", code, h.stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(state, startErrorFile)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("the running daemon's start-error.json written over")
+	}
+}
+
+// audit 6.160.8 N8: unmount-stale (the unit's ExecStopPost) takes off the mount last made only if it is dead;
+// a live folder (never a mount, or another's) is left as it is, the record goes either way.
+func TestUnmountStaleLeavesALiveFolder(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	state := filepath.Join(h.home, ".local/state/hoangducdt/onedrive")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "mine.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(state, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(state, mountedFile), []byte(dir), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code := h.run("unmount-stale"); code != 0 {
+		t.Fatalf("%d %s", code, h.stderr.String())
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "mine.txt")); err != nil || string(b) != "x" {
+		t.Fatal("a live folder touched")
+	}
+	if _, err := os.Stat(filepath.Join(state, mountedFile)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("record kept")
+	}
+	if code := h.run("unmount-stale"); code != 0 { // (none kept: nothing to do)
+		t.Fatalf("%d", code)
 	}
 }

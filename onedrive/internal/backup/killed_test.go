@@ -8,6 +8,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"sell-onedrive/internal/names"
 	"time"
 )
 
@@ -17,7 +19,7 @@ import (
 func TestKilledMidCopyLeavesNoCutFile(t *testing.T) {
 	if os.Getenv("BACKUP_CHILD_SRC") != "" { // the child: moves, until killed
 		rename = func(string, string) error { return syscall.EXDEV }
-		_, _ = Move(context.Background(), os.Getenv("BACKUP_CHILD_SRC"), os.Getenv("BACKUP_CHILD_DST"), "h", nil)
+		_, _ = Move(context.Background(), os.Getenv("BACKUP_CHILD_SRC"), os.Getenv("BACKUP_CHILD_DST"), "h", names.OneDrive{}, nil)
 		os.Exit(0)
 	}
 	src, dst := t.TempDir(), t.TempDir()
@@ -50,7 +52,7 @@ func TestKilledMidCopyLeavesNoCutFile(t *testing.T) {
 	}
 	rename = func(string, string) error { return syscall.EXDEV }
 	defer func() { rename = os.Rename }()
-	if res, err := Move(context.Background(), src, dst, "h", nil); err != nil || res.Moved != 1 || res.Renamed != 0 {
+	if res, err := Move(context.Background(), src, dst, "h", names.OneDrive{}, nil); err != nil || res.Moved != 1 || res.Renamed != 0 {
 		t.Fatalf("%+v %v: run again", res, err)
 	}
 	ents, _ = os.ReadDir(dst)

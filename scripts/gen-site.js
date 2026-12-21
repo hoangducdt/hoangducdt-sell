@@ -270,6 +270,9 @@ function build(out) {
     for (const lang of Object.keys(LANGS)) for (const p of PAGES) put(LANGS[lang].dir + p + ".html", page(lang, p));
     put("palettes.css", palettesCss() + Object.entries(PALETTES).map(([n, p]) => `.dot.${n} { background: linear-gradient(135deg, ${p.dark.accent} 50%, ${p.dark.accent2} 50%); }`).join("\n") + "\n");
     for (const f of ["style.css", "app.js", "icon.svg"]) put(f, fs.readFileSync(path.join(root, "site", f)));
+    // Google Search Console's verification file (the OAuth app's site, docs/6.160.0): at the root, unchanged
+    for (const f of fs.readdirSync(path.join(root, "site")).filter(n => /^google[0-9a-f]+\.html$/.test(n)))
+        put(f, fs.readFileSync(path.join(root, "site", f)));
     for (const f of ["desktop.jpg", "demo.gif", "dashboard.jpg", "control-centre.jpg", "settings-bar.jpg", "settings-look.jpg"])
         put("img/" + f, fs.readFileSync(path.join(root, "docs/screenshots", f)));
 }

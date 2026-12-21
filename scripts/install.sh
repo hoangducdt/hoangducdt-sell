@@ -42,8 +42,8 @@ groups() {
     # name<TAB>package count<TAB>description
     awk '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); d=a[2]; gsub(/^[ \t]+|[ \t]+$/,"",d); order[++k]=n; desc[n]=d; cnt[n]=0; next }
          /^#/ || /^[ \t]*$/ { next } { cnt[n]++ }
-         END { for (i=1;i<=k;i++) printf "%s\t%d\t%s\n", order[i], cnt[order[i]], desc[order[i]] }' "$repo/packages/optional.txt"; }
-# (gdrive: Google Drive, the same program as OneDrive — not among the groups listed until its audit is done, 6.160)
+         END { for (i=1;i<=k;i++) { n=order[i]; c=cnt[n]; if (n=="gdrive") c=cnt["onedrive"]   # (the same packages: group_pkgs)
+                   printf "%s\t%d\t%s\n", n, c, desc[n] } }' "$repo/packages/optional.txt"; }
 group_pkgs() { local g="$1"; [ "$g" = gdrive ] && g=onedrive; awk -v g="$g" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt"; }
 
 # the root helpers (source:destination:mode) — the only system files this installer writes
@@ -263,7 +263,17 @@ fi
 
 OD_WARN=""
 if [ "$OD_DO" = 1 ]; then
-    progress "$(t "OneDrive: build và cài")"
+    # (the drives chosen, by name: Google Drive alone is not "OneDrive" — audit 6.160.8 R3-L1)
+    od_names=""; for a in "${OD_ON[@]}"; do case $a in onedrive) n=OneDrive ;; *) n="Google Drive" ;; esac; od_names="${od_names:+$od_names, }$n"; done
+    # (an update of an older install: no drive chosen now — R3c-L1)
+    [ -n "$od_names" ] || od_names="$(t "Ổ đám mây")"
+    # each chosen drive marked before the build: a failed one is reinstalled from Settings as itself, not as
+    # OneDrive (the default with no marker) — audit 6.160.8 R3c-H2, as the dot installer does; gone once it is on
+    od_pend() { printf '%s/hoangducdt/%s/install-pending' "${XDG_STATE_HOME:-$HOME/.local/state}" "$1"; }
+    if [ "$DRY" = 0 ]; then
+        for a in "${OD_ON[@]}"; do mkdir -p -- "$(dirname -- "$(od_pend "$a")")" && printf '\n' > "$(od_pend "$a")"; done
+    fi
+    progress "$(t "%1: build và cài" "$od_names")"
     # the build runs the user's toolchain in the terminal that typed the sudo password: the ticket goes
     # first (audit 6.159.10 F-R2-01)
     run sudo -k 2>/dev/null || true
@@ -273,8 +283,9 @@ if [ "$OD_DO" = 1 ]; then
     elif out="$(bash "$odbuild")"; then
         for a in "${OD_ON[@]}"; do
             # (turned on but not starting — a folder holding files…: said, Settings tells why — R3-2)
-            run systemctl --user enable --now "sell-$a.service" >/dev/null 2>&1 && continue
+            run systemctl --user enable --now "sell-$a.service" >/dev/null 2>&1 && { rm -f -- "$(od_pend "$a")"; continue; }
             if run systemctl --user enable "sell-$a.service" >/dev/null 2>&1; then
+                rm -f -- "$(od_pend "$a")"
                 OD_WARN="$(t "đã bật nhưng chưa chạy được — Cài đặt › Ổ mạng & đám mây cho biết lý do")"
             else
                 OD_WARN="$(t "chưa bật được dịch vụ — bật trong Cài đặt › Ổ mạng & đám mây")"
@@ -334,6 +345,6 @@ if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! $(t "Shell chưa tự chạy cù
 # (the login-screen / boot-splash buttons need them — audit 4 R1#M2)
 if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): %1 — chạy lại install.sh" "${HELPER_FAIL[*]}")" >&2; rc=1; fi
 if [ -n "$LED_FAIL" ]; then echo; echo "!! $(t "Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh" "$LED_FAIL")" >&2; rc=1; fi
-if [ -n "$OD_WARN" ]; then echo; echo "!! $(t "OneDrive: %1" "$OD_WARN")" >&2; rc=1; fi
+if [ -n "$OD_WARN" ]; then echo; echo "!! $(t "%1: %2" "$od_names" "$OD_WARN")" >&2; rc=1; fi
 [ $rc = 0 ] && say "$(t "Xong. Đăng nhập niri (hoặc chạy: %1)." "$cfg/quickshell/hoangducdt/scripts/run.sh")"
 exit $rc

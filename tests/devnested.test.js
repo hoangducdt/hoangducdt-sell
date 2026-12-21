@@ -184,6 +184,10 @@ test("dev-nested: the state copy leaves out onedrive/ (token, database, contents
     assert.doesNotMatch(copy, /cp -RL -- "\$st"/);
     assert.match(copy, /--exclude=\.\/onedrive\b/);
     assert.match(copy, /--exclude=\.\/onedrive-backups\b/);
+    // audit 6.160.8 R3-H6 / P5-2: nor Google Drive's (its token and database, the own app file's backup, the
+    // probe's token)
+    for (const d of ["gdrive", "gdrive-client-backup", "gdrive-probe"])
+        assert.ok(copy.includes(`--exclude=./${d} `) || copy.includes(`--exclude=./${d}\n`), d);
     assert.match(copy, /-size \+50M/);
 });
 test("dev-nested --stop says how much its copy holds; --wipe removes it", () => {
@@ -218,4 +222,26 @@ test("dev-nested: start.sh sets QT_IM_MODULE=compose, never fcitx", () => {
     const start = s.slice(s.indexOf('cat > "$D/start.sh"'), s.indexOf('chmod +x "$D/start.sh"'));
     assert.match(start, /QT_IM_MODULE=compose/);
     assert.doesNotMatch(start, /fcitx/);
+});
+
+// audit 6.160.8 N7: the nested niri shares the user manager and ~/.local/bin of the real session — Settings'
+// "Update" / "Reinstall" there built over the real daemon and restarted the real drives. Its systemctl
+// refuses the drives' units; the build refuses to run in it.
+test("dev-nested: its systemctl leaves the real drives' services alone; no daemon build in it", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const stub = s.slice(s.indexOf("cat > \"$D/bin/systemctl\" <<'SH'\n") + "cat > \"$D/bin/systemctl\" <<'SH'\n".length);
+    const body = stub.slice(0, stub.indexOf("\nSH\n"));
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "nested-sc-"));
+    try {
+        fs.mkdirSync(path.join(d, "bin"));
+        fs.writeFileSync(path.join(d, "bin/systemctl"), body + "\n", { mode: 0o755 });
+        for (const a of [["--user", "restart", "sell-gdrive.service"], ["--user", "enable", "--now", "sell-onedrive.service"], ["--user", "try-restart", "sell-gdrive.service"]]) {
+            const r = spawnSync(path.join(d, "bin/systemctl"), a, { encoding: "utf8" });
+            assert.notEqual(r.status, 0, a.join(" "));
+        }
+        assert.match(fs.readFileSync(path.join(d, "blocked.log"), "utf8"), /sell-gdrive/);
+    } finally { fs.rmSync(d, { recursive: true }); }
+    assert.match(s, /export [^\n]*SELL_NESTED=1/);
+    const r = spawnSync("bash", [path.join(__dirname, "../scripts/onedrive-build.sh")], { encoding: "utf8", env: { ...process.env, SELL_NESTED: "1", HOME: "/nonexistent" } });
+    assert.equal(r.status, 8, r.stderr);
 });

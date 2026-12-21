@@ -3,13 +3,18 @@ package daemon
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"sell-onedrive/internal/content"
+	"sell-onedrive/internal/delta"
 	"sell-onedrive/internal/graph"
 	"sell-onedrive/internal/graphtest"
+	"sell-onedrive/internal/queue"
+	"sell-onedrive/internal/remote"
 	"sell-onedrive/internal/store"
 )
 
@@ -118,5 +123,73 @@ func TestResetIfMarked(t *testing.T) {
 		if _, err := os.Stat(p); err == nil {
 			t.Fatalf("%s left", p)
 		}
+	}
+}
+
+// offlineAccount: a drive whose account can't be asked now (its other calls go through).
+type offlineAccount struct{ remote.Drive }
+
+func (offlineAccount) Account(context.Context) (*remote.Account, error) {
+	return nil, &remote.NetError{Err: errors.New("dial tcp: i/o timeout")}
+}
+
+// audit 6.160.8 R1-07: signed in again — maybe with another account — while the database and queue are the old
+// one's, and the account can't be asked now: the queue ran (a deletion by ID could act in the other drive).
+// Until the account was seen once since the start, nothing is sent or read; once seen, a moment offline is not
+// a stop.
+func TestNothingRunsBeforeTheAccountIsKnown(t *testing.T) {
+	d, srv, _ := accountDaemon(t, "0A1B2C3D4E5F6071")
+	real := d.G
+	d.R, d.Y = &queue.Runner{G: d.G, S: d.S, C: d.C}, &delta.Syncer{G: d.G, S: d.S}
+	d.G = offlineAccount{real}
+	d.R.G, d.Y.G = d.G, d.G
+	d.once(ctx)
+	for _, r := range srv.Requests() {
+		t.Fatalf("%s %s: before the account was known", r.Method, r.Path)
+	}
+	d.G, d.R.G, d.Y.G = real, real, real
+	d.once(ctx) // (seen: the round runs, the change sent)
+	sent := len(srv.Requests())
+	if sent == 0 {
+		t.Fatal("nothing ran with the account known")
+	}
+	d.G = offlineAccount{real}
+	d.R.G, d.Y.G = d.G, d.G
+	d.once(ctx)
+	if len(srv.Requests()) == sent {
+		t.Fatal("a moment offline after the account was seen stopped the round")
+	}
+}
+
+type lockedAccount struct{ remote.Drive }
+
+func (lockedAccount) Account(context.Context) (*remote.Account, error) {
+	return nil, &remote.NetError{Err: remote.ErrKeyringLocked}
+}
+
+// audit 6.160.8 R4-F3: the login in a keyring that stays locked (auto-login does not unlock it): shown
+// "offline" for ever, the network fine. Its own state, which Settings can explain.
+func TestLockedKeyringHasItsOwnState(t *testing.T) {
+	d, _, _ := accountDaemon(t, "0A1B2C3D4E5F6071")
+	d.G = lockedAccount{d.G}
+	d.once(ctx)
+	if s, _ := d.Status(ctx); s["state"] != StateLocked {
+		t.Fatalf("%v", s["state"])
+	}
+}
+
+type revokedApp struct{ remote.Drive }
+
+func (revokedApp) Account(context.Context) (*remote.Account, error) {
+	return nil, fmt.Errorf("%w: invalid_client", remote.ErrAppRevoked)
+}
+
+// audit 6.160.8 R2-02: the application withdrawn — its own state (Settings offers one's own), not "error".
+func TestRevokedAppHasItsOwnState(t *testing.T) {
+	d, _, _ := accountDaemon(t, "0A1B2C3D4E5F6071")
+	d.G = revokedApp{d.G}
+	d.once(ctx)
+	if s, _ := d.Status(ctx); s["state"] != StateAppRevoked {
+		t.Fatalf("%v", s["state"])
 	}
 }

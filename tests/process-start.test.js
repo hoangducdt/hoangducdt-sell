@@ -17,7 +17,15 @@ const files = execSync("git ls-files '*.qml'", { cwd: root, encoding: "utf8" }).
 const Q = require("./lib/qmlblocks.js");
 // the `Process { … }` / `RerunProcess { … }` blocks of a file
 const blocks = src => Q.blocks(src, "Process|RerunProcess");
-const SAFE = /^\s*(\[\s*"(sh|bash)"|(Proc|P)\.(run|guarded|haveArgv)\(|\[\s*Quickshell\.shellDir\s*\+\s*"\/scripts\/)/;
+// (also lib/onedrivesell.js's commands made of sh: checked below)
+const SHELL_CMDS = ["dirCheckCommand", "backupCountCommand", "sockProbeCommand"];
+const SAFE = new RegExp('^\\s*(\\[\\s*"(sh|bash)"|(Proc|P)\\.(run|guarded|haveArgv)\\(|\\[\\s*Quickshell\\.shellDir\\s*\\+\\s*"\\/scripts\\/|' +
+                        "S\\.(" + SHELL_CMDS.join("|") + ")\\()");
+
+test("lib/onedrivesell.js: the commands taken as safe start with sh", () => {
+    const S = require("../lib/onedrivesell.js");
+    for (const f of SHELL_CMDS) assert.equal(S[f]("/x")[0], "sh", f);
+});
 
 test("lib/proc.js run(): a missing program still ends, with 127 and closed streams", () => {
     const argv = P.run(["hoangducdt-no-such-program-4201", "x"]);

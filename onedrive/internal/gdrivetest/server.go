@@ -27,20 +27,25 @@ const Folder = "application/vnd.google-apps.folder"
 type Server struct {
 	*httptest.Server
 	PageSize int // items per page of a list [2]
+	// ClientID, ClientSecret: the OAuth client the token endpoint takes [id, s3cret]
+	ClientID, ClientSecret string
+	Scope                  string // what a sign-in grants ("" = Drive)
 
-	mu       sync.Mutex
-	files    map[string]*File
-	log      []string // changed IDs; token N: all after the first N
-	sessions map[string]*session
-	n        int
-	clock    time.Time
-	limited  int  // answers of 403 rateLimitExceeded still to give
-	loseLast bool // the next upload ends but its answer is lost
-	reqs     []string
-	onChunk  func() // before a chunk is taken
-	denied   bool
-	access   string // the access token given last; "": no sign-in asked for
-	revoked  bool
+	mu         sync.Mutex
+	files      map[string]*File
+	log        []string // changed IDs; token N: all after the first N
+	sessions   map[string]*session
+	n          int
+	clock      time.Time
+	limited    int    // answers of 403 rateLimitExceeded still to give
+	loseLast   bool   // the next upload ends but its answer is lost
+	loseCreate bool   // the next create is made but its answer is lost
+	failChunk  func() // the next chunk answers 503 once this ran (unlocked)
+	reqs       []string
+	onChunk    func() // before a chunk is taken
+	denied     bool
+	access     string // the access token given last; "": no sign-in asked for
+	revoked    bool
 }
 
 // File is a file or folder of the fake.
@@ -70,7 +75,7 @@ type session struct {
 
 // New starts one, with a root called "root0".
 func New(t interface{ Cleanup(func()) }) *Server {
-	s := &Server{PageSize: 2, files: map[string]*File{}, sessions: map[string]*session{}, clock: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)}
+	s := &Server{PageSize: 2, ClientID: "id", ClientSecret: "s3cret", files: map[string]*File{}, sessions: map[string]*session{}, clock: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)}
 	s.files["root0"] = &File{ID: "root0", Name: "My Drive", Mime: Folder, version: 1}
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
 	t.Cleanup(s.Close)
@@ -88,7 +93,10 @@ func (s *Server) Add(parent, name, mime, data string) string {
 
 func (s *Server) add(parent, name, mime string, data []byte, at time.Time) string {
 	s.n++
-	id := fmt.Sprintf("1F%03dxyz", 999-s.n)
+	return s.addAs(fmt.Sprintf("1F%03dxyz", 999-s.n), parent, name, mime, data, at)
+}
+
+func (s *Server) addAs(id, parent, name, mime string, data []byte, at time.Time) string {
 	f := &File{ID: id, Name: name, Mime: mime, Parent: parent, Modified: at}
 	s.files[id] = f
 	s.setData(f, data)
@@ -141,8 +149,14 @@ func (s *Server) Limit(n int) { s.mu.Lock(); s.limited = n; s.mu.Unlock() }
 // LoseLastAnswer drops the connection once the next upload is whole.
 func (s *Server) LoseLastAnswer() { s.mu.Lock(); s.loseLast = true; s.mu.Unlock() }
 
+// LoseCreateAnswer drops the connection once the next file or folder is created (it is there).
+func (s *Server) LoseCreateAnswer() { s.mu.Lock(); s.loseCreate = true; s.mu.Unlock() }
+
 // OnChunk runs f once, when the next chunk comes.
 func (s *Server) OnChunk(f func()) { s.mu.Lock(); s.onChunk = f; s.mu.Unlock() }
+
+// FailChunk makes the next chunk answer 503 (not kept) once f ran: what happens elsewhere meanwhile.
+func (s *Server) FailChunk(f func()) { s.mu.Lock(); s.failChunk = f; s.mu.Unlock() }
 
 // ExpireSessions forgets every upload session.
 func (s *Server) ExpireSessions() { s.mu.Lock(); clear(s.sessions); s.mu.Unlock() }
@@ -227,7 +241,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	p, upload := strings.CutPrefix(r.URL.Path, "/upload")
 	seg := strings.Split(strings.TrimPrefix(p, "/"), "/")
 	var f *File
-	if seg[0] == "files" && len(seg) > 1 {
+	if seg[0] == "files" && len(seg) > 1 && seg[1] != "generateIds" {
 		id := seg[1]
 		if id == "root" {
 			id = "root0"
@@ -258,6 +272,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		ok(map[string]any{"startPageToken": strconv.Itoa(len(s.log))})
 	case p == "/changes":
 		s.changes(w, r, ok)
+	case p == "/files/generateIds":
+		s.n++
+		ok(map[string]any{"ids": []string{fmt.Sprintf("1G%03dgen", 999-s.n)}, "space": "drive", "kind": "drive#generatedIds"})
 	case p == "/files" && r.Method == http.MethodGet:
 		s.list(w, r, ok)
 	case p == "/files" && r.Method == http.MethodPost:
@@ -270,7 +287,26 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			parent = ps[0].(string)
 		}
 		name, _ := meta["name"].(string)
-		ok(s.json(s.files[s.add(parent, name, mime, nil, s.given(meta))]))
+		id, _ := meta["id"].(string) // (one from generateIds: a create sent again finds it taken)
+		if id != "" && s.files[id] != nil {
+			fail(w, 409, "fileIdInUse", "id")
+			return
+		}
+		if id == "" {
+			id = s.add(parent, name, mime, nil, s.given(meta))
+		} else {
+			s.addAs(id, parent, name, mime, nil, s.given(meta))
+		}
+		if s.loseCreate {
+			s.loseCreate = false
+			if hj, is := w.(http.Hijacker); is {
+				if c, _, err := hj.Hijack(); err == nil {
+					c.Close()
+				}
+			}
+			return
+		}
+		ok(s.json(s.files[id]))
 	case f != nil && len(seg) == 2 && r.Method == http.MethodPatch:
 		s.patch(w, r, f, meta, ok)
 	case f != nil && len(seg) == 2 && r.Method == http.MethodGet && r.FormValue("alt") == "media":
@@ -468,6 +504,14 @@ func (s *Server) serveSession(w http.ResponseWriter, r *http.Request, id string)
 		return
 	}
 	b, _ := io.ReadAll(r.Body)
+	if f := s.failChunk; f != nil {
+		s.failChunk = nil
+		s.mu.Unlock()
+		f()
+		s.mu.Lock()
+		w.WriteHeader(503)
+		return
+	}
 	if f := s.onChunk; f != nil {
 		s.onChunk = nil
 		s.mu.Unlock()
@@ -532,7 +576,7 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 		_, _ = fmt.Fprintf(w, `{"error":%q,"error_description":"x"}`, code)
 	}
 	switch {
-	case r.PostFormValue("client_id") != "id" || r.PostFormValue("client_secret") != "s3cret":
+	case r.PostFormValue("client_id") != s.ClientID || r.PostFormValue("client_secret") != s.ClientSecret:
 		refuse("invalid_client")
 	case r.PostFormValue("grant_type") == "authorization_code" && r.PostFormValue("code") == "c0de" && len(r.PostFormValue("code_verifier")) >= 43,
 		r.PostFormValue("grant_type") == "refresh_token" && r.PostFormValue("refresh_token") == "rt" && !s.revoked:
@@ -542,7 +586,11 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 		if r.PostFormValue("code") != "" {
 			refresh, s.revoked = `"refresh_token":"rt",`, false
 		}
-		_, _ = fmt.Fprintf(w, `{"access_token":%q,%s"expires_in":3599,"scope":"https://www.googleapis.com/auth/drive"}`, s.access, refresh)
+		scope := s.Scope
+		if scope == "" {
+			scope = "https://www.googleapis.com/auth/drive"
+		}
+		_, _ = fmt.Fprintf(w, `{"access_token":%q,%s"expires_in":3599,"scope":%q}`, s.access, refresh, scope)
 	default:
 		refuse("invalid_grant")
 	}

@@ -23,7 +23,7 @@ import (
 const DriveScope = "https://www.googleapis.com/auth/drive"
 
 // ErrScope: the box for Drive was left unticked on the consent page.
-var ErrScope = errors.New("signed in, but access to Google Drive was not granted: tick the Drive box on the consent screen")
+var ErrScope = remote.ErrScope
 
 // loginTime is how long the browser may take.
 const loginTime = 15 * time.Minute
@@ -83,20 +83,27 @@ func (g *Google) Refresh(ctx context.Context, refreshToken string) (*Token, erro
 	return g.grant(ctx, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refreshToken}})
 }
 
-// donePage is what the browser shows at the end, in its user's language.
-func donePage(w http.ResponseWriter, r *http.Request, ok bool) {
+// donePage is what the browser shows at the end, in its user's language: what came of the sign-in (err),
+// once known — "signed in" only with the token had and Drive granted (audit 6.160.8 R1-17).
+func donePage(w http.ResponseWriter, r *http.Request, err error) {
 	lang, _, _ := strings.Cut(r.Header.Get("Accept-Language"), ",")
-	texts := map[string][2]string{
-		"vi": {"Đã đăng nhập. Bạn có thể đóng thẻ này và quay lại Sell.", "Chưa đăng nhập được. Đóng thẻ này và xem trong Cài đặt của Sell."},
-		"zh": {"已登录。您可以关闭此标签页并返回 Sell。", "登录未完成。请关闭此标签页，并在 Sell 的设置中查看。"},
-		"en": {"Signed in. You can close this tab and go back to Sell.", "Not signed in. Close this tab and look in Sell's settings."},
+	texts := map[string][3]string{
+		"vi": {"Đã đăng nhập. Bạn có thể đóng thẻ này và quay lại Sell.", "Chưa đăng nhập được. Đóng thẻ này và xem trong Cài đặt của Sell.",
+			"Chưa đăng nhập được: Sell chưa được phép dùng Google Drive. Đăng nhập lại trong Cài đặt của Sell và đánh dấu ô Google Drive."},
+		"zh": {"已登录。您可以关闭此标签页并返回 Sell。", "登录未完成。请关闭此标签页，并在 Sell 的设置中查看。",
+			"登录未完成：Sell 未获准使用 Google Drive。请在 Sell 的设置中重新登录，并勾选 Google Drive 选项。"},
+		"en": {"Signed in. You can close this tab and go back to Sell.", "Not signed in. Close this tab and look in Sell's settings.",
+			"Not signed in: Sell was not allowed to use Google Drive. Sign in again in Sell's settings and tick the Google Drive box."},
 	}
 	l := strings.ToLower(lang[:min(2, len(lang))])
 	if _, known := texts[l]; !known {
 		l = "en"
 	}
 	t := texts[l][0]
-	if !ok {
+	switch {
+	case errors.Is(err, ErrScope):
+		t = texts[l][2]
+	case err != nil:
 		t = texts[l][1]
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -119,6 +126,8 @@ func (g *Google) Login(ctx context.Context, show func(remote.Prompt)) (*Token, e
 		err  error
 	}
 	got := make(chan answer, 1)
+	outcome := make(chan error) // (closed with its error, once the sign-in is had or not)
+	var final error
 	srv := &http.Server{ReadHeaderTimeout: 10 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		// any page or program on this machine can call this port: only the answer to our own request counts
@@ -135,10 +144,20 @@ func (g *Google) Login(ctx context.Context, show func(remote.Prompt)) (*Token, e
 		case a.code == "":
 			a.err = errors.New("google: sign-in answer without a code")
 		}
-		donePage(w, r, a.err == nil)
 		select {
 		case got <- a:
-		default: // the page reloaded
+		default: // the page reloaded: what came of the first
+		}
+		if a.err != nil {
+			donePage(w, r, a.err)
+			return
+		}
+		select { // (the code traded and checked: a few seconds)
+		case <-outcome:
+			donePage(w, r, final)
+		case <-time.After(time.Minute):
+			donePage(w, r, errors.New("google: no answer yet"))
+		case <-r.Context().Done():
 		}
 	})}
 	go func() { _ = srv.Serve(ln) }()
@@ -176,7 +195,15 @@ func (g *Google) Login(ctx context.Context, show func(remote.Prompt)) (*Token, e
 	if a.err != nil {
 		return nil, a.err
 	}
-	t, err := g.grant(ctx, url.Values{"grant_type": {"authorization_code"}, "code": {a.code},
+	t, err := g.finish(ctx, a.code, verifier, redirect)
+	final = err
+	close(outcome) // (the page waiting says it)
+	return t, err
+}
+
+// finish trades the code for the token and checks it.
+func (g *Google) finish(ctx context.Context, code, verifier, redirect string) (*Token, error) {
+	t, err := g.grant(ctx, url.Values{"grant_type": {"authorization_code"}, "code": {code},
 		"code_verifier": {verifier}, "redirect_uri": {redirect}})
 	if err != nil {
 		return nil, err

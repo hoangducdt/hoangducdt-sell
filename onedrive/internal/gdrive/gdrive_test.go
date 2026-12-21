@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -524,5 +525,91 @@ func TestANameFreedHereIsWaitedFor(t *testing.T) {
 	}
 	if f := e.srv.Named("Dir"); len(f) != 1 || f[0].ID == dir || !e.srv.File(dir).Trashed {
 		t.Errorf("%+v", f)
+	}
+}
+
+// audit 6.160.8 R1-08: a create whose answer was lost was sent again (POST is retried after a cut connection):
+// two folders, two empty files of the same name. Made with an ID of its own now, a create sent again finds it.
+func TestCreateSentAgainMakesOne(t *testing.T) {
+	srv := gdrivetest.New(t)
+	g := gdrive.New(gdrive.Options{API: srv.URL, Upload: srv.URL + "/upload",
+		HTTP: graph.Options{NetRetries: 2, MaxRetries: 3, BaseDelay: time.Millisecond}})
+	root := remote.Ref{DriveID: "root0", ID: "root0"}
+	srv.LoseCreateAnswer()
+	d, err := g.Mkdir(ctx, root, "Dir")
+	if err != nil || d.Name != "Dir" {
+		t.Fatalf("%+v %v", d, err)
+	}
+	srv.LoseCreateAnswer()
+	f, err := g.PutEmpty(ctx, remote.Target{Parent: root, Name: "empty.txt", MTime: time.Unix(1700000000, 0)})
+	if err != nil || f.Name != "empty.txt" {
+		t.Fatalf("%+v %v", f, err)
+	}
+	if n, m := len(srv.Named("Dir")), len(srv.Named("empty.txt")); n != 1 || m != 1 {
+		t.Fatalf("%d folders, %d files", n, m)
+	}
+}
+
+// audit 6.160.8 R1-09: the last chunk is sent only once the version is checked; a 503 on it, a version saved
+// elsewhere during the wait, and the chunk sent again (in the HTTP client) replaced it. Checked again each try.
+func TestRetryLastChunkRechecksVersion(t *testing.T) {
+	e := setup(t)
+	id := e.srv.Add(root, "doc.txt", "text/plain", "base")
+	e.sync()
+	e.write(e.item(id), strings.Repeat("mine", 100<<10)) // 2 chunks
+	e.srv.OnChunk(func() { e.srv.FailChunk(func() { e.srv.Write(id, "theirs") }) })
+	e.run()
+	if f := e.srv.File(id); string(f.Data) != "theirs" {
+		t.Fatal("the newer version was replaced by a chunk sent again")
+	}
+}
+
+// audit 6.160.8 R1-10: two "a.txt" — one shows as "a (<its ID>).txt" — and a real file of that very name:
+// two items of one name in the folder (a lookup finds one, the listing shows both). The name made is
+// checked like any other: taken, the ID goes on again.
+func TestGeneratedDistinctNameAlreadyExists(t *testing.T) {
+	e := setup(t)
+	b := e.srv.Add(root, "a.txt", "text/plain", "two") // (made first: listed last — the others are named before it)
+	e.srv.Add(root, "a.txt", "text/plain", "one")
+	e.srv.Add(root, "a ("+b+").txt", "text/plain", "three")
+	e.sync()
+	got := e.tree()
+	seen := map[string]bool{}
+	for _, n := range strings.Split(strings.TrimSpace(got), "\n") {
+		if seen[n] {
+			t.Fatalf("%q twice:\n%s", n, got)
+		}
+		seen[n] = true
+	}
+	if len(seen) != 3 {
+		t.Fatalf("%s", got)
+	}
+	e.sync() // (the same names the next time)
+	if again := e.tree(); again != got {
+		t.Fatalf("%s\n→\n%s", got, again)
+	}
+}
+
+// audit 6.160.8 R1-22: a new folder in a pinned one, its file listed on a page before it: the file came
+// unpinned (its folder not known yet), the folder pinned after — the file never kept on this machine.
+func TestPinnedParentArrivesAfterChild(t *testing.T) {
+	e := setup(t)
+	p := e.srv.Add(root, "Keep", "application/vnd.google-apps.folder", "")
+	e.sync()
+	_ = e.st.Update(ctx, func(tx *store.Tx) error { _, err := tx.SetPinned(root, p, true); return err })
+	n := e.srv.Add(p, "New", "application/vnd.google-apps.folder", "")
+	c := e.srv.Add(n, "c.txt", "text/plain", "data")
+	e.srv.Edit(n, func(*gdrivetest.File) {}) // (listed after its file)
+	e.srv.PageSize = 1
+	e.sync()
+	var it *store.Item
+	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { it, err = tx.Get(root, c); return })
+	if it == nil || !it.Pinned {
+		t.Fatalf("%+v: not pinned", it)
+	}
+	var q []store.Transfer
+	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { q, err = tx.Transfers(store.KindDownload); return })
+	if !slices.ContainsFunc(q, func(tr store.Transfer) bool { return tr.ItemID == c }) {
+		t.Fatalf("%+v: not downloaded", q)
 	}
 }

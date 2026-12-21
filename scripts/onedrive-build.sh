@@ -42,6 +42,11 @@ case ${1:-} in
     --uninstall) mode=uninstall ;;
     *) echo "unknown argument: $1" >&2; exit 64 ;;
 esac
+# the nested niri (scripts/dev-nested.sh) shares ~/.local/bin and the user manager with the real session:
+# no build or uninstall from there (audit 6.160.8 N7)
+if [ "$mode" != check ] && [ -n "${SELL_NESTED:-}" ]; then
+    echo "not from the nested niri: it would replace the real session's daemon" >&2; exit 8
+fi
 # one build / uninstall at a time: Settings' "Update" and install.sh --update over the same files (audit 11
 # R1#9) — the second waits; exit 6 after the wait. SELL_ONEDRIVE_LOCK_WAIT: tests only
 if [ "$mode" != check ]; then
@@ -59,7 +64,10 @@ want() {
 }
 
 if [ "$mode" = check ]; then
-    if [ ! -x "$bin" ] || [ ! -f "$units/sell-onedrive.service" ]; then echo missing; exit 2; fi
+    [ -x "$bin" ] || { echo missing; exit 2; }
+    for a in "${accounts[@]}"; do   # (each drive's unit: a Google-only install has none other — audit 6.160.8 R1-12)
+        [ -f "$units/sell-$a.service" ] || { echo missing; exit 2; }
+    done
     if [ "$(cat "$version" 2>/dev/null)" != "$(want)" ]; then echo stale; exit 1; fi
     echo ok; exit 0
 fi
@@ -69,7 +77,11 @@ if [ "$mode" = uninstall ]; then
         systemctl --user disable --now "sell-$a.service" >/dev/null 2>&1 || true
         # folders backed up into the drive point back at their old ones (else they point into a folder that
         # is no longer the drive — audit 6.159.10 R3-3); the files stay in the cloud
-        [ -x "$bin" ] && "$bin" --account "$a" unbackup >/dev/null 2>&1 || true
+        # (a binary of before accounts takes `unbackup` alone — audit 6.160.8 R3-M3; not given back: said)
+        if [ -x "$bin" ] && ! "$bin" --account "$a" unbackup >/dev/null 2>&1 \
+            && ! { [ "$a" = onedrive ] && "$bin" unbackup >/dev/null 2>&1; }; then
+            echo "onedrive-build: $a: các thư mục đã sao lưu chưa trỏ lại chỗ cũ (sell-onedrive unbackup lỗi)" >&2
+        fi
         rm -f "$units/sell-$a.service"
     done
     rm -f "$bin" "$ext" "$version" "$builderr" "$emblems"/sell-onedrive-*.svg
@@ -125,6 +137,11 @@ StartLimitBurst=5
 Type=notify
 TimeoutStartSec=60
 ExecStart=$bin --account $a mount
+# (its mount taken off once it stops, if it died with it — one at a folder changed since: audit 6.160.8 N8)
+ExecStopPost=-$bin --account $a unmount-stale
+# not ended within the stop timeout: aborted, not killed — Go writes every goroutine's stack to the journal
+TimeoutStopFailureMode=abort
+Environment=GOTRACEBACK=all
 Restart=on-failure
 RestartSec=10
 # exit 2: the folder holds files / cannot be mounted — a restart does not fix it (Settings says why)
@@ -135,13 +152,21 @@ WantedBy=default.target
 EOF
     install -m 0644 "$tmp/unit" "$units/sell-$a.service"
 done
-mkdir -p "$(dirname "$version")"
-want > "$version"
-
-systemctl --user daemon-reload >/dev/null 2>&1 || true
+# a running daemon moved onto the new binary before the build counts as done: one left running on the old
+# one (daemon-reload / try-restart failing) is said, exit 7, and VERSION not written — --check says stale,
+# Settings offers the update again (audit 6.160.8 N5). None running (no user manager: a chroot): fine.
+reloaded=1
+systemctl --user daemon-reload >/dev/null 2>&1 || reloaded=0
+left=""
 for a in "${accounts[@]}"; do
     if systemctl --user is-active -q "sell-$a.service" 2>/dev/null; then
-        systemctl --user try-restart "sell-$a.service" || true
+        if [ "$reloaded" = 0 ] || ! systemctl --user try-restart "sell-$a.service"; then left="$left sell-$a.service"; fi
     fi
 done
+if [ -n "$left" ]; then
+    echo "built, but not restarted on it:$left (systemctl --user restart …)" >&2
+    exit 7
+fi
+mkdir -p "$(dirname "$version")"
+want > "$version"
 echo ok
