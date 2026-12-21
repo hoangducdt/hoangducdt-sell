@@ -2,11 +2,14 @@ package backup
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"syscall"
 	"testing"
 	"time"
+
+	"sell-onedrive/internal/place"
 )
 
 func write(t *testing.T, p, s string) {
@@ -156,5 +159,24 @@ func TestMoveStaysOnOneDisk(t *testing.T) {
 	res, err := Move(context.Background(), src, dst, "h", nil)
 	if err != nil || res.Moved != 1 || read(t, filepath.Join(src, "disk", "b.txt")) != "B" {
 		t.Fatalf("%+v %v", res, err)
+	}
+}
+
+// audit 6.160.8 R1-04: a folder backed up that holds a drive's downloaded files (the hidden folder beside a
+// drive's own, marked by place) leaves them where they are — the other drive's only copy of what it did not send.
+func TestMoveLeavesADrivesContents(t *testing.T) {
+	src, dst := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(src, "a.txt"), "A")
+	write(t, filepath.Join(src, ".GoogleDrive-data", place.MarkName), "/state/gdrive/files-place.json")
+	write(t, filepath.Join(src, ".GoogleDrive-data", "drive", "id1"), "unsent")
+	res, err := Move(context.Background(), src, dst, "laptop", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read(t, filepath.Join(src, ".GoogleDrive-data", "drive", "id1")) != "unsent" || res.Moved != 1 {
+		t.Fatalf("%+v", res)
+	}
+	if _, err := os.Stat(filepath.Join(dst, ".GoogleDrive-data")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("the other drive's contents were moved in")
 	}
 }

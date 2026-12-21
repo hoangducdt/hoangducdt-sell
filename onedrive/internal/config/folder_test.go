@@ -41,7 +41,9 @@ func TestSetMountDir(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(full, "x"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []string{"rel/dir", "/", home, filepath.Dir(home), disk + "/One", disk + "/One/in", disk, full} {
+	// (audit 6.160.8 R1-03: with "..", and the other drive's hidden contents beside its folder)
+	for _, bad := range []string{"rel/dir", "/", home, filepath.Dir(home), disk + "/One", disk + "/One/in", disk, full,
+		disk + "/x/../One/in", disk + "/.One-data", disk + "/.One-data/g"} {
 		if err := SetMountDir(getenv, GDrive, bad); err == nil {
 			t.Errorf("%s was taken", bad)
 		}

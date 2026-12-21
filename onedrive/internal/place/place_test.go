@@ -202,6 +202,9 @@ func TestCutBeforeTheRecord(t *testing.T) {
 	e.fill(e.o.Default)
 	data := e.disk + "/.OneDrive-data"
 	e.fill(data)
+	if err := errors.Join(mark(data, e.o), mark(e.o.Default, e.o)); err != nil { // (as its own copy is)
+		t.Fatal(err)
+	}
 	if err := (&record{Dir: e.o.Default, Moving: data}).save(e.o.Record); err != nil {
 		t.Fatal(err)
 	}
@@ -312,4 +315,86 @@ func TestRealDisks(t *testing.T) {
 	}
 	e.check(r.Dir)
 	e.none(e.o.Default)
+}
+
+// audit 6.160.8 R1-01 / R3-C1: a ".part" beside the new place that this drive did not make is not removed.
+func TestForeignPartIsKept(t *testing.T) {
+	e := setup(t)
+	e.fill(e.o.Default)
+	foreign := e.disk + "/.OneDrive-data.part"
+	if err := errors.Join(os.MkdirAll(foreign, 0o755), os.WriteFile(foreign+"/mine.txt", []byte("the user's"), 0o644)); err != nil {
+		t.Fatal(err)
+	}
+	r := e.open()
+	e.check(r.Dir)
+	if b, err := os.ReadFile(foreign + ".old1/mine.txt"); err != nil || string(b) != "the user's" {
+		t.Fatalf("the user's .part: %q %v", b, err)
+	}
+}
+
+// audit 6.160.8 R1-02 / R3-C3: a move recorded as begun, and a folder at its place this drive did not make
+// (no copy of its own was ever finished there): not taken for the contents, the old ones not removed.
+func TestResumeTakesOnlyItsOwnCopy(t *testing.T) {
+	e := setup(t)
+	e.fill(e.o.Default)
+	data := e.disk + "/.OneDrive-data"
+	if err := errors.Join(os.MkdirAll(data, 0o755), os.WriteFile(data+"/other", []byte("x"), 0o644)); err != nil {
+		t.Fatal(err)
+	}
+	if err := (&record{Dir: e.o.Default, Moving: data}).save(e.o.Record); err != nil {
+		t.Fatal(err)
+	}
+	r := e.open()
+	e.check(r.Dir)
+	if b, err := os.ReadFile(data + ".old1/other"); err != nil || string(b) != "x" {
+		t.Fatalf("the folder that was there: %q %v", b, err)
+	}
+}
+
+// audit 6.160.8 R1-02: the record renamed into place, then its folder not synced: the move is done (the record
+// is what the next start reads) — not undone by renaming the contents away from where it points.
+func TestRecordPublishedButNotSynced(t *testing.T) {
+	e := setup(t)
+	e.fill(e.o.Default)
+	sd := syncDir
+	t.Cleanup(func() { syncDir = sd })
+	syncDir = func(p string) error {
+		if p == filepath.Dir(e.o.Record) {
+			if b, _ := os.ReadFile(e.o.Record); strings.Contains(string(b), `"drop"`) {
+				return syscall.EIO
+			}
+		}
+		return sd(p)
+	}
+	r, err := Open(context.Background(), e.o)
+	syncDir = sd
+	data := e.disk + "/.OneDrive-data"
+	if err != nil || r.Dir != data {
+		t.Fatalf("%+v %v", r, err)
+	}
+	e.check(data)
+	r = e.open()
+	e.check(r.Dir)
+	e.none(e.o.Default)
+}
+
+// audit 6.160.8 R1-03 / R3-C2: two drives never share their contents — folders whose names differ by a dot,
+// and a place already holding another drive's contents (refused, those left as they are).
+func TestDrivesNeverShareContents(t *testing.T) {
+	if Beside("/d/Cloud") == Beside("/d/.Cloud") {
+		t.Fatal("/d/Cloud and /d/.Cloud share " + Beside("/d/Cloud"))
+	}
+	e := setup(t)
+	e.fill(e.o.Default)
+	a := e.open()
+	other := e.o
+	other.Record, other.Default = e.home+"/st2/files-place.json", e.home+"/st2/files"
+	e.fill(other.Default)
+	r, err := Open(context.Background(), other)
+	if err != nil || r.Dir != other.Default || r.Problem != Denied {
+		t.Fatalf("%+v %v", r, err)
+	}
+	e.check(a.Dir)
+	e.check(other.Default)
+	e.none(a.Dir + ".old1")
 }

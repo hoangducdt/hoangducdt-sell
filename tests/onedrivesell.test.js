@@ -155,6 +155,15 @@ test("notRunningReason (audit 6.159.10 UX-3 / R3-2): why a daemon turned on does
     assert.equal(c.label, "OneDrive chưa chạy được");
 });
 
+test("audit 6.160.8 R1-03: a folder given with .. is the folder it names; the other drive's hidden contents are not a folder to pick", () => {
+    assert.notEqual(S.mountDirProblem("/d/B/../Cloud/x", "", 0, "/d/Cloud"), "");
+    assert.notEqual(S.mountDirProblem("/d/./Cloud", "", 0, "/d/Cloud"), "");
+    assert.notEqual(S.mountDirProblem("/d/.Cloud-data", "", 0, "/d/Cloud"), "");
+    assert.notEqual(S.mountDirProblem("/d/.Cloud-data/x", "", 0, "/d/Cloud"), "");
+    assert.equal(S.mountDirProblem("/d/.Cloud", "", 0, "/d/Cloud"), "");
+    assert.equal(S.mountDirProblem("/d/Cloud2", "", 0, "/d/Cloud"), "");
+});
+
 test("6.160.7: the contents on the folder's disk — moving (a step, not an error), their disk gone, where they stayed and why", () => {
     const mv = { reason: "moving", dir: "/d/.OneDrive-data", detail: "37" };
     assert.deepEqual(S.notRunningReason(mv), { label: S.NOT_RUNNING.moving, args: ["37"] });

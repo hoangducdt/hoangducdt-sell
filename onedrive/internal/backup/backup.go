@@ -18,6 +18,8 @@ import (
 	"golang.org/x/sys/unix"
 
 	"sell-onedrive/internal/names"
+
+	"sell-onedrive/internal/place"
 )
 
 // Folders backed up, by their XDG key, with the name of their folder in OneDrive (OneDrive's own).
@@ -73,6 +75,13 @@ func onSameDisk(root, p string) bool {
 
 var sameDisk = onSameDisk // (tests)
 
+// isContents: p holds a drive's downloaded files (place's mark in it; also its copy being made, and one set
+// aside) — never moved by a backup (audit 6.160.8 R1-04)
+func isContents(p string) bool {
+	_, err := os.Lstat(filepath.Join(p, place.MarkName))
+	return err == nil
+}
+
 // refused: a part of rel OneDrive does not take as a name
 func refused(rel string) bool {
 	for _, part := range strings.Split(rel, string(filepath.Separator)) {
@@ -101,6 +110,9 @@ func Move(ctx context.Context, src, dst, host string, progress func(done, total 
 		}
 		switch {
 		case d.IsDir() && !sameDisk(src, p):
+			res.Skipped = append(res.Skipped, rel)
+			return filepath.SkipDir
+		case d.IsDir() && isContents(p): // (a drive's downloaded files, maybe the only copy of what it did not send)
 			res.Skipped = append(res.Skipped, rel)
 			return filepath.SkipDir
 		case d.IsDir() && refused(rel):

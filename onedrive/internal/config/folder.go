@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"sell-onedrive/internal/place"
 )
 
 // SetMountDir chooses the folder an account's drive shows in ("" = the default one), as Settings does, before
@@ -49,6 +51,8 @@ func SetMountDir(getenv func(string) string, account, dir string) error {
 		if oc, err := Load(op.ConfigFile, other); err == nil {
 			if od := oc.Mount(home); within(dir, od) || within(od, dir) {
 				return fmt.Errorf("config: %s is in, or holds, the other drive's folder %s", dir, od)
+			} else if data := place.Beside(od); within(dir, data) || within(data, dir) { // (audit 6.160.8 R1-03)
+				return fmt.Errorf("config: %s is in, or holds, the other drive's downloaded files %s", dir, data)
 			}
 		}
 		var now *Config
