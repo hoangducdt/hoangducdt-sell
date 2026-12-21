@@ -623,12 +623,12 @@ func (c *Client) StartUpload(ctx context.Context, t remote.Target) (string, erro
 }
 
 // put sends to the session: nil item and how many bytes it has when it wants more (308).
-func (c *Client) put(ctx context.Context, u, contentRange string, body func() (io.Reader, error)) (*remote.Item, int64, error) {
+func (c *Client) put(ctx context.Context, u, contentRange string, body func() (io.Reader, error), again func(context.Context) error) (*remote.Item, int64, error) {
 	root, err := c.rootID(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
-	resp, err := c.h.Do(ctx, &graph.Request{Method: http.MethodPut, URL: u, NoAuth: true, Body: body,
+	resp, err := c.h.Do(ctx, &graph.Request{Method: http.MethodPut, URL: u, NoAuth: true, Body: body, Again: again,
 		Header: http.Header{"Content-Range": {contentRange}}})
 	if s := graph.StatusOf(err); s == http.StatusNotFound || s == http.StatusGone {
 		return nil, 0, fmt.Errorf("%w: %w", remote.ErrSessionExpired, err)
@@ -657,22 +657,27 @@ func (c *Client) put(ctx context.Context, u, contentRange string, body func() (i
 }
 
 func (c *Client) UploadOffset(ctx context.Context, v string) (int64, *remote.Item, error) {
-	it, n, err := c.put(ctx, parseSession(v).url, "bytes */*", nil)
+	it, n, err := c.put(ctx, parseSession(v).url, "bytes */*", nil, nil)
 	return n, it, err
 }
 
 func (c *Client) UploadChunk(ctx context.Context, v string, data []byte, off, total int64) (*remote.Item, error) {
 	s, end := parseSession(v), off+int64(len(data))
+	var check func(context.Context) error // the last chunk replaces the file: only over the version it was based on
 	if s.id != "" && end == total {
-		if err := c.unchanged(ctx, s.id, s.ctag); err != nil {
+		check = func(ctx context.Context) error {
+			err := c.unchanged(ctx, s.id, s.ctag)
 			if errors.Is(err, remote.ErrChanged) {
 				_ = c.CancelUpload(ctx, v)
 			}
+			return err
+		}
+		if err := check(ctx); err != nil {
 			return nil, err
 		}
 	}
 	it, n, err := c.put(ctx, s.url, fmt.Sprintf("bytes %d-%d/%d", off, end-1, total),
-		func() (io.Reader, error) { return c.h.Upload.Reader(ctx, bytes.NewReader(data)), nil })
+		func() (io.Reader, error) { return c.h.Upload.Reader(ctx, bytes.NewReader(data)), nil }, check)
 	if err == nil && it == nil && n != end { // (it kept less than was sent)
 		return nil, remote.ErrOffset
 	}
@@ -782,7 +787,7 @@ func (c *Client) RestoreVersion(ctx context.Context, r remote.Ref, version strin
 		}
 		open = append(open, b)
 		return sized{io.LimitReader(b, size), int(size)}, nil
-	})
+	}, nil) // (asked for over whatever version is there)
 	if err == nil && it == nil {
 		return errors.New("google: the version was not taken whole")
 	}

@@ -162,6 +162,9 @@ type Request struct {
 	Header http.Header
 	Body   func() (io.Reader, error) // nil: no body
 	NoAuth bool                      // pre-authenticated URLs (upload sessions, download links)
+	// Again runs before each try after the first: its error ends the call (what was checked before the first
+	// try no longer holds — the version replaced, audit 6.160.8 R1-09)
+	Again func(context.Context) error
 }
 
 // Do sends r, retrying as described in the package comment. A status below 400 returns the response (the
@@ -177,9 +180,14 @@ func (c *Client) Do(ctx context.Context, r *Request) (*http.Response, error) {
 		method = http.MethodGet
 	}
 	retries, netRetries, reauthed := 0, 0, false
-	for {
+	for try := 0; ; try++ {
 		if err := c.waitThrottle(ctx); err != nil {
 			return nil, err
+		}
+		if try > 0 && r.Again != nil {
+			if err := r.Again(ctx); err != nil {
+				return nil, err
+			}
 		}
 		resp, tok, err := c.send(ctx, method, url, r)
 		if err != nil {

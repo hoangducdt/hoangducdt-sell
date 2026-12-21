@@ -37,9 +37,10 @@ type Server struct {
 	sessions   map[string]*session
 	n          int
 	clock      time.Time
-	limited    int  // answers of 403 rateLimitExceeded still to give
-	loseLast   bool // the next upload ends but its answer is lost
-	loseCreate bool // the next create is made but its answer is lost
+	limited    int    // answers of 403 rateLimitExceeded still to give
+	loseLast   bool   // the next upload ends but its answer is lost
+	loseCreate bool   // the next create is made but its answer is lost
+	failChunk  func() // the next chunk answers 503 once this ran (unlocked)
 	reqs       []string
 	onChunk    func() // before a chunk is taken
 	denied     bool
@@ -153,6 +154,9 @@ func (s *Server) LoseCreateAnswer() { s.mu.Lock(); s.loseCreate = true; s.mu.Unl
 
 // OnChunk runs f once, when the next chunk comes.
 func (s *Server) OnChunk(f func()) { s.mu.Lock(); s.onChunk = f; s.mu.Unlock() }
+
+// FailChunk makes the next chunk answer 503 (not kept) once f ran: what happens elsewhere meanwhile.
+func (s *Server) FailChunk(f func()) { s.mu.Lock(); s.failChunk = f; s.mu.Unlock() }
 
 // ExpireSessions forgets every upload session.
 func (s *Server) ExpireSessions() { s.mu.Lock(); clear(s.sessions); s.mu.Unlock() }
@@ -500,6 +504,14 @@ func (s *Server) serveSession(w http.ResponseWriter, r *http.Request, id string)
 		return
 	}
 	b, _ := io.ReadAll(r.Body)
+	if f := s.failChunk; f != nil {
+		s.failChunk = nil
+		s.mu.Unlock()
+		f()
+		s.mu.Lock()
+		w.WriteHeader(503)
+		return
+	}
 	if f := s.onChunk; f != nil {
 		s.onChunk = nil
 		s.mu.Unlock()

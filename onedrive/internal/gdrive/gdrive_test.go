@@ -548,3 +548,17 @@ func TestCreateSentAgainMakesOne(t *testing.T) {
 		t.Fatalf("%d folders, %d files", n, m)
 	}
 }
+
+// audit 6.160.8 R1-09: the last chunk is sent only once the version is checked; a 503 on it, a version saved
+// elsewhere during the wait, and the chunk sent again (in the HTTP client) replaced it. Checked again each try.
+func TestRetryLastChunkRechecksVersion(t *testing.T) {
+	e := setup(t)
+	id := e.srv.Add(root, "doc.txt", "text/plain", "base")
+	e.sync()
+	e.write(e.item(id), strings.Repeat("mine", 100<<10)) // 2 chunks
+	e.srv.OnChunk(func() { e.srv.FailChunk(func() { e.srv.Write(id, "theirs") }) })
+	e.run()
+	if f := e.srv.File(id); string(f.Data) != "theirs" {
+		t.Fatal("the newer version was replaced by a chunk sent again")
+	}
+}
