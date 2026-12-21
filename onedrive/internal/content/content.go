@@ -8,12 +8,15 @@ package content
 
 import (
 	"context"
+	crand "crypto/rand"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -98,6 +101,9 @@ func New(dir string, s *store.Store, g remote.Drive, o Options) (*Cache, error) 
 	if _, err := os.Stat(tag); errors.Is(err, os.ErrNotExist) {
 		_ = os.WriteFile(tag, []byte("Signature: 8a477f597d28d172789f06886806bc55\n# sell-onedrive: OneDrive file contents (what is not sent yet is in the drive too)\n"), 0o600)
 	}
+	if err := sameContents(dir, s); err != nil {
+		return nil, err
+	}
 	if o.BlockSize <= 0 {
 		o.BlockSize = DefaultBlockSize
 	}
@@ -117,6 +123,50 @@ func New(dir string, s *store.Store, g remote.Drive, o Options) (*Cache, error) 
 		inflight: map[blockKey]*call{}, touched: map[[2]string]time.Time{}}
 	c.bgDone = sync.NewCond(&c.bgMu)
 	return c, nil
+}
+
+// idName is the file in the folder of contents that says which one it is: moved with them (place copies it),
+// so the records still tell of them after a move; another folder (the disk gone, the drive given a new one):
+// another ID, and the records — blocks there that are not — are dropped (audit 6.160.8 R1-06).
+const idName = ".sell-contents-id"
+
+func sameContents(dir string, s *store.Store) error {
+	if s == nil { // (tests: a cache with no records)
+		return nil
+	}
+	p := filepath.Join(dir, idName)
+	var id int64
+	if b, err := os.ReadFile(p); err == nil {
+		id, _ = strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return s.Update(context.Background(), func(tx *store.Tx) error {
+		known, err := tx.Meta(store.MetaContentsID)
+		if err != nil {
+			return err
+		}
+		if id != 0 && id == known {
+			return nil
+		}
+		if id == 0 { // (a folder new, or from before the ID: given one)
+			var b [8]byte
+			if _, err := crand.Read(b[:]); err != nil {
+				return err
+			}
+			id = int64(binary.BigEndian.Uint64(b[:]) >> 1)
+			if err := os.WriteFile(p, []byte(strconv.FormatInt(id, 10)+"\n"), 0o600); err != nil {
+				return err
+			}
+		}
+		// (no ID known yet: the records are of this folder — the one used until now)
+		if known != 0 {
+			if err := tx.DropCaches(); err != nil {
+				return err
+			}
+		}
+		return tx.SetMeta(store.MetaContentsID, id)
+	})
 }
 
 // Close stops background work (downloads, read-ahead, checks) and waits for it; reads after it fail.

@@ -83,6 +83,12 @@ func (t *Tx) PutCache(c *CacheFile) error {
 }
 
 // DeleteCache forgets a cache record (the caller removes the file).
+// DropCaches forgets every cache record: the contents they told of are not there (another folder).
+func (t *Tx) DropCaches() error {
+	_, err := t.tx.ExecContext(t.ctx, "DELETE FROM cache_files")
+	return err
+}
+
 func (t *Tx) DeleteCache(driveID, id string) error {
 	_, err := t.tx.ExecContext(t.ctx, "DELETE FROM cache_files WHERE drive_id = ? AND id = ?", driveID, id)
 	return err

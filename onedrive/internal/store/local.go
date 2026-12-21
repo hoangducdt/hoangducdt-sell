@@ -85,6 +85,7 @@ func (t *Tx) SetMeta(key string, v int64) error {
 
 // Keys of Meta.
 const (
+	MetaContentsID       = "contents_id"       // the folder of contents the cache records tell of (content.New)
 	MetaDeletesHeld      = "deletes_held"      // items the queue holds back (mass deletion), for the status
 	MetaDeletesConfirmed = "deletes_confirmed" // deletions queued up to this transfer ID were confirmed
 	MetaDeletesUpTo      = "deletes_up_to"     // the last deletion counted in the held number (what a confirm covers)
