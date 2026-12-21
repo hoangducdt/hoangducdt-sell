@@ -218,7 +218,10 @@ func run(ctx context.Context, args []string, e env) int {
 	if e.instant {
 		netRetries = -1
 	}
-	src, err := auth.NewSource(flow, tokens)
+	// (the keyring may wait for its unlock box, up to 2 minutes: the service's start extended meanwhile —
+	// audit 6.160.8 R3-H5)
+	var src *auth.Source
+	extendingWhile(e.getenv, 10*time.Second, func() { src, err = auth.NewSource(flow, tokens) })
 	if err != nil {
 		fmt.Fprintln(e.stderr, err)
 		return 1
@@ -486,23 +489,9 @@ func placeFiles(ctx context.Context, at place.Options, paths config.Paths, e env
 		_ = startError(paths, "moving", to, strconv.FormatInt(100*done/max(total, 1), 10))
 	}
 	// (apart from the progress: checking and removing take long too)
-	stop, gone := make(chan struct{}), make(chan struct{})
-	go func() {
-		defer close(gone)
-		t := time.NewTicker(10 * time.Second)
-		defer t.Stop()
-		for {
-			_ = sdNotify(e.getenv, "EXTEND_TIMEOUT_USEC=60000000")
-			select {
-			case <-stop:
-				return
-			case <-t.C:
-			}
-		}
-	}()
-	r, err := place.Open(ctx, at)
-	close(stop)
-	<-gone
+	var r place.Result
+	var err error
+	extendingWhile(e.getenv, 10*time.Second, func() { r, err = place.Open(ctx, at) })
 	return r, err
 }
 
