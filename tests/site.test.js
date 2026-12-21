@@ -97,6 +97,20 @@ for (const [lang, keyring, test_, dev] of [["vi", /vòng khoá/, /Bản thử/i,
     });
 }
 
+// Google's branding check reads the home page (drive.html) for the app's purpose and a plain statement that Google
+// APIs are not used for AI-generated non-consensual intimate imagery (verification issue 2026-12-21), with the User
+// Data Policy linked.
+for (const [lang, purpose, ncii] of [["vi", /Mục đích/, /ảnh nhạy cảm.*do AI tạo/s],
+    ["en", /Purpose/, /AI-generated non-consensual intimate imagery/],
+    ["zh", /用途/, /AI 生成的未经同意的私密影像/]]) {
+    test(`site ${lang}: the Drive home page states its purpose and what Google data is never used for`, () => {
+        const d = fs.readFileSync(path.join(__dirname, `../site/drive.${lang}.html`), "utf8");
+        assert.match(d, purpose);
+        assert.match(d, ncii);
+        assert.ok(d.includes('href="https://developers.google.com/terms/api-services-user-data-policy"'), "User Data Policy link");
+    });
+}
+
 // Google Search Console checks the site is ours by a file it names (google<id>.html) at the site's root
 // (docs/6.160.0-google-oauth-app.md: the OAuth app's verification): every site/google*.html is published
 // there unchanged — kept after the check, or the site stops being verified.
