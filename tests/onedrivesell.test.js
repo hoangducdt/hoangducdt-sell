@@ -891,11 +891,11 @@ test("CLIENT_COPY: works without ~/.local/bin on PATH; a missing daemon is not a
 // moving that store then copied / removed through this drive's mount (21 OneDrive files deleted in the cloud).
 // R3b-L1: the same folder through a link was taken for both drives (names compared, not folders).
 test("mountDirProblem: never inside the other drive's data, nor the same folder through a link", () => {
-    const stores = ["/home/u/.local/state/hoangducdt/gdrive", "/mnt/d/.GoogleDrive-data"];
+    const stores = ["/home/u/.local/state/hoangducdt/gdrive", "/mnt/data/.GoogleDrive-data"];
     assert.match(S.mountDirProblem("/home/u/.local/state/hoangducdt/gdrive/files/X", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), /dữ liệu của ổ đám mây khác/);
-    assert.match(S.mountDirProblem("/mnt/d/.GoogleDrive-data/sub", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), /dữ liệu của ổ đám mây khác/);
+    assert.match(S.mountDirProblem("/mnt/data/.GoogleDrive-data/sub", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), /dữ liệu của ổ đám mây khác/);
     assert.match(S.mountDirProblem("/home/u/.local/state", "/home/u/OneDrive", 1, "", { stores }), /dữ liệu của ổ đám mây khác/);
-    assert.equal(S.mountDirProblem("/mnt/d/OneDrive", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), "");
+    assert.equal(S.mountDirProblem("/mnt/data/OneDrive", "/home/u/OneDrive", -1, "/home/u/GoogleDrive", { stores }), "");
     // ~/Data -> /mnt/data: ~/Data/GoogleDrive is the other drive's folder by another name
     assert.match(S.mountDirProblem("/home/u/Data/GoogleDrive/x", "/home/u/OneDrive", -1, "/mnt/data/GoogleDrive", { real: "/mnt/data/GoogleDrive/x" }), /ổ đám mây khác/);
     // the check prints the folder as it really is too
