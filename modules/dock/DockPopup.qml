@@ -68,8 +68,9 @@ PanelWindow {
 
     function close(): void { ShellState.close(); }
 
-    visible: open || card.shown
-    screen: Quickshell.screens.find(s => s.name === ShellState.panelScreen) ?? Quickshell.screens[0]
+    ScreenLatch { id: latch; follow: ShellState.panelScreen }
+    visible: latch.ready && (open || card.shown)
+    screen: latch.screen
     color: "transparent"
     WlrLayershell.namespace: "sell-dockpopup"
     WlrLayershell.layer: WlrLayer.Top

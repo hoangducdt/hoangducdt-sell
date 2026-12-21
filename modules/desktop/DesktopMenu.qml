@@ -42,8 +42,9 @@ Scope {
         readonly property bool open: ShellState.openPanel === "desktopmenu"
         function act(fn: var): void { ShellState.close(); fn(); }
 
-        visible: open || card.shown
-        screen: Quickshell.screens.find(s => s.name === ShellState.panelScreen) ?? Quickshell.screens[0]
+        ScreenLatch { id: latch; follow: ShellState.panelScreen }
+        visible: latch.ready && (open || card.shown)
+        screen: latch.screen
         color: "transparent"
         WlrLayershell.namespace: "sell-desktopmenu"
         WlrLayershell.layer: overDock ? WlrLayer.Top : WlrLayer.Overlay

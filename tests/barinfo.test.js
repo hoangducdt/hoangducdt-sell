@@ -50,3 +50,23 @@ test("every PanelWindow whose screen follows Niri.focusedOutput latches it while
     walk(path.join(root, "modules"));
     assert.deepEqual(bad.sort(), []);
 });
+
+test("a window that follows a menu's screen goes through ScreenLatch, hidden while its screen changes", () => {
+    const fs = require("node:fs"), path = require("node:path"), root = path.join(__dirname, ".."), bad = [], latched = [];
+    for (const f of fs.readdirSync(path.join(root, "modules"), { recursive: true }).filter(f => f.endsWith(".qml"))) {
+        const src = fs.readFileSync(path.join(root, "modules", f), "utf8");
+        if (/^\s*screen:.*ShellState\.(panel|tray)Screen/m.test(src)) bad.push(f);
+        if (!/ScreenLatch \{/.test(src)) continue;
+        latched.push(f);
+        assert.match(src, /^\s*visible: latch\.ready && \(open \|\| card\.shown\)$/m, f);
+        assert.match(src, /^\s*screen: latch\.screen$/m, f);
+    }
+    assert.deepEqual(bad.sort(), []);
+    assert.equal(latched.length, 7);
+});
+
+test("a topic row of the notification history has no item: its text falls back to empty", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/syspanel/NotificationHistory.qml"), "utf8");
+    assert.doesNotMatch(src, /item\.modelData\.body\.replace/);
+    assert.match(src, /item\.modelData\.summary \|\| item\.modelData\.appName \|\| ""/);
+});
