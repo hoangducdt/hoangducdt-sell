@@ -263,7 +263,9 @@ fi
 
 OD_WARN=""
 if [ "$OD_DO" = 1 ]; then
-    progress "$(t "OneDrive: build và cài")"
+    # (the drives chosen, by name: Google Drive alone is not "OneDrive" — audit 6.160.8 R3-L1)
+    od_names=""; for a in "${OD_ON[@]}"; do case $a in onedrive) n=OneDrive ;; *) n="Google Drive" ;; esac; od_names="${od_names:+$od_names, }$n"; done
+    progress "$(t "%1: build và cài" "$od_names")"
     # the build runs the user's toolchain in the terminal that typed the sudo password: the ticket goes
     # first (audit 6.159.10 F-R2-01)
     run sudo -k 2>/dev/null || true
@@ -334,6 +336,6 @@ if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! $(t "Shell chưa tự chạy cù
 # (the login-screen / boot-splash buttons need them — audit 4 R1#M2)
 if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): %1 — chạy lại install.sh" "${HELPER_FAIL[*]}")" >&2; rc=1; fi
 if [ -n "$LED_FAIL" ]; then echo; echo "!! $(t "Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh" "$LED_FAIL")" >&2; rc=1; fi
-if [ -n "$OD_WARN" ]; then echo; echo "!! $(t "OneDrive: %1" "$OD_WARN")" >&2; rc=1; fi
+if [ -n "$OD_WARN" ]; then echo; echo "!! $(t "%1: %2" "$od_names" "$OD_WARN")" >&2; rc=1; fi
 [ $rc = 0 ] && say "$(t "Xong. Đăng nhập niri (hoặc chạy: %1)." "$cfg/quickshell/hoangducdt/scripts/run.sh")"
 exit $rc

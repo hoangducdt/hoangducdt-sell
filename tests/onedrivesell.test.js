@@ -46,6 +46,9 @@ test("fromStatus + applyEvent + transferList + attention", () => {
     assert.equal(S.stateInfo("keyring-locked").icon, "lock");
     // audit 6.160.8 R2-02: the application withdrawn is said, with the way out
     assert.ok(S.attention(S.fromStatus({ state: "app-revoked" })));
+    // audit 6.160.8 R3-L1: the two drives notify under one application — each notice says which
+    assert.match(S.brand(S.NOTICES.conflict.title, "gdrive"), /Google Drive/);
+    assert.match(S.brand(S.NOTICES.failed.title, "gdrive"), /Google Drive/);
     assert.match(S.stateInfo("app-revoked").label, /ứng dụng của riêng bạn/);
     assert.ok(!S.attention(S.fromStatus({})), "no daemon: no chip");
 });

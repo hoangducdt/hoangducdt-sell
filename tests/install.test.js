@@ -332,6 +332,9 @@ test("install.sh --groups gdrive / onedrive,gdrive: one build, each chosen drive
             assert.match(s.calls(), /pacman -S --needed --noconfirm .*\bgo\b.*fuse3/);
             assert.equal(/enable --now sell-onedrive\.service/.test(s.calls()), one, g);
             assert.equal(/enable --now sell-gdrive\.service/.test(s.calls()), google, g);
+            // (audit 6.160.8 R3-L1: the step says the drives chosen, not "OneDrive" for Google Drive alone)
+            assert.equal(/OneDrive/.test(r.stdout), one, g + ": " + r.stdout);
+            assert.match(r.stdout, /Google Drive/, g);
         } finally { fs.rmSync(s.d, { recursive: true }); }
     }
 });
