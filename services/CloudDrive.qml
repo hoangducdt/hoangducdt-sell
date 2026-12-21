@@ -216,11 +216,37 @@ Singleton {
         onLoadFailed: root.buildFailed = false
         onFileChanged: reload()
     }
-    function reinstall(): void {
-        if (updater.running) return;
+    // the install chose this drive and its build failed: the marker its installer wrote, with the folder
+    // picked ("" = the default; null = none) — Reinstall turns on only those (audit 6.160.8 R1-13)
+    readonly property string pendingFile: Paths.stateDir + "/" + account + "/install-pending"
+    property var pendingInstall: null
+    FileView {
+        path: root.pendingFile
+        watchChanges: true
+        printErrors: false
+        onLoaded: root.pendingInstall = text().replace(/\n+$/, "")
+        onLoadFailed: root.pendingInstall = null
+        onFileChanged: reload()
+    }
+    property var _afterReinstall: null
+    // built, its folder given, turned on; then(): the next drive's (never two builds at once)
+    function reinstall(then: var): void {
+        if (updater.running || reinstaller.running) return;
         updateFailed = false;
-        updater.enableAfter = true;
-        updater.running = true;
+        _afterReinstall = then || null;
+        reinstaller.command = S.reinstallCommand(buildScript, account, spec.unit, pendingFile, pendingInstall || "");
+        reinstaller.running = true;
+    }
+    readonly property bool reinstalling: reinstaller.running
+    Process {
+        id: reinstaller
+        onExited: code => {
+            root.updateFailed = code !== 0;
+            buildCheckProc.running = true; which.running = true; svcGet.running = true;
+            const then = root._afterReinstall;
+            root._afterReinstall = null;
+            if (then) then();
+        }
     }
     Process {
         id: buildCheckProc

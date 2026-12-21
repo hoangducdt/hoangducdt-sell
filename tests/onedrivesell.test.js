@@ -774,3 +774,29 @@ test("audit 6.160.8 R1-18: the backup count says when it failed, and a count of 
 test("audit 6.160.8 R1-15: the account owner's name comes shown without direction overrides", () => {
     assert.equal(S.fromStatus({ state: "ok", owner: "Mallory\u202e moc.elgoog" }).owner, "Mallory moc.elgoog");
 });
+
+test("audit 6.160.8 R1-13: Reinstall after a failed build turns on the drives the install chose, each in its folder", () => {
+    assert.deepEqual(S.reinstallTargets({ onedrive: null, gdrive: null }), ["onedrive"], "an install from before the marker: OneDrive, as before");
+    assert.deepEqual(S.reinstallTargets({ onedrive: null, gdrive: "" }), ["gdrive"], "Google only: OneDrive not turned on");
+    assert.deepEqual(S.reinstallTargets({ onedrive: "/d/One", gdrive: "/d/G" }), ["onedrive", "gdrive"]);
+    const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "reinstall-"));
+    try {
+        const log = path.join(d, "log"), bin = path.join(d, "bin");
+        fs.mkdirSync(bin);
+        for (const c of ["sell-onedrive", "systemctl"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(d, "build.sh"), `echo build >> "${log}"\n`);
+        const pend = path.join(d, "pending");
+        fs.writeFileSync(pend, "/d/Mây G\n");
+        const go = argv => spawnSync(argv[0], argv.slice(1), { encoding: "utf8", env: { PATH: bin + ":" + process.env.PATH, HOME: d } });
+        assert.equal(go(S.reinstallCommand(path.join(d, "build.sh"), "gdrive", "sell-gdrive.service", pend, "/d/Mây G")).status, 0);
+        assert.equal(fs.readFileSync(log, "utf8"), "build\nsell-onedrive --account gdrive folder /d/Mây G\nsystemctl --user enable --now sell-gdrive.service\n");
+        assert.ok(!fs.existsSync(pend), "the marker goes once on");
+        fs.writeFileSync(log, "");
+        fs.writeFileSync(path.join(d, "build.sh"), "exit 3\n");
+        fs.writeFileSync(pend, "\n");
+        assert.notEqual(go(S.reinstallCommand(path.join(d, "build.sh"), "gdrive", "sell-gdrive.service", pend, "")).status, 0);
+        assert.equal(fs.readFileSync(log, "utf8"), "", "failed build: nothing turned on");
+        assert.ok(fs.existsSync(pend), "failed: kept for the next try");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
