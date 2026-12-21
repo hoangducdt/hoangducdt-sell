@@ -924,3 +924,23 @@ test("CloudDrive.qml: the folders its files are watched in are made, then the fi
         assert.match(made[0], new RegExp(`${id}\\.reload\\(\\)`));
     }
 });
+
+// audit 6.160.8 N4: two setOption at once — the second read the file before the first was written, and its
+// callback replaced the first's: one key lost, one restart not made. Saves go one after another now.
+test("saveQueue: a save waits for the one being written; a failed one drops those after it", () => {
+    const q = S.saveQueue(), ran = [];
+    let file = "{}";
+    const set = (k, v) => () => { ran.push(k); file = S.mergeOption(file, k, v); };
+    q.submit(set("a", 1));
+    q.submit(set("b", 2));
+    assert.deepEqual(ran, ["a"], "the second waits");
+    q.done(true);
+    assert.deepEqual(ran, ["a", "b"]);
+    q.done(true);
+    assert.deepEqual(JSON.parse(file), { a: 1, b: 2 });
+    q.submit(set("c", 3)); q.submit(set("d", 4));
+    q.done(false);
+    assert.deepEqual(ran, ["a", "b", "c"], "after a failed write the rest are not written");
+    q.submit(set("e", 5));
+    assert.deepEqual(ran, ["a", "b", "c", "e"], "free again");
+});

@@ -147,12 +147,16 @@ Singleton {
     // limit is taken while running instead (a restart dropped the drive, open files failed — UX-6)
     // (merged into the file as it is now — read again first: keys written outside the shell stay; a broken
     // file is left as it is, not overwritten with one key — audit 11 R1#1)
-    function setOption(key: string, value: var): void {
+    // (one at a time: the next waits for this one to be written — audit 6.160.8 N4)
+    readonly property var _saves: S.saveQueue()
+    function setOption(key: string, value: var): void { _saves.submit(() => _setOption(key, value)); }
+    function _setOption(key: string, value: var): void {
         cfgFile.reload();
         const merged = S.mergeOption(cfgFile.text(), key, value);
         if (merged === null) {
             messageOk = false; messageAt = "top";
             message = I18n.tr("%1 không phải JSON hợp lệ: sửa tay tệp đó").arg(cfgFile.path);
+            _saves.done(false);
             return;
         }
         // taken only once written (a write that failed: nothing restarted on a file not changed — R1-19)
@@ -164,6 +168,8 @@ Singleton {
             if (enabled) restart();
             else if (running) svc(["systemctl", "--user", "try-restart", spec.unit]);
         };
+        // (nothing to write: done now — no save would come to free the queue)
+        if (merged === cfgFile.text()) { const f = _afterSave; _afterSave = null; f(); _saves.done(true); return; }
         cfgFile.setText(merged);
     }
     // started again (Retry): the cause fixed — files moved away, fuse3 installed
@@ -489,9 +495,9 @@ Singleton {
         printErrors: false
         onLoaded: { let o = {}; try { o = JSON.parse(text() || "{}") || {}; } catch (e) { o = {}; } root._readCfg(o); }
         onLoadFailed: root._readCfg({})
-        onSaved: { const f = root._afterSave; root._afterSave = null; if (f) f(); }
+        onSaved: { const f = root._afterSave; root._afterSave = null; if (f) f(); root._saves.done(true); }
         onSaveFailed: err => {
-            root._afterSave = null;
+            root._afterSave = null; root._saves.done(false);
             root.messageOk = false; root.messageAt = "top";
             root.message = I18n.tr("Không ghi được %1").arg(cfgFile.path);
         }
