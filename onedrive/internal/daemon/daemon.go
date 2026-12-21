@@ -32,6 +32,7 @@ const (
 	StateNeedLogin  = "need-login"
 	StateLocked     = "keyring-locked" // the login is in a keyring that cannot be read now (R4-F3)
 	StateAppRevoked = "app-revoked"    // the application signing in is no longer accepted (R2-02)
+	StateDiskFull   = "disk-full"      // the disk of its store or contents is full (R3c-L4)
 	StatePaused     = "paused"
 	StateError      = "error"
 )
@@ -326,7 +327,7 @@ func (d *Daemon) once(ctx context.Context) {
 	case remote.IsOffline(err):
 		d.setState(StateOffline, "")
 	case err != nil:
-		d.setState(StateError, err.Error())
+		d.setState(failState(err))
 		d.logf("sync: %v", err)
 	default:
 		d.mu.Lock()
@@ -730,4 +731,13 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		return map[string]any{}, err
 	}
 	return nil, fmt.Errorf("unknown command %q", r.Cmd)
+}
+
+// failState: what a failed round says — a full disk its own state, in words in Settings (the raw SQLite
+// "database or disk is full" before: audit 6.160.8 R3c-L4); anything else the error itself
+func failState(err error) (string, string) {
+	if errors.Is(err, syscall.ENOSPC) || strings.Contains(err.Error(), "database or disk is full") {
+		return StateDiskFull, ""
+	}
+	return StateError, err.Error()
 }

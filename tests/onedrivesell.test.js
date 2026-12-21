@@ -46,6 +46,9 @@ test("fromStatus + applyEvent + transferList + attention", () => {
     assert.equal(S.stateInfo("keyring-locked").icon, "lock");
     // audit 6.160.8 R2-02: the application withdrawn is said, with the way out
     assert.ok(S.attention(S.fromStatus({ state: "app-revoked" })));
+    // audit 6.160.8 R3c-L4: a full disk said in words, not SQLite's error
+    assert.ok(S.attention(S.fromStatus({ state: "disk-full" })));
+    assert.match(S.stateInfo("disk-full").label, /đầy/);
     // audit 6.160.8 R3-L1: the two drives notify under one application — each notice says which
     assert.match(S.brand(S.NOTICES.conflict.title, "gdrive"), /Google Drive/);
     assert.match(S.brand(S.NOTICES.failed.title, "gdrive"), /Google Drive/);
