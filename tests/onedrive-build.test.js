@@ -79,6 +79,12 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     // off once it stops, whatever stopped it (the mount it last made, kept in its state)
     assert.match(unit, /^ExecStopPost=-.*\/sell-onedrive --account onedrive unmount-stale$/m);
     assert.match(google, /^ExecStopPost=-.*\/sell-onedrive --account gdrive unmount-stale$/m);
+    // a daemon that does not end within the stop timeout is aborted, not killed: the Go runtime then writes
+    // every goroutine's stack to the journal — where it hung (2026-12-21: both old daemons SIGKILLed on update)
+    for (const u of [unit, google]) {
+        assert.match(u, /^TimeoutStopFailureMode=abort$/m);
+        assert.match(u, /^Environment=GOTRACEBACK=all$/m);
+    }
     assert.match(unit, /^StartLimitIntervalSec=300$/m);
     assert.match(unit, /^StartLimitBurst=5$/m);
     assert.match(calls(d), /go build .*-trimpath/);

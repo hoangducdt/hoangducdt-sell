@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"sell-onedrive/internal/graphtest"
+	"sell-onedrive/internal/remote"
 )
 
 // fakeClock: sleeping advances it instantly and records how long.
@@ -470,5 +471,30 @@ func TestLimitedHoldsBackEveryRequest(t *testing.T) {
 	c.mu.Unlock()
 	if !held || before == 0 {
 		t.Fatalf("held %v, slept %v: the others not held back", held, clk.slept())
+	}
+}
+
+// An empty file is sent with a body that says its size (Content-Length: 0): the upload speed limit wraps every
+// body, and an empty one went chunked — Graph refuses it (400 "size of the provided stream is not known"), so an
+// emptied file kept its old contents in the cloud and a new empty one never got there (audit 6.160.8 F3).
+func TestPutEmptySendsContentLength(t *testing.T) {
+	srv := graphtest.New(t)
+	d := srv.NewDrive("abc")
+	old := d.AddFile(d.RootID, "a.txt", "old contents")
+	c, _ := newClient(t, srv, Options{})
+	ctx := context.Background()
+	if _, err := c.PutEmpty(ctx, remote.Target{Item: remote.Ref{DriveID: d.ID, ID: old}}); err != nil {
+		t.Fatalf("emptying a file: %v", err)
+	}
+	if got, _ := d.Content(old); got != "" {
+		t.Fatalf("the cloud kept %q", got)
+	}
+	it, err := c.PutEmpty(ctx, remote.Target{Parent: remote.Ref{DriveID: d.ID, ID: d.RootID}, Name: "new-empty.txt"})
+	if err != nil {
+		t.Fatalf("a new empty file: %v", err)
+	}
+	id, ok := d.Lookup("new-empty.txt")
+	if got, _ := d.Content(id); !ok || got != "" || it == nil {
+		t.Fatalf("new empty file: found %v, %q", ok, got)
 	}
 }

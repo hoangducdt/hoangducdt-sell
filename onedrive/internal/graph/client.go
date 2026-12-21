@@ -249,8 +249,14 @@ func (c *Client) send(ctx context.Context, method, url string, r *Request) (*htt
 	}
 	// a body net/http can't size (one passed through a speed limit) but that knows its length: say it —
 	// Graph refuses a chunked file body (400 "size of the provided stream is not known")
-	if l, ok := body.(interface{ Len() int }); ok && req.ContentLength == 0 && l.Len() > 0 {
-		req.ContentLength = int64(l.Len())
+	// — an empty one too: net/http sends Content-Length: 0 only for http.NoBody (audit 6.160.8 F3: emptied and
+	// new empty files never reached OneDrive)
+	if l, ok := body.(interface{ Len() int }); ok && req.ContentLength == 0 {
+		if n := l.Len(); n > 0 {
+			req.ContentLength = int64(n)
+		} else {
+			req.Body, req.GetBody = http.NoBody, func() (io.ReadCloser, error) { return http.NoBody, nil }
+		}
 	}
 	for k, v := range r.Header {
 		req.Header[k] = v
