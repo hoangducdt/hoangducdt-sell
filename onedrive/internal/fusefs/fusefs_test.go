@@ -118,6 +118,9 @@ func xattr(t *testing.T, p, name string) string {
 	t.Helper()
 	buf := make([]byte, 64)
 	n, err := syscall.Getxattr(p, name, buf)
+	for i := 0; errors.Is(err, syscall.EINTR) && i < 20; i++ { // (a signal of the runtime: -race, many packages — F9)
+		n, err = syscall.Getxattr(p, name, buf)
+	}
 	if err != nil {
 		t.Fatalf("getxattr %s %s: %v", p, name, err)
 	}

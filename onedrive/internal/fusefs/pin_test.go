@@ -24,7 +24,11 @@ func (e *env) runQueue(t *testing.T) queue.Stats {
 
 func setx(t *testing.T, p, attr, v string) error {
 	t.Helper()
-	return syscall.Setxattr(p, attr, []byte(v), 0)
+	err := syscall.Setxattr(p, attr, []byte(v), 0)
+	for i := 0; errors.Is(err, syscall.EINTR) && i < 20; i++ { // (interrupted: asked again — F9)
+		err = syscall.Setxattr(p, attr, []byte(v), 0)
+	}
+	return err
 }
 
 func TestPinFreeUnpin(t *testing.T) {
