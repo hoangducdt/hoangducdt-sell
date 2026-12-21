@@ -16,7 +16,7 @@ function count(file) {
 }
 
 for (const [num0, name] of [["6.159.10", "onedrive-audit"], ["6.160.8", "gdrive-audit"]]) {
-    const esc = num0.replace(/\./g, "\\.");
+    const esc = num0.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
     for (const lang of ["", ".En", ".Zh"]) {
         test(`audit progress ${num0}${lang}: the table matches the sub-item files`, () => {
             const s = fs.readFileSync(path.join(docs, `${num0}-${name}${lang}.md`), "utf8");

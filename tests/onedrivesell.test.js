@@ -791,7 +791,7 @@ test("audit 6.160.8 R1-13: Reinstall after a failed build turns on the drives th
         const go = argv => spawnSync(argv[0], argv.slice(1), { encoding: "utf8", env: { PATH: bin + ":" + process.env.PATH, HOME: d } });
         assert.equal(go(S.reinstallCommand(path.join(d, "build.sh"), "gdrive", "sell-gdrive.service", pend, "/d/Mây G")).status, 0);
         assert.equal(fs.readFileSync(log, "utf8"), "build\nsell-onedrive --account gdrive folder /d/Mây G\nsystemctl --user enable --now sell-gdrive.service\n");
-        assert.ok(!fs.existsSync(pend), "the marker goes once on");
+        assert.throws(() => fs.readFileSync(pend), { code: "ENOENT" }, "the marker goes once on");
         fs.writeFileSync(log, "");
         fs.writeFileSync(path.join(d, "build.sh"), "exit 3\n");
         fs.writeFileSync(pend, "\n");
