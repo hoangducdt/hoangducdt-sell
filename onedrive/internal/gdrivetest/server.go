@@ -29,6 +29,7 @@ type Server struct {
 	PageSize int // items per page of a list [2]
 	// ClientID, ClientSecret: the OAuth client the token endpoint takes [id, s3cret]
 	ClientID, ClientSecret string
+	Scope                  string // what a sign-in grants ("" = Drive)
 
 	mu       sync.Mutex
 	files    map[string]*File
@@ -544,7 +545,11 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 		if r.PostFormValue("code") != "" {
 			refresh, s.revoked = `"refresh_token":"rt",`, false
 		}
-		_, _ = fmt.Fprintf(w, `{"access_token":%q,%s"expires_in":3599,"scope":"https://www.googleapis.com/auth/drive"}`, s.access, refresh)
+		scope := s.Scope
+		if scope == "" {
+			scope = "https://www.googleapis.com/auth/drive"
+		}
+		_, _ = fmt.Fprintf(w, `{"access_token":%q,%s"expires_in":3599,"scope":%q}`, s.access, refresh, scope)
 	default:
 		refuse("invalid_grant")
 	}

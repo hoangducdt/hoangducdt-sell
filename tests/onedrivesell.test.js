@@ -800,3 +800,9 @@ test("audit 6.160.8 R1-13: Reinstall after a failed build turns on the drives th
         assert.ok(fs.existsSync(pend), "failed: kept for the next try");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+test("audit 6.160.8 R1-17: Drive not granted is said as such after a sign-in, with what to do", () => {
+    assert.match(S.loginMessage("scope"), /đánh dấu ô Google Drive/);
+    assert.notEqual(S.loginMessage("scope"), S.loginMessage("failed"));
+    assert.ok(require("../lib/i18n.js").DICT[S.loginMessage("scope")]);
+});

@@ -459,6 +459,8 @@ func (d *Daemon) startLogin() (any, error) {
 			res = "declined"
 		case errors.Is(err, remote.ErrExpired):
 			res = "expired"
+		case errors.Is(err, remote.ErrScope):
+			res = "scope"
 		case remote.IsOffline(err):
 			res = "offline"
 		default:
@@ -554,8 +556,10 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		if d.Logout == nil {
 			return nil, errors.New("sign-out is not available")
 		}
-		if err := d.Logout(); err != nil {
-			return nil, err
+		// (signed out here even when the keyring kept its copy: cleared all the same, that said after — R1-17)
+		lerr := d.Logout()
+		if lerr != nil && (d.NeedLogin == nil || !d.NeedLogin()) { // (not signed out at all)
+			return nil, lerr
 		}
 		d.mu.Lock()
 		d.owner, d.quota, d.loginResult = "", [2]int64{}, ""
@@ -582,7 +586,7 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 			return nil, err
 		}
 		d.setState(StateNeedLogin, "")
-		return map[string]any{}, nil
+		return map[string]any{}, lerr
 	case "sync":
 		d.Wake()
 		return map[string]any{}, nil
