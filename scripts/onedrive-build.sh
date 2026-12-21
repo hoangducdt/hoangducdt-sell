@@ -59,7 +59,10 @@ want() {
 }
 
 if [ "$mode" = check ]; then
-    if [ ! -x "$bin" ] || [ ! -f "$units/sell-onedrive.service" ]; then echo missing; exit 2; fi
+    [ -x "$bin" ] || { echo missing; exit 2; }
+    for a in "${accounts[@]}"; do   # (each drive's unit: a Google-only install has none other — audit 6.160.8 R1-12)
+        [ -f "$units/sell-$a.service" ] || { echo missing; exit 2; }
+    done
     if [ "$(cat "$version" 2>/dev/null)" != "$(want)" ]; then echo stale; exit 1; fi
     echo ok; exit 0
 fi

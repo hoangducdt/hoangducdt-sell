@@ -184,6 +184,10 @@ test("dev-nested: the state copy leaves out onedrive/ (token, database, contents
     assert.doesNotMatch(copy, /cp -RL -- "\$st"/);
     assert.match(copy, /--exclude=\.\/onedrive\b/);
     assert.match(copy, /--exclude=\.\/onedrive-backups\b/);
+    // audit 6.160.8 R3-H6 / P5-2: nor Google Drive's (its token and database, the own app file's backup, the
+    // probe's token)
+    for (const d of ["gdrive", "gdrive-client-backup", "gdrive-probe"])
+        assert.ok(copy.includes(`--exclude=./${d} `) || copy.includes(`--exclude=./${d}\n`), d);
     assert.match(copy, /-size \+50M/);
 });
 test("dev-nested --stop says how much its copy holds; --wipe removes it", () => {

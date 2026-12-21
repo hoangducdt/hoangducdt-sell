@@ -68,3 +68,26 @@ func TestAppendToAnEmptyCloudFile(t *testing.T) {
 		t.Fatalf("%q", b)
 	}
 }
+
+// audit 6.160.8 R1-05: a file read here (its contents kept), then emptied in the cloud; a write into it without
+// O_TRUNC is a change of the empty file — never one of the old contents still kept here.
+func TestWriteIntoAFileEmptiedInTheCloud(t *testing.T) {
+	e := setup(t)
+	p := filepath.Join(e.mnt, "Docs", "a.txt")
+	if b, err := os.ReadFile(p); err != nil || string(b) != "hello from the cloud" {
+		t.Fatalf("%q %v", b, err)
+	}
+	e.d.Write(e.ids["a.txt"], "")
+	e.sync()
+	f, err := os.OpenFile(p, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteAt([]byte("ab"), 0); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	if b, _ := os.ReadFile(p); string(b) != "ab" {
+		t.Fatalf("%q: the old contents came back", b)
+	}
+}

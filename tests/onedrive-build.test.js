@@ -81,6 +81,10 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     assert.match(calls(d), /systemctl --user daemon-reload/);
     assert.doesNotMatch(calls(d), /enable/, "building never turns OneDrive on: Settings / install.sh decide");
     assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
+    // audit 6.160.8 R1-12 / R3-M1: Google Drive's unit gone is "missing" too (a Google-only install was told ok)
+    fs.renameSync(h(d, ".config/systemd/user/sell-gdrive.service"), h(d, "g.service"));
+    assert.equal(run(d, ["--check"]).stdout.trim(), "missing");
+    fs.renameSync(h(d, "g.service"), h(d, ".config/systemd/user/sell-gdrive.service"));
     fs.appendFileSync(h(d, ".local/share/hoangducdt/onedrive/VERSION"), "x");
     assert.equal(run(d, ["--check"]).stdout.trim(), "stale");
     fs.rmSync(d, { recursive: true });

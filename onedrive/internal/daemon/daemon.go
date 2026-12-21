@@ -285,6 +285,7 @@ func (d *Daemon) once(ctx context.Context) {
 		d.logf("cache: %v", err)
 	} else if freed > 0 {
 		d.logf("cache: freed %d bytes", freed)
+		d.cacheChanged()
 	}
 	stats, err := d.Y.Sync(ctx)
 	if err == nil {
@@ -386,11 +387,14 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	return out, err
 }
 
-// cachedBlocks: the blocks in the cache, counted again at most every 10 s (each entry's bitmap is read —
-// too much for each status: audit 6.159.10 P5-3)
+var clock = time.Now // (tests)
+
+// cachedBlocks: the blocks in the cache, counted again at most every minute, or when it was freed (each
+// entry's bitmap is read — too much for each status: audit 6.159.10 P5-3; the shell asks every 15 s, which a
+// 10 s life never covered: 6.160.8 P5-1). Files read in between show in the total within the minute.
 func (d *Daemon) cachedBlocks(tx *store.Tx) (int64, error) {
 	d.mu.Lock()
-	if !d.cachedAt.IsZero() && time.Since(d.cachedAt) < 10*time.Second {
+	if !d.cachedAt.IsZero() && clock().Sub(d.cachedAt) < time.Minute {
 		n := d.cached
 		d.mu.Unlock()
 		return n, nil
@@ -405,9 +409,16 @@ func (d *Daemon) cachedBlocks(tx *store.Tx) (int64, error) {
 		n += e.Blocks
 	}
 	d.mu.Lock()
-	d.cached, d.cachedAt = n, time.Now()
+	d.cached, d.cachedAt = n, clock()
 	d.mu.Unlock()
 	return n, nil
+}
+
+// cacheChanged: the cache total is counted again at the next status (space freed: shown at once).
+func (d *Daemon) cacheChanged() {
+	d.mu.Lock()
+	d.cachedAt = time.Time{}
+	d.mu.Unlock()
 }
 
 // startLogin starts a sign-in (or joins the one running) and answers with the page and the code; the
@@ -650,6 +661,9 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 			attr, val = fusefs.XattrState, "online"
 		}
 		err := syscall.Setxattr(r.Path, attr, []byte(val), 0)
+		if r.Cmd == "free" {
+			d.cacheChanged()
+		}
 		if errors.Is(err, syscall.EBUSY) {
 			return map[string]any{"kept": "files changed here and not uploaded yet"}, nil
 		}
