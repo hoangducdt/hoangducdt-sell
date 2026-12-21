@@ -254,3 +254,13 @@ func TestWebClientRefused(t *testing.T) {
 		t.Errorf("web client: %v", err)
 	}
 }
+
+// audit 6.160.8 R2-04: the probe kept a whole Drive login in a plain file, out of the keyring the daemon uses.
+// Kept as the daemon keeps it now: its refresh token in the keyring (account "gdrive-probe"); `logout` drops it.
+func TestProbeKeepsItsLoginInTheKeyring(t *testing.T) {
+	s := store("/state")
+	k, ok := s.Keyring.(*auth.SecretTool)
+	if !ok || k.Account != "gdrive-probe" || s.Path != "/state/hoangducdt/gdrive-probe/token.json" {
+		t.Fatalf("%+v", s)
+	}
+}

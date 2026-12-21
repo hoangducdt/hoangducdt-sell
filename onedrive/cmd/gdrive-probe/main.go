@@ -196,6 +196,13 @@ func run(ctx context.Context, args []string, g *google, s auth.Store, open func(
 	return e.Encode(r)
 }
 
+// store: the probe's login, kept as the daemon keeps its own — the refresh token in the keyring, the file only
+// saying so (a keyring not working: the file, 0600) — audit 6.160.8 R2-04. `gdrive-probe logout` drops it.
+func store(state string) auth.Store {
+	return auth.Store{Path: filepath.Join(state, "hoangducdt/gdrive-probe/token.json"),
+		Keyring: &auth.SecretTool{Account: "gdrive-probe", Label: "Sell: gdrive-probe"}}
+}
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -211,7 +218,7 @@ func main() {
 			go func() { _ = cmd.Wait() }()
 		}
 	}
-	s := auth.Store{Path: filepath.Join(state, "hoangducdt/gdrive-probe/token.json")}
+	s := store(state)
 	if err := run(ctx, os.Args[1:], g, s, open, os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "gdrive-probe:", err)
 		stop()
