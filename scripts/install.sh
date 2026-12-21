@@ -265,6 +265,14 @@ OD_WARN=""
 if [ "$OD_DO" = 1 ]; then
     # (the drives chosen, by name: Google Drive alone is not "OneDrive" — audit 6.160.8 R3-L1)
     od_names=""; for a in "${OD_ON[@]}"; do case $a in onedrive) n=OneDrive ;; *) n="Google Drive" ;; esac; od_names="${od_names:+$od_names, }$n"; done
+    # (an update of an older install: no drive chosen now — R3c-L1)
+    [ -n "$od_names" ] || od_names="$(t "Ổ đám mây")"
+    # each chosen drive marked before the build: a failed one is reinstalled from Settings as itself, not as
+    # OneDrive (the default with no marker) — audit 6.160.8 R3c-H2, as the dot installer does; gone once it is on
+    od_pend() { printf '%s/hoangducdt/%s/install-pending' "${XDG_STATE_HOME:-$HOME/.local/state}" "$1"; }
+    if [ "$DRY" = 0 ]; then
+        for a in "${OD_ON[@]}"; do mkdir -p -- "$(dirname -- "$(od_pend "$a")")" && printf '\n' > "$(od_pend "$a")"; done
+    fi
     progress "$(t "%1: build và cài" "$od_names")"
     # the build runs the user's toolchain in the terminal that typed the sudo password: the ticket goes
     # first (audit 6.159.10 F-R2-01)
@@ -275,8 +283,9 @@ if [ "$OD_DO" = 1 ]; then
     elif out="$(bash "$odbuild")"; then
         for a in "${OD_ON[@]}"; do
             # (turned on but not starting — a folder holding files…: said, Settings tells why — R3-2)
-            run systemctl --user enable --now "sell-$a.service" >/dev/null 2>&1 && continue
+            run systemctl --user enable --now "sell-$a.service" >/dev/null 2>&1 && { rm -f -- "$(od_pend "$a")"; continue; }
             if run systemctl --user enable "sell-$a.service" >/dev/null 2>&1; then
+                rm -f -- "$(od_pend "$a")"
                 OD_WARN="$(t "đã bật nhưng chưa chạy được — Cài đặt › Ổ mạng & đám mây cho biết lý do")"
             else
                 OD_WARN="$(t "chưa bật được dịch vụ — bật trong Cài đặt › Ổ mạng & đám mây")"

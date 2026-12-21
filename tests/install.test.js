@@ -296,10 +296,10 @@ test("niri-include.sh: an include lost and added again leaves one 'Added by sell
 });
 
 // 6.159.9: the onedrive group — its packages, then scripts/onedrive-build.sh (here a fake: SELL_ONEDRIVE_BUILD)
-function odSandbox(state) {
+function odSandbox(state, buildExit = 0) {
     const s = sandbox();
     const fake = path.join(s.d, "od-build");
-    fs.writeFileSync(fake, `#!/bin/sh\necho "od-build $*" >> "${s.log}"\n[ "$1" = --check ] && { echo ${state}; exit 0; }\nexit 0\n`, { mode: 0o755 });
+    fs.writeFileSync(fake, `#!/bin/sh\necho "od-build $*" >> "${s.log}"\n[ "$1" = --check ] && { echo ${state}; exit 0; }\necho "go: network down"\nexit ${buildExit}\n`, { mode: 0o755 });
     const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env,
         PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"),
         SELL_SYSROOT: path.join(s.d, "sys"), SELL_ONEDRIVE_BUILD: fake } });
@@ -414,5 +414,37 @@ test("install.sh: the keyboard-LED udev rule is installed on every run when miss
         r = s.run("--uninstall", "--yes");
         assert.equal(r.status, 0, r.stderr + r.stdout);
         assert.ok(!fs.existsSync(rule), "rule gone");
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+// audit 6.160.8 R3c-H2: install.sh left no "install-pending" — Google Drive alone, its build failing, and
+// Settings' "Reinstall" turned OneDrive on (no marker: OneDrive, as before 6.160). Marked now as the dot does;
+// gone once the drive is on.
+test("install.sh --groups gdrive: a failed build leaves the chosen drive marked install-pending, only it", () => {
+    const pend = (s, a) => path.join(s.home, ".local/state/hoangducdt", a, "install-pending");
+    const s = odSandbox("missing", 5);
+    try {
+        s.run("--yes", "--groups", "gdrive");
+        assert.ok(fs.existsSync(pend(s, "gdrive")), s.calls());
+        assert.equal(fs.readFileSync(pend(s, "gdrive"), "utf8"), "\n");
+        assert.ok(!fs.existsSync(pend(s, "onedrive")));
+        assert.doesNotMatch(s.calls(), /enable --now sell-gdrive/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+    const ok = odSandbox("missing");
+    try {
+        const r = ok.run("--yes", "--groups", "gdrive");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.ok(!fs.existsSync(pend(ok, "gdrive")), "on: no longer pending");
+    } finally { fs.rmSync(ok.d, { recursive: true }); }
+});
+
+// audit 6.160.8 R3c-L1: an update (--groups none) of an older install named no drive: "==> : build và cài"
+test("install.sh: updating a stale drive program names it", () => {
+    const s = odSandbox("stale");
+    try {
+        const r = s.run("--dry-run", "--yes", "--groups", "none");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.doesNotMatch(r.stdout, /(^|==>|!!)\s*:/m, r.stdout);
+        assert.match(r.stdout, /build/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });

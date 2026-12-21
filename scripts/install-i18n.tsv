@@ -52,3 +52,4 @@ Gỡ quy tắc udev đèn bàn phím của shell — cần sudo	Removing the she
 Đèn khoá phím chỉ theo niri (quy tắc udev)	Lock-key LEDs follow niri only (udev rule)	锁定键指示灯仅跟随 niri（udev 规则）
 Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh	Could not install the keyboard-LED udev rule: %1 — run install.sh again	未能安装键盘指示灯 udev 规则：%1——请重新运行 install.sh
 %1: %2	%1: %2	%1：%2
+Ổ đám mây	Cloud drives	云盘
