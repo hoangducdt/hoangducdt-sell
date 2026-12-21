@@ -93,6 +93,8 @@ type Daemon struct {
 
 	login       map[string]any // the sign-in in progress: url, code, expiresIn
 	loggingIn   bool
+	loginStop   context.CancelFunc // ends the sign-in in progress (loginCancel — R4-F6)
+	loginEnded  bool               // it was ended here: no result said
 	loginResult string             // the last sign-in: ok / declined / expired / offline / failed
 	roundCancel context.CancelFunc // ends the round running (sign-out)
 	restart     bool               // another account signed in: Run ends for a fresh start
@@ -467,8 +469,11 @@ func (d *Daemon) startLogin() (any, error) {
 
 	got := make(chan map[string]any, 1)
 	failed := make(chan error, 1)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	d.mu.Lock()
+	d.loginStop, d.loginEnded = cancel, false
+	d.mu.Unlock()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 		defer cancel()
 		shown := false
 		err := d.Login(ctx, func(p remote.Prompt) {
@@ -496,13 +501,21 @@ func (d *Daemon) startLogin() (any, error) {
 			d.logf("sign-in: %v", err)
 		}
 		d.mu.Lock()
-		d.login, d.loggingIn, d.loginResult = nil, false, res
+		ended := d.loginEnded
+		if ended { // (cancelled here: back to the sign-in row, nothing to tell)
+			res = ""
+		}
+		d.login, d.loggingIn, d.loginResult, d.loginStop = nil, false, res, nil
 		if err == nil {
 			d.accountSeen = false // (maybe another account: checked again before anything runs)
 		}
 		d.mu.Unlock()
 		if !shown {
 			failed <- err
+			return
+		}
+		if ended {
+			d.publish("login", map[string]any{"result": res})
 			return
 		}
 		d.publish("login", map[string]any{"result": res})
@@ -581,6 +594,14 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		return map[string]any{"paused": r.Cmd == "pause"}, nil
 	case "login":
 		return d.startLogin()
+	case "loginCancel":
+		d.mu.Lock()
+		if d.loginStop != nil {
+			d.loginEnded = true
+			d.loginStop()
+		}
+		d.mu.Unlock()
+		return map[string]any{}, nil
 	case "logout":
 		if d.Logout == nil {
 			return nil, errors.New("sign-out is not available")

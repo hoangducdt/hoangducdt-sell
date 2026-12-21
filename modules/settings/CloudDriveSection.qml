@@ -72,6 +72,7 @@ ColumnLayout {
         description: I18n.tr("Đồng ý ở trang vừa mở trong trình duyệt; xong thì trang báo và mục này tự cập nhật")
                      + (S.loginNote(drive.account) ? ". " + I18n.tr(S.loginNote(drive.account)) : "")
         Chip { text: I18n.tr("Mở trang"); icon: "open_in_new"; onClicked: drive.openLoginPage() }
+        Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: drive.cancelLogin() }
     }
     SettingRow {
         visible: drive.running && !!drive.model.login && drive.model.login.code !== ""
@@ -79,6 +80,7 @@ ColumnLayout {
         description: drive.tr("Mã đã được sao chép: dán vào trang đăng nhập Microsoft vừa mở, rồi đồng ý cho phép truy cập")
         Chip { text: I18n.tr("Sao chép mã"); icon: "content_copy"; onClicked: drive.copyLoginCode() }
         Chip { text: I18n.tr("Mở trang"); icon: "open_in_new"; onClicked: drive.openLoginPage() }
+        Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: drive.cancelLogin() }
     }
     // the answer to a command, next to what was pressed (UX-11): here the ones of no row of their own
     CloudDriveMessage { drive: odSection.drive; at: "top" }

@@ -170,3 +170,29 @@ func TestLogoutKeyringFailureStillSignsOut(t *testing.T) {
 		t.Fatalf("not signed out here: %v %q", s["state"], d.owner)
 	}
 }
+
+// audit 6.160.8 R4-F6: waiting for a sign-in in the browser had no way out but its 30 minutes (a tab closed,
+// Google refusing): cancelled now — the wait ends, the sign-in row back with no message.
+func TestLoginCancelled(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	d := &Daemon{S: st, Mount: "/mnt/od", state: StateNeedLogin, transfers: map[string]map[string]any{}, wake: make(chan struct{}, 1)}
+	d.Login = func(ctx context.Context, show func(remote.Prompt)) error {
+		show(remote.Prompt{URL: "https://example.invalid/auth"})
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "login"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "loginCancel"}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool { s, _ := d.Status(ctx); return s["login"] == nil && s["loginResult"] == nil })
+	if _, err := d.handle(ctx, ipc.Request{Cmd: "loginCancel"}); err != nil {
+		t.Fatal("cancelling with no sign-in running", err)
+	}
+}

@@ -116,6 +116,7 @@ Singleton {
     // the browser, the code shows in Settings (and is copied); the end comes as a "login" event
     function login(): void { send("login", ""); }
     function logout(): void { send("logout", ""); }
+    function cancelLogin(): void { send("loginCancel", ""); } // (the wait in the browser ended — R4-F6)
 
     // where the drive shows (<account>.json mountDir; the daemon makes it, ~/OneDrive / ~/GoogleDrive by default)
     property string mountDir: ""
