@@ -76,7 +76,8 @@ forget). CI runs all of the above on every pull request.
     Chinese (`X.Zh.md`). A change to one goes to all three in the same
     commit; `tests/translations.test.js` fails when they drift apart.
 11. **No comments in the code** (tests, scripts and workflows included): the code speaks for itself, the reason
-    goes in the docs, the commit or a test's name. `node scripts/comments.js` lists them, `--fix` removes them;
+    goes in the docs, the commit or a test's name. Kept: lines a tool reads (shebang, `shellcheck …`…), `TODO …` and
+    the only comment in an empty `catch { }` block. `node scripts/comments.js` lists them, `--fix` removes them;
     `tests/no-comments.test.js` refuses them.
 
 ## Commits

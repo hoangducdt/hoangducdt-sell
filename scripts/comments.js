@@ -6,7 +6,7 @@ const { execFileSync } = require("node:child_process");
 
 const USAGE = `comments.js [--fix] [file…]
   no file: every tracked source file. Lists the comments found (exit 1); --fix removes them.
-  Kept: what a tool reads (KEEP, module headers). Not code: templates/, assets/, the user configuration under home/.`;
+  Kept: what a tool reads (KEEP, module headers), a TODO, the only thing in an empty catch block. Not code: templates/, assets/, the user configuration under home/.`;
 
 const LANG = { js: "js", mjs: "js", qml: "js", go: "go", c: "c", h: "c", frag: "c", vert: "c", css: "css", html: "xml", svg: "xml", xml: "xml",
     sh: "sh", py: "py", yml: "yml", yaml: "yml", toml: "toml", fish: "fish" };
@@ -20,6 +20,7 @@ const KEEP = {
     yml: /^# v[\d.]+$/,
     toml: /^$/, fish: /^$/,
 };
+const TODO = /^(\/\/|\/\*|#|<!--)[ \t]*TODO\b/;
 const MODULE = /^# (title|desc|detail|warn|default|group|required|option|label|hint|when)(\[(en|zh)\])?:/;
 
 const isWord = c => c !== undefined && /[\p{L}\p{N}_$]/u.test(c);
@@ -231,12 +232,21 @@ function ranges(src, lang) {
     return hash(src, lang !== "yml");
 }
 
+function blanked(src, found) {
+    let out = src;
+    for (const [b, e] of found) out = out.slice(0, b) + out.slice(b, e).replace(/[^\n]/g, " ") + out.slice(e);
+    return out;
+}
+
 function comments(src, lang, file = "") {
     const module = lang === "sh" && /(^|\/)modules\/[^/]+\.sh$/.test(file), head = module ? /^(#.*\n)*/.exec(src)[0].length : 0;
-    return ranges(src, lang).filter(([b, e]) => {
+    const found = ranges(src, lang), code = lang === "js" ? blanked(src, found) : "";
+    const inEmptyCatch = (b, e) => code !== "" && /\bcatch\s*(\([^()]*\))?\s*\{\s*$/.test(code.slice(0, b)) && /^\s*\}/.test(code.slice(e));
+    return found.filter(([b, e]) => {
         const t = src.slice(b, e);
         if (b === 0 && t.startsWith("#!")) return false;
         if (b < head && MODULE.test(t)) return false;
+        if (TODO.test(t) || inEmptyCatch(b, e)) return false;
         return !KEEP[lang].test(t);
     });
 }
