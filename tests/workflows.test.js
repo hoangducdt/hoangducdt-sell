@@ -36,3 +36,15 @@ test("a job that runs npm has persist-credentials: false and --ignore-scripts", 
     }
     assert.deepEqual(bad, []);
 });
+
+// audit 6.160.8 R3c-L3: the go job's container had no FUSE, so every mount test (TestGoogleDriveMount…)
+// skipped and a green CI said nothing of mounting. FUSE given to it, and a step fails if they skip.
+test("ci.yml go job: FUSE in its container, its mount tests not skipped", () => {
+    const y = fs.readFileSync(path.join(DIR, "ci.yml"), "utf8");
+    const job = y.split(/\n(?= {2}[\w-]+:\n)/).find(j => /^\s*go:\n/.test(j));
+    assert.ok(job, "go job");
+    assert.match(job, /--device \/dev\/fuse/);
+    assert.match(job, /--cap-add SYS_ADMIN/);
+    assert.match(job, /pacman -Syu[^\n]*\bfuse3\b/);
+    assert.match(job, /TestGoogleDriveMount[^\n]*\n?[^\n]*--- SKIP/);
+});

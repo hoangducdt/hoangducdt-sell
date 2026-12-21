@@ -53,10 +53,14 @@ jobs:
     # The OneDrive daemon (onedrive/, docs/6.159-onedrive-daemon.md): every test against the fake Graph
     # server (internal/graphtest), never Microsoft. -race needs cgo, hence gcc.
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    # FUSE in the container: the mount tests (a real mount on the fake servers) run here too, not skipped —
+    # audit 6.160.8 R3c-L3
+    container:
+      image: archlinux:latest
+      options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined
     steps:
       - name: Tools
-        run: pacman -Syu --noconfirm --needed go gcc git
+        run: pacman -Syu --noconfirm --needed go gcc git fuse3 xdg-user-dirs
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: gofmt
         working-directory: onedrive
@@ -70,6 +74,11 @@ jobs:
       - name: go test
         working-directory: onedrive
         run: go test -race ./...
+      - name: mount tests ran (not skipped for want of FUSE)
+        working-directory: onedrive
+        run: |
+          go test -count=1 -v -run 'TestGoogleDriveMount|TestMountGoneEndsRun' ./cmd/sell-onedrive > "$RUNNER_TEMP/mount.log" 2>&1 || { cat "$RUNNER_TEMP/mount.log"; exit 1; }
+          if grep -- '--- SKIP' "$RUNNER_TEMP/mount.log"; then exit 1; fi
   shell:
     # The shell started in a real niri (headless) and every part of it opened: a property set twice, a
     # method QML's engine lacks… pass the tests and qmllint above, and a clean install had no shell
