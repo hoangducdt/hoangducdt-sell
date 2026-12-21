@@ -908,3 +908,19 @@ test("mountDirProblem: never inside the other drive's data, nor the same folder 
         assert.deepEqual(S.dirCheckOf(out), { entries: -1, real: path.join(d, "real/new") });
     } finally { fs.rmSync(d, { recursive: true }); }
 });
+
+// audit 6.160.8 R3b-M1: a FileView whose folder was not there when the shell started never saw its file
+// (start-error.json, install-pending, build-error): Settings said "not running" with no reason until a
+// reload. The folders made first, then each FileView read again.
+test("CloudDrive.qml: the folders its files are watched in are made, then the files read again", () => {
+    const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/CloudDrive.qml"), "utf8");
+    const made = q.match(/id: watchDirs[\s\S]*?\n {4}\}/);
+    assert.ok(made, "a Process making the folders");
+    assert.match(made[0], /mkdir", "-p"/);
+    assert.match(made[0], /Paths\.stateDir \+ "\/" \+ root\.account/);
+    assert.match(made[0], /Paths\.dataHome \+ "\/hoangducdt\/onedrive"/);
+    for (const id of ["startErrFile", "buildErrFile", "pendingView"]) {
+        assert.match(q, new RegExp(`id: ${id}\\b`));
+        assert.match(made[0], new RegExp(`${id}\\.reload\\(\\)`));
+    }
+});

@@ -191,7 +191,16 @@ Singleton {
     // before the daemon at each login)
     readonly property var notRunning: installed && !running && service !== "disabled"
         ? S.notRunningReason(startError || (enabled ? { reason: "stopped" } : null)) : null
+    // the folders of the files watched here made first: a FileView whose folder was not there at the start
+    // never saw its file come (audit 6.160.8 R3b-M1) — then each read again
+    Process {
+        id: watchDirs
+        running: true
+        command: ["mkdir", "-p", "--", Paths.stateDir + "/" + root.account, Paths.dataHome + "/hoangducdt/onedrive"]
+        onExited: { startErrFile.reload(); buildErrFile.reload(); pendingView.reload(); }
+    }
     FileView {
+        id: startErrFile
         path: Paths.stateDir + "/" + root.account + "/start-error.json"
         watchChanges: true
         printErrors: false
@@ -215,6 +224,7 @@ Singleton {
     // Settings offers to install again, then turns it on (the group was chosen)
     property bool buildFailed: false
     FileView {
+        id: buildErrFile
         path: Paths.dataHome + "/hoangducdt/onedrive/build-error"
         watchChanges: true
         printErrors: false
@@ -227,6 +237,7 @@ Singleton {
     readonly property string pendingFile: Paths.stateDir + "/" + account + "/install-pending"
     property var pendingInstall: null
     FileView {
+        id: pendingView
         path: root.pendingFile
         watchChanges: true
         printErrors: false
