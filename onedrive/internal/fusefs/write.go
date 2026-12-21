@@ -137,10 +137,53 @@ func (f *FS) openFile(it *store.Item, flag int) (*os.File, error) {
 	return os.OpenFile(p, flag|os.O_RDWR, 0o600)
 }
 
+// preparing: the opens for writing of a file under way (n), and whether one found the file with nothing
+// changed here (clean: the cloud's contents — the first writer cuts what is behind its size)
+type preparing struct {
+	n     int
+	clean bool
+}
+
+// prepare holds a place for a writer of ino before its change is written down: from then the queue sees it as
+// being written (it read the whole file, old tail included, in the gap — F2). The returned func lets it go.
+func (f *FS) prepare(ino uint64) func() {
+	f.mu.Lock()
+	p := f.preparing[ino]
+	if p == nil {
+		p = &preparing{}
+		f.preparing[ino] = p
+	}
+	p.n++
+	f.mu.Unlock()
+	return func() {
+		f.mu.Lock()
+		if p.n--; p.n == 0 {
+			delete(f.preparing, ino)
+		}
+		f.mu.Unlock()
+	}
+}
+
+// found clean: an open of ino saw nothing changed here (the first writer registered cuts — F1)
+func (f *FS) foundClean(ino uint64) {
+	f.mu.Lock()
+	if p := f.preparing[ino]; p != nil {
+		p.clean = true
+	}
+	f.mu.Unlock()
+}
+
 // startWriting registers a writable open of it (file already prepared).
-func (f *FS) startWriting(it *store.Item, file *os.File, cut bool) (*handle, error) {
+func (f *FS) startWriting(it *store.Item, file *os.File) (*handle, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	// whether to cut: decided here, by the first writer, for every open prepared with it — not by the open
+	// that registers first (one seeing another's change written down did not cut, nor then the one that
+	// found it clean: F1). Taken once: an open after this writer is gone finds the change here.
+	cut := false
+	if p := f.preparing[it.Inode]; p != nil && f.writers[it.Inode] == nil {
+		cut, p.clean = p.clean, false
+	}
 	if w := f.writers[it.Inode]; w != nil {
 		w.open++
 		file.Close()
@@ -208,7 +251,7 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 		return nil, syscall.EACCES
 	}
 	trunc := flags&syscall.O_TRUNC != 0
-	cut := false // (no change of its own here before this one: the file holds the cloud's contents)
+	defer n.fsys.prepare(it.Inode)() // (a writer to come: the queue waits — F2)
 	var err error
 	for try := 0; ; try++ {
 		if !trunc && !content.Local(it) {
@@ -238,7 +281,9 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 				}
 			}
 			*it = *cur
-			cut = !cur.Dirty
+			if !cur.Dirty { // (no change of its own here before this one: the file holds the cloud's contents)
+				n.fsys.foundClean(it.Inode)
+			}
 			if trunc {
 				it.Size, it.MTime = 0, time.Now()
 			}
@@ -250,6 +295,9 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 	}
 	if err != nil {
 		return nil, errno(err)
+	}
+	if hook := n.fsys.beforeWriter.Load(); hook != nil {
+		(*hook)()
 	}
 	if err := n.fsys.C.Settle(ctx, it); err != nil {
 		return nil, errno(err)
@@ -264,7 +312,7 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 	if err != nil {
 		return nil, errno(err)
 	}
-	h, err := n.fsys.startWriting(it, file, cut)
+	h, err := n.fsys.startWriting(it, file)
 	if err != nil {
 		return nil, errno(err)
 	}
@@ -376,7 +424,7 @@ func (n *node) Release(ctx context.Context, fh fs.FileHandle) syscall.Errno {
 func (f *FS) Writing(ino uint64) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.writers[ino] != nil
+	return f.writers[ino] != nil || f.preparing[ino] != nil
 }
 
 // Setattr: size (truncate) and, for a file changed here, mtime; mode and owner are not kept by OneDrive.
@@ -465,7 +513,7 @@ func (n *node) Create(ctx context.Context, name string, flags, mode uint32, out 
 	if err != nil {
 		return nil, nil, 0, errno(err)
 	}
-	h, err := n.fsys.startWriting(it, file, false) // (made empty: O_TRUNC)
+	h, err := n.fsys.startWriting(it, file) // (made empty: O_TRUNC; nothing prepared, nothing cut)
 	if err != nil {
 		return nil, nil, 0, errno(err)
 	}

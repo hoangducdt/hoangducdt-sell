@@ -47,14 +47,20 @@ type FS struct {
 	nodes   map[uint64]*fs.Inode // inodes the kernel knows, for invalidation
 	root    *node
 	writers map[uint64]*writer // files open for writing
+	// files whose open for writing is being prepared (changed in the store, no writer yet): the queue does
+	// not send them, and the first writer cuts the file if any of these opens found nothing changed here
+	// (audit 6.160.8.10 F1, F2)
+	preparing map[uint64]*preparing
 
 	afterHydrate atomic.Pointer[func()] // tests: runs between a file's download and its change here
+	beforeWriter atomic.Pointer[func()] // tests: runs between a file's change written down and its writer
 }
 
 // Root returns the root node to mount.
 func (f *FS) Root() fs.InodeEmbedder {
 	f.nodes = map[uint64]*fs.Inode{}
 	f.writers = map[uint64]*writer{}
+	f.preparing = map[uint64]*preparing{}
 	f.root = &node{fsys: f}
 	return f.root
 }
