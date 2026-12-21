@@ -562,3 +562,29 @@ func TestRetryLastChunkRechecksVersion(t *testing.T) {
 		t.Fatal("the newer version was replaced by a chunk sent again")
 	}
 }
+
+// audit 6.160.8 R1-10: two "a.txt" — one shows as "a (<its ID>).txt" — and a real file of that very name:
+// two items of one name in the folder (a lookup finds one, the listing shows both). The name made is
+// checked like any other: taken, the ID goes on again.
+func TestGeneratedDistinctNameAlreadyExists(t *testing.T) {
+	e := setup(t)
+	b := e.srv.Add(root, "a.txt", "text/plain", "two") // (made first: listed last — the others are named before it)
+	e.srv.Add(root, "a.txt", "text/plain", "one")
+	e.srv.Add(root, "a ("+b+").txt", "text/plain", "three")
+	e.sync()
+	got := e.tree()
+	seen := map[string]bool{}
+	for _, n := range strings.Split(strings.TrimSpace(got), "\n") {
+		if seen[n] {
+			t.Fatalf("%q twice:\n%s", n, got)
+		}
+		seen[n] = true
+	}
+	if len(seen) != 3 {
+		t.Fatalf("%s", got)
+	}
+	e.sync() // (the same names the next time)
+	if again := e.tree(); again != got {
+		t.Fatalf("%s\n→\n%s", got, again)
+	}
+}
