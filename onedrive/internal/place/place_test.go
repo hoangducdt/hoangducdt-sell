@@ -440,3 +440,64 @@ func TestProbeRefusesWorldWritableParent(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// audit 6.160.8 N1: another drive's folder (a FUSE mount) inside a folder this drive removes or copies — the
+// old contents after a move, a copy no longer wanted, a store reset: never gone through, never emptied.
+func TestRemoveTreeStopsAtAMountInside(t *testing.T) {
+	e := setup(t)
+	old := e.home + "/old"
+	inner := old + "/sub" // (the other drive's mount)
+	if err := os.MkdirAll(inner, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(inner+"/cloud.txt", []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dev := device
+	device = func(p string) (uint64, error) {
+		if p == inner || strings.HasPrefix(p, inner+"/") {
+			return 9, nil
+		}
+		return dev(p)
+	}
+	if err := RemoveTree(old); err == nil {
+		t.Fatal("removed through a mount")
+	}
+	if _, err := os.Stat(inner + "/cloud.txt"); err != nil {
+		t.Fatalf("the other drive's file: %v", err)
+	}
+	if err := copyTree(context.Background(), old, e.home+"/copy", func(int64, int64) {}); err == nil {
+		t.Fatal("copied through a mount")
+	}
+	if _, err := os.Stat(e.home + "/copy/sub/cloud.txt"); err == nil {
+		t.Fatal("the other drive's files copied")
+	}
+	device = dev
+	if err := RemoveTree(old); err != nil || exists(old) {
+		t.Fatalf("one disk: %v", err)
+	}
+}
+
+// audit 6.160.8 N1: a drive's folder inside contents marked as a drive's (its own, the other's, a default
+// place, a copy being made): refused, not mounted there.
+func TestMountInsideContentsRefused(t *testing.T) {
+	e := setup(t)
+	// (the other drive's contents kept at their default place: "space", "failed"…)
+	other := Options{Record: e.home + "/st2/files-place.json", Default: e.home + "/st2/files"}
+	if err := os.MkdirAll(other.Default, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(context.Background(), other); err != nil {
+		t.Fatal(err)
+	}
+	if got := InsideContents(other.Default + "/x/OneDrive"); got != other.Default {
+		t.Fatalf("InsideContents: %q", got)
+	}
+	if got := InsideContents(e.disk + "/OneDrive"); got != "" {
+		t.Fatalf("a plain folder: %q", got)
+	}
+	e.o.Mount = other.Default + "/x/OneDrive"
+	if _, err := Open(context.Background(), e.o); err == nil {
+		t.Fatal("opened with its folder inside another drive's contents")
+	}
+}

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"sell-onedrive/internal/place"
 )
 
 func TestSetMountDir(t *testing.T) {
@@ -86,5 +88,27 @@ func TestKeepConfigPermissions(t *testing.T) {
 	}
 	if ents, _ := os.ReadDir(filepath.Dir(p.ConfigFile)); len(ents) != 1 {
 		t.Fatalf("%d entries left beside the link", len(ents))
+	}
+}
+
+// audit 6.160.8 N1: a folder inside a drive's downloaded files (marked: the other drive's left at their default
+// place or on an old disk, a copy being made) is refused — moved or reset, they were removed through it.
+func TestFolderInsideOtherDrivesContentsRefused(t *testing.T) {
+	home := t.TempDir()
+	getenv := func(k string) string { return map[string]string{"HOME": home}[k] }
+	files := filepath.Join(home, ".local/state/hoangducdt/gdrive/files")
+	if err := os.MkdirAll(files, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(files, place.MarkName), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{files + "/x", files + "/a/b/OneDrive", files} {
+		if err := SetMountDir(getenv, OneDrive, d); err == nil {
+			t.Fatalf("%s: taken", d)
+		}
+	}
+	if err := SetMountDir(getenv, OneDrive, filepath.Join(home, "Cloud")); err != nil {
+		t.Fatal(err)
 	}
 }

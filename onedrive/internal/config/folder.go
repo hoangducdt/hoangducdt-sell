@@ -40,6 +40,11 @@ func SetMountDir(getenv func(string) string, account, dir string) error {
 		if within(home, dir) {
 			return fmt.Errorf("config: %s holds the home folder", dir)
 		}
+		// in a drive's downloaded files (the other drive's at their default place or on an old disk, a copy
+		// being made, its own): a move or reset of those goes through it (audit 6.160.8 N1)
+		if c := place.InsideContents(dir); c != "" {
+			return fmt.Errorf("config: %s is inside a drive's downloaded files %s", dir, c)
+		}
 		other := GDrive
 		if account == GDrive {
 			other = OneDrive

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"sell-onedrive/internal/content"
+	"sell-onedrive/internal/place"
 	"sell-onedrive/internal/store"
 )
 
@@ -143,7 +144,7 @@ func ResetIfMarked(stateDir, db, cacheDir string) (bool, error) {
 			return false, err
 		}
 	}
-	if err := os.RemoveAll(cacheDir); err != nil {
+	if err := place.RemoveTree(cacheDir); err != nil { // (never through a mount inside: audit 6.160.8 N1)
 		return false, err
 	}
 	return true, os.Remove(filepath.Join(stateDir, ResetMarker))

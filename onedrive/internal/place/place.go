@@ -127,6 +127,50 @@ func mark(dir string, o Options) error {
 	return err
 }
 
+// errMountInside: another file system (the other drive's FUSE mount…) is inside a folder this drive would
+// remove or copy: going through it would empty or copy that drive (audit 6.160.8 N1).
+var errMountInside = errors.New("place: another disk is mounted inside")
+
+// RemoveTree removes p and all in it, never through another file system mounted inside: refused, nothing
+// removed, when there is one.
+func RemoveTree(p string) error {
+	root, err := device(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := filepath.WalkDir(p, func(q string, e fs.DirEntry, err error) error {
+		if err != nil || !e.IsDir() {
+			return err
+		}
+		if d, err := device(q); err != nil {
+			return err
+		} else if d != root {
+			return fmt.Errorf("%w: %s", errMountInside, q)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	return os.RemoveAll(p)
+}
+
+// InsideContents returns the folder of a drive's contents (one with the mark: its own, the other drive's, a
+// copy being made) that dir is in, or is; "" for none. A drive's folder there would be gone through when those
+// contents move (audit 6.160.8 N1).
+func InsideContents(dir string) string {
+	for p := filepath.Clean(dir); ; p = filepath.Dir(p) {
+		if fi, err := os.Lstat(filepath.Join(p, markName)); err == nil && fi.Mode().IsRegular() {
+			return p
+		}
+		if p == filepath.Dir(p) {
+			return ""
+		}
+	}
+}
+
 // aside renames p out of the way (p.old1, p.old2…): what it holds may be someone's, never removed.
 func aside(p string) error {
 	for n := 1; ; n++ {
@@ -266,6 +310,12 @@ func Open(ctx context.Context, o Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	// its folder inside a drive's contents: moved or reset, they would be gone through it (audit 6.160.8 N1)
+	if o.Mount != "" {
+		if c := InsideContents(o.Mount); c != "" {
+			return Result{}, fmt.Errorf("%w: %s is inside %s", errShared, o.Mount, c)
+		}
+	}
 	// a move cut between its last steps: what is at Moving is whole (it has that name only then)
 	if r.Moving != "" && exists(r.Moving) && ours(r.Moving, o) {
 		old := r.Dir
@@ -353,7 +403,7 @@ func (r *record) drop(o Options) error {
 			return fmt.Errorf("place: %s is not there, %s kept", r.Dir, r.Drop)
 		}
 		if ours(r.Drop, o) {
-			if err := os.RemoveAll(r.Drop); err != nil {
+			if err := RemoveTree(r.Drop); err != nil {
 				return err
 			}
 		}
@@ -368,7 +418,7 @@ func (r *record) forget(o Options) error {
 		return nil
 	}
 	if p := part(r.Moving); ours(p, o) {
-		if err := os.RemoveAll(p); err != nil {
+		if err := RemoveTree(p); err != nil {
 			return err
 		}
 	}
@@ -427,7 +477,7 @@ func (r *record) move(ctx context.Context, o Options, to string) (string, error)
 				return Failed, err
 			}
 		case r.Moving != to || (r.Boot != "synced" && r.Boot != now):
-			if err := os.RemoveAll(p); err != nil {
+			if err := RemoveTree(p); err != nil {
 				return Failed, err
 			}
 		}
@@ -551,9 +601,19 @@ func same(a, b fs.FileInfo) bool {
 func copyTree(ctx context.Context, from, to string, progress func(done, total int64)) error {
 	var total, done int64
 	walk := func(root string, f func(p, rel string, fi fs.FileInfo) error) error {
+		dev, err := device(root)
+		if err != nil {
+			return err
+		}
 		return filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
 			if err == nil {
 				err = ctx.Err()
+			}
+			if err == nil && e.IsDir() { // (never through another drive mounted inside: audit 6.160.8 N1)
+				var d uint64
+				if d, err = device(p); err == nil && d != dev {
+					err = fmt.Errorf("%w: %s", errMountInside, p)
+				}
 			}
 			if err != nil {
 				return err
@@ -621,7 +681,7 @@ func copyTree(ctx context.Context, from, to string, progress func(done, total in
 		if _, err := os.Lstat(filepath.Join(from, rel)); !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
-		if err := os.RemoveAll(p); err != nil {
+		if err := RemoveTree(p); err != nil {
 			return err
 		}
 		if fi.IsDir() {
