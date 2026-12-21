@@ -67,7 +67,7 @@ mindmap
       packages/polkit root 辅助程序
       lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · codeql – 在本机运行与 CI 相同的 CodeQL · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – 自制音效、登录背景、README 壁纸、fastfetch 动态 logo
-      dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/onedrive-fake – 模拟 OneDrive / Google Drive 守护进程 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量
+      dev-nested · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/onedrive-fake – 模拟 OneDrive / Google Drive 守护进程 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量 · dev/netdrive-sftp – 沙箱中的真实 SFTP 挂载 · dev/wol-capture – 抓取 Wake-on-LAN 数据包
       git-guard + .githooks/ – 提交作者 hook
     site/
       公开网站，通过 pages.yml 发布到 GitHub Pages：content.js – 3 种语言的文字 · drive、privacy – 用于 Google OAuth 同意屏幕的 Sell Drive · style.css、app.js · 由 scripts/gen-site 构建，指南取自 README，配色取自 lib/palette
