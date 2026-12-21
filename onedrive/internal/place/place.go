@@ -81,6 +81,7 @@ type Result struct {
 	Dir     string
 	Problem string // why they are not on the folder's disk
 	Err     error  // its cause
+	Left    error  // the old contents not removed yet (a disk mounted inside them): tried at the next start
 }
 
 // Beside is the folder for the contents beside the one the drive shows in. (The name kept whole: "Cloud" and
@@ -379,7 +380,13 @@ func Current(o Options) (string, error) {
 // Open returns the folder of the contents, moved first when they belong elsewhere. Nothing else may use them
 // meanwhile (the daemon's lock). An error other than ctx's, ErrDisk or a broken record is a Problem: the
 // contents are where they were.
-func Open(ctx context.Context, o Options) (Result, error) {
+func Open(ctx context.Context, o Options) (res Result, err error) {
+	var left error // (the old contents kept: said with whatever is returned)
+	defer func() {
+		if err == nil && res.Left == nil {
+			res.Left = left
+		}
+	}()
 	r, err := load(o)
 	if err != nil {
 		return Result{}, err
@@ -398,7 +405,7 @@ func Open(ctx context.Context, o Options) (Result, error) {
 			return Result{}, err
 		}
 	}
-	if err := r.drop(o); err != nil {
+	if left, err = r.dropOrKeep(o); err != nil {
 		return Result{}, err
 	}
 	// the contents marked as this drive's (those from before the mark too); another drive's: never used
@@ -445,7 +452,8 @@ func Open(ctx context.Context, o Options) (Result, error) {
 	}
 	why, err := r.move(ctx, o, to)
 	if err == nil {
-		return Result{Dir: to}, r.drop(o)
+		left, err := r.dropOrKeep(o)
+		return Result{Dir: to, Left: left}, err
 	}
 	if ctx.Err() != nil {
 		return Result{}, ctx.Err()
@@ -484,6 +492,17 @@ func (r *record) drop(o Options) error {
 	}
 	r.Drop = ""
 	return r.save(o.Record)
+}
+
+// dropOrKeep drops the old contents; with a disk mounted inside them they are kept, still to drop, and the
+// drive starts on its own (it did not start at all — audit 6.160.8.10 F7): left says why.
+func (r *record) dropOrKeep(o Options) (left, err error) {
+	if err := r.drop(o); errors.Is(err, errMountInside) {
+		return err, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return nil, nil
 }
 
 // forget removes what a move no longer wanted had copied.

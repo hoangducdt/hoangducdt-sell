@@ -598,7 +598,7 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 	// (another account signed in last time: its store and cache go — what was not sent was copied out)
 	if reset, err := daemon.ResetIfMarked(paths.StateDir, db, files); err != nil {
 		fmt.Fprintln(e.stderr, "reset:", err)
-		return 1
+		return startError(paths, "other", files, err.Error()) // (said in Settings, not only the journal: F7)
 	} else if reset {
 		fmt.Fprintln(e.stderr, "another account: starting fresh")
 	}
@@ -614,6 +614,9 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 	case err != nil:
 		fmt.Fprintln(e.stderr, err)
 		return startError(paths, "other", files, err.Error())
+	}
+	if stored.Left != nil { // (a disk mounted inside them: removed at a later start — F7)
+		fmt.Fprintf(e.stderr, "the old files' contents are kept for now: %v\n", stored.Left)
 	}
 	if stored.Problem != "" {
 		fmt.Fprintf(e.stderr, "the files' contents stay at %s (%s): %v\n", stored.Dir, stored.Problem, stored.Err)
