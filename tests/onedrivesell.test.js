@@ -806,3 +806,18 @@ test("audit 6.160.8 R1-17: Drive not granted is said as such after a sign-in, wi
     assert.notEqual(S.loginMessage("scope"), S.loginMessage("failed"));
     assert.ok(require("../lib/i18n.js").DICT[S.loginMessage("scope")]);
 });
+
+// audit 6.160.8 R4-F1 / R4-F5: Google warns the project's app is not verified — the sign-in says how to go on;
+// "signed in" is the token file only (the keyring asked every 8 s, and an entry left by a removed state taken
+// for a sign-in)
+test("audit 6.160.8 R4-F1: Google's sign-in says what to click past the unverified-app page; OneDrive's nothing", () => {
+    const T = require("../lib/i18n.js");
+    assert.match(S.loginNote("gdrive"), /Nâng cao/);
+    assert.equal(S.loginNote("onedrive"), "");
+    assert.ok(T.DICT[S.loginNote("gdrive")]);
+    const N = require("../lib/nextsteps.js");
+    const g = N.STEPS["sell-gdrive-login"];
+    assert.match(g.desc, /Nâng cao/);
+    assert.doesNotMatch(g.check, /secret-tool/);
+    assert.match(g.check, /gdrive\/token\.json/);
+});

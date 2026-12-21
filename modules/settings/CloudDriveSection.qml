@@ -61,14 +61,16 @@ ColumnLayout {
     SettingRow {
         visible: drive.running && drive.model.state === "need-login" && !drive.model.login
         icon: "login"; title: drive.tr("Đăng nhập Microsoft")
-        description: S.loginMessage(drive.model.loginResult) ? drive.tr(S.loginMessage(drive.model.loginResult))
-                                                                    : drive.tr("Đăng nhập tài khoản Microsoft để dùng OneDrive")
+        description: (S.loginMessage(drive.model.loginResult) ? drive.tr(S.loginMessage(drive.model.loginResult))
+                                                               : drive.tr("Đăng nhập tài khoản Microsoft để dùng OneDrive"))
+                     + (S.loginNote(drive.account) ? ". " + I18n.tr(S.loginNote(drive.account)) : "")
         Chip { text: I18n.tr("Đăng nhập"); icon: "open_in_new"; selected: true; onClicked: drive.login() }
     }
     SettingRow {
         visible: drive.running && !!drive.model.login && drive.model.login.code === ""
         icon: "open_in_browser"; title: I18n.tr("Đang chờ đăng nhập")
         description: I18n.tr("Đồng ý ở trang vừa mở trong trình duyệt; xong thì trang báo và mục này tự cập nhật")
+                     + (S.loginNote(drive.account) ? ". " + I18n.tr(S.loginNote(drive.account)) : "")
         Chip { text: I18n.tr("Mở trang"); icon: "open_in_new"; onClicked: drive.openLoginPage() }
     }
     SettingRow {
