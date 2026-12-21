@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"testing"
 	"time"
 )
@@ -63,8 +64,15 @@ func TestMountGoneEndsRun(t *testing.T) {
 	if l := debug.SetMemoryLimit(-1); l != memoryLimit {
 		t.Fatalf("memory limit %d", l)
 	}
-	if out, err := exec.Command("fusermount3", "-u", mnt).CombinedOutput(); err != nil {
-		t.Fatalf("unmount: %v %s", err, out)
+	for try := 0; ; try++ {
+		out, err := exec.Command("fusermount3", "-u", mnt).CombinedOutput()
+		if err == nil {
+			break
+		}
+		if try == 100 || !strings.Contains(string(out), "busy") {
+			t.Fatalf("unmount: %v %s", err, out)
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 	select {
 	case code := <-done:

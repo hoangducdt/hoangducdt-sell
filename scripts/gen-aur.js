@@ -69,13 +69,15 @@ const srcinfo = [
 ].join("\n");
 
 const files = { PKGBUILD: pkgbuild, ".SRCINFO": srcinfo };
-if (require.main !== module) { }
-else if (process.argv.includes("--check")) {
-    const stale = Object.keys(files).filter(f => { try { return fs.readFileSync(path.join(out, f), "utf8") !== files[f]; } catch { return true; } });
-    if (stale.length) { console.error("gen-aur: out of date: " + stale.join(", ") + " — run node scripts/gen-aur.js"); process.exit(1); }
-} else {
-    fs.mkdirSync(out, { recursive: true });
-    for (const [f, t] of Object.entries(files)) fs.writeFileSync(path.join(out, f), t);
-    console.log(`gen-aur: ${req.length} depends, ${opt.length} optdepends`);
+function main() {
+    if (process.argv.includes("--check")) {
+        const stale = Object.keys(files).filter(f => { try { return fs.readFileSync(path.join(out, f), "utf8") !== files[f]; } catch { return true; } });
+        if (stale.length) { console.error("gen-aur: out of date: " + stale.join(", ") + " — run node scripts/gen-aur.js"); process.exit(1); }
+    } else {
+        fs.mkdirSync(out, { recursive: true });
+        for (const [f, t] of Object.entries(files)) fs.writeFileSync(path.join(out, f), t);
+        console.log(`gen-aur: ${req.length} depends, ${opt.length} optdepends`);
+    }
 }
+if (require.main === module) main();
 module.exports = { files, req, opt };
