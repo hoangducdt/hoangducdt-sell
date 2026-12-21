@@ -153,13 +153,16 @@ Singleton {
             message = I18n.tr("%1 không phải JSON hợp lệ: sửa tay tệp đó").arg(cfgFile.path);
             return;
         }
+        // taken only once written (a write that failed: nothing restarted on a file not changed — R1-19)
+        _afterSave = () => {
+            _readCfg(JSON.parse(merged));
+            const live = S.liveArgs(key, value);
+            if (live) { if (running) send("limit", "", 0, live.item, "", live.kbps, live.value); return; }
+            // (on but stopped on a cause a restart does not fix — a folder holding files: started again, R3-2)
+            if (enabled) restart();
+            else if (running) svc(["systemctl", "--user", "try-restart", spec.unit]);
+        };
         cfgFile.setText(merged);
-        _readCfg(JSON.parse(merged));
-        const live = S.liveArgs(key, value);
-        if (live) { if (running) send("limit", "", 0, live.item, "", live.kbps, live.value); return; }
-        // (on but stopped on a cause a restart does not fix — a folder holding files: started again, R3-2)
-        if (enabled) restart();
-        else if (running) svc(["systemctl", "--user", "try-restart", spec.unit]);
     }
     // started again (Retry): the cause fixed — files moved away, fuse3 installed
     function restart(): void {
@@ -473,7 +476,14 @@ Singleton {
         printErrors: false
         onLoaded: { let o = {}; try { o = JSON.parse(text() || "{}") || {}; } catch (e) { o = {}; } root._readCfg(o); }
         onLoadFailed: root._readCfg({})
+        onSaved: { const f = root._afterSave; root._afterSave = null; if (f) f(); }
+        onSaveFailed: err => {
+            root._afterSave = null;
+            root.messageOk = false; root.messageAt = "top";
+            root.message = I18n.tr("Không ghi được %1").arg(cfgFile.path);
+        }
     }
+    property var _afterSave: null
     // installed: at start, and again each time Settings opens (installed while the shell runs)
     Process {
         id: which

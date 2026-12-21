@@ -59,3 +59,32 @@ func TestSetMountDir(t *testing.T) {
 		t.Fatal("a broken file was written over")
 	}
 }
+
+// audit 6.160.8 R1-19: the file written anew with 0644 whatever it had (kept 0600 by its owner: made readable
+// by others), and through a symlink onto another file system written in place (a failure midway: half a
+// file). Its mode kept; the new one made beside the file the link points at, then renamed over it.
+func TestKeepConfigPermissions(t *testing.T) {
+	home, dots := t.TempDir(), t.TempDir()
+	getenv := func(k string) string { return map[string]string{"HOME": home}[k] }
+	p, _ := PathsOf(getenv, GDrive)
+	real := filepath.Join(dots, "gdrive.json")
+	if err := os.WriteFile(real, []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.MkdirAll(filepath.Dir(p.ConfigFile), 0o755)
+	if err := os.Symlink(real, p.ConfigFile); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetMountDir(getenv, GDrive, filepath.Join(home, "Drive")); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Stat(real); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("%v %v", fi.Mode(), err)
+	}
+	if fi, err := os.Lstat(p.ConfigFile); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Fatal("the link was replaced by a file")
+	}
+	if ents, _ := os.ReadDir(filepath.Dir(p.ConfigFile)); len(ents) != 1 {
+		t.Fatalf("%d entries left beside the link", len(ents))
+	}
+}

@@ -77,23 +77,24 @@ func SetMountDir(getenv func(string) string, account, dir string) error {
 	if err := os.MkdirAll(filepath.Dir(p.ConfigFile), 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(p.ConfigFile), "."+account+"-*")
+	// (through a symlink, as into the user's dotfiles: the file it points at — the new one made beside it, so
+	// the rename stays on one file system; its mode kept — audit 6.160.8 R1-19)
+	to := p.ConfigFile
+	if r, err := filepath.EvalSymlinks(to); err == nil {
+		to = r
+	}
+	mode := os.FileMode(0o644)
+	if fi, err := os.Stat(to); err == nil {
+		mode = fi.Mode().Perm()
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(to), "."+account+"-*")
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.Remove(tmp.Name()) }()
 	_, err = tmp.Write(append(out, '\n'))
-	if err := errors.Join(err, tmp.Chmod(0o644), tmp.Close()); err != nil {
+	if err := errors.Join(err, tmp.Chmod(mode), tmp.Sync(), tmp.Close()); err != nil {
 		return err
-	}
-	// (through a symlink, as into the user's dotfiles: the file it points at)
-	to := p.ConfigFile
-	if r, err := filepath.EvalSymlinks(to); err == nil {
-		to = r
-		if err := os.Rename(tmp.Name(), to); err == nil {
-			return nil
-		}
-		return os.WriteFile(to, append(out, '\n'), 0o644) // (another file system)
 	}
 	return os.Rename(tmp.Name(), to)
 }
