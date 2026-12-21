@@ -50,7 +50,7 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | folder DIR | confirm-deletes | unbackup | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE | client-check FILE
+const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | folder DIR | confirm-deletes | unbackup | unmount-stale | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE | client-check FILE
 config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "mountDir": "~/OneDrive", "clientId": "<own app registration>"}
   Google Drive: gdrive.json (no clientId); the project's OAuth client, or one's own in gdrive-client.json beside it
 `
@@ -97,7 +97,7 @@ func run(ctx context.Context, args []string, e env) int {
 			return 2
 		}
 		return hashFile(args[1], e)
-	case "login", "status", "sync", "logout", "confirm-deletes", "unbackup":
+	case "login", "status", "sync", "logout", "confirm-deletes", "unbackup", "unmount-stale":
 	case "client-check": // one's own Google application file, read as the daemon reads it (audit 6.160.8 R1-21)
 		if len(args) != 2 {
 			fmt.Fprint(e.stderr, usage)
@@ -173,6 +173,10 @@ func run(ctx context.Context, args []string, e env) int {
 	}
 	if args[0] == "confirm-deletes" {
 		return confirmDeletes(ctx, paths, e)
+	}
+	if args[0] == "unmount-stale" {
+		unmountStale(paths)
+		return 0
 	}
 	tokens := auth.Store{Path: paths.TokenFile(), Warn: func(s string) { fmt.Fprintln(e.stderr, s) }} // (the journal: R2-05)
 	if account == config.GDrive {
@@ -458,6 +462,27 @@ const exitPermanent = 2
 
 const startErrorFile = "start-error.json"
 
+// mountedFile: the folder the daemon last mounted the drive at — its unit's ExecStopPost (unmount-stale)
+// takes that mount off if the daemon died with it: one at an old folder, the folder changed since, stayed
+// dead (audit 6.160.8 N8)
+const mountedFile = "mounted"
+
+// unmountStale takes off the mount last made if it is dead (ENOTCONN: its daemon gone); a live folder — never
+// a mount, a mount of another — is left. The record goes.
+func unmountStale(paths config.Paths) {
+	rec := filepath.Join(paths.StateDir, mountedFile)
+	b, err := os.ReadFile(rec)
+	if err != nil {
+		return
+	}
+	if dir := string(b); dir != "" {
+		if _, err := os.ReadDir(dir); errors.Is(err, syscall.ENOTCONN) {
+			_ = exec.Command("fusermount3", "-uz", dir).Run()
+		}
+	}
+	_ = os.Remove(rec)
+}
+
 func startError(paths config.Paths, reason, dir, detail string) int {
 	b, _ := json.Marshal(map[string]string{"reason": reason, "dir": dir, "detail": detail, "at": time.Now().UTC().Format(time.RFC3339)})
 	if err := os.MkdirAll(paths.StateDir, 0o700); err == nil {
@@ -620,6 +645,7 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 		return startError(paths, "mount", dir, err.Error())
 	}
 	_ = os.Remove(filepath.Join(paths.StateDir, startErrorFile)) // (started: the last cause is past)
+	_ = os.WriteFile(filepath.Join(paths.StateDir, mountedFile), []byte(dir), 0o600)
 	defer server.Unmount()
 	fmt.Fprintln(e.stderr, "mounted at", dir)
 	// the drive taken off under it (fusermount3 -u, a file manager's eject): it ends, not with 0 — the

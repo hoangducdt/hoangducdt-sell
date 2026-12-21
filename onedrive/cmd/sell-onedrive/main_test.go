@@ -441,3 +441,33 @@ func TestSecondMountDoesNotOverwriteStartError(t *testing.T) {
 		t.Fatal("the running daemon's start-error.json written over")
 	}
 }
+
+// audit 6.160.8 N8: unmount-stale (the unit's ExecStopPost) takes off the mount last made only if it is dead;
+// a live folder (never a mount, or another's) is left as it is, the record goes either way.
+func TestUnmountStaleLeavesALiveFolder(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	state := filepath.Join(h.home, ".local/state/hoangducdt/onedrive")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "mine.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(state, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(state, mountedFile), []byte(dir), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code := h.run("unmount-stale"); code != 0 {
+		t.Fatalf("%d %s", code, h.stderr.String())
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "mine.txt")); err != nil || string(b) != "x" {
+		t.Fatal("a live folder touched")
+	}
+	if _, err := os.Stat(filepath.Join(state, mountedFile)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("record kept")
+	}
+	if code := h.run("unmount-stale"); code != 0 { // (none kept: nothing to do)
+		t.Fatalf("%d", code)
+	}
+}

@@ -132,6 +132,8 @@ StartLimitBurst=5
 Type=notify
 TimeoutStartSec=60
 ExecStart=$bin --account $a mount
+# (its mount taken off once it stops, if it died with it — one at a folder changed since: audit 6.160.8 N8)
+ExecStopPost=-$bin --account $a unmount-stale
 Restart=on-failure
 RestartSec=10
 # exit 2: the folder holds files / cannot be mounted — a restart does not fix it (Settings says why)

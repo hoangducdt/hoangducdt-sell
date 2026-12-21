@@ -75,6 +75,10 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     // audit 6.159.10 R3-2 / F-21: a cause a restart does not fix (exit 2) is not restarted every 10 s; and a
     // daemon failing again and again stops being started
     assert.match(unit, /^RestartPreventExitStatus=2$/m);
+    // audit 6.160.8 N8: a daemon that died after its folder changed left a dead mount at the old one — taken
+    // off once it stops, whatever stopped it (the mount it last made, kept in its state)
+    assert.match(unit, /^ExecStopPost=-.*\/sell-onedrive --account onedrive unmount-stale$/m);
+    assert.match(google, /^ExecStopPost=-.*\/sell-onedrive --account gdrive unmount-stale$/m);
     assert.match(unit, /^StartLimitIntervalSec=300$/m);
     assert.match(unit, /^StartLimitBurst=5$/m);
     assert.match(calls(d), /go build .*-trimpath/);

@@ -60,6 +60,10 @@ func TestMountGoneEndsRun(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+	// audit 6.160.8 N8: the mount it made kept, for unmount-stale once it stops
+	if b, err := os.ReadFile(filepath.Join(h.home, ".local/state/hoangducdt/onedrive", mountedFile)); err != nil || string(b) != mnt {
+		t.Fatalf("mount not kept: %q %v", b, err)
+	}
 	// audit 6.159.10 P5-1: the daemon's memory bounded (the Go heap grew to hundreds of MB, given back late)
 	if l := debug.SetMemoryLimit(-1); l != memoryLimit {
 		t.Fatalf("memory limit %d", l)
