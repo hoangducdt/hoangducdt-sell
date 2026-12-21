@@ -46,8 +46,9 @@ PanelWindow {
     }
     Timer { id: closeTimer; interval: 350; onTriggered: if (!root.hovered) root.close() }
 
-    visible: open || card.shown
-    screen: Quickshell.screens.find(s => s.name === ShellState.trayScreen) ?? Quickshell.screens[0]
+    ScreenLatch { id: latch; follow: ShellState.trayScreen }
+    visible: latch.ready && (open || card.shown)
+    screen: latch.screen
     color: "transparent"
     WlrLayershell.namespace: "sell-tray"
     WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top

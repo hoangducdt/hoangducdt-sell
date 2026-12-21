@@ -174,13 +174,13 @@ ColumnLayout {
                                         spacing: 2
                                         RowLayout {
                                             Layout.fillWidth: true
-                                            StyledText { Layout.fillWidth: true; text: item.modelData.summary || item.modelData.appName; font.weight: Font.DemiBold }
+                                            StyledText { Layout.fillWidth: true; text: item.modelData.summary || item.modelData.appName || ""; font.weight: Font.DemiBold }
                                             StyledText { text: Theme.fmtTime(new Date(item.modelData.time), false); size: "small"; color: Theme.colors.m3onSurfaceVariant }
                                         }
                                         StyledText {
                                             Layout.fillWidth: true
                                             visible: text !== ""
-                                            text: item.modelData.body.replace(/<[^>]*>/g, "")
+                                            text: (item.modelData.body ?? "").replace(/<[^>]*>/g, "")
                                             wrapMode: Text.Wrap
                                             maximumLineCount: 3
                                             size: "small"
@@ -195,7 +195,7 @@ ColumnLayout {
                                         }
                                     }
                                     IconButton {
-                                        readonly property string otp: N.otpCode(item.modelData.summary, item.modelData.body)
+                                        readonly property string otp: N.otpCode(item.modelData.summary ?? "", item.modelData.body ?? "")
                                         visible: otp !== ""
                                         Layout.alignment: Qt.AlignTop; icon: "content_copy"; padding: 0
                                         tooltip: I18n.tr("Chép mã ") + otp
