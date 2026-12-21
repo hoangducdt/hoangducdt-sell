@@ -11,9 +11,8 @@ import "../../../lib/osd.js" as O
 ColumnLayout {
     id: page
     spacing: Theme.spacing.small
-    readonly property var breakSteps: [0, 20, 30, 45, 60, 90].map(m => ({ value: m, label: m ? m + I18n.tr(" phút") : I18n.tr("Tắt") }))   // 6.21
+    readonly property var breakSteps: [0, 20, 30, 45, 60, 90].map(m => ({ value: m, label: m ? m + I18n.tr(" phút") : I18n.tr("Tắt") }))
 
-    // the sections as tabs (one shown at a time)
     SettingTabs {
         tabs: [{ label: I18n.tr("Thông báo"), icon: "notifications" }, { label: "OSD", icon: "tune" }, { label: I18n.tr("Theo ứng dụng"), icon: "apps" }, { label: I18n.tr("Nguồn & nghỉ"), icon: "power_settings_new" }]
         ColumnLayout {
@@ -24,7 +23,6 @@ ColumnLayout {
                 icon: "do_not_disturb_on"; title: I18n.tr("Không làm phiền"); description: I18n.tr("Vẫn lưu lịch sử, chỉ ẩn popup (trừ thông báo khẩn)")
                 StyledSwitch { checked: Notifs.dnd; onToggled: Notifs.toggleDnd() }
             }
-            // 6.21 break reminders (services/Breaks.qml)
             SettingRow {
                 icon: "visibility"; title: I18n.tr("Nhắc nghỉ mắt (20-20-20)"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")
                 Segmented { options: page.breakSteps; value: Config.get("breaks.eyes", 0); onPicked: v => Config.set("breaks.eyes", v) }
@@ -37,7 +35,6 @@ ColumnLayout {
                 icon: "water_drop"; title: I18n.tr("Nhắc uống nước"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")
                 Segmented { options: page.breakSteps; value: Config.get("breaks.water", 0); onPicked: v => Config.set("breaks.water", v) }
             }
-            // 6.21.1: a full-screen cover with a countdown instead of the notification (modules/breaks)
             SettingRow {
                 enabled: Breaks.on; opacity: enabled ? 1 : 0.4
                 icon: "timer"; title: I18n.tr("Phủ màn hình khi đến giờ nghỉ")
@@ -61,7 +58,6 @@ ColumnLayout {
                 icon: "fullscreen"; title: I18n.tr("Tự Không làm phiền khi toàn màn hình"); description: I18n.tr("Xem phim, chơi game: chỉ thông báo khẩn mới hiện")
                 CfgSwitch { key: "notifications.dndFullscreen"; def: false }
             }
-            // quiet hours (5.46)
             SettingRow {
                 icon: "do_not_disturb_on"; title: I18n.tr("Giờ yên lặng"); description: I18n.tr("Tự Không làm phiền trong khung giờ này mỗi ngày (qua nửa đêm được, vd. 22:00 → 07:00)")
                 StyledSwitch { checked: Notifs.quietCfg.enabled === true; onToggled: Config.set("notifications.quiet.enabled", checked) }
@@ -75,7 +71,6 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "picture_in_picture"; title: I18n.tr("Vị trí popup"); description: I18n.tr("Bấm vào góc trên màn hình mẫu")
-                // Mini screen: click a corner / the top or bottom centre
                 StyledRect {
                     id: scr
                     readonly property string cur: Config.get("notifications.position", "top-right")
@@ -173,7 +168,6 @@ ColumnLayout {
                 icon: "mic_off"; title: I18n.tr("Tắt / bật micro")
                 CfgSwitch { key: "osd.mic"; def: true }
             }
-            // 6.50: toggles (lib/osd.js toggleInfo)
             Repeater {
                 model: [{ k: "touchpad", icon: "touchpad_mouse", t: I18n.tr("Bật / tắt touchpad") }, { k: "power", icon: "speed", t: I18n.tr("Đổi chế độ nguồn") },
                         { k: "dnd", icon: "do_not_disturb_on", t: I18n.tr("Không làm phiền") }, { k: "caffeine", icon: "coffee", t: I18n.tr("Giữ màn hình sáng") },
@@ -226,7 +220,6 @@ ColumnLayout {
                 }
             }
 
-            // rules (notifications.rules): app and/or text → mute / drop / always show, for a while or always
             SectionTitle { text: "Luật thông báo" }
             StyledText {
                 Layout.fillWidth: true
@@ -242,7 +235,6 @@ ColumnLayout {
                 color: Theme.colors.m3onSurfaceVariant
             }
             Repeater {
-                // (re-read when the rules change; the minutes left are as of that moment)
                 model: Notifs.activeRules(Notifs.rules)
                 SettingRow {
                     required property var modelData
@@ -299,7 +291,6 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
             SectionTitle { text: "Nguồn & nghỉ" }
-            // auto game mode (5.55): niri's events only (lib/gamemode.js autoWanted / autoStep)
             SettingRow {
                 icon: "sports_esports"; title: I18n.tr("Tự bật chế độ chơi game")
                 description: I18n.tr("Không làm phiền, giữ màn hình sáng, hiệu năng — tự tắt khi hết điều kiện (sau 3 giây)")
@@ -334,7 +325,6 @@ ColumnLayout {
                 }
                 onRemoved: id => Config.set("gameMode.apps", GameMode.autoCfg.apps.filter(x => x !== id))
             }
-            // charge limit (5.48): UPower's thresholds (laptop with firmware support); read when shown
             SettingRow {
                 visible: Battery.present && (Battery.charge?.supported ?? false)
                 Component.onCompleted: Battery.readCharge()
@@ -362,7 +352,6 @@ ColumnLayout {
                 icon: "lock_clock"; title: I18n.tr("Khoá màn hình khi rảnh"); description: I18n.tr("0 = không tự khoá")
                 CfgSlider { from: 0; to: 60; stepSize: 1; suffix: I18n.tr(" phút"); key: "idle.lockMinutes"; def: 0 }
             }
-            // 6.128: the grace after a lock that came by itself (lib/lock.js)
             SettingRow {
                 icon: "hourglass_bottom"; title: I18n.tr("Khoảng ân hạn sau khi tự khoá")
                 description: I18n.tr("Trong vài giây đầu sau khi màn hình tự khoá vì rảnh, nhấn phím, bấm hay di chuột là mở, không cần mật khẩu. Khoá bằng tay, trước khi ngủ hay sau khi thức dậy luôn cần mật khẩu")
@@ -372,7 +361,6 @@ ColumnLayout {
                     onPicked: v => Config.set("idle.lockGrace", v)
                 }
             }
-            // own timings on battery (5.79): a laptop only
             SettingRow {
                 visible: Battery.present
                 icon: "battery_alert"; title: I18n.tr("Mốc riêng khi chạy pin"); description: I18n.tr("Rút sạc thì dùng 4 mốc dưới thay cho 4 mốc trên")
@@ -406,13 +394,11 @@ ColumnLayout {
                 icon: "fingerprint"; title: I18n.tr("Mở khoá bằng vân tay"); description: I18n.tr("Cần fprintd và một ngón đã đăng ký (đăng ký ngay bên dưới); mật khẩu vẫn dùng được")
                 CfgSwitch { key: "idle.lockFingerprint"; def: true }
             }
-            // enrol / scan again / delete fingers (5.87)
             FingerprintEditor { Layout.fillWidth: true }
             SettingRow {
                 icon: "play_circle"; title: I18n.tr("Không tắt màn hình khi phát media")
                 CfgSwitch { key: "idle.inhibitWhenMedia"; def: true }
             }
-            // 6.2: keep the screen on while a window of one of these apps is open (lib/caffeine.js)
             SettingRow {
                 icon: "coffee"; title: I18n.tr("Giữ màn hình sáng khi mở app")
                 description: I18n.tr("Chọn ứng dụng bên dưới, hoặc gõ mẫu * (vd. mpv, *totem) rồi Enter")
@@ -441,7 +427,6 @@ ColumnLayout {
                     onPicked: v => PowerProfile.set(v)
                 }
             }
-            // 6.157.7: closing the lid — laptops only
             LidSection { Layout.fillWidth: true }
         }
     }

@@ -6,7 +6,7 @@ test("niri-cat.sh: the config and its includes in niri's order; commented / miss
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-nc-"));
     try {
         fs.mkdirSync(path.join(d, "cfg"));
-        fs.writeFileSync(path.join(d, "config.kdl"), 'A\ninclude "./cfg/a.kdl"\n// include "stray.kdl"\ninclude "b.kdl"\ninclude "missing.kdl"\ninclude "sell-binds.kdl"\nZ');   // no trailing newline
+        fs.writeFileSync(path.join(d, "config.kdl"), 'A\ninclude "./cfg/a.kdl"\n// include "stray.kdl"\ninclude "b.kdl"\ninclude "missing.kdl"\ninclude "sell-binds.kdl"\nZ');
         fs.writeFileSync(path.join(d, "cfg/a.kdl"), "IN-A\ninclude \"../b.kdl\"");
         fs.writeFileSync(path.join(d, "b.kdl"), "IN-B\ninclude \"config.kdl\"\n");
         fs.writeFileSync(path.join(d, "stray.kdl"), "STRAY\n");

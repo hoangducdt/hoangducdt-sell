@@ -1,4 +1,3 @@
-// 6.148: the report after a play session (lib/gamesession.js)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const S = require("../lib/gamesession.js");
@@ -14,7 +13,7 @@ test("a session's AVG and 1 % / 0.1 % low match the HUD's own over the same fram
     const ref = H.stats(fts.map(ft => ({ t: 3000, ft })), 3000);
     assert.equal(sum.frames, 5000);
     assert.ok(Math.abs(sum.avg - ref.avg) < 0.01, sum.avg + " vs " + ref.avg);
-    assert.ok(Math.abs(sum.low1 - ref.low1) / ref.low1 < 0.01, sum.low1 + " vs " + ref.low1);     // within a 50 µs bucket
+    assert.ok(Math.abs(sum.low1 - ref.low1) / ref.low1 < 0.01, sum.low1 + " vs " + ref.low1);
     assert.ok(Math.abs(sum.low01 - ref.low01) / ref.low01 < 0.01, sum.low01 + " vs " + ref.low01);
     assert.equal(sum.exe, "eldenring.exe");
     assert.equal(sum.durMs, 2000);

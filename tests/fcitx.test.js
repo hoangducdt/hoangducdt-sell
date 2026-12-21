@@ -49,18 +49,14 @@ test("fcitx ini: keys inside a section (fcitx5 config: [Hotkey/TriggerKeys] 0=Co
 test("fcitx ini: quick changes build on each other (Fcitx keeps the changed text, not the file being written)", () => {
     const base = "# SpellCheck=True\n# AutoNonVnRestore=True\n";
     let t = F.set(base, "", "SpellCheck", "False");
-    t = F.set(t, "", "AutoNonVnRestore", "False");          // the second change starts from the first one's text
+    t = F.set(t, "", "AutoNonVnRestore", "False");
     assert.equal(F.get(t, "", "SpellCheck"), "False");
     assert.equal(F.get(t, "", "AutoNonVnRestore"), "False");
-    // the service really works that way
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Fcitx.qml"), "utf8");
     assert.match(src, /lotusText = F\.set\(lotusText,/);
     assert.match(src, /cfgText = F\.set\(cfgText,/);
 });
 
-// Left Shift alone toggles the input method (fcitx5's default AltTriggerKeys = Shift_L): typing, a lone
-// Shift tap drops Lotus to English mid-word. fcitx5 saves the list in two shapes: a section of keys,
-// or "AltTriggerKeys=" under [Hotkey] when emptied.
 const globalDefault = `[Hotkey]
 # Toggle Input Method
 # TriggerKeys=

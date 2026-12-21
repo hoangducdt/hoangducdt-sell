@@ -1,26 +1,29 @@
 #!/usr/bin/env bash
-# NetworkManager's global DNS: one DNS for every connection (wired, every Wi-Fi network, new ones too).
-#   nm-dns.sh set <servers> <0|1|2>   (root, via pkexec) writes /etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf
-#       servers: comma-separated, NetworkManager's connection form — an IPv4 / IPv6 address, "IP#name"
-#       for DNS over TLS (at most 32). 0|1|2: DNS over TLS no | opportunistic | yes, every connection's
-#       default; with 0 the names are dropped.
-#       and /etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf: NetworkManager's systemd-resolved
-#       plugin (the usual setup) passes no global DNS on, so without it resolved used its built-in
-#       fallback list, no DNS over TLS (audit 11 R4#1). The NetworkManager file stays: it stops each
-#       connection from pushing the router's DNS down to resolved.
-#   nm-dns.sh clear                   (root) removes both: each network's own DNS again
-# The system installer (hoangducdt-dot, Wired network) writes the same file. A file there that neither
-# wrote (first line not "# hoangducdt…") is never touched. Called by the DNS switch (network popup,
-# Settings → Network; lib/globaldns.js). NM_DNS_CONF / RESOLVED_DNS_CONF / NM_DNS_NO_RELOAD: tests only
-# (pkexec drops the environment, so the real call always uses the system path).
 set -euo pipefail
+usage() {
+    cat <<'EOF'
+NetworkManager's global DNS: one DNS for every connection (wired, every Wi-Fi network, new ones too).
+  nm-dns.sh set <servers> <0|1|2>   (root, via pkexec) writes /etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf
+      servers: comma-separated, NetworkManager's connection form — an IPv4 / IPv6 address, "IP#name"
+      for DNS over TLS (at most 32). 0|1|2: DNS over TLS no | opportunistic | yes, every connection's
+      default; with 0 the names are dropped.
+      and /etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf: NetworkManager's systemd-resolved
+      plugin (the usual setup) passes no global DNS on, so without it resolved used its built-in
+      fallback list, no DNS over TLS (audit 11 R4#1). The NetworkManager file stays: it stops each
+      connection from pushing the router's DNS down to resolved.
+  nm-dns.sh clear                   (root) removes both: each network's own DNS again
+The system installer (hoangducdt-dot, Wired network) writes the same file. A file there that neither
+wrote (first line not "# hoangducdt…") is never touched. Called by the DNS switch (network popup,
+Settings → Network; lib/globaldns.js). NM_DNS_CONF / RESOLVED_DNS_CONF / NM_DNS_NO_RELOAD: tests only
+(pkexec drops the environment, so the real call always uses the system path).
+EOF
+}
 
 CONF=${NM_DNS_CONF:-/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf}
 RCONF=${RESOLVED_DNS_CONF:-/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf}
 MARK="# hoangducdt: DNS for every connection (Settings → Network / hoangducdt-dot). Delete to go back to each network's own."
 die() { echo "nm-dns: $*" >&2; exit 1; }
 
-# owned FILE: nothing there yet, or a regular file the shell / the installer wrote
 owned() {
     [ -e "$1" ] || [ -L "$1" ] || return 0
     local first
@@ -30,7 +33,6 @@ ours() {
     owned "$CONF" || die "$CONF was not written by the shell or the installer: left as it is"
     owned "$RCONF" || die "$RCONF was not written by the shell or the installer: left as it is"
 }
-# put FILE CONTENT: atomic, 644
 put() {
     mkdir -p -- "$(dirname -- "$1")"
     printf '%s' "$2" > "$1.new"
@@ -46,7 +48,6 @@ reload() {
 V4='([0-9]{1,3}\.){3}[0-9]{1,3}'
 V6='[0-9A-Fa-f]{0,4}(:[0-9A-Fa-f]{0,4}){2,7}'
 NAME='[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?'
-# one server, NetworkManager's connection form → its URI in the global section ("" = refused)
 uri() {
     local s=$1 tls=$2 ip name=""
     ip=${s%%#*}; [ "$ip" != "$s" ] && name=${s#*#}
@@ -72,7 +73,6 @@ set)
     for s in "${list[@]}"; do
         u=$(uri "$s" "$tls") || die "bad server: $s"
         out+="${out:+,}$u"
-        # resolved's form: "IP#name" (no brackets around IPv6 without a port); names only with DoT
         if [ "$tls" = 0 ]; then rdns+="${rdns:+ }${s%%#*}"; else rdns+="${rdns:+ }$s"; fi
     done
     modes=(no opportunistic yes)
@@ -87,5 +87,5 @@ clear)
     rm -f -- "$CONF" "$RCONF"
     reload
     ;;
-*) sed -n '2,16p' "$0"; exit 2 ;;
+*) usage; exit 2 ;;
 esac

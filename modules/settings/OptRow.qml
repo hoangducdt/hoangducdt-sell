@@ -4,12 +4,10 @@ import qs.theme
 import qs.services
 import qs.components
 
-// One niri option (lib/niriopts.js schema item) on KindRow: its own controls are colour · text ·
-// path · xy · widths (bool / choice / int / float: KindRow's).
 KindRow {
     id: row
     property var item: ({})
-    readonly property string title: I18n.tr(row.item.label ?? "")   // what a Settings search jump looks for
+    readonly property string title: I18n.tr(row.item.label ?? "")
     property bool picking: false
     spec: item
     kind: item.kind ?? "flag"
@@ -36,7 +34,6 @@ KindRow {
                 visible: row.picking
                 Layout.fillWidth: true
                 value: /^#[0-9a-fA-F]{6}/.test(String(row.value)) ? String(row.value).slice(0, 7) : "#808080"
-                // keep the alpha the user gave (#rrggbbaa)
                 onPicked: hex => row.changed(hex + (/^#[0-9a-fA-F]{8}$/.test(String(row.value)) ? String(row.value).slice(7) : ""))
             }
         }
@@ -62,7 +59,6 @@ KindRow {
             ValueSlider { Layout.fillWidth: true; from: row.item.min ?? -50; to: row.item.max ?? 50; stepSize: 1; value: row.value?.y ?? 0; onMoved: v => row.changed({ x: row.value?.x ?? 0, y: Math.round(v) }) }
         }
     }
-    // a list of widths/heights: each a proportion of the screen or fixed pixels, drawn as a bar
     Component {
         id: widthsC
         ColumnLayout {

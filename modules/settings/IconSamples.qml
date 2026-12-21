@@ -2,7 +2,6 @@ import QtQuick
 import qs.theme
 import qs.services
 
-// A few real icons of one icon theme (SysLook.samples), in a grid; blank where it has none.
 Grid {
     id: root
     property string theme: ""

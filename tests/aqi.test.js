@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const A = require("../lib/aqi.js");
 
-// 6.73.4: the air quality widget (Open-Meteo air quality, at the weather city's coordinates)
 test("url: coordinates + the scale's index; none without coordinates", () => {
     const u = A.url({ lat: 21.03, lon: 105.85 }, "us");
     assert.match(u, /^https:\/\/air-quality-api\.open-meteo\.com\/v1\/air-quality\?/);

@@ -1,4 +1,3 @@
-// 3.4 of the community review: the shell's big optional parts can be turned off whole (lib/features.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
@@ -39,8 +38,6 @@ test("features: each one is on by default, labelled in three languages, and wire
     assert.match(state, /function openDashboard\(tab: int\): void \{\n\s+if \(!Features\.panelOn\(Config\.get\("features", \{\}\), "dashboard"\)\) return;/);
 });
 
-// audit 5 R4#1: features.ai = false hid the panel and its buttons, but the IPC `aiAsk`, the launcher's
-// quick translate (!) and voice input still reached the AI provider. Every way in is gated now.
 test("AI turned off: no way in reaches the provider (audit 5 R4#1)", () => {
     const fs = require("node:fs"), path = require("node:path");
     const src = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
@@ -53,9 +50,6 @@ test("AI turned off: no way in reaches the provider (audit 5 R4#1)", () => {
     assert.match(src("modules/launcher/Launcher.qml"), /if \(mode === "translate"\) \{[\s\S]{0,200}if \(!Ai\.enabled\)/);
 });
 
-// audit 5 R4#2: the first aiAsk / quick translate went out before the provider's models were fetched
-// (that happens when the panel opens), so the built-in default model was sent — a 404 on an Ollama
-// without it. send() now fetches first and sends once the list is in.
 test("send waits for the provider's model list when it was never fetched (audit 5 R4#2)", () => {
     const fs = require("node:fs"), path = require("node:path");
     const ai = fs.readFileSync(path.join(__dirname, "..", "services/Ai.qml"), "utf8");

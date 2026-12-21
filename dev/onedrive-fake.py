@@ -1,17 +1,4 @@
 #!/usr/bin/env python3
-"""A stand-in for the OneDrive daemon's control socket, to see the shell's OneDrive UI (Settings, tray) in the
-nested niri with no drive, account or network: it answers the shell's commands with a fixed state.
-
-    eval "$(scripts/dev-nested.sh --env)"   # (its XDG_RUNTIME_DIR: the nested shell's socket path)
-    python3 dev/onedrive-fake.py [gdrive] [held] [account] [login] [paused] [refuse-pin]
-        # gdrive: the Google Drive daemon (run one of each for both); held: a mass deletion waiting for a confirmation; account: another account was signed in;
-        # login: not signed in yet; paused: paused for two hours; refuse-pin: "Always keep" refused
-    # (Nautilus in the nested niri asks it too: Version history answers after 4 s)
-    qs ipc -p "$SELL_REPO/shell.qml" call shell settingsPage system ; grim …
-
-Socket: $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock (gdrive.sock) — JSON lines, as onedrive/internal/ipc/ipc.go.
-Stop it with Ctrl+C (the socket is removed).
-"""
 import json
 import os
 import socket
@@ -25,7 +12,7 @@ MOUNT = os.path.join(HOME, "GoogleDrive" if GDRIVE else "OneDrive")
 HELD = "held" in sys.argv[1:]
 ACCOUNT = "account" in sys.argv[1:]
 LOGIN = "login" in sys.argv[1:]
-REFUSE_PIN = "refuse-pin" in sys.argv[1:]  # (pin answered "not ok": Nautilus says what was not done)
+REFUSE_PIN = "refuse-pin" in sys.argv[1:]
 PAUSED = "paused" in sys.argv[1:]
 
 
@@ -42,7 +29,7 @@ def status():
     }
 
 
-def backup():  # (a folder backed up: "local" is where it was — as daemon/backup.go backupStatus)
+def backup():
     return {"folders": [
         {"key": "DESKTOP", "local": os.path.join(HOME, "Desktop"), "target": os.path.join(MOUNT, "Desktop"), "on": True},
         {"key": "DOCUMENTS", "local": os.path.join(HOME, "Documents"), "target": os.path.join(MOUNT, "Documents"),
@@ -52,14 +39,14 @@ def backup():  # (a folder backed up: "local" is where it was — as daemon/back
     ]}
 
 
-def deleted():  # (recently deleted, as daemon deletedList: Settings' "Recently deleted" rows)
+def deleted():
     return {"items": [
         {"item": "d!1", "path": os.path.join(MOUNT, "Documents", "plan.md"), "size": 2048, "at": "2026-12-19T07:30:00Z"},
         {"item": "d!2", "path": os.path.join(MOUNT, "Old photos"), "dir": True, "at": "2026-12-17T21:10:00Z"},
     ]}
 
 
-def versions():  # (slow as Graph can be: Nautilus' Version history shows it loads meanwhile)
+def versions():
     time.sleep(4)
     return {"versions": [{"id": "2.0", "at": "2026-12-19T07:30:00Z", "size": 2048, "by": "Example User"},
                          {"id": "1.0", "at": "2026-12-17T02:00:00Z", "size": 1536, "by": "Example User"}]}
@@ -76,7 +63,7 @@ def serve(conn):
             except ValueError:
                 continue
             if req.get("cmd") not in ("status", "activity", "deleted", "backup", "subscribe"):
-                print("cmd", json.dumps(req), file=sys.stderr, flush=True)  # (what the shell sent: a click reached it)
+                print("cmd", json.dumps(req), file=sys.stderr, flush=True)
             fn = ANSWERS.get(req.get("cmd"), dict)
             res = fn()
             out = {"ok": True, "result": res} if res is not None else {"ok": False, "error": "refused"}

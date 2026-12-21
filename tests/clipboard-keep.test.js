@@ -1,6 +1,4 @@
 "use strict";
-// 6.88: clipboard history limit (cliphist -max-items) and keeping the clipboard when the app that
-// copied closes (Wayland empties it then): the last stored entry is offered again.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");

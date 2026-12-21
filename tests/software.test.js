@@ -11,7 +11,7 @@ test("parse: pacman packages with AUR marked, Flatpak apps, their updates", () =
     assert.deepStrictEqual(r.pacman.map(p => [p.name, p.aur]), [["firefox", false], ["paru", true]]);
     assert.deepStrictEqual(r.flatpak.map(a => [a.id, a.installation]), [["org.gimp.GIMP", "system"], ["com.spotify.Client", "user"]]);
     assert.strictEqual(r.flatpakAvailable, true);
-    assert.deepStrictEqual(r.updates, ["com.spotify.Client"]);   // not installed runtimes, no duplicates
+    assert.deepStrictEqual(r.updates, ["com.spotify.Client"]);
 });
 
 test("parse: no flatpak, empty output", () => {
@@ -42,7 +42,7 @@ test("argv: flatpak update / remove, pacman remove in a terminal; bad names refu
 
 test("logAppend: progress redraws keep the last text, colours dropped, capped", () => {
     let l = S.logAppend([], "Updating 1/2…\r 10%\r 55%", 3);
-    assert.deepStrictEqual(l, [" 55%"]);   // (indent kept)
+    assert.deepStrictEqual(l, [" 55%"]);
     l = S.logAppend(l, "\x1b[1mDone\x1b[0m  ", 3);
     l = S.logAppend(l, "\r\r", 3);
     l = S.logAppend(l, "a", 3);

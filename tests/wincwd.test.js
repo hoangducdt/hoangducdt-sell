@@ -1,9 +1,7 @@
-// 6.122: the focused window's working directory (lib/wincwd.js)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const W = require("../lib/wincwd.js");
 
-// `ps -eo pid=,ppid=,etimes=,comm=`
 const PS = `      1       0  9000 systemd
    1500       1  5000 kitty
    1510    1500  4900 fish
@@ -19,8 +17,8 @@ garbage line
 `;
 
 test("pick: the newest shell under the window's process (any depth)", () => {
-    assert.equal(W.pick(PS, 1500), 1520);      // fish 1520 (300 s) is newer than fish 1510 and bash 1540
-    assert.equal(W.pick(PS, 1700), 1711);      // the inner zsh (newest)
+    assert.equal(W.pick(PS, 1500), 1520);
+    assert.equal(W.pick(PS, 1700), 1711);
 });
 test("pick: no shell under it → the window's own process; unknown pid → null", () => {
     assert.equal(W.pick(PS, 1600), 1600);
@@ -31,7 +29,7 @@ test("pick: no shell under it → the window's own process; unknown pid → null
 
 test("here: the terminal started in the folder (one argument, whatever its characters)", () => {
     const a = W.here("/home/u/my dir/$x;'q", "kitty");
-    assert.deepEqual(a.slice(0, 3), ["sh", "-c", 'cd -- "$1" 2>/dev/null || cd; exec "$2"']);   // (a folder gone: home)
+    assert.deepEqual(a.slice(0, 3), ["sh", "-c", 'cd -- "$1" 2>/dev/null || cd; exec "$2"']);
     assert.equal(a[4], "/home/u/my dir/$x;'q");
     assert.equal(a[5], "kitty");
     assert.equal(W.here("", "foot")[4], "");

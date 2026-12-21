@@ -1,6 +1,3 @@
-// AGENTS.md: the project's rules for every agent (Claude Code, Codex, Antigravity) in one file — this repo's
-// own: the other repo (hoangducdt-sell / hoangducdt-dot) keeps its own and may differ. Claude Code reads it through CLAUDE.md (`@AGENTS.md`); Codex and
-// Antigravity read AGENTS.md itself. Antigravity cuts a rule file past 24 000 bytes, Codex past 32 KiB.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");

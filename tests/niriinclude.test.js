@@ -1,12 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
-// the scripts print in the interface language (scripts/i18n.sh): these checks read the Vietnamese messages,
-// whatever LANG the machine running the tests has
 process.env.DOT_LANG = "vi";
 const root = path.join(__dirname, "..");
 
-// isolated home with a fake `niri validate` (ok unless the config contains BAD)
 function sandbox() {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-inc-"));
     const bin = path.join(d, "bin"), home = path.join(d, "home"), dots = path.join(d, "dotfiles");
@@ -29,7 +26,6 @@ test("niri-include.sh: writes through niri-cfg-write.sh — symlink kept, backup
         assert.match(fs.readFileSync(path.join(s.dots, "config.kdl"), "utf8"), /include "sell-binds\.kdl"/);
         assert.deepEqual(fs.readdirSync(path.join(s.home, ".config/niri")).filter(f => /backup/.test(f)), []);
         assert.ok(fs.readdirSync(path.join(s.home, ".local/state/hoangducdt/niri-backups")).some(f => f.startsWith("config.kdl-")));
-        // a second run adds nothing
         const before = fs.readFileSync(path.join(s.dots, "config.kdl"), "utf8");
         assert.equal(s.run().status, 0);
         assert.equal(fs.readFileSync(path.join(s.dots, "config.kdl"), "utf8"), before);

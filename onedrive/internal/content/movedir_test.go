@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// audit 6.159.10 F-R2-08: the contents move, once, from the old place under ~/.cache to their own: by a
-// rename, or (another file system) a copy made whole beside the new place, then renamed — never a half.
 func TestMoveDirOnce(t *testing.T) {
 	for _, exdev := range []bool{false, true} {
 		root := t.TempDir()
@@ -34,13 +32,12 @@ func TestMoveDirOnce(t *testing.T) {
 		if _, err := os.Stat(from); !os.IsNotExist(err) {
 			t.Fatalf("exdev %v: the old place stays: %v", exdev, err)
 		}
-		if err := MoveDir(from, to); err != nil { // (the next start: nothing to move)
+		if err := MoveDir(from, to); err != nil {
 			t.Fatal(err)
 		}
 	}
 }
 
-// (backup tools skip what holds a CACHEDIR.TAG: the contents are the cloud's, gigabytes of them)
 func TestNewTagsTheDir(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "files")
 	c, err := New(dir, nil, nil, Options{})
@@ -54,9 +51,6 @@ func TestNewTagsTheDir(t *testing.T) {
 	}
 }
 
-// audit 6.160.8.10 F8: the old contents removed after a copy (and a copy cut short) went through os.RemoveAll —
-// through a disk mounted inside (the other drive's folder), its files gone too. Removed as place does: never
-// through a mount, the old ones kept when there is one.
 func TestMoveDirStopsAtAMountInside(t *testing.T) {
 	dir := t.TempDir()
 	from, to := filepath.Join(dir, "old"), filepath.Join(dir, "new")

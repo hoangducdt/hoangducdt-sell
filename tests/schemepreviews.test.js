@@ -8,7 +8,6 @@ const { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
 const script = path.join(root, "scripts/scheme-previews.sh");
 
-// a fake matugen: the colours depend on the scheme (-t) so each entry can be told apart
 function fakeBin(dir) {
     const bin = path.join(dir, "bin");
     fs.mkdirSync(bin);
@@ -48,12 +47,10 @@ test("scheme-previews.sh: one swatch set per matugen scheme, dark and light; cac
             }
         }
         assert.notEqual(d.schemes["scheme-vibrant"].dark.primary, d.schemes["scheme-neutral"].dark.primary);
-        // cached: the same source isn't recomputed
         const ino = fs.statSync(out).ino;
         r = spawnSync("bash", [script, img, out], { encoding: "utf8", env });
         assert.equal(r.status, 0);
         assert.equal(fs.statSync(out).ino, ino);
-        // missing image → error, nothing written
         const o2 = path.join(tmp, "c", "q.json");
         assert.notEqual(spawnSync("bash", [script, path.join(tmp, "nope.png"), o2], { env }).status, 0);
         assert.ok(!fs.existsSync(o2));
@@ -75,10 +72,8 @@ test("scheme-previews.sh: the wallpaper's source colours; previews for the chose
         assert.equal(d0.index, 0);
         assert.equal(d2.index, 2);
         assert.notEqual(d0.schemes["scheme-tonal-spot"].dark.primary, d2.schemes["scheme-tonal-spot"].dark.primary);
-        // a cache file made for another index is not reused
         assert.equal(spawnSync("bash", [script, img, o0, "1"], { env }).status, 0);
         assert.equal(JSON.parse(fs.readFileSync(o0, "utf8")).index, 1);
-        // a bad index is 0, never passed through
         assert.equal(spawnSync("bash", [script, img, o2, "9; x"], { env }).status, 0);
         assert.equal(JSON.parse(fs.readFileSync(o2, "utf8")).index, 0);
     } finally { fs.rmSync(tmp, { recursive: true }); }

@@ -10,10 +10,6 @@ import qs.services
 import qs.components
 import "../../lib/traytip.js" as TT
 
-// Tray app menu as a drawer: pointing at a tray icon slides the app's own menu (DBusMenu)
-// out of the bar under the icon, like the other panels; leaving icon and menu closes it.
-// Sub-menus open in place as a stack. Above the menu: what the app says when pointed at (its
-// tooltip: title + description, lib/traytip.js) — alone for an app without a menu (3.21).
 PanelWindow {
     id: root
 
@@ -21,11 +17,9 @@ PanelWindow {
     property var stack: []
     readonly property var current: stack.length ? stack[stack.length - 1] : (ShellState.trayItem?.menu ?? null)
 
-    // (live: an app updates its tooltip — sync progress, the song playing)
     readonly property var tip: TT.info(ShellState.trayItem)
     readonly property bool hasMenu: ShellState.trayItem?.hasMenu ?? false
     function close(): void { if (ShellState.openPanel === "tray") ShellState.close(); }
-    // Themed icon names that don't exist would render Qt's magenta "missing" pattern: drop them.
     function resolveIcon(src: string): string {
         if (!src) return "";
         if (src.startsWith("image://icon/")) return Icons.path(src.slice(13).split("?")[0], true);
@@ -36,13 +30,10 @@ PanelWindow {
         function onTrayItemChanged() {
             root.stack = [];
             root.ready = false;
-            // Prefetched menu: already complete, open at once (after the opener rebinds).
             Qt.callLater(() => { if (root.itemCount > 0) { settle.stop(); root.ready = true; } });
         }
     }
 
-    // Close shortly after the pointer has left both the icon and the menu.
-    // (Opened by IPC without the pointer: stays until another panel opens or Esc.)
     readonly property bool hovered: ShellState.trayIconHovered || panelHover.hovered
     property bool pointerSeen: false
     onHoveredChanged: {
@@ -59,23 +50,18 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === ShellState.trayScreen) ?? Quickshell.screens[0]
     color: "transparent"
     WlrLayershell.namespace: "sell-tray"
-    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top
     exclusionMode: ExclusionMode.Ignore
-    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
     BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
     Region {
         id: cardBlur
-        // the panel plus the bar strips merged into it, blurred as one surface
-        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
+        Region { regions: [card.blurShape] }
     }
     anchors { top: true; bottom: true; left: true; right: true }
     mask: Region { item: card.panel }
 
     QsMenuOpener { id: opener; menu: root.current }
 
-    // Prefetch: menus are only fetched over DBus while something references them, and some
-    // apps answer slowly. Keep an opener on every tray item so the root menu is already loaded
-    // (and kept in sync) by the time the pointer reaches the icon.
     Instantiator {
         model: SystemTray.items
         delegate: QsMenuOpener {
@@ -84,27 +70,21 @@ PanelWindow {
         }
     }
 
-    // The DBusMenu loads asynchronously (items arrive one by one): slide out only once the menu
-    // has entries and stopped growing, so an empty or half-filled box never shows.
     readonly property int itemCount: {
         const c = opener.children;
         return !c ? 0 : c.values !== undefined ? c.values.length : (c.length ?? 0);
     }
     property bool ready: false
-    // (sub-menus swap entries while already open: only the root menu gates the slide-out)
     onItemCountChanged: { if (itemCount > 0) settle.restart(); else if (!stack.length) { settle.stop(); ready = false; } }
     Timer { id: settle; interval: 80; onTriggered: root.ready = root.itemCount > 0 }
 
     EdgePanel {
         id: card
-        // slides out of the bar's edge, next to the icon
-        edges: [Theme.barEdgeFor(ShellState.trayScreen)]   // that screen's own bar edge
+        edges: [Theme.barEdgeFor(ShellState.trayScreen)]
         align: "at"
         at: ShellState.trayX
-        // (an app without a menu: its tooltip at once, nothing to wait for)
         open: root.open && (root.ready || !root.hasMenu)
         padding: 0
-        // Fit the menu: as wide as the longest entry (within sane bounds).
         panelWidth: Math.max(200, Math.min(340, col.implicitWidth + Theme.padding.normal * 2))
         panelHeight: Math.min(height, col.implicitHeight + Theme.padding.normal * 2)
 
@@ -118,7 +98,6 @@ PanelWindow {
             anchors.margins: Theme.padding.normal
             spacing: 2
 
-            // the app's hover text (root menu only)
             RowLayout {
                 id: tipRow
                 visible: root.stack.length === 0 && root.tip.title !== ""
@@ -175,7 +154,6 @@ PanelWindow {
                 implicitHeight: 1
                 color: Theme.colors.m3outlineVariant
             }
-            // Back row inside a sub-menu
             MenuRow {
                 visible: root.stack.length > 0
                 label: I18n.tr("Quay lại")

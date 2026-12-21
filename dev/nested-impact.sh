@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Does starting the nested niri (scripts/dev-nested.sh) load the REAL shell? Samples the real `qs`
-# (CPU % per interval from /proc, RSS) at rest, while a nested session starts and runs, then after
-# it stops — audit 6.160.8 P5-5. Read-only for the real session: only IPC-free /proc reads.
-#   dev/nested-impact.sh [pid of the real qs] [rest s=180] [nested s=180] [after s=120] [step s=5]
-# Prints one TSV line per sample (phase, t, cpu%, rss MB), then per phase: mean / max CPU, RSS range.
-# The nested session is started with --wipe (cold caches, as a reviewer's first run) and stopped after.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 pid=${1:-$(pgrep -xf 'qs -c hoangducdt' | head -1)}
@@ -14,7 +8,7 @@ tck=$(getconf CLK_TCK)
 ticks() { awk '{print $14 + $15}' "/proc/$pid/stat"; }
 rss() { awk '/^VmRSS/ {printf "%d", $2 / 1024}' "/proc/$pid/status"; }
 out=$(mktemp)
-sample() {   # phase seconds
+sample() {
     local end=$((SECONDS + $2)) a b
     a=$(ticks)
     while [ $SECONDS -lt $end ]; do

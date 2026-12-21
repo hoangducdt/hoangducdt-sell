@@ -16,21 +16,16 @@ StyledRect {
     required property Notification modelData
     readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
     readonly property string appLabel: Notifs.nameOf(modelData.appName, modelData.desktopEntry)
-    // 6.90: a phone's notification (KDE Connect): the phone named, with a phone icon
     readonly property string device: Nf.phoneDevice(modelData.appName, modelData.desktopEntry, modelData.hints)
-    // 6.59: the notification's own picture, large enough → shown in the content, the app's icon on the left
     readonly property string pic: Config.get("notifications.largeImages", true) ? Nf.picture(modelData.image) : ""
-    // its real size, read once from the first load (a sourceSize scales small pictures up too)
     property size picSize: Qt.size(0, 0)
     onPicChanged: picSize = Qt.size(0, 0)
     readonly property bool bigPic: pic !== "" && Nf.bigPicture(picSize.width, picSize.height)
     readonly property string iconSrc: bigPic ? Notifs.iconOf("", modelData.appIcon, modelData.desktopEntry)
                                              : Notifs.iconOf(modelData.image, modelData.appIcon, modelData.desktopEntry)
-    // a one-time code in the text (5.77): a "Copy code" button
     readonly property string otp: Nf.otpCode(modelData.summary, modelData.body)
     property bool otpCopied: false
     property bool hovered: hover.hovered
-    // inline reply (5.58): typed → the popup stays; sent only to this notification, never logged
     readonly property bool replying: reply.activeFocus || reply.text !== ""
     function sendReply(): void {
         const t = reply.text.trim();
@@ -41,8 +36,6 @@ StyledRect {
 
     implicitWidth: 400
     implicitHeight: content.implicitHeight + Theme.padding.large * 2
-    // On the drawer's own surface, as the other panels' content (no card of its own); a critical one
-    // keeps its colour; under another toast: a thin line between them
     property bool divider: false
     radius: Theme.rounding.large
     color: critical ? Theme.colors.m3errorContainer : "transparent"
@@ -53,7 +46,6 @@ StyledRect {
         color: Theme.colors.m3outlineVariant
     }
 
-    // Slide in from the right (transform, since the layout owns x)
     property bool shownIn: false
     Component.onCompleted: shownIn = true
     readonly property string fromSide: Config.get("notifications.position", "top-right").split("-")[1] ?? "right"
@@ -65,7 +57,6 @@ StyledRect {
                 Anim { kind: "spatial" }
             }
         },
-        // swipe sideways to dismiss (lib/notifs.js swipe): follows the pointer, then flies out or springs back
         Translate { x: root.dragX }
     ]
     property real dragX: 0
@@ -96,7 +87,6 @@ StyledRect {
         id: hover
     }
 
-    // a task still running (6.36: the "value" hint < 100) stays up; at 100 the usual timeout starts
     readonly property int progress: Nf.progress(root.modelData.hints)
     readonly property int lifetime: Nf.running(root.modelData.hints) ? 0 : Notifs.timeoutFor(modelData)
     Timer {
@@ -104,7 +94,6 @@ StyledRect {
         interval: root.lifetime
         onTriggered: Notifs.expireToast(root.modelData)
     }
-    // Right click: dismiss · middle click: dismiss every popup
     TapHandler {
         acceptedButtons: Qt.RightButton
         onTapped: root.modelData.dismiss()
@@ -172,7 +161,6 @@ StyledRect {
                 StyledText {
                     Layout.fillWidth: true
                     visible: text !== ""
-                    // untrusted markup: only plain formatting + http(s) links (no remote images — lib/notifs.js)
                     text: Nf.safeBody(root.modelData.body)
                     textFormat: Text.StyledText
                     wrapMode: Text.Wrap
@@ -182,7 +170,6 @@ StyledRect {
                         if (/^https?:\/\//i.test(link)) Qt.openUrlExternally(link);
                     }
                 }
-                // 6.59: album art / a screenshot — at most 160 px high, its own proportions
                 Image {
                     id: picture
                     Layout.fillWidth: true
@@ -191,14 +178,11 @@ StyledRect {
                     source: root.pic
                     asynchronous: true
                     cache: false
-                    // first load: the real size; then loaded again at most 640 px wide (a 3000 px cover is
-                    // not kept whole — cache off, the first one released)
                     sourceSize.width: root.picSize.width > 0 ? Math.min(640, root.picSize.width) : -1
                     onStatusChanged: if (status === Image.Ready && root.picSize.width === 0) root.picSize = Qt.size(implicitWidth, implicitHeight)
                     fillMode: Image.PreserveAspectFit
                     horizontalAlignment: Image.AlignLeft
                 }
-                // 6.36: the task's progress (pause / cancel are the app's own action buttons below)
                 RowLayout {
                     Layout.fillWidth: true
                     visible: root.progress >= 0
@@ -264,7 +248,6 @@ StyledRect {
                     StyledText {
                         id: actionText
                         anchors.centerIn: parent
-                        // 6.67: numbered on the newest popup — IPC "notifs action <n>" (a niri key) picks it
                         text: (Notifs.latestToast?.id === root.modelData.id ? (parent.index + 1) + " · " : "") + parent.modelData.text
                         color: Theme.colors.m3onSecondaryContainer
                     }
@@ -290,7 +273,7 @@ StyledRect {
 
                 TextInput {
                     id: reply
-                    Keys.onPressed: e => EmacsKeys.handle(reply, e, [], false)   // 6.106
+                    Keys.onPressed: e => EmacsKeys.handle(reply, e, [], false)
                     anchors.fill: parent
                     anchors.leftMargin: Theme.padding.large
                     anchors.rightMargin: Theme.padding.large

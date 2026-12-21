@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const R = require("../lib/rss.js");
 
-// 6.73.3: the RSS widget
 const RSS = `<?xml version="1.0"?><rss version="2.0"><channel><title>Tin &amp; Bài</title><link>https://ex.com</link>
 <item><title><![CDATA[Một <b>tin</b> mới]]></title><link>https://ex.com/a?x=1&amp;y=2</link><pubDate>Wed, 16 Dec 2026 08:00:00 GMT</pubDate></item>
 <item><title>Hai &#8220;quote&#8221; &#x2014; dash</title><link> https://ex.com/b </link></item>
@@ -20,7 +19,7 @@ test("parse: RSS 2.0 — title, links, dates, CDATA, entities, unsafe links drop
     assert.equal(f.items[1].title, "Hai “quote” — dash");
     assert.equal(f.items[1].link, "https://ex.com/b");
     assert.equal(f.items[1].date, 0);
-    assert.equal(f.items[2].link, "");          // not http(s): not opened
+    assert.equal(f.items[2].link, "");
 });
 
 test("parse: Atom — the alternate link, updated / published", () => {

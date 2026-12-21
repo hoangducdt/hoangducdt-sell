@@ -1,7 +1,3 @@
-// A QML object with two functions of the same name does not load at all ("Duplicate method name") —
-// and qmllint does not say so (6.101: a new VpnExtra.setDns hid the VPN one, the whole shell failed).
-// Checked for every object: functions at the same indent with no line less indented between them
-// belong to one object (6.139: two refresh() in shell.qml's aiusage IpcHandler slipped past a root-only check).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -17,7 +13,7 @@ function qmlFiles(dir, out) {
     return out;
 }
 function dupes(text) {
-    const seen = {}, out = [];   // indent → names seen in the object open at that indent
+    const seen = {}, out = [];
     for (const line of String(text).split("\n")) {
         if (!line.trim()) continue;
         const ind = line.length - line.trimStart().length;

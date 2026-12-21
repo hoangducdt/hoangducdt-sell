@@ -4,20 +4,16 @@ import Quickshell
 import qs.config
 import "../lib/aqi.js" as A
 
-// 6.73.4: air quality (Open-Meteo, lib/aqi.js) at the weather city's coordinates (weather.coords,
-// written by Weather when it looks the city up). Fetched only while a widget holds it, every 30 min.
-//   now[scale] = { aqi, pm25, pm10 } · error: "" | "network" | "format"
 Singleton {
     id: root
 
     readonly property var coords: Config.get("weather.coords", null)
-    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
     readonly property string coordsKey: JSON.stringify(coords)
     property var now: ({})
     property string error: ""
-    property var scales: ({})        // scale → widgets holding it
-    property var fetchedAt: ({})     // scale → ms
-    property string fetchedFor: ""   // the coordinates the values are for
+    property var scales: ({})
+    property var fetchedAt: ({})
+    property string fetchedFor: ""
     readonly property real intervalMs: 30 * 60000
 
     function acquire(scale: string): void {
@@ -53,7 +49,6 @@ Singleton {
         xhr.open("GET", u);
         xhr.send();
     }
-    // a new city: fetch again for every scale shown
     onCoordsKeyChanged: { for (const s of Object.keys(scales)) refresh(s); }
     Timer {
         interval: 60000

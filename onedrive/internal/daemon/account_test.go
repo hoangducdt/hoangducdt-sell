@@ -23,7 +23,6 @@ type fixedToken string
 func (f fixedToken) Token(context.Context) (string, error) { return string(f), nil }
 func (fixedToken) Invalidate(string)                       {}
 
-// a store of the drive "0a1b2c3d4e5f6071" with a file changed here, not sent; me: the drive meID
 func accountDaemon(t *testing.T, meID string) (*Daemon, *graphtest.Server, string) {
 	t.Helper()
 	srv := graphtest.New(t)
@@ -56,9 +55,6 @@ func accountDaemon(t *testing.T, meID string) (*Daemon, *graphtest.Server, strin
 	return d, srv, home
 }
 
-// audit 6.159.10 F-R2-04 / F-09: signed in with another account, the daemon went on with the old one's
-// data — its unsent changes sent into the new account, its deleted files and activity shown. It starts
-// fresh now: nothing sent, the unsent changes copied out where they can be seen, the store reset at restart.
 func TestLoginOtherAccountStartsFresh(t *testing.T) {
 	d, srv, home := accountDaemon(t, "00ffee0011223344")
 	d.once(ctx)
@@ -126,17 +122,12 @@ func TestResetIfMarked(t *testing.T) {
 	}
 }
 
-// offlineAccount: a drive whose account can't be asked now (its other calls go through).
 type offlineAccount struct{ remote.Drive }
 
 func (offlineAccount) Account(context.Context) (*remote.Account, error) {
 	return nil, &remote.NetError{Err: errors.New("dial tcp: i/o timeout")}
 }
 
-// audit 6.160.8 R1-07: signed in again — maybe with another account — while the database and queue are the old
-// one's, and the account can't be asked now: the queue ran (a deletion by ID could act in the other drive).
-// Until the account was seen once since the start, nothing is sent or read; once seen, a moment offline is not
-// a stop.
 func TestNothingRunsBeforeTheAccountIsKnown(t *testing.T) {
 	d, srv, _ := accountDaemon(t, "0A1B2C3D4E5F6071")
 	real := d.G
@@ -148,7 +139,7 @@ func TestNothingRunsBeforeTheAccountIsKnown(t *testing.T) {
 		t.Fatalf("%s %s: before the account was known", r.Method, r.Path)
 	}
 	d.G, d.R.G, d.Y.G = real, real, real
-	d.once(ctx) // (seen: the round runs, the change sent)
+	d.once(ctx)
 	sent := len(srv.Requests())
 	if sent == 0 {
 		t.Fatal("nothing ran with the account known")
@@ -167,8 +158,6 @@ func (lockedAccount) Account(context.Context) (*remote.Account, error) {
 	return nil, &remote.NetError{Err: remote.ErrKeyringLocked}
 }
 
-// audit 6.160.8 R4-F3: the login in a keyring that stays locked (auto-login does not unlock it): shown
-// "offline" for ever, the network fine. Its own state, which Settings can explain.
 func TestLockedKeyringHasItsOwnState(t *testing.T) {
 	d, _, _ := accountDaemon(t, "0A1B2C3D4E5F6071")
 	d.G = lockedAccount{d.G}
@@ -184,7 +173,6 @@ func (revokedApp) Account(context.Context) (*remote.Account, error) {
 	return nil, fmt.Errorf("%w: invalid_client", remote.ErrAppRevoked)
 }
 
-// audit 6.160.8 R2-02: the application withdrawn — its own state (Settings offers one's own), not "error".
 func TestRevokedAppHasItsOwnState(t *testing.T) {
 	d, _, _ := accountDaemon(t, "0A1B2C3D4E5F6071")
 	d.G = revokedApp{d.G}

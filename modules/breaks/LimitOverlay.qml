@@ -9,9 +9,6 @@ import qs.services
 import qs.components
 import "../../lib/usage.js" as U
 
-// 6.70: the focused app has used up today's time (services/Usage.qml, usage.limits): its screen is covered
-// until the user closes it, takes 5 more minutes or lets it go for today. Only the focused screen: focusing
-// another window (niri's own keys still work) takes the cover away. Esc does nothing — it is the block.
 Scope {
     Variants {
         model: Usage.blocked !== "" ? Quickshell.screens.filter(s => s.name === Niri.focusedOutput || (!Niri.focusedOutput && s === Quickshell.screens[0])) : []

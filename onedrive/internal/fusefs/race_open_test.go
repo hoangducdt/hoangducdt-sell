@@ -10,8 +10,6 @@ import (
 	"github.com/hanwen/go-fuse/v2/fs"
 )
 
-// the first open of a file emptied in the cloud, held between its change being written down and its writer
-// (the window of audit 6.160.8.10 F1 / F2); release lets it go on
 func holdFirstOpen(e *env) (held <-chan struct{}, release func()) {
 	h, r := make(chan struct{}), make(chan struct{})
 	var once sync.Once
@@ -38,11 +36,9 @@ func emptiedInTheCloud(t *testing.T, e *env) string {
 	return p
 }
 
-// the node of a.txt, opened for writing straight (not through the kernel: a FUSE request held in the hook
-// would hold the kernel's other requests on the file)
 func aNode(t *testing.T, e *env) *node {
 	t.Helper()
-	held, err := os.Open(filepath.Join(e.mnt, "Docs", "a.txt")) // (open: the kernel keeps the inode, go-fuse its node)
+	held, err := os.Open(filepath.Join(e.mnt, "Docs", "a.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,9 +70,6 @@ func (e *env) cached(t *testing.T) string {
 	return string(b)
 }
 
-// audit 6.160.8.10 F1: two first opens of an emptied file: A (nothing changed here yet) wrote its change down,
-// B (seeing it changed) registered the writer first, not cutting; A then saw a writer and did not cut — the
-// old tail went to the cloud.
 func TestTwoFirstOpensOfAnEmptiedFileSendOnlyNewBytes(t *testing.T) {
 	e := setup(t)
 	emptiedInTheCloud(t, e)
@@ -102,8 +95,6 @@ func TestTwoFirstOpensOfAnEmptiedFileSendOnlyNewBytes(t *testing.T) {
 	}
 }
 
-// audit 6.160.8.10 F2: the queue ran between an open's change written down and its writer: not seen as being
-// written, the file read whole — the old contents sent, kept in the cloud while this copy is empty.
 func TestQueueWaitsForAnOpenBeingPrepared(t *testing.T) {
 	e := setup(t)
 	emptiedInTheCloud(t, e)

@@ -5,19 +5,13 @@ import Quickshell.Io
 import "../lib/welcome.js" as W
 import "../lib/proc.js" as Proc
 
-// A greeting on a new machine's first start, and a "the shell was updated" notice after an update
-// (lib/welcome.js decides). Both are ordinary notifications with buttons (notify-send -A): the
-// greeting opens the shortcuts sheet or Settings, the update notice Settings → Giới thiệu, where
-// "Có gì mới" lists the changes (git log of the shell's own checkout: nothing is downloaded).
 Singleton {
     id: root
 
-    property string head: ""       // the shell checkout's version ("" = not a git checkout)
-    property string prev: ""       // the version before the last update ("" = none known)
+    property string head: ""
+    property string prev: ""
     property bool ready: false
 
-    // read before anything else can write config.json: it tells a new machine from a user who had
-    // the shell before this arrived
     Process {
         id: probe
         running: true
@@ -44,7 +38,6 @@ Singleton {
         if (d.show) { pending = d.show; later.start(); }
     }
     property string pending: ""
-    // the notification server and the bar come up first
     Timer { id: later; interval: 4000; onTriggered: { notify.command = Proc.run(root.pending === "welcome" ? root.welcomeCmd() : root.updatedCmd()); notify.running = true; } }
 
     function welcomeCmd(): var {

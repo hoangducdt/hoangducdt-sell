@@ -72,7 +72,6 @@ func TestInodesStableNeverReused(t *testing.T) {
 		if err := tx.Put(root); err != nil {
 			t.Fatal(err)
 		}
-		// an update keeps the inode
 		b, _ := tx.Get("d", "b")
 		b.Name = "b2"
 		if err := tx.Put(b); err != nil {
@@ -167,7 +166,7 @@ func TestTransfers(t *testing.T) {
 			t.Fatalf("downloads %+v", dl)
 		}
 		_ = tx.Dequeue("d", "b", "download")
-		_ = tx.Delete("d", "a") // deleting the item drops its transfers
+		_ = tx.Delete("d", "a")
 		dl, _ = tx.Transfers("download")
 		up, _ := tx.Transfers("upload")
 		if len(dl) != 0 || len(up) != 0 {
@@ -190,7 +189,6 @@ func TestNewerDatabaseRefused(t *testing.T) {
 
 func TestMigratesV1AndCacheRecords(t *testing.T) {
 	s, p := open(t)
-	// back to a version 1 database (as 6.159.3 left it), with an item in it
 	if err := s.Update(ctx, func(tx *Tx) error { return tx.Put(&Item{DriveID: "d", ID: "f", Name: "f", Scope: "me", Size: 5 << 20}) }); err != nil {
 		t.Fatal(err)
 	}
@@ -245,7 +243,6 @@ func TestMigratesV1AndCacheRecords(t *testing.T) {
 	})
 }
 
-// audit 6.159.10 P5-1: 8 reading connections × 16 MB of page cache each — part of the daemon's 694 MB.
 func TestReadCacheSmall(t *testing.T) {
 	s, err := Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {
@@ -261,8 +258,6 @@ func TestReadCacheSmall(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-29: "status" opened the database as the daemon does — migrating it under the daemon of
-// the version before, still running after an upgrade. OpenRead reads only, and never migrates.
 func TestOpenReadNeverMigrates(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "db")
 	db, err := sql.Open("sqlite", path)
@@ -286,7 +281,7 @@ func TestOpenReadNeverMigrates(t *testing.T) {
 	if v != schemaVersion-1 {
 		t.Fatalf("migrated to %d", v)
 	}
-	s, err := Open(path) // (the daemon's own: migrates)
+	s, err := Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,9 +296,6 @@ func TestOpenReadNeverMigrates(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-14: a cache file renamed inside a transaction stayed renamed when the commit failed —
-// the only copy of a file where the database no longer pointed. What is done on disk in a transaction is
-// undone with it.
 func TestOnRollbackUndoesWhenCommitFails(t *testing.T) {
 	s, err := Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {
@@ -333,8 +325,6 @@ func TestOnRollbackUndoesWhenCommitFails(t *testing.T) {
 	}
 }
 
-// 6.159.13: the errors kept before NetError hid the URL's query still carried the download / upload token
-// (tempauth=…) — shown by status and Settings until the item finally went through. Migrating takes it out.
 func TestMigrationHidesTokensInOldErrors(t *testing.T) {
 	s, p := open(t)
 	const tok = `content: not on this machine and offline: network: Get "https://my.example.com/personal/x/_layouts/15/download.aspx?UniqueId=51f0&tempauth=v1e.SECRET.SIG&ApiVersion=2.0": http2: timeout awaiting response headers`

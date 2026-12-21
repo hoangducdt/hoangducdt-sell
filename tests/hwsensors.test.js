@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const S = require("../lib/sysinfo.js");
 
-// the probe's lines: <chip name>\t<device dir basename>\t<input file>\t<label>
 const PROBE = [
   "nvme\tnvme0\t/sys/class/hwmon/hwmon0/temp1_input\tComposite",
   "nvme\tnvme1\t/sys/class/hwmon/hwmon1/temp1_input\tComposite",
@@ -29,18 +28,17 @@ test("hwmon probe → one sensor per input, stable ids (same-name chips told apa
   const f = l.find(s => s.id.endsWith("fan2"));
   assert.equal(f.kind, "fan");
   assert.equal(f.path, "/sys/class/hwmon/hwmon4/fan2_input");
-  assert.equal(f.label, "fan2");                      // no label file: the input's own name
+  assert.equal(f.label, "fan2");
   assert.equal(f.chip, "nct6798");
   assert.equal(l.find(s => s.id === "hw:nvme@nvme1/temp1").label, "Composite");
   assert.deepEqual(S.hwSensors(""), []);
-  // the same id twice (one chip listed twice): once
   assert.equal(S.hwSensors(PROBE + "\n" + PROBE).length, 7);
 });
 
 test("hwmon raw values → °C / RPM / V", () => {
   assert.equal(S.hwValue("temp", "45500\n"), 45.5);
   assert.equal(S.hwValue("fan", "1234"), 1234);
-  assert.equal(S.hwValue("fan", "0"), 0);               // a stopped fan is a reading
+  assert.equal(S.hwValue("fan", "0"), 0);
   assert.equal(S.hwValue("in", "1104"), 1.104);
   assert.equal(S.hwValue("temp", ""), null);
   assert.equal(S.hwValue("fan", "x"), null);
@@ -71,18 +69,16 @@ test("hwTitle: chip · label, the device only when chips share a name", () => {
   const l = S.hwSensors(PROBE);
   assert.equal(S.hwTitle(l, "hw:k10temp@0000:00:18.3/temp3"), "k10temp · Tccd1");
   assert.equal(S.hwTitle(l, "hw:nvme@nvme1/temp1"), "nvme (nvme1) · Composite");
-  assert.equal(S.hwTitle(l, "hw:gone/temp1"), "gone · temp1");    // not listed (yet): from the id
+  assert.equal(S.hwTitle(l, "hw:gone/temp1"), "gone · temp1");
   assert.equal(S.hwTitle([], "cpu"), "");
 });
 
-// 6.61.1: the usage editor (bar module, Performance tab, Resources widget) keeps sensor cells
 const W = require("../lib/widgets.js");
 test("usage rows keep hw: cells; setCell swaps one sensor for another; toggleMetric pins one", () => {
   assert.deepEqual(W.usageRows({ rows: [["cpu", "hw:nvme@nvme0/temp1", "hw:x/power1"], ["hw:it87/fan1"]] }), [["cpu", "hw:nvme@nvme0/temp1"], ["hw:it87/fan1"]]);
   assert.deepEqual(W.setCell([["cpu", "hw:it87/fan1"]], "hw:it87/fan1", "hw:it87/fan2"), [["cpu", "hw:it87/fan2"]]);
   assert.deepEqual(W.toggleMetric([["cpu"]], "hw:it87/in0"), [["cpu", "hw:it87/in0"]]);
   assert.ok(W.TYPES.usage.schema[0].choices.some(c => c.value === "hw"));
-  // the first sensor not shown yet ("" = all shown)
   const list = S.hwSensors(PROBE);
   assert.equal(W.freeSensor([["hw:iwlwifi_1/temp1"]], list), "hw:k10temp@0000:00:18.3/temp1");
   assert.equal(W.freeSensor([list.map(s => s.id)], list), "");

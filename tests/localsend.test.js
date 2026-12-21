@@ -1,6 +1,4 @@
 "use strict";
-// LAN file sharing that LocalSend devices understand (6.131.1): "/lan" in the launcher finds devices by
-// multicast and sends files through scripts/localsend.py (prepare-upload, then upload).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), http = require("node:http");
@@ -41,7 +39,6 @@ test("errorLabel / iconOf: every code has a Vietnamese label; unknown → generi
     assert.equal(LS.iconOf("??"), "devices");
 });
 
-// A fake receiver (plain HTTP): what the script sends, and the answer it gets
 function receiver(status) {
     const seen = { prepare: null, uploads: [] };
     const srv = http.createServer((req, res) => {
@@ -111,19 +108,13 @@ test("localsend.py send: 403 → rejected, nothing uploaded; no receiver → unr
     } finally { srv.close(); fs.rmSync(d, { recursive: true }); }
 });
 
-// Audit 10 R1#1: one shared asker answered the newest ask — "Accept" on an old notification (its ask
-// expired after ASK_SECONDS, then another device asked) accepted the other device's files. Each ask
-// now runs its own notify-send and its answer line carries that ask's id.
 test("answer of an expired ask is never applied to a newer one", () => {
     const { execFileSync } = require("node:child_process");
     const run = argv => execFileSync(argv[0], argv.slice(1), { encoding: "utf8" });
     const a = LS.askArgv("aaaa11112222", ["echo", "accept"]);
     assert.equal(LS.answerLine(run(a)), "accept aaaa11112222\n");
-    // closed without a choice → a reject of that same ask
     assert.equal(LS.answerLine(run(LS.askArgv("bbbb11112222", ["true"]))), "reject bbbb11112222\n");
-    // anything but "accept" is a reject
     assert.equal(LS.answerLine(run(LS.askArgv("cccc11112222", ["echo", "acceptX"]))), "reject cccc11112222\n");
-    // an id that is not the receiver's is never put in a command
     assert.equal(LS.askArgv("x; rm -rf ~", ["true"]), null);
     assert.equal(LS.answerLine("accept"), "");
     assert.equal(LS.answerLine("accept ../x"), "");
@@ -138,7 +129,6 @@ test("an expired ask's notification closes: notify-send gets SIGINT when its ask
     const { spawn } = require("node:child_process");
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "lsask-")), mark = path.join(d, "int");
-    // a notify-send stand-in that records SIGINT (what libnotify's closes its notification on)
     const fake = ["python3", "-c", `import signal,sys,time
 def h(*a):
     open(${JSON.stringify(mark)},"w").write("int"); sys.exit(0)
@@ -154,9 +144,6 @@ time.sleep(30)`];
     fs.rmSync(d, { recursive: true });
 });
 
-// audit 10 R2#14: with no alias (the default) the machine's hostname went out to every device on the
-// LAN (often the owner's name). A name made from the certificate's fingerprint instead (random when
-// there is none), never the hostname.
 test("name('') does not give the hostname", () => {
     const os = require("node:os"), { spawnSync } = require("node:child_process");
     const py = `import importlib.util, sys

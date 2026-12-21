@@ -1,5 +1,3 @@
-// 6.28: the home trash (FreeDesktop trash spec: Trash/files + Trash/info/<name>.trashinfo): count,
-// list, restore, empty, empty what is older than N days.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");

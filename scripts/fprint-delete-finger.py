@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-# Delete one enrolled fingerprint of the current user (Settings → fingerprints, 5.87): fprintd's CLI only
-# deletes them all. Claim the default reader, DeleteEnrolledFinger, Release — on one D-Bus connection (a
-# claim ends with its connection). polkit asks for the password (net.reactivated.fprint.device.enroll).
-# Exit: 0 done · 2 bad finger name · 3 no python-gobject · 4 fprintd / D-Bus error (message on stderr)
 import sys
 
 FINGERS = {"left-thumb", "left-index-finger", "left-middle-finger", "left-ring-finger", "left-little-finger",

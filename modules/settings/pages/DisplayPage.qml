@@ -13,8 +13,8 @@ import "../../../lib/outputs.js" as Out
 ColumnLayout {
     id: page
 
-    readonly property var outputs: DisplayProfiles.raw   // niri msg --json outputs (read by DisplayProfiles)
-    property var edits: ({})         // name → { mode, scale, x, y, vrr }
+    readonly property var outputs: DisplayProfiles.raw
+    property var edits: ({})
     readonly property string kdlFile: Paths.configHome + "/niri/sell-outputs.kdl"
 
     function editOf(name: string): var {
@@ -28,10 +28,7 @@ ColumnLayout {
         e[name][key] = value;
         edits = e;
     }
-    // Apply live via niri IPC and persist to sell-outputs.kdl (include it from niri config to keep it).
     function apply(): void {
-        // Only edited outputs get live IPC (no needless modesets). A monitor off now (the switch below or a
-        // display profile, both niri IPC) keeps what the file had for it — never written as off (audit 5 R1#2).
         const all = Object.keys(outputs).map(n => outputs[n].logical ? editOf(n) : { name: n, keep: true });
         for (const e of all.filter(x => !x.keep && edits[x.name])) {
             Quickshell.execDetached(["niri", "msg", "output", e.name, "mode", e.mode]);
@@ -39,19 +36,13 @@ ColumnLayout {
             Quickshell.execDetached(["niri", "msg", "output", e.name, "position", "set", String(e.x), String(e.y)]);
             Quickshell.execDetached(["niri", "msg", "output", e.name, "vrr", e.vrr ? "on" : "off"]);
         }
-        // saved by make / model / serial (a dock or hub may rename the port), keeping the monitors
-        // that aren't connected now as they were
         kdl.setText(Out.toKdl(all.map(e => Object.assign({}, e, { port: e.name, name: Out.outputId(Object.assign({ name: e.name }, outputs[e.name] ?? {}), Object.keys(outputs).map(p => Object.assign({ name: p }, outputs[p]))) })), kdl.text()));
         edits = {};
-        // re-read once niri has it; the profile of this set of monitors, if any, takes the new layout
-        // (else it would undo it at the next start — audit 5 R1#6, R3#1)
         resave = DisplayProfiles.saved;
         relist.restart();
     }
     property bool resave: false
 
-    // turn a monitor on/off now (niri IPC, not written to the file) — e.g. the built-in screen off
-    // before saving a docked profile below; the last monitor that is on cannot be turned off
     function setPower(name: string, on: bool): void {
         if (!on && Object.keys(outputs).filter(n => n !== name && outputs[n].logical).length === 0) return;
         Quickshell.execDetached(["niri", "msg", "output", name, on ? "on" : "off"]);
@@ -72,8 +63,6 @@ ColumnLayout {
 
     SectionTitle { text: "Màn hình" }
 
-    // Arrangement: drag the screens; on release they snap flush to each other (no gaps or
-    // overlaps) and the layout is normalised to 0,0. "Áp dụng" below sends it to niri.
     readonly property var names: Object.keys(outputs).filter(n => outputs[n].logical)
     readonly property var rects: names.map(n => { const e = editOf(n); const z = Out.logicalSize(e.mode, e.scale); return { x: e.x, y: e.y, w: z.w, h: z.h }; })
     function dropScreen(i: int, nx: real, ny: real): void {
@@ -90,7 +79,6 @@ ColumnLayout {
         id: arr
         visible: page.names.length > 0
         Layout.fillWidth: true
-        // tall enough for the layout's real proportions (stacked screens get more room)
         Layout.preferredHeight: Math.max(230, Math.min(460, (width - 80) * totH / totW + 90))
         radius: Theme.rounding.large
         color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
@@ -118,7 +106,6 @@ ColumnLayout {
                 width: r.w * arr.k
                 height: r.h * arr.k
                 z: drag.active ? 2 : 1
-                // bezel + live wallpaper of that screen
                 StyledRect {
                     id: bezel
                     anchors.fill: parent
@@ -132,7 +119,6 @@ ColumnLayout {
                         anchors.margins: 4
                         radius: 3
                         color: Theme.colors.m3surfaceContainer
-                        // the screen's wallpaper; videos play (small preview copy)
                         VideoClipPreview {
                             anchors.fill: parent
                             radius: 0
@@ -164,7 +150,6 @@ ColumnLayout {
         }
     }
 
-    // one tab per screen (side by side instead of one long column)
     SettingTabs {
         tabs: Object.keys(page.outputs).map(n => ({ label: n + " · " + ((page.outputs[n].make ?? "") + " " + (page.outputs[n].model ?? "")).trim(), icon: page.outputs[n].logical ? "monitor" : "desktop_access_disabled" }))
     Repeater {
@@ -180,23 +165,18 @@ ColumnLayout {
             SettingRow {
                 icon: "power_settings_new"; title: I18n.tr("Bật màn này")
                 description: I18n.tr("Áp ngay, không ghi vào tệp — màn cuối cùng đang bật không tắt được")
-                // (the only monitor on: locked — turning it off would leave no screen)
                 StyledSwitch { enabled: !out.o.logical || page.names.length > 1; checked: !!out.o.logical; onToggled: page.setPower(out.modelData, checked) }
             }
             SettingRow {
                 visible: !!out.o.logical
                 icon: "aspect_ratio"; title: I18n.tr("Độ phân giải & tần số quét")
                 description: out.modelData + " — " + (out.o.make ?? "") + " " + (out.o.model ?? "")
-                // resolution, then the refresh rates that resolution offers (picks the fastest on a new resolution)
                 ColumnLayout {
                     id: modePick
-                    // (no preferredWidth: 1 — SettingRow then saw a 1 px control and kept the chips in a
-                    // sliver beside the title, one per line past the edge; their own width puts them under it)
                     Layout.fillWidth: true
                     readonly property var all: out.o.modes.map(Out.modeString)
                     readonly property string res: String(out.e.mode || "").split("@")[0]
                     readonly property var resList: all.map(m => m.split("@")[0]).filter((r, i, a) => a.indexOf(r) === i)
-                    // (niri can list the same mode twice: one chip each)
                     readonly property var rates: all.filter((m, i) => m.split("@")[0] === res && all.indexOf(m) === i)
                     ChipPicker {
                         options: modePick.resList.map(r => ({ value: r, label: r.replace("x", "×"), icon: "aspect_ratio" }))
@@ -207,7 +187,6 @@ ColumnLayout {
                         }
                     }
                     ChipPicker {
-                        // whole hertz, or two decimals where that would look the same (59.94 / 60.00)
                         options: modePick.rates.map(m => {
                             const hz = parseFloat(m.split("@")[1]);
                             const twin = modePick.rates.some(o => o !== m && Math.round(parseFloat(o.split("@")[1])) === Math.round(hz));
@@ -248,7 +227,6 @@ ColumnLayout {
         Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; onClicked: page.apply() }
     }
 
-    // 6.45: the brightness keys' step and the lowest level (lib/volprefs.js)
     SettingRow {
         icon: "brightness_low"; title: I18n.tr("Độ sáng thấp nhất"); description: I18n.tr("Phím, thanh trượt và hồ sơ không hạ màn hình dưới mức này")
         CfgSlider { from: 1; to: 50; suffix: "%"; key: "brightness.minPct"; def: 1 }
@@ -281,7 +259,6 @@ ColumnLayout {
         }
     }
 
-    // 6.52.2: auto-rotation (only with an accelerometer — iio-sensor-proxy)
     SettingRow {
         visible: AutoRotate.available
         icon: "screen_rotation"

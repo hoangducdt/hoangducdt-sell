@@ -8,15 +8,12 @@ import "../lib/maintenance.js" as Mt
 import "../lib/launcher.js" as L
 import "../lib/proc.js" as Proc
 
-// 6.108: firmware updates through fwupd (lib/firmware.js), read when Settings → System → Firmware opens
-// (refresh = also fetch new metadata); an update runs `fwupdmgr update <device>` in a terminal, read again
-// after it closes.
 Singleton {
     id: root
 
-    property var devices: []             // [{ id, name, vendor, version, update }]
-    property int count: 0                // devices with an update
-    property bool missing: false         // no fwupdmgr
+    property var devices: []
+    property int count: 0
+    property bool missing: false
     property bool loaded: false
     readonly property bool busy: lister.running
 

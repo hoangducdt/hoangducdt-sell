@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""6.144.3: rumble a gamepad once (docs/6.144.3-gamepad-rumble.md) — evdev force feedback, no
+import fcntl
+import os
+import struct
+import sys
+import time
+
+USAGE = """6.144.3: rumble a gamepad once (docs/6.144.3-gamepad-rumble.md) — evdev force feedback, no
 third-party module.
 
   pad-rumble.py /dev/input/eventN [ms] [strong] [weak]     ms 50–3000 (500), magnitudes 0–65535
@@ -7,18 +13,11 @@ third-party module.
 
 Uploads an FF_RUMBLE effect (EVIOCSFF), plays it (an EV_FF event), waits, removes it (EVIOCRMFF).
 The logged-in user can write the pad's event node (udev uaccess)."""
-import fcntl
-import os
-import struct
-import sys
-import time
 
 EV_FF = 0x15
 FF_RUMBLE = 0x50
-# struct ff_effect on 64-bit Linux: type, id, direction, trigger {button, interval},
-# replay {length, delay}, 2 bytes padding, then the 32-byte union (rumble: strong, weak)
 EFFECT = "<HhHHHHH2x2H28x"
-EFFECT_SIZE = struct.calcsize(EFFECT)          # 48
+EFFECT_SIZE = struct.calcsize(EFFECT)
 
 
 def ioc_w(nr, size):
@@ -42,7 +41,7 @@ def effect(ms, strong, weak, eid=-1):
 
 def main(argv):
     if len(argv) < 2:
-        print(__doc__, file=sys.stderr)
+        print(USAGE, file=sys.stderr)
         return 2
     ms = clamp(argv[2] if len(argv) > 2 else None, 50, 3000, 500)
     strong = clamp(argv[3] if len(argv) > 3 else None, 0, 65535, 0xC000)

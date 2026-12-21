@@ -7,8 +7,6 @@ import qs.components
 import "../../lib/wallpaper.js" as W
 import "../../lib/outputs.js" as Out
 
-// Carousel wallpaper picker.
-// Keys: ←/→ choose · Enter apply · Ctrl+F favourite · Tab filter · Esc close · typing searches.
 DrawerWindow {
     id: win
 
@@ -19,23 +17,18 @@ DrawerWindow {
         { id: "videos", label: "Video", icon: "movie" },
         { id: "favorites", label: I18n.tr("Yêu thích"), icon: "favorite" },
         { id: "recent", label: I18n.tr("Gần đây"), icon: "history" },
-        // 6.71.1: wallpapers from the web (OnlineStrip) — not in Tab's cycle: the network only when picked
         { id: "online", label: I18n.tr("Trực tuyến"), icon: "cloud" }
     ]
     property string filter: "all"
-    // Target screens: [] = all screens.
     property var targets: []
     property bool monitorsOpen: false
-    // the screen whose widgets "Chỉnh widget" edits: the one picked target, else the picker's screen
     readonly property string editScreen: targets.length === 1 ? targets[0] : (pinnedOutput || focusedOutput)
     property bool resOpen: false
-    // playback resolution of video wallpapers for the target screens ([] = all)
     readonly property var resScreens: targets.length ? Quickshell.screens.filter(sc => targets.indexOf(sc.name) >= 0) : Quickshell.screens
     readonly property var resCurrent: {
         const cs = resScreens.map(sc => ScaledVideos.choiceFor(sc.name));
-        return cs.every(c => c === cs[0]) ? cs[0] : null;     // mixed → nothing highlighted
+        return cs.every(c => c === cs[0]) ? cs[0] : null;
     }
-    // the highlighted wallpaper's video size: higher options are locked
     readonly property int resMaxH: {
         const p = items[view.currentIndex] ?? "";
         const v = W.kind(p) === "video" ? ScaledVideos.probe(p) : null;
@@ -48,14 +41,13 @@ DrawerWindow {
         const t = targets.indexOf(name) >= 0 ? targets.filter(n => n !== name) : targets.concat([name]);
         targets = t.length === Quickshell.screens.length ? [] : t;
     }
-    property string hue: ""            // colour bucket filter ("" = any)
+    property string hue: ""
     readonly property var hueSwatches: [
         { id: "red", hex: "#e53935", label: I18n.tr("Đỏ") }, { id: "orange", hex: "#fb8c00", label: I18n.tr("Cam") },
         { id: "yellow", hex: "#fdd835", label: I18n.tr("Vàng") }, { id: "green", hex: "#43a047", label: I18n.tr("Lục") },
         { id: "blue", hex: "#1e88e5", label: I18n.tr("Lam") }, { id: "purple", hex: "#8e24aa", label: I18n.tr("Tím") },
         { id: "pink", hex: "#ec407a", label: I18n.tr("Hồng") }, { id: "gray", hex: "#9e9e9e", label: I18n.tr("Xám") }
     ]
-    // 6.72.1: the resolution filter — "screen": at least the (chosen / focused) screen's pixels
     property string resId: ""
     readonly property var resChoices: [
         { id: "screen", label: I18n.tr("≥ màn hình") }, { id: "fhd", label: "FHD" }, { id: "qhd", label: "QHD" }, { id: "uhd", label: "4K" }
@@ -114,7 +106,6 @@ DrawerWindow {
     layerNamespace: "sell-wallpaper-picker"
     panelCard: card
 
-    // Scrim — click to close
     Rectangle {
         anchors.fill: parent
         color: Theme.colors.m3scrim
@@ -141,14 +132,12 @@ DrawerWindow {
         ColumnLayout {
             id: column
 
-            // Narrow screens: icon-only filter chips, no item count.
             readonly property bool narrow: card.panelWidth < 1150
 
             anchors.fill: parent
             anchors.margins: Theme.padding.extraLarge
             spacing: Theme.spacing.large
 
-            // Toolbar: filter label · kind/favourite/recent icons · colour dots · search
             StyledRect {
                 id: toolbar
                 Layout.alignment: Qt.AlignHCenter
@@ -205,8 +194,6 @@ DrawerWindow {
                             }
                         }
                     }
-                    // 6.72.1: at least this resolution (sizes: WallColors.sizes) — one small toggle like the dots:
-                    // a click steps through the choices, a right click clears it
                     StyledRect {
                         id: resChip
                         visible: !win.online
@@ -240,7 +227,6 @@ DrawerWindow {
                         Tooltip { target: resChip; text: I18n.tr("Độ phân giải tối thiểu — bấm để đổi, chuột phải để bỏ"); hovered: resMouse.containsMouse }
                     }
                     Rectangle { implicitWidth: 1; implicitHeight: 22; color: Theme.colors.m3outlineVariant }
-                    // Monitor selector: collapsed to one button, expands into a chip per screen
                     IconButton {
                         visible: Quickshell.screens.length > 1
                         icon: "monitor"
@@ -266,7 +252,6 @@ DrawerWindow {
                         }
                     }
                     Rectangle { visible: Quickshell.screens.length > 1; implicitWidth: 1; implicitHeight: 22; color: Theme.colors.m3outlineVariant }
-                    // Video playback resolution for the chosen screens (all, or the ones picked above)
                     IconButton {
                         icon: "aspect_ratio"
                         tooltip: I18n.tr("Độ phân giải video")
@@ -287,10 +272,9 @@ DrawerWindow {
                         }
                     }
                     Rectangle { implicitWidth: 1; implicitHeight: 22; color: Theme.colors.m3outlineVariant }
-                    // the desktop widgets drawn over this wallpaper: straight into their editor
                     Chip {
                         text: I18n.tr("Chỉnh widget"); icon: "widgets"
-                        onClicked: { const out = win.editScreen; win.close(); Widgets.startEdit(out); }   // taken before close moves the pin
+                        onClicked: { const out = win.editScreen; win.close(); Widgets.startEdit(out); }
                     }
                     IconButton {
                         icon: "settings"

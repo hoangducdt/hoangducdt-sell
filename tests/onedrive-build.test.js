@@ -1,6 +1,3 @@
-// 6.159.9: scripts/onedrive-build.sh — builds and installs Sell's OneDrive for this user (no root): the
-// binary, the Nautilus extension + emblems, the user service that mounts ~/OneDrive. Runs against a
-// scratch HOME with a fake `go` and `systemctl` — never the user's ~/.local or services.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -14,7 +11,6 @@ function scratch() {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-od-build-"));
     const bin = path.join(d, "fakebin");
     fs.mkdirSync(bin);
-    // go build -o OUT …: writes a tiny program at OUT (records the call)
     fs.writeFileSync(path.join(bin, "go"), `#!/bin/sh
 [ "$1" = env ] && [ "$2" = GOPROXY ] && { echo "$FAKE_GOPROXY"; exit 0; }
 echo "go $*" >> "${d}/calls"
@@ -33,8 +29,6 @@ const run = (d, args, extra) => spawnSync("bash", [script].concat(args), { env: 
 const calls = d => { try { return fs.readFileSync(path.join(d, "calls"), "utf8"); } catch { return ""; } };
 const h = (d, p) => path.join(d, "home", p);
 
-// audit 6.159.10 F-R2-01: go build read the user's go env (~/.config/go/env: GOFLAGS=-toolexec=…) and ran
-// their programs in the terminal of the install; it builds now with the go env off and those settings cleared
 test("build: go runs with the user's go env off and its code-running / checksum settings cleared", () => {
     const d = scratch();
     const r = run(d, [], { GOFLAGS: "-toolexec=/tmp/evil", GOTOOLCHAIN: "go1.99+auto", GOSUMDB: "off", GOPRIVATE: "*", GOINSECURE: "*", GONOSUMDB: "*" });
@@ -43,7 +37,6 @@ test("build: go runs with the user's go env off and its code-running / checksum 
     fs.rmSync(d, { recursive: true });
 });
 
-// audit 6.159.10 F-24: a folder systemd would read differently was refused only after the binary was put there
 test("build: an unsupported folder refused before anything is installed", () => {
     const d = scratch();
     const bindir = path.join(d, "my bin");
@@ -64,23 +57,15 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     for (const e of ["online", "available", "pinned", "syncing", "conflict"])
         assert.ok(fs.existsSync(h(d, `.local/share/icons/hicolor/scalable/emblems/sell-onedrive-${e}.svg`)), e);
     const unit = fs.readFileSync(h(d, ".config/systemd/user/sell-onedrive.service"), "utf8");
-    // started only once mounted (sd_notify READY): nothing writes into the bare folder underneath
     assert.match(unit, /^Type=notify$/m);
-    // (no folder in the unit: the daemon mounts where Settings says — onedrive.json mountDir)
     assert.match(unit, new RegExp(`ExecStart=${h(d, ".local/bin/sell-onedrive").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} --account onedrive mount\n`));
-    const google = fs.readFileSync(h(d, ".config/systemd/user/sell-gdrive.service"), "utf8"); // (6.160.5: the same program)
+    const google = fs.readFileSync(h(d, ".config/systemd/user/sell-gdrive.service"), "utf8");
     assert.match(google, /ExecStart=.*\/sell-onedrive --account gdrive mount\n/);
     assert.match(google, /^Description=Google Drive /m);
     assert.match(unit, /WantedBy=default\.target/);
-    // audit 6.159.10 R3-2 / F-21: a cause a restart does not fix (exit 2) is not restarted every 10 s; and a
-    // daemon failing again and again stops being started
     assert.match(unit, /^RestartPreventExitStatus=2$/m);
-    // audit 6.160.8 N8: a daemon that died after its folder changed left a dead mount at the old one — taken
-    // off once it stops, whatever stopped it (the mount it last made, kept in its state)
     assert.match(unit, /^ExecStopPost=-.*\/sell-onedrive --account onedrive unmount-stale$/m);
     assert.match(google, /^ExecStopPost=-.*\/sell-onedrive --account gdrive unmount-stale$/m);
-    // a daemon that does not end within the stop timeout is aborted, not killed: the Go runtime then writes
-    // every goroutine's stack to the journal — where it hung (2026-12-21: both old daemons SIGKILLed on update)
     for (const u of [unit, google]) {
         assert.match(u, /^TimeoutStopFailureMode=abort$/m);
         assert.match(u, /^Environment=GOTRACEBACK=all$/m);
@@ -91,7 +76,6 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     assert.match(calls(d), /systemctl --user daemon-reload/);
     assert.doesNotMatch(calls(d), /enable/, "building never turns OneDrive on: Settings / install.sh decide");
     assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
-    // audit 6.160.8 R1-12 / R3-M1: Google Drive's unit gone is "missing" too (a Google-only install was told ok)
     fs.renameSync(h(d, ".config/systemd/user/sell-gdrive.service"), h(d, "g.service"));
     assert.equal(run(d, ["--check"]).stdout.trim(), "missing");
     fs.renameSync(h(d, "g.service"), h(d, ".config/systemd/user/sell-gdrive.service"));
@@ -128,7 +112,6 @@ test("--uninstall: service stopped and disabled, files gone; the sign-in, the da
     run(d, []);
     fs.mkdirSync(h(d, ".local/state/hoangducdt/onedrive"), { recursive: true });
     fs.writeFileSync(h(d, ".local/state/hoangducdt/onedrive/token.json"), "{}");
-    // (audit 6.159.10 R3-3: folders backed up into OneDrive point back at their old ones first)
     fs.writeFileSync(h(d, ".local/bin/sell-onedrive"), `#!/bin/sh\necho "sell-onedrive $*" >> "${h(d, "unbackup.log")}"\n`, { mode: 0o755 });
     const r = run(d, ["--uninstall"]);
     assert.equal(r.status, 0, r.stderr);
@@ -154,9 +137,6 @@ test("called by a relative path (cd into the repo): no error, the same version a
     fs.rmSync(d, { recursive: true });
 });
 
-// audit 6.159.10 R3-5: the build left ~/go (356 MB, read-only: rm -rf failed) and ~/.cache/go-build; and when
-// it failed Settings showed nothing at all. Its caches are the install's own now (writable, removed with
-// it), and a failed build leaves its reason for Settings ("not installed yet — Reinstall").
 test("build: caches of its own under ~/.cache/hoangducdt/go, writable; a failure kept for Settings, gone once built", () => {
     const d = scratch();
     try {
@@ -177,9 +157,6 @@ test("build: caches of its own under ~/.cache/hoangducdt/go, writable; a failure
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// CI: the nautilus test imports the extension with python3, which writes __pycache__/*.pyc beside it — in
-// the sources onedrive-build.sh hashes. Run in parallel, "--check" right after a build said "stale". Only
-// what is installed counts: Python's byte-code is never part of it.
 test("build: --check stays ok when Python leaves byte-code beside the extension", () => {
     const d = scratch();
     const copy = path.join(d, "repo");
@@ -194,15 +171,11 @@ test("build: --check stays ok when Python leaves byte-code beside the extension"
     fs.mkdirSync(pyc, { recursive: true });
     fs.writeFileSync(path.join(pyc, "sell_onedrive.cpython-314.pyc"), "bytecode");
     assert.equal(runCopy(["--check"]).stdout.trim(), "ok");
-    // a real change to what is installed still counts
     fs.appendFileSync(path.join(copy, "onedrive/integrations/nautilus/sell_onedrive.py"), "\n# x\n");
     assert.equal(runCopy(["--check"]).stdout.trim(), "stale");
     fs.rmSync(d, { recursive: true });
 });
 
-// audit 11 R3#7: GOENV=off dropped a GOPROXY set with `go env -w` too — a machine that cannot reach
-// proxy.golang.org (behind a firewall) could not build. That one value is taken from the user's go env,
-// only as a list of https URLs / direct / off; GOFLAGS and the rest stay cleared.
 test("build: a GOPROXY set with go env -w is used; GOFLAGS from it is not", () => {
     for (const [given, used] of [["https://goproxy.cn,direct", "https://goproxy.cn,direct"], ["https://a.example|https://b.example", "https://a.example|https://b.example"],
         ["", ""], ["file:///tmp/evil", ""], ["https://x.example;rm -rf /", ""], ["http://plain.example", ""]]) {
@@ -215,8 +188,6 @@ test("build: a GOPROXY set with go env -w is used; GOFLAGS from it is not", () =
     }
 });
 
-// audit 11 R1#9: "Update" in Settings and install.sh --update could build at the same time over the same
-// files — one build at a time (flock); the second waits, and gives up after the wait with exit 6
 test("build: one at a time — a second build waits for the lock, and gives up after the wait", () => {
     const d = scratch();
     const dir = h(d, ".local/share/hoangducdt/onedrive");
@@ -232,8 +203,6 @@ test("build: one at a time — a second build waits for the lock, and gives up a
     assert.match(s, /flock -w/);
 });
 
-// audit 6.160.8 N5: the running daemon not restarted (try-restart / daemon-reload failing) was hidden by
-// "|| true" while VERSION was written: --check said ok, the old daemon ran on. Said now, and left stale.
 test("build while the service runs: a restart that fails is not ok, and the build stays stale", () => {
     const d = scratch();
     const r = run(d, [], { ACTIVE: "1", FAIL_RESTART: "1" });

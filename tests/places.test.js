@@ -1,5 +1,3 @@
-// 6.49: folders in the launcher — XDG user dirs (with English keywords, so "down" finds a
-// localized Downloads), GTK bookmarks, the folders of recently opened files, mounted / mountable drives.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const P = require("../lib/places.js");
@@ -40,7 +38,6 @@ test("list: home, user dirs, bookmarks, frequent, drives — once per path; keys
     assert.equal(l[5].title, "Data");
 });
 
-// audit 10 R1#14: edge cases
 test("edge: empty sources and invalid user directories", () => {
     assert.deepEqual(P.userDirs(null, H), []);
     assert.deepEqual(P.userDirs('XDG_OTHER_DIR="/data"\nXDG_MUSIC_DIR=""\nXDG_DESKTOP_DIR=relative', H), []);
@@ -56,7 +53,6 @@ test("edge: root bookmark and unnamed drives use path labels once", () => {
     assert.deepEqual(rows.map(r => [r.title, r.path]), [["/", "/"], ["a", ""], ["B", "/media/B"]]);
 });
 
-// audit 10 R1#14 (found by the edge tests): a recent file with no folder in its path made "report.pd"
 test("frequent: a path with no folder is skipped (not cut to a wrong folder)", () => {
     assert.deepEqual(require("../lib/places.js").frequent([{ path: "report.pdf" }, { path: "/a/b.txt" }]), ["/a"]);
 });

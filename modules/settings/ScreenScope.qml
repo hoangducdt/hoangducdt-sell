@@ -7,17 +7,13 @@ import qs.services
 import qs.components
 import "../../lib/screencfg.js" as SC
 
-// Which settings a bar/dock page edits: the common ones (every screen) or one screen's own
-// (lib/screencfg.js). Shown only with more than one screen. The page reads and writes through
-// get()/put(); a control for a key that is only common sets `enabled: scope.editable(key)`.
 ColumnLayout {
     id: root
 
-    property string section: "bar"           // bar | dock
-    property string scope: ""                // "" = common, else a screen name
+    property string section: "bar"
+    property string scope: ""
     readonly property bool scoped: scope !== ""
     readonly property var overrides: scoped ? Config.screenOverrides(section, scope) : []
-    // screens the bar/dock is on (section.screens; [] = all)
     readonly property var onScreens: Config.screensOf(section)
 
     function get(key: string, fallback: var): var { return Config.forScreen(section, scope, key, fallback); }
@@ -30,7 +26,6 @@ ColumnLayout {
         Config.setScreens(section, r.screens);
         if (r.enabled !== enabledAll) Config.set(section + ".enabled", r.enabled);
     }
-    // the picked screen was unplugged: back to the common settings
     onScopeChanged: if (scoped && !Quickshell.screens.some(s => s.name === scope)) scope = ""
 
     visible: Quickshell.screens.length > 1

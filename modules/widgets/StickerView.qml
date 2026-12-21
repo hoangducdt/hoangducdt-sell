@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Effects
 import qs.components
 
-// 6.73.1: a sticker — an emoji (or a few letters) or a picture, tilted, with a soft drop shadow.
 Item {
     id: root
     required property Item body
@@ -28,7 +27,6 @@ Item {
             anchors.centerIn: parent
             visible: root.path === ""
             text: root.body.op("emoji") || "🌸"
-            // an emoji fills the box; longer text shrinks to fit
             font.pixelSize: art.height * 0.8 / Math.max(1, Math.ceil([...text].length / 2))
             color: root.body.pal.m3primary
         }

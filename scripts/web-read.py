@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-# Read a web page as plain text for the AI panel (/web <url>). Public addresses only: every
-# request, redirects included, is refused when its host resolves to the machine itself, the LAN,
-# link-local or another non-public address (exit 3, "blocked" on stderr). The connection goes to
-# the very addresses that were checked (no second lookup a short-TTL name could answer differently).
-# Usage: web-read.py <http(s) url>   → text on stdout (at most 100 000 characters)
 import html
 import http.client
 import ipaddress
@@ -20,7 +15,6 @@ class Blocked(Exception):
 
 
 def public_addresses(host, port):
-    """getaddrinfo results for host, all public; Blocked otherwise"""
     try:
         infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
     except socket.gaierror as e:
@@ -40,7 +34,6 @@ def check(url):
 
 
 def guarded_connection(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None, **_):
-    """socket.create_connection, but resolving once and connecting only to the checked addresses"""
     host, port = address
     err = None
     for family, kind, proto, _name, addr in public_addresses(host, port):
@@ -65,17 +58,12 @@ class GuardedHTTP(http.client.HTTPConnection):
 
 
 class GuardedHTTPS(http.client.HTTPSConnection):
-    # TLS still wraps with server_hostname = the name (certificate checked against it)
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self._create_connection = guarded_connection
 
 
 def via_proxy(req):
-    """True when ProxyHandler sent this request to a proxy (the proxy connects to the host; the
-    connection made here goes to the proxy, which may well be local). Decided per request, after
-    no_proxy and the scheme were applied: an http:// URL with only https_proxy set, or a host in
-    no_proxy, goes out directly and must stay guarded."""
     return bool(req._tunnel_host) or req.has_proxy()
 
 
@@ -99,12 +87,10 @@ def main():
     url = sys.argv[1]
     try:
         check(url)
-        # every request (redirects too) is guarded unless that very request goes to a proxy (see via_proxy)
         r = urllib.request.build_opener(Redirects, GuardedHTTPHandler, GuardedHTTPSHandler).open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 sell"}), timeout=20)
     except Blocked as e:
         print(e, file=sys.stderr)
         return 3
-    # (an HTTP error or no network: one line, never a traceback the panel can't show — audit 4 R1#L2)
     except urllib.error.HTTPError as e:
         print(f"HTTP {e.code} {e.reason}", file=sys.stderr)
         return 4

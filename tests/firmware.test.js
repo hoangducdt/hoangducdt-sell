@@ -5,8 +5,8 @@ const F = require("../lib/firmware.js");
 const devices = JSON.stringify({ Devices: [
     { Name: "SSD 980", Vendor: "Samsung", Version: "3B4QFXO7", DeviceId: "310f45f1" + "a".repeat(32), Flags: ["updatable", "internal"] },
     { Name: "UEFI dbx", Vendor: "Microsoft", Version: "20250902", DeviceId: "362301da" + "b".repeat(32), Flags: ["updatable", "needs-reboot"] },
-    { DeviceId: "c".repeat(40), Plugin: "gpio" },                                    // no name, not updatable
-    { Name: "Webcam", Version: "1", DeviceId: "d".repeat(40), Flags: ["internal"] }  // not updatable
+    { DeviceId: "c".repeat(40), Plugin: "gpio" },
+    { Name: "Webcam", Version: "1", DeviceId: "d".repeat(40), Flags: ["internal"] }
 ] }, null, 2);
 const updates = JSON.stringify({ Devices: [
     { Name: "UEFI dbx", DeviceId: "362301da" + "b".repeat(32), Version: "20250902", Flags: ["updatable", "needs-reboot"],
@@ -16,7 +16,7 @@ const updates = JSON.stringify({ Devices: [
 test("parse: updatable devices only, with the newest release and whether it needs a reboot", () => {
     const r = F.parse("@devices\n" + devices + "\n@updates\n" + updates + "\n");
     assert.equal(r.missing, false);
-    assert.deepEqual(r.devices.map(d => d.name), ["UEFI dbx", "SSD 980"]);     // ones with an update first
+    assert.deepEqual(r.devices.map(d => d.name), ["UEFI dbx", "SSD 980"]);
     const dbx = r.devices[0];
     assert.deepEqual(dbx.update, { version: "20260707", summary: "UEFI Secure Boot Forbidden Signature Database", urgency: "high", reboot: true });
     assert.equal(r.devices[1].update, null);
@@ -44,7 +44,6 @@ test("LIST_SH: says @missing without fwupdmgr", () => {
     assert.equal(r.stdout.trim(), "@missing");
 });
 
-// audit 10 R1#14: edge cases
 test("edge: device list without updates or valid flags", () => {
     assert.deepEqual(F.parse(null), { missing: false, devices: [], count: 0 });
     assert.deepEqual(F.parse('@devices\n{"Devices":{}}').devices, []);
@@ -63,7 +62,6 @@ test("edge: missing releases and optional release fields", () => {
     assert.equal(r.devices[1].update, null);
 });
 
-// audit 10 R1#14 (found by the edge tests): a null device / update in fwupdmgr's JSON threw
 test("parse: null devices and updates are skipped", () => {
     const r = require("../lib/firmware.js").parse('@devices\n{"Devices":[null]}\n@updates\n{"Devices":[null]}');
     assert.deepEqual(r.devices, []);

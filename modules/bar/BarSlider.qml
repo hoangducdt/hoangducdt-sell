@@ -6,9 +6,6 @@ import qs.services
 import qs.components
 import "../../lib/barslider.js" as BS
 
-// 6.93: a slider always on the bar — volume, mic, this screen's brightness or the keyboard backlight
-// (one bar module each: slider-volume / slider-mic / slider-brightness / slider-kbd, lib/barslider.js).
-// Drag or click the track, scroll anywhere on it; the icon mutes (volume, mic) or opens its panel.
 StyledRect {
     id: root
 
@@ -68,7 +65,6 @@ StyledRect {
         }
     }
 
-    // the track: the whole length past the icon (thin line, filled part, knob)
     Item {
         id: track
         x: root.vertical ? 0 : iconBox.x + iconBox.width + Theme.spacing.small

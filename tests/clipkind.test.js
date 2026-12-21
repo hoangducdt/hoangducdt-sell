@@ -1,4 +1,3 @@
-// 6.51: clipboard previews by kind + actions by pattern (URL → QR, phone number → send to the phone).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const K = require("../lib/clipkind.js");

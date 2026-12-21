@@ -30,19 +30,16 @@ DrawerWindow {
         Polkit.cancel();
     }
 
-    // Sequential requests change `flow` without toggling `open`: reset for each.
     onFlowChanged: reset()
     onOpenChanged: {
-        if (open) ShellState.close(); // don't compete with other exclusive overlays
+        if (open) ShellState.close();
         reset();
     }
 
     Shortcut { sequence: "Escape"; enabled: win.open; onActivated: win.cancel() }
-    // a request left unanswered: cancelled after 5 minutes with nothing typed, as with Escape — it kept the
-    // window over the screen and the caret blinking for ever (audit 11 R5#4)
     Timer {
         id: idle
-        interval: 300000   // (5 minutes)
+        interval: 300000
         running: win.open
         onTriggered: win.cancel()
     }
@@ -83,11 +80,10 @@ DrawerWindow {
             }
             StyledText {
                 Layout.fillWidth: true
-                text: Rv.reveal(win.flow?.message ?? "").text   // (pkexec puts the caller's program in it: audit 10 R1#6)
+                text: Rv.reveal(win.flow?.message ?? "").text
                 wrapMode: Text.Wrap
                 elide: Text.ElideNone
             }
-            // Several admin identities (e.g. multiple wheel users): choose who authenticates.
             RowLayout {
                 visible: (win.flow?.identities?.length ?? 0) > 1
                 Layout.fillWidth: true
@@ -101,7 +97,6 @@ DrawerWindow {
                     onActivated: i => { if (win.flow && ids[i]) win.flow.selectedIdentity = ids[i]; win.reset(); }
                 }
             }
-            // Non-error PAM messages (e.g. "touch the fingerprint sensor").
             StyledText {
                 visible: !!win.flow?.supplementaryMessage && !win.flow?.supplementaryIsError
                 Layout.fillWidth: true

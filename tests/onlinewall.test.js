@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const O = require("../lib/onlinewall.js");
 
-// trimmed from real answers (2026-12-16)
 const BING = JSON.stringify({ images: [
     { startdate: "20261216", urlbase: "/th?id=OHR.Pokljuka_EN-US7749486814", title: "Snow and alpenglow", copyright: "Spruce forest, Pokljuka, Slovenia (© 24K-Production/Alamy)", copyrightlink: "https://www.bing.com/search?q=Pokljuka" },
     { startdate: "20261215", urlbase: "/th?id=OHR.Bad/../x", title: "odd" },
@@ -99,7 +98,6 @@ test("onlinewall: download argv — https only, a size cap, .part then rename, p
     assert.ok(O.fetchArgv("https://www.bing.com/x").includes("=https"));
 });
 
-// 6.71.1: the picker's Online filter — the library's card shape, and never reached by Tab (no network unasked)
 test("picker: online tiles are the library's skewed cards; Tab skips the Online filter", () => {
     const fs = require("node:fs");
     const strip = fs.readFileSync(__dirname + "/../modules/wallpaper/OnlineStrip.qml", "utf8");

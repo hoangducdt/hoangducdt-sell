@@ -1,4 +1,3 @@
-// audit 6 R1#L2: every stderr line of gen-fetch-logos.py went to console.warn, a good run included.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

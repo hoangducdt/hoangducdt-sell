@@ -1,8 +1,3 @@
-// 5.51: the shell runs on Quickshell 0.3.2 and on quickshell-git. Where the two differ, the code is
-// version-gated with Quickshell's own preprocessor (`//@ if hasVersion(major, minor[, ["feature"]])`
-// … `//@ endif`, read before QML parses the file; its scanner knows only `if` and `endif` — the other
-// side of a gate is a second `//@ if !hasVersion(…)`) — no C++ plugin, no second copy of a file. Each
-// gate must be well formed: an unclosed one is an error on every build.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
@@ -19,7 +14,6 @@ function qmlFiles(dir) {
     return out;
 }
 
-// the gates of one file: problems as strings (empty = fine)
 function gateProblems(src) {
     const bad = [];
     let depth = 0;
@@ -28,7 +22,6 @@ function gateProblems(src) {
         if (!m) return;
         const [, kw, cond] = m;
         if (kw === "if") {
-            // only version checks: anything else would depend on the machine, not the build
             if (!/^(!\s*)?has(Qt)?Version\(\s*\d+\s*,\s*\d+\s*(,\s*\[[^\]]*\]\s*)?\)$/.test(cond.trim())) bad.push(`${i + 1}: if ${cond.trim()}`);
             depth++;
         } else if (kw === "endif") {

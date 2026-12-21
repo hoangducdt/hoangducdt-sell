@@ -7,12 +7,10 @@ import "../../lib/colorpick.js" as C
 import "../../lib/palette.js" as Palette
 import qs.services
 
-// Create / edit a user colour theme: name + 6 base colours (the full M3 palette is derived),
-// each set with the colour picker; live preview card; saved to appearance.userThemes.
 StyledRect {
     id: root
 
-    property string editKey: ""            // "" = new theme
+    property string editKey: ""
     property string name: I18n.tr("Theme của tôi")
     property var base: ({ bg: "#1b1d23", fg: "#e2e2e9", accent: "#a8c7fa", accent2: "#f5b8d8", accent3: "#9ee2b5", error: "#ffb4ab" })
     property string field: "accent"
@@ -66,7 +64,6 @@ StyledRect {
             Layout.fillWidth: true
             spacing: Theme.spacing.large
 
-            // Base colours list
             ColumnLayout {
                 Layout.preferredWidth: 220
                 spacing: 4
@@ -99,7 +96,6 @@ StyledRect {
                 onPicked: hex => root.setColor(hex)
             }
 
-            // Live preview of the derived palette
             Rectangle {
                 Layout.preferredWidth: 200
                 Layout.fillHeight: true

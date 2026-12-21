@@ -1,4 +1,3 @@
-// The public web site (scripts/gen-site.js → GitHub Pages): built into a temporary folder and read back.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -44,7 +43,6 @@ test("nothing is loaded from another site; the policy forbids it too", () => {
 test("the languages have the same structure; every picture has a description; tags are closed", () => {
     for (const p of S.PAGES) {
         const tags = l => all(html[S.LANGS[l].dir + p + ".html"].replace(/<(?:code|strong|a)\b[^>]*>/g, ""), /<([a-z][a-z0-9]*)/g).join(" ");
-        // (the guide is the README: a paragraph may be cut differently there, its sections may not)
         const of = p === "guide" ? l => all(html[S.LANGS[l].dir + p + ".html"], /<(h[1-4]|table|pre|ol)\b/g).join(" ") : tags;
         assert.equal(of("vi"), of("en"), p);
         assert.equal(of("zh"), of("en"), p);
@@ -82,9 +80,6 @@ test("markdown: what the README uses; HTML in it is text; only web and repo link
     assert.equal(S.slug("Uninstall / restore"), "uninstall--restore");
 });
 
-// audit 6.160.8 R1-23 / R2-03 / R4-F4: the pages Google reads for its review said what the code no longer does —
-// the login "in a file" of a "test version" (it is in the keyring; the file only when there is none), "only a test
-// program so far", the data "in the home folder" (on the chosen folder's disk since 6.160.7).
 for (const [lang, keyring, test_, dev] of [["vi", /vòng khoá/, /Bản thử/i, /đang được phát triển/],
     ["en", /keyring/i, /test version/i, /under development|in development/i],
     ["zh", /密钥环/, /测试版/, /正在开发/]]) {
@@ -97,9 +92,6 @@ for (const [lang, keyring, test_, dev] of [["vi", /vòng khoá/, /Bản thử/i,
     });
 }
 
-// Google's branding check reads the home page (drive.html) for the app's purpose and a plain statement that Google
-// APIs are not used for AI-generated non-consensual intimate imagery (verification issue 2026-12-21), with the User
-// Data Policy linked.
 for (const [lang, purpose, ncii] of [["vi", /Mục đích/, /ảnh nhạy cảm.*do AI tạo/s],
     ["en", /Purpose/, /AI-generated non-consensual intimate imagery/],
     ["zh", /用途/, /AI 生成的未经同意的私密影像/]]) {
@@ -111,9 +103,6 @@ for (const [lang, purpose, ncii] of [["vi", /Mục đích/, /ảnh nhạy cảm.
     });
 }
 
-// Google Search Console checks the site is ours by a file it names (google<id>.html) at the site's root
-// (docs/6.160.0-google-oauth-app.md: the OAuth app's verification): every site/google*.html is published
-// there unchanged — kept after the check, or the site stops being verified.
 test("Search Console's verification files are published at the site's root, unchanged", () => {
     const files = fs.readdirSync(path.join(__dirname, "..", "site")).filter(f => /^google[0-9a-f]+\.html$/.test(f));
     assert.ok(files.length > 0, "site/google<id>.html");

@@ -3,14 +3,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Cached video thumbnails in ~/.cache/hoangducdt/thumbs/<md5>.jpg, generated one at a time.
-// get(path) returns a file:// URL once ready ("" before); bindings re-evaluate via `revision`.
 Singleton {
     id: root
 
     readonly property string dir: Paths.cacheDir + "/thumbs"
-    // Mutated in place (no change signals) so get() is safe inside bindings;
-    // `revision` is the only notifying property.
     readonly property var ready: ({})
     readonly property var queue: []
     readonly property var failed: ({})
@@ -20,7 +16,7 @@ Singleton {
         return dir + "/" + Qt.md5(path) + ".jpg";
     }
     function get(path: string): string {
-        if (revision < 0) return ""; // binding dependency on revision
+        if (revision < 0) return "";
         const out = fileFor(path);
         if (ready[out]) return "file://" + out;
         if (failed[out]) return "";

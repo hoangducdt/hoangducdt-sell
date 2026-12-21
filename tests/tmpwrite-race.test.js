@@ -1,5 +1,3 @@
-// Two writers at once (two shells, a reload while the last write runs) must not share a temp file:
-// a fixed "<file>.tmp" let one writer's mv take the other's half-written text, or fail (5.66, as 5.64).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -8,8 +6,6 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const I = require("../lib/ics.js");
 
-// Each writer runs in the test's own folder (cwd) on relative names: the command never carries an
-// absolute path from the environment (CodeQL js/shell-command-injection-from-environment).
 function run(argv, cwd, input, env) {
     return new Promise(res => {
         const p = spawn(argv[0], argv.slice(1), { cwd, env: Object.assign({}, process.env, env || {}) });
@@ -20,7 +16,7 @@ function run(argv, cwd, input, env) {
     });
 }
 const big = c => c.repeat(400000) + "\n";
-const small = c => c.repeat(100000) + "\n";   // (one argv string: < 128 KiB)
+const small = c => c.repeat(100000) + "\n";
 
 test("Proc.atomicWriteArgv (usage, clipboard): concurrent writes each land whole", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-race-")), f = path.join(dir, "usage.json");
@@ -31,13 +27,12 @@ test("Proc.atomicWriteArgv (usage, clipboard): concurrent writes each land whole
         const t = fs.readFileSync(f, "utf8");
         assert.ok(t === big("a") || t === big("b"), "mixed / truncated file");
     }
-    assert.deepEqual(fs.readdirSync(dir), ["usage.json"]);   // no temp left behind
+    assert.deepEqual(fs.readdirSync(dir), ["usage.json"]);
     fs.rmSync(dir, { recursive: true });
 });
 
 test("ics writeArgv: concurrent writes each land whole", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-race-"));
-    // (writeArgv takes only an absolute folder: the same command, its folder argument made "." = cwd)
     const icsHere = c => { const a = I.writeArgv("/calendars", "ev1", small(c)); assert.equal(a[4], "/calendars"); a[4] = "."; return a; };
     for (let i = 0; i < 8; i++) {
         const [a, b] = await Promise.all([run(icsHere("a"), dir), run(icsHere("b"), dir)]);
@@ -54,7 +49,7 @@ test("autostart.sh set: concurrent toggles leave a whole entry", async () => {
     fs.mkdirSync(ud);
     const body = "[Desktop Entry]\nName=X\nExec=x\n" + "Comment=" + "c".repeat(300000) + "\n[Desktop Action a]\nName=A\n";
     fs.writeFileSync(path.join(ud, "x.desktop"), body);
-    const repo = path.join(__dirname, "..");   // (cwd: the script by its relative name)
+    const repo = path.join(__dirname, "..");
     for (let i = 0; i < 8; i++) {
         const [a, b] = await Promise.all([run(["bash", "scripts/autostart.sh", "set", "x.desktop", "0"], repo, undefined, { XDG_CONFIG_HOME: home }),
                                           run(["bash", "scripts/autostart.sh", "set", "x.desktop", "1"], repo, undefined, { XDG_CONFIG_HOME: home })]);
@@ -66,7 +61,6 @@ test("autostart.sh set: concurrent toggles leave a whole entry", async () => {
     fs.rmSync(home, { recursive: true });
 });
 
-// audit 10 R1#13: the shared write — a folder it cannot make / a write that fails leaves no temp file
 test("Proc.atomicWriteArgv: a failed write exits 1 and leaves nothing behind", () => {
     const P = require("../lib/proc.js"), { spawnSync } = require("node:child_process");
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-aw-"));
@@ -82,5 +76,5 @@ test("Proc.atomicWriteArgv: a failed write exits 1 and leaves nothing behind", (
             assert.deepEqual(fs.readdirSync(path.join(dir, "ro")), ["x.json"]);
             assert.equal(fs.readFileSync(path.join(dir, "ro/x.json"), "utf8"), "old");
         }
-    } finally { try { fs.chmodSync(path.join(dir, "ro"), 0o700); } catch { /* none */ } fs.rmSync(dir, { recursive: true, force: true }); }
+    } finally { try { fs.chmodSync(path.join(dir, "ro"), 0o700); } catch { } fs.rmSync(dir, { recursive: true, force: true }); }
 });

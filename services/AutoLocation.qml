@@ -6,25 +6,18 @@ import qs.config
 import "../lib/autoloc.js" as A
 import "../lib/proc.js" as Proc
 
-// 6.112.2: where the machine is, from its public IP (lib/autoloc.js; location.auto, off by default:
-// the IP goes to ipinfo.io / ipapi.co) — the weather's place (location.weather) and the time zone
-// (location.timezone: off | ask | auto). Looked up when turned on, every 3 h and when the network comes
-// back; only while the location switch (services/Location.qml) is not off.
 Singleton {
     id: root
 
     readonly property bool on: A.allowed(Config.get("location.auto", false), Location.available, Location.enabled)
     readonly property string tzMode: String(Config.get("location.timezone", "ask"))
-    property var found: null             // { city, country, lat, lon, timezone } | null
+    property var found: null
     property string error: ""
     property real lookedAt: 0
-    property var tried: []               // zones asked / set this session
-    // the weather's place, when it follows the location
+    property var tried: []
     readonly property var weatherPlace: on && Config.get("location.weather", true) === true && found ? found : null
 
     onOnChanged: if (on) soon.restart(); else { found = null; error = ""; }
-    // turned on by the user while the location switch is off: turn the switch on too (only on the change —
-    // the switch turned off later stays off and stops the lookups)
     readonly property bool wanted: Config.get("location.auto", false) === true
     onWantedChanged: if (wanted && Location.available && !Location.enabled) Location.toggle()
     Timer { id: soon; interval: 3000; onTriggered: root.lookup() }
@@ -52,7 +45,6 @@ Singleton {
         xhr.open("GET", A.URLS[i]);
         xhr.send();
     }
-    // the zone: set it, or ask with a notification button (zones read first: SysTime.refresh)
     function check(): void {
         if (!found?.timezone || tzMode === "off") return;
         if (!SysTime.zones.length) { SysTime.refresh(); zonesWait.restart(); return; }

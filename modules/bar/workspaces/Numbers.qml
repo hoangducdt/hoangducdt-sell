@@ -2,7 +2,6 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// Plain numbers with an underline (a side line on a vertical bar) that slides to the active one.
 Item {
     id: root
 

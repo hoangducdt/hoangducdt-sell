@@ -5,15 +5,13 @@ import Quickshell.Io
 import "../lib/dict.js" as D
 import "../lib/traytip.js" as TT
 
-// 6.80: "/define <word>" in the launcher (lib/dict.js): the word's Wiktionary definitions, fetched
-// 400 ms after typing stops; the last 20 answers kept for the session. Only when asked.
 Singleton {
     id: root
 
-    property string word: ""            // what is asked (validated)
-    property string shown: ""           // the word `groups` / `state` belong to
-    property var groups: []             // D.parse
-    property string state: ""           // "" | busy | ok | none | error
+    property string word: ""
+    property string shown: ""
+    property var groups: []
+    property string state: ""
     property var cache: ({})
     property var order: []
 
@@ -51,8 +49,7 @@ Singleton {
         onRunningChanged: if (!running && root.pending) { root.pending = false; root.start(); }
         stdout: StdioCollector { id: sout }
         onExited: code => {
-            if (ranFor !== root.word) return;   // stale: a newer word follows
-            // curl -f: 22 = HTTP error (404: no such entry) → none; another failure → error (offline…)
+            if (ranFor !== root.word) return;
             if (code !== 0 && code !== 22) { root.shown = ranFor; root.groups = []; root.state = "error"; return; }
             const g = code === 0 ? D.parse(sout.text, I18n.lang, TT.plain) : [];
             root.remember(ranFor, g);

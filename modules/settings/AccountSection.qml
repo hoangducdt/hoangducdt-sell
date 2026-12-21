@@ -6,9 +6,6 @@ import qs.services
 import qs.components
 import "../../lib/account.js" as A
 
-// 6.157.6: the account in Settings (lib/account.js, services/Account.qml) — the password, the display name,
-// the login shell (passwd / chfn / chsh in a terminal: they ask the password), SDDM's automatic login
-// (root helper autologin, pkexec).
 ColumnLayout {
     id: sec
     spacing: Theme.spacing.small
@@ -51,7 +48,6 @@ ColumnLayout {
         }
     }
 
-    // ── SDDM's automatic login (only when SDDM is the display manager) ──
     SectionTitle { text: "Tự đăng nhập"; visible: Account.sddm }
     SettingRow {
         visible: Account.sddm

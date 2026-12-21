@@ -5,9 +5,6 @@ import qs.config
 import "../lib/hooks.js" as H
 import qs.components
 
-// 6.56: the user's commands on shell events (config hooks.<event>, lib/hooks.js): run detached
-// through sh with SELL_EVENT + SELL_* data. Values the shell reads at start (wallpaper, power,
-// Wi-Fi) are not events: changes count only once `ready` (a few seconds after start).
 Singleton {
     id: root
 
@@ -21,8 +18,6 @@ Singleton {
 
     Timer { running: true; interval: 5000; onTriggered: { root.ready = true; root.fire("startup", {}); } }
 
-    // 6.84: commands at idle thresholds (hooks.idle): one monitor each, not while something keeps the
-    // screen on (caffeine, an app in idle.caffeineApps, a Wayland idle inhibitor)
     readonly property var idleList: H.idleList(root.hooks.idle)
     Instantiator {
         model: root.idleList
@@ -52,7 +47,6 @@ Singleton {
         function onOnBatteryChanged(): void { if (root.ready) root.fire("power", { source: Battery.onBattery ? "battery" : "ac" }); }
         function onWarned(kind: string, percent: int): void { root.fire("battery", { level: percent, state: kind }); }
     }
-    // Wi-Fi: the SSID settles first (a roam / reconnect passes through "" for a moment)
     property string lastSsid: ""
     Connections {
         target: Network

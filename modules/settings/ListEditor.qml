@@ -4,7 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Editable list of strings as chips (× removes) plus an add box. Emits the whole new list.
 ColumnLayout {
     id: root
     property var values: []

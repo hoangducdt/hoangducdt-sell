@@ -1,5 +1,3 @@
-// 6.45: scroll options for volume / brightness — a ceiling over 100 %, the step, sinks left out,
-// reversed scrolling, volume in dB, a minimum brightness.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const V = require("../lib/volprefs.js");

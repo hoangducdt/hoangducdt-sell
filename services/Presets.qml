@@ -8,22 +8,16 @@ import "../lib/presets.js" as P
 import "../lib/defaults.js" as D
 import "../lib/reveal.js" as Rv
 
-// Config presets in ~/.config/hoangducdt/presets/*.json ({ name, created, config }); the "ai" section
-// (API keys) is never saved nor overwritten. Custom bar modules (commands) go in only with "kèm lệnh", and
-// a preset bringing commands the user doesn't run yet waits in `pending` until they are confirmed (5.85).
 Singleton {
     id: root
 
     readonly property string dir: Paths.configDir + "/presets"
-    property var list: []          // [{ name, created, file }]
-    property string message: ""    // last result, shown in Settings
-    // a preset waiting for the user's yes / no on its commands: { name, preset, commands: [{ label, command, click }] }
+    property var list: []
+    property string message: ""
     property var pending: null
-    property string last: ""       // file name of the preset applied last (6.46: the bar's look chip)
+    property string last: ""
 
     function refresh(): void { lister.rerun(); }
-    // A file name not used by another preset (different names can fold to the same file);
-    // saving under the same display name replaces that preset on purpose.
     function freeFile(name: string): string {
         const base = P.fileName(name).replace(/\.json$/, "");
         const taken = f => list.some(x => x.file.endsWith("/" + f) && x.name !== name);
@@ -38,8 +32,6 @@ Singleton {
         writer.after = I18n.tr("Đã lưu preset “") + p.name + "”";
         writer.running = true;
     }
-    // The whole current config (with the custom modules when asked) in one file in the home folder:
-    // to move to another machine or keep as a backup. ~/sell-config-<date>.json
     function exportCurrent(withCommands: bool): void {
         const p = P.makePreset(Config.user, I18n.tr("Cấu hình ") + Qt.formatDateTime(new Date(), "dd/MM/yyyy hh:mm"), Date.now(), Object.keys(D.DEFAULTS), { commands: withCommands, ids: Config.screenIds, home: Paths.home });
         const dest = Paths.home + "/sell-config-" + Qt.formatDateTime(new Date(), "yyyyMMdd-hhmm") + ".json";
@@ -47,7 +39,6 @@ Singleton {
         writer.after = I18n.tr("Đã xuất ra ") + dest;
         writer.running = true;
     }
-    // the answer to `pending`: with its commands, or the rest of the preset only
     function confirm(withCommands: bool): void {
         const q = pending;
         pending = null;
@@ -61,7 +52,6 @@ Singleton {
     function cancel(): void { pending = null; message = ""; }
     function apply(file: string): void { reader.target = file; reader.mode = "apply"; reader.running = true; }
     function importFile(path: string): void { reader.target = path.replace(/^~(?=\/)/, Paths.home); reader.mode = "import"; reader.running = true; }
-    // 6.76: the file is moved aside (state dir), not deleted, so Undo can bring it back
     function remove(file: string): void {
         const kept = Paths.stateDir + "/undo/" + Date.now() + "-" + file.split("/").pop();
         writer.command = ["sh", "-c", 'mkdir -p -- "${2%/*}" && mv -f -- "$1" "$2"', "sh", file, kept];
@@ -73,7 +63,6 @@ Singleton {
             writer.running = true;
         });
     }
-    // Copies a preset next to the user's files (~/sell-preset-<name>.json) for sharing.
     function exportFile(file: string): void {
         const dest = Paths.home + "/sell-" + file.split("/").pop();
         writer.command = ["cp", "--", file, dest];
@@ -124,7 +113,6 @@ Singleton {
                     writer.after = I18n.tr("Đã nhập preset “") + name + "”" + (cmds.length ? I18n.tr(" — có lệnh, sẽ hỏi lại khi áp dụng") : "");
                     writer.running = true;
                 } else if (cmds.length) {
-                    // never run a command the user hasn't seen: ask first (Settings shows them)
                     root.pending = { name: P.shown(name, Rv.reveal), preset: p, commands: cmds, file: reader.target.split("/").pop() };
                     root.message = "";
                 } else {

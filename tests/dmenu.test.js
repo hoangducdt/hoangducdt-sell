@@ -1,5 +1,3 @@
-// 6.12: dmenu mode — scripts/dmenu.sh puts stdin in a private folder, the launcher lists it and
-// writes the choice back to that folder's FIFO.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
@@ -43,7 +41,6 @@ test("answerArgv: writes the choice to the FIFO, gives up after a while when nob
 test("scripts/dmenu.sh: the list reaches the shell, its answer is printed, the folder removed", () => {
     const run = fs.mkdtempSync(path.join(os.tmpdir(), "sell-run-"));
     const bin = fs.mkdtempSync(path.join(os.tmpdir(), "sell-bin-"));
-    // a stand-in `qs`: checks the IPC call, then answers the line after "a" through the FIFO
     fs.writeFileSync(path.join(bin, "qs"), '#!/bin/sh\nfor a; do p="$d"; d="$a"; done\ndir="$p"\n' +
         '[ "$1 $2 $3 $4 $5 $6" = "-c hoangducdt ipc call launcher dmenu" ] || exit 3\n' +
         '[ "$d" = "Chọn" ] || exit 4\n' +
@@ -55,8 +52,6 @@ test("scripts/dmenu.sh: the list reaches the shell, its answer is printed, the f
     fs.rmSync(run, { recursive: true }); fs.rmSync(bin, { recursive: true });
 });
 
-// audit 10 R1#10: the shell reloaded / crashed while the launcher waited for a pick — nobody ever
-// wrote the FIFO and the script (and whatever piped into it) hung for ever
 test("scripts/dmenu.sh: no answer (the shell went away) → gives up, exit 1, folder removed; the shell answers \"\" when it goes", () => {
     const run = fs.mkdtempSync(path.join(os.tmpdir(), "sell-run-"));
     const bin = fs.mkdtempSync(path.join(os.tmpdir(), "sell-bin-"));

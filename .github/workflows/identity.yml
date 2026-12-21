@@ -1,8 +1,3 @@
-# Every commit a push (any branch, any tag) or a pull request brings: no agent identity (a person,
-# contributors too, passes), no Claude trailer, no signature GitHub cannot tie to the account (the cloud
-# machine's key). The server-side layer: a session opened on the folder holding both repos loads neither
-# repo's hooks (audit 7 R2#H1); a branch other than main was never checked, so a commit under Claude's
-# identity that got past the local hooks sat on GitHub unseen (audit 10 R2#4).
 name: Identity
 on:
   push:
@@ -27,15 +22,11 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
           DEFAULT: ${{ github.event.repository.default_branch }}
         run: |
-          # a pull request: base..head; a push: before..after; a new branch / tag (before = 0): what the
-          # default branch does not hold yet
           if [ -n "$BASE" ]; then set -- "$BASE..$HEAD_SHA"
           elif [ -n "$BEFORE" ] && [ "${BEFORE#0000000000000000000000000000000000000000}" != "" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then set -- "$BEFORE..$HEAD_SHA"
           elif git rev-parse -q --verify "origin/$DEFAULT" >/dev/null; then set -- "$HEAD_SHA" "^origin/$DEFAULT"
           else set -- "$HEAD_SHA"; fi
           echo "$EVENT: $*"
-          # a pull request is judged by the base branch's git-guard: its own could have been weakened
-          # (audit 9 R2-L5)
           guard=scripts/git-guard.js
           if [ -n "$BASE" ] && git show "$BASE:scripts/git-guard.js" > "$RUNNER_TEMP/git-guard.js" 2>/dev/null; then guard="$RUNNER_TEMP/git-guard.js"; fi
           node "$guard" ci "$@"

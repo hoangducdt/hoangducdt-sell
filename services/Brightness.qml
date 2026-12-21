@@ -6,34 +6,29 @@ import qs.config
 import "../lib/ddc.js" as Ddc
 import "../lib/volprefs.js" as VP
 
-// Screen brightness: external monitors via DDC/CI (ddcutil), a laptop panel via its backlight
-// (/sys/class/backlight, written with brightnessctl — no root needed). One worker per display;
-// slider changes are debounced and coalesced so writes never pile up.
 Singleton {
     id: root
-    readonly property var prefs: VP.bright(Config.get("brightness", ({})))   // 6.45: step of the keys / IPC, the lowest level
+    readonly property var prefs: VP.bright(Config.get("brightness", ({})))
 
     property bool available: false
-    property var ddc: []                // [{ output, bus, model }]
-    property var panels: []             // laptop backlights: [{ output, bus: -1, model, backlight }]
-    // (only plugged-in screens: an unplugged one's slider goes at once — lib/ddc.js connected)
+    property var ddc: []
+    property var panels: []
     readonly property var displays: Ddc.connected(panels.concat(ddc), Quickshell.screens.map(s => s.name))
-    property var values: ({})           // output → percent (0..100)
-    property var pending: ({})          // output → percent waiting to be written
-    property var busy: ({})             // output → bool
-    signal changed(string output)   // only for key/IPC steps (drives the OSD)
+    property var values: ({})
+    property var pending: ({})
+    property var busy: ({})
+    signal changed(string output)
 
     function get(output: string): real {
         return values[output] ?? -1;
     }
     function set(output: string, pct: real, silent: bool): void {
-        pct = VP.clampBright(pct, root.prefs);   // never below brightness.minPct (6.45)
+        pct = VP.clampBright(pct, root.prefs);
         const v = Object.assign({}, values);
         v[output] = pct;
         values = v;
         pending[output] = pct;
         if (!silent) changed(output);
-        // Throttle: write right away if this display is idle, else coalesce until it is.
         if (!flush.running) flush.start();
     }
     function step(output: string, delta: real): void {
@@ -98,8 +93,6 @@ Singleton {
         }
     }
 
-    // Screens plugged in / out: detect again once they settle (DDC answers a few s after hotplug).
-    // A request while a scan runs is kept (`again`), not dropped.
     Connections {
         target: Quickshell
         function onScreensChanged(): void { rescan.restart(); }
@@ -127,7 +120,6 @@ Singleton {
         }
     }
 
-    // laptop panels: their backlight and the internal output niri reports
     Process {
         id: panelScan
         running: true

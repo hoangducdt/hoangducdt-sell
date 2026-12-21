@@ -4,8 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Power timer (services/PowerTimer.qml): pick what happens (tiles), then when (chips or minutes).
-// While one is set: its countdown and Cancel.
 ColumnLayout {
     id: root
     spacing: Theme.spacing.large
@@ -13,7 +11,6 @@ ColumnLayout {
     property string action: "poweroff"
     function start(minutes: real): void { PowerTimer.set(root.action, minutes); }
 
-    // ── set: the countdown ──
     CircularProgress {
         visible: PowerTimer.active
         Layout.alignment: Qt.AlignHCenter
@@ -34,7 +31,6 @@ ColumnLayout {
         IconButton { icon: "stop"; tooltip: I18n.tr("Huỷ hẹn giờ"); type: "tonal"; padding: 10; onClicked: PowerTimer.cancel() }
     }
 
-    // ── not set: what, then when ──
     GridLayout {
         visible: !PowerTimer.active
         Layout.alignment: Qt.AlignHCenter

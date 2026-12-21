@@ -8,15 +8,10 @@ import ".."
 import "../../../lib/nirianim.js" as A
 import "../../../lib/kdl.js" as Kdl
 
-// niri animations (the animation file of the niri config): all off, slow-down, then each animation
-// as a row — niri's default, or tuned (spring / curve / off) with a preview of its motion.
-// Written through scripts/niri-cfg-write.sh (backup, validated by niri before it is kept).
 ColumnLayout {
     id: page
 
     property var model: ({ off: false, slowdown: null, anims: {}, extra: [] })
-    // the file as NiriCfg holds it (watched, re-read after a rejected save); edits are sent once
-    // they rest, as a whole new text, through NiriCfg's queue (niri-cfg-write.sh: backup + validate)
     property bool loaded: false
     property bool dirty: false
     function reload(): void {
@@ -61,7 +56,6 @@ ColumnLayout {
         StyledText { text: I18n.tr("Làm chậm toàn bộ (×)"); Layout.fillWidth: true }
         ValueSlider { from: 0.25; to: 5; stepSize: 0.25; decimals: 2; value: page.model.slowdown ?? 1; onMoved: v => page.edit(page.withKey("slowdown", Math.abs(v - 1) < 0.01 ? null : v)) }
     }
-    // window open / close styles (a niri custom-shader each); close follows open while they match
     function pickEffect(which: string, id: string): void {
         const a = Object.assign({}, page.model.anims), key = "window-" + which;
         const set = (k, w) => { if (id === "niri") delete a[k]; else a[k] = A.effectAnim(id, w); };

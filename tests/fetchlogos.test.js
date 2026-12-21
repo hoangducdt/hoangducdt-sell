@@ -1,5 +1,3 @@
-// scripts/gen-fetch-logos.py: the fastfetch logos (animated GIFs in the theme's colours) — the checks
-// that run before any drawing (drawing itself takes a minute: checked by hand, see the script).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -27,7 +25,6 @@ test("gen-fetch-logos: logos already made in these colours by this version are n
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-logos-"));
     try {
         const version = fs.readFileSync(script, "utf8").match(/^VERSION = "(\w+)"/m)[1];
-        // the shell's own shapes + the brand logos in assets/logos
         const names = ["orbit", "wave", "bars", "cookie", "cachyos", "niri"];
         for (const n of ["cachyos", "niri"]) assert.ok(fs.existsSync(path.join(__dirname, "..", "assets", "logos", n + ".svg")), n);
         for (const n of names) fs.writeFileSync(path.join(d, n + ".gif"), "x");
@@ -39,10 +36,6 @@ test("gen-fetch-logos: logos already made in these colours by this version are n
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// Two runs at once on the same folder (a shell reloading while its run still draws, a second shell):
-// both wrote <name>.gif.part.gif and one magick failed (CalledProcessError, seen 2026-12-09 in the
-// nested niri; reproduced with two runs side by side). The folder is locked: the second run waits,
-// then finds the logos made and draws nothing; each run's partial file is its own.
 test("gen-fetch-logos: a run waits for the folder's lock, then sees the logos made", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-logos-"));
     try {
@@ -50,7 +43,6 @@ test("gen-fetch-logos: a run waits for the folder's lock, then sees the logos ma
         const names = ["orbit", "wave", "bars", "cookie", "cachyos", "niri"];
         for (const n of names) fs.writeFileSync(path.join(d, n + ".gif"), "x");
         fs.writeFileSync(path.join(d, ".colors"), [version, ...COLS, ...names.slice().sort()].join(" ") + "\n");
-        // another run holds the lock for 1.5 s
         const holder = `import fcntl,sys,time\nf=open(sys.argv[1],"a")\nfcntl.flock(f,fcntl.LOCK_EX)\nprint("held",flush=True)\ntime.sleep(1.5)`;
         const { spawn } = require("node:child_process");
         const h = spawn("python3", ["-I", "-c", holder, path.join(d, ".lock")]);
@@ -75,11 +67,6 @@ test("gen-fetch-logos: the partial GIF is per process", () => {
     assert.match(src, /part = dst \+ f"\.\{os\.getpid\(\)\}\.part\.gif"/);
 });
 
-// P5-5 (audit 6.160.8): ImageMagick drew each SVG frame through Inkscape (its delegate when installed): 288
-// Inkscape runs per theme change, each rewriting the user's ~/.local/share/recently-used.xbel — and the
-// shell's DesktopEntries, watching ~/.local/share, read every .desktop file again each time (15–24 % CPU for
-// over a minute). Frames go to librsvg (rsvg:, else ImageMagick's own msvg:), and magick gets an
-// XDG_DATA_HOME of its own: nothing it starts writes the user's data folder.
 test("gen-fetch-logos: SVG frames drawn by librsvg / ImageMagick, never a delegate writing the user's data folder", () => {
     for (const [formats, prefix] of [["   RSVG* SVG       rw+   Librsvg SVG renderer\n    MSVG* SVG rw+", "rsvg:"], ["    MSVG* SVG rw+", "msvg:"]]) {
         const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-logos-"));

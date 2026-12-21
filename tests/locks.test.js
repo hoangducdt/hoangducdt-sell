@@ -20,8 +20,6 @@ test("Locks reads the LEDs in-process: no shell loop (audit R5#3)", () => {
     assert.match(src, /running: root\.wanted/);
 });
 
-// The kernel sets the lock LEDs on every keyboard together: one file per key is enough (6 reads
-// every 400 ms were half the shell's debug log).
 test("onePerKey: the first LED of each key", () => {
     const p = [{ key: "caps", path: "a" }, { key: "num", path: "b" }, { key: "caps", path: "c" }, { key: "num", path: "d" }, { key: "caps", path: "e" }];
     assert.deepEqual(L.onePerKey(p), [{ key: "caps", path: "a" }, { key: "num", path: "b" }]);
@@ -33,9 +31,6 @@ test("Locks reads one LED per key", () => {
     assert.match(s, /L\.onePerKey\(L\.ledPaths\(text\)\)/);
 });
 
-// audit 6 R5#P2: the 400 ms LED poll was ~85 % of the shell's idle wakeups. The LEDs change on a key
-// press: fast just after input, slow once nothing has been typed for a few seconds (the first key
-// press ends the idle state at once, so the fast poll is back before the LED is read).
 test("pollInterval: 400 ms after input, slow when idle", () => {
     const L = require("../lib/locks.js");
     assert.equal(L.pollInterval(false), 400);
@@ -45,7 +40,6 @@ test("pollInterval: 400 ms after input, slow when idle", () => {
     assert.match(q, /interval: L\.pollInterval\(/);
 });
 
-// the bar's lock-keys chip (modules/bar/LockKeys.qml) shows Scroll Lock too
 test("ledPaths: scrolllock is read too (the bar's lock-keys chip)", () => {
     assert.deepEqual(L.ledPaths("/sys/class/leds/input2::scrolllock/brightness\n/sys/class/leds/input2::kana/brightness\n"),
         [{ key: "scroll", path: "/sys/class/leds/input2::scrolllock/brightness" }]);

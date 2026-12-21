@@ -6,8 +6,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.155.6: a list of app-ids / patterns shown as removable chips (with each app's icon when known)
-// paired with the shared visual AppPicker underneath.
 ColumnLayout {
     id: root
 

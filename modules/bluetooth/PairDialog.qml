@@ -7,7 +7,6 @@ import qs.services
 import qs.components
 import "../../lib/reveal.js" as Rv
 
-// Answers BtAgent prompts: confirm passkey, PIN / passkey entry, authorize pairing or a service.
 DrawerWindow {
     id: win
 
@@ -15,8 +14,6 @@ DrawerWindow {
     open: BtAgent.active
     readonly property bool entry: ev?.kind === "pin" || ev?.kind === "passkey"
     property bool invalid: false
-    // Guard against a keystroke/click meant for another window landing on an unsolicited
-    // request: buttons and Enter work only after a short delay.
     property bool armed: false
     Timer { id: arm; interval: 700; onTriggered: win.armed = true }
 
@@ -45,7 +42,6 @@ DrawerWindow {
     onOpenChanged: if (open) { ShellState.close(); Sounds.play("notification"); }
 
     Shortcut { sequence: "Escape"; enabled: win.open; onActivated: win.reject() }
-    // Enter only for the passkey comparison; authorize/service need an explicit click.
     Shortcut { sequence: "Return"; enabled: win.open && win.armed && win.ev?.kind === "confirm"; onActivated: win.accept() }
 
     layerNamespace: "sell-btpair"

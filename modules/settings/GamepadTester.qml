@@ -8,10 +8,6 @@ import qs.components
 import "../../lib/gamepad.js" as G
 import "../../lib/proc.js" as Proc
 
-// 6.144.2: the gamepad tester (docs/6.144.2-gamepad-tester.md) — the pad's buttons, sticks, triggers
-// and d-pad drawn as they are now, read from /dev/input/jsN only while this is shown. The js numbers
-// are mapped to the kernel's standard gamepad codes (lib/gamepad.js jsMap), so a pad reads the same
-// whatever its driver.
 ColumnLayout {
     id: root
     spacing: Theme.spacing.small
@@ -23,7 +19,6 @@ ColumnLayout {
     property var st: G.TESTER0
     readonly property var dp: G.dpad(st)
     onPadChanged: { st = G.TESTER0; raw = G.RAW0; circL = null; circR = null; pending.st = G.TESTER0; pending.raw = G.RAW0; pending.circL = null; pending.circR = null; pending.dirty = false; }
-    // the details (every js button / axis by number) and the circularity test
     property var raw: G.RAW0
     property bool circ: false
     property var circL: null
@@ -35,7 +30,6 @@ ColumnLayout {
     function held(c: string): bool { return st.held[c] === true; }
     function ax(a: string): real { return st.axes[a] ?? 0; }
 
-    // 6.155.4: coalesce high-rate (250–1000 Hz) js events and publish once per display frame
     QtObject {
         id: pending
         property var st: G.TESTER0
@@ -94,7 +88,6 @@ ColumnLayout {
         color: Theme.colors.m3onSurfaceVariant
     }
 
-    // the drawing: by the pad's maker (Sony → PlayStation), or picked here to look at the other one
     property string drawStyle: ""
     readonly property bool ps: drawStyle ? drawStyle === "ps" : (pad?.vendor === "054c")
     Row {
@@ -103,8 +96,6 @@ ColumnLayout {
         Chip { text: "Xbox"; icon: "sports_esports"; selected: !root.ps; onClicked: root.drawStyle = "xbox" }
         Chip { text: "PlayStation"; icon: "sports_esports"; selected: root.ps; onClicked: root.drawStyle = "ps" }
     }
-    // the pad, drawn as line art (an Xbox-style controller, 450 × 330 units): triggers filling as pressed,
-    // bumpers, sticks (the cap follows the stick), d-pad, face buttons, guide / view / menu; held → the accent
     Canvas {
         id: padArt
         visible: root.pad !== null
@@ -133,34 +124,28 @@ ColumnLayout {
             g.strokeStyle = String(on ? tint : Qt.alpha(ink, alpha)); g.lineWidth = 2; g.stroke();
         }
         function circle(g: var, x: real, y: real, r: real): void { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); }
-        // PlayStation (DualSense-style) controls: touchpad, d-pad arrows, sticks side by side, △ ○ ✕ □
         function drawPs(g: var): void {
-            // touchpad, create, options
             g.beginPath(); g.moveTo(152, 30); g.lineTo(258, 30); g.arcTo(270, 30, 270, 42, 12); g.lineTo(268, 88); g.arcTo(268, 100, 256, 100, 12);
             g.lineTo(154, 100); g.arcTo(142, 100, 142, 88, 12); g.lineTo(140, 42); g.arcTo(140, 30, 152, 30, 12); g.closePath(); line(g, false, 1);
             for (const b of [{ x: 124, c: "select" }, { x: 286, c: "start" }]) {
                 g.beginPath(); g.moveTo(b.x - 3.5, 38); g.arcTo(b.x + 3.5, 38, b.x + 3.5, 56, 3.5); g.arcTo(b.x + 3.5, 56, b.x - 3.5, 56, 3.5);
                 g.arcTo(b.x - 3.5, 56, b.x - 3.5, 38, 3.5); g.arcTo(b.x - 3.5, 38, b.x + 3.5, 38, 3.5); g.closePath(); line(g, root.held(b.c), 1);
             }
-            // d-pad: four arrow keys pointing out from the middle
             const dx = 86, dy = 84;
             for (const d of [{ k: "up", a: -90 }, { k: "right", a: 0 }, { k: "down", a: 90 }, { k: "left", a: 180 }]) {
                 g.save(); g.translate(dx, dy); g.rotate(d.a * Math.PI / 180);
                 g.beginPath(); g.moveTo(8, 0); g.lineTo(14, -9); g.lineTo(30, -9); g.arcTo(34, -9, 34, -5, 4); g.lineTo(34, 5); g.arcTo(34, 9, 30, 9, 4); g.lineTo(14, 9); g.closePath();
                 line(g, root.dp[d.k], 1); g.restore();
             }
-            // sticks side by side, low
             for (const k of [{ x: 150, y: 150, h: "lx", v: "ly", p: "l3" }, { x: 260, y: 150, h: "rx", v: "ry", p: "r3" }]) {
                 circle(g, k.x, k.y, 31); line(g, false, 0.35);
                 const cx = k.x + root.ax(k.h) * 8, cy = k.y + root.ax(k.v) * 8, on = root.held(k.p);
                 circle(g, cx, cy, 23); clear(g); line(g, on, 1);
                 circle(g, cx, cy, 14); g.strokeStyle = String(on ? accentText : Qt.alpha(ink, 0.5)); g.lineWidth = 2; g.stroke();
             }
-            // PS button, mic
             circle(g, 205, 140, 9); line(g, root.held("mode"), 1);
             g.beginPath(); g.moveTo(199, 160); g.lineTo(211, 160); g.arcTo(214, 160, 214, 163, 3); g.arcTo(214, 166, 211, 166, 3); g.lineTo(199, 166);
             g.arcTo(196, 166, 196, 163, 3); g.arcTo(196, 160, 199, 160, 3); g.closePath(); line(g, false, 1);
-            // face buttons: △ ○ ✕ □ drawn with lines
             for (const f of [{ c: "north", x: 324, y: 56 }, { c: "west", x: 297, y: 84 }, { c: "east", x: 351, y: 84 }, { c: "south", x: 324, y: 112 }]) {
                 const on = root.held(f.c);
                 circle(g, f.x, f.y, 13); line(g, on, 1);
@@ -178,37 +163,31 @@ ColumnLayout {
             g.scale(width / 450, height / 330);
             g.translate(20, 14);
             g.lineCap = "round"; g.lineJoin = "round";
-            // triggers (filled as deep as pressed), behind the body and bumpers
             for (const t of ["lt", "rt"]) {
                 const v = root.ax(t);
                 g.path = trigger[t];
                 if (v > 0.01) { g.fillStyle = String(Qt.alpha(tint, 0.25 + 0.75 * v)); g.fill(); }
                 g.strokeStyle = String(v > 0.01 ? tint : ink); g.lineWidth = 2; g.stroke();
             }
-            // how far each trigger is pressed, beside it
             g.font = "bold 12px sans-serif"; g.textBaseline = "middle";
             for (const t of [{ a: "lt", x: 78, al: "right", l: "LT" }, { a: "rt", x: 332, al: "left", l: "RT" }]) {
                 const v = root.ax(t.a);
                 g.textAlign = t.al; g.fillStyle = String(v > 0.01 ? tint : ink);
                 g.fillText(t.l + " " + Math.round(v * 100) + "%", t.x, 8);
             }
-            // the body (clears any trigger lines behind it), and a faint line down each grip
             g.path = bodyPath; clear(g); g.fillStyle = String(Qt.alpha(ink, 0.03)); g.fill();
             g.strokeStyle = String(ink); g.lineWidth = 2; g.stroke();
             g.beginPath(); g.moveTo(44, 92); g.bezierCurveTo(24, 150, 18, 230, 38, 270);
             g.moveTo(366, 92); g.bezierCurveTo(386, 150, 392, 230, 372, 270);
             g.strokeStyle = String(Qt.alpha(ink, 0.35)); g.stroke();
-            // bumpers on top: clear trigger + body lines inside each bumper so no stray strokes cross them
             for (const b of ["lb", "rb"]) { g.path = bumper[b]; clear(g); line(g, root.held(b), 1); }
             if (root.ps) { drawPs(g); return; }
-            // sticks: the socket rings, the cap moved with the stick (pressed in: filled)
             for (const k of [{ x: 100, y: 83, h: "lx", v: "ly", p: "l3" }, { x: 248, y: 140, h: "rx", v: "ry", p: "r3" }]) {
                 circle(g, k.x, k.y, 34); line(g, false, 0.35);
                 const cx = k.x + root.ax(k.h) * 9, cy = k.y + root.ax(k.v) * 9, on = root.held(k.p);
                 circle(g, cx, cy, 25); clear(g); line(g, on, 1);
                 circle(g, cx, cy, 15); g.strokeStyle = String(on ? accentText : Qt.alpha(ink, 0.5)); g.lineWidth = 2; g.stroke();
             }
-            // d-pad: the socket, the cross, the arm held filled
             circle(g, 152, 147, 30); line(g, false, 1);
             g.save(); g.path = cross; g.clip(); g.fillStyle = String(tint);
             if (root.dp.up) g.fillRect(145, 126, 14, 14);
@@ -217,13 +196,11 @@ ColumnLayout {
             if (root.dp.right) g.fillRect(159, 140, 14, 14);
             g.restore();
             g.path = cross; g.strokeStyle = String(ink); g.lineWidth = 2; g.stroke();
-            // guide, view, menu, share
             circle(g, 205, 52, 15); line(g, root.held("mode"), 1);
             circle(g, 174, 84, 7); line(g, root.held("select"), 1);
             circle(g, 236, 84, 7); line(g, root.held("start"), 1);
             g.beginPath(); g.moveTo(201.5, 100); g.arcTo(213, 100, 213, 109, 4.5); g.arcTo(213, 109, 197, 109, 4.5);
             g.arcTo(197, 109, 197, 100, 4.5); g.arcTo(197, 100, 213, 100, 4.5); g.closePath(); line(g, false, 1);
-            // face buttons with their letters
             g.font = "bold 13px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
             for (const f of [{ c: "north", x: 303, y: 55 }, { c: "west", x: 276, y: 82 }, { c: "east", x: 330, y: 82 }, { c: "south", x: 303, y: 109 }]) {
                 const on = root.held(f.c);
@@ -232,7 +209,6 @@ ColumnLayout {
             }
         }
     }
-    // 6.144.3: a short rumble (scripts/pad-rumble.py: evdev force feedback)
     Row {
         visible: root.pad !== null && root.pad.rumble && root.pad.event !== ""
         spacing: Theme.spacing.small
@@ -253,14 +229,12 @@ ColumnLayout {
               + (root.st.extra.length ? " · " + I18n.tr("Nút khác: %1").arg(root.st.extra.join(", ")) : "")
     }
 
-    // ── details: the device, every js button / axis raw, circularity ──
     SectionTitle { text: "Thông số"; visible: root.pad !== null }
     Flow {
         visible: root.pad !== null
         Layout.fillWidth: true
         spacing: Theme.spacing.large
         Repeater {
-            // static keys so raw.time updates never destroy & recreate the 6 delegates
             model: ["id", "dev", "cnt", "time", "rumble", "bat"]
             Column {
                 required property string modelData
@@ -328,7 +302,7 @@ ColumnLayout {
                 readonly property real v: root.raw.axes[index] ?? 0
                 width: 120; height: 44; radius: 8
                 color: root.off
-                Rectangle {   // (how far, from the middle)
+                Rectangle {
                     height: 4; radius: 2; y: parent.height - 6
                     x: parent.width / 2 + Math.min(0, acell.v) * (parent.width / 2 - 8)
                     width: Math.abs(acell.v) * (parent.width / 2 - 8)
@@ -382,7 +356,6 @@ ColumnLayout {
                         g.reset();
                         g.fillStyle = String(Qt.alpha(Theme.colors.m3onSurface, 0.06));
                         g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI); g.fill();
-                        // each 10° the farthest the stick reached, as a filled wedge
                         const m = ccol.circData ? ccol.circData.max : [];
                         g.fillStyle = String(Qt.alpha(pri, 0.55));
                         g.strokeStyle = String(Qt.alpha(pri, 0.85)); g.lineWidth = 0.5;
@@ -394,13 +367,12 @@ ColumnLayout {
                         g.strokeStyle = String(Qt.alpha(Theme.colors.m3onSurface, 0.35)); g.lineWidth = 1;
                         g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI); g.stroke();
                         g.beginPath(); g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.moveTo(cx, cy - r); g.lineTo(cx, cy + r); g.stroke();
-                        // where the stick is now
                         g.strokeStyle = String(Theme.colors.m3onPrimaryContainer); g.lineWidth = 2;
                         g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + px * r, cy + py * r); g.stroke();
                         g.fillStyle = String(Theme.colors.m3onPrimaryContainer);
                         g.beginPath(); g.arc(cx + px * r, cy + py * r, 4, 0, 2 * Math.PI); g.fill();
                     }
-                    Column {   // the average error, in the middle
+                    Column {
                         visible: ccol.stats.error >= 0
                         anchors.centerIn: parent
                         StyledText { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.tr("Sai lệch TB"); size: "small"; font.weight: Font.DemiBold; color: Theme.colors.m3onSurface }

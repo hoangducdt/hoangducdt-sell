@@ -4,8 +4,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const src = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
-// 4.7 LOW (giám sát A): with the screens off (idle) nobody sees the gauges or the lock OSD, but
-// SysInfo kept reading /proc and nvidia-smi every 2 s and Locks the LEDs every 400 ms.
 test("Idle exposes screensOff (the idle screen-off monitor fired)", () => {
   assert.match(src("services/Idle.qml"), /readonly property bool screensOff: offMon\.enabled && offMon\.isIdle/);
 });

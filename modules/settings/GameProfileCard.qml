@@ -6,15 +6,12 @@ import qs.components
 import "../../lib/gameprofiles.js" as P
 import "../../lib/rgb.js" as R
 
-// 6.147: one game's profile (services/GameProfiles.qml) — each part either follows the general setting
-// or is the game's own; it takes effect only while the game's window is open.
 StyledRect {
     id: card
 
     property string key
     readonly property var prof: P.clean(GameProfiles.profiles[key])
     readonly property bool live: GameProfiles.key === key
-    // every effect some RGB device has (the lights tab: Settings → RGB lighting)
     readonly property var modes: Rgb.devices.reduce((a, d) => a.concat(d.modes.filter(m => !a.includes(m))), [])
     readonly property var palette: ["FF0000", "FF7A00", "FFD400", "00E05A", "00C8FF", "2D5BFF", "A040FF", "FFFFFF"]
 
@@ -23,7 +20,6 @@ StyledRect {
         if (v === undefined) delete p[part]; else p[part] = v;
         GameProfiles.set(key, p);
     }
-    // a part's field: undefined = follow the general setting
     function field(part: string, f: string, v: var): void {
         const o = Object.assign({}, prof[part] ?? {});
         if (v === undefined) delete o[f]; else o[f] = v;
@@ -50,7 +46,6 @@ StyledRect {
             IconButton { icon: "delete"; tooltip: I18n.tr("Xoá hồ sơ"); onClicked: GameProfiles.set(card.key, null) }
         }
 
-        // Game HUD / crosshair: general · on · off
         Repeater {
             model: [{ part: "gameHud", label: I18n.tr("Game HUD") }, { part: "crosshair", label: I18n.tr("Tâm ngắm") }]
             RowLayout {
@@ -76,7 +71,6 @@ StyledRect {
             StyledText { text: I18n.tr("Không làm phiền, giữ màn sáng, hiệu năng cao"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
         }
 
-        // RGB: the general setting, or one effect on every device that has it
         StyledText { visible: card.modes.length > 0; text: I18n.tr("Đèn RGB"); color: Theme.colors.m3onSurfaceVariant }
         Flow {
             visible: card.modes.length > 0

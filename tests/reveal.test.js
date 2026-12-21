@@ -1,7 +1,3 @@
-// Text someone else wrote, shown where the person agrees to something (audit 10 R1#6 / R2#8): a LocalSend
-// sender's name and file names, a Bluetooth device's name, a polkit message — bidi controls, zero-width
-// characters, right-to-left letters show as ⟨U+XXXX⟩ (lib/reveal.js, the AI panel's and the preset
-// screen's function), so "photo‮gnp.desktop" does not read as "photoptoksed.png".
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), path = require("node:path");

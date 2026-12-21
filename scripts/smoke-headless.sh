@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# smoke-headless.sh [seconds=25] — start the shell in a headless Wayland compositor (cage, wlroots
-# headless backend, pixman) with its own config/state/cache/runtime dirs and its own session bus, and
-# no system bus (nothing reaches the real session: no Bluetooth agent, no polkit agent), for
-# <seconds>. Fails when the configuration does not load or its QML reports type/script errors.
-# CI (quickshell-next.yml) runs it against quickshell-git; on a dev machine it checks the installed qs.
-# Needs: qs, cage, dbus-run-session. Log: $SMOKE_LOG (default: a temp file, printed on failure).
 set -uo pipefail
 secs=${1:-25}
 [[ "$secs" =~ ^[0-9]+$ ]] || { echo "smoke-headless: seconds?" >&2; exit 2; }

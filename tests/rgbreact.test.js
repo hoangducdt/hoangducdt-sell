@@ -1,5 +1,3 @@
-// 6.152: lib/rgbreact.js — RGB lights reacting to music / temperature / events; scripts/rgb-direct.py's
-// packets checked against a fake OpenRGB server.
 const test = require("node:test");
 const assert = require("node:assert");
 const net = require("net");
@@ -19,7 +17,7 @@ test("colours: temperature green → yellow → red, brightness scale, the hotte
     assert.equal(R.tempColor(95), "FF0000");
     assert.equal(R.tempColor(55), "80FF00");
     assert.equal(R.scale("#ff8000", 0.5), "804000");
-    assert.equal(R.scale("#ffff8000", 1), "FF8000");   // (Qt's #AARRGGBB)
+    assert.equal(R.scale("#ffff8000", 1), "FF8000");
     assert.equal(R.scale("nope", 1), "000000");
     assert.equal(R.hottest(55, 71), 71);
     assert.equal(R.hottest(-1, 0), -1);
@@ -27,9 +25,9 @@ test("colours: temperature green → yellow → red, brightness scale, the hotte
 
 test("level(): Cava's bars, up at once, down slowly", () => {
     assert.equal(R.level([], 0), 0);
-    assert.equal(R.level([0.4, 0.4], 0), 1);           // (×2.5, capped)
+    assert.equal(R.level([0.4, 0.4], 0), 1);
     assert.ok(Math.abs(R.level([0.1, 0.1], 0) - 0.25) < 1e-9);
-    assert.ok(Math.abs(R.level([0, 0], 1) - 0.8) < 1e-9);   // falls by a fifth a frame
+    assert.ok(Math.abs(R.level([0, 0], 1) - 0.8) < 1e-9);
 });
 
 test("frame(): a flash over everything, then the recording pulse, then the mode; nothing → null", () => {
@@ -37,9 +35,9 @@ test("frame(): a flash over everything, then the recording pulse, then the mode;
     assert.equal(R.frame(base), "0000FF");
     assert.equal(R.frame(Object.assign({}, base, { level: 0 })), "000014");
     assert.equal(R.frame(Object.assign({}, base, { flash: { at: 10000, color: "#00ff00" } })), "00FF00");
-    assert.equal(R.frame(Object.assign({}, base, { flash: { at: 9800, color: "#00ff00" } })), "000000");   // (the dark half)
-    assert.equal(R.frame(Object.assign({}, base, { flash: { at: 10000 - R.FLASH_MS, color: "#00ff00" } })), "0000FF");   // (over)
-    assert.equal(R.frame(Object.assign({}, base, { recording: true, now: 1000 })), "FF0000");   // (top of the pulse)
+    assert.equal(R.frame(Object.assign({}, base, { flash: { at: 9800, color: "#00ff00" } })), "000000");
+    assert.equal(R.frame(Object.assign({}, base, { flash: { at: 10000 - R.FLASH_MS, color: "#00ff00" } })), "0000FF");
+    assert.equal(R.frame(Object.assign({}, base, { recording: true, now: 1000 })), "FF0000");
     assert.equal(R.frame(Object.assign({}, base, { recording: true, now: 0 })), "330000");
     assert.equal(R.frame(Object.assign({}, base, { mode: "temp" })), R.tempColor(70));
     assert.equal(R.frame(Object.assign({}, base, { mode: "temp", temp: -1 })), null);
@@ -88,7 +86,7 @@ test("scripts/rgb-direct.py speaks OpenRGB's protocol: client name, then UpdateL
     }
     assert.deepEqual(packets.map(p => [p.dev, p.id]), [[0, 50], [0, 1050], [3, 1050]]);
     assert.equal(packets[0].data.toString("ascii"), "sell-shell\0");
-    const u = packets[1].data;   // data size, count, then R G B 0 per LED
+    const u = packets[1].data;
     assert.equal(u.readUInt32LE(0), u.length);
     assert.equal(u.readUInt16LE(4), 2);
     assert.deepEqual([...u.subarray(6)], [255, 128, 0, 0, 255, 128, 0, 0]);

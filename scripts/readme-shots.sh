@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-# Chụp lại docs/screenshots/*.jpg (ảnh README) trong niri lồng (scripts/dev-nested.sh), không lộ
-# thông tin cá nhân: tên hiển thị "Người dùng" (getent giả), tên màn "Monitor N" (ddcutil giả, chỉ
-# đọc), thành phố thời tiết trung tính, không phát nhạc (tab Media không có bài hát thật), trình mở
-# ứng dụng chỉ có vài ứng dụng trung tính (thư mục dữ liệu XDG riêng), widget Tài nguyên chỉ CPU +
-# mạng (không RAM/GPU/VRAM/ổ đĩa của máy).
-#   scripts/readme-shots.sh [hình-nền]    (mặc định: ảnh nền tự vẽ — scripts/gen-wallpaper.py)
-# Cuối cùng quay docs/screenshots/demo.gif (mở trình mở ứng dụng, bảng điều khiển, bảng hệ thống;
-# wf-recorder trong niri lồng → ffmpeg, 960 px, 12 hình/giây). SHOTS_GIF=0: bỏ qua.
-# Cửa sổ niri lồng được phóng toàn màn trên màn đang focus của phiên thật: chạy khi màn đó là màn
-# rộng nhất để ảnh có cùng tỉ lệ (ảnh hiện tại: 2560×1080 → thu về 1600 px).
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 export SELL_NESTED_DIR="${SELL_NESTED_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt-shots}"
@@ -16,7 +6,6 @@ D="$SELL_NESTED_DIR"
 CITY="${SHOTS_CITY:-Đà Lạt}"
 wall="${1:-}"
 if [ -z "$wall" ]; then
-  # our own painted wallpaper: the README carries no one else's image
   mkdir -p "$D"; wall="$D/wall.jpg"; python3 "$repo/scripts/gen-wallpaper.py" "$wall" >/dev/null
 fi
 [ -f "$wall" ] || { echo "Không có hình nền: $wall" >&2; exit 1; }
@@ -35,7 +24,6 @@ case "$1" in
   *) exit 0 ;;
 esac
 SH
-# no removable drives in the pictures (a USB stick's label and size are this machine's — R2#16)
 cat > "$D/bin/lsblk" <<'SH'
 #!/bin/sh
 case " $* " in *" -J "*|*" --json "*) echo '{"blockdevices": []}'; exit 0 ;; esac
@@ -43,9 +31,6 @@ exec /usr/bin/lsblk "$@"
 SH
 chmod +x "$D/bin/getent" "$D/bin/ddcutil" "$D/bin/lsblk"
 
-# the launcher lists a few neutral applications, not this machine's (audit 5 R2#12): its own XDG data
-# dirs — /usr/share mirrored without applications/ (icons, D-Bus services… stay), an empty data home
-# (no recent files, calendars, ~/.local/share/applications); the dock's default pins (lib/defaults.js) among them
 share="$D/share"; rm -rf "$share" "$D/data"; mkdir -p "$share/applications" "$D/data"
 for e in /usr/share/*; do [ "${e##*/}" = applications ] || ln -s "$e" "$share/${e##*/}"; done
 while IFS='|' read -r id name icon; do
@@ -65,7 +50,6 @@ export XDG_DATA_DIRS="$share" XDG_DATA_HOME="$D/data"
 
 before=$(niri msg --json windows | jq '[.[]|select(.app_id=="niri")|.id]')
 setsid -f "$repo/scripts/dev-nested.sh" >/dev/null 2>&1
-# a failure half-way: no nested niri or recorder left running (on success it stays open to look at)
 ok=0
 trap '[ "$ok" = 1 ] || { [ -z "${rec:-}" ] || kill "$rec" 2>/dev/null; "$repo/scripts/dev-nested.sh" --stop; }' EXIT
 for _ in $(seq 30); do sleep 1; [ -s "$D/display" ] && break; done
@@ -76,10 +60,7 @@ eval "$("$repo/scripts/dev-nested.sh" --env)"
 Q() { qs ipc -p "$repo/shell.qml" call "$@" >/dev/null; }
 out=$(qs ipc -p "$repo/shell.qml" call wallpaper status | jq -r '.playback|keys[0]')
 
-# config of the nested copy only (written by file: the IPC splits a JSON value with spaces)
 C="$D/config/hoangducdt/config.json"
-# (the Usage widget shows only CPU and network: RAM / GPU / VRAM sizes and the drives' labels and free
-# space are this machine's — R2#16, audit 5 R2#12)
 w=$(jq -c --arg o "$out" '[.desktop.widgets[]? | select(.type!="visualiser")] | group_by(.screen)[0] // [] | map(.screen=$o)
     | map(if .type == "usage" then .options.rows = [["cpu"], ["net"]] | .options.metrics = ["cpu"] else . end)' "$C")
 jq --argjson w "$w" --arg o "$out" --arg c "$CITY" '.desktop.widgets=$w | .desktop.widgetScreens=[$o] | .weather.city=$c' "$C" > "$C.tmp" && mv "$C.tmp" "$C"
@@ -95,7 +76,6 @@ Q shell settingsPage "Thanh trạng thái"; shot settings-bar
 Q shell settingsPage "Dock & màn hình nền"; shot settings-dock
 Q shell settingsPage "Giao diện"; shot settings-look
 if [ "${SHOTS_GIF:-1}" = 1 ]; then
-  # (wf-recorder records the nested niri: WAYLAND_DISPLAY from --env above)
   wf-recorder -y -f "$D/demo.mp4" >/dev/null 2>&1 & rec=$!
   sleep 2
   Q launcher toggle; sleep 2.5; Q launcher toggle; sleep 1

@@ -76,7 +76,6 @@ func TestDeviceLogin(t *testing.T) {
 	if tok, err := src.Token(context.Background()); err != nil || tok == "" {
 		t.Fatalf("Token after login: %q %v", tok, err)
 	}
-	// saved 0600 in a 0700 directory, nothing left over
 	fi, err := os.Stat(st.Path)
 	if err != nil || fi.Mode().Perm() != 0o600 {
 		t.Fatalf("token file %v %v", fi, err)
@@ -87,7 +86,6 @@ func TestDeviceLogin(t *testing.T) {
 	if ents, _ := os.ReadDir(filepath.Dir(st.Path)); len(ents) != 1 {
 		t.Fatalf("leftovers: %v", ents)
 	}
-	// the device-code request asked for the consumers scopes, offline_access included
 	dcReq := srv.Requests()[0]
 	q, _ := url.ParseQuery(dcReq.Body)
 	if dcReq.Path != "/consumers/oauth2/v2.0/devicecode" || !strings.Contains(q.Get("scope"), "offline_access") || q.Get("client_id") != srv.ClientID {
@@ -124,7 +122,6 @@ func TestDeviceLoginDeclinedExpiredUnknownClient(t *testing.T) {
 	}
 }
 
-// logged in with a token that has already expired
 func loggedIn(t *testing.T, srv *graphtest.Server, f *Flow, st Store) (*Source, string) {
 	t.Helper()
 	a, r := srv.Issue()
@@ -167,7 +164,6 @@ func TestRefreshOneAtATimeAndRotated(t *testing.T) {
 	if err != nil || saved.RefreshToken == oldRefresh || saved.AccessToken != toks[0] {
 		t.Fatalf("saved %+v %v: want the rotated refresh token", saved, err)
 	}
-	// the valid token is reused without asking again
 	if _, err := src.Token(context.Background()); err != nil || srv.Refreshes() != 1 {
 		t.Fatal("a fresh token must not be refreshed again")
 	}
@@ -230,7 +226,7 @@ func TestCallerGivingUpDoesNotCancelRefresh(t *testing.T) {
 	var once sync.Once
 	srv.Handle("POST /consumers/oauth2/v2.0/token", func(w http.ResponseWriter, r *http.Request) {
 		<-release
-		w.WriteHeader(http.StatusTeapot) // any answer; the point is the waiting
+		w.WriteHeader(http.StatusTeapot)
 	})
 	src, _ := loggedIn(t, srv, f, st)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -269,7 +265,7 @@ func TestGraphClientRefreshesOn401(t *testing.T) {
 	a, r := srv.Issue()
 	_ = st.Save(&Token{AccessToken: a, RefreshToken: r, Expiry: f.now().Add(time.Hour)})
 	src, _ := NewSource(f, st)
-	srv.ExpireAccess(a) // the server stopped taking it early
+	srv.ExpireAccess(a)
 	c := graph.New(graph.Options{BaseURL: srv.GraphURL(), Token: src, HTTPClient: srv.Client()})
 	var d struct{ DriveType string }
 	if err := c.GetJSON(context.Background(), "/me/drive", &d); err != nil || d.DriveType != "personal" {

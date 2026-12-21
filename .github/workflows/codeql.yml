@@ -1,4 +1,3 @@
-# Code scanning of the JavaScript logic (lib/, sddm layout).
 name: CodeQL
 on:
   push:

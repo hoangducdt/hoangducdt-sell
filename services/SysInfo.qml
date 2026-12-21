@@ -7,50 +7,39 @@ import "../lib/sysinfo.js" as Sys
 import "../lib/widgets.js" as W
 import "../lib/proc.js" as Proc
 
-// CPU / RAM / GPU / temperature / disk. Polls only while something uses it, and only what its
-// users show: acquire(keys) (cell ids, null = everything) returns a token for release(token).
-// GPU: NVIDIA through nvidia-smi only while the card is awake (a laptop's sleeping dGPU stays
-// asleep), AMD from sysfs (no process); disks every 30 s.
 Singleton {
     id: root
 
-    property var holders: ({})        // token → { gpu, temp, disk, paths, fast } (lib/sysinfo.js needsOf)
+    property var holders: ({})
     property int nextToken: 1
     readonly property int users: Object.keys(holders).length
     readonly property bool needGpu: Object.values(holders).some(n => n.gpu)
     readonly property bool needTemp: Object.values(holders).some(n => n.temp)
     readonly property bool needDisk: Object.values(holders).some(n => n.disk)
     readonly property bool needPower: Object.values(holders).some(n => n.power)
-    property var probe: null          // lib/sysinfo.js gpuProbe (found once)
+    property var probe: null
     property int tick: 0
     property real cpu: 0
     property real cpuTemp: -1
-    property real cpuPower: -1        // W, from RAPL (lib/sysinfo.js raplWatts); -1 = not read / not readable
-    // the Game HUD's quicker beat, read apart (5.73 M6: it used to speed up the bar chip, the widgets and
-    // the Performance history too): its own readings, the others keep theirs
+    property real cpuPower: -1
     readonly property int fastMs: Sys.fastPeriod(root.holders)
     property real fastCpu: -1
     property var fastMem: null
     property var fastGpu: null
     property real fastCpuTemp: -1
     property string fastLastCpu: ""
-    property var nvLatest: null       // nvStream's newest line, for the quick beat (nvLast is taken by the slow one)
+    property var nvLatest: null
     property var mem: ({ total: 0, used: 0, usage: 0 })
     property var gpu: null
-    property var nvLast: null         // nvStream's latest reading, applied on the Timer's beat (one redraw per period)
+    property var nvLast: null
     property var disk: ({ total: 0, used: 0, usage: 0 })
     property var cpuHistory: []
-    property var perfHistory: ({})    // resource id → [0..1] (lib/sysinfo.js pushHistory, resourceRead)
-    // network rate of every up interface (bytes/s), for the "net" resource
+    property var perfHistory: ({})
     readonly property var net: root.rate("auto")
-    // the readings lib/sysinfo.js resourceRead takes
     readonly property var readings: ({ cpu: root.cpu, cpuTemp: root.cpuTemp, mem: root.mem, gpu: root.gpu, disks: root.disks, net: root.net, hw: root.hw })
-    // 6.61: hwmon sensors (temperatures, fans, voltages: lib/sysinfo.js hwSensors) — listed once, when a
-    // holder shows one ("hw:…" ids) or Settings asks (loadSensors); only the shown ones are read, a
-    // FileView each (no process per sample)
     property var hwList: []
     property bool hwProbed: false
-    property var hw: ({})             // id → °C / RPM / V (null: not read)
+    property var hw: ({})
     readonly property var hwWant: Sys.hwWanted(root.holders)
     function loadSensors(): void { if (!hwProbe.running) hwProbe.running = true; }
     onHwWantChanged: if (hwWant.length && !hwProbed) loadSensors()
@@ -79,17 +68,14 @@ Singleton {
         }
         hw = o;
     }
-    // the mounted disks (Settings lists one item per disk): read now if nobody uses SysInfo yet
     function loadMounts(): void { if (!mountsProc.running) mountsProc.running = true; }
     property string lastCpu: ""
-    // Network: two /proc/net/dev snapshots → rate(iface) in bytes/s
     property var netPrev: null
     property var netCur: null
     property real netPrevAt: 0
     property real netCurAt: 0
     readonly property var ifaces: Sys.netIfaces(netCur)
     function rate(iface: string): var { return Sys.netRate(netPrev, netCur, (netCurAt - netPrevAt) / 1000, iface); }
-    // Last ~2 minutes of /proc/net/dev snapshots ({ t, dev }) for graphs
     property var netSnaps: []
     function history(iface: string): var {
         const out = [];
@@ -97,12 +83,9 @@ Singleton {
             out.push(Sys.netRate(netSnaps[i - 1].dev, netSnaps[i].dev, (netSnaps[i].t - netSnaps[i - 1].t) / 1000, iface));
         return out;
     }
-    // Disks: "/" plus every mount a usage widget or a holder (the bar's resources module, the
-    // Performance tab: "disk:<path>" items) asks for
     readonly property var mounts: {
         const s = ["/"];
         for (const n of Object.values(root.holders)) for (const p of (n.paths ?? [])) if (s.indexOf(p) < 0) s.push(p);
-        // desktop widgets and the lock screen's (its layout lives in the login theme options)
         const lockWs = (LoginTheme.opts?.layout?.widgets ?? []).map(w => ({ type: w.type, options: w.opts }));
         for (const w of (Config.get("desktop.widgets", []) || []).concat(lockWs))
             if (w.type === "usage")
@@ -111,7 +94,6 @@ Singleton {
                         if (c.indexOf("disk:") === 0 && s.indexOf(c.slice(5)) < 0) s.push(c.slice(5));
         return s;
     }
-    // Data disks to choose from (one per device; read when something starts using SysInfo)
     property var mountList: []
     Process {
         id: mountsProc
@@ -120,7 +102,6 @@ Singleton {
     }
     property var disks: ({})
 
-    // glance: only glanced at (bar chip, desktop widget) — read every 5 s unless a close user is on
     function acquire(keys: var, glance: bool): int {
         const t = nextToken++;
         const h = Object.assign({}, holders); h[t] = Sys.needsOf(keys ?? null, !!glance); holders = h;
@@ -128,7 +109,6 @@ Singleton {
         if (needGpu && !probe && !gpuProbe.running) gpuProbe.running = true;
         return t;
     }
-    // a holder with its own beat (the Game HUD: every 0.25–2 s while it shows)
     function acquireEvery(keys: var, ms: int): int {
         const t = acquire(keys, false);
         const h = Object.assign({}, holders); h[t] = Sys.needsOf(keys ?? null, false, ms); holders = h;
@@ -136,7 +116,7 @@ Singleton {
     }
     function release(token: int): void {
         const h = Object.assign({}, holders); delete h[token]; holders = h;
-        if (users <= 0) { lastCpu = ""; netPrev = null; netCur = null; netSnaps = []; } // next samples start fresh
+        if (users <= 0) { lastCpu = ""; netPrev = null; netCur = null; netSnaps = []; }
         if (!needGpu) { gpu = null; nvLast = null; }
         if (!needPower) { cpuPower = -1; raplPrev = null; }
         if (!hwWant.length) hw = ({});
@@ -144,18 +124,16 @@ Singleton {
     }
     function readGpu(): void {
         if (!probe) return;
-        if (Sys.nvidiaStream(probe)) { if (nvLast) { gpu = Sys.smoothGpu(gpu, nvLast); nvLast = null; } return; }  // nvStream below
+        if (Sys.nvidiaStream(probe)) { if (nvLast) { gpu = Sys.smoothGpu(gpu, nvLast); nvLast = null; } return; }
         if (probe.nvidia && probe.smi) {
             nvState.reload();
             if (Sys.gpuAwake(nvState.text())) nv.running = true;
-            else gpu = null;                                   // asleep: not woken to be measured
+            else gpu = null;
         } else if (probe.amd) {
             const a = amdNow();
             gpu = a ? Sys.smoothGpu(gpu, a) : null;
         }
     }
-    // the AMD card from its sysfs files; null while it sleeps (a laptop dGPU stays asleep: reading
-    // gpu_busy_percent would wake it)
     function amdNow(): var {
         amdState.reload();
         if (!Sys.gpuAwake(amdState.text())) return null;
@@ -185,7 +163,6 @@ Singleton {
         triggeredOnStart: true
         onTriggered: root.readFast()
     }
-    // the cards on the PCI bus (display class 0x03…) and whether nvidia-smi is there — once
     Process {
         id: gpuProbe
         command: ["sh", "-c", 'for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) echo card; case "$(cat "$d/vendor")" in 0x10de) echo "nvidia $d $(cat "$d/boot_vga" 2>/dev/null)";; 0x8086) echo "intel $d";; 0x1002) echo "amd $d $(cat "$d/boot_vga" 2>/dev/null)"; for t in "$d"/hwmon/hwmon*/temp1_input; do [ -e "$t" ] && echo "amdtemp $t"; done; for t in "$d"/hwmon/hwmon*/power1_average; do [ -e "$t" ] && echo "amdpower $t"; done; echo "gpuname $d $(lspci -mms "${d##*/}" 2>/dev/null)";; esac;; esac; done; command -v nvidia-smi >/dev/null && echo smi']
@@ -198,7 +175,6 @@ Singleton {
     FileView { id: amdTotal; path: root.probe?.amd ? root.probe.amd + "/mem_info_vram_total" : ""; blockLoading: true; printErrors: false }
     FileView { id: amdTemp; path: root.probe?.amdTemp ?? ""; blockLoading: true; printErrors: false }
     FileView { id: amdPower; path: root.probe?.amdPower ?? ""; blockLoading: true; printErrors: false }
-    // CPU package energy (Intel and AMD Zen expose it as intel-rapl:0); root-only on some kernels → cell hidden
     property var raplPrev: null
     FileView { id: rapl; path: root.needPower ? "/sys/class/powercap/intel-rapl:0/energy_uj" : ""; blockLoading: true; printErrors: false }
     FileView { id: raplMax; path: root.needPower ? "/sys/class/powercap/intel-rapl:0/max_energy_range_uj" : ""; blockLoading: true; printErrors: false }
@@ -215,7 +191,7 @@ Singleton {
 
     Timer {
         interval: Sys.period(root.holders)
-        running: root.users > 0 && !Idle.screensOff   // screens off (idle): nobody sees the gauges
+        running: root.users > 0 && !Idle.screensOff
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -225,13 +201,12 @@ Singleton {
             if (root.needTemp) {
                 if (root.tempFile === null) { if (!tempProbe.running) tempProbe.running = true; }
                 else if (root.tempFile !== "") { cpuTempFv.reload(); root.cpuTemp = Sys.milliC(cpuTempFv.text()); }
-                else sensors.running = true;                    // no known hwmon file: sensors -j
+                else sensors.running = true;
             }
             if (root.needGpu) root.readGpu();
             if (root.hwWant.length) root.readHw();
             if (root.needPower && root.fastMs === 0) root.readPower();
-            if (root.needDisk && root.tick % 15 === 0) df.running = true;     // every 30 s
-            // the Performance tab's graph: one sample per source each beat (the last 2 minutes)
+            if (root.needDisk && root.tick % 15 === 0) df.running = true;
             const r = root.readings, sample = {};
             for (const k of Sys.RESOURCES.concat(Object.keys(root.disks).map(p => "disk:" + p), root.hwWant)) sample[k] = Sys.resourceRead(k, r).value;
             root.perfHistory = Sys.pushHistory(root.perfHistory, sample, 60);
@@ -254,8 +229,7 @@ Singleton {
         path: "/proc/meminfo"
         onLoaded: root.mem = Sys.memInfo(text())
     }
-    // CPU temperature straight from hwmon (no process per sample); found once
-    property var tempFile: null       // null = not looked yet, "" = none (sensors -j)
+    property var tempFile: null
     Process {
         id: tempProbe
         command: ["sh", "-c", 'for l in /sys/class/hwmon/hwmon*/temp*_label; do h=${l%/*}; printf "%s\\t%s\\t%s\\n" "$(cat "$h/name")" "$(cat "$l")" "${l%_label}_input"; done 2>/dev/null']
@@ -276,8 +250,6 @@ Singleton {
             onStreamFinished: root.gpu = Sys.smoothGpu(root.gpu, Sys.nvidia(text.split("\n")[0]))
         }
     }
-    // the only card (a desktop's): one nvidia-smi printing a line every beat (2 s; the Game HUD's own
-    // beat while it shows) while anything shows the GPU — restarted when the beat changes
     readonly property int nvMs: root.fastMs > 0 ? root.fastMs : Sys.period(root.holders)
     property bool nvRestarting: false
     onNvMsChanged: if (nvStream.running) { nvRestarting = true; Qt.callLater(() => root.nvRestarting = false); }
@@ -289,8 +261,6 @@ Singleton {
     }
     Process {
         id: df
-        // One df for every path (a widget can watch any directory: keyed by the path as requested,
-        // the file column); a missing path just yields no row.
         command: Proc.run(["df", "-B1", "--output=file,size,used", "--"].concat(root.mounts))
         stdout: StdioCollector {
             onStreamFinished: {

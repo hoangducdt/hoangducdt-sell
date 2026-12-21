@@ -25,7 +25,7 @@ func (e *env) runQueue(t *testing.T) queue.Stats {
 func setx(t *testing.T, p, attr, v string) error {
 	t.Helper()
 	err := syscall.Setxattr(p, attr, []byte(v), 0)
-	for i := 0; errors.Is(err, syscall.EINTR) && i < 20; i++ { // (interrupted: asked again — F9)
+	for i := 0; errors.Is(err, syscall.EINTR) && i < 20; i++ {
 		err = syscall.Setxattr(p, attr, []byte(v), 0)
 	}
 	return err
@@ -47,7 +47,6 @@ func TestPinFreeUnpin(t *testing.T) {
 	if got := xattr(t, a, XattrState); got != "pinned" {
 		t.Fatalf("file state %q", got)
 	}
-	// a new cloud file in a pinned folder is pinned and downloaded too
 	e.d.AddFile(e.ids["Docs"], "later.txt", "later")
 	e.sync()
 	if st := e.runQueue(t); st.Downloaded != 1 {
@@ -56,7 +55,6 @@ func TestPinFreeUnpin(t *testing.T) {
 	if got := xattr(t, filepath.Join(docs, "later.txt"), XattrState); got != "pinned" {
 		t.Fatalf("new file in a pinned folder: %q", got)
 	}
-	// free up space: only in the cloud, unpinned, nothing used here
 	if err := setx(t, docs, XattrState, "online"); err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +70,6 @@ func TestPinFreeUnpin(t *testing.T) {
 	if b, _ := os.ReadFile(a); string(b) != "hello from the cloud" {
 		t.Fatal("a freed file still reads (downloaded again)")
 	}
-	// a file changed here is never freed
 	if err := os.WriteFile(a, []byte("mine"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +85,6 @@ func TestPinFreeUnpin(t *testing.T) {
 	if err := setx(t, a, "user.other", "x"); !errors.Is(err, syscall.ENOTSUP) {
 		t.Fatalf("other attribute: %v", err)
 	}
-	// pinning a shared folder's link pins what is in it
 	if err := setx(t, filepath.Join(e.mnt, "Team"), XattrPinned, "1"); err != nil {
 		t.Fatal(err)
 	}
@@ -107,26 +103,21 @@ func statT(t *testing.T, p string) *syscall.Stat_t {
 	return &st
 }
 
-// Freeing a file that was read (its pages in the kernel's cache) drops those pages too: the next read
-// comes back through the mount and downloads again — not the old copy from memory.
 func TestFreeDropsKernelPages(t *testing.T) {
 	e := setup(t)
 	a := filepath.Join(e.mnt, "Docs", "a.txt")
 	if b, err := os.ReadFile(a); err != nil || string(b) != "hello from the cloud" {
 		t.Fatalf("%q %v", b, err)
 	}
-	e.f.C.Wait() // (the block is recorded once its download finishes)
+	e.f.C.Wait()
 	if got := xattr(t, a, XattrState); got != "available" {
 		t.Fatalf("after reading: %q", got)
 	}
-	// the kernel looks the name up again while it still holds the inode (its entry expired, or the cloud
-	// changed the folder): go-fuse keeps its node and drops the one Lookup made — known() must give the
-	// node the kernel knows, or every notification for the file is lost (ENOENT)
 	docs := e.f.root.GetChild("Docs")
 	if docs == nil {
 		t.Fatal("Docs not looked up")
 	}
-	held, err := os.Open(a) // (an app has it open: the kernel keeps the inode)
+	held, err := os.Open(a)
 	if err != nil {
 		t.Fatal(err)
 	}

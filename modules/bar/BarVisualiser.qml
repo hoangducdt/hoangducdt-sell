@@ -4,13 +4,10 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Mirrored waveform pill next to the clock. Cava runs only while
-// something is playing; otherwise a flat line. Click opens the media dashboard tab.
 StyledRect {
     id: root
-    // vertical bar: the pill stands up and the waveform is turned to run along it
-    property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
-    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
+    property string screenName: ""
+    readonly property var barS: Theme.barFor(root.screenName)
     readonly property bool vertical: Theme.barVerticalFor(root.screenName)
     readonly property real len: Config.forScreen("bar", root.screenName, "visualiser.width", 110)
     readonly property real thick: root.barS.height - Theme.padding.normal
@@ -24,7 +21,7 @@ StyledRect {
         width: root.len - Theme.padding.normal * 2
         height: root.thick - 8
         rotation: root.vertical ? 90 : 0
-        style: Config.forScreen("bar", root.screenName, "visualiser.style", "centered")   // centered | bars | wave
+        style: Config.forScreen("bar", root.screenName, "visualiser.style", "centered")
         bands: 20
         peak: true
         gap: 0.3

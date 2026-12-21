@@ -6,7 +6,6 @@ import qs.theme
 import qs.components
 import qs.services
 
-// One launcher row. modelData: { title, subtitle, icon (material), appIcon (theme), image (file) }
 StyledRect {
     id: root
 
@@ -32,7 +31,6 @@ StyledRect {
             Layout.preferredHeight: root.modelData.image ? 80 : 36
 
             IconImage {
-                // sized from the start, not by the layout: a 0-size first load draws SVGs huge (4.26)
                 anchors.centerIn: parent
                 implicitSize: 36
                 visible: !!root.modelData.appIcon
@@ -45,7 +43,6 @@ StyledRect {
                 font.pixelSize: Theme.fontSize.extraLarge
                 color: root.selected ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3primary
             }
-            // 6.51: a colour in the clipboard, as a swatch
             Rectangle {
                 anchors.centerIn: parent
                 visible: !!root.modelData.swatch
@@ -60,10 +57,9 @@ StyledRect {
                 property int attempt: 0
                 anchors.fill: parent
                 visible: !!root.modelData.image
-                // The file is decoded in the background; retry a few times until it exists.
                 source: root.modelData.image ? "file://" + root.modelData.image + "?" + attempt : ""
                 fillMode: Image.PreserveAspectFit
-                sourceSize: Qt.size(640, 640)   // a preview, not the whole picture
+                sourceSize: Qt.size(640, 640)
                 asynchronous: true
                 cache: false
                 onStatusChanged: if (status === Image.Error && attempt < 5) retry.restart()
@@ -84,7 +80,7 @@ StyledRect {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: root.modelData.title ?? ""
-                maximumLineCount: 1        // a pinned text of several lines (6.51): the first one, cut
+                maximumLineCount: 1
                 size: "larger"
                 font.weight: root.selected ? Font.DemiBold : Font.Normal
                 color: root.selected ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurface
@@ -117,7 +113,6 @@ StyledRect {
         acceptedButtons: Qt.RightButton
         onClicked: root.menuRequested(root.index)
     }
-    // 6.97: actions of the row (an image in the clipboard: open it in an editor), over the row's own click
     Row {
         visible: (root.modelData.buttons ?? []).length > 0
         anchors.right: parent.right

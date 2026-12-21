@@ -21,18 +21,16 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// memDrive is a drive that is not OneDrive: MD5, chunks of 256 KiB, IDs that mean nothing, no extras. The
-// sync, the cache and the queue must work on it as they are (6.160.1).
 type memDrive struct {
-	remote.Drive // (what is not written here is not called)
-	mu           sync.Mutex
-	n            int
-	items        map[string]*remote.Item
-	data         map[string][]byte
-	up           map[string]*memUpload
-	expire       int // sessions that expire at their second chunk
-	chunks       []int
-	lim          *limit.Limiter
+	remote.Drive
+	mu     sync.Mutex
+	n      int
+	items  map[string]*remote.Item
+	data   map[string][]byte
+	up     map[string]*memUpload
+	expire int
+	chunks []int
+	lim    *limit.Limiter
 }
 
 type memUpload struct {
@@ -172,7 +170,6 @@ func TestAnotherProvider(t *testing.T) {
 		t.Fatalf("checked against its MD5: %+v", get("doc"))
 	}
 
-	// a folder, a file in it in chunks of the drive's own unit — the first session expires on the way
 	m.expire = 1
 	dir := &store.Item{DriveID: "d", ID: store.NewLocalID(), ParentDrive: "d", ParentID: "root", Name: "Work", Dir: true, Scope: "me"}
 	_ = st.Update(ctx, func(tx *store.Tx) error {
@@ -191,7 +188,6 @@ func TestAnotherProvider(t *testing.T) {
 		t.Fatalf("chunks %v", m.chunks)
 	}
 
-	// changed in both places: both kept
 	e.write(t, get("doc"), "mine")
 	m.mu.Lock()
 	m.put("doc", "root", "doc.txt", []byte("theirs, newer"), time.Unix(1800000000, 0))

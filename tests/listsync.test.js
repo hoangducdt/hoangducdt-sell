@@ -1,6 +1,4 @@
 "use strict";
-// lib/listsync.js: a list shown by a Repeater kept in place (rows updated, not rebuilt) — a progress bar
-// rebuilt on every update never animated and the card flickered (6.159.11, the user saw it)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const L = require("../lib/listsync.js");
@@ -24,7 +22,6 @@ test("plan: the ops turn the old keys into the new ones; rows that stay are move
         const ops = L.plan(from, to);
         assert.deepEqual(apply(from, ops), to, JSON.stringify([from, to, ops]));
         const kept = from.filter(k => to.includes(k));
-        // only rows that go are removed, only new ones inserted: the others keep their delegate
         assert.equal(ops.filter(o => o.op === "remove").length, from.length - kept.length);
         assert.equal(ops.filter(o => o.op === "insert").length, to.length - kept.length);
     }

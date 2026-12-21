@@ -3,7 +3,6 @@ import QtQuick.Shapes
 import qs.theme
 import "../lib/edgeshape.js" as Edge
 
-// Panel background whose attached edges flow into the screen frame with concave ears.
 Shape {
     id: root
 

@@ -5,10 +5,6 @@ import Quickshell.Io
 import "../lib/fcitx.js" as F
 import "../lib/lotus.js" as LO
 
-// The fcitx5 input method and its Lotus (Vietnamese) engine, for Settings → Bàn phím & chuột → Bộ gõ.
-// Reads ~/.config/fcitx5/config, conf/lotus.conf and Lotus's list files (defaults are comments
-// there); changes go to fcitx5 itself over D-Bus (scripts/fcitx-set.py: backup first), which applies
-// and saves them — through a dotfiles symlink too.
 Singleton {
     id: root
 
@@ -20,22 +16,17 @@ Singleton {
     function check(): void { probe.running = true; }
     Component.onCompleted: check()
 
-    // the files as last read or as we last changed them: each change builds on the one before, even
-    // while that one is still being written (quick switches never undo each other)
     property string cfgText: ""
     property string lotusText: ""
     function cfg(section: string, key: string, fb: var): string { return F.get(cfgText, section, key, fb); }
     function lotus(key: string, fb: var): string { return F.get(lotusText, "", key, fb); }
-    // a change goes to fcitx5 itself (it checks, applies and saves it); the text here follows at once
     function setCfg(section: string, key: string, value: string): void {
         cfgText = F.set(cfgText, section, key, value);
-        // "Hotkey/TriggerKeys" + "0" → { Hotkey: { TriggerKeys: { 0: value } } }
         const v = {}; let o = v;
         for (const p of section.split("/").filter(x => x)) { o[p] = {}; o = o[p]; }
         o[key] = value;
         send("fcitx://config/global", v);
     }
-    // left Shift alone toggling the input method (fcitx5's default): on/off (lib/fcitx.js altShift)
     readonly property bool altShift: F.altShift(cfgText)
     function setAltShift(on: bool): void {
         cfgText = F.setAltShift(cfgText, on);
@@ -46,7 +37,6 @@ Singleton {
         const v = {}; v[key] = value;
         send("fcitx://config/addon/lotus", v);
     }
-    // Lotus's lists (macros, custom keymap, app rules): [{ field: value }]
     property var lists: ({ macro: [], keymap: [], apps: [] })
     readonly property var listUri: ({ macro: "fcitx://config/addon/lotus/lotus-macro", keymap: "fcitx://config/addon/lotus/custom_keymap", apps: "fcitx://config/addon/lotus/app_rules" })
     function setList(id: string, items: var): void {
@@ -56,7 +46,6 @@ Singleton {
         const v = {}; v[LO.LISTS[id].name] = entries;
         send(listUri[id], v);
     }
-    // a "keys" option (fcitx key list): its first key, in the option's own section
     function lotusKey(key: string, fb: string): string { return F.get(lotusText, key, "0", F.get(lotusText, "", key, fb)); }
     function setLotusKey(key: string, value: string): void {
         lotusText = F.set(lotusText, key, "0", value);
@@ -66,7 +55,6 @@ Singleton {
     function openLotus(): void { Quickshell.execDetached(["fcitx5-lotus-settings"]); }
     function openTool(): void { Quickshell.execDetached(["fcitx5-configtool"]); }
 
-    // (changes that come while one is being sent are gathered per settings page and sent next)
     function send(uri: string, values: var): void {
         if (writer.running) {
             const q = Object.assign({}, writer.queued ?? {});
@@ -94,7 +82,6 @@ Singleton {
             else { cfgFile.reload(); lotusFile.reload(); }
         }
     }
-    // (taken from the files only when none of our writes is pending: never over a newer change)
     FileView { id: cfgFile; path: root.dir + "/config"; watchChanges: true; printErrors: false; onFileChanged: reload()
                onLoaded: if (!writer.running && !writer.queued) root.cfgText = text() }
     Instantiator {

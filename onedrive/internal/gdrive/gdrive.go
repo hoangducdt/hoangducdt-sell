@@ -1,11 +1,3 @@
-// Package gdrive is Google Drive as a remote.Drive (docs/6.160.4-gdrive-client.md): the user's My Drive.
-// Beyond OneDrive's it has to deal with what Drive allows and a file system does not:
-//   - two items of one name in a folder: one shows with its ID in the name (names.Distinct);
-//   - "/" in names: shown as "∕";
-//   - online documents and shortcuts, which have no bytes: shown as small read-only HTML files that open
-//     them in the browser (link.go);
-//   - uploads that nothing stops from replacing a newer version or making a second file of the name: both
-//     are looked at before (StartUpload, UploadChunk).
 package gdrive
 
 import (
@@ -40,19 +32,17 @@ const (
 	fields = "id,name,mimeType,parents,md5Checksum,size,trashed,version,modifiedTime,capabilities(canEdit)"
 )
 
-// Options configures a Client. Zero values: Google.
 type Options struct {
-	API, Upload string // base URLs
+	API, Upload string
 	HTTP        graph.Options
 }
 
-// Client is a Google Drive. Safe for concurrent use.
 type Client struct {
 	h      *graph.Client
 	upload string
 
 	mu   sync.Mutex
-	root string // the ID of My Drive's root, which names the drive ("": not asked yet)
+	root string
 }
 
 var (
@@ -62,7 +52,6 @@ var (
 	_ remote.Versioner = (*Client)(nil)
 )
 
-// New returns a Client on the shared HTTP layer (retries, "slow down", one refresh on 401, speed limits).
 func New(o Options) *Client {
 	if o.API == "" {
 		o.API = defaultAPI
@@ -77,8 +66,6 @@ func New(o Options) *Client {
 	return &Client{h: graph.New(o.HTTP), upload: strings.TrimRight(o.Upload, "/")}
 }
 
-// ParseError reads Drive's {"error":{"code":403,"message":…,"errors":[{"reason":…,"location":…}]}} and the
-// token endpoint's {"error":"invalid_grant","error_description":…}.
 func ParseError(status int, body []byte) *graph.APIError {
 	var g struct {
 		Error struct {
@@ -107,12 +94,10 @@ func ParseError(status int, body []byte) *graph.APIError {
 	return e
 }
 
-// limited: Drive says "slow down" with a 403 too.
 func limited(e *graph.APIError) bool {
 	return e.Status == http.StatusForbidden && (e.Code == "rateLimitExceeded" || e.Code == "userRateLimitExceeded" || e.Code == "sharingRateLimitExceeded")
 }
 
-// call sends a JSON request (body may be nil) and decodes the answer into out (may be nil).
 func (c *Client) call(ctx context.Context, method, u string, q url.Values, body, out any) error {
 	if len(q) > 0 {
 		u += "?" + q.Encode()
@@ -142,7 +127,6 @@ func (c *Client) call(ctx context.Context, method, u string, q url.Values, body,
 
 func fileURL(id string) string { return "/files/" + url.PathEscape(id) }
 
-// file is a Drive file or folder.
 type file struct {
 	ID           string    `json:"id"`
 	Name         string    `json:"name"`
@@ -165,7 +149,6 @@ func (f *file) parent() string {
 	return f.Parents[0]
 }
 
-// online: no bytes of its own (a document of Google's editors, a shortcut).
 func (f *file) online() bool {
 	return strings.HasPrefix(f.MimeType, mimePrefix) && f.MimeType != mimeFolder
 }
@@ -179,7 +162,6 @@ func (c *Client) item(f *file, root string) remote.Item {
 		b := linkPage(f.ID)
 		it.Size, it.Hash, it.CTag, it.ReadOnly = int64(len(b)), hashOf(b), hashOf(b), true
 	default:
-		// the content tag is the hash: Drive's revision ID changes when the same bytes are sent again
 		it.Size, _ = strconv.ParseInt(f.Size, 10, 64)
 		it.Hash, it.CTag = f.MD5, f.MD5
 		it.ReadOnly = f.Capabilities.CanEdit != nil && !*f.Capabilities.CanEdit
@@ -188,13 +170,12 @@ func (c *Client) item(f *file, root string) remote.Item {
 		if it.ParentID = f.parent(); it.ParentID != "" {
 			it.ParentDrive = root
 		} else if !it.Deleted {
-			it.Hidden = true // shared with the user, not put in their drive
+			it.Hidden = true
 		}
 	}
 	return it
 }
 
-// rootID is the ID of My Drive's root.
 func (c *Client) rootID(ctx context.Context) (string, error) {
 	c.mu.Lock()
 	id := c.root
@@ -236,7 +217,6 @@ func (c *Client) Name() string                      { return "Google Drive" }
 func (c *Client) Names() remote.Names               { return rules{} }
 func (c *Client) Limits() (up, down *limit.Limiter) { return c.h.Upload, c.h.Download }
 
-// Account also asks the root again: another account may have signed in.
 func (c *Client) Account(ctx context.Context) (*remote.Account, error) {
 	c.mu.Lock()
 	c.root = ""
@@ -250,8 +230,8 @@ func (c *Client) Account(ctx context.Context) (*remote.Account, error) {
 			DisplayName string `json:"displayName"`
 		} `json:"user"`
 		Quota struct {
-			Limit string `json:"limit"` // absent: no limit
-			Usage string `json:"usage"` // Gmail and Photos too: what the limit counts
+			Limit string `json:"limit"`
+			Usage string `json:"usage"`
 		} `json:"storageQuota"`
 	}
 	if err := c.call(ctx, http.MethodGet, "/about", url.Values{"fields": {"user(displayName),storageQuota"}}, nil, &a); err != nil {
@@ -269,8 +249,6 @@ func (c *Client) Account(ctx context.Context) (*remote.Account, error) {
 	return out, nil
 }
 
-// Changes: a cursor is "list:<token>:<page>" while everything there is comes in (files.list), then
-// "changes:<token>", the token taken before the listing so that nothing changed during it is missed.
 func (c *Client) Changes(ctx context.Context, _ remote.Scope, cursor string) (*remote.Page, error) {
 	root, err := c.rootID(ctx)
 	if err != nil {
@@ -356,8 +334,6 @@ func (c *Client) changes(ctx context.Context, root, token string) (*remote.Page,
 	return out, nil
 }
 
-// items puts each folder before what is in it: Drive lists them in any order, and what appears in a pinned
-// folder is pinned only when the folder is known.
 func (c *Client) items(files []file, root string) []remote.Item {
 	at := make(map[string]int, len(files))
 	for i := range files {
@@ -383,13 +359,12 @@ func (c *Client) items(files []file, root string) []remote.Item {
 
 func (c *Client) Get(ctx context.Context, r remote.Ref) (*remote.Item, error) {
 	it, err := c.fileItem(ctx, http.MethodGet, fileURL(r.ID), nil, nil)
-	if err == nil && it.Deleted { // (in the bin: gone to everyone but the bin)
+	if err == nil && it.Deleted {
 		return nil, fmt.Errorf("%w: in the bin", remote.ErrNotFound)
 	}
 	return it, err
 }
 
-// Child finds the item shown as name; a folder before a file.
 func (c *Client) Child(ctx context.Context, parent remote.Ref, name string) (*remote.Item, error) {
 	root, err := c.rootID(ctx)
 	if err != nil {
@@ -430,7 +405,6 @@ func (c *Client) webLink(ctx context.Context, r remote.Ref) (string, error) {
 
 func (c *Client) WebURL(ctx context.Context, r remote.Ref) (string, error) { return c.webLink(ctx, r) }
 
-// taken returns ErrNameTaken when the folder has an item of that name: Drive would make a second one.
 func (c *Client) taken(ctx context.Context, parent remote.Ref, name string) error {
 	_, err := c.Child(ctx, parent, name)
 	switch {
@@ -449,8 +423,6 @@ func (c *Client) Mkdir(ctx context.Context, parent remote.Ref, name string) (*re
 	return c.create(ctx, map[string]any{"name": name, "mimeType": mimeFolder, "parents": []string{parent.ID}})
 }
 
-// create makes a file or folder under an ID asked for first: a create sent again (its answer lost, the
-// connection cut) finds that ID taken — the one made — and does not make a second (audit 6.160.8 R1-08).
 func (c *Client) create(ctx context.Context, meta map[string]any) (*remote.Item, error) {
 	var ids struct {
 		IDs []string `json:"ids"`
@@ -464,7 +436,7 @@ func (c *Client) create(ctx context.Context, meta map[string]any) (*remote.Item,
 	meta["id"] = ids.IDs[0]
 	it, err := c.fileItem(ctx, http.MethodPost, "/files", nil, meta)
 	var ae *graph.APIError
-	if errors.As(err, &ae) { // ID taken (409, said in more than one way): made by the try whose answer was lost
+	if errors.As(err, &ae) {
 		if made, gerr := c.fileItem(ctx, http.MethodGet, fileURL(ids.IDs[0]), nil, nil); gerr == nil {
 			return made, nil
 		}
@@ -498,18 +470,16 @@ func (c *Client) Move(ctx context.Context, r, parent remote.Ref, name string) (*
 	if n := f.named(name); n != f.Name {
 		body["name"] = n
 	}
-	if f.MimeType != mimeFolder && !f.Modified.IsZero() { // (a move would stamp it "now")
+	if f.MimeType != mimeFolder && !f.Modified.IsZero() {
 		body["modifiedTime"] = stamp(f.Modified)
 	}
 	return c.fileItem(ctx, http.MethodPatch, fileURL(r.ID), q, body)
 }
 
-// Delete moves it to the bin.
 func (c *Client) Delete(ctx context.Context, r remote.Ref) error {
 	return c.call(ctx, http.MethodPatch, fileURL(r.ID), url.Values{"fields": {"id"}}, map[string]any{"trashed": true}, nil)
 }
 
-// Restore takes it out of the bin.
 func (c *Client) Restore(ctx context.Context, r remote.Ref) error {
 	return c.call(ctx, http.MethodPatch, fileURL(r.ID), url.Values{"fields": {"id"}}, map[string]any{"trashed": false}, nil)
 }
@@ -518,7 +488,7 @@ func (c *Client) Open(ctx context.Context, r remote.Ref, from, to int64) (*remot
 	resp, err := c.h.Do(ctx, &graph.Request{URL: fileURL(r.ID) + "?alt=media",
 		Header: http.Header{"Range": {fmt.Sprintf("bytes=%d-%d", from, to-1)}}})
 	var ae *graph.APIError
-	if errors.As(err, &ae) && ae.Code == "fileNotDownloadable" { // an online document, a shortcut
+	if errors.As(err, &ae) && ae.Code == "fileNotDownloadable" {
 		b := linkPage(r.ID)
 		from, to = min(from, int64(len(b))), min(to, int64(len(b)))
 		return &remote.Body{ReadCloser: io.NopCloser(bytes.NewReader(b[from:to]))}, nil
@@ -538,10 +508,8 @@ func (c *Client) NewHash() remote.Hasher { return newMD5() }
 
 func stamp(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000Z") }
 
-// ChunkUnit: Drive takes chunks of a multiple of 256 KiB.
 func (c *Client) ChunkUnit() int64 { return 256 << 10 }
 
-// PutEmpty: a new file of nothing but its name; over another, no bytes as its content.
 func (c *Client) PutEmpty(ctx context.Context, t remote.Target) (*remote.Item, error) {
 	if t.Item.ID == "" {
 		if err := c.taken(ctx, t.Parent, t.Name); err != nil {
@@ -559,7 +527,6 @@ func (c *Client) PutEmpty(ctx context.Context, t remote.Target) (*remote.Item, e
 	return c.fileItem(ctx, http.MethodPatch, fileURL(t.Item.ID), nil, map[string]any{"modifiedTime": stamp(t.MTime)})
 }
 
-// unchanged: the file's content is still the version ctag ("": not known) and can be replaced.
 func (c *Client) unchanged(ctx context.Context, id, ctag string) error {
 	f, err := c.raw(ctx, id)
 	switch {
@@ -575,8 +542,6 @@ func (c *Client) unchanged(ctx context.Context, id, ctag string) error {
 	return nil
 }
 
-// A session, as the daemon keeps it: the URL, then the item replaced and the version it had (Drive has no
-// "only if unchanged": UploadChunk looks again before the last chunk).
 type session struct{ url, id, ctag string }
 
 func (s session) String() string { return strings.Join([]string{s.url, s.id, s.ctag}, "\n") }
@@ -622,7 +587,6 @@ func (c *Client) StartUpload(ctx context.Context, t remote.Target) (string, erro
 	return u, err
 }
 
-// put sends to the session: nil item and how many bytes it has when it wants more (308).
 func (c *Client) put(ctx context.Context, u, contentRange string, body func() (io.Reader, error), again func(context.Context) error) (*remote.Item, int64, error) {
 	root, err := c.rootID(ctx)
 	if err != nil {
@@ -637,10 +601,10 @@ func (c *Client) put(ctx context.Context, u, contentRange string, body func() (i
 		return nil, 0, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusPermanentRedirect { // 308 "resume incomplete": bytes=0-<last>
+	if resp.StatusCode == http.StatusPermanentRedirect {
 		_, last, ok := strings.Cut(resp.Header.Get("Range"), "-")
 		if !ok {
-			return nil, 0, nil // (nothing yet)
+			return nil, 0, nil
 		}
 		n, err := strconv.ParseInt(last, 10, 64)
 		if err != nil {
@@ -663,7 +627,7 @@ func (c *Client) UploadOffset(ctx context.Context, v string) (int64, *remote.Ite
 
 func (c *Client) UploadChunk(ctx context.Context, v string, data []byte, off, total int64) (*remote.Item, error) {
 	s, end := parseSession(v), off+int64(len(data))
-	var check func(context.Context) error // the last chunk replaces the file: only over the version it was based on
+	var check func(context.Context) error
 	if s.id != "" && end == total {
 		check = func(ctx context.Context) error {
 			err := c.unchanged(ctx, s.id, s.ctag)
@@ -678,7 +642,7 @@ func (c *Client) UploadChunk(ctx context.Context, v string, data []byte, off, to
 	}
 	it, n, err := c.put(ctx, s.url, fmt.Sprintf("bytes %d-%d/%d", off, end-1, total),
 		func() (io.Reader, error) { return c.h.Upload.Reader(ctx, bytes.NewReader(data)), nil }, check)
-	if err == nil && it == nil && n != end { // (it kept less than was sent)
+	if err == nil && it == nil && n != end {
 		return nil, remote.ErrOffset
 	}
 	return it, err
@@ -686,7 +650,7 @@ func (c *Client) UploadChunk(ctx context.Context, v string, data []byte, off, to
 
 func (c *Client) CancelUpload(ctx context.Context, v string) error {
 	resp, err := c.h.Do(ctx, &graph.Request{Method: http.MethodDelete, URL: parseSession(v).url, NoAuth: true})
-	if s := graph.StatusOf(err); s == 499 || s == http.StatusNotFound || s == http.StatusGone { // (499: cancelled)
+	if s := graph.StatusOf(err); s == 499 || s == http.StatusNotFound || s == http.StatusGone {
 		return nil
 	}
 	if err != nil {
@@ -735,7 +699,7 @@ func (c *Client) Versions(ctx context.Context, r remote.Ref) ([]remote.Version, 
 			break
 		}
 	}
-	slices.Reverse(vs) // (Drive: oldest first)
+	slices.Reverse(vs)
 	return vs, nil
 }
 
@@ -747,7 +711,6 @@ func (c *Client) OpenVersion(ctx context.Context, r remote.Ref, version string) 
 	return resp.Body, nil
 }
 
-// sized tells the HTTP layer how long a stream is.
 type sized struct {
 	io.Reader
 	n int
@@ -755,7 +718,6 @@ type sized struct {
 
 func (s sized) Len() int { return s.n }
 
-// RestoreVersion sends the old content again as the newest (Drive has no "restore").
 func (c *Client) RestoreVersion(ctx context.Context, r remote.Ref, version string) error {
 	vs, err := c.Versions(ctx, r)
 	if err != nil {
@@ -774,7 +736,7 @@ func (c *Client) RestoreVersion(ctx context.Context, r remote.Ref, version strin
 	if err != nil {
 		return err
 	}
-	var open []io.Closer // (one for each try)
+	var open []io.Closer
 	defer func() {
 		for _, b := range open {
 			b.Close()
@@ -787,14 +749,13 @@ func (c *Client) RestoreVersion(ctx context.Context, r remote.Ref, version strin
 		}
 		open = append(open, b)
 		return sized{io.LimitReader(b, size), int(size)}, nil
-	}, nil) // (asked for over whatever version is there)
+	}, nil)
 	if err == nil && it == nil {
 		return errors.New("google: the version was not taken whole")
 	}
 	return err
 }
 
-// shown is the name in the folder here.
 func (f *file) shown() string {
 	n := strings.ReplaceAll(f.Name, "/", "∕")
 	n = strings.Map(func(r rune) rune {
@@ -812,7 +773,6 @@ func (f *file) shown() string {
 	return shorten(n, "")
 }
 
-// named is the name in the cloud for a wish made here: unchanged when the wish is how the item shows.
 func (f *file) named(wish string) string {
 	n := f.shown()
 	if wish == n || wish == (rules{}).Distinct(n, f.ID) {
@@ -824,10 +784,8 @@ func (f *file) named(wish string) string {
 	return wish
 }
 
-// maxName is the longest name a Linux file system takes, in bytes.
 const maxName = 255
 
-// shorten is name + tail within maxName: name loses its end, its extension kept.
 func shorten(name, tail string) string {
 	if len(name)+len(tail) <= maxName {
 		return name + tail

@@ -5,14 +5,11 @@ import Quickshell.Io
 import "../lib/filepreview.js" as Fp
 import "../lib/proc.js" as Proc
 
-// 6.105.1: the preview of the file selected in the launcher (lib/filepreview.js): an image as is, the first
-// page of a PDF (pdftoppm, ~/.cache/hoangducdt/previews), the first lines of a text file. Read 150 ms
-// after the selection settles; one file at a time.
 Singleton {
     id: root
 
-    property string path: ""             // the file shown (or being read)
-    property var info: Fp.parse("")      // { state, size, mtime, text, png }
+    property string path: ""
+    property var info: Fp.parse("")
     property bool busy: false
     property string _want: ""
 

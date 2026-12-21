@@ -7,23 +7,18 @@ import qs.services
 import qs.components
 import "../../lib/launcher.js" as L
 
-// Pick one of the installed apps (icon, name, description, app-id), filtered as you type; Enter
-// takes the only match / an exact app-id, or the typed text as an app-id when nothing matches
-// (lib/launcher.js enterPick). `extra` adds entries (e.g. installed games); `includeRunning`
-// appends open windows whose app_id is not already listed.
 ColumnLayout {
     id: root
 
     property string title: I18n.tr("Thêm ứng dụng")
     property string placeholder: I18n.tr("Gõ tên ứng dụng để lọc, hoặc app-id rồi Enter")
-    property var exclude: []              // app-ids not offered (already there)
-    property var extra: []                // [{ id, name, comment, icon, image }] shown alongside installed apps
-    property bool includeRunning: true    // include open Niri windows not in Apps.list
+    property var exclude: []
+    property var extra: []
+    property bool includeRunning: true
     property int maxListHeight: 300
     signal picked(string id)
     signal pickedEntry(var entry)
 
-    // (a Steam-made game shortcut: the game's window id, so it merges with the game from `extra`)
     function idOf(e: var): string { return L.steamAppId(e) || e.startupClass || e.id || ""; }
     function pick(id: string, entry: var): void {
         if (!id) return;
@@ -82,9 +77,6 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 6
             clip: true
-            // no off-screen buffer: ListView fills it ~200 ms later with asynchronous incubation, and
-            // closing Settings then destroyed the page mid-incubation (WARN "Cannot create delegate",
-            // audit 6.160.8 P5-4); the list is at most a few rows tall, its visible rows are made at once
             cacheBuffer: 0
             model: root.matches
             delegate: StyledRect {

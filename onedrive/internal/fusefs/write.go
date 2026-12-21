@@ -19,11 +19,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// Changes made here (6.159.5.1): every one is done to the store and the cache first — the item is marked
-// changed (durably, synchronous=FULL) before the kernel gets an answer — and queued for the cloud; nothing
-// waits for the network. A file opened for writing is downloaded whole first (an upload sends the whole
-// file); offline, only a file already here can be changed.
-
 var (
 	_ fs.NodeCreater   = (*node)(nil)
 	_ fs.NodeMkdirer   = (*node)(nil)
@@ -37,23 +32,18 @@ var (
 	_ fs.NodeReleaser  = (*node)(nil)
 )
 
-// writer is a file open for writing: its size and mtime live here until flushed to the store.
 type writer struct {
 	f     *os.File
 	open  int
 	size  int64
 	mtime time.Time
-	dirty bool // size / mtime not in the store yet
+	dirty bool
 }
 
-// renameNoReplace is RENAME_NOREPLACE of renameat2(2); RENAME_EXCHANGE and whiteouts are refused.
 const renameNoReplace = 1
 
-// handle marks a writable open.
 type handle struct {
-	ino uint64
-	// opened with O_APPEND: writes go at the end of the file here — the kernel's offset comes from the size
-	// it holds, which a version from the cloud may have changed (it does not ask again before appending)
+	ino    uint64
 	append bool
 }
 
@@ -72,7 +62,6 @@ func errno(err error) syscall.Errno {
 	return syscall.EIO
 }
 
-// overlay applies an open writer's size / mtime to an item read from the store.
 func (f *FS) overlay(it *store.Item) *store.Item {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -84,7 +73,6 @@ func (f *FS) overlay(it *store.Item) *store.Item {
 	return it
 }
 
-// names are the drive's rules for file names.
 func (f *FS) names() remote.Names {
 	if f.Names == nil {
 		return names.OneDrive{}
@@ -92,7 +80,6 @@ func (f *FS) names() remote.Names {
 	return f.Names
 }
 
-// scopeOf is the delta scope of what is made inside folder it.
 func scopeOf(it *store.Item) string {
 	if it.RemoteID != "" {
 		return delta.SharedScope(it.RemoteID)
@@ -100,7 +87,6 @@ func scopeOf(it *store.Item) string {
 	return it.Scope
 }
 
-// parent returns the node's own item and where its children go.
 func (n *node) parent(tx *store.Tx) (*store.Item, string, string, error) {
 	p, err := tx.ByInode(n.StableAttr().Ino)
 	if err != nil || p == nil {
@@ -113,8 +99,6 @@ func (n *node) parent(tx *store.Tx) (*store.Item, string, string, error) {
 	return p, d, id, nil
 }
 
-// clash returns a visible child of (drive, id) that OneDrive would see as name (it ignores case), skipping
-// the item self.
 func (f *FS) clash(tx *store.Tx, drive, id, name string, self *store.Item) (*store.Item, error) {
 	kids, err := tx.VisibleChildren(drive, id)
 	if err != nil {
@@ -137,15 +121,11 @@ func (f *FS) openFile(it *store.Item, flag int) (*os.File, error) {
 	return os.OpenFile(p, flag|os.O_RDWR, 0o600)
 }
 
-// preparing: the opens for writing of a file under way (n), and whether one found the file with nothing
-// changed here (clean: the cloud's contents — the first writer cuts what is behind its size)
 type preparing struct {
 	n     int
 	clean bool
 }
 
-// prepare holds a place for a writer of ino before its change is written down: from then the queue sees it as
-// being written (it read the whole file, old tail included, in the gap — F2). The returned func lets it go.
 func (f *FS) prepare(ino uint64) func() {
 	f.mu.Lock()
 	p := f.preparing[ino]
@@ -164,7 +144,6 @@ func (f *FS) prepare(ino uint64) func() {
 	}
 }
 
-// found clean: an open of ino saw nothing changed here (the first writer registered cuts — F1)
 func (f *FS) foundClean(ino uint64) {
 	f.mu.Lock()
 	if p := f.preparing[ino]; p != nil {
@@ -173,13 +152,9 @@ func (f *FS) foundClean(ino uint64) {
 	f.mu.Unlock()
 }
 
-// startWriting registers a writable open of it (file already prepared).
 func (f *FS) startWriting(it *store.Item, file *os.File) (*handle, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	// whether to cut: decided here, by the first writer, for every open prepared with it — not by the open
-	// that registers first (one seeing another's change written down did not cut, nor then the one that
-	// found it clean: F1). Taken once: an open after this writer is gone finds the change here.
 	cut := false
 	if p := f.preparing[it.Inode]; p != nil && f.writers[it.Inode] == nil {
 		cut, p.clean = p.clean, false
@@ -189,12 +164,6 @@ func (f *FS) startWriting(it *store.Item, file *os.File) (*handle, error) {
 		file.Close()
 		return &handle{ino: it.Inode}, nil
 	}
-	// the first writer: the file here holds no more than its recorded size. An older, longer version can still
-	// be behind it (emptied in the cloud: nothing to download, the old bytes stay), and the upload reads the
-	// whole file — its old tail went to the cloud (audit 6.160.8 R1-05). Not with a writer already on it: its
-	// writes are in the file before they are in the record; nor with a change of its own waiting to be sent
-	// (cut: the cloud's contents, nothing changed here — a size not recorded, a store error at a close, would
-	// lose the bytes written). Not cut: refused, never sent.
 	var err error
 	var st os.FileInfo
 	if cut {
@@ -211,7 +180,6 @@ func (f *FS) startWriting(it *store.Item, file *os.File) (*handle, error) {
 	return &handle{ino: it.Inode}, nil
 }
 
-// markChanged makes it the changed-here copy, durably, and queues its upload.
 func (f *FS) markChanged(tx *store.Tx, it *store.Item) error {
 	it.Dirty, it.Content = true, store.Available
 	if err := tx.Put(it); err != nil {
@@ -223,19 +191,14 @@ func (f *FS) markChanged(tx *store.Tx, it *store.Item) error {
 	return tx.Enqueue(it.DriveID, it.ID, store.KindUpload)
 }
 
-// errNewerVersion: the cloud's content changed while it was being fetched for writing (EAGAIN if it keeps
-// changing).
 var errNewerVersion = fmt.Errorf("changed in the cloud meanwhile: %w", syscall.EAGAIN)
 
-// errDropped: the cache let go of the file between its download and the change (EAGAIN if it keeps on).
 var errDropped = fmt.Errorf("no longer whole here: %w", syscall.EAGAIN)
 
-// sameVersion: the same content in the cloud.
 func sameVersion(a, b *store.Item) bool {
 	return a.CTag == b.CTag && a.QuickXor == b.QuickXor && a.Size == b.Size
 }
 
-// openWrite prepares a file for writing: whole here, marked changed, earlier downloads settled.
 func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Errno) {
 	it, e := n.item(ctx)
 	if e != 0 {
@@ -251,12 +214,12 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 		return nil, syscall.EACCES
 	}
 	trunc := flags&syscall.O_TRUNC != 0
-	defer n.fsys.prepare(it.Inode)() // (a writer to come: the queue waits — F2)
+	defer n.fsys.prepare(it.Inode)()
 	var err error
 	for try := 0; ; try++ {
 		if !trunc && !content.Local(it) {
 			if err := n.fsys.C.Hydrate(ctx, it); err != nil {
-				return nil, syscall.EIO // offline and not all here: cannot be changed now
+				return nil, syscall.EIO
 			}
 			if hook := n.fsys.afterHydrate.Load(); hook != nil {
 				(*hook)()
@@ -267,13 +230,11 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 			if err != nil || cur == nil {
 				return errors.Join(err, syscall.ENOENT)
 			}
-			// a newer version came meanwhile: what is here is the old one — the edit would be made on it
-			// and sent over the newer with no conflict copy (audit 6.159.10 F-01); its bytes first
 			if !trunc && !content.Local(it) && !content.Local(cur) && !sameVersion(it, cur) {
 				*it = *cur
 				return errNewerVersion
 			}
-			if !trunc && !content.Local(cur) { // (marked changed with parts missing, zeros would be uploaded)
+			if !trunc && !content.Local(cur) {
 				if whole, err := n.fsys.C.WholeIn(tx, cur); err != nil {
 					return err
 				} else if !whole {
@@ -281,7 +242,7 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 				}
 			}
 			*it = *cur
-			if !cur.Dirty { // (no change of its own here before this one: the file holds the cloud's contents)
+			if !cur.Dirty {
 				n.fsys.foundClean(it.Inode)
 			}
 			if trunc {
@@ -306,7 +267,7 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 	if trunc {
 		flag = os.O_TRUNC | os.O_CREATE
 	} else if it.Size == 0 {
-		flag = os.O_CREATE // (an empty file of the cloud: nothing was downloaded)
+		flag = os.O_CREATE
 	}
 	file, err := n.fsys.openFile(it, flag)
 	if err != nil {
@@ -319,7 +280,6 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 	return h, 0
 }
 
-// Write writes at off into the file here.
 func (n *node) Write(ctx context.Context, fh fs.FileHandle, data []byte, off int64) (uint32, syscall.Errno) {
 	h, ok := fh.(*handle)
 	if !ok {
@@ -338,7 +298,7 @@ func (n *node) Write(ctx context.Context, fh fs.FileHandle, data []byte, off int
 		n.fsys.mu.Unlock()
 	}
 	got, err := w.f.WriteAt(data, off)
-	if moved { // the kernel's size was not the file's: it asks again
+	if moved {
 		go n.NotifyContent(-1, 0)
 	}
 	n.fsys.mu.Lock()
@@ -353,7 +313,6 @@ func (n *node) Write(ctx context.Context, fh fs.FileHandle, data []byte, off int
 	return uint32(got), 0
 }
 
-// persist writes an open file's size and mtime to the store.
 func (f *FS) persist(ctx context.Context, ino uint64, sync bool) syscall.Errno {
 	f.mu.Lock()
 	w := f.writers[ino]
@@ -375,7 +334,7 @@ func (f *FS) persist(ctx context.Context, ino uint64, sync bool) syscall.Errno {
 	err := f.S.Update(ctx, func(tx *store.Tx) error {
 		it, err := tx.ByInode(ino)
 		if err != nil || it == nil {
-			return err // deleted while open
+			return err
 		}
 		it.Size, it.MTime = size, mtime
 		return f.markChanged(tx, it)
@@ -383,7 +342,6 @@ func (f *FS) persist(ctx context.Context, ino uint64, sync bool) syscall.Errno {
 	return errno(err)
 }
 
-// Flush (close) saves the size and mtime.
 func (n *node) Flush(ctx context.Context, fh fs.FileHandle) syscall.Errno {
 	if h, ok := fh.(*handle); ok {
 		return n.fsys.persist(ctx, h.ino, false)
@@ -391,7 +349,6 @@ func (n *node) Flush(ctx context.Context, fh fs.FileHandle) syscall.Errno {
 	return 0
 }
 
-// Fsync syncs the file here and saves its size and mtime.
 func (n *node) Fsync(ctx context.Context, fh fs.FileHandle, _ uint32) syscall.Errno {
 	if h, ok := fh.(*handle); ok {
 		return n.fsys.persist(ctx, h.ino, true)
@@ -399,7 +356,6 @@ func (n *node) Fsync(ctx context.Context, fh fs.FileHandle, _ uint32) syscall.Er
 	return 0
 }
 
-// Release ends a writable open; the last one closes the file (the upload may go once nothing writes).
 func (n *node) Release(ctx context.Context, fh fs.FileHandle) syscall.Errno {
 	h, ok := fh.(*handle)
 	if !ok {
@@ -420,21 +376,19 @@ func (n *node) Release(ctx context.Context, fh fs.FileHandle) syscall.Errno {
 	return e
 }
 
-// Writing reports whether a file is open for writing (the upload waits for it to be closed).
 func (f *FS) Writing(ino uint64) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.writers[ino] != nil || f.preparing[ino] != nil
 }
 
-// Setattr: size (truncate) and, for a file changed here, mtime; mode and owner are not kept by OneDrive.
 func (n *node) Setattr(ctx context.Context, fh fs.FileHandle, in *fuse.SetAttrIn, out *fuse.AttrOut) syscall.Errno {
 	ino := n.StableAttr().Ino
 	if size, ok := in.GetSize(); ok {
 		h, open := fh.(*handle)
 		if !open || h == nil {
 			var flags uint32
-			if size == 0 { // (cut to nothing: nothing of it needed — offline it was EIO, audit 6.159.10 F-25)
+			if size == 0 {
 				flags = syscall.O_TRUNC
 			}
 			var e syscall.Errno
@@ -471,7 +425,6 @@ func (n *node) Setattr(ctx context.Context, fh fs.FileHandle, in *fuse.SetAttrIn
 				return e
 			}
 		} else {
-			// a file changed here keeps the mtime it is given (cp -p, rsync); a clean one keeps the cloud's
 			err := n.fsys.S.Update(ctx, func(tx *store.Tx) error {
 				it, err := tx.ByInode(ino)
 				if err != nil || it == nil || !content.Local(it) {
@@ -488,7 +441,6 @@ func (n *node) Setattr(ctx context.Context, fh fs.FileHandle, in *fuse.SetAttrIn
 	return n.Getattr(ctx, fh, out)
 }
 
-// Create makes a new file here and opens it for writing.
 func (n *node) Create(ctx context.Context, name string, flags, mode uint32, out *fuse.EntryOut) (*fs.Inode, fs.FileHandle, uint32, syscall.Errno) {
 	if err := n.fsys.names().Check(name); err != nil {
 		return nil, nil, 0, syscall.EINVAL
@@ -513,14 +465,13 @@ func (n *node) Create(ctx context.Context, name string, flags, mode uint32, out 
 	if err != nil {
 		return nil, nil, 0, errno(err)
 	}
-	h, err := n.fsys.startWriting(it, file) // (made empty: O_TRUNC; nothing prepared, nothing cut)
+	h, err := n.fsys.startWriting(it, file)
 	if err != nil {
 		return nil, nil, 0, errno(err)
 	}
 	return n.child(ctx, it, 0, out), h, 0, 0
 }
 
-// Mkdir makes a folder here.
 func (n *node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.EntryOut) (*fs.Inode, syscall.Errno) {
 	if err := n.fsys.names().Check(name); err != nil {
 		return nil, syscall.EINVAL
@@ -548,7 +499,6 @@ func (n *node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.En
 	return n.child(ctx, it, 0, out), 0
 }
 
-// remove deletes it here: an item never uploaded just goes; any other is hidden and its deletion queued.
 func (f *FS) remove(tx *store.Tx, it *store.Item) error {
 	for _, k := range []string{store.KindUpload, store.KindMove, store.KindMkdir, store.KindDownload} {
 		if err := tx.Dequeue(it.DriveID, it.ID, k); err != nil {
@@ -585,7 +535,7 @@ func (n *node) unlink(ctx context.Context, name string, dir bool) syscall.Errno 
 		case !dir && it.Dir:
 			return syscall.EISDIR
 		case it.RemoteID != "":
-			return syscall.EPERM // removing a shared folder from "my files" is not done from here
+			return syscall.EPERM
 		}
 		if dir {
 			cd, cid := dirOf(it)
@@ -601,19 +551,16 @@ func (n *node) unlink(ctx context.Context, name string, dir bool) syscall.Errno 
 	return errno(err)
 }
 
-// Unlink deletes a file.
 func (n *node) Unlink(ctx context.Context, name string) syscall.Errno {
 	return n.unlink(ctx, name, false)
 }
 
-// Rmdir deletes an empty folder.
 func (n *node) Rmdir(ctx context.Context, name string) syscall.Errno {
 	return n.unlink(ctx, name, true)
 }
 
-// Rename renames / moves here and queues the move; a target of the same name is replaced (POSIX).
 func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedder, newName string, flags uint32) syscall.Errno {
-	if flags&^renameNoReplace != 0 { // RENAME_EXCHANGE, whiteouts
+	if flags&^renameNoReplace != 0 {
 		return syscall.EINVAL
 	}
 	if err := n.fsys.names().Check(newName); err != nil {
@@ -623,8 +570,6 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 	if !ok {
 		return syscall.EXDEV
 	}
-	// a file about to be replaced (an editor's safe-save): its downloads end first, none starts until it is
-	// replaced — one opening it after wrote the cloud's old bytes over the new content (audit 6.159.10 F-15)
 	var target *store.Item
 	_ = n.fsys.S.View(ctx, func(tx *store.Tx) error {
 		_, nd, nid, err := np.parent(tx)
@@ -657,9 +602,9 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 			return err
 		}
 		if nd != src.DriveID {
-			return syscall.EXDEV // between the user's drive and a shared one: copy, then delete
+			return syscall.EXDEV
 		}
-		if src.Dir { // never into itself
+		if src.Dir {
 			for at := nid; at != ""; {
 				if at == src.ID {
 					return syscall.EINVAL
@@ -678,7 +623,7 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 		if old != nil {
 			switch {
 			case old.Name != newName:
-				return syscall.EEXIST // another name OneDrive sees as the same: never silently replaced
+				return syscall.EEXIST
 			case flags&renameNoReplace != 0:
 				return syscall.EEXIST
 			case old.Dir && !src.Dir:
@@ -694,7 +639,7 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 					return errors.Join(err, syscall.ENOTEMPTY)
 				}
 			}
-			if old.ReadOnly { // (its place taken by other content: an online document lost)
+			if old.ReadOnly {
 				return syscall.EACCES
 			}
 			if !old.Dir && src.IsLocal() && !old.IsLocal() && old.RemoteID == "" {
@@ -708,7 +653,7 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 			return nil
 		}
 		src.Name, src.ParentDrive, src.ParentID = newName, nd, nid
-		if !src.IsLocal() { // a new item goes up with its current name anyway
+		if !src.IsLocal() {
 			src.LocalMeta = true
 			if err := tx.Enqueue(src.DriveID, src.ID, store.KindMove); err != nil {
 				return err
@@ -722,12 +667,9 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 	return errno(err)
 }
 
-// replaceContent is the safe-save of editors (write a new file, rename it over the old one): the cloud
-// item keeps its ID — and so its version history and shares — and gets the new content as a change; the
-// inode is the renamed file's (the old file is gone, as POSIX says).
 func (f *FS) replaceContent(tx *store.Tx, src, old *store.Item) error {
 	from, to := f.C.Path(src.DriveID, src.ID), f.C.Path(old.DriveID, old.ID)
-	if err := tx.Delete(src.DriveID, src.ID); err != nil { // (its inode moves to old: unique)
+	if err := tx.Delete(src.DriveID, src.ID); err != nil {
 		return err
 	}
 	if err := tx.DeleteCache(src.DriveID, src.ID); err != nil {
@@ -739,7 +681,7 @@ func (f *FS) replaceContent(tx *store.Tx, src, old *store.Item) error {
 	if err := os.Rename(from, to); err != nil {
 		return err
 	}
-	tx.OnRollback(func() { _ = os.Rename(to, from) }) // (the only copy back where the database points — F-14)
+	tx.OnRollback(func() { _ = os.Rename(to, from) })
 	for _, k := range []string{store.KindDownload, store.KindMove} {
 		if err := tx.Dequeue(old.DriveID, old.ID, k); err != nil {
 			return err
@@ -747,7 +689,7 @@ func (f *FS) replaceContent(tx *store.Tx, src, old *store.Item) error {
 	}
 	old.Inode, old.Size, old.MTime = src.Inode, src.Size, src.MTime
 	f.mu.Lock()
-	if w := f.writers[src.Inode]; w != nil { // still open: its size is the truth
+	if w := f.writers[src.Inode]; w != nil {
 		old.Size, old.MTime = w.size, w.mtime
 	}
 	f.mu.Unlock()
@@ -760,7 +702,6 @@ func (f *FS) notify() {
 	}
 }
 
-// Recover, at start, fixes what a crash may have left: a file changed here gets the size its file has.
 func (f *FS) Recover(ctx context.Context) error {
 	return f.S.Update(ctx, func(tx *store.Tx) error {
 		q, err := tx.Transfers(store.KindUpload)

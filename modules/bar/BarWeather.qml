@@ -4,7 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Current weather in the bar (needs weather.city). Click: dashboard.
 BarChip {
     readonly property var f: Weather.forecast
     readonly property bool shown: Weather.city !== ""

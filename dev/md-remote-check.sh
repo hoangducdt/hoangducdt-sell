@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# md-remote-check.sh — does Qt's MarkdownText (the AI panel's renderer) load any URL from model text once it
-# went through lib/ai.js safeMarkdown? (audit 6 R2#H2). Renders each payload, filtered, in an offscreen
-# TextEdit next to a local http server; prints the requests the server got. Expected: only "control-*".
-#   dev/md-remote-check.sh            (needs qt6-declarative's `qml`, python3)
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 w="$(mktemp -d)"; trap 'kill "$srv" 2>/dev/null || true; rm -rf "$w"' EXIT
@@ -24,7 +20,6 @@ Item { width: 600; height: 2000
   Column { width: 600
     Repeater { model: payloads.length
       TextEdit { required property int index; width: 600; textFormat: TextEdit.MarkdownText; readOnly: true; text: A.safeMarkdown(payloads[index]) } }
-    // control: unfiltered, must be fetched (proves the check can see a load)
     TextEdit { width: 600; textFormat: TextEdit.MarkdownText; readOnly: true; text: '<table background="$u/control-raw.png"><tr><td>x</td></tr></table>' }
   }
   Timer { interval: 4000; running: true; onTriggered: Qt.quit() }

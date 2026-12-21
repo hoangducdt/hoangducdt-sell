@@ -2,19 +2,16 @@ import QtQuick
 import QtQuick.Shapes
 import "../../lib/annotate.js" as A
 
-// 6.134.1: one annotation shape (lib/annotate.js), drawn in the image's own pixels
 Item {
     id: root
     property var shape: null
-    property Item src: null              // the picture (blur reads it)
+    property Item src: null
     property real imgW: 0
     property real imgH: 0
     readonly property string kind: shape?.kind ?? ""
     readonly property color col: shape?.color ?? "red"
     readonly property real w: shape?.width ?? 3
     readonly property var head: kind === "arrow" ? A.arrowHead(shape.x1, shape.y1, shape.x2, shape.y2, w) : []
-    // (the line stops inside the head: its square end never shows past the tip)
-    // (bindings settle in any order while the list of shapes changes: undo / redo)
     readonly property bool hasHead: kind === "arrow" && !!shape && head.length === 2
     readonly property real stopX: hasHead ? (head[0].x + head[1].x) / 2 : 0
     readonly property real stopY: hasHead ? (head[0].y + head[1].y) / 2 : 0
@@ -47,7 +44,6 @@ Item {
             }
         }
     }
-    // 6.134.2: blur — the picture under the region drawn from a texture of a few big cells, unsmoothed
     ShaderEffectSource {
         readonly property var r: root.kind === "blur" ? A.rectOf(root.shape, root.imgW, root.imgH) : ({ x: 0, y: 0, w: 0, h: 0 })
         readonly property var g: A.pixelGrid(r.w, r.h)
@@ -67,7 +63,6 @@ Item {
         color: root.col
         font.pixelSize: root.shape?.size ?? 28
         font.weight: Font.Bold
-        // (an outline in the opposite tone: readable on any background)
         style: Text.Outline
         styleColor: Qt.colorEqual(root.col, "#000000") ? "white" : "black"
     }

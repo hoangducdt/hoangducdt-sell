@@ -159,8 +159,6 @@ test("needsShared / ownWith", () => {
     assert.deepStrictEqual(P.ownWith([], "-x", true), []);
 });
 
-// a network's own DNS with backups (as the shared one — hoangducdt-dot DNS_FALLBACK): the main provider's
-// servers, then each backup's in order; picked back from the profile's DNS
 test("dnsPickFb / dnsFillFb: a preset and its backups in order, custom when the servers are not whole providers", () => {
     const V = require("../lib/vpnextra.js");
     const f = P.dnsFillFb(V.DNS_PRESETS, "cloudflare", ["quad9", "google"]);

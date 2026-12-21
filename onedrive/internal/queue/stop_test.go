@@ -22,8 +22,6 @@ type slowDrive struct{ remote.Drive }
 
 func (d slowDrive) NewHash() remote.Hasher { return slowHash{d.Drive.NewHash()} }
 
-// the hash of a big file before it is sent ends with the run: a stop of the service waited for it, past
-// systemd's stop timeout, and was killed (audit 6.160.8.10 U1)
 func TestSnapStopsWithTheRun(t *testing.T) {
 	e := setup(t)
 	it := &store.Item{DriveID: "0a1b2c3d4e5f6071", ID: "big", MTime: e.day}
@@ -31,7 +29,7 @@ func TestSnapStopsWithTheRun(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(p, make([]byte, 8<<20), 0o600); err != nil { // (~5 s of a slow hash)
+	if err := os.WriteFile(p, make([]byte, 8<<20), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	r := *e.r

@@ -8,20 +8,15 @@ import ".."
 import "../../../lib/niriopts.js" as O
 import "../../../lib/kdl.js" as Kdl
 
-// The options of one niri config file (layout / misc) drawn from lib/niriopts.js: grouped rows with
-// a switch and a visual control each; the environment block as a variable list. Edits are made in
-// place (comments stay) and written through scripts/niri-cfg-write.sh (backup, niri validates).
 ColumnLayout {
     id: page
 
-    property string fileKey: "misc"                 // NiriCfg.files key: layout · input · misc
+    property string fileKey: "misc"
     property string title: ""
     property string intro: ""
     readonly property var schema: fileKey === "layout" ? O.LAYOUT : fileKey === "input" ? O.INPUT : O.MISC
     readonly property string rel: NiriCfg.files[fileKey] ?? ("cfg/" + fileKey + ".kdl")
-    // the file as NiriCfg holds it, with the edits not yet written on top: one per option (a slider
-    // drag is one edit), sent once they rest and kept shown until NiriCfg has written them
-    property var pending: ({})                      // key → fn(text) → text
+    property var pending: ({})
     property var inflight: []
     readonly property bool loaded: NiriCfg.texts[fileKey] !== undefined
     readonly property string text: {
@@ -34,7 +29,6 @@ ColumnLayout {
     readonly property var env: values.environment ?? []
     readonly property var groups: schema.map(i => i.group).filter((g, i, a) => a.indexOf(g) === i)
     function edit(key: string, fn: var): void { const p = Object.assign({}, pending); p[key] = fn; pending = p; flush.restart(); }
-    // what was sent is in NiriCfg's text once its job is done (or it was dropped): stop re-applying it
     Connections { target: NiriCfg; function onJobDone(key: string) { if (key === page.fileKey && !NiriCfg.queue.some(j => j.key === page.fileKey)) page.inflight = []; } }
 
     spacing: Theme.spacing.small
@@ -80,13 +74,10 @@ ColumnLayout {
         }
     }
 
-    // the environment block: one row per variable (value, or unset for the apps), add one
     Component {
         id: envC
         ColumnLayout {
             spacing: 4
-            // (a model of the count, each row reading its variable: a model of the list rebuilt every
-            // row on each edit — the value box clicked next lost what was typed in it; 6.138)
             Repeater {
                 model: page.env.length
                 RowLayout {

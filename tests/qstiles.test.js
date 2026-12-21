@@ -1,4 +1,3 @@
-// 6.52: Quick Settings tiles — shown / hidden, in the user's order (syspanel.tiles { order, hidden }).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const Q = require("../lib/qstiles.js");

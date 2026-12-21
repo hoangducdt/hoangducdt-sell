@@ -5,16 +5,13 @@ import Quickshell.Io
 import "../lib/docker.js" as D
 import "../lib/proc.js" as Proc
 
-// 6.153: the dashboard's Docker tab (docs/6.153-docker-panel.md; lib/docker.js) — read once at start (is Docker
-// there: the tab shows only then), again every 5 s while the tab is shown and after every action. Start /
-// stop / restart a container, its last lines of log, prune the dangling images.
 Singleton {
     id: root
 
     property var data: ({ state: "", reason: "", version: "", containers: [], images: [], df: [] })
     readonly property bool installed: data.state === "ok" || data.state === "noaccess"
     property int users: 0
-    property string busy: ""          // the container id an action runs on
+    property string busy: ""
     property string error: ""
     property string logsOf: ""
     property string logText: ""

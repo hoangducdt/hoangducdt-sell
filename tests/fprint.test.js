@@ -37,16 +37,12 @@ test("fprint-delete-finger.py refuses an unknown finger before touching D-Bus", 
     assert.equal(r.status, 2, r.stderr);
 });
 
-// audit 7 R1#L3: fprintd answering with a D-Bus error (no permission, the daemon failing) showed
-// "fprintd is not installed" — an error state of its own
 test("parseList: a D-Bus error from fprintd is an error, not 'not installed' (audit 7 R1#L3)", () => {
     const F = require("../lib/fprint.js");
     assert.equal(F.parseList("Impossible to get devices: GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: …\n").state, "error");
     assert.equal(F.parseList("sh: 1: exec: fprintd-list: not found\n").state, "missing");
 });
 
-// audit 7 R1#L2: the enrol scan had no parent-death signal (a shell crash left fprintd-enroll holding the
-// reader) and kept running under the lock screen (whose own scan then could not claim the reader)
 test("Fingerprint: the enrol scan dies with the shell and stops when the screen locks (audit 7 R1#L2)", () => {
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services/Fingerprint.qml"), "utf8");
     assert.match(src, /enroller\.command = Proc\.guarded\(Proc\.run\(argv\)\);/);
@@ -59,12 +55,9 @@ test("fingerprints: fprintd-list cannot hang, and closing Settings stops an enro
     for (const f of ["services/Fingerprint.qml", "modules/lock/Lock.qml"])
         assert.match(read(f), /\["timeout", "\d+", "fprintd-list"/, f + ": fprintd-list without a timeout");
     assert.match(read("modules/settings/FingerprintEditor.qml"), /Component\.onDestruction:\s*if \(Fingerprint\.enrolling\) Fingerprint\.cancel\(\)/);
-    // timeout's own "not found" still reads as fprintd missing
     assert.equal(F.parseList("timeout: failed to run command 'fprintd-list': No such file or directory\n").state, "missing");
 });
 
-// audit 9 R1-L5: fprintd-list killed by its 10 s timeout (a hung fprintd / D-Bus) prints nothing — that read
-// as "fprintd is not installed". Only a "not found" says missing; nothing understood is an error.
 test("fprint: no output (timed out) or output not understood is an error, not 'missing' (audit 9)", () => {
     for (const t of ["", "\n", "  \n\n", "Segmentation fault\n"]) assert.equal(F.parseList(t).state, "error", JSON.stringify(t));
     assert.equal(F.parseList("Using device /net/reactivated/Fprint/Device/0\n").state, "ok");

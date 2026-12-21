@@ -2,12 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
 
-// Quickshell's IconImage asks for the icon at sourceSize = its own size. Created with no size yet
-// (anchors.fill, a Layout cell sized later), the first request is for size 0: the icon provider then
-// draws an SVG icon at a huge size (≥ 4096 px: slow, big) and qtsvg drops its blur filters with
-// "qt.svg.draw: The requested buffer size is too big" (4.26). So an IconImage has a size from the start:
-// implicitSize (a constant or a value known at creation, not the parent's size), never anchors.fill.
-// The body of `IconImage {…}`: from its brace to the matching one (tests/lib/qmlblocks.js)
 const Q = require("./lib/qmlblocks.js");
 const blocks = text => Q.blocks(text, "IconImage").map(b => ({ at: b.line, body: text.slice(b.brace + 1, b.end - 1) }));
 const problem = body => !/\bimplicitSize\s*:/.test(body) ? "no implicitSize"
@@ -33,16 +27,20 @@ test("every IconImage has a size when it is created (no 0-size first load: 4.26)
     assert.deepEqual(bad, []);
 });
 
-// audit 6 R5#P5: an Image without sourceSize decodes the whole file (an 8K wallpaper, a 3000 px album
-// cover) for a small item. Each Image sets sourceSize, or says in a "// full size:" comment why not
-// (the colour picker samples real pixels; a QR code must stay sharp).
+const FULL_SIZE = {
+    "modules/annotate/Annotate.qml": "the picture is cropped and saved at its own resolution",
+    "modules/colorpick/ColorPickOverlay.qml": "the picker samples the screenshot's real pixels",
+    "modules/ocrtranslate/OcrTranslateOverlay.qml": "the screen frozen at its own resolution, shown 1:1",
+    "modules/quickactions/CodeAction.qml": "the code is drawn pixel for pixel",
+    "modules/switcher/SwitcherCard.qml": "a grabbed picture, made at the switcher's size already",
+};
 const imageBlocks = text => Q.blocks(text, "Image").map(b => ({ at: b.line, body: b.body }));
-test("every Image has a sourceSize (or says why it needs the full file)", () => {
+test("every Image has a sourceSize (or a reason in FULL_SIZE)", () => {
     const root = path.join(__dirname, ".."), bad = [];
     const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name);
         if (e.isDirectory()) { if (!/node_modules|^\.|^temp$/.test(e.name)) walk(p); }
         else if (p.endsWith(".qml")) for (const b of imageBlocks(fs.readFileSync(p, "utf8")))
-            if (!/\bsourceSize\b/.test(b.body) && !/\/\/ full size:/.test(b.body)) bad.push(`${path.relative(root, p)}:${b.at}`);
+            if (!/\bsourceSize\b/.test(b.body) && !(path.relative(root, p) in FULL_SIZE)) bad.push(`${path.relative(root, p)}:${b.at}`);
         } };
     walk(root);
     assert.deepEqual(bad, []);

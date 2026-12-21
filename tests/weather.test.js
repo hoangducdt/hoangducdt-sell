@@ -94,7 +94,6 @@ test("strip day marker appears on the first slot of a new day even when no slot 
   assert.equal(f.strip[0].day, "");
 });
 
-// 6.75.1: UV index, rain chance and sunrise / sunset per day; the current UV
 test("parseForecast: UV now and per day, rain chance and rain sum, sunrise / sunset", () => {
   const f = W.parseForecast({
     current: { temperature_2m: 30, weather_code: 0, is_day: 1, uv_index: 7.46 },
@@ -105,7 +104,6 @@ test("parseForecast: UV now and per day, rain chance and rain sum, sunrise / sun
   assert.equal(f.uv, 7.5);
   assert.deepEqual(f.days.map(d => [d.uv, d.rain, d.rainSum, d.sunrise, d.sunset]),
     [[9.1, 10, 0, "06:10", "17:30"], [null, 80, 12.3, "06:11", "17:31"]]);
-  // old answers without the new fields still parse
   const g = W.parseForecast({ current: { temperature_2m: 1, weather_code: 0 }, daily: { time: ["2026-12-16"], weather_code: [0], temperature_2m_max: [1], temperature_2m_min: [0] } });
   assert.equal(g.uv, null);
   assert.equal(g.days[0].uv, null);
@@ -117,7 +115,6 @@ test("uvLevel: WHO bands", () => {
   assert.equal(W.uvLevel(null), null);
 });
 
-// 6.75.2: weather warnings worked out from the forecast (today and tomorrow)
 test("parseForecast: feels-like max / min, gusts and snow per day", () => {
   const f = W.parseForecast({ current: { temperature_2m: 1, weather_code: 0 },
     daily: { time: ["2026-12-16"], weather_code: [0], temperature_2m_max: [1], temperature_2m_min: [0],
@@ -132,8 +129,8 @@ test("alerts: thresholds, the worse band only, today and tomorrow only, Fahrenhe
   assert.deepEqual(ids(W.alerts({ days: [day({ feelsMax: 36 }), day({ feelsMax: 41 })] }, "c")), ["heat:1:0", "heat:2:1"]);
   assert.deepEqual(ids(W.alerts({ days: [day({ uv: 8.5, rainSum: 55, gust: 52, code: 95 })] }, "c")).sort(), ["rain:2:0", "storm:1:0", "uv:1:0", "wind:1:0"]);
   assert.deepEqual(ids(W.alerts({ days: [day({ feelsMin: -12, snow: 6, code: 99 })] }, "c")).sort(), ["cold:2:0", "snow:1:0", "storm:2:0"]);
-  assert.deepEqual(ids(W.alerts({ days: [day({}), day({}), day({ feelsMax: 45 })] }, "c")), []);   // day 3: not yet
-  assert.deepEqual(ids(W.alerts({ days: [day({ feelsMax: 100, feelsMin: 60 })] }, "f")), ["heat:1:0"]);   // 37.8 °C
+  assert.deepEqual(ids(W.alerts({ days: [day({}), day({}), day({ feelsMax: 45 })] }, "c")), []);
+  assert.deepEqual(ids(W.alerts({ days: [day({ feelsMax: 100, feelsMin: 60 })] }, "f")), ["heat:1:0"]);
   assert.deepEqual(W.alerts(null, "c"), []);
   const a = W.alerts({ days: [day({ feelsMax: 41 })] }, "c")[0];
   assert.equal(a.id, "heat:2026-12-16");
@@ -150,7 +147,6 @@ test("newAlerts: each warning once (by kind and date), a worse one again", () =>
   assert.deepEqual(r3.fresh.map(x => x.level), [2]);
 });
 
-// 6.75.3: more cities
 test("parseCities: from a list or comma text, trimmed, unique (case-blind), without the main city, at most 6", () => {
   assert.deepEqual(W.parseCities("Hà Nội, Đà Nẵng ,, hà nội; Huế", "Đà Nẵng"), ["Hà Nội", "Huế"]);
   assert.deepEqual(W.parseCities(["Paris", " Tokyo "], ""), ["Paris", "Tokyo"]);

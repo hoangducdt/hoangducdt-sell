@@ -6,19 +6,15 @@ import qs.config
 import "../lib/alarms.js" as A
 import "../lib/proc.js" as Proc
 
-// Alarms (6.14): a clock time, repeated on chosen weekdays (none = once; it turns itself off after
-// ringing). Ringing = a critical notification with "Snooze 5 min" / "Stop", and the "alarm" sound
-// (Settings → Sound; 6.14.1) again every 4 s until it is answered, at most a minute; a ring missed
-// while the machine slept still comes, up to 30 min late (lib/alarms.js due).
 Singleton {
     id: root
 
     readonly property var list: A.normalize(Config.get("alarms", []))
     readonly property bool anyOn: list.some(a => a.on) || snoozed.length > 0
-    property var snoozed: []          // [{ label, at }] (this session)
+    property var snoozed: []
     property real now: Date.now()
     readonly property var next: A.upcoming(list, now)
-    property real ringSince: 0        // 6.14.1: the alarm sound repeats until a ring is answered (≤ 1 min)
+    property real ringSince: 0
     function startRing(title: string): void {
         ring.createObject(root, { title: title });
         ringSince = Date.now();
@@ -30,7 +26,7 @@ Singleton {
         running: root.ringSince > 0
         onTriggered: { if (A.ringing(root.ringSince, Date.now())) Sounds.ring("alarm"); else root.ringSince = 0; }
     }
-    property real checkedAt: Date.now()   // rings before this (shell start, timer start) are not rung late
+    property real checkedAt: Date.now()
 
     function save(l: var): void { Config.set("alarms", A.normalize(l)); }
     function add(time: string, days: var, label: string): void {
@@ -43,7 +39,6 @@ Singleton {
         interval: 10000
         repeat: true
         running: root.anyOn
-        // (stopped meanwhile: nothing was waiting — an alarm added for a time just gone is for tomorrow)
         onRunningChanged: if (running) root.checkedAt = Date.now()
         onTriggered: {
             const t = Date.now();
@@ -69,7 +64,7 @@ Singleton {
                 { urgency: "critical", icon: "alarm-symbolic", actions: ["snooze=" + I18n.tr("Báo lại 5 phút"), "stop=" + I18n.tr("Tắt")] }))
             stdout: StdioCollector {
                 onStreamFinished: {
-                    root.ringSince = 0;   // answered (or dismissed): the sound stops
+                    root.ringSince = 0;
                     if (text.trim() === "snooze") root.snoozed = root.snoozed.concat([{ label: rp.title, at: Date.now() + 5 * 60000 }]);
                     rp.destroy();
                 }

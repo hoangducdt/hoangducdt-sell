@@ -19,7 +19,7 @@ ColumnLayout {
         radius: Theme.rounding.large
         color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
         clip: true
-        VideoClipPreview {   // videos play (small preview copy)
+        VideoClipPreview {
             anchors.fill: parent
             radius: 0
             color: "transparent"
@@ -46,7 +46,6 @@ ColumnLayout {
     SettingRow {
         icon: "folder"; title: I18n.tr("Thư mục hình nền"); description: I18n.tr("Mỗi thư mục cách nhau bằng dấu ; (hỗ trợ ~). ") + Wallpaper.files.length + I18n.tr(" tệp")
         TextBox { id: wdirs; boxWidth: 380; text: Config.get("wallpaper.dirs", []).join("; "); onCommitted: t => Config.set("wallpaper.dirs", t.split(";").map(s => s.trim()).filter(s => s)) }
-        // add a folder with the system dialog
         IconButton {
             icon: "create_new_folder"; tooltip: I18n.tr("Thêm thư mục"); type: "tonal"; padding: 6
             enabled: !FilePicker.busy
@@ -56,7 +55,6 @@ ColumnLayout {
             })
         }
     }
-    // 6.71: where pictures downloaded from the web go (services/OnlineWalls.qml)
     SettingRow {
         icon: "cloud_download"; title: I18n.tr("Thư mục lưu hình tải từ web")
         description: I18n.tr("Bing, Wallhaven, Wikimedia; để trống = thư mục online trong thư mục hình nền đầu tiên. Hiện: ") + OnlineWalls.dir
@@ -80,7 +78,6 @@ ColumnLayout {
         options: [{ value: "random", label: I18n.tr("Ngẫu nhiên") }, { value: "fade", label: I18n.tr("Mờ dần") }, { value: "wipe", label: I18n.tr("Tách từ giữa") },
                   { value: "circle", label: I18n.tr("Vòng tròn") }, { value: "swipe", label: I18n.tr("Quét ngang") }, { value: "blinds", label: I18n.tr("Rèm") },
                   { value: "diagonal", label: I18n.tr("Chéo") }, { value: "clock", label: I18n.tr("Kim đồng hồ") }]
-        // Looping mini preview: the "new" picture revealed over the "old" one with the real mask.
         preview: Item {
             id: tp
             width: parent.availWidth
@@ -88,9 +85,6 @@ ColumnLayout {
             readonly property var kinds: ["fade", "wipe", "circle", "swipe", "blinds", "diagonal", "clock"]
             property string kind: parent.optValue === "random" ? "circle" : parent.optValue
             property real k: 0
-            // a new loop (k drops back toward 0 — its first frame is already past 0): "random" picks
-            // another kind (a handler of the item itself, not a ScriptAction — the animation outlived
-            // the page by a tick and ran that in a destroyed context: audit 6 R1#L1)
             property real lastK: 0
             onKChanged: {
                 if (k < lastK && parent && parent.optValue === "random") kind = kinds[Math.floor(Math.random() * kinds.length)];
@@ -122,8 +116,6 @@ ColumnLayout {
         onPicked: v => Config.set("wallpaper.transitionType", v)
     }
 
-    // a picture of another shape than the screen (a 16:9 video on a 21:9 screen): fill and crop,
-    // or show it whole (lib/wallpaper.js FITS; videos: baked into the scaled copy)
     SettingRow {
         icon: "fit_screen"; title: I18n.tr("Khớp hình nền với màn hình")
         description: I18n.tr("Khi hình/video khác tỉ lệ màn hình (vd video 16:9 trên màn 21:9)")
@@ -131,7 +123,6 @@ ColumnLayout {
     TilePicker {
         id: fitTiles
         readonly property string src: Wallpaper.currentKind === "video" ? Thumbs.get(Wallpaper.current) : Wallpaper.current ? W.fileUrl(Wallpaper.current) : ""
-        // the widest screen's shape (where it matters most)
         readonly property real aspect: Math.max.apply(null, Quickshell.screens.map(sc => sc.width / Math.max(1, sc.height)).concat([16 / 9]))
         tileWidth: 170; previewHeight: Math.round(158 / aspect)
         value: Config.get("wallpaper.fit", "cover")
@@ -160,7 +151,6 @@ ColumnLayout {
         }
     }
 
-    // 6.99: rules — the first that holds picks the wallpaper from its playlist (lib/wallrules.js)
     SectionTitle { text: "Quy tắc đổi hình nền" }
     StyledText {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
@@ -201,7 +191,6 @@ ColumnLayout {
         icon: "play_circle"; title: I18n.tr("Trình phát"); description: I18n.tr("mpvpaper mượt hơn và tự dừng khi bị che; Qt cho phép crossfade")
         Segmented { options: [{ value: "mpvpaper", label: "mpvpaper" }, { value: "qt", label: "Qt" }]; value: Config.get("wallpaper.video.backend", "mpvpaper"); onPicked: v => Config.set("wallpaper.video.backend", v) }
     }
-    // a playing video costs the GPU every frame: pause it while it isn't being looked at
     SettingRow {
         icon: "pause_circle"; title: I18n.tr("Tạm dừng video để tiết kiệm GPU")
         description: I18n.tr("Luôn dừng khi khoá màn hình hoặc bật chế độ hiệu năng")
@@ -219,7 +208,6 @@ ColumnLayout {
             onPicked: v => Config.set("wallpaper.video.idlePauseMin", v)
         }
     }
-    // a paused mpvpaper still holds its decoder and buffers (lib/wallpaper.js videoRelease)
     SettingRow {
         icon: "memory"; title: I18n.tr("Giải phóng video đã dừng"); description: I18n.tr("Dừng lâu bấy nhiêu phút thì tắt trình phát để trả RAM/VRAM (hiện ảnh tĩnh); chạy lại khi cần")
         Segmented {
@@ -228,7 +216,6 @@ ColumnLayout {
             onPicked: v => Config.set("wallpaper.video.releaseAfterMin", v)
         }
     }
-    // a 60 fps clip makes niri redraw 60 times a second: a 30 cap saves ~30% (lib/wallpaper.js mpvOptions)
     SettingRow {
         icon: "slow_motion_video"; title: I18n.tr("Số khung hình video nền"); description: I18n.tr("30 fps: GPU nhẹ hơn ~40% so với video 60 fps, mắt khó thấy khác (trình phát mpvpaper)")
         Segmented {
@@ -239,7 +226,6 @@ ColumnLayout {
     }
     SettingRow {
         id: resRow
-        // the current video's real size; options it can't fill (on any screen) are locked
         readonly property var vinfo: Wallpaper.currentKind === "video" ? ScaledVideos.probe(Wallpaper.current) : null
         readonly property int maxH: {
             if (!vinfo) return 0;
@@ -257,13 +243,11 @@ ColumnLayout {
             onPicked: v => ScaledVideos.setGlobal(v)
         }
     }
-    // per screen: its own choice, or the one above
     Repeater {
         model: Quickshell.screens.length > 1 ? Quickshell.screens : []
         SettingRow {
             required property var modelData
             readonly property var own: ScaledVideos.perScreen[modelData.name]
-            // this screen's own video at its own size: options it can't fill are locked
             readonly property string vpath: Wallpaper.currentFor(modelData.name)
             readonly property var vi: W.kind(vpath) === "video" ? ScaledVideos.probe(vpath) : null
             readonly property int maxH: vi ? W.coverHeight(vi.w, vi.h, modelData.width * (modelData.devicePixelRatio || 1), modelData.height * (modelData.devicePixelRatio || 1)) : 0

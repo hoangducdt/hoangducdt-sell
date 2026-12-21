@@ -1,10 +1,4 @@
 #!/bin/sh
-# 6.102.2: send one file to a paired Bluetooth device over OBEX Object Push — through obexd
-# (org.bluez.obex on the session bus, started on demand): CreateSession(opp) → SendFile → wait for the
-# transfer's Status (the other side has to accept) → RemoveSession.
-#   bt-sendfile.sh <MAC> <absolute file>
-# Prints one line at the end: "@done", or "@fail <why>" (no-file, no-gdbus, no-obex, rejected, timeout,
-# or obexd's own message). Waits at most 10 minutes. (lib/btsend.js builds the call, reads the answer.)
 set -u
 mac=${1:-} file=${2:-}
 case "$mac" in [0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]) ;;
@@ -30,15 +24,12 @@ end() {
     echo "$1"
     exit "$2"
 }
-# stopped half-way (the shell quitting, the send cancelled): nothing left behind — the monitor, the temp
-# file, obexd's session (audit 10 R1#9)
 trap 'end "@fail cancelled" 1' INT TERM HUP
 log=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/sell-btsend.XXXXXX") || end "@fail mktemp" 1
 
 out=$(obex --object-path "$sess" --method org.bluez.obex.ObjectPush1.SendFile "$file" 2>&1) || end "@fail $(first "$out")" 1
 tr=$(printf '%s' "$out" | sed -n "s/^(objectpath '\([^']*\)'.*/\1/p")
 [ -n "$tr" ] || end "@fail $(first "$out")" 1
-# the transfer disappears once over: its last Status change is caught by the monitor
 gdbus monitor --session --dest org.bluez.obex --object-path "$tr" > "$log" 2>/dev/null &
 mpid=$!
 

@@ -1,8 +1,3 @@
-// A desktop-entry rescan (Quickshell watches the data folders: ~/.local/share changes whenever GTK rewrites
-// recently-used.xbel) destroys the old entry objects: a binding holding DesktopEntries.heuristicLookup(id) went to
-// null and stayed so until something else re-evaluated it — the window chip of an app whose app_id is not its icon
-// name (com.anthropic.Claude → claude-desktop) showed the generic icon for a while. Apps.lookup reads Apps.list,
-// so its bindings re-run on every rescan and pick up the new entry.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");

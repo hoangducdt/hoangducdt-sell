@@ -5,17 +5,14 @@ import (
 	"testing"
 )
 
-// audit 6.159.10 F-16: the upload reached the cloud but the daemon died before it wrote that down — the
-// next round took its own upload for a change made there and kept "both": a conflict copy of itself.
-// The cloud's bytes are the same as here (QuickXorHash): it is taken as sent.
 func TestOwnUploadNotAConflict(t *testing.T) {
-	for _, synced := range []bool{false, true} { // (the next round may sync before it sends)
+	for _, synced := range []bool{false, true} {
 		e := setup(t)
 		raw := e.d.AddFile(e.d.RootID, "report.docx", "v1")
 		e.sync(t)
 		it := e.get(t, n(raw))
 		e.write(t, it, "my edit")
-		e.d.Write(raw, "my edit") // what the upload left in the cloud before the daemon died
+		e.d.Write(raw, "my edit")
 		if synced {
 			e.sync(t)
 		}

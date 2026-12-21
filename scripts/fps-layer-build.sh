@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-# Build and install the Game HUD's Vulkan FPS layer (native/fps-layer, docs/5.72-game-hud.md) for
-# this user — no root: the .so under ~/.local/share/hoangducdt/fps-layer/<arch>/, its manifest in
-# ~/.local/share/vulkan/implicit_layer.d/ (the loader reads that folder; Steam's runtime imports it).
-# 64-bit always; 32-bit too when `cc -m32` works (32-bit games through DXVK).
-#   fps-layer-build.sh [--prefix DIR] [--manifests DIR] [--check]
-#   --check: print ok | stale | missing (exit 0 | 1 | 2), build nothing
-# Exit 3 + "missing vulkan-headers" when the compiler cannot find <vulkan/vk_layer.h>, 4 + "missing
-# compiler" without one, 5 + "build failed: <the compiler's last lines>" (Settings shows the words).
-# -Werror only with SELL_FPS_WERROR=1 (CI): on a user's machine a newer compiler's warning must not
-# cost the FPS.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -28,13 +18,11 @@ done
 case $prefix in /*) ;; *) prefix=$PWD/$prefix ;; esac
 case $manifests in /*) ;; *) manifests=$PWD/$manifests ;; esac
 cc=${CC:-cc}
-# the source and this script (it writes the manifests): either newer than what is installed = stale
 want=$(cat "$src" "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)
 
 if [ "$check" = 1 ]; then
     if [ ! -f "$prefix/x86_64/libsell_fps.so" ] || [ ! -f "$manifests/sell_fps.x86_64.json" ]; then echo missing; exit 2; fi
     if [ "$(cat "$prefix/VERSION" 2>/dev/null)" != "$want" ]; then echo stale; exit 1; fi
-    # every arch with a manifest needs its library (a 32-bit one left without: audit 6 R1#L5)
     for m in "$manifests"/sell_fps.*.json; do
         [ -e "$m" ] || continue
         a=${m##*/sell_fps.}; a=${a%.json}
@@ -44,15 +32,13 @@ if [ "$check" = 1 ]; then
 fi
 
 if ! command -v "$cc" >/dev/null 2>&1; then echo "missing compiler"; exit 4; fi
-# (a here-string, not printf | cc: under pipefail a compiler done before reading killed printf with
-# SIGPIPE — a false "missing vulkan-headers": 6.140)
 if ! "$cc" -E -x c - <<< '#include <vulkan/vk_layer.h>' >/dev/null 2>&1; then
     echo "missing vulkan-headers"; exit 3
 fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-# shellcheck disable=SC2054  # the commas are the linker options themselves (-Wl,a,b), not separators
+# shellcheck disable=SC2054
 flags=(-std=gnu11 -O2 -fPIC -shared -fvisibility=hidden -Wall -Wextra -pthread -Wl,--no-undefined -Wl,-z,defs)
 [ "${SELL_FPS_WERROR:-0}" = 1 ] && flags+=(-Werror)
 if ! "$cc" "${flags[@]}" -o "$tmp/x86_64.so" "$src" 2>"$tmp/err"; then
@@ -67,7 +53,6 @@ for a in "${archs[@]}"; do
     install -m 0755 "$tmp/$a.so" "$prefix/$a/.libsell_fps.so.new"
     mv -f "$prefix/$a/.libsell_fps.so.new" "$prefix/$a/libsell_fps.so"
     lib=$prefix/$a/libsell_fps.so
-    # the path is JSON text: refuse one that would need escaping rather than write a broken manifest
     case $lib in *[\"\\]*) echo "unsupported path: $lib" >&2; exit 65 ;; esac
     cat > "$tmp/m.json" <<EOF
 {
@@ -88,8 +73,6 @@ EOF
     install -m 0644 "$tmp/m.json" "$manifests/.sell_fps.$a.json.new"
     mv -f "$manifests/.sell_fps.$a.json.new" "$manifests/sell_fps.$a.json"
 done
-# an arch not built this time (cc -m32 stopped working): its old layer would stay loaded with an old
-# VERSION — removed with its manifest (audit 6 R1#L5)
 for m in "$manifests"/sell_fps.*.json; do
     [ -e "$m" ] || continue
     a=${m##*/sell_fps.}; a=${a%.json}

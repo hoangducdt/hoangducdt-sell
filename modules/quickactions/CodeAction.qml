@@ -8,9 +8,6 @@ import qs.components
 import "../../lib/barcode.js" as B
 import "../../lib/proc.js" as Proc
 
-// QR code / barcode maker: pick a kind, type the content → zint draws it (the text goes on stdin)
-// into the runtime folder; copy the image or save it to Pictures/QR. Black on white: what
-// scanners read best.
 ColumnLayout {
     id: root
 
@@ -32,7 +29,6 @@ ColumnLayout {
         if (problem) { ready = false; err = ""; return; }
         if (gen.running) { again = true; return; }
         gen.input = content;
-        // (through sh: zint is optional — not installed, it exits 127 and says so, not silence: audit 10 R1#3)
         gen.command = Proc.run(B.argv(kind, out, "#000000", "#ffffff"));
         gen.running = true;
     }
@@ -112,7 +108,6 @@ ColumnLayout {
                              latin1: I18n.tr("Code 128 không nhận chữ có dấu tiếng Việt: dùng QR") })[root.problem] || ""
     }
 
-    // the code, on white (with a quiet zone) so it scans from the screen too
     Rectangle {
         Layout.alignment: Qt.AlignHCenter
         visible: root.ready && !root.problem
@@ -126,7 +121,6 @@ ColumnLayout {
             source: root.ready ? "file://" + root.out + "?" + root.rev : ""
             fillMode: Image.PreserveAspectFit
             smooth: false
-            // full size: the code is drawn pixel for pixel (scaling it while decoding blurs it)
             cache: false
             asynchronous: true
         }

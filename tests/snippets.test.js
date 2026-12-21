@@ -1,5 +1,3 @@
-// 6.65: snippets — saved texts the launcher (prefix &) or `qs ipc call snippets copy <key>` copies to the
-// clipboard, with {date} {time} {datetime} {date:pattern} {clipboard} filled in (lib/snippets.js)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const S = require("../lib/snippets.js");
@@ -7,9 +5,9 @@ const S = require("../lib/snippets.js");
 test("clean: entries with a key and a text, key trimmed / one word, first of a key wins, at most 100", () => {
     assert.deepEqual(S.clean([
         { key: " addr ", label: " Nhà ", text: "12 Lê Lợi" },
-        { key: "addr", text: "twice" },                 // the same key again: dropped
+        { key: "addr", text: "twice" },
         { key: "", text: "x" }, { key: "k" }, null, "x", { key: "k2", text: "" },
-        { key: "a b", text: "t" }                       // a key is one word: spaces → -
+        { key: "a b", text: "t" }
     ]), [{ key: "addr", label: "Nhà", text: "12 Lê Lợi" }, { key: "a-b", label: "", text: "t" }]);
     assert.deepEqual(S.clean("nope"), []);
     assert.equal(S.clean(Array.from({ length: 120 }, (_, i) => ({ key: "k" + i, text: "t" }))).length, S.MAX);
@@ -18,7 +16,7 @@ test("clean: entries with a key and a text, key trimmed / one word, first of a k
 });
 
 test("expand: date / time / datetime / a date pattern / clipboard; {{ }} are braces; others stay", () => {
-    const now = new Date(2026, 11, 16, 9, 5, 7);     // Wed 16 Dec 2026 09:05:07
+    const now = new Date(2026, 11, 16, 9, 5, 7);
     const ctx = { now, lang: "vi", clipboard: "CLIP" };
     assert.equal(S.expand("Ngày {date} lúc {time}", ctx), "Ngày 16/12/2026 lúc 09:05");
     assert.equal(S.expand("{datetime}", ctx), "16/12/2026 09:05");

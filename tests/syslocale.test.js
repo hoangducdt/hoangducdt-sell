@@ -1,7 +1,4 @@
 "use strict";
-// System region & formats (6.127): the locale of each category (dates, numbers, money, paper, units) is
-// written to ~/.config/environment.d/60-sell-locale.conf — read by the systemd user manager at login, so
-// niri and every app it starts get it; no root, /etc untouched. Only generated locales are offered.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");

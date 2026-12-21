@@ -42,7 +42,7 @@ func TestUserDirs(t *testing.T) {
 	if d["DESKTOP"] != filepath.Join(home, "Màn hình nền") || d["DOCUMENTS"] != "/abs/Docs" {
 		t.Fatalf("%v", d)
 	}
-	if _, ok := d["PICTURES"]; ok { // ($HOME itself: XDG's "not set") — never moved
+	if _, ok := d["PICTURES"]; ok {
 		t.Fatalf("home itself taken as a folder: %v", d)
 	}
 	if len(ReadUserDirs(filepath.Join(home, "none"), home)) != 0 {
@@ -50,8 +50,6 @@ func TestUserDirs(t *testing.T) {
 	}
 }
 
-// Everything moves (folders, hidden files), each file copied whole before its original goes; a name
-// already in OneDrive is kept and the moved one renamed; links and special files stay where they were.
 func TestMove(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	write(t, filepath.Join(src, "a.txt"), "A")
@@ -97,7 +95,6 @@ func TestMoveCancelled(t *testing.T) {
 	}
 }
 
-// Into the mount the rename fails (another file system): copied whole, its time kept, then removed.
 func TestMoveAcrossFileSystems(t *testing.T) {
 	rename = func(string, string) error { return syscall.EXDEV }
 	defer func() { rename = os.Rename }()
@@ -114,8 +111,6 @@ func TestMoveAcrossFileSystems(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-04 / F-R2-07: a name OneDrive refuses (":", "desktop.ini"…) is left where it was,
-// listed, and the move goes on — it stopped there for good before, every retry failing on it
 func TestMoveSkipsRefusedNames(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	write(t, filepath.Join(src, "a.txt"), "A")
@@ -134,8 +129,6 @@ func TestMoveSkipsRefusedNames(t *testing.T) {
 	}
 }
 
-// a name taken in OneDrive under another case ("Note.txt" there, "note.txt" moved): the drive answers
-// "exists" though the name looked free — the file goes in as "note (host).txt"
 func TestMoveCaseClashGetsHostName(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	write(t, filepath.Join(src, "note.txt"), "n")
@@ -152,7 +145,6 @@ func TestMoveCaseClashGetsHostName(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-R2-05: a folder of another disk inside the one backed up is not walked
 func TestMoveStaysOnOneDisk(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	write(t, filepath.Join(src, "a.txt"), "A")
@@ -165,8 +157,6 @@ func TestMoveStaysOnOneDisk(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-04: a folder backed up that holds a drive's downloaded files (the hidden folder beside a
-// drive's own, marked by place) leaves them where they are — the other drive's only copy of what it did not send.
 func TestMoveLeavesADrivesContents(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	write(t, filepath.Join(src, "a.txt"), "A")
@@ -184,8 +174,6 @@ func TestMoveLeavesADrivesContents(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R3-H8 / R1-22: the names left out were OneDrive's ("CON", "a:b.txt") whichever drive it was;
-// Google takes them — moved; OneDrive still leaves them.
 func TestBackupUsesTheDrivesNames(t *testing.T) {
 	for _, c := range []struct {
 		rules remote.Names

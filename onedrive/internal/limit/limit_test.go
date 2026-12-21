@@ -8,7 +8,6 @@ import (
 	"time"
 )
 
-// A clock that only moves when waited on: the tests measure how long the limiter makes a copy take.
 type fakeClock struct{ t time.Time }
 
 func (c *fakeClock) now() time.Time { return c.t }
@@ -25,13 +24,12 @@ func fake(c *fakeClock, rate int64) *Limiter {
 
 func TestRate(t *testing.T) {
 	c := &fakeClock{t: time.Unix(1000, 0)}
-	l := fake(c, 100<<10) // 100 KiB/s
+	l := fake(c, 100<<10)
 	start := c.t
 	n, err := io.Copy(io.Discard, l.Reader(context.Background(), bytes.NewReader(make([]byte, 1<<20))))
 	if err != nil || n != 1<<20 {
 		t.Fatal(n, err)
 	}
-	// 1 MiB at 100 KiB/s: ~10 s, less the first second's burst
 	if d := c.t.Sub(start); d < 9*time.Second || d > 11*time.Second {
 		t.Fatalf("took %v", d)
 	}
@@ -68,7 +66,6 @@ func TestCancelled(t *testing.T) {
 	}
 }
 
-// An HTTP body passed through the limiter still says its size (Graph refuses a chunked file body).
 func TestLenKept(t *testing.T) {
 	r := New(1<<20).Reader(context.Background(), bytes.NewReader(make([]byte, 300)))
 	if l, ok := r.(interface{ Len() int }); !ok || l.Len() != 300 {

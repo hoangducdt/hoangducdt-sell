@@ -15,8 +15,6 @@ type signedOut struct{}
 func (signedOut) Token(context.Context) (string, error) { return "", auth.ErrNeedLogin }
 func (signedOut) Invalidate(string)                     {}
 
-// audit 6.159.10 F-13: signed out, every queued change counted as failed — tried again in up to an hour,
-// listed as failed, told in a notice; after signing in they still waited. Now the round stops, as offline.
 func TestNeedLoginStopsRunWithoutBackoff(t *testing.T) {
 	e := setup(t)
 	e.sync(t)

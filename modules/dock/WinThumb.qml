@@ -7,9 +7,6 @@ import qs.services
 import qs.components
 import "../../lib/winthumb.js" as T
 
-// 6.136.1: one window in a preview — a frame of its screen cut to it (when where it is is known:
-// lib/winthumb.js pictureOf), else a card: its app's icon; its title and workspace below. One frame,
-// taken when this is made (before the preview shows: never a picture of the preview itself).
 Item {
     id: root
     required property var win
@@ -18,11 +15,8 @@ Item {
     readonly property var pic: T.pictureOf(win, Niri.workspaces, Quickshell.screens.map(s => ({ name: s.name, width: s.width, height: s.height })))
     readonly property var shot: pic ? Quickshell.screens.find(s => s.name === pic.output) ?? null : null
     readonly property var fit: pic ? T.fitRect(pic.w, pic.h, boxW, boxH) : null
-    // ready to be shown: the frame came, or there is none to wait for
     readonly property bool ready: !shot || view.hasContent
     signal picked()
-    // once shown, the picture is kept for the switcher (ShellState.winShots); a few tries while the
-    // preview slides in (a hidden window cannot be grabbed)
     Timer {
         id: keep
         property int tries: 0
@@ -30,7 +24,6 @@ Item {
         repeat: true
         running: view.hasContent && !!root.win
         onTriggered: {
-            // (at the switcher's size, aspect kept: sourceSize can't shrink a grabbed image — audit 10 R1#8)
             const k = Math.min(1, 240 / picBox.width, 128 / Math.max(1, picBox.height));
             if (picBox.visible && picBox.width > 0 && picBox.grabToImage(r => ShellState.putWinShot(root.win.id, r), Qt.size(Math.max(1, Math.round(picBox.width * k)), Math.max(1, Math.round(picBox.height * k))))) { stop(); return; }
             if (++tries > 10) stop();
@@ -49,7 +42,6 @@ Item {
         id: box
         x: Theme.padding.small; y: Theme.padding.small
         width: root.boxW; height: root.boxH
-        // the picture: the screen's frame, scaled, cut to the window
         Item {
             id: picBox
             visible: !!root.shot && view.hasContent
@@ -66,7 +58,6 @@ Item {
                 height: (root.shot?.height ?? 0) * (root.fit?.scale ?? 0)
             }
         }
-        // the card
         StyledRect {
             visible: !root.shot || !view.hasContent
             anchors.fill: parent

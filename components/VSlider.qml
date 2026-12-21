@@ -1,8 +1,6 @@
 import QtQuick
 import qs.theme
 
-// Vertical slim slider (equaliser band), same look as StyledSlider: thin track, primary fill
-// from the centre line (0 dB) when `bipolar`, round knob with a soft ring.
 Item {
     id: root
 
@@ -21,7 +19,7 @@ Item {
     readonly property real zeroY: (1 - (0 - from) / (to - from)) * travel + knob / 2
     implicitWidth: 22
     implicitHeight: 120
-    opacity: enabled ? 1 : 0.45 // Item.enabled also disables the MouseArea
+    opacity: enabled ? 1 : 0.45
 
     function setFromY(y: real): void {
         const f = 1 - Math.max(0, Math.min(1, (y - knob / 2) / travel));
@@ -38,7 +36,6 @@ Item {
         radius: width / 2
         color: Theme.colors.m3surfaceContainerHighest
     }
-    // Fill between 0 dB and the value (or from the bottom when not bipolar)
     Rectangle {
         readonly property real a: root.bipolar ? root.zeroY : root.travel + root.knob / 2
         readonly property real b: root.knobY + root.knob / 2
@@ -51,7 +48,6 @@ Item {
         Behavior on y { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(80 * Theme.animScale) } }
         Behavior on height { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(80 * Theme.animScale) } }
     }
-    // 0 dB tick
     Rectangle {
         visible: root.bipolar
         anchors.horizontalCenter: parent.horizontalCenter

@@ -1,6 +1,4 @@
 "use strict";
-// Session runner (6.124.2): typed in the launcher's plain search, a session action's name — Vietnamese
-// (with or without its marks), English, or the usual command — shows that action at the top.
 const test = require("node:test");
 const assert = require("node:assert");
 const S = require("../lib/session.js");

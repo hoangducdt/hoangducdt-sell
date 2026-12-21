@@ -1,5 +1,3 @@
-// 6.47: smart auto-hide — the bar stays shown while nothing covers it, and slides away once a
-// window of this screen's active workspace reaches into its strip (bar.autoHide "smart").
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const H = require("../lib/smarthide.js");

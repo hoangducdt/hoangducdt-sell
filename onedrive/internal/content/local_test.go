@@ -10,9 +10,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// audit 6.159.10 F-18: the guards that keep the only true copy of a file (changed here, orphaned, made here)
-// from being downloaded over, freed or dropped had no test — 13 of 17 mutations of content.Local lived.
-
 func (e *env) gets() int {
 	n := 0
 	for _, r := range e.srv.Requests() {
@@ -23,7 +20,6 @@ func (e *env) gets() int {
 	return n
 }
 
-// mine makes the item's file here the true copy (as fusefs markChanged does), with how it got so.
 func (e *env) mine(t *testing.T, how func(*store.Item)) (*store.Item, []byte) {
 	t.Helper()
 	it := e.item(t)
@@ -70,7 +66,6 @@ func TestTrueCopyNeverDownloaded(t *testing.T) {
 	}
 }
 
-// a file made here (never uploaded): all of it here even with no cache record
 func TestMadeHereIsAllHere(t *testing.T) {
 	e := setup(t, Options{ReadAhead: -1}, bs)
 	it := &store.Item{DriveID: "0a1b2c3d4e5f6071", ID: store.NewLocalID(), ParentDrive: "0a1b2c3d4e5f6071",
@@ -88,13 +83,11 @@ func TestMadeHereIsAllHere(t *testing.T) {
 	}
 }
 
-// a caller holding the item from before it was changed here (a read that began earlier), the cloud's
-// version new meanwhile: its record must not drop the file — the only copy of the change
 func TestStaleCallerNeverDropsTheTrueCopy(t *testing.T) {
 	e := setup(t, Options{ReadAhead: -1}, 3*bs+5)
 	stale := *e.item(t)
 	_, data := e.mine(t, func(it *store.Item) { it.Dirty = true })
-	stale.CTag, stale.QuickXor = "newer", "" // (what the stale caller thinks the cloud holds)
+	stale.CTag, stale.QuickXor = "newer", ""
 	p := make([]byte, 8)
 	if _, err := e.c.ReadAt(ctx, &stale, p, 0); err == nil {
 		t.Fatal("read the cloud's bytes over the change")
@@ -104,8 +97,6 @@ func TestStaleCallerNeverDropsTheTrueCopy(t *testing.T) {
 	}
 }
 
-// a check of a whole download ending after the file was changed here: the bytes no longer match the
-// cloud's hash — the file must stay (it is the change), not be dropped as a corrupt download
 func TestVerifyAfterChangeHereKeepsTheFile(t *testing.T) {
 	e := setup(t, Options{ReadAhead: -1}, 3*bs+5)
 	e.read(t, 0, 1000)
@@ -125,7 +116,6 @@ func TestVerifyAfterChangeHereKeepsTheFile(t *testing.T) {
 	}
 }
 
-// Free never drops a true copy: an orphan (its folder gone in the cloud) has nowhere to come back from
 func TestFreeKeepsTheTrueCopy(t *testing.T) {
 	e := setup(t, Options{ReadAhead: -1}, bs)
 	it, data := e.mine(t, func(it *store.Item) { it.Orphan = true })
@@ -137,7 +127,6 @@ func TestFreeKeepsTheTrueCopy(t *testing.T) {
 	}
 }
 
-// a file changed here and grown since (its record still has the old size): read from the file, whole
 func TestGrownChangeReadWhole(t *testing.T) {
 	e := setup(t, Options{ReadAhead: -1}, bs)
 	it, data := e.mine(t, func(it *store.Item) { it.Dirty = true })

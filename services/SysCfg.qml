@@ -9,9 +9,6 @@ import "../lib/sections.js" as O
 import "../lib/maintenance.js" as Mt
 import "../lib/launcher.js" as L
 
-// 6.157.11: the system language, the console keyboard, Secure Boot's state, system services (docs/6.157.11-system.md;
-// lib/syscfg.js) — Settings → Ngày giờ & khởi động → "Hệ thống". Read while shown; localectl / systemctl ask for
-// authentication through polkit themselves (the shell's agent shows it); locale-gen runs with sudo in a terminal.
 Singleton {
     id: root
 
@@ -58,12 +55,10 @@ Singleton {
         id: runner
         stderr: StdioCollector { id: runErr }
         onExited: code => {
-            // (a cancelled password: "Access denied" / "Interactive authentication required" — nothing changed)
             const e = runErr.text.trim().split("\n").pop();
             if (code !== 0 && !/denied|authentication/i.test(e)) root.error = e || ("exit " + code);
             reader.rerun();
         }
     }
-    // (a terminal's locale-gen ends whenever the person is done: read again now and then)
     Timer { interval: 5000; repeat: true; running: root.watching; onTriggered: reader.rerun() }
 }

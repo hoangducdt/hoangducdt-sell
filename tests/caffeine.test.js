@@ -1,4 +1,3 @@
-// 6.2: keep the screen on for a while (it turns itself off), or while some app is open.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const C = require("../lib/caffeine.js");

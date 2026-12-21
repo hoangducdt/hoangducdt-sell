@@ -64,11 +64,11 @@ test("app-cfg-write.sh --expect: writes only over the content the writer read (t
         r = w("font_size 12\n", "--expect", md5("font_size 11\n"));
         assert.equal(r.status, 0, r.stderr);
         assert.equal(fs.readFileSync(f, "utf8"), "font_size 12\n");
-        const big = "# x\n".repeat(60000);                        // 240 KB: through stdin, never argv
+        const big = "# x\n".repeat(60000);
         r = w(big, "--expect", md5("font_size 12\n"));
         assert.equal(r.status, 0, r.stderr);
         assert.equal(fs.readFileSync(f, "utf8").length, big.length);
-        assert.equal(w("new\n", "--expect", "none").status, 3);    // "none" = expected missing
+        assert.equal(w("new\n", "--expect", "none").status, 3);
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
@@ -93,8 +93,6 @@ test("app-cfg-write.sh: a write cut short puts the old content back (audit 3 R1#
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
-// audit 4 R1#L5: both writers wrote the file in place (a kill mid-write left half a file); now a temp
-// file beside the real one renamed over it
 test("niri-cfg-write / app-cfg-write: written whole (temp file + rename), never in place", () => {
     const fs = require("node:fs"), path = require("node:path");
     for (const f of ["scripts/niri-cfg-write.sh", "scripts/app-cfg-write.sh"]) {
@@ -104,7 +102,6 @@ test("niri-cfg-write / app-cfg-write: written whole (temp file + rename), never 
     }
 });
 
-// audit 6 R1#L6: a file written for the first time printed "ok <backup path>" — a backup that was never made
 test("app-cfg-write.sh: a new file says ok without a backup path; an existing one names its backup", () => {
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-acw3-"));

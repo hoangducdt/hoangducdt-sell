@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# SDDM's automatic login, from Settings → Màn đăng nhập → Tài khoản (6.157.6; lib/account.js).
-#   autologin.sh set <session>   (root, via pkexec) the person who asked (PKEXEC_UID, never an argument)
-#       logs in by themself into <session> (a .desktop in /usr/share/wayland-sessions or xsessions):
-#       /etc/sddm.conf.d/zz-hoangducdt-autologin.conf
-#   autologin.sh clear           (root) removes that file (a file there not ours is left as it is)
-# AUTOLOGIN_CONF / AUTOLOGIN_SESSIONS: tests only (pkexec drops the environment, so the real call always
-# uses the system paths; PKEXEC_UID is what pkexec itself sets).
 set -euo pipefail
+usage() {
+    cat <<'EOF'
+SDDM's automatic login, from Settings → Màn đăng nhập → Tài khoản (6.157.6; lib/account.js).
+  autologin.sh set <session>   (root, via pkexec) the person who asked (PKEXEC_UID, never an argument)
+      logs in by themself into <session> (a .desktop in /usr/share/wayland-sessions or xsessions):
+      /etc/sddm.conf.d/zz-hoangducdt-autologin.conf
+  autologin.sh clear           (root) removes that file (a file there not ours is left as it is)
+AUTOLOGIN_CONF / AUTOLOGIN_SESSIONS: tests only (pkexec drops the environment, so the real call always
+uses the system paths; PKEXEC_UID is what pkexec itself sets).
+EOF
+}
 
 CONF=${AUTOLOGIN_CONF:-/etc/sddm.conf.d/zz-hoangducdt-autologin.conf}
 SESSIONS=${AUTOLOGIN_SESSIONS:-/usr/share/wayland-sessions:/usr/share/xsessions}
@@ -44,5 +48,5 @@ clear)
     ours || die "$CONF was not written by the shell: left as it is"
     rm -f -- "$CONF"
     ;;
-*) sed -n '2,9p' "$0"; exit 2 ;;
+*) usage; exit 2 ;;
 esac

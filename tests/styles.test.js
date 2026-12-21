@@ -82,17 +82,15 @@ test("withBar: user bar thickness / icon size override the style, clamped; null 
   const o = S.withBar(base, { height: 40, iconSize: 20 });
   assert.equal(o.bar.height, 40);
   assert.equal(o.bar.iconSize, 20);
-  assert.equal(base.bar.height, 28);            // input untouched
+  assert.equal(base.bar.height, 28);
   assert.equal(S.withBar(base, { height: 5 }).bar.height, 20);
   assert.equal(S.withBar(base, { height: 500 }).bar.height, 72);
   assert.equal(S.withBar(base, { iconSize: 1 }).bar.iconSize, 10);
   assert.equal(S.withBar(base, { iconSize: 99 }).bar.iconSize, 32);
   assert.equal(S.withBar(base, { height: "x" }).bar.height, 28);
-  // scaling still applies on top of the override
   assert.equal(S.scaled(S.withBar(base, { height: 40 }), 1.5).bar.height, 60);
 });
 
-// 4.7 LOW: performance mode speeds animations up (× 0.5) but never slows down a faster choice
 test("animScale: performance caps it at 0.5, a smaller choice stays", () => {
     const S = require("../lib/styles.js");
     assert.equal(S.animScale(1.0, false), 1.0);
@@ -102,7 +100,6 @@ test("animScale: performance caps it at 0.5, a smaller choice stays", () => {
     assert.equal(S.animScale(undefined, false), 1.0);
 });
 
-// 6.85: interface density — spacing and padding only (sizes, fonts, roundings untouched)
 test("withDensity: compact × 0.7, spacious × 1.35, normal / unknown unchanged; never below 1 px", () => {
     const st = S.resolve(S.names()[0]);
     const c = S.withDensity(st, "compact"), w = S.withDensity(st, "spacious");

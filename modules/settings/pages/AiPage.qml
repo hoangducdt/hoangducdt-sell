@@ -15,7 +15,7 @@ ColumnLayout {
 
     Component.onCompleted: { Ai.checkKeys(); OllamaLocal.watching = true; }
     Component.onDestruction: OllamaLocal.watching = false
-    onPChanged: keyInput.text = ""   // never save a typed key under another provider
+    onPChanged: keyInput.text = ""
 
     SettingTabs {
         tabs: [{ label: I18n.tr("Trợ lý AI"), icon: "smart_toy" }, { label: "Ollama", icon: "memory", visible: OllamaLocal.installed }, { label: "Claude Code", icon: "terminal" }]
@@ -32,7 +32,6 @@ ColumnLayout {
                 onPicked: v => Config.set("ai.provider", v)
             }
         }
-        // a coding-agent CLI: no endpoint/key — its own login, tools, and conversation history
         SettingRow {
             visible: A.isCli(page.p)
             icon: "terminal"; title: A.PROVIDERS[page.p].label
@@ -58,7 +57,7 @@ ColumnLayout {
                 color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
                 TextInput {
                     id: keyInput
-                    Keys.onPressed: e => EmacsKeys.handle(keyInput, e, [], true)   // 6.106
+                    Keys.onPressed: e => EmacsKeys.handle(keyInput, e, [], true)
                     anchors.fill: parent
                     anchors.leftMargin: Theme.padding.large
                     anchors.rightMargin: Theme.padding.large
@@ -101,7 +100,6 @@ ColumnLayout {
             CfgSlider { from: 380; to: 1000; stepSize: 10; suffix: " px"; key: "ai.panelWidth"; def: 640 }
         }
 
-        // 6.113: the screen translation's language (services/OcrTranslate.qml)
         SettingRow {
             icon: "translate"; title: I18n.tr("Dịch chữ trên màn hình sang")
             description: I18n.tr("Tự chọn: chữ Việt → English, còn lại → tiếng Việt · mở bằng launcher")
@@ -117,7 +115,6 @@ ColumnLayout {
             TextBox { boxWidth: 200; placeholder: "Default"; text: Config.get("screenshot.ankiDeck", "Default"); onCommitted: t => Config.set("screenshot.ankiDeck", t.trim() || "Default") }
         }
 
-        // 6.139: AI usage limits (services/AiUsage.qml) — the bar's "aiusage" module shows them
         SectionTitle { text: "Hạn mức AI trên bar" }
         SettingRow {
             visible: !!AiUsage.have.claude
@@ -178,11 +175,9 @@ ColumnLayout {
         StyledText { visible: Voice.error !== ""; text: Voice.error; color: Theme.colors.m3error; size: "small"; Layout.fillWidth: true; wrapMode: Text.Wrap }
     }
 
-    // 6.158.4: the local Ollama, its own tab (shown when installed)
     ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.small
-        // ── 6.157.2: the local Ollama — only when installed (lib/ollama.js, services/OllamaLocal.qml) ──
         SectionTitle { text: "Ollama trên máy" }
         SettingRow {
             visible: OllamaLocal.installed
@@ -248,7 +243,6 @@ ColumnLayout {
         }
     }
 
-    // Claude Code: its instructions and permissions in plain words · every settings.json option
     SettingTabs {
         tabs: [{ label: I18n.tr("Cài đặt"), icon: "tune" }, { label: "settings.json", icon: "data_object" }]
         ColumnLayout {
@@ -260,7 +254,6 @@ ColumnLayout {
                 text: AppCfg.message
                 color: AppCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error
             }
-            // Global instructions Claude Code reads in every project (user memory)
             StyledText { text: I18n.tr("Chỉ dẫn chung · ~/.claude/CLAUDE.md"); font.weight: Font.Bold; color: Theme.colors.m3primary }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant

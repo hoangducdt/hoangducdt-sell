@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Listen where sell's Game HUD listens (~/.local/state/hoangducdt/fps.sock) and print what the
-// Vulkan FPS layer sends, with the numbers lib/gamehud.js makes of it — to check the layer without
-// the shell (docs/5.72-game-hud.md). Stop sell's listener first, or pass another path:
-//   node dev/fps-layer-listen.js [socket path] [seconds] [raw file: every line received, with ms since start]
 const net = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -12,9 +8,7 @@ const sock = process.argv[2] || path.join(process.env.HOME, ".local", "state", "
 const secs = Number(process.argv[3] || 0);
 const raw = process.argv[4] ? fs.createWriteStream(process.argv[4]) : null;
 fs.mkdirSync(path.dirname(sock), { recursive: true });
-try { fs.unlinkSync(sock); } catch (e) { /* none */ }
-// what a game sent, printable: no line breaks / control characters forged into the log
-// (line breaks removed first, in the form CodeQL knows as a log sanitiser — js/log-injection)
+try { fs.unlinkSync(sock); } catch (e) { }
 const clean = v => String(v).replace(/\n|\r/g, "").replace(/[\x00-\x1f\x7f]/g, "?");
 let src = {};
 const t0 = Date.now();

@@ -23,7 +23,6 @@ test("parse: the last @ line — done, a known reason, or obexd's words", () => 
     for (const k of Object.keys(B.REASONS)) assert.ok(B.REASONS[k]);
 });
 
-// the script against a fake gdbus: CreateSession / SendFile answer, Status is what STATUS says
 function run(status, file) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "btsend-"));
     const calls = path.join(dir, "calls");
@@ -62,8 +61,6 @@ test("bt-sendfile.sh: error / gone without complete → rejected; a missing file
     assert.equal(m.log, "");
 });
 
-// audit 10 R1#9: stopped half-way (TERM / INT / HUP: the shell quitting, a send cancelled) the script
-// left `gdbus monitor` running, its temp file and obexd's session behind
 test("bt-sendfile.sh: stopped while waiting → no monitor left, no temp file, the session removed", async () => {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) {
@@ -88,7 +85,7 @@ esac
         ch.kill(sig);
         await Promise.race([done, sleep(5000)]);
         await sleep(100);
-        let alive = false; try { process.kill(p, 0); alive = !/ Z /.test(fs.readFileSync(`/proc/${p}/stat`, "utf8")); } catch { /* gone */ }
+        let alive = false; try { process.kill(p, 0); alive = !/ Z /.test(fs.readFileSync(`/proc/${p}/stat`, "utf8")); } catch { }
         if (alive) process.kill(p, "SIGKILL");
         const log = fs.readFileSync(calls, "utf8"), left = fs.readdirSync(dir).filter(f => f.startsWith("sell-btsend"));
         fs.rmSync(dir, { recursive: true, force: true });

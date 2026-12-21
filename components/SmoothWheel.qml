@@ -1,9 +1,6 @@
 import QtQuick
 import "../lib/wheel.js" as W
 
-// Wheel / touchpad scrolling with momentum for a vertical Flickable / ListView: put it inside the
-// view (`SmoothWheel { view: list }`). Each event adds to a velocity given to flick(), so the list
-// coasts and slows down; at an edge (or with nothing to scroll) the event is left to the panel around.
 WheelHandler {
     id: h
     required property Flickable view

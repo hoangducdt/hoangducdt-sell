@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const I = require("../lib/ics.js");
 
 const cal = (...ev) => "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" + ev.map(e => "BEGIN:VEVENT\r\n" + e + "\r\nEND:VEVENT\r\n").join("") + "END:VCALENDAR\r\n";
-const L = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();   // local time
+const L = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
 
 test("ics: unfolding, escapes, params, UTC / local / all-day times, DTEND / DURATION / none", () => {
     const ev = I.parse(cal(
@@ -37,7 +37,6 @@ test("ics: occurrences in a window — overlap counts, sorted, recurring events 
     assert.deepEqual(o.map(x => x.title + "@" + new Date(x.start).getDate()),
         ["Đi xa@28", "Tập@1", "Tập@3", "Thuốc@4", "Họp tháng@8", "Tập@8", "Tập@10"]);
     assert.equal(o.find(x => x.title === "Tập").end - o.find(x => x.title === "Tập").start, 3600000);
-    // Feb 29 only in leap years; months without the day are skipped
     const y = I.occurrences(ev.filter(e => e.uid === "y"), L(2026, 1, 1), L(2029, 1, 1), 10);
     assert.deepEqual(y.map(x => new Date(x.start).getFullYear()), [2028]);
     const m = I.occurrences(I.parse(cal("UID:x\r\nSUMMARY:Cuối tháng\r\nDTSTART:20260131T090000\r\nRRULE:FREQ=MONTHLY;COUNT=3")), L(2026, 1, 1), L(2027, 1, 1), 10);
@@ -70,7 +69,7 @@ test("ics: an old daily event still reaches today's window (the cap counts only 
     const ev = I.parse(cal("UID:o\r\nSUMMARY:Cũ\r\nDTSTART:20160101T070000\r\nRRULE:FREQ=DAILY"));
     assert.equal(I.occurrences(ev, L(2026, 12, 1), L(2026, 12, 8), 20).length, 7);
     const c = I.parse(cal("UID:c\r\nSUMMARY:Đếm\r\nDTSTART:20261101T070000\r\nRRULE:FREQ=DAILY;COUNT=35"));
-    assert.equal(I.occurrences(c, L(2026, 12, 1), L(2026, 12, 31), 50).length, 5);   // Nov 1 + 34 days = Dec 5
+    assert.equal(I.occurrences(c, L(2026, 12, 1), L(2026, 12, 31), 50).length, 5);
 });
 
 test("ics: calendar folders (~ expanded, junk dropped) and the read command (folders only as $@)", () => {
@@ -80,11 +79,10 @@ test("ics: calendar folders (~ expanded, junk dropped) and the read command (fol
     assert.deepEqual(a.slice(3), ["sh", "/home/u/.calendars", "/x y"]);
     assert.match(a[2], /find -L "\$d" -maxdepth \d+ -type f -name '\*\.ics' -size -\d+M/);
     assert.ok(!/\/home\/u/.test(a[2]));
-    assert.match(a[2], /-exec awk 1 \{\} \+/);   // (cat would glue a file without a final newline to the next)
+    assert.match(a[2], /-exec awk 1 \{\} \+/);
     assert.deepEqual(require("../lib/defaults.js").DEFAULTS.calendar.paths, ["~/.calendars", "~/.local/share/calendars", "~/.local/share/evolution/calendar"]);
 });
 
-// 5.38: an event added from the calendar → a one-event .ics the reader parses back
 test("ics: newEvent writes an event that parse() reads back (timed, all-day, escaped text)", () => {
     const day = new Date(2026, 11, 24);
     let txt = I.newEvent({ title: "Họp; nhóm, A\\B\nx", day: day, from: 620, to: 680, location: "P1" }, "abc-1", Date.UTC(2026, 11, 4, 5, 6, 7));
@@ -99,10 +97,8 @@ test("ics: newEvent writes an event that parse() reads back (timed, all-day, esc
     ev = I.parse(I.newEvent({ title: "Nghỉ", day: day, from: null }, "u2", 0))[0];
     assert.equal(ev.allDay, true);
     assert.equal(ev.start, day.getTime());
-    // no end time: one hour
     ev = I.parse(I.newEvent({ title: "x", day: day, from: 600 }, "u3", 0))[0];
     assert.equal(ev.end - ev.start, 3600000);
-    // end before start → one hour too
     ev = I.parse(I.newEvent({ title: "x", day: day, from: 600, to: 500 }, "u4", 0))[0];
     assert.equal(ev.end - ev.start, 3600000);
 });
@@ -115,7 +111,6 @@ test("ics: writeArgv only writes a safe file name inside an absolute folder", ()
     assert.equal(I.writeArgv("/a", "../x", "X"), null);
 });
 
-// N2 (2026-12-14): reminders before an event, with the meeting link of Meet / Zoom / Teams / Jitsi / Webex
 test("meetingLink: the first https meeting link in URL, LOCATION or DESCRIPTION; anything else is not one", () => {
     const I = require("../lib/ics.js");
     assert.equal(I.meetingLink({ location: "Phòng 3", description: "Join: https://meet.google.com/abc-defg-hij\\nThanks" }), "https://meet.google.com/abc-defg-hij");
@@ -141,10 +136,10 @@ test("reminders: due ones once each (not all-day, not past the start), and when 
     const I = require("../lib/ics.js");
     const M = 60000, now = Date.UTC(2026, 11, 15, 1, 52);
     const occ = [
-        { uid: "a", title: "A", start: now + 8 * M, end: now + 60 * M, allDay: false, link: "" },   // inside 10 min → due
-        { uid: "b", title: "B", start: now + 30 * M, end: now + 60 * M, allDay: false, link: "" },  // later → next wake at start − 10 min
-        { uid: "c", title: "C", start: now - 5 * M, end: now + 60 * M, allDay: false, link: "" },   // already started → never
-        { uid: "d", title: "D", start: now + 5 * M, end: now + 1440 * M, allDay: true, link: "" },  // all-day → never
+        { uid: "a", title: "A", start: now + 8 * M, end: now + 60 * M, allDay: false, link: "" },
+        { uid: "b", title: "B", start: now + 30 * M, end: now + 60 * M, allDay: false, link: "" },
+        { uid: "c", title: "C", start: now - 5 * M, end: now + 60 * M, allDay: false, link: "" },
+        { uid: "d", title: "D", start: now + 5 * M, end: now + 1440 * M, allDay: true, link: "" },
     ];
     const r = I.reminders(occ, now, 10, {});
     assert.deepEqual(r.due.map(o => o.uid), ["a"]);
@@ -154,8 +149,6 @@ test("reminders: due ones once each (not all-day, not past the start), and when 
     assert.deepEqual(I.reminders(occ, now, 0, {}), { due: [], next: 0 }, "0 = off");
 });
 
-// audit 7 R1#L7: the "reminded" set lived only in memory (a shell restart reminded again) and every event
-// without a UID shared one key ("@<start>")
 test("reminders: an event without UID has a key of its own; the reminded set survives a restart, pruned", () => {
     const a = { uid: "", title: "A", start: 1000 }, b = { uid: "", title: "B", start: 1000 };
     assert.notEqual(I.reminderKey(a), I.reminderKey(b));
@@ -171,11 +164,8 @@ test("reminders: an event without UID has a key of its own; the reminded set sur
     assert.match(src, /firedSerialize\(/);
 });
 
-// audit 8 R5#F4: the reminders read the calendars at start and then every hour, and parsed them all in
-// the UI thread each time, changed or not — a big vdirsyncer calendar stalled the shell hourly
 test("Events.qml: calendars read again but unchanged are not parsed again", () => {
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Events.qml"), "utf8");
     assert.match(s, /onStreamFinished: \{\s*if \(text !== root\.readText\) \{ root\.readText = text; root\.localEvents = Ics\.parse\(text\); \}/);
-    // 6.24: a remote calendar fetched again but unchanged is not parsed again either
     assert.match(s, /if \(r\.body && r\.body !== root\.remoteText\[k\]\)/);
 });

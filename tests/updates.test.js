@@ -51,16 +51,13 @@ test("upgradeArgv: the AUR helper when there is one, else sudo pacman; no shell 
 
 test("due: first check after the start delay, then every interval; a forced check (panel opened) after 30 min", () => {
     const H = 3600e3;
-    assert.equal(U.due(0, 10 * H, 6 * H, false), true);       // never checked
+    assert.equal(U.due(0, 10 * H, 6 * H, false), true);
     assert.equal(U.due(10 * H, 11 * H, 6 * H, false), false);
     assert.equal(U.due(10 * H, 16 * H, 6 * H, false), true);
     assert.equal(U.due(10 * H, 10 * H + 20 * 60e3, 6 * H, true), false);
     assert.equal(U.due(10 * H, 10 * H + 31 * 60e3, 6 * H, true), true);
 });
 
-// audit 4 R1#M1: updates.intervalHours ≥ 597 put the Timer's interval past INT_MAX — Qt then fired it
-// every millisecond (10 221 warnings a minute); junk values must not either (lib/period.js, used by
-// Updates, Weather and the wallpaper rotation)
 test("periodMs: a config period → a Timer interval Qt accepts, junk → the default", () => {
     const { periodMs } = require("../lib/period.js");
     const H = 3600e3;
@@ -74,8 +71,6 @@ test("periodMs: a config period → a Timer interval Qt accepts, junk → the de
         assert.match(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /P\.periodMs\(/, f);
 });
 
-// audit 5 R2#10: the Update button ran `paru -Syu` — with the installer's AUR_REVIEW=yes (review every
-// PKGBUILD before it is built) a SkipReview in paru.conf would build AUR updates unread
 test("AUR_REVIEW=yes in the installer's options: the upgrade forces paru's PKGBUILD review (audit 5 R2#10)", () => {
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     assert.equal(U.parse(OUT).review, false);
@@ -83,7 +78,6 @@ test("AUR_REVIEW=yes in the installer's options: the upgrade forces paru's PKGBU
     assert.deepEqual(U.upgradeArgv("paru", true), ["paru", "-Syu", "--review"]);
     assert.deepEqual(U.upgradeArgv("paru", false), ["paru", "-Syu"]);
     assert.deepEqual(U.upgradeArgv("", true), ["sudo", "pacman", "-Syu"]);
-    // CHECK prints @review from the options file the installer writes
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "upd-"));
     try {
         fs.mkdirSync(path.join(d, "hoangducdt-dot"));
@@ -95,7 +89,6 @@ test("AUR_REVIEW=yes in the installer's options: the upgrade forces paru's PKGBU
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// 5.81: Arch news since the last full upgrade
 const FEED = '<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0"><channel><title>Arch Linux: Recent news updates</title>'
     + '<item><title>Manual intervention for foo &amp; bar</title><link>https://archlinux.org/news/foo/</link><description>&lt;p&gt;x&lt;/p&gt;</description><pubDate>Wed, 10 Dec 2026 12:00:00 +0000</pubDate></item>'
     + '<item><title>Old news</title><link>https://archlinux.org/news/old/</link><pubDate>Mon, 01 Dec 2026 08:00:00 +0000</pubDate></item>'
@@ -147,9 +140,6 @@ test("parseNews: a title can never carry markup (escaped or nested tags), whatev
     assert.equal(U.parseNews(item("glibc 2.41 &amp; ‘a &lt; b’ needs manual intervention"))[0].title, "glibc 2.41 & ‘a ‹ b’ needs manual intervention");
 });
 
-// audit 7 R3#L6: the Update button ran paru -Syu at once — while the background Quickshell rebuild
-// (a root service) held pacman's lock, it failed with "unable to lock database". The command now waits
-// for the lock (10 min at most, saying so once), then runs as given — its words passed as arguments
 test("waitLock: the upgrade waits for pacman's lock, then runs the command as given (audit 7 R3#L6)", () => {
     const { spawnSync } = require("node:child_process");
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -169,26 +159,19 @@ test("waitLock: the upgrade waits for pacman's lock, then runs the command as gi
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 7 R1: a fresh install has no "starting full system upgrade" in pacman.log — grep prints nothing,
-// so "@news" comes right after "@lastupgrade". It was read as the upgrade line and the news never parsed
-// (the test above had a blank line there that the real CHECK never prints)
 test("parse: with no upgrade in pacman.log yet (nothing between @lastupgrade and @news), the news of the last 14 days", () => {
     const now = Date.parse("2026-12-14T00:00:00Z");
     const real = "@helper paru\n@repo\n@code 2\n@lastupgrade\n@news\n" + FEED + "\n\n@newsend\n";
     assert.deepEqual(U.parse(real, now).news.map(i => i.title), ["Phishing", "Manual intervention for foo & bar", "Old news"]);
-    // the shell's own CHECK + NEWS script, run with no pacman.log: the same shape
     const { execFileSync } = require("node:child_process");
     const out = execFileSync("sh", ["-c", 'echo "@lastupgrade"; grep -a "starting full system upgrade" /nonexistent/pacman.log 2>/dev/null | tail -n 1; echo "@news"'], { encoding: "utf8" });
     assert.equal(out, "@lastupgrade\n@news\n");
 });
 
-// audit 8 R5#F2: parseNews was quadratic (lazy regex from every "<item" to the end, a RegExp per tag):
-// 600 KB of "<item " took 8 s in the UI thread (curl's size cap misses a chunked reply)
 test("parseNews: broken or huge feeds cost next to nothing", () => {
     const U = require("../lib/updates.js");
     for (const x of ["<item ".repeat(100000), "<item>" + "<title ".repeat(50000) + "</item>", "<item>".repeat(100000) + "</item>"]) {
         const t = Date.now(); U.parseNews(x);
-        // (a wide margin: the quadratic cost was seconds; 150 ms flapped on a busy CI machine — audit 9 R1-L10)
         assert.ok(Date.now() - t < 1000, "took " + (Date.now() - t) + " ms");
     }
     assert.deepEqual(U.parseNews("<item ".repeat(1000)), []);
@@ -196,14 +179,11 @@ test("parseNews: broken or huge feeds cost next to nothing", () => {
     assert.deepEqual(ok.map(i => i.title + "|" + i.link), ["A & B|https://archlinux.org/news/a/", "C|"]);
 });
 
-// audit 8 R4#L5: turning the Arch news on again showed none until the next check (up to 6 h later)
 test("Updates.qml: the news turned on again are fetched now", () => {
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Updates.qml"), "utf8");
     assert.match(s, /onNewsOnChanged: if \(newsOn && enabled && !\(result\.news \?\? \[\]\)\.length\) \{ lastCheck = 0; check\(false\); \}/);
 });
 
-// audit 9 R5-L3: a title of 2 MB was decoded whole before being cut to 200 characters (277 ms of "<"
-// in the UI thread); only the start is decoded now
 test("parseNews: a huge title is cut before it is decoded", () => {
     const U = require("../lib/updates.js");
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../lib/updates.js"), "utf8");
@@ -212,9 +192,6 @@ test("parseNews: a huge title is cut before it is decoded", () => {
     assert.equal(one.length, 1); assert.equal(one[0].title.length, 200);
 });
 
-// audit 9 R4-12: news turned on while a check ran (one started without them): that check was skipped and
-// the news stayed empty until the next one, hours later. A check that ran without the news asked for
-// now is followed by one with them.
 test("Updates.qml: news turned on during a check are fetched right after it", () => {
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Updates.qml"), "utf8");
     assert.match(s, /property bool withNews/);

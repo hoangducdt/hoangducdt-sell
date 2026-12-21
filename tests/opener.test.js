@@ -1,5 +1,3 @@
-// "Open folder" buttons: when the folder handler is a terminal (kitty registers kitty-open.desktop
-// for inode/directory, and it wins when mimeapps.list names nothing) a file manager opens instead.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -14,7 +12,7 @@ function run(defaultApp, tools) {
     for (const t of tools) stub(t, `echo "${t} $*" >> "${log}"`);
     const argv = O.dirArgv("/run/media/u/My Stick");
     assert.equal(argv[0], "sh");
-    execFileSync("/bin/sh", argv.slice(1), { env: { PATH: bin } });   // only the stubs: never a real file manager
+    execFileSync("/bin/sh", argv.slice(1), { env: { PATH: bin } });
     const out = fs.readFileSync(log, "utf8").trim();
     fs.rmSync(bin, { recursive: true });
     return out;

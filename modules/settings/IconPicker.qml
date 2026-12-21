@@ -6,15 +6,11 @@ import qs.components
 import "../../lib/materialicons.js" as MI
 import "../../lib/iconpick.js" as IP
 
-// Pick a Material Symbols icon without knowing its name (5.86): every icon of the font, browsed by
-// category, as tiles (icon + name) or as a list (icon, name, categories), filtered as you type — by part
-// of the name or by an everyday / Vietnamese word ("âm lượng", "pin", "nhiệt độ": lib/iconpick.js WORDS).
-// Enter takes the first match. Used by Settings → Bar → custom modules.
 ColumnLayout {
     id: root
 
-    property string value: ""            // the icon in use (highlighted)
-    property string view: "grid"         // grid | list
+    property string value: ""
+    property string view: "grid"
     property string cat: "all"
     signal picked(string name)
 
@@ -48,7 +44,6 @@ ColumnLayout {
             onPicked: v => root.view = v
         }
     }
-    // the catalogue: Google's categories
     Flow {
         Layout.fillWidth: true
         spacing: 4

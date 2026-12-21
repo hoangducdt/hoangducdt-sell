@@ -12,18 +12,14 @@ import qs.components
 import "../../lib/osd.js" as O
 import "../../lib/audiodev.js" as AD
 
-// OSD on the focused screen: volume, mic mute, brightness, Caps/Num Lock, keyboard layout,
-// fcitx5 input method.
-// osd.position: bottom | top. Ignores the initial values at startup.
 PanelWindow {
     id: win
 
     property bool shown: false
     property bool armed: false
-    property string kind: "volume"  // volume | mic | brightness | caps | num | layout | im | level | output | toggle
+    property string kind: "volume"
     property bool lockOn: false
     readonly property bool atTop: Config.get("osd.position", "bottom") === "top"
-    // Text-only kinds (no level bar)
     readonly property bool textKind: ["caps", "num", "layout", "mic", "im", "output", "toggle"].includes(kind)
     function pop(k: string): void {
         if (!Config.get("osd.enabled", true)) return;
@@ -33,11 +29,9 @@ PanelWindow {
     }
     property string brightnessOutput: ""
     readonly property string focusedOutput: Niri.focusedOutput ?? ""
-    // The screen is chosen when the window opens and kept while it is visible: with
-    // focus-follows-mouse, moving to another monitor must not drag an open panel along.
     property string pinnedOutput: ""
     onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput   // refresh on hide (a latch on show moved a shown surface: a binding loop)
+    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput
 
     function trigger(): void {
         if (!armed || !Config.get("osd.enabled", true)) return;
@@ -50,18 +44,15 @@ PanelWindow {
     visible: shown || card.shown
     color: "transparent"
     WlrLayershell.namespace: "sell-osd"
-    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+    WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top
     exclusionMode: ExclusionMode.Ignore
-    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
     BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
     Region {
         id: cardBlur
-        // the panel plus the bar strips merged into it, blurred as one surface
-        Region { regions: [card.blurShape] }   // the panel as drawn (ears, square attached corners)
+        Region { regions: [card.blurShape] }
     }
     mask: Region {}
 
-    // Full-width, click-through strip; the card is centred inside it.
     anchors {
         bottom: !win.atTop
         top: win.atTop
@@ -69,11 +60,8 @@ PanelWindow {
         right: true
     }
     margins.bottom: win.atTop ? 0 : Theme.insetsFor(screen ? screen.name : "").bottom
-    // At the top the panel grows below the bar: room for the frame inset + floating-bar clearance.
     implicitHeight: 56 + (atTop ? Theme.attachFor(screen ? screen.name : "").top + Theme.clearanceFor(screen ? screen.name : "").top : 0)
 
-    // Arm only after the sink has settled; re-arm after every sink switch
-    // so startup and plugging in headphones don't pop the OSD.
     Timer {
         id: arm
         interval: 1500
@@ -87,8 +75,6 @@ PanelWindow {
             arm.restart();
         }
     }
-    // The output switched (key, panel, headphones plugged in): name it. Armed once after startup and
-    // not disarmed by the switch itself (that only guards the new sink's volume).
     property bool outputArmed: false
     property string lastOutput: ""
     Timer { interval: 3000; running: Audio.ready; onTriggered: { win.lastOutput = Audio.outputLabel; win.outputArmed = true; } }
@@ -121,7 +107,6 @@ PanelWindow {
         function onMutedChanged() { win.trigger(); }
         function onMicMutedChanged() { if (win.armed && Config.get("osd.mic", true)) win.pop("mic"); }
     }
-    // any other slider dragged in a panel (brightness, mic level, an app's volume)
     property string levelIcon: ""
     property string levelImage: ""
     property string levelLabel: ""
@@ -141,8 +126,6 @@ PanelWindow {
             win.pop(key);
         }
     }
-    // 6.50: toggles — touchpad, power profile, Do not disturb, workspace, keep-awake, airplane mode
-    // (lib/osd.js toggleInfo; which ones: osd.toggles). Not in the first seconds: the initial values.
     property bool togglesArmed: false
     Timer { interval: 3000; running: !win.togglesArmed; onTriggered: win.togglesArmed = true }
     property var tInfo: null
@@ -167,7 +150,6 @@ PanelWindow {
     readonly property string wsKey: wsNow ? wsNow.output + "/" + wsNow.idx : ""
     onWsKeyChanged: if (wsNow) popToggle("workspace", { idx: wsNow.idx, name: wsNow.name })
 
-    // Keyboard layout switches (niri), not the initial value
     property string lastLayout: ""
     readonly property string layoutNow: Niri.keyboardLayout
     onLayoutNowChanged: {
@@ -175,13 +157,9 @@ PanelWindow {
         if (layoutNow !== "") lastLayout = layoutNow;
     }
 
-    // fcitx5 input method switches: its tray item's tooltip names the current one (an event,
-    // no polling: the tray item updates when fcitx5 switches)
     readonly property var fcitx: SystemTray.items.values.find(i => i.id === "Fcitx") ?? null
     readonly property string imNow: fcitx?.tooltipTitle ?? ""
     property string lastIm: ""
-    // fcitx5 keeps an input method per window: a change right after a focus change is the new
-    // window's own, not a switch
     property real focusAt: 0
     readonly property var focusedWin: Niri.focusedWindow?.id ?? -1
     onFocusedWinChanged: focusAt = Date.now()
@@ -190,7 +168,6 @@ PanelWindow {
         if (O.imLabel(imNow) !== "") lastIm = imNow;
     }
 
-    // Grows up out of the bottom frame edge.
     EdgePanel {
         id: card
         edges: [win.atTop ? "top" : "bottom"]
@@ -245,7 +222,7 @@ PanelWindow {
             }
             StyledText {
                 Layout.preferredWidth: win.textKind ? -1 : 40
-                Layout.maximumWidth: 280              // a long device name is cut, not widening the card
+                Layout.maximumWidth: 280
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignRight
                 color: win.textKind ? Theme.colors.m3primary : Theme.colors.m3onSurface

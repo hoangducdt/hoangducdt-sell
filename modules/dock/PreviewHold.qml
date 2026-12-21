@@ -1,9 +1,5 @@
 import QtQuick
 
-// 6.136: when a window preview shows (DockWindows, bar/BarWindows) — shared by both. Asked for (`req`),
-// it stays while the pointer is on what asked (`iconIn`) or on the preview (`cardIn`); crossing
-// between them, or a short slip off, keeps it 280 ms, then `expired()`. It slides in once every
-// picture is in (`thumbs`: items with `ready`) or after 350 ms — never a picture of itself.
 Item {
     id: root
     property var req: null

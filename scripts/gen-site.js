@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// gen-site.js — the public web site (GitHub Pages, .github/workflows/pages.yml): home, guide, Sell Drive,
-// privacy policy, one page per language (English at the root, vi/, zh/). Nothing generated is committed.
-//   node scripts/gen-site.js <output folder>      preview: python3 -m http.server -d <output folder>
-// Sources: site/ (words: content.js, drive.*.html, privacy.*.html; looks: style.css, app.js), the guide from
-// the README of each language, the palettes from lib/palette.js, the pictures from docs/screenshots.
 const fs = require("fs"), path = require("path");
 const P = require("../lib/palette.js");
 const C = require("../site/content.js");
@@ -17,8 +12,6 @@ const PAGES = ["index", "guide", "drive", "privacy"];
 
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// ---- Markdown, as much of it as the README uses ----
-// GitHub's anchor of a heading: the links inside the README point at these
 const slug = t => t.toLowerCase().replace(/[`*]/g, "").replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, "").replace(/\s/g, "-");
 
 function href(u) {
@@ -36,7 +29,6 @@ function inline(t) {
         .replace(/\u0000(\d+)\u0000/g, (m, i) => `<code>${esc(code[i].trim())}</code>`);
 }
 
-// wrapped lines: a space between them, none between two Chinese characters
 const join = ls => ls.map(l => l.trim()).reduce((a, b) =>
     /[\u3000-\u9fff\uff00-\uffef]$/.test(a) && /^[\u3000-\u9fff\uff00-\uffef]/.test(b) ? a + b : a + " " + b);
 
@@ -65,7 +57,6 @@ function markdown(lines) {
             const tag = m[1] === "- " ? "ul" : "ol", items = [];
             while (i < lines.length && (m = /^(- |\d+\. )/.exec(lines[i])) && (m[1] === "- ") === (tag === "ul")) {
                 const w = m[1].length, item = [lines[i++].slice(w)];
-                // the rest of the item: indented lines, blank ones between them
                 while (i < lines.length && (/^ {2,}\S/.test(lines[i]) || (!lines[i].trim() && /^ {2,}\S/.test(lines[i + 1] || ""))))
                     item.push(lines[i++].replace(new RegExp("^ {0," + w + "}"), ""));
                 while (i < lines.length && !lines[i].trim() && /^(- |\d+\. )/.test(lines[i + 1] || "")) i++;
@@ -83,7 +74,6 @@ function markdown(lines) {
 
 const pre = code => `<pre tabindex="0"><code>${esc(code)}</code></pre>`;
 
-// the README from "Requirements" to the section before "Development": the same 8 sections in every language
 function guide(lang) {
     const lines = fs.readFileSync(path.join(root, LANGS[lang].readme), "utf8").split("\n");
     const at = [];
@@ -93,8 +83,6 @@ function guide(lang) {
     return { body: markdown(lines.slice(at[1], at[9])), toc: at.slice(1, 9).map(i => lines[i].slice(3)) };
 }
 
-// ---- Colours ----
-// Sell's own sunset wallpaper first, then presets that have a light and a dark side
 const SUNSET = { label: null,
     dark: { bg: "#140d20", fg: "#ece4f6", accent: "#d8b9fa", accent2: "#f08cc4" },
     light: { bg: "#fbf6fe", fg: "#251836", accent: "#6d3ba8", accent2: "#d9589c" } };
@@ -103,7 +91,6 @@ for (const n of ["catppuccin", "gruvbox", "nord", "rosepine", "everforest"]) PAL
 
 function vars(b) {
     let accent = b.accent, fg = b.fg;
-    // links and buttons are text: pull the colour towards black or white until it reads on the page
     const to = P.luminance(b.bg) < 0.3 ? "#ffffff" : "#000000";
     for (let t = 0; P.contrast(accent, b.bg) < 4.8 && t < 1; t += 0.05) accent = P.mix(b.accent, to, t);
     for (let t = 0; P.contrast(fg, b.bg) < 9 && t < 1; t += 0.05) fg = P.mix(b.fg, to, t);
@@ -117,7 +104,6 @@ function palettesCss() {
         + "\n@media (prefers-color-scheme: dark) {\n" + e.map(([n, p]) => "  " + block(sel(n), p.dark)).join("\n") + "\n}\n";
 }
 
-// ---- The hills of the wallpaper (the same ones on every build) ----
 function ridge(seed, base, rough) {
     let s = seed;
     const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647 - 0.5;
@@ -132,7 +118,6 @@ const HILLS = `<svg class="hills" viewBox="0 0 1600 600" preserveAspectRatio="xM
 ${[[4211, 330, 190], [977, 400, 170], [31337, 470, 150], [7919, 545, 90]].map(([s, b, r], i) => `<path class="h${i}" d="${ridge(s, b, r)}"/>`).join("\n")}
 </svg>`;
 
-// ---- Pages ----
 function shell(lang, page, title, desc, body) {
     const t = C[lang], L = LANGS[lang], up = L.dir ? "../" : "", file = p => p === "index" ? "./" : p + ".html";
     const url = l => URL_BASE + LANGS[l].dir + (page === "index" ? "" : page + ".html");
@@ -188,7 +173,6 @@ ${body}
 `;
 }
 
-// two blocks: copied as one, the preview would run straight into the install
 const PREVIEW = `git clone ${REPO} ~/.local/share/hoangducdt-sell
 ~/.local/share/hoangducdt-sell/scripts/install.sh --dry-run`;
 const INSTALL = "~/.local/share/hoangducdt-sell/scripts/install.sh";
@@ -270,7 +254,6 @@ function build(out) {
     for (const lang of Object.keys(LANGS)) for (const p of PAGES) put(LANGS[lang].dir + p + ".html", page(lang, p));
     put("palettes.css", palettesCss() + Object.entries(PALETTES).map(([n, p]) => `.dot.${n} { background: linear-gradient(135deg, ${p.dark.accent} 50%, ${p.dark.accent2} 50%); }`).join("\n") + "\n");
     for (const f of ["style.css", "app.js", "icon.svg"]) put(f, fs.readFileSync(path.join(root, "site", f)));
-    // Google Search Console's verification file (the OAuth app's site, docs/6.160.0): at the root, unchanged
     for (const f of fs.readdirSync(path.join(root, "site")).filter(n => /^google[0-9a-f]+\.html$/.test(n)))
         put(f, fs.readFileSync(path.join(root, "site", f)));
     for (const f of ["desktop.jpg", "demo.gif", "dashboard.jpg", "control-centre.jpg", "settings-bar.jpg", "settings-look.jpg"])

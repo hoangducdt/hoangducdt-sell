@@ -7,7 +7,7 @@ test("first press arms, quick second press is ignored, later second press confir
   let r = S.press(st, "poweroff", 1000, false);
   assert.equal(r.action, null);
   assert.equal(r.state.armed, "poweroff");
-  r = S.press(r.state, "poweroff", 1200, false); // double-click / key repeat window
+  r = S.press(r.state, "poweroff", 1200, false);
   assert.equal(r.action, null);
   r = S.press(r.state, "poweroff", 1700, false);
   assert.equal(r.action, "poweroff");
@@ -31,10 +31,9 @@ test("arming expires", () => {
   const armed = S.press(S.initial(), "reboot", 0, false).state;
   const r = S.press(armed, "reboot", S.ARM_TIMEOUT + 1, false);
   assert.equal(r.action, null);
-  assert.equal(r.state.armed, "reboot"); // re-armed
+  assert.equal(r.state.armed, "reboot");
 });
 
-// 6.13: the extra power actions — what logind allows, the boot loader's entries
 const CAPS = 'CanHibernate=s "yes"\nCanHybridSleep=s "na"\nCanRebootToFirmwareSetup=s "challenge"\n--entries\n' +
     "arch.conf\narch-lts.conf\nauto-windows\nauto-reboot-to-firmware-setup\nNo such thing: x\n";
 

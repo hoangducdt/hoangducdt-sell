@@ -1,4 +1,3 @@
-// 6.54: the on-screen keyboard — layout, what a key press sends (wtype), one-shot modifiers.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const O = require("../lib/osk.js");

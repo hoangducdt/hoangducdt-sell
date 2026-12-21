@@ -7,18 +7,13 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// recentMax: how many finished transfers the activity list keeps.
 const recentMax = 100
 
-// pendingMax: the most waiting operations listed (the count says how many in all); pendingShown: what
-// Settings shows unless "Show all" — asked for each 2 s, so only that much is looked up (P5-6).
 const (
 	pendingMax   = 500
 	pendingShown = 10
 )
 
-// activity is the whole list, as OneDrive's own: what waits (queue order), what moves (with progress, in
-// status "transfers") and what finished lately (newest first).
 func (d *Daemon) activity(ctx context.Context, max int) (map[string]any, error) {
 	if max <= 0 {
 		max = pendingShown
@@ -26,7 +21,6 @@ func (d *Daemon) activity(ctx context.Context, max int) (map[string]any, error) 
 	max = min(max, pendingMax)
 	waiting := 0
 	pending := []map[string]any{}
-	// (one read for the queue, the items and their paths: a transaction each was ~0.5 ms a row)
 	err := d.S.View(ctx, func(tx *store.Tx) error {
 		counts, err := tx.QueueCounts()
 		if err != nil {

@@ -7,10 +7,6 @@ import qs.services
 import qs.components
 import "../../lib/gamehud.js" as H
 
-// The programs the FPS layer leaves alone (gameHud.exclude: process names, as /proc/<pid>/comm):
-// each with its app's icon and name when an installed app starts it; added from the installed apps
-// (the shared AppPicker — the app's command gives the process name) or from the games the layer
-// has measured this session (a Steam / Proton game runs as its .exe, which no app entry names).
 ColumnLayout {
     id: root
     property var names: []
@@ -19,7 +15,6 @@ ColumnLayout {
     property string note: ""
     spacing: Theme.spacing.small
 
-    // installed apps by the process they start
     readonly property var byProc: {
         const m = {};
         for (const e of Apps.list) { const p = H.procOf(e.command); if (p && !m[p]) m[p] = e; }
@@ -53,7 +48,6 @@ ColumnLayout {
         }
         Chip { text: I18n.tr("Thêm"); icon: root.adding ? "expand_less" : "add"; selected: root.adding; onClicked: { root.adding = !root.adding; root.note = ""; } }
     }
-    // games the layer measured this session, not on the list yet: one click
     Flow {
         Layout.fillWidth: true
         spacing: Theme.spacing.small

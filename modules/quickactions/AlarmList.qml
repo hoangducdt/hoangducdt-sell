@@ -5,15 +5,13 @@ import qs.services
 import qs.components
 import "../../lib/datefmt.js" as D
 
-// Alarms (6.14, services/Alarms.qml): the list (switch, days, delete) and a row to add one —
-// a clock time (ClockInput) and the weekdays it repeats on (none = once).
 ColumnLayout {
     id: root
     spacing: Theme.spacing.small
 
     readonly property var names: (D.NAMES[I18n.lang] || D.NAMES.en).ddd
     readonly property var order: [1, 2, 3, 4, 5, 6, 0]
-    property var days: []             // the weekdays picked for the next alarm
+    property var days: []
     function pad(n: int): string { return (n < 10 ? "0" : "") + n; }
     function daysText(d: var): string {
         return d.length === 0 ? I18n.tr("Một lần") : d.length === 7 ? I18n.tr("Mỗi ngày") : order.filter(i => d.indexOf(i) >= 0).map(i => names[i]).join(" ");

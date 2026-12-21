@@ -9,10 +9,6 @@ import qs.config
 import "../../lib/niri.js" as N
 import "../../lib/switcher.js" as Sw
 
-// Alt+Tab window switcher (most-recently-used order). niri binds Alt+Tab / Alt+Shift+Tab to
-// `switcher next|prev`; releasing Alt focuses the selected window, Esc cancels.
-// 6.94 (switcher.style, lib/switcher.js): carousel (a row of cards), grid (rows; Up / Down move a
-// row), compact (a list) — every window on every workspace.
 DrawerWindow {
     id: win
 
@@ -20,9 +16,6 @@ DrawerWindow {
     property var list: []
     property int index: 0
 
-    // The release of Alt is only delivered if Alt was still held when we got keyboard focus
-    // (opening goes through a spawned `qs ipc` call). A quick tap may release it earlier, so
-    // commit automatically shortly after the last Tab unless a key event shows Alt is still down.
     property bool altSeen: false
     Timer { id: autoCommit; interval: 900; onTriggered: if (win.open && !win.altSeen) win.commit() }
     function step(d: int): void {
@@ -88,7 +81,6 @@ DrawerWindow {
             : win.style === "grid" ? Math.min(4, rows) * 160 + Theme.padding.large * 2
             : 170
 
-        // carousel: one row of cards
         ListView {
             visible: win.style === "carousel"
             anchors.fill: parent
@@ -104,7 +96,6 @@ DrawerWindow {
                 onChosen: i => { win.index = i; win.commit(); }
             }
         }
-        // grid: rows of cards (Up / Down a row)
         GridView {
             visible: win.style === "grid"
             anchors.fill: parent
@@ -119,7 +110,6 @@ DrawerWindow {
                 onChosen: i => { win.index = i; win.commit(); }
             }
         }
-        // compact: a list of rows
         ListView {
             visible: win.style === "compact"
             anchors.fill: parent

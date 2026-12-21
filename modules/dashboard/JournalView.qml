@@ -7,10 +7,6 @@ import qs.services
 import qs.components
 import "../../lib/journal.js" as J
 
-// 6.98: dashboard → Nhật ký (services/Journal.qml): the systemd journal's newest entries, a level and
-// worse (chips coloured like the rows), system / user, a time range, a service (typed or one of the
-// frequent ones) and a text search. A row opens to its whole message; copy it, or follow the same filter
-// live in a terminal. Read only while the tab is shown.
 ColumnLayout {
     id: root
 
@@ -29,7 +25,6 @@ ColumnLayout {
     }
     property int opened: -1
 
-    // ── level ──
     Flow {
         Layout.fillWidth: true
         spacing: Theme.spacing.small
@@ -50,7 +45,6 @@ ColumnLayout {
         Chip { text: I18n.tr("Người dùng"); icon: "person"; selected: Journal.scope === "user"; onClicked: Config.set("journal.scope", "user") }
     }
 
-    // ── time range ──
     Flow {
         Layout.fillWidth: true
         spacing: Theme.spacing.small
@@ -71,7 +65,6 @@ ColumnLayout {
         }
     }
 
-    // ── service / text ──
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.small
@@ -115,7 +108,6 @@ ColumnLayout {
         }
     }
 
-    // ── entries ──
     RowLayout {
         Layout.fillWidth: true
         StyledText {

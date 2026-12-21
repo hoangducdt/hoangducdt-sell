@@ -4,17 +4,14 @@ import Quickshell
 import Quickshell.Io
 import "../lib/scriptprov.js" as S
 
-// Launcher script providers (6.66.1, config launcher.scriptProviders — lib/scriptprov.js): the user's command
-// runs with the term as $1 (debounced while typing; one at a time, the newest term next; stopped after 5 s).
-// Runs only when asked; nothing in the background.
 Singleton {
     id: root
 
-    property var entry: null             // the provider (S.normalise entry) to run next
+    property var entry: null
     property string term: ""
-    property string shown: ""            // key (provider + command + term) the results belong to
-    property var results: []             // [{ title, subtitle, value, icon }]
-    property string error: ""            // the last stderr line / exit code when the command failed
+    property string shown: ""
+    property var results: []
+    property string error: ""
     readonly property bool busy: proc.running || debounce.running
     readonly property int limit: 50
 
@@ -27,9 +24,7 @@ Singleton {
         if (!e) { debounce.stop(); results = []; error = ""; shown = ""; return; }
         debounce.restart();
     }
-    // the same term again (the launcher opened again: what the script lists may have changed)
     function rerun(): void { if (entry) debounce.restart(); }
-    // (no command of its own: the value copied — through Clipboard, never in wl-copy's argv, audit 10 R2#13)
     function run(e: var, value: string): void { const a = S.runArgv(e, value); if (a[0] === "wl-copy") Clipboard.copyText(value); else Quickshell.execDetached(a); }
 
     property bool pending: false
@@ -54,9 +49,8 @@ Singleton {
         }
         stdout: StdioCollector { id: sout }
         stderr: StdioCollector { id: serr }
-        // (the collected text is there by exited — as services/Ai.qml reads it)
         onExited: code => {
-            if (ranFor !== root.keyOf(root.entry, root.term)) return;   // stale: a newer run follows
+            if (ranFor !== root.keyOf(root.entry, root.term)) return;
             root.results = S.parse(sout.text, root.limit);
             const last = serr.text.trim().split("\n").pop();
             root.error = timedOut ? "timeout" : code !== 0 ? (last || "exit " + code) : "";

@@ -6,9 +6,6 @@ import qs.config
 import "../lib/github.js" as G
 import "../lib/proc.js" as Proc
 
-// 6.149: the bar's GitHub chip (docs/6.149-github-chip.md) — the user's open pull requests, their checks
-// and code-scanning alerts, through the GitHub CLI (gh keeps the login; nothing stored here). Asked only
-// while a chip is shown (acquire / release), every github.minutes; a PR turning red → a notification.
 Singleton {
     id: root
 
@@ -21,14 +18,13 @@ Singleton {
     property var alerts: ({})
     readonly property var sum: G.summary(prs, alerts)
     property double at: 0
-    property var lastRed: null           // (null until the first reading: nothing to tell then)
+    property var lastRed: null
     property int users: 0
 
     function acquire(): void { users++; if (users === 1) check.running = true; }
     function release(): void { users = Math.max(0, users - 1); }
     function refresh(): void { if (ready && !lister.running && !alerter.running) lister.running = true; }
 
-    // gh there, and signed in
     Process {
         id: check
         command: ["sh", "-c", 'command -v gh >/dev/null 2>&1 || exit 2; gh auth status >/dev/null 2>&1']
@@ -50,11 +46,11 @@ Singleton {
             onStreamFinished: {
                 root.prs = G.parse(text);
                 const a = G.alertsArgv(root.prs);
-                if (a) { alerter.command = Proc.run(a); alerter.running = true; }   // (a: sh -c …; Proc.run so test 4.20.1 sees it always starts)
+                if (a) { alerter.command = Proc.run(a); alerter.running = true; }
                 else root.settle({});
             }
         }
-        onExited: code => { if (code !== 0) check.running = true; }   // (signed out meanwhile?)
+        onExited: code => { if (code !== 0) check.running = true; }
     }
     Process {
         id: alerter

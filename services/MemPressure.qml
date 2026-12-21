@@ -6,15 +6,12 @@ import qs.config
 import "../lib/psi.js" as P
 import "../lib/proc.js" as Proc
 
-// Memory pressure (6.41, lib/psi.js): /proc/pressure/memory read every 10 seconds while memPressure.warn
-// is on (a file read, no process); a notice per episode naming the biggest processes (one ps, only then).
-// No PSI in the kernel (or a container without it) → nothing runs.
 Singleton {
     id: root
 
     readonly property bool on: Config.get("memPressure.warn", true) === true
     readonly property var limits: P.thresholds(Config.get("memPressure.warnPct", 20), Config.get("memPressure.critPct", 10))
-    property var psi: null                 // P.parse() of the last read
+    property var psi: null
     property var tracker: P.initial()
     property bool missing: false
     property string pendingLevel: ""

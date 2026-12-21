@@ -46,7 +46,6 @@ test("usage: hours / minutes for display; write argv keeps the file 0600 and the
     assert.deepEqual(require("../lib/defaults.js").DEFAULTS.usage, { enabled: false, keepDays: 30, limits: {} });
 });
 
-// 6.70: per-day limits — { app_id: minutes }; junk dropped, minutes whole and in 1..1440.
 test("usage limits: cleanLimits keeps sane app ids and minutes only", () => {
     assert.deepEqual(U.cleanLimits({ firefox: 60, steam: 90.7, "": 5, bad: 0, neg: -3, huge: 5000, str: "30", nan: NaN, "a\nb": 10 }),
         { firefox: 60, steam: 90, huge: 1440 });
@@ -61,7 +60,6 @@ test("usage limits: usedToday adds the running span of the focused app to today'
     assert.equal(U.usedToday(data, now, "firefox"), 600);
     assert.equal(U.usedToday(data, now, "firefox", { app: "firefox", since: now - 120000 }), 720);
     assert.equal(U.usedToday(data, now, "firefox", { app: "kitty", since: now - 120000 }), 600);
-    // a span begun yesterday only counts from midnight
     assert.equal(U.usedToday({}, now, "x", { app: "x", since: now - 16 * 3600000 }), 15 * 3600);
     assert.equal(U.usedToday({}, now, ""), 0);
 });
@@ -77,16 +75,14 @@ test("usage limits: limitCheck — none without a limit or when skipped today; w
     assert.equal(U.limitCheck(lim, "", 99 * 60, {}).state, "none");
 });
 
-// 6.70: the cover takes the keyboard, and niri then reports no focused window (app ""): the block must
-// hold through that, or the cover vanished the moment it appeared (nested niri, 2026-12-16).
 test("usage limits: holdStep keeps the block while nothing is focused; another app lets go", () => {
     let h = U.holdStep("", { app: "firefox", over: true });
     assert.equal(h, "firefox");
-    h = U.holdStep(h, { app: "", over: false });       // the cover has the keyboard
+    h = U.holdStep(h, { app: "", over: false });
     assert.equal(h, "firefox");
     assert.equal(U.holdStep(h, { app: "kitty", over: false }), "");
     assert.equal(U.holdStep(h, { app: "steam", over: true }), "steam");
-    assert.equal(U.holdStep(h, { app: "firefox", over: false }), "");   // +5 min / not today
+    assert.equal(U.holdStep(h, { app: "firefox", over: false }), "");
     assert.equal(U.holdStep("", { app: "kitty", over: false }), "");
 });
 
@@ -96,13 +92,12 @@ test("usage limits: the cover closes the blocked window by id and shows the app'
     const sv = fs.readFileSync(__dirname + "/../services/Usage.qml", "utf8");
     const shell = fs.readFileSync(__dirname + "/../shell.qml", "utf8");
     assert.match(ov, /Usage\.closeBlocked\(\)/);
-    assert.match(ov, /Usage\.limits\[app\]/);            // not Usage.limit: that is the focused app's (none under the cover)
+    assert.match(ov, /Usage\.limits\[app\]/);
     assert.match(sv, /Niri\.action\("close-window", "--id", String\(blockedWindow\)\)/);
     assert.match(sv, /U\.holdStep\(/);
     assert.match(shell, /LimitOverlay \{\}/);
 });
 
-// 6.70.1: Settings' limit editor
 test("usage limits: setLimit adds / changes / removes one app's limit, cleaning the rest", () => {
     assert.deepEqual(U.setLimit({}, "firefox", 60), { firefox: 60 });
     assert.deepEqual(U.setLimit({ firefox: 60, junk: "x" }, "firefox", 45), { firefox: 45 });

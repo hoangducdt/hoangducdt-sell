@@ -1,12 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
-// the scripts print in the interface language (scripts/i18n.sh): these checks read the Vietnamese messages,
-// whatever LANG the machine running the tests has
 process.env.DOT_LANG = "vi";
 const root = path.join(__dirname, "..");
 
-// fake pacman / sudo / systemctl / niri: record what would run
 function sandbox(extra) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-inst-"));
     const bin = path.join(d, "bin"), home = path.join(d, "home"), log = path.join(d, "calls.log");
@@ -15,8 +12,6 @@ function sandbox(extra) {
     for (const c of ["pacman", "systemctl", "niri"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n[ "${c} $1" = "pacman -Si" ] && exit 0\n[ "${c} $1" = "pacman -T" ] && exit 127\n[ "${c} $1" = "systemctl is-active" ] && exit 3\nexit 0\n`, { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "sudo"), `#!/bin/sh\n[ "$1" = -k ] && { echo "sudo -k" >> "${log}"; exit 0; }\nexec "$@"\n`, { mode: 0o755 });
     for (const [n, body] of Object.entries(extra || {})) fs.writeFileSync(path.join(bin, n), "#!/bin/sh\necho \"" + n + " $*\" >> \"" + log + "\"\n" + body + "\n", { mode: 0o755 });
-    // (its own system root: never the machine's /usr/lib — the root helpers are refreshed there when they
-    // differ from the repo, which a test run on a dev machine tried, silently, until audit 4 R1#M2)
     const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), SELL_SYSROOT: path.join(d, "sys") } });
     return { d, home, log, run, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
 }
@@ -28,7 +23,6 @@ test("install.sh: packages lists parse (no comments or blanks), every optional g
     const groups = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", "groups"], { encoding: "utf8" }).stdout.trim().split("\n");
     assert.ok(groups.some(g => g.startsWith("login\t")));
     assert.ok(groups.every(g => g.split("\t").length === 3 && g.split("\t")[2].length > 0), groups.join("|"));
-    // 6.160: Google Drive listed (once its audit had no CRITICAL / HIGH left), right after OneDrive, the same packages
     const names = groups.map(g => g.split("\t")[0]), od = groups[names.indexOf("onedrive")].split("\t");
     assert.equal(names.indexOf("gdrive"), names.indexOf("onedrive") + 1, names.join(","));
     const gd = groups[names.indexOf("gdrive")].split("\t");
@@ -73,8 +67,6 @@ test("install.sh --dry-run changes nothing; --uninstall removes the link and the
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// audit 5 R1#9: each install added "// Added by sell (Settings) …" + a blank line and uninstall left
-// them — install → uninstall ×3 piled them up in the user's config.kdl
 test("install → uninstall → install → uninstall: config.kdl is back as it was (audit 5 R1#9)", () => {
     const s = sandbox();
     try {
@@ -97,7 +89,7 @@ test("install.sh from hoangducdt-dot (--progress): no niri config yet is fine �
         const r = s.run("--yes", "--groups", "none", "--progress");
         assert.equal(r.status, 0, r.stderr + r.stdout);
         assert.match(fs.readFileSync(path.join(s.home, ".config/niri/sell-autostart.kdl"), "utf8"), /spawn-at-startup ".*\/\.config\/quickshell\/hoangducdt\/scripts\/run\.sh"/);
-        assert.ok(!fs.existsSync(path.join(s.home, ".config/niri/config.kdl")));   // dot's config comes next
+        assert.ok(!fs.existsSync(path.join(s.home, ".config/niri/config.kdl")));
         assert.doesNotMatch(r.stderr, /chưa tự chạy/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
@@ -116,7 +108,7 @@ test("install.sh: a package that conflicts doesn't stop the rest — the others 
     const s = sandbox({ pacman: `[ "$1" = -Si ] && exit 0\n[ "$1" = -T ] && exit 127\n[ "$1" = -Qq ] && exit 1\ncase " $* " in *" cava "*) exit 1;; esac\nexit 0` });
     try {
         const r = s.run("--yes", "--groups", "none");
-        assert.match(s.calls(), /pacman -S --needed --noconfirm quickshell$/m);           // one by one after the batch failed
+        assert.match(s.calls(), /pacman -S --needed --noconfirm quickshell$/m);
         assert.match(r.stderr, /cava/);
         assert.ok(fs.existsSync(path.join(s.home, ".config/niri/sell-autostart.kdl")));
         assert.notEqual(r.status, 0);
@@ -165,7 +157,7 @@ test("install.sh --uninstall: every sell-*.kdl include and the lines added to ki
         const r = s.run("--uninstall");
         assert.doesNotMatch(fs.readFileSync(path.join(c, "kitty/kitty.conf"), "utf8"), /sell-theme/, r.stderr);
         assert.match(fs.readFileSync(path.join(c, "kitty/kitty.conf"), "utf8"), /font_size 11/);
-        assert.doesNotMatch(r.stdout, /sudo bash .*sddm-install\.sh restore/);   // (audit 4 R2#15)
+        assert.doesNotMatch(r.stdout, /sudo bash .*sddm-install\.sh restore/);
         assert.match(s.calls(), /niri validate|niri/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
@@ -186,7 +178,6 @@ test("install.sh update (--groups none): root helpers already installed but olde
         assert.equal(fs.readFileSync(path.join(lib, "sddm-install"), "utf8"), fs.readFileSync(path.join(root, "scripts/sddm-install.sh"), "utf8"));
         assert.equal(fs.statSync(path.join(lib, "sddm-install")).mode & 0o777, 0o755);
         assert.ok(fs.existsSync(path.join(sys, "usr/share/polkit-1/actions/org.hoangducdt.sell.policy")));
-        // up to date → no sudo install at all
         fs.writeFileSync(s.log, "");
         r = run("--yes", "--groups", "none", "--no-services");
         assert.equal(r.status, 0, r.stderr + r.stdout);
@@ -207,8 +198,6 @@ test("install.sh --uninstall: the root helpers and the polkit action go too (aud
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// audit 4 R1#M2: the root helpers (login screen / boot splash) failing to install (sudo refused…) was
-// silent: "Xong", rc 0 — the Settings buttons then did nothing
 test("install.sh: a root helper that fails to install is said at the end, rc 1, no 'Xong'", () => {
     const s = sandbox({ sudo: '[ "$1" = install ] && exit 1\nexec "$@"' });
     const sys = path.join(s.d, "sys");
@@ -220,9 +209,6 @@ test("install.sh: a root helper that fails to install is said at the end, rc 1, 
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// audit 4 R2#15: uninstalling removed the root helpers, then told to run `sudo bash <repo>/…/sddm-install.sh
-// restore` — a file the user can change, the path unquoted. The login screen goes back through the
-// root helper itself, before it is removed (asked; --yes: done)
 test("install.sh --uninstall: the shell's login screen is put back by the root helper before it goes", () => {
     const s = sandbox();
     const sys = path.join(s.d, "sys"), lib = path.join(sys, "usr/lib/hoangducdt"), log = path.join(s.d, "helper.log");
@@ -239,16 +225,12 @@ test("install.sh --uninstall: the shell's login screen is put back by the root h
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// audit 4 R3#L5b: the hotspot counts connected devices with `iw` (lib/hotspot.js) — on a plain Arch
-// without it the count stayed 0
 test("required packages: iw (hotspot device count)", () => {
     const req = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", "required"], { encoding: "utf8" }).stdout.split("\n");
     assert.ok(req.includes("iw"));
     assert.match(fs.readFileSync(path.join(root, "lib/hotspot.js"), "utf8"), /\["iw", "dev"/);
 });
 
-// audit 4 R1#L9: an include of a sell-*.kdl kept in cfg/*.kdl (scripts/niri-include.sh counts those) stayed
-// after --uninstall — niri then refused the config once the files were gone
 test("install.sh --uninstall: sell includes in cfg/*.kdl go too", () => {
     const s = sandbox();
     try {
@@ -269,8 +251,6 @@ test("install.sh under hoangducdt-dot (SELL_AUR_CMD): AUR packages go through do
         assert.equal(r.status, 0, r.stderr + r.stdout);
         assert.match(s.calls(), /^aurcmd --x fcitx5-lotus\S*$/m);
         assert.doesNotMatch(s.calls(), /^paru /m);
-        // alone (no dot): paru — after the sudo ticket is dropped (a PKGBUILD runs as the user, in the same
-        // TTY that just typed the password), and asking (its review shown), not --noconfirm (audit 5 R2#9)
         fs.writeFileSync(s.log, "");
         spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--groups", "input"], { encoding: "utf8", env });
         assert.match(s.calls(), /^sudo -k\n(?:.*\n)*?paru -S --needed .*fcitx5-lotus/m);
@@ -278,8 +258,6 @@ test("install.sh under hoangducdt-dot (SELL_AUR_CMD): AUR packages go through do
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// audit 6 R1#L4: each time an include went missing and niri-include.sh put it back, another
-// "// Added by sell" comment was appended — one is kept.
 test("niri-include.sh: an include lost and added again leaves one 'Added by sell' comment", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-inc-"));
     try {
@@ -291,7 +269,6 @@ test("niri-include.sh: an include lost and added again leaves one 'Added by sell
         for (let i = 0; i < 3; i++) {
             const r = spawnSync("bash", [path.join(root, "scripts/niri-include.sh")], { encoding: "utf8", env });
             assert.equal(r.status, 0, r.stderr + r.stdout);
-            // the includes go (an edit by hand, a config from elsewhere); the comment stays
             fs.writeFileSync(cfg, fs.readFileSync(cfg, "utf8").replace(/^include "sell-[^"]*"\n/gm, ""));
         }
         spawnSync("bash", [path.join(root, "scripts/niri-include.sh")], { encoding: "utf8", env });
@@ -301,7 +278,6 @@ test("niri-include.sh: an include lost and added again leaves one 'Added by sell
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// 6.159.9: the onedrive group — its packages, then scripts/onedrive-build.sh (here a fake: SELL_ONEDRIVE_BUILD)
 function odSandbox(state, buildExit = 0) {
     const s = sandbox();
     const fake = path.join(s.d, "od-build");
@@ -321,13 +297,10 @@ test("install.sh --groups onedrive: go / fuse3 / nautilus-python / xdg-user-dirs
         assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b.*fuse3.*nautilus-python.*xdg-user-dirs/);
         assert.match(calls, /^od-build $/m);
         assert.match(calls, /systemctl --user enable --now sell-onedrive\.service/);
-        // audit 6.159.10 F-R2-01: the build runs the user's toolchain in the terminal that typed the sudo
-        // password — the ticket is dropped first
         assert.match(calls, /^sudo -k\n(?:.*\n)*?od-build $/m);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// 6.160.5: the gdrive group — the same packages and program, its own service; both groups: both services
 test("install.sh --groups gdrive / onedrive,gdrive: one build, each chosen drive turned on", () => {
     for (const [g, one, google] of [["gdrive", false, true], ["onedrive,gdrive", true, true]]) {
         const s = odSandbox("missing");
@@ -338,14 +311,12 @@ test("install.sh --groups gdrive / onedrive,gdrive: one build, each chosen drive
             assert.match(s.calls(), /pacman -S --needed --noconfirm .*\bgo\b.*fuse3/);
             assert.equal(/enable --now sell-onedrive\.service/.test(s.calls()), one, g);
             assert.equal(/enable --now sell-gdrive\.service/.test(s.calls()), google, g);
-            // (audit 6.160.8 R3-L1: the step says the drives chosen, not "OneDrive" for Google Drive alone)
             assert.equal(/OneDrive/.test(r.stdout), one, g + ": " + r.stdout);
             assert.match(r.stdout, /Google Drive/, g);
         } finally { fs.rmSync(s.d, { recursive: true }); }
     }
 });
 
-// audit 6.159.10 R3-10: --dry-run hid the OneDrive plan — the build's "[dry-run] …" line went into $out
 test("install.sh --dry-run --groups onedrive: the build in the plan, nothing built", () => {
     const s = odSandbox("missing");
     try {
@@ -357,8 +328,6 @@ test("install.sh --dry-run --groups onedrive: the build in the plan, nothing bui
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// audit 6.159.10 R3-2: the service turned on but failing to start (a folder holding files…) was told as
-// done — it fell back to "enable" with no word. Now the installer says it does not run, and where to look.
 test("install.sh --groups onedrive: a service that does not start is told", () => {
     const s = odSandbox("missing");
     try {
@@ -391,9 +360,6 @@ test("install.sh --uninstall: OneDrive's service and files go (the sign-in and d
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// 5.97: the kernel's kbd-* LED triggers copy the console's lock state over the keyboard LEDs, under niri
-// (Num Lock on, LED off, the bar's chip off). A udev rule drops them as each LED appears; the LEDs there
-// now are let go of at install, their brightness kept (dropping a trigger turns its LED off)
 test("install.sh: the keyboard-LED udev rule is installed on every run when missing or old, applied keeping the LEDs as they are; --uninstall removes it", () => {
     const s = sandbox({ udevadm: "exit 0" });
     const sys = path.join(s.d, "sys"), rule = path.join(sys, "etc/udev/rules.d/90-hoangducdt-kbd-leds.rules");
@@ -411,7 +377,6 @@ test("install.sh: the keyboard-LED udev rule is installed on every run when miss
         assert.equal(fs.readFileSync(path.join(num, "brightness"), "utf8").trim(), "1", "Num Lock's LED stays on");
         assert.equal(fs.readFileSync(path.join(caps, "trigger"), "utf8").trim(), "none");
         assert.equal(fs.readFileSync(path.join(other, "brightness"), "utf8").trim(), "7", "other LEDs untouched");
-        // up to date → nothing again
         fs.writeFileSync(s.log, "");
         r = s.run("--yes", "--groups", "none", "--no-services");
         assert.equal(r.status, 0, r.stderr + r.stdout);
@@ -423,9 +388,6 @@ test("install.sh: the keyboard-LED udev rule is installed on every run when miss
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// audit 6.160.8 R3c-H2: install.sh left no "install-pending" — Google Drive alone, its build failing, and
-// Settings' "Reinstall" turned OneDrive on (no marker: OneDrive, as before 6.160). Marked now as the dot does;
-// gone once the drive is on.
 test("install.sh --groups gdrive: a failed build leaves the chosen drive marked install-pending, only it", () => {
     const pend = (s, a) => path.join(s.home, ".local/state/hoangducdt", a, "install-pending");
     const s = odSandbox("missing", 5);
@@ -444,7 +406,6 @@ test("install.sh --groups gdrive: a failed build leaves the chosen drive marked 
     } finally { fs.rmSync(ok.d, { recursive: true }); }
 });
 
-// audit 6.160.8 R3c-L1: an update (--groups none) of an older install named no drive: "==> : build và cài"
 test("install.sh: updating a stale drive program names it", () => {
     const s = odSandbox("stale");
     try {

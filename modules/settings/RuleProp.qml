@@ -5,8 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/winrules.js" as R
 
-// One window-rule property (lib/winrules.js schema) on KindRow: its own controls are text · size ·
-// position · deco · shadow · effect (bool / choice / number: KindRow's).
 KindRow {
     id: row
     property var prop: ({})
@@ -47,7 +45,6 @@ KindRow {
             }
         }
     }
-    // border / focus ring / shadow: off, or on with its numbers and colours
     Component {
         id: decoC
         ColumnLayout {

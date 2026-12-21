@@ -1,6 +1,3 @@
-// audit 11 R5#4: a polkit request left unanswered kept its window over the screen and the caret blinking
-// (1 Hz, +0.5–0.7 % qs) for ever — after a few minutes with nothing typed it is cancelled (the asking
-// program gets "not authorized", as with Escape)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");

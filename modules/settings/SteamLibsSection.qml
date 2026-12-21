@@ -5,9 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/steamlibs.js" as S
 
-// 6.157.10: Steam's game libraries (lib/steamlibs.js, services/SteamLibs.qml) — its own tab, only when Steam is
-// installed: the folders (games in each, the drive's size), one added (an old library: its games found again),
-// an empty one removed. Only while Steam is not running.
 ColumnLayout {
     id: sec
     spacing: Theme.spacing.small

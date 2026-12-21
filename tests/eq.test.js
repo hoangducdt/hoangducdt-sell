@@ -56,17 +56,15 @@ test("isSafeTarget / hardware sink filter", () => {
 
 test("moveArgs: the running EQ's output moves to another device live (no rebuild, the EQ sink never goes away)", () => {
     assert.deepEqual(Q.moveArgs(118, "alsa_output.usb-x.analog-stereo"), ["pw-metadata", "118", "target.object", "alsa_output.usb-x.analog-stereo"]);
-    assert.equal(Q.moveArgs(118, "sell_eq_input"), null);      // never onto itself
+    assert.equal(Q.moveArgs(118, "sell_eq_input"), null);
     assert.equal(Q.moveArgs(undefined, "alsa_output.x"), null);
 });
 
-// a fresh install has no eq.json yet: no warning at every start (seen in the clean-install log)
 test("Equalizer: a missing eq.json is not an error", () => {
     const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Equalizer.qml"), "utf8");
     assert.match(q, /path: Paths\.stateDir \+ "\/eq\.json"[\s\S]{0,80}printErrors: false/);
 });
 
-// same for the wallpaper colour cache: none yet on a fresh install (seen in the 2026-12-05 clean-install log)
 test("WallColors: a missing wallcolors.json is not an error", () => {
     const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/WallColors.qml"), "utf8");
     assert.match(q, /path: Paths\.cacheDir \+ "\/wallcolors\.json"[\s\S]{0,80}printErrors: false/);
@@ -81,7 +79,6 @@ test("conf mono (6.79): L + R mixed at half gain before the bands, the result te
     assert.match(c, /inputs = \[ "mono_mix:In 1" "mono_mix:In 2" \]/);
     assert.match(c, /outputs = \[ "mono_l:Out" "mono_r:Out" \]/);
     assert.match(c, /node\.description = "Mono \(sell\)"/);
-    // stereo: no mixer, the graph duplicated per channel as before
     const s = Q.conf(Q.PRESETS.Flat, "alsa_output.x", false);
     assert.doesNotMatch(s, /mono_mix|inputs =|outputs =/);
     assert.equal(Q.conf(Q.PRESETS.Flat, "alsa_output.x"), s);

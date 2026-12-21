@@ -1,4 +1,3 @@
-// 6.118.1: several notes tabs, one file each (lib/notes.js)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const N = require("../lib/notes.js");
@@ -47,7 +46,7 @@ test("remove: the neighbour gets selected; the first tab cannot go", () => {
     assert.equal(r.current, "tc");
     assert.equal(N.remove({ tabs: [{ id: "ta", title: "A" }], current: "ta" }, "ta").current, "main");
     assert.equal(N.remove({ tabs: [{ id: "ta", title: "A" }, { id: "tb", title: "B" }], current: "tb" }, "tb").current, "ta");
-    assert.equal(N.remove(s, "ta").current, "tb");     // another tab removed: the selection stays
+    assert.equal(N.remove(s, "ta").current, "tb");
     assert.deepEqual(N.remove(s, "main"), s);
 });
 

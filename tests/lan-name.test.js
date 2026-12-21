@@ -1,5 +1,3 @@
-// 6.157.1: the wired card's name — the root helper scripts/lan-name.sh (pkexec) on an isolated tree,
-// its install + polkit action, and the argvs the shell builds (lib/netprofile.js)
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -39,7 +37,6 @@ test("lan-name.sh: set names the card by its MAC; clear removes; junk refused; a
         assert.equal(helper(["clear"], link, sys).status, 0);
         assert.throws(() => fs.readFileSync(link), { code: "ENOENT" });
         assert.equal(helper(["clear"], link, sys).status, 0, "nothing to clear: fine");
-        // the installer's file is ours too; someone else's is never touched
         fs.writeFileSync(link, DOT);
         assert.deepStrictEqual(P.parseLink(DOT), { mac: "02:00:5e:10:00:01", name: "MyLan" });
         assert.equal(helper(["set", "enp7s0", "lan2"], link, sys).status, 0);

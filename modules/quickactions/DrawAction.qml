@@ -7,16 +7,14 @@ import qs.services
 import qs.components
 import "../../lib/proc.js" as Proc
 
-// Freehand sketch pad. Save writes a PNG to ~/Pictures/sell-sketch-<time>.png and copies it.
 ColumnLayout {
     id: root
 
     property color pen: Theme.colors.m3primary
     property real width_: 4
-    property var strokes: []   // [{ color, w, pts: [[x,y],...] }]
+    property var strokes: []
     property string picturesDir: Paths.home + "/Pictures"
 
-    // Localised XDG pictures dir (e.g. ~/Ảnh); created on save.
     Process {
         running: true
         command: Proc.run(["xdg-user-dir", "PICTURES"])

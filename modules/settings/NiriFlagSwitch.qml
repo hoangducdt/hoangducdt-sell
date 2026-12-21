@@ -4,12 +4,9 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Switch for a niri flag (tap, focus-follows-mouse, prefer-no-csd…) showing its real state: the
-// user's own niri files count too. A flag their file turns on that sell can't override (niri has
-// no `tap false`) asks before its lines are removed from that file (backed up, validated).
 RowLayout {
     id: root
-    required property string key            // config path under `niri.`, e.g. "input.touchpad.tap"
+    required property string key
     readonly property var st: NiriConf.flag(key)
     readonly property var files: asking ? NiriConf.flagFiles(key) : []
     property bool asking: false
@@ -29,7 +26,7 @@ RowLayout {
         onToggled: {
             if (!checked && root.st.locked) root.asking = true;
             else { root.asking = false; NiriConf.set(root.key, checked); }
-            checked = Qt.binding(() => root.st.on);        // shows the real state, not the click
+            checked = Qt.binding(() => root.st.on);
         }
     }
 }

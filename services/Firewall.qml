@@ -6,17 +6,14 @@ import qs.components
 import "../lib/firewall.js" as F
 import "../lib/sections.js" as O
 
-// 6.157.5: the firewall (docs/6.157.5-firewall.md; lib/firewall.js) — Settings → Mạng & Bluetooth →
-// "Tường lửa", only when ufw is installed. Read without root (ufw.conf, user.rules) while the tab shows;
-// changed only through the root helper (pkexec /usr/lib/hoangducdt/firewall).
 Singleton {
     id: root
 
     property bool installed: false
-    property bool helper: false         // /usr/lib/hoangducdt/firewall installed (scripts/install.sh)
+    property bool helper: false
     property bool watching: false
     property bool on: false
-    property bool readable: true        // the rules files could be read
+    property bool readable: true
     property var rules: []
     readonly property var groups: F.groups(rules)
     property string error: ""
@@ -25,7 +22,6 @@ Singleton {
     onWatchingChanged: if (watching) refresh()
     function refresh(): void { if (installed) reader.rerun(); }
 
-    // → "" when started, else why not (the words for the row)
     function run(op: string, specs: var): string {
         if (!helper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
         const argv = F.helperArgv(op, specs);
@@ -60,7 +56,6 @@ Singleton {
         id: runner
         stderr: StdioCollector { id: runErr }
         onExited: code => {
-            // (126 / 127: the password asked was cancelled / refused — nothing changed, nothing to say)
             if (code !== 0 && code !== 126) root.error = runErr.text.trim().split("\n").pop() || ("firewall: " + code);
             root.refresh();
         }

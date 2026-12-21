@@ -8,9 +8,6 @@ import qs.services
 import qs.components
 import "../../lib/maptile.js" as M
 
-// 6.73.5: an OpenStreetMap map around a point — the widget's own "lat, lon", else the weather city
-// (weather.coords). Tiles come from services/MapTiles.qml (cached); a click opens the place on
-// openstreetmap.org. The tiles' attribution stays in a corner (the tile policy asks for it).
 ClippingRectangle {
     id: root
     required property Item body
@@ -23,7 +20,6 @@ ClippingRectangle {
     color: Qt.alpha(body.pal.m3surface, 0.6)
     onTilesChanged: if (body.live && tiles.length) MapTiles.need(tiles)
     Connections { target: root.body; function onLiveChanged() { if (root.body.live && root.tiles.length) MapTiles.need(root.tiles); } }
-    // no coordinates yet for the weather city: Weather looks them up
     Hold { service: Weather; want: root.body.live && !root.own && !root.city && Weather.city !== "" }
 
     Item {
@@ -70,7 +66,6 @@ ClippingRectangle {
     }
     StyledRect {
         anchors.right: parent.right; anchors.bottom: parent.bottom
-        // clear of a rounded corner (the attribution must stay readable)
         anchors.rightMargin: root.radius * 0.3; anchors.bottomMargin: root.radius * 0.3
         implicitWidth: osm.implicitWidth + 10; implicitHeight: osm.implicitHeight + 4
         radius: 4

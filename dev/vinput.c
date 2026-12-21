@@ -1,21 +1,3 @@
-// vinput: a virtual pointer + keyboard for ONE Wayland compositor (the one in WAYLAND_DISPLAY), for
-// driving a UI in tests (niri, sway, Hyprland… anything with wlr-virtual-pointer / virtual-keyboard).
-// Build: dev/vinput-build.sh [out dir]   (needs gcc, wayland-scanner, libwayland-client, libxkbcommon)
-//
-//   vinput W H  cmd...      W H = the size of the compositor's whole layout in logical pixels (all
-//                           outputs: e.g. 2560+1920 wide side by side → 4480 1080); X Y are in that space
-//   pointer:  m X Y   absolute move          c [l|r|m]  click (left by default)
-//             d X Y   press, drag to, release            p / u  press / release left (hold, slow drags)
-//             s N     scroll N notches (+ = down)
-//   keyboard: k COMBO  press and release a key: an xkb keysym name with modifiers, e.g. Return,
-//                      Escape, ctrl+a, ctrl+shift+t, super+Tab, alt+F4 (US layout)
-//             t TEXT   type text (ASCII on the US layout; other characters are skipped with a warning)
-//   other:    w MS     wait MS milliseconds
-// Not for niri binds: niri hands virtual-keyboard keys straight to the focused window (Mod+D… never fire);
-// test a bind by calling the IPC it points to.
-// Example: vinput 4480 1080 m 1200 600 c w 300 t "hello" k Return
-// Careful: it acts on the real session in WAYLAND_DISPLAY — point it at a nested compositor for tests
-// that must not touch the user's desktop.
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,6 +10,26 @@
 #include <xkbcommon/xkbcommon.h>
 #include "wlr-virtual-pointer-unstable-v1.h"
 #include "virtual-keyboard-unstable-v1.h"
+
+static const char USAGE[] =
+    "vinput: a virtual pointer + keyboard for ONE Wayland compositor (the one in WAYLAND_DISPLAY), for\n"
+    "driving a UI in tests (niri, sway, Hyprland… anything with wlr-virtual-pointer / virtual-keyboard).\n"
+    "Build: dev/vinput-build.sh [out dir]   (needs gcc, wayland-scanner, libwayland-client, libxkbcommon)\n"
+    "\n"
+    "  vinput W H  cmd...      W H = the size of the compositor's whole layout in logical pixels (all\n"
+    "                          outputs: e.g. 2560+1920 wide side by side → 4480 1080); X Y are in that space\n"
+    "  pointer:  m X Y   absolute move          c [l|r|m]  click (left by default)\n"
+    "            d X Y   press, drag to, release            p / u  press / release left (hold, slow drags)\n"
+    "            s N     scroll N notches (+ = down)\n"
+    "  keyboard: k COMBO  press and release a key: an xkb keysym name with modifiers, e.g. Return,\n"
+    "                     Escape, ctrl+a, ctrl+shift+t, super+Tab, alt+F4 (US layout)\n"
+    "            t TEXT   type text (ASCII on the US layout; other characters are skipped with a warning)\n"
+    "  other:    w MS     wait MS milliseconds\n"
+    "Not for niri binds: niri hands virtual-keyboard keys straight to the focused window (Mod+D… never fire);\n"
+    "test a bind by calling the IPC it points to.\n"
+    "Example: vinput 4480 1080 m 1200 600 c w 300 t \"hello\" k Return\n"
+    "Careful: it acts on the real session in WAYLAND_DISPLAY — point it at a nested compositor for tests\n"
+    "that must not touch the user's desktop.\n";
 
 static struct zwlr_virtual_pointer_manager_v1 *pmgr;
 static struct zwp_virtual_keyboard_manager_v1 *kmgr;
@@ -43,7 +45,6 @@ static const struct wl_registry_listener rl = { reg, rem };
 static uint32_t now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000 + t.tv_nsec / 1000000; }
 static void sync_wait(int ms) { wl_display_roundtrip(dpy); usleep(ms * 1000); }
 
-// ── keyboard: created on first use, with a US keymap sent to the compositor ──
 static struct zwp_virtual_keyboard_v1 *kb;
 static struct xkb_keymap *keymap;
 static uint32_t m_shift, m_ctrl, m_alt, m_super;
@@ -69,7 +70,6 @@ static int kb_init(void) {
     sync_wait(50);
     return 1;
 }
-// the key (evdev code) giving a keysym on the US layout, and whether it needs Shift
 static int find_key(xkb_keysym_t sym, uint32_t *code, int *shift) {
     for (xkb_keycode_t k = xkb_keymap_min_keycode(keymap); k <= xkb_keymap_max_keycode(keymap); k++)
         for (int lvl = 0; lvl < 2; lvl++) {
@@ -91,7 +91,7 @@ static void key_tap(uint32_t code, uint32_t mods) {
 static int key_combo(const char *combo) {
     char buf[128]; snprintf(buf, sizeof buf, "%s", combo);
     uint32_t mods = 0; char *last = buf, *plus;
-    while ((plus = strchr(last, '+')) && plus[1]) {      // "ctrl+plus" is ctrl and the key "plus"
+    while ((plus = strchr(last, '+')) && plus[1]) {
         *plus = 0;
         if (!strcasecmp(last, "ctrl") || !strcasecmp(last, "control")) mods |= m_ctrl;
         else if (!strcasecmp(last, "shift")) mods |= m_shift;
@@ -109,7 +109,7 @@ static int key_combo(const char *combo) {
 }
 static void type_text(const char *t) {
     for (const unsigned char *p = (const unsigned char *)t; *p; ) {
-        uint32_t cp = *p; int n = 1;              // UTF-8 → code point
+        uint32_t cp = *p; int n = 1;
         if (cp >= 0xF0) { cp &= 0x07; n = 4; } else if (cp >= 0xE0) { cp &= 0x0F; n = 3; } else if (cp >= 0xC0) { cp &= 0x1F; n = 2; }
         for (int i = 1; i < n && p[i]; i++) cp = (cp << 6) | (p[i] & 0x3F);
         p += n;
@@ -121,7 +121,7 @@ static void type_text(const char *t) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 3) { fprintf(stderr, "usage: vinput W H cmds...  (see the top of vinput.c)\n"); return 2; }
+    if (argc < 3) { fputs(USAGE, stderr); return 2; }
     dpy = wl_display_connect(NULL);
     if (!dpy) { fprintf(stderr, "no display\n"); return 1; }
     struct wl_registry *r = wl_display_get_registry(dpy);
@@ -136,7 +136,7 @@ int main(int argc, char **argv) {
             zwlr_virtual_pointer_v1_motion_absolute(p, now(), atoi(argv[i+1]), atoi(argv[i+2]), W, H);
             zwlr_virtual_pointer_v1_frame(p); i += 2;
         } else if (!strcmp(c, "c")) {
-            uint32_t b = 0x110;   // BTN_LEFT
+            uint32_t b = 0x110;
             if (i + 1 < argc && (argv[i+1][0] == 'l' || argv[i+1][0] == 'r' || argv[i+1][0] == 'm') && argv[i+1][1] == 0) {
                 b = argv[i+1][0] == 'r' ? 0x111 : argv[i+1][0] == 'm' ? 0x112 : 0x110; i++;
             }

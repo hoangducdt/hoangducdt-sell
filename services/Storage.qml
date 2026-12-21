@@ -7,19 +7,16 @@ import "../lib/widgets.js" as W
 import "../lib/diskwarn.js" as D
 import "../lib/proc.js" as Proc
 
-// 6.82: what the dashboard's "Ổ đĩa" tab shows (lib/storage.js): the mounts' use (findmnt + df), the
-// home's biggest folders and files (du / find, low priority, on demand — scan()), the cleanups and their
-// sizes. Read when the tab is shown, nothing in the background.
 Singleton {
     id: root
 
-    property var mounts: []              // [{ path, label, total, used, avail, usage }]
+    property var mounts: []
     property var folders: []
     property var files: []
     property bool scanned: false
     readonly property bool scanning: du.running || big.running
-    property var sizes: ({})             // kind → bytes (-1: not read)
-    property string cleaning: ""         // kind being cleaned
+    property var sizes: ({})
+    property string cleaning: ""
     property string error: ""
 
     function refresh(): void {
@@ -31,7 +28,7 @@ Singleton {
         if (du.running || big.running) return;
         const a = St.duArgv(Paths.home), b = St.bigArgv(Paths.home);
         if (!a || !b) return;
-        du.command = Proc.run(a);    // (Proc.run: ends even when a program is missing — 4.20.1)
+        du.command = Proc.run(a);
         big.command = Proc.run(b);
         scanned = true;
         du.running = true;
@@ -82,7 +79,6 @@ Singleton {
             id: sp
             property string kind
             stdout: StdioCollector { id: so }
-            // (the collected text is there by exited — as services/ScriptSearch.qml reads it)
             onExited: {
                 const s = Object.assign({}, root.sizes);
                 s[sp.kind] = sp.kind === "journal" ? St.parseJournal(so.text) : St.parseSize(so.text);
@@ -95,7 +91,6 @@ Singleton {
         id: cleaner
         stderr: StdioCollector { id: cerr }
         onExited: code => {
-            // pkexec: 126 = the password dialog dismissed, 127 = not allowed
             if (code !== 0 && code !== 126) root.error = cerr.text.trim().split("\n").pop() || ("exit " + code);
             const k = root.cleaning;
             root.cleaning = "";

@@ -1,5 +1,3 @@
-# ruff (CI job `lint`): errors and likely bugs. One-line `if x: y` / `a; b` is the house style of the
-# small helper scripts, so E701 / E702 are off; zip(strict=) needs no Python version pin.
 [lint]
 select = ["E4", "E7", "E9", "F", "B"]
 ignore = ["E701", "E702", "B905"]

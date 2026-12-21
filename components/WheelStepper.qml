@@ -1,11 +1,10 @@
 import QtQuick
 
-// Turns wheel/touchpad deltas into discrete steps (120 units each). Ignores horizontal scroll.
 WheelHandler {
     id: root
 
     property real acc: 0
-    signal step(int direction) // +1 up, -1 down
+    signal step(int direction)
 
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     onWheel: e => {

@@ -10,14 +10,11 @@ import ".."
 import "../../../lib/winrules.js" as R
 import "../../../lib/kdl.js" as Kdl
 
-// niri window rules (the rules file of the niri config): the apps that have rules (icon + name),
-// then one app's rules as rows — every niri window-rule property with its own switch and control.
-// Written through scripts/niri-cfg-write.sh (backup, validated by niri before it is kept).
 ColumnLayout {
     id: page
 
     property var model: ({ rules: [], other: "" })
-    property string app: ""                       // the app being edited ("" = the list, "*" = every window)
+    property string app: ""
     readonly property var groups: R.apps(model)
     readonly property var current: groups.find(g => g.key === app) ?? null
 
@@ -27,8 +24,6 @@ ColumnLayout {
         if (/steam_app/.test(id)) return I18n.tr("Game Steam (Proton)");
         return entryOf(id)?.name ?? id;
     }
-    // the file as NiriCfg holds it (watched, re-read after a rejected save); edits are sent once
-    // they rest, as a whole new text, through NiriCfg's queue (niri-cfg-write.sh: backup + validate)
     property bool loaded: false
     property bool dirty: false
     function reload(): void {
@@ -55,7 +50,6 @@ ColumnLayout {
     }
     StyledText { visible: NiriCfg.message !== ""; text: NiriCfg.message; size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
 
-    // ── the apps ──
     Repeater {
         model: page.app === "" ? page.groups : []
         StyledRect {
@@ -86,7 +80,6 @@ ColumnLayout {
             StateLayer { radius: appRow.radius; onActivated: page.app = appRow.modelData.key }
         }
     }
-    // add an app: type an app-id, or pick one of the installed apps (filtered as you type)
     AppPicker {
         visible: page.app === "" && page.loaded
         Layout.fillWidth: true
@@ -95,7 +88,6 @@ ColumnLayout {
         onPicked: id => { page.edit(R.addApp(page.model, id)); page.app = R.keyOf(id); }
     }
 
-    // ── one app's rules ──
     RowLayout {
         visible: page.app !== ""
         Layout.fillWidth: true
@@ -103,7 +95,6 @@ ColumnLayout {
         StyledText { Layout.fillWidth: true; text: page.nameOf(page.app); font.weight: Font.Bold; size: "larger" }
         Chip {
             text: I18n.tr("Thêm quy tắc"); icon: "add"
-            // the group's own app-id match (it may be a regex), not one rebuilt from the key
             onClicked: { const first = page.current ? page.model.rules[page.current.rules[0]] : null; page.edit(R.addRule(page.model, page.app === "*" || !first ? [] : [{ "app-id": first.match[0]["app-id"] }])); }
         }
     }

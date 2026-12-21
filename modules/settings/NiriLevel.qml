@@ -5,7 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/kdl.js" as K
 
-// One block level of NiriTree: its options (nested blocks load NiriLevel again), then an add box.
 ColumnLayout {
     id: lvl
     property string file: ""
@@ -21,7 +20,6 @@ ColumnLayout {
             id: opt
             required property var modelData
             required property int index
-            // index among same-named siblings (window-rule, proportion…)
             readonly property int dup: lvl.list.slice(0, index).filter(n => n.name === modelData.name).length
             readonly property var myPath: lvl.path.concat([[modelData.name, dup]])
             readonly property bool block: modelData.open >= 0
@@ -63,7 +61,7 @@ ColumnLayout {
             }
             Loader {
                 Layout.fillWidth: true
-                Layout.leftMargin: 20      // nested level indented (margins on the loaded item are ignored)
+                Layout.leftMargin: 20
                 active: opt.block && opt.expanded
                 visible: active
                 source: active ? "NiriLevel.qml" : ""

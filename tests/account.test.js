@@ -1,5 +1,3 @@
-// 6.157.6: the account in Settings — lib/account.js and the root helper scripts/autologin.sh (pkexec) on an
-// isolated tree, its install + polkit action
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");

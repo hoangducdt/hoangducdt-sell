@@ -1,4 +1,3 @@
-// 5.47 keyboard backlight
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const K = require("../lib/kbdlight.js");

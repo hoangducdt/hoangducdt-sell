@@ -1,5 +1,3 @@
-// Package names checks file names against what OneDrive accepts (docs/6.159.1-onedrive-design.md, trap 7),
-// so a name it would refuse is refused when the file is made here (EINVAL), not hours later by the upload.
 package names
 
 import (
@@ -8,7 +6,6 @@ import (
 	"unicode/utf8"
 )
 
-// ErrInvalid: OneDrive does not accept the name.
 var ErrInvalid = errors.New("names: OneDrive does not accept this name")
 
 var reserved = map[string]bool{"CON": true, "PRN": true, "AUX": true, "NUL": true}
@@ -21,7 +18,6 @@ func init() {
 	}
 }
 
-// Check returns nil when OneDrive accepts name, else an error wrapping ErrInvalid that says why.
 func Check(name string) error {
 	bad := func(why string) error { return errors.Join(ErrInvalid, errors.New(why)) }
 	switch {
@@ -53,12 +49,10 @@ func Check(name string) error {
 	return nil
 }
 
-// OneDrive is these rules as a remote.Names.
 type OneDrive struct{}
 
 func (OneDrive) Check(name string) error        { return Check(name) }
 func (OneDrive) Same(a, b string) bool          { return Same(a, b) }
-func (OneDrive) Distinct(name, _ string) string { return name } // (it never has two)
+func (OneDrive) Distinct(name, _ string) string { return name }
 
-// Same reports whether OneDrive sees two names as one (it ignores case).
 func Same(a, b string) bool { return strings.EqualFold(a, b) }

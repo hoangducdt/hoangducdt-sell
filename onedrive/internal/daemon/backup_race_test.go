@@ -9,8 +9,6 @@ import (
 	"sell-onedrive/internal/ipc"
 )
 
-// audit 6.159.10 F-22: backup.json was read, changed and written with nothing held — two folders done at
-// once and one of them was forgotten (never pointed back when stopped).
 func TestBackupJSONConcurrentWrites(t *testing.T) {
 	home, state := t.TempDir(), t.TempDir()
 	d := &Daemon{Mount: t.TempDir(), Home: home, StateDir: state, state: StateOK,
@@ -32,8 +30,6 @@ func TestBackupJSONConcurrentWrites(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-23: stopping a backup while its files were still moving pointed the folder back and
-// forgot it — then the move ended and pointed it into OneDrive again, with nothing to point it back.
 func TestBackupStopWhileMoving(t *testing.T) {
 	home, mount, state := t.TempDir(), t.TempDir(), t.TempDir()
 	docs := filepath.Join(home, "Documents")

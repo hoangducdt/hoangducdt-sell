@@ -4,12 +4,10 @@ import Quickshell
 import Quickshell.Io
 import "../lib/recentfiles.js" as R
 
-// Recently used files (freedesktop recently-used.xbel, kept by GTK/Qt apps and file pickers).
-// Nothing is read until the launcher's "*" mode asks (ensure); each ask re-reads the file.
 Singleton {
     id: root
 
-    property var list: []   // [{ path, name, dir, mime, time }], newest first
+    property var list: []
     property bool requested: false
     readonly property int max: 80
 

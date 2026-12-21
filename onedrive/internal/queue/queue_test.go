@@ -22,7 +22,7 @@ var ctx = context.Background()
 
 const me = "0a1b2c3d4e5f6071"
 
-const unit = 320 << 10 // Graph's ChunkUnit
+const unit = 320 << 10
 
 type env struct {
 	srv  *graphtest.Server
@@ -87,7 +87,6 @@ func (e *env) byInode(t *testing.T, ino uint64) *store.Item {
 	return it
 }
 
-// what the file system does for a change made here (fusefs/write.go), without a mount
 func (e *env) write(t *testing.T, it *store.Item, data string) {
 	t.Helper()
 	p := e.c.Path(it.DriveID, it.ID)
@@ -157,7 +156,7 @@ func TestNewFileUploadedAndRekeyed(t *testing.T) {
 	if n, full, _ := e.c.Cached(ctx, got); n != 9 || !full {
 		t.Fatal("an uploaded file is available, checked")
 	}
-	e.sync(t) // the cloud reports the new file: the same item, not a second one
+	e.sync(t)
 	var count int
 	_ = e.st.View(ctx, func(tx *store.Tx) error {
 		kids, _ := tx.VisibleChildren(me, root)
@@ -223,7 +222,7 @@ func big(n int) string {
 func TestLargeFileUploadSession(t *testing.T) {
 	e := setup(t)
 	e.sync(t)
-	data := big(5*unit/2*3 + 7) // 7.5 units: 8 chunks
+	data := big(5*unit/2*3 + 7)
 	it := e.newFile(t, n(e.d.RootID), "video.bin", data)
 	e.run(t)
 	id, _ := e.d.Lookup("video.bin")
@@ -243,7 +242,7 @@ func TestLargeFileUploadSession(t *testing.T) {
 
 type flaky struct {
 	rt   http.RoundTripper
-	left int // requests that go through before the network "goes"
+	left int
 }
 
 func (f *flaky) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -261,7 +260,7 @@ func TestSessionResumesAfterNetworkLoss(t *testing.T) {
 	it := e.newFile(t, n(e.d.RootID), "big.iso", data)
 	g := e.r.G
 	e.r.G = graph.New(graph.Options{BaseURL: e.srv.GraphURL(), NetRetries: -1,
-		HTTPClient: &http.Client{Transport: &flaky{rt: e.srv.Client().Transport, left: 4}}}) // session + 3 chunks
+		HTTPClient: &http.Client{Transport: &flaky{rt: e.srv.Client().Transport, left: 4}}})
 	if _, err := e.r.Run(ctx); !graph.IsOffline(err) {
 		t.Fatalf("want offline: %v", err)
 	}
@@ -308,7 +307,7 @@ func TestConflictKeepsBoth(t *testing.T) {
 	e.sync(t)
 	it := e.get(t, n(raw))
 	e.write(t, it, "my edit")
-	e.d.Write(raw, "their edit") // before this machine uploads, and before it syncs
+	e.d.Write(raw, "their edit")
 	st := e.run(t)
 	if st.Conflicts != 1 || st.Uploaded != 1 {
 		t.Fatalf("%+v", st)
@@ -333,7 +332,7 @@ func TestNewFileNameTakenInCloud(t *testing.T) {
 	e := setup(t)
 	e.sync(t)
 	e.newFile(t, n(e.d.RootID), "notes.txt", "mine")
-	e.d.AddFile(e.d.RootID, "Notes.TXT", "theirs") // not synced here yet
+	e.d.AddFile(e.d.RootID, "Notes.TXT", "theirs")
 	e.run(t)
 	if id, _ := e.d.Lookup("Notes.TXT"); id != "" {
 		if c, _ := e.d.Content(id); c != "theirs" {
@@ -397,7 +396,7 @@ func TestLockedDeleteWaits(t *testing.T) {
 	if tr.Attempts != 1 || tr.NextTry <= e.day.UnixNano() || !strings.Contains(tr.LastError, "423") {
 		t.Fatalf("%+v", tr)
 	}
-	if st := e.run(t); st.Failed != 0 || st.Deleted != 0 { // not due yet
+	if st := e.run(t); st.Failed != 0 || st.Deleted != 0 {
 		t.Fatalf("retried too soon: %+v", st)
 	}
 }
@@ -454,7 +453,7 @@ func TestOrphanIsMadeAgainInCloud(t *testing.T) {
 	f := e.d.AddFile(sub, "work.txt", "v1")
 	e.sync(t)
 	e.write(t, e.get(t, n(f)), "my unsent work")
-	e.d.Delete(d) // deleted in the cloud (another device) before the change went up
+	e.d.Delete(d)
 	e.sync(t)
 	st := e.run(t)
 	if st.Created != 2 || st.Uploaded != 1 {
@@ -494,11 +493,11 @@ func TestMassDeletionHeldUntilConfirmed(t *testing.T) {
 	}
 	small := e.d.AddFile(e.d.RootID, "one.txt", "x")
 	e.sync(t)
-	e.deleteHere(t, small) // 1 item: under the limit
+	e.deleteHere(t, small)
 	if st := e.run(t); st.Deleted != 1 || st.Held != 0 {
 		t.Fatalf("%+v", st)
 	}
-	e.deleteHere(t, dir) // one folder, 5 items with what it holds
+	e.deleteHere(t, dir)
 	st := e.run(t)
 	if st.Held != 5 || st.Deleted != 0 {
 		t.Fatalf("%+v: held, not deleted", st)
@@ -522,8 +521,6 @@ func TestMassDeletionHeldUntilConfirmed(t *testing.T) {
 	}
 }
 
-// rm -r deletes each file, then the folder: every item once in the count (it said 421 for a folder of 210
-// files — each file counted again inside the folder's subtree), and ConfirmDeletes says the same number.
 func TestMassDeletionCountsEachItemOnce(t *testing.T) {
 	e := setup(t)
 	e.r.DeleteLimit = 3
@@ -545,8 +542,6 @@ func TestMassDeletionCountsEachItemOnce(t *testing.T) {
 	}
 }
 
-// After rm -r is confirmed, one DELETE for the folder — not one per file it held (211 calls for a folder
-// of 210 files, minutes of work).
 func TestFolderDeleteCoversItsFiles(t *testing.T) {
 	e := setup(t)
 	dir := e.d.AddFolder(e.d.RootID, "Photos")
@@ -574,7 +569,6 @@ func TestFolderDeleteCoversItsFiles(t *testing.T) {
 	if _, ok := e.d.Lookup("Photos"); ok {
 		t.Fatal("not deleted")
 	}
-	// listed as recently deleted, to bring back: the folder (its files went with it)
 	_ = e.st.View(ctx, func(tx *store.Tx) error {
 		bin, _ := tx.Bin(10)
 		if len(bin) != 1 || bin[0].Path != "Photos" || !bin[0].Dir {
@@ -589,8 +583,6 @@ func TestFolderDeleteCoversItsFiles(t *testing.T) {
 	}
 }
 
-// Files go up several at a time, as OneDrive's own (one after another, a folder of small files took
-// minutes); structure changes still run alone, in order.
 func TestFilesUploadInParallel(t *testing.T) {
 	e := setup(t)
 	e.sync(t)
@@ -612,9 +604,6 @@ func TestFilesUploadInParallel(t *testing.T) {
 	}
 }
 
-// "Keep" on a held mass deletion (the notice's button, as OneDrive's own Restore): the deletions are
-// dropped, the items show again (their contents come back from the cloud when opened), nothing is
-// deleted in the cloud, and the changes come back so the mount can show them.
 func TestKeepDeletes(t *testing.T) {
 	e := setup(t)
 	e.r.DeleteLimit = 3
@@ -652,8 +641,6 @@ func TestKeepDeletes(t *testing.T) {
 	}
 }
 
-// One save, one version: a simple PUT then a PATCH of the file's time made two versions on OneDrive for
-// each save (Version history showed 6 for 3 saves). An upload session takes the time when made.
 func TestOneSaveOneVersion(t *testing.T) {
 	e := setup(t)
 	id := e.d.AddFile(e.d.RootID, "a.txt", "one")

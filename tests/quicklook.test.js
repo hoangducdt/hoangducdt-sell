@@ -1,5 +1,3 @@
-// 6.46: the bar's look chip — click: light / dark; scroll: through a quick list of colour palettes
-// and saved presets (bar.theme.items; empty = every built-in palette); right click: Appearance.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const Q = require("../lib/quicklook.js");

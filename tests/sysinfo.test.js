@@ -64,8 +64,6 @@ test("netRate: bytes/s for one interface or auto (sum, no lo/virtual)", () => {
     assert.deepEqual(S.netIfaces(b), ["enp5s0", "wlan0"]);
 });
 
-// 4.12: one `df -B1 --output=file,size,used -- <paths…>` every 30 s instead of a shell running
-// one df|tail per path. The file column is the path as asked (spaces kept); missing paths give no row.
 test("dfFiles keys usage by the requested path, from one df for every path", () => {
     const txt = "File          1B-blocks        Used\n/             1000 250\n/mnt/a  b dir  4000 1000\n/home/x       1000 500\n/zero 0 0\n";
     const d = S.dfFiles(txt);
@@ -86,7 +84,7 @@ test("SysInfo runs a single df for every path (no sh loop)", () => {
 test("needsOf: only what the cells show is read (audit R5#5)", () => {
     assert.deepEqual(S.needsOf(["cpu", "ram"]), { gpu: false, temp: false, disk: false, power: false, paths: [], hw: [], fast: true });
     assert.deepEqual(S.needsOf(["vram", "disk:/mnt/D", "temp"]), { gpu: true, temp: true, disk: true, power: false, paths: ["/mnt/D"], hw: [], fast: true });
-    assert.deepEqual(S.needsOf(null), { gpu: true, temp: true, disk: true, power: false, paths: ["/"], hw: [], fast: true });     // everything (the dashboard)
+    assert.deepEqual(S.needsOf(null), { gpu: true, temp: true, disk: true, power: false, paths: ["/"], hw: [], fast: true });
 });
 
 test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi exists", () => {
@@ -99,11 +97,9 @@ test("gpuProbe: the cards on the PCI bus, their sysfs files, whether nvidia-smi 
 });
 
 test("nvidiaStream: one long-running nvidia-smi only when the NVIDIA card is the only display card", () => {
-    // a desktop: the card drives the screens, never sleeps → one process instead of one per sample
     assert.equal(S.nvidiaStream(S.gpuProbe("card\nnvidia /sys/x\nsmi\n")), true);
-    // a hybrid laptop: a process holding the dGPU open would keep it awake → one-shot reads when awake
     assert.equal(S.nvidiaStream(S.gpuProbe("card\ncard\nnvidia /sys/x\nsmi\n")), false);
-    assert.equal(S.nvidiaStream(S.gpuProbe("card\nnvidia /sys/x\n")), false);          // no nvidia-smi
+    assert.equal(S.nvidiaStream(S.gpuProbe("card\nnvidia /sys/x\n")), false);
     assert.equal(S.nvidiaStream(S.gpuProbe("card\namd /sys/y\n")), false);
     assert.equal(S.nvidiaStream(null), false);
 });
@@ -121,7 +117,7 @@ test("amdGpu: busy %, VRAM in MiB, temperature in °C — the same shape as nvid
 test("an NVIDIA card that sleeps (runtime PM) is not woken to be measured", () => {
     assert.equal(S.gpuAwake("suspended\n"), false);
     assert.equal(S.gpuAwake("active\n"), true);
-    assert.equal(S.gpuAwake(""), true);          // no runtime PM file: a desktop card, always on
+    assert.equal(S.gpuAwake(""), true);
 });
 
 test("cpuTempFile: the hwmon file sensors would read (k10temp/coretemp/zenpower; Tctl, Tdie, Package id 0)", () => {
@@ -132,7 +128,7 @@ test("cpuTempFile: the hwmon file sensors would read (k10temp/coretemp/zenpower;
     assert.equal(S.cpuTempFile(lines), "/sys/class/hwmon/hwmon3/temp1_input");
     assert.equal(S.cpuTempFile("coretemp\tCore 0\t/a\ncoretemp\tPackage id 0\t/b\n"), "/b");
     assert.equal(S.cpuTempFile("zenpower\tTdie\t/z\n"), "/z");
-    assert.equal(S.cpuTempFile("nvme\tComposite\t/n\n"), "");      // none: sensors -j as before
+    assert.equal(S.cpuTempFile("nvme\tComposite\t/n\n"), "");
     assert.equal(S.cpuTempFile(""), "");
     assert.equal(S.milliC("57875\n"), 57.875);
     assert.equal(S.milliC(""), -1);
@@ -140,22 +136,16 @@ test("cpuTempFile: the hwmon file sensors would read (k10temp/coretemp/zenpower;
 
 test("smoothGpu: the GPU reading is a moving average (one redrawn frame inside nvidia-smi's short window read as 15–30 %)", () => {
     const g = (u, t) => ({ usage: u, temp: t, memUsed: 1000, memTotal: 12288, name: "X" });
-    // first sample: as it is
     assert.deepStrictEqual(S.smoothGpu(null, g(0.3, 50)), g(0.3, 50));
-    // spikes 3 % → 31 % → 3 % shown as a gentle rise, not a jump
     let v = S.smoothGpu(null, g(0.03, 50));
     v = S.smoothGpu(v, g(0.31, 50));
     assert.ok(v.usage > 0.03 && v.usage < 0.15, String(v.usage));
-    // a lasting load is reached within a few samples
     for (let i = 0; i < 6; i++) v = S.smoothGpu(v, g(0.9, 60));
     assert.ok(v.usage > 0.8, String(v.usage));
-    // only usage is averaged: temperature and memory are the latest values
     assert.equal(v.temp, 60);
     assert.equal(S.smoothGpu(v, null), null);
 });
 
-// The usage widget's CPU cell shows the temperature under it: it must ask for it, or the
-// temperature only appeared once something else (the dashboard) had asked.
 test("usageKeys: a CPU cell also asks for the CPU temperature", () => {
     assert.deepEqual(S.usageKeys(["cpu", "ram"]), ["cpu", "ram", "temp"]);
     assert.deepEqual(S.usageKeys(["ram", "net"]), ["ram", "net"]);
@@ -173,17 +163,14 @@ test("4.7.7: AMD — the dGPU (boot_vga 0) over the APU's, its own temperature; 
     assert.equal(p.amd, "/sys/b");
     assert.equal(p.amdTemp, "/sys/b/hwmon/hwmon4/temp1_input");
     assert.equal(p.cards, 2);
-    // one card: that one (boot_vga 1 on a desktop's only card)
     assert.equal(S.gpuProbe("card\namd /sys/a 1\n").amd, "/sys/a");
-    assert.equal(S.gpuProbe("card\namd /sys/a\n").amd, "/sys/a");                 // (old probe line)
+    assert.equal(S.gpuProbe("card\namd /sys/a\n").amd, "/sys/a");
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/SysInfo.qml"), "utf8");
     assert.match(src, /boot_vga/);
-    const amd = src.slice(src.indexOf("} else if (probe.amd) {"), src.indexOf("// the cards on the PCI bus"));
+    const amd = src.slice(src.indexOf("} else if (probe.amd) {"), src.indexOf("id: gpuProbe"));
     assert.ok(amd.indexOf("gpuAwake") >= 0 && amd.indexOf("gpuAwake") < amd.indexOf("amdBusy.reload"), "runtime_status checked before gpu_busy_percent is read");
 });
 
-// 4.7 LOW (R3#10): an Intel-only machine showed "needs nvidia-smi" — Intel has no usage figure
-// an unprivileged process can read (the i915/xe PMU needs CAP_PERFMON): say that instead
 test("gpuProbe notes Intel cards; gpuHint says why the GPU gauge is hidden", () => {
     const p = S.gpuProbe("card\nintel /sys/bus/pci/devices/0000:00:02.0\n");
     assert.equal(p.intel, true);
@@ -193,7 +180,6 @@ test("gpuProbe notes Intel cards; gpuHint says why the GPU gauge is hidden", () 
     assert.equal(S.gpuHint(null), "none");
 });
 
-// 5.28: the Performance tab — which sources it shows, their history for the graph, process CPU share
 test("sysinfo: resourceList — known ids in the user's order, once each; the old \"disk\" is disk:/", () => {
     assert.deepEqual(S.resourceList(undefined, ["cpu"]), ["cpu"]);
     assert.deepEqual(S.resourceList(["disk", "x", "cpu", "cpu", 3, "disk:/mnt/Data", "net", "disk:/", "temp"]), ["disk:/", "cpu", "disk:/mnt/Data", "net", "temp"]);
@@ -256,10 +242,8 @@ test("raplWatts: package power from two energy_uj readings; counter wrap; unusab
 test("needsOf: power asked by key; a holder's own beat (Game HUD) is its own — the others keep 2 s / 5 s (5.73 M6)", () => {
   assert.equal(S.needsOf(["cpu", "power"], false).power, true);
   assert.equal(S.needsOf(["cpu"], false).power, false);
-  // the bar chip / widgets / Performance history: their beat, whatever the HUD asks
   assert.equal(S.period({ a: S.needsOf(["cpu"], true), b: S.needsOf(["gpu"], false, 500) }), S.FAST_MS);
   assert.equal(S.period({ a: S.needsOf(["cpu"], true), b: S.needsOf(["gpu"], true, 500) }), S.GLANCE_MS);
-  // the HUD's own beat, never under 250 ms; none without such a holder
   assert.equal(S.fastPeriod({ a: S.needsOf(["cpu"], true), b: S.needsOf(["gpu"], false, 500) }), 500);
   assert.equal(S.fastPeriod({ b: S.needsOf(["gpu"], false, 100) }), 250);
   assert.equal(S.fastPeriod({ a: S.needsOf(["cpu"], true) }), 0);
@@ -285,9 +269,6 @@ test("gpuProbe + amdGpu: the AMD card's own name (read once), not a fixed \"AMD 
   assert.equal(S.amdGpu("37", "0", "0", "54000", "", "").name, "");
 });
 
-// audit 6 R3#M3: a desktop NVIDIA card next to the CPU's own graphics (Ryzen 7000/9000, Intel non-F) got
-// no stream — a process every 2 s, and the HUD's GPU at 2 s. The card that drives the screens
-// (boot_vga 1) never sleeps: stream; a laptop's dGPU (boot_vga 0) still one-shot reads while awake
 test("nvidiaStream: an NVIDIA boot card beside an iGPU streams; a laptop dGPU (boot_vga 0) does not", () => {
     const p = S.gpuProbe("card\ncard\nintel /sys/i\nnvidia /sys/n 1\nsmi\n");
     assert.equal(p.nvidia, "/sys/n");

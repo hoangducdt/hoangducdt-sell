@@ -5,23 +5,19 @@ import Quickshell.Io
 import qs.components
 import "../lib/fstab.js" as T
 
-// 6.157.8: data drives mounted at every start (docs/6.157.8-data-drives.md; lib/fstab.js) — Settings → Ngày giờ
-// & khởi động → "Ổ đĩa". /etc/fstab + lsblk read while shown; a drive added / removed through the root helper
-// (pkexec /usr/lib/hoangducdt/drives), only lines of the installer's form.
 Singleton {
     id: root
 
     property bool watching: false
     property bool helper: false
-    property var entries: []            // fstab lines (ours: the ones the shell / the installer added)
-    property var parts: []              // drives that could be added
+    property var entries: []
+    property var parts: []
     property string error: ""
-    property string busyMount: ""       // the mount point being added / removed
+    property string busyMount: ""
     readonly property bool busy: runner.running
 
     onWatchingChanged: if (watching) reader.rerun()
     function refresh(): void { reader.rerun(); }
-    // → "" when started, else why not
     function act(argv: var, mp: string): string {
         if (!helper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
         if (!argv) return I18n.tr("Nơi gắn: /mnt/<tên> hoặc /media/<tên> (chữ, số, . _ -), chưa dùng");
@@ -52,7 +48,7 @@ Singleton {
         stderr: StdioCollector { id: runErr }
         onExited: code => {
             if (code !== 0 && code !== 126) root.error = runErr.text.trim().split("\n").pop() || ("drives: " + code);
-            else if (code === 0 && runErr.text.trim()) root.error = runErr.text.trim().split("\n").pop();   // (added, not mounted now)
+            else if (code === 0 && runErr.text.trim()) root.error = runErr.text.trim().split("\n").pop();
             root.busyMount = "";
             reader.rerun();
         }

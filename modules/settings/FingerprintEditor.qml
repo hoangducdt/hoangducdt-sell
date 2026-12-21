@@ -5,25 +5,21 @@ import qs.services
 import qs.components
 import "../../lib/fprint.js" as F
 
-// Fingerprints (5.87, services/Fingerprint.qml): the ten fingers as two hands; an enrolled finger is
-// filled. Tap an empty finger to enrol it; tap an enrolled one to scan it again or delete it.
 ColumnLayout {
     id: root
 
-    property string picked: ""           // an enrolled finger whose actions are shown
-    property bool confirmAll: false      // "delete all" asks once more
+    property string picked: ""
+    property bool confirmAll: false
     readonly property var labels: ({
         "left-thumb": I18n.tr("Ngón cái trái"), "left-index-finger": I18n.tr("Ngón trỏ trái"), "left-middle-finger": I18n.tr("Ngón giữa trái"),
         "left-ring-finger": I18n.tr("Ngón áp út trái"), "left-little-finger": I18n.tr("Ngón út trái"),
         "right-thumb": I18n.tr("Ngón cái phải"), "right-index-finger": I18n.tr("Ngón trỏ phải"), "right-middle-finger": I18n.tr("Ngón giữa phải"),
         "right-ring-finger": I18n.tr("Ngón áp út phải"), "right-little-finger": I18n.tr("Ngón út phải")
     })
-    // as the hands lie on a table: left little → thumb, right thumb → little
     readonly property var order: F.FINGERS.slice(0, 5).reverse().concat(F.FINGERS.slice(5))
 
     spacing: Theme.spacing.small
     Component.onCompleted: Fingerprint.refresh()
-    // Settings closed mid-enrolment: stop it — the reader stayed claimed and fprintd-enroll ran on (audit 8 R5#F9)
     Component.onDestruction: if (Fingerprint.enrolling) Fingerprint.cancel()
 
     StyledText {
@@ -49,7 +45,7 @@ ColumnLayout {
                 required property int index
                 readonly property bool has: Fingerprint.fingers.indexOf(modelData) >= 0
                 readonly property bool now: Fingerprint.enrolling === modelData
-                Layout.leftMargin: index === 5 ? Theme.spacing.large : 0   // a gap between the hands
+                Layout.leftMargin: index === 5 ? Theme.spacing.large : 0
                 implicitWidth: 64; implicitHeight: 72
                 radius: Theme.rounding.normal
                 color: now ? Theme.colors.m3primaryContainer : root.picked === modelData ? Theme.colors.m3secondaryContainer
@@ -73,7 +69,6 @@ ColumnLayout {
             }
         }
     }
-    // enrolling now
     RowLayout {
         visible: Fingerprint.enrolling !== "" || Fingerprint.note !== ""
         Layout.fillWidth: true
@@ -86,7 +81,6 @@ ColumnLayout {
         }
         Chip { visible: Fingerprint.enrolling !== ""; text: I18n.tr("Huỷ"); icon: "close"; onClicked: Fingerprint.cancel() }
     }
-    // actions of the picked finger
     Flow {
         visible: root.picked !== "" && !Fingerprint.busy
         Layout.fillWidth: true

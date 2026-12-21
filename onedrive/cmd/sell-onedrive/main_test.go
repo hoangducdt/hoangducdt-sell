@@ -61,7 +61,6 @@ func (h *harness) writeConfig(t *testing.T, s string) {
 
 func TestLoginStatusLogout(t *testing.T) {
 	h := newHarness(t)
-	// no onedrive.json: the built-in client ID, nothing to set up before signing in
 	if code := h.run("status"); code != 3 || !strings.Contains(h.stdout.String(), `"need-login"`) {
 		t.Fatalf("no config: %d %s", code, h.stdout.String())
 	}
@@ -101,7 +100,6 @@ func TestLoginStatusLogout(t *testing.T) {
 	h.srv2offline(t)
 }
 
-// with a login but no network: "offline", not an error and not "need-login"
 func (h *harness) srv2offline(t *testing.T) {
 	tok := filepath.Join(h.home, ".local", "state", "hoangducdt", "onedrive", "token.json")
 	_ = os.MkdirAll(filepath.Dir(tok), 0o700)
@@ -180,7 +178,6 @@ func TestMount(t *testing.T) {
 		<-done
 		t.Fatalf("read through the mount: %q (%s)", got, stderr.String())
 	}
-	// the control socket
 	if code := h.run("ctl", "status"); code != 0 || !strings.Contains(h.stdout.String(), `"mount":"`+mnt+`"`) {
 		t.Fatalf("ctl status: %d %s %s", code, h.stdout.String(), h.stderr.String())
 	}
@@ -207,7 +204,7 @@ func TestMount(t *testing.T) {
 	if code := h.run("ctl", "bogus"); code != 1 || !strings.Contains(h.stderr.String(), "unknown command") {
 		t.Fatal(h.stderr.String())
 	}
-	d.AddFile(d.RootID, "later.txt", "x") // appears after a later sync
+	d.AddFile(d.RootID, "later.txt", "x")
 	for i := 0; ; i++ {
 		if _, err := os.Stat(filepath.Join(mnt, "later.txt")); err == nil {
 			break
@@ -219,7 +216,6 @@ func TestMount(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	// a file written here reaches the cloud
 	if err := os.WriteFile(filepath.Join(mnt, "from-here.txt"), []byte("up"), 0o644); err != nil {
 		cancel()
 		<-done
@@ -238,7 +234,6 @@ func TestMount(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	// a second daemon on the same state is refused
 	if code := h.run("sync"); code != 1 || !strings.Contains(h.stderr.String(), "another sell-onedrive") {
 		t.Fatalf("second daemon: %d %s", code, h.stderr.String())
 	}
@@ -268,8 +263,6 @@ func TestStatusShowsQueueAndConfirm(t *testing.T) {
 	}
 }
 
-// A first start: the mount runs before any sign-in (empty, "need-login"), and the sign-in is done through
-// the control socket — the shell shows the code, no terminal. Then the drive fills in.
 func TestMountThenSignInThroughSocket(t *testing.T) {
 	if f, err := os.OpenFile("/dev/fuse", os.O_RDWR, 0); err != nil {
 		t.Skip("no /dev/fuse")
@@ -329,8 +322,6 @@ func TestMountThenSignInThroughSocket(t *testing.T) {
 	})
 }
 
-// ~/OneDrive already holding files (another client's folder, the user's own): never mounted over —
-// they would be hidden while the mount runs.
 func TestMountRefusesFolderWithFiles(t *testing.T) {
 	h := newHarness(t)
 	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
@@ -338,8 +329,6 @@ func TestMountRefusesFolderWithFiles(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(mnt, "mine.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// audit 6.159.10 R3-2 / F-21 / UX-3: a cause that a restart does not fix ends with 2 (the service does
-	// not start it again every 10 s) and is kept for Settings, said in words there
 	if code := h.run("mount", mnt); code != 2 || !strings.Contains(h.stderr.String(), "not empty") {
 		t.Fatalf("%d %s", code, h.stderr.String())
 	}
@@ -352,8 +341,6 @@ func TestMountRefusesFolderWithFiles(t *testing.T) {
 	}
 }
 
-// 6.160.7: the contents on the disk of the folder. Their disk not there: it does not start over an empty
-// place (what was not sent is only there), makes nothing under the mount point, and says why.
 func TestMountWaitsForTheDiskOfTheContents(t *testing.T) {
 	h := newHarness(t)
 	dir := filepath.Join(t.TempDir(), "disk", "OneDrive")
@@ -377,7 +364,6 @@ func TestMountWaitsForTheDiskOfTheContents(t *testing.T) {
 	}
 }
 
-// mount without a folder: the one chosen in Settings (onedrive.json mountDir), made when missing
 func TestMountUsesChosenFolder(t *testing.T) {
 	h := newHarness(t)
 	dir := filepath.Join(t.TempDir(), "chosen")
@@ -393,9 +379,6 @@ func TestMountUsesChosenFolder(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-21: the file picked for one's own Google application was let through on two strings found
-// in it (a cut file, a source file quoting them): copied, then the daemon stopped on "no-client". Read as the
-// daemon reads it, before it is copied.
 func TestClientCheck(t *testing.T) {
 	h := newHarness(t)
 	f := filepath.Join(t.TempDir(), "c.json")
@@ -404,8 +387,8 @@ func TestClientCheck(t *testing.T) {
 		code int
 	}{
 		{`{"installed":{"client_id":"x.apps.googleusercontent.com","client_secret":"s"}}`, 0},
-		{`{"installed":{"client_id":"x`, 1},                // cut
-		{`// "installed" "client_id" in a source file`, 1}, // the two strings, not the file
+		{`{"installed":{"client_id":"x`, 1},
+		{`// "installed" "client_id" in a source file`, 1},
 		{`{"web":{"client_id":"x"}}`, 1},
 	} {
 		_ = os.WriteFile(f, []byte(c.text), 0o600)
@@ -415,8 +398,6 @@ func TestClientCheck(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R3c-L2: a second `mount` of a running drive went through its folder checks before the lock
-// and wrote its own start-error.json over the running daemon's (a held folder: "not-empty"). The lock first.
 func TestSecondMountDoesNotOverwriteStartError(t *testing.T) {
 	h := newHarness(t)
 	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
@@ -432,7 +413,7 @@ func TestSecondMountDoesNotOverwriteStartError(t *testing.T) {
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		t.Fatal(err)
 	}
-	mnt := t.TempDir() // (the running daemon's mount, files in it)
+	mnt := t.TempDir()
 	if err := os.WriteFile(filepath.Join(mnt, "a.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -444,8 +425,6 @@ func TestSecondMountDoesNotOverwriteStartError(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 N8: unmount-stale (the unit's ExecStopPost) takes off the mount last made only if it is dead;
-// a live folder (never a mount, or another's) is left as it is, the record goes either way.
 func TestUnmountStaleLeavesALiveFolder(t *testing.T) {
 	h := newHarness(t)
 	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
@@ -469,13 +448,11 @@ func TestUnmountStaleLeavesALiveFolder(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(state, mountedFile)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("record kept")
 	}
-	if code := h.run("unmount-stale"); code != 0 { // (none kept: nothing to do)
+	if code := h.run("unmount-stale"); code != 0 {
 		t.Fatalf("%d", code)
 	}
 }
 
-// audit 6.160.8.10 F4: a folder inside another drive's contents was made (MkdirAll) before place refused it —
-// an empty folder left in that drive's data, and the reason given was another one's. Refused first, said so.
 func TestRefusedFolderIsNotMade(t *testing.T) {
 	h := newHarness(t)
 	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
@@ -491,7 +468,7 @@ func TestRefusedFolderIsNotMade(t *testing.T) {
 		if code == 0 {
 			t.Fatal("mounted inside another drive's contents")
 		}
-	case <-time.After(20 * time.Second): // (mounted there: taken off, said)
+	case <-time.After(20 * time.Second):
 		_ = exec.Command("fusermount3", "-uz", dir).Run()
 		t.Fatal("mounted inside another drive's contents")
 	}
@@ -504,8 +481,6 @@ func TestRefusedFolderIsNotMade(t *testing.T) {
 	}
 }
 
-// audit 6.160.8.10 F7: another account's store that could not be cleared (ResetIfMarked failing) ended the
-// daemon with 1 and said nothing to Settings — "not running", no reason. Its reason is kept now.
 func TestResetRefusedIsSaid(t *testing.T) {
 	h := newHarness(t)
 	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
@@ -518,7 +493,7 @@ func TestResetRefusedIsSaid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(paths.DBFile(), "x"), 0o700); err != nil { // (a store that cannot go)
+	if err := os.MkdirAll(filepath.Join(paths.DBFile(), "x"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(paths.StateDir, daemon.ResetMarker), nil, 0o600); err != nil {

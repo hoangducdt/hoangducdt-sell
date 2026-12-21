@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const U = require("../lib/undo.js");
 
-// 6.76: global undo for deletions
 test("push / pop: newest last, capped, pop of empty → null", () => {
     let s = [];
     for (let i = 0; i < 15; i++) s = U.push(s, { label: "x" + i });
@@ -20,7 +19,7 @@ test("cutLine / putLine: a removed line goes back where it was", () => {
     const r = U.cutLine(t, 1);
     assert.deepEqual(r, { text: "a\nc", line: "b" });
     assert.equal(U.putLine(r.text, 1, r.line), t);
-    assert.equal(U.putLine("a", 9, "z"), "a\nz");          // past the end: appended
+    assert.equal(U.putLine("a", 9, "z"), "a\nz");
     assert.equal(U.putLine("", 0, "z"), "z");
     assert.equal(U.cutLine(t, 7), null);
 });

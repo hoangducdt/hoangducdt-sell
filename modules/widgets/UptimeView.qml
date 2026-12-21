@@ -7,8 +7,6 @@ import qs.services
 import qs.components
 import "../../lib/deskinfo.js" as D
 
-// 6.73.2: time since boot (/proc/uptime, read once a minute while the widget runs) and when
-// the machine started. Laid out at 300×110 (a "fit" type: WidgetBody scales it).
 Item {
     id: root
     required property Item body

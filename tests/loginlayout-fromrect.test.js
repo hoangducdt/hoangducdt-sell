@@ -9,7 +9,6 @@ const base = () => LL.normalize({ widgets: [
     { id: "date", type: "date", x: 0.5, y: 0.4, scale: 1, opts: { align: "left" } },
     { id: "card", type: "card", x: 0.5, y: 0.6, scale: 1, opts: {} },
     { id: "text1", type: "text", x: 0.5, y: 0.2, w: 0.2, h: 0.1, opts: { align: "right" } }] });
-// the box the lock screen draws for a widget (place + scale around the centre)
 function drawn(l, id, w, h) {
     const wd = LL.find(l, id), k = wd.scale ?? 1;
     const p = LL.place(wd, SW, SH, w, h);

@@ -8,9 +8,6 @@ import qs.services
 import qs.components
 import "../../lib/wsops.js" as O
 
-// Context menu of a window chip right-clicked on the bar (FocusedWindow / Taskbar; ShellState.showWinMenu):
-// maximize column, float / tile, fullscreen, close, or force-kill (SIGKILL, asks for a second click).
-// One PanelWindow per screen (Variants) so `screen` is never reassigned while visible (Qt 6.12).
 Variants {
     model: Quickshell.screens
 

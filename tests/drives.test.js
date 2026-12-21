@@ -23,8 +23,8 @@ test("drives: only removable / hotplug disks; their mountable filesystems (no LU
     assert.equal(v[0].name, "PHOTOS");
     assert.equal(v[0].mount, "/run/media/u/PHOTOS");
     assert.equal(v[1].mount, "");
-    assert.equal(v[1].name, "Kingston DataTraveler 3.0");   // no label → the drive's name
-    assert.equal(v[2].disk, "/dev/sdd");                    // a filesystem on the whole disk
+    assert.equal(v[1].name, "Kingston DataTraveler 3.0");
+    assert.equal(v[2].disk, "/dev/sdd");
     assert.equal(v[2].name, "BACKUP");
     assert.equal(v[3].name, "SD");
     assert.deepEqual(D.parse(""), []);
@@ -35,7 +35,7 @@ test("drives: only removable / hotplug disks; their mountable filesystems (no LU
 test("drives: new disks between two listings (for the 'plugged in' notice)", () => {
     const a = [{ path: "/dev/sdc1", disk: "/dev/sdc" }];
     const b = [{ path: "/dev/sdc1", disk: "/dev/sdc" }, { path: "/dev/sdd1", disk: "/dev/sdd" }, { path: "/dev/sdd2", disk: "/dev/sdd" }];
-    assert.deepEqual(D.added(a, b).map(x => x.path), ["/dev/sdd1"]);   // one notice per disk
+    assert.deepEqual(D.added(a, b).map(x => x.path), ["/dev/sdd1"]);
     assert.deepEqual(D.added(b, a), []);
 });
 
@@ -45,7 +45,7 @@ test("drives: udisksctl argv (device an argument, never a shell string; bad path
     const e = D.ejectArgv("/dev/sdc", ["/dev/sdc1", "/dev/sdc2"]);
     assert.equal(e[0], "sh");
     assert.deepEqual(e.slice(3), ["sh", "/dev/sdc", "/dev/sdc1", "/dev/sdc2"]);
-    assert.ok(!/\/dev\/sd/.test(e[2]));   // devices only as $@
+    assert.ok(!/\/dev\/sd/.test(e[2]));
     assert.equal(D.mountArgv("/dev/sdc1; rm -rf ~"), null);
     assert.equal(D.mountArgv("-o"), null);
     assert.equal(D.ejectArgv("/etc/passwd", []), null);

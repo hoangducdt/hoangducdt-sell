@@ -1,6 +1,3 @@
-// audit 11 R1#1: a FileView with watchChanges but no onFileChanged handler keeps the old text — a write
-// built from it (OneDrive's setOption) dropped what was changed outside the shell. Each watched FileView
-// reloads on fileChanged.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

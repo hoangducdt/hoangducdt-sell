@@ -6,8 +6,6 @@ import qs.services
 import qs.components
 import "../../../lib/wsapps.js" as WA
 
-// 6.60: each workspace a round cell with the icon of its first app (lib/wsapps.js: column order) and
-// its number / name as a small badge on the corner; an empty one shows just the number.
 Item {
     id: root
 
@@ -34,7 +32,6 @@ Item {
                 readonly property var apps: WA.apps(Niri.windowsOn(modelData.id), 1)
                 readonly property string app: apps.ids[0] ?? ""
 
-                // a round cell, always: the first app's icon inside, the number a badge on its corner
                 implicitWidth: root.ws.slot
                 implicitHeight: root.ws.slot
                 radius: Theme.rounding.full
@@ -51,7 +48,6 @@ Item {
                     implicitSize: root.iconPx
                     source: item.app ? Icons.path(Apps.lookup(item.app)?.icon ?? item.app, "application-x-executable") : ""
                 }
-                // empty: the number in the middle; with an app: a small badge at the bottom right
                 StyledText {
                     visible: item.app === ""
                     anchors.centerIn: parent

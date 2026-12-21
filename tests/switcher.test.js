@@ -1,5 +1,4 @@
 "use strict";
-// 6.94: Alt+Tab in three looks — carousel (a row of cards), grid (rows of cards), compact (a list)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const W = require("../lib/switcher.js");

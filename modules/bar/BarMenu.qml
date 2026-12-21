@@ -8,8 +8,6 @@ import qs.services
 import qs.components
 import "../../lib/baractions.js" as A
 
-// 6.62: the user's own right-click menu of a bar module (ShellState.showBarMenu; config
-// bar.actions.<mod>.menu = [{ label, cmd }], lib/baractions.js): a click runs that sh command.
 PanelWindow {
     id: win
 

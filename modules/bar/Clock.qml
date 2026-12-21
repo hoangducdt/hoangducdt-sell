@@ -10,15 +10,12 @@ import "../../lib/datefmt.js" as D
 import "../../lib/worldclock.js" as W
 import "../../lib/proc.js" as Proc
 
-// Bar clock. bar.clock.face: digital | rolling | split | material | calendar | default | classic |
-// stacked | badge. bar.clock.seconds / bar.clock.showDate. Click opens the dashboard.
 Item {
     id: root
 
-    property string screenName: ""          // the bar's screen: its own settings (Config.forScreen), "" = common
-    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
-    property string faceOverride: ""       // Settings previews render a specific face
-    // vertical bar: every face becomes a stack (hours over minutes, …) in the face's colours
+    property string screenName: ""
+    readonly property var barS: Theme.barFor(root.screenName)
+    property string faceOverride: ""
     property bool vertical: Theme.barVerticalFor(root.screenName)
     readonly property string face: faceOverride || Config.forScreen("bar", root.screenName, "clock.face", "digital")
     readonly property bool seconds: Config.forScreen("bar", root.screenName, "clock.seconds", false)
@@ -27,10 +24,7 @@ Item {
     readonly property string hh: Theme.fmtHour(clock.date)
     readonly property string mm: Qt.formatDateTime(clock.date, "mm")
     readonly property string ss: Qt.formatDateTime(clock.date, "ss")
-    // bar.clock.dateStyle: a date pattern preset from lib/datefmt.js or "custom" (bar.clock.dateFormat);
-    // names (Monday / Thứ Hai / 星期一) follow the UI language. dateStyleOverride: Settings previews.
     property string dateStyleOverride: ""
-    // configs that set their own bar.clock.dateFormat (before date styles existed) keep it
     readonly property var dpreset: D.preset(dateStyleOverride || Config.clockDateStyle(root.screenName))
     readonly property string lang: Theme.dateLang
     readonly property string date: D.fmt(clock.date, dpreset.pattern || Config.forScreen("bar", root.screenName, "clock.dateFormat", "ddd, dd/MM"), lang)
@@ -42,8 +36,6 @@ Item {
 
     SystemClock {
         id: clock
-        // seconds redraw the whole bar window every second (~2 % CPU on two screens, audit 3 R5#1):
-        // not while nobody sees it (screens dimmed / off, the lock screen over it)
         precision: root.seconds && !Idle.blanking && !ShellState.locked ? SystemClock.Seconds : SystemClock.Minutes
     }
 
@@ -54,7 +46,6 @@ Item {
                             classic: classicC, stacked: stackedC, badge: badgeC })[root.face] ?? defaultC
     }
 
-    // Vertical bar: one block per field, stacked; pill faces keep their colours.
     Component {
         id: verticalC
         ColumnLayout {
@@ -85,7 +76,6 @@ Item {
                     }
                 }
             }
-            // date: day over month (short)
             StyledText {
                 visible: root.showDate
                 Layout.alignment: Qt.AlignHCenter
@@ -112,7 +102,6 @@ Item {
             StyledText { text: root.date; color: Theme.colors.m3onSurfaceVariant; size: "small" }
         }
     }
-    // LCD-style pill, seven-segment digits.
     Component {
         id: digitalC
         StyledRect {
@@ -126,8 +115,7 @@ Item {
                 SegmentClock {
                     id: seg
                     anchors.verticalCenter: parent.verticalCenter
-                    // 7-segment digits only: the AM/PM marker is drawn as text next to them
-                    text: Theme.fmtTime(clock.date, root.seconds, false)   // the marker is drawn beside
+                    text: Theme.fmtTime(clock.date, root.seconds, false)
                     digitHeight: Math.max(10, Math.round(root.thick * 0.78))
                     color: Theme.colors.m3primary
                 }
@@ -141,7 +129,6 @@ Item {
             }
         }
     }
-    // Odometer digits in a pill + date pill.
     Component {
         id: rollingC
         RowLayout {
@@ -163,14 +150,11 @@ Item {
             }
         }
     }
-    // Hours · minutes · (seconds) · day as separate pills.
     Component {
         id: splitC
         RowLayout {
             id: split
             spacing: 4
-            // (cells kept while their number stays: a fresh array of objects each second made
-            // every pill and its RollingText anew — audit 3 R5#1)
             readonly property var cells: [
                     { t: root.hh, c: Theme.colors.m3primary, on: Theme.colors.m3onPrimary },
                     { t: root.mm, c: Theme.colors.m3secondaryContainer, on: Theme.colors.m3onSecondaryContainer }
@@ -191,7 +175,6 @@ Item {
             }
         }
     }
-    // Material: bold HH / MM blocks + a date block (big day number, weekday over month).
     Component {
         id: materialC
         RowLayout {
@@ -236,12 +219,10 @@ Item {
             }
         }
     }
-    // Calendar badge (coloured month header + day number) next to the time.
     Component {
         id: calendarC
         RowLayout {
             spacing: Theme.spacing.small
-            // little calendar page: coloured header (month name when there's room) over the day
             Rectangle {
                 id: cal
                 readonly property bool roomy: root.thick >= 26
@@ -311,15 +292,12 @@ Item {
         enabled: root.faceOverride === ""
         hoverEnabled: root.zones.length > 0
         onClicked: ShellState.openDashboard(0)
-        // world clock (5.49): the offsets asked for again on every hover — right across DST, no polling
         onContainsMouseChanged: if (containsMouse && root.zones.length > 0 && !zoneProc.running) {
             zoneProc.command = Proc.run(W.argv(root.zones));
             zoneProc.running = true;
         }
     }
-    // bar.clock.zones: "Asia/Tokyo, Europe/London=London" (lib/worldclock.js)
     readonly property var zones: W.zones(Config.forScreen("bar", root.screenName, "clock.zones", ""))
-    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
     readonly property string zonesKey: JSON.stringify(zones)
     property string zoneText: ""
     onZonesKeyChanged: zoneText = ""

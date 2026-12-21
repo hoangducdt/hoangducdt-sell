@@ -1,6 +1,4 @@
 "use strict";
-// Shell history search (6.126): "/hist" in the launcher lists fish / bash / zsh history, newest first,
-// each command once; Enter copies it.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");

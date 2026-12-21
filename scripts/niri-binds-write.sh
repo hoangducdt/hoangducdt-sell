@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Write the shell's keybinds fragment, ~/.config/niri/sell-binds.kdl (services/NiriConf.qml).
-#   niri-binds-write.sh <niri dir>  < fragment
-#   niri-binds-write.sh <niri dir> --tidy   (at start: what an older version left — temp files, 0600)
-# The fragment is checked alone first (`niri validate`: a bad one would make niri reject the whole
-# config), then written through niri-cfg-write.sh (lock, backup, the whole config validated). Temp
-# files live outside the niri dir and go on exit; ones left there by older versions are removed.
-# Readable like the rest of the config (0644). Exit 1: invalid, the previous file kept.
 set -euo pipefail
 dir="$1"; f="$dir/sell-binds.kdl"
 rm -f -- "$dir"/.sell-binds.*.kdl

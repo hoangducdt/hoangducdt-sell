@@ -1,6 +1,4 @@
 "use strict";
-// Folder View drag and drop (6.129.2): files / folders / app entries dropped in are copied (never over an
-// existing name), a web link becomes a .desktop Link file; an icon dragged out carries its file's URI.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");

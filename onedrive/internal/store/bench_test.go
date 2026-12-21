@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// a drive the size of a real one (≈ 300 000 files in 15 000 folders), for the per-operation costs the
-// file system pays: lookup by name, attributes by inode, cache record.
 func bigStore(b *testing.B) *Store {
 	b.Helper()
 	s, err := Open(filepath.Join(b.TempDir(), "db"))
@@ -61,10 +59,9 @@ func BenchmarkLookupGetattr(b *testing.B) {
 	}
 }
 
-// what 16 FUSE threads do at once (ls -R, a file manager): lookups in parallel, as read transactions.
 func BenchmarkParallelLookups(b *testing.B) {
 	s := bigStore(b)
-	b.SetParallelism(2) // ×GOMAXPROCS goroutines
+	b.SetParallelism(2)
 	b.ResetTimer()
 	b.RunParallel(func(pb *testing.PB) {
 		i := 0
@@ -85,7 +82,6 @@ func BenchmarkParallelLookups(b *testing.B) {
 	})
 }
 
-// one folder with 50 000 files (a camera roll): a lookup by name must not walk the folder.
 func BenchmarkLookupInBigFolder(b *testing.B) {
 	s, err := Open(filepath.Join(b.TempDir(), "db"))
 	if err != nil {

@@ -1,6 +1,3 @@
-// Settings is a layer above the windows: a window it opens (a terminal for "Làm ngay" / update /
-// restore, the config file in an editor) opened under it and was never seen — the button looked dead
-// (found after the clean install 2026-12-05). What opens a window closes Settings first.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
@@ -12,7 +9,6 @@ test("About: every command it runs in a window (runInTerminal) closes Settings f
     const fn = /function runInTerminal\(cmd\)\s*\{([^}]*)\}/.exec(s);
     assert.ok(fn, "runInTerminal");
     assert.match(fn[1], /ShellState\.settingsOpen\s*=\s*false[\s\S]*execDetached/);
-    // nothing in the page opens a window around it
     assert.equal((s.match(/execDetached/g) || []).length, 1);
 });
 

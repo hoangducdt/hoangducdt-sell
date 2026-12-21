@@ -5,8 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/printers.js" as P
 
-// 6.68: printers (CUPS) in the system panel — each printer with its state, the print queue (cancel one
-// job, or every job of a printer), add a printer with the system tool (services/Printers.qml).
 ColumnLayout {
     id: root
     spacing: Theme.spacing.small

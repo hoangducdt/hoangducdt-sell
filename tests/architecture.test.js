@@ -1,5 +1,3 @@
-// audit 6 R4#F5: docs/architecture.md (the map read first, CLAUDE.md) had lost ~21 services.
-// Every services/*.qml is named in all three language versions.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

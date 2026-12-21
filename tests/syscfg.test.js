@@ -1,4 +1,3 @@
-// 6.157.11: system language, console keyboard, Secure Boot, system services (lib/syscfg.js)
 const test = require("node:test");
 const assert = require("node:assert");
 const S = require("../lib/syscfg.js");

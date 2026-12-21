@@ -1,5 +1,3 @@
-// scripts/lib.sh: helpers sourced by the user-level scripts (gen-colors, scheme-previews,
-// wall-colors) — 5.69.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -8,8 +6,6 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const lib = path.join(__dirname, "..", "scripts", "lib.sh");
-// a constant script; its paths as arguments, relative to cwd (never spliced into the -c text, never an
-// absolute path from the environment in the command — CodeQL js/shell-command-injection-from-environment)
 const sh = (script, cwd, args, env) => spawnSync("bash", ["-c", '. "$LIB"; ' + script, "bash"].concat(args || []),
     { cwd, env: Object.assign({}, process.env, { LIB: lib }, env || {}), encoding: "utf8" });
 const have = c => spawnSync("sh", ["-c", "command -v " + c]).status === 0;
@@ -29,7 +25,6 @@ test("sell_frame_of: a frame of a video, through ffmpeg when ffmpegthumbnailer i
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-lib-")), v = path.join(d, "v.mp4"), out = path.join(d, "f.jpg");
     const mk = spawnSync("ffmpeg", ["-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=64x64:d=2", "-pix_fmt", "yuv420p", v]);
     assert.equal(mk.status, 0, String(mk.stderr));
-    // a PATH with ffmpeg but without ffmpegthumbnailer
     const bin = path.join(d, "bin");
     fs.mkdirSync(bin);
     for (const c of ["ffmpeg", "bash", "sh", "dirname", "mktemp", "rm", "cat"]) {

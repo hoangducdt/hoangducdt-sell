@@ -53,8 +53,6 @@ test("rank still correct with many items (query folded once)", () => {
   assert.equal(F.rank("kit", items, i => [i.n], () => 0)[0].n, "Kitty");
 });
 
-// clipboard history / pins come newest first: with no query, and on equal scores, the list keeps
-// that order instead of sorting by text ("\"I build…" above the entry copied a second ago)
 test("keepOrder: empty query and ties keep the input order", () => {
   const items = [{ n: "zeta" }, { n: "\"quoted" }, { n: "# hash" }, { n: "alpha" }];
   assert.deepEqual(F.rank("", items, i => [i.n], () => 0, true).map(i => i.n), ["zeta", "\"quoted", "# hash", "alpha"]);
@@ -62,11 +60,9 @@ test("keepOrder: empty query and ties keep the input order", () => {
   assert.deepEqual(F.rank("x", same, i => [i.n], () => 0, true).map(i => i.n), ["b x", "a x"]);
 });
 
-// QML's JS engine (V4) sorts unstably: 60 equal items come back shuffled (checked with qs -p), so
-// keepOrder cannot lean on a stable Array.prototype.sort the way node's does
 test("keepOrder holds under an unstable sort (QML V4)", () => {
   const orig = Array.prototype.sort;
-  Array.prototype.sort = function (cmp) {            // reverses equal neighbours: worst case for ties
+  Array.prototype.sort = function (cmp) {
     const a = Array.from(this).reverse(); orig.call(a, cmp);
     for (let i = 0; i < a.length; i++) this[i] = a[i];
     return this;
@@ -84,8 +80,6 @@ test("launcher clipboard rows (history + pins) keep cliphist / pin order", () =>
   for (const l of calls) assert.match(l, /\(\) => 0, true\)/);
 });
 
-// 6.96: a typo (one wrong / missing / extra / swapped letter, two in long words) still finds the item,
-// ranked after every real match
 test("edits: Damerau-Levenshtein (adjacent swap = 1)", () => {
   assert.equal(F.edits("firefox", "firefox"), 0);
   assert.equal(F.edits("fierfox", "firefox"), 1);
@@ -99,14 +93,14 @@ test("edits: Damerau-Levenshtein (adjacent swap = 1)", () => {
 test("score: typo match is a small positive score, below any real match", () => {
   const typo = F.score("fierfox", "Firefox");
   assert.ok(typo > 0 && typo < 1, String(typo));
-  assert.ok(F.score("fierfox", "Firefox Web Browser") > 0);        // first word
-  assert.ok(F.score("thnderbird", "Mozilla Thunderbird") > 0);     // a later word
+  assert.ok(F.score("fierfox", "Firefox Web Browser") > 0);
+  assert.ok(F.score("thnderbird", "Mozilla Thunderbird") > 0);
   assert.ok(F.score("libreofice", "LibreOffice Writer") > 0);
   assert.ok(F.score("fierfox", "Firefox") < F.score("ff", "Firefox"));
 });
 
 test("score: no typo match for short queries, far words or long texts", () => {
-  assert.equal(F.score("fxe", "Firefox"), 0);                       // < 4 letters: exact only
+  assert.equal(F.score("fxe", "Firefox"), 0);
   assert.equal(F.score("chrome", "Firefox"), 0);
   assert.equal(F.score("termnial", "x".repeat(200) + " terminal"), 0);
   assert.equal(F.score("abcd", "wxyz"), 0);

@@ -10,19 +10,14 @@ import "../widgets"
 import "../../sddm/hoangducdt/layout.js" as LL
 import "../../lib/widgets.js" as W
 
-// The login + lock widgets' editor (one layout: sddm/hoangducdt/layout.js, fractions of the
-// screen) over the lock preview at real size: the shared editor (EditSurface) with this file as
-// its adapter — the proxies are the boxes the preview draws (surface.rectOf), a drag becomes
-// x / y / w / h or scale (LL.fromRect). The lock screen follows at once; the login screen on
-// Apply (Settings → Đăng nhập).
 Item {
     id: ed
 
-    required property var surface              // the LockSurface underneath (rectOf, geomRev)
+    required property var surface
     signal done()
 
     readonly property var saved: LL.normalize(LoginTheme.opts.layout ?? LL.fromLegacy(LoginTheme.opts))
-    property var draft: null                  // while dragging (the preview draws it)
+    property var draft: null
     readonly property var lay: draft ?? saved
     property string sel: ""
     readonly property var selW: LL.find(lay, sel)
@@ -36,7 +31,7 @@ Item {
         id: surf
         anchors.fill: parent
         title: I18n.tr("Chỉnh widget đăng nhập / khoá")
-        hint: ""                               // (the title says it; the corner handle shows itself)
+        hint: ""
         items: ed.surface.geomRev >= 0 ? ed.lay.widgets.map(w => ({
             id: w.id, type: w.type, rect: ed.boxOf(w.id), label: ed.nameOf(w.type), icon: ed.iconOf(w.type),
             aspect: !LL.isDesk(w.type), wide: w.type === "visualiser", removable: LL.removable(w.type)
@@ -47,10 +42,9 @@ Item {
         actions: [{ key: "reset", text: I18n.tr("Đặt lại"), icon: "restart_alt" }]
 
         onSelectRequested: id => ed.sel = id
-        // (from the saved layout: the start box is the one drawn before the drag)
         onDrafted: (id, r, start) => ed.draft = LL.fromRect(ed.saved, id, r, start, ed.width, ed.height)
         onReleased: (id, r, start) => {
-            if (!ed.draft) return;   // a click, not a drag: leave it where it is
+            if (!ed.draft) return;
             ed.save(LL.fromRect(ed.saved, id, r, start, ed.width, ed.height));
             ed.draft = null;
         }
@@ -69,7 +63,6 @@ Item {
         onAction: key => { if (key === "reset") { LoginTheme.set("layout", null); ed.sel = ""; } }
         onDone: ed.done()
 
-        // a desktop widget: the very options of the desktop widget editor
         WidgetOptions {
             visible: !!ed.selW && LL.isDesk(ed.selW.type)
             Layout.fillWidth: true
@@ -78,7 +71,6 @@ Item {
             onRowsSet: r => ed.save(LL.setOpt(ed.lay, ed.sel, "rows", r))
             onOpacitySet: v => ed.save(LL.setOpt(ed.lay, ed.sel, "opacity", v))
         }
-        // the login card / buttons / date: their own options (LL.SCHEMA)
         Repeater {
             model: ed.selW && !LL.isDesk(ed.selW.type) ? (LL.SCHEMA[ed.selW.type]?.fields ?? []) : []
             OptionField {

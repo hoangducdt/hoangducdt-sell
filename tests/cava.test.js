@@ -1,5 +1,3 @@
-// 5.39: when cava exits while the visualiser is still wanted (crash, PipeWire restart, killed),
-// the last frame must not stay on screen (bars frozen) and cava must come back.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");

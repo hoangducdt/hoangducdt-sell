@@ -9,8 +9,6 @@ import qs.services
 import qs.components
 import "../../lib/folderview.js" as F
 
-// 6.129.1: Folder View — the items of a folder (the Desktop folder by default) as a grid of icons; a click
-// opens one (xdg-open; a .desktop file: its app). FolderListModel watches the folder: no polling.
 Item {
     id: root
     required property Item body
@@ -24,11 +22,10 @@ Item {
 
     Process {
         running: (root.body.op("folder") ?? "") === ""
-        command: ["sh", "-c", "xdg-user-dir DESKTOP 2>/dev/null; true"]   // (not installed: ~/Desktop)
+        command: ["sh", "-c", "xdg-user-dir DESKTOP 2>/dev/null; true"]
         stdout: StdioCollector { onStreamFinished: root.xdgDesktop = text }
     }
 
-    // a .desktop file → the installed app of that id (with or without ".desktop"), else null
     function appOf(path: string): var {
         const id = F.appTarget(path);
         return id ? (Apps.byId(id) ?? Apps.byId(id.replace(/\.desktop$/, "")) ?? null) : null;
@@ -44,8 +41,6 @@ Item {
         Quickshell.execDetached(["xdg-open", path]);
     }
 
-    // 6.129.2: dropped files / folders / app entries are copied in (never over a name), web links become
-    // .desktop Link files (lib/folderview.js dropPlan); FolderListModel shows them as they land
     function dropIn(items: var): bool {
         const plan = F.dropPlan(items, root.folder);
         if (plan.copy.length) Quickshell.execDetached(["sh", "-c", F.COPY_SH, "sh", root.folder].concat(plan.copy));
@@ -80,7 +75,7 @@ Item {
         showDotAndDotDot: false
         showHidden: root.body.op("hidden") === true
         sortField: ({ Name: FolderListModel.Name, Time: FolderListModel.Time, Type: FolderListModel.Type })[F.sortField(root.body.op("sort") ?? "name")]
-        sortReversed: (root.body.op("sort") ?? "name") === "time"   // (newest first)
+        sortReversed: (root.body.op("sort") ?? "name") === "time"
     }
 
     StyledText {
@@ -110,7 +105,6 @@ Item {
             readonly property var app: kind === "app" ? root.appOf(filePath) : null
             readonly property int iconPx: Math.round((root.labels ? 44 : 56) * root.k)
             width: grid.cellWidth; height: grid.cellHeight
-            // 6.129.2: dragged out, it carries its file (text/uri-list) to the app it is dropped on
             Drag.dragType: Drag.Automatic
             Drag.supportedActions: Qt.CopyAction
             Drag.mimeData: ({ "text/uri-list": F.uriOf(tile.filePath) + "\r\n" })
@@ -130,7 +124,6 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                     implicitWidth: tile.iconPx
                     implicitHeight: implicitWidth
-                    // a picture: itself, small (decoded at its shown size, off the UI thread)
                     Image {
                         anchors.fill: parent
                         visible: tile.kind === "image" && status === Image.Ready

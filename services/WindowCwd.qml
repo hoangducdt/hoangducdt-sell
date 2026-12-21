@@ -5,13 +5,10 @@ import Quickshell.Io
 import qs.config
 import "../lib/wincwd.js" as W
 
-// 6.122: the focused window's working directory (lib/wincwd.js, docs/6.122-window-cwd.md). `dir` is read
-// again (debounced) when the focus changes, for `qs ipc call window cwd`; "terminal here" always reads it
-// fresh, then opens the terminal there.
 Singleton {
     id: root
 
-    property string dir: ""               // "" = not read yet / no window: home
+    property string dir: ""
     readonly property string home: Quickshell.env("HOME") ?? ""
     property bool wantTerminal: false
 
@@ -40,7 +37,7 @@ Singleton {
             }
         }
     }
-    property string cwdPid: ""           // (a number from W.pick: nothing else reaches the shell)
+    property string cwdPid: ""
     Process {
         id: cwd
         command: ["sh", "-c", 'readlink -- "/proc/$1/cwd"', "sh", root.cwdPid]

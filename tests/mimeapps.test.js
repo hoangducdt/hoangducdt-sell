@@ -1,4 +1,3 @@
-// 6.23: default apps per file kind and for any MIME type (Settings → Apps).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");

@@ -2,19 +2,17 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// A track through all slots; the filled trace and a glowing head run to the active one.
 Item {
     id: root
 
     required property var ws
     readonly property bool v: ws.vertical
     readonly property real half: ws.slot / 2
-    readonly property real head: ws.at(Math.max(0, ws.activeIndex)) + half    // head centre along the bar
+    readonly property real head: ws.at(Math.max(0, ws.activeIndex)) + half
 
     implicitWidth: v ? ws.slot : ws.length
     implicitHeight: v ? ws.length : ws.slot
 
-    // track
     Rectangle {
         x: root.v ? root.half - 1 : root.half
         y: root.v ? root.half : root.half - 1
@@ -23,7 +21,6 @@ Item {
         radius: 1
         color: Theme.colors.m3outlineVariant
     }
-    // filled trace up to the head
     Rectangle {
         property real len: Math.max(0, root.head - root.half)
         x: root.v ? root.half - 1.5 : root.half
@@ -57,7 +54,6 @@ Item {
         }
     }
 
-    // head: glow ring outside, number inside — fits the cell
     Rectangle {
         id: headDot
         visible: root.ws.activeIndex >= 0

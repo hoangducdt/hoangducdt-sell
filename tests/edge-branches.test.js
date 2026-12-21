@@ -1,5 +1,3 @@
-// audit 11 R1#8: edge branches no test went through — docker.parse (no access, broken JSON lines),
-// clipcrypt.errorOf, lyrics.searchUrl, osk.label, schema.field with anyOf
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const D = require("../lib/docker.js");

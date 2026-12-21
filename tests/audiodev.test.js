@@ -8,7 +8,7 @@ test("audiodev: next / previous output in the list, wrapping; unknown current �
     assert.equal(D.nextOutput(l, "c", 1), "a");
     assert.equal(D.nextOutput(l, "a", -1), "c");
     assert.equal(D.nextOutput(l, "zzz", 1), "a");
-    assert.equal(D.nextOutput(["a"], "a", 1), "");     // nothing else to switch to
+    assert.equal(D.nextOutput(["a"], "a", 1), "");
     assert.equal(D.nextOutput([], "", 1), "");
 });
 
@@ -21,9 +21,9 @@ test("audiodev: the output label — description, else nickname, else node name"
 
 test("audiodev: OSD on an output change only once armed, for a real new name", () => {
     assert.equal(D.outputChanged(true, "A", "B"), true);
-    assert.equal(D.outputChanged(false, "A", "B"), false);     // startup
+    assert.equal(D.outputChanged(false, "A", "B"), false);
     assert.equal(D.outputChanged(true, "A", "A"), false);
-    assert.equal(D.outputChanged(true, "A", ""), false);       // sink gone for a moment
+    assert.equal(D.outputChanged(true, "A", ""), false);
 });
 
 const CARDS = JSON.stringify([
@@ -56,8 +56,8 @@ test("audiodev: a device's choosable profiles — its card (device.id), availabl
     assert.deepEqual(out.list.map(p => p.name), ["output:analog-stereo+input:analog-stereo", "output:analog-stereo"]);
     assert.deepEqual(D.profilesFor(c, 83, false).list.map(p => p.name), ["output:analog-stereo+input:analog-stereo", "input:analog-stereo"]);
     assert.deepEqual(D.profilesFor(c, 90, true).list.map(p => p.label), ["High Fidelity Playback (A2DP Sink)", "Headset Head Unit (HSP/HFP)"]);
-    assert.deepEqual(D.profilesFor(c, 90, false).list, []);   // one profile only: nothing to choose
-    assert.deepEqual(D.profilesFor(c, 7, true).list, []);     // no such card
+    assert.deepEqual(D.profilesFor(c, 90, false).list, []);
+    assert.deepEqual(D.profilesFor(c, 7, true).list, []);
 });
 
 test("audiodev: profile switch is argv (card and profile as arguments)", () => {
@@ -65,7 +65,6 @@ test("audiodev: profile switch is argv (card and profile as arguments)", () => {
     assert.deepEqual(D.CARDS_ARGV, ["pactl", "-f", "json", "list", "cards"]);
 });
 
-// 6.102.1: the A2DP codec of a Bluetooth card (pipewire-pulse messages on /card/<card>/bluez)
 const AD = require("../lib/audiodev.js");
 test("codecArgv: list + current in one call, switch with the codec as a JSON string; only bluez cards", () => {
     const r = AD.codecReadArgv("bluez_card.AA_BB_CC_DD_EE_FF");
@@ -83,7 +82,7 @@ test("codecArgv: list + current in one call, switch with the codec as a JSON str
 test("parseCodecs: the list (first line) and the codec in use (second line)", () => {
     const t = '[{"name":"sbc","description":"SBC"},{"name":"aac","description":"AAC"},{"name":"ldac","description":"LDAC"}]\n"aac"\n';
     assert.deepEqual(AD.parseCodecs(t), { list: [{ name: "sbc", label: "SBC" }, { name: "aac", label: "AAC" }, { name: "ldac", label: "LDAC" }], current: "aac" });
-    assert.deepEqual(AD.parseCodecs('[{"name":"1","description":"SBC"}]\n1\n'), { list: [], current: "1" });   // one codec: nothing to choose
+    assert.deepEqual(AD.parseCodecs('[{"name":"1","description":"SBC"}]\n1\n'), { list: [], current: "1" });
     assert.deepEqual(AD.parseCodecs('junk\nnull'), { list: [], current: "" });
     assert.deepEqual(AD.parseCodecs(""), { list: [], current: "" });
 });

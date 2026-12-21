@@ -4,7 +4,6 @@ import qs.theme
 import qs.services
 import "../lib/colorpick.js" as C
 
-// Colour picker: saturation/value square, hue bar, hex field, eyedropper (niri pick-color).
 ColumnLayout {
     id: root
 
@@ -27,7 +26,6 @@ ColumnLayout {
 
     spacing: Theme.spacing.small
 
-    // Saturation (x) × value (y) square for the current hue
     Item {
         Layout.fillWidth: true
         implicitHeight: 150
@@ -68,7 +66,6 @@ ColumnLayout {
         }
     }
 
-    // Hue bar
     Item {
         Layout.fillWidth: true
         implicitHeight: 16
@@ -115,7 +112,7 @@ ColumnLayout {
             color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
             TextInput {
                 id: hexIn
-                Keys.onPressed: e => EmacsKeys.handle(hexIn, e, [], false)   // 6.106
+                Keys.onPressed: e => EmacsKeys.handle(hexIn, e, [], false)
                 anchors.fill: parent
                 anchors.leftMargin: Theme.padding.large
                 verticalAlignment: TextInput.AlignVCenter

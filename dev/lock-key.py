@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Press a lock key on a virtual uinput keyboard and read the keyboard LEDs after each press (5.97).
+import glob
+import sys
+import time
+
+from evdev import UInput, ecodes
+
+USAGE = """Press a lock key on a virtual uinput keyboard and read the keyboard LEDs after each press (5.97).
 
     sudo python3 -I dev/lock-key.py numlock|capslock|scrolllock [presses=2] [pause=1.5]
 
@@ -7,11 +13,6 @@ The compositor takes the key as from any keyboard: its lock state changes and it
 LED. Needs root (/dev/uinput). On the machine in use only with its user's leave — the key goes to the
 real session (AGENTS.md); an even number of presses leaves the lock as it was.
 """
-import glob
-import sys
-import time
-
-from evdev import UInput, ecodes
 
 KEYS = {"numlock": ecodes.KEY_NUMLOCK, "capslock": ecodes.KEY_CAPSLOCK, "scrolllock": ecodes.KEY_SCROLLLOCK}
 
@@ -26,13 +27,13 @@ def leds(name):
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] not in KEYS:
-        print(__doc__.strip().splitlines()[2].strip(), file=sys.stderr)
+        print(USAGE.strip().splitlines()[2].strip(), file=sys.stderr)
         return 2
     name, key = sys.argv[1], KEYS[sys.argv[1]]
     presses = int(sys.argv[2]) if len(sys.argv) > 2 else 2
     pause = float(sys.argv[3]) if len(sys.argv) > 3 else 1.5
     with UInput({ecodes.EV_KEY: [key]}, name="hoangducdt lock-key") as ui:
-        time.sleep(1.5)  # (the compositor opens the new device)
+        time.sleep(1.5)
         print(f"before   {leds(name)}", flush=True)
         for i in range(1, presses + 1):
             ui.write(ecodes.EV_KEY, key, 1)

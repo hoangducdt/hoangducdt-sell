@@ -1,7 +1,4 @@
 "use strict";
-// Lock grace (6.128): right after the screen locked by itself (idle), input unlocks it without the
-// password for idle.lockGrace seconds. A lock asked for (shortcut, menu, loginctl), one before sleep or
-// after waking never has one.
 const test = require("node:test");
 const assert = require("node:assert");
 const LK = require("../lib/lock.js");

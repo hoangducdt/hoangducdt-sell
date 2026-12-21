@@ -7,9 +7,6 @@ import qs.theme
 import qs.services
 import "../../lib/widgets.js" as W
 
-// Widget edit mode on one screen: the shared editor (EditSurface) over the desktop widgets
-// (Widgets: px per screen). This file is the adapter: the proxies' rects, what a drag, an add or
-// an option does. Esc or "Xong" leaves.
 PanelWindow {
     id: win
 
@@ -30,7 +27,6 @@ PanelWindow {
 
     function setRows(r: var): void {
         Widgets.setOption(sel.id, "rows", r);
-        // grow the box when a row is added so rows don't get squashed
         const need = 40 + r.length * 120;
         if (sel.h < need) Widgets.update(sel.id, { h: Math.min(need, (scr?.height ?? 1080) - sel.y) });
     }
@@ -38,8 +34,7 @@ PanelWindow {
     EditSurface {
         id: surf
         anchors.fill: parent
-        insets: Theme.insetsFor(Widgets.editScreen)   // that screen's bar / frame
-        // (rectOf: the live draft while dragging)
+        insets: Theme.insetsFor(Widgets.editScreen)
         items: win.mine.map(w => ({
             id: w.id, type: w.type, rect: Widgets.rectOf(w),
             label: I18n.tr(Widgets.types[w.type]?.label ?? w.type), icon: Widgets.types[w.type]?.icon ?? "widgets",
@@ -60,7 +55,6 @@ PanelWindow {
         onFullWidthRequested: id => Widgets.update(id, { x: 0, w: win.scr.width })
         onDone: Widgets.stopEdit()
 
-        // options of the selected widget, from the type's schema in lib/widgets.js
         WidgetOptions {
             Layout.fillWidth: true
             sel: win.sel

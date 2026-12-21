@@ -4,7 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Connected button group. options: [{ value, label, disabled? }] or strings.
 Row {
     id: root
 

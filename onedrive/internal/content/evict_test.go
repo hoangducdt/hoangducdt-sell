@@ -12,7 +12,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// gated holds the first download at its first byte until open is closed.
 type gated struct {
 	remote.Drive
 	once    sync.Once
@@ -49,9 +48,6 @@ func gate(e *env) *gated {
 	return g
 }
 
-// Real OneDrive, 2026-12-20: the cache dropped (over its limit, "free up space") while a block came in, the
-// file downloaded again by another read — the first download went into the dropped file but was recorded in
-// the new one: a hole of zeros, read as the file's content.
 func TestDroppedWhileDownloadingLeavesNoHole(t *testing.T) {
 	e := setup(t, Options{ReadAhead: -1}, 4*bs)
 	g := gate(e)
@@ -78,7 +74,6 @@ func TestDroppedWhileDownloadingLeavesNoHole(t *testing.T) {
 	}
 }
 
-// Hydrate comes before a change here, which uploads the whole file: nothing may be missing when it returns.
 func TestDroppedWhileHydratingIsFetchedAgain(t *testing.T) {
 	e := setup(t, Options{ReadAhead: -1, MaxRun: 1}, 4*bs)
 	g := gate(e)
@@ -101,7 +96,6 @@ func TestDroppedWhileHydratingIsFetchedAgain(t *testing.T) {
 	}
 }
 
-// GC leaves alone a file whose blocks are coming in, and one just read is not its first choice.
 func TestGCSparesWhatIsBeingRead(t *testing.T) {
 	e := setup(t, Options{ReadAhead: -1, MaxRun: 1}, 4*bs)
 	g := gate(e)
@@ -126,7 +120,7 @@ func TestGCSparesWhatIsBeingRead(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		return tx.PutCache(rec) // (another block came in)
+		return tx.PutCache(rec)
 	})
 	var ents []store.CacheEntry
 	_ = e.st.View(ctx, func(tx *store.Tx) (err error) { ents, err = tx.CacheEntries(); return })

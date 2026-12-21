@@ -1,8 +1,5 @@
 import QtQuick
 
-// Geometry of one concave ear of an EdgePanel (lib/edgeshape.js blurPieces), for its blur
-// region: this item is the ear's r×r square, `circle` the circle its arc is cut from. Draws
-// nothing; no ear → zero size.
 Item {
     property var ear: null
     property real rr: 0

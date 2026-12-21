@@ -6,18 +6,14 @@ import qs.config
 import qs.theme
 import "../lib/browsercolors.js" as B
 
-// The shell's colours in VS Code (Code, VSCodium, Code - OSS) and Firefox / Zen (6.15.1, lib/browsercolors.js),
-// each off by default (appearance.export.vscode / .firefox): files of the user's own, written through
-// scripts/app-cfg-write.sh (AppWire: backup, symlink kept, only over what was read). ThemeExport calls
-// apply() after every colour change and when an export is turned on / off.
 Singleton {
     id: root
 
     readonly property bool vscodeOn: Config.get("appearance.export.vscode", false) === true
     readonly property bool firefoxOn: Config.get("appearance.export.firefox", false) === true
     readonly property string prevFile: Paths.stateDir + "/vscode-colors.json"
-    property var prev: null               // the VS Code colours the shell wrote last, per variant (B.vscodePrevFor)
-    property var profiles: []             // Firefox / Zen profile folders
+    property var prev: null
+    property var profiles: []
 
     function apply(): void {
         if (root.vscodeOn || B.vscodePrevAny(root.prev)) { codeWire.apply(); codiumWire.apply(); ossWire.apply(); }
@@ -65,7 +61,6 @@ Singleton {
         onStarted: { write(B.firefoxCss(Theme.colors)); stdinEnabled = false; }
         onExited: stdinEnabled = true
     }
-    // per profile: the @import in userChrome.css (taken out when off) and, when on, the pref in user.js
     Instantiator {
         id: wires
         model: root.profiles

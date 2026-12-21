@@ -3,9 +3,6 @@ import Quickshell
 import qs.theme
 import qs.services
 
-// 6.118.2: the notes in a window of their own (docs/6.118.2-notes-popout.md) — an ordinary niri
-// window (moved, resized, floating or tiled like any other) holding the same editor as Quick
-// Actions: tabs, to-dos, quick add. Closing it (niri's close, Esc) ends Notes.popped.
 FloatingWindow {
     id: win
     title: I18n.tr("Ghi chú")

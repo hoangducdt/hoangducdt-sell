@@ -1,13 +1,9 @@
 package store
 
-// FolderSum is what a folder holds, all the way down (shared folders through their link): files, those
-// not wholly on this machine, those changed here and not uploaded yet, those in conflict.
 type FolderSum struct{ Files, NotHere, Changing, Conflicts int }
 
-// FolderState adds up the folder's contents (one query: a folder's emblem, as OneDrive's own).
 func (t *Tx) FolderState(driveID, id string) (FolderSum, error) {
 	var f FolderSum
-	// (walked down the parent index, carrying the columns: no join back on the walk — that was quadratic)
 	err := t.tx.QueryRowContext(t.ctx, `WITH RECURSIVE sub(d, i, dir, here, ch, cf) AS (
 		SELECT CASE WHEN remote_id != '' THEN remote_drive ELSE drive_id END,
 		       CASE WHEN remote_id != '' THEN remote_id ELSE id END, 1, 1, 0, 0

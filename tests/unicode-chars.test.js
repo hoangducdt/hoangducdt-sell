@@ -1,5 +1,3 @@
-// 6.34: find a Unicode symbol (arrow, math, Greek, other symbols) by name in the emoji picker — the data
-// from UnicodeData.txt (scripts/gen-unicode.js → assets/data/unicode.json), searched with the emoji.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
@@ -16,7 +14,7 @@ test("gen-unicode parse: only the groups' ranges, names lower-case, controls / u
 
 test("unicode.json: the committed data — each group well filled, searchable with the emoji", () => {
     const file = path.join(__dirname, "../assets/data/unicode.json");
-    const raw = fs.readFileSync(file);   // (read once: size and content from the same read)
+    const raw = fs.readFileSync(file);
     assert.ok(raw.length < 160000);
     const list = JSON.parse(raw.toString("utf8"));
     for (const id of ["arrows", "math", "greek", "chars"]) assert.ok(E.pick(list, "", id, []).length >= 48, id);

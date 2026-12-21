@@ -17,10 +17,9 @@ import "../../../lib/syslocale.js" as Lc
 ColumnLayout {
     id: page
     spacing: Theme.spacing.small
-    Component.onCompleted: { Presets.refresh(); SysLocale.ensure(); }   // (6.127: the locales)
+    Component.onCompleted: { Presets.refresh(); SysLocale.ensure(); }
 
 
-    // 6.84: commands at idle thresholds (hooks.idle, lib/hooks.js; services/Hooks.qml)
     function setIdle(list: var): void {
         const cur = Config.get("hooks", ({}));
         const next = Object.assign({}, cur);
@@ -30,7 +29,6 @@ ColumnLayout {
     }
     readonly property var idleCmds: Hk.idleList(Config.get("hooks", ({})).idle)
 
-    // the sections as tabs (6.158: one shown at a time, not one long page)
     SettingTabs {
         tabs: [{ label: I18n.tr("Chung"), icon: "tune" }, { label: I18n.tr("Tiện ích"), icon: "widgets" }, { label: I18n.tr("Tính năng"), icon: "extension" }, { label: I18n.tr("Phiên & thùng rác"), icon: "history" }, { label: I18n.tr("Cấu hình"), icon: "save" }, { label: I18n.tr("Lệnh theo sự kiện"), icon: "bolt" }]
         ColumnLayout {
@@ -47,8 +45,6 @@ ColumnLayout {
                 preview: StyledText { text: (I18n.langs.find(l => l.id === parent.optValue)?.sample ?? ""); size: "large"; font.weight: Font.Bold; color: Theme.colors.m3onSurface }
                 onPicked: v => Config.set("appearance.language", v)
             }
-            // 6.127: region & formats of every app (lib/syslocale.js, services/SysLocale.qml) — each category a
-            // row of tiles showing a sample in that locale; "" = the system's (/etc/locale.conf)
             StyledText { text: I18n.tr("Vùng & định dạng"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.normal }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
@@ -94,7 +90,6 @@ ColumnLayout {
                 icon: "zoom_in"; title: I18n.tr("Tỉ lệ giao diện"); description: I18n.tr("Phóng to / thu nhỏ bar, panel, chữ, bo góc (0.75 – 2)")
                 ValueSlider { from: 0.75; to: 2; stepSize: 0.05; decimals: 2; suffix: "×"; value: Config.get("appearance.scale", 1); onMoved: v => Config.set("appearance.scale", Math.round(v * 100) / 100) }
             }
-            // 6.85: density — a tile each with rows at that spacing
             StyledText { text: I18n.tr("Mật độ giao diện"); font.weight: Font.DemiBold }
             TilePicker {
                 tileWidth: 150
@@ -126,7 +121,6 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
             SectionTitle { text: "Thời tiết" }
-            // 6.112.2: where the machine is, from its IP (services/AutoLocation.qml)
             SettingRow {
                 icon: "my_location"; title: I18n.tr("Vị trí tự động")
                 description: AutoLocation.found ? I18n.tr("Đang ở: ") + [AutoLocation.found.city, AutoLocation.found.country].filter(x => x).join(", ")
@@ -160,7 +154,6 @@ ColumnLayout {
                 StyledSwitch { checked: Config.get("weather.alerts", true) === true; onToggled: Config.set("weather.alerts", checked) }
             }
 
-            // replay buffer (5.42): gpu-screen-recorder only; saved from Quick settings, the bar chip or IPC
             SectionTitle { text: "Ghi lại liên tục" }
             SettingRow {
                 icon: "replay"; title: I18n.tr("Ghi lại liên tục")
@@ -180,7 +173,6 @@ ColumnLayout {
                 StyledSwitch { checked: Recorder.replayAudio; onToggled: Config.set("recorder.replayAudio", checked) }
             }
 
-            // Pomodoro (5.45): Quick actions → Timer
             SectionTitle { text: "Pomodoro" }
             Repeater {
                 model: [{ k: "focus", icon: "nutrition", t: I18n.tr("Tập trung"), lo: 5, hi: 120 }, { k: "short", icon: "coffee", t: I18n.tr("Nghỉ ngắn"), lo: 1, hi: 30 },
@@ -196,7 +188,6 @@ ColumnLayout {
                 ValueSlider { from: 2; to: 8; stepSize: 1; suffix: I18n.tr(" lượt"); value: Countdown.pomoCfg.every; onMoved: v => Config.set("timer.pomodoro.every", Math.round(v)) }
             }
 
-            // Focus mode (5.54): system panel → Tập trung, launcher, IPC focus toggle
             SectionTitle { text: I18n.tr("Chế độ tập trung") }
             Repeater {
                 model: [{ k: "hideBars", icon: "fullscreen", t: I18n.tr("Ẩn bar và dock"), d: I18n.tr("Tự ẩn khi đang tập trung, hiện lại khi chạm mép màn hình") },
@@ -209,7 +200,6 @@ ColumnLayout {
                 }
             }
 
-            // big optional parts turned off whole (lib/features.js): not created at all while off
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -229,7 +219,6 @@ ColumnLayout {
                 }
             }
 
-            // 6.52: the system panel's tiles — shown or not, in which order (lib/qstiles.js)
             SectionTitle { text: "Ô bảng hệ thống" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
@@ -255,7 +244,6 @@ ColumnLayout {
                 description: I18n.tr("Chỉ lưu tên ứng dụng (app id, không lưu tiêu đề cửa sổ) trên máy này, tệp chỉ bạn đọc được; không tính lúc khoá màn hoặc rời máy 5 phút; không gửi đi đâu")
                 StyledSwitch { checked: Usage.enabled; onToggled: Config.set("usage.enabled", checked) }
             }
-            // (still shown with usage off: what was kept can be wiped after turning it off — audit 4 R4#F5)
             SettingRow {
                 icon: "auto_delete"; title: Usage.enabled ? I18n.tr("Giữ trong") : I18n.tr("Dữ liệu đã lưu")
                 Segmented {
@@ -309,7 +297,6 @@ ColumnLayout {
                             text: ur.t.h > 0 ? I18n.tr("%1 giờ %2 phút").arg(ur.t.h).arg(ur.t.m) : ur.t.m > 0 ? I18n.tr("%1 phút").arg(ur.t.m) : I18n.tr("< 1 phút")
                             size: "small"; color: Theme.colors.m3onSurfaceVariant
                         }
-                        // 6.70.1: limit this app (1 h to start; changed below)
                         IconButton {
                             icon: "timer"; padding: 4
                             enabled: !(ur.modelData.app in Usage.limits)
@@ -319,7 +306,6 @@ ColumnLayout {
                     }
                 }
             }
-            // 6.70.1: the daily limits (6.70: services/Usage.qml, modules/breaks/LimitOverlay.qml)
             SettingRow {
                 visible: Usage.enabled
                 icon: "timer"; title: I18n.tr("Giới hạn mỗi ngày")
@@ -349,7 +335,6 @@ ColumnLayout {
                 }
             }
 
-            // 6.32: save / bring back the open windows (services/WinSession.qml)
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -372,7 +357,6 @@ ColumnLayout {
                 CfgSwitch { key: "winSession.autoRestore"; def: false }
             }
 
-            // 6.28: the home trash (services/Trash.qml, lib/trash.js)
             SectionTitle { text: "Thùng rác" }
             SettingRow {
                 id: trashRow
@@ -425,7 +409,6 @@ ColumnLayout {
                 Chip { id: withCmds; text: I18n.tr("Kèm lệnh"); icon: selected ? "check_box" : "check_box_outline_blank"; tooltip: I18n.tr("Kèm các mô-đun bar tuỳ biến (lệnh shell) khi lưu / xuất"); onClicked: selected = !selected }
                 Chip { text: I18n.tr("Xuất"); icon: "upload"; onClicked: Presets.exportCurrent(withCmds.selected) }
             }
-            // a preset that would start commands: show them, apply only on yes (5.85)
             StyledRect {
                 visible: Presets.pending !== null
                 Layout.fillWidth: true
@@ -447,7 +430,6 @@ ColumnLayout {
                             required property var modelData
                             Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.family: Theme.monoFamily; size: "small"
                             textFormat: Text.PlainText
-                            // (shown: hidden / reordering characters made visible — audit 8 R2#H5)
                             text: (modelData.label ? modelData.label + ": " : "") + modelData.shown + (modelData.click ? I18n.tr("  · khi bấm: ") + modelData.clickShown : "") + (modelData.onUpdate ? I18n.tr("  · khi cập nhật: ") + modelData.updateShown : "") + (modelData.runIf ? I18n.tr("  · điều kiện: ") + modelData.runIfShown : "")
                         }
                     }
@@ -481,8 +463,6 @@ ColumnLayout {
                 }
             }
 
-            // 6.91: whole config.json in versions (services/ConfigBackup.qml, lib/cfgbackup.js) — everything,
-            // the private parts too, unlike a preset; restoring one keeps the current config as a version first
             SectionTitle { text: "Sao lưu cấu hình" }
             StyledText {
                 Layout.fillWidth: true
@@ -517,7 +497,6 @@ ColumnLayout {
                 }
             }
 
-            // 6.56: the user's command per shell event (lib/hooks.js; run by services/Hooks.qml)
         }
         ColumnLayout {
             Layout.fillWidth: true

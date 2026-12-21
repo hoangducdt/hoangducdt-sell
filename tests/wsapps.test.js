@@ -1,4 +1,3 @@
-// 6.60: the apps of a workspace for the "apps" workspace face — distinct, in column order, at most max.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const A = require("../lib/wsapps.js");
@@ -21,7 +20,6 @@ test("apps: no windows / missing app id / bad input", () => {
     assert.deepEqual(A.apps(null, 3), { ids: [], extra: 0 });
 });
 
-// 6.92: a small count of a workspace's windows on its cell (bar.workspaces.windowCount)
 test("countBadge: \"\" for none (or off), the number, 9+ past nine; only the faces with one cell per slot", () => {
     const W = require("../lib/wsapps.js");
     assert.equal(W.countBadge(0, "pills", true), "");

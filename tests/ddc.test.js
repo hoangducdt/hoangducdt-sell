@@ -10,8 +10,6 @@ test("backlights: a laptop panel's backlight is a display, on the internal outpu
     assert.deepEqual(D.backlights("amdgpu_bl0 255 255\n", "{}"), [{ output: "", bus: -1, model: "amdgpu_bl0", backlight: "amdgpu_bl0", value: 100 }]);
 });
 
-// audit 3 R3#3: unplugged screen → its slider must go at once (writes to a gone bus did nothing);
-// a newly plugged one comes from re-running `ddcutil detect` (Brightness.qml, on screensChanged).
 test("connected: only displays on a plugged-in output (none known yet: all)", () => {
     const d = [{ output: "DP-1", bus: 3 }, { output: "DP-3", bus: 5 }, { output: "eDP-1", bus: -1, backlight: "x" }];
     assert.deepEqual(Ddc.connected(d, ["DP-1", "eDP-1"]).map(x => x.output), ["DP-1", "eDP-1"]);

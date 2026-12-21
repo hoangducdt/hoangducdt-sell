@@ -3,20 +3,16 @@ import Quickshell
 import Quickshell.Io
 import qs.components
 
-// Makes one app config use the shell's colours (ThemeExport): reads the file, applies `edit`
-// (lib/export.js: kittyInclude, gtkImport, starshipApply) and, only when that changes something,
-// writes it back through scripts/app-cfg-write.sh <kind> (symlink kept, backup made).
-// `needFile`: do nothing when the file doesn't exist yet (starship: no prompt config = nothing to colour).
 Scope {
     id: root
     property string kind: ""
     property string file: ""
-    property string path: ""           // 6.15.1: the file for a kind that takes --path (Firefox / Zen profiles)
+    property string path: ""
     property bool needFile: false
-    property var edit: null            // (text) => text
+    property var edit: null
     property string lastWritten: ""
 
-    function apply(): void { reader.rerun(); }   // (asked while it reads: once more right after)
+    function apply(): void { reader.rerun(); }
 
     RerunProcess {
         id: reader
@@ -29,10 +25,7 @@ Scope {
                 const now = root.edit ? root.edit(old) : old;
                 if (now === old || now === root.lastWritten) return;
                 root.lastWritten = now;
-                // the content through stdin (a big file never hits the argv limit), written only over
-                // what was read (--expect: a concurrent edit makes it read again instead of losing it)
                 const job = { content: now, expect: missing ? "none" : Qt.md5(old) };
-                // (a write still running: this one goes when it ends — never dropped)
                 if (writer.running) writer.queued = job; else writer.start(job);
             }
         }
@@ -51,7 +44,6 @@ Scope {
         onStarted: { write(content); stdinEnabled = false; }
         onExited: (code) => {
             if (code === 0) root.written();
-            // the file changed since it was read: read it again and redo the edit on that
             else if (code === 3) { root.lastWritten = ""; root.apply(); }
             if (queued) { const j = queued; queued = null; start(j); }
         }

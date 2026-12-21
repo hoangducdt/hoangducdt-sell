@@ -1,32 +1,18 @@
-// Login / lock screen layout, shared by the SDDM theme (this directory) and the shell's lock
-// screen (modules/lock): widgets centred at (x, y) as fractions of the screen. Settings → Login
-// edits it; theme.conf carries it base64-encoded.
-//   { widgets: [{ id, type, x, y, scale, opts }, …] }            the login screen's own (card, buttons, date)
-//   { widgets: [{ id, type, x, y, w, h, opts }, …] }             the desktop widgets (DESK): same views and
-//       options as on the desktop (lib/widgets.js), in a w×h box (fractions of the screen)
-// Plain functions (no .pragma): also loaded by node for the tests.
-
-// desktop widget types (their options are the desktop ones; sized by a box)
 var DESK = ["clock", "calendar", "text", "usage", "weather", "media", "lyrics", "visualiser", "user", "image"];
-// default box (px on a 1920×1080 screen)
 var DESK_SIZE = { clock: [420, 200], calendar: [300, 300], text: [360, 90], usage: [420, 160], weather: [360, 130],
                   media: [440, 170], lyrics: [520, 220], visualiser: [900, 220], user: [340, 110], image: [300, 300] };
 var TYPES = ["date", "card", "buttons", "notifs"].concat(DESK);
-// what the login screen (SDDM) can draw; the rest only shows on the lock screen
 var SDDM_TYPES = ["date", "card", "buttons", "clock", "calendar", "text"];
 function lockOnly(type) { return SDDM_TYPES.indexOf(type) < 0; }
 function isDesk(type) { return DESK.indexOf(type) >= 0; }
-var MULTI = ["text", "image", "usage"];   // types that can be added more than once
+var MULTI = ["text", "image", "usage"];
 var CLOCK_STYLES = ["large", "light", "stacked", "minimal"];
 var MAX_WIDGETS = 12;
-// the editor's add picker: the login screen's own widgets' group (the desktop ones keep theirs)
 var CATEGORY = { id: "login", label: "Đăng nhập", icon: "login" };
 
 function _num(v, d) { return typeof v === "number" && isFinite(v) ? v : d; }
 function _clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-// Options per widget type (the editor renders them; both screens draw them).
-//   toggle · choice {choices} · slider {from, to, step} · text
 function _c(v, l) { return { value: v, label: l }; }
 var ALIGN = { key: "align", label: "Căn", kind: "choice", def: "center", choices: [_c("left", "Trái"), _c("center", "Giữa"), _c("right", "Phải")] };
 var COLOR = { key: "color", label: "Màu", kind: "choice", def: "text", choices: [_c("text", "Chữ"), _c("accent", "Màu nhấn"), _c("white", "Trắng")] };
@@ -44,18 +30,15 @@ var SCHEMA = {
         { key: "layout", label: "Xếp", kind: "choice", def: "row", choices: [_c("row", "Hàng ngang"), _c("column", "Cột dọc")] },
         { key: "labels", label: "Hiện nhãn", kind: "toggle", def: false },
         { key: "size", label: "Cỡ nút", kind: "slider", def: 44, from: 32, to: 72, step: 2 }] },
-    // 6.107: notifications since the lock (lock screen only; lib/locknotifs.js)
     notifs: { label: "Thông báo", icon: "notifications", fields: [
         { key: "content", label: "Nội dung", kind: "choice", def: "app", choices: [_c("show", "Hiện nội dung"), _c("app", "Chỉ tên app"), _c("count", "Chỉ số lượng")] },
         { key: "max", label: "Số dòng tối đa", kind: "slider", def: 4, from: 1, to: 8, step: 1 },
         { key: "width", label: "Độ rộng", kind: "slider", def: 380, from: 280, to: 560, step: 10 },
         { key: "actions", label: "Nút hành động của thông báo", kind: "toggle", def: false }] }
 };
-// desktop widget labels (the editor shows the desktop schema for their options)
 var DESK_LABEL = { clock: "Đồng hồ", calendar: "Lịch", text: "Chữ", usage: "Tài nguyên", weather: "Thời tiết", media: "Nhạc",
                    lyrics: "Lời bài hát", visualiser: "Visualiser", user: "Người dùng", image: "Ảnh" };
 function labelOf(type) { return SCHEMA[type] ? SCHEMA[type].label : (DESK_LABEL[type] || type); }
-// old (v2) login-screen clock/text options → the desktop ones
 var OLD_CLOCK = { large: "big", light: "minimal", stacked: "stacked", minimal: "minimal" };
 function _deskOpts(type, raw) {
     var o = {};
@@ -67,19 +50,17 @@ function _deskOpts(type, raw) {
     }
     if (type === "clock") {
         if (OLD_CLOCK[o.style]) o.style = OLD_CLOCK[o.style];
-        if (o.showDate === undefined) o.showDate = false;          // the date has its own widget here
+        if (o.showDate === undefined) o.showDate = false;
     }
     if (type === "calendar" && o.nav === undefined) o.nav = false;
-    if (type === "text" && typeof o.text !== "string") o.text = "{hello}, {user}";   // a greeting by default
+    if (type === "text" && typeof o.text !== "string") o.text = "{hello}, {user}";
     return o;
 }
-// a desktop widget's default box (fractions of the screen)
 function defaultBox(type) { var d = DESK_SIZE[type] || [300, 200]; return { w: d[0] / 1920, h: d[1] / 1080 }; }
 function _deskBox(type, w, raw) {
     var d = DESK_SIZE[type] || [300, 200];
     var bw = _num(w.w, 0), bh = _num(w.h, 0);
     if (!(bw > 0 && bh > 0)) {
-        // an old clock/text sized by its font: a box that fits it
         var px = raw && _num(raw.size, 0);
         if (type === "clock" && px > 0) { bh = px * 1.4 / 1080; bw = px * (raw.seconds ? 4.6 : 3.4) / 1920; }
         else if (type === "text" && px > 0) { bh = px * 1.8 / 1080; bw = d[0] / 1920; }
@@ -107,7 +88,6 @@ function widget(type, x, y, extra) {
     return w;
 }
 
-// The layout the old options (card position left|center|right, clock style) looked like.
 function fromLegacy(o) {
     o = o || {};
     var pos = o.position === "left" || o.position === "right" ? o.position : "center";
@@ -118,7 +98,6 @@ function fromLegacy(o) {
         var cx = pos === "left" ? 0.75 : pos === "right" ? 0.25 : 0.5;
         var cy = pos === "center" ? 0.3 : 0.45;
         out.push(widget("clock", cx, cy, { style: clock }));
-        // the date used to sit under the big clocks: now a widget of its own
         if (clock !== "minimal") out.push(widget("date", cx, cy + (clock === "stacked" ? 0.2 : 0.12)));
     }
     out.push(widget("card", cardX, pos === "center" ? 0.62 : 0.5));
@@ -131,9 +110,9 @@ function normalize(l) {
     var seen = {}, ids = {}, out = [];
     for (var i = 0; i < src.length && out.length < MAX_WIDGETS; i++) {
         var w = src[i] || {};
-        var type = w.type === "greeting" ? "text" : w.type;              // (before options)
+        var type = w.type === "greeting" ? "text" : w.type;
         if (TYPES.indexOf(type) < 0) continue;
-        if (MULTI.indexOf(type) < 0 && seen[type]) continue;            // one of each, except text
+        if (MULTI.indexOf(type) < 0 && seen[type]) continue;
         seen[type] = true;
         var raw = w.opts || {};
         if (type === "clock" && w.style && !raw.style) raw = Object.assign({}, raw, { style: w.style });
@@ -142,14 +121,14 @@ function normalize(l) {
         var x = _clamp(_num(w.x, 0.5), 0, 1), y = _clamp(_num(w.y, 0.5), 0, 1);
         if (isDesk(type)) {
             var b = _deskBox(type, w, raw);
-            if (type === "visualiser") {   // lives in the nearest corner, flush with it
+            if (type === "visualiser") {
                 x = x < 0.5 ? b.w / 2 : 1 - b.w / 2;
                 y = y < 0.5 ? b.h / 2 : 1 - b.h / 2;
             }
             out.push({ id: id, type: type, x: x, y: y, w: b.w, h: b.h, opts: _deskOpts(type, raw) });
         } else out.push({ id: id, type: type, x: x, y: y, scale: _clamp(_num(w.scale, 1), 0.5, 2.5), opts: _opts(type, raw) });
     }
-    if (!seen.card) out.push({ id: _newId("card", ids), type: "card", x: 0.5, y: 0.6, scale: 1, opts: _opts("card", {}) });   // nobody could log in without it
+    if (!seen.card) out.push({ id: _newId("card", ids), type: "card", x: 0.5, y: 0.6, scale: 1, opts: _opts("card", {}) });
     return { widgets: out };
 }
 function _newId(type, ids) {
@@ -157,9 +136,6 @@ function _newId(type, ids) {
     for (var n = 1; ; n++) if (!ids[type + n]) return type + n;
 }
 
-// Top-left of a w×h widget centred at (x, y) on a W×H screen. The item is drawn scaled by
-// wd.scale around its centre: the scaled box is what is kept on screen.
-// opts.align anchors the box at x: its left edge, centre or right edge (text grows away from it).
 function place(wd, W, H, w, h) {
     var k = _num(wd.scale, 1), sw = w * k, sh = h * k;
     var a = wd.opts && wd.opts.align, ax = wd.x * W;
@@ -169,11 +145,8 @@ function place(wd, W, H, w, h) {
     return { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2) };
 }
 
-// The widget ids in order, as a string: a Repeater model that only changes when widgets come or
-// go (moving or restyling one must not rebuild them all — a drag, a half-typed password).
 function idsKey(l) { return JSON.stringify(normalize(l).widgets.map(function (w) { return w.id; })); }
 function typesKey(l) { return JSON.stringify(normalize(l).widgets.map(function (w) { return w.type; })); }
-// by id (the one-of-a-kind widgets' id is their type)
 function find(l, id) {
     var ws = l && l.widgets ? l.widgets : [];
     for (var i = 0; i < ws.length; i++) if (ws[i].id === id || (!ws[i].id && ws[i].type === id)) return ws[i];
@@ -206,9 +179,7 @@ function setOpt(l, id, key, value) {
     n.widgets.forEach(function (w) { if (w.id === id) { var o = Object.assign({}, w.opts); o[key] = value; w.opts = isDesk(w.type) ? _deskOpts(w.type, o) : _opts(w.type, o); } });
     return n;
 }
-// the screen corner a (visualiser) widget is in: top-left | top-right | bottom-left | bottom-right
 function cornerOf(w) { return (w.y < 0.5 ? "top" : "bottom") + "-" + (w.x < 0.5 ? "left" : "right"); }
-// a widget's size: a desktop widget's box (fractions), the others' scale factor
 function resize(l, id, p) {
     var n = normalize(l);
     n.widgets.forEach(function (w) {
@@ -216,11 +187,8 @@ function resize(l, id, p) {
         if (isDesk(w.type)) { if (p.w !== undefined) w.w = _clamp(p.w, 0.03, 1); if (p.h !== undefined) w.h = _clamp(p.h, 0.03, 1); }
         else if (p.scale !== undefined) w.scale = _clamp(p.scale, 0.5, 2.5);
     });
-    return normalize(n);   // (a visualiser goes back flush with its corner)
+    return normalize(n);
 }
-// resize() from the bottom-right corner, the widget's top-left staying where it is drawn (as a
-// desktop widget's does): box = its drawn (scaled) box before, px on a W×H screen. (x, y) is the
-// centre — or with opts.align the left / right edge — so it moves by what the size grew.
 function resizeFrom(l, id, p, box, W, H) {
     var n = resize(l, id, p), w = find(n, id), o = find(normalize(l), id);
     if (!w || !o || !box || !(W > 0 && H > 0)) return n;
@@ -231,9 +199,6 @@ function resizeFrom(l, id, p, box, W, H) {
     w.y = _clamp((box.y + nh / 2) / H, 0, 1);
     return normalize(n);
 }
-// The widget put on a px rect { x, y, w, h } of a W×H screen (the editor's drag, snapped): a
-// desktop widget's box becomes the rect; the others are scaled by rect.w / box.w (box = its drawn
-// box before, { x, y, w, h }). Its top-left lands on the rect's (sizes clamped as in resize()).
 function fromRect(l, id, rect, box, W, H) {
     var n = normalize(l), o = find(n, id);
     if (!o || !rect || !box || !(W > 0 && H > 0)) return n;
@@ -247,13 +212,11 @@ function fromRect(l, id, rect, box, W, H) {
     w.y = _clamp((rect.y + nh / 2) / H, 0, 1);
     return normalize(m);
 }
-// text widget placeholders: {hello} the localised greeting, {user} login name, {name} full name (or the login)
 function fillText(t, who) {
     who = who || {};
     return String(t || "").replace(/\{hello\}/g, who.hello || "").replace(/\{user\}/g, who.user || "").replace(/\{name\}/g, who.name || who.user || "");
 }
 
-// base64 of the JSON (theme.conf's INI would split a raw JSON value at its commas)
 var _B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 function _b64(s) {
     var out = "", i = 0;
@@ -275,7 +238,6 @@ function _unb64(s) {
     }
     return out;
 }
-// UTF-8 first: a text widget can hold any character, base64 takes bytes
 function encode(l) { return _b64(unescape(encodeURIComponent(JSON.stringify(normalize(l))))); }
 function decode(s) {
     var t = _unb64(String(s || ""));

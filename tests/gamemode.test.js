@@ -9,7 +9,6 @@ test("enter: remembers what was there, turns on DND + caffeine + performance (wh
     const e = G.enter(cur, { performance: true });
     assert.deepEqual(e.before, cur);
     assert.deepEqual(e.applied, { dnd: true, caffeine: true, profile: "performance" });
-    // no power-profiles daemon / no performance profile: the profile is left alone
     assert.equal(G.enter(cur, { performance: false }).applied.profile, "balanced");
     assert.equal(G.enter({ dnd: false, caffeine: false, profile: "" }, { performance: false }).applied.profile, "");
 });
@@ -17,9 +16,7 @@ test("enter: remembers what was there, turns on DND + caffeine + performance (wh
 test("leave: puts back what game mode changed; what the user changed meanwhile stays theirs", () => {
     const e = G.enter(cur, { performance: true });
     assert.deepEqual(G.leave(e, e.applied), { dnd: false, caffeine: false, profile: "balanced" });
-    // the user switched to power-saver and turned DND off by hand during the game
     assert.deepEqual(G.leave(e, { dnd: false, caffeine: true, profile: "power-saver" }), { caffeine: false });
-    // DND was already on before: nothing to undo there
     const e2 = G.enter({ dnd: true, caffeine: false, profile: "balanced" }, { performance: true });
     assert.deepEqual(G.leave(e2, e2.applied), { dnd: true, caffeine: false, profile: "balanced" });
 });
@@ -41,7 +38,6 @@ test("niri: animations off only in the shell's own fragment; turning it back giv
     assert.equal(N.layoutKdl({ hotCornersOff: true, animationsOff: false }), base);
 });
 
-// ── auto game mode (5.55) ──
 test("auto settings: off unless chosen; the app list keeps only non-empty patterns", () => {
     assert.deepEqual(G.autoSettings(undefined), { mode: "off", apps: G.DEFAULT_GAME_APPS });
     assert.deepEqual(G.autoSettings({ auto: "fullscreen" }).mode, "fullscreen");
@@ -73,9 +69,7 @@ test("auto step: starts when wanted, stops only what it started, not again after
     assert.deepEqual(G.autoStep({ want: true, active: false, auto: false, suppressed: false }), { action: "start", suppressed: false });
     assert.deepEqual(G.autoStep({ want: true, active: true, auto: true, suppressed: false }), { action: null, suppressed: false });
     assert.deepEqual(G.autoStep({ want: false, active: true, auto: true, suppressed: false }), { action: "stop", suppressed: false });
-    // turned on by hand: never turned off by the auto rule
     assert.deepEqual(G.autoStep({ want: false, active: true, auto: false, suppressed: false }), { action: null, suppressed: false });
-    // the user turned it off while the game still runs: stays off until the game is gone
     assert.deepEqual(G.autoStep({ want: true, active: false, auto: false, suppressed: true }), { action: null, suppressed: true });
     assert.deepEqual(G.autoStep({ want: false, active: false, auto: false, suppressed: true }), { action: null, suppressed: false });
 });

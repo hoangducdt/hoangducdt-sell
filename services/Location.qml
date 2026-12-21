@@ -5,10 +5,6 @@ import Quickshell.Io
 import "../lib/proc.js" as Proc
 import "../lib/geoclue.js" as Gc
 
-// 6.52: the location switch (org.gnome.system.location enabled — what geoclue's agent and the
-// portals ask before an app gets the position). available: the schema is installed.
-// 6.112.1: users — the apps (GeoClue DesktopId, "?" unknown) using the location now, for the bar's
-// privacy chip: read when geoclue is running, again on its changes (`gdbus monitor`, no polling).
 Singleton {
     id: root
 
@@ -51,7 +47,6 @@ Singleton {
         running: true
         command: Proc.guarded(["gdbus", "monitor", "--system", "--dest", "org.freedesktop.GeoClue2"])
         stdout: SplitParser { onRead: line => { if (Gc.isChange(line)) settle.restart(); } }
-        // (no gdbus / the bus went away: try again later, 5 times in a row; a run that lasted starts the count again)
         property var st: ({ fails: 0, since: 0 })
         onStarted: { st = { fails: st.fails, since: Date.now() }; settle.restart(); }
         onExited: {

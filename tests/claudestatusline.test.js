@@ -1,5 +1,3 @@
-// 6.139.2: scripts/claude-statusline.sh — Claude Code's statusLine command that keeps rate_limits for
-// the bar's AI usage chips, then runs the user's own statusline. Only ever in an isolated HOME.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -34,7 +32,6 @@ test("enable points statusLine at the script and keeps the old one; disable give
         assert.match(s.statusLine.command, /claude-statusline\.sh/);
         assert.equal(s.statusLine.padding, 1);
         assert.equal(h.run(["status"]).stdout.trim(), "on");
-        // twice: still one level, the saved command is still the user's own
         assert.equal(h.run(["enable"]).status, 0);
         const out = h.run([], JSON.stringify(SAMPLE));
         assert.equal(out.status, 0, out.stderr);
@@ -43,7 +40,6 @@ test("enable points statusLine at the script and keeps the old one; disable give
         assert.equal(d.status, 0, d.stderr);
         assert.deepEqual(h.read().statusLine, { type: "command", command: "echo old-$((1+1))", padding: 1 });
         assert.equal(h.run(["status"]).stdout.trim(), "off");
-        // backups made by app-cfg-write.sh
         assert.ok(fs.readdirSync(path.join(h.d, "state/hoangducdt/cfg-backups")).some(f => f.startsWith("claude-")));
     } finally { h.done(); }
 });
@@ -51,7 +47,7 @@ test("enable points statusLine at the script and keeps the old one; disable give
 test("with no statusLine before, disable removes it and the run prints nothing", () => {
     const h = home();
     try {
-        assert.equal(h.run(["enable"]).status, 0);   // no settings.json at all
+        assert.equal(h.run(["enable"]).status, 0);
         const out = h.run([], JSON.stringify(SAMPLE));
         assert.equal(out.status, 0, out.stderr);
         assert.equal(out.stdout, "");
@@ -64,7 +60,6 @@ test("the run keeps only rate_limits, mode 600, and a broken input changes nothi
     const h = home();
     try {
         assert.equal(h.run([], JSON.stringify(SAMPLE)).status, 0);
-        // mode and content from one open file (CodeQL js/file-system-race)
         const readKept = () => {
             const fd = fs.openSync(h.cache, "r");
             try { return { mode: fs.fstatSync(fd).mode & 0o777, data: JSON.parse(fs.readFileSync(fd, "utf8")) }; }
@@ -77,7 +72,7 @@ test("the run keeps only rate_limits, mode 600, and a broken input changes nothi
         assert.equal(kept.cost, undefined);
         assert.equal(first.mode, 0o600);
         assert.equal(h.run([], "{not json").status, 0);
-        assert.equal(h.run([], JSON.stringify({ cwd: "/x" })).status, 0);   // no rate_limits (API key users)
+        assert.equal(h.run([], JSON.stringify({ cwd: "/x" })).status, 0);
         assert.deepEqual(readKept().data.rate_limits, SAMPLE.rate_limits);
     } finally { h.done(); }
 });

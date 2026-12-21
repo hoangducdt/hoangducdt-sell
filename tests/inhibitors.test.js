@@ -1,4 +1,3 @@
-// 6.16: who is keeping the machine from sleeping / the screen from turning off (logind inhibitors)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const I = require("../lib/inhibitors.js");
@@ -15,7 +14,7 @@ test("parse: only blocking sleep / idle / shutdown inhibitors (key handling and 
     const r = I.parse(OUT);
     assert.deepEqual(r.map(x => x.who), ["Firefox", "packagekitd", "steam"]);
     assert.deepEqual(r[0], { what: ["sleep", "idle"], who: "Firefox", why: "Playing video", pid: 30, mine: true });
-    assert.equal(r[1].mine, false);   // root's: never offered to end
+    assert.equal(r[1].mine, false);
     assert.deepEqual(I.parse(""), []);
     assert.deepEqual(I.parse("uid=1000\nnot json"), []);
 });

@@ -6,13 +6,11 @@ import qs.services
 import qs.components
 import "../../lib/syslook.js" as LK
 
-// Visual font chooser: search + a grid of samples, each drawn in its own font.
-// value: family name or "system"; mono: only monospace-looking families.
 ColumnLayout {
     id: root
     property string value: "system"
     property bool mono: false
-    property bool allowSystem: true     // first tile "Theo hệ thống" (off for the GTK fonts themselves)
+    property bool allowSystem: true
     property string query: ""
     signal picked(string family)
 
@@ -24,7 +22,6 @@ ColumnLayout {
     readonly property var shown: {
         const q = query.trim().toLowerCase();
         const l = q ? all.filter(f => f.toLowerCase().includes(q)) : all;
-        // keep the current choice visible at the top of an unfiltered list
         if (q || value === "system" || l.indexOf(value) < 0) return l;
         const head = allowSystem ? [l[0], value] : [value];
         return head.concat(l.filter(f => head.indexOf(f) < 0));

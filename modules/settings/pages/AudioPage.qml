@@ -26,15 +26,12 @@ ColumnLayout {
 
     PwObjectTracker { objects: page.streams.concat(page.sinks).concat(page.sources) }
 
-    // 6.55: the port of each output that has a choice (speakers / headphones / line out…)
     property var ports: []
-    // 6.55.1: which output each app plays on (pactl sink-input ↔ Pipewire node by object.id)
     property var appSinks: []
     property string sinksJson: ""
     property var routes: ({})
     onStreamsChanged: if (!portsRead.running) portsRead.running = true
 
-    // the sections as tabs (6.158: one shown at a time, not one long page)
     SettingTabs {
         tabs: [{ label: I18n.tr("Đầu ra"), icon: "speaker" }, { label: I18n.tr("Hiệu ứng âm thanh"), icon: "graphic_eq" }, { label: I18n.tr("Đầu vào"), icon: "mic" }, { label: I18n.tr("Ứng dụng"), icon: "apps" }]
         ColumnLayout {
@@ -44,7 +41,6 @@ ColumnLayout {
             SettingRow {
                 icon: "speaker"; title: I18n.tr("Thiết bị phát")
                 ChipPicker {
-                    // With the equaliser on, the default sink is the EQ; this picks the device it feeds.
                     options: page.sinks.map((n, i) => ({ value: i, label: page.label(n), icon: /hdmi|displayport/i.test(n.name + n.description) ? "tv" : /bluez|headset|headphone/i.test(n.name + n.description) ? "headphones" : "speaker" }))
                     value: Equalizer.active ? page.sinks.findIndex(n => n.name === (Equalizer.activeTarget || Equalizer.target)) : page.sinks.indexOf(Pipewire.defaultAudioSink)
                     onPicked: i => {
@@ -58,7 +54,6 @@ ColumnLayout {
                 ValueSlider { from: 0; to: Audio.maxVolume * 100; suffix: "%"; value: Audio.volume * 100; onMoved: v => Audio.setVolume(v / 100) }
                 StyledSwitch { checked: !Audio.muted; onToggled: Audio.toggleMute() }
             }
-            // 6.45: scroll / key options (lib/volprefs.js)
             SettingRow {
                 icon: "volume_up"; title: I18n.tr("Âm lượng tối đa")
                 description: I18n.tr("Trên 100 % khuếch đại thêm (có thể méo tiếng); phím và cuộn chuột không vượt mức này")
@@ -102,7 +97,6 @@ ColumnLayout {
                 StyledSwitch { checked: Equalizer.enabled; onToggled: Equalizer.setEnabled(checked) }
             }
 
-            // 6.79: one ear / one speaker hears everything (L + R mixed in the equaliser's sink)
             SettingRow {
                 icon: "hearing"; title: I18n.tr("Âm thanh mono"); description: I18n.tr("Gộp kênh trái và phải thành một, phát như nhau ở hai bên — khi chỉ nghe được một bên tai nghe / loa")
                 StyledSwitch { checked: Equalizer.mono; onToggled: Equalizer.setMono(checked) }
@@ -113,9 +107,6 @@ ColumnLayout {
                 CfgSwitch { key: "media.lyrics"; def: true }
             }
 
-            // the player pinned on the Media tab (5.78), unpinned here too — there only while that app plays
-            // (audit 8 R4#L6: with it closed the pin could not be taken off). Always shown: it is in the
-            // Settings search (audit 9 R1-L8)
             SettingRow {
                 icon: "keep"; title: I18n.tr("Trình phát ưu tiên")
                 description: Media.pinned !== "" ? Media.pinned + I18n.tr(" · luôn được chọn khi đang chạy") : I18n.tr("Chưa ghim trình phát nào (ghim ở tab Media của bảng điều khiển)")
@@ -125,7 +116,7 @@ ColumnLayout {
             Process {
                 id: portsRead
                 running: true
-                command: Proc.run(AP.listArgv())   // (always starts: no pactl still ends the streams)
+                command: Proc.run(AP.listArgv())
                 stdout: StdioCollector {
                     onStreamFinished: {
                         page.ports = AP.outputs(text);
@@ -138,7 +129,7 @@ ColumnLayout {
             Process { id: portSet; onExited: portsRead.running = true }
             Process {
                 id: inputsRead
-                command: Proc.run(AP.inputsArgv())   // (always starts)
+                command: Proc.run(AP.inputsArgv())
                 stdout: StdioCollector { onStreamFinished: page.routes = AP.routes(page.sinksJson, text) }
             }
             Process { id: appMove; onExited: portsRead.running = true }

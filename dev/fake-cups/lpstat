@@ -1,6 +1,3 @@
 #!/bin/sh
-# Fake `lpstat` for trying the Printers page (6.68) without CUPS printers: prints $FAKE_CUPS (a file in
-# the `LC_ALL=C lpstat -p -d -o` format — see tests/printers.test.js). Put this folder first in PATH:
-#   PATH="$PWD/dev/fake-cups:$PATH" FAKE_CUPS=<file> setsid -f scripts/dev-nested.sh
 [ -n "$FAKE_CUPS" ] && [ -f "$FAKE_CUPS" ] || { echo "lpstat: Scheduler is not running." >&2; exit 1; }
 cat -- "$FAKE_CUPS"

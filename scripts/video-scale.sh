@@ -1,22 +1,4 @@
 #!/usr/bin/env bash
-# Video wallpaper at the screen's resolution: a 4K video on a 1080p screen makes the GPU decode
-# and downscale 4K every frame. This makes one copy at exactly <W>x<H> and the player uses it
-# instead. [fit] (wallpaper.fit): cover (default: scaled to cover, then cropped — what panscan
-# showed), contain (the whole frame, black bars), blur (the whole frame, the bars filled with the
-# video itself blurred — baked into the copy, nothing extra per frame).
-#   video-scale.sh <src> <out> <W> <H> [fit]
-#   video-scale.sh --probe <src>      prints the video's "<w>x<h>"
-#   video-scale.sh --still <src> <out.jpg> <W> <H>   only the first frame (original played as is)
-#   video-scale.sh --check <src> <out> <W> <H>   exit 0 when <out> is cached and fresh (refreshed
-#                       like a hit), 1 otherwise — never converts (the player waits only for this)
-#   video-scale.sh --prune <dir> <days>   drops copies not used for <days> days (+ stale temp files)
-# Also writes <out>.jpg: the first frame at <W>x<H> — the still shown while mpvpaper starts, so
-# the hand-over to the video doesn't jump.
-# <out> becomes either the scaled copy, or a symlink to <src> when the video isn't more than
-# 10% larger than the screen (upscaling/re-encoding would only cost quality). Cached: nothing is
-# done while <out> exists and <src> isn't newer; a hit refreshes the files' mtime (what --prune
-# goes by: /home is usually mounted noatime, so atime can't tell "in use"). Encoder: NVENC / VAAPI when available, else
-# libx264 (VIDEO_SCALE_ENCODER overrides, tests).
 set -euo pipefail
 
 if [ "${1:-}" = --probe ]; then
@@ -24,8 +6,6 @@ if [ "${1:-}" = --probe ]; then
     exit
 fi
 if [ "${1:-}" = --prune ]; then
-    # --prune <dir> <days> [<max MB>]: copies unused for <days>, then — over <max MB> — the least
-    # recently used first (a cache hit refreshes a copy's mtime: the ones playing are the newest)
     dir=${2:?dir}; days=${3:?days}; cap=${4:-0}
     [[ "$days$cap" =~ ^[0-9]+$ ]] || { echo "video-scale: bad days / size" >&2; exit 2; }
     [ -d "$dir" ] || exit 0
@@ -40,7 +20,6 @@ if [ "${1:-}" = --prune ]; then
     fi
     exit 0
 fi
-# A killed script takes its encoder with it (else it would keep writing into the cache).
 run() { if command -v setpriv >/dev/null; then setpriv --pdeathsig KILL -- "$@"; else "$@"; fi; }
 mode=scale
 if [ "${1:-}" = --still ]; then mode=still; shift; fi
@@ -56,7 +35,7 @@ esac
 [ -f "$src" ] || { echo "video-scale: not found: $src" >&2; exit 1; }
 jpg="$out.jpg"
 [ "$mode" = still ] && jpg="$out"
-still() {   # first frame of what will play, at the screen size
+still() {
     run ffmpeg -nostdin -v error -y -i "$1" -vf "$vfit" -frames:v 1 -q:v 3 "$jpg.tmp.jpg" \
         && mv -f -- "$jpg.tmp.jpg" "$jpg"
 }
@@ -67,21 +46,17 @@ if [ "$mode" = still ]; then
     still "$src"
     exit
 fi
-# (a link's -nt follows it to the source itself: the still's date tells when it was made)
 if [ -e "$out" ] && [ -s "$jpg" ] && ! [ "$src" -nt "$out" ] && ! [ "$src" -nt "$jpg" ]; then
     touch -h -c -- "$out" "$jpg"
     exit 0
 fi
 [ "$mode" = check ] && exit 1
 mkdir -p -- "$(dirname "$out")"
-# unique: two runs on the same copy (e.g. across a shell reload) never share a temp file
 tmp=$(mktemp -- "$out.tmp.XXXXXX.mp4")
 trap 'rm -f -- "$tmp" "$jpg.tmp.jpg"' EXIT
 
 IFS=x read -r sw sh < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x -- "$src")
 [ -n "${sw:-}" ] && [ -n "${sh:-}" ] || { echo "video-scale: no video stream" >&2; exit 1; }
-# cover scale factor ×1000: max(W/sw, H/sh); only re-encode when it shrinks by more than 10%.
-# contain / blur: a link only when the aspect is the screen's (within 1%) — else the frame must be fitted
 f=$(( W * 1000 / sw )); g=$(( H * 1000 / sh )); [ "$g" -gt "$f" ] && f=$g
 same=$(( (W * sh * 100 / (H * sw) - 100) ))
 if [ "$f" -ge 900 ] && { [ "$fit" = cover ] || [ "${same#-}" -le 1 ]; }; then
@@ -90,7 +65,7 @@ if [ "$f" -ge 900 ] && { [ "$fit" = cover ] || [ "${same#-}" -le 1 ]; }; then
     still "$src"
     exit 0
 fi
-rm -f -- "$jpg"    # the copy is being remade: its old still no longer matches
+rm -f -- "$jpg"
 
 enc=${VIDEO_SCALE_ENCODER:-}
 if [ -z "$enc" ]; then

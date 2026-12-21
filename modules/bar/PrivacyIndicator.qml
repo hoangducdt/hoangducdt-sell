@@ -4,9 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Shown while an app uses the microphone, the camera, the location (6.112.1) or shares the screen (the most sensitive kind's
-// icon, the apps' names). Sits with the REC chip (bar module "record"). While the screen is shared a
-// click opens the screen-share menu (CastMenu: switch niri's dynamic cast target, stop the cast — 5.76).
 BarChip {
     id: chip
     readonly property var s: Privacy.summary

@@ -15,7 +15,7 @@ test("parse: one tile per line — app, URL, path, $ command; an optional label 
     ].join("\n"), "/home/u");
     assert.deepEqual(t.map(x => x.kind), ["app", "url", "path", "cmd", "cmd", "url"]);
     assert.equal(t[0].target, "firefox");
-    assert.equal(t[0].label, "");                         // the app's own name (QML)
+    assert.equal(t[0].label, "");
     assert.equal(t[1].label, "Tin");
     assert.equal(t[2].target, "/home/u/Downloads");
     assert.equal(t[2].label, "Downloads");

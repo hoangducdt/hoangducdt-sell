@@ -6,15 +6,11 @@ import qs.components
 import "../settings"
 import "../../lib/widgets.js" as W
 
-// One schema field of a widget's options (lib/widgets.js schema, or the login screen's in
-// sddm/hoangducdt/layout.js): toggle (label + switch) · choice / multi (chips; a clock or visualiser
-// style: picture tiles) · text · slider. A `rows` field shows only its label (the arranger is
-// WidgetOptions'). picked(value) when the user changes it; the host stores it.
 ColumnLayout {
     id: of
     property var field: ({})
     property var cur: undefined
-    property string type: ""                      // the widget type (picture tiles for its style)
+    property string type: ""
     signal picked(var value)
     function choicesOf(s: var): var {
         if (s.source === "ifaces") return [{ value: "auto", label: I18n.tr("Tự động") }].concat(SysInfo.ifaces.map(i => ({ value: i, label: i })));
@@ -24,7 +20,6 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 6
 
-    // toggle: label + switch on one line
     RowLayout {
         visible: of.kind === "toggle"
         Layout.fillWidth: true
@@ -32,12 +27,10 @@ ColumnLayout {
         StyledSwitch { checked: of.cur === true; onToggled: of.picked(checked) }
     }
     OptLabel { visible: of.kind !== "toggle"; text: I18n.tr(of.field.label ?? "") }
-    // choice / multi: chips
     Flow {
         visible: of.kind === "choice" || of.kind === "multi"
         Layout.fillWidth: true
         spacing: 6
-        // a style with a picture (clock / visualiser): tiles instead of chips
         readonly property bool pictured: of.field.key === "style" && ["clock", "visualiser"].includes(of.type)
         Repeater {
             model: parent.pictured ? of.choicesOf(of.field) : []
@@ -73,7 +66,6 @@ ColumnLayout {
             if (v !== of.cur) of.picked(v);
         }
     }
-    // 6.109: lines — a multi-line text (one item per line), kept when the field loses focus
     StyledRect {
         visible: of.kind === "lines"
         Layout.fillWidth: true

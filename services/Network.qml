@@ -6,17 +6,14 @@ import qs.components
 import "../lib/nmcli.js" as Nm
 import "../lib/proc.js" as Proc
 
-// Network state via nmcli. Refreshes on `nmcli monitor` output and every 30s.
 Singleton {
     id: root
 
-    property string kind: "none"   // wifi | ethernet | other (a modem / VPN, no cable or Wi-Fi up) | none
+    property string kind: "none"
     property string ssid: ""
     property int strength: 0
     property bool wifiEnabled: true
     readonly property bool connected: kind !== "none"
-    // [{ ssid, signal, secure, active }]: the last scan, "in use" from the cards (lib/nmcli.js withActive) —
-    // right after Connect / Disconnect, not at the next scan
     property var scanned: []
     readonly property var networks: Nm.withActive(scanned, devices, saved)
     property bool scanning: false
@@ -28,8 +25,8 @@ Singleton {
         listProc.command = Proc.run(["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,BSSID", "device", "wifi", "list", "--rescan", "yes"]);
         listProc.running = true;
     }
-    property var saved: []             // saved Wi-Fi profiles [{ id, uuid, ssid }] (lib/nmcli.js parseSavedWifi)
-    readonly property var known: saved.map(p => p.ssid)   // the SSIDs that have a saved profile
+    property var saved: []
+    readonly property var known: saved.map(p => p.ssid)
 
     function connect(ssid: string, password: string): void {
         if (connProc.running) {
@@ -46,12 +43,10 @@ Singleton {
             connProc.running = true;
             return;
         }
-        // Password goes through stdin (--ask), never argv (visible in ps).
         connProc.password = password;
         connProc.command = password ? ["nmcli", "-w", "30", "--ask", "device", "wifi", "connect", ssid] : ["nmcli", "-w", "30", "device", "wifi", "connect", ssid];
         connProc.running = true;
     }
-    // Delete the saved profile (password included) for a Wi-Fi network.
     function forget(ssid: string): void {
         const uuid = Nm.savedUuid(saved, ssid);
         if (!uuid) return;
@@ -64,8 +59,6 @@ Singleton {
         stderr: StdioCollector { onStreamFinished: if (text.trim()) root.lastError = text.trim().replace(/^Error:\s*/, "") }
         onExited: { root.refresh(); root.scan(); }
     }
-    // Share a saved Wi-Fi (6.9): read its password, then show the WIFI: QR code in Quick tools
-    // (its text field shows the password too). Enterprise (802.1X) networks have none to share.
     function shareWifi(ssid: string): void {
         const uuid = Nm.savedUuid(saved, ssid);
         if (!uuid) { lastError = I18n.tr("Mạng này chưa được lưu"); return; }
@@ -88,7 +81,7 @@ Singleton {
         }
     }
     function disconnect(): void {
-        const argv = Nm.wifiDisconnectArgv(devices);   // the connected Wi-Fi card(s), not the first one listed
+        const argv = Nm.wifiDisconnectArgv(devices);
         if (!argv) return;
         Sounds.play("disconnect");
         Quickshell.execDetached(argv);
@@ -97,7 +90,6 @@ Singleton {
         Sounds.play("disconnect");
         Quickshell.execDetached(["nmcli", "device", "disconnect", dev]);
     }
-    // bring a card's connection up (a cable plugged in but not connected)
     function connectDevice(dev: string): void {
         Sounds.play("connect");
         Quickshell.execDetached(["nmcli", "device", "connect", dev]);
@@ -127,7 +119,6 @@ Singleton {
     }
     RerunProcess {
         id: knownProc
-        // the Wi-Fi profiles' uuids, then their names and real SSIDs in one call
         command: ["sh", "-c", 'u=$(nmcli -t -f UUID,TYPE connection show | sed -n "s/:802-11-wireless$//p"); [ -z "$u" ] || nmcli -t -f connection.id,connection.uuid,802-11-wireless.ssid connection show $u']
         stdout: StdioCollector {
             onStreamFinished: root.saved = Nm.parseSavedWifi(text)
@@ -140,14 +131,13 @@ Singleton {
         onStarted: {
             if (password) write(password + "\n");
             password = "";
-            // Close stdin: if NM re-asks after a failed handshake, nmcli gets EOF and exits.
             stdinEnabled = false;
         }
         stderr: StdioCollector {
             onStreamFinished: if (text.trim()) root.lastError = text.trim().replace(/^Error:\s*/, "")
         }
         onExited: code => {
-            connProc.password = ""; // also when nmcli failed before onStarted
+            connProc.password = "";
             connWatchdog.stop();
             connProc.stdinEnabled = true;
             root.connecting = "";
@@ -175,17 +165,14 @@ Singleton {
         meteredProc.rerun();
         radioProc.rerun();
         connectivityProc.rerun();
-        if (ShellState.openPanel === "network" || ShellState.settingsOpen) knownProc.rerun();   // saved networks: the panel, Settings' list
+        if (ShellState.openPanel === "network" || ShellState.settingsOpen) knownProc.rerun();
     }
 
-    // The cards (ethernet / Wi-Fi) and the default route: the network in the panel's centre is the
-    // one the Internet goes through (a cable and a Wi-Fi both up: the lower route metric)
-    // VPN profiles (NetworkManager vpn / wireguard): one tap in the system panel brings them up / down
-    property var vpns: []              // [{ name, uuid, type, active }]
+    property var vpns: []
     readonly property var activeVpn: vpns.find(v => v.active) ?? null
-    property string preferredVpn: ""   // the last one brought up (this session)
+    property string preferredVpn: ""
     property var vpnQueue: []
-    property string vpnError: ""       // nmcli's last line when bringing one up / down failed
+    property string vpnError: ""
     readonly property bool vpnBusy: vpnProc.running
     function toggleVpn(): void {
         if (vpnProc.running) return;
@@ -194,14 +181,12 @@ Singleton {
         vpnQueue = Nm.vpnToggle(vpns, preferredVpn);
         runVpnQueue();
     }
-    // 6.27: one profile at a time (Settings → Network → VPN)
     function vpnRun(argv: var): void {
         if (!argv || vpnProc.running) return;
         vpnError = "";
         vpnQueue = [argv];
         runVpnQueue();
     }
-    // 6.27.1: several in a row (a profile changed, then brought up again)
     function vpnRunAll(list: var): void {
         if (!list || !list.length || vpnProc.running) return;
         vpnError = "";
@@ -227,8 +212,8 @@ Singleton {
         }
     }
 
-    property var devices: []           // [{ dev, type: ethernet|wifi|other, via (other: nmcli type), connected, conn }]
-    property var primary: null         // one of `devices`, or null
+    property var devices: []
+    property var primary: null
     readonly property string wifiSsid: devices.find(d => d.type === "wifi" && d.connected)?.conn ?? ""
     RerunProcess {
         id: devProc
@@ -268,9 +253,8 @@ Singleton {
         }
     }
 
-    // Connection details (6.18): read on demand (the popup's info button, the bar chip's tooltip)
     property var details: Nm.parseDetails("")
-    property var ap: null              // { bssid, freq, band, signal, rate } of the Wi-Fi in use
+    property var ap: null
     function loadDetails(): void {
         if (!primary) { details = Nm.parseDetails(""); ap = null; return; }
         detailsProc.command = Proc.run(Nm.detailsArgv(primary.dev));
@@ -286,7 +270,6 @@ Singleton {
         command: Proc.run(Nm.AP_ARGV)
         stdout: StdioCollector { onStreamFinished: root.ap = Nm.activeAp(text) }
     }
-    // the lines shown (label: value), for the popup and the tooltip
     readonly property var detailLines: {
         const d = details, out = [];
         if (ap) out.push(["BSSID", ap.bssid], [I18n.tr("Băng tần"), ap.band + " · " + ap.freq], [I18n.tr("Cường độ"), ap.signal + "% · " + ap.rate]);
@@ -298,14 +281,8 @@ Singleton {
         return out;
     }
 
-    // Captive portal (6.8): the step into "portal" → a notification whose "Sign in" button opens
-    // NetworkManager's check URL (the portal answers it with its sign-in page)
-    property string connectivity: "unknown"   // none | portal | limited | full | unknown
-    // the connection the Internet goes through is metered (NetworkManager, said or guessed): OneDrive
-    // pauses on it (6.159.11.9)
+    property string connectivity: "unknown"
     property bool metered: false
-    // NetworkManager answers (its Metered property read): without it "metered" is never known — OneDrive's
-    // switch for it is not offered (audit 6.159.10 R3-7)
     property bool nmAvailable: false
     RerunProcess {
         id: meteredProc
@@ -349,11 +326,8 @@ Singleton {
         running: true
         command: Proc.guarded(["nmcli", "monitor"])
         stdout: SplitParser {
-            // a monitor that reads is healthy: later exits (NetworkManager restarts, suspend) start
-            // counting from zero again
             onRead: { debounce.restart(); monitorRestart.failures = 0; }
         }
-        // (5 s, doubling, 5 in a row; a run that lasted counts from zero again — lib/proc.js restartPlan)
         property real since: 0
         onStarted: since = Date.now()
         onExited: {
@@ -375,8 +349,6 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    // nmcli monitor reports every change; the poll is only for the Wi-Fi signal strength (no event
-    // for it), and only while on Wi-Fi
     Timer {
         interval: 60000
         running: root.wifiSsid !== ""

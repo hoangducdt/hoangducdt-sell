@@ -4,11 +4,10 @@ import qs.theme
 import qs.services
 import qs.components
 
-// A small picture of one "style" choice (clock / visualiser widgets) instead of a text chip.
 StyledRect {
     id: root
 
-    property string type: ""        // widget type: clock | visualiser | sparkline (6.43: the bar's resource graphs)
+    property string type: ""
     property string value: ""
     property string label: ""
     property bool selected: false
@@ -28,7 +27,6 @@ StyledRect {
         width: parent.width - 12
         height: 40
 
-        // clock faces
         Loader {
             anchors.centerIn: parent
             active: root.type === "clock"
@@ -46,7 +44,6 @@ StyledRect {
             }
         }
 
-        // visualiser styles: a still frame of each
         Canvas {
             anchors.fill: parent
             visible: root.type === "visualiser" || root.type === "sparkline"

@@ -21,12 +21,11 @@ import (
 	"sell-onedrive/internal/graph"
 )
 
-// fake is Google: the token endpoint checks PKCE, Drive checks the access token.
 type fake struct {
 	t         *testing.T
 	challenge string
 	redirect  string
-	scope     string // granted
+	scope     string
 	revoked   bool
 	limited   bool
 }
@@ -101,7 +100,7 @@ type setup struct {
 	f     *fake
 	g     *google
 	store auth.Store
-	file  string // the client's JSON
+	file  string
 }
 
 func newSetup(t *testing.T) *setup {
@@ -117,7 +116,6 @@ func newSetup(t *testing.T) *setup {
 		g: &google{auth: auth.Google{AuthURL: "https://accounts.invalid/auth", TokenURL: srv.URL + "/token", HTTP: srv.Client()}, driveURL: srv.URL, http: srv.Client()}}
 }
 
-// browser answers the consent page: reply changes the query sent back.
 func (s *setup) browser(t *testing.T, reply func(redirect string, q url.Values)) func(string) {
 	return func(page string) {
 		u, err := url.Parse(page)
@@ -179,7 +177,6 @@ func TestLoginThenCheck(t *testing.T) {
 		t.Errorf("token file: %v %v", st, err)
 	}
 
-	// 8 days later: the age is the login's, whatever checks ran in between
 	old := time.Now().Add(-8 * 24 * time.Hour)
 	if err := os.Chtimes(s.store.Path, old, old); err != nil {
 		t.Fatal(err)
@@ -255,8 +252,6 @@ func TestWebClientRefused(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R2-04: the probe kept a whole Drive login in a plain file, out of the keyring the daemon uses.
-// Kept as the daemon keeps it now: its refresh token in the keyring (account "gdrive-probe"); `logout` drops it.
 func TestProbeKeepsItsLoginInTheKeyring(t *testing.T) {
 	s := store("/state")
 	k, ok := s.Keyring.(*auth.SecretTool)

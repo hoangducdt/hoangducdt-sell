@@ -10,18 +10,15 @@ import (
 	"sell-onedrive/internal/remote"
 )
 
-// NetError: no HTTP answer came (remote.NetError).
 type NetError = remote.NetError
 
-// APIError: the server answered with a status the caller must handle (4xx), or kept failing (5xx, 429)
-// after every retry.
 type APIError struct {
 	Status     int
-	Code       string        // Graph's error.code, e.g. "itemNotFound", "resyncRequired", "invalid_grant"
-	Message    string        // error.message or error_description
-	Kind       error         // its meaning (remote.Err…), when the status does not tell it
-	Service    string        // who answered ["graph"]
-	RetryAfter time.Duration // from the last Retry-After header, 0 if none
+	Code       string
+	Message    string
+	Kind       error
+	Service    string
+	RetryAfter time.Duration
 }
 
 func (e *APIError) Error() string {
@@ -39,16 +36,13 @@ func (e *APIError) Error() string {
 	return s
 }
 
-// IsOffline reports whether err means the network failed.
 func IsOffline(err error) bool { return remote.IsOffline(err) }
 
-// IsServer reports a server-side failure that outlived the retries (5xx, 429).
 func IsServer(err error) bool {
 	var ae *APIError
 	return errors.As(err, &ae) && (ae.Status >= 500 || ae.Status == http.StatusTooManyRequests)
 }
 
-// StatusOf returns the HTTP status of an *APIError in err's chain, or 0.
 func StatusOf(err error) int {
 	var ae *APIError
 	if errors.As(err, &ae) {
@@ -57,11 +51,8 @@ func StatusOf(err error) int {
 	return 0
 }
 
-// IsCanceled reports a caller cancellation or deadline.
 func IsCanceled(err error) bool { return remote.IsCanceled(err) }
 
-// ParseError reads Graph's {"error":{"code","message"}} or the identity platform's
-// {"error":"…","error_description":"…"} from an error body; anything else keeps only the status.
 func ParseError(status int, body []byte) *APIError {
 	e := &APIError{Status: status}
 	var g struct {

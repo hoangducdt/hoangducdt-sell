@@ -1,5 +1,3 @@
-// Package daemon runs a mounted drive: the loop (send the queue, sync delta, quota, cache limit), its state,
-// and the control socket the shell and `sell-onedrive ctl` use (docs/6.159.7-onedrive-ipc.md).
 package daemon
 
 import (
@@ -24,83 +22,72 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// States the daemon reports.
 const (
 	StateOK         = "ok"
 	StateSyncing    = "syncing"
 	StateOffline    = "offline"
 	StateNeedLogin  = "need-login"
-	StateLocked     = "keyring-locked" // the login is in a keyring that cannot be read now (R4-F3)
-	StateAppRevoked = "app-revoked"    // the application signing in is no longer accepted (R2-02)
-	StateDiskFull   = "disk-full"      // the disk of its store or contents is full (R3c-L4)
+	StateLocked     = "keyring-locked"
+	StateAppRevoked = "app-revoked"
+	StateDiskFull   = "disk-full"
 	StatePaused     = "paused"
 	StateError      = "error"
 )
 
-// Daemon is one mounted drive.
 type Daemon struct {
-	G   remote.Drive
-	S   *store.Store
-	C   *content.Cache
-	FS  *fusefs.FS
-	R   *queue.Runner
-	Y   *delta.Syncer
-	IPC *ipc.Server // nil: no control socket
-	// Login runs a sign-in: show gets the page (and code), it returns when done.
-	Login func(ctx context.Context, show func(remote.Prompt)) error
-	// Logout forgets the saved sign-in (auth.Source.Logout).
-	Logout func() error
-	// NeedLogin: signed out — no round runs (auth.Source.NeedLogin; nil: taken as signed in).
-	NeedLogin func() bool
-	Mount     string
-	Log       io.Writer
-	// FilesDir: where the contents are; FilesProblem: why not on the folder's disk (place.Result)
+	G                      remote.Drive
+	S                      *store.Store
+	C                      *content.Cache
+	FS                     *fusefs.FS
+	R                      *queue.Runner
+	Y                      *delta.Syncer
+	IPC                    *ipc.Server
+	Login                  func(ctx context.Context, show func(remote.Prompt)) error
+	Logout                 func() error
+	NeedLogin              func() bool
+	Mount                  string
+	Log                    io.Writer
 	FilesDir, FilesProblem string
-	// VersionsDir: where an old version opened is put (a copy, the file itself untouched)
-	VersionsDir string
-	// UserDirsFile: the user's user-dirs.dirs ($XDG_CONFIG_HOME/user-dirs.dirs) [Home/.config/user-dirs.dirs]
-	UserDirsFile string
-	// folder backup (6.159.11.8): the user's home, where its state is kept, this machine's name (a file
-	// whose name OneDrive has already is renamed with it), and how an XDG user folder is set
-	Home, StateDir, Host string
-	SetUserDir           func(key, path string) error
-	HasUserDirsTool      func() bool // what SetUserDir runs is installed (nil: taken as so)
-	backupMu             sync.Mutex
-	backupFileMu         sync.Mutex                // backup.json read, changed and written as one (changeBackupOld)
-	backupRun            map[string]map[string]any // moving now, by key: {done, total} / {error}
-	backupLeft           map[string]int            // after a move: files left (names OneDrive refuses), by key
+	VersionsDir            string
+	UserDirsFile           string
+	Home, StateDir, Host   string
+	SetUserDir             func(key, path string) error
+	HasUserDirsTool        func() bool
+	backupMu               sync.Mutex
+	backupFileMu           sync.Mutex
+	backupRun              map[string]map[string]any
+	backupLeft             map[string]int
 
-	Interval   time.Duration // between syncs [1 min]
-	Settle     time.Duration // after a change here, before sending it [2 s]
-	CacheLimit int64         // (read through cacheRules: Settings changes it while running — UX-18)
-	KeepGone   time.Duration // (the same)
+	Interval   time.Duration
+	Settle     time.Duration
+	CacheLimit int64
+	KeepGone   time.Duration
 	rulesMu    sync.Mutex
 
-	mu       sync.Mutex
-	state    string
-	lastErr  string
-	paused   bool
-	pausedBy string // "auto" (the shell's auto-pause) / "user"; "" when not paused
-	cached   int64  // blocks in the cache, as of cachedAt (cachedBlocks)
-	// accountSeen: the account checked once (checkAccount) since the start or the last sign-in / sign-out
+	mu          sync.Mutex
+	state       string
+	lastErr     string
+	paused      bool
+	pausedBy    string
+	cached      int64
 	accountSeen bool
 	cachedAt    time.Time
-	recent      []map[string]any // finished lately, oldest first (at most recentMax)
-	until       time.Time        // a pause for a while: when it ends (zero: until resumed)
+	recent      []map[string]any
+	until       time.Time
 	owner       string
 	quota       [2]int64
 	lastSync    time.Time
-	transfers   map[string]map[string]any // in progress, by path
+	transfers   map[string]map[string]any
 	wake        chan struct{}
 
-	login       map[string]any // the sign-in in progress: url, code, expiresIn
+	login       map[string]any
 	loggingIn   bool
-	loginStop   context.CancelFunc // ends the sign-in in progress (loginCancel — R4-F6)
-	loginEnded  bool               // it was ended here: no result said
-	loginResult string             // the last sign-in: ok / declined / expired / offline / failed
-	roundCancel context.CancelFunc // ends the round running (sign-out)
-	restart     bool               // another account signed in: Run ends for a fresh start
-	again       bool               // pinned downloads left by the round's budget: the next round starts at once
+	loginStop   context.CancelFunc
+	loginEnded  bool
+	loginResult string
+	roundCancel context.CancelFunc
+	restart     bool
+	again       bool
 }
 
 func (d *Daemon) logf(format string, a ...any) {
@@ -125,7 +112,6 @@ func (d *Daemon) setState(s, errText string) {
 	}
 }
 
-// Wake makes the loop run now (a change made here; a command).
 func (d *Daemon) Wake() {
 	select {
 	case d.wake <- struct{}{}:
@@ -133,14 +119,12 @@ func (d *Daemon) Wake() {
 	}
 }
 
-// Quota is total and used bytes, for statfs.
 func (d *Daemon) Quota() (int64, int64) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.quota[0], d.quota[1]
 }
 
-// Init wires the parts together; call it before mounting.
 func (d *Daemon) Init() {
 	d.wake = make(chan struct{}, 1)
 	d.transfers = map[string]map[string]any{}
@@ -176,7 +160,6 @@ func (d *Daemon) progress(it *store.Item, kind string, done, total int64) {
 	d.publish("transfer", ev)
 }
 
-// Run serves until ctx ends: the socket, and the loop.
 func (d *Daemon) Run(ctx context.Context) error {
 	if d.IPC != nil {
 		errc := make(chan error, 1)
@@ -186,7 +169,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
-		case <-time.After(50 * time.Millisecond): // listening
+		case <-time.After(50 * time.Millisecond):
 		}
 	}
 	if err := d.FS.Recover(ctx); err != nil {
@@ -198,7 +181,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 		if d.restart {
 			return ErrAccountChanged
 		}
-		if d.again { // (downloads left: go on now — the delta ran meanwhile, 6.159.13)
+		if d.again {
 			d.again = false
 			if ctx.Err() != nil {
 				return nil
@@ -209,7 +192,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case <-time.After(d.Interval):
-		case <-d.wake: // a change here: let it settle (an editor saves in several steps)
+		case <-d.wake:
 			select {
 			case <-ctx.Done():
 				return nil
@@ -219,7 +202,6 @@ func (d *Daemon) Run(ctx context.Context) error {
 	}
 }
 
-// resumeIfDue ends a pause for a while once its time has come; true when it did.
 func (d *Daemon) resumeIfDue(now time.Time) bool {
 	d.mu.Lock()
 	due := d.paused && !d.until.IsZero() && !now.Before(d.until)
@@ -237,8 +219,6 @@ func unixOrZero(t time.Time) int64 {
 	return t.Unix()
 }
 
-// once is one round: changes made here go up first (a cloud change to the same file is then caught as a
-// conflict), then the cloud's changes come down.
 func (d *Daemon) once(ctx context.Context) {
 	d.resumeIfDue(time.Now())
 	d.mu.Lock()
@@ -252,7 +232,6 @@ func (d *Daemon) once(ctx context.Context) {
 		d.setState(StateNeedLogin, "")
 		return
 	}
-	// (signing out ends the round: an upload session open needs no token — audit 6.159.10 F-R2-14)
 	outer := ctx
 	ctx, cancel := context.WithCancel(ctx)
 	d.mu.Lock()
@@ -265,9 +244,6 @@ func (d *Daemon) once(ctx context.Context) {
 		cancel()
 	}()
 	d.setState(StateSyncing, "")
-	// another account signed in: nothing of the old one is sent into it (F-R2-04). Not known yet (a moment
-	// offline right after a sign-in): nothing runs — the queue's operations by ID could act in another drive
-	// (audit 6.160.8 R1-07); seen once since the start, a moment offline is not a stop.
 	changed, err := d.checkAccount(ctx)
 	switch {
 	case changed:
@@ -317,7 +293,7 @@ func (d *Daemon) once(ctx context.Context) {
 	}
 	switch {
 	case outer.Err() != nil:
-	case ctx.Err() != nil: // signed out meanwhile (its state is set)
+	case ctx.Err() != nil:
 	case errors.Is(err, remote.ErrNeedLogin):
 		d.setState(StateNeedLogin, "")
 	case errors.Is(err, remote.ErrKeyringLocked):
@@ -341,7 +317,6 @@ func (d *Daemon) once(ctx context.Context) {
 	}
 }
 
-// pathOf is an item's path under the mount ("" when it cannot be placed).
 func (d *Daemon) pathOf(it *store.Item) string {
 	var p string
 	_ = d.S.View(context.Background(), func(tx *store.Tx) error { p = tx.Path(it); return nil })
@@ -351,13 +326,12 @@ func (d *Daemon) pathOf(it *store.Item) string {
 	return filepath.Join(d.Mount, p)
 }
 
-// Status is what `status` answers.
 func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	d.mu.Lock()
 	out := map[string]any{"state": d.state, "error": d.lastErr, "paused": d.paused, "pausedBy": d.pausedBy, "pausedUntil": unixOrZero(d.until), "mount": d.Mount,
 		"owner": d.owner, "quota": map[string]any{"total": d.quota[0], "used": d.quota[1]}}
 	if ac := d.accountChange(); ac != nil {
-		out["accountChange"] = ac // (until seen: accountChangeSeen)
+		out["accountChange"] = ac
 	}
 	if d.login != nil {
 		out["login"] = d.login
@@ -402,7 +376,7 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 		if err != nil {
 			return err
 		}
-		out["deletesUpTo"] = upTo // (what "Delete" lets go: the deletions counted in deletesHeld)
+		out["deletesUpTo"] = upTo
 		cached, err := d.cachedBlocks(tx)
 		if err != nil {
 			return err
@@ -415,18 +389,14 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	return out, err
 }
 
-var clock = time.Now // (tests)
+var clock = time.Now
 
-// seenAccount: the account was asked for and matched once since the start or the last sign-in.
 func (d *Daemon) seenAccount() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.accountSeen
 }
 
-// cachedBlocks: the blocks in the cache, counted again at most every minute, or when it was freed (each
-// entry's bitmap is read — too much for each status: audit 6.159.10 P5-3; the shell asks every 15 s, which a
-// 10 s life never covered: 6.160.8 P5-1). Files read in between show in the total within the minute.
 func (d *Daemon) cachedBlocks(tx *store.Tx) (int64, error) {
 	d.mu.Lock()
 	if !d.cachedAt.IsZero() && clock().Sub(d.cachedAt) < time.Minute {
@@ -449,15 +419,12 @@ func (d *Daemon) cachedBlocks(tx *store.Tx) (int64, error) {
 	return n, nil
 }
 
-// cacheChanged: the cache total is counted again at the next status (space freed: shown at once).
 func (d *Daemon) cacheChanged() {
 	d.mu.Lock()
 	d.cachedAt = time.Time{}
 	d.mu.Unlock()
 }
 
-// startLogin starts a sign-in (or joins the one running) and answers with the page and the code; the
-// result comes as a "login" event {result} and in the status (loginResult). Signed in: the loop runs now.
 func (d *Daemon) startLogin() (any, error) {
 	if d.Login == nil {
 		return nil, errors.New("sign-in is not available")
@@ -509,12 +476,12 @@ func (d *Daemon) startLogin() (any, error) {
 		}
 		d.mu.Lock()
 		ended := d.loginEnded
-		if ended { // (cancelled here: back to the sign-in row, nothing to tell)
+		if ended {
 			res = ""
 		}
 		d.login, d.loggingIn, d.loginResult, d.loginStop = nil, false, res, nil
 		if err == nil {
-			d.accountSeen = false // (maybe another account: checked again before anything runs)
+			d.accountSeen = false
 		}
 		d.mu.Unlock()
 		if !shown {
@@ -538,7 +505,6 @@ func (d *Daemon) startLogin() (any, error) {
 	}
 }
 
-// cacheRules: the cache size (bytes) and how long the copy of a file deleted elsewhere stays
 func (d *Daemon) cacheRules() (int64, time.Duration) {
 	d.rulesMu.Lock()
 	defer d.rulesMu.Unlock()
@@ -549,7 +515,7 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 	switch r.Cmd {
 	case "status":
 		return d.Status(ctx)
-	case "limit": // a speed limit from Settings, taken while running (a restart dropped the drive — UX-6)
+	case "limit":
 		if r.KBps < 0 {
 			return nil, fmt.Errorf("limit: %d KB/s", r.KBps)
 		}
@@ -560,7 +526,7 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		case "download":
 			_, down := d.G.Limits()
 			down.Set(r.KBps * 1024)
-		case "cacheGB", "keepDays": // (the next sync round frees by them)
+		case "cacheGB", "keepDays":
 			if r.Value <= 0 {
 				return nil, fmt.Errorf("limit: %s %v", r.Item, r.Value)
 			}
@@ -589,13 +555,13 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		}
 		if d.paused && r.For > 0 {
 			d.until = time.Now().Add(time.Duration(r.For) * time.Second)
-			time.AfterFunc(time.Duration(r.For)*time.Second, d.Wake) // (the round then takes it up again)
+			time.AfterFunc(time.Duration(r.For)*time.Second, d.Wake)
 		}
 		d.mu.Unlock()
 		if d.paused {
-			d.setState(StatePaused, "") // at once: the shell shows it now, not at the next round
+			d.setState(StatePaused, "")
 		} else {
-			d.setState(StateSyncing, "") // (the same on resume: the round comes after the settle time)
+			d.setState(StateSyncing, "")
 		}
 		d.Wake()
 		return map[string]any{"paused": r.Cmd == "pause"}, nil
@@ -613,9 +579,8 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		if d.Logout == nil {
 			return nil, errors.New("sign-out is not available")
 		}
-		// (signed out here even when the keyring kept its copy: cleared all the same, that said after — R1-17)
 		lerr := d.Logout()
-		if lerr != nil && (d.NeedLogin == nil || !d.NeedLogin()) { // (not signed out at all)
+		if lerr != nil && (d.NeedLogin == nil || !d.NeedLogin()) {
 			return nil, lerr
 		}
 		d.mu.Lock()
@@ -624,7 +589,6 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 			d.roundCancel()
 		}
 		d.mu.Unlock()
-		// upload sessions open are forgotten: their URLs send with no token (started again once signed in)
 		if err := d.S.Update(ctx, func(tx *store.Tx) error {
 			q, err := tx.Queue()
 			if err != nil {
@@ -672,7 +636,7 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		})
 		d.Wake()
 		return map[string]any{"retried": n}, err
-	case "keepDeletes": // (a held mass deletion kept: the items show again)
+	case "keepDeletes":
 		n, changes, err := queue.KeepDeletes(ctx, d.S)
 		if err == nil && d.FS != nil {
 			d.FS.Invalidate(changes)
@@ -680,7 +644,6 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 		d.Wake()
 		return map[string]any{"kept": n}, err
 	case "confirmDeletes":
-		// only the deletions the user was shown (item: deletesUpTo of the status) — audit 6.159.10 F-R2-02
 		upTo, err := strconv.ParseInt(r.Item, 10, 64)
 		if err != nil || upTo <= 0 {
 			return nil, fmt.Errorf("confirmDeletes: which deletions (item: deletesUpTo)")
@@ -733,8 +696,6 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 	return nil, fmt.Errorf("unknown command %q", r.Cmd)
 }
 
-// failState: what a failed round says — a full disk its own state, in words in Settings (the raw SQLite
-// "database or disk is full" before: audit 6.160.8 R3c-L4); anything else the error itself
 func failState(err error) (string, string) {
 	if errors.Is(err, syscall.ENOSPC) || strings.Contains(err.Error(), "database or disk is full") {
 		return StateDiskFull, ""

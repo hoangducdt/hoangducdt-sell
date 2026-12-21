@@ -1,4 +1,3 @@
-// 6.60.1: on the bar's workspaces — drag a workspace to another place, close / kill its windows.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const O = require("../lib/wsops.js");

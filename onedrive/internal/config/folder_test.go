@@ -43,7 +43,6 @@ func TestSetMountDir(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(full, "x"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// (audit 6.160.8 R1-03: with "..", and the other drive's hidden contents beside its folder)
 	for _, bad := range []string{"rel/dir", "/", home, filepath.Dir(home), disk + "/One", disk + "/One/in", disk, full,
 		disk + "/x/../One/in", disk + "/.One-data", disk + "/.One-data/g"} {
 		if err := SetMountDir(getenv, GDrive, bad); err == nil {
@@ -62,9 +61,6 @@ func TestSetMountDir(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R1-19: the file written anew with 0644 whatever it had (kept 0600 by its owner: made readable
-// by others), and through a symlink onto another file system written in place (a failure midway: half a
-// file). Its mode kept; the new one made beside the file the link points at, then renamed over it.
 func TestKeepConfigPermissions(t *testing.T) {
 	home, dots := t.TempDir(), t.TempDir()
 	getenv := func(k string) string { return map[string]string{"HOME": home}[k] }
@@ -91,8 +87,6 @@ func TestKeepConfigPermissions(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 N1: a folder inside a drive's downloaded files (marked: the other drive's left at their default
-// place or on an old disk, a copy being made) is refused — moved or reset, they were removed through it.
 func TestFolderInsideOtherDrivesContentsRefused(t *testing.T) {
 	home := t.TempDir()
 	getenv := func(k string) string { return map[string]string{"HOME": home}[k] }
@@ -113,7 +107,6 @@ func TestFolderInsideOtherDrivesContentsRefused(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R3b-L1: the other drive's folder written through a link is the same folder.
 func TestSetMountDirRejectsSymlinkAlias(t *testing.T) {
 	home := t.TempDir()
 	disk := t.TempDir()
@@ -134,9 +127,6 @@ func TestSetMountDirRejectsSymlinkAlias(t *testing.T) {
 	}
 }
 
-// audit 6.160.8.10 F6: a folder that is a link (its last name): kept as named, fusermount3 refused to mount
-// over it without root, and one mounted (root, a namespace) went around the check of what it is inside. The
-// folder kept is the one it really is; inside a drive's data by its real name: refused.
 func TestMountDirSymlinkResolved(t *testing.T) {
 	home := t.TempDir()
 	disk := t.TempDir()

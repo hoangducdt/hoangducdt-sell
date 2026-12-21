@@ -1,6 +1,3 @@
-// 6.42: drawer groups on the bar — a "drawer-N" module that holds other modules behind a button
-// (click, or hover when set, to open; open at start by default). Config barDrawers: [{ id, icon,
-// modules, open, hover }].
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const D = require("../lib/bardrawer.js");

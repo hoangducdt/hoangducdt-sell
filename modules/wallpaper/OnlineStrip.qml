@@ -4,9 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.71.1: the picker's "Online" filter — wallpapers from the web (services/OnlineWalls.qml). Source chips,
-// a strip of thumbnails that loads more near its end; a click picks a picture, a second click (or Enter)
-// downloads it and makes it the wallpaper on the picker's screens. The search box asks Wallhaven.
 ColumnLayout {
     id: root
 
@@ -18,7 +15,6 @@ ColumnLayout {
     function start(): void { if (!OnlineWalls.items.length && !OnlineWalls.busy) OnlineWalls.load(OnlineWalls.source, query); }
     function apply(): void { if (cur) OnlineWalls.download(cur, true, targets); }
     function step(d: int): void { d > 0 ? view.incrementCurrentIndex() : view.decrementCurrentIndex(); }
-    // typing asks Wallhaven (after a pause)
     onQueryChanged: queryWait.restart()
     Timer { id: queryWait; interval: 700; onTriggered: if (root.visible && root.query.trim()) OnlineWalls.load("wallhaven", root.query) }
 
@@ -42,8 +38,6 @@ ColumnLayout {
         }
     }
 
-    // the same carousel as the library's (WallpaperPicker view + WallpaperCard): skewed cards, the centred
-    // one larger, its name under it
     ListView {
         id: view
         readonly property real cardW: 220
@@ -60,7 +54,6 @@ ColumnLayout {
         preferredHighlightEnd: width / 2 + cardW * 0.8
         highlightMoveDuration: Theme.duration("normal")
         model: OnlineWalls.items
-        // near the end: the next page
         onCurrentIndexChanged: if (currentIndex >= count - 3) OnlineWalls.more()
 
         delegate: Item {
@@ -98,7 +91,6 @@ ColumnLayout {
                     Behavior on opacity { Anim { kind: "effects" } }
                 }
                 overlay: [
-                    // download state, clear of the slanted right edge (like the library's badges)
                     StyledRect {
                         visible: tile.st !== ""
                         anchors.top: parent.top
@@ -145,7 +137,6 @@ ColumnLayout {
         }
     }
 
-    // what the picked picture is, where it comes from
     Row {
         Layout.alignment: Qt.AlignHCenter
         spacing: Theme.spacing.small

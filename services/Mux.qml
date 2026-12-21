@@ -7,14 +7,11 @@ import "../lib/mux.js" as MuxL
 import "../lib/launcher.js" as L
 import "../lib/proc.js" as Proc
 
-// 6.110: tmux / zellij sessions for the launcher's "/tmux" (lib/mux.js): attach in the terminal, new,
-// rename, kill. Read when the mode opens (again at most every 5 s) and after a change; nothing in
-// the background.
 Singleton {
     id: root
 
-    property var tools: []               // ["tmux", "zellij"] — the ones installed
-    property var sessions: []            // [{ tool, name, windows, attached, exited, info, activity }]
+    property var tools: []
+    property var sessions: []
     property bool loaded: false
     property real readAt: 0
 

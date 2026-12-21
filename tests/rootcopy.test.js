@@ -4,11 +4,6 @@ const fs = require("node:fs"), os = require("node:os"), path = require("node:pat
 const { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
 
-// audit 3 R2#1/R2#2: the root helpers (sddm-install.sh install, plymouth-video.sh install) copied the
-// user's folder AS ROOT — swapping a subfolder/frame for a symlink mid-copy made root read any file and
-// install it world-readable. Now the folder is read with the caller's uid (setpriv … tar -c) and root
-// only unpacks the stream. Here: SELL_TEST_EUID=0 pretends to be root, a fake `setpriv` on PATH logs
-// its arguments and runs the command (no real uid change without root).
 function fakeRoot(tmp) {
     const bin = path.join(tmp, "bin"), log = path.join(tmp, "setpriv.log");
     fs.mkdirSync(bin);
@@ -32,7 +27,6 @@ test("sddm-install.sh install (as root): the stage is read as the caller (setpri
         assert.match(log, /--reuid=4321 .*-- bash -c .*tar --null --no-recursion -T - -cf - archive .*hoangducdt$/m, "tar -c runs under setpriv with the caller's uid");
         assert.equal(fs.readFileSync(path.join(themes, "hoangducdt", "sub", "a.txt"), "utf8"), "A");
         assert.ok(fs.existsSync(path.join(themes, "hoangducdt", "Main.qml")));
-        // a link in the stream (what a mid-copy swap leaves) is still refused on the root-owned copy
         fs.symlinkSync("/etc", path.join(stage, "sub", "l"));
         assert.notEqual(run("install", stage, "0").status, 0);
         assert.ok(!fs.existsSync(path.join(themes, ".hoangducdt.new")));
@@ -46,7 +40,7 @@ test("plymouth-video.sh install (as root): the build dir is read as the caller; 
     for (const n of ["frame-0.png", "frame-1.png", "prompt-bg.png"]) fs.writeFileSync(path.join(stage, n), "PNG" + n);
     fs.writeFileSync(path.join(stage, "hoangducdt-video.script"), "// script\n");
     fs.writeFileSync(path.join(tmp, "secret"), "SECRET");
-    fs.symlinkSync(path.join(tmp, "secret"), path.join(stage, "frame-2.png"));   // a frame swapped for a link
+    fs.symlinkSync(path.join(tmp, "secret"), path.join(stage, "frame-2.png"));
     const f = fakeRoot(tmp);
     const env = { ...process.env, ...f.env, PLYMOUTH_THEMES_DIR: themes, PLYMOUTH_SET_DEFAULT: "true", PLYMOUTH_BOOT_DIR: boot };
     try {
@@ -66,7 +60,6 @@ test("copy as the caller fails mid-way (tar: file changed as we read it): nothin
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rc-fail-"));
     const bin = path.join(tmp, "bin");
     fs.mkdirSync(bin);
-    // the stream gets out, then tar reports an error (what a swap during the read does)
     fs.writeFileSync(path.join(bin, "setpriv"), `#!/bin/sh\nwhile [ "$1" != "--" ]; do shift; done; shift\n"$@"; exit 1\n`, { mode: 0o755 });
     const base = { ...process.env, PATH: bin + ":" + process.env.PATH, SELL_TEST_EUID: "0", PKEXEC_UID: "4321" };
     try {
@@ -87,11 +80,6 @@ test("copy as the caller fails mid-way (tar: file changed as we read it): nothin
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-// audit 5 R2#1: the stream's file TYPES are whatever tar -c saw, and a FUSE mount can show `find` a
-// regular file and `tar` a block device — so root unpacked a device node (world-readable, umask 022)
-// before any check. Now root unpacks into a folder only root can enter (0700), refuses anything but
-// files and folders there, and only then exposes the copy. Here the "caller" sends a crafted stream
-// with a FIFO (what a non-root test can make), and logs the unpack folder's mode while it sends.
 function craftedStream(tmp, probe, files) {
     const src = path.join(tmp, "crafted"); fs.mkdirSync(src);
     for (const [n, body] of Object.entries(files)) fs.writeFileSync(path.join(src, n), body);

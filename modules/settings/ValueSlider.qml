@@ -15,7 +15,7 @@ RowLayout {
     signal moved(real value)
 
     spacing: Theme.spacing.small
-    opacity: enabled ? 1 : 0.38           // a switched-off option's slider looks off
+    opacity: enabled ? 1 : 0.38
     StyledSlider {
         Layout.preferredWidth: 220
         implicitHeight: 22
@@ -25,7 +25,6 @@ RowLayout {
         value: root.value
         onMoved: root.moved(value)
     }
-    // Editable value: click, type a number, Enter (Esc reverts). Clamped to [from, to].
     StyledRect {
         id: box
         Layout.preferredWidth: Math.max(64, row.implicitWidth + 16)
@@ -62,8 +61,6 @@ RowLayout {
                 validator: RegularExpressionValidator { regularExpression: /-?[0-9]*[.,]?[0-9]*/ }
                 onAccepted: { box.commit(); focus = false; }
                 onActiveFocusChanged: if (activeFocus) selectAll(); else if (!reverting) box.commit()
-                // Esc reverts instead of reaching the panel's Esc shortcut (which would close it and
-                // commit the half-typed value on focus loss).
                 property bool reverting: false
                 Keys.onShortcutOverride: e => e.accepted = (e.key === Qt.Key_Escape)
                 Keys.onEscapePressed: { reverting = true; text = Qt.binding(() => root.value.toFixed(root.decimals)); focus = false; reverting = false; }

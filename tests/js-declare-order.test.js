@@ -1,7 +1,4 @@
 "use strict";
-// lib/*.js is loaded by QML too, which warns "Variable X is used before its declaration" (qt.qml.usedbeforedeclared)
-// for a top-level const named in a function written above it: works, but a warning in the real shell log
-// (audit 6.160.8 R1-20). Each top-level const comes before any line naming it.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");

@@ -10,7 +10,6 @@ import ".."
 ColumnLayout {
     spacing: Theme.spacing.small
 
-    // the sections as tabs (one shown at a time)
     SettingTabs {
         tabs: [{ label: "Dock", icon: "dock_to_bottom" }, { label: I18n.tr("Widget desktop"), icon: "widgets" }, { label: I18n.tr("Góc màn hình"), icon: "picture_in_picture" }]
         ColumnLayout {
@@ -50,7 +49,6 @@ ColumnLayout {
             PinnedApps { Layout.fillWidth: true; screen: dsc.scope }
 
             StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
-            // the bar's edge: picking it swaps the dock and the bar
             EdgePicker { which: "dock"; screen: dsc.scope }
             StyledText { text: I18n.tr("Kiểu dock"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             TilePicker {
@@ -74,7 +72,6 @@ ColumnLayout {
                 icon: "zoom_in"; title: I18n.tr("Phóng to khi rê chuột"); description: I18n.tr("1 = tắt")
                 ValueSlider { from: 1; to: 2.5; stepSize: 0.05; decimals: 2; suffix: "×"; value: dsc.get("magnify", 1.7); onMoved: v => dsc.put("magnify", Math.round(v * 100) / 100) }
             }
-            // 6.136.1: modules/dock/DockWindows.qml (one setting for every screen)
             SettingRow {
                 icon: "preview"; title: I18n.tr("Xem trước cửa sổ khi rê icon")
                 description: I18n.tr("Các cửa sổ của app mọc ra từ dock; có ảnh khi biết cửa sổ nằm đâu trên màn (cửa sổ nổi, cửa sổ gần kín màn), còn lại là thẻ icon")
@@ -155,7 +152,6 @@ ColumnLayout {
                     required property var modelData
                     readonly property var acts: ["", "overview", "launcher", "dashboard", "syspanel", "ai", "wallpaper", "session", "scratch"]
                     readonly property var labels: [I18n.tr("Không"), I18n.tr("Tổng quan niri"), "Launcher", "Dashboard", I18n.tr("Bảng hệ thống"), "AI", I18n.tr("Hình nền"), I18n.tr("Menu nguồn"), I18n.tr("Terminal thả xuống")]
-                    // an edge midpoint is off while the bar or the dock sits on that edge
                     readonly property bool blocked: ["top", "bottom", "left", "right"].includes(modelData.k)
                         && ((Theme.barOn && Theme.barEdge === modelData.k) || (Config.get("dock.enabled", true) && Theme.dockEdge === modelData.k))
                     enabled: !blocked

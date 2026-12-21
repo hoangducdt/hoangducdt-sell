@@ -5,9 +5,6 @@ import Quickshell.Io
 import qs.config
 import "../lib/wol.js" as W
 
-// 6.154: Wake-on-LAN (docs/6.154-wake-on-lan.md; lib/wol.js) — the machines saved in Settings → Mạng (config
-// wol.machines), a magic packet sent through socat. The system panel's tile wakes the one picked (its side
-// button picks the next).
 Singleton {
     id: root
 
@@ -15,11 +12,10 @@ Singleton {
     readonly property var machines: W.cleanList(JSON.parse(listKey))
     property int pick: 0
     readonly property var current: machines.length ? machines[Math.min(pick, machines.length - 1)] : null
-    property string sentTo: ""            // the last machine sent to, for a few seconds ("" none)
+    property string sentTo: ""
     property bool failed: false
 
     function setList(list: var): void { Config.set("wol.machines", W.cleanList(list)); }
-    // add or replace by name; false when the text is not "MAC [broadcast[:port]]"
     function put(name: string, target: string): bool {
         const t = W.parseTarget(target), n = String(name).trim();
         if (!t || !n) return false;

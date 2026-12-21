@@ -1,5 +1,3 @@
-// 6.21: break reminders — rest the eyes (20-20-20), stand up, drink water — counted in time at the
-// computer: an idle spell of 5 minutes or more is a break already, and starts the counts again.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const B = require("../lib/breaks.js");

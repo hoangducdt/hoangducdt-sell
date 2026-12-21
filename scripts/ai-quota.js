@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// AGENTS.md A.5 / A.6: before one agent (Claude Code, Codex, Antigravity) hands work to another, check the
-// other's usage limits — the same sources as the AI usage chip (services/AiUsage.qml, lib/aiusage.js); reads
-// no key or token, calls no model.
-//   node scripts/ai-quota.js claude|codex|agy [--json]
-// Exit 0: may call (prints the model groups still free / to avoid) · 3: at the limit (5h ≥ 90 %, week ≥ 95 %;
-// prints when it resets) · 2: unknown (not installed, signed out, no numbers yet) — call only if the work is
-// small, and stop on a limit error.
 "use strict";
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
@@ -22,11 +15,10 @@ function run(argv, timeoutS) {
 function json(text) { try { return JSON.parse(text); } catch (e) { return null; } }
 function have(cmd) {
     for (const d of (process.env.PATH || "").split(":")) {
-        try { if (d) { fs.accessSync(path.join(d, cmd), fs.constants.X_OK); return true; } } catch (e) { /* not here */ }
+        try { if (d) { fs.accessSync(path.join(d, cmd), fs.constants.X_OK); return true; } } catch (e) { }
     }
     return false;
 }
-// newest first: the entries of a folder (full paths) that pass `keep`
 function newest(dir, keep, n) {
     let names = [];
     try { names = fs.readdirSync(dir); } catch (e) { return []; }
@@ -36,7 +28,6 @@ function newest(dir, keep, n) {
 }
 const isDir = f => { try { return fs.statSync(f).isDirectory(); } catch (e) { return false; } };
 
-// tool → usage in lib/aiusage.js's shape, or null; each source as the chip asks it, newest first
 const READ = {
     claude(now) {
         const u = U.parseClaudeUsage(json(run([path.join(here, "ai-usage-probe.sh"), "claude"], 70)), now);
@@ -47,8 +38,6 @@ const READ = {
     codex(now) {
         const u = U.parseCodexServer(json(run([path.join(here, "ai-usage-probe.sh"), "codex"], 40)), now);
         if (u) return u;
-        // (older Codex: the last rate_limits line of its newest session logs — sessions/<y>/<m>/<d>, as
-        // services/AiUsage.qml: the newest three day folders, five logs each)
         const root = path.join(process.env.CODEX_HOME || path.join(process.env.HOME || "", ".codex"), "sessions");
         const days = [];
         for (const y of newest(root, isDir, 3)) for (const m of newest(y, isDir, 3)) days.push(...newest(m, isDir, 3));

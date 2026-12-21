@@ -5,8 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/gamehud.js" as H
 
-// The Game HUD's blocks: the shown ones in order (◀ ▶ move, × hides), the hidden ones as chips to
-// add back at the end. Writes gameHud.blocks.
 ColumnLayout {
     id: root
     property var blocks: []

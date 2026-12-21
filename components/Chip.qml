@@ -3,15 +3,14 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 
-// Filter chip: selected = filled secondary container.
 StyledRect {
     id: root
 
     property string text
     property string icon: ""
     property bool selected: false
-    property int badge: 0          // a count after the text (e.g. notifications); 0 = none
-    property real maxWidth: Infinity   // longer text is elided (the full text as a tooltip)
+    property int badge: 0
+    property real maxWidth: Infinity
     property string tooltip: ""
     signal clicked
 

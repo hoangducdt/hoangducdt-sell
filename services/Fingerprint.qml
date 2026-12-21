@@ -6,18 +6,13 @@ import qs.config
 import "../lib/fprint.js" as F
 import "../lib/proc.js" as Proc
 
-// Fingerprints in Settings (5.87, lib/fprint.js): the reader and enrolled fingers (`fprintd-list`), enrol a
-// finger or scan it again (`fprintd-enroll -f`, which replaces that finger's print), delete one
-// (scripts/fprint-delete-finger.py) or all (`fprintd-delete`). polkit asks for the password to enrol / delete.
-// The lock screen (modules/lock/Lock.qml) reads the list again on every lock.
 Singleton {
     id: root
 
     property string device: ""
     property var fingers: []
-    property string state: "unknown"     // unknown | ok | nodevice | missing | error
+    property string state: "unknown"
     property bool busy: lister.running || enroller.running || deleter.running
-    // enrolling: the finger, scans so far, the last thing to tell the user
     property string enrolling: ""
     property int stages: 0
     property string note: ""
@@ -30,12 +25,10 @@ Singleton {
         enrolling = finger; stages = 0; noteIsError = false;
         note = I18n.tr("Đặt ngón tay lên cảm biến, nhấc lên rồi đặt lại đến khi xong");
         enroller.failed = ""; enroller.done = false; enroller.cancelled = false;
-        // setpriv --pdeathsig: a shell crash must not leave fprintd-enroll holding the reader
         enroller.command = Proc.guarded(Proc.run(argv));
         enroller.running = true;
     }
     function cancel(): void { if (enroller.running) { enroller.cancelled = true; enroller.signal(15); note = I18n.tr("Đã huỷ"); noteIsError = false; } }
-    // the lock screen's own scan needs the reader: an enrolment in progress stops when the screen locks
     Connections {
         target: ShellState
         function onLockedChanged() { if (ShellState.locked) root.cancel(); }
@@ -57,8 +50,6 @@ Singleton {
     Process {
         id: lister
         command: Proc.run(["timeout", "10", "fprintd-list", Paths.user])
-        // fprintd-list prints its errors ("Impossible to get devices: GDBus.Error…") and sh its "not found" on
-        // either stream: both are read as one text, whichever stream ends last decides
         property string out: ""
         property string err: ""
         function parse(): void {

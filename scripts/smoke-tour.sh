@@ -1,30 +1,20 @@
 #!/usr/bin/env bash
-# smoke-tour.sh — the shell in a real niri, headless (cage → niri → qs, software rendering), and every
-# part of it opened over IPC: panels, system panel pages, launcher modes, all Settings pages, all
-# styles in dark and light, windows past the screen edge, a notification, widget editor, lock screen.
-# Parts are created when opened: smoke-headless.sh (start only) does not see their errors.
-# Isolated like smoke-headless.sh: own HOME / runtime dir / session bus, no system bus, systemctl & co. stubbed.
-# Fails when the shell does not load, dies, a part does not open, or its log has a QML / script error.
-# Needs: qs, niri, cage, dbus-run-session, notify-send, qml (qt6-declarative). Log: $SMOKE_LOG.
-# SMOKE_SHOTS=<dir>: a picture of each step (grim).
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 
-if [ "${1:-}" = --inside ]; then    # (started by the headless niri)
+if [ "${1:-}" = --inside ]; then
     out="$SMOKE_T/result"; : > "$out"
     fail() { echo "FAIL $*" >> "$out"; }
     ipc() { timeout 10 qs ipc -p "$repo/shell.qml" call "$@" 2>&1; }
-    # what the log says between two marks belongs to the step named before it
     step() { echo "== tour: $*" >> "$SMOKE_T/log"; echo "$*" >> "$SMOKE_T/steps"; }
     settle() { sleep "${SMOKE_PAUSE:-0.6}"; [ -z "${SMOKE_SHOTS:-}" ] || grim "$SMOKE_SHOTS/$(wc -l < "$SMOKE_T/steps")-$(tail -n1 "$SMOKE_T/steps" | tr -c "[:alnum:]\n" _).png" 2>/dev/null; }
     panel_is() { [[ "$(ipc shell state)" == *"\"openPanel\":\"$1\""* ]] || fail "$2: not open ($(ipc shell state | head -c 200))"; }
     step start
-    # (bash starts a "&" job with SIGINT ignored, and the recorder would inherit that: stop / discard do nothing)
     env --default-signal=INT,QUIT qs -n -p "$repo/shell.qml" >> "$SMOKE_T/log" 2>&1 & pid=$!
     for _ in $(seq 60); do grep -q 'Configuration Loaded\|Failed to load' "$SMOKE_T/log" && break; sleep 0.5; done
     if grep -q 'Configuration Loaded' "$SMOKE_T/log"; then
         sleep 4
-        step windows                        # (wider than the screen together: dock, columns, edge arrows)
+        step windows
         for n in 1 2 3 4; do
             printf 'import QtQuick\nWindow { visible: true; width: 700; height: 400; title: "w%s" }\n' "$n" > "$SMOKE_T/w$n.qml"
             "${QML:-/usr/lib/qt6/bin/qml}" "$SMOKE_T/w$n.qml" >/dev/null 2>&1 &
@@ -46,7 +36,7 @@ if [ "${1:-}" = --inside ]; then    # (started by the headless niri)
         for p in "" ">" "=1+2" "#" "~" ";" ":" "*" "@a" "?a" "!en a"; do
             step "launcher '$p'"; ipc launcher open "$p" >/dev/null; settle; panel_is launcher "launcher '$p'"; ipc launcher toggle >/dev/null
         done
-        ipc config set launcher.grid true >/dev/null      # (apps and emoji as a grid)
+        ipc config set launcher.grid true >/dev/null
         for p in "" ":" ":flag viet"; do
             step "launcher grid '$p'"; ipc launcher open "$p" >/dev/null; settle; panel_is launcher "launcher grid '$p'"; ipc launcher toggle >/dev/null
         done
@@ -63,10 +53,9 @@ if [ "${1:-}" = --inside ]; then    # (started by the headless niri)
         step "recording paused"; ipc record pause >/dev/null; settle
         [[ "$(ipc record status)" == *'"paused":true'* ]] || fail "recording: not paused"
         step "recording, vertical bar"; r="$(ipc config set bar.position '"left"')"; [ "$r" = ok ] || fail "vertical bar: $r"; settle; settle; ipc config set bar.position '"top"' >/dev/null
-        ipc record discard >/dev/null; sleep 1       # (no settle: it would take the picture again, bar on top)
+        ipc record discard >/dev/null; sleep 1
         [[ "$(ipc record status)" == *'"recording":false'* ]] || fail "recording: not discarded"
         step "game hud"; ipc gamehud on >/dev/null; settle; ipc gamehud off >/dev/null
-        # (a drawer a LazyLoader makes again — its screen binding looped: audit 10 R4#5)
         for f in dashboard quickactions; do
             step "feature $f off / on"; ipc config set "features.$f" false >/dev/null; settle; ipc config set "features.$f" true >/dev/null; settle
             ipc shell toggle "$f" >/dev/null; settle; ipc shell toggle "$f" >/dev/null
@@ -88,14 +77,12 @@ if [ "${1:-}" = --inside ]; then    # (started by the headless niri)
         kill -0 "$pid" 2>/dev/null || fail "the shell died"
         [[ "$(ipc shell state)" == *openPanel* ]] || fail "the shell does not answer any more"
     else fail "configuration not loaded"; fi
-    echo finished >> "$out"     # (the outer script ends the compositors: niri does not quit while locked)
+    echo finished >> "$out"
     kill "$pid" 2>/dev/null
     exit 0
 fi
 
 for c in qs niri cage dbus-run-session notify-send; do command -v "$c" >/dev/null || { echo "smoke-tour: missing $c" >&2; exit 2; }; done
-# gvfsd-fuse (started on the private bus) mounts $t/run/gvfs and may still hold it when the tour ends:
-# unmount it lazily, then remove (once more after a second if it was busy)
 cleanup() {
     fusermount3 -uz "$t/run/gvfs" 2>/dev/null || fusermount -uz "$t/run/gvfs" 2>/dev/null
     rm -rf "$t" 2>/dev/null || { sleep 1; rm -rf "$t"; }
@@ -103,8 +90,6 @@ cleanup() {
 t="$(mktemp -d)"; trap cleanup EXIT
 mkdir -p "$t"/{bin,cfg,data,state,cache,run}; chmod 700 "$t/run"
 for c in systemctl loginctl systemd-inhibit pkexec sudo ddcutil brightnessctl; do printf '#!/bin/sh\nexit 1\n' > "$t/bin/$c"; chmod +x "$t/bin/$c"; done
-# (a recorder that only waits: the chip on the bar, pause, discard)
-# (it lists a monitor like gsr on AMD / Intel: the shell picks gsr, which can pause — 5.95)
 printf '#!/bin/bash\n[ "$1" = --list-capture-options ] && { echo screen; echo "DP-1|1920x1080"; exit 0; }\ntrap "exit 0" INT TERM\ntrap : USR2\nwhile :; do sleep 0.2; done\n' > "$t/bin/gpu-screen-recorder"; chmod +x "$t/bin/gpu-screen-recorder"
 [ -z "${SMOKE_SHOTS:-}" ] || { mkdir -p "$SMOKE_SHOTS"; SMOKE_SHOTS="$(cd "$SMOKE_SHOTS" && pwd)"; }
 printf 'prefer-no-csd\nhotkey-overlay { skip-at-startup; }\nspawn-at-startup "%s" "--inside"\n' "$repo/scripts/smoke-tour.sh" > "$t/niri.kdl"
@@ -114,7 +99,7 @@ env -i PATH="$t/bin:$PATH" HOME="$t" USER="${USER:-smoke}" LANG=C.UTF-8 SMOKE_T=
     WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
     timeout "${SMOKE_TIMEOUT:-420}" dbus-run-session -- cage -- niri -c "$t/niri.kdl" > "$t/compositor.log" 2>&1 & run=$!
 while kill -0 "$run" 2>/dev/null && ! grep -qx finished "$t/result" 2>/dev/null; do sleep 0.5; done
-kill "$run" 2>/dev/null; wait "$run" 2>/dev/null       # (timeout passes it on to its whole process group)
+kill "$run" 2>/dev/null; wait "$run" 2>/dev/null
 [ -z "${SMOKE_LOG:-}" ] || sed 's/\x1b\[[0-9;]*m//g' "$t/log" > "$SMOKE_LOG" 2>/dev/null
 bad="$(sed 's/\x1b\[[0-9;]*m//g' "$t/log" 2>/dev/null | awk '
     /^== tour: / { step = substr($0, 10); next }

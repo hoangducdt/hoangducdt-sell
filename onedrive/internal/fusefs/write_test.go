@@ -54,7 +54,6 @@ func TestCreateWriteRead(t *testing.T) {
 	if got := xattr(t, p, XattrState); got != "dirty" {
 		t.Fatalf("state %q", got)
 	}
-	// appending keeps what is there
 	f, _ := os.OpenFile(p, os.O_APPEND|os.O_WRONLY, 0)
 	_, _ = f.WriteString(" and more")
 	f.Close()
@@ -87,7 +86,6 @@ func TestChangeCloudFileDownloadsItWholeFirst(t *testing.T) {
 	if !it.Dirty || it.IsLocal() || it.Size != 65536 {
 		t.Fatalf("%+v", it)
 	}
-	// the cloud changes the file meanwhile: a conflict, the local change stays
 	e.d.Write(e.ids["big.bin"], "cloud edit")
 	e.sync()
 	if b2, _ := os.ReadFile(p); string(b2) != string(want) {
@@ -107,7 +105,7 @@ func TestTruncate(t *testing.T) {
 	if b, _ := os.ReadFile(p); string(b) != "hello" {
 		t.Fatalf("%q", b)
 	}
-	if err := os.WriteFile(p, []byte("new"), 0o644); err != nil { // O_TRUNC
+	if err := os.WriteFile(p, []byte("new"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(p); string(b) != "new" {
@@ -138,7 +136,6 @@ func TestMkdirRmdirUnlink(t *testing.T) {
 	if x.ParentID != dirIt.ID {
 		t.Fatal("the new file is not in the new folder")
 	}
-	// made here and never uploaded: removing it leaves nothing behind
 	if err := os.Remove(filepath.Join(d, "x.txt")); err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +151,6 @@ func TestMkdirRmdirUnlink(t *testing.T) {
 		}
 		return nil
 	})
-	// a cloud file: hidden, its deletion queued
 	a := filepath.Join(e.mnt, "Docs", "a.txt")
 	ai := e.byPath(t, a)
 	if err := os.Remove(a); err != nil {
@@ -166,7 +162,7 @@ func TestMkdirRmdirUnlink(t *testing.T) {
 	if q := e.queued(t, ai); strings.Join(q, ",") != "delete" {
 		t.Fatalf("queue %v", q)
 	}
-	e.sync() // the cloud has not deleted it yet: it must not come back
+	e.sync()
 	if _, err := os.Stat(a); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("a sync brought a deleted file back")
 	}
@@ -192,11 +188,9 @@ func TestRename(t *testing.T) {
 	if _, err := os.Stat(b); err != nil {
 		t.Fatal("a cloud rename undid a local rename not sent yet")
 	}
-	// only the case changes: allowed
 	if err := os.Rename(b, filepath.Join(e.mnt, "Moved.txt")); err != nil {
 		t.Fatal(err)
 	}
-	// another name OneDrive sees as the same: refused, never a silent replace
 	if err := os.WriteFile(filepath.Join(e.mnt, "other.txt"), []byte("o"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +250,7 @@ func TestBadNames(t *testing.T) {
 func TestOfflineChanges(t *testing.T) {
 	e := setup(t)
 	a := filepath.Join(e.mnt, "Docs", "a.txt")
-	if _, err := os.ReadFile(a); err != nil { // a.txt is here now
+	if _, err := os.ReadFile(a); err != nil {
 		t.Fatal(err)
 	}
 	e.f.C.Wait()
@@ -274,8 +268,6 @@ func TestOfflineChanges(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-06: a file deleted here still showed in its folder's listing (stat said "no such file")
-// until the deletion reached the cloud — offline or held, for good
 func TestReaddirHidesLocalDeletes(t *testing.T) {
 	e := setup(t)
 	if err := os.Remove(filepath.Join(e.mnt, "Docs", "a.txt")); err != nil {
@@ -292,12 +284,10 @@ func TestReaddirHidesLocalDeletes(t *testing.T) {
 	}
 }
 
-// audit 6.159.10 F-25: truncate -s 0 with no file open downloaded the whole file first — offline, EIO.
-// Cut to nothing, nothing of it is needed.
 func TestTruncateZeroOffline(t *testing.T) {
 	e := setup(t)
 	p := filepath.Join(e.mnt, "big.bin")
-	e.srv.Close() // the network is gone; big.bin was never read here
+	e.srv.Close()
 	if err := os.Truncate(p, 0); err != nil {
 		t.Fatalf("truncate to 0 offline: %v", err)
 	}

@@ -1,7 +1,4 @@
 "use strict";
-// Clipboard history encrypted on disk (6.133.1): the cliphist database lives on tmpfs (~/.cache/cliphist a
-// symlink to it); on disk only a gpg file, its passphrase a random key in the Secret Service. A fake
-// secret-tool (a file for a keyring) and a real gpg in a throwaway GNUPGHOME.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -14,7 +11,6 @@ function sandbox() {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-"));
     const bin = path.join(root, "bin"), gnupg = path.join(root, "gnupg"), keyring = path.join(root, "keyring");
     fs.mkdirSync(bin); fs.mkdirSync(gnupg, { mode: 0o700 });
-    // secret-tool store … (key on stdin) / lookup … / clear …; no keyring file dir → "locked" (exit 1)
     fs.writeFileSync(path.join(bin, "secret-tool"), `#!/bin/sh
 k="${keyring}"
 [ -n "$FAKE_NO_KEYRING" ] && exit 1
@@ -44,7 +40,6 @@ test("enable: key made, db moved to tmpfs, ~/.cache/cliphist a symlink, the gpg 
         assert.ok(fs.lstatSync(s.dirs.cache).isSymbolicLink());
         assert.equal(fs.readFileSync(path.join(s.dirs.run, "db"), "utf8"), "SECRET-CLIP-TEXT");
         assert.equal(fs.statSync(s.dirs.run).mode & 0o777, 0o700);
-        // (one open file: its mode and its bytes, no stat-then-read)
         const fd = fs.openSync(s.dirs.enc, "r");
         try {
             assert.equal(fs.fstatSync(fd).mode & 0o777, 0o600);
@@ -61,11 +56,11 @@ test("load after a reboot (tmpfs gone): the history comes back; save writes the 
         assert.equal(s.run(CC.ENABLE_SH), 0);
         fs.writeFileSync(path.join(s.dirs.run, "db"), "v2");
         assert.equal(s.run(CC.SAVE_SH), 0);
-        fs.rmSync(s.dirs.run, { recursive: true });            // reboot
+        fs.rmSync(s.dirs.run, { recursive: true });
         assert.equal(s.run(CC.LOAD_SH), 0);
         assert.equal(fs.readFileSync(path.join(s.dirs.run, "db"), "utf8"), "v2");
         assert.ok(fs.lstatSync(s.dirs.cache).isSymbolicLink());
-        assert.equal(s.run(CC.LOAD_SH), 0);                     // a shell reload: nothing changes
+        assert.equal(s.run(CC.LOAD_SH), 0);
         assert.equal(fs.readFileSync(path.join(s.dirs.run, "db"), "utf8"), "v2");
     } finally { s.done(); }
 });
@@ -79,12 +74,12 @@ test("keyring locked / absent: enable and load say 2 and write nothing; save bef
         assert.ok(!fs.existsSync(s.dirs.enc));
         assert.equal(s.run(CC.ENABLE_SH), 0);
         const before = fs.readFileSync(s.dirs.enc);
-        fs.rmSync(s.dirs.run, { recursive: true });            // reboot, keyring still locked
+        fs.rmSync(s.dirs.run, { recursive: true });
         assert.equal(s.run(CC.LOAD_SH, { FAKE_NO_KEYRING: "1" }), 2);
         fs.mkdirSync(s.dirs.run, { recursive: true });
-        fs.writeFileSync(path.join(s.dirs.run, "db"), "");      // cliphist made an empty one meanwhile
+        fs.writeFileSync(path.join(s.dirs.run, "db"), "");
         assert.equal(s.run(CC.SAVE_SH), 0);
-        assert.deepEqual(fs.readFileSync(s.dirs.enc), before);  // never overwritten by the empty db
+        assert.deepEqual(fs.readFileSync(s.dirs.enc), before);
     } finally { s.done(); }
 });
 
@@ -106,7 +101,7 @@ test("disable: the db back in ~/.cache/cliphist (decrypted when not loaded), no 
     try {
         fs.writeFileSync(path.join(s.dirs.cache, "db"), "keep me");
         assert.equal(s.run(CC.ENABLE_SH), 0);
-        fs.rmSync(s.dirs.run, { recursive: true });            // not loaded in this session
+        fs.rmSync(s.dirs.run, { recursive: true });
         assert.equal(s.run(CC.DISABLE_SH), 0);
         assert.ok(!fs.lstatSync(s.dirs.cache).isSymbolicLink());
         assert.equal(fs.readFileSync(path.join(s.dirs.cache, "db"), "utf8"), "keep me");
@@ -124,14 +119,13 @@ test("a cliphist folder holding other files is left alone (3); a plaintext db le
         assert.ok(!fs.lstatSync(s.dirs.cache).isSymbolicLink());
         fs.rmSync(path.join(s.dirs.cache, "other"));
         assert.equal(s.run(CC.ENABLE_SH), 0);
-        // after a reboot something ran cliphist before the shell: a real folder with a plaintext db again
         fs.rmSync(s.dirs.run, { recursive: true });
         fs.rmSync(s.dirs.cache);
         fs.mkdirSync(s.dirs.cache);
         fs.writeFileSync(path.join(s.dirs.cache, "db"), "stray");
         assert.equal(s.run(CC.LOAD_SH), 0);
-        assert.equal(fs.readFileSync(path.join(s.dirs.run, "db"), "utf8"), "a");   // the encrypted history wins
-        assert.ok(fs.lstatSync(s.dirs.cache).isSymbolicLink());                     // the stray plaintext is gone
+        assert.equal(fs.readFileSync(path.join(s.dirs.run, "db"), "utf8"), "a");
+        assert.ok(fs.lstatSync(s.dirs.cache).isSymbolicLink());
     } finally { s.done(); }
 });
 

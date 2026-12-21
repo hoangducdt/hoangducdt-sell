@@ -10,8 +10,6 @@ import "../../../lib/appcfg.js" as C
 import "../../../lib/maintenance.js" as Mt
 import "../../../lib/launcher.js" as L
 
-// Config files of command-line tools (starship, fish, kitty), edited in place (backup + syntax
-// check). Claude Code's own settings are on the Trợ lý AI page.
 ColumnLayout {
     id: page
     spacing: Theme.spacing.small
@@ -30,13 +28,11 @@ ColumnLayout {
         color: AppCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error
     }
 
-    // the sections as tabs (one shown at a time)
     SettingTabs {
         tabs: [{ label: "Starship", icon: "terminal" }, { label: "Fish", icon: "set_meal" }, { label: "Kitty", icon: "pets" }, { label: "GitHub", icon: "merge" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // ── starship ──
             SectionTitle { text: "Starship · " + AppCfg.files.starship.replace(Paths.home, "~") }
             Repeater {
                 model: C.toml.sections(AppCfg.text("starship"))
@@ -89,7 +85,6 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // ── fish ──
             SectionTitle { text: "Fish · biến, abbr, alias" }
             Repeater {
                 model: C.fish.entries(AppCfg.text("fish"))
@@ -115,7 +110,6 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // ── kitty ──
             SectionTitle { text: "Kitty · kitty.conf" }
             Repeater {
                 model: C.kitty.entries(AppCfg.text("kitty"))
@@ -136,7 +130,6 @@ ColumnLayout {
             }
             StyledText { text: I18n.tr("kitty áp dụng khi mở cửa sổ mới (hoặc ctrl+shift+F5 để nạp lại)."); size: "small"; color: Theme.colors.m3outline }
         }
-        // 6.149: the bar's GitHub chip (services/GitHub.qml, bar module "github")
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -148,7 +141,6 @@ ColumnLayout {
             SettingRow {
                 icon: GitHub.ready ? "check_circle" : "error"
                 title: I18n.tr("GitHub CLI")
-                // (GitHub checks gh only for the bar's chip: looked at here too, else "not installed" before any check)
                 onVisibleChanged: if (visible) { GitHub.acquire(); GitHub.release(); }
                 Component.onCompleted: if (visible) { GitHub.acquire(); GitHub.release(); }
                 description: !GitHub.installed ? I18n.tr("Chưa cài GitHub CLI — bấm Cài (có thể hỏi mật khẩu)") : !GitHub.signedIn ? I18n.tr("Chưa đăng nhập — bấm Đăng nhập (mở trong terminal)") : I18n.tr("Đã đăng nhập")

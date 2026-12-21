@@ -1,6 +1,3 @@
-// Greeter strings + clock helper (the theme runs outside the shell, so it carries its own table).
-// Language comes from theme.conf.user "language" (the shell's UI language).
-
 var STRINGS = {
     vi: { password: "Mật khẩu", login: "Đăng nhập", failed: "Sai mật khẩu, thử lại", capsLock: "Caps Lock đang bật", session: "Phiên", keyboard: "Bàn phím ảo", suspend: "Ngủ", reboot: "Khởi động lại", powerOff: "Tắt máy", user: "Người dùng", hello: "Xin chào", previewOnly: "Xem trước — không đăng nhập thật (Esc hoặc ✕ để đóng)", am: "SA", pm: "CH" },
     en: { password: "Password", login: "Log in", failed: "Wrong password, try again", capsLock: "Caps Lock is on", session: "Session", keyboard: "Virtual keyboard", suspend: "Sleep", reboot: "Restart", powerOff: "Shut down", user: "User", hello: "Welcome", previewOnly: "Preview — nobody is logged in (Esc or ✕ closes)", am: "AM", pm: "PM" },
@@ -12,7 +9,6 @@ function tr(lang, key) {
     return t[key] !== undefined ? t[key] : STRINGS.vi[key];
 }
 
-// Qt's "h" is only 12-hour when the pattern also has AP, so the hour is computed here.
 function hourText(h, hour12) {
     return hour12 ? String((h + 11) % 12 + 1) : (h < 10 ? "0" : "") + h;
 }

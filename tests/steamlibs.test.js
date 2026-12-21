@@ -1,5 +1,3 @@
-// 6.157.10: Steam's game libraries — lib/steamlibs.js, scripts/steam-lib-prep.sh and app-cfg-write.sh's
-// steam-libs kinds, on a HOME of their own
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -64,7 +62,6 @@ test("steam-lib-prep.sh: steamapps made, a marker made once (an old one kept); a
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-steamlib-"));
     try {
         const lib = path.join(d, "Games", "Steam");
-        // (no steam running in the test: pgrep finds none — a stub PATH keeps it so on any machine)
         const bin = path.join(d, "bin");
         fs.mkdirSync(bin);
         fs.writeFileSync(path.join(bin, "pgrep"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });

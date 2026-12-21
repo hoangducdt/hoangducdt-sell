@@ -5,8 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/gamesession.js" as S
 
-// 6.148: the play sessions kept per game (services/GameSessions.qml) — the last one's numbers, the
-// time played over the sessions kept, and the AVG FPS of each as a small bar chart.
 ColumnLayout {
     id: root
     spacing: Theme.spacing.small
@@ -42,7 +40,6 @@ ColumnLayout {
                         Layout.fillWidth: true; size: "small"; color: Theme.colors.m3onSurfaceVariant
                         text: I18n.tr("%1 phiên · tổng %2").arg(card.list.length).arg(S.duration(card.list.reduce((t, e) => t + (e.durMs ?? 0), 0), s => I18n.tr(s)))
                     }
-                    // the AVG FPS of each session kept, oldest left
                     Row {
                         spacing: 2
                         Repeater {

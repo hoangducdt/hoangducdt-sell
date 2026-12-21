@@ -34,7 +34,7 @@ node --test 'tests/*.test.js'     # pure logic (lib/*.js), SDDM layout, scripts 
 scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # the shell in a headless compositor (cage), own buses: it loads, no QML errors
 scripts/smoke-tour.sh               # as CI: the shell in a headless niri, every panel / Settings page / style opened (~90 s)
-scripts/quickshell-next.sh          # as the "Quickshell next" CI: builds Quickshell master in a container, then the smoke run (see its header)
+scripts/quickshell-next.sh          # as the "Quickshell next" CI: builds Quickshell master in a container, then the smoke run
 shellcheck -S warning scripts/*.sh dev/*.sh dev/fake-cups/* .githooks/*   # as in CI
 npx eslint .                        # JavaScript (eslint.config.js; install for the run: npm i --no-save eslint@9 @eslint/js@9 globals)
 ruff check .                        # Python (ruff.toml)
@@ -75,6 +75,9 @@ forget). CI runs all of the above on every pull request.
     and in `docs/`, `ROADMAP.md` included, comes in Vietnamese (`X.md`, the source), English (`X.En.md`) and
     Chinese (`X.Zh.md`). A change to one goes to all three in the same
     commit; `tests/translations.test.js` fails when they drift apart.
+11. **No comments in the code** (tests, scripts and workflows included): the code speaks for itself, the reason
+    goes in the docs, the commit or a test's name. `node scripts/comments.js` lists them, `--fix` removes them;
+    `tests/no-comments.test.js` refuses them.
 
 ## Commits
 

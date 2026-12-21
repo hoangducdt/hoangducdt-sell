@@ -17,7 +17,6 @@ ColumnLayout {
     id: page
     spacing: Theme.spacing.small
 
-    // 6.66.1: script providers as saved (an entry with a problem is kept, shown with it), and the usable ones
     readonly property var builtinPrefixes: L.builtinPrefixes()
     readonly property var scriptList: { const l = Config.get("launcher.scriptProviders", []); return Array.isArray(l) ? l : []; }
     readonly property var scriptProvs: Sp.normalise(scriptList, builtinPrefixes)
@@ -30,7 +29,6 @@ ColumnLayout {
         return Array.from("$^|,.<[{-_").find(c => used.indexOf(c) < 0) ?? "";
     }
 
-    // the sections as tabs (6.158: one shown at a time, not one long page)
     SettingTabs {
         tabs: [{ label: I18n.tr("Chung"), icon: "apps" }, { label: I18n.tr("Clipboard"), icon: "content_paste" }, { label: I18n.tr("Đoạn mẫu"), icon: "short_text" }, { label: I18n.tr("Nguồn tìm kiếm"), icon: "search" }]
         ColumnLayout {
@@ -107,7 +105,6 @@ ColumnLayout {
                     description: modelData.id
                     IconImage { implicitSize: 28; source: Icons.path(pr.modelData.icon ?? "", "application-x-executable") }
                     IconButton { icon: "arrow_upward"; padding: 4; enabled: pr.index > 0
-                        // swap by id: Apps.pinned may hold ids of uninstalled apps that aren't listed here
                         onClicked: {
                             const vis = Apps.pinnedApps(), l = Apps.pinned.slice();
                             const a = l.indexOf(pr.modelData.id), b = l.indexOf(vis[pr.index - 1]?.id);
@@ -119,7 +116,6 @@ ColumnLayout {
                 }
             }
 
-            // 6.4 private mode: the watchers stop, nothing copied meanwhile is stored (services/Clipboard.qml)
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -144,8 +140,6 @@ ColumnLayout {
                 }
                 onRemoved: id => Config.set("clipboard.excludeApps", Config.get("clipboard.excludeApps", []).filter(x => x !== id))
             }
-            // 6.88: history size (cliphist -max-items), keep the clipboard when the app that copied closes,
-            // a second key before deleting in the launcher (services/Clipboard.qml, lib/clipboard.js)
             SettingRow {
                 icon: "format_list_numbered"; title: I18n.tr("Số mục lịch sử tối đa")
                 description: I18n.tr("Mục cũ nhất bị bỏ khi vượt; áp dụng từ lần chép kế tiếp")
@@ -165,7 +159,6 @@ ColumnLayout {
                 description: I18n.tr("Trong launcher: nhấn Delete (hoặc Enter ở lệnh xoá lịch sử) hai lần")
                 CfgSwitch { key: "clipboard.confirmDelete"; def: false }
             }
-            // 6.133: the history on disk only encrypted (services/ClipCrypt.qml, lib/clipcrypt.js)
             SettingRow {
                 icon: "enhanced_encryption"; title: I18n.tr("Mã hoá lịch sử khi lưu đĩa")
                 description: ClipCrypt.on && ClipCrypt.error !== "" ? I18n.tr(ClipCrypt.error)
@@ -181,7 +174,6 @@ ColumnLayout {
                     CfgSwitch { key: "clipboard.encrypt"; def: false }
                 }
             }
-            // 6.40: tidy, export / import (services/Clipboard.qml, lib/cliptidy.js); pins are never wiped
             SettingRow {
                 icon: "restart_alt"; title: I18n.tr("Xoá lịch sử mỗi lần đăng nhập"); description: I18n.tr("Mục đã ghim giữ nguyên; nạp lại shell không xoá")
                 CfgSwitch { key: "clipboard.clearOnStart"; def: false }
@@ -209,7 +201,6 @@ ColumnLayout {
                 }
             }
 
-            // 6.65: snippets (config snippets, lib/snippets.js, services/Snippets.qml) — launcher & or IPC copies one
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -224,8 +215,6 @@ ColumnLayout {
                     onClicked: Snippets.put(Snippets.list.concat([{ key: Sn.newKey(Snippets.list), label: "", text: I18n.tr("Ngày {date}") }]))
                 }
             }
-            // (a model of the count, each row reading its entry: saving one field gives a new list, and a model
-            // of the list itself rebuilt every row — the field clicked next was gone before it was typed in)
             Repeater {
                 model: Snippets.list.length
                 StyledRect {
@@ -237,7 +226,6 @@ ColumnLayout {
                     implicitHeight: snipCol.implicitHeight + Theme.padding.normal * 2
                     radius: Theme.rounding.normal
                     color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
-                    // one field changed → the whole list written again (an emptied key or text drops the entry)
                     function put(key: string, v: string): void {
                         if ((snip.modelData[key] ?? "") === v) return;
                         Snippets.put(Snippets.list.map((e, i) => i === snip.index ? Object.assign({}, e, { [key]: v }) : e));
@@ -277,7 +265,7 @@ ColumnLayout {
                         }
                         TextArea {
                             id: snipText
-                            Keys.onPressed: e => EmacsKeys.handle(snipText, e, [], false)   // 6.106
+                            Keys.onPressed: e => EmacsKeys.handle(snipText, e, [], false)
                             Layout.fillWidth: true
                             Layout.minimumHeight: 60
                             wrapMode: TextEdit.Wrap
@@ -295,7 +283,6 @@ ColumnLayout {
                 }
             }
 
-            // 6.66: turn a provider off (its prefix becomes plain text) and order the "/" list (lib/launcher.js providerList)
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -333,7 +320,6 @@ ColumnLayout {
                 onClicked: { Config.set("launcher.providerOrder", []); Config.set("launcher.providersOff", []); }
             }
 
-            // 6.66.1: providers the user's scripts add (lib/scriptprov.js; services/ScriptSearch.qml runs them)
             SectionTitle { text: "Nguồn do script thêm" }
             SettingRow {
                 icon: "extension"; title: I18n.tr("Thêm nguồn tìm kiếm bằng lệnh")
@@ -344,7 +330,6 @@ ColumnLayout {
                     onClicked: Config.set("launcher.scriptProviders", page.scriptList.concat([{ prefix: page.freePrefix(), label: "", icon: Sp.ICON, command: "", run: "" }]))
                 }
             }
-            // (a model of the count, each row reading its entry — tests/settings-list-editors.test.js)
             Repeater {
                 model: page.scriptList.length
                 StyledRect {

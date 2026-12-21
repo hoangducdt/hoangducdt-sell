@@ -5,10 +5,6 @@ import qs.theme
 import qs.services
 import "../../lib/baractions.js" as A
 
-// 6.57: the user's mouse actions on a bar module (config bar.actions.<mod>, lib/baractions.js),
-// laid over the module. It takes only the buttons / wheel set there: any other click, scroll or
-// hover goes on to the module underneath as before. 6.62: a right click opens the module's own menu
-// of commands (bar.actions.<mod>.menu, modules/bar/BarMenu.qml) when no right-click command is set.
 MouseArea {
     id: root
     property string mod: ""

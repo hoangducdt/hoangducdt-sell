@@ -2,11 +2,10 @@ import QtQuick
 import QtQuick.Controls
 import qs.theme
 
-// Slim slider: thin rounded track, primary fill, round knob with a soft ring.
 Slider {
     id: root
 
-    property string icon: ""          // kept for API compatibility (not drawn on the slim track)
+    property string icon: ""
     property real track: 6
 
     implicitHeight: 22

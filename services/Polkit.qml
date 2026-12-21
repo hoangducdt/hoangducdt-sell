@@ -3,7 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Polkit
 
-// Polkit authentication agent. The password only goes to flow.submit(); never logged.
 Singleton {
     id: root
 

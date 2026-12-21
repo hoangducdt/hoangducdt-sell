@@ -5,8 +5,6 @@ import qs.theme
 import qs.components
 import "../../lib/deskinfo.js" as D
 
-// 6.73.2: a quote — the same all day (or hour), from the built-in list or the user's own.
-// Long ones shrink to fit the box.
 Item {
     id: root
     required property Item body

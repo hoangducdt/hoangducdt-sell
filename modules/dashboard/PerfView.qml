@@ -11,16 +11,12 @@ import "../../lib/widgets.js" as W
 import "../../lib/processes.js" as Ps
 import "../../lib/proc.js" as Proc
 
-// The resources chosen in Settings (Thanh trạng thái → Bảng điều khiển · Hiệu năng: the desktop
-// "Tài nguyên" widget's options and drawing — rows of cells, rings / bars / numbers, any disk, network)
-// + their history + the user's busiest processes. `compact` = the first row only.
 ColumnLayout {
     id: root
 
-    // Uses SysInfo only while shown and active; transitions are balanced (held flag).
     property bool active: true
     readonly property bool want: visible && active
-    property int held: 0                  // SysInfo token (0 = not held)
+    property int held: 0
     function syncHold(): void {
         if (want && !held) held = SysInfo.acquire(root.cells.concat(["cpu", "ram", "gpu", "disk:/"]), false);
         else if (!want && held) { SysInfo.release(held); held = 0; }
@@ -38,28 +34,21 @@ ColumnLayout {
     readonly property var opts: Sys.perfOptions(Config.get("dashboard.perf", ({})))
     readonly property var rows: root.compact ? root.opts.rows.slice(0, 1) : root.opts.rows
     readonly property var cells: root.rows.reduce((a, r) => a.concat(r), [])
-    // (its value is a new object on every Config.set: the handler watches this — audit 10 R5#1/#2)
     readonly property string cellsKey: JSON.stringify(cells)
-    // the graph: one line per cell with a 0..1 value (not the network, it has its own graph)
-    // (a fan / voltage sensor has no 0..1 value: no line)
     readonly property var sources: root.cells.filter(id => id !== "net" && ((id !== "gpu" && id !== "vram" && id !== "gputemp") || !!SysInfo.gpu)
                                                       && (!Sys.isHw(id) || Sys.hwKind(id) === "temp"))
-    // the wallpaper palette is often near-monochrome: rotate the hue of the primary colour so every
-    // source keeps its own clearly different colour (graph lines, legend)
     function hue(k) {
         const c = Qt.color(Theme.colors.m3primary);
-        // (golden-ratio steps: any number of lines stay apart — 0.2 steps repeated from the 6th)
         return Qt.hsla((Math.max(0, c.hslHue) + k * 0.618034) % 1, Math.max(0.55, c.hslSaturation), c.hslLightness, 1);
     }
     function nameOf(id: string): string {
         if (id.indexOf("disk:") === 0) { const m = SysInfo.mountList.find(x => x.path === id.slice(5)); return I18n.tr("Ổ") + " " + (m?.label || id.slice(5)); }
-        if (Sys.isHw(id)) return Sys.hwTitle(SysInfo.hwList, id);          // 6.61.1: a hwmon sensor
+        if (Sys.isHw(id)) return Sys.hwTitle(SysInfo.hwList, id);
         return ({ cpu: "CPU", temp: I18n.tr("Nhiệt độ CPU"), gpu: "GPU", gputemp: I18n.tr("Nhiệt độ GPU"), vram: "VRAM", ram: "RAM", swap: "Swap" })[id] ?? id;
     }
 
     UsageWidget {
         Layout.fillWidth: true
-        // as the widget shares its height: a ring row needs more than a bar / number row
         Layout.preferredHeight: root.rows.reduce((h, r) => h + (r.some(c => c !== "net" && W.lookOf(root.opts, c) === "rings") ? (root.compact ? 110 : 150)
                                                               : r.includes("net") ? 100 : 64), 0) + 20
         rows: root.rows
@@ -69,7 +58,6 @@ ColumnLayout {
         active: root.want
     }
 
-    // Details + the history of every shown source (one line each, its ring's colour)
     RowLayout {
         visible: !root.compact
         Layout.fillWidth: true
@@ -133,8 +121,6 @@ ColumnLayout {
         }
     }
 
-    // The user's busiest processes (lib/processes.js): top runs only while this list is on screen.
-    // Stopping one asks first (a second click); a process that ignored SIGTERM gets SIGKILL next time.
     ColumnLayout {
         id: procs
         visible: !root.compact
@@ -143,8 +129,8 @@ ColumnLayout {
         readonly property bool want: root.want && !root.compact
         property var all: []
         property int shellPid: 0
-        property int asking: 0            // the PID asked about once
-        property var termed: ({})         // PID → sent SIGTERM already
+        property int asking: 0
+        property var termed: ({})
         function stop(p: var): void {
             if (asking !== p.pid) { asking = p.pid; askReset.restart(); return; }
             asking = 0;
@@ -155,7 +141,6 @@ ColumnLayout {
             const t = Object.assign({}, termed); t[p.pid] = true; termed = t;
         }
         Timer { id: askReset; interval: 4000; onTriggered: procs.asking = 0 }
-        // 6.64: a row's right-click actions — pause / resume (SIGSTOP / SIGCONT), lower its priority (renice)
         property int menuPid: 0
         function run(argv: var): void {
             if (!argv || killer.running) return;
@@ -163,11 +148,9 @@ ColumnLayout {
             killer.running = true;
         }
         Process { running: true; command: ["sh", "-c", "echo $PPID"]; stdout: StdioCollector { onStreamFinished: procs.shellPid = parseInt(text) || 0 } }
-        property int cores: 0             // top's %CPU is of one core: shown as a share of the whole machine
+        property int cores: 0
         Process { running: true; command: Proc.run(["nproc"]); stdout: StdioCollector { onStreamFinished: procs.cores = parseInt(text) || 0 } }
         Process { id: topProc; command: Proc.run(Ps.topArgv(Paths.user)); stdout: StdioCollector { onStreamFinished: if (procs.asking === 0) procs.all = Ps.parse(text) } }
-        // paused while a stop is being confirmed (a run already going is dropped too): the rows, sorted by
-        // CPU, must not move under the second click
         Timer { running: procs.want && procs.asking === 0 && procs.menuPid === 0; repeat: true; triggeredOnStart: true; interval: 3000; onTriggered: if (!topProc.running) topProc.running = true }
         Process { id: killer; onExited: if (procs.want && !topProc.running) topProc.running = true }
 
@@ -176,7 +159,6 @@ ColumnLayout {
             Layout.fillWidth: true; Layout.bottomMargin: 4; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
             text: I18n.tr("Xếp theo CPU, làm mới mỗi 3 giây. CPU = phần trăm của cả máy (%1 luồng); RAM = bộ nhớ thật tiến trình đang chiếm.").arg(procs.cores || "?")
         }
-        // column titles, aligned with the rows below
         RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.padding.normal
@@ -190,7 +172,7 @@ ColumnLayout {
             Chip { id: stopW; visible: false; icon: "close"; text: I18n.tr("Dừng") }
         }
         Repeater {
-            model: Ps.shown(procs.all, 8)          // 6.64: + the paused ones
+            model: Ps.shown(procs.all, 8)
             StyledRect {
                 id: prow
                 required property var modelData
@@ -202,7 +184,6 @@ ColumnLayout {
                 implicitHeight: 40 + (menu ? 40 : 0)
                 radius: Theme.rounding.small
                 color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
-                // 6.64: right click — this row's actions below it
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.RightButton
@@ -223,7 +204,6 @@ ColumnLayout {
                     StyledText { Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight; text: Sys.cpuShare(prow.modelData.cpu, procs.cores).toFixed(1) + "%"; font.family: Theme.monoFamily }
                     StyledText { Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: Sys.formatBytes(prow.modelData.mem); color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily }
                     Chip {
-                        // hidden but keeping its room: the columns stay aligned
                         readonly property bool can: !Ps.protectedProc(prow.modelData) && prow.modelData.pid !== procs.shellPid
                         opacity: can ? 1 : 0
                         enabled: can

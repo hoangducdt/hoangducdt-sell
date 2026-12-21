@@ -3,7 +3,6 @@ import qs.theme
 import qs.services
 import "../lib/tooltips.js" as Tips
 
-// Round icon button. type: "text" (transparent) | "tonal" | "filled"
 StyledRect {
     id: root
 
@@ -14,7 +13,6 @@ StyledRect {
     property bool disabled: false
     property int padding: Theme.padding.small
     property alias iconSize: label.font.pixelSize
-    // shown after a short hover (components/Tooltip.qml); default: what this icon usually means (lib/tooltips.js)
     property string tooltip: Tips.forIcon(label.icon)
     signal clicked(var mouse)
 

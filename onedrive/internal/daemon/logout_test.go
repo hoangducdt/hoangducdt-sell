@@ -9,9 +9,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// audit 6.159.10 F-R2-14: after signing out, an upload session already open went on sending (its URL needs
-// no token), and the round went on. Signing out stops the round and forgets the open sessions; signed out,
-// no round starts.
 func TestLogoutStopsUploads(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "db"))
 	if err != nil {
@@ -40,7 +37,6 @@ func TestLogoutStopsUploads(t *testing.T) {
 	if len(q) != 1 || q[0].UploadURL != "" || q[0].Offset != 0 {
 		t.Fatalf("%+v: the open session kept", q)
 	}
-	// signed out: a round does not start (no runner here — it would be used)
 	d.NeedLogin = func() bool { return true }
 	d.once(ctx)
 	if s, _ := d.Status(ctx); s["state"] != StateNeedLogin {

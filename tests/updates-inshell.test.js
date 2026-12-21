@@ -2,8 +2,6 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const U = require("../lib/updates.js");
 
-// 6.33.1: the system upgrade run inside the shell — pacman through pkexec (polkit asks), the AUR helper as the
-// user with pkexec as its sudo; AUR left to a terminal when PKGBUILDs must be reviewed.
 test("shellUpgradeSteps: repo through pkexec, never sudo; AUR helper as the user", () => {
     const s = U.shellUpgradeSteps("paru", false, true, true);
     assert.deepStrictEqual(s.steps.map(x => x.what), ["repo", "aur"]);
@@ -22,7 +20,7 @@ test("shellUpgradeSteps: repo through pkexec, never sudo; AUR helper as the user
 test("shellUpgradeSteps: review mode or no AUR update → no AUR step", () => {
     const r = U.shellUpgradeSteps("paru", true, true, true);
     assert.deepStrictEqual(r.steps.map(x => x.what), ["repo"]);
-    assert.strictEqual(r.aurInTerminal, true);   // PKGBUILDs are read in a terminal
+    assert.strictEqual(r.aurInTerminal, true);
     assert.deepStrictEqual(U.shellUpgradeSteps("paru", false, false, true).steps.map(x => x.what), ["repo"]);
     assert.strictEqual(U.shellUpgradeSteps("paru", false, false, true).aurInTerminal, false);
     assert.deepStrictEqual(U.shellUpgradeSteps("", false, true, true).steps.map(x => x.what), ["repo"]);

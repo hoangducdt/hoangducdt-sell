@@ -4,8 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.132.2: one activity on the bar's island (services/Island.qml): an icon, a title and a line under it,
-// fitted to the bar's height; a click lets it go at once.
 Item {
     id: root
     property var item: null
@@ -30,7 +28,6 @@ Item {
             elide: Text.ElideRight
             size: "small"
             font.weight: Font.DemiBold
-            // (the titles lib/island.js makes are Vietnamese keys; a notification's own text passes through)
             text: I18n.tr(root.item?.title ?? "")
         }
         StyledText {

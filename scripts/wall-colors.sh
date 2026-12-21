@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# Sample a few pixels of each wallpaper for the picker's colour filter.
-# stdin: one path per line. stdout: "<path>\t#RRGGBB #RRGGBB ..." per line.
-# Runs at the lowest priority; a file that fails prints an empty sample list.
 # shellcheck source=scripts/lib.sh
 . "$(dirname "$0")/lib.sh"
 renice -n 19 $$ >/dev/null 2>&1
 ionice -c3 -p $$ >/dev/null 2>&1
-# 6.72: `--size`: "<path>\t<W>x<H>" per line instead (headers only: identify -ping, ffprobe); empty if unreadable.
 coder_of() {
     case "${1,,}" in
         *.jpg|*.jpeg) echo jpeg ;; *.png) echo png ;; *.webp) echo webp ;; *.bmp) echo bmp ;; *.gif) echo gif ;; *) return 1 ;;
@@ -30,12 +26,9 @@ while IFS= read -r f; do
     [ -n "$f" ] || continue
     case "${f,,}" in
         *.mp4|*.webm|*.mkv|*.mov)
-            # (a frame of its own: ffmpegthumbnailer, else ffmpeg — the only way here used to be the first)
             fr=$(mktemp --suffix=.jpg) && sell_frame_of "$f" "$fr" 64 && hex=$(sample "$fr") || hex=""
             rm -f "$fr" ;;
         *)
-            # Force the decoder from the extension: never let ImageMagick sniff the content
-            # (a ".jpg" that is really SVG/MVG/MSL must not reach those coders).
             case "${f,,}" in
                 *.jpg|*.jpeg) coder=jpeg ;; *.png) coder=png ;; *.webp) coder=webp ;;
                 *.bmp) coder=bmp ;; *.gif) coder=gif ;; *) printf '%s\t\n' "$f"; continue ;;

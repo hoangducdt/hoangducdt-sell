@@ -1,10 +1,9 @@
-// 6.14 alarms: a clock time, repeated on chosen weekdays (none = once), snooze.
 process.env.TZ = "Asia/Ho_Chi_Minh";
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const A = require("../lib/alarms.js");
 
-const at = (y, mo, d, h, mi) => new Date(y, mo - 1, d, h, mi).getTime();   // 2026-12-14 is a Monday
+const at = (y, mo, d, h, mi) => new Date(y, mo - 1, d, h, mi).getTime();
 
 test("normalize: bad entries dropped, days sorted and unique, ids kept", () => {
     assert.deepEqual(A.normalize([{ id: "a", time: "7:05", days: [5, 1, 1], on: true, label: "Dậy" },

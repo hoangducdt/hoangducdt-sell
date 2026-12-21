@@ -20,7 +20,6 @@ print(m.level(array.array("h", [0]*800)), round(m.level(array.array("h", [1000]*
 test("voice-rec: no default → a USB/Bluetooth headset mic before the board's analog input; pw-record runs with --raw", () => {
     const r = py(`print(m.pick_source(["alsa_input.pci-0.analog-stereo", "alsa_input.usb-Razer.analog-stereo"], ""))`);
     assert.equal(r.stdout.trim(), "alsa_input.usb-Razer.analog-stereo", r.stderr);
-    // (without --raw, pw-record writes an AU stream to stdout: big-endian samples read as noise)
     assert.match(require("node:fs").readFileSync(path.join(__dirname, "../scripts/voice-rec.py"), "utf8"), /\["pw-record", "--raw",/);
 });
 

@@ -4,20 +4,16 @@ import Quickshell
 import Quickshell.Io
 import "../lib/syslocale.js" as Lc
 
-// 6.127: region & formats of the whole session (lib/syslocale.js): ~/.config/environment.d/60-sell-locale.conf,
-// read by the systemd user manager at the next login. Read when Settings → Chung shows it; nothing in the
-// background.
 Singleton {
     id: root
 
-    property var locales: []        // generated on this machine
-    property var choice: ({})       // { LC_TIME: "vi_VN.UTF-8", … } — what our file sets
-    property var env: ({})          // what this session runs with
+    property var locales: []
+    property var choice: ({})
+    property var env: ({})
     property bool loaded: false
-    property bool changed: false    // written in this session: applies at the next login
+    property bool changed: false
     readonly property string file: Paths.configHome + "/environment.d/60-sell-locale.conf"
 
-    // what a category runs with now: the user manager's, else this shell's own environment
     function inUse(key: string): string {
         return env[key] || Quickshell.env(key) || env.LANG || Quickshell.env("LANG") || "C";
     }

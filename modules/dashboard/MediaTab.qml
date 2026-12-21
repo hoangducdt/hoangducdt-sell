@@ -6,8 +6,6 @@ import qs.services
 import qs.components
 import "../media"
 
-// Dashboard Media tab: on the left the spinning disc ringed by the equaliser, the track and the
-// controls; on the right lyrics or the system equaliser.
 RowLayout {
     id: root
 
@@ -55,7 +53,6 @@ RowLayout {
             color: Theme.colors.m3onSurfaceVariant
             elide: Text.ElideRight
         }
-        // the player: switch between several, pin one (5.78)
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
             visible: !!root.p

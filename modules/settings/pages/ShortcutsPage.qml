@@ -10,15 +10,11 @@ import "../../../lib/kdl.js" as Kdl
 import "../../../lib/bindedit.js" as Be
 import qs.config
 
-// The shell's shortcuts (niri/sell.kdl → ~/.config/niri/sell-binds.kdl, written by NiriConf) and
-// the user's own niri binds, each with what it does. Keys the user bound themselves are never
-// taken by the shell; their own binds without a description show none.
 ColumnLayout {
     id: page
 
     readonly property var shell: Binds.listBinds(NiriConf.sellKdl, Kdl.parse)
     readonly property var skipped: { const m = {}; for (const s of NiriConf.shellBinds.skipped) m[s.key] = s; return m; }
-    // the user's binds, minus the dead ones the shell takes over
     readonly property var takenKeys: NiriConf.shellBinds.applied.map(Binds.normKey)
     readonly property var userBinds: Binds.listBinds(NiriConf.userKdl, Kdl.parse)
     readonly property var own: userBinds.filter(b => takenKeys.indexOf(Binds.normKey(b.key)) < 0)
@@ -34,7 +30,6 @@ ColumnLayout {
         icon: "keyboard"
         onClicked: { ShellState.settingsOpen = false; ShellState.toggle("cheatsheet", ""); }
     }
-    // 6.130: entries of your own in the cheatsheet (lib/binds.js customItems)
     SettingRow {
         icon: "note_add"; title: I18n.tr("Mục tự thêm vào bảng phím tắt")
         description: I18n.tr("Mỗi mục: Nhóm | Phím | Việc (bỏ nhóm: vào nhóm Của tôi), vd. Vim | :wq | Lưu và thoát")
@@ -54,7 +49,6 @@ ColumnLayout {
         size: "small"
         color: Theme.colors.m3onSurfaceVariant
     }
-    // 6.53: change / turn off a shell shortcut (shortcuts.keys → sell-binds.kdl; the user's files untouched)
     readonly property var keys: Config.get("shortcuts.keys", ({}))
     function keyOf(b: var): string { return Object.prototype.hasOwnProperty.call(keys, b.key) ? keys[b.key] : b.key; }
     function setKey(orig: string, k: var): void {
@@ -62,7 +56,7 @@ ColumnLayout {
         if (k === null) delete m[orig]; else m[orig] = k;
         Config.set("shortcuts.keys", m);
     }
-    property string editing: ""      // the row being edited: "" · a shell bind's key in sell.kdl · "u:<user key>"
+    property string editing: ""
     function labelled(c: var): var { return c ? Object.assign({ label: page.desc(c) || c.action }, c) : null; }
     Repeater {
         model: page.shell
@@ -106,7 +100,6 @@ ColumnLayout {
         size: "small"
         color: Theme.colors.m3onSurfaceVariant
     }
-    // 6.53.1: a user bind given a new key in the file that holds it (NiriBinds → niri-cfg-write.sh)
     function userBindOf(b: var): var { return NiriBinds.binds.find(x => x.key === b.key && x.raw === b.raw) ?? null; }
     Repeater {
         model: page.own
@@ -130,7 +123,6 @@ ColumnLayout {
             BindEditor {
                 visible: page.editing === uRow.rowId
                 current: uRow.modelData.key
-                // the user's other keys, and the keys the shell holds now (it would give its own up)
                 conflictOf: k => page.labelled(Be.conflict(k, "", [], page.userBinds.filter(b => b.key !== uRow.modelData.key), {}, Binds.normKey)
                                   ?? Be.conflict(k, "", page.shell, [], page.keys, Binds.normKey))
                 onSaved: k => { if (k !== uRow.modelData.key) NiriBinds.rekey(uRow.where, k); page.editing = ""; }

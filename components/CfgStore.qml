@@ -4,27 +4,22 @@ import Quickshell.Io
 import qs.services
 import "../lib/cfgqueue.js" as Q
 
-// Config files read and edited in place from Settings (NiriCfg, AppCfg). Edits are queued: each
-// function is applied to the text as last written, so quick successive changes are never lost.
-// The writer script gets the new text on stdin and the md5 of the text the edit was based on
-// (--expect); exit 3 = the file changed elsewhere → read again, the same edit once more.
 Scope {
     id: store
 
-    required property var files                // key → absolute path
-    required property var writeCommand         // (key, md5 of the text read | "none") → argv
-    property var displayName: k => files[k]     // in "Saved …"
-    property string invalidPrefix: I18n.tr("Lỗi cú pháp, không lưu: ")   // exit 2
+    required property var files
+    required property var writeCommand
+    property var displayName: k => files[k]
+    property string invalidPrefix: I18n.tr("Lỗi cú pháp, không lưu: ")
 
-    property var texts: ({})          // key → current text
-    property var exists: ({})         // key → the file was read (false: missing / unreadable)
+    property var texts: ({})
+    property var exists: ({})
     property string message: ""
-    property bool messageOk: false    // last message is a success (message text is translated)
+    property bool messageOk: false
     property string messageKey: ""
     property bool busy: false
-    property string waitReload: ""     // a write found the file changed: retried once it is read again
+    property string waitReload: ""
     property var queue: []
-    // every queued edit ends with this: written, rejected, a no-op or a failing edit function
     signal jobDone(string key)
 
     function text(k: string): string { return texts[k] ?? ""; }
@@ -33,7 +28,6 @@ Scope {
         queue = queue.concat([{ key: k, fn }]);
         if (!busy) next();
     }
-    // later edits were based on text that was not written: each one still ends (jobDone)
     function dropQueue(): void { const q = queue; queue = []; for (const j of q) jobDone(j.key); }
     function next(): void {
         while (queue.length) {
@@ -55,9 +49,7 @@ Scope {
     }
     function _set(prop: string, k: string, v: var): void { const o = Object.assign({}, store[prop]); o[k] = v; store[prop] = o; }
 
-    // the re-read never reported (unreadable file…): go on rather than stay busy
     Timer { id: reloadGuard; interval: 3000; onTriggered: if (store.waitReload) { store.waitReload = ""; store.busy = false; store.next(); } }
-    // Instantiator (not Repeater): a Singleton is not an Item, a Repeater there creates nothing
     Instantiator {
         id: readers
         model: Object.keys(store.files)
@@ -68,8 +60,6 @@ Scope {
             printErrors: false
             onFileChanged: reload()
             onLoaded: { store._set("texts", modelData, text()); store._set("exists", modelData, true); store._reread(modelData); }
-            // gone (deleted, link broken): an edit then creates it (--expect none), not "changed elsewhere"
-            // (texts[k] undefined again = "could not read", as before it was ever read)
             onLoadFailed: { const t = Object.assign({}, store.texts); delete t[modelData]; store.texts = t; store._set("exists", modelData, false); store._reread(modelData); }
         }
     }
@@ -81,7 +71,7 @@ Scope {
         property bool exitedOk: false
         property var job: null
         stdinEnabled: true
-        onStarted: { write(content); stdinEnabled = false; }   // EOF → the script reads it all
+        onStarted: { write(content); stdinEnabled = false; }
         stderr: StdioCollector { id: werr }
         onExited: code => {
             exitedOk = true;
@@ -92,7 +82,7 @@ Scope {
                 store.waitReload = key;
                 store.load(key);
                 reloadGuard.restart();
-                return;                     // (busy until it is read: next() runs from the reader)
+                return;
             }
             if (what === "saved") { store._set("texts", key, content); store._set("exists", key, true); }
             else store.dropQueue();
@@ -107,7 +97,6 @@ Scope {
             store.jobDone(key);
             store.next();
         }
-        // a process that never starts emits no `exited`
         onRunningChanged: if (!running && store.busy && !exitedOk) {
             store.busy = false; store.dropQueue(); stdinEnabled = true;
             store.messageKey = key;

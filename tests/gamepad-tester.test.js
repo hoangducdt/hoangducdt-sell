@@ -1,9 +1,7 @@
-// 6.144.2: the gamepad tester (lib/gamepad.js) — which js button / axis is which control
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const G = require("../lib/gamepad.js");
 
-// an Xbox 360 pad (xpad): KEY / ABS bitmaps as in /proc/bus/input/devices
 const XPAD = `I: Bus=0003 Vendor=045e Product=028e Version=0114
 N: Name="Microsoft X-Box 360 pad"
 H: Handlers=event19 js0
@@ -26,18 +24,16 @@ test("parseDevices keeps the bitmaps and the vendor (for the tester)", () => {
     assert.equal(p.vendor, "045e");
     assert.equal(p.key, "7cdb000000000000 0 0 0 0");
     assert.equal(p.abs, "3003f");
-    assert.equal(p.rumble, true);                 // 6.144.3: FF_RUMBLE (0x50) in B: FF=
+    assert.equal(p.rumble, true);
     assert.equal(G.parseDevices(XPAD.replace(/B: FF=.*\n/, ""))[0].rumble, false);
 });
 
 test("jsMap: joydev's order — buttons from BTN_JOYSTICK up, then BTN_MISC…; axes by code", () => {
-    const m = G.jsMap(G.bits("7cdb000000000000 0 0 0 0"), G.bits("3003f"), "054c");   // (Sony: codes as they are)
+    const m = G.jsMap(G.bits("7cdb000000000000 0 0 0 0"), G.bits("3003f"), "054c");
     assert.deepEqual(m.buttons.map(c => G.CONTROL[c]), ["south", "east", "north", "west", "lb", "rb", "select", "start", "mode", "l3", "r3"]);
     assert.deepEqual(m.axes.map(c => G.AXIS[c]), ["lx", "ly", "lt", "rx", "ry", "rt", "hatx", "haty"]);
-    // a joystick with BTN_TRIGGER (0x120) and BTN_0 (0x100): 0x120 first
     const j = G.jsMap([0x100, 0x120, 0x121], []);
     assert.deepEqual(j.buttons, [0x120, 0x121, 0x100]);
-    // keys below BTN_MISC never reach js
     assert.deepEqual(G.jsMap([30, 0x130], []).buttons, [0x130]);
 });
 
@@ -59,13 +55,13 @@ test("testerStep: js events → controls held, sticks −1…1, triggers 0…1, 
     assert.equal(s.axes.lx, 1);
     s = G.testerStep(s, { kind: "axis", number: 1, value: -32767 }, map);
     assert.equal(s.axes.ly, -1);
-    s = G.testerStep(s, { kind: "axis", number: 2, value: -32767 }, map);   // trigger at rest
+    s = G.testerStep(s, { kind: "axis", number: 2, value: -32767 }, map);
     assert.equal(s.axes.lt, 0);
-    s = G.testerStep(s, { kind: "axis", number: 5, value: 32767 }, map);    // pressed fully
+    s = G.testerStep(s, { kind: "axis", number: 5, value: 32767 }, map);
     assert.equal(s.axes.rt, 1);
-    s = G.testerStep(s, { kind: "axis", number: 6, value: -32767 }, map);   // d-pad left
+    s = G.testerStep(s, { kind: "axis", number: 6, value: -32767 }, map);
     assert.equal(s.axes.hatx, -1);
-    s = G.testerStep(s, { kind: "button", number: 20, value: 1 }, map);     // not in the map
+    s = G.testerStep(s, { kind: "button", number: 20, value: 1 }, map);
     assert.deepEqual(s.extra, [20]);
     s = G.testerStep(s, { kind: "button", number: 20, value: 0 }, map);
     assert.deepEqual(s.extra, []);
@@ -78,9 +74,6 @@ test("dpad: from the hat axes or from d-pad buttons", () => {
     assert.deepEqual(G.dpad({ held: { dup: true }, axes: {} }), { up: true, down: false, left: false, right: false });
 });
 
-// Xbox-style drivers (xpad, xpadneo, hid-microsoft…) send the X button (left) as BTN_X = 0x133, which the kernel
-// also names BTN_NORTH, and Y (top) as BTN_Y = BTN_WEST: by position they are swapped. Sony / Nintendo drivers
-// send the positions (2026-12-17: X showed as Y on an X-Box 360 pad).
 test("jsMap: an Xbox-style pad's X / Y by position; Sony / Nintendo as they are", () => {
     const keys = G.bits("7cdb000000000000 0 0 0 0");
     const names = v => G.jsMap(keys, [], v).buttons.slice(0, 4).map(c => G.CONTROL[c]);
@@ -110,14 +103,12 @@ test("circularity: farthest reach per 10°, error from the ideal circle, coverag
     let s = G.circleStats(c);
     assert.equal(s.coverage, 1);
     assert.ok(s.error < 0.01);
-    c = G.circleStep(G.circleStep(null, 0.1, 0), 0.9, 0);   // (the centre is not counted)
+    c = G.circleStep(G.circleStep(null, 0.1, 0), 0.9, 0);
     s = G.circleStats(c);
     assert.equal(s.coverage, 1 / G.BINS);
     assert.ok(Math.abs(s.error - 10) < 1e-9);
 });
 
-// 6.155.4: high-rate js events must be coalesced per frame (FrameAnimation) and never rebuild the
-// info Repeater on every event (raw.time inside its model recreated 6 columns hundreds of times/s)
 test("GamepadTester.qml: coalesces events on FrameAnimation and keeps info Repeater stable", () => {
     const fs = require("node:fs");
     const path = require("node:path");

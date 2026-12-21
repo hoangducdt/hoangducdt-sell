@@ -1,6 +1,4 @@
 "use strict";
-// Screenshot annotation (6.134.1): shapes in the image's own coordinates, an undo / redo history, the
-// image fitted to the screen, the output file next to the original.
 const test = require("node:test");
 const assert = require("node:assert");
 const A = require("../lib/annotate.js");
@@ -65,16 +63,15 @@ test("outName: <name>-chu-thich.png next to the original", () => {
 });
 
 test("styleFor: widths and text size are what the user sees on screen, in the picture's own pixels", () => {
-    const s = A.styleFor("#ff0000", 1, 0.5);   // picture shown at half size
+    const s = A.styleFor("#ff0000", 1, 0.5);
     assert.equal(s.width, A.WIDTHS[1] * 2);
     assert.equal(s.size, A.textSize(A.WIDTHS[1]) * 2);
     const t = A.textShape({ x: 1, y: 2 }, "hi", s);
     assert.equal(t.size, s.size);
     assert.equal(A.styleFor("#fff", 0, 1).width, A.WIDTHS[0]);
-    assert.equal(A.styleFor("#fff", 9, 0).width, A.WIDTHS[A.WIDTHS.length - 1]);   // bad index / scale: clamped, no NaN
+    assert.equal(A.styleFor("#fff", 9, 0).width, A.WIDTHS[A.WIDTHS.length - 1]);
 });
 
-// 6.134.2: crop + blur
 test("rectOf: a dragged rectangle, either direction, clamped to the picture, whole pixels", () => {
     assert.deepEqual(A.rectOf({ x1: 50, y1: 80, x2: 10.4, y2: 20.6 }, 100, 100), { x: 10, y: 21, w: 40, h: 59 });
     assert.deepEqual(A.rectOf({ x1: -20, y1: -5, x2: 300, y2: 40 }, 200, 100), { x: 0, y: 0, w: 200, h: 40 });
@@ -95,7 +92,6 @@ test("cropOf: the last crop in the history, or the whole picture", () => {
     h = A.add(h, A.finish(A.drag(A.begin("crop", { x: 700, y: 400 }), { x: 900, y: 600 })));
     assert.deepEqual(A.cropOf(h, 800, 500), { x: 700, y: 400, w: 100, h: 100 });
     assert.deepEqual(A.cropOf(A.undo(h), 800, 500), { x: 10, y: 10, w: 100, h: 50 });
-    // a crop that ends up (nearly) outside the picture: the whole picture, not an empty file
     const out = A.add(A.history(), { kind: "crop", x1: 900, y1: 600, x2: 1000, y2: 700 });
     assert.deepEqual(A.cropOf(out, 800, 500), { x: 0, y: 0, w: 800, h: 500 });
     assert.equal(A.isCropped(A.cropOf(h, 800, 500), 800, 500), true);
@@ -116,7 +112,7 @@ test("LATEST_SH: the newest screenshot of the folders given, else nothing (exit 
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "annot-"));
     try {
         const shots = path.join(d, "Screenshots"); fs.mkdirSync(shots);
-        const env = { PATH: process.env.PATH, HOME: d };   // no WAYLAND_DISPLAY: wl-paste finds no clipboard image
+        const env = { PATH: process.env.PATH, HOME: d };
         const run = () => cp.spawnSync("sh", ["-c", A.LATEST_SH, "sh", d, shots, path.join(d, "none")], { env, encoding: "utf8" });
         let r = run();
         assert.equal(r.status, 1); assert.equal(r.stdout, "");

@@ -1,4 +1,3 @@
-// 6.7: Do not disturb for a while — 15 min, 1 hour, or until the morning — then it turns itself off.
 process.env.TZ = "Asia/Ho_Chi_Minh";
 const test = require("node:test");
 const assert = require("node:assert/strict");

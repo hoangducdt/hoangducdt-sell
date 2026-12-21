@@ -1,6 +1,4 @@
 "use strict";
-// 6.91: config.json kept in versions (state dir, config-backups/): taken every N hours, or by hand /
-// by command (qs ipc call config backup); the newest `keep` stay; one restores the whole config.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");

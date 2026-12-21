@@ -9,9 +9,6 @@ import (
 	"testing"
 )
 
-// audit 6.159.10 F-R2-09: xdg-user-dirs-update --set put a plain file where ~/.config/user-dirs.dirs was
-// a link (into the user's dotfiles): their own file stayed as it was, the link gone. The link stays now,
-// what it points at is rewritten whole (a copy of it kept first).
 func TestSetUserDirKeepsLink(t *testing.T) {
 	if _, err := exec.LookPath("xdg-user-dirs-update"); err != nil {
 		t.Skip("no xdg-user-dirs-update")
@@ -54,9 +51,6 @@ func TestSetUserDirKeepsLink(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R3b-H2 / N3: the two drives' daemons read, changed and renamed user-dirs.dirs with no lock
-// between them — at login, both backing up, one folder lost (36–39 / 40 in the rerun): it pointed back at
-// $HOME, new files no longer sent, nothing said. One lock file for both now, over the whole change.
 func TestConcurrentSetUserDirFromTwoProcesses(t *testing.T) {
 	if _, err := exec.LookPath("xdg-user-dirs-update"); err != nil {
 		t.Skip("no xdg-user-dirs-update")
@@ -66,7 +60,6 @@ func TestConcurrentSetUserDirFromTwoProcesses(t *testing.T) {
 	if err := os.MkdirAll(cfg, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// (the child reads HOME / XDG_CONFIG_HOME from the env it is given — the getenv here — not this process's)
 	env := map[string]string{"HOME": home, "XDG_CONFIG_HOME": cfg}
 	getenv := func(k string) string { return env[k] }
 	one := userDirSetter(getenv, filepath.Join(home, "state/hoangducdt/onedrive"))

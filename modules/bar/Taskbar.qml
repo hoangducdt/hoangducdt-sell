@@ -7,15 +7,11 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Taskbar (6.6): a button per window — the active workspace, every workspace of this screen, or all
-// (bar.taskbar.scope, lib/niri.js taskbarWindows) — with the app icon and, on a horizontal bar, its
-// title. Click focuses, middle click closes; the focused one is highlighted, one asking for
-// attention (is_urgent) is outlined in the error colour.
 GridLayout {
     id: root
 
     required property string screenName
-    readonly property var barS: Theme.barFor(root.screenName)   // this screen's bar sizes (3.18.4)
+    readonly property var barS: Theme.barFor(root.screenName)
     readonly property bool vertical: Theme.barVerticalFor(root.screenName)
     readonly property string scope: Config.forScreen("bar", screenName, "taskbar.scope", "workspace")
     readonly property bool titles: Config.forScreen("bar", screenName, "taskbar.titles", true) && !vertical
@@ -29,7 +25,6 @@ GridLayout {
     columnSpacing: 2
 
     Repeater {
-        // keyed by window id: a title change updates its button instead of rebuilding them all
         model: ScriptModel { objectProp: "id"; values: root.wins }
         StyledRect {
             id: item
@@ -76,7 +71,6 @@ GridLayout {
                     }
                 }
             }
-            // 6.136.2: hovering a moment shows the window (modules/bar/BarWindows.qml) instead of its title
             readonly property bool previews: Config.get("bar.taskbar.previews", true) === true
             BarInfo { target: item; icon: ""; text: item.title; hovered: layer.hovered && !item.previews }
             Timer {

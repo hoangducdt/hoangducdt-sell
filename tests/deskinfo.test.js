@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const D = require("../lib/deskinfo.js");
 
-// 6.73.2: the quote and uptime widgets
 test("built-in quotes: text and author on each", () => {
     assert.ok(D.QUOTES.length >= 20);
     for (const q of D.QUOTES) assert.ok(q.text && q.by, JSON.stringify(q));
@@ -13,7 +12,6 @@ test("parseQuotes: one per line or between |, an author after —", () => {
         [{ text: "Be kind", by: "Someone" }, { text: "Just ship it", by: "" }, { text: "Keep going", by: "Me" }]);
     assert.deepEqual(D.parseQuotes("  |  \n"), []);
     assert.deepEqual(D.parseQuotes(null), []);
-    // a dash inside the words is not an author
     assert.deepEqual(D.parseQuotes("well-made things"), [{ text: "well-made things", by: "" }]);
 });
 
@@ -26,7 +24,6 @@ test("pickQuote: same all day (or hour), the next one after, empty list → null
     assert.equal(D.pickQuote(l, h1, "hour"), D.pickQuote(l, h2, "hour"));
     assert.notEqual(D.pickQuote(l, h2, "hour"), D.pickQuote(l, h3, "hour"));
     assert.equal(D.pickQuote([], d1, "day"), null);
-    // every quote comes up over n days
     const seen = new Set();
     for (let i = 0; i < 3; i++) seen.add(D.pickQuote(l, new Date(2026, 0, 1 + i, 12), "day").text);
     assert.equal(seen.size, 3);
@@ -40,7 +37,7 @@ test("parseUptime / uptimeText", () => {
     assert.equal(D.uptimeText(59, tr), "< 1 phút");
     assert.equal(D.uptimeText(12 * 60 + 30, tr), "12 phút");
     assert.equal(D.uptimeText(4 * 3600 + 12 * 60, tr), "4 giờ 12 phút");
-    assert.equal(D.uptimeText(3 * 86400 + 4 * 3600 + 12 * 60, tr), "3 ngày 4 giờ");   // minutes dropped past a day
+    assert.equal(D.uptimeText(3 * 86400 + 4 * 3600 + 12 * 60, tr), "3 ngày 4 giờ");
     assert.equal(D.uptimeText(2 * 86400, tr), "2 ngày");
     assert.equal(D.uptimeText(-1, tr), "");
 });

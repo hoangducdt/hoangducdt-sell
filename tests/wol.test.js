@@ -1,4 +1,3 @@
-// 6.154: lib/wol.js — Wake-on-LAN: MACs checked, the magic packet, the socat command (sent to a local UDP port).
 const test = require("node:test");
 const assert = require("node:assert");
 const dgram = require("dgram");

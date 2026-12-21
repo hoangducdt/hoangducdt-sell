@@ -1,4 +1,3 @@
-// 6.56: shell event hooks — the user's own command per event, run through sh with SELL_* variables.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const H = require("../lib/hooks.js");
@@ -26,7 +25,6 @@ test("EVENTS lists every event the shell sends", () => {
     assert.deepEqual(H.EVENTS, ["startup", "wallpaper", "lock", "unlock", "power", "battery", "wifi", "sleep", "wake"]);
 });
 
-// 6.84: sleep / wake events, commands at idle thresholds
 test("sleep and wake are events too", () => {
     assert.ok(H.EVENTS.includes("sleep") && H.EVENTS.includes("wake"));
     assert.deepEqual(H.plan({ sleep: "sync" }, "sleep", {}), { command: ["sh", "-c", "sync"], environment: { SELL_EVENT: "sleep" } });

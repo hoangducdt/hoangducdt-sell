@@ -8,7 +8,7 @@ test("timezones: search by city or region, spaces = underscores, case-insensitiv
     assert.deepEqual(TZ.search(zones, "ho chi"), ["Asia/Ho_Chi_Minh"]);
     assert.deepEqual(TZ.search(zones, "Hồ Chí Minh"), ["Asia/Ho_Chi_Minh"]);
     assert.deepEqual(TZ.search(zones, "HONG"), ["Asia/Hong_Kong"]);
-    assert.deepEqual(TZ.search(zones, "lo"), ["Europe/London", "Australia/Lord_Howe"]);   // city starts with it
+    assert.deepEqual(TZ.search(zones, "lo"), ["Europe/London", "Australia/Lord_Howe"]);
     assert.deepEqual(TZ.search(zones, "asia").length, 3);
     assert.deepEqual(TZ.search(zones, ""), []);
     assert.equal(TZ.search(zones, "a", 2).length, 2);

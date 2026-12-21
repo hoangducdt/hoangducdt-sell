@@ -8,11 +8,6 @@ import "../lib/rgbreact.js" as RR
 import "../lib/rgb.js" as R
 import "../lib/proc.js" as Proc
 
-// 6.152: RGB lights that react (docs/6.152-rgb-reactive.md; Settings → Đèn RGB → Phản ứng): to the music
-// (Cava, the theme's main colour brighter with the sound), to the hotter of CPU / GPU (green → red), a flash
-// on a notification / a gamepad's battery running low, a red pulse while recording. While something reacts,
-// the Direct devices are streamed to through one connection (scripts/rgb-direct.py) and services/Rgb.qml
-// holds back its own settings; when nothing does any more, those are set back. Lock / sleep (Rgb.dark) win.
 Singleton {
     id: root
 
@@ -20,10 +15,10 @@ Singleton {
     readonly property bool usable: Rgb.active && Rgb.status === "ready" && !Rgb.dark && RR.directDevices(Rgb.devices).length > 0
     readonly property string mode: !usable ? "off" : set.mode === "music" && !Cava.active ? "off" : set.mode
     readonly property bool recording: usable && set.recording && Recorder.recording
-    property var flash: null              // { at, color } — three flashes
+    property var flash: null
     property real lvl: 0
-    property bool engaged: false          // streaming: the devices in Direct, Rgb's settings held back
-    property var last: null               // { color, at } last sent
+    property bool engaged: false
+    property var last: null
 
     readonly property int tick: usable ? RR.tickMs({ mode, flash, recording }) : 0
     Timer { interval: Math.max(16, root.tick); running: root.tick > 0; repeat: true; triggeredOnStart: true; onTriggered: root.step() }
@@ -48,7 +43,6 @@ Singleton {
         if (a && !direct.running) { direct.command = Proc.run(a); direct.running = true; }
         helper.running = true;
     }
-    // stop streaming; give the lights back to their own settings (not when going dark: Rgb sets them off)
     function release(restore: bool): void {
         if (!engaged) return;
         engaged = false;
@@ -71,7 +65,6 @@ Singleton {
         function onBatteryLow(): void { if (root.set.padLow) root.flashWith("#ffa000"); }
     }
 
-    // Cava / the temperatures only while their mode is on
     readonly property bool wantMusic: usable && set.mode === "music"
     onWantMusicChanged: wantMusic ? Cava.acquire() : Cava.release()
     property int sysToken: 0
@@ -81,7 +74,7 @@ Singleton {
         else if (!wantTemp && sysToken) { SysInfo.release(sysToken); sysToken = 0; }
     }
 
-    Process {   // (the devices to Direct mode: failed, Settings says so like a setting that failed)
+    Process {
         id: direct
         stderr: StdioCollector { id: directErr }
         onExited: code => { const e = R.applyResult(code, directErr.text); if (e) Rgb.applyError = e; }
@@ -90,6 +83,6 @@ Singleton {
         id: helper
         stdinEnabled: true
         command: Proc.guarded(["python3", Quickshell.shellDir + "/scripts/rgb-direct.py"])
-        onExited: code => { if (code !== 0 && root.engaged) { root.engaged = false; root.last = null; } }   // (no server: the next frame tries again)
+        onExited: code => { if (code !== 0 && root.engaged) { root.engaged = false; root.last = null; } }
     }
 }

@@ -3,11 +3,11 @@ const assert = require("node:assert/strict");
 const D = require("../lib/idledim.js");
 
 test("idledim: the dim starts dimSeconds before an event N minutes idle; 0 = no dim", () => {
-    assert.equal(D.dimAt(10, 30), 570);     // screen off after 10 min → dim at 9:30
+    assert.equal(D.dimAt(10, 30), 570);
     assert.equal(D.dimAt(1, 30), 30);
-    assert.equal(D.dimAt(0, 30), 0);        // the event is off
-    assert.equal(D.dimAt(5, 0), 0);         // dimming is off
-    assert.equal(D.dimAt(1, 60), 0);        // no room before the event
+    assert.equal(D.dimAt(0, 30), 0);
+    assert.equal(D.dimAt(5, 0), 0);
+    assert.equal(D.dimAt(1, 60), 0);
     assert.equal(D.dimAt(1, 90), 0);
 });
 
@@ -17,7 +17,6 @@ test("idledim: the lock dims too (Idle.qml watches idle.lockMinutes, not only th
     assert.match(src, /D\.dimAt\(root\.screenOff, root\.dimSeconds\)/);
 });
 
-// 5.79: own idle timings on battery
 test("effective: plugged in → the plugged-in timings; on battery only when idle.battery.enabled", () => {
     const ac = { screenOffMinutes: 10, dimSeconds: 30, suspendMinutes: 0, lockMinutes: 0 };
     const bat = { enabled: true, screenOffMinutes: 3, dimSeconds: 15, suspendMinutes: 10, lockMinutes: 5 };

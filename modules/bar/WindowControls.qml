@@ -7,8 +7,6 @@ import qs.config
 import qs.components
 import "../../lib/winctl.js" as WC
 
-// 6.95: buttons for the focused window (bar module "winctl"): float / tile, fullscreen, maximize the
-// column, close — which ones: bar.winctl (Settings → Bar). Hidden while no window has the focus.
 GridLayout {
     id: root
     readonly property string barScreen: QsWindow.window?.screen?.name ?? ""
@@ -16,7 +14,7 @@ GridLayout {
     readonly property bool vertical: Theme.barVerticalFor(barScreen)
     readonly property var win: Niri.focusedWindow
     readonly property var tips: ({ maximize: I18n.tr("Phóng to cột"), float: I18n.tr("Nổi / xếp lại"), fullscreen: I18n.tr("Toàn màn hình"), close: I18n.tr("Đóng cửa sổ") })
-    readonly property bool shown: !!win && buttons.count > 0   // BarContent drops the slot (no gap)
+    readonly property bool shown: !!win && buttons.count > 0
     visible: shown
     flow: vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
     columns: vertical ? 1 : Math.max(1, children.length)

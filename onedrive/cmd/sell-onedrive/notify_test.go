@@ -7,8 +7,6 @@ import (
 	"time"
 )
 
-// The user service is Type=notify: systemd counts it started only once the drive is mounted, so nothing
-// started after it (or right after a restart) writes into the bare folder underneath, hidden once mounted.
 func TestSdNotify(t *testing.T) {
 	sock := filepath.Join(t.TempDir(), "notify")
 	l, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: sock, Net: "unixgram"})
@@ -29,8 +27,6 @@ func TestSdNotify(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R3-H5: loading the sign-in waits for the keyring (its unlock box: up to 2 minutes) longer than
-// the 60 s systemd gives a start — killed, asked again at each restart. The start is extended while it waits.
 func TestSlowStartStepExtendsTheTimeout(t *testing.T) {
 	sock := filepath.Join(t.TempDir(), "notify")
 	l, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: sock, Net: "unixgram"})

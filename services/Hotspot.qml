@@ -5,9 +5,6 @@ import Quickshell.Io
 import "../lib/hotspot.js" as H
 import "../lib/proc.js" as Proc
 
-// Wi-Fi hotspot (NetworkManager AP profile "sell-hotspot", sharing the other connection). State
-// comes from Network (its `nmcli monitor`); nothing runs here until the tile or page is used. The
-// password is never put in argv, a log or config: see lib/hotspot.js.
 Singleton {
     id: root
 
@@ -16,7 +13,6 @@ Singleton {
     readonly property bool active: H.isActive(Network.devices)
     readonly property bool busy: run.running || edit.running
     property string error: ""
-    // shown on the hotspot page only (read when it opens, cleared when it closes)
     property string ssid: ""
     property string password: ""
     property int clients: 0
@@ -32,7 +28,6 @@ Singleton {
         run.command = argv;
         run.running = true;
     }
-    // the page: read SSID + password (and the client count while it is up)
     function load(): void {
         if (!secrets.running) secrets.running = true;
         if (active && ifname && !counter.running) { counter.command = Proc.run(H.stationsArgv(ifname)); counter.running = true; }
@@ -42,7 +37,6 @@ Singleton {
         password = "";
         clients = 0;
     }
-    // save a new SSID / password (empty password = keep it); applied at once if the hotspot is up
     function save(newSsid: string, newPassword: string): bool {
         const input = H.editInput(newSsid, newPassword);
         if (input === null || busy) return false;
@@ -67,14 +61,13 @@ Singleton {
         command: H.editArgv()
         stdinEnabled: true
         onStarted: { write(input); input = ""; stdinEnabled = false; }
-        // (stdout echoes the commands, password included: it is not collected)
         stderr: StdioCollector { id: editErr }
         onExited: code => {
             edit.input = "";
             edit.stdinEnabled = true;
             if (code !== 0) { root.error = editErr.text.trim().split("\n").pop() || "nmcli: " + code; return; }
             root.load();
-            if (root.active) root.exec(H.startArgv(root.ifname, root.ssid));   // re-activate with the new settings
+            if (root.active) root.exec(H.startArgv(root.ifname, root.ssid));
         }
     }
     Process {

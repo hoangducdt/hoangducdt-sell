@@ -5,15 +5,13 @@ import qs.services
 import qs.components
 import "../../lib/nirianim.js" as A
 
-// One niri animation: name, description, a switch (niri's default / tuned here), and while tuned:
-// off · spring (damping ratio, stiffness) · curve (duration, curve) with a live preview track.
 StyledRect {
     id: row
     property var anim: ({})
-    property var value: undefined                  // undefined = niri's default
+    property var value: undefined
     property real slowdown: 1
-    readonly property string title: I18n.tr(row.anim.label ?? "")   // what a Settings search jump looks for
-    signal changed(var value)                      // undefined = back to niri's default
+    readonly property string title: I18n.tr(row.anim.label ?? "")
+    signal changed(var value)
     readonly property bool on: value !== undefined
     readonly property string mode: !on ? "" : value.off ? "off" : value.kind
     function put(k: string, v: var): void { const o = Object.assign({}, row.value); o[k] = v; row.changed(o); preview.play(); }
@@ -41,7 +39,7 @@ StyledRect {
             visible: row.on
             options: [{ value: "spring", label: I18n.tr("Lò xo") }, { value: "easing", label: I18n.tr("Đường cong") }, { value: "off", label: I18n.tr("Tắt") }]
             value: row.mode
-            onPicked: v => { row.changed(v === "off" ? { off: true } : Object.assign(A.defaultOf(v), row.value?.effect ? { effect: row.value.effect } : {})); preview.play(); }   // keeps the open/close style
+            onPicked: v => { row.changed(v === "off" ? { off: true } : Object.assign(A.defaultOf(v), row.value?.effect ? { effect: row.value.effect } : {})); preview.play(); }
         }
         GridLayout {
             visible: row.mode === "spring"
@@ -63,7 +61,6 @@ StyledRect {
             StyledText { text: I18n.tr("Đường cong"); size: "small" }
             Segmented { options: A.CURVES.concat(row.value?.bezier ? ["cubic-bezier"] : []).map(c => ({ value: c, label: c })); value: row.value?.curve ?? "ease-out-cubic"; onPicked: v => row.put("curve", v) }
         }
-        // the preview: a dot crossing the track the way niri will move it (click to replay)
         StyledRect {
             id: preview
             visible: row.mode === "spring" || row.mode === "easing"
@@ -77,7 +74,7 @@ StyledRect {
             function play(): void { t = 0; pos = 0; frames.running = visible; }
             FrameAnimation {
                 id: frames
-                running: false          // (started by play(), stops itself once the dot has arrived)
+                running: false
                 onTriggered: {
                     preview.t += frameTime / Math.max(0.1, row.slowdown);
                     const v = row.value ?? {};

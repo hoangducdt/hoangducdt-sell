@@ -1,7 +1,3 @@
-// Package gdrivetest is a fake Google Drive for tests, answering as the real one was seen to (2026-12-20,
-// docs/6.160.4-gdrive-client.md): items in no order, only the folder reported when one goes to the bin but
-// all of it when it comes back, modifiedTime stamped by a move that does not give it, two items of one name,
-// 308 without a Location, the finished file answered by a session asked again, 403 for "slow down".
 package gdrivetest
 
 import (
@@ -23,36 +19,33 @@ import (
 
 const Folder = "application/vnd.google-apps.folder"
 
-// Server is the fake drive. Its fields are set before use.
 type Server struct {
 	*httptest.Server
-	PageSize int // items per page of a list [2]
-	// ClientID, ClientSecret: the OAuth client the token endpoint takes [id, s3cret]
+	PageSize               int
 	ClientID, ClientSecret string
-	Scope                  string // what a sign-in grants ("" = Drive)
+	Scope                  string
 
 	mu         sync.Mutex
 	files      map[string]*File
-	log        []string // changed IDs; token N: all after the first N
+	log        []string
 	sessions   map[string]*session
 	n          int
 	clock      time.Time
-	limited    int    // answers of 403 rateLimitExceeded still to give
-	loseLast   bool   // the next upload ends but its answer is lost
-	loseCreate bool   // the next create is made but its answer is lost
-	failChunk  func() // the next chunk answers 503 once this ran (unlocked)
+	limited    int
+	loseLast   bool
+	loseCreate bool
+	failChunk  func()
 	reqs       []string
-	onChunk    func() // before a chunk is taken
+	onChunk    func()
 	denied     bool
-	access     string // the access token given last; "": no sign-in asked for
+	access     string
 	revoked    bool
 }
 
-// File is a file or folder of the fake.
 type File struct {
 	ID, Name, Mime, Parent string
 	Data                   []byte
-	Trashed                bool // itself
+	Trashed                bool
 	NoEdit                 bool
 	Modified               time.Time
 	version                int
@@ -66,14 +59,13 @@ type rev struct {
 }
 
 type session struct {
-	id       string // the file replaced
+	id       string
 	meta     map[string]any
 	data     []byte
 	done     string
 	replaces bool
 }
 
-// New starts one, with a root called "root0".
 func New(t interface{ Cleanup(func()) }) *Server {
 	s := &Server{PageSize: 2, ClientID: "id", ClientSecret: "s3cret", files: map[string]*File{}, sessions: map[string]*session{}, clock: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)}
 	s.files["root0"] = &File{ID: "root0", Name: "My Drive", Mime: Folder, version: 1}
@@ -84,7 +76,6 @@ func New(t interface{ Cleanup(func()) }) *Server {
 
 func (s *Server) tick() time.Time { s.clock = s.clock.Add(time.Minute); return s.clock }
 
-// Add puts a file (or a Folder) in and returns its ID. IDs sort against their order of making.
 func (s *Server) Add(parent, name, mime, data string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -112,7 +103,6 @@ func (s *Server) setData(f *File, data []byte) {
 
 func (s *Server) touch(f *File) { f.version++; s.log = append(s.log, f.ID) }
 
-// Edit changes a file as its owner would elsewhere.
 func (s *Server) Edit(id string, f func(*File)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -120,7 +110,6 @@ func (s *Server) Edit(id string, f func(*File)) {
 	s.touch(s.files[id])
 }
 
-// Write gives a file other content.
 func (s *Server) Write(id, data string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -128,7 +117,6 @@ func (s *Server) Write(id, data string) {
 	s.setData(s.files[id], []byte(data))
 }
 
-// Named returns the files of that name that are not in the bin.
 func (s *Server) Named(name string) (out []File) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -140,31 +128,22 @@ func (s *Server) Named(name string) (out []File) {
 	return out
 }
 
-// File returns a copy of a file.
 func (s *Server) File(id string) File { s.mu.Lock(); defer s.mu.Unlock(); return *s.files[id] }
 
-// Limit makes the next n requests answer 403 rateLimitExceeded.
 func (s *Server) Limit(n int) { s.mu.Lock(); s.limited = n; s.mu.Unlock() }
 
-// LoseLastAnswer drops the connection once the next upload is whole.
 func (s *Server) LoseLastAnswer() { s.mu.Lock(); s.loseLast = true; s.mu.Unlock() }
 
-// LoseCreateAnswer drops the connection once the next file or folder is created (it is there).
 func (s *Server) LoseCreateAnswer() { s.mu.Lock(); s.loseCreate = true; s.mu.Unlock() }
 
-// OnChunk runs f once, when the next chunk comes.
 func (s *Server) OnChunk(f func()) { s.mu.Lock(); s.onChunk = f; s.mu.Unlock() }
 
-// FailChunk makes the next chunk answer 503 (not kept) once f ran: what happens elsewhere meanwhile.
 func (s *Server) FailChunk(f func()) { s.mu.Lock(); s.failChunk = f; s.mu.Unlock() }
 
-// ExpireSessions forgets every upload session.
 func (s *Server) ExpireSessions() { s.mu.Lock(); clear(s.sessions); s.mu.Unlock() }
 
-// Forget drops the change log: tokens of before are refused.
 func (s *Server) Forget() { s.mu.Lock(); s.denied = true; s.mu.Unlock() }
 
-// Count is how many requests had that start ("PATCH /files").
 func (s *Server) Count(start string) (n int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -261,7 +240,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		s.sessions[id] = ss
 		w.Header().Set("Location", s.URL+"/session/"+id)
-	case upload && f != nil: // uploadType=media
+	case upload && f != nil:
 		b, _ := io.ReadAll(r.Body)
 		f.Modified = s.tick()
 		s.setData(f, b)
@@ -287,7 +266,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			parent = ps[0].(string)
 		}
 		name, _ := meta["name"].(string)
-		id, _ := meta["id"].(string) // (one from generateIds: a create sent again finds it taken)
+		id, _ := meta["id"].(string)
 		if id != "" && s.files[id] != nil {
 			fail(w, 409, "fileIdInUse", "id")
 			return
@@ -351,7 +330,7 @@ func (s *Server) patch(w http.ResponseWriter, r *http.Request, f *File, meta map
 	if v, is := meta["trashed"].(bool); is {
 		f.Trashed = v
 		s.touch(f)
-		if !v { // back: everything under it is reported too
+		if !v {
 			for _, c := range s.files {
 				for p := s.files[c.Parent]; p != nil; p = s.files[p.Parent] {
 					if p == f {
@@ -436,7 +415,6 @@ func (s *Server) changes(w http.ResponseWriter, r *http.Request, ok func(any)) {
 		fail(w, 400, "invalid", "pageToken")
 		return
 	}
-	// (each item once, at its last change)
 	type entry struct{ at, id string }
 	var all []entry
 	for i := at; i < len(s.log); i++ {
@@ -527,7 +505,7 @@ func (s *Server) serveSession(w http.ResponseWriter, r *http.Request, id string)
 	if from+len(b) > len(ss.data) {
 		b = append(ss.data[:from:from], b...)
 		if len(b) < total {
-			b = b[:len(b)/(256<<10)*(256<<10)] // (only whole units are kept)
+			b = b[:len(b)/(256<<10)*(256<<10)]
 		}
 		ss.data = b
 	}
@@ -556,7 +534,6 @@ func (s *Server) serveSession(w http.ResponseWriter, r *http.Request, id string)
 	whole()
 }
 
-// Remove deletes a file for good, as emptying the bin does.
 func (s *Server) Remove(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -564,10 +541,8 @@ func (s *Server) Remove(id string) {
 	s.log = append(s.log, id)
 }
 
-// RequireLogin makes the API take only tokens of /token (code "c0de", refresh token "rt").
 func (s *Server) RequireLogin() { s.mu.Lock(); s.access = "none yet"; s.mu.Unlock() }
 
-// Revoke makes the refresh token refused and the access token expire.
 func (s *Server) Revoke() { s.mu.Lock(); s.revoked, s.access = true, "expired"; s.mu.Unlock() }
 
 func (s *Server) token(w http.ResponseWriter, r *http.Request) {

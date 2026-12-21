@@ -2,15 +2,12 @@ import QtQuick
 import Quickshell
 import qs.theme
 
-// A tooltip for `target`: after a short hover, a small popup (its own surface, so it is never
-// clipped by a thin bar or a panel's edge) below the target — flipped above / slid along by the
-// compositor when there is no room. Nothing exists until it is shown.
 Loader {
     id: root
 
     required property Item target
     property string text: ""
-    property bool hovered: false       // bind to the target's hover
+    property bool hovered: false
     property int delay: 600
 
     active: false
@@ -32,10 +29,8 @@ Loader {
         implicitHeight: bubble.height + 4
         color: "transparent"
         visible: true
-        mask: Region {}                // never takes the pointer
+        mask: Region {}
 
-        // styled like the shell's chips / cards: one line = a pill, several = a rounded card (a pill of
-        // several lines turned into an ellipse), text from the left; thin outline, fades / rises in
         Rectangle {
             id: bubble
             readonly property bool multi: label.lineCount > 1

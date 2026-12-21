@@ -1,6 +1,4 @@
 "use strict";
-// Command palette (5.56): the launcher's ">" mode also finds niri actions (a fixed list — nothing typed
-// is ever run) and Settings rows (lib/settingsindex.js), each with where it comes from.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), path = require("node:path");
@@ -17,11 +15,9 @@ test("niri actions: a fixed list of plain action names, every label translated",
         assert.ok(!ids.has(a.action), "twice: " + a.action);
         ids.add(a.action);
         assert.ok(a.icon, a.action);
-        // (labels: lib/binds.js NIRI — the shortcuts page's own words, translated there)
         assert.ok(B.NIRI[a.action], "no label in lib/binds.js NIRI: " + a.action);
         assert.ok(I.DICT[B.NIRI[a.action]], "no en/zh for: " + B.NIRI[a.action]);
     }
-    // every one is an action the shell's own niri config already uses (known to exist in niri)
     const kdl = ["assets", "niri", "lib"].map(d => path.join(__dirname, "..", d)).filter(fs.existsSync)
         .flatMap(function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]); })
         .filter(f => /\.(kdl|js)$/.test(f) && !/launcher\.js$/.test(f)).map(f => fs.readFileSync(f, "utf8")).join("\n");

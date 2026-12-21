@@ -1,7 +1,3 @@
-// A QML type of the shell (a file Name.qml) used in another file must be reachable there: same
-// folder, a relative `import "<dir>"` or a `qs.<path>` import. qmllint (as run by scripts/lint.sh)
-// does not report an unreachable one; Quickshell refuses to load the whole config ("X is not a
-// type"), which only the smoke-tour in CI sees (6.22: Segmented used in quickactions).
 const test = require("node:test");
 const assert = require("node:assert");
 const path = require("path");
@@ -10,13 +6,13 @@ const { execSync } = require("child_process");
 
 const root = path.join(__dirname, "..");
 const files = execSync("git ls-files '*.qml'", { cwd: root, encoding: "utf8" }).trim().split("\n").filter(Boolean);
-const dirOf = {};   // type name → folders that define it
+const dirOf = {};
 for (const f of files) {
     const name = path.basename(f, ".qml");
     if (!/^[A-Z]/.test(name)) continue;
     (dirOf[name] ??= new Set()).add(path.dirname(f));
 }
-function strip(src) {   // drop comments and string contents, keep line count
+function strip(src) {
     return src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
         .replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g, m => m.replace(/[^\n]/g, " "))
         .replace(/\/\/[^\n]*/g, "");

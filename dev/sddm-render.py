@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-# Render the SDDM theme (sddm/hoangducdt/Main.qml) off screen to a PNG, without SDDM: a staged theme
-# folder (scripts/sddm-install.sh stage …) is loaded with its theme.conf + theme.conf.user as the
-# `config` context object (no user / session models: the card shows the name field).
-#   python3 dev/sddm-render.py <staged theme dir> <out.png> [width height]
-# Needs PySide6 (pip install pyside6); QT_QPA_PLATFORM=offscreen is set here.
 import configparser
 import os
 import sys

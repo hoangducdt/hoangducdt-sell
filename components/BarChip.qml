@@ -5,24 +5,20 @@ import Quickshell.Widgets
 import qs.theme
 import qs.services
 
-// Small bar pill: icon + label. Always filled so neighbouring chips look alike
-// (`active` = primary, otherwise a tonal surface pill).
 StyledRect {
     id: root
-    // the screen of the bar this sits in ("" outside a bar: the common values)
     readonly property string barScreen: QsWindow.window?.screen?.name ?? ""
-    readonly property var barS: Theme.barFor(root.barScreen)   // this screen's bar sizes (3.18.4)
+    readonly property var barS: Theme.barFor(root.barScreen)
 
     property string icon
     property string fallback: ""
-    property string image: ""            // an image (an app's icon file) in place of the Material icon
+    property string image: ""
     property string text: ""
     property bool active: false
-    property bool interactive: true      // false: only shows something (no hover, no click)
-    property color foreground: Theme.colors.m3onPrimary     // icon and text while active
+    property bool interactive: true
+    property color foreground: Theme.colors.m3onPrimary
     property int maxTextWidth: 140
-    property Component trailing: null    // something after the label (6.43.1: a custom module's graph)
-    // vertical bar: a column (icon over a short label; the label only when it fits the bar)
+    property Component trailing: null
     property bool vertical: Theme.barVerticalFor(root.barScreen)
     readonly property real thick: root.barS.height - Theme.padding.normal
     readonly property bool textFits: !vertical || label.implicitWidth <= thick + Theme.padding.small

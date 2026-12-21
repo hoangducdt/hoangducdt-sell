@@ -5,8 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/locks.js" as L
 
-// Num / Caps / Scroll Lock from the keyboard LEDs (services/Locks.qml): 1 · A · S, lit when on.
-// Hidden until the LEDs have been read (no keyboard with lock LEDs: nothing to show).
 BarChip {
     id: root
     readonly property var keys: L.chipKeys({ num: Locks.num, caps: Locks.caps, scroll: Locks.scroll })

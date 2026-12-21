@@ -10,7 +10,6 @@ import "../../../lib/sticky.js" as St
 import "../../../lib/launcher.js" as L
 import "../../../lib/switcher.js" as Sw
 
-// niri window layout → ~/.config/niri/sell-layout.kdl.
 ColumnLayout {
     id: page
     function g(k: string, fb: var): var { return Config.get("niri.layout." + k, fb); }
@@ -21,7 +20,6 @@ ColumnLayout {
 
     IncludeHint { file: "sell-layout.kdl" }
 
-    // the sections as tabs (one shown at a time)
     SettingTabs {
         tabs: [{ label: I18n.tr("Bố cục & viền"), icon: "view_column" }, { label: I18n.tr("Quy tắc cửa sổ"), icon: "rule" }, { label: I18n.tr("Nâng cao"), icon: "tune" }, { label: I18n.tr("Hiệu ứng"), icon: "animation" }]
         ColumnLayout {
@@ -60,7 +58,6 @@ ColumnLayout {
                 CfgSwitch { key: "windows.edgeHints"; def: true }
             }
 
-            // 6.94: the Alt+Tab switcher's look (modules/switcher/Switcher.qml, lib/switcher.js)
             SectionTitle { text: "Chuyển cửa sổ (Alt+Tab)" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
@@ -95,7 +92,6 @@ ColumnLayout {
                 onPicked: v => Config.set("switcher.style", v)
             }
 
-            // 6.38: sticky windows (services/Sticky.qml)
             SectionTitle { text: "Cửa sổ dính" }
             SettingRow {
                 icon: "keep"; title: I18n.tr("Cửa sổ dính đi theo workspace")
@@ -162,13 +158,11 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // per-app niri window rules (the apps, then each app's rules)
             WindowRulesPage { Layout.fillWidth: true }
         }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // the rest of niri's layout options, visually (background, preset widths, struts, shadow…)
             NiriOptsPage { Layout.fillWidth: true; fileKey: "layout"; title: I18n.tr("Bố cục niri: thêm"); intro: I18n.tr("Màu nền, các mức độ rộng cột, chừa lề màn hình, bóng đổ, gợi ý khi kéo.") }
             StyledText { text: I18n.tr("Mọi dòng của file (nâng cao)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             NiriTree { file: "layout"; root: ["layout"] }
@@ -176,7 +170,6 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            // niri animations: each one tuned visually (spring / curve / off) with a preview
             AnimationsPage { Layout.fillWidth: true }
         }
     }

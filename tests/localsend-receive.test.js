@@ -1,7 +1,4 @@
 "use strict";
-// Receiving over the LAN (6.131.2): scripts/localsend.py receive asks before every transfer (a line on
-// stdout, the answer on stdin), saves only what was asked, from that address, at its declared size, under
-// a safe name that never overwrites.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), http = require("node:http");
@@ -13,7 +10,6 @@ const PY = path.join(__dirname, "..", "scripts", "localsend.py");
 function freePort() {
     return new Promise(r => { const s = http.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); });
 }
-// A receiver that answers every ask with `answer` ("accept" | "reject" | null = never)
 async function receiver(answer, env, protocol) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lsr-")), state = fs.mkdtempSync(path.join(os.tmpdir(), "lss-"));
     const port = await freePort();
@@ -87,8 +83,6 @@ test("receive: rejected → 403 for the sender, nothing written", async () => {
     } finally { r.stop(); }
 });
 
-// Audit 10 R1#1: an ask nobody answers ends with an "expired" line (its id), so the shell drops that
-// ask's notification instead of leaving its buttons live for the next device.
 test("receive: an ask nobody answers expires — 403 for the sender, an expired line with its id", async () => {
     const r = await receiver(null, { SELL_LS_ASK_SECONDS: "1" });
     try {
@@ -146,8 +140,6 @@ test("certificate: made once (0600 key) in the state folder; the fingerprint is 
     } finally { fs.rmSync(st, { recursive: true }); }
 });
 
-// audit 10 R2#7: the TLS handshake ran in the listening thread's accept() (the listening socket was
-// wrapped), with no timeout — one TCP connection that sends nothing stopped every other device.
 test("a silent TCP connection does not block /info of another one (https, < 2 s)", async () => {
     const r = await receiver(null, null, "https");
     const net = require("node:net"), https = require("node:https");
@@ -156,7 +148,6 @@ test("a silent TCP connection does not block /info of another one (https, < 2 s)
         await new Promise(ok => silent.on("connect", ok));
         const t0 = Date.now();
         const status = await new Promise(ok => {
-            // (the receiver's own self-signed certificate, pinned by its fingerprint — as a LocalSend sender does)
             const ca = fs.readFileSync(path.join(r.state, "localsend-cert.pem"));
             const fp = r.events.find(e => e.t === "ready").fingerprint;
             const pinned = (host, cert) => cert.fingerprint256.replace(/:/g, "") === fp ? undefined : new Error("not the receiver's certificate");
@@ -181,12 +172,8 @@ test("over https a file still arrives (TLS per connection)", async () => {
     } finally { r.stop(); fs.rmSync(src, { recursive: true, force: true }); }
 });
 
-// audit 11 R2#5: the notification body is rich text (NotificationCard: Text.StyledText, lib/notifs.js keeps
-// <b> <i> <u> <br> <p> <a href>) — a sender's file name "<br><br><br>….desktop" pushed the real extension out
-// of the card. The names are escaped; the summary (the alias) is plain text already.
 test("askBody shows <br>, <a href> in a name as text; the card keeps each name's last extension", () => {
     const LS = require("../lib/localsend.js");
-    // (escaped by Proc.notifyArgv, the one place every notification body goes through — audit 11 R2#5b)
     const P = require("../lib/proc.js");
     const body = P.notifyArgv("s", LS.askBody({ alias: "Phone", files: [{ name: "photo<br><br><br><br>.png<p>&amp;.desktop", size: 1 }, { name: '<a href="https://x.example">a</a>.sh', size: 1 }], total: 2 })).pop();
     assert.doesNotMatch(body, /<br>|<p>|<a /);

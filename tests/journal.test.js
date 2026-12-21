@@ -67,7 +67,7 @@ test("parse: JSON lines → newest first, source, level, first line", () => {
     assert.equal(e[3].first, "bad");
     assert.equal(e[3].message, "bad\nmore");
     assert.equal(e[2].source, "foo.service");
-    assert.equal(e[1].message, "hà");          // bytes: UTF-8 decoded
+    assert.equal(e[1].message, "hà");
     assert.equal(e[1].source, "bar");
     assert.equal(e[0].message, "");
     assert.equal(J.parse("").length, 0);

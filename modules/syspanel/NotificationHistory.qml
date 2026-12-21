@@ -26,13 +26,9 @@ ColumnLayout {
         color: Theme.colors.m3onSurfaceVariant
     }
 
-    // Grouped by app: newest group first; a group shows its latest
-    // notification, the rest on expand (by topic, scrolling: 6.116).
     property var expanded: ({})
     readonly property var groups: N.groupByApp(Notifs.history)
 
-    // Keyboard (5.82): ↑ ↓ Home End select a row, Enter = its action (or its app's window), Delete =
-    // remove, Shift+Delete = clear all, C = copy its one-time code, Space = expand / fold its group.
     readonly property var navIds: N.navIds(groups, expanded)
     property var sel: null
     property int selIndex: 0
@@ -50,15 +46,12 @@ ColumnLayout {
     Shortcut { enabled: histRoot.keys; sequence: "End"; onActivated: histRoot.nav("end") }
     Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequences: ["Return", "Enter"]; onActivated: Notifs.activate(histRoot.sel) }
     Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequence: "Delete"; onActivated: Notifs.removeHistory(histRoot.sel) }
-    // clearing everything asks for a second press (it can't be undone)
     property bool clearArmed: false
     onClearArmedChanged: if (clearArmed) disarm.restart()
     Timer { id: disarm; interval: 3000; onTriggered: histRoot.clearArmed = false }
     Shortcut { enabled: histRoot.keys; sequence: "Shift+Delete"; onActivated: { if (histRoot.clearArmed) { histRoot.clearArmed = false; Notifs.clear(); } else histRoot.clearArmed = true; } }
-    // 6.116: Ctrl+Delete = the selected row's whole group
     Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequence: "Ctrl+Delete"; onActivated: { const g = histRoot.selGroup(); if (g) for (const it of g.items) Notifs.removeHistory(it.id); } }
     Shortcut { enabled: histRoot.keys && histRoot.sel !== null; sequence: "C"; onActivated: Notifs.copyCode(histRoot.sel) }
-    // 6.67: 1–9 = the selected notification's Nth action button (while it is still showing)
     Instantiator {
         model: 9
         delegate: Shortcut {
@@ -93,7 +86,6 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 4
-                // 6.90: a phone's notifications (KDE Connect), grouped by phone
                 MaterialIcon { visible: grp.modelData.phone; icon: "smartphone"; font.pixelSize: 16; color: Theme.colors.m3primary }
                 StyledText { Layout.fillWidth: true; text: grp.modelData.phone ? grp.modelData.app : I18n.tr(grp.modelData.app); size: "small"; font.weight: Font.Bold; color: Theme.colors.m3primary }
                 StyledText { visible: grp.modelData.items.length > 1; text: grp.modelData.items.length; size: "small"; color: Theme.colors.m3onSurfaceVariant }
@@ -102,7 +94,6 @@ ColumnLayout {
                     icon: grp.open ? "expand_less" : "expand_more"; padding: 0
                     onClicked: { const e = Object.assign({}, histRoot.expanded); e[grp.modelData.key] = !grp.open; histRoot.expanded = e; }
                 }
-                // mute this app for an hour (a rule: Settings → Notifications → Per app lists it); again = unmute
                 Item {
                     id: mute
                     readonly property int idx: Notifs.appMuteRule(grp.modelData.muteApp, Notifs.rules)
@@ -120,8 +111,6 @@ ColumnLayout {
                 }
                 IconButton { icon: "close"; padding: 0; onClicked: { for (const it of grp.modelData.items) Notifs.removeHistory(it.id); } }
             }
-            // 6.116: an open group scrolls (no cap on its items); with two topics or more (a chat's
-            // sender / channel) each has a header — its count, and a button dismissing just that topic
             Flickable {
                 id: flick
                 Layout.fillWidth: true
@@ -130,7 +119,6 @@ ColumnLayout {
                 interactive: contentHeight > height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                // the keyboard's row stays in sight
                 function reveal(it: Item): void {
                     const y = it.mapToItem(rowsCol, 0, 0).y;
                     if (y < contentY) contentY = y;
@@ -164,7 +152,6 @@ ColumnLayout {
                                 implicitHeight: col.implicitHeight + Theme.padding.normal * 2
                                 radius: Theme.rounding.normal
                                 color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
-                                // the keyboard's row (5.82)
                                 readonly property bool chosen: visible && histRoot.sel === modelData.id
                                 onChosenChanged: if (chosen) Qt.callLater(flick.reveal, item)
                                 border.width: chosen ? 2 : 0
@@ -178,7 +165,6 @@ ColumnLayout {
                                     NotifIcon {
                                         Layout.alignment: Qt.AlignTop
                                         size: 28
-                                        // Notification image data (image://qsimage…) dies with the notification; files and icons persist.
                                         source: Notifs.iconOf(item.modelData.image?.startsWith("image://") && !item.modelData.image.startsWith("image://icon/") ? "" : item.modelData.image ?? "",
                                                               item.modelData.appIcon ?? "", item.modelData.desktopEntry ?? "")
                                     }
@@ -200,7 +186,6 @@ ColumnLayout {
                                             size: "small"
                                             color: Theme.colors.m3onSurfaceVariant
                                         }
-                                        // 6.36: a task still running (the app keeps updating this notification)
                                         StyledRect {
                                             Layout.fillWidth: true
                                             visible: (item.modelData.progress ?? -1) >= 0 && item.modelData.progress < 100
@@ -210,7 +195,6 @@ ColumnLayout {
                                         }
                                     }
                                     IconButton {
-                                        // a one-time code in the text (5.77)
                                         readonly property string otp: N.otpCode(item.modelData.summary, item.modelData.body)
                                         visible: otp !== ""
                                         Layout.alignment: Qt.AlignTop; icon: "content_copy"; padding: 0

@@ -14,8 +14,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// Share (a link anyone with it can open / edit) and View online, as in OneDrive's own menu: the path is
-// found in the store (shared folders through their link), the item asked of Graph by its own drive.
 func TestShareAndWeb(t *testing.T) {
 	srv := graphtest.New(t)
 	var body string
@@ -69,8 +67,6 @@ func TestShareAndWeb(t *testing.T) {
 	}
 }
 
-// audit 6.160.8 R2-06: a page the server names was opened as given — a file:/// or another scheme from a server
-// or proxy not to be trusted opened by the desktop. Only an https page goes to the shell.
 func TestOnlyWebPagesAreOpened(t *testing.T) {
 	for u, ok := range map[string]bool{
 		"https://drive.google.com/file/d/x/view": true, "https://1drv.ms/w/abc": true,

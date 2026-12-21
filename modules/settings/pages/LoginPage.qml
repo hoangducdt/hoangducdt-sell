@@ -6,7 +6,6 @@ import qs.services
 import qs.components
 import ".."
 
-// Login screen: the account (6.157.6, its own tab) and the SDDM theme "hoangducdt" (sddm/hoangducdt) — options, preview, install.
 ColumnLayout {
     id: page
     spacing: Theme.spacing.small
@@ -14,7 +13,6 @@ ColumnLayout {
 
     Component.onCompleted: LoginTheme.refresh()
 
-    // 6.157.6: the login screen and the account, as tabs
     SettingTabs {
         tabs: [{ label: I18n.tr("Màn đăng nhập"), icon: "login" }, { label: I18n.tr("Tài khoản"), icon: "person" }]
         ColumnLayout {
@@ -26,20 +24,17 @@ ColumnLayout {
                 text: I18n.tr("Theme đăng nhập theo màu, phông chữ và ngôn ngữ của shell. Chỉnh xong bấm Áp dụng (cần xác thực); các theme khác không bị đụng tới.") + " " + I18n.tr("Màn khoá dùng chung bố cục này (áp dụng ngay).")
                     + "\n" + I18n.tr("Đang dùng: ") + (LoginTheme.current || I18n.tr("mặc định của SDDM"))
             }
-            // the widget layout, shared with the lock screen: edited full screen, over the lock preview
             SettingRow {
                 icon: "dashboard_customize"; title: I18n.tr("Widget màn đăng nhập / khoá")
                 description: I18n.tr("Mở màn xem trước toàn màn hình: kéo để đổi chỗ, bấm vào widget để chỉnh, thêm widget ở thanh trên")
                 Chip { text: I18n.tr("Chỉnh widget"); icon: "edit"; onClicked: ShellState.editLockLayout() }
             }
-            // the login screen itself: one row, one main action
             SettingRow {
                 icon: "login"; title: I18n.tr("Đưa lên màn đăng nhập"); description: I18n.tr("Cần nhập mật khẩu; các theme khác không bị đụng tới")
                 Chip { visible: LoginTheme.ours || LoginTheme.installed; text: I18n.tr("Trả về theme cũ"); icon: "undo"; enabled: !LoginTheme.busy; onClicked: LoginTheme.restore() }
                 Chip { text: I18n.tr("Xem trước"); icon: "visibility"; enabled: !LoginTheme.busy; onClicked: LoginTheme.preview() }
                 Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; enabled: !LoginTheme.busy; onClicked: LoginTheme.apply() }
             }
-            // widgets, colours, font… changed since the last Apply: the lock screen already shows them, the login screen not yet
             StyledText {
                 visible: LoginTheme.pending && !LoginTheme.busy
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3tertiary
@@ -55,7 +50,6 @@ ColumnLayout {
                 preview: LoginPreview { background: parent.optValue; clock: "none"; width: parent.availWidth; height: parent.availHeight }
                 onPicked: v => LoginTheme.set("background", v)
             }
-            // 6.89: the lock screen only (the login screen has no screen to shoot)
             SettingRow {
                 icon: "blur_on"; title: I18n.tr("Màn khoá: nền là ảnh chụp màn hình làm mờ")
                 description: I18n.tr("Chụp từng màn ngay trước khi khoá (cần grim); màn đăng nhập vẫn dùng hình nền ở trên")

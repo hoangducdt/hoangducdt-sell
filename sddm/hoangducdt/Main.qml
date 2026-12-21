@@ -2,19 +2,12 @@ import QtQuick
 import QtQuick.Effects
 import "strings.js" as S
 import "layout.js" as LL
-// the shell's date formats and names (lib/datefmt.js, copied in by sddm-install.sh stage): the same
-// dates as the lock screen, custom patterns included
 import "datefmt.js" as D
 
-// Hoàng Đức Sell — SDDM login screen. Settings → Login writes theme.conf.user (colours, font,
-// background, buttons, and the widget layout shared with the shell's lock screen: layout.js);
-// theme.conf holds the defaults.
-// Context objects from SDDM: sddm, config, userModel, sessionModel, keyboard.
 Rectangle {
     id: root
     width: 1920; height: 1080
 
-    // ── config ────────────────────────────────────────────────────────────
     function cfg(k, d) {
         const v = typeof config !== "undefined" ? config[k] : undefined;
         return v === undefined || v === null || String(v) === "" ? d : String(v);
@@ -23,11 +16,9 @@ Rectangle {
     function tr(k) { return S.tr(lang, k); }
 
     readonly property string lang: cfg("language", "vi")
-    // a font that lives only in the user's home is shipped in the theme (sddm-install.sh stage)
     FontLoader { id: shippedFont; source: root.cfg("fontFile", "") }
     readonly property string fontFamily: (shippedFont.status === FontLoader.Ready ? shippedFont.name : "") || cfg("font", "") || Qt.application.font.family
     readonly property string position: cfg("position", "center")
-    // widgets (clock, date, text, card, buttons) centred at fractions of the screen
     readonly property var lay: LL.decode(cfg("layout", "")) || LL.normalize(LL.fromLegacy({ position: position, clock: cfg("clock", "large") }))
     function wd(t) { return lay.widgets.find(w => w.type === t) ?? null; }
     readonly property var cardW: wd("card")
@@ -58,9 +49,6 @@ Rectangle {
     property int sessionIndex: typeof sessionModel !== "undefined" && sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
     property bool busy: false
     property string error: ""
-    // staged for Settings' preview (sddm-greeter --test-mode logs nobody in): ✕ / Esc close it.
-    // The greeter connects nothing to the engine's quit(): log a marker instead (it goes to the journal) and
-    // sddm-install.sh preview ends the greeter when it sees it.
     readonly property bool previewMode: on("preview", false)
     function closePreview() { console.log("sell-preview: close"); }
     Shortcut { sequence: "Escape"; enabled: root.previewMode; onActivated: root.closePreview() }
@@ -72,7 +60,6 @@ Rectangle {
         if (busy || !hasSddm) return;
         busy = true;
         error = "";
-        // no user list (hidden users, LDAP…): the typed name
         const name = users.count > 0 && users.currentItem ? users.currentItem.login : (userName.text.trim() || userModel.lastUser || "");
         sddm.login(name, password.text, sessionIndex);
     }
@@ -84,7 +71,6 @@ Rectangle {
         function onLoginSucceeded() { root.busy = false; }
     }
 
-    // Hidden views exposing model roles (SDDM models only give data through delegates).
     ListView {
         id: users
         visible: false
@@ -109,7 +95,6 @@ Rectangle {
         delegate: Item { required property string name; readonly property string label: name }
     }
 
-    // ── background ────────────────────────────────────────────────────────
     Rectangle {
         anchors.fill: parent
         visible: root.bgType === "color"
@@ -118,7 +103,7 @@ Rectangle {
             GradientStop { position: 0; color: Qt.tint(root.cSurface, Qt.alpha(root.cPrimary, 0.10)) }
             GradientStop { position: 1; color: root.cSurface }
         }
-        Rectangle {   // soft accent glow, like the shell's tinted surfaces
+        Rectangle {
             width: parent.width * 0.7; height: width; radius: width / 2
             x: parent.width * 0.55; y: -height * 0.45
             color: Qt.alpha(root.cPrimary, 0.08)
@@ -129,7 +114,7 @@ Rectangle {
         visible: root.bgType === "image"
         source: root.bgType === "image" && root.bgFile ? Qt.resolvedUrl(root.bgFile) : ""
         fillMode: Image.PreserveAspectCrop
-        sourceSize: Qt.size(Math.max(1, root.width), Math.max(1, root.height))   // the screen's size, not the file's
+        sourceSize: Qt.size(Math.max(1, root.width), Math.max(1, root.height))
         asynchronous: true
         cache: false
     }
@@ -140,10 +125,6 @@ Rectangle {
     }
     Rectangle { anchors.fill: parent; color: "black"; opacity: root.dim }
 
-    // ── desktop widgets: clock, calendar, text ────────────────────────────
-    // The lock screen draws these with the desktop's own views (modules/widgets/WidgetBody.qml); the
-    // greeter can't load the shell's QML, so they are repeated here with the same styles, options, sizes
-    // and palette — what Settings → Login shows on the lock screen is what the login screen shows.
     property date now: new Date()
     Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
     readonly property var locale: Qt.locale(lang === "zh" ? "zh_CN" : lang === "en" ? "en_US" : "vi_VN")
@@ -152,8 +133,6 @@ Rectangle {
     readonly property string ampm: hour12 ? tr(now.getHours() < 12 ? "am" : "pm") : ""
     readonly property var names: D.NAMES[lang] || D.NAMES.en
     function fmtDate(d, pattern) { return D.fmt(d, pattern, lang); }
-    // text straight on the background keeps the dark palette in light mode (Theme.deskColors); on a card
-    // it follows the shell's colours
     readonly property bool light: on("light", false)
     readonly property var shellPal: ({ primary: cPrimary, onPrimary: cOnPrimary, secondary: cfg("secondary", cPrimary), tertiary: cfg("tertiary", cPrimary),
                                        onSurface: cOnSurface, onVariant: cOnVariant, outline: cOutline })
@@ -165,7 +144,6 @@ Rectangle {
     readonly property real radiusLarge: Number(cfg("radiusLarge", "16"))
     readonly property int fontSmall: Number(cfg("fontSmall", "11"))
     readonly property int fontLarger: Number(cfg("fontLarger", "15"))
-    // the desktop widgets' card (WidgetBody Card)
     Component {
         id: deskCardC
         Rectangle {
@@ -175,7 +153,6 @@ Rectangle {
             border.color: Qt.alpha(root.cOnSurface, 0.08)
         }
     }
-    // the widgets in the layout's order, each in its box (w × h of the screen)
     Repeater {
         model: root.lay.widgets.filter(w => w.type === "clock" || w.type === "calendar" || w.type === "text")
         Item {
@@ -189,7 +166,6 @@ Rectangle {
             x: p.x; y: p.y
             opacity: o.opacity === undefined ? 1 : o.opacity
             Loader { anchors.fill: parent; active: dw.o.card === true; sourceComponent: deskCardC }
-            // "fit" types are laid out at their design size and scaled to the box (WidgetBody)
             readonly property real k: dw.modelData.type === "calendar" ? Math.max(0.3, Math.min(width / 300, height / 300)) : 1
             Loader {
                 width: parent.width / dw.k; height: parent.height / dw.k
@@ -211,7 +187,6 @@ Rectangle {
             readonly property bool sec: o.seconds === true
             readonly property string al: o.align || "left"
             readonly property string t: root.hh + ":" + root.mm + (sec ? ":" + Qt.formatTime(root.now, "ss") : "")
-            // scale against the design size; seconds make the line ~1.5× wider
             readonly property real k: Math.min(width / (sec ? 600 : 420), height / 200)
             function xIn(w) { return al === "right" ? col.width - w : al === "center" ? (col.width - w) / 2 : 0; }
             Column {
@@ -230,7 +205,6 @@ Rectangle {
                         font.weight: clk.st === "minimal" ? Font.Light : Font.Bold
                         color: clk.pal.primary; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.25)
                     }
-                    // 12-hour: small AM/PM on the baseline
                     Text { textFormat: Text.PlainText;
                         visible: root.hour12
                         y: bigT.height - height - 14 * clk.k
@@ -247,8 +221,6 @@ Rectangle {
                     Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; text: root.mm; font.family: root.fontFamily; font.pixelSize: 120 * clk.k; font.weight: Font.Black; color: clk.pal.tertiary }
                     Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; visible: clk.sec; text: Qt.formatTime(root.now, "ss"); font.family: root.fontFamily; font.pixelSize: 60 * clk.k; font.weight: Font.Black; color: clk.pal.secondary }
                 }
-                // LCD digits: its own file (segments.js is copied in when staged; a theme without it
-                // loses only this clock, not the login screen)
                 Loader {
                     active: clk.st === "digital"
                     visible: active
@@ -256,7 +228,6 @@ Rectangle {
                     source: active ? "LcdClock.qml" : ""
                     onLoaded: { item.text = Qt.binding(() => clk.t); item.digitHeight = Qt.binding(() => 96 * clk.k); item.color = Qt.binding(() => clk.pal.primary); }
                 }
-                // rolling digits: at rest they are plain digits (the roll is the shell's animation)
                 Text { textFormat: Text.PlainText;
                     visible: clk.st === "rolling"
                     x: clk.xIn(width)
@@ -276,7 +247,6 @@ Rectangle {
         }
     }
 
-    // month calendar (components/MonthCalendar.qml): title + arrows, weekday header (Monday first), the days
     Component {
         id: calendarC
         Item {
@@ -346,7 +316,6 @@ Rectangle {
         }
     }
 
-    // text ({hello}, {user} = the selected user's login, {name} = their full name)
     Component {
         id: textC
         Text { textFormat: Text.PlainText
@@ -372,7 +341,6 @@ Rectangle {
         color: root.tint(root.dateO.color); font.family: root.fontFamily; font.pixelSize: root.dateO.size || 26
         horizontalAlignment: root.halign(root.dateO.align)
     }
-    // ── login card ────────────────────────────────────────────────────────
     Rectangle {
         id: card
         width: root.cardO.width || 380
@@ -399,7 +367,6 @@ Rectangle {
             width: parent.width - 56
             spacing: 14
 
-            // avatar (AccountsService face icon, else the initial)
             Item {
                 visible: root.cardO.avatar !== false
                 width: 104; height: 104
@@ -439,9 +406,7 @@ Rectangle {
                 }
             }
 
-            // user name, with arrows when there are several users
             Row {
-                // (the arrows stay with several users even when the name is hidden)
                 visible: root.cardO.name !== false || users.count > 1
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 8
@@ -455,7 +420,6 @@ Rectangle {
                 IconBtn { visible: users.count > 1; icon: "chevron_right"; size: 32; flat: true; onClicked: root.userIndex = (root.userIndex + 1) % users.count }
             }
 
-            // user name box, only when SDDM lists no users
             Rectangle {
                 visible: users.count === 0
                 width: parent.width; height: 52
@@ -484,7 +448,6 @@ Rectangle {
                 }
             }
 
-            // password + login arrow
             Rectangle {
                 width: parent.width; height: 52
                 radius: height / 2
@@ -541,18 +504,16 @@ Rectangle {
         }
     }
 
-    // ── bottom bar: session, keyboard, power ──────────────────────────────
     Grid {
         id: bar
         columns: root.barO.layout === "column" ? 1 : 99
-        // the buttons widget's place (session/keyboard stay reachable even without it: bottom centre)
         readonly property var p: LL.place(root.barW || { x: 0.5, y: 0.96 }, root.width, root.height, width, height)
         x: p.x; y: p.y
         scale: root.barW ? root.barW.scale : 1
         spacing: 10
 
         Rectangle {
-            z: sessMenu.visible ? 1 : 0          // its menu over the buttons after it
+            z: sessMenu.visible ? 1 : 0
             visible: root.on("showSession", true) && sessions.count > 0
             height: 44; width: sessRow.implicitWidth + 28; radius: 22
             color: sessArea.containsMouse || sessMenu.visible ? Qt.alpha(root.cContainer, 0.95) : Qt.alpha(root.cContainer, 0.7)
@@ -564,12 +525,10 @@ Rectangle {
             }
             MouseArea { id: sessArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sessMenu.visible = !sessMenu.visible }
 
-            // session list, opening upwards
             Rectangle {
                 id: sessMenu
                 visible: false
                 width: Math.max(220, sessCol.implicitWidth + 16); height: sessCol.implicitHeight + 16
-                // opens away from the nearest screen edge (the buttons can sit anywhere now)
                 y: bar.y < root.height / 2 ? parent.height + 8 : -height - 8
                 radius: root.corner
                 color: Qt.alpha(root.cContainer, 0.97)
@@ -612,16 +571,16 @@ Rectangle {
         property string tip
         property bool danger: false
         property int size: 44
-        property bool label: false       // the tip as a label beside it (buttons widget option)
-        property bool flat: false        // no background (the card's user arrows)
-        z: area.containsMouse ? 1 : 0    // its tooltip over the next button
+        property bool label: false
+        property bool flat: false
+        z: area.containsMouse ? 1 : 0
         signal clicked
         width: size + (label ? labelText.implicitWidth + 16 : 0); height: size; radius: size / 2
         color: area.containsMouse ? (danger ? Qt.alpha(root.cError, 0.3) : Qt.alpha(root.cContainer, 0.95)) : flat ? "transparent" : Qt.alpha(root.cContainer, 0.7)
         Text { textFormat: Text.PlainText; x: (btn.size - width) / 2; anchors.verticalCenter: parent.verticalCenter; text: btn.icon; font.family: root.iconFont; font.pixelSize: btn.size * 0.5; color: btn.danger && area.containsMouse ? root.cError : root.cOnSurface }
         Text { textFormat: Text.PlainText; id: labelText; visible: btn.label; x: btn.size; anchors.verticalCenter: parent.verticalCenter; text: btn.tip; font.family: root.fontFamily; font.pixelSize: 14; color: root.cOnSurface }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.clicked() }
-        Rectangle {   // tooltip
+        Rectangle {
             visible: area.containsMouse && btn.tip !== "" && !btn.label
             width: tipText.implicitWidth + 16; height: 28; radius: 8
             y: bar.y < root.height / 2 ? btn.height + 8 : -height - 8; x: (btn.width - width) / 2
@@ -632,7 +591,6 @@ Rectangle {
 
     Component.onCompleted: (users.count === 0 ? userName : password).forceActiveFocus()
 
-    // preview: a way out (the test-mode greeter has no window decorations)
     Rectangle {
         visible: root.previewMode
         anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 24

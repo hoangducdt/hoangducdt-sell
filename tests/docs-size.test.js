@@ -1,6 +1,3 @@
-// AGENTS.md E.3: a section file (docs/X.Y-*.md, the Vietnamese original) is at most 120 lines and
-// 15 KB — over it, split into sub-sections (X.Y.1…) before writing on (audit 10 R4#8: the audit
-// checklist had grown past it unnoticed)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");

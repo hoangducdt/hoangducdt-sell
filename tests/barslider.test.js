@@ -1,5 +1,4 @@
 "use strict";
-// 6.93: sliders always on the bar — volume, mic, screen brightness, keyboard backlight
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const S = require("../lib/barslider.js");

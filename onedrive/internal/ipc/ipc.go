@@ -1,7 +1,3 @@
-// Package ipc is the daemon's control socket: a Unix socket (0600, in a 0700 directory) speaking JSON lines,
-// for the shell (Quickshell's Socket) and `sell-onedrive ctl`. A request is {"id": …, "cmd": "…", "path": "…"};
-// the answer {"id": …, "ok": true, "result": …} or {"id": …, "ok": false, "error": "…"}. After "subscribe"
-// the connection also receives events, one per line: {"event": "…", …}.
 package ipc
 
 import (
@@ -17,28 +13,19 @@ import (
 	"time"
 )
 
-// Request is one command.
 type Request struct {
-	ID   any    `json:"id,omitempty"`
-	Cmd  string `json:"cmd"`
-	Path string `json:"path,omitempty"`
-	For  int64  `json:"for,omitempty"` // pause: seconds, then it takes up again by itself (0: until resumed)
-	// openVersion / restoreVersion: which version (an id from versions)
-	Version string `json:"version,omitempty"`
-	// undelete: which item ("drive/id", as deleted lists it)
-	Item string `json:"item,omitempty"`
-	// pause: "auto" — the shell's auto-pause (metered network, battery saver), told back in the status
-	By string `json:"by,omitempty"`
-	// limit: the speed in KB/s (0: none) for Item "upload" / "download" — taken while running (UX-6)
-	KBps int64 `json:"kbps,omitempty"`
-	// limit: the cache size in GB (Item "cacheGB") or the days a file deleted elsewhere is kept here
-	// (Item "keepDays") — taken while running (UX-18)
-	Value float64 `json:"value,omitempty"`
-	// activity: the most waiting operations listed (what Settings shows: 10, or all) [10] (P5-6)
-	Max int `json:"max,omitempty"`
+	ID      any     `json:"id,omitempty"`
+	Cmd     string  `json:"cmd"`
+	Path    string  `json:"path,omitempty"`
+	For     int64   `json:"for,omitempty"`
+	Version string  `json:"version,omitempty"`
+	Item    string  `json:"item,omitempty"`
+	By      string  `json:"by,omitempty"`
+	KBps    int64   `json:"kbps,omitempty"`
+	Value   float64 `json:"value,omitempty"`
+	Max     int     `json:"max,omitempty"`
 }
 
-// Response answers a Request.
 type Response struct {
 	ID     any    `json:"id,omitempty"`
 	OK     bool   `json:"ok"`
@@ -46,10 +33,8 @@ type Response struct {
 	Error  string `json:"error,omitempty"`
 }
 
-// Handler runs a command ("subscribe" is the server's own).
 type Handler func(ctx context.Context, r Request) (any, error)
 
-// Server serves the socket.
 type Server struct {
 	Path   string
 	Handle Handler
@@ -58,7 +43,6 @@ type Server struct {
 	subs map[chan []byte]bool
 }
 
-// PathOf is an account's socket (config.PathsOf): $XDG_RUNTIME_DIR/hoangducdt/onedrive.sock.
 func PathOf(getenv func(string) string, account string) (string, error) {
 	dir := getenv("XDG_RUNTIME_DIR")
 	if !filepath.IsAbs(dir) {
@@ -67,8 +51,6 @@ func PathOf(getenv func(string) string, account string) (string, error) {
 	return filepath.Join(dir, "hoangducdt", account+".sock"), nil
 }
 
-// Serve listens until ctx ends. A socket file left by a daemon that died is replaced; one a live daemon
-// answers on is an error.
 func (s *Server) Serve(ctx context.Context) error {
 	if err := os.MkdirAll(filepath.Dir(s.Path), 0o700); err != nil {
 		return err
@@ -130,7 +112,7 @@ func (s *Server) conn(ctx context.Context, c net.Conn) {
 			s.mu.Unlock()
 		}
 	}()
-	go func() { // events, for a subscribed connection
+	go func() {
 		for {
 			select {
 			case <-ctx.Done():
@@ -144,8 +126,6 @@ func (s *Server) conn(ctx context.Context, c net.Conn) {
 			}
 		}
 	}()
-	// each command on its own (answered by its id): a slow one — freeing a big folder, opening a version —
-	// does not hold back the status the shell polls (audit 6.159.10 F-19); a few at a time per connection
 	slots := make(chan struct{}, 8)
 	var running sync.WaitGroup
 	defer running.Wait()
@@ -200,7 +180,6 @@ func (s *Server) conn(ctx context.Context, c net.Conn) {
 	}
 }
 
-// Publish sends an event to every subscriber; a subscriber too slow to keep up misses it (never blocks).
 func (s *Server) Publish(event string, fields map[string]any) {
 	m := map[string]any{"event": event}
 	for k, v := range fields {
@@ -220,7 +199,6 @@ func (s *Server) Publish(event string, fields map[string]any) {
 	}
 }
 
-// Call sends one request to the daemon at path and returns its result.
 func Call(ctx context.Context, path string, r Request) (json.RawMessage, error) {
 	var d net.Dialer
 	c, err := d.DialContext(ctx, "unix", path)

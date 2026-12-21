@@ -11,30 +11,23 @@ import qs.components
 import "../dashboard"
 import "../../lib/widgets.js" as W
 
-// A desktop widget's content (the type's own view, scaled for "fit" types, optional card) for a
-// box of `box.w × box.h`. Used by the desktop widgets (WidgetHost) and the lock screen.
-// (Root id "win": the views below read win.op(…), win.live, win.wd.)
 Item {
     id: win
     property var wd: ({ type: "", options: {} })
     property var box: ({ w: width, h: height })
     property bool live: true
-    property string corner: "bottom-left"   // a visualiser's screen corner (its bars grow out of it)
+    property string corner: "bottom-left"
     readonly property var r: box
     readonly property var info: Widgets.types[wd.type] ?? ({})
     readonly property var o: wd.options ?? ({})
     function op(k: string): var { return W.opt(win.wd, k); }
-    // Content scaling: "fit" types are laid out at their design size and scaled uniformly to
-    // the box (min of both ratios); the others fill the box with their own layout.
     readonly property bool fit: ["calendar", "timer", "media", "lyrics", "usage", "weather", "user", "uptime", "aqi"].includes(wd.type)
     readonly property real k: fit ? Math.max(0.3, Math.min(r.w / (info.w || r.w), r.h / (info.h || r.h))) : 1
-    // text drawn straight on the wallpaper keeps the dark palette in light mode (Theme.deskColors);
-    // on a card it follows the mode like the rest of the shell
     readonly property var pal: op("card") === true ? Theme.colors : Theme.deskColors
     opacity: win.wd.opacity ?? 1
     Card { anchors.fill: parent; visible: win.op("card") === true }
     Item {
-        readonly property bool scaledText: true   // StyledText inside switches to Qt rendering (no jagged glyphs)
+        readonly property bool scaledText: true
         width: parent.width / win.k
         height: parent.height / win.k
         scale: win.k
@@ -47,7 +40,6 @@ Item {
         }
     }
 
-    // Card background used by boxed widgets
     component Card: StyledRect {
     radius: Theme.rounding.large
     color: Qt.alpha(Theme.colors.m3surface, Theme.light ? 0.85 : 0.55)
@@ -55,7 +47,6 @@ Item {
     border.color: Qt.alpha(Theme.colors.m3onSurface, 0.08)
 }
 
-// 6.73: the newer types, one file each
 Component { id: labelC; LabelView { body: win } }
 Component { id: stickerC; StickerView { body: win } }
 Component { id: buttonC; ButtonView { body: win } }
@@ -76,9 +67,7 @@ Component {
         readonly property string al: win.op("align") ?? "left"
         readonly property int la: al === "right" ? Qt.AlignRight : al === "center" ? Qt.AlignHCenter : Qt.AlignLeft
         function t(): string { return Theme.fmtTime(ck.date, sec, false); }
-        // (seconds: not while the screens are dimmed / off — nobody sees them, each one redraws the layer)
         SystemClock { id: ck; precision: clk.sec && !Idle.blanking ? SystemClock.Seconds : SystemClock.Minutes }
-        // Scale against the design size; seconds make the line ~1.5× wider.
         readonly property real k: Math.min(width / (sec ? 600 : 420), height / 200)
         ColumnLayout {
             x: clk.al === "left" ? 0 : clk.al === "right" ? clk.width - width : (clk.width - width) / 2
@@ -95,7 +84,6 @@ Component {
                     color: win.pal.m3primary
                     style: Text.Raised; styleColor: Qt.alpha("#000000", 0.25)
                 }
-                // 12-hour: small AM/PM on the baseline
                 StyledText {
                     visible: Theme.hour12
                     Layout.alignment: Qt.AlignBottom
@@ -165,7 +153,6 @@ Component {
 Component {
     id: notesC
     Item {
-        // services/Notes.qml: the same notes as Quick Actions (no editor overwrites the other's)
         Component.onCompleted: ta.text = Notes.text
         Connections { target: Notes; function onTextChanged() { if (ta.text !== Notes.text && !ta.activeFocus) ta.text = Notes.text; } }
         Flickable {
@@ -191,7 +178,6 @@ Component {
     id: visC
     Visualiser {
         id: vis
-        // grows out of its screen corner: hangs down in a top corner, bass on the corner side
         readonly property string corner: win.corner
         transform: Scale {
             origin.x: vis.width / 2; origin.y: vis.height / 2
@@ -226,7 +212,6 @@ Component {
         readonly property var f: Weather.forecast
         Hold { service: Weather; want: win.live && Weather.city !== "" }
         spacing: 14
-        // icon | big temperature + sky · place · feels / high-low / humidity
         MaterialIcon { Layout.alignment: Qt.AlignVCenter; icon: wv.f?.icon ?? "cloud_off"; fill: 1; font.pixelSize: 56; color: win.pal.m3primary; style: Text.Raised; styleColor: Qt.alpha("#000000", 0.25) }
         ColumnLayout {
             Layout.fillWidth: true

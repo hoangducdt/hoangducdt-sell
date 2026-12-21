@@ -1,4 +1,3 @@
-// 6.136.1: window previews — which windows, and which get a picture (lib/winthumb.js)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const T = require("../lib/winthumb.js");
@@ -29,7 +28,6 @@ test("pictureOf: the shown workspace's chosen window, nearly as big as the scree
     const wss = [{ id: 1, output: "DP-1", is_active: true, active_window_id: 4 }];
     const big = W(4, { layout: { tile_size: [1888, 1010], window_size: [1888, 1010], tile_pos_in_workspace_view: null, window_offset_in_tile: [0, 0] } });
     assert.deepEqual(T.pictureOf(big, wss, screens), { output: "DP-1", x: 0, y: 0, w: 1920, h: 1080, whole: true });
-    // not the chosen one, or small, or tiled with no position: no picture
     assert.equal(T.pictureOf(W(5, { layout: big.layout }), wss, screens), null);
     assert.equal(T.pictureOf(W(4), wss, screens), null);
 });

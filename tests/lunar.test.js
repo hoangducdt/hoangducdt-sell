@@ -1,4 +1,3 @@
-// 6.5: the month calendar — ISO week numbers, the lunar date (Vietnam UTC+7 / China UTC+8) and holidays.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const L = require("../lib/lunar.js");
@@ -25,11 +24,11 @@ test("solarToLunar: the time zone matters — Vietnam had Tết 1985 on 21 Jan, 
 });
 
 test("isoWeek: Monday-first weeks, week 1 holds the first Thursday", () => {
-    assert.equal(L.isoWeek(2026, 1, 1), 1);      // Thursday
-    assert.equal(L.isoWeek(2026, 12, 28), 53);   // Monday of 2026's week 53
-    assert.equal(L.isoWeek(2027, 1, 1), 53);     // Friday: still 2026's last week
+    assert.equal(L.isoWeek(2026, 1, 1), 1);
+    assert.equal(L.isoWeek(2026, 12, 28), 53);
+    assert.equal(L.isoWeek(2027, 1, 1), 53);
     assert.equal(L.isoWeek(2027, 1, 4), 1);
-    assert.equal(L.isoWeek(2024, 12, 30), 1);    // Monday: 2025's week 1
+    assert.equal(L.isoWeek(2024, 12, 30), 1);
 });
 
 test("region: auto follows the language (vi → vn, zh → cn, else off); a bad value → off", () => {
@@ -45,7 +44,7 @@ test("region: auto follows the language (vi → vn, zh → cn, else off); a bad 
 test("holidays: solar and lunar days of the region, named in the UI language", () => {
     assert.deepEqual(L.holidays(2026, 9, 2, "vn", "vi"), ["Quốc khánh"]);
     assert.deepEqual(L.holidays(2026, 2, 17, "vn", "en"), ["Lunar New Year"]);
-    assert.deepEqual(L.holidays(2026, 4, 26, "vn", "vi"), ["Giỗ Tổ Hùng Vương"]);   // 10/3 lunar
+    assert.deepEqual(L.holidays(2026, 4, 26, "vn", "vi"), ["Giỗ Tổ Hùng Vương"]);
     assert.deepEqual(L.holidays(2025, 10, 6, "cn", "zh"), ["中秋节"]);
     assert.deepEqual(L.holidays(2026, 10, 1, "cn", "zh"), ["国庆节"]);
     assert.deepEqual(L.holidays(2026, 9, 2, "off", "vi"), []);

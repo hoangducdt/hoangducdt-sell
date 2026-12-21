@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Build vinput (virtual pointer + keyboard for Wayland, usage at the top of vinput.c).
-#   dev/vinput-build.sh [out dir]      → <out dir>/vinput   (default: ${XDG_CACHE_HOME:-~/.cache}/vinput)
-# Rebuilds only when vinput.c or a protocol file is newer than the binary. Prints the binary's path.
-# Needs: gcc, wayland-scanner, libwayland-client, libxkbcommon (Arch: wayland, libxkbcommon).
 set -euo pipefail
 src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 out="${1:-${XDG_CACHE_HOME:-$HOME/.cache}/vinput}"

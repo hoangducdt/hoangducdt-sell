@@ -1,11 +1,8 @@
-// 6.35: tasks with a due time and a priority, in the notes' Markdown task lines:
-// "- [ ] !! call the bank @2026-12-20 15:00" — added with a quick line ("in 5d at 15:00 > task"),
-// shown sorted (priority, then due), reminded once when due.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const T = require("../lib/todos.js");
 
-const NOW = new Date(2026, 11, 15, 10, 0).getTime();   // Tue 15 Dec 2026 10:00
+const NOW = new Date(2026, 11, 15, 10, 0).getTime();
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
 
 test("quick: due phrases and priority → a task line", () => {

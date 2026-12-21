@@ -1,4 +1,3 @@
-// 6.151: lib/couch.js — couch mode: gamepad controls → navigation steps, the grid of tiles.
 const test = require("node:test");
 const assert = require("node:assert");
 const C = require("../lib/couch.js");
@@ -26,9 +25,7 @@ test("the stick: one step past the threshold, none while held, again after comin
     assert.deepEqual(r.out, ["right", "right"]);
     assert.equal(r.s.held, "right");
     assert.equal(run([{ axis: "ly", v: -0.9 }, { axis: "ly", v: 0 }]).s.held, "");
-    // a wobble on the other axis while held does not drop the direction or step twice
     assert.deepEqual(run([{ axis: "ly", v: 0.9 }, { axis: "lx", v: 0.1 }, { axis: "lx", v: -0.2 }]).out, ["down"]);
-    // going round to another direction: a step there
     assert.deepEqual(run([{ axis: "ly", v: 0.9 }, { axis: "lx", v: -0.95 }]).out, ["down", "left"]);
 });
 
@@ -43,9 +40,6 @@ test("inputs that are not navigation: nothing", () => {
 });
 
 test("move(): a grid with no wrapping; down onto a short last row lands on its last tile", () => {
-    // 0 1 2 3
-    // 4 5 6 7
-    // 8 9
     assert.equal(C.move(0, "left", 10, 4), 0);
     assert.equal(C.move(0, "right", 10, 4), 1);
     assert.equal(C.move(3, "right", 10, 4), 3);
@@ -56,7 +50,7 @@ test("move(): a grid with no wrapping; down onto a short last row lands on its l
     assert.equal(C.move(9, "down", 10, 4), 9);
     assert.equal(C.move(9, "up", 10, 4), 5);
     assert.equal(C.move(2, "up", 10, 4), 2);
-    assert.equal(C.move(42, "left", 10, 4), 8);   // (out of range: clamped first)
+    assert.equal(C.move(42, "left", 10, 4), 8);
     assert.equal(C.move(3, "down", 0, 4), 0);
 });
 

@@ -5,11 +5,9 @@ import qs.services
 import qs.components
 import "../../lib/lotus.js" as LO
 
-// A Lotus list (lib/lotus.js LISTS): macros / custom keymap (Key → Value) or app rules (app + mode
-// + timings). Each row edits in place; + adds one, the bin removes it.
 ColumnLayout {
     id: root
-    property string list: "macro"            // macro | keymap | apps
+    property string list: "macro"
     property string keyHint: ""
     property string valueHint: ""
     readonly property var items: Fcitx.lists[list] ?? []
@@ -57,7 +55,6 @@ ColumnLayout {
                     Item { Layout.fillWidth: true; visible: root.apps }
                     IconButton { icon: "delete"; padding: 4; onClicked: root.remove(row.index) }
                 }
-                // app rules: the mode for that app, and its timings (0 = the default ones)
                 Flow {
                     visible: root.apps
                     Layout.fillWidth: true

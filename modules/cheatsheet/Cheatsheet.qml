@@ -10,14 +10,10 @@ import "../settings"
 import "../../lib/binds.js" as Binds
 import "../../lib/kdl.js" as Kdl
 
-// Keyboard shortcuts at a glance: every bind in force (the shell's and the user's own), grouped,
-// with a search box. Mod+/ (niri/sell.kdl), IPC `shell toggle cheatsheet`, the launcher, or the
-// Shortcuts page. Esc clears the search, a second Esc closes. Built only while shown.
 DrawerWindow {
     id: win
 
     open: ShellState.openPanel === "cheatsheet"
-    // re-read the user's config on open (it may have changed since the shell started)
     onOpenChanged: if (open) NiriConf.checkIncludes()
 
     visible: open || fade.opacity > 0
@@ -53,20 +49,18 @@ DrawerWindow {
             implicitHeight: Math.min(760, win.height - 120)
             radius: Theme.rounding.large
             color: Theme.colors.m3surfaceContainer
-            MouseArea { anchors.fill: parent }   // clicks inside don't close
+            MouseArea { anchors.fill: parent }
 
-            readonly property var items: Binds.sheetItems(Binds.listBinds(NiriConf.shellBinds.text, Kdl.parse), NiriConf.shellBinds.applied,   // (6.53: the keys really bound, after Settings changed some)
+            readonly property var items: Binds.sheetItems(Binds.listBinds(NiriConf.shellBinds.text, Kdl.parse), NiriConf.shellBinds.applied,
                                                           Binds.listBinds(NiriConf.userKdl, Kdl.parse))
                 .map(it => Object.assign({}, it, {
                     label: it.own ? it.text : it.text ? I18n.tr(it.text).replace("%1", it.arg) : (it.command ? I18n.tr("Chạy %1").replace("%1", it.command) : ""),
                     groupLabel: I18n.tr(it.group)
                 }))
-                // 6.130: entries of your own (Settings → Phím tắt), after the binds, shown as typed
                 .concat(Binds.customItems(Config.get("cheatsheet.custom", [])).map(it => Object.assign({}, it, {
                     label: it.text, groupLabel: it.mine ? I18n.tr(it.group) : it.group
                 })))
             readonly property var shown: Binds.filterSheet(items, search.text)
-            // a header row before each group
             readonly property var rows: {
                 const out = [];
                 let g = null;

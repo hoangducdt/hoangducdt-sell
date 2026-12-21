@@ -8,9 +8,6 @@ import qs.components
 import "../../lib/wsname.js" as W
 import "../../lib/wsops.js" as O
 
-// 6.58: the menu of the workspace right-clicked on the bar (ShellState.showWsRename): its name (Enter:
-// named through niri, lib/wsname.js; empty = name removed) and, 6.60.1, close its windows or kill their
-// processes (lib/wsops.js; kill asks for a second click).
 PanelWindow {
     id: win
 
@@ -34,7 +31,7 @@ PanelWindow {
     }
     function kill(): void {
         if (!killArmed) { killArmed = true; return; }
-        const a = O.killArgv(wins, 0);   // (the shell has no window of its own)
+        const a = O.killArgv(wins, 0);
         if (a) Quickshell.execDetached(a);
         close();
     }

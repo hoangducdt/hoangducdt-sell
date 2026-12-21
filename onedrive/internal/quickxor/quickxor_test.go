@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// reference is the definition, bit by bit and slowly: bit k of byte i goes to register bit (i*11+k) mod 160;
-// then the length, little-endian, is XORed into bytes 12..19.
 func reference(data []byte) string {
 	var reg [Size]byte
 	for i, b := range data {
@@ -30,10 +28,10 @@ func reference(data []byte) string {
 
 func TestKnownVectors(t *testing.T) {
 	for _, c := range []struct{ in, want string }{
-		{"", "AAAAAAAAAAAAAAAAAAAAAAAAAAA="},             // 20 zero bytes
-		{"J", "SgAAAAAAAAAAAAAAAQAAAAAAAAA="},            // 0x4A at bit 0, length 1 in byte 12
-		{"\x01\x01", "AQgAAAAAAAAAAAAAAgAAAAAAAAA="},     // second byte at bit 11 = byte 1, bit 3
-		{"\x00\x00\x00", "AAAAAAAAAAAAAAAAAwAAAAAAAAA="}, // zero bytes change only the length
+		{"", "AAAAAAAAAAAAAAAAAAAAAAAAAAA="},
+		{"J", "SgAAAAAAAAAAAAAAAQAAAAAAAAA="},
+		{"\x01\x01", "AQgAAAAAAAAAAAAAAgAAAAAAAAA="},
+		{"\x00\x00\x00", "AAAAAAAAAAAAAAAAAwAAAAAAAAA="},
 	} {
 		if got := Sum([]byte(c.in)); got != c.want {
 			t.Errorf("Sum(%q) = %s, want %s", c.in, got, c.want)
@@ -46,7 +44,6 @@ func TestKnownVectors(t *testing.T) {
 
 func TestMatchesReference(t *testing.T) {
 	r := rand.New(rand.NewPCG(1, 2))
-	// lengths around the register width (160) and its multiples, where the folding and wrapping happen
 	for _, n := range []int{1, 7, 8, 13, 14, 15, 159, 160, 161, 319, 320, 321, 1000, 4096, 65537} {
 		data := make([]byte, n)
 		for i := range data {

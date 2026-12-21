@@ -1,5 +1,4 @@
 "use strict";
-// Folder View (6.129.1): a desktop widget showing a folder's items (the Desktop folder by default).
 const test = require("node:test");
 const assert = require("node:assert");
 const F = require("../lib/folderview.js");

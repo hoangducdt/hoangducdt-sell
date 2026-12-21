@@ -11,17 +11,11 @@ import "../quickactions"
 import "../../lib/gamedesk.js" as G
 import "../../lib/audiostreams.js" as AS
 
-// 6.115: the game desk — a card on the Overlay layer (above fullscreen games), in the middle of the
-// focused screen, while GameHud.deskOpen (qs ipc call gamehud desk, the launcher): clock + stopwatch,
-// output / mic volume, Discord's mic and sound muted in one click, volume per app, the notes.
-// Esc / a click outside the card closes it; the game keeps running under it.
 PanelWindow {
     id: win
 
     readonly property bool open: GameHud.deskOpen
     visible: open
-    // (the screen latched while shown, taken again once hidden: a PanelWindow whose screen changes while
-    // shown breaks Qt 6.12's rule — a segfault, audit 11 R3#6; as modules/osd/Osd.qml)
     readonly property string followOutput: Niri.focusedOutput ?? ""
     property string pinnedOutput: followOutput
     onFollowOutputChanged: if (!visible) pinnedOutput = followOutput
@@ -34,7 +28,6 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
 
-    // every audio stream, capture ones too (Discord's mic): tracked only while the desk is open
     readonly property var nodes: open ? PwLists.nodes.filter(n => n.audio && n.isStream) : []
     PwObjectTracker { objects: win.nodes }
     readonly property var rows: nodes.map(n => ({ id: n.id, node: n, sink: n.isSink, muted: n.audio?.muted ?? false,
@@ -58,14 +51,13 @@ PanelWindow {
         height: Math.min(560, parent.height - 48)
         radius: Theme.rounding.large
         color: Theme.colors.m3surfaceContainer
-        MouseArea { anchors.fill: parent }   // (a click on the card does not close it)
+        MouseArea { anchors.fill: parent }
 
         RowLayout {
             anchors.fill: parent
             anchors.margins: Theme.padding.large
             spacing: Theme.spacing.large
 
-            // left: time, stopwatch, sound
             ColumnLayout {
                 Layout.preferredWidth: 380
                 Layout.fillHeight: true
@@ -95,7 +87,6 @@ PanelWindow {
                     IconButton { icon: Audio.micMuted ? "mic_off" : "mic"; onClicked: Audio.toggleMicMute() }
                     ValueSlider { Layout.fillWidth: true; from: 0; to: 100; suffix: "%"; value: Audio.micVolume * 100; onMoved: v => Audio.setMicVolume(v / 100) }
                 }
-                // Discord: its mic / its sound (each stream it has, muted together)
                 RowLayout {
                     spacing: Theme.spacing.small
                     Chip {
@@ -126,7 +117,6 @@ PanelWindow {
                 }
                 Item { Layout.fillHeight: true }
             }
-            // right: the notes (the same notes as Quick Actions)
             NotesAction {
                 Layout.fillWidth: true
                 Layout.fillHeight: true

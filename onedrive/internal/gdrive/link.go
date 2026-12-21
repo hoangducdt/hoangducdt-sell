@@ -13,10 +13,8 @@ import (
 	"sell-onedrive/internal/remote"
 )
 
-// linkPage is what an online document or a shortcut holds here: a page that takes the browser to it. Made
-// of the ID only, so it is the same bytes wherever it is asked.
 func linkPage(id string) []byte {
-	u := "https://drive.google.com/open?id=" + id // (IDs are letters, digits, - and _)
+	u := "https://drive.google.com/open?id=" + id
 	return []byte(`<!doctype html><meta charset="utf-8"><title>Google Drive</title><meta http-equiv="refresh" content="0;url=` + u + `"><a href="` + u + `">Google Drive</a>` + "\n")
 }
 
@@ -38,7 +36,6 @@ type md5Hash struct{ hash.Hash }
 
 func newMD5() md5Hash { return md5Hash{md5.New()} }
 
-// Text is the hash as Drive's md5Checksum.
 func (h md5Hash) Text() string { return hex.EncodeToString(h.Sum(nil)) }
 
 func hashOf(b []byte) string {
@@ -47,7 +44,6 @@ func hashOf(b []byte) string {
 	return h.Text()
 }
 
-// rules: Drive takes any name; a file system, all but "/" and NUL in at most 255 bytes.
 type rules struct{}
 
 var _ remote.Names = rules{}
@@ -71,8 +67,6 @@ func (rules) Check(name string) error {
 
 func (rules) Same(a, b string) bool { return a == b }
 
-// Distinct puts the ID before the extension: "Plan (1AbC…).pdf". (The whole ID: IDs of files made together
-// can share their start.)
 func (rules) Distinct(name, id string) string {
 	ext := path.Ext(name)
 	for _, l := range []string{".gdoc.html", ".gsheet.html", ".gslides.html", ".gform.html", ".glink.html"} {

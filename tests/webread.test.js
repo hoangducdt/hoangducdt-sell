@@ -1,5 +1,3 @@
-// 4.7 LOW (R2#9): /web reads a page for the AI; it must not reach the machine itself or the LAN
-// (a page that redirects to http://localhost:… would put a local service's answer in the chat)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -22,9 +20,6 @@ test("Ai.fetchWeb runs scripts/web-read.py (not an inline urlopen)", () => {
     assert.match(qml, /web-read\.py/);
 });
 
-// 4.7.11: the address checked must be the address connected to. A name answering a public IP to
-// the check and 127.0.0.1 to the connection (DNS rebinding, TTL 0) must not reach the machine.
-// harness: the first lookup of rebind.test answers a public IP, later ones 127.0.0.1 (a local server)
 const rebindHarness = `
 import importlib.util, socket, sys, threading
 spec = importlib.util.spec_from_file_location("wr", sys.argv[1]); wr = importlib.util.module_from_spec(spec); spec.loader.exec_module(wr)
@@ -48,8 +43,6 @@ function rebind(proxyEnv) {
     return spawnSync("python3", ["-I", "-c", rebindHarness, script], { encoding: "utf8", timeout: 15000, env: { ...process.env, ...NO_PROXY_ENV, ...proxyEnv } });
 }
 
-// every proxy setting under which the http:// request still goes out directly must keep the guard:
-// none at all; only an https proxy (an http URL is not proxied by it); an http proxy that no_proxy skips
 for (const [name, proxyEnv] of [["no proxy", {}],
                                 ["only https_proxy set", { https_proxy: "http://127.0.0.1:1", HTTPS_PROXY: "http://127.0.0.1:1" }],
                                 ["the host in no_proxy", { http_proxy: "http://127.0.0.1:1", no_proxy: "rebind.test" }],
@@ -62,7 +55,6 @@ for (const [name, proxyEnv] of [["no proxy", {}],
     });
 }
 
-// a request that does go to a proxy connects to the proxy (often on this machine): not blocked
 test("web-read through an http proxy on this machine: the proxy is reached, the page read", () => {
     const harness = `
 import importlib.util, os, socket, sys, threading

@@ -10,24 +10,18 @@ import qs.services
 import qs.components
 import "../../lib/dock.js" as D
 
-// Right-click menu of a dock app: its windows, new window, pin, close all.
-// Slides out from the dock's edge beside the clicked icon.
 PanelWindow {
     id: win
 
     readonly property bool open: ShellState.openPanel === "dockmenu" && !!ShellState.dockItem
     readonly property var item: ShellState.dockItem
-    readonly property bool isTrash: item?.kind === "trash"   // 6.86.1: the dock's trash button
+    readonly property bool isTrash: item?.kind === "trash"
     readonly property var entry: item && !isTrash ? Apps.lookup(item.appId) : null
-    // "Dọn sạch" asks twice (nothing comes back from an emptied trash); re-armed each time it opens
     property bool emptyArmed: false
     onOpenChanged: emptyArmed = false
-    // the dock's screen: its own pinned list if it has one, else the common one
     readonly property string pinScreen: Config.screenHas("dock", ShellState.panelScreen, "pinned") ? ShellState.panelScreen : ""
     readonly property var pinnedList: Config.forScreen("dock", pinScreen, "pinned", [])
     readonly property bool pinned: item ? pinnedList.indexOf(item.appId) >= 0 : false
-    // 6.86.3: dock folders (the screen's own set if it has one, like the pinned list) and the one this
-    // app is in ("" = none)
     readonly property string folderScreen: Config.screenHas("dock", ShellState.panelScreen, "folders") ? ShellState.panelScreen : ""
     readonly property var folders: Config.forScreen("dock", folderScreen, "folders", {})
     readonly property var folderNames: Object.keys(folders)
@@ -44,11 +38,9 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === ShellState.panelScreen) ?? Quickshell.screens[0]
     color: "transparent"
     WlrLayershell.namespace: "sell-dockmenu"
-    // under the dock (Overlay): it draws the dock's shape with its own, the dock's icons on top (DockMerge)
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
-    // Frosted drawer when the theme is translucent (niri blurs behind the panel).
     BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? (merge.active ? merge.blur : card.blurShape) : null
     anchors { top: true; bottom: true; left: true; right: true }
 
@@ -60,10 +52,9 @@ PanelWindow {
     EdgePanel {
         id: card
         drawShape: !merge.active
-        edges: [Theme.dockEdgeFor(ShellState.panelScreen)]   // that screen's own dock edge
+        edges: [Theme.dockEdgeFor(ShellState.panelScreen)]
         align: "at"
-        at: ShellState.dockX   // centred on the clicked icon (the merged outline may reach past the dock)
-        // out of the dock's outer edge, joined to it (not from the screen edge over the dock)
+        at: ShellState.dockX
         lift: Math.max(0, (ShellState.dockSpans[ShellState.panelScreen]?.reach ?? 0) - (insets[from] ?? 0))
         open: win.open
         padding: Theme.padding.normal
@@ -109,13 +100,11 @@ PanelWindow {
             }
             Rectangle { visible: (win.item?.windows.length ?? 0) > 0; Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; implicitHeight: 1; color: Theme.colors.m3outlineVariant }
             MenuRow {
-                // only through the desktop entry: an app_id is not a program to run (audit 9)
                 visible: !!win.entry
                 icon: "add"; label: I18n.tr("Cửa sổ mới")
                 onActivated: win.act(() => Apps.exec(win.entry, null))
             }
             Repeater {
-                // Desktop actions (e.g. "New private window")
                 model: win.entry?.actions ?? []
                 MenuRow {
                     required property var modelData
@@ -139,7 +128,6 @@ PanelWindow {
             MenuRow {
                 visible: !win.isTrash && !win.inFolder
                 icon: "create_new_folder"; label: I18n.tr("Thư mục mới trên dock")
-                // 6.86.5: made with a free name, then its popup opens with the name selected to type over
                 onActivated: {
                     const n = D.newFolderName(win.folders, I18n.tr("Thư mục")), app = win.item, x = ShellState.dockX, scr = ShellState.panelScreen;
                     win.applyFolders(D.addToFolder(win.pinnedList, win.folders, app.appId, n));

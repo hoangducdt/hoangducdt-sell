@@ -1,9 +1,4 @@
 # shellcheck shell=bash
-# The language of the install scripts' messages (install.sh, link.sh, niri-include.sh — 4.27), sourced by them.
-# DOT_LANG (the dotfiles installer's choice), else the language picked in the shell's Settings, else LANG / LC_*;
-# vi | en | zh (Chinese on a bare Linux console → English: it has no CJK glyphs).
-#   t <Vietnamese message with %1…> args → the string from scripts/install-i18n.tsv ("vi<TAB>en<TAB>zh"),
-#                                          %1 %2 … replaced by the arguments (no newline)
 __sell_lang() {
     local l="${DOT_LANG:-}" c="${XDG_CONFIG_HOME:-$HOME/.config}/hoangducdt/config.json"
     if [ -z "$l" ] && [ -f "$c" ]; then
@@ -24,7 +19,6 @@ fi
 t() {
     local s="${__T[$1]:-$1}" out="" n
     shift
-    # one pass, left to right: an argument holding "%2" is never replaced again
     while [[ $s =~ ^(([^%]|%[^1-9])*)%([1-9])(.*)$ ]]; do
         n=${BASH_REMATCH[3]}; out+="${BASH_REMATCH[1]}"
         if [ "$n" -le $# ]; then out+="${!n}"; else out+="%$n"; fi

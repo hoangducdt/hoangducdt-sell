@@ -11,34 +11,22 @@ import "../lib/styles.js" as Styles
 import "../lib/translate.js" as Tr
 import "../lib/features.js" as F
 
-// AI chat: providers from config, streaming via curl (scripts/ai-request.sh), chat history in
-// ~/.local/state/hoangducdt/ai.json (images are not stored), API keys in the keyring (secret-tool).
 Singleton {
     id: root
 
     readonly property string provider: Config.get("ai.provider", "ollama")
     readonly property var providerCfg: Config.get("ai.providers." + provider, ({}))
-    // (Ollama: an installed model when the one set isn't pulled — lib/ai.js effectiveModel)
     readonly property string model: A.effectiveModel(provider, providerCfg.model || A.PROVIDERS[provider]?.model || "", models[provider])
     readonly property bool allowActions: Config.get("ai.allowActions", false)
-    // Advanced: the assistant may propose shell commands ("run"), each confirmed by the user.
     readonly property bool systemMode: allowActions && Config.get("ai.systemMode", false)
-    // Thinking: null = model default, true/false forced (Ollama `think`).
-    // the composer's mode (lib/ai.js MODES) and effort 0–4 (0 = no extra thinking); the effort
-    // decides thinking for the API models too (the old think switch counts until it is set)
     readonly property string mode: Config.get("ai.mode", "manual")
-    // what a CLI turn really runs in: Claude Code's edits / auto wait for a working folder (lib/ai.js cliMode)
     readonly property string runMode: A.cliMode(provider, mode, cwd, lastTurnUntrusted)
     readonly property var effortSet: Config.get("ai.effort", null)
-    // levels of this provider (lib/ai.js EFFORT_LEVELS): Claude Code low…max, Codex low…max,
-    // API models off…max; the stored index is clamped to the scale
     readonly property var effortLevels: A.effortLevels(provider)
     readonly property int effort: Math.min(effortLevels.length - 1, effortSet === null ? (Config.get("ai.think", null) === false ? 0 : 2) : effortSet)
     readonly property var effortInfo: effortLevels[effort]
     readonly property var think: effortSet === null ? Config.get("ai.think", null) : effortInfo.id !== "off"
     property var autoDone: ({})
-    // Claude Code's own slash commands (lib/ai.js parseCliInit): from every run's init event, kept in
-    // the cache; read once with a short probe (stopped right after init: no model call) if none yet
     property var cliSlash: null
     function setCliSlash(c: var): void {
         if (!c) return;
@@ -61,64 +49,49 @@ Singleton {
         command: Proc.guarded(["sh", "-c", 'printf hi | timeout 30 claude -p --output-format stream-json --verbose 2>/dev/null | head -n 1'])
         stdout: StdioCollector { onStreamFinished: root.setCliSlash(A.parseCliInit(text.trim())) }
     }
-    // an interactive-only Claude Code command: in a terminal, in the working folder
     function runInTerminal(cmdLine: string): void {
         Quickshell.execDetached({ command: L.terminalArgv(Config.terminal(), ["claude", cmdLine]), workingDirectory: cwd || Paths.home });
     }
-    property bool lastTurnUntrusted: false   // the request carries a web page / uploaded file / picture (any turn)       // actions run by the mode on their own (MessageView shows them done)
+    property bool lastTurnUntrusted: false
 
-    // ── Models of every configured provider (shown in the chat's model picker) ──
-    // Settings → Features: AI off — no way in sends anything (IPC aiAsk, quick translate, voice — audit 5 R4#1)
     readonly property bool enabled: F.on(Config.get("features", ({})), "ai")
-    property var afterModels: null     // a send waiting for the provider's model list (audit 5 R4#2)
-    property var models: ({})          // provider → [model ids]
-    property var modelErrors: ({})     // provider → message
+    property var afterModels: null
+    property var models: ({})
+    property var modelErrors: ({})
     property var modelQueue: []
-    // CLI providers count once their command is found (cliFound); API ones once they have a key
     property var cliFound: ({})
     readonly property var usableProviders: Object.keys(A.PROVIDERS).filter(p => A.isCli(p) ? cliFound[p] : (!A.PROVIDERS[p].needsKey || keys[p]))
     readonly property bool cli: A.isCli(provider)
-    // the models Codex lists for the signed-in account (it refreshes this cache itself)
     FileView {
         id: codexModelsFile
         path: (Quickshell.env("CODEX_HOME") || Paths.home + "/.codex") + "/models_cache.json"
         printErrors: false
         onLoaded: root.cliModelsLoaded("codex", text())
-        // no cache yet (signed in, no session run): Codex writes it on its first turn — ask it now
         onLoadFailed: if (!codexDebugModelsProc.running) codexDebugModelsProc.running = true
     }
-    // the same catalog straight from Codex (`codex debug models`: one JSON object, the cache's shape;
-    // capped, ends with the shell — it asks the network)
     Process {
         id: codexDebugModelsProc
         command: Proc.guarded(Proc.run(["timeout", "30", "codex", "debug", "models"]))
         stdout: StdioCollector { onStreamFinished: root.cliModelsLoaded("codex", text) }
     }
-    // Claude Code: the newest model catalog its picker shows (one file per account), else its
-    // config (the extra models offered, e.g. Fable) — lib/ai.js cliModels
     Process {
         id: claudeModelsProc
         command: ["sh", "-c", 'h="${CLAUDE_CONFIG_DIR:-$HOME}"; d="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; '
             + 'f=$(ls -t "$d"/cache/model-catalog/*-cc.json 2>/dev/null | head -n 1); cat "${f:-$h/.claude.json}" 2>/dev/null']
         stdout: StdioCollector { onStreamFinished: root.cliModelsLoaded("claude-code", text) }
     }
-    // Antigravity: the models `agy models` lists for the signed-in account (it asks its server)
     Process {
         id: agyModelsProc
-        // (capped, ends with the shell: it waits on the network or the keyring — a hang kept it running and
-        // the list was never asked again, audit 8 R1#L6)
         command: Proc.guarded(Proc.run(["timeout", "20", "agy", "models"]))
         stdout: StdioCollector { onStreamFinished: root.cliModelsLoaded("antigravity", text) }
     }
-    // provider → { model id → { name, note, more } } (lib/ai.js cliModelInfo): what the picker shows
     property var modelInfo: ({})
     function cliModelsLoaded(p: string, text: string): void {
-        if (root.models[p] === undefined) return;   // listed once the panel asks (nextModels)
+        if (root.models[p] === undefined) return;
         const m = Object.assign({}, root.models); m[p] = A.cliModels(p, text); root.models = m;
         const i = Object.assign({}, root.modelInfo); i[p] = A.cliModelInfo(p, text); root.modelInfo = i;
     }
     function fetchModels(): void {
-        // Queue only providers not already queued/in flight.
         const busy = modelsProc.running ? [modelsProc.provider] : [];
         modelQueue = modelQueue.concat(usableProviders.filter(p => modelQueue.indexOf(p) < 0 && busy.indexOf(p) < 0));
         nextModels();
@@ -127,9 +100,8 @@ Singleton {
         if (modelsProc.running || modelQueue.length === 0) return;
         const p = modelQueue[0];
         modelQueue = modelQueue.slice(1);
-        if (A.isCli(p)) {   // from the CLIs' own files ("" = the CLI's default)
+        if (A.isCli(p)) {
             if (models[p] === undefined) { const m = Object.assign({}, models); m[p] = A.cliModels(p, ""); models = m; }
-            // re-read: the CLIs refresh these files for the signed-in account
             if (p === "codex") codexModelsFile.reload();
             else if (p === "antigravity") { if (!agyModelsProc.running) agyModelsProc.running = true; }
             else if (!claudeModelsProc.running) claudeModelsProc.running = true;
@@ -141,17 +113,15 @@ Singleton {
         modelsProc.command = [Quickshell.shellDir + "/scripts/ai-models.sh", p, r.url, r.auth ? r.auth.header : "", r.auth ? r.auth.prefix : "", ...r.headers];
         modelsProc.running = true;
     }
-    // explicit: picked from the model list ("" there = a CLI's default; /provider keeps the model)
     function selectModel(p: string, m: string, explicit: bool): void {
         if (!A.PROVIDERS[p]) return;
         Config.set("ai.provider", p);
         if (m || (explicit && A.isCli(p))) Config.set("ai.providers." + p + ".model", m);
     }
 
-    // ── Working directory + attached files ──
     property string cwd: ""
-    property var cwdFiles: []           // relative paths for @ completion
-    property var pendingFiles: []       // [{ path, content }]
+    property var cwdFiles: []
+    property var pendingFiles: []
     function setCwd(dir: string): void {
         dir = String(dir).replace(/^file:\/\//, "").replace(/^~(?=\/|$)/, Paths.home).replace(/\/+$/, "");
         cwd = dir;
@@ -161,14 +131,13 @@ Singleton {
         save();
     }
     property int readsPending: 0
-    property var queuedSend: null      // { text } sent once all file reads finished
+    property var queuedSend: null
     function attachFile(rel: string): void {
         if (!cwd || !rel || pendingFiles.some(f => f.path === rel)) return;
         readsPending++;
         const pr = fileReadC.createObject(root, { rel: rel, dir: cwd });
         pr.running = true;
     }
-    // Send now, or right after the @file reads in flight complete (so they go with THIS message).
     function sendWhenReady(text: string): void {
         if (readsPending > 0) queuedSend = { text: text };
         else send(text);
@@ -186,10 +155,8 @@ Singleton {
             property string dir: ""
             property int code: -1
             command: [Quickshell.shellDir + "/scripts/ai-files.sh", "read", dir, rel]
-            // Result handled when the output is complete (not on exit, which may come first).
             stdout: StdioCollector {
                 onStreamFinished: {
-                    // Ignore reads from a folder the user has since left; failed reads are not attached.
                     if (fr.dir === root.cwd && !root.pendingFiles.some(f => f.path === fr.rel)) {
                         if (text.startsWith("SELL_AI_FILE_ERROR:")) console.warn("ai file:", fr.rel, text.trim());
                         else root.pendingFiles = root.pendingFiles.concat([{ path: fr.rel, content: text }]);
@@ -201,7 +168,6 @@ Singleton {
         }
     }
 
-    // ── Slash commands. Returns true when handled locally. cb(name, arg) for UI-only commands. ──
     signal uiCommand(string name, string arg)
     function runSlash(text: string): bool {
         const s = A.parseSlash(text);
@@ -225,10 +191,7 @@ Singleton {
         case "retry": {
             if (streaming) break;
             const last = (current?.messages ?? []).filter(m => m.role === "user").slice(-1)[0];
-            // Resend what the user typed with the same files (contents re-attached, not duplicated).
             if (!last) break;
-            // After a restart the file contents are gone (ai.json keeps names only): resend the text.
-            // (a translation: its request again, still untrusted — never the shown line alone, 5.44)
             if (last.untrusted) send(last.text, [], { untrusted: true, shown: last.shown });
             else send(last.shown || last.text, last.fileData ?? []);
             break;
@@ -239,7 +202,7 @@ Singleton {
             break;
         }
         case "export": exportChat(); break;
-        default: uiCommand(s.cmd, s.arg);   // clip, history, settings, help
+        default: uiCommand(s.cmd, s.arg);
         }
         return true;
     }
@@ -247,26 +210,25 @@ Singleton {
         if (!current) return;
         const md = "# " + current.title + "\n\n" + current.messages.map(m => "## " + (m.role === "user" ? I18n.tr("Bạn") : "AI") + "\n\n" + m.text).join("\n\n") + "\n";
         const dir = Paths.home + "/Documents";
-        // the chat through stdin (a long one would pass the argv limit)
         exporter.content = md;
         exporter.command = A.exportArgv(dir, "sell-chat-" + current.id + ".md", I18n.tr("Đã lưu"), I18n.tr("Không lưu được cuộc trò chuyện"), Proc.APP);
         exporter.stdinEnabled = true;
         exporter.running = true;
     }
 
-    property var chats: []            // [{ id, title, messages: [{ role, text, images?, error? }] }]
+    property var chats: []
     property string currentId: ""
     readonly property var current: chats.find(c => c.id === currentId) ?? null
     property bool streaming: false
-    property string streamText: ""    // in-flight assistant reply
-    property string streamThinking: "" // in-flight reasoning (thinking models)
-    property var keys: ({})           // provider → has key
-    property var pendingImages: []    // base64 PNGs attached to the next message
-    property var pendingImagePaths: [] // the same screenshots as files (for the CLI providers)
+    property string streamText: ""
+    property string streamThinking: ""
+    property var keys: ({})
+    property var pendingImages: []
+    property var pendingImagePaths: []
     property bool loaded: false
-    property string streamChatId: ""   // chat the in-flight reply belongs to
+    property string streamChatId: ""
     property bool userStopped: false
-    property string pendingText: ""    // tokens buffered between UI flushes
+    property string pendingText: ""
     property string pendingThinking: ""
 
     function newChat(): void {
@@ -287,8 +249,6 @@ Singleton {
         chats = chats.map(c => c.id === id ? fn(Object.assign({}, c, { messages: c.messages.slice() })) : c);
     }
 
-    // Quick translation (launcher "!", 5.44): a new chat, the text marked untrusted (nothing runs by
-    // itself, Claude Code only plans); not with a coding-agent CLI (it can run tools)
     function translate(text: string, to: string): void {
         if (!enabled || cli || streaming || !text.trim()) return;
         newChat();
@@ -297,8 +257,6 @@ Singleton {
     function send(text: string, files0: var, opts: var): void {
         text = text.trim();
         if (!text || streaming || !enabled) return;
-        // the provider's models not fetched yet (the panel never opened: aiAsk, quick translate): fetch
-        // first, so the model sent is one the provider has — not the built-in default (audit 5 R4#2)
         if (!cli && models[provider] === undefined && usableProviders.indexOf(provider) >= 0) {
             afterModels = { text, files0, opts };
             fetchModels();
@@ -317,12 +275,9 @@ Singleton {
             c.messages.push({ role: "user", text: A.withContext(text, files), shown: opts?.shown ?? text, files: files.map(f => f.path), fileData: files, images, untrusted: opts?.untrusted === true });
             return c;
         });
-        save(); // persist the question right away
-        // Only the newest message keeps its screenshots (keeps requests small).
+        save();
         const hist = current.messages.filter(m => !m.error).slice(-Config.get("ai.historyMessages", 20))
             .map((m, i, arr) => i === arr.length - 1 ? m : Object.assign({}, m, { images: [] }));
-        // a web page / an uploaded file / a picture anywhere in what the model reads: nothing runs by
-        // itself this turn (A.untrustedIn — earlier turns count too)
         lastTurnUntrusted = A.untrustedIn(current.messages.filter(m => !m.error).slice(-Config.get("ai.historyMessages", 20)));
         streamText = "";
         streamThinking = "";
@@ -338,12 +293,7 @@ Singleton {
         proc.started_ = false;
         proc.finished = false;
         if (cli) {
-            // a coding-agent CLI: it keeps the conversation itself (resumed by session id), runs
-            // in the working directory, and uses its own login. Its own process group (setsid),
-            // so Stop also ends the commands it runs.
             const session = A.cliResume(current.sessions?.[provider], cwd, current.messages.length);
-            // no inline images: Codex takes the screenshot files (--image), Claude Code / Antigravity are pointed at them
-            // (agy: the text as one stream-json line on stdin — A.cliStdin)
             proc.body = A.cliStdin(provider, A.cliPrompt(provider, hist, session !== "", system) + (provider === "codex" ? "" : imagePaths.map(p => "\n\n[Screenshot attached — read this image file: " + p + "]").join("")));
             proc.workingDirectory = cwd || Paths.home;
             proc.cwdUsed = cwd;
@@ -358,15 +308,12 @@ Singleton {
         }
         proc.running = true;
     }
-    // the CLI session a chat continues with (per provider); "" forgets it (a failed resume
-    // starts fresh next time, with the conversation as a transcript)
-    // session: { id, cwd, n } (n = messages once the reply is in) or null to forget it
     function setSession(chatId: string, p: string, session: var): void {
         updateChat(chatId, x => { x.sessions = Object.assign({}, x.sessions ?? {}); if (session) x.sessions[p] = session; else delete x.sessions[p]; return x; });
     }
     function stop(): void {
         if (proc.running && A.isCli(proc.provider) && proc.processId > 0)
-            Quickshell.execDetached(["kill", "-TERM", "--", "-" + proc.processId]);   // the whole group
+            Quickshell.execDetached(["kill", "-TERM", "--", "-" + proc.processId]);
         userStopped = true;
         if (proc.running) proc.running = false;
     }
@@ -374,7 +321,6 @@ Singleton {
         if (pendingText) { streamText += pendingText; pendingText = ""; }
         if (pendingThinking) { streamThinking += pendingThinking; pendingThinking = ""; }
     }
-    // Applies to the chat the request was sent from (even if the user switched chats meanwhile).
     function finish(error: string): void {
         flushPending();
         const reply = streamText.trim(), thinking = streamThinking;
@@ -387,7 +333,6 @@ Singleton {
             return c;
         });
         save();
-        // the mode runs what it allows by itself (only this new reply's actions, never old ones)
         if (reply && allowActions && mode !== "manual" && mode !== "plan") {
             const done = Object.assign({}, autoDone);
             for (const a of A.actions(reply, { system: systemMode })) {
@@ -399,17 +344,14 @@ Singleton {
         }
     }
     function save(): void {
-        if (!loaded) return; // never overwrite history we have not read yet
+        if (!loaded) return;
         store.setText(JSON.stringify({ currentId, cwd, chats: A.slimChats(chats) }));
     }
 
-    // Attachments
     function attachClipboard(cb: var): void {
         clip.cb = cb;
         clip.running = true;
     }
-    // Paste: an image on the clipboard is attached as a picture; otherwise `noImage()` runs (the
-    // input pastes the text as usual)
     function pasteClipboard(noImage: var): void {
         if (clipTypes.running || clipImage.running) return;
         clipTypes.noImage = noImage;
@@ -423,8 +365,6 @@ Singleton {
             onStreamFinished: {
                 const t = A.clipImageType(text);
                 if (t === "") { if (clipTypes.noImage) clipTypes.noImage(); return; }
-                // PNG as is; other types converted to PNG when ImageMagick is there (the API
-                // providers are told image/png)
                 clipImage.command = ["sh", "-c", 'R=$1; T=$2; k="$R/sell-ai-shot-clip-$(date +%s%N).png"; if [ "$T" = image/png ] || ! command -v magick >/dev/null; then wl-paste --type "$T" > "$k"; else wl-paste --type "$T" | magick - "png:$k"; fi; [ -s "$k" ] && [ "$(stat -c %s -- "$k")" -le 10485760 ] || { rm -f "$k"; exit 1; }; echo "PATH:$k"; base64 -w0 -- "$k"', "sh", Paths.runtimeDir, t];
                 clipImage.running = true;
             }
@@ -443,8 +383,6 @@ Singleton {
             }
         }
     }
-    // A file from the computer: an image as a picture (like a screenshot), anything else as text
-    // context (first 200 KB)
     function attachPath(path: string): void {
         if (!path) return;
         readsPending++;
@@ -452,18 +390,14 @@ Singleton {
         pr.command = ["sh", "-c", 'case "$(printf %s "$1" | tr A-Z a-z)" in *.png|*.jpg|*.jpeg|*.webp|*.gif) [ "$(stat -c %s -- "$1")" -le 10485760 ] || { echo TXT; echo "$2"; exit 0; }; echo IMG; base64 -w0 -- "$1";; *) echo TXT; head -c 204800 -- "$1";; esac', "sh", path, I18n.tr("(ảnh quá 10 MB — không gửi)")];
         pr.running = true;
     }
-    // A web page as text context: fetched, HTML stripped (python stdlib, no shell parsing of it)
     function fetchWeb(url: string): void {
         url = String(url).trim();
         if (!/^https?:\/\//.test(url)) url = "https://" + url;
         readsPending++;
         const pr = webReaderC.createObject(root, { target: url });
-        // public addresses only (scripts/web-read.py: no localhost / LAN, redirects checked too)
         pr.command = ["python3", "-I", Quickshell.shellDir + "/scripts/web-read.py", url];
         pr.running = true;
     }
-    // one reader per attachment (each keeps its own target; a second one never retargets the
-    // first): the result lands when the output is complete, then the reader goes
     Component {
         id: pathReaderC
         Process {
@@ -482,7 +416,6 @@ Singleton {
                     prd.finish();
                 }
             }
-            // (output may come after the exit; a process that never started has none: done anyway)
             onRunningChanged: if (!running) prdLate.restart()
             property Timer late: Timer { id: prdLate; interval: 2000; onTriggered: prd.finish() }
         }
@@ -501,7 +434,6 @@ Singleton {
                     wrd.finish();
                 }
             }
-            // (fetching failed: said in the chat as the attachment's text — never silent, audit 4 R1#L2)
             stderr: StdioCollector {
                 onStreamFinished: {
                     const why = text.trim().split("\n").pop();
@@ -511,7 +443,6 @@ Singleton {
                         root.pendingFiles = root.pendingFiles.concat([{ path: wrd.target, content: I18n.tr("[Không đọc được trang: ") + why + "]" }]);
                 }
             }
-            // (output may come after the exit; a process that never started has none: done anyway)
             onRunningChanged: if (!running) wrdLate.restart()
             property Timer late: Timer { id: wrdLate; interval: 2000; onTriggered: wrd.finish() }
         }
@@ -521,7 +452,6 @@ Singleton {
         shot.running = true;
     }
 
-    // API keys
     function saveKey(p: string, key: string): void {
         keyStore.key = key;
         keyStore.command = ["secret-tool", "store", "--label=sell AI (" + p + ")", "service", "sell-ai", "provider", p];
@@ -531,18 +461,13 @@ Singleton {
         keyCheck.running = true;
     }
 
-    // The app an open_app action would launch (shown in the confirm chip); null if no good match.
     function resolveApp(name: var): var {
         const q = String(name ?? "").trim().toLowerCase();
         if (!q) return null;
         return Apps.list.find(x => x.name.toLowerCase() === q) ?? Apps.list.find(x => x.name.toLowerCase().includes(q) || x.id.toLowerCase().includes(q)) ?? null;
     }
 
-    // System mode: run a confirmed shell command. Runs in its own process group (setsid) so
-    // "Dừng" stops it and its children; time-limited; output capped while it streams.
-    // sudo/AUR helpers open in the terminal instead, so passwords are typed there.
-    // State lives here (not in the chat card) so a reopened panel shows what already ran.
-    property var runs: ({})            // key → { state: "running"|"done", code, out, pid }
+    property var runs: ({})
     function runKey(chatId: string, cmd: string, nth: int): string { return chatId + "|" + nth + "|" + cmd; }
     function setRun(key: string, v: var): void { const r = Object.assign({}, runs); r[key] = Object.assign({}, r[key] ?? {}, v); runs = r; }
     function runCommand(key: string, cmd: string): void {
@@ -568,7 +493,7 @@ Singleton {
     }
     function stopCommand(key: string): void {
         const pid = runs[key]?.pid ?? 0;
-        if (pid > 0) Quickshell.execDetached(["kill", "-TERM", "--", "-" + pid]);   // the whole group
+        if (pid > 0) Quickshell.execDetached(["kill", "-TERM", "--", "-" + pid]);
     }
     Component {
         id: cmdProc
@@ -582,7 +507,6 @@ Singleton {
         }
     }
 
-    // Confirmed actions (only the fixed list in lib/ai.js)
     function runAction(a: var): void {
         const on = a.value === true || a.value === "on";
         switch (a.action) {
@@ -609,17 +533,15 @@ Singleton {
         property string body: ""
         property string raw: ""
         property string provider: ""
-        property string session: ""        // CLI session id seen in this run
+        property string session: ""
         property string cwdUsed: ""
         property bool started_: false
         property bool finished: false
         stdinEnabled: true
-        // a process that never starts (e.g. its working directory is gone) emits no `exited`:
-        // end the turn here, or the panel would stay "streaming" for good
         onRunningChanged: if (running) started_ = true; else if (!started_ && !finished && root.streaming) { finished = true; stdinEnabled = true; root.finish("⚠ " + I18n.tr("Không chạy được (thư mục làm việc không tồn tại?)")); }
         onStarted: {
             write(body);
-            stdinEnabled = false; // EOF → curl sends the request
+            stdinEnabled = false;
         }
         stdout: SplitParser {
             onRead: line => {
@@ -629,7 +551,6 @@ Singleton {
                 if (!r) return;
                 if (r.session) proc.session = r.session;
                 if (r.error) { proc.err = r.error; return; }
-                // Buffered; flushed to the UI every 50 ms (one re-render per frame batch, not per token).
                 root.pendingText += r.text;
                 root.pendingThinking += r.thinking;
             }
@@ -643,7 +564,6 @@ Singleton {
             err = "";
             root.flushPending();
             if (!e && code !== 0 && !root.streamText && !root.userStopped) {
-                // Non-streamed error body (e.g. pretty-printed JSON) or connection failure.
                 try {
                     const j = JSON.parse(raw);
                     e = j.error?.message ?? (typeof j.error === "string" ? j.error : JSON.stringify(j.error ?? j));
@@ -651,9 +571,7 @@ Singleton {
                 if (!e && A.isCli(proc.provider)) e = procErr.text.trim().split("\n").slice(-3).join(" ") || I18n.tr("Lỗi gọi AI (mã ") + code + ")";
                 if (!e) e = code === 7 ? I18n.tr("Không kết nối được tới ") + root.provider + " (" + (root.providerCfg.endpoint || "") + ")" : I18n.tr("Lỗi gọi AI (mã ") + code + ")";
             }
-            if (e) e = A.explainError(proc.provider, e, x => I18n.tr(x));   // (what to do, e.g. ollama pull)
-            // CLI: keep the session for the next message, or forget it after a failure (a stale
-            // resume would fail on every message)
+            if (e) e = A.explainError(proc.provider, e, x => I18n.tr(x));
             if (A.isCli(provider)) {
                 const ok = !e && code === 0 && session !== "";
                 root.finish(e ? "⚠ " + e : "");
@@ -673,9 +591,8 @@ Singleton {
         onTriggered: root.flushPending()
     }
 
-    // ── Ollama: which models sit in (V)RAM; load / unload the current one without chatting ──
-    property var loadedModels: []          // [{ name, vram }] from /api/ps
-    property string loadBusy: ""           // "load" | "unload" while a request runs
+    property var loadedModels: []
+    property string loadBusy: ""
     property string loadError: ""
     readonly property bool canLoad: provider === "ollama"
     readonly property var currentLoaded: loadedModels.find(m => A.isLoaded([m], model)) ?? null
@@ -715,9 +632,7 @@ Singleton {
     }
     Process {
         id: shot
-        // Focused output only; scaled down to keep requests small.
         command: ["sh", "-c", 'R=$1; o=$(' + Proc.FOCUSED_OUTPUT_SH + '); f="$R/sell-ai-shot.png"; k="$R/sell-ai-shot-$(date +%s%N).png"; grim ${o:+-o "$o"} -s 0.5 "$f" && cp "$f" "$k" && echo "PATH:$k" && base64 -w0 "$f"; rm -f "$f"', "sh", Paths.runtimeDir]
-        // the base64 for API providers; a kept copy (PATH:) for the CLIs, which read image files
         stdout: StdioCollector {
             onStreamFinished: {
                 const nl = text.indexOf("\n");
@@ -765,11 +680,9 @@ Singleton {
                 root.loaded = true;
                 if (typeof d.cwd === "string" && d.cwd) root.setCwd(d.cwd);
             } catch (e) {
-                // Leave loaded=false: never overwrite a history file we could not read.
                 console.warn("[sell] ai.json lỗi, không ghi đè:", e);
             }
         }
-        // no file yet: a fresh history; any other error: not loaded, so a save never overwrites it
         onLoadFailed: err => { if (err === FileViewError.FileNotFound) root.loaded = true; else console.warn("[sell] AI history unreadable:", err); }
     }
 
@@ -778,7 +691,7 @@ Singleton {
         property string provider: ""
         stdout: StdioCollector {
             onStreamFinished: {
-                Qt.callLater(root.nextModels);   // chain from the output, not from exit (ordering)
+                Qt.callLater(root.nextModels);
                 const ids = A.parseModels(modelsProc.provider, text);
                 const m = Object.assign({}, root.models); m[modelsProc.provider] = ids; root.models = m;
                 const e = Object.assign({}, root.modelErrors);
@@ -813,7 +726,6 @@ Singleton {
     Component.onCompleted: {
         checkKeys();
         cliCheck.running = true;
-        // screenshot copies left from earlier sessions (kept only for the CLIs to read)
         Quickshell.execDetached(["sh", "-c", 'R=$1; rm -f "$R"/sell-ai-shot-*.png', "sh", Paths.runtimeDir]);
     }
 }

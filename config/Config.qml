@@ -10,24 +10,18 @@ import "../lib/screencfg.js" as SC
 import "../lib/launcher.js" as L
 import "../lib/proc.js" as Proc
 
-// Config = defaults (lib/defaults.js) deep-merged with ~/.config/hoangducdt/config.json.
-// Hot reloads on file change. A corrupt file keeps the last good data and is never overwritten; the
-// user is told (a notification, a red strip in Settings) and can open it or start over (the broken
-// file is kept beside it). An empty file once loaded (another program rewriting it in place) keeps
-// memory and holds writes until it has content again (lib/merge.js readText; dev/config-truncate.sh).
-// Writes are gathered (300 ms): a dragged slider writes once, not per step.
 Singleton {
     id: root
 
     property var user: ({})
     readonly property var data: Merge.deepMerge(Defaults.DEFAULTS, user)
     property bool loadedOk: false
-    property bool parseError: false   // also set on read errors: writes are refused
-    property bool midWrite: false     // read the file empty (another program rewriting it): keep memory, hold writes
-    property bool heldWrite: false    // a write asked for meanwhile: done once the file has content again
-    property string errorText: ""     // what is wrong with the file (Settings shows it)
-    property string notifiedFor: ""   // the broken content already notified (not again per reload)
-    property var pendingSets: []      // set() calls made before the first load
+    property bool parseError: false
+    property bool midWrite: false
+    property bool heldWrite: false
+    property string errorText: ""
+    property string notifiedFor: ""
+    property var pendingSets: []
 
     function get(path: string, fallback: var): var {
         return Merge.getPath(data, path, fallback);
@@ -45,29 +39,21 @@ Singleton {
         }
         writeTimer.restart();
     }
-    // Bar / dock per screen (lib/screencfg.js): the screen's own value, else the common one.
-    // screen "" = the common value.
     function forScreen(section: string, screen: string, key: string, fallback: var): var {
         return SC.get(data, section, screen, key, fallback, screenIds);
     }
-    // port → "make model serial" of the connected monitors: a screen's own bar/dock settings are
-    // kept under its monitor, so they follow it to another port (lib/screencfg.js screenKey)
     property var screenIds: ({})
-    property bool screenIdsReady: false   // first answer in (until then saved keys can't be matched)
-    // an answer asked after the last screen change is in (a monitor just plugged in has its id): the
-    // ids of before the plug made a known monitor on a new port look new (audit 6 R3#L3)
+    property bool screenIdsReady: false
     property int screensGen: 0
     property int askedGen: 0
     property int idsGen: 0
     readonly property bool screenIdsFresh: screenIdsReady && idsGen === screensGen
     function screenKey(port: string): string { return SC.screenKey(screenIds, port); }
-    // bar.screens / dock.screens as the ports those monitors are on now (saved as monitor keys)
     function screensOf(section: string): var { return SC.toPorts(get(section + ".screens", []), screenIds); }
     function setScreens(section: string, ports: var): void { set(section + ".screens", SC.toKeys(ports, screenIds)); }
     function portsOf(list: var): var { return SC.toPorts(list, screenIds); }
     function keysOf(ports: var): var { return SC.toKeys(ports, screenIds); }
     function portOf(entry: string): string { return SC.toPorts([entry], screenIds)[0]; }
-    // a { screen → value } map saved by monitor key, read by port
     function byPort(map: var): var { return SC.mapToPorts(map, screenIds); }
     function screenKeys(ports: var): var { const o = {}; for (const p of ports) o[p] = screenKey(p); return o; }
     RerunProcess {
@@ -77,7 +63,7 @@ Singleton {
         onStarted: root.askedGen = root.screensGen
         stdout: StdioCollector {
             onStreamFinished: {
-                try { root.screenIds = SC.idsFromOutputs(JSON.parse(text)); } catch (e) { /* niri not running: ports, as before */ }
+                try { root.screenIds = SC.idsFromOutputs(JSON.parse(text)); } catch (e) { }
                 root.idsGen = root.askedGen;
                 root.screenIdsReady = true;
             }
@@ -87,11 +73,9 @@ Singleton {
         target: Quickshell
         function onScreensChanged() { root.screensGen++; outputsProc.rerun(); }
     }
-    // the terminal the shell opens (general.terminal; the old launcher.terminal still read)
     function terminal(): string {
         return L.terminalOf(user);
     }
-    // bar clock date style on a screen, judged from the user config only (lib/screencfg.js)
     function clockDateStyle(screen: string): string {
         return SC.dateStyle(user, screen, screenIds);
     }
@@ -101,9 +85,7 @@ Singleton {
     function screenOverrides(section: string, screen: string): var {
         return SC.overrides(data, section, screen, screenIds);
     }
-    // value undefined = the screen goes back to the common value for that key
     function setForScreen(section: string, screen: string, key: string, value: var): void {
-        // before the first load: queued like set() (under the key known now)
         if (!loadedOk && value !== undefined) set(screen && SC.perScreen(section, key) ? section + ".perScreen." + SC.screenKey(screenIds, screen) + "." + key : section + "." + key, value);
         else replaceUser(SC.set(user, section, screen, key, value, screenIds));
     }
@@ -120,14 +102,11 @@ Singleton {
     Timer { id: writeTimer; interval: 300; onTriggered: root.flush() }
     Component.onDestruction: if (writeTimer.running) flush()
 
-    // Settings → "start over": the broken file is kept as config.json.broken-<time>, defaults written
     function resetBroken(): void {
         backupBroken.command = ["sh", "-c", 'cp -- "$1" "$1.broken-$(date +%Y%m%d-%H%M%S)" && printf "{}\\n" > "$1"', "sh", Paths.configFile];
         backupBroken.running = true;
     }
     Process { id: backupBroken; onExited: file.reload() }
-    // the "config.json is broken" notification (critical: never times out) — its id, to replace it on a
-    // new error and close it once the file reads again (it would stay up, saying a fixed file is broken)
     property int errorNotifId: 0
     Process {
         id: notifier
@@ -135,7 +114,7 @@ Singleton {
     }
     Process { id: notifCloser }
     function closeErrorNotif(): void {
-        notifiedFor = "";                          // broken again later, even the same way: told again
+        notifiedFor = "";
         if (!errorNotifId) return;
         notifCloser.command = ["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
             "--method", "org.freedesktop.Notifications.CloseNotification", String(errorNotifId)];
@@ -143,7 +122,6 @@ Singleton {
         errorNotifId = 0;
     }
 
-    // Replace the whole user config (presets). Same guards as set().
     function replaceUser(next: var): void {
         if (!Merge.isPlainObject(next)) return;
         user = next;
@@ -173,8 +151,6 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             try {
-                // empty once loaded: being rewritten (or emptied) — memory stays, writes wait for the
-                // next read with content (the watcher sees the writer finish)
                 const parsed = Merge.readText(text(), root.loadedOk);
                 if (parsed === null) {
                     root.midWrite = true;
@@ -183,7 +159,6 @@ Singleton {
                 root.midWrite = false;
                 const held = root.heldWrite;
                 root.heldWrite = false;
-                // a newer change of ours waits to be written: it wins; same content: no churn
                 const next = Merge.readBack(parsed, root.user, writeTimer.running || held);
                 if (held) writeTimer.restart();
                 if (next !== null)
@@ -196,8 +171,6 @@ Singleton {
                 root.parseError = true;
                 root.errorText = String(e.message ?? e);
                 console.warn("[sell] config.json lỗi, giữ cấu hình trước đó:", e);
-                // once per broken content: the shell keeps running on the last good settings, and
-                // nothing changed in Settings is saved until the file is fixed
                 const sig = String(text().length) + ":" + root.errorText;
                 if (sig !== root.notifiedFor) {
                     root.notifiedFor = sig;

@@ -13,8 +13,6 @@ import (
 	"sell-onedrive/internal/store"
 )
 
-// Recently deleted, as OneDrive's own recycle bin: what went (here or elsewhere) newest first, each
-// brought back by its id; one gone from the bin meanwhile is dropped from the list with a plain error.
 func TestDeletedAndUndelete(t *testing.T) {
 	srv := graphtest.New(t)
 	var body string

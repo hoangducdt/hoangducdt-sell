@@ -20,7 +20,6 @@ import (
 	"sell-onedrive/internal/remote"
 )
 
-// Client is OneDrive as a remote.Drive: everything the daemon knows of Graph's URLs, JSON and statuses.
 var (
 	_ remote.Drive     = (*Client)(nil)
 	_ remote.Sharer    = (*Client)(nil)
@@ -28,7 +27,6 @@ var (
 	_ remote.Versioner = (*Client)(nil)
 )
 
-// Is tells the statuses a caller acts on by their meaning (errors.Is); the error's text stays Graph's.
 func (e *APIError) Is(target error) bool {
 	if e.Kind != nil {
 		return target == e.Kind
@@ -48,7 +46,6 @@ func (e *APIError) Is(target error) bool {
 	return false
 }
 
-// sessionErr: an upload session answers 404 or 403 once it expired (6.159.1, trap 5).
 func sessionErr(err error) error {
 	if s := StatusOf(err); s == http.StatusNotFound || s == http.StatusForbidden {
 		return fmt.Errorf("%w: %w", remote.ErrSessionExpired, err)
@@ -60,12 +57,10 @@ func itemURL(r remote.Ref) string {
 	return "/drives/" + url.PathEscape(r.DriveID) + "/items/" + url.PathEscape(r.ID)
 }
 
-// childURL addresses name under parent by path ("…/items/{parent}:/{name}:").
 func childURL(parent remote.Ref, name string) string {
 	return itemURL(parent) + ":/" + url.PathEscape(name) + ":"
 }
 
-// call sends a JSON request (body may be nil) and decodes the answer into out (may be nil).
 func (c *Client) call(ctx context.Context, method, u string, body, out any, noAuth bool) error {
 	req := &Request{Method: method, URL: u, Header: http.Header{"Accept": {"application/json"}}, NoAuth: noAuth}
 	if body != nil {
@@ -83,7 +78,7 @@ func (c *Client) call(ctx context.Context, method, u string, body, out any, noAu
 	defer resp.Body.Close()
 	if out != nil {
 		if err := json.NewDecoder(resp.Body).Decode(out); err != nil && !errors.Is(err, io.EOF) {
-			if noAuth { // (a session's URL carries its token)
+			if noAuth {
 				u, _, _ = strings.Cut(u, "?")
 			}
 			return fmt.Errorf("graph: decode %s %s: %w", method, u, err)
@@ -101,7 +96,6 @@ func (c *Client) callItem(ctx context.Context, method, u string, body any, drive
 	return &it, nil
 }
 
-// hidden: what the daemon never shows (OneNote notebooks are not files; malware cannot be downloaded).
 func (it *DriveItem) hidden() bool {
 	if it.Malware != nil || (it.Package != nil && strings.EqualFold(it.Package.Type, "oneNote")) {
 		return true
@@ -115,7 +109,6 @@ func (it *DriveItem) hidden() bool {
 	return false
 }
 
-// item: drive is the one it is in when the answer does not say.
 func (it *DriveItem) item(drive string) remote.Item {
 	id := NormalizeItemID(it.ID)
 	if it.ParentReference != nil && it.ParentReference.DriveID != "" {
@@ -170,7 +163,6 @@ func (c *Client) Account(ctx context.Context) (*remote.Account, error) {
 		Total: d.Quota.Total, Used: d.Quota.Used, Remaining: d.Quota.Remaining, State: d.Quota.State}, nil
 }
 
-// Changes is one page of /delta; the cursors are its links.
 func (c *Client) Changes(ctx context.Context, s remote.Scope, cursor string) (*remote.Page, error) {
 	if cursor == "" {
 		cursor = RootDeltaURL
@@ -189,7 +181,7 @@ func (c *Client) Changes(ctx context.Context, s remote.Scope, cursor string) (*r
 	drive := s.DriveID
 	for i := range p.Value {
 		out.Items[i] = p.Value[i].item(drive)
-		if drive == "" { // (the first item, the root, says which drive it is)
+		if drive == "" {
 			drive = out.Items[i].DriveID
 		}
 	}
@@ -226,7 +218,7 @@ func (c *Client) Open(ctx context.Context, r remote.Ref, from, to int64) (*remot
 		return nil, err
 	}
 	switch resp.StatusCode {
-	case http.StatusPartialContent, http.StatusOK: // (200: the server ignored the range)
+	case http.StatusPartialContent, http.StatusOK:
 		return &remote.Body{ReadCloser: resp.Body, Whole: resp.StatusCode == http.StatusOK}, nil
 	}
 	resp.Body.Close()
@@ -257,9 +249,6 @@ func fileTime(t time.Time) map[string]any {
 	return map[string]any{"lastModifiedDateTime": t.UTC().Format(time.RFC3339Nano)}
 }
 
-// PutEmpty: a simple PUT (a session takes no empty file), then its time. Any other file goes through an
-// upload session, which takes the file's time when made — a simple PUT then a PATCH of the time made two
-// versions on OneDrive for each save.
 func (c *Client) PutEmpty(ctx context.Context, t remote.Target) (*remote.Item, error) {
 	u, drive := itemURL(t.Item)+"/content", t.Item.DriveID
 	if t.Item.ID == "" {
@@ -278,7 +267,6 @@ func (c *Client) PutEmpty(ctx context.Context, t remote.Target) (*remote.Item, e
 		return nil, err
 	}
 	it := got.item(drive)
-	// a simple PUT takes the server's time: give it the file's (trap 12)
 	if fixed, err := c.callItem(ctx, http.MethodPatch, itemURL(remote.Ref{DriveID: drive, ID: it.ID}),
 		map[string]any{"fileSystemInfo": fileTime(t.MTime)}, drive); err == nil && fixed.ID != "" {
 		it = *fixed
@@ -286,7 +274,6 @@ func (c *Client) PutEmpty(ctx context.Context, t remote.Target) (*remote.Item, e
 	return &it, nil
 }
 
-// ChunkUnit: Graph takes chunks of a multiple of 320 KiB.
 func (c *Client) ChunkUnit() int64 { return 320 << 10 }
 
 func (c *Client) StartUpload(ctx context.Context, t remote.Target) (string, error) {
@@ -361,7 +348,6 @@ func (c *Client) Share(ctx context.Context, r remote.Ref, edit bool) (string, er
 	return out.Link.WebURL, nil
 }
 
-// Restore is Graph's restore (OneDrive Personal).
 func (c *Client) Restore(ctx context.Context, r remote.Ref) error {
 	err := c.call(ctx, http.MethodPost, itemURL(r)+"/restore", struct{}{}, nil, false)
 	if StatusOf(err) == http.StatusGone {

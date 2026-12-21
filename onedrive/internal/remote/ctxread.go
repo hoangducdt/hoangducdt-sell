@@ -5,8 +5,6 @@ import (
 	"io"
 )
 
-// ContextReader reads r until ctx ends: a long read of a local file (the hash of a big one) stops with
-// it — a stop of the service waited for one past systemd's stop timeout (audit 6.160.8.10 U1).
 func ContextReader(ctx context.Context, r io.Reader) io.Reader { return ctxReader{ctx, r} }
 
 type ctxReader struct {

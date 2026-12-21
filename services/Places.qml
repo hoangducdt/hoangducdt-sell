@@ -5,9 +5,6 @@ import Quickshell.Io
 import "../lib/places.js" as Pl
 import "../lib/opener.js" as Open
 
-// 6.49: folders for the launcher — home, the XDG user dirs, GTK bookmarks, the folders of recent
-// files, the drives (lib/places.js). Nothing is read until the launcher asks (ensure: 2+ letters
-// typed in apps mode); then the two small files are watched.
 Singleton {
     id: root
 

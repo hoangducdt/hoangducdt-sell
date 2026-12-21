@@ -7,9 +7,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.155.2: a bar chip's hover info (components/BarInfo.qml) as a drawer out of the bar under the chip —
-// the tray's drawer style (modules/tray/TrayDrawer.qml). One PanelWindow per screen (Variants) so
-// `screen` is never reassigned while a Wayland surface is visible (Qt 6.12).
 Variants {
     model: Quickshell.screens
 
@@ -19,7 +16,6 @@ Variants {
 
         readonly property var src: ShellState.barInfo && ShellState.barInfoScreen === modelData.name ? ShellState.barInfo : null
         readonly property bool open: src !== null && ShellState.openPanel === ""
-        // (the last one shown stays drawn while the drawer slides back in)
         property var last: null
         property real lastX: 0
         onSrcChanged: if (src) { last = src; lastX = ShellState.barInfoX; }
@@ -37,7 +33,7 @@ Variants {
         screen: modelData
         color: "transparent"
         WlrLayershell.namespace: "sell-barinfo"
-        WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top  // below the bar (bar floats over drawers)
+        WlrLayershell.layer: Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top
         exclusionMode: ExclusionMode.Ignore
         BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? cardBlur : null
         Region { id: cardBlur; Region { regions: [card.blurShape] } }
@@ -114,7 +110,6 @@ Variants {
                     }
                 }
 
-                // (kept in place, not rebuilt on each update: a progress bar then moves smoothly — 6.159.11)
                 KeyedListModel { id: rowModel }
                 KeyedListModel { id: listModel }
                 readonly property var rowsSrc: root.s?.cleanRows ?? []
@@ -180,7 +175,6 @@ Variants {
                     }
                 }
                 Repeater { model: rowModel; delegate: rowDelegate }
-                // the fixed list: always listSlots rows tall, rows going and coming inside it
                 FontMetrics { id: rowFm; font.pixelSize: Theme.fontSize.small }
                 Item {
                     visible: parent.listSlots > 0
@@ -195,8 +189,6 @@ Variants {
                     }
                 }
 
-                // (a grid of equal buttons, two a row — a Flow of buttons each as wide as its words looked
-                // untidy: every button one size. 6.159.8.2 / 6.159.11.2)
                 GridLayout {
                     id: actionGrid
                     readonly property int count: (root.s?.actions ?? []).length

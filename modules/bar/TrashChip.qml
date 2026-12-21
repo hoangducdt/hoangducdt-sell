@@ -2,8 +2,6 @@ import QtQuick
 import qs.services
 import qs.components
 
-// 6.28: bar module "trash" — shown while the trash holds something, with the count. Click: the trash in
-// the file manager; right click: Settings → General (restore, empty).
 BarChip {
     id: chip
     readonly property bool shown: Trash.count > 0

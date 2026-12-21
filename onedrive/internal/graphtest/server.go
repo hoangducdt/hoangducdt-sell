@@ -1,6 +1,3 @@
-// Package graphtest is a fake Microsoft Graph + identity platform (httptest) for every test of the daemon:
-// no test ever talks to Microsoft. It serves the device-code login and refresh grants of the consumers
-// authority, /me/drive behind bearer tokens, scripted answers per "METHOD /path", and custom handlers.
 package graphtest
 
 import (
@@ -13,33 +10,30 @@ import (
 	"time"
 )
 
-// Response is one scripted answer.
 type Response struct {
 	Status int
 	Header map[string]string
 	Body   string
-	Delay  time.Duration // wait before answering (concurrency tests)
+	Delay  time.Duration
 }
 
-// Recorded is one request the server saw.
 type Recorded struct {
 	Method, Path, Query, Auth, Body string
 	ProtoMajor                      int
 }
 
-// Server is the fake. Set the exported knobs before the requests they affect.
 type Server struct {
 	*httptest.Server
 
-	ClientID      string // the only client_id the identity endpoints accept
+	ClientID      string
 	DeviceCode    string
 	UserCode      string
-	PendingPolls  int           // device-code polls answered authorization_pending before the token
-	SlowDownPolls int           // then polls answered slow_down
-	Decline       bool          // the user declined: authorization_declined
-	KeepRefresh   bool          // refresh grants return no new refresh token (the old one stays valid)
-	AccessTTL     int           // expires_in of issued tokens, seconds [3600]
-	WriteDelay    time.Duration // each PUT of file contents waits this long (parallel transfer tests)
+	PendingPolls  int
+	SlowDownPolls int
+	Decline       bool
+	KeepRefresh   bool
+	AccessTTL     int
+	WriteDelay    time.Duration
 	DriveJSON     string
 
 	mu          sync.Mutex
@@ -58,14 +52,9 @@ type Server struct {
 	served      int64
 	authLeaks   int
 
-	// IgnoreRange: download URLs answer 200 with the whole file even when asked for a range.
-	IgnoreRange bool
-	// CutAfter / StallAfter: once download URLs have sent this many bytes in all (0: never), the connection
-	// breaks / the body stops coming (until the client gives up) — a dropped or dead connection.
-	CutAfter, StallAfter int64
-	// Locked: item IDs whose deletion answers 423 (open somewhere).
-	Locked map[string]bool
-	// Puts, Chunks, Deletes count simple uploads, session chunks and deletions that reached the fake.
+	IgnoreRange           bool
+	CutAfter, StallAfter  int64
+	Locked                map[string]bool
 	Puts, Chunks, Deletes int
 
 	sessions map[string]*session
@@ -73,7 +62,6 @@ type Server struct {
 	expired  bool
 }
 
-// New starts a fake server; it is closed when the test ends (t.Cleanup).
 func New(t interface{ Cleanup(func()) }) *Server {
 	s := &Server{
 		ClientID:   "00000000-0000-0000-0000-00000000c1d0",
@@ -91,35 +79,28 @@ func New(t interface{ Cleanup(func()) }) *Server {
 	return s
 }
 
-// GraphURL is the base URL to give the graph client (…/v1.0).
 func (s *Server) GraphURL() string { return s.URL + "/v1.0" }
 
-// AuthorityURL is the identity authority to give the login flow (…/consumers).
 func (s *Server) AuthorityURL() string { return s.URL + "/consumers" }
 
-// Script queues answers for "METHOD /path" (path without query), served in order; once used up the
-// server answers 500 "script exhausted".
 func (s *Server) Script(key string, rs ...Response) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.scripts[key] = append(s.scripts[key], rs...)
 }
 
-// Handle serves "METHOD /path" with h (after scripts of the same key run out).
 func (s *Server) Handle(key string, h http.HandlerFunc) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.handlers[key] = h
 }
 
-// Requests returns a copy of every request seen so far.
 func (s *Server) Requests() []Recorded {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]Recorded(nil), s.requests...)
 }
 
-// Count returns how many requests matched "METHOD /path".
 func (s *Server) Count(key string) int {
 	n := 0
 	for _, r := range s.Requests() {
@@ -130,35 +111,30 @@ func (s *Server) Count(key string) int {
 	return n
 }
 
-// MaxInflight is the most requests the server was handling at once.
 func (s *Server) MaxInflight() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.maxInflight
 }
 
-// Refreshes counts refresh_token grants that succeeded.
 func (s *Server) Refreshes() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.refreshes
 }
 
-// ExpireAccess makes an issued access token answer 401 from now on (as when it expired early).
 func (s *Server) ExpireAccess(tok string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.access, tok)
 }
 
-// RevokeRefresh makes a refresh token answer invalid_grant (password changed, consent revoked).
 func (s *Server) RevokeRefresh(tok string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.refresh, tok)
 }
 
-// Issue mints a valid token pair, as if a login had happened.
 func (s *Server) Issue() (access, refresh string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -218,7 +194,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(s.DriveJSON))
 	default:
-		if r.Method == http.MethodPut && s.WriteDelay > 0 { // (parallel transfers overlap; outside the lock)
+		if r.Method == http.MethodPut && s.WriteDelay > 0 {
 			time.Sleep(s.WriteDelay)
 		}
 		s.mu.Lock()
@@ -227,7 +203,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if d, top, ok := s.routeDelta(r.URL.Path); ok && r.Method == http.MethodGet {
-			d.serveDelta(w, r, top) // (delta does not check the bearer token: the auth tests cover that)
+			d.serveDelta(w, r, top)
 			s.mu.Unlock()
 			return
 		}
@@ -299,7 +275,7 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 			delete(s.refresh, rt)
 			rt = ""
 		} else {
-			delete(s.refresh, old) // rotated: the old one is spent
+			delete(s.refresh, old)
 		}
 		s.tokenJSON(w, a, rt)
 	default:

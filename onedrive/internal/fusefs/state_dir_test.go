@@ -15,7 +15,7 @@ func TestFolderEmblemState(t *testing.T) {
 		{false, store.FolderSum{}, "online"},
 		{false, store.FolderSum{Files: 3}, "available"},
 		{true, store.FolderSum{Files: 3}, "pinned"},
-		{true, store.FolderSum{Files: 3, NotHere: 1}, "pinned"}, // (being downloaded: still always kept)
+		{true, store.FolderSum{Files: 3, NotHere: 1}, "pinned"},
 		{false, store.FolderSum{Files: 3, NotHere: 1}, "online"},
 		{true, store.FolderSum{Files: 3, Changing: 1}, "dirty"},
 		{false, store.FolderSum{Files: 3, Changing: 1, Conflicts: 1}, "conflict"},

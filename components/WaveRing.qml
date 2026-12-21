@@ -1,10 +1,6 @@
 import QtQuick
 import qs.theme
 
-// A wavy, semi-transparent ring drawn around a round core or planet (network / Bluetooth / sound /
-// weather orbits): r(θ) = radius + amplitude · sin(waves·θ), two strokes at different phases.
-// Each stroke is painted once and turned (a turned wave = a flowing wave), so many rings cost
-// almost nothing per frame. Put it centred on the circle, a little larger than it.
 Item {
     id: root
 
@@ -15,7 +11,7 @@ Item {
     property real strokeOpacity: 0.45
     property real lineWidth: 2
     property bool running: true
-    property int duration: 6000           // one turn of the front stroke, ms
+    property int duration: 6000
 
     onRadiusChanged: repaint()
     onAmplitudeChanged: repaint()

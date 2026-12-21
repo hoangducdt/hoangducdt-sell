@@ -63,7 +63,6 @@ test("write: in place — comments and other lines stay, floats keep a point", (
   t = O.write(t, item(O.MISC, "hotkey-overlay.skip-at-startup"), false);
   assert.doesNotMatch(t, /skip-at-startup/);
   assert.match(t, /\/\/ input method note/);
-  // a block that isn't there yet is created (top level and nested)
   t = O.write(t, item(O.MISC, "cursor.hide-when-typing"), true);
   assert.match(t, /cursor \{\n\s+hide-when-typing\n\}/);
   t = O.write(t, item(O.MISC, "overview.zoom"), 0.5);
@@ -97,7 +96,6 @@ test("environment: set, add, unset (null) and remove one variable, the rest unto
   t = O.envRemove(t, "DISPLAY");
   assert.doesNotMatch(t, /DISPLAY/);
   assert.match(t, /\/\/ input method note/);
-  // no environment block yet
   assert.match(O.envSet("prefer-no-csd\n", "A", "1"), /environment \{\n\s+A "1"\n\}/);
 });
 
@@ -129,8 +127,6 @@ test("bool kind: written bare (drag false), read back", () => {
   assert.equal(O.read(t, O.INPUT)["input.touchpad.drag"], false);
 });
 
-// audit 6 R1#M2: unq() read KDL strings with JSON.parse — niri takes "\u{41}" (threw: the niri options
-// page broke) and raw strings r"…" / r#"…"# / #"…"# (read with their quotes)
 test("KDL strings: \\u{…} escapes and raw strings read as niri reads them, never a throw", () => {
     const N = require("../lib/niriopts.js"), A = require("../lib/nirianim.js"), W = require("../lib/winrules.js"), K = require("../lib/kdl.js");
     const cases = [['"~/Pictures/\\u{41}x.png"', "~/Pictures/Ax.png"], ['r"~/Pictures/a.png"', "~/Pictures/a.png"], ['r#"a"b"#', 'a"b'],
@@ -140,7 +136,6 @@ test("KDL strings: \\u{…} escapes and raw strings read as niri reads them, nev
     const v = N.read('screenshot-path r"~/Pictures/a.png"\nenvironment { FOO r"a\\b"; }\n', N.MISC);
     assert.equal(v["screenshot-path"], "~/Pictures/a.png");
     assert.deepEqual(v.environment, [["FOO", "a\\b"]]);
-    // the three files keep the same function (QML imports can't require one another: a copy each)
     const fs = require("node:fs"), path = require("node:path");
     const body = f => (/\nfunction kdlString\(raw\) \{[\s\S]*?\n\}\n/.exec(fs.readFileSync(path.join(__dirname, "../lib", f), "utf8")) || [""])[0];
     for (const f of ["niriopts.js", "nirianim.js", "winrules.js"]) assert.equal(body(f), body("kdl.js"), f);

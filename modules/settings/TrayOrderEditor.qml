@@ -8,9 +8,6 @@ import qs.components
 import Quickshell.Widgets
 import "../../lib/traytip.js" as TT
 
-// 6.19: the tray icons now running — their order on the bar (arrows) and whether each shows there or
-// waits behind the "…" button (switch). Saved by id in bar.tray.order / bar.tray.hidden. 6.19.1: an icon of
-// your own per app (the button before the name: a Material symbol, an image file, or back to the app's).
 ColumnLayout {
     id: root
     spacing: 2
@@ -46,7 +43,6 @@ ColumnLayout {
                 readonly property int index: entry.index
                 Layout.fillWidth: true
                 spacing: Theme.spacing.small
-                // the icon the bar draws for it; click → choose another
                 StyledRect {
                     id: iconBtn
                     implicitWidth: 30; implicitHeight: 30; radius: Theme.rounding.full

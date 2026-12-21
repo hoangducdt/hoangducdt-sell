@@ -1,6 +1,3 @@
-// audit 6 R3#L3: a screen plugged in could get the default widgets before niri's answer naming its
-// monitor came in (the ids were those from before the plug) — a known monitor on a new port then
-// looked new. The widgets wait for an answer asked after the last screen change.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

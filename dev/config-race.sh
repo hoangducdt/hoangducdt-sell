@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Two `config set` close together: the second must survive the read-back of the first write
-# (audit 4 R1#H1). ONLY in the nested niri (its own config.json): start it first
-#   setsid -f scripts/dev-nested.sh; dev/config-race.sh            (DELAYS="0.29 0.30" ROUNDS=3)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 eval "$(scripts/dev-nested.sh --env)"

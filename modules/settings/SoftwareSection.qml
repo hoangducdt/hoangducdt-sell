@@ -4,9 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.33: installed software (services/Software.qml): Flatpak updates and removals with a live log, the
-// explicitly installed pacman packages (removed in a terminal). Read when the tab is shown. 6.33.1: the
-// system upgrade (pacman through pkexec, AUR when updates.aurInShell is on) with the same live log.
 ColumnLayout {
     id: sec
     spacing: Theme.spacing.small
@@ -39,7 +36,6 @@ ColumnLayout {
         description: Software.loading ? I18n.tr("Đang đọc…") : Software.data.updates.length ? I18n.tr("%1 ứng dụng có bản mới").arg(Software.data.updates.length) : I18n.tr("Đã mới nhất")
         Chip { text: I18n.tr("Cập nhật"); icon: "download"; enabled: !Software.busy; onClicked: Software.updateFlatpaks() }
     }
-    // the running / last job and its output, live
     StyledRect {
         visible: Software.job !== null
         Layout.fillWidth: true
@@ -63,7 +59,6 @@ ColumnLayout {
                 }
                 Chip { visible: Software.job?.running === true && Software.job?.cancellable === true; text: I18n.tr("Huỷ"); icon: "close"; onClicked: Software.cancel() }
             }
-            // pkexec: the prompt dismissed / refused; AUR left to a terminal (PKGBUILDs to review)
             StyledText {
                 visible: Software.job?.running === false && (Software.job?.outcome === "cancelled" || Software.job?.outcome === "denied")
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error

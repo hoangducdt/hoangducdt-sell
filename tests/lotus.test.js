@@ -12,7 +12,6 @@ test("lotus: every option the engine reports has a place (fcitx5 GetConfig of Lo
     const known = L.GROUPS.flatMap(g => g.options.map(o => o.key));
     assert.deepEqual(engine.filter(k => known.indexOf(k) < 0), []);
     assert.equal(new Set(known).size, known.length, "no option twice");
-    // the modes are the engine's own values (no "Uinput (Select)")
     assert.deepEqual(L.MODES.map(m => m.value), ["OFF", "Uinput (Smooth)", "Uinput (Super Smooth)", "Surrounding Text", "Preedit", "Emoji Picker"]);
 });
 
@@ -23,7 +22,6 @@ test("lotus lists (macros, keymap, app rules): fcitx5's [List/N] sections, read 
     assert.deepEqual(L.readList(out, "Macro"), [{ Key: "a", Value: "anh" }, { Key: "e", Value: "em ơi" }]);
     assert.match(out, /^\[Macro\/1\]\nKey=e\nValue="em ơi"$/m);
     assert.deepEqual(L.readList("", "Rules"), []);
-    // in order of N even when the file lists them otherwise
     assert.deepEqual(L.readList("[Rules/1]\nApp=b\n[Rules/0]\nApp=a\n", "Rules").map(r => r.App), ["a", "b"]);
 });
 

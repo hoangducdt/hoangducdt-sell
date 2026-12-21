@@ -2,7 +2,6 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// Minimal dots: filled = has windows, ring = empty, big = active.
 Item {
     id: root
 

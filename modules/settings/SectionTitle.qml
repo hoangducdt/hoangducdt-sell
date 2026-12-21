@@ -6,9 +6,6 @@ import qs.services
 import qs.components
 import "../../lib/collapse.js" as Col
 
-// Section heading in Settings (translated with I18n). A click folds the section: the items after it
-// in the same layout, up to the next heading, are hidden by a Binding that hands their own
-// `visible` (often a condition) back on unfold. Folded headings: settings.collapsedSections.
 Item {
     id: root
     property string text: ""
@@ -21,7 +18,6 @@ Item {
 
     function toggle(): void { Config.set("settings.collapsedSections", Col.toggle(Config.get("settings.collapsedSections", []), text)); }
     function expand(): void { if (collapsed) toggle(); }
-    // siblings after this heading, up to the next one
     function members(): var {
         const kids = parent ? parent.children : [], out = [];
         let after = false;
@@ -45,7 +41,6 @@ Item {
     }
     onCollapsedChanged: if (collapsed) bind()
     Component.onCompleted: Qt.callLater(() => { if (root.collapsed) root.bind(); })
-    // rows a Repeater adds while folded
     Connections { target: root.parent; function onChildrenChanged() { if (root.collapsed) Qt.callLater(root.bind); } }
 
     Component {

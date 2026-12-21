@@ -1,6 +1,3 @@
-// Background singletons only exist once something reads them: the ones that must run from the start
-// are touched in shell.qml's Component.onCompleted (6.52.2 auto-rotate was missed: it rotated only
-// after Settings / the system panel had been opened once).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");

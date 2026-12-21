@@ -5,21 +5,17 @@ import Quickshell.Io
 import "../lib/printers.js" as P
 import "../lib/proc.js" as Proc
 
-// Printers (6.68, CUPS): the printers, the default one and the print queue (`lpstat`, lib/printers.js);
-// cancel a job / every job of a printer; add a printer with the system tool. Read only while someone
-// looks (`watching`: the system panel's tiles or Printers page), every 3 s, and once after a cancel.
-// Trying it without printers: dev/fake-cups (a fake lpstat / cancel).
 Singleton {
     id: root
 
     property bool watching: false
-    property bool chip: false             // 6.68.1: a bar has the "printing" chip (modules/bar/PrintIndicator.qml)
-    property bool available: false        // lpstat installed
-    property bool haveTool: false         // system-config-printer installed
-    property bool running: true           // the CUPS scheduler answers
-    property var printers: []             // [{ name, state: idle | printing | disabled, job, reason, isDefault }]
-    property var jobs: []                 // [{ id, printer, user, size, printing }]
-    property string error: ""             // the last cancel's error
+    property bool chip: false
+    property bool available: false
+    property bool haveTool: false
+    property bool running: true
+    property var printers: []
+    property var jobs: []
+    property string error: ""
 
     function refresh(): void { if (available && !lister.running) lister.running = true; }
     function cancel(id: string): void { run(P.cancelArgv(id)); }
@@ -31,8 +27,7 @@ Singleton {
         canceller.running = true;
     }
     function add(): void { Quickshell.execDetached(P.addArgv(haveTool)); }
-    // 6.157.9: Settings → Máy in
-    property string notice: ""          // the last test page sent ("" = none)
+    property string notice: ""
     function setDefault(printer: string): void { run(P.defaultArgv(printer)); }
     function testPage(printer: string): void { notice = ""; run(P.testArgv(printer)); if (P.testArgv(printer)) notice = printer; }
 

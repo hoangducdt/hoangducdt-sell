@@ -4,9 +4,6 @@ import qs.theme
 import qs.services
 import qs.components
 
-// 6.149: bar module "github" — the user's open pull requests (services/GitHub.qml): their number, red
-// when a PR's checks fail or it has open code-scanning alerts, amber while checks run. Tooltip: each PR.
-// Click: the PR to look at (a red one: its checks page), else the PR list; right click: ask again now.
 BarChip {
     id: chip
     readonly property var s: GitHub.sum

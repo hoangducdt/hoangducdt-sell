@@ -5,8 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/wallpaper.js" as W
 
-// Miniature of the SDDM login screen (sddm/hoangducdt/Main.qml): background, card position,
-// clock style. Each property defaults to the saved option, so tiles override only one.
 Rectangle {
     id: root
 
@@ -14,7 +12,7 @@ Rectangle {
     property string clock: LoginTheme.opts.clock
     property string background: LoginTheme.opts.background
     property real dim: LoginTheme.opts.dim
-    readonly property real s: width / 320          // scale vs. a 320 px wide reference
+    readonly property real s: width / 320
     readonly property string bgPath: LoginTheme.bgPath(background, "")
     readonly property string bgKind: W.kind(bgPath) ?? ""
 
@@ -35,7 +33,7 @@ Rectangle {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
-    Image {   // videos: the shell's cached thumbnail
+    Image {
         anchors.fill: parent
         visible: root.bgKind === "video"
         source: visible ? Thumbs.get(root.bgPath) : ""
@@ -43,11 +41,10 @@ Rectangle {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
-    // the real video, from a small preview copy (thumbnail above until it is ready)
     readonly property string clipUrl: bgKind === "video" ? PreviewClips.get(bgPath) : ""
     Loader {
         anchors.fill: parent
-        active: root.clipUrl !== "" && root.visible && ShellState.settingsOpen   // stop decoding when Settings closes
+        active: root.clipUrl !== "" && root.visible && ShellState.settingsOpen
         sourceComponent: Video {
             source: root.clipUrl
             fillMode: VideoOutput.PreserveAspectCrop
@@ -58,7 +55,6 @@ Rectangle {
     }
     Rectangle { anchors.fill: parent; color: "black"; opacity: root.background === "color" ? 0 : root.dim }
 
-    // clock (opposite side for side cards, above the card when centred)
     Column {
         visible: root.clock !== "none"
         width: parent.width * 0.42

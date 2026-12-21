@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// A folder's emblem, as OneDrive's own: what everything inside it (shared folders through their link
-// included, deleted ones left out) adds up to.
 func TestFolderState(t *testing.T) {
 	ctx := context.Background()
 	s, err := Open(filepath.Join(t.TempDir(), "db"))
@@ -35,7 +33,6 @@ func TestFolderState(t *testing.T) {
 	if f := state("d", "a"); f != (FolderSum{Files: 2}) {
 		t.Fatalf("all here: %+v", f)
 	}
-	// a shared folder inside: its files count through the link
 	put(Item{DriveID: "d", ID: "lnk", ParentDrive: "d", ParentID: "sub", Name: "Team", Dir: true, Scope: "me", RemoteDrive: "e", RemoteID: "e!1"})
 	put(Item{DriveID: "e", ID: "e!1", Name: "Team", Dir: true, Scope: "shared:e!1"})
 	put(Item{DriveID: "e", ID: "e!2", ParentDrive: "e", ParentID: "e!1", Name: "plan", Scope: "shared:e!1"})

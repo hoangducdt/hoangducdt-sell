@@ -1,5 +1,3 @@
-// 4.16.1 (audit 3 R4#2/R3#4): what the installer couldn't do (a sign-in, a model to download…)
-// is listed by id in a state file; the shell shows it with its own words and builds the command.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const N = require("../lib/nextsteps.js");
@@ -71,14 +69,10 @@ test("the check really runs: Claude Code's sign-in file, empty or missing = not 
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
 
-// 6.159.12: the older OneDrive (client, OneDriveGUI, rclone drive) is gone — Sell's own signs in from
-// Settings; an installer that still lists those ids has them skipped (unknown ids)
 test("no OneDrive steps any more: their ids are unknown", () => {
     assert.deepEqual(N.parse("onedrive-login\nonedrive-mount\n"), []);
 });
 
-// audit 4 R4#F3: since dot rebuilds quickshell by itself after a Qt update, the step and the READMEs
-// say so — no more "wait for the repo" / "pacman -S quickshell" (the same old-Qt build again)
 test("quickshell-rebuild: the step and the READMEs tell of the background rebuild", () => {
     assert.match(N.STEPS["quickshell-rebuild"].desc, /ở nền/);
     assert.doesNotMatch(N.STEPS["quickshell-rebuild"].desc, /Chờ kho/);
@@ -103,8 +97,6 @@ test("nextsteps: Quickshell other than 0.3 is a step the shell finds itself (nev
     assert.equal(N.checkArgv(st), null);
 });
 
-// dot 4.22: on quickshell-git (the AUR's) nothing rebuilds by itself after a Qt update (an AUR
-// PKGBUILD never runs unattended) — its step says so, instead of "the machine rebuilds it in the background"
 test("found steps: the Qt one is the git build's on quickshell-git, the installer's id then dropped; none when Qt matches", () => {
     const qt = { built: "6.12.0", installed: "6.12.1" };
     assert.deepEqual(N.parse(N.found("gh-login\nquickshell-rebuild\n", qt, false, null)).map(s => s.id), ["gh-login", "quickshell-rebuild"]);
@@ -117,8 +109,6 @@ test("found steps: the Qt one is the git build's on quickshell-git, the installe
     assert.equal(N.checkArgv(N.parse("quickshell-rebuild-git")), null, "found by qtMismatch, no check of its own");
 });
 
-// audit 5 R3#10 / R4#4: installed without hoangducdt-dot (the AUR package…) there is no rebuild
-// service and no script: the Qt step said "rebuilt in the background" and offered nothing to press.
 test("found: no rebuild service on this machine → a step saying how to rebuild by hand, with no button", () => {
     const qt = { built: "6.12.0", installed: "6.12.1" };
     const ids = (git) => N.parse(N.found("gh-login\nquickshell-rebuild\n", qt, git, null, true)).map(s => s.id);
@@ -130,7 +120,6 @@ test("found: no rebuild service on this machine → a step saying how to rebuild
     assert.equal(N.command("quickshell-rebuild-manual", { dot: "/x" }), null);
 });
 
-// audit 5 R1#15: the "stay open, Enter closes" wrapper was written out twice (here and maintenance.js)
 test("command: a step runs through maintenance.inTerminal (one wrapper for both)", () => {
     const M = require("../lib/maintenance.js");
     assert.deepEqual(N.command("quickshell-rebuild", { dot: "/d", terminal: "foot", closeText: "Xong" }),
@@ -140,9 +129,6 @@ test("command: a step runs through maintenance.inTerminal (one wrapper for both)
     assert.equal(seen[0], "kitty");
 });
 
-// audit 5 R4#5: the Ollama part installs no model (hoangducdt-dot writes `ollama-model` when the store
-// is empty): the first message to the AI tab failed. The step pulls one in a terminal, done once
-// `ollama list` has a model.
 test("ollama-model step: a terminal command pulling a model, done once ollama has one (audit 5 R4#5)", () => {
     const s = N.STEPS["ollama-model"];
     assert.ok(s && s.title && s.desc);
@@ -152,8 +138,6 @@ test("ollama-model step: a terminal command pulling a model, done once ollama ha
     assert.deepEqual(N.parse("ollama-model\n").map(x => x.id), ["ollama-model"]);
 });
 
-// audit 6 R5#P4: the Qt check (5 commands, ~0.15 s) ran again every 8 s while Settings was open, though
-// only the Qt rebuild step (or a mismatch already found) can change with it
 test("qtRecheck: only while the Qt rebuild step is listed or a mismatch was found", () => {
     const N = require("../lib/nextsteps.js");
     assert.equal(N.qtRecheck("ollama-models\nonedrive", null), false);
@@ -162,8 +146,6 @@ test("qtRecheck: only while the Qt rebuild step is listed or a mismatch was foun
     assert.equal(N.qtRecheck("", ""), false);
 });
 
-// audit 6 R4 F3: the backup key sits on the home disk; losing that disk loses the key and every backup
-// with it — said once in the install log only. A lasting step, marked done by hand (no way to check).
 test("backup-key: a manual step (no command, no check), marked done by the person", () => {
     const N = require("../lib/nextsteps.js");
     const s = N.STEPS["backup-key"];
@@ -174,10 +156,7 @@ test("backup-key: a manual step (no command, no check), marked done by the perso
     assert.match(about, /visible: Ns\.STEPS\[modelData\.id\]\?\.manual === true[^\n]*onClicked: NextSteps\.done\(modelData\.id\)/);
 });
 
-// audit 7 R4#F9: the installer's manual steps (sign-ins, playwright's browser, a finger to enrol) were
-// only lines in its log — now steps here, each one checked done by itself, the command run in a terminal
 test("nextsteps: sign-ins, playwright's browser and the fingerprint are steps, found done by themselves (audit 7 R4#F9)", () => {
-    // (antigravity-login: the Antigravity part had none — audit 8 R4#M2)
     for (const id of ["codex-login", "claude-login", "gh-login", "antigravity-login", "playwright-browser", "fingerprint-enroll"]) {
         assert.ok(N.STEPS[id], id);
         assert.ok(N.STEPS[id].check, id + ": checked");
@@ -194,8 +173,6 @@ test("nextsteps: sign-ins, playwright's browser and the fingerprint are steps, f
     assert.match(argv[2], /gh auth status/);
 });
 
-// audit 9 R1/R5: "agy models" asks Google's server (up to 15 s, the keyring maybe) — every 8 s while
-// Settings was open it ran again. A slow check runs at most once in SLOW_EVERY; the others as before.
 test("a slow check (Antigravity) runs at most once in a while, the quick ones every time (audit 9)", () => {
     const st = N.parse("antigravity-login\ngh-login");
     const last = {};
@@ -209,8 +186,6 @@ test("a slow check (Antigravity) runs at most once in a while, the quick ones ev
     assert.match(qml, /N\.checkArgv\(N\.due\(/, "the service asks only the due checks");
 });
 
-// CodeQL on this machine (scripts/codeql.sh): the extension and its CLI in a terminal; done once the CLI
-// was downloaded — the check never runs gh (a call with the extension alone downloads ~400 MB)
 test("nextsteps: gh-codeql installs the extension then downloads its CLI; found done by the CLI's file, gh not run", () => {
     const s = N.STEPS["gh-codeql"];
     assert.ok(s && s.check && !s.manual);
@@ -229,9 +204,6 @@ test("nextsteps: gh-codeql installs the extension then downloads its CLI; found 
     } finally { fs.rmSync(home, { recursive: true }); }
 });
 
-// audit 11 R4#4: Sell's OneDrive installed and never signed in was a line in the installer's log only — a
-// step of its own (a new id: "onedrive-login" was the old client's, still skipped); done once signed in
-// (the daemon's token file) or when Sell's OneDrive is not installed
 test("nextsteps: sell-onedrive-login says where to sign in; done by the token file or no OneDrive", () => {
     const s = N.STEPS["sell-onedrive-login"];
     assert.ok(s && /OneDrive/.test(s.title));

@@ -1,4 +1,3 @@
-// 6.29: phones over KDE Connect (kdeconnect-cli + the battery plugin's D-Bus properties).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -52,17 +51,16 @@ test("batteryIcon: level and charging", () => {
     assert.equal(K.batteryIcon(50, true), "battery_charging_full");
 });
 
-// 6.77: text / links / files to the phone
 test("sendArgv: an absolute path or an http(s) link is shared, anything else goes as text", () => {
     const id = "abc_123";
     assert.deepEqual(K.sendArgv(id, "/home/u/a b.pdf"), ["kdeconnect-cli", "-d", id, "--share", "/home/u/a b.pdf"]);
     assert.deepEqual(K.sendArgv(id, " https://ex.com/x?y=1 "), ["kdeconnect-cli", "-d", id, "--share", "https://ex.com/x?y=1"]);
     assert.deepEqual(K.sendArgv(id, "hello\nworld"), ["kdeconnect-cli", "-d", id, "--share-text", "hello\nworld"]);
-    assert.deepEqual(K.sendArgv(id, "-rf"), ["kdeconnect-cli", "-d", id, "--share-text", "-rf"]);   // after the flag: a value, not an option
+    assert.deepEqual(K.sendArgv(id, "-rf"), ["kdeconnect-cli", "-d", id, "--share-text", "-rf"]);
     assert.equal(K.sendArgv(id, "   "), null);
     assert.equal(K.sendArgv("bad id!", "x"), null);
     assert.equal(K.sendArgv(id, "x".repeat(K.MAX_TEXT + 1)), null);
-    assert.equal(K.kindOf("file:///etc/x"), "text");           // only http(s) links are opened on the phone
+    assert.equal(K.kindOf("file:///etc/x"), "text");
 });
 
 test("firstOnline: the device to send to when none is named", () => {
@@ -71,12 +69,11 @@ test("firstOnline: the device to send to when none is named", () => {
     assert.equal(K.firstOnline(null), "");
 });
 
-// 6.100: find my phone — ring / ping from the launcher, a key or IPC
 test("findTarget: the named phone when online, else the first online; none → null", () => {
     const devs = [{ id: "a", name: "Old", online: false }, { id: "b", name: "Pixel", online: true }, { id: "c", name: "Tab", online: true }];
     assert.deepEqual(K.findTarget(devs, ""), { id: "b", name: "Pixel" });
     assert.deepEqual(K.findTarget(devs, "c"), { id: "c", name: "Tab" });
-    assert.equal(K.findTarget(devs, "a"), null);          // offline: nothing would ring
+    assert.equal(K.findTarget(devs, "a"), null);
     assert.equal(K.findTarget(devs, "zz"), null);
     assert.equal(K.findTarget([], ""), null);
     assert.equal(K.findTarget(null, ""), null);

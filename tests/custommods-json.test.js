@@ -1,5 +1,3 @@
-// 6.31: a custom module's command may print JSON (one object per line):
-// { text, tooltip, alt, class, percentage } — waybar-style fields; alt = a Material icon name here.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const CM = require("../lib/custommods.js");

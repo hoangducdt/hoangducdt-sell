@@ -8,7 +8,6 @@ import qs.components
 import ".."
 import "../../../lib/syslook.js" as LK
 
-// How other apps look: GTK theme, light/dark preference, icons, cursor, fonts.
 ColumnLayout {
     id: page
     readonly property var fonts: LK.usableFonts(Qt.fontFamilies(), SysLook.bitmapFonts)
@@ -17,7 +16,6 @@ ColumnLayout {
     spacing: Theme.spacing.small
     Component.onCompleted: SysLook.refresh()
 
-    // the sections as tabs (one shown at a time)
     SettingTabs {
         tabs: [{ label: I18n.tr("Ứng dụng"), icon: "apps" }, { label: I18n.tr("Con trỏ chuột"), icon: "mouse" }, { label: I18n.tr("Font chữ"), icon: "font_download" }]
         ColumnLayout {
@@ -36,7 +34,6 @@ ColumnLayout {
                 icon: "brush"; title: "Theme GTK"
                 ChipPicker { options: (SysLook.themes.gtk ?? []).map(t => ({ value: t, label: t, icon: "palette" })); value: SysLook.cur["gtk-theme"]; onPicked: v => SysLook.set("gtk-theme", v) }
             }
-            // icon themes previewed with their own icons; the secondary fills icons the primary lacks
             StyledText { text: I18n.tr("Bộ icon chính"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             TilePicker {
                 tileWidth: 150
@@ -64,7 +61,6 @@ ColumnLayout {
             spacing: Theme.spacing.small
             SectionTitle { text: "Con trỏ chuột" }
             IncludeHint { file: "sell-input.kdl" }
-            // cursor themes shown with their own cursors (pointer, hand, text, busy)
             StyledText { text: I18n.tr("Theme con trỏ"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             TilePicker {
                 tileWidth: 170

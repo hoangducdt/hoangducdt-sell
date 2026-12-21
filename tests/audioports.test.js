@@ -1,4 +1,3 @@
-// 6.55: choosing the port (speakers / headphones…) of each output, from `pactl -f json list sinks`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const P = require("../lib/audioports.js");
@@ -30,7 +29,6 @@ test("setArgv: pactl set-sink-port", () => {
     assert.deepEqual(P.setArgv("s", "p"), ["pactl", "set-sink-port", "s", "p"]);
 });
 
-// 6.55.1: per-app output — `pactl -f json list sinks` + `list sink-inputs`, matched to the Pipewire node by object.id.
 const SINKS = JSON.stringify([
     { index: 52, name: "spdif", description: "Digital (S/PDIF)" },
     { index: 60, name: "hdmi", description: "HDMI" }
@@ -57,7 +55,6 @@ test("moveArgv: pactl move-sink-input", () => {
     assert.deepEqual(P.moveArgv(1816, "hdmi"), ["pactl", "move-sink-input", "1816", "hdmi"]);
 });
 
-// audit 10 R1#14: edge cases
 test("edge: pactl list commands distinguish sinks from sink inputs", () => {
     assert.deepEqual(P.listArgv(), ["pactl", "-f", "json", "list", "sinks"]);
     assert.deepEqual(P.inputsArgv(), ["pactl", "-f", "json", "list", "sink-inputs"]);
@@ -70,7 +67,6 @@ test("edge: unnamed ports drop out and missing descriptions use names", () => {
     ]);
 });
 
-// audit 10 R1#14 (found by the edge tests): a null entry in pactl's list threw instead of being skipped
 test("outputs: null / non-object entries are skipped", () => {
     assert.deepEqual(require("../lib/audioports.js").outputs("[null, 3]"), []);
 });

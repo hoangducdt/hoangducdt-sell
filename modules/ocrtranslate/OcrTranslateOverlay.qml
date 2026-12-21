@@ -6,15 +6,12 @@ import qs.services
 import qs.components
 import "../../lib/ocrtr.js" as O
 
-// 6.113.2: the frozen screen with the translation laid over each line read (services/OcrTranslate.qml).
-// Drag to choose a region, click / Enter for the whole screen; C copies the translation, Esc closes.
-// 6.113.3: Ctrl+click (or middle-click) a word → its Wiktionary meanings in a card by it, + an Anki note.
 PanelWindow {
     id: win
 
     readonly property bool open: OcrTranslate.image !== ""
     readonly property real scale: shot.sourceSize.width > 0 ? shot.sourceSize.width / width : 1
-    property var sel: null               // { x, y, w, h } while / after dragging (logical px)
+    property var sel: null
 
     visible: open
     screen: Quickshell.screens.find(s => s.name === OcrTranslate.screenName) ?? Quickshell.screens[0]
@@ -46,7 +43,6 @@ PanelWindow {
         anchors.fill: parent
         source: win.open ? "file://" + OcrTranslate.image : ""
         cache: false
-        // full size: the screen frozen at its own resolution, shown 1:1 under the translation
     }
     Rectangle { anchors.fill: parent; color: "black"; opacity: 0.25 }
 
@@ -72,7 +68,6 @@ PanelWindow {
         }
     }
 
-    // the selection
     Rectangle {
         visible: !!win.sel && Math.abs(win.sel.w) > 3
         x: win.sel ? Math.min(win.sel.x, win.sel.x + win.sel.w) : 0
@@ -84,7 +79,6 @@ PanelWindow {
         border.width: 2
     }
 
-    // the translation over each line (its own box, the text shrunk to fit)
     Repeater {
         model: OcrTranslate.shown
         Rectangle {
@@ -114,11 +108,10 @@ PanelWindow {
         }
     }
 
-    // what is happening, and the keys
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: 64          // (below the bar in the frozen picture)
+        anchors.topMargin: 64
         width: hint.implicitWidth + 32
         height: hint.implicitHeight + 16
         radius: height / 2
@@ -138,7 +131,6 @@ PanelWindow {
         }
     }
 
-    // 6.113.3: the word's meanings, under it (above when there is no room), inside the screen
     Rectangle {
         id: card
         readonly property var p: OcrTranslate.picked
@@ -152,7 +144,7 @@ PanelWindow {
         radius: Theme.rounding.normal
         color: Theme.colors.m3surfaceContainer
         border.color: Theme.colors.m3outlineVariant
-        MouseArea { anchors.fill: parent }   // (a click on the card is not a click on the screen)
+        MouseArea { anchors.fill: parent }
         Column {
             id: cardCol
             x: 12; y: 12

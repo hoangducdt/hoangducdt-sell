@@ -1,4 +1,3 @@
-// 5.43 custom bar modules: an icon + the text a command prints, chosen by the user
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const C = require("../lib/custommods.js");
@@ -7,9 +6,9 @@ const CM = C;
 test("normalize: ids kept / made unique and safe, intervals 0 or 5 s – 1 day, junk dropped", () => {
     const l = C.normalize([
         { id: "custom-gpu", icon: "memory", command: "nvidia-smi …", interval: 2 },
-        { id: "custom-gpu", command: "x" },                      // duplicate id → a new one
-        { id: "../../evil", command: "y", interval: 999999 },     // unsafe id → a new one, interval clamped
-        null, "str", { command: "" }, { icon: "a" }               // no command → dropped
+        { id: "custom-gpu", command: "x" },
+        { id: "../../evil", command: "y", interval: 999999 },
+        null, "str", { command: "" }, { icon: "a" }
     ]);
     assert.equal(l.length, 3);
     assert.equal(l[0].id, "custom-gpu");
@@ -38,7 +37,6 @@ test("runArgv: the command through sh, ended after `secs` (killed 2 s later) —
     assert.deepEqual(C.runArgv("tail -f x", 0), ["sh", "-c", "tail -f x"], "stream: no time limit");
 });
 
-// 6.57.1: a command run when the text shown changes (SELL_TEXT, SELL_PERCENTAGE)
 test("normalize keeps onUpdate (string, ≤ 2000)", () => {
     const [m] = CM.normalize([{ command: "date", onUpdate: "notify-send x" }]);
     assert.equal(m.onUpdate, "notify-send x");

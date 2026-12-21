@@ -9,7 +9,6 @@ import "../../lib/pomodoro.js" as Pomo
 ColumnLayout {
     id: root
     spacing: Theme.spacing.large
-    // 6.22 / 6.14: countdown · stopwatch · alarms, one at a time
     property string view: "timer"
     Segmented {
         Layout.alignment: Qt.AlignHCenter
@@ -37,7 +36,6 @@ ColumnLayout {
         IconButton { visible: Countdown.total > 0; icon: Countdown.running ? "pause" : "play_arrow"; type: "filled"; padding: 10; onClicked: Countdown.running ? Countdown.pause() : Countdown.resume() }
         IconButton { visible: Countdown.total > 0; icon: "stop"; type: "tonal"; padding: 10; onClicked: Countdown.stop() }
     }
-    // Pomodoro (5.45): focus / short break, a long break every N rounds — minutes in Settings → General
     Chip {
         visible: root.view === "timer"
         Layout.alignment: Qt.AlignHCenter
@@ -83,5 +81,5 @@ ColumnLayout {
         action: I18n.tr("Bắt đầu")
         onPicked: (minutes, clock) => Countdown.start(Math.round(minutes * 60), I18n.tr("Đến ") + clock)
     }
-    AlarmList { visible: root.view === "alarms"; Layout.fillWidth: true }   // 6.14
+    AlarmList { visible: root.view === "alarms"; Layout.fillWidth: true }
 }

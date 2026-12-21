@@ -1,9 +1,6 @@
 import QtQuick
 import "segments.js" as S
 
-// The desktop clock's "digital" style on the login screen: seven-segment digits, as
-// components/SegmentClock.qml draws them in the shell. segments.js is the shell's lib/segments.js,
-// copied in by sddm-install.sh stage.
 Row {
     id: root
 
@@ -11,7 +8,6 @@ Row {
     property real digitHeight: 16
     property real thickness: Math.round(S.thickness(digitHeight))
     property color color: "white"
-    // unlit segments: only on big digits
     property color offColor: Qt.alpha(color, digitHeight >= 20 ? 0.1 : 0)
 
     spacing: Math.round(thickness * 1.2)

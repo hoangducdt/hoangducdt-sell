@@ -1,5 +1,3 @@
-// 6.43: small graphs on the bar's resources module — bar.sysmon.graph: off | line | bar | gauge;
-// swap as a resource; network speed scaled to its own recent peak.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const G = require("../lib/sparkline.js");
@@ -13,7 +11,6 @@ test("style: the known ones, else off", () => {
 
 test("linePoints: the last n samples across w, 0 at the bottom, 1 at the top", () => {
     assert.deepEqual(G.linePoints([0, 1, 0.5], 20, 10, 3), [{ x: 0, y: 10 }, { x: 10, y: 0 }, { x: 20, y: 5 }]);
-    // fewer samples than n: right-aligned (new samples come in on the right)
     assert.deepEqual(G.linePoints([1], 20, 10, 3), [{ x: 20, y: 0 }]);
     assert.deepEqual(G.linePoints([], 20, 10, 3), []);
     assert.deepEqual(G.linePoints([5, -1, NaN], 20, 10, 3), [{ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 20, y: 10 }]);

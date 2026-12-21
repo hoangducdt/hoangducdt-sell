@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Antialiasing of an edge on the real screen (offscreen rendering has none, so tests can't): for each
-# pixel row of X,Y WxH, the first clear step from the left (60+ over 3 px) and whether one of its
-# pixels sits between the two sides — an antialiased slanted edge has one in many rows, a
-# stencil-clipped one in almost none.
-#   dev/aa-measure.sh X Y W H          grab that box of the composited output with grim
-#   dev/aa-measure.sh X Y W H FILE     measure a screenshot instead
-# 5.71 (wallpaper cards, a 0.28 px/row slope): stencil clip 0–6 %, curve renderer 35–48 %.
 set -euo pipefail
 [ $# -ge 4 ] || { echo "usage: $0 X Y W H [FILE]" >&2; exit 2; }
 f=${5:-}

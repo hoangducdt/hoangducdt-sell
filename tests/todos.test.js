@@ -1,4 +1,3 @@
-// 5.45 task lines in the notes + Pomodoro
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const T = require("../lib/todos.js");

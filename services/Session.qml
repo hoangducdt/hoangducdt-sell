@@ -15,8 +15,6 @@ Singleton {
         { id: "suspend", label: I18n.tr("Ngủ"), icon: "bedtime", cmd: ["systemctl", "suspend"] },
         { id: "logout", label: I18n.tr("Đăng xuất"), icon: "logout", cmd: ["niri", "msg", "action", "quit", "--skip-confirmation"] }
     ].concat(U.greeterArgv(sw).length ? [{ id: "switch", label: I18n.tr("Chuyển người dùng"), icon: "switch_account", cmd: [] }] : [])
-    // 6.13: hibernate, hybrid sleep, reboot into the firmware (UEFI) or a boot loader entry — only
-    // what logind allows on this machine (read with refreshExtra(), when the power menu opens)
     property var caps: ({})
     property bool capsRead: false
     readonly property var extra: S.extraActions(caps).map(a => Object.assign({}, a, ({
@@ -28,16 +26,13 @@ Singleton {
         if (!capsProc.running) capsProc.running = true;
         if (!swProc.running) swProc.running = true;
     }
-    // 6.124.1: switch user (lib/switchuser.js) — the display manager's greeter, other users' sessions on
-    // this seat; read with the extra actions, when the power menu opens
     property var sw: ({ method: "none", seatPath: "", sessions: [] })
     Process {
         id: swProc
-        running: true   // (once at start too: `qs ipc call session switchUser` before the menu ever opened)
+        running: true
         command: ["sh", "-c", U.DETECT_SH]
         stdout: StdioCollector { onStreamFinished: root.sw = U.parse(text) }
     }
-    // this session is locked first; the switch runs once the lock screen is up
     property var pendingSwitch: []
     function switchUser(): string {
         const argv = U.greeterArgv(sw);
@@ -66,12 +61,11 @@ Singleton {
     }
 
     function run(id: string): void {
-        if (id === "lock") { ShellState.lock(); return; }   // our own lock screen (modules/lock)
+        if (id === "lock") { ShellState.lock(); return; }
         if (id === "switch") { switchUser(); return; }
         if (id.indexOf("user:") === 0) { switchTo(id.slice(5)); return; }
         const a = actions.find(x => x.id === id) ?? extra.find(x => x.id === id);
         if (!a) return;
-        // 6.32: the open windows saved first (winSession.autoSave), the action run once written
         if (WinSession.autoSave && ["poweroff", "reboot", "logout"].indexOf(a.id) >= 0) WinSession.saveThen(a.cmd);
         else Quickshell.execDetached(a.cmd);
     }

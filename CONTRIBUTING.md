@@ -33,7 +33,7 @@ node --test 'tests/*.test.js'     # logic thuần (lib/*.js), layout SDDM, scrip
 scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # shell trong compositor headless (cage), bus riêng: nạp được, không lỗi QML
 scripts/smoke-tour.sh               # như CI: shell trong niri headless, mở mọi panel / trang Cài đặt / kiểu giao diện (~90 giây)
-scripts/quickshell-next.sh          # như CI "Quickshell next": build Quickshell master trong container rồi chạy smoke (xem đầu tệp)
+scripts/quickshell-next.sh          # như CI "Quickshell next": build Quickshell master trong container rồi chạy smoke
 shellcheck -S warning scripts/*.sh dev/*.sh dev/fake-cups/* .githooks/*   # như CI
 npx eslint .                        # JavaScript (eslint.config.js; cài tạm: npm i --no-save eslint@9 @eslint/js@9 globals)
 ruff check .                        # Python (ruff.toml)
@@ -72,6 +72,8 @@ Sửa một trang Settings thì chạy `node scripts/gen-settings-index.js` (tes
 10. **Tài liệu ba bản:** mọi tài liệu ở gốc repo (trừ `CHANGELOG.md`, `CREDITS.md`) và trong `docs/`, kể cả
     `ROADMAP.md`, có bản tiếng Việt (`X.md`, bản gốc), tiếng Anh (`X.En.md`) và tiếng Trung (`X.Zh.md`). Sửa một bản thì sửa cả ba trong cùng commit;
     `tests/translations.test.js` báo khi các bản lệch nhau.
+11. **Không viết chú thích trong mã** (kể cả test, script, workflow): mã phải tự nói, lý do ghi ở tài liệu,
+    commit hoặc tên test. `node scripts/comments.js` liệt kê, `--fix` xoá; `tests/no-comments.test.js` chặn.
 
 ## Commit
 

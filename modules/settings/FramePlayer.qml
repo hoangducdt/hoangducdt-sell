@@ -1,12 +1,10 @@
 import QtQuick
 import qs.services
 
-// Plays a list of PNG frames (Plymouth animations, the built video splash) at `fps` — the
-// moving preview of a boot splash. Shows `still` when there are no frames.
 Rectangle {
     id: root
 
-    property var frames: []          // local paths (a "?v=" suffix is kept: it busts the image cache)
+    property var frames: []
     property string still: ""
     property real fps: 24
     property bool playing: true
@@ -30,7 +28,7 @@ Rectangle {
         source: root.frames.length ? "file://" + root.frames[root.index] : root.still ? "file://" + root.still : ""
         sourceSize.width: Math.ceil(root.width)
         fillMode: root.fillMode
-        asynchronous: false        // swap frames without a blank in between
+        asynchronous: false
         cache: true
         smooth: true
     }

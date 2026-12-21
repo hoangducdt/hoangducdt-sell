@@ -1,6 +1,4 @@
 "use strict";
-// 6.90: a phone's notifications (KDE Connect mirrors them, the hint x-kde-origin-name = the phone)
-// shown with a phone icon and grouped by phone in the history
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const N = require("../lib/notifs.js");

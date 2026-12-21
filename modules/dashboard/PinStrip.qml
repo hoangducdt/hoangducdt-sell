@@ -7,15 +7,12 @@ import qs.services
 import qs.components
 import "../../lib/dashpins.js" as P
 
-// 6.74: the dashboard's pins (dashboard.pins, lib/dashpins.js) — folders / files open with
-// xdg-open, command shortcuts run through sh. "+" adds a folder, a file (file dialog) or a command;
-// "Sửa" shows remove / move on each pin.
 ColumnLayout {
     id: root
     readonly property var pins: P.clean(Config.get("dashboard.pins", []))
     property bool editing: false
-    property bool adding: false          // the add row: folder · file · command
-    property bool cmdForm: false         // the command form inside it
+    property bool adding: false
+    property bool cmdForm: false
     function save(l: var): void { Config.set("dashboard.pins", l); }
     function pickPath(folder: bool): void {
         FilePicker.pick({ folder, title: folder ? I18n.tr("Ghim thư mục") : I18n.tr("Ghim tệp"), start: Paths.home }, p => {

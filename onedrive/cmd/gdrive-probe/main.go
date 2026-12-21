@@ -1,11 +1,3 @@
-// Command gdrive-probe proves that the project's Google OAuth client can sign in and read a real Drive,
-// before anything of the OneDrive daemon is split for a second provider (docs/6.160.0-google-oauth-app.md).
-// A developer's tool: not built nor installed by scripts/onedrive-build.sh. It only reads, and prints
-// counts, never names, addresses or tokens.
-//
-//	gdrive-probe login CLIENT.json  sign in through the browser (the file of a "Desktop app" client), then check
-//	gdrive-probe check CLIENT.json  refresh the token and read the Drive; run again 8 days after the login
-//	gdrive-probe logout             forget the login on this machine
 package main
 
 import (
@@ -31,22 +23,20 @@ import (
 
 const usage = "usage: gdrive-probe login CLIENT.json | check CLIENT.json | logout"
 
-// report is what check prints.
 type report struct {
-	LoginAgeDays float64 `json:"loginAgeDays"` // over 7 with a working refresh: the app is not in Testing
-	QuotaLimit   int64   `json:"quotaLimit"`   // 0: unlimited
+	LoginAgeDays float64 `json:"loginAgeDays"`
+	QuotaLimit   int64   `json:"quotaLimit"`
 	QuotaInDrive int64   `json:"quotaInDrive"`
-	Changes      int     `json:"changes"`   // since the token asked just before: normally 0
-	NextToken    bool    `json:"nextToken"` // changes.list gave a token to go on from
-	// the first page of files.list
-	Files       int  `json:"files"`
-	Folders     int  `json:"folders"`
-	WithMD5     int  `json:"withMd5"`
-	GoogleDocs  int  `json:"googleDocs"` // Docs, Sheets…: nothing to download
-	Shortcuts   int  `json:"shortcuts"`
-	SameName    int  `json:"sameName"` // another item of the same folder has the name
-	ManyParents int  `json:"manyParents"`
-	MoreFiles   bool `json:"moreFiles"`
+	Changes      int     `json:"changes"`
+	NextToken    bool    `json:"nextToken"`
+	Files        int     `json:"files"`
+	Folders      int     `json:"folders"`
+	WithMD5      int     `json:"withMd5"`
+	GoogleDocs   int     `json:"googleDocs"`
+	Shortcuts    int     `json:"shortcuts"`
+	SameName     int     `json:"sameName"`
+	ManyParents  int     `json:"manyParents"`
+	MoreFiles    bool    `json:"moreFiles"`
 }
 
 func (g *google) get(ctx context.Context, token, path string, q url.Values, out any) error {
@@ -61,7 +51,6 @@ func (g *google) get(ctx context.Context, token, path string, q url.Values, out 
 	return nil
 }
 
-// check refreshes the saved login (the point of the probe: does the refresh token still work?) and reads.
 func (g *google) check(ctx context.Context, s auth.Store) (*report, error) {
 	saved, err := s.Load()
 	if err != nil {
@@ -79,7 +68,6 @@ func (g *google) check(ctx context.Context, s auth.Store) (*report, error) {
 	if err != nil {
 		return nil, err
 	}
-	// the file is written at login only, so its date is the login's; a rotated refresh token keeps that date
 	if t.RefreshToken != "" && t.RefreshToken != saved.RefreshToken {
 		if err := s.Save(t); err != nil {
 			return nil, err
@@ -108,7 +96,6 @@ func (g *google) check(ctx context.Context, s auth.Store) (*report, error) {
 		return nil, err
 	}
 
-	// the order the sync will need: the token first, then the scan, then what changed meanwhile
 	var start struct {
 		Token string `json:"startPageToken"`
 	}
@@ -196,8 +183,6 @@ func run(ctx context.Context, args []string, g *google, s auth.Store, open func(
 	return e.Encode(r)
 }
 
-// store: the probe's login, kept as the daemon keeps its own — the refresh token in the keyring, the file only
-// saying so (a keyring not working: the file, 0600) — audit 6.160.8 R2-04. `gdrive-probe logout` drops it.
 func store(state string) auth.Store {
 	return auth.Store{Path: filepath.Join(state, "hoangducdt/gdrive-probe/token.json"),
 		Keyring: &auth.SecretTool{Account: "gdrive-probe", Label: "Sell: gdrive-probe"}}

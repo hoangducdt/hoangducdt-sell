@@ -7,15 +7,13 @@ import qs.services
 import qs.components
 import "../dashboard"
 
-// Left drawer with small tools: calculator, notes, timer, system usage, sketch pad.
 DrawerWindow {
     id: win
-    // on this screen's bar edge (a vertical bar: out of its side)
     readonly property var place: Theme.panelPlaceFor(screen.name, "start", false)
 
     open: ShellState.openPanel === "quickactions"
     property int tab: 0
-    property bool power: PowerTimer.active   // the Timer tab: countdown, or the power timer (shut down / sleep…)
+    property bool power: PowerTimer.active
     readonly property var tabs: [
         { label: I18n.tr("Máy tính"), icon: "calculate" }, { label: I18n.tr("Ghi chú"), icon: "sticky_note_2" },
         { label: I18n.tr("Hẹn giờ"), icon: "timer" }, { label: I18n.tr("Tài nguyên"), icon: "monitoring" }, { label: I18n.tr("Vẽ"), icon: "draw" },
@@ -56,7 +54,6 @@ DrawerWindow {
             anchors.margins: Theme.padding.large
             spacing: Theme.spacing.large
 
-            // Vertical tab rail
             ColumnLayout {
                 Layout.alignment: Qt.AlignTop
                 spacing: Theme.spacing.small

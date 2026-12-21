@@ -1,5 +1,3 @@
-// scripts/fps-listen.py: the Game HUD's end of the FPS layer's socket (5.72.4) — whole lines from any
-// number of games on stdout, a game closing is no error, only this user can connect.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -15,7 +13,7 @@ async function until(f, ms) { for (let t = 0; t < ms; t += 20) { if (f()) return
 test("lines from two games arrive whole, a line split across writes too; a game closing ends nothing", async () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-fpsl-"));
     fs.mkdirSync(path.join(d, "st"));
-    fs.writeFileSync(path.join(d, "st", "fps.sock"), "stale");        // left by a crashed shell
+    fs.writeFileSync(path.join(d, "st", "fps.sock"), "stale");
     const p = spawn("python3", ["-I", script, "st/fps.sock"], { cwd: d });
     let out = "", err = "";
     p.stdout.on("data", x => out += x);
@@ -41,7 +39,6 @@ test("lines from two games arrive whole, a line split across writes too; a game 
     fs.rmSync(d, { recursive: true });
 });
 
-// 5.73 M7: a second shell (it has happened: two left running) must not take the first one's socket
 test("a second listener leaves the socket to the first: exit 3, the first still hears the games", async () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-fpsl-"));
     fs.mkdirSync(path.join(d, "st"));

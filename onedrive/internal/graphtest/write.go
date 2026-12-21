@@ -11,19 +11,14 @@ import (
 	"time"
 )
 
-// The write side of the fake: PUT content (new / existing), upload sessions (Content-Range chunks, status,
-// expiry), folders (POST children), PATCH (rename / move / mtime), DELETE, GET one item. Names clash in any
-// case, as in OneDrive. Counters let tests see what reached the "cloud".
-
 type session struct {
 	drive              *Drive
-	parent, name, item string // a new file under parent, or an existing item
+	parent, name, item string
 	data               []byte
 	total              int64
 	mtime              time.Time
 }
 
-// SessionsExpire makes every upload session answer 404 from now on (expired).
 func (s *Server) SessionsExpire() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -31,7 +26,6 @@ func (s *Server) SessionsExpire() {
 	s.sessions = map[string]*session{}
 }
 
-// Content returns a file's content in the fake drive ("" when none), by ID in any case.
 func (d *Drive) Content(id string) (string, bool) {
 	d.srv.mu.Lock()
 	defer d.srv.mu.Unlock()
@@ -42,7 +36,6 @@ func (d *Drive) Content(id string) (string, bool) {
 	return string(it.content), true
 }
 
-// Lookup finds a live item by path from the root ("Docs/a.txt"), returning its ID.
 func (d *Drive) Lookup(path string) (string, bool) {
 	d.srv.mu.Lock()
 	defer d.srv.mu.Unlock()
@@ -65,7 +58,6 @@ func (d *Drive) Lookup(path string) (string, bool) {
 	return at, true
 }
 
-// MTime returns an item's fileSystemInfo mtime.
 func (d *Drive) MTime(id string) time.Time {
 	d.srv.mu.Lock()
 	defer d.srv.mu.Unlock()
@@ -102,9 +94,7 @@ func (d *Drive) writeItem(w http.ResponseWriter, status int, it *fakeItem) {
 	_ = json.NewEncoder(w).Encode(d.itemJSON(it, it.id == d.RootID))
 }
 
-// routeWrite serves the write side. Called with s.mu held; false when the request is not for it.
 func (s *Server) routeWrite(w http.ResponseWriter, r *http.Request) bool {
-	// as the real service: a file body must say its size (a chunked one is refused — 6.159.11.3)
 	if r.Method == http.MethodPut && r.ContentLength < 0 {
 		graphError(w, http.StatusBadRequest, "invalidRequest", "The size of the provided stream is not known")
 		return true
@@ -131,7 +121,6 @@ func (s *Server) routeWrite(w http.ResponseWriter, r *http.Request) bool {
 	if d == nil {
 		return false
 	}
-	// items/{parent}:/{name}:/content | items/{parent}:/{name}:/createUploadSession
 	if p, tail, ok := strings.Cut(rest, ":/"); ok {
 		name, op, _ := strings.Cut(tail, ":/")
 		name, _ = url.PathUnescape(name)
@@ -274,7 +263,7 @@ func (d *Drive) putContent(w http.ResponseWriter, r *http.Request, it *fakeItem)
 	it.content = b
 	it.etag++
 	it.ctag++
-	it.mtime = d.tick() // a simple PUT: the server's time
+	it.mtime = d.tick()
 	d.touch(it.id)
 	d.srv.Puts++
 	d.writeItem(w, status, it)
@@ -314,7 +303,6 @@ func (s *Server) newSession(w http.ResponseWriter, r *http.Request, d *Drive, pa
 		"expirationDateTime": time.Now().Add(time.Hour).UTC().Format(time.RFC3339)})
 }
 
-// serveSession: PUT a chunk (Content-Range: bytes a-b/total), GET the status, DELETE to cancel.
 func (s *Server) serveSession(w http.ResponseWriter, r *http.Request) {
 	key := strings.TrimPrefix(r.URL.Path, "/upload/")
 	ss := s.sessions[key]

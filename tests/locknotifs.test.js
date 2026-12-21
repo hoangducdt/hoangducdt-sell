@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const N = require("../lib/locknotifs.js");
 const LL = require("../sddm/hoangducdt/layout.js");
 
-const H = [   // newest first, like Notifs.history
+const H = [
     { id: 5, appName: "Mail", appIcon: "mail", summary: "Bill due", body: "Pay 300k <b>today</b>", time: 5000 },
     { id: 4, appName: "Chat", appIcon: "chat", summary: "An", body: "hi", time: 4000 },
     { id: 3, appName: "Mail", appIcon: "mail", summary: "Old news", body: "", time: 3000 },
@@ -16,7 +16,7 @@ test("rows: only what came after the lock; content shown as is (markup stripped)
     assert.equal(r.items[0].title, "Bill due");
     assert.equal(r.items[0].body, "Pay 300k today");
     assert.equal(r.items[0].app, "Mail");
-    assert.equal(r.more, 1);          // the third one after the lock is not shown
+    assert.equal(r.more, 1);
     assert.equal(r.total, 3);
 });
 
@@ -39,8 +39,8 @@ test("rows: count only → a single row with the total, no app names", () => {
 
 test("rows: bad input and defaults", () => {
     assert.deepEqual(N.rows(null, 0, null), { items: [], total: 0, more: 0 });
-    assert.equal(N.rows(H, 0, {}).items.length, 2);                  // default: app (Mail, Chat), max 4
-    assert.equal(N.rows(H, 0, { content: "show", max: 99 }).items.length, 4);   // max clamped to 8
+    assert.equal(N.rows(H, 0, {}).items.length, 2);
+    assert.equal(N.rows(H, 0, { content: "show", max: 99 }).items.length, 4);
 });
 
 test("layout: notifs is a lock-only widget with its options normalised", () => {
@@ -58,5 +58,5 @@ test("rows: nested / broken tags leave no markup behind (CodeQL js/incomplete-mu
     assert.ok(!/<\s*script/i.test(r.items[0].title), r.items[0].title);
     assert.equal(r.items[0].body, "a b & c");
     const e = N.rows([{ id: 2, appName: "X", summary: "&lt;script&gt;alert(1)&lt;/script&gt;", body: "", time: 1 }], 0, { content: "show" });
-    assert.ok(!/<\s*script/i.test(e.items[0].title), e.items[0].title);     // entities decoded before the tags go
+    assert.ok(!/<\s*script/i.test(e.items[0].title), e.items[0].title);
 });

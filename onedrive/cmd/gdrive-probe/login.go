@@ -10,7 +10,6 @@ import (
 	"sell-onedrive/internal/graph"
 )
 
-// google is the set of endpoints (tests point it at a fake server); the sign-in is the daemon's own.
 type google struct {
 	auth     auth.Google
 	driveURL string

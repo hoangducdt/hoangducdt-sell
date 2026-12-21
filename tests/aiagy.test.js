@@ -1,5 +1,3 @@
-// Antigravity (agy) as a CLI provider of the AI panel. Its print mode (agy 1.5.30): the prompt comes on stdin
-// as one stream-json line, the reply as stream-json events (init, step_update, result).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const A = require("../lib/ai.js");
@@ -14,7 +12,6 @@ test("antigravity: a CLI provider (agy), no key or endpoint", () => {
 test("cliCommand antigravity: stream-json in and out; never agy's own default mode (it writes files unasked)", () => {
     const base = ["agy", "--input-format", "stream-json", "--output-format", "stream-json", "--print="];
     assert.deepEqual(A.cliCommand("antigravity", {}).slice(0, 6), base);
-    // manual and plan: read-only (--mode plan); edits: files, no shell command; auto: everything
     const mode = m => { const c = A.cliCommand("antigravity", { mode: m }); return c[c.indexOf("--mode") + 1]; };
     assert.equal(mode("manual"), "plan");
     assert.equal(mode("plan"), "plan");
@@ -35,7 +32,6 @@ test("cliStdin antigravity: the prompt as one stream-json user line; other CLIs 
     assert.deepEqual(JSON.parse(line), { event: "user", message: { role: "user", content: 'a "quoted"\nsecond line' } });
     assert.equal(A.cliStdin("claude-code", "x"), "x");
     assert.equal(A.cliStdin("codex", "x"), "x");
-    // no system-prompt flag: it goes first, as for codex
     assert.match(A.cliPrompt("antigravity", [{ role: "user", text: "hi" }], false, "SYS"), /^SYS\n\nhi$/);
 });
 
@@ -44,7 +40,6 @@ test("parseLine antigravity: conversation id, text deltas, tools, done, errors (
     assert.equal(p({ event: "init", conversation_id: "c1", init: { cwd: "/x" } }).session, "c1");
     assert.equal(p({ event: "step_update", step_update: { step_index: 0, state: "DONE", step_type: "user_input" } }), null);
     assert.equal(p({ event: "step_update", step_update: { step_index: 1, state: "ACTIVE", step_type: "agent_response", text_delta: "xin chào" } }).text, "xin chào");
-    // a response ends: a paragraph break before whatever comes next
     assert.equal(p({ event: "step_update", step_update: { step_index: 1, state: "DONE", step_type: "agent_response", text_delta: "\n" } }).text, "\n\n");
     assert.match(p({ event: "step_update", step_update: { step_index: 2, state: "ACTIVE", step_type: "tool", tool_name: "write_file" } }).thinking, /⚙ write_file/);
     assert.equal(p({ event: "step_update", step_update: { step_index: 2, state: "DONE", step_type: "tool", tool_name: "write_file" } }), null);
@@ -63,8 +58,6 @@ test("cliModels antigravity: the `agy models` list (id<TAB>name), its status lin
     assert.equal(A.effortLevels("antigravity").map(l => l.id).join(), "low,medium,high,xhigh,max");
 });
 
-// audit 8 R1#L6 / R5#F11: "agy models" had no time cap — waiting on the network or the keyring it ran for
-// ever, and the model list was never asked again (and it outlived the shell)
 test("Ai.qml: agy models is capped and ends with the shell", () => {
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Ai.qml"), "utf8");
     assert.match(s, /id: agyModelsProc[\s\S]{0,400}command: Proc\.guarded\(Proc\.run\(\["timeout", "\d+", "agy", "models"\]\)\)/);

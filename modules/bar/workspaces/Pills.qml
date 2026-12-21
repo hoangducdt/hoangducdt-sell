@@ -2,14 +2,12 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// Active workspace is an elongated filled pill.
 Item {
     id: root
 
     required property var ws
     readonly property real longSide: ws.slot * 1.8
 
-    // the active cell is longer: everything after it moves along by the difference
     implicitWidth: ws.vertical ? ws.slot : ws.length + (ws.activeIndex >= 0 ? longSide - ws.slot : 0)
     implicitHeight: ws.vertical ? ws.length + (ws.activeIndex >= 0 ? longSide - ws.slot : 0) : ws.slot
 

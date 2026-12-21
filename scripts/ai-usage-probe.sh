@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# 6.161: ask an AI CLI for its usage limits without a session of its own (no model call, no token read here):
-#   ai-usage-probe.sh claude   `claude -p /usage` (JSON; its "result" is the /usage text) — no settings
-#                              sources (no hooks, plugins of the user), no session saved
-#   ai-usage-probe.sh codex    `codex app-server` → account/rateLimits/read (the JSON-RPC answer line)
-# Prints nothing when the tool is missing, signed out, too old or slow (lib/aiusage.js reads the output).
 set -u
 cd "${XDG_RUNTIME_DIR:-/tmp}" 2>/dev/null || cd / || exit 0
 

@@ -1,5 +1,3 @@
-// 6.150: lib/games.js — the launcher's game library (Steam, Heroic, Lutris), from fixed samples and from
-// LIST_SH run on a made-up HOME (never the real one).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
@@ -22,17 +20,17 @@ test("parseVdf: nesting, escapes, comments, keys looked up case-insensitively", 
     assert.equal(G.get(o, "a", "n"), "l1\nl2");
     assert.equal(G.get(o, "a", "missing", "x"), undefined);
     assert.deepEqual(G.parseVdf(""), {});
-    assert.deepEqual(G.parseVdf('"a" { "b" "unterminated'), { a: { b: "unterminated" } });   // (cut file: no throw)
+    assert.deepEqual(G.parseVdf('"a" { "b" "unterminated'), { a: { b: "unterminated" } });
 });
 
 test("Steam: installed games only, tools left out, playtime from every user (the larger), covers kept", () => {
     const text = sec("steam-acf", "/lib1", "/c/10.jpg", acf(10, "Game Ten", 4, 100))
-        + sec("steam-acf", "/lib2", "", acf(20, "Downloading", 1026))       // (StateFlags without 4)
+        + sec("steam-acf", "/lib2", "", acf(20, "Downloading", 1026))
         + sec("steam-acf", "/lib2", "", acf(1493710, "Proton Experimental"))
         + sec("steam-acf", "/lib2", "", acf(228980, "Steamworks Common Redistributables"))
         + sec("steam-acf", "/lib2", "", acf(1628350, "Steam Linux Runtime 3.0 (sniper)"))
         + sec("steam-acf", "/lib2", "", acf(30, "Game Thirty", 6))
-        + sec("steam-acf", "/lib3", "", acf(10, "Game Ten (again)"))          // (same app in a 2nd root: once)
+        + sec("steam-acf", "/lib3", "", acf(10, "Game Ten (again)"))
         + sec("steam-local", "", "", local({ 10: [90, 500], 30: [5, 0] }))
         + sec("steam-local", "", "", local({ 10: [120, 400] }));
     const l = G.parse(text);
@@ -51,13 +49,12 @@ test("Heroic: Epic, GOG, Amazon, added games; titles from the library files; pla
         + sec("heroic-sideload", "", "", JSON.stringify({ games: [{ app_name: "sl1", title: "Mine", is_installed: true }, { app_name: "sl2", title: "Gone", is_installed: false }] }))
         + sec("heroic-time", "", "", JSON.stringify({ Fortnite: { totalPlayed: 75, lastPlayed: "2026-12-01T10:00:00.000Z" } }));
     const l = G.parse(text);
-    assert.deepEqual(l.map(g => g.title), ["Fortnite", "Amazon Game", "Mine", "Witcher"]);   // (played first, then by name)
+    assert.deepEqual(l.map(g => g.title), ["Fortnite", "Amazon Game", "Mine", "Witcher"]);
     assert.equal(l[0].minutes, 75);
     assert.equal(l[0].last, Date.parse("2026-12-01T10:00:00.000Z") / 1000);
     assert.deepEqual(G.launchArgv(l[0]), ["xdg-open", "heroic://launch?appName=Fortnite&runner=legendary"]);
     assert.deepEqual(G.launchArgv(l[1]), ["xdg-open", "heroic://launch?appName=amzn1.x&runner=nile"]);
     assert.equal(G.launchArgv({ source: "heroic", id: "a", runner: "bad;rm" }), null);
-    // a broken file: that source is skipped, no throw
     assert.deepEqual(G.parse(sec("heroic-legendary", "", "", "{ not json")), []);
 });
 
@@ -69,7 +66,7 @@ test("Lutris: playtime in hours, cover by slug, launch by id", () => {
     assert.deepEqual(l.map(g => [g.title, g.minutes, g.cover]), [["DOOM", 90, "/l/banners/doom.jpg"], ["x", 0, ""]]);
     assert.deepEqual(G.launchArgv(l[0]), ["xdg-open", "lutris:rungameid/3"]);
     assert.equal(G.launchArgv({ source: "lutris", id: "3; x" }), null);
-    assert.deepEqual(G.parse(sec("lutris", "", "", "")), []);   // (sqlite printed nothing: no games)
+    assert.deepEqual(G.parse(sec("lutris", "", "", "")), []);
 });
 
 test("playtime(): minutes under an hour, else hours to a tenth", () => {
@@ -94,13 +91,12 @@ test("LIST_SH on a made-up HOME: every Steam library folder, both cover layouts,
         fs.writeFileSync(root + "/userdata/1/config/localconfig.vdf", local({ 20: [61, 9] }));
         fs.symlinkSync(root, path.join(home, ".steam-link"));
         fs.mkdirSync(path.join(home, ".steam"));
-        fs.symlinkSync(root, path.join(home, ".steam/steam"));   // (~/.steam/steam → the same root)
+        fs.symlinkSync(root, path.join(home, ".steam/steam"));
         const env = { PATH: process.env.PATH, HOME: home };
         const out = execFileSync(G.listArgv()[0], G.listArgv().slice(1), { encoding: "utf8", env });
         const l = G.parse(out);
         assert.deepEqual(l.map(g => [g.title, g.minutes, path.relative(root, g.cover)]),
                          [["Twenty", 61, "appcache/librarycache/20_header.jpg"], ["Ten", 0, "appcache/librarycache/10/abc/library_header.jpg"]]);
-        // nothing installed at all: no output to read, no error
         assert.deepEqual(G.parse(execFileSync("sh", G.listArgv().slice(1), { encoding: "utf8", env: { PATH: process.env.PATH, HOME: path.join(home, "none") } })), []);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });

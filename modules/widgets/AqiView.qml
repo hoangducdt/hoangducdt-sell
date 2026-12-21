@@ -5,9 +5,6 @@ import qs.services
 import qs.components
 import "../../lib/aqi.js" as A
 
-// 6.73.4: air quality at the weather city — the index in a disc of its band's colour, the band,
-// the place, PM2.5 / PM10. Laid out at 320×120 (a "fit" type). Without the city's coordinates
-// yet it holds Weather, which looks them up.
 Item {
     id: root
     required property Item body
@@ -15,7 +12,6 @@ Item {
     readonly property var v: AirQuality.now[band] ?? null
     readonly property var lv: v ? A.level(v.aqi, band) : null
 
-    // hold the scale while live (a new scale: the old one is let go)
     property string held: ""
     readonly property string want: body.live && Weather.city !== "" ? band : ""
     onWantChanged: sync()
@@ -42,7 +38,6 @@ Item {
                 anchors.centerIn: parent
                 text: root.v ? root.v.aqi : "–"
                 font.pixelSize: 26; font.weight: Font.Black
-                // dark digits on the light bands, white on the dark ones
                 color: root.lv && root.lv.index >= 3 ? "#ffffff" : "#1c1b1f"
             }
         }
