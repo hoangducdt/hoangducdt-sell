@@ -82,6 +82,10 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 6
             clip: true
+            // no off-screen buffer: ListView fills it ~200 ms later with asynchronous incubation, and
+            // closing Settings then destroyed the page mid-incubation (WARN "Cannot create delegate",
+            // audit 6.160.8 P5-4); the list is at most a few rows tall, its visible rows are made at once
+            cacheBuffer: 0
             model: root.matches
             delegate: StyledRect {
                 id: appItem
