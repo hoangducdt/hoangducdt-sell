@@ -196,3 +196,17 @@ func TestBackupRefusedWithoutUserDirsTool(t *testing.T) {
 type namesOnly struct{ remote.Drive }
 
 func (namesOnly) Names() remote.Names { return names.OneDrive{} }
+
+// audit 6.160.8 R3b-H2: both drives' daemons reconciled at login — one whose backup.json still had a folder
+// pointed it back at its own drive though it was the other drive's now (flip-flop, files sent to the wrong
+// cloud). Pointed again only when xdg reset it ($HOME, nothing, its old folder); a folder elsewhere is left.
+func TestTwoAccountsCannotClaimSameXDGFolder(t *testing.T) {
+	home, mount := t.TempDir(), t.TempDir()
+	other := filepath.Join(t.TempDir(), "GoogleDrive", "Documents")
+	d, set := backupDaemon(t, home, mount, "XDG_DOCUMENTS_DIR=\""+other+"\"\n")
+	_ = os.WriteFile(d.backupFile(), []byte(`{"DOCUMENTS":"`+filepath.Join(home, "Documents")+`"}`), 0o600)
+	d.BackupReconcile()
+	if len(*set) != 0 {
+		t.Fatalf("claimed the other drive's folder: %v", *set)
+	}
+}

@@ -692,6 +692,19 @@ func userDirSetter(getenv func(string) string, stateDir string) func(key, path s
 		if err != nil {
 			return err
 		}
+		// one lock for every account's daemon, over the whole read–change–rename: two at once lost a folder
+		// (audit 6.160.8 R3b-H2 / N3)
+		if err := os.MkdirAll(filepath.Dir(stateDir), 0o700); err != nil {
+			return err
+		}
+		lk, err := os.OpenFile(filepath.Join(filepath.Dir(stateDir), "user-dirs.lock"), os.O_RDWR|os.O_CREATE, 0o600)
+		if err != nil {
+			return err
+		}
+		defer lk.Close()
+		if err := syscall.Flock(int(lk.Fd()), syscall.LOCK_EX); err != nil {
+			return err
+		}
 		file := paths.UserDirsFile
 		target, err := filepath.EvalSymlinks(file)
 		if errors.Is(err, os.ErrNotExist) {
@@ -724,7 +737,10 @@ func userDirSetter(getenv func(string) string, stateDir string) func(key, path s
 		}
 		_ = tmp.Close()
 		defer os.Remove(tmp.Name()) // (gone once renamed)
-		out, err := exec.Command("xdg-user-dirs-update", "--dummy-output", tmp.Name(), "--set", key, path).CombinedOutput()
+		cmd := exec.Command("xdg-user-dirs-update", "--dummy-output", tmp.Name(), "--set", key, path)
+		// (it reads the user's file by HOME / XDG_CONFIG_HOME: the ones this daemon was given)
+		cmd.Env = append(os.Environ(), "HOME="+getenv("HOME"), "XDG_CONFIG_HOME="+filepath.Dir(file))
+		out, err := cmd.CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("xdg-user-dirs-update: %v %s", err, out)
 		}
