@@ -461,7 +461,7 @@ ColumnLayout {
             SectionTitle { text: "Ổ mạng & đám mây" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Thư mục chia sẻ trên mạng (máy Windows, NAS, máy chủ SFTP / FTP / WebDAV) hiện trong trình quản lý tệp; mật khẩu nhập một lần khi mở lần đầu. Ổ đám mây bạn đã thêm (Google Drive, Dropbox…) hiện ở ~/Cloud/<tên>. Gắn / ngắt từ bảng hệ thống.")
+                text: I18n.tr("Thư mục chia sẻ trên mạng (máy Windows, NAS, máy chủ SFTP / FTP / WebDAV) hiện trong trình quản lý tệp; mật khẩu nhập một lần khi mở lần đầu. Ổ đám mây bạn đã thêm qua tài khoản trực tuyến (Dropbox, Nextcloud…) hiện ở ~/Cloud/<tên>; OneDrive và Google Drive của Sell có mục riêng bên dưới. Gắn / ngắt từ bảng hệ thống.")
             }
             Repeater {
                 model: NetDrives.list
