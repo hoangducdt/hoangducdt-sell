@@ -144,13 +144,21 @@ WantedBy=default.target
 EOF
     install -m 0644 "$tmp/unit" "$units/sell-$a.service"
 done
-mkdir -p "$(dirname "$version")"
-want > "$version"
-
-systemctl --user daemon-reload >/dev/null 2>&1 || true
+# a running daemon moved onto the new binary before the build counts as done: one left running on the old
+# one (daemon-reload / try-restart failing) is said, exit 7, and VERSION not written — --check says stale,
+# Settings offers the update again (audit 6.160.8 N5). None running (no user manager: a chroot): fine.
+reloaded=1
+systemctl --user daemon-reload >/dev/null 2>&1 || reloaded=0
+left=""
 for a in "${accounts[@]}"; do
     if systemctl --user is-active -q "sell-$a.service" 2>/dev/null; then
-        systemctl --user try-restart "sell-$a.service" || true
+        if [ "$reloaded" = 0 ] || ! systemctl --user try-restart "sell-$a.service"; then left="$left sell-$a.service"; fi
     fi
 done
+if [ -n "$left" ]; then
+    echo "built, but not restarted on it:$left (systemctl --user restart …)" >&2
+    exit 7
+fi
+mkdir -p "$(dirname "$version")"
+want > "$version"
 echo ok

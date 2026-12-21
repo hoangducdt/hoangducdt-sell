@@ -24,7 +24,7 @@ echo "cache GOMODCACHE=$GOMODCACHE GOCACHE=$GOCACHE GOPATH=$GOPATH" >> "${d}/cal
 [ "$FAIL_GO" = 1 ] && { echo "main.go:1: syntax error" >&2; exit 1; }
 while [ $# -gt 0 ]; do [ "$1" = -o ] && { printf '#!/bin/sh\\necho sell-onedrive\\n' > "$2"; chmod +x "$2"; }; shift; done
 `, { mode: 0o755 });
-    fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${d}/calls"\n[ "$2" = is-active ] && [ "$ACTIVE" = 1 ] && exit 0\n[ "$2" = is-active ] && exit 3\nexit 0\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${d}/calls"\n[ "$2" = is-active ] && [ "$ACTIVE" = 1 ] && exit 0\n[ "$2" = is-active ] && exit 3\n[ "$2" = try-restart ] && [ "$FAIL_RESTART" = 1 ] && exit 1\nexit 0\n`, { mode: 0o755 });
     return d;
 }
 const env = (d, extra) => Object.assign({ PATH: path.join(d, "fakebin") + ":/usr/bin:/bin", HOME: path.join(d, "home"),
@@ -224,4 +224,15 @@ test("build: one at a time — a second build waits for the lock, and gives up a
     } finally { holder.kill(); fs.rmSync(d, { recursive: true }); }
     const s = fs.readFileSync(script, "utf8");
     assert.match(s, /flock -w/);
+});
+
+// audit 6.160.8 N5: the running daemon not restarted (try-restart / daemon-reload failing) was hidden by
+// "|| true" while VERSION was written: --check said ok, the old daemon ran on. Said now, and left stale.
+test("build while the service runs: a restart that fails is not ok, and the build stays stale", () => {
+    const d = scratch();
+    const r = run(d, [], { ACTIVE: "1", FAIL_RESTART: "1" });
+    assert.notEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stderr, /restart/);
+    assert.notEqual(run(d, ["--check"], { ACTIVE: "1" }).stdout.trim(), "ok");
+    fs.rmSync(d, { recursive: true });
 });
