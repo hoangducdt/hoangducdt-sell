@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"strings"
 
@@ -69,6 +70,9 @@ func (d *Daemon) share(ctx context.Context, path string, edit bool) (map[string]
 	if err != nil {
 		return nil, err
 	}
+	if u, err = webPage(u); err != nil {
+		return nil, err
+	}
 	return map[string]any{"url": u}, nil
 }
 
@@ -82,5 +86,18 @@ func (d *Daemon) web(ctx context.Context, path string) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if u, err = webPage(u); err != nil {
+		return nil, err
+	}
 	return map[string]any{"url": u}, nil
+}
+
+// webPage: a link the server gave, to be opened by the desktop — an https page only (another scheme, a file:///,
+// from a server or proxy not to be trusted, is not opened: audit 6.160.8 R2-06)
+func webPage(u string) (string, error) {
+	p, err := url.Parse(u)
+	if err != nil || p.Scheme != "https" || p.Host == "" {
+		return "", fmt.Errorf("not a web page: %q", u)
+	}
+	return u, nil
 }

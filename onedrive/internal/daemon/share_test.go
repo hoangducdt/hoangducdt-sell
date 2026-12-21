@@ -68,3 +68,17 @@ func TestShareAndWeb(t *testing.T) {
 		t.Fatal("outside the mount")
 	}
 }
+
+// audit 6.160.8 R2-06: a page the server names was opened as given — a file:/// or another scheme from a server
+// or proxy not to be trusted opened by the desktop. Only an https page goes to the shell.
+func TestOnlyWebPagesAreOpened(t *testing.T) {
+	for u, ok := range map[string]bool{
+		"https://drive.google.com/file/d/x/view": true, "https://1drv.ms/w/abc": true,
+		"file:///etc/passwd": false, "http://drive.google.com/x": false, "javascript:alert(1)": false,
+		"https:///nohost": false, "": false,
+	} {
+		if _, err := webPage(u); (err == nil) != ok {
+			t.Errorf("%q: %v", u, err)
+		}
+	}
+}
