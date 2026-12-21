@@ -444,7 +444,7 @@ Singleton {
     property string _refusedSock: "" // (one that refused a connect: its daemon gone, the file left)
     Process {
         id: sockProbe
-        command: S.SOCK_PROBE.concat([root.socketPath])
+        command: S.sockProbeCommand(root.socketPath)
         stdout: StdioCollector {
             onStreamFinished: {
                 const p = S.sockProbeOf(text, root._refusedSock);

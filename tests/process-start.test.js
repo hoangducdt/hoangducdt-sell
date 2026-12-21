@@ -18,7 +18,7 @@ const Q = require("./lib/qmlblocks.js");
 // the `Process { … }` / `RerunProcess { … }` blocks of a file
 const blocks = src => Q.blocks(src, "Process|RerunProcess");
 // (also lib/onedrivesell.js's commands made of sh: checked below)
-const SHELL_CMDS = ["dirCheckCommand", "backupCountCommand"];
+const SHELL_CMDS = ["dirCheckCommand", "backupCountCommand", "sockProbeCommand"];
 const SAFE = new RegExp('^\\s*(\\[\\s*"(sh|bash)"|(Proc|P)\\.(run|guarded|haveArgv)\\(|\\[\\s*Quickshell\\.shellDir\\s*\\+\\s*"\\/scripts\\/|' +
                         "S\\.(" + SHELL_CMDS.join("|") + ")\\()");
 
