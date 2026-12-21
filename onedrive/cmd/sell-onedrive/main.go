@@ -522,6 +522,14 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 			}
 		}
 	}
+	// the lock before anything is checked or said: a second run of a drive already running says nothing over
+	// its start-error.json, takes off no mount of it (audit 6.160.8 R3c-L2)
+	lk, err := lock(paths)
+	if err != nil {
+		fmt.Fprintln(e.stderr, err)
+		return 1
+	}
+	defer lk.Close()
 	// a mount left by a daemon that died (ENOTCONN): taken off first
 	if _, err := os.ReadDir(dir); errors.Is(err, syscall.ENOTCONN) {
 		_ = exec.Command("fusermount3", "-uz", dir).Run()
@@ -544,12 +552,6 @@ func runMount(ctx context.Context, c remote.Drive, account string, paths config.
 		fmt.Fprintf(e.stderr, "%s is not empty: move its files elsewhere first\n", dir)
 		return startError(paths, "not-empty", dir, "")
 	}
-	lk, err := lock(paths)
-	if err != nil {
-		fmt.Fprintln(e.stderr, err)
-		return 1
-	}
-	defer lk.Close()
 	db := paths.DBFile()
 	// the contents leave ~/.cache, which cleaners empty: what is not sent yet is only there (F-R2-08)
 	if files == paths.FilesDir {

@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -409,5 +410,34 @@ func TestClientCheck(t *testing.T) {
 		if got := h.run("--account", "gdrive", "client-check", f); got != c.code {
 			t.Fatalf("%q: %d %s", c.text, got, h.stderr.String())
 		}
+	}
+}
+
+// audit 6.160.8 R3c-L2: a second `mount` of a running drive went through its folder checks before the lock
+// and wrote its own start-error.json over the running daemon's (a held folder: "not-empty"). The lock first.
+func TestSecondMountDoesNotOverwriteStartError(t *testing.T) {
+	h := newHarness(t)
+	h.writeConfig(t, `{"clientId":"`+h.srv.ClientID+`"}`)
+	state := filepath.Join(h.home, ".local/state/hoangducdt/onedrive")
+	if err := os.MkdirAll(state, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.OpenFile(filepath.Join(state, "lock"), os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		t.Fatal(err)
+	}
+	mnt := t.TempDir() // (the running daemon's mount, files in it)
+	if err := os.WriteFile(filepath.Join(mnt, "a.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code := h.run("mount", mnt); code != 1 || !strings.Contains(h.stderr.String(), "another sell-onedrive") {
+		t.Fatalf("%d %s", code, h.stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(state, startErrorFile)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("the running daemon's start-error.json written over")
 	}
 }
