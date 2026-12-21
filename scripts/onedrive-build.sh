@@ -42,6 +42,11 @@ case ${1:-} in
     --uninstall) mode=uninstall ;;
     *) echo "unknown argument: $1" >&2; exit 64 ;;
 esac
+# the nested niri (scripts/dev-nested.sh) shares ~/.local/bin and the user manager with the real session:
+# no build or uninstall from there (audit 6.160.8 N7)
+if [ "$mode" != check ] && [ -n "${SELL_NESTED:-}" ]; then
+    echo "not from the nested niri: it would replace the real session's daemon" >&2; exit 8
+fi
 # one build / uninstall at a time: Settings' "Update" and install.sh --update over the same files (audit 11
 # R1#9) — the second waits; exit 6 after the wait. SELL_ONEDRIVE_LOCK_WAIT: tests only
 if [ "$mode" != check ]; then

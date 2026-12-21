@@ -110,6 +110,11 @@ cat > "$D/bin/systemctl" <<'SH'
 #!/bin/sh
 case "$1" in poweroff|reboot|suspend|hibernate|hybrid-sleep|suspend-then-hibernate|halt|kexec)
   echo "$(date +%T) systemctl $* (bị chặn trong niri lồng)" >> "$(dirname "$0")/../blocked.log"; exit 0;; esac
+# the drives' services are the real session's (one user manager): never started, stopped or changed from
+# here — audit 6.160.8 N7
+case " $* " in *" sell-"*)
+  for w in "$@"; do case "$w" in start|stop|restart|try-restart|reload|reload-or-restart|enable|disable|reset-failed|kill|mask|unmask)
+    echo "$(date +%T) systemctl $* (bị chặn trong niri lồng: dịch vụ ổ đám mây thật)" >> "$(dirname "$0")/../blocked.log"; exit 1;; esac; done;; esac
 exec /usr/bin/systemctl "$@"
 SH
 chmod +x "$D/bin/systemctl"
@@ -145,6 +150,8 @@ cat > "$D/start.sh" <<SH
 echo "\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" > '$D/display'
 echo "\$DBUS_SESSION_BUS_ADDRESS" > '$D/bus'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
+# (the drives' daemon is built into the real ~/.local/bin: refused from here — audit 6.160.8 N7)
+export SELL_NESTED=1
 # no input method of the session here (its bus is not this one): with one named but absent, a focused text
 # field woke qs ~100 times a second (audit 11 R5#3)
 export QT_IM_MODULE=compose
