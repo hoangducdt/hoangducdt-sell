@@ -858,3 +858,24 @@ test("audit 6.160.8 R3-M3: turning a drive off with a daemon of before accounts 
         assert.equal(fs.readFileSync(log, "utf8"), "");
     } finally { fs.rmSync(d, { recursive: true }); }
 });
+
+// audit 6.160.8 R3c-H1: a session without ~/.local/bin on its PATH — the copy called a bare `sell-onedrive`
+// (127) and Settings said the file was wrong. Found as every other command finds it; a missing daemon said so.
+test("CLIENT_COPY: works without ~/.local/bin on PATH; a missing daemon is not a bad file", () => {
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "gd-home-"));
+    const run = () => spawnSync("/bin/sh", ["-c", S.CLIENT_COPY, "sh", path.join(home, "in.json"), path.join(home, "cfg/gdrive-client.json")],
+        { env: { HOME: home, PATH: "/usr/bin:/bin" } }).status;
+    try {
+        fs.writeFileSync(path.join(home, "in.json"), '{"installed":{"client_id":"x"}}');
+        const code = run();
+        assert.equal(code, 127);
+        assert.doesNotMatch(S.clientCopyMessage(code), /Desktop app/);
+        assert.match(S.clientCopyMessage(1), /Desktop app/);
+        fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".local/bin/sell-onedrive"), '#!/bin/sh\n[ "$3" = client-check ]\n', { mode: 0o755 });
+        assert.equal(run(), 0);
+        assert.equal(fs.statSync(path.join(home, "cfg/gdrive-client.json")).mode & 0o777, 0o600);
+    } finally { fs.rmSync(home, { recursive: true }); }
+});

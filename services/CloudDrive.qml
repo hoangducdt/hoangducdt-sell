@@ -180,7 +180,7 @@ Singleton {
         onExited: code => {
             if (code === 0) { root.restart(); return; }
             root.messageOk = false; root.messageAt = "top";
-            root.message = I18n.tr("Tệp này không phải tệp ứng dụng Google loại “Desktop app”");
+            root.message = I18n.tr(S.clientCopyMessage(code));
         }
     }
     // why it does not run (the daemon's start-error.json; removed once it mounts) — audit 6.159.10 UX-3
