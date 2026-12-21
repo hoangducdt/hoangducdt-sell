@@ -906,7 +906,7 @@ test("mountDirProblem: never inside the other drive's data, nor the same folder 
         fs.mkdirSync(path.join(d, "real"));
         fs.symlinkSync(path.join(d, "real"), path.join(d, "link"));
         const out = spawnSync(S.dirCheckCommand(path.join(d, "link/new"))[0], S.dirCheckCommand(path.join(d, "link/new")).slice(1), { encoding: "utf8" }).stdout;
-        assert.deepEqual(S.dirCheckOf(out), { entries: -1, real: path.join(d, "real/new") });
+        assert.deepEqual(S.dirCheckOf(out), { entries: -1, real: path.join(d, "real/new"), inside: "" });
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
@@ -964,4 +964,27 @@ test("notRunningReason: a folder inside a cloud drive's data has its own words",
     const r = S.notRunningReason({ reason: "inside", dir: "/m/x" });
     assert.match(r.label, /dữ liệu của một ổ đám mây/);
     assert.deepEqual(r.args, ["/m/x"]);
+});
+
+// audit 6.160.8.10 F5: Settings took folders the daemon then refused at its start: inside the other drive's
+// data while it moves (".part"), at its old place while it is stopped, inside this drive's own — any folder
+// under one marked as a drive's data (.sell-place, as the daemon's place.InsideContents) is refused here too.
+test("dirCheckCommand: says the drive data a folder is inside; mountDirProblem refuses it", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "inside-"));
+    try {
+        const run = p => { const [c, ...a] = S.dirCheckCommand(p); return S.dirCheckOf(spawnSync(c, a, { encoding: "utf8" }).stdout); };
+        for (const store of ["GoogleDrive-data.part", ".OneDrive-data"]) {
+            fs.mkdirSync(path.join(d, store, "files"), { recursive: true });
+            fs.writeFileSync(path.join(d, store, ".sell-place"), "gdrive:x\n");
+            const c = run(path.join(d, store, "files", "new"));
+            assert.equal(c.inside, path.join(d, store), store);
+            assert.match(S.mountDirProblem(path.join(d, store, "files", "new"), "/home/u/OneDrive", c.entries, "", { real: c.real, inside: c.inside }), /dữ liệu của một ổ đám mây/);
+        }
+        fs.symlinkSync(path.join(d, ".OneDrive-data"), path.join(d, "link"));
+        assert.ok([path.join(d, "link"), path.join(d, ".OneDrive-data")].includes(run(path.join(d, "link", "x")).inside), "through a link");
+        fs.mkdirSync(path.join(d, "free"));
+        assert.equal(run(path.join(d, "free", "x")).inside, "");
+        assert.equal(S.mountDirProblem(path.join(d, "free", "x"), "/home/u/OneDrive", -1, "", { inside: "" }), "");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
