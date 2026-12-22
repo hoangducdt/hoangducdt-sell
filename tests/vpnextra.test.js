@@ -56,3 +56,22 @@ test("parseDns: NetworkManager's own form IP#server-name (DNS over TLS) and long
     assert.equal(V.parseDns("1.1.1.1#-x"), null);
     assert.equal(V.parseDns(Array(17).fill("1.1.1.1").join(" ")), null);
 });
+
+test("system proxy: a VPN proxy wins, the shell's own setting comes back after it (6.165.10)", () => {
+    const manual = V.baseProxy({ mode: "manual", server: "10.0.0.1:3128", ignore: "localhost, *.lan" });
+    const cmds = V.targetArgvs(manual, true).map(a => a.slice(2).join(" "));
+    assert.deepEqual(cmds, ["org.gnome.system.proxy ignore-hosts ['localhost', '*.lan']", "org.gnome.system.proxy.socks host ",
+        "org.gnome.system.proxy.http host 10.0.0.1", "org.gnome.system.proxy.http port 3128", "org.gnome.system.proxy.https host 10.0.0.1", "org.gnome.system.proxy.https port 3128",
+        "org.gnome.system.proxy mode manual"]);
+    const vpn = V.targetArgvs("socks5://v:1080", true).map(a => a.slice(2).join(" "));
+    assert.ok(vpn.includes("org.gnome.system.proxy.http host ") && vpn.includes("org.gnome.system.proxy.https host "));
+    assert.deepEqual(V.targetArgvs("h:1", false), V.proxyOnArgvs(V.parseProxy("h:1")));
+    assert.deepEqual(V.targetArgvs(V.baseProxy({ mode: "none" }), true), [["gsettings", "set", "org.gnome.system.proxy", "mode", "none"]]);
+    assert.deepEqual(V.targetArgvs(V.baseProxy({ mode: "auto", url: "https://x/p.pac" }), true)[0].slice(3), ["autoconfig-url", "https://x/p.pac"]);
+});
+
+test("system proxy: nothing is applied until the settings are complete and safe to pass on (6.165.10)", () => {
+    for (const c of [undefined, {}, { mode: "manual" }, { mode: "manual", server: "nope" }, { mode: "manual", server: "h:1", ignore: "a'b" }, { mode: "auto", url: "ftp://x" }, { mode: "auto" }])
+        assert.equal(V.baseProxy(c), "", JSON.stringify(c));
+    assert.ok(V.targetArgvs(V.baseProxy({ mode: "manual", server: "h:1", ignore: "" }), true)[0].includes("@as []"));
+});

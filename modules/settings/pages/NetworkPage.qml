@@ -235,6 +235,8 @@ ColumnLayout {
                 TextBox { boxWidth: 340; placeholder: "94.140.14.14, 94.140.15.15"; text: Config.get("network.dnsCustom", ""); onCommitted: t => Config.set("network.dnsCustom", t.trim()) }
             }
 
+            SectionTitle { text: "Proxy" }
+            ProxySection {}
             SectionTitle { text: "VPN" }
             SettingRow {
                 icon: "vpn_lock"; title: I18n.tr("Nhập hồ sơ VPN")
@@ -325,7 +327,7 @@ ColumnLayout {
                             color: VpnExtra.error ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                             font.pixelSize: Theme.fontSize.small
                             text: VpnExtra.error ? VpnExtra.error
-                                : I18n.tr("DNS lưu trong hồ sơ NetworkManager (đang kết nối thì kết nối lại). Proxy hệ thống (cài đặt proxy GNOME: GTK, Chromium, Firefox dùng proxy hệ thống) bật khi hồ sơ này kết nối, ngắt thì trả lại như cũ")
+                                : I18n.tr("DNS lưu trong hồ sơ NetworkManager (đang kết nối thì kết nối lại). Proxy hệ thống (cài đặt proxy GNOME: ứng dụng GTK, Firefox, Chrome / Brave) bật khi hồ sơ này kết nối, ngắt thì trả lại như cũ")
                         }
                     }
                 }

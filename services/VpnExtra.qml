@@ -13,7 +13,18 @@ Singleton {
     readonly property var proxies: Config.get("network.vpnProxy", ({}))
     readonly property string want: {
         const p = V.proxyFor(Network.vpns, root.proxies);
-        return V.parseProxy(p) ? p : "";
+        return V.parseProxy(p) ? p : V.baseProxy(root.base);
+    }
+    readonly property var base: Config.get("network.proxy", ({}))
+    readonly property bool managed: V.MODES.indexOf(root.base.mode) >= 0
+    readonly property bool byVpn: V.parseProxy(V.proxyFor(Network.vpns, root.proxies)) ? true : false
+    property string liveMode: "none"
+    function setBase(patch: var): void { Config.set("network.proxy", Object.assign({}, root.base, patch)); }
+    function readMode(): void { modeProc.running = true; }
+    Process {
+        id: modeProc
+        command: Proc.run(["gsettings", "get", "org.gnome.system.proxy", "mode"])
+        stdout: StdioCollector { onStreamFinished: { const m = text.trim().replace(/^'|'$/g, ""); root.liveMode = V.MODES.indexOf(m) >= 0 ? m : "none"; } }
     }
     property bool loaded: false
     property string applied: ""
@@ -56,7 +67,7 @@ Singleton {
     }
     function apply(): void {
         const target = root.want;
-        root.queue = target ? V.proxyOnArgvs(V.parseProxy(target)) : [V.proxyOffArgv(root.prevMode)];
+        root.queue = target ? V.targetArgvs(target, root.managed) : [V.proxyOffArgv(root.prevMode)];
         root.applied = target;
         stateView.setText(JSON.stringify({ applied: root.applied, prev: root.prevMode }) + "\n");
         root.next();

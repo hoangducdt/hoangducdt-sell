@@ -172,3 +172,15 @@ test("dnsPickFb / dnsFillFb: a preset and its backups in order, custom when the 
     assert.strictEqual(P.dnsFillFb(V.DNS_PRESETS, "cloudflare", ["cloudflare"]).v4, "1.1.1.1, 1.0.0.1", "the main one is no backup");
     assert.strictEqual(P.dnsFillFb(V.DNS_PRESETS, "nope", []), null);
 });
+
+test("metered: read, written, and applied without dropping the connection (6.165.9)", () => {
+    const text = "connection.id:Phone\nconnection.uuid:u-1\nconnection.type:802-11-wireless\nconnection.autoconnect:yes\nconnection.metered:unknown\nipv4.method:auto\nipv6.method:auto\n802-11-wireless.mtu:auto\nGENERAL.STATE:activated\nGENERAL.DEVICES:wlan0\n";
+    const p = P.parse(text)[0];
+    assert.ok(P.FIELDS.includes("connection.metered"));
+    assert.equal(p.metered, "unknown");
+    assert.deepEqual(P.applyArgvs(p, P.formOf(p)), []);
+    const f = Object.assign(P.formOf(p), { metered: "yes" });
+    assert.deepEqual(P.applyArgvs(p, f), [["nmcli", "connection", "modify", "uuid", "u-1", "connection.metered", "yes"], ["nmcli", "device", "reapply", "wlan0"]]);
+    assert.equal(P.applyArgvs(p, Object.assign({}, f, { mtu: "1400" }))[1].includes("up"), true);
+    assert.equal(P.applyArgvs(p, Object.assign({}, f, { metered: "x; reboot" })).length, 0);
+});
