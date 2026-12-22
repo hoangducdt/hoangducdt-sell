@@ -13,12 +13,13 @@ ColumnLayout {
     spacing: Theme.spacing.small
 
     property bool on: false
+    property bool leaving: false
     property var st: T.STATE0
     readonly property bool aloneWanted: Config.get("inputTest.keyboardAlone", true)
     readonly property var others: T.others(st)
     readonly property string bounces: T.bounces(st, k => T.keyName(Number(k)))
-    function start(): void { on = true; catcher.forceActiveFocus(); }
-    function stop(): void { on = false; st = T.letGo(st); catcher.focus = false; }
+    function start(): void { leaving = false; on = true; catcher.forceActiveFocus(); }
+    function stop(): void { on = false; leaving = false; st = T.letGo(st); catcher.focus = false; }
     onVisibleChanged: if (!visible) stop()
 
     ShortcutInhibitor {
@@ -26,7 +27,7 @@ ColumnLayout {
         window: root.QsWindow.window
         enabled: root.on && root.aloneWanted
     }
-    Timer { interval: 2000; running: root.on && root.st.held.length === 1 && root.st.held[0] === 1; onTriggered: root.stop() }
+    Timer { interval: 2000; running: root.on && root.st.held.length === 1 && root.st.held[0] === 1; onTriggered: { root.leaving = true; root.on = false; root.st = T.letGo(root.st); } }
 
     RowLayout {
         Layout.fillWidth: true
@@ -59,14 +60,17 @@ ColumnLayout {
         readonly property real unit: Math.min(38, width / T.WIDTH)
         Layout.fillWidth: true
         Layout.preferredHeight: unit * T.HEIGHT
-        onActiveFocusChanged: if (!activeFocus && root.on) root.stop()
-        Keys.onShortcutOverride: e => e.accepted = root.on
+        onActiveFocusChanged: if (!activeFocus && (root.on || root.leaving)) root.stop()
+        Keys.onShortcutOverride: e => e.accepted = root.on || root.leaving
         Keys.onPressed: e => take(e, true)
         Keys.onReleased: e => take(e, false)
         function take(e: var, down: bool): void {
-            if (!root.on) return;
+            if (!root.on && !root.leaving) return;
             e.accepted = true;
-            if (!e.isAutoRepeat) root.st = T.step(root.st, T.evdev(e.nativeScanCode), down, Date.now());
+            if (root.leaving) { if (!down && !e.isAutoRepeat) root.stop(); return; }
+            const id = T.evdev(e.nativeScanCode);
+            if (!e.isAutoRepeat) root.st = T.step(root.st, id, down, Date.now());
+            else if (down) root.st = T.repeated(root.st, id, Date.now());
         }
         MouseArea { anchors.fill: parent; cursorShape: root.on ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: root.start() }
         Repeater {
@@ -102,6 +106,16 @@ ColumnLayout {
             + " · " + I18n.tr("Đang giữ %1, nhiều nhất %2").arg(root.st.held.length).arg(root.st.most)
             + " · " + I18n.tr("Đã thử %1 / %2 phím").arg(T.boardSeen(root.st)).arg(T.KEYS.length)
             + (root.others.length ? " · " + I18n.tr("Phím khác: %1").arg(root.others.map(T.keyName).join(", ")) : "")
+    }
+    TestTimes {
+        Layout.fillWidth: true
+        items: [
+            { label: I18n.tr("Thời gian giữ"), ms: root.st.hold.last, note: root.st.hold.n > 1 ? I18n.tr("trung bình %1 · ngắn nhất %2 · dài nhất %3").arg(T.average(root.st.hold)).arg(root.st.hold.min).arg(root.st.hold.max) : "" },
+            { label: I18n.tr("Cách lần bấm trước"), ms: root.st.gap, note: "" },
+            { label: I18n.tr("Độ trễ lặp phím"), ms: root.st.repeat ? root.st.repeat.delay : null, note: I18n.tr("cài đặt: %1").arg(Config.get("niri.input.keyboard.repeatDelay", 600) + " ms") },
+            { label: I18n.tr("Tốc độ lặp phím"), ms: T.repeatRate(root.st.repeat), unit: "/s", note: I18n.tr("cài đặt: %1").arg(Config.get("niri.input.keyboard.repeatRate", 25) + "/s") }
+        ]
+        hint: I18n.tr("Giữ một phím chữ vài giây để đo lặp phím. Đây là thời gian phần thử nhận được; độ trễ phần cứng từ lúc chạm phím cần thiết bị đo ngoài.")
     }
     StyledText {
         visible: root.bounces !== ""

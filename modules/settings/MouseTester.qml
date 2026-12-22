@@ -13,6 +13,7 @@ ColumnLayout {
     property var st: T.STATE0
     property var wheel: T.WHEEL0
     property int doubles: 0
+    property var doubleGap: null
     readonly property var names: ({
         [Qt.LeftButton]: I18n.tr("Nút trái"), [Qt.MiddleButton]: I18n.tr("Nút giữa"), [Qt.RightButton]: I18n.tr("Nút phải"),
         [Qt.BackButton]: I18n.tr("Nút lùi"), [Qt.ForwardButton]: I18n.tr("Nút tiến")
@@ -81,7 +82,7 @@ ColumnLayout {
             acceptedButtons: Qt.AllButtons
             onPressed: e => { root.on = true; root.st = T.step(root.st, e.button, true, Date.now()); }
             onReleased: e => root.st = T.step(root.st, e.button, false, Date.now())
-            onDoubleClicked: root.doubles++
+            onDoubleClicked: { root.doubles++; root.doubleGap = root.st.gap; }
             onCanceled: root.st = T.letGo(root.st)
             onExited: if (!pressed) root.stop()
             onWheel: e => {
@@ -90,11 +91,19 @@ ColumnLayout {
             }
         }
     }
+    TestTimes {
+        Layout.fillWidth: true
+        items: [
+            { label: I18n.tr("Thời gian giữ"), ms: root.st.hold.last, note: root.st.hold.n > 1 ? I18n.tr("trung bình %1 · ngắn nhất %2 · dài nhất %3").arg(T.average(root.st.hold)).arg(root.st.hold.min).arg(root.st.hold.max) : "" },
+            { label: I18n.tr("Cách lần bấm trước"), ms: root.st.gap, note: "" },
+            { label: I18n.tr("Khoảng nhấp đúp"), ms: root.doubleGap, note: "" }
+        ]
+    }
     function notches(d: string): string { return String(Math.round(wheel[d] * 10) / 10); }
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.small
-        Chip { text: I18n.tr("Xoá kết quả"); icon: "restart_alt"; onClicked: { root.st = T.STATE0; root.wheel = T.WHEEL0; root.doubles = 0; } }
+        Chip { text: I18n.tr("Xoá kết quả"); icon: "restart_alt"; onClicked: { root.st = T.STATE0; root.wheel = T.WHEEL0; root.doubles = 0; root.doubleGap = null; } }
         StyledText {
             visible: root.bounces !== ""
             Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
