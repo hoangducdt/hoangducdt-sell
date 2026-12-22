@@ -14,6 +14,25 @@ ColumnLayout {
     property var wheel: T.WHEEL0
     property int doubles: 0
     property var doubleGap: null
+    property var dpi: T.DPI0
+    property bool counted: false
+    onOnChanged: {
+        if (on === counted) return;
+        counted = on;
+        MouseDpi.testers += on ? 1 : -1;
+        if (on) dpi = Object.assign({}, dpi, { access: MouseDpi.last.access, now: MouseDpi.last.now });
+    }
+    Component.onDestruction: if (counted) MouseDpi.testers--
+    Connections {
+        target: MouseDpi
+        enabled: root.on
+        function onLine(text) {
+            const was = root.dpi.count;
+            root.dpi = T.dpi(root.dpi, text);
+            if (root.dpi.count > was) dpiFlash.restart();
+        }
+    }
+    Timer { id: dpiFlash; interval: 220 }
     readonly property var names: ({
         [Qt.LeftButton]: I18n.tr("Nút trái"), [Qt.MiddleButton]: I18n.tr("Nút giữa"), [Qt.RightButton]: I18n.tr("Nút phải"),
         [Qt.BackButton]: I18n.tr("Nút lùi"), [Qt.ForwardButton]: I18n.tr("Nút tiến")
@@ -58,6 +77,12 @@ ColumnLayout {
                     border.color: root.st.bounce[modelData.b] ? Theme.colors.m3error : Theme.colors.m3onSurface
                 }
             }
+            Rectangle {
+                x: 54; y: 96; width: 22; height: 14; radius: 5
+                color: dpiFlash.running ? Theme.colors.m3primary : Qt.tint(Theme.colors.m3surfaceContainer, Qt.alpha(Theme.colors.m3primary, root.dpi.count ? 0.3 : 0))
+                border.width: 2
+                border.color: root.dpi.access === "ready" || !root.dpi.access ? Theme.colors.m3onSurface : Theme.colors.m3outlineVariant
+            }
         }
         Column {
             anchors.left: mouse.right; anchors.leftMargin: 40
@@ -74,6 +99,13 @@ ColumnLayout {
             }
             StyledText { text: I18n.tr("Nhấp đúp: %1").arg(root.doubles) }
             StyledText { text: I18n.tr("Cuộn") + ": ↑ " + root.notches("up") + "  ↓ " + root.notches("down") + "  ← " + root.notches("left") + "  → " + root.notches("right") }
+            StyledText {
+                animateColor: false
+                visible: root.dpi.access === "ready"
+                text: I18n.tr("Nút tốc độ rê (DPI): %1").arg(root.dpi.count) + (root.dpi.now ? " · " + I18n.tr("đang ở %1").arg(root.dpi.now) : "")
+                color: dpiFlash.running ? Theme.colors.m3primary : Theme.colors.m3onSurface
+            }
+            StyledText { visible: root.dpi.levels.length > 1; text: I18n.tr("Các mức đã thấy: %1").arg(root.dpi.levels.join(" · ")); size: "small"; color: Theme.colors.m3onSurfaceVariant }
         }
         MouseArea {
             anchors.fill: parent
@@ -91,6 +123,12 @@ ColumnLayout {
             }
         }
     }
+    StyledText {
+        visible: root.dpi.access === "none" || root.dpi.access === "denied"
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: root.dpi.access === "denied" ? I18n.tr("Chưa có quyền đọc nút tốc độ rê (DPI) của chuột Razer: cài OpenRGB ở Cài đặt → Đèn RGB rồi cắm lại chuột")
+            : I18n.tr("Nút tốc độ rê (DPI) do chuột tự xử lý, không gửi cho máy; hiện chỉ đọc được trên chuột Razer")
+    }
     TestTimes {
         Layout.fillWidth: true
         items: [
@@ -103,7 +141,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.small
-        Chip { text: I18n.tr("Xoá kết quả"); icon: "restart_alt"; onClicked: { root.st = T.STATE0; root.wheel = T.WHEEL0; root.doubles = 0; root.doubleGap = null; } }
+        Chip { text: I18n.tr("Xoá kết quả"); icon: "restart_alt"; onClicked: { root.st = T.STATE0; root.wheel = T.WHEEL0; root.doubles = 0; root.doubleGap = null; root.dpi = Object.assign({}, T.DPI0, { access: root.dpi.access }); } }
         StyledText {
             visible: root.bounces !== ""
             Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error

@@ -189,6 +189,7 @@ osd.enabled
 osd.timeout
 osd.position
 osd.mic
+osd.mouseDpi
 osd.locks
 osd.layout
 osd.inputMethod
