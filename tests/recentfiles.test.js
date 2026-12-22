@@ -66,3 +66,11 @@ test("recentfiles: launcher ranking keeps newest first on an empty search (boost
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
     assert.match(src, /Fz\.rank\(term, RecentFiles\.list, f => \[f\.name, f\.dir\], f => f\.time\)/);
 });
+
+test("recent files policy is read from gsettings; the empty list parses to nothing (6.165.8)", () => {
+    const X = require("../lib/recentfiles.js");
+    assert.deepEqual(X.parsePolicy("org.gnome.desktop.privacy recent-files-max-age 30\norg.gnome.desktop.privacy remember-recent-files false\n"), { remember: false, days: 30 });
+    assert.deepEqual(X.parsePolicy("org.gnome.desktop.privacy recent-files-max-age -1\norg.gnome.desktop.privacy remember-recent-files true\n"), { remember: true, days: -1 });
+    assert.equal(X.parsePolicy("No such schema"), null);
+    assert.deepEqual(X.parse(X.EMPTY, 10), []);
+});

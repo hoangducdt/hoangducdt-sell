@@ -378,6 +378,34 @@ ColumnLayout {
                 description: I18n.tr("Mục nằm trong thùng rác quá số ngày này được xoá hẳn, kiểm mỗi ngày; 0 = không tự xoá")
                 CfgSlider { from: 0; to: 90; stepSize: 1; suffix: I18n.tr(" ngày"); key: "trash.autoDays"; def: 0 }
             }
+
+            SectionTitle { text: "Tệp gần đây" }
+            SettingRow {
+                visible: RecentFiles.known
+                icon: "history"; title: I18n.tr("Ghi nhớ tệp gần đây")
+                description: I18n.tr("Ứng dụng GTK ghi tệp vừa mở vào danh sách chung; launcher (tiền tố *) đọc từ đó. Ứng dụng khác có thể tự giữ danh sách riêng")
+                Component.onCompleted: RecentFiles.loadPolicy()
+                StyledSwitch { checked: RecentFiles.remember; onToggled: RecentFiles.setRemember(checked) }
+            }
+            SettingRow {
+                visible: RecentFiles.known && RecentFiles.remember
+                icon: "auto_delete"; title: I18n.tr("Giữ trong")
+                Segmented {
+                    options: [{ value: 1, label: I18n.tr("1 ngày") }, { value: 7, label: I18n.tr("7 ngày") }, { value: 30, label: I18n.tr("30 ngày") }, { value: -1, label: I18n.tr("Mãi mãi") }]
+                    value: RecentFiles.days; onPicked: v => RecentFiles.setDays(v)
+                }
+            }
+            SettingRow {
+                id: recentRow
+                property bool confirm: false
+                icon: "delete_history"; title: I18n.tr("Xoá danh sách tệp gần đây")
+                description: RecentFiles.list.length === 0 ? I18n.tr("Trống") : I18n.tr("Chỉ xoá danh sách, không xoá tệp")
+                Chip {
+                    visible: RecentFiles.list.length > 0
+                    text: recentRow.confirm ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá danh sách"); icon: "delete"; selected: recentRow.confirm
+                    onClicked: { if (recentRow.confirm) RecentFiles.clear(); recentRow.confirm = !recentRow.confirm; }
+                }
+            }
             Repeater {
                 model: Trash.entries.slice(0, 15)
                 SettingRow {
