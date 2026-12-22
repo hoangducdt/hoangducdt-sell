@@ -22,7 +22,8 @@ ColumnLayout {
         const o = outputs[name];
         const cur = o.modes[o.current_mode ?? 0] ?? o.modes[0];
         return { name, mode: Out.modeString(cur), scale: o.logical?.scale ?? 1, x: o.logical?.x ?? 0, y: o.logical?.y ?? 0, transform: Out.transformName(o.logical?.transform),
-                 vrr: Out.vrrMode({ name: idOf(name), port: name }, DisplayApply.text, Kdl.parse, o.vrr_enabled ?? false) };
+                 vrr: Out.vrrMode({ name: idOf(name), port: name }, DisplayApply.text, Kdl.parse, o.vrr_enabled ?? false),
+                 focus: Out.startFocus({ name: idOf(name), port: name }, DisplayApply.text, Kdl.parse) };
     }
     function editOf(name: string): var { return Object.assign(liveOf(name), edits[name] ?? {}); }
     function setEdit(name: string, key: string, value: var): void {
@@ -34,6 +35,11 @@ ColumnLayout {
                 if (r.x !== before[j].x || r.y !== before[j].y) e[names[j]] = Object.assign({}, e[names[j]], { x: r.x, y: r.y });
             });
         }
+        edits = e;
+    }
+    function setStartFocus(name: string, on: bool): void {
+        const e = Object.assign({}, edits);
+        for (const n of names) e[n] = Object.assign({}, e[n], { focus: on && n === name });
         edits = e;
     }
     function apply(): void {
@@ -214,6 +220,12 @@ ColumnLayout {
                     text: I18n.tr("Lật gương"); icon: "flip"; selected: turn.part.flipped
                     onClicked: page.setEdit(out.modelData, "transform", Out.transformOf(turn.part.angle, !turn.part.flipped))
                 }
+            }
+            SettingRow {
+                visible: !!out.o.logical && page.names.length > 1
+                icon: "center_focus_strong"; title: I18n.tr("Dùng đầu tiên khi đăng nhập")
+                description: I18n.tr("Con trỏ và cửa sổ mở đầu tiên ở màn này; tắt hết thì niri tự chọn. Có tác dụng từ lần đăng nhập sau")
+                StyledSwitch { checked: out.e.focus; onToggled: page.setStartFocus(out.modelData, checked) }
             }
             SettingRow {
                 icon: "open_with"; title: I18n.tr("Vị trí"); description: I18n.tr("Toạ độ logic (px)")

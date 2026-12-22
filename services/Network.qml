@@ -47,6 +47,17 @@ Singleton {
         connProc.command = password ? ["nmcli", "-w", "30", "--ask", "device", "wifi", "connect", ssid] : ["nmcli", "-w", "30", "device", "wifi", "connect", ssid];
         connProc.running = true;
     }
+    function connectHidden(ssid: string, password: string): bool {
+        const argv = Nm.hiddenArgv(ssid, password);
+        if (!argv || connProc.running) return false;
+        connecting = ssid;
+        lastError = "";
+        connWatchdog.restart();
+        connProc.password = password;
+        connProc.command = argv;
+        connProc.running = true;
+        return true;
+    }
     function forget(ssid: string): void {
         const uuid = Nm.savedUuid(saved, ssid);
         if (!uuid) return;

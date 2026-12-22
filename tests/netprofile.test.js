@@ -184,3 +184,15 @@ test("metered: read, written, and applied without dropping the connection (6.165
     assert.equal(P.applyArgvs(p, Object.assign({}, f, { mtu: "1400" }))[1].includes("up"), true);
     assert.equal(P.applyArgvs(p, Object.assign({}, f, { metered: "x; reboot" })).length, 0);
 });
+
+test("cloned MAC: read for both kinds, only known values or a real address are written, the connection comes up again (6.167.4)", () => {
+    const text = "connection.id:Cafe\nconnection.uuid:u-2\nconnection.type:802-11-wireless\nconnection.autoconnect:yes\nipv4.method:auto\nipv6.method:auto\n802-11-wireless.cloned-mac-address:00\\:11\\:22\\:33\\:44\\:55\nGENERAL.STATE:activated\nGENERAL.DEVICES:wlan0\n";
+    const p = P.parse(text)[0];
+    assert.equal(p.mac, "00:11:22:33:44:55");
+    assert.deepEqual(P.applyArgvs(p, P.formOf(p)), []);
+    const a = P.applyArgvs(p, Object.assign(P.formOf(p), { mac: "stable" }));
+    assert.deepEqual(a[0].slice(5), ["802-11-wireless.cloned-mac-address", "stable"]);
+    assert.ok(a[1].includes("up"));
+    assert.deepEqual(P.applyArgvs(p, Object.assign(P.formOf(p), { mac: "" }))[0].slice(5), ["802-11-wireless.cloned-mac-address", ""]);
+    assert.deepEqual(P.applyArgvs(p, Object.assign(P.formOf(p), { mac: "nope" })), []);
+});

@@ -318,6 +318,7 @@
 - [x] `6.160.4` Google Drive trong daemon (gồm `6.160.2`, `6.160.3`): đồng bộ hai chiều, đăng nhập qua trình duyệt, token trong vòng khoá; sửa ba lỗi có sẵn của OneDrive (2026-12-21) → `docs/6.160.4-google-drive-daemon.md`
 - [x] `6.160.5` Giao diện và bộ cài cho hai ổ đám mây (gồm `6.160.6`): hai mục Cài đặt, hai biểu tượng khay, chọn ổ và thư mục lúc cài (2026-12-21) → `docs/6.160.5-cloud-drives-ui.md`
 - [x] `6.160.7` Dữ liệu của ổ đám mây nằm trên ổ đĩa đã chọn, tự chuyển khi đổi ổ (2026-12-21) → `docs/6.160.7-contents-on-the-chosen-disk.md`
+- [x] `6.167` Cài đặt còn thiếu, đợt 3: thời lượng màn nhắc nghỉ, màn hình dùng đầu tiên, thanh báo tab, MAC ngẫu nhiên và Wi-Fi ẩn, điều kiện khớp của luật cửa sổ (2026-12-22; mã + test + niri không màn hình; Wi-Fi thật và hai màn thật chưa kiểm chứng) → `docs/6.167-settings-gaps-3.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

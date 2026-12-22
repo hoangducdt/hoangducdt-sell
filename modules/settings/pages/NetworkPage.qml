@@ -134,6 +134,8 @@ ColumnLayout {
                 onClicked: page.showAllWifi = !page.showAllWifi
             }
 
+            HiddenWifi { visible: Network.wifiEnabled }
+
             SectionTitle { text: I18n.tr("Mạng dây và Wi-Fi đang dùng") }
             StyledText {
                 visible: NetProfiles.profiles.length === 0

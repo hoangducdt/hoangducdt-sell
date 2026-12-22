@@ -15,7 +15,11 @@ StyledRect {
     signal remove()
 
     readonly property var groups: R.SCHEMA.map(p => p.group).filter((g, i, a) => a.indexOf(g) === i)
-    function condText(c: var): string { return Object.keys(c).map(k => k + " = " + c[k]).join(", "); }
+    property string adding: ""
+    function putCond(word: string, i: int, c: var): void {
+        const next = R.putCond(card.rule, word, i, c);
+        card.changeConds(next.match, next.exclude);
+    }
 
     implicitHeight: col.implicitHeight + 28
     radius: Theme.rounding.large
@@ -36,27 +40,39 @@ StyledRect {
             IconButton { icon: "delete"; padding: 4; onClicked: card.remove() }
         }
         Repeater {
-            model: card.rule.match
-            StyledText { required property var modelData; text: I18n.tr("Khớp: ") + card.condText(modelData); size: "small"; color: Theme.colors.m3onSurfaceVariant; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
+            model: card.rule.match.length
+            CondEditor {
+                required property int index
+                cond: card.rule.match[index] ?? ({})
+                word: I18n.tr("Khớp: ")
+                lockApp: index === 0 && !!cond["app-id"]
+                onEdited: c => card.putCond("match", index, c)
+                onRemoved: card.putCond("match", index, null)
+            }
         }
         Repeater {
-            model: card.rule.exclude
-            StyledText { required property var modelData; text: I18n.tr("Trừ: ") + card.condText(modelData); size: "small"; color: Theme.colors.m3onSurfaceVariant; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
+            model: card.rule.exclude.length
+            CondEditor {
+                required property int index
+                cond: card.rule.exclude[index] ?? ({})
+                word: I18n.tr("Trừ: ")
+                onEdited: c => card.putCond("exclude", index, c)
+                onRemoved: card.putCond("exclude", index, null)
+            }
+        }
+        CondEditor {
+            visible: card.adding !== ""
+            open: true
+            cond: ({})
+            word: card.adding === "exclude" ? I18n.tr("Trừ: ") : I18n.tr("Khớp: ")
+            onEdited: c => { const w = card.adding; if (Object.keys(c).length) { card.adding = ""; card.putCond(w, -1, c); } }
+            onRemoved: card.adding = ""
         }
         RowLayout {
-            visible: card.rule.match.length > 0
-            Layout.fillWidth: true
-            StyledText { text: I18n.tr("Chỉ khi tiêu đề cửa sổ khớp mẫu"); size: "small"; Layout.fillWidth: true }
-            TextBox {
-                boxWidth: 260
-                text: card.rule.match[0]?.title ?? ""
-                placeholder: "^Settings$"
-                onCommitted: t => {
-                    const m = card.rule.match.map(x => Object.assign({}, x));
-                    if (t.trim()) m[0].title = t.trim(); else delete m[0].title;
-                    card.changeConds(m.filter(x => Object.keys(x).length > 0), card.rule.exclude);
-                }
-            }
+            visible: card.adding === ""
+            spacing: 6
+            Chip { visible: card.rule.match.length === 0; text: I18n.tr("Chỉ khi…"); icon: "filter_alt"; onClicked: card.adding = "match" }
+            Chip { text: I18n.tr("Trừ khi…"); icon: "filter_alt_off"; onClicked: card.adding = "exclude" }
         }
         StyledText { visible: card.rule.extra.length > 0; text: I18n.tr("Giữ nguyên: ") + card.rule.extra.join(" · "); size: "small"; color: Theme.colors.m3outline; Layout.fillWidth: true; wrapMode: Text.Wrap }
 

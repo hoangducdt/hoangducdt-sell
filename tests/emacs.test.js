@@ -61,3 +61,10 @@ test("Ctrl+A at the start of the line selects all; elsewhere it moves to the sta
     assert.deepEqual(E.edit("abc", 0, "a", ""), { selectAll: true });
     assert.deepEqual(E.edit("", 0, "a", ""), { selectAll: true });
 });
+
+test("every QML file that calls EmacsKeys imports the services it lives in (6.167)", () => {
+    const fs = require("node:fs"), path = require("node:path"), root = path.join(__dirname, "..");
+    const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".qml") ? [path.join(d, e.name)] : []);
+    const bad = [...walk(path.join(root, "modules")), ...walk(path.join(root, "components"))].filter(f => { const s = fs.readFileSync(f, "utf8"); return /\bEmacsKeys\./.test(s) && !/^import qs\.services/m.test(s); });
+    assert.deepEqual(bad.map(f => path.relative(root, f)), []);
+});

@@ -38,9 +38,19 @@ ColumnLayout {
             SettingRow {
                 enabled: Breaks.on; opacity: enabled ? 1 : 0.4
                 icon: "timer"; title: I18n.tr("Phủ màn hình khi đến giờ nghỉ")
-                description: I18n.tr("Làm tối mọi màn hình kèm đếm ngược (mắt 20 giây, vận động 1 phút, nước 15 giây); Esc hoặc Bỏ qua để đóng. Đang toàn màn hình (game, phim) thì chỉ thông báo")
+                description: I18n.tr("Làm tối mọi màn hình kèm đếm ngược; Esc hoặc Bỏ qua để đóng. Đang toàn màn hình (game, phim) thì chỉ thông báo")
                 CfgSwitch { key: "breaks.overlay"; def: false }
                 IconButton { icon: "play_arrow"; padding: 4; tooltip: I18n.tr("Thử ngay"); onClicked: Breaks.start(["eyes"]) }
+            }
+            Repeater {
+                model: [{ k: "eyes", icon: "visibility", title: I18n.tr("Nghỉ mắt trong"), def: 20 }, { k: "stand", icon: "directions_walk", title: I18n.tr("Vận động trong"), def: 60 }, { k: "water", icon: "water_drop", title: I18n.tr("Uống nước trong"), def: 15 }]
+                SettingRow {
+                    id: brk
+                    required property var modelData
+                    visible: Breaks.on && Breaks.overlay && Config.get("breaks." + modelData.k, 0) > 0
+                    icon: modelData.icon; title: modelData.title; description: I18n.tr("Thời gian đếm ngược trên màn hình nghỉ")
+                    CfgSlider { from: 5; to: 300; stepSize: 5; suffix: I18n.tr(" giây"); key: "breaks.seconds." + brk.modelData.k; def: brk.modelData.def }
+                }
             }
             SettingRow {
                 icon: "notification_important"; title: I18n.tr("Báo khi cửa sổ khuất cần chú ý"); description: I18n.tr("Tải xong, build xong, terminal kêu chuông… — bấm Mở để tới cửa sổ đó")

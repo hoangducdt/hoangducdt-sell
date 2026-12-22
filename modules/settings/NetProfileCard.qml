@@ -17,6 +17,7 @@ ColumnLayout {
     property bool ac: true
     property string mtu: ""
     property string metered: "unknown"
+    property string mac: ""
     property string m4: "auto"
     property string a4: ""
     property string g4: ""
@@ -41,7 +42,7 @@ ColumnLayout {
 
     function reset(): void {
         const p = prof;
-        ac = p.autoconnect; mtu = p.mtu; metered = p.metered;
+        ac = p.autoconnect; mtu = p.mtu; metered = p.metered; mac = p.mac;
         m4 = p.v4.method; a4 = p.v4.addresses; g4 = p.v4.gateway; d4 = p.v4.dns; i4 = p.v4.ignoreAutoDns; r4 = p.v4.metric;
         m6 = p.v6.method; a6 = p.v6.addresses; g6 = p.v6.gateway; d6 = p.v6.dns; i6 = p.v6.ignoreAutoDns; r6 = p.v6.metric;
         const pick = P.dnsPickFb(V.DNS_PRESETS, d4, d6);
@@ -51,7 +52,7 @@ ColumnLayout {
         problems = {}; saved = false;
     }
     function form(): var {
-        return { autoconnect: ac, mtu: mtu, metered: metered,
+        return { autoconnect: ac, mtu: mtu, metered: metered, mac: mac,
                  v4: { method: m4, addresses: a4, gateway: g4, dns: d4, ignoreAutoDns: i4, metric: r4 },
                  v6: { method: m6, addresses: a6, gateway: g6, dns: d6, ignoreAutoDns: i6, metric: r6 } };
     }
@@ -155,6 +156,21 @@ ColumnLayout {
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
                 text: I18n.tr("Có: ổ đám mây tạm dừng đồng bộ, ứng dụng biết để bớt tải ngầm (vd điểm phát từ điện thoại)")
+            }
+        }
+
+        StyledText { text: I18n.tr("Địa chỉ MAC"); Layout.alignment: Qt.AlignTop; Layout.topMargin: 8 }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+            ChipPicker {
+                options: [{ value: "", label: I18n.tr("Mặc định") }, { value: "stable", label: I18n.tr("Ngẫu nhiên, cố định cho mạng này") }, { value: "random", label: I18n.tr("Ngẫu nhiên mỗi lần nối") }, { value: "permanent", label: I18n.tr("MAC thật của card") }]
+                    .concat(["", "stable", "random", "permanent"].includes(card.prof.mac) ? [] : [{ value: card.prof.mac, label: card.prof.mac }])
+                value: card.mac; onPicked: v => card.mac = v
+            }
+            StyledText {
+                Layout.fillWidth: true; wrapMode: Text.WordWrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr("Ngẫu nhiên giúp khó bị theo dõi qua các mạng. Router lọc hoặc giữ IP theo MAC sẽ coi đây là máy khác; lưu thì kết nối lại")
             }
         }
 

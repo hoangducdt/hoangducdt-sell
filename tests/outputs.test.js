@@ -159,3 +159,13 @@ test("resizeLayout: neighbours to the right and below follow a resized screen, n
     assert.deepEqual(out.map(r => [r.x, r.y]), [[0, 0], [1440, 0], [0, 2560]]);
     assert.deepEqual(O.resizeLayout(out, 0, 2560, 1440), rs);
 });
+
+test("focus-at-startup: written for the chosen monitor, taken off the others, left alone when not touched (6.167.2)", () => {
+    const prev = 'output "DP-1" {\n    scale 1\n    focus-at-startup\n}\n', a = { name: "DP-1", scale: 1 }, b = { name: "DP-2", scale: 1 };
+    assert.equal(O.startFocus(a, prev, Kdl.parse), true);
+    assert.equal(O.startFocus(b, prev, Kdl.parse), false);
+    const k = O.toKdl([Object.assign({ focus: false }, a), Object.assign({ focus: true }, b)], prev, Kdl.parse);
+    assert.deepEqual([O.startFocus(a, k, Kdl.parse), O.startFocus(b, k, Kdl.parse)], [false, true]);
+    assert.equal((O.toKdl([a, b], prev, Kdl.parse).match(/focus-at-startup/g) || []).length, 1);
+    assert.equal((O.toKdl([Object.assign({ focus: true }, a)], prev, Kdl.parse).match(/focus-at-startup/g) || []).length, 1);
+});
