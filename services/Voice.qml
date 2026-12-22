@@ -102,9 +102,9 @@ Singleton {
             if (code === 3 || root.noMic) { root.state = "idle"; root.error = I18n.tr("Không tìm thấy micro — cắm micro hoặc chọn nguồn thu ở Cài đặt → Âm thanh"); return; }
             if (code !== 0 && code !== 130 && code !== 2) { root.state = "idle"; root.error = I18n.tr("Ghi âm lỗi (") + code + ")"; return; }
             root.state = "transcribing";
-            stt.command = root.engine === "openai"
+            stt.command = Proc.guarded(root.engine === "openai"
                 ? [Quickshell.shellDir + "/scripts/stt.sh", "openai", root.wav, root.lang]
-                : [Quickshell.shellDir + "/scripts/stt.sh", "local", root.wav, root.lang, root.modelFile];
+                : [Quickshell.shellDir + "/scripts/stt.sh", "local", root.wav, root.lang, root.modelFile]);
             stt.running = true;
         }
     }

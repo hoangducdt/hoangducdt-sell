@@ -26,6 +26,7 @@ Singleton {
     }
     function start(): void {
         if (phase !== "idle" || ShellState.locked || Polkit.active) return;
+        forget();
         message = "";
         needsSetup = false;
         if (Voice.state !== "idle") { say(I18n.tr("Micro đang được dùng cho việc nhận giọng nói khác")); return; }
@@ -38,7 +39,14 @@ Singleton {
     function cancel(): void {
         if (phase === "idle") return;
         phase = "idle";
+        forget();
         Voice.cancel();
+    }
+    function forget(): void {
+        focusBack.stop();
+        settle.stop();
+        focusBack.raw = "";
+        focusBack.tries = 0;
     }
     function say(text: string): void { message = text; }
     function dismiss(): void { message = ""; needsSetup = false; }
@@ -118,5 +126,5 @@ Singleton {
     Timer { interval: D.MAX_SECONDS * 1000; running: root.listening; onTriggered: root.stop() }
     Timer { interval: 6000; running: root.message !== "" && !ShellState.locked; onTriggered: root.dismiss() }
     readonly property bool blocked: ShellState.locked || Polkit.active
-    onBlockedChanged: if (blocked) stop()
+    onBlockedChanged: { const w = blocked ? D.whenBlocked(phase) : ""; if (w === "stop") stop(); else if (w === "cancel") cancel(); }
 }

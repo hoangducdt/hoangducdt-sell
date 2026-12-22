@@ -141,15 +141,19 @@ Singleton {
     readonly property string testing: tester.running ? tester.phase : ""
     function test(): void {
         if (tester.running) { tester.signal(15); return; }
+        error = "";
         tester.phase = "record";
         tester.running = true;
     }
     Process {
         id: tester
         property string phase: ""
-        command: Proc.guarded(["sh", "-c", 'umask 077; trap \'rm -f "$1"; kill $p 2>/dev/null; exit 0\' TERM INT; rm -f "$1"; timeout -s INT "$3" pw-record --target "$2" --rate 48000 --channels 1 "$1" & p=$!; wait $p; echo play; pw-play "$1" & p=$!; wait $p; rm -f "$1"',
-            "sh", root.testFile, root.enabled ? M.NODE : root.defaultName, String(M.TEST_SECONDS)])
+        command: Proc.guarded(["sh", "-c", M.TEST_SH, "sh", root.testFile, root.enabled ? M.NODE : root.defaultName, String(M.TEST_SECONDS)])
         stdout: SplitParser { onRead: l => { if (l === "play") tester.phase = "play"; } }
+        onExited: code => {
+            if (code === 3) root.error = I18n.tr("Nghe thử: không ghi được từ micro");
+            else if (code === 4) root.error = I18n.tr("Nghe thử: không phát lại được");
+        }
     }
 
     FileView {
