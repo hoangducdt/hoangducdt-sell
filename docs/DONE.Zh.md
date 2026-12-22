@@ -519,7 +519,7 @@
 - [x] `5.51` 跟进新的 Quickshell：同一份代码运行于 0.3.2 和 `quickshell-git`（用 `//@ if hasVersion` 包裹），两个版本 CI 均为绿色，已在 `master` 上实际运行（2026-12-06）→ `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR 软件包 `hoangducdt-sell-git`（PKGBUILD 由软件包列表生成，namcap 0 错误，从 `/usr/share` 实际运行）+ README“仅安装外壳”（2026-12-06）→ `docs/5.52-aur-package.md`
 - [x] `4.30.1` 第 6 轮审计修复 — shell MEDIUM/LOW（git-guard、KDL、嵌套 niri、Game HUD、mpvpaper…）（2026-12-10）→ `docs/4.30.1-audit6-medium-low.md`
-- [x] `4.3` 发布前审计（两个仓库，规则）——第 6 轮（2026-12-10）`NEEDS FIXES` → 在 `4.30*`、dot `4.31*` 中修复（包括 R4 部分：24 个 dot 模块、真实 `--repair`）→ `docs/4.3-pre-release-audit.md`
+- [x] `4.3` 发布前审计（两个仓库，规则）——第 6 轮（2026-12-10）`NEEDS FIXES` → 在 `4.30*`、dot `4.31*` 中修复（包括 R4 部分：24 个 dot 模块、真实 `--repair`）→ `docs/4.3-pre-release-audit.md`（各轮记录：`docs/4.3.2-audit-log.md`）
 - [x] `4.32` `HIGH` 第 7 轮审计修复——shell + 共同工作（云端会话中的 git-guard、AI markdown 过滤、隐藏列箭头、lint）（2026-12-14：测试先失败）→ `docs/4.32-audit7-fixes.Zh.md`
 - [x] `4.32.1` 第 7 轮审计修复——shell MEDIUM/LOW（文件搜索、OTP、预设、模板、指纹、Config.set、I18n 字符串…）（2026-12-14，未在真机验证）→ `docs/4.32.1-audit7-medium-low.Zh.md`
 - [x] `4.33` 嵌套外壳：portal 不写真实会话的文件——未能复现（2026-12-15） → `docs/4.33-nested-portals.Zh.md`

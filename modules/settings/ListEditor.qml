@@ -9,6 +9,8 @@ ColumnLayout {
     property var values: []
     property string placeholder: I18n.tr("+ thêm")
     property color chipColor: Theme.tint(Theme.colors.m3secondaryContainer)
+    property var accepts: v => true
+    property bool refused: false
     signal edited(var list)
     Layout.fillWidth: true
     spacing: 6
@@ -43,7 +45,13 @@ ColumnLayout {
             Layout.fillWidth: true
             boxWidth: 200
             placeholder: root.placeholder
-            onCommitted: t => { const v = t.trim(); if (v && root.values.indexOf(v) < 0) { root.edited(root.values.concat([v])); } box.text = ""; }
+            onCommitted: t => {
+                const v = t.trim();
+                root.refused = v !== "" && !root.accepts(v);
+                if (root.refused) return;
+                if (v && root.values.indexOf(v) < 0) root.edited(root.values.concat([v]));
+                box.text = "";
+            }
         }
     }
 }

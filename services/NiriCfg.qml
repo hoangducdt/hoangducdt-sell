@@ -15,6 +15,8 @@ Singleton {
     readonly property alias messageOk: store.messageOk
     readonly property alias busy: store.busy
     readonly property alias queue: store.queue
+    function said(key: string): string { return store.messageKey === key ? store.message : ""; }
+    function absent(key: string): bool { return store.exists[key] === false; }
     signal jobDone(string key)
 
     function text(key: string): string { return store.text(key); }

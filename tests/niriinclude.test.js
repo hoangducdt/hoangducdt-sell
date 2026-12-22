@@ -135,3 +135,20 @@ test("niri-include.sh --outputs: only puts the display file in place, never adds
         assert.equal(fs.readFileSync(cfg, "utf8"), 'include "sell-outputs.kdl"\noutput "DP-1" { scale 1; }\n');
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
+
+test("niri-include.sh --cfg: makes the file and includes it before the shell's own, once (audit 12 R4#12)", () => {
+    const s = sandbox();
+    try {
+        const cfg = path.join(s.dots, "config.kdl"), dir = path.join(s.home, ".config/niri");
+        fs.writeFileSync(cfg, 'layout { gaps 4; }\ninclude "sell-colors.kdl"\n');
+        const run = (...a) => spawnSync("bash", [path.join(root, "scripts/niri-include.sh"), "--cfg", ...a], { encoding: "utf8", env: s.env });
+        assert.equal(run("cfg/layout.kdl").status, 0);
+        assert.equal(run("cfg/layout.kdl").status, 0);
+        assert.equal(fs.readFileSync(cfg, "utf8"), 'layout { gaps 4; }\ninclude "cfg/layout.kdl"\ninclude "sell-colors.kdl"\n');
+        assert.ok(fs.statSync(path.join(dir, "cfg/layout.kdl")).size > 0);
+        assert.equal(run("../../etc/x.kdl").status, 2);
+        fs.writeFileSync(cfg, "// BAD\n");
+        assert.equal(run("cfg/rules.kdl").status, 1);
+        assert.equal(fs.readFileSync(cfg, "utf8"), "// BAD\n");
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});

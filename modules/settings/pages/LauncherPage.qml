@@ -80,24 +80,22 @@ ColumnLayout {
                         required property var modelData
                         text: modelData.label
                         icon: "travel_explore"
-                        selected: Config.get("launcher.webEngine", "google") === modelData.id
+                        selected: L.engineOf(Config.get("launcher.webEngine", "google"), Config.get("launcher.engines", [])).id === modelData.id
                         onClicked: Config.set("launcher.webEngine", modelData.id)
                     }
                 }
             }
             SettingRow {
                 icon: "add_link"; title: I18n.tr("Công cụ tìm web tự thêm")
-                description: engineBox.bad ? I18n.tr("Chưa đúng dạng: Tên | https://…%s… (%s là chỗ của từ cần tìm)") : I18n.tr("Mỗi mục: Tên | địa chỉ có %s ở chỗ của từ cần tìm, vd. Wikipedia | https://vi.wikipedia.org/w/index.php?search=%s")
+                description: engineBox.refused ? I18n.tr("Chưa đúng dạng: Tên | https://…%s… (%s là chỗ của từ cần tìm)") : I18n.tr("Mỗi mục: Tên | địa chỉ có %s ở chỗ của từ cần tìm, vd. Wikipedia | https://vi.wikipedia.org/w/index.php?search=%s")
             }
             ListEditor {
                 id: engineBox
-                property bool bad: false
+                accepts: l => !!L.parseEngine(l)
                 Layout.fillWidth: true
                 values: Config.get("launcher.engines", [])
                 placeholder: I18n.tr("+ Tên | https://…%s")
                 onEdited: list => {
-                    bad = list.some(l => !L.parseEngine(l));
-                    if (bad) return;
                     Config.set("launcher.engines", list);
                     if (!L.engines(list).some(e => e.id === Config.get("launcher.webEngine", "google"))) Config.set("launcher.webEngine", "google");
                 }

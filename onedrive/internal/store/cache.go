@@ -65,6 +65,9 @@ func (t *Tx) PutCache(c *CacheFile) error {
 	if c.Blocks == nil {
 		c.Blocks = []byte{}
 	}
+	if t.grew != nil {
+		t.grew.Add(c.Count())
+	}
 	_, err := t.tx.ExecContext(t.ctx, `INSERT INTO cache_files (drive_id, id, ctag, size, blocks, verified) VALUES (?,?,?,?,?,?)
 		ON CONFLICT (drive_id, id) DO UPDATE SET ctag = excluded.ctag, size = excluded.size, blocks = excluded.blocks,
 		verified = excluded.verified, gone = 0`,

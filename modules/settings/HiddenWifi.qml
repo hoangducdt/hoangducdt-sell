@@ -12,7 +12,16 @@ ColumnLayout {
     spacing: Theme.spacing.small
     function go(): void {
         bad = !Network.connectHidden(name.text.trim(), pass.text);
-        if (!bad) { pass.text = ""; open = false; }
+        trying = !bad;
+    }
+    property bool trying: false
+    Connections {
+        target: Network
+        function onConnectingChanged() {
+            if (!root.trying || Network.connecting !== "") return;
+            root.trying = false;
+            if (Network.lastError === "") { pass.text = ""; name.text = ""; root.open = false; }
+        }
     }
     SettingRow {
         icon: "wifi_find"; title: I18n.tr("Mạng Wi-Fi ẩn")
@@ -27,6 +36,10 @@ ColumnLayout {
         InputPill { id: name; Layout.fillWidth: true; implicitHeight: 40; fontSize: Theme.fontSize.normal; placeholder: I18n.tr("Tên mạng (SSID)"); error: root.bad; onTextChanged: root.bad = false; onAccepted: pass.field.forceActiveFocus() }
         InputPill { id: pass; Layout.fillWidth: true; implicitHeight: 40; fontSize: Theme.fontSize.normal; placeholder: I18n.tr("Mật khẩu (bỏ trống nếu mạng mở)"); field.echoMode: TextInput.Password; error: root.bad; onTextChanged: root.bad = false; onAccepted: root.go() }
         Chip { text: I18n.tr("Kết nối"); selected: true; onClicked: root.go() }
+    }
+    StyledText {
+        visible: root.open && !root.bad && !root.trying && Network.lastError !== ""; Layout.fillWidth: true; Layout.leftMargin: Theme.padding.extraLarge; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
+        text: Network.lastError
     }
     StyledText {
         visible: root.open && root.bad; Layout.fillWidth: true; Layout.leftMargin: Theme.padding.extraLarge; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error

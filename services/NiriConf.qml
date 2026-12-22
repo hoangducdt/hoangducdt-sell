@@ -47,6 +47,21 @@ Singleton {
         onExited: root.checkIncludes()
     }
 
+    property string createError: ""
+    function createCfg(key: string): void {
+        if (maker.running) return;
+        createError = "";
+        maker.key = key;
+        maker.command = [Quickshell.shellDir + "/scripts/niri-include.sh", "--cfg", NiriCfg.files[key]];
+        maker.running = true;
+    }
+    Process {
+        id: maker
+        property string key: ""
+        stdout: StdioCollector { id: made }
+        onExited: code => { if (code !== 0) root.createError = made.text.trim() || "niri-include.sh: " + code; NiriCfg.load(key); }
+    }
+
     readonly property bool touched: Config.get("niri", null) !== null
     readonly property string inputText: N.inputKdl(inputCfg) || "// sell: no input overrides\n"
     property var radiusExclude: []

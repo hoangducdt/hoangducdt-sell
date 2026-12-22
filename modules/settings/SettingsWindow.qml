@@ -56,7 +56,8 @@ PanelWindow {
     readonly property string focusedOutput: Niri.focusedOutput ?? ""
     property string pinnedOutput: ""
     onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
-    onVisibleChanged: if (!visible) pinnedOutput = focusedOutput
+    onVisibleChanged: { if (!visible) { pinnedOutput = focusedOutput; tidy.restart(); } else tidy.stop(); }
+    Timer { id: tidy; interval: 1500; onTriggered: gc() }
     visible: open || card.shown
     screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
     color: "transparent"

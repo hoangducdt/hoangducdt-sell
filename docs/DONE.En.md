@@ -519,7 +519,7 @@
 - [x] `5.51` Follow new Quickshell: the same code runs on 0.3.2 and `quickshell-git` (wrapped with `//@ if hasVersion`), CI green on both, real run on `master` (2026-12-06) → `docs/5.51-quickshell-compat.md`
 - [x] `5.52` AUR package `hoangducdt-sell-git` (PKGBUILD generated from the package lists, namcap 0 errors, real run from `/usr/share`) + README "Install only the shell" (2026-12-06) → `docs/5.52-aur-package.md`
 - [x] `4.30.1` Fixes for audit round 6 — shell MEDIUM/LOW (git-guard, KDL, nested niri, Game HUD, mpvpaper…) (2026-12-10) → `docs/4.30.1-audit6-medium-low.md`
-- [x] `4.3` Pre-release audit (both repos, rules) — round 6 (2026-12-10) `NEEDS FIXES` → fixed in `4.30*`, dot `4.31*` (the R4 part too: 24 dot modules, real `--repair`) → `docs/4.3-pre-release-audit.md`
+- [x] `4.3` Pre-release audit (both repos, rules) — round 6 (2026-12-10) `NEEDS FIXES` → fixed in `4.30*`, dot `4.31*` (the R4 part too: 24 dot modules, real `--repair`) → `docs/4.3-pre-release-audit.md` (log of the rounds: `docs/4.3.2-audit-log.md`)
 - [x] `4.32` `HIGH` Audit round 7 fixes — shell + shared work (git-guard in cloud sessions, AI markdown filter, hidden-column arrow, lint) (2026-12-14: tests failing first) → `docs/4.32-audit7-fixes.En.md`
 - [x] `4.32.1` Audit round 7 fixes — shell MEDIUM/LOW (file search, OTP, presets, templates, fingerprint, Config.set, I18n strings…) (2026-12-14, not verified on a real machine) → `docs/4.32.1-audit7-medium-low.En.md`
 - [x] `4.33` Nested shell: portals don't write the real session's files — not reproduced (2026-12-15) → `docs/4.33-nested-portals.En.md`

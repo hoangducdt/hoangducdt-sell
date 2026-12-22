@@ -378,6 +378,17 @@ ColumnLayout {
                 description: I18n.tr("Mục nằm trong thùng rác quá số ngày này được xoá hẳn, kiểm mỗi ngày; 0 = không tự xoá")
                 CfgSlider { from: 0; to: 90; stepSize: 1; suffix: I18n.tr(" ngày"); key: "trash.autoDays"; def: 0 }
             }
+            Repeater {
+                model: Trash.entries.slice(0, 15)
+                SettingRow {
+                    id: trashItem
+                    required property var modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "draft"; title: modelData.name
+                    description: modelData.path + (modelData.deleted ? " · " + Qt.formatDateTime(new Date(modelData.deleted), "dd/MM/yyyy hh:mm") : "")
+                    IconButton { icon: "restore_from_trash"; padding: 4; enabled: !Trash.busy; onClicked: Trash.restore(trashItem.modelData) }
+                }
+            }
 
             SectionTitle { text: "Tệp gần đây" }
             SettingRow {
@@ -399,22 +410,11 @@ ColumnLayout {
                 id: recentRow
                 property bool confirm: false
                 icon: "delete_history"; title: I18n.tr("Xoá danh sách tệp gần đây")
-                description: RecentFiles.list.length === 0 ? I18n.tr("Trống") : I18n.tr("Chỉ xoá danh sách, không xoá tệp")
+                description: RecentFiles.error !== "" ? RecentFiles.error : RecentFiles.total === 0 ? I18n.tr("Trống") : I18n.tr("Chỉ xoá danh sách, không xoá tệp")
                 Chip {
-                    visible: RecentFiles.list.length > 0
+                    visible: RecentFiles.total > 0
                     text: recentRow.confirm ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá danh sách"); icon: "delete"; selected: recentRow.confirm
                     onClicked: { if (recentRow.confirm) RecentFiles.clear(); recentRow.confirm = !recentRow.confirm; }
-                }
-            }
-            Repeater {
-                model: Trash.entries.slice(0, 15)
-                SettingRow {
-                    id: trashItem
-                    required property var modelData
-                    Layout.leftMargin: Theme.padding.extraLarge
-                    icon: "draft"; title: modelData.name
-                    description: modelData.path + (modelData.deleted ? " · " + Qt.formatDateTime(new Date(modelData.deleted), "dd/MM/yyyy hh:mm") : "")
-                    IconButton { icon: "restore_from_trash"; padding: 4; enabled: !Trash.busy; onClicked: Trash.restore(trashItem.modelData) }
                 }
             }
         }
