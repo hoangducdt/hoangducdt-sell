@@ -15,6 +15,8 @@ Singleton {
     property var tracker: P.initial()
     property bool missing: false
     property string pendingLevel: ""
+    property var last: null
+    property string noticeId: ""
     readonly property string level: P.level(root.psi, root.limits.warn, root.limits.crit)
 
     function check(): void {
@@ -42,13 +44,21 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const crit = root.pendingLevel === "crit";
-                const list = P.top(text, 3).map(t => t.name + " " + t.mb + " MB").join(", ");
-                Quickshell.execDetached(Proc.notifyArgv(
-                    crit ? I18n.tr("Hết bộ nhớ: hệ thống đang nghẽn") : I18n.tr("Bộ nhớ đang căng"),
+                const top = P.top(text, 3), name = top[0]?.name ?? "";
+                if (!P.again(root.last, name, root.pendingLevel, Date.now())) return;
+                root.last = { name, lvl: root.pendingLevel, at: Date.now() };
+                const list = top.map(t => t.name + " " + t.mb + " MB").join(", ");
+                teller.command = Proc.run(Proc.notifyArgv(
+                    crit ? I18n.tr("Bộ nhớ quá tải: máy đang chậm") : I18n.tr("Bộ nhớ đang căng"),
                     I18n.tr("Chờ bộ nhớ %1% thời gian (10 giây qua).").arg(Math.round(root.psi?.some.avg10 ?? 0))
                         + (list ? " " + I18n.tr("Dùng nhiều nhất: %1.").arg(list) : ""),
-                    { urgency: crit ? "critical" : "normal", icon: "dialog-warning" }));
+                    { urgency: crit ? "critical" : "normal", icon: "dialog-warning", replace: root.noticeId }));
+                teller.running = true;
             }
         }
+    }
+    Process {
+        id: teller
+        stdout: StdioCollector { onStreamFinished: if (/^\d+$/.test(text.trim())) root.noticeId = text.trim() }
     }
 }
