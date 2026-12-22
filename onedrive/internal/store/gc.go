@@ -19,7 +19,7 @@ type CacheEntry struct {
 func (t *Tx) CacheEntries() ([]CacheEntry, error) {
 	rows, err := t.tx.QueryContext(t.ctx, `SELECT c.drive_id, c.id, c.blocks, c.atime, c.gone, i.id IS NOT NULL,
 		COALESCE(i.pinned OR i.dirty OR i.orphan OR i.id LIKE 'local:%', 0)
-		FROM cache_files c LEFT JOIN items i ON i.drive_id = c.drive_id AND i.id = c.id ORDER BY c.atime`)
+		FROM cache_files c LEFT JOIN items i ON i.drive_id = c.drive_id AND i.id = c.id`)
 	if err != nil {
 		return nil, err
 	}

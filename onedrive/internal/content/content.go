@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -49,8 +50,16 @@ type Cache struct {
 	watch    map[[2]string]func(int64)
 	touched  map[[2]string]time.Time
 	pruned   time.Time
+	swept    sweep
 
 	afterEnsure func()
+}
+
+type sweep struct {
+	at           time.Time
+	limit, total int64
+	keepGone     time.Duration
+	grew         int64
 }
 
 type blockKey struct {
@@ -543,12 +552,30 @@ func (c *Cache) downloading(drive, id string) bool {
 	return false
 }
 
+const sweepEvery = 15 * time.Minute
+
+func (c *Cache) GCDue(limit int64, keepGone time.Duration, now time.Time) bool {
+	c.mu.Lock()
+	last := c.swept
+	c.mu.Unlock()
+	if last.at.IsZero() || last.limit != limit || last.keepGone != keepGone || now.Before(last.at) || now.Sub(last.at) >= sweepEvery {
+		return true
+	}
+	return limit > 0 && last.total+(c.s.CacheGrew()-last.grew)*c.blockSize > limit
+}
+
 func (c *Cache) GC(ctx context.Context, limit int64, keepGone time.Duration, inUse func(drive, id string) bool) (int64, error) {
 	var ents []store.CacheEntry
+	grew := c.s.CacheGrew()
 	if err := c.s.View(ctx, func(tx *store.Tx) (err error) { ents, err = tx.CacheEntries(); return }); err != nil {
 		return 0, err
 	}
 	now, freed, total := time.Now(), int64(0), int64(0)
+	swept := func(total int64) {
+		c.mu.Lock()
+		c.swept = sweep{at: now, limit: limit, keepGone: keepGone, total: total, grew: grew}
+		c.mu.Unlock()
+	}
 	for _, e := range ents {
 		size := e.Blocks * c.blockSize
 		switch {
@@ -573,8 +600,10 @@ func (c *Cache) GC(ctx context.Context, limit int64, keepGone time.Duration, inU
 		}
 	}
 	if limit <= 0 || total <= limit {
+		swept(total)
 		return freed, nil
 	}
+	sort.SliceStable(ents, func(i, j int) bool { return ents[i].ATime.Before(ents[j].ATime) })
 	target := limit / 10 * 9
 	var pick []*store.Item
 	size := map[[2]string]int64{}
@@ -597,7 +626,12 @@ func (c *Cache) GC(ctx context.Context, limit int64, keepGone time.Duration, inU
 	})
 	done, err := c.FreeMany(ctx, pick, nil)
 	for _, it := range done {
-		freed += size[[2]string{it.DriveID, it.ID}]
+		n := size[[2]string{it.DriveID, it.ID}]
+		freed += n
+		total -= n
+	}
+	if err == nil {
+		swept(total)
 	}
 	return freed, err
 }
