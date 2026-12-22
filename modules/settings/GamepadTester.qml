@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import qs.config
 import qs.theme
 import qs.services
 import qs.components
@@ -18,7 +19,10 @@ ColumnLayout {
     readonly property var face: G.faceLabels(pad ? pad.vendor : "")
     property var st: G.TESTER0
     readonly property var dp: G.dpad(st)
-    onPadChanged: { st = G.TESTER0; raw = G.RAW0; circL = null; circR = null; pending.st = G.TESTER0; pending.raw = G.RAW0; pending.circL = null; pending.circR = null; pending.dirty = false; }
+    readonly property string js: pad ? pad.js : ""
+    readonly property string event: pad ? pad.event : ""
+    readonly property string padId: js + " " + event
+    onPadIdChanged: { st = G.TESTER0; raw = G.RAW0; circL = null; circR = null; pending.st = G.TESTER0; pending.raw = G.RAW0; pending.circL = null; pending.circR = null; pending.dirty = false; }
     property var raw: G.RAW0
     property bool circ: false
     property var circL: null
@@ -48,22 +52,52 @@ ColumnLayout {
         }
     }
 
-    Process {
-        running: root.visible && root.pad !== null
-        command: Proc.guarded(["sh", "-c", 'exec stdbuf -oL od -An -v -tu1 -w8 "$1"', "sh", "/dev/input/" + (root.pad ? root.pad.js : "")])
-        stdout: SplitParser {
-            onRead: line => {
-                const ev = G.parseEvent(line);
-                if (!ev) return;
-                pending.st = G.testerStep(pending.st, ev, root.map);
-                pending.raw = G.rawStep(pending.raw, ev);
-                if (root.circ && ev.kind === "axis") {
-                    const a = pending.st.axes;
-                    pending.circL = G.circleStep(pending.circL, a.lx ?? 0, a.ly ?? 0);
-                    pending.circR = G.circleStep(pending.circR, a.rx ?? 0, a.ry ?? 0);
-                }
-                pending.dirty = true;
-            }
+    readonly property bool aloneWanted: Config.get("gamepad.testAlone", true)
+    readonly property bool aloneAble: visible && aloneWanted && event !== "" && !Gamepads.recording && !Couch.open && !Couch.gameFocused
+    readonly property string readKey: (aloneAble ? "alone " : "shared ") + padId
+    property string aloneState: ""
+    onReadKeyChanged: aloneState = ""
+    readonly property bool alone: aloneAble && aloneState !== "busy" && aloneState !== "failed"
+    readonly property bool aloneOn: alone && aloneState === "grabbed"
+    Binding { target: Gamepads; property: "testing"; value: root.aloneOn; restoreMode: Binding.RestoreBindingOrValue }
+
+    Instantiator {
+        id: aloneReader
+        model: root.alone ? [root.event] : []
+        delegate: Process {
+            required property string modelData
+            running: true
+            command: Proc.guarded(["python3", "-I", Quickshell.shellDir + "/scripts/pad-read.py", "/dev/input/" + modelData])
+            stdinEnabled: true
+            stdout: SplitParser { onRead: line => { if (line === "grabbed" || line === "busy") root.aloneState = line; else root.take(line); } }
+            onExited: if (root.alone && root.event === modelData) root.aloneState = "failed"
+        }
+    }
+    function rumble(strong: int, weak: int): void {
+        const reader = aloneReader.objectAt(0);
+        if (reader) reader.write("rumble 600 " + strong + " " + weak + "\n");
+        else Quickshell.execDetached(["python3", "-I", Quickshell.shellDir + "/scripts/pad-rumble.py",
+                                      "/dev/input/" + event, "600", String(strong), String(weak)]);
+    }
+    function take(line: string): void {
+        const ev = G.parseEvent(line);
+        if (!ev) return;
+        pending.st = G.testerStep(pending.st, ev, map);
+        pending.raw = G.rawStep(pending.raw, ev);
+        if (circ && ev.kind === "axis") {
+            const a = pending.st.axes;
+            pending.circL = G.circleStep(pending.circL, a.lx ?? 0, a.ly ?? 0);
+            pending.circR = G.circleStep(pending.circR, a.rx ?? 0, a.ry ?? 0);
+        }
+        pending.dirty = true;
+    }
+    Instantiator {
+        model: root.visible && root.js !== "" && !root.alone ? [root.js] : []
+        delegate: Process {
+            required property string modelData
+            running: true
+            command: Proc.guarded(["sh", "-c", 'exec stdbuf -oL od -An -v -tu1 -w8 "$1"', "sh", "/dev/input/" + modelData])
+            stdout: SplitParser { onRead: line => root.take(line) }
         }
     }
 
@@ -88,6 +122,27 @@ ColumnLayout {
         color: Theme.colors.m3onSurfaceVariant
     }
 
+    RowLayout {
+        visible: root.event !== ""
+        Layout.fillWidth: true
+        spacing: Theme.spacing.small
+        Chip {
+            text: I18n.tr("Chỉ gửi cho phần thử"); icon: root.aloneOn ? "lock" : "lock_open"
+            selected: root.aloneWanted
+            onClicked: Config.set("gamepad.testAlone", !root.aloneWanted)
+        }
+        StyledText {
+            Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+            text: root.aloneOn ? I18n.tr("Steam, game và shell không nhận nút bấm cho tới khi tắt nút này hoặc rời trang")
+                    + (G.readDirect(root.pad.vendor) ? " · " + I18n.tr("Steam đọc thẳng loại tay cầm này: nếu vẫn lọt lệnh, hãy thoát Steam") : "")
+                : !root.aloneWanted ? I18n.tr("Nút bấm vẫn điều khiển Steam, game và shell")
+                : root.aloneState === "busy" ? I18n.tr("Chương trình khác đang giữ riêng tay cầm")
+                : root.aloneState === "failed" ? I18n.tr("Không giữ riêng được tay cầm: nút bấm vẫn điều khiển Steam, game và shell")
+                : Gamepads.recording ? I18n.tr("Tạm nhả tay cầm để ghi tổ hợp nút")
+                : !root.alone ? I18n.tr("Tạm nhả tay cầm cho game hoặc chế độ sofa")
+                : I18n.tr("Thả hết nút và cần để bắt đầu")
+        }
+    }
     property string drawStyle: ""
     readonly property bool ps: drawStyle ? drawStyle === "ps" : (pad?.vendor === "054c")
     Row {
@@ -217,8 +272,7 @@ ColumnLayout {
             Chip {
                 required property var modelData
                 text: modelData.l; icon: "vibration"
-                onClicked: Quickshell.execDetached(["python3", "-I", Quickshell.shellDir + "/scripts/pad-rumble.py",
-                                                    "/dev/input/" + root.pad.event, "600", String(modelData.s), String(modelData.w)])
+                onClicked: root.rumble(modelData.s, modelData.w)
             }
         }
     }

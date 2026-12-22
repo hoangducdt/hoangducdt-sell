@@ -61,7 +61,7 @@ mindmap
       gamehud – FPS, AVG, 1 % / 0.1 % low như MangoHud, chọn game theo cửa sổ focus
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – hàm chung script người dùng
-      fps-layer-build · fps-listen – Game HUD: build layer, nghe socket · pad-rumble – rung thử tay cầm
+      fps-layer-build · fps-listen – Game HUD: build layer, nghe socket · pad-rumble – rung thử tay cầm · pad-read – đọc tay cầm riêng cho phần thử
       onedrive-build – build sell-onedrive, menu Nautilus, hai dịch vụ người dùng: OneDrive, Google Drive
       ai-* · voice · sddm · plymouth
       packages/polkit helper root

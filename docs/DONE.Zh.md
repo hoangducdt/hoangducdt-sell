@@ -265,6 +265,7 @@
 - [x] `6.139.2` AI 用量限额 — Claude Code 使用 `scripts/claude-statusline.sh` 作为 statusLine 命令（保存 `rate_limits` 后运行原状态栏命令），在设置 → AI 中通过 `app-cfg-write.sh` 启用或停用（2026-12-17；代码 + 测试；嵌套 niri，未实际启用） → `docs/6.139.2-ai-usage-claude-statusline.Zh.md`
 - [x] `6.139.3` AI 用量限额 — 栏模块 `aiusage` 为每个工具显示一个芯片（显示各窗口中最高的用量百分比，按用量级别着色，提示框列出各窗口的用量和重置时间），设置 → AI 可单独开关各芯片（仅显示已安装的工具）（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.139.3-ai-usage-chips.Zh.md`
 - [x] `6.139` 栏上的 AI 用量限额芯片：Claude Code · Codex · Antigravity（2026-12-17；三个子任务） → `docs/6.139-ai-usage.Zh.md`
+- [x] `6.163` 测试手柄时不控制系统：“仅发送到此测试”让测试区独占手柄（`EVIOCGRAB`），离开页面自动释放（2026-12-22，代码和测试，在嵌套 niri 中用虚拟手柄和真实 Xbox 360 手柄验证） → `docs/6.163-gamepad-test-exclusive.Zh.md`
 - [x] `6.161` AI 配额标签无需打开会话即可通过 `claude -p /usage` 和 `codex app-server` 显示 Claude Code 和 Codex 用量（2026-12-20，代码和测试，在嵌套 niri 中使用真实数据验证） → `docs/6.161-ai-usage-claude-ide.Zh.md`
 - [x] `6.140` `fps-layer` 测试时好时坏：根因——头文件探测在 `set -o pipefail` 下运行 `printf | "$cc" -E`；编译器（测试的假 cc）在读取前就结束，`printf` 因 SIGPIPE 退出 → 误报 "missing vulkan-headers"（写端延迟时 20/20 复现）；修复：改用 here-string，保留测试（2026-12-17；代码 + 测试）
 - [x] `6.141` 设置 → 搜索 → 点击结果：上方内容（Wi-Fi 列表）在滚动后变长时，目标行仍保持可见——页面高度变化时最多跟随 4 秒，用户拖动 / 轻扫 / 滚轮 / 拖动滚动条时立即停止（视图自行移动 `contentY` 不算用户滚动）；`lib/settingsjump.js`（2026-12-17；代码 + 测试；嵌套 niri）

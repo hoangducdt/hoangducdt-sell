@@ -62,7 +62,8 @@ Singleton {
         }
         for (const b of G.fired(prev, held, bindings)) run(b.action);
     }
-    readonly property bool listening: devices.length > 0 && (bindings.length > 0 || recording || Couch.open)
+    property bool testing: false
+    readonly property bool listening: devices.length > 0 && !testing && (bindings.length > 0 || recording || Couch.open)
     Instantiator {
         model: root.listening ? root.devices : []
         delegate: Process {

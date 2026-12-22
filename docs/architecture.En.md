@@ -61,7 +61,7 @@ mindmap
       gamehud – FPS, AVG, 1 % / 0.1 % low as MangoHud, game chosen by the focused window
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – shared helpers of user scripts
-      fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test
+      fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test · pad-read – read the gamepad for the tester alone
       onedrive-build – build sell-onedrive, install the Nautilus menu and two user services: OneDrive, Google Drive
       ai-* · voice · sddm · plymouth
       packages/polkit root helper

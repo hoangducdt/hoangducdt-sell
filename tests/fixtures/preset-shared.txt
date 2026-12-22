@@ -249,6 +249,7 @@ gameHud.layerMode
 gameHud.netTarget
 gameHud.exclude
 gamepad.chip
+gamepad.testAlone
 gamepad.bindings
 rgb.enabled
 rgb.followTheme

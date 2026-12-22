@@ -61,7 +61,7 @@ mindmap
       gamehud – 与 MangoHud 相同的 FPS、AVG、1 % / 0.1 % low，按焦点窗口选择游戏
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – 用户脚本共用函数
-      fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试
+      fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试 · pad-read – 供测试区独占读取手柄
       onedrive-build – 构建 sell-onedrive、安装 Nautilus 菜单、两个用户服务：OneDrive、Google Drive
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
