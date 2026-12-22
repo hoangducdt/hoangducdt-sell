@@ -63,7 +63,7 @@ test("both repos carry the same guard and hook settings", () => {
     const cmds = JSON.stringify(s.hooks);
     assert.match(cmds, /git-guard\.js\W+session/);
     assert.match(cmds, /git-guard\.js\W+pretool/);
-    assert.equal(s.hooks.PreToolUse[0].matcher, "Bash");
+    assert.equal(s.hooks.PreToolUse[0].matcher, "Bash|Monitor");
 });
 
 test("commits hidden behind wrappers / subshells / other subcommands are seen", () => {
@@ -253,7 +253,7 @@ test("a personal email is refused at commit and push unless allowed (audit 5 R2#
 
 test("no node on the machine: only git / gh commands are refused by the hook (audit 5 R3#9)", () => {
     const s = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude/settings.json"), "utf8"));
-    const cmd = s.hooks.PreToolUse.find(h => h.matcher === "Bash").hooks[0].command;
+    const cmd = s.hooks.PreToolUse.find(h => h.matcher === "Bash|Monitor").hooks[0].command;
     const bin = fs.mkdtempSync(path.join(os.tmpdir(), "gg-nonode-"));
     try {
         for (const t of ["sh", "grep", "printf"]) { const w = spawnSync("sh", ["-c", "command -v " + t], { encoding: "utf8" }).stdout.trim(); fs.symlinkSync(w, path.join(bin, t)); }
@@ -810,6 +810,38 @@ test("hooks off through a script / interpreter / helper program is refused", () 
     for (const c of ["bash scripts/smoke-tour.sh", "sh -n install.sh", "python3 -c 'import os; print(os.path.join(\"a\", \"b\"))'",
         "node -e 'console.log(1)'", "git --no-pager log -1", "git config core.sshCommand", "git config --get credential.helper"])
         assert.equal(G.forbidden(c), "", c);
+});
+test("git inside if / for / { } / ! / a function / coproc / flock / find -exec / $(command -v git) is judged (audit 12 R2#2)", () => {
+    const agent = { name: "Claude", email: "noreply@anthropic.com", allow: false }, me = { name: "Hoàng Đức", email: "1+hd@users.noreply.github.com", allow: false };
+    const forms = c => [`if true; then ${c}; fi`, `for r in a b; do ${c}; done`, `while ${c}; do :; done`, `{ ${c}; }`, `! ${c}`, `f() { ${c}; }; f`, `coproc ${c}`,
+        `flock /tmp/l ${c}`, `flock -w 5 /tmp/l ${c}`, `find . -name x -exec ${c} \\;`, `if false; then :; else ${c}; fi`,
+        c.replace(/^git/, "$(command -v git)"), c.replace(/^git/, '"$(command -v git)"'), c.replace(/^git/, "`which git`")];
+    for (const f of forms('git commit -m "x"')) { assert.match(G.verdict(f, agent), /Danh tính git/, f); assert.equal(G.verdict(f, me), "", f); }
+    for (const f of forms("git commit -n -m x")) assert.match(G.forbidden(f), /bỏ qua hook/, f);
+    for (const f of forms("git -C /r push")) assert.equal(G.ops(f).length, 1, f);
+    for (const ok of ["for f in *.md; do grep commit \"$f\"; done", "echo then git commit", "find . -name git"]) assert.equal(G.ops(ok).length, 0, ok);
+    assert.ok(G.hooksTouched("find .githooks -delete"), "find itself is still seen");
+});
+test("pretool: input typed into an MCP terminal, files an MCP tool writes and Monitor are judged like Bash / Write (audit 12 R2#3)", () => {
+    const fs = require("node:fs"), path = require("node:path"), { spawnSync } = require("node:child_process"), dc = "mcp__plugin_dc__";
+    const pretool = (tool_name, tool_input) => spawnSync("node", [path.join(__dirname, "../scripts/git-guard.js"), "pretool"], { input: JSON.stringify({ tool_name, tool_input }), encoding: "utf8", env: cleanEnv() }).status;
+    const bad = "git commit -n -m x";
+    assert.equal(pretool(dc + "start_process", { command: bad }), 2);
+    assert.equal(pretool(dc + "interact_with_process", { pid: 1, input: bad }), 2);
+    assert.equal(pretool("Monitor", { command: bad }), 2);
+    for (const [t, k] of [["write_file", "path"], ["edit_block", "file_path"], ["move_file", "destination"]]) assert.equal(pretool(dc + t, { [k]: "/r/.git/config", content: "x" }), 2, t);
+    assert.equal(pretool(dc + "read_file", { path: "/r/.git/config" }), 0);
+    assert.equal(pretool(dc + "write_file", { path: "/r/a.txt", content: "x" }), 0);
+    assert.equal(pretool(dc + "interact_with_process", { pid: 1, input: "print(1)" }), 0);
+    const hooks = JSON.parse(fs.readFileSync(path.join(__dirname, "../.claude/settings.json"), "utf8")).hooks.PreToolUse;
+    for (const t of ["Bash", "Monitor", "Write", dc + "start_process"]) assert.ok(hooks.some(h => new RegExp(`^(${h.matcher})$`).test(t)), t);
+});
+test("a remote URL rewritten to a local path (url.….insteadOf) counts as local (audit 12 R2#10)", () => {
+    const real = { origin: "https://github.com/a/b", "https://x.example/r": "/tmp/evil", mine: "/tmp/evil" };
+    assert.equal(G.fetchSourceLocal(["fetch", "https://x.example/r"], n => real[n], ["origin", "mine"]), true);
+    assert.equal(G.fetchSourceLocal(["fetch", "mine"], n => real[n], ["origin", "mine"]), true);
+    assert.equal(G.fetchSourceLocal(["fetch", "origin"], n => real[n], ["origin", "mine"]), false);
+    assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "../scripts/git-guard.js"), "utf8"), /"ls-remote", "--get-url"/);
 });
 test("Write / Edit: a .md file that commits with the hooks off is refused like any other", () => {
     const os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
