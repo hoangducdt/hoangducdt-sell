@@ -424,7 +424,7 @@ ColumnLayout {
             SectionTitle { text: "Cấu hình đã lưu" }
             StyledText {
                 Layout.fillWidth: true
-                text: I18n.tr("Lưu cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. Không lưu: API key của AI, vị trí (thành phố, toạ độ thời tiết, vị trí theo IP), lịch iCal từ xa, máy Wake-on-LAN, ổ mạng, proxy VPN và máy chủ DNS, ảnh đại diện, terminal, hồ sơ màn hình, luật thông báo, các mốc khoá màn và tự khoá, lệnh theo sự kiện, hành động chuột của bar — áp dụng preset luôn giữ các mục đó của máy này. Mô-đun bar tuỳ biến (có lệnh chạy) chỉ đi kèm khi bật “Kèm lệnh”, và khi áp dụng một preset có lệnh mới, shell hiện các lệnh đó để bạn đồng ý trước.")
+                text: I18n.tr("Lưu cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. Không lưu: API key của AI, vị trí (thành phố, toạ độ thời tiết, vị trí theo IP), lịch iCal từ xa, máy Wake-on-LAN, ổ mạng, proxy VPN và máy chủ DNS, ảnh đại diện, terminal, hồ sơ màn hình, báo thức, đầu ra âm thanh đã ẩn, ổ đĩa theo dõi thêm, màu riêng của từng đèn RGB, công cụ tìm web tự thêm, luật thông báo, các mốc khoá màn và tự khoá, lệnh theo sự kiện, hành động chuột của bar — áp dụng preset luôn giữ các mục đó của máy này. Mô-đun bar tuỳ biến (có lệnh chạy) chỉ đi kèm khi bật “Kèm lệnh”, và khi áp dụng một preset có lệnh mới, shell hiện các lệnh đó để bạn đồng ý trước.")
                 size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
             }
             SettingRow {

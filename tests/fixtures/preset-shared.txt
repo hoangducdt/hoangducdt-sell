@@ -172,7 +172,6 @@ memPressure.critPct
 disks.warn
 disks.warnPct
 disks.critPct
-disks.watch
 crash.notify
 journal.prio
 journal.scope
@@ -181,7 +180,6 @@ audio.maxPct
 audio.stepPct
 audio.invertScroll
 audio.showDb
-audio.ignoredSinks
 brightness.stepPct
 brightness.minPct
 drives.notify
@@ -207,7 +205,6 @@ breaks.overlay
 breaks.seconds.eyes
 breaks.seconds.stand
 breaks.seconds.water
-alarms
 timer.pomodoro.focus
 timer.pomodoro.short
 timer.pomodoro.long
@@ -264,7 +261,6 @@ rgb.enabled
 rgb.followTheme
 rgb.offOnLock
 rgb.offOnSleep
-rgb.devices
 rgb.react.mode
 rgb.react.notify
 rgb.react.padLow
