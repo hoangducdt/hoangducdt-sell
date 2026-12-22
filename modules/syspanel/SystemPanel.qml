@@ -16,7 +16,7 @@ import "../../lib/qstiles.js" as Qs
 
 DrawerWindow {
     id: win
-    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, wol: tile_wol, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, couch: tile_couch, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, mirror: tile_mirror, osk: tile_osk, printers: tile_printers })
+    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, wol: tile_wol, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, couch: tile_couch, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, magnifier: tile_magnifier, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, mirror: tile_mirror, osk: tile_osk, printers: tile_printers })
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
     open: ShellState.openPanel === "syspanel"
@@ -520,6 +520,14 @@ DrawerWindow {
                         }
                     }
                     Component {
+                        id: tile_magnifier
+                        QuickToggle {
+                            icon: "zoom_in"
+                            label: I18n.tr("Kính lúp")
+                            onToggled: Magnifier.later()
+                        }
+                    }
+                    Component {
                         id: tile_colorpick
                         QuickToggle {
                             icon: "colorize"
@@ -645,6 +653,18 @@ DrawerWindow {
                             checked: A11y.orca.running
                             onToggled: A11y.setOrca(checked)
                         }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.normal
+                        MaterialIcon { icon: "zoom_in"; font.pixelSize: 22; color: Theme.colors.m3primary }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText { Layout.fillWidth: true; text: I18n.tr("Kính lúp"); elide: Text.ElideRight }
+                            StyledText { Layout.fillWidth: true; text: I18n.tr("Phóng to ảnh màn hình đóng băng · Mod+Alt+Z"); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
+                        }
+                        Chip { text: I18n.tr("Mở"); icon: "zoom_in"; onClicked: Magnifier.later() }
                     }
                 }
 

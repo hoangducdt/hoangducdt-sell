@@ -18,6 +18,7 @@ import "modules/dock"
 import "modules/widgets"
 import "modules/colorpick"
 import "modules/ocrtranslate"
+import "modules/magnifier"
 import "modules/annotate"
 import "modules/osk"
 import "modules/notifications"
@@ -59,6 +60,7 @@ ShellRoot {
     WidgetEditor {}
     ColorPickOverlay {}
     LazyLoader { active: OcrTranslate.image !== ""; OcrTranslateOverlay {} }
+    LazyLoader { active: Magnifier.image !== ""; MagnifierOverlay {} }
     LazyLoader { active: Screenshot.annotateFile !== ""; Annotate {} }
     Bar {}
     Dock {}
@@ -149,6 +151,12 @@ ShellRoot {
     IpcHandler {
         target: "a11y"
         function orca(): void { A11y.toggleOrca(); }
+    }
+
+    IpcHandler {
+        target: "magnifier"
+        function toggle(): void { Magnifier.toggle(); }
+        function state(): string { return JSON.stringify(Magnifier.snapshot()); }
     }
 
     IpcHandler {

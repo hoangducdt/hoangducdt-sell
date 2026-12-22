@@ -350,6 +350,12 @@ configBackup.every
 configBackup.keep
 screenshot.translateTo
 screenshot.ankiDeck
+magnifier.zoom
+magnifier.mode
+magnifier.lensSize
+magnifier.invert
+magnifier.contrast
+magnifier.remember
 screenshot.editor
 sddm.background
 sddm.file

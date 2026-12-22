@@ -55,6 +55,9 @@ if [ "${1:-}" = --inside ]; then
         step "recording, vertical bar"; r="$(ipc config set bar.position '"left"')"; [ "$r" = ok ] || fail "vertical bar: $r"; settle; settle; ipc config set bar.position '"top"' >/dev/null
         ipc record discard >/dev/null; sleep 1
         [[ "$(ipc record status)" == *'"recording":false'* ]] || fail "recording: not discarded"
+        step magnifier; ipc magnifier toggle >/dev/null; settle; settle
+        [[ "$(ipc magnifier state)" == *'"shown":true'* ]] || fail "magnifier: not shown ($(ipc magnifier state | head -c 200))"
+        ipc magnifier toggle >/dev/null
         step "game hud"; ipc gamehud on >/dev/null; settle; ipc gamehud off >/dev/null
         for f in dashboard quickactions; do
             step "feature $f off / on"; ipc config set "features.$f" false >/dev/null; settle; ipc config set "features.$f" true >/dev/null; settle

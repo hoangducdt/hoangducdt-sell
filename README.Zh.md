@@ -182,6 +182,7 @@ hoangducdt-sell-setup --groups onedrive   # （可选）OneDrive：安装 go、f
 | Mod+/ | 快捷键表 |
 | Mod+Alt+L | 锁屏 |
 | Mod+Alt+S | 开关 Orca 屏幕阅读器 |
+| Mod+Alt+Z | 在定格的屏幕画面上使用放大镜 |
 | Mod+Alt+Return | 在当前窗口的目录中打开终端 |
 | Print / Ctrl+Print / Alt+Print | 截取区域 / 整个屏幕 / 窗口 |
 | Mod+Shift+R / Mod+Alt+R | 录屏（开始/停止）/ 录制一个区域 |
