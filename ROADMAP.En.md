@@ -41,7 +41,7 @@
 
 ## 5. Audit fixes
 
-- *(no open work — done: `docs/DONE.md`)*
+- [ ] `4.38` `CRITICAL` Audit 12 fixes (reports coming in) → `docs/4.38-audit12-fixes.En.md`
 
 ## 6. Optimization & pre-release verification
 

@@ -41,7 +41,7 @@
 
 ## 5. Sửa lỗi audit
 
-- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
+- [ ] `4.38` `CRITICAL` Sửa lỗi audit lần 12 (đang nhận báo cáo) → `docs/4.38-audit12-fixes.md`
 
 ## 6. Tối ưu & Kiểm định trước Release
 
