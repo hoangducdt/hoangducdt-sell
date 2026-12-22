@@ -28,7 +28,7 @@ test("modeString formats niri mode", () => {
 });
 
 test("toKdl builds output blocks", () => {
-  const k = O.toKdl([{ name: "DP-1", mode: "2560x1080@99.943", scale: 1, x: 0, y: 0, vrr: true }, { name: "DP-3", mode: "1920x1080@74.973", scale: 1.25, x: 2560, y: 0, vrr: false }]);
+  const k = O.toKdl([{ name: "DP-1", mode: "2560x1080@99.943", scale: 1, x: 0, y: 0, vrr: true }, { name: "DP-3", mode: "1920x1080@74.973", scale: 1.25, x: 2560, y: 0, vrr: false }], "", require("../lib/kdl.js"));
   assert.match(k, /output "DP-1" \{/);
   assert.match(k, /mode "2560x1080@99\.943"/);
   assert.match(k, /scale 1\.25/);
@@ -39,14 +39,14 @@ test("toKdl builds output blocks", () => {
 test("toKdl output validates with niri", { skip: spawnSync("which", ["niri"]).status !== 0 }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-out-"));
   const f = path.join(dir, "c.kdl");
-  fs.writeFileSync(f, O.toKdl([{ name: "DP-1", mode: "2560x1080@99.943", scale: 1, x: 0, y: 0, vrr: true }]));
+  fs.writeFileSync(f, O.toKdl([{ name: "DP-1", mode: "2560x1080@99.943", scale: 1, x: 0, y: 0, vrr: true }], "", require("../lib/kdl.js")));
   const r = spawnSync("niri", ["validate", "-c", f], { encoding: "utf8" });
   fs.rmSync(dir, { recursive: true });
   assert.equal(r.status, 0, r.stderr);
 });
 
 test("toKdl writes off for disabled outputs", () => {
-  const k = O.toKdl([{ name: "eDP-1", off: true }]);
+  const k = O.toKdl([{ name: "eDP-1", off: true }], "", require("../lib/kdl.js"));
   assert.match(k, /output "eDP-1" \{\n {4}off\n\}/);
   assert.doesNotMatch(k, /eDP-1[\s\S]*scale/);
 });

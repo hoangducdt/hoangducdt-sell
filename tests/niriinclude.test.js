@@ -4,10 +4,7 @@ const fs = require("node:fs"), os = require("node:os"), path = require("node:pat
 process.env.DOT_LANG = "vi";
 const root = path.join(__dirname, "..");
 
-const included = dir => {
-    const N = require("../lib/niriconf.js");
-    return spawnSync("sh", ["-c", N.INCLUDES_SH, "sh", dir, N.INCLUDE_RE], { encoding: "utf8" }).stdout.trim().split("\n").map(l => l.match(/"([^"]+)"/)[1]);
-};
+const included = dir => spawnSync("bash", [path.join(root, "scripts/niri-cat.sh"), "--sell", dir], { encoding: "utf8" }).stdout.trim().split("\n").filter(x => x);
 
 function sandbox() {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-inc-"));
@@ -91,5 +88,50 @@ test("niri-include.sh: an include with properties counts as there, a commented-o
         for (const f of all) assert.equal(text.split(`sell-${f}.kdl`).length - 1, 1, f);
         assert.match(text, /^include "sell-autostart\.kdl"$/m);
         assert.deepEqual(included(path.dirname(path.join(s.home, ".config/niri/config.kdl"))), all.concat(["autostart"]).map(f => `sell-${f}.kdl`));
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
+test("niri-include.sh: sell-outputs.kdl is included before any output block of the user's (audit 12 R3#2)", () => {
+    for (const [name, text, first] of [["own block", 'output "DP-1" {\n    scale 1\n}\n', true], ["in an included file", 'include "cfg/display.kdl"\n', true], ["none", "layout { gaps 4; }\n", false],
+        ["already last", 'output "DP-1" { scale 1; }\n' + ["colors", "outputs", "input", "layout", "binds", "autostart"].map(f => `include "sell-${f}.kdl"\n`).join(""), true]]) {
+        const s = sandbox();
+        try {
+            const cfg = path.join(s.dots, "config.kdl"), dir = path.join(s.home, ".config/niri");
+            fs.mkdirSync(path.join(dir, "cfg")); fs.writeFileSync(path.join(dir, "cfg/display.kdl"), 'output "DP-2" { scale 2; }\n');
+            fs.writeFileSync(cfg, text);
+            const r = s.run(); assert.equal(r.status, 0, r.stdout + r.stderr);
+            const out = fs.readFileSync(cfg, "utf8");
+            assert.equal(out.startsWith('include "sell-outputs.kdl"\n'), first, name + "\n" + out);
+            assert.equal(out.split("sell-outputs.kdl").length - 1, 1, name);
+            assert.equal(included(dir).length, 6, name);
+            assert.equal(s.run().stdout.trim(), "Đã có đủ include", name);
+            assert.equal(fs.readFileSync(cfg, "utf8"), out, name);
+        } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+    }
+});
+
+test("includes in a block comment, a slashdash or a string are not includes; nested and raw-string ones are (audit 12 R1#11)", () => {
+    const s = sandbox();
+    try {
+        const cfg = path.join(s.dots, "config.kdl"), dir = path.join(s.home, ".config/niri");
+        fs.mkdirSync(path.join(dir, "cfg")); fs.writeFileSync(path.join(dir, "cfg/more.kdl"), 'include "../sell-binds.kdl"\n');
+        fs.writeFileSync(cfg, '/*\ninclude optional=true "sell-input.kdl"\n*/\n/-include "sell-layout.kdl"\nspawn-sh-at-startup "echo\ninclude \\"sell-colors.kdl\\""\ninclude r#"cfg/more.kdl"#\n');
+        assert.deepEqual(included(dir), ["sell-binds.kdl"]);
+        assert.equal(s.run().status, 0);
+        assert.deepEqual(included(dir).sort(), ["autostart", "binds", "colors", "input", "layout", "outputs"].map(f => `sell-${f}.kdl`));
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
+test("niri-include.sh --outputs: only puts the display file in place, never adds includes the user has not asked for (audit 12 R3#2)", () => {
+    const s = sandbox();
+    try {
+        const cfg = path.join(s.dots, "config.kdl"), dir = path.join(s.home, ".config/niri");
+        const run = () => spawnSync("bash", [path.join(root, "scripts/niri-include.sh"), "--outputs"], { encoding: "utf8", env: s.env });
+        assert.equal(run().status, 0);
+        assert.equal(fs.readFileSync(cfg, "utf8"), "// user config\n");
+        assert.ok(fs.existsSync(path.join(dir, "sell-outputs.kdl")));
+        fs.writeFileSync(cfg, 'output "DP-1" { scale 1; }\ninclude "sell-outputs.kdl"\n');
+        assert.equal(run().status, 0);
+        assert.equal(fs.readFileSync(cfg, "utf8"), 'include "sell-outputs.kdl"\noutput "DP-1" { scale 1; }\n');
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });

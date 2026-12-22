@@ -79,11 +79,12 @@ Singleton {
 
     Process {
         id: incCheck
-        command: ["sh", "-c", N.INCLUDES_SH, "sh", root.dir, N.INCLUDE_RE]
+        command: [Quickshell.shellDir + "/scripts/niri-cat.sh", "--sell", root.dir]
         stdout: StdioCollector {
             onStreamFinished: {
                 const m = {};
-                for (const f of root.files) m[f] = text.indexOf(f) >= 0;
+                const have = text.trim().split("\n");
+                for (const f of root.files) m[f] = have.indexOf(f) >= 0;
                 root.included = m;
             }
         }
