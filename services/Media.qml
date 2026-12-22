@@ -39,6 +39,11 @@ Singleton {
         if (active?.canTogglePlaying)
             active.togglePlaying();
     }
+    function halt(p: var): void {
+        if (!p) return;
+        if (p.canPause) p.pause();
+        else if (p.canControl) p.stop();
+    }
     function next(): void {
         if (active?.canGoNext)
             active.next();

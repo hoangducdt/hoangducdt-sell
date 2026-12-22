@@ -104,6 +104,43 @@ RowLayout {
                     : root.p.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
             }
         }
+        Flow {
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.spacing.small
+            visible: MediaTimer.active || !!root.p
+            spacing: Theme.spacing.small
+            Hold { service: MediaTimer; want: root.active }
+            MaterialIcon {
+                icon: "bedtime"
+                fill: MediaTimer.active ? 1 : 0
+                height: 34
+                verticalAlignment: Text.AlignVCenter
+                color: MediaTimer.active ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
+            }
+            Chip {
+                visible: MediaTimer.active
+                text: (MediaTimer.plan?.mode === "track" ? I18n.tr("Dừng khi hết bài · ") : I18n.tr("Dừng nhạc sau ")) + Media.fmt(Math.ceil(MediaTimer.left))
+                icon: "close"
+                selected: true
+                tooltip: I18n.tr("Huỷ hẹn giờ dừng nhạc")
+                onClicked: MediaTimer.cancel()
+            }
+            Repeater {
+                model: MediaTimer.active ? [] : MediaTimer.presets
+                Chip {
+                    required property int modelData
+                    text: modelData + "′"
+                    tooltip: I18n.tr("Dừng nhạc sau %1 phút").arg(modelData)
+                    onClicked: MediaTimer.set(modelData)
+                }
+            }
+            Chip {
+                visible: !MediaTimer.active && (root.p?.length ?? 0) > 0
+                text: I18n.tr("Hết bài")
+                tooltip: I18n.tr("Dừng khi bài đang phát kết thúc")
+                onClicked: MediaTimer.endOfTrack()
+            }
+        }
     }
 
     Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.colors.m3outlineVariant }

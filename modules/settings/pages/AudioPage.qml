@@ -113,6 +113,18 @@ ColumnLayout {
                 Chip { visible: Media.pinned !== ""; text: I18n.tr("Bỏ ghim"); icon: "close"; onClicked: Config.set("media.pinnedPlayer", "") }
             }
 
+            SettingRow {
+                icon: "pause_circle"; title: I18n.tr("Dừng nhạc khi khoá màn hình hoặc máy ngủ")
+                description: I18n.tr("Tạm dừng mọi trình phát đang chạy lúc đó")
+                CfgSwitch { key: "media.pauseOnLock"; def: false }
+            }
+            SettingRow {
+                visible: MediaPause.on
+                icon: "play_circle"; title: I18n.tr("Phát tiếp khi mở khoá")
+                description: I18n.tr("Chỉ những trình phát đã bị dừng vì khoá hoặc ngủ")
+                CfgSwitch { key: "media.resumeOnUnlock"; def: false }
+            }
+
             Process {
                 id: portsRead
                 running: true

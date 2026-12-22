@@ -220,6 +220,8 @@ recorder.replaySeconds
 recorder.replayAudio
 media.lyrics
 media.pinnedPlayer
+media.pauseOnLock
+media.resumeOnUnlock
 screenCorners.enabled
 screenCorners.radius
 windows.edgeHints
