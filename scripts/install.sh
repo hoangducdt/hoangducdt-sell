@@ -92,11 +92,13 @@ if [ "$MODE" = uninstall ]; then
     say "$(t "Bỏ symlink ~/.config/quickshell/hoangducdt")"
     [ -L "$cfg/quickshell/hoangducdt" ] && run rm -f "$cfg/quickshell/hoangducdt"
     for f in "$cfg/niri/config.kdl" "$cfg/niri"/cfg/*.kdl; do
-        [ -f "$f" ] && grep -q '^[[:space:]]*include "[^"]*sell-[a-z]*\.kdl"' "$f" || continue
+        [ -f "$f" ] || continue
+        drop="$(LC_ALL=C awk -f "$repo/scripts/niri-nodes.awk" -- "$f" | awk -F'\t' '$1 == "include" && $4 ~ /(^|\/)sell-[a-z]*\.kdl$/ { print $2 }' | tr '\n' ' ')"
+        [ -n "$drop" ] || continue
         say "$(t "Bỏ include sell-*.kdl khỏi %1 (sao lưu + kiểm tra hợp lệ)" "${f#"$cfg"/}")"
         tmp="$(mktemp)"
-        awk '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) {
-                if (l[i] ~ /^[[:space:]]*include "[^"]*sell-[a-z]*\.kdl"/ || l[i] ~ /^\/\/ Added by sell \(Settings\)/) continue
+        awk -v drop=" $drop" '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) {
+                if (index(drop, " " i " ") || l[i] ~ /^\/\/ Added by sell \(Settings\)/) continue
                 if (l[i] ~ /^[[:space:]]*$/ && i < NR && l[i + 1] ~ /^\/\/ Added by sell \(Settings\)/) continue
                 print l[i] } }' "$f" > "$tmp"
         [ "$DRY" = 1 ] || bash "$repo/scripts/niri-cfg-write.sh" "$f" < "$tmp"
@@ -234,11 +236,12 @@ if [ "$OD_DO" = 1 ]; then
         for a in "${OD_ON[@]}"; do mkdir -p -- "$(dirname -- "$(od_pend "$a")")" && printf '\n' > "$(od_pend "$a")"; done
     fi
     progress "$(t "%1: build và cài" "$od_names")"
+    tmpd_od="$(mktemp)"
     run sudo -k 2>/dev/null || true
     if [ "$DRY" = 1 ]; then
         run bash "$odbuild"
         for a in "${OD_ON[@]}"; do run systemctl --user enable --now "sell-$a.service"; done
-    elif out="$(bash "$odbuild")"; then
+    elif out="$(bash "$odbuild" 2>"$tmpd_od")"; then
         for a in "${OD_ON[@]}"; do
             run systemctl --user enable --now "sell-$a.service" >/dev/null 2>&1 && { rm -f -- "$(od_pend "$a")"; continue; }
             if run systemctl --user enable "sell-$a.service" >/dev/null 2>&1; then
@@ -249,8 +252,10 @@ if [ "$OD_DO" = 1 ]; then
             fi
         done
     else
-        OD_WARN="$out"
+        OD_WARN="${out:-$(tail -n 1 "$tmpd_od")}"
+        [ -n "$OD_WARN" ] || OD_WARN="$(t "build không xong — chạy lại install.sh")"
     fi
+    rm -f -- "$tmpd_od"
 fi
 
 progress "$(t "Liên kết cấu hình (qs -c hoangducdt)")"
@@ -294,4 +299,5 @@ if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được tr
 if [ -n "$LED_FAIL" ]; then echo; echo "!! $(t "Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh" "$LED_FAIL")" >&2; rc=1; fi
 if [ -n "$OD_WARN" ]; then echo; echo "!! $(t "%1: %2" "$od_names" "$OD_WARN")" >&2; rc=1; fi
 [ $rc = 0 ] && say "$(t "Xong. Đăng nhập niri (hoặc chạy: %1)." "$cfg/quickshell/hoangducdt/scripts/run.sh")"
+[ ${#OD_ON[@]} -gt 0 ] && [ -z "$OD_WARN" ] && say "$(t "%1: đăng nhập trong shell, Cài đặt › Ổ mạng & đám mây" "$od_names")"
 exit $rc

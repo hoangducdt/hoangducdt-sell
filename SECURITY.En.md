@@ -65,7 +65,7 @@ when the fix is on `main`; the advisory is published after that, crediting you i
 - **API keys never on a command line or in a config file.** Keys stay in the keyring, reach `curl`
   through a file descriptor (never visible in `/proc/*/cmdline`), and are sent only over `https://`
   (except to `localhost`).
-- **Cloud drive tokens are readable by your account only.** The Google token is in the keyring; the OneDrive token is in a `0600`
+- **Cloud drive tokens are readable by your account only.** The Google token is in the keyring (in a `0600` file for as long as the keyring refuses it); the OneDrive token is in a `0600`
   file in the daemon's state folder.
 - **Downloads are checked.** The whisper model is checked against its sha256 before use.
 - **Fingerprint unlock through PAM.** The lock screen uses the shell's own PAM file (`assets/pam/sell-fprint`) and does not edit `/etc/pam.d`; the password always works.

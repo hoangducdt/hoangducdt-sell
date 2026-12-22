@@ -182,7 +182,6 @@ Singleton {
     function update(): void {
         if (updater.running) return;
         updateFailed = false;
-        updater.enableAfter = false;
         updater.running = true;
     }
     property bool buildFailed: false
@@ -232,9 +231,7 @@ Singleton {
     }
     Process {
         id: updater
-        property bool enableAfter: false
-        command: ["sh", "-c", 'bash "$1" >/dev/null 2>&1 && systemctl --user $2 "$3"', "sh", root.buildScript,
-                  enableAfter ? "enable --now" : "try-restart", root.spec.unit]
+        command: ["bash", root.buildScript]
         onExited: code => { root.updateFailed = code !== 0; buildCheckProc.running = true; which.running = true; }
     }
     property real keepDeletedDays: 7

@@ -426,3 +426,39 @@ test("SECURITY.md names every root helper install.sh installs, in all three lang
         assert.match(text, /google_app\.go/, f);
     }
 });
+
+test("install.sh --uninstall: includes with properties go too, commented ones stay (audit 12 R1#11)", () => {
+    const s = sandbox();
+    try {
+        const cfg = path.join(s.home, ".config/niri/config.kdl");
+        fs.mkdirSync(path.dirname(cfg), { recursive: true });
+        fs.writeFileSync(cfg, '/*\ninclude "sell-input.kdl"\n*/\ninclude optional=true "sell-autostart.kdl"\nlayout { gaps 4; }\n');
+        const r = s.run("--uninstall");
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(fs.readFileSync(cfg, "utf8"), '/*\ninclude "sell-input.kdl"\n*/\nlayout { gaps 4; }\n');
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
+test("install.sh: a cloud drive build that fails without a word on stdout is still a failure (audit 12 R1#6)", () => {
+    const s = odSandbox("stale", 7);
+    try {
+        const fake = path.join(s.d, "od-build");
+        fs.writeFileSync(fake, `#!/bin/sh\n[ "$1" = --check ] && { echo stale; exit 0; }\necho "built, but not restarted" >&2\nexit 7\n`, { mode: 0o755 });
+        let r = s.run("--yes", "--groups", "none");
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /built, but not restarted/);
+        fs.writeFileSync(fake, `#!/bin/sh\n[ "$1" = --check ] && { echo stale; exit 0; }\nexit 6\n`, { mode: 0o755 });
+        r = s.run("--yes", "--groups", "none");
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /build không xong/);
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
+test("install.sh --groups gdrive says where to sign in (audit 12 R4#7)", () => {
+    const s = odSandbox("missing");
+    try {
+        const r = s.run("--yes", "--groups", "gdrive");
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.match(r.stdout, /Google Drive: đăng nhập trong shell/);
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});

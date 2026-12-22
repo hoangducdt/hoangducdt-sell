@@ -21,7 +21,7 @@ ColumnLayout {
     function liveOf(name: string): var {
         const o = outputs[name];
         const cur = o.modes[o.current_mode ?? 0] ?? o.modes[0];
-        return { name, mode: Out.modeString(cur), scale: o.logical?.scale ?? 1, x: o.logical?.x ?? 0, y: o.logical?.y ?? 0, transform: Out.transformName(o.logical?.transform),
+        return { name, mode: Out.modeString(cur), custom: o.is_custom_mode === true, scale: o.logical?.scale ?? 1, x: o.logical?.x ?? 0, y: o.logical?.y ?? 0, transform: Out.transformName(o.logical?.transform),
                  vrr: Out.vrrMode({ name: idOf(name), port: name }, DisplayApply.text, Kdl.parse, o.vrr_enabled ?? false),
                  focus: Out.startFocus({ name: idOf(name), port: name }, DisplayApply.text, Kdl.parse) };
     }
@@ -45,11 +45,11 @@ ColumnLayout {
     function apply(): void {
         const all = Object.keys(outputs).map(n => outputs[n].logical ? editOf(n) : { name: n, keep: true });
         const changed = all.filter(x => !x.keep && edits[x.name]);
-        const known = e => Object.assign({}, e, { transform: edits[e.name]?.transform, vrr: outputs[e.name].vrr_supported ? e.vrr : undefined });
-        const text = Out.toKdl(all.map(e => Object.assign({}, e.keep ? e : known(e), { port: e.name, name: idOf(e.name) })), DisplayApply.text, Kdl.parse);
+        const known = e => Object.assign({}, e, { custom: e.custom && edits[e.name]?.mode === undefined, transform: edits[e.name]?.transform, vrr: outputs[e.name].vrr_supported ? e.vrr : undefined });
+        const outs = all.map(e => Object.assign({}, e.keep ? e : known(e), { port: e.name, name: idOf(e.name), ident: Out.outputId(Object.assign({ name: e.name }, outputs[e.name])) }));
         DisplayApply.start([].concat(...changed.map(e => Out.commands(known(e)))),
                            [].concat(...changed.map(e => Out.commands(Object.assign(known(e), liveOf(e.name), { vrr: outputs[e.name].vrr_supported ? liveOf(e.name).vrr : undefined })))),
-                           text, changed.some(e => Out.risky(liveOf(e.name), known(e))));
+                           outs, changed.some(e => Out.risky(liveOf(e.name), known(e))));
         edits = {};
     }
 
@@ -62,7 +62,11 @@ ColumnLayout {
 
     spacing: Theme.spacing.small
 
-    Component.onCompleted: DisplayProfiles.refresh()
+    Component.onCompleted: { DisplayProfiles.refresh(); NiriConf.checkIncludes(); }
+    readonly property var elsewhere: {
+        const all = names.map(n => ({ name: idOf(n), port: n })), done = Out.foreign(all, DisplayApply.text, Kdl.parse);
+        return Out.foreign(all, NiriConf.userKdl, Kdl.parse).filter(n => !done.includes(n));
+    }
 
     SectionTitle { text: "Màn hình" }
 
@@ -254,9 +258,14 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: I18n.tr("Lưu vào ~/.config/niri/sell-outputs.kdl — thêm include \"sell-outputs.kdl\" vào niri config để giữ sau khi khởi động lại"); size: "small"; color: Theme.colors.m3outline }
-        Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; visible: DisplayApply.pending === null; onClicked: page.apply() }
+        Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; visible: DisplayApply.pending === null; enabled: !DisplayApply.busy; onClicked: page.apply() }
     }
 
+    StyledText {
+        visible: page.elsewhere.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3tertiary
+        text: I18n.tr("%1 còn được khai báo ở tệp niri khác của bạn. Bấm Áp dụng thì thiết lập ở đây được dùng thay, các dòng riêng của bạn được chép theo").arg(page.elsewhere.join(", "))
+    }
+    StyledText { visible: DisplayApply.message !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error; text: DisplayApply.message }
     SettingRow {
         visible: DisplayApply.pending !== null
         icon: "timer"; title: I18n.tr("Giữ thiết lập màn hình này?")

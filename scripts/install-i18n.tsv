@@ -41,6 +41,7 @@ Lỗi: %1 đã tồn tại và không phải symlink, không ghi đè.	Error: %1
 Cảnh báo: cả %1 và %2 đều có dữ liệu — không tự gộp; chuyển tay những gì cần giữ.	Warning: both %1 and %2 hold data — not merged automatically; move what you want to keep by hand.	警告：%1 和 %2 都有数据 —— 不会自动合并；请手动移动需要保留的内容。
 Không thấy %1	%1 not found	找不到 %1
 Đã có đủ include	All includes are already there	include 已齐全
+Đã đưa sell-outputs.kdl lên đầu để thiết lập màn hình của shell có tác dụng (sao lưu: %1)	Moved sell-outputs.kdl to the top so the shell's display settings take effect (backup: %1)	已将 sell-outputs.kdl 移到开头，使 shell 的显示器设置生效（备份：%1）
 Đã thêm %1 dòng include (sao lưu: %2)	Added %1 include lines (backup: %2)	已添加 %1 行 include（备份：%2）
 niri không nhận config sau khi thêm — không ghi gì: %1	niri rejects the config with them added — nothing written: %1	添加后 niri 不接受该配置 —— 未写入任何内容：%1
 Xoá các tệp template màu đã tạo (trừ tệp bạn đã sửa)	Remove the colour-template files it made (not the ones you edited)	删除颜色模板生成的文件（您修改过的除外）
@@ -53,3 +54,5 @@ Gỡ quy tắc udev đèn bàn phím của shell — cần sudo	Removing the she
 Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh	Could not install the keyboard-LED udev rule: %1 — run install.sh again	未能安装键盘指示灯 udev 规则：%1——请重新运行 install.sh
 %1: %2	%1: %2	%1：%2
 Ổ đám mây	Cloud drives	云盘
+build không xong — chạy lại install.sh	the build did not finish — run install.sh again	构建未完成 — 请重新运行 install.sh
+%1: đăng nhập trong shell, Cài đặt › Ổ mạng & đám mây	%1: sign in from the shell, Settings › Network & cloud drives	%1：在 shell 中登录，设置 › 网络与云盘

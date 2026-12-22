@@ -62,7 +62,7 @@ advisory được công bố sau đó, ghi công bạn nếu bạn muốn.
 - **Khoá API không nằm trên dòng lệnh hay trong file cấu hình.** Khoá ở keyring, được đưa vào `curl`
   qua file descriptor (không lộ trong `/proc/*/cmdline`), và chỉ gửi qua `https://` (trừ
   `localhost`).
-- **Token ổ đám mây chỉ tài khoản của bạn đọc được.** Token Google nằm trong keyring; token OneDrive nằm trong tệp quyền `0600`
+- **Token ổ đám mây chỉ tài khoản của bạn đọc được.** Token Google nằm trong keyring (keyring không nhận thì tạm ở tệp `0600`); token OneDrive nằm trong tệp quyền `0600`
   thuộc thư mục trạng thái của daemon.
 - **Tải về được kiểm tra.** Model whisper tải về được kiểm tra sha256 trước khi dùng.
 - **Mở khoá bằng vân tay qua PAM.** Màn khoá dùng tệp PAM riêng của shell (`assets/pam/sell-fprint`), không sửa `/etc/pam.d`; mật khẩu luôn dùng được.

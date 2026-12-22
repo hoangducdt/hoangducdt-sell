@@ -77,7 +77,7 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     assert.doesNotMatch(calls(d), /enable/, "building never turns OneDrive on: Settings / install.sh decide");
     assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
     fs.renameSync(h(d, ".config/systemd/user/sell-gdrive.service"), h(d, "g.service"));
-    assert.equal(run(d, ["--check"]).stdout.trim(), "missing");
+    assert.equal(run(d, ["--check"]).stdout.trim(), "stale", "an install from before the second unit is updated, not taken for none (audit 12 R1#5)");
     fs.renameSync(h(d, "g.service"), h(d, ".config/systemd/user/sell-gdrive.service"));
     fs.appendFileSync(h(d, ".local/share/hoangducdt/onedrive/VERSION"), "x");
     assert.equal(run(d, ["--check"]).stdout.trim(), "stale");
@@ -209,5 +209,45 @@ test("build while the service runs: a restart that fails is not ok, and the buil
     assert.notEqual(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stderr, /restart/);
     assert.notEqual(run(d, ["--check"], { ACTIVE: "1" }).stdout.trim(), "ok");
+    fs.rmSync(d, { recursive: true });
+});
+
+test("a partial install is told from none, updated and removed whole (audit 12 R1#5)", () => {
+    for (const left of [".local/bin/sell-onedrive", ".config/systemd/user/sell-onedrive.service"]) {
+        const d = scratch();
+        fs.mkdirSync(path.dirname(h(d, left)), { recursive: true });
+        fs.writeFileSync(h(d, left), "#!/bin/sh\n", { mode: 0o755 });
+        assert.equal(run(d, ["--check"]).stdout.trim(), "stale", left);
+        assert.equal(run(d, []).status, 0);
+        assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
+        assert.equal(run(d, ["--uninstall"]).status, 0);
+        assert.equal(run(d, ["--check"]).stdout.trim(), "missing", left);
+        fs.rmSync(d, { recursive: true });
+    }
+});
+
+test("a build that cannot start leaves its reason for Settings to offer Reinstall (audit 12 D1#4)", () => {
+    const d = scratch(), err = h(d, ".local/share/hoangducdt/onedrive/build-error");
+    assert.equal(run(d, [], { SELL_ONEDRIVE_BINDIR: path.join(d, "my bin") }).status, 65);
+    assert.match(fs.readFileSync(err, "utf8"), /unsupported path/);
+    fs.rmSync(err);
+    const { spawn } = require("node:child_process");
+    const lock = h(d, ".local/share/hoangducdt/onedrive/.build.lock");
+    const holder = spawn("flock", [lock, "sleep", "5"]);
+    spawnSync("sleep", ["0.4"]);
+    const r = run(d, [], { SELL_ONEDRIVE_LOCK_WAIT: "0" });
+    holder.kill();
+    assert.equal(r.status, 6, r.stdout + r.stderr);
+    assert.match(fs.readFileSync(err, "utf8"), /another build/);
+    fs.rmSync(d, { recursive: true });
+});
+
+test("Settings' update leaves restarting to the build script, which restarts each running service once (audit 12 R1#18)", () => {
+    const qml = fs.readFileSync(path.join(__dirname, "../services/CloudDrive.qml"), "utf8");
+    const updater = qml.slice(qml.indexOf("id: updater"), qml.indexOf("property real keepDeletedDays"));
+    assert.doesNotMatch(updater, /systemctl/);
+    const d = scratch();
+    assert.equal(run(d, [], { ACTIVE: "1" }).status, 0);
+    assert.equal((calls(d).match(/try-restart/g) || []).length, 2);
     fs.rmSync(d, { recursive: true });
 });
