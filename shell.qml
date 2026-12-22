@@ -52,7 +52,7 @@ ShellRoot {
     Component.onCompleted: {
         ThemeExport.init();
         Clipboard.refresh();
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, DriveHealth.on, NetUsage.on, Crashes.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn, Rgb.enabled, GameProfiles.key];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, MicClean.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, DriveHealth.on, NetUsage.on, Crashes.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn, Rgb.enabled, GameProfiles.key];
     }
 
     Background {}
@@ -411,6 +411,13 @@ ShellRoot {
         function preset(name: string): void { Equalizer.applyPreset(name); }
         function mono(on: bool): void { Equalizer.setMono(on); }
         function status(): string { return JSON.stringify({ enabled: Equalizer.enabled, mono: Equalizer.mono, preset: Equalizer.preset, target: Equalizer.target, gains: Equalizer.gains }); }
+    }
+
+    IpcHandler {
+        target: "micclean"
+        function toggle(): void { MicClean.setEnabled(!MicClean.enabled); }
+        function enable(on: bool): void { MicClean.setEnabled(on); }
+        function status(): string { return JSON.stringify({ enabled: MicClean.enabled, running: MicClean.running, target: MicClean.target, activeTarget: MicClean.activeTarget, sources: MicClean.sourceNames, error: MicClean.error }); }
     }
 
     IpcHandler {
