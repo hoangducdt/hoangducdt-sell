@@ -30,7 +30,7 @@ Singleton {
     onQuietCfgKeyChanged: updateQuiet()
     Component.onCompleted: updateQuiet()
     Timer { id: quietTimer; onTriggered: root.updateQuiet() }
-    readonly property bool autoDnd: Nf.autoDnd({ recording: Recorder.recording || (Privacy.usage?.screen?.length ?? 0) > 0, fullscreen: Niri.fullscreen, quiet: root.quiet },
+    readonly property bool autoDnd: Nf.autoDnd({ recording: Recorder.recording || ScreenMirror.running || (Privacy.usage?.screen?.length ?? 0) > 0, fullscreen: Niri.fullscreen, quiet: root.quiet },
                                                { dndWhileRecording: Config.get("notifications.dndWhileRecording", true), dndFullscreen: Config.get("notifications.dndFullscreen", false) }) ?? false
     readonly property bool silenced: dnd || autoDnd
     readonly property var apps: Nf.knownApps(history, muted)

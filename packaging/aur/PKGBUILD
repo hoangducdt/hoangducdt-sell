@@ -65,6 +65,7 @@ optdepends=(
     'wf-recorder: Quay màn hình và chỉnh ảnh chụp'
     'gpu-screen-recorder: Quay màn hình và chỉnh ảnh chụp'
     'swappy: Quay màn hình và chỉnh ảnh chụp'
+    'wl-mirror: Trình chiếu một màn sang màn khác (wl-mirror)'
     'zint: Mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract)'
     'zbar: Mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract)'
     'tesseract: Mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract)'

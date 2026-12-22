@@ -94,6 +94,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | 组 | 内容 |
 | --- | --- |
 | `record` | 录屏、截图编辑（wf-recorder、gpu-screen-recorder、swappy） |
+| `mirror` | 将一个屏幕镜像到另一个屏幕（wl-mirror） |
 | `codes` | 二维码 / 条形码：生成（zint）、扫描二维码并识别截图中的文字（zbar、tesseract） |
 | `login` | 与外壳主题一致的 SDDM 登录界面 + Plymouth 开机画面 |
 | `voice` | AI 标签页中的语音转文字（本机运行 whisper.cpp） |

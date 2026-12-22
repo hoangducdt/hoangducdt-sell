@@ -16,7 +16,7 @@ import "../../lib/qstiles.js" as Qs
 
 DrawerWindow {
     id: win
-    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, wol: tile_wol, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, couch: tile_couch, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, osk: tile_osk, printers: tile_printers })
+    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, wol: tile_wol, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, couch: tile_couch, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, mirror: tile_mirror, osk: tile_osk, printers: tile_printers })
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
     open: ShellState.openPanel === "syspanel"
@@ -323,6 +323,16 @@ DrawerWindow {
                             sublabel: AutoRotate.locked ? I18n.tr("Giữ hướng hiện tại") : I18n.tr("Tự xoay theo cảm biến")
                             checked: AutoRotate.locked
                             onToggled: AutoRotate.toggleLock()
+                        }
+                    }
+                    Component {
+                        id: tile_mirror
+                        QuickToggle {
+                            icon: "cast"
+                            label: I18n.tr("Trình chiếu")
+                            sublabel: ScreenMirror.running ? ScreenMirror.from + " → " + ScreenMirror.to : !ScreenMirror.available ? I18n.tr("Cần wl-mirror") : ScreenMirror.possible ? I18n.tr("Tắt") : I18n.tr("Cần hai màn")
+                            checked: ScreenMirror.running
+                            onToggled: ScreenMirror.toggle()
                         }
                     }
                     Component {

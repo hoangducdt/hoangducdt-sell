@@ -63,6 +63,7 @@ pkgbase = hoangducdt-sell-git
 	optdepends = wf-recorder: Quay màn hình và chỉnh ảnh chụp
 	optdepends = gpu-screen-recorder: Quay màn hình và chỉnh ảnh chụp
 	optdepends = swappy: Quay màn hình và chỉnh ảnh chụp
+	optdepends = wl-mirror: Trình chiếu một màn sang màn khác (wl-mirror)
 	optdepends = zint: Mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract)
 	optdepends = zbar: Mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract)
 	optdepends = tesseract: Mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract)

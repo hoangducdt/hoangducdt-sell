@@ -245,6 +245,13 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "mirror"
+        function toggle(): void { ScreenMirror.toggle(); }
+        function start(from: string, to: string): string { return ScreenMirror.start(from, to); }
+        function stop(): void { ScreenMirror.stop(); }
+        function state(): string { return JSON.stringify({ running: ScreenMirror.running, from: ScreenMirror.from, to: ScreenMirror.to, available: ScreenMirror.available }); }
+    }
+    IpcHandler {
         target: "osk"
         function toggle(): void { Osk.toggle(); }
     }

@@ -162,6 +162,9 @@ calendar.remoteHours
 software.searchAur
 sticky.enabled
 sticky.apps
+mirror.scaling
+mirror.cursor
+mirror.target
 memPressure.warn
 memPressure.warnPct
 memPressure.critPct

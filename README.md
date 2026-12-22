@@ -105,6 +105,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | Nhóm | Nội dung |
 | --- | --- |
 | `record` | quay màn hình, chỉnh ảnh chụp (wf-recorder, gpu-screen-recorder, swappy) |
+| `mirror` | trình chiếu một màn sang màn khác (wl-mirror) |
 | `codes` | mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract) |
 | `login` | màn đăng nhập SDDM + màn khởi động Plymouth theo theme của shell |
 | `voice` | nói thành chữ trong tab AI (whisper.cpp chạy trên máy) |

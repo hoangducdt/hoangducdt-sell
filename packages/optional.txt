@@ -3,6 +3,8 @@
 wf-recorder
 gpu-screen-recorder
 swappy
+## mirror | Trình chiếu một màn sang màn khác (wl-mirror)
+wl-mirror
 ## codes | Mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract)
 zint
 zbar

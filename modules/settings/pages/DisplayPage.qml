@@ -236,6 +236,9 @@ ColumnLayout {
         CfgSlider { from: 1; to: 20; suffix: "%"; key: "brightness.stepPct"; def: 5 }
     }
 
+    SectionTitle { text: "Trình chiếu" }
+    MirrorSection { Layout.fillWidth: true }
+
     SectionTitle { text: "Hồ sơ màn hình" }
     SettingRow {
         icon: "dock"; title: I18n.tr("Tự áp hồ sơ khi cắm/rút màn")

@@ -113,6 +113,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | Group | Contents |
 | --- | --- |
 | `record` | screen recording, screenshot editing (wf-recorder, gpu-screen-recorder, swappy) |
+| `mirror` | mirror one screen onto another (wl-mirror) |
 | `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |
 | `login` | SDDM login screen + Plymouth boot splash in the shell's theme |
 | `voice` | speech to text in the AI tab (whisper.cpp running locally) |
