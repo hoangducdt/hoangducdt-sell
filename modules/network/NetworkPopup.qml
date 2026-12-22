@@ -163,7 +163,7 @@ DrawerWindow {
     }
 
     onOpenChanged: {
-        if (open) { askFor = ""; Sounds.play("swoosh"); if (wifi) Network.scan(); wake(); }
+        if (open) { askFor = ""; Sounds.play("swoosh"); if (wifi) Network.scan(); wake(); NetUsage.sample(); }
         else if (adapter?.discovering) adapter.discovering = false;
     }
     onModeChanged: { askFor = ""; selNode = null; pickKey = ""; pickBt = ""; if (open && wifi) Network.scan(); }
@@ -196,7 +196,8 @@ DrawerWindow {
         padding: 0
         panelWidth: 600
         HoverHandler { onPointChanged: win.wake() }
-        panelHeight: Math.min(height, 680 + (win.audio ? profRow.height + profRow.anchors.bottomMargin + volRow.height + volRow.anchors.bottomMargin : 0))
+        panelHeight: Math.min(height, 680 + (win.audio ? profRow.height + profRow.anchors.bottomMargin + volRow.height + volRow.anchors.bottomMargin : 0)
+            + dataRow.height + dataRow.anchors.bottomMargin)
 
 
         RowLayout {
@@ -248,7 +249,7 @@ DrawerWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: header.bottom
-            anchors.bottom: dnsRow.visible ? dnsRow.top : footer.top
+            anchors.bottom: dnsRow.visible ? dnsRow.top : dataRow.top
             readonly property real cx: width / 2
             readonly property real cy: height / 2
             readonly property real rO: Orbit.ringRadius(width, height, 48, 40)
@@ -649,7 +650,7 @@ DrawerWindow {
             visible: win.showInfo && win.wifi && Network.connected && (VpnExtra.dnsGlobalMode || VpnExtra.dnsDev !== "")
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottom: footer.top
+            anchors.bottom: dataRow.top
             anchors.leftMargin: Theme.padding.large * 2
             anchors.rightMargin: Theme.padding.large * 2
             anchors.bottomMargin: Theme.spacing.small
@@ -673,6 +674,18 @@ DrawerWindow {
                 color: VpnExtra.dnsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                 text: VpnExtra.dnsError || VpnExtra.dnsShown
             }
+        }
+
+        DataUsage {
+            id: dataRow
+            visible: win.wifi && NetUsage.on
+            height: visible ? implicitHeight : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: footer.top
+            anchors.leftMargin: Theme.padding.large * 2
+            anchors.rightMargin: Theme.padding.large * 2
+            anchors.bottomMargin: visible ? Theme.spacing.small : 0
         }
 
         StyledText {

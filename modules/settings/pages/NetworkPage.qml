@@ -9,6 +9,7 @@ import ".."
 import "../../../lib/vpnextra.js" as V
 import "../../../lib/nmcli.js" as Nm
 import "../../../lib/reveal.js" as Rv
+import "../../../lib/netusage.js" as NU
 
 ColumnLayout {
     id: page
@@ -151,6 +152,30 @@ ColumnLayout {
                     prof: modelData
                     open: page.openProfile === modelData.uuid
                     onToggled: page.openProfile = open ? "" : modelData.uuid
+                }
+            }
+
+            SectionTitle { text: I18n.tr("Dữ liệu mạng đã dùng") }
+            SettingRow {
+                icon: "data_usage"; title: I18n.tr("Đếm dữ liệu mạng theo ngày và tháng")
+                description: I18n.tr("Chỉ card thật (không tính VPN, Docker, loopback); giữ 13 tháng trên máy này; xem ở bảng Wi-Fi")
+                CfgSwitch { key: "network.usage"; def: true }
+            }
+            SettingRow {
+                enabled: NetUsage.on; opacity: enabled ? 1 : 0.4; icon: "speed"; title: I18n.tr("Giới hạn mỗi tháng")
+                description: I18n.tr("Báo một lần ở 80% và một lần ở 100%; 0 = không giới hạn")
+                CfgSlider { from: 0; to: 5000; stepSize: 10; suffix: " GB"; key: "network.usageLimitGB"; def: 0 }
+            }
+            SettingRow {
+                visible: NetUsage.hasData
+                icon: "bar_chart"; title: I18n.tr("Dữ liệu đã đếm")
+                description: I18n.tr("Hôm nay") + ": " + NU.human(NetUsage.today.rx + NetUsage.today.tx) + " · " + I18n.tr("Tháng này") + ": " + NU.human(NetUsage.month.rx + NetUsage.month.tx)
+                Chip {
+                    property bool armed: false
+                    text: armed ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá hết")
+                    icon: "delete_sweep"
+                    selected: armed
+                    onClicked: { if (armed) NetUsage.clear(); armed = !armed; }
                 }
             }
         }
