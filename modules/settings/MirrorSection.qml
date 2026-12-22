@@ -9,7 +9,7 @@ import "../../lib/mirror.js" as M
 ColumnLayout {
     id: root
     spacing: Theme.spacing.small
-    readonly property var plan: M.pick(ScreenMirror.screens, Niri.focusedOutput ?? "", Config.get("mirror.target", ""))
+    readonly property var plan: M.pick(ScreenMirror.screens, Niri.focusedOutput ?? "", ScreenMirror.targetPort)
     Component.onCompleted: ScreenMirror.check()
 
     SettingRow {
@@ -19,6 +19,13 @@ ColumnLayout {
             : !root.plan ? I18n.tr("Cần từ hai màn hình đang bật")
             : I18n.tr("Màn kia hiện y hệt màn đang dùng, vd máy chiếu. Thông báo tạm im trong lúc chiếu nếu đang bật Tự Không làm phiền khi quay / chia sẻ màn hình")
         Chip {
+            visible: !ScreenMirror.available && !Software.busy
+            text: I18n.tr("Cài"); icon: "download"; selected: true
+            onClicked: Software.installPackages(["wl-mirror"])
+        }
+        Connections { target: Software; function onBusyChanged(): void { if (!Software.busy) ScreenMirror.check(); } }
+        Chip {
+            visible: ScreenMirror.available
             text: ScreenMirror.running ? I18n.tr("Dừng chiếu") : I18n.tr("Bắt đầu chiếu"); icon: ScreenMirror.running ? "stop" : "play_arrow"
             selected: ScreenMirror.running
             enabled: ScreenMirror.running || ScreenMirror.possible; opacity: enabled ? 1 : 0.4
@@ -30,7 +37,7 @@ ColumnLayout {
         icon: "output"; title: I18n.tr("Chiếu lên màn")
         Segmented {
             options: [{ value: "", label: I18n.tr("Tự chọn") }].concat(ScreenMirror.screens.map(s => ({ value: s, label: s })))
-            value: Config.get("mirror.target", ""); onPicked: v => Config.set("mirror.target", v)
+            value: ScreenMirror.targetPort; onPicked: v => Config.set("mirror.target", v ? Config.screenKey(v) : "")
         }
     }
     SettingRow {
