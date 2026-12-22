@@ -267,6 +267,7 @@
 - [x] `6.139` 栏上的 AI 用量限额芯片：Claude Code · Codex · Antigravity（2026-12-17；三个子任务） → `docs/6.139-ai-usage.Zh.md`
 - [x] `6.166.1` 仪表板“磁盘”选项卡中的硬盘健康（通过 UDisks2 读取 SMART，无需 root），硬盘即将损坏时提醒一次；系统面板的电池卡片显示健康度和充电循环（2026-12-22，代码和测试，嵌套 niri 中使用 5 块真实硬盘，损坏硬盘和电池为模拟） → `docs/6.166.1-drive-battery-health.Zh.md`
 - [x] `6.166.6` 按日和月统计网络流量：网络面板显示今天、本月和 14 天图表；每月限额在 80% 和 100% 时提醒；不统计 VPN 和 Docker（2026-12-22，代码和测试，嵌套 niri；重启机器和睡眠 / 唤醒未验证） → `docs/6.166.6-network-data-usage.Zh.md`
+- [x] `6.166.7` 应用崩溃提醒：每个应用每小时一条通知并附次数，可查看详情或忽略；不包括嵌套 / 无头会话（2026-12-22，代码和测试，嵌套 niri；Flatpak 和 Steam 游戏的真实崩溃未验证） → `docs/6.166.7-crash-notice.Zh.md`
 - [x] `6.164` 设置中的键盘和鼠标测试：104 键键盘、鼠标按键、滚动、连击提示；测试时快捷键暂停（2026-12-22，代码和测试，嵌套 niri；真实按下 Super+… 未验证） → `docs/6.164-keyboard-mouse-tester.Zh.md`
 - [x] `6.163` 测试手柄时不控制系统：“仅发送到此测试”让测试区独占手柄（`EVIOCGRAB`），离开页面自动释放（2026-12-22，代码和测试，在嵌套 niri 中用虚拟手柄和真实 Xbox 360 手柄验证） → `docs/6.163-gamepad-test-exclusive.Zh.md`
 - [x] `6.161` AI 配额标签无需打开会话即可通过 `claude -p /usage` 和 `codex app-server` 显示 Claude Code 和 Codex 用量（2026-12-20，代码和测试，在嵌套 niri 中使用真实数据验证） → `docs/6.161-ai-usage-claude-ide.Zh.md`

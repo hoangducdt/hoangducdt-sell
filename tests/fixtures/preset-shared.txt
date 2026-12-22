@@ -172,6 +172,7 @@ disks.warn
 disks.warnPct
 disks.critPct
 disks.watch
+crash.notify
 journal.prio
 journal.scope
 journal.limit

@@ -110,6 +110,23 @@ ColumnLayout {
                 CfgSlider { from: 50; to: 1000; stepSize: 50; key: "journal.limit"; def: 300 }
             }
             SettingRow {
+                visible: Crashes.available
+                icon: "bug_report"; title: I18n.tr("Báo khi ứng dụng bị sập")
+                description: I18n.tr("Mỗi ứng dụng nhiều nhất một thông báo mỗi giờ, kèm số lần; bỏ qua chương trình chạy từ thư mục mã nguồn của bạn")
+                CfgSwitch { key: "crash.notify"; def: true }
+            }
+            Repeater {
+                model: Crashes.available && Crashes.on ? Crashes.ignored : []
+                SettingRow {
+                    id: quietApp
+                    required property string modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "notifications_off"; title: Crashes.nameOf([modelData]).name
+                    description: I18n.tr("Không báo khi bị sập")
+                    IconButton { icon: "close"; padding: 4; tooltip: I18n.tr("Báo lại ứng dụng này"); onClicked: Crashes.unignore(quietApp.modelData) }
+                }
+            }
+            SettingRow {
                 icon: "hard_drive"; title: I18n.tr("Báo ổ đĩa gần đầy")
                 description: I18n.tr("Kiểm / và các thư mục dưới mỗi 10 phút; mục ổ trên module tài nguyên đổi màu")
                 CfgSwitch { key: "disks.warn"; def: true }
