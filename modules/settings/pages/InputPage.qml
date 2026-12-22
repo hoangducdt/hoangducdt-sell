@@ -34,7 +34,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
             SectionTitle { text: "Kiểm tra bàn phím" }
-            KeyboardTester { Layout.fillWidth: true }
+            KeyboardTester { Layout.fillWidth: true; repeatDelay: page.g("keyboard.repeatDelay", 600); repeatRate: page.g("keyboard.repeatRate", 25) }
             SectionTitle { text: "Bàn phím" }
             SettingRow {
                 icon: "keyboard"; title: I18n.tr("Kiểu bàn phím"); description: I18n.tr("Mã XKB, cách nhau dấu phẩy (vd: us,vn · us,fr)")

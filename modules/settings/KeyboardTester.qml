@@ -12,6 +12,8 @@ ColumnLayout {
     id: root
     spacing: Theme.spacing.small
 
+    required property int repeatDelay
+    required property int repeatRate
     property bool on: false
     property bool leaving: false
     property var st: T.STATE0
@@ -112,8 +114,8 @@ ColumnLayout {
         items: [
             { label: I18n.tr("Thời gian giữ"), ms: root.st.hold.last, note: root.st.hold.n > 1 ? I18n.tr("trung bình %1 · ngắn nhất %2 · dài nhất %3").arg(T.average(root.st.hold)).arg(root.st.hold.min).arg(root.st.hold.max) : "" },
             { label: I18n.tr("Cách lần bấm trước"), ms: root.st.gap, note: "" },
-            { label: I18n.tr("Độ trễ lặp phím"), ms: root.st.repeat ? root.st.repeat.delay : null, note: I18n.tr("cài đặt: %1").arg(Config.get("niri.input.keyboard.repeatDelay", 600) + " ms") },
-            { label: I18n.tr("Tốc độ lặp phím"), ms: T.repeatRate(root.st.repeat), unit: "/s", note: I18n.tr("cài đặt: %1").arg(Config.get("niri.input.keyboard.repeatRate", 25) + "/s") }
+            { label: I18n.tr("Độ trễ lặp phím"), ms: root.st.repeat ? root.st.repeat.delay : null, note: I18n.tr("cài đặt: %1").arg(root.repeatDelay + " ms") },
+            { label: I18n.tr("Tốc độ lặp phím"), ms: T.repeatRate(root.st.repeat), unit: "/s", note: I18n.tr("cài đặt: %1").arg(root.repeatRate + "/s") }
         ]
         hint: I18n.tr("Giữ một phím chữ vài giây để đo lặp phím. Đây là thời gian phần thử nhận được; độ trễ phần cứng từ lúc chạm phím cần thiết bị đo ngoài.")
     }
