@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.services
+import qs.config
 import qs.components
 import "../../lib/datefmt.js" as D
 
@@ -10,7 +11,7 @@ ColumnLayout {
     spacing: Theme.spacing.small
 
     readonly property var names: (D.NAMES[I18n.lang] || D.NAMES.en).ddd
-    readonly property var order: [1, 2, 3, 4, 5, 6, 0]
+    readonly property var order: D.weekOrder(Config.get("calendar.firstDay", 1))
     property var days: []
     function pad(n: int): string { return (n < 10 ? "0" : "") + n; }
     function daysText(d: var): string {

@@ -189,7 +189,15 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "view_week"; title: I18n.tr("Số tuần trên lịch"); description: I18n.tr("Tuần ISO 8601, bắt đầu từ thứ Hai")
+                icon: "calendar_view_week"; title: I18n.tr("Ngày đầu tuần"); description: I18n.tr("Cột đầu tiên của lịch")
+                Segmented {
+                    options: [{ value: 1, label: I18n.tr("Thứ Hai") }, { value: 0, label: I18n.tr("Chủ nhật") }, { value: 6, label: I18n.tr("Thứ Bảy") }]
+                    value: Config.get("calendar.firstDay", 1)
+                    onPicked: v => Config.set("calendar.firstDay", v)
+                }
+            }
+            SettingRow {
+                icon: "view_week"; title: I18n.tr("Số tuần trên lịch"); description: I18n.tr("Tuần ISO 8601; hàng nào chứa thứ Năm của tuần nào thì mang số tuần đó")
                 CfgSwitch { key: "calendar.weekNumbers"; def: false }
             }
             SettingRow {

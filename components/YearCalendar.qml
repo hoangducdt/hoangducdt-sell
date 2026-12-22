@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.services
+import qs.config
 import "../lib/datefmt.js" as D
 import "../lib/lunar.js" as Lu
 
@@ -36,7 +37,7 @@ GridLayout {
                 columns: 7
                 spacing: 0
                 Repeater {
-                    model: D.monthDays(root.year, mon.index)
+                    model: D.monthDays(root.year, mon.index, Config.get("calendar.firstDay", 1))
                     StyledText {
                         required property int modelData
                         readonly property bool isToday: modelData > 0 && root.year === root.today.getFullYear() && mon.index === root.today.getMonth() && modelData === root.today.getDate()

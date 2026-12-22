@@ -156,6 +156,7 @@ usage.keepDays
 usage.limits
 calendar.region
 calendar.weekNumbers
+calendar.firstDay
 calendar.paths
 calendar.remindMinutes
 calendar.remoteHours

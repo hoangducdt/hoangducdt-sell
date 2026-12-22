@@ -68,6 +68,7 @@ DrawerWindow {
     property int sel: 0
     property var menuEntry: null
     readonly property string engine: Config.get("launcher.webEngine", "google")
+    readonly property var engines: L.engines(Config.get("launcher.engines", []))
     readonly property var views: [{ id: "all", label: I18n.tr("Tất cả"), icon: "apps" }, { id: "recent", label: I18n.tr("Gần đây"), icon: "history" },
                                   { id: "pinned", label: I18n.tr("Đã ghim"), icon: "push_pin" }, { id: "categories", label: I18n.tr("Danh mục"), icon: "category" }]
                                  .filter(v => v.id !== "pinned" || Apps.pinned.length > 0)
@@ -90,10 +91,10 @@ DrawerWindow {
                  pinned: Apps.pinned.indexOf(a.id) >= 0, run: () => Apps.launch(a), runNew: () => Apps.launchNew(a) };
     }
     function webRows(q: string): var {
-        const first = L.ENGINES.find(e => e.id === win.engine) ?? L.ENGINES[0];
-        const order = [first].concat(L.ENGINES.filter(e => e !== first));
-        return order.map(e => ({ title: I18n.tr("Tìm “%1” trên %2").replace("%1", q).replace("%2", e.label), subtitle: L.webUrl(e.id, q), icon: "travel_explore",
-                                 run: () => Qt.openUrlExternally(L.webUrl(e.id, q)) }));
+        const first = win.engines.find(e => e.id === win.engine) ?? win.engines[0];
+        const order = [first].concat(win.engines.filter(e => e !== first));
+        return order.map(e => ({ title: I18n.tr("Tìm “%1” trên %2").replace("%1", q).replace("%2", e.label), subtitle: L.webUrl(e.id, q, win.engines), icon: "travel_explore",
+                                 run: () => Qt.openUrlExternally(L.webUrl(e.id, q, win.engines)) }));
     }
 
     readonly property var commands: {
@@ -211,7 +212,7 @@ DrawerWindow {
                 title: W.baseName(f), subtitle: f, image: W.kind(f) === "video" ? (Thumbs.get(f) || "").replace(/^file:\/\//, "") : f,
                 run: () => Wallpaper.set(f, []) }));
         if (mode === "web")
-            return term ? webRows(term) : [{ title: I18n.tr("Gõ nội dung cần tìm sau dấu ?"), subtitle: I18n.tr("Mặc định: ") + (L.ENGINES.find(e => e.id === engine)?.label ?? "Google"), icon: "travel_explore", keep: true, run: () => {} }];
+            return term ? webRows(term) : [{ title: I18n.tr("Gõ nội dung cần tìm sau dấu ?"), subtitle: I18n.tr("Mặc định: ") + (engines.find(e => e.id === engine)?.label ?? "Google"), icon: "travel_explore", keep: true, run: () => {} }];
         if (mode === "translate") {
             if (!Ai.enabled)
                 return [{ title: I18n.tr("Tính năng AI đang tắt"), subtitle: I18n.tr("Bật lại trong Cài đặt → Tính năng"), icon: "translate", keep: true, run: () => {} }];
@@ -690,7 +691,7 @@ DrawerWindow {
         else if (mode === "lan") LocalSend.ensure();
         if (mode.startsWith("script:")) ScriptSearch.rerun();
         Clipboard.refresh();
-        Qt.callLater(() => search.field.forceActiveFocus());
+        Qt.callLater(() => { search.field.forceActiveFocus(); list.currentIndex = Qt.binding(() => win.sel); grid.currentIndex = Qt.binding(() => win.sel); });
     }
     onModeChanged: {
         editRow = null; editNote = "";

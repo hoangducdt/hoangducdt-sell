@@ -116,3 +116,13 @@ test("monthDays (6.5.1): a month's days in Monday-first weeks, 0 for the blanks"
     assert.equal(feb.length, 28);
     assert.equal(feb[0], 1);
 });
+
+test("first day of the week: Monday unless Sunday / Saturday is chosen; week numbers follow the row's Thursday (6.165.6)", () => {
+    assert.deepEqual(D.weekOrder(1), [1, 2, 3, 4, 5, 6, 0]);
+    assert.deepEqual(D.weekOrder(0), [0, 1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(D.weekOrder(6), [6, 0, 1, 2, 3, 4, 5]);
+    assert.deepEqual(D.weekOrder("x"), D.weekOrder(1));
+    assert.deepEqual([1, 0, 6].map(f => D.monthOffset(2026, 11, f)), [1, 2, 3]);
+    for (const f of [0, 1, 6]) assert.equal(D.weekOrder(f)[D.thursdayAt(f)], 4);
+    assert.equal(D.monthDays(2026, 11, 0)[2], 1);
+});

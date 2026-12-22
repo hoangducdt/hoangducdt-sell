@@ -247,3 +247,11 @@ test("steamAppId: the desktop file Steam makes for a game is that game's window 
     assert.equal(L.steamAppId({ id: "x", command: ["steam", "steam://rungameid/1;rm"] }), "");
     assert.equal(L.steamAppId(null), "");
 });
+
+test("custom web engines: name | http(s) address with %s, bad lines and repeats left out (6.165.5)", () => {
+    const list = L.engines(["Wiki | https://vi.wikipedia.org/w/index.php?search=%s", "Wiki | https://other/%s", "No place | https://x.org/", "Bad | file:///etc/%s", "Js | javascript:alert('%s')", " | https://x/%s", 5]);
+    assert.deepEqual(list.slice(L.ENGINES.length).map(e => e.id), ["custom:Wiki"]);
+    assert.equal(L.webUrl("custom:Wiki", "phở & bún", list), "https://vi.wikipedia.org/w/index.php?search=ph%E1%BB%9F%20%26%20b%C3%BAn");
+    assert.equal(L.webUrl("custom:Gone", "x", list), L.webUrl("google", "x"));
+    assert.deepEqual(L.engines(undefined), L.ENGINES);
+});
