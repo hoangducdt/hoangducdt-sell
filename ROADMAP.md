@@ -37,7 +37,6 @@
 - [ ] `6.162` `HIGH` Shell sập khi đổi màn: 7 menu đổi `screen` lúc đang hiện (đã sửa, chờ dùng thật trên máy nhiều màn) → `docs/6.162-menu-screen-crash.md`
 - [ ] `6.160` `MEDIUM` Google Drive riêng của Sell, dùng lại daemon OneDrive (đã chạy thật cùng OneDrive; ứng dụng Google kèm sẵn; còn kiểm token từ 2026-12-28; audit F và lần chạy lại reviewer 1, 3 đã chạy, đã sửa 77 / 77 phát hiện, 0 CRITICAL / HIGH mở, nhóm `gdrive` đã liệt kê trong bộ cài: [`6.160.8`](docs/6.160.8-gdrive-audit.md)) → `docs/6.160-google-drive.md`
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
-- [ ] `6.165` `MEDIUM` Cài đặt còn thiếu, đợt 2 (đang làm: `6.165.1`–`6.165.11`) → `docs/6.165-settings-gaps-2.md`
 - [ ] `6.166` `MEDIUM` Tính năng mới đã chấm điểm: sức khoẻ ổ / pin, khử ồn micro, đọc chính tả, kính lúp, hẹn giờ nhạc, lưu lượng mạng, báo ứng dụng sập, trình chiếu → `docs/6.166-new-features.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 

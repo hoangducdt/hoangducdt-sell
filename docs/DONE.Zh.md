@@ -273,6 +273,7 @@
 - [x] `6.166.3` 听写到当前应用：Mod+Alt+V，说话，文字用 wtype 输入或复制到剪贴板（2026-12-22，代码和测试，嵌套 niri 配合假的 whisper 和 wtype；真实 wtype 和人声未验证） → `docs/6.166.3-dictation.Zh.md`
 - [x] `6.166.5` 锁屏 / 睡眠时暂停播放，解锁后继续，媒体睡眠定时 15 / 30 / 45 / 60 分钟或本曲结束（2026-12-22，代码和测试，嵌套 niri 配合假的 MPRIS 播放器；真实睡眠未验证） → `docs/6.166.5-media-pause-timer.Zh.md`
 - [x] `6.164` 设置中的键盘和鼠标测试：104 键键盘、鼠标按键、滚动、连击提示；测试时快捷键暂停（2026-12-22，代码和测试，嵌套 niri；真实按下 Super+… 未验证） → `docs/6.164-keyboard-mouse-tester.Zh.md`
+- [x] `6.165` 设置中的缺项，第二轮：屏幕旋转、按需 VRR、Compose 键、触摸板、搜索引擎、每周第一天、无障碍、最近文件、按流量计费网络、系统代理、添加 / 删除快捷键；修复显示器“应用”删除手动添加行的问题（2026-12-22；代码 + 测试 + 无显示器 niri；真实显示器上的旋转 / VRR 未验证） → `docs/6.165-settings-gaps-2.Zh.md`
 - [x] `6.163` 测试手柄时不控制系统：“仅发送到此测试”让测试区独占手柄（`EVIOCGRAB`），离开页面自动释放（2026-12-22，代码和测试，在嵌套 niri 中用虚拟手柄和真实 Xbox 360 手柄验证） → `docs/6.163-gamepad-test-exclusive.Zh.md`
 - [x] `6.161` AI 配额标签无需打开会话即可通过 `claude -p /usage` 和 `codex app-server` 显示 Claude Code 和 Codex 用量（2026-12-20，代码和测试，在嵌套 niri 中使用真实数据验证） → `docs/6.161-ai-usage-claude-ide.Zh.md`
 - [x] `6.140` `fps-layer` 测试时好时坏：根因——头文件探测在 `set -o pipefail` 下运行 `printf | "$cc" -E`；编译器（测试的假 cc）在读取前就结束，`printf` 因 SIGPIPE 退出 → 误报 "missing vulkan-headers"（写端延迟时 20/20 复现）；修复：改用 here-string，保留测试（2026-12-17；代码 + 测试）

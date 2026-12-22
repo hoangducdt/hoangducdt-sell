@@ -34,6 +34,20 @@ Singleton {
         });
     }
 
+    function add(key: string, body: string, title: string): bool {
+        const f = Be.homeFile(binds, Object.keys(fileMap)), line = Be.bindLine(key, body, title);
+        if (!f || !line) return false;
+        store.edit(f, t => Be.addBind(t, line, Kdl));
+        return true;
+    }
+    function removeBind(b: var): void {
+        store.edit(b.file, t => {
+            const r = Be.removeBind(t, Binds.listBinds(t, Kdl.parse).find(x => x.key === b.key && x.raw === b.raw));
+            if (r === null) throw I18n.tr("phím này đã đổi ở nơi khác");
+            return r;
+        });
+    }
+
     Process {
         id: lister
         command: [Quickshell.shellDir + "/scripts/niri-cat.sh", "--files", root.dir]

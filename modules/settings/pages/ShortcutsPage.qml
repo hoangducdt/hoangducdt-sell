@@ -96,9 +96,29 @@ ColumnLayout {
     StyledText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: I18n.tr("Từ cấu hình niri của bạn. Bút chì: đổi phím ngay trong tệp chứa nó (niri kiểm tra trước, có sao lưu). Phím bạn tự thêm mà không có mô tả thì để trống.")
+        text: I18n.tr("Từ cấu hình niri của bạn. Đổi, thêm, xoá ngay trong tệp chứa phím đó (niri kiểm tra trước, có sao lưu). Phím bạn tự thêm mà không có mô tả thì để trống.")
         size: "small"
         color: Theme.colors.m3onSurfaceVariant
+    }
+    property bool adding: false
+    function userClash(k: string, except: string): var {
+        return page.labelled(Be.conflict(k, "", [], page.userBinds.filter(b => b.key !== except), {}, Binds.normKey)
+                          ?? Be.conflict(k, "", page.shell, [], page.keys, Binds.normKey));
+    }
+    Chip {
+        text: page.adding ? I18n.tr("Thôi") : I18n.tr("Thêm phím tắt"); icon: page.adding ? "close" : "add"; selected: !page.adding
+        enabled: !NiriBinds.busy
+        onClicked: { page.editing = ""; page.adding = !page.adding; }
+    }
+    StyledText {
+        Layout.fillWidth: true; visible: NiriBinds.message !== ""; wrapMode: Text.Wrap; size: "small"
+        text: NiriBinds.message
+        color: NiriBinds.messageOk ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3error
+    }
+    BindAdd {
+        visible: page.adding
+        conflictOf: k => page.userClash(k, "")
+        onDone: page.adding = false
     }
     function userBindOf(b: var): var { return NiriBinds.binds.find(x => x.key === b.key && x.raw === b.raw) ?? null; }
     Repeater {
@@ -108,6 +128,7 @@ ColumnLayout {
             required property var modelData
             readonly property var where: page.userBindOf(modelData)
             readonly property string rowId: "u:" + modelData.key
+            property bool confirmDelete: false
             Layout.fillWidth: true
             spacing: 4
             BindRow {
@@ -119,19 +140,21 @@ ColumnLayout {
                     tooltip: I18n.tr("Đổi phím")
                     onClicked: page.editing = page.editing === uRow.rowId ? "" : uRow.rowId
                 }
+                Chip { visible: uRow.confirmDelete; text: I18n.tr("Thôi"); onClicked: uRow.confirmDelete = false }
+                IconButton {
+                    icon: uRow.confirmDelete ? "delete_forever" : "delete"
+                    visible: !!uRow.where
+                    enabled: !NiriBinds.busy
+                    tooltip: uRow.confirmDelete ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá phím tắt")
+                    onClicked: { if (uRow.confirmDelete) NiriBinds.removeBind(uRow.where); uRow.confirmDelete = !uRow.confirmDelete; }
+                }
             }
             BindEditor {
                 visible: page.editing === uRow.rowId
                 current: uRow.modelData.key
-                conflictOf: k => page.labelled(Be.conflict(k, "", [], page.userBinds.filter(b => b.key !== uRow.modelData.key), {}, Binds.normKey)
-                                  ?? Be.conflict(k, "", page.shell, [], page.keys, Binds.normKey))
+                conflictOf: k => page.userClash(k, uRow.modelData.key)
                 onSaved: k => { if (k !== uRow.modelData.key) NiriBinds.rekey(uRow.where, k); page.editing = ""; }
             }
         }
-    }
-    StyledText {
-        Layout.fillWidth: true; visible: NiriBinds.message !== ""; wrapMode: Text.Wrap; size: "small"
-        text: NiriBinds.message
-        color: NiriBinds.messageOk ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3error
     }
 }
