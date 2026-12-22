@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const G = require("../lib/globaldns.js");
 const D = require("../lib/lid.js");
 
@@ -72,13 +72,14 @@ test("dot-options.sh: blank lines and comments stay, folders are allowed, an unc
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test("dot-options.sh: two writers at once keep both changes (audit 12 R1#9)", () => {
+test("dot-options.sh: two writers at once keep both changes (audit 12 R1#9)", async () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-dotopt-")), st = path.join(d, "state"), f = path.join(st, "hoangducdt-dot", "options.env");
     try {
         fs.mkdirSync(path.dirname(f), { recursive: true });
         for (let i = 0; i < 12; i++) {
             fs.writeFileSync(f, "DNS_PROVIDER=auto\nLID_ACTION=lock\n");
-            spawnSync("bash", ["-c", 'bash "$0" set DNS_PROVIDER=quad9 & bash "$0" set LID_ACTION=ignore & wait', script], { env: { ...process.env, XDG_STATE_HOME: st } });
+            const one = a => new Promise(done => spawn("bash", [script, "set", a], { env: { ...process.env, XDG_STATE_HOME: st } }).on("exit", done));
+            await Promise.all([one("DNS_PROVIDER=quad9"), one("LID_ACTION=ignore")]);
             assert.equal(fs.readFileSync(f, "utf8"), "DNS_PROVIDER=quad9\nLID_ACTION=ignore\n");
         }
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
