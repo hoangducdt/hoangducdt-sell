@@ -13,11 +13,13 @@ import "modules/bar"
 import "modules/undo"
 import "modules/lock"
 import "modules/dashboard"
+import "modules/dictation"
 import "modules/desktop"
 import "modules/dock"
 import "modules/widgets"
 import "modules/colorpick"
 import "modules/ocrtranslate"
+import "modules/magnifier"
 import "modules/annotate"
 import "modules/osk"
 import "modules/notifications"
@@ -51,7 +53,7 @@ ShellRoot {
     Component.onCompleted: {
         ThemeExport.init();
         Clipboard.refresh();
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn, Rgb.enabled, GameProfiles.key];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, MicClean.enabled, MediaPause.on, MediaTimer.active, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, DriveHealth.on, NetUsage.on, Crashes.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn, Rgb.enabled, GameProfiles.key];
     }
 
     Background {}
@@ -59,6 +61,7 @@ ShellRoot {
     WidgetEditor {}
     ColorPickOverlay {}
     LazyLoader { active: OcrTranslate.image !== ""; OcrTranslateOverlay {} }
+    LazyLoader { active: Magnifier.image !== ""; MagnifierOverlay {} }
     LazyLoader { active: Screenshot.annotateFile !== ""; Annotate {} }
     Bar {}
     Dock {}
@@ -66,6 +69,7 @@ ShellRoot {
     UndoBar {}
     Osd {}
     LazyLoader { active: Osk.open; OskPanel {} }
+    LazyLoader { active: Dictation.shown; DictationPill {} }
     HudWindow {}
     LazyLoader { active: GameHud.deskOpen; GameDesk {} }
     LazyLoader { active: Couch.open; CouchMode {} }
@@ -152,6 +156,12 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "magnifier"
+        function toggle(): void { Magnifier.toggle(); }
+        function state(): string { return JSON.stringify(Magnifier.snapshot()); }
+    }
+
+    IpcHandler {
         target: "notes"
         function popout(): void { Notes.popout(); }
     }
@@ -196,6 +206,9 @@ ShellRoot {
         function nextPlayer(): void { Media.cyclePlayer(1); }
         function prevPlayer(): void { Media.cyclePlayer(-1); }
         function pinPlayer(): void { Media.togglePin(); }
+        function sleepTimer(when: string): string { return (when === "track" ? MediaTimer.endOfTrack() : MediaTimer.set(parseFloat(when))) ? "ok" : "bad: minutes (1…1440) or track (needs a player with a known length)"; }
+        function sleepCancel(): void { MediaTimer.cancel(); }
+        function sleepStatus(): string { return JSON.stringify({ plan: MediaTimer.plan, left: MediaTimer.left, fading: MediaTimer.fading }); }
     }
 
     IpcHandler {
@@ -244,6 +257,13 @@ ShellRoot {
         function togglePause(): void { Clipboard.setPaused(!Clipboard.paused); }
     }
 
+    IpcHandler {
+        target: "mirror"
+        function toggle(): void { ScreenMirror.toggle(); }
+        function start(from: string, to: string): string { return ScreenMirror.start(from, to); }
+        function stop(): void { ScreenMirror.stop(); }
+        function state(): string { return JSON.stringify({ running: ScreenMirror.running, from: ScreenMirror.from, to: ScreenMirror.to, available: ScreenMirror.available }); }
+    }
     IpcHandler {
         target: "osk"
         function toggle(): void { Osk.toggle(); }
@@ -396,6 +416,22 @@ ShellRoot {
         function preset(name: string): void { Equalizer.applyPreset(name); }
         function mono(on: bool): void { Equalizer.setMono(on); }
         function status(): string { return JSON.stringify({ enabled: Equalizer.enabled, mono: Equalizer.mono, preset: Equalizer.preset, target: Equalizer.target, gains: Equalizer.gains }); }
+    }
+
+    IpcHandler {
+        target: "dictation"
+        function toggle(): void { Dictation.toggle(); }
+        function start(): void { Dictation.start(); }
+        function stop(): void { Dictation.stop(); }
+        function cancel(): void { Dictation.cancel(); }
+        function status(): string { return JSON.stringify({ phase: Dictation.phase, target: Dictation.target, message: Dictation.message, wtype: Osk.available }); }
+    }
+
+    IpcHandler {
+        target: "micclean"
+        function toggle(): void { MicClean.setEnabled(!MicClean.enabled); }
+        function enable(on: bool): void { MicClean.setEnabled(on); }
+        function status(): string { return JSON.stringify({ enabled: MicClean.enabled, running: MicClean.running, target: MicClean.target, activeTarget: MicClean.activeTarget, sources: MicClean.sourceNames, error: MicClean.error }); }
     }
 
     IpcHandler {

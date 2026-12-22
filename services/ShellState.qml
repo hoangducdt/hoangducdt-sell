@@ -38,6 +38,7 @@ Singleton {
     property string launcherPrefix: ""
     property bool settingsOpen: false
     property bool locked: false
+    property bool magnified: false
     property real lockedAt: 0
     property string lockReason: ""
     function lock(): void { if (!locked) lockReason = ""; _lock(); }
@@ -45,7 +46,7 @@ Singleton {
     function _lock(): void {
         close();
         if (locked) return;
-        if (Config.get("lockScreen.screenshot", false) !== true) { locked = true; return; }
+        if (magnified || Config.get("lockScreen.screenshot", false) !== true) { locked = true; return; }
         if (lockShooter.running) return;
         lockShooter.stamp = Date.now();
         lockShooter.command = LK.shotArgv(lockShotBase, lockShooter.stamp, Quickshell.screens.map(s => s.name));

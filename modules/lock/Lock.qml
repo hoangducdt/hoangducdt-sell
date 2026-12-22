@@ -186,9 +186,11 @@ Scope {
                 if (s === "sleep" || s === "wake") Hooks.fire(s, {});
                 if (s === "sleep") ClipCrypt.save();
                 if (s === "sleep" || s === "wake") Rgb.sleeping(s === "sleep");
+                if (s === "sleep" || s === "wake") MediaPause.event(s);
                 if (s === "sleep" || s === "wake") root.graceUntil = 0;
                 if (s === "lock") ShellState.lock();
                 else if (s === "sleep" && root.lockBeforeSleep) { ShellState.lock(); root.sleepState = G.sleepStep(root.sleepState, "sleep"); sleepFallback.restart(); }
+                else if (s === "sleep" && MediaPause.on) { root.sleepState = G.sleepStep(root.sleepState, "sleep"); secured.restart(); }
                 else if (s === "wake") { root.sleepState = G.sleepStep(root.sleepState, "wake"); ShellState.wokeAt = Date.now(); }
             }
         }
@@ -204,8 +206,8 @@ Scope {
     Timer { id: sleepFallback; interval: 2000; onTriggered: root.sleepState = G.sleepStep(root.sleepState, "timeout") }
     Process {
         id: inhibit
-        running: G.holdInhibitor(root.sleepState, root.lockBeforeSleep)
-        command: Proc.guarded(["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=sell (qs -c hoangducdt)", "--why=lock the screen before sleep"].concat(Proc.guarded(["sleep", "infinity"])))
+        running: G.holdInhibitor(root.sleepState, root.lockBeforeSleep || MediaPause.on)
+        command: Proc.guarded(["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=sell (qs -c hoangducdt)", "--why=lock the screen / pause media before sleep"].concat(Proc.guarded(["sleep", "infinity"])))
     }
 
     onPreviewingChanged: { if (!ShellState.locked) reset(); if (!previewing) layoutEditing = false; }

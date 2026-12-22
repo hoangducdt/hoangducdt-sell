@@ -17,7 +17,7 @@ ColumnLayout {
 
     readonly property var nodes: Pipewire.nodes.values
     readonly property var sinks: nodes.filter(n => n.audio && n.isSink && !n.isStream && n.name !== "sell_eq_input")
-    readonly property var sources: nodes.filter(n => n.audio && !n.isSink && !n.isStream)
+    readonly property var sources: nodes.filter(n => n.audio && !n.isSink && !n.isStream && n.name !== MicClean.nodeName)
     readonly property var streams: Audio.appStreams
 
     function label(n: var): string { return n.description || n.nickname || n.name; }
@@ -113,6 +113,18 @@ ColumnLayout {
                 Chip { visible: Media.pinned !== ""; text: I18n.tr("Bỏ ghim"); icon: "close"; onClicked: Config.set("media.pinnedPlayer", "") }
             }
 
+            SettingRow {
+                icon: "pause_circle"; title: I18n.tr("Dừng nhạc khi khoá màn hình hoặc máy ngủ")
+                description: I18n.tr("Tạm dừng mọi trình phát đang chạy lúc đó")
+                CfgSwitch { key: "media.pauseOnLock"; def: false }
+            }
+            SettingRow {
+                visible: MediaPause.on
+                icon: "play_circle"; title: I18n.tr("Phát tiếp khi mở khoá")
+                description: I18n.tr("Chỉ những trình phát đã bị dừng vì khoá hoặc ngủ")
+                CfgSwitch { key: "media.resumeOnUnlock"; def: false }
+            }
+
             Process {
                 id: portsRead
                 running: true
@@ -202,14 +214,28 @@ ColumnLayout {
                 icon: "mic"; title: I18n.tr("Micro")
                 ChipPicker {
                     options: page.sources.map((n, i) => ({ value: i, label: page.label(n), icon: /bluez|headset/i.test(n.name + n.description) ? "headset_mic" : "mic" }))
-                    value: page.sources.indexOf(Pipewire.defaultAudioSource)
-                    onPicked: i => Pipewire.preferredDefaultAudioSource = page.sources[i]
+                    value: page.sources.findIndex(n => n.name === MicClean.sourceName)
+                    onPicked: i => MicClean.select(page.sources[i])
                 }
             }
             SettingRow {
                 icon: Audio.micMuted ? "mic_off" : "mic"; title: I18n.tr("Âm lượng micro")
                 ValueSlider { from: 0; to: 100; suffix: "%"; value: Audio.micVolume * 100; onMoved: v => Audio.setMicVolume(v / 100) }
                 StyledSwitch { checked: !Audio.micMuted; onToggled: Audio.toggleMicMute() }
+            }
+            SettingRow {
+                icon: "noise_control_on"; title: I18n.tr("Khử ồn micro")
+                description: MicClean.error || (MicClean.enabled && !MicClean.running ? I18n.tr("Chưa thấy micro nào — tự chạy khi cắm micro")
+                    : I18n.tr("Lọc tiếng quạt, tiếng ù và tiếng ồn nền trước khi tới ứng dụng, xử lý ngay trên máy. Khi bật, ứng dụng dùng nguồn thu “Micro đã khử ồn”; tắt thì trả lại micro cũ"))
+                Chip {
+                    visible: MicClean.usable
+                    text: MicClean.testing === "record" ? I18n.tr("Đang ghi…") : MicClean.testing === "play" ? I18n.tr("Đang phát lại…") : I18n.tr("Nghe thử")
+                    tooltip: I18n.tr("Ghi 4 giây rồi phát lại")
+                    icon: MicClean.testing === "record" ? "radio_button_checked" : MicClean.testing === "play" ? "volume_up" : "play_arrow"
+                    selected: MicClean.testing !== ""
+                    onClicked: MicClean.test()
+                }
+                StyledSwitch { enabled: MicClean.usable; checked: MicClean.enabled; onToggled: MicClean.setEnabled(checked) }
             }
         }
         ColumnLayout {

@@ -11,6 +11,7 @@ RowLayout {
     property string current: ""
     property var conflictOf: k => null
     property bool shellRow: false
+    property bool grab: true
     signal saved(string key)
     signal reset()
     signal turnedOff()
@@ -23,7 +24,7 @@ RowLayout {
     Layout.fillWidth: true
     Layout.leftMargin: Theme.padding.large
     spacing: Theme.spacing.small
-    onVisibleChanged: if (visible) { draft = current; refused = false; focusLater.restart(); }
+    onVisibleChanged: if (visible) { draft = current; refused = false; if (grab) focusLater.restart(); }
     Timer { id: focusLater; interval: 100; onTriggered: { capture.field.forceActiveFocus(); capture.field.selectAll(); } }
 
     InputPill {

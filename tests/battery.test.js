@@ -74,3 +74,21 @@ test("charge limit: UPower path from the native path (unsafe → none), busctl a
         { supported: true, enabled: true, start: null, end: 80 }, "G_MAXUINT = not set");
     assert.equal(B.parseCharge("Failed to get property"), null, "old UPower without the properties");
 });
+
+test("packs: health in percent from either scale, -1 when unknown; odd sysfs names left out", () => {
+    const B = require("../lib/battery.js");
+    assert.deepEqual(B.packs([{ name: "BAT0", healthSupported: true, health: 91.6 }, { name: "BAT1", healthSupported: false, health: 0 }, { name: "../x", healthSupported: true, health: 50 }]),
+        [{ name: "BAT0", health: 92 }, { name: "BAT1", health: -1 }]);
+    assert.equal(B.packs([{ name: "BAT0", healthSupported: true, health: 0.915 }])[0].health, 92);
+    assert.deepEqual(B.packs(null), []);
+});
+
+test("cycles: only counts above 0; the line names the pack when there are several", () => {
+    const B = require("../lib/battery.js");
+    assert.deepEqual(B.parseCycles("BAT0\t318\nBAT1\t0\njunk\n"), { BAT0: 318 });
+    assert.deepEqual(B.cyclesArgv(["BAT0", "a/b"]).slice(3), ["sh", "BAT0"]);
+    const T = s => s;
+    assert.equal(B.packLine({ name: "BAT0", health: 92 }, { BAT0: 318 }, false, T), "Sức khoẻ 92% · 318 chu kỳ sạc");
+    assert.equal(B.packLine({ name: "BAT1", health: 80 }, {}, true, T), "BAT1: Sức khoẻ 80%");
+    assert.equal(B.packLine({ name: "BAT1", health: -1 }, {}, true, T), "");
+});

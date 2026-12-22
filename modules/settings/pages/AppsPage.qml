@@ -30,6 +30,7 @@ ColumnLayout {
             onPicked: v => Config.set("screenshot.editor", v)
         }
     }
+    MagnifierSection {}
     SettingRow {
         icon: "vertical_align_top"; title: I18n.tr("Terminal thả xuống")
         description: I18n.tr("Bật/tắt bằng góc nóng. Đổi tuỳ chọn: đóng terminal (Ctrl+D) rồi mở lại")

@@ -265,7 +265,17 @@
 - [x] `6.139.2` AI 用量限额 — Claude Code 使用 `scripts/claude-statusline.sh` 作为 statusLine 命令（保存 `rate_limits` 后运行原状态栏命令），在设置 → AI 中通过 `app-cfg-write.sh` 启用或停用（2026-12-17；代码 + 测试；嵌套 niri，未实际启用） → `docs/6.139.2-ai-usage-claude-statusline.Zh.md`
 - [x] `6.139.3` AI 用量限额 — 栏模块 `aiusage` 为每个工具显示一个芯片（显示各窗口中最高的用量百分比，按用量级别着色，提示框列出各窗口的用量和重置时间），设置 → AI 可单独开关各芯片（仅显示已安装的工具）（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.139.3-ai-usage-chips.Zh.md`
 - [x] `6.139` 栏上的 AI 用量限额芯片：Claude Code · Codex · Antigravity（2026-12-17；三个子任务） → `docs/6.139-ai-usage.Zh.md`
+- [x] `6.166.8` 用 `wl-mirror` 将一个屏幕镜像到另一个屏幕：系统面板磁贴、设置 → 显示器、IPC（2026-12-22，代码和测试，真实双屏电脑） → `docs/6.166.8-screen-mirror.Zh.md`
+- [x] `6.166` 新功能：评分、选择并完成 12 分及以上的八项（2026-12-22） → `docs/6.166-new-features.Zh.md`
+- [x] `6.166.1` 仪表板“磁盘”选项卡中的硬盘健康（通过 UDisks2 读取 SMART，无需 root），硬盘即将损坏时提醒一次；系统面板的电池卡片显示健康度和充电循环（2026-12-22，代码和测试，嵌套 niri 中使用 5 块真实硬盘，损坏硬盘和电池为模拟） → `docs/6.166.1-drive-battery-health.Zh.md`
+- [x] `6.166.6` 按日和月统计网络流量：网络面板显示今天、本月和 14 天图表；每月限额在 80% 和 100% 时提醒；不统计 VPN 和 Docker（2026-12-22，代码和测试，嵌套 niri；重启机器和睡眠 / 唤醒未验证） → `docs/6.166.6-network-data-usage.Zh.md`
+- [x] `6.166.7` 应用崩溃提醒：每个应用每小时一条通知并附次数，可查看详情或忽略；不包括嵌套 / 无头会话（2026-12-22，代码和测试，嵌套 niri；Flatpak 和 Steam 游戏的真实崩溃未验证） → `docs/6.166.7-crash-notice.Zh.md`
+- [x] `6.166.4` 在定格的屏幕画面上使用放大镜：Mod+Alt+Z 打开，1–12× 缩放、圆形镜片、反色、对比度（2026-12-22，代码和测试，嵌套 niri，4 种比例下逐像素一致；拔掉屏幕和权限对话框未验证） → `docs/6.166.4-magnifier.Zh.md`
+- [x] `6.166.2` 麦克风降噪：用 PipeWire 的 WebRTC 模块生成虚拟麦克风“Micro đã khử ồn”，关闭后恢复原来的麦克风（2026-12-22，代码和测试，独立 PipeWire；真实麦克风未验证） → `docs/6.166.2-mic-noise-suppression.Zh.md`
+- [x] `6.166.3` 听写到当前应用：Mod+Alt+V，说话，文字用 wtype 输入或复制到剪贴板（2026-12-22，代码和测试，嵌套 niri 配合假的 whisper 和 wtype；真实 wtype 和人声未验证） → `docs/6.166.3-dictation.Zh.md`
+- [x] `6.166.5` 锁屏 / 睡眠时暂停播放，解锁后继续，媒体睡眠定时 15 / 30 / 45 / 60 分钟或本曲结束（2026-12-22，代码和测试，嵌套 niri 配合假的 MPRIS 播放器；真实睡眠未验证） → `docs/6.166.5-media-pause-timer.Zh.md`
 - [x] `6.164` 设置中的键盘和鼠标测试：104 键键盘、鼠标按键、滚动、连击提示；测试时快捷键暂停（2026-12-22，代码和测试，嵌套 niri；真实按下 Super+… 未验证） → `docs/6.164-keyboard-mouse-tester.Zh.md`
+- [x] `6.165` 设置中的缺项，第二轮：屏幕旋转、按需 VRR、Compose 键、触摸板、搜索引擎、每周第一天、无障碍、最近文件、按流量计费网络、系统代理、添加 / 删除快捷键；修复显示器“应用”删除手动添加行的问题（2026-12-22；代码 + 测试 + 无显示器 niri；真实显示器上的旋转 / VRR 未验证） → `docs/6.165-settings-gaps-2.Zh.md`
 - [x] `6.163` 测试手柄时不控制系统：“仅发送到此测试”让测试区独占手柄（`EVIOCGRAB`），离开页面自动释放（2026-12-22，代码和测试，在嵌套 niri 中用虚拟手柄和真实 Xbox 360 手柄验证） → `docs/6.163-gamepad-test-exclusive.Zh.md`
 - [x] `6.161` AI 配额标签无需打开会话即可通过 `claude -p /usage` 和 `codex app-server` 显示 Claude Code 和 Codex 用量（2026-12-20，代码和测试，在嵌套 niri 中使用真实数据验证） → `docs/6.161-ai-usage-claude-ide.Zh.md`
 - [x] `6.140` `fps-layer` 测试时好时坏：根因——头文件探测在 `set -o pipefail` 下运行 `printf | "$cc" -E`；编译器（测试的假 cc）在读取前就结束，`printf` 因 SIGPIPE 退出 → 误报 "missing vulkan-headers"（写端延迟时 20/20 复现）；修复：改用 here-string，保留测试（2026-12-17；代码 + 测试）
@@ -308,6 +318,7 @@
 - [x] `6.160.4` 守护进程中的 Google Drive（含 `6.160.2`、`6.160.3`）：双向同步、通过浏览器登录、令牌保存在密钥环；修复三个 OneDrive 原有错误（2026-12-21） → `docs/6.160.4-google-drive-daemon.Zh.md`
 - [x] `6.160.5` 两个云盘的界面与安装程序（含 `6.160.6`）：两个设置部分、两个托盘图标、安装时选择磁盘和文件夹（2026-12-21） → `docs/6.160.5-cloud-drives-ui.Zh.md`
 - [x] `6.160.7` 云盘数据存放在所选磁盘上，更换磁盘时自动移动（2026-12-21） → `docs/6.160.7-contents-on-the-chosen-disk.Zh.md`
+- [x] `6.167` 设置中的缺项，第三轮：休息画面时长、首个显示器、标签指示条、随机 MAC 和隐藏 Wi-Fi、窗口规则条件（2026-12-22；代码 + 测试 + 无显示器 niri；真实 Wi-Fi 和双显示器未验证） → `docs/6.167-settings-gaps-3.Zh.md`
 - [x] `6.138` 检查设置中的其他列表编辑器，已修复 niri 环境变量在点击另一输入框时丢字的问题，窗口规则无此问题（2026-12-16；代码 + 测试；嵌套 niri） → `docs/6.138-list-editor-focus.Zh.md`
 
 ## 5. 优化与发布前验证

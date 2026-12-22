@@ -44,6 +44,9 @@ Singleton {
         const cmds = DP.plan(changed && auto ? (profiles[key] ?? null) : null, outs, Out.outputId);
         if (!cmds.length) return;
         console.info("[sell] display profile:", key, JSON.stringify(cmds));
+        run(cmds);
+    }
+    function run(cmds: var): void {
         queue = queue.concat(cmds);
         if (!runner.running) _next();
     }

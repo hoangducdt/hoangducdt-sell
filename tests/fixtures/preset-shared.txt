@@ -156,12 +156,16 @@ usage.keepDays
 usage.limits
 calendar.region
 calendar.weekNumbers
+calendar.firstDay
 calendar.paths
 calendar.remindMinutes
 calendar.remoteHours
 software.searchAur
 sticky.enabled
 sticky.apps
+mirror.scaling
+mirror.cursor
+mirror.target
 memPressure.warn
 memPressure.warnPct
 memPressure.critPct
@@ -169,6 +173,7 @@ disks.warn
 disks.warnPct
 disks.critPct
 disks.watch
+crash.notify
 journal.prio
 journal.scope
 journal.limit
@@ -180,6 +185,7 @@ audio.ignoredSinks
 brightness.stepPct
 brightness.minPct
 drives.notify
+drives.healthNotify
 bluetooth.agent
 osd.enabled
 osd.timeout
@@ -215,6 +221,8 @@ recorder.replaySeconds
 recorder.replayAudio
 media.lyrics
 media.pinnedPlayer
+media.pauseOnLock
+media.resumeOnUnlock
 screenCorners.enabled
 screenCorners.radius
 windows.edgeHints
@@ -345,6 +353,12 @@ configBackup.every
 configBackup.keep
 screenshot.translateTo
 screenshot.ankiDeck
+magnifier.zoom
+magnifier.mode
+magnifier.lensSize
+magnifier.invert
+magnifier.contrast
+magnifier.remember
 screenshot.editor
 sddm.background
 sddm.file

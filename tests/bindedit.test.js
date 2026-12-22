@@ -86,3 +86,41 @@ test("shellBinds bỏ khoá mới có `{ } ; \" =` hoặc xuống dòng", () => 
     }
     assert.deepEqual(B.shellBinds(SELL, USER, K.parse, { keys: { "Mod+Space": "Mod+Ctrl+XF86AudioMute" } }).applied, ["Mod+Ctrl+XF86AudioMute", "Mod+V"]);
 });
+
+test("bodies: niri actions with their argument, shell calls, apps and commands, quoted for KDL (6.165.11)", () => {
+    assert.equal(E.niriBody("close-window"), "close-window");
+    assert.equal(E.niriBody("focus-workspace", "3"), "focus-workspace 3");
+    assert.equal(E.niriBody("focus-workspace", 'my "chat"'), 'focus-workspace "my \\"chat\\""');
+    assert.equal(E.niriBody("set-column-width", "+10%"), 'set-column-width "+10%"');
+    for (const [n, a] of [["focus-workspace", ""], ["set-column-width", "wide"], ["x; } binds {", ""], ["", ""]]) assert.equal(E.niriBody(n, a), "");
+    assert.equal(E.shellBody("audio up"), 'spawn "qs" "-c" "hoangducdt" "ipc" "call" "audio" "up"');
+    assert.equal(E.argvBody(["app", "--name", "a b\\"]), 'spawn "app" "--name" "a b\\\\"');
+    assert.equal(E.commandBody(" echo \"hi\"\n"), 'spawn-sh "echo \\"hi\\""');
+    assert.equal(E.commandBody("  "), "");
+});
+
+test("addBind goes into the user's binds block, or makes one; what comes out is read back (6.165.11)", () => {
+    const line = E.bindLine("Mod+G", E.commandBody("kitty -e btop"), "Btop");
+    assert.equal(line, 'Mod+G repeat=false hotkey-overlay-title="Btop" { spawn-sh "kitty -e btop"; }');
+    assert.equal(E.bindLine("Mod+F9", E.shellBody("audio up"), ""), 'Mod+F9 { ' + E.shellBody("audio up") + "; }");
+    const t = E.addBind(USER, line, K), b = B.listBinds(t, K.parse);
+    assert.deepEqual(b.map(x => x.key), ["Mod+T", "Mod+G"]);
+    assert.deepEqual([b[1].title, b[1].action], ["Btop", "spawn-sh kitty -e btop"]);
+    assert.deepEqual(B.listBinds(E.addBind("layout {}\n", line, K), K.parse).map(x => x.key), ["Mod+G"]);
+    assert.equal(E.bindLine("Mod+", "close-window", ""), "");
+    assert.equal(E.addBind(USER, "", K), null);
+});
+
+test("removeBind takes out that bind only, with its line; stale positions are refused (6.165.11)", () => {
+    const t = 'binds {\n    Mod+T { spawn "a"; } // term\n    // keep\n    Mod+Q { close-window; }\n    Mod+1 { focus-workspace 1; }; Mod+2 { focus-workspace 2; }\n}\n';
+    const at = k => B.listBinds(t, K.parse).find(x => x.key === k);
+    assert.equal(E.removeBind(t, at("Mod+T")), t.replace('    Mod+T { spawn "a"; } // term\n', ""));
+    assert.deepEqual(B.listBinds(E.removeBind(t, at("Mod+1")), K.parse).map(x => x.key), ["Mod+T", "Mod+Q", "Mod+2"]);
+    assert.equal(E.removeBind("\n" + t, at("Mod+Q")), null);
+    assert.equal(E.removeBind(t, undefined), null);
+});
+
+test("new binds go to the file that already holds most of them (6.165.11)", () => {
+    assert.equal(E.homeFile([{ file: "f1" }, { file: "f2" }, { file: "f2" }], ["f0", "f1", "f2"]), "f2");
+    assert.equal(E.homeFile([], ["f0", "f1"]), "f0");
+});

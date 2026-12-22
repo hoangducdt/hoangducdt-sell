@@ -212,3 +212,29 @@ test("edge: defaultOf structured properties", () => {
     assert.deepEqual(R.defaultOf("shadow"), { on: true, softness: 30, spread: 5 });
     assert.deepEqual(R.defaultOf("background-effect"), { blur: true, xray: false });
 });
+
+test("conditions: states can be set, cleared and added to match / exclude, and survive a round trip (6.167.5)", () => {
+    const K = require("../lib/kdl.js");
+    const m = R.parse('window-rule {\n    match app-id="steam"\n    opacity 0.9\n}\n', K.parse), r = m.rules[0];
+    let c = R.putCond(r, "match", 0, R.withCond(r.match[0], "is-floating", false));
+    c = R.putCond(c, "exclude", -1, { title: "^A$", "is-focused": true });
+    const back = R.parse(R.serialize(R.setConds(m, 0, c.match, c.exclude)), K.parse).rules[0];
+    assert.deepEqual(back.match, [{ "app-id": "steam", "is-floating": false }]);
+    assert.deepEqual(back.exclude, [{ title: "^A$", "is-focused": true }]);
+    assert.deepEqual(R.putCond(c, "exclude", 0, null).exclude, []);
+    assert.deepEqual(R.putCond(c, "exclude", 0, {}).exclude, []);
+    assert.deepEqual(R.putCond(r, "exclude", -1, {}).exclude, []);
+    assert.deepEqual(r.match, [{ "app-id": "steam" }]);
+    assert.deepEqual(R.withCond({ title: "a", "is-floating": true }, "is-floating", undefined), { title: "a" });
+    assert.equal(R.condParts({ "is-floating": true, "app-id": "x" })[0].label, "Đang nổi");
+});
+
+test("the names of the window states are translated (6.167.5)", () => {
+    const { DICT } = require("../lib/i18n.js");
+    for (const s of R.STATES) assert.ok(DICT[s.label], s.label);
+});
+
+test("patternOk: a broken regular expression is caught before niri sees it (6.167.5)", () => {
+    for (const t of ["^firefox$", "", "a|b", "^org\\.gnome\\..*"]) assert.equal(R.patternOk(t), true, t);
+    for (const t of ["(", "[a", "*x"]) assert.equal(R.patternOk(t), false, t);
+});

@@ -38,7 +38,7 @@ Singleton {
         const name = AD.nextOutput(outputs.map(n => n.name), outputName, dir);
         setOutput(outputs.find(n => n.name === name) ?? null);
     }
-    readonly property PwNode source: Pipewire.defaultAudioSource
+    readonly property PwNode source: MicClean.hardware ?? Pipewire.defaultAudioSource
     readonly property bool ready: !!sink?.audio
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? false

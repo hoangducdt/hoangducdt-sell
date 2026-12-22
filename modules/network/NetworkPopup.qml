@@ -26,11 +26,11 @@ DrawerWindow {
     property bool showInfo: false
     readonly property bool audio: mode === "audio"
 
-    readonly property var devNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.name !== "sell_eq_input"
+    readonly property var devNodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.name !== "sell_eq_input" && n.name !== MicClean.nodeName
         && (!n.isSink || Audio.prefs.ignored.indexOf(n.name) < 0 || n === Pipewire.defaultAudioSink))
     PwObjectTracker { objects: win.devNodes }
     readonly property string outName: Audio.outputName
-    readonly property string inName: Pipewire.defaultAudioSource?.name ?? ""
+    readonly property string inName: MicClean.sourceName
     property var selNode: null
     readonly property var sel: selNode && (win.devNodes.indexOf(selNode) >= 0 || Audio.appStreams.indexOf(selNode) >= 0) ? selNode
         : (win.devNodes.find(n => n.name === win.outName) ?? Pipewire.defaultAudioSink)
@@ -45,11 +45,12 @@ DrawerWindow {
     }
     function isDefault(n: var): bool { return n.isSink ? n.name === outName : n.name === inName; }
     function makeDefault(n: var): void {
-        if (!n.isSink) { Pipewire.preferredDefaultAudioSource = n; return; }
+        if (!n.isSink) { MicClean.select(n); return; }
         Audio.setOutput(n);
     }
     property var cards: []
     readonly property var selProfiles: selIsApp || !sel ? AD.profilesFor([], -1, true) : AD.profilesFor(cards, sel.properties?.["device.id"] ?? -1, sel.isSink)
+    readonly property bool selIsMic: !selIsApp && !!sel && !sel.isSink
     readonly property bool cardsWanted: open && audio && !selIsApp
     onCardsWantedChanged: if (cardsWanted) cardsProc.running = true
     onSelChanged: if (cardsWanted && !cardsProc.running) cardsProc.running = true
@@ -163,7 +164,7 @@ DrawerWindow {
     }
 
     onOpenChanged: {
-        if (open) { askFor = ""; Sounds.play("swoosh"); if (wifi) Network.scan(); wake(); }
+        if (open) { askFor = ""; Sounds.play("swoosh"); if (wifi) Network.scan(); wake(); NetUsage.sample(); }
         else if (adapter?.discovering) adapter.discovering = false;
     }
     onModeChanged: { askFor = ""; selNode = null; pickKey = ""; pickBt = ""; if (open && wifi) Network.scan(); }
@@ -196,7 +197,8 @@ DrawerWindow {
         padding: 0
         panelWidth: 600
         HoverHandler { onPointChanged: win.wake() }
-        panelHeight: Math.min(height, 680 + (win.audio ? profRow.height + profRow.anchors.bottomMargin + volRow.height + volRow.anchors.bottomMargin : 0))
+        panelHeight: Math.min(height, 680 + (win.audio ? profRow.height + profRow.anchors.bottomMargin + volRow.height + volRow.anchors.bottomMargin : 0)
+            + dataRow.height + dataRow.anchors.bottomMargin)
 
 
         RowLayout {
@@ -248,7 +250,7 @@ DrawerWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: header.bottom
-            anchors.bottom: dnsRow.visible ? dnsRow.top : footer.top
+            anchors.bottom: dnsRow.visible ? dnsRow.top : dataRow.top
             readonly property real cx: width / 2
             readonly property real cy: height / 2
             readonly property real rO: Orbit.ringRadius(width, height, 48, 40)
@@ -573,7 +575,7 @@ DrawerWindow {
         }
         Flow {
             id: profRow
-            visible: win.audio && (win.selProfiles.list.length > 0 || win.codecs.list.length > 0)
+            visible: win.audio && (win.selProfiles.list.length > 0 || win.codecs.list.length > 0 || win.selIsMic)
             height: visible ? implicitHeight : 0
             anchors.left: parent.left
             anchors.right: parent.right
@@ -582,6 +584,14 @@ DrawerWindow {
             anchors.rightMargin: Theme.padding.large * 2
             anchors.bottomMargin: visible ? Theme.spacing.small : 0
             spacing: Theme.spacing.small
+            Chip {
+                visible: win.selIsMic
+                text: I18n.tr("Khử ồn micro")
+                icon: "noise_control_on"
+                tooltip: MicClean.error
+                selected: MicClean.enabled
+                onClicked: { Sounds.play("click"); MicClean.setEnabled(!MicClean.enabled); }
+            }
             Repeater {
                 model: win.selProfiles.list
                 Chip {
@@ -618,7 +628,7 @@ DrawerWindow {
             anchors.bottomMargin: Theme.spacing.small
             spacing: Theme.spacing.normal
             MaterialIcon {
-                readonly property bool mic: !win.selIsApp && !!win.sel && !win.sel.isSink
+                readonly property bool mic: win.selIsMic
                 icon: mic ? (aCore.muted ? "mic_off" : "mic") : win.selIsApp ? (aCore.muted ? "music_off" : "music_note") : (aCore.muted ? "volume_off" : "volume_up")
                 fill: 1
                 color: aCore.muted ? Theme.colors.m3outline : Theme.colors.m3primary
@@ -649,7 +659,7 @@ DrawerWindow {
             visible: win.showInfo && win.wifi && Network.connected && (VpnExtra.dnsGlobalMode || VpnExtra.dnsDev !== "")
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottom: footer.top
+            anchors.bottom: dataRow.top
             anchors.leftMargin: Theme.padding.large * 2
             anchors.rightMargin: Theme.padding.large * 2
             anchors.bottomMargin: Theme.spacing.small
@@ -673,6 +683,18 @@ DrawerWindow {
                 color: VpnExtra.dnsError ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                 text: VpnExtra.dnsError || VpnExtra.dnsShown
             }
+        }
+
+        DataUsage {
+            id: dataRow
+            visible: win.wifi && NetUsage.on
+            height: visible ? implicitHeight : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: footer.top
+            anchors.leftMargin: Theme.padding.large * 2
+            anchors.rightMargin: Theme.padding.large * 2
+            anchors.bottomMargin: visible ? Theme.spacing.small : 0
         }
 
         StyledText {

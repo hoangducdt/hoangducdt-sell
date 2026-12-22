@@ -105,9 +105,10 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | Nhóm | Nội dung |
 | --- | --- |
 | `record` | quay màn hình, chỉnh ảnh chụp (wf-recorder, gpu-screen-recorder, swappy) |
+| `mirror` | trình chiếu một màn sang màn khác (wl-mirror) |
 | `codes` | mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract) |
 | `login` | màn đăng nhập SDDM + màn khởi động Plymouth theo theme của shell |
-| `voice` | nói thành chữ trong tab AI (whisper.cpp chạy trên máy) |
+| `voice` | nói thành chữ: tab AI và đọc chính tả vào ứng dụng (whisper.cpp chạy trên máy, wtype để gõ) |
 | `input` | bộ gõ tiếng Việt fcitx5 + Lotus (AUR, cần paru) |
 | `look` | theme GTK / con trỏ dùng chung với shell |
 | `files` | tìm tệp trong launcher `@`: plocate (chỉ mục, nhanh; sau khi cài chạy `sudo updatedb` và bật `plocate-updatedb.timer`) hoặc fd |
@@ -189,12 +190,14 @@ bỏ qua và vì sao.
 | Mod+, | Settings |
 | Mod+Shift+Return | Chọn hình nền |
 | Mod+Shift+Q | Menu nguồn (khoá, đăng xuất, tắt máy…) |
+| Mod+Alt+V | Đọc chính tả: nói, chữ gõ vào cửa sổ đang dùng (Esc hoặc nhấn lại để dừng) |
 | Mod+Shift+N | Bật/tắt Không làm phiền |
 | Mod+Shift+F12 | Bật/tắt bảng thông số game (Game HUD) |
 | Mod+Ctrl+R | Nạp lại shell (QML; sau khi cập nhật hãy khởi động lại hẳn) |
 | Mod+/ | Bảng phím tắt |
 | Mod+Alt+L | Khoá màn hình |
 | Mod+Alt+S | Bật / tắt trình đọc màn hình Orca |
+| Mod+Alt+Z | Kính lúp trên ảnh màn hình đóng băng |
 | Mod+Alt+Return | Terminal tại thư mục của cửa sổ đang dùng |
 | Print / Ctrl+Print / Alt+Print | Chụp vùng / màn hình / cửa sổ |
 | Mod+Shift+R / Mod+Alt+R | Quay màn hình (bắt đầu/dừng) / quay một vùng |

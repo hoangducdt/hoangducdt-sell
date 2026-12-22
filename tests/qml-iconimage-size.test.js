@@ -31,6 +31,7 @@ const FULL_SIZE = {
     "modules/annotate/Annotate.qml": "the picture is cropped and saved at its own resolution",
     "modules/colorpick/ColorPickOverlay.qml": "the picker samples the screenshot's real pixels",
     "modules/ocrtranslate/OcrTranslateOverlay.qml": "the screen frozen at its own resolution, shown 1:1",
+    "modules/magnifier/MagnifierOverlay.qml": "the picture is mapped pixel for pixel from its own size",
     "modules/quickactions/CodeAction.qml": "the code is drawn pixel for pixel",
     "modules/switcher/SwitcherCard.qml": "a grabbed picture, made at the switcher's size already",
 };

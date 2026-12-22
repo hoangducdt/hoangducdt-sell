@@ -142,3 +142,12 @@ test("KDL strings: \\u{…} escapes and raw strings read as niri reads them, nev
     assert.ok(body("kdl.js").length > 100);
     void A; void W;
 });
+
+test("tab indicator: options land in one block and read back (6.167.3)", () => {
+  let t = "layout {\n    gaps 16\n}\n";
+  for (const [k, v] of [["hide-when-single-tab", true], ["position", "right"], ["gap", -4], ["corner-radius", 8], ["active-color", "#ff0000"]]) t = O.write(t, item(O.LAYOUT, "layout.tab-indicator." + k), v);
+  assert.equal((t.match(/tab-indicator \{/g) || []).length, 1);
+  assert.match(t, /gaps 16/);
+  const r = O.read(t, O.LAYOUT);
+  assert.deepEqual([r["layout.tab-indicator.hide-when-single-tab"], r["layout.tab-indicator.position"], r["layout.tab-indicator.gap"], r["layout.tab-indicator.active-color"]], [true, "right", -4, "#ff0000"]);
+});

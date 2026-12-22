@@ -4,6 +4,11 @@ const fs = require("node:fs"), os = require("node:os"), path = require("node:pat
 process.env.DOT_LANG = "vi";
 const root = path.join(__dirname, "..");
 
+const included = dir => {
+    const N = require("../lib/niriconf.js");
+    return spawnSync("sh", ["-c", N.INCLUDES_SH, "sh", dir, N.INCLUDE_RE], { encoding: "utf8" }).stdout.trim().split("\n").map(l => l.match(/"([^"]+)"/)[1]);
+};
+
 function sandbox() {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-inc-"));
     const bin = path.join(d, "bin"), home = path.join(d, "home"), dots = path.join(d, "dotfiles");
@@ -73,5 +78,18 @@ test("app-cfg-write.sh gtk3/gtk4: writes gtk.css through a symlink (kept), backu
         assert.ok(fs.lstatSync(link).isSymbolicLink());
         assert.equal(fs.readFileSync(real, "utf8"), '@import url("sell.css");\n');
         assert.ok(fs.readdirSync(path.join(s.home, ".local/state/hoangducdt/cfg-backups")).some(f => f.startsWith("gtk3-")));
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
+test("niri-include.sh: an include with properties counts as there, a commented-out one does not", () => {
+    const s = sandbox(), all = ["colors", "outputs", "input", "layout", "binds"];
+    try {
+        const cfg = path.join(s.dots, "config.kdl");
+        fs.writeFileSync(cfg, all.map(f => `include optional=true "sell-${f}.kdl"\n`).join("") + '// include "sell-autostart.kdl"\n');
+        assert.equal(s.run().status, 0);
+        const text = fs.readFileSync(cfg, "utf8");
+        for (const f of all) assert.equal(text.split(`sell-${f}.kdl`).length - 1, 1, f);
+        assert.match(text, /^include "sell-autostart\.kdl"$/m);
+        assert.deepEqual(included(path.dirname(path.join(s.home, ".config/niri/config.kdl"))), all.concat(["autostart"]).map(f => `sell-${f}.kdl`));
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });

@@ -242,3 +242,11 @@ test("6.50: touchpad.off → `off` in the touchpad block (the touchpad toggle)",
     assert.ok(/touchpad \{\s*\n\s*off\n/.test(N.inputKdl({ touchpad: { off: true } })));
     assert.ok(!/\boff\b/.test(N.inputKdl({ touchpad: { off: false, tap: true } })));
 });
+
+test("touchpad: every switch in Settings is written and read back from the user's own config (6.165.4)", () => {
+    const K = require("../lib/kdl.js");
+    const k = N.inputKdl({ touchpad: { dwtp: true, leftHanded: true, disabledOnExternalMouse: true, accelProfile: "flat" } });
+    for (const w of ["dwtp", "left-handed", "disabled-on-external-mouse", 'accel-profile "flat"']) assert.ok(k.includes("        " + w + "\n"), k);
+    const f = N.userFlags(k, K.parse);
+    for (const key of ["dwtp", "leftHanded", "disabledOnExternalMouse"]) assert.equal(f["input.touchpad." + key], true);
+});

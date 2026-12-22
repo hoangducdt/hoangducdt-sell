@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import qs.config
 import qs.theme
 import qs.services
@@ -9,69 +8,73 @@ import qs.components
 import Quickshell.Widgets
 import ".."
 import "../../../lib/outputs.js" as Out
+import "../../../lib/kdl.js" as Kdl
 
 ColumnLayout {
     id: page
 
     readonly property var outputs: DisplayProfiles.raw
     property var edits: ({})
-    readonly property string kdlFile: Paths.configHome + "/niri/sell-outputs.kdl"
-
-    function editOf(name: string): var {
+    function idOf(name: string): string {
+        return Out.outputId(Object.assign({ name }, outputs[name] ?? {}), Object.keys(outputs).map(p => Object.assign({ name: p }, outputs[p])));
+    }
+    function liveOf(name: string): var {
         const o = outputs[name];
         const cur = o.modes[o.current_mode ?? 0] ?? o.modes[0];
-        return Object.assign({ name, mode: Out.modeString(cur), scale: o.logical?.scale ?? 1, x: o.logical?.x ?? 0, y: o.logical?.y ?? 0, vrr: o.vrr_enabled ?? false }, edits[name] ?? {});
+        return { name, mode: Out.modeString(cur), scale: o.logical?.scale ?? 1, x: o.logical?.x ?? 0, y: o.logical?.y ?? 0, transform: Out.transformName(o.logical?.transform),
+                 vrr: Out.vrrMode({ name: idOf(name), port: name }, DisplayApply.text, Kdl.parse, o.vrr_enabled ?? false),
+                 focus: Out.startFocus({ name: idOf(name), port: name }, DisplayApply.text, Kdl.parse) };
     }
+    function editOf(name: string): var { return Object.assign(liveOf(name), edits[name] ?? {}); }
     function setEdit(name: string, key: string, value: var): void {
+        const e = Object.assign({}, edits), i = names.indexOf(name), before = rects;
+        e[name] = Object.assign({}, e[name], { [key]: value });
+        if (i >= 0 && ["mode", "scale", "transform"].includes(key)) {
+            const n = Object.assign(liveOf(name), e[name]), z = Out.logicalSize(n.mode, n.scale, n.transform);
+            Out.resizeLayout(before, i, z.w, z.h).forEach((r, j) => {
+                if (r.x !== before[j].x || r.y !== before[j].y) e[names[j]] = Object.assign({}, e[names[j]], { x: r.x, y: r.y });
+            });
+        }
+        edits = e;
+    }
+    function setStartFocus(name: string, on: bool): void {
         const e = Object.assign({}, edits);
-        e[name] = Object.assign({}, editOf(name));
-        e[name][key] = value;
+        for (const n of names) e[n] = Object.assign({}, e[n], { focus: on && n === name });
         edits = e;
     }
     function apply(): void {
         const all = Object.keys(outputs).map(n => outputs[n].logical ? editOf(n) : { name: n, keep: true });
-        for (const e of all.filter(x => !x.keep && edits[x.name])) {
-            Quickshell.execDetached(["niri", "msg", "output", e.name, "mode", e.mode]);
-            Quickshell.execDetached(["niri", "msg", "output", e.name, "scale", String(e.scale)]);
-            Quickshell.execDetached(["niri", "msg", "output", e.name, "position", "set", String(e.x), String(e.y)]);
-            Quickshell.execDetached(["niri", "msg", "output", e.name, "vrr", e.vrr ? "on" : "off"]);
-        }
-        kdl.setText(Out.toKdl(all.map(e => Object.assign({}, e, { port: e.name, name: Out.outputId(Object.assign({ name: e.name }, outputs[e.name] ?? {}), Object.keys(outputs).map(p => Object.assign({ name: p }, outputs[p]))) })), kdl.text()));
+        const changed = all.filter(x => !x.keep && edits[x.name]);
+        const known = e => Object.assign({}, e, { transform: edits[e.name]?.transform, vrr: outputs[e.name].vrr_supported ? e.vrr : undefined });
+        const text = Out.toKdl(all.map(e => Object.assign({}, e.keep ? e : known(e), { port: e.name, name: idOf(e.name) })), DisplayApply.text, Kdl.parse);
+        DisplayApply.start([].concat(...changed.map(e => Out.commands(known(e)))),
+                           [].concat(...changed.map(e => Out.commands(Object.assign(known(e), liveOf(e.name), { vrr: outputs[e.name].vrr_supported ? liveOf(e.name).vrr : undefined })))),
+                           text, changed.some(e => Out.risky(liveOf(e.name), known(e))));
         edits = {};
-        resave = DisplayProfiles.saved;
-        relist.restart();
     }
-    property bool resave: false
 
     function setPower(name: string, on: bool): void {
         if (!on && Object.keys(outputs).filter(n => n !== name && outputs[n].logical).length === 0) return;
         Quickshell.execDetached(["niri", "msg", "output", name, on ? "on" : "off"]);
         relist.restart();
     }
-    Timer {
-        id: relist; interval: 800
-        onTriggered: {
-            if (page.resave) DisplayProfiles.save(); else DisplayProfiles.refresh();
-            page.resave = false;
-        }
-    }
+    Timer { id: relist; interval: 800; onTriggered: DisplayProfiles.refresh() }
 
     spacing: Theme.spacing.small
 
     Component.onCompleted: DisplayProfiles.refresh()
-    FileView { id: kdl; path: page.kdlFile; printErrors: false; atomicWrites: true; blockLoading: true }
 
     SectionTitle { text: "Màn hình" }
 
     readonly property var names: Object.keys(outputs).filter(n => outputs[n].logical)
-    readonly property var rects: names.map(n => { const e = editOf(n); const z = Out.logicalSize(e.mode, e.scale); return { x: e.x, y: e.y, w: z.w, h: z.h }; })
+    readonly property var rects: names.map(n => { const e = editOf(n); const z = Out.logicalSize(e.mode, e.scale, e.transform); return { x: e.x, y: e.y, w: z.w, h: z.h }; })
     function dropScreen(i: int, nx: real, ny: real): void {
         const rs = rects.map((r, j) => j === i ? Object.assign({}, r, { x: nx, y: ny }) : r);
         const out = Out.snapLayout(rs, i);
         const e = Object.assign({}, edits);
         names.forEach((n, j) => {
             if (out[j].x !== rects[j].x || out[j].y !== rects[j].y)
-                e[n] = Object.assign({}, editOf(n), { x: out[j].x, y: out[j].y });
+                e[n] = Object.assign({}, e[n], { x: out[j].x, y: out[j].y });
         });
         edits = e;
     }
@@ -202,6 +205,29 @@ ColumnLayout {
                 Segmented { options: Out.scaleOptions(out.e.scale); value: out.e.scale; onPicked: v => page.setEdit(out.modelData, "scale", v) }
             }
             SettingRow {
+                id: turn
+                readonly property var part: Out.transformParts(out.e.transform)
+                visible: !!out.o.logical
+                icon: "screen_rotation"; title: I18n.tr("Hướng màn hình")
+                description: I18n.tr("Góc xoay ngược chiều kim đồng hồ, cho màn đặt dọc hoặc treo ngược")
+                ChipPicker {
+                    options: [{ value: 0, label: I18n.tr("Không xoay"), icon: "crop_landscape" }, { value: 90, label: "90°", icon: "rotate_90_degrees_ccw" },
+                              { value: 180, label: "180°", icon: "flip_camera_android" }, { value: 270, label: "270°", icon: "rotate_90_degrees_cw" }]
+                    value: turn.part.angle
+                    onPicked: a => page.setEdit(out.modelData, "transform", Out.transformOf(a, turn.part.flipped))
+                }
+                Chip {
+                    text: I18n.tr("Lật gương"); icon: "flip"; selected: turn.part.flipped
+                    onClicked: page.setEdit(out.modelData, "transform", Out.transformOf(turn.part.angle, !turn.part.flipped))
+                }
+            }
+            SettingRow {
+                visible: !!out.o.logical && page.names.length > 1
+                icon: "center_focus_strong"; title: I18n.tr("Dùng đầu tiên khi đăng nhập")
+                description: I18n.tr("Con trỏ và cửa sổ mở đầu tiên ở màn này; tắt hết thì niri tự chọn. Có tác dụng từ lần đăng nhập sau")
+                StyledSwitch { checked: out.e.focus; onToggled: page.setStartFocus(out.modelData, checked) }
+            }
+            SettingRow {
                 icon: "open_with"; title: I18n.tr("Vị trí"); description: I18n.tr("Toạ độ logic (px)")
                 StyledText { text: "x"; size: "small" }
                 TextBox { boxWidth: 90; text: out.e.x; onCommitted: t => page.setEdit(out.modelData, "x", parseInt(t) || 0) }
@@ -211,7 +237,11 @@ ColumnLayout {
             SettingRow {
                 visible: out.o.vrr_supported ?? false
                 icon: "sync"; title: I18n.tr("Tần số quét thay đổi (VRR)")
-                StyledSwitch { checked: out.e.vrr; onToggled: page.setEdit(out.modelData, "vrr", checked) }
+                description: I18n.tr("Khi cần: chỉ bật lúc trên màn có cửa sổ được đặt VRR trong Luật cửa sổ (vd game)")
+                Segmented {
+                    options: [{ value: "off", label: I18n.tr("Tắt") }, { value: "demand", label: I18n.tr("Khi cần") }, { value: "on", label: I18n.tr("Luôn bật") }]
+                    value: out.e.vrr; onPicked: v => page.setEdit(out.modelData, "vrr", v)
+                }
             }
             SettingRow {
                 visible: Brightness.displays.some(d => d.output === out.modelData)
@@ -224,7 +254,15 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: I18n.tr("Lưu vào ~/.config/niri/sell-outputs.kdl — thêm include \"sell-outputs.kdl\" vào niri config để giữ sau khi khởi động lại"); size: "small"; color: Theme.colors.m3outline }
-        Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; onClicked: page.apply() }
+        Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; visible: DisplayApply.pending === null; onClicked: page.apply() }
+    }
+
+    SettingRow {
+        visible: DisplayApply.pending !== null
+        icon: "timer"; title: I18n.tr("Giữ thiết lập màn hình này?")
+        description: I18n.tr("Tự trở về như cũ sau %1 giây").arg(DisplayApply.left)
+        Chip { text: I18n.tr("Trở về như cũ"); icon: "undo"; onClicked: DisplayApply.revert() }
+        Chip { text: I18n.tr("Giữ lại"); icon: "check"; selected: true; onClicked: DisplayApply.keep() }
     }
 
     SettingRow {
@@ -235,6 +273,9 @@ ColumnLayout {
         icon: "linear_scale"; title: I18n.tr("Bước độ sáng"); description: I18n.tr("Mỗi lần bấm phím độ sáng")
         CfgSlider { from: 1; to: 20; suffix: "%"; key: "brightness.stepPct"; def: 5 }
     }
+
+    SectionTitle { text: "Trình chiếu" }
+    MirrorSection { Layout.fillWidth: true }
 
     SectionTitle { text: "Hồ sơ màn hình" }
     SettingRow {

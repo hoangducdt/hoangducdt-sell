@@ -16,7 +16,7 @@ import "../../lib/qstiles.js" as Qs
 
 DrawerWindow {
     id: win
-    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, wol: tile_wol, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, couch: tile_couch, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, osk: tile_osk, printers: tile_printers })
+    readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, wol: tile_wol, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, couch: tile_couch, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, magnifier: tile_magnifier, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, mirror: tile_mirror, osk: tile_osk, printers: tile_printers })
     readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
 
     open: ShellState.openPanel === "syspanel"
@@ -122,6 +122,32 @@ DrawerWindow {
                             label: modelData.model || modelData.output
                             value: Math.max(0, Brightness.get(modelData.output)) / 100
                             onMoved: v => Brightness.set(modelData.output, v * 100, true)
+                        }
+                    }
+                }
+
+                StyledRect {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && Battery.present
+                    implicitHeight: batRow.implicitHeight + Theme.padding.normal * 2
+                    radius: Theme.rounding.normal
+                    color: Theme.colors.m3surfaceContainerHigh
+                    RowLayout {
+                        id: batRow
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: Theme.padding.normal
+                        anchors.rightMargin: Theme.padding.normal
+                        spacing: Theme.spacing.small
+                        MaterialIcon { icon: Battery.icon; font.pixelSize: 22; color: Battery.charging || Battery.level > 0.15 ? Theme.colors.m3primary : Theme.colors.m3error }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText {
+                                Layout.fillWidth: true; elide: Text.ElideRight
+                                text: I18n.tr("Pin") + " " + Math.round(Battery.level * 100) + "%"
+                                    + (Battery.timeLeft ? " · " + (Battery.charging ? I18n.tr("đầy sau %1") : I18n.tr("còn %1")).arg(Battery.timeLeft) : Battery.charging ? " · " + I18n.tr("đang sạc") : "")
+                            }
+                            StyledText { Layout.fillWidth: true; visible: text !== ""; text: Battery.healthText; size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
                         }
                     }
                 }
@@ -326,6 +352,16 @@ DrawerWindow {
                         }
                     }
                     Component {
+                        id: tile_mirror
+                        QuickToggle {
+                            icon: "cast"
+                            label: I18n.tr("Trình chiếu")
+                            sublabel: ScreenMirror.running ? ScreenMirror.from + " → " + ScreenMirror.to : !ScreenMirror.available ? I18n.tr("Cần wl-mirror") : ScreenMirror.possible ? I18n.tr("Tắt") : I18n.tr("Cần hai màn")
+                            checked: ScreenMirror.running
+                            onToggled: ScreenMirror.toggle()
+                        }
+                    }
+                    Component {
                         id: tile_osk
                         QuickToggle {
                             icon: "keyboard"
@@ -484,6 +520,14 @@ DrawerWindow {
                         }
                     }
                     Component {
+                        id: tile_magnifier
+                        QuickToggle {
+                            icon: "zoom_in"
+                            label: I18n.tr("Kính lúp")
+                            onToggled: Magnifier.later()
+                        }
+                    }
+                    Component {
                         id: tile_colorpick
                         QuickToggle {
                             icon: "colorize"
@@ -609,6 +653,18 @@ DrawerWindow {
                             checked: A11y.orca.running
                             onToggled: A11y.setOrca(checked)
                         }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.normal
+                        MaterialIcon { icon: "zoom_in"; font.pixelSize: 22; color: Theme.colors.m3primary }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText { Layout.fillWidth: true; text: I18n.tr("Kính lúp"); elide: Text.ElideRight }
+                            StyledText { Layout.fillWidth: true; text: I18n.tr("Phóng to ảnh màn hình đóng băng · Mod+Alt+Z"); size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
+                        }
+                        Chip { text: I18n.tr("Mở"); icon: "zoom_in"; onClicked: Magnifier.later() }
                     }
                 }
 

@@ -292,6 +292,22 @@ ColumnLayout {
                 ValueSlider { from: 0.3; to: 2; stepSize: 0.1; decimals: 1; suffix: "×"; value: Config.get("appearance.animScale", 1); onMoved: v => Config.set("appearance.animScale", Math.round(v * 10) / 10) }
             }
             SettingRow {
+                icon: "speed"; title: I18n.tr("Chế độ hiệu năng"); description: I18n.tr("Tắt bóng đổ, visualiser, video nền; animation nhanh hơn")
+                CfgSwitch { key: "general.performance"; def: false }
+            }
+            SettingRow {
+                visible: Battery.present
+                icon: "battery_saver"; title: I18n.tr("Tự bật khi chạy pin"); description: I18n.tr("Laptop rút sạc: chế độ hiệu năng tự bật, cắm sạc lại thì tắt")
+                CfgSwitch { key: "general.performanceOnBattery"; def: true }
+            }
+
+            SectionTitle { text: "Trợ năng" }
+            SettingRow {
+                icon: "text_increase"; title: I18n.tr("Chữ lớn")
+                description: I18n.tr("Tăng cỡ chữ của shell và ứng dụng GTK; tắt thì về cỡ trước đó")
+                StyledSwitch { checked: A11y.largeText; onToggled: A11y.setLarge(checked) }
+            }
+            SettingRow {
                 icon: "motion_photos_off"; title: I18n.tr("Giảm chuyển động"); description: I18n.tr("Hiệu ứng tức thì; dừng quỹ đạo, sóng, đĩa quay, video nền và hiệu ứng của niri")
                 StyledSwitch { checked: Theme.reduceMotion; onToggled: Config.set("appearance.reduceMotion", checked) }
             }
@@ -300,13 +316,11 @@ ColumnLayout {
                 StyledSwitch { checked: Theme.highContrast; onToggled: Config.set("appearance.highContrast", checked) }
             }
             SettingRow {
-                icon: "speed"; title: I18n.tr("Chế độ hiệu năng"); description: I18n.tr("Tắt bóng đổ, visualiser, video nền; animation nhanh hơn")
-                CfgSwitch { key: "general.performance"; def: false }
-            }
-            SettingRow {
-                visible: Battery.present
-                icon: "battery_saver"; title: I18n.tr("Tự bật khi chạy pin"); description: I18n.tr("Laptop rút sạc: chế độ hiệu năng tự bật, cắm sạc lại thì tắt")
-                CfgSwitch { key: "general.performanceOnBattery"; def: true }
+                icon: "record_voice_over"; title: I18n.tr("Trình đọc màn hình (Orca)")
+                description: A11y.orca.installed ? I18n.tr("Đọc to nội dung trên màn hình · Mod+Alt+S") : I18n.tr("Cần gói orca")
+                Component.onCompleted: A11y.checkOrca()
+                Chip { visible: !A11y.orca.installed && !Software.busy; text: I18n.tr("Cài"); icon: "download"; selected: true; onClicked: Software.installPackages(["orca"]) }
+                StyledSwitch { visible: A11y.orca.installed; checked: A11y.orca.running; onToggled: A11y.setOrca(checked) }
             }
         }
     }

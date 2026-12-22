@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Io
 import qs.config
 import qs.theme
 import qs.services
@@ -7,23 +8,27 @@ import qs.components
 import ".."
 import "../../../lib/lotus.js" as LO
 import "../../../lib/kbrules.js" as K
+import "../../../lib/xkbopts.js" as X
 
 ColumnLayout {
     id: page
     function g(k: string, fb: var): var { return Config.get("niri.input." + k, fb); }
     function s(k: string, v: var): void { NiriConf.set("input." + k, v); }
-    readonly property var switchKeys: [
-        { value: "", label: I18n.tr("Không") }, { value: "grp:alt_shift_toggle", label: "Alt+Shift" },
-        { value: "grp:win_space_toggle", label: "Super+Space" }, { value: "grp:ctrl_shift_toggle", label: "Ctrl+Shift" },
-        { value: "grp:caps_toggle", label: "Caps Lock" }
-    ]
+    readonly property string layout: g("keyboard.layout", "")
+    readonly property string variant: g("keyboard.variant", "")
+    readonly property var variants: X.parseVariants(rules.text())
+    function setLayout(t: string): void {
+        const v = X.keepVariants(layout, variant, t);
+        s("keyboard.layout", t);
+        s("keyboard.variant", v);
+    }
     readonly property var kbRules: K.clean(Config.get("kbLayout.appRules", []))
     readonly property var layouts: Niri.state.layouts ?? []
     function putRules(l: var): void { Config.set("kbLayout.appRules", K.clean(l)); }
-    function options(sw: string, caps: bool): string { return [sw, caps ? "ctrl:nocaps" : ""].filter(x => x).join(","); }
 
     spacing: Theme.spacing.small
     Component.onCompleted: NiriConf.checkIncludes()
+    FileView { id: rules; path: "/usr/share/X11/xkb/rules/evdev.lst"; printErrors: false }
 
     IncludeHint { file: "sell-input.kdl" }
 
@@ -38,19 +43,38 @@ ColumnLayout {
             SectionTitle { text: "Bàn phím" }
             SettingRow {
                 icon: "keyboard"; title: I18n.tr("Kiểu bàn phím"); description: I18n.tr("Mã XKB, cách nhau dấu phẩy (vd: us,vn · us,fr)")
-                TextBox { boxWidth: 160; text: page.g("keyboard.layout", ""); placeholder: "us"; onCommitted: t => page.s("keyboard.layout", t.trim()) }
+                TextBox { boxWidth: 160; text: page.layout; placeholder: "us"; onCommitted: t => page.setLayout(t.trim()) }
             }
-            SettingRow {
-                icon: "swap_horiz"; title: I18n.tr("Phím chuyển kiểu bàn phím")
-                ChipPicker {
-                    options: page.switchKeys.map(k => ({ value: k.value, label: k.label, icon: "keyboard" }))
-                    value: page.g("keyboard.switchKey", "")
-                    onPicked: v => { page.s("keyboard.switchKey", v); page.s("keyboard.options", page.options(v, page.g("keyboard.capsCtrl", false))); }
+            Repeater {
+                model: X.layouts(page.layout)
+                SettingRow {
+                    id: vr
+                    required property string modelData
+                    required property int index
+                    readonly property var list: page.variants[modelData] ?? []
+                    readonly property string cur: X.variantAt(page.variant, index)
+                    property bool open: false
+                    visible: modelData !== "" && list.length > 0
+                    icon: "tune"; title: I18n.tr("Biến thể của “%1”").arg(modelData)
+                    description: cur === "" ? I18n.tr("Mặc định") : (list.find(v => v.value === cur)?.label ?? cur)
+                    ChipPicker {
+                        visible: vr.open
+                        options: [{ value: "", label: I18n.tr("Mặc định") }].concat(vr.list)
+                        value: vr.cur
+                        onPicked: v => page.s("keyboard.variant", X.setVariant(page.layout, page.variant, vr.index, v))
+                    }
+                    Chip { text: vr.open ? I18n.tr("Thu gọn") : I18n.tr("Đổi"); icon: vr.open ? "expand_less" : "expand_more"; onClicked: vr.open = !vr.open }
                 }
             }
-            SettingRow {
-                icon: "keyboard_capslock"; title: I18n.tr("Caps Lock thành Ctrl")
-                StyledSwitch { checked: page.g("keyboard.capsCtrl", false); onToggled: { page.s("keyboard.capsCtrl", checked); page.s("keyboard.options", page.options(page.g("keyboard.switchKey", ""), checked)); } }
+            XkbRow { options: page.g("keyboard.options", ""); group: "switchKey"; icon: "swap_horiz"; title: I18n.tr("Phím chuyển kiểu bàn phím") }
+            XkbRow { options: page.g("keyboard.options", ""); group: "caps"; icon: "keyboard_capslock"; title: I18n.tr("Phím Caps Lock dùng làm") }
+            XkbRow {
+                options: page.g("keyboard.options", ""); group: "compose"; icon: "keyboard_option_key"; title: I18n.tr("Phím Compose")
+                description: I18n.tr("Bấm phím này rồi gõ lần lượt hai ký tự để ra ký tự ghép: ' rồi e = é, o rồi c = ©, s rồi s = ß")
+            }
+            XkbRow {
+                options: page.g("keyboard.options", ""); group: "altwin"; icon: "keyboard_command_key"; title: I18n.tr("Đổi chỗ Alt và Super")
+                description: I18n.tr("Cho bàn phím kiểu Mac hoặc người quen vị trí của Mac")
             }
             SettingRow {
                 icon: "timer"; title: I18n.tr("Độ trễ lặp phím")
@@ -248,8 +272,24 @@ ColumnLayout {
                 NiriFlagSwitch { key: "input.touchpad.dwt" }
             }
             SettingRow {
+                icon: "mouse"; title: I18n.tr("Tắt khi cắm chuột ngoài")
+                NiriFlagSwitch { key: "input.touchpad.disabledOnExternalMouse" }
+            }
+            SettingRow {
+                icon: "adjust"; title: I18n.tr("Tắt khi dùng nút trỏ (TrackPoint)")
+                NiriFlagSwitch { key: "input.touchpad.dwtp" }
+            }
+            SettingRow {
+                icon: "back_hand"; title: I18n.tr("Touchpad tay trái"); description: I18n.tr("Đổi chỗ click trái và click phải")
+                NiriFlagSwitch { key: "input.touchpad.leftHanded" }
+            }
+            SettingRow {
                 icon: "speed"; title: I18n.tr("Tốc độ touchpad")
                 ValueSlider { from: -1; to: 1; stepSize: 0.05; value: page.g("touchpad.accelSpeed", 0); onMoved: v => page.s("touchpad.accelSpeed", Math.round(v * 100) / 100) }
+            }
+            SettingRow {
+                icon: "trending_flat"; title: I18n.tr("Gia tốc touchpad")
+                Segmented { options: [{ value: "adaptive", label: I18n.tr("Thích ứng") }, { value: "flat", label: I18n.tr("Phẳng (game)") }]; value: page.g("touchpad.accelProfile", "adaptive"); onPicked: v => page.s("touchpad.accelProfile", v) }
             }
             StyledText {
                 Layout.fillWidth: true

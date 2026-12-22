@@ -94,9 +94,10 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | 组 | 内容 |
 | --- | --- |
 | `record` | 录屏、截图编辑（wf-recorder、gpu-screen-recorder、swappy） |
+| `mirror` | 将一个屏幕镜像到另一个屏幕（wl-mirror） |
 | `codes` | 二维码 / 条形码：生成（zint）、扫描二维码并识别截图中的文字（zbar、tesseract） |
 | `login` | 与外壳主题一致的 SDDM 登录界面 + Plymouth 开机画面 |
-| `voice` | AI 标签页中的语音转文字（本机运行 whisper.cpp） |
+| `voice` | 语音转文字：AI 标签页和向应用听写（本机运行 whisper.cpp，用 wtype 输入） |
 | `input` | 越南语输入法 fcitx5 + Lotus（AUR，需要 paru） |
 | `look` | 与外壳共用的 GTK / 光标主题 |
 | `files` | 启动器 `@` 中的文件搜索：plocate（索引，快速；安装后运行 `sudo updatedb` 并启用 `plocate-updatedb.timer`）或 fd |
@@ -175,12 +176,14 @@ hoangducdt-sell-setup --groups onedrive   # （可选）OneDrive：安装 go、f
 | Mod+, | Settings |
 | Mod+Shift+Return | 壁纸选择 |
 | Mod+Shift+Q | 电源菜单（锁定、注销、关机…） |
+| Mod+Alt+V | 听写：说话，文字输入到当前窗口（Esc 或再次按下停止） |
 | Mod+Shift+N | 开关勿扰模式 |
 | Mod+Shift+F12 | 开关游戏数据面板（Game HUD） |
 | Mod+Ctrl+R | 重新加载外壳（QML；更新后请完全重启） |
 | Mod+/ | 快捷键表 |
 | Mod+Alt+L | 锁屏 |
 | Mod+Alt+S | 开关 Orca 屏幕阅读器 |
+| Mod+Alt+Z | 在定格的屏幕画面上使用放大镜 |
 | Mod+Alt+Return | 在当前窗口的目录中打开终端 |
 | Print / Ctrl+Print / Alt+Print | 截取区域 / 整个屏幕 / 窗口 |
 | Mod+Shift+R / Mod+Alt+R | 录屏（开始/停止）/ 录制一个区域 |

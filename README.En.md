@@ -113,9 +113,10 @@ Optional groups (`scripts/install.sh --list groups`):
 | Group | Contents |
 | --- | --- |
 | `record` | screen recording, screenshot editing (wf-recorder, gpu-screen-recorder, swappy) |
+| `mirror` | mirror one screen onto another (wl-mirror) |
 | `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |
 | `login` | SDDM login screen + Plymouth boot splash in the shell's theme |
-| `voice` | speech to text in the AI tab (whisper.cpp running locally) |
+| `voice` | speech to text: the AI tab and dictation into apps (whisper.cpp running locally, wtype to type) |
 | `input` | Vietnamese input method fcitx5 + Lotus (AUR, needs paru) |
 | `look` | GTK / cursor themes shared with the shell |
 | `files` | file search in the launcher `@`: plocate (an index, fast; after installing run `sudo updatedb` and enable `plocate-updatedb.timer`) or fd |
@@ -200,12 +201,14 @@ which were skipped and why.
 | Mod+, | Settings |
 | Mod+Shift+Return | Wallpaper picker |
 | Mod+Shift+Q | Power menu (lock, log out, shut down…) |
+| Mod+Alt+V | Dictation: speak, the text is typed into the focused window (Esc or the same key stops) |
 | Mod+Shift+N | Toggle Do Not Disturb |
 | Mod+Shift+F12 | Toggle the game stats panel (Game HUD) |
 | Mod+Ctrl+R | Reload the shell (QML; after an update restart it fully) |
 | Mod+/ | Shortcut sheet |
 | Mod+Alt+L | Lock the screen |
 | Mod+Alt+S | Turn the Orca screen reader on / off |
+| Mod+Alt+Z | Magnifier over a frozen picture of the screen |
 | Mod+Alt+Return | A terminal in the focused window's folder |
 | Print / Ctrl+Print / Alt+Print | Screenshot of a region / the screen / a window |
 | Mod+Shift+R / Mod+Alt+R | Screen recording (start/stop) / record a region |

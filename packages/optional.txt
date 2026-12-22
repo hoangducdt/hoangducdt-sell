@@ -3,6 +3,8 @@
 wf-recorder
 gpu-screen-recorder
 swappy
+## mirror | Trình chiếu một màn sang màn khác (wl-mirror)
+wl-mirror
 ## codes | Mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract)
 zint
 zbar
@@ -13,8 +15,9 @@ tesseract-data-vie
 sddm
 qt6-virtualkeyboard
 plymouth
-## voice | Nói thành chữ trong tab AI (whisper.cpp chạy trên máy)
+## voice | Nói thành chữ: tab AI và đọc chính tả vào ứng dụng (whisper.cpp chạy trên máy, wtype để gõ)
 whisper-cpp
+wtype
 ## input | Bộ gõ tiếng Việt: fcitx5 + Lotus (AUR, cần paru)
 fcitx5
 fcitx5-qt

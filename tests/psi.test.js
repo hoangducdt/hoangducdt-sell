@@ -47,3 +47,13 @@ test("thresholds: clamped to sane ranges, defaults for junk", () => {
     assert.deepStrictEqual(P.thresholds(0, 500), { warn: 5, crit: 100 });
     assert.deepStrictEqual(P.thresholds("x", undefined), { warn: 20, crit: 10 });
 });
+
+test("again: the same culprit is told once an hour, unless it gets worse; another one at once", () => {
+    const last = { name: "a", lvl: "warn", at: 0 };
+    assert.equal(P.again(null, "a", "warn", 0), true);
+    assert.equal(P.again(last, "a", "warn", 1800000), false);
+    assert.equal(P.again(last, "a", "crit", 1800000), true);
+    assert.equal(P.again({ name: "a", lvl: "crit", at: 0 }, "a", "warn", 1800000), false);
+    assert.equal(P.again(last, "b", "warn", 1000), true);
+    assert.equal(P.again(last, "a", "warn", 3600000), true);
+});

@@ -9,6 +9,7 @@ import ".."
 import "../../../lib/vpnextra.js" as V
 import "../../../lib/nmcli.js" as Nm
 import "../../../lib/reveal.js" as Rv
+import "../../../lib/netusage.js" as NU
 
 ColumnLayout {
     id: page
@@ -133,6 +134,8 @@ ColumnLayout {
                 onClicked: page.showAllWifi = !page.showAllWifi
             }
 
+            HiddenWifi { visible: Network.wifiEnabled }
+
             SectionTitle { text: I18n.tr("Mạng dây và Wi-Fi đang dùng") }
             StyledText {
                 visible: NetProfiles.profiles.length === 0
@@ -151,6 +154,30 @@ ColumnLayout {
                     prof: modelData
                     open: page.openProfile === modelData.uuid
                     onToggled: page.openProfile = open ? "" : modelData.uuid
+                }
+            }
+
+            SectionTitle { text: I18n.tr("Dữ liệu mạng đã dùng") }
+            SettingRow {
+                icon: "data_usage"; title: I18n.tr("Đếm dữ liệu mạng theo ngày và tháng")
+                description: I18n.tr("Chỉ card thật (không tính VPN, Docker, loopback); giữ 13 tháng trên máy này; xem ở bảng Wi-Fi")
+                CfgSwitch { key: "network.usage"; def: true }
+            }
+            SettingRow {
+                enabled: NetUsage.on; opacity: enabled ? 1 : 0.4; icon: "speed"; title: I18n.tr("Giới hạn mỗi tháng")
+                description: I18n.tr("Báo một lần ở 80% và một lần ở 100%; 0 = không giới hạn")
+                CfgSlider { from: 0; to: 5000; stepSize: 10; suffix: " GB"; key: "network.usageLimitGB"; def: 0 }
+            }
+            SettingRow {
+                visible: NetUsage.hasData
+                icon: "bar_chart"; title: I18n.tr("Dữ liệu đã đếm")
+                description: I18n.tr("Hôm nay") + ": " + NU.human(NetUsage.today.rx + NetUsage.today.tx) + " · " + I18n.tr("Tháng này") + ": " + NU.human(NetUsage.month.rx + NetUsage.month.tx)
+                Chip {
+                    property bool armed: false
+                    text: armed ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá hết")
+                    icon: "delete_sweep"
+                    selected: armed
+                    onClicked: { if (armed) NetUsage.clear(); armed = !armed; }
                 }
             }
         }
@@ -210,6 +237,8 @@ ColumnLayout {
                 TextBox { boxWidth: 340; placeholder: "94.140.14.14, 94.140.15.15"; text: Config.get("network.dnsCustom", ""); onCommitted: t => Config.set("network.dnsCustom", t.trim()) }
             }
 
+            SectionTitle { text: "Proxy" }
+            ProxySection {}
             SectionTitle { text: "VPN" }
             SettingRow {
                 icon: "vpn_lock"; title: I18n.tr("Nhập hồ sơ VPN")
@@ -300,7 +329,7 @@ ColumnLayout {
                             color: VpnExtra.error ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                             font.pixelSize: Theme.fontSize.small
                             text: VpnExtra.error ? VpnExtra.error
-                                : I18n.tr("DNS lưu trong hồ sơ NetworkManager (đang kết nối thì kết nối lại). Proxy hệ thống (cài đặt proxy GNOME: GTK, Chromium, Firefox dùng proxy hệ thống) bật khi hồ sơ này kết nối, ngắt thì trả lại như cũ")
+                                : I18n.tr("DNS lưu trong hồ sơ NetworkManager (đang kết nối thì kết nối lại). Proxy hệ thống (cài đặt proxy GNOME: ứng dụng GTK, Firefox, Chrome / Brave) bật khi hồ sơ này kết nối, ngắt thì trả lại như cũ")
                         }
                     }
                 }

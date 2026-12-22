@@ -79,7 +79,7 @@ Singleton {
 
     Process {
         id: incCheck
-        command: ["sh", "-c", 'cat "$1"/config.kdl "$1"/cfg/*.kdl 2>/dev/null | grep -v "^[[:space:]]*//" | grep -o "include \\"[^\\"]*sell-[a-z]*\\.kdl\\"" ', "sh", root.dir]
+        command: ["sh", "-c", N.INCLUDES_SH, "sh", root.dir, N.INCLUDE_RE]
         stdout: StdioCollector {
             onStreamFinished: {
                 const m = {};

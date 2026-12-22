@@ -19,6 +19,7 @@ ColumnLayout {
     property bool otherMonths: true
     readonly property int year: shown.getFullYear()
     readonly property int month: shown.getMonth()
+    readonly property int firstDay: D.firstDay(Config.get("calendar.firstDay", 1))
     property bool weekNumbers: Config.get("calendar.weekNumbers", false)
     readonly property string region: Lu.region(Config.get("calendar.region", "auto"), I18n.lang)
     readonly property bool lunar: region !== "off"
@@ -26,7 +27,10 @@ ColumnLayout {
         const out = [];
         for (let i = 0; i < 42; i++) {
             const d = cells[i];
-            if (weekNumbers && i % 7 === 0) out.push({ week: Lu.isoWeek(d.getFullYear(), d.getMonth() + 1, d.getDate()) });
+            if (weekNumbers && i % 7 === 0) {
+                const t = cells[i + D.thursdayAt(firstDay)];
+                out.push({ week: Lu.isoWeek(t.getFullYear(), t.getMonth() + 1, t.getDate()) });
+            }
             const l = lunar ? Lu.solarToLunar(d.getFullYear(), d.getMonth() + 1, d.getDate(), Lu.TZ[region]) : null;
             out.push({ date: d, lunar: l, holidays: lunar ? Lu.holidays(d.getFullYear(), d.getMonth() + 1, d.getDate(), region, I18n.lang) : [] });
         }
@@ -35,8 +39,7 @@ ColumnLayout {
     readonly property var pickedLunar: lunar ? Lu.solarToLunar(picked.getFullYear(), picked.getMonth() + 1, picked.getDate(), Lu.TZ[region]) : null
     readonly property var pickedHolidays: lunar ? Lu.holidays(picked.getFullYear(), picked.getMonth() + 1, picked.getDate(), region, I18n.lang) : []
     readonly property var cells: {
-        const first = new Date(year, month, 1);
-        const offset = (first.getDay() + 6) % 7;
+        const offset = D.monthOffset(year, month, firstDay);
         const out = [];
         for (let i = 0; i < 42; i++) out.push(new Date(year, month, 1 - offset + i));
         return out;
@@ -95,7 +98,7 @@ ColumnLayout {
         rowSpacing: 2
         columnSpacing: 2
         Repeater {
-            model: root.weekdays ? (root.weekNumbers ? [""] : []).concat([1, 2, 3, 4, 5, 6, 0].map(i => root.names.ddd[i])) : []
+            model: root.weekdays ? (root.weekNumbers ? [""] : []).concat(D.weekOrder(root.firstDay).map(i => root.names.ddd[i])) : []
             StyledText { required property string modelData; Layout.preferredWidth: modelData === "" ? 22 : 34; horizontalAlignment: Text.AlignHCenter; text: modelData; size: "small"; color: root.pal.m3onSurfaceVariant }
         }
         Repeater {

@@ -19,7 +19,7 @@ ColumnLayout {
     id: page
 
     spacing: Theme.spacing.small
-    Component.onCompleted: { SysTime.refresh(); NetDrives.listRemotes(); }
+    Component.onCompleted: { SysTime.refresh(); DriveHealth.refresh(); NetDrives.listRemotes(); }
 
     SettingTabs {
         tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Ổ mạng & đám mây"), icon: "cloud" }, { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Sao lưu"), icon: "backup", visible: Backup.installed }, { label: I18n.tr("Máy in"), icon: "print", visible: Printers.available }, { label: I18n.tr("Hệ thống"), icon: "settings_applications" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
@@ -110,6 +110,23 @@ ColumnLayout {
                 CfgSlider { from: 50; to: 1000; stepSize: 50; key: "journal.limit"; def: 300 }
             }
             SettingRow {
+                visible: Crashes.available
+                icon: "bug_report"; title: I18n.tr("Báo khi ứng dụng bị sập")
+                description: I18n.tr("Mỗi ứng dụng nhiều nhất một thông báo mỗi giờ, kèm số lần; bỏ qua chương trình chạy từ thư mục mã nguồn của bạn")
+                CfgSwitch { key: "crash.notify"; def: true }
+            }
+            Repeater {
+                model: Crashes.available && Crashes.on ? Crashes.ignored : []
+                SettingRow {
+                    id: quietApp
+                    required property string modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "notifications_off"; title: Crashes.nameOf([modelData]).name
+                    description: I18n.tr("Không báo khi bị sập")
+                    IconButton { icon: "close"; padding: 4; tooltip: I18n.tr("Báo lại ứng dụng này"); onClicked: Crashes.unignore(quietApp.modelData) }
+                }
+            }
+            SettingRow {
                 icon: "hard_drive"; title: I18n.tr("Báo ổ đĩa gần đầy")
                 description: I18n.tr("Kiểm / và các thư mục dưới mỗi 10 phút; mục ổ trên module tài nguyên đổi màu")
                 CfgSwitch { key: "disks.warn"; def: true }
@@ -145,6 +162,12 @@ ColumnLayout {
                 }
             }
             SettingRow {
+                visible: DriveHealth.drives.length > 0
+                icon: "monitor_heart"; title: I18n.tr("Báo khi ổ đĩa sắp hỏng (SMART)")
+                description: I18n.tr("Báo một lần cho mỗi ổ; tình trạng từng ổ ở Bảng điều khiển → Ổ đĩa")
+                CfgSwitch { key: "drives.healthNotify"; def: true }
+            }
+            SettingRow {
                 icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")
                 StyledSwitch { checked: SysTime.ntp; onToggled: SysTime.setNtp(checked) }
             }
@@ -166,7 +189,15 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "view_week"; title: I18n.tr("Số tuần trên lịch"); description: I18n.tr("Tuần ISO 8601, bắt đầu từ thứ Hai")
+                icon: "calendar_view_week"; title: I18n.tr("Ngày đầu tuần"); description: I18n.tr("Cột đầu tiên của lịch")
+                Segmented {
+                    options: [{ value: 1, label: I18n.tr("Thứ Hai") }, { value: 0, label: I18n.tr("Chủ nhật") }, { value: 6, label: I18n.tr("Thứ Bảy") }]
+                    value: Config.get("calendar.firstDay", 1)
+                    onPicked: v => Config.set("calendar.firstDay", v)
+                }
+            }
+            SettingRow {
+                icon: "view_week"; title: I18n.tr("Số tuần trên lịch"); description: I18n.tr("Tuần ISO 8601; hàng nào chứa thứ Năm của tuần nào thì mang số tuần đó")
                 CfgSwitch { key: "calendar.weekNumbers"; def: false }
             }
             SettingRow {

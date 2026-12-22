@@ -19,7 +19,9 @@ Singleton {
         if (argv && available) Quickshell.execDetached(argv);
     }
 
+    function check(): void { probe.running = true; }
     Process {
+        id: probe
         running: true
         command: Proc.haveArgv(["wtype"])
         stdout: StdioCollector { onStreamFinished: root.available = !!Proc.present(text).wtype }

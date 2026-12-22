@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -uo pipefail
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+base="${XDG_RUNTIME_DIR:-/tmp}/hoangducdt-headless"
+
+case "${1:-}" in
+--inside)
+    {
+        for v in WAYLAND_DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS HOME PATH XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME DBUS_SYSTEM_BUS_ADDRESS; do
+            printf 'export %s=%q\n' "$v" "${!v:-}"
+        done
+        printf 'export SELL_REPO=%q SELL_HEADLESS=%q\n' "$repo" "$SELL_HEADLESS"
+    } > "$SELL_HEADLESS/env.new"
+    mv "$SELL_HEADLESS/env.new" "$SELL_HEADLESS/env"
+    exec qs -n -p "$repo/shell.qml" > "$SELL_HEADLESS/log" 2>&1
+    ;;
+start)
+    for c in qs niri cage dbus-run-session; do command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 2; }; done
+    [ ! -e "$base" ] || { echo "already running (stop it: $0 stop)" >&2; exit 1; }
+    mkdir -p "$base"/{bin,home/.config/niri,home/.config/hoangducdt,run}; chmod 700 "$base/run"
+    for c in systemctl loginctl systemd-inhibit pkexec sudo ddcutil brightnessctl; do printf '#!/bin/sh\nexit 1\n' > "$base/bin/$c"; chmod +x "$base/bin/$c"; done
+    "$repo/dev/vinput-build.sh" "$base/bin" >/dev/null || echo "vinput not built" >&2
+    printf '%s\n' "${SELL_HEADLESS_CONFIG:-{\}}" > "$base/home/.config/hoangducdt/config.json"
+    {
+        printf 'prefer-no-csd\nhotkey-overlay {\n    skip-at-startup\n}\n'
+        for f in outputs input layout binds; do printf 'include optional=true "sell-%s.kdl"\n' "$f"; done
+        printf 'binds {\n    Mod+T hotkey-overlay-title="Terminal" { spawn "true"; }\n    Mod+Q { close-window; }\n}\n'
+        printf 'spawn-at-startup "%s" "--inside"\n' "$repo/dev/headless.sh"
+    } > "$base/home/.config/niri/config.kdl"
+    env -i PATH="$base/bin:$PATH" HOME="$base/home" USER="${USER:-headless}" LANG=C.UTF-8 SELL_HEADLESS="$base" \
+        XDG_CONFIG_HOME="$base/home/.config" XDG_DATA_HOME="$base/home/.local/share" XDG_STATE_HOME="$base/home/.local/state" XDG_CACHE_HOME="$base/home/.cache" \
+        XDG_RUNTIME_DIR="$base/run" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$base/no-system-bus" LIBGL_ALWAYS_SOFTWARE=1 \
+        WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
+        setsid dbus-run-session -- cage -- niri > "$base/compositor.log" 2>&1 &
+    echo $! > "$base/pid"
+    for _ in $(seq 60); do grep -q 'Configuration Loaded\|Failed to load' "$base/log" 2>/dev/null && break; sleep 0.5; done
+    grep -q 'Configuration Loaded' "$base/log" 2>/dev/null || { tail -n 20 "$base/log" "$base/compositor.log" >&2; exit 1; }
+    echo "eval \"\$($0 env)\""
+    ;;
+env) cat "$base/env" ;;
+stop)
+    [ -f "$base/pid" ] || { echo "not running" >&2; exit 1; }
+    kill -- "-$(cat "$base/pid")" 2>/dev/null
+    sleep 1
+    fusermount3 -uz "$base/run/gvfs" 2>/dev/null
+    rm -rf "${base:?}"
+    ;;
+*) echo "usage: $0 start | env | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json)" >&2; exit 2 ;;
+esac

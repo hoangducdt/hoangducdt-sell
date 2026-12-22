@@ -157,3 +157,10 @@ test("QML: every SSID shown in the network popup / page goes through Nm.ssidShow
     }
     assert.deepEqual(bad, []);
 });
+
+test("hidden Wi-Fi: the password is asked for, never an argument; bad names and passwords are refused (6.167.4)", () => {
+    const { hiddenArgv } = require("../lib/nmcli.js");
+    assert.deepEqual(hiddenArgv("Quán cà phê", "matkhau1"), ["nmcli", "-w", "30", "--ask", "device", "wifi", "connect", "Quán cà phê", "hidden", "yes"]);
+    assert.deepEqual(hiddenArgv("Open", ""), ["nmcli", "-w", "30", "device", "wifi", "connect", "Open", "hidden", "yes"]);
+    for (const [n, p] of [["", ""], ["  ", ""], ["-x", ""], ["x".repeat(33), ""], ["ê".repeat(17), ""], ["ok", "short"]]) assert.equal(hiddenArgv(n, p), null, n + p);
+});
