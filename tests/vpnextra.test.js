@@ -75,3 +75,25 @@ test("system proxy: nothing is applied until the settings are complete and safe 
         assert.equal(V.baseProxy(c), "", JSON.stringify(c));
     assert.ok(V.targetArgvs(V.baseProxy({ mode: "manual", server: "h:1", ignore: "" }), true)[0].includes("@as []"));
 });
+
+test("the proxy counts as applied only after the last command worked; a half-done one is tried again (audit 12 R1#7)", () => {
+    const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
+    const q = fs.readFileSync(path.join(__dirname, "../services/VpnExtra.qml"), "utf8");
+    const fn = n => { const i = q.indexOf("    function " + n + "("); let j = q.indexOf("{", i), d = 0; const st = j; do { if (q[j] === "{") d++; else if (q[j] === "}") d--; j++; } while (d); return q.slice(st + 1, j - 1); };
+    const root = { loaded: true, applied: "", prevMode: "none", partial: false, doing: "", queue: [], error: "", managed: true, want: V.baseProxy({ mode: "manual", server: "h:1" }) };
+    const saved = [], runner = { running: false }, getter = { running: false };
+    const ctx = vm.createContext({ root, V, runner, getter, JSON, Proc: { run: x => x }, stateView: { setText: t => saved.push(JSON.parse(t)) } });
+    for (const n of ["sync", "apply", "next", "_store"]) root[n] = vm.runInContext("(function () {" + fn(n) + "})", ctx);
+    root.apply();
+    assert.equal(root.applied, "");
+    assert.equal(saved.at(-1).partial, true);
+    runner.running = false; root.queue = [];
+    root.error = "failed";
+    root.sync();
+    assert.equal(getter.running, false, "the mode before the shell's own half-done change is kept");
+    assert.ok(runner.running, "tried again");
+    while (root.queue.length) root.next();
+    runner.running = false; root.next();
+    assert.equal(root.applied, root.want);
+    assert.deepEqual(saved.at(-1), { applied: root.want, prev: "none", partial: false });
+});

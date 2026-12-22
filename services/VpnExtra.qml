@@ -20,7 +20,7 @@ Singleton {
     readonly property bool byVpn: V.parseProxy(V.proxyFor(Network.vpns, root.proxies)) ? true : false
     property string liveMode: "none"
     function setBase(patch: var): void { Config.set("network.proxy", Object.assign({}, root.base, patch)); }
-    function readMode(): void { modeProc.running = true; }
+    function readMode(): void { modeProc.running = true; sync(); }
     Process {
         id: modeProc
         command: Proc.run(["gsettings", "get", "org.gnome.system.proxy", "mode"])
@@ -32,6 +32,8 @@ Singleton {
     property string error: ""
     property var dnsOf: ({})
     property var queue: []
+    property string doing: ""
+    property bool partial: false
 
     onWantChanged: sync()
     onLoadedChanged: sync()
@@ -60,20 +62,28 @@ Singleton {
     }
 
     function sync(): void {
-        if (!root.loaded || root.want === root.applied || runner.running || getter.running) return;
+        if (!root.loaded || (root.want === root.applied && !root.partial) || runner.running || getter.running) return;
         root.error = "";
-        if (root.want && !root.applied) { getter.running = true; return; }
+        if (root.want && !root.applied && !root.partial) { getter.running = true; return; }
         root.apply();
     }
     function apply(): void {
         const target = root.want;
         root.queue = target ? V.targetArgvs(target, root.managed) : [V.proxyOffArgv(root.prevMode)];
-        root.applied = target;
-        stateView.setText(JSON.stringify({ applied: root.applied, prev: root.prevMode }) + "\n");
+        root.doing = target;
+        root.partial = true;
+        root._store();
         root.next();
     }
+    function _store(): void { stateView.setText(JSON.stringify({ applied: root.applied, prev: root.prevMode, partial: root.partial }) + "\n"); }
     function next(): void {
-        if (!root.queue.length) { root.sync(); return; }
+        if (!root.queue.length) {
+            root.applied = root.doing;
+            root.partial = false;
+            root._store();
+            root.sync();
+            return;
+        }
         runner.command = Proc.run(root.queue[0]);
         root.queue = root.queue.slice(1);
         runner.running = true;
@@ -87,6 +97,7 @@ Singleton {
             try {
                 const s = JSON.parse(text());
                 root.applied = typeof s.applied === "string" ? s.applied : "";
+                root.partial = s.partial === true;
                 root.prevMode = V.MODES.indexOf(s.prev) >= 0 ? s.prev : "none";
             } catch (e) {}
             root.loaded = true;
@@ -211,7 +222,7 @@ Singleton {
     }
     function _saveForInstaller(argv: var): void {
         const o = argv[2] === "clear" ? G.dotOptions([], null) : G.dotOptions(String(argv[3]).split(","), Number(argv[4]));
-        Quickshell.execDetached(["bash", Quickshell.shellDir + "/scripts/dot-options.sh", "set"].concat(Object.keys(o).map(k => k + "=" + o[k])));
+        DotOptions.set(Object.keys(o).map(k => k + "=" + o[k]));
     }
     function readResolved(): void {
         if (!resolvedProbe.running) resolvedProbe.running = true;

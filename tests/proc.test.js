@@ -55,3 +55,12 @@ test("a notify-send argv built outside notifyArgv escapes its body", () => {
     }
     assert.deepEqual(bad, []);
 });
+
+test("a watcher that keeps ending is started again ever more slowly (audit 12 R5#5)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    for (const f of ["Crashes", "Gamepads"]) {
+        const src = fs.readFileSync(path.join(__dirname, "../services", f + ".qml"), "utf8");
+        assert.match(src, /restartPlan\(\{ fails, since \}/, f);
+        assert.doesNotMatch(src, /id: retry; interval:/, f);
+    }
+});

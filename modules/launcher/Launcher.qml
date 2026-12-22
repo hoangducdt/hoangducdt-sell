@@ -93,7 +93,7 @@ DrawerWindow {
     function webRows(q: string): var {
         const first = win.engines.find(e => e.id === win.engine) ?? win.engines[0];
         const order = [first].concat(win.engines.filter(e => e !== first));
-        return order.map(e => ({ title: I18n.tr("Tìm “%1” trên %2").replace("%1", q).replace("%2", e.label), subtitle: L.webUrl(e.id, q, win.engines), icon: "travel_explore",
+        return order.map(e => ({ title: L.webTitle(I18n.tr("Tìm “%1” trên %2"), q, e.label), subtitle: L.webUrl(e.id, q, win.engines), icon: "travel_explore",
                                  run: () => Qt.openUrlExternally(L.webUrl(e.id, q, win.engines)) }));
     }
 

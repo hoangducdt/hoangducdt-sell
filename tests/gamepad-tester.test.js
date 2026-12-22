@@ -31,7 +31,7 @@ test("parseDevices keeps the bitmaps and the vendor (for the tester)", () => {
 test("jsMap: joydev's order — buttons from BTN_JOYSTICK up, then BTN_MISC…; axes by code", () => {
     const m = G.jsMap(G.bits("7cdb000000000000 0 0 0 0"), G.bits("3003f"), "054c");
     assert.deepEqual(m.buttons.map(c => G.CONTROL[c]), ["south", "east", "north", "west", "lb", "rb", "select", "start", "mode", "l3", "r3"]);
-    assert.deepEqual(m.axes.map(c => G.AXIS[c]), ["lx", "ly", "lt", "rx", "ry", "rt", "hatx", "haty"]);
+    assert.deepEqual(m.axes.map((_, n) => G.axisName(m, n)), ["lx", "ly", "lt", "rx", "ry", "rt", "hatx", "haty"]);
     const j = G.jsMap([0x100, 0x120, 0x121], []);
     assert.deepEqual(j.buttons, [0x120, 0x121, 0x100]);
     assert.deepEqual(G.jsMap([30, 0x130], []).buttons, [0x130]);
@@ -67,6 +67,14 @@ test("testerStep: js events → controls held, sticks −1…1, triggers 0…1, 
     assert.deepEqual(s.extra, []);
     assert.deepEqual(G.TESTER0.held, {}, "the start state is not changed");
     assert.equal(G.testerStep(s, null, map), s);
+});
+
+test("axes by layout: triggers on gas / brake put the right stick on Z / RZ (Xbox pads over Bluetooth, audit 12 R1#14)", () => {
+    const bt = G.jsMap([], [0, 1, 2, 5, 9, 10, 16, 17]), wired = G.jsMap([], [0, 1, 2, 3, 4, 5, 16, 17]);
+    assert.deepEqual(bt.axes.map((_, n) => G.axisName(bt, n)), ["lx", "ly", "rx", "ry", "rt", "lt", "hatx", "haty"]);
+    assert.deepEqual(wired.axes.map((_, n) => G.axisName(wired, n)), ["lx", "ly", "lt", "rx", "ry", "rt", "hatx", "haty"]);
+    assert.equal(G.testerStep(G.TESTER0, { kind: "axis", number: 4, value: -32767 }, bt).axes.rt, 0);
+    assert.equal(G.testerStep(G.TESTER0, { kind: "axis", number: 2, value: -32767 }, bt).axes.rx, -1);
 });
 
 test("dpad: from the hat axes or from d-pad buttons", () => {

@@ -28,16 +28,16 @@ In scope:
 
 - **The installer** `scripts/install.sh`: how it uses `sudo`, the packages it installs through
   `pacman`/`paru`, the files it writes.
-- **The root helpers** `/usr/lib/hoangducdt/sddm-install`, `/usr/lib/hoangducdt/plymouth-video`, `/usr/lib/hoangducdt/nm-dns`,
-  `/usr/lib/hoangducdt/lan-name`
-  (copies of `scripts/sddm-install.sh`, `scripts/plymouth-video.sh`, `scripts/nm-dns.sh`, `scripts/lan-name.sh`) and how Settings calls them
-  through `pkexec`.
+- **The root helpers** in `/usr/lib/hoangducdt`: `sddm-install`, `plymouth-video`, `nm-dns`, `lan-name`, `firewall`, `autologin`, `lid`, `drives`
+  (copies of `scripts/sddm-install.sh`, `scripts/plymouth-video.sh`, `scripts/nm-dns.sh`, `scripts/lan-name.sh`, `scripts/firewall.sh`, `scripts/autologin.sh`, `scripts/lid.sh`, `scripts/drives.sh`) and how Settings calls them through `pkexec`.
 - **The polkit action** `org.hoangducdt.sell.policy` (`packages/polkit/`).
 - **Scripts that write user configs**: `scripts/niri-cfg-write.sh`, `scripts/app-cfg-write.sh`,
   `scripts/niri-include.sh` and every place the shell writes into `~/.config`.
 - **AI provider API keys** in the keyring (`secret-tool`) and their way to `curl`
   (`scripts/ai-request.sh`, `scripts/ai-models.sh`, `scripts/stt.sh`).
-- **Network access**: requests to AI providers, weather, lyrics, the whisper model download.
+- **Cloud drives**: the `sell-onedrive` background program (OneDrive and Google Drive, code in `onedrive/`), the sign-in tokens it
+  keeps, and how it mounts, uploads, downloads and deletes files.
+- **Network access**: Microsoft Graph, Google Drive, requests to AI providers, weather, lyrics, the whisper model download.
 - The AI tab reading files in its working folder (`scripts/ai-files.sh`) and the actions the AI
   proposes.
 
@@ -52,8 +52,8 @@ when the fix is on `main`; the advisory is published after that, crediting you i
 
 ## Security design
 
-- **Root only through root-owned helpers.** The two steps that need root (installing the SDDM theme,
-  the Plymouth video) run root-owned copies in `/usr/lib/hoangducdt`, each through its own polkit
+- **Root only through root-owned helpers.** What Settings needs root for (login screen, boot video, DNS, network card name, firewall,
+  automatic login, lid, drives) runs root-owned copies in `/usr/lib/hoangducdt`, each through its own polkit
   action (`auth_admin`) bound to that exact path. Settings never runs `pkexec bash` on a file the user
   can change; `pkexec` drops the environment, so the helpers always use the system paths. Every install / update run
   (`install.sh`, `--groups none` included) copies the helpers again when the installed ones differ from
@@ -65,11 +65,14 @@ when the fix is on `main`; the advisory is published after that, crediting you i
 - **API keys never on a command line or in a config file.** Keys stay in the keyring, reach `curl`
   through a file descriptor (never visible in `/proc/*/cmdline`), and are sent only over `https://`
   (except to `localhost`).
+- **Cloud drive tokens are readable by your account only.** The Google token is in the keyring (in a `0600` file for as long as the keyring refuses it); the OneDrive token is in a `0600`
+  file in the daemon's state folder.
 - **Downloads are checked.** The whisper model is checked against its sha256 before use.
 - **Fingerprint unlock through PAM.** The lock screen uses the shell's own PAM file (`assets/pam/sell-fprint`) and does not edit `/etc/pam.d`; the password always works.
 - **Colour templates are written only inside the home folder.** `scripts/template-write.sh` checks that the real path (symlinks followed) is inside `$HOME`; a file it did not write last time (compared by md5) is backed up before it is overwritten; the md5 list is locked while written.
 - **External commands have time limits.** The Arch news is fetched over `https://` with a time limit; `agy` and `fprintd-list` run under `timeout`.
-- **No secrets in the repo.** No key, token or password is committed; your config and history live
+- **No secrets in the repo.** No user's key, token or password is committed. One deliberate exception: the Google desktop-app client
+  in `onedrive/internal/auth/google_app.go`; Google does not treat this kind as a secret, and it opens no data until a user signs in. Your config and history live
   outside the repo (`~/.config/hoangducdt`, `~/.local/state/hoangducdt`).
 - **Removable.** `scripts/install.sh --uninstall` removes every line the shell added to your configs;
   the backups let you put back each file.

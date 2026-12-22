@@ -50,9 +50,18 @@ Singleton {
                 if (!settle.running) settle.start();
             }
         }
-        onExited: if (root.want) retry.restart()
+        property double since: 0
+        property int fails: 0
+        onStarted: since = Date.now()
+        onExited: {
+            if (!root.want) return;
+            const r = Proc.restartPlan({ fails, since }, Date.now(), { base: 60000, cap: 3600000 });
+            fails = r.fails;
+            retry.interval = r.delay;
+            retry.restart();
+        }
     }
-    Timer { id: retry; interval: 60000; onTriggered: if (root.want) watcher.running = true }
+    Timer { id: retry; onTriggered: if (root.want) watcher.running = true }
     Timer {
         id: settle
         interval: 5000

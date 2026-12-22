@@ -123,6 +123,10 @@ def shown(s):
                                              "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
 
 
+def notice_body(text):
+    return shown(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def _size(n):
     for unit in ("B", "KiB", "MiB", "GiB"):
         if n < 1024 or unit == "GiB":
@@ -395,6 +399,7 @@ if Nautilus is not None:
 
     def notify(summary, body):
         try:
+            body = notice_body(body)
             Gio.bus_get_sync(Gio.BusType.SESSION, None).call(
                 "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
                 "Notify", GLib.Variant("(susssasa{sv}i)", (APP, 0, "folder-cloud", summary, body, [], {}, 5000)),

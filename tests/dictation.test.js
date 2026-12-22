@@ -68,3 +68,48 @@ test("stt.sh deletes the recording when it ends, also on errors", () => {
     assert.equal(fs.existsSync(wav), false);
     fs.rmSync(dir, { recursive: true });
 });
+
+test("locked or asked for a password: listening stops, preparing is dropped before the microphone opens (audit 12 R1#3, R2#4)", () => {
+    assert.deepEqual(["idle", "checking", "starting", "listening", "transcribing"].map(D.whenBlocked), ["", "cancel", "cancel", "stop", ""]);
+    const src = fs.readFileSync(path.join(__dirname, "../services/Dictation.qml"), "utf8");
+    assert.match(src, /onBlockedChanged:[^\n]*D\.whenBlocked\(phase\)/);
+});
+
+test("a cancelled run leaves nothing for the next one: its timers and text go (audit 12 R1#3)", () => {
+    const src = fs.readFileSync(path.join(__dirname, "../services/Dictation.qml"), "utf8");
+    const body = n => new RegExp("function " + n + "\\(\\): void \\{([\\s\\S]*?)\\n    \\}").exec(src)[1];
+    assert.match(body("forget"), /focusBack\.stop\(\)[\s\S]*settle\.stop\(\)[\s\S]*focusBack\.raw = ""/);
+    assert.match(body("cancel"), /forget\(\)/);
+    assert.match(body("start"), /forget\(\)/);
+});
+
+function fakeStt(t, files, args, stop) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stt-")), wav = path.join(dir, "v.wav");
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    fs.writeFileSync(wav, "x"); fs.writeFileSync(path.join(dir, "m.bin"), "x");
+    for (const n in files) fs.writeFileSync(path.join(dir, n), "#!/bin/bash\n" + files[n], { mode: 0o755 });
+    const run = path.join(dir, "run.sh");
+    fs.writeFileSync(run, `bash "$@" & p=$!; ${stop ? "sleep 0.6; kill -TERM $p; " : ""}wait $p; echo "rc=$?"\n`);
+    const r = spawnSync("bash", [run, path.join(__dirname, "../scripts/stt.sh"), ...args(dir, wav)], { encoding: "utf8", env: { ...process.env, PATH: dir + ":" + process.env.PATH, D: dir } });
+    return { dir, wav, out: r.stdout + r.stderr };
+}
+
+test("stt.sh: a cancel ends whisper / curl too, so no recording is still sent (audit 12 R1#22, R2#6)", t => {
+    for (const [engine, name] of [["local", "whisper-cli"], ["openai", "curl"]]) {
+        const slow = 'echo $$ > "$D/pid"; exec sleep 30', files = { [name]: slow, "secret-tool": "echo k" };
+        const began = Date.now(), r = fakeStt(t, files, (d, w) => engine === "local" ? ["local", w, "auto", d + "/m.bin"] : ["openai", w, "auto"], true);
+        assert.ok(Date.now() - began < 8000, name + " went on after the cancel");
+        const pid = Number(fs.readFileSync(path.join(r.dir, "pid"), "utf8"));
+        assert.throws(() => process.kill(pid, 0), /ESRCH/, name);
+        assert.ok(!fs.existsSync(r.wav), name + ": the recording");
+        assert.deepEqual(fs.readdirSync(r.dir).filter(f => /v\.wav/.test(f)), [], name);
+    }
+});
+
+test("stt.sh: the text comes back; a language is a code, never a file to upload (audit 12 R2#7)", t => {
+    const local = fakeStt(t, { "whisper-cli": 'printf "  xin chào\\n [BLANK_AUDIO] thế giới\\n"' }, (d, w) => ["local", w, "vi", d + "/m.bin"]);
+    assert.match(local.out, /^xin chào\s+thế giới\s*rc=0/);
+    const api = fakeStt(t, { "secret-tool": "echo k", curl: 'printf "%s\\n" "$@" > "$D/args"; echo \'{"text":"hi"}\'' }, (d, w) => ["openai", w, "@/etc/hostname"]);
+    assert.match(api.out, /hi\s*rc=0/);
+    assert.ok(!/hostname/.test(fs.readFileSync(path.join(api.dir, "args"), "utf8")));
+});

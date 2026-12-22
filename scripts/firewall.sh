@@ -8,12 +8,13 @@ The firewall from Settings → Mạng & Bluetooth → Tường lửa (6.157.5; l
   firewall.sh del <spec>…               (root) and taken away again:    ufw delete allow …
     spec: PORT/PROTO/SRC  (PORT 22 or 1714:1764, PROTO tcp|udp|any — a range needs tcp/udp — SRC any or an
           IPv4 / IPv6 address or network) · app:NAME/SRC (an ufw application profile, as the installer's Steam)
-Everything is checked before ufw runs once (a bad spec: nothing changed); at most 24 specs. FW_UFW: tests only
+Everything is checked before ufw runs once (a bad spec: nothing changed); at most 24 specs. FW_UFW, FW_RULES: tests only
 (pkexec drops the environment, so the real call always runs /usr/bin/ufw).
 EOF
 }
 
 UFW=${FW_UFW:-/usr/bin/ufw}
+RULES=${FW_RULES:-/etc/ufw}
 die() { echo "firewall: $*" >&2; exit 1; }
 
 PORT_RE='^[0-9]{1,5}(:[0-9]{1,5})?$'
@@ -52,18 +53,17 @@ add|del)
     op=$1; shift
     [ $# -ge 1 ] && [ $# -le 24 ] || die "1–24 rules"
     for s in "$@"; do parse "$s" || die "bad rule: $s"; done
-    done_=()
+    keep=$(mktemp -d); trap 'rm -rf -- "$keep"' EXIT
+    for f in user.rules user6.rules; do [ ! -e "$RULES/$f" ] || cp -p -- "$RULES/$f" "$keep/$f"; done
     for s in "$@"; do
         parse "$s"
-        if [ "$op" = add ]; then ok=0; "$UFW" allow "${RULE[@]}" || ok=$?; else ok=0; "$UFW" delete allow "${RULE[@]}" || ok=$?; fi
-        if [ "$ok" != 0 ]; then
-            for u in "${done_[@]}"; do
-                parse "$u"
-                if [ "$op" = add ]; then "$UFW" delete allow "${RULE[@]}" || true; else "$UFW" allow "${RULE[@]}" || true; fi
-            done
-            die "ufw refused: $s (the rules before it were undone)"
-        fi
-        done_+=("$s")
+        if [ "$op" = add ]; then w=(allow); else w=(delete allow); fi
+        "$UFW" "${w[@]}" "${RULE[@]}" && continue
+        undone=1
+        for f in user.rules user6.rules; do [ ! -e "$keep/$f" ] || cp -p -- "$keep/$f" "$RULES/$f" || undone=0; done
+        "$UFW" reload || undone=0
+        [ "$undone" = 1 ] || die "ufw refused: $s — and the earlier rules could not all be put back: check with ufw status"
+        die "ufw refused: $s (nothing changed)"
     done
     ;;
 *) usage; exit 2 ;;

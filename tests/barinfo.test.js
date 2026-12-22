@@ -42,9 +42,10 @@ test("every PanelWindow whose screen follows Niri.focusedOutput latches it while
         if (e.isDirectory()) walk(p);
         else if (p.endsWith(".qml")) {
             const src = fs.readFileSync(p, "utf8");
-            const m = /^\s{4}screen:\s*(.+)$/m.exec(src);
-            if (!m || !/focusedOutput|followOutput/.test(m[1])) continue;
-            if (!/pinnedOutput/.test(m[1]) || !/onVisibleChanged:[^\n]*pinnedOutput\s*=/.test(src)) bad.push(path.relative(root, p));
+            for (const m of src.matchAll(/^\s*screen:\s*(.+)$/gm)) {
+                if (!/focusedOutput|followOutput|pinnedOutput/.test(m[1])) continue;
+                if (!/pinnedOutput/.test(m[1]) || !/(onVisibleChanged|Component\.onCompleted):[^\n]*pinnedOutput\s*=/.test(src)) bad.push(path.relative(root, p));
+            }
         }
     } };
     walk(path.join(root, "modules"));

@@ -13,7 +13,7 @@ USAGE = """A throwaway MPRIS player for the nested session's bus: mpris-fake.py 
 
 - Plays nothing: it keeps a position, moves to the next track by itself at the end, and logs
   every call and volume change to stdout ("<seconds> pause", "<seconds> volume 0.40").
-- Refuses to start outside a nested session (after eval of dev-nested.sh --env).
+- Refuses to start outside a nested session (after eval of dev-nested.sh --env or headless.sh env).
 """
 ROOT, PLAYER, PROPS = "org.mpris.MediaPlayer2", "org.mpris.MediaPlayer2.Player", "org.freedesktop.DBus.Properties"
 
@@ -127,7 +127,7 @@ def main():
     p.add_argument("--position", type=float, default=0)
     p.add_argument("--no-volume", action="store_true")
     args = p.parse_args()
-    if "hoangducdt-nested" not in os.environ.get("XDG_RUNTIME_DIR", ""):
+    if not any(d in os.environ.get("XDG_RUNTIME_DIR", "") for d in ("hoangducdt-nested", "hoangducdt-headless")):
         print(USAGE, file=sys.stderr)
         return 2
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)

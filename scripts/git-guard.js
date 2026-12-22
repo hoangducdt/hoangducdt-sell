@@ -37,8 +37,9 @@ function isCloudSigning(cfg) {
 const SIGN_KEY = /^(commit\.gpgsign|tag\.gpgsign|user\.signingkey|gpg\..+)$/i, SIGN_SET = /^(commit\.gpgsign|tag\.gpgsign|user\.signingkey|gpg\.[^=]+)=/i;
 const SIGN_WHY = "Claude không đổi cấu hình ký commit (commit/tag.gpgsign, user.signingkey, gpg.*): máy đám mây ký bằng khoá của Claude — commit phải là của người dùng. Ký bằng khoá riêng: người dùng tự đặt.";
 
+const GIT_LOOKUP = /(\$\(|`)\s*(command\s+-v|which|type\s+-[pP])\s+([\w./-]*\/)?git\s*(\)|`)/g;
 function segments(cmd) {
-    const out = [], s = String(cmd || "");
+    const out = [], s = String(cmd || "").replace(GIT_LOOKUP, "git");
     let words = [], w = null, q = "", qbuf = "";
     const endWord = () => { if (w !== null) words.push(w); w = null; };
     const endSeg = () => { endWord(); if (words.length) out.push(words); words = []; };
@@ -104,22 +105,32 @@ function skipsHooks(args) {
     }
     return false;
 }
-const WRAP = /^(env|sudo|doas|command|exec|eval|nohup|time|nice|ionice|xargs|stdbuf|timeout|setsid|chronic)$/;
+const WRAP = /^(env|sudo|doas|command|exec|eval|nohup|time|nice|ionice|xargs|stdbuf|timeout|setsid|chronic|flock)$/;
+const SHELL_WORD = /^(if|then|else|elif|while|until|do|coproc|!|\{)$/;
+const FLOCK_ARG = /^(-w|-E|--timeout|--wait|--conflict-exit-code)$/;
 const WRAP_ARG = /^(-u|-g|-n|-C|-c|-p|-s|-E|-I|-L|-d|--chdir|--user|--group|--adjustment|-k|--kill-after|--signal)$/;
 function unwrap(seg) {
     const w = seg.slice(), env = Object.assign({}, seg.env);
     let cd = null;
     for (;;) {
+        while (w.length > 1 && SHELL_WORD.test(w[0])) w.shift();
         while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) { const a = w.shift(), k = a.indexOf("="); env[a.slice(0, k)] = a.slice(k + 1); }
         if (!w.length || !WRAP.test(path.basename(w[0]))) return Object.assign(w, { env, cd, quoted: !!seg.quoted });
         const name = path.basename(w.shift());
         while (w.length && w[0].startsWith("-")) {
             const o = w.shift();
             if (name === "env" && o.startsWith("--chdir=")) cd = o.slice(8);
-            else if (WRAP_ARG.test(o) && w.length) { const v = w.shift(); if (name === "env" && (o === "-C" || o === "--chdir")) cd = v; }
+            else if ((name === "flock" ? FLOCK_ARG : WRAP_ARG).test(o) && w.length) { const v = w.shift(); if (name === "env" && (o === "-C" || o === "--chdir")) cd = v; }
         }
         if (name === "timeout" && w.length && /^[0-9.]+[smhd]?$/.test(w[0])) w.shift();
+        if (name === "flock") w.shift();
     }
+}
+function runs(segs) {
+    return segs.map(unwrap).flatMap(w => {
+        const i = path.basename(w[0] || "") === "find" ? w.findIndex(a => /^-(exec|execdir|ok|okdir)$/.test(a)) : -1;
+        return i < 0 ? [w] : [w, unwrap(Object.assign(w.slice(i + 1), { env: w.env, quoted: w.quoted }))];
+    });
 }
 
 const MAKES = /^(commit|merge|revert|cherry-pick|am|rebase|pull|commit-tree|notes|update-ref|replace)$/;
@@ -132,7 +143,7 @@ function ops(cmd, cwd) {
         const k = a || b; return k in vars ? vars[k] : process.env[k] !== undefined ? process.env[k] : m;
     });
     const at = (base, d) => { d = expand(d); return path.resolve(base, d === "~" ? home : d.startsWith("~/") ? path.join(home, d.slice(2)) : d); };
-    for (const w of named(segments(cmd).map(unwrap))) {
+    for (const w of named(runs(segments(cmd)))) {
         if (!w.length) { Object.assign(vars, w.env); continue; }
         if (w[0] === "cd" || w[0] === "pushd") { here = at(here, w[1] || home); continue; }
         if (!/(^|\/)git$/.test(w[0])) continue;
@@ -185,7 +196,7 @@ function bodyFiles(cmd) {
     const fs = require("node:fs"), out = [], vars = {}, files = [];
     const expand = v => v.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g, (m, a, b) => { const k = a || b; return k in vars ? vars[k] : process.env[k] !== undefined ? process.env[k] : m; });
     let stdin = false;
-    for (const w of segments(cmd).map(unwrap)) {
+    for (const w of runs(segments(cmd))) {
         if (!w.length) { Object.assign(vars, w.env); continue; }
         if (!/(^|\/)(git|gh)$/.test(w[0] || "")) continue;
         for (let i = 1; i < w.length; i++) {
@@ -270,7 +281,7 @@ function hiddenRunWhy(c) {
 }
 function forbidden(cmd) {
     const c = String(cmd || "");
-    const gits = named(segments(c).map(unwrap)).filter(w => /(^|\/)git$/.test(w[0] || ""));
+    const gits = named(runs(segments(c))).filter(w => /(^|\/)git$/.test(w[0] || ""));
     if (gits.some(w => w.some(a => /^--no-ve(r(i(fy?)?)?)?$/.test(a)))) return "Không dùng --no-verify: hook kiểm tác giả của repo phải chạy.";
     if (gits.some(w => /^(send-pack|http-push)$/.test(sub(w)))) return "Không dùng git send-pack / http-push: dùng git push (hook pre-push kiểm tác giả phải chạy).";
     const hooksOff = w => w.some((a, i) => /^(core\.hooksPath|include(If\..*)?\.path)=/i.test(a) && w[i - 1] === "-c" || /^--config-env/.test(a))
@@ -311,7 +322,7 @@ function forbidden(cmd) {
     const commit = isCommit(c);
     if (commit && gits.some(w => sub(w) === "commit" && skipsHooks(w.slice(w.indexOf("commit") + 1))))
         return "Không dùng -n (bỏ qua hook) khi commit.";
-    const ghApi = segments(c).map(unwrap).filter(w => /(^|\/)gh$/.test(w[0] || "") && w[1] === "api");
+    const ghApi = runs(segments(c)).filter(w => /(^|\/)gh$/.test(w[0] || "") && w[1] === "api");
     if (ghApi.some(w => w.some(a => /^(author|committer)[[.]/i.test(a))) || (ghApi.length && /"(author|committer)"\s*:/.test(bodyFiles(c))))
         return "Không tự đặt author / committer qua gh api: commit tạo trên GitHub phải đứng tên tài khoản đang đăng nhập.";
     if (commit && /\s["']?--author[=\s]/.test(c)) return "Không tự đặt tác giả (--author): commit đứng tên danh tính git của người đang làm việc.";
@@ -331,7 +342,7 @@ const INTERP_WRITES = /\bopen\s*\([^)]*,\s*['"`][^'"`]*[wax+]|\.open\s*\(\s*['"`
 function commands(cmd) {
     const segs = segments(cmd);
     const shell = segs.some(w => !w.quoted && w.some(a => /^(bash|sh|zsh|dash|fish|eval|ssh)$/.test(path.basename(a))));
-    return segs.filter(w => shell || !w.quoted).map(unwrap);
+    return runs(segs.filter(w => shell || !w.quoted));
 }
 function hooksTouched(cmd) {
     let cdTo = "";
@@ -487,6 +498,7 @@ function isGithubTool(name) {
     const m = /^mcp__(.*)__([^_].*?)$/.exec(String(name || ""));
     return !!m && (/github/i.test(m[1]) || GH_OPS.test(m[2]));
 }
+const MCP_WRITES = /write|edit|create|append|insert|replace|patch|move|copy|rename|save/i;
 function pretool(input) {
     let j = {};
     try { j = JSON.parse(input || "{}"); } catch (e) { return 0; }
@@ -495,8 +507,9 @@ function pretool(input) {
         if (bad) { process.stderr.write("[git-guard] " + bad + "\n"); return 2; }
         return 0;
     }
-    if (/^(Write|Edit|MultiEdit)$/.test(j.tool_name || "")) {
-        const f = String((j.tool_input && (j.tool_input.file_path || j.tool_input.path)) || "");
+    const viaMcp = /^mcp__/.test(j.tool_name || "");
+    if (/^(Write|Edit|MultiEdit)$/.test(j.tool_name || "") || (viaMcp && MCP_WRITES.test(j.tool_name.split("__").pop()))) {
+        const f = String((j.tool_input && (j.tool_input.destination || j.tool_input.file_path || j.tool_input.path)) || "");
         const text = strings([j.tool_input && j.tool_input.content, j.tool_input && j.tool_input.new_string,
             ((j.tool_input && j.tool_input.edits) || []).map(e => e && e.new_string)]).join("\n");
         if (!/(^|\/)tests\/(gitguard|repo-identity)\.test\.js$/.test(f) && text.split("\n").some(l =>
@@ -508,7 +521,8 @@ function pretool(input) {
         process.stderr.write("[git-guard] Không sửa tệp cấu hình git (" + f + ") bằng công cụ ghi tệp: alias hay core.hooksPath đặt ở đó nằm ngoài tầm git-guard. Nhờ người dùng tự sửa.\n");
         return 2;
     }
-    const cmd = j.tool_input && j.tool_input.command;
+    const typed = j.tool_input && j.tool_input.input;
+    const cmd = (j.tool_input && j.tool_input.command) || (viaMcp && typeof typed === "string" ? typed : "");
     if (!cmd) return 0;
     const cwd = j.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
     for (const o of ops(cmd, cwd)) {
@@ -591,7 +605,7 @@ function githook(name, args, stdin, cwd) {
     if (name === "reference-transaction" && args[0] === "prepared") {
         const pa = parentArgv();
         const remote = FETCHES.test(pa[0] || "") && !(/^(fetch|pull|remote)$/.test(pa[0]) && fetchSourceLocal(pa,
-            n => git(cwd, ["config", "--get", `remote.${n}.url`]), (git(cwd, ["remote"]) || "").split("\n").filter(Boolean)));
+            n => git(cwd, ["ls-remote", "--get-url", n]), (git(cwd, ["remote"]) || "").split("\n").filter(Boolean)));
         const news = new Set();
         for (const line of String(stdin || "").split("\n")) {
             const [, nw, ref] = line.trim().split(/\s+/);
@@ -632,7 +646,7 @@ function fetchSourceLocal(pa, url, names) {
     }
     if (pa[0] === "remote") words.splice(0, 1);
     const sources = many ? (words.length ? words : names) : words.length ? [words[0]] : names;
-    return sources.some(s => net(s) ? false : !names.includes(s) || !net(url(s)));
+    return sources.some(s => !net(url(s) || s));
 }
 
 function judgeCommits(list, verified) {

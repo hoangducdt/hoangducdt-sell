@@ -124,3 +124,16 @@ test("new binds go to the file that already holds most of them (6.165.11)", () =
     assert.equal(E.homeFile([{ file: "f1" }, { file: "f2" }, { file: "f2" }], ["f0", "f1", "f2"]), "f2");
     assert.equal(E.homeFile([], ["f0", "f1"]), "f0");
 });
+
+test("every niri action offered makes a line niri accepts (audit 12 R1#10)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const value = { workspace: "1", size: "+10%", layout: "" }, keys = Object.keys(B.NIRI);
+    const lines = keys.map((a, i) => { const body = E.niriBody(a, value[E.ARG[a]]); assert.ok(body, a); return "    " + E.bindLine(["Mod", "Mod+Shift", "Mod+Ctrl", "Mod+Alt"][i >> 4] + "+" + "ABCDEFGHIJKLMNOP"[i % 16], body, ""); });
+    assert.equal(E.niriBody("switch-layout", ""), 'switch-layout "next"');
+    assert.equal(E.niriBody("switch-layout", "prev"), 'switch-layout "prev"');
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "hd-binds-")), "b.kdl");
+    fs.writeFileSync(f, "binds {\n" + lines.join("\n") + "\n}\n");
+    const v = spawnSync("niri", ["validate", "-c", f], { encoding: "utf8" });
+    fs.rmSync(path.dirname(f), { recursive: true });
+    if (!v.error) assert.equal(v.status, 0, v.stderr);
+});

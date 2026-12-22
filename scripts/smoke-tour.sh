@@ -92,6 +92,7 @@ cleanup() {
 }
 t="$(mktemp -d)"; trap cleanup EXIT
 mkdir -p "$t"/{bin,cfg,data,state,cache,run}; chmod 700 "$t/run"
+mkdir -p "$t/data/dbus-1/services"; printf '[D-BUS Service]\nName=org.kde.kdeconnect\nExec=/bin/false\n' > "$t/data/dbus-1/services/org.kde.kdeconnect.service"
 for c in systemctl loginctl systemd-inhibit pkexec sudo ddcutil brightnessctl; do printf '#!/bin/sh\nexit 1\n' > "$t/bin/$c"; chmod +x "$t/bin/$c"; done
 printf '#!/bin/bash\n[ "$1" = --list-capture-options ] && { echo screen; echo "DP-1|1920x1080"; exit 0; }\ntrap "exit 0" INT TERM\ntrap : USR2\nwhile :; do sleep 0.2; done\n' > "$t/bin/gpu-screen-recorder"; chmod +x "$t/bin/gpu-screen-recorder"
 [ -z "${SMOKE_SHOTS:-}" ] || { mkdir -p "$SMOKE_SHOTS"; SMOKE_SHOTS="$(cd "$SMOKE_SHOTS" && pwd)"; }

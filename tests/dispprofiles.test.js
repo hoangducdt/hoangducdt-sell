@@ -90,3 +90,15 @@ test("port renamed (one monitor, a real serial): same key, profile applies (audi
     assert.equal(P.profileKey(now, outputId), P.profileKey(P.list(outs(lap(true), ext(true, 1707))), outputId));
     assert.deepEqual(P.plan(prof, now, outputId), [["niri", "msg", "output", "DP-7", "position", "set", "1707", "0"]]);
 });
+
+test("capture keeps transform and VRR; plan restores them; an old profile leaves them alone (audit 12 R3#5)", () => {
+    const O = require("../lib/outputs.js"), all = P.list(outs(ext(true, 0)));
+    const as = (transform, vrr) => () => ({ transform, vrr });
+    const prof = P.capture(all, outputId, as("90", "demand"));
+    assert.deepEqual([prof["Acme View27 AB12"].transform, prof["Acme View27 AB12"].vrr], ["90", "demand"]);
+    assert.deepEqual(P.plan(prof, all, outputId, as("normal", "off")).map(c => c.slice(4)), [["transform", "90"], ["vrr", "on", "--on-demand"]]);
+    assert.deepEqual(P.plan(prof, all, outputId, as("90", "demand")), []);
+    assert.deepEqual(P.plan(P.capture(all, outputId), all, outputId, as("180", "on")), []);
+    assert.deepEqual(Object.keys(P.capture(all, outputId, as(undefined, undefined))["Acme View27 AB12"]), ["on", "mode", "scale", "x", "y"]);
+    assert.equal(O.transformName("90"), "90");
+});

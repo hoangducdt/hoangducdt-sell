@@ -326,13 +326,16 @@ test("procStart / procDone: a command given while one runs runs after it — the
 
 test("shown names: no control or direction characters, in transfers, failures, activity and deleted items", () => {
     const evil = "photo\u202Egpj.exe\u0007\u200F\u2066x";
-    assert.equal(S.shownName(evil), "photogpj.exex");
+    assert.equal(S.shownName(evil).replace(/⟨U\+[0-9A-F]+⟩/g, ""), "photogpj.exex");
+    assert.match(S.shownName(evil), /⟨U\+202E⟩/);
+    assert.notEqual(S.shownName("a\u200bb"), S.shownName("ab"), "two names that differ look different (audit 12 R1#17)");
+    const shownEvil = "photo⟨U+202E⟩gpj.exe⟨U+200F⟩⟨U+2066⟩x";
     const m = S.fromStatus({ transfers: [{ path: "/m/" + evil, kind: "download", done: 0, total: 1 }], failed: [{ path: "/m/" + evil, kind: "upload" }] });
-    assert.equal(S.transferList(m)[0].name, "photogpj.exex");
-    assert.equal(S.tray(m).rows.find(r => r.failed).label, "photogpj.exex");
-    assert.equal(S.fromActivity({ pending: [{ path: "a/" + evil, kind: "upload" }] }).pending[0].name, "photogpj.exex");
-    assert.equal(S.fromDeleted({ items: [{ path: "/m/d\u202E/" + evil }] }, "/m")[0].name, "photogpj.exex");
-    assert.equal(S.fromDeleted({ items: [{ path: "/m/d\u202E/" + evil }] }, "/m")[0].folder, "d");
+    assert.equal(S.transferList(m)[0].name, shownEvil);
+    assert.equal(S.tray(m).rows.find(r => r.failed).label, shownEvil);
+    assert.equal(S.fromActivity({ pending: [{ path: "a/" + evil, kind: "upload" }] }).pending[0].name, shownEvil);
+    assert.equal(S.fromDeleted({ items: [{ path: "/m/d\u202E/" + evil }] }, "/m")[0].name, shownEvil);
+    assert.equal(S.fromDeleted({ items: [{ path: "/m/d\u202E/" + evil }] }, "/m")[0].folder, "d⟨U+202E⟩");
 });
 
 test("commandMessage: by the command, not by what the reply holds", () => {
@@ -726,7 +729,7 @@ test("audit 6.160.8 R1-18: the backup count says when it failed, and a count of 
 });
 
 test("audit 6.160.8 R1-15: the account owner's name comes shown without direction overrides", () => {
-    assert.equal(S.fromStatus({ state: "ok", owner: "Mallory\u202e moc.elgoog" }).owner, "Mallory moc.elgoog");
+    assert.equal(S.fromStatus({ state: "ok", owner: "Mallory\u202e moc.elgoog" }).owner, "Mallory⟨U+202E⟩ moc.elgoog");
 });
 
 test("audit 6.160.8 R1-13: Reinstall after a failed build turns on the drives the install chose, each in its folder", () => {

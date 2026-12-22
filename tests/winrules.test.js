@@ -238,3 +238,42 @@ test("patternOk: a broken regular expression is caught before niri sees it (6.16
     for (const t of ["^firefox$", "", "a|b", "^org\\.gnome\\..*"]) assert.equal(R.patternOk(t), true, t);
     for (const t of ["(", "[a", "*x"]) assert.equal(R.patternOk(t), false, t);
 });
+
+test("rules written with semicolons round-trip into something niri accepts (audit 12 R1#15)", () => {
+    const K = require("../lib/kdl.js"), { spawnSync } = require("node:child_process"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const inputs = ['window-rule { match app-id="A"; }\n', 'window-rule {\n    match app-id="A";\n    opacity 0.9; // see-through\n}\nlayer-rule { match namespace="x"; };\n', 'window-rule { match app-id="A"; open-floating true; shadow { on; }; };\n'];
+    for (const t of inputs) {
+        const m = R.merge(R.parse(t, K.parse)), out = R.serialize(R.setConds(m, 0, [{ "app-id": "A", title: "x" }], []));
+        assert.doesNotMatch(out, /^\s*;/m, out);
+        assert.deepEqual(R.parse(out, K.parse).rules[0].match, [{ "app-id": "A", title: "x" }]);
+        if (/see-through/.test(t)) assert.match(out, /\/\/ see-through/);
+        const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "hd-rules-")), "r.kdl");
+        fs.writeFileSync(f, out);
+        const v = spawnSync("niri", ["validate", "-c", f], { encoding: "utf8" });
+        fs.rmSync(path.dirname(f), { recursive: true });
+        if (!v.error) assert.equal(v.status, 0, out + v.stderr);
+    }
+});
+
+test("patternOk accepts the Rust-only syntax niri takes (audit 12 R1#15)", () => {
+    for (const t of ["(?i)settings", "(?i:Set)tings", "(?P<app>steam)", "\\Afoo\\z", "(?x) a b"]) assert.equal(R.patternOk(t), true, t);
+    for (const t of ["(?i)(", "(?P<app>", "*x"]) assert.equal(R.patternOk(t), false, t);
+});
+
+test("edits are replayed on a file that changed meanwhile: other rules stay, a rule changed elsewhere is a conflict (audit 12 R1#8)", () => {
+    const K = require("../lib/kdl.js"), load = t => R.merge(R.parse(t, K.parse));
+    const A = 'window-rule {\n    match app-id="A"\n    opacity 0.9\n}\n', B = 'window-rule {\n    match app-id="B"\n    open-floating true\n}\n';
+    let m = load(A);
+    const steps = [];
+    for (const op of [{ do: "set", i: 0, key: "opacity", value: 0.5 }, { do: "conds", i: 0, match: [{ "app-id": "A", title: "x" }], exclude: [] }, { do: "app", id: "C" }]) { steps.push(R.step(m, op)); m = R.change(m, op); }
+    const out = R.replay(load(B + A), steps);
+    assert.deepEqual(out.rules.map(r => r.match[0]["app-id"]), ["B", "A", m.rules[1].match[0]["app-id"]]);
+    assert.deepEqual([out.rules[1].set.opacity, out.rules[1].match[0].title], [0.5, "x"]);
+    assert.equal(R.replay(load(A.replace("0.9", "0.7")), steps), null);
+    assert.deepEqual(R.replay(load(A), [R.step(load(A), { do: "remove", i: 0 })]).rules, []);
+});
+
+test("pages that write a whole niri file compare it with what they read first (audit 12 R1#8)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    for (const f of ["WindowRulesPage", "AnimationsPage"]) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "../modules/settings/pages", f + ".qml"), "utf8"), /NiriCfg\.edit\([^,]+, \(\) =>/, f);
+});

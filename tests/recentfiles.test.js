@@ -74,3 +74,19 @@ test("recent files policy is read from gsettings; the empty list parses to nothi
     assert.equal(X.parsePolicy("No such schema"), null);
     assert.deepEqual(X.parse(X.EMPTY, 10), []);
 });
+
+test("a list with only web entries is not empty, and is cleared or reported (audit 12 R1#12, R1#23)", () => {
+    const X = require("../lib/recentfiles.js"), fs = require("node:fs"), path = require("node:path");
+    const xml = '<xbel><bookmark href="https://a/"></bookmark></xbel>';
+    assert.deepEqual([X.parse(xml, 5).length, X.count(xml), X.count(X.EMPTY)], [0, 1, 0]);
+    const q = fs.readFileSync(path.join(__dirname, "../services/RecentFiles.qml"), "utf8");
+    assert.doesNotMatch(q, /execDetached\(\["gsettings"/);
+    assert.match(q, /onSaveFailed: /);
+    assert.doesNotMatch(q.slice(q.indexOf("function clear("), q.indexOf("function open(")), /list = /);
+});
+
+test("the trash entries stay under their own heading (audit 12 R3#9)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const q = fs.readFileSync(path.join(__dirname, "../modules/settings/pages/GeneralPage.qml"), "utf8");
+    assert.ok(q.indexOf("Trash.entries") < q.indexOf('SectionTitle { text: "Tệp gần đây" }'));
+});

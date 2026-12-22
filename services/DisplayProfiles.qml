@@ -6,6 +6,8 @@ import qs.config
 import qs.components
 import "../lib/dispprofiles.js" as DP
 import "../lib/outputs.js" as Out
+import "../lib/kdl.js" as Kdl
+import "../lib/autorotate.js" as Ar
 import "../lib/proc.js" as Proc
 
 Singleton {
@@ -24,9 +26,14 @@ Singleton {
     function _capture(): void {
         if (!key) return;
         const p = Object.assign({}, profiles);
-        p[key] = DP.capture(outs, Out.outputId);
+        p[key] = DP.capture(outs, Out.outputId, extraOf);
         Config.set("display.profiles", p);
         appliedKey = key;
+    }
+    function extraOf(o: var): var {
+        const turning = AutoRotate.available && !AutoRotate.locked && Ar.builtin([o.name]) === o.name;
+        return { transform: turning ? undefined : Out.transformName(o.logical?.transform),
+                 vrr: o.vrr_supported ? Out.vrrMode({ name: Out.outputId(o, outs), port: o.name }, DisplayApply.text, Kdl.parse, o.vrr_enabled ?? false) : undefined };
     }
     function forget(k: string): void {
         const p = Object.assign({}, profiles);
@@ -41,7 +48,7 @@ Singleton {
         if (runner.running || queue.length) { _recheck = true; return; }
         const changed = key !== appliedKey;
         appliedKey = key;
-        const cmds = DP.plan(changed && auto ? (profiles[key] ?? null) : null, outs, Out.outputId);
+        const cmds = DP.plan(changed && auto ? (profiles[key] ?? null) : null, outs, Out.outputId, extraOf);
         if (!cmds.length) return;
         console.info("[sell] display profile:", key, JSON.stringify(cmds));
         run(cmds);

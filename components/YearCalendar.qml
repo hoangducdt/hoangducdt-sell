@@ -10,6 +10,7 @@ GridLayout {
     id: root
 
     property int year: new Date().getFullYear()
+    readonly property int firstDay: D.firstDay(Config.get("calendar.firstDay", 1))
     property var pal: Theme.colors
     property var names: D.NAMES.en
     property string region: "off"
@@ -37,7 +38,7 @@ GridLayout {
                 columns: 7
                 spacing: 0
                 Repeater {
-                    model: D.monthDays(root.year, mon.index, Config.get("calendar.firstDay", 1))
+                    model: D.monthDays(root.year, mon.index, root.firstDay)
                     StyledText {
                         required property int modelData
                         readonly property bool isToday: modelData > 0 && root.year === root.today.getFullYear() && mon.index === root.today.getMonth() && modelData === root.today.getDate()

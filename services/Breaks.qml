@@ -17,7 +17,7 @@ Singleton {
     property real until: 0
     readonly property bool active: until > 0
     readonly property var texts: ({
-        eyes: [I18n.tr("Nghỉ mắt"), I18n.tr("Nhìn ra xa khoảng 6 m trong 20 giây.")],
+        eyes: [I18n.tr("Nghỉ mắt"), I18n.tr("Nhìn ra xa khoảng 6 m trong %1 giây.").arg(B.overlaySeconds(["eyes"], Config.get("breaks.seconds", ({}))))],
         stand: [I18n.tr("Đứng dậy vận động"), I18n.tr("Đứng lên, duỗi người vài phút.")],
         water: [I18n.tr("Uống nước"), I18n.tr("Uống một cốc nước.")]
     })

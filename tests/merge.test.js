@@ -63,7 +63,19 @@ test("Config.qml: an empty read keeps memory, holds writes until the file has co
   assert.doesNotMatch(src, /JSON\.parse\(text\(\) \|\| "\{\}"\)/);
   assert.match(src, /Merge\.readText\(text\(\), root\.loadedOk\)/);
   assert.match(src, /if \(midWrite\) \{ heldWrite = true; return; \}/);
-  assert.match(src, /Merge\.readBack\(parsed, root\.user, writeTimer\.running \|\| held\)/);
+  assert.match(src, /Merge\.readBack\(parsed, root\.user, writeTimer\.running \|\| held \? root\.onDisk : null\)/);
+  assert.match(src, /onDisk = user;\s*file\.setText/);
+});
+
+test("readBack while a write waits: keys changed outside join the shell's own changes (audit 12 R1#1)", () => {
+    const disk = { bar: { position: "top", size: 30 }, dock: { on: true }, gone: 1 };
+    const mine = { bar: { position: "left", size: 30 }, dock: { on: true }, gone: 1 };
+    const outside = { bar: { position: "top", size: 40 }, dock: { on: true }, mirror: { cursor: false } };
+    assert.deepEqual(M.readBack(outside, mine, disk), { bar: { position: "left", size: 40 }, dock: { on: true }, mirror: { cursor: false } });
+    assert.deepEqual(M.readBack({ a: 2, l: [1, 2] }, { a: 3, l: [1] }, { a: 1, l: [1] }), { a: 3, l: [1, 2] }, "changed on both sides: the shell's");
+    assert.deepEqual(M.readBack({ a: 1, b: 2 }, { b: 2 }, { a: 1, b: 2 }), null, "taken out here stays out");
+    assert.equal(M.readBack(disk, mine, disk), null, "nothing changed outside");
+    assert.deepEqual(M.readBack({ a: { b: 1, c: 2 } }, { a: { b: 1 } }, { a: { b: 1 } }), { a: { b: 1, c: 2 } });
 });
 
 test("setPath(obj, 'a.b', null) removes the key and the empty parent", () => {

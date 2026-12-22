@@ -109,13 +109,27 @@ test("firewall: installed as a root helper with its own polkit action, removed o
     assert.match(pol, /org\.freedesktop\.policykit\.exec\.path">\/usr\/lib\/hoangducdt\/firewall</);
 });
 
-test("firewall.sh: a rule ufw refuses midway undoes the ones it already added", () => {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-fw-")), log = path.join(d, "ufw.log"), ufw = path.join(d, "ufw");
-    fs.writeFileSync(ufw, `#!/bin/sh\nprintf '%s|' "$@" >> "${log}"; echo >> "${log}"\ncase "$*" in *"port 80 "*) exit 1;; esac\nexit 0\n`, { mode: 0o755 });
-    try {
-        const r = spawnSync("bash", [path.join(__dirname, "../scripts/firewall.sh"), "add", "22/tcp/any", "80/tcp/any", "443/tcp/any"], { encoding: "utf8", env: { ...process.env, FW_UFW: ufw } });
+test("firewall.sh: undoing puts ufw's rules back exactly — one already there stays, one never there is not opened (audit 12 R1#4, R2#5)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-fw-")), ufw = path.join(d, "ufw"), log = path.join(d, "log");
+    fs.writeFileSync(ufw, `#!/bin/bash
+printf '%s\\n' "$*" >> "${log}"
+r="${d}/user.rules"
+case "$*" in
+  reload) exit 0 ;;
+  *"port 80 "*) exit 1 ;;
+  "delete allow"*) p=\${*##*port }; p=\${p%% *}; sed -i "/^$p\\$/d" "$r" ;;
+  allow*) p=\${*##*port }; p=\${p%% *}; grep -qx "$p" "$r" || echo "$p" >> "$r" ;;
+esac
+`, { mode: 0o755 });
+    const go = (op, before) => {
+        fs.writeFileSync(path.join(d, "user.rules"), before); fs.writeFileSync(path.join(d, "user6.rules"), "v6\n"); fs.rmSync(log, { force: true });
+        const r = spawnSync("bash", [path.join(__dirname, "../scripts/firewall.sh"), op, "22/tcp/any", "443/tcp/any", "80/tcp/any"], { encoding: "utf8", env: { ...process.env, FW_UFW: ufw, FW_RULES: d } });
         assert.notStrictEqual(r.status, 0);
-        assert.deepStrictEqual(fs.readFileSync(log, "utf8").trim().split("\n"), ["allow|from|any|to|any|port|22|proto|tcp|",
-            "allow|from|any|to|any|port|80|proto|tcp|", "delete|allow|from|any|to|any|port|22|proto|tcp|"]);
+        assert.match(fs.readFileSync(log, "utf8"), /^reload$/m, "the running firewall follows");
+        return [fs.readFileSync(path.join(d, "user.rules"), "utf8"), fs.readFileSync(path.join(d, "user6.rules"), "utf8")];
+    };
+    try {
+        assert.deepStrictEqual(go("add", "22\n"), ["22\n", "v6\n"]);
+        assert.deepStrictEqual(go("del", "22\n"), ["22\n", "v6\n"]);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

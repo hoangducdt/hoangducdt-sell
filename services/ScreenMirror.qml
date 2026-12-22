@@ -10,6 +10,7 @@ Singleton {
     id: root
 
     property bool available: false
+    readonly property string targetPort: Config.portOf(Config.get("mirror.target", ""))
     readonly property var screens: Quickshell.screens.map(s => s.name)
     readonly property bool possible: available && screens.length > 1
     readonly property bool running: proc.running
@@ -23,7 +24,7 @@ Singleton {
     function start(source: string, target: string): string {
         if (running) return "running";
         if (!available) return "missing";
-        const p = source && target ? { from: source, to: target } : M.pick(screens, Niri.focusedOutput ?? "", Config.get("mirror.target", ""));
+        const p = source && target ? { from: source, to: target } : M.pick(screens, Niri.focusedOutput ?? "", targetPort);
         const cmd = p ? M.argv(screens, p.from, p.to, { scaling: Config.get("mirror.scaling", "fit"), cursor: Config.get("mirror.cursor", true) },
                                I18n.tr("Trình chiếu %1").arg(p.from)) : null;
         if (!cmd) return "screens";

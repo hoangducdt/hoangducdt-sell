@@ -55,11 +55,11 @@ test("toKdl: monitors by make / model / serial (a dock renames ports); unplugged
     assert.equal(O.outputId({ name: "DP-5", make: "Dell Inc.", model: "DELL U2720Q", serial: "ABC123" }), "Dell Inc. DELL U2720Q ABC123");
     assert.equal(O.outputId({ name: "eDP-1", make: "", model: "", serial: "" }), "eDP-1");
     const prev = 'output "Maker WIDE34 0x0000A1B2" {\n    mode "2560x1080@99.943"\n    scale 1\n}\n\noutput "Old Maker OLD 1" {\n    scale 1.5\n    position x=0 y=0\n}\n';
-    const k = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", mode: "2560x1080@60.000", scale: 1, x: 0, y: 0 }], prev, Kdl.parse);
+    const k = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", mode: "2560x1080@60.000", scale: 1, x: 0, y: 0 }], prev, Kdl);
     assert.match(k, /output "Maker WIDE34 0x0000A1B2" \{\n {4}mode "2560x1080@60.000"/);
     assert.match(k, /output "Old Maker OLD 1" \{\n {4}scale 1\.5/);
     assert.equal((k.match(/WIDE34/g) || []).length, 1);
-    const k2 = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", port: "DP-1", mode: "2560x1080@60.000", scale: 1 }], 'output "DP-1" {\n    scale 2\n}\n', Kdl.parse);
+    const k2 = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", port: "DP-1", mode: "2560x1080@60.000", scale: 1 }], 'output "DP-1" {\n    scale 2\n}\n', Kdl);
     assert.doesNotMatch(k2, /output "DP-1"/);
 });
 
@@ -68,7 +68,7 @@ test("two identical monitors (same make / model / generic serial) → each block
     const a = { name: "DP-1", make: "Maker", model: "OFFICE24", serial: "0x01010101" }, b = { name: "DP-2", make: "Maker", model: "OFFICE24", serial: "0x01010101" };
     assert.equal(O.outputId(a, [a, b]), "DP-1");
     assert.equal(O.outputId(a, [a]), "Maker OFFICE24 0x01010101");
-    const k = O.toKdl([{ name: "Maker OFFICE24 0x01010101", port: "DP-1", scale: 1, x: 0, y: 0 }, { name: "Maker OFFICE24 0x01010101", port: "DP-2", scale: 1, x: 1920, y: 0 }], "");
+    const k = O.toKdl([{ name: "Maker OFFICE24 0x01010101", port: "DP-1", scale: 1, x: 0, y: 0 }, { name: "Maker OFFICE24 0x01010101", port: "DP-2", scale: 1, x: 1920, y: 0 }], "", Kdl);
     assert.match(k, /output "DP-1" \{[\s\S]*position x=0/);
     assert.match(k, /output "DP-2" \{[\s\S]*position x=1920/);
     assert.doesNotMatch(k, /OFFICE24/);
@@ -96,19 +96,20 @@ test("scaleOptions: 1 to 3, plus the current scale when it is none of them (audi
 
 test("toKdl: lines the user added to a connected monitor's block survive Apply (6.165.1)", () => {
     const prev = 'output "DP-1" {\n    mode "1920x1080@60.000"\n    scale 1\n    position x=0 y=0\n    transform "90"\n    focus-at-startup\n    variable-refresh-rate on-demand=true\n    layout {\n        gaps 4\n        struts { left 8; }\n    }\n    // off\n}\n';
-    const k = O.toKdl([{ name: "DP-1", port: "DP-1", mode: "2560x1440@144.000", scale: 2, x: 10, y: 0 }], prev, Kdl.parse);
+    const k = O.toKdl([{ name: "DP-1", port: "DP-1", mode: "2560x1440@144.000", scale: 2, x: 10, y: 0 }], prev, Kdl);
     assert.match(k, /mode "2560x1440@144\.000"\n {4}scale 2\n {4}position x=10 y=0/);
     assert.match(k, /transform "90"/);
     assert.match(k, /focus-at-startup/);
     assert.match(k, /layout \{\n {8}gaps 4\n {8}struts \{ left 8; \}\n {4}\}/);
     assert.equal((k.match(/^ {4}(mode|scale|position) /gm) || []).length, 3);
-    assert.doesNotMatch(k, /variable-refresh-rate|\boff\b/);
-    assert.equal(O.toKdl([{ name: "DP-1", port: "DP-1", mode: "2560x1440@144.000", scale: 2, x: 10, y: 0 }], k, Kdl.parse), k);
+    assert.match(k, /variable-refresh-rate on-demand=true/);
+    assert.equal(Kdl.parse(k)[0].children.some(c => c.name === "off"), false);
+    assert.equal(O.toKdl([{ name: "DP-1", port: "DP-1", mode: "2560x1440@144.000", scale: 2, x: 10, y: 0 }], k, Kdl), k);
 });
 
 test("toKdl: a one-line block and a block under the port name keep their extra lines too (6.165.1)", () => {
-    const k = O.toKdl([{ name: "Maker A 1", port: "DP-1", scale: 1 }, { name: "DP-2", port: "DP-2", scale: 1 }], 'output "DP-1" { scale 2; backdrop-color "#111"; }\noutput "DP-9" { scale 3; }\n', Kdl.parse);
-    assert.match(k, /output "Maker A 1" \{\n {4}scale 1\n {4}position x=0 y=0\n {4}backdrop-color "#111"\n\}/);
+    const k = O.toKdl([{ name: "Maker A 1", port: "DP-1", scale: 1 }, { name: "DP-2", port: "DP-2", scale: 1 }], 'output "DP-1" { scale 2; backdrop-color "#111"; }\noutput "DP-9" { scale 3; }\n', Kdl);
+    assert.match(k, /output "Maker A 1" \{[^}]*scale 1;[^}]*backdrop-color "#111"/);
     assert.match(k, /output "DP-9" \{ scale 3; \}/);
     assert.doesNotMatch(k, /output "DP-1"/);
 });
@@ -126,20 +127,20 @@ test("transform: niri's JSON names, angle + mirror and back; a quarter turn swap
 
 test("toKdl: transform is written only when chosen, otherwise the file's own stays; normal removes it (6.165.2)", () => {
     const prev = 'output "DP-1" {\n    transform "90"\n}\n', base = { name: "DP-1", scale: 1 };
-    assert.match(O.toKdl([base], prev, Kdl.parse), /transform "90"/);
-    const k = O.toKdl([Object.assign({ transform: "flipped-90" }, base)], prev, Kdl.parse);
+    assert.match(O.toKdl([base], prev, Kdl), /transform "90"/);
+    const k = O.toKdl([Object.assign({ transform: "flipped-90" }, base)], prev, Kdl);
     assert.equal((k.match(/transform/g) || []).length, 1);
     assert.match(k, /transform "flipped-90"/);
-    assert.doesNotMatch(O.toKdl([Object.assign({ transform: "normal" }, base)], prev, Kdl.parse), /transform/);
+    assert.doesNotMatch(O.toKdl([Object.assign({ transform: "normal" }, base)], prev, Kdl), /transform/);
 });
 
 test("VRR has three modes, on demand is read back from the file (6.165.2)", () => {
     const o = { name: "DP-1", scale: 1 };
-    const k = O.toKdl([Object.assign({ vrr: "demand" }, o)], "", Kdl.parse);
+    const k = O.toKdl([Object.assign({ vrr: "demand" }, o)], "", Kdl);
     assert.match(k, /variable-refresh-rate on-demand=true/);
     assert.equal(O.vrrMode(o, k, Kdl.parse, false), "demand");
-    assert.match(O.toKdl([Object.assign({ vrr: "on" }, o)], k, Kdl.parse), /variable-refresh-rate\n/);
-    assert.doesNotMatch(O.toKdl([Object.assign({ vrr: "off" }, o)], k, Kdl.parse), /variable-refresh-rate/);
+    assert.match(O.toKdl([Object.assign({ vrr: "on" }, o)], k, Kdl), /variable-refresh-rate\n/);
+    assert.doesNotMatch(O.toKdl([Object.assign({ vrr: "off" }, o)], k, Kdl), /variable-refresh-rate/);
     assert.equal(O.vrrMode(o, "", Kdl.parse, true), "on");
     assert.equal(O.vrrMode(o, "", Kdl.parse, false), "off");
 });
@@ -164,8 +165,47 @@ test("focus-at-startup: written for the chosen monitor, taken off the others, le
     const prev = 'output "DP-1" {\n    scale 1\n    focus-at-startup\n}\n', a = { name: "DP-1", scale: 1 }, b = { name: "DP-2", scale: 1 };
     assert.equal(O.startFocus(a, prev, Kdl.parse), true);
     assert.equal(O.startFocus(b, prev, Kdl.parse), false);
-    const k = O.toKdl([Object.assign({ focus: false }, a), Object.assign({ focus: true }, b)], prev, Kdl.parse);
+    const k = O.toKdl([Object.assign({ focus: false }, a), Object.assign({ focus: true }, b)], prev, Kdl);
     assert.deepEqual([O.startFocus(a, k, Kdl.parse), O.startFocus(b, k, Kdl.parse)], [false, true]);
-    assert.equal((O.toKdl([a, b], prev, Kdl.parse).match(/focus-at-startup/g) || []).length, 1);
-    assert.equal((O.toKdl([Object.assign({ focus: true }, a)], prev, Kdl.parse).match(/focus-at-startup/g) || []).length, 1);
+    assert.equal((O.toKdl([a, b], prev, Kdl).match(/focus-at-startup/g) || []).length, 1);
+    assert.equal((O.toKdl([Object.assign({ focus: true }, a)], prev, Kdl).match(/focus-at-startup/g) || []).length, 1);
+});
+
+test("toKdl edits in place: comments, other nodes and other monitors' blocks stay byte for byte (audit 12 R1#2, R3#1)", () => {
+    const prev = '// mine\nlayout { gaps 9; }\n\noutput "HDMI-A-9" { scale 3; }\noutput "DP-1" {\n    // my note\n    scale 1 // why\n    background-color "#003300"\n}\n/* tail */\n';
+    const k = O.toKdl([{ name: "DP-1", port: "DP-1", mode: "1920x1080@60.000", scale: 1.5, x: 0, y: 0 }], prev, Kdl);
+    for (const keep of ["// mine\n", "layout { gaps 9; }\n", 'output "HDMI-A-9" { scale 3; }\n', "    // my note\n", '    background-color "#003300"\n', "/* tail */"]) assert.ok(k.includes(keep), keep + "\n" + k);
+    assert.match(k, /scale 1\.5 \/\/ why/);
+});
+
+test("a second identical screen: the block saved under the shared name no longer comes before the port blocks (audit 12 R3#3)", () => {
+    const prev = 'output "Maker M 1" {\n    scale 1.5\n    background-color "#111111"\n}\n';
+    const out = p => ({ name: p, port: p, ident: "Maker M 1", scale: 1.25 });
+    const k = O.toKdl([out("DP-1"), out("DP-2")], prev, Kdl);
+    assert.doesNotMatch(k, /output "Maker M 1"/);
+    assert.equal((k.match(/background-color "#111111"/g) || []).length, 2);
+    assert.deepEqual(Kdl.parse(k).map(n => n.args[0]), ['"DP-1"', '"DP-2"']);
+});
+
+test("a custom mode stays custom; an unsupported VRR leaves the user's line (audit 12 R3#6)", () => {
+    const prev = 'output "DP-1" {\n    mode custom=true "1920x1080@50"\n    variable-refresh-rate on-demand=true\n    modeline 1 2 3 4 5 6 7 8 9 "+hsync" "+vsync"\n}\n';
+    const k = O.toKdl([{ name: "DP-1", mode: "1920x1080@50.000", custom: true, scale: 2 }], prev, Kdl);
+    assert.match(k, /mode custom=true "1920x1080@50\.000"/);
+    assert.match(k, /variable-refresh-rate on-demand=true/);
+    assert.match(k, /modeline/);
+    const l = O.toKdl([{ name: "DP-1", mode: "2560x1440@60.000", scale: 2 }], prev, Kdl);
+    assert.match(l, /mode "2560x1440@60\.000"/);
+    assert.doesNotMatch(l, /custom=true|modeline/);
+    assert.deepEqual(O.commands({ name: "DP-1", mode: "1920x1080@50.000", custom: true, scale: 1, x: 0, y: 0 })[0], ["niri", "msg", "output", "DP-1", "custom-mode", "1920x1080@50.000"]);
+});
+
+test("an output block in another file: its own lines come along, and it is reported (audit 12 R3#2)", () => {
+    const user = 'output "DP-1" {\n    scale 1\n    background-color "#222222"\n    layout { gaps 4; }\n}\noutput "DP-7" { scale 1; }\n';
+    const k = O.toKdl([{ name: "Maker M 1", port: "DP-1", scale: 1.5 }], "// sell: no overrides yet\n", Kdl, user);
+    assert.match(k, /output "Maker M 1" \{/);
+    assert.match(k, /scale 1\.5/);
+    assert.match(k, /background-color "#222222"/);
+    assert.match(k, /layout \{ gaps 4; \}/);
+    assert.doesNotMatch(k, /DP-7|no overrides/);
+    assert.deepEqual(O.foreign([{ name: "Maker M 1", port: "DP-1" }, { name: "DP-3", port: "DP-3" }], user, Kdl.parse), ["DP-1"]);
 });

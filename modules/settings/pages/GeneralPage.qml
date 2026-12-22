@@ -378,6 +378,17 @@ ColumnLayout {
                 description: I18n.tr("Mục nằm trong thùng rác quá số ngày này được xoá hẳn, kiểm mỗi ngày; 0 = không tự xoá")
                 CfgSlider { from: 0; to: 90; stepSize: 1; suffix: I18n.tr(" ngày"); key: "trash.autoDays"; def: 0 }
             }
+            Repeater {
+                model: Trash.entries.slice(0, 15)
+                SettingRow {
+                    id: trashItem
+                    required property var modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "draft"; title: modelData.name
+                    description: modelData.path + (modelData.deleted ? " · " + Qt.formatDateTime(new Date(modelData.deleted), "dd/MM/yyyy hh:mm") : "")
+                    IconButton { icon: "restore_from_trash"; padding: 4; enabled: !Trash.busy; onClicked: Trash.restore(trashItem.modelData) }
+                }
+            }
 
             SectionTitle { text: "Tệp gần đây" }
             SettingRow {
@@ -399,22 +410,11 @@ ColumnLayout {
                 id: recentRow
                 property bool confirm: false
                 icon: "delete_history"; title: I18n.tr("Xoá danh sách tệp gần đây")
-                description: RecentFiles.list.length === 0 ? I18n.tr("Trống") : I18n.tr("Chỉ xoá danh sách, không xoá tệp")
+                description: RecentFiles.error !== "" ? RecentFiles.error : RecentFiles.total === 0 ? I18n.tr("Trống") : I18n.tr("Chỉ xoá danh sách, không xoá tệp")
                 Chip {
-                    visible: RecentFiles.list.length > 0
+                    visible: RecentFiles.total > 0
                     text: recentRow.confirm ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá danh sách"); icon: "delete"; selected: recentRow.confirm
                     onClicked: { if (recentRow.confirm) RecentFiles.clear(); recentRow.confirm = !recentRow.confirm; }
-                }
-            }
-            Repeater {
-                model: Trash.entries.slice(0, 15)
-                SettingRow {
-                    id: trashItem
-                    required property var modelData
-                    Layout.leftMargin: Theme.padding.extraLarge
-                    icon: "draft"; title: modelData.name
-                    description: modelData.path + (modelData.deleted ? " · " + Qt.formatDateTime(new Date(modelData.deleted), "dd/MM/yyyy hh:mm") : "")
-                    IconButton { icon: "restore_from_trash"; padding: 4; enabled: !Trash.busy; onClicked: Trash.restore(trashItem.modelData) }
                 }
             }
         }
@@ -424,7 +424,7 @@ ColumnLayout {
             SectionTitle { text: "Cấu hình đã lưu" }
             StyledText {
                 Layout.fillWidth: true
-                text: I18n.tr("Lưu cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. Không lưu: API key của AI, vị trí (thành phố, toạ độ thời tiết, vị trí theo IP), lịch iCal từ xa, máy Wake-on-LAN, ổ mạng, proxy VPN và máy chủ DNS, ảnh đại diện, terminal, hồ sơ màn hình, luật thông báo, các mốc khoá màn và tự khoá, lệnh theo sự kiện, hành động chuột của bar — áp dụng preset luôn giữ các mục đó của máy này. Mô-đun bar tuỳ biến (có lệnh chạy) chỉ đi kèm khi bật “Kèm lệnh”, và khi áp dụng một preset có lệnh mới, shell hiện các lệnh đó để bạn đồng ý trước.")
+                text: I18n.tr("Lưu cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. Không lưu: API key của AI, vị trí (thành phố, toạ độ thời tiết, vị trí theo IP), lịch iCal từ xa, máy Wake-on-LAN, ổ mạng, proxy VPN và máy chủ DNS, ảnh đại diện, terminal, hồ sơ màn hình, báo thức, đầu ra âm thanh đã ẩn, ổ đĩa theo dõi thêm, màu riêng của từng đèn RGB, công cụ tìm web tự thêm, luật thông báo, các mốc khoá màn và tự khoá, lệnh theo sự kiện, hành động chuột của bar — áp dụng preset luôn giữ các mục đó của máy này. Mô-đun bar tuỳ biến (có lệnh chạy) chỉ đi kèm khi bật “Kèm lệnh”, và khi áp dụng một preset có lệnh mới, shell hiện các lệnh đó để bạn đồng ý trước.")
                 size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
             }
             SettingRow {

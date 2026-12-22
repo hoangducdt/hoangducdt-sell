@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const G = require("../lib/globaldns.js");
 const D = require("../lib/lid.js");
 
@@ -48,7 +48,44 @@ test("QML: the DNS switch and the lid save the installer's options once their he
     const v = rd("services/VpnExtra.qml"), l = rd("services/Lid.qml");
     assert.doesNotMatch(v, /globalDnsSet\.command = Proc\.run\(G\.argv/, "every global DNS run goes through _runGlobal");
     assert.match(v, /if \(code === 0 && sent\.length\) root\._saveForInstaller\(sent\)/);
-    assert.match(v, /scripts\/dot-options\.sh/);
+    assert.match(v, /DotOptions\.set\(/);
     assert.match(l, /code === 0 \? D\.dotOptions\(runner\.command\[3\], runner\.command\[4\]\)/);
-    assert.match(l, /scripts\/dot-options\.sh/);
+    assert.match(l, /DotOptions\.set\(/);
+    assert.match(rd("services/DotOptions.qml"), /scripts\/dot-options\.sh/);
+});
+
+test("dot-options.sh: blank lines and comments stay, folders are allowed, an unchanged value writes nothing (audit 12 R1#9, R4#2)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-dotopt-")), st = path.join(d, "state"), f = path.join(st, "hoangducdt-dot", "options.env");
+    const run = (...a) => spawnSync("bash", [script, ...a], { encoding: "utf8", env: { ...process.env, XDG_STATE_HOME: st } });
+    try {
+        fs.mkdirSync(path.dirname(f), { recursive: true });
+        fs.writeFileSync(f, "# picks\n\nONEDRIVE_DIR=/old\n=odd\nLID_ACTION=lock\n");
+        let r = run("set", "ONEDRIVE_DIR=/data/Ổ của tôi");
+        assert.equal(r.status, 0, r.stderr);
+        const t = fs.readFileSync(f, "utf8");
+        assert.match(t, /^# picks\n\nONEDRIVE_DIR=[^\n]+\n=odd\nLID_ACTION=lock\n$/);
+        assert.equal(spawnSync("bash", ["-c", 'eval "$(grep ^ONEDRIVE_DIR= "$1")"; printf %s "$ONEDRIVE_DIR"', "sh", f], { encoding: "utf8" }).stdout, "/data/Ổ của tôi");
+        const n = () => fs.readdirSync(path.join(st, "hoangducdt", "cfg-backups")).length, was = n();
+        assert.equal(run("set", "ONEDRIVE_DIR=/data/Ổ của tôi").status, 0);
+        assert.equal(n(), was);
+        for (const bad of ["ONEDRIVE_DIR=relative", "GDRIVE_DIR=/a\nPATH=/x", "LID_ACTION=/a"]) assert.notEqual(run("set", bad).status, 0, bad);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("dot-options.sh: two writers at once keep both changes (audit 12 R1#9)", async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-dotopt-")), st = path.join(d, "state"), f = path.join(st, "hoangducdt-dot", "options.env");
+    try {
+        fs.mkdirSync(path.dirname(f), { recursive: true });
+        for (let i = 0; i < 12; i++) {
+            fs.writeFileSync(f, "DNS_PROVIDER=auto\nLID_ACTION=lock\n");
+            const one = a => new Promise(done => spawn("bash", [script, "set", a], { env: { ...process.env, XDG_STATE_HOME: st } }).on("exit", done));
+            await Promise.all([one("DNS_PROVIDER=quad9"), one("LID_ACTION=ignore")]);
+            assert.equal(fs.readFileSync(f, "utf8"), "DNS_PROVIDER=quad9\nLID_ACTION=ignore\n");
+        }
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("a drive folder changed in Settings reaches the installer's options, so a repair does not go back (audit 12 R4#2)", () => {
+    const q = fs.readFileSync(path.join(__dirname, "../services/CloudDrive.qml"), "utf8");
+    assert.match(q, /onMountDirChanged: if \(mountDir !== ""\) DotOptions\.set\(\[\(account === "onedrive" \? "ONEDRIVE_DIR=" : "GDRIVE_DIR="\) \+ mountDir\]\)/);
 });

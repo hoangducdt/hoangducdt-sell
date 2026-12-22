@@ -151,11 +151,11 @@ Singleton {
             connProc.password = "";
             connWatchdog.stop();
             connProc.stdinEnabled = true;
-            root.connecting = "";
             if (code === 0) {
                 root.lastError = "";
                 Sounds.play("connect");
-            }
+            } else if (root.lastError === "") root.lastError = "nmcli: " + code;
+            root.connecting = "";
             root.refresh();
             root.scan();
         }

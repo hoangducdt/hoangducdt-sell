@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-base="${XDG_RUNTIME_DIR:-/tmp}/hoangducdt-headless"
+base="${SELL_HEADLESS:-${XDG_RUNTIME_DIR:-/tmp}/hoangducdt-headless}"
 
 case "${1:-}" in
 --inside)
@@ -18,6 +18,7 @@ start)
     for c in qs niri cage dbus-run-session; do command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 2; }; done
     [ ! -e "$base" ] || { echo "already running (stop it: $0 stop)" >&2; exit 1; }
     mkdir -p "$base"/{bin,home/.config/niri,home/.config/hoangducdt,run}; chmod 700 "$base/run"
+    mkdir -p "$base/home/.local/share/dbus-1/services"; printf '[D-BUS Service]\nName=org.kde.kdeconnect\nExec=/bin/false\n' > "$base/home/.local/share/dbus-1/services/org.kde.kdeconnect.service"
     for c in systemctl loginctl systemd-inhibit pkexec sudo ddcutil brightnessctl; do printf '#!/bin/sh\nexit 1\n' > "$base/bin/$c"; chmod +x "$base/bin/$c"; done
     "$repo/dev/vinput-build.sh" "$base/bin" >/dev/null || echo "vinput not built" >&2
     printf '%s\n' "${SELL_HEADLESS_CONFIG:-{\}}" > "$base/home/.config/hoangducdt/config.json"
@@ -45,5 +46,5 @@ stop)
     fusermount3 -uz "$base/run/gvfs" 2>/dev/null
     rm -rf "${base:?}"
     ;;
-*) echo "usage: $0 start | env | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json)" >&2; exit 2 ;;
+*) echo "usage: $0 start | env | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json; SELL_HEADLESS=dir to run two at once)" >&2; exit 2 ;;
 esac

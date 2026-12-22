@@ -255,3 +255,9 @@ test("custom web engines: name | http(s) address with %s, bad lines and repeats 
     assert.equal(L.webUrl("custom:Gone", "x", list), L.webUrl("google", "x"));
     assert.deepEqual(L.engines(undefined), L.ENGINES);
 });
+
+test("the engine in use falls back when it is gone; the title shows the words as typed (audit 12 R4#5, R4#10)", () => {
+    assert.equal(L.engineOf("custom:Wiki", []).id, "google");
+    assert.equal(L.engineOf("custom:Wiki", ["Wiki | https://w/%s"]).id, "custom:Wiki");
+    assert.equal(L.webTitle("Tìm “%1” trên %2", "$& %2 100%1", "Bing"), "Tìm “$& %2 100%1” trên Bing");
+});

@@ -281,11 +281,13 @@ func (d *Daemon) once(ctx context.Context) {
 		d.mu.Unlock()
 	}
 	limit, keep := d.cacheRules()
-	if freed, err := d.C.GC(ctx, limit, keep, nil); err != nil {
-		d.logf("cache: %v", err)
-	} else if freed > 0 {
-		d.logf("cache: freed %d bytes", freed)
-		d.cacheChanged()
+	if d.C.GCDue(limit, keep, time.Now()) {
+		if freed, err := d.C.GC(ctx, limit, keep, nil); err != nil {
+			d.logf("cache: %v", err)
+		} else if freed > 0 {
+			d.logf("cache: freed %d bytes", freed)
+			d.cacheChanged()
+		}
 	}
 	stats, err := d.Y.Sync(ctx)
 	if err == nil {

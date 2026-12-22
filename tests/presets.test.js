@@ -336,3 +336,26 @@ test("every leaf key of DEFAULTS is classified: shared (fixture) or private (PRI
     const stale = [...shared].filter(k => !leaves.some(p => p.join(".") === k) || priv(k.split(".")));
     assert.deepEqual(stale, [], "keys listed as shared that DEFAULTS no longer has or that are private");
 });
+
+test("a shared preset carries no MAC, serial, drive label or alarm (audit 12 R2#1); applying one keeps the user's own", () => {
+    const user = {
+        audio: { ignoredSinks: ["bluez_output.AA_BB_CC_DD_EE_FF.1", "alsa_output.usb-Maker_Dac_SERIAL1234-00.analog-stereo"], maxPct: 100 },
+        disks: { watch: ["/mnt/MyLabel"], warn: true }, rgb: { devices: { "Keyboard|SN99887": { color: "#fff" } }, enabled: true },
+        alarms: [{ time: "07:00", label: "Doctor" }]
+    };
+    const p = P.makePreset(user, "x", 1, KNOWN), text = JSON.stringify(p);
+    for (const secret of ["AA_BB", "SERIAL1234", "MyLabel", "SN99887", "Doctor"]) assert.ok(!text.includes(secret), secret);
+    assert.deepEqual([p.config.audio, p.config.disks, p.config.rgb], [{ maxPct: 100 }, { warn: true }, { enabled: true }]);
+    const got = P.applyPreset(user, { config: { audio: { ignoredSinks: ["x"] }, rgb: { devices: {} }, disks: { watch: ["/a"] }, alarms: [] } }, KNOWN);
+    assert.deepEqual([got.audio.ignoredSinks, got.disks.watch, got.rgb.devices, got.alarms], [user.audio.ignoredSinks, user.disks.watch, user.rgb.devices, user.alarms]);
+});
+
+test("a web engine of one's own stays out of a preset, and a preset never points at one that is not there (audit 12 R1#16)", () => {
+    const mine = { launcher: { webEngine: "custom:Internal", engines: [{ name: "Internal", url: "https://i.example/?q=%s" }], width: 700 } };
+    assert.deepEqual(P.makePreset(mine, "x", 1, KNOWN).config.launcher, { width: 700 });
+    const old = { config: { launcher: { webEngine: "custom:Internal", width: 700 } } };
+    assert.equal(P.applyPreset({ launcher: { webEngine: "duckduckgo" } }, old, KNOWN).launcher.webEngine, "duckduckgo");
+    assert.equal(P.applyPreset({}, old, KNOWN).launcher.webEngine, undefined);
+    assert.equal(P.applyPreset(mine, old, KNOWN).launcher.webEngine, "custom:Internal");
+    assert.equal(P.applyPreset(mine, { config: { launcher: { webEngine: "bing" } } }, KNOWN).launcher.webEngine, "bing");
+});

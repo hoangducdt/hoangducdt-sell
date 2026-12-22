@@ -131,7 +131,11 @@ Scope {
     PanelWindow {
         id: previewWin
         visible: root.previewing
-        screen: Quickshell.screens.find(s => s.name === (Niri.focusedOutput ?? "")) ?? Quickshell.screens[0]
+        readonly property string focusedOutput: Niri.focusedOutput ?? ""
+        property string pinnedOutput: ""
+        onFocusedOutputChanged: if (!visible) pinnedOutput = focusedOutput
+        onVisibleChanged: if (!visible) pinnedOutput = focusedOutput
+        screen: Quickshell.screens.find(s => s.name === pinnedOutput) ?? Quickshell.screens[0]
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "sell-lock-preview"

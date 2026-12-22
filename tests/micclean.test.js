@@ -81,3 +81,21 @@ test("our helper streams are internal ones: no app list and no microphone-in-use
     const u = P.usage([{ active: true, source: { cls: "Audio/Source" }, target: { cls: "Stream/Input/Audio/Internal", props: { "node.name": M.CAPTURE } } }], []);
     assert.deepEqual(u.mic, []);
 });
+
+test("the microphone test plays only what was really recorded, and reports a failure (audit 12 R1#13)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mic-")), wav = path.join(dir, "t.wav");
+    const run = (rec, play) => {
+        fs.writeFileSync(path.join(dir, "pw-record"), "#!/bin/bash\n" + rec, { mode: 0o755 });
+        fs.writeFileSync(path.join(dir, "pw-play"), "#!/bin/bash\n" + play, { mode: 0o755 });
+        const r = spawnSync("sh", ["-c", M.TEST_SH, "sh", wav, "mic", "1"], { encoding: "utf8", env: { ...process.env, PATH: dir + ":" + process.env.PATH } });
+        return [r.stdout.trim(), r.status, fs.existsSync(wav)];
+    };
+    const good = 'for a; do f=$a; done; head -c 4000 /dev/zero > "$f"; trap "exit 0" INT; sleep 9 & wait';
+    try {
+        assert.deepEqual(run(good, "exit 0"), ["play", 0, false]);
+        assert.deepEqual(run("exit 1", "exit 0"), ["", 3, false]);
+        assert.deepEqual(run('for a; do f=$a; done; : > "$f"; sleep 9', "exit 0"), ["", 3, false]);
+        assert.deepEqual(run(good, "exit 1"), ["play", 4, false]);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

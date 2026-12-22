@@ -20,16 +20,17 @@ ColumnLayout {
     Layout.fillWidth: true
 
     StyledText {
-        visible: NiriCfg.text(tree.file) === ""
+        visible: NiriCfg.text(tree.file) === "" && !NiriCfg.absent(tree.file)
         text: I18n.tr("Không đọc được ~/.config/niri/") + (NiriCfg.files[tree.file] ?? "")
         color: Theme.colors.m3error; size: "small"
     }
-    NiriLevel { file: tree.file; expandAll: tree.expandAll; path: tree.root; list: tree.nodes; depth: 0 }
+    MissingCfg { file: tree.file }
+    NiriLevel { visible: !NiriCfg.absent(tree.file); file: tree.file; expandAll: tree.expandAll; path: tree.root; list: tree.nodes; depth: 0 }
     StyledText {
-        visible: NiriCfg.message !== ""
+        visible: text !== ""
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: NiriCfg.message
+        text: NiriCfg.said(tree.file)
         size: "small"
         color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error
     }

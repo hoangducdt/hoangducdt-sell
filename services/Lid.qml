@@ -45,7 +45,7 @@ Singleton {
         onExited: code => {
             if (code !== 0 && code !== 126) root.error = runErr.text.trim().split("\n").pop() || ("lid: " + code);
             const o = code === 0 ? D.dotOptions(runner.command[3], runner.command[4]) : null;
-            if (o) Quickshell.execDetached(["bash", Quickshell.shellDir + "/scripts/dot-options.sh", "set", "LID_ACTION=" + o.LID_ACTION, "LID_ACTION_AC=" + o.LID_ACTION_AC]);
+            if (o) DotOptions.set(["LID_ACTION=" + o.LID_ACTION, "LID_ACTION_AC=" + o.LID_ACTION_AC]);
             reader.rerun();
         }
     }
