@@ -178,6 +178,10 @@ ColumnLayout {
                 icon: "mic_off"; title: I18n.tr("Tắt / bật micro")
                 CfgSwitch { key: "osd.mic"; def: true }
             }
+            SettingRow {
+                icon: "mouse"; title: I18n.tr("Đổi tốc độ rê chuột (DPI)"); description: I18n.tr("Khi bấm nút DPI trên chuột Razer")
+                CfgSwitch { key: "osd.mouseDpi"; def: true }
+            }
             Repeater {
                 model: [{ k: "touchpad", icon: "touchpad_mouse", t: I18n.tr("Bật / tắt touchpad") }, { k: "power", icon: "speed", t: I18n.tr("Đổi chế độ nguồn") },
                         { k: "dnd", icon: "do_not_disturb_on", t: I18n.tr("Không làm phiền") }, { k: "caffeine", icon: "coffee", t: I18n.tr("Giữ màn hình sáng") },

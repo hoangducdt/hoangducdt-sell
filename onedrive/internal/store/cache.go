@@ -62,6 +62,7 @@ func (t *Tx) GetCache(driveID, id string) (*CacheFile, error) {
 }
 
 func (t *Tx) PutCache(c *CacheFile) error {
+	t.cacheTouched = true
 	if c.Blocks == nil {
 		c.Blocks = []byte{}
 	}
@@ -76,11 +77,30 @@ func (t *Tx) PutCache(c *CacheFile) error {
 }
 
 func (t *Tx) DropCaches() error {
+	t.cacheTouched = true
 	_, err := t.tx.ExecContext(t.ctx, "DELETE FROM cache_files")
 	return err
 }
 
 func (t *Tx) DeleteCache(driveID, id string) error {
+	t.cacheTouched = true
 	_, err := t.tx.ExecContext(t.ctx, "DELETE FROM cache_files WHERE drive_id = ? AND id = ?", driveID, id)
 	return err
+}
+
+func (t *Tx) CachedBlocks() (int64, error) {
+	rows, err := t.tx.QueryContext(t.ctx, "SELECT blocks FROM cache_files")
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	var n int64
+	for rows.Next() {
+		var c CacheFile
+		if err := rows.Scan(&c.Blocks); err != nil {
+			return 0, err
+		}
+		n += c.Count()
+	}
+	return n, rows.Err()
 }

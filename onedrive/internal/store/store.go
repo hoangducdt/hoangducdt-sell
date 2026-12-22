@@ -77,6 +77,7 @@ type Transfer struct {
 
 type Store struct {
 	cacheGrew   atomic.Int64
+	cacheRev    atomic.Int64
 	db, ro      *sql.DB
 	writes      atomic.Int64
 	readOnly    bool
@@ -188,6 +189,8 @@ func OpenRead(path string) (*Store, error) {
 
 func (s *Store) CacheGrew() int64 { return s.cacheGrew.Load() }
 
+func (s *Store) CacheRevision() int64 { return s.cacheRev.Load() }
+
 func (s *Store) Close() error {
 	if s.ro != nil {
 		s.ro.Close()
@@ -222,6 +225,8 @@ type Tx struct {
 	ctx  context.Context
 	undo []func()
 	grew *atomic.Int64
+
+	cacheTouched bool
 }
 
 func (t *Tx) OnRollback(fn func()) { t.undo = append(t.undo, fn) }
@@ -259,6 +264,9 @@ func (s *Store) Update(ctx context.Context, fn func(*Tx) error) error {
 		return err
 	}
 	s.writes.Add(1)
+	if tx.cacheTouched {
+		s.cacheRev.Add(1)
+	}
 	return nil
 }
 

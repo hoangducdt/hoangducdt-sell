@@ -20,7 +20,7 @@ PanelWindow {
     property string kind: "volume"
     property bool lockOn: false
     readonly property bool atTop: Config.get("osd.position", "bottom") === "top"
-    readonly property bool textKind: ["caps", "num", "layout", "mic", "im", "output", "toggle"].includes(kind)
+    readonly property bool textKind: ["caps", "num", "layout", "mic", "im", "output", "toggle", "dpi"].includes(kind)
     function pop(k: string): void {
         if (!Config.get("osd.enabled", true)) return;
         kind = k;
@@ -126,6 +126,10 @@ PanelWindow {
             win.pop(key);
         }
     }
+    Connections {
+        target: MouseDpi
+        function onChanged() { if (Config.get("osd.mouseDpi", true)) win.pop("dpi"); }
+    }
     property bool togglesArmed: false
     Timer { interval: 3000; running: !win.togglesArmed; onTriggered: win.togglesArmed = true }
     property var tInfo: null
@@ -190,17 +194,17 @@ PanelWindow {
             }
             MaterialIcon {
                 visible: !(win.kind === "level" && win.levelImage !== "")
-                icon: win.kind === "level" ? win.levelIcon : win.kind === "toggle" ? (win.tInfo?.icon ?? "") : ({ brightness: "brightness_6", caps: "keyboard_capslock", num: "dialpad", layout: "language", im: "translate", output: /bluez|headset|headphone|usb/i.test(Audio.outputName) ? "headphones" : "speaker",
+                icon: win.kind === "level" ? win.levelIcon : win.kind === "toggle" ? (win.tInfo?.icon ?? "") : ({ brightness: "brightness_6", caps: "keyboard_capslock", num: "dialpad", layout: "language", im: "translate", dpi: "mouse", output: /bluez|headset|headphone|usb/i.test(Audio.outputName) ? "headphones" : "speaker",
                          mic: Audio.micMuted ? "mic_off" : "mic" })[win.kind] ?? Audio.icon()
-                fill: win.textKind && ((win.kind === "toggle" && (win.tInfo?.on ?? false)) || win.kind === "layout" || win.kind === "im" || win.kind === "output" || win.lockOn || (win.kind === "mic" && !Audio.micMuted)) ? 1 : 0
+                fill: win.textKind && ((win.kind === "toggle" && (win.tInfo?.on ?? false)) || win.kind === "layout" || win.kind === "im" || win.kind === "output" || win.kind === "dpi" || win.lockOn || (win.kind === "mic" && !Audio.micMuted)) ? 1 : 0
                 fallback: Audio.muted ? "󰝟" : "󰕾"
-                color: win.textKind && win.kind !== "layout" && win.kind !== "im" && win.kind !== "output"
+                color: win.textKind && win.kind !== "layout" && win.kind !== "im" && win.kind !== "output" && win.kind !== "dpi"
                        && !(win.kind === "toggle" ? (win.tInfo?.on ?? false) : win.kind === "mic" ? !Audio.micMuted : win.lockOn) ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3primary
             }
             StyledText {
                 visible: win.textKind
                 Layout.fillWidth: true
-                text: win.kind === "caps" ? "Caps Lock" : win.kind === "num" ? "Num Lock" : win.kind === "mic" ? I18n.tr("Micro") : win.kind === "layout" ? I18n.tr("Bàn phím") : win.kind === "im" ? I18n.tr("Bộ gõ") : win.kind === "output" ? I18n.tr("Đầu ra") : win.kind === "toggle" ? I18n.tr(win.tInfo?.label ?? "") : ""
+                text: win.kind === "caps" ? "Caps Lock" : win.kind === "num" ? "Num Lock" : win.kind === "mic" ? I18n.tr("Micro") : win.kind === "layout" ? I18n.tr("Bàn phím") : win.kind === "im" ? I18n.tr("Bộ gõ") : win.kind === "output" ? I18n.tr("Đầu ra") : win.kind === "dpi" ? I18n.tr("Tốc độ rê chuột") : win.kind === "toggle" ? I18n.tr(win.tInfo?.label ?? "") : ""
                 font.weight: Font.DemiBold
             }
             StyledRect {
@@ -231,6 +235,7 @@ PanelWindow {
                     : win.kind === "layout" ? Niri.keyboardLayout
                     : win.kind === "im" ? O.imLabel(win.imNow)
                     : win.kind === "output" ? Audio.outputLabel
+                    : win.kind === "dpi" ? MouseDpi.last.now + " DPI"
                     : win.kind === "toggle" ? (win.tInfo?.label === "Workspace" ? win.tInfo.value : I18n.tr(win.tInfo?.value ?? ""))
                     : win.kind === "level" ? Math.round(win.levelValue * 100) + "%"
                     : win.kind === "brightness" ? Math.round(Brightness.get(win.brightnessOutput)) + "%"

@@ -319,6 +319,7 @@
 - [x] `6.160.5` The shell and the installer for two cloud drives (with `6.160.6`): two Settings sections, two tray icons, drive and folder picked while installing (2026-12-21) → `docs/6.160.5-cloud-drives-ui.En.md`
 - [x] `6.160.7` A cloud drive's data on the disk picked, moved by itself when it changes (2026-12-21) → `docs/6.160.7-contents-on-the-chosen-disk.En.md`
 - [x] `6.167` Missing settings, round 3: break screen duration, first monitor, tab indicator, random MAC and hidden Wi-Fi, window rule conditions (2026-12-22; code + tests + headless niri; real Wi-Fi and two real monitors not verified) → `docs/6.167-settings-gaps-3.En.md`
+- [x] `6.168` A Razer mouse's pointer speed (DPI) button: the OSD shows the level in use, the mouse tester has the button too (2026-12-22) → `docs/6.168-mouse-dpi-button.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

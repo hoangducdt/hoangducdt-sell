@@ -72,6 +72,7 @@ type Daemon struct {
 	cached      int64
 	accountSeen bool
 	cachedAt    time.Time
+	cachedRev   int64
 	recent      []map[string]any
 	until       time.Time
 	owner       string
@@ -351,6 +352,7 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 	d.mu.Unlock()
 	out["transfers"] = tr
 	out["files"] = map[string]any{"dir": d.FilesDir, "problem": d.FilesProblem}
+	rev := d.S.CacheRevision()
 	err := d.S.View(ctx, func(tx *store.Tx) error {
 		counts, err := tx.QueueCounts()
 		if err != nil {
@@ -379,7 +381,7 @@ func (d *Daemon) Status(ctx context.Context) (map[string]any, error) {
 			return err
 		}
 		out["deletesUpTo"] = upTo
-		cached, err := d.cachedBlocks(tx)
+		cached, err := d.cachedBlocks(tx, rev)
 		if err != nil {
 			return err
 		}
@@ -399,24 +401,20 @@ func (d *Daemon) seenAccount() bool {
 	return d.accountSeen
 }
 
-func (d *Daemon) cachedBlocks(tx *store.Tx) (int64, error) {
+func (d *Daemon) cachedBlocks(tx *store.Tx, rev int64) (int64, error) {
 	d.mu.Lock()
-	if !d.cachedAt.IsZero() && clock().Sub(d.cachedAt) < time.Minute {
+	if !d.cachedAt.IsZero() && (d.cachedRev == rev || clock().Sub(d.cachedAt) < time.Minute) {
 		n := d.cached
 		d.mu.Unlock()
 		return n, nil
 	}
 	d.mu.Unlock()
-	ents, err := tx.CacheEntries()
+	n, err := tx.CachedBlocks()
 	if err != nil {
 		return 0, err
 	}
-	var n int64
-	for _, e := range ents {
-		n += e.Blocks
-	}
 	d.mu.Lock()
-	d.cached, d.cachedAt = n, clock()
+	d.cached, d.cachedAt, d.cachedRev = n, clock(), rev
 	d.mu.Unlock()
 	return n, nil
 }
