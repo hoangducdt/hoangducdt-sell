@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const O = require("../lib/outputs.js");
+const Kdl = require("../lib/kdl.js");
 
 test("logicalSize divides the mode by scale", () => {
     assert.deepEqual(O.logicalSize("2560x1080@60.000", 1), { w: 2560, h: 1080 });
@@ -54,11 +55,11 @@ test("toKdl: monitors by make / model / serial (a dock renames ports); unplugged
     assert.equal(O.outputId({ name: "DP-5", make: "Dell Inc.", model: "DELL U2720Q", serial: "ABC123" }), "Dell Inc. DELL U2720Q ABC123");
     assert.equal(O.outputId({ name: "eDP-1", make: "", model: "", serial: "" }), "eDP-1");
     const prev = 'output "Maker WIDE34 0x0000A1B2" {\n    mode "2560x1080@99.943"\n    scale 1\n}\n\noutput "Old Maker OLD 1" {\n    scale 1.5\n    position x=0 y=0\n}\n';
-    const k = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", mode: "2560x1080@60.000", scale: 1, x: 0, y: 0 }], prev);
+    const k = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", mode: "2560x1080@60.000", scale: 1, x: 0, y: 0 }], prev, Kdl.parse);
     assert.match(k, /output "Maker WIDE34 0x0000A1B2" \{\n {4}mode "2560x1080@60.000"/);
     assert.match(k, /output "Old Maker OLD 1" \{\n {4}scale 1\.5/);
     assert.equal((k.match(/WIDE34/g) || []).length, 1);
-    const k2 = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", port: "DP-1", mode: "2560x1080@60.000", scale: 1 }], 'output "DP-1" {\n    scale 2\n}\n');
+    const k2 = O.toKdl([{ name: "Maker WIDE34 0x0000A1B2", port: "DP-1", mode: "2560x1080@60.000", scale: 1 }], 'output "DP-1" {\n    scale 2\n}\n', Kdl.parse);
     assert.doesNotMatch(k2, /output "DP-1"/);
 });
 
@@ -91,4 +92,70 @@ test("scaleOptions: 1 to 3, plus the current scale when it is none of them (audi
     assert.equal(scaleOptions(1.6666666666666667).find(x => x.value > 1.6 && x.value < 1.7).label, "1.67");
     assert.deepEqual(vals(scaleOptions(4)).slice(-1), [4]);
     assert.equal(scaleOptions(2).find(x => x.value === 2).label, "2");
+});
+
+test("toKdl: lines the user added to a connected monitor's block survive Apply (6.165.1)", () => {
+    const prev = 'output "DP-1" {\n    mode "1920x1080@60.000"\n    scale 1\n    position x=0 y=0\n    transform "90"\n    focus-at-startup\n    variable-refresh-rate on-demand=true\n    layout {\n        gaps 4\n        struts { left 8; }\n    }\n    // off\n}\n';
+    const k = O.toKdl([{ name: "DP-1", port: "DP-1", mode: "2560x1440@144.000", scale: 2, x: 10, y: 0 }], prev, Kdl.parse);
+    assert.match(k, /mode "2560x1440@144\.000"\n {4}scale 2\n {4}position x=10 y=0/);
+    assert.match(k, /transform "90"/);
+    assert.match(k, /focus-at-startup/);
+    assert.match(k, /layout \{\n {8}gaps 4\n {8}struts \{ left 8; \}\n {4}\}/);
+    assert.equal((k.match(/^ {4}(mode|scale|position) /gm) || []).length, 3);
+    assert.doesNotMatch(k, /variable-refresh-rate|\boff\b/);
+    assert.equal(O.toKdl([{ name: "DP-1", port: "DP-1", mode: "2560x1440@144.000", scale: 2, x: 10, y: 0 }], k, Kdl.parse), k);
+});
+
+test("toKdl: a one-line block and a block under the port name keep their extra lines too (6.165.1)", () => {
+    const k = O.toKdl([{ name: "Maker A 1", port: "DP-1", scale: 1 }, { name: "DP-2", port: "DP-2", scale: 1 }], 'output "DP-1" { scale 2; backdrop-color "#111"; }\noutput "DP-9" { scale 3; }\n', Kdl.parse);
+    assert.match(k, /output "Maker A 1" \{\n {4}scale 1\n {4}position x=0 y=0\n {4}backdrop-color "#111"\n\}/);
+    assert.match(k, /output "DP-9" \{ scale 3; \}/);
+    assert.doesNotMatch(k, /output "DP-1"/);
+});
+
+test("transform: niri's JSON names, angle + mirror and back; a quarter turn swaps the logical size (6.165.2)", () => {
+    assert.equal(O.transformName("Normal"), "normal");
+    assert.equal(O.transformName("90"), "90");
+    assert.equal(O.transformName("Flipped"), "flipped");
+    assert.equal(O.transformName("Flipped270"), "flipped-270");
+    assert.equal(O.transformName("sideways"), "normal");
+    for (const t of O.TRANSFORMS) { const p = O.transformParts(t); assert.equal(O.transformOf(p.angle, p.flipped), t); }
+    assert.deepEqual(O.logicalSize("2560x1440@60.000", 1, "90"), { w: 1440, h: 2560 });
+    assert.deepEqual(O.logicalSize("2560x1440@60.000", 1, "flipped-180"), { w: 2560, h: 1440 });
+});
+
+test("toKdl: transform is written only when chosen, otherwise the file's own stays; normal removes it (6.165.2)", () => {
+    const prev = 'output "DP-1" {\n    transform "90"\n}\n', base = { name: "DP-1", scale: 1 };
+    assert.match(O.toKdl([base], prev, Kdl.parse), /transform "90"/);
+    const k = O.toKdl([Object.assign({ transform: "flipped-90" }, base)], prev, Kdl.parse);
+    assert.equal((k.match(/transform/g) || []).length, 1);
+    assert.match(k, /transform "flipped-90"/);
+    assert.doesNotMatch(O.toKdl([Object.assign({ transform: "normal" }, base)], prev, Kdl.parse), /transform/);
+});
+
+test("VRR has three modes, on demand is read back from the file (6.165.2)", () => {
+    const o = { name: "DP-1", scale: 1 };
+    const k = O.toKdl([Object.assign({ vrr: "demand" }, o)], "", Kdl.parse);
+    assert.match(k, /variable-refresh-rate on-demand=true/);
+    assert.equal(O.vrrMode(o, k, Kdl.parse, false), "demand");
+    assert.match(O.toKdl([Object.assign({ vrr: "on" }, o)], k, Kdl.parse), /variable-refresh-rate\n/);
+    assert.doesNotMatch(O.toKdl([Object.assign({ vrr: "off" }, o)], k, Kdl.parse), /variable-refresh-rate/);
+    assert.equal(O.vrrMode(o, "", Kdl.parse, true), "on");
+    assert.equal(O.vrrMode(o, "", Kdl.parse, false), "off");
+});
+
+test("commands: one niri call per setting, transform and VRR only when known; risky covers what can blank a screen (6.165.2)", () => {
+    const live = { name: "DP-1", mode: "1920x1080@60.000", scale: 1, x: 0, y: 0, transform: "normal" };
+    assert.deepEqual(O.commands(Object.assign({}, live, { transform: "90", vrr: "demand" })).map(c => c.slice(4)),
+        [["mode", "1920x1080@60.000"], ["scale", "1"], ["transform", "90"], ["position", "set", "0", "0"], ["vrr", "on", "--on-demand"]]);
+    assert.equal(O.commands(Object.assign({}, live, { transform: undefined })).length, 3);
+    assert.equal(O.risky(live, Object.assign({}, live, { x: 50, vrr: "on" })), false);
+    for (const d of [{ mode: "800x600@60.000" }, { scale: 2 }, { transform: "180" }]) assert.equal(O.risky(live, Object.assign({}, live, d)), true);
+});
+
+test("resizeLayout: neighbours to the right and below follow a resized screen, no gap and no overlap (6.165.2)", () => {
+    const rs = [{ x: 0, y: 0, w: 2560, h: 1440 }, { x: 2560, y: 0, w: 1920, h: 1080 }, { x: 0, y: 1440, w: 1920, h: 1080 }];
+    const out = O.resizeLayout(rs, 0, 1440, 2560);
+    assert.deepEqual(out.map(r => [r.x, r.y]), [[0, 0], [1440, 0], [0, 2560]]);
+    assert.deepEqual(O.resizeLayout(out, 0, 2560, 1440), rs);
 });
