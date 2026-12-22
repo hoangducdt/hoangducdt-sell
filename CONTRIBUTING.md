@@ -73,7 +73,8 @@ Sửa một trang Settings thì chạy `node scripts/gen-settings-index.js` (tes
     `ROADMAP.md`, có bản tiếng Việt (`X.md`, bản gốc), tiếng Anh (`X.En.md`) và tiếng Trung (`X.Zh.md`). Sửa một bản thì sửa cả ba trong cùng commit;
     `tests/translations.test.js` báo khi các bản lệch nhau.
 11. **Không viết chú thích trong mã** (kể cả test, script, workflow): mã phải tự nói, lý do ghi ở tài liệu,
-    commit hoặc tên test. `node scripts/comments.js` liệt kê, `--fix` xoá; `tests/no-comments.test.js` chặn.
+    commit hoặc tên test. Được giữ: dòng công cụ đọc (shebang, `shellcheck …`…), `TODO …` và chú thích duy nhất trong
+    khối `catch { }` rỗng. `node scripts/comments.js` liệt kê, `--fix` xoá; `tests/no-comments.test.js` chặn.
 
 ## Commit
 

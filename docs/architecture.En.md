@@ -61,13 +61,13 @@ mindmap
       gamehud – FPS, AVG, 1 % / 0.1 % low as MangoHud, game chosen by the focused window
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – shared helpers of user scripts
-      fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test
+      fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test · pad-read – read the gamepad for the tester alone
       onedrive-build – build sell-onedrive, install the Nautilus menu and two user services: OneDrive, Google Drive
       ai-* · voice · sddm · plymouth
       packages/polkit root helper
       lint · smoke-headless · smoke-tour – opens every part in a headless niri, CI · codeql – CodeQL as in CI, locally · quickshell-next – weekly CI · gen-settings-index · gen-emoji – emoji set · gen-material-icons – icon names for the picker · icon-index – finds icon files · link · install · i18n – vi/en/zh messages
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – self-made sounds, login background, README wallpaper, animated fastfetch logos
-      dev-nested · dev/settings-cycle – warnings while going through Settings · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/upower-mock – fake UPower · dev/onedrive-fake – fake OneDrive / Google Drive daemon · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots · dev/icon-probe – icons that warn · dev/aa-measure – antialiasing on the real screen
+      dev-nested · dev/settings-cycle – warnings while going through Settings · readme-shots – README screenshots · dev/vinput – virtual mouse + keys · dev/upower-mock – fake UPower · dev/onedrive-fake – fake OneDrive / Google Drive daemon · dev/anim-measure · dev/frame-log – smoothness: Qt log, no screenshots · dev/icon-probe – icons that warn · dev/aa-measure – antialiasing on the real screen · dev/netdrive-sftp – real SFTP mount in a sandbox · dev/wol-capture – captures the Wake-on-LAN packet
       git-guard + .githooks/ – commit author hook
     site/
       public web site on GitHub Pages through pages.yml: content.js – words in 3 languages · drive, privacy – Sell Drive for the Google OAuth consent screen · style.css, app.js · built by scripts/gen-site, guide from the README, colours from lib/palette

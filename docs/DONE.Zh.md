@@ -161,7 +161,7 @@
 - [x] `6.76.2` 撤销删除预设、剪贴板条目和 niri 启动命令（2026-12-16，代码，已在副本上验证 shell 命令） → `docs/6.76.2-undo-more.Zh.md`
 - [x] `6.76` 全局撤销删除操作（2026-12-16，两个子条目） → `docs/6.76-undo.Zh.md`
 - [x] `6.77` 通过 KDE Connect 向手机发送文件、文本和链接，提供发送剪贴板内容按钮和 IPC 命令 `phone send`（2026-12-16，代码和测试，嵌套 niri，实际发送尚未验证） → `docs/6.77-send-to-phone.Zh.md`
-- [x] `6.78` 在系统面板中挂载 / 卸载网络与云盘（SMB / SFTP / WebDAV / rclone），在设置中管理列表（2026-12-16，代码和测试，嵌套 niri，实际挂载尚未验证） → `docs/6.78-network-drives.Zh.md`
+- [x] `6.78` 在系统面板中挂载 / 卸载网络与云盘（SMB / SFTP / WebDAV / rclone），在设置中管理列表（2026-12-16，代码和测试，嵌套 niri；2026-12-22 已验证真实 SFTP 挂载，SMB / rclone 未验证） → `docs/6.78-network-drives.Zh.md`
 - [x] `6.79` 单声道音频在均衡器的音频接收端混合左右声道，支持通过“声音”中的开关和 IPC `eq mono` 控制（2026-12-16，代码和测试，已在嵌套 niri 中实际开启和关闭） → `docs/6.79-mono-audio.Zh.md`
 - [x] `6.80` 启动器词典，输入 `/define <từ>` → 查看 Wiktionary 释义，按 Enter 复制释义，支持斜杠命令 `/…`（2026-12-16，代码和测试，已在嵌套 niri 中联网实测） → `docs/6.80-define.Zh.md`
 - [x] `6.81` 启动器支持用 `/port` 查看监听端口及占用端口的进程，按名称或 `:cổng` 使用 `/kill`（按两次 Enter 发送 TERM，再按两次发送 KILL）（2026-12-16，代码和测试，已在嵌套 niri 中实测） → `docs/6.81-kill-port.Zh.md`
@@ -265,6 +265,8 @@
 - [x] `6.139.2` AI 用量限额 — Claude Code 使用 `scripts/claude-statusline.sh` 作为 statusLine 命令（保存 `rate_limits` 后运行原状态栏命令），在设置 → AI 中通过 `app-cfg-write.sh` 启用或停用（2026-12-17；代码 + 测试；嵌套 niri，未实际启用） → `docs/6.139.2-ai-usage-claude-statusline.Zh.md`
 - [x] `6.139.3` AI 用量限额 — 栏模块 `aiusage` 为每个工具显示一个芯片（显示各窗口中最高的用量百分比，按用量级别着色，提示框列出各窗口的用量和重置时间），设置 → AI 可单独开关各芯片（仅显示已安装的工具）（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.139.3-ai-usage-chips.Zh.md`
 - [x] `6.139` 栏上的 AI 用量限额芯片：Claude Code · Codex · Antigravity（2026-12-17；三个子任务） → `docs/6.139-ai-usage.Zh.md`
+- [x] `6.164` 设置中的键盘和鼠标测试：104 键键盘、鼠标按键、滚动、连击提示；测试时快捷键暂停（2026-12-22，代码和测试，嵌套 niri；真实按下 Super+… 未验证） → `docs/6.164-keyboard-mouse-tester.Zh.md`
+- [x] `6.163` 测试手柄时不控制系统：“仅发送到此测试”让测试区独占手柄（`EVIOCGRAB`），离开页面自动释放（2026-12-22，代码和测试，在嵌套 niri 中用虚拟手柄和真实 Xbox 360 手柄验证） → `docs/6.163-gamepad-test-exclusive.Zh.md`
 - [x] `6.161` AI 配额标签无需打开会话即可通过 `claude -p /usage` 和 `codex app-server` 显示 Claude Code 和 Codex 用量（2026-12-20，代码和测试，在嵌套 niri 中使用真实数据验证） → `docs/6.161-ai-usage-claude-ide.Zh.md`
 - [x] `6.140` `fps-layer` 测试时好时坏：根因——头文件探测在 `set -o pipefail` 下运行 `printf | "$cc" -E`；编译器（测试的假 cc）在读取前就结束，`printf` 因 SIGPIPE 退出 → 误报 "missing vulkan-headers"（写端延迟时 20/20 复现）；修复：改用 here-string，保留测试（2026-12-17；代码 + 测试）
 - [x] `6.141` 设置 → 搜索 → 点击结果：上方内容（Wi-Fi 列表）在滚动后变长时，目标行仍保持可见——页面高度变化时最多跟随 4 秒，用户拖动 / 轻扫 / 滚轮 / 拖动滚动条时立即停止（视图自行移动 `contentY` 不算用户滚动）；`lib/settingsjump.js`（2026-12-17；代码 + 测试；嵌套 niri）
@@ -284,7 +286,7 @@
 - [x] `6.151` 沙发模式：用手柄操作的全屏菜单——快捷方块（音量、锁定、睡眠、关机、Steam Big Picture）+ 游戏库；游戏获得焦点时不打开（2026-12-17，代码及测试，嵌套 niri 中通过 IPC——真实手柄按键尚未验证） → `docs/6.151-couch-mode.Zh.md`
 - [x] `6.152` 随事件变化的 RGB 灯光：随音乐、随 CPU / GPU 温度，收到通知 / 手柄电量低时闪烁，录屏时红色呼吸；颜色通过一个 OpenRGB SDK 连接发送（`scripts/rgb-direct.py`）（2026-12-17，代码及测试；真实灯光：温度 + 通知闪烁，读回颜色） → `docs/6.152-rgb-reactive.Zh.md`
 - [x] `6.153` 仪表盘中的 Docker 标签页：容器（启动 / 停止 / 重启、日志）、镜像、磁盘占用、清理悬空镜像（按两次）；连不上守护进程时说明原因（2026-12-17，代码及测试，嵌套 niri 中使用本地构建的测试容器） → `docs/6.153-docker-panel.Zh.md`
-- [x] `6.154` Wake-on-LAN：设置 → 网络中的机器列表，系统面板磁贴经 socat 发送魔术包（2026-12-17，代码及向本地端口发送真实数据包的测试；嵌套 niri——tcpdump / 唤醒真实机器尚未验证） → `docs/6.154-wake-on-lan.Zh.md`
+- [x] `6.154` Wake-on-LAN：设置 → 网络中的机器列表，系统面板磁贴经 socat 发送魔术包（2026-12-17，代码及向本地端口发送真实数据包的测试；嵌套 niri——2026-12-22 已抓取真实数据包，唤醒真实机器尚未验证） → `docs/6.154-wake-on-lan.Zh.md`
 - [x] `6.156` 针对每个有线网络和正在使用的 Wi-Fi 的 IP / DNS / MTU 设置（可修复安装时输错的静态 IP）；每个网络的 DNS：使用共用 DNS 或自己的（2026-12-18，代码及测试；嵌套 niri 配合真实 NetworkManager，只读——真正点击保存尚未验证） → `docs/6.156-net-profiles.Zh.md`
 - [x] `6.157.1` 在设置中重命名有线网卡：通过 root helper `lan-name` 按 MAC 写入 `.link` 文件，配置文件绑定新名称，可移除自定义名称（2026-12-18；代码 + helper 在隔离目录树上的测试；嵌套 niri——真正的重命名尚未验证） → `docs/6.157.1-lan-name.Zh.md`
 - [x] `6.157.2` 在设置中管理本机 Ollama（仅在已安装时）：服务运行 / 停止 / 自启，模型下载 / 删除 / 释放 / 用于助手，模型目录（2026-12-18；代码 + 测试；嵌套 niri 搭配真实 Ollama，只读） → `docs/6.157.2-ollama.Zh.md`

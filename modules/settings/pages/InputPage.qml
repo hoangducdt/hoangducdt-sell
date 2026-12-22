@@ -33,6 +33,8 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
+            SectionTitle { text: "Kiểm tra bàn phím" }
+            KeyboardTester { Layout.fillWidth: true; repeatDelay: page.g("keyboard.repeatDelay", 600); repeatRate: page.g("keyboard.repeatRate", 25) }
             SectionTitle { text: "Bàn phím" }
             SettingRow {
                 icon: "keyboard"; title: I18n.tr("Kiểu bàn phím"); description: I18n.tr("Mã XKB, cách nhau dấu phẩy (vd: us,vn · us,fr)")
@@ -197,6 +199,8 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
+            SectionTitle { text: "Kiểm tra chuột" }
+            MouseTester { Layout.fillWidth: true }
             SectionTitle { text: "Chuột" }
             SettingRow {
                 icon: "mouse"; title: I18n.tr("Tốc độ con trỏ"); description: I18n.tr("-1 chậm nhất · 0 mặc định · 1 nhanh nhất")

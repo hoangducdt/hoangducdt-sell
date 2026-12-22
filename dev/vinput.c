@@ -23,6 +23,7 @@ static const char USAGE[] =
     "            s N     scroll N notches (+ = down)\n"
     "  keyboard: k COMBO  press and release a key: an xkb keysym name with modifiers, e.g. Return,\n"
     "                     Escape, ctrl+a, ctrl+shift+t, super+Tab, alt+F4 (US layout)\n"
+    "            h COMBO MS  the same, held for MS milliseconds\n"
     "            t TEXT   type text (ASCII on the US layout; other characters are skipped with a warning)\n"
     "  other:    w MS     wait MS milliseconds\n"
     "Not for niri binds: niri hands virtual-keyboard keys straight to the focused window (Mod+D… never fire);\n"
@@ -80,10 +81,12 @@ static int find_key(xkb_keysym_t sym, uint32_t *code, int *shift) {
         }
     return 0;
 }
+static int hold_ms;
 static void key_tap(uint32_t code, uint32_t mods) {
     zwp_virtual_keyboard_v1_modifiers(kb, mods, 0, 0, 0);
     zwp_virtual_keyboard_v1_key(kb, now(), code, WL_KEYBOARD_KEY_STATE_PRESSED);
     sync_wait(20);
+    if (hold_ms) sync_wait(hold_ms);
     zwp_virtual_keyboard_v1_key(kb, now(), code, WL_KEYBOARD_KEY_STATE_RELEASED);
     zwp_virtual_keyboard_v1_modifiers(kb, 0, 0, 0, 0);
     sync_wait(20);
@@ -158,6 +161,10 @@ int main(int argc, char **argv) {
             zwlr_virtual_pointer_v1_frame(p);
         } else if (!strcmp(c, "k") && i + 1 < argc) {
             if (!kb_init() || !key_combo(argv[++i])) return 1;
+        } else if (!strcmp(c, "h") && i + 2 < argc) {
+            hold_ms = atoi(argv[i + 2]);
+            if (!kb_init() || !key_combo(argv[i + 1])) return 1;
+            hold_ms = 0; i += 2;
         } else if (!strcmp(c, "t") && i + 1 < argc) {
             if (!kb_init()) return 1;
             type_text(argv[++i]);

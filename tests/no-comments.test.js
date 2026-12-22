@@ -35,6 +35,17 @@ test("comments: what a tool reads stays", () => {
     assert.deepEqual(found("# title: A\nx\n# default: y\n", "sh", "modules/10-a.sh"), ["# default: y"]);
 });
 
+test("comments: a TODO, and the only thing inside an empty catch block, stay", () => {
+    assert.deepEqual(found("// TODO: cache it\nf(); /* TODO later */\n", "js"), []);
+    assert.deepEqual(found("# TODO retry\nx=1\n", "sh"), []);
+    assert.deepEqual(found("// TODO x\n", "go"), []);
+    assert.deepEqual(found("// todo-ish\n// not a TODO\n", "js"), ["// todo-ish", "// not a TODO"]);
+    assert.deepEqual(found("try { f(); } catch {\n    // gone: nothing to undo\n}\n", "js"), []);
+    assert.deepEqual(found("try { f() } catch (e) { /* a */ // b\n}\n", "js"), []);
+    assert.deepEqual(found("try { f(); } catch (e) {\n    // why\n    g(e);\n}\n", "js"), ["// why"]);
+    assert.deepEqual(found("if (a) {\n    // empty\n}\n", "js"), ["// empty"]);
+});
+
 test("strip: whole lines go, code before and after a comment stays", () => {
     assert.equal(C.strip("a();\n\n// x\n\nb(); // y\nc(/* z */ 1);\n", "js"), "a();\n\nb();\nc(1);\n");
 });

@@ -67,6 +67,7 @@ npx markdownlint-cli2 "**/*.md"     # 与 CI 相同（配置：.markdownlint-cli
     都有越南语（`X.md`，原文）、英语（`X.En.md`）和中文（`X.Zh.md`）三个版本。修改其中一个，就在同一个提交中修改全部三个；三者不一致时
     `tests/translations.test.js` 会报错。
 11. **代码中不写注释**（包括测试、脚本和工作流）：代码应自我说明，原因写在文档、提交信息或测试名称中。
+    保留：工具读取的行（shebang、`shellcheck …` 等）、`TODO …`，以及空 `catch { }` 块中唯一的注释。
     `node scripts/comments.js` 列出注释，`--fix` 删除；`tests/no-comments.test.js` 会拦截。
 
 ## 提交
