@@ -118,3 +118,8 @@ test("audit 6.160.8 R1-15: a version's author is shown without direction overrid
     assert.ok(!/[\u202e\u0007]/.test(out), out);
     assert.match(out, /Evegpj\.exe$/);
 });
+
+test("notices: a file name cannot add markup or turn the text around (audit 12 R2#8)", { skip: !hasPython }, () => {
+    assert.equal(py('print(json.dumps(m.notice_body("a.pdf<br><b>Signed out & \u202egone")))'), "a.pdf&lt;br&gt;&lt;b&gt;Signed out &amp; gone");
+    assert.match(fs.readFileSync(MOD, "utf8"), /def notify\(summary, body\):\s*try:\s*body = notice_body\(body\)/);
+});

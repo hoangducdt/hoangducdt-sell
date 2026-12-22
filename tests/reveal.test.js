@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, "..");
 
 test("reveal: the same function as the AI panel's commandPreview", () => {
     assert.deepEqual(R.reveal("photo‮gnp.desktop"), { text: "photo⟨U+202E⟩gnp.desktop", hidden: true });
-    assert.deepEqual(R.reveal("a.jpg"), { text: "a.jpg", hidden: false });
+    assert.deepEqual(require("../lib/reveal.js").reveal("a.jpg"), { text: "a.jpg", hidden: false });
     assert.equal(require("../lib/ai.js").commandPreview, R.reveal);
 });
 
@@ -39,4 +39,9 @@ test("the consent dialogs show other people's text through reveal (Bluetooth, po
     assert.match(ls, /LS\.askAlias\(a, Rv\.reveal\)/);
     assert.match(ls, /LS\.askBody\(a, Rv\.reveal\)/);
     assert.doesNotMatch(ls, /\.arg\(a\.alias\)/);
+});
+
+test("reveal: every variation selector and deprecated format character shows (audit 12 R1#17)", () => {
+    for (const c of ["\u{E0100}", "\u{E01EF}", "\u206a", "\u206f", "\u2066"]) assert.ok(require("../lib/reveal.js").reveal("a" + c + "b").hidden, c.codePointAt(0).toString(16));
+    assert.equal(require("../lib/reveal.js").reveal("a\u{E0100}b").text, "a⟨U+E0100⟩b");
 });
