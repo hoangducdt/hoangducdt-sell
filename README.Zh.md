@@ -97,7 +97,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `mirror` | 将一个屏幕镜像到另一个屏幕（wl-mirror） |
 | `codes` | 二维码 / 条形码：生成（zint）、扫描二维码并识别截图中的文字（zbar、tesseract） |
 | `login` | 与外壳主题一致的 SDDM 登录界面 + Plymouth 开机画面 |
-| `voice` | AI 标签页中的语音转文字（本机运行 whisper.cpp） |
+| `voice` | 语音转文字：AI 标签页和向应用听写（本机运行 whisper.cpp，用 wtype 输入） |
 | `input` | 越南语输入法 fcitx5 + Lotus（AUR，需要 paru） |
 | `look` | 与外壳共用的 GTK / 光标主题 |
 | `files` | 启动器 `@` 中的文件搜索：plocate（索引，快速；安装后运行 `sudo updatedb` 并启用 `plocate-updatedb.timer`）或 fd |

@@ -108,7 +108,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | `mirror` | trình chiếu một màn sang màn khác (wl-mirror) |
 | `codes` | mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract) |
 | `login` | màn đăng nhập SDDM + màn khởi động Plymouth theo theme của shell |
-| `voice` | nói thành chữ trong tab AI (whisper.cpp chạy trên máy) |
+| `voice` | nói thành chữ: tab AI và đọc chính tả vào ứng dụng (whisper.cpp chạy trên máy, wtype để gõ) |
 | `input` | bộ gõ tiếng Việt fcitx5 + Lotus (AUR, cần paru) |
 | `look` | theme GTK / con trỏ dùng chung với shell |
 | `files` | tìm tệp trong launcher `@`: plocate (chỉ mục, nhanh; sau khi cài chạy `sudo updatedb` và bật `plocate-updatedb.timer`) hoặc fd |

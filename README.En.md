@@ -116,7 +116,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | `mirror` | mirror one screen onto another (wl-mirror) |
 | `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |
 | `login` | SDDM login screen + Plymouth boot splash in the shell's theme |
-| `voice` | speech to text in the AI tab (whisper.cpp running locally) |
+| `voice` | speech to text: the AI tab and dictation into apps (whisper.cpp running locally, wtype to type) |
 | `input` | Vietnamese input method fcitx5 + Lotus (AUR, needs paru) |
 | `look` | GTK / cursor themes shared with the shell |
 | `files` | file search in the launcher `@`: plocate (an index, fast; after installing run `sudo updatedb` and enable `plocate-updatedb.timer`) or fd |
