@@ -251,6 +251,7 @@ gameHud.exclude
 gamepad.chip
 gamepad.testAlone
 gamepad.bindings
+inputTest.keyboardAlone
 rgb.enabled
 rgb.followTheme
 rgb.offOnLock
