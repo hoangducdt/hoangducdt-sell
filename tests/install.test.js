@@ -415,3 +415,14 @@ test("install.sh: updating a stale drive program names it", () => {
         assert.match(r.stdout, /build/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
+
+test("SECURITY.md names every root helper install.sh installs, in all three languages (audit 12 R2#11)", () => {
+    const names = [...fs.readFileSync(path.join(root, "scripts/install.sh"), "utf8").matchAll(/"?scripts\/([a-z-]+\.sh):\$SYSROOT\/usr\/lib\/hoangducdt\/([a-z-]+):755/g)].map(m => [m[1], m[2]]);
+    assert.ok(names.length >= 8, String(names.length));
+    for (const f of ["SECURITY.md", "SECURITY.En.md", "SECURITY.Zh.md"]) {
+        const text = fs.readFileSync(path.join(root, f), "utf8");
+        for (const [src, dst] of names) assert.ok(text.includes("`scripts/" + src + "`") && text.includes("`" + dst + "`"), f + ": " + dst);
+        assert.match(text, /sell-onedrive/, f);
+        assert.match(text, /google_app\.go/, f);
+    }
+});
