@@ -19,7 +19,7 @@ ColumnLayout {
     id: page
 
     spacing: Theme.spacing.small
-    Component.onCompleted: { SysTime.refresh(); NetDrives.listRemotes(); }
+    Component.onCompleted: { SysTime.refresh(); DriveHealth.refresh(); NetDrives.listRemotes(); }
 
     SettingTabs {
         tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Ổ mạng & đám mây"), icon: "cloud" }, { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Sao lưu"), icon: "backup", visible: Backup.installed }, { label: I18n.tr("Máy in"), icon: "print", visible: Printers.available }, { label: I18n.tr("Hệ thống"), icon: "settings_applications" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
@@ -143,6 +143,12 @@ ColumnLayout {
                     description: DiskWarn.disks[modelData] ? I18n.tr("Đã dùng %1%, còn trống %2.").arg(Math.round(DiskWarn.disks[modelData].usage * 100)).arg(D.gb(DiskWarn.disks[modelData].avail)) : ""
                     IconButton { icon: "close"; padding: 4; onClicked: Config.set("disks.watch", L.togglePin(Config.get("disks.watch", []), watchDir.modelData)) }
                 }
+            }
+            SettingRow {
+                visible: DriveHealth.drives.length > 0
+                icon: "monitor_heart"; title: I18n.tr("Báo khi ổ đĩa sắp hỏng (SMART)")
+                description: I18n.tr("Báo một lần cho mỗi ổ; tình trạng từng ổ ở Bảng điều khiển → Ổ đĩa")
+                CfgSwitch { key: "drives.healthNotify"; def: true }
             }
             SettingRow {
                 icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")

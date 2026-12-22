@@ -126,6 +126,32 @@ DrawerWindow {
                     }
                 }
 
+                StyledRect {
+                    Layout.fillWidth: true
+                    visible: win.page === "main" && Battery.present
+                    implicitHeight: batRow.implicitHeight + Theme.padding.normal * 2
+                    radius: Theme.rounding.normal
+                    color: Theme.colors.m3surfaceContainerHigh
+                    RowLayout {
+                        id: batRow
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: Theme.padding.normal
+                        anchors.rightMargin: Theme.padding.normal
+                        spacing: Theme.spacing.small
+                        MaterialIcon { icon: Battery.icon; font.pixelSize: 22; color: Battery.charging || Battery.level > 0.15 ? Theme.colors.m3primary : Theme.colors.m3error }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText {
+                                Layout.fillWidth: true; elide: Text.ElideRight
+                                text: I18n.tr("Pin") + " " + Math.round(Battery.level * 100) + "%"
+                                    + (Battery.timeLeft ? " · " + (Battery.charging ? I18n.tr("đầy sau %1") : I18n.tr("còn %1")).arg(Battery.timeLeft) : Battery.charging ? " · " + I18n.tr("đang sạc") : "")
+                            }
+                            StyledText { Layout.fillWidth: true; visible: text !== ""; text: Battery.healthText; size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap }
+                        }
+                    }
+                }
+
                 Flow {
                     Layout.fillWidth: true
                     visible: win.page === "main" && Battery.peripherals.length > 0

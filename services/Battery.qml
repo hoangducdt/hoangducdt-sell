@@ -17,6 +17,23 @@ Singleton {
     readonly property string icon: B.icon(level, charging)
     readonly property string timeLeft: !present ? "" : charging ? B.eta(dev.timeToFull) : B.eta(dev.timeToEmpty)
 
+    readonly property var packs: B.packs(UPower.devices.values.filter(d => d.ready && d.isLaptopBattery && d.isPresent).map(d => ({
+        name: d.nativePath, healthSupported: d.healthSupported, health: d.healthPercentage
+    })))
+    readonly property string packNames: packs.map(p => p.name).join(" ")
+    property var cycles: ({})
+    readonly property string healthText: packs.map(p => B.packLine(p, cycles, packs.length > 1, s => I18n.tr(s))).filter(l => l).join("\n")
+    onPackNamesChanged: readCycles()
+    function readCycles(): void {
+        if (!packNames || cycleRead.running) return;
+        cycleRead.command = Proc.run(B.cyclesArgv(packNames.split(" ")));
+        cycleRead.running = true;
+    }
+    Process {
+        id: cycleRead
+        stdout: StdioCollector { onStreamFinished: root.cycles = B.parseCycles(text) }
+    }
+
     signal warned(string kind, int percent)
     property real lastLevel: -1
     onLevelChanged: {

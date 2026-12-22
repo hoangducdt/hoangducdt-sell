@@ -183,6 +183,7 @@ audio.ignoredSinks
 brightness.stepPct
 brightness.minPct
 drives.notify
+drives.healthNotify
 bluetooth.agent
 osd.enabled
 osd.timeout

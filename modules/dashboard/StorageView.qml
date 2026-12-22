@@ -6,13 +6,15 @@ import qs.services
 import qs.components
 import "../../lib/storage.js" as St
 import "../../lib/diskwarn.js" as D
+import "../../lib/drivehealth.js" as H
 
 ColumnLayout {
     id: root
 
     property bool active: true
-    onActiveChanged: if (active) Storage.refresh()
-    Component.onCompleted: if (active) Storage.refresh()
+    function load(): void { Storage.refresh(); DriveHealth.refresh(); }
+    onActiveChanged: if (active) load()
+    Component.onCompleted: if (active) load()
     spacing: Theme.spacing.normal
 
     readonly property real warnPct: Config.get("disks.warnPct", 90)
@@ -63,6 +65,48 @@ ColumnLayout {
                             color: root.levelColor(mrow.modelData.usage)
                         }
                     }
+                }
+            }
+        }
+    }
+
+    StyledText {
+        visible: DriveHealth.drives.length > 0
+        Layout.topMargin: Theme.spacing.normal
+        text: I18n.tr("Sức khoẻ ổ đĩa"); font.weight: Font.DemiBold
+    }
+    Repeater {
+        model: DriveHealth.drives
+        StyledRect {
+            id: hrow
+            required property var modelData
+            readonly property color tone: modelData.state === "fail" ? Theme.colors.m3error : modelData.state === "warn" ? Theme.colors.m3tertiary
+                : modelData.state === "ok" ? Theme.colors.m3primary : Theme.colors.m3outline
+            Layout.fillWidth: true
+            implicitHeight: 56
+            radius: Theme.rounding.small
+            color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.padding.normal
+                anchors.rightMargin: Theme.padding.normal
+                spacing: Theme.spacing.normal
+                MaterialIcon { icon: hrow.modelData.state === "ok" ? "check_circle" : hrow.modelData.state === "unknown" ? "help" : "warning"; color: hrow.tone }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    StyledText { Layout.fillWidth: true; elide: Text.ElideRight; text: hrow.modelData.name + (hrow.modelData.dev ? "  ·  " + hrow.modelData.dev : "") }
+                    StyledText {
+                        Layout.fillWidth: true; elide: Text.ElideRight; size: "small"
+                        color: hrow.modelData.reasons.length ? hrow.tone : Theme.colors.m3onSurfaceVariant
+                        text: [I18n.tr(H.STATES[hrow.modelData.state])].concat(hrow.modelData.reasons.map(r => I18n.tr(H.REASONS[r]))).join(" · ")
+                    }
+                }
+                StyledText {
+                    size: "small"; color: Theme.colors.m3onSurfaceVariant
+                    text: [hrow.modelData.temp !== null ? hrow.modelData.temp + " °C" : "",
+                           hrow.modelData.hours !== null ? I18n.tr("%1 giờ chạy").arg(hrow.modelData.hours) : "",
+                           hrow.modelData.bad !== null ? I18n.tr("%1 sector hỏng").arg(hrow.modelData.bad) : ""].filter(x => x).join("  ·  ")
                 }
             }
         }

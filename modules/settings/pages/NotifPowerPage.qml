@@ -326,6 +326,11 @@ ColumnLayout {
                 onRemoved: id => Config.set("gameMode.apps", GameMode.autoCfg.apps.filter(x => x !== id))
             }
             SettingRow {
+                visible: Battery.present && Battery.healthText !== ""
+                icon: "battery_status_good"; title: I18n.tr("Sức khoẻ pin")
+                description: Battery.healthText
+            }
+            SettingRow {
                 visible: Battery.present && (Battery.charge?.supported ?? false)
                 Component.onCompleted: Battery.readCharge()
                 icon: "battery_charging_80"; title: I18n.tr("Giới hạn sạc pin")
