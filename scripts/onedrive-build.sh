@@ -27,10 +27,11 @@ esac
 if [ "$mode" != check ] && [ -n "${SELL_NESTED:-}" ]; then
     echo "not from the nested niri: it would replace the real session's daemon" >&2; exit 8
 fi
+failed() { mkdir -p "$(dirname "$builderr")" && printf '%s\n' "$1" > "$builderr"; echo "$1"; exit "$2"; }
 if [ "$mode" != check ]; then
     mkdir -p -- "$data/hoangducdt/onedrive"
     exec 9> "$data/hoangducdt/onedrive/.build.lock"
-    flock -w "${SELL_ONEDRIVE_LOCK_WAIT:-600}" 9 || { echo "another build of Sell's OneDrive is running" >&2; exit 6; }
+    flock -w "${SELL_ONEDRIVE_LOCK_WAIT:-600}" 9 || failed "another build of Sell's OneDrive is running" 6
 fi
 
 want() {
@@ -40,11 +41,11 @@ want() {
 }
 
 if [ "$mode" = check ]; then
-    [ -x "$bin" ] || { echo missing; exit 2; }
-    for a in "${accounts[@]}"; do
-        [ -f "$units/sell-$a.service" ] || { echo missing; exit 2; }
-    done
-    if [ "$(cat "$version" 2>/dev/null)" != "$(want)" ]; then echo stale; exit 1; fi
+    have=0 want_n=$((1 + ${#accounts[@]}))
+    [ -x "$bin" ] && have=$((have + 1))
+    for a in "${accounts[@]}"; do [ -f "$units/sell-$a.service" ] && have=$((have + 1)); done
+    [ "$have" -gt 0 ] || { echo missing; exit 2; }
+    if [ "$have" -lt "$want_n" ] || [ "$(cat "$version" 2>/dev/null)" != "$(want)" ]; then echo stale; exit 1; fi
     echo ok; exit 0
 fi
 
@@ -64,8 +65,7 @@ if [ "$mode" = uninstall ]; then
     exit 0
 fi
 
-case $bin in *[[:space:]\"\\%]*) echo "unsupported path: $bin" >&2; exit 65 ;; esac
-failed() { mkdir -p "$(dirname "$builderr")" && printf '%s\n' "$1" > "$builderr"; echo "$1"; exit "$2"; }
+case $bin in *[[:space:]\"\\%]*) failed "unsupported path: $bin" 65 ;; esac
 if ! command -v "$go" >/dev/null 2>&1; then failed "missing go" 4; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
