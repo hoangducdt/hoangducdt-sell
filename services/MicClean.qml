@@ -99,8 +99,19 @@ Singleton {
     }
     function setDefault(name: string): void { defaulter.ask(M.defaultArgs(name)); }
 
-    QueuedProcess { id: mover }
-    QueuedProcess { id: defaulter }
+    QueuedProcess {
+        id: mover
+        onExited: code => {
+            if (code === 0 || !proc.running) return;
+            console.warn("MicClean: live move failed, rebuilding");
+            root.expectExit = true;
+            proc.running = false;
+        }
+    }
+    QueuedProcess {
+        id: defaulter
+        onExited: code => { if (code !== 0) root.error = I18n.tr("Không đặt được micro mặc định (pw-metadata, mã %1)").arg(code); }
+    }
 
     FileView {
         id: confFile
