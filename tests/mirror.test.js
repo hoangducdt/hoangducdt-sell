@@ -21,6 +21,14 @@ test("argv: only two different screens that exist; options from the settings", (
     for (const [a, b] of [["DP-1", "DP-1"], ["DP-1", "--freeze"], ["", "DP-3"]]) assert.equal(M.argv(s, a, b, {}, "T"), null);
 });
 
+test("giveBack: the focus returns to the window in use, but never to one on the screen that shows the mirror", () => {
+    const wins = [{ id: 3, workspace_id: 1 }, { id: 4, workspace_id: 2 }], spaces = [{ id: 1, output: "DP-3" }, { id: 2, output: "DP-1" }];
+    assert.deepEqual(M.giveBack(4, wins, spaces, "DP-1", "DP-3"), ["focus-window", "--id", "4"]);
+    assert.deepEqual(M.giveBack(3, wins, spaces, "DP-1", "DP-3"), ["focus-monitor", "DP-1"]);
+    assert.deepEqual(M.giveBack(null, wins, spaces, "DP-1", "DP-3"), ["focus-monitor", "DP-1"]);
+    assert.deepEqual(M.giveBack(9, wins, spaces, "DP-1", "DP-3"), ["focus-monitor", "DP-1"]);
+});
+
 test("covers: the window already fills its screen, so fullscreen is not toggled off again", () => {
     const screen = { width: 1920, height: 1080 };
     assert.equal(M.covers({ layout: { window_size: [1920, 1080] } }, screen), true);

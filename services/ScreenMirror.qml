@@ -46,7 +46,7 @@ Singleton {
         onTriggered: {
             if (!root.win) return;
             if (!M.covers(root.win, Quickshell.screens.find(s => s.name === root.to))) Niri.action("fullscreen-window", "--id", root.win.id);
-            if (root.before !== null && Niri.windows.some(w => w.id === root.before)) Niri.focusWindow(root.before);
+            Niri.action(...M.giveBack(root.before, Niri.windows, Niri.state.workspaces, root.from, root.to));
         }
     }
 

@@ -265,6 +265,8 @@
 - [x] `6.139.2` AI 用量限额 — Claude Code 使用 `scripts/claude-statusline.sh` 作为 statusLine 命令（保存 `rate_limits` 后运行原状态栏命令），在设置 → AI 中通过 `app-cfg-write.sh` 启用或停用（2026-12-17；代码 + 测试；嵌套 niri，未实际启用） → `docs/6.139.2-ai-usage-claude-statusline.Zh.md`
 - [x] `6.139.3` AI 用量限额 — 栏模块 `aiusage` 为每个工具显示一个芯片（显示各窗口中最高的用量百分比，按用量级别着色，提示框列出各窗口的用量和重置时间），设置 → AI 可单独开关各芯片（仅显示已安装的工具）（2026-12-17；代码 + 测试；嵌套 niri） → `docs/6.139.3-ai-usage-chips.Zh.md`
 - [x] `6.139` 栏上的 AI 用量限额芯片：Claude Code · Codex · Antigravity（2026-12-17；三个子任务） → `docs/6.139-ai-usage.Zh.md`
+- [x] `6.166.8` 用 `wl-mirror` 将一个屏幕镜像到另一个屏幕：系统面板磁贴、设置 → 显示器、IPC（2026-12-22，代码和测试，真实双屏电脑） → `docs/6.166.8-screen-mirror.Zh.md`
+- [x] `6.166` 新功能：评分、选择并完成 12 分及以上的八项（2026-12-22） → `docs/6.166-new-features.Zh.md`
 - [x] `6.166.1` 仪表板“磁盘”选项卡中的硬盘健康（通过 UDisks2 读取 SMART，无需 root），硬盘即将损坏时提醒一次；系统面板的电池卡片显示健康度和充电循环（2026-12-22，代码和测试，嵌套 niri 中使用 5 块真实硬盘，损坏硬盘和电池为模拟） → `docs/6.166.1-drive-battery-health.Zh.md`
 - [x] `6.166.6` 按日和月统计网络流量：网络面板显示今天、本月和 14 天图表；每月限额在 80% 和 100% 时提醒；不统计 VPN 和 Docker（2026-12-22，代码和测试，嵌套 niri；重启机器和睡眠 / 唤醒未验证） → `docs/6.166.6-network-data-usage.Zh.md`
 - [x] `6.166.7` 应用崩溃提醒：每个应用每小时一条通知并附次数，可查看详情或忽略；不包括嵌套 / 无头会话（2026-12-22，代码和测试，嵌套 niri；Flatpak 和 Steam 游戏的真实崩溃未验证） → `docs/6.166.7-crash-notice.Zh.md`
