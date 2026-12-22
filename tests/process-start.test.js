@@ -9,7 +9,7 @@ const root = path.join(__dirname, "..");
 const files = execSync("git ls-files '*.qml'", { cwd: root, encoding: "utf8" }).trim().split("\n").filter(Boolean);
 
 const Q = require("./lib/qmlblocks.js");
-const blocks = src => Q.blocks(src, "Process|RerunProcess");
+const blocks = src => Q.blocks(src, "Process|RerunProcess|QueuedProcess");
 const SHELL_CMDS = ["dirCheckCommand", "backupCountCommand", "sockProbeCommand"];
 const SAFE = new RegExp('^\\s*(\\[\\s*"(sh|bash)"|(Proc|P)\\.(run|guarded|haveArgv)\\(|\\[\\s*Quickshell\\.shellDir\\s*\\+\\s*"\\/scripts\\/|' +
                         "S\\.(" + SHELL_CMDS.join("|") + ")\\()");
@@ -48,11 +48,12 @@ test("every Process waiting on onStreamFinished starts something that always sta
 });
 
 const OPTIONAL_PROGS = { "wf-recorder": "wf-recorder", "gpu-screen-recorder": "gpu-screen-recorder", swappy: "swappy", zint: "zint",
-    zbar: "zbarimg", tesseract: "tesseract", "whisper-cpp": "whisper-cli", plocate: "locate", fd: "fd", fprintd: "fprintd-list" };
+    zbar: "zbarimg", tesseract: "tesseract", "whisper-cpp": "whisper-cli", plocate: "locate", fd: "fd", fprintd: "fprintd-list", wtype: "wtype", "wl-mirror": "wl-mirror" };
 test("a Process of an optional program goes through Proc.run / guarded / haveArgv (audit 10 R1#3)", () => {
     const opt = fs.readFileSync(path.join(root, "packages/optional.txt"), "utf8").split("\n").map(l => l.replace(/#.*/, "").trim()).filter(Boolean);
     const progs = opt.map(p => OPTIONAL_PROGS[p]).filter(Boolean);
     assert.ok(progs.includes("zint") && progs.length >= 8, "optional programs known: " + progs.join(" "));
+    for (const p of ["wtype", "wl-mirror"]) assert.ok(progs.includes(p), p + " (audit 12 R1#20)");
     const lead = new RegExp(`\\[\\s*"(${progs.join("|")})"`);
     const libs = {};
     const libOf = (src, alias) => {

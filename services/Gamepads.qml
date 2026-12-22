@@ -31,10 +31,18 @@ Singleton {
         running: true
         command: Proc.guarded(["sh", "-c", "exec udevadm monitor --udev --subsystem-match=input"])
         stdout: SplitParser { onRead: line => { if (/\b(add|remove)\b/.test(line)) settle.restart(); } }
-        onExited: retry.restart()
+        property double since: 0
+        property int fails: 0
+        onStarted: since = Date.now()
+        onExited: {
+            const r = Proc.restartPlan({ fails, since }, Date.now(), { base: 30000, cap: 3600000 });
+            fails = r.fails;
+            retry.interval = r.delay;
+            retry.restart();
+        }
     }
     Timer { id: settle; interval: 700; onTriggered: root.reread() }
-    Timer { id: retry; interval: 30000; onTriggered: monitor.running = true }
+    Timer { id: retry; onTriggered: monitor.running = true }
 
     readonly property var bindings: G.cleanBindings(Config.get("gamepad.bindings", []))
     property bool recording: false

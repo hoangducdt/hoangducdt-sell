@@ -27,7 +27,7 @@ function problem(b) {
     const own = b.own.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     if (new RegExp("^(" + MEDIA + ")$").test(b.kind)) return mediaProblem(b, own);
     const repeats = b.kind === "Timer" ? /\brepeat\s*:\s*true\b/.test(own)
-        : b.kind === "FrameAnimation" ? true : /\bloops\s*:[^\n;]*\bAnimation\.Infinite\b/.test(own);
+        : b.kind === "FrameAnimation" ? true : /\bloops\s*:[^\n;]*(\bAnimation\.Infinite\b|-\s*[1-9])/.test(own);
     if (!repeats) return "";
     const r = /\brunning\s*:\s*([^\n;]+)/.exec(own);
     if (!r) return "no running: condition";
@@ -51,6 +51,13 @@ function wrappers(base) {
     return [...kinds].join("|");
 }
 const KINDS = wrappers(BASE);
+
+test("problem: an endless animation is seen however its loops are written (audit 12 R1#19)", () => {
+    for (const l of ["Animation.Infinite", "-1", "busy ? -1 : 1", "busy ? Animation.Infinite : 1"])
+        for (const src of [`Item { RotationAnimator on rotation { loops: ${l}; running: true } }`, `Item { NumberAnimation { loops: ${l}\n running: true } }`])
+            assert.deepEqual(blocks(src, KINDS).map(problem).filter(Boolean), ["running: true"], src);
+    assert.deepEqual(blocks("Item { NumberAnimation { loops: 3; running: true } }", KINDS).map(problem).filter(Boolean), []);
+});
 
 test("every repeating Timer / infinite animation of the shell runs only under a condition (I3)", () => {
     const bad = [];

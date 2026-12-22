@@ -57,3 +57,8 @@ test("no on…Changed handler on an object read from the config (watch a string 
     }
     assert.deepEqual(bad, []);
 });
+
+test("YearCalendar: a day grid is not rebuilt by an unrelated setting (audit 12 R5#2)", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../components/YearCalendar.qml"), "utf8");
+    assert.doesNotMatch(src, /model:[^\n]*Config\.get\(/);
+});

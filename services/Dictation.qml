@@ -6,6 +6,7 @@ import qs.config
 import "../lib/dictation.js" as D
 import "../lib/binds.js" as Binds
 import "../lib/kdl.js" as Kdl
+import "../lib/proc.js" as Proc
 
 Singleton {
     id: root
@@ -66,7 +67,7 @@ Singleton {
         if (p.how === "none") { say(I18n.tr("Không nghe rõ")); return; }
         if (p.how === "copy") { copy(text, p.why); return; }
         typer.text = text;
-        typer.command = D.typeArgv(text);
+        typer.command = Proc.run(D.typeArgv(text));
         typer.running = true;
     }
     Timer {
