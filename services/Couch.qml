@@ -36,7 +36,7 @@ Singleton {
     function input(ev: var, map: var): void {
         if (!open || gameFocused || !ev || ev.init) return;
         const inp = ev.kind === "button" ? { button: Pad.CONTROL[(map.buttons || [])[ev.number]], down: !!ev.value }
-                                         : { axis: Pad.AXIS[(map.axes || [])[ev.number]], v: ev.value / 32767 };
+                                         : { axis: Pad.axisName(map, ev.number), v: ev.value / 32767 };
         const r = C.step(st, inp), was = st.held;
         st = r.s;
         for (const a of r.out) nav(a);

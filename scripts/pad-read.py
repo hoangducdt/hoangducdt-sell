@@ -22,7 +22,7 @@ EV_SYN, EV_KEY, EV_ABS, EV_FF = 0, 1, 3, 0x15
 SYN_DROPPED = 3
 KEY_MAX, ABS_MAX = 0x2ff, 0x3f
 BTN_MISC, BTN_JOYSTICK = 0x100, 0x120
-TRIGGERS = (2, 5)
+GAS, BRAKE, RX, RY = 9, 10, 3, 4
 EVENT = struct.Struct("@llHHi")
 JS_BUTTON, JS_AXIS, JS_INIT = 1, 2, 0x80
 FULL = 32767
@@ -68,7 +68,8 @@ def scale(value, lo, hi, flat):
 
 
 def at_rest(held, axes):
-    return not held and all(v < REST and (code in TRIGGERS or v > -REST) for code, v in axes.items())
+    triggers = {GAS, BRAKE} | ({2, 5} if RX in axes and RY in axes else set())
+    return not held and all(v < REST - FULL if code in triggers else abs(v) < REST for code, v in axes.items())
 
 
 def js_line(ms, value, kind, number):
@@ -165,8 +166,12 @@ def run(fd):
             if not take(fd):
                 print("busy", flush=True)
                 return 3
-            grabbed = True
-            lines.append("grabbed")
+            pad.snapshot(0)
+            grabbed = at_rest(pad.held, pad.axes)
+            if grabbed:
+                lines.append("grabbed")
+            else:
+                fcntl.ioctl(fd, EVIOCGRAB, 0)
         if lines:
             print("\n".join(lines), flush=True)
         lines = []

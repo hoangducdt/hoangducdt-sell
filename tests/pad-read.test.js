@@ -28,8 +28,12 @@ test("pad-read: axes scaled as joydev does, with the flat zone as 0", () => {
 });
 
 test("pad-read: takes the pad only at rest, so nobody is left with a button held or a stick tilted", () => {
-    assert.deepEqual(py("[p.at_rest(set(), {0: 900, 2: -32767, 5: -32767}), p.at_rest({304}, {}), p.at_rest(set(), {0: -20000}), p.at_rest(set(), {2: 20000})]"),
+    const xinput = "3: 0, 4: 0, 2: -32767, 5: -32767";
+    assert.deepEqual(py(`[p.at_rest(set(), {0: 900, ${xinput}}), p.at_rest({304}, {}), p.at_rest(set(), {0: -20000}), p.at_rest(set(), {3: 0, 4: 0, 2: 20000, 5: -32767})]`),
         [true, false, false, false]);
+    assert.equal(py("p.at_rest(set(), {3: 0, 4: 0, 2: 258, 5: -32767})"), false, "a half-pressed trigger (audit 12 R1#14)");
+    assert.equal(py("p.at_rest(set(), {0: 0, 1: 0, 2: 0, 5: 0, 9: -32767, 10: -32767})"), true, "gas / brake triggers over Bluetooth, the right stick on Z / RZ");
+    assert.equal(py("p.at_rest(set(), {0: 0, 1: 0, 2: -20000, 5: 0, 9: -32767, 10: -32767})"), false, "that right stick tilted");
 });
 
 test("pad-read: a line is what lib/gamepad.js parseEvent reads", () => {
