@@ -112,3 +112,8 @@ test("Search Console's verification files are published at the site's root, unch
         assert.equal(fs.readFileSync(path.join(out, f), "utf8"), src, f);
     }
 });
+
+test("every page's head carries Search Console's verification tag", () => {
+    for (const [f, s] of Object.entries(html))
+        assert.match(s.split("</head>")[0], /<meta name="google-site-verification" content="[\w-]{43}" \/>/, f);
+});

@@ -128,6 +128,7 @@ function shell(lang, page, title, desc, body) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="google-site-verification" content="noSk8Id9I6pdYXKT5MKuqLIpozrENAvmHwTLqGjLAGI" />
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta name="color-scheme" content="light dark">
