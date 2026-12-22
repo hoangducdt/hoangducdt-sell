@@ -99,6 +99,7 @@ Singleton {
     function cancelLogin(): void { send("loginCancel", ""); }
 
     property string mountDir: ""
+    onMountDirChanged: if (mountDir !== "") DotOptions.set([(account === "onedrive" ? "ONEDRIVE_DIR=" : "GDRIVE_DIR=") + mountDir])
     property string dirProblem: ""
     readonly property string shownDir: running && model.mount ? model.mount : (mountDir || Paths.home + "/" + spec.dir)
     function setMountDir(dir: string): void {

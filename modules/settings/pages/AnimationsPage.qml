@@ -16,11 +16,13 @@ ColumnLayout {
     property bool dirty: false
     function reload(): void {
         if (NiriCfg.texts["animation"] === undefined) return;
-        model = A.parse(NiriCfg.text("animation"), Kdl.parse);
+        base = NiriCfg.text("animation");
+        model = A.parse(base, Kdl.parse);
         loaded = true;
     }
+    property string base: ""
     function edit(m: var): void { model = m; dirty = true; saveLater.restart(); }
-    Connections { target: NiriCfg; function onTextsChanged() { if (!page.dirty && !NiriCfg.busy) page.reload(); } }
+    Connections { target: NiriCfg; function onTextsChanged() { if (!page.dirty && !NiriCfg.busy) page.reload(); } function onJobDone(key: string) { if (key === "animation" && !page.dirty) page.reload(); } }
     function withKey(k: string, v: var): var { const m = Object.assign({}, model); m[k] = v; return m; }
 
     spacing: Theme.spacing.small
@@ -29,7 +31,12 @@ ColumnLayout {
     Timer {
         id: saveLater
         interval: 700
-        onTriggered: { const t = A.serialize(page.model); page.dirty = false; NiriCfg.edit("animation", () => t); }
+        onTriggered: {
+            const from = page.base, text = A.serialize(page.model);
+            page.dirty = false;
+            page.base = text;
+            NiriCfg.edit("animation", t => { if (t !== from) throw I18n.tr("tệp đã đổi ở nơi khác; đã nạp lại bản mới, hãy sửa lại"); return text; });
+        }
     }
 
     SectionTitle { text: "Hiệu ứng" }
@@ -37,7 +44,8 @@ ColumnLayout {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
         text: I18n.tr("Hiệu ứng chuyển động của niri. Lưu vào ~/.config/niri/") + (NiriCfg.files["animation"] ?? "cfg/animation.kdl") + I18n.tr(" — có sao lưu, niri kiểm tra trước khi giữ.")
     }
-    StyledText { visible: NiriCfg.message !== ""; text: NiriCfg.message; size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    MissingCfg { file: "animation" }
+    StyledText { visible: text !== ""; text: NiriCfg.said("animation"); size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
 
     RowLayout {
         visible: page.loaded

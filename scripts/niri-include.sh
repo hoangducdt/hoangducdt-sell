@@ -37,6 +37,18 @@ if [ "${1:-}" = --outputs ]; then
   [[ "$have" == *" sell-outputs.kdl "* ]] || exit 0
   files=(sell-outputs.kdl)
 fi
+if [ "${1:-}" = --cfg ]; then
+  name="${2:-}"
+  [[ "$name" =~ ^cfg/[a-z]+\.kdl$ ]] || { echo "niri-include.sh: --cfg cfg/NAME.kdl"; exit 2; }
+  mkdir -p "$dir/cfg"
+  [ -e "$dir/$name" ] || printf '// sell: Settings\n' > "$dir/$name"
+  while IFS= read -r p; do [ "$(readlink -m -- "$p")" = "$(readlink -m -- "$dir/$name")" ] && { echo "$(t "Đã có đủ include")"; exit 0; }; done < <("$here/niri-cat.sh" --files "$dir")
+  at="$(nodes "$cfg" | awk -F'\t' '$1 == "include" && $4 ~ /(^|\/)sell-[a-z]*\.kdl$/ && $4 !~ /sell-outputs\.kdl$/ { print $2; exit }')"
+  tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
+  awk -v at="${at:-0}" -v line="include \"$name\"" '{ if (NR == at) print line; print } END { if (!at) print line }' "$cfg" > "$tmp"
+  if out=$("$here/niri-cfg-write.sh" "$cfg" < "$tmp" 2>&1); then echo "$(t "Đã thêm %1 dòng include (sao lưu: %2)" 1 "${out#ok }")"; exit 0; fi
+  echo "$(t "niri không nhận config sau khi thêm — không ghi gì: %1" "$out")"; exit 1
+fi
 new="$(mktemp)"; trap 'rm -f "$new" "$new.2"' EXIT
 cat -- "$cfg" > "$new"
 added=0 moved=0 top=0

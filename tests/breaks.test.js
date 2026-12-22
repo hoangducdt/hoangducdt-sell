@@ -43,3 +43,10 @@ test("6.21.1 countdown: m:ss", () => {
     assert.equal(B.countdown(9), "0:09");
     assert.equal(B.countdown(-3), "0:00");
 });
+
+test("the eye reminder names the length that is set, not a fixed one (audit 12 R4#1)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const q = fs.readFileSync(path.join(__dirname, "../services/Breaks.qml"), "utf8");
+    assert.doesNotMatch(q, /trong \d+ giây/);
+    assert.match(q, /trong %1 giây\."\)\.arg\(B\.overlaySeconds\(\["eyes"\]/);
+});

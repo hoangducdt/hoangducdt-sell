@@ -70,6 +70,10 @@ Web site: <https://hoangducdt.github.io/hoangducdt-sell/>
 - **Windows & idle**: launcher `#` filters windows (`ws:2`, `app:firefox`), closes / floats / moves them to a workspace;
   arrows at the screen edge when niri columns are off-screen (needs niri newer than 26.04); separate screen-off / sleep / lock timeouts on battery;
   screen-share chip on the bar switches the cast source; fingerprint management in Settings.
+- **Network & drives**: OneDrive and Google Drive mounted as folders, files fetched when opened; network data counted per day /
+  month with a limit, metered networks, a system proxy, hidden Wi-Fi, random MAC; an early warning when a drive is failing.
+- **Everyday help**: dictation into the app in use (`Mod+Alt+V`), a magnifier (`Mod+Alt+Z`), microphone noise suppression, a
+  music sleep timer, mirroring one screen to another, a notice when an app crashes, keyboard / mouse / gamepad tests.
 - **Colours**: from the wallpaper (matugen), a preset palette or your own; exported to kitty, GTK,
   Qt, niri, starship; your own colour templates for any app (`~/.config/hoangducdt/templates`, with examples for btop, fuzzel, Vesktop, fzf, Alacritty, foot, Ghostty, WezTerm, nvim, pywal).
 

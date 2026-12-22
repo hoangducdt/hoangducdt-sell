@@ -155,7 +155,7 @@ ColumnLayout {
             }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Có: ổ đám mây tạm dừng đồng bộ, ứng dụng biết để bớt tải ngầm (vd điểm phát từ điện thoại)")
+                text: I18n.tr("Có: ổ đám mây tạm dừng đồng bộ, ứng dụng biết để bớt tải ngầm (vd điểm phát từ điện thoại). Mạng Wi-Fi: nối vào rồi mới đặt được, sau đó shell nhớ")
             }
         }
 

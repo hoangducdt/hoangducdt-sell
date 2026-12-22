@@ -64,6 +64,10 @@ Trang web: <https://hoangducdt.github.io/hoangducdt-sell/vi/>
 - **Cửa sổ & rảnh**: launcher `#` lọc cửa sổ (`ws:2`, `app:firefox`), đóng / thả nổi / chuyển workspace;
   mũi tên ở mép màn khi còn cột niri ngoài màn (cần niri mới hơn 26.04); mốc tắt màn / ngủ / khoá riêng khi chạy pin; chia sẻ màn
   hình đổi nguồn ngay từ chip trên bar; quản lý vân tay trong Cài đặt.
+- **Mạng & ổ đĩa**: OneDrive và Google Drive gắn như thư mục, tải khi mở; đếm dữ liệu mạng theo ngày / tháng có giới hạn,
+  đánh dấu mạng tính phí, proxy hệ thống, Wi-Fi ẩn, MAC ngẫu nhiên; báo sớm khi ổ đĩa sắp hỏng.
+- **Trợ giúp hằng ngày**: đọc chính tả vào ứng dụng đang dùng (`Mod+Alt+V`), kính lúp (`Mod+Alt+Z`), khử ồn micro,
+  hẹn giờ dừng nhạc, trình chiếu một màn sang màn khác, báo khi ứng dụng bị sập, kiểm tra bàn phím / chuột / tay cầm.
 - **Màu**: từ hình nền (matugen), bảng màu có sẵn hoặc tự chọn; xuất màu cho kitty, GTK, Qt, niri,
   starship; template màu của bạn cho app bất kỳ (`~/.config/hoangducdt/templates`, có mẫu btop, fuzzel, Vesktop, fzf, Alacritty, foot, Ghostty, WezTerm, nvim, pywal).
 

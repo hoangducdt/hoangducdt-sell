@@ -48,7 +48,8 @@ ColumnLayout {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
         text: page.intro + I18n.tr(" Lưu vào ~/.config/niri/") + page.rel + I18n.tr(" — giữ nguyên chú thích, có sao lưu, niri kiểm tra trước khi giữ.")
     }
-    StyledText { visible: NiriCfg.message !== ""; text: NiriCfg.message; size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    MissingCfg { file: page.fileKey }
+    StyledText { visible: text !== ""; text: NiriCfg.said(page.fileKey); size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
 
     Repeater {
         model: page.loaded ? page.groups : []

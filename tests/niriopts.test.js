@@ -151,3 +151,10 @@ test("tab indicator: options land in one block and read back (6.167.3)", () => {
   const r = O.read(t, O.LAYOUT);
   assert.deepEqual([r["layout.tab-indicator.hide-when-single-tab"], r["layout.tab-indicator.position"], r["layout.tab-indicator.gap"], r["layout.tab-indicator.active-color"]], [true, "right", -4, "#ff0000"]);
 });
+
+test("an option turned on and off again leaves the file as it was (audit 12 R4#11)", () => {
+  const t = "layout {\n    gaps 16\n}\n", it = item(O.LAYOUT, "layout.tab-indicator.hide-when-single-tab");
+  assert.equal(O.write(O.write(t, it, true), it, false), t);
+  const own = "layout {\n    tab-indicator {\n        // mine\n        hide-when-single-tab\n    }\n}\n";
+  assert.match(O.write(own, it, false), /tab-indicator \{\n {8}\/\/ mine/);
+});

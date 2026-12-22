@@ -53,7 +53,7 @@ ColumnLayout {
             Chip {
                 required property var modelData
                 text: modelData.label
-                onClicked: root.action = modelData.id
+                onClicked: { arg.text = ""; root.action = modelData.id; }
             }
         }
     }
@@ -82,7 +82,12 @@ ColumnLayout {
         InputPill { id: cmd; Layout.preferredWidth: 380; implicitHeight: 36; fontSize: Theme.fontSize.normal; placeholder: "kitty -e btop" }
     }
     SettingRow {
-        visible: root.argKind !== ""
+        visible: root.argKind === "layout"
+        icon: "swap_horiz"; title: I18n.tr("Chiều chuyển")
+        Segmented { options: [{ value: "", label: I18n.tr("Kiểu kế tiếp") }, { value: "prev", label: I18n.tr("Kiểu trước đó") }]; value: arg.text; onPicked: v => arg.text = v }
+    }
+    SettingRow {
+        visible: root.argKind !== "" && root.argKind !== "layout"
         icon: "tune"; title: root.argKind === "size" ? I18n.tr("Kích thước") : I18n.tr("Workspace")
         description: root.argKind === "size" ? I18n.tr("50% · +10% · -10% · 800 (px)") : I18n.tr("Số thứ tự hoặc tên workspace")
         InputPill { id: arg; Layout.preferredWidth: 160; implicitHeight: 36; fontSize: Theme.fontSize.normal; placeholder: root.argKind === "size" ? "+10%" : "1"; error: text !== "" && root.body === "" }
@@ -96,7 +101,7 @@ ColumnLayout {
     BindEditor {
         visible: root.visible && root.body !== ""
         conflictOf: root.conflictOf
-        grab: root.argKind === "" && root.kind !== "command"
+        grab: (root.argKind === "" || root.argKind === "layout") && root.kind !== "command"
         onSaved: k => {
             const name = title.text.trim() || (root.kind === "app" ? root.app.name : root.kind === "command" ? cmd.text.trim() : "");
             if (NiriBinds.add(k, root.body, name)) root.done();

@@ -28,11 +28,15 @@ ColumnLayout {
     property bool dirty: false
     function reload(): void {
         if (NiriCfg.texts["rules"] === undefined) return;
-        model = R.merge(R.parse(NiriCfg.text("rules"), Kdl.parse));
+        base = NiriCfg.text("rules");
+        model = R.merge(R.parse(base, Kdl.parse));
+        steps = [];
         loaded = true;
     }
-    function edit(m: var): void { model = m; dirty = true; saveLater.restart(); }
-    Connections { target: NiriCfg; function onTextsChanged() { if (!page.dirty && !NiriCfg.busy) page.reload(); } }
+    property string base: ""
+    property var steps: []
+    function edit(op: var): void { steps = steps.concat([R.step(model, op)]); model = R.change(model, op); dirty = true; saveLater.restart(); }
+    Connections { target: NiriCfg; function onTextsChanged() { if (!page.dirty && !NiriCfg.busy) page.reload(); } function onJobDone(key: string) { if (key === "rules" && !page.dirty) page.reload(); } }
 
     spacing: Theme.spacing.small
     Component.onCompleted: reload()
@@ -40,7 +44,18 @@ ColumnLayout {
     Timer {
         id: saveLater
         interval: 700
-        onTriggered: { const t = R.serialize(page.model); page.dirty = false; NiriCfg.edit("rules", () => t); }
+        onTriggered: {
+            const from = page.base, text = R.serialize(page.model), steps = page.steps;
+            page.dirty = false;
+            page.steps = [];
+            page.base = text;
+            NiriCfg.edit("rules", t => {
+                if (t === from) return text;
+                const m = R.replay(R.merge(R.parse(t, Kdl.parse)), steps);
+                if (!m) throw I18n.tr("quy tắc này đã đổi ở nơi khác; đã nạp lại bản mới, hãy sửa lại");
+                return R.serialize(m);
+            });
+        }
     }
 
     SectionTitle { text: "Quy tắc cửa sổ" }
@@ -48,7 +63,8 @@ ColumnLayout {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
         text: I18n.tr("Quy tắc niri cho từng ứng dụng (mở nổi, kích thước, độ đục, viền…). Lưu vào ~/.config/niri/") + (NiriCfg.files["rules"] ?? "cfg/rules.kdl") + I18n.tr(" — có sao lưu, niri kiểm tra trước khi giữ.")
     }
-    StyledText { visible: NiriCfg.message !== ""; text: NiriCfg.message; size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    MissingCfg { file: "rules" }
+    StyledText { visible: text !== ""; text: NiriCfg.said("rules"); size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
 
     Repeater {
         model: page.app === "" ? page.groups : []
@@ -85,7 +101,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: Theme.spacing.small
         exclude: page.groups.map(g => g.key)
-        onPicked: id => { page.edit(R.addApp(page.model, id)); page.app = R.keyOf(id); }
+        onPicked: id => { page.edit({ do: "app", id }); page.app = R.keyOf(id); }
     }
 
     RowLayout {
@@ -95,7 +111,7 @@ ColumnLayout {
         StyledText { Layout.fillWidth: true; text: page.nameOf(page.app); font.weight: Font.Bold; size: "larger" }
         Chip {
             text: I18n.tr("Thêm quy tắc"); icon: "add"
-            onClicked: { const first = page.current ? page.model.rules[page.current.rules[0]] : null; page.edit(R.addRule(page.model, page.app === "*" || !first ? [] : [{ "app-id": first.match[0]["app-id"] }])); }
+            onClicked: { const first = page.current ? page.model.rules[page.current.rules[0]] : null; page.edit({ do: "add", match: page.app === "*" || !first ? [] : [{ "app-id": first.match[0]["app-id"] }] }); }
         }
     }
     Repeater {
@@ -107,9 +123,9 @@ ColumnLayout {
             ruleIndex: modelData
             number: index + 1
             rule: page.model.rules[modelData]
-            onChangeProp: (k, v) => page.edit(v === undefined ? R.removeProp(page.model, modelData, k) : R.setProp(page.model, modelData, k, v))
-            onChangeConds: (m, e) => page.edit(R.setConds(page.model, modelData, m, e))
-            onRemove: page.edit(R.removeRule(page.model, modelData))
+            onChangeProp: (k, v) => page.edit(v === undefined ? { do: "unset", i: modelData, key: k } : { do: "set", i: modelData, key: k, value: v })
+            onChangeConds: (m, e) => page.edit({ do: "conds", i: modelData, match: m, exclude: e })
+            onRemove: page.edit({ do: "remove", i: modelData })
         }
     }
 }
