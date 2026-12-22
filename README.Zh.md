@@ -176,6 +176,7 @@ hoangducdt-sell-setup --groups onedrive   # （可选）OneDrive：安装 go、f
 | Mod+, | Settings |
 | Mod+Shift+Return | 壁纸选择 |
 | Mod+Shift+Q | 电源菜单（锁定、注销、关机…） |
+| Mod+Alt+V | 听写：说话，文字输入到当前窗口（Esc 或再次按下停止） |
 | Mod+Shift+N | 开关勿扰模式 |
 | Mod+Shift+F12 | 开关游戏数据面板（Game HUD） |
 | Mod+Ctrl+R | 重新加载外壳（QML；更新后请完全重启） |

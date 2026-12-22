@@ -270,6 +270,7 @@
 - [x] `6.166.7` 应用崩溃提醒：每个应用每小时一条通知并附次数，可查看详情或忽略；不包括嵌套 / 无头会话（2026-12-22，代码和测试，嵌套 niri；Flatpak 和 Steam 游戏的真实崩溃未验证） → `docs/6.166.7-crash-notice.Zh.md`
 - [x] `6.166.4` 在定格的屏幕画面上使用放大镜：Mod+Alt+Z 打开，1–12× 缩放、圆形镜片、反色、对比度（2026-12-22，代码和测试，嵌套 niri，4 种比例下逐像素一致；拔掉屏幕和权限对话框未验证） → `docs/6.166.4-magnifier.Zh.md`
 - [x] `6.166.2` 麦克风降噪：用 PipeWire 的 WebRTC 模块生成虚拟麦克风“Micro đã khử ồn”，关闭后恢复原来的麦克风（2026-12-22，代码和测试，独立 PipeWire；真实麦克风未验证） → `docs/6.166.2-mic-noise-suppression.Zh.md`
+- [x] `6.166.3` 听写到当前应用：Mod+Alt+V，说话，文字用 wtype 输入或复制到剪贴板（2026-12-22，代码和测试，嵌套 niri 配合假的 whisper 和 wtype；真实 wtype 和人声未验证） → `docs/6.166.3-dictation.Zh.md`
 - [x] `6.164` 设置中的键盘和鼠标测试：104 键键盘、鼠标按键、滚动、连击提示；测试时快捷键暂停（2026-12-22，代码和测试，嵌套 niri；真实按下 Super+… 未验证） → `docs/6.164-keyboard-mouse-tester.Zh.md`
 - [x] `6.163` 测试手柄时不控制系统：“仅发送到此测试”让测试区独占手柄（`EVIOCGRAB`），离开页面自动释放（2026-12-22，代码和测试，在嵌套 niri 中用虚拟手柄和真实 Xbox 360 手柄验证） → `docs/6.163-gamepad-test-exclusive.Zh.md`
 - [x] `6.161` AI 配额标签无需打开会话即可通过 `claude -p /usage` 和 `codex app-server` 显示 Claude Code 和 Codex 用量（2026-12-20，代码和测试，在嵌套 niri 中使用真实数据验证） → `docs/6.161-ai-usage-claude-ide.Zh.md`

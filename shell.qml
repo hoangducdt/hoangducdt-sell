@@ -13,6 +13,7 @@ import "modules/bar"
 import "modules/undo"
 import "modules/lock"
 import "modules/dashboard"
+import "modules/dictation"
 import "modules/desktop"
 import "modules/dock"
 import "modules/widgets"
@@ -68,6 +69,7 @@ ShellRoot {
     UndoBar {}
     Osd {}
     LazyLoader { active: Osk.open; OskPanel {} }
+    LazyLoader { active: Dictation.shown; DictationPill {} }
     HudWindow {}
     LazyLoader { active: GameHud.deskOpen; GameDesk {} }
     LazyLoader { active: Couch.open; CouchMode {} }
@@ -411,6 +413,15 @@ ShellRoot {
         function preset(name: string): void { Equalizer.applyPreset(name); }
         function mono(on: bool): void { Equalizer.setMono(on); }
         function status(): string { return JSON.stringify({ enabled: Equalizer.enabled, mono: Equalizer.mono, preset: Equalizer.preset, target: Equalizer.target, gains: Equalizer.gains }); }
+    }
+
+    IpcHandler {
+        target: "dictation"
+        function toggle(): void { Dictation.toggle(); }
+        function start(): void { Dictation.start(); }
+        function stop(): void { Dictation.stop(); }
+        function cancel(): void { Dictation.cancel(); }
+        function status(): string { return JSON.stringify({ phase: Dictation.phase, target: Dictation.target, message: Dictation.message, wtype: Osk.available }); }
     }
 
     IpcHandler {

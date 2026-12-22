@@ -150,7 +150,7 @@ ColumnLayout {
             CfgSlider { from: 1; to: 30; stepSize: 1; suffix: I18n.tr(" phút"); key: "aiUsage.agyMinutes"; def: 5 }
         }
 
-        SectionTitle { text: "Giọng nói (nút micro trong chat)" }
+        SectionTitle { text: "Giọng nói" }
         SettingRow {
             icon: "record_voice_over"; title: I18n.tr("Nhận giọng nói bằng")
             description: Voice.engine === "local" ? (Voice.hasWhisper ? I18n.tr("whisper.cpp trên máy (riêng tư, không cần mạng)") : I18n.tr("Chưa cài whisper.cpp — bấm Cài (có thể hỏi mật khẩu)")) : I18n.tr("OpenAI Whisper API (dùng API key OpenAI đã lưu)")
@@ -169,8 +169,15 @@ ColumnLayout {
             Chip { visible: !Voice.hasModel; text: Voice.state === "downloading" ? I18n.tr("Đang tải…") : I18n.tr("Tải model"); icon: "download"; onClicked: Voice.download() }
         }
         SettingRow {
-            icon: "send"; title: I18n.tr("Tự gửi sau khi nói xong")
+            icon: "send"; title: I18n.tr("Tự gửi sau khi nói xong"); description: I18n.tr("Trong khung chat với AI")
             CfgSwitch { key: "ai.voice.autoSend"; def: false }
+        }
+        SettingRow {
+            icon: "keyboard_voice"; title: I18n.tr("Đọc chính tả vào ứng dụng")
+            description: (Dictation.key !== "" ? I18n.tr("Nhấn %1 rồi nói; Esc hoặc nhấn lại để dừng.").arg(Dictation.key) : I18n.tr("Chưa có phím tắt nào — đặt ở trang Phím tắt."))
+                + " " + (Dictation.to === "copy" ? I18n.tr("Chữ được chép vào clipboard.") : Osk.available ? I18n.tr("Chữ được gõ vào cửa sổ đang dùng lúc bắt đầu; cửa sổ đã đổi thì chép vào clipboard.") : I18n.tr("Chưa có wtype nên chữ được chép vào clipboard."))
+            InstallChip { visible: Dictation.to === "type" && !Osk.available; packages: ["wtype"]; onInstalled: Osk.check() }
+            Segmented { options: [{ value: "type", label: I18n.tr("Gõ vào cửa sổ") }, { value: "copy", label: I18n.tr("Chép vào clipboard") }]; value: Dictation.to; onPicked: v => Config.set("ai.voice.dictateTo", v) }
         }
         StyledText { visible: Voice.error !== ""; text: Voice.error; color: Theme.colors.m3error; size: "small"; Layout.fillWidth: true; wrapMode: Text.Wrap }
     }

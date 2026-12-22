@@ -201,6 +201,7 @@ which were skipped and why.
 | Mod+, | Settings |
 | Mod+Shift+Return | Wallpaper picker |
 | Mod+Shift+Q | Power menu (lock, log out, shut down…) |
+| Mod+Alt+V | Dictation: speak, the text is typed into the focused window (Esc or the same key stops) |
 | Mod+Shift+N | Toggle Do Not Disturb |
 | Mod+Shift+F12 | Toggle the game stats panel (Game HUD) |
 | Mod+Ctrl+R | Reload the shell (QML; after an update restart it fully) |

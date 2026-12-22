@@ -190,6 +190,7 @@ bỏ qua và vì sao.
 | Mod+, | Settings |
 | Mod+Shift+Return | Chọn hình nền |
 | Mod+Shift+Q | Menu nguồn (khoá, đăng xuất, tắt máy…) |
+| Mod+Alt+V | Đọc chính tả: nói, chữ gõ vào cửa sổ đang dùng (Esc hoặc nhấn lại để dừng) |
 | Mod+Shift+N | Bật/tắt Không làm phiền |
 | Mod+Shift+F12 | Bật/tắt bảng thông số game (Game HUD) |
 | Mod+Ctrl+R | Nạp lại shell (QML; sau khi cập nhật hãy khởi động lại hẳn) |

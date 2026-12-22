@@ -23,12 +23,23 @@ Singleton {
     property bool noMic: false
     property bool hasWhisper: false
     property bool hasModel: false
+    property bool hasKey: false
+    property string owner: "chat"
+    property bool dropped: false
     signal transcribed(string text)
+    signal dictated(string text)
+    signal checked()
 
     function toggle(): void { state === "recording" ? stop() : start(); }
     function start(): void {
         if (!Ai.enabled) return;
-        if (state !== "idle") return;
+        begin("chat");
+    }
+    function dictate(): void { if (engine === "local" || Ai.enabled) begin("dictation"); }
+    function begin(who: string): void {
+        if (state !== "idle" || clean.running) return;
+        owner = who;
+        dropped = false;
         error = "";
         rec.exitedOk = false;
         clean.running = true;
@@ -36,6 +47,12 @@ Singleton {
     function stop(): void {
         if (state !== "recording") return;
         rec.signal(2);
+    }
+    function cancel(): void {
+        if (state !== "recording" && state !== "transcribing" && !clean.running) return;
+        dropped = true;
+        if (rec.running) rec.signal(2);
+        if (stt.running) stt.signal(15);
     }
     function check(): void { probe.running = true; }
     function download(): void {
@@ -46,16 +63,18 @@ Singleton {
 
     Component.onCompleted: check()
     onModelNameChanged: check()
+    onEngineChanged: check()
 
     Process {
         id: probe
-        command: ["sh", "-c", 'command -v whisper-cli >/dev/null || command -v whisper-cpp >/dev/null && echo bin; [ -f "$1" ] && echo model', "sh", root.modelFile]
-        stdout: StdioCollector { onStreamFinished: { root.hasWhisper = text.indexOf("bin") >= 0; root.hasModel = text.indexOf("model") >= 0; } }
+        command: ["sh", "-c", 'command -v whisper-cli >/dev/null || command -v whisper-cpp >/dev/null && echo bin; [ -f "$1" ] && echo model; [ "$2" = openai ] && secret-tool lookup service sell-ai provider openai >/dev/null 2>&1 && echo key; :', "sh", root.modelFile, root.engine]
+        stdout: StdioCollector { onStreamFinished: { root.hasWhisper = text.indexOf("bin") >= 0; root.hasModel = text.indexOf("model") >= 0; root.hasKey = text.indexOf("key") >= 0; } }
+        onExited: root.checked()
     }
     Process {
         id: clean
         command: ["rm", "-f", root.wav]
-        onExited: { rec.running = true; root.state = "recording"; }
+        onExited: { if (root.dropped) return; rec.running = true; root.state = "recording"; }
     }
     Process {
         id: rec
@@ -78,6 +97,7 @@ Singleton {
             exitedOk = true;
             root.level = 0;
             if (root.state !== "recording") return;
+            if (root.dropped) { root.state = "idle"; Quickshell.execDetached(["rm", "-f", root.wav]); return; }
             if (code === 4) { root.state = "idle"; root.error = I18n.tr("Thiếu pw-record (gói pipewire-audio)"); return; }
             if (code === 3 || root.noMic) { root.state = "idle"; root.error = I18n.tr("Không tìm thấy micro — cắm micro hoặc chọn nguồn thu ở Cài đặt → Âm thanh"); return; }
             if (code !== 0 && code !== 130 && code !== 2) { root.state = "idle"; root.error = I18n.tr("Ghi âm lỗi (") + code + ")"; return; }
@@ -97,8 +117,9 @@ Singleton {
         onExited: code => {
             exitedOk = true;
             root.state = "idle";
+            if (root.dropped) return;
             const t = sttOut.text.replace(/\[(BLANK_AUDIO|MUSIC|NOISE|SILENCE)\]|\((tiếng ồn|im lặng)\)/gi, "").trim();
-            if (code === 0 && t) root.transcribed(t);
+            if (code === 0 && t) { if (root.owner === "dictation") root.dictated(t); else root.transcribed(t); }
             else root.error = sttErr.text.trim() || (code === 0 ? I18n.tr("Không nghe rõ") : I18n.tr("Lỗi nhận giọng nói (") + code + ")");
         }
     }

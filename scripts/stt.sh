@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 engine="$1"; wav="$2"; lang="${3:-auto}"
+trap 'rm -f -- "$wav"' EXIT
 case "$engine" in
   local)
     model="$4"
