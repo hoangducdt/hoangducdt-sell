@@ -14,6 +14,7 @@ Singleton {
     id: root
 
     property var user: ({})
+    property var onDisk: ({})
     readonly property var data: Merge.deepMerge(Defaults.DEFAULTS, user)
     property bool loadedOk: false
     property bool parseError: false
@@ -97,6 +98,7 @@ Singleton {
         if (!loadedOk || parseError) return;
         if (midWrite) { heldWrite = true; return; }
         writeTimer.stop();
+        onDisk = user;
         file.setText(JSON.stringify(user, null, 2) + "\n");
     }
     Timer { id: writeTimer; interval: 300; onTriggered: root.flush() }
@@ -159,7 +161,8 @@ Singleton {
                 root.midWrite = false;
                 const held = root.heldWrite;
                 root.heldWrite = false;
-                const next = Merge.readBack(parsed, root.user, writeTimer.running || held);
+                const next = Merge.readBack(parsed, root.user, writeTimer.running || held ? root.onDisk : null);
+                root.onDisk = parsed;
                 if (held) writeTimer.restart();
                 if (next !== null)
                     root.user = next;

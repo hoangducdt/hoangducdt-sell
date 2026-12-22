@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-base="${XDG_RUNTIME_DIR:-/tmp}/hoangducdt-headless"
+base="${SELL_HEADLESS:-${XDG_RUNTIME_DIR:-/tmp}/hoangducdt-headless}"
 
 case "${1:-}" in
 --inside)
@@ -45,5 +45,5 @@ stop)
     fusermount3 -uz "$base/run/gvfs" 2>/dev/null
     rm -rf "${base:?}"
     ;;
-*) echo "usage: $0 start | env | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json)" >&2; exit 2 ;;
+*) echo "usage: $0 start | env | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json; SELL_HEADLESS=dir to run two at once)" >&2; exit 2 ;;
 esac
