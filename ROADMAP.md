@@ -41,7 +41,8 @@
 
 ## 5. Sửa lỗi audit
 
-- [ ] `4.38` `CRITICAL` Sửa lỗi audit lần 12 (đang nhận báo cáo) → `docs/4.38-audit12-fixes.md`
+- [ ] `4.38` `HIGH` Sửa HIGH, MEDIUM của audit lần 12 → `docs/4.38-audit12-fixes.md`
+- [ ] `4.38.1` `LOW` Lỗi LOW của audit lần 12 → `docs/4.38.1-audit12-low.md`
 
 ## 6. Tối ưu & Kiểm định trước Release
 

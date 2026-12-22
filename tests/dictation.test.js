@@ -88,8 +88,9 @@ function fakeStt(t, files, args, stop) {
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     fs.writeFileSync(wav, "x"); fs.writeFileSync(path.join(dir, "m.bin"), "x");
     for (const n in files) fs.writeFileSync(path.join(dir, n), "#!/bin/bash\n" + files[n], { mode: 0o755 });
-    const run = `bash "$0" "$@" & p=$!; ${stop ? "sleep 0.6; kill -TERM $p; " : ""}wait $p; echo "rc=$?"`;
-    const r = spawnSync("bash", ["-c", run, path.join(__dirname, "../scripts/stt.sh"), ...args(dir, wav)], { encoding: "utf8", env: { ...process.env, PATH: dir + ":" + process.env.PATH, D: dir } });
+    const run = path.join(dir, "run.sh");
+    fs.writeFileSync(run, `bash "$@" & p=$!; ${stop ? "sleep 0.6; kill -TERM $p; " : ""}wait $p; echo "rc=$?"\n`);
+    const r = spawnSync("bash", [run, path.join(__dirname, "../scripts/stt.sh"), ...args(dir, wav)], { encoding: "utf8", env: { ...process.env, PATH: dir + ":" + process.env.PATH, D: dir } });
     return { dir, wav, out: r.stdout + r.stderr };
 }
 

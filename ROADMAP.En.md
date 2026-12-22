@@ -41,7 +41,8 @@
 
 ## 5. Audit fixes
 
-- [ ] `4.38` `CRITICAL` Audit 12 fixes (reports coming in) → `docs/4.38-audit12-fixes.En.md`
+- [ ] `4.38` `HIGH` Fix the HIGH and MEDIUM findings of audit 12 → `docs/4.38-audit12-fixes.En.md`
+- [ ] `4.38.1` `LOW` LOW findings of audit 12 → `docs/4.38.1-audit12-low.En.md`
 
 ## 6. Optimization & pre-release verification
 

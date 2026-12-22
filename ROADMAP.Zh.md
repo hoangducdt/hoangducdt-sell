@@ -41,7 +41,8 @@
 
 ## 5. 审计修复
 
-- [ ] `4.38` `CRITICAL` 第 12 次审计修复（正在接收报告） → `docs/4.38-audit12-fixes.Zh.md`
+- [ ] `4.38` `HIGH` 修复第 12 次审计的 HIGH 和 MEDIUM → `docs/4.38-audit12-fixes.Zh.md`
+- [ ] `4.38.1` `LOW` 第 12 次审计的 LOW 级问题 → `docs/4.38.1-audit12-low.Zh.md`
 
 ## 6. 优化与发布前审核
 
