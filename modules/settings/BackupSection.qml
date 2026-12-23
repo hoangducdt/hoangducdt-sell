@@ -54,7 +54,7 @@ ColumnLayout {
         visible: Backup.setUp && Backup.schedule.freq !== "6h"
         icon: "alarm"; title: I18n.tr("Giờ chạy")
         ValueSlider { from: 0; to: 23; stepSize: 1; suffix: ":00"; value: Backup.schedule.hour; onMoved: v => { hourApply.hour = Math.round(v); hourApply.restart(); } }
-        Timer { id: hourApply; property int hour: 0; interval: 700; onTriggered: if (hour !== Backup.schedule.hour) Backup.setSchedule(Backup.schedule.freq, hour) }
+        SaveTimer { id: hourApply; property int hour: 0; interval: 700; onTriggered: if (hour !== Backup.schedule.hour) Backup.setSchedule(Backup.schedule.freq, hour) }
     }
     SettingRow {
         visible: Backup.setUp

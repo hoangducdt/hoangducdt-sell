@@ -29,7 +29,7 @@ Singleton {
         if (!B.NAME.test(file)) return I18n.tr("Không có bản sao lưu này");
         if (taker.running || reader.running) return I18n.tr("Đang sao lưu…");
         taker.thenRestore = file;
-        taker.command = Proc.run(B.snapshotArgv(Paths.configFile, dir, B.fileName(new Date()), keep));
+        taker.command = Proc.run(B.snapshotArgv(Paths.configFile, dir, B.fileName(new Date()), keep, file));
         taker.running = true;
         return "";
     }
@@ -52,12 +52,12 @@ Singleton {
         stdout: StdioCollector { id: takeOut }
         onExited: code => {
             const out = takeOut.text.trim();
-            if (code !== 0) root.message = I18n.tr("Không sao lưu được config.json");
+            if (code !== 0) root.message = thenRestore ? I18n.tr("Không sao lưu được config.json hiện tại nên chưa khôi phục") : I18n.tr("Không sao lưu được config.json");
             else if (!thenRestore) root.message = out === "same" ? I18n.tr("Không có gì đổi từ bản sao lưu gần nhất") : I18n.tr("Đã sao lưu: ") + out;
             root.refresh();
             const f = thenRestore;
             thenRestore = "";
-            if (f) { reader.file = f; reader.running = true; }
+            if (f && code === 0) { reader.file = f; reader.running = true; }
         }
     }
     Process {

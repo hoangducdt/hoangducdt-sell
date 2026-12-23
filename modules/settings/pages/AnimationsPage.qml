@@ -28,14 +28,14 @@ ColumnLayout {
     spacing: Theme.spacing.small
     Component.onCompleted: reload()
 
-    Timer {
+    SaveTimer {
         id: saveLater
         interval: 700
         onTriggered: {
-            const from = page.base, text = A.serialize(page.model);
+            const from = page.base, text = A.serialize(page.model), changed = I18n.tr("tệp đã đổi ở nơi khác; đã nạp lại bản mới, hãy sửa lại");
             page.dirty = false;
             page.base = text;
-            NiriCfg.edit("animation", t => { if (t !== from) throw I18n.tr("tệp đã đổi ở nơi khác; đã nạp lại bản mới, hãy sửa lại"); return text; });
+            NiriCfg.edit("animation", t => { if (t !== from) throw changed; return text; });
         }
     }
 

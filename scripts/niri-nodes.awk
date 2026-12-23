@@ -3,8 +3,8 @@ function emit() {
     name = ""; arg = ""; hasarg = 0; skipped = 0
 }
 function take(tok, quoted) {
-    if (depth) return
-    if (name == "") { name = tok; first = line; last = line; skipped = slash; slash = 0; return }
+    if (depth) { prop = 0; return }
+    if (name == "") { prop = 0; name = tok; first = line; last = line; skipped = slash; slash = 0; return }
     last = line
     if (quoted && !hasarg && !prop) { arg = tok; gsub(/[\n\t\r]/, " ", arg); hasarg = 1 }
     prop = 0

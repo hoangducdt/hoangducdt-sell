@@ -41,19 +41,20 @@ ColumnLayout {
     spacing: Theme.spacing.small
     Component.onCompleted: reload()
 
-    Timer {
+    SaveTimer {
         id: saveLater
         interval: 700
         onTriggered: {
             const from = page.base, text = R.serialize(page.model), steps = page.steps;
+            const rules = R, kdl = Kdl, changed = I18n.tr("quy tắc này đã đổi ở nơi khác; đã nạp lại bản mới, hãy sửa lại");
             page.dirty = false;
             page.steps = [];
             page.base = text;
             NiriCfg.edit("rules", t => {
                 if (t === from) return text;
-                const m = R.replay(R.merge(R.parse(t, Kdl.parse)), steps);
-                if (!m) throw I18n.tr("quy tắc này đã đổi ở nơi khác; đã nạp lại bản mới, hãy sửa lại");
-                return R.serialize(m);
+                const m = rules.replay(rules.merge(rules.parse(t, kdl.parse)), steps);
+                if (!m) throw changed;
+                return rules.serialize(m);
             });
         }
     }

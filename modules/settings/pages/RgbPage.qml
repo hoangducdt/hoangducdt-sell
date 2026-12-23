@@ -178,7 +178,7 @@ ColumnLayout {
                 Layout.preferredWidth: 320
                 value: "#" + page.colorsShown[Math.min(page.colorAt, page.colorsShown.length - 1)]
                 onPicked: hex => applyColor.restart()
-                Timer {
+                SaveTimer {
                     id: applyColor; interval: 250
                     onTriggered: { const c = page.colorsShown.slice(); c[Math.min(page.colorAt, c.length - 1)] = R.hex(parent.value); page.put({ colors: c }); }
                 }

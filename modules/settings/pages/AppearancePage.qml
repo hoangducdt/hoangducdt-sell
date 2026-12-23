@@ -229,7 +229,7 @@ ColumnLayout {
                     Layout.preferredWidth: 320
                     value: Palette.validHex(Config.get("appearance.customColor", "#7fa9cc")) ?? "#7fa9cc"
                     onPicked: hex => customApply.restart()
-                    Timer { id: customApply; interval: 300; onTriggered: Config.set("appearance.customColor", parent.value) }
+                    SaveTimer { id: customApply; interval: 300; onTriggered: Config.set("appearance.customColor", parent.value) }
                 }
             }
             SettingRow {

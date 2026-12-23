@@ -4,18 +4,18 @@ const assert = require("node:assert");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const C = require("../lib/clipboard.js");
 
-test("editSaveCmd stores the new text first, then deletes the old entry (both passed as arguments)", () => {
+test("editSaveCmd stores the new text first, then deletes the old entry (the text is in no argument — audit 13 S2#7)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clipedit-"));
     try {
         fs.writeFileSync(path.join(d, "cliphist"), '#!/bin/sh\necho "$1:$(cat)" >> "$(dirname "$0")/log"\n', { mode: 0o755 });
         const text = "new $(touch pwned) `x` \"q\"\nline 2";
         const line = "12\told preview; rm -rf /";
-        const argv = C.editSaveCmd(line, text);
+        const job = C.editSaveCmd(line, text), argv = job.command;
         assert.equal(argv[0], "sh");
-        assert.ok(!argv[2].includes(text) && !argv[2].includes(line), "text and line are never in the script");
-        const r = spawnSync(argv[0], argv.slice(1), { cwd: d, env: Object.assign({}, process.env, { PATH: d + ":" + process.env.PATH }) });
+        assert.ok(!argv.some(a => a.includes("pwned") || a.includes("old preview")), "neither text shows in the process list");
+        const r = spawnSync(argv[0], argv.slice(1), { cwd: d, env: Object.assign({}, process.env, job.environment, { PATH: d + ":" + process.env.PATH }) });
         assert.equal(r.status, 0);
-        assert.equal(fs.readFileSync(path.join(d, "log"), "utf8"), "store:" + text + "\ndelete:" + line + "\n");
+        assert.equal(fs.readFileSync(path.join(d, "log"), "utf8"), "store:" + text + "\ndelete:12\t\n");
         assert.ok(!fs.existsSync(path.join(d, "pwned")));
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
@@ -24,8 +24,8 @@ test("editSaveCmd does not delete the old entry when storing fails", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clipedit-"));
     try {
         fs.writeFileSync(path.join(d, "cliphist"), '#!/bin/sh\necho "$1" >> "$(dirname "$0")/log"; [ "$1" != store ]\n', { mode: 0o755 });
-        const argv = C.editSaveCmd("1\ta", "b");
-        spawnSync(argv[0], argv.slice(1), { env: Object.assign({}, process.env, { PATH: d + ":" + process.env.PATH }) });
+        const job = C.editSaveCmd("1\ta", "b"), argv = job.command;
+        spawnSync(argv[0], argv.slice(1), { env: Object.assign({}, process.env, job.environment, { PATH: d + ":" + process.env.PATH }) });
         assert.equal(fs.readFileSync(path.join(d, "log"), "utf8"), "store\n");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

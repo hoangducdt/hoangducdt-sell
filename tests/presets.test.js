@@ -123,12 +123,12 @@ test("makePreset: no monitor serial, city, avatar or home path; applying it keep
     assert.deepEqual(p.config.bar.perScreen, { "DP-1": { position: "left" }, "DP-2": { position: "bottom" } });
     assert.equal(p.config.desktop.widgets[0].screen, "DP-1");
     assert.equal(p.config.desktop.widgets[1].screen, undefined);
-    assert.deepEqual(p.config.calendar.paths, ["~/cal/a.ics", "/srv/b.ics"]);
+    assert.deepEqual(p.config.calendar.paths, ["~/cal/a.ics"]);
     assert.equal(p.config.weather.unit, "c");
     const back = P.applyPreset(user, p, known, { home: "/home/me" });
     assert.equal(back.weather.city, "Ha Noi");
     assert.equal(back.general.avatar, "/home/someone/Pictures/me.png");
-    assert.deepEqual(back.calendar.paths, ["/home/me/cal/a.ics", "/srv/b.ics"]);
+    assert.deepEqual(back.calendar.paths, ["/home/me/cal/a.ics"]);
 });
 
 test("makePreset: no monitor make / model / serial anywhere, no notification rule text (audit 8 R2#H4)", () => {
@@ -358,4 +358,34 @@ test("a web engine of one's own stays out of a preset, and a preset never points
     assert.equal(P.applyPreset({}, old, KNOWN).launcher.webEngine, undefined);
     assert.equal(P.applyPreset(mine, old, KNOWN).launcher.webEngine, "custom:Internal");
     assert.equal(P.applyPreset(mine, { config: { launcher: { webEngine: "bing" } } }, KNOWN).launcher.webEngine, "bing");
+});
+
+test("a shared preset carries no place, private address, drive path or card name from widgets, pins and folders (audit 13 S2#2)", () => {
+    const user = {
+        desktop: { widgets: [
+            { id: "map-1", type: "map", options: { place: "12.34,98.76", zoom: 15 } }, { id: "weather-1", type: "weather", options: { place: true } },
+            { id: "rss-1", type: "rss", options: { url: "https://feeds.example/u?token=SECRETTOKEN", count: 3 } },
+            { id: "image-1", type: "image", options: { path: "/run/media/me/MYDRIVE/a.jpg", radius: 4 } }, { id: "image-2", type: "image", options: { path: "/home/me/a.jpg" } },
+            { id: "usage-1", type: "usage", options: { disk: "/mnt/MYDRIVE", iface: "enx001122334455", layout: "rings" } }, { id: "usage-2", type: "usage", options: { disk: "/", iface: "auto" } },
+            { id: "shortcuts-1", type: "shortcuts", options: { items: "firefox\nNAS | https://nas.home.example:5001/\n/mnt/MYDRIVE/Tax\n~/Downloads" } }] },
+        wallpaper: { dirs: ["/run/media/me/MYDRIVE/W", "/home/me/Pictures", "/usr/share/backgrounds"] },
+        dashboard: { perf: { iface: "enx001122334455", layout: "rings" }, pins: [{ kind: "url", target: "https://nas.home.example/", label: "NAS" }, { kind: "folder", target: "/mnt/MYDRIVE", label: "x" }, { kind: "app", target: "firefox" }] },
+        dock: { folders: ["/mnt/MYDRIVE/Tax"] }, sddm: { file: "/run/media/me/MYDRIVE/a.mp4", align: "left" }
+    };
+    const c = P.makePreset(user, "x", 1, KNOWN, { home: "/home/me" }).config, text = JSON.stringify(c);
+    for (const bad of ["12.34", "SECRETTOKEN", "MYDRIVE", "nas.home", "enx0011"]) assert.ok(!text.includes(bad), bad + " in " + text);
+    const w = id => c.desktop.widgets.find(x => x.id === id).options;
+    assert.deepEqual([w("map-1"), w("weather-1"), w("rss-1"), w("image-1"), w("image-2")], [{ zoom: 15 }, { place: true }, { count: 3 }, { radius: 4 }, { path: "~/a.jpg" }]);
+    assert.deepEqual([w("usage-1"), w("usage-2"), w("shortcuts-1")], [{ layout: "rings" }, { disk: "/", iface: "auto" }, { items: "firefox\n~/Downloads" }]);
+    assert.deepEqual(c.wallpaper.dirs, ["~/Pictures", "/usr/share/backgrounds"]);
+    assert.deepEqual(c.dashboard, { perf: { layout: "rings" }, pins: [{ kind: "app", target: "firefox" }] });
+    assert.deepEqual([c.dock.folders, c.sddm], [[], { align: "left" }]);
+});
+
+test("every option of every widget is known to be fine to share, or is left out of a preset (audit 13 S2#2)", () => {
+    const { TYPES } = require("../lib/widgets.js");
+    const shared = "align author boot card columns command count custom dateFormat details dim emoji every feels greeting avatar hidden icon label labels layout list looks marker metrics nav otherMonths pill pm presets radius rows scale seconds shadow showDate size sort style text tilt weekdays zoom".split(" ");
+    const kept = ["url", "disk", "iface", "place", "path", "folder", "items"];
+    const seen = new Set(Object.values(TYPES).flatMap(t => Object.keys(t.options)));
+    assert.deepEqual([...seen].filter(k => !shared.includes(k) && !kept.includes(k)), []);
 });
