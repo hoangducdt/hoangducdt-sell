@@ -21,6 +21,7 @@ ColumnLayout {
     property string askFor: ""
     property bool startedDiscovery: false
     property bool showAllWifi: false
+    property bool showSavedWifi: false
     property string openProfile: ""
 
     function wifiIcon(s: int): string {
@@ -136,10 +137,10 @@ ColumnLayout {
 
             HiddenWifi { visible: Network.wifiEnabled }
 
-            SectionTitle { text: I18n.tr("Mạng dây và Wi-Fi đang dùng") }
+            SectionTitle { text: I18n.tr("Mạng dây và Wi-Fi") }
             StyledText {
                 visible: NetProfiles.profiles.length === 0
-                text: I18n.tr("Không có hồ sơ mạng dây hay Wi-Fi đang dùng")
+                text: I18n.tr("Chưa có hồ sơ mạng dây hay Wi-Fi nào")
                 color: Theme.colors.m3onSurfaceVariant
             }
             Connections {
@@ -148,13 +149,20 @@ ColumnLayout {
                 function onKindChanged() { NetProfiles.load(); }
             }
             Repeater {
-                model: NetProfiles.profiles
+                model: page.showSavedWifi ? NetProfiles.split.main.concat(NetProfiles.split.saved) : NetProfiles.split.main
                 NetProfileCard {
                     required property var modelData
                     prof: modelData
                     open: page.openProfile === modelData.uuid
                     onToggled: page.openProfile = open ? "" : modelData.uuid
                 }
+            }
+            Chip {
+                visible: NetProfiles.split.saved.length > 0
+                Layout.alignment: Qt.AlignHCenter
+                text: page.showSavedWifi ? I18n.tr("Thu gọn") : I18n.tr("Wi-Fi đã lưu (%1)").arg(NetProfiles.split.saved.length)
+                icon: page.showSavedWifi ? "expand_less" : "expand_more"
+                onClicked: page.showSavedWifi = !page.showSavedWifi
             }
 
             SectionTitle { text: I18n.tr("Dữ liệu mạng đã dùng") }

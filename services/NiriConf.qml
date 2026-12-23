@@ -22,11 +22,12 @@ Singleton {
 
     readonly property var userFlags: N.userFlags(userKdl, Kdl.parse)
     function flag(key: string): var { return N.flagState(key, Config.get("niri." + key, undefined), root.userFlags[key]); }
+    function setFlag(key: string, on: bool): void { set(key, N.flagValue(key, on, root.userFlags[key])); }
     function flagFiles(key: string): var {
         return Object.keys(NiriCfg.files).filter(k => N.userFlags(NiriCfg.text(k), Kdl.parse)[key] === true).map(k => NiriCfg.files[k]);
     }
     function stripUserFlag(key: string): void {
-        Config.set("niri." + key, false);
+        set(key, null);
         for (const k of Object.keys(NiriCfg.files))
             if (N.userFlags(NiriCfg.text(k), Kdl.parse)[key] === true) NiriCfg.edit(k, t => N.stripFlag(t, key, Kdl));
     }
@@ -83,9 +84,8 @@ Singleton {
         onTriggered: {
             if (root.layoutText !== root.writtenLayout && root.layoutText !== layoutFile.text()) layoutFile.setText(root.layoutText);
             root.writtenLayout = root.layoutText;
-            if (!root.touched) return;
-            if (root.inputText !== root.writtenInput && root.inputText !== inputFile.text()) inputFile.setText(root.inputText);
-            root.writtenInput = root.inputText;
+            if (N.inputDue(root.touched, root.writtenInput, root.inputText, inputFile.text())) inputFile.setText(root.inputText);
+            if (root.touched || root.writtenInput !== "") root.writtenInput = root.inputText;
         }
     }
     FileView { id: inputFile; path: root.dir + "/sell-input.kdl"; blockLoading: true; printErrors: false; atomicWrites: true }

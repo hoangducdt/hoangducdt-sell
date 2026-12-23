@@ -25,7 +25,7 @@ RowLayout {
         checked: root.st.on
         onToggled: {
             if (!checked && root.st.locked) root.asking = true;
-            else { root.asking = false; NiriConf.set(root.key, checked); }
+            else { root.asking = false; NiriConf.setFlag(root.key, checked); }
             checked = Qt.binding(() => root.st.on);
         }
     }

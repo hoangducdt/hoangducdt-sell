@@ -250,3 +250,24 @@ test("touchpad: every switch in Settings is written and read back from the user'
     const f = N.userFlags(k, K.parse);
     for (const key of ["dwtp", "leftHanded", "disabledOnExternalMouse"]) assert.equal(f["input.touchpad." + key], true);
 });
+
+test("flagValue: turning a switch back to what the user's config says unsets it (audit 12 R4#11)", () => {
+    assert.equal(N.flagValue("input.touchpad.tap", true, undefined), true);
+    assert.equal(N.flagValue("input.touchpad.tap", false, undefined), null);
+    assert.equal(N.flagValue("input.keyboard.numlock", false, undefined), null);
+    assert.equal(N.flagValue("input.keyboard.numlock", false, false), null);
+    assert.equal(N.flagValue("input.keyboard.numlock", false, true), false);
+    assert.equal(N.flagValue("layout.preferNoCsd", true, true), null);
+    const M = require("../lib/merge.js");
+    const on = M.setPath({}, "niri.input.touchpad.tap", N.flagValue("input.touchpad.tap", true, undefined));
+    assert.deepEqual(M.setPath(on, "niri.input.touchpad.tap", N.flagValue("input.touchpad.tap", false, undefined)), {});
+});
+
+test("inputDue: the last option unset still clears sell-input.kdl written before (audit 12 R4#11)", () => {
+    const was = N.inputKdl({ touchpad: { tap: true } }), none = "// none\n";
+    assert.equal(N.inputDue(true, "", was, ""), true);
+    assert.equal(N.inputDue(false, was, none, was), true);
+    assert.equal(N.inputDue(false, "", none, was), false);
+    assert.equal(N.inputDue(true, was, was, "x"), false);
+    assert.equal(N.inputDue(true, "", was, was), false);
+});

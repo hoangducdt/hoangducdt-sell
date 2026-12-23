@@ -23,6 +23,7 @@ Rectangle {
     function wd(t) { return lay.widgets.find(w => w.type === t) ?? null; }
     readonly property var cardW: wd("card")
     readonly property var barW: wd("buttons")
+    readonly property var lift: LL.lift(lay, width, height, { date: { w: dateText.width, h: dateText.height }, card: { w: card.width, h: card.height } })
     readonly property var dateW: wd("date")
     readonly property var dateO: dateW ? dateW.opts : ({})
     readonly property var cardO: cardW ? cardW.opts : ({})
@@ -163,7 +164,7 @@ Rectangle {
             width: (modelData.w || 0.2) * root.width
             height: (modelData.h || 0.2) * root.height
             readonly property var p: LL.place(modelData, root.width, root.height, width, height)
-            x: p.x; y: p.y
+            x: p.x; y: p.y - (root.lift[modelData.type] || 0)
             opacity: o.opacity === undefined ? 1 : o.opacity
             Loader { anchors.fill: parent; active: dw.o.card === true; sourceComponent: deskCardC }
             readonly property real k: dw.modelData.type === "calendar" ? Math.max(0.3, Math.min(width / 300, height / 300)) : 1
@@ -333,9 +334,10 @@ Rectangle {
     }
 
     Text { textFormat: Text.PlainText;
+        id: dateText
         visible: !!root.dateW
         readonly property var p: root.dateW ? LL.place(root.dateW, root.width, root.height, width, height) : { x: 0, y: 0 }
-        x: p.x; y: p.y
+        x: p.x; y: p.y - root.lift.date
         scale: root.dateW ? root.dateW.scale : 1
         text: root.fmtDate(root.now, ({ long: "dddd, dd MMMM", short: "dd/MM", weekday: "dddd", full: "dddd, dd MMMM yyyy" })[root.dateO.format] || "dddd, dd MMMM")
         color: root.tint(root.dateO.color); font.family: root.fontFamily; font.pixelSize: root.dateO.size || 26

@@ -257,7 +257,7 @@ ColumnLayout {
             SectionTitle { text: "Touchpad" }
             SettingRow {
                 icon: "touchpad_mouse"; title: I18n.tr("Bật touchpad"); description: I18n.tr("Phím XF86TouchpadToggle cũng bật / tắt (có OSD)")
-                StyledSwitch { checked: page.g("touchpad.off", false) !== true; onToggled: page.s("touchpad.off", !checked) }
+                StyledSwitch { checked: page.g("touchpad.off", false) !== true; onToggled: page.s("touchpad.off", checked ? null : true) }
             }
             SettingRow {
                 icon: "touch_app"; title: I18n.tr("Chạm để click")

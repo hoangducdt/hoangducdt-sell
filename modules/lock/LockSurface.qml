@@ -43,6 +43,9 @@ Item {
     readonly property var opts: LoginTheme.opts
     readonly property var layout: LL.normalize(layoutOverride ?? opts.layout ?? LL.fromLegacy(opts))
     property int geomRev: 0
+    property size dateSize: Qt.size(0, 0)
+    property size cardSize: Qt.size(0, 0)
+    readonly property var lift: LL.lift(layout, width, height, { date: { w: dateSize.width, h: dateSize.height }, card: { w: cardSize.width, h: cardSize.height } })
     function rectOf(id: string): rect {
         for (let i = 0; i < widgetRep.count; i++) {
             const it = widgetRep.itemAt(i);
@@ -153,14 +156,19 @@ Item {
             readonly property var wd: LL.find(root.layout, modelData) ?? { id: modelData, type: "text", x: 0.5, y: 0.5, scale: 1, opts: {} }
             readonly property var p: LL.place(wd, root.width, root.height, width, height)
             x: p.x
-            y: p.y
+            y: p.y - (root.lift[wd.type] ?? 0)
             scale: wd.scale ?? 1
             transformOrigin: Item.Center
             readonly property bool desk: LL.isDesk(wd.type)
             onXChanged: root.geomRev++
             onYChanged: root.geomRev++
-            onWidthChanged: root.geomRev++
-            onHeightChanged: root.geomRev++
+            function sized(): void {
+                root.geomRev++;
+                if (wd.type === "date") root.dateSize = Qt.size(width, height);
+                else if (wd.type === "card") root.cardSize = Qt.size(width, height);
+            }
+            onWidthChanged: sized()
+            onHeightChanged: sized()
             onScaleChanged: root.geomRev++
             sourceComponent: desk ? deskC : (({ date: dateC, card: cardC, buttons: buttonsC, notifs: notifsC })[wd.type] ?? null)
             property var w: wd

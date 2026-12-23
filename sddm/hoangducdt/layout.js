@@ -8,6 +8,7 @@ function isDesk(type) { return DESK.indexOf(type) >= 0; }
 var MULTI = ["text", "image", "usage"];
 var CLOCK_STYLES = ["large", "light", "stacked", "minimal"];
 var MAX_WIDGETS = 12;
+var CARD_GAP = 8;
 var CATEGORY = { id: "login", label: "Đăng nhập", icon: "login" };
 
 function _num(v, d) { return typeof v === "number" && isFinite(v) ? v : d; }
@@ -145,6 +146,34 @@ function place(wd, W, H, w, h) {
     return { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2) };
 }
 
+function _atDefault(ws) {
+    return ["large", "stacked"].some(function (c) {
+        var d = fromLegacy({ position: "center", clock: c }).widgets;
+        return ws.every(function (w) {
+            var o = find({ widgets: d }, w.type);
+            return !!o && Math.abs(o.x - w.x) < 1e-6 && Math.abs(o.y - w.y) < 1e-6;
+        });
+    });
+}
+function lift(l, W, H, sizes) {
+    var out = { clock: 0, date: 0 }, by = {};
+    ((l && l.widgets) || []).forEach(function (w) { if (["clock", "date", "card"].indexOf(w.type) >= 0) by[w.type] = w; });
+    if (!by.card || !_atDefault(Object.keys(by).map(function (t) { return by[t]; }))) return out;
+    var box = function (w) {
+        var s = isDesk(w.type) ? { w: w.w * W, h: w.h * H } : sizes[w.type] || { w: 0, h: 0 };
+        var h = s.h * _num(w.scale, 1);
+        return { top: place(w, W, H, s.w, s.h).y + (s.h - h) / 2, h: h };
+    };
+    var top = box(by.card).top - CARD_GAP;
+    ["date", "clock"].forEach(function (t) {
+        if (!by[t]) return;
+        var b = box(by[t]);
+        out[t] = Math.ceil(_clamp(b.top + b.h - top, 0, Math.max(0, b.top)));
+        top = Math.min(top, b.top - out[t]);
+    });
+    return out;
+}
+
 function idsKey(l) { return JSON.stringify(normalize(l).widgets.map(function (w) { return w.id; })); }
 function typesKey(l) { return JSON.stringify(normalize(l).widgets.map(function (w) { return w.type; })); }
 function find(l, id) {
@@ -245,5 +274,5 @@ function decode(s) {
     try { return normalize(JSON.parse(decodeURIComponent(escape(t)))); } catch (e) { return null; }
 }
 
-if (typeof module !== "undefined") module.exports = { TYPES: TYPES, DESK: DESK, resize: resize, resizeFrom: resizeFrom, fromRect: fromRect, CATEGORY: CATEGORY, defaultBox: defaultBox, cornerOf: cornerOf, isDesk: isDesk, labelOf: labelOf, lockOnly: lockOnly, SCHEMA: SCHEMA, CLOCK_STYLES: CLOCK_STYLES, fromLegacy: fromLegacy, normalize: normalize, place: place,
+if (typeof module !== "undefined") module.exports = { TYPES: TYPES, DESK: DESK, resize: resize, resizeFrom: resizeFrom, fromRect: fromRect, CATEGORY: CATEGORY, defaultBox: defaultBox, cornerOf: cornerOf, isDesk: isDesk, labelOf: labelOf, lockOnly: lockOnly, SCHEMA: SCHEMA, CLOCK_STYLES: CLOCK_STYLES, fromLegacy: fromLegacy, normalize: normalize, place: place, lift: lift,
     idsKey: idsKey, typesKey: typesKey, find: find, addable: addable, removable: removable, add: add, remove: remove, setOpt: setOpt, fillText: fillText, encode: encode, decode: decode };

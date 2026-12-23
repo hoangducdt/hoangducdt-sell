@@ -12,6 +12,7 @@ Singleton {
     id: root
 
     property var profiles: []
+    readonly property var split: P.split(profiles)
     property string busyUuid: ""
     property string error: ""
     property string errorUuid: ""
