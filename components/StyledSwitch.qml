@@ -6,7 +6,13 @@ import qs.services
 Switch {
     id: root
 
-    onToggled: Sounds.play("switch")
+    property var real
+    checked: real === true
+    function resync(): void { checked = Qt.binding(() => root.real === true); }
+    onToggled: {
+        Sounds.play("switch");
+        if (real !== undefined) Qt.callLater(resync);
+    }
 
     implicitWidth: 52
     implicitHeight: 32

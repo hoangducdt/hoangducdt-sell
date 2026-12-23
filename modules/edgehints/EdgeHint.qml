@@ -6,6 +6,7 @@ import qs.services
 import qs.components
 
 PanelWindow {
+    ScaleRepaint {}
     id: win
 
     required property var modelData

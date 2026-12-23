@@ -8,6 +8,7 @@ import qs.components
 import "../../lib/games.js" as GamesL
 
 PanelWindow {
+    ScaleRepaint {}
     id: win
 
     visible: Couch.open

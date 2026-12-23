@@ -29,7 +29,9 @@ test("system panel: an unknown page name opens the main page, not an empty card"
     const m = src.match(/readonly property var pages: (\[[^\]]*\])/);
     assert.ok(m, "a list of the panel's pages");
     const pages = JSON.parse(m[1]);
-    for (const p of ["main", "notifs", "wifi", "bluetooth", "recordings", "hotspot"]) assert.ok(pages.includes(p), p);
+    for (const p of ["main", "notifs", "recordings", "hotspot"]) assert.ok(pages.includes(p), p);
+    for (const p of pages) assert.ok(src.includes(`win.page === "${p}"`) && new RegExp(`visible: win\\.page === "${p}"`).test(src), p + " has content");
+    assert.match(fs.readFileSync(path.join(root, "services/ShellState.qml"), "utf8"), /if \(page === "wifi" \|\| page === "bluetooth"\) \{ openNetwork\(page\); return; \}/);
     assert.match(src, /win\.pages\.includes\([^)]*\)\s*\?[^:]*:\s*"main"/);
 });
 

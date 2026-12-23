@@ -6,7 +6,7 @@ src=${1:?wallpaper}; out=${2:?out}; idx=${3:-0}
 [[ "$idx" =~ ^[0-4]$ ]] || idx=0
 [ -f "$src" ] || { echo "scheme-previews: not found: $src" >&2; exit 1; }
 command -v matugen >/dev/null || { echo "matugen not installed" >&2; exit 2; }
-if [ -s "$out" ] && ! [ "$src" -nt "$out" ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(d.get("source") != sys.argv[2] or d.get("index", 0) != int(sys.argv[3]) or "sources" not in d)' "$out" "$src" "$idx" 2>/dev/null; then
+if [ -s "$out" ] && ! [ "$src" -nt "$out" ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(d.get("source") != sys.argv[2] or d.get("index", 0) != int(sys.argv[3]) or "sources" not in d)' "$out" "$src" "$idx" 2>/dev/null; then
     exit 0
 fi
 pids=()
@@ -25,7 +25,7 @@ for s in $schemes; do
 done
 for p in "${pids[@]}"; do wait "$p" || { echo "scheme-previews: matugen failed" >&2; exit 1; }; done
 matugen image "$img" --show-source-colors -q > "$tmp/sources.txt" 2>/dev/null || :
-python3 - "$src" "$tmp" "$tmp/out.json" "$idx" $schemes <<'PY'
+python3 -I - "$src" "$tmp" "$tmp/out.json" "$idx" $schemes <<'PY'
 import json, re, sys
 src, d, out, idx, names = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5:]
 sources = [l.strip().lower() for l in open(f"{d}/sources.txt") if re.fullmatch(r"#[0-9a-fA-F]{6}", l.strip())][:5]

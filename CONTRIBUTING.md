@@ -10,8 +10,8 @@ Cảm ơn bạn muốn góp sức. Tài liệu này nói cách dựng môi trư�
 
 ## Dựng môi trường
 
-Cần một máy CachyOS / Arch có niri ≥ 26.04 và Quickshell 0.3.2 bản trong repo (không dùng
-`quickshell-git`), cùng `nodejs` (chạy test) và `qt6-declarative` (`qmllint`).
+Cần một máy CachyOS / Arch có niri ≥ 26.04 và Quickshell 0.3.2 bản trong repo
+(`quickshell-git` cũng chạy, xem [Yêu cầu](README.md#yêu-cầu)), cùng `nodejs` (chạy test) và `qt6-declarative` (`qmllint`).
 
 ```sh
 git clone https://github.com/<tài-khoản-của-bạn>/hoangducdt-sell

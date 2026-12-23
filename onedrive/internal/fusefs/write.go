@@ -62,6 +62,13 @@ func errno(err error) syscall.Errno {
 	return syscall.EIO
 }
 
+func errOr(err error, e syscall.Errno) error {
+	if err != nil {
+		return err
+	}
+	return e
+}
+
 func (f *FS) overlay(it *store.Item) *store.Item {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -90,7 +97,7 @@ func scopeOf(it *store.Item) string {
 func (n *node) parent(tx *store.Tx) (*store.Item, string, string, error) {
 	p, err := tx.ByInode(n.StableAttr().Ino)
 	if err != nil || p == nil {
-		return nil, "", "", errors.Join(err, syscall.ENOENT)
+		return nil, "", "", errOr(err, syscall.ENOENT)
 	}
 	if !p.Dir {
 		return nil, "", "", syscall.ENOTDIR
@@ -225,10 +232,10 @@ func (n *node) openWrite(ctx context.Context, flags uint32) (*handle, syscall.Er
 				(*hook)()
 			}
 		}
-		err = n.fsys.S.Update(ctx, func(tx *store.Tx) error {
+		err = n.fsys.S.Update(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 			cur, err := tx.Get(it.DriveID, it.ID)
 			if err != nil || cur == nil {
-				return errors.Join(err, syscall.ENOENT)
+				return errOr(err, syscall.ENOENT)
 			}
 			if !trunc && !content.Local(it) && !content.Local(cur) && !sameVersion(it, cur) {
 				*it = *cur
@@ -323,15 +330,21 @@ func (f *FS) persist(ctx context.Context, ino uint64, sync bool) syscall.Errno {
 	size, mtime, changed, file := w.size, w.mtime, w.dirty, w.f
 	w.dirty = false
 	f.mu.Unlock()
+	again := func() {
+		f.mu.Lock()
+		w.dirty = w.dirty || changed
+		f.mu.Unlock()
+	}
 	if sync {
 		if err := file.Sync(); err != nil {
+			again()
 			return errno(err)
 		}
 	}
 	if !changed {
 		return 0
 	}
-	err := f.S.Update(ctx, func(tx *store.Tx) error {
+	err := f.S.Update(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 		it, err := tx.ByInode(ino)
 		if err != nil || it == nil {
 			return err
@@ -339,6 +352,9 @@ func (f *FS) persist(ctx context.Context, ino uint64, sync bool) syscall.Errno {
 		it.Size, it.MTime = size, mtime
 		return f.markChanged(tx, it)
 	})
+	if err != nil {
+		again()
+	}
 	return errno(err)
 }
 
@@ -425,7 +441,7 @@ func (n *node) Setattr(ctx context.Context, fh fs.FileHandle, in *fuse.SetAttrIn
 				return e
 			}
 		} else {
-			err := n.fsys.S.Update(ctx, func(tx *store.Tx) error {
+			err := n.fsys.S.Update(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 				it, err := tx.ByInode(ino)
 				if err != nil || it == nil || !content.Local(it) {
 					return err
@@ -446,13 +462,13 @@ func (n *node) Create(ctx context.Context, name string, flags, mode uint32, out 
 		return nil, nil, 0, syscall.EINVAL
 	}
 	var it *store.Item
-	err := n.fsys.S.Update(ctx, func(tx *store.Tx) error {
+	err := n.fsys.S.Update(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 		p, d, id, err := n.parent(tx)
 		if err != nil {
 			return err
 		}
 		if c, err := n.fsys.clash(tx, d, id, name, nil); err != nil || c != nil {
-			return errors.Join(err, syscall.EEXIST)
+			return errOr(err, syscall.EEXIST)
 		}
 		it = &store.Item{DriveID: d, ID: store.NewLocalID(), ParentDrive: d, ParentID: id, Name: name,
 			Scope: scopeOf(p), MTime: time.Now(), Pinned: p.Pinned}
@@ -477,13 +493,13 @@ func (n *node) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.En
 		return nil, syscall.EINVAL
 	}
 	var it *store.Item
-	err := n.fsys.S.Update(ctx, func(tx *store.Tx) error {
+	err := n.fsys.S.Update(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 		p, d, id, err := n.parent(tx)
 		if err != nil {
 			return err
 		}
 		if c, err := n.fsys.clash(tx, d, id, name, nil); err != nil || c != nil {
-			return errors.Join(err, syscall.EEXIST)
+			return errOr(err, syscall.EEXIST)
 		}
 		it = &store.Item{DriveID: d, ID: store.NewLocalID(), ParentDrive: d, ParentID: id, Name: name, Dir: true,
 			Scope: scopeOf(p), MTime: time.Now(), Pinned: p.Pinned}
@@ -520,14 +536,14 @@ func (f *FS) remove(tx *store.Tx, it *store.Item) error {
 }
 
 func (n *node) unlink(ctx context.Context, name string, dir bool) syscall.Errno {
-	err := n.fsys.S.Update(ctx, func(tx *store.Tx) error {
+	err := n.fsys.S.Update(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 		_, d, id, err := n.parent(tx)
 		if err != nil {
 			return err
 		}
 		it, err := tx.Child(d, id, name)
 		if err != nil || it == nil {
-			return errors.Join(err, syscall.ENOENT)
+			return errOr(err, syscall.ENOENT)
 		}
 		switch {
 		case dir && !it.Dir:
@@ -540,7 +556,7 @@ func (n *node) unlink(ctx context.Context, name string, dir bool) syscall.Errno 
 		if dir {
 			cd, cid := dirOf(it)
 			if kids, err := tx.VisibleChildren(cd, cid); err != nil || len(kids) > 0 {
-				return errors.Join(err, syscall.ENOTEMPTY)
+				return errOr(err, syscall.ENOTEMPTY)
 			}
 		}
 		return n.fsys.remove(tx, it)
@@ -571,7 +587,7 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 		return syscall.EXDEV
 	}
 	var target *store.Item
-	_ = n.fsys.S.View(ctx, func(tx *store.Tx) error {
+	_ = n.fsys.S.View(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 		_, nd, nid, err := np.parent(tx)
 		if err == nil {
 			target, err = n.fsys.clash(tx, nd, nid, newName, nil)
@@ -585,14 +601,14 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 		}
 		defer release()
 	}
-	err := n.fsys.S.Update(ctx, func(tx *store.Tx) error {
+	err := n.fsys.S.Update(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 		_, d, id, err := n.parent(tx)
 		if err != nil {
 			return err
 		}
 		src, err := tx.Child(d, id, name)
 		if err != nil || src == nil {
-			return errors.Join(err, syscall.ENOENT)
+			return errOr(err, syscall.ENOENT)
 		}
 		if src.RemoteID != "" {
 			return syscall.EPERM
@@ -636,7 +652,7 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 			if old.Dir {
 				cd, cid := dirOf(old)
 				if kids, err := tx.VisibleChildren(cd, cid); err != nil || len(kids) > 0 {
-					return errors.Join(err, syscall.ENOTEMPTY)
+					return errOr(err, syscall.ENOTEMPTY)
 				}
 			}
 			if old.ReadOnly {

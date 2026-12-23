@@ -198,9 +198,17 @@ Scope {
                 else if (s === "wake") { root.sleepState = G.sleepStep(root.sleepState, "wake"); ShellState.wokeAt = Date.now(); }
             }
         }
-        onExited: { root.sleepState = G.sleepStep(root.sleepState, "restart"); relaunch.restart(); }
+        property var plan: ({ fails: 0 })
+        property real since: Date.now()
+        onStarted: since = Date.now()
+        onExited: {
+            root.sleepState = G.sleepStep(root.sleepState, "restart");
+            plan = Proc.restartPlan({ fails: plan.fails, since }, Date.now(), { base: 3000, cap: 300000 });
+            relaunch.interval = plan.delay;
+            relaunch.restart();
+        }
     }
-    Timer { id: relaunch; interval: 3000; onTriggered: logind.running = true }
+    Timer { id: relaunch; onTriggered: logind.running = true }
     property var sleepState: G.SLEEP0
     Connections {
         target: session

@@ -3,11 +3,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower as UP
+import "../lib/powerprofile.js" as M
 
 Singleton {
     id: root
 
-    readonly property var order: ["power-saver", "balanced", "performance"]
+    readonly property var order: M.modes(UP.PowerProfiles.hasPerformanceProfile)
     readonly property var names: ({ [UP.PowerProfile.PowerSaver]: "power-saver", [UP.PowerProfile.Balanced]: "balanced", [UP.PowerProfile.Performance]: "performance" })
     property bool available: false
     readonly property string current: available ? (names[UP.PowerProfiles.profile] ?? "") : ""
@@ -24,7 +25,7 @@ Singleton {
         UP.PowerProfiles.profile = v;
     }
     function cycle(): void {
-        set(order[(order.indexOf(current) + 1) % order.length]);
+        set(M.next(order, current));
     }
 
     Process {

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.config
+import qs.components
 import "../lib/lyrics.js" as L
 
 Singleton {
@@ -32,25 +33,35 @@ Singleton {
         lines = []; plain = ""; index = -1; status = "loading";
         const k = key, artist = p.trackArtist ?? "", title = p.trackTitle ?? "", len = p.lengthSupported ? p.length : 0;
         get(L.queryUrl(artist, title, len), (ok, j) => {
-            if (ok && j && (j.syncedLyrics || j.plainLyrics)) return done(k, j);
+            if (!ok) return missed(k);
+            if (j && (j.syncedLyrics || j.plainLyrics)) return done(k, j);
             get(L.searchUrl(artist, title), (ok2, arr) => {
+                if (!ok2) return missed(k);
                 const hit = Array.isArray(arr) ? (arr.find(x => x.syncedLyrics) ?? arr.find(x => x.plainLyrics)) : null;
                 done(k, hit);
             });
         });
     }
     function done(k: string, j: var): void {
+        retry.succeeded();
         const entry = { lines: L.parseLrc(j?.syncedLyrics ?? ""), plain: j?.plainLyrics ?? "" };
         const c = Object.assign({}, cache); c[k] = entry; cache = c;
         if (k !== key) return;
         lines = entry.lines; plain = entry.plain;
         status = lines.length || plain ? "" : "none";
     }
+    function missed(k: string): void {
+        if (k !== key) return;
+        loadedKey = "";
+        status = "none";
+        retry.failed();
+    }
+    RetryLater { id: retry; active: root.enabled && root.users > 0; onDue: root.fetch() }
     function get(url: string, cb: var): void {
         const x = new XMLHttpRequest();
         x.onreadystatechange = () => {
             if (x.readyState !== XMLHttpRequest.DONE) return;
-            if (x.status !== 200) { cb(false, null); return; }
+            if (x.status !== 200) { cb(x.status === 404, null); return; }
             try { cb(true, JSON.parse(x.responseText)); } catch (e) { cb(false, null); }
         };
         x.open("GET", url);

@@ -279,7 +279,8 @@ The shell reloads by itself when its files change. If you installed the `login` 
 `--uninstall` removes the `~/.config/quickshell/hoangducdt` link, every `include "sell-*.kdl"` line of
 `config.kdl` (backed up + validated) and the lines the shell added to `kitty.conf`, `gtk.css`,
 `config.fish`, and deletes the colour-template files it made (not the ones you edited since). It does **not** remove packages and keeps your data in `~/.config/hoangducdt` and
-`~/.local/state/hoangducdt`. The rest, by hand if you want:
+`~/.local/state/hoangducdt`. If you set autologin, the lid, your own DNS or the wired card's name in the shell, it asks before undoing them (needs sudo; `--yes`: undoes them at once).
+The rest, by hand if you want:
 
 ```sh
 # login / boot screen (if applied)

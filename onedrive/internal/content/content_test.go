@@ -424,7 +424,7 @@ func TestHydrateKeepsRunsBeforeABreak(t *testing.T) {
 
 func TestStalledDownloadGivesUp(t *testing.T) {
 	e := setup(t, Options{ReadAhead: -1, StallTimeout: 200 * time.Millisecond}, 4*bs)
-	e.srv.StallAfter = bs + 3
+	e.srv.StallDownloads(bs + 3)
 	done := make(chan error, 1)
 	go func() { done <- e.c.Hydrate(ctx, e.item(t)) }()
 	select {
@@ -438,7 +438,7 @@ func TestStalledDownloadGivesUp(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("a stalled download never gave up")
 	}
-	e.srv.StallAfter = 0
+	e.srv.StallDownloads(0)
 	if err := e.c.Hydrate(ctx, e.item(t)); err != nil {
 		t.Fatalf("after the stall: %v", err)
 	}

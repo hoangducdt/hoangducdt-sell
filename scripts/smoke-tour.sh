@@ -27,8 +27,11 @@ if [ "${1:-}" = --inside ]; then
         for p in dashboard quickactions ai cheatsheet session wallpaper; do
             step "panel $p"; ipc shell toggle "$p" >/dev/null; settle; panel_is "$p" "panel $p"; ipc shell toggle "$p" >/dev/null
         done
-        for p in main notifs hotspot recordings wifi bluetooth; do
+        for p in main notifs hotspot recordings; do
             step "syspanel $p"; ipc shell syspanel "$p" >/dev/null; settle; panel_is syspanel "syspanel $p"; ipc shell syspanel "$p" >/dev/null
+        done
+        for p in wifi bluetooth; do
+            step "syspanel $p opens network"; ipc shell syspanel "$p" >/dev/null; settle; panel_is network "syspanel $p"; ipc shell network "$p" >/dev/null
         done
         for p in wifi bluetooth audio; do
             step "network $p"; ipc shell network "$p" >/dev/null; settle; panel_is network "network $p"; ipc shell network "$p" >/dev/null

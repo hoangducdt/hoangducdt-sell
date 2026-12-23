@@ -6,6 +6,7 @@ import qs.theme
 import qs.services
 
 PanelWindow {
+    ScaleRepaint {}
     id: dw
 
     property bool open: false

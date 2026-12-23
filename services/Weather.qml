@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
+import qs.components
 import "../lib/weather.js" as Wx
 import "../lib/period.js" as P
 import "../lib/automode.js" as AM
@@ -24,6 +25,7 @@ Singleton {
     property string fetchedUnit: unit
     readonly property string unitLabel: fetchedUnit === "f" ? "°F" : "°C"
     readonly property real intervalMs: P.periodMs(Config.get("weather.interval", 30), 60000, 30, 5, 1440)
+    RetryLater { id: retry; active: root.users > 0 && root.city !== ""; onDue: root.refresh() }
     onUnitChanged: if (fetchedFor !== "") Qt.callLater(refresh)
     Timer { interval: root.intervalMs; repeat: true; running: root.users > 0 && root.city !== ""; onTriggered: root.refresh() }
 
@@ -68,6 +70,7 @@ Singleton {
             error = forecast ? "" : I18n.tr("Dữ liệu thời tiết lỗi");
             fetchedAt = Date.now();
             fetchedFor = forCity;
+            if (!cities.some(n => others[n]?.error)) retry.succeeded();
         });
     }
     readonly property var alerts: Wx.alerts(forecast, fetchedUnit)
@@ -119,8 +122,8 @@ Singleton {
                 + (root.unit === "f" ? "&temperature_unit=fahrenheit" : ""), j => {
                 const b = Wx.parseBrief(j);
                 done(b ? Object.assign({ place: r.name }, b) : { error: true });
-            }, () => done({ error: true }));
-        }, () => done({ error: true }));
+            }, () => { done({ error: true }); retry.failed(); });
+        }, () => { done({ error: true }); retry.failed(); });
     }
     function getJson(url: string, cb: var, fail: var): void {
         const xhr = new XMLHttpRequest();
@@ -138,7 +141,7 @@ Singleton {
         const xhr = new XMLHttpRequest();
         xhr.onreadystatechange = () => {
             if (xhr.readyState !== XMLHttpRequest.DONE || forCity !== root.city) return;
-            if (xhr.status !== 200) { root.error = I18n.tr("Không tải được thời tiết"); return; }
+            if (xhr.status !== 200) { retry.failed(); root.error = I18n.tr("Không tải được thời tiết"); return; }
             try { cb(JSON.parse(xhr.responseText)); } catch (e) { root.error = I18n.tr("Dữ liệu thời tiết lỗi"); }
         };
         xhr.open("GET", url);

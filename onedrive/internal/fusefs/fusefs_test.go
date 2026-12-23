@@ -107,11 +107,7 @@ func list(t *testing.T, dir string) []string {
 
 func ino(t *testing.T, p string) uint64 {
 	t.Helper()
-	var st syscall.Stat_t
-	if err := syscall.Stat(p, &st); err != nil {
-		t.Fatal(err)
-	}
-	return st.Ino
+	return statT(t, p).Ino
 }
 
 func xattr(t *testing.T, p, name string) string {
@@ -161,7 +157,11 @@ func TestBrowseAndRead(t *testing.T) {
 		t.Fatal(err)
 	}
 	var sfs syscall.Statfs_t
-	if err := syscall.Statfs(e.mnt, &sfs); err != nil || uint64(sfs.Blocks)*uint64(sfs.Bsize) != 1<<40 {
+	err = syscall.Statfs(e.mnt, &sfs)
+	for i := 0; errors.Is(err, syscall.EINTR) && i < 20; i++ {
+		err = syscall.Statfs(e.mnt, &sfs)
+	}
+	if err != nil || uint64(sfs.Blocks)*uint64(sfs.Bsize) != 1<<40 {
 		t.Fatalf("statfs %+v %v", sfs, err)
 	}
 }

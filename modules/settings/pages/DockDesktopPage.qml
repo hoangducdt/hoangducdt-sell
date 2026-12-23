@@ -153,7 +153,7 @@ ColumnLayout {
                     readonly property var acts: ["", "overview", "launcher", "dashboard", "syspanel", "ai", "wallpaper", "session", "scratch"]
                     readonly property var labels: [I18n.tr("Không"), I18n.tr("Tổng quan niri"), "Launcher", "Dashboard", I18n.tr("Bảng hệ thống"), "AI", I18n.tr("Hình nền"), I18n.tr("Menu nguồn"), I18n.tr("Terminal thả xuống")]
                     readonly property bool blocked: ["top", "bottom", "left", "right"].includes(modelData.k)
-                        && ((Theme.barOn && Theme.barEdge === modelData.k) || (Config.get("dock.enabled", true) && Theme.dockEdge === modelData.k))
+                        && Quickshell.screens.every(s => (Theme.barOn && Theme.barEdgeFor(s.name) === modelData.k) || (Config.get("dock.enabled", true) && Theme.dockEdgeFor(s.name) === modelData.k))
                     enabled: !blocked
                     opacity: blocked ? 0.5 : 1
                     icon: modelData.i; title: I18n.tr("Góc nóng: ") + modelData.t

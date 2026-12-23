@@ -33,14 +33,16 @@ tr=$(printf '%s' "$out" | sed -n "s/^(objectpath '\([^']*\)'.*/\1/p")
 gdbus monitor --session --dest org.bluez.obex --object-path "$tr" > "$log" 2>/dev/null &
 mpid=$!
 
-i=0
-while [ "$i" -lt 1200 ]; do
-    st=$(obex --object-path "$tr" --method org.freedesktop.DBus.Properties.Get org.bluez.obex.Transfer1 Status 2>/dev/null) || break
+prop() { obex --object-path "$tr" --method org.freedesktop.DBus.Properties.Get org.bluez.obex.Transfer1 "$1" 2>/dev/null; }
+still=0 sent=""
+while [ "$still" -lt 1200 ]; do
+    st=$(prop Status) || break
     case "$st" in *complete*) end "@done" 0 ;; *error*) end "@fail rejected" 1 ;; esac
+    now=$(prop Transferred) || now=$sent
+    if [ "$now" = "$sent" ]; then still=$((still + 1)); else still=0 sent=$now; fi
     sleep 0.5
-    i=$((i + 1))
 done
-[ "$i" -ge 1200 ] && end "@fail timeout" 1
+[ "$still" -ge 1200 ] && end "@fail timeout" 1
 sleep 0.3
 grep -q "'complete'" "$log" && end "@done" 0
 end "@fail rejected" 1

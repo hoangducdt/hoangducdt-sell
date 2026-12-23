@@ -47,16 +47,17 @@ Singleton {
         connProc.command = password ? ["nmcli", "-w", "30", "--ask", "device", "wifi", "connect", ssid] : ["nmcli", "-w", "30", "device", "wifi", "connect", ssid];
         connProc.running = true;
     }
-    function connectHidden(ssid: string, password: string): bool {
+    function connectHidden(ssid: string, password: string): string {
         const argv = Nm.hiddenArgv(ssid, password);
-        if (!argv || connProc.running) return false;
+        if (!argv) return "invalid";
+        if (connProc.running) return "busy";
         connecting = ssid;
         lastError = "";
         connWatchdog.restart();
         connProc.password = password;
         connProc.command = argv;
         connProc.running = true;
-        return true;
+        return "";
     }
     function forget(ssid: string): void {
         const uuid = Nm.savedUuid(saved, ssid);

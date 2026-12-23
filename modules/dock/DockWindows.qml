@@ -16,7 +16,7 @@ Variants {
         id: win
         required property ShellScreen modelData
 
-        readonly property var req: ShellState.winPreview && ShellState.winPreview.screen === modelData.name ? ShellState.winPreview : null
+        readonly property var req: ShellState.winPreview && ShellState.winPreview.screen === modelData?.name ? ShellState.winPreview : null
         property real lastX: 0
         onReqChanged: if (req) lastX = req.x
         readonly property string appKey: String(req?.item?.appId ?? "").toLowerCase()
@@ -27,7 +27,7 @@ Variants {
             iconIn: ShellState.winPreviewIcon
             cardIn: hover.hovered
             allowed: win.wins.length > 0 && ShellState.openPanel === ""
-            onExpired: if (ShellState.winPreview?.screen === win.modelData.name) ShellState.winPreview = null
+            onExpired: if (ShellState.winPreview?.screen === (win.modelData?.name ?? "")) ShellState.winPreview = null
         }
         readonly property bool open: hold.open
 
@@ -42,15 +42,15 @@ Variants {
         mask: Region { item: card.panel }
         BackgroundEffect.blurRegion: card.shown && Theme.transparency.enabled ? (merge.active ? merge.blur : card.blurShape) : null
 
-        DockMerge { id: merge; panelCard: card; screenName: win.modelData.name }
+        DockMerge { id: merge; panelCard: card; screenName: (win.modelData?.name ?? "") }
 
         EdgePanel {
             id: card
             drawShape: !merge.active
-            edges: [Theme.dockEdgeFor(win.modelData.name)]
+            edges: [Theme.dockEdgeFor(win.modelData?.name ?? "")]
             align: "at"
             at: win.req ? win.req.x : win.lastX
-            lift: Math.max(0, (ShellState.dockSpans[win.modelData.name]?.reach ?? 0) - (insets[from] ?? 0))
+            lift: Math.max(0, (ShellState.dockSpans[win.modelData?.name ?? ""]?.reach ?? 0) - (insets[from] ?? 0))
             open: win.open
             padding: Theme.padding.small
             panelWidth: row.implicitWidth + Theme.padding.small * 2

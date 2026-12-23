@@ -155,10 +155,12 @@ Singleton {
         id: fetchLogos
 
         property var wanted: null
+        readonly property bool onBattery: Battery.onBattery
+        onOnBatteryChanged: if (!onBattery && Config.get("appearance.export.kitty", true)) make()
         function make(): void {
             const c = Theme.colors;
             wanted = ["nice", "-n", "19", "python3", "-I", Quickshell.shellDir + "/scripts/gen-fetch-logos.py",
-                      Paths.cacheDir + "/fetch-logos", c.m3primary, c.m3secondary, c.m3tertiary, c.m3surface];
+                      Paths.cacheDir + "/fetch-logos", c.m3primary, c.m3secondary, c.m3tertiary, c.m3surface].concat(Battery.onBattery ? ["--cheap"] : []);
             if (!running) startWanted();
         }
         function startWanted(): void {

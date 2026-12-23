@@ -96,11 +96,11 @@ func TestPinFreeUnpin(t *testing.T) {
 
 func statT(t *testing.T, p string) *syscall.Stat_t {
 	t.Helper()
-	var st syscall.Stat_t
-	if err := syscall.Stat(p, &st); err != nil {
+	st, err := os.Stat(p)
+	if err != nil {
 		t.Fatal(err)
 	}
-	return &st
+	return st.Sys().(*syscall.Stat_t)
 }
 
 func TestFreeDropsKernelPages(t *testing.T) {

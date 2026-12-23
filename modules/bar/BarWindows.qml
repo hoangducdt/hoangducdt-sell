@@ -14,7 +14,7 @@ Variants {
         id: host
         required property ShellScreen modelData
 
-        readonly property var req: ShellState.barPreview && ShellState.barPreview.screen === modelData.name ? ShellState.barPreview : null
+        readonly property var req: ShellState.barPreview && ShellState.barPreview.screen === modelData?.name ? ShellState.barPreview : null
         property real lastX: 0
         onReqChanged: if (req) lastX = req.x
         readonly property var target: req ? Niri.windows.find(w => w.id === req.id) ?? null : null
@@ -25,7 +25,7 @@ Variants {
             cardIn: hover.hovered
             allowed: !!host.target && ShellState.openPanel === ""
             thumbs: thumb.item ? [thumb.item] : []
-            onExpired: if (ShellState.barPreview?.screen === host.modelData.name) ShellState.barPreview = null
+            onExpired: if (ShellState.barPreview?.screen === (host.modelData?.name ?? "")) ShellState.barPreview = null
         }
 
         visible: hold.open || card.shown
@@ -41,7 +41,7 @@ Variants {
 
         EdgePanel {
             id: card
-            edges: [Theme.barEdgeFor(host.modelData.name)]
+            edges: [Theme.barEdgeFor(host.modelData?.name ?? "")]
             align: "at"
             at: host.req ? host.req.x : host.lastX
             open: hold.open

@@ -76,7 +76,7 @@ strip_lines() {
     local kind="$1" f="$2" re="$3" tmp
     [ -f "$f" ] && grep -qE "$re" "$f" || return 0
     tmp="$(mktemp)"
-    awk -v re="$re" '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) { if (l[i] ~ re) continue; if (l[i] ~ /^# màu theo theme của shell/ && i < NR && l[i + 1] ~ re) continue; print l[i] } }' "$f" > "$tmp"
+    RE="$re" awk '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) { if (l[i] ~ ENVIRON["RE"]) continue; if (l[i] ~ /^# màu theo theme của shell/ && i < NR && l[i + 1] ~ ENVIRON["RE"]) continue; print l[i] } }' "$f" > "$tmp"
     if [ "$DRY" = 1 ]; then echo "[dry-run] $(t "bỏ dòng của shell khỏi %1" "$f")"; rm -f "$tmp"; return 0; fi
     bash "$repo/scripts/app-cfg-write.sh" "$kind" < "$tmp" || echo "$(t "Cảnh báo: không sửa được %1" "$f")" >&2
     rm -f "$tmp"
@@ -115,6 +115,18 @@ if [ "$MODE" = uninstall ]; then
     if [ -x "$sys/usr/lib/hoangducdt/sddm-install" ] && { [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] || [ -d "$sys/usr/share/sddm/themes/hoangducdt" ]; } \
         && ask "$(t "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)")"; then
         run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
+    fi
+    left=()
+    for h in autologin:etc/sddm.conf.d/zz-hoangducdt-autologin.conf lid:etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf \
+        nm-dns:etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf lan-name:etc/systemd/network/10-lan.link; do
+        if [ -x "$sys/usr/lib/hoangducdt/${h%%:*}" ] && [ -e "$sys/${h#*:}" ]; then left+=("$h"); fi
+    done
+    if [ "${#left[@]}" -gt 0 ]; then
+        if ask "$(t "Bỏ thiết lập hệ thống đã đặt trong shell: %1? (cần sudo)" "$(printf '%s\n' "${left[@]%%:*}" | paste -sd' ')")"; then
+            for h in "${left[@]}"; do run sudo "$sys/usr/lib/hoangducdt/${h%%:*}" clear || echo "$(t "Cảnh báo: chưa bỏ được /%1" "${h#*:}")" >&2; done
+        else
+            for h in "${left[@]}"; do say "$(t "Vẫn còn hiệu lực: /%1" "${h#*:}")"; done
+        fi
     fi
     helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
     if [ -e "$LEDRULE" ]; then
@@ -237,11 +249,20 @@ if [ "$OD_DO" = 1 ]; then
     fi
     progress "$(t "%1: build và cài" "$od_names")"
     tmpd_od="$(mktemp)"
-    run sudo -k 2>/dev/null || true
+    [ -n "${SELL_AUR_CMD:-}" ] || run sudo -k 2>/dev/null || true
+    od_build_off_tty() {
+        setsid -w bash "$odbuild" </dev/null &
+        local pid=$! rc
+        # shellcheck disable=SC2064
+        trap "kill -TERM -- -$pid 2>/dev/null; exit 130" INT TERM HUP
+        wait "$pid"; rc=$?
+        trap - INT TERM HUP
+        return $rc
+    }
     if [ "$DRY" = 1 ]; then
         run bash "$odbuild"
         for a in "${OD_ON[@]}"; do run systemctl --user enable --now "sell-$a.service"; done
-    elif out="$(bash "$odbuild" 2>"$tmpd_od")"; then
+    elif out="$(od_build_off_tty 2>"$tmpd_od")"; then
         for a in "${OD_ON[@]}"; do
             run systemctl --user enable --now "sell-$a.service" >/dev/null 2>&1 && { rm -f -- "$(od_pend "$a")"; continue; }
             if run systemctl --user enable "sell-$a.service" >/dev/null 2>&1; then

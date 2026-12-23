@@ -28,14 +28,14 @@ ColumnLayout {
     spacing: Theme.spacing.small
     Component.onCompleted: reload()
 
-    Timer {
+    SaveTimer {
         id: saveLater
         interval: 700
         onTriggered: {
-            const from = page.base, text = A.serialize(page.model);
+            const from = page.base, text = A.serialize(page.model), changed = I18n.tr("tệp đã đổi ở nơi khác; đã nạp lại bản mới, hãy sửa lại");
             page.dirty = false;
             page.base = text;
-            NiriCfg.edit("animation", t => { if (t !== from) throw I18n.tr("tệp đã đổi ở nơi khác; đã nạp lại bản mới, hãy sửa lại"); return text; });
+            NiriCfg.edit("animation", t => { if (t !== from) throw changed; return text; });
         }
     }
 
@@ -45,7 +45,7 @@ ColumnLayout {
         text: I18n.tr("Hiệu ứng chuyển động của niri. Lưu vào ~/.config/niri/") + (NiriCfg.files["animation"] ?? "cfg/animation.kdl") + I18n.tr(" — có sao lưu, niri kiểm tra trước khi giữ.")
     }
     MissingCfg { file: "animation" }
-    StyledText { visible: text !== ""; text: NiriCfg.said("animation"); size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    SavedNote { file: "animation" }
 
     RowLayout {
         visible: page.loaded

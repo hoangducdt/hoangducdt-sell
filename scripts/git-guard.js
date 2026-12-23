@@ -38,7 +38,16 @@ const SIGN_KEY = /^(commit\.gpgsign|tag\.gpgsign|user\.signingkey|gpg\..+)$/i, S
 const SIGN_WHY = "Claude không đổi cấu hình ký commit (commit/tag.gpgsign, user.signingkey, gpg.*): máy đám mây ký bằng khoá của Claude — commit phải là của người dùng. Ký bằng khoá riêng: người dùng tự đặt.";
 
 const GIT_LOOKUP = /(\$\(|`)\s*(command\s+-v|which|type\s+-[pP])\s+([\w./-]*\/)?git\s*(\)|`)/g;
-function segments(cmd) {
+const SHELL_NAME = "(?:(?:ba|z|da|k|fi|a)?sh|\\$\\{?SHELL\\}?)";
+const DOC_TO_SHELL = new RegExp("(?:^|[\\s;&|(/])" + SHELL_NAME + "(?:\\s+-[oO]\\s+\\w+|\\s+-[^\\s<>|;&]+)*\\s*(?=$|[<>|;&)]|\\d[<>])"
+    + "|(?:^|[\\s;&|(/])" + SHELL_NAME + "\\s[^|;&<]*(?:-\\w*s(?=\\s|$)|/dev/(?:stdin|fd/0))|(?:^|[\\s;&|(])(?:source|\\.)\\s+/dev/(?:stdin|fd/0)");
+const TEXT_TO_SHELL = new RegExp("(?:^|[\\s;&|(])eval\\s|(?:^|[\\s;&|(/])" + SHELL_NAME + "\\s+(?:-\\S+\\s+)*-\\w*c\\s");
+function docRunsInShell(text, at, eol) {
+    const before = text.slice(0, at).replace(/\\\n/g, " "), start = before.lastIndexOf("\n") + 1;
+    const head = before.slice(start);
+    return TEXT_TO_SHELL.test(head) || DOC_TO_SHELL.test((head + text.slice(at, eol)).replace(/<<-?\s*(['"]?)\w+\1/g, "<<").replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, "TEXT"));
+}
+function segments(cmd, toShell) {
     const out = [], s = String(cmd || "").replace(GIT_LOOKUP, "git");
     let words = [], w = null, q = "", qbuf = "";
     const endWord = () => { if (w !== null) words.push(w); w = null; };
@@ -46,7 +55,7 @@ function segments(cmd) {
     for (let i = 0; i < s.length; i++) {
         const c = s[i];
         if (q) {
-            if (c === q) { if (q === '"' || q === "'") out.push(...quoted(segments(qbuf))); q = ""; continue; }
+            if (c === q) { if (q === '"' || q === "'") out.push(...quoted(segments(qbuf, TEXT_TO_SHELL.test(words.join(" ") + " ")))); q = ""; continue; }
             if (q === '"' && c === "\\" && i + 1 < s.length) { w += s[++i]; qbuf += s[i]; continue; }
             w += c; qbuf += c; continue;
         }
@@ -59,6 +68,7 @@ function segments(cmd) {
             out.push(...segments(s.slice(i + hd[0].length, nl < 0 ? s.length : nl)).map(w => Object.assign(w, { quoted: false })));
             if (nl < 0) { i = s.length; continue; }
             const m = ends.exec(s.slice(nl + 1));
+            if (toShell || docRunsInShell(s, i, nl)) out.push(...segments(s.slice(nl + 1, m ? nl + 1 + m.index : s.length), true));
             i = m ? nl + 1 + m.index + m[0].length : s.length;
             continue;
         }
@@ -225,7 +235,10 @@ function strings(v) {
 }
 function withoutText(cmd) {
     let s = String(cmd || "");
-    s = s.replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\n|\)|$)/g, "<<DOC");
+    s = s.replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\n|\)|$)/g, (doc, q, tag, at, all) => {
+        const nl = doc.indexOf("\n");
+        return docRunsInShell(all, at, at + nl) ? doc.slice(nl) : "<<DOC";
+    });
     return s.replace(/(^|\s)(-[A-Za-z]*m|--message|-b|--body|-t|--title|--notes)(=|\s+)("(?:[^"\\]|\\.)*"|'[^']*')/g, "$1$2 MSG");
 }
 function looseSegments(cmd) {

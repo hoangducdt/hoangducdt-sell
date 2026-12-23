@@ -25,7 +25,7 @@ Singleton {
         if (on) { ready = false; run(boot ? "load" : "enable"); }
         else { if (!boot) run("disable"); else ready = true; }
     }
-    function save(): void { if (on && ready) run("save"); }
+    function save(): void { if (on && ready && pending === "") run("save"); }
     function discard(): void { if (on) run("discard"); }
 
     property string pending: ""

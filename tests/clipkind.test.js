@@ -32,7 +32,8 @@ test("action: what Ctrl+Enter does per kind (argv / copy), QR only for a url", (
     assert.deepEqual(K.action(K.classify("rgb(1, 2, 3)")), { label: "Chép dạng hex", copy: "#010203" });
     assert.deepEqual(K.action(K.classify("/tmp/x")), { label: "Mở tệp", argv: ["xdg-open", "/tmp/x"] });
     assert.equal(K.action(K.classify("hello")), null);
-    assert.deepEqual(K.qrArgv("https://a.vn", "/c/qr.png").slice(3), ["sh", "/c/qr.png", "https://a.vn"]);
+    const qr = K.qrArgv("https://a.vn", "/c/qr.png");
+    assert.deepEqual([qr.command.slice(3), qr.environment], [["sh", "/c/qr.png"], { SELL_TEXT: "https://a.vn" }]);
     assert.ok(K.whole("https://a.vn"));
     assert.ok(!K.whole("https://a.vn/very-long…"));
     assert.ok(!K.whole("x".repeat(100)));

@@ -12,6 +12,7 @@ import "../../lib/gamedesk.js" as G
 import "../../lib/audiostreams.js" as AS
 
 PanelWindow {
+    ScaleRepaint {}
     id: win
 
     readonly property bool open: GameHud.deskOpen

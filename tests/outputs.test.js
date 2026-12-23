@@ -209,3 +209,29 @@ test("an output block in another file: its own lines come along, and it is repor
     assert.doesNotMatch(k, /DP-7|no overrides/);
     assert.deepEqual(O.foreign([{ name: "Maker M 1", port: "DP-1" }, { name: "DP-3", port: "DP-3" }], user, Kdl.parse), ["DP-1"]);
 });
+
+test("Apply keeps focus-at-startup and on-demand VRR written in the user's own file when only the scale changed (audit 13 S3#1)", () => {
+    const raw = { name: "DP-1", make: "Maker", model: "M", serial: "1" }, user = 'output "Maker M 1" {\n    variable-refresh-rate on-demand=true\n    focus-at-startup\n}\n';
+    const t = O.target(raw, [raw]);
+    const live = text => ({ vrr: O.vrrMode(t, text, Kdl.parse, false, user), focus: O.startFocus(t, text, Kdl.parse, user) });
+    assert.deepEqual(live(""), { vrr: "demand", focus: true });
+    const k = O.toKdl([{ ...t, scale: 1.25, ...live("") }], "", Kdl, user);
+    assert.match(k, /variable-refresh-rate on-demand=true/);
+    assert.match(k, /focus-at-startup/);
+    const off = O.toKdl([{ ...t, scale: 1.25, vrr: "off", focus: false }], k, Kdl, user);
+    assert.deepEqual(live(off), { vrr: "off", focus: false });
+});
+
+test("a block named the way niri prints it (no serial → Unknown, any letter case) belongs to that screen (audit 13 S3#2)", () => {
+    const raw = { name: "eDP-1", make: "BOE", model: "NE160", serial: null }, t = O.target(raw, [raw]);
+    for (const id of ["BOE NE160 Unknown", "boe ne160 unknown", "edp-1"]) {
+        const user = `output "${id}" {\n    background-color "#111"\n}\n`;
+        assert.deepEqual(O.foreign([t], user, Kdl.parse), ["eDP-1"], id);
+        const k = O.toKdl([{ ...t, scale: 1.5 }], "", Kdl, user);
+        assert.match(k, /output "eDP-1" \{\n\s+background-color "#111"/, id);
+        const again = O.toKdl([{ ...t, scale: 2 }], k.replace('"eDP-1"', `"${id}"`), Kdl, "");
+        assert.equal(again.match(/^output /gm).length, 1, id + "\n" + again);
+        assert.match(again, /output "eDP-1" \{\n\s+background-color "#111"\n\s+scale 2/, id);
+    }
+    assert.deepEqual(O.foreign([O.target({ name: "DP-9" }, [])], 'output "Unknown Unknown Unknown" { off; }', Kdl.parse), []);
+});

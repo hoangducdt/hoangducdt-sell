@@ -22,6 +22,7 @@ StyledRect {
         height: root.thick - 8
         rotation: root.vertical ? 90 : 0
         style: Config.forScreen("bar", root.screenName, "visualiser.style", "centered")
+        active: !ShellState.locked
         bands: 20
         peak: true
         gap: 0.3

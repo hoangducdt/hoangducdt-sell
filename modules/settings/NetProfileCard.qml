@@ -50,6 +50,12 @@ ColumnLayout {
         dnsFb = dnsMode === "shared" ? [] : pick.fallbacks;
         lanName = cardDev; lanMsg = "";
         problems = {}; saved = false;
+        shownForm = JSON.stringify(form());
+    }
+    property string shownForm: ""
+    function follow(): void {
+        const typed = JSON.stringify(form()) !== shownForm, stored = saved && NetProfiles.errorUuid !== prof.uuid;
+        if (!typed || stored) reset();
     }
     function form(): var {
         return { autoconnect: ac, mtu: mtu, metered: metered, mac: mac,
@@ -74,7 +80,7 @@ ColumnLayout {
     readonly property string problemLine: [problemText(4, problems.v4 ?? ""), problemText(6, problems.v6 ?? ""),
         problems.mtu ? I18n.tr("MTU từ 68 đến 65535") : ""].filter(x => x).join(" · ")
 
-    onProfChanged: reset()
+    onProfChanged: follow()
     Component.onCompleted: reset()
     Layout.fillWidth: true
     spacing: Theme.spacing.small

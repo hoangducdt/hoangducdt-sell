@@ -64,7 +64,7 @@ Singleton {
             onSurfaceVariant: _hex(c.m3onSurfaceVariant), outline: _hex(c.m3outline), error: _hex(c.m3error),
             secondary: _hex(c.m3secondary), tertiary: _hex(c.m3tertiary),
             deskPrimary: _hex(d.m3primary), deskOnPrimary: _hex(d.m3onPrimary), deskSecondary: _hex(d.m3secondary), deskTertiary: _hex(d.m3tertiary),
-            deskOnSurface: _hex(d.m3onSurface), deskOnSurfaceVariant: _hex(d.m3onSurfaceVariant), deskOutline: _hex(d.m3outline)
+            deskOnSurface: _hex(d.m3onSurface), deskOnSurfaceVariant: _hex(d.m3onSurfaceVariant), deskOutline: _hex(d.m3outline), deskSurface: _hex(d.m3surface)
         }, { font: Theme.fontFamily, language: I18n.lang, hour12: Theme.hour12, radius: Theme.rounding.normal,
              radiusLarge: Theme.rounding.large, fontSmall: Theme.fontSize.small, fontLarger: Theme.fontSize.larger, light: Theme.light,
              layout: LL.encode(opts.layout ?? LL.fromLegacy(opts)), preview: preview,

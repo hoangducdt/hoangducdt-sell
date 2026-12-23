@@ -33,7 +33,7 @@ Singleton {
     function extraOf(o: var): var {
         const turning = AutoRotate.available && !AutoRotate.locked && Ar.builtin([o.name]) === o.name;
         return { transform: turning ? undefined : Out.transformName(o.logical?.transform),
-                 vrr: o.vrr_supported ? Out.vrrMode({ name: Out.outputId(o, outs), port: o.name }, DisplayApply.text, Kdl.parse, o.vrr_enabled ?? false) : undefined };
+                 vrr: o.vrr_supported ? Out.vrrMode(Out.target(o, outs), DisplayApply.text, Kdl.parse, o.vrr_enabled ?? false, NiriConf.userKdl) : undefined };
     }
     function forget(k: string): void {
         const p = Object.assign({}, profiles);

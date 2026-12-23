@@ -1,4 +1,5 @@
 import QtQuick
+import qs.components
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
@@ -28,6 +29,7 @@ Scope {
     Variants {
         model: Config.get("screenCorners.enabled", true) && scope.radius > 0 ? Quickshell.screens.filter(s => !Niri.fullscreenOn(s.name)) : []
         PanelWindow {
+            ScaleRepaint {}
             required property ShellScreen modelData
             screen: modelData
             color: "transparent"

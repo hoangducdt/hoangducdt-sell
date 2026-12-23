@@ -99,6 +99,7 @@ Item {
                     locked: ShellState.locked, performance: Theme.calm, idle: Idle.videoIdle, dimming: Idle.blanking })
                 autoPlay: !hidden
                 onHiddenChanged: hidden ? pause() : play()
+                onSourceChanged: if (!hidden && visible) play()
             }
         }
     }

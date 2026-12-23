@@ -556,7 +556,7 @@ DrawerWindow {
     Process {
         id: decoder
         property string line: ""
-        command: ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c 20000', "sh", line]
+        command: ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c 20000', "sh", Cb.idOnly(line)]
         stdout: StdioCollector { onStreamFinished: win.decoded = { line: decoder.line, text: text } }
     }
     property var editRow: null

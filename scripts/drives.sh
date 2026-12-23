@@ -49,7 +49,7 @@ add)
     new=$(mktemp "$FSTAB.XXXXXX")
     trap 'rm -f -- "$new"' EXIT
     { cat -- "$FSTAB"; [ -z "$(tail -c1 -- "$FSTAB")" ] || echo; printf 'UUID=%s %s auto %s 0 0\n' "$uuid" "$mp" "$OPTS"; } > "$new"
-    pe=$({ findmnt --verify --tab-file "$new" 2>&1 || true; } | sed -n 's/^\([0-9][0-9]*\) parse errors.*/\1/p')
+    pe=$({ LC_ALL=C findmnt --verify --tab-file "$new" 2>&1 || true; } | sed -n 's/^\([0-9][0-9]*\) parse errors\{0,1\}.*/\1/p')
     [ "${pe:-0}" = 0 ] || die "fstab would not parse (findmnt --verify): nothing changed"
     replace "$new"
     sys mkdir -p -- "$mp"

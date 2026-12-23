@@ -14,6 +14,7 @@ import "../../lib/settingsjump.js" as J
 import "pages"
 
 PanelWindow {
+    ScaleRepaint {}
     id: win
 
     property int page: 0
@@ -237,6 +238,15 @@ PanelWindow {
                 interactive: contentHeight > height
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
+                property Item current: null
+                function reveal(): void {
+                    if (!current?.visible) return;
+                    const y = current.mapToItem(railCol, 0, 0).y;
+                    if (y < contentY) contentY = Math.max(0, y - Theme.spacing.normal);
+                    else if (y + current.height > contentY + height) contentY = Math.max(0, Math.min(contentHeight - height, y + current.height + Theme.spacing.normal - height));
+                }
+                onCurrentChanged: Qt.callLater(reveal)
+                onHeightChanged: Qt.callLater(reveal)
             ColumnLayout {
                 id: railCol
                 width: railFlick.width
@@ -285,6 +295,8 @@ PanelWindow {
                         readonly property var modelData: railItem.modelData
                         readonly property int index: railItem.index
                         readonly property bool sel: win.page === index
+                        onSelChanged: if (sel) railFlick.current = this
+                        Component.onCompleted: if (sel) railFlick.current = this
                         visible: railItem.shown
                         Layout.fillWidth: true
                         implicitHeight: 42

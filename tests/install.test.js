@@ -154,7 +154,11 @@ test("install.sh --uninstall: every sell-*.kdl include and the lines added to ki
         fs.writeFileSync(path.join(c, "niri/config.kdl"), '// mine\ninclude "sell-colors.kdl"\ninclude "sell-binds.kdl"\ninclude "sell-autostart.kdl"\n');
         fs.mkdirSync(path.join(c, "kitty"), { recursive: true });
         fs.writeFileSync(path.join(c, "kitty/kitty.conf"), "font_size 11\n\n# màu theo theme của shell\ninclude sell-theme.conf\n");
+        const css = ["gtk-3.0", "gtk-4.0"].map(d => path.join(c, d, "gtk.css"));
+        for (const f of css) { fs.mkdirSync(path.dirname(f)); fs.writeFileSync(f, '@import url("mine.css");\n@import url("sell.css");\nwindow { margin: 0; }\n'); }
         const r = s.run("--uninstall");
+        for (const f of css) assert.equal(fs.readFileSync(f, "utf8"), '@import url("mine.css");\nwindow { margin: 0; }\n');
+        assert.doesNotMatch(r.stderr, /awk:/);
         assert.doesNotMatch(fs.readFileSync(path.join(c, "kitty/kitty.conf"), "utf8"), /sell-theme/, r.stderr);
         assert.match(fs.readFileSync(path.join(c, "kitty/kitty.conf"), "utf8"), /font_size 11/);
         assert.doesNotMatch(r.stdout, /sudo bash .*sddm-install\.sh restore/);
@@ -299,6 +303,19 @@ test("install.sh --groups onedrive: go / fuse3 / nautilus-python / xdg-user-dirs
         assert.match(calls, /systemctl --user enable --now sell-onedrive\.service/);
         assert.match(calls, /^sudo -k\n(?:.*\n)*?od-build $/m);
     } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("install.sh called by the installer: the drive build runs in a session of its own and leaves the caller's sudo ticket alone (audit 13 S2#1)", () => {
+    const s = odSandbox("missing");
+    try {
+        fs.writeFileSync(path.join(s.d, "od-build"), `[ "$1" = --check ] && { echo missing; exit 0; }
+read -ra a < /proc/$$/stat; echo "od-build own=$([ "\${a[5]}" = $$ ] && echo yes) tty=\${a[6]} in=$(readlink /proc/$$/fd/0)" >> "${s.log}"\n`, { mode: 0o755 });
+        process.env.SELL_AUR_CMD = "true";
+        const r = s.run("--yes", "--groups", "onedrive");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.match(s.calls(), /^od-build own=yes tty=0 in=\/dev\/null$/m);
+        assert.doesNotMatch(s.calls(), /^sudo -k$/m);
+    } finally { delete process.env.SELL_AUR_CMD; fs.rmSync(s.d, { recursive: true }); }
 });
 
 test("install.sh --groups gdrive / onedrive,gdrive: one build, each chosen drive turned on", () => {

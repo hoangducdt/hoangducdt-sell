@@ -480,7 +480,7 @@ Singleton {
         }
         const limit = Config.get("ai.commandTimeout", 120);
         const p = cmdProc.createObject(root, {
-            command: Proc.guarded(["setsid", "sh", "-c", 'timeout -k 5 "$2" sh -c "$1" 2>&1 | head -c 16000', "sh", cmd, String(limit)]),
+            command: Proc.guarded(A.runArgv(cmd, limit)),
             workingDirectory: dir
         });
         setRun(key, { state: "running", code: 0, out: "" });

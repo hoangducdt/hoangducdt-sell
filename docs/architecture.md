@@ -44,7 +44,7 @@ mindmap
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
       Visualiser · VinylDisc · VSlider · SmoothWheel
-      CfgStore – hàng đợi ghi cấu hình · RerunProcess · Hold – giữ service khi hiện
+      CfgStore – hàng đợi ghi cấu hình · RerunProcess · SaveTimer – lưu nốt khi rời trang · RetryLater – tải lỗi thì thử lại · Hold – giữ service khi hiện · ScaleRepaint – vẽ lại cửa sổ sau khi đổi tỉ lệ
     theme/ + config/
       Theme.qml màu · cỡ · bo góc · cạnh bar/dock theo màn
       Config.qml config.json

@@ -14,7 +14,7 @@ DrawerWindow {
     open: ShellState.openPanel === "dashboard"
     readonly property int tab: ShellState.dashboardTab
     readonly property var tabs: [
-        { label: I18n.tr("Tổng quan"), icon: "dashboard" }, { label: "Media", icon: "music_note" },
+        { label: I18n.tr("Tổng quan"), icon: "dashboard" }, { label: I18n.tr("Media"), icon: "music_note" },
         { label: I18n.tr("Hiệu năng"), icon: "speed" }, { label: I18n.tr("Thời tiết"), icon: "partly_cloudy_day" },
         { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Nhật ký"), icon: "receipt_long" }
     ].concat(Docker.installed ? [{ label: "Docker", icon: "deployed_code" }] : [])

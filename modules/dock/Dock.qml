@@ -19,6 +19,7 @@ Variants {
     }
 
     PanelWindow {
+        ScaleRepaint {}
         id: win
 
         required property ShellScreen modelData

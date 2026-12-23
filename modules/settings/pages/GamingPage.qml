@@ -191,7 +191,7 @@ ColumnLayout {
                         Layout.preferredWidth: 320
                         value: colorRow.cur.charAt(0) === "#" ? colorRow.cur : (colorRow.maker || "#76B900")
                         onPicked: hex => apply.restart()
-                        Timer { id: apply; interval: 300; onTriggered: page.put(colorRow.modelData.k, parent.value) }
+                        SaveTimer { id: apply; interval: 300; onTriggered: page.put(colorRow.modelData.k, parent.value) }
                     }
                 }
             }

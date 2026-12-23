@@ -32,7 +32,7 @@ ColumnLayout {
     Connections { target: NiriCfg; function onJobDone(key: string) { if (key === page.fileKey && !NiriCfg.queue.some(j => j.key === page.fileKey)) page.inflight = []; } }
 
     spacing: Theme.spacing.small
-    Timer {
+    SaveTimer {
         id: flush
         interval: 450
         onTriggered: {
@@ -49,7 +49,7 @@ ColumnLayout {
         text: page.intro + I18n.tr(" Lưu vào ~/.config/niri/") + page.rel + I18n.tr(" — giữ nguyên chú thích, có sao lưu, niri kiểm tra trước khi giữ.")
     }
     MissingCfg { file: page.fileKey }
-    StyledText { visible: text !== ""; text: NiriCfg.said(page.fileKey); size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    SavedNote { file: page.fileKey }
 
     Repeater {
         model: page.loaded ? page.groups : []
@@ -68,7 +68,7 @@ ColumnLayout {
                     sourceComponent: modelData.kind === "env" ? envC : optC
                     Component {
                         id: optC
-                        OptRow { item: ld.modelData; value: page.values[ld.modelData.key]; onChanged: v => { const it = ld.modelData; page.edit(it.key, t => O.write(t, it, v, Kdl)); } }
+                        OptRow { item: ld.modelData; value: page.values[ld.modelData.key]; onChanged: v => { const it = ld.modelData, opts = O, kdl = Kdl; page.edit(it.key, t => opts.write(t, it, v, kdl)); } }
                     }
                 }
             }
@@ -91,15 +91,15 @@ ColumnLayout {
                         Layout.fillWidth: true; boxWidth: 260
                         visible: er.modelData[1] !== null
                         text: er.modelData[1] ?? ""
-                        onCommitted: t => { const n = er.modelData[0]; page.edit("env:" + n, x => O.envSet(x, n, t, Kdl)); }
+                        onCommitted: t => { const n = er.modelData[0], opts = O, kdl = Kdl; page.edit("env:" + n, x => opts.envSet(x, n, t, kdl)); }
                     }
                     StyledText { visible: er.modelData[1] === null; Layout.fillWidth: true; text: I18n.tr("(bỏ biến này cho các app)"); size: "small"; color: Theme.colors.m3outline }
                     Segmented {
                         options: [{ value: true, label: I18n.tr("Đặt") }, { value: false, label: I18n.tr("Bỏ") }]
                         value: er.modelData[1] !== null
-                        onPicked: v => { const n = er.modelData[0]; page.edit("env:" + n, x => O.envSet(x, n, v ? "" : null, Kdl)); }
+                        onPicked: v => { const n = er.modelData[0], opts = O, kdl = Kdl; page.edit("env:" + n, x => opts.envSet(x, n, v ? "" : null, kdl)); }
                     }
-                    IconButton { icon: "delete"; padding: 4; onClicked: { const n = er.modelData[0]; page.edit("env:" + n, x => O.envRemove(x, n, Kdl)); } }
+                    IconButton { icon: "delete"; padding: 4; onClicked: { const n = er.modelData[0], opts = O, kdl = Kdl; page.edit("env:" + n, x => opts.envRemove(x, n, kdl)); } }
                 }
             }
             RowLayout {
@@ -112,7 +112,7 @@ ColumnLayout {
                         const n = envName.text.trim();
                         if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) return;
                         const v = envVal.text;
-                        page.edit("env:" + n, x => O.envSet(x, n, v, Kdl));
+                        const opts = O, kdl = Kdl; page.edit("env:" + n, x => opts.envSet(x, n, v, kdl));
                         envName.text = ""; envVal.text = "";
                     }
                 }

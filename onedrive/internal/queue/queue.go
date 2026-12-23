@@ -745,7 +745,7 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 		case it.CTag != "" && cloud.CTag != it.CTag:
 			if h := cloud.Hash; h != "" {
 				if sn, err := r.snap(ctx, it); err == nil && sn.hash == h {
-					return done, r.uploaded(ctx, it, sn, cloud, st)
+					return done, r.uploaded(ctx, it, sn, cloud, false, st)
 				}
 			}
 			return done, r.conflict(ctx, it, cloud, st)
@@ -797,7 +797,7 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 				return failed, err
 			}
 			if !known {
-				return done, r.uploaded(ctx, it, sn, there, st)
+				return done, r.uploaded(ctx, it, sn, there, false, st)
 			}
 		}
 		return done, r.renameForConflict(ctx, it, st)
@@ -808,7 +808,7 @@ func (r *Runner) upload(ctx context.Context, tr *store.Transfer, it *store.Item,
 	if h := got.Hash; h != "" && h != sn.hash {
 		return failed, fmt.Errorf("queue: %s arrived different (hash %s, sent %s)", it.Name, h, sn.hash)
 	}
-	return done, r.uploaded(ctx, it, sn, got, st)
+	return done, r.uploaded(ctx, it, sn, got, true, st)
 }
 
 func (r *Runner) session(ctx context.Context, tr *store.Transfer, it *store.Item, to remote.Target, sn snapshot) (*remote.Item, outcome, error) {
@@ -910,7 +910,7 @@ func (r *Runner) chunks(ctx context.Context, tr *store.Transfer, it *store.Item,
 	return nil, failed, errors.New("queue: the session wants no more bytes but gave no item")
 }
 
-func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got *remote.Item, st *Stats) error {
+func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got *remote.Item, made bool, st *Stats) error {
 	var ch []delta.Change
 	err := r.S.Update(ctx, func(tx *store.Tx) error {
 		cur, err := tx.Get(it.DriveID, it.ID)
@@ -920,9 +920,11 @@ func (r *Runner) uploaded(ctx context.Context, it *store.Item, sn snapshot, got 
 		newID := got.ID
 		if cur == nil || cur.LocalDeleted {
 			if cur == nil {
-				go func() {
-					_ = r.G.Delete(context.Background(), remote.Ref{DriveID: it.DriveID, ID: newID})
-				}()
+				if made {
+					go func() {
+						_ = r.G.Delete(context.Background(), remote.Ref{DriveID: it.DriveID, ID: newID})
+					}()
+				}
 				return nil
 			}
 			return r.rekey(tx, cur, newID)

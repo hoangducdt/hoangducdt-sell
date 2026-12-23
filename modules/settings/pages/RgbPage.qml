@@ -46,6 +46,7 @@ ColumnLayout {
         RowLayout {
             spacing: Theme.spacing.small
             IconButton { visible: Rgb.active; icon: "refresh"; tooltip: I18n.tr("Dò lại"); onClicked: Rgb.rescan() }
+            InstallChip { visible: !Rgb.installed; packages: ["openrgb"]; onInstalled: Rgb.recheck() }
             CfgSwitch { enabled: Rgb.installed; key: "rgb.enabled"; def: false }
         }
     }
@@ -178,7 +179,7 @@ ColumnLayout {
                 Layout.preferredWidth: 320
                 value: "#" + page.colorsShown[Math.min(page.colorAt, page.colorsShown.length - 1)]
                 onPicked: hex => applyColor.restart()
-                Timer {
+                SaveTimer {
                     id: applyColor; interval: 250
                     onTriggered: { const c = page.colorsShown.slice(); c[Math.min(page.colorAt, c.length - 1)] = R.hex(parent.value); page.put({ colors: c }); }
                 }

@@ -180,3 +180,21 @@ test("askBody shows <br>, <a href> in a name as text; the card keeps each name's
     assert.match(body, /• photo&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;\.png&lt;p&gt;&amp;amp;\.desktop/);
     assert.match(body, /&lt;\/a&gt;\.sh/);
 });
+
+test("receive: a sender that dropped halfway can send again at once (audit 13 S1#23)", async () => {
+    const r = await receiver("accept");
+    try {
+        const info = { alias: "A", version: "2.1", deviceType: "desktop", fingerprint: "a", port: 1, protocol: "http" };
+        const files = { f: { id: "f", fileName: "a.txt", size: 10, fileType: "text/plain" }, g: { id: "g", fileName: "b.txt", size: 1, fileType: "text/plain" } };
+        const ask = () => post(r.port, "/api/localsend/v2/prepare-upload", JSON.stringify({ info, files }));
+        const { sessionId, files: tok } = JSON.parse((await ask()).body);
+        await new Promise(done => {
+            const k = require("node:net").connect(r.port, "127.0.0.1", () => {
+                k.write(`POST /api/localsend/v2/upload?sessionId=${sessionId}&fileId=f&token=${tok.f} HTTP/1.1\r\nHost: x\r\nContent-Length: 10\r\n\r\nabc`);
+                setTimeout(async () => { assert.equal((await ask()).status, 409); k.destroy(); setTimeout(done, 300); }, 300);
+            });
+        });
+        assert.equal((await ask()).status, 200);
+        assert.deepEqual(fs.readdirSync(r.dir), []);
+    } finally { r.stop(); }
+});

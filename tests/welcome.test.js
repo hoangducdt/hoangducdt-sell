@@ -79,3 +79,12 @@ test("a commit subject shows at most N characters and not ci:/test: lines", () =
     const r = W.userSubject("sửa " + "rất ".repeat(60) + "dài");
     assert.ok(r.length <= W.SUBJECT_MAX && r.endsWith("…"), r);
 });
+
+test("userSubject: a long run of audit codes with no dash after it does not hang (CodeQL js/redos)", () => {
+    const { spawnSync } = require("node:child_process"), path = require("node:path");
+    for (const sep of [" ", ", ", "  "]) {
+        const code = `require(${JSON.stringify(path.join(__dirname, "../lib/welcome.js"))}).userSubject("audit 0" + ${JSON.stringify(sep + "a#0")}.repeat(5000) + "!")`;
+        assert.equal(spawnSync(process.execPath, ["-e", code], { timeout: 3000 }).status, 0, JSON.stringify(sep));
+    }
+    assert.equal(W.userSubject("Audit 12 R4#8, R4#11 (sell) — Thanh gọn hơn"), "Thanh gọn hơn");
+});

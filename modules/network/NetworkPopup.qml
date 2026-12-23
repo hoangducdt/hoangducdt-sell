@@ -210,7 +210,7 @@ DrawerWindow {
             spacing: Theme.spacing.small
 
             Chip { text: "Wi-Fi"; icon: "wifi"; selected: win.wifi; onClicked: ShellState.networkMode = "wifi" }
-            Chip { text: "Bluetooth"; icon: "bluetooth"; selected: win.mode === "bluetooth"; onClicked: ShellState.networkMode = "bluetooth" }
+            Chip { text: I18n.tr("Bluetooth"); icon: "bluetooth"; selected: win.mode === "bluetooth"; onClicked: ShellState.networkMode = "bluetooth" }
             Chip { text: I18n.tr("Âm thanh"); icon: "volume_up"; selected: win.audio; onClicked: ShellState.networkMode = "audio" }
             Item { Layout.fillWidth: true }
             Chip { visible: win.audio; text: I18n.tr("Bộ cân bằng âm") + (Equalizer.enabled ? " · " + Equalizer.preset : ""); icon: "equalizer"; selected: Equalizer.enabled; onClicked: { win.close(); ShellState.toggle("media", ""); } }
@@ -241,7 +241,7 @@ DrawerWindow {
                     else if (win.adapter) win.adapter.discovering = !win.adapter.discovering;
                 }
             }
-            StyledSwitch { visible: !win.audio; checked: win.poweredOn; onToggled: win.setPower(checked) }
+            StyledSwitch { visible: !win.audio; real: win.poweredOn; onToggled: win.setPower(checked) }
         }
 
         Item {
@@ -382,6 +382,8 @@ DrawerWindow {
                         horizontalAlignment: Text.AlignHCenter
                         text: win.coreTitle
                         font.weight: Font.DemiBold
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
                         color: core.fill > 0.5 ? Theme.colors.m3onError : Theme.colors.m3onSurface
                     }
                     StyledText {

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.config
+import qs.components
 import "../lib/aqi.js" as A
 
 Singleton {
@@ -39,6 +40,7 @@ Singleton {
             let v = null;
             try { v = xhr.status === 200 ? A.parse(JSON.parse(xhr.responseText), scale) : null; } catch (e) { v = null; }
             root.error = v ? "" : xhr.status === 200 ? "format" : "network";
+            if (v) retry.succeeded(); else if (root.error === "network") retry.failed();
             if (v) {
                 if (root.fetchedFor !== forCoords) root.now = ({});
                 root.now = Object.assign({}, root.now, { [scale]: v });
@@ -49,6 +51,7 @@ Singleton {
         xhr.open("GET", u);
         xhr.send();
     }
+    RetryLater { id: retry; active: Object.keys(root.scales).length > 0; onDue: { for (const s of Object.keys(root.scales)) root.refresh(s); } }
     onCoordsKeyChanged: { for (const s of Object.keys(scales)) refresh(s); }
     Timer {
         interval: 60000

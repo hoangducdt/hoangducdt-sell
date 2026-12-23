@@ -37,7 +37,7 @@ ColumnLayout {
               + (sec.st.enabled ? " · " + I18n.tr("Lần tới: %1").arg(sec.when(sec.st.next)) : " · " + I18n.tr("Đang tắt")))
         Chip { visible: sec.st.failed; text: I18n.tr("Xem log"); icon: "description"; onClicked: Backup.showLog() }
         Chip { text: sec.st.running ? I18n.tr("Dừng") : I18n.tr("Sao lưu ngay"); icon: sec.st.running ? "stop" : "play_arrow"; enabled: !Backup.busy; onClicked: Backup.unit(sec.st.running ? "stop" : "start") }
-        StyledSwitch { checked: sec.st.enabled; enabled: !Backup.busy; onToggled: Backup.unit(checked ? "enable" : "disable") }
+        StyledSwitch { real: sec.st.enabled; enabled: !Backup.busy; onToggled: Backup.unit(checked ? "enable" : "disable") }
     }
     SettingRow {
         visible: Backup.setUp
@@ -54,7 +54,7 @@ ColumnLayout {
         visible: Backup.setUp && Backup.schedule.freq !== "6h"
         icon: "alarm"; title: I18n.tr("Giờ chạy")
         ValueSlider { from: 0; to: 23; stepSize: 1; suffix: ":00"; value: Backup.schedule.hour; onMoved: v => { hourApply.hour = Math.round(v); hourApply.restart(); } }
-        Timer { id: hourApply; property int hour: 0; interval: 700; onTriggered: if (hour !== Backup.schedule.hour) Backup.setSchedule(Backup.schedule.freq, hour) }
+        SaveTimer { id: hourApply; property int hour: 0; interval: 700; onTriggered: if (hour !== Backup.schedule.hour) Backup.setSchedule(Backup.schedule.freq, hour) }
     }
     SettingRow {
         visible: Backup.setUp

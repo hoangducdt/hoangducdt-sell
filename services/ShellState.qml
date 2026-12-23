@@ -82,6 +82,7 @@ Singleton {
     }
 
     function openSyspanel(page: string): void {
+        if (page === "wifi" || page === "bluetooth") { openNetwork(page); return; }
         if (syspanelPage === page && pinHovered("syspanel")) return;
         if (openPanel === "syspanel" && syspanelPage === page) { openPanel = ""; return; }
         syspanelPage = page ?? "";

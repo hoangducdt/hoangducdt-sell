@@ -1,4 +1,5 @@
 import QtQuick
+import qs.components
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
@@ -25,6 +26,7 @@ Scope {
         model: scope.screensModel
 
         PanelWindow {
+            ScaleRepaint {}
             id: win
 
             required property ShellScreen modelData
@@ -140,6 +142,7 @@ Scope {
                 model: Edge.reservedEdges(ex.zoneArgs)
 
                 PanelWindow {
+                    ScaleRepaint {}
                     required property string modelData
                     readonly property string edge: modelData
                     screen: ex.modelData

@@ -98,7 +98,7 @@ function fromLegacy(o) {
     if (clock !== "none") {
         var cx = pos === "left" ? 0.75 : pos === "right" ? 0.25 : 0.5;
         var cy = pos === "center" ? 0.3 : 0.45;
-        out.push(widget("clock", cx, cy, { style: clock }));
+        out.push(widget("clock", cx, cy, { style: clock, opts: { align: "center" } }));
         if (clock !== "minimal") out.push(widget("date", cx, cy + (clock === "stacked" ? 0.2 : 0.12)));
     }
     out.push(widget("card", cardX, pos === "center" ? 0.62 : 0.5));

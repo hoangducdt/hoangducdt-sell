@@ -9,6 +9,7 @@ Rectangle {
     id: root
 
     property string path: ""
+    property bool emptyIcon: true
     readonly property string kind: W.kind(path) ?? ""
     readonly property string clipUrl: kind === "video" ? PreviewClips.get(path) : ""
 
@@ -35,7 +36,7 @@ Rectangle {
         }
     }
     MaterialIcon {
-        visible: root.kind === ""
+        visible: root.emptyIcon && root.kind === ""
         anchors.centerIn: parent
         icon: "movie"
         color: Theme.colors.m3onSurfaceVariant

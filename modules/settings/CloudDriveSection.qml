@@ -14,6 +14,7 @@ ColumnLayout {
     onShowAllChanged: drive.activityAll = showAll
     Component.onDestruction: drive.activityAll = false
     readonly property bool signedIn: S.signedIn(drive.running, drive.model.state)
+    readonly property string privacyUrl: S.privacyUrl(drive.account, I18n.lang)
     property string pendingDir: ""
     property var pendingBackup: null
     property var pendingStats: null
@@ -49,6 +50,12 @@ ColumnLayout {
             checked: drive.enabled
             onToggled: drive.setEnabled(checked)
         }
+    }
+    SettingRow {
+        visible: odSection.privacyUrl !== ""
+        icon: "privacy_tip"; title: I18n.tr("Quyền riêng tư")
+        description: I18n.tr("Sell đọc và ghi tệp Drive chỉ để hiện, đồng bộ và sao lưu cho bạn. Tệp đi thẳng giữa máy này và Google; không quảng cáo, không bán, không huấn luyện AI")
+        Chip { text: I18n.tr("Xem chính sách"); icon: "open_in_new"; onClicked: Qt.openUrlExternally(odSection.privacyUrl) }
     }
     SettingRow {
         visible: drive.running && drive.model.state === "need-login" && !drive.model.login

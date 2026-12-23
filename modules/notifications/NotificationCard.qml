@@ -137,6 +137,8 @@ StyledRect {
                     StyledText {
                         Layout.fillWidth: true
                         text: root.modelData.summary || root.appLabel
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
                         font.weight: Font.DemiBold
                         size: "larger"
                     }

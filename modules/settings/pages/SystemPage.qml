@@ -169,7 +169,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")
-                StyledSwitch { checked: SysTime.ntp; onToggled: SysTime.setNtp(checked) }
+                StyledSwitch { real: SysTime.ntp; onToggled: SysTime.setNtp(checked) }
             }
             SettingRow {
                 icon: "schedule"; title: I18n.tr("Định dạng giờ"); description: I18n.tr("Áp dụng cho mọi đồng hồ (bar, desktop, dashboard)")
@@ -435,7 +435,8 @@ ColumnLayout {
                     StyledSwitch { checked: modelData.enabled; onToggled: { const l = modelData.line, on = checked; NiriCfg.edit("autostart", t => NA.setEnabled(t, l, on)); } }
                 }
             }
-            StyledText { visible: NiriCfg.message !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: NiriCfg.message; size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error }
+            SavedNote { file: "autostart" }
+            MissingCfg { file: "autostart" }
             Repeater {
                 model: SysTime.autostart
                 SettingRow {
@@ -448,6 +449,7 @@ ColumnLayout {
                 }
             }
             AppPicker {
+                visible: !NiriCfg.absent("autostart")
                 Layout.fillWidth: true
                 Layout.topMargin: Theme.spacing.small
                 title: I18n.tr("Thêm ứng dụng")

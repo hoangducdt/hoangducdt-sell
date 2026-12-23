@@ -59,7 +59,7 @@ Singleton {
     }
     function pin(entry: var): void {
         if (!entry || entry.isImage || pinDecoder.running) return;
-        pinDecoder.line = entry.line;
+        pinDecoder.line = C.idOnly(entry.line);
         pinDecoder.running = true;
     }
     function unpin(text: string): void { savePins(C.removePin(pins, text)); }
@@ -73,7 +73,9 @@ Singleton {
     function saveEdit(entry: var, text: string): void {
         if (!entry || entry.isImage || !C.editable(text) || editSaver.running) return;
         saveTags(Tg.move(tags, Tg.key(entry.preview), Tg.keyOfText(text)));
-        editSaver.command = C.editSaveCmd(entry.line, text);
+        const job = C.editSaveCmd(entry.line, text);
+        editSaver.command = job.command;
+        editSaver.environment = job.environment;
         editSaver.running = true;
     }
     function savePinEdit(oldText: string, text: string): void {
@@ -113,18 +115,33 @@ Singleton {
     Process {
         id: editSaver
         command: ["sh", "-c", "true"]
-        onExited: root.refresh()
+        onExited: { ClipCrypt.save(); root.refresh(); }
+    }
+    property var cleaning: []
+    function clean(argv: var): void {
+        cleaning = cleaning.concat([argv]);
+        cleanNext();
+    }
+    function cleanNext(): void {
+        if (cleaner.running || !cleaning.length) return;
+        cleaner.command = Proc.run(cleaning[0]);
+        cleaning = cleaning.slice(1);
+        cleaner.running = true;
+    }
+    Process {
+        id: cleaner
+        onExited: { if (root.cleaning.length) Qt.callLater(root.cleanNext); else ClipCrypt.save(); }
     }
 
     function refresh(): void {
         if (available) lister.running = true;
     }
     function copy(entry: var): void {
-        Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "sh", entry.line]);
+        Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "sh", C.idOnly(entry.line)]);
     }
     function remove(entry: var): void {
         const kept = Paths.stateDir + "/undo/clip-" + Date.now();
-        Quickshell.execDetached(["sh", "-c", 'umask 077; mkdir -p -- "${2%/*}" && printf "%s" "$1" | cliphist decode > "$2"; printf "%s" "$1" | cliphist delete', "sh", entry.line, kept]);
+        clean(["sh", "-c", 'umask 077; mkdir -p -- "${2%/*}" && printf "%s" "$1" | cliphist decode > "$2"; printf "%s" "$1" | cliphist delete', "sh", C.idOnly(entry.line), kept]);
         entries = entries.filter(e => e.id !== entry.id);
         Undo.push(I18n.tr("Đã xoá mục clipboard"), () => {
             Quickshell.execDetached(["sh", "-c", '[ -s "$1" ] && cliphist store < "$1"; rm -f -- "$1"', "sh", kept]);
@@ -132,7 +149,7 @@ Singleton {
         });
     }
     function wipe(): void {
-        Quickshell.execDetached(["sh", "-c", 'cliphist wipe; rm -rf "$1"; rm -f -- "$2"/clip-*', "sh", Paths.cacheDir + "/clip", Paths.stateDir + "/undo"]);
+        clean(["sh", "-c", 'cliphist wipe; rm -rf "$1"; rm -f -- "$2"/clip-*', "sh", Paths.cacheDir + "/clip", Paths.stateDir + "/undo"]);
         entries = [];
         saveTags(Tg.clean(tags, pins.map(p => Tg.keyOfText(p.text))));
     }
@@ -202,7 +219,7 @@ Singleton {
         return Paths.cacheDir + "/clip/" + entry.id + ".img";
     }
     function ensureImage(entry: var): void {
-        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$2")"; test -s "$2" || { printf "%s" "$1" | cliphist decode > "$2.tmp.$$" && mv -f "$2.tmp.$$" "$2"; rm -f "$2.tmp.$$"; }', "sh", entry.line, imageFile(entry)]);
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$2")"; test -s "$2" || { printf "%s" "$1" | cliphist decode > "$2.tmp.$$" && mv -f "$2.tmp.$$" "$2"; rm -f "$2.tmp.$$"; }', "sh", C.idOnly(entry.line), imageFile(entry)]);
     }
 
     Connections { target: Software; function onPackagesInstalled(names: var): void { if (names.indexOf("cliphist") >= 0) probe.running = true; } }

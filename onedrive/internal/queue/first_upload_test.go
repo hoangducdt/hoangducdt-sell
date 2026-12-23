@@ -190,7 +190,7 @@ func TestDownloadBudgetEndsTheRound(t *testing.T) {
 	id := e.d.AddFile(e.d.RootID, "slow.bin", strings.Repeat("y", 3*4096))
 	e.sync(t)
 	_ = e.st.Update(ctx, func(tx *store.Tx) error { return tx.Enqueue(me, n(id), store.KindDownload) })
-	e.srv.StallAfter = 100
+	e.srv.StallDownloads(100)
 	e.r.DownloadBudget = 150 * time.Millisecond
 	began := time.Now()
 	s := e.run(t)
@@ -205,7 +205,8 @@ func TestDownloadBudgetEndsTheRound(t *testing.T) {
 	if len(left) != 1 || left[0].Attempts != 0 {
 		t.Fatalf("the download must stay queued, untried: %+v", left)
 	}
-	e.srv.StallAfter = 0
+	e.srv.StallDownloads(0)
+	e.r.DownloadBudget = 0
 	time.Sleep(400 * time.Millisecond)
 	if s := e.run(t); s.Downloaded != 1 {
 		t.Fatalf("next round: %+v", s)

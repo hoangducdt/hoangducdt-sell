@@ -2,6 +2,8 @@ package daemon
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -58,7 +60,9 @@ func (d *Daemon) openVersion(ctx context.Context, path, vid string) (map[string]
 	}
 	base := filepath.Base(path)
 	ext := filepath.Ext(base)
-	file := filepath.Join(d.VersionsDir, fmt.Sprintf("%s (v%s)%s", strings.TrimSuffix(base, ext), vid, ext))
+	key := sha256.Sum256([]byte(at.DriveID + "\x00" + at.ID))
+	dir := filepath.Join(d.VersionsDir, hex.EncodeToString(key[:8]))
+	file := filepath.Join(dir, fmt.Sprintf("%s (v%s)%s", strings.TrimSuffix(base, ext), vid, ext))
 	if i, err := os.Stat(file); err == nil && i.Mode().IsRegular() && vid != "current" {
 		now := time.Now()
 		_ = os.Chtimes(file, now, now)
@@ -69,11 +73,11 @@ func (d *Daemon) openVersion(ctx context.Context, path, vid string) (map[string]
 		return nil, err
 	}
 	defer body.Close()
-	if err := os.MkdirAll(d.VersionsDir, 0o700); err != nil {
+	d.tidyVersions()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	d.tidyVersions()
-	f, err := os.CreateTemp(d.VersionsDir, ".part-*")
+	f, err := os.CreateTemp(dir, ".part-*")
 	if err != nil {
 		return nil, err
 	}
@@ -96,13 +100,23 @@ func (d *Daemon) tidyVersions() {
 	if d.VersionsDir == "" {
 		return
 	}
-	old, err := os.ReadDir(d.VersionsDir)
+	dropOlder(d.VersionsDir, 24*time.Hour)
+}
+
+func dropOlder(dir string, age time.Duration) {
+	old, err := os.ReadDir(dir)
 	if err != nil {
 		return
 	}
 	for _, e := range old {
-		if i, err := e.Info(); err == nil && time.Since(i.ModTime()) > 24*time.Hour {
-			_ = os.Remove(filepath.Join(d.VersionsDir, e.Name()))
+		at := filepath.Join(dir, e.Name())
+		if e.IsDir() {
+			dropOlder(at, age)
+			_ = os.Remove(at)
+			continue
+		}
+		if i, err := e.Info(); err == nil && time.Since(i.ModTime()) > age {
+			_ = os.Remove(at)
 		}
 	}
 }

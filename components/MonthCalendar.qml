@@ -73,7 +73,7 @@ ColumnLayout {
         Layout.fillWidth: true
         StyledText {
             Layout.fillWidth: true
-            text: root.yearView ? String(root.year) : root.names.MMMM[root.month] + ", " + root.year
+            text: root.yearView ? String(root.year) : D.monthTitle(root.year, root.month, I18n.lang)
             font.weight: Font.DemiBold; size: "larger"; color: root.pal.m3onSurface
             TapHandler { enabled: root.nav; onTapped: root.yearView = !root.yearView }
             HoverHandler { enabled: root.nav; cursorShape: Qt.PointingHandCursor }

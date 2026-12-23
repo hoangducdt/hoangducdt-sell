@@ -248,11 +248,28 @@ class Receiver:
         self.session = None
         self.asking = None
 
-    def busy(self):
+    def busy(self, ip):
         s = self.session
-        if s and time.monotonic() - s["at"] > 600:
+        if s and not s["active"] and (time.monotonic() - s["at"] > 600 or (s["failed"] and s["ip"] == ip)):
             self.session = None
         return self.asking is not None or self.session is not None
+
+    def settle(self, sid, path):
+        if path:
+            say("recv", id=sid, name=os.path.basename(path), path=path)
+        with self.lock:
+            s = self.session
+            if not s or s["id"] != sid:
+                return
+            if path:
+                s["count"] += 1
+            else:
+                s["failed"] = True
+            s["active"] -= 1
+            s["at"] = time.monotonic()
+            if not s["left"] and not s["active"]:
+                say("finished", id=sid, count=s["count"], dir=self.folder)
+                self.session = None
 
     def answer(self, line):
         parts = line.split()
@@ -330,7 +347,7 @@ def make_handler(rcv):
                                          "sha256": m.get("sha256") if isinstance(m.get("sha256"), str) else None}
             ip = self.client_address[0]
             with rcv.lock:
-                if rcv.busy():
+                if rcv.busy(ip):
                     return self.reply(409)
                 aid = uuid.uuid4().hex[:12]
                 rcv.asking = {"id": aid, "event": threading.Event(), "answer": "reject"}
@@ -347,7 +364,7 @@ def make_handler(rcv):
                     return self.reply(403)
                 tokens = {fid: uuid.uuid4().hex for fid in clean}
                 rcv.session = {"id": aid, "ip": ip, "files": clean, "tokens": tokens, "left": set(clean),
-                               "count": 0, "at": time.monotonic()}
+                               "count": 0, "active": 0, "failed": False, "at": time.monotonic()}
             self.reply(200, {"sessionId": aid, "files": tokens})
 
         def upload(self, qs):
@@ -359,16 +376,24 @@ def make_handler(rcv):
                 if not s or s["id"] != sid or s["ip"] != self.client_address[0] or s["tokens"].get(fid) != tok or fid not in s["left"]:
                     return self.reply(403)
                 s["left"].discard(fid)
-                s["at"] = time.monotonic()
+                s["active"] += 1
                 meta = s["files"][fid]
+            path = None
+            try:
+                path, code = self.store(meta)
+            finally:
+                rcv.settle(sid, path)
+            self.reply(code)
+
+        def store(self, meta):
             size = meta["size"]
             n = self.headers.get("Content-Length")
             if n is None or not n.isdigit() or int(n) != size:
-                return self.reply(400)
+                return None, 400
             try:
                 path, f = open_free(rcv.folder, meta["name"])
             except OSError:
-                return self.reply(500)
+                return None, 500
             h, got = hashlib.sha256(), 0
             try:
                 with f:
@@ -383,16 +408,8 @@ def make_handler(rcv):
                 got = -1
             if got != size or (meta["sha256"] and meta["sha256"].lower() != h.hexdigest()):
                 os.unlink(path)
-                return self.reply(422 if got == size else 400)
-            say("recv", id=sid, name=os.path.basename(path), path=path)
-            with rcv.lock:
-                s = rcv.session
-                if s and s["id"] == sid:
-                    s["count"] += 1
-                    if not s["left"]:
-                        say("finished", id=sid, count=s["count"], dir=rcv.folder)
-                        rcv.session = None
-            self.reply(200)
+                return None, 422 if got == size else 400
+            return path, 200
     return H
 
 

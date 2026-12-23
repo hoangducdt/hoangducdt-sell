@@ -25,6 +25,8 @@ case "${1:-}" in
     st="${XDG_STATE_HOME:-$HOME/.local/state}"
     f="$st/hoangducdt-dot/options.env"
     mkdir -p "$st/hoangducdt-dot" "$st/hoangducdt/cfg-backups"
+    exec 9> "$st/hoangducdt-dot/.options.lock"
+    flock -w 10 9 || { echo "tệp options.env đang được ghi, thử lại sau" >&2; exit 4; }
     [ ! -f "$f" ] || cp -p -- "$f" "$st/hoangducdt/cfg-backups/options.env.$(date +%Y%m%d-%H%M%S)"
     tmp="$(mktemp "$st/hoangducdt-dot/.options.XXXXXX")"
     trap 'rm -f -- "$tmp"' EXIT

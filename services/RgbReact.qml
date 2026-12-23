@@ -82,7 +82,7 @@ Singleton {
     Process {
         id: helper
         stdinEnabled: true
-        command: Proc.guarded(["python3", Quickshell.shellDir + "/scripts/rgb-direct.py"])
+        command: Proc.guarded(["python3", "-I", Quickshell.shellDir + "/scripts/rgb-direct.py"])
         onExited: code => { if (code !== 0 && root.engaged) { root.engaged = false; root.last = null; } }
     }
 }
