@@ -677,7 +677,7 @@ DrawerWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         StyledText { Layout.fillWidth: true; text: I18n.tr("Điểm phát Wi-Fi"); size: "larger"; font.weight: Font.DemiBold }
-                        StyledSwitch { checked: Hotspot.active; enabled: !Hotspot.busy; onToggled: Hotspot.toggle() }
+                        StyledSwitch { real: Hotspot.active; enabled: !Hotspot.busy; onToggled: Hotspot.toggle() }
                     }
                     StyledText {
                         Layout.fillWidth: true

@@ -72,3 +72,27 @@ func TestLenKept(t *testing.T) {
 		t.Fatal("no length")
 	}
 }
+
+func TestLoweredBelowWhatWasJustRead(t *testing.T) {
+	c := &fakeClock{t: time.Unix(1000, 0)}
+	l := fake(c, 10<<10)
+	bg, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	waits := 0
+	l.sleep = func(ctx context.Context, d time.Duration) error {
+		if waits++; waits > 20 {
+			cancel()
+		}
+		return c.sleep(ctx, d)
+	}
+	if err := l.wait(bg, 32<<10); err != nil {
+		t.Fatalf("32 KB at 10 KB/s never ends: %v", err)
+	}
+	start := c.t
+	if err := l.wait(bg, 1<<10); err != nil {
+		t.Fatal(err)
+	}
+	if d := c.t.Sub(start); d < 2*time.Second || d > 4*time.Second {
+		t.Fatalf("the bytes over the limit are not paid back: %v", d)
+	}
+}

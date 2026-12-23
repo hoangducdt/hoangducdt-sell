@@ -141,7 +141,7 @@ ColumnLayout {
             description: AiUsage.hookError !== "" ? I18n.tr("Lỗi: ") + AiUsage.hookError
                 : I18n.tr("Không bắt buộc: chip tự hỏi claude /usage theo chu kỳ bên dưới. Bật thì statusLine trong ~/.claude/settings.json chạy script của shell (cập nhật ngay sau mỗi câu trả lời trong terminal, rồi chạy statusline cũ của bạn); tắt thì trả lại như cũ. Có bản sao lưu.")
             Component.onCompleted: { AiUsage.refresh(); AiUsage.checkHook(); }
-            StyledSwitch { enabled: !AiUsage.hookBusy; checked: AiUsage.claudeHooked; onToggled: AiUsage.setHook(checked) }
+            StyledSwitch { enabled: !AiUsage.hookBusy; real: AiUsage.claudeHooked; onToggled: AiUsage.setHook(checked) }
         }
         SettingRow {
             visible: !!(AiUsage.have.agy || AiUsage.have.claude || AiUsage.have.codex)
@@ -191,12 +191,12 @@ ColumnLayout {
             icon: "memory"; title: I18n.tr("Dịch vụ Ollama")
             description: OllamaLocal.error || (OllamaLocal.active ? I18n.tr("Đang chạy") : I18n.tr("Đã dừng — trợ lý dùng Ollama sẽ không trả lời"))
             Chip { visible: OllamaLocal.active; text: I18n.tr("Khởi động lại"); icon: "restart_alt"; enabled: !OllamaLocal.busy; onClicked: OllamaLocal.service("restart") }
-            StyledSwitch { checked: OllamaLocal.active; enabled: !OllamaLocal.busy; onToggled: OllamaLocal.service(checked ? "start" : "stop") }
+            StyledSwitch { real: OllamaLocal.active; enabled: !OllamaLocal.busy; onToggled: OllamaLocal.service(checked ? "start" : "stop") }
         }
         SettingRow {
             visible: OllamaLocal.installed
             icon: "power_settings_new"; title: I18n.tr("Tự chạy Ollama khi khởi động")
-            StyledSwitch { checked: OllamaLocal.enabled; enabled: !OllamaLocal.busy; onToggled: OllamaLocal.service(checked ? "enable" : "disable") }
+            StyledSwitch { real: OllamaLocal.enabled; enabled: !OllamaLocal.busy; onToggled: OllamaLocal.service(checked ? "enable" : "disable") }
         }
         SettingRow {
             visible: OllamaLocal.installed

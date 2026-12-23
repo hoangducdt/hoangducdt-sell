@@ -41,6 +41,8 @@
 
 ## 5. Audit fixes
 
+- [ ] `4.39` `MEDIUM` HIGH and MEDIUM findings of audit 13 → `docs/4.39-audit13-fixes.En.md`
+- [ ] `4.39.1` `LOW` LOW findings of audit 13 → `docs/4.39.1-audit13-low.En.md`
 - [ ] `4.38.1` `LOW` LOW findings of audit 12 → `docs/4.38.1-audit12-low.En.md`
 
 ## 6. Optimization & pre-release verification

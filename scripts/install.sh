@@ -237,11 +237,20 @@ if [ "$OD_DO" = 1 ]; then
     fi
     progress "$(t "%1: build và cài" "$od_names")"
     tmpd_od="$(mktemp)"
-    run sudo -k 2>/dev/null || true
+    [ -n "${SELL_AUR_CMD:-}" ] || run sudo -k 2>/dev/null || true
+    od_build_off_tty() {
+        setsid -w bash "$odbuild" </dev/null &
+        local pid=$! rc
+        # shellcheck disable=SC2064
+        trap "kill -TERM -- -$pid 2>/dev/null; exit 130" INT TERM HUP
+        wait "$pid"; rc=$?
+        trap - INT TERM HUP
+        return $rc
+    }
     if [ "$DRY" = 1 ]; then
         run bash "$odbuild"
         for a in "${OD_ON[@]}"; do run systemctl --user enable --now "sell-$a.service"; done
-    elif out="$(bash "$odbuild" 2>"$tmpd_od")"; then
+    elif out="$(od_build_off_tty 2>"$tmpd_od")"; then
         for a in "${OD_ON[@]}"; do
             run systemctl --user enable --now "sell-$a.service" >/dev/null 2>&1 && { rm -f -- "$(od_pend "$a")"; continue; }
             if run systemctl --user enable "sell-$a.service" >/dev/null 2>&1; then

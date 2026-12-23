@@ -57,12 +57,13 @@ func (l *Limiter) wait(ctx context.Context, n int) error {
 		now := l.now()
 		l.tokens = min(l.tokens+now.Sub(l.last).Seconds()*float64(l.rate), float64(l.rate))
 		l.last = now
-		if l.tokens >= float64(n) {
+		need := min(float64(n), float64(l.rate))
+		if l.tokens >= need {
 			l.tokens -= float64(n)
 			l.mu.Unlock()
 			return nil
 		}
-		d := time.Duration((float64(n) - l.tokens) / float64(l.rate) * float64(time.Second))
+		d := time.Duration((need - l.tokens) / float64(l.rate) * float64(time.Second))
 		l.mu.Unlock()
 		if err := l.sleep(ctx, d); err != nil {
 			return err

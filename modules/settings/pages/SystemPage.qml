@@ -169,7 +169,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")
-                StyledSwitch { checked: SysTime.ntp; onToggled: SysTime.setNtp(checked) }
+                StyledSwitch { real: SysTime.ntp; onToggled: SysTime.setNtp(checked) }
             }
             SettingRow {
                 icon: "schedule"; title: I18n.tr("Định dạng giờ"); description: I18n.tr("Áp dụng cho mọi đồng hồ (bar, desktop, dashboard)")

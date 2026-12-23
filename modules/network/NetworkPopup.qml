@@ -241,7 +241,7 @@ DrawerWindow {
                     else if (win.adapter) win.adapter.discovering = !win.adapter.discovering;
                 }
             }
-            StyledSwitch { visible: !win.audio; checked: win.poweredOn; onToggled: win.setPower(checked) }
+            StyledSwitch { visible: !win.audio; real: win.poweredOn; onToggled: win.setPower(checked) }
         }
 
         Item {

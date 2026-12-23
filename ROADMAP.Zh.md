@@ -41,6 +41,8 @@
 
 ## 5. 审计修复
 
+- [ ] `4.39` `MEDIUM` 第 13 次审计的 HIGH、MEDIUM 级问题 → `docs/4.39-audit13-fixes.Zh.md`
+- [ ] `4.39.1` `LOW` 第 13 次审计的 LOW 级问题 → `docs/4.39.1-audit13-low.Zh.md`
 - [ ] `4.38.1` `LOW` 第 12 次审计的 LOW 级问题 → `docs/4.38.1-audit12-low.Zh.md`
 
 ## 6. 优化与发布前审核

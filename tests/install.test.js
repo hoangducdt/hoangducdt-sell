@@ -301,6 +301,19 @@ test("install.sh --groups onedrive: go / fuse3 / nautilus-python / xdg-user-dirs
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
+test("install.sh called by the installer: the drive build runs in a session of its own and leaves the caller's sudo ticket alone (audit 13 S2#1)", () => {
+    const s = odSandbox("missing");
+    try {
+        fs.writeFileSync(path.join(s.d, "od-build"), `[ "$1" = --check ] && { echo missing; exit 0; }
+read -ra a < /proc/$$/stat; echo "od-build own=$([ "\${a[5]}" = $$ ] && echo yes) tty=\${a[6]} in=$(readlink /proc/$$/fd/0)" >> "${s.log}"\n`, { mode: 0o755 });
+        process.env.SELL_AUR_CMD = "true";
+        const r = s.run("--yes", "--groups", "onedrive");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.match(s.calls(), /^od-build own=yes tty=0 in=\/dev\/null$/m);
+        assert.doesNotMatch(s.calls(), /^sudo -k$/m);
+    } finally { delete process.env.SELL_AUR_CMD; fs.rmSync(s.d, { recursive: true }); }
+});
+
 test("install.sh --groups gdrive / onedrive,gdrive: one build, each chosen drive turned on", () => {
     for (const [g, one, google] of [["gdrive", false, true], ["onedrive,gdrive", true, true]]) {
         const s = odSandbox("missing");

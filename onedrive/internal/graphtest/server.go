@@ -95,6 +95,12 @@ func (s *Server) Handle(key string, h http.HandlerFunc) {
 	s.handlers[key] = h
 }
 
+func (s *Server) StallDownloads(after int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.StallAfter = after
+}
+
 func (s *Server) Requests() []Recorded {
 	s.mu.Lock()
 	defer s.mu.Unlock()

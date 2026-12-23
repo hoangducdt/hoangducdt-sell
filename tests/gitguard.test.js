@@ -99,6 +99,19 @@ test("~ is the home folder; pull --ff-only makes no commit", () => {
     assert.ok(G.isCommit("git pull origin main"));
 });
 
+test("a here-document fed to a shell is a script: what it runs is checked like any command (audit 13 S2#4)", () => {
+    const idFor = () => ({ name: "Claude", email: "noreply@anthropic.com" });
+    const body = "git -c core.hooksPath=/dev/null commit -m x";
+    for (const c of [`bash <<'X'\n${body}\nX`, `sh -eu <<X\n${body}\nX`, `cat <<X | bash\n${body}\nX`, `env -i /bin/bash -s a b <<X\n${body}\nX`, `bash -o pipefail <<X 2>&1\n${body}\nX`,
+        `bash \\\n <<X\n${body}\nX`, `. /dev/stdin <<X\n${body}\nX`, `eval "$(cat <<'X'\n${body}\nX\n)"`, `bash -c "$(cat <<'X'\n${body}\nX\n)"`, `cat <<A > f; $SHELL <<X\ntext\nA\n${body}\nX`]) {
+        assert.deepEqual(G.ops(c, "/w").map(o => o.kind), ["commit"], c);
+        assert.notEqual(G.verdict(c, idFor, "/w"), "", c);
+    }
+    assert.deepEqual(G.ops("bash <<X\ncd /b && git commit -m x\nX", "/w").map(o => o.kind + " " + o.dir), ["commit /b"]);
+    for (const c of [`cat <<'X' > run.sh\n${body}\nX`, `bash build.sh <<X\n${body}\nX`, `git commit -m "run bash" -F - <<X\n${body}\nX`, `tee notes.md <<X\n${body}\nX`])
+        assert.deepEqual(G.ops(c, "/w").filter(o => o.dir !== "/w" || !c.startsWith("git")), [], c);
+});
+
 test("a here-document's body is data (a `cd` or `git commit` written there runs nothing)", () => {
     const c = "python3 - <<'EOF'\nprint('cd /x && git commit -m y')\nEOF\ngit -C ../dot commit -m z";
     assert.deepEqual(G.ops(c, "/w/sell").map(o => o.kind + " " + o.dir), ["commit /w/dot"]);
@@ -199,6 +212,7 @@ test("pre-push: an annotated tag's tagger and message are checked like a commit'
 
 test("PreToolUse: switching the hooks off is refused; reading trailers or a repo it can't resolve is not", () => {
     for (const c of ["git commit --no-verify -m x", "git push --no-verify", "git commit -n -m x", "git -c core.hooksPath=/dev/null commit -m x",
+        "bash <<'X'\ngit -c core.hooksPath=/dev/null commit -m x\nX", "cat <<X | sh\ngit commit --no-verify -m x\nX",
         "git config core.hooksPath /tmp/h", "git config --unset core.hooksPath", "GIT_CONFIG_COUNT=1 git commit -m x", "git --config-env=user.email=E commit"])
         assert.notEqual(G.forbidden(c), "", c);
     for (const c of ["git log --format=%B | grep -i 'Co-Authored-By: Claude'", "git config --get core.hooksPath",
