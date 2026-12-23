@@ -270,7 +270,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "touchpad"
-        function toggle(): void { NiriConf.set("input.touchpad.off", (NiriConf.inputCfg?.touchpad?.off ?? false) !== true); }
+        function toggle(): void { NiriConf.set("input.touchpad.off", NiriConf.inputCfg?.touchpad?.off === true ? null : true); }
     }
     IpcHandler {
         target: "brightness"

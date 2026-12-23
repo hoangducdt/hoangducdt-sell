@@ -196,3 +196,32 @@ test("cloned MAC: read for both kinds, only known values or a real address are w
     assert.deepEqual(P.applyArgvs(p, Object.assign(P.formOf(p), { mac: "" }))[0].slice(5), ["802-11-wireless.cloned-mac-address", ""]);
     assert.deepEqual(P.applyArgvs(p, Object.assign(P.formOf(p), { mac: "nope" })), []);
 });
+
+test("LIST_ARGV: saved Wi-Fi networks are read too, not only the connected one (audit 12 R4#8)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-nm-"));
+    fs.writeFileSync(path.join(dir, "nmcli"), `#!/bin/sh
+case "$*" in
+  "-t -f UUID,TYPE,ACTIVE connection show") printf '%s\\n' u-wired:802-3-ethernet:no u-home:802-11-wireless:yes u-cafe:802-11-wireless:no u-vpn:vpn:no;;
+  "-t -f UUID,TYPE connection show") printf '%s\\n' u-wired:802-3-ethernet u-home:802-11-wireless u-cafe:802-11-wireless u-vpn:vpn;;
+  *) for a in "$@"; do case "$a" in u-*) echo "$a";; esac; done;;
+esac
+`, { mode: 0o755 });
+    const r = spawnSync(P.LIST_ARGV[0], P.LIST_ARGV.slice(1), { encoding: "utf8", env: Object.assign({}, process.env, { PATH: dir + ":" + process.env.PATH }) });
+    fs.rmSync(dir, { recursive: true });
+    assert.deepStrictEqual(r.stdout.trim().split("\n"), ["u-wired", "u-home", "u-cafe"]);
+});
+
+test("split: wired and connected profiles up front, saved Wi-Fi networks apart (audit 12 R4#8)", () => {
+    const l = [{ uuid: "w", type: "ethernet", active: false }, { uuid: "a", type: "wifi", active: true }, { uuid: "b", type: "wifi", active: false }];
+    const s = P.split(l);
+    assert.deepStrictEqual([s.main.map(p => p.uuid), s.saved.map(p => p.uuid)], [["w", "a"], ["b"]]);
+    assert.deepStrictEqual(P.split(undefined), { main: [], saved: [] });
+});
+
+test("applyArgvs: a saved Wi-Fi network is changed without connecting to it (audit 12 R4#8)", () => {
+    const wifi = P.parse(SHOW)[1], form = P.formOf(wifi);
+    form.metered = "yes";
+    assert.strictEqual(wifi.active, false);
+    assert.deepStrictEqual(P.applyArgvs(wifi, form), [["nmcli", "connection", "modify", "uuid", wifi.uuid, "connection.metered", "yes"]]);
+});

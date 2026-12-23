@@ -195,3 +195,41 @@ test("resizing from the corner keeps the widget's top-left where it is drawn, li
   r = L.resizeFrom(n, "date", { scale: 2 }, { x: 192, y: 520, width: 200, height: 40 }, W, H);
   assert.deepEqual(tl(r, "date", 200, 40), [192, 520]);
 });
+
+function boxes(l, W, H, sizes) {
+    const lift = L.lift(l, W, H, sizes), out = {};
+    for (const w of L.normalize(l).widgets) {
+        const s = L.isDesk(w.type) ? { w: w.w * W, h: w.h * H } : sizes[w.type];
+        if (!s) continue;
+        const p = L.place(w, W, H, s.w, s.h);
+        out[w.type] = { top: p.y - (lift[w.type] || 0), bottom: p.y - (lift[w.type] || 0) + s.h };
+    }
+    return out;
+}
+const SIZES = { date: { w: 260, h: 34 }, card: { w: 380, h: 310 } };
+
+test("lift: the default date and clock never run under the login card on a short screen (audit 12 R4#16)", () => {
+    for (const clock of ["large", "stacked", "minimal"])
+        for (const [W, H] of [[1272, 688], [1366, 768], [1280, 720], [1920, 1080]]) {
+            const b = boxes(L.normalize(L.fromLegacy({ position: "center", clock })), W, H, SIZES), at = clock + " " + W + "x" + H;
+            if (b.date) assert.ok(b.date.bottom <= b.card.top, at);
+            if (b.date) assert.ok(b.clock.bottom <= b.date.top + 1, at);
+            assert.ok(b.clock.bottom <= b.card.top, at);
+            assert.ok(b.clock.top >= 0, at);
+        }
+});
+
+test("lift: nothing moves when there is room, beside the card, or once the person placed the widgets", () => {
+    const zero = { clock: 0, date: 0 };
+    assert.deepEqual(L.lift(L.normalize(L.fromLegacy({ position: "center", clock: "large" })), 1920, 1080, SIZES), zero);
+    assert.deepEqual(L.lift(L.normalize(L.fromLegacy({ position: "left", clock: "large" })), 1272, 688, SIZES), zero);
+    const own = L.normalize(L.fromLegacy({ position: "center", clock: "large" }));
+    own.widgets.find(w => w.type === "date").y = 0.6;
+    assert.deepEqual(L.lift(own, 1272, 688, SIZES), zero);
+    assert.deepEqual(L.lift(null, 1272, 688, {}), zero);
+});
+
+test("the lock screen and the SDDM theme both place the clock, date and card through lift", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    for (const f of ["modules/lock/LockSurface.qml", "sddm/hoangducdt/Main.qml"]) assert.match(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /LL\.lift\(/, f);
+});
