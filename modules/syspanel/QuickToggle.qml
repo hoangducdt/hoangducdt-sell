@@ -51,6 +51,9 @@ StyledRect {
             StyledText {
                 Layout.fillWidth: true
                 text: root.label
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                lineHeight: 0.9
                 font.weight: Font.DemiBold
                 color: Theme.colors.m3onSurface
             }

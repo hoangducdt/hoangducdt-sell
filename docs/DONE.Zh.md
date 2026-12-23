@@ -534,6 +534,8 @@
 - [x] `4.37.1` 第 11 轮审计修复——LOW：守护进程未就绪时 OneDrive 不连接、栏的 Grid、RGB 报错、root 辅助程序（firewall / drives / flock）、git-guard、safeMarkdown、CI npm、嵌套 niri、缺失图标、config null、最近更改、polkit 自动取消、面向用户的字符串（2026-12-20，测试先失败） → `docs/4.37.1-audit11-low.Zh.md`
 - [x] `4.37.1.1` 第 11 轮审计修复——剩余 LOW：OneDrive 首次登录步骤、通知正文只转义一次、`4.3` §3 检查行（2026-12-20，测试先失败；本机跑完全部 CI 检查） → `docs/4.37.1.1-audit11-low-rest.Zh.md`
 - [x] `4.38` 第 12 次审计修复——shell + 共同工作：HIGH 6、MEDIUM 27（显示页、窗口规则、OneDrive、手柄、预设、外部修改的配置、听写、防火墙、git-guard…）（2026-12-22） → `docs/4.38-audit12-fixes.Zh.md`
+- [x] `4.39` 修复第 13 次审计在外壳中的问题：2 个 HIGH、19 个 MEDIUM（云盘守护进程、开关、窗口规则、显示页面、更改缩放、锁屏…）（2026-12-23） → `docs/4.39-audit13-fixes.Zh.md`
+- [x] `4.39.1` 第 13 次审计的 LOW 级问题：40 个（2026-12-23） → `docs/4.39.1-audit13-low.Zh.md`
 - [x] `4.3` 发布前审计——第 10 轮（2026-12-17，真实机器，R1→R5 依次进行；虚拟机全新安装）`NEEDS FIXES` → 在 `4.36`、`4.36.1`、dot `4.36` 中修复 → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 9 轮（2026-12-15，检查修复第 8 轮审计的提交）`NEEDS FIXES` → 在 `4.35`、dot `4.35` 中修复；剩余 C.6 `4.35.1` → `docs/4.3.2-audit-log.Zh.md`
 - [x] `4.3` 发布前审计——第 8 轮（2026-12-15，5.75–5.94 + dot 的改动）`NEEDS FIXES` → 在 `4.34`、dot `4.34` 中修复；剩余 LOW `4.34.1` → `docs/4.3.2-audit-log.Zh.md`

@@ -21,7 +21,7 @@ DrawerWindow {
 
     open: ShellState.openPanel === "syspanel"
     property string page: "main"
-    readonly property var pages: ["main", "notifs", "wifi", "bluetooth", "recordings", "hotspot", "a11y", "printers"]
+    readonly property var pages: ["main", "notifs", "recordings", "hotspot", "a11y", "printers"]
     Binding { target: Printers; property: "watching"; value: win.open && (win.page === "printers" || win.page === "main") }
     readonly property bool hotspotPage: open && page === "hotspot"
     onHotspotPageChanged: if (hotspotPage) Hotspot.load(); else Hotspot.forget()
@@ -104,7 +104,7 @@ DrawerWindow {
                 }
 
                 RowLayout {
-                    visible: win.page === "wifi" || win.page === "bluetooth" || win.page === "recordings" || win.page === "hotspot" || win.page === "a11y" || win.page === "printers"
+                    visible: win.page === "recordings" || win.page === "hotspot" || win.page === "a11y" || win.page === "printers"
                     IconButton { icon: "arrow_back"; padding: 6; onClicked: win.page = "main" }
                     StyledText { text: I18n.tr("Quay lại"); color: Theme.colors.m3onSurfaceVariant }
                 }
@@ -269,7 +269,7 @@ DrawerWindow {
                         QuickToggle {
                             readonly property var adapter: Bluetooth.defaultAdapter
                             icon: "bluetooth"
-                            label: "Bluetooth"
+                            label: I18n.tr("Bluetooth")
                             sublabel: { const n = Bluetooth.devices.values.filter(d => d.connected); return n.length ? n[0].name : (adapter?.enabled ? I18n.tr("Bật") : I18n.tr("Tắt")); }
                             checked: adapter?.enabled ?? false
                             hasDetails: true

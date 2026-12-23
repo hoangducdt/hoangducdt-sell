@@ -46,15 +46,15 @@ new="$work/new"
 cat > "$new"
 need() { command -v "$1" >/dev/null || { echo "thiếu $1 để kiểm tra cú pháp" >&2; exit 1; }; }
 case "$kind" in
-  claude)   need python3; python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$new" 2>"$work/err" ;;
-  starship) need python3; python3 -c 'import sys
+  claude)   need python3; python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$new" 2>"$work/err" ;;
+  starship) need python3; python3 -I -c 'import sys
 try: import tomllib
 except ImportError: sys.exit(0)
 tomllib.load(open(sys.argv[1],"rb"))' "$new" 2>"$work/err" ;;
   fish)     need fish; fish -n "$new" 2>"$work/err" ;;
   onedrive) ! grep -nvE '^[[:space:]]*(#.*)?$|^[[:space:]]*[a-z_]+[[:space:]]*=[[:space:]]*"[^"\\]*"[[:space:]]*$' "$new" > "$work/err" ;;
   onedrive-list) ! LC_ALL=C grep -n '[[:cntrl:]]' "$new" > "$work/err" ;;
-  steam-libs|steam-libs-config) need python3; python3 -c 'import re,sys
+  steam-libs|steam-libs-config) need python3; python3 -I -c 'import re,sys
 t=open(sys.argv[1],encoding="utf-8").read()
 toks=re.findall(r"\"(?:[^\"\\]|\\.)*\"|[{}]|\S", t)
 d=0

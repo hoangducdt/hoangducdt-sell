@@ -44,7 +44,7 @@ mindmap
       EdgePanel · Planet · WaveRing
       DottedRing · OrbitLinks
       Visualiser · VinylDisc · VSlider · SmoothWheel
-      CfgStore – config write queue · RerunProcess · SaveTimer – saves what is waiting when the page closes · RetryLater – tries a failed download again · Hold – hold a service while shown
+      CfgStore – config write queue · RerunProcess · SaveTimer – saves what is waiting when the page closes · RetryLater – tries a failed download again · Hold – hold a service while shown · ScaleRepaint – redraws a window after a scale change
     theme/ + config/
       Theme.qml colours · sizes · radii · bar/dock edges per monitor
       Config.qml config.json

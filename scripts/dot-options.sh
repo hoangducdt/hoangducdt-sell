@@ -5,7 +5,7 @@ set -euo pipefail
 shift
 st="${XDG_STATE_HOME:-$HOME/.local/state}"
 f="$st/hoangducdt-dot/options.env"
-declare -A val=()
+declare -A val=() put=()
 for kv in "$@"; do
     k=${kv%%=*} v=${kv#*=}
     [ "$k" != "$kv" ] || { echo "dot-options: cần KEY=VALUE: $kv" >&2; exit 2; }
@@ -26,10 +26,11 @@ trap 'rm -f -- "$tmp"' EXIT
 while IFS= read -r line || [ -n "$line" ]; do
     k=${line%%=*}
     if [[ "$k" =~ ^[A-Z][A-Z0-9_]*$ ]] && [ -n "${val[$k]+x}" ]; then
-        printf '%s=%q\n' "$k" "${val[$k]}"; unset "val[$k]"
+        [ -n "${put[$k]+x}" ] || printf '%s=%q\n' "$k" "${val[$k]}"
+        put[$k]=1
     else printf '%s\n' "$line"; fi
 done < "$f" > "$tmp"
-for k in "${!val[@]}"; do printf '%s=%q\n' "$k" "${val[$k]}"; done >> "$tmp"
+for k in "${!val[@]}"; do [ -n "${put[$k]+x}" ] || printf '%s=%q\n' "$k" "${val[$k]}"; done >> "$tmp"
 cmp -s -- "$tmp" "$f" && exit 0
 mkdir -p "$st/hoangducdt/cfg-backups"
 cp -p -- "$f" "$(mktemp "$st/hoangducdt/cfg-backups/options.env.$(date +%Y%m%d-%H%M%S).XXXX")"

@@ -49,7 +49,7 @@ ColumnLayout {
         text: page.intro + I18n.tr(" Lưu vào ~/.config/niri/") + page.rel + I18n.tr(" — giữ nguyên chú thích, có sao lưu, niri kiểm tra trước khi giữ.")
     }
     MissingCfg { file: page.fileKey }
-    StyledText { visible: text !== ""; text: NiriCfg.said(page.fileKey); size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    SavedNote { file: page.fileKey }
 
     Repeater {
         model: page.loaded ? page.groups : []

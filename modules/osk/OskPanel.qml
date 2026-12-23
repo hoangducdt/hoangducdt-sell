@@ -8,6 +8,7 @@ import qs.components
 import "../../lib/osk.js" as O
 
 PanelWindow {
+    ScaleRepaint {}
     id: win
     readonly property string followOutput: Niri.focusedOutput ?? ""
     property string pinnedOutput: followOutput

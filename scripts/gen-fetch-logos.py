@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import base64
 import fcntl
+import hashlib
 import math
 import os
 import shutil
@@ -11,8 +12,9 @@ import tempfile
 USAGE = """Animated fastfetch logos in the shell's style, drawn from scratch in the theme's colours: each frame
 is an SVG (rounded Material 3 shapes, the shell's own motifs), joined into a looping GIF by ImageMagick,
 on a transparent background (kitty's background_opacity shows through).
-    python3 -I scripts/gen-fetch-logos.py <out dir> <primary> <secondary> <tertiary> <surface>
-Writes <out dir>/<name>.gif; nothing but python3 + magick.
+    python3 -I scripts/gen-fetch-logos.py <out dir> <primary> <secondary> <tertiary> <surface> [--cheap]
+Writes <out dir>/<name>.gif; nothing but python3 + magick. The last palettes are kept in <out dir>/.kept,
+so going back to one draws nothing. --cheap: draw only when there are no logos at all (on battery).
 Besides the shell's own shapes: the CachyOS and niri logos (assets/logos/, see CREDITS.md) in their own
 colours, each on its own (floating, a light sweeping across). GIF, because it is what `kitten icat` (the
 fastfetch logo type kitty-icat) animates right: an animated WebP is drawn with each frame over the last
@@ -26,6 +28,7 @@ PX = 600
 N = 48
 FPS = 24
 C = S / 2
+KEPT = 4
 
 
 def rgb(h):
@@ -135,7 +138,45 @@ def sources():
 LOGOS = {"orbit": orbit, "wave": wave, "bars": bars, "cookie": cookie}
 
 
+def put(src, dst):
+    part = f"{dst}.{os.getpid()}.part.gif"
+    try:
+        shutil.copyfile(src, part)
+        os.replace(part, dst)
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+
+
+def write_stamp(out, key):
+    with open(os.path.join(out, ".colors"), "w") as fh:
+        fh.write(key + "\n")
+
+
+def restore(out, key, names):
+    kept = os.path.join(out, ".kept", hashlib.sha256(key.encode()).hexdigest()[:16])
+    if not all(os.path.exists(os.path.join(kept, n + ".gif")) for n in names):
+        return False
+    for n in names:
+        put(os.path.join(kept, n + ".gif"), os.path.join(out, n + ".gif"))
+    os.utime(kept)
+    write_stamp(out, key)
+    return True
+
+
+def keep(out, key, names):
+    base = os.path.join(out, ".kept")
+    kept = os.path.join(base, hashlib.sha256(key.encode()).hexdigest()[:16])
+    os.makedirs(kept, exist_ok=True)
+    for n in names:
+        put(os.path.join(out, n + ".gif"), os.path.join(kept, n + ".gif"))
+    os.utime(kept)
+    for old in sorted(os.scandir(base), key=lambda e: e.stat().st_mtime, reverse=True)[KEPT:]:
+        shutil.rmtree(old.path, ignore_errors=True)
+
+
 def main():
+    cheap = "--cheap" in sys.argv[6:]
     if len(sys.argv) < 6:
         sys.exit(USAGE)
     out, p, s, t, bg = sys.argv[1:6]
@@ -157,6 +198,12 @@ def main():
                 return
     except OSError:
         pass
+    if restore(out, key, logos):
+        print("kept from before:", out)
+        return
+    if cheap and all(os.path.exists(os.path.join(out, n + ".gif")) for n in logos):
+        print("later:", out)
+        return
     magick = shutil.which("magick")
     if not magick:
         sys.exit("needs ImageMagick (magick)")
@@ -181,8 +228,8 @@ def main():
             finally:
                 if os.path.exists(part):
                     os.remove(part)
-    with open(stamp, "w") as fh:
-        fh.write(key + "\n")
+    write_stamp(out, key)
+    keep(out, key, logos)
     print("wrote", len(logos), "logos to", out)
 
 

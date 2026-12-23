@@ -1,4 +1,5 @@
 import QtQuick
+import qs.components
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Wayland._BackgroundEffect
@@ -8,6 +9,7 @@ import qs.config
 import "../../lib/gamehud.js" as H
 
 PanelWindow {
+    ScaleRepaint {}
     id: win
     readonly property var cfg: GameHud.cfg
     readonly property string followOutput: H.outputFor(Config.portOf(cfg.output || ""), Quickshell.screens.map(x => x.name), Niri.focusedOutput) ?? ""

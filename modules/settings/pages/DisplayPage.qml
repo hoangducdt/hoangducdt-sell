@@ -15,15 +15,15 @@ ColumnLayout {
 
     readonly property var outputs: DisplayProfiles.raw
     property var edits: ({})
-    function idOf(name: string): string {
-        return Out.outputId(Object.assign({ name }, outputs[name] ?? {}), Object.keys(outputs).map(p => Object.assign({ name: p }, outputs[p])));
+    function targetOf(name: string): var {
+        return Out.target(Object.assign({ name }, outputs[name] ?? {}), Object.keys(outputs).map(p => Object.assign({ name: p }, outputs[p])));
     }
     function liveOf(name: string): var {
         const o = outputs[name];
         const cur = o.modes[o.current_mode ?? 0] ?? o.modes[0];
         return { name, mode: Out.modeString(cur), custom: o.is_custom_mode === true, scale: o.logical?.scale ?? 1, x: o.logical?.x ?? 0, y: o.logical?.y ?? 0, transform: Out.transformName(o.logical?.transform),
-                 vrr: Out.vrrMode({ name: idOf(name), port: name }, DisplayApply.text, Kdl.parse, o.vrr_enabled ?? false),
-                 focus: Out.startFocus({ name: idOf(name), port: name }, DisplayApply.text, Kdl.parse) };
+                 vrr: Out.vrrMode(targetOf(name), DisplayApply.text, Kdl.parse, o.vrr_enabled ?? false, NiriConf.userKdl),
+                 focus: Out.startFocus(targetOf(name), DisplayApply.text, Kdl.parse, NiriConf.userKdl) };
     }
     function editOf(name: string): var { return Object.assign(liveOf(name), edits[name] ?? {}); }
     function setEdit(name: string, key: string, value: var): void {
@@ -46,7 +46,7 @@ ColumnLayout {
         const all = Object.keys(outputs).map(n => outputs[n].logical ? editOf(n) : { name: n, keep: true });
         const changed = all.filter(x => !x.keep && edits[x.name]);
         const known = e => Object.assign({}, e, { custom: e.custom && edits[e.name]?.mode === undefined, transform: edits[e.name]?.transform, vrr: outputs[e.name].vrr_supported ? e.vrr : undefined });
-        const outs = all.map(e => Object.assign({}, e.keep ? e : known(e), { port: e.name, name: idOf(e.name), ident: Out.outputId(Object.assign({ name: e.name }, outputs[e.name])) }));
+        const outs = all.map(e => Object.assign({}, e.keep ? e : known(e), targetOf(e.name)));
         DisplayApply.start([].concat(...changed.map(e => Out.commands(known(e)))),
                            [].concat(...changed.map(e => Out.commands(Object.assign(known(e), liveOf(e.name), { vrr: outputs[e.name].vrr_supported ? liveOf(e.name).vrr : undefined })))),
                            outs, changed.some(e => Out.risky(liveOf(e.name), known(e))));
@@ -64,7 +64,7 @@ ColumnLayout {
 
     Component.onCompleted: { DisplayProfiles.refresh(); NiriConf.checkIncludes(); }
     readonly property var elsewhere: {
-        const all = names.map(n => ({ name: idOf(n), port: n })), done = Out.foreign(all, DisplayApply.text, Kdl.parse);
+        const all = names.map(targetOf), done = Out.foreign(all, DisplayApply.text, Kdl.parse);
         return Out.foreign(all, NiriConf.userKdl, Kdl.parse).filter(n => !done.includes(n));
     }
 
@@ -131,6 +131,7 @@ ColumnLayout {
                             radius: 0
                             color: "transparent"
                             path: mon.wall
+                            emptyIcon: false
                             opacity: drag.active ? 0.6 : 1
                         }
                         Rectangle { anchors.fill: parent; color: Qt.alpha("#000000", 0.35) }

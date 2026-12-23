@@ -56,3 +56,6 @@ Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install
 Ổ đám mây	Cloud drives	云盘
 build không xong — chạy lại install.sh	the build did not finish — run install.sh again	构建未完成 — 请重新运行 install.sh
 %1: đăng nhập trong shell, Cài đặt › Ổ mạng & đám mây	%1: sign in from the shell, Settings › Network & cloud drives	%1：在 shell 中登录，设置 › 网络与云盘
+Bỏ thiết lập hệ thống đã đặt trong shell: %1? (cần sudo)	Undo the system settings made in the shell: %1? (needs sudo)	撤销在 shell 中设置的系统选项：%1？（需要 sudo）
+Cảnh báo: chưa bỏ được /%1	Warning: /%1 could not be removed	警告：未能移除 /%1
+Vẫn còn hiệu lực: /%1	Still in effect: /%1	仍然生效：/%1

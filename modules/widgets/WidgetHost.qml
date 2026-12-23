@@ -15,12 +15,13 @@ Variants {
     model: Widgets.list.filter(w => Quickshell.screens.some(s => s.name === w.screen))
 
     PanelWindow {
+        ScaleRepaint {}
         id: win
         required property var modelData
         readonly property var wd: modelData
         readonly property var r: screen ? W.clampRect(Widgets.rectOf(wd), screen.width, screen.height) : Widgets.rectOf(wd)
         readonly property var info: Widgets.types[wd.type] ?? ({})
-        readonly property bool live: wd.type === "visualiser" ? shownDesktop : (!Theme.calm || shownDesktop)
+        readonly property bool live: ShellState.locked ? false : wd.type === "visualiser" ? shownDesktop : (!Theme.calm || shownDesktop)
         readonly property bool shownDesktop: {
             const ws = Niri.workspaces.find(w => w.output === wd.screen && w.is_active);
             return !ws || Niri.windowsOn(ws.id).length === 0;

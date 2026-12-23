@@ -268,7 +268,8 @@ Shell tự nạp lại khi file thay đổi. Nếu đã cài nhóm `login`, ch�
 `--uninstall` bỏ symlink `~/.config/quickshell/hoangducdt`, mọi dòng `include "sell-*.kdl"` trong
 `config.kdl` (sao lưu + kiểm tra hợp lệ) và các dòng shell đã thêm vào `kitty.conf`, `gtk.css`,
 `config.fish`, và xoá các tệp template màu đã tạo (trừ tệp bạn đã sửa sau đó). Nó **không** gỡ gói và giữ nguyên dữ liệu ở `~/.config/hoangducdt`,
-`~/.local/state/hoangducdt`. Phần còn lại làm tay nếu muốn:
+`~/.local/state/hoangducdt`. Nếu bạn đã đặt tự đăng nhập, nắp máy, DNS riêng hay tên card mạng dây trong shell, nó hỏi rồi mới bỏ các thiết lập đó (cần sudo; `--yes`: bỏ luôn).
+Phần còn lại làm tay nếu muốn:
 
 ```sh
 # màn đăng nhập / khởi động (nếu đã áp dụng)

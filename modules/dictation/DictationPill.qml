@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 
 PanelWindow {
+    ScaleRepaint {}
     id: win
 
     readonly property bool listening: Dictation.listening

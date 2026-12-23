@@ -28,7 +28,7 @@ Rectangle {
     readonly property var dateO: dateW ? dateW.opts : ({})
     readonly property var cardO: cardW ? cardW.opts : ({})
     readonly property var barO: barW ? barW.opts : ({})
-    function tint(c) { return c === "accent" ? cPrimary : c === "white" ? "white" : cOnSurface; }
+    function tint(c) { return c === "accent" ? deskPal.primary : c === "white" ? "white" : deskPal.onSurface; }
     function halign(a) { return a === "left" ? Text.AlignLeft : a === "right" ? Text.AlignRight : Text.AlignHCenter; }
     readonly property bool hour12: on("hour12", false)
     readonly property real corner: Number(cfg("radius", "16"))
@@ -38,6 +38,7 @@ Rectangle {
     readonly property color cPrimary: cfg("primary", "#9ccbfb")
     readonly property color cOnPrimary: cfg("onPrimary", "#222d37")
     readonly property color cSurface: cfg("surface", "#111418")
+    readonly property color cDesk: cfg("deskSurface", "#111418")
     readonly property color cContainer: cfg("surfaceContainer", "#202227")
     readonly property color cOnSurface: cfg("onSurface", "#e1e2e8")
     readonly property color cOnVariant: cfg("onSurfaceVariant", "#adafb4")
@@ -54,7 +55,7 @@ Rectangle {
     function closePreview() { console.log("sell-preview: close"); }
     Shortcut { sequence: "Escape"; enabled: root.previewMode; onActivated: root.closePreview() }
 
-    color: cSurface
+    color: cDesk
 
     function login() {
         if (previewMode) { error = tr("previewOnly"); password.text = ""; return; }
@@ -101,8 +102,8 @@ Rectangle {
         visible: root.bgType === "color"
         gradient: Gradient {
             orientation: Gradient.Vertical
-            GradientStop { position: 0; color: Qt.tint(root.cSurface, Qt.alpha(root.cPrimary, 0.10)) }
-            GradientStop { position: 1; color: root.cSurface }
+            GradientStop { position: 0; color: Qt.tint(root.cDesk, Qt.alpha(root.deskPal.primary, 0.10)) }
+            GradientStop { position: 1; color: root.cDesk }
         }
         Rectangle {
             width: parent.width * 0.7; height: width; radius: width / 2
@@ -265,7 +266,7 @@ Rectangle {
                     width: grid.width
                     Text { textFormat: Text.PlainText;
                         width: parent.width - (navRow.visible ? navRow.width : 0)
-                        text: root.names.MMMM[cal.shown.getMonth()] + ", " + cal.shown.getFullYear()
+                        text: D.monthTitle(cal.shown.getFullYear(), cal.shown.getMonth(), root.lang)
                         font.family: root.fontFamily; font.pixelSize: root.fontLarger; font.weight: Font.DemiBold
                         color: cal.pal.onSurface; elide: Text.ElideRight
                     }

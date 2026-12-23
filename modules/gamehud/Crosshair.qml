@@ -1,4 +1,5 @@
 import QtQuick
+import qs.components
 import Quickshell
 import Quickshell.Wayland
 import qs.services
@@ -7,6 +8,7 @@ import "../../lib/crosshair.js" as C
 import "../../lib/gameprofiles.js" as GP
 
 PanelWindow {
+    ScaleRepaint {}
     id: win
     readonly property var cfg: GP.over(Config.get("crosshair", ({})), GameProfiles.crosshair)
     readonly property var style: C.parse(String(cfg.code ?? "")) ?? C.DEFAULT

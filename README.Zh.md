@@ -251,7 +251,8 @@ git -C ~/.local/share/hoangducdt-sell pull --ff-only
 
 `--uninstall` 会删除链接 `~/.config/quickshell/hoangducdt`、`config.kdl` 中所有 `include "sell-*.kdl"` 行
 （带备份 + 校验），以及外壳添加到 `kitty.conf`、`gtk.css`、`config.fish` 的行，并删除颜色模板生成的文件（之后被您修改过的除外）。它**不会**卸载软件包，并保留
-`~/.config/hoangducdt`、`~/.local/state/hoangducdt` 中的数据。其余部分如有需要请手动处理：
+`~/.config/hoangducdt`、`~/.local/state/hoangducdt` 中的数据。如果您在外壳中设置过自动登录、合盖、自定义 DNS 或有线网卡名，它会先询问再撤销这些设置（需要 sudo；`--yes`：直接撤销）。
+其余部分如有需要请手动处理：
 
 ```sh
 # 登录 / 开机画面（如果已应用）

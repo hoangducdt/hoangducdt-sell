@@ -234,6 +234,8 @@ Component {
                 visible: text !== ""
                 Layout.fillWidth: true
                 elide: Text.ElideRight
+                wrapMode: Weather.city ? Text.NoWrap : Text.Wrap
+                maximumLineCount: 2
                 text: !Weather.city ? I18n.tr("Đặt thành phố trong Cài đặt → Chung → Thời tiết")
                     : [win.op("place") !== false ? (Weather.shortPlace || Weather.city) : "",
                        win.op("feels") !== false && wv.f?.feels != null ? I18n.tr("cảm giác ") + wv.f.feels + "°" : ""].filter(x => x).join("  ·  ")

@@ -534,6 +534,8 @@
 - [x] `4.37.1` Audit round 11 fixes — LOW: OneDrive does not connect before the daemon is there, the bar's Grid, RGB reports errors, root helpers (firewall / drives / flock), git-guard, safeMarkdown, CI npm, nested niri, missing icons, config null, Recent changes, polkit cancels itself, strings for users (2026-12-20, tests failed first) → `docs/4.37.1-audit11-low.En.md`
 - [x] `4.37.1.1` Audit round 11 fixes — remaining LOW: the first OneDrive sign-in step, notification bodies escaped once, `4.3` §3 check lines (2026-12-20, tests failed first; full CI on the machine) → `docs/4.37.1.1-audit11-low-rest.En.md`
 - [x] `4.38` Audit 12 fixes — shell + shared work: HIGH 6, MEDIUM 27 (Display page, window rules, OneDrive, gamepad, presets, config edited from outside, dictation, firewall, git-guard…) (2026-12-22) → `docs/4.38-audit12-fixes.En.md`
+- [x] `4.39` Fixes for audit 13 in the shell: 2 HIGH, 19 MEDIUM (cloud drive daemon, switches, window rules, Display page, scale changes, lock screen…) (2026-12-23) → `docs/4.39-audit13-fixes.En.md`
+- [x] `4.39.1` LOW findings of audit 13: 40 (2026-12-23) → `docs/4.39.1-audit13-low.En.md`
 - [x] `4.3` Pre-release audit — round 10 (2026-12-17, real machine, R1→R5 one after another; clean install in a VM) `NEEDS FIXES` → fixed in `4.36`, `4.36.1`, dot `4.36` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3` Pre-release audit — round 9 (2026-12-15, review of the commits that fixed audit 8) `NEEDS FIXES` → fixed in `4.35`, dot `4.35`; remaining C.6 `4.35.1` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3` Pre-release audit — round 8 (2026-12-15, changes 5.75–5.94 + dot) `NEEDS FIXES` → fixed in `4.34`, dot `4.34`; remaining LOW `4.34.1` → `docs/4.3.2-audit-log.En.md`

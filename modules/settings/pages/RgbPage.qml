@@ -46,6 +46,7 @@ ColumnLayout {
         RowLayout {
             spacing: Theme.spacing.small
             IconButton { visible: Rgb.active; icon: "refresh"; tooltip: I18n.tr("Dò lại"); onClicked: Rgb.rescan() }
+            InstallChip { visible: !Rgb.installed; packages: ["openrgb"]; onInstalled: Rgb.recheck() }
             CfgSwitch { enabled: Rgb.installed; key: "rgb.enabled"; def: false }
         }
     }

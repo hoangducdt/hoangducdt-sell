@@ -14,7 +14,7 @@ Variants {
         id: root
         required property ShellScreen modelData
 
-        readonly property var src: ShellState.barInfo && ShellState.barInfoScreen === modelData.name ? ShellState.barInfo : null
+        readonly property var src: ShellState.barInfo && ShellState.barInfoScreen === modelData?.name ? ShellState.barInfo : null
         readonly property bool open: src !== null && ShellState.openPanel === ""
         property var last: null
         property real lastX: 0
@@ -46,7 +46,7 @@ Variants {
 
         EdgePanel {
             id: card
-            edges: [Theme.barEdgeFor(root.modelData.name)]
+            edges: [Theme.barEdgeFor(root.modelData?.name ?? "")]
             align: "at"
             at: root.src ? ShellState.barInfoX : root.lastX
             open: root.open

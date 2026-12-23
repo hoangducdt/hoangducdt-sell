@@ -87,13 +87,13 @@ Item {
         NumberAnimation { target: stage; property: "scale"; to: 0.98; duration: Theme.duration("expressiveSlowEffects"); easing.type: Easing.InCubic }
     }
 
-    SystemClock { id: clock; precision: SystemClock.Seconds }
+    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: root.shown }
 
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.tint(Theme.colors.m3surface, Qt.alpha(Theme.colors.m3primary, 0.14)) }
-            GradientStop { position: 1; color: Theme.colors.m3surface }
+            GradientStop { position: 0; color: Qt.tint(Theme.deskColors.m3surface, Qt.alpha(Theme.deskColors.m3primary, 0.14)) }
+            GradientStop { position: 1; color: Theme.deskColors.m3surface }
         }
     }
     Image {
@@ -117,7 +117,10 @@ Item {
             fillMode: VideoOutput.PreserveAspectCrop
             loops: MediaPlayer.Infinite
             muted: true
-            autoPlay: true
+            readonly property bool dark: Idle.blanking
+            autoPlay: !dark
+            onDarkChanged: dark ? pause() : play()
+            onSourceChanged: if (!dark) play()
         }
     }
     readonly property string shotPath: interactive ? LK.shotFile(ShellState.lockShotBase, ShellState.lockShotStamp, screenName) : ""
@@ -140,7 +143,7 @@ Item {
     }
     Rectangle { anchors.fill: parent; color: "black"; opacity: root.opts.background === "color" && shot.status !== Image.Ready ? 0 : root.opts.dim }
 
-    function tint(c: string): color { return c === "accent" ? Theme.colors.m3primary : c === "white" ? "white" : Theme.colors.m3onSurface; }
+    function tint(c: string): color { return c === "accent" ? Theme.deskColors.m3primary : c === "white" ? "white" : Theme.deskColors.m3onSurface; }
     function halign(a: string): int { return a === "left" ? Text.AlignLeft : a === "right" ? Text.AlignRight : Text.AlignHCenter; }
     readonly property string idsKey: LL.idsKey(layout)
     Item {
@@ -186,7 +189,7 @@ Item {
             wd: ({ type: w.type ?? "", opacity: w.opts?.opacity ?? 1,
                    options: w.type === "text" ? Object.assign({}, w.opts, { text: LL.fillText(w.opts?.text ?? "", { user: root.user, name: root.ctl.realName || root.user, hello: I18n.tr("Xin chào") }) }) : (w.opts ?? {}) })
             box: ({ w: width, h: height })
-            live: root.visible
+            live: root.shown && root.visible
             corner: LL.cornerOf(w)
         }
     }

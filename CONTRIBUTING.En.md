@@ -11,8 +11,8 @@ change.
 
 ## Setting up
 
-You need a CachyOS / Arch machine with niri ≥ 26.04 and Quickshell 0.3.2 from the repo (not
-`quickshell-git`), plus `nodejs` (tests) and `qt6-declarative` (`qmllint`).
+You need a CachyOS / Arch machine with niri ≥ 26.04 and Quickshell 0.3.2 from the repo
+(`quickshell-git` works too, see [Requirements](README.En.md#requirements)), plus `nodejs` (tests) and `qt6-declarative` (`qmllint`).
 
 ```sh
 git clone https://github.com/<your-account>/hoangducdt-sell

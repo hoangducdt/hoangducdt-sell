@@ -15,7 +15,7 @@ Variants {
         id: win
         required property ShellScreen modelData
 
-        readonly property bool open: ShellState.openPanel === "winmenu" && ShellState.panelScreen === modelData.name
+        readonly property bool open: ShellState.openPanel === "winmenu" && ShellState.panelScreen === modelData?.name
         readonly property var target: open ? (Niri.windows.find(w => w.id === ShellState.winMenuId) ?? null) : null
         readonly property var entry: target ? Apps.lookup(target.app_id ?? "") : null
         property bool killArmed: false
@@ -51,7 +51,7 @@ Variants {
 
         EdgePanel {
             id: card
-            edges: [Theme.barEdgeFor(win.modelData.name)]
+            edges: [Theme.barEdgeFor(win.modelData?.name ?? "")]
             align: "at"
             at: ShellState.castX
             open: win.open

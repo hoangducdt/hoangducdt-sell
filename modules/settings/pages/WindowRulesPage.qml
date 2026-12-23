@@ -65,7 +65,7 @@ ColumnLayout {
         text: I18n.tr("Quy tắc niri cho từng ứng dụng (mở nổi, kích thước, độ đục, viền…). Lưu vào ~/.config/niri/") + (NiriCfg.files["rules"] ?? "cfg/rules.kdl") + I18n.tr(" — có sao lưu, niri kiểm tra trước khi giữ.")
     }
     MissingCfg { file: "rules" }
-    StyledText { visible: text !== ""; text: NiriCfg.said("rules"); size: "small"; color: NiriCfg.messageOk ? Theme.colors.m3primary : Theme.colors.m3error; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    SavedNote { file: "rules" }
 
     Repeater {
         model: page.app === "" ? page.groups : []

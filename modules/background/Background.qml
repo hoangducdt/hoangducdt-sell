@@ -15,6 +15,7 @@ Scope {
         model: Config.get("wallpaper.enabled", true) ? Quickshell.screens : []
 
         PanelWindow {
+            ScaleRepaint {}
             id: win
 
             required property ShellScreen modelData
@@ -268,10 +269,11 @@ Scope {
         model: Config.get("wallpaper.enabled", true) && Config.get("wallpaper.backdrop", true) ? Quickshell.screens : []
 
         PanelWindow {
+            ScaleRepaint {}
             required property ShellScreen modelData
 
             screen: modelData
-            color: Theme.colors.m3surfaceDim
+            color: Theme.deskColors.m3surfaceDim
             WlrLayershell.namespace: "sell-backdrop"
             WlrLayershell.layer: WlrLayer.Background
             exclusionMode: ExclusionMode.Ignore

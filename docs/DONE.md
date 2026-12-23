@@ -534,6 +534,8 @@
 - [x] `4.37.1` Sửa lỗi audit lần 11 — LOW: OneDrive không nối socket khi chưa có daemon, Grid của bar, RGB báo lỗi, helper root (firewall / drives / flock), git-guard, safeMarkdown, CI npm, niri lồng, icon thiếu, config null, Thay đổi gần đây, polkit tự huỷ, chuỗi cho người dùng (2026-12-20, test fail trước) → `docs/4.37.1-audit11-low.md`
 - [x] `4.37.1.1` Sửa lỗi audit lần 11 — LOW còn lại: bước đăng nhập OneDrive lần đầu, thân thông báo thoát một lần, dòng kiểm `4.3` §3 (2026-12-20, test fail trước; CI đủ trên máy) → `docs/4.37.1.1-audit11-low-rest.md`
 - [x] `4.38` Sửa lỗi audit lần 12 — shell + việc chung: HIGH 6, MEDIUM 27 (trang Màn hình, luật cửa sổ, OneDrive, tay cầm, preset, cấu hình sửa từ ngoài, đọc chính tả, tường lửa, git-guard…) (2026-12-22) → `docs/4.38-audit12-fixes.md`
+- [x] `4.39` Sửa lỗi audit lần 13 của shell: 2 HIGH, 19 MEDIUM (daemon ổ đám mây, công tắc, luật cửa sổ, trang Màn hình, đổi tỉ lệ, màn khoá…) (2026-12-23) → `docs/4.39-audit13-fixes.md`
+- [x] `4.39.1` Lỗi LOW của audit lần 13: 40 lỗi (2026-12-23) → `docs/4.39.1-audit13-low.md`
 - [x] `4.3` Audit trước release — lần 10 (2026-12-17, máy thật, lần lượt R1→R5; cài sạch máy ảo) `NEEDS FIXES` → sửa ở `4.36`, `4.36.1`, dot `4.36` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 9 (2026-12-15, kiểm các commit sửa audit 8) `NEEDS FIXES` → sửa ở `4.35`, dot `4.35`; C.6 còn lại `4.35.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 8 (2026-12-15, thay đổi 5.75–5.94 + dot) `NEEDS FIXES` → sửa ở `4.34`, dot `4.34`; LOW còn lại `4.34.1` → `docs/4.3.2-audit-log.md`

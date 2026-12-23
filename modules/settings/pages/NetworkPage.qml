@@ -8,6 +8,7 @@ import qs.components
 import ".."
 import "../../../lib/vpnextra.js" as V
 import "../../../lib/nmcli.js" as Nm
+import "../../../lib/netprofile.js" as NP
 import "../../../lib/reveal.js" as Rv
 import "../../../lib/netusage.js" as NU
 
@@ -44,7 +45,7 @@ ColumnLayout {
     Component.onDestruction: if (startedDiscovery && adapter?.discovering) adapter.discovering = false
 
     SettingTabs {
-        tabs: [{ label: I18n.tr("Wi-Fi & kết nối"), icon: "wifi" }, { label: I18n.tr("DNS & VPN"), icon: "dns" }, { label: I18n.tr("Chia sẻ & từ xa"), icon: "share" }, { label: I18n.tr("Tường lửa"), icon: "shield", visible: Firewall.installed }, { label: "Bluetooth", icon: "bluetooth" }]
+        tabs: [{ label: I18n.tr("Wi-Fi & kết nối"), icon: "wifi" }, { label: I18n.tr("DNS & VPN"), icon: "dns" }, { label: I18n.tr("Chia sẻ & từ xa"), icon: "share" }, { label: I18n.tr("Tường lửa"), icon: "shield", visible: Firewall.installed }, { label: I18n.tr("Bluetooth"), icon: "bluetooth" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -149,12 +150,15 @@ ColumnLayout {
                 function onKindChanged() { NetProfiles.load(); }
             }
             Repeater {
-                model: page.showSavedWifi ? NetProfiles.split.main.concat(NetProfiles.split.saved) : NetProfiles.split.main
+                id: profRep
+                readonly property var shown: page.showSavedWifi ? NetProfiles.split.main.concat(NetProfiles.split.saved) : NetProfiles.split.main
+                readonly property string uuids: JSON.stringify(shown.map(p => p.uuid))
+                model: JSON.parse(uuids)
                 NetProfileCard {
-                    required property var modelData
-                    prof: modelData
-                    open: page.openProfile === modelData.uuid
-                    onToggled: page.openProfile = open ? "" : modelData.uuid
+                    required property string modelData
+                    prof: profRep.shown.find(p => p.uuid === modelData) ?? NP.blank(modelData)
+                    open: page.openProfile === modelData
+                    onToggled: page.openProfile = open ? "" : modelData
                 }
             }
             Chip {
@@ -198,9 +202,9 @@ ColumnLayout {
                 description: (NetProfiles.perProfile ? I18n.tr("Mọi kết nối, trừ mạng dùng DNS riêng") : VpnExtra.dnsGlobalMode ? I18n.tr("Mọi kết nối, cả Wi-Fi") : I18n.tr("Kết nối đang dùng")) + " · "
                     + (VpnExtra.dnsError || (VpnExtra.dnsGlobalMode || VpnExtra.dnsDev ? (VpnExtra.dnsShown ? VpnExtra.dnsShown : I18n.tr("Máy chủ DNS mạng cấp")) : I18n.tr("Không có kết nối mạng")))
                 Component.onCompleted: VpnExtra.readDevDns()
-                Repeater {
+                ChipFlow {
                     model: V.DNS_PRESETS.concat([Object.assign({ servers: VpnExtra.dnsCustom }, V.DNS_CUSTOM)])
-                    Chip {
+                    delegate: Chip {
                         required property var modelData
                         text: I18n.tr(modelData.label)
                         tooltip: modelData.servers || I18n.tr("Máy chủ DNS mạng cấp")
@@ -414,12 +418,12 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            SectionTitle { text: "Bluetooth" }
+            SectionTitle { text: I18n.tr("Bluetooth") }
             StyledText { visible: !page.adapter; text: I18n.tr("Không tìm thấy bộ điều hợp Bluetooth"); color: Theme.colors.m3onSurfaceVariant }
             SettingRow {
                 visible: !!page.adapter
                 icon: page.adapter?.enabled ? "bluetooth" : "bluetooth_disabled"
-                title: page.adapter?.name ?? "Bluetooth"
+                title: page.adapter?.name ?? I18n.tr("Bluetooth")
                 description: page.adapter?.enabled ? I18n.tr("Đang bật") : I18n.tr("Đang tắt")
                 StyledSwitch { checked: page.adapter?.enabled ?? false; onToggled: { Sounds.play(checked ? "powerOn" : "powerOff"); page.adapter.enabled = checked; } }
             }

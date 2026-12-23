@@ -10,7 +10,7 @@
 
 ## 搭建环境
 
-需要一台装有 niri ≥ 26.04 和官方仓库版 Quickshell 0.3.2（不是 `quickshell-git`）的 CachyOS / Arch 机器，
+需要一台装有 niri ≥ 26.04 和官方仓库版 Quickshell 0.3.2（也支持 `quickshell-git`，见[系统要求](README.Zh.md#系统要求)）的 CachyOS / Arch 机器，
 以及 `nodejs`（运行测试）和 `qt6-declarative`（`qmllint`）。
 
 ```sh

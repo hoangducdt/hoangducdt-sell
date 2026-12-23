@@ -11,10 +11,13 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: Theme.spacing.small
     function go(): void {
-        bad = !Network.connectHidden(name.text.trim(), pass.text);
-        trying = !bad;
+        const e = Network.connectHidden(name.text.trim(), pass.text);
+        bad = e === "invalid";
+        trying = e === "";
+        if (trying) tried = true;
     }
     property bool trying: false
+    property bool tried: false
     Connections {
         target: Network
         function onConnectingChanged() {
@@ -26,7 +29,7 @@ ColumnLayout {
     SettingRow {
         icon: "wifi_find"; title: I18n.tr("Mạng Wi-Fi ẩn")
         description: Network.connecting !== "" ? I18n.tr("Đang kết nối ") + Network.connecting + "…" : I18n.tr("Mạng không phát tên nên không hiện trong danh sách trên")
-        Chip { text: root.open ? I18n.tr("Thôi") : I18n.tr("Nhập tên mạng"); icon: root.open ? "close" : "add"; enabled: Network.connecting === ""; onClicked: { root.open = !root.open; root.bad = false; pass.text = ""; if (root.open) name.field.forceActiveFocus(); } }
+        Chip { text: root.open ? I18n.tr("Thôi") : I18n.tr("Nhập tên mạng"); icon: root.open ? "close" : "add"; enabled: Network.connecting === ""; onClicked: { root.open = !root.open; root.bad = false; root.tried = false; pass.text = ""; if (root.open) name.field.forceActiveFocus(); } }
     }
     RowLayout {
         visible: root.open
@@ -35,10 +38,10 @@ ColumnLayout {
         spacing: Theme.spacing.small
         InputPill { id: name; Layout.fillWidth: true; implicitHeight: 40; fontSize: Theme.fontSize.normal; placeholder: I18n.tr("Tên mạng (SSID)"); error: root.bad; onTextChanged: root.bad = false; onAccepted: pass.field.forceActiveFocus() }
         InputPill { id: pass; Layout.fillWidth: true; implicitHeight: 40; fontSize: Theme.fontSize.normal; placeholder: I18n.tr("Mật khẩu (bỏ trống nếu mạng mở)"); field.echoMode: TextInput.Password; error: root.bad; onTextChanged: root.bad = false; onAccepted: root.go() }
-        Chip { text: I18n.tr("Kết nối"); selected: true; onClicked: root.go() }
+        Chip { text: I18n.tr("Kết nối"); selected: true; enabled: Network.connecting === ""; onClicked: root.go() }
     }
     StyledText {
-        visible: root.open && !root.bad && !root.trying && Network.lastError !== ""; Layout.fillWidth: true; Layout.leftMargin: Theme.padding.extraLarge; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
+        visible: root.open && root.tried && !root.bad && !root.trying && Network.lastError !== ""; Layout.fillWidth: true; Layout.leftMargin: Theme.padding.extraLarge; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
         text: Network.lastError
     }
     StyledText {

@@ -9,7 +9,7 @@ cache="${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt/ai-usage/claude.json"
 if [ "$#" -eq 0 ]; then
     command -v python3 >/dev/null || exit 0
     input="$(cat)"
-    prev="$(printf '%s' "$input" | python3 -c '
+    prev="$(printf '%s' "$input" | python3 -I -c '
 import json, os, sys, tempfile, time
 cache, state = sys.argv[1], sys.argv[2]
 try:
@@ -43,7 +43,7 @@ fi
 
 command -v python3 >/dev/null || { echo "thiếu python3" >&2; exit 1; }
 edit() {
-    python3 -c '
+    python3 -I -c '
 import json, os, shlex, sys
 mode, settings, state, me = sys.argv[1:5]
 try:

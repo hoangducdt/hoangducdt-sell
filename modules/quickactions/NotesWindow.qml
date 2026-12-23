@@ -1,9 +1,11 @@
 import QtQuick
+import qs.components
 import Quickshell
 import qs.theme
 import qs.services
 
 FloatingWindow {
+    ScaleRepaint {}
     id: win
     title: I18n.tr("Ghi chú")
     implicitWidth: 480

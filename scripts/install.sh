@@ -116,6 +116,18 @@ if [ "$MODE" = uninstall ]; then
         && ask "$(t "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)")"; then
         run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
     fi
+    left=()
+    for h in autologin:etc/sddm.conf.d/zz-hoangducdt-autologin.conf lid:etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf \
+        nm-dns:etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf lan-name:etc/systemd/network/10-lan.link; do
+        if [ -x "$sys/usr/lib/hoangducdt/${h%%:*}" ] && [ -e "$sys/${h#*:}" ]; then left+=("$h"); fi
+    done
+    if [ "${#left[@]}" -gt 0 ]; then
+        if ask "$(t "Bỏ thiết lập hệ thống đã đặt trong shell: %1? (cần sudo)" "$(printf '%s\n' "${left[@]%%:*}" | paste -sd' ')")"; then
+            for h in "${left[@]}"; do run sudo "$sys/usr/lib/hoangducdt/${h%%:*}" clear || echo "$(t "Cảnh báo: chưa bỏ được /%1" "${h#*:}")" >&2; done
+        else
+            for h in "${left[@]}"; do say "$(t "Vẫn còn hiệu lực: /%1" "${h#*:}")"; done
+        fi
+    fi
     helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
     if [ -e "$LEDRULE" ]; then
         say "$(t "Gỡ quy tắc udev đèn bàn phím của shell — cần sudo")"

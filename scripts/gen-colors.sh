@@ -29,7 +29,7 @@ CFG
 done
 
 printf '{"source": %s, "index": %s, "dark": %s, "light": %s}\n' \
-  "$(printf '%s' "$src" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$idx" \
+  "$(printf '%s' "$src" | python3 -I -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$idx" \
   "$(cat "$tmp/dark.json")" "$(cat "$tmp/light.json")" > "$tmp/out.json"
-python3 -c 'import json,sys;json.load(open(sys.argv[1]))' "$tmp/out.json"
+python3 -I -c 'import json,sys;json.load(open(sys.argv[1]))' "$tmp/out.json"
 sell_atomic_put "$tmp/out.json" "$out" || exit 1

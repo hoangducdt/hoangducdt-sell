@@ -41,8 +41,6 @@
 
 ## 5. Sửa lỗi audit
 
-- [ ] `4.39` `MEDIUM` Lỗi HIGH, MEDIUM của audit lần 13 → `docs/4.39-audit13-fixes.md`
-- [ ] `4.39.1` `LOW` Lỗi LOW của audit lần 13 → `docs/4.39.1-audit13-low.md`
 - [ ] `4.38.1` `LOW` Lỗi LOW của audit lần 12 → `docs/4.38.1-audit12-low.md`
 
 ## 6. Tối ưu & Kiểm định trước Release
