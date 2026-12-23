@@ -587,7 +587,7 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 		return syscall.EXDEV
 	}
 	var target *store.Item
-	_ = n.fsys.S.View(ctx, func(tx *store.Tx) error {
+	_ = n.fsys.S.View(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 		_, nd, nid, err := np.parent(tx)
 		if err == nil {
 			target, err = n.fsys.clash(tx, nd, nid, newName, nil)

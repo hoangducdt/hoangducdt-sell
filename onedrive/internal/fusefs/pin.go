@@ -35,7 +35,7 @@ func subtrees(it *store.Item) [][2]string {
 }
 
 func (f *FS) pin(ctx context.Context, ino uint64, pinned bool) syscall.Errno {
-	err := f.S.Update(ctx, func(tx *store.Tx) error {
+	err := f.S.Update(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 		it, err := tx.ByInode(ino)
 		if err != nil || it == nil {
 			return errorsJoinNoent(err)
@@ -70,7 +70,7 @@ func (f *FS) free(ctx context.Context, ino uint64) syscall.Errno {
 		return e
 	}
 	var files []*store.Item
-	err := f.S.View(ctx, func(tx *store.Tx) error {
+	err := f.S.View(context.WithoutCancel(ctx), func(tx *store.Tx) error {
 		it, err := tx.ByInode(ino)
 		if err != nil || it == nil {
 			return errorsJoinNoent(err)

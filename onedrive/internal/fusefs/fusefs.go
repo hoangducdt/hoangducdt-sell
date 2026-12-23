@@ -89,10 +89,7 @@ var (
 )
 
 func (f *FS) view(ctx context.Context, fn func(*store.Tx) error) syscall.Errno {
-	if err := f.S.View(ctx, fn); err != nil {
-		if errors.Is(err, context.Canceled) {
-			return syscall.EINTR
-		}
+	if err := f.S.View(context.WithoutCancel(ctx), fn); err != nil {
 		return syscall.EIO
 	}
 	return 0
@@ -296,7 +293,7 @@ func (f *FS) State(ctx context.Context, it *store.Item) string {
 		}
 		var sum store.FolderSum
 		if f.S != nil {
-			_ = f.S.View(ctx, func(tx *store.Tx) error { var err error; sum, err = tx.FolderState(d, id); return err })
+			_ = f.S.View(context.WithoutCancel(ctx), func(tx *store.Tx) error { var err error; sum, err = tx.FolderState(d, id); return err })
 		}
 		return folderState(it.Pinned, sum)
 	}

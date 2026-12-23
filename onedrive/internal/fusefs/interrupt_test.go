@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/hanwen/go-fuse/v2/fuse"
 )
 
 func TestInterruptedCloseKeepsTheSize(t *testing.T) {
@@ -146,5 +148,29 @@ except OSError as x: print("open", x)
 	}
 	if _, err := os.Stat(p); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestInterruptedMetadataCallsStillAnswer(t *testing.T) {
+	e := setup(t)
+	p := filepath.Join(e.mnt, "Docs", "notes.txt")
+	if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir := e.f.known(ino(t, filepath.Dir(p))).Operations().(*node)
+	file := e.f.known(ino(t, p)).Operations().(*node)
+	gone, cancel := context.WithCancel(ctx)
+	cancel()
+	if no := file.Getattr(gone, nil, &fuse.AttrOut{}); no != 0 {
+		t.Errorf("stat interrupted: %v", no)
+	}
+	if _, no := dir.Lookup(gone, "notes.txt", &fuse.EntryOut{}); no != 0 {
+		t.Errorf("lookup interrupted: %v", no)
+	}
+	if _, no := dir.Readdir(gone); no != 0 {
+		t.Errorf("listing interrupted: %v", no)
+	}
+	if no := file.Setxattr(gone, XattrPinned, []byte("1"), 0); no != 0 {
+		t.Errorf("pin interrupted: %v", no)
 	}
 }
