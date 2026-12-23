@@ -905,3 +905,13 @@ test("CloudDrive.qml: the folder kept is the one it really is", () => {
     assert.match(q, /const keep = real && real\[0\] === "\/" \? real : d;/);
     assert.match(q, /setOption\("mountDir", keep\)/);
 });
+
+test("Google Drive: the privacy notice opens the policy page in the interface's language; OneDrive has none", () => {
+    const site = require("../scripts/gen-site.js"), base = "https://hoangducdt.github.io/hoangducdt-sell/";
+    for (const l of Object.keys(site.LANGS)) assert.strictEqual(S.privacyUrl("gdrive", l), base + site.LANGS[l].dir + "privacy.html");
+    assert.strictEqual(S.privacyUrl("gdrive", "xx"), base + "privacy.html");
+    assert.strictEqual(S.privacyUrl("onedrive", "vi"), "");
+    const ui = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/CloudDriveSection.qml"), "utf8");
+    assert.match(ui, /visible: odSection\.privacyUrl !== ""/);
+    assert.match(ui, /openUrlExternally\(odSection\.privacyUrl\)/);
+});

@@ -92,6 +92,10 @@ for (const [lang, keyring, test_, dev] of [["vi", /vòng khoá/, /Bản thử/i,
     });
 }
 
+test("the home pages do not call Google Drive unfinished", () => {
+    for (const l of Object.keys(S.LANGS)) assert.doesNotMatch(html[S.LANGS[l].dir + "index.html"], /đang phát triển|in development|正在开发/i);
+});
+
 for (const [lang, purpose, ncii] of [["vi", /Mục đích/, /ảnh nhạy cảm.*do AI tạo/s],
     ["en", /Purpose/, /AI-generated non-consensual intimate imagery/],
     ["zh", /用途/, /AI 生成的未经同意的私密影像/]]) {
