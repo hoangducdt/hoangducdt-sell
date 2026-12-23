@@ -76,7 +76,7 @@ strip_lines() {
     local kind="$1" f="$2" re="$3" tmp
     [ -f "$f" ] && grep -qE "$re" "$f" || return 0
     tmp="$(mktemp)"
-    awk -v re="$re" '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) { if (l[i] ~ re) continue; if (l[i] ~ /^# màu theo theme của shell/ && i < NR && l[i + 1] ~ re) continue; print l[i] } }' "$f" > "$tmp"
+    RE="$re" awk '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) { if (l[i] ~ ENVIRON["RE"]) continue; if (l[i] ~ /^# màu theo theme của shell/ && i < NR && l[i + 1] ~ ENVIRON["RE"]) continue; print l[i] } }' "$f" > "$tmp"
     if [ "$DRY" = 1 ]; then echo "[dry-run] $(t "bỏ dòng của shell khỏi %1" "$f")"; rm -f "$tmp"; return 0; fi
     bash "$repo/scripts/app-cfg-write.sh" "$kind" < "$tmp" || echo "$(t "Cảnh báo: không sửa được %1" "$f")" >&2
     rm -f "$tmp"
