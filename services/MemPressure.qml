@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import "../lib/psi.js" as P
 import "../lib/proc.js" as Proc
+import "../lib/sysinfo.js" as S
 
 Singleton {
     id: root
@@ -17,7 +18,8 @@ Singleton {
     property string pendingLevel: ""
     property var last: null
     property string noticeId: ""
-    readonly property string level: P.level(root.psi, root.limits.warn, root.limits.crit)
+    property var available: null
+    readonly property string level: P.level(root.psi, root.limits.warn, root.limits.crit, root.available)
 
     function check(): void {
         file.reload();
@@ -25,12 +27,16 @@ Singleton {
         root.missing = p === null;
         root.psi = p;
         if (!p) return;
-        const r = P.step(root.tracker, P.level(p, root.limits.warn, root.limits.crit), p.some.avg10, Date.now(), root.limits.warn);
+        meminfo.reload();
+        const m = S.memInfo(meminfo.text());
+        root.available = m.total > 0 ? 1 - m.usage : null;
+        const r = P.step(root.tracker, P.level(p, root.limits.warn, root.limits.crit, root.available), p.some.avg10, Date.now(), root.limits.warn);
         root.tracker = r.state;
         if (r.notice && !ps.running) { root.pendingLevel = r.notice; ps.running = true; }
     }
 
     FileView { id: file; path: "/proc/pressure/memory"; blockLoading: true; printErrors: false }
+    FileView { id: meminfo; path: "/proc/meminfo"; blockLoading: true; printErrors: false }
     Timer {
         running: root.on && !root.missing
         interval: 10000
@@ -50,7 +56,7 @@ Singleton {
                 const list = top.map(t => t.name + " " + t.mb + " MB").join(", ");
                 teller.command = Proc.run(Proc.notifyArgv(
                     crit ? I18n.tr("Bộ nhớ quá tải: máy đang chậm") : I18n.tr("Bộ nhớ đang căng"),
-                    I18n.tr("Chờ bộ nhớ %1% thời gian (10 giây qua).").arg(Math.round(root.psi?.some.avg10 ?? 0))
+                    I18n.tr("Chờ bộ nhớ %1% thời gian (1 phút qua).").arg(Math.round(root.psi?.some.avg60 ?? 0))
                         + (list ? " " + I18n.tr("Dùng nhiều nhất: %1.").arg(list) : ""),
                     { urgency: crit ? "critical" : "normal", icon: "dialog-warning", replace: root.noticeId }));
                 teller.running = true;

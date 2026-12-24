@@ -10,12 +10,25 @@ test("parse: some / full averages; junk or no PSI (old kernel, container) → nu
     assert.strictEqual(P.parse("nonsense"), null);
 });
 
-test("level: some avg10 past warn → warn; full avg10 past crit → crit", () => {
-    const p = v => P.parse(`some avg10=${v[0]} avg60=0 avg300=0 total=1\nfull avg10=${v[1]} avg60=0 avg300=0 total=1`);
-    assert.strictEqual(P.level(p([5, 0]), 20, 10), "");
-    assert.strictEqual(P.level(p([25, 3]), 20, 10), "warn");
-    assert.strictEqual(P.level(p([40, 12]), 20, 10), "crit");
-    assert.strictEqual(P.level(null, 20, 10), "");
+const psi = (some10, some60, full10, full60) => P.parse(`some avg10=${some10} avg60=${some60} avg300=0 total=1\nfull avg10=${full10} avg60=${full60} avg300=0 total=1`);
+
+test("level: some past warn → warn; full past crit → crit, once it has lasted (avg60) and still goes on (avg10)", () => {
+    assert.strictEqual(P.level(psi(5, 5, 0, 0), 20, 10, 0.05), "");
+    assert.strictEqual(P.level(psi(25, 22, 3, 3), 20, 10, 0.05), "warn");
+    assert.strictEqual(P.level(psi(40, 30, 12, 11), 20, 10, 0.05), "crit");
+    assert.strictEqual(P.level(null, 20, 10, 0.05), "");
+});
+
+test("level: a short burst, or one already over, is not told", () => {
+    assert.strictEqual(P.level(psi(12, 2, 12, 2), 20, 10, 0.05), "");
+    assert.strictEqual(P.level(psi(60, 8, 50, 7), 20, 10, 0.05), "");
+    assert.strictEqual(P.level(psi(1, 40, 1, 30), 20, 10, 0.05), "");
+});
+
+test("level: plenty of RAM available (a build stalling at its own cgroup limit) → not told; unknown → told", () => {
+    assert.strictEqual(P.level(psi(60, 50, 50, 40), 20, 10, 0.57), "");
+    assert.strictEqual(P.level(psi(60, 50, 50, 40), 20, 10, P.LOW_RAM), "");
+    assert.strictEqual(P.level(psi(60, 50, 50, 40), 20, 10, null), "crit");
 });
 
 test("step: one notice per episode; again only after it eased (below half) and 10 minutes", () => {
