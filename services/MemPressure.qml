@@ -18,8 +18,8 @@ Singleton {
     property string pendingLevel: ""
     property var last: null
     property string noticeId: ""
-    property var available: null
-    readonly property string level: P.level(root.psi, root.limits.warn, root.limits.crit, root.available)
+    property bool shortOfRam: false
+    readonly property string level: P.level(root.psi, root.limits.warn, root.limits.crit, root.shortOfRam)
 
     function check(): void {
         file.reload();
@@ -28,9 +28,8 @@ Singleton {
         root.psi = p;
         if (!p) return;
         meminfo.reload();
-        const m = S.memInfo(meminfo.text());
-        root.available = m.total > 0 ? 1 - m.usage : null;
-        const r = P.step(root.tracker, P.level(p, root.limits.warn, root.limits.crit, root.available), p.some.avg10, Date.now(), root.limits.warn);
+        root.shortOfRam = P.shortOfRam(S.memInfo(meminfo.text()));
+        const r = P.step(root.tracker, P.level(p, root.limits.warn, root.limits.crit, root.shortOfRam), p.some.avg10, Date.now(), root.limits.warn);
         root.tracker = r.state;
         if (r.notice && !ps.running) { root.pendingLevel = r.notice; ps.running = true; }
     }

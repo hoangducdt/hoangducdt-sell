@@ -13,22 +13,31 @@ test("parse: some / full averages; junk or no PSI (old kernel, container) → nu
 const psi = (some10, some60, full10, full60) => P.parse(`some avg10=${some10} avg60=${some60} avg300=0 total=1\nfull avg10=${full10} avg60=${full60} avg300=0 total=1`);
 
 test("level: some past warn → warn; full past crit → crit, once it has lasted (avg60) and still goes on (avg10)", () => {
-    assert.strictEqual(P.level(psi(5, 5, 0, 0), 20, 10, 0.05), "");
-    assert.strictEqual(P.level(psi(25, 22, 3, 3), 20, 10, 0.05), "warn");
-    assert.strictEqual(P.level(psi(40, 30, 12, 11), 20, 10, 0.05), "crit");
-    assert.strictEqual(P.level(null, 20, 10, 0.05), "");
+    assert.strictEqual(P.level(psi(5, 5, 0, 0), 20, 10, true), "");
+    assert.strictEqual(P.level(psi(25, 22, 3, 3), 20, 10, true), "warn");
+    assert.strictEqual(P.level(psi(40, 30, 12, 11), 20, 10, true), "crit");
+    assert.strictEqual(P.level(null, 20, 10, true), "");
 });
 
 test("level: a short burst, or one already over, is not told", () => {
-    assert.strictEqual(P.level(psi(12, 2, 12, 2), 20, 10, 0.05), "");
-    assert.strictEqual(P.level(psi(60, 8, 50, 7), 20, 10, 0.05), "");
-    assert.strictEqual(P.level(psi(1, 40, 1, 30), 20, 10, 0.05), "");
+    assert.strictEqual(P.level(psi(12, 2, 12, 2), 20, 10, true), "");
+    assert.strictEqual(P.level(psi(60, 8, 50, 7), 20, 10, true), "");
+    assert.strictEqual(P.level(psi(1, 40, 1, 30), 20, 10, true), "");
 });
 
-test("level: plenty of RAM available (a build stalling at its own cgroup limit) → not told; unknown → told", () => {
-    assert.strictEqual(P.level(psi(60, 50, 50, 40), 20, 10, 0.57), "");
-    assert.strictEqual(P.level(psi(60, 50, 50, 40), 20, 10, P.LOW_RAM), "");
-    assert.strictEqual(P.level(psi(60, 50, 50, 40), 20, 10, null), "crit");
+test("level: not short of RAM (a build stalling at its own cgroup limit) → not told", () => {
+    assert.strictEqual(P.level(psi(60, 50, 50, 40), 20, 10, false), "");
+});
+
+test("shortOfRam: under 2 GiB available, or under 15 % on a small machine; unknown → short", () => {
+    const G = 1024 ** 3, left = (total, free) => P.shortOfRam({ total: total * G, used: (total - free) * G });
+    assert.strictEqual(left(32, 6.2), false);
+    assert.strictEqual(left(32, 2.1), false);
+    assert.strictEqual(left(32, 1.9), true);
+    assert.strictEqual(left(64, 2.1), false);
+    assert.strictEqual(left(8, 1.5), false);
+    assert.strictEqual(left(8, 1), true);
+    assert.strictEqual(P.shortOfRam({ total: 0, used: 0 }), true);
 });
 
 test("step: one notice per episode; again only after it eased (below half) and 10 minutes", () => {

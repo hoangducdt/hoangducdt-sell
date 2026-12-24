@@ -91,7 +91,7 @@ ColumnLayout {
             SettingRow {
                 icon: "memory"; title: I18n.tr("Báo khi bộ nhớ căng (PSI)")
                 description: MemPressure.missing ? I18n.tr("Kernel không có /proc/pressure/memory")
-                    : I18n.tr("Chỉ báo khi nghẽn kéo dài và RAM khả dụng dưới 20 %; kèm 3 tiến trình dùng nhiều RAM nhất, báo lại sau khi đã dịu và qua 10 phút")
+                    : I18n.tr("Chỉ báo khi nghẽn kéo dài và RAM khả dụng dưới 2 GB (máy ít RAM: dưới 15 %); kèm 3 tiến trình dùng nhiều RAM nhất, báo lại sau khi đã dịu và qua 10 phút")
                 CfgSwitch { key: "memPressure.warn"; def: true }
             }
             SettingRow {
