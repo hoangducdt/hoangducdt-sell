@@ -65,7 +65,7 @@ ColumnLayout {
 
     SettingTabs {
         visible: root.d.state === "ok"
-        tabs: [{ label: "Container", icon: "deployed_code" }, { label: "Image", icon: "layers" }, { label: "Volume", icon: "database" }, { label: I18n.tr("Mạng"), icon: "lan" }]
+        tabs: [{ label: "Container", icon: "deployed_code" }, { label: I18n.tr("Bộ compose"), icon: "stacks" }, { label: "Image", icon: "layers" }, { label: "Volume", icon: "database" }, { label: I18n.tr("Mạng"), icon: "lan" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -75,6 +75,7 @@ ColumnLayout {
                 DockerContainer {}
             }
         }
+        DockerStackList { active: root.active && visible }
         DockerImages {}
         DockerStorage {}
         DockerStorage { networks: true }
