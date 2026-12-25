@@ -536,6 +536,7 @@
 - [x] `4.37.1.1` Audit round 11 fixes — remaining LOW: the first OneDrive sign-in step, notification bodies escaped once, `4.3` §3 check lines (2026-12-20, tests failed first; full CI on the machine) → `docs/4.37.1.1-audit11-low-rest.En.md`
 - [x] `4.38` Audit 12 fixes — shell + shared work: HIGH 6, MEDIUM 27 (Display page, window rules, OneDrive, gamepad, presets, config edited from outside, dictation, firewall, git-guard…) (2026-12-22) → `docs/4.38-audit12-fixes.En.md`
 - [x] `4.38.1` `LOW` Audit 12 fixes — LOW: 25 rows, `R2#9` kept by the user’s decision; the bar no longer rebuilds its cells every 5 seconds, the Login page plays a single preview video (2026-12-25) → `docs/4.38.1-audit12-low.En.md`
+- [x] `4.40` Audit 14 fixes — the shell's Docker part: CRITICAL 1, HIGH 6, MEDIUM 19 (restore / backup, automatic update, compose stacks, Docker automation, logs, root helpers, the "Quickshell next" CI…) (2026-12-25, with tests) → `docs/4.40-audit14-fixes.En.md`
 - [x] `4.40.1` `LOW` Audit 14 fixes — LOW: 24 rows of the Docker part (compose stacks, the `docker-dir` helper, nested niri, uninstall, docker calls per refresh…) (2026-12-25, with tests) → `docs/4.40.1-audit14-low.En.md`
 - [x] `4.39` Fixes for audit 13 in the shell: 2 HIGH, 19 MEDIUM (cloud drive daemon, switches, window rules, Display page, scale changes, lock screen…) (2026-12-23) → `docs/4.39-audit13-fixes.En.md`
 - [x] `4.39.1` LOW findings of audit 13: 40 (2026-12-23) → `docs/4.39.1-audit13-low.En.md`
