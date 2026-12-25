@@ -4,6 +4,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../lib/dockerauto.js" as A
+import "../../lib/dockersetup.js" as S
 
 ColumnLayout {
     id: root
@@ -70,6 +71,30 @@ ColumnLayout {
         visible: (root.a.backup ?? []).length > 0
         icon: "history"; title: I18n.tr("Số bản sao lưu giữ lại")
         Segmented { value: root.a.keep ?? 7; options: A.KEEPS.map(n => ({ value: n, label: String(n) })); onPicked: v => DockerAuto.put("keep", v) }
+    }
+    Repeater {
+        model: DockerAuto.st.backups
+        SettingRow {
+            id: copies
+            required property var modelData
+            readonly property bool present: Docker.data.containers.some(c => c.name === modelData.name)
+            readonly property bool mine: DockerAuto.restoring === modelData.name
+            icon: "settings_backup_restore"; title: I18n.tr("Khôi phục %1").arg(modelData.name)
+            description: mine ? I18n.tr("Đang khôi phục…") : present ? I18n.tr("Bấm bản muốn lấy lại. Container dừng một lúc; dữ liệu hiện tại được lưu thành một bản nữa trước khi thay.") : I18n.tr("Container không còn: tạo lại nó rồi khôi phục")
+            ChipFlow {
+                visible: copies.present
+                Layout.preferredWidth: Math.max(naturalWidth, copies.width)
+                model: copies.modelData.copies
+                delegate: ConfirmChip {
+                    required property var modelData
+                    enabled: !DockerAuto.running && DockerAuto.restoring === ""
+                    idleIcon: "history"
+                    label: A.when(modelData.stamp) + "  ·  " + S.bytes(modelData.bytes)
+                    confirmLabel: I18n.tr("Bấm lần nữa để khôi phục")
+                    onConfirmed: DockerAuto.restore(copies.modelData.name, modelData.stamp)
+                }
+            }
+        }
     }
     SettingRow {
         icon: "schedule"; title: I18n.tr("Giờ chạy việc hằng ngày")

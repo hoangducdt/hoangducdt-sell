@@ -6,9 +6,11 @@ docker-auto.sh: Docker automation of Settings → Docker, run as the user by sys
   apply          settings on stdin (key=value lines) → docker-auto.conf, the user units, on / off
   watch          sell-docker-watch.service: tells when a container dies or turns unhealthy, restarts unhealthy ones
   daily          sell-docker-daily.timer: backups, then new images (and the stacks set to update by themselves)
-  status         what is on, the last log lines
+  restore <container> <YYYYmmdd-HHMMSS>
+                 stops it, backs up what it holds now, replaces that with the backup, starts it again;
+                 anything that fails puts the data back as it was
+  status         what is on, the backups, the last log lines
 Log: ~/.local/state/hoangducdt/docker-auto/log   (time TAB kind TAB name TAB detail)
-Restore a backup: docker stop <container>; zstd -dc <file>.tar.zst | docker cp - <container>:<parent of the folder>
 TXT
 }
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/hoangducdt/docker-auto.conf"
@@ -50,13 +52,17 @@ note() {
   m="${m//%1/"$name"}"; m="${m//%2/"$detail"}"
   notify-send -a "Hoàng Đức Sell" -i docker ${4:+-u "$4"} -- "Docker" "$m" 2>/dev/null || true
 }
+why() { printf '%s' "${msg[why.$1]:-$1}"; }
+slug() { printf '%s' "${1#/}" | tr -c 'A-Za-z0-9._-' '_'; }
 running() { [ "$(systemctl is-active docker.service 2>/dev/null)" = active ]; }
 
 cmd_apply() {
-  local tmp on_daily="" hour changed=""
+  local tmp on_daily="" hour changed="" reload=""
   mkdir -p "$(dirname "$conf")" "$units" "$state"
   tmp="$(mktemp "$conf.XXXXXX")" || exit 1
-  cat > "$tmp" && mv -f -- "$tmp" "$conf" || { rm -f -- "$tmp"; echo "docker-auto: cannot write $conf" >&2; exit 1; }
+  cat > "$tmp"
+  cmp -s -- "$tmp" "$conf" || changed=1
+  [ -s "$tmp" ] && mv -f -- "$tmp" "$conf" || { rm -f -- "$tmp"; echo "docker-auto: cannot write $conf" >&2; exit 1; }
   load "$conf"
   hour="${set[hour]:-3}"
   if [ -n "${set[check]:-}" ] || [ ${#updates[@]} -gt 0 ] || { [ ${#backups[@]} -gt 0 ] && [ -n "${set[dir]:-}" ]; }; then on_daily=1; fi
@@ -64,7 +70,7 @@ cmd_apply() {
   unit() {
     local new; new="$(cat)"
     [ "$(cat "$units/$1" 2>/dev/null)" = "$new" ] && return 0
-    printf '%s\n' "$new" > "$units/$1" && changed=1
+    printf '%s\n' "$new" > "$units/$1" && changed=1 reload=1
   }
   unit sell-docker-watch.service <<UNIT
 [Unit]
@@ -102,12 +108,17 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
-  [ -z "$changed" ] || systemctl --user daemon-reload || exit 1
+  [ -z "$reload" ] || systemctl --user daemon-reload || exit 1
+  start() {
+    systemctl --user enable -q "$1" || return 1
+    if [ -z "$changed" ] && [ "$(systemctl --user is-active "$1" 2>/dev/null)" = active ]; then return 0; fi
+    systemctl --user restart "$1"
+  }
   if [ -n "${set[watch]:-}${set[heal]:-}" ]; then
-    systemctl --user enable -q sell-docker-watch.service && systemctl --user restart sell-docker-watch.service || exit 1
+    start sell-docker-watch.service || exit 1
   else systemctl --user disable -q --now sell-docker-watch.service 2>/dev/null || true; fi
   if [ -n "$on_daily" ]; then
-    systemctl --user enable -q sell-docker-daily.timer && systemctl --user restart sell-docker-daily.timer || exit 1
+    start sell-docker-daily.timer || exit 1
   else systemctl --user disable -q --now sell-docker-daily.timer 2>/dev/null || true; fi
   if [ -n "${set[linger]:-}" ]; then
     [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" = yes ] || { loginctl enable-linger && : > "$state/linger"; } || exit 1
@@ -159,11 +170,11 @@ cmd_watch() {
   done
 }
 
-paused=""
+paused="" made=""
 unpause() { [ -z "$paused" ] || docker unpause "$paused" >/dev/null 2>&1; paused=""; }
 backup_one() {
-  local name="$1" dest stamp part m pack=(gzip) ext=gz n=0 bad="" old
-  local st; st="$(docker inspect --type container --format '{{.State.Status}}' "$name" 2>/dev/null)" || { note backupfail "$name" "no such container" critical; return 1; }
+  local name="$1" prune="${2:-1}" dest stamp part file m pack=(gzip) ext=gz n=0 bad="" old
+  local st; st="$(docker inspect --type container --format '{{.State.Status}}' "$name" 2>/dev/null)" || { note backupfail "$name" "$(why gone)" critical; return 1; }
   [ -d "${set[dir]}" ] && [ -w "${set[dir]}" ] || { note backupfail "$name" "${set[dir]}" critical; return 1; }
   if command -v zstd >/dev/null 2>&1; then pack=(zstd -q -T1) ext=zst; fi
   stamp="$(date +%Y%m%d-%H%M%S)"; dest="${set[dir]}/$name"; part="$dest/.part"
@@ -172,17 +183,82 @@ backup_one() {
   while IFS= read -r m; do
     case "$m" in ""|*.sock) continue ;; esac
     n=$((n + 1))
-    docker cp "$name:$m" - 2> "$state/err" | "${pack[@]}" > "$part/$(printf '%s' "${m#/}" | tr -c 'A-Za-z0-9._-' '_').tar.$ext" || { bad="$m: $(tail -n 1 "$state/err")"; break; }
+    file="$part/$(slug "$m").tar.$ext"
+    [ ! -e "$file" ] || { bad="$m"; break; }
+    docker cp "$name:$m" - 2> "$state/err" | "${pack[@]}" > "$file" || { bad="$m: $(tail -n 1 "$state/err")"; break; }
   done < <(docker inspect --type container --format '{{range .Mounts}}{{println .Destination}}{{end}}' "$name")
   unpause
   if [ -n "$bad" ] || [ "$n" = 0 ]; then
     rm -rf -- "${dest:?}/.part"; rmdir -- "$dest" 2>/dev/null
-    note backupfail "$name" "${bad:-no volume or folder}" critical; return 1
+    note backupfail "$name" "${bad:-$(why empty)}" critical; return 1
   fi
   mv -- "$part" "$dest/$stamp" || { note backupfail "$name" "$dest" critical; return 1; }
+  made="$stamp"
+  if [ "$prune" = 0 ]; then return 0; fi
   while IFS= read -r old; do rm -rf -- "${dest:?}/${old:?}"; done < <(
     find "$dest" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]{8}-[0-9]{6}' -printf '%f\n' | sort -r | tail -n +"$((${set[keep]:-7} + 1))")
   note backup "$name" "$stamp"
+}
+
+archive_of() {
+  local f
+  for f in "$1/$(slug "$2").tar.zst" "$1/$(slug "$2").tar.gz"; do if [ -f "$f" ]; then printf '%s' "$f"; return 0; fi; done
+  return 1
+}
+unpack() { case "$1" in *.zst) zstd -q -dc -- "$1" ;; *) gzip -dc -- "$1" ;; esac; }
+in_volumes() { docker run --rm -i --network none --user 0 --volumes-from "$1" --entrypoint sh "$2" -c "$3" sh "${@:4}"; }
+put_back() {
+  local name="$1" image="$2" from="$3" m f
+  shift 3
+  in_volumes "$name" "$image" 'for d; do [ ! -d "$d" ] || find "$d" -mindepth 1 -delete || exit 1; done' "$@" < /dev/null > /dev/null 2> "$state/err" || return 1
+  for m in "$@"; do
+    f="$(archive_of "$from" "$m")" || return 1
+    case "$(unpack "$f" | tar -tf - 2>/dev/null | head -n 1)" in
+      ""|*/) unpack "$f" | docker cp -a - "$name:$(dirname -- "$m")" > /dev/null 2> "$state/err" || return 1 ;;
+      *)     unpack "$f" | tar -xOf - | in_volumes "$name" "$image" 'cat > "$1"' "$m" > /dev/null 2> "$state/err" || return 1 ;;
+    esac
+  done
+}
+restore_one() {
+  local name="$1" from="${set[dir]:-}/$1/$2" st image dest rw src m o f mounts=() sources=() was="" others
+  no() { note restorefail "$name" "$1" critical; return 1; }
+  IFS='|' read -r st image < <(docker inspect --type container --format '{{.State.Status}}|{{.Image}}' "$name" 2>/dev/null)
+  [ -n "${st:-}" ] || { no "$(why gone)"; return 1; }
+  [ -d "$from" ] || { no "$from"; return 1; }
+  while IFS='|' read -r dest rw src; do
+    if [ "$rw" != true ] || ! f="$(archive_of "$from" "$dest")"; then continue; fi
+    unpack "$f" > /dev/null 2>&1 || { no "$(why broken)"; return 1; }
+    mounts+=("$dest"); sources+=("$src")
+  done < <(docker inspect --type container --format '{{range .Mounts}}{{.Destination}}|{{.RW}}|{{if .Name}}{{.Name}}{{else}}{{.Source}}{{end}}{{println}}{{end}}' "$name")
+  [ ${#mounts[@]} -gt 0 ] || { no "$(why empty)"; return 1; }
+  for m in "${mounts[@]}"; do for o in "${mounts[@]}"; do case "$o" in "$m"/*) no "$(why nested)"; return 1 ;; esac; done; done
+  in_volumes "$name" "$image" 'command -v find && command -v cat' < /dev/null > /dev/null 2>&1 || { no "$(why shell)"; return 1; }
+  others="$(docker ps -q --no-trunc | xargs -r docker inspect --type container --format '{{$n := .Name}}{{range .Mounts}}{{$n}}|{{if .Name}}{{.Name}}{{else}}{{.Source}}{{end}}{{println}}{{end}}')"
+  while IFS='|' read -r o src; do
+    [ -n "$src" ] && [ "$o" != "/$name" ] || continue
+    for m in "${sources[@]}"; do if [ "$src" = "$m" ]; then no "$(why shared) ${o#/}"; return 1; fi; done
+  done <<< "$others"
+  case "$st" in running|paused|restarting) was=1 ;; esac
+  resume() { [ -z "$was" ] || docker start "$name" > /dev/null 2> "$state/err"; }
+  if [ -n "$was" ] && ! docker stop "$name" > /dev/null 2> "$state/err"; then no "$(tail -n 1 "$state/err")"; return 1; fi
+  made=""
+  if ! backup_one "$name" 0; then resume; no "$(why safety)"; return 1; fi
+  if put_back "$name" "$image" "$from" "${mounts[@]}"; then
+    if resume; then note restored "$name" "$2"; return 0; fi
+  fi
+  m="$(tail -n 1 "$state/err")"
+  if put_back "$name" "$image" "${set[dir]}/$name/$made" "${mounts[@]}"; then resume; note restoreback "$name" "$m" critical
+  else note restorehalf "$name" "${set[dir]}/$name/$made" critical; fi
+  return 1
+}
+cmd_restore() {
+  [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ && "$2" =~ ^[0-9]{8}-[0-9]{6}$ ]] || { usage >&2; exit 64; }
+  load "$conf"; umask 077; mkdir -p "$state"
+  exec 9> "$state/.lock"; flock -w 5 9 || { note restorefail "$1" "$(why busy)" critical; exit 1; }
+  running || { note restorefail "$1" "$(why stopped)" critical; exit 1; }
+  printf '%s' "$1" > "$state/restoring"
+  trap 'unpause; rm -f -- "$state/restoring"' EXIT
+  restore_one "$1" "$2"
 }
 
 remote_digest() {
@@ -274,12 +350,15 @@ cmd_daily() {
   date +%s > "$state/last"
 }
 cmd_status() {
-  echo "exec=$(sed -n 's/^ExecStart="\(.*\)" watch$/\1/p' "$units/sell-docker-watch.service" 2>/dev/null)"
   echo "watch=$(systemctl --user is-active sell-docker-watch.service 2>/dev/null)"
   echo "daily=$(systemctl --user is-active sell-docker-daily.service 2>/dev/null)"
   echo "timer=$(systemctl --user is-active sell-docker-daily.timer 2>/dev/null)"
   echo "linger=$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)"
   echo "last=$(cat "$state/last" 2>/dev/null)"
+  if [ -f "$state/restoring" ] && ! flock -n "$state/.lock" true; then echo "restoring=$(cat "$state/restoring")"; fi
+  [ ! -f "$conf" ] || load "$conf"
+  echo "@@backups"
+  [ -z "${set[dir]:-}" ] || find "${set[dir]}" -mindepth 3 -maxdepth 3 -type f -name '*.tar.*' -printf '%P\t%s\n' 2>/dev/null
   echo "@@log"; tail -n 30 "$state/log" 2>/dev/null
   return 0
 }
@@ -288,6 +367,7 @@ case "${1:-}" in
   apply) cmd_apply ;;
   watch) cmd_watch ;;
   daily) cmd_daily ;;
+  restore) [ $# = 3 ] || { usage >&2; exit 64; }; cmd_restore "$2" "$3" ;;
   status) cmd_status ;;
   *) usage; [ "${1:-}" = --help ] || exit 64 ;;
 esac
