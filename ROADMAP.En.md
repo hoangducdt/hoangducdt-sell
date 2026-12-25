@@ -13,7 +13,7 @@
 > 3. **Size limit & splitting rule (Atomic Task Rule):**
 >    - Each file in `docs/` serves **one single goal**, at most **<= 120 lines and <= 15KB** (or a scope of **<= 3 code/config files**).
 >    - If an item exceeds this threshold while planning or executing, you **MUST stop and split** it into sub-items (`X.Y.1`, `X.Y.2`...) with matching `docs/` files before writing code.
-> 4. **Update after finishing:** write progress/technical notes into the matching `docs/X.Y-*.md` file (status `[x] Done`), mark `[x]` and move the line to `docs/DONE.md`. Template for a new item: `docs/_TEMPLATE.md`.
+> 4. **Update after finishing:** write progress/technical notes into the matching `docs/X.Y-*.md` file (status `[x] Done`), mark `[x]` and move the line to `docs/DONE.md`. A section with no open work gets a "done" line; it is never left empty. Template for a new item: `docs/_TEMPLATE.md`.
 > 5. **Labels `CRITICAL`/`HIGH`/`MEDIUM`/`LOW`** next to an item = severity per `docs/4.3-pre-release-audit.md`; work from high to low.
 > 6. **Multi-step / multi-session work:** the item file has a **"▶ LÀM TIẾP TỪ ĐÂY"** section (what is done, what is in progress, running processes, next command) — update it at every commit and before stopping. Do not renumber old items; new work goes into that item's own file. Full general rules: `AGENTS.md`.
 > 7. **Section order:** "Optimization & pre-release verification" is always the last section; a new section goes before it.
@@ -41,7 +41,7 @@
 
 ## 5. Audit fixes
 
-- [ ] `4.38.1` `LOW` LOW findings of audit 12 → `docs/4.38.1-audit12-low.En.md`
+- *(all done: `docs/DONE.En.md`; audits 5–13 fixed, latest 2026-12-25: audit 12 `4.38`, `4.38.1` (`R2#9` kept by decision), audit 13 `4.39`, `4.39.1`)*
 
 ## 6. Optimization & pre-release verification
 

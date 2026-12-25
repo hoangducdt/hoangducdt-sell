@@ -13,7 +13,7 @@
 > 3. **Quy tắc giới hạn kích thước & Chia nhỏ (Atomic Task Rule):**
 >    - Mỗi file trong `docs/` chỉ phục vụ **1 mục tiêu duy nhất**, độ dài tối đa **<= 120 dòng và <= 15KB** (hoặc phạm vi tác động **<= 3 file code/config**).
 >    - Nếu một mục vượt ngưỡng này khi lập kế hoạch hoặc thực thi, **BẮT BUỘC dừng lại và tách** thành các mục con (`X.Y.1`, `X.Y.2`...) cùng các file `docs/` tương ứng trước khi viết code.
-> 4. **Cập nhật sau khi hoàn thành:** Ghi tiến độ/ghi chú kỹ thuật vào file `docs/X.Y-*.md` tương ứng (trạng thái `[x] Đã xong`), đánh `[x]` và chuyển dòng sang `docs/DONE.md`. Mẫu mục mới: `docs/_TEMPLATE.md`.
+> 4. **Cập nhật sau khi hoàn thành:** Ghi tiến độ/ghi chú kỹ thuật vào file `docs/X.Y-*.md` tương ứng (trạng thái `[x] Đã xong`), đánh `[x]` và chuyển dòng sang `docs/DONE.md`. Phần nào hết việc mở thì ghi một dòng "đã xong", không để trống. Mẫu mục mới: `docs/_TEMPLATE.md`.
 > 5. **Nhãn `CRITICAL`/`HIGH`/`MEDIUM`/`LOW`** cạnh một mục = mức độ theo `docs/4.3-pre-release-audit.md`; làm từ cao xuống thấp.
 > 6. **Việc nhiều bước/nhiều phiên:** tệp mục có phần **"▶ LÀM TIẾP TỪ ĐÂY"** (đã xong, đang dở, tiến trình đang chạy, lệnh bước kế) — cập nhật mỗi lần commit và trước khi dừng. Không đánh lại số mục cũ; việc phát sinh ghi vào tệp của chính mục đó. Quy tắc chung đầy đủ: `AGENTS.md`.
 > 7. **Thứ tự mục:** "Tối ưu & Kiểm định trước Release" luôn là mục cuối cùng; mục mới chèn trước nó.
@@ -41,7 +41,7 @@
 
 ## 5. Sửa lỗi audit
 
-- [ ] `4.38.1` `LOW` Lỗi LOW của audit lần 12 → `docs/4.38.1-audit12-low.md`
+- *(đã xong hết: `docs/DONE.md`; audit lần 5–13 đã sửa, gần nhất 2026-12-25: lần 12 `4.38`, `4.38.1` (`R2#9` giữ nguyên theo quyết định), lần 13 `4.39`, `4.39.1`)*
 
 ## 6. Tối ưu & Kiểm định trước Release
 
