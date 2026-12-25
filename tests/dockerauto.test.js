@@ -66,6 +66,19 @@ const notes = calls => calls().split("\n").filter(l => l.startsWith("NOTE"));
 const oldCopy = (out, name, stamp) => { const d = path.join(out, name); fs.renameSync(path.join(d, fs.readdirSync(d)[0]), path.join(d, stamp)); return path.join(d, stamp); };
 const STAMP = "20250101-000000";
 
+test("stuck(): switched on but not running is told apart from off and from running (R4#1)", () => {
+    const st = o => ({ watch: false, timer: false, ...o });
+    assert.equal(A.stuck({}, st()), false);
+    assert.equal(A.stuck({ watch: true }, st()), true);
+    assert.equal(A.stuck({ heal: true }, st({ watch: true })), false);
+    assert.equal(A.stuck({ check: true }, st({ watch: true })), true);
+    assert.equal(A.stuck({ backup: ["db"] }, st()), false, "no folder yet: nothing to run");
+    assert.equal(A.stuck({ backup: ["db"], backupDir: "/b" }, st({ timer: true })), false);
+    const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    assert.match(read("shell.qml"), /void \[[^\]]*DockerAuto\./, "applied when the shell starts");
+    assert.match(read("services/DockerAuto.qml"), /onConfChanged/, "and when the settings change elsewhere");
+});
+
 test("apply: only what is asked for is turned on; all off turns both units off", () => {
     box({ watch: true, hour: 21 }, ({ applied, units, run, calls, text }) => {
         assert.match(applied, /enable -q sell-docker-watch\.service/);

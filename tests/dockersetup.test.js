@@ -15,11 +15,17 @@ test("service: only the known actions; stopping stops the socket too, else the n
 });
 
 test("parse: state of the service, the folder, the old copy; work only while the helper holds its lock", () => {
-    const s = D.parse("installed=1\nactive=active\nenabled=enabled\nhelper=1\ndir=/mnt/Data/Docker = a\nold=/var/lib\nwork=copy 50 200\nworking=1\nfree=1000\n");
-    assert.deepEqual(s, { installed: true, active: true, enabled: true, helper: true, dir: "/mnt/Data/Docker = a", old: "/var/lib", free: 1000, work: { step: "copy", done: 50, total: 200, percent: 25 } });
+    const s = D.parse("installed=1\nactive=active\nenabled=enabled\nhelper=1\ndir=/mnt/Data/Docker = a\nold=/var/lib\nwork=copy 50 200\nworking=1\nfree=1000\nmounted=1\n");
+    assert.deepEqual(s, { known: true, gone: false, installed: true, active: true, enabled: true, helper: true, dir: "/mnt/Data/Docker = a", old: "/var/lib", free: 1000, work: { step: "copy", done: 50, total: 200, percent: 25 } });
     assert.equal(D.parse("work=copy 50 200\n").work, null, "left by a run that ended");
-    assert.deepEqual(D.parse(""), { installed: false, active: false, enabled: false, helper: false, dir: "", old: "", free: 0, work: null });
+    assert.deepEqual(D.parse(""), { known: false, gone: false, installed: false, active: false, enabled: false, helper: false, dir: "", old: "", free: 0, work: null });
     assert.equal(D.parseWork("switch").percent, -1);
+});
+
+test("parse: a data folder that is set but not mounted is said, not shown as in use (R4#5)", () => {
+    assert.equal(D.parse("active=inactive\ndir=/mnt/Data/Docker\n").gone, true);
+    assert.equal(D.parse("active=active\ndir=/mnt/Data/Docker\nmounted=1\n").gone, false);
+    assert.equal(D.parse("active=active\ndir=\n").gone, false);
 });
 
 test("plan: a whole drive or a used folder gets a Docker subfolder; a store is adopted; formats Docker cannot use refused", () => {

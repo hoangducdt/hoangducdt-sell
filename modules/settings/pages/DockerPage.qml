@@ -15,7 +15,7 @@ ColumnLayout {
     readonly property var st: DockerSetup.st
 
     StyledText {
-        visible: !page.st.installed
+        visible: page.st.known && !page.st.installed
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant
         text: I18n.tr("Máy này chưa cài Docker")
     }
@@ -25,10 +25,28 @@ ColumnLayout {
         spacing: Theme.spacing.small
         SectionTitle { text: "Dịch vụ Docker" }
         SettingRow {
+            id: serviceRow
+            readonly property int up: Docker.data.containers.filter(c => c.state === "running").length
+            readonly property bool ask: Docker.data.state !== "ok" || up > 0
+            readonly property string warn: up > 0 ? I18n.tr("%1 container đang chạy sẽ dừng. Bấm lần nữa").arg(up) : I18n.tr("Mọi container sẽ dừng. Bấm lần nữa")
+            property bool stopping: false
             icon: "deployed_code"; title: I18n.tr("Chạy Docker")
-            description: page.st.active ? I18n.tr("Đang chạy") : I18n.tr("Đã dừng — mọi container cũng dừng")
-            Chip { visible: page.st.active; text: I18n.tr("Khởi động lại"); icon: "restart_alt"; enabled: !DockerSetup.busy; onClicked: DockerSetup.service("restart") }
-            StyledSwitch { real: page.st.active; enabled: !DockerSetup.busy; onToggled: DockerSetup.service(checked ? "start" : "stop") }
+            description: page.st.gone && page.st.work === null ? I18n.tr("Ổ chứa %1 chưa được gắn nên Docker không chạy").arg(page.st.dir) : page.st.active ? I18n.tr("Đang chạy") : I18n.tr("Đã dừng — mọi container cũng dừng")
+            Chip {
+                visible: serviceRow.stopping && page.st.active; enabled: !DockerSetup.busy; selected: true
+                icon: "warning"; text: serviceRow.warn
+                onClicked: { serviceRow.stopping = false; DockerSetup.service("stop"); }
+            }
+            ConfirmChip {
+                visible: page.st.active && !serviceRow.stopping; enabled: !DockerSetup.busy
+                idleIcon: "restart_alt"; label: I18n.tr("Khởi động lại"); confirmLabel: serviceRow.warn
+                onConfirmed: DockerSetup.service("restart")
+            }
+            StyledSwitch {
+                real: page.st.active; enabled: !DockerSetup.busy
+                onToggled: { if (checked) DockerSetup.service("start"); else if (serviceRow.ask) serviceRow.stopping = true; else DockerSetup.service("stop"); }
+            }
+            Timer { interval: 6000; running: serviceRow.stopping; onTriggered: serviceRow.stopping = false }
         }
         SettingRow {
             icon: "power_settings_new"; title: I18n.tr("Tự chạy Docker khi khởi động")
@@ -50,6 +68,7 @@ ColumnLayout {
                 folder: true; boxWidth: 300; enabled: !DockerSetup.busy
                 text: DockerSetup.folder; title: I18n.tr("Thư mục dữ liệu Docker")
                 onCommitted: p => DockerSetup.pick(p)
+                Connections { target: DockerSetup; function onSettled(): void { dirBox.text = Qt.binding(() => DockerSetup.folder); } }
             }
             Chip { visible: page.st.dir !== "" && page.st.old === ""; text: I18n.tr("Về mặc định"); icon: "undo"; enabled: !DockerSetup.busy; onClicked: DockerSetup.reset() }
         }
@@ -61,8 +80,8 @@ ColumnLayout {
             title: p?.action === "adopt" ? I18n.tr("Dùng dữ liệu Docker có sẵn ở %1?").arg(p.dir) : I18n.tr("Chuyển dữ liệu Docker sang %1?").arg(p?.dir ?? "")
             description: (p?.action === "adopt" ? I18n.tr("Image và container hiện tại được cất lại, không gộp vào.") : I18n.tr("Dữ liệu được chép sang; bản cũ giữ lại tới khi bạn xoá."))
                 + " " + I18n.tr("Mọi container dừng trong lúc chuyển.") + (p?.free ? " " + I18n.tr("Ổ đích còn trống %1.").arg(S.bytes(p.free)) : "")
-            Chip { text: planRow.p?.action === "adopt" ? I18n.tr("Dùng") : I18n.tr("Chuyển"); icon: "check"; selected: true; onClicked: DockerSetup.apply() }
-            Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: { DockerSetup.drop(); dirBox.text = Qt.binding(() => DockerSetup.folder); } }
+            Chip { text: planRow.p?.action === "adopt" ? I18n.tr("Dùng") : I18n.tr("Chuyển"); icon: "check"; selected: true; enabled: !DockerSetup.busy; opacity: enabled ? 1 : 0.4; onClicked: DockerSetup.apply() }
+            Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: DockerSetup.drop() }
         }
         SettingRow {
             readonly property var w: page.st.work

@@ -63,7 +63,10 @@ ColumnLayout {
     }
     StyledText { visible: Docker.error !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error; text: Docker.error }
 
+    Binding { target: Docker; property: "volumesShown"; value: root.active && tabs.current === 3 }
     SettingTabs {
+        id: tabs
+        onCurrentChanged: if (current !== 0) Docker.hideLogs()
         visible: root.d.state === "ok"
         tabs: [{ label: "Container", icon: "deployed_code" }, { label: I18n.tr("Bộ compose"), icon: "stacks" }, { label: "Image", icon: "layers" }, { label: "Volume", icon: "database" }, { label: I18n.tr("Mạng"), icon: "lan" }]
         ColumnLayout {
