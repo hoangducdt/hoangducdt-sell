@@ -41,10 +41,11 @@ Rectangle {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
+    property bool playing: true
     readonly property string clipUrl: bgKind === "video" ? PreviewClips.get(bgPath) : ""
     Loader {
         anchors.fill: parent
-        active: root.clipUrl !== "" && root.visible && ShellState.settingsOpen
+        active: root.playing && root.clipUrl !== "" && root.visible && ShellState.settingsOpen
         sourceComponent: Video {
             source: root.clipUrl
             fillMode: VideoOutput.PreserveAspectCrop

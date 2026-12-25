@@ -112,8 +112,10 @@ ${SELL_NESTED_SYSTEM_BUS:+export DBUS_SYSTEM_BUS_ADDRESS='$SELL_NESTED_SYSTEM_BU
 if command -v gnome-keyring-daemon >/dev/null 2>&1; then
   mkdir -p '$D/data' && printf 'nested' | XDG_DATA_HOME='$D/data' gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1
 fi
-[ -n "\${SELL_NESTED_LOG_RULES:-}" ] && exec qs -p '$repo/shell.qml' --log-rules "\$SELL_NESTED_LOG_RULES"
-exec qs -p '$repo/shell.qml'
+set -- -p '$repo/shell.qml'
+[ -z "\${SELL_NESTED_LOG_RULES:-}" ] || set -- "\$@" --log-rules "\$SELL_NESTED_LOG_RULES"
+[ -n "\${SELL_NESTED_DEBUG:-}" ] && exec unshare --user --map-current-user --net --keep-caps sh -c 'ip link set lo up || exit 1; exec setpriv --ambient-caps -all --inh-caps -all qs "\$@"' sh "\$@" --debug "\$SELL_NESTED_DEBUG"
+exec qs "\$@"
 SH
 chmod +x "$D/start.sh"
 cat > "$D/niri.kdl" <<EOF2

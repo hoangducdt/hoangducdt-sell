@@ -11,6 +11,7 @@ Rectangle {
     property string path: ""
     property bool emptyIcon: true
     readonly property string kind: W.kind(path) ?? ""
+    property bool playing: true
     readonly property string clipUrl: kind === "video" ? PreviewClips.get(path) : ""
 
     color: "black"
@@ -26,7 +27,7 @@ Rectangle {
     }
     Loader {
         anchors.fill: parent
-        active: root.clipUrl !== "" && root.visible && ShellState.settingsOpen
+        active: root.playing && root.clipUrl !== "" && root.visible && ShellState.settingsOpen
         sourceComponent: Video {
             source: root.clipUrl
             fillMode: VideoOutput.PreserveAspectCrop

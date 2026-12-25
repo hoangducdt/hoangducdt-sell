@@ -336,7 +336,7 @@ ColumnLayout {
                     tileWidth: 200; previewHeight: 100; translate: false
                     value: BootSplash.video.source
                     options: [{ value: "wallpaper", label: I18n.tr("Hình nền hiện tại") }, { value: "file", label: I18n.tr("Tệp video khác") }]
-                    preview: VideoClipPreview { path: parent.optValue === "file" ? BootSplash.video.file : Wallpaper.current; width: parent.availWidth; height: parent.availHeight }
+                    preview: VideoClipPreview { playing: parent.optPlaying; path: parent.optValue === "file" ? BootSplash.video.file : Wallpaper.current; width: parent.availWidth; height: parent.availHeight }
                     onPicked: v => BootSplash.setVideo("source", v)
                 }
                 SettingRow {

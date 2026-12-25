@@ -62,3 +62,15 @@ test("YearCalendar: a day grid is not rebuilt by an unrelated setting (audit 12 
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../components/YearCalendar.qml"), "utf8");
     assert.doesNotMatch(src, /model:[^\n]*Config\.get\(/);
 });
+
+test("no model built from live readings: every new number would rebuild its cells (4.38.1 R5#3)", () => {
+    const bad = [];
+    for (const f of files)
+        for (const m of fs.readFileSync(path.join(root, f), "utf8").matchAll(/^\s*model:\s*(.*)$/gm))
+            if (/SysInfo\.(readings|cpu|mem|gpu|net|disks|hw|perfHistory|fast\w+)\b/.test(m[1])) bad.push(f + ": " + m[1]);
+    assert.deepEqual(bad, []);
+    const s = read("modules/bar/BarSysmon.qml");
+    assert.match(s, /model: JSON\.parse\(root\.itemsKey\)/);
+    assert.match(s, /required property string modelData/);
+    assert.match(s, /readonly property var reading: Sys\.resourceRead\(modelData, SysInfo\.readings\)/);
+});

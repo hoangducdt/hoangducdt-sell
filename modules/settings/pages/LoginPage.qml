@@ -47,7 +47,7 @@ ColumnLayout {
                 tileWidth: 170; previewHeight: 90; translate: false
                 value: page.o.background
                 options: [{ value: "wallpaper", label: I18n.tr("Hình nền hiện tại") }, { value: "file", label: I18n.tr("Tệp khác") }, { value: "default", label: I18n.tr("Mặc định của theme") }, { value: "color", label: I18n.tr("Màu theme") }]
-                preview: LoginPreview { background: parent.optValue; clock: "none"; width: parent.availWidth; height: parent.availHeight }
+                preview: LoginPreview { playing: parent.optPlaying; background: parent.optValue; clock: "none"; width: parent.availWidth; height: parent.availHeight }
                 onPicked: v => LoginTheme.set("background", v)
             }
             SettingRow {
