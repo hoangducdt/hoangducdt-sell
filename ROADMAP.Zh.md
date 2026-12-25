@@ -34,7 +34,6 @@
 
 ## 4. 功能
 
-- [ ] `6.162` `HIGH` 切换屏幕时 shell 崩溃：7 个菜单在显示期间更改 `screen`（已修复，等待多显示器实际使用）→ `docs/6.162-menu-screen-crash.Zh.md`
 - [ ] `6.160` `MEDIUM` Sell 自己的 Google Drive 集成，复用 OneDrive 守护进程（已与 OneDrive 同时真实运行；Google 应用已内置；还剩自 2026-12-28 起的令牌检查；审计 F 及审查员 1、3 的复审均已完成，已修复 77 / 77 个问题，无未解决的 CRITICAL / HIGH，`gdrive` 组已在安装器中列出：[`6.160.8`](docs/6.160.8-gdrive-audit.Zh.md)） → `docs/6.160-google-drive.Zh.md`
 - [ ] `6.169` `MEDIUM` 在 Sell 中管理 Docker：数据文件夹、容器 / 镜像 / 卷 / 网络、compose 项目、自动化（代码 + 测试完成，尚待真机检查） → `docs/6.169-docker-manager.Zh.md`
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
