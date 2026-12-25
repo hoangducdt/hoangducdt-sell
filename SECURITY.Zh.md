@@ -25,8 +25,8 @@
 属于范围内：
 
 - **安装程序** `scripts/install.sh`：它如何使用 `sudo`、通过 `pacman`/`paru` 安装的软件包、它写入的文件。
-- **以 root 运行的辅助程序**，位于 `/usr/lib/hoangducdt`：`sddm-install`、`plymouth-video`、`nm-dns`、`lan-name`、`firewall`、`autologin`、`lid`、`drives`
-  （`scripts/sddm-install.sh`、`scripts/plymouth-video.sh`、`scripts/nm-dns.sh`、`scripts/lan-name.sh`、`scripts/firewall.sh`、`scripts/autologin.sh`、`scripts/lid.sh`、`scripts/drives.sh` 的副本），以及 Settings 如何通过 `pkexec` 调用它们。
+- **以 root 运行的辅助程序**，位于 `/usr/lib/hoangducdt`：`sddm-install`、`plymouth-video`、`nm-dns`、`lan-name`、`firewall`、`autologin`、`lid`、`drives`、`docker-dir`
+  （`scripts/sddm-install.sh`、`scripts/plymouth-video.sh`、`scripts/nm-dns.sh`、`scripts/lan-name.sh`、`scripts/firewall.sh`、`scripts/autologin.sh`、`scripts/lid.sh`、`scripts/drives.sh`、`scripts/docker-dir.sh` 的副本），以及 Settings 如何通过 `pkexec` 调用它们。
 - **polkit 动作** `org.hoangducdt.sell.policy`（`packages/polkit/`）。
 - **写入用户配置的脚本**：`scripts/niri-cfg-write.sh`、`scripts/app-cfg-write.sh`、`scripts/niri-include.sh`，
   以及外壳写入 `~/.config` 的所有位置。

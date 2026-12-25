@@ -13,7 +13,7 @@
 > 3. **Quy tắc giới hạn kích thước & Chia nhỏ (Atomic Task Rule):**
 >    - Mỗi file trong `docs/` chỉ phục vụ **1 mục tiêu duy nhất**, độ dài tối đa **<= 120 dòng và <= 15KB** (hoặc phạm vi tác động **<= 3 file code/config**).
 >    - Nếu một mục vượt ngưỡng này khi lập kế hoạch hoặc thực thi, **BẮT BUỘC dừng lại và tách** thành các mục con (`X.Y.1`, `X.Y.2`...) cùng các file `docs/` tương ứng trước khi viết code.
-> 4. **Cập nhật sau khi hoàn thành:** Ghi tiến độ/ghi chú kỹ thuật vào file `docs/X.Y-*.md` tương ứng (trạng thái `[x] Đã xong`), đánh `[x]` và chuyển dòng sang `docs/DONE.md`. Mẫu mục mới: `docs/_TEMPLATE.md`.
+> 4. **Cập nhật sau khi hoàn thành:** Ghi tiến độ/ghi chú kỹ thuật vào file `docs/X.Y-*.md` tương ứng (trạng thái `[x] Đã xong`), đánh `[x]` và chuyển dòng sang `docs/DONE.md`. Phần nào hết việc mở thì ghi một dòng "đã xong", không để trống. Mẫu mục mới: `docs/_TEMPLATE.md`.
 > 5. **Nhãn `CRITICAL`/`HIGH`/`MEDIUM`/`LOW`** cạnh một mục = mức độ theo `docs/4.3-pre-release-audit.md`; làm từ cao xuống thấp.
 > 6. **Việc nhiều bước/nhiều phiên:** tệp mục có phần **"▶ LÀM TIẾP TỪ ĐÂY"** (đã xong, đang dở, tiến trình đang chạy, lệnh bước kế) — cập nhật mỗi lần commit và trước khi dừng. Không đánh lại số mục cũ; việc phát sinh ghi vào tệp của chính mục đó. Quy tắc chung đầy đủ: `AGENTS.md`.
 > 7. **Thứ tự mục:** "Tối ưu & Kiểm định trước Release" luôn là mục cuối cùng; mục mới chèn trước nó.
@@ -34,14 +34,14 @@
 
 ## 4. Tính năng
 
-- [ ] `6.162` `HIGH` Shell sập khi đổi màn: 7 menu đổi `screen` lúc đang hiện (đã sửa, chờ dùng thật trên máy nhiều màn) → `docs/6.162-menu-screen-crash.md`
 - [ ] `6.160` `MEDIUM` Google Drive riêng của Sell, dùng lại daemon OneDrive (đã chạy thật cùng OneDrive; ứng dụng Google kèm sẵn; còn kiểm token từ 2026-12-28; audit F và lần chạy lại reviewer 1, 3 đã chạy, đã sửa 77 / 77 phát hiện, 0 CRITICAL / HIGH mở, nhóm `gdrive` đã liệt kê trong bộ cài: [`6.160.8`](docs/6.160.8-gdrive-audit.md)) → `docs/6.160-google-drive.md`
+- [ ] `6.169` `MEDIUM` Quản lý Docker trong Sell: thư mục dữ liệu, container / image / volume / mạng, bộ compose, tự động hoá (xong mã + test, còn kiểm trên máy thật) → `docs/6.169-docker-manager.md`
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 
 ## 5. Sửa lỗi audit
 
-- [ ] `4.38.1` `LOW` Lỗi LOW của audit lần 12 → `docs/4.38.1-audit12-low.md`
+- *(đã xong hết: `docs/DONE.md`; audit lần 5–13 đã sửa, gần nhất 2026-12-25: lần 12 `4.38`, `4.38.1` (`R2#9` giữ nguyên theo quyết định), lần 13 `4.39`, `4.39.1`)*
 
 ## 6. Tối ưu & Kiểm định trước Release
 

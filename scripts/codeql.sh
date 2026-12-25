@@ -19,6 +19,7 @@ git -C "$root" ls-files -z | (cd "$root" && xargs -0 cp --parents -t "$tmp/src")
 "${cq[@]}" database create "$tmp/db" --language=javascript-typescript --source-root="$tmp/src" \
     --overwrite --quiet >&2
 "${cq[@]}" database analyze "$tmp/db" codeql/javascript-queries:codeql-suites/javascript-security-and-quality.qls \
+    ${CODEQL_RAM:+--ram="$CODEQL_RAM"} ${CODEQL_THREADS:+--threads="$CODEQL_THREADS"} \
     --download --format=sarif-latest --output="$tmp/out.sarif" --quiet >&2
 [ -n "$sarif" ] && cp "$tmp/out.sarif" "$sarif"
 

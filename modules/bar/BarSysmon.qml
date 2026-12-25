@@ -47,32 +47,33 @@ StyledRect {
         rowSpacing: Theme.spacing.small
         columnSpacing: Theme.spacing.normal
         Repeater {
-            model: root.items.map(k => Sys.resourceRead(k, SysInfo.readings))
+            model: JSON.parse(root.itemsKey)
             GridLayout {
                 id: cell
-                required property var modelData
+                required property string modelData
+                readonly property var reading: Sys.resourceRead(modelData, SysInfo.readings)
                 Layout.alignment: Qt.AlignCenter
                 HoverHandler { id: cellHover }
-                BarInfo { target: cell; text: Sys.hwTitle(SysInfo.hwList, cell.modelData.k); hovered: cellHover.hovered }
+                BarInfo { target: cell; text: Sys.hwTitle(SysInfo.hwList, cell.reading.k); hovered: cellHover.hovered }
                 flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
                 columns: root.vertical ? 1 : Math.max(1, children.length)
                 rowSpacing: 0
                 columnSpacing: 3
-                readonly property string lvl: modelData.k.indexOf("disk:") === 0 ? (modelData.value !== null ? DiskWarn.level(modelData.value) : "ok")
-                                            : Th.level(modelData.k, modelData.value, root.limits)
+                readonly property string lvl: reading.k.indexOf("disk:") === 0 ? (reading.value !== null ? DiskWarn.level(reading.value) : "ok")
+                                            : Th.level(reading.k, reading.value, root.limits)
                 readonly property color tint: lvl === "crit" ? Theme.colors.m3error : lvl === "warn" ? Theme.colors.m3tertiary : Theme.colors.m3primary
-                MaterialIcon { Layout.alignment: Qt.AlignCenter; icon: parent.modelData.icon; font.pixelSize: root.barS.iconSize; color: parent.tint }
+                MaterialIcon { Layout.alignment: Qt.AlignCenter; icon: parent.reading.icon; font.pixelSize: root.barS.iconSize; color: parent.tint }
                 CircularProgress {
-                    visible: root.graph === "gauge" && parent.modelData.value !== null
+                    visible: root.graph === "gauge" && parent.reading.value !== null
                     Layout.alignment: Qt.AlignCenter
                     implicitWidth: root.barS.iconSize + 2; implicitHeight: implicitWidth
                     thickness: 2.5
                     animated: false
-                    value: parent.modelData.value ?? 0
+                    value: parent.reading.value ?? 0
                     color: parent.tint
                 }
                 Sparkline {
-                    series: root.graph === "line" || root.graph === "bar" ? root.seriesOf(parent.modelData.k) : []
+                    series: root.graph === "line" || root.graph === "bar" ? root.seriesOf(parent.reading.k) : []
                     kind: root.graph
                     samples: root.samples
                     color: parent.tint
@@ -82,7 +83,7 @@ StyledRect {
                 StyledText {
                     Layout.alignment: Qt.AlignCenter
                     color: parent.lvl === "ok" ? Theme.colors.m3onSurface : parent.tint
-                    text: parent.modelData.text
+                    text: parent.reading.text
                     font.pixelSize: root.vertical ? Theme.fontSize.small - 2 : Theme.fontSize.small
                     font.weight: Font.DemiBold; font.family: Theme.monoFamily
                 }

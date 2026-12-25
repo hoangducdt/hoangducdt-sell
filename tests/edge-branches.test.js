@@ -12,22 +12,23 @@ test("docker.parse: no docker / no access to the daemon say why, with nothing li
     const r = D.parse(M + " noaccess\npermission denied while trying to connect\n  \n");
     assert.equal(r.state, "noaccess");
     assert.equal(r.reason, "permission denied while trying to connect");
-    assert.deepEqual([r.containers, r.images, r.df], [[], [], []]);
-    assert.equal(D.parse("").state, "ok");
+    assert.deepEqual(r.containers, []);
+    assert.equal(D.parse("").state, "", "nothing read says nothing about Docker");
 });
 test("docker.parse: broken JSON lines and lines with no real ID are left out; one image read twice once", () => {
     const id = "a".repeat(64);
-    const text = [M + " version", "27.1.0",
-        M + " ps", "{not json", JSON.stringify({ ID: "nope", Names: "x" }), "42", JSON.stringify({ ID: id, Names: "web,alias", State: "Running" }),
+    const text = [M + " version", "27.1.0 8 4",
+        M + " ps", "{not json", JSON.stringify({ id: "nope", name: "x" }), "42", JSON.stringify({ id, name: "web,alias", state: "Running" }),
         M + " images", JSON.stringify({ ID: "sha256:" + id, Repository: "<none>", Tag: "<none>" }), "[",
         M + " dangling", JSON.stringify({ ID: "sha256:" + id, Repository: "<none>", Tag: "<none>" }),
         M + " df", "null", JSON.stringify({ Type: "Images", TotalCount: "3", Reclaimable: "1GB (30%)" })].join("\n");
     const r = D.parse(text);
     assert.equal(r.version, "27.1.0");
     assert.deepEqual(r.containers.map(c => [c.name, c.state, c.short]), [["web", "running", "aaaaaaaaaaaa"]]);
-    assert.equal(r.images.length, 1);
-    assert.equal(r.images[0].dangling, true);
-    assert.deepEqual(r.df, [{ type: "Images", total: 3, active: 0, size: "", reclaimable: "1GB" }]);
+    const st = D.parseStore(text);
+    assert.equal(st.images.length, 1);
+    assert.equal(st.images[0].dangling, true);
+    assert.deepEqual(st.df, [{ type: "Images", total: 3, active: 0, size: "", reclaimable: "1GB" }]);
 });
 test("clipcrypt.errorOf: 0 is no error; an unknown code reads as the write error", () => {
     assert.equal(C.errorOf(0), "");

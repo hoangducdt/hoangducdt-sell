@@ -277,6 +277,7 @@
 - [x] `6.164` 设置中的键盘和鼠标测试：104 键键盘、鼠标按键、滚动、连击提示；测试时快捷键暂停（2026-12-22，代码和测试，嵌套 niri；真实按下 Super+… 未验证） → `docs/6.164-keyboard-mouse-tester.Zh.md`
 - [x] `6.165` 设置中的缺项，第二轮：屏幕旋转、按需 VRR、Compose 键、触摸板、搜索引擎、每周第一天、无障碍、最近文件、按流量计费网络、系统代理、添加 / 删除快捷键；修复显示器“应用”删除手动添加行的问题（2026-12-22；代码 + 测试 + 无显示器 niri；真实显示器上的旋转 / VRR 未验证） → `docs/6.165-settings-gaps-2.Zh.md`
 - [x] `6.163` 测试手柄时不控制系统：“仅发送到此测试”让测试区独占手柄（`EVIOCGRAB`），离开页面自动释放（2026-12-22，代码和测试，在嵌套 niri 中用虚拟手柄和真实 Xbox 360 手柄验证） → `docs/6.163-gamepad-test-exclusive.Zh.md`
+- [x] `6.162` `HIGH` 切换屏幕时 shell 崩溃：7 个菜单在显示期间更改 `screen`；双显示器实际使用将近 4 天未再崩溃（2026-12-25） → `docs/6.162-menu-screen-crash.Zh.md`
 - [x] `6.161` AI 配额标签无需打开会话即可通过 `claude -p /usage` 和 `codex app-server` 显示 Claude Code 和 Codex 用量（2026-12-20，代码和测试，在嵌套 niri 中使用真实数据验证） → `docs/6.161-ai-usage-claude-ide.Zh.md`
 - [x] `6.140` `fps-layer` 测试时好时坏：根因——头文件探测在 `set -o pipefail` 下运行 `printf | "$cc" -E`；编译器（测试的假 cc）在读取前就结束，`printf` 因 SIGPIPE 退出 → 误报 "missing vulkan-headers"（写端延迟时 20/20 复现）；修复：改用 here-string，保留测试（2026-12-17；代码 + 测试）
 - [x] `6.141` 设置 → 搜索 → 点击结果：上方内容（Wi-Fi 列表）在滚动后变长时，目标行仍保持可见——页面高度变化时最多跟随 4 秒，用户拖动 / 轻扫 / 滚轮 / 拖动滚动条时立即停止（视图自行移动 `contentY` 不算用户滚动）；`lib/settingsjump.js`（2026-12-17；代码 + 测试；嵌套 niri）
@@ -534,6 +535,7 @@
 - [x] `4.37.1` 第 11 轮审计修复——LOW：守护进程未就绪时 OneDrive 不连接、栏的 Grid、RGB 报错、root 辅助程序（firewall / drives / flock）、git-guard、safeMarkdown、CI npm、嵌套 niri、缺失图标、config null、最近更改、polkit 自动取消、面向用户的字符串（2026-12-20，测试先失败） → `docs/4.37.1-audit11-low.Zh.md`
 - [x] `4.37.1.1` 第 11 轮审计修复——剩余 LOW：OneDrive 首次登录步骤、通知正文只转义一次、`4.3` §3 检查行（2026-12-20，测试先失败；本机跑完全部 CI 检查） → `docs/4.37.1.1-audit11-low-rest.Zh.md`
 - [x] `4.38` 第 12 次审计修复——shell + 共同工作：HIGH 6、MEDIUM 27（显示页、窗口规则、OneDrive、手柄、预设、外部修改的配置、听写、防火墙、git-guard…）（2026-12-22） → `docs/4.38-audit12-fixes.Zh.md`
+- [x] `4.38.1` `LOW` 第 12 次审计修复——LOW：25 行，`R2#9` 按用户决定保持不变；状态栏不再每 5 秒重建单元，登录页只播放一个预览视频（2026-12-25） → `docs/4.38.1-audit12-low.Zh.md`
 - [x] `4.39` 修复第 13 次审计在外壳中的问题：2 个 HIGH、19 个 MEDIUM（云盘守护进程、开关、窗口规则、显示页面、更改缩放、锁屏…）（2026-12-23） → `docs/4.39-audit13-fixes.Zh.md`
 - [x] `4.39.1` 第 13 次审计的 LOW 级问题：40 个（2026-12-23） → `docs/4.39.1-audit13-low.Zh.md`
 - [x] `4.3` 发布前审计——第 10 轮（2026-12-17，真实机器，R1→R5 依次进行；虚拟机全新安装）`NEEDS FIXES` → 在 `4.36`、`4.36.1`、dot `4.36` 中修复 → `docs/4.3.2-audit-log.Zh.md`
