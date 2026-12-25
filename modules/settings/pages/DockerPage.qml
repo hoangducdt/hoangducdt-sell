@@ -83,5 +83,6 @@ ColumnLayout {
                 onClicked: { if (oldRow.sure) DockerSetup.clean(); oldRow.sure = !oldRow.sure; }
             }
         }
+        DockerAutoSection {}
     }
 }
