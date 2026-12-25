@@ -41,7 +41,9 @@
 
 ## 5. Audit fixes
 
-- *(all done: `docs/DONE.En.md`; audits 5–13 fixed, latest 2026-12-25: audit 12 `4.38`, `4.38.1` (`R2#9` kept by decision), audit 13 `4.39`, `4.39.1`)*
+- [ ] `4.40` `CRITICAL` Fixes for audit 14, the Docker part: 1 CRITICAL, 6 HIGH, 19 MEDIUM (not fixed yet) → `docs/4.40-audit14-fixes.En.md`
+- [ ] `4.40.1` `LOW` LOW findings of audit 14, the Docker part: 24 (not fixed yet) → `docs/4.40.1-audit14-low.En.md`
+- *(done up to audit 13: `docs/DONE.En.md`; audits 5–13 fixed, latest 2026-12-25: audit 12 `4.38`, `4.38.1` (`R2#9` kept by decision), audit 13 `4.39`, `4.39.1`)*
 
 ## 6. Optimization & pre-release verification
 

@@ -41,7 +41,9 @@
 
 ## 5. Sửa lỗi audit
 
-- *(đã xong hết: `docs/DONE.md`; audit lần 5–13 đã sửa, gần nhất 2026-12-25: lần 12 `4.38`, `4.38.1` (`R2#9` giữ nguyên theo quyết định), lần 13 `4.39`, `4.39.1`)*
+- [ ] `4.40` `CRITICAL` Sửa lỗi audit 14, phần Docker: 1 CRITICAL, 6 HIGH, 19 MEDIUM (chưa sửa) → `docs/4.40-audit14-fixes.md`
+- [ ] `4.40.1` `LOW` LOW của audit 14, phần Docker: 24 (chưa sửa) → `docs/4.40.1-audit14-low.md`
+- *(đã xong tới lần 13: `docs/DONE.md`; audit lần 5–13 đã sửa, gần nhất 2026-12-25: lần 12 `4.38`, `4.38.1` (`R2#9` giữ nguyên theo quyết định), lần 13 `4.39`, `4.39.1`)*
 
 ## 6. Tối ưu & Kiểm định trước Release
 
