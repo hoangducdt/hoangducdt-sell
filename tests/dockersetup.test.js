@@ -15,8 +15,8 @@ test("service: only the known actions; stopping stops the socket too, else the n
 });
 
 test("parse: state of the service, the folder, the old copy; work only while the helper holds its lock", () => {
-    const s = D.parse("installed=1\nactive=active\nenabled=enabled\nhelper=1\ndir=/mnt/D/Docker = a\nold=/var/lib\nwork=copy 50 200\nworking=1\nfree=1000\n");
-    assert.deepEqual(s, { installed: true, active: true, enabled: true, helper: true, dir: "/mnt/D/Docker = a", old: "/var/lib", free: 1000, work: { step: "copy", done: 50, total: 200, percent: 25 } });
+    const s = D.parse("installed=1\nactive=active\nenabled=enabled\nhelper=1\ndir=/mnt/Data/Docker = a\nold=/var/lib\nwork=copy 50 200\nworking=1\nfree=1000\n");
+    assert.deepEqual(s, { installed: true, active: true, enabled: true, helper: true, dir: "/mnt/Data/Docker = a", old: "/var/lib", free: 1000, work: { step: "copy", done: 50, total: 200, percent: 25 } });
     assert.equal(D.parse("work=copy 50 200\n").work, null, "left by a run that ended");
     assert.deepEqual(D.parse(""), { installed: false, active: false, enabled: false, helper: false, dir: "", old: "", free: 0, work: null });
     assert.equal(D.parseWork("switch").percent, -1);
@@ -24,12 +24,12 @@ test("parse: state of the service, the folder, the old copy; work only while the
 
 test("plan: a whole drive or a used folder gets a Docker subfolder; a store is adopted; formats Docker cannot use refused", () => {
     const at = o => Object.entries(o).map(([k, v]) => k + "=" + v).join("\n");
-    assert.deepEqual(D.plan(at({ real: "/mnt/D", mount: 1, used: 1, fs: "btrfs", free: 9 }), ""), { action: "move", dir: "/mnt/D/Docker", free: 9 });
-    assert.deepEqual(D.plan(at({ real: "/mnt/D/x", fs: "ext4", free: 9 }), ""), { action: "move", dir: "/mnt/D/x", free: 9 });
-    assert.deepEqual(D.plan(at({ real: "/mnt/D/x", store: 1, used: 1, fs: "ext4", free: 9 }), ""), { action: "adopt", dir: "/mnt/D/x", free: 9 });
-    assert.equal(D.plan(at({ real: "/mnt/D/x", fs: "ntfs3" }), "").error, "fs");
-    assert.equal(D.plan(at({ real: "/mnt/D/x", fs: "ext4", store: 1 }), "/mnt/D/x").error, "same");
-    assert.equal(D.plan(at({ real: "/mnt/D", fs: "ext4", mount: 1 }), "/mnt/D/Docker").error, "same");
+    assert.deepEqual(D.plan(at({ real: "/mnt/Data", mount: 1, used: 1, fs: "btrfs", free: 9 }), ""), { action: "move", dir: "/mnt/Data/Docker", free: 9 });
+    assert.deepEqual(D.plan(at({ real: "/mnt/Data/x", fs: "ext4", free: 9 }), ""), { action: "move", dir: "/mnt/Data/x", free: 9 });
+    assert.deepEqual(D.plan(at({ real: "/mnt/Data/x", store: 1, used: 1, fs: "ext4", free: 9 }), ""), { action: "adopt", dir: "/mnt/Data/x", free: 9 });
+    assert.equal(D.plan(at({ real: "/mnt/Data/x", fs: "ntfs3" }), "").error, "fs");
+    assert.equal(D.plan(at({ real: "/mnt/Data/x", fs: "ext4", store: 1 }), "/mnt/Data/x").error, "same");
+    assert.equal(D.plan(at({ real: "/mnt/Data", fs: "ext4", mount: 1 }), "/mnt/Data/Docker").error, "same");
     assert.equal(D.plan(at({ real: "/etc", fs: "ext4", used: 1 }), "").error, "folder");
     assert.equal(D.plan("", "").error, "folder");
 });
@@ -46,10 +46,10 @@ test("checkArgv: what it prints is what plan reads", t => {
 });
 
 test("argv: the helper gets only safe folders; every error it can give has a text", () => {
-    assert.deepEqual(D.argv("move", "/mnt/D/Docker"), ["pkexec", D.HELPER, "move", "/mnt/D/Docker"]);
+    assert.deepEqual(D.argv("move", "/mnt/Data/Docker"), ["pkexec", D.HELPER, "move", "/mnt/Data/Docker"]);
     assert.deepEqual(D.argv("reset"), ["pkexec", D.HELPER, "reset"]);
-    for (const bad of ["/", "/mnt/D", "/home/me", "/etc/x", "/mnt/D/a\nb", "/mnt/D/50%", "x", "", undefined]) assert.equal(D.argv("move", bad), null, String(bad));
-    assert.equal(D.argv("rm", "/mnt/D/Docker"), null);
+    for (const bad of ["/", "/mnt/Data", "/home/me", "/etc/x", "/mnt/Data/a\nb", "/mnt/Data/50%", "x", "", undefined]) assert.equal(D.argv("move", bad), null, String(bad));
+    assert.equal(D.argv("rm", "/mnt/Data/Docker"), null);
     const codes = new Set([...read("scripts/docker-dir.sh").matchAll(/\bdie (\w+) "/g)].map(m => m[1]));
     codes.delete("usage");
     assert.deepEqual([...codes].filter(c => !D.ERRORS[c]), []);
@@ -59,7 +59,7 @@ test("argv: the helper gets only safe folders; every error it can give has a tex
 
 test("cleanPath, bytes", () => {
     assert.equal(D.cleanPath(" ~/a/ ", "/home/u"), "/home/u/a");
-    assert.equal(D.cleanPath("file:///mnt/D/", "/h"), "/mnt/D");
+    assert.equal(D.cleanPath("file:///mnt/Data/", "/h"), "/mnt/Data");
     assert.equal(D.bytes(1261000000), "1.3 GB");
     assert.equal(D.bytes(0), "0 B");
 });

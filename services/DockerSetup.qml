@@ -23,7 +23,8 @@ Singleton {
         const p = S.cleanPath(path, Paths.home);
         error = ""; pending = null;
         if (!p || p === folder) return;
-        checker.exec(S.checkArgv(p));
+        checker.running = false;
+        checker.command = Proc.run(S.checkArgv(p)); checker.running = true;
     }
     function drop(): void { pending = null; error = ""; }
     function apply(): void { if (pending) _helper(pending.action, pending.dir); }
