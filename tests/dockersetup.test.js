@@ -1,0 +1,70 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const D = require("../lib/dockersetup.js");
+
+const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+
+test("service: only the known actions; stopping stops the socket too, else the next docker call starts it again", () => {
+    assert.deepEqual(D.serviceArgv("start"), ["systemctl", "start", "docker.service"]);
+    assert.deepEqual(D.serviceArgv("stop"), ["systemctl", "stop", "docker.socket", "docker.service"]);
+    for (const bad of ["mask", "constructor", "", undefined]) assert.equal(D.serviceArgv(bad), null);
+});
+
+test("parse: state of the service, the folder, the old copy; work only while the helper holds its lock", () => {
+    const s = D.parse("installed=1\nactive=active\nenabled=enabled\nhelper=1\ndir=/mnt/D/Docker = a\nold=/var/lib\nwork=copy 50 200\nworking=1\nfree=1000\n");
+    assert.deepEqual(s, { installed: true, active: true, enabled: true, helper: true, dir: "/mnt/D/Docker = a", old: "/var/lib", free: 1000, work: { step: "copy", done: 50, total: 200, percent: 25 } });
+    assert.equal(D.parse("work=copy 50 200\n").work, null, "left by a run that ended");
+    assert.deepEqual(D.parse(""), { installed: false, active: false, enabled: false, helper: false, dir: "", old: "", free: 0, work: null });
+    assert.equal(D.parseWork("switch").percent, -1);
+});
+
+test("plan: a whole drive or a used folder gets a Docker subfolder; a store is adopted; formats Docker cannot use refused", () => {
+    const at = o => Object.entries(o).map(([k, v]) => k + "=" + v).join("\n");
+    assert.deepEqual(D.plan(at({ real: "/mnt/D", mount: 1, used: 1, fs: "btrfs", free: 9 }), ""), { action: "move", dir: "/mnt/D/Docker", free: 9 });
+    assert.deepEqual(D.plan(at({ real: "/mnt/D/x", fs: "ext4", free: 9 }), ""), { action: "move", dir: "/mnt/D/x", free: 9 });
+    assert.deepEqual(D.plan(at({ real: "/mnt/D/x", store: 1, used: 1, fs: "ext4", free: 9 }), ""), { action: "adopt", dir: "/mnt/D/x", free: 9 });
+    assert.equal(D.plan(at({ real: "/mnt/D/x", fs: "ntfs3" }), "").error, "fs");
+    assert.equal(D.plan(at({ real: "/mnt/D/x", fs: "ext4", store: 1 }), "/mnt/D/x").error, "same");
+    assert.equal(D.plan(at({ real: "/mnt/D", fs: "ext4", mount: 1 }), "/mnt/D/Docker").error, "same");
+    assert.equal(D.plan(at({ real: "/etc", fs: "ext4", used: 1 }), "").error, "folder");
+    assert.equal(D.plan("", "").error, "folder");
+});
+
+test("checkArgv: what it prints is what plan reads", t => {
+    const d = fs.mkdtempSync(path.join(os.homedir(), ".sell-dockersetup-"));
+    t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+    const look = p => { const a = D.checkArgv(p); return spawnSync(a[0], a.slice(1), { encoding: "utf8" }).stdout; };
+    assert.match(look(path.join(d, "new/deep")), /^real=.*\/new\/deep\nfs=\w+\nfree=\d+\n$/);
+    fs.mkdirSync(path.join(d, "s/docker"), { recursive: true }); fs.mkdirSync(path.join(d, "s/containerd"));
+    assert.match(look(path.join(d, "s")), /^used=1$/m);
+    fs.writeFileSync(path.join(d, "s", D.MARK), "");
+    assert.match(look(path.join(d, "s")), /^store=1$/m);
+});
+
+test("argv: the helper gets only safe folders; every error it can give has a text", () => {
+    assert.deepEqual(D.argv("move", "/mnt/D/Docker"), ["pkexec", D.HELPER, "move", "/mnt/D/Docker"]);
+    assert.deepEqual(D.argv("reset"), ["pkexec", D.HELPER, "reset"]);
+    for (const bad of ["/", "/mnt/D", "/home/me", "/etc/x", "/mnt/D/a\nb", "/mnt/D/50%", "x", "", undefined]) assert.equal(D.argv("move", bad), null, String(bad));
+    assert.equal(D.argv("rm", "/mnt/D/Docker"), null);
+    const codes = new Set([...read("scripts/docker-dir.sh").matchAll(/\bdie (\w+) "/g)].map(m => m[1]));
+    codes.delete("usage");
+    assert.deepEqual([...codes].filter(c => !D.ERRORS[c]), []);
+    assert.equal(D.errorText("cp: noise\ndocker-dir: [space] not enough\n"), D.ERRORS.space);
+    assert.equal(D.errorText("polkit said no\n"), "polkit said no");
+});
+
+test("cleanPath, bytes", () => {
+    assert.equal(D.cleanPath(" ~/a/ ", "/home/u"), "/home/u/a");
+    assert.equal(D.cleanPath("file:///mnt/D/", "/h"), "/mnt/D");
+    assert.equal(D.bytes(1261000000), "1.3 GB");
+    assert.equal(D.bytes(0), "0 B");
+});
+
+test("every error text is translated", () => {
+    const { DICT } = require("../lib/i18n.js");
+    assert.deepEqual(Object.values(D.ERRORS).filter(k => !Array.isArray(DICT[k]) || DICT[k].length !== 2), []);
+});

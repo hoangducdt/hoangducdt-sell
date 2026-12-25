@@ -12,7 +12,7 @@ for kv in "$@"; do
     ok='^[A-Za-z0-9.:,#_-]*$'
     case "$k" in
         DNS_PROVIDER|DNS_FALLBACK|DNS_IPV4|DNS_IPV6|DNS_OVER_TLS|LID_ACTION|LID_ACTION_AC) ;;
-        ONEDRIVE_DIR|GDRIVE_DIR) ok='^(/[^[:cntrl:]]*)?$' ;;
+        ONEDRIVE_DIR|GDRIVE_DIR|DOCKER_DIR) ok='^(/[^[:cntrl:]]*)?$' ;;
         *) echo "dot-options: khoá không được phép: $k" >&2; exit 2 ;;
     esac
     [[ "$v" =~ $ok ]] || { echo "dot-options: giá trị không hợp lệ: $k" >&2; exit 2; }

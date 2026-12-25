@@ -39,6 +39,7 @@ PanelWindow {
         { label: "Ngày giờ & khởi động", icon: "event", comp: systemC },
         { label: "Đăng nhập", icon: "login", comp: loginC },
         { label: "Trợ lý AI", icon: "smart_toy", comp: aiC },
+        { label: "Docker", icon: "deployed_code", comp: dockerC },
         { label: "Công cụ dòng lệnh", icon: "terminal", comp: cliC },
         { label: "Giới thiệu", icon: "info", comp: aboutC }
     ]
@@ -434,6 +435,7 @@ PanelWindow {
     Component { id: appsC; AppsPage {} }
     Component { id: launcherC; LauncherPage {} }
     Component { id: generalC; GeneralPage {} }
+    Component { id: dockerC; DockerPage {} }
     Component { id: cliC; CliPage {} }
     Component { id: systemC; SystemPage {} }
     Component { id: loginC; LoginPage {} }
