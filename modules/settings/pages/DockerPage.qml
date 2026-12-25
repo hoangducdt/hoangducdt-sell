@@ -79,7 +79,7 @@ ColumnLayout {
             icon: "drive_file_move"
             title: p?.action === "adopt" ? I18n.tr("Dùng dữ liệu Docker có sẵn ở %1?").arg(p.dir) : I18n.tr("Chuyển dữ liệu Docker sang %1?").arg(p?.dir ?? "")
             description: (p?.action === "adopt" ? I18n.tr("Image và container hiện tại được cất lại, không gộp vào.") : I18n.tr("Dữ liệu được chép sang; bản cũ giữ lại tới khi bạn xoá."))
-                + " " + I18n.tr("Mọi container dừng trong lúc chuyển.") + (p?.free ? " " + I18n.tr("Ổ đích còn trống %1.").arg(S.bytes(p.free)) : "")
+                + " " + I18n.tr("Mọi container dừng trong lúc chuyển.") + (p?.free ? " " + I18n.tr("Ổ đích còn trống %1.").arg(S.bytes(p.free)) : "") + (p?.weak ? " " + I18n.tr("Lưu ý: tài khoản nào ghi được vào %1 thì thay được dữ liệu Docker này.").arg(p.weak) : "")
             Chip { text: planRow.p?.action === "adopt" ? I18n.tr("Dùng") : I18n.tr("Chuyển"); icon: "check"; selected: true; enabled: !DockerSetup.busy; opacity: enabled ? 1 : 0.4; onClicked: DockerSetup.apply() }
             Chip { text: I18n.tr("Huỷ"); icon: "close"; onClicked: DockerSetup.drop() }
         }

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 022
 usage() {
     cat <<'TXT'
 Where Docker keeps its data, from Settings → Docker (6.169.1; lib/dockersetup.js).
@@ -45,7 +46,7 @@ write_units() {
     local d=$1 n
     mkdir -p -- "$UNITS"
     for n in "${NAMES[@]}"; do
-        printf '%s\n[Unit]\nDescription=Docker data (%s)\nAssertPathExists=%s/%s\n\n[Mount]\nWhat=%s/%s\nWhere=%s/%s\nType=none\nOptions=bind,suid,dev\n' \
+        printf '%s\n[Unit]\nDescription=Docker data (%s)\nAssertPathExists=%s/%s\n\n[Mount]\nWhat=%s/%s\nWhere=%s/%s\nType=none\nOptions=bind,suid,dev,exec\n' \
             "$HEAD" "$n" "$d" "$MARK" "$d" "$n" "$LIB" "$n" > "$UNITS/var-lib-$n.mount.tmp"
         chmod 644 -- "$UNITS/var-lib-$n.mount.tmp"
         mv -f -- "$UNITS/var-lib-$n.mount.tmp" "$UNITS/var-lib-$n.mount"
@@ -98,6 +99,27 @@ free_bytes() {
 }
 fs_ok() { case "$(near "$1" FSTYPE)" in ext4|xfs|btrfs|f2fs|bcachefs) ;; tmpfs) [ -n "$ROOT" ] ;; *) return 1 ;; esac; }
 store() { [ -f "$1/$MARK" ] && [ -d "$1/docker" ] && [ -d "$1/containerd" ]; }
+roots() {
+    local p
+    for p in "$1" "$1/$MARK" "$1/docker" "$1/containerd"; do [ ! -L "$p" ] && [ "$(stat -c %u -- "$p")" = 0 ] || return 1; done
+}
+leftover() {
+    local f some=""
+    [ "$(stat -c %u -- "$1" 2>/dev/null)" = 0 ] || return 1
+    while IFS= read -r f; do case "$f" in "docker$NEW"|"containerd$NEW") some=1 ;; *) return 1 ;; esac; done < <(ls -A -- "$1")
+    [ -n "$some" ]
+}
+hold() {
+    mkdir -p -- "$1"
+    cd -P -- "$1" || die folder "cannot enter $1"
+    here "$1" || die folder "the folder was replaced meanwhile"
+    chown root:root .
+    chmod 711 .
+    for n in "${NAMES[@]}"; do rm -rf --one-file-system -- "./${n:?}${NEW:?}"; done
+    [ -z "$(ls -A .)" ] || die full "the folder is not empty: pick an empty or a new one"
+}
+here() { [ "$(pwd -P)" = "$1" ] && [ ! -L "$1" ] && [ "$1" -ef . ]; }
+low() { ionice -c3 nice -n19 "$@"; }
 
 preflight() {
     local n
@@ -129,7 +151,7 @@ services_on() {
     if [ "$was_socket" = 1 ]; then sc start docker.socket || return 1; fi
     if [ "$was_service" = 1 ]; then sc start docker.service || return 1; fi
 }
-size_of() { { du -sxB1 -- "$LIB/docker" "$LIB/containerd" 2>/dev/null || true; } | awk '{ s += $1 } END { printf "%d\n", s }'; }
+size_of() { { low du -sxB1 -- "$LIB/docker" "$LIB/containerd" 2>/dev/null || true; } | awk '{ s += $1 } END { printf "%d\n", s }'; }
 copy_all() {
     local to=$1 total before now n pid
     total=$(size_of)
@@ -140,7 +162,7 @@ copy_all() {
         rm -rf --one-file-system -- "${to:?}/${n:?}${NEW:?}"
         mkdir -p -- "$LIB/$n" "$to/$n$NEW"
         chmod --reference="$LIB/$n" -- "$to/$n$NEW"
-        cp -a --reflink=auto -- "$LIB/$n/." "$to/$n$NEW/" &
+        low cp -a --reflink=auto -- "$LIB/$n/." "$to/$n$NEW/" &
         pid=$!
         while kill -0 "$pid" 2>/dev/null; do
             sleep "${DOCKER_DIR_TICK:-1}"
@@ -201,23 +223,23 @@ to_folder() {
     [ "$dir" != "$cur" ] || die same "already there"
     if [ "$copy" = 1 ]; then
         ! store "$dir" || die store "this folder already holds Docker's data"
-        [ -z "$(ls -A -- "$dir" 2>/dev/null)" ] || die full "the folder is not empty: pick an empty or a new one"
+        [ -z "$(ls -A -- "$dir" 2>/dev/null)" ] || leftover "$dir" || die full "the folder is not empty: pick an empty or a new one"
     else
         store "$dir" || die nostore "no Docker data in this folder"
+        roots "$dir" || die owner "the data in this folder is not owned by root"
     fi
     [[ "$dir/" != "$LIB/docker/"* && "$dir/" != "$LIB/containerd/"* ]] || die folder "inside Docker's own folder"
     [ -z "$cur" ] || [[ "$dir/" != "$cur/"* ]] || die folder "inside Docker's own folder"
     preflight
     services_off
     if [ "$copy" = 1 ]; then
-        made=$dir
-        mkdir -p -- "$dir"
-        chown root:root -- "$dir"
-        chmod 711 -- "$dir"
-        copy_all "$dir"
-        for n in "${NAMES[@]}"; do mv -T -- "$dir/$n$NEW" "$dir/$n"; done
-        printf 'Docker data kept here by hoangducdt. Do not delete.\n' > "$dir/$MARK"
-        sync -f "$dir"
+        hold "$dir"
+        made=.
+        copy_all .
+        for n in "${NAMES[@]}"; do mv -T -- "./$n$NEW" "./$n"; done
+        (set -C; printf 'Docker data kept here by hoangducdt. Do not delete.\n' > "./$MARK") || die copy "the folder cannot be marked"
+        sync -f .
+        here "$dir" || die folder "the folder was replaced meanwhile"
     fi
     status "switch"
     stage=switched
@@ -249,18 +271,33 @@ to_default() {
     drop_units
     services_on || die start "Docker did not start with the new folder"
 }
+below() {
+    local n t
+    t=$(mktemp -d)
+    mount --bind -- "$LIB" "$t" || { rmdir -- "$t"; die busy "cannot look under the mounts"; }
+    for n in "${NAMES[@]}"; do
+        if mountpoint -q -- "$LIB/$n" && [ -d "$t/$n" ] && ! [ "$t/$n" -ef "$LIB/$n" ]; then low find "$t/$n" -xdev -mindepth 1 -delete || true; fi
+    done
+    umount -- "$t"
+    rmdir -- "$t"
+}
 clean() {
-    local base
+    local base p
     [ -f "$OLD" ] || return 0
     ours || die foreign "the units there were not written by the shell or the installer: left as they are"
     base=$(head -n1 -- "$OLD")
     if [ "$base" = "$LIB" ]; then
-        rm -rf --one-file-system -- "${LIB:?}/docker.hoangducdt-old" "${LIB:?}/containerd.hoangducdt-old"
+        low rm -rf --one-file-system -- "${LIB:?}/docker.hoangducdt-old" "${LIB:?}/containerd.hoangducdt-old" || true
+        for p in "$LIB/docker$KEEP" "$LIB/containerd$KEEP"; do [ ! -e "$p" ] || die busy "could not delete $p"; done
+        below
     else
         [[ "$base" == /*/* ]] && [ "$base" != "$cur" ] || die folder "in use: $base"
+        [ ! -L "$base" ] && [ "$(realpath -m -- "$base")" = "$base" ] || die folder "a link now: $base"
+        if [ "$base" -ef "$cur" ] || [ "$base/docker" -ef "$LIB/docker" ] || [ "$base/containerd" -ef "$LIB/containerd" ]; then die folder "in use: $base"; fi
         if [ -e "$base" ]; then
             [ -f "$base/$MARK" ] || die nostore "not Docker data: $base"
-            rm -rf --one-file-system -- "${base:?}/docker" "${base:?}/containerd"
+            low rm -rf --one-file-system -- "${base:?}/docker" "${base:?}/containerd" || true
+            for p in docker containerd; do [ ! -e "$base/$p" ] || die busy "could not delete $base/$p"; done
             rm -f -- "${base:?}/.hoangducdt-docker"
         fi
     fi

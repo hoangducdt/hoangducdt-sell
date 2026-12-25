@@ -204,3 +204,21 @@ test("dev-nested: its systemctl leaves the real drives' services alone; no daemo
     const r = spawnSync("bash", [path.join(__dirname, "../scripts/onedrive-build.sh")], { encoding: "utf8", env: { ...process.env, SELL_NESTED: "1", HOME: "/nonexistent" } });
     assert.equal(r.status, 8, r.stderr);
 });
+
+test("dev-nested: the real Docker and the real account's linger are out of reach (R2#10)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "nested-dk-"));
+    try {
+        fs.mkdirSync(path.join(d, "bin"));
+        const put = n => { const at = `cat > "$D/bin/${n}" <<'SH'\n`, b = s.slice(s.indexOf(at) + at.length); fs.writeFileSync(path.join(d, "bin", n), b.slice(0, b.indexOf("\nSH\n")).replaceAll("/usr/bin/", "echo real ") + "\n", { mode: 0o755 }); };
+        put("systemctl"); put("loginctl");
+        const run = (n, ...a) => spawnSync(path.join(d, "bin", n), a, { encoding: "utf8" });
+        for (const a of [["systemctl", "stop", "docker.socket", "docker.service"], ["systemctl", "restart", "docker.service"], ["systemctl", "stop", "containerd.service"], ["loginctl", "enable-linger"], ["loginctl", "disable-linger", "me"]]) {
+            const r = run(...a);
+            assert.deepEqual([r.status, r.stdout], [1, ""], a.join(" "));
+        }
+        assert.match(run("systemctl", "is-active", "docker.service").stdout, /real systemctl is-active/);
+        assert.match(run("loginctl", "show-user", "me").stdout, /real loginctl show-user/);
+        assert.equal(fs.readFileSync(path.join(d, "blocked.log"), "utf8").trim().split("\n").length, 5);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});

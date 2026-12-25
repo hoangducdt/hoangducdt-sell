@@ -78,9 +78,19 @@ case "$1" in poweroff|reboot|suspend|hibernate|hybrid-sleep|suspend-then-hiberna
 case " $* " in *" sell-"*)
   for w in "$@"; do case "$w" in start|stop|restart|try-restart|reload|reload-or-restart|enable|disable|reset-failed|kill|mask|unmask)
     echo "$(date +%T) systemctl $* (bị chặn trong niri lồng: dịch vụ ổ đám mây thật)" >> "$(dirname "$0")/../blocked.log"; exit 1;; esac; done;; esac
+case " $* " in *" docker"*|*" containerd"*)
+  for w in "$@"; do case "$w" in start|stop|restart|try-restart|reload|reload-or-restart|enable|disable|kill|mask|unmask)
+    echo "$(date +%T) systemctl $* (bị chặn trong niri lồng: Docker thật)" >> "$(dirname "$0")/../blocked.log"; exit 1;; esac; done;; esac
 exec /usr/bin/systemctl "$@"
 SH
 chmod +x "$D/bin/systemctl"
+cat > "$D/bin/loginctl" <<'SH'
+#!/bin/sh
+case "$1" in enable-linger|disable-linger|poweroff|reboot|suspend|hibernate|terminate-*|kill-*)
+  echo "$(date +%T) loginctl $* (bị chặn trong niri lồng: tài khoản thật)" >> "$(dirname "$0")/../blocked.log"; exit 1;; esac
+exec /usr/bin/loginctl "$@"
+SH
+chmod +x "$D/bin/loginctl"
 cat > "$D/bin/systemd-inhibit" <<'SH'
 #!/bin/sh
 while [ $# -gt 0 ]; do case "$1" in --*) shift ;; *) break ;; esac; done

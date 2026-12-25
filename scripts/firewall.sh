@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 022
 usage() {
     cat <<'EOF'
 The firewall from Settings → Mạng & Bluetooth → Tường lửa (6.157.5; lib/firewall.js, services/Firewall.qml).

@@ -33,7 +33,7 @@ start) for u; do
 esac
 `;
 const SETUP = `set -eu
-mount -t tmpfs -o nosuid,nodev x "$T/disk"
+mount -t tmpfs -o nosuid,nodev,noexec x "$T/disk"
 export DOCKER_DIR_ROOT="$T/disk/sys" DOCKER_DIR_RUN="$T/systemctl" DOCKER_DIR_TICK=0.05
 L="$DOCKER_DIR_ROOT/var/lib"
 mkdir -p "$L/docker/volumes/v/_data" "$L/containerd/blobs" "$T/active" "$T/disk/data"
@@ -61,11 +61,11 @@ function inNamespace(t, body) {
     assert.equal(r.status, 0, r.stdout + r.stderr);
 }
 
-test("docker-dir: move copies, mounts back without nosuid / nodev, keeps the old copy until clean", { skip }, t => inNamespace(t, `
+test("docker-dir: move copies, mounts back without nosuid / nodev / noexec, keeps the old copy until clean", { skip }, t => inNamespace(t, `
 helper move "$T/disk/data/Docker mới/"
 D="$T/disk/data/Docker mới"
 has move; running move; bound
-case ",$(findmnt -n -o OPTIONS "$L/docker")," in *,nosuid,*|*,nodev,*) fail "nosuid / nodev kept" ;; esac
+case ",$(findmnt -n -o OPTIONS "$L/docker")," in *,nosuid,*|*,nodev,*|*,noexec,*) fail "nosuid / nodev / noexec kept" ;; esac
 is "$(stat -c %a "$D/docker")" 710 mode
 is "$(stat -c %h "$D/containerd/blobs/b")" 2 hardlink
 is "$(cat "$DOCKER_DIR_ROOT/run/hoangducdt/docker-dir")" "done" status
@@ -120,6 +120,56 @@ grep -qx "RequiresMountsFor=$L/docker $L/containerd" "$U/docker.service.d/zz-hoa
 umount "$L/docker"; umount "$L/containerd"; mv "$T/disk/data/D" "$T/disk/data/away"
 code missing reset
 `));
+
+test("docker-dir: a folder of the user cannot be turned into a way to other files while Docker stops (R2#2)", { skip }, t => inNamespace(t, `
+E="$DOCKER_DIR_ROOT/etc"; mkdir -p "$E/ssl"; echo secret > "$E/shadow"; chmod 755 "$E"
+mkdir "$T/disk/data/D"
+hook() { printf '%s\\n' "$1" > "$T/on-stop"; }
+sed -i 's|^stop) for u; do|stop) [ ! -e "$T/on-stop" ] \\|\\| { . "$T/on-stop"; rm -f -- "$T/on-stop"; }; for u; do|' "$T/systemctl"
+hook 'ln -s "$DOCKER_DIR_ROOT/etc/shadow" "$T/disk/data/D/.hoangducdt-docker"'
+code full move "$T/disk/data/D"; is "$(cat "$E/shadow")" secret "marker through a link"; has marker; running marker
+unlink "$T/disk/data/D/.hoangducdt-docker"
+hook 'rmdir "$T/disk/data/D"; ln -s "$DOCKER_DIR_ROOT/etc" "$T/disk/data/D"'
+code folder move "$T/disk/data/D"; is "$(stat -c %a "$E")" 755 "mode of etc"; gone "$E/docker" "$E/containerd" "$E/.hoangducdt-docker"; has swapped; running swapped
+unlink "$T/disk/data/D"
+helper move "$T/disk/data/A"; helper clean; helper move "$T/disk/data/B"
+mv "$T/disk/data/A" "$T/disk/data/away"; ln -s B "$T/disk/data/A"
+code folder clean; has "clean through a link"; [ -e "$L/hoangducdt/docker-old" ] || fail "the old place was forgotten"
+`));
+
+test("docker-dir: a copy that was cut short does not block the next one; clean deletes what a power cut left under the mounts (R1#21)", { skip }, t => inNamespace(t, `
+mkdir -p "$T/disk/data/D/docker.hoangducdt-new/x"
+helper move "$T/disk/data/D"; has again; gone "$T/disk/data/D/docker.hoangducdt-new"
+umount "$L/docker"; umount "$L/containerd"
+for n in docker containerd; do rmdir "$L/$n"; mv "$L/$n.hoangducdt-old" "$L/$n"; done
+"$T/systemctl" start var-lib-docker.mount var-lib-containerd.mount
+helper clean; has cleaned
+umount "$L/docker"; is "$(ls -A "$L/docker")" "" "left under the mount"
+"$T/systemctl" start var-lib-docker.mount
+helper reset; has reset
+`));
+
+test("docker-dir: what it makes has the same modes whatever the umask (R2#6)", { skip }, t => inNamespace(t, `
+U="$DOCKER_DIR_ROOT/etc/systemd/system"
+umask 077; helper move "$T/disk/data/D"
+for p in "$DOCKER_DIR_ROOT/run/hoangducdt" "$L/hoangducdt" "$U/docker.service.d"; do is "$(stat -c %a "$p")" 755 "$p"; done
+helper clean; helper reset; helper clean
+umask 000; helper move "$T/disk/data/E"; is "$(stat -c %a "$U/docker.service.d")" 755 "umask 000"
+`));
+
+test("docker-dir: copying gives way to other work (R5#7)", { skip }, t => inNamespace(t, `
+mkdir "$T/b"
+for c in ionice nice; do printf '#!/bin/sh\\necho "%s $*" >> "$T/low"\\nexec /usr/bin/%s "$@"\\n' "$c" "$c" > "$T/b/$c"; chmod +x "$T/b/$c"; done
+PATH="$T/b:$PATH" helper move "$T/disk/data/D"; has low
+grep -q '^ionice -c3 nice -n19 cp ' "$T/low" && grep -q '^nice -n19 cp ' "$T/low" || fail "not low: $(cat "$T/low")"
+`));
+
+test("every root helper sets its umask: pkexec keeps the caller's (R2#6)", () => {
+    const inst = fs.readFileSync(path.join(root, "scripts/install.sh"), "utf8");
+    const list = [...inst.matchAll(/"(scripts\/[\w-]+\.sh):\$SYSROOT\/usr\/lib/g)].map(m => m[1]);
+    assert.ok(list.length >= 9);
+    assert.deepEqual(list.filter(f => !/^umask 022$/m.test(fs.readFileSync(path.join(root, f), "utf8"))), []);
+});
 
 test("docker-dir: installed as a root helper with its own polkit action, removed on uninstall", () => {
     const inst = fs.readFileSync(path.join(root, "scripts/install.sh"), "utf8");

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 022
 usage() {
     cat <<'EOF'
 NetworkManager's global DNS: one DNS for every connection (wired, every Wi-Fi network, new ones too).

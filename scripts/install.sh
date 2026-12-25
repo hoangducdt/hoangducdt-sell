@@ -112,7 +112,13 @@ if [ "$MODE" = uninstall ]; then
     strip_lines gtk3 "$cfg/gtk-3.0/gtk.css" '^@import url\("sell\.css"\);$'
     strip_lines gtk4 "$cfg/gtk-4.0/gtk.css" '^@import url\("sell\.css"\);$'
     strip_lines fish "$cfg/fish/config.fish" 'STARSHIP_CONFIG .*hoangducdt'
+    if compgen -G "$cfg/systemd/user/sell-docker-*" >/dev/null; then
+        say "$(t "Tắt Docker tự động (sao lưu, tự cập nhật, theo dõi container)")"
+        run bash "$repo/scripts/docker-auto.sh" remove || true
+    fi
     sys="${SELL_SYSROOT:-}"
+    dockerdir="$(sed -n 's|^What=\(.*\)/docker$|\1|p' "$sys/etc/systemd/system/var-lib-docker.mount" 2>/dev/null)" || true
+    [ -z "$dockerdir" ] || say "$(t "Dữ liệu Docker vẫn ở %1, gắn bằng /etc/systemd/system/var-lib-docker.mount: giữ nguyên để Docker chạy tiếp" "$dockerdir")"
     if [ -x "$sys/usr/lib/hoangducdt/sddm-install" ] && { [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] || [ -d "$sys/usr/share/sddm/themes/hoangducdt" ]; } \
         && ask "$(t "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)")"; then
         run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2

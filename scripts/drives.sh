@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 022
 usage() {
     cat <<'EOF'
 Data drives mounted at every start, from Settings → Ngày giờ & khởi động → Ổ đĩa (6.157.8; lib/fstab.js).

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 022
 usage() {
     cat <<'EOF'
 What closing the lid does, from Settings → Thông báo & Nguồn → Nguồn & nghỉ (6.157.7; lib/lid.js).
