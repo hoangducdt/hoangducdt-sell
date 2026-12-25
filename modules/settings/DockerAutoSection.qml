@@ -13,14 +13,12 @@ ColumnLayout {
     Component.onDestruction: { DockerAuto.release(); Docker.release(); DockerStacks.release(); }
 
     readonly property var a: DockerAuto.set
-    readonly property var stacks: DockerStacks.list.filter(s => s.file !== "")
-    readonly property var names: Docker.data.containers.map(c => c.name).concat((a.backup ?? []).filter(n => !Docker.data.containers.some(c => c.name === n)))
+    readonly property var stacks: DockerStacks.list.filter(s => s.file !== "" && (s.saved || (a.update ?? []).includes(s.dir))).sort((x, y) => x.dir < y.dir ? -1 : 1)
+    readonly property var names: Docker.data.containers.map(c => c.name).concat((a.backup ?? []).filter(n => !Docker.data.containers.some(c => c.name === n))).sort()
 
-    SectionTitle { text: I18n.tr("Docker tự động") }
-    StyledText {
-        visible: DockerAuto.error !== ""
-        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error; text: DockerAuto.error
-    }
+    readonly property string trouble: DockerAuto.error || (DockerAuto.stuck ? I18n.tr("Đã bật nhưng chưa chạy được") : "")
+
+    SectionTitle { text: I18n.tr("Docker tự động") + (root.trouble ? "  ·  " + I18n.tr("có lỗi, xem cuối mục") : "") }
     SettingRow {
         icon: "notifications_active"; title: I18n.tr("Báo khi container gặp lỗi")
         description: I18n.tr("Tự dừng vì lỗi, hết RAM hoặc báo không khoẻ")
@@ -52,7 +50,7 @@ ColumnLayout {
     SettingRow {
         icon: "folder"; title: I18n.tr("Thư mục sao lưu Docker")
         description: I18n.tr("Nên ở ổ khác với dữ liệu Docker")
-        PathBox { folder: true; boxWidth: 300; text: root.a.backupDir ?? ""; title: I18n.tr("Thư mục sao lưu Docker"); onCommitted: p => { if (p !== (root.a.backupDir ?? "")) DockerAuto.put("backupDir", p); } }
+        PathBox { folder: true; boxWidth: 300; text: root.a.backupDir ?? ""; title: I18n.tr("Thư mục sao lưu Docker"); onCommitted: p => { if (DockerAuto.setBackupDir(p)) text = Qt.binding(() => root.a.backupDir ?? ""); } }
     }
     SettingRow {
         visible: (root.a.backupDir ?? "") !== "" && root.names.length > 0
@@ -106,6 +104,10 @@ ColumnLayout {
         icon: "no_accounts"; title: I18n.tr("Chạy cả khi chưa đăng nhập")
         description: I18n.tr("Các việc trên chạy từ lúc mở máy. Áp dụng cho mọi dịch vụ nền của tài khoản này.")
         StyledSwitch { real: root.a.linger === true || DockerAuto.st.linger; enabled: root.a.linger === true || !DockerAuto.st.linger; onToggled: DockerAuto.put("linger", checked) }
+    }
+    StyledText {
+        visible: root.trouble !== ""
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error; text: root.trouble
     }
     SectionTitle { visible: DockerAuto.st.log.length > 0; text: I18n.tr("Việc Docker gần đây") }
     Repeater {

@@ -88,7 +88,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | 步骤 | 内容 |
 | --- | --- |
 | 软件包 | `packages/required.txt` + 在 `packages/optional.txt` 中选择的组。仓库中的软件包用 `pacman` 安装，其余用 `paru` |
-| 系统辅助程序 | 仅在选择 `login` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）、`firewall`（ufw 防火墙）、`autologin`（自动登录）、`lid`（笔记本合盖）和 `drives`（开机自动挂载的数据盘）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
+| 系统辅助程序 | 仅在选择 `login` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）、`firewall`（ufw 防火墙）、`autologin`（自动登录）、`lid`（笔记本合盖）、`drives`（开机自动挂载的数据盘）和 `docker-dir`（Docker 数据文件夹）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
 | 链接 | `~/.config/quickshell/hoangducdt` → 仓库；用 `~/.config/quickshell/hoangducdt/scripts/run.sh` 运行 |
 | 自动启动 | 写入 `~/.config/niri/sell-autostart.kdl`；向 `~/.config/niri/config.kdl` 添加 6 行 `include "sell-*.kdl"`（先备份，用 `niri validate` 检查，失败则不写入） |
 | 服务 | 先询问，再启用 NetworkManager、bluetooth、power-profiles-daemon（机器使用 iwd / systemd-networkd 时跳过 NetworkManager，装有 tlp / auto-cpufreq 时跳过 power-profiles-daemon） |
@@ -252,6 +252,7 @@ git -C ~/.local/share/hoangducdt-sell pull --ff-only
 `--uninstall` 会删除链接 `~/.config/quickshell/hoangducdt`、`config.kdl` 中所有 `include "sell-*.kdl"` 行
 （带备份 + 校验），以及外壳添加到 `kitty.conf`、`gtk.css`、`config.fish` 的行，并删除颜色模板生成的文件（之后被您修改过的除外）。它**不会**卸载软件包，并保留
 `~/.config/hoangducdt`、`~/.local/state/hoangducdt` 中的数据。如果您在外壳中设置过自动登录、合盖、自定义 DNS 或有线网卡名，它会先询问再撤销这些设置（需要 sudo；`--yes`：直接撤销）。
+Docker 自动任务（备份、自动更新、监视）会被关闭并移除。如果移动过 Docker 数据文件夹，`/etc/systemd/system` 中的 `var-lib-docker.mount` 和 `var-lib-containerd.mount` 会保留，以便 Docker 继续运行；若要把数据移回 `/var/lib`，请在卸载前于“设置 → Docker”中点击“恢复默认”。
 其余部分如有需要请手动处理：
 
 ```sh

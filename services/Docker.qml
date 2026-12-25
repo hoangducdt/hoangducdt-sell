@@ -24,8 +24,10 @@ Singleton {
     property string error: ""
     property string openId: ""
     property string logsOf: ""
-    property var logLines: []
-    property var _logNew: []
+    readonly property ListModel logModel: ListModel {}
+    readonly property var _raw: []
+    property bool volumesShown: false
+    onVolumesShownChanged: if (volumesShown) storeReader.rerun()
     property string layersOf: ""
     property var layers: []
     property string pulling: ""
@@ -66,10 +68,16 @@ Singleton {
         const a = D.logsArgv(id, 200);
         if (!a) return;
         logger.running = false;
-        logsOf = id; logLines = []; _logNew = [];
+        logsOf = id; logModel.clear(); _raw.length = 0;
         logger.command = Proc.guarded(a); logger.running = true;
     }
-    function hideLogs(): void { logger.running = false; logsOf = ""; logLines = []; _logNew = []; }
+    function hideLogs(): void { logger.running = false; logsOf = ""; logModel.clear(); _raw.length = 0; }
+    function _logTick(): void {
+        if (!_raw.length) return;
+        const add = D.logBatch([], _raw.splice(0)), over = logModel.count + add.length - D.LOG_KEEP;
+        if (over > 0) logModel.remove(0, Math.min(over, logModel.count));
+        logModel.append(add.map(l => ({ line: l })));
+    }
     function showLayers(id: string): void {
         const a = D.layersArgv(id);
         if (!a) return;
@@ -80,14 +88,11 @@ Singleton {
     function hideLayers(): void { layersOf = ""; layers = []; }
 
     Component.onCompleted: refresh()
-    Timer { interval: 5000; repeat: true; running: root.users > 0; onTriggered: { root.refresh(); root._readStats(); } }
+    Timer { interval: root.data.state === "noaccess" ? 15000 : 5000; repeat: true; running: root.users > 0; onTriggered: { root.refresh(); root._readStats(); } }
     Timer { interval: 60000; repeat: true; running: root.users > 0; onTriggered: storeReader.rerun() }
-    Timer {
-        interval: 200; repeat: true; running: root._logNew.length > 0
-        onTriggered: { root.logLines = D.logPush(root.logLines, root._logNew); root._logNew = []; }
-    }
+    Timer { interval: 200; repeat: true; running: root.logsOf !== ""; onTriggered: root._logTick() }
     function _readStats(): void {
-        if (data.containers.some(c => c.state === "running")) statsReader.rerun();
+        if (data.containers.some(c => c.state === "running")) { if (!statsReader.running) statsReader.running = true; }
         else stats = {};
     }
 
@@ -104,8 +109,8 @@ Singleton {
     }
     RerunProcess {
         id: storeReader
-        command: Proc.run(D.storeArgv())
-        stdout: StdioCollector { onStreamFinished: root.store = D.parseStore(text) }
+        command: Proc.run(D.storeArgv(root.volumesShown))
+        stdout: StdioCollector { onStreamFinished: root.store = D.parseStore(text, root.store) }
     }
     RerunProcess {
         id: statsReader
@@ -134,7 +139,7 @@ Singleton {
     }
     Process {
         id: logger
-        stdout: SplitParser { onRead: line => root._logNew = root._logNew.concat([D.logLine(line)]) }
+        stdout: SplitParser { onRead: line => { root._raw.push(line); if (root._raw.length > 4 * D.LOG_KEEP) root._raw.splice(0, 3 * D.LOG_KEEP); } }
     }
     Process {
         id: layerReader

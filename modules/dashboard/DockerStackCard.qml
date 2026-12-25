@@ -16,8 +16,8 @@ StyledRect {
     readonly property bool busy: DockerStacks.busy !== ""
     readonly property bool editing: DockerStacks.editing === s.id
     readonly property bool failed: DockerStacks.error !== "" && DockerStacks.errorOf === s.id
-    property bool dirty: false
-    onEditingChanged: if (!editing) dirty = false
+    readonly property bool dirty: editing && DockerStacks.dirty
+    readonly property bool blocked: DockerStacks.blocks(s)
 
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + Theme.padding.normal * 2
@@ -37,17 +37,18 @@ StyledRect {
                 spacing: 0
                 StyledText { text: card.s.name; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
                 StyledText {
-                    text: (!card.s.file ? I18n.tr("không thấy tệp compose") : card.s.total ? I18n.tr("%1 / %2 container đang chạy").arg(card.s.running).arg(card.s.total) : I18n.tr("chưa chạy")) + "  ·  " + card.s.dir
+                    text: (!card.s.file ? I18n.tr("không thấy tệp compose") : card.s.total ? I18n.tr("%1 / %2 container đang chạy").arg(card.s.running).arg(card.s.total) : I18n.tr("chưa chạy")) + "  ·  " + (card.s.saved ? card.s.dir : card.s.files.join(", "))
                     size: "small"; color: card.s.file ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3error; elide: Text.ElideMiddle; Layout.fillWidth: true
                 }
             }
-            IconButton { visible: card.s.file !== "" && (!card.up || card.s.running < card.s.total); disabled: card.busy; icon: "play_arrow"; tooltip: I18n.tr("Chạy cả bộ"); onClicked: DockerStacks.run("up", card.s) }
+            IconButton { visible: !card.s.saved; icon: "playlist_add"; tooltip: I18n.tr("Bộ này không do bạn thêm: xem đường dẫn, đúng thì thêm vào danh sách để chạy và sửa"); onClicked: DockerStacks.add(card.s.dir) }
+            IconButton { visible: card.s.saved && card.s.file !== "" && (!card.up || card.s.running < card.s.total); disabled: card.busy || card.dirty; icon: "play_arrow"; tooltip: I18n.tr("Chạy cả bộ"); onClicked: DockerStacks.run("up", card.s) }
             IconButton { visible: card.up; disabled: card.busy; icon: "stop"; tooltip: I18n.tr("Dừng cả bộ"); onClicked: DockerStacks.run("stop", card.s) }
             IconButton { visible: card.up; disabled: card.busy; icon: "restart_alt"; tooltip: I18n.tr("Khởi động lại cả bộ"); onClicked: DockerStacks.run("restart", card.s) }
-            IconButton { visible: card.s.file !== ""; disabled: card.busy; icon: "update"; tooltip: I18n.tr("Tải image mới rồi chạy lại"); onClicked: DockerStacks.run("update", card.s) }
+            IconButton { visible: card.s.saved && card.s.file !== ""; disabled: card.busy || card.dirty; icon: "update"; tooltip: I18n.tr("Tải image mới rồi chạy lại"); onClicked: DockerStacks.run("update", card.s) }
             IconButton {
-                visible: card.s.file !== ""; disabled: card.dirty; icon: card.editing ? "expand_less" : "edit"
-                tooltip: card.dirty ? I18n.tr("Còn thay đổi chưa lưu") : I18n.tr("Sửa tệp của bộ")
+                visible: card.s.saved && card.s.file !== ""; disabled: card.dirty || card.blocked; icon: card.editing ? "expand_less" : "edit"
+                tooltip: card.dirty || card.blocked ? I18n.tr("Còn thay đổi chưa lưu") : I18n.tr("Sửa tệp của bộ")
                 onClicked: card.editing ? DockerStacks.closeEdit() : DockerStacks.edit(card.s, card.s.file)
             }
             IconButton { visible: card.s.saved && !card.s.total; icon: "close"; tooltip: I18n.tr("Bỏ khỏi danh sách (không xoá tệp)"); onClicked: DockerStacks.forget(card.s.dir) }
@@ -80,11 +81,11 @@ StyledRect {
                     }
                     Chip { visible: card.dirty; icon: "undo"; text: I18n.tr("Bỏ thay đổi"); onClicked: area.text = DockerStacks.loaded }
                     Chip { visible: DockerStacks.savedNow && !card.dirty; enabled: !card.busy; selected: true; icon: "play_arrow"; text: I18n.tr("Áp dụng"); onClicked: DockerStacks.run("up", card.s) }
-                    Chip { enabled: !card.busy; opacity: enabled ? 1 : 0.4; icon: "construction"; text: I18n.tr("Build lại"); onClicked: DockerStacks.run("build", card.s) }
+                    Chip { enabled: !card.busy && !card.dirty; opacity: enabled ? 1 : 0.4; icon: "construction"; text: I18n.tr("Build lại"); onClicked: DockerStacks.run("build", card.s) }
                     Chip {
                         enabled: DockerStacks.md5 !== "" && !DockerStacks.writing && card.dirty
                         opacity: enabled ? 1 : 0.4; selected: enabled
-                        icon: "save"; text: I18n.tr("Lưu"); onClicked: DockerStacks.save(card.s, area.text)
+                        icon: "save"; text: I18n.tr("Lưu"); onClicked: DockerStacks.save(card.s)
                     }
                 }
                 StyledText {
@@ -111,9 +112,8 @@ StyledRect {
                             selectionColor: Theme.colors.m3primary
                             wrapMode: TextEdit.NoWrap
                             background: null
-                            Component.onCompleted: text = DockerStacks.loaded
-                            readonly property bool changed: DockerStacks.md5 !== "" && text !== DockerStacks.loaded
-                            onChangedChanged: card.dirty = changed
+                            Component.onCompleted: text = DockerStacks.draft
+                            onTextChanged: if (DockerStacks.md5 !== "") DockerStacks.draft = text
                             Connections {
                                 target: DockerStacks
                                 function onOpened(): void { area.text = DockerStacks.loaded; }

@@ -99,7 +99,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Bước | Việc làm |
 | --- | --- |
 | Gói | `packages/required.txt` + các nhóm chọn trong `packages/optional.txt`. Gói có trong repo cài qua `pacman`, còn lại qua `paru` |
-| Trợ giúp hệ thống | chỉ với nhóm `login`: chép `sddm-install`, `plymouth-video`, `nm-dns` (DNS chung cho mọi kết nối) `lan-name` (tên card mạng dây) `firewall` (tường lửa ufw) `autologin` (tự đăng nhập) `lid` (gập nắp laptop) và `drives` (ổ dữ liệu tự gắn) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
+| Trợ giúp hệ thống | chỉ với nhóm `login`: chép `sddm-install`, `plymouth-video`, `nm-dns` (DNS chung cho mọi kết nối) `lan-name` (tên card mạng dây) `firewall` (tường lửa ufw) `autologin` (tự đăng nhập) `lid` (gập nắp laptop), `drives` (ổ dữ liệu tự gắn) và `docker-dir` (thư mục dữ liệu Docker) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
 | Liên kết | `~/.config/quickshell/hoangducdt` → repo; chạy bằng `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Tự chạy | ghi `~/.config/niri/sell-autostart.kdl`; thêm 6 dòng `include "sell-*.kdl"` vào `~/.config/niri/config.kdl` (sao lưu trước, kiểm tra bằng `niri validate`, lỗi thì không ghi) |
 | Dịch vụ | hỏi trước rồi bật NetworkManager, bluetooth, power-profiles-daemon (bỏ qua NetworkManager khi máy dùng iwd / systemd-networkd, bỏ qua power-profiles-daemon khi có tlp / auto-cpufreq) |
@@ -269,6 +269,7 @@ Shell tự nạp lại khi file thay đổi. Nếu đã cài nhóm `login`, ch�
 `config.kdl` (sao lưu + kiểm tra hợp lệ) và các dòng shell đã thêm vào `kitty.conf`, `gtk.css`,
 `config.fish`, và xoá các tệp template màu đã tạo (trừ tệp bạn đã sửa sau đó). Nó **không** gỡ gói và giữ nguyên dữ liệu ở `~/.config/hoangducdt`,
 `~/.local/state/hoangducdt`. Nếu bạn đã đặt tự đăng nhập, nắp máy, DNS riêng hay tên card mạng dây trong shell, nó hỏi rồi mới bỏ các thiết lập đó (cần sudo; `--yes`: bỏ luôn).
+Docker tự động (sao lưu, tự cập nhật, theo dõi) được tắt và gỡ. Nếu đã chuyển thư mục dữ liệu Docker, các unit `var-lib-docker.mount`, `var-lib-containerd.mount` ở `/etc/systemd/system` được giữ để Docker chạy tiếp; muốn đưa dữ liệu về `/var/lib` thì bấm "Về mặc định" ở Cài đặt → Docker trước khi gỡ.
 Phần còn lại làm tay nếu muốn:
 
 ```sh

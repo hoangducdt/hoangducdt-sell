@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 022
 usage() {
     cat <<'EOF'
 SDDM's automatic login, from Settings → Màn đăng nhập → Tài khoản (6.157.6; lib/account.js).

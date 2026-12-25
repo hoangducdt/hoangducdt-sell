@@ -20,7 +20,7 @@ folder() {
 }
 compose_file() {
   local n
-  for n in compose.yaml compose.yml docker-compose.yaml docker-compose.yml; do
+  for n in compose.yaml compose.yml docker-compose.yml docker-compose.yaml; do
     if [ -f "$1/$n" ]; then printf '%s' "$n"; return 0; fi
   done
 }
@@ -29,13 +29,51 @@ file_name() {
 }
 sum_of() { if [ -f "$1" ]; then md5sum < "$1" | cut -d' ' -f1; else echo none; fi; }
 
+have_compose() { docker compose version > /dev/null 2>&1 || fail compose "the compose plugin of docker is missing"; }
+label=com.docker.compose.project
+sep=$'\x1f'
+memory="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/compose-launch"
+l_project="" l_dir="" l_files="" l_envs=""
+launched() {
+  local id
+  id="$(docker ps -aq --no-trunc --filter "$1" 2>/dev/null | head -n 1)" || true
+  [ -n "$id" ] || return 0
+  IFS="$sep" read -r l_project l_dir l_files l_envs < <(docker inspect "$id" 2>/dev/null \
+    | jq -r --arg s "$sep" --arg l "$label" '.[0].Config.Labels | [.[$l], .[$l + ".working_dir"], .[$l + ".config_files"], .[$l + ".environment_file"]] | map((. // "") | gsub("[\\x00-\\x1f]"; " ")) | join($s)') || true
+  case "$l_dir" in /*) ;; *) l_dir="" l_envs="" ;; esac
+}
+memory_of() { printf '%s/%s' "$memory" "$(printf '%s' "$1" | md5sum | cut -c1-16)"; }
+keep_launch() {
+  mkdir -p "$memory" && chmod 700 "$memory" || return 0
+  printf '%s\n' "$l_project$sep$l_dir$sep$l_files$sep$l_envs" > "$(memory_of "$1")"
+}
+recall() {
+  local m parts=(); m="$(memory_of "$1")"
+  [ -f "$m" ] || return 0
+  IFS="$sep" read -r l_project l_dir l_files l_envs < "$m" || true
+  IFS=, read -ra parts <<< "$l_files"
+  for m in "$l_dir" "${parts[@]}"; do [ -e "$m" ] || { l_project="" l_dir="" l_files="" l_envs=""; return 0; }; done
+}
+
 cmd_run() {
-  local action="$1" dir="$2" project="$3" f
+  local action="$1" dir="$2" project="$3" f="" files=()
   shift 3
-  folder "$dir"; cd -- "$dir"
-  local c=(docker compose --progress plain)
+  folder "$dir"; have_compose; cd -- "$dir"
+  local c=(docker compose --progress plain) e=()
+  if [ -n "$project" ]; then launched "label=$label=$project"; else recall "$dir"; fi
+  if [ -z "$project" ] && [ -n "$l_project" ]; then
+    project="$l_project"
+    IFS=, read -ra files <<< "$l_files"; set -- "${files[@]}"
+  fi
+  [ -z "$l_dir" ] || keep_launch "$dir"
   [ -z "$project" ] || c+=(-p "$project")
+  [ -z "$l_dir" ] || c+=(--project-directory "$l_dir")
+  IFS=, read -ra e <<< "$l_envs"
+  for f in "${e[@]}"; do
+    if [ -f "$f" ]; then c+=(--env-file "$f"); else case "$action" in up|build|update) fail env "$f" ;; esac; fi
+  done
   for f in "$@"; do c+=(-f "$f"); done
+  case "$action" in stop|down|restart) c+=(--profile '*') ;; esac
   case "$action" in
     up)      exec "${c[@]}" up -d ;;
     stop)    exec "${c[@]}" stop ;;
@@ -49,7 +87,7 @@ cmd_run() {
 
 cmd_write() {
   local dir="$1" name="$2" expect="$3" real mode=600 bdir main
-  folder "$dir"; file_name "$name"
+  folder "$dir"; file_name "$name"; have_compose
   real="$(realpath -m -- "$dir/$name")"
   umask 077
   work="$(mktemp -d)"; check=""; tmp=""
@@ -62,8 +100,15 @@ cmd_write() {
   else
     check="$(mktemp "$dir/.hoangducdt-check.XXXXXX.yml")" || fail write "the folder cannot be written"
     cat "$work/new" > "$check"
-    docker compose --project-directory "$dir" -f "$check" config -q 2> "$work/err" \
-      || fail invalid "$(tail -n 5 "$work/err" | sed "s|$check|$name|g; s|${check##*/}|$name|g")" 2
+    launched "label=$label.config_files=$dir/$name"
+    [ -n "$l_dir" ] || recall "$dir"
+    local c=(docker compose --project-directory "${l_dir:-$dir}") e=() err
+    IFS=, read -ra e <<< "$l_envs"
+    for main in "${e[@]}"; do [ ! -f "$main" ] || c+=(--env-file "$main"); done
+    if ! "${c[@]}" -f "$check" config -q 2> "$work/err"; then
+      err="$(tail -n 5 "$work/err")"; err="${err//"$check"/"$name"}"
+      fail invalid "${err//"${check##*/}"/"$name"}" 2
+    fi
   fi
   bdir="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/compose-backups"
   mkdir -p "$bdir"; chmod 700 "$bdir"

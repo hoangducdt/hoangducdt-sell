@@ -5,7 +5,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 pacman -Syu --noconfirm --needed git gcc pkgconf cmake ninja cli11 qt6-shadertools spirv-tools vulkan-headers \
     wayland-protocols cpptrace jemalloc libdrm libglvnd libpipewire libxcb mesa pam polkit qt6-base \
     qt6-declarative qt6-svg qt6-wayland wayland hicolor-icon-theme cage dbus \
-    qt6-multimedia qt6-virtualkeyboard >/dev/null
+    qt6-multimedia qt6-virtualkeyboard qt6-5compat qt6-imageformats >/dev/null
 src="$(mktemp -d)"
 cloned=
 for try in 1 2 3; do

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 022
 usage() {
     cat <<'EOF'
 The wired card's own name (Settings → Network, 6.157.1): a systemd .link file naming a card by its MAC.

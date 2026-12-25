@@ -20,7 +20,11 @@ DrawerWindow {
     ].concat(Docker.installed ? [{ label: "Docker", icon: "deployed_code" }] : [])
 
     function close(): void { ShellState.close(); }
-    onOpenChanged: if (open) Sounds.play("swoosh")
+    onOpenChanged: {
+        if (!open) return;
+        Sounds.play("swoosh");
+        if (!Docker.installed) Docker.refresh();
+    }
 
     layerNamespace: "sell-dashboard"
     panelCard: card

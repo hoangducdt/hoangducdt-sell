@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 022
 usage() {
     cat <<'EOF'
 Login screen theme (SDDM) "hoangducdt".

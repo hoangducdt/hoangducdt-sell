@@ -41,7 +41,7 @@
 
 ## 5. Sửa lỗi audit
 
-- *(đã xong hết: `docs/DONE.md`; audit lần 5–13 đã sửa, gần nhất 2026-12-25: lần 12 `4.38`, `4.38.1` (`R2#9` giữ nguyên theo quyết định), lần 13 `4.39`, `4.39.1`)*
+- *(chưa có mục mở; audit lần 3–14 đã sửa hết, gần nhất 2026-12-25: lần 14 `4.40`, `4.40.1`; `R2#9` của lần 12 giữ nguyên theo quyết định → `docs/DONE.md`)*
 
 ## 6. Tối ưu & Kiểm định trước Release
 

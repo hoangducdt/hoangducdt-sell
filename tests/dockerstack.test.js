@@ -10,6 +10,9 @@ const script = path.join(__dirname, "../scripts/docker-stack.sh");
 const FAKE = `#!/bin/sh
 echo "$PWD| $*" >> "$LOG"
 case "$*" in
+  "compose version"*) [ -z "$NOPLUGIN" ] || exit 1 ;;
+  ps*) [ ! -f "$STATE/labels" ] || echo one ;;
+  "inspect one") cat "$STATE/labels" ;;
   *"compose ls"*) echo '[{"Name":"demo","Status":"running(1)","ConfigFiles":"/srv/demo/compose.yml"}]' ;;
   *config*) f=""; e=""; while [ $# -gt 0 ]; do case "$1" in -f) f="$2" ;; --env-file) e="$2" ;; esac; shift; done
     if grep -qs BROKEN "$f" "$e"; then echo "validating $f: services.web is wrong" >&2; exit 1; fi ;;
@@ -23,7 +26,7 @@ function box(fn) {
         fs.mkdirSync(bin); fs.mkdirSync(dir);
         fs.writeFileSync(path.join(bin, "docker"), FAKE, { mode: 0o755 });
         const run = (args, input, extra) => {
-            const r = spawnSync("bash", [script, ...args], { input: input || "", encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, XDG_STATE_HOME: path.join(d, "state"), LOG: log, ...extra } });
+            const r = spawnSync("bash", [script, ...args], { input: input || "", encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, XDG_STATE_HOME: path.join(d, "state"), LOG: log, STATE: d, ...extra } });
             return { rc: r.status, out: r.stdout, err: r.stderr };
         };
         fn({ d, dir, run, log: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "", backups: path.join(d, "state/hoangducdt/compose-backups") });
@@ -79,7 +82,7 @@ test("run: in the folder, with the running project's own files; an update that c
     assert.equal(run(S.runArgv(script, "up", st).slice(1)).rc, 0);
     assert.match(log(), /my stack\| compose --progress plain up -d\n/);
     assert.equal(run(S.runArgv(script, "stop", { ...st, project: "demo", files: ["/a/x.yml", "/a/y.yml"] }).slice(1)).rc, 0);
-    assert.match(log(), /-p demo -f \/a\/x\.yml -f \/a\/y\.yml stop\n/);
+    assert.match(log(), /-p demo -f \/a\/x\.yml -f \/a\/y\.yml --profile \* stop\n/, "services of a profile stop too (R1#18)");
     const before = log().match(/ up -d/g).length;
     assert.notEqual(run(S.runArgv(script, "update", st).slice(1), "", { PULL_RC: "1" }).rc, 0);
     assert.equal(log().match(/ up -d/g).length, before);
@@ -88,6 +91,57 @@ test("run: in the folder, with the running project's own files; an update that c
     assert.equal(S.runArgv(script, "rm", st), null);
     assert.equal(S.runArgv(script, "up", { ...st, file: "" }), null);
 }));
+
+test("run: the env files and the project folder a stack was started with are used again, also after it was removed (R1#5, R2#1)", () => box(({ d, dir, run, log }) => {
+    fs.mkdirSync(path.join(dir, "deploy")); fs.writeFileSync(path.join(dir, "deploy/c.yml"), "services: {}\n"); fs.writeFileSync(path.join(dir, "prod.env"), "A=1\n");
+    const L = "com.docker.compose.project", file = dir + "/deploy/c.yml";
+    const labels = () => fs.writeFileSync(path.join(d, "labels"), JSON.stringify([{ Config: { Labels: { [L]: "demo", [L + ".working_dir"]: dir, [L + ".config_files"]: file, [L + ".environment_file"]: dir + "/prod.env" } } }]));
+    const st = { dir: dir + "/deploy", file: "c.yml", project: "demo", files: [file] }, want = `-p demo --project-directory ${dir} --env-file ${dir}/prod.env -f ${file}`;
+    labels();
+    for (const a of ["up", "update", "build", "down"]) {
+        assert.equal(run(S.runArgv(script, a, st).slice(1)).rc, 0);
+        assert.ok(log().trim().split("\n").pop().includes(want), a + "\n" + log());
+    }
+    fs.rmSync(path.join(d, "labels"));
+    assert.equal(run(S.runArgv(script, "up", { ...st, project: "", files: [] }).slice(1)).rc, 0);
+    assert.ok(log().trim().split("\n").pop().includes(want), log());
+    labels(); run(["write", dir + "/deploy", "c.yml", S.parseFile(run(["read", dir + "/deploy", "c.yml"]).out).md5], "services: {a: {}}\n");
+    assert.match(log(), new RegExp(`--project-directory ${dir} --env-file ${dir}/prod.env -f \\S*my stack/deploy/.hoangducdt-check.* config`));
+    fs.rmSync(path.join(dir, "prod.env"));
+    const gone = run(S.runArgv(script, "up", st).slice(1));
+    assert.notEqual(gone.rc, 0);
+    assert.equal(S.errorOf(gone.err).key, S.ERRORS.env);
+    assert.equal(run(S.runArgv(script, "stop", st).slice(1)).rc, 0, "stopping needs no values");
+}));
+
+test("no compose plugin: said as such, a good file is not called wrong (R1#20)", () => box(({ dir, run }) => {
+    fs.writeFileSync(path.join(dir, "compose.yml"), "services: {}\n");
+    for (const a of [["run", "up", dir, ""], ["write", dir, "compose.yml", "none"]]) assert.equal(S.errorOf(run(a, "x", { NOPLUGIN: "1" }).err).key, S.ERRORS.compose);
+}));
+
+test("a folder name is only text in the error (R2#7); the file Compose itself would take is the one opened (R3#12)", () => box(({ d, run }) => {
+    const odd = path.join(d, "x|y|;e touch PWNED;#"); fs.mkdirSync(odd);
+    const r = run(["write", odd, "compose.yml", "none"], "BROKEN\n");
+    assert.equal(S.errorOf(r.err).raw, "validating compose.yml: services.web is wrong");
+    assert.ok(!fs.existsSync(path.join(odd, "PWNED")) && !fs.existsSync("PWNED"));
+    for (const n of ["docker-compose.yaml", "docker-compose.yml"]) fs.writeFileSync(path.join(odd, n), "x");
+    assert.equal(run(["find", odd]).out, "docker-compose.yml");
+}));
+
+test("plain(), withEol(): a Windows file is not changed by being opened, and keeps its line ends (R1#12)", () => {
+    const f = "a: 1\r\nb: 2\r\n";
+    assert.equal(S.plain(f), "a: 1\nb: 2\n");
+    assert.equal(S.plain("a\u00a0b"), "a b");
+    assert.equal(S.withEol("a: 1\nb: 3\n", f), "a: 1\r\nb: 3\r\n");
+    assert.equal(S.withEol("a\nb\n", "a\n"), "a\nb\n");
+});
+
+test("parse(): a saved stack keeps its id when it starts (R1#11); two projects of one folder both show", () => {
+    const off = S.parse("@@found /srv/a\tcompose.yml\n@@ls\n[]\n", []), on = S.parse('@@found /srv/a\tcompose.yml\n@@ls\n[{"Name":"a","ConfigFiles":"/srv/a/compose.yml"},{"Name":"b","ConfigFiles":"/srv/a/compose.yml"}]\n', []);
+    assert.equal(off[0].id, on[0].id);
+    assert.deepEqual(on.map(s => [s.project, s.saved]), [["a", true], ["b", true]]);
+    assert.notEqual(on[0].id, on[1].id);
+});
 
 test("list + parse(): saved folders first known by their file, running stacks from anywhere, containers counted", () => box(({ dir, run }) => {
     fs.writeFileSync(path.join(dir, "docker-compose.yml"), "services: {}\n");

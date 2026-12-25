@@ -107,7 +107,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Step | What it does |
 | --- | --- |
 | Packages | `packages/required.txt` + the chosen groups of `packages/optional.txt`. Repo packages through `pacman`, the rest through `paru` |
-| System helpers | only with the `login` group: copies `sddm-install`, `plymouth-video`, `nm-dns` (one DNS for every connection) `lan-name` (the wired card's name) `firewall` (the ufw firewall) `autologin` (automatic login) `lid` (closing a laptop's lid) and `drives` (data drives mounted at start) into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
+| System helpers | only with the `login` group: copies `sddm-install`, `plymouth-video`, `nm-dns` (one DNS for every connection) `lan-name` (the wired card's name) `firewall` (the ufw firewall) `autologin` (automatic login) `lid` (closing a laptop's lid), `drives` (data drives mounted at start) and `docker-dir` (Docker's data folder) into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
 | Link | `~/.config/quickshell/hoangducdt` → the repo; run it with `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Autostart | writes `~/.config/niri/sell-autostart.kdl`; adds the 6 `include "sell-*.kdl"` lines to `~/.config/niri/config.kdl` (backed up first, checked with `niri validate`, nothing written if it fails) |
 | Services | asks, then enables NetworkManager, bluetooth, power-profiles-daemon (NetworkManager is skipped when the machine uses iwd / systemd-networkd, power-profiles-daemon when tlp / auto-cpufreq is installed) |
@@ -280,6 +280,7 @@ The shell reloads by itself when its files change. If you installed the `login` 
 `config.kdl` (backed up + validated) and the lines the shell added to `kitty.conf`, `gtk.css`,
 `config.fish`, and deletes the colour-template files it made (not the ones you edited since). It does **not** remove packages and keeps your data in `~/.config/hoangducdt` and
 `~/.local/state/hoangducdt`. If you set autologin, the lid, your own DNS or the wired card's name in the shell, it asks before undoing them (needs sudo; `--yes`: undoes them at once).
+The automatic Docker jobs (backups, updates, watching) are switched off and removed. If you moved Docker's data folder, the units `var-lib-docker.mount` and `var-lib-containerd.mount` in `/etc/systemd/system` stay so that Docker keeps working; to bring the data back to `/var/lib`, click "Reset to default" in Settings → Docker before uninstalling.
 The rest, by hand if you want:
 
 ```sh

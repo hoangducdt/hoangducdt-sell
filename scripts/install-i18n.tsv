@@ -59,3 +59,5 @@ build không xong — chạy lại install.sh	the build did not finish — run i
 Bỏ thiết lập hệ thống đã đặt trong shell: %1? (cần sudo)	Undo the system settings made in the shell: %1? (needs sudo)	撤销在 shell 中设置的系统选项：%1？（需要 sudo）
 Cảnh báo: chưa bỏ được /%1	Warning: /%1 could not be removed	警告：未能移除 /%1
 Vẫn còn hiệu lực: /%1	Still in effect: /%1	仍然生效：/%1
+Tắt Docker tự động (sao lưu, tự cập nhật, theo dõi container)	Turn off the automatic Docker jobs (backups, updates, watching containers)	关闭 Docker 自动任务（备份、自动更新、监视容器）
+Dữ liệu Docker vẫn ở %1, gắn bằng /etc/systemd/system/var-lib-docker.mount: giữ nguyên để Docker chạy tiếp	Docker's data stays in %1, mounted by /etc/systemd/system/var-lib-docker.mount: left as it is so that Docker keeps working	Docker 数据仍在 %1，由 /etc/systemd/system/var-lib-docker.mount 挂载：保持不变，以便 Docker 继续运行

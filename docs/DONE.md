@@ -536,6 +536,8 @@
 - [x] `4.37.1.1` Sửa lỗi audit lần 11 — LOW còn lại: bước đăng nhập OneDrive lần đầu, thân thông báo thoát một lần, dòng kiểm `4.3` §3 (2026-12-20, test fail trước; CI đủ trên máy) → `docs/4.37.1.1-audit11-low-rest.md`
 - [x] `4.38` Sửa lỗi audit lần 12 — shell + việc chung: HIGH 6, MEDIUM 27 (trang Màn hình, luật cửa sổ, OneDrive, tay cầm, preset, cấu hình sửa từ ngoài, đọc chính tả, tường lửa, git-guard…) (2026-12-22) → `docs/4.38-audit12-fixes.md`
 - [x] `4.38.1` `LOW` Sửa lỗi audit lần 12 — LOW: 25 dòng, `R2#9` giữ nguyên theo quyết định của người dùng; thanh bar không dựng lại ô mỗi 5 giây, trang Đăng nhập chỉ phát một video xem trước (2026-12-25) → `docs/4.38.1-audit12-low.md`
+- [x] `4.40` Sửa lỗi audit lần 14 — phần Docker của shell: CRITICAL 1, HIGH 6, MEDIUM 19 (khôi phục / sao lưu, tự cập nhật, bộ compose, Docker tự động, nhật ký, helper root, CI "Quickshell next"…) (2026-12-25, có test) → `docs/4.40-audit14-fixes.md`
+- [x] `4.40.1` `LOW` Sửa lỗi audit lần 14 — LOW: 24 dòng phần Docker (bộ compose, helper `docker-dir`, niri lồng, gỡ shell, số lệnh docker mỗi nhịp…) (2026-12-25, có test) → `docs/4.40.1-audit14-low.md`
 - [x] `4.39` Sửa lỗi audit lần 13 của shell: 2 HIGH, 19 MEDIUM (daemon ổ đám mây, công tắc, luật cửa sổ, trang Màn hình, đổi tỉ lệ, màn khoá…) (2026-12-23) → `docs/4.39-audit13-fixes.md`
 - [x] `4.39.1` Lỗi LOW của audit lần 13: 40 lỗi (2026-12-23) → `docs/4.39.1-audit13-low.md`
 - [x] `4.3` Audit trước release — lần 10 (2026-12-17, máy thật, lần lượt R1→R5; cài sạch máy ảo) `NEEDS FIXES` → sửa ở `4.36`, `4.36.1`, dot `4.36` → `docs/4.3.2-audit-log.md`

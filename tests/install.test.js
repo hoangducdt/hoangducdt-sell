@@ -479,3 +479,35 @@ test("install.sh --groups gdrive says where to sign in (audit 12 R4#7)", () => {
         assert.match(r.stdout, /Google Drive: đăng nhập trong shell/);
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
+
+test("install.sh --uninstall: the automatic Docker jobs stop and go, linger too when the shell turned it on; a moved data folder is told (R1#15)", () => {
+    const s = sandbox({ loginctl: '[ "$1" = show-user ] && echo no; exit 0', docker: "exit 1" });
+    try {
+        const env = { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), XDG_STATE_HOME: path.join(s.home, ".local/state") };
+        const units = path.join(s.home, ".config/systemd/user"), left = () => fs.existsSync(units) ? fs.readdirSync(units).filter(f => f.startsWith("sell-docker")) : [];
+        spawnSync("bash", [path.join(root, "scripts/docker-auto.sh"), "apply"], { input: "watch=1\ncheck=1\nlinger=1\n", env });
+        assert.equal(left().length, 3);
+        fs.mkdirSync(path.join(s.d, "sys/etc/systemd/system"), { recursive: true });
+        fs.writeFileSync(path.join(s.d, "sys/etc/systemd/system/var-lib-docker.mount"), "[Mount]\nWhat=/mnt/Data/Docker/docker\n");
+        const go = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), "--uninstall", "--yes", ...a], { encoding: "utf8", env: { ...env, SELL_SYSROOT: path.join(s.d, "sys") } });
+        go("--dry-run");
+        assert.equal(left().length, 3, "a dry run changes nothing");
+        const r = go();
+        assert.equal(r.status, 0, r.stderr);
+        assert.deepEqual(left(), []);
+        assert.match(s.calls(), /systemctl --user disable [^\n]*--now [^\n]*sell-docker-watch\.service/);
+        assert.match(s.calls(), /loginctl disable-linger/);
+        assert.match(r.stdout, /\/mnt\/Data\/Docker/);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("README names every root helper install.sh copies (R4#8); no stray file at the top of the repo (R1#22)", () => {
+    const helpers = [...fs.readFileSync(path.join(root, "scripts/install.sh"), "utf8").matchAll(/\$SYSROOT\/usr\/lib\/hoangducdt\/([\w-]+):/g)].map(m => m[1]);
+    for (const f of ["README.md", "README.En.md", "README.Zh.md"]) {
+        const text = fs.readFileSync(path.join(root, f), "utf8");
+        assert.deepEqual(helpers.filter(h => !text.includes("`" + h + "`")), [], f);
+        assert.ok(text.includes("var-lib-docker.mount"), f);
+    }
+    const top = spawnSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).stdout.split("\n").filter(f => f && !f.includes("/"));
+    assert.deepEqual(top.filter(f => !/^(\.[\w.-]+|[A-Z]+(\.(En|Zh))?\.md|LICENSE|package\.json|ruff\.toml|eslint\.config\.js|shell\.qml)$/.test(f)), []);
+});

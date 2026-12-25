@@ -15,18 +15,24 @@ test("service: only the known actions; stopping stops the socket too, else the n
 });
 
 test("parse: state of the service, the folder, the old copy; work only while the helper holds its lock", () => {
-    const s = D.parse("installed=1\nactive=active\nenabled=enabled\nhelper=1\ndir=/mnt/Data/Docker = a\nold=/var/lib\nwork=copy 50 200\nworking=1\nfree=1000\n");
-    assert.deepEqual(s, { installed: true, active: true, enabled: true, helper: true, dir: "/mnt/Data/Docker = a", old: "/var/lib", free: 1000, work: { step: "copy", done: 50, total: 200, percent: 25 } });
+    const s = D.parse("installed=1\nactive=active\nenabled=enabled\nhelper=1\ndir=/mnt/Data/Docker = a\nold=/var/lib\nwork=copy 50 200\nworking=1\nfree=1000\nmounted=1\n");
+    assert.deepEqual(s, { known: true, gone: false, installed: true, active: true, enabled: true, helper: true, dir: "/mnt/Data/Docker = a", old: "/var/lib", free: 1000, work: { step: "copy", done: 50, total: 200, percent: 25 } });
     assert.equal(D.parse("work=copy 50 200\n").work, null, "left by a run that ended");
-    assert.deepEqual(D.parse(""), { installed: false, active: false, enabled: false, helper: false, dir: "", old: "", free: 0, work: null });
+    assert.deepEqual(D.parse(""), { known: false, gone: false, installed: false, active: false, enabled: false, helper: false, dir: "", old: "", free: 0, work: null });
     assert.equal(D.parseWork("switch").percent, -1);
+});
+
+test("parse: a data folder that is set but not mounted is said, not shown as in use (R4#5)", () => {
+    assert.equal(D.parse("active=inactive\ndir=/mnt/Data/Docker\n").gone, true);
+    assert.equal(D.parse("active=active\ndir=/mnt/Data/Docker\nmounted=1\n").gone, false);
+    assert.equal(D.parse("active=active\ndir=\n").gone, false);
 });
 
 test("plan: a whole drive or a used folder gets a Docker subfolder; a store is adopted; formats Docker cannot use refused", () => {
     const at = o => Object.entries(o).map(([k, v]) => k + "=" + v).join("\n");
-    assert.deepEqual(D.plan(at({ real: "/mnt/Data", mount: 1, used: 1, fs: "btrfs", free: 9 }), ""), { action: "move", dir: "/mnt/Data/Docker", free: 9 });
-    assert.deepEqual(D.plan(at({ real: "/mnt/Data/x", fs: "ext4", free: 9 }), ""), { action: "move", dir: "/mnt/Data/x", free: 9 });
-    assert.deepEqual(D.plan(at({ real: "/mnt/Data/x", store: 1, used: 1, fs: "ext4", free: 9 }), ""), { action: "adopt", dir: "/mnt/Data/x", free: 9 });
+    assert.deepEqual(D.plan(at({ real: "/mnt/Data", mount: 1, used: 1, fs: "btrfs", free: 9 }), ""), { action: "move", dir: "/mnt/Data/Docker", free: 9, weak: "" });
+    assert.deepEqual(D.plan(at({ real: "/mnt/Data/x", fs: "ext4", free: 9 }), ""), { action: "move", dir: "/mnt/Data/x", free: 9, weak: "" });
+    assert.deepEqual(D.plan(at({ real: "/mnt/Data/x", store: 1, used: 1, fs: "ext4", free: 9 }), ""), { action: "adopt", dir: "/mnt/Data/x", free: 9, weak: "" });
     assert.equal(D.plan(at({ real: "/mnt/Data/x", fs: "ntfs3" }), "").error, "fs");
     assert.equal(D.plan(at({ real: "/mnt/Data/x", fs: "ext4", store: 1 }), "/mnt/Data/x").error, "same");
     assert.equal(D.plan(at({ real: "/mnt/Data", fs: "ext4", mount: 1 }), "/mnt/Data/Docker").error, "same");
@@ -34,11 +40,17 @@ test("plan: a whole drive or a used folder gets a Docker subfolder; a store is a
     assert.equal(D.plan("", "").error, "folder");
 });
 
+test("checkArgv: a folder above that others can write to is named, so the page can warn (R2#2)", () => {
+    const a = D.checkArgv("/usr/share/new"), r = spawnSync(a[0], a.slice(1), { encoding: "utf8" }).stdout;
+    assert.doesNotMatch(r, /^weak=/m);
+    assert.equal(D.plan("real=/mnt/Data/x\nfs=ext4\nfree=9\nweak=/mnt/Data\n", "").weak, "/mnt/Data");
+});
+
 test("checkArgv: what it prints is what plan reads", t => {
     const d = fs.mkdtempSync(path.join(os.homedir(), ".sell-dockersetup-"));
     t.after(() => fs.rmSync(d, { recursive: true, force: true }));
     const look = p => { const a = D.checkArgv(p); return spawnSync(a[0], a.slice(1), { encoding: "utf8" }).stdout; };
-    assert.match(look(path.join(d, "new/deep")), /^real=.*\/new\/deep\nfs=\w+\nfree=\d+\n$/);
+    assert.match(look(path.join(d, "new/deep")), /^real=.*\/new\/deep\nfs=\w+\nfree=\d+\nweak=\/.*\n$/);
     fs.mkdirSync(path.join(d, "s/docker"), { recursive: true }); fs.mkdirSync(path.join(d, "s/containerd"));
     assert.match(look(path.join(d, "s")), /^used=1$/m);
     fs.writeFileSync(path.join(d, "s", D.MARK), "");

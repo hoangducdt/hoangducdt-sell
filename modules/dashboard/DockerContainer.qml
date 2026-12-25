@@ -136,6 +136,7 @@ StyledRect {
 
         StyledRect {
             visible: Docker.logsOf === row.modelData
+            onVisibleChanged: if (visible) log.follow = true
             Layout.fillWidth: true
             Layout.preferredHeight: 260
             radius: Theme.rounding.normal
@@ -146,19 +147,19 @@ StyledRect {
                 property bool follow: true
                 anchors.fill: parent
                 anchors.margins: Theme.padding.normal
-                model: parent.visible ? Docker.logLines : []
+                model: parent.visible ? Docker.logModel : null
                 boundsBehavior: Flickable.StopAtBounds
                 onMovementEnded: follow = atYEnd
-                onModelChanged: if (follow) Qt.callLater(positionViewAtEnd)
+                onCountChanged: if (follow) Qt.callLater(positionViewAtEnd)
                 delegate: StyledText {
-                    required property string modelData
+                    required property string line
                     width: log.width
-                    text: modelData; textFormat: Text.PlainText
+                    text: line; textFormat: Text.PlainText
                     font.family: Theme.monoFamily; font.pixelSize: 12
                     wrapMode: Text.WrapAnywhere; elide: Text.ElideNone
                 }
             }
-            StyledText { anchors.centerIn: parent; visible: !Docker.logLines.length; text: I18n.tr("(trống)"); color: Theme.colors.m3outline }
+            StyledText { anchors.centerIn: parent; visible: Docker.logModel.count === 0; text: I18n.tr("(trống)"); color: Theme.colors.m3outline }
         }
     }
 }
