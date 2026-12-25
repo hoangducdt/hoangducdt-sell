@@ -271,7 +271,7 @@ test("restore cut short (log out, power off): said at once, or by the next run w
     const cut = sig => {
         for (const f of ["hanging", "wiped"]) fs.rmSync(path.join(d, f), { force: true });
         put("hang"); clear();
-        spawnSync("bash", ["-c", `setsid bash "$1" restore db ${STAMP} & p=$!; for _ in $(seq 100); do [ -e "$D/hanging" ] && break; sleep 0.1; done; kill -${sig} -- -$p; wait $p`, "x", script], { env, timeout: 30000 });
+        spawnSync("bash", ["-c", 'setsid bash "$CUT_SCRIPT" restore db "$CUT_STAMP" & p=$!; for _ in $(seq 100); do [ -e "$D/hanging" ] && break; sleep 0.1; done; kill -"$CUT_SIG" -- -$p; wait $p'], { env: Object.assign({}, env, { CUT_SCRIPT: script, CUT_STAMP: STAMP, CUT_SIG: sig }), timeout: 30000 });
         fs.rmSync(path.join(d, "hang"));
     };
     cut("TERM");
