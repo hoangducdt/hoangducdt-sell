@@ -1,6 +1,6 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
+import Quickshell
 import qs.theme
 import qs.services
 import qs.components
@@ -15,8 +15,6 @@ ColumnLayout {
     Component.onDestruction: if (active) Docker.release()
     spacing: Theme.spacing.normal
     readonly property var d: Docker.data
-    property bool pruneArmed: false
-    Timer { id: disarm; interval: 4000; onTriggered: root.pruneArmed = false }
 
     StyledRect {
         visible: root.d.state === "noaccess"
@@ -40,7 +38,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.large
         Repeater {
-            model: root.d.df
+            model: Docker.store.df
             Column {
                 required property var modelData
                 StyledText { text: I18n.tr(({ "Images": "Image", "Containers": "Container", "Local Volumes": "Volume", "Build Cache": "Cache build" })[modelData.type] ?? modelData.type); size: "small"; color: Theme.colors.m3onSurfaceVariant }
@@ -50,87 +48,35 @@ ColumnLayout {
         }
         Item { Layout.fillWidth: true }
         StyledText { text: I18n.tr("Docker %1").arg(root.d.version); size: "small"; color: Theme.colors.m3onSurfaceVariant }
-        Chip {
-            readonly property int n: Docker.data.images.filter(i => i.dangling).length
-            visible: n > 0
-            icon: root.pruneArmed ? "warning" : "delete_sweep"
-            text: root.pruneArmed ? I18n.tr("Bấm lần nữa để xoá %1 image thừa").arg(n) : I18n.tr("Dọn %1 image thừa").arg(n)
-            onClicked: { if (root.pruneArmed) { root.pruneArmed = false; Docker.prune(); } else { root.pruneArmed = true; disarm.restart(); } }
+        ConfirmChip {
+            visible: Docker.unusedImages > 0; enabled: Docker.busy === ""
+            idleIcon: "delete_sweep"
+            label: I18n.tr("Dọn %1 image thừa").arg(Docker.unusedImages)
+            confirmLabel: I18n.tr("Bấm lần nữa để xoá %1 image thừa").arg(Docker.unusedImages)
+            onConfirmed: Docker.prune("images")
+        }
+        ConfirmChip {
+            visible: Docker.store.df.some(x => x.type === "Build Cache" && x.total > 0); enabled: Docker.busy === ""
+            idleIcon: "delete_sweep"; label: I18n.tr("Dọn cache build"); confirmLabel: I18n.tr("Bấm lần nữa để dọn cache build")
+            onConfirmed: Docker.prune("cache")
         }
     }
     StyledText { visible: Docker.error !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error; text: Docker.error }
 
-    SectionTitle { visible: root.d.state === "ok"; text: I18n.tr("Container") }
-    StyledText { visible: root.d.state === "ok" && !root.d.containers.length; text: I18n.tr("Chưa có container nào"); color: Theme.colors.m3onSurfaceVariant }
-    Repeater {
-        model: root.d.state === "ok" ? root.d.containers : []
-        StyledRect {
-            id: row
-            required property var modelData
-            readonly property bool up: modelData.state === "running"
-            readonly property bool busy: Docker.busy === modelData.id
-            Layout.fillWidth: true
-            implicitHeight: rowL.implicitHeight + Theme.padding.normal * 2
-            radius: Theme.rounding.normal
-            color: Theme.colors.m3surfaceContainerHigh
-            RowLayout {
-                id: rowL
-                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.padding.normal }
-                spacing: Theme.spacing.normal
-                Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: 5; color: row.up ? Theme.colors.m3primary : Theme.colors.m3outline }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-                    StyledText { text: row.modelData.name + "  ·  " + row.modelData.image; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
-                    StyledText {
-                        text: row.modelData.status + (row.modelData.ports ? "  ·  " + row.modelData.ports : "") + "  ·  " + row.modelData.short
-                        size: "small"; color: Theme.colors.m3onSurfaceVariant; elide: Text.ElideRight; Layout.fillWidth: true
-                    }
-                }
-                IconButton { visible: !row.up; disabled: row.busy; icon: "play_arrow"; tooltip: I18n.tr("Chạy"); onClicked: Docker.act("start", row.modelData.id) }
-                IconButton { visible: row.up; disabled: row.busy; icon: "stop"; tooltip: I18n.tr("Dừng"); onClicked: Docker.act("stop", row.modelData.id) }
-                IconButton { visible: row.up; disabled: row.busy; icon: "restart_alt"; tooltip: I18n.tr("Khởi động lại"); onClicked: Docker.act("restart", row.modelData.id) }
-                IconButton {
-                    icon: "receipt_long"; tooltip: I18n.tr("Nhật ký")
-                    onClicked: Docker.logsOf === row.modelData.id ? Docker.hideLogs() : Docker.showLogs(row.modelData.id)
-                }
-            }
-        }
-    }
-    StyledRect {
-        visible: Docker.logsOf !== "" && root.d.state === "ok"
-        Layout.fillWidth: true
-        Layout.preferredHeight: 260
-        radius: Theme.rounding.normal
-        color: Theme.colors.m3surfaceContainerLowest
-        ScrollView {
-            anchors.fill: parent
-            anchors.margins: Theme.padding.normal
-            TextArea {
-                readOnly: true
-                text: Docker.logText || I18n.tr("(trống)")
-                font.family: Theme.monoFamily ?? Theme.fontFamily
-                font.pixelSize: 12
-                color: Theme.colors.m3onSurface
-                wrapMode: TextEdit.Wrap
-                background: null
-                onTextChanged: cursorPosition = length
-            }
-        }
-    }
-
-    SectionTitle { visible: root.d.state === "ok" && root.d.images.length > 0; text: I18n.tr("Image") }
-    Flow {
+    SettingTabs {
         visible: root.d.state === "ok"
-        Layout.fillWidth: true
-        spacing: Theme.spacing.small
-        Repeater {
-            model: root.d.state === "ok" ? root.d.images : []
-            Chip {
-                required property var modelData
-                icon: modelData.dangling ? "help" : "layers"
-                text: (modelData.dangling ? modelData.short : modelData.repo + ":" + modelData.tag) + "  ·  " + modelData.size
+        tabs: [{ label: "Container", icon: "deployed_code" }, { label: "Image", icon: "layers" }, { label: "Volume", icon: "database" }, { label: I18n.tr("Mạng"), icon: "lan" }]
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            StyledText { visible: !root.d.containers.length; text: I18n.tr("Chưa có container nào"); color: Theme.colors.m3onSurfaceVariant }
+            Repeater {
+                model: ScriptModel { values: Docker.ids }
+                DockerContainer {}
             }
         }
+        DockerImages {}
+        DockerStorage {}
+        DockerStorage { networks: true }
     }
 }

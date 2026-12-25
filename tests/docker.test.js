@@ -1,47 +1,113 @@
 const test = require("node:test");
 const assert = require("node:assert");
+const { execFileSync } = require("child_process");
 const D = require("../lib/docker.js");
 
 const M = D.MARK;
 const id = c => c.repeat(64);
-const PS = [
-    { ID: id("b"), Names: "web", Image: "nginx:1.27", State: "exited", Status: "Exited (0) 2 hours ago", Ports: "" },
-    { ID: id("a"), Names: "db,db-alias", Image: "postgres:16", State: "running", Status: "Up 3 days", Ports: "0.0.0.0:5432->5432/tcp" },
-    { ID: "nothex", Names: "bad" }
-].map(o => JSON.stringify(o)).join("\n");
-const IMAGES = JSON.stringify({ ID: "sha256:" + id("c"), Repository: "postgres", Tag: "16", Size: "432MB", CreatedSince: "3 weeks ago" });
-const DANGLING = JSON.stringify({ ID: "sha256:" + id("d"), Repository: "<none>", Tag: "<none>", Size: "120MB", CreatedSince: "2 months ago" });
-const DF = JSON.stringify({ Type: "Images", TotalCount: "2", Active: "1", Size: "552MB", Reclaimable: "120MB (21%)" });
+const lines = a => a.map(o => JSON.stringify(o)).join("\n");
+const GB = 1073741824;
+const PS = lines([
+    { id: id("b"), name: "web", image: "nginx:1.27", state: "exited", status: "Exited (0) 2 hours ago", ports: "" },
+    { id: id("a"), name: "db,db-alias", image: "postgres:16", state: "running", status: "Up 3 days (unhealthy)", ports: "0.0.0.0:8080->80/tcp, [::]:8080->80/tcp", project: "shop", service: "db" },
+    { id: "nothex", name: "bad" }]);
+const INSPECT = lines([
+    { id: id("a"), imageId: "sha256:" + id("c"), restart: "always", mem: 2 * GB, nano: 1500000000, restarts: 4, oom: true,
+        mounts: [{ Type: "volume", Name: "pg", Source: "/var/lib/docker/volumes/pg/_data", Destination: "/data" }, { Type: "bind", Source: "/srv/x", Destination: "/x" }] },
+    { id: id("b"), imageId: "sha256:" + id("d"), restart: "no", mem: 32 * GB, nano: 16e9, restarts: 0, oom: false, mounts: null }]);
 
-test("parse(): containers running first, images (dangling marked), disk use, version", () => {
-    const r = D.parse(`${M} version\n29.1.0\n${M} ps\n${PS}\nnot json\n${M} images\n${IMAGES}\n${M} dangling\n${DANGLING}\n${IMAGES}\n${M} df\n${DF}\n`);
-    assert.equal(r.state, "ok");
-    assert.equal(r.version, "29.1.0");
+test("parse(): containers running first, with health, limits, restart policy, compose project, mounts", () => {
+    const r = D.parse(`${M} version\n29.1.0 ${32 * GB} 16\n${M} ps\n${PS}\nnot json\n${M} inspect\n${INSPECT}\n`);
+    assert.deepEqual([r.state, r.version, r.mem, r.cpus], ["ok", "29.1.0", 32 * GB, 16]);
     assert.deepEqual(r.containers.map(c => [c.name, c.state, c.short]), [["db", "running", "aaaaaaaaaaaa"], ["web", "exited", "bbbbbbbbbbbb"]]);
-    assert.equal(r.containers[0].ports, "0.0.0.0:5432->5432/tcp");
-    assert.deepEqual(r.images.map(i => [i.repo, i.dangling, i.short]), [["postgres", false, "cccccccccccc"], ["<none>", true, "dddddddddddd"]]);
-    assert.deepEqual(r.df, [{ type: "Images", total: 2, active: 1, size: "552MB", reclaimable: "120MB" }]);
-    assert.equal(D.danglingCount(r.images), 1);
+    const [db, web] = r.containers;
+    assert.deepEqual([db.health, db.restart, db.restarts, db.oom, db.mem, db.cpus, db.project, db.service], ["unhealthy", "always", 4, true, 2 * GB, 1.5, "shop", "db"]);
+    assert.deepEqual(db.mounts, [{ from: "pg", to: "/data", volume: true }, { from: "/srv/x", to: "/x", volume: false }]);
+    assert.deepEqual(db.web, [{ port: 8080, url: "http://localhost:8080" }]);
+    assert.deepEqual([web.mem, web.cpus, web.mounts], [0, 0, []], "a limit as big as the computer is no limit");
 });
 
-test("parse(): Docker missing, or the daemon not reachable (with the reason), or nothing at all", () => {
+test("parse(): Docker missing, the daemon not reachable (with the reason), nothing read, no containers", () => {
     assert.equal(D.parse(`${M} missing\n`).state, "missing");
     const n = D.parse(`${M} noaccess\npermission denied while trying to connect to the Docker daemon socket\n`);
     assert.equal(n.state, "noaccess");
     assert.match(n.reason, /permission denied/);
-    assert.deepEqual(D.parse(`${M} version\n29\n${M} ps\n${M} images\n${M} df\n`).containers, []);
+    assert.equal(D.parse("").state, "");
+    assert.deepEqual(D.parse(`${M} version\n29 1 1\n${M} ps\n${M} inspect\n`).containers, []);
 });
 
-test("commands: only known actions on a real id; logs bounded; prune touches dangling images only", () => {
+test("parseStore(): images by tag (dangling marked once), volumes and networks in use or not, built-in networks", () => {
+    const img = { ID: "sha256:" + id("c"), Repository: "postgres", Tag: "16", Size: "432MB", CreatedSince: "3 weeks ago" };
+    const bad = { ID: "sha256:" + id("d"), Repository: "<none>", Tag: "<none>", Size: "120MB" };
+    const r = D.parseStore(`${M} images\n${lines([img, { ...img, Tag: "latest" }, bad])}\n${M} dangling\n${lines([bad])}\n` +
+        `${M} df\n${lines([{ Type: "Images", TotalCount: "2", Active: "1", Size: "552MB", Reclaimable: "120MB (21%)" }])}\n` +
+        `${M} volumes\n${lines([{ Name: "pg", Size: "1.2GB", Links: "1", Driver: "local" }, { Name: "old", Size: "0B", Links: "0", Driver: "local" }])}\n` +
+        `${M} networks\n${lines([{ ID: id("e"), Name: "bridge", Driver: "bridge" }, { ID: id("f"), Name: "shop_default", Driver: "bridge", Internal: "true" }])}\n${M} idle\n${id("f")}\n`);
+    assert.deepEqual(r.images.map(i => [i.ref, i.dangling]), [["postgres:16", false], ["postgres:latest", false], ["sha256:" + id("d"), true]]);
+    assert.deepEqual(r.df, [{ type: "Images", total: 2, active: 1, size: "552MB", reclaimable: "120MB" }]);
+    assert.deepEqual(r.volumes.map(v => [v.name, v.used]), [["old", false], ["pg", true]]);
+    assert.deepEqual(r.networks.map(n => [n.name, n.fixed, n.used, n.internal]), [["bridge", true, true, false], ["shop_default", false, false, true]]);
+});
+
+test("webPorts(): one link per published TCP port, https on 443, none for databases, a fixed address kept", () => {
+    assert.deepEqual(D.webPorts("0.0.0.0:8443->443/tcp, [::]:8443->443/tcp, 0.0.0.0:5432->5432/tcp, 53/udp, 192.0.2.4:81->81/tcp, 0.0.0.0:9000-9001->9000-9001/tcp"),
+        [{ port: 8443, url: "https://localhost:8443" }, { port: 81, url: "http://192.0.2.4:81" }, { port: 9000, url: "http://localhost:9000" }]);
+    assert.deepEqual(D.webPorts(""), []);
+});
+
+test("parseStats(): by container id", () => {
+    const s = D.parseStats(lines([{ ID: id("a"), CPUPerc: "12.50%", MemPerc: "2.29%", MemUsage: "1.465MiB / 64MiB", NetIO: "1kB / 2kB", BlockIO: "0B / 0B" }]) + "\nnoise\n");
+    assert.deepEqual(s[id("a")], { cpu: 12.5, mem: 2.29, used: "1.465MiB", net: "1kB / 2kB", disk: "0B / 0B" });
+});
+
+test("commands: only known actions on a real id, never a flag or a shell", () => {
     assert.deepEqual(D.actionArgv("restart", id("a")), ["docker", "restart", id("a")]);
-    assert.equal(D.actionArgv("rm", id("a")), null);
-    assert.equal(D.actionArgv("stop", "a; rm -rf ~"), null);
-    assert.deepEqual(D.logsArgv(id("a"), 99999), ["docker", "logs", "--tail", "2000", "--timestamps", id("a")]);
-    assert.equal(D.logsArgv("--help"), null);
-    assert.deepEqual(D.pruneArgv(), ["docker", "image", "prune", "-f"]);
+    assert.deepEqual(D.actionArgv("rm", id("a")), ["docker", "rm", id("a")], "never forced: a running container is refused by Docker");
+    assert.equal(D.actionArgv("kill", id("a")), null);
+    for (const f of [x => D.actionArgv("stop", x), D.shellArgv, D.layersArgv, D.networkRmArgv, x => D.logsArgv(x), x => D.restartArgv(x, "no"), x => D.memArgv(x, GB), x => D.cpuArgv(x, 1)])
+        for (const bad of ["", null, "--help", "a; rm -rf ~"]) assert.equal(f(bad), null);
+    for (const f of [D.imageRmArgv, D.volumeRmArgv, D.pullArgv]) for (const bad of ["", null, "--all", "a b", "a;b"]) assert.equal(f(bad), null);
+    assert.equal(D.restartArgv(id("a"), "sometimes"), null);
+    assert.equal(D.pruneArgv("volumes"), null, "unused volumes hold data: only one at a time");
+    assert.deepEqual(D.pruneArgv("images"), ["docker", "image", "prune", "-f"]);
+    assert.deepEqual(D.pullArgv(" docker pull ghcr.io/a/b:1 "), ["docker", "pull", "ghcr.io/a/b:1"]);
 });
 
-test("READ_SH with no docker on PATH: says so and ends", () => {
-    const out = require("child_process").execFileSync("/bin/sh", ["-c", D.READ_SH], { encoding: "utf8", env: { PATH: "/nonexistent" } });
-    assert.equal(D.parse(out).state, "missing");
+test("limits: swap moves with memory (Docker refuses otherwise); no limit = all of the computer (Docker ignores 0)", () => {
+    assert.deepEqual(D.memArgv(id("a"), GB, 32 * GB), ["docker", "update", "--memory", String(GB), "--memory-swap", String(2 * GB), id("a")]);
+    assert.deepEqual(D.memArgv(id("a"), 0, 32 * GB).slice(3, 4), [String(32 * GB)]);
+    assert.deepEqual(D.cpuArgv(id("a"), 0, 16), ["docker", "update", "--cpus", "16", id("a")]);
+    assert.equal(D.memArgv(id("a"), 0, 0), null);
+    assert.deepEqual(D.memChoices(3 * GB, 0.75 * GB).map(D.memText), ["0 MB", "256 MB", "512 MB", "768 MB", "1 GB", "2 GB"]);
+    assert.deepEqual(D.cpuChoices(4, 1.5), [0, 0.5, 1, 1.5, 2]);
+});
+
+test("logs: followed, bounded, colours and control characters dropped, the time kept short", () => {
+    const a = D.logsArgv(id("a"), 99999);
+    assert.deepEqual(a.slice(4), ["docker", "logs", "--follow", "--tail", "2000", "--timestamps", id("a")]);
+    assert.equal(D.logLine("2026-12-25T08:11:30.994058100Z \x1b[31mfailed\x1b[0m\r"), [new Date("2026-12-25T08:11:30Z")].map(d => [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":"))[0] + "  failed", "in the local time zone");
+    assert.equal(D.logLine("plain"), "plain");
+    const many = D.logPush(Array(D.LOG_KEEP).fill("x"), ["last"]);
+    assert.deepEqual([many.length, many[many.length - 1]], [D.LOG_KEEP, "last"]);
+});
+
+test("pullStep(): layers done out of those seen", () => {
+    let s = { layers: {}, done: 0, total: 0 };
+    for (const l of ["16: Pulling from library/x", "aaaaaaaaaaaa: Pulling fs layer", "bbbbbbbbbbbb: Already exists", "aaaaaaaaaaaa: Download complete"]) s = D.pullStep(s, l);
+    assert.deepEqual([s.done, s.total], [1, 2]);
+    s = D.pullStep(s, "aaaaaaaaaaaa: Pull complete");
+    assert.deepEqual([s.done, s.total], [2, 2]);
+});
+
+test("parseLayers(), errorText(): plain text of what Docker says", () => {
+    assert.deepEqual(D.parseLayers(lines([{ Size: "0B", CreatedBy: '/bin/sh -c #(nop)  CMD ["x"]' }, { Size: "12MB", CreatedBy: "/bin/sh -c apt   install y" }])),
+        [{ size: "0B", empty: true, by: 'CMD ["x"]' }, { size: "12MB", empty: false, by: "apt install y" }]);
+    assert.equal(D.errorText("warning\nError response from daemon: No such image: x:1\n"), "No such image: x:1");
+    assert.equal(D.errorText(""), "");
+});
+
+test("the read scripts with no docker on PATH: say so and end; they are valid shell", () => {
+    const env = { PATH: "/nonexistent" };
+    assert.equal(D.parse(execFileSync("/bin/sh", D.readArgv().slice(1), { encoding: "utf8", env })).state, "missing");
+    assert.deepEqual(D.parseStore(execFileSync("/bin/sh", D.storeArgv().slice(1), { encoding: "utf8", env })).images, []);
 });
