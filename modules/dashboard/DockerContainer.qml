@@ -136,6 +136,7 @@ StyledRect {
 
         StyledRect {
             visible: Docker.logsOf === row.modelData
+            onVisibleChanged: if (visible) log.follow = true
             Layout.fillWidth: true
             Layout.preferredHeight: 260
             radius: Theme.rounding.normal

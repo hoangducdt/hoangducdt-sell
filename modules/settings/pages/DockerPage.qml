@@ -28,10 +28,10 @@ ColumnLayout {
             id: serviceRow
             readonly property int up: Docker.data.containers.filter(c => c.state === "running").length
             readonly property bool ask: Docker.data.state !== "ok" || up > 0
-            readonly property string warn: up > 0 ? I18n.tr("%1 container đang chạy sẽ dừng. Bấm lần nữa").arg(up) : I18n.tr("Mọi container sẽ dừng. Bấm lần nữa")
+            readonly property string warn: up > 0 ? I18n.tr("Dừng %1 container?").arg(up) : I18n.tr("Dừng mọi container?")
             property bool stopping: false
             icon: "deployed_code"; title: I18n.tr("Chạy Docker")
-            description: page.st.gone && page.st.work === null ? I18n.tr("Ổ chứa %1 chưa được gắn nên Docker không chạy").arg(page.st.dir) : page.st.active ? I18n.tr("Đang chạy") : I18n.tr("Đã dừng — mọi container cũng dừng")
+            description: page.st.gone && page.st.work === null ? I18n.tr("Ổ chứa %1 chưa được gắn nên Docker không chạy").arg(page.st.dir) : stopping ? I18n.tr("Bấm nút cảnh báo để dừng thật") : page.st.active ? I18n.tr("Đang chạy") : I18n.tr("Đã dừng — mọi container cũng dừng")
             Chip {
                 visible: serviceRow.stopping && page.st.active; enabled: !DockerSetup.busy; selected: true
                 icon: "warning"; text: serviceRow.warn
