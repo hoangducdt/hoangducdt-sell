@@ -101,4 +101,6 @@ Questions, ideas and showing off your setup: [Discussions](https://github.com/ho
 Bug reports and concrete feature requests: open a [GitHub issue](https://github.com/hoangducdt/hoangducdt-sell/issues). Security problems must **not**
 go into a public issue — see [SECURITY.En.md](SECURITY.En.md).
 
+By taking part in the project you agree to follow the code of conduct: [CODE_OF_CONDUCT.En.md](CODE_OF_CONDUCT.En.md).
+
 By contributing you agree that your change is released under the project's MIT license.

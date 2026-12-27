@@ -96,4 +96,6 @@ Sửa một trang Settings thì chạy `node scripts/gen-settings-index.js` (tes
 Câu hỏi, ý tưởng, khoe cấu hình: [Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions). Báo lỗi và đề xuất cụ thể: mở [issue trên GitHub](https://github.com/hoangducdt/hoangducdt-sell/issues).
 Lỗi bảo mật **không** mở issue công khai — xem [SECURITY.md](SECURITY.md).
 
+Tham gia dự án là đồng ý theo quy tắc ứng xử: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
 Khi đóng góp, bạn đồng ý để thay đổi được phát hành theo giấy phép MIT của dự án.

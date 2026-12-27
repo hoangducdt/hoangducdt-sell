@@ -89,4 +89,6 @@ npx markdownlint-cli2 "**/*.md"     # 与 CI 相同（配置：.markdownlint-cli
 提问、想法、分享配置：[Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions)。错误报告和具体的功能请求：请提交 [GitHub issue](https://github.com/hoangducdt/hoangducdt-sell/issues)。安全问题**不要**
 发到公开 issue——见 [SECURITY.Zh.md](SECURITY.Zh.md)。
 
+参与本项目即表示你同意遵守行为准则：[CODE_OF_CONDUCT.Zh.md](CODE_OF_CONDUCT.Zh.md)。
+
 提交贡献即表示你同意改动以本项目的 MIT 许可证发布。
