@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -17,6 +18,8 @@ type rig struct {
 	in  io.WriteCloser
 	out chan map[string]any
 	end chan struct{}
+
+	early []map[string]any
 }
 
 func start(t *testing.T) *rig {
@@ -46,6 +49,12 @@ func (r *rig) ask(m map[string]any) {
 
 func (r *rig) until(ev string) map[string]any {
 	r.t.Helper()
+	for i, m := range r.early {
+		if m["ev"] == ev {
+			r.early = slices.Delete(r.early, i, i+1)
+			return m
+		}
+	}
 	for {
 		select {
 		case m := <-r.out:
@@ -55,10 +64,19 @@ func (r *rig) until(ev string) map[string]any {
 			if m["ev"] == "error" {
 				r.t.Fatal(m)
 			}
+			r.early = append(r.early, m)
 		case <-time.After(5 * time.Second):
 			r.t.Fatal("no ", ev)
 		}
 	}
+}
+
+func TestUntilKeepsEventsThatCameEarly(t *testing.T) {
+	r := &rig{t: t, out: make(chan map[string]any, 2)}
+	r.out <- map[string]any{"ev": "changed"}
+	r.out <- map[string]any{"ev": "done"}
+	r.until("done")
+	r.until("changed")
 }
 
 func TestConversation(t *testing.T) {
