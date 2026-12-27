@@ -11,3 +11,50 @@ go_build_safe() {
         GOMODCACHE="$cache/mod" GOCACHE="$cache/build" GOPATH="$cache/path" \
         CGO_ENABLED=0 "$go" build -modcacherw -trimpath -o "$out" "$pkg") 2>"$err"
 }
+
+go_tool() {
+    local name=$1 src=$2 state=$3 bindir=$4 wait=$5 label=$6 self=$7 mode=build
+    local bin=$bindir/$name version=$state/VERSION builderr=$state/build-error
+    local gocache=${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt/go go=${GO:-go}
+    shift 7
+    case ${1:-} in
+        "") ;;
+        --check) mode=check ;;
+        --uninstall) mode=uninstall ;;
+        *) echo "unknown argument: $1" >&2; exit 64 ;;
+    esac
+
+    want() {
+        (cd "$src" && find . -type f \( -name '*.go' -o -name go.mod -o -name go.sum \) -print0 \
+            | LC_ALL=C sort -z | xargs -0 sha256sum; sha256sum < "$self"; sha256sum < "${BASH_SOURCE[0]}") | sha256sum | cut -d' ' -f1
+    }
+    failed() { mkdir -p "$state" && printf '%s\n' "$1" > "$builderr"; echo "$1"; exit "$2"; }
+
+    if [ "$mode" = check ]; then
+        [ -x "$bin" ] || { echo missing; exit 2; }
+        [ "$(cat "$version" 2>/dev/null)" = "$(want)" ] || { echo stale; exit 1; }
+        echo ok; exit 0
+    fi
+    if [ "$mode" = uninstall ]; then
+        rm -f "$bin" "$version" "$builderr"
+        exit 0
+    fi
+
+    case $bin in *[[:space:]\"\\%]*) echo "unsupported path: $bin"; exit 65 ;; esac
+    mkdir -p "$state"
+    exec 9> "$state/.build.lock"
+    flock -w "$wait" 9 || failed "another build of $label is running" 6
+    if [ -x "$bin" ] && [ "$(cat "$version" 2>/dev/null)" = "$(want)" ]; then echo ok; exit 0; fi
+    command -v "$go" >/dev/null 2>&1 || failed "missing go" 4
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    if ! go_build_safe "$src" "$gocache" "$tmp/$name" . "$tmp/err"; then
+        failed "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')" 5
+    fi
+    mkdir -p "$bindir"
+    install -m 0755 "$tmp/$name" "$bindir/.$name.new"
+    mv -f "$bindir/.$name.new" "$bin"
+    rm -f "$builderr"
+    want > "$version"
+    echo ok
+}

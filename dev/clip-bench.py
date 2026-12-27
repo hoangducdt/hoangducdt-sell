@@ -9,7 +9,7 @@ import time
 
 
 def timed(argv, data=b"", db=None, path=None):
-    if db:
+    if db and argv[0] == "cliphist":
         argv = [argv[0], "-db-path", db] + argv[1:]
     with (open(path, "rb") if path else tempfile.TemporaryFile()) as feed:
         if not path:
@@ -53,7 +53,50 @@ def stats(label, samples):
     print(f"{label:<38} median {statistics.median(times):8.1f} ms  max {max(times):8.1f} ms  rss {rss:6.1f} MiB")
 
 
+def fake_keyring(root):
+    folder = os.path.join(root, "bin")
+    os.mkdir(folder)
+    key = os.path.join(root, "key")
+    scripts = {"busctl": "echo 'b false'",
+               "secret-tool": f'case $1 in store) cat > "{key}" ;; lookup) cat "{key}" 2>/dev/null || exit 1 ;; esac'}
+    for name, text in scripts.items():
+        with open(os.open(os.path.join(folder, name), os.O_CREAT | os.O_WRONLY, 0o700), "w") as f:
+            f.write(f"#!/bin/sh\n{text}\n")
+    os.environ["PATH"] = folder + ":" + os.environ["PATH"]
+
+
+def sell(binary, counts, where):
+    root = tempfile.mkdtemp(prefix="clip-bench-", dir=where)
+    try:
+        fake_keyring(root)
+        store = ["--dir", os.path.join(root, "clip")]
+        subprocess.run([binary, "seal"] + store, check=True)
+        put = [binary, "store", "--max-items", "5000"] + store
+        filled = 0
+        for n in counts:
+            fill = [timed(put, text_item(i)) for i in range(filled, n)]
+            filled = n
+            print(f"--- {n} sealed text entries in {where}")
+            stats("store text (fill)", fill)
+            stats("store text (one more)", [timed(put, text_item(10**6 + k)) for k in range(20)])
+            stats("list", [timed([binary, "list"] + store) for _ in range(20)])
+            stats("get newest", [timed([binary, "get"] + store + ["newest"]) for _ in range(20)])
+        for w, h in [(1920, 1080), (3840, 2160), (7680, 4320)]:
+            pngs = [image(root, w, h, k) for k in range(3)]
+            size = os.path.getsize(pngs[0]) / 1048576
+            stats(f"store png {w}x{h} ({size:.1f} MiB)", [timed(put, path=p) for p in pngs])
+            stats("get it", [timed([binary, "get"] + store + ["newest"]) for _ in range(5)])
+            for p in pngs:
+                os.remove(p)
+        stats("list, with pictures", [timed([binary, "list"] + store) for _ in range(20)])
+    finally:
+        shutil.rmtree(root)
+
+
 def main():
+    if sys.argv[1:2] == ["--sell"]:
+        sell(os.path.abspath(sys.argv[2]), [int(x) for x in (sys.argv[4:] or ["750", "5000"])], os.path.abspath(sys.argv[3]))
+        return
     counts = [int(x) for x in (sys.argv[1:] or ["750", "5000"])]
     root = tempfile.mkdtemp(prefix="clip-bench-", dir=os.environ.get("XDG_RUNTIME_DIR"))
     try:

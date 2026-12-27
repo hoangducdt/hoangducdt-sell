@@ -65,7 +65,7 @@ mindmap
       app – 打开 Sell 的应用 · desktop-entries – 这些应用的应用条目
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试 · pad-read – 供测试区独占读取手柄 · mouse-dpi – 读取雷蛇鼠标的 DPI 档位
       onedrive-build – 构建 sell-onedrive、安装 Nautilus 菜单、两个用户服务：OneDrive、Google Drive
-      files-build – 构建 sell-files · go-build: 关闭用户 go 配置的 Go 构建，共用
+      files-build – 构建 sell-files · clip-build – 构建 sell-clip · go-build: 关闭用户 go 配置的 Go 构建，共用
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
       lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · codeql – 在本机运行与 CI 相同的 CodeQL · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
@@ -78,6 +78,8 @@ mindmap
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     files/
       sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图
+    clip/
+      sell-clip – 剪贴板存储：每个条目一个文件，写入时即用 AES-256-GCM 加密 · vault: 存储 · keyring: 密钥环中的密钥；外壳尚未使用
     onedrive/
       OneDrive Go 守护进程 – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive 登录测试，只读 · remote: 所有提供商共用的 Drive 接口 · graph: OneDrive – HTTP 重试、429、实现 remote.Drive · gdrive: Google Drive – 重名、链接页、不覆盖较新版本 · auth: device code、token 0600；Google 通过浏览器，token 在密钥环中 · quickxor · backup: 将桌面、文档、图片移入 OneDrive · graphtest, gdrivetest: 用于测试的模拟服务器
       store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改

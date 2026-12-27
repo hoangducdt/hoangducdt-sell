@@ -512,45 +512,47 @@ test("README names every root helper install.sh copies (R4#8); no stray file at 
     assert.deepEqual(top.filter(f => !/^(\.[\w.-]+|[A-Z_]+(\.(En|Zh))?\.md|LICENSE|package\.json|ruff\.toml|eslint\.config\.js|shell\.qml|app-[a-z]+\.qml)$/.test(f)), []);
 });
 
-function filesSandbox(state, buildExit = 0) {
+function helperSandbox(tool, state, buildExit = 0) {
     const s = sandbox();
-    const fake = path.join(s.d, "files-build");
-    fs.writeFileSync(fake, `#!/bin/sh\necho "files-build $*" >> "${s.log}"\n[ "$1" = --check ] && { echo ${state}; exit 0; }\necho "build failed: go: network down"\nexit ${buildExit}\n`, { mode: 0o755 });
+    const fake = path.join(s.d, tool + "-build");
+    fs.writeFileSync(fake, `#!/bin/sh\necho "${tool}-build $*" >> "${s.log}"\n[ "$1" = --check ] && { echo ${state}; exit 0; }\necho "build failed: go: network down"\nexit ${buildExit}\n`, { mode: 0o755 });
     const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env,
         PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"),
-        SELL_SYSROOT: path.join(s.d, "sys"), SELL_FILES_BUILD: fake } });
+        SELL_SYSROOT: path.join(s.d, "sys"), [`SELL_${tool.toUpperCase()}_BUILD`]: fake } });
     return Object.assign(s, { run });
 }
 
-test("install.sh: the file manager's helper is rebuilt only when already installed and stale; never built fresh", () => {
-    for (const [state, built] of [["stale", true], ["missing", false], ["ok", false]]) {
-        const s = filesSandbox(state);
+for (const tool of ["files", "clip"]) {
+    test(`install.sh: ${tool}: the helper is rebuilt only when already installed and stale; never built fresh`, () => {
+        for (const [state, built] of [["stale", true], ["missing", false], ["ok", false]]) {
+            const s = helperSandbox(tool, state);
+            try {
+                const r = s.run("--yes", "--groups", "none", "--no-services");
+                assert.equal(r.status, 0, r.stderr + r.stdout);
+                assert.equal(s.calls().split("\n").includes(tool + "-build "), built, state + "\n" + s.calls());
+            } finally { fs.rmSync(s.d, { recursive: true }); }
+        }
+    });
+
+    test(`install.sh: ${tool}: a failed rebuild of the helper is told and the install goes on`, () => {
+        const s = helperSandbox(tool, "stale", 5);
         try {
             const r = s.run("--yes", "--groups", "none", "--no-services");
             assert.equal(r.status, 0, r.stderr + r.stdout);
-            assert.equal(/^files-build $/m.test(s.calls()), built, state + "\n" + s.calls());
+            assert.match(r.stdout + r.stderr, /network down/);
+            assert.ok(fs.existsSync(path.join(s.home, ".config/quickshell/hoangducdt")), "stopped before linking the shell");
         } finally { fs.rmSync(s.d, { recursive: true }); }
-    }
-});
+    });
 
-test("install.sh: a failed rebuild of the file manager's helper is told and the install goes on", () => {
-    const s = filesSandbox("stale", 5);
-    try {
-        const r = s.run("--yes", "--groups", "none", "--no-services");
-        assert.equal(r.status, 0, r.stderr + r.stdout);
-        assert.match(r.stdout + r.stderr, /network down/);
-        assert.ok(fs.existsSync(path.join(s.home, ".config/quickshell/hoangducdt")), "stopped before linking the shell");
-    } finally { fs.rmSync(s.d, { recursive: true }); }
-});
-
-test("install.sh --uninstall: the file manager's helper goes (files-build.sh --uninstall), nothing when it was never built", () => {
-    for (const [state, removed] of [["ok", true], ["missing", false]]) {
-        const s = filesSandbox(state);
-        try {
-            s.run("--yes", "--groups", "none", "--no-services");
-            const r = s.run("--uninstall");
-            assert.equal(r.status, 0, r.stderr + r.stdout);
-            assert.equal(/^files-build --uninstall$/m.test(s.calls()), removed, state);
-        } finally { fs.rmSync(s.d, { recursive: true }); }
-    }
-});
+    test(`install.sh --uninstall: ${tool}: the helper goes (${tool}-build.sh --uninstall), nothing when it was never built`, () => {
+        for (const [state, removed] of [["ok", true], ["missing", false]]) {
+            const s = helperSandbox(tool, state);
+            try {
+                s.run("--yes", "--groups", "none", "--no-services");
+                const r = s.run("--uninstall");
+                assert.equal(r.status, 0, r.stderr + r.stdout);
+                assert.equal(s.calls().split("\n").includes(tool + "-build --uninstall"), removed, state);
+            } finally { fs.rmSync(s.d, { recursive: true }); }
+        }
+    });
+}

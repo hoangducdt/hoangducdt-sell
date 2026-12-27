@@ -65,3 +65,6 @@ Cảnh báo: không tạo được mục ứng dụng của shell	Warning: could
 Gỡ chương trình nền của trình quản lý tệp	Removing the file manager's helper	移除文件管理器的后台程序
 Trình quản lý tệp: build lại chương trình nền	File manager: rebuilding its helper	文件管理器：重新构建后台程序
 Cảnh báo: chưa build lại được trình quản lý tệp — %1	Warning: could not rebuild the file manager — %1	警告：未能重新构建文件管理器 — %1
+Gỡ kho clipboard (giữ lịch sử)	Removing the clipboard store (the history stays)	移除剪贴板存储（保留历史记录）
+Kho clipboard: build lại	Clipboard store: rebuilding	剪贴板存储：重新构建
+Cảnh báo: chưa build lại được kho clipboard — %1	Warning: could not rebuild the clipboard store — %1	警告：未能重新构建剪贴板存储 — %1
