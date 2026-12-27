@@ -1,0 +1,258 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const O = require("../lib/fileops.js");
+const spawnOk = c => require("node:child_process").spawnSync("sh", ["-c", "command -v " + c]).status === 0;
+
+test("request lines: copy / move with sources and target, rename, mkdir, answer, cancel", () => {
+    assert.deepEqual(JSON.parse(O.copyLine(3, "copy", ["/a/x", "/a/y"], "/b")), { id: 3, op: "copy", src: ["/a/x", "/a/y"], dir: "/b" });
+    assert.deepEqual(JSON.parse(O.copyLine(4, "move", ["/a/x"], "/b")), { id: 4, op: "move", src: ["/a/x"], dir: "/b" });
+    assert.equal(O.copyLine(5, "delete", ["/a"], "/b"), "");
+    assert.equal(O.copyLine(5, "copy", [], "/b"), "");
+    assert.deepEqual(JSON.parse(O.renameLine(6, "/a/x", "y z")), { id: 6, op: "rename", path: "/a/x", name: "y z" });
+    assert.deepEqual(JSON.parse(O.mkdirLine(7, "/a", "Mới")), { id: 7, op: "mkdir", dir: "/a", name: "Mới" });
+    assert.deepEqual(JSON.parse(O.answerLine(8, "both", true)), { id: 8, op: "answer", do: "both", all: true });
+    assert.equal(O.answerLine(8, "explode", false), "");
+    assert.deepEqual(JSON.parse(O.cancelLine(9)), { id: 9, op: "cancel" });
+});
+
+test("nameProblem: empty, slash, dot names, too long in bytes, taken by another item; the item's own name is fine", () => {
+    assert.equal(O.nameProblem("ok.txt", ["a"]), "");
+    assert.equal(O.nameProblem("   ", []), "empty");
+    assert.equal(O.nameProblem("a/b", []), "slash");
+    assert.equal(O.nameProblem("a\u0000b", []), "slash");
+    assert.equal(O.nameProblem(".", []), "dot");
+    assert.equal(O.nameProblem("..", []), "dot");
+    assert.equal(O.nameProblem("ệ".repeat(86), []), "long");
+    assert.equal(O.nameProblem("ệ".repeat(85), []), "");
+    assert.equal(O.nameProblem("A", ["a", "A"]), "exists");
+    assert.equal(O.nameProblem("A", ["a", "A"], "A"), "");
+});
+
+test("freshName: the base when free, else base (2), (3)… past what is taken", () => {
+    assert.equal(O.freshName("Thư mục mới", []), "Thư mục mới");
+    assert.equal(O.freshName("Thư mục mới", ["Thư mục mới"]), "Thư mục mới (2)");
+    assert.equal(O.freshName("New", ["New", "New (2)", "New (3)"]), "New (4)");
+});
+
+test("clipboard: cut pastes as a move and is used up, copy pastes as a copy and stays; empty paths mean nothing to paste", () => {
+    const cut = O.clip("cut", ["/a/x"]);
+    assert.equal(O.pasteOp(cut), "move");
+    assert.deepEqual(O.afterPaste(cut), O.clip("", []));
+    const copy = O.clip("copy", ["/a/x", "/a/x", "rel", "/a/y"]);
+    assert.deepEqual(copy.paths, ["/a/x", "/a/y"]);
+    assert.equal(O.pasteOp(copy), "copy");
+    assert.deepEqual(O.afterPaste(copy), copy);
+    assert.equal(O.pasteOp(O.clip("copy", [])), "");
+    assert.equal(O.pasteOp(O.clip("steal", ["/a"])), "");
+    assert.equal(O.isCut(cut, "/a/x"), true);
+    assert.equal(O.isCut(copy, "/a/x"), false);
+});
+
+test("undoFor: copy and mkdir go to the trash, move goes back folder by folder, rename takes the old name back, trash restores", () => {
+    assert.deepEqual(O.undoFor({ op: "copy", made: [{ from: "/a/x", to: "/b/x" }, { from: "/a/y", to: "/b/y (2)" }] }), { kind: "trash", paths: ["/b/x", "/b/y (2)"] });
+    assert.deepEqual(O.undoFor({ op: "mkdir", made: [{ from: "", to: "/b/New" }] }), { kind: "trash", paths: ["/b/New"] });
+    assert.deepEqual(O.undoFor({ op: "move", made: [{ from: "/a/x", to: "/b/x" }, { from: "/c/y", to: "/b/y" }, { from: "/a/z", to: "/b/z" }] }),
+        { kind: "move", groups: [{ dir: "/a", src: ["/b/x", "/b/z"] }, { dir: "/c", src: ["/b/y"] }] });
+    assert.deepEqual(O.undoFor({ op: "rename", made: [{ from: "/a/x%20y", to: "/a/z" }] }), { kind: "rename", path: "/a/z", name: "x y" });
+    assert.deepEqual(O.undoFor({ op: "trash", paths: ["/a/x"] }), { kind: "restore", paths: ["/a/x"] });
+    assert.equal(O.undoFor({ op: "copy", made: [] }), null);
+    assert.equal(O.undoFor({ op: "rename", made: [{ from: "/a/%FF", to: "/a/z" }] }), null, "an old name that is not text cannot be typed back");
+    assert.equal(O.undoFor(null), null);
+});
+
+test("trashArgv / restoreArgv: plain paths after --, sh first; restore runs the repo's script with the paths", () => {
+    const t = O.trashArgv(["/a/x y", "/b"]);
+    assert.equal(t[0], "sh");
+    assert.deepEqual(t.slice(-2), ["/a/x y", "/b"]);
+    assert.ok(t[2].indexOf("gio trash --") >= 0);
+    const r = O.restoreArgv("/repo", ["/a/x y"]);
+    assert.deepEqual(r.slice(0, 2), ["bash", "/repo/scripts/trash-restore.sh"]);
+    assert.equal(r[r.length - 1], "/a/x y");
+    assert.equal(O.trashArgv([]), null);
+    assert.equal(O.restoreArgv("/repo", []), null);
+});
+
+test("errorKey: each helper code has a message key, unknown codes the general one", () => {
+    for (const c of ["exists", "missing", "denied", "space", "readonly", "name", "big", "device", "notdir", "same", "inside", "special", "changed", "type", "kept"])
+        assert.notEqual(O.errorKey(c), O.errorKey("other"), c);
+    assert.equal(O.errorKey("zzz"), O.errorKey("other"));
+});
+
+test("progressShare: bytes when known, else files, clamped to 0..1", () => {
+    assert.equal(O.progressShare({ bytes: 50, allBytes: 200, files: 1, allFiles: 4 }), 0.25);
+    assert.equal(O.progressShare({ bytes: 0, allBytes: 0, files: 3, allFiles: 4 }), 0.75);
+    assert.equal(O.progressShare({ bytes: 500, allBytes: 200 }), 1);
+    assert.equal(O.progressShare({}), 0);
+});
+
+test("restoreArgv: takes the newest trashed copy of each path back from the home trash, never over an existing file, fails when nothing matches", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fo-trash "));
+    try {
+        const data = path.join(d, "da ta"), trash = path.join(data, "Trash");
+        fs.mkdirSync(path.join(trash, "files"), { recursive: true });
+        fs.mkdirSync(path.join(trash, "info"), { recursive: true });
+        const orig = path.join(d, "w o", "tệp 1.txt");
+        const put = (name, body, date) => {
+            fs.writeFileSync(path.join(trash, "files", name), body);
+            fs.writeFileSync(path.join(trash, "info", name + ".trashinfo"), "[Trash Info]\nPath=" + orig.split("/").map(encodeURIComponent).join("/") + "\nDeletionDate=" + date + "\n");
+        };
+        put("tệp 1.txt", "older", "2026-01-01T10:00:00");
+        put("tệp 1.2.txt", "newer", "2026-03-01T10:00:00");
+        const run = paths => { const a = O.restoreArgv(path.join(__dirname, ".."), paths); return spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, XDG_DATA_HOME: data } }); };
+        assert.equal(run([orig]).status, 0);
+        assert.equal(fs.readFileSync(orig, "utf8"), "newer");
+        assert.deepEqual(fs.readdirSync(path.join(trash, "info")), ["tệp 1.txt.trashinfo"]);
+        assert.notEqual(run([orig]).status, 0, "the path is taken again: nothing is written over it");
+        assert.equal(fs.readFileSync(orig, "utf8"), "newer");
+        assert.ok(fs.existsSync(path.join(trash, "files", "tệp 1.txt")));
+        assert.notEqual(run([path.join(d, "never")]).status, 0);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("cleanName: spaces, tabs and newlines around a typed name are dropped, inside ones kept", () => {
+    assert.equal(O.cleanName("  a b.txt \n"), "a b.txt");
+    assert.equal(O.cleanName("\ta"), "a");
+    assert.equal(O.cleanName(""), "");
+    assert.equal(O.nameProblem(O.cleanName("  ")), "empty");
+});
+
+test("uriListText: one file URI per line with CRLF, from the percent-encoded paths the helper uses", () => {
+    assert.equal(O.uriListText(["/a/x%20y", "/b/%FF"]), "file:///a/x%20y\r\nfile:///b/%FF\r\n");
+    assert.equal(O.uriListText(["rel", ""]), "");
+});
+
+test("parseClipRead: GNOME's list keeps cut or copy, a URI list is a copy; comments, other schemes and other hosts are dropped; paths come out as the helper writes them", () => {
+    assert.deepEqual(O.parseClipRead("G\ncut\nfile:///a/x%20y\nfile:///b/c\n"), { how: "cut", paths: ["/a/x%20y", "/b/c"] });
+    assert.deepEqual(O.parseClipRead("G\ncopy\nfile:///a/b\n"), { how: "copy", paths: ["/a/b"] });
+    assert.deepEqual(O.parseClipRead("U\n# from somewhere\r\nfile:///a/b%28c%29\r\nhttps://x.org/y\r\nfile://other/z\r\nfile://localhost/l\r\n"), { how: "copy", paths: ["/a/b(c)", "/l"] });
+    assert.deepEqual(O.parseClipRead("U\nfile:///a/T%c3%aan%20%e1%bb%87\n"), { how: "copy", paths: ["/a/T%C3%AAn%20%E1%BB%87"] });
+    assert.deepEqual(O.parseClipRead("U\nfile:///a/x y\n"), { how: "copy", paths: ["/a/x%20y"] });
+    assert.deepEqual(O.parseClipRead(""), { how: "", paths: [] });
+    assert.deepEqual(O.parseClipRead("G\nsteal\nfile:///a\n"), { how: "", paths: [] });
+});
+
+test("clipReadArgv: sh first, asks wl-paste for GNOME's list before a plain URI list", () => {
+    const a = O.clipReadArgv();
+    assert.equal(a[0], "sh");
+    assert.ok(a[2].indexOf("x-special/gnome-copied-files") < a[2].indexOf("text/uri-list"));
+});
+
+test("clipWriteArgv: hands the URI list to wl-copy as text/uri-list, nothing for no paths", () => {
+    const a = O.clipWriteArgv(["/a/x%20y"]);
+    assert.equal(a[0], "sh");
+    assert.ok(a[2].indexOf("wl-copy -t text/uri-list") >= 0);
+    assert.equal(a[a.length - 1], "file:///a/x%20y\r\n");
+    assert.equal(O.clipWriteArgv([]), null);
+});
+
+test("pickPaste: our own cut wins while the system clipboard still holds the same files; files copied in another app win otherwise", () => {
+    const own = O.clip("cut", ["/a/x", "/a/y"]);
+    assert.deepEqual(O.pickPaste(own, { how: "copy", paths: ["/a/y", "/a/x"] }), own);
+    assert.deepEqual(O.pickPaste(own, { how: "", paths: [] }), own);
+    assert.deepEqual(O.pickPaste(own, { how: "copy", paths: ["/b/z"] }), O.clip("copy", ["/b/z"]));
+    assert.deepEqual(O.pickPaste(O.clip("", []), { how: "cut", paths: ["/b/z"] }), O.clip("cut", ["/b/z"]));
+    assert.deepEqual(O.pickPaste(O.clip("", []), { how: "", paths: [] }), O.clip("", []));
+});
+
+test("templatesArgv / parseTemplates: the files right in the templates folder, natural order, hidden and non-text names left out, paths as the helper writes them", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const { execFileSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fo-tpl "));
+    try {
+        for (const n of ["Báo cáo 10.odt", "Báo cáo 9.odt", ".hidden", "a%b.txt"]) fs.writeFileSync(path.join(d, n), "");
+        fs.mkdirSync(path.join(d, "folder"));
+        const a = O.templatesArgv(d);
+        assert.equal(a[0], "sh");
+        const out = execFileSync(a[0], a.slice(1), { encoding: "utf8" });
+        const t = O.parseTemplates(out, "/T%20x", require("../lib/filebrowser.js").natural);
+        assert.deepEqual(t.map(x => x.name), ["a%b.txt", "Báo cáo 9.odt", "Báo cáo 10.odt"]);
+        assert.equal(t[0].path, "/T%20x/a%25b.txt");
+        assert.equal(t[1].path, "/T%20x/B%C3%A1o%20c%C3%A1o%209.odt");
+        const gone = O.templatesArgv(path.join(d, "nope"));
+        assert.equal(execFileSync(gone[0], gone.slice(1), { encoding: "utf8" }), "");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("newMenu: folder and empty text file, then each template by its own name", () => {
+    assert.deepEqual(O.newMenu([]).map(i => i.key), ["new:folder", "new:file"]);
+    const m = O.newMenu([{ name: "Báo cáo.odt", path: "/T/B%C3%A1o%20c%C3%A1o.odt" }]);
+    assert.deepEqual(m.map(i => i.key || "sep"), ["new:folder", "new:file", "sep", "tpl:/T/B%C3%A1o%20c%C3%A1o.odt"]);
+    assert.equal(m[3].text, "Báo cáo.odt");
+});
+
+test("newFileArgv: makes an empty file without ever writing over one that exists", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fo-new "));
+    try {
+        const run = n => { const a = O.newFileArgv(d, n); return spawnSync(a[0], a.slice(1)).status; };
+        assert.equal(run("-a b.txt"), 0);
+        assert.equal(fs.readFileSync(path.join(d, "-a b.txt"), "utf8"), "");
+        fs.writeFileSync(path.join(d, "keep.txt"), "data");
+        assert.notEqual(run("keep.txt"), 0);
+        assert.equal(fs.readFileSync(path.join(d, "keep.txt"), "utf8"), "data");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("freshName puts the number before the extension of a file name", () => {
+    assert.equal(O.freshName("Tài liệu mới.txt", ["Tài liệu mới.txt"]), "Tài liệu mới (2).txt");
+    assert.equal(O.freshName(".bashrc", [".bashrc"]), ".bashrc (2)");
+});
+
+test("image-rotate.sh: PNG and JPEG turn without loss, an odd-sized JPEG by its EXIF orientation, other types are left untouched", { skip: spawnOk("magick") && spawnOk("jpegtran") && spawnOk("exiv2") ? false : "magick / jpegtran / exiv2 missing" }, () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), crypto = require("node:crypto");
+    const { spawnSync, execFileSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fo-rot "));
+    try {
+        const png = path.join(d, "ả nh.png"), jpg = path.join(d, "a.jpg"), odd = path.join(d, "odd.jpg"), webp = path.join(d, "w.webp");
+        execFileSync("magick", ["-size", "4x2", "gradient:red-blue", png]);
+        execFileSync("magick", ["-size", "32x16", "gradient:red-blue", jpg]);
+        execFileSync("magick", ["-size", "33x17", "gradient:red-blue", odd]);
+        execFileSync("magick", ["-size", "4x2", "xc:red", webp]);
+        fs.chmodSync(png, 0o640);
+        const size = f => execFileSync("magick", ["identify", "-format", "%wx%h", f], { encoding: "utf8" });
+        const hash = f => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+        const run = (how, files) => { const a = O.rotateArgv(path.join(__dirname, ".."), how, files); return spawnSync(a[0], a.slice(1), { encoding: "utf8" }).status; };
+        assert.equal(run("right", [png, jpg]), 0);
+        assert.equal(size(png), "2x4");
+        assert.equal(size(jpg), "16x32");
+        assert.equal(fs.statSync(png).mode & 0o777, 0o640);
+        assert.equal(run("left", [png]), 0);
+        assert.equal(size(png), "4x2");
+        const orient = f => execFileSync("exiv2", ["-q", "-K", "Exif.Image.Orientation", "-Pv", f], { encoding: "utf8" }).trim();
+        const pixels = f => execFileSync("magick", [f, "-strip", "rgb:-"]).toString("base64");
+        const oddPixels = pixels(odd);
+        fs.utimesSync(odd, new Date(2020, 0, 1), new Date(2020, 0, 1));
+        assert.equal(run("right", [odd]), 0, "a JPEG that cannot turn cleanly turns by its EXIF orientation");
+        assert.ok(fs.statSync(odd).mtimeMs > new Date(2021, 0, 1).getTime(), "a changed file gets a new time, so thumbnails and sync see the change");
+        assert.equal(orient(odd), "6");
+        assert.equal(pixels(odd), oddPixels);
+        assert.equal(run("right", [odd]), 0);
+        assert.equal(orient(odd), "3");
+        assert.equal(run("left", [odd]), 0);
+        assert.equal(orient(odd), "6");
+        const keep = hash(webp);
+        assert.equal(run("right", [webp]), 3);
+        assert.equal(hash(webp), keep);
+        assert.deepEqual(fs.readdirSync(d).filter(n => n.startsWith(".")), []);
+        assert.notEqual(run("spin", [png]), 0);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("rotatable: JPEG, PNG, BMP, GIF, TIFF with a path the tools can take", () => {
+    assert.equal(O.rotatable({ p: "/a/x.jpg", m: "image/jpeg" }), true);
+    assert.equal(O.rotatable({ p: "/a/x.png", m: "image/png" }), true);
+    assert.equal(O.rotatable({ p: "/a/x.webp", m: "image/webp" }), false);
+    assert.equal(O.rotatable({ p: "/a/x%FF.png", m: "image/png" }), false);
+    assert.equal(O.rotatable({ p: "/a/d", d: true, m: "image/png" }), false);
+    assert.equal(O.rotatable(null), false);
+});
+
+test("rotateCommands: rotate left and right for a picture that can turn, nothing otherwise", () => {
+    assert.deepEqual(O.rotateCommands({ p: "/a/x.jpg", m: "image/jpeg" }).map(c => c.key), ["rotateLeft", "rotateRight"]);
+    assert.deepEqual(O.rotateCommands({ p: "/a/x.webp", m: "image/webp" }), []);
+    assert.equal(O.opposite("left"), "right");
+    assert.equal(O.opposite("right"), "left");
+});

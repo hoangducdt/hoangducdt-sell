@@ -5,18 +5,20 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../../lib/filebrowser.js" as FB
+import "../../../lib/wallpaper.js" as W
 import "../../../lib/fuzzy.js" as Fz
 import "../../../lib/viewer.js" as V
 import "../../../lib/localsend.js" as LS
 import "../../../lib/launcher.js" as L
 import "../../../lib/clipboard.js" as C
+import "../../../lib/fileops.js" as O
 
 FloatingWindow {
     id: win
 
     readonly property string home: FB.encode(Paths.home) || "/"
-    readonly property string given: FB.encode(V.args(k => Quickshell.env(k))[0] ?? "")
-    property var tabSet: FB.tabs(given || home)
+    readonly property var given: V.args(k => Quickshell.env(k)).map(p => FB.encode(p)).filter(p => p !== "")
+    property var tabSet: FB.tabs(given[0] || home)
     property bool restored: false
     readonly property string here: FB.here(tabSet)
     property var entries: []
@@ -47,6 +49,51 @@ FloatingWindow {
     property var sort: ({ key: "name", desc: false })
     property string group: "none"
     property var pins: []
+    property string note: ""
+    readonly property var pickedOne: pickState.sel.length === 1 ? shown.find(e => e.p === pickState.sel[0]) || null : null
+    readonly property var typeCmds: FB.typeCommands(pickedOne, W.kind).concat(O.rotateCommands(pickedOne))
+    function say(text: string): void { note = text; noteTimer.restart(); }
+    readonly property bool narrow: width < 960
+    property int thumbRound: 0
+    property string renaming: ""
+    property string naming: ""
+    property var templates: []
+    readonly property string templatesDir: (places.places.find(x => x.key === "TEMPLATES") || {}).path ?? ""
+    function newMenu(): void {
+        const real = FB.realPath(templatesDir);
+        if (!real) { dropMenu(O.newMenu([]), newButton); return; }
+        tplReader.command = O.templatesArgv(real);
+        tplReader.running = true;
+    }
+    function newFile(): void { renaming = ""; naming = "file"; nameDialog.ask(I18n.tr("Tài liệu văn bản mới"), O.freshName(I18n.tr("Tài liệu mới") + ".txt", takenNames), "", takenNames, true); }
+    property string wantPick: ""
+    readonly property var takenNames: entries.map(e => FB.shown(e.n))
+    function targets(e: var): var { return e && pickState.sel.indexOf(e.p) < 0 ? [e.p] : pickState.sel.slice(); }
+    function newFolder(): void { renaming = ""; naming = "folder"; nameDialog.ask(I18n.tr("Thư mục mới"), O.freshName(I18n.tr("Thư mục mới"), takenNames), "", takenNames, false); }
+    function renameOne(e: var): void {
+        if (!e) return;
+        renaming = e.p;
+        const n = FB.shown(e.n);
+        nameDialog.ask(I18n.tr("Đổi tên"), n, n, takenNames, !e.d);
+    }
+    function write(key: string, e: var): void {
+        const list = targets(e);
+        if (key === "paste") fileJobs.paste(here);
+        else if (key === "undo") fileJobs.undo();
+        else if (key === "newFolder") newFolder();
+        else if (!list.length) return;
+        else if (key === "cut") fileJobs.cut(list);
+        else if (key === "copyItem") fileJobs.copy(list);
+        else if (key === "trash") fileJobs.trash(list, true);
+        else if (key === "rename") renameOne(e || shown.find(x => x.p === list[0]));
+        else if (key === "rotateLeft" || key === "rotateRight") fileJobs.rotate(shown.filter(x => list.indexOf(x.p) >= 0 && O.rotatable(x)).map(x => x.p), key === "rotateLeft" ? "left" : "right", true);
+    }
+    function command(key: string, e: var): void {
+        if (key !== "wallpaper") { write(key, e); return; }
+        const p = e ? FB.realPath(e.p) : "";
+        if (!p || job.running) return;
+        if (key === "wallpaper") { job.ok = I18n.tr("Đã đặt làm hình nền"); job.command = V.shellArgv(Quickshell.shellDir, ["wallpaper", "set", p]); job.running = true; }
+    }
     readonly property bool grouping: group !== "none" && viewMode === "details"
     readonly property var shown: {
         const list = FB.visible(entries, nav.query, hidden, Fz.fold, sort);
@@ -74,6 +121,10 @@ FloatingWindow {
     }
     function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, sort, group, pins }; }
     function picked(key: string): void {
+        if (typeCmds.some(c => c.key === key)) { command(key, pickedOne); return; }
+        if (key === "new:folder") { newFolder(); return; }
+        if (key === "new:file") { newFile(); return; }
+        if (key.indexOf("tpl:") === 0) { fileJobs.place([key.slice(4)], here); return; }
         if (key === "pick:all") { pickState = FB.pickAll(shown); return; }
         if (key === "pick:none") { pickState = FB.pickNone(); return; }
         if (key === "pick:invert") { pickState = FB.pickInvert(pickState, shown); return; }
@@ -128,6 +179,12 @@ FloatingWindow {
         onTriggered: win.save()
     }
     Process {
+        id: job
+        property string ok: ""
+        onExited: code => win.say(code === 0 ? ok : I18n.tr("Shell không trả lời"))
+    }
+    Timer { id: noteTimer; interval: 2600; onTriggered: win.note = "" }
+    Process {
         id: mimeReader
         stdout: StdioCollector {
             onStreamFinished: {
@@ -155,18 +212,34 @@ FloatingWindow {
             if (id !== win.waiting) return;
             win.entries = list;
             win.shownDir = dir;
+            if (win.wantPick) {
+                const i = list.findIndex(x => x.p === win.wantPick);
+                if (i >= 0) { win.pickState = { sel: [win.wantPick], anchor: -1 }; win.wantPick = ""; }
+            }
             helper.thumbs(list);
         }
         onFailed: (id, code) => { if (id === win.waiting) win.problem = code; }
         onThumbMade: (path, file) => {
             if (!file) return;
             const t = Object.assign({}, win.thumbs);
-            t[path] = file;
+            t[path] = file + "#" + (++win.thumbRound);
             win.thumbs = t;
         }
         onDirChanged: dir => { if (dir === win.here) refresh.restart(); }
     }
     Timer { id: refresh; interval: 300; onTriggered: win.load() }
+    Timer { id: rethumb; interval: 2500; onTriggered: win.load() }
+    FileJobs {
+        id: fileJobs
+        backend: helper
+        onSaid: text => win.say(text)
+        onMade: path => { win.wantPick = path; refresh.restart(); }
+        onTouched: { refresh.restart(); rethumb.restart(); }
+    }
+    Process {
+        id: tplReader
+        stdout: StdioCollector { onStreamFinished: { win.templates = O.parseTemplates(text, win.templatesDir, FB.natural); win.dropMenu(O.newMenu(win.templates), newButton); } }
+    }
     Process {
         id: placeFinder
         running: true
@@ -179,7 +252,14 @@ FloatingWindow {
         focus: true
         Keys.onPressed: e => {
             const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier, shift = e.modifiers & Qt.ShiftModifier, k = e.key;
-            if (ctrl && k === Qt.Key_T) win.openTab(win.here);
+            if (ctrl && shift && k === Qt.Key_N) win.newFolder();
+            else if (ctrl && k === Qt.Key_X) win.write("cut", null);
+            else if (ctrl && k === Qt.Key_C) win.write("copyItem", null);
+            else if (ctrl && k === Qt.Key_V) win.write("paste", null);
+            else if (ctrl && k === Qt.Key_Z) win.write("undo", null);
+            else if (k === Qt.Key_F2) win.write("rename", null);
+            else if (k === Qt.Key_Delete) win.write("trash", null);
+            else if (ctrl && k === Qt.Key_T) win.openTab(win.here);
             else if (ctrl && k === Qt.Key_W) win.set(FB.closeTab(win.tabSet, win.tabSet.current));
             else if (ctrl && (k === Qt.Key_Tab || k === Qt.Key_Backtab)) win.set(FB.activate(win.tabSet, (win.tabSet.current + (shift || k === Qt.Key_Backtab ? win.tabSet.tabs.length - 1 : 1)) % win.tabSet.tabs.length));
             else if (alt && k === Qt.Key_Left || k === Qt.Key_Backspace) win.step("back");
@@ -219,6 +299,7 @@ FloatingWindow {
 
             NavBar {
                 id: nav
+                onFinished: view.focusView()
                 anchors { left: parent.left; right: parent.right; top: parent.top }
                 tabSet: win.tabSet
                 home: win.home
@@ -230,16 +311,41 @@ FloatingWindow {
                 anchors { left: parent.left; right: parent.right; top: nav.bottom; leftMargin: Theme.spacing.small }
                 height: 40
                 spacing: Theme.spacing.small
-                ToolMenuButton { id: sortButton; icon: "swap_vert"; text: I18n.tr("Sắp xếp"); onClicked: win.dropMenu(FB.sortMenu(win.sort, win.group), sortButton) }
-                ToolMenuButton { id: viewButton; icon: "view_list"; text: I18n.tr("Xem"); onClicked: win.dropMenu(FB.viewMenu(win.settings()), viewButton) }
+                ToolMenuButton { id: newButton; icon: "add_circle"; text: win.narrow ? "" : I18n.tr("Mới"); onClicked: win.newMenu() }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
-                ToolMenuButton { id: moreButton; icon: "more_horiz"; menu: false; onClicked: win.dropMenu(FB.moreMenu(win.shown.length, win.pickState.sel.length), moreButton) }
+                Repeater {
+                    model: [["cut", "content_cut", I18n.tr("Cắt (Ctrl+X)"), true], ["copyItem", "file_copy", I18n.tr("Chép (Ctrl+C)"), true], ["paste", "content_paste", I18n.tr("Dán (Ctrl+V)"), false], ["rename", "drive_file_rename_outline", I18n.tr("Đổi tên (F2)"), true], ["trash", "delete", I18n.tr("Xoá (Delete)"), true]]
+                    IconButton {
+                        required property var modelData
+                        anchors.verticalCenter: parent.verticalCenter
+                        icon: modelData[1]
+                        tooltip: modelData[2]
+                        enabled: modelData[3] ? win.pickState.sel.length > 0 && (modelData[0] !== "rename" || win.pickState.sel.length === 1) : fileJobs.canPaste
+                        opacity: enabled ? 1 : 0.38
+                        onClicked: win.write(modelData[0], null)
+                    }
+                }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
+                ToolMenuButton { id: sortButton; icon: "swap_vert"; text: win.narrow ? "" : I18n.tr("Sắp xếp"); onClicked: win.dropMenu(FB.sortMenu(win.sort, win.group), sortButton) }
+                ToolMenuButton { id: viewButton; icon: "view_list"; text: win.narrow ? "" : I18n.tr("Xem"); onClicked: win.dropMenu(FB.viewMenu(win.settings()), viewButton) }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
+                ToolMenuButton { id: moreButton; icon: "more_horiz"; menu: false; onClicked: win.dropMenu((win.narrow && win.typeCmds.length ? win.typeCmds.map(c => ({ key: c.key, label: c.label, check: -1 })).concat([{ sep: true }]) : []).concat(FB.moreMenu(win.shown.length, win.pickState.sel.length)), moreButton) }
+                Repeater {
+                    model: win.narrow ? [] : win.typeCmds
+                    ToolMenuButton {
+                        required property var modelData
+                        icon: modelData.icon
+                        text: I18n.tr(modelData.label)
+                        menu: false
+                        onClicked: win.command(modelData.key, win.pickedOne)
+                    }
+                }
             }
 
             ToolMenuButton {
                 anchors { right: parent.right; rightMargin: Theme.spacing.normal; verticalCenter: tools.verticalCenter }
                 icon: "vertical_split"
-                text: I18n.tr("Chi tiết")
+                text: win.narrow ? "" : I18n.tr("Chi tiết")
                 menu: false
                 toggled: win.preview
                 onClicked: win.preview = !win.preview
@@ -252,11 +358,30 @@ FloatingWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     size: "small"
                     color: Theme.colors.m3onSurfaceVariant
-                    text: win.shownDir !== win.here ? "" : I18n.tr("%1 mục").arg(win.status.count)
+                    text: win.note !== "" ? win.note : win.shownDir !== win.here ? "" : I18n.tr("%1 mục").arg(win.status.count)
                         + (win.status.picked ? "   |   " + I18n.tr("%1 mục đã chọn").arg(win.status.picked) + (win.status.bytes ? "  " + LS.sizeText(win.status.bytes) : "") : "")
                 }
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    spacing: Theme.spacing.small
+                    StyledText {
+                        visible: fileJobs.busy
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, 220)
+                        text: fileJobs.progress ? fileJobs.progress.name : I18n.tr("Đang làm…")
+                        size: "small"
+                        elide: Text.ElideMiddle
+                        marquee: false
+                        color: Theme.colors.m3onSurfaceVariant
+                    }
+                    Rectangle {
+                        visible: fileJobs.busy
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 140; height: 4; radius: 2
+                        color: Theme.colors.m3surfaceContainerHighest
+                        Rectangle { width: parent.width * (fileJobs.progress ? fileJobs.progress.share : 0); height: parent.height; radius: 2; color: Theme.colors.m3primary }
+                    }
+                    IconButton { visible: fileJobs.busy; icon: "close"; iconSize: 16; tooltip: I18n.tr("Dừng"); onClicked: fileJobs.cancel() }
                     IconButton { icon: "view_list"; iconSize: 16; tooltip: I18n.tr("Chi tiết"); toggled: win.viewMode === "details"; onClicked: win.viewMode = "details" }
                     IconButton { icon: "grid_view"; iconSize: 16; tooltip: I18n.tr("Biểu tượng lớn"); toggled: win.viewMode === "large"; onClicked: win.viewMode = "large" }
                 }
@@ -343,10 +468,22 @@ FloatingWindow {
         pins: win.pins
         onOpened: (e, newTab) => win.opened(e, newTab)
         onPinning: path => win.pins = FB.togglePin(win.pins, path)
+        onCommanding: (key, e) => win.command(key, e)
+        onClosed: view.focusView()
+    }
+    NameDialog {
+        id: nameDialog
+        onAccepted: name => { if (win.renaming) fileJobs.rename(win.renaming, name); else if (win.naming === "file") fileJobs.touch(win.here, name); else fileJobs.mkdir(win.here, name); }
+        onClosed: view.focusView()
+    }
+    ClashDialog {
+        clash: fileJobs.clash
+        onAnswered: (how, all) => { fileJobs.answer(how, all); view.focusView(); }
     }
     DropMenu {
         id: dropDown
         z: 10
         onPicked: key => win.picked(key)
+        onClosed: view.focusView()
     }
 }

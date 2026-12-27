@@ -10,6 +10,7 @@ Item {
     property var items: []
     property point at: Qt.point(0, 0)
     signal picked(string key)
+    signal closed()
 
     function show(list: var, p: point): void {
         items = list;
@@ -17,7 +18,7 @@ Item {
         visible = true;
         forceActiveFocus();
     }
-    function hide(): void { visible = false; }
+    function hide(): void { visible = false; closed(); }
 
     visible: false
     anchors.fill: parent
@@ -52,7 +53,7 @@ Item {
                         id: row
                         visible: !slot.modelData.sep
                         width: parent.width
-                        label: I18n.tr(slot.modelData.label || "")
+                        label: slot.modelData.text ?? I18n.tr(slot.modelData.label || "")
                         check: slot.modelData.sep ? -1 : slot.modelData.check
                         radio: !!slot.modelData.radio
                         dim: !!slot.modelData.dim

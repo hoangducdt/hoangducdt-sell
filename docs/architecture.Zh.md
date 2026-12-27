@@ -126,6 +126,8 @@ flowchart TD
     OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: 可选"] --> OD
     SVC["systemd 用户服务：sell-onedrive.service、sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"挂载各云盘的文件夹"| OD
+    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js"] -->|"JSON 行：list、watch、copy、move、rename、mkdir；进度、重名询问"| FM
+    APPF -->|"gio trash；撤销：scripts/trash-restore.sh 读取 .trashinfo"| TRASH["freedesktop 回收站"]
     FM["files/ sell-files: Go 后台程序"] -->|"freedesktop 缩略图，生成器在 bwrap 中运行"| TH["~/.cache/thumbnails/"]
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"徽标: xattr user.sell.state; 菜单: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton 游戏 + native/fps-layer（SELL_FPS=1）"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S

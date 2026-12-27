@@ -22,7 +22,7 @@ StyledRect {
         anchors.centerIn: parent
         spacing: Theme.spacing.small
         MaterialIcon { anchors.verticalCenter: parent.verticalCenter; icon: root.icon; font.pixelSize: 18; color: Theme.colors.m3onSurface }
-        StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.text; marquee: false }
+        StyledText { visible: root.text !== ""; anchors.verticalCenter: parent.verticalCenter; text: root.text; marquee: false }
         MaterialIcon { visible: root.menu; anchors.verticalCenter: parent.verticalCenter; icon: "expand_more"; font.pixelSize: 16; color: Theme.colors.m3onSurfaceVariant }
     }
     StateLayer { onActivated: root.clicked() }

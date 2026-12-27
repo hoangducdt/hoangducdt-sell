@@ -602,3 +602,57 @@ test("treeRows: opened folders show their children right below, one level deeper
     assert.deepEqual(B.treeRows(top, {}, kids).map(r => r.head || r.path), ["/h", "Máy tính", "/"]);
     assert.equal(B.treeRows(top, { "/h": true }, {})[0].loading, true, "opened but not read yet");
 });
+
+test("typeCommands: Set as background only for what the shell's wallpaper takes (an SVG was offered and silently ignored)", () => {
+    const W = require("../lib/wallpaper.js");
+    assert.deepEqual(B.typeCommands({ p: "/h/a.png", m: "image/png" }, W.kind).map(c => c.key), ["wallpaper"]);
+    assert.deepEqual(B.typeCommands({ p: "/h/a.mp4", m: "video/mp4" }, W.kind).map(c => c.key), ["wallpaper"]);
+    assert.deepEqual(B.typeCommands({ p: "/h/logo.svg", m: "image/svg+xml" }, W.kind), []);
+    assert.deepEqual(B.typeCommands({ p: "/h/a.txt", m: "text/plain" }, W.kind), []);
+    assert.deepEqual(B.typeCommands({ p: "/h/d.png", d: true, m: "image/png" }, W.kind), []);
+    assert.deepEqual(B.typeCommands({ p: "/h/a%FF.png", m: "image/png" }, W.kind), []);
+    assert.deepEqual(B.typeCommands({ p: "/h/a.png", m: "image/png" }), [], "without the shell's rule nothing is offered");
+    assert.deepEqual(B.typeCommands(null, W.kind), []);
+    assert.deepEqual(B.menuItems({ p: "/h/a.png", m: "image/png" }, [], W.kind), ["open", "with", "wallpaper", "copy"]);
+});
+
+test("imageMetaArgv / parseImageMeta: picture size from file's header line, the EXIF date in local time, nothing when odd", () => {
+    const a = B.imageMetaArgv("/h/a b.jpg");
+    assert.equal(a[0], "sh");
+    assert.equal(a[a.length - 1], "/h/a b.jpg");
+    assert.ok(a.join(" ").indexOf("timeout") >= 0);
+    assert.deepEqual(B.parseImageMeta("PNG image data, 1920 x 1080, 8-bit/color RGBA, non-interlaced\n"), { w: 1920, h: 1080, taken: 0 });
+    assert.deepEqual(B.parseImageMeta("JPEG image data, JFIF standard 1.01, resolution (DPI), density 72x72, segment length 16, precision 8, 4000x3000, components 3\n2024:05:01 10:20:30\n"),
+        { w: 4000, h: 3000, taken: new Date(2024, 4, 1, 10, 20, 30).getTime() });
+    assert.deepEqual(B.parseImageMeta("data\n0000:00:00 00:00:00\n"), { w: 0, h: 0, taken: 0 });
+    assert.deepEqual(B.parseImageMeta(""), { w: 0, h: 0, taken: 0 });
+});
+
+test("tipRows: type, date modified, size for a file, each with how to show it; a folder has no size; type falls back to the MIME type", () => {
+    const kinds = { "image/png": "Ảnh PNG" };
+    assert.deepEqual(B.tipRows({ p: "/h/a.png", m: "image/png", t: 1000, s: 2048 }, kinds), [["Loại", "Ảnh PNG", "text"], ["Ngày sửa", 1000, "date"], ["Kích thước", 2048, "size"]]);
+    assert.deepEqual(B.tipRows({ p: "/h/x.q", m: "application/x-q", t: 5, s: 0 }, kinds), [["Loại", "application/x-q", "text"], ["Ngày sửa", 5, "date"], ["Kích thước", 0, "size"]]);
+    assert.deepEqual(B.tipRows({ p: "/h/d", d: true, t: 7 }, kinds), [["Loại", "Thư mục", "word"], ["Ngày sửa", 7, "date"]]);
+    assert.deepEqual(B.tipRows({ p: "/h/b", b: true, t: 0 }, kinds), [["Loại", "Liên kết hỏng", "word"]]);
+    assert.deepEqual(B.tipRows(null, kinds), []);
+});
+
+test("loadState: several folders given (a file manager gets %F) open one tab each, the first current, at most MAX_TABS", () => {
+    const back = B.loadState(JSON.stringify({ v: 1, tabs: ["/saved"], view: "details" }), "/h", ["/a", "/b"]);
+    assert.deepEqual(back.tabSet.tabs.map(t => t.hist), [["/a"], ["/b"]]);
+    assert.equal(back.tabSet.current, 0);
+    assert.equal(back.tabSet.next, 3);
+    assert.equal(back.view, "details");
+    assert.deepEqual(B.loadState("", "/h", []).tabSet.tabs.map(t => t.hist), [["/h"]]);
+    assert.deepEqual(B.loadState("", "/h", ["/a"]).tabSet, B.loadState("", "/h", "/a").tabSet);
+    assert.equal(B.loadState("", "/h", Array.from({ length: 40 }, (_, i) => "/g" + i)).tabSet.tabs.length, B.MAX_TABS);
+    assert.deepEqual(B.loadState("", "/h", ["rel", "/ok"]).tabSet.tabs.map(t => t.hist), [["/ok"]]);
+});
+
+test("writeItems: cut, copy, rename for anything; trash only with a path gio can take (not for a name that is not UTF-8)", () => {
+    assert.deepEqual(B.writeItems({ p: "/h/a.txt" }), ["cut", "copyItem", "rename", "trash"]);
+    assert.deepEqual(B.writeItems({ p: "/h/d", d: true }), ["cut", "copyItem", "rename", "trash"]);
+    assert.deepEqual(B.writeItems({ p: "/h/gone", b: true, l: true }), ["cut", "copyItem", "rename", "trash"]);
+    assert.deepEqual(B.writeItems({ p: "/h/a%FF.txt" }), ["cut", "copyItem", "rename"]);
+    assert.deepEqual(B.writeItems(null), []);
+});

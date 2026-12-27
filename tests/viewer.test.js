@@ -93,9 +93,20 @@ test("desktop-entries.sh: writes valid entries, keeps a file the user made, --re
         const s = fs.readFileSync(f, "utf8");
         assert.ok(s.includes(`Exec="${d}/c\\\\$f g/quickshell/hoangducdt/scripts/app.sh" view %F\n`), s);
         assert.deepEqual(fs.readdirSync(path.dirname(f)).filter(x => x.startsWith(".")), []);
+        const files = path.join(path.dirname(f), "dev.hoangducdt.sell.files.desktop");
+        const fsrc = fs.readFileSync(files, "utf8");
+        assert.ok(fsrc.includes(`Exec="${d}/c\\\\$f g/quickshell/hoangducdt/scripts/app.sh" files %F\n`), fsrc);
+        assert.match(fsrc, /^MimeType=inode\/directory;$/m);
+        assert.match(fsrc, /^Categories=.*FileManager;/m);
+        const M = require("../lib/mimeapps.js");
+        const found = spawnSync("sh", ["-c", M.HANDLERS_SH, "sh", "inode/directory"], { encoding: "utf8", env: { ...env, XDG_DATA_DIRS: path.join(d, "none") } });
+        assert.deepEqual(M.parseHandlers(found.stdout), ["dev.hoangducdt.sell.files.desktop"]);
+        assert.deepEqual(M.candidates([{ id: "dev.hoangducdt.sell.files", name: "Files (Sell)", categories: ["System", "FileTools", "FileManager"] }], M.kind("files").cat, []).map(x => x.id), ["dev.hoangducdt.sell.files"]);
         if (spawnSync("sh", ["-c", "command -v desktop-file-validate"]).status === 0) {
-            const v = spawnSync("desktop-file-validate", [f], { encoding: "utf8" });
-            assert.equal(v.status, 0, v.stdout);
+            for (const g of [f, files]) {
+                const v = spawnSync("desktop-file-validate", [g], { encoding: "utf8" });
+                assert.equal(v.status, 0, g + v.stdout);
+            }
         }
         fs.writeFileSync(path.join(path.dirname(f), "other.desktop"), "X-Sell-App=true\n");
         assert.equal(run("--remove").status, 0);

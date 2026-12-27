@@ -1,0 +1,160 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.services
+import "../../../lib/fileops.js" as O
+import "../../../lib/filebrowser.js" as FB
+
+Item {
+    id: root
+
+    required property var backend
+    property var board: O.clip("", [])
+    property var undos: []
+    property var jobs: ({})
+    property var progress: null
+    property var clash: null
+    readonly property bool busy: Object.keys(jobs).length > 0 || trasher.running || rotator.running
+    readonly property bool canPaste: true
+
+    signal said(string text)
+    signal made(string path)
+    signal touched()
+
+    function _start(op: string, line: string, info: var): void {
+        if (!line) return;
+        const id = JSON.parse(line).id;
+        const next = Object.assign({}, jobs);
+        next[id] = Object.assign({ op }, info || {});
+        jobs = next;
+        backend.send(line);
+    }
+    function _end(id: int): var {
+        const job = jobs[id];
+        if (!job) return null;
+        const next = Object.assign({}, jobs);
+        delete next[id];
+        jobs = next;
+        if (progress && progress.id === id) progress = null;
+        if (clash && clash.id === id) clash = null;
+        return job;
+    }
+    function _remember(step: var): void { if (step) undos = undos.concat([step]).slice(-30); }
+
+    function _share(): void { const a = O.clipWriteArgv(board.paths); if (a) Quickshell.execDetached(a); }
+    function cut(paths: var): void { board = O.clip("cut", paths); _share(); said(I18n.tr("Đã cắt %1 mục").arg(board.paths.length)); }
+    function copy(paths: var): void { board = O.clip("copy", paths); _share(); said(I18n.tr("Đã chép %1 mục").arg(board.paths.length)); }
+    function paste(dir: string): void {
+        if (clipReader.running) return;
+        clipReader.dir = dir;
+        clipReader.running = true;
+    }
+    function _paste(dir: string, from: var): void {
+        const use = O.pickPaste(board, from);
+        const op = O.pasteOp(use);
+        if (!op) { said(I18n.tr("Bảng tạm không có tệp nào")); return; }
+        _start(op, O.copyLine(backend.nextId++, op, use.paths, dir), { undo: true });
+        board = use === board ? O.afterPaste(board) : O.clip("", []);
+    }
+    function place(paths: var, dir: string): void { _start("copy", O.copyLine(backend.nextId++, "copy", paths, dir), { undo: true, select: true }); }
+    function touch(dir: string, name: string): void {
+        const real = FB.realPath(dir);
+        if (!real || toucher.running) return;
+        toucher.made = FB.encode(real === "/" ? "/" + name : real + "/" + name);
+        toucher.command = O.newFileArgv(real, name);
+        toucher.running = true;
+    }
+    function mkdir(dir: string, name: string): void { _start("mkdir", O.mkdirLine(backend.nextId++, dir, name), { undo: true, select: true }); }
+    function rename(path: string, name: string): void { _start("rename", O.renameLine(backend.nextId++, path, name), { undo: true, select: true }); }
+    function trash(paths: var, keep: bool): void {
+        const real = paths.map(p => FB.realPath(p)).filter(p => p !== "");
+        if (!real.length || trasher.running) return;
+        trasher.paths = real;
+        trasher.keep = keep !== false;
+        trasher.restoring = false;
+        trasher.command = O.trashArgv(real);
+        trasher.running = true;
+    }
+    function rotate(paths: var, how: string, keep: bool): void {
+        const real = paths.map(p => FB.realPath(p)).filter(p => p !== "");
+        if (!real.length || rotator.running) return;
+        rotator.paths = paths;
+        rotator.how = how;
+        rotator.keep = keep !== false;
+        rotator.command = O.rotateArgv(Quickshell.shellDir, how, real);
+        rotator.running = true;
+    }
+    function answer(how: string, all: bool): void { if (clash) backend.send(O.answerLine(clash.id, how, all)); clash = null; }
+    function cancel(): void { for (const id in jobs) backend.send(O.cancelLine(Number(id))); }
+    function undo(): void {
+        if (!undos.length || busy) return;
+        const step = undos[undos.length - 1];
+        undos = undos.slice(0, -1);
+        if (step.kind === "trash") trash(step.paths, false);
+        else if (step.kind === "rotate") rotate(step.paths, step.how, false);
+        else if (step.kind === "rename") _start("rename", O.renameLine(backend.nextId++, step.path, step.name), { select: true });
+        else if (step.kind === "move") for (const g of step.groups) _start("move", O.copyLine(backend.nextId++, "move", g.src, g.dir), {});
+        else if (step.kind === "restore" && !trasher.running) {
+            trasher.paths = step.paths;
+            trasher.restoring = true;
+            trasher.keep = false;
+            trasher.command = O.restoreArgv(Quickshell.shellDir, step.paths);
+            trasher.running = true;
+        }
+        said(I18n.tr("Đã hoàn tác"));
+    }
+
+    Connections {
+        target: root.backend
+        function onJobProgress(m: var): void { if (root.jobs[m.id]) root.progress = { id: m.id, share: O.progressShare(m), name: m.name || "" }; }
+        function onJobClash(m: var): void { if (root.jobs[m.id]) root.clash = m; }
+        function onFailed(id: int, code: string): void { if (root._end(id)) root.said(I18n.tr(O.errorKey(code))); }
+        function onJobDone(m: var): void {
+            const job = root._end(m.id);
+            if (!job) return;
+            if (job.undo) root._remember(O.undoFor(m));
+            const failed = m.failed || [];
+            if (failed.length) root.said(I18n.tr(O.errorKey(failed[0].code)) + ": " + failed[0].name + (failed.length > 1 ? " (+" + (failed.length - 1) + ")" : ""));
+            else if (m.cancelled) root.said(I18n.tr("Đã dừng"));
+            if (job.select && m.made && m.made.length) root.made(m.made[0].to);
+        }
+    }
+    Process {
+        id: rotator
+        property var paths: []
+        property string how: ""
+        property bool keep: true
+        onExited: code => {
+            root.touched();
+            if (code !== 0 && code !== 3) { root.said(I18n.tr(O.errorKey("other"))); return; }
+            if (keep) root._remember({ kind: "rotate", how: O.opposite(how), paths: paths });
+            if (code === 3) root.said(I18n.tr("Có ảnh không xoay được mà giữ nguyên chất lượng nên đã để nguyên"));
+        }
+    }
+    Process {
+        id: toucher
+        property string made: ""
+        onExited: code => {
+            if (code !== 0) { root.said(I18n.tr(O.errorKey("exists"))); return; }
+            root._remember({ kind: "trash", paths: [made] });
+            root.made(made);
+        }
+    }
+    Process {
+        id: clipReader
+        property string dir: ""
+        command: O.clipReadArgv()
+        stdout: StdioCollector { onStreamFinished: root._paste(clipReader.dir, O.parseClipRead(text)) }
+    }
+    Process {
+        id: trasher
+        property var paths: []
+        property bool restoring: false
+        property bool keep: true
+        onExited: code => {
+            if (code !== 0) { root.said(restoring ? I18n.tr("Không khôi phục được từ thùng rác") : I18n.tr("Không đưa được vào thùng rác")); return; }
+            if (keep) root._remember(O.undoFor({ op: "trash", paths: paths }));
+            root.said(restoring ? I18n.tr("Đã khôi phục %1 mục").arg(paths.length) : I18n.tr("Đã đưa %1 mục vào thùng rác").arg(paths.length));
+        }
+    }
+}

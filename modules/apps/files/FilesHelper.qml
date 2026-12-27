@@ -15,6 +15,9 @@ Item {
     signal failed(int id, string code)
     signal thumbMade(string path, string file)
     signal dirChanged(string dir)
+    signal jobDone(var m)
+    signal jobProgress(var m)
+    signal jobClash(var m)
 
     property var queue: []
     function send(line: string): void {
@@ -33,6 +36,9 @@ Item {
         else if (m.ev === "error") failed(m.id ?? 0, String(m.code || ""));
         else if (m.ev === "thumb") thumbMade(m.path, m.file || "");
         else if (m.ev === "changed") dirChanged(m.dir);
+        else if (m.ev === "done") jobDone(m);
+        else if (m.ev === "progress") jobProgress(m);
+        else if (m.ev === "clash") jobClash(m);
     }
 
     Process {

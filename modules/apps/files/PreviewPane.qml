@@ -15,32 +15,50 @@ Item {
     readonly property string kind: FB.previewKind(entry)
     property string text: ""
     property bool binary: false
+    property var meta: ({ w: 0, h: 0, taken: 0 })
 
     function dateOf(ms: real): string { return ms > 0 ? Qt.formatDateTime(new Date(ms), "dd/MM/yyyy HH:mm") : ""; }
 
     onEntryChanged: {
         text = "";
         binary = false;
-        reader.running = false;
-        if (FB.previewKind(entry) === "text") pause.restart();
+        meta = { w: 0, h: 0, taken: 0 };
+        if (FB.previewKind(entry) === "text" || FB.previewKind(entry) === "image") pause.restart();
     }
 
     Timer {
         id: pause
         interval: 120
-        onTriggered: if (FB.previewKind(root.entry) === "text") { reader.command = FB.headArgv(FB.realPath(root.entry.p)); reader.running = true; }
+        onTriggered: {
+            const k = FB.previewKind(root.entry);
+            if (k === "text") reader.ask(root.entry.p);
+            else if (k === "image") metaReader.ask(root.entry.p);
+        }
     }
     Process {
         id: reader
+        property string base: ""
+        property string want: ""
+        function ask(p: string): void { want = p; if (!running) { base = p; command = FB.headArgv(FB.realPath(p)); running = true; } }
         stdout: StdioCollector {
             onStreamFinished: {
-                        const t = FB.previewText(text);
+                if (!root.entry || root.entry.p !== reader.base) return;
+                const t = FB.previewText(text);
                 root.binary = t === null;
                 root.text = t ?? "";
             }
         }
+        onExited: if (want !== base) Qt.callLater(() => ask(want))
     }
 
+    Process {
+        id: metaReader
+        property string base: ""
+        property string want: ""
+        function ask(p: string): void { want = p; if (!running) { base = p; command = FB.imageMetaArgv(FB.realPath(p)); running = true; } }
+        onExited: if (want !== base) Qt.callLater(() => ask(want))
+        stdout: StdioCollector { onStreamFinished: if (root.entry && root.entry.p === metaReader.base) root.meta = FB.parseImageMeta(text) }
+    }
     Column {
         anchors { fill: parent; margins: Theme.padding.large }
         spacing: Theme.spacing.normal
@@ -53,7 +71,7 @@ Item {
                 id: picture
                 anchors.fill: parent
                 visible: root.kind === "image" && status === Image.Ready
-                source: root.kind === "image" ? FB.uri(root.entry.p) : ""
+                source: root.kind === "image" ? FB.uri(root.entry.p) + "#" + (root.entry.t || 0) : ""
                 sourceSize: Qt.size(width * 2, height * 2)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
@@ -76,6 +94,7 @@ Item {
             elide: Text.ElideRight
             marquee: false
         }
+        TextMetrics { id: labelWidth; font.pixelSize: Theme.fontSize.small; text: I18n.tr("Kích thước ảnh") }
         Grid {
             columns: 2
             columnSpacing: Theme.spacing.normal
@@ -84,11 +103,15 @@ Item {
                 model: root.entry ? [
                     [I18n.tr("Loại"), root.entry.d ? I18n.tr("Thư mục") : root.kinds[root.entry.m] || root.entry.m || "—"],
                     [I18n.tr("Kích thước"), root.entry.d ? "—" : LS.sizeText(root.entry.s)],
-                    [I18n.tr("Ngày sửa"), root.dateOf(root.entry.t)]
-                ].reduce((a, r) => a.concat(r), []) : []
+                    [I18n.tr("Ngày sửa"), root.dateOf(root.entry.t)],
+                    [I18n.tr("Vị trí"), FB.shown(FB.parent(root.entry.p) || "/")]
+                ].concat(root.meta.w > 0 ? [[I18n.tr("Kích thước ảnh"), root.meta.w + " × " + root.meta.h]] : [])
+                 .concat(root.meta.taken > 0 ? [[I18n.tr("Ngày chụp"), root.dateOf(root.meta.taken)]] : []).reduce((a, r) => a.concat(r), []) : []
                 StyledText {
                     required property string modelData
                     required property int index
+                    width: index % 2 ? Math.min(implicitWidth, root.width - Theme.padding.large * 2 - labelWidth.width - Theme.spacing.normal) : implicitWidth
+                    wrapMode: index % 2 ? Text.WrapAnywhere : Text.NoWrap
                     text: modelData
                     size: "small"
                     marquee: false
