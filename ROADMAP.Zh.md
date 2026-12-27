@@ -39,7 +39,7 @@
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
 - [ ] `6.171` `MEDIUM` Sell 的文件管理器：浏览文件、云盘、文件选择框、压缩包（在 `6.170` 之后） → `docs/6.171-file-manager.Zh.md`
 - [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
-- [ ] `6.172` `LOW` 基于 Quickshell + greetd 的登录界面，与锁屏共用代码；SDDM 仍为默认和后备 → `docs/6.172-greeter.Zh.md`
+- [ ] `6.172` `LOW` Sell 自己的登录管理器（服务 + Quickshell 欢迎程序，快速切换用户），与锁屏共用代码；SDDM 仍为默认和后备 → `docs/6.172-greeter.Zh.md`
 - [ ] `6.173` `LOW` Sell 自己的剪贴板存储，取代 cliphist：写入时即加密，置顶和标签保存在同一存储中 → `docs/6.173-clipboard-store.Zh.md`
 
 ## 5. 审计修复

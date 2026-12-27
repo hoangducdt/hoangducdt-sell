@@ -39,7 +39,7 @@
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
 - [ ] `6.171` `MEDIUM` Trình quản lý tệp của Sell: duyệt tệp, ổ đám mây, hộp chọn tệp, giải nén (sau `6.170`) → `docs/6.171-file-manager.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
-- [ ] `6.172` `LOW` Màn đăng nhập bằng Quickshell + greetd, dùng chung mã với màn khoá; SDDM vẫn là mặc định và dự phòng → `docs/6.172-greeter.md`
+- [ ] `6.172` `LOW` Trình đăng nhập riêng của Sell (dịch vụ + màn chào Quickshell, chuyển người dùng nhanh), dùng chung mã với màn khoá; SDDM vẫn là mặc định và dự phòng → `docs/6.172-greeter.md`
 - [ ] `6.173` `LOW` Kho clipboard riêng của Sell thay cliphist: mã hoá ngay khi ghi, giữ ghim và nhãn trong cùng kho → `docs/6.173-clipboard-store.md`
 
 ## 5. Sửa lỗi audit
