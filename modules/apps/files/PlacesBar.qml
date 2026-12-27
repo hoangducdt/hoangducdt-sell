@@ -45,6 +45,7 @@ Item {
     onSpacePathsChanged: measure()
     signal going(string path, bool newTab)
     signal unpinning(string path)
+    signal dropped(var urls, string dir)
 
     readonly property var names: ({ DESKTOP: I18n.tr("Màn hình nền"), DOCUMENTS: I18n.tr("Tài liệu"), DOWNLOAD: I18n.tr("Tải về"), PICTURES: I18n.tr("Ảnh"), MUSIC: I18n.tr("Nhạc"), VIDEOS: I18n.tr("Video") })
     readonly property var icons: ({ DESKTOP: "desktop_windows", DOCUMENTS: "description", DOWNLOAD: "download", PICTURES: "image", MUSIC: "music_note", VIDEOS: "movie" })
@@ -58,7 +59,7 @@ Item {
         };
         const out = [dir(home, I18n.tr("Thư mục nhà"), "home")]
             .concat(places.filter(p => FB.SIDEBAR_KEYS.indexOf(p.key) >= 0).map(p => dir(p.path, names[p.key], icons[p.key])))
-            .concat(pins.map(p => dir(p, p.slice(p.lastIndexOf("/") + 1) || p, "folder", { pin: true })));
+            .concat(pins.map(p => dir(p, FB.pinName(p), "folder", { pin: true })));
         out.push({ head: I18n.tr("Máy tính") }, { path: "/", name: I18n.tr("Hệ thống"), names: ["drive-harddisk-system", "drive-harddisk"], fallback: "computer", disk: true });
         for (const d of drives) if (d.kind === "drive") out.push(kind(d));
         const cloud = drives.filter(d => d.kind === "cloud"), net = drives.filter(d => d.kind === "network");
@@ -172,6 +173,7 @@ Item {
                                     root.going(row.place.path, m.button === Qt.MiddleButton);
                                 }
                             }
+                            EntryDrop { enabled: row.place.path.charAt(0) === "/"; dir: row.place.path; onTook: (urls, dir) => root.dropped(urls, dir) }
                         }
                     }
                 }

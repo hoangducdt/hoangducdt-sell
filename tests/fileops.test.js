@@ -256,3 +256,21 @@ test("rotateCommands: rotate left and right for a picture that can turn, nothing
     assert.equal(O.opposite("left"), "right");
     assert.equal(O.opposite("right"), "left");
 });
+
+test("dropPlan: from this app a move, from another app a copy; never into itself, a move into its own folder does nothing", () => {
+    assert.deepEqual(O.dropPlan(["file:///h/a/x%20y.txt", "file:///h/b/z.txt"], "/h/d", true), { op: "move", src: ["/h/a/x%20y.txt", "/h/b/z.txt"], skipped: 0, foreign: 0 });
+    assert.deepEqual(O.dropPlan(["file:///h/a/x.txt"], "/h/d", false), { op: "copy", src: ["/h/a/x.txt"], skipped: 0, foreign: 0 });
+    assert.deepEqual(O.dropPlan(["file:///h/d/x.txt"], "/h/d", true), { op: "move", src: [], skipped: 1, foreign: 0 });
+    assert.deepEqual(O.dropPlan(["file:///h/d/x.txt"], "/h/d", false), { op: "copy", src: ["/h/d/x.txt"], skipped: 0, foreign: 0 });
+    assert.deepEqual(O.dropPlan(["file:///h/d", "file:///h/a"], "/h/d/sub", true), { op: "move", src: ["/h/a"], skipped: 1, foreign: 0 });
+    assert.deepEqual(O.dropPlan(["file:///h/a"], "/h/a", false), { op: "copy", src: [], skipped: 1, foreign: 0 });
+    assert.deepEqual(O.dropPlan(["https://x.org/a.png", "file://otherhost/a", "file:///h/%E1%BA%A3nh.jpg"], "/h/d", false), { op: "copy", src: ["/h/%E1%BA%A3nh.jpg"], skipped: 0, foreign: 2 });
+    assert.deepEqual(O.dropPlan(["file:///h/x.txt"], "rel", true).src, []);
+    assert.deepEqual(O.dropPlan(null, "/h/d", true).src, []);
+});
+
+test("dragPaths: the dragged item with the rest of the selection when it is picked, else only it", () => {
+    assert.deepEqual(O.dragPaths("/h/a", ["/h/a", "/h/b"]), ["/h/a", "/h/b"]);
+    assert.deepEqual(O.dragPaths("/h/c", ["/h/a", "/h/b"]), ["/h/c"]);
+    assert.equal(O.uriListText(O.dragPaths("/h/a%20b", [])), "file:///h/a%20b\r\n");
+});

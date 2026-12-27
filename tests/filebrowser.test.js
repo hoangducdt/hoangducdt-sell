@@ -656,3 +656,9 @@ test("writeItems: cut, copy, rename for anything; trash only with a path gio can
     assert.deepEqual(B.writeItems({ p: "/h/a%FF.txt" }), ["cut", "copyItem", "rename"]);
     assert.deepEqual(B.writeItems(null), []);
 });
+
+test("pinName: a pinned folder shows its real name, not the encoded path", () => {
+    assert.equal(B.pinName("/h/th%C6%B0%20m%E1%BB%A5c"), "thư mục");
+    assert.equal(B.pinName("/h/a%25b"), "a%b");
+    assert.equal(B.pinName("/"), "/");
+});
