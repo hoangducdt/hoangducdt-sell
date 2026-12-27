@@ -170,3 +170,25 @@ test("specials: home, the root and each user folder by its encoded path", () => 
         { "/home/u": "user-home", "/": "drive-harddisk", "/home/u/Nh%E1%BA%A1c": "folder-music", "/home/u/T": "folder-templates" });
     assert.ok(B.SIDEBAR_KEYS.indexOf("TEMPLATES") < 0 && B.SIDEBAR_KEYS.indexOf("PUBLICSHARE") < 0);
 });
+
+test("visible sorts by name (sell-files' order), date, size or type, folders always first; desc reverses inside each group", () => {
+    const e = [
+        { n: "b", o: 1, t: 10, s: 5, m: "text/plain" }, { n: "a", o: 0, t: 30, s: 1, m: "image/png" },
+        { n: "D", d: true, o: 3, t: 20, s: 0 }, { n: "c", o: 2, t: 20, s: 9, m: "audio/flac" }, { n: "C", d: true, o: 4, t: 5, s: 0 }];
+    const names = (key, desc) => B.visible(e, "", false, fold, { key, desc }).map(x => x.n).join("");
+    assert.equal(names("name", false), "DCabc");
+    assert.equal(names("name", true), "CDcba");
+    assert.equal(names("date", false), "CDbca");
+    assert.equal(names("date", true), "DCacb");
+    assert.equal(names("size", false), "DCabc");
+    assert.equal(names("size", true), "DCcba");
+    assert.equal(names("type", false), "DCcab");
+    assert.equal(B.visible(e, "", false, fold).map(x => x.n).join(""), "DCabc");
+});
+
+test("nextSort: the same column flips the direction, another column starts ascending (dates and sizes newest / largest first)", () => {
+    assert.deepEqual(B.nextSort({ key: "name", desc: false }, "name"), { key: "name", desc: true });
+    assert.deepEqual(B.nextSort({ key: "name", desc: true }, "size"), { key: "size", desc: true });
+    assert.deepEqual(B.nextSort({ key: "size", desc: true }, "date"), { key: "date", desc: true });
+    assert.deepEqual(B.nextSort({ key: "date", desc: true }, "name"), { key: "name", desc: false });
+});

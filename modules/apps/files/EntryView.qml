@@ -12,6 +12,8 @@ Item {
     property var thumbs: ({})
     property bool grid: true
     property var special: ({})
+    property var sort: ({ key: "name", desc: false })
+    signal sorting(string key)
     property alias currentIndex: gridView.currentIndex
     readonly property Item view: grid ? gridView : listView
     signal opened(var entry, bool newTab)
@@ -102,9 +104,22 @@ Item {
             height: 32
             spacing: Theme.spacing.normal
             leftPadding: Theme.padding.normal + 28
-            StyledText { width: listView.width * 0.5; text: I18n.tr("Tên"); size: "small"; color: Theme.colors.m3onSurfaceVariant; anchors.verticalCenter: parent.verticalCenter }
-            StyledText { width: 150; text: I18n.tr("Ngày sửa"); size: "small"; color: Theme.colors.m3onSurfaceVariant; anchors.verticalCenter: parent.verticalCenter }
-            StyledText { width: 90; text: I18n.tr("Kích thước"); size: "small"; horizontalAlignment: Text.AlignRight; color: Theme.colors.m3onSurfaceVariant; anchors.verticalCenter: parent.verticalCenter }
+            Repeater {
+                model: [{ key: "name", text: I18n.tr("Tên"), w: listView.width * 0.5, right: false }, { key: "date", text: I18n.tr("Ngày sửa"), w: 150, right: false }, { key: "size", text: I18n.tr("Kích thước"), w: 90, right: true }]
+                delegate: Item {
+                    id: head
+                    required property var modelData
+                    width: modelData.w
+                    height: 32
+                    Row {
+                        anchors { verticalCenter: parent.verticalCenter; right: head.modelData.right ? parent.right : undefined }
+                        spacing: 2
+                        StyledText { anchors.verticalCenter: parent.verticalCenter; text: head.modelData.text; size: "small"; marquee: false; color: root.sort.key === head.modelData.key ? Theme.colors.m3onSurface : Theme.colors.m3onSurfaceVariant }
+                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; visible: root.sort.key === head.modelData.key; icon: root.sort.desc ? "arrow_downward" : "arrow_upward"; font.pixelSize: 14; color: Theme.colors.m3onSurface }
+                    }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.sorting(head.modelData.key) }
+                }
+            }
         }
         delegate: StyledRect {
             id: line

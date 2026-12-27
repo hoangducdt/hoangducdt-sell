@@ -13,6 +13,7 @@ Item {
     signal picked(int index)
     signal closing(int index)
     signal adding()
+    signal moving(int from, int to)
 
     implicitHeight: 40
     readonly property real tabWidth: Math.max(96, Math.min(240, (width - plus.width - Theme.spacing.small) / Math.max(1, tabSet.tabs.length)))
@@ -30,13 +31,28 @@ Item {
                 readonly property var info: FB.title(FB.here(root.tabSet, index), root.home)
                 width: root.tabWidth
                 height: row.height
+                property real startX: 0
+                property real dragX: 0
+                property bool dragged: false
+                readonly property bool dragging: Math.abs(dragX) >= 12
+                z: dragging ? 2 : 0
+                transform: Translate { x: tab.dragging ? tab.dragX : 0 }
                 StyledRect {
                     anchors { fill: parent; bottomMargin: tab.current ? -Theme.rounding.normal : 0 }
                     radius: Theme.rounding.normal
                     color: tab.current ? Theme.colors.m3surfaceContainer : "transparent"
                     StateLayer {
-                        disabled: tab.current
-                        onActivated: m => m.button === Qt.MiddleButton ? root.closing(tab.index) : root.picked(tab.index)
+                        id: press
+                        color: tab.current ? "transparent" : Theme.colors.m3onSurface
+                        onPressed: m => { tab.startX = mapToItem(root, m.x, 0).x; tab.dragX = 0; tab.dragged = false; }
+                        onPositionChanged: m => { if (pressed && (m.buttons & Qt.LeftButton)) tab.dragX = mapToItem(root, m.x, 0).x - tab.startX; }
+                        onActivated: m => { if (!tab.dragged) m.button === Qt.MiddleButton ? root.closing(tab.index) : root.picked(tab.index); }
+                        onReleased: {
+                            tab.dragged = tab.dragging;
+                            const to = Math.max(0, Math.min(root.tabSet.tabs.length - 1, tab.index + Math.round(tab.dragX / root.tabWidth)));
+                            tab.dragX = 0;
+                            if (tab.dragged && to !== tab.index) root.moving(tab.index, to);
+                        }
                     }
                 }
                 Rectangle {

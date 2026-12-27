@@ -22,7 +22,9 @@ FloatingWindow {
     property var thumbs: ({})
     property bool hidden: false
     property bool grid: true
-    readonly property var shown: FB.visible(entries, nav.query, hidden, Fz.fold)
+    property var sort: ({ key: "name", desc: false })
+    readonly property var shown: FB.visible(entries, nav.query, hidden, Fz.fold, sort)
+    function sortBy(key: string): void { sort = FB.nextSort(sort, key); }
     readonly property var info: FB.title(here, home)
 
     title: (info.kind === "home" ? I18n.tr("Thư mục nhà") : info.kind === "root" ? I18n.tr("Máy tính") : info.name) + " — " + I18n.tr("Tệp")
@@ -109,6 +111,7 @@ FloatingWindow {
             home: win.home
             onPicked: i => win.set(FB.activate(win.tabSet, i))
             onClosing: i => win.set(FB.closeTab(win.tabSet, i))
+            onMoving: (from, to) => win.set(FB.moveTab(win.tabSet, from, to))
             special: places.special
             onAdding: win.openTab(win.home)
         }
@@ -134,6 +137,19 @@ FloatingWindow {
                 IconButton { anchors.verticalCenter: parent.verticalCenter; icon: "grid_view"; tooltip: I18n.tr("Dạng lưới"); toggled: win.grid; onClicked: win.grid = true }
                 IconButton { anchors.verticalCenter: parent.verticalCenter; icon: "view_list"; tooltip: I18n.tr("Dạng danh sách"); toggled: !win.grid; onClicked: win.grid = false }
                 IconButton { anchors.verticalCenter: parent.verticalCenter; icon: win.hidden ? "visibility" : "visibility_off"; tooltip: I18n.tr("Hiện tệp ẩn"); toggled: win.hidden; onClicked: win.hidden = !win.hidden }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
+                Repeater {
+                    model: [{ key: "name", text: I18n.tr("Tên") }, { key: "date", text: I18n.tr("Ngày sửa") }, { key: "size", text: I18n.tr("Kích thước") }, { key: "type", text: I18n.tr("Loại") }]
+                    delegate: Chip {
+                        required property var modelData
+                        anchors.verticalCenter: parent?.verticalCenter
+                        text: modelData.text
+                        selected: win.sort.key === modelData.key
+                        icon: selected ? (win.sort.desc ? "arrow_downward" : "arrow_upward") : ""
+                        tooltip: I18n.tr("Sắp xếp")
+                        onClicked: win.sortBy(modelData.key)
+                    }
+                }
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: win.shownDir === win.here ? I18n.tr("%1 mục").arg(win.shown.length) : ""
@@ -163,6 +179,8 @@ FloatingWindow {
                     thumbs: win.thumbs
                     grid: win.grid
                     special: places.special
+                    sort: win.sort
+                    onSorting: key => win.sortBy(key)
                     onOpened: (e, newTab) => win.opened(e, newTab)
                 }
                 Column {
