@@ -77,7 +77,7 @@ mindmap
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     files/
-      sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây · portal: hộp chọn tệp cho mọi app qua D-Bus FileChooser
+      sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây · portal: hộp chọn tệp cho mọi app qua D-Bus FileChooser · archive: nén, giải nén qua bsdtar / 7z trong bwrap
     clip/
       sell-clip – kho clipboard: mỗi mục một tệp, mã hoá AES-256-GCM ngay khi ghi · vault: kho · keyring: khoá trong vòng khoá · shell gọi qua lib/clipstore.js khi bật clipboard.sellStore, không thì cliphist
     login/
@@ -127,7 +127,7 @@ flowchart TD
     CFG2["~/.config/hoangducdt/onedrive.json: tuỳ chọn"] --> OD
     SVC["systemd người dùng: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount thư mục của từng ổ"| OD
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: bản chưa lưu, phiên"| EIO["scripts/edit-io.sh"]
-    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js"] -->|"dòng JSON: list, watch, copy, move, rename, mkdir; tiến độ, hỏi khi trùng tên"| FM
+    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"dòng JSON: list, watch, copy, move, rename, mkdir, pack, extract; tiến độ, hỏi khi trùng tên"| FM
     APPF -->|"gio trash; hoàn tác: scripts/trash-restore.sh đọc .trashinfo"| TRASH["Thùng rác freedesktop"]
     APPF -->|"Chia sẻ (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Thiết bị gần đây, Bluetooth, email"]
     APPF -->|"tháo ổ trên thanh bên: gio mount -e (USB), fusermount3 -u (sshfs, rclone), umount (fstab có user)"| DRV["Ổ USB, ổ mạng"]

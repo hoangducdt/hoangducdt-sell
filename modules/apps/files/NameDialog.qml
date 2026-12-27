@@ -11,7 +11,7 @@ Item {
     property string own: ""
     property var names: []
     property bool open: false
-    readonly property string typed: O.cleanName(input.text)
+    readonly property string typed: O.cleanName(field.text)
     readonly property string problem: O.nameProblem(typed, names, own)
     readonly property var problemText: ({ empty: I18n.tr("Tên không được để trống"), slash: I18n.tr("Tên không được chứa / hay ký tự rỗng"), dot: I18n.tr("Tên này không dùng được"), long: I18n.tr("Tên quá dài"), exists: I18n.tr("Đã có mục cùng tên") })
     signal accepted(string name)
@@ -21,11 +21,11 @@ Item {
         title = heading;
         own = ownName;
         names = taken;
-        input.text = start;
+        field.text = start;
         const dot = start.lastIndexOf(".");
-        input.select(0, dot > 0 && stem ? dot : start.length);
+        field.input.select(0, dot > 0 && stem ? dot : start.length);
         open = true;
-        input.forceActiveFocus();
+        field.input.forceActiveFocus();
     }
     function close(): void { open = false; closed(); }
     function commit(): void {
@@ -52,27 +52,12 @@ Item {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.large }
             spacing: Theme.spacing.normal
             StyledText { text: root.title; size: "larger"; font.weight: Font.Medium }
-            StyledRect {
+            DialogField {
+                id: field
                 width: parent.width
-                height: 40
-                radius: Theme.rounding.small
-                color: Theme.colors.m3surfaceContainerHighest
-                border.width: root.problem !== "" ? 2 : 1
-                border.color: root.problem !== "" ? Theme.colors.m3error : Theme.colors.m3outline
-                TextInput {
-                    id: input
-                    anchors { fill: parent; leftMargin: Theme.padding.normal; rightMargin: Theme.padding.normal }
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.colors.m3onSurface
-                    selectionColor: Theme.colors.m3primary
-                    selectedTextColor: Theme.colors.m3onPrimary
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSize.normal
-                    clip: true
-                    selectByMouse: true
-                    onAccepted: root.commit()
-                    Keys.onEscapePressed: root.close()
-                }
+                bad: root.problem !== ""
+                onAccepted: root.commit()
+                onEscaped: root.close()
             }
             StyledText {
                 width: parent.width

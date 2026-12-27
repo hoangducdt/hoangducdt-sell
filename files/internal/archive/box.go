@@ -59,23 +59,51 @@ func boxed(ctx context.Context, binds []string, argv ...string) (*exec.Cmd, erro
 	return c, nil
 }
 
+const spareNodes = 10000
+
 const prompt = "Enter passphrase:"
 
 type notes struct {
-	mu   sync.Mutex
-	text bytes.Buffer
-	most int
-	stop func()
-	bad  bool
+	mu    sync.Mutex
+	tail  []byte
+	asked int
+	seen  map[error]bool
+	most  int
+	stop  func()
+	bad   bool
+}
+
+var signs = map[string]error{
+	"Incorrect passphrase":               ErrPassword,
+	"Too many incorrect passphrases":     ErrPassword,
+	"Wrong password":                     ErrPassword,
+	"No space left":                      unix.ENOSPC,
+	"is encrypted, but currently":        ErrLocked,
+	"ncryption is not supported":         ErrLocked,
+	"encryption not supported":           ErrLocked,
+	"RAR encryption support unavailable": ErrLocked,
+	"Reading encrypted data is not":      ErrLocked,
+	"Decryption is unsupported due to":   ErrLocked,
 }
 
 func (n *notes) Write(p []byte) (int, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	if n.text.Len() < 64<<10 {
-		n.text.Write(p)
+	n.tail = append(n.tail, p...)
+	if n.seen == nil {
+		n.seen = map[error]bool{}
 	}
-	if !n.bad && bytes.Count(n.text.Bytes(), []byte(prompt)) > n.most {
+	for s, means := range signs {
+		n.seen[means] = n.seen[means] || bytes.Contains(n.tail, []byte(s))
+	}
+	if i := bytes.LastIndex(n.tail, []byte(prompt)); i >= 0 {
+		n.asked += bytes.Count(n.tail, []byte(prompt))
+		n.tail = n.tail[i+len(prompt):]
+	}
+	if len(n.tail) > 64 {
+		n.tail = append([]byte(nil), n.tail[len(n.tail)-64:]...)
+	}
+	if !n.bad && n.asked > n.most {
 		n.bad = true
 		n.stop()
 	}
@@ -85,19 +113,20 @@ func (n *notes) Write(p []byte) (int, error) {
 func (n *notes) verdict(failed bool) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	s := n.text.String()
 	switch {
-	case n.bad, strings.Contains(s, "Incorrect passphrase"):
+	case n.bad, n.seen[ErrPassword]:
 		return ErrPassword
-	case strings.Contains(s, "encrypted"):
-		return ErrLocked
-	case strings.Contains(s, "No space left"):
+	case n.seen[unix.ENOSPC]:
 		return unix.ENOSPC
+	case n.seen[ErrLocked]:
+		return ErrLocked
 	case failed:
 		return ErrBroken
 	}
 	return nil
 }
+
+func typeable(password string) bool { return !strings.ContainsAny(password, "\n\r\x00") }
 
 func secret(password string) io.Reader {
 	if password == "" {
@@ -106,12 +135,12 @@ func secret(password string) io.Reader {
 	return strings.NewReader(password + "\n")
 }
 
-func space(dir string, reserve int64) error {
+func space(at *os.File, reserve int64) error {
 	var fs unix.Statfs_t
-	if err := unix.Statfs(dir, &fs); err != nil {
+	if err := unix.Fstatfs(int(at.Fd()), &fs); err != nil {
 		return nil
 	}
-	if int64(fs.Bavail)*fs.Bsize < reserve {
+	if int64(fs.Bavail)*fs.Bsize < reserve || fs.Files > 0 && fs.Ffree < spareNodes {
 		return unix.ENOSPC
 	}
 	return nil

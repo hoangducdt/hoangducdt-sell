@@ -1,0 +1,75 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const A = require("../lib/filearchive.js");
+
+const file = (n, more) => Object.assign({ n, p: "/h/" + n }, more);
+
+test("isArchive: by the end of the name, any case; not a folder, not a broken link", () => {
+    for (const n of ["a.zip", "A.ZIP", "a.tar.gz", "a.tgz", "a.7z", "a.rar", "nhật ký.log.xz", "x.iso"]) assert.ok(A.isArchive(file(n)), n);
+    for (const e of [file("a.txt"), file("zip"), file("a.zip", { d: true }), file("a.zip", { b: true }), null]) assert.ok(!A.isArchive(e));
+});
+
+test("items: pack for anything, extract only when every chosen item is an archive", () => {
+    assert.deepEqual(A.items([file("a.zip"), file("b.7z")]), ["extractHere", "extractTo", "pack"]);
+    assert.deepEqual(A.items([file("a.zip"), file("b.txt")]), ["pack"]);
+    assert.deepEqual(A.items([file("d", { d: true })]), ["pack"]);
+    assert.deepEqual(A.items([file("gone", { b: true })]), []);
+    assert.deepEqual(A.items([]), []);
+    assert.deepEqual(A.commands([file("a.zip")]).map(c => c.key), ["extractHere"]);
+    assert.deepEqual(A.commands([file("a.txt")]), []);
+});
+
+test("firstName: the item's own name without its ending, a folder's whole name, the folder's name for several", () => {
+    assert.equal(A.firstName([{ name: "ảnh.1.jpg" }], "h", "x"), "ảnh.1");
+    assert.equal(A.firstName([{ name: "v1.2", d: true }], "h", "x"), "v1.2");
+    assert.equal(A.firstName([{ name: ".bashrc" }], "h", "x"), ".bashrc");
+    assert.equal(A.firstName([{ name: "src.tar.gz" }], "h", "x"), "src");
+    assert.equal(A.firstName([{ name: "a" }, { name: "b" }], "h", "x"), "h");
+    assert.equal(A.firstName([{ name: "a" }, { name: "b" }], "", "x"), "x");
+});
+
+test("freeName: counts up until the whole name with its ending is free", () => {
+    assert.equal(A.freeName("a", ".zip", ["a.7z"]), "a");
+    assert.equal(A.freeName("a", ".zip", ["a.zip", "a (2).zip"]), "a (3)");
+});
+
+test("packLine / extractLine: a password only goes with a format that can lock", () => {
+    assert.deepEqual(JSON.parse(A.packLine(1, ["/a"], "/b", "n", ".zip", "s")), { id: 1, op: "pack", src: ["/a"], dir: "/b", name: "n", ext: ".zip", secret: "s" });
+    assert.equal(JSON.parse(A.packLine(1, ["/a"], "/b", "n", ".7z", "s")).secret, "");
+    assert.equal(A.packLine(1, [], "/b", "n", ".zip", ""), "");
+    assert.equal(A.packLine(1, ["/a"], "/b", "", ".zip", ""), "");
+    assert.deepEqual(JSON.parse(A.extractLine(2, ["/a.zip"], "/b")), { id: 2, op: "extract", src: ["/a.zip"], dir: "/b", secret: "" });
+    assert.equal(A.extractLine(2, ["/a.zip"], ""), "");
+});
+
+test("wantSecret: locked archives apart from other failures", () => {
+    const r = A.wantSecret([{ path: "/a.zip", name: "a.zip", code: "password" }, { path: "/b.zip", name: "b.zip", code: "broken" }]);
+    assert.deepEqual(r.locked, [{ path: "/a.zip", name: "a.zip" }]);
+    assert.deepEqual(r.rest.map(f => f.code), ["broken"]);
+});
+
+test("pickArgv: asks our own file app for a folder, hands back what it wrote and leaves no temporary folder", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "arch-"));
+    const tmp = path.join(dir, "tmp");
+    fs.mkdirSync(path.join(dir, "scripts"));
+    fs.mkdirSync(tmp);
+    const app = path.join(dir, "scripts", "app.sh");
+    fs.writeFileSync(app, '#!/bin/sh\n[ "$1" = files ] || exit 1\nprintf "%s" "$SELL_PICK" > "' + dir + '/asked"\n[ -z "$ANSWER" ] || printf "%s" "$ANSWER" > "$SELL_PICK_OUT"\n', { mode: 0o755 });
+    const argv = A.pickArgv(dir, "/h/%20x", "T'", "L");
+    const run = answer => spawnSync(argv[0], argv.slice(1), { encoding: "utf8", env: Object.assign({}, process.env, { TMPDIR: tmp, ANSWER: answer }) }).stdout;
+    assert.equal(A.pickedDir(run('{"uris":["file:///h/%C3%A1"]}')), "/h/%C3%A1");
+    assert.equal(A.pickedDir(run("")), "");
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "asked"), "utf8")), { mode: "open", directory: true, folder: "/h/%20x", title: "T'", label: "L" });
+    assert.deepEqual(fs.readdirSync(tmp), []);
+    fs.rmSync(dir, { recursive: true });
+});
+
+test("undoFor: what packing or extracting made goes to the trash", () => {
+    const O = require("../lib/fileops.js");
+    for (const op of ["pack", "extract"]) assert.deepEqual(O.undoFor({ op, made: [{ from: "/a", to: "/b" }] }), { kind: "trash", paths: ["/b"] });
+    assert.equal(O.undoFor({ op: "extract", made: [] }), null);
+});

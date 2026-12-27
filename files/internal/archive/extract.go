@@ -20,6 +20,12 @@ import (
 
 const Reserve = 128 << 20
 
+const (
+	entryCost = 4096
+	mostKept  = 1 << 20
+	mostTold  = 1000
+)
+
 type Task struct {
 	Report  func(ops.Progress)
 	Reserve int64
@@ -42,7 +48,8 @@ type unpack struct {
 	*Task
 	ctx     context.Context
 	root    *os.Root
-	dir     string
+	lock    *os.File
+	wide    bool
 	from    string
 	links   []link
 	dirs    []stamped
@@ -67,6 +74,9 @@ func (t *Task) fail(p string, err error) {
 		t.res.Cancelled = true
 		return
 	}
+	if len(t.res.Failed) >= mostTold {
+		return
+	}
 	t.res.Failed = append(t.res.Failed, ops.Failure{Path: p, Code: Code(err)})
 }
 
@@ -84,6 +94,9 @@ func (t *Task) Extract(ctx context.Context, src, dir, password string) ops.Resul
 }
 
 func (t *Task) extract(ctx context.Context, src, dir, password string) error {
+	if !typeable(password) {
+		return ErrPassword
+	}
 	in, err := os.OpenFile(src, os.O_RDONLY|unix.O_NONBLOCK, 0)
 	if err != nil {
 		return err
@@ -103,6 +116,9 @@ func (t *Task) extract(ctx context.Context, src, dir, password string) error {
 	t.now.Name = filepath.Base(src)
 	t.report()
 	if base, ok := Single(filepath.Base(src)); ok {
+		if !paths.ValidName(base) {
+			base = "archive"
+		}
 		return t.single(ctx, in, src, filepath.Join(dir, base))
 	}
 	lock, err := ops.NewPartDir(dir)
@@ -111,10 +127,19 @@ func (t *Task) extract(ctx context.Context, src, dir, password string) error {
 	}
 	defer lock.Close()
 	defer os.RemoveAll(lock.Name())
-	broken := t.stream(ctx, in, src, lock.Name(), password)
+	root, err := os.OpenRoot(lock.Name())
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if !same(root, lock) {
+		return ErrOutside
+	}
+	u := &unpack{Task: t, ctx: ctx, root: root, lock: lock, from: src}
+	broken := u.stream(in, password)
 	if broken == ErrLocked {
 		t.now.Files, t.res.Failed = 0, nil
-		broken = t.sevenZip(ctx, in, src, lock.Name(), password)
+		broken = u.sevenZip(in, password)
 	}
 	if broken != nil && broken != ErrBroken {
 		return broken
@@ -136,10 +161,19 @@ func (t *Task) extract(ctx context.Context, src, dir, password string) error {
 		return nil
 	}
 	base, _ := paths.SplitExt(filepath.Base(src))
+	if !paths.ValidName(base) {
+		base = "archive"
+	}
 	from, want := lock.Name(), filepath.Join(dir, base)
-	if len(list) == 1 {
+	if len(list) == 1 && !u.wide {
 		from, want = filepath.Join(lock.Name(), list[0].Name()), filepath.Join(dir, list[0].Name())
-	} else if err := os.Chmod(from, 0o777&^umask()); err != nil {
+	} else if err := lock.Chmod(0o777 &^ umask()); err != nil {
+		return err
+	}
+	if err := ops.SettleAll(lock); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	to, err := ops.Place(from, want)
@@ -148,6 +182,12 @@ func (t *Task) extract(ctx context.Context, src, dir, password string) error {
 	}
 	t.res.Made = append(t.res.Made, ops.Pair{From: src, To: to})
 	return broken
+}
+
+func same(root *os.Root, lock *os.File) bool {
+	a, e1 := root.Stat(".")
+	b, e2 := lock.Stat()
+	return e1 == nil && e2 == nil && os.SameFile(a, b)
 }
 
 func umask() fs.FileMode {
@@ -167,6 +207,9 @@ func umask() fs.FileMode {
 }
 
 func (t *Task) single(ctx context.Context, in *os.File, src, to string) error {
+	if err := signed(in, src); err != nil {
+		return err
+	}
 	run, stop := context.WithCancel(ctx)
 	defer stop()
 	c, err := boxed(run, nil, "bsdcat")
@@ -193,7 +236,7 @@ func (t *Task) single(ctx context.Context, in *os.File, src, to string) error {
 	if err := c.Start(); err != nil {
 		return ErrTool
 	}
-	u := &unpack{Task: t, ctx: ctx, dir: filepath.Dir(to)}
+	u := &unpack{Task: t, ctx: ctx, lock: part}
 	_, copyErr := io.Copy(u.meter(part, in), out)
 	if copyErr != nil {
 		stop()
@@ -211,6 +254,12 @@ func (t *Task) single(ctx context.Context, in *os.File, src, to string) error {
 	if fi, err := in.Stat(); err == nil {
 		_ = os.Chtimes(part.Name(), time.Time{}, fi.ModTime())
 	}
+	if err := ops.Settle(part); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	at, err := ops.Place(part.Name(), to)
 	if err != nil {
 		return err
@@ -221,8 +270,30 @@ func (t *Task) single(ctx context.Context, in *os.File, src, to string) error {
 	return nil
 }
 
-func (t *Task) stream(ctx context.Context, in *os.File, src, dir, password string) error {
-	run, stop := context.WithCancel(ctx)
+var magics = []string{"\x1f\x8b", "\x1f\x9d", "\xfd7zXZ\x00", "\x28\xb5\x2f\xfd", "BZh", "\x04\x22\x4d\x18", "\x02\x21\x4c\x18", "LZIP"}
+
+func signed(in *os.File, src string) error {
+	var head [6]byte
+	n, err := in.ReadAt(head[:], 0)
+	if err != nil && err != io.EOF {
+		return err
+	}
+	if strings.HasSuffix(strings.ToLower(src), ".lzma") && n > 0 && head[0] == 0x5d {
+		return nil
+	}
+	if n > 3 && head[0]&0xf0 == 0x50 && string(head[1:4]) == "\x2a\x4d\x18" {
+		return nil
+	}
+	for _, m := range magics {
+		if strings.HasPrefix(string(head[:n]), m) {
+			return nil
+		}
+	}
+	return ErrFormat
+}
+
+func (u *unpack) stream(in *os.File, password string) error {
+	run, stop := context.WithCancel(u.ctx)
 	defer stop()
 	said := &notes{stop: stop}
 	from := "@-"
@@ -243,15 +314,9 @@ func (t *Task) stream(ctx context.Context, in *os.File, src, dir, password strin
 	if err != nil {
 		return err
 	}
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return err
-	}
-	defer root.Close()
 	if err := c.Start(); err != nil {
 		return ErrTool
 	}
-	u := &unpack{Task: t, ctx: ctx, root: root, dir: dir, from: src}
 	readErr := u.read(tar.NewReader(out), in)
 	if readErr != nil {
 		stop()
@@ -267,7 +332,9 @@ func (t *Task) stream(ctx context.Context, in *os.File, src, dir, password strin
 	if readErr != nil && readErr != ErrBroken {
 		return readErr
 	}
-	u.finish()
+	if err := u.finish(); err != nil {
+		return err
+	}
 	return readErr
 }
 
@@ -281,6 +348,12 @@ func (u *unpack) read(tr *tar.Reader, in *os.File) error {
 			return nil
 		}
 		if err != nil {
+			return ErrBroken
+		}
+		if err := u.spend(entryCost); err != nil {
+			return err
+		}
+		if len(u.links)+len(u.dirs) > mostKept {
 			return ErrBroken
 		}
 		err = u.entry(h, tr, in)
@@ -300,7 +373,11 @@ func clean(name string) (string, error) {
 			return "", ErrOutside
 		}
 	}
-	return path.Clean(strings.TrimLeft(name, "/")), nil
+	name = path.Clean(strings.TrimLeft(name, "/"))
+	if top, _, _ := strings.Cut(name, "/"); ops.IsPart(top) {
+		return "", ops.ErrSpecial
+	}
+	return name, nil
 }
 
 func (u *unpack) entry(h *tar.Header, r io.Reader, in *os.File) error {
@@ -334,6 +411,7 @@ func (u *unpack) entry(h *tar.Header, r io.Reader, in *os.File) error {
 		if !Inner(name, h.Linkname) {
 			return ErrOutside
 		}
+		u.wide = u.wide || Wide(name, h.Linkname)
 		u.links = append(u.links, link{name, h.Linkname, h.ModTime})
 	case tar.TypeLink:
 		old, err := clean(h.Linkname)
@@ -352,23 +430,33 @@ func (u *unpack) entry(h *tar.Header, r io.Reader, in *os.File) error {
 }
 
 func Inner(name, target string) bool {
+	up, ok := climb(target)
+	return ok && up <= strings.Count(name, "/")
+}
+
+func Wide(name, target string) bool {
+	up, _ := climb(target)
+	return up >= strings.Count(name, "/")
+}
+
+func climb(target string) (up int, ok bool) {
 	if target == "" || strings.HasPrefix(target, "/") {
-		return false
+		return 0, false
 	}
-	up, down := 0, false
+	down := false
 	for part := range strings.SplitSeq(target, "/") {
 		switch part {
 		case "", ".":
 		case "..":
 			if down {
-				return false
+				return 0, false
 			}
 			up++
 		default:
 			down = true
 		}
 	}
-	return up <= strings.Count(name, "/")
+	return up, true
 }
 
 func (u *unpack) file(name string, perm fs.FileMode, h *tar.Header, r io.Reader, in *os.File) error {
@@ -406,18 +494,25 @@ func (u *unpack) file(name string, perm fs.FileMode, h *tar.Header, r io.Reader,
 	return nil
 }
 
-func (u *unpack) finish() {
+func (u *unpack) finish() error {
 	for _, l := range u.links {
+		if err := u.ctx.Err(); err != nil {
+			return err
+		}
 		if err := u.root.Symlink(l.target, l.name); err != nil {
 			u.fail(filepath.Join(u.from, l.name), err)
 			continue
 		}
 		ts := unix.NsecToTimespec(l.at.UnixNano())
-		_ = unix.UtimesNanoAt(unix.AT_FDCWD, filepath.Join(u.dir, l.name), []unix.Timespec{ts, ts}, unix.AT_SYMLINK_NOFOLLOW)
+		_ = unix.UtimesNanoAt(int(u.lock.Fd()), l.name, []unix.Timespec{ts, ts}, unix.AT_SYMLINK_NOFOLLOW)
 	}
 	for i := len(u.dirs) - 1; i >= 0; i-- {
+		if err := u.ctx.Err(); err != nil {
+			return err
+		}
 		_ = u.root.Chtimes(u.dirs[i].name, time.Time{}, u.dirs[i].at)
 	}
+	return nil
 }
 
 type metered struct {
@@ -426,18 +521,22 @@ type metered struct {
 	in  *os.File
 }
 
+func (u *unpack) spend(n int64) error {
+	if u.unspent -= n; u.unspent > 0 {
+		return nil
+	}
+	u.unspent = 16 << 20
+	return space(u.lock, u.Reserve)
+}
+
 func (u *unpack) meter(out io.Writer, in *os.File) io.Writer { return &metered{u, out, in} }
 
 func (m *metered) Write(p []byte) (int, error) {
 	if err := m.u.ctx.Err(); err != nil {
 		return 0, err
 	}
-	m.u.unspent -= int64(len(p))
-	if m.u.unspent <= 0 {
-		m.u.unspent = 16 << 20
-		if err := space(m.u.dir, m.u.Reserve); err != nil {
-			return 0, err
-		}
+	if err := m.u.spend(int64(len(p))); err != nil {
+		return 0, err
 	}
 	n, err := m.out.Write(p)
 	if at, e := m.in.Seek(0, io.SeekCurrent); e == nil {

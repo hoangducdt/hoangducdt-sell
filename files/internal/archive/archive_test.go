@@ -345,6 +345,9 @@ func TestStaleFolderIsSwept(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer busy.Close()
+	past := time.Now().Add(-time.Hour)
+	_ = os.Chtimes(old, past, past)
+	_ = os.Chtimes(busy.Name(), past, past)
 	ops.SweepDirs(filepath.Dir(busy.Name()))
 	if _, err := os.Stat(busy.Name()); err != nil {
 		t.Error("a folder in use was swept")
@@ -387,4 +390,104 @@ func TestUnreadableFileIsReportedAndTheRestPacked(t *testing.T) {
 	if len(r.Made) != 1 || codes(r) != "a.txt:denied" {
 		t.Errorf("%+v", r)
 	}
+}
+
+func TestNamesMadeOfDotsStayInside(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "gzip")
+	home := t.TempDir()
+	to := filepath.Join(home, "to")
+	put(t, filepath.Join(to, "x"), "x")
+	if err := exec.Command("gzip", filepath.Join(to, "x")).Run(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(to, "x.gz"), filepath.Join(to, "...gz")); err != nil {
+		t.Fatal(err)
+	}
+	evil(t, filepath.Join(to, "...tar"), []tar.Header{{Name: "a", Typeflag: tar.TypeReg}, {Name: "b", Typeflag: tar.TypeReg}})
+	for _, n := range []string{"...gz", "...tar"} {
+		r := (&Task{}).Extract(context.Background(), filepath.Join(to, n), to, "")
+		if len(r.Made) != 1 || filepath.Dir(r.Made[0].To) != to {
+			t.Errorf("%s %+v", n, r)
+		}
+	}
+	if got := names(t, home); strings.Contains(got, "part") || !strings.HasPrefix(got, "to to/") {
+		t.Errorf("%q", got)
+	}
+}
+
+func TestLinksToTheTopKeepTheirFolder(t *testing.T) {
+	need(t, "bwrap", "bsdtar")
+	for _, h := range []tar.Header{{Name: "folder/link", Typeflag: tar.TypeSymlink, Linkname: "../beside"}, {Name: "link", Typeflag: tar.TypeSymlink, Linkname: "."}} {
+		dir := t.TempDir()
+		put(t, filepath.Join(dir, "beside"), "mine")
+		file := filepath.Join(dir, "w.tar")
+		evil(t, file, []tar.Header{h})
+		r := (&Task{}).Extract(context.Background(), file, dir, "")
+		if len(r.Made) != 1 || r.Made[0].To != filepath.Join(dir, "w") {
+			t.Errorf("%s: %+v", h.Name, r)
+		}
+	}
+}
+
+func TestSameNamesFromTwoFoldersAreBothPacked(t *testing.T) {
+	need(t, "bwrap", "bsdtar")
+	dir := t.TempDir()
+	put(t, filepath.Join(dir, "a/r.txt"), "1")
+	put(t, filepath.Join(dir, "b/r.txt"), "2")
+	r := (&Task{}).Create(context.Background(), []string{filepath.Join(dir, "a/r.txt"), filepath.Join(dir, "b/r.txt")}, dir, "x", ".zip", "")
+	x := (&Task{}).Extract(context.Background(), r.Made[0].To, dir, "")
+	if len(x.Made) != 1 || names(t, x.Made[0].To) != "r (2).txt r.txt" {
+		t.Errorf("%+v", x)
+	}
+}
+
+func TestPlainTextNamedLikeACompressedFile(t *testing.T) {
+	dir := t.TempDir()
+	put(t, filepath.Join(dir, "x.gz"), "just text")
+	if r := (&Task{}).Extract(context.Background(), filepath.Join(dir, "x.gz"), dir, ""); codes(r) != "x.gz:format" || names(t, dir) != "x.gz" {
+		t.Errorf("%+v", r)
+	}
+}
+
+func TestPartNamesInsideAnArchiveAreRefused(t *testing.T) {
+	need(t, "bwrap", "bsdtar")
+	dir := t.TempDir()
+	file := filepath.Join(dir, "p.tar")
+	evil(t, file, []tar.Header{{Name: ".sell-part-0123456789abcdef/x", Typeflag: tar.TypeReg}, {Name: "ok", Typeflag: tar.TypeReg}})
+	r := (&Task{}).Extract(context.Background(), file, dir, "")
+	if len(r.Made) != 1 || codes(r) != "x:special" {
+		t.Errorf("%+v", r)
+	}
+}
+
+func TestDamagedLockedArchiveStillLosesItsUnsafeLinks(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
+	dir, to := t.TempDir(), t.TempDir()
+	d := filepath.Join(dir, "d")
+	put(t, filepath.Join(d, "zz"), strings.Repeat("0123456789abcdef", 20000))
+	if err := os.Symlink("/etc", filepath.Join(d, "a")); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(dir, "p.7z")
+	c := exec.Command("7z", "a", "-snl", "-ms=off", "-mx=0", "-psecret", file, "d")
+	c.Dir = dir
+	if out, err := c.CombinedOutput(); err != nil {
+		t.Fatal(string(out))
+	}
+	f, err := os.OpenFile(file, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = f.WriteAt(bytes.Repeat([]byte{7}, 4096), 100000)
+	f.Close()
+	r := (&Task{}).Extract(context.Background(), file, to, "secret")
+	if len(r.Failed) == 0 {
+		t.Errorf("no failure told: %+v", r)
+	}
+	_ = filepath.WalkDir(to, func(p string, e fs.DirEntry, _ error) error {
+		if e.Type()&fs.ModeSymlink != 0 {
+			t.Errorf("kept the link %s", p)
+		}
+		return nil
+	})
 }

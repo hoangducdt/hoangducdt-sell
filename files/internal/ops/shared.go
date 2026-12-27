@@ -3,6 +3,7 @@ package ops
 import (
 	"errors"
 	"os"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
@@ -28,6 +29,14 @@ func Place(from, to string) (string, error) {
 		}
 		to = FreeName(want)
 	}
+}
+
+func SettleAll(dir *os.File) error {
+	err := unix.Syncfs(int(dir.Fd()))
+	if errors.Is(err, unix.EINVAL) || errors.Is(err, unix.ENOTSUP) || errors.Is(err, unix.ENOSYS) {
+		return nil
+	}
+	return err
 }
 
 func NewPartDir(dir string) (*os.File, error) {
@@ -63,7 +72,8 @@ func SweepDirs(dir string) {
 		if err != nil {
 			continue
 		}
-		if unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB) == nil {
+		fi, err := f.Stat()
+		if err == nil && time.Since(fi.ModTime()) > time.Minute && unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB) == nil {
 			_ = os.RemoveAll(p)
 		}
 		f.Close()
