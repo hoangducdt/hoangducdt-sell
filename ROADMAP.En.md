@@ -39,7 +39,7 @@
 - [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
 - [ ] `6.171` `MEDIUM` Sell's file manager: browsing, cloud drives, file chooser, archives (after `6.170`) → `docs/6.171-file-manager.En.md`
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
-- [ ] `6.172` `LOW` Sell's own login manager (service + Quickshell greeter, fast user switching) sharing the lock screen's code; no third party, SDDM goes once it is done → `docs/6.172-greeter.En.md`
+- [ ] `6.172` `LOW` Sell's own login manager (6.172.4 in progress, service + Quickshell greeter, fast user switching) sharing the lock screen's code; no third party, SDDM goes once it is done → `docs/6.172-greeter.En.md`
 - [ ] `6.174` `LOW` Sell's own text editor: tabs, large files, find / replace, many encodings; written anew, no code converted from another app → `docs/6.174-text-editor.En.md`
 
 ## 5. Audit fixes
