@@ -24,14 +24,14 @@ test("typing is undone as one step, a pause starts another; saving keeps count",
     assert.equal(T.text(b), "abc");
     assert.ok(T.dirty(b));
     T.markSaved(b);
-    k = T.insert(b, k, "d", "type", 5100);
+    T.insert(b, k, "d", "type", 5100);
     assert.ok(T.dirty(b));
-    k = T.undo(b);
+    T.undo(b);
     assert.equal(T.text(b), "abc");
     assert.ok(!T.dirty(b));
-    k = T.undo(b);
+    T.undo(b);
     assert.equal(T.text(b), "ab");
-    k = T.undo(b);
+    T.undo(b);
     assert.equal(T.text(b), "");
     assert.equal(T.undo(b), null);
     T.redo(b); T.redo(b);
@@ -127,9 +127,9 @@ test("column selection and carets on more lines go by what is seen: tabs and wid
 test("whole lines: copy and cut without a selection, duplicate, move, indent", () => {
     const b = T.create("a\nb\nc");
     assert.equal(T.copied(b, [at(1, 0)]), "b\n");
-    let k = T.cut(b, [at(2, 1)]);
+    T.cut(b, [at(2, 1)]);
     assert.deepEqual(b.lines, ["a", "b"]);
-    k = T.duplicate(b, [at(0, 1)]);
+    let k = T.duplicate(b, [at(0, 1)]);
     assert.deepEqual(b.lines, ["a", "a", "b"]);
     assert.deepEqual(heads(k), [[1, 1]]);
     k = T.moveRows(b, [at(2, 0)], -1);

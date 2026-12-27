@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const C = require("../lib/editcmds.js");
 const T = require("../lib/edittools.js");
-const I = require("../lib/i18n.js");
 const fs = require("node:fs"), path = require("node:path");
 
 test("every command has one name, a group, a translation, and keys nobody else has", () => {
