@@ -7,6 +7,9 @@ import qs.components
 import "../../../lib/filebrowser.js" as FB
 import "../../../lib/fuzzy.js" as Fz
 import "../../../lib/viewer.js" as V
+import "../../../lib/localsend.js" as LS
+import "../../../lib/launcher.js" as L
+import "../../../lib/clipboard.js" as C
 
 FloatingWindow {
     id: win
@@ -25,6 +28,9 @@ FloatingWindow {
     property string viewMode: "large"
     property bool ext: true
     property bool compact: false
+    property var pickState: FB.NO_PICK
+    readonly property var userConfig: { try { return JSON.parse(configStore.text()); } catch (e) { return {}; } }
+    readonly property var status: FB.statusLine(shown, pickState)
     readonly property var viewKeys: [Qt.Key_1, Qt.Key_2, Qt.Key_3, Qt.Key_4, Qt.Key_5, Qt.Key_6, Qt.Key_Exclam, Qt.Key_At, Qt.Key_NumberSign, Qt.Key_Dollar, Qt.Key_Percent, Qt.Key_AsciiCircum]
     property bool preview: false
     property var sort: ({ key: "name", desc: false })
@@ -51,6 +57,12 @@ FloatingWindow {
     }
     function settings(): var { return { view: viewMode, ext, compact, hidden, preview, sort }; }
     function picked(key: string): void {
+        if (key === "pick:all") { pickState = FB.pickAll(shown); return; }
+        if (key === "pick:none") { pickState = FB.pickNone(); return; }
+        if (key === "pick:invert") { pickState = FB.pickInvert(pickState, shown); return; }
+        const dir = FB.realPath(here);
+        if (key === "terminal") { if (dir) Quickshell.execDetached(FB.inDirArgv(dir, [L.terminalOf(userConfig)])); return; }
+        if (key === "copydir") { if (dir) { const c = C.copyTextCmd(dir); Quickshell.execDetached({ command: c.command, environment: c.environment }); } return; }
         const st = FB.applyMenu(settings(), key);
         viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; sort = st.sort;
     }
@@ -66,7 +78,7 @@ FloatingWindow {
         if (e.d) go(e.p, newTab);
         else if (!e.b) Quickshell.execDetached(["gio", "open", FB.uri(e.p)]);
     }
-    onHereChanged: entries = []
+    onHereChanged: { entries = []; pickState = FB.NO_PICK; }
     Component.onCompleted: {
         const st = FB.loadState(store.text(), home, given);
         tabSet = st.tabSet;
@@ -91,6 +103,11 @@ FloatingWindow {
         id: saving
         interval: 400
         onTriggered: win.save()
+    }
+    FileView {
+        id: configStore
+        path: Paths.configFile
+        printErrors: false
     }
     FileView {
         id: store
@@ -141,6 +158,8 @@ FloatingWindow {
             else if (ctrl && k === Qt.Key_F || k === Qt.Key_F3) nav.findHere();
             else if (ctrl && k === Qt.Key_H) win.hidden = !win.hidden;
             else if (alt && k === Qt.Key_P) win.preview = !win.preview;
+            else if (ctrl && k === Qt.Key_A) win.pickState = FB.pickAll(win.shown);
+            else if (k === Qt.Key_Escape && win.pickState.sel.length) win.pickState = FB.pickNone();
             else if (ctrl && shift && win.viewKeys.indexOf(k) >= 0) win.viewMode = ["xl", "large", "medium", "small", "list", "details"][win.viewKeys.indexOf(k) % 6];
             else if (ctrl && k === Qt.Key_1) win.viewMode = "large";
             else if (ctrl && k === Qt.Key_2) win.viewMode = "details";
@@ -182,12 +201,7 @@ FloatingWindow {
                 ToolMenuButton { id: sortButton; icon: "swap_vert"; text: I18n.tr("Sắp xếp"); onClicked: win.dropMenu(FB.sortMenu(win.sort), sortButton) }
                 ToolMenuButton { id: viewButton; icon: "view_list"; text: I18n.tr("Xem"); onClicked: win.dropMenu(FB.viewMenu(win.settings()), viewButton) }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
-                StyledText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: win.shownDir === win.here ? I18n.tr("%1 mục").arg(win.shown.length) : ""
-                    color: Theme.colors.m3onSurfaceVariant
-                    size: "small"
-                }
+                ToolMenuButton { id: moreButton; icon: "more_horiz"; menu: false; onClicked: win.dropMenu(FB.moreMenu(win.shown.length, win.pickState.sel.length), moreButton) }
             }
 
             ToolMenuButton {
@@ -198,9 +212,26 @@ FloatingWindow {
                 toggled: win.preview
                 onClicked: win.preview = !win.preview
             }
+            Item {
+                id: statusBar
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: Theme.spacing.normal; rightMargin: Theme.spacing.small }
+                height: 30
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "small"
+                    color: Theme.colors.m3onSurfaceVariant
+                    text: win.shownDir !== win.here ? "" : I18n.tr("%1 mục").arg(win.status.count)
+                        + (win.status.picked ? "   |   " + I18n.tr("%1 mục đã chọn").arg(win.status.picked) + (win.status.bytes ? "  " + LS.sizeText(win.status.bytes) : "") : "")
+                }
+                Row {
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    IconButton { icon: "view_list"; iconSize: 16; tooltip: I18n.tr("Chi tiết"); toggled: win.viewMode === "details"; onClicked: win.viewMode = "details" }
+                    IconButton { icon: "grid_view"; iconSize: 16; tooltip: I18n.tr("Biểu tượng lớn"); toggled: win.viewMode === "large"; onClicked: win.viewMode = "large" }
+                }
+            }
             StyledRect {
                 id: content
-                anchors { left: parent.left; right: parent.right; top: tools.bottom; bottom: parent.bottom; margins: Theme.spacing.small }
+                anchors { left: parent.left; right: parent.right; top: tools.bottom; bottom: statusBar.top; margins: Theme.spacing.small; bottomMargin: 0 }
                 radius: Theme.rounding.normal
                 color: Theme.colors.m3surface
 
@@ -234,6 +265,8 @@ FloatingWindow {
                     onSorting: key => win.sortBy(key)
                     onOpened: (e, newTab) => win.opened(e, newTab)
                     onMenu: (e, p) => entryMenu.show(e, p)
+                    pickState: win.pickState
+                    onPicking: (i, how) => win.pickState = FB.pick(win.pickState, win.shown, i, how)
                 }
                 Column {
                     anchors.centerIn: view

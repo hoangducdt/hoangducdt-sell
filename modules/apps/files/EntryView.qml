@@ -25,6 +25,19 @@ Item {
     readonly property Item view: grid ? gridView : listView
     signal opened(var entry, bool newTab)
     signal menu(var entry, point at)
+    property var pickState: FB.NO_PICK
+    readonly property var pickedSet: pickState.sel.reduce((o, p) => { o[p] = true; return o; }, {})
+    signal picking(int index, string how)
+    property bool clicking: false
+    function clicked(i: int, m: var): void {
+        const ctrl = m.modifiers & Qt.ControlModifier, shift = m.modifiers & Qt.ShiftModifier;
+        clicking = true;
+        currentIndex = i;
+        clicking = false;
+        if (m.button === Qt.RightButton && pickedSet[entries[i].p]) return;
+        picking(i, ctrl && shift ? "addrange" : shift ? "range" : ctrl ? "toggle" : "one");
+    }
+    onCurrentIndexChanged: if (!clicking && currentIndex >= 0) picking(currentIndex, "one")
 
     readonly property var jumpKeys: ({ [Qt.Key_Home]: "home", [Qt.Key_End]: "end", [Qt.Key_PageUp]: "pageup", [Qt.Key_PageDown]: "pagedown" })
     function jumpKey(view: var, e: var, page: int): void {
@@ -64,7 +77,9 @@ Item {
             StyledRect {
                 anchors { fill: parent; margins: 3 }
                 radius: Theme.rounding.small
-                color: cell.index === gridView.currentIndex ? Theme.colors.m3secondaryContainer : "transparent"
+                color: root.pickedSet[cell.modelData.p] ? Theme.colors.m3secondaryContainer : "transparent"
+                border.width: cell.index === gridView.currentIndex && gridView.activeFocus ? 1 : 0
+                border.color: Theme.colors.m3outline
                 Item {
                     id: pic
                     x: root.wide ? 6 : (parent.width - width) / 2
@@ -102,7 +117,7 @@ Item {
                     opacity: cell.modelData.h ? 0.6 : 1
                 }
                 StateLayer {
-                    onActivated: m => { gridView.currentIndex = cell.index; gridView.forceActiveFocus(); if (m.button === Qt.MiddleButton && cell.modelData.d) root.open(cell.index, true); else if (m.button === Qt.RightButton) root.menu(cell.modelData, mapToItem(null, m.x, m.y)); }
+                    onActivated: m => { root.clicked(cell.index, m); gridView.forceActiveFocus(); if (m.button === Qt.MiddleButton && cell.modelData.d) root.open(cell.index, true); else if (m.button === Qt.RightButton) root.menu(cell.modelData, mapToItem(null, m.x, m.y)); }
                     onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(cell.index, false); }
                 }
             }
@@ -151,7 +166,14 @@ Item {
             width: listView.width
             height: root.rowH
             radius: Theme.rounding.small
-            color: index === listView.currentIndex ? Theme.colors.m3secondaryContainer : "transparent"
+            readonly property var join: FB.joins(root.entries, root.pickedSet, index)
+            topLeftRadius: join.up ? 0 : Theme.rounding.small
+            topRightRadius: join.up ? 0 : Theme.rounding.small
+            bottomLeftRadius: join.down ? 0 : Theme.rounding.small
+            bottomRightRadius: join.down ? 0 : Theme.rounding.small
+            color: root.pickedSet[line.modelData.p] ? Theme.colors.m3secondaryContainer : "transparent"
+            border.width: index === listView.currentIndex && listView.activeFocus && !join.up && !join.down ? 1 : 0
+            border.color: Theme.colors.m3outline
             Row {
                 anchors { fill: parent; leftMargin: Theme.padding.normal }
                 spacing: Theme.spacing.normal
@@ -161,7 +183,7 @@ Item {
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: 90; horizontalAlignment: Text.AlignRight; text: line.modelData.d ? "" : LS.sizeText(line.modelData.s); color: Theme.colors.m3onSurfaceVariant; marquee: false }
             }
             StateLayer {
-                onActivated: m => { listView.currentIndex = line.index; listView.forceActiveFocus(); if (m.button === Qt.MiddleButton && line.modelData.d) root.open(line.index, true); else if (m.button === Qt.RightButton) root.menu(line.modelData, mapToItem(null, m.x, m.y)); }
+                onActivated: m => { root.clicked(line.index, m); listView.forceActiveFocus(); if (m.button === Qt.MiddleButton && line.modelData.d) root.open(line.index, true); else if (m.button === Qt.RightButton) root.menu(line.modelData, mapToItem(null, m.x, m.y)); }
                 onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(line.index, false); }
             }
         }

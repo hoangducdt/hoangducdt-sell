@@ -55,7 +55,8 @@ Item {
                         label: I18n.tr(slot.modelData.label || "")
                         check: slot.modelData.sep ? -1 : slot.modelData.check
                         radio: !!slot.modelData.radio
-                        onActivated: { root.hide(); root.picked(slot.modelData.key); }
+                        dim: !!slot.modelData.dim
+                        onActivated: if (!slot.modelData.dim) { root.hide(); root.picked(slot.modelData.key); }
                     }
                 }
             }

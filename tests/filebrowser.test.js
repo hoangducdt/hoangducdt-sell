@@ -348,3 +348,66 @@ test("applyMenu: a picked key changes the matching setting and nothing else", ()
     assert.deepEqual(B.applyMenu(st, "toggle:sort"), st);
     assert.equal(st.view, "large");
 });
+
+test("pick: a click selects one, Ctrl toggles, Shift selects the range from the anchor, Ctrl+Shift adds the range", () => {
+    const e = ["a", "b", "c", "d", "e"].map(n => ({ p: "/" + n, n }));
+    let s = B.pick(B.NO_PICK, e, 1, "one");
+    assert.deepEqual([s.sel, s.anchor], [["/b"], 1]);
+    s = B.pick(s, e, 3, "toggle");
+    assert.deepEqual([s.sel, s.anchor], [["/b", "/d"], 3]);
+    s = B.pick(s, e, 1, "toggle");
+    assert.deepEqual(s.sel, ["/d"]);
+    s = B.pick(B.pick(B.NO_PICK, e, 1, "one"), e, 3, "range");
+    assert.deepEqual([s.sel, s.anchor], [["/b", "/c", "/d"], 1]);
+    s = B.pick(s, e, 0, "range");
+    assert.deepEqual(s.sel, ["/a", "/b"]);
+    s = B.pick(B.pick(B.NO_PICK, e, 4, "one"), e, 0, "addrange");
+    assert.deepEqual(s.sel, ["/a", "/b", "/c", "/d", "/e"]);
+    assert.deepEqual(B.pick(s, e, 9, "one"), s);
+});
+
+test("pickAll / pickNone / pickInvert, and picked() keeps only what is still shown, in list order", () => {
+    const e = ["a", "b", "c"].map(n => ({ p: "/" + n, n }));
+    assert.deepEqual(B.pickAll(e).sel, ["/a", "/b", "/c"]);
+    assert.deepEqual(B.pickNone().sel, []);
+    assert.deepEqual(B.pickInvert(B.pick(B.NO_PICK, e, 1, "one"), e).sel, ["/a", "/c"]);
+    const s = { sel: ["/c", "/gone", "/a"], anchor: 0 };
+    assert.deepEqual(B.picked(s, e).map(x => x.n), ["a", "c"]);
+});
+
+test("statusLine: how many shown, how many picked and the size of the picked files", () => {
+    const e = [{ p: "/d", n: "d", d: true }, { p: "/a", n: "a", s: 1500 }, { p: "/b", n: "b", s: 500 }];
+    assert.deepEqual(B.statusLine(e, B.NO_PICK), { count: 3, picked: 0, bytes: 0 });
+    assert.deepEqual(B.statusLine(e, { sel: ["/a", "/b", "/d"], anchor: 0 }), { count: 3, picked: 3, bytes: 2000 });
+});
+
+test("inDirArgv: runs the program inside the folder through sh, and does not run it when the folder is gone", () => {
+    const { execFileSync, spawnSync } = require("node:child_process");
+    const os = require("node:os"), path = require("node:path"), fs = require("node:fs");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fb-dir "));
+    try {
+        const a = B.inDirArgv(d, ["pwd"]);
+        assert.equal(a[0], "sh");
+        assert.equal(execFileSync(a[0], a.slice(1), { encoding: "utf8" }).trim(), fs.realpathSync(d));
+        const gone = B.inDirArgv(path.join(d, "nope"), ["echo", "ran"]);
+        const r = spawnSync(gone[0], gone.slice(1), { encoding: "utf8" });
+        assert.notEqual(r.status, 0);
+        assert.equal(r.stdout, "");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("moreMenu: select all / none / invert, then terminal and copy folder path; the select items only when there is something to pick", () => {
+    assert.deepEqual(B.moreMenu(3, 1).filter(i => i.key).map(i => i.key), ["pick:all", "pick:none", "pick:invert", "terminal", "copydir"]);
+    assert.deepEqual(B.moreMenu(0, 0).filter(i => i.key).map(i => i.key), ["terminal", "copydir"]);
+    assert.ok(B.moreMenu(3, 0).find(i => i.key === "pick:none").dim);
+});
+
+test("joins: a picked row joins the picked rows right above and below it, so a run is drawn as one block", () => {
+    const e = ["a", "b", "c", "d", "e"].map(n => ({ p: "/" + n }));
+    const on = { "/b": true, "/c": true, "/d": true };
+    assert.deepEqual(B.joins(e, on, 1), { up: false, down: true });
+    assert.deepEqual(B.joins(e, on, 2), { up: true, down: true });
+    assert.deepEqual(B.joins(e, on, 3), { up: true, down: false });
+    assert.deepEqual(B.joins(e, on, 0), { up: false, down: false });
+    assert.deepEqual(B.joins(e, { "/a": true, "/e": true }, 4), { up: false, down: false });
+});
