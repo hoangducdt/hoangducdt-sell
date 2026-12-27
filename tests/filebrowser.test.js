@@ -648,3 +648,11 @@ test("loadState: several folders given (a file manager gets %F) open one tab eac
     assert.equal(B.loadState("", "/h", Array.from({ length: 40 }, (_, i) => "/g" + i)).tabSet.tabs.length, B.MAX_TABS);
     assert.deepEqual(B.loadState("", "/h", ["rel", "/ok"]).tabSet.tabs.map(t => t.hist), [["/ok"]]);
 });
+
+test("writeItems: cut, copy, rename for anything; trash only with a path gio can take (not for a name that is not UTF-8)", () => {
+    assert.deepEqual(B.writeItems({ p: "/h/a.txt" }), ["cut", "copyItem", "rename", "trash"]);
+    assert.deepEqual(B.writeItems({ p: "/h/d", d: true }), ["cut", "copyItem", "rename", "trash"]);
+    assert.deepEqual(B.writeItems({ p: "/h/gone", b: true, l: true }), ["cut", "copyItem", "rename", "trash"]);
+    assert.deepEqual(B.writeItems({ p: "/h/a%FF.txt" }), ["cut", "copyItem", "rename"]);
+    assert.deepEqual(B.writeItems(null), []);
+});

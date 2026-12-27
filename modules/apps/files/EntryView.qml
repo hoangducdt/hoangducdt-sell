@@ -58,6 +58,7 @@ Item {
 
     function open(i: int, newTab: bool): void { if (i >= 0 && i < entries.length) opened(entries[i], newTab); }
     function thumbOf(e: var): string { const f = thumbs[e.p]; return f ? FB.uri(f) : ""; }
+    function focusView(): void { (grid ? gridView : listView).forceActiveFocus(); }
     function tipText(e: var): string {
         return FB.tipRows(e, kinds).map(r => I18n.tr(r[0]) + ": " + (r[2] === "date" ? dateOf(r[1]) : r[2] === "size" ? LS.sizeText(r[1]) : r[2] === "word" ? I18n.tr(r[1]) : r[1])).join("\n");
     }

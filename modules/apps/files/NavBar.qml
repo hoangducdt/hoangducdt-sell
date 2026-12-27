@@ -14,6 +14,7 @@ Item {
     readonly property var parts: FB.crumbs(here, home)
     signal going(string path, bool newTab)
     signal stepping(string how)
+    signal finished()
 
     implicitHeight: 48
 
@@ -107,9 +108,10 @@ Item {
                 const t = text.trim(), p = FB.encode(t === "~" ? Paths.home : t.indexOf("~/") === 0 ? Paths.home + t.slice(1) : t);
                 visible = false;
                 if (p) root.going(p.length > 1 ? p.replace(/\/+$/, "") : p, false);
+                root.finished();
             }
             onActiveFocusChanged: if (!activeFocus) visible = false
-            Keys.onEscapePressed: visible = false
+            Keys.onEscapePressed: { visible = false; root.finished(); }
         }
     }
 

@@ -124,6 +124,8 @@ flowchart TD
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
     SVC["systemd user service: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount each drive's folder"| OD
+    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js"] -->|"JSON lines: list, watch, copy, move, rename, mkdir; progress, name clash questions"| FM
+    APPF -->|"gio trash; undo: scripts/trash-restore.sh reads .trashinfo"| TRASH["freedesktop trash"]
     FM["files/ sell-files: Go helper"] -->|"freedesktop thumbnails, makers run inside bwrap"| TH["~/.cache/thumbnails/"]
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblems: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton game + native/fps-layer (SELL_FPS=1)"] -->|"frametimes over ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S

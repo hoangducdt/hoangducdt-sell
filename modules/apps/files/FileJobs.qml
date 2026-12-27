@@ -1,0 +1,107 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.services
+import "../../../lib/fileops.js" as O
+import "../../../lib/filebrowser.js" as FB
+
+Item {
+    id: root
+
+    required property var backend
+    property var board: O.clip("", [])
+    property var undos: []
+    property var jobs: ({})
+    property var progress: null
+    property var clash: null
+    readonly property bool busy: Object.keys(jobs).length > 0 || trasher.running
+    readonly property bool canPaste: O.pasteOp(board) !== ""
+
+    signal said(string text)
+    signal made(string path)
+
+    function _start(op: string, line: string, info: var): void {
+        if (!line) return;
+        const id = JSON.parse(line).id;
+        const next = Object.assign({}, jobs);
+        next[id] = Object.assign({ op }, info || {});
+        jobs = next;
+        backend.send(line);
+    }
+    function _end(id: int): var {
+        const job = jobs[id];
+        if (!job) return null;
+        const next = Object.assign({}, jobs);
+        delete next[id];
+        jobs = next;
+        if (progress && progress.id === id) progress = null;
+        if (clash && clash.id === id) clash = null;
+        return job;
+    }
+    function _remember(step: var): void { if (step) undos = undos.concat([step]).slice(-30); }
+
+    function cut(paths: var): void { board = O.clip("cut", paths); said(I18n.tr("Đã cắt %1 mục").arg(board.paths.length)); }
+    function copy(paths: var): void { board = O.clip("copy", paths); said(I18n.tr("Đã chép %1 mục").arg(board.paths.length)); }
+    function paste(dir: string): void {
+        const op = O.pasteOp(board);
+        if (!op) return;
+        _start(op, O.copyLine(backend.nextId++, op, board.paths, dir), { undo: true });
+        board = O.afterPaste(board);
+    }
+    function mkdir(dir: string, name: string): void { _start("mkdir", O.mkdirLine(backend.nextId++, dir, name), { undo: true, select: true }); }
+    function rename(path: string, name: string): void { _start("rename", O.renameLine(backend.nextId++, path, name), { undo: true, select: true }); }
+    function trash(paths: var, keep: bool): void {
+        const real = paths.map(p => FB.realPath(p)).filter(p => p !== "");
+        if (!real.length || trasher.running) return;
+        trasher.paths = real;
+        trasher.keep = keep !== false;
+        trasher.restoring = false;
+        trasher.command = O.trashArgv(real);
+        trasher.running = true;
+    }
+    function answer(how: string, all: bool): void { if (clash) backend.send(O.answerLine(clash.id, how, all)); clash = null; }
+    function cancel(): void { for (const id in jobs) backend.send(O.cancelLine(Number(id))); }
+    function undo(): void {
+        if (!undos.length || busy) return;
+        const step = undos[undos.length - 1];
+        undos = undos.slice(0, -1);
+        if (step.kind === "trash") trash(step.paths, false);
+        else if (step.kind === "rename") _start("rename", O.renameLine(backend.nextId++, step.path, step.name), { select: true });
+        else if (step.kind === "move") for (const g of step.groups) _start("move", O.copyLine(backend.nextId++, "move", g.src, g.dir), {});
+        else if (step.kind === "restore" && !trasher.running) {
+            trasher.paths = step.paths;
+            trasher.restoring = true;
+            trasher.keep = false;
+            trasher.command = O.restoreArgv(Quickshell.shellDir, step.paths);
+            trasher.running = true;
+        }
+        said(I18n.tr("Đã hoàn tác"));
+    }
+
+    Connections {
+        target: root.backend
+        function onJobProgress(m: var): void { if (root.jobs[m.id]) root.progress = { id: m.id, share: O.progressShare(m), name: m.name || "" }; }
+        function onJobClash(m: var): void { if (root.jobs[m.id]) root.clash = m; }
+        function onFailed(id: int, code: string): void { if (root._end(id)) root.said(I18n.tr(O.errorKey(code))); }
+        function onJobDone(m: var): void {
+            const job = root._end(m.id);
+            if (!job) return;
+            if (job.undo) root._remember(O.undoFor(m));
+            const failed = m.failed || [];
+            if (failed.length) root.said(I18n.tr(O.errorKey(failed[0].code)) + ": " + failed[0].name + (failed.length > 1 ? " (+" + (failed.length - 1) + ")" : ""));
+            else if (m.cancelled) root.said(I18n.tr("Đã dừng"));
+            if (job.select && m.made && m.made.length) root.made(m.made[0].to);
+        }
+    }
+    Process {
+        id: trasher
+        property var paths: []
+        property bool restoring: false
+        property bool keep: true
+        onExited: code => {
+            if (code !== 0) { root.said(restoring ? I18n.tr("Không khôi phục được từ thùng rác") : I18n.tr("Không đưa được vào thùng rác")); return; }
+            if (keep) root._remember(O.undoFor({ op: "trash", paths: paths }));
+            root.said(restoring ? I18n.tr("Đã khôi phục %1 mục").arg(paths.length) : I18n.tr("Đã đưa %1 mục vào thùng rác").arg(paths.length));
+        }
+    }
+}
