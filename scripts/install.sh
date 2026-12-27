@@ -84,11 +84,16 @@ strip_lines() {
 }
 
 odbuild="${SELL_ONEDRIVE_BUILD:-$repo/scripts/onedrive-build.sh}"
+fbuild="${SELL_FILES_BUILD:-$repo/scripts/files-build.sh}"
 
 if [ "$MODE" = uninstall ]; then
     if [ "$(bash "$odbuild" --check 2>/dev/null)" != missing ]; then
         say "$(t "Gỡ OneDrive (giữ đăng nhập và dữ liệu)")"
         run bash "$odbuild" --uninstall || true
+    fi
+    if [ "$(bash "$fbuild" --check 2>/dev/null)" != missing ]; then
+        say "$(t "Gỡ chương trình nền của trình quản lý tệp")"
+        run bash "$fbuild" --uninstall || true
     fi
     say "$(t "Bỏ symlink ~/.config/quickshell/hoangducdt")"
     [ -L "$cfg/quickshell/hoangducdt" ] && run rm -f "$cfg/quickshell/hoangducdt"
@@ -183,6 +188,8 @@ OD_DO=0 OD_ON=()
 for a in onedrive gdrive; do [[ " ${chosen[*]} " == *" $a "* ]] && OD_DO=1 && OD_ON+=("$a"); done
 if [ "$OD_DO" = 1 ]; then :; elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" --check 2>/dev/null)" = stale ]; then OD_DO=1; fi
 [ "$OD_DO" = 1 ] && total=$((total + 1))
+FILES_DO=0
+if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$fbuild" --check 2>/dev/null)" = stale ]; then FILES_DO=1; total=$((total + 1)); fi
 
 MISSING=()
 install_pkgs() {
@@ -285,6 +292,14 @@ if [ "$OD_DO" = 1 ]; then
         [ -n "$OD_WARN" ] || OD_WARN="$(t "build không xong — chạy lại install.sh")"
     fi
     rm -f -- "$tmpd_od"
+fi
+
+if [ "$FILES_DO" = 1 ]; then
+    progress "$(t "Trình quản lý tệp: build lại chương trình nền")"
+    if [ "$DRY" = 1 ]; then run bash "$fbuild"
+    elif ! out="$(bash "$fbuild" </dev/null 2>&1)"; then
+        echo "$(t "Cảnh báo: chưa build lại được trình quản lý tệp — %1" "${out##*$'\n'}")" >&2
+    fi
 fi
 
 progress "$(t "Liên kết cấu hình (qs -c hoangducdt)")"

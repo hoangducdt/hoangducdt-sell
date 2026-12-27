@@ -65,6 +65,7 @@ mindmap
       app – mở một app của Sell · desktop-entries – mục ứng dụng của các app
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket · pad-rumble – rung thử tay cầm · pad-read – đọc tay cầm riêng cho phần thử · mouse-dpi – đọc mức DPI của chuột Razer
       onedrive-build – build sell-onedrive, menu Nautilus, hai dịch vụ người dùng: OneDrive, Google Drive
+      files-build – build sell-files · go-build: dựng Go với cấu hình go của người dùng bị tắt, dùng chung
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
       lint · smoke-headless · smoke-tour – mở mọi phần trong niri headless, CI · codeql – CodeQL như CI, trên máy · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · icon-index – tra tệp icon · link · install · i18n – thông báo vi/en/zh
@@ -75,6 +76,8 @@ mindmap
       trang web công khai trên GitHub Pages qua pages.yml: content.js – chữ 3 ngôn ngữ · drive, privacy – Sell Drive cho màn đồng ý OAuth Google · style.css, app.js · dựng bằng scripts/gen-site, hướng dẫn lấy từ README, màu từ lib/palette
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
+    files/
+      sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap
     onedrive/
       daemon Go OneDrive – cmd/sell-onedrive · cmd/gdrive-probe: thử đăng nhập Google Drive, chỉ đọc · remote: interface Drive chung cho mọi nhà cung cấp · graph: OneDrive – HTTP thử lại, 429, cài đặt remote.Drive · gdrive: Google Drive – tên trùng, trang liên kết, không ghi đè bản mới hơn · auth: device code, token 0600; Google qua trình duyệt, token trong vòng khoá · quickxor · backup: chuyển Màn hình nền, Tài liệu, Ảnh vào OneDrive · graphtest, gdrivetest: máy chủ giả cho test
       store: SQLite nguồn sự thật, inode bền · delta: đồng bộ /delta, giữ thay đổi cục bộ
@@ -119,6 +122,7 @@ flowchart TD
     OD -->|"queue: PUT, phiên tải lên, PATCH, DELETE; kiểm cTag trước khi ghi"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: tuỳ chọn"] --> OD
     SVC["systemd người dùng: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount thư mục của từng ổ"| OD
+    FM["files/ sell-files: tiến trình nền Go"] -->|"ảnh thu nhỏ freedesktop, bộ tạo chạy trong bwrap"| TH["~/.cache/thumbnails/"]
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblem: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
     GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: panel nào mở, tab nào"]

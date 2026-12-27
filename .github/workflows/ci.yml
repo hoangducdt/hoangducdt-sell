@@ -43,6 +43,10 @@ jobs:
         run: actionlint
   go:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [onedrive, files]
     container:
       image: archlinux:latest
       options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined
@@ -51,18 +55,19 @@ jobs:
         run: pacman -Syu --noconfirm --needed go gcc git fuse3 python xdg-user-dirs
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: gofmt
-        working-directory: onedrive
+        working-directory: ${{ matrix.module }}
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - name: go vet
-        working-directory: onedrive
+        working-directory: ${{ matrix.module }}
         run: go vet ./...
       - name: staticcheck
-        working-directory: onedrive
+        working-directory: ${{ matrix.module }}
         run: go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
       - name: go test
-        working-directory: onedrive
+        working-directory: ${{ matrix.module }}
         run: go test -race ./...
       - name: mount tests ran (not skipped for want of FUSE)
+        if: matrix.module == 'onedrive'
         working-directory: onedrive
         run: |
           go test -count=1 -v -run 'TestGoogleDriveMount|TestMountGoneEndsRun' ./cmd/sell-onedrive > "$RUNNER_TEMP/mount.log" 2>&1 || { cat "$RUNNER_TEMP/mount.log"; exit 1; }

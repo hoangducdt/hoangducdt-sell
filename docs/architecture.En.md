@@ -65,6 +65,7 @@ mindmap
       app – opens one of Sell's apps · desktop-entries – the apps' application entries
       fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test · pad-read – read the gamepad for the tester alone · mouse-dpi – reads a Razer mouse's DPI level
       onedrive-build – build sell-onedrive, install the Nautilus menu and two user services: OneDrive, Google Drive
+      files-build – build sell-files · go-build: Go build with the user's go settings turned off, shared
       ai-* · voice · sddm · plymouth
       packages/polkit root helper
       lint · smoke-headless · smoke-tour – opens every part in a headless niri, CI · codeql – CodeQL as in CI, locally · quickshell-next – weekly CI · gen-settings-index · gen-emoji – emoji set · gen-material-icons – icon names for the picker · icon-index – finds icon files · link · install · i18n – vi/en/zh messages
@@ -75,6 +76,8 @@ mindmap
       public web site on GitHub Pages through pages.yml: content.js – words in 3 languages · drive, privacy – Sell Drive for the Google OAuth consent screen · style.css, app.js · built by scripts/gen-site, guide from the README, colours from lib/palette
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
+    files/
+      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap
     onedrive/
       OneDrive Go daemon – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive sign-in trial, read-only · remote: the Drive interface every provider shares · graph: OneDrive – HTTP retries, 429, implements remote.Drive · gdrive: Google Drive – duplicate names, link pages, newer versions never overwritten · auth: device code, token 0600; Google through the browser, token in the keyring · quickxor · backup: move Desktop, Documents and Pictures into OneDrive · graphtest, gdrivetest: fake servers for tests
       store: SQLite source of truth, persistent inodes · delta: /delta sync preserves local changes
@@ -119,6 +122,7 @@ flowchart TD
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
     SVC["systemd user service: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount each drive's folder"| OD
+    FM["files/ sell-files: Go helper"] -->|"freedesktop thumbnails, makers run inside bwrap"| TH["~/.cache/thumbnails/"]
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblems: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton game + native/fps-layer (SELL_FPS=1)"] -->|"frametimes over ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: which panel is open, which tab"]
