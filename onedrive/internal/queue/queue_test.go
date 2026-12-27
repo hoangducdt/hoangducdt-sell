@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -586,21 +587,39 @@ func TestFolderDeleteCoversItsFiles(t *testing.T) {
 func TestFilesUploadInParallel(t *testing.T) {
 	e := setup(t)
 	e.sync(t)
-	e.srv.WriteDelay = 80 * time.Millisecond
+	meet := make(chan struct{})
+	var mu sync.Mutex
+	here, alone := 0, 0
+	e.srv.BeforePut = func() {
+		mu.Lock()
+		here++
+		group := meet
+		if here%Parallel == 0 {
+			close(meet)
+			meet = make(chan struct{})
+		}
+		mu.Unlock()
+		select {
+		case <-group:
+		case <-time.After(10 * time.Second):
+			mu.Lock()
+			alone++
+			mu.Unlock()
+		}
+	}
 	root := n(e.d.RootID)
-	for i := 0; i < 8; i++ {
+	for i := 0; i < 2*Parallel; i++ {
 		e.newFile(t, root, fmt.Sprintf("f%d.txt", i), "x")
 	}
-	start := time.Now()
 	st := e.run(t)
-	if st.Uploaded != 8 {
+	if st.Uploaded != 2*Parallel {
 		t.Fatalf("%+v", st)
 	}
-	if m := e.srv.MaxInflight(); m < 3 || m > Parallel {
-		t.Fatalf("%d at once, want 3..%d", m, Parallel)
+	if here != 2*Parallel || alone != 0 {
+		t.Fatalf("%d uploads, %d never met %d at once", here, alone, Parallel)
 	}
-	if d := time.Since(start); d > 8*80*time.Millisecond*3/4 {
-		t.Fatalf("took %v: not in parallel", d)
+	if m := e.srv.MaxInflight(); m != Parallel {
+		t.Fatalf("%d at once, want %d", m, Parallel)
 	}
 }
 

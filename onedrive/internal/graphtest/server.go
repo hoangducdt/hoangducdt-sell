@@ -33,7 +33,7 @@ type Server struct {
 	Decline       bool
 	KeepRefresh   bool
 	AccessTTL     int
-	WriteDelay    time.Duration
+	BeforePut     func()
 	DriveJSON     string
 
 	mu          sync.Mutex
@@ -200,8 +200,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(s.DriveJSON))
 	default:
-		if r.Method == http.MethodPut && s.WriteDelay > 0 {
-			time.Sleep(s.WriteDelay)
+		if r.Method == http.MethodPut && s.BeforePut != nil {
+			s.BeforePut()
 		}
 		s.mu.Lock()
 		if r.Method == http.MethodGet && (s.routeContent(w, r) || s.serveDownload(w, r)) || s.routeWrite(w, r) {
