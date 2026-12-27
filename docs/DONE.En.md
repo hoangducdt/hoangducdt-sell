@@ -322,6 +322,7 @@
 - [x] `6.167` Missing settings, round 3: break screen duration, first monitor, tab indicator, random MAC and hidden Wi-Fi, window rule conditions (2026-12-22; code + tests + headless niri; real Wi-Fi and two real monitors not verified) → `docs/6.167-settings-gaps-3.En.md`
 - [x] `6.168` A Razer mouse's pointer speed (DPI) button: the OSD shows the level in use, the mouse tester has the button too (2026-12-22) → `docs/6.168-mouse-dpi-button.En.md`
 - [x] `6.170` Sell's image viewer and the frame for apps in their own process (2026-12-27; code + tests + nested niri) → `docs/6.170-image-viewer.En.md`
+- [x] `6.173` Sell's own clipboard store replacing cliphist: each entry encrypted as it is written, big pictures kept, turned on in Settings (2026-12-27; code + tests + nested niri) → `docs/6.173-clipboard-store.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification

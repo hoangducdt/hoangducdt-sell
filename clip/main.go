@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"sell-clip/internal/keyring"
 	"sell-clip/internal/vault"
@@ -35,7 +36,7 @@ const (
 const exportHeader = "hoangducdt-clipboard 1"
 
 var (
-	errUsage  = errors.New("usage: sell-clip store|replace ID|list|get ID|delete ID|undelete ID|forget|pin ID|unpin ID|tag ID [TAG…]|clear|reset|seal|unseal|unlock|status|export FILE|import FILE|import-cliphist")
+	errUsage  = errors.New("usage: sell-clip store|replace ID|list|get ID|thumb ID|delete ID|undelete ID|forget|pin ID|unpin ID|tag ID [TAG…]|clear|reset|seal|unseal|unlock|status|export FILE|import FILE|import-cliphist")
 	errFormat = errors.New("not an exported clipboard history")
 )
 
@@ -65,8 +66,9 @@ func stateDir() string {
 type options struct {
 	dir, skip, to, pins, tags string
 	limits                    vault.Limits
-	ask, now, all             bool
+	ask, noAsk, now, all      bool
 	hours                     float64
+	pinText, side             int
 }
 
 func run(args []string, in io.Reader, out io.Writer) error {
@@ -82,11 +84,15 @@ func run(args []string, in io.Reader, out io.Writer) error {
 	fs.Int64Var(&o.limits.ItemBytes, "max-item-bytes", 0, "")
 	fs.Int64Var(&o.limits.Bytes, "max-bytes", 0, "")
 	fs.BoolVar(&o.ask, "ask", false, "")
+	fs.BoolVar(&o.noAsk, "no-ask", false, "")
 	switch op {
 	case "store":
 		fs.StringVar(&o.skip, "skip-if", "", "")
-	case "get":
+	case "list":
+		fs.IntVar(&o.pinText, "pin-text", 0, "")
+	case "get", "thumb":
 		fs.StringVar(&o.to, "to", "", "")
+		fs.IntVar(&o.side, "side", 512, "")
 	case "delete":
 		fs.BoolVar(&o.now, "now", false, "")
 	case "clear":
@@ -100,7 +106,7 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		return errUsage
 	}
 	rest := fs.Args()
-	want := map[string]int{"replace": 1, "get": 1, "delete": 1, "undelete": 1, "pin": 1, "unpin": 1, "export": 1, "import": 1,
+	want := map[string]int{"replace": 1, "get": 1, "thumb": 1, "delete": 1, "undelete": 1, "pin": 1, "unpin": 1, "export": 1, "import": 1,
 		"store": 0, "list": 0, "forget": 0, "clear": 0, "reset": 0, "seal": 0, "unseal": 0, "unlock": 0, "status": 0, "import-cliphist": 0}
 	if n, ok := want[op]; op == "tag" && len(rest) == 0 || op != "tag" && (!ok || len(rest) != n) {
 		return errUsage
@@ -108,13 +114,13 @@ func run(args []string, in io.Reader, out io.Writer) error {
 	if op == "store" && (!worthKeeping(os.Getenv("CLIPBOARD_STATE")) || exists(o.skip)) {
 		return nil
 	}
-	v, err := vault.Open(o.dir, keyring.SecretTool{Ask: o.ask || op == "unlock" || op == "seal" || op == "unseal"}, o.limits)
+	v, err := vault.Open(o.dir, keyring.SecretTool{Ask: !o.noAsk && (o.ask || op == "unlock" || op == "seal" || op == "unseal")}, o.limits)
 	if err != nil {
 		return err
 	}
 	var id int64
 	switch op {
-	case "replace", "get", "delete", "undelete", "pin", "unpin", "tag":
+	case "replace", "get", "thumb", "delete", "undelete", "pin", "unpin", "tag":
 		if op == "get" && rest[0] == "newest" {
 			if id, err = v.Newest(); err != nil {
 				return err
@@ -140,12 +146,14 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		}
 		return err
 	case "list":
-		return list(v, out)
+		return list(v, out, o.pinText)
 	case "get":
-		if o.to != "" {
-			return getTo(v, id, o.to)
+		return give(o.to, out, func(w io.Writer) error { return v.Get(id, w) })
+	case "thumb":
+		if o.side < 16 || o.side > 4096 {
+			return errUsage
 		}
-		return v.Get(id, out)
+		return give(o.to, out, func(w io.Writer) error { return v.Thumb(id, o.side, w) })
 	case "delete":
 		return v.Delete(id, o.now)
 	case "undelete":
@@ -212,7 +220,12 @@ func exists(p string) bool {
 	return err == nil
 }
 
-func list(v *vault.Vault, out io.Writer) error {
+type row struct {
+	vault.Item
+	Text string `json:"text,omitempty"`
+}
+
+func list(v *vault.Vault, out io.Writer, pinText int) error {
 	items, damaged, err := v.List()
 	if err != nil {
 		return err
@@ -222,7 +235,14 @@ func list(v *vault.Vault, out io.Writer) error {
 	enc.SetEscapeHTML(false)
 	for _, it := range items {
 		it.Hash = ""
-		if err := enc.Encode(it); err != nil {
+		r := row{Item: it}
+		if it.Pinned > 0 && pinText > 0 && it.Mime == "text/plain" {
+			var b bytes.Buffer
+			if err := v.Get(it.ID, &b); err == nil {
+				r.Text = string([]rune(b.String())[:min(pinText, utf8.RuneCount(b.Bytes()))])
+			}
+		}
+		if err := enc.Encode(r); err != nil {
 			return err
 		}
 	}
@@ -252,8 +272,11 @@ func writeFile(to string, fill func(io.Writer) error) error {
 	return err
 }
 
-func getTo(v *vault.Vault, id int64, to string) error {
-	return writeFile(to, func(w io.Writer) error { return v.Get(id, w) })
+func give(to string, out io.Writer, fill func(io.Writer) error) error {
+	if to == "" {
+		return fill(out)
+	}
+	return writeFile(to, fill)
 }
 
 func export(v *vault.Vault, to string) (n int, err error) {

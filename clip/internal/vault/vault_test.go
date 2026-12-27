@@ -607,3 +607,33 @@ func TestNewestSkipsADamagedOne(t *testing.T) {
 		t.Fatal(id, err)
 	}
 }
+
+func TestThumb(t *testing.T) {
+	v, _ := fresh(t, true, Limits{})
+	small, big := picture(t, 100, 40), picture(t, 1200, 300)
+	a, b := add(t, v, string(small)), add(t, v, string(big))
+	var out bytes.Buffer
+	must(t, v.Thumb(a, 256, &out))
+	if out.String() != string(small) {
+		t.Fatal("a small picture is not given as it is")
+	}
+	out.Reset()
+	must(t, v.Thumb(b, 256, &out))
+	if c, err := png.DecodeConfig(&out); err != nil || c.Width != 256 || c.Height != 64 {
+		t.Fatal(c, err)
+	}
+	if err := v.Thumb(add(t, v, "text"), 256, io.Discard); !errors.Is(err, ErrNoThumb) {
+		t.Fatal(err)
+	}
+}
+
+func TestShrinkKeepsColoursNextToClearPixels(t *testing.T) {
+	m := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+	for i := 0; i < len(m.Pix); i += 8 {
+		copy(m.Pix[i:], []byte{200, 100, 50, 255})
+	}
+	s := Shrink(m, 2)
+	if got := s.Pix[:4]; !slices.Equal(got, []byte{200, 100, 50, 127}) {
+		t.Fatal(got)
+	}
+}

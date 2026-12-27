@@ -8,12 +8,25 @@ import "../lib/clipboard.js" as C
 import "../lib/gamemode.js" as G
 import "../lib/cliptidy.js" as T
 import "../lib/clipimg.js" as CI
+import "../lib/clipstore.js" as CS
 import "../lib/cliptags.js" as Tg
 
 Singleton {
     id: root
 
-    property bool available: false
+    property var tools: ({})
+    readonly property bool sell: ClipCrypt.sell
+    readonly property string bin: ClipCrypt.bin
+    readonly property bool available: !!tools["wl-paste"] && (sell || !!tools["cliphist"])
+    property int damaged: 0
+    Connections {
+        target: ClipCrypt
+        function onReadyChanged(): void {
+            if (ClipCrypt.ready && root.viewing) root.refresh();
+            else if (!ClipCrypt.ready) { root.entries = []; root.storePins = []; }
+        }
+    }
+    onSellChanged: { entries = []; decoded = ({}); damaged = 0; if (viewing) refresh(); }
     readonly property bool paused: Config.get("clipboard.paused", false)
     readonly property bool recording: C.recording(available, paused) && ClipCrypt.ready
     function setPaused(on: bool): void { Config.set("clipboard.paused", on); }
@@ -39,13 +52,16 @@ Singleton {
     property var entries: []
     property bool viewing: false
     property var decoded: ({})
-    property var pins: []
+    property var pinList: []
+    property var storePins: []
+    readonly property var pins: sell ? storePins : pinList
     readonly property string pinsFile: Paths.stateDir + "/clip-pins.json"
 
     property var imageTools: []
     function openImage(entry: var, tool: string): void {
         if (!entry?.isImage) return;
-        const a = CI.openArgv(tool, imageFile(entry), CI.fileName(Paths.runtimeDir, Paths.appName, entry));
+        const to = CI.fileName(Paths.runtimeDir, Paths.appName, entry), t = CI.openArgv(tool, imageFile(entry), to);
+        const a = sell ? CS.openCmd(bin, entry.id, to, CI.toolArgv(tool, to)) : t;
         if (a.length) Quickshell.execDetached(a);
     }
     Process {
@@ -55,16 +71,24 @@ Singleton {
     }
     function copyText(text: string): void { Quickshell.execDetached(C.copyTextCmd(text)); }
     function copySecret(text: string): void {
-        Quickshell.execDetached(C.copySecretCmd(text));
+        if (sell) Quickshell.execDetached(CS.copySecretCmd(bin, text));
+        else Quickshell.execDetached(C.copySecretCmd(text));
     }
     function pin(entry: var): void {
-        if (!entry || entry.isImage || pinDecoder.running) return;
+        if (!entry || entry.isImage) return;
+        if (sell) { clean([bin, "pin", entry.id]); return; }
+        if (pinDecoder.running) return;
         pinDecoder.line = C.idOnly(entry.line);
         pinDecoder.running = true;
     }
-    function unpin(text: string): void { savePins(C.removePin(pins, text)); }
+    function pinOf(text: string): var { return storePins.find(p => p.text === text) ?? null; }
+    function copyPin(p: var): void {
+        if (sell && p.id) Quickshell.execDetached(CS.copyCmd(bin, p.id));
+        else copyText(p.text);
+    }
+    function unpin(text: string): void { if (sell) { const p = pinOf(text); if (p) clean([bin, "unpin", p.id]); } else savePins(C.removePin(pins, text)); }
     function savePins(list: var): void {
-        pins = list;
+        pinList = list;
         pinWriter.pending = C.serializePins(list);
         if (pinWriter.running) pinWriter.again = true;
         else pinWriter.running = true;
@@ -72,24 +96,25 @@ Singleton {
 
     function saveEdit(entry: var, text: string): void {
         if (!entry || entry.isImage || !C.editable(text) || editSaver.running) return;
-        saveTags(Tg.move(tags, Tg.key(entry.preview), Tg.keyOfText(text)));
-        const job = C.editSaveCmd(entry.line, text);
+        if (!sell) saveTags(Tg.move(tags, Tg.key(entry.preview), Tg.keyOfText(text)));
+        const job = sell ? CS.replaceCmd(bin, entry.id, text) : C.editSaveCmd(entry.line, text);
         editSaver.command = job.command;
         editSaver.environment = job.environment;
         editSaver.running = true;
     }
     function savePinEdit(oldText: string, text: string): void {
         if (!C.editable(text)) return;
+        if (sell) { const p = pinOf(oldText); if (p) saveEdit(p, text); return; }
         savePins(C.replacePin(pins, oldText, text));
         saveTags(Tg.move(tags, Tg.keyOfText(oldText), Tg.keyOfText(text)));
     }
     property var tags: ({})
     property bool tagsLoaded: false
     readonly property string tagsFile: Paths.stateDir + "/clip-tags.json"
-    function entryTags(entry: var): var { return tags[Tg.key(entry.preview)] ?? []; }
-    function pinTags(text: string): var { return tags[Tg.keyOfText(text)] ?? []; }
-    function setEntryTags(entry: var, list: var): void { saveTags(Tg.set(tags, Tg.key(entry.preview), list)); }
-    function setPinTags(text: string, list: var): void { saveTags(Tg.set(tags, Tg.keyOfText(text), list)); }
+    function entryTags(entry: var): var { return sell ? entry.tags ?? [] : tags[Tg.key(entry.preview)] ?? []; }
+    function pinTags(text: string): var { return sell ? pinOf(text)?.tags ?? [] : tags[Tg.keyOfText(text)] ?? []; }
+    function setEntryTags(entry: var, list: var): void { if (sell) clean([bin, "tag", entry.id].concat(list)); else saveTags(Tg.set(tags, Tg.key(entry.preview), list)); }
+    function setPinTags(text: string, list: var): void { if (sell) { const p = pinOf(text); if (p) setEntryTags(p, list); } else saveTags(Tg.set(tags, Tg.keyOfText(text), list)); }
     function saveTags(map: var): void {
         if (JSON.stringify(map) === JSON.stringify(tags)) return;
         tags = map;
@@ -130,16 +155,29 @@ Singleton {
     }
     Process {
         id: cleaner
-        onExited: { if (root.cleaning.length) Qt.callLater(root.cleanNext); else ClipCrypt.save(); }
+        onExited: { if (root.cleaning.length) Qt.callLater(root.cleanNext); else { ClipCrypt.save(); if (root.sell) root.refresh(); } }
     }
 
     function refresh(): void {
-        if (available) lister.running = true;
+        if (!available || !ClipCrypt.ready) return;
+        const a = Proc.ask(lister.running, lister.again);
+        lister.again = a.again;
+        if (a.start) lister.running = true;
+    }
+    function readCmd(entry: var, max: int): var {
+        return sell ? CS.readCmd(bin, entry.id, max) : ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c "$2"', "sh", C.idOnly(entry.line), String(max)];
     }
     function copy(entry: var): void {
+        if (sell) { Quickshell.execDetached(CS.copyCmd(bin, entry.id)); return; }
         Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "sh", C.idOnly(entry.line)]);
     }
     function remove(entry: var): void {
+        if (sell) {
+            clean([bin, "delete", entry.id]);
+            entries = entries.filter(e => e.id !== entry.id);
+            Undo.push(I18n.tr("Đã xoá mục clipboard"), () => root.clean([root.bin, "undelete", entry.id]));
+            return;
+        }
         const kept = Paths.stateDir + "/undo/clip-" + Date.now();
         clean(["sh", "-c", 'umask 077; mkdir -p -- "${2%/*}" && printf "%s" "$1" | cliphist decode > "$2"; printf "%s" "$1" | cliphist delete', "sh", C.idOnly(entry.line), kept]);
         entries = entries.filter(e => e.id !== entry.id);
@@ -149,6 +187,12 @@ Singleton {
         });
     }
     function wipe(): void {
+        if (sell) {
+            clean(CS.wipeCmd(bin, [ClipCrypt.pictures]));
+            entries = [];
+            decoded = ({});
+            return;
+        }
         clean(["sh", "-c", 'cliphist wipe; rm -rf "$1"; rm -f -- "$2"/clip-*', "sh", Paths.cacheDir + "/clip", Paths.stateDir + "/undo"]);
         entries = [];
         saveTags(Tg.clean(tags, pins.map(p => Tg.keyOfText(p.text))));
@@ -169,13 +213,16 @@ Singleton {
     function exportTo(folder: string): void {
         if (porter.running || !folder) return;
         porter.importing = false;
-        porter.command = T.exportArgv(folder + "/" + T.exportName(new Date()));
+        porter.store = sell;
+        const to = folder + "/" + T.exportName(new Date());
+        porter.command = sell ? Proc.run([bin, "export", to]) : T.exportArgv(to);
         porter.running = true;
     }
     function importFrom(file: string): void {
         if (porter.running || !file) return;
         porter.importing = true;
-        porter.command = T.importArgv(file);
+        porter.store = sell;
+        porter.command = sell ? Proc.run([bin, "import", file]) : T.importArgv(file);
         porter.running = true;
     }
     FileView {
@@ -197,6 +244,7 @@ Singleton {
     Process {
         id: porter
         property bool importing: false
+        property bool store: false
         property int code: -1
         property string out: ""
         property int parts: 0
@@ -205,7 +253,7 @@ Singleton {
         onExited: c => { porter.code = c; porter.finish(); }
         function finish(): void {
             if (++parts < 2) return;
-            const n = Number(out.trim()) || 0;
+            const n = store ? CS.count(out) : Number(out.trim()) || 0;
             Quickshell.execDetached(Proc.notifyArgv(
                 code !== 0 ? (importing ? I18n.tr("Không nhập được lịch sử clipboard") : I18n.tr("Không xuất được lịch sử clipboard"))
                            : importing ? I18n.tr("Đã nhập %1 mục clipboard").arg(n) : I18n.tr("Đã xuất %1 mục clipboard").arg(n),
@@ -216,9 +264,10 @@ Singleton {
     }
 
     function imageFile(entry: var): string {
-        return Paths.cacheDir + "/clip/" + entry.id + ".img";
+        return ClipCrypt.pictures + "/" + (sell ? "s" : "") + entry.id + ".img";
     }
     function ensureImage(entry: var): void {
+        if (sell) { Quickshell.execDetached(CS.thumbCmd(bin, entry.id, imageFile(entry))); return; }
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$2")"; test -s "$2" || { printf "%s" "$1" | cliphist decode > "$2.tmp.$$" && mv -f "$2.tmp.$$" "$2"; rm -f "$2.tmp.$$"; }', "sh", C.idOnly(entry.line), imageFile(entry)]);
     }
 
@@ -229,8 +278,7 @@ Singleton {
         command: Proc.haveArgv(["cliphist", "wl-paste"])
         stdout: StdioCollector {
             onStreamFinished: {
-                const h = Proc.present(text);
-                root.available = !!h["cliphist"] && !!h["wl-paste"];
+                root.tools = Proc.present(text);
             }
         }
     }
@@ -239,7 +287,8 @@ Singleton {
     property bool clearStartDone: false
     onCanClearStartChanged: if (canClearStart && !clearStartDone) {
         clearStartDone = true;
-        starter.command = T.startArgv(Paths.runtimeDir + "/" + Paths.appName + "-clip-started", Paths.cacheDir + "/clip");
+        const flag = Paths.runtimeDir + "/" + Paths.appName + "-clip-started";
+        starter.command = sell ? CS.startCmd(bin, flag, [ClipCrypt.pictures]) : T.startArgv(flag, Paths.cacheDir + "/clip");
         starter.running = true;
     }
 
@@ -254,25 +303,26 @@ Singleton {
     Process {
         id: textWatch
         running: root.recording
-        command: Proc.guarded(C.watchCmd("text", root.skipFile, root.maxItems))
+        command: Proc.guarded(root.sell ? CS.watchCmd(root.bin, "text", root.skipFile, root.maxItems) : C.watchCmd("text", root.skipFile, root.maxItems))
         onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
         onExited: root.watchDied()
     }
     Process {
         id: imageWatch
         running: root.recording
-        command: Proc.guarded(C.watchCmd("image", root.skipFile, root.maxItems))
+        command: Proc.guarded(root.sell ? CS.watchCmd(root.bin, "image", root.skipFile, root.maxItems) : C.watchCmd("image", root.skipFile, root.maxItems))
         onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
         onExited: root.watchDied()
     }
     readonly property int maxItems: C.maxItems(Config.get("clipboard.maxItems", 0))
+    readonly property string keptFile: Paths.runtimeDir + "/" + Paths.appName + "-clip-kept"
     readonly property bool keepOnClose: Config.get("clipboard.keepOnClose", false) === true
     readonly property bool confirmDelete: Config.get("clipboard.confirmDelete", false) === true
     onMaxItemsChanged: { for (const p of [textWatch, imageWatch]) if (p.running) p.signal(15); }
     Process {
         id: keepWatch
         running: root.recording && root.keepOnClose
-        command: Proc.guarded(C.keepCmd(Paths.runtimeDir + "/" + Paths.appName + "-clip-kept", root.skipFile))
+        command: Proc.guarded(root.sell ? CS.keepCmd(root.bin, root.keptFile, root.skipFile) : C.keepCmd(root.keptFile, root.skipFile))
         onStarted: root.watchState = { fails: root.watchState.fails, since: Date.now() }
         onExited: if (root.keepOnClose) root.watchDied()
     }
@@ -296,41 +346,103 @@ Singleton {
         onTriggered: root.refresh()
     }
 
+    function showPictures(): void {
+        if (viewing) {
+            const d = Object.assign({}, decoded);
+            for (const e of entries.filter(e => e.isImage && !d[e.id]).slice(0, 50)) { ensureImage(e); d[e.id] = true; }
+            decoded = d;
+        }
+        pruner.keep = entries.filter(e => e.isImage).map(e => imageFile(e).split("/").pop()).join("\n") + "\n";
+        pruner.running = true;
+    }
+    function showStore(l: var): void {
+        entries = l.entries.slice(0, 200);
+        storePins = l.pins;
+        damaged = l.damaged;
+        showPictures();
+    }
+
+    property string switchError: ""
+    property bool needGo: false
+    readonly property bool switching: switcher.running
+    readonly property var oldPlaces: ({ cacheDir: ClipCrypt.cacheDir, runDir: ClipCrypt.runDir, file: ClipCrypt.file, pins: pinsFile, tags: tagsFile, undo: Paths.stateDir + "/undo" })
+    property bool oldHistory: false
+    function useStore(on: bool): void {
+        switchError = "";
+        needGo = false;
+        if (!on) { Config.set("clipboard.sellStore", false); return; }
+        if (switcher.running || !ClipCrypt.ready) return;
+        switcher.command = CS.switchCmd(bin, Quickshell.shellDir + "/scripts/clip-build.sh", ClipCrypt.on, pinsFile, tagsFile);
+        switcher.running = true;
+    }
+    function dropOld(): void {
+        if (!sell || oldProc.running) return;
+        oldProc.command = CS.oldCmd(true, oldPlaces);
+        oldProc.dropping = true;
+        oldProc.running = true;
+    }
+    function lookOld(): void {
+        if (oldProc.running) return;
+        oldProc.command = CS.oldCmd(false, oldPlaces);
+        oldProc.dropping = false;
+        oldProc.running = true;
+    }
+    Process {
+        id: switcher
+        onExited: code => {
+            root.switchError = CS.errorOf(code);
+            root.needGo = code === CS.NEED_GO;
+            ClipCrypt.look();
+            if (code !== 0) return;
+            Config.set("clipboard.sellStore", true);
+            root.lookOld();
+        }
+    }
+    Process {
+        id: oldProc
+        property bool dropping: false
+        onExited: code => {
+            root.oldHistory = !dropping && code === 0;
+            if (dropping) { root.pinList = []; root.tags = ({}); }
+        }
+    }
     Process {
         id: lister
-
-        command: Proc.run(["cliphist", "list"])
+        property bool again: false
+        property bool store: false
+        command: Proc.run(root.sell ? CS.listCmd(root.bin) : ["cliphist", "list"])
+        onStarted: store = root.sell
+        onExited: code => {
+            if (store && root.sell && (code === 2 || code === 4)) ClipCrypt.failed(code);
+            if (again) Qt.callLater(root.refresh);
+        }
         stdout: StdioCollector {
             onStreamFinished: {
+                if (lister.store !== root.sell) { lister.again = true; return; }
+                if (lister.store) { root.showStore(CS.parseList(text)); return; }
                 const all = text.split("\n").filter(l => l.includes("\t"));
                 root.entries = all.slice(0, 200).map(l => {
                     const tab = l.indexOf("\t");
                     const preview = l.slice(tab + 1);
                     return { line: l, id: l.slice(0, tab), preview, isImage: /^\[\[ binary data .* (png|jpe?g|webp|gif|bmp)/i.test(preview) };
                 });
-                if (root.viewing) {
-                    const d = Object.assign({}, root.decoded);
-                    for (const e of root.entries.filter(e => e.isImage && !d[e.id]).slice(0, 50)) { root.ensureImage(e); d[e.id] = true; }
-                    root.decoded = d;
-                }
+                root.showPictures();
                 if (root.tagsLoaded && all.length > 0 && Object.keys(root.tags).length > 0)
                     root.saveTags(Tg.clean(root.tags, all.map(l => Tg.key(l.slice(l.indexOf("\t") + 1))).concat(root.pins.map(p => Tg.keyOfText(p.text)))));
-                pruner.keep = root.entries.filter(e => e.isImage).map(e => e.id + ".img").join("\n") + "\n";
-                pruner.running = true;
             }
         }
     }
     FileView {
         path: root.pinsFile
         printErrors: false
-        onLoaded: root.pins = C.parsePins(text())
+        onLoaded: root.pinList = C.parsePins(text())
     }
     Process {
         id: pinDecoder
         property string line: ""
         command: ["sh", "-c", 'printf "%s" "$1" | cliphist decode', "sh", line]
         stdout: StdioCollector {
-            onStreamFinished: root.savePins(C.addPin(root.pins, text, Date.now()))
+            onStreamFinished: root.savePins(C.addPin(root.pinList, text, Date.now()))
         }
     }
     Process {
@@ -345,7 +457,7 @@ Singleton {
     Process {
         id: pruner
         property string keep: ""
-        command: ["sh", "-c", 'cd "$1" 2>/dev/null || exit 0; k=$(cat); for f in *.img; do [ -e "$f" ] || continue; printf "%s\n" "$k" | grep -qxF -- "$f" || rm -f -- "$f"; done', "sh", Paths.cacheDir + "/clip"]
+        command: ["sh", "-c", 'cd "$1" 2>/dev/null || exit 0; k=$(cat); for f in *.img; do [ -e "$f" ] || continue; printf "%s\n" "$k" | grep -qxF -- "$f" || rm -f -- "$f"; done', "sh", ClipCrypt.pictures]
         stdinEnabled: true
         onStarted: { write(keep); stdinEnabled = false; }
         onExited: stdinEnabled = true
