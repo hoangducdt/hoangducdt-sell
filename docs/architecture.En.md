@@ -126,7 +126,7 @@ flowchart TD
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
     SVC["systemd user service: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount each drive's folder"| OD
-    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js"] -->|"JSON lines: list, watch, copy, move, rename, mkdir; progress, name clash questions"| FM
+    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js"] -->|"JSON lines: list, watch, copy, move, rename, mkdir; progress, name clash questions"| FM
     APPF -->|"gio trash; undo: scripts/trash-restore.sh reads .trashinfo"| TRASH["freedesktop trash"]
     APPF -->|"Share (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Nearby devices, Bluetooth, email"]
     APPF -->|"eject from the sidebar: gio mount -e (USB), fusermount3 -u (sshfs, rclone), umount (fstab with user)"| DRV["USB and network drives"]

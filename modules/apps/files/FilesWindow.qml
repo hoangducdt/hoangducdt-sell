@@ -14,12 +14,14 @@ import "../../../lib/onedrivesell.js" as ODS
 import "../../../lib/launcher.js" as L
 import "../../../lib/clipboard.js" as C
 import "../../../lib/fileops.js" as O
+import "../../../lib/filepick.js" as P
 
 FloatingWindow {
     id: win
 
     readonly property string home: FB.encode(Paths.home) || "/"
     readonly property var given: V.args(k => Quickshell.env(k)).map(p => FB.encode(p)).filter(p => p !== "")
+    readonly property var pick: P.request(Quickshell.env("SELL_PICK") || "")
     property var tabSet: FB.tabs(given[0] || home)
     property bool restored: false
     readonly property string here: FB.here(tabSet)
@@ -114,13 +116,13 @@ FloatingWindow {
     }
     readonly property bool grouping: group !== "none" && viewMode === "details"
     readonly property var shown: {
-        const list = FB.visible(entries, nav.query, hidden, Fz.fold, sort);
+        const list = FB.visible(pick ? entries.filter(e => P.shows(e, pick.filters[pickBar.filter] || null, pick)) : entries, nav.query, hidden, Fz.fold, sort);
         return grouping ? FB.grouped(list, group, { fold: Fz.fold, kinds, desc: sort.key === group ? sort.desc : undefined }) : list;
     }
     function sortBy(key: string): void { sort = FB.nextSort(sort, key); }
     readonly property var info: FB.title(here, home)
 
-    title: (info.kind === "home" ? I18n.tr("Thư mục nhà") : info.kind === "root" ? I18n.tr("Máy tính") : info.name) + " — " + I18n.tr("Tệp")
+    title: pick ? (pick.title || I18n.tr(P.heading(pick))) : (info.kind === "home" ? I18n.tr("Thư mục nhà") : info.kind === "root" ? I18n.tr("Máy tính") : info.name) + " — " + I18n.tr("Tệp")
     implicitWidth: 1180
     implicitHeight: 760
     minimumSize: Qt.size(560, 360)
@@ -143,6 +145,7 @@ FloatingWindow {
         if (key === "new:folder") { newFolder(); return; }
         if (key === "new:file") { newFile(); return; }
         if (key.indexOf("tpl:") === 0) { fileJobs.place([key.slice(4)], here); return; }
+        if (key.indexOf("filter:") === 0) { pickBar.filter = Number(key.slice(7)); return; }
         if (key === "pick:all") { pickState = FB.pickAll(shown); return; }
         if (key === "pick:none") { pickState = FB.pickNone(); return; }
         if (key === "pick:invert") { pickState = FB.pickInvert(pickState, shown); return; }
@@ -153,7 +156,8 @@ FloatingWindow {
         viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; sort = st.sort; group = st.group;
     }
     function dropMenu(list: var, button: Item): void { dropDown.show(list, button.mapToItem(null, 0, button.height + 4)); }
-    function save(): void { store.setText(FB.saveState(tabSet, settings())); }
+    function save(): void { if (!pick) store.setText(FB.saveState(tabSet, settings())); }
+    function answered(line: string): void { pickOut.setText(line); Qt.quit(); }
     function openTab(path: string): void { set(FB.openTab(tabSet, path)); }
     function go(path: string, newTab: bool): void { newTab ? openTab(path) : set(FB.go(tabSet, path)); }
     function step(how: string): void {
@@ -162,12 +166,13 @@ FloatingWindow {
     }
     function opened(e: var, newTab: bool): void {
         if (e.d) go(e.p, newTab);
+        else if (pick) { pickState = { sel: [e.p], anchor: -1 }; Qt.callLater(pick.mode === "save" ? pickBar.focusName : pickBar.accept); }
         else if (!e.b) Quickshell.execDetached(["gio", "open", FB.uri(e.p)]);
     }
     onHereChanged: { entries = []; pickState = FB.NO_PICK; }
     Component.onCompleted: {
         const st = FB.loadState(store.text(), home, given);
-        tabSet = st.tabSet;
+        tabSet = pick ? FB.tabs(pick.folder || given[0] || home) : st.tabSet;
         viewMode = st.view;
         ext = st.ext;
         compact = st.compact;
@@ -214,6 +219,13 @@ FloatingWindow {
     FileView {
         id: configStore
         path: Paths.configFile
+        printErrors: false
+    }
+    FileView {
+        id: pickOut
+        path: Quickshell.env("SELL_PICK_OUT") || ""
+        blockWrites: true
+        atomicWrites: true
         printErrors: false
     }
     FileView {
@@ -369,6 +381,20 @@ FloatingWindow {
                 toggled: win.preview
                 onClicked: win.preview = !win.preview
             }
+            PickBar {
+                id: pickBar
+                visible: win.pick !== null
+                anchors { left: parent.left; right: parent.right; bottom: statusBar.top; leftMargin: Theme.spacing.normal; rightMargin: Theme.spacing.small }
+                height: visible ? implicitHeight : 0
+                pick: win.pick
+                here: win.here
+                entries: win.entries
+                picked: win.entries.filter(e => win.pickState.sel.indexOf(e.p) >= 0)
+                onGoing: path => win.go(path, false)
+                onAccepted: line => win.answered(line)
+                onCancelled: Qt.quit()
+                onFiltering: button => win.dropMenu(win.pick.filters.map((f, i) => ({ key: "filter:" + i, text: f.name, check: i === pickBar.filter, radio: true })), button)
+            }
             Item {
                 id: statusBar
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: Theme.spacing.normal; rightMargin: Theme.spacing.small }
@@ -422,7 +448,7 @@ FloatingWindow {
             }
             StyledRect {
                 id: content
-                anchors { left: parent.left; right: parent.right; top: tools.bottom; bottom: statusBar.top; margins: Theme.spacing.small; bottomMargin: 0 }
+                anchors { left: parent.left; right: parent.right; top: tools.bottom; bottom: win.pick ? pickBar.top : statusBar.top; margins: Theme.spacing.small; bottomMargin: 0 }
                 radius: Theme.rounding.normal
                 color: Theme.colors.m3surface
 

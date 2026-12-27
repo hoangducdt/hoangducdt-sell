@@ -1,0 +1,94 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const P = require("../lib/filepick.js");
+const FB = require("../lib/filebrowser.js");
+
+const ask = o => JSON.stringify(Object.assign({ mode: "open" }, o));
+
+test("request: a chooser request is read with safe defaults, anything else is no request", () => {
+    const r = P.request(ask({ title: "Chọn ảnh", multiple: true, folder: "/home/u/%E1%BA%A2nh", filters: [{ name: "Ảnh", rules: [[0, "*.png"], [1, "image/jpeg"]] }], filter: 0 }));
+    assert.equal(r.mode, "open");
+    assert.equal(r.title, "Chọn ảnh");
+    assert.equal(r.multiple, true);
+    assert.equal(r.directory, false);
+    assert.equal(r.folder, "/home/u/%E1%BA%A2nh");
+    assert.equal(r.filters.length, 1);
+    assert.equal(r.filter, 0);
+    assert.equal(P.request(ask({ folder: "relative", filter: 5, filters: [] })).folder, "");
+    assert.equal(P.request(ask({ filter: 5, filters: [] })).filter, -1);
+    assert.equal(P.request(ask({ filters: [{ name: "A", rules: [[0, "*.a"]] }] })).filter, 0);
+    assert.equal(P.request(""), null);
+    assert.equal(P.request("{"), null);
+    assert.equal(P.request(JSON.stringify({ mode: "delete" })), null);
+    assert.deepEqual(P.request(ask({ mode: "saveFiles", files: ["a.txt", "../x", "b%2Fc", "ok%20d"] })).files, ["a.txt", "ok%20d"]);
+});
+
+test("heading and acceptLabel: the app's own words win, an underscore mnemonic is dropped", () => {
+    assert.equal(P.heading(P.request(ask({}))), "Mở tệp");
+    assert.equal(P.heading(P.request(ask({ directory: true }))), "Chọn thư mục");
+    assert.equal(P.heading(P.request(ask({ mode: "save" }))), "Lưu tệp");
+    assert.equal(P.heading(P.request(ask({ mode: "saveFiles" }))), "Chọn thư mục để lưu");
+    assert.equal(P.heading(P.request(ask({ title: "Nhập" }))), "Nhập");
+    assert.equal(P.acceptLabel(P.request(ask({ label: "_Import" }))), "Import");
+    assert.equal(P.acceptLabel(P.request(ask({ label: "Rock__n" }))), "Rock_n");
+    assert.equal(P.acceptLabel(P.request(ask({}))), "Mở");
+    assert.equal(P.acceptLabel(P.request(ask({ directory: true }))), "Chọn");
+    assert.equal(P.acceptLabel(P.request(ask({ mode: "save" }))), "Lưu");
+});
+
+test("shows: folders always, files by glob (any case) or MIME (with type/*); folder choosers list folders only", () => {
+    const req = P.request(ask({ filters: [{ name: "Ảnh", rules: [[0, "*.png"], [1, "image/jpeg"], [1, "text/*"]] }, { name: "Tất cả", rules: [[0, "*"]] }] }));
+    const f = req.filters[0];
+    assert.equal(P.shows({ n: "Dir", d: true }, f, req), true);
+    assert.equal(P.shows({ n: "A.PNG", m: "image/png" }, f, req), true);
+    assert.equal(P.shows({ n: "a.jpg", m: "image/jpeg" }, f, req), true);
+    assert.equal(P.shows({ n: "notes", m: "text/plain" }, f, req), true);
+    assert.equal(P.shows({ n: "a.gif", m: "image/gif" }, f, req), false);
+    assert.equal(P.shows({ n: "a.gif", m: "image/gif" }, req.filters[1], req), true);
+    assert.equal(P.shows({ n: "a.gif" }, null, req), true);
+    assert.equal(P.shows({ n: "a.JPG", m: "" }, { rules: [[0, "*.[jJ][pP][gG]"]] }, req), true);
+    assert.equal(P.shows({ n: "a.png", m: "" }, { rules: [[0, "*.[!p]ng"]] }, req), false);
+    assert.equal(P.shows({ n: "a.(1)", m: "" }, { rules: [[0, "*.(?)"]] }, req), true);
+    assert.equal(P.shows({ n: "a[", m: "" }, { rules: [[0, "a["]] }, req), true);
+    assert.equal(P.shows({ n: "a.txt", m: "text/plain" }, null, P.request(ask({ directory: true }))), false);
+});
+
+test("chosen: what Open hands back — files, or folders in a folder chooser (the open folder when none is picked); one unless multiple", () => {
+    const list = [{ p: "/h/a.txt" }, { p: "/h/d", d: true }, { p: "/h/b.txt" }];
+    assert.deepEqual(P.chosen(P.request(ask({})), list, "/h"), ["/h/a.txt"]);
+    assert.deepEqual(P.chosen(P.request(ask({ multiple: true })), list, "/h"), ["/h/a.txt", "/h/b.txt"]);
+    assert.deepEqual(P.chosen(P.request(ask({ directory: true })), list, "/h"), ["/h/d"]);
+    assert.deepEqual(P.chosen(P.request(ask({ directory: true })), [], "/h"), ["/h"]);
+    assert.deepEqual(P.chosen(P.request(ask({})), [{ p: "/h/d", d: true }], "/h"), []);
+    assert.deepEqual(P.chosen(P.request(ask({ mode: "saveFiles" })), list, "/h"), ["/h/d"]);
+    assert.deepEqual(P.chosen(P.request(ask({ mode: "saveFiles" })), [], "/h"), ["/h"]);
+});
+
+test("saveName: a typed name becomes one encoded path piece, or nothing when it cannot be a file name", () => {
+    assert.equal(P.saveName("Báo cáo 1.txt", FB.encode), "B%C3%A1o%20c%C3%A1o%201.txt");
+    assert.equal(P.saveName("  a.txt ", FB.encode), "a.txt");
+    assert.equal(P.saveName("a/b", FB.encode), "");
+    assert.equal(P.saveName("..", FB.encode), "");
+    assert.equal(P.saveName(".", FB.encode), "");
+    assert.equal(P.saveName("", FB.encode), "");
+    assert.equal(P.saveName("a\u0000b", FB.encode), "");
+    assert.equal(P.saveName("x".repeat(256), FB.encode), "");
+    assert.equal(P.saveName("ệ".repeat(86), FB.encode), "");
+    assert.equal(P.saveName("ệ".repeat(85), FB.encode), encodeURIComponent("ệ".repeat(85)));
+});
+
+test("answer: the result line for the portal — URIs, the filter in use; Save puts the name in the open folder, Save files puts every name there", () => {
+    const open = P.request(ask({ filters: [{ name: "A", rules: [[0, "*.a"]] }] }));
+    assert.deepEqual(JSON.parse(P.answer(open, ["/h/x%20y.a"], 0)), { uris: ["file:///h/x%20y.a"], filter: 0 });
+    assert.deepEqual(JSON.parse(P.answer(P.request(ask({ mode: "save" })), ["/h/n.txt"], -1)), { uris: ["file:///h/n.txt"], filter: -1 });
+    assert.deepEqual(P.saveFilesTargets("/h/d", ["a.txt", "b%20c"]), ["/h/d/a.txt", "/h/d/b%20c"]);
+    assert.equal(P.answer(open, [], 0), "");
+    assert.equal(P.answer(open, ["rel"], 0), "");
+});
+
+test("clash: Save asks before writing over an existing file, never over a folder", () => {
+    const list = [{ n: "a.txt", p: "/h/a.txt" }, { n: "d", p: "/h/d", d: true }];
+    assert.equal(P.clash(list, "/h/a.txt"), "file");
+    assert.equal(P.clash(list, "/h/d"), "folder");
+    assert.equal(P.clash(list, "/h/new.txt"), "");
+});
