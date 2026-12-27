@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 
@@ -119,15 +120,21 @@ func hiddenList(dir string) map[string]bool {
 }
 
 func sortNames(list []Entry) {
-	c := collate.New(language.Vietnamese, collate.Numeric, collate.IgnoreCase)
-	c.Sort(byName(list))
+	var buf collate.Buffer
+	c := collate.New(language.Vietnamese, collate.IgnoreCase)
+	keys := make([]naturalKey, len(list))
 	for i := range list {
-		list[i].Order = i
+		keys[i] = keyOf(c, &buf, list[i].Name)
 	}
+	idx := make([]int, len(list))
+	for i := range idx {
+		idx[i] = i
+	}
+	sort.SliceStable(idx, func(x, y int) bool { return keys[idx[x]].less(keys[idx[y]]) })
+	sorted := make([]Entry, len(list))
+	for i, j := range idx {
+		sorted[i] = list[j]
+		sorted[i].Order = i
+	}
+	copy(list, sorted)
 }
-
-type byName []Entry
-
-func (b byName) Len() int           { return len(b) }
-func (b byName) Swap(i, j int)      { b[i], b[j] = b[j], b[i] }
-func (b byName) Bytes(i int) []byte { return []byte(b[i].Name) }

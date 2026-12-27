@@ -68,3 +68,21 @@ func TestReadTenThousand(t *testing.T) {
 	}
 	t.Log(time.Since(at))
 }
+
+func TestZeroSortsBeforeOtherNumbersFollowedByText(t *testing.T) {
+	var list []Entry
+	for _, n := range []string{"x5y", "x0y", "tệp 10.txt", "tệp 0.txt", "tệp 2.txt", "a0b", "a1b", "a01", "a2", "a", "A0", "b007", "b7", "b07"} {
+		list = append(list, Entry{Name: n})
+	}
+	sortNames(list)
+	var got []string
+	for i, e := range list {
+		if e.Order != i {
+			t.Fatalf("order %d at %d", e.Order, i)
+		}
+		got = append(got, e.Name)
+	}
+	if s := strings.Join(got, "|"); s != "a|A0|a0b|a01|a1b|a2|b7|b07|b007|tệp 0.txt|tệp 2.txt|tệp 10.txt|x0y|x5y" {
+		t.Error(s)
+	}
+}

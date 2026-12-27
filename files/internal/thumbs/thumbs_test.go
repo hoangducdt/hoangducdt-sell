@@ -48,7 +48,9 @@ func TestMadeOnceThenReusedUntilTheFileChanges(t *testing.T) {
 
 func TestAFailureIsRememberedAndAYoungFileWaits(t *testing.T) {
 	m, f, d := setup(t, "exit 1")
-	if m.One(Item{f, "image/x-a"}) != "" || m.One(Item{f, "image/x-a"}) != "" || calls(d) != 1 {
+	first := m.One(Item{f, "image/x-a"})
+	second := m.One(Item{f, "image/x-a"})
+	if first != "" || second != "" || calls(d) != 1 {
 		t.Fatal(calls(d))
 	}
 	now := time.Now()
