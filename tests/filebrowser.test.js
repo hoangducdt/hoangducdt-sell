@@ -627,3 +627,12 @@ test("imageMetaArgv / parseImageMeta: picture size from file's header line, the 
     assert.deepEqual(B.parseImageMeta("data\n0000:00:00 00:00:00\n"), { w: 0, h: 0, taken: 0 });
     assert.deepEqual(B.parseImageMeta(""), { w: 0, h: 0, taken: 0 });
 });
+
+test("tipRows: type, date modified, size for a file, each with how to show it; a folder has no size; type falls back to the MIME type", () => {
+    const kinds = { "image/png": "Ảnh PNG" };
+    assert.deepEqual(B.tipRows({ p: "/h/a.png", m: "image/png", t: 1000, s: 2048 }, kinds), [["Loại", "Ảnh PNG", "text"], ["Ngày sửa", 1000, "date"], ["Kích thước", 2048, "size"]]);
+    assert.deepEqual(B.tipRows({ p: "/h/x.q", m: "application/x-q", t: 5, s: 0 }, kinds), [["Loại", "application/x-q", "text"], ["Ngày sửa", 5, "date"], ["Kích thước", 0, "size"]]);
+    assert.deepEqual(B.tipRows({ p: "/h/d", d: true, t: 7 }, kinds), [["Loại", "Thư mục", "word"], ["Ngày sửa", 7, "date"]]);
+    assert.deepEqual(B.tipRows({ p: "/h/b", b: true, t: 0 }, kinds), [["Loại", "Liên kết hỏng", "word"]]);
+    assert.deepEqual(B.tipRows(null, kinds), []);
+});

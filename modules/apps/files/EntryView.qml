@@ -58,6 +58,9 @@ Item {
 
     function open(i: int, newTab: bool): void { if (i >= 0 && i < entries.length) opened(entries[i], newTab); }
     function thumbOf(e: var): string { const f = thumbs[e.p]; return f ? FB.uri(f) : ""; }
+    function tipText(e: var): string {
+        return FB.tipRows(e, kinds).map(r => I18n.tr(r[0]) + ": " + (r[2] === "date" ? dateOf(r[1]) : r[2] === "size" ? LS.sizeText(r[1]) : r[2] === "word" ? I18n.tr(r[1]) : r[1])).join("\n");
+    }
     function dateOf(ms: real): string { return ms > 0 ? Qt.formatDateTime(new Date(ms), "dd/MM/yyyy HH:mm") : ""; }
 
     GridView {
@@ -133,7 +136,20 @@ Item {
                     size: "small"
                     opacity: cell.modelData.h ? 0.6 : 1
                 }
+                MaterialIcon {
+                    id: check
+                    readonly property bool on: !!root.pickedSet[cell.modelData.p]
+                    x: 6; y: 6; z: 2
+                    visible: on || cellLayer.hovered || checkArea.containsMouse
+                    icon: on ? "check_box" : "check_box_outline_blank"
+                    fill: on ? 1 : 0
+                    font.pixelSize: 18
+                    color: on ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
+                    MouseArea { id: checkArea; anchors { fill: parent; margins: -3 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.picking(cell.index, "toggle"); gridView.forceActiveFocus(); } }
+                }
+                Tooltip { target: cell; hovered: cellLayer.hovered && !checkArea.containsMouse; text: root.tipText(cell.modelData) }
                 StateLayer {
+                    id: cellLayer
                     onActivated: m => { root.clicked(cell.index, m); gridView.forceActiveFocus(); if (m.button === Qt.MiddleButton && cell.modelData.d) root.open(cell.index, true); else if (m.button === Qt.RightButton) root.menu(cell.modelData, mapToItem(null, m.x, m.y)); }
                     onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(cell.index, false); }
                 }
