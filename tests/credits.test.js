@@ -4,7 +4,7 @@ const fs = require("node:fs"), path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const ROOT = path.join(__dirname, "..");
 
-const NAMES = ["caelestia", "serpantinum", "ilyamiro", "ArchEclipse", "AymanLyesri", "onedriver", "abraunegg", "jstaf"];
+const NAMES = ["caelestia", "serpantinum", "ilyamiro", "ArchEclipse", "AymanLyesri", "onedriver", "abraunegg", "jstaf", "notepad-plus-plus", "Notepad++"];
 const ALLOWED = new Set(["CREDITS.md", "tests/credits.test.js"]);
 
 function trackedFiles() {

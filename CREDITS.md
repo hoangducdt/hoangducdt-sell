@@ -30,3 +30,5 @@ Ideas that inspired parts of it:
   [serpantinum](https://github.com/ilyamiro/serpantinum).
 - The wheel-momentum idea in `components/SmoothWheel.qml` (wheel deltas fed to `Flickable.flick()`, the
   event released at an edge so an outer panel scrolls): [ArchEclipse](https://github.com/AymanLyesri/ArchEclipse).
+- The feature list of Sell's text editor (roadmap `6.174`; ideas only, no code — it is GPL-3.0):
+  [Notepad++](https://github.com/notepad-plus-plus/notepad-plus-plus).

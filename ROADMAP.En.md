@@ -41,6 +41,7 @@
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 - [ ] `6.172` `LOW` Sell's own login manager (service + Quickshell greeter, fast user switching) sharing the lock screen's code; SDDM stays the default and the fallback → `docs/6.172-greeter.En.md`
 - [ ] `6.173` `LOW` Sell's own clipboard store replacing cliphist: encrypted as it is written, pins and tags kept in the same store → `docs/6.173-clipboard-store.En.md`
+- [ ] `6.174` `LOW` Sell's own text editor: tabs, large files, find / replace, many encodings; written anew, no code converted from another app → `docs/6.174-text-editor.En.md`
 
 ## 5. Audit fixes
 
