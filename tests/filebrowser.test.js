@@ -550,3 +550,20 @@ test("drives sorts each group by name, as the mount order says nothing to the us
     const text = ["/dev/sdb1 /mnt/x btrfs rw 0 0", "/dev/sdf1 /mnt/b btrfs rw 0 0", "/dev/sda1 /mnt/m btrfs rw 0 0", "/dev/sdd1 /mnt/d10 ext4 rw 0 0", "/dev/sde1 /mnt/d9 ext4 rw 0 0"].join("\n");
     assert.deepEqual(B.drives(text).map(d => d.name), ["b", "d9", "d10", "m", "x"]);
 });
+
+test("spaceArgv / parseSpace: one df for every drive, paths with spaces, a stuck share cannot hang it", () => {
+    const a = B.spaceArgv(["/", "/mnt/My Disk"]);
+    assert.equal(a[0], "sh");
+    assert.ok(a.join(" ").indexOf("timeout") >= 0);
+    assert.deepEqual(a.slice(-2), ["/", "/mnt/My Disk"]);
+    const text = "Mounted on       1B-blocks         Used        Avail\n/              495810760704 146066227200 348373909504\n/mnt/My Disk    1000 250 750\nbad line\n/mnt/z 0 0 0\n";
+    assert.deepEqual(B.parseSpace(text), { "/": { size: 495810760704, used: 146066227200, avail: 348373909504 }, "/mnt/My Disk": { size: 1000, used: 250, avail: 750 } });
+    assert.deepEqual(B.parseSpace(""), {});
+});
+
+test("spaceShare: used share for the bar, warn when nearly full", () => {
+    assert.deepEqual(B.spaceShare({ size: 1000, used: 250, avail: 750 }), { used: 0.25, warn: false });
+    assert.deepEqual(B.spaceShare({ size: 1000, used: 950, avail: 50 }), { used: 0.95, warn: true });
+    assert.deepEqual(B.spaceShare({ size: 1000, used: 900, avail: 50 }), { used: 0.95, warn: true }, "reserved blocks count as used, as the free space is what matters");
+    assert.equal(B.spaceShare(null), null);
+});

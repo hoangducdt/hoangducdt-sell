@@ -4,6 +4,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../../lib/filebrowser.js" as FB
+import "../../../lib/localsend.js" as LS
 
 Item {
     id: root
@@ -13,6 +14,10 @@ Item {
     property var places: []
     property var pins: []
     property var drives: []
+    property var space: ({})
+    readonly property var spacePaths: ["/"].concat(drives.map(d => d.path))
+    function measure(): void { if (!spaceProc.running) { spaceProc.command = FB.spaceArgv(spacePaths); spaceProc.running = true; } }
+    onSpacePathsChanged: measure()
     signal going(string path, bool newTab)
     signal unpinning(string path)
 
@@ -24,12 +29,12 @@ Item {
         const dir = (path, name, fallback, extra) => Object.assign({ path, name, fallback, names: FB.iconNames({ d: true, p: path }, special) }, extra || {});
         const kind = d => {
             const k = d.kind === "drive" && d.path.indexOf("/run/media/") === 0 ? "removable" : d.kind;
-            return { path: d.path, name: d.name, names: kindIcons[k][0], fallback: kindIcons[k][1] };
+            return { path: d.path, name: d.name, names: kindIcons[k][0], fallback: kindIcons[k][1], disk: true };
         };
         const out = [dir(home, I18n.tr("Thư mục nhà"), "home")]
             .concat(places.filter(p => FB.SIDEBAR_KEYS.indexOf(p.key) >= 0).map(p => dir(p.path, names[p.key], icons[p.key])))
             .concat(pins.map(p => dir(p, p.slice(p.lastIndexOf("/") + 1) || p, "folder", { pin: true })));
-        out.push({ head: I18n.tr("Máy tính") }, { path: "/", name: I18n.tr("Hệ thống"), names: ["drive-harddisk-system", "drive-harddisk"], fallback: "computer" });
+        out.push({ head: I18n.tr("Máy tính") }, { path: "/", name: I18n.tr("Hệ thống"), names: ["drive-harddisk-system", "drive-harddisk"], fallback: "computer", disk: true });
         for (const d of drives) if (d.kind === "drive") out.push(kind(d));
         const cloud = drives.filter(d => d.kind === "cloud"), net = drives.filter(d => d.kind === "network");
         if (cloud.length) out.push({ head: I18n.tr("Đám mây") });
@@ -45,6 +50,16 @@ Item {
         id: mounts
         command: FB.mountsArgv()
         stdout: StdioCollector { onStreamFinished: { const next = FB.drives(text); if (JSON.stringify(next) !== JSON.stringify(root.drives)) root.drives = next; } }
+    }
+    Process {
+        id: spaceProc
+        stdout: StdioCollector { onStreamFinished: root.space = FB.parseSpace(text) }
+    }
+    Timer {
+        interval: 30000
+        repeat: true
+        running: root.visible
+        onTriggered: root.measure()
     }
     Timer {
         interval: 5000
@@ -83,15 +98,24 @@ Item {
                             id: row
                             readonly property var place: slot.modelData
                             readonly property bool on: root.here === place.path
-                            height: 34
+                            readonly property var sp: place.disk ? root.space[place.path] || null : null
+                            readonly property var share: FB.spaceShare(sp)
+                            readonly property color ink: on ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurface
+                            height: share ? 52 : 34
                             radius: Theme.rounding.small
                             color: on ? Theme.colors.m3secondaryContainer : "transparent"
-                            Row {
-                                anchors { fill: parent; leftMargin: Theme.padding.normal }
-                                spacing: Theme.spacing.normal
-                                SysIcon { anchors.verticalCenter: parent.verticalCenter; size: 20; names: row.place.names; fallback: row.place.fallback; tint: row.on ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurfaceVariant }
-                                StyledText { anchors.verticalCenter: parent.verticalCenter; width: row.width - 70; text: row.place.name; elide: Text.ElideRight; marquee: false; color: row.on ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurface }
+                            SysIcon { id: glyph; x: Theme.padding.normal; y: row.share ? 8 : (row.height - height) / 2; size: 20; names: row.place.names; fallback: row.place.fallback; tint: row.on ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurfaceVariant }
+                            StyledText { id: label; anchors { left: glyph.right; leftMargin: Theme.spacing.normal; right: parent.right; rightMargin: 24 } y: row.share ? 8 : (row.height - height) / 2; text: row.place.name; elide: Text.ElideRight; marquee: false; color: row.ink }
+                            Rectangle {
+                                id: track
+                                visible: !!row.share
+                                anchors { left: label.left; right: parent.right; rightMargin: Theme.padding.normal; top: label.bottom; topMargin: 4 }
+                                height: 4
+                                radius: 2
+                                color: Theme.colors.m3surfaceContainerHighest
+                                Rectangle { width: parent.width * (row.share ? row.share.used : 0); height: parent.height; radius: 2; color: row.share && row.share.warn ? Theme.colors.m3error : Theme.colors.m3primary }
                             }
+                            StyledText { visible: !!row.share; anchors { left: label.left; right: parent.right; rightMargin: Theme.padding.normal; top: track.bottom; topMargin: 2 } text: row.sp ? I18n.tr("%1 trống / %2").arg(LS.sizeText(row.sp.avail)).arg(LS.sizeText(row.sp.size)) : ""; size: "small"; elide: Text.ElideRight; marquee: false; color: Theme.colors.m3onSurfaceVariant }
                             MaterialIcon { anchors { right: parent.right; rightMargin: Theme.padding.small; verticalCenter: parent.verticalCenter } visible: !!row.place.pin; icon: "keep"; font.pixelSize: 14; color: Theme.colors.m3onSurfaceVariant }
                             StateLayer {
                                 onActivated: m => {
